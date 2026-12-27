@@ -18,7 +18,7 @@ namespace eQuantic.UI.Native.Engine.Tests;
 public class CodeDiffComponentTests
 {
     private static PhotonHost Host(VisualNode root, float width = 900, float height = 700) =>
-        new(root, PhotonTheme.Instance, ThemeMode.Light, width, height) { TextRasterizer = new FixedWidthRasterizer() };
+        new(root, PhotonTheme.Instance, TestSettings.Light, width, height) { TextRasterizer = new FixedWidthRasterizer() };
 
     private static RealizeResult Settle(PhotonHost host)
     {

@@ -102,7 +102,7 @@ public class PresenceMotionTests
     public void MidFlight_EmitsAGroupOpacityLayer_AndSettled_EmitsNone()
     {
         var box = new Box(new BoxStyle { Width = 40, Height = 40, Background = PhotonTheme.Instance.Surface });
-        var host = new PhotonHost(Page(new Presence(box)), PhotonTheme.Instance, ThemeMode.Light, 200, 200);
+        var host = new PhotonHost(Page(new Presence(box)), PhotonTheme.Instance, TestSettings.Light, 200, 200);
 
         host.RenderFrame(new DisplayListBuilder()); // t=0 — the entrance starts
         var mid = new DisplayListBuilder();
@@ -125,7 +125,7 @@ public class PresenceMotionTests
 
         // Mid-flight at progress 0.5 → the fill sits (1-0.5) * SlideDistance = 8dp BELOW its slot.
         var host = new PhotonHost(Page(new Presence(box, PresenceMotion.SlideUp)),
-            PhotonTheme.Instance, ThemeMode.Light, 200, 200);
+            PhotonTheme.Instance, TestSettings.Light, 200, 200);
         host.RenderFrame(new DisplayListBuilder());
         var mid = new DisplayListBuilder();
         host.RenderFrame(mid, timeMs: 100);
@@ -134,7 +134,7 @@ public class PresenceMotionTests
 
         // Reduce Motion: movement is REPLACED by the short crossfade — no rise, layer only.
         var reduced = new PhotonHost(Page(new Presence(box, PresenceMotion.SlideUp)),
-            PhotonTheme.Instance, ThemeMode.Light, 200, 200) { ReducedMotion = true };
+            PhotonTheme.Instance, TestSettings.Light with { ReducedMotion = true }, 200, 200);
         reduced.RenderFrame(new DisplayListBuilder());
         var rMid = new DisplayListBuilder();
         reduced.RenderFrame(rMid, timeMs: 60);
@@ -198,7 +198,7 @@ public class PresenceMotionTests
     {
         // A stateful page whose sheet leaves on dismiss — the REAL declarative-presence flow.
         var page = new DismissiblePage();
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 360, 400);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 360, 400);
 
         host.RenderFrame(new DisplayListBuilder());                    // sheet enters (t=0)
         var settled = host.RenderFrame(new DisplayListBuilder(), 1000); // settled
@@ -236,7 +236,7 @@ public class PresenceMotionTests
     {
         using var backend = new ReferenceBackend();
         using var surface = backend.CreateSurface(360, 400);
-        var host = new PhotonHost(new DismissiblePage(), PhotonTheme.Instance, mode, 360, 400);
+        var host = new PhotonHost(new DismissiblePage(), PhotonTheme.Instance, TestSettings.In(mode), 360, 400);
 
         host.RenderFrame(new DisplayListBuilder());                    // enter starts
         var settled = host.RenderFrame(new DisplayListBuilder(), 1000); // settled
@@ -283,7 +283,7 @@ public class PresenceMotionTests
 
         using var backend = new ReferenceBackend();
         using var surface = backend.CreateSurface(360, 400);
-        var host = new PhotonHost(page, PhotonTheme.Instance, mode, 360, 400);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.In(mode), 360, 400);
         host.RenderFrame(new DisplayListBuilder());               // entrance starts
         var builder = new DisplayListBuilder();
         host.RenderFrame(builder, timeMs: 100);                   // progress 0.5 — half-faded, half-risen

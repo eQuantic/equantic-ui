@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { ColorToken } from './value-types';
 import type { ColorTokenValue, VisualNodeValue } from './nodes';
 import { lowerVisualNode } from './lowering';
 
@@ -11,10 +12,7 @@ import { lowerVisualNode } from './lowering';
  * DestinationSemanticsTests on the C# side.
  */
 describe('a navigation destination says where you are', () => {
-  const token = (v: number): ColorTokenValue => ({
-    light: { r: v, g: v, b: v, a: 255 },
-    dark: { r: v, g: v, b: v, a: 255 },
-  });
+  const token = (v: number): ColorTokenValue => (new ColorToken({ r: v, g: v, b: v, a: 255 }, { r: v, g: v, b: v, a: 255 }));
   const ctx = { textPrimary: token(0x17) };
 
   const destination = (selected: boolean | null): VisualNodeValue =>

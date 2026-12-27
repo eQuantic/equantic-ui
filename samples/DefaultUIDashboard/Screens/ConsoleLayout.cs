@@ -75,8 +75,16 @@ public sealed class ConsoleLayout(VisualNode body) : StatefulComponent
         new(Icons.Table, "Layout", "/layout"),
         // Cards a hold lifts and a drag carries, a gesture of the dashboard's own beside the list's scroll.
         new(Icons.Heart, "Gestures", "/gestures"),
+        // A search whose results the keyboard walks from code, through the focus nodes the screen holds.
+        new(Icons.ChevronDown, "Focus", "/focus"),
         // A page that frames this app under another origin, and talks to it both ways.
         new(Icons.Copy, "Frames", "/frames"),
+        // An app bar that collapses into a pinned toolbar over a cover, and sections whose headers pin under it: slivers
+        // in a scroll view, written once for this page and the Studio's gallery (#1558).
+        new(Icons.Menu, "Field guide", "/field-guide"),
+        // A list and then a wall of plates in one scroll view, the wall building only the rows in view and counting its
+        // columns from the width it has: written once for this page and the Studio's gallery (#2066).
+        new(Icons.Table, "Specimen wall", "/specimen-wall"),
     ];
 
     /// <summary>Whether the compact drawer is up. The layout's, so a navigation keeps it.</summary>
@@ -105,7 +113,9 @@ public sealed class ConsoleLayout(VisualNode body) : StatefulComponent
     public override VisualNode Build(ComponentContext context)
     {
         var theme = context.Theme;
-        var (title, lit) = Destination(Navigator.Of(context).Location);
+        var location = Navigator.Of(context).Location;
+        var (title, lit) = Destination(location);
+        var item = ItemAt(location);
         IReadOnlyList<Crumb> crumbs = [new Crumb("Workspace", "/"), new Crumb(title)];
 
         // One gutter at every width: the handoff's 20. Padding is a property of the box that holds
@@ -117,7 +127,7 @@ public sealed class ConsoleLayout(VisualNode body) : StatefulComponent
             {
                 Width = SizeValue.Fill,
                 Padding = EdgeInsets.All(Space.S5),
-            }, body)), 1),
+            }, item is null ? body : Column(gap: Space.S4, children: [StockBar(item, key: item), body]))), 1),
         ]);
 
         return Box(new BoxStyle
@@ -136,7 +146,7 @@ public sealed class ConsoleLayout(VisualNode body) : StatefulComponent
     /// What the breadcrumb calls the page at <paramref name="location"/>, and the destination it
     /// lights. A destination of the sidebar is its own. The screens the sidebar does not list are
     /// reached from another one, and the passkeys and the recovery codes light the identity they
-    /// belong to, as the desk and the azulejo light the colours that lead to them, the formula scenes light the spreadsheet they draw, and the framed page lights the frames that show it; the scrolled header is the browser suite's page, which no destination leads to. A path no screen declares is the not-found page's, so a screen added to the app is
+    /// belong to, as the desk and the azulejo light the colours that lead to them, an item of the stock lights the server data its bar is, the formula scenes light the spreadsheet they draw, the framed page lights the frames that show it, and the layers light the focus they are about; the scrolled header is the browser suite's page, which no destination leads to. A path no screen declares is the not-found page's, so a screen added to the app is
     /// added to the sidebar or here.
     /// </summary>
     private static (string Title, string Lit) Destination(string location)
@@ -156,9 +166,21 @@ public sealed class ConsoleLayout(VisualNode body) : StatefulComponent
             "/sheet-goldens" => ("Sheet goldens", "/sheet"),
             "/header" => ("Scrolled header", ""),
             "/frames/inside" => ("Framed", "/frames"),
-            _ => ("Not found", ""),
+            "/focus/layers" => ("Focus", "/focus"),
+            _ => ItemAt(location) is null ? ("Not found", "") : ("Stock", "/server-data"),
         };
     }
+
+    /// <summary>
+    /// The item a page of the stock is about, or null on every other page. By the whole address of each item the
+    /// sample has: what follows <c>/stock/</c> may be an address no screen declares, or one the browser escapes.
+    /// </summary>
+    private static string? ItemAt(string location) => location switch
+    {
+        "/stock/bolts" => "bolts",
+        "/stock/nuts" => "nuts",
+        _ => null,
+    };
 
     /// <summary>
     /// The nav's slot: one nav, two homes. Wide, it is docked beside the page. Narrow, it rides a
@@ -168,10 +190,7 @@ public sealed class ConsoleLayout(VisualNode body) : StatefulComponent
     /// </summary>
     private VisualNode Navigation(IAppTheme theme, string lit) =>
         AdaptiveNode(
-            new Drawer(SidebarContent(theme, lit), _navOpen, () => SetState(() => _navOpen = !_navOpen))
-            {
-                Width = 264,
-            },
+            new Drawer(SidebarContent(theme, lit), _navOpen, () => SetState(() => _navOpen = !_navOpen), width: 264),
             expanded: Sidebar(theme, lit));
 
     // ---- Toolbar ---------------------------------------------------------------------------

@@ -34,7 +34,7 @@ public class CodeEditorCompletionTests
     }
 
     private static PhotonHost Host(VisualNode root, float width = 600, float height = 400) =>
-        new(root, PhotonTheme.Instance, ThemeMode.Light, width, height)
+        new(root, PhotonTheme.Instance, TestSettings.Light, width, height)
         {
             TextRasterizer = new FixedWidthRasterizer(),
             Density = Density.Compact,
@@ -561,6 +561,44 @@ public class CodeEditorCompletionTests
     }
 
     /// <summary>
+    /// An entry pressed before its provider has said what it writes is written after the press (#2933): the frame is asked for
+    /// and the app hears of the edit, as after a key's.
+    /// </summary>
+    [Fact]
+    public void ARowPressedBeforeItIsResolved_IsHeardOnceItIsWritten()
+    {
+        var provider = new LateText();
+        var editor = new CodeEditor(Lines(20), "csharp") { ShowLineNumbers = false, Height = SizeValue.Fill, Completions = [provider] };
+        string? told = null;
+        editor.OnChanged = text => told = text;
+        var host = Host(editor);
+        Settle(host);
+        ClickAt(host, editor, 1, 0);
+        Type(host, "To");
+        var row = host.Semantics().Single(node => node.Role == SemanticRole.Option);
+        PressAt(host, row.Bounds.X + 4, row.Bounds.Y + row.Bounds.Height / 2);
+        editor.Editor.Document.Line(1).Should().Be("To");
+        host.NeedsRender.Should().BeFalse("the frames after the press were drawn");
+
+        provider.Text.SetResult("ToString() => base");
+
+        editor.Editor.Document.Line(1).Should().Be("ToString() => base");
+        told.Should().Contain("ToString() => base");
+        host.NeedsRender.Should().BeTrue();
+    }
+
+    private sealed class LateText : ICodeCompletionProvider
+    {
+        public TaskCompletionSource<string> Text { get; } = new();
+
+        public Task<CodeCompletionList> CompleteAsync(CodeDocument document, CodePosition position, CodeCompletionContext context,
+            CancellationToken cancellation) => Task.FromResult(new CodeCompletionList([new("ToString()") { FilterText = "ToString", WrittenOnceResolved = true }]));
+
+        public async Task<CodeCompletionItem> ResolveAsync(CodeCompletionItem item, CancellationToken cancellation) =>
+            item with { InsertText = await Text.Task };
+    }
+
+    /// <summary>
     /// Under a finger a row's target reaches 13dp past each side of its box, over the rows beside it,
     /// and the row drawn after took the press: a press on the lower part of a row accepted the one
     /// under it (#630).
@@ -570,7 +608,7 @@ public class CodeEditorCompletionTests
     {
         var editor = Editor(Lines(20), new CodeCompletionItem("Column"), new CodeCompletionItem("ColorToken"),
             new CodeCompletionItem("Count"));
-        var host = new PhotonHost(editor, PhotonTheme.Instance, ThemeMode.Light, 600, 400)
+        var host = new PhotonHost(editor, PhotonTheme.Instance, TestSettings.Light, 600, 400)
         {
             TextRasterizer = new FixedWidthRasterizer(),
             Density = Density.Comfortable,
@@ -897,7 +935,7 @@ public class CodeEditorCompletionTests
             new CodeCompletionItem("Count", CodeCompletionKind.Property) { Detail = "int" });
         using var backend = new ReferenceBackend();
         using var surface = backend.CreateSurface(360, 240);
-        var host = new PhotonHost(editor, PhotonTheme.Instance, mode, 360, 240) { Density = Density.Compact };
+        var host = new PhotonHost(editor, PhotonTheme.Instance, TestSettings.In(mode), 360, 240) { Density = Density.Compact };
         Settle(host);
         ClickAt(host, editor, 1, 0);
         Type(host, "Co");

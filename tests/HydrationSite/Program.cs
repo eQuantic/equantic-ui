@@ -56,7 +56,6 @@ app.MapGet("/cookie/set", (HttpContext context, string word, string to, bool sec
 });
 
 app.UseStaticFiles();
-app.UseServerActions();
 app.MapUI();
 
 app.Run();

@@ -5,16 +5,19 @@
  * `commitScrollViewports()` runs once the pass has been WRITTEN, finds the real elements, applies the
  * offset ONCE (the browser owns the position after adoption — re-applying every pass would fight the
  * user's own scrolling) and each request the app made since once per version, and
- * reports the measured viewport whenever it changed. A windowed list is (offset, viewport) and
+ * reports the measured viewport's size whenever its width or its height changed. A windowed list is (offset, viewport) and
  * neither is knowable before layout — this is where layout has happened.
  *
- * What it remembers between passes (that the offset was applied, the request honoured, the viewport
- * reported, the observer) belongs to the position and to the element it adopted, together. It lived
- * on the DOM element, which the reconciler hands to whatever node is lowered at its place: a scroll
- * view that took another's place inherited its offset, and a request of the same version as the one
- * before it was never honoured. Now an element handed from one position to another starts at the new
- * one's offset, and a position that leaves the tree lets go of its observer (docs/ELEMENT-TREE-PLAN.md
- * 3.7, #1454).
+ * What it remembers between passes (where the view stands, the request honoured, the viewport
+ * reported, the observer) belongs to the position. It lived on the DOM element, which the reconciler
+ * hands to whatever node is lowered at its place: a scroll view that took another's place inherited
+ * its offset, and a request of the same version as the one before it was never honoured. Now an element
+ * handed from one position to another starts at the new one's offset, a position whose element is replaced
+ * stands in the new one where it stood, and one that leaves the tree lets go of its observer
+ * (docs/ELEMENT-TREE-PLAN.md 3.7, #1454, #2641). A page's positions are its own, so the scroll views of the page a
+ * navigation brings start at their own offsets in the elements they take over, and a layout's stay where they stand. For that every scroll view's position adopts its element,
+ * one that asks for nothing included: its element was known to nobody, and the view that took it next, or
+ * the same view the day it asked for something, read it as new.
  *
  * Two things measured the wrong viewport, or none. The commit ran as the pass ENDED, while its tree
  * was still a value the render manager had yet to write, so it measured the tree before: a scroll
@@ -30,14 +33,16 @@
 import type { Element as Position } from './components/Element';
 import { DISPOSABLE, nodeStateFor, type NodeState } from './node-states';
 import { readsRightToLeft } from '../dom/reading-direction';
+import { Size } from './value-types';
 
 export interface ScrollViewportDeclaration {
   horizontal: boolean;
-  /** Programmatic position to apply on ADOPTION only. */
+  /** Where the view starts: read when it is first lowered, or when it turns to the other axis, and never again. */
   offset?: number;
   /** Where the app asks it to go after that: applied once per version (C# `ScrollRequest`). */
   request?: { readonly version: number; readonly offset: number };
-  onViewportChanged?: (extent: number) => void;
+  /** The viewport's size, both extents of the room inside the scroller (C# `ScrollView.OnViewportChanged`). */
+  onViewportChanged?: (viewport: Size) => void;
 }
 
 /** The element a scroll view's position adopted, and which position that was. */
@@ -46,10 +51,10 @@ interface AdoptedScrollElement extends HTMLElement {
 }
 
 /**
- * What a scroll view's position keeps between passes: the latest declaration, the element it adopted
- * and what it did there once (the offset, the last request, the last viewport), and the observer
- * watching that element's size. Adopting another element starts all of it again, and so does a
- * position the element is handed to.
+ * What a scroll view's position keeps between passes: the latest declaration, the axis it was opened on and where
+ * it stands on it, the last request it honoured, the element it adopted with the last viewport it reported there,
+ * and the observer watching that element's size. Another element it adopts shows the view where it stood, as Photon
+ * does, which keeps no element at all; only its viewport is reported again.
  */
 export class ScrollViewportState implements NodeState {
   /** Disposed when its position leaves the tree (`node-states.ts`). */
@@ -58,38 +63,73 @@ export class ScrollViewportState implements NodeState {
   /** What the latest pass declared: a rebuilt tree hands over a new closure over new state every
    * pass, and the observer reads whichever is current when the size changes. */
   declaration: ScrollViewportDeclaration | null = null;
+  /** The axis the view was opened on, or undefined before it was lowered (C# `ScrollState.Horizontal`). */
+  horizontal: boolean | undefined = undefined;
+  /** Where the view stands, counted from the reading start: the offset it was opened with, and from there wherever
+   * its element was scrolled, by whoever scrolled it (C# `ScrollState.Offset`). A later pass never changes it (#2641). */
+  standing = 0;
   /** The element this position adopted, or null before the first commit and after it let go. */
   view: AdoptedScrollElement | null = null;
   /** The version of the last request honoured: the same request built again moves nothing. */
   requested: number | undefined = undefined;
-  viewport: number | undefined = undefined;
+  /** The size last reported, both extents: a change of either reports again. */
+  viewport: Size | undefined = undefined;
+  /** The size reported before that one, while the view's own box stayed as it was. */
+  before: Size | undefined = undefined;
+  /** The view's own box at the last report, a scrollbar that takes space included. */
+  box: Size | undefined = undefined;
+  /** Whether the room across the axis is held at the narrower of two it kept going between (`reportViewport`). */
+  held = false;
   observer: ResizeObserver | undefined = undefined;
 
-  /** Adopts `view`: a new element is scrolled to the declared offset, and one another position held
-   * before is scrolled there even when none is declared, so it never shows where it was left. */
-  adopt(view: AdoptedScrollElement, declaration: ScrollViewportDeclaration): void {
+  /** The element was scrolled: read there and then, since an element about to be replaced has nothing left to read.
+   * One with no box, in an arm the window does not show, says 0 wherever it stood, and is not read. */
+  private readonly follow = (): void => {
+    const view = this.view;
+    if (view && (view.clientWidth || view.clientHeight)) this.standing = scrollOffsetOf(view, this.horizontal === true);
+  };
+
+  /** Adopts `view` and scrolls it to where this position stands. An element another position held before, or this one on
+   * the other axis, is scrolled on both, and to a start of 0 too, so it never shows where it was left. */
+  adopt(view: AdoptedScrollElement): void {
     const before = view.__eqScroll;
-    const handedOver = before !== undefined && before !== this;
-    if (handedOver && before.view === view) before.letGo();
+    if (before && before !== this && before.view === view) before.letGo();
     this.letGo();
     this.view = view;
     view.__eqScroll = this;
-    this.requested = undefined;
-    this.viewport = undefined;
-    const offset = declaration.offset ?? 0;
-    if (offset || handedOver) scrollTo(view, declaration.horizontal, offset);
+    view.addEventListener('scroll', this.follow, { passive: true });
+    if (before) scrollTo(view, this.horizontal !== true, 0);
+    if (before || this.standing) this.moveTo(this.standing);
+    // The server's own element, which a reader may have scrolled before the page's code arrived.
+    else this.follow();
   }
 
-  /** Stops watching the element's size: it left the document, or nothing asks for its viewport. */
+  /** Scrolls the adopted element to `offset`, and stands where the browser put it: at the end of what it holds, for one
+   * past it. One with no box takes no scroll, and the next element is scrolled there instead. */
+  moveTo(offset: number): void {
+    const view = this.view;
+    if (!view) return;
+    scrollTo(view, this.horizontal === true, offset);
+    this.standing = offset;
+    this.follow();
+  }
+
+  /** Stops watching the element's size: it left the document, or nothing asks for its viewport. What was reported is
+   * forgotten with it, so whoever asks next is told. */
   stopWatching(): void {
     this.observer?.disconnect();
     this.observer = undefined;
+    this.viewport = undefined;
+    this.before = undefined;
+    this.box = undefined;
+    this.held = false;
     watched.delete(this);
   }
 
   /** Lets go of the element it adopted. */
   letGo(): void {
     this.stopWatching();
+    this.view?.removeEventListener('scroll', this.follow);
     this.view = null;
   }
 
@@ -103,11 +143,21 @@ export class ScrollViewportState implements NodeState {
 const declared = new Map<string, ScrollViewportState>();
 
 /**
- * Declares what the scroll view at `position` wants, on the state the position keeps, and answers
- * the id the lowering stamps on its element as `data-eq-scroll`.
+ * Declares what the scroll view at `position` wants, on the state the position keeps, and answers the id the lowering
+ * stamps on its element as `data-eq-scroll`. Every scroll view declares, one that wants nothing too: a view drawn at 0
+ * that wanted nothing was not known here, and the first offset it was built with later moved it (#2641). A view that
+ * turns to the other axis is opened again, at the offset it is built with then.
  */
-export function declareScrollViewport(position: Position, declaration: ScrollViewportDeclaration): string {
+export function declareScrollViewport(
+  position: Position,
+  declaration: ScrollViewportDeclaration,
+): string {
   const state = nodeStateFor(position, ScrollViewportState);
+  if (state.horizontal !== declaration.horizontal) {
+    state.letGo();
+    state.horizontal = declaration.horizontal;
+    state.standing = declaration.offset ?? 0;
+  }
   state.declaration = declaration;
   const id = String(position.id);
   declared.set(id, state);
@@ -186,26 +236,26 @@ export function commitScrollViewports(): void {
     const declaration = state?.declaration;
     if (!state || !declaration) continue;
 
-    if (state.view !== view) state.adopt(view, declaration);
+    if (state.view !== view) state.adopt(view);
     // A request the app made since: honoured once per version, after the write, so the content it
     // scrolls over is there. The browser clamps the position to what the content can scroll, and the
     // scroll event it raises reports where the view went, as a reader's scroll does.
     const request = declaration.request;
     if (request && request.version !== state.requested) {
       state.requested = request.version;
-      scrollTo(view, declaration.horizontal, request.offset);
+      state.moveTo(request.offset);
     }
 
-    reportViewport(state);
-    // Watched from here on, once: its size can change with no pass to measure it. The observer
-    // is the position's, and watches the element it adopted, so it goes when either does. Its first
-    // answer, as it starts watching, is the size just reported, and stays silent. A scroll view that
-    // keeps its offset and stops asking for its viewport stops being watched, rather than being told
-    // of every resize for nobody.
+    // A scroll view that stops asking for its viewport stops being watched, rather than being told of every
+    // resize for nobody.
     if (!declaration.onViewportChanged) {
       state.stopWatching();
       continue;
     }
+    reportViewport(state);
+    // Watched from here on, once: its size can change with no pass to measure it. The observer
+    // is the position's, and watches the element it adopted, so it goes when either does. Its first
+    // answer, as it starts watching, is the size just reported, and stays silent.
     if (typeof ResizeObserver !== 'function') continue;
     if (!state.observer) {
       const observer = new ResizeObserver(() => reportViewport(state));
@@ -221,21 +271,52 @@ export function commitScrollViewports(): void {
   declared.clear();
 }
 
-/** Reports the viewport's extent on its axis when it changed since it was last reported. */
+/** Whether both extents are the same, `other` being none before anything was read. */
+const sameSize = (size: Size, other: Size | undefined): boolean =>
+  other !== undefined && size.width === other.width && size.height === other.height;
+
+/**
+ * Reports the viewport's size when its width or its height changed since it was last reported: a sliver that lays
+ * tiles across a vertical view needs the width as much as a window of rows needs the height. Reported once the
+ * view has an extent along its axis, which a view the browser has not laid out has not.
+ *
+ * A scrollbar that takes space can leave no width that is true: content laid out in the whole width overflows, the bar
+ * comes, and laid out in what the bar leaves it fits, so the bar goes. Reported each time, a grid built again for as long
+ * as the page stood open. So when the room goes back to what it was with the view's own box unchanged, the narrower of the
+ * two stands, as a browser keeps the bar for content of its own, until the box changes. What it costs is a list that
+ * goes short, long and short again in one box: it is laid out in the width beside the bar, and drawn across the whole.
+ */
 function reportViewport(state: ScrollViewportState): void {
-  // A scroll view that stopped asking lost its marker with its declaration: its old callback is
-  // not called for a size nobody wants any more.
+  // The element of a node that is no scroll view any more lost its marker: the old callback is not
+  // called for a size nobody wants.
   const view = state.view;
   if (!view?.isConnected || !view.hasAttribute('data-eq-scroll')) {
     state.stopWatching();
     return;
   }
   const declaration = state.declaration;
-  const extent = declaration?.horizontal ? view.clientWidth : view.clientHeight;
-  if (extent > 0 && extent !== state.viewport) {
-    state.viewport = extent;
-    // A client extent is an integer, exact as a single, but the seam rounds like every other
-    // float-typed one rather than lean on that fact about the DOM.
-    declaration?.onViewportChanged?.(Math.fround(extent));
+  // A client extent is an integer, exact as a single, but the seam rounds like every other
+  // float-typed one rather than lean on that fact about the DOM: the `Size` twin holds each as one.
+  const viewport = new Size(view.clientWidth, view.clientHeight);
+  const extent = declaration?.horizontal ? viewport.width : viewport.height;
+  const last = state.viewport;
+  if (extent <= 0 || sameSize(viewport, last)) return;
+
+  const box = new Size(view.offsetWidth, view.offsetHeight);
+  const resized = !sameSize(box, state.box);
+  if (resized) {
+    state.box = box;
+    state.before = undefined;
+    state.held = false;
   }
+  const across = declaration?.horizontal ? 'height' : 'width';
+  if (last !== undefined) {
+    if (state.held && viewport[across] > last[across]) return;
+    if (viewport[across] < last[across] && sameSize(viewport, state.before)) state.held = true;
+  }
+
+  // What was reported in another box says nothing of a scrollbar in this one.
+  state.before = resized ? undefined : last;
+  state.viewport = viewport;
+  declaration?.onViewportChanged?.(viewport);
 }

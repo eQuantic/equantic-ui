@@ -11,4 +11,10 @@ public sealed record CodeDecoration(CodeRange Range, CodeDecorationKind Kind = C
 {
     /// <summary>Overrides the theme's colour for this kind — a diff green, a diagnostic red.</summary>
     public ColorToken? Color { get; init; }
+
+    /// <summary>
+    /// The colour the text under the mark is drawn in, over its token's own: a diff's changed word, whose wash the
+    /// syntax colours do not read on (#2435). Null, the default, keeps the code's colours.
+    /// </summary>
+    public ColorToken? Ink { get; init; }
 }

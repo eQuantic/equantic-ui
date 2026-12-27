@@ -117,7 +117,7 @@ public class ButtonsSelectionAndProgressStyleTests
 
     private static List<Rect> Boxes(VisualNode node, IAppTheme theme)
     {
-        var result = PhotonRealizer.Realize(node, 400, 400, theme, ThemeMode.Light, ContrastLevel.Standard,
+        var result = PhotonRealizer.Realize(node, 400, 400, theme, TestSettings.Light,
             new DisplayListBuilder(), density: Density.Comfortable);
         var found = new List<Rect>();
         Walk(result.Root, found);

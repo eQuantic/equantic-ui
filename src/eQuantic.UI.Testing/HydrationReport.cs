@@ -25,6 +25,11 @@ public sealed record HydrationReport
     /// <summary>Whether the browser adopted the server's markup rather than drawing over it.</summary>
     public bool Hydrated { get; init; }
 
+    /// <summary>The page's body as the browser holds it once it settled: after hydration, the mount hooks and the
+    /// renders the boot asks for right after it (the browser's density, its request for less motion). Null when the
+    /// page never booted.</summary>
+    public string? Html { get; init; }
+
     /// <summary>Why the browser drew over the server's markup, when it did.</summary>
     public IReadOnlyList<string> DrewOver { get; init; } = [];
 

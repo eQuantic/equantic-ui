@@ -185,7 +185,7 @@ internal sealed class AnnouncedTree
             return;
         }
 
-        if (Hidden(node)) return;
+        if (Hidden(node) || IsSilentVoice(node)) return;
 
         if (RoleOf(node, out var headingLevel) is { } role)
         {
@@ -205,6 +205,15 @@ internal sealed class AnnouncedTree
 
         foreach (var child in ReadingChildren(node)) Walk(child);
     }
+
+    /// <summary>
+    /// Whether this is the region a page speaks through (<c>eq-announcement</c>) with nothing to say: out of sight and
+    /// empty, there is nothing in it for a reader to land on. The browser writes what a surface says there and takes it
+    /// out a moment later, so it is no part of what a reader finds (#1444).
+    /// </summary>
+    private bool IsSilentVoice(HtmlNode node) =>
+        Attribute(node, "class") is { } names && names.Split(' ').Contains("eq-announcement")
+        && Collapse(TextOf(node)).Length == 0;
 
     /// <summary>The stops a heading holds besides its own: ARIA gives a heading no presentational children, so
     /// its text and pictures are its name while a control inside it (a button, a link, a field) is still in the
@@ -252,7 +261,11 @@ internal sealed class AnnouncedTree
         Value = ValueOf(node, role),
         Disabled = Attribute(node, "disabled") is not null || Attribute(node, "aria-disabled") == "true",
         Checked = CheckOf(node),
-        Selected = Flag(Attribute(node, "aria-selected")),
+        // One state in the vocabulary, Pressable.Selected, and two attributes on the web: what a set picks from is
+        // aria-selected, and a button that toggles is aria-pressed (#2624). It is a button's alone: a pressable around a
+        // checkbox writes its own on the checkbox, whose state is Checked, and Photon says nothing of it there.
+        Selected = Flag(Attribute(node, "aria-selected"))
+            ?? (role == SemanticRole.Button ? Flag(Attribute(node, "aria-pressed")) : null),
         Expanded = Flag(Attribute(node, "aria-expanded")),
         Current = Attribute(node, "aria-current") is { } current && current != "false",
         // ARIA's grammar and spelling are invalid too: only an absent or empty value, or "false", is not.
@@ -420,8 +433,23 @@ internal sealed class AnnouncedTree
         if (Hidden(node)) return "";
         // The accessibility tree's children, so a name read from content takes what the element owns
         // and leaves what another element moved away.
-        var text = string.Concat(ReadingChildren(node).Select(TextOf));
+        var text = string.Concat(ReadingChildren(node).Select(ContentOf));
         return node.Tag is "div" or "p" or "li" or "section" or "article" ? $" {text} " : text;
+    }
+
+    /// <summary>
+    /// What a descendant gives a name computed from content (accname's step 2F, each child by the same computation): the
+    /// name its author gave it, an <c>aria-label</c> or an image's <c>alt</c>, and none of what it holds, which is how a
+    /// labelled icon names the button it sits in and a named part hides its own text (#2096); otherwise its text.
+    /// </summary>
+    private string ContentOf(HtmlNode node)
+    {
+        if (node.Tag != "#text" && !Hidden(node))
+        {
+            if (Attribute(node, "aria-label") is { } label && Collapse(label) is { Length: > 0 } named) return $" {named} ";
+            if (node.Tag == "img" && Attribute(node, "alt") is { } alt) return $" {Collapse(alt)} ";
+        }
+        return TextOf(node);
     }
 
     private bool Hidden(HtmlNode node) =>

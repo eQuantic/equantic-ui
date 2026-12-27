@@ -88,14 +88,14 @@ public class DialogsAndNoticesTakeTheDevelopersContentRealizerTests
     }
 
     [Fact]
-    public void TheGhostActionStillCarriesTheInitialFocusMarker_AndADestructiveOneMakesTheLayerAnAlert()
+    public void TheGhostActionStillAsksForTheFocus_AndADestructiveOneMakesTheLayerAnAlert()
     {
         var tree = Lowered(new Dialog("Delete card?", "Gone.", [new DialogAction(new Words("Keep"), null, Variant.Ghost),
             new DialogAction("Delete", null, Variant.Destructive)]));
 
-        var marked = All(tree).Where(node => node.Attributes.ContainsKey("data-eq-initial-focus")).ToArray();
-        marked.Should().ContainSingle();
-        TextOf(marked[0]).Should().Be("Keep", "the safe action takes the focus, and a component's words name it");
+        var asking = All(tree).Where(node => node.Attributes.ContainsKey("data-eq-focus")).ToArray();
+        asking.Should().ContainSingle();
+        TextOf(asking[0]).Should().Be("Keep", "the safe action takes the focus, and a component's words name it");
         All(tree).Single(node => node.Attributes.ContainsKey("aria-modal")).Attributes["role"].Should().Be("alertdialog");
     }
 
@@ -230,6 +230,23 @@ public class DialogsAndNoticesTakeTheDevelopersContentRealizerTests
         var none = Lowered(new Avatar(size: SizeVariant.Large));
         All(none).Count(node => node.Tag == "svg").Should().Be(1, "the person glyph");
         TextOf(none).Should().BeEmpty();
+    }
+
+    /// <summary>A longer text is cut by the line's ellipsis at the circle's edge: the box around it is never wider than the
+    /// circle, where a flex item would keep the text's own width and stand past the edge (#2596). What a browser makes of
+    /// it is <c>avatar-letters.spec.ts</c>'s to say.</summary>
+    [Theory]
+    [InlineData(SizeVariant.Small)]
+    [InlineData(SizeVariant.Medium)]
+    [InlineData(SizeVariant.Large)]
+    [InlineData(SizeVariant.XLarge)]
+    public void AnAvatarsLetters_AreNeverWiderThanItsCircle(SizeVariant size)
+    {
+        var tree = Lowered(new Avatar("MWM", size));
+
+        var text = All(tree).Single(node => node.Tag == "span");
+        StyleOf(Parents(tree)[text], "max-width").Should().Be($"{Sizing.Avatar(size):0}px");
+        StyleOf(text, "text-overflow").Should().Be("ellipsis");
     }
 
     [Fact]

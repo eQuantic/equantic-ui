@@ -56,7 +56,7 @@ port standing for the origin scheme's default one, and a raw `X-Forwarded-Host` 
 
 ### Requirement: An app allows the origins its pages are served from
 
-An app SHALL allow named origins in `EQuantic:ServerActions:AllowedOrigins` and with
+An app SHALL allow named origins in `Eq:ServerActions:AllowedOrigins` and with
 `UIOptions.AllowServerActionOrigins`, and an action posted from an allowed origin SHALL run. An
 allowed origin that is not an absolute `http` or `https` URI with a host and nothing else SHALL stop
 the app at start, naming the value.
@@ -168,7 +168,9 @@ at start, naming both.
 ### Requirement: The Server Action endpoint keeps to its contract
 
 The endpoint SHALL refuse with 415 a body that is not JSON, SHALL read every body through the cap
-`EQuantic:ServerActions:MaxRequestBodySize` sets and refuse one past it with 413, SHALL answer a refusal
+`Eq:ServerActions:MaxRequestBodySize` sets and refuse one past it with 413, SHALL answer a body the
+server could not read whole with the status the server gives it, its log saying what the server found
+wrong with it and never that it was past the limit, SHALL answer a refusal
 without the requirements it failed or the id it was given, SHALL log the caller's id without its line
 breaks, SHALL answer malformed arguments with 400, SHALL refuse an `UploadedFile` anywhere but an action's
 own parameter, and SHALL write a result as the type the action declares.
@@ -182,6 +184,21 @@ own parameter, and SHALL write a result as the type the action declares.
 
 - **WHEN** an action declared to return `Summary` returns a `Detail` with a `Secret`
 - **THEN** the response carries the summary's fields and not the secret
+
+#### Scenario: A body cut short
+
+- **WHEN** a request announces 251 bytes, sends 35 and closes the connection
+- **THEN** it is answered 400, and the log says that the body ended before the 251 bytes it announced
+
+#### Scenario: A body that comes too slowly
+
+- **WHEN** a request announces 251 bytes and stops sending until the server gives up waiting
+- **THEN** it is answered 408, and the log says that it came too slowly
+
+#### Scenario: A body past the limit that announces no length
+
+- **WHEN** a chunked request sends more than the limit
+- **THEN** it is answered 413, and the log names the limit
 
 ### Requirement: A Server Action states how long the browser waits for it
 
@@ -237,3 +254,162 @@ an app with no Server Actions.
 
 - **WHEN** the only `[ServerAction]` an app's assemblies carry is on a getter
 - **THEN** the app reports no Server Actions
+
+### Requirement: MapUI maps the Server Actions after the app's whole pipeline
+
+`MapUI` SHALL map the Server Action endpoint, `POST /api/_equantic/actions`, and an app SHALL write no other call for
+its actions to be answered. The endpoint SHALL run after every middleware the app wrote, in whatever order the app
+wrote it, so the request's user, culture and every other middleware's work are what the action sees. The endpoint SHALL
+be anonymous to ASP.NET Core's authorization middleware, so each action is decided by the SDK's rule alone (the app's
+fallback policy standing for an action that names no requirement), and an app that wrote no `UseAuthorization` SHALL
+have its actions answered without an error. A request to the address with another method SHALL be answered as an
+unknown route is.
+
+#### Scenario: AddUI and MapUI, and nothing else
+
+- **WHEN** an app writes `AddUI(o => o.ScanAssembly(…))` and `app.MapUI()`, and a page posts one of its actions
+- **THEN** the action runs and the answer is 200 with its result, where a pipeline without the former
+  `UseServerActions` answered 404 with the app's shell
+
+#### Scenario: Authentication written after where the actions were
+
+- **WHEN** an app writes `UseAuthentication` and `UseAuthorization` after every other line of its pipeline, and a
+  signed-in caller posts an action marked `[Authorize]`
+- **THEN** the action runs for that caller
+
+#### Scenario: The fallback policy, through the app's own pipeline
+
+- **WHEN** the app's fallback policy requires a signed-in user, the app writes `UseAuthentication` and
+  `UseAuthorization`, and an anonymous caller posts an action marked `[AllowAnonymous]` and one that names no
+  requirement
+- **THEN** the first runs and the second is answered 401, by the SDK's rule
+
+#### Scenario: No authorization middleware
+
+- **WHEN** an app with no authentication, no fallback policy and no `UseAuthorization` posts an action that names no
+  requirement
+- **THEN** the action runs and nothing throws
+
+#### Scenario: The app's antiforgery middleware
+
+- **WHEN** an app writes `UseAntiforgery` and posts an action
+- **THEN** the action runs: the endpoint carries no antiforgery metadata, and refuses another site by its origin
+
+#### Scenario: Another method
+
+- **WHEN** a caller sends `GET /api/_equantic/actions` to an app with no fallback policy
+- **THEN** the answer is the app's 404 page, as for any unknown route
+
+#### Scenario: A scoped authorization service
+
+- **WHEN** an app registers its `IServerActionAuthorizationService` as scoped, or with a scoped dependency, in an
+  environment whose host validates scopes, and posts an action
+- **THEN** the action runs: the endpoint resolves the service from the request's services, never once from the root
+
+#### Scenario: An authorization service that fails
+
+- **WHEN** an app's `IServerActionAuthorizationService` throws, or cannot be built, when an action is posted
+- **THEN** the answer is a JSON error with status 500, logged
+
+#### Scenario: An authorization service that only a request can build
+
+- **WHEN** an app registers a scoped authorization service whose dependency reads the request in its constructor, or
+  can only be disposed asynchronously
+- **THEN** the app starts, since `MapUI` builds no authorization service, and a posted action runs
+
+### Requirement: A Server Action takes and answers a rectangular array
+
+A Server Action SHALL take a rectangular array as a parameter and answer one, each as its lengths beside its elements.
+A payload whose lengths are not the parameter's rank, are not lengths .NET can create, or do not count the elements sent
+SHALL be refused as one that cannot be read, before an array of the size it names is created.
+
+#### Scenario: An action that turns a grid
+
+- **WHEN** a page calls an action that takes an `int[,]` and answers it with its rows and columns exchanged
+- **THEN** the action reads the elements at their places, and the page's code reads the answer as an `int[,]`
+
+#### Scenario: Lengths that do not count what was sent
+
+- **WHEN** a request sends `{"lengths":[2147483647,2147483647],"items":[]}` for an `int[,]`
+- **THEN** it is refused as a payload that cannot be read, and no array is created
+
+### Requirement: A Server Action's cancellation token is the request's
+
+An action's parameter of type `CancellationToken`, nullable or not and wherever it stands in the signature, SHALL be
+handed the request's token, `HttpContext.RequestAborted`, and SHALL never be read from the request. The stub SHALL
+take the token as C# does, SHALL leave it out of the arguments it sends, and cancelling the one a caller passes SHALL
+end the request and throw at the caller's `await` an `OperationCanceledException` that carries it. A token cancelled
+before the call SHALL send nothing. A call that ends with a cancellation, or with a read or a write of a closed
+connection, once its request is gone SHALL be logged as no failure, whether the action or its authorization was running.
+The cancellation SHALL leave the endpoint, as any endpoint's does, so where the app gives its requests a time of their own,
+with `UseRequestTimeouts` or with a middleware it wrote, whose end cancels the same token, that middleware answers the
+caller.
+
+#### Scenario: A page that passes none
+
+- **WHEN** a page calls `Find("tea")` over `Task<string> Find(string word, CancellationToken cancellationToken = default)`
+- **THEN** the request's arguments are `["tea"]`, and the action runs with a token that can be cancelled
+
+#### Scenario: A token before another parameter
+
+- **WHEN** an action declares `First(CancellationToken cancellationToken, string word)` and is posted `["tea"]`
+- **THEN** `word` is `tea`
+
+#### Scenario: The page cancels
+
+- **WHEN** a page cancels the source whose token it passed, while the action works
+- **THEN** the request ends, the page's `await` throws an `OperationCanceledException` whose token is that one, and the
+  token the action holds is cancelled
+
+#### Scenario: Beside a stated timeout
+
+- **WHEN** an action states `TimeoutSeconds = 120` and takes a token
+- **THEN** its stub hands both, and a wait that runs out first still says the action timed out
+
+#### Scenario: The action stops because its caller left
+
+- **WHEN** a request is aborted and its action throws an `OperationCanceledException`
+- **THEN** nothing is logged at warning or above
+
+#### Scenario: The caller leaves while the call is authorized
+
+- **WHEN** a request is aborted while the app's authorization waits on its token
+- **THEN** nothing is logged at warning or above, and the action does not run
+
+#### Scenario: The action gives up with its caller waiting
+
+- **WHEN** an action throws an `OperationCanceledException` and its request is not aborted
+- **THEN** the answer is 500, and the failure is logged as an error
+
+#### Scenario: The request runs out of the app's own time
+
+- **WHEN** an app calls `UseRequestTimeouts` with a policy of 200 ms and an action works for longer, with a token or
+  without one
+- **THEN** the answer is 504, as an endpoint of ASP.NET Core's own gives, and no failure is logged
+
+### Requirement: A Server Action's optional parameter keeps its default
+
+The stub SHALL write each parameter with the default C# gives it, a partial method's being the one its definition states,
+so a call that leaves the parameter out sends the default. A request that holds fewer arguments than the action takes
+SHALL have the default of each one it lacks, no elements for a `params` array, and SHALL be refused with 400, the action
+not run, where one of those has none.
+
+#### Scenario: An argument left out
+
+- **WHEN** a page calls `Find("tea")` over `Find(string word, int page = 1, string? sort = "name")`
+- **THEN** the request's arguments are `["tea", 1, "name"]`
+
+#### Scenario: A partial action
+
+- **WHEN** an action's definition states `int page = 1`, the half with its body states none, and a page leaves it out
+- **THEN** the request's arguments hold 1 for it
+
+#### Scenario: A default that is a constant of the server's
+
+- **WHEN** an action states `int least = Least`, a constant of a `[ServerOnly]` class it reads under `using static`
+- **THEN** the page builds, and a call that leaves it out sends the constant's value
+
+#### Scenario: A request without its arguments
+
+- **WHEN** `Delete(int id)` is posted `[]`
+- **THEN** the answer is 400 and the action does not run

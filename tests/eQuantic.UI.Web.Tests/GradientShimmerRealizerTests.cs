@@ -79,12 +79,12 @@ public class GradientShimmerRealizerTests
     public void GradientText_ClipsTheBackgroundToTheGlyphs_KeepingAColorFallback()
     {
         var gradient = new LinearGradient(Theme.TextPrimary, Theme.Colors(Variant.Primary).Base);
-        var node = Render(new Text("Headline", TypeRole.Display) { Gradient = gradient });
+        var node = Render(new Text("Headline", TypeRole.Display, gradient: gradient));
 
         var style = node.Attributes["style"];
         style.Should().NotMatchRegex(@"(?<![-\w])color:",
             "the fallback is the colour it inherits, when background-clip is unsupported");
-        Render(new Text("Headline", TypeRole.Display, Theme.TextSecondary) { Gradient = gradient })
+        Render(new Text("Headline", TypeRole.Display, Theme.TextSecondary, gradient: gradient))
             .Attributes["style"].Should().Contain($"color: {TokenCss.Value(Theme.TextSecondary)}",
                 "a colour of its own is written, and is the fallback");
         style.Should().Contain($"background-image: {TokenCss.Gradient(gradient)}");
@@ -340,7 +340,7 @@ public class GradientShimmerRealizerTests
         {
             Patterns = [new DrawingPattern(Square, 40) { HorizontalRepeat = TileRepeat.Once }],
             Hover = new StyleDiff { Gradient = gradient },
-        }), Theme, 1f, sink);
+        }), Theme, TypeScale.None, sink);
         var css = sink.Css;
         css.Should().Contain(":hover{background-repeat:repeat, no-repeat repeat}",
             "under the hover the gradient is the first layer, so the base's entry moves to the second");
@@ -378,7 +378,7 @@ public class GradientShimmerRealizerTests
         var css = ThemeStylesheet.Generate(Theme);
 
         css.Should().Contain(
-            "@media (prefers-reduced-motion: reduce) { .eq-loop { animation: none; } .eq-loop-rest-hidden { visibility: hidden; } }");
+            "@media (prefers-reduced-motion: reduce) { .eq-loop { animation: none !important; } .eq-loop-rest-hidden { visibility: hidden; } }");
         css.Should().Contain($"--eq-color-surface-highlight: {TokenCss.Value(Theme.SurfaceHighlight)};");
     }
 }

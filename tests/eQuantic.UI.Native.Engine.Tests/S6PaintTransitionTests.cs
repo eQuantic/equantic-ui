@@ -39,7 +39,7 @@ public class S6PaintTransitionTests
     private static (PhotonHost Host, Swatch Swatch) Mount(TransitionSpec? spec)
     {
         var swatch = new Swatch { Transition = spec };
-        var host = new PhotonHost(swatch, Theme, ThemeMode.Light, 200, 100);
+        var host = new PhotonHost(swatch, Theme, TestSettings.Light, 200, 100);
         host.RenderFrame(new DisplayListBuilder(), 0);
         return (host, swatch);
     }
@@ -157,7 +157,7 @@ public class S6PaintTransitionTests
     public void ReducedMotion_SnapsEveryChannel()
     {
         var swatch = new Swatch { Transition = TransitionSpec.All(200) };
-        var host = new PhotonHost(swatch, Theme, ThemeMode.Light, 200, 100) { ReducedMotion = true };
+        var host = new PhotonHost(swatch, Theme, TestSettings.Light with { ReducedMotion = true }, 200, 100);
         host.RenderFrame(new DisplayListBuilder(), 0);
 
         swatch.Change(() => swatch.Fill = Blue);

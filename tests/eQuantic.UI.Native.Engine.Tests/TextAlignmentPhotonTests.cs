@@ -37,7 +37,7 @@ public class TextAlignmentPhotonTests
     private static DrawCommand[] Render(VisualNode root, float width = 400, float height = 200)
     {
         var builder = new DisplayListBuilder();
-        PhotonRealizer.Realize(root, width, height, Theme, ThemeMode.Light, ContrastLevel.Standard, builder);
+        PhotonRealizer.Realize(root, width, height, Theme, TestSettings.Light, builder);
         return builder.Build().Commands.ToArray();
     }
 
@@ -132,17 +132,15 @@ public class TextAlignmentPhotonTests
     [Fact]
     public void ACentredRichParagraph_ShiftsEveryPieceOfTheShortLine()
     {
-        Text Rich(TextAlignment align) => new("", TypeRole.BodyM, align: align)
-        {
-            Spans = [new TextRun("a much wider first line "), new TextRun("short") { Weight = FontWeight.Bold }],
-        };
+        Text Rich(TextAlignment align) => new("", TypeRole.BodyM, align: align,
+            spans: [new TextRun("a much wider first line "), new TextRun("short") { Weight = FontWeight.Bold }]);
 
         // Rich pieces are only DRAWN when a text service is present — with none, the realizer
         // falls to the bars the plain path uses. So this one renders through a fake service.
         List<DrawCommand> Pieces(TextAlignment align)
         {
             var service = new FixedAdvance();
-            var host = new PhotonHost(Rich(align), Theme, ThemeMode.Light, 150, 200, measurer: service)
+            var host = new PhotonHost(Rich(align), Theme, TestSettings.Light, 150, 200, measurer: service)
             {
                 TextRasterizer = service,
             };
@@ -176,16 +174,13 @@ public class TextAlignmentPhotonTests
     [Fact]
     public void ACentredLink_IsPressableWhereItIsDrawn()
     {
-        var text = new Text("", TypeRole.BodyM, align: TextAlignment.Center)
-        {
-            Spans =
-            [
+        var text = new Text("", TypeRole.BodyM, align: TextAlignment.Center,
+            spans: [
                 new TextRun("a much wider first line "),
                 new TextRun("here") { Destination = "/docs/start" },
-            ],
-        };
+            ]);
         var service = new FixedAdvance();
-        var host = new PhotonHost(text, Theme, ThemeMode.Light, 150, 200, measurer: service)
+        var host = new PhotonHost(text, Theme, TestSettings.Light, 150, 200, measurer: service)
         {
             TextRasterizer = service,
         };
@@ -215,9 +210,9 @@ public class TextAlignmentPhotonTests
         var cache = new TextRasterCache();
         var style = Theme.Type(TypeRole.BodyM);
 
-        cache.Get(rasterizer, "hello", style, 1f, 200, 0, 2f, TextAlignment.Start);
-        cache.Get(rasterizer, "hello", style, 1f, 200, 0, 2f, TextAlignment.Center);
-        cache.Get(rasterizer, "hello", style, 1f, 200, 0, 2f, TextAlignment.Start);
+        cache.Get(rasterizer, "hello", style, TypeScale.None, 200, 0, 2f, TextAlignment.Start);
+        cache.Get(rasterizer, "hello", style, TypeScale.None, 200, 0, 2f, TextAlignment.Center);
+        cache.Get(rasterizer, "hello", style, TypeScale.None, 200, 0, 2f, TextAlignment.Start);
 
         rasterizer.Calls.Should().Equal(TextAlignment.Start, TextAlignment.Center);
     }
@@ -225,13 +220,13 @@ public class TextAlignmentPhotonTests
     /// <summary>Eight dp a character, one line per call: deterministic, and no font in sight.</summary>
     private sealed class FixedAdvance : ITextMeasurer, ITextRasterizer
     {
-        public TextMeasurement Measure(string content, TypeStyle style, float typeScale, float maxWidth, int maxLines)
+        public TextMeasurement Measure(string content, TypeStyle style, TypeScale typeScale, float maxWidth, int maxLines)
         {
             var width = content.Length * 8f;
             return new TextMeasurement(width, style.LineHeight, style.LineHeight, [new MeasuredLine(width, false)]);
         }
 
-        public TextRaster? Rasterize(string content, TypeStyle style, float typeScale, float maxWidth,
+        public TextRaster? Rasterize(string content, TypeStyle style, TypeScale typeScale, float maxWidth,
             int maxLines, float scale, TextAlignment align)
         {
             if (content.Length == 0) return null;
@@ -245,7 +240,7 @@ public class TextAlignmentPhotonTests
     {
         public List<TextAlignment> Calls { get; } = [];
 
-        public TextRaster? Rasterize(string content, TypeStyle style, float typeScale, float maxWidth,
+        public TextRaster? Rasterize(string content, TypeStyle style, TypeScale typeScale, float maxWidth,
             int maxLines, float scale, TextAlignment align)
         {
             Calls.Add(align);
@@ -270,10 +265,10 @@ public class TextAlignmentPhotonTests
         var service = new CoreTextService();
         var style = Theme.Type(TypeRole.BodyM);
         const float scale = 2f;
-        var lineHeightPx = (int)(style.ScaledLineHeight(1f) * scale);
+        var lineHeightPx = (int)(style.ScaledLineHeight(TypeScale.None) * scale);
 
-        var left = service.Rasterize(TwoLines, style, 1f, float.PositiveInfinity, 0, scale, TextAlignment.Start)!;
-        var centred = service.Rasterize(TwoLines, style, 1f, float.PositiveInfinity, 0, scale, TextAlignment.Center)!;
+        var left = service.Rasterize(TwoLines, style, TypeScale.None, float.PositiveInfinity, 0, scale, TextAlignment.Start)!;
+        var centred = service.Rasterize(TwoLines, style, TypeScale.None, float.PositiveInfinity, 0, scale, TextAlignment.Center)!;
 
         // Hugging, so the block is the longest line and the bitmap is the same width either way.
         centred.Width.Should().Be(left.Width, "a hugging block pays no extra pixels to centre");
@@ -295,8 +290,8 @@ public class TextAlignmentPhotonTests
         var style = Theme.Type(TypeRole.BodyM);
         const float box = 400f;
 
-        var hugging = service.Rasterize("short", style, 1f, box, 0, 2f, TextAlignment.Start)!;
-        var centred = service.Rasterize("short", style, 1f, box, 0, 2f, TextAlignment.Center)!;
+        var hugging = service.Rasterize("short", style, TypeScale.None, box, 0, 2f, TextAlignment.Start)!;
+        var centred = service.Rasterize("short", style, TypeScale.None, box, 0, 2f, TextAlignment.Center)!;
 
         hugging.Width.Should().BeLessThan((int)box, "Start keeps the raster cut to the glyphs");
         centred.Width.Should().Be((int)MathF.Ceiling(box * 2f), "a centred line needs the space it centres in");

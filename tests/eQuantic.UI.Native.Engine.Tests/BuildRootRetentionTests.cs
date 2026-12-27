@@ -54,7 +54,7 @@ public class BuildRootRetentionTests
     [Fact]
     public void AStatefulBuildRoot_KeepsItsStateAcrossItsOwnRerender()
     {
-        var host = new PhotonHost(new RootIsTheCounter(), PhotonTheme.Instance, ThemeMode.Light, 300, 200);
+        var host = new PhotonHost(new RootIsTheCounter(), PhotonTheme.Instance, TestSettings.Light, 300, 200);
         host.RenderFrame(new DisplayListBuilder());
 
         Press(host);
@@ -66,7 +66,7 @@ public class BuildRootRetentionTests
     [Fact]
     public void TheSameCounterNestedOneLevelDown_BehavesIdentically()
     {
-        var host = new PhotonHost(new CounterNestedInAColumn(), PhotonTheme.Instance, ThemeMode.Light, 300, 200);
+        var host = new PhotonHost(new CounterNestedInAColumn(), PhotonTheme.Instance, TestSettings.Light, 300, 200);
         host.RenderFrame(new DisplayListBuilder());
 
         Press(host);

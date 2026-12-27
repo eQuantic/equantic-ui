@@ -88,7 +88,7 @@ public class AppLifecycleOnThePhotonHostTests
         var clock = new HandClock();
         var lifecycle = new AppLifecycleRelay();
         lifecycle.Report(AppLifecycleState.Resumed);
-        var host = new PhotonHost(new CountsWhileInView(clock, lifecycle), PhotonTheme.Instance, ThemeMode.Light, 400, 100);
+        var host = new PhotonHost(new CountsWhileInView(clock, lifecycle), PhotonTheme.Instance, TestSettings.Light, 400, 100);
         host.RenderFrame(new DisplayListBuilder());
         clock.Listening.Should().Be(1, "the app is in view, so the component runs its clock");
 
@@ -113,7 +113,7 @@ public class AppLifecycleOnThePhotonHostTests
         var clock = new HandClock();
         var lifecycle = new AppLifecycleRelay();
         lifecycle.Report(AppLifecycleState.Hidden);
-        var host = new PhotonHost(new CountsWhileInView(clock, lifecycle), PhotonTheme.Instance, ThemeMode.Light, 400, 100);
+        var host = new PhotonHost(new CountsWhileInView(clock, lifecycle), PhotonTheme.Instance, TestSettings.Light, 400, 100);
         host.RenderFrame(new DisplayListBuilder());
 
         clock.Listening.Should().Be(0, "nobody sees the component");
@@ -128,7 +128,7 @@ public class AppLifecycleOnThePhotonHostTests
         var clock = new HandClock();
         var lifecycle = new AppLifecycleRelay();
         lifecycle.Report(AppLifecycleState.Resumed);
-        var host = new PhotonHost(new CountsWhileInView(clock, lifecycle), PhotonTheme.Instance, ThemeMode.Light, 400, 100);
+        var host = new PhotonHost(new CountsWhileInView(clock, lifecycle), PhotonTheme.Instance, TestSettings.Light, 400, 100);
         host.RenderFrame(new DisplayListBuilder());
 
         host.Unmount();

@@ -71,7 +71,7 @@ public class MetalParityTests : IClassFixture<MetalFixture>
         var text = new CoreTextService();
         var section = SubtreeFacesTheme.ShippingSection(PhotonTheme.Instance);
         var host = new PhotonHost(new Theme(section, new Text("Handgloves", TypeRole.BodyM)), PhotonTheme.Instance,
-            ThemeMode.Light, width, height, text) { TextRasterizer = text };
+            TestSettings.Light, width, height, text) { TextRasterizer = text };
         var builder = new DisplayListBuilder();
         host.RenderFrame(builder);
         var displayList = builder.Build();

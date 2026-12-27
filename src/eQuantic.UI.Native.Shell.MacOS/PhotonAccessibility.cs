@@ -84,6 +84,10 @@ internal static class PhotonAccessibility
     /// <summary><c>kAXInvalidAttribute</c>, HIServices' <c>AXWebConstants.h</c>: whether a field's value fails
     /// its validation, as a string, which is what WebKit reports for <c>aria-invalid</c>.</summary>
     internal const string InvalidAttribute = "AXInvalid";
+
+    /// <summary><c>NSAccessibilitySecureTextFieldSubrole</c>: the subrole of a password's field (#2256).</summary>
+    internal const string SecureTextFieldSubrole = "AXSecureTextField";
+
     private static IntPtr _elementClass;
     private static IntPtr _children;              // the NSMutableArray we own until the next build
 
@@ -395,6 +399,14 @@ internal static class PhotonAccessibility
         // attribute of its own; VoiceOver counts an outline's rows itself.
         if (node.TreePlace is { } treePlace)
             SendVoid(element, Sel("setAccessibilityDisclosureLevel:"), (ulong)Math.Max(0, treePlace.Level - 1));
+        // A password's field is AppKit's AXSecureTextField, the subrole NSSecureTextField and WebKit's
+        // type="password" carry, which VoiceOver reads as "secure text field" and does not echo what is typed
+        // into (#2256). Told on the element that stands for the field, so a field whose dots are shown keeps
+        // its element and is told its subrole again, the table's own (none, for a field).
+        if (node.Obscured != (said?.Obscured ?? false))
+            SendVoid(element, Sel("setAccessibilitySubrole:"),
+                node.Obscured ? NSString(SecureTextFieldSubrole)
+                : NativeRole.Of(node.Role).AppKitSubrole is { } subrole ? NSString(subrole) : IntPtr.Zero);
         SendVoid(element, Sel("setAccessibilityEnabled:"), !node.Disabled);
         SendVoid(element, Sel("setAccessibilityParent:"), view);
         // The id, visible in Accessibility Inspector — the same identity every press, focus and

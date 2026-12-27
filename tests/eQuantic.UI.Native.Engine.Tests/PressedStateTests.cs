@@ -15,7 +15,7 @@ public class PressedStateTests
         var row = new Row(gap: Space.S3) { Padding = EdgeInsets.All(Space.S4) };
         row.Add(new Button("Save", onPressed: () => { }));
         row.Add(new Button("Ghost", Variant.Ghost));
-        var host = new PhotonHost(row, PhotonTheme.Instance, ThemeMode.Light, 240, 80);
+        var host = new PhotonHost(row, PhotonTheme.Instance, TestSettings.Light, 240, 80);
         builder = new DisplayListBuilder();
         host.RenderFrame(builder);
         return host;
@@ -36,7 +36,7 @@ public class PressedStateTests
         var fired = 0;
         var button = new Button("Go", onPressed: () => fired++);
         var box = new Primitives.Box(new BoxStyle { Padding = EdgeInsets.All(Space.S4) }, button);
-        var host = new PhotonHost(box, PhotonTheme.Instance, ThemeMode.Light, 160, 80);
+        var host = new PhotonHost(box, PhotonTheme.Instance, TestSettings.Light, 160, 80);
         host.RenderFrame(new DisplayListBuilder());
 
         host.PressDown(40, 36);

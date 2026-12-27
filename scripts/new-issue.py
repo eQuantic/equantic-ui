@@ -146,7 +146,9 @@ def main():
             refuse([f"a Priority field with the option {args.priority}, which the organization has not"])
         fields.append({"fieldId": priority["id"], "singleSelectOptionId": option})
 
+    # Once: a createIssue that timed out may have created the issue, and a second try would make two (#2325).
     created = board.gql("""mutation($i: CreateIssueInput!) { createIssue(input: $i) { issue { id number url } } }""",
+                        tries=1,
                         i={"repositoryId": context["repository"]["id"], "title": args.title, "body": body,
                            "issueTypeId": type_id, "assigneeIds": [assignee["id"]],
                            **({"parentIssueId": parent["id"]} if parent else {}),

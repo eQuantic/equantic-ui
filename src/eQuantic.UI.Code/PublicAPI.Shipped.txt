@@ -95,7 +95,11 @@ eQuantic.UI.Code.CodeCommand.DeleteRight = 28 -> eQuantic.UI.Code.CodeCommand
 eQuantic.UI.Code.CodeCommand.DeleteToLineStart = 31 -> eQuantic.UI.Code.CodeCommand
 eQuantic.UI.Code.CodeCommand.DeleteWordLeft = 29 -> eQuantic.UI.Code.CodeCommand
 eQuantic.UI.Code.CodeCommand.DeleteWordRight = 30 -> eQuantic.UI.Code.CodeCommand
+eQuantic.UI.Code.CodeCommand.Find = 93 -> eQuantic.UI.Code.CodeCommand
+eQuantic.UI.Code.CodeCommand.FindNext = 95 -> eQuantic.UI.Code.CodeCommand
+eQuantic.UI.Code.CodeCommand.FindPrevious = 96 -> eQuantic.UI.Code.CodeCommand
 eQuantic.UI.Code.CodeCommand.FindReferences = 83 -> eQuantic.UI.Code.CodeCommand
+eQuantic.UI.Code.CodeCommand.FindReplace = 94 -> eQuantic.UI.Code.CodeCommand
 eQuantic.UI.Code.CodeCommand.Fold = 86 -> eQuantic.UI.Code.CodeCommand
 eQuantic.UI.Code.CodeCommand.FoldAll = 91 -> eQuantic.UI.Code.CodeCommand
 eQuantic.UI.Code.CodeCommand.FoldRecursively = 88 -> eQuantic.UI.Code.CodeCommand
@@ -129,7 +133,10 @@ eQuantic.UI.Code.CodeCommand.ProblemPrevious = 55 -> eQuantic.UI.Code.CodeComman
 eQuantic.UI.Code.CodeCommand.Redo = 36 -> eQuantic.UI.Code.CodeCommand
 eQuantic.UI.Code.CodeCommand.ReleaseKeyboard = 56 -> eQuantic.UI.Code.CodeCommand
 eQuantic.UI.Code.CodeCommand.RemoveSecondaryCursors = 71 -> eQuantic.UI.Code.CodeCommand
+eQuantic.UI.Code.CodeCommand.ReplaceAll = 101 -> eQuantic.UI.Code.CodeCommand
+eQuantic.UI.Code.CodeCommand.ReplaceOne = 100 -> eQuantic.UI.Code.CodeCommand
 eQuantic.UI.Code.CodeCommand.SelectAll = 25 -> eQuantic.UI.Code.CodeCommand
+eQuantic.UI.Code.CodeCommand.SelectAllMatches = 102 -> eQuantic.UI.Code.CodeCommand
 eQuantic.UI.Code.CodeCommand.SelectAllOccurrences = 70 -> eQuantic.UI.Code.CodeCommand
 eQuantic.UI.Code.CodeCommand.SignatureHelpHide = 51 -> eQuantic.UI.Code.CodeCommand
 eQuantic.UI.Code.CodeCommand.SignatureHelpNext = 49 -> eQuantic.UI.Code.CodeCommand
@@ -137,6 +144,9 @@ eQuantic.UI.Code.CodeCommand.SignatureHelpPrevious = 50 -> eQuantic.UI.Code.Code
 eQuantic.UI.Code.CodeCommand.SignatureHelpShow = 48 -> eQuantic.UI.Code.CodeCommand
 eQuantic.UI.Code.CodeCommand.SortLinesAscending = 63 -> eQuantic.UI.Code.CodeCommand
 eQuantic.UI.Code.CodeCommand.SortLinesDescending = 64 -> eQuantic.UI.Code.CodeCommand
+eQuantic.UI.Code.CodeCommand.ToggleFindMatchCase = 97 -> eQuantic.UI.Code.CodeCommand
+eQuantic.UI.Code.CodeCommand.ToggleFindRegex = 99 -> eQuantic.UI.Code.CodeCommand
+eQuantic.UI.Code.CodeCommand.ToggleFindWholeWord = 98 -> eQuantic.UI.Code.CodeCommand
 eQuantic.UI.Code.CodeCommand.ToggleFold = 90 -> eQuantic.UI.Code.CodeCommand
 eQuantic.UI.Code.CodeCommand.ToggleLineComment = 34 -> eQuantic.UI.Code.CodeCommand
 eQuantic.UI.Code.CodeCommand.Undo = 35 -> eQuantic.UI.Code.CodeCommand
@@ -146,6 +156,7 @@ eQuantic.UI.Code.CodeCommand.UnfoldRecursively = 89 -> eQuantic.UI.Code.CodeComm
 eQuantic.UI.Code.CodeCompletion
 eQuantic.UI.Code.CodeCompletion.Accept() -> bool
 eQuantic.UI.Code.CodeCompletion.AcceptChangesText.get -> bool
+eQuantic.UI.Code.CodeCompletion.AcceptedLate -> System.Action?
 eQuantic.UI.Code.CodeCompletion.Changed -> System.Action?
 eQuantic.UI.Code.CodeCompletion.Dismiss() -> bool
 eQuantic.UI.Code.CodeCompletion.Failed -> System.Action<System.Exception!>?
@@ -201,6 +212,8 @@ eQuantic.UI.Code.CodeCompletionItem.Snippet.get -> eQuantic.UI.Code.CodeSnippet?
 eQuantic.UI.Code.CodeCompletionItem.Snippet.init -> void
 eQuantic.UI.Code.CodeCompletionItem.SortText.get -> string?
 eQuantic.UI.Code.CodeCompletionItem.SortText.init -> void
+eQuantic.UI.Code.CodeCompletionItem.WrittenOnceResolved.get -> bool
+eQuantic.UI.Code.CodeCompletionItem.WrittenOnceResolved.init -> void
 eQuantic.UI.Code.CodeCompletionKind
 eQuantic.UI.Code.CodeCompletionKind.Class = 6 -> eQuantic.UI.Code.CodeCompletionKind
 eQuantic.UI.Code.CodeCompletionKind.Color = 22 -> eQuantic.UI.Code.CodeCompletionKind
@@ -259,6 +272,8 @@ eQuantic.UI.Code.CodeDecoration.Color.get -> eQuantic.UI.Primitives.ColorToken?
 eQuantic.UI.Code.CodeDecoration.Color.init -> void
 eQuantic.UI.Code.CodeDecoration.Deconstruct(out eQuantic.UI.Code.CodeRange Range, out eQuantic.UI.Code.CodeDecorationKind Kind) -> void
 eQuantic.UI.Code.CodeDecoration.Equals(eQuantic.UI.Code.CodeDecoration? other) -> bool
+eQuantic.UI.Code.CodeDecoration.Ink.get -> eQuantic.UI.Primitives.ColorToken?
+eQuantic.UI.Code.CodeDecoration.Ink.init -> void
 eQuantic.UI.Code.CodeDecoration.Kind.get -> eQuantic.UI.Code.CodeDecorationKind
 eQuantic.UI.Code.CodeDecoration.Kind.init -> void
 eQuantic.UI.Code.CodeDecoration.Range.get -> eQuantic.UI.Code.CodeRange
@@ -433,15 +448,16 @@ eQuantic.UI.Code.CodeEditorController.Diagnostics.get -> eQuantic.UI.Code.CodeDi
 eQuantic.UI.Code.CodeEditorController.Document.get -> eQuantic.UI.Code.CodeDocument!
 eQuantic.UI.Code.CodeEditorController.Document.set -> void
 eQuantic.UI.Code.CodeEditorController.Execute(eQuantic.UI.Code.CodeCommand command, eQuantic.UI.Primitives.ITextClipboard? clipboard = null) -> bool
-eQuantic.UI.Code.CodeEditorController.FindAll(string! needle, bool matchCase = false) -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Code.CodeRange>!
-eQuantic.UI.Code.CodeEditorController.FindNext(string! needle, bool matchCase = false, bool backward = false) -> eQuantic.UI.Code.CodeRange?
+eQuantic.UI.Code.CodeEditorController.Find.get -> eQuantic.UI.Code.CodeFind!
+eQuantic.UI.Code.CodeEditorController.FindAll(eQuantic.UI.Code.CodeSearch! search) -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Code.CodeRange>!
+eQuantic.UI.Code.CodeEditorController.FindNext(eQuantic.UI.Code.CodeSearch! search, bool backward = false) -> eQuantic.UI.Code.CodeRange?
 eQuantic.UI.Code.CodeEditorController.FocusChanged(bool focused) -> void
 eQuantic.UI.Code.CodeEditorController.FocusVersion.get -> int
 eQuantic.UI.Code.CodeEditorController.Folding.get -> eQuantic.UI.Code.CodeFolding!
 eQuantic.UI.Code.CodeEditorController.GoTo.get -> eQuantic.UI.Code.CodeGoTo!
 eQuantic.UI.Code.CodeEditorController.Grid.get -> eQuantic.UI.Code.CodeGrid
 eQuantic.UI.Code.CodeEditorController.Grid.set -> void
-eQuantic.UI.Code.CodeEditorController.HandleKey(string! key, eQuantic.UI.Primitives.KeyModifiers modifiers, eQuantic.UI.Primitives.KeyboardConvention convention, eQuantic.UI.Primitives.ITextClipboard? clipboard) -> bool
+eQuantic.UI.Code.CodeEditorController.HandleKey(string! key, eQuantic.UI.Primitives.KeyModifiers modifiers, eQuantic.UI.Primitives.KeyboardConvention convention, eQuantic.UI.Primitives.ITextClipboard? clipboard, string? unmodified = null) -> bool
 eQuantic.UI.Code.CodeEditorController.HandlePointer(eQuantic.UI.Primitives.PointerPhase phase, eQuantic.UI.Primitives.Point position, eQuantic.UI.Primitives.KeyModifiers modifiers, int clicks) -> bool
 eQuantic.UI.Code.CodeEditorController.HandleText(string! text) -> bool
 eQuantic.UI.Code.CodeEditorController.Highlighter.get -> eQuantic.UI.Code.CodeHighlighter!
@@ -468,6 +484,7 @@ eQuantic.UI.Code.CodeEditorController.Pasted -> System.Action?
 eQuantic.UI.Code.CodeEditorController.PositionAt(eQuantic.UI.Primitives.Point point) -> eQuantic.UI.Code.CodePosition
 eQuantic.UI.Code.CodeEditorController.ReadOnly.get -> bool
 eQuantic.UI.Code.CodeEditorController.ReadOnly.set -> void
+eQuantic.UI.Code.CodeEditorController.ReadWhole() -> eQuantic.UI.Primitives.WholeReading
 eQuantic.UI.Code.CodeEditorController.Reading.get -> eQuantic.UI.Primitives.TextReading
 eQuantic.UI.Code.CodeEditorController.Redo() -> bool
 eQuantic.UI.Code.CodeEditorController.References.get -> eQuantic.UI.Code.CodeReferences!
@@ -519,6 +536,28 @@ eQuantic.UI.Code.CodeFiller.Rows.get -> int
 eQuantic.UI.Code.CodeFiller.Rows.init -> void
 eQuantic.UI.Code.CodeFiller.SourceLine.get -> int
 eQuantic.UI.Code.CodeFiller.SourceLine.init -> void
+eQuantic.UI.Code.CodeFind
+eQuantic.UI.Code.CodeFind.Changed -> System.Action?
+eQuantic.UI.Code.CodeFind.Close() -> bool
+eQuantic.UI.Code.CodeFind.Current.get -> int
+eQuantic.UI.Code.CodeFind.Error.get -> string?
+eQuantic.UI.Code.CodeFind.HasBar.get -> bool
+eQuantic.UI.Code.CodeFind.HasBar.set -> void
+eQuantic.UI.Code.CodeFind.IsOpen.get -> bool
+eQuantic.UI.Code.CodeFind.IsReplacing.get -> bool
+eQuantic.UI.Code.CodeFind.IsReplacing.set -> void
+eQuantic.UI.Code.CodeFind.Matches.get -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Code.CodeRange>!
+eQuantic.UI.Code.CodeFind.Next() -> bool
+eQuantic.UI.Code.CodeFind.Open(bool replacing = false) -> void
+eQuantic.UI.Code.CodeFind.Opened -> System.Action?
+eQuantic.UI.Code.CodeFind.Previous() -> bool
+eQuantic.UI.Code.CodeFind.Replace() -> bool
+eQuantic.UI.Code.CodeFind.ReplaceAll() -> bool
+eQuantic.UI.Code.CodeFind.Replacement.get -> string!
+eQuantic.UI.Code.CodeFind.Replacement.set -> void
+eQuantic.UI.Code.CodeFind.Search.get -> eQuantic.UI.Code.CodeSearch!
+eQuantic.UI.Code.CodeFind.Search.set -> void
+eQuantic.UI.Code.CodeFind.SelectAll() -> bool
 eQuantic.UI.Code.CodeFold
 eQuantic.UI.Code.CodeFold.<Clone>$() -> eQuantic.UI.Code.CodeFold!
 eQuantic.UI.Code.CodeFold.CodeFold(int StartLine, int EndLine) -> void
@@ -923,6 +962,20 @@ eQuantic.UI.Code.CodeRows.RowAt(int row) -> eQuantic.UI.Code.CodeRow
 eQuantic.UI.Code.CodeRows.RowCount.get -> int
 eQuantic.UI.Code.CodeRows.RowOf(int line) -> int
 eQuantic.UI.Code.CodeRows.SourceLinesIn(int first, int last) -> (int First, int Last)
+eQuantic.UI.Code.CodeSearch
+eQuantic.UI.Code.CodeSearch.<Clone>$() -> eQuantic.UI.Code.CodeSearch!
+eQuantic.UI.Code.CodeSearch.CodeSearch(string! Text, bool MatchCase = false, bool WholeWord = false, bool IsRegex = false) -> void
+eQuantic.UI.Code.CodeSearch.Deconstruct(out string! Text, out bool MatchCase, out bool WholeWord, out bool IsRegex) -> void
+eQuantic.UI.Code.CodeSearch.Equals(eQuantic.UI.Code.CodeSearch? other) -> bool
+eQuantic.UI.Code.CodeSearch.Error.get -> string?
+eQuantic.UI.Code.CodeSearch.IsRegex.get -> bool
+eQuantic.UI.Code.CodeSearch.IsRegex.init -> void
+eQuantic.UI.Code.CodeSearch.MatchCase.get -> bool
+eQuantic.UI.Code.CodeSearch.MatchCase.init -> void
+eQuantic.UI.Code.CodeSearch.Text.get -> string!
+eQuantic.UI.Code.CodeSearch.Text.init -> void
+eQuantic.UI.Code.CodeSearch.WholeWord.get -> bool
+eQuantic.UI.Code.CodeSearch.WholeWord.init -> void
 eQuantic.UI.Code.CodeSignature
 eQuantic.UI.Code.CodeSignature.<Clone>$() -> eQuantic.UI.Code.CodeSignature!
 eQuantic.UI.Code.CodeSignature.ActiveParameter.get -> int?
@@ -984,6 +1037,8 @@ eQuantic.UI.Code.CodeSignatureParameter.Documentation.init -> void
 eQuantic.UI.Code.CodeSignatureParameter.Equals(eQuantic.UI.Code.CodeSignatureParameter? other) -> bool
 eQuantic.UI.Code.CodeSignatureParameter.Label.get -> string!
 eQuantic.UI.Code.CodeSignatureParameter.Label.init -> void
+eQuantic.UI.Code.CodeSignatureParameter.Start.get -> int?
+eQuantic.UI.Code.CodeSignatureParameter.Start.init -> void
 eQuantic.UI.Code.CodeSignatureTrigger
 eQuantic.UI.Code.CodeSignatureTrigger.Character = 1 -> eQuantic.UI.Code.CodeSignatureTrigger
 eQuantic.UI.Code.CodeSignatureTrigger.ContentChange = 2 -> eQuantic.UI.Code.CodeSignatureTrigger
@@ -1112,9 +1167,9 @@ eQuantic.UI.Code.ICodeLanguage.Tokenize(string! line, int state, System.Collecti
 eQuantic.UI.Code.ICodeReferenceProvider
 eQuantic.UI.Code.ICodeReferenceProvider.ReferencesAsync(eQuantic.UI.Code.CodeDocument! document, eQuantic.UI.Code.CodePosition position, System.Threading.CancellationToken cancellation) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<eQuantic.UI.Code.CodeLocation!>!>!
 eQuantic.UI.Code.ICodeSignatureProvider
-eQuantic.UI.Code.ICodeSignatureProvider.RetriggerCharacters.get -> System.Collections.Generic.IReadOnlyList<char>!
 eQuantic.UI.Code.ICodeSignatureProvider.SignatureHelpAsync(eQuantic.UI.Code.CodeDocument! document, eQuantic.UI.Code.CodePosition position, eQuantic.UI.Code.CodeSignatureContext! context, System.Threading.CancellationToken cancellation) -> System.Threading.Tasks.Task<eQuantic.UI.Code.CodeSignatureHelp?>!
-eQuantic.UI.Code.ICodeSignatureProvider.TriggerCharacters.get -> System.Collections.Generic.IReadOnlyList<char>!
+eQuantic.UI.Code.ICodeSignatureProvider.SignatureRetriggerCharacters.get -> System.Collections.Generic.IReadOnlyList<char>!
+eQuantic.UI.Code.ICodeSignatureProvider.SignatureTriggerCharacters.get -> System.Collections.Generic.IReadOnlyList<char>!
 eQuantic.UI.Code.ICodeSymbolProvider
 eQuantic.UI.Code.ICodeSymbolProvider.SymbolsAsync(eQuantic.UI.Code.CodeDocument! document, System.Threading.CancellationToken cancellation) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<eQuantic.UI.Code.CodeSymbol!>!>!
 eQuantic.UI.Code.IndentationFoldProvider
@@ -1221,6 +1276,9 @@ override eQuantic.UI.Code.CodePosition.GetHashCode() -> int
 override eQuantic.UI.Code.CodePosition.ToString() -> string!
 override eQuantic.UI.Code.CodeRange.GetHashCode() -> int
 override eQuantic.UI.Code.CodeRow.GetHashCode() -> int
+override eQuantic.UI.Code.CodeSearch.Equals(object? obj) -> bool
+override eQuantic.UI.Code.CodeSearch.GetHashCode() -> int
+override eQuantic.UI.Code.CodeSearch.ToString() -> string!
 override eQuantic.UI.Code.CodeSignature.Equals(object? obj) -> bool
 override eQuantic.UI.Code.CodeSignature.GetHashCode() -> int
 override eQuantic.UI.Code.CodeSignature.ToString() -> string!
@@ -1306,8 +1364,9 @@ static eQuantic.UI.Code.CodeInnerChange.operator !=(eQuantic.UI.Code.CodeInnerCh
 static eQuantic.UI.Code.CodeInnerChange.operator ==(eQuantic.UI.Code.CodeInnerChange left, eQuantic.UI.Code.CodeInnerChange right) -> bool
 static eQuantic.UI.Code.CodeKeyBinding.operator !=(eQuantic.UI.Code.CodeKeyBinding left, eQuantic.UI.Code.CodeKeyBinding right) -> bool
 static eQuantic.UI.Code.CodeKeyBinding.operator ==(eQuantic.UI.Code.CodeKeyBinding left, eQuantic.UI.Code.CodeKeyBinding right) -> bool
+static eQuantic.UI.Code.CodeKeymap.Bindings(eQuantic.UI.Code.CodeEditorController! editor, eQuantic.UI.Primitives.KeyboardConvention convention) -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Code.CodeKeyBinding>!
 static eQuantic.UI.Code.CodeKeymap.Defaults(eQuantic.UI.Primitives.KeyboardConvention convention) -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Code.CodeKeyBinding>!
-static eQuantic.UI.Code.CodeKeymap.Handle(eQuantic.UI.Code.CodeEditorController! editor, string! key, eQuantic.UI.Primitives.KeyModifiers modifiers, eQuantic.UI.Primitives.KeyboardConvention convention, eQuantic.UI.Primitives.ITextClipboard? clipboard = null) -> bool
+static eQuantic.UI.Code.CodeKeymap.Handle(eQuantic.UI.Code.CodeEditorController! editor, string! key, eQuantic.UI.Primitives.KeyModifiers modifiers, eQuantic.UI.Primitives.KeyboardConvention convention, eQuantic.UI.Primitives.ITextClipboard? clipboard = null, string? unmodified = null) -> bool
 static eQuantic.UI.Code.CodeLanguageRules.operator !=(eQuantic.UI.Code.CodeLanguageRules? left, eQuantic.UI.Code.CodeLanguageRules? right) -> bool
 static eQuantic.UI.Code.CodeLanguageRules.operator ==(eQuantic.UI.Code.CodeLanguageRules? left, eQuantic.UI.Code.CodeLanguageRules? right) -> bool
 static eQuantic.UI.Code.CodeLanguages.For(string? name) -> eQuantic.UI.Code.ICodeLanguage!
@@ -1336,6 +1395,8 @@ static eQuantic.UI.Code.CodeRange.operator !=(eQuantic.UI.Code.CodeRange left, e
 static eQuantic.UI.Code.CodeRange.operator ==(eQuantic.UI.Code.CodeRange left, eQuantic.UI.Code.CodeRange right) -> bool
 static eQuantic.UI.Code.CodeRow.operator !=(eQuantic.UI.Code.CodeRow left, eQuantic.UI.Code.CodeRow right) -> bool
 static eQuantic.UI.Code.CodeRow.operator ==(eQuantic.UI.Code.CodeRow left, eQuantic.UI.Code.CodeRow right) -> bool
+static eQuantic.UI.Code.CodeSearch.operator !=(eQuantic.UI.Code.CodeSearch? left, eQuantic.UI.Code.CodeSearch? right) -> bool
+static eQuantic.UI.Code.CodeSearch.operator ==(eQuantic.UI.Code.CodeSearch? left, eQuantic.UI.Code.CodeSearch? right) -> bool
 static eQuantic.UI.Code.CodeSignature.operator !=(eQuantic.UI.Code.CodeSignature? left, eQuantic.UI.Code.CodeSignature? right) -> bool
 static eQuantic.UI.Code.CodeSignature.operator ==(eQuantic.UI.Code.CodeSignature? left, eQuantic.UI.Code.CodeSignature? right) -> bool
 static eQuantic.UI.Code.CodeSignatureContext.operator !=(eQuantic.UI.Code.CodeSignatureContext? left, eQuantic.UI.Code.CodeSignatureContext? right) -> bool

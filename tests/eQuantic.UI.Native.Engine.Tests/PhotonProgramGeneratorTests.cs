@@ -229,9 +229,10 @@ public class PhotonProgramGeneratorTests
     }
 
     /// <summary>
-    /// The activity keeps itself, and the app's state, through every change the host follows; and it
-    /// declares predictive back, so the shell's back callback is the one Android 14 and later ask
-    /// before the gesture ends (#771, #772).
+    /// The activity keeps itself, and the app's state, through every change the host follows, a new font
+    /// size among them, which the host takes as its type scale (#499); and it declares predictive back,
+    /// so the shell's back callback is the one Android 14 and later ask before the gesture ends (#771,
+    /// #772).
     /// </summary>
     [Fact]
     public void TheAndroidLauncherFollowsItsOwnChangesAndDeclaresPredictiveBack()
@@ -240,7 +241,7 @@ public class PhotonProgramGeneratorTests
 
         launcher.Should().Contain("EnableOnBackInvokedCallback = true");
         foreach (var change in new[] { "Orientation", "ScreenSize", "SmallestScreenSize", "ScreenLayout",
-                     "Keyboard", "KeyboardHidden", "Navigation", "UiMode", "Density" })
+                     "Keyboard", "KeyboardHidden", "Navigation", "UiMode", "Density", "FontScale" })
             Regex.IsMatch(launcher, $@"ConfigChanges\.{change}\b").Should().BeTrue(
                 $"a {change} change is the host's to follow, not a reason to rebuild the activity");
     }

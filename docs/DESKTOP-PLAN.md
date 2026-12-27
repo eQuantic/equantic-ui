@@ -35,7 +35,7 @@ below are smaller than a cold reading suggests:
   radii), which is the shading an annular sector needs.
 - **The shader toolchain self-resolves** (`scripts/generate-shaders.sh` downloads and
   SHA-256-verifies the pinned slangc) — which is how W1's first shape shipped within days.
-- **Headless screenshots** (`--Photon:ScreenshotPath`, Reference backend) already give any
+- **Headless screenshots** (`--Eq:Photon:ScreenshotPath`, Reference backend) already give any
   desktop app golden tests in CI.
 
 ## Workstreams
@@ -140,7 +140,7 @@ auto-update story. W4's notification work lands on it.
 the bundle is assembled from the PUBLISH output (it was assembled from the build output, so trimming
 and self-contained never reached the `.app` — measured 172 MB against a 23 MB publish), the plist is
 declared in C# (`builder.Bundle.Copyright(…).Category(…).Agent().UrlScheme(…)`), notarization runs
-`ditto` → `notarytool submit --wait` → `stapler staple`, and `EQuanticPackageFormat=Dmg` writes a
+`ditto` → `notarytool submit --wait` → `stapler staple`, and `EqPackageFormat=Dmg` writes a
 signed image. Trimming had to be made to WORK for any of it to mean anything: four defects, all of
 them the trimmer reading the same evidence the design relies on and concluding the opposite.
 
@@ -361,9 +361,11 @@ editor suggestion) is a decision, not an oversight. Newest first.
   through the existing protocol. Shipped for the three factory-bearing nodes with semantic
   init-only props: `Pressable` (+label, selected, disabled, pressedBackground, expanded), `Link`
   (+label, current — and the vocabulary twin gained the typed `current` the C# side already had),
-  `TextEntry` (+label, placeholder, disabled, obscure). Composite/modal machinery (`Role`,
-  `Mixed`, `InitialFocus`) stays initializer-only on purpose — it belongs to the components that
+  `TextEntry` (+label, placeholder, disabled, obscure). Composite machinery (`Role`,
+  `Mixed`) stays initializer-only on purpose — it belongs to the components that
   own those patterns. Pinned by `FactorySemanticSurfaceTests` (factory call → rendered ARIA).
+  Since #2142 for `TextEntry` and #2143 for `Pressable` and `Link`, each of these is a constructor parameter
+  the factory mirrors, `Mixed` and `TreePlace` included, and no node keeps the initializer.
 - **`TypeRole.Body` does not exist** (2026-08-25, OS Cleaner F0): the ramp's body rungs are
   `BodyL/BodyM` (the dense-scale work split them). Second and third consumers hit the same
   guess; an editor suggestion for role names is Track I territory.

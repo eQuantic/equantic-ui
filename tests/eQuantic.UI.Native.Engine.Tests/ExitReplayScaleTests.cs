@@ -64,7 +64,7 @@ public class ExitReplayScaleTests
     public void ADepartingLayerKeepsItsText()
     {
         var screen = new Screen();
-        var host = new PhotonHost(screen, PhotonTheme.Instance, ThemeMode.Light, 400, 300)
+        var host = new PhotonHost(screen, PhotonTheme.Instance, TestSettings.Light, 400, 300)
         {
             RenderScale = Scale,
             TextRasterizer = new StubRasterizer(),
@@ -84,7 +84,7 @@ public class ExitReplayScaleTests
     /// <summary>Enough of a text service to make the realizer emit real texture commands.</summary>
     private sealed class StubRasterizer : Framework.ITextRasterizer
     {
-        public Framework.TextRaster? Rasterize(string content, TypeStyle style, float typeScale,
+        public Framework.TextRaster? Rasterize(string content, TypeStyle style, TypeScale typeScale,
             float maxWidth, int maxLines, float scale, TextAlignment align)
         {
             if (string.IsNullOrEmpty(content)) return null;
@@ -98,7 +98,7 @@ public class ExitReplayScaleTests
     public void ADepartingLayerStaysWhereItWas()
     {
         var screen = new Screen();
-        var host = new PhotonHost(screen, PhotonTheme.Instance, ThemeMode.Light, 400, 300)
+        var host = new PhotonHost(screen, PhotonTheme.Instance, TestSettings.Light, 400, 300)
         {
             RenderScale = Scale,
         };

@@ -16,7 +16,7 @@ public class FrameTickerTests
 
     private static PhotonHost Mount()
     {
-        var host = new PhotonHost(new Screen(), PhotonTheme.Instance, ThemeMode.Light, 100, 100);
+        var host = new PhotonHost(new Screen(), PhotonTheme.Instance, TestSettings.Light, 100, 100);
         host.RenderFrame(new DisplayListBuilder(), 0);
         return host;
     }
@@ -76,7 +76,7 @@ public class FrameTickerTests
         // The tick runs before the tree is built, on the UI thread: the state it sets is this
         // frame's state, not the next one's — the contract that makes per-frame motion coherent.
         var counter = new TickCounter();
-        var host = new PhotonHost(counter, PhotonTheme.Instance, ThemeMode.Light, 100, 100);
+        var host = new PhotonHost(counter, PhotonTheme.Instance, TestSettings.Light, 100, 100);
         host.RenderFrame(new DisplayListBuilder(), 0);
         using var subscription = PhotonFrameTicker.Shared.OnFrame(t => counter.Advance(t.TimeMs));
 
@@ -87,9 +87,9 @@ public class FrameTickerTests
 
     private sealed class TickCounter : StatefulComponent
     {
-        private float _timeMs;
-        public float LastBuiltWith;
-        public void Advance(float t) => SetState(() => _timeMs = t);
+        private double _timeMs;
+        public double LastBuiltWith;
+        public void Advance(double t) => SetState(() => _timeMs = t);
         public override VisualNode Build(ComponentContext context)
         {
             LastBuiltWith = _timeMs;

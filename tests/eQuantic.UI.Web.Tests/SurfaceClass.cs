@@ -42,7 +42,7 @@ internal static class SurfaceClass
             : null;
         return set is { Length: > 0 } ? set
             : name.StartsWith("eQuantic.UI.Native.", StringComparison.Ordinal) ? Experimental
-            : name is "eQuantic.UI.Compiler" or "eQuantic.UI.Codegen" ? Tool
+            : name is "eQuantic.UI.Compiler" or "eQuantic.UI.Codegen" or "eQuantic.UI.Design" ? Tool
             : Contract;
     }
 

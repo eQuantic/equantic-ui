@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
 using eQuantic.UI.Primitives;
@@ -80,6 +81,17 @@ public static class SdkStrings
     public static string PreviousMatch => SdkResources.PreviousMatch;
     public static string NextMatch => SdkResources.NextMatch;
     public static string CloseFind => SdkResources.CloseFind;
+    public static string MatchCase => SdkResources.MatchCase;
+    public static string WholeWord => SdkResources.WholeWord;
+    public static string UseRegex => SdkResources.UseRegex;
+    public static string ToggleReplace => SdkResources.ToggleReplace;
+    public static string Replace => SdkResources.Replace;
+    public static string ReplaceAll => SdkResources.ReplaceAll;
+    public static string NoMatches => SdkResources.NoMatches;
+
+    /// <summary>Which match the selection is on, a question mark when it is on none, and how many there are.</summary>
+    public static string MatchPosition(string index, string count) =>
+        string.Format(CultureInfo.CurrentCulture, SdkResources.MatchPosition, index, count);
 
     // The code editor's go-to field (#1083): its name, how to start, what a line it reads says, and what its
     // symbols say when there are none to list.
@@ -342,6 +354,11 @@ public static class SdkStrings
 
     /// <summary>What the status bar says while Excel's add mode (Shift+F8) is on.</summary>
     public static string AddToSelection => SdkResources.AddToSelection;
+
+    // A data table's selection checkboxes (#2432): the header's, and each row's by its place among the rows.
+    public static string SelectAllRows => SdkResources.SelectAllRows;
+
+    public static string SelectRow(int row) => string.Format(CultureInfo.CurrentCulture, SdkResources.SelectRow, row);
 
     // ListDetail's compact pane: going back to the list, and the wide pane with nothing chosen.
     public static string Back => SdkResources.Back;

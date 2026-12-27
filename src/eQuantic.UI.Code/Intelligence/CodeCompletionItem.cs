@@ -45,13 +45,21 @@ public sealed record CodeCompletionItem(string Label, CodeCompletionKind Kind = 
     /// </summary>
     public CodeSnippet? Snippet { get; init; }
 
+    /// <summary>
+    /// Whether what accepting writes is too costly to say for every item, and is said by
+    /// <see cref="ICodeCompletionProvider.ResolveAsync"/>: a whole method for a name. Accepted before it is resolved, the item
+    /// is written once it is, unless the text, the caret or the selection moved meanwhile.
+    /// </summary>
+    public bool WrittenOnceResolved { get; init; }
+
     /// <summary>Selected when the list opens, among the items that match best: what a language
     /// server knows the person most likely wants next.</summary>
     public bool Preselect { get; init; }
 
     /// <summary>
     /// Characters that ACCEPT this item when typed while it is selected, and are then typed after
-    /// it: <c>Console.</c> accepts <c>Console</c> and goes on to its members. Null accepts on none.
+    /// it: <c>Console.</c> accepts <c>Console</c> and goes on to its members. Null accepts on none, and
+    /// before a word is typed none accepts, unless the item is preselected or somebody moved to it.
     /// </summary>
     public IReadOnlyList<char>? CommitCharacters { get; init; }
 }

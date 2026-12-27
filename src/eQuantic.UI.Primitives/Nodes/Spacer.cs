@@ -45,7 +45,7 @@ public sealed class Spacer : VisualNode
     /// so the RATIO glides (constant denominator) instead of jumping when the counterweight snaps.</summary>
     public bool AnimateChanges { get; init; }
 
-    public static Spacer Fixed(float length) => new(length);
+    public static Spacer Fixed(float length, string? key = null) => new(length) { Key = key };
 
     public sealed override TResult Accept<TState, TResult>(
         IVisualNodeVisitor<TState, TResult> visitor, TState state) => visitor.Visit(this, state);

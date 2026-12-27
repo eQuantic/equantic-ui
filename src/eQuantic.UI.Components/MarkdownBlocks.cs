@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace eQuantic.UI.Components;
 
 /// <summary>What one parsed markdown block IS. The set a chat message, a doc page or a release

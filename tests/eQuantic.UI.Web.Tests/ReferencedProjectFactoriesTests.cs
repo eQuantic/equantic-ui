@@ -101,7 +101,7 @@ public class ReferencedProjectFactoriesTests
 
         diagnostics.Should().BeEmpty();
         errors.Should().BeEmpty(source);
-        source.Should().Contain("public static global::Brand.Common.Wordmark Wordmark(string tagline = \"\") => new global::Brand.Common.Wordmark(tagline);")
+        source.Should().Contain("public static global::Brand.Common.Wordmark Wordmark(string tagline = \"\", string? key = null) => new global::Brand.Common.Wordmark(tagline) { Key = key };")
             .And.NotContain("Hidden", "an internal component of another assembly has no factory the app could call");
     }
 
@@ -124,7 +124,7 @@ public class ReferencedProjectFactoriesTests
 
         diagnostics.Should().BeEmpty();
         errors.Should().BeEmpty(source);
-        source.Should().Contain("Wordmark(string tagline = \"\")");
+        source.Should().Contain("Wordmark(string tagline = \"\", string? key = null)");
     }
 
     [Fact]
@@ -179,7 +179,7 @@ public class ReferencedProjectFactoriesTests
             """, referenced: "Brand.Common");
 
         errors.Should().BeEmpty(source);
-        source.Should().Contain("public static global::Shop.Web.Components.Wordmark Wordmark()");
+        source.Should().Contain("public static global::Shop.Web.Components.Wordmark Wordmark(string? key = null)");
         diagnostics.Should().ContainSingle(d => d.Id == "EQ3102")
             .Which.GetMessage().Should().Contain("Brand.Common.Wordmark");
     }

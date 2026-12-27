@@ -53,7 +53,7 @@ public class LayerSeamTests
         var height = (int)MathF.Ceiling(HeightDp * Scale);
         using var backend = new ReferenceBackend();
         using var surface = backend.CreateSurface(width, height);
-        var host = new PhotonHost(root, PhotonTheme.Instance, ThemeMode.Light, WidthDp, HeightDp) { RenderScale = Scale };
+        var host = new PhotonHost(root, PhotonTheme.Instance, TestSettings.Light, WidthDp, HeightDp) { RenderScale = Scale };
         var builder = new DisplayListBuilder();
         host.RenderFrame(builder);
         backend.Render(builder.Build(), surface);

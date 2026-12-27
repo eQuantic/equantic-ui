@@ -27,9 +27,11 @@ public sealed class TableScreen : StatelessComponent
             Width = SizeValue.Fill,
             Height = SizeValue.Fill,
             Label = "Excel's grid",
-            // Read as a table: the letters head their columns, the numbers their rows.
+            // Read as a table: the letters head their columns, the numbers their rows, and the corner between them,
+            // which says nothing, is a cell that keeps its place in the row rather than a header with no words (#2319).
             Role = TableRole.Table,
-            CellRole = (row, column) => row == 0 ? TableCellRole.ColumnHeader
+            CellRole = (row, column) => row == 0 && column == 0 ? TableCellRole.Cell
+                : row == 0 ? TableCellRole.ColumnHeader
                 : column == 0 ? TableCellRole.RowHeader
                 : TableCellRole.Cell,
         };

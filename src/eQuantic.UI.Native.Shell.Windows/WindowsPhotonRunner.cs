@@ -60,8 +60,6 @@ public sealed class WindowsPhotonRunner : IPhotonRunner
                 url => WindowsDeepLinks.ForwardToRunningInstance(className, url)))
             return;
 
-        // Null FOLLOWS the system's light/dark setting; a value pins it.
-        var mode = options.Mode ?? WindowsTheme.SystemMode();
         var window = new PhotonWindow(className, options.Title, options.Width, options.Height,
             options.Chrome, options.Resizable, options.MinWidth, options.MinHeight, options.SmoothScroll)
         {
@@ -75,8 +73,9 @@ public sealed class WindowsPhotonRunner : IPhotonRunner
         // The window's error boundary (#1452), armed with the app's report and read for the summary.
         var boundary = new eQuantic.UI.Primitives.ComponentBoundary();
         app.ArmBoundary(boundary);
-        window.Run(app.Root(), app.Theme, mode, options.MaxFrames, themeController, cultureController,
-            followSystemTheme: options.Mode is null, boundary: boundary);
+        // A null mode FOLLOWS the system's light/dark setting; a value pins it.
+        window.Run(app.Root(), app.Theme, options.Mode, options.MaxFrames, themeController, cultureController,
+            boundary: boundary);
         ReportFrames($"frames presented: {window.FramesPresented} through {window.PresenterName}, "
             + $"{window.AveragePresentMs:F0} ms per frame", app, boundary);
     }
@@ -110,31 +109,37 @@ public sealed class WindowsPhotonRunner : IPhotonRunner
     /// reference backend to a PNG — what a CI screenshot step or a fidelity pass against a design
     /// handoff looks at. Motion is given time to settle so entrances don't smear the frame.
     /// </summary>
-    private static void RenderScreenshot(PhotonApplication app, string path)
+    internal static void RenderScreenshot(PhotonApplication app, string path)
     {
         var options = app.Options;
         using var textService = new DirectWriteTextService();
         using var iconRasterizer = new Direct2DIconRasterizer();
         using var imageLoader = new WicImageLoader();
-        var mode = options.Mode ?? WindowsTheme.SystemMode();
-        // The theme controller learns the mode here too, exactly as PhotonWindow.Run does when
-        // attaching it. Without this the app's OWN theme switch falls back to its default while the
-        // frame renders in the resolved mode — a screenshot whose controls misreport the state it
-        // is a picture of. It went unnoticed while the fallback happened to BE the rendered mode;
-        // the day the shells started following the system, the Studio's Light/Dark segmented
-        // control sat on "Light" over a dark frame. Nothing re-renders from a sink here, so the
-        // seeding is the whole of it.
-        (app.Services.GetService(typeof(IThemeController)) as PhotonThemeController)?.Attach(mode, _ => { });
-
+        // The picture is drawn at what the person told Windows, as the window is (#499), with the mode the app fixed
+        // laid over the system's.
+        using var system = new WindowsSettings();
+        var read = system.Read();
+        var settings = options.Mode is { } fixedMode ? read with { Mode = fixedMode } : read;
+        // What the window also tells its host and a picture does not: a clipboard and how the wheel eases, since nobody
+        // presses or turns anything here and a build's run reads nobody's clipboard; the scale of a screen, since the
+        // picture is one pixel to a dp; and that its frames are recycled, which saves a live app memory and draws nothing.
+        var insets = WindowInsets.Of(options.Chrome);
         var host = new PhotonHost(app.Root(), app.Theme,
-            mode, options.Width, options.Height, textService)
+            settings, options.Width, options.Height, textService)
         {
             TextRasterizer = textService,
             ImageLoader = imageLoader,
             IconRasterizer = iconRasterizer,
             Density = Density.Compact,
+            SafeAreaInsets = insets.SafeArea,
+            WindowControlsInsets = insets.Controls,
         };
         app.ArmBoundary(host.Boundary);
+        // A culture the app applies while it starts is what the later frames draw, as in the window.
+        (app.Services.GetService(typeof(PhotonCultureController)) as PhotonCultureController)?.Attach(host.Invalidate);
+        // A mode the app applied while it started is what the picture is drawn in, as the window's first frame is.
+        (app.Services.GetService(typeof(IThemeController)) as PhotonThemeController)
+            ?.Attach(new SystemSettingsFollower(host, read, chosen: options.Mode).Choose);
 
         var width = (int)options.Width;
         var height = (int)options.Height;

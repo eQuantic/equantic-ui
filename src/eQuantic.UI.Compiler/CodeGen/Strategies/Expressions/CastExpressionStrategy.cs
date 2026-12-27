@@ -70,13 +70,11 @@ public class CastExpressionStrategy : IExpressionIrStrategy
             var operandIr = Operand();
             // An object holding the enum (`(Status)Enum.Parse(typeof(Status), text)`) is unboxed, as the
             // runtime unboxes it: the member it holds, a boxed number's member, and a refusal for anything
-            // else, where the value→key table answered undefined and a boxed string passed through.
+            // else, where the value→key table answered undefined and a boxed string passed through. The one
+            // unboxing a conversion writes (Boxing.Unbox), so a nullable target lets null through: `(Tone?)o`
+            // over a null threw a NullReferenceException where .NET gives null (#2488).
             if (enumTarget is not null && operandType is not null && !IsNumeric(operandType) && !enumSource)
-            {
-                context.UsedHelpers.Add(Eq.Import);
-                return JsExpr.Call(JsExpr.Identifier(Eq.EnumUnbox), operandIr,
-                    JsExpr.Literal(Types.EnumShape.Of(enumTarget)), JsExpr.Literal(JsStringLiteral.Quote(Boxing.NameOf(enumTarget))));
-            }
+                return Boxing.Unbox(targetType, operandIr, context)!;
             // A value that is not null converts on its own; a nullable one kept nullable lets null pass.
             var from = unwraps ? operandType : context.SemanticHelper.GetType(cast.Expression);
             return Types.EnumConversion.Convert(from, targetType, null, operandIr,
@@ -92,8 +90,8 @@ public class CastExpressionStrategy : IExpressionIrStrategy
             return TypedForTheChecker(ValueFlow.Apply(operation.GetConversion(), operation.Operand.Type, operation.Type,
                 operation.ConstantValue.HasValue ? operation.ConstantValue.Value : null,
                 operation.Operand.ConstantValue.HasValue ? operation.Operand.ConstantValue.Value : null,
-                operand, context, operation.IsChecked || (operation.GetConversion().IsTupleConversion && ArithmeticContext.ChecksOverflow(cast, context))),
-                operation, context);
+                operand, context, operation.IsChecked || (operation.GetConversion().IsTupleConversion && ArithmeticContext.ChecksOverflow(cast, context)),
+                operation), operation, context);
         }
 
         // A cast through a user-defined operator with a standard conversion beside it is no operation of
@@ -179,14 +177,15 @@ public class CastExpressionStrategy : IExpressionIrStrategy
     /// Whether a TypeScript annotation can name <paramref name="target"/>, a class that is not generic: it is the app's
     /// or the runtime's, and has a twin. A type with no twin to name writes the value alone, as it did, and the fence
     /// stays where the code reads it. Which type has none is asked of its kind: an app's type the build writes no module
-    /// for, its base kept on the server included (IsKeptOut), and a type of the runtime that is itself the server's. A
+    /// for, its base kept on the server included (IsKeptOut), or one nothing may load, a class over a package's
+    /// (<see cref="TwinBase.RefusalOf"/>), and a type of the runtime that is itself the server's. A
     /// runtime type over a base the server keeps (<c>Pressable : SingleChildNode</c>, <c>Row : FlexNode</c>) has a twin
     /// of its own, and read as kept out, its cast was dropped, so a member it inherits was read off the static type,
     /// which tsc refused (#1396). A type parameter's constraint asks the same question (#1854).
     /// </summary>
     internal static bool NamesATwin(INamedTypeSymbol target) =>
         (target.Locations.Any(location => location.IsInSource) || target.IsRuntimeProvided())
-        && !(target.IsRuntimeProvided() ? StaysOnTheServer(target) : target.IsKeptOut());
+        && !(target.IsRuntimeProvided() ? StaysOnTheServer(target) : target.IsKeptOut() || TwinBase.RefusalOf(target) is not null);
 
     /// <summary>Whether a type of the runtime is the server's own: marked <c>[ServerOnly]</c> itself, or
     /// declared inside a type that is, which the runtime carries no twin of either, by the attribute or by its

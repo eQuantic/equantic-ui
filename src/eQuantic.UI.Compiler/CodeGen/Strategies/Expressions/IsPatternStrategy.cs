@@ -52,36 +52,30 @@ public class IsPatternStrategy : IConversionStrategy
             var subject = $"$v{isPattern.SpanStart}";
             // The test is ONE pattern-matching operation: a Deconstruct the app wrote is called once for the
             // value, however many alternatives read its parts (`t is (1, _) or (_, 4)`), a member whose getter
-            // is the app's is read once (`c is { Value: 2 or 1 }`), and both are held where the test's own
-            // arrow declares them (MatchParts, Holding).
-            var ((condition, bindings), held) = context.MatchParts.In(isPattern.SpanStart, () =>
+            // may be the app's is read once (`c is { Value: 2 or 1 }`), and what is held is held where the
+            // test's own arrow declares it (MatchParts, Holding).
+            var (tested, held) = context.MatchParts.In(isPattern.SpanStart, () =>
             {
-                var built = PatternConverter.BuildCondition(pattern, subject, context);
-                var collected = new List<(string Name, string Access)>();
-                PatternConverter.CollectBindings(pattern, subject, context, collected);
-                return (built, collected);
+                var condition = PatternConverter.BuildCondition(pattern, subject, context);
+                var bindings = new List<(string Name, string Access)>();
+                PatternConverter.CollectBindings(pattern, subject, context, bindings);
+
+                // `x is { } y` over a CALL — the shape that reads "if this returns something, name it".
+                // The subject appears in the condition and again in the binding, so it used to run
+                // TWICE: wasted work when the call is pure, and a different answer when it is not.
+                // Assigning inside the test runs it once, and gives TypeScript the narrowing too.
+                // Only the NULL test: `x is string s` must not assign when the type does not match, and
+                // `x is { } y` has nothing to check but presence, so assigning IS the test.
+                // Asked of the PATTERN, not of the condition's text. The string comparison this
+                // replaces expected `x != null` and BuildCondition produces `(x != null)`, so the
+                // optimisation never once ran — the call kept being evaluated twice, which is wasted
+                // work when it is pure and a different answer when it is not.
+                var bound = bindings.Count == 1 && bindings[0].Access == subject && IsPresenceOnly(pattern)
+                    ? $"({bindings[0].Name} = {subject}) != null"
+                    : bindings.Count == 0 ? condition
+                    : $"({condition} && ({string.Concat(bindings.Select(b => $"{b.Name} = {b.Access}, "))}true))";
+                return negated ? $"!({bound})" : bound;
             });
-
-            // `x is { } y` over a CALL — the shape that reads "if this returns something, name it".
-            // The subject appears in the condition and again in the binding, so it used to run
-            // TWICE: wasted work when the call is pure, and a different answer when it is not.
-            // Assigning inside the test runs it once, and gives TypeScript the narrowing too.
-            // Only the NULL test: `x is string s` must not assign when the type does not match, and
-            // `x is { } y` has nothing to check but presence, so assigning IS the test.
-            // Asked of the PATTERN, not of the condition's text. The string comparison this
-            // replaces expected `x != null` and BuildCondition produces `(x != null)`, so the
-            // optimisation never once ran — the call kept being evaluated twice, which is wasted
-            // work when it is pure and a different answer when it is not.
-            if (bindings.Count == 1 && bindings[0].Access == subject && IsPresenceOnly(pattern))
-            {
-                var assigned = $"({bindings[0].Name} = {subject}) != null";
-                return Read(negated ? $"!({assigned})" : assigned, subject, input);
-            }
-
-            var bound = bindings.Count == 0
-                ? condition
-                : $"({condition} && ({string.Concat(bindings.Select(b => $"{b.Name} = {b.Access}, "))}true))";
-            var tested = negated ? $"!({bound})" : bound;
             return Read(held.Count > 0 ? Holding(tested, held, context) : tested, subject, input);
         }
 
@@ -208,17 +202,14 @@ public class IsPatternStrategy : IConversionStrategy
 
     /// <summary>
     /// A test whose operation holds the parts a <c>Deconstruct</c> the app wrote hands back, or a member
-    /// whose read runs the app's code (<see cref="MatchParts"/>), in an arrow of its own that declares where
+    /// whose read may run the app's code (<see cref="MatchParts"/>), in an arrow of its own that declares where
     /// it holds them, fresh each time the test runs, so it needs no statement around it: an initializer
     /// called the <c>Deconstruct</c> once per part where no statement could declare a temporary (Copilot's
     /// second review of #696). The input it reads is read once outside it (<see cref="Read"/>), and an
     /// <c>await</c> in the input stays in the function it is written in.
     /// </summary>
-    private static string Holding(string tested, IReadOnlyList<string> held, ConversionContext context)
-    {
-        var declared = ExpressionVariableScanner.Declarations(held, context.TypeAnnotations);
-        return $"(() => {{ {declared}return {tested}; }})()";
-    }
+    private static string Holding(string tested, IReadOnlyList<string> held, ConversionContext context) =>
+        Temporaries.Around(ExpressionVariableScanner.Declarations(held, context.TypeAnnotations), tested);
 
     /// <summary>
     /// Whether the pattern is `{ } name` — no type, no positional or property subpatterns, one

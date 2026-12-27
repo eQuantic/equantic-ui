@@ -1,3 +1,4 @@
+using eQuantic.Samples;
 using eQuantic.UI.Primitives;
 
 namespace eQuantic.Console;
@@ -11,6 +12,10 @@ namespace eQuantic.Console;
 /// <para>
 /// Below them, children laid out by delegates written in C# (#1556): a masonry grid whose height follows its tiles,
 /// and a radial menu. Both run in Photon's layout pass and, transpiled, right after the browser's.
+/// </para>
+/// <para>
+/// Last, motion: a ring that moves to its progress (#1559), a meter whose canvas fills its room (#2751), and a live dot
+/// and a typing line that loop (#713).
 /// </para>
 /// </summary>
 [Page("/layout", Title = "Layout — eQuantic Console")]
@@ -26,6 +31,12 @@ public sealed class LayoutScreen : StatelessComponent
             children: [.. TileHeights.Select((height, i) => LayoutId(i, Tile(context, $"tile {i + 1}", height)))])),
         Box(new BoxStyle { Width = 240, Height = 240 }, CustomMultiChildLayout(new RadialLayout(radius: 88),
             children: [.. Actions.Select((action, i) => LayoutId(i, Tile(context, action, 48)))])),
+        Text("A ring whose sweep moves to its progress", TypeRole.Heading),
+        SweepRing(),
+        Text("A meter as wide as its room", TypeRole.Heading),
+        SweepMeter(),
+        Text("A dot that pulses, and dots that type in turn", TypeRole.Heading),
+        LiveIndicators(),
     ]);
 
     /// <summary>The masonry's tiles, each a height of its own.</summary>

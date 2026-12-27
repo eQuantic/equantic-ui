@@ -1,0 +1,262 @@
+{
+  "runs": [
+    {
+      "kind": "linearGradient",
+      "id": "eq-g-8oz893",
+      "gradient": {
+        "userSpace": true,
+        "x1": 0,
+        "y1": 46,
+        "x2": 3494,
+        "y2": 916,
+        "radius": 0,
+        "stops": [
+          {
+            "offset": 0,
+            "color": {
+              "r": 0,
+              "g": 0,
+              "b": 0,
+              "a": 255
+            }
+          },
+          {
+            "offset": 1,
+            "color": {
+              "r": 255,
+              "g": 255,
+              "b": 255,
+              "a": 255
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "linearGradient",
+      "id": "eq-g-p3oqe0",
+      "gradient": {
+        "userSpace": true,
+        "x1": 0,
+        "y1": 8,
+        "x2": 3929,
+        "y2": 199,
+        "radius": 0,
+        "stops": [
+          {
+            "offset": 0,
+            "color": {
+              "r": 0,
+              "g": 0,
+              "b": 0,
+              "a": 255
+            }
+          },
+          {
+            "offset": 1,
+            "color": {
+              "r": 255,
+              "g": 255,
+              "b": 255,
+              "a": 255
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "radialGradient",
+      "id": "eq-g-1tqdl3x",
+      "gradient": {
+        "userSpace": false,
+        "x1": 0.3,
+        "y1": 0.3,
+        "x2": 0,
+        "y2": 0,
+        "radius": 0.4,
+        "stops": [
+          {
+            "offset": 0,
+            "color": {
+              "r": 255,
+              "g": 255,
+              "b": 255,
+              "a": 255
+            }
+          },
+          {
+            "offset": 1,
+            "color": {
+              "r": 255,
+              "g": 204,
+              "b": 0,
+              "a": 255
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "linearGradient",
+      "id": "eq-g-11kcwbi",
+      "gradient": {
+        "userSpace": false,
+        "x1": 0,
+        "y1": 0,
+        "x2": 0,
+        "y2": 1,
+        "radius": 0,
+        "stops": [
+          {
+            "offset": 0,
+            "color": {
+              "r": 79,
+              "g": 172,
+              "b": 254,
+              "a": 255
+            }
+          },
+          {
+            "offset": 1,
+            "color": {
+              "r": 0,
+              "g": 242,
+              "b": 254,
+              "a": 204
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "container": {
+    "tag": "svg",
+    "attributes": {
+      "id": "eq-vectors",
+      "style": "position: absolute; width: 0; height: 0; overflow: hidden",
+      "aria-hidden": "true"
+    },
+    "children": [
+      {
+        "tag": "defs",
+        "attributes": {},
+        "children": [
+          {
+            "tag": "linearGradient",
+            "attributes": {
+              "id": "eq-g-8oz893",
+              "x1": "0",
+              "y1": "46",
+              "x2": "3494",
+              "y2": "916",
+              "gradientUnits": "userSpaceOnUse"
+            },
+            "children": [
+              {
+                "tag": "stop",
+                "attributes": {
+                  "offset": "0",
+                  "stop-color": "#000000"
+                },
+                "children": []
+              },
+              {
+                "tag": "stop",
+                "attributes": {
+                  "offset": "1",
+                  "stop-color": "#ffffff"
+                },
+                "children": []
+              }
+            ]
+          },
+          {
+            "tag": "linearGradient",
+            "attributes": {
+              "id": "eq-g-p3oqe0",
+              "x1": "0",
+              "y1": "8",
+              "x2": "3929",
+              "y2": "199",
+              "gradientUnits": "userSpaceOnUse"
+            },
+            "children": [
+              {
+                "tag": "stop",
+                "attributes": {
+                  "offset": "0",
+                  "stop-color": "#000000"
+                },
+                "children": []
+              },
+              {
+                "tag": "stop",
+                "attributes": {
+                  "offset": "1",
+                  "stop-color": "#ffffff"
+                },
+                "children": []
+              }
+            ]
+          },
+          {
+            "tag": "radialGradient",
+            "attributes": {
+              "id": "eq-g-1tqdl3x",
+              "cx": "0.3",
+              "cy": "0.3",
+              "r": "0.4"
+            },
+            "children": [
+              {
+                "tag": "stop",
+                "attributes": {
+                  "offset": "0",
+                  "stop-color": "#ffffff"
+                },
+                "children": []
+              },
+              {
+                "tag": "stop",
+                "attributes": {
+                  "offset": "1",
+                  "stop-color": "#ffcc00"
+                },
+                "children": []
+              }
+            ]
+          },
+          {
+            "tag": "linearGradient",
+            "attributes": {
+              "id": "eq-g-11kcwbi",
+              "x1": "0",
+              "y1": "0",
+              "x2": "0",
+              "y2": "1"
+            },
+            "children": [
+              {
+                "tag": "stop",
+                "attributes": {
+                  "offset": "0",
+                  "stop-color": "#4facfe"
+                },
+                "children": []
+              },
+              {
+                "tag": "stop",
+                "attributes": {
+                  "offset": "1",
+                  "stop-color": "#00f2fe",
+                  "stop-opacity": "0.8"
+                },
+                "children": []
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

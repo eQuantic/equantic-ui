@@ -1,3 +1,6 @@
+using System;
+using System.Collections.Generic;
+
 namespace eQuantic.UI.Components;
 
 /// <summary>A matched inline link: label, destination, and where scanning resumes.</summary>

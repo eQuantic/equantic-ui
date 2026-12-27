@@ -13,12 +13,15 @@ namespace eQuantic.UI.Components;
 /// name whether or not anything is visually revealed.
 /// Escape hides a revealed tooltip without moving pointer or focus (WCAG 1.4.13), and the next
 /// hover or focus reveals it again — Esc is a "not now", never a "never again".
+/// A hint that fits only on the other side of its control opens there (<see cref="PanelPlacement"/>, #2696).
 /// v1 fences: show/hide delay, arrow caret.
 /// </summary>
 public sealed class Tooltip : StatelessComponent
 {
-    public Tooltip(VisualNode child, VisualNode message, MenuTheme? style = null)
+    public Tooltip(VisualNode child, VisualNode message, MenuTheme? style = null,
+        AnchorPlacement placement = AnchorPlacement.TopCenter)
     {
+        Placement = placement;
         Child = child;
         Message = message;
         Style = style;
@@ -33,7 +36,7 @@ public sealed class Tooltip : StatelessComponent
     /// anchor's own name.
     /// </summary>
     public VisualNode Message { get; init; }
-    public AnchorPlacement Placement { get; init; } = AnchorPlacement.TopCenter;
+    public AnchorPlacement Placement { get; }
 
     /// <summary>
     /// This tooltip's own style, member by member ahead of the theme's <see cref="IAppTheme.Menu"/> slot: a
@@ -58,11 +61,6 @@ public sealed class Tooltip : StatelessComponent
             Content = new ContentStyle { Role = TypeRole.Caption, MaxLines = 1 },
         }, Message);
 
-        return new Anchored(Child, pill)
-        {
-            Placement = Placement,
-            OpenOnHover = true,
-            DescribesAnchor = true,
-        };
+        return new Anchored(Child, pill, placement: Placement, openOnHover: true, describesAnchor: true);
     }
 }

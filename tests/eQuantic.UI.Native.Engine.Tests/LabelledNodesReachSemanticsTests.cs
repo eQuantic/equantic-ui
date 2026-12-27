@@ -55,13 +55,13 @@ public class LabelledNodesReachSemanticsTests
         ["Vector"] = label => new Vector(CuratedIcons.Resolve(Icons.Search), 24, label: label),
         ["Drawing"] = label => new Drawing(new VectorDrawing(0, 0, 24, 24, []), 24, 24) { Label = label },
         ["CameraPreview"] = label => new CameraPreview(null, 120, 80) { Label = label },
-        ["Navigable"] = label => new Navigable(_ => { }, [new Text("row", TypeRole.BodyM)]) { Label = label },
-        ["Overlay"] = label => new Overlay(new Text("over", TypeRole.BodyM)) { Label = label },
+        ["Navigable"] = label => new Navigable(_ => { }, [new Text("row", TypeRole.BodyM)], label: label),
+        ["Overlay"] = label => new Overlay(new Text("over", TypeRole.BodyM), label: label),
         ["LiveRegion"] = label => new LiveRegion(new Text("region", TypeRole.BodyM)) { Label = label },
         ["Group"] = label => new Group(new Text("group", TypeRole.BodyM)) { Label = label },
         ["Sortable"] = label => new Sortable(new Text("list", TypeRole.BodyM), "list", _ => { }) { Label = label },
         ["DropZone"] = label => new DropZone(new Text("zone", TypeRole.BodyM), "zone", _ => { }) { Label = label },
-        ["Adjustable"] = label => new Adjustable(new Text("x", TypeRole.BodyM), _ => { }) { Label = label },
+        ["Adjustable"] = label => new Adjustable(new Text("x", TypeRole.BodyM), _ => { }, label: label),
         ["Progress"] = label => new Progress(new Text("bar", TypeRole.BodyM)) { Label = label },
         // A part named by its author is a picture, a leaf that passes over what it holds (#1935).
         ["Semantics"] = label => new Semantics(new Text("part", TypeRole.BodyM)) { Label = label },
@@ -73,15 +73,15 @@ public class LabelledNodesReachSemanticsTests
             new CodeEditorController("x")) { Label = label },
         ["SheetSurface"] = label => new SheetSurface(new Text("sheet", TypeRole.BodyM),
             new SheetController(rows: 2, cols: 2)) { Label = label },
-        ["TextEntry"] = label => new TextEntry("value") { Label = label },
+        ["TextEntry"] = label => new TextEntry("value", label: label),
         ["TableViewport"] = label => new TableViewport(new eQuantic.UI.Components.UniformTableSpans(2, 20),
             new eQuantic.UI.Components.UniformTableSpans(2, 60), new eQuantic.UI.Components.TableScroll())
         {
             Label = label,
             Cells = { new TableViewCell(0, 0, new Text("cell", TypeRole.BodyM)) },
         },
-        ["Pressable"] = label => new Pressable(new Text("press", TypeRole.BodyM), () => { }) { Label = label },
-        ["Link"] = label => new Link("https://example.test", new Text("link", TypeRole.BodyM)) { Label = label },
+        ["Pressable"] = label => new Pressable(new Text("press", TypeRole.BodyM), () => { }, label: label),
+        ["Link"] = label => new Link("https://example.test", new Text("link", TypeRole.BodyM), label: label),
     };
 
     /// <summary>
@@ -250,7 +250,7 @@ public class LabelledNodesReachSemanticsTests
         dialog.Add(new Text("dialog title", TypeRole.BodyM));
         var page = new Column(gap: 0);
         page.Add(new Text("before", TypeRole.BodyM));
-        page.Add(new Overlay(dialog) { Label = "Confirm" });
+        page.Add(new Overlay(dialog, label: "Confirm"));
         page.Add(new Text("after", TypeRole.BodyM));
 
         var semantics = Describe(page);
@@ -288,7 +288,7 @@ public class LabelledNodesReachSemanticsTests
 
     private static IReadOnlyList<SemanticNode> Describe(VisualNode node)
     {
-        var host = new PhotonHost(node, PhotonTheme.Instance, ThemeMode.Light, 400, 300);
+        var host = new PhotonHost(node, PhotonTheme.Instance, TestSettings.Light, 400, 300);
         host.RenderFrame(new DisplayListBuilder());
         return host.Semantics();
     }

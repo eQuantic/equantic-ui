@@ -6,7 +6,6 @@ export class Calendar extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Components.Calendar';
     _month: DateOnly = $eq.time.dateOnly.minValue();
     _cursor: any = null;
-    _label: any = null;
     static cellSize: number = 44;
     static headerHeight: number = 28;
     declare selected: any;
@@ -15,34 +14,22 @@ export class Calendar extends StatefulComponent {
     declare max: any;
     declare style: any;
     declare firstDayOfWeek: any;
-
-    get label() {
-        return this._label;
-    }
-
-    set label(value) {
-        this._label = value;
-    }
+    declare label: any;
 
     get weekStart() {
         let day: any; let number: any; 
         return (day = this.firstDayOfWeek) != null && (($0) => (($0 >= 0 && $0 <= 6) && (number = $0, true)))((({ 'sunday': 0, 'monday': 1, 'tuesday': 2, 'wednesday': 3, 'thursday': 4, 'friday': 5, 'saturday': 6 } as Record<string, number>)[day] ?? day)) ? number : CalendarNames.firstDayOfWeek;
     }
 
-    constructor(selected: any = null, onChanged: any = null, min: any = null, max: any = null, style: any = null, firstDayOfWeek: any = null, props?: any) {
+    constructor(selected: any = null, onChanged: any = null, min: any = null, max: any = null, style: any = null, firstDayOfWeek: any = null, label: any = null, props?: any) {
         super();
-        if (selected !== undefined) this.selected = selected;
-        if (onChanged !== undefined) this.onChanged = onChanged;
-        if (min !== undefined) this.min = min;
-        if (max !== undefined) this.max = max;
-        if (style !== undefined) this.style = style;
-        if (firstDayOfWeek !== undefined) this.firstDayOfWeek = firstDayOfWeek;
         this.selected = selected;
         this.onChanged = onChanged;
         this.min = min;
         this.max = max;
         this.style = style;
         this.firstDayOfWeek = firstDayOfWeek;
+        this.label = label;
         this._month = Calendar.firstOfMonth(selected ?? Calendar.today());
         if (props && typeof props === 'object') Object.assign(this, props);
     }
@@ -72,7 +59,7 @@ export class Calendar extends StatefulComponent {
         }
         let month = new Column(slot?.gap ?? 8);
         month.add(header);
-        month.add(new Navigable($eq.delegates.bound(this, this.move), rows, { label: this.label ?? monthTitle, hasHeaderRow: true, activeCell: this.cursorCell(start), role: 'grid' }));
+        month.add(new Navigable($eq.delegates.bound(this, this.move), rows, this.label ?? monthTitle, 'grid', true, this.cursorCell(start)));
         return month;
     }
 
@@ -87,7 +74,7 @@ export class Calendar extends StatefulComponent {
         this.max = fresh.max;
         this.style = fresh.style;
         this.firstDayOfWeek = fresh.firstDayOfWeek;
-        this._label = fresh.label;
+        this.label = fresh.label;
         let chosen: any; 
         if (moved && (chosen = this.selected) != null) {
             this._month = Calendar.firstOfMonth(chosen);
@@ -112,7 +99,8 @@ export class Calendar extends StatefulComponent {
         let numeral = new Text($eq.text.format(CultureCalendar.dayOf(day), null, undefined, undefined, 'int32'), slot?.dayRole ?? 'bodyM', selected ? primary.onBase : isToday ? primary.base : slot?.dayColor ?? theme.textPrimary, 1);
         let cell = new Box(new BoxStyle({ width: size, height: size, cornerRadius: new CornerRadii(Math.fround(cellSize / 2)), background: selected ? primary.base : null, borderWidth: !selected && isToday ? slot?.todayRingWidth ?? 1.5 : 0, borderColor: primary.base, opacity: reachable ? null : theme.disabledOpacity, hover: reachable && !selected ? new StyleDiff({ background: slot?.dayHoverFill ?? theme.surfaceSubtle }) : null }), VisualNodeExtensions.centered(numeral));
         if (!reachable) return cell;
-        return new Pressable(cell, () => this.choose(day), { role: 'gridCell', selected: selected, label: isToday ? `${Calendar.spoken(day)}, ${SdkStrings.today}` : Calendar.spoken(day) });
+        let $n0: any; let $n1: any; let $n2: any; 
+        return new Pressable(($n0 = cell, $n1 = selected, $n2 = isToday ? `${Calendar.spoken(day)}, ${SdkStrings.today}` : Calendar.spoken(day), $n0), () => this.choose(day), $n2, $n1, false, null, 'gridCell');
     }
 
     static spoken(day: DateOnly) {

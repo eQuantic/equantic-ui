@@ -10,9 +10,6 @@ export class PullToRefresh extends StatelessComponent {
 
     constructor(child?: any, onRefresh: any = null, style: any = null, props?: any) {
         super();
-        if (child !== undefined) this.child = child;
-        if (onRefresh !== undefined) this.onRefresh = onRefresh;
-        if (style !== undefined) this.style = style;
         if (this.refreshing === undefined) this.refreshing = false;
         this.child = child;
         this.onRefresh = onRefresh;
@@ -28,7 +25,7 @@ export class PullToRefresh extends StatelessComponent {
         let content = new Box(new BoxStyle({ width: SizeValue.fill, background: theme.background }), this.child);
         let stack = new Stack();
         stack.add(new Positioned(indicator, 0, 0, null, 0));
-        stack.add(new Draggable(content, $eq.delegates.bound(this, this.onReleased), { axis: 'vertical', min: 0, max: PullToRefresh.threshold, restOffset: this.refreshing || context.inFlow ? PullToRefresh.threshold : 0 }));
+        stack.add(new Draggable(content, $eq.delegates.bound(this, this.onReleased), 'vertical', 0, PullToRefresh.threshold, this.refreshing || context.inFlow ? PullToRefresh.threshold : 0));
         return new Box(new BoxStyle({ width: SizeValue.fill, clip: true }), stack);
     }
 

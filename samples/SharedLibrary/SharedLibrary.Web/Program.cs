@@ -7,7 +7,7 @@ builder.Services.AddUI(options =>
 {
     options.ScanAssembly(typeof(Program).Assembly)
            .UseTheme(PhotonTheme.Instance)
-           .ConfigureHtmlShell(shell => shell.SetTitle("Shared library"));
+           .ConfigureHtmlShell(shell => shell.Title = "Shared library");
 });
 
 var app = builder.Build();
@@ -21,7 +21,6 @@ app.UseRequestLocalization(options =>
 });
 
 app.UseStaticFiles();
-app.UseServerActions();
 app.MapUI();
 
 app.Run();

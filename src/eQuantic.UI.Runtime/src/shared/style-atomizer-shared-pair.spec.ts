@@ -27,7 +27,7 @@ describe('a theme colour whose Standard pair another role shares reads its own v
     setPhotonTheme(theme);
     const strong = theme.borderStrong;
     const standard = standardTokenValue(strong);
-    expect(strong.moreLight ?? strong.moreDark, 'the stepped role has a More pair').toBeDefined();
+    expect(strong.differsAtMore, 'the stepped role has a More pair').toBe(true);
     expect(tokenValue(theme.border), 'the plain role is the stepped one’s Standard pair').toBe(
       standard,
     );

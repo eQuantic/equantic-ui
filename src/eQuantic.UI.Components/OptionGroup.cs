@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace eQuantic.UI.Components;
 
 /// <summary>One group of a <see cref="Select"/>'s options: the heading drawn over them, which every

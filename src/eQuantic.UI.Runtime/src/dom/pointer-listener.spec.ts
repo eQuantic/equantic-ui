@@ -54,12 +54,21 @@ function pointer(
   type: string,
   x: number,
   y: number,
-  init: { buttons?: number; pointerType?: string; pointerId?: number; timeStamp?: number } = {},
+  init: {
+    buttons?: number;
+    pointerType?: string;
+    pointerId?: number;
+    timeStamp?: number;
+    movementX?: number;
+    movementY?: number;
+  } = {},
 ): MouseEvent {
   const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, buttons: init.buttons ?? 0 });
   Object.defineProperty(event, 'pointerType', { value: init.pointerType ?? 'mouse' });
   Object.defineProperty(event, 'pointerId', { value: init.pointerId ?? 1 });
   if (init.timeStamp !== undefined) Object.defineProperty(event, 'timeStamp', { value: init.timeStamp });
+  Object.defineProperty(event, 'movementX', { value: init.movementX ?? 0 });
+  Object.defineProperty(event, 'movementY', { value: init.movementY ?? 0 });
   document.body.dispatchEvent(event);
   return event;
 }
@@ -247,6 +256,61 @@ describe('a Listener, hearing the pointer in the browser', () => {
     ]);
   });
 
+  it('hears nothing under an open anchored panel, which answers the pointer over its whole box (#2321)', () => {
+    // The page's listener, and a panel hung over it that paints nothing at the point: its padding, a clear panel.
+    const page = filled();
+    const pageListener = listener('page', 'deferToChild', heard, page);
+    const panel = empty();
+    panel.className = 'eq-anchor-panel';
+    document.body.append(pageListener, panel);
+    placeAt(pageListener, 0, 40, 400, 300);
+    placeAt(page, 0, 40, 400, 300);
+    placeAt(panel, 0, 40, 260, 60);
+
+    // Below the panel, the page hears the press.
+    under(page, pageListener);
+    pointer('pointerdown', 200, 300, { buttons: 1 });
+    pointer('pointerup', 200, 300);
+    expect(heard.map((h) => h.event.phase)).toEqual(['down', 'up']);
+
+    // On the panel's padding, the panel takes it.
+    heard.length = 0;
+    under(panel, page, pageListener);
+    pointer('pointerdown', 200, 52, { buttons: 1 });
+    pointer('pointerup', 200, 52);
+    expect(heard).toEqual([]);
+  });
+
+  it('hears nothing on an open anchored panel when it wraps the anchor the panel hangs from, as on Photon (#2321)', () => {
+    // The lowering hangs the panel inside the anchor's wrapper, so a listener around the anchor holds the panel in
+    // the page's tree. On Photon the panel is a layer over the page, as Flutter's overlay child is outside the hit
+    // path of the widgets around its portal: a listener there hears the page, never the panel.
+    const anchor = filled();
+    const panel = empty();
+    panel.className = 'eq-anchor-panel';
+    const wrapper = empty();
+    wrapper.append(anchor, panel);
+    const around = listener('around', 'deferToChild', heard, wrapper);
+    document.body.append(around);
+    placeAt(around, 0, 0, 400, 300);
+    placeAt(wrapper, 0, 0, 400, 300);
+    placeAt(anchor, 0, 0, 100, 40);
+    placeAt(panel, 0, 40, 260, 60);
+
+    // On the anchor, the listener around it hears the press.
+    under(anchor, wrapper, around);
+    pointer('pointerdown', 20, 20, { buttons: 1 });
+    pointer('pointerup', 20, 20);
+    expect(heard.map((h) => h.event.phase)).toEqual(['down', 'up']);
+
+    // On the panel's padding, it hears nothing.
+    heard.length = 0;
+    under(panel, wrapper, around);
+    pointer('pointerdown', 200, 52, { buttons: 1 });
+    pointer('pointerup', 200, 52);
+    expect(heard).toEqual([]);
+  });
+
   it('hears a cancelled press as a cancel, and nothing after it', () => {
     const child = filled();
     const l = listener('L', 'defer', heard, child);
@@ -329,5 +393,234 @@ describe('a Listener through the real lowering', () => {
 
     expect(element.getAttribute('data-eq-listener')).toBe('opaque');
     expect(events).toEqual(['down 5,10', 'up 0']);
+  });
+});
+
+/**
+ * A drag held past the screen's edge (#1664), each case one `ListenerHostTests` proves for Photon. The browser's pointer
+ * lock is stubbed as a browser runs it: `requestPointerLock` grants the lock and says so with `pointerlockchange`,
+ * `exitPointerLock` and Escape take it away and say so too, and while it holds, `clientX` stands still and
+ * `movementX` is the travel.
+ */
+describe('a Listener that holds the pointer, in the browser', () => {
+  let heard: Heard[];
+  let locked: Element | null;
+  let asked: Element[];
+  let exits: number;
+
+  function lockChanged(): void {
+    document.dispatchEvent(new Event('pointerlockchange'));
+  }
+
+  beforeEach(() => {
+    heard = [];
+    locked = null;
+    asked = [];
+    exits = 0;
+    document.body.innerHTML = '';
+    Object.defineProperty(document, 'pointerLockElement', { configurable: true, get: () => locked });
+    document.exitPointerLock = () => {
+      exits++;
+      locked = null;
+      lockChanged();
+    };
+    installPointerListener();
+  });
+
+  afterEach(() => {
+    resetPointerListener();
+    delete (document as { pointerLockElement?: unknown }).pointerLockElement;
+  });
+
+  /** A listener that holds the pointer, whose lock the browser grants when asked. */
+  function holding(child: Element): HTMLElement {
+    const l = listener('L', 'defer', heard, child);
+    l.setAttribute('data-eq-holds-pointer', 'true');
+    l.requestPointerLock = (() => {
+      asked.push(l);
+      locked = l;
+      lockChanged();
+      return Promise.resolve();
+    }) as typeof l.requestPointerLock;
+    document.body.appendChild(l);
+    placeAt(l, 50, 100);
+    under(child, l);
+    return l;
+  }
+
+  it('tells each move how far it went since the previous event, and the down and the up nothing', () => {
+    const child = filled();
+    document.body.appendChild(listener('L', 'defer', heard, child));
+    placeAt(child.parentElement!, 0, 0);
+    under(child, child.parentElement!);
+
+    pointer('pointerdown', 10, 6, { buttons: 1 });
+    pointer('pointermove', 14, 6, { buttons: 1 });
+    pointer('pointermove', 14, 1, { buttons: 1 });
+    pointer('pointerup', 14, 1);
+
+    expect(heard.map((h) => [h.event.phase, h.event.delta.x, h.event.delta.y])).toEqual([
+      ['down', 0, 0],
+      ['move', 4, 0],
+      ['move', 0, -5],
+      ['up', 0, 0],
+    ]);
+  });
+
+  it('asks for the lock once the press travels past the slop, not before, and gives it back at the up', () => {
+    holding(filled());
+
+    pointer('pointerdown', 100, 150, { buttons: 1 });
+    pointer('pointermove', 112, 150, { buttons: 1 });
+    expect(asked).toHaveLength(0);
+    pointer('pointermove', 113, 150, { buttons: 1 });
+    expect(asked).toHaveLength(1);
+    pointer('pointerup', 113, 150);
+
+    expect(locked).toBeNull();
+    expect(exits).toBe(1);
+  });
+
+  it('never asks for a click, for a finger or for a listener that does not hold', () => {
+    holding(filled());
+    pointer('pointerdown', 100, 150, { buttons: 1 });
+    pointer('pointermove', 105, 150, { buttons: 1 });
+    pointer('pointerup', 105, 150);
+    pointer('pointerdown', 100, 150, { buttons: 1, pointerType: 'touch', pointerId: 7 });
+    pointer('pointermove', 180, 150, { buttons: 1, pointerType: 'touch', pointerId: 7 });
+    pointer('pointerup', 180, 150, { pointerType: 'touch', pointerId: 7 });
+    document.body.innerHTML = '';
+    const child = filled();
+    const plain = listener('P', 'defer', heard, child);
+    plain.requestPointerLock = (() => asked.push(plain)) as unknown as typeof plain.requestPointerLock;
+    document.body.appendChild(plain);
+    placeAt(plain, 0, 0);
+    under(child, plain);
+    pointer('pointerdown', 10, 10, { buttons: 1 });
+    pointer('pointermove', 90, 10, { buttons: 1 });
+    pointer('pointerup', 90, 10);
+
+    expect(asked).toHaveLength(0);
+  });
+
+  it('while held, moves the pointer where it would be had the screen no edge', () => {
+    holding(filled());
+
+    pointer('pointerdown', 100, 150, { buttons: 1 });
+    pointer('pointermove', 80, 150, { buttons: 1 });
+    // Locked: the browser's client point stands still, and the movement is the travel, far past the left edge.
+    pointer('pointermove', 80, 150, { buttons: 1, movementX: -500 });
+    pointer('pointermove', 80, 150, { buttons: 1, movementX: -1000, movementY: 4 });
+    pointer('pointerup', 80, 150);
+
+    expect(heard.map((h) => [h.event.phase, h.event.position.x, h.event.position.y, h.event.delta.x])).toEqual([
+      ['down', 50, 50, 0],
+      ['move', 30, 50, -20],
+      ['move', -470, 50, -500],
+      ['move', -1470, 54, -1000],
+      ['up', -1470, 54, 0],
+    ]);
+
+    // The cursor shows again where the lock began: the first hover there reads no travel from the held position.
+    pointer('pointermove', 80, 150);
+    expect(heard[heard.length - 1].event.phase).toBe('hover');
+    expect([heard[heard.length - 1].event.delta.x, heard[heard.length - 1].event.delta.y]).toEqual([0, 0]);
+  });
+
+  it('hears the browser leaving the lock by itself (Escape) as a cancel, and nothing more of the press', () => {
+    holding(filled());
+
+    pointer('pointerdown', 100, 150, { buttons: 1 });
+    pointer('pointermove', 70, 150, { buttons: 1 });
+    pointer('pointermove', 70, 150, { buttons: 1, movementX: -30 });
+    locked = null;
+    lockChanged();
+    pointer('pointermove', 60, 150, { buttons: 1 });
+    pointer('pointerup', 60, 150);
+
+    expect(heard.map((h) => [h.event.phase, h.event.position.x])).toEqual([
+      ['down', 50],
+      ['move', 20],
+      ['move', -10],
+      ['cancel', -10],
+    ]);
+    expect(exits).toBe(0);
+  });
+
+  it('begins the hold where the pointer is when the browser grants it, the moves before the grant counted once', () => {
+    const l = holding(filled());
+    // A browser grants the lock in a later task: the ask returns at once, and moves arrive before the grant.
+    l.requestPointerLock = (() => {
+      asked.push(l);
+      return new Promise<void>(() => undefined);
+    }) as typeof l.requestPointerLock;
+
+    pointer('pointerdown', 100, 150, { buttons: 1 });
+    pointer('pointermove', 80, 150, { buttons: 1 });
+    pointer('pointermove', 60, 150, { buttons: 1 });
+    locked = l;
+    lockChanged();
+    pointer('pointermove', 60, 150, { buttons: 1, movementX: -5 });
+
+    expect(heard.map((h) => [h.event.phase, h.event.position.x, h.event.delta.x])).toEqual([
+      ['down', 50, 0],
+      ['move', 30, -20],
+      ['move', 10, -20],
+      ['move', 5, -5],
+    ]);
+  });
+
+  it("keeps a new drag's hold when an older ask is refused late", async () => {
+    const l = holding(filled());
+    const refusals: Array<() => void> = [];
+    l.requestPointerLock = (() => {
+      asked.push(l);
+      return new Promise<void>((_, reject) => refusals.push(() => reject(new Error('refused'))));
+    }) as typeof l.requestPointerLock;
+
+    // The first drag asks, and is released before the browser answers.
+    pointer('pointerdown', 100, 150, { buttons: 1 });
+    pointer('pointermove', 70, 150, { buttons: 1 });
+    pointer('pointerup', 70, 150);
+    // The second drag asks, then the first ask's refusal arrives, then the second's grant.
+    pointer('pointerdown', 100, 150, { buttons: 1 });
+    pointer('pointermove', 70, 150, { buttons: 1 });
+    refusals[0]();
+    await Promise.resolve();
+    await Promise.resolve();
+    locked = l;
+    lockChanged();
+    heard.length = 0;
+    pointer('pointermove', 70, 150, { buttons: 1, movementX: -400 });
+    pointer('pointerup', 70, 150);
+
+    expect(asked).toHaveLength(2);
+    expect(heard.map((h) => [h.event.phase, h.event.position.x])).toEqual([
+      ['move', -380],
+      ['up', -380],
+    ]);
+    expect(locked).toBeNull();
+  });
+
+  it('leaves a drag the browser refuses to hold unheld, its deltas still coming', () => {
+    const l = holding(filled());
+    l.requestPointerLock = (() => {
+      asked.push(l);
+      document.dispatchEvent(new Event('pointerlockerror'));
+      return Promise.reject(new Error('refused'));
+    }) as typeof l.requestPointerLock;
+
+    pointer('pointerdown', 100, 150, { buttons: 1 });
+    pointer('pointermove', 70, 150, { buttons: 1 });
+    pointer('pointermove', 0, 150, { buttons: 1 });
+    pointer('pointerup', 0, 150);
+
+    expect(asked).toHaveLength(1);
+    expect(heard.map((h) => [h.event.phase, h.event.position.x, h.event.delta.x])).toEqual([
+      ['down', 50, 0],
+      ['move', 20, -30],
+      ['move', -50, -70],
+      ['up', -50, 0],
+    ]);
   });
 });

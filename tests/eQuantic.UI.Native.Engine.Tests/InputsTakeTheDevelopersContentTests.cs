@@ -37,7 +37,7 @@ public class InputsTakeTheDevelopersContentTests
     /// <summary>The frame's layout, and the bars a frame with no text service draws for its text, one per line.</summary>
     private static (LayoutNode Root, IReadOnlyList<DrawCommand> Commands) Draw(VisualNode tree)
     {
-        var host = new PhotonHost(tree, Theme, ThemeMode.Light, 800, 600);
+        var host = new PhotonHost(tree, Theme, TestSettings.Light, 800, 600);
         var builder = new DisplayListBuilder();
         host.RenderFrame(builder);
         return (host.LastFrame!.Root, builder.Build().Commands.ToArray());

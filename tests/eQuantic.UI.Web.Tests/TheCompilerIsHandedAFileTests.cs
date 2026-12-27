@@ -36,27 +36,25 @@ public class TheCompilerIsHandedAFileTests
     private static string Project(string intermediateOutputPath = "obj/", bool assets = true) => new XDocument(new XElement("Project",
         new XElement("PropertyGroup",
             assets ? new XElement("ProjectAssetsFile", "$(MSBuildProjectDirectory)/obj/project.assets.json") : null,
-            new XElement("EnableEQuanticUICompilation", "true"),
+            new XElement("EqEnableCompilation", "true"),
             new XElement("IntermediateOutputPath", intermediateOutputPath),
-            new XElement("EQuanticOutputPath", "wwwroot/_equantic/"),
-            // Written on two lines, as a project file may write a property: the roots are read as
-            // eqc reads them, with no line break carried into an argument.
-            new XElement("_EqcSourceDirs", "$(MSBuildProjectDirectory);\n            $(MSBuildProjectDirectory)/components"),
+            new XElement("EqOutputPath", "wwwroot/_equantic/"),
+            new XElement("_EqcLibraryStringsDir", "$(MSBuildProjectDirectory)/components/tools/strings"),
             new XElement("_EqcRefsFile", "$(MSBuildProjectDirectory)/obj/equantic.refs.txt"),
             new XElement("_EqcProjectsFile", "$(MSBuildProjectDirectory)/obj/equantic.projects.txt"),
             new XElement("_EqcRefSourcesFile", "$(MSBuildProjectDirectory)/obj/equantic.ref-sources.txt"),
             new XElement("AssemblyName", "Cash$Flow`Back`"),
             new XElement("CompilerGeneratedFilesOutputPath", "generated"),
             new XElement("BunPath", "$(MSBuildProjectDirectory)/tools/bun"),
-            new XElement("EQuanticSourceMaps", "full")),
+            new XElement("EqSourceMaps", "full")),
         new XElement("ItemGroup",
             new XElement("_EqcProject",
                 new XAttribute("Include", "$(MSBuildProjectDirectory)/Common/Common.csproj"),
                 new XElement("EqAssembly", "$(MSBuildProjectDirectory)/Common/bin/Common.dll")),
             new XElement("_EqcRefSourceFinal", new XAttribute("Include", "$(MSBuildProjectDirectory)/pack"))),
-        new XElement("Target", new XAttribute("Name", "_EQuanticCompilerInputs")),
+        new XElement("Target", new XAttribute("Name", "_EqCompilerInputs")),
         new XElement("Target", new XAttribute("Name", "ResolveBunPath")),
-        new XElement(ShippedTarget("_EQuanticCompilerArguments")))).ToString();
+        new XElement(ShippedTarget("_EqCompilerArguments")))).ToString();
 
     [Fact]
     public void TheShippedTarget_HandsEqcEachValueAsItIs()
@@ -68,12 +66,13 @@ public class TheCompilerIsHandedAFileTests
             var probe = Path.Combine(directory, "probe.proj");
             File.WriteAllText(probe, Project());
 
-            Dotnet(null, null, "msbuild", probe, "-t:_EQuanticCompilerArguments", "-nologo", "-v:m");
+            Dotnet(null, null, "msbuild", probe, "-t:_EqCompilerArguments", "-nologo", "-v:m");
 
             var file = Path.Combine(directory, "obj", "equantic.eqc.rsp");
             var options = AppBuildOptions.FromArguments(AppBuildOptions.ReadArguments(["@" + file]));
             options.AssemblyName.Should().Be("Cash$Flow`Back`", "a shell read `$Flow` as a variable and the backticks as a command");
-            options.SourceDirectories.Should().Equal([directory, directory + "/components"]);
+            options.SourceDirectory.Should().Be(directory, "the app's folder is the one eqc compiles (#2758)");
+            options.LibraryStringsDirectory.Should().Be(directory + "/components/tools/strings");
             options.OutputDirectory.Should().Be(directory + "/wwwroot/_equantic/");
             options.ReferencesFile.Should().Be(directory + "/obj/equantic.refs.txt");
             options.ProjectsFile.Should().Be(directory + "/obj/equantic.projects.txt");
@@ -108,7 +107,7 @@ public class TheCompilerIsHandedAFileTests
             var probe = Path.Combine(directory, "probe.proj");
             File.WriteAllText(probe, Project(assets: false));
 
-            Dotnet(null, null, "msbuild", probe, "-t:_EQuanticCompilerArguments", "-nologo", "-v:m");
+            Dotnet(null, null, "msbuild", probe, "-t:_EqCompilerArguments", "-nologo", "-v:m");
 
             var file = Path.Combine(directory, "obj", "equantic.eqc.rsp");
             File.ReadAllLines(file).Should().NotContain("--project-assets");

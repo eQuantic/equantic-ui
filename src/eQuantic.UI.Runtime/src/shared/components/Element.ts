@@ -40,11 +40,7 @@ export abstract class Element {
     abstract visitChildren(visitor: (element: Element) => void): void;
 
     static create(configuration: VisualNode) {
-        return (() => { const $s = configuration; if ($s instanceof UiComponent) { const component = $s; return new ComponentElement(component); } if ($s instanceof InheritedComponent) { const inherited = $s; return new InheritedElement(inherited); } return new NodeElement(configuration); })();
-    }
-
-    static canUpdate(current: VisualNode, next: VisualNode) {
-        return $eq.types.same($eq.types.of(current), $eq.types.of(next)) && $eq.text.equals(current.key, next.key, 'ordinal') && (current.globalKey === next.globalKey);
+        return (() => { const $s = configuration; if ($s instanceof UiComponent) { let component = $s; return new ComponentElement(component); } if ($s instanceof InheritedComponent) { let inherited = $s; return new InheritedElement(inherited); } return new NodeElement(configuration); })();
     }
 
     mount(owner: BuildOwner, parent: Element | null, slot: number) {
@@ -71,7 +67,7 @@ export abstract class Element {
             return null;
         }
         if (!(child == null)) {
-            if (Element.canUpdate(child.configuration, configuration)) {
+            if (this.owner.canUpdate(child.configuration, configuration)) {
                 child.slot = slot;
                 child.update(configuration, force);
                 return child;

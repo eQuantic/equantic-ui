@@ -17,14 +17,14 @@ public class Wave1GoldenTests
         var chips = new Row(gap: Space.S2);
         chips.Add(new Chip("All", ChipKind.Filter, selected: true, onPressed: () => { }));
         chips.Add(new Chip("Income", ChipKind.Filter, onPressed: () => { }));
-        chips.Add(new Chip("Beta", ChipKind.Tag) { Variant = Variant.Info });
+        chips.Add(new Chip("Beta", ChipKind.Tag, variant: Variant.Info));
 
         var badges = new Row(gap: Space.S3) { Cross = CrossAlign.Center };
         badges.Add(new Avatar("AB", SizeVariant.Large, name: "Ana Beatriz"));
         badges.Add(new Avatar("TK", SizeVariant.Medium, name: "Tomás K"));
         badges.Add(new Badge(3));
         badges.Add(new Badge(120));
-        badges.Add(new Badge(7) { Neutral = true });
+        badges.Add(new Badge(7, neutral: true));
         badges.Add(Badge.AsDot());
 
         var column = new Column(gap: Space.S3)
@@ -50,7 +50,7 @@ public class Wave1GoldenTests
         using var backend = new ReferenceBackend();
         using var surface = backend.CreateSurface(360, 300);
 
-        var host = new PhotonHost(Gallery(), PhotonTheme.Instance, mode, 360, 300);
+        var host = new PhotonHost(Gallery(), PhotonTheme.Instance, TestSettings.In(mode), 360, 300);
         var builder = new DisplayListBuilder();
         host.RenderFrame(builder);
         backend.Render(builder.Build(), surface);

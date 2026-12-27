@@ -22,7 +22,7 @@ public class ContainerSeesThroughAComponentTests
     private static Box Tall(float height) => new(new BoxStyle { Width = 40, Height = height });
 
     private static Framework.LayoutNode Laid(VisualNode root, float width = 400) =>
-        PhotonRealizer.Realize(root, width, 300, PhotonTheme.Instance, ThemeMode.Light, ContrastLevel.Standard, new DisplayListBuilder()).Root;
+        PhotonRealizer.Realize(root, width, 300, PhotonTheme.Instance, TestSettings.Light, new DisplayListBuilder()).Root;
 
     /// <summary>The issue's numbers: a box 10 tall, a Spacer of 24, and the second box at 34.</summary>
     [Fact]
@@ -113,7 +113,7 @@ public class ContainerSeesThroughAComponentTests
         var counter = new Counter();
         var row = new Row(gap: 0) { Width = 400, Height = 20 };
         row.Add(new Builds(new Flexible(counter, flex: 1)));
-        var host = new PhotonHost(row, PhotonTheme.Instance, ThemeMode.Light, 400, 100);
+        var host = new PhotonHost(row, PhotonTheme.Instance, TestSettings.Light, 400, 100);
 
         host.RenderFrame(new DisplayListBuilder());
         host.RenderFrame(new DisplayListBuilder());

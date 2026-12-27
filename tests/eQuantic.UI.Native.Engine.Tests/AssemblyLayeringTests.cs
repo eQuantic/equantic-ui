@@ -44,6 +44,10 @@ public class AssemblyLayeringTests
         // vocabulary alone: it knows the surface's protocol and nothing about any host.
         ["eQuantic.UI.Code"] = ["eQuantic.UI.Primitives"],
 
+        // C# for that engine, opt-in: Roslyn behind the contracts it asks, so an app that edits no C# brings no compiler, and
+        // the engine never references it (#604).
+        ["eQuantic.UI.Code.CSharp"] = ["eQuantic.UI.Code"],
+
         // The spreadsheet engine — what a SheetSurface's realizer drives, on the same terms, with the code
         // engine beside it: a cell's entry IS the code engine's document (#983).
         ["eQuantic.UI.Sheet"] = ["eQuantic.UI.Primitives", "eQuantic.UI.Code"],
@@ -75,8 +79,9 @@ public class AssemblyLayeringTests
         // which it says too: an upload its policy refuses is answered with the sentence the page shows, from
         // SdkStrings under the request's culture (#2026). The host is not a realizer, so nothing inverts.
         // Its edge to eqc is a BUILD tool's, not code's (ReferenceOutputAssembly=false): eqc composes the
-        // map of the runtime the Server bundles (#1108).
-        ["eQuantic.UI.Server"] = ["eQuantic.UI.Web", "eQuantic.UI.Components", "eQuantic.Build"],
+        // map of the runtime the Server bundles (#1108). So is its edge to the runtime's project, which ships
+        // nothing and writes the twins' maps that composition reads (#2164).
+        ["eQuantic.UI.Server"] = ["eQuantic.UI.Web", "eQuantic.UI.Components", "eQuantic.Build", "eQuantic.UI.Runtime"],
 
         // Photon: engine, its backends, the layout framework, the host.
         ["eQuantic.UI.Native.Engine"] = ["eQuantic.UI.Primitives"],

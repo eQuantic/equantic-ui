@@ -14,7 +14,7 @@ namespace eQuantic.UI.Server.Tests;
 /// A server action runs on a component built from THIS REQUEST's services.
 /// <para>
 /// This is where the scoped things live — the DbContext the action queries, the unit of work it
-/// commits, the tenant it belongs to. A middleware is a singleton, so the provider it was
+/// commits, the tenant it belongs to. An endpoint is a singleton, so the provider it was
 /// constructed with is the ROOT one, and .NET refuses to hand a scoped service out of that: doing
 /// so would keep it alive past the request and share it with every later one.
 /// </para>
@@ -39,7 +39,7 @@ public class ServerActionScopeTests
 
     /// <summary>
     /// The page that asks for what it needs INSIDE the action instead of through its constructor.
-    /// Both shapes have to work, and until the middleware armed the capability scope only one did:
+    /// Both shapes have to work, and until the endpoint armed the capability scope only one did:
     /// a page had to choose between reaching its services here and keeping its prefetched state,
     /// because the very constructor injection that bought the first used to silence the second.
     /// </summary>
@@ -75,14 +75,11 @@ public class ServerActionScopeTests
         var options = new UIOptions();
         options.ScanAssembly(typeof(ServerActionScopeTests).Assembly);
 
-        var middleware = new ServerActionsMiddleware(
-            next: _ => Task.CompletedTask,
+        var endpoint = new ServerActionsEndpoint(
             registry: registry,
-            serviceProvider: root,
-            authorizationService: new AlwaysAllowed(),
             options: options,
             actions: new FixedOptions<ServerActionsOptions>(new ServerActionsOptions()),
-            logger: NullLogger<ServerActionsMiddleware>.Instance);
+            logger: NullLogger<ServerActionsEndpoint>.Instance);
 
         using var scope = root.CreateScope();
         var context = new DefaultHttpContext { RequestServices = scope.ServiceProvider };
@@ -94,7 +91,7 @@ public class ServerActionScopeTests
         var responseBody = new MemoryStream();
         context.Response.Body = responseBody;
 
-        await middleware.InvokeAsync(context);
+        await endpoint.HandleAsync(context);
 
         return (context.Response.StatusCode, Encoding.UTF8.GetString(responseBody.ToArray()));
     }
@@ -105,7 +102,7 @@ public class ServerActionScopeTests
         // validateScopes: true — what ASP.NET Core builds with in Development, and the only setting
         // under which this says anything. Off (the ServiceCollection default) a scoped service
         // resolves from the root perfectly happily, which is why the bug was invisible.
-        var root = new ServiceCollection()
+        var root = new ServiceCollection().AddSingleton<IServerActionAuthorizationService>(new AlwaysAllowed())
             .AddScoped<ICurrentTenant, Tenant>()
             .BuildServiceProvider(validateScopes: true);
 
@@ -118,7 +115,7 @@ public class ServerActionScopeTests
     [Fact]
     public async Task AnActionResolvingFromTheAmbientScope_ReachesTheRequestContainer()
     {
-        var root = new ServiceCollection()
+        var root = new ServiceCollection().AddSingleton<IServerActionAuthorizationService>(new AlwaysAllowed())
             .AddScoped<ICurrentTenant, Tenant>()
             .BuildServiceProvider(validateScopes: true);
 
@@ -134,7 +131,7 @@ public class ServerActionScopeTests
     [Fact]
     public async Task TheAmbientScope_DoesNotOutliveTheAction()
     {
-        var root = new ServiceCollection()
+        var root = new ServiceCollection().AddSingleton<IServerActionAuthorizationService>(new AlwaysAllowed())
             .AddScoped<ICurrentTenant, Tenant>()
             .BuildServiceProvider(validateScopes: true);
 

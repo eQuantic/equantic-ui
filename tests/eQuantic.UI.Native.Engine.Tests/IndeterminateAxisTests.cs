@@ -30,7 +30,7 @@ public class IndeterminateAxisTests
 
     private static LayoutNode Measure(Func<VisualNode> root, float width = 600)
     {
-        var host = new PhotonHost(new Page(root), PhotonTheme.Instance, ThemeMode.Light, width, 200);
+        var host = new PhotonHost(new Page(root), PhotonTheme.Instance, TestSettings.Light, width, 200);
         host.RenderFrame(new DisplayListBuilder());
         return host.RenderFrame(new DisplayListBuilder(), 1000).Root;
     }

@@ -9,15 +9,12 @@ export class PageIndicator extends StatelessComponent {
     declare style: any;
     declare variant: $VariantValue;
 
-    constructor(count?: any, currentIndex?: any, onSelected: any = null, style: any = null, props?: any) {
+    constructor(count?: any, currentIndex?: any, onSelected: any = null, style: any = null, variant: any = 'primary', props?: any) {
         super();
-        if (count !== undefined) this.count = count;
-        if (currentIndex !== undefined) this.currentIndex = currentIndex;
-        if (onSelected !== undefined) this.onSelected = onSelected;
-        if (style !== undefined) this.style = style;
         if (this.count === undefined) this.count = 0;
         if (this.currentIndex === undefined) this.currentIndex = 0;
         if (this.variant === undefined) this.variant = 'primary';
+        this.variant = variant;
         this.count = count;
         this.currentIndex = currentIndex;
         this.onSelected = onSelected;
@@ -31,7 +28,7 @@ export class PageIndicator extends StatelessComponent {
         let label = `Page ${$eq.text.format(this.currentIndex + 1 | 0, null, undefined, undefined, 'int32')} of ${$eq.text.format(this.count, null, undefined, undefined, 'int32')}`;
         let slot = NavigationTheme.merge(theme.navigation, this.style);
         if (this.count > PageIndicator.maxDots) {
-            return new Text(label, 'caption', slot?.pageColor ?? theme.textSecondary, 1, null, false, false, null, 0, { tabular: true });
+            return new Text(label, 'caption', slot?.pageColor ?? theme.textSecondary, 1, null, false, false, null, 0, false, false, null, null, null, { tabular: true });
         }
         let dotSize = slot?.dotSize ?? 6;
         let row = new Row(slot?.dotGap ?? 4, 'start', 'center', false, null, null, { cross: 'center' });
@@ -39,7 +36,7 @@ export class PageIndicator extends StatelessComponent {
             let index = i;
             let current = index === this.currentIndex;
             let dot = new Box(new BoxStyle({ width: current ? slot?.currentDotWidth ?? 18 : dotSize, height: dotSize, background: current ? active : slot?.dotColor ?? theme.borderStrong, cornerRadius: new CornerRadii(slot?.dotRadius ?? theme.shape('full')), transition: TransitionSpec.of(1 | 32, Motion.state) }));
-            row.add(this.onSelected == null ? dot : new Pressable(PageIndicator.hitPadded(dot), () => this.onSelected!(index), { label: `Page ${$eq.text.format(index + 1 | 0, null, undefined, undefined, 'int32')}`, selected: current }));
+            row.add(this.onSelected == null ? dot : new Pressable(PageIndicator.hitPadded(dot), () => this.onSelected!(index), `Page ${$eq.text.format(index + 1 | 0, null, undefined, undefined, 'int32')}`, current));
         }
         return row;
     }

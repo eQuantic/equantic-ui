@@ -27,6 +27,8 @@ export function lowerListener(node: ListenerNode, context: LoweringContext, path
   });
   host.attributes['data-eq-listener'] =
     node.behavior === 'opaque' ? 'opaque' : node.behavior === 'translucent' ? 'translucent' : 'defer';
+  // A drag that went down on it holds the pointer (#1664): the pointer controller asks the browser's lock on it.
+  if (node.holdsPointer) host.attributes['data-eq-holds-pointer'] = 'true';
   const callbacks: Partial<Record<string, ((event: HeardPointer) => void) | null | undefined>> = {
     down: node.onPointerDown,
     move: node.onPointerMove,

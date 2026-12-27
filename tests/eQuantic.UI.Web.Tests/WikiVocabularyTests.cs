@@ -86,7 +86,6 @@ public class WikiVocabularyTests
     [
         ("Upgrading.md", "Core", "the migration notes tell what moved where"),
         ("PackageArchitecture.md", "Core", "explains the dissolution and where each part went"),
-        ("Icons.md", "Core", "history: the provider interface that lived there once"),
         ("CodeEditor.md", "Core", "a layering bug the page explains by the assembly it involved"),
         ("Photon.md", "widget", "android.widget.Button is Android's class name"),
     ];

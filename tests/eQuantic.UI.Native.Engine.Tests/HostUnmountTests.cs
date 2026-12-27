@@ -36,7 +36,7 @@ public class HostUnmountTests
     public void EveryComponentThatMounted_IsToldItLeft()
     {
         var log = new List<string>();
-        var host = new PhotonHost(new Root(log), PhotonTheme.Instance, ThemeMode.Light, 300, 200);
+        var host = new PhotonHost(new Root(log), PhotonTheme.Instance, TestSettings.Light, 300, 200);
         host.RenderFrame(new DisplayListBuilder());
         log.Should().BeEquivalentTo(["root mounted", "leaf mounted"]);
 
@@ -49,7 +49,7 @@ public class HostUnmountTests
     public void TakenDownTwice_NobodyIsToldTwice()
     {
         var log = new List<string>();
-        var host = new PhotonHost(new Root(log), PhotonTheme.Instance, ThemeMode.Light, 300, 200);
+        var host = new PhotonHost(new Root(log), PhotonTheme.Instance, TestSettings.Light, 300, 200);
         host.RenderFrame(new DisplayListBuilder());
 
         host.Unmount();
@@ -63,7 +63,7 @@ public class HostUnmountTests
     public void AHostThatNeverDrew_HasNothingToTakeDown()
     {
         var log = new List<string>();
-        new PhotonHost(new Root(log), PhotonTheme.Instance, ThemeMode.Light, 300, 200).Unmount();
+        new PhotonHost(new Root(log), PhotonTheme.Instance, TestSettings.Light, 300, 200).Unmount();
 
         log.Should().BeEmpty();
     }
@@ -74,7 +74,7 @@ public class HostUnmountTests
     {
         var relay = new DeepLinkRelay();
         var heard = new List<Uri>();
-        var host = new PhotonHost(new Listener(relay, heard), PhotonTheme.Instance, ThemeMode.Light, 300, 200);
+        var host = new PhotonHost(new Listener(relay, heard), PhotonTheme.Instance, TestSettings.Light, 300, 200);
         host.RenderFrame(new DisplayListBuilder());
         relay.Offer("acme://one");
 

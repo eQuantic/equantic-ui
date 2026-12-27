@@ -119,6 +119,10 @@ public class HandoffSdkCoverageTests
             + "Touch.WheelLine, which is published",
         ["Motion.ExitFor"] = "the exit RULE (enter × 2 / 3, integer math), stated as prose under "
             + "motion.exitFor. Motion.Exit, the value it produces, is published",
+        ["Space.Step"] = "the rung a Space names (None for a literal): the steps themselves are published, and what each resolves to "
+            + "is the theme's scale, which SpaceScaleTests holds to today's constants",
+        ["Space.Value"] = "how many times over a Space's rung, or a literal's dp: the number a step multiplies, not a design value",
+        ["Space.IsLiteral"] = "whether a Space is a number and no rung: a rule read from Step, not a value",
         ["WindowSizeClasses.FromWidth"] = "the rule that reads the two thresholds, which are published",
     };
 

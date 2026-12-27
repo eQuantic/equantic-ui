@@ -1,3 +1,4 @@
+using eQuantic.Samples;
 using eQuantic.UI.Primitives;
 
 namespace eQuantic.Console;
@@ -7,6 +8,10 @@ namespace eQuantic.Console;
 /// white, painted and printed. The browser holds a <c>Color</c> as plain data, so every one of
 /// these calls goes to the runtime's companion, and an instance method emitted as a method of the
 /// value threw here after hydration while the server's page looked right (#494).
+/// <para>
+/// And colours the theme carries for the app (#2464): the samples' brand, a record laid over Photon's theme in
+/// <c>Program.cs</c> and read by <see cref="BrandSpecimen"/>, which the desktop sample draws too.
+/// </para>
 /// </summary>
 [Page("/colors", Title = "Colors — eQuantic Console")]
 public sealed class ColorScreen : StatelessComponent
@@ -34,6 +39,10 @@ public sealed class ColorScreen : StatelessComponent
             Swatch(theme, faded, "faded"),
             Swatch(theme, mixed, "mixed"),
             Swatch(theme, made, "made"),
+            Text("Colours the theme carries", TypeRole.Title, theme.TextPrimary),
+            Text("The brand's record, laid over the theme by the app and read with context.Theme.Value<BrandInks>(): "
+                + "each colour follows the mode and the system's contrast.", TypeRole.BodyM, theme.TextSecondary),
+            BrandSpecimen(),
             // The desk (#1937): the textures behind a surface. No destination of the sidebar leads
             // there, so this is the way in, by navigation rather than by the address.
             Link("/desk", Text("Open the desk: textures behind a surface", TypeRole.Label, theme.TextPrimary),

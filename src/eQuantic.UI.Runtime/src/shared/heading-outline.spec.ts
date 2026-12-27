@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { ColorToken } from './value-types';
 import { Text } from './vocabulary';
 import { lowerVisualNode } from './lowering';
 import type { ColorTokenValue, VisualNodeValue } from './nodes';
+import { thrownType } from '../utils/test-thrown-type';
 
 /**
  * The document's OUTLINE, on the twin (C# cross-pin: HeadingOutlineTests).
@@ -10,10 +12,7 @@ import type { ColorTokenValue, VisualNodeValue } from './nodes';
  * so a span on one side and an h2 on the other is a replaced subtree at best and a silently
  * different document at worst.
  */
-const textPrimary: ColorTokenValue = {
-  light: { r: 0x17, g: 0x1b, b: 0x21, a: 255 },
-  dark: { r: 0xf2, g: 0xf4, b: 0xf7, a: 255 },
-};
+const textPrimary: ColorTokenValue = new ColorToken({ r: 0x17, g: 0x1b, b: 0x21, a: 255 }, { r: 0xf2, g: 0xf4, b: 0xf7, a: 255 });
 const ctx = { textPrimary };
 
 const tagOf = (node: unknown): string => (node as { tag: string }).tag;
@@ -49,16 +48,16 @@ describe('heading outline', () => {
 
   it('the Text CLASS refuses the same values, because there the caller is code', () => {
     const seven = () => new Text('Nope', 'bodyL', null, 0, undefined, undefined, undefined, undefined, 7);
-    expect(seven).toThrow(RangeError);
+    expect(thrownType(seven)).toBe('System.ArgumentOutOfRangeException');
 
     // THREE doors, and the trailing one is the one that was open: it assigns after the parameter,
     // so a check any earlier than the end guards only the writes that came before it.
     const viaAlignSlot = () => new Text('Nope', 'bodyL', null, 0, { headingLevel: 7 });
-    expect(viaAlignSlot).toThrow(RangeError);
+    expect(thrownType(viaAlignSlot)).toBe('System.ArgumentOutOfRangeException');
 
     const viaTrailingConfig = () =>
-      new Text('Nope', 'bodyL', null, 0, 'start', false, false, null, 0, { headingLevel: 7 });
-    expect(viaTrailingConfig).toThrow(RangeError);
+      new Text('Nope', 'bodyL', null, 0, 'start', false, false, null, 0, false, false, null, null, null, { headingLevel: 7 });
+    expect(thrownType(viaTrailingConfig)).toBe('System.ArgumentOutOfRangeException');
   });
 
   it('the level does not touch the paint — only the tag differs', () => {

@@ -1,0 +1,32 @@
+# The looks the catalog writes that no slot of the theme moves, in spreadsheet (CatalogLookTests, #2567). The format is README.md's.
+# slots: SheetTheme
+FormulaBar  Anchored.Gap  4  #2577
+FormulaBar  Box.BorderWidth  1  #2577
+FormulaBar  Box.Height  20  #2577
+FormulaBar  Box.Height  30  #2577
+FormulaBar  Box.Height  32  #2577
+FormulaBar  Box.Padding  8,5,8,5  #2577
+FormulaBar  Box.Width  18  #2577
+NameBox  Anchored.Gap  4  #2577
+NameBox  Box.BorderWidth  1  #2577
+NameBox  Box.Height  30  #2577
+NameBox  Box.Height  32  #2577
+NameBox  Box.Padding  8,5,8,5  #2577
+NameBox  Box.Width  18  #2577
+NameBox  Box.Width  96  #2577
+NameBox  Text.Role  BodyM  #2577
+SheetTheme.ActiveOutline  moves nothing  #2577: read by SheetPalette.cs, Spreadsheet.cs, in no cell the census draws
+SheetTheme.DimmedRangeFill  moves nothing  #2577: read by SheetPalette.cs, Spreadsheet.cs, in no cell the census draws
+SheetTheme.EntrySelection  moves nothing  #2577: read by EntryLines.cs, SheetPalette.cs, in no cell the census draws
+SheetTheme.FillHandle  moves nothing  #2577: read by SheetPalette.cs, Spreadsheet.cs, in no cell the census draws
+SheetTheme.FillPreview  moves nothing  #2577: read by SheetPalette.cs, Spreadsheet.cs, in no cell the census draws
+SheetTheme.HeaderWholeBackground  moves nothing  #2577: read by SheetPalette.cs, Spreadsheet.cs, in no cell the census draws
+SheetTheme.HeaderWholeText  moves nothing  #2577: read by SheetPalette.cs, Spreadsheet.cs, in no cell the census draws
+SheetTheme.RangeFill  moves nothing  #2577: read by SheetPalette.cs, Spreadsheet.cs, in no cell the census draws
+SheetTheme.RangeOutline  moves nothing  #2577: read by SheetPalette.cs, Spreadsheet.cs, in no cell the census draws
+SheetTheme.References  moves nothing  #2577: read by CodeEditor.cs, CodeGoToView.cs, in no cell the census draws
+Spreadsheet  Box.BorderWidth  1  #2577
+StatusBar  Box.BorderWidth  1  #2577
+StatusBar  Box.Height  26  #2577
+StatusBar  Box.Padding  8,4,8,4  #2577
+StatusBar  Row.Gap  16  #2577

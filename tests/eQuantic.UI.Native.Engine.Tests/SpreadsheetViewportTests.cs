@@ -25,10 +25,9 @@ public class SpreadsheetViewportTests
     {
         var sheet = new SheetController(rows, cols);
         var host = new PhotonHost(new Spreadsheet(sheet) { Width = SizeValue.Fill, Height = SizeValue.Fill },
-            theme ?? PhotonTheme.Instance, ThemeMode.Light, width, height)
+            theme ?? PhotonTheme.Instance, TestSettings.Light with { ReducedMotion = true }, width, height)
         {
             SmoothScroll = false,
-            ReducedMotion = true,
         };
         _clock = 0;
         Settle(host);

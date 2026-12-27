@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { box, Boxed, isBoxOf, isDefined, name, SINGLE, unbox, unboxed, unboxEnum, values } from './box';
-import { equals } from './equals';
+import { box, Boxed, compareTo, hasFlag, isBoxOf, isDefined, name, SINGLE, unbox, unboxed, unboxEnum, unboxTo, values } from './box';
+import { Decimal, decConvert } from './decimal';
+import { equals, equalsInstance } from './equals';
 import { format } from './format';
 import { hash } from './hash';
-import { sameKey } from './key-equality';
+import { equatableCall, sameGeneric, sameKey } from './key-equality';
 
 /** The shapes the compiler writes for `enum Tone { Warm, Cool }`, `enum Other { Small }` and a flags enum. */
 const tone = { names: ['Warm', 'Cool'], keys: ['warm', 'cool'], values: [0, 1], flags: false, digits: 8 };
@@ -60,6 +61,45 @@ describe('a value boxed into object (#552, #768, #954)', () => {
     expect(unboxed(box(0.5, SINGLE))).toBe(0.5);
   });
 
+  it('refuses a value outside a box that cannot be the target, as its kind, fraction or range shows (#2488)', () => {
+    const refused = (value: unknown, type: string, held: string) =>
+      expect(() => unbox(value, type)).toThrow(`Unable to cast object of type '${held}' to type '${type}'.`);
+    refused('text', 'System.Int32', 'System.String');
+    refused(1.5, 'System.Int32', 'System.Double');
+    refused(5n, 'System.Int32', 'System.Int64');
+    refused(300, 'System.Byte', 'System.Int32');
+    refused(-1, 'System.UInt32', 'System.Int32');
+    refused(5, 'System.Int64', 'System.Int32');
+    refused(-1n, 'System.UInt64', 'System.Int64');
+    refused('ab', 'System.Char', 'System.String');
+    refused(1, 'System.Boolean', 'System.Int32');
+    refused(true, 'System.Double', 'System.Boolean');
+    refused(1.5, 'System.Decimal', 'System.Double');
+    refused(Decimal.from(1), 'System.Int32', 'System.Decimal');
+    refused('x', 'System.Int32', 'System.String');
+    expect(() => unbox('x', 'System.Int32', true)).toThrow("Unable to cast object of type 'System.String' to type 'System.Int32'.");
+    // What the browser holds alike passes: an int is a double's number, and a float boxed in generic code is one.
+    expect(unbox(2, 'System.Double')).toBe(2);
+    expect(unbox(0.5, SINGLE)).toBe(0.5);
+    expect(unbox(255, 'System.Byte')).toBe(255);
+    expect(unbox(2n ** 64n - 1n, 'System.UInt64')).toBe(2n ** 64n - 1n);
+    expect(unbox('x', 'System.Char')).toBe('x');
+    const half = Decimal.from(1);
+    expect(unbox(half, 'System.Decimal')).toBe(half);
+  });
+
+  it('unboxes to a struct of the app only an instance of its twin, and null only to a nullable one (#2488)', () => {
+    class Point {}
+    class Duo {}
+    const point = new Point();
+    expect(unboxTo(point, Point, 'Point')).toBe(point);
+    expect(unboxTo(null, Point, 'Point', true)).toBeNull();
+    expect(() => unboxTo(null, Point, 'Point')).toThrow('Object reference not set to an instance of an object.');
+    expect(() => unboxTo('p', Point, 'Point')).toThrow("Unable to cast object of type 'System.String' to type 'Point'.");
+    expect(() => unboxTo(new Duo(), Point, 'Point')).toThrow("Unable to cast object of type 'Duo' to type 'Point'.");
+    expect(() => unboxTo(box('cool', 'Tone', tone), Point, 'Point')).toThrow("Unable to cast object of type 'Tone' to type 'Point'.");
+  });
+
   it('unboxes to an enum its own box, a box of another enum over the same type by number, and no string', () => {
     expect(unboxEnum(box('cool', 'Tone', tone), tone, 'Tone')).toBe('cool');
     expect(unboxEnum(box('small', 'Other', other), tone, 'Tone')).toBe('warm');
@@ -84,5 +124,67 @@ describe('a value boxed into object (#552, #768, #954)', () => {
     expect(isBoxOf(box('cool', 'Tone', tone), 'Tone')).toBe(true);
     expect(isBoxOf(box('small', 'Other', other), 'Tone')).toBe(false);
     expect(isBoxOf('cool', 'Tone')).toBe(false);
+  });
+});
+
+/** `Enum e = Tone.Cool`: the calls `Enum` declares, on the box (#2499). */
+describe('a member held as Enum', () => {
+  const high = { names: ['None', 'Low', 'Top'], values: [0, 1, 0x80000000], flags: true, digits: 8, unsigned: true };
+  const long = { names: ['Low', 'Top'], values: [1n, 0x8000000000000000n], flags: true, digits: 16, unsigned: true };
+
+  it('has a flag whose every bit it has, one with no bits and a high one included', () => {
+    expect(hasFlag(box(3, 'Perm', perm), box(2, 'Perm', perm))).toBe(true);
+    expect(hasFlag(box(1, 'Perm', perm), box(3, 'Perm', perm))).toBe(false);
+    expect(hasFlag(box(1, 'Perm', perm), box(0, 'Perm', perm))).toBe(true);
+    expect(hasFlag(box(0x80000001, 'High', high), box(0x80000000, 'High', high))).toBe(true);
+    expect(hasFlag(box(1, 'High', high), box(0x80000000, 'High', high))).toBe(false);
+    expect(hasFlag(box(0x8000000000000001n, 'Long', long), box(0x8000000000000000n, 'Long', long))).toBe(true);
+    expect(hasFlag(box('cool', 'Tone', tone), box('cool', 'Tone', tone))).toBe(true);
+  });
+
+  it('refuses a flag of another enum, a null one and a call through null, as .NET does', () => {
+    expect(() => hasFlag(box(1, 'Perm', perm), box('cool', 'Tone', tone))).toThrow(
+      "The argument type, 'Tone', is not the same as the enum type 'Perm'.",
+    );
+    expect(() => hasFlag(box(1, 'Perm', perm), null)).toThrow("Value cannot be null. (Parameter 'flag')");
+    expect(() => hasFlag(null, box(1, 'Perm', perm))).toThrow('Object reference not set to an instance of an object.');
+  });
+
+  it('compares by its value, after a null, and refuses a value of any other type', () => {
+    const cool = box('cool', 'Tone', tone);
+    expect([compareTo(cool, box('warm', 'Tone', tone)), compareTo(cool, cool), compareTo(cool, null)]).toEqual([1, 0, 1]);
+    expect(compareTo(box('warm', 'Tone', tone), cool)).toBe(-1);
+    expect(() => compareTo(cool, box('small', 'Other', other))).toThrow("The type passed in was 'Other'; the enum type was 'Tone'.");
+    expect(() => compareTo(cool, 'cool')).toThrow("The type passed in was 'System.String'; the enum type was 'Tone'.");
+    expect(() => compareTo(null, cool)).toThrow('Object reference not set to an instance of an object.');
+  });
+
+  it('compares a float with one held in a box, a NaN before every number', () => {
+    const half = box(0.5, SINGLE);
+    expect([compareTo(half, box(0.25, SINGLE)), compareTo(half, half), compareTo(half, null)]).toEqual([1, 0, 1]);
+    const nan = box(Number.NaN, SINGLE);
+    expect([compareTo(nan, half), compareTo(half, nan), compareTo(nan, nan)]).toEqual([-1, 1, 0]);
+    expect(() => compareTo(half, 0.5)).toThrow('Object must be of type Single.');
+  });
+
+  it('orders by its number and joins a text as its text', () => {
+    const key = (value: unknown) => value as number;
+    expect(key(box(9, SINGLE)) < key(box(10, SINGLE))).toBe(true);
+    expect(key(box('warm', 'Tone', tone)) < key(box('cool', 'Tone', tone))).toBe(true);
+    expect(key(box(0x7000000000000000n, 'Long', long)) < key(box(0x8000000000000000n, 'Long', long))).toBe(true);
+    expect('' + key(box('cool', 'Tone', tone)) + `|${key(box(0.1, SINGLE))}`).toBe('Cool|0.1');
+  });
+
+  it('is converted to a decimal by its number, a float by its own digits', () => {
+    expect(decConvert(box(Math.fround(0.1), SINGLE)).toString()).toBe('0.1');
+    expect(decConvert(box('cool', 'Tone', tone)).toString()).toBe('1');
+    expect(decConvert(box(0x8000000000000000n, 'Long', long)).toString()).toBe('9223372036854775808');
+  });
+
+  it('answers a typed Equals with what it holds, and stays itself where generic code compares boxes', () => {
+    const typed = equatableCall('System.IEquatable<T>|System.Single');
+    expect(equalsInstance(box(0.5, SINGLE), 0.5, typed)).toBe(true);
+    expect(equalsInstance(box(0.5, SINGLE), 0.25, typed)).toBe(false);
+    expect(sameGeneric(box('cool', 'Tone', tone), 'cool')).toBe(false);
   });
 });

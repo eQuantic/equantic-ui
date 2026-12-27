@@ -112,14 +112,12 @@ public class GroupSemanticsTests
     [Fact]
     public void AParagraphWithALinkIsReadEvenWhenExcluded()
     {
-        WebRealizer.Lower(new Text("Heading", TypeRole.Caption) { ExcludeFromSemantics = true }, Theme).Render()
+        WebRealizer.Lower(new Text("Heading", TypeRole.Caption, excludeFromSemantics: true), Theme).Render()
             .Attributes["aria-hidden"].Should().Be("true");
 
-        WebRealizer.Lower(new Text("", TypeRole.BodyM)
-        {
-            ExcludeFromSemantics = true,
-            Spans = [new TextRun("See "), new TextRun("terms") { Destination = "/terms" }],
-        }, Theme).Render().Attributes.Should().NotContainKey("aria-hidden");
+        WebRealizer.Lower(new Text("", TypeRole.BodyM,
+            excludeFromSemantics: true,
+            spans: [new TextRun("See "), new TextRun("terms") { Destination = "/terms" }]), Theme).Render().Attributes.Should().NotContainKey("aria-hidden");
     }
 
     /// <summary>A blank group label is no name: the Select draws no heading and wraps no Group.</summary>
@@ -144,11 +142,9 @@ public class GroupSemanticsTests
     [Fact]
     public void AStyledExcludedParagraphWithNoLinkStaysHidden()
     {
-        WebRealizer.Lower(new Text("", TypeRole.BodyM)
-        {
-            ExcludeFromSemantics = true,
-            Spans = [new TextRun("See "), new TextRun("terms")],
-        }, Theme).Render().Attributes["aria-hidden"].Should().Be("true");
+        WebRealizer.Lower(new Text("", TypeRole.BodyM,
+            excludeFromSemantics: true,
+            spans: [new TextRun("See "), new TextRun("terms")]), Theme).Render().Attributes["aria-hidden"].Should().Be("true");
     }
 
     [Fact]

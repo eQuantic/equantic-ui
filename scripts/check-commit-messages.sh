@@ -69,7 +69,7 @@
 
 set -uo pipefail
 
-NAMED='</?(commit_message|invoke|function_calls|antml:[a-zA-Z_]+)>|<(invoke|parameter)[[:space:]]+name=|🤖 Generated with|[Cc]o-[Aa]uthored-[Bb]y:[^\n]*noreply@anthropic\.com|[Gg]enerated[[:space:]]+(by|with)[[:space:]]+\[?Claude|https?://claude\.ai/code|claude-projects-attribution'
+NAMED='</?(commit_message|invoke|function_calls|antml:[a-zA-Z_]+)>|<(invoke|parameter)[[:space:]]+name=|🤖 Generated with|[Cc]o-[Aa]uthored-[Bb]y:[^@]*noreply@anthropic\.com|[Gg]enerated[[:space:]]+(by|with)[[:space:]]+\[?Claude|https?://claude\.ai/code|claude-projects-attribution'
 
 # Prints every offending line of one message, prefixed by its line number. Empty output means clean.
 # Every grep here is fed by a HERESTRING and never by a pipe, and that is load-bearing rather than
@@ -295,6 +295,11 @@ _Requested by **someone** · [project thread](https://claude.ai/code/project/cha
 A body that says something. Generated
 by Claude Code'
 
+    # `[^\n]` in a POSIX bracket is "not a backslash, not an n": a co-authorship line whose name holds an
+    # n (a model's name, a version note) slipped through until `[^@]` took its place (#2325).
+    local bad_coauthor_with_an_n='✨ feat: something real
+
+Co-Authored-By: Claude Sonnet 4.5 (1M context) <noreply@anthropic.com>'
     local good_xml='🔧 chore: the csproj declares its own publish shape
 
 The property goes beside the others:
@@ -349,7 +354,7 @@ runs the guard
     local refused=0 accepted=0
     for name in bad_tag_only bad_glued bad_signature bad_unknown_scaffolding \
         bad_signature_link bad_wrapped_session_link bad_attribution_comment bad_conversation_link \
-        bad_phrase_across_a_break \
+        bad_phrase_across_a_break bad_coauthor_with_an_n \
         good_xml good_prose good_human_coauthor good_naming_the_tool good_unindented_xml \
         good_large_balanced_xml; do
         case "$name" in

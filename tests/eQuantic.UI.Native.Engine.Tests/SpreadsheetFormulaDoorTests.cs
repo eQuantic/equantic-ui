@@ -53,7 +53,7 @@ public class SpreadsheetFormulaDoorTests : IDisposable
         var sheet = new SheetController(40, 12, new FormulaCalculator());
         sheet.Entry.SignatureHelp.Delay = TimeSpan.Zero;
         var host = new PhotonHost(new Spreadsheet(sheet) { Width = SizeValue.Fill, Height = SizeValue.Fill },
-            PhotonTheme.Instance, ThemeMode.Light, 900, 600)
+            PhotonTheme.Instance, TestSettings.Light, 900, 600)
         {
             SmoothScroll = false,
             KeyboardConvention = convention,
@@ -177,7 +177,7 @@ public class SpreadsheetFormulaDoorTests : IDisposable
     public void Tab_WritesTheName_AndItsHintIsDrawn()
     {
         var (host, sheet) = Open("D5");
-        Type(host, "=co");
+        Type(host, "=conc");
         Drawn(host.LastFrame!).Count(node => node.Source is Pressable { Role: PressableRole.Option })
             .Should().BeGreaterThan(0, "the list is drawn over the grid");
 

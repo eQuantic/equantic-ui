@@ -229,11 +229,13 @@ public class UiFactoryConformanceTests
         }
     }
 
+    private static void Marked([System.ComponentModel.DataAnnotations.AllowedValues(1, 2, ErrorMessage = "One or two.")] int count) { }
+
     /// <summary>
     /// A mirrored parameter allows what its constructor's allows (#1776): the build reads a constant
     /// against the <c>[AllowedValues]</c> of the parameter the CALL binds (EQ3106), and a screen calls the
-    /// factory, so a mark on the constructor alone let <c>Icon(glyph, 22)</c> through while
-    /// <c>new Icon(glyph, 22)</c> failed. Its words travel too, since they are what the error says.
+    /// factory, so a mark on the constructor alone let the factory take what
+    /// <c>new</c> refused. Its words travel too, since they are what the error says.
     /// </summary>
     [Fact]
     public void EveryMirroredParameter_AllowsWhatItsConstructorAllows()
@@ -243,7 +245,6 @@ public class UiFactoryConformanceTests
                 ? (string.Join(", ", allowed.Values), allowed.ErrorMessage)
                 : null;
 
-        var marked = 0;
         foreach (var factory in Factories)
         {
             if (MirroredConstructor(factory) is not { } constructor) continue;
@@ -253,11 +254,13 @@ public class UiFactoryConformanceTests
                 var mine = Allowed(factory.GetParameters()[index]);
                 Allowed(parameter).Should().Be(mine,
                     $"{factory.Name}'s '{parameter.Name}' must allow what new {constructor.DeclaringType!.Name}(…)'s allows");
-                if (mine is not null) marked++;
             }
         }
 
-        marked.Should().BeGreaterThan(0, "Icon's size is marked, so a rule that found no mark reads nothing");
+        // No parameter of the SDK's catalog is marked today (#2571 took the icon's), so the reader is shown a mark it
+        // must find: a rule that found no mark would read nothing.
+        Allowed(typeof(UiFactoryConformanceTests).GetMethod(nameof(Marked), BindingFlags.NonPublic | BindingFlags.Static)!
+            .GetParameters()[0]).Should().Be(("1, 2", "One or two."));
     }
 
     /// <summary>
@@ -528,7 +531,8 @@ public class UiFactoryConformanceTests
     /// <c>Shortcut.FocusScoped</c> could only be set as <c>new Shortcut(…) { FocusScoped = true }</c>, against the
     /// rule that trees are written with factories. The knobs <see cref="VisualNode"/> and <see cref="SingleChildNode"/>
     /// carry for every node (<c>Key</c>, <c>Bookmark</c>, <c>AlignSelf</c>, <c>Child</c>…) are the whole vocabulary's
-    /// and are not counted here.
+    /// and are not counted here; <c>Key</c> is every factory's last tail, which
+    /// <see cref="EveryFactoryOfANode_TakesAKey_AsItsLastTail"/> holds.
     /// <para>
     /// The knobs no factory reached when the rule arrived are a LIST rather than a waiver,
     /// <c>Coverage/factory-knobs.baseline.txt</c>, which may ONLY SHRINK, each line with its reason. A knob that is not
@@ -567,6 +571,30 @@ public class UiFactoryConformanceTests
             .Order(StringComparer.Ordinal).ToList();
         Assert.True(unexplained.Count == 0,
             "A baseline line says why its knob is there:\n  " + string.Join("\n  ", unexplained));
+    }
+
+    /// <summary>
+    /// Every factory that builds a node takes the node's key, as its last tail and before a container's
+    /// <c>children</c> (#2500): the identity both targets match a list's children by, which an app could set only
+    /// with <c>new</c> before. The mirrored factories are held to applying it by the tail tests above, as any tail;
+    /// the named ones, which those leave out, are invoked here.
+    /// </summary>
+    [Fact]
+    public void EveryFactoryOfANode_TakesAKey_AsItsLastTail()
+    {
+        var without = new List<string>();
+        foreach (var factory in Surfaces.SelectMany(AllFactoriesOf).Where(factory => typeof(VisualNode).IsAssignableFrom(factory.ReturnType)))
+        {
+            var parameters = factory.GetParameters();
+            var at = parameters.Length > 0 && parameters[^1].Name == "children" ? parameters.Length - 2 : parameters.Length - 1;
+            if (at < 0 || parameters[at] is not { Name: "key", HasDefaultValue: true, DefaultValue: null } key
+                || key.ParameterType != typeof(string))
+                without.Add(Named(factory));
+        }
+
+        without.Should().BeEmpty("a node's key is every factory's last tail, so a tree keys a node without `new`");
+        Gap(8, key: "gap").Key.Should().Be("gap");
+        DotBadge(key: "dot").Key.Should().Be("dot");
     }
 
     private const string KnobsUpdateVariable = "EQ_UPDATE_FACTORY_KNOBS_BASELINE";

@@ -30,6 +30,7 @@ import fixture from './component-parity.fixture.json';
 import type { HtmlNode } from '../core/types';
 import type { ISheetCalculator } from './components/ISheetCalculator';
 import { TestFormulaCalculator } from './test-formula-assist';
+import { settledUnder } from '../utils/test-reduced-motion';
 
 const context = { textPrimary: photonTheme.textPrimary } as LoweringContext;
 const HEADER_WIDTH = 44;
@@ -69,7 +70,7 @@ function build(calculator: ISheetCalculator | null = null): Built {
   const lowered = lowerVisualNode(new SheetSurface(table, sheet) as never, context);
   const surface = toDom(lowered) as HTMLElement;
   surface.focus = () => {};
-  const view = surface.firstElementChild as HTMLElement;
+  const view = surface.querySelector('[data-eq-table]') as HTMLElement;
   Object.defineProperty(view, 'clientWidth', { value: 900, configurable: true });
   Object.defineProperty(view, 'clientHeight', { value: 600, configurable: true });
   document.body.appendChild(surface);
@@ -100,7 +101,7 @@ const cellElement = (view: HTMLElement) => view.children[0].firstElementChild!.f
 describe('the spreadsheet pointer on the web', () => {
   beforeEach(() => {
     document.body.innerHTML = '';
-    window.matchMedia = ((query: string) => ({ matches: query.includes('reduce'), media: query })) as never;
+    settledUnder(true);
   });
 
   it("selects a range with a mouse's drag, captured until it lifts", () => {

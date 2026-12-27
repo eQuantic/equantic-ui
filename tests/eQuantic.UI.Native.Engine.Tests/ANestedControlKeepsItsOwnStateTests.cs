@@ -33,7 +33,8 @@ public class ANestedControlKeepsItsOwnStateTests
         Background = Theme.Surface,
         Pressed = new StyleDiff { Background = OuterPressed },
         Focus = new StyleDiff { Background = OuterFocused },
-    }, Content()), () => { }) { Label = "Row" };
+    }, Content()), () => { },
+        label: "Row");
 
     private static Row Content()
     {
@@ -51,7 +52,8 @@ public class ANestedControlKeepsItsOwnStateTests
             Background = Theme.SurfaceSubtle,
             Pressed = new StyleDiff { Background = InnerPressed },
             Focus = new StyleDiff { Background = InnerFocused },
-        }), () => { }) { Label = "Inner" });
+        }), () => { },
+            label: "Inner"));
         return content;
     }
 
@@ -74,14 +76,14 @@ public class ANestedControlKeepsItsOwnStateTests
     private static DisplayList Draw(VisualNode node)
     {
         var builder = new DisplayListBuilder();
-        PhotonRealizer.Realize(node, 400, 200, Theme, ThemeMode.Light, ContrastLevel.Standard, builder);
+        PhotonRealizer.Realize(node, 400, 200, Theme, TestSettings.Light, builder);
         return builder.Build();
     }
 
     [Fact]
     public void PressingTheRow_PressesTheRow_AndNotTheControlInIt()
     {
-        var host = new PhotonHost(Row(), Theme, ThemeMode.Light, 400, 200);
+        var host = new PhotonHost(Row(), Theme, TestSettings.Light, 400, 200);
         Frame(host);
         host.PressDown(20, 30);
         var frame = Frame(host);
@@ -93,7 +95,7 @@ public class ANestedControlKeepsItsOwnStateTests
     [Fact]
     public void PressingTheControl_PressesTheControl_AndNotTheRow()
     {
-        var host = new PhotonHost(Row(), Theme, ThemeMode.Light, 400, 200);
+        var host = new PhotonHost(Row(), Theme, TestSettings.Light, 400, 200);
         Frame(host);
         host.PressDown(280, 30);
 
@@ -105,7 +107,7 @@ public class ANestedControlKeepsItsOwnStateTests
     [Fact]
     public void FocusingTheRow_FocusesTheRow_AndNotTheControlInIt()
     {
-        var host = new PhotonHost(Row(), Theme, ThemeMode.Light, 400, 200);
+        var host = new PhotonHost(Row(), Theme, TestSettings.Light, 400, 200);
         Frame(host);
         host.FocusNext().Should().BeTrue();
         var row = Frame(host);

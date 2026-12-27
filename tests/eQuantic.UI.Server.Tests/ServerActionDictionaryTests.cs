@@ -1,10 +1,6 @@
-using System.Text;
 using eQuantic.UI.Primitives;
-using eQuantic.UI.Server.Authorization;
 using FluentAssertions;
 using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
 namespace eQuantic.UI.Server.Tests;
@@ -31,13 +27,6 @@ public class ServerActionDictionaryTests
         public override VisualNode Build(ComponentContext context) => new Column(gap: 0);
     }
 
-    private sealed class AlwaysAllowed : IServerActionAuthorizationService
-    {
-        public Task<ServerActionAuthorizationResult> AuthorizeAsync(
-            HttpContext context, ServerActionDescriptor descriptor) =>
-            Task.FromResult(ServerActionAuthorizationResult.Success());
-    }
-
     [Fact]
     public async Task TheArgumentsTheBrowserWrites_ArriveInTheOrderTheBrowserHeldThem()
     {
@@ -56,34 +45,6 @@ public class ServerActionDictionaryTests
         body.Should().Be("""{"success":true,"result":[[3,"c"],[1,"a"]]}""");
     }
 
-    private static async Task<(int Status, string Body)> Invoke(string method, string request)
-    {
-        // Registered as an app's actions are, by the scan, so the descriptor is the one the scan builds.
-        var registry = new ServerActionRegistry();
-        registry.ScanAssembly(typeof(ServerActionDictionaryTests).Assembly);
-        registry.GetAction($"{typeof(OrderActions).FullName}/{method}").Should().NotBeNull();
-
-        var root = new ServiceCollection().BuildServiceProvider(validateScopes: true);
-        var middleware = new ServerActionsMiddleware(
-            next: _ => Task.CompletedTask,
-            registry: registry,
-            serviceProvider: root,
-            authorizationService: new AlwaysAllowed(),
-            options: new UIOptions(),
-            actions: new FixedOptions<ServerActionsOptions>(new ServerActionsOptions()),
-            logger: NullLogger<ServerActionsMiddleware>.Instance);
-
-        using var scope = root.CreateScope();
-        var context = new DefaultHttpContext { RequestServices = scope.ServiceProvider };
-        context.Request.Path = "/api/_equantic/actions";
-        context.Request.Method = "POST";
-        context.Request.ContentType = "application/json";
-        context.Request.Body = new MemoryStream(Encoding.UTF8.GetBytes(request));
-        var response = new MemoryStream();
-        context.Response.Body = response;
-
-        await middleware.InvokeAsync(context);
-
-        return (context.Response.StatusCode, Encoding.UTF8.GetString(response.ToArray()));
-    }
+    private static Task<(int Status, string Body)> Invoke(string method, string request) =>
+        ServerActionCall.InvokeAsync(typeof(OrderActions), method, request);
 }

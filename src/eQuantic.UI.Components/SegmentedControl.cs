@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using eQuantic.UI.Primitives;
 
 namespace eQuantic.UI.Components;
@@ -15,14 +17,19 @@ namespace eQuantic.UI.Components;
 /// </summary>
 public sealed class SegmentedControl : StatelessComponent
 {
+    /// <summary>Every knob is a constructor argument, which the factory mirrors (#2143).</summary>
     public SegmentedControl(IReadOnlyList<string> segments, int selectedIndex,
-        Action<int>? onChanged = null, SegmentedTheme? style = null, Func<int, VisualNode>? segmentBuilder = null)
+        Action<int>? onChanged = null, SegmentedTheme? style = null, Func<int, VisualNode>? segmentBuilder = null,
+        bool stretch = true, SizeVariant size = SizeVariant.Medium, bool disabled = false)
     {
         Segments = segments;
         SelectedIndex = selectedIndex;
         OnChanged = onChanged;
         Style = style;
         SegmentBuilder = segmentBuilder;
+        Stretch = stretch;
+        Size = size;
+        Disabled = disabled;
     }
 
     public IReadOnlyList<string> Segments { get; init; }
@@ -39,11 +46,11 @@ public sealed class SegmentedControl : StatelessComponent
     /// </summary>
     public Func<int, VisualNode>? SegmentBuilder { get; init; }
 
-    public SizeVariant Size { get; init; } = SizeVariant.Medium;
-    public bool Disabled { get; init; }
+    public SizeVariant Size { get; }
+    public bool Disabled { get; }
 
     /// <summary>Fills the available width; otherwise the control hugs its widest segment.</summary>
-    public bool Stretch { get; init; } = true;
+    public bool Stretch { get; }
 
     public override VisualNode Build(ComponentContext context)
     {
@@ -82,10 +89,10 @@ public sealed class SegmentedControl : StatelessComponent
                 label.Add(builder(index));
             else
                 label.Add(new Text(Segments[index], TypeRole.Label,
-                    selected ? theme.TextPrimary : theme.TextSecondary, maxLines: 1)
+                    selected ? theme.TextPrimary : theme.TextSecondary, maxLines: 1,
+                    transition: TransitionSpec.Of(StyleChannels.Colors, Motion.Press))
                 {
                     StyleOverride = theme.Type(TypeRole.Label).WithSize(ControlMetrics.LabelSize(context, Size, ladder)),
-                    Transition = TransitionSpec.Of(StyleChannels.Colors, Motion.Press),
                 });
 
             var segment = new Box(new BoxStyle
@@ -101,13 +108,11 @@ public sealed class SegmentedControl : StatelessComponent
                 Transition = TransitionSpec.Of(StyleChannels.Colors | StyleChannels.Shadow, Motion.Press),
             }, label);
 
-            var press = new Pressable(segment, Disabled || selected ? null : () => OnChanged?.Invoke(index))
-            {
-                Disabled = Disabled,
-                Label = Segments[index],
-                Role = PressableRole.Radio,
-                Selected = selected,
-            };
+            var press = new Pressable(segment, Disabled || selected ? null : () => OnChanged?.Invoke(index),
+                disabled: Disabled,
+                label: Segments[index],
+                role: PressableRole.Radio,
+                selected: selected);
 
             row.Add(Stretch ? new Flexible(press, 1) : press);
         }
@@ -130,9 +135,7 @@ public sealed class SegmentedControl : StatelessComponent
         if (Disabled || OnChanged is null || Segments.Count == 0) return track;
         var count = Segments.Count;
         return new Adjustable(track,
-            direction => OnChanged.Invoke((SelectedIndex + direction + count) % count))
-        {
-            Role = AdjustableRole.Radiogroup,
-        };
+            direction => OnChanged.Invoke((SelectedIndex + direction + count) % count),
+            role: AdjustableRole.Radiogroup);
     }
 }

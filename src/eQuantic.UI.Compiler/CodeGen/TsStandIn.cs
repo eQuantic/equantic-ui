@@ -7,7 +7,8 @@ namespace eQuantic.UI.Compiler.CodeGen;
 /// What a TypeScript annotation writes for a type whose C# name names nothing there, asked of the
 /// type's SYMBOL: an enum crosses as its members (the vocabulary's named union, a number when it is
 /// [Flags], a string otherwise), an interface as <c>any</c> (no module is emitted for one), an
-/// exception of .NET's as the <c>Error</c> it is in JavaScript (<c>utils/exceptions.ts</c>), and a
+/// exception of .NET's as the <c>Error</c> it is in JavaScript (<c>utils/exceptions.ts</c>), a match or
+/// a group of .NET's regular expressions as the runtime's class (<c>utils/regex.ts</c>, #1131), and a
 /// delegate as the function it is. An exception class of the app's is a class, whose twin its own name
 /// is (#611).
 /// <para>
@@ -44,6 +45,9 @@ internal static class TsStandIn
                 return Function(invoke, imports);
             case TypeKind.Class when ExceptionTypes.Is(type) && !ExceptionTypes.HasTwin(type):
                 return "Error";
+            case TypeKind.Class when Strategies.Types.RegexStrategy.TwinOf(type) is { } twin:
+                imports?.Add(twin);
+                return twin;
             default:
                 return null;
         }
@@ -59,11 +63,12 @@ internal static class TsStandIn
     public static string Parenthesised(string type) => type.Contains("=>") ? $"({type})" : type;
 
     /// <summary>A delegate's signature: each of its types named where this can name it, and
-    /// <c>any</c> where it cannot, since a name guessed is a type nothing declares.</summary>
+    /// <c>any</c> where it cannot, since a name guessed is a type nothing declares. A <c>ref</c> and an
+    /// <c>out</c> is a reference to a variable of its type.</summary>
     private static string Function(IMethodSymbol invoke, ISet<string>? imports)
     {
         var parameters = invoke.Parameters.Select(parameter =>
-            $"{parameter.Name.ToJsIdentifier()}: {Named(parameter.Type, imports)}");
+            $"{parameter.Name.ToJsIdentifier()}: {(Strategies.VariableReference.Is(parameter) ? Strategies.VariableReference.TypeOf(Named(parameter.Type, imports)) : Named(parameter.Type, imports))}");
         var returns = invoke.ReturnsVoid ? "void" : Named(invoke.ReturnType, imports);
         return $"({string.Join(", ", parameters)}) => {returns}";
     }

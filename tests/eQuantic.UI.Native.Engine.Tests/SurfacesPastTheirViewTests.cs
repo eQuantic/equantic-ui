@@ -27,7 +27,7 @@ public class SurfacesPastTheirViewTests
         var page = new Column(gap: 0) { Width = SizeValue.Fill };
         page.Add(new ScrollView(content) { Width = SizeValue.Fill, Height = SizeValue.Fixed(100) });
         page.Add(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 200 }, new Text("below", TypeRole.BodyM)));
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 400, 400);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 400, 400);
         host.RenderFrame(new DisplayListBuilder());
         return host;
     }

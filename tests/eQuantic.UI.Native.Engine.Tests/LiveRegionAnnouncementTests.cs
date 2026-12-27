@@ -15,7 +15,7 @@ public class LiveRegionAnnouncementTests
 {
     /// <summary>A host that keeps its frames, so a mark's node is not recycled under the diff.</summary>
     private static PhotonHost Host(VisualNode root) =>
-        new(root, PhotonTheme.Instance, ThemeMode.Light, 400, 300);
+        new(root, PhotonTheme.Instance, TestSettings.Light, 400, 300);
 
     private static IReadOnlyList<LiveAnnouncement> Frame(PhotonHost host, float timeMs)
     {

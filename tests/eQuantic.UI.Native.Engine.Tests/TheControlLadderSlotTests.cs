@@ -51,7 +51,7 @@ public class TheControlLadderSlotTests
 
     private static float[] Heights(VisualNode root, IAppTheme theme, Density density)
     {
-        var host = new PhotonHost(root, theme, ThemeMode.Light, 480, 320) { Density = density };
+        var host = new PhotonHost(root, theme, TestSettings.Light, 480, 320) { Density = density };
         try
         {
             var builder = new DisplayListBuilder();

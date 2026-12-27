@@ -44,6 +44,38 @@ palettes).
 
 `Success` / `Warning` / `Info` are eQuantic extensions toned within the M3 language.
 
+## Material's roles, under Material's names
+
+A role the vocabulary does not name is read from the record the theme carries, `MaterialColorRoles`,
+whose members are Material's own role names:
+
+```csharp
+Box(new BoxStyle { Background = context.Theme.Value<MaterialColorRoles>().InverseSurface })
+```
+
+It holds the roles the theme derives (surface, on-surface, surface-variant, on-surface-variant,
+outline, outline-variant, inverse-surface, inverse-on-surface, surface-container-low,
+surface-container-highest, and each of primary, secondary, tertiary and error with its on-role,
+container and on-container), at Google's baseline values for `MaterialTheme.Instance` and derived from
+the seed for `MaterialTheme.FromSeed`. Under a theme that is not Material's, the read fails, naming the
+record and the theme.
+
+## It carries its sources
+
+The package is a package of write-once C#, as the spreadsheet's formulas are: beside its assembly it
+carries its C# under `tools/source`, with the marker that lists what its compiler compiled. Photon
+takes the assembly. A web app's build compiles, for the browser, what its pages reach of the sources,
+as it compiles a project the app references, so `context.Theme.Value<MaterialColorRoles>()` and a
+section a page seeds itself (`new Theme(MaterialTheme.FromSeed(seed), child)`) draw in the browser what
+they draw on the server. An app that names no type of the package ships nothing of it to the browser;
+one that reads a role ships that record alone.
+
+Why sources and not JavaScript built when the package is packed: the JavaScript eqc writes is bound to
+the compiler and the runtime of the day it was written, which no release promises, and the C# surface
+is the contract the SDK keeps. The pack step is this repository's own for now (`Directory.Build.targets`,
+a project that holds `EqSourceLibrary.marker` beside its project file); a package written outside it
+gets the same step when #1046's slice ships it.
+
 ## Selecting it
 
 The app picks its theme where it configures the UI, and nothing else names it:
@@ -55,3 +87,38 @@ builder.Services.AddUI(options => options
 ```
 
 A Photon app says the same on its builder, `UseTheme(...)`.
+
+## Its buttons
+
+`MaterialTheme` states Material's buttons as recipes of its Button slot, from the token files of Compose Material 3 at
+version **41.1.19** (`FilledButtonTokens`, `FilledTonalButtonTokens`, `ElevatedButtonTokens`, `OutlinedButtonTokens`,
+`TextButtonTokens`, `StateLayerTokens`, `ElevationTokens` and `ButtonSmallTokens`): filled for `Variant.Primary`, filled
+tonal for `Variant.Secondary`, outlined for `Variant.Outline`, text for `Variant.Ghost` and `Variant.Link`, and the
+other variants (destructive, tertiary, success, warning, info) take the filled recipe in their own colours, which is
+this package's choice, since Material names no such button. The elevated button is no variant, so it is a style a button
+is handed:
+
+```csharp
+Button("Save", style: MaterialButtons.Elevated)
+```
+
+Every colour is a role of the theme, so the buttons follow `MaterialTheme.FromSeed` and a theme laid over this one. A
+hover, a focus and a press lay the label's colour over the container at 0.08, 0.1 and 0.1 (`StateLayerTokens`), which is
+the colour Compose's ripple draws its state layers in (`LocalContentColor`).
+
+The files are what is stated here. Compose's own code departs from them in three places, each under a
+`TODO(b/588071802)` in its source: the tonal button's disabled container is drawn at 0.12 where the token says 0.1; its
+disabled label reads `OnSurface` where the token says `OnSurfaceVariant`; and the outlined button's disabled outline is
+the outline at 0.1 where the token names `DisabledOutlineColor`.
+
+What differs on screen for an app on this theme, from the buttons it drew before these recipes:
+
+- A `Secondary` button is the filled tonal one.
+- A hover, a focus and a press are a layer of the label's colour over the button, and a filled or tonal button also rises
+  to elevation 1 on hover.
+- An outline button's label and outline are `OnSurfaceVariant` and `OutlineVariant`.
+- A `Ghost` button is Material's text button: a primary label and 12dp of padding at each side.
+- A `Link` button gains the state layer on hover, focus and press.
+- A disabled filled or tonal button has a container of `OnSurface` at 0.1 and a label of `OnSurfaceVariant` at 0.38. A
+  disabled outlined or text button dims its label and draws no container, and an outlined one keeps its outline.
+- A button is never narrower than 58dp, where it was 64.

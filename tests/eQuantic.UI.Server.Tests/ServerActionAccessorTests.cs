@@ -92,23 +92,20 @@ public class ServerActionAccessorTests
     {
         var registry = new ServerActionRegistry();
         registry.ScanAssembly(typeof(ServerActionAccessorTests).Assembly);
-        var middleware = new ServerActionsMiddleware(
-            next: _ => Task.CompletedTask,
+        var endpoint = new ServerActionsEndpoint(
             registry: registry,
-            serviceProvider: new ServiceCollection().BuildServiceProvider(),
-            authorizationService: new AlwaysAllowed(),
             options: new UIOptions().ScanAssembly(typeof(ServerActionAccessorTests).Assembly),
             actions: new FixedOptions<ServerActionsOptions>(new ServerActionsOptions()),
-            logger: NullLogger<ServerActionsMiddleware>.Instance);
+            logger: NullLogger<ServerActionsEndpoint>.Instance);
 
-        var context = new DefaultHttpContext { RequestServices = new ServiceCollection().BuildServiceProvider() };
+        var context = new DefaultHttpContext { RequestServices = new ServiceCollection().AddSingleton<IServerActionAuthorizationService>(new AlwaysAllowed()).BuildServiceProvider() };
         context.Request.Path = "/api/_equantic/actions";
         context.Request.Method = "POST";
         context.Request.ContentType = "application/json";
         context.Request.Body = new MemoryStream(Encoding.UTF8.GetBytes(request));
         context.Response.Body = new MemoryStream();
 
-        await middleware.InvokeAsync(context);
+        await endpoint.HandleAsync(context);
         return context.Response.StatusCode;
     }
 

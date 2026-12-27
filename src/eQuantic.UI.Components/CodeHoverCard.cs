@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using eQuantic.UI.Code;
 using eQuantic.UI.Primitives;
 
@@ -122,10 +124,10 @@ internal static class CodeHoverCard
             CornerRadius = new CornerRadii(Mark / 2),
             Background = SeverityColor(theme, problem.Severity),
         })));
-        row.Add(new Flexible(new Text(Said(problem), TypeRole.LabelSmall, theme.TextPrimary, maxLines: lines)
+        row.Add(new Flexible(new Text(Said(problem), TypeRole.LabelSmall, theme.TextPrimary, maxLines: lines,
+            spans: runs)
         {
             StyleOverride = prose,
-            Spans = runs,
         }));
         return row;
     }

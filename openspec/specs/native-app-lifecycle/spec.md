@@ -26,9 +26,10 @@ back.
 ### Requirement: A change the activity handles reaches the host
 
 The generated launcher activity SHALL handle a rotation, a resize (screen size, smallest screen size,
-screen layout), a hardware keyboard (keyboard, keyboard hidden), the system's dark mode and a new
-density itself, so Android does not rebuild it. A dark-mode or density change SHALL reach the host, as
-light or dark (unless the app fixed one) and as the scale it rasters at.
+screen layout), a hardware keyboard (keyboard, keyboard hidden), the system's dark mode, a new
+density and a new font scale itself, so Android does not rebuild it. A dark-mode or density change
+SHALL reach the host, as light or dark (unless the app fixed one) and as the scale it rasters at,
+and a new font scale SHALL reach it as the type scale its text is laid out at.
 
 #### Scenario: Dark mode while away
 
@@ -40,6 +41,17 @@ light or dark (unless the app fixed one) and as the scale it rasters at.
 
 - **WHEN** the Wallet sample is on its Cards tab and the device turns to landscape and back
 - **THEN** it shows the Cards tab
+
+#### Scenario: The font size while away
+
+- **WHEN** the Wallet sample is on its Cards tab, goes to the background, the system's font size is
+  made larger and the app is opened again
+- **THEN** it shows the Cards tab, with larger text
+
+#### Scenario: A launcher that does not declare the font scale
+
+- **WHEN** the same steps run against a launcher generated without the font scale among its changes
+- **THEN** the app opens on its first tab, because Android built the activity again
 
 ### Requirement: A rotated window is drawn upright at its own size
 
@@ -73,7 +85,7 @@ scene, in the Info.plist of every iOS app it builds, so that an app built with t
 #### Scenario: Built on Xcode 27, launched on iOS 27
 
 - **WHEN** the Wallet sample is built on Xcode 27 and launched on an iOS 27 simulator with
-  `Photon__MaxFrames` 60
+  `Eq__Photon__MaxFrames` 60
 - **THEN** it presents 60 frames
 
 #### Scenario: No configuration error at launch

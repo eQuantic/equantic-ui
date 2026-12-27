@@ -23,7 +23,7 @@ public class S6AdaptiveTests
     public void AdaptiveNode_LaysOutTheVariantForTheWindowClass(float width, byte expected)
     {
         var adaptive = new AdaptiveNode(Marker(0x10), Marker(0x20), Marker(0x30));
-        var host = new PhotonHost(adaptive, PhotonTheme.Instance, ThemeMode.Light, width, 200);
+        var host = new PhotonHost(adaptive, PhotonTheme.Instance, TestSettings.Light, width, 200);
 
         var builder = new DisplayListBuilder();
         host.RenderFrame(builder);
@@ -66,7 +66,7 @@ public class S6AdaptiveTests
         root.VisitChildren(child => held = child.Configuration);
         held.Should().BeSameAs(expanded ? node.Expanded : node.Compact, "the element tree holds the arm for the width");
 
-        var host = new PhotonHost(Node(), PhotonTheme.Instance, ThemeMode.Light, width, 200);
+        var host = new PhotonHost(Node(), PhotonTheme.Instance, TestSettings.Light, width, 200);
         var builder = new DisplayListBuilder();
         host.RenderFrame(builder);
         var fills = new List<byte>();
@@ -76,7 +76,7 @@ public class S6AdaptiveTests
             .And.NotContain(expanded ? (byte)0x10 : (byte)0x30);
 
         var sink = new StyleSink();
-        WebRealizer.Lower(Node(), PhotonTheme.Instance, 1f, sink);
+        WebRealizer.Lower(Node(), PhotonTheme.Instance, TypeScale.None, sink);
         sink.HidesAt(AdaptiveGates.ExpandedFrom(expandedFrom), width).Should().Be(!expanded, "the web's gate for Expanded");
         sink.HidesAt(AdaptiveGates.CompactUntil(expandedFrom), width).Should().Be(expanded, "the web's gate for Compact");
     }
@@ -100,7 +100,7 @@ public class S6AdaptiveTests
         root.VisitChildren(child => held = child.Configuration);
         held.Should().BeSameAs(arm switch { 0x10 => node.Compact, 0x20 => node.Medium, _ => node.Expanded });
 
-        var host = new PhotonHost(Node(), PhotonTheme.Instance, ThemeMode.Light, width, 200);
+        var host = new PhotonHost(Node(), PhotonTheme.Instance, TestSettings.Light, width, 200);
         var builder = new DisplayListBuilder();
         host.RenderFrame(builder);
         var fills = new List<byte>();
@@ -109,7 +109,7 @@ public class S6AdaptiveTests
         fills.Should().Contain(arm).And.OnlyContain(fill => fill == arm || (fill != 0x10 && fill != 0x20 && fill != 0x30));
 
         var sink = new StyleSink();
-        WebRealizer.Lower(Node(), PhotonTheme.Instance, 1f, sink);
+        WebRealizer.Lower(Node(), PhotonTheme.Instance, TypeScale.None, sink);
         sink.HidesAt(AdaptiveGates.CompactUntil(720), width).Should().Be(arm != 0x10);
         sink.HidesAt(AdaptiveGates.MediumFrom(720, 1100), width).Should().Be(arm != 0x20);
         sink.HidesAt(AdaptiveGates.ExpandedFrom(1100), width).Should().Be(arm != 0x30);
@@ -140,7 +140,7 @@ public class S6AdaptiveTests
         column.Add(new AdaptiveNode(Spacer.Fixed(24), medium: null, expanded: Spacer.Fixed(64)));
         column.Add(new Box(new BoxStyle { Width = 40, Height = 10 }));
 
-        var frame = PhotonRealizer.Realize(column, width, 400, PhotonTheme.Instance, ThemeMode.Light, ContrastLevel.Standard,
+        var frame = PhotonRealizer.Realize(column, width, 400, PhotonTheme.Instance, TestSettings.Light,
             new DisplayListBuilder());
 
         frame.Root.Children[^1].Bounds.Y.Should().Be(10 + gap, "the arm's space sits between the two boxes");
@@ -159,7 +159,7 @@ public class S6AdaptiveTests
         stack.Add(new AdaptiveNode(new Box(), medium: null,
             expanded: new Positioned(new Box(new BoxStyle { Width = 32, Height = 32 }), top: 0, end: 0)));
 
-        var frame = PhotonRealizer.Realize(stack, 1200, 800, PhotonTheme.Instance, ThemeMode.Light, ContrastLevel.Standard,
+        var frame = PhotonRealizer.Realize(stack, 1200, 800, PhotonTheme.Instance, TestSettings.Light,
             new DisplayListBuilder());
 
         frame.Root.Bounds.Width.Should().Be(400);
@@ -193,7 +193,7 @@ public class S6AdaptiveTests
         grid.Add(new Box(new BoxStyle { Width = 40, Height = 10 }));
 
         LayoutNode Lay(VisualNode root, float width) => PhotonRealizer.Realize(root, width, 800,
-            PhotonTheme.Instance, ThemeMode.Light, ContrastLevel.Standard, new DisplayListBuilder()).Root;
+            PhotonTheme.Instance, TestSettings.Light, new DisplayListBuilder()).Root;
 
         Lay(row, 1200).Children[1].Bounds.Y.Should().Be(90,
             "the arm aligns to the end of a 100dp line, not to the node's center");

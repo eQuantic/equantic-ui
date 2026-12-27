@@ -10,10 +10,12 @@ import { ComponentContext } from './photon-context';
 import { BuildOwner } from './components/BuildOwner';
 import { photonTheme } from './design-system.generated';
 import { RouteValues } from './route-values';
-import { ambientLoweringContext, themedLoweringContext } from './photon-context';
+import { TypeScale } from './value-types';
+import { ambientLoweringContext } from './photon-context';
 import { lowerVisualNode } from './lowering';
 import { setCurrentRoute } from '../router/current-route';
-import { Column, InheritedComponent, Text, Theme } from './vocabulary';
+import { Column, InFlow, InheritedComponent, Text, Theme } from './vocabulary';
+import { VisualNodeComponent } from './visual-node-component';
 import type { VisualNodeValue } from './nodes';
 import type { VisualNode } from './vocabulary';
 
@@ -142,7 +144,7 @@ describe('the route in the browser', () => {
   }
 
   const frame = (slug: string) =>
-    new ComponentContext(photonTheme, 1, 'comfortable', undefined, new RouteValues({ slug }, null));
+    new ComponentContext(photonTheme, TypeScale.none, 'comfortable', undefined, new RouteValues({ slug }, null));
 
   it('builds what read the route when the frame hands another, and nothing else (#1395)', () => {
     const owner = new BuildOwner((component, context) => component.build(context) as unknown as VisualNode);
@@ -165,7 +167,7 @@ describe('the route in the browser', () => {
     // A page lowers with a new context every render, carrying the router's route, which is the same
     // instance until a navigation.
     const route = new RouteValues({ slug: 'same' }, null);
-    const sameRoute = () => new ComponentContext(photonTheme, 1, 'comfortable', undefined, route);
+    const sameRoute = () => new ComponentContext(photonTheme, TypeScale.none, 'comfortable', undefined, route);
     const owner = new BuildOwner((component, context) => component.build(context) as unknown as VisualNode);
     const column = new Column(0);
     column.add(new RouteReader() as never);
@@ -190,12 +192,85 @@ describe('the route in the browser', () => {
       };
       expect(JSON.stringify(lowerVisualNode(page(), ambientLoweringContext()))).toContain('slug intro');
       expect(
-        JSON.stringify(lowerVisualNode(page(), themedLoweringContext(photonTheme))),
+        JSON.stringify(new VisualNodeComponent(page(), photonTheme).render()),
         "a bridge with a theme of its own reads the page's route too",
       ).toContain('slug intro');
     } finally {
       setCurrentRoute(RouteValues.empty);
     }
+  });
+});
+
+describe('the request for less motion in the browser', () => {
+  /** Reads the request for less motion, which the frame hands every build. */
+  class MotionReader extends StatefulComponent {
+    build(context: unknown): VisualNodeValue {
+      built(`motion ${(context as ComponentContext).reducedMotion}`);
+      return new Text('motion', 'label') as unknown as VisualNodeValue;
+    }
+  }
+
+  /** A stateful reader, which says when it heard the frame changed. */
+  class MotionListener extends StatefulComponent {
+    onDependenciesChanged(): void {
+      built('changed');
+    }
+
+    build(context: unknown): VisualNodeValue {
+      built(`listener ${(context as ComponentContext).reducedMotion}`);
+      return new Text('listener', 'label') as unknown as VisualNodeValue;
+    }
+  }
+
+  const frame = (reducedMotion: boolean) =>
+    new ComponentContext(photonTheme, TypeScale.none, 'comfortable', undefined, null, false, reducedMotion);
+
+  it('builds what read it when the frame hands the other answer, and nothing else (#499)', () => {
+    const owner = new BuildOwner((component, context) => component.build(context) as unknown as VisualNode);
+    const column = new Column(0);
+    column.add(new MotionReader() as never);
+    column.add(new MotionListener() as never);
+    column.add(new Bystander() as never);
+    owner.build(column as unknown as VisualNode, frame(false) as never, 400, true);
+    owner.endFrame();
+    expect(builds).toEqual({ 'motion false': 1, 'listener false': 1, bystander: 1 });
+
+    builds = {};
+    owner.build(column as unknown as VisualNode, frame(true) as never, 400, false);
+    owner.endFrame();
+    expect(builds, 'the readers build with the new answer, and the bystander does not').toEqual({
+      'motion true': 1,
+      changed: 1,
+      'listener true': 1,
+    });
+
+    builds = {};
+    owner.build(column as unknown as VisualNode, frame(true) as never, 400, false);
+    owner.endFrame();
+    expect(builds, 'a new frame with the same answer builds none of its readers').toEqual({});
+  });
+
+  it("is read as the frame's under a Theme and under an InFlow", () => {
+    /** Says what it read where it stands. */
+    class MotionKeeper extends StatefulComponent {
+      constructor(private readonly name: string) {
+        super();
+      }
+
+      build(context: unknown): VisualNodeValue {
+        built(`${this.name} ${(context as ComponentContext).reducedMotion}`);
+        return new Text(this.name, 'label') as unknown as VisualNodeValue;
+      }
+    }
+
+    const owner = new BuildOwner((component, context) => component.build(context) as unknown as VisualNode);
+    const column = new Column(0);
+    column.add(new Theme({ ...photonTheme }, new MotionKeeper('themed') as never) as never);
+    column.add(new InFlow(new MotionKeeper('in flow') as never) as never);
+    owner.build(column as unknown as VisualNode, frame(true) as never, 400, true);
+    owner.endFrame();
+
+    expect(builds).toEqual({ 'themed true': 1, 'in flow true': 1 });
   });
 });
 

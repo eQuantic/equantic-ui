@@ -65,7 +65,13 @@ export function equals(a: unknown, b: unknown): boolean {
   if (a == null || b == null) return a == null && b == null;
 
   const ta = typeof a;
-  if (ta !== typeof b) return false;
+  if (ta !== typeof b) {
+    // A twin whose C# conversion from a number passes it through (`Space`) holds a literal as the bare number, so a
+    // number against such a value is that literal: `default(Space) == 0`.
+    const [bare, held] = ta === 'number' ? [a, b] : [b, a];
+    const twin = typeof held === 'object' ? (held as { constructor?: { $fromNumber?: (value: number) => unknown } }).constructor : undefined;
+    return typeof bare === 'number' && typeof twin?.$fromNumber === 'function' && equals(held, twin.$fromNumber(bare));
+  }
 
   // Non-objects that aren't `===` are not equal (e.g. 1 vs 2, "a" vs "b", 1n vs 2n).
   if (ta !== 'object') return false;

@@ -252,15 +252,16 @@ public class NativeRoleTests
     public void EveryControlTheFrameMakesReachableAffordsWhatItAdvertises()
     {
         var page = new Column(gap: Space.S2) { Width = SizeValue.Fill };
-        page.Add(new Pressable(new Text("press", TypeRole.Label), () => { }) { Label = "Press" });
-        page.Add(new TextEntry("42", _ => { }) { Placeholder = "Search" });
-        page.Add(new Adjustable(new Text("x", TypeRole.Label), _ => { }) { Label = "Volume" });
-        page.Add(new Pressable(new Text("14", TypeRole.Label), () => { })
-            { Label = "14 July", Role = PressableRole.GridCell });
-        page.Add(new Pressable(new Text("on", TypeRole.Label), () => { })
-            { Label = "Wi-Fi", Role = PressableRole.Switch });
-        page.Add(new Pressable(new Text("c", TypeRole.Label), () => { })
-            { Label = "Agree", Role = PressableRole.Checkbox });
+        page.Add(new Pressable(new Text("press", TypeRole.Label), () => { }, label: "Press"));
+        page.Add(new TextEntry("42", _ => { }, placeholder: "Search"));
+        page.Add(new Adjustable(new Text("x", TypeRole.Label), _ => { }, label: "Volume"));
+        page.Add(new Pressable(new Text("14", TypeRole.Label), () => { },
+            label: "14 July",
+            role: PressableRole.GridCell));
+        page.Add(new Pressable(new Text("on", TypeRole.Label), () => { }, label: "Wi-Fi", role: PressableRole.Switch));
+        page.Add(new Pressable(new Text("c", TypeRole.Label), () => { },
+            label: "Agree",
+            role: PressableRole.Checkbox));
         // The five that reached every bridge as a button until #338, each standing alone, and then
         // inside the containers #500 made of a Tabs and a RadioGroup, whose bar and group are the one
         // Tab stop while each tab and radio is a stop of its own for a reader. The Select is the
@@ -268,16 +269,25 @@ public class NativeRoleTests
         page.Add(new Tabs(["Overview", "Activity"], 0, _ => { }));
         page.Add(new RadioGroup(["Small", "Large"], 0, _ => { }, "Size"));
         page.Add(new Select(["Lisbon", "Porto"], 0, _ => { }));
-        page.Add(new Pressable(new Text("r", TypeRole.Label), () => { })
-            { Label = "Express", Role = PressableRole.Radio, Selected = true });
-        page.Add(new Pressable(new Text("t", TypeRole.Label), () => { })
-            { Label = "Overview", Role = PressableRole.Tab, Selected = true });
-        page.Add(new Pressable(new Text("m", TypeRole.Label), () => { })
-            { Label = "Rename", Role = PressableRole.MenuItem });
-        page.Add(new Pressable(new Text("o", TypeRole.Label), () => { })
-            { Label = "Lisbon", Role = PressableRole.Option, Selected = false });
-        page.Add(new Pressable(new Text("d", TypeRole.Label), () => { })
-            { Label = "Inbox", Role = PressableRole.Destination, Selected = true });
+        page.Add(new Pressable(new Text("r", TypeRole.Label), () => { },
+            label: "Express",
+            role: PressableRole.Radio,
+            selected: true));
+        page.Add(new Pressable(new Text("t", TypeRole.Label), () => { },
+            label: "Overview",
+            role: PressableRole.Tab,
+            selected: true));
+        page.Add(new Pressable(new Text("m", TypeRole.Label), () => { },
+            label: "Rename",
+            role: PressableRole.MenuItem));
+        page.Add(new Pressable(new Text("o", TypeRole.Label), () => { },
+            label: "Lisbon",
+            role: PressableRole.Option,
+            selected: false));
+        page.Add(new Pressable(new Text("d", TypeRole.Label), () => { },
+            label: "Inbox",
+            role: PressableRole.Destination,
+            selected: true));
         // Both editable SURFACES, because both announce as CodeField and they register different
         // kinds of stop — a sample holding only one of them cannot see the other go unanswered.
         page.Add(new CodeSurface(new Text("code", TypeRole.BodyM), new CodeEditorController("x"))
@@ -285,7 +295,7 @@ public class NativeRoleTests
         page.Add(new SheetSurface(new Text("sheet", TypeRole.BodyM), new SheetController(rows: 2, cols: 2))
             { Label = "Budget" });
 
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 400, 900);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 400, 900);
         var frame = host.RenderFrame(new DisplayListBuilder());
         var reachable = frame.HitRegions.Select(region => region.Element.Id)
             .Concat(frame.FocusStops.Select(stop => stop.Id))
@@ -354,7 +364,7 @@ public class NativeRoleTests
         page.Add(new CodeSurface(new Text("code", TypeRole.BodyM), code) { Label = "Source" });
         page.Add(new SheetSurface(new Text("sheet", TypeRole.BodyM), sheet) { Label = "Budget" });
 
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 400, 600);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 400, 600);
         var frame = host.RenderFrame(new DisplayListBuilder());
 
         // The CODE surface: activate, then type — the controller is where the text has to land.
@@ -389,9 +399,9 @@ public class NativeRoleTests
         var code = new CodeEditorController("x");
         var page = new Column(gap: Space.S2) { Width = SizeValue.Fill };
         page.Add(new CodeSurface(new Text("code", TypeRole.BodyM), code) { Label = "Source" });
-        page.Add(new Pressable(new Text("after", TypeRole.Label), () => { }) { Label = "After" });
+        page.Add(new Pressable(new Text("after", TypeRole.Label), () => { }, label: "After"));
 
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 400, 400);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 400, 400);
         var frame = host.RenderFrame(new DisplayListBuilder());
         var codeId = frame.CodeRegions[0].Element.Id;
 
@@ -423,7 +433,7 @@ public class NativeRoleTests
         var page = new Column(gap: Space.S2) { Width = SizeValue.Fill };
         page.Add(new CodeSurface(new Text("code", TypeRole.BodyM), code) { Label = "Source" });
 
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 400, 400);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 400, 400);
         host.RenderFrame(new DisplayListBuilder());
 
         host.FocusNext().Should().BeTrue();
@@ -456,7 +466,7 @@ public class NativeRoleTests
         var page = new Column(gap: Space.S2) { Width = SizeValue.Fill };
         page.Add(new Link("/home", new Text("home", TypeRole.Label)));
 
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 400, 200);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 400, 200);
         var frame = host.RenderFrame(new DisplayListBuilder());
         string? followed = null;
         host.NavigationRequested = destination => followed = destination;
@@ -488,7 +498,7 @@ public class NativeRoleTests
         var page = new Column(gap: Space.S2) { Width = SizeValue.Fill };
         page.Add(new Link("/pricing", new Text("pricing", TypeRole.Label)));
 
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 400, 200);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 400, 200);
         host.RenderFrame(new DisplayListBuilder());
         string? followed = null;
         host.NavigationRequested = destination => followed = destination;
@@ -515,14 +525,12 @@ public class NativeRoleTests
     [Fact]
     public void ALinkOverALinkedRunIsOneStopAndOneAnnouncement()
     {
-        var paragraph = new Text("", TypeRole.BodyM)
-        {
-            Spans = [new TextRun("read the "), new TextRun("guide") { Destination = "/inner" }],
-        };
+        var paragraph = new Text("", TypeRole.BodyM,
+            spans: [new TextRun("read the "), new TextRun("guide") { Destination = "/inner" }]);
         var page = new Column(gap: Space.S2) { Width = SizeValue.Fill };
         page.Add(new Link("/outer", paragraph));
 
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 400, 200);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 400, 200);
         var frame = host.RenderFrame(new DisplayListBuilder());
 
         var outer = frame.Root.Element!.ChildAt(0)!;
@@ -551,16 +559,13 @@ public class NativeRoleTests
     [Fact]
     public void ALinkedRunInsideAGridIsFollowableThoughItIsNotATabStop()
     {
-        var cell = new Text("", TypeRole.BodyM)
-        {
-            Spans = [new TextRun("open") { Destination = "/inner" }],
-        };
+        var cell = new Text("", TypeRole.BodyM, spans: [new TextRun("open") { Destination = "/inner" }]);
         var row = new Row(gap: 0);
         row.Add(cell);
         var page = new Column(gap: 0) { Width = SizeValue.Fill };
         page.Add(new Navigable(_ => { }, [row]));
 
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 400, 200);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 400, 200);
         var frame = host.RenderFrame(new DisplayListBuilder());
         string? followed = null;
         host.NavigationRequested = destination => followed = destination;
@@ -587,7 +592,7 @@ public class NativeRoleTests
         var page = new Column(gap: 0) { Width = SizeValue.Fill };
         page.Add(new Link("", new Text("here", TypeRole.Label)));
 
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 400, 200);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 400, 200);
         var frame = host.RenderFrame(new DisplayListBuilder());
         var region = frame.LinkRegions.Should().ContainSingle().Subject;
 
@@ -640,7 +645,7 @@ public class NativeRoleTests
         var page = new Column(gap: Space.S2) { Width = SizeValue.Fill };
         page.Add(Control(outer, Control(inner, new Text("go", TypeRole.Label))));
 
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 400, 200);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 400, 200);
         var frame = host.RenderFrame(new DisplayListBuilder());
 
         var control = frame.Root.Element!.ChildAt(0)!;
@@ -659,7 +664,7 @@ public class NativeRoleTests
     {
         "Pressable" => new Pressable(child, () => { }),
         "Link" => new Link($"/{kind.ToLowerInvariant()}", child),
-        "Adjustable" => new Adjustable(child, _ => { }) { Label = "Budget" },
+        "Adjustable" => new Adjustable(child, _ => { }, label: "Budget"),
         "Navigable" => Grid(child),
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "not one of the four"),
     };
@@ -669,6 +674,6 @@ public class NativeRoleTests
     {
         var row = new Row(gap: 0);
         row.Add(cell);
-        return new Navigable(_ => { }, [row]) { Label = "Weeks" };
+        return new Navigable(_ => { }, [row], label: "Weeks");
     }
 }

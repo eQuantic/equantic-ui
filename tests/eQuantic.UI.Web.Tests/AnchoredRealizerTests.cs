@@ -28,11 +28,9 @@ public class AnchoredRealizerTests
     [Fact]
     public void Open_AddsPlacementPanel_AndGapMargin()
     {
-        var element = Lower(new Anchored(new Text("t", TypeRole.Label), new Text("p", TypeRole.Label))
-        {
-            Open = true,
-            Placement = AnchorPlacement.BottomEnd,
-        });
+        var element = Lower(new Anchored(new Text("t", TypeRole.Label), new Text("p", TypeRole.Label),
+            open: true,
+            placement: AnchorPlacement.BottomEnd));
 
         element.Children.Should().HaveCount(2, "no OnDismiss → no scrim");
         var panel = (HtmlElement)element.Children[^1];
@@ -43,12 +41,10 @@ public class AnchoredRealizerTests
     [Fact]
     public void TopPlacement_PutsGapOnMarginBottom()
     {
-        var element = Lower(new Anchored(new Text("t", TypeRole.Label), new Text("p", TypeRole.Label))
-        {
-            Open = true,
-            Placement = AnchorPlacement.TopStart,
-            Gap = 8,
-        });
+        var element = Lower(new Anchored(new Text("t", TypeRole.Label), new Text("p", TypeRole.Label),
+            open: true,
+            placement: AnchorPlacement.TopStart,
+            gap: 8));
 
         var panel = (HtmlElement)element.Children[^1];
         panel.ClassName.Should().StartWith("eq-anchor-panel eq-anchor-t-start");
@@ -60,11 +56,9 @@ public class AnchoredRealizerTests
     public void Dismissible_GetsScrimPressable_BeforeThePanel()
     {
         var dismissed = false;
-        var element = Lower(new Anchored(new Text("t", TypeRole.Label), new Text("p", TypeRole.Label))
-        {
-            Open = true,
-            OnDismiss = () => dismissed = true,
-        });
+        var element = Lower(new Anchored(new Text("t", TypeRole.Label), new Text("p", TypeRole.Label),
+            open: true,
+            onDismiss: () => dismissed = true));
 
         element.Children.Should().HaveCount(3);
         var scrim = (HtmlElement)element.Children[1];
@@ -79,24 +73,55 @@ public class AnchoredRealizerTests
     [Fact]
     public void MatchAnchorWidth_AddsTheMatchClass()
     {
-        var element = Lower(new Anchored(new Text("t", TypeRole.Label), new Text("p", TypeRole.Label))
-        {
-            Open = true,
-            MatchAnchorWidth = true,
-        });
+        var element = Lower(new Anchored(new Text("t", TypeRole.Label), new Text("p", TypeRole.Label),
+            open: true,
+            matchAnchorWidth: true));
 
         var panel = (HtmlElement)element.Children[^1];
         panel.ClassName.Should().Be("eq-anchor-panel eq-anchor-b-start eq-anchor-match");
     }
 
+    /// <summary>
+    /// The runtime places a tooltip as the styles show it, and hears of it by the animation each rule that reveals one
+    /// starts (`REVEALS`, dom/anchor-panels.ts): the fade takes no time under Reduce Motion, and then it says nothing (#2681).
+    /// </summary>
+    [Fact]
+    public void EveryRuleThatRevealsAPanel_StartsTheAnimationTheRuntimeListensFor()
+    {
+        var css = ThemeStylesheet.Generate(Theme);
+        var reveals = css.Split('\n').Where(rule => rule.StartsWith(".eq-hoverreveal") && rule.Contains("visibility: visible")).ToList();
+
+        reveals.Should().HaveCount(2, "the pointer and the keyboard each reveal one");
+        reveals.Should().OnlyContain(rule => rule.Contains("animation: eq-revealed 1ms;"));
+        css.Should().Contain("@keyframes eq-revealed ");
+        css.Split('\n').Single(rule => rule.StartsWith(".eq-hoverreveal.eq-reveal-suppressed"))
+            .Should().Contain("animation: none !important", "one shown again after Escape is one that shows");
+    }
+
+    /// <summary>
+    /// A hidden panel counts in what a scroller around it scrolls to, and a hint is raised out of there as it shows: the
+    /// scroller lost its end, and the control left the pointer that was on it (#2806). At rest it takes no room.
+    /// </summary>
+    [Fact]
+    public void AHintAtRest_TakesNoRoom_UntilItsFadeStartsAndOnceItIsOver()
+    {
+        var rules = ThemeStylesheet.Generate(Theme).Split('\n').Where(rule => rule.StartsWith(".eq-hoverreveal")).ToList();
+
+        rules.Single(rule => rule.StartsWith(".eq-hoverreveal > "))
+            .Should().Contain(" scale: 0;").And.Contain($", scale {TokenCss.MotionTime(120)} step-end;", "it goes as the fade ends");
+        rules.Where(rule => rule.Contains("visibility: visible"))
+            .Should().OnlyContain(rule => rule.Contains(" scale: none; transition-timing-function: ease-out, ease-out, step-start;"),
+                "and it is back as the fade starts");
+        rules.Single(rule => rule.StartsWith(".eq-hoverreveal.eq-reveal-suppressed"))
+            .Should().Contain(" scale: 0 !important;").And.Contain(" transition-timing-function: ease-out, ease-out, step-end !important;");
+    }
+
     [Fact]
     public void OpenOnHover_LowersRevealHost_PanelAlwaysPresent_NoScrim()
     {
-        var element = Lower(new Anchored(new Text("t", TypeRole.Label), new Text("p", TypeRole.Label))
-        {
-            OpenOnHover = true,
-            Placement = AnchorPlacement.TopCenter,
-        });
+        var element = Lower(new Anchored(new Text("t", TypeRole.Label), new Text("p", TypeRole.Label),
+            openOnHover: true,
+            placement: AnchorPlacement.TopCenter));
 
         element.ClassName.Should().Be("eq-anchorhost eq-hoverreveal");
         element.Children.Should().HaveCount(2, "anchor + panel; CSS owns visibility — no scrim ever");
@@ -111,47 +136,79 @@ public class AnchoredRealizerTests
     [Fact]
     public void Motion_KeepsPanelMountedWhileClosed_HiddenAndLifted()
     {
-        var element = Lower(new Anchored(new Text("t", TypeRole.Label), new Text("p", TypeRole.Label))
-        {
-            Motion = new TransitionSpec(StyleChannels.Opacity | StyleChannels.Transform, 300),
-        });
+        var element = Lower(new Anchored(new Text("t", TypeRole.Label), new Text("p", TypeRole.Label),
+            motion: new TransitionSpec(StyleChannels.Opacity | StyleChannels.Transform, 300)));
 
         element.Children.Should().HaveCount(2, "motion keeps the panel MOUNTED across open/close");
-        var panel = (HtmlElement)element.Children[^1];
+        var panel = (RealizedElement)element.Children[^1];
         panel.Style!.Opacity.Should().Be("0");
         panel.Style.Visibility.Should().Be("hidden", "a closed panel leaves hit-testing and the Tab order");
         panel.Style.PointerEvents.Should().Be("none");
+        panel.RawAttributes.Should().ContainKey("inert", "a panel still fading out is visible, and takes no Tab all the same");
         panel.Style.Transform.Should().Be("translateY(-8px)", "bottom placements lift TOWARD the anchor");
         panel.Style.Transition.Should()
-            .Be("opacity 300ms cubic-bezier(0.2, 0, 0, 1), transform 300ms cubic-bezier(0.2, 0, 0, 1), "
-                + "visibility 300ms cubic-bezier(0.2, 0, 0, 1)");
+            .Be("opacity calc(300ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1), transform calc(300ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1), "
+                + "visibility calc(300ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1)");
     }
 
     [Fact]
     public void Motion_Open_ClearsTheClosedState_AndKeepsTheTransition()
     {
-        var element = Lower(new Anchored(new Text("t", TypeRole.Label), new Text("p", TypeRole.Label))
-        {
-            Open = true,
-            Motion = new TransitionSpec(StyleChannels.Opacity, 200),
-        });
+        var element = Lower(new Anchored(new Text("t", TypeRole.Label), new Text("p", TypeRole.Label),
+            open: true,
+            motion: new TransitionSpec(StyleChannels.Opacity, 200)));
 
-        var panel = (HtmlElement)element.Children[^1];
+        var panel = (RealizedElement)element.Children[^1];
         panel.Style!.Opacity.Should().BeNull();
         panel.Style.Visibility.Should().BeNull();
+        (panel.RawAttributes ?? []).Should().NotContainKey("inert");
         panel.Style.Transform.Should().BeNull();
-        panel.Style.Transition.Should().NotBeNull("the glide must exist BEFORE the state flips back");
+        panel.Style.Transition.Should()
+            .Be("opacity calc(200ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1), transform calc(200ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1)",
+                "an opening panel glides, and is visible at once, or the browser refuses the focus of what is in it (#2913)");
+    }
+
+    /// <summary>
+    /// A panel's id is its place in the page, the tree it stands in included: the bridges of an escape-hatch page hold
+    /// the same places, and a reference to the second one's panel would reach the first's (#2913). The two literals are
+    /// what the browser writes (anchored.spec.ts, "a panel's id").
+    /// </summary>
+    [Fact]
+    public void APanelsId_IsToldFromTheSamePlaceOfAnotherBridgeOfThePage()
+    {
+        static string? PanelId()
+        {
+            var node = new Anchored(new Text("t", TypeRole.Label), new Text("p", TypeRole.Label),
+                panelRole: AnchorPanelRole.Dialog, motion: new TransitionSpec(StyleChannels.Opacity, 200));
+            return new VisualNodeComponent(node).Render().Children[^1].Attributes["id"];
+        }
+
+        using (RenderChannels.BridgeWith(new RenderChannels(Theme)))
+            new[] { PanelId(), PanelId() }.Should().Equal("eq-panel-ztntfp", "eq-panel-3f53u4");
+    }
+
+    /// <summary>
+    /// An overlay with a motion fades both ways and is hidden only once it has faded out: opening, it is visible in the
+    /// frame it opens in, so the focus goes into it (#2913).
+    /// </summary>
+    [Theory]
+    [InlineData(true, "")]
+    [InlineData(false, ", visibility calc(200ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1)")]
+    public void AnOverlaysVisibility_TransitionsOnTheWayOutAlone(bool open, string visibility)
+    {
+        var layer = WebRealizer.Lower(new Overlay(new Text("p", TypeRole.Label), open: open,
+            motion: new TransitionSpec(StyleChannels.Opacity, 200)), Theme);
+
+        layer.Style!.Transition.Should().Be("opacity calc(200ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1)" + visibility);
     }
 
     [Fact]
     public void Motion_CrossFadesTheScrim_AndKeepsTheAnchorLiftedWhileClosed()
     {
-        var element = Lower(new Anchored(new Text("t", TypeRole.Label), new Text("p", TypeRole.Label))
-        {
-            OnDismiss = () => { },
-            ScrimStyle = new BoxStyle { Background = Theme.Scrim },
-            Motion = new TransitionSpec(StyleChannels.Opacity, 300),
-        });
+        var element = Lower(new Anchored(new Text("t", TypeRole.Label), new Text("p", TypeRole.Label),
+            onDismiss: () => { },
+            scrimStyle: new BoxStyle { Background = Theme.Scrim },
+            motion: new TransitionSpec(StyleChannels.Opacity, 300)));
 
         element.Children.Should().HaveCount(3, "anchor + scrim + panel stay mounted");
         var anchor = (HtmlElement)element.Children[0];
@@ -161,7 +218,7 @@ public class AnchoredRealizerTests
         scrim.Style!.Opacity.Should().Be("0");
         scrim.Style.Visibility.Should().Be("hidden");
         scrim.Style.Transition.Should()
-            .Be("opacity 300ms cubic-bezier(0.2, 0, 0, 1), visibility 300ms cubic-bezier(0.2, 0, 0, 1)");
+            .Be("opacity calc(300ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1), visibility calc(300ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1)");
     }
 
     /// <summary>
@@ -174,12 +231,10 @@ public class AnchoredRealizerTests
     public void DescribesAnchor_WiresTooltipSemantics_WithADeterministicId()
     {
         var tooltip = new Anchored(
-            new Pressable(new Text("Save", TypeRole.Label), () => { }) { Label = "Save" },
-            new Text("Saves the draft", TypeRole.Caption))
-        {
-            OpenOnHover = true,
-            DescribesAnchor = true,
-        };
+            new Pressable(new Text("Save", TypeRole.Label), () => { }, label: "Save"),
+            new Text("Saves the draft", TypeRole.Caption),
+            openOnHover: true,
+            describesAnchor: true);
 
         var element = Lower(tooltip);
 
@@ -199,10 +254,8 @@ public class AnchoredRealizerTests
     [Fact]
     public void AHoverPanelAlone_IsNotATooltip()
     {
-        var element = Lower(new Anchored(new Text("t", TypeRole.Label), new Text("p", TypeRole.Label))
-        {
-            OpenOnHover = true,
-        });
+        var element = Lower(new Anchored(new Text("t", TypeRole.Label), new Text("p", TypeRole.Label),
+            openOnHover: true));
 
         var panel = (HtmlElement)element.Children[^1];
         panel.Role.Should().BeNull();
@@ -215,11 +268,9 @@ public class AnchoredRealizerTests
     [Fact]
     public void ThePanel_StandsOverItsScrim_OnTheWeb()
     {
-        var element = Lower(new Anchored(new Text("t", TypeRole.Label), new Text("p", TypeRole.Label))
-        {
-            Open = true,
-            OnDismiss = () => { },
-        });
+        var element = Lower(new Anchored(new Text("t", TypeRole.Label), new Text("p", TypeRole.Label),
+            open: true,
+            onDismiss: () => { }));
         element.Children.Should().HaveCount(3, "anchor, scrim and panel");
         ((HtmlElement)element.Children[1]).ClassName.Should().EndWith("eq-anchor-scrim");
         ((HtmlElement)element.Children[2]).ClassName.Should().Contain("eq-anchor-panel");
@@ -240,11 +291,9 @@ public class AnchoredRealizerTests
     [InlineData(true)]
     public void ThePanel_DeclaresThePressItTakes(bool dismissable)
     {
-        var element = Lower(new Anchored(new Text("t", TypeRole.Label), new Text("p", TypeRole.Label))
-        {
-            Open = true,
-            OnDismiss = dismissable ? () => { } : null,
-        });
+        var element = Lower(new Anchored(new Text("t", TypeRole.Label), new Text("p", TypeRole.Label),
+            open: true,
+            onDismiss: dismissable ? () => { } : null));
 
         var panel = (HtmlElement)element.Children[^1];
         panel.ClassName.Should().Contain("eq-anchor-panel");

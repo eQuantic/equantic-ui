@@ -70,7 +70,7 @@ public class CodeEditorProblemsTests : IDisposable
     }
 
     private static PhotonHost Host(VisualNode root, float width = 600, float height = 400) =>
-        new(root, PhotonTheme.Instance, ThemeMode.Light, width, height)
+        new(root, PhotonTheme.Instance, TestSettings.Light, width, height)
         {
             TextRasterizer = new FixedWidthRasterizer(),
             Density = Density.Compact,
@@ -661,7 +661,7 @@ public class CodeEditorProblemsTests : IDisposable
     {
         var editor = new CodeEditor(Lines(), "csharp") { Height = SizeValue.Fill, HoverProviders = [new LongSignature()] };
         Controller(editor);
-        var host = new PhotonHost(editor, PhotonTheme.Instance, ThemeMode.Light, 600, 400, ApproximateTextMeasurer.Instance)
+        var host = new PhotonHost(editor, PhotonTheme.Instance, TestSettings.Light, 600, 400, ApproximateTextMeasurer.Instance)
         {
             TextRasterizer = new FixedWidthRasterizer(),
             Density = Density.Compact,
@@ -678,7 +678,7 @@ public class CodeEditorProblemsTests : IDisposable
         var column = Descendants(frame.Root).Last(node => node.Source is Column
             && Descendants(node).Any(inner => ReferenceEquals(inner.Source, signature)));
         var measured = ApproximateTextMeasurer.Instance
-            .Measure(signature.Content, signature.StyleOverride!.Value, 1f, float.PositiveInfinity, 0).Width;
+            .Measure(signature.Content, signature.StyleOverride!.Value, TypeScale.None, float.PositiveInfinity, 0).Width;
         measured.Should().NotBe(MathF.Ceiling(measured), "the measure is fractional, or a whole pixel proves nothing");
         column.Bounds.Width.Should().BeGreaterThanOrEqualTo(MathF.Ceiling(measured));
     }
@@ -913,7 +913,7 @@ public class CodeEditorProblemsTests : IDisposable
         ];
         using var backend = new ReferenceBackend();
         using var surface = backend.CreateSurface(360, 240);
-        var host = new PhotonHost(editor, PhotonTheme.Instance, mode, 360, 240) { Density = Density.Compact };
+        var host = new PhotonHost(editor, PhotonTheme.Instance, TestSettings.In(mode), 360, 240) { Density = Density.Compact };
         Settle(host);
         ClickInto(host, editor);
         Press(host, "F8");

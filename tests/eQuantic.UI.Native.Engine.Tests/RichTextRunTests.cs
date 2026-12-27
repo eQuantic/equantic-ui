@@ -26,14 +26,14 @@ public class RichTextRunTests
 
         private static float Advance(TypeStyle style) => style.Weight >= FontWeight.Bold ? 16 : 8;
 
-        public TextMeasurement Measure(string content, TypeStyle style, float typeScale, float maxWidth, int maxLines)
+        public TextMeasurement Measure(string content, TypeStyle style, TypeScale typeScale, float maxWidth, int maxLines)
         {
             var width = content.Length * Advance(style);
             return new TextMeasurement(width, style.LineHeight, style.LineHeight,
                 [new MeasuredLine(width, false)]);
         }
 
-        public TextRaster? Rasterize(string content, TypeStyle style, float typeScale, float maxWidth,
+        public TextRaster? Rasterize(string content, TypeStyle style, TypeScale typeScale, float maxWidth,
             int maxLines, float scale, TextAlignment align)
         {
             if (content.Length == 0) return null;
@@ -44,15 +44,12 @@ public class RichTextRunTests
         }
     }
 
-    private static Text Sentence() => new("", TypeRole.BodyM)
-    {
-        Spans =
+    private static Text Sentence() => new("", TypeRole.BodyM, spans:
         [
             new TextRun("Read the "),
             new TextRun("guide") { Weight = FontWeight.Bold, Destination = "/docs/start" },
             new TextRun(" now"),
-        ],
-    };
+        ]);
 
     private static LayoutNode LayoutOf(Text text, float width = 400)
     {
@@ -117,7 +114,7 @@ public class RichTextRunTests
     public void TheRasterizerIsAskedForEachRunSeparately()
     {
         var service = new WidthByStyle();
-        var host = new PhotonHost(new Paragraph(), PhotonTheme.Instance, ThemeMode.Light, 400, 200,
+        var host = new PhotonHost(new Paragraph(), PhotonTheme.Instance, TestSettings.Light, 400, 200,
             measurer: service)
         {
             TextRasterizer = service,
@@ -135,7 +132,7 @@ public class RichTextRunTests
     public void TappingALinkedRunNavigates()
     {
         var service = new WidthByStyle();
-        var host = new PhotonHost(new Paragraph(), PhotonTheme.Instance, ThemeMode.Light, 400, 200,
+        var host = new PhotonHost(new Paragraph(), PhotonTheme.Instance, TestSettings.Light, 400, 200,
             measurer: service)
         {
             TextRasterizer = service,
@@ -181,8 +178,8 @@ public class RichTextRunTests
             return lit;
         }
 
-        var plain = service.Rasterize("guide", body, 1f, float.PositiveInfinity, 1, 2f, TextAlignment.Start)!;
-        var bold = service.Rasterize("guide", body with { Weight = FontWeight.Bold }, 1f,
+        var plain = service.Rasterize("guide", body, TypeScale.None, float.PositiveInfinity, 1, 2f, TextAlignment.Start)!;
+        var bold = service.Rasterize("guide", body with { Weight = FontWeight.Bold }, TypeScale.None,
             float.PositiveInfinity, 1, 2f, TextAlignment.Start)!;
 
         Ink(bold).Should().BeGreaterThan(Ink(plain), "a bold run is drawn in the bold cut");
@@ -200,8 +197,8 @@ public class RichTextRunTests
         var body = PhotonTheme.Instance.Type(TypeRole.BodyM);
 
         float Gap(ITextMeasurer measurer) =>
-            measurer.Measure("a b", body, 1f, float.PositiveInfinity, 1).Width
-            - measurer.Measure("ab", body, 1f, float.PositiveInfinity, 1).Width;
+            measurer.Measure("a b", body, TypeScale.None, float.PositiveInfinity, 1).Width
+            - measurer.Measure("ab", body, TypeScale.None, float.PositiveInfinity, 1).Width;
 
         var drawn = Gap(service);
         var stood = Gap(ApproximateTextMeasurer.Instance);
@@ -223,7 +220,7 @@ public class RichTextRunTests
     public void ALinkedRunIsATabStopAndIsAnnounced()
     {
         var service = new WidthByStyle();
-        var host = new PhotonHost(new Paragraph(), PhotonTheme.Instance, ThemeMode.Light, 400, 200,
+        var host = new PhotonHost(new Paragraph(), PhotonTheme.Instance, TestSettings.Light, 400, 200,
             measurer: service)
         {
             TextRasterizer = service,
@@ -257,12 +254,9 @@ public class RichTextRunTests
     public void AWrappedLinkIsOneStopOverSeveralRectangles()
     {
         var service = new WidthByStyle();
-        var wrapped = new Text("", TypeRole.BodyM)
-        {
-            Spans = [new TextRun("alpha beta") { Destination = "/wrapped" }],
-        };
+        var wrapped = new Text("", TypeRole.BodyM, spans: [new TextRun("alpha beta") { Destination = "/wrapped" }]);
 
-        var host = new PhotonHost(new Rich(wrapped), PhotonTheme.Instance, ThemeMode.Light, 60, 200,
+        var host = new PhotonHost(new Rich(wrapped), PhotonTheme.Instance, TestSettings.Light, 60, 200,
             measurer: service)
         {
             TextRasterizer = service,
@@ -287,17 +281,14 @@ public class RichTextRunTests
     public void TwoLinksInOneSentenceAreToldApart()
     {
         var service = new WidthByStyle();
-        var sentence = new Text("", TypeRole.BodyM)
-        {
-            Spans =
-            [
+        var sentence = new Text("", TypeRole.BodyM,
+            spans: [
                 new TextRun("terms") { Destination = "/terms" },
                 new TextRun(" and "),
                 new TextRun("privacy") { Destination = "/privacy" },
-            ],
-        };
+            ]);
 
-        var host = new PhotonHost(new Rich(sentence), PhotonTheme.Instance, ThemeMode.Light, 400, 200,
+        var host = new PhotonHost(new Rich(sentence), PhotonTheme.Instance, TestSettings.Light, 400, 200,
             measurer: service)
         {
             TextRasterizer = service,
@@ -321,16 +312,13 @@ public class RichTextRunTests
     public void AdjacentRunsWithOneDestinationAreOneLink()
     {
         var service = new WidthByStyle();
-        var styled = new Text("", TypeRole.BodyM)
-        {
-            Spans =
-            [
+        var styled = new Text("", TypeRole.BodyM,
+            spans: [
                 new TextRun("read the ") { Destination = "/docs" },
                 new TextRun("guide") { Weight = FontWeight.Bold, Destination = "/docs" },
-            ],
-        };
+            ]);
 
-        var host = new PhotonHost(new Rich(styled), PhotonTheme.Instance, ThemeMode.Light, 400, 200,
+        var host = new PhotonHost(new Rich(styled), PhotonTheme.Instance, TestSettings.Light, 400, 200,
             measurer: service)
         {
             TextRasterizer = service,

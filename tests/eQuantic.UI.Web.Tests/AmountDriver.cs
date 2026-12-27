@@ -40,7 +40,7 @@ public sealed class AmountDriver
     public static AmountDriver Money(CultureInfo culture, long? amount, Currency currency, long? min = null,
         long? max = null, string? error = null, bool disabled = false) =>
         new(culture, (driver, value) => new MoneyInput(value is null ? null : Convert.ToInt64(value, CultureInfo.InvariantCulture), handed => driver._handed.Add(handed), null, currency,
-            min, max, error: error, semanticLabel: "Price") { Disabled = disabled }, amount);
+            min, max, error: error, semanticLabel: "Price", disabled: disabled), amount);
 
     public static AmountDriver Number(string culture, int? value, string unit, int? min = null, int? max = null) =>
         Number(new CultureInfo(culture), value, unit, min, max);

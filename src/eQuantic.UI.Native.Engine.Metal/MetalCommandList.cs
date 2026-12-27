@@ -15,6 +15,8 @@ internal sealed class MetalCommandList : IRhiCommandList
     private readonly IntPtr _encoder;
     private readonly ulong _pixelFormat;
     private readonly IntPtr _drawable;
+    private RhiScissor? _scissor;
+    private bool _ended;
 
     internal MetalCommandList(MetalDevice device, IntPtr commandBuffer, IntPtr encoder, ulong pixelFormat, IntPtr drawable)
     {
@@ -36,8 +38,9 @@ internal sealed class MetalCommandList : IRhiCommandList
         ObjC.SendVoid(_encoder, Sel("setFragmentSamplerState:atIndex:"), _device.Sampler(filter), 0ul);
     }
 
-    public void Draw(in DrawUniforms uniforms)
+    public void Draw(in DrawUniforms uniforms, in RhiScissor scissor)
     {
+        SetScissor(in scissor);
         unsafe
         {
             fixed (DrawUniforms* bytes = &uniforms)
@@ -49,8 +52,22 @@ internal sealed class MetalCommandList : IRhiCommandList
         ObjC.SendVoid(_encoder, Sel("drawPrimitives:vertexStart:vertexCount:"), PrimitiveTypeTriangle, 0, 3);
     }
 
+    /// <summary>Bounds the draws that follow to <paramref name="scissor"/>, a rectangle of the target (#2608). An
+    /// encoder's scissor holds until it is set again, so it is set only when it moves. The first draw sets it, and every
+    /// one after reads it, whatever the pass began with.</summary>
+    private void SetScissor(in RhiScissor scissor)
+    {
+        if (_scissor == scissor) return;
+        _scissor = scissor;
+        ObjC.SendVoid(_encoder, Sel("setScissorRect:"), new MTLScissorRect
+        {
+            X = (ulong)scissor.X, Y = (ulong)scissor.Y, Width = (ulong)scissor.Width, Height = (ulong)scissor.Height,
+        });
+    }
+
     public void Submit(bool waitUntilCompleted)
     {
+        _ended = true;
         ObjC.SendVoid(_encoder, Sel("endEncoding"));
 
         // A DRAWABLE is presented inside the caller's CATransaction, not queued on the command
@@ -71,6 +88,18 @@ internal sealed class MetalCommandList : IRhiCommandList
         ObjC.SendVoid(_commandBuffer, Sel("commit"));
         if (waitUntilCompleted)
             ObjC.SendVoid(_commandBuffer, Sel("waitUntilCompleted"));
+    }
+
+    /// <summary>
+    /// A pass never submitted is abandoned: its encoder is ended and its command buffer is never committed, so
+    /// nothing it recorded runs and its drawable is not presented. An encoder released unended aborts the process
+    /// ("Command encoder released without endEncoding"), which is what a frame that threw mid-pass did (#2139).
+    /// </summary>
+    public void Dispose()
+    {
+        if (_ended) return;
+        _ended = true;
+        ObjC.SendVoid(_encoder, Sel("endEncoding"));
     }
 
     private static IntPtr Sel(string name) => ObjC.sel_registerName(name);

@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using eQuantic.UI.Primitives;
 
 namespace eQuantic.UI.Components;
@@ -19,7 +21,7 @@ public sealed class TimePicker : StatefulComponent
 
     public TimePicker(TimeOnly? selected = null, Action<TimeOnly>? onChanged = null,
         int stepMinutes = 30, TimeOnly? min = null, TimeOnly? max = null, VisualNode? title = null,
-        InputTheme? style = null, string? semanticLabel = null)
+        InputTheme? style = null, string? semanticLabel = null, bool disabled = false)
     {
         Selected = selected;
         OnChanged = onChanged;
@@ -29,6 +31,7 @@ public sealed class TimePicker : StatefulComponent
         Title = title;
         SemanticLabel = semanticLabel;
         Style = style;
+        Disabled = disabled;
     }
 
     public TimeOnly? Selected { get; private set; }
@@ -50,10 +53,9 @@ public sealed class TimePicker : StatefulComponent
     /// <see cref="InputTheme.Merge"/>: a member it sets wins, one it leaves null is the theme's.</summary>
     public InputTheme? Style { get; private set; }
 
-    /// <summary>Backed by a field, so <see cref="AdoptConfig"/> can carry it: this instance is kept
-    /// across the parent's rebuilds, and an <c>init</c> accessor cannot be written from there.</summary>
-    public bool Disabled { get => _disabled; init => _disabled = value; }
-    private bool _disabled;
+    /// <summary>Whether the picker takes no input, drawn as the theme draws a disabled field
+    /// (<see cref="TextInput.Disabled"/>).</summary>
+    public bool Disabled { get; private set; }
 
     /// <summary>The time this picker last reported, until its parent draws it again (#1780).</summary>
     private TimeOnly? _reported;
@@ -80,7 +82,7 @@ public sealed class TimePicker : StatefulComponent
         Title = fresh.Title;
         SemanticLabel = fresh.SemanticLabel;
         Style = fresh.Style;
-        _disabled = fresh.Disabled;
+        Disabled = fresh.Disabled;
         _composed = fresh.Composed;
     }
 
@@ -157,12 +159,10 @@ public sealed class TimePicker : StatefulComponent
                 Background = picked ? theme.Colors(Variant.Primary).Subtle
                     : highlighted ? theme.SurfaceSubtle : null,
                 Hover = picked ? null : new StyleDiff { Background = theme.SurfaceSubtle },
-            }, row), () => Pick(slot))
-            {
+            }, row), () => Pick(slot),
                 // One of a list, PICKED — the same word a Select's rows use, because this is one.
-                Role = PressableRole.Option,
-                Selected = picked,
-            });
+                role: PressableRole.Option,
+                selected: picked));
         }
 
         var panel = new Box(new BoxStyle
@@ -180,23 +180,19 @@ public sealed class TimePicker : StatefulComponent
 
         VisualNode picker = new Anchored(
             // Disabled, still the combobox, saying so, as the Select's field is.
-            new Pressable(box, Disabled ? null : Toggle)
-            {
-                Disabled = Disabled,
+            new Pressable(box, Disabled ? null : Toggle,
+                disabled: Disabled,
                 // Its semantic label names it, or else its drawn title through its part, or else the SDK's word (#2061).
-                Label = named ? SemanticLabel : title is null ? SdkStrings.ChooseTime : null,
-                Expanded = _open && !Disabled,
-            },
-            panel)
-        {
-            Open = open,
-            OnDismiss = Close,
-            MatchAnchorWidth = true,
-            PanelRole = AnchorPanelRole.Listbox,
+                label: named ? SemanticLabel : title is null ? SdkStrings.ChooseTime : null,
+                expanded: _open && !Disabled),
+            panel,
+            open: open,
+            onDismiss: Close,
+            matchAnchorWidth: true,
+            panelRole: AnchorPanelRole.Listbox,
             // The half of the combobox pattern a painted highlight cannot supply: the options are
             // reachable by pointer only until the trigger SAYS which one the keyboard is on.
-            ActiveIndex = open ? highlight : -1,
-        };
+            activeIndex: open ? highlight : -1);
 
         // The keyboard, exactly while the panel is up — a closed picker owns no keys at all.
         // Without this a keyboard user could open the list and then not move in it: the rows are

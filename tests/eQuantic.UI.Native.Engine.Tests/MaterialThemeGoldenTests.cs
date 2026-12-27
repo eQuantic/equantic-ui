@@ -29,7 +29,7 @@ public class MaterialThemeGoldenTests
 
         var chips = new Row(gap: Space.S2);
         chips.Add(new Chip("All", ChipKind.Filter, selected: true));
-        chips.Add(new Chip("Beta", ChipKind.Tag) { Variant = Variant.Tertiary });
+        chips.Add(new Chip("Beta", ChipKind.Tag, variant: Variant.Tertiary));
         column.Add(chips);
 
         column.Add(new ProgressBar(0.6f));
@@ -70,7 +70,7 @@ public class MaterialThemeGoldenTests
     {
         using var backend = new ReferenceBackend();
         using var surface = backend.CreateSurface(360, 320);
-        var host = new PhotonHost(Gallery(), theme, mode, 360, 320);
+        var host = new PhotonHost(Gallery(), theme, TestSettings.In(mode), 360, 320);
         var builder = new DisplayListBuilder();
         host.RenderFrame(builder);
         backend.Render(builder.Build(), surface);

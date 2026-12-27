@@ -47,7 +47,7 @@ public class WindowCultureTests
     /// host's own invalidate — the wiring `PhotonWindow` performs once a window exists.</summary>
     private static (PhotonHost Host, PhotonCultureController Culture) OpenWindow()
     {
-        var host = new PhotonHost(new SettingsPage(), PhotonTheme.Instance, ThemeMode.Light, 420, 320);
+        var host = new PhotonHost(new SettingsPage(), PhotonTheme.Instance, TestSettings.Light, 420, 320);
         var culture = new PhotonCultureController();
         culture.Attach(host.Invalidate);
         host.RenderFrame(new DisplayListBuilder());

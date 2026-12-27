@@ -48,13 +48,54 @@
         <!-- The dependency rule, shared with the other assembly rather than written twice: these two
              cannot reference each other, and a rule that drifts here moves constructor arguments. -->
         <Compile Include="../Shared/BoundaryShape.cs" Link="Shared/BoundaryShape.cs" />
+        <Compile Include="../Shared/ServerContract.cs" Link="Shared/ServerContract.cs" />
+        <Compile Include="../Shared/WireMember.cs" Link="Shared/WireMember.cs" />
+        <Compile Include="../Shared/StoredPropertyExtensions.cs" Link="Shared/StoredPropertyExtensions.cs" />
         <Compile Include="../Shared/CapabilityRule.cs" Link="Shared/CapabilityRule.cs" />
         <Compile Include="../Shared/TwinName.cs" Link="Shared/TwinName.cs" />
         <Compile Include="../Shared/JsNames.cs" Link="Shared/JsNames.cs" />
-        <!-- The analyzers both SDKs hand an app (EQ3106, EQ3107): an Icon refuses a size on Photon as on the
-             web, and a static keeps its first language on both. One file each, linked here and there. -->
+        <!-- Which members of a component its parent hands it (#2677): eqc writes them on the twin, and the hydration
+             manifest says the same to what draws the component on .NET (#2726). -->
+        <Compile Include="../Shared/ComponentChain.cs" Link="Shared/ComponentChain.cs" />
+        <Compile Include="../Shared/ConstructionReads.cs" Link="Shared/ConstructionReads.cs" />
+        <Compile Include="../Shared/HandedMember.cs" Link="Shared/HandedMember.cs" />
+        <Compile Include="../Shared/HandedMembers.cs" Link="Shared/HandedMembers.cs" />
+        <Compile Include="../Shared/MemberWrites.cs" Link="Shared/MemberWrites.cs" />
+        <Compile Include="../Shared/ServerWrites.cs" Link="Shared/ServerWrites.cs" />
+        <!-- What a component carries from its server render to the browser, and what its code would lose on the way: the
+             generator says it of what a compilation declares, and eqc of what another project does (#2958). -->
+        <Compile Include="../Shared/BoundaryRule.cs" Link="Shared/BoundaryRule.cs" />
+        <Compile Include="../Shared/BoundaryStop.cs" Link="Shared/BoundaryStop.cs" />
+        <Compile Include="../Shared/CarriedMember.cs" Link="Shared/CarriedMember.cs" />
+        <Compile Include="../Shared/ComponentDescription.cs" Link="Shared/ComponentDescription.cs" />
+        <Compile Include="../Shared/ComponentSource.cs" Link="Shared/ComponentSource.cs" />
+        <Compile Include="../Shared/HandCall.cs" Link="Shared/HandCall.cs" />
+        <Compile Include="../Shared/HandName.cs" Link="Shared/HandName.cs" />
+        <Compile Include="../Shared/HandTrail.cs" Link="Shared/HandTrail.cs" />
+        <Compile Include="../Shared/HandWrite.cs" Link="Shared/HandWrite.cs" />
+        <Compile Include="../Shared/HostHandRule.cs" Link="Shared/HostHandRule.cs" />
+        <Compile Include="../Shared/HostHandUse.cs" Link="Shared/HostHandUse.cs" />
+        <Compile Include="../Shared/ManifestMark.cs" Link="Shared/ManifestMark.cs" />
+        <Compile Include="../Shared/Projection.cs" Link="Shared/Projection.cs" />
+        <Compile Include="../Shared/ProjectionLeaves.cs" Link="Shared/ProjectionLeaves.cs" />
+        <Compile Include="../Shared/ServerOnlyCode.cs" Link="Shared/ServerOnlyCode.cs" />
+        <Compile Include="../Shared/ServerValueAnalysis.cs" Link="Shared/ServerValueAnalysis.cs" />
+        <Compile Include="../Shared/TypeNames.cs" Link="Shared/TypeNames.cs" />
+        <!-- What an app's own types get on every target (#2744): the factory of each of its components, and the form
+             a model marked [FormModel] describes. Both name the vocabulary alone, so a tree and a form written once
+             compile in a web app and in a Photon one. One file each, linked here and there. -->
+        <Compile Include="../Shared/AppFactorySurfaceGenerator.cs" Link="Shared/AppFactorySurfaceGenerator.cs" />
+        <Compile Include="../Shared/FactorySurface.cs" Link="Shared/FactorySurface.cs" />
+        <Compile Include="../Shared/ComponentAliases.cs" Link="Shared/ComponentAliases.cs" />
+        <Compile Include="../Shared/FormModelGenerator.cs" Link="Shared/FormModelGenerator.cs" />
+        <!-- The analyzers both SDKs hand an app (EQ3106, EQ3107, EQ3108): an Icon refuses a size on Photon as on the
+             web, a static keeps its first language on both, and a theme's record written for one target is data on
+             the other. One file each, linked here and there. -->
         <Compile Include="../Shared/AllowedValueAnalyzer.cs" Link="Shared/AllowedValueAnalyzer.cs" />
         <Compile Include="../Shared/CultureFrozenResourceAnalyzer.cs" Link="Shared/CultureFrozenResourceAnalyzer.cs" />
         <Compile Include="../Shared/ResourceShape.cs" Link="Shared/ResourceShape.cs" />
+        <Compile Include="../Shared/ThemeValueAnalyzer.cs" Link="Shared/ThemeValueAnalyzer.cs" />
+        <Compile Include="../Shared/ThemeValueCalls.cs" Link="Shared/ThemeValueCalls.cs" />
+        <Compile Include="../Shared/ThemeRecordShape.cs" Link="Shared/ThemeRecordShape.cs" />
     </ItemGroup>
 </Project>

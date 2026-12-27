@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const extension = resolve(here, '..');
-const project = resolve(extension, '../../src/eQuantic.UI.Design/eQuantic.UI.Design.csproj');
+const project = resolve(extension, '../../src/eQuantic.UI.Design.Host/eQuantic.UI.Design.Host.csproj');
 const output = join(extension, 'host');
 
 if (!existsSync(project)) {

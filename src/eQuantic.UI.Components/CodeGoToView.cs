@@ -1,3 +1,4 @@
+using System;
 using eQuantic.UI.Code;
 using eQuantic.UI.Primitives;
 
@@ -42,40 +43,26 @@ internal static class CodeGoToView
         var theme = context.Theme;
         var places = Lists(goTo.Mode);
         var listed = (goTo.Mode == CodeGoToMode.Symbol || places) && goTo.Entries.Count > 0;
-        var field = new TextEntry(goTo.Query, typed)
-        {
+        var field = new TextEntry(goTo.Query, typed,
             // A list of places is named by what it lists, and its text only filters it.
-            Label = places ? Title(goTo, goTo.Places.Count) : SdkStrings.GoTo,
-            Placeholder = places ? SdkStrings.FilterPlaces : SdkStrings.GoToStart,
-            Autofocus = true,
-            OnSubmit = accept,
-            OnFocusChanged = focused =>
+            label: places ? Title(goTo, goTo.Places.Count) : SdkStrings.GoTo,
+            placeholder: places ? SdkStrings.FilterPlaces : SdkStrings.GoToStart,
+            autofocus: true,
+            onSubmit: accept,
+            onFocusChanged: focused =>
             {
                 if (!focused) dismiss();
-            },
-        };
+            });
         var panel = listed
             ? List(theme, metrics, goTo, width, top, pick)
             : Said(theme, metrics, Saying(editor));
-        // The field in the find bar's coat, so the code under it does not show through; the list hangs from
-        // its edges.
-        var coated = new Box(new BoxStyle
-        {
-            Width = SizeValue.Fill,
-            Background = theme.Surface,
-            BorderWidth = 1,
-            BorderColor = theme.Border,
-            CornerRadius = new CornerRadii(theme.Shape(ShapeScale.Medium)),
-            Padding = EdgeInsets.Symmetric(Space.S2, Space.S1),
-            Shadow = theme.Elevation(2),
-        }, field);
-        return new Box(new BoxStyle { Width = width }, new Anchored(coated, panel)
-        {
-            Open = true,
-            PanelRole = listed ? AnchorPanelRole.Listbox : AnchorPanelRole.None,
-            ActiveIndex = listed ? goTo.Selected - top : -1,
-            MatchAnchorWidth = true,
-        });
+        // The field in the find bar's coat; the list hangs from its edges.
+        var coated = CodeFindBar.Coat(theme, field, SizeValue.Fill);
+        return new Box(new BoxStyle { Width = width }, new Anchored(coated, panel,
+            open: true,
+            panelRole: listed ? AnchorPanelRole.Listbox : AnchorPanelRole.None,
+            activeIndex: listed ? goTo.Selected - top : -1,
+            matchAnchorWidth: true));
     }
 
     /// <summary>
@@ -184,23 +171,21 @@ internal static class CodeGoToView
         var name = CodeCompletionView.Fit(entry.Name, columns);
         var row = new Row(gap: Space.S1) { Width = SizeValue.Fill, Height = SizeValue.Fill };
         if (entry.Kind is { } kind) row.Add(CodeCompletionView.Glyph(theme, metrics, KindOf(kind)));
-        row.Add(new Text(name, TypeRole.LabelSmall, ink, maxLines: 1)
+        row.Add(new Text(name, TypeRole.LabelSmall, ink, maxLines: 1,
+            spans: CodeCompletionView.Marked(name, entry.Matches, ink, accent))
         {
             Mono = true,
             StyleOverride = metrics.Style,
-            Spans = CodeCompletionView.Marked(name, entry.Matches, ink, accent),
         });
         // The container has what the name left, less the two columns between them.
         var room = columns - CodeLineCells.WidthOf(name, 4) - 2;
         if (entry.Container is { Length: > 0 } held && room >= 2)
         {
             var container = CodeCompletionView.Fit(held, room);
-            row.Add(new Text(container, TypeRole.LabelSmall, theme.TextMuted, maxLines: 1)
-            {
-                Mono = true,
-                StyleOverride = metrics.Style,
-                Spans = CodeCompletionView.Marked(container, entry.ContainerMatches, theme.TextMuted, accent),
-            });
+            // Every knob by name, in the constructor's order, so the twin passes them straight through.
+            row.Add(new Text(container, TypeRole.LabelSmall, theme.TextMuted, maxLines: 1, mono: true,
+                styleOverride: metrics.Style,
+                spans: CodeCompletionView.Marked(container, entry.ContainerMatches, theme.TextMuted, accent)));
         }
 
         return new Pressable(new Box(new BoxStyle
@@ -210,13 +195,11 @@ internal static class CodeGoToView
             Padding = EdgeInsets.Symmetric(Space.S2, 0),
             Background = selected ? theme.Colors(Variant.Primary).Subtle : null,
             Hover = selected ? null : new StyleDiff { Background = theme.SurfaceSubtle },
-        }, row), pressed)
-        {
-            Role = PressableRole.Option,
-            Selected = selected,
-            CanRequestFocus = false,
-            Label = entry.Container is { Length: > 0 } container2 ? entry.Name + ", " + container2 : entry.Name,
-        };
+        }, row), pressed,
+            role: PressableRole.Option,
+            selected: selected,
+            canRequestFocus: false,
+            label: entry.Container is { Length: > 0 } container2 ? entry.Name + ", " + container2 : entry.Name);
     }
 
     /// <summary>The completion's kind that draws a symbol's: the same letter and colour for what the two lists

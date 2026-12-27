@@ -120,17 +120,16 @@ public sealed class MarkdownScreen : StatefulComponent
         column.Add(new Text("A document, a chat answer — same component, the app's theme.",
             TypeRole.BodyM, theme.TextMuted, maxLines: 2));
         column.Add(new SegmentedControl(["Document", "Chat answer", "Diagrams"], _document,
-            i => SetState(() => _document = i))
-        { Size = SizeVariant.Small, Stretch = false });
+            i => SetState(() => _document = i),
+            size: SizeVariant.Small,
+            stretch: false));
 
         column.Add(new Card(new Box(new BoxStyle
         {
             Width = SizeValue.Fill,
             Padding = EdgeInsets.All(Space.S5),
-        }, new Markdown(_document == 0 ? Doc : _document == 1 ? Chat : Diagrams)
-        {
-            Style = new MarkdownTheme { CodeLineNumbers = _document == 0 },
-        }))
+        }, new Markdown(_document == 0 ? Doc : _document == 1 ? Chat : Diagrams,
+            style: new MarkdownTheme { CodeLineNumbers = _document == 0 })))
         { Width = SizeValue.Fill });
 
         var page = new Box(new BoxStyle

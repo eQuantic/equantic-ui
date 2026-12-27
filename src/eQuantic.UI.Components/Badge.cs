@@ -11,8 +11,12 @@ namespace eQuantic.UI.Components;
 /// </summary>
 public sealed class Badge : StatelessComponent
 {
-    public Badge(int count = 0, int max = 99, Variant variant = Variant.Destructive, BadgeTheme? style = null)
+    public Badge(int count = 0, int max = 99, Variant variant = Variant.Destructive, BadgeTheme? style = null,
+        bool neutral = false, bool dot = false, bool ring = false)
     {
+        Neutral = neutral;
+        Dot = dot;
+        Ring = ring;
         Count = count;
         Max = max;
         Variant = variant;
@@ -24,16 +28,17 @@ public sealed class Badge : StatelessComponent
     public Variant Variant { get; init; }
 
     /// <summary>Neutral passive-count styling (SurfaceSubtle pair) instead of a variant pair.</summary>
-    public bool Neutral { get; init; }
+    public bool Neutral { get; }
 
     /// <summary>The 8dp presence dot — no count.</summary>
-    public bool Dot { get; init; }
+    public bool Dot { get; }
 
     /// <summary>The 2dp Surface ring the spec requires when the badge overlays content
     /// (attach via Stack + Positioned(top: −4, end: −4)).</summary>
-    public bool Ring { get; init; }
+    public bool Ring { get; }
 
-    public static Badge AsDot(Variant variant = Variant.Destructive) => new(0, 99, variant) { Dot = true };
+    public static Badge AsDot(Variant variant = Variant.Destructive, string? key = null) =>
+        new(0, 99, variant, dot: true) { Key = key };
 
     /// <summary>
     /// The badge OVERLAY of spec B7: the count pins to the content's top-end corner, ringed so it
@@ -44,7 +49,7 @@ public sealed class Badge : StatelessComponent
     {
         var stack = new Stack();
         stack.Add(content);
-        stack.Add(new Positioned(new Badge(count) { Ring = true }, top: -4, end: -8));
+        stack.Add(new Positioned(new Badge(count, ring: true), top: -4, end: -8));
         return stack;
     }
 
@@ -83,7 +88,7 @@ public sealed class Badge : StatelessComponent
         var text = new Text(label, TypeRole.Caption, textColor, maxLines: 1)
         {
             StyleOverride = new TypeStyle(slot?.CountLabelSize ?? 10, slot?.CountLabelLineHeight ?? 12,
-                slot?.CountLabelWeight ?? FontWeight.Bold, 0, 1.3f),
+                slot?.CountLabelWeight ?? FontWeight.Bold, 0, TypeScaling.Linear(1, 1.3f)),
         };
 
         var content = text.Centered();

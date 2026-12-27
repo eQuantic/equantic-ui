@@ -100,6 +100,9 @@ public sealed class PhotonApplicationBuilder
 
     public PhotonApplication Build()
     {
+        // Before anything is registered or opened: a key under the root Photon's settings left (#2375) is a setting
+        // that would be ignored, and an instrument that would wait for its alarm.
+        new RetiredConfigurationRootCheck(_host.Configuration).Refuse();
         // LAST, so anything the app registered itself already sits in the collection and the
         // shell's TryAdd steps aside. A fake photo library in a test wins over the real one.
         // The declarations reach run time too, so an app can explain itself before it asks.

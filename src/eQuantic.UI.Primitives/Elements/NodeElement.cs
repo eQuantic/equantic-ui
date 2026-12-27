@@ -115,10 +115,9 @@ public sealed class NodeElement : Element
     }
 
     /// <summary>
-    /// Whether <paramref name="child"/> is the position in this node's deferred slot: a layer the
-    /// realizer shows over the page and lays out on its own (an overlay's child, an anchored panel's
-    /// layer). A host that asks whether one position lies inside another's box stops here, since a
-    /// layer is drawn inside none of the boxes above it.
+    /// Whether <paramref name="child"/> is the position in this node's deferred slot, the one the realizer
+    /// builds when it shows it: a layer over the page, laid out on its own (an overlay's child, an anchored
+    /// panel's layer), or what a builder answers, which stands where the builder does.
     /// </summary>
     public bool HoldsDeferred(Element child) => _deferred >= 0 && ReferenceEquals(ChildAt(_deferred), child);
 
@@ -178,7 +177,7 @@ public sealed class NodeElement : Element
             from = slot;
         }
 
-        if (from >= 0 && CanUpdate(_children[from]!.Configuration, slots[shown]!))
+        if (from >= 0 && Owner.CanUpdate(_children[from]!.Configuration, slots[shown]!))
         {
             _children[shown] = _children[from];
             _children[from] = null;
@@ -227,13 +226,13 @@ public sealed class NodeElement : Element
                 // passed over every old member once per new one (#1505).
                 if (byKey.TryGetValue(key, out var keyed))
                 {
-                    claimed = keyed.MatchStamp != stamp && CanUpdate(keyed.Configuration, node) ? keyed
+                    claimed = keyed.MatchStamp != stamp && Owner.CanUpdate(keyed.Configuration, node) ? keyed
                         : repeated ? NextUnclaimed(node, stamp)
                         : null;
                 }
             }
             else if (i < _children.Count && _children[i] is { } indexed && indexed.Configuration.Key is not { Length: > 0 }
-                     && indexed.MatchStamp != stamp && CanUpdate(indexed.Configuration, node))
+                     && indexed.MatchStamp != stamp && Owner.CanUpdate(indexed.Configuration, node))
             {
                 claimed = indexed;
             }
@@ -269,13 +268,13 @@ public sealed class NodeElement : Element
     /// across a rebuild instead of the second being made again every time. Only reached for a key the
     /// table holds, when a key repeats in the old list and the table's member was taken or is of
     /// another type, and it answers only a member with that same key, which
-    /// <see cref="Element.CanUpdate"/> compares.
+    /// <see cref="BuildOwner.CanUpdate"/> compares.
     /// </summary>
     private Element? NextUnclaimed(VisualNode node, int stamp)
     {
         foreach (var old in _children)
         {
-            if (old is not null && old.MatchStamp != stamp && CanUpdate(old.Configuration, node)) return old;
+            if (old is not null && old.MatchStamp != stamp && Owner.CanUpdate(old.Configuration, node)) return old;
         }
 
         return null;

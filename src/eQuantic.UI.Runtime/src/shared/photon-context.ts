@@ -9,9 +9,9 @@ import type { RenderContext } from '../core/types';
 import { resolveService } from '../utils/services';
 import { RouteValues } from './route-values';
 import { getCurrentRoute } from '../router/current-route';
-import { cssFontWeight, isWellFormedFace, type AppTheme } from './value-types';
+import { cssFontWeight, isWellFormedFace, type SpaceScale, TypeScale, typeStyleAt, type AppTheme } from './value-types';
 import type { TypeStyleValue } from './nodes';
-import type { DensityValue, TextDirectionValue } from './enums.generated';
+import type { DensityValue, TextDirectionValue, ThemeModeValue } from './enums.generated';
 import { photonTheme } from './design-system.generated';
 import { DENSITY_COOKIE } from './markers';
 import { passInvalidator } from './pass-invalidator';
@@ -19,6 +19,9 @@ import { declareFamily, dependOnFamily } from './face-declarations';
 import { faceVariable, MONO_FALLBACK, SANS_FALLBACK } from './face-stacks';
 import { textElementStarts } from '../utils/text-elements';
 import { activeTextDirection } from '../utils/culture';
+import { appMode } from '../utils/app-mode';
+import { reducedMotion } from '../utils/reduced-motion';
+import { typeFactor } from '../utils/type-scale';
 
 /**
  * What a context made for a component's position reads of it: the element engine's
@@ -34,6 +37,7 @@ interface ContextPosition {
     readonly context: RenderContext;
     readFrame(reader: ContextPosition): void;
     readRoute(reader: ContextPosition): void;
+    readAppMode(reader: ContextPosition): void;
   };
   visitChildren(visitor: unknown): void;
 }
@@ -88,6 +92,11 @@ export function faceNames(theme: AppTheme): FaceNames {
   return { text: usable(theme.textFamily?.name), mono: usable(theme.monoFamily?.name) };
 }
 
+/** The spacing scale `theme` states (C# `IAppTheme.Spacing`). */
+export function spaceScaleOf(theme: AppTheme): SpaceScale {
+  return theme.spacing;
+}
+
 /** Whether two themes set text and code in the same faces, which is what a page sees of them. */
 export function sameFaces(a: FaceNames, b: FaceNames): boolean {
   return a.text === b.text && a.mono === b.mono;
@@ -111,8 +120,8 @@ function isPosition(value: AppTheme | ContextPosition | null): value is ContextP
 /**
  * Mirror of the C# `ComponentContext` — what a shared component's `build()` may read (mode-free).
  *
- * Made two ways, as C# makes it. A FRAME'S context holds the theme, type scale and density it was
- * given. A POSITION'S (the C# internal constructor, which the element engine calls once per
+ * Made two ways, as C# makes it. A FRAME'S context holds the theme, type scale, density and request
+ * for less motion it was given. A POSITION'S (the C# internal constructor, which the element engine calls once per
  * component position) holds none of its own: it reads them from its owner's frame and registers the
  * position as their reader, so the position builds again when they change, and it answers `inFlow`
  * from the tree above it.
@@ -120,14 +129,16 @@ function isPosition(value: AppTheme | ContextPosition | null): value is ContextP
 export class ComponentContext {
   private readonly _position: ContextPosition | null;
   private readonly _theme: AppTheme;
-  private readonly _typeScale: number;
+  private readonly _typeScale: TypeScale;
   private readonly _density: DensityValue;
   private readonly _route: RouteValues;
   private readonly _inFlow: boolean;
+  private readonly _reducedMotion: boolean;
+  private readonly _appMode: ThemeModeValue;
 
   constructor(
     theme: AppTheme | ContextPosition,
-    typeScale = 1,
+    typeScale: TypeScale = TypeScale.none,
     /** How tight this target's controls are — the C# `Density`, in its own words rather than in
         a `string` a component would then have to be trusted with. */
     density: DensityValue = 'comfortable',
@@ -137,9 +148,16 @@ export class ComponentContext {
     route: RouteValues | null = null,
     /** Whether the frame's components were asked to draw in the flow (C# `inFlow`). */
     inFlow = false,
+    /** Whether the person asked for less motion (C# `reducedMotion`); false for a context no host
+        draws at a person's settings. */
+    reducedMotion = false,
+    /** The mode the app draws in (C# `appMode`); light for a context no host draws at a person's settings. */
+    appMode: ThemeModeValue = 'light',
   ) {
     this._route = route ?? RouteValues.empty;
     this._inFlow = inFlow;
+    this._reducedMotion = reducedMotion;
+    this._appMode = appMode;
     if (isPosition(theme)) {
       this._position = theme;
       this._theme = null!;
@@ -185,12 +203,33 @@ export class ComponentContext {
     return above?.direction ?? activeTextDirection();
   }
 
-  get typeScale(): number {
+  get typeScale(): TypeScale {
     return this._position ? this.readFrame(this._position).typeScale : this._typeScale;
   }
 
   get density(): DensityValue {
     return this._position ? this.readFrame(this._position).density : this._density;
+  }
+
+  /**
+   * Whether the person asked for less motion (the C# `ComponentContext.ReducedMotion`). A position reads
+   * its owner's frame and is registered as its reader, as for the density, so a frame that hands the
+   * other answer builds it again. A frame's context answers what it was handed.
+   */
+  get reducedMotion(): boolean {
+    return this._position ? this.readFrame(this._position).reducedMotion : this._reducedMotion;
+  }
+
+  /**
+   * The mode the APP draws in (the C# `ComponentContext.AppMode`), for what shows it. A position is registered as its
+   * reader apart from the theme's, so a change builds what shows the mode and nothing else (#2613). It answers for
+   * the app wherever the component stands. A frame's context answers what it was handed.
+   */
+  get appMode(): ThemeModeValue {
+    const position = this._position;
+    if (!position) return this._appMode;
+    if (position.isActive) position.owner.readAppMode(position);
+    return position.owner.context.appMode;
   }
 
   /**
@@ -295,7 +334,7 @@ export class ComponentContext {
  * `faces` is the theme whose faces are in effect where the text stands, the active theme's on a page
  * with no section around the text (#2300).
  */
-export function measurePhotonText(text: string, style: TypeStyleValue, typeScale = 1, faces: AppTheme = activeTheme): number {
+export function measurePhotonText(text: string, style: TypeStyleValue, typeScale: TypeScale = TypeScale.none, faces: AppTheme = activeTheme): number {
   if (!text) return 0;
   const context = measuringContext();
   if (!context) return 0;
@@ -330,16 +369,15 @@ export function measurePhotonText(text: string, style: TypeStyleValue, typeScale
   // invalid — see cssFontWeight for what that cost. The SLANT names the cut that draws the text:
   // without it italic text was measured upright, and the load it waits for was the upright file's,
   // already there while the italic one was still on its way.
-  context.font = `${style.italic ? 'italic ' : ''}${cssFontWeight(style.weight)} ${style.size * typeScale}px ${family}`;
+  context.font = `${style.italic ? 'italic ' : ''}${cssFontWeight(style.weight)} ${typeStyleAt(style, typeScale).size}px ${family}`;
   rebuildWhenFaceLoads(context.font);
-  // The TRACKING, which the lowering writes as `letter-spacing` (an em ratio for a fluid size, pixels
-  // otherwise) and the browser adds after every character it draws, as Photon's measurer adds it: a
+  // The TRACKING, which the lowering writes as `letter-spacing` (pixels for a style that
+  // grows linearly, an em ratio for any other) and the browser adds after every character it draws, as Photon's measurer adds it: a
   // canvas knows nothing of it, so a tracked face measured short, and a cell's editor cut its own
   // text with an ellipsis and stood its caret before the character it was after.
-  const tracking = style.tracking ?? 0;
+  const tracking = typeStyleAt(style, typeScale).tracking;
   if (tracking === 0) return context.measureText(text).width;
-  const spacing = style.fluid && style.size > 0 ? tracking * typeScale : tracking;
-  return context.measureText(text).width + spacing * textElementStarts(text).length;
+  return context.measureText(text).width + tracking * textElementStarts(text).length;
 }
 
 /**
@@ -390,7 +428,7 @@ function rebuildWhenFaceLoads(font: string): void {
   );
 }
 
-export function photonMonoAdvance(style: TypeStyleValue, typeScale = 1, faces: AppTheme = activeTheme): number {
+export function photonMonoAdvance(style: TypeStyleValue, typeScale: TypeScale = TypeScale.none, faces: AppTheme = activeTheme): number {
   const sample = '0000000000';
   const width = measurePhotonText(sample, { ...style, mono: true } as TypeStyleValue, typeScale, faces);
   return width > 0 ? width / sample.length : 0;
@@ -448,7 +486,10 @@ function measuringContext(): CanvasRenderingContext2D | null {
 }
 
 let activeTheme: AppTheme = photonTheme;
-let activeTypeScale = 1;
+/** A bridge's own type scale, for the length of its render (C# `VisualNodeComponent(typeScale:)`); null otherwise. */
+let activeTypeScale: TypeScale | null = null;
+/** The frame's answer, kept while the browser's factor is the same one, so a context reads one object. */
+let frameScale: TypeScale = TypeScale.none;
 
 /**
  * The theme the DOCUMENT declares, whose stylesheet sets the `:root` faces (#2300): the active theme as
@@ -527,7 +568,7 @@ export function rememberDensity(density: DensityValue): void {
   }
 }
 
-export function setPhotonTheme(theme: AppTheme, typeScale = 1): void {
+export function setPhotonTheme(theme: AppTheme, typeScale: TypeScale | null = null): void {
   activeTheme = theme;
   activeTypeScale = typeScale;
   documentTheme = theme;
@@ -538,46 +579,51 @@ export function setPhotonTheme(theme: AppTheme, typeScale = 1): void {
  * `VisualNodeComponent`): what its components and its lowering read, while the document's stays the one
  * `setPhotonTheme` set (#2300).
  */
-export function setAmbientTheme(theme: AppTheme, typeScale = 1): void {
+export function setAmbientTheme(theme: AppTheme, typeScale: TypeScale | null = null): void {
   activeTheme = theme;
   activeTypeScale = typeScale;
+}
+
+/** The type scale a bridge set for its render, or null where the frame's applies: what a bridge puts back when it ends. */
+export function getAmbientTypeScale(): TypeScale | null {
+  return activeTypeScale;
 }
 
 export function getPhotonTheme(): AppTheme {
   return activeTheme;
 }
 
-/** The active type scale — a page's context has to carry the SAME one its subtree is lowered with. */
-export function getPhotonTypeScale(): number {
-  return activeTypeScale;
+/**
+ * The active type scale — a page's context has to carry the SAME one its subtree is lowered with: a bridge's own
+ * for the length of its render, and otherwise the frame's, the browser's text size as `utils/type-scale.ts`
+ * reads it (1 until the page settles). The browser's is proportional, since `rem` is linear.
+ */
+export function getPhotonTypeScale(): TypeScale {
+  if (activeTypeScale) return activeTypeScale;
+  const factor = typeFactor();
+  if (frameScale.factor !== factor) frameScale = factor === 1 ? TypeScale.none : TypeScale.proportional(factor);
+  return frameScale;
 }
 
 /**
  * The context handed to shared components' `build(context)` (directly or via lowering expansion): the
  * frame every owner a lowering builds through is handed, with the router's route, which is the one the
- * server drew the page with (#1395).
+ * server drew the page with (#1395), and the frame's answer for less motion, false until the page settles
+ * (#499).
  */
 export function photonComponentContext(): ComponentContext {
-  return new ComponentContext(activeTheme, activeTypeScale, activeDensity, undefined, getCurrentRoute());
+  return new ComponentContext(
+    activeTheme, getPhotonTypeScale(), activeDensity, undefined, getCurrentRoute(), false, reducedMotion(), appMode());
 }
 
-/** The lowering context for the active theme — default Text color + component expansion context. */
+/**
+ * The lowering context for the active theme, which is a bridge's own for the length of its render: the default Text color
+ * and the component expansion context, at the page's density and route, as the server builds every bridge at the
+ * request's (#623).
+ */
 export function ambientLoweringContext(): LoweringContext {
   return {
     textPrimary: activeTheme.textPrimary,
     componentContext: photonComponentContext(),
-  };
-}
-
-/**
- * The lowering context for a bridge given its OWN theme: that theme's tokens at the page's density,
- * in the same ComponentContext the ambient one hands out. A bare `{ theme, typeScale }` carried no
- * density, so a stateful component it expanded drew Comfortable in a Compact page, where the server,
- * which builds every bridge at the request's density (#623), drew Compact.
- */
-export function themedLoweringContext(theme: AppTheme, typeScale = 1): LoweringContext {
-  return {
-    textPrimary: theme.textPrimary,
-    componentContext: new ComponentContext(theme, typeScale, activeDensity, undefined, getCurrentRoute()),
   };
 }

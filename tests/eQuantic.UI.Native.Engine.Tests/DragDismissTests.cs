@@ -92,7 +92,7 @@ public class DragDismissTests
     private static (PhotonHost Host, SheetPage Page, RealizeResult Frame) SettledSheet(ThemeMode mode = ThemeMode.Light)
     {
         var page = new SheetPage();
-        var host = new PhotonHost(page, PhotonTheme.Instance, mode, 360, 400);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.In(mode), 360, 400);
         host.RenderFrame(new DisplayListBuilder());
         var frame = host.RenderFrame(new DisplayListBuilder(), 1000);
         return (host, page, frame);

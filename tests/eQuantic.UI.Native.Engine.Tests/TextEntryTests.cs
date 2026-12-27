@@ -21,7 +21,7 @@ public class TextEntryTests
     private static (RealizeResult Frame, DrawCommand[] Commands) Render(VisualNode root, float w = 260, float h = 200)
     {
         var builder = new DisplayListBuilder();
-        var frame = PhotonRealizer.Realize(root, w, h, Theme, ThemeMode.Light, ContrastLevel.Standard, builder);
+        var frame = PhotonRealizer.Realize(root, w, h, Theme, TestSettings.Light, builder);
         return (frame, builder.Build().Commands.ToArray());
     }
 
@@ -39,7 +39,7 @@ public class TextEntryTests
     public void TextEntry_RendersValueBar_OrMutedPlaceholderBar()
     {
         var (_, withValue) = Render(new TextEntry("ana@equantic"));
-        var (_, empty) = Render(new TextEntry("") { Placeholder = "you@company.com" });
+        var (_, empty) = Render(new TextEntry("", placeholder: "you@company.com"));
 
         var valueBar = withValue.Single(c => c.Kind == DrawCommandKind.FillRRect);
         var placeholderBar = empty.Single(c => c.Kind == DrawCommandKind.FillRRect);
@@ -111,7 +111,7 @@ public class TextEntryTests
     {
         string? changed = null;
         var host = new PhotonHost(new SearchField("rio", value => changed = value),
-            Theme, ThemeMode.Light, 260, 40);
+            Theme, TestSettings.Light, 260, 40);
         var frame = host.RenderFrame(new DisplayListBuilder());
 
         var clear = frame.HitRegions.Single();
@@ -134,7 +134,7 @@ public class TextEntryTests
 
         using var backend = new ReferenceBackend();
         using var surface = backend.CreateSurface(280, 260);
-        var host = new PhotonHost(column, PhotonTheme.Instance, mode, 280, 260);
+        var host = new PhotonHost(column, PhotonTheme.Instance, TestSettings.In(mode), 280, 260);
         var builder = new DisplayListBuilder();
         host.RenderFrame(builder);
         backend.Render(builder.Build(), surface);

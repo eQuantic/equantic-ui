@@ -165,14 +165,14 @@ public class FormControlSlotsTests
         ExpectHeight("the compact search bar", new SearchField("harbour", _ => { }), 56);
         ExpectHeight("the compact chip", new Chip("Income", ChipKind.Filter, false, () => { }), 32);
         ExpectHeight("the compact small segmented button",
-            new SegmentedControl(["All", "Income"], 0, _ => { }) { Size = SizeVariant.Small }, 40);
+            new SegmentedControl(["All", "Income"], 0, _ => { }, size: SizeVariant.Small), 40);
 
         missing.Should().BeEmpty("Material 3 does not shrink these controls for a dense layout or a size");
     }
 
-    /// <summary>Every glyph a slot sizes is held to the §07 whitelist, which an icon enforces by throwing:
-    /// a Material 3 size off it (the chip's 18) turned the control into its boundary's error panel. Each
-    /// control that draws a slot-sized glyph is built under both themes and must not fall back.</summary>
+    /// <summary>Every glyph a slot sizes reaches an icon, which refuses what is no size by throwing, and a control
+    /// that handed it one turned into its boundary's error panel. Each control that draws a slot-sized glyph is built
+    /// under both themes and must not fall back.</summary>
     [Fact]
     public void EveryGlyphASlotSizes_BuildsUnderBothThemes()
     {
@@ -191,13 +191,13 @@ public class FormControlSlotsTests
         foreach (var theme in new IAppTheme[] { Photon, MaterialTheme.Instance })
         {
             var broken = glyphs.Where(node => FellBack(node, theme)).Select(node => node.GetType().Name).ToList();
-            broken.Should().BeEmpty($"every slot-sized glyph is on the §07 whitelist under {theme.GetType().Name}");
+            broken.Should().BeEmpty($"every slot-sized glyph is a size under {theme.GetType().Name}");
         }
     }
 
     private static bool FellBack(VisualNode node, IAppTheme theme)
     {
-        var result = PhotonRealizer.Realize(node, 400, 400, theme, ThemeMode.Light, ContrastLevel.Standard, new DisplayListBuilder());
+        var result = PhotonRealizer.Realize(node, 400, 400, theme, TestSettings.Light, new DisplayListBuilder());
         return Any(result.Root, n => n.Source is Text { Content: var content }
             && (content.Contains("could not be displayed", StringComparison.Ordinal)
                 || content.Contains("failed to render", StringComparison.Ordinal)));
@@ -215,7 +215,7 @@ public class FormControlSlotsTests
 
     private static List<Rect> Boxes(VisualNode node, IAppTheme theme, Density density)
     {
-        var result = PhotonRealizer.Realize(node, 400, 400, theme, ThemeMode.Light, ContrastLevel.Standard, new DisplayListBuilder(),
+        var result = PhotonRealizer.Realize(node, 400, 400, theme, TestSettings.Light, new DisplayListBuilder(),
             density: density);
         var found = new List<Rect>();
         Walk(result.Root, found);

@@ -44,17 +44,20 @@ public class BinaryExpressionStrategy : IExpressionIrStrategy
         // operator as a static method and the call site has to reach it. Left alone, `a + b` on two
         // objects concatenated their toString()s — wrong output, nothing to see, no error.
         //
-        // …and a FRAMEWORK operator the runtime ships no twin for falls out of that branch into
+        // …and a FRAMEWORK operator the runtime ships no twin for would fall out of that branch into
         // JavaScript's own `+`, which is the silent half of the same defect: two objects concatenate,
         // an object times a number is NaN, and the page compiled. A framework value whose twin IS a
         // primitive (SizeValue, Index) passes through correctly and is not fenced; one whose twin is an
-        // object says so with [ServerOnly]. The one lowering every user-defined operator goes through
+        // object carries the operator as a static, as an emitted twin does (`Space.opMultiply`), or says
+        // it stays on the server with [ServerOnly] (`Point`'s). The one lowering every user-defined operator goes through
         // asks the fence of both, and answers a refused one as nothing, never as the native operator.
         //
         // The bound tree says which operator applies and whether C# LIFTS it, over two nullable values
         // (#948): the static then runs only over two values, and an absent one answers as C#'s lift does.
         // It was handed the null itself, and threw reading a member of it.
         var bound = context.SemanticHelper.GetOperation(binary) as IBinaryOperation;
+        if (bound is { OperatorKind: BinaryOperatorKind.ConditionalAnd or BinaryOperatorKind.ConditionalOr, OperatorMethod: { } logicalMethod })
+            return UserDefinedOperators.Conditional(logicalMethod, op, leftIr, rightIr, bound.IsLifted, context);
         if (bound is { OperatorMethod: { MethodKind: MethodKind.UserDefinedOperator, IsImplicitlyDeclared: false } operatorMethod }
             && UserDefinedOperators.Binary(operatorMethod, op, leftIr, rightIr, bound.IsLifted, context) is { } userDefined)
             return userDefined;

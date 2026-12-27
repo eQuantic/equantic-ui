@@ -58,12 +58,15 @@ internal static class PhotonContentView
     private static PerformKeyEquivalent? _performKeyEquivalent;
     private static IntPtr _superSetFrameSize;
     private static IntPtr _superKeyDown;
+    private static VoidDelegate? _appearanceChanged;
+    private static IntPtr _superAppearanceChanged;
     private static Action<float, float>? _onResized;
 
-    /// <summary>What runs for a key press: the key's name in DOM spelling, its modifiers, and the
-    /// text the platform composed (empty for a key that produces none). Answering false lets the
+    /// <summary>What runs for a key press: the key's name in DOM spelling, its modifiers, the
+    /// text the platform composed (empty for a key that produces none), and the key ⌥ changed the
+    /// character of (<see cref="MacKeys.UnmodifiedOf"/>). Answering false lets the
     /// event go back to AppKit, which is what makes ⌘Q still quit.</summary>
-    internal static Func<string, Primitives.KeyModifiers, string, bool>? OnKey { get; set; }
+    internal static Func<string, Primitives.KeyModifiers, string, string?, bool>? OnKey { get; set; }
 
     /// <summary>A key offered to the app BEFORE the input context while a text target holds the caret and
     /// nothing is being composed, as a browser's <c>keydown</c> precedes its text and as the Windows, iOS and
@@ -104,6 +107,11 @@ internal static class PhotonContentView
         set => _onResized = value;
     }
 
+    /// <summary>What runs when AppKit tells the view its effective appearance changed (#1382): the system's light or
+    /// dark, or the app's own appearance assigned. AppKit tells it once more when the window attaches the view, before
+    /// anything is set here. Set by <see cref="MacSettingsObserver"/> for as long as a window follows the system.</summary>
+    internal static Action? OnAppearanceChanged { get; set; }
+
     /// <summary>The class, created once.</summary>
     internal static IntPtr Register()
     {
@@ -117,6 +125,14 @@ internal static class PhotonContentView
         _override = OnSetFrameSize;
         // v@:{CGSize=dd} — returns void, takes self, the selector, and a struct of two doubles.
         class_addMethod(_cls, selector, Marshal.GetFunctionPointerForDelegate(_override), "v@:{CGSize=dd}");
+
+        // The appearance (#1382): Apple's documented hook for a view, called on a real change of the effective
+        // appearance and once at the window's attach. Key-value observing NSApp.effectiveAppearance was measured to
+        // fire on every assignment, the same value included, and once with no change at all (the change's design, D1).
+        var appearanceSelector = sel_registerName("viewDidChangeEffectiveAppearance");
+        _superAppearanceChanged = method_getImplementation(class_getInstanceMethod(super, appearanceSelector));
+        _appearanceChanged = OnViewDidChangeEffectiveAppearance;
+        class_addMethod(_cls, appearanceSelector, Marshal.GetFunctionPointerForDelegate(_appearanceChanged), "v@:");
 
         // A view that does not say YES here is never asked for a key press at all — this one line is
         // the difference between a window with a keyboard and a window without one.
@@ -223,10 +239,13 @@ internal static class PhotonContentView
     private static bool OnPerformKeyEquivalent(IntPtr self, IntPtr selector, IntPtr @event)
     {
         if (SendUShort(@event, Sel("keyCode")) != EscapeKeyCode) return false;
-        return OnKey?.Invoke("Escape", Primitives.KeyModifiers.None, "") == true;
+        return OnKey?.Invoke("Escape", Primitives.KeyModifiers.None, "", null) == true;
     }
 
     private const ushort EscapeKeyCode = 53;
+
+    /// <summary>AppKit's <c>NSEventModifierFlagCommand</c>.</summary>
+    private const IntPtr CommandFlag = 1 << 20;
 
     private static void OnKeyDown(IntPtr self, IntPtr selector, IntPtr @event)
     {
@@ -234,7 +253,11 @@ internal static class PhotonContentView
 
         var text = FromNSString(Send(@event, Sel("characters"))) ?? "";
         var keyCode = SendUShort(@event, Sel("keyCode"));
-        var name = MacKeys.NameOf(keyCode, text);
+        var name = MacKeys.NameOf(keyCode, MacKeys.CharacterOf(text,
+            FromNSString(Send(@event, Sel("charactersIgnoringModifiers"))) ?? ""));
+        var unmodified = MacKeys.UnmodifiedOf(keyCode, modifiers, name,
+            FromNSString(Send(@event, Sel("charactersByApplyingModifiers:"), IntPtr.Zero)) ?? "",
+            FromNSString(Send(@event, Sel("charactersByApplyingModifiers:"), CommandFlag)) ?? "");
 
         // While a field holds the caret, the PLATFORM interprets the key: a dead key marks, "´"
         // then "a" arrives as one committed "á", and a CJK method composes over many keystrokes.
@@ -257,7 +280,7 @@ internal static class PhotonContentView
         // A key the app claims stops here. Anything else goes back to AppKit — the menu bar's
         // shortcuts, ⌘Q, the window chrome — because swallowing every key would break the app's
         // own frame around it.
-        if (OnKey?.Invoke(name, modifiers, TypedText(text, modifiers)) == true) return;
+        if (OnKey?.Invoke(name, modifiers, TypedText(text, modifiers), unmodified) == true) return;
         Marshal.GetDelegateForFunctionPointer<KeyDown>(_superKeyDown)(self, selector, @event);
     }
 
@@ -330,7 +353,7 @@ internal static class PhotonContentView
             "moveToEndOfDocument:" => ("End", Primitives.KeyModifiers.Command),
             _ => ("", Primitives.KeyModifiers.None),
         };
-        if (key.Length > 0) OnKey?.Invoke(key, modifiers, "");
+        if (key.Length > 0) OnKey?.Invoke(key, modifiers, "", null);
     }
 
     /// <summary>
@@ -348,6 +371,16 @@ internal static class PhotonContentView
     }
 
     private static IntPtr _cls;
+
+    private static void OnViewDidChangeEffectiveAppearance(IntPtr self, IntPtr selector)
+    {
+        if (_superAppearanceChanged != IntPtr.Zero)
+            Marshal.GetDelegateForFunctionPointer<VoidDelegate>(_superAppearanceChanged)(self, selector);
+        // AppKit calls this: an exception that left it would end the process with a native stack that names nothing.
+        // The workspace's door to the same reaction says it the same way (MacNotificationObservers).
+        try { OnAppearanceChanged?.Invoke(); }
+        catch (Exception exception) { Console.Error.WriteLine($"[photon] a listener of the person's settings threw: {exception}"); }
+    }
 
     private static void OnSetFrameSize(IntPtr self, IntPtr selector, CGSize size)
     {

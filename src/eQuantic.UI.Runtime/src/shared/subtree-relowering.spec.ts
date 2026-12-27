@@ -11,7 +11,8 @@ import { activeShortcuts } from '../dom/shortcuts';
 import { componentLowerings } from './lowered-records';
 import { RenderManager } from '../dom/renderer';
 import type { HtmlNode } from '../core/types';
-import { Anchored, Column, Flexible, Overlay, Presence, Pressable, Row, Shortcut, Text } from './vocabulary';
+import { Overlay } from './overlay-nodes';
+import { Anchored, Column, Flexible, Presence, Pressable, Row, Shortcut, Text } from './vocabulary';
 import type { VisualNodeValue } from './nodes';
 
 const nextFrame = () =>
@@ -47,9 +48,7 @@ class Counter extends StatefulComponent {
   }
 
   build(): VisualNodeValue {
-    return new Pressable(new Text(`${this.label}: ${this.count}`, 'label'), () => this.setState(() => this.count++), {
-      label: `bump ${this.label}`,
-    }) as unknown as VisualNodeValue;
+    return new Pressable(new Text(`${this.label}: ${this.count}`, 'label'), () => this.setState(() => this.count++), `bump ${this.label}`) as unknown as VisualNodeValue;
   }
 }
 
@@ -353,10 +352,8 @@ class Closer extends StatefulComponent {
   open = true;
 
   build(): VisualNodeValue {
-    const anchor = new Pressable(new Text('closer', 'label'), () => this.setState(() => (this.open = false)), {
-      label: 'close',
-    });
-    return new Anchored(anchor, new Counter('panel'), { open: this.open }) as unknown as VisualNodeValue;
+    const anchor = new Pressable(new Text('closer', 'label'), () => this.setState(() => (this.open = false)), 'close');
+    return new Anchored(anchor, new Counter('panel'), 'bottomStart', null, 4, this.open) as unknown as VisualNodeValue;
   }
 }
 
@@ -368,7 +365,7 @@ class Closer extends StatefulComponent {
  */
 describe('a patch leaves the layers it did not draw', () => {
   it('keeps an open overlay outside the component it lowered mounted, and live', async () => {
-    const page = new Page(() => column(new Counter('a'), new Overlay(new Counter('b'), { modal: false })));
+    const page = new Page(() => column(new Counter('a'), new Overlay(new Counter('b'), false)));
     mount(page);
     await nextFrame();
 
@@ -383,7 +380,7 @@ describe('a patch leaves the layers it did not draw', () => {
   });
 
   it('keeps an open anchored panel outside the component it lowered mounted, and live', async () => {
-    const anchored = () => new Anchored(new Text('anchor', 'label'), new Counter('c'), { open: true });
+    const anchored = () => new Anchored(new Text('anchor', 'label'), new Counter('c'), 'bottomStart', null, 4, true);
     const page = new Page(() => column(new Counter('a'), anchored()));
     mount(page);
     await nextFrame();

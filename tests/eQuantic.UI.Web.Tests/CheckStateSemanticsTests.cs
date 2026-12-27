@@ -72,7 +72,7 @@ public class CheckStateSemanticsTests
     [Fact]
     public void AnIndeterminateCheckboxIsMixed()
     {
-        Announced(new Checkbox(false, () => { }, "Select all") { Indeterminate = true })
+        Announced(new Checkbox(false, () => { }, "Select all", indeterminate: true))
             .Checked.Should().Be(SemanticCheck.Mixed);
     }
 
@@ -112,8 +112,8 @@ public class CheckStateSemanticsTests
         // A plain Pressable lowers to a bare <button> with no role attribute, so these are found
         // by tag rather than through ControlOf.
         HtmlNode ButtonOf(VisualNode node) => Walk(Render(node)).Single(c => c.Tag == "button");
-        var closed = ButtonOf(new Pressable(new Text("More", TypeRole.Label), () => { }) { Expanded = false });
-        var open = ButtonOf(new Pressable(new Text("More", TypeRole.Label), () => { }) { Expanded = true });
+        var closed = ButtonOf(new Pressable(new Text("More", TypeRole.Label), () => { }, expanded: false));
+        var open = ButtonOf(new Pressable(new Text("More", TypeRole.Label), () => { }, expanded: true));
         var plain = ButtonOf(new Pressable(new Text("Save", TypeRole.Label), () => { }));
 
         closed.Attributes["aria-expanded"].Should().Be("false");
@@ -175,10 +175,10 @@ public class CheckStateSemanticsTests
         plain.Attributes["role"].Should().Be("dialog");
     }
 
-    /// <summary>§10 initial focus: the SAFE action carries the marker the trap prefers — Enter
-    /// pressed on reflex cancels instead of destroying. Exactly one button gets it.</summary>
+    /// <summary>§10 initial focus: the SAFE action is the one that asks for the focus, so Enter pressed on
+    /// reflex cancels instead of destroying. Exactly one button does.</summary>
     [Fact]
-    public void TheSafeActionCarriesTheInitialFocusMarker()
+    public void TheSafeActionStandsInTheFocusNodeThatAsksForIt()
     {
         var html = Render(new Dialog("Delete draft?", "This cannot be undone.",
         [
@@ -186,9 +186,23 @@ public class CheckStateSemanticsTests
             new DialogAction("Delete", Variant: Variant.Destructive),
         ]));
 
-        var marked = Walk(html).Where(node => node.Attributes.ContainsKey("data-eq-initial-focus")).ToList();
-        marked.Should().ContainSingle();
-        Walk(marked[0]).Select(node => node.TextContent).Should().Contain("Cancel");
+        var asking = Walk(html).Where(node => node.Attributes.ContainsKey("data-eq-focus")).ToList();
+        asking.Should().ContainSingle();
+        Walk(asking[0]).Select(node => node.TextContent).Should().Contain("Cancel");
+    }
+
+    /// <summary>In the flow there is no layer to start: a page that shows a dialog keeps its own focus.</summary>
+    [Fact]
+    public void ADialogInTheFlow_AsksForNoFocus()
+    {
+        var html = Render(new InFlow(new Dialog("Delete draft?", "This cannot be undone.",
+        [
+            new DialogAction("Cancel", Variant: Variant.Ghost),
+            new DialogAction("Delete", Variant: Variant.Destructive),
+        ])));
+
+        Walk(html).Where(node => node.Attributes.ContainsKey("data-eq-focus")).Should().BeEmpty();
+        Walk(html).Select(node => node.TextContent).Should().Contain("Cancel");
     }
 
     /// <summary>
@@ -254,16 +268,16 @@ public class CheckStateSemanticsTests
     public void AFieldThatAnchorsAListbox_IsTheComboboxInItsTextControl()
     {
         var panel = new Column(gap: 0);
-        panel.Add(new Pressable(new Text("Ledger", TypeRole.Label), () => { }) { Role = PressableRole.Option });
-        panel.Add(new Pressable(new Text("Balance", TypeRole.Label), () => { }) { Role = PressableRole.Option, Selected = true });
-        var field = new Box(new BoxStyle { Width = SizeValue.Fill }, new TextEntry("@") { Label = "Go to" });
+        panel.Add(new Pressable(new Text("Ledger", TypeRole.Label), () => { }, role: PressableRole.Option));
+        panel.Add(new Pressable(new Text("Balance", TypeRole.Label), () => { },
+            role: PressableRole.Option,
+            selected: true));
+        var field = new Box(new BoxStyle { Width = SizeValue.Fill }, new TextEntry("@", label: "Go to"));
 
-        var nodes = Walk(Render(new Anchored(field, panel)
-        {
-            Open = true,
-            PanelRole = AnchorPanelRole.Listbox,
-            ActiveIndex = 1,
-        })).ToList();
+        var nodes = Walk(Render(new Anchored(field, panel,
+            open: true,
+            panelRole: AnchorPanelRole.Listbox,
+            activeIndex: 1))).ToList();
 
         var combobox = nodes.Single(node => node.Attributes.GetValueOrDefault("role") == "combobox");
         var listbox = nodes.Single(node => node.Attributes.GetValueOrDefault("role") == "listbox");
@@ -272,7 +286,7 @@ public class CheckStateSemanticsTests
         combobox.Attributes["aria-controls"].Should().Be(listbox.Attributes["id"]);
         combobox.Attributes["aria-activedescendant"].Should().Be($"{listbox.Attributes["id"]}-1");
         combobox.Attributes["aria-expanded"].Should().Be("true", "a combobox says whether its list shows (Copilot on #1091)");
-        Walk(Render(new Anchored(field, panel) { PanelRole = AnchorPanelRole.Listbox }))
+        Walk(Render(new Anchored(field, panel, panelRole: AnchorPanelRole.Listbox)))
             .Single(node => node.Attributes.GetValueOrDefault("role") == "combobox")
             .Attributes["aria-expanded"].Should().Be("false");
     }

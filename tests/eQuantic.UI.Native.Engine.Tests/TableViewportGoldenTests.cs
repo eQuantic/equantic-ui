@@ -27,11 +27,7 @@ public class TableViewportGoldenTests
             BorderColor = PhotonTheme.Instance.FocusRing,
             Width = SizeValue.Fill,
             Height = SizeValue.Fill,
-        }), mark: true)
-        {
-            Rows = 5,
-            Columns = 2,
-        };
+        }), mark: true, rows: 5, columns: 2);
         var table = new TableView(rows, columns, (row, column) =>
         {
             var pinned = row == 0 || column == 0;
@@ -52,10 +48,9 @@ public class TableViewportGoldenTests
             Marks = [outline],
             Request = new TableScrollRequest(1) { Offset = new TableOffset(40, 42) },
         };
-        var host = new PhotonHost(table, PhotonTheme.Instance, mode, 460, 260)
+        var host = new PhotonHost(table, PhotonTheme.Instance, TestSettings.In(mode) with { ReducedMotion = true }, 460, 260)
         {
             SmoothScroll = false,
-            ReducedMotion = true,
         };
         for (var t = 0; t < 4; t++) host.RenderFrame(new DisplayListBuilder(), t * 16);
         return host;

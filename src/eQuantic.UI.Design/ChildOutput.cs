@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Text;
 
 namespace eQuantic.UI.Design;
 
@@ -12,13 +13,28 @@ namespace eQuantic.UI.Design;
 internal static class ChildOutput
 {
     /// <summary>Waits for <paramref name="child"/>, which started with both streams redirected, and what it
-    /// wrote. <c>Ended</c> is false when the deadline came first, with what it wrote until then.</summary>
+    /// wrote. <c>Ended</c> is false when the deadline came first, with what it wrote until then. What it wrote is kept up
+    /// to <see cref="Kept"/> characters a stream and read to the end all the same: the page is somebody's code, and what
+    /// it prints is not the engine's memory to give.</summary>
     internal static (bool Ended, string Output, string Error) Read(Process child, TimeSpan deadline)
     {
-        var output = child.StandardOutput.ReadToEndAsync();
-        var error = child.StandardError.ReadToEndAsync();
+        var output = Drained(child.StandardOutput);
+        var error = Drained(child.StandardError);
         var ended = Task.WhenAll(output, error, child.WaitForExitAsync()).Wait(deadline);
         return (ended, Finished(output), Finished(error));
+    }
+
+    /// <summary>The characters kept of each stream: more than any reason or status the renderer writes.</summary>
+    internal const int Kept = 1024 * 1024;
+
+    private static async Task<string> Drained(StreamReader stream)
+    {
+        var kept = new StringBuilder();
+        var buffer = new char[8192];
+        int read;
+        while ((read = await stream.ReadAsync(buffer).ConfigureAwait(false)) > 0)
+            kept.Append(buffer, 0, Math.Min(read, Kept - kept.Length));
+        return kept.ToString();
     }
 
     private static string Finished(Task<string> stream) => stream.IsCompletedSuccessfully ? stream.Result : "";

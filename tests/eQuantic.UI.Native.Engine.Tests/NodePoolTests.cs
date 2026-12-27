@@ -38,7 +38,7 @@ public class NodePoolTests
     [Fact]
     public void RecyclingHost_FeedsTheReplacedFrame_IntoTheNext()
     {
-        var host = new PhotonHost(new Page(), PhotonTheme.Instance, ThemeMode.Light, 400, 500)
+        var host = new PhotonHost(new Page(), PhotonTheme.Instance, TestSettings.Light, 400, 500)
         {
             RecycleFrames = true,
         };
@@ -64,7 +64,7 @@ public class NodePoolTests
     [Fact]
     public void RecyclingHost_FillsTheFrameBeforeLastsRegionLists_NeverTheLiveOnes()
     {
-        var host = new PhotonHost(new Page(), PhotonTheme.Instance, ThemeMode.Light, 400, 500) { RecycleFrames = true };
+        var host = new PhotonHost(new Page(), PhotonTheme.Instance, TestSettings.Light, 400, 500) { RecycleFrames = true };
 
         var first = host.RenderFrame(new DisplayListBuilder());
         var second = host.RenderFrame(new DisplayListBuilder(), 16);
@@ -83,7 +83,7 @@ public class NodePoolTests
     [Fact]
     public void DefaultHost_NeverReusesARetainedFramesRegionLists()
     {
-        var host = new PhotonHost(new Page(), PhotonTheme.Instance, ThemeMode.Light, 400, 500);
+        var host = new PhotonHost(new Page(), PhotonTheme.Instance, TestSettings.Light, 400, 500);
 
         var first = host.RenderFrame(new DisplayListBuilder());
         host.RenderFrame(new DisplayListBuilder(), 16);
@@ -116,7 +116,7 @@ public class NodePoolTests
     public void RecyclingHost_APressManyFramesIn_RunsTheControlItLandsOn()
     {
         var counters = new Counters();
-        var host = new PhotonHost(counters, PhotonTheme.Instance, ThemeMode.Light, 400, 500) { RecycleFrames = true };
+        var host = new PhotonHost(counters, PhotonTheme.Instance, TestSettings.Light, 400, 500) { RecycleFrames = true };
         host.RenderFrame(new DisplayListBuilder());
 
         var at = 0f;
@@ -157,7 +157,7 @@ public class NodePoolTests
     public void RecyclingHost_AFrameWithNoListener_RecordsNoPointerTarget_AfterOneThatHadOne()
     {
         var page = new SometimesListening();
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 400, 500) { RecycleFrames = true };
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 400, 500) { RecycleFrames = true };
 
         var first = host.RenderFrame(new DisplayListBuilder());
         first.PointerTargets.Should().NotBeEmpty("the first frame has a listener");
@@ -172,7 +172,7 @@ public class NodePoolTests
     [Fact]
     public void DefaultHost_NeverTouchesARetainedFrame()
     {
-        var host = new PhotonHost(new Page(), PhotonTheme.Instance, ThemeMode.Light, 400, 500);
+        var host = new PhotonHost(new Page(), PhotonTheme.Instance, TestSettings.Light, 400, 500);
 
         var retained = host.RenderFrame(new DisplayListBuilder());
         var rootChildren = retained.Root.Children.Count;

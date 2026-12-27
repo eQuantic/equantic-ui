@@ -1,3 +1,5 @@
+using eQuantic.UI.Primitives;
+
 namespace eQuantic.UI.Code;
 
 /// <summary>
@@ -10,6 +12,7 @@ namespace eQuantic.UI.Code;
 /// case, and it is why the state exists at all.
 /// </para>
 /// </summary>
+[NotAService]
 public interface ICodeLanguage
 {
     /// <summary>What this language is called, for a picker or a caption.</summary>

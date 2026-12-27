@@ -1,8 +1,8 @@
 using System.Globalization;
+using eQuantic.Samples;
 using eQuantic.UI.Components;
 using eQuantic.UI.Primitives;
 using eQuantic.UI.Sheet;
-using eQuantic.UI.Sheet.Formulas;
 using eQuantic.UI.Charts;
 
 namespace eQuantic.Studio;
@@ -30,6 +30,8 @@ public enum GallerySection
     Device = 14,
     Culture = 15,
     Layout = 16,
+    FieldGuide = 17,
+    SpecimenWall = 18,
 }
 
 /// <summary>
@@ -67,6 +69,8 @@ public static partial class Gallery
         GallerySection.Week => "Week",
         GallerySection.Culture => "Language",
         GallerySection.Layout => "Custom layout",
+        GallerySection.FieldGuide => "Field guide",
+        GallerySection.SpecimenWall => "Specimen wall",
         _ => "Device",
     };
 
@@ -80,7 +84,7 @@ public static partial class Gallery
             or GallerySection.Board or GallerySection.Week => "Data display",
         GallerySection.Navigation => "Navigation",
         GallerySection.Feedback or GallerySection.Overlays => "Feedback",
-        GallerySection.Layout => "Layout",
+        GallerySection.Layout or GallerySection.FieldGuide or GallerySection.SpecimenWall => "Layout",
         _ => "Device",   // Language belongs here too: what the MACHINE says, taken as a service.
     };
 
@@ -126,6 +130,10 @@ public static partial class Gallery
             "Two cultures in one window: resx strings and .NET formats, switched without a reload.",
         GallerySection.Layout =>
             "Children laid out by a delegate written in C#: a masonry grid and a radial menu, the web's own layout too.",
+        GallerySection.FieldGuide =>
+            "A bar that collapses into a pinned toolbar and sections whose headers pin under it: one file, the web's /field-guide too.",
+        GallerySection.SpecimenWall =>
+            "A list and then a wall of six hundred plates that builds only the rows in view, its columns counted from a maximum width: one file, the web's /specimen-wall too.",
         _ => "What the DEVICE can do, taken through a constructor like any other dependency.",
     };
 
@@ -147,6 +155,8 @@ public static partial class Gallery
         GallerySection.Week => Icons.Table,
         GallerySection.Culture => Icons.Mail,
         GallerySection.Layout => Icons.Table,
+        GallerySection.FieldGuide => Icons.Menu,
+        GallerySection.SpecimenWall => Icons.Table,
         _ => Icons.Person,
     };
 
@@ -169,6 +179,8 @@ public static partial class Gallery
         GallerySection.Week => 2,
         GallerySection.Culture => 2,
         GallerySection.Layout => 2,
+        GallerySection.FieldGuide => 2,
+        GallerySection.SpecimenWall => 2,
         _ => 6,
     };
 
@@ -192,6 +204,8 @@ public static partial class Gallery
         GallerySection.Week => Week(theme, state, mutate),
         GallerySection.Culture => Culture(theme, state),
         GallerySection.Layout => CustomLayouts(theme),
+        GallerySection.FieldGuide => FieldGuideSection(theme),
+        GallerySection.SpecimenWall => SpecimenWallSection(theme),
         _ => Device(theme, state, mutate),
     };
 
@@ -347,12 +361,7 @@ public static partial class Gallery
         // Stepper and Slider share the last cell, as they do in the handoff.
         var bounded = new Row(gap: Space.S4) { Width = SizeValue.Fill, Cross = CrossAlign.End };
         bounded.Add(Labelled(theme,
-            new Stepper(state.Quantity, v => mutate(() => state.Quantity = v))
-            {
-                Min = 1,
-                Max = 9,
-                Label = "Quantity",
-            },
+            new Stepper(state.Quantity, v => mutate(() => state.Quantity = v), min: 1, max: 9, label: "Quantity"),
             "Stepper"));
         bounded.Add(new Flexible(Labelled(theme,
             new Slider(state.Budget, v => mutate(() => state.Budget = v))
@@ -373,8 +382,8 @@ public static partial class Gallery
         boxes.Add(new Checkbox(state.Agreed, () => mutate(() => state.Agreed = !state.Agreed),
             "Checked"));
         boxes.Add(new Checkbox(false, () => mutate(() => { }), "Unchecked"));
-        boxes.Add(new Checkbox(false, null, "Indeterminate") { Indeterminate = true });
-        boxes.Add(new Checkbox(false, null, "Disabled") { Disabled = true });
+        boxes.Add(new Checkbox(false, null, "Indeterminate", indeterminate: true));
+        boxes.Add(new Checkbox(false, null, "Disabled", disabled: true));
 
         var exclusive = new Column(gap: Space.S3) { Cross = CrossAlign.Start };
         exclusive.Add(new RadioGroup(["Selected", "Option B", "Option C"], state.Choice,
@@ -395,11 +404,9 @@ public static partial class Gallery
         toggles.Add(off);
 
         toggles.Add(new SegmentedControl(["1M", "6M", "1Y"], state.Filter,
-            i => mutate(() => state.Filter = i))
-        {
-            Size = SizeVariant.Small,
-            Stretch = false,
-        });
+            i => mutate(() => state.Filter = i),
+            size: SizeVariant.Small,
+            stretch: false));
 
         var row = new Row(gap: 0) { Width = SizeValue.Fill, Cross = CrossAlign.Start };
         row.Add(boxes);
@@ -417,22 +424,19 @@ public static partial class Gallery
         var people = new Row(gap: Space.S2) { Cross = CrossAlign.Center };
         people.Add(new Avatar("AB", SizeVariant.Small, "Ana Beatriz"));
         people.Add(new Avatar("AB", SizeVariant.Medium, "Ana Beatriz"));
-        people.Add(new Avatar("AB", SizeVariant.Large, "Ana Beatriz")
-        {
-            Status = PresenceStatus.Online,
-        });
+        people.Add(new Avatar("AB", SizeVariant.Large, "Ana Beatriz", status: PresenceStatus.Online));
         people.Add(new Avatar("AB", SizeVariant.XLarge, "Ana Beatriz"));
         var identity = Labelled(theme, people,
             $"Avatar {Sizing.Avatar(SizeVariant.Small):0}/{Sizing.Avatar(SizeVariant.Medium):0}"
             + $"/{Sizing.Avatar(SizeVariant.Large):0}/{Sizing.Avatar(SizeVariant.XLarge):0} · with presence");
 
         var badges = new Row(gap: Space.S2) { Cross = CrossAlign.Center, Wrap = true };
-        badges.Add(new Chip("Beta", ChipKind.Tag) { Variant = Variant.Primary });
-        badges.Add(new Chip("Paid", ChipKind.Tag) { Variant = Variant.Success });
-        badges.Add(new Chip("Pending", ChipKind.Tag) { Variant = Variant.Warning });
-        badges.Add(new Chip("Failed", ChipKind.Tag) { Variant = Variant.Destructive });
+        badges.Add(new Chip("Beta", ChipKind.Tag, variant: Variant.Primary));
+        badges.Add(new Chip("Paid", ChipKind.Tag, variant: Variant.Success));
+        badges.Add(new Chip("Pending", ChipKind.Tag, variant: Variant.Warning));
+        badges.Add(new Chip("Failed", ChipKind.Tag, variant: Variant.Destructive));
         badges.Add(new Badge(12));
-        badges.Add(new Badge { Dot = true });
+        badges.Add(new Badge(dot: true));
         var status = Labelled(theme, badges, "Tag · tonal status · Badge count · Badge dot");
 
         var chips = new Row(gap: Space.S2) { Cross = CrossAlign.Center, Wrap = true };
@@ -474,7 +478,7 @@ public static partial class Gallery
         });
 
         var delta = new Row(gap: Space.S2) { Cross = CrossAlign.Center };
-        delta.Add(new Chip("+12%", ChipKind.Tag) { Variant = Variant.Success });
+        delta.Add(new Chip("+12%", ChipKind.Tag, variant: Variant.Success));
         delta.Add(new Text("vs March", TypeRole.Caption, theme.TextMuted, maxLines: 1));
 
         var figures = new Column(gap: Space.S1) { Width = SizeValue.Fill };
@@ -495,21 +499,15 @@ public static partial class Gallery
         var stat = new eQuantic.UI.Components.Card(cardBody) { Width = SizeValue.Fill };
 
         var rows = new List([
-            new ListItem("Wi-Fi", onPressed: () => { })
-            {
-                Leading = new Icon(Icons.Info, IconSize.Md, theme.TextSecondary),
-                Trailing = new Icon(Icons.ChevronRight, IconSize.Sm, theme.TextMuted),
-            },
-            new ListItem("Marcos Ribeiro", "Invoice #0311 — paid", onPressed: () => { })
-            {
-                Leading = new Avatar("MR", SizeVariant.Medium, "Marcos Ribeiro"),
-                Trailing = new Text("09:12", TypeRole.Caption, theme.TextMuted, maxLines: 1),
-            },
-            new ListItem("Notifications", "Push, email and in-app alerts")
-            {
-                Leading = new Icon(Icons.Notifications, IconSize.Md, theme.TextSecondary),
-                Trailing = new Switch(true, () => { }),
-            },
+            new ListItem("Wi-Fi", onPressed: () => { },
+                leading: new Icon(Icons.Info, IconSize.Md, theme.TextSecondary),
+                trailing: new Icon(Icons.ChevronRight, IconSize.Sm, theme.TextMuted)),
+            new ListItem("Marcos Ribeiro", "Invoice #0311 — paid", onPressed: () => { },
+                leading: new Avatar("MR", SizeVariant.Medium, "Marcos Ribeiro"),
+                trailing: new Text("09:12", TypeRole.Caption, theme.TextMuted, maxLines: 1)),
+            new ListItem("Notifications", "Push, email and in-app alerts",
+                leading: new Icon(Icons.Notifications, IconSize.Md, theme.TextSecondary),
+                trailing: new Switch(true, () => { })),
         ]);
         var listCard = new eQuantic.UI.Components.Card(rows, CardKind.Outlined)
         {
@@ -609,20 +607,16 @@ public static partial class Gallery
         // compared at a glance (each is background + on-background from the SAME variant).
         var banners = Column(Space.S3);
         banners.Add(new Banner(Variant.Info, "Statement ready",
-            "Your April statement is available for download.")
-        {
-            OnDismiss = () => { },
-        });
+            "Your April statement is available for download.",
+            onDismiss: () => { }));
         banners.Add(new Banner(Variant.Success, "Transfer completed",
             "R$ 1.200,00 sent to Marcos Ribeiro."));
         banners.Add(new Banner(Variant.Warning, "Limit almost reached",
-            "You have used 92% of this month's transfer limit.")
-        {
-            PrimaryAction = new Button("Raise limit", Variant.Link, SizeVariant.Small)
+            "You have used 92% of this month's transfer limit.",
+            primaryAction: new Button("Raise limit", Variant.Link, SizeVariant.Small)
             {
                 OnPressed = () => { },
-            },
-        });
+            }));
         banners.Add(new Banner(Variant.Destructive, "Payment failed",
             "The card issuer declined this charge. Try another card."));
 
@@ -637,13 +631,11 @@ public static partial class Gallery
             "Toast · inverse surface, docks bottom-trailing, leaves on its own", 240);
 
         var empty = new EmptyState(new Icon(Icons.Search), "No transactions yet",
-            "They will appear here once you transfer.")
-        {
-            Action = new Button("New transfer", Variant.Primary, SizeVariant.Small)
+            "They will appear here once you transfer.",
+            action: new Button("New transfer", Variant.Primary, SizeVariant.Small)
             {
                 OnPressed = () => { },
-            },
-        };
+            });
 
         var bottom = new Row(gap: Space.S5)
         {
@@ -746,19 +738,13 @@ public static partial class Gallery
         if (state.SheetOpen)
         {
             var options = new List([
-                new ListItem("Instant (PIX)", onPressed: () => mutate(() => state.SheetOpen = false))
-                {
-                    Leading = new Icon(Icons.Play, IconSize.Md, theme.TextSecondary),
-                },
-                new ListItem("Schedule", onPressed: () => mutate(() => state.SheetOpen = false))
-                {
-                    Leading = new Icon(Icons.Refresh, IconSize.Md, theme.TextSecondary),
-                },
-                new ListItem("Remove recipient", onPressed: () => mutate(() => state.SheetOpen = false))
-                {
-                    Leading = new Icon(Icons.Close, IconSize.Md,
-                        theme.Colors(Variant.Destructive).Base),
-                },
+                new ListItem("Instant (PIX)", onPressed: () => mutate(() => state.SheetOpen = false),
+                    leading: new Icon(Icons.Play, IconSize.Md, theme.TextSecondary)),
+                new ListItem("Schedule", onPressed: () => mutate(() => state.SheetOpen = false),
+                    leading: new Icon(Icons.Refresh, IconSize.Md, theme.TextSecondary)),
+                new ListItem("Remove recipient", onPressed: () => mutate(() => state.SheetOpen = false),
+                    leading: new Icon(Icons.Close, IconSize.Md,
+                        theme.Colors(Variant.Destructive).Base)),
             ]);
             var body = Column(Space.S2);
             body.Add(new Text("Transfer options", TypeRole.Label, theme.TextPrimary, maxLines: 1));
@@ -772,7 +758,9 @@ public static partial class Gallery
     {
         // The SAME write-once Spreadsheet the web serves at /sheet — here it renders on Photon.
         // The controller lives in SectionState so edits and undo history survive every rebuild.
-        var sheet = state.Sheet ??= SeedSheet();
+        // A hundred thousand rows by a hundred columns: the sheet builds only the cells in view on both axes and
+        // scrolls the rest under its pinned headers, so its size costs what a screenful costs.
+        var sheet = state.Sheet ??= LedgerSheet.Seed(rows: 100_000, cols: 100);
         var column = Column(Space.S2);
         column.Add(Caption(theme,
             "A hundred thousand rows by a hundred columns, scrolled on both axes under pinned headers. "
@@ -931,41 +919,6 @@ public static partial class Gallery
         return column;
     }
 
-    private static SheetController SeedSheet()
-    {
-        // A hundred thousand rows by a hundred columns: the sheet builds only the cells in view on both
-        // axes and scrolls the rest under its pinned headers, so its size costs what a screenful costs.
-        // It calculates: the sheet is given the opt-in formula package's calculator, and loads its formulas in Excel's own
-        // form, the form a cell keeps, which the sheet shows in the app's culture's.
-        var sheet = new SheetController(rows: 100_000, cols: 100, calculator: new FormulaCalculator());
-        sheet.Document.SetCell(new CellRef(0, 0), "Ledger");
-        sheet.Document.SetCell(new CellRef(0, 1), "Amount");
-        sheet.Document.SetCell(new CellRef(0, 2), "Status");
-        sheet.Document.SetCell(new CellRef(0, 3), "Due");
-        sheet.Document.SetCell(new CellRef(0, 4), "Paid");
-        sheet.Document.SetCell(new CellRef(0, 5), "Notes");
-        sheet.Document.SetCell(new CellRef(0, 6), "Follow up");
-        sheet.Document.SetCell(new CellRef(0, 7), "Running total");
-        for (var r = 1; r <= 40; r++)
-        {
-            // Written as a person in the app's culture types them, and read as the values they mean, as the web's
-            // sheet at /sheet holds them.
-            sheet.Document.SetCell(new CellRef(r, 0), $"Entry {r}");
-            sheet.Document.SetCell(new CellRef(r, 1), (r * 7 + r % 100 / 100.0).ToString("F2", CultureInfo.CurrentCulture));
-            sheet.Document.SetCell(new CellRef(r, 2), r % 3 == 0 ? "pending" : "settled");
-            sheet.Document.SetCell(new CellRef(r, 3), new DateTime(2026, 1, 1).AddDays(r * 3).ToString("d", CultureInfo.CurrentCulture));
-            sheet.Document.SetCell(new CellRef(r, 4), r % 3 == 0 ? SdkStrings.SheetFalse : SdkStrings.SheetTrue);
-            sheet.Document.SetCell(new CellRef(r, 6), $"=IF(C{r + 1}=\"pending\",\"Chase\",\"Ok\")");
-            sheet.Document.SetCell(new CellRef(r, 7), $"=SUM($B$2:B{r + 1})");
-        }
-        sheet.Document.SetCell(new CellRef(41, 0), "Total");
-        sheet.Document.SetCell(new CellRef(41, 1), "=SUM(B2:B41)");
-        sheet.Document.SetCell(new CellRef(42, 0), "Average");
-        sheet.Document.SetCell(new CellRef(42, 1), "=AVERAGE(B2:B41)");
-        sheet.Document.SetCell(new CellRef(3, 5), "Reconciled against the bank statement of December, two entries pending");
-        return sheet;
-    }
-
     // ---- Shared pieces ---------------------------------------------------------------------
 
     /// <summary>The handoff's section shape: an UPPERCASE eyebrow, then one bordered surface. The
@@ -1041,20 +994,18 @@ public static partial class Gallery
     private static VisualNode Device(IAppTheme theme, SectionState state, Action<Action> mutate)
     {
         var pick = Column(Space.S3);
-        pick.Add(new Button("Choose a picture…", Variant.Primary, leading: new Icon(Icons.Plus))
+        pick.Add(new Button("Choose a picture…", Variant.Primary, leading: new Icon(Icons.Plus),
+            disabled: state.OnPickImage is null)
         {
             OnPressed = state.OnPickImage,
-            Disabled = state.OnPickImage is null,
         });
 
         if (state.PickedImage is { } picked)
         {
             // The bytes as a data URI: no temporary file, no path to clean up, and the same node
             // shows it on every target.
-            pick.Add(new Image(picked.ToDataUri(), 240, 160, ImageFit.Contain, picked.Name ?? "picked")
-            {
-                CornerRadius = new CornerRadii(theme.Shape(ShapeScale.Medium)),
-            });
+            pick.Add(new Image(picked.ToDataUri(), 240, 160, ImageFit.Contain, picked.Name ?? "picked",
+                cornerRadius: new CornerRadii(theme.Shape(ShapeScale.Medium))));
             pick.Add(Label(theme, $"{picked.Name} · {picked.Width}×{picked.Height} · "
                 + $"{picked.ByteCount / 1024} KB · {picked.MimeType}"));
         }
@@ -1066,10 +1017,9 @@ public static partial class Gallery
         }
 
         var identity = Column(Space.S3);
-        identity.Add(new Button("Confirm it's you", Variant.Secondary)
+        identity.Add(new Button("Confirm it's you", Variant.Secondary, disabled: state.OnAuthenticate is null)
         {
             OnPressed = state.OnAuthenticate,
-            Disabled = state.OnAuthenticate is null,
         });
         identity.Add(Label(theme, state.Authentication
             ?? (state.OnAuthenticate is null
@@ -1136,10 +1086,9 @@ public static partial class Gallery
             "A high-rate stream, and the first capability most devices honestly lack.", movement));
 
         var whereabouts = Column(Space.S3);
-        whereabouts.Add(new Button("Where am I?", Variant.Secondary)
+        whereabouts.Add(new Button("Where am I?", Variant.Secondary, disabled: state.OnLocate is null)
         {
             OnPressed = state.OnLocate,
-            Disabled = state.OnLocate is null,
         });
         whereabouts.Add(Label(theme, state.Position
             ?? (state.OnLocate is null
@@ -1151,15 +1100,14 @@ public static partial class Gallery
 
         var filming = Column(Space.S3);
         var controls = Row(Space.S3);
-        controls.Add(new Button(state.CameraSession is null ? "Start camera" : "Stop", Variant.Secondary)
+        controls.Add(new Button(state.CameraSession is null ? "Start camera" : "Stop", Variant.Secondary,
+            disabled: state.OnToggleCamera is null)
         {
             OnPressed = state.OnToggleCamera,
-            Disabled = state.OnToggleCamera is null,
         });
-        controls.Add(new Button("Capture", Variant.Primary)
+        controls.Add(new Button("Capture", Variant.Primary, disabled: state.CameraSession is null)
         {
             OnPressed = state.OnCapture,
-            Disabled = state.CameraSession is null,
         });
         filming.Add(controls);
         // The node itself: null session = the SurfaceSubtle placeholder, no branching here.
@@ -1170,10 +1118,8 @@ public static partial class Gallery
         });
         if (state.Captured is { } still)
         {
-            filming.Add(new Image(still.ToDataUri(), 160, 120, ImageFit.Cover, "captured still")
-            {
-                CornerRadius = new CornerRadii(theme.Shape(ShapeScale.Small)),
-            });
+            filming.Add(new Image(still.ToDataUri(), 160, 120, ImageFit.Cover, "captured still",
+                cornerRadius: new CornerRadii(theme.Shape(ShapeScale.Small))));
             filming.Add(Label(theme, $"{still.Width}×{still.Height} · {still.ByteCount / 1024} KB · {still.MimeType}"));
         }
         column.Add(Card(theme, "Camera",

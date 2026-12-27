@@ -23,7 +23,7 @@ public class SystemBackTests
 {
     private static PhotonHost Open(VisualNode root, float width = 390, float height = 700)
     {
-        var host = new PhotonHost(root, PhotonTheme.Instance, ThemeMode.Light, width, height);
+        var host = new PhotonHost(root, PhotonTheme.Instance, TestSettings.Light, width, height);
         host.RenderFrame(new DisplayListBuilder());
         return host;
     }
@@ -91,11 +91,7 @@ public class SystemBackTests
     public void BackClosesAnOpenMenu()
     {
         var closed = 0;
-        var host = Open(new Anchored(new Button("Menu"), new Text("Item"))
-        {
-            Open = true,
-            OnDismiss = () => closed++,
-        });
+        var host = Open(new Anchored(new Button("Menu"), new Text("Item"), open: true, onDismiss: () => closed++));
 
         host.Back().Should().BeTrue();
         closed.Should().Be(1);
@@ -110,7 +106,7 @@ public class SystemBackTests
     [Fact]
     public void AFieldBeingEditedDoesNotHoldBack()
     {
-        var host = Open(new Column(gap: 0) { new TextEntry("", _ => { }) { Placeholder = "Name" } });
+        var host = Open(new Column(gap: 0) { new TextEntry("", _ => { }, placeholder: "Name") });
         host.KeyDown("Tab");
         host.RenderFrame(new DisplayListBuilder());
         host.TextTarget.Should().NotBeNull();
@@ -128,7 +124,7 @@ public class SystemBackTests
     public void AFieldInsideALayerLeavesWithIt()
     {
         var closed = 0;
-        var host = Open(new BottomSheet(new TextEntry("", _ => { }) { Placeholder = "Reply" },
+        var host = Open(new BottomSheet(new TextEntry("", _ => { }, placeholder: "Reply"),
             onDismiss: () => closed++));
         // Tab walks to the field, past any stop the sheet keeps before it.
         for (var i = 0; i < 4 && host.TextTarget is null; i++)
@@ -161,7 +157,7 @@ public class SystemBackTests
 
     private static VisualNode Inbox() => new ScrollView(new Column(gap: 0)
     {
-        new ListItem("First message", "Someone") { OnPressed = () => { } },
+        new ListItem("First message", "Someone", onPressed: () => { }),
     });
 
     /// <summary>On a phone the chosen item is a PLACE, and back leaves it for the list.</summary>
@@ -169,10 +165,8 @@ public class SystemBackTests
     public void OnAPhone_BackLeavesTheDetailForTheList()
     {
         var backs = 0;
-        var host = Open(new ListDetail(Inbox, () => new Text("The message body"), onBack: () => backs++)
-        {
-            Title = "Message detail",
-        });
+        var host = Open(new ListDetail(Inbox, () => new Text("The message body"), onBack: () => backs++,
+            title: () => "Message detail"));
 
         host.CanGoBack.Should().BeTrue();
         host.Back().Should().BeTrue();
@@ -185,10 +179,8 @@ public class SystemBackTests
     public void OnATablet_BackIsTheSystems()
     {
         var backs = 0;
-        var host = Open(new ListDetail(Inbox, () => new Text("The message body"), onBack: () => backs++)
-        {
-            Title = "Message detail",
-        }, width: 1100);
+        var host = Open(new ListDetail(Inbox, () => new Text("The message body"), onBack: () => backs++,
+            title: () => "Message detail"), width: 1100);
 
         host.CanGoBack.Should().BeFalse();
         host.Back().Should().BeFalse();
@@ -198,7 +190,7 @@ public class SystemBackTests
     [Fact]
     public void WithTheListOnScreen_BackIsTheSystems()
     {
-        var host = Open(new ListDetail(Inbox, onBack: () => { }) { ListTitle = "Inbox" });
+        var host = Open(new ListDetail(Inbox, onBack: () => { }, listTitle: () => "Inbox"));
 
         host.CanGoBack.Should().BeFalse("the list is the first screen, and back from it leaves the app");
     }

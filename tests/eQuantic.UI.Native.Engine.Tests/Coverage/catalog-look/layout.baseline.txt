@@ -1,0 +1,2 @@
+# The looks the catalog writes that no slot of the theme moves, in layout (CatalogLookTests, #2567). The format is README.md's.
+ConstrainedBox  draws no look  kept: a constraint over its child, which writes no look

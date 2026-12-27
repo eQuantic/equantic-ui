@@ -6,9 +6,12 @@ namespace eQuantic.UI.Sheet.Formulas;
 internal static class LenFunction
 {
     public static FormulaFunction Create() =>
-        new("LEN", [new FormulaParameter("text")], Evaluate, FormulaCategory.Text);
+        new("LEN", [new FormulaParameter("text")], Evaluate, FormulaCategory.Text)
+        {
+            LocalName = () => FormulaNames.LEN,
+        };
 
-    private static SheetValue Evaluate(FormulaArguments args)
+    private static FormulaOperand Evaluate(FormulaArguments args)
     {
         return SheetValue.FromNumber(args.Text(0).Length);
     }

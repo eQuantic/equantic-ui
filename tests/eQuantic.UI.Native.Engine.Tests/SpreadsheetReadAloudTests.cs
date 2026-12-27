@@ -23,7 +23,7 @@ public class SpreadsheetReadAloudTests
         var sheet = new SheetController(50, 8);
         sheet.Document.SetCell(new CellRef(2, 1), "14,02");
         var host = new PhotonHost(new Spreadsheet(sheet) { Width = SizeValue.Fill, Height = SizeValue.Fill },
-            PhotonTheme.Instance, ThemeMode.Light, 900, 500)
+            PhotonTheme.Instance, TestSettings.Light, 900, 500)
         {
             SmoothScroll = false,
         };
@@ -63,8 +63,9 @@ public class SpreadsheetReadAloudTests
         At(host, 0, 2).Should().Match<SemanticNode>(node => node.Role == SemanticRole.ColumnHeader && node.Label == "B");
         At(host, 3, 0).Should().Match<SemanticNode>(node => node.Role == SemanticRole.RowHeader && node.Label == "3");
         At(host, 3, 2).Should().Match<SemanticNode>(node => node.Role == SemanticRole.GridCell && node.Label == "14,02");
-        At(host, 0, 0).Should().Match<SemanticNode>(node => node.Role == SemanticRole.ColumnHeader && node.Label.Length == 0,
-            "the corner heads the row numbers' column, and says nothing");
+        At(host, 0, 0).Should().Match<SemanticNode>(node => node.Role == SemanticRole.GridCell && node.Label.Length == 0,
+            "the corner is a cell that says nothing and keeps its place in the row, since a header with no words heads "
+            + "nothing (#2319), as the web reads it");
     }
 
     [Fact]
@@ -166,6 +167,38 @@ public class SpreadsheetReadAloudTests
         host.KeyDown("Escape");
         sheet.Editing.Should().BeFalse();
         Frame(host, 3500).Single().Text.Should().Be("D2, blank", "the cell the entry closed on, once it closed");
+    }
+
+    [Fact]
+    public void ASheetThatArrivesOnAScreen_SaysNothing_UntilItMoves()
+    {
+        // #1444: a sheet reached by navigating was announced as a banner is, and the web said nothing. A sheet says its
+        // moves, and one that has just appeared made none: its field says where it is to a reader who reaches it.
+        var shown = new Arriving();
+        var host = new PhotonHost(shown, PhotonTheme.Instance, TestSettings.Light, 900, 500) { SmoothScroll = false };
+        host.RenderFrame(new DisplayListBuilder(), 0);
+        host.RenderFrame(new DisplayListBuilder(), 16);
+        host.TakeAnnouncements();
+
+        shown.Arrive();
+        Frame(host, 1200).Should().BeEmpty();
+        host.Semantics().Single(node => node.Role == SemanticRole.CodeField).Value.Should().Be("A1, blank");
+
+        Click(host, 1, 1);
+        Frame(host, 2400).Single().Text.Should().Be("B2, blank");
+    }
+
+    /// <summary>A screen whose sheet comes after its first frames, as one a link leads to does.</summary>
+    private sealed class Arriving : StatefulComponent
+    {
+        private readonly SheetController _sheet = new(50, 8);
+        private bool _here;
+
+        public void Arrive() => SetState(() => _here = true);
+
+        public override VisualNode Build(ComponentContext context) => _here
+            ? new Spreadsheet(_sheet) { Width = SizeValue.Fill, Height = SizeValue.Fill }
+            : new Text("Loading", TypeRole.BodyM);
     }
 
     [Fact]

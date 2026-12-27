@@ -5,6 +5,7 @@ using System.Globalization;
 using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
 
 namespace eQuantic.UI.Server.Json;
 
@@ -18,13 +19,26 @@ namespace eQuantic.UI.Server.Json;
 ///   double and lose digits beyond ~17 significant figures).</item>
 /// </list>
 /// A dictionary crosses as its <c>[key, value]</c> pairs, which keep the order a JSON object loses for
-/// integer-like keys (<see cref="DictionaryPairsConverter"/>).
+/// integer-like keys (<see cref="DictionaryPairsConverter"/>), and a rectangular array as its lengths and its
+/// elements (<see cref="RectangularArrayConverter"/>). What a value of the SDK's works out from its own members is not
+/// written (<see cref="DerivedMembers"/>), and a member left out by its value is (<see cref="ConditionalMembers"/>).
+/// A member is called what its twin calls it (<see cref="MemberNames"/>), in <see cref="Options"/>, the wire's own.
 /// Reads stay lenient (string <i>or</i> number). This keeps Server Action payloads and SSR state precise.
 /// </summary>
 public static class EqJson
 {
-    /// <summary>Shared options instance (camelCase, Int64/UInt64 as string).</summary>
-    public static readonly JsonSerializerOptions Options = Create(JsonNamingPolicy.CamelCase);
+    /// <summary>What the wire is written and read with: every member under its twin's name, letter for letter, since a twin
+    /// may hold two that are only a case apart (Int64/UInt64 as string). JSON of the app's own keeps the names
+    /// <c>[JsonPropertyName]</c> gives, in whatever options it is written with.</summary>
+    public static JsonSerializerOptions Options { get; } = Wire();
+
+    private static JsonSerializerOptions Wire()
+    {
+        var options = Create(MemberNames.Policy);
+        options.PropertyNameCaseInsensitive = false;
+        options.TypeInfoResolver = options.TypeInfoResolver!.WithAddedModifier(MemberNames.Give);
+        return options;
+    }
 
     public static JsonSerializerOptions Create(JsonNamingPolicy? namingPolicy = null)
     {
@@ -47,6 +61,84 @@ public static class EqJson
         options.Converters.Add(new CamelCaseEnumConverter());
         options.Converters.Add(new FlagsEnumConverter());
         options.Converters.Add(new DictionaryPairsConverter());
+        options.Converters.Add(new RectangularArrayConverter());
+        options.Converters.Add(new ColorTokenConverter());
+        options.TypeInfoResolver = (options.TypeInfoResolver ?? new DefaultJsonTypeInfoResolver())
+            .WithAddedModifier(DerivedMembers.LeaveOut).WithAddedModifier(ConditionalMembers.Write).WithAddedModifier(ExtensionData.Write);
+    }
+
+    /// <summary>
+    /// A <see cref="eQuantic.UI.Primitives.ColorToken"/> crosses as its twin holds it: its light and dark legs, its
+    /// More pair where it differs from Standard at either level, and its Medium pair where that is not its More pair
+    /// (the fewest legs that say it: a reader states each pair it finds, so what comes back equals what was written).
+    /// Written as
+    /// its public properties, every token carried both More legs, equal to its Standard ones when it states none, and
+    /// the browser, which reads a More leg's presence as the token switching at More, wrote a contrast switch for a
+    /// token the server wrote without one: a token of a theme's own record hydrated to another class. The browser's
+    /// twin now also drops a More leg equal to its Standard one when it revives a token, so that symptom has two
+    /// guards; this converter is still the wire's shape (`ThemeValuesShellTests`) and what keeps a token whole when
+    /// it is read back. Read back from the same shape, so the More legs a browser sends are kept, where the record's
+    /// constructor dropped them.
+    /// </summary>
+    private sealed class ColorTokenConverter : JsonConverter<eQuantic.UI.Primitives.ColorToken>
+    {
+        public override void Write(Utf8JsonWriter writer, eQuantic.UI.Primitives.ColorToken value, JsonSerializerOptions options)
+        {
+            writer.WriteStartObject();
+            Leg(writer, options, nameof(value.Light), value.Light);
+            Leg(writer, options, nameof(value.Dark), value.Dark);
+            if (value.DiffersAtMore || value.DiffersAtMedium)
+            {
+                Leg(writer, options, nameof(value.MoreLight), value.MoreLight);
+                Leg(writer, options, nameof(value.MoreDark), value.MoreDark);
+            }
+            if (value.DiffersAtMedium)
+            {
+                Leg(writer, options, nameof(value.MediumLight), value.MediumLight);
+                Leg(writer, options, nameof(value.MediumDark), value.MediumDark);
+            }
+            writer.WriteEndObject();
+        }
+
+        public override eQuantic.UI.Primitives.ColorToken Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+        {
+            if (reader.TokenType != JsonTokenType.StartObject)
+                throw new JsonException($"A colour token is read from an object of its legs, not from {reader.TokenType}.");
+            eQuantic.UI.Primitives.Color? light = null, dark = null, moreLight = null, moreDark = null, mediumLight = null, mediumDark = null;
+            while (reader.Read() && reader.TokenType != JsonTokenType.EndObject)
+            {
+                var name = reader.GetString();
+                reader.Read();
+                // A member of the token's own JSON that is no leg (`differsAtMore`, which it answers from them) is skipped.
+                if (Is(name, nameof(eQuantic.UI.Primitives.ColorToken.Light))) light = Color(ref reader, options);
+                else if (Is(name, nameof(eQuantic.UI.Primitives.ColorToken.Dark))) dark = Color(ref reader, options);
+                else if (Is(name, nameof(eQuantic.UI.Primitives.ColorToken.MoreLight))) moreLight = Color(ref reader, options);
+                else if (Is(name, nameof(eQuantic.UI.Primitives.ColorToken.MoreDark))) moreDark = Color(ref reader, options);
+                else if (Is(name, nameof(eQuantic.UI.Primitives.ColorToken.MediumLight))) mediumLight = Color(ref reader, options);
+                else if (Is(name, nameof(eQuantic.UI.Primitives.ColorToken.MediumDark))) mediumDark = Color(ref reader, options);
+                else reader.Skip();
+            }
+            var standard = light ?? throw new JsonException("A colour token names its light leg.");
+            var token = new eQuantic.UI.Primitives.ColorToken(standard, dark ?? standard);
+            // Each pair found is stated, and a leg a present pair lacks is the one the token answers without it: the other
+            // level's, then the Standard one.
+            if (moreLight is not null || moreDark is not null)
+                token = token.WithMore(moreLight ?? mediumLight ?? token.Light, moreDark ?? mediumDark ?? token.Dark);
+            if (mediumLight is not null || mediumDark is not null)
+                token = token.WithMedium(mediumLight ?? moreLight ?? token.Light, mediumDark ?? moreDark ?? token.Dark);
+            return token;
+        }
+
+        private static void Leg(Utf8JsonWriter writer, JsonSerializerOptions options, string member, eQuantic.UI.Primitives.Color color)
+        {
+            writer.WritePropertyName(options.PropertyNamingPolicy?.ConvertName(member) ?? member);
+            JsonSerializer.Serialize(writer, color, options);
+        }
+
+        private static eQuantic.UI.Primitives.Color Color(ref Utf8JsonReader reader, JsonSerializerOptions options) =>
+            JsonSerializer.Deserialize<eQuantic.UI.Primitives.Color>(ref reader, options);
+
+        private static bool Is(string? name, string member) => string.Equals(name, member, StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>
@@ -174,6 +266,83 @@ public static class EqJson
     }
 
     /// <summary>
+    /// A rectangular array, <c>T[,]</c> and every higher rank, crosses as the browser's class holds it: the length
+    /// of each dimension beside the elements in the order .NET enumerates them,
+    /// <c>{"lengths":[2,3],"items":[…]}</c> (#2651). System.Text.Json refuses one, so a page's field of that type
+    /// was left out of the document and a Server Action that took or answered one failed. Rows of arrays would
+    /// lose the columns of an array with no row. A read is a browser's input: lengths that are not the type's
+    /// rank, that .NET cannot create, or that do not count the elements sent are refused before anything is
+    /// created.
+    /// </summary>
+    private sealed class RectangularArrayConverter : JsonConverterFactory
+    {
+        public override bool CanConvert(Type typeToConvert) => typeToConvert.IsArray && typeToConvert.GetArrayRank() > 1;
+
+        public override JsonConverter CreateConverter(Type typeToConvert, JsonSerializerOptions options) =>
+            (JsonConverter)Activator.CreateInstance(
+                typeof(RectangularArrayConverter<,>).MakeGenericType(typeToConvert, typeToConvert.GetElementType()!))!;
+    }
+
+    private sealed class RectangularArrayConverter<TArray, TElement> : JsonConverter<TArray> where TArray : class
+    {
+        private const string Lengths = "lengths";
+        private const string Items = "items";
+
+        public override void Write(Utf8JsonWriter writer, TArray value, JsonSerializerOptions options)
+        {
+            var array = (Array)(object)value;
+            writer.WriteStartObject();
+            writer.WriteStartArray(Lengths);
+            for (var dimension = 0; dimension < array.Rank; dimension++) writer.WriteNumberValue(array.GetLength(dimension));
+            writer.WriteEndArray();
+            writer.WriteStartArray(Items);
+            foreach (TElement item in array) JsonSerializer.Serialize(writer, item, options);
+            writer.WriteEndArray();
+            writer.WriteEndObject();
+        }
+
+        public override TArray Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+        {
+            if (reader.TokenType != JsonTokenType.StartObject)
+                throw new JsonException($"A rectangular array is read from an object of its lengths and its items, not from {reader.TokenType}.");
+            int[]? lengths = null;
+            List<TElement>? items = null;
+            while (reader.Read() && reader.TokenType != JsonTokenType.EndObject)
+            {
+                var name = reader.GetString();
+                reader.Read();
+                if (name == Lengths) lengths = JsonSerializer.Deserialize<int[]>(ref reader, options);
+                else if (name == Items) items = JsonSerializer.Deserialize<List<TElement>>(ref reader, options);
+                else reader.Skip();
+            }
+            if (lengths is null || items is null || lengths.Length != typeToConvert.GetArrayRank()
+                || lengths.Any(length => length < 0 || length > Array.MaxLength) || Count(lengths) != items.Count)
+                throw new JsonException("A rectangular array names the length of each dimension, and as many items as they hold.");
+
+            var array = Array.CreateInstance(typeof(TElement), lengths);
+            var index = new int[lengths.Length];
+            foreach (var item in items)
+            {
+                array.SetValue(item, index);
+                // The next place, the last dimension moving fastest.
+                for (var dimension = index.Length - 1; dimension >= 0 && ++index[dimension] == lengths[dimension]; dimension--)
+                    index[dimension] = 0;
+            }
+            return (TArray)(object)array;
+        }
+
+        /// <summary>The elements the lengths hold, or -1 where their count passes what .NET creates before a later
+        /// length is read, a 0 included, which would answer the request with an error of its own.</summary>
+        private static long Count(int[] lengths)
+        {
+            var count = 1L;
+            foreach (var length in lengths)
+                if ((count *= length) > uint.MaxValue) return -1;
+            return count;
+        }
+    }
+
+    /// <summary>
     /// Enums cross as their MEMBER NAME in camelCase — the representation transpiled code compares
     /// against (`PackageCategory.Data` is the string `'data'` in the browser). A JSON number would
     /// silently fail every comparison the client makes, ANYWHERE in the payload: SSR state, Server
@@ -219,11 +388,7 @@ public static class EqJson
         public override TEnum ReadAsPropertyName(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>
             Parse(reader.GetString());
 
-        private static string Name(TEnum value)
-        {
-            var name = value.ToString();
-            return name.Length == 0 ? name : char.ToLowerInvariant(name[0]) + name[1..];
-        }
+        private static string Name(TEnum value) => TwinName.Of(value.ToString());
 
         private static TEnum Parse(string? name) => ParseOrRefuse<TEnum>(name);
     }

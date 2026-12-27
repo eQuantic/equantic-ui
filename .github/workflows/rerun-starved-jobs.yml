@@ -7,8 +7,8 @@ name: Rerun starved jobs
 # were rerun by hand. When a CI run of a push or of a run by hand fails, this asks for its failed jobs
 # again, and scripts/rerun-starved-jobs.sh decides: only when every job that failed was starved,
 # nothing published, the run is below its fourth attempt, and a run on main is of main's head, since
-# main's runs share a concurrency group that cancels the run in progress and a rerun of an older head
-# would cancel the newer one (#1378). A refusal says which rule did not hold and passes; a read the
+# main's runs share a concurrency group in which a run that starts cancels any other that waits, and a
+# rerun of an older head could cancel the newer one (#1378). A refusal says which rule did not hold and passes; a read the
 # API failed fails. Never a pull request's run, which its next push replaces, and never a merge
 # group's, which the queue has already dropped.
 #

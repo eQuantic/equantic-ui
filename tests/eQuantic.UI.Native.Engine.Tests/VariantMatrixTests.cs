@@ -36,30 +36,6 @@ public class VariantMatrixTests(ITestOutputHelper output)
     private const float Height = 800f;
     private static readonly IAppTheme Theme = PhotonTheme.Instance;
 
-    /// <summary>How one axis reaches a control: a parameter of the constructor it is authored through, or
-    /// a property an author sets.</summary>
-    private sealed record Axis(int Parameter, PropertyInfo? Property)
-    {
-        public override string ToString() => Property is null ? $"parameter {Parameter}" : Property.Name;
-    }
-
-    /// <summary>One control, how it is built, and the axes it accepts, with why an axis it seems to have
-    /// is not one; or why it cannot be built.</summary>
-    private sealed record Control(Type Type, ConstructorInfo? Constructor, object?[] Arguments,
-        Func<VisualNode>? Override, Axis? Variant, Axis? Size, string? VariantWhy, string? SizeWhy, string? Unbuilt)
-    {
-        public string Name => Type.FullName!.StartsWith("eQuantic.UI.", StringComparison.Ordinal)
-            ? Type.FullName["eQuantic.UI.".Length..]
-            : Type.FullName;
-    }
-
-    /// <summary>One cell of a control's matrix.</summary>
-    private readonly record struct Cell(Variant? Variant, SizeVariant? Size, Density Density)
-    {
-        public override string ToString() => string.Join(" · ",
-            new[] { Variant?.ToString(), Size?.ToString(), Density.ToString() }.Where(part => part is not null));
-    }
-
     [Fact]
     public void EveryControl_IsPinned_AtEveryVariantSizeAndDensityItAccepts()
     {
@@ -68,7 +44,7 @@ public class VariantMatrixTests(ITestOutputHelper output)
         var drawn = new Dictionary<string, string>(StringComparer.Ordinal);
         var cells = 0;
 
-        foreach (var control in Controls())
+        foreach (var control in ControlMatrix.Controls())
         {
             if (control.Unbuilt is not null)
             {
@@ -82,7 +58,7 @@ public class VariantMatrixTests(ITestOutputHelper output)
 
             var pin = new StringBuilder();
             var failures = new List<(Cell Cell, string Failure)>();
-            foreach (var cell in CellsOf(control))
+            foreach (var cell in ControlMatrix.CellsOf(control))
             {
                 var reading = Read(control, cell, out var failure);
                 if (failure is not null) { failures.Add((cell, failure)); continue; }
@@ -130,18 +106,18 @@ public class VariantMatrixTests(ITestOutputHelper output)
     {
         var different = new List<string>();
         var compared = 0;
-        foreach (var control in Controls())
+        foreach (var control in ControlMatrix.Controls())
         {
             if (control.Unbuilt is not null) continue;
             var cell = new Cell(control.Variant is null ? null : default(Variant),
                 control.Size is null ? null : default(SizeVariant), Density.Comfortable);
 
             // A cell the matrix could not draw is the matrix's to say, with its reason in the baseline.
-            if (!Try(() => OnTheWeb(InTheCulture(() => Build(control, cell)), cell), out var web, out _)
-                || !Try(() => OnPhoton(InTheCulture(() => Build(control, cell)), cell), out var photon, out _))
+            if (!Try(() => OnTheWeb(ControlMatrix.InTheCulture(() => ControlMatrix.Build(control, cell)), cell), out var web, out _)
+                || !Try(() => OnPhoton(ControlMatrix.InTheCulture(() => ControlMatrix.Build(control, cell)), cell), out var photon, out _))
                 continue;
 
-            VisualNode Turned() => new Directionality(TextDirection.RightToLeft, InTheCulture(() => Build(control, cell)));
+            VisualNode Turned() => new Directionality(TextDirection.RightToLeft, ControlMatrix.InTheCulture(() => ControlMatrix.Build(control, cell)));
             if (!Try(() => OnTheWeb(Turned(), cell), out var webTurned, out var webFailure))
             {
                 different.Add($"{control.Name}: not drawn on the web under right to left ({webFailure})");
@@ -232,7 +208,7 @@ public class VariantMatrixTests(ITestOutputHelper output)
     private static IEnumerable<string> Failures(Control control, List<(Cell Cell, string Failure)> failures)
     {
         if (failures.Count == 0) yield break;
-        if (failures.Count == CellsOf(control).Count() && failures.All(entry => entry.Failure == failures[0].Failure))
+        if (failures.Count == ControlMatrix.CellsOf(control).Count() && failures.All(entry => entry.Failure == failures[0].Failure))
         {
             yield return $"{control.Name}: {failures[0].Failure}";
             yield break;
@@ -251,93 +227,6 @@ public class VariantMatrixTests(ITestOutputHelper output)
         }
     }
 
-    // ---- the controls ----------------------------------------------------------------------------
-
-    private static IEnumerable<Control> Controls()
-    {
-        foreach (var type in ComponentCatalog.Components)
-        {
-            var built = ComponentCatalog.TryWidest(type, out var constructor, out var arguments, out var why);
-            ComponentCatalog.Overrides.TryGetValue(type, out var build);
-            if (!built && build is null)
-            {
-                yield return new(type, null, [], null, null, null, null, null, why);
-                continue;
-            }
-
-            var parameters = built ? constructor!.GetParameters() : [];
-            // An override that shows the control inside a page (a dialog over the page it opens on) returns
-            // the page, where a property of the control cannot be set.
-            var wrapped = build is not null && !type.IsInstanceOfType(InTheCulture(build));
-            var variant = AxisOf<Variant>(type, parameters, build is not null, wrapped, out var variantWhy);
-            var size = AxisOf<SizeVariant>(type, parameters, build is not null, wrapped, out var sizeWhy);
-            yield return new(type, constructor, arguments, build, variant, size, variantWhy, sizeWhy, null);
-        }
-    }
-
-    /// <summary>
-    /// How a control takes <typeparamref name="T"/>: the one constructor parameter of that type, or else
-    /// the one public property of that type with a public setter. Two of either is a control whose axis is
-    /// not one thing, named rather than guessed. A control built by an override takes it by its property,
-    /// since the override chooses its own arguments, unless the override wraps it in a page.
-    /// </summary>
-    private static Axis? AxisOf<T>(Type type, ParameterInfo[] parameters, bool overridden, bool wrapped, out string? why)
-    {
-        why = null;
-        var byParameter = parameters.Where(parameter => Unwrap(parameter.ParameterType) == typeof(T)).ToList();
-        if (byParameter.Count > 1)
-        {
-            why = $"{byParameter.Count} {typeof(T).Name} parameters";
-            return null;
-        }
-        var byProperty = type.GetProperties(BindingFlags.Public | BindingFlags.Instance)
-            .Where(property => Unwrap(property.PropertyType) == typeof(T) && property.SetMethod is { IsPublic: true })
-            .ToList();
-        if (byParameter.Count == 1 && !overridden) return new(byParameter[0].Position, null);
-        if (byProperty.Count > 1)
-        {
-            why = $"{byProperty.Count} settable {typeof(T).Name} properties";
-            return null;
-        }
-        if (byProperty.Count == 1 && wrapped)
-        {
-            why = $"its override shows it inside a page, where its {typeof(T).Name} cannot be set";
-            return null;
-        }
-        if (byProperty.Count == 1) return new(-1, byProperty[0]);
-        if (byParameter.Count == 1) why = $"its {typeof(T).Name} is a constructor parameter its override does not pass";
-        return null;
-    }
-
-    private static Type Unwrap(Type type) => Nullable.GetUnderlyingType(type) ?? type;
-
-    private static IEnumerable<Cell> CellsOf(Control control)
-    {
-        Variant?[] variants = control.Variant is null ? [null] : Enum.GetValues<Variant>().Select(v => (Variant?)v).ToArray();
-        SizeVariant?[] sizes = control.Size is null ? [null] : Enum.GetValues<SizeVariant>().Select(s => (SizeVariant?)s).ToArray();
-        foreach (var variant in variants)
-            foreach (var size in sizes)
-                foreach (var density in Enum.GetValues<Density>())
-                    yield return new(variant, size, density);
-    }
-
-    /// <summary>A fresh instance of the control at the cell's variant and size.</summary>
-    private static VisualNode Build(Control control, Cell cell)
-    {
-        VisualNode node;
-        if (control.Override is { } build) node = build();
-        else
-        {
-            var arguments = (object?[])control.Arguments.Clone();
-            if (control.Variant is { Property: null } variant) arguments[variant.Parameter] = cell.Variant;
-            if (control.Size is { Property: null } size) arguments[size.Parameter] = cell.Size;
-            node = (VisualNode)control.Constructor!.Invoke(arguments);
-        }
-        control.Variant?.Property?.SetValue(node, cell.Variant);
-        control.Size?.Property?.SetValue(node, cell.Size);
-        return node;
-    }
-
     // ---- one cell --------------------------------------------------------------------------------
 
     /// <summary>The cell's pin, or why it cannot be drawn: the control refuses the cell, or a target
@@ -346,7 +235,7 @@ public class VariantMatrixTests(ITestOutputHelper output)
     private static string Read(Control control, Cell cell, out string? failure)
     {
         failure = null;
-        if (!Try(() => InTheCulture(() => Build(control, cell)), out var forTheWeb, out var refused))
+        if (!Try(() => ControlMatrix.InTheCulture(() => ControlMatrix.Build(control, cell)), out var forTheWeb, out var refused))
         {
             failure = $"refused ({refused})";
             return "";
@@ -356,7 +245,7 @@ public class VariantMatrixTests(ITestOutputHelper output)
             failure = $"not drawn on the web ({webFailure})";
             return "";
         }
-        if (!Try(() => OnPhoton(InTheCulture(() => Build(control, cell)), cell), out var photon, out var photonFailure))
+        if (!Try(() => OnPhoton(ControlMatrix.InTheCulture(() => ControlMatrix.Build(control, cell)), cell), out var photon, out var photonFailure))
         {
             failure = $"not drawn on Photon ({photonFailure})";
             return "";
@@ -431,16 +320,6 @@ public class VariantMatrixTests(ITestOutputHelper output)
     {
         var rounded = MathF.Round(value, 2);
         return (rounded == 0 ? 0f : rounded).ToString("0.##", CultureInfo.InvariantCulture);
-    }
-
-    /// <summary>Built in the culture both targets read in: a constructor that formats would otherwise read
-    /// the machine's.</summary>
-    private static VisualNode InTheCulture(Func<VisualNode> build)
-    {
-        var (culture, uiCulture) = (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture);
-        CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = CultureInfo.InvariantCulture;
-        try { return build(); }
-        finally { (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture) = (culture, uiCulture); }
     }
 
     // ---- the pins --------------------------------------------------------------------------------

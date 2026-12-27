@@ -20,7 +20,7 @@ public class BarChartPhotonTests
 
     private static DrawCommand[] Render(VisualNode root, float width, float height)
     {
-        var host = new PhotonHost(root, Theme, ThemeMode.Light, width, height);
+        var host = new PhotonHost(root, Theme, TestSettings.Light, width, height);
         var builder = new DisplayListBuilder();
         host.RenderFrame(builder, 0);
         return builder.Build().Commands.ToArray();
@@ -134,7 +134,7 @@ public class BarChartPhotonTests
     [Fact]
     public void HoveringABar_ShowsItsTooltip_ThroughThePageRebuildItCauses()
     {
-        var host = new PhotonHost(new Screen(), Theme, ThemeMode.Light, 400, 320);
+        var host = new PhotonHost(new Screen(), Theme, TestSettings.Light, 400, 320);
         var first = new DisplayListBuilder();
         host.RenderFrame(first, 0);
         Labels(host).Should().NotContain("12", "nothing is hovered yet");
@@ -159,7 +159,7 @@ public class BarChartPhotonTests
     [Fact]
     public void HoveringABar_ShowsItsTooltip_WithTheValue()
     {
-        var host = new PhotonHost(Chart(), Theme, ThemeMode.Light, 400, 320);
+        var host = new PhotonHost(Chart(), Theme, TestSettings.Light, 400, 320);
         var first = new DisplayListBuilder();
         host.RenderFrame(first, 0);
         Labels(host).Should().NotContain("12", "nothing is hovered yet");
@@ -185,7 +185,7 @@ public class BarChartPhotonTests
     public void ReshapingThePlot_DropsTheHover_BecauseTheIndexNoLongerMeansThatBar()
     {
         var screen = new Screen();
-        var host = new PhotonHost(screen, Theme, ThemeMode.Light, 400, 320);
+        var host = new PhotonHost(screen, Theme, TestSettings.Light, 400, 320);
         var first = new DisplayListBuilder();
         host.RenderFrame(first, 0);
 

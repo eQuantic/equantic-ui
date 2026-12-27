@@ -127,7 +127,7 @@ move, its address does not.
 | `Components` — the write-once library | 9,593 | 61 | 99 | Primitives, Code |
 | `Charts` — the write-once charts | 839 | 5 | 12 | Primitives, Components |
 | `Web` — the SSR realizer and the DOM escape hatch | 6,449 | 22 | 39 | Primitives |
-| `Server` — the ASP.NET Core host | 4,848 | 33 | 51 | Web, Components (added 2026-12-05, #2026) (and eqc, as a build tool) |
+| `Server` — the ASP.NET Core host | 4,848 | 33 | 51 | Web, Components (added 2026-12-05, #2026) (and eqc and the runtime's project, as build tools) |
 | `Email` — the third realizer | 606 | 2 | 3 | Primitives |
 | `Native.Engine` (+ `Metal` 711, `Vulkan` 2,795, `Reference` 379) | 2,181 | 12 | 36 | Primitives |
 | `Native.Framework` — layout | 2,803 | 11 | 25 | Primitives, Engine |
@@ -160,6 +160,13 @@ dependency: `ReferenceOutputAssembly=false`, no copy, no package dependency, and
 and publish globals removed, the shape `Sdk.props` gives an app's eqc. The Server bundles the runtime,
 and eqc composes the bundle's map with the maps of the modules it transpiled into it, so the edge only
 orders eqc's build before the Server's. No type of the compiler reaches the Server.
+
+`Server` gained an edge to the runtime's project (`eQuantic.UI.Runtime`) in #2164, of the same kind:
+`ReferenceOutputAssembly=false`, no copy, no package dependency. That project ships nothing. It writes
+the twins' maps into its `obj`, which are a build output since #2164 and no longer committed, and the
+Server composes its runtime's map with them. The edge makes a clean checkout restore the project and
+order it before the Server's build. Without it, the Server asked for the maps of a project nothing had
+restored, and failed with NETSDK1004.
 
 `Server` gained an edge to `Components` in #2026, for the SDK's own words, which the host says too. An
 upload its policy refuses is answered with the sentence the page's row shows, and the words live in one
@@ -237,7 +244,9 @@ side: five inside the layout engine (`MinContentWidth`, `Shrinkable`, `WidthKind
 
 **Where those ten stand now**, on the same rule as the line above — the count is the finding and this
 sentence is the status. Nine are still switches and have MOVED with their dispatch: the five are in
-`MeasureVisitor.Intrinsics.cs` (S5) and the four in the `WebLoweringVisitor` partials (S4). The tenth
+`MeasureVisitor.Intrinsics.cs` (S5), where `PositionedOf` is `BuiltAt` since
+[#2595](https://github.com/eQuantic/equantic-ui/issues/2595) and asks the element tree before anything is
+measured, and the four in the `WebLoweringVisitor` partials (S4). The tenth
 is gone rather than moved — `EmailRenderer.WalkText` became `EmailTextVisitor` in S3, so its switch
 is forty methods the compiler demands. Hoisting the five onto the vocabulary is a separate question
 that #162 answered for two of them and section 3 carries.

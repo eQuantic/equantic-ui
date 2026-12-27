@@ -65,6 +65,7 @@ internal sealed class SubtreeFacesTheme(IAppTheme inner, FontFamily? text, FontF
     public ColorToken ScrollbarTrack => inner.ScrollbarTrack;
     public DataPalette Data => inner.Data;
     public SheetTheme? Sheet => inner.Sheet;
+    public SpaceScale Spacing => inner.Spacing;
     public ControlsTheme? Controls => inner.Controls;
     public ButtonTheme? Button => inner.Button;
     public ModalTheme? Modal => inner.Modal;

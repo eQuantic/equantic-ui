@@ -56,7 +56,7 @@ public class PressSweepTests(ITestOutputHelper output)
     public void EveryComponentThatOffersAPress_FiresOne()
     {
         var page = new Sweep();
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 390, 2000);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 390, 2000);
         host.RenderFrame(new DisplayListBuilder());
         var frame = host.RenderFrame(new DisplayListBuilder(), 1000);
 

@@ -36,12 +36,10 @@ public class GridSemanticsTests
     }
 
     private static VisualNode Cell(string day, bool selected) =>
-        new Pressable(new Text(day), () => { })
-        {
-            Role = PressableRole.GridCell,
-            Selected = selected,
-            Label = $"July {day}",
-        };
+        new Pressable(new Text(day), () => { },
+            role: PressableRole.GridCell,
+            selected: selected,
+            label: $"July {day}");
 
     private static Navigable Month(Action<NavigableMove>? onMove = null, string label = "July 2026") =>
         new(
@@ -49,12 +47,8 @@ public class GridSemanticsTests
             [
                 Row(new Text("S"), new Text("M"), new Text("T")),
                 Row(Cell("1", false), Cell("2", true), Cell("3", false)),
-            ])
-        {
-            Label = label,
-            HasHeaderRow = true,
-            ActiveCell = (1, 1),
-        };
+            ],
+            label, hasHeaderRow: true, activeCell: (1, 1));
 
     [Fact]
     public void TheHostIsTheOneTabStop_AndCarriesTheGridIdentity()
@@ -147,11 +141,9 @@ public class GridSemanticsTests
     [Fact]
     public void AGridPanelIsADialog_BecauseFocusMovesIntoIt()
     {
-        var anchored = new Anchored(new Pressable(new Text("17 Jul"), () => { }), Month())
-        {
-            Open = true,
-            PanelRole = AnchorPanelRole.Dialog,
-        };
+        var anchored = new Anchored(new Pressable(new Text("17 Jul"), () => { }), Month(),
+            open: true,
+            panelRole: AnchorPanelRole.Dialog);
 
         var nodes = Walk(Render(anchored)).ToList();
 

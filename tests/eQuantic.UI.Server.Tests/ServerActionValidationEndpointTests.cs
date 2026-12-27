@@ -105,7 +105,7 @@ public class ServerActionValidationEndpointTests
             options.AddSupportedUICultures("en", "pt-BR");
             options.AddSupportedCultures("en", "pt-BR");
         });
-        app.UseServerActions();
+        app.MapUI();
         await app.StartAsync();
 
         using var request = new HttpRequestMessage(HttpMethod.Post, "/api/_equantic/actions" + query)

@@ -6,6 +6,7 @@ namespace eQuantic.UI.Web;
 /// <summary>
 /// Inline CSS styles with type-safe properties
 /// </summary>
+[Primitives.RuntimeProvided]
 public class HtmlStyle
 {
     #region Layout
@@ -426,6 +427,8 @@ public class HtmlStyle
             // Enum member names (e.g. SpaceBetween) map to lowercase, hyphenated CSS keywords.
             cssValue = value.ToString()!.ToLowerInvariant()
                 .Replace("flexstart", "flex-start")
+                .Replace("safecenter", "safe center")
+                .Replace("safeflexend", "safe flex-end")
                 .Replace("flexend", "flex-end")
                 .Replace("inlineblock", "inline-block")
                 .Replace("inlineflex", "inline-flex")

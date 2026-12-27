@@ -47,7 +47,7 @@ trap 'rm -f "$log"' EXIT
 
 # macOS has no timeout(1): perl's alarm ends a window that never reaches its frame count, so the step
 # fails on the count below instead of hanging the job.
-OBJC_DEBUG_MISSING_POOLS=YES perl -e 'alarm 180; exec @ARGV' "$app" --Photon:MaxFrames "$frames" > "$log" 2>&1 || {
+OBJC_DEBUG_MISSING_POOLS=YES perl -e 'alarm 180; exec @ARGV' "$app" --Eq:Photon:MaxFrames "$frames" > "$log" 2>&1 || {
   echo "::error::the desktop sample exited with $? before presenting $frames frames"
   grep -v 'MISSING POOLS' "$log" | tail -20
   exit 1

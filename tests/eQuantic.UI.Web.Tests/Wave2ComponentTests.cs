@@ -23,10 +23,8 @@ public class Wave2ComponentTests
         node.Children[0].Attributes["style"].Should().Contain("width: 48px");
 
         var selected = Render(new IconButton(new Icon(Icons.Heart), "Favorite", onPressed: () => { },
-            selectedIcon: new Icon(Icons.HeartFilled))
-        {
-            Selected = true,
-        });
+            selectedIcon: new Icon(Icons.HeartFilled),
+            selected: true));
         // The glyph's path wherever the button draws it: the icon is a node now, in a box that states its look (#2091).
         Walk(selected).Single(element => element.Tag == "path").Attributes["d"]
             .Should().Be(IconRegistry.Path(Icons.HeartFilled), "selected swaps outline → filled glyph");
@@ -41,7 +39,7 @@ public class Wave2ComponentTests
         box.Attributes["style"].Should().Contain("width: 22px");
         box.Attributes["style"].Should().Contain($"background-color: {TokenCss.Value(Theme.Colors(Variant.Primary).Base)}");
 
-        var error = Render(new Checkbox(false, () => { }) { Error = true });
+        var error = Render(new Checkbox(false, () => { }, error: true));
         error.Children[0].Children[0].Attributes["style"]
             .Should().Contain($"border: 2px solid {TokenCss.Value(Theme.Colors(Variant.Destructive).Base)}");
     }
@@ -64,7 +62,7 @@ public class Wave2ComponentTests
         // §10 / A12 Desktop & pointer: filled = Base→Pressed midpoint · quiet = SurfaceSubtle ·
         // Link = underline only (fenced) · inert buttons hover nothing.
         var sink = new StyleSink();
-        WebRealizer.Lower(new Button("Continue"), Theme, 1f, sink).Render();
+        WebRealizer.Lower(new Button("Continue"), Theme, TypeScale.None, sink).Render();
         // Through its variable, like every theme colour, so it steps up with the fill at More (#340).
         var midpoint = TokenCss.ValueAt(Theme.Colors(Variant.Primary).Hover, ContrastLevel.Standard);
         // The surface sits inside the button, so its hover is the control's (#614), and the whole
@@ -73,15 +71,15 @@ public class Wave2ComponentTests
             $@"@media \(hover: hover\)\{{:where\(\.eq-pressable:hover\) \.(eq-[0-9a-z]+)\.\1[^{{}}]*\{{background-color:[^{{}}]*{System.Text.RegularExpressions.Regex.Escape(midpoint)}[^{{}}]*\}}\}}");
 
         var outline = new StyleSink();
-        WebRealizer.Lower(new Button("Continue", Variant.Outline), Theme, 1f, outline).Render();
+        WebRealizer.Lower(new Button("Continue", Variant.Outline), Theme, TypeScale.None, outline).Render();
         outline.Css.Should().MatchRegex(@":where\(\.eq-pressable:hover\) [^{}]*\{background-color:var\(--eq-color-surface-subtle");
 
         var link = new StyleSink();
-        WebRealizer.Lower(new Button("Learn more", Variant.Link), Theme, 1f, link).Render();
+        WebRealizer.Lower(new Button("Learn more", Variant.Link), Theme, TypeScale.None, link).Render();
         link.Css.Should().NotContain(":hover");
 
         var disabled = new StyleSink();
-        WebRealizer.Lower(new Button("Continue") { Disabled = true }, Theme, 1f, disabled).Render();
+        WebRealizer.Lower(new Button("Continue", disabled: true), Theme, TypeScale.None, disabled).Render();
         disabled.Css.Should().NotContain(":hover");
     }
 
@@ -131,10 +129,8 @@ public class Wave2ComponentTests
     [Fact]
     public void EmptyState_WellTitleAndAction()
     {
-        var node = Render(new EmptyState(new Icon(Icons.Search), "No results", "Try a broader term.")
-        {
-            Action = new Button("Clear filters"),
-        });
+        var node = Render(new EmptyState(new Icon(Icons.Search), "No results", "Try a broader term.",
+            action: new Button("Clear filters")));
         var well = node.Children[0];
         well.Attributes["style"].Should().Contain("width: 64px");
         well.Attributes["style"].Should().Contain($"background-color: {TokenCss.Value(Theme.SurfaceSubtle)}");
@@ -232,12 +228,12 @@ public class Wave2ComponentTests
     [Fact]
     public void ClosedFences_AvatarImage_And_BannerDismiss()
     {
-        var avatar = Render(new Avatar("AB", SizeVariant.Large, name: "Ana") { ImageSource = "/ana.jpg" });
+        var avatar = Render(new Avatar("AB", SizeVariant.Large, name: "Ana", imageSource: "/ana.jpg"));
         avatar.Tag.Should().Be("img");
         avatar.Attributes["style"].Should().Contain("border-radius: 999px");
 
         var dismissed = false;
-        var banner = Render(new Banner(Variant.Info, "Maintenance") { OnDismiss = () => dismissed = true });
+        var banner = Render(new Banner(Variant.Info, "Maintenance", onDismiss: () => dismissed = true));
         // region → surface → content row → the dismiss button. The region is B18's announcement
         // wrapper; everything the banner paints is still inside it.
         var dismiss = banner.Children[0].Children[0].Children[2];

@@ -34,7 +34,7 @@ import type {
   SelectionControlsTheme,
   TableTheme,
 } from './theme-slots';
-import { codeTokenColor, type AppTheme, type ColorToken, type FontFamily } from './value-types';
+import { codeTokenColor, SpaceScale, ThemeValues, type AppTheme, type ColorToken, type FontFamily } from './value-types';
 
 /** `IAppTheme`'s defaults. */
 export const IAppTheme = {
@@ -54,10 +54,15 @@ export const IAppTheme = {
   monoFamily: (_theme: AppTheme): FontFamily | null => null,
   /** `DataPalette Data => DataPalette.Default;` — the validated reference palette. */
   data: (_theme: AppTheme): DataPalette => DataPalette.default,
+  /** `ThemeValues Values => ThemeValues.None;` — no record of its own. A constant, never a read of the theme's own
+   * `values`, which is the member this default answers. */
+  values: (_theme: AppTheme): ThemeValues => ThemeValues.none,
   /** `SheetTheme? Sheet => null;` — the spreadsheet's own colours, from the foundation. */
   sheet: (_theme: AppTheme): SheetTheme | null => null,
   /** `ColorToken Code(CodeTokenKind kind)` — a token's colour from the theme's own roles. */
   code: (theme: AppTheme, kind: string): ColorToken => codeTokenColor(theme, kind),
+  /** `SpaceScale Spacing => SpaceScale.Default;` — the 4dp grid. */
+  spacing: (_theme: AppTheme): SpaceScale => SpaceScale.default,
   /** `ControlsTheme? Controls => null;` — `Sizing`'s ladder. */
   controls: (_theme: AppTheme): ControlsTheme | null => null,
   /** `ButtonTheme? Button => null;` — the button's own defaults. */
@@ -116,8 +121,8 @@ export const ICodeCompletionProvider = {
 
 /** `ICodeSignatureProvider`'s defaults. */
 export const ICodeSignatureProvider = {
-  /** `IReadOnlyList<char> TriggerCharacters => ['('];` — a new list per read, as C#'s is. */
-  triggerCharacters: (_provider: unknown): string[] => ['('],
-  /** `IReadOnlyList<char> RetriggerCharacters => [','];` */
-  retriggerCharacters: (_provider: unknown): string[] => [','],
+  /** `IReadOnlyList<char> SignatureTriggerCharacters => ['('];` — a new list per read, as C#'s is. */
+  signatureTriggerCharacters: (_provider: unknown): string[] => ['('],
+  /** `IReadOnlyList<char> SignatureRetriggerCharacters => [','];` */
+  signatureRetriggerCharacters: (_provider: unknown): string[] => [','],
 };

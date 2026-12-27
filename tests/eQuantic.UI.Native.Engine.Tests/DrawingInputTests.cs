@@ -39,7 +39,7 @@ public class DrawingInputTests
 
     private static PhotonHost Host(VisualNode root)
     {
-        var host = new PhotonHost(root, PhotonTheme.Instance, ThemeMode.Light, 200, 200);
+        var host = new PhotonHost(root, PhotonTheme.Instance, TestSettings.Light, 200, 200);
         host.RenderFrame(new DisplayListBuilder());
         return host;
     }
@@ -74,7 +74,7 @@ public class DrawingInputTests
         var map = new Map();
         var inset = new Column { Padding = EdgeInsets.All(40) };
         inset.Add(map.Draw());
-        var host = new PhotonHost(inset, PhotonTheme.Instance, ThemeMode.Light, 280, 280);
+        var host = new PhotonHost(inset, PhotonTheme.Instance, TestSettings.Light, 280, 280);
         host.RenderFrame(new DisplayListBuilder());
 
         Tap(host, 40 + 40, 40 + 40);

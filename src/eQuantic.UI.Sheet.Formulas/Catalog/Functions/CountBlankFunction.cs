@@ -6,9 +6,12 @@ namespace eQuantic.UI.Sheet.Formulas;
 internal static class CountBlankFunction
 {
     public static FormulaFunction Create() =>
-        new("COUNTBLANK", [new FormulaParameter("range")], Evaluate, FormulaCategory.Statistics);
+        new("COUNTBLANK", [new FormulaParameter("range", Reading: FormulaReading.Values)], Evaluate, FormulaCategory.Statistics)
+        {
+            LocalName = () => FormulaNames.COUNTBLANK,
+        };
 
-    private static SheetValue Evaluate(FormulaArguments args)
+    private static FormulaOperand Evaluate(FormulaArguments args)
     {
         if (!args.IsReference(0)) return SheetValue.FromError(SheetError.Value);
         var filled = 0;

@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <!-- Shipped inside the VS Code extension, never on its own: the engine it hosts is the package. -->
+        <IsPackable>false</IsPackable>
+        <OutputType>Exe</OutputType>
+        <TargetFramework>net10.0</TargetFramework>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+        <AssemblyName>eqdesign</AssemblyName>
+        <!-- The protocol is newline-delimited JSON on stdout; nothing else may be written there. -->
+        <InvariantGlobalization>true</InvariantGlobalization>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\eQuantic.UI.Design\eQuantic.UI.Design.csproj" />
+        <!-- The render CHILD travels with the host: eqphoton.dll lands beside eqdesign.dll in every
+             build and publish, so "next to the engine's assembly" is where the engine finds it. -->
+        <ProjectReference Include="..\eQuantic.UI.Design.Photon\eQuantic.UI.Design.Photon.csproj" />
+    </ItemGroup>
+
+</Project>

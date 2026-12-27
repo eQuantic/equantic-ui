@@ -17,7 +17,7 @@ namespace eQuantic.UI.Web.Tests;
 /// and every cross-pin in the repository held — agreement is not correctness.
 /// </para>
 /// <para>
-/// Two assertions, over every pack found by its <c>EQuanticIconPack.marker</c> — derived, never
+/// Two assertions, over every pack found by its <c>EqIconPack.marker</c> — derived, never
 /// listed — and the curated set in Primitives. The SEAM: the generator writes each element's first
 /// moveto absolute and drops whitespace before commands inside an element, so in a generated path a
 /// command follows a space only at a join, and a relative moveto there IS the defect. The BOX: every
@@ -43,7 +43,7 @@ public class IconPackGeometryTests
 
         unparsed.Should().BeEmpty("a glyph the tracer cannot read is a glyph neither assertion checked");
         glyphs.Where(g => g.Generated).Select(g => g.Source).Distinct().Should().NotBeEmpty(
-            "the packs are found by their EQuanticIconPack.marker; none found means this class checked nothing");
+            "the packs are found by their EqIconPack.marker; none found means this class checked nothing");
         glyphs.Should().Contain(g => !g.Generated, "the curated set in Primitives is scanned too");
     }
 
@@ -95,7 +95,7 @@ public class IconPackGeometryTests
 
         var glyphs = new List<Glyph>();
         var unparsed = new List<string>();
-        foreach (var pack in Directory.GetDirectories(src).Where(d => File.Exists(Path.Combine(d, "EQuanticIconPack.marker"))).Order(StringComparer.Ordinal))
+        foreach (var pack in Directory.GetDirectories(src).Where(d => File.Exists(Path.Combine(d, "EqIconPack.marker"))).Order(StringComparer.Ordinal))
         {
             var catalogs = Directory.GetFiles(pack, "*Icons.cs");
             catalogs.Should().HaveCount(1, $"a generated pack is one catalog file, and {Path.GetFileName(pack)} has {catalogs.Length}");

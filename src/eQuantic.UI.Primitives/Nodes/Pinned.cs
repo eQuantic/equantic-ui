@@ -2,10 +2,10 @@ namespace eQuantic.UI.Primitives;
 
 /// <summary>
 /// Spec S7 — scroll-anchored chrome (section headers): the child renders in flow, but PINS to the
-/// start of the scroll viewport once scrolling would push it out, offset by <see cref="Offset"/>.
-/// v1 scope: vertical scrolling (CSS <c>position: sticky; top</c>); the Photon pinning joins the
-/// native scroll compositor when engine scrolling lands — until then it renders in flow (correct
-/// at scroll offset 0).
+/// start of the scroll viewport once scrolling would push it out, offset by <see cref="Offset"/>, and is
+/// let go at the end of its parent. Vertical scrolling, CSS <c>position: sticky; top</c> on the web and the
+/// layout's own pin on Photon, which draws it where the web does at every scroll offset. A <see cref="Float"/>
+/// header is fixed chrome instead, out of the flow.
 /// </summary>
 public sealed class Pinned : SingleChildNode
 {
@@ -22,10 +22,44 @@ public sealed class Pinned : SingleChildNode
     public float Offset { get; init; }
 
     /// <summary>
-    /// FLOATING chrome (the fixed header): the bar paints ABOVE the page at the viewport edge and
-    /// takes no layout space — content slides underneath (give the first section its own top
-    /// padding). CSS <c>position:fixed; inset-inline:0</c>; Photon fence: the native realizer
-    /// pins floating chrome with the overlay pass when the shell lands.
+    /// How much of this header scrolls away before it pins (dp), Flutter's <c>maxExtent - minExtent</c>: the header
+    /// pins at <see cref="Offset"/> less this, so a header 200 tall that pins its last 56 points collapses 144.
+    /// The realizer twin of that difference, which keeps <see cref="Pinned"/> the one node every header lowers to.
+    /// <para>
+    /// The header is drawn at <c>max(flow, min(Offset - CollapseExtent, end - extent))</c> from the viewport's start,
+    /// <c>flow</c> being where it stands in flow and <c>end</c> the end of its parent's content box: it is released
+    /// there, and pushed off with its section, and it never moves above its place in flow.
+    /// </para>
+    /// <para>
+    /// A header that collapses also publishes how far it has: <c>clamp((Offset - top) / CollapseExtent, 0, 1)</c>,
+    /// <c>top</c> being where it is drawn, which the boxes inside it blend into their <see cref="BoxStyle.Collapsed"/>
+    /// look by. A header that collapses nothing (zero, the default) passes the fraction of the one around it through.
+    /// </para>
+    /// <para>A <see cref="Float"/> header is fixed to the window and collapses nothing, whatever this says.</para>
+    /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException">A negative extent, which would pin the header below where it
+    /// stands in flow.</exception>
+    public float CollapseExtent
+    {
+        get => _collapseExtent;
+        init
+        {
+            // NaN passes a plain "< 0" and infinity too, and neither is a distance a header can collapse by.
+            if (!float.IsFinite(value) || value < 0)
+                throw new ArgumentOutOfRangeException(nameof(CollapseExtent), value,
+                    "A header collapses by a distance of zero or more, and never by less than none.");
+            _collapseExtent = value;
+        }
+    }
+
+    private readonly float _collapseExtent;
+
+    /// <summary>
+    /// FLOATING chrome (the fixed header): the bar paints ABOVE the page at <see cref="Offset"/> from the
+    /// window's top, spans the window, and takes no room and no gap in its parent, so the content slides
+    /// underneath (give the first section its own top padding). It does not scroll, and the scroller it is
+    /// written in does not clip it. The web writes <c>position: fixed; left: 0; right: 0</c>, and Photon lays
+    /// it out against the window the same way (#2161).
     /// </summary>
     public bool Float { get; init; }
 

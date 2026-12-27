@@ -22,7 +22,7 @@ public class TheHostFindsAControlByItsPositionTests
 
     private static PhotonHost Open(VisualNode root)
     {
-        var host = new PhotonHost(root, Theme, ThemeMode.Light, 300, 200);
+        var host = new PhotonHost(root, Theme, TestSettings.Light, 300, 200);
         host.RenderFrame(new DisplayListBuilder());
         return host;
     }
@@ -35,7 +35,7 @@ public class TheHostFindsAControlByItsPositionTests
     }
 
     private static Pressable Button(string label, List<string> log, string? key = null) =>
-        new(new Text(label, TypeRole.BodyM), () => log.Add(label)) { Label = label, Key = key };
+        new(new Text(label, TypeRole.BodyM), () => log.Add(label), label: label) { Key = key };
 
     private sealed class FirstPage(List<string> log) : StatelessComponent
     {

@@ -157,7 +157,7 @@ public class CodeDefinitionsViewTests : IDisposable
     {
         // Laid out by a host, so the grid knows its cells and the pointer lands on a character.
         var editor = Editor();
-        var host = new PhotonHost(editor, PhotonTheme.Instance, ThemeMode.Light, 640, 400) { SmoothScroll = false };
+        var host = new PhotonHost(editor, PhotonTheme.Instance, TestSettings.Light, 640, 400) { SmoothScroll = false };
         var name = OnScreen(Settle(host), editor, At(5, 10));
 
         host.PointerMove(name.X, name.Y, modifiers: KeyModifiers.Command);
@@ -218,7 +218,7 @@ public class CodeDefinitionsViewTests : IDisposable
     public void OnPhoton_CommandPressedAtRest_IsAHandOverTheName_AndAClickGoesToItsDefinition()
     {
         var editor = Editor();
-        var host = new PhotonHost(editor, PhotonTheme.Instance, ThemeMode.Light, 640, 400) { SmoothScroll = false };
+        var host = new PhotonHost(editor, PhotonTheme.Instance, TestSettings.Light, 640, 400) { SmoothScroll = false };
         var frame = Settle(host);
         var name = OnScreen(frame, editor, At(5, 10));
 
@@ -247,7 +247,7 @@ public class CodeDefinitionsViewTests : IDisposable
     public void OnPhoton_CommandAfterADrag_LinksTheNameWhereTheDragEnded()
     {
         var editor = Editor();
-        var host = new PhotonHost(editor, PhotonTheme.Instance, ThemeMode.Light, 640, 400) { SmoothScroll = false };
+        var host = new PhotonHost(editor, PhotonTheme.Instance, TestSettings.Light, 640, 400) { SmoothScroll = false };
         var frame = Settle(host);
         var from = OnScreen(frame, editor, At(5, 10));
         var to = OnScreen(frame, editor, At(8, 18));
@@ -272,7 +272,7 @@ public class CodeDefinitionsViewTests : IDisposable
     {
         var editor = Editor();
         editor.Autofocus = true;
-        var host = new PhotonHost(editor, PhotonTheme.Instance, ThemeMode.Light, 640, 400) { SmoothScroll = false };
+        var host = new PhotonHost(editor, PhotonTheme.Instance, TestSettings.Light, 640, 400) { SmoothScroll = false };
         Settle(host);
         editor.Editor.Selection = new CodeRange(At(8, 9));
 

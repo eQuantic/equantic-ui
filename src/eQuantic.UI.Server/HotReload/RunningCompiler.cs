@@ -8,7 +8,7 @@ namespace eQuantic.UI.Server.HotReload;
 /// The app's eqc, kept running by its server while it streams rebuilds, and asked to compile on each
 /// save (#1276).
 /// <para>
-/// Every save used to start a new <c>dotnet msbuild -t:CompileEQuanticUI</c>, which evaluated the
+/// Every save used to start a new <c>dotnet msbuild -t:EqCompile</c>, which evaluated the
 /// project and resolved its references again before it started a new eqc that loaded the compilation
 /// again: 6.8s of MSBuild before a module was written, on CI's runner (#900). MSBuild decides nothing
 /// a save changes, so it runs ONCE for a run of the server, to write the response file the build
@@ -241,7 +241,7 @@ internal sealed class RunningCompiler : IModuleCompiler
     /// </summary>
     private ProcessStartInfo? Discover(string contentRoot) => Asked(
         Started("dotnet", contentRoot,
-            ["msbuild", "-t:_EQuanticCompilerArguments", "-getProperty:EqcCliPath",
+            ["msbuild", "-t:_EqCompilerArguments", "-getProperty:EqcCliPath",
              "-getProperty:_EqcArgumentsPath", "-getProperty:MSBuildProjectDirectory", "-nologo", "-v:q"]),
         contentRoot, DiscoveryLimit, () => BuiltWithTheSdk(contentRoot));
 

@@ -68,7 +68,7 @@ public class ACalendarFitsItsColumnsAndAPhoneTests
     /// <summary>A calendar's frame, its text measured by <paramref name="measurer"/>: the host's approximate
     /// measurer, or the system's own where a test asks whether a name fits.</summary>
     private static RealizeResult DrawCalendar(Calendar calendar, float width, ITextMeasurer? measurer = null) =>
-        new PhotonHost(calendar, Theme, ThemeMode.Light, width, 900, measurer).RenderFrame(new DisplayListBuilder());
+        new PhotonHost(calendar, Theme, TestSettings.Light, width, 900, measurer).RenderFrame(new DisplayListBuilder());
 
     [Fact]
     public void APtPtHeader_ReadsTheShortNames()
@@ -123,7 +123,7 @@ public class ACalendarFitsItsColumnsAndAPhoneTests
     {
         var page = new Box(new BoxStyle { Width = SizeValue.Fill, Padding = EdgeInsets.All(16) },
             new DatePicker(new DateOnly(2026, 11, 27), onChanged ?? (_ => { }), title: "Delivery", calendarStyle: style));
-        var host = new PhotonHost(page, Theme, ThemeMode.Light, width, 844);
+        var host = new PhotonHost(page, Theme, TestSettings.Light, width, 844);
         host.RenderFrame(new DisplayListBuilder());
         var opener = host.Semantics().Single(node => node.Expanded is not null);
         host.Activate(opener.Id).Should().BeTrue();
@@ -185,7 +185,7 @@ public class ACalendarFitsItsColumnsAndAPhoneTests
         {
             var page = new Box(new BoxStyle { Width = SizeValue.Fill, Padding = EdgeInsets.All(16) },
                 new DatePicker(new DateOnly(2026, 11, 27), _ => { }, title: "Delivery"));
-            var phone = new PhotonHost(page, Theme, ThemeMode.Light, 390, 844);
+            var phone = new PhotonHost(page, Theme, TestSettings.Light, 390, 844);
             Settle(phone);
             for (var i = 0; i < 6 && phone.Focused?.Label != SdkStrings.ChooseDate; i++)
             {

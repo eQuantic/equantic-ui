@@ -48,6 +48,8 @@ internal sealed class Solution : IDisposable
             // The spreadsheet's engine, which a package of the formula engine's kind is written against: the SDK hands every app
             // it, as it hands the vocabulary, and a type of it is the runtime's (RuntimeAssemblies).
             .Append(typeof(eQuantic.UI.Sheet.SheetDocument).Assembly.Location)
+            // An icon pack, which a library references as a package and the SDK hands with its sources (#2594).
+            .Append(typeof(eQuantic.UI.Lucide.LucideIcons).Assembly.Location)
             // The container an app registers its services in, as ASP.NET Core's framework brings it.
             .Append(typeof(Microsoft.Extensions.DependencyInjection.IServiceCollection).Assembly.Location)
             .Append(typeof(Microsoft.Extensions.DependencyInjection.ServiceCollection).Assembly.Location)
@@ -85,6 +87,10 @@ internal sealed class Solution : IDisposable
 
         /// <summary>Files from outside its directory its project file links (<c>&lt;Compile Include Link&gt;</c>).</summary>
         public List<string> Linked { get; } = [];
+
+        /// <summary>Whether the SDK builds it, and so its source generator reads it: the app, and a library whose project
+        /// file names <c>eQuantic.UI.Sdk</c>.</summary>
+        public bool IsBuiltWithTheSdk { get; set; }
 
         /// <summary>The reference assembly MSBuild writes beside it under <c>obj</c>: its metadata
         /// with no method body and no private member, which is what the SDK hands the build.</summary>
@@ -177,6 +183,14 @@ internal sealed class Solution : IDisposable
         return this;
     }
 
+    /// <summary>The projects the SDK builds, whose source generator writes the hydration manifest of each into its assembly
+    /// and beside its sources, where eqc reads it. Any other is a plain class library, which has none.</summary>
+    public Solution WithTheSdk(params string[] projects)
+    {
+        foreach (var project in projects) _projects.Single(candidate => candidate.Name == project).IsBuiltWithTheSdk = true;
+        return this;
+    }
+
     /// <summary>The symbols a project defines (<c>DefineConstants</c>), which its C# is compiled with.</summary>
     public Solution Defines(string project, string symbols)
     {
@@ -242,11 +256,16 @@ internal sealed class Solution : IDisposable
     /// the build follows the graph and nothing else.</param>
     /// <param name="runtimeModules">The runtime's manifest (<c>--runtime-modules</c>, #2196), which says which module of the
     /// runtime's set each name it provides is imported from; null hands none.</param>
+    /// <param name="iconPacks">The source directories of the icon packs the app reaches, as the SDK lists them
+    /// (<c>--ref-sources</c>, #2594); null hands none.</param>
     /// <param name="handSources">True hands the build what each project compiled, its Compile items and its
     /// symbols, as the SDK does since #828; false lets it walk each directory, as every build before.</param>
+    /// <param name="libraryStrings">The folder of the component library's resx files, as the SDK hands it
+    /// (<c>--library-strings</c>, #2758); null hands none.</param>
     public Built Build(bool handProjects = true, string? bun = null, Func<IDisposable>? whileEqcRuns = null,
         bool handAssemblyName = true, bool handGraph = true, IReadOnlyDictionary<string, string[]>? graph = null,
-        bool handSources = true, string? runtimeModules = null)
+        bool handSources = true, string? runtimeModules = null, IReadOnlyList<string>? iconPacks = null,
+        string? libraryStrings = null)
     {
         foreach (var project in _projects) Compile(project);
 
@@ -269,13 +288,17 @@ internal sealed class Solution : IDisposable
         WriteAssets(assetsFile, app, graph);
         var sourcesFile = Path.Combine(obj, "equantic.sources.txt");
         File.WriteAllLines(sourcesFile, SourcesList());
+        // The icon packs' source directories, as the SDK lists every pack the app reaches (#2594).
+        var referenceSourcesFile = Path.Combine(obj, "equantic.ref-sources.txt");
+        if (iconPacks is { Count: > 0 }) File.WriteAllLines(referenceSourcesFile, iconPacks);
 
         var output = new StringWriter();
         var errors = new StringWriter();
         var outputDirectory = Path.Combine(DirectoryOf(app.Name), "wwwroot", "_equantic");
         _options = new AppBuildOptions
         {
-            SourceDirectories = [DirectoryOf(app.Name)],
+            SourceDirectory = DirectoryOf(app.Name),
+            LibraryStringsDirectory = libraryStrings,
             OutputDirectory = outputDirectory,
             ReferencesFile = referencesFile,
             // The SDK hands a list only when it wrote a line: an app that references no project
@@ -284,6 +307,7 @@ internal sealed class Solution : IDisposable
             ProjectAssetsFile = handProjects && handGraph ? assetsFile : null,
             AssemblyName = handAssemblyName ? app.AssemblyName : null,
             SourcesFile = handSources ? sourcesFile : null,
+            ReferenceSourcesFile = iconPacks is { Count: > 0 } ? referenceSourcesFile : null,
             RuntimeModulesFile = runtimeModules,
             BunPath = bun,
             // One reference per assembly for the whole test process (#481).
@@ -358,6 +382,9 @@ internal sealed class Solution : IDisposable
     private void Compile(Project project)
     {
         var directory = DirectoryOf(project.Name);
+        // Where the C# compiler writes what the SDK's source generator adds, in a folder named after its assembly.
+        var generated = Path.Combine(directory, "obj", "Debug", "net10.0", "generated", "eQuantic.UI.Generators");
+        if (Directory.Exists(generated)) Directory.Delete(generated, recursive: true);
         var options = ParseDefaults.Options.WithPreprocessorSymbols(
             project.Symbols.Split([';', ','], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
         var trees = Compiled(project)
@@ -371,6 +398,7 @@ internal sealed class Solution : IDisposable
             .Concat(Reached(project).Select(reference => reference.Compilation!.ToMetadataReference()));
         var compilation = CSharpCompilation.Create(project.AssemblyName, trees, references,
             new CSharpCompilationOptions(kind, nullableContextOptions: NullableContextOptions.Enable));
+        if (project.IsBuiltWithTheSdk) compilation = Generated(compilation, generated);
         compilation.GetDiagnostics().Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
             .Select(diagnostic => diagnostic.ToString())
             .Should().BeEmpty($"{project.Name} is C# that compiles");
@@ -381,8 +409,19 @@ internal sealed class Solution : IDisposable
             ? Path.Combine(PackageRootOf(project.Name), "lib", "net10.0", project.AssemblyName + ".dll")
             : Path.Combine(directory, "bin", "Debug", "net10.0", project.AssemblyName + ".dll");
         Directory.CreateDirectory(Path.GetDirectoryName(assembly)!);
+        var strings = Strings(project, directory);
         using (var image = File.Create(assembly))
-            compilation.Emit(image).Success.Should().BeTrue($"{project.Name} emits its assembly");
+            compilation.Emit(image, manifestResources: Resources(strings, "")).Success.Should().BeTrue($"{project.Name} emits its assembly");
+        foreach (var culture in strings.Select(file => file.Culture).Where(culture => culture.Length > 0).Distinct())
+        {
+            var name = project.AssemblyName + ".resources";
+            var satellite = Path.Combine(Path.GetDirectoryName(assembly)!, culture, name + ".dll");
+            Directory.CreateDirectory(Path.GetDirectoryName(satellite)!);
+            using var image = File.Create(satellite);
+            CSharpCompilation.Create(name, [CSharpSyntaxTree.ParseText($"[assembly: System.Reflection.AssemblyCulture(\"{culture}\")]")],
+                    references, new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary))
+                .Emit(image, manifestResources: Resources(strings, culture)).Success.Should().BeTrue($"{project.Name} emits its strings in {culture}");
+        }
         project.Assembly = assembly;
 
         var reference = project.CarriesSources
@@ -394,6 +433,45 @@ internal sealed class Solution : IDisposable
                 .Success.Should().BeTrue($"{project.Name} emits its reference assembly");
         project.ReferenceAssembly = reference;
     }
+
+    /// <summary>The compilation with what the SDK's source generator writes of it, on disk too, where eqc reads it. What the
+    /// generator refuses is the test's to see: an app it refuses never reaches eqc.</summary>
+    private static CSharpCompilation Generated(CSharpCompilation compilation, string directory)
+    {
+        var written = GeneratedProject.Generated(compilation, out var refused);
+        refused.Select(diagnostic => diagnostic.ToString()).Should().BeEmpty("the generator takes the project");
+        foreach (var tree in written.SyntaxTrees.Except(compilation.SyntaxTrees).ToList())
+        {
+            var path = Path.Combine(directory, Path.GetFileName(tree.FilePath));
+            Directory.CreateDirectory(directory);
+            File.WriteAllText(path, tree.ToString());
+            written = written.ReplaceSyntaxTree(tree, tree.WithFilePath(path));
+        }
+        return (CSharpCompilation)written;
+    }
+
+    /// <summary>The project's string files, each beside the class that reads it, by the name MSBuild embeds a class's strings
+    /// under (the project's, then the folders, then the file's) and the culture of each: what .NET answers from where the
+    /// browser reads a catalogue.</summary>
+    private static List<(string Name, string Culture, string Path)> Strings(Project project, string directory) =>
+        Directory.EnumerateFiles(directory, "*.Designer.cs", SearchOption.AllDirectories)
+            .SelectMany(designer => ResxFiles.VariantsFor(designer).Select(file => (
+                project.Name + "." + Path.GetRelativePath(directory, designer)[..^".Designer.cs".Length].Replace(Path.DirectorySeparatorChar, '.'),
+                file.Culture, file.Path)))
+            .ToList();
+
+    /// <summary>One culture's strings as an assembly's resources, the neutral ones' culture being empty.</summary>
+    private static List<ResourceDescription> Resources(List<(string Name, string Culture, string Path)> strings, string culture) =>
+        strings.Where(file => file.Culture == culture).Select(file => new ResourceDescription(
+            file.Name + (culture.Length == 0 ? "" : "." + culture) + ".resources",
+            () =>
+            {
+                var written = new MemoryStream();
+                using (var writer = new System.Resources.ResourceWriter(written))
+                    foreach (var (key, value) in ResxFiles.Read(file.Path) ?? []) writer.AddResource(key, value);
+                return new MemoryStream(written.ToArray());
+            },
+            isPublic: true)).ToList();
 
     private string ProjectFileOf(string project) => Path.Combine(DirectoryOf(project), project + ".csproj");
 

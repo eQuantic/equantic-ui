@@ -17,7 +17,7 @@ public class CheckSemanticsTests
 {
     private static IReadOnlyList<SemanticNode> SemanticsOf(VisualNode root)
     {
-        var host = new PhotonHost(root, PhotonTheme.Instance, ThemeMode.Light, 400, 300);
+        var host = new PhotonHost(root, PhotonTheme.Instance, TestSettings.Light, 400, 300);
         host.RenderFrame(new DisplayListBuilder());
         return host.Semantics();
     }
@@ -48,7 +48,7 @@ public class CheckSemanticsTests
     [Fact]
     public void AnIndeterminateCheckboxIsMixed()
     {
-        var nodes = SemanticsOf(new Checkbox(false, () => { }, "Select all") { Indeterminate = true });
+        var nodes = SemanticsOf(new Checkbox(false, () => { }, "Select all", indeterminate: true));
 
         nodes.Single(node => node.Role == SemanticRole.Checkbox)
             .Checked.Should().Be(SemanticCheck.Mixed);

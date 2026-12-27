@@ -1,4 +1,5 @@
 import { describe, it, expect, afterEach, beforeEach } from 'vitest';
+import { ColorToken } from '../shared/value-types';
 import {
   adoptServerStateFor,
   nextComponentKey,
@@ -332,10 +333,7 @@ describe('server-state adoption (C# IServerPrefetch twin)', () => {
 
     runComponentWalk(page, true, () => {
       lowerVisualNode(header as unknown as VisualNodeValue, {
-        textPrimary: {
-          light: { r: 0, g: 0, b: 0, a: 255 },
-          dark: { r: 255, g: 255, b: 255, a: 255 },
-        },
+        textPrimary: new ColorToken({ r: 0, g: 0, b: 0, a: 255 }, { r: 255, g: 255, b: 255, a: 255 }),
       });
       adoptServerStateFor(footer, nextComponentKey('Footer'));
     });
@@ -391,10 +389,7 @@ describe('server-state adoption (C# IServerPrefetch twin)', () => {
 
     runComponentWalk(new HomePage(), true, () =>
       lowerVisualNode(column([first, between, second]) as unknown as VisualNodeValue, {
-        textPrimary: {
-          light: { r: 0, g: 0, b: 0, a: 255 },
-          dark: { r: 255, g: 255, b: 255, a: 255 },
-        },
+        textPrimary: new ColorToken({ r: 0, g: 0, b: 0, a: 255 }, { r: 255, g: 255, b: 255, a: 255 }),
       }),
     );
 
@@ -428,10 +423,7 @@ describe('server-state adoption (C# IServerPrefetch twin)', () => {
 
     const widget = new Widget();
     lowerVisualNode(widget as unknown as VisualNodeValue, {
-      textPrimary: {
-        light: { r: 0, g: 0, b: 0, a: 255 },
-        dark: { r: 255, g: 255, b: 255, a: 255 },
-      },
+      textPrimary: new ColorToken({ r: 0, g: 0, b: 0, a: 255 }, { r: 255, g: 255, b: 255, a: 255 }),
     });
 
     expect(widget._text).toBe('from the server');
@@ -458,10 +450,7 @@ describe('server-state adoption (C# IServerPrefetch twin)', () => {
     win.__INITIAL_STATE__ = { 'Widget#0': { _text: 'from the server' } };
 
     const context = {
-      textPrimary: {
-        light: { r: 0, g: 0, b: 0, a: 255 },
-        dark: { r: 255, g: 255, b: 255, a: 255 },
-      },
+      textPrimary: new ColorToken({ r: 0, g: 0, b: 0, a: 255 }, { r: 255, g: 255, b: 255, a: 255 }),
     };
 
     const first = new Widget();

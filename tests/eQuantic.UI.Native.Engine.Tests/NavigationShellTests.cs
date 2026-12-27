@@ -42,7 +42,7 @@ public class NavigationShellTests
 
     private static IReadOnlyList<SemanticNode> Semantics(float width, float height)
     {
-        var host = new PhotonHost(Shell(), PhotonTheme.Instance, ThemeMode.Light, width, height);
+        var host = new PhotonHost(Shell(), PhotonTheme.Instance, TestSettings.Light, width, height);
         host.RenderFrame(new DisplayListBuilder());
         return host.Semantics();
     }
@@ -91,7 +91,7 @@ public class NavigationShellTests
     [InlineData(900, 320, "shell-tablet")]
     public void TheShellPaints(int width, int height, string golden)
     {
-        var host = new PhotonHost(Shell(), PhotonTheme.Instance, ThemeMode.Light, width, height)
+        var host = new PhotonHost(Shell(), PhotonTheme.Instance, TestSettings.Light, width, height)
         {
             SmoothScroll = false,
         };

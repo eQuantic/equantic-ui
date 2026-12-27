@@ -56,7 +56,13 @@ public class ThemeSlotsTests
         [nameof(IAppTheme.Calendar)] = "calendar",
         [nameof(IAppTheme.Markdown)] = "markdown",
         [nameof(IAppTheme.Sortable)] = "sortable",
+        [nameof(IAppTheme.Spacing)] = "spacing",
+        [nameof(IAppTheme.Values)] = "values",
     };
+
+    /// <summary>A record of the theme's values as the server writes one, in the wire a Server Action's result uses.</summary>
+    private static string Record(object record) =>
+        JsonSerializer.Serialize(record, record.GetType(), eQuantic.UI.Server.Json.EqJson.Options);
 
     /// <summary>
     /// The theme's JSON names each key once. A slot crosses under its member's camel-cased name beside the
@@ -67,7 +73,7 @@ public class ThemeSlotsTests
     [Fact]
     public void TheThemesJson_NamesEachKeyOnce()
     {
-        var json = System.Text.Encoding.UTF8.GetBytes(ThemeBridge.SerializeJson(new EveryMemberTheme(Photon)));
+        var json = System.Text.Encoding.UTF8.GetBytes(ThemeBridge.SerializeJson(new EveryMemberTheme(Photon), Record));
         var reader = new Utf8JsonReader(json);
         var seen = new HashSet<string>(StringComparer.Ordinal);
         var twice = new List<string>();
@@ -82,11 +88,36 @@ public class ThemeSlotsTests
         twice.Should().BeEmpty("a key written twice is read once by the browser, and the other value is lost");
     }
 
+    /// <summary>
+    /// The default scale does not cross as a key (a theme with no opinion sends the payload it always sent), and the browser's
+    /// theme carries it all the same: <c>materializeTheme</c> fills it in and the generated Photon theme states it, which the
+    /// runtime's <c>space-scale.spec.ts</c> holds (transpiled <c>context.Theme.Spacing</c> reads <c>theme.spacing</c>).
+    /// </summary>
+    [Fact]
+    public void TheDefaultScale_CrossesByTheBrowsersOwnDefault_NotByAKey()
+    {
+        using var json = JsonDocument.Parse(ThemeBridge.SerializeJson(Photon));
+
+        json.RootElement.TryGetProperty("spacing", out _).Should().BeFalse();
+        Photon.Spacing.Should().Be(SpaceScale.Default);
+        GeneratedSpacingLine(Photon).Should().Be("  spacing: SpaceScale.default,");
+    }
+
+    [Fact]
+    public void AnotherScale_IsGeneratedAsTheConfigBagTheTwinTakes()
+    {
+        GeneratedSpacingLine(Photon.With(spacing: SpaceScale.OnGrid(6))).Should().Be(
+            "  spacing: new SpaceScale({ s1: 6, s2: 12, s3: 18, s4: 24, s5: 30, s6: 36, s8: 48, s10: 60, s12: 72, s16: 96 }),");
+    }
+
+    private static string GeneratedSpacingLine(IAppTheme theme) =>
+        eQuantic.UI.Web.Build.DesignSystemTsGenerator.Generate(theme).Split('\n').Single(line => line.StartsWith("  spacing:", StringComparison.Ordinal));
+
     [Fact]
     public void EveryMemberOfTheTheme_CrossesToTheBrowser()
     {
         var theme = new EveryMemberTheme(Photon);
-        using var json = JsonDocument.Parse(ThemeBridge.SerializeJson(theme));
+        using var json = JsonDocument.Parse(ThemeBridge.SerializeJson(theme, Record));
         var root = json.RootElement;
         var surfaces = root.GetProperty("surfaces");
 
@@ -168,7 +199,11 @@ public class ThemeSlotsTests
                 _ when type == typeof(ColorToken) => new ColorToken(seed == 1 ? Color.Black : Color.FromRgb((byte)seed, 0, 0)),
                 _ when type == typeof(IReadOnlyList<ColorToken>) => new List<ColorToken> { new(Color.FromRgb((byte)seed, 1, 2)) },
                 _ when type == typeof(EdgeInsets) => new EdgeInsets(seed, 2, 3, 4),
-                _ when type == typeof(TypeStyle) => TypeStyle.OfSize(12 + seed, FontWeight.SemiBold),
+                _ when type == typeof(TypeStyle) => TypeStyle.OfSize(12 + seed, FontWeight.SemiBold, 0f, TypeScaling.Platform),
+                // A colour of a part look: a role, a different one for each seed, so a merge that keeps the wrong one shows.
+                _ when type == typeof(ThemeColor) => (ThemeColor)Enum.GetValues<ColorRole>()[seed - 1],
+                _ when type == typeof(CornerRadii) => new CornerRadii(seed, seed + 1, seed + 2, seed + 3),
+                _ when type == typeof(TransitionSpec) => TransitionSpec.Colors(100f * seed),
                 _ when IsRecord(type) => Populated(type, seed),
                 _ => throw new NotSupportedException($"{record.Name}.{property.Name} is a {type.Name}, which this test cannot set"),
             };
@@ -189,7 +224,7 @@ public class ThemeSlotsTests
     {
         IAppTheme theme = material ? MaterialTheme.Instance : Photon;
         theme.Sheet.Should().BeNull("the shipped themes name no spreadsheet slot");
-        using (var bare = JsonDocument.Parse(ThemeBridge.SerializeJson(theme)))
+        using (var bare = JsonDocument.Parse(ThemeBridge.SerializeJson(theme, Record)))
             bare.RootElement.TryGetProperty("sheet", out _).Should().BeFalse("a theme with no slot crosses none");
 
         var named = new ColorToken[]
@@ -197,7 +232,7 @@ public class ThemeSlotsTests
             new(Color.FromRgb(1, 2, 3), Color.FromRgb(4, 5, 6)),
             new ColorToken(Color.FromRgb(7, 8, 9)).WithMore(Color.FromRgb(10, 11, 12), Color.FromRgb(13, 14, 15)),
         };
-        using var json = JsonDocument.Parse(ThemeBridge.SerializeJson(new SheetSlotTheme(theme, new SheetTheme { References = named })));
+        using var json = JsonDocument.Parse(ThemeBridge.SerializeJson(new SheetSlotTheme(theme, new SheetTheme { References = named }), Record));
         var written = json.RootElement.GetProperty("sheet").GetProperty("references").EnumerateArray().ToList();
         written.Should().HaveCount(named.Length);
         for (var i = 0; i < named.Length; i++)
@@ -241,9 +276,69 @@ public class ThemeSlotsTests
             .Should().BeEquivalentTo(Enum.GetNames<CodeTokenKind>().Select(name => char.ToLowerInvariant(name[0]) + name[1..]));
     }
 
+    /// <summary>The slots <see cref="AppThemeExtensions.With"/> takes, after the theme it extends: every parameter but the scale
+    /// of the spacing, which is one grid laid over the theme's whole and no record to merge (#2448).</summary>
+    private static IEnumerable<ParameterInfo> SlotParameters() =>
+        typeof(AppThemeExtensions).GetMethod(nameof(AppThemeExtensions.With))!.GetParameters().Skip(1)
+            .Where(parameter => parameter.ParameterType != typeof(SpaceScale));
+
     private static IEnumerable<string> Names<T>() => typeof(T).GetProperties()
         .Where(property => property.Name != "EqualityContract")
         .Select(property => char.ToLowerInvariant(property.Name[0]) + property.Name[1..]);
+
+    // ---- a slot that is its record's default (#2568's review) -----------------------------------------------------------
+
+    /// <summary>
+    /// The server answers a Button slot, and so does the browser: a slot that IS its record's default is written as the marker
+    /// <c>"default"</c>, which the browser reads as that default, so the members are not repeated in every page and the slot is
+    /// not lost either. A theme that answers none writes none, which is another thing.
+    /// </summary>
+    [Fact]
+    public void ASlotThatIsItsRecordsDefault_CrossesAsAMarker_AndASlotThatIsNoneCrossesNone()
+    {
+        using var photon = JsonDocument.Parse(ThemeBridge.SerializeJson(Photon));
+        photon.RootElement.GetProperty("button").GetString().Should().Be("default");
+        photon.RootElement.GetProperty("controls").ValueKind.Should().Be(JsonValueKind.Object, "a slot with members of its own is still written whole");
+
+        using var none = JsonDocument.Parse(ThemeBridge.SerializeJson(new NoButtonTheme(Photon)));
+        none.RootElement.TryGetProperty("button", out _).Should().BeFalse("a theme that answers no Button slot writes none");
+    }
+
+    [Fact]
+    public void ASlotLaidOverTheDefault_CrossesWhole_BecauseItIsNoLongerTheDefault()
+    {
+        var themed = Photon.With(button: new ButtonTheme { MinWidth = 88 });
+
+        themed.Button!.Container.Should().Be(ButtonTheme.Default.Container, "With lays the slot over the default the theme answers");
+        using var json = JsonDocument.Parse(ThemeBridge.SerializeJson(themed));
+        var button = json.RootElement.GetProperty("button");
+        button.ValueKind.Should().Be(JsonValueKind.Object);
+        button.GetProperty("minWidth").GetSingle().Should().Be(88);
+        button.GetProperty("container").GetProperty("primary").GetProperty("background").GetProperty("role").GetString().Should().Be("base");
+    }
+
+    /// <summary>The wrapped theme with no Button slot, the way an app's own theme answers none.</summary>
+    private sealed class NoButtonTheme(IAppTheme inner) : IAppTheme
+    {
+        public ColorToken Background => inner.Background;
+        public ColorToken Surface => inner.Surface;
+        public ColorToken SurfaceSubtle => inner.SurfaceSubtle;
+        public ColorToken SurfaceHighlight => inner.SurfaceHighlight;
+        public ColorToken Border => inner.Border;
+        public ColorToken BorderStrong => inner.BorderStrong;
+        public ColorToken TextPrimary => inner.TextPrimary;
+        public ColorToken TextSecondary => inner.TextSecondary;
+        public ColorToken TextMuted => inner.TextMuted;
+        public ColorToken TextInverse => inner.TextInverse;
+        public ColorToken FocusRing => inner.FocusRing;
+        public ColorToken LinkColor => inner.LinkColor;
+        public ColorToken Scrim => inner.Scrim;
+        public float DisabledOpacity => inner.DisabledOpacity;
+        public VariantColors Colors(Variant variant) => inner.Colors(variant);
+        public TypeStyle Type(TypeRole role) => inner.Type(role);
+        public ShadowSpec Elevation(int level) => inner.Elevation(level);
+        public float Shape(ShapeScale scale) => inner.Shape(scale);
+    }
 
     // ---- With ------------------------------------------------------------------------------------
 
@@ -264,8 +359,7 @@ public class ThemeSlotsTests
         var theme = new EveryMemberTheme(Photon).With(button: new ButtonTheme { MinWidth = 88 });
 
         theme.Button!.MinWidth.Should().Be(88);
-        theme.Button.LabelWeight.Should().Be(Photon.Button!.LabelWeight, "a member the given slot leaves null is the theme's");
-        theme.Button.OutlineColor.Should().Be(Photon.Button.OutlineColor);
+        theme.Button.Container.Should().BeSameAs(Photon.Button!.Container, "a member the given slot leaves null is the theme's");
         theme.Controls.Should().BeSameAs(Photon.Controls, "a slot it was not given is the wrapped theme's");
         theme.Sheet.Should().NotBeNull("a default the wrapped theme answers is forwarded, not the interface's");
         theme.Code(CodeTokenKind.Keyword).Should().Be(new EveryMemberTheme(Photon).Code(CodeTokenKind.Keyword));
@@ -282,8 +376,7 @@ public class ThemeSlotsTests
         var theme = material.With(button: new ButtonTheme { MinWidth = 88 });
 
         theme.Button!.MinWidth.Should().Be(88);
-        theme.Button.LabelWeight.Should().Be(material.Button!.LabelWeight);
-        theme.Button.LinkPaddingX.Should().Be(material.Button.LinkPaddingX);
+        theme.Button.Container.Should().Be(material.Button!.Container, "the recipes are Material's, kind for kind");
         theme.Button.Controls.Should().Be(material.Button.Controls, "the button's own ladder is Material's, rung for rung");
 
         var taller = Photon.With(controls: new ControlsTheme
@@ -313,10 +406,14 @@ public class ThemeSlotsTests
                 if (IsRecord(Nullable.GetUnderlyingType(member.PropertyType) ?? member.PropertyType))
                     Collect(member.PropertyType);
         }
-        // The slots With takes, and every slot record they hold.
-        foreach (var parameter in typeof(AppThemeExtensions).GetMethod(nameof(AppThemeExtensions.With))!.GetParameters().Skip(1))
+        // The slots With takes (a parameter of a slot's type: the theme's own values are no slot), and every slot
+        // record they hold.
+        var slots = ThemeBridge.SlotProperties().Select(property => property.PropertyType).ToHashSet();
+        foreach (var parameter in typeof(AppThemeExtensions).GetMethod(nameof(AppThemeExtensions.With))!.GetParameters().Skip(1)
+                     .Where(parameter => slots.Contains(Nullable.GetUnderlyingType(parameter.ParameterType) ?? parameter.ParameterType)))
             Collect(Nullable.GetUnderlyingType(parameter.ParameterType) ?? parameter.ParameterType);
-        records.Should().Contain([typeof(SizeLadder), typeof(DensityLadder), typeof(ControlsTheme), typeof(ButtonTheme)]);
+        records.Should().Contain([typeof(SizeLadder), typeof(DensityLadder), typeof(ControlsTheme), typeof(ButtonTheme),
+            typeof(VariantStyles), typeof(PartStyle), typeof(PartDiff)]);
 
         var wrong = new List<string>();
         foreach (var record in records)
@@ -335,8 +432,27 @@ public class ThemeSlotsTests
                 var merged = merge.Invoke(null, [under, over])!;
                 if (!Equals(member.GetValue(merged), named)) wrong.Add($"{record.Name}.{member.Name}: the override's value does not win");
                 foreach (var other in SlotMembers(record).Where(other => other != member))
+                {
+                    // The first of three rules that are more than member by member: a type rides the role it was written for, so a look
+                    // that names a role drops the type under it (ContentStyle.Merge, #1577).
+                    if (record == typeof(PartStyle) && member.Name == nameof(PartStyle.Role) && other.Name == nameof(PartStyle.Type)) continue;
+                    // Corners stated outright ride the step of the scale the same way: a look that names a step drops the corners under it.
+                    if (record == typeof(PartStyle) && member.Name == nameof(PartStyle.Shape) && other.Name == nameof(PartStyle.CornerRadius))
+                    {
+                        if (other.GetValue(merged) is not null) wrong.Add($"{record.Name}.{other.Name}: kept over the step that is nearer");
+                        continue;
+                    }
+                    // And in a table of kinds the nearest layer wins whole: a look stated for every variant is laid over what the
+                    // layer beneath states for one, so that variant's member is the two of them and not the one beneath (#2568).
+                    if (record == typeof(VariantStyles) && member.Name == nameof(VariantStyles.All))
+                    {
+                        if (!Equals(other.GetValue(merged), PartStyle.Merge((PartStyle?)other.GetValue(under), (PartStyle?)named)))
+                            wrong.Add($"{record.Name}.{other.Name}: not laid under the All that is nearer");
+                        continue;
+                    }
                     if (!Equals(other.GetValue(merged), other.GetValue(under)))
                         wrong.Add($"{record.Name}.{other.Name}: dropped when {member.Name} is overridden");
+                }
             }
         }
 
@@ -434,9 +550,9 @@ public class ThemeSlotsTests
     }
 
     /// <summary>
-    /// An icon is drawn only at a size of the §07 ladder, and refuses any other: a slot that names an icon
-    /// size off it puts every button with an icon behind its boundary's fallback, which a gallery of
-    /// buttons without icons never shows. Every shipped theme, every size, with an icon.
+    /// An icon refuses what is no size, and a slot that named one would put every button with an icon behind its
+    /// boundary's fallback, which a gallery of buttons without icons never shows. Every shipped theme, every size, with
+    /// an icon.
     /// </summary>
     [Fact]
     public void AButtonWithAnIcon_BuildsUnderEveryShippedTheme()
@@ -479,7 +595,7 @@ public class ThemeSlotsTests
         var recoloured = new RecolouredTheme(Photon, green);
         var controls = new Dictionary<string, Func<VisualNode>>
         {
-            ["Button, Button.OutlineColor"] = () => new Button("Go", Variant.Outline),
+            ["Button, the outline's role"] = () => new Button("Go", Variant.Outline),
             ["Tabs, Navigation.InactiveColor"] = () => new Tabs(["One", "Two"], 0),
             ["ListItem, List.SubtitleColor"] = () => new ListItem("Title", "Subtitle"),
             ["Table, Table.TableHeaderColor"] = () => new Table(["Name"], [["Ada"]]),
@@ -497,20 +613,29 @@ public class ThemeSlotsTests
 
         unchanged.Should().BeEmpty("a control reads the role its slot leaves null");
 
+        // The case the apps measured are: a theme that answers no Button slot and has a palette of its own. The SDK's own
+        // recipes are drawn from it, so its primary is the button's fill and nothing of Photon's colours shows.
+        var own = new OwnPaletteTheme(Photon, new VariantColors(green, new ColorToken(Color.White), green, green, green));
+        ((IAppTheme)own).Button.Should().BeNull("this theme answers no Button slot");
+        Lowered(new Button("Go"), own).Should().Contain("#12ab34", "the button is drawn from the theme's own primary");
+        Lowered(new Button("Go"), Photon).Should().NotContain("#12ab34");
+
         // The copy the rule removes, put back: the tab keeps the copy and no longer follows its role.
         var copied = new RecolouredTheme(Photon.With(navigation: new NavigationTheme { InactiveColor = Photon.TextMuted }), green);
         Lowered(new Tabs(["One", "Two"], 0), copied).Should().NotContain("#12ab34", "a slot holding a copy of the role freezes it");
     }
 
-    /// <summary>Each colour member of each slot that is one of the theme's roles, as <c>Slot.Member = Role</c>.</summary>
+    /// <summary>Each colour member of each slot that is one of the theme's roles, as <c>Slot.Member = Role</c>: a
+    /// <see cref="ColorToken"/> that is one, or a <see cref="ThemeColor"/> that states one as a literal (a recipe that
+    /// names the role is the rule's answer, and is no copy), in every record a slot holds and every part look and table of
+    /// them.</summary>
     private static List<string> RoleCopies(IAppTheme theme)
     {
         var roles = typeof(IAppTheme).GetProperties()
             .Where(role => role.PropertyType == typeof(ColorToken))
             .Select(role => (role.Name, Colour: (ColorToken)role.GetValue(theme)!))
             .ToList();
-        var slotTypes = typeof(AppThemeExtensions).GetMethod(nameof(AppThemeExtensions.With))!
-            .GetParameters().Skip(1).Select(parameter => Nullable.GetUnderlyingType(parameter.ParameterType) ?? parameter.ParameterType)
+        var slotTypes = SlotParameters().Select(parameter => Nullable.GetUnderlyingType(parameter.ParameterType) ?? parameter.ParameterType)
             .ToHashSet();
         var copies = new List<string>();
         foreach (var slot in typeof(IAppTheme).GetProperties().Where(slot => slotTypes.Contains(slot.PropertyType)))
@@ -523,9 +648,12 @@ public class ThemeSlotsTests
             foreach (var member in record.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance))
             {
                 var value = member.GetValue(record);
-                if (value is ColorToken colour)
+                var literal = value switch { ColorToken token => token, ThemeColor { Token: { } token, Under: null } => token, _ => (ColorToken?)null };
+                if (literal is { } colour)
                     copies.AddRange(roles.Where(role => role.Colour.Equals(colour)).Select(role => $"{path}.{member.Name} = {role.Name}"));
-                else if (slotTypes.Contains(member.PropertyType)) Walk($"{path}.{member.Name}", value);
+                else if (member.PropertyType is { IsClass: true } nested && nested.Assembly == typeof(IAppTheme).Assembly
+                         && nested.Name != nameof(FontFamily) && !typeof(System.Collections.IEnumerable).IsAssignableFrom(nested))
+                    Walk($"{path}.{member.Name}", value);
             }
         }
     }
@@ -533,14 +661,14 @@ public class ThemeSlotsTests
     private static string Lowered(VisualNode node, IAppTheme theme)
     {
         var sink = new StyleSink();
-        var html = HtmlRenderer.RenderNode(WebRealizer.Lower(node, theme, 1f, sink, Density.Comfortable).Render());
+        var html = HtmlRenderer.RenderNode(WebRealizer.Lower(node, theme, TypeScale.None, sink, Density.Comfortable).Render());
         return html + sink.Css;
     }
 
     private static string Css(VisualNode node, IAppTheme theme, Density density)
     {
         var sink = new StyleSink();
-        WebRealizer.Lower(node, theme, 1f, sink, density).Render();
+        WebRealizer.Lower(node, theme, TypeScale.None, sink, density).Render();
         return sink.Css;
     }
 
@@ -594,7 +722,34 @@ public class ThemeSlotsTests
         public float Shape(ShapeScale scale) => inner.Shape(scale);
     }
 
+    /// <summary>A theme the way an app writes one: the whole contract and a palette of its own, no slot. The wrapped theme's
+    /// type scale, elevations and shape scale, and the colours of every role but the primary variant.</summary>
+    private sealed class OwnPaletteTheme(IAppTheme inner, VariantColors primary) : IAppTheme
+    {
+        public ColorToken Background => inner.Background;
+        public ColorToken Surface => inner.Surface;
+        public ColorToken SurfaceSubtle => inner.SurfaceSubtle;
+        public ColorToken SurfaceHighlight => inner.SurfaceHighlight;
+        public ColorToken Border => inner.Border;
+        public ColorToken BorderStrong => inner.BorderStrong;
+        public ColorToken TextPrimary => inner.TextPrimary;
+        public ColorToken TextSecondary => inner.TextSecondary;
+        public ColorToken TextMuted => inner.TextMuted;
+        public ColorToken TextInverse => inner.TextInverse;
+        public ColorToken FocusRing => inner.FocusRing;
+        public ColorToken LinkColor => inner.LinkColor;
+        public ColorToken Scrim => inner.Scrim;
+        public float DisabledOpacity => inner.DisabledOpacity;
+        public VariantColors Colors(Variant variant) => variant == Variant.Primary ? primary : inner.Colors(variant);
+        public TypeStyle Type(TypeRole role) => inner.Type(role);
+        public ShadowSpec Elevation(int level) => inner.Elevation(level);
+        public float Shape(ShapeScale scale) => inner.Shape(scale);
+    }
+
     // ---- a theme that answers every member ---------------------------------------------------------
+
+    /// <summary>A record of an app's own, carried in a theme's values.</summary>
+    private sealed record BrandInks(ColorToken Forest);
 
     /// <summary>The wrapped theme, with every optional member answered: a face, the selected text's
     /// colour, a spreadsheet slot and a code palette of its own.</summary>
@@ -637,6 +792,10 @@ public class ThemeSlotsTests
         public MarkdownTheme? Markdown => inner.Markdown;
         // PhotonTheme sets no look of a carried item (#1602), so this theme answers one to be carried across.
         public SortableTheme? Sortable => new() { LiftedOpacity = 0.25f, CopyElevation = 5 };
+        // The bridge sends a scale only where it is not the default one, so this theme states another to see it cross.
+        public SpaceScale Spacing => SpaceScale.OnGrid(6);
+        // PhotonTheme carries no record of its own (#2464), so this theme carries one to be carried across.
+        public ThemeValues Values { get; } = ThemeValues.Of(new BrandInks(new ColorToken(Color.FromRgb(0x1B, 0x5E, 0x4B))));
         public ColorToken Code(CodeTokenKind kind) => new(Color.FromRgb(0x11, 0x22, (byte)kind));
         public float DisabledOpacity => inner.DisabledOpacity;
         public VariantColors Colors(Variant variant) => inner.Colors(variant);

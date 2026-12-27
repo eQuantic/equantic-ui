@@ -307,6 +307,86 @@ public class InheritedComponentTests
             "a density switch rebuilt every component until the components that read it were known");
     }
 
+    /// <summary>A frame built with less motion asked for (#499).</summary>
+    private static readonly ComponentContext Still = new(PhotonTheme.Instance, reducedMotion: true);
+
+    /// <summary>Reads the request for less motion, which a frame hands every build.</summary>
+    private sealed class MotionReader(Log log) : StatelessComponent
+    {
+        public override VisualNode Build(ComponentContext context)
+        {
+            log.Entries.Add($"motion {context.ReducedMotion}");
+            return new Text("motion", TypeRole.BodyM);
+        }
+    }
+
+    /// <summary>A stateful reader of the request for less motion, which says when it heard it changed.</summary>
+    private sealed class MotionListener(Log log) : StatefulComponent
+    {
+        protected override void OnDependenciesChanged() => log.Entries.Add("changed");
+
+        public override VisualNode Build(ComponentContext context)
+        {
+            log.Entries.Add($"listener {context.ReducedMotion}");
+            return new Text("listener", TypeRole.BodyM);
+        }
+    }
+
+    /// <summary>
+    /// A frame that hands the other answer for less motion builds again what read it, a stateful one
+    /// hearing it first, and nothing else (#499): a clock that rests under the setting starts or stops
+    /// without a component that read nothing of the frame building with it.
+    /// </summary>
+    [Fact]
+    public void AReducedMotionChange_BuildsWhatReadsIt_AndNothingElse()
+    {
+        var log = new Log();
+        var root = new Column { new MotionReader(log), new MotionListener(log), new Bystander(log) };
+        var owner = new ComponentBoundary().Owner();
+        Frame(owner, root, rebuildAll: true, context: Comfortable);
+        log.Entries.Should().Equal("motion False", "listener False", "bystander");
+
+        log.Entries.Clear();
+        Frame(owner, root, context: Still);
+
+        log.Entries.Should().Equal(["motion True", "changed", "listener True"],
+            "the readers build with the new answer, the stateful one told first, and the bystander does not");
+
+        log.Entries.Clear();
+        Frame(owner, root, context: new ComponentContext(PhotonTheme.Instance, reducedMotion: true));
+
+        log.Entries.Should().BeEmpty("a new frame with the same answer builds none of its readers");
+    }
+
+    /// <summary>Keeps what the request for less motion answered where it stands.</summary>
+    private sealed class MotionKeeper(Log log, string name) : StatelessComponent
+    {
+        public override VisualNode Build(ComponentContext context)
+        {
+            log.Entries.Add($"{name} {context.ReducedMotion}");
+            return new Text(name, TypeRole.BodyM);
+        }
+    }
+
+    /// <summary>
+    /// A theme over a subtree and an <see cref="InFlow"/> change what their subtree reads of the tree, never
+    /// the frame's answer for less motion: a reader under either reads the frame's (#499).
+    /// </summary>
+    [Fact]
+    public void UnderAThemeAndUnderAnInFlow_AReaderReadsTheFramesAnswer()
+    {
+        var log = new Log();
+        var other = new PhotonTheme();
+        var owner = new ComponentBoundary().Owner();
+        Frame(owner, new Column
+        {
+            new Theme(other, new MotionKeeper(log, "themed")),
+            new InFlow(new MotionKeeper(log, "in flow")),
+        }, rebuildAll: true, context: Still);
+
+        log.Entries.Should().Equal("themed True", "in flow True");
+    }
+
     /// <summary>Reads the route, which a frame hands every build.</summary>
     private sealed class RouteReader(Log log) : StatelessComponent
     {

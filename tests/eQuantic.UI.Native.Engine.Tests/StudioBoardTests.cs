@@ -23,7 +23,7 @@ public class StudioBoardTests
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?> { ["section"] = GallerySection.Board.ToString() })
             .Build();
-        var host = new PhotonHost(new StudioShell(configuration), PhotonTheme.Instance, ThemeMode.Light, Width, Height);
+        var host = new PhotonHost(new StudioShell(configuration), PhotonTheme.Instance, TestSettings.Light, Width, Height);
         host.RenderFrame(new DisplayListBuilder(), 0);
         host.RenderFrame(new DisplayListBuilder(), 16);
         return host;

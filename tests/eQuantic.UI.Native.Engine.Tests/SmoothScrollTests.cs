@@ -24,9 +24,32 @@ public class SmoothScrollTests
         }
     }
 
+    /// <summary>A view of 200 over 3000 of content, built with an offset of its own.</summary>
+    private sealed class OpenedAt(float offset) : Primitives.StatefulComponent
+    {
+        public float Offset { get; } = offset;
+
+        public List<float> Reported { get; } = new();
+
+        public override VisualNode Build(ComponentContext context) =>
+            new ScrollView(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 3000 }))
+            {
+                Width = SizeValue.Fill, Height = SizeValue.Fill, Offset = Offset, OnScrolled = Reported.Add,
+            };
+    }
+
+    private static PhotonHost Mount(OpenedAt page)
+    {
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 300, 200);
+        host.RenderFrame(new DisplayListBuilder());
+        host.RenderFrame(new DisplayListBuilder(), 0);
+        ContentTop(host, 0).Should().Be(-page.Offset);
+        return host;
+    }
+
     private static PhotonHost Mount(bool smooth = true)
     {
-        var host = new PhotonHost(new LongPage(), PhotonTheme.Instance, ThemeMode.Light, 300, 200)
+        var host = new PhotonHost(new LongPage(), PhotonTheme.Instance, TestSettings.Light, 300, 200)
         {
             SmoothScroll = smooth,
         };
@@ -44,9 +67,50 @@ public class SmoothScrollTests
         var host = Mount();
         host.ScrollBy(150, 100, 0, 200);
 
-        var afterOneFrame = ContentTop(host, 16);
-        afterOneFrame.Should().BeLessThan(0, "it started moving");
-        afterOneFrame.Should().BeGreaterThan(-200, "…but did not arrive in one frame");
+        ContentTop(host, 16).Should().Be(0, "the first frame is where it starts");
+        host.WantsFrame(16).Should().BeTrue("and the next one moves it");
+        var afterOneStep = ContentTop(host, 32);
+        afterOneStep.Should().BeLessThan(0, "it started moving");
+        afterOneStep.Should().BeGreaterThan(-200, "…but did not arrive in one frame");
+    }
+
+    /// <summary>A window at rest draws no frame, so the whole pause counted as one step of the glide that ended it:
+    /// after 300 ms the list was where the wheel sent it on the very next frame (#2861).</summary>
+    [Theory]
+    [InlineData(17)]
+    [InlineData(100)]
+    [InlineData(300)]
+    [InlineData(3_600_000)]
+    public void AWheelNotchAfterAPause_GlidesAsOneWithNoPauseDoes(float pause)
+    {
+        List<float> GlideAfter(float rest)
+        {
+            var host = Mount();
+            host.ScrollBy(150, 100, 0, 200);
+            return Enumerable.Range(0, 6).Select(frame => ContentTop(host, rest + frame * 16)).ToList();
+        }
+
+        var glide = GlideAfter(pause);
+
+        glide.Should().Equal(GlideAfter(16));
+        glide.Should().OnlyHaveUniqueItems("each frame moves it").And.BeInDescendingOrder();
+    }
+
+    /// <summary>The same pause between two glides: the first one landed, and its last frame is no beginning of the
+    /// second.</summary>
+    [Fact]
+    public void AGlideAfterOneThatLanded_StartsFromItsOwnFirstFrame()
+    {
+        var host = Mount();
+        host.ScrollBy(150, 100, 0, 100);
+        var time = 16f;
+        while (host.WantsFrame(time)) ContentTop(host, time += 16);
+        ContentTop(host, time).Should().Be(-100);
+
+        host.ScrollBy(150, 100, 0, 100);
+
+        ContentTop(host, time + 5000).Should().Be(-100);
+        ContentTop(host, time + 5016).Should().BeInRange(-199, -101, "one frame's part of the glide");
     }
 
     [Fact]
@@ -83,9 +147,45 @@ public class SmoothScrollTests
     public void ReduceMotion_TurnsItOffWhateverTheAppAsked()
     {
         var host = Mount();
-        host.ReducedMotion = true;
+        host.Settings = host.Settings with { ReducedMotion = true };
         host.ScrollBy(150, 100, 0, 200);
         ContentTop(host, 16).Should().Be(-200, "smooth scrolling IS movement");
+    }
+
+    /// <summary>The first movement of a view opened at an offset (a restored position, a list opened at an item) glided
+    /// from the top of the content, which jumped there and came back (#2631).</summary>
+    [Theory]
+    [InlineData(100)]
+    [InlineData(-100)]
+    public void AViewOpenedAtAnOffset_GlidesFromThere(float notch)
+    {
+        var page = new OpenedAt(1000);
+        var host = Mount(page);
+        host.ScrollBy(150, 100, 0, notch).Should().BeTrue();
+
+        for (var t = 16f; t < 4000; t += 16) ContentTop(host, t);
+
+        var (low, high) = notch > 0 ? (1000f, 1100f) : (900f, 1000f);
+        page.Reported.Should().NotBeEmpty().And.OnlyContain(offset => offset >= low && offset <= high);
+        ContentTop(host, 4016).Should().Be(-(1000 + notch));
+    }
+
+    [Fact]
+    public void AFlickOfAViewOpenedAtAnOffset_CarriesOnFromWhereTheFingerLeftIt()
+    {
+        var page = new OpenedAt(1000);
+        var host = Mount(page);
+        host.PressDown(150, 150, kind: PointerKind.Touch);
+        for (var step = 1; step <= 4; step++)
+        {
+            ContentTop(host, step * 16);
+            host.PointerMove(150, 150 - step * 20, PointerKind.Touch);
+        }
+        host.PressUp(150, 70, PointerKind.Touch);
+        for (var t = 80f; t < 4000; t += 16) ContentTop(host, t);
+
+        page.Reported.Should().NotBeEmpty().And.BeInAscendingOrder().And.OnlyContain(offset => offset >= 1000);
+        page.Reported[^1].Should().BeGreaterThan(1080, "the flick went on after the finger's 80");
     }
 
     [Fact]

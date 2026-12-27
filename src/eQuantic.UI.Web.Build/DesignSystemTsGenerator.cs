@@ -36,16 +36,21 @@ public static class DesignSystemTsGenerator
             .Where(face => face is { Name.Length: > 0 } && FaceName.IsWellFormed(face.Name)).ToList();
         var named = written.Count > 0;
         var shipped = written.Any(face => face!.Files.Count > 0);
-        ts.AppendLine($"import {{ ColorToken, {(named ? "FontFamily, " : "")}{(shipped ? "FontFile, " : "")}TypeStyle, VariantColors, codeTokenColor }} from './value-types';");
-        ts.AppendLine("import type { AppTheme, ShadowSpec } from './value-types';");
-        ts.AppendLine("import type { ColorValue } from './nodes';");
+        var stops = Enum.GetValues<TypeRole>().Any(role => theme.Type(role).Scaling.Kind == TypeScalingKind.Stops);
+        ts.AppendLine($"import {{ ColorToken, {(named ? "FontFamily, " : "")}{(shipped ? "FontFile, " : "")}ShadowSpec, SpaceScale, ThemeValues, TypeScaling, {(stops ? "TypeStop, " : "")}TypeStyle, VariantColors, codeTokenColor }} from './value-types';");
+        ts.AppendLine("import type { AppTheme } from './value-types';");
+        ts.AppendLine("import type { ColorValue, CurveValue } from './nodes';");
         ts.AppendLine("import { DataPalette, DivergingScale, StatusScale } from './data-palette';");
         ts.AppendLine("import { MotionSpec } from './primitive-values';");
         // Each slot the theme fills is built by its family's builder, named for its record
         // (`ControlsTheme` → `controlsTheme`), from the JSON the bridge writes; imported only when used.
-        var builders = ThemeBridge.Slots(theme).Select(slot => Camel(slot.Slot.GetType().Name)).ToList();
-        if (builders.Count > 0)
-            ts.AppendLine($"import {{ {string.Join(", ", builders.Order(StringComparer.Ordinal))} }} from './theme-slots';");
+        // A record that states a fallback of its own (`ButtonTheme.Default`) is written below, whichever slots this theme fills.
+        var fallbacks = ThemeBridge.Defaults().Select(fallback => fallback.GetType()).ToList();
+        var builders = ThemeBridge.Slots(theme).Select(slot => Camel(slot.Slot.GetType().Name))
+            .Concat(fallbacks.Select(record => Camel(record.Name))).Distinct().ToList();
+        var imports = builders.Concat(fallbacks.Select(record => record.Name)).ToList();
+        if (imports.Count > 0)
+            ts.AppendLine($"import {{ {string.Join(", ", imports.Order(StringComparer.Ordinal))} }} from './theme-slots';");
         ts.AppendLine();
         ts.AppendLine("const c = (r: number, g: number, b: number, a: number): ColorValue => ({ r, g, b, a });");
         ts.AppendLine("const t = (light: ColorValue, dark: ColorValue): ColorToken => new ColorToken(light, dark);");
@@ -92,6 +97,9 @@ public static class DesignSystemTsGenerator
                 + $"x2: {Single(curve.X2)}, y2: {Single(curve.Y2)} }},");
         }
         ts.AppendLine("} as const;");
+        // The record's own name is also its TYPE in a twin the transpiler writes (`CurveEvaluator.Ease(Curve curve, …)`),
+        // so the name carries both meanings, as a class does: the presets above and the shape a curve is.
+        ts.AppendLine("export type Curve = CurveValue;");
     }
 
     /// <summary>A static token class of numeric consts (Space, Radius, …) → a const object of camelCase members.</summary>
@@ -115,6 +123,9 @@ public static class DesignSystemTsGenerator
             var role = (MotionSpec)field.GetValue(null)!;
             ts.AppendLine($"  {Camel(field.Name)}: new MotionSpec({Num(role.DurationMs)}, Curve.{Camel(CurveName(role.Curve))}),");
         }
+
+        // The exit's rule, `enterMs * 2 / 3` in C#'s int arithmetic: the product wraps and the quotient drops its fraction.
+        if (scale == typeof(Motion)) ts.AppendLine($"  {Camel(nameof(Motion.ExitFor))}: (enterMs: number): number => (Math.imul(enterMs, 2) / 3) | 0,");
 
         ts.AppendLine("} as const;");
     }
@@ -232,11 +243,23 @@ public static class DesignSystemTsGenerator
         {
             var style = theme.Type(role);
             ts.AppendLine(
-                $"  {Camel(role.ToString())}: new TypeStyle({Num(style.Size)}, {Num(style.LineHeight)}, " +
-                $"'{Camel(style.Weight.ToString())}', {Num(style.Tracking)}, {Num(style.MaxScale)}),");
+                $"  {Camel(role.ToString())}: new TypeStyle({Exact(style.Size)}, {Exact(style.LineHeight)}, " +
+                $"'{Camel(style.Weight.ToString())}', {Exact(style.Tracking)}, {Scaling(style.Scaling)}),");
         }
         ts.AppendLine("};");
     }
+
+    /// <summary>A scaling as its twin is built: the platform's own curve, a linear growth with its
+    /// ceiling when it has one, or a table whose every stop is written with every digit its single holds.</summary>
+    private static string Scaling(TypeScaling scaling) => scaling.Kind switch
+    {
+        TypeScalingKind.Linear => scaling.Ceiling is { } ceiling
+            ? $"TypeScaling.linear({Exact(scaling.Growth)}, {Exact(ceiling)})"
+            : $"TypeScaling.linear({Exact(scaling.Growth)})",
+        TypeScalingKind.Stops => "TypeScaling.stops(" + string.Join(", ", scaling.Table!.Select(stop =>
+            $"new TypeStop({Single(stop.Scale)}, {Single(stop.Size)}, {Single(stop.LineHeight)})")) + ")",
+        _ => "TypeScaling.platform",
+    };
 
     private static void AppendElevations(CodeWriter ts, IAppTheme theme)
     {
@@ -246,8 +269,7 @@ public static class DesignSystemTsGenerator
         {
             var spec = theme.Elevation(level);
             ts.AppendLine(
-                $"  {{ offsetY: {Num(spec.OffsetY)}, blur: {Num(spec.Blur)}, spread: {Num(spec.Spread)}, " +
-                $"color: {Token(spec.Color)} }},");
+                $"  new ShadowSpec({Num(spec.OffsetY)}, {Num(spec.Blur)}, {Num(spec.Spread)}, {Token(spec.Color)}),");
         }
         ts.AppendLine("];");
     }
@@ -265,6 +287,15 @@ public static class DesignSystemTsGenerator
     {
         AppendDataPalette(ts, theme.Data);
         ts.AppendLine();
+        // The fallback a slot record states of its own (C# `ButtonTheme.Default`), written once from the C# value and handed to
+        // the twin of its record, which a component merges under the theme's slot.
+        foreach (var fallback in ThemeBridge.Defaults())
+        {
+            var record = fallback.GetType();
+            ts.AppendLine($"/** C# `{record.Name}.Default`: what a theme that states no recipe is drawn by. Defined before the theme, whose slot is it. */");
+            ts.AppendLine($"{record.Name}.defineDefault({Camel(record.Name)}({ThemeBridge.SlotJson(fallback)}));");
+        }
+        ts.AppendLine();
         ts.AppendLine("export const photonTheme: AppTheme = {");
         // Every ColorToken property of the theme CONTRACT, in declaration order — new tokens flow
         // through automatically (and the TS AppTheme interface fails compilation until it catches up).
@@ -275,7 +306,20 @@ public static class DesignSystemTsGenerator
             ts.AppendLine($"  {Camel(property.Name)}: {Token(token)},");
         }
         ts.AppendLine("  data: defaultData,");
+        // The theme's own records (IAppTheme.Values). The runtime's default theme carries none, and a record is
+        // revived from the JSON the server writes with a twin only a read names, which a module of constants has
+        // not: a theme with records reaches the browser through the bridge.
+        if (theme.Values.All.Count > 0)
+            throw new NotSupportedException(
+                $"The runtime's default theme carries no record of its own, and {theme.GetType().Name} carries "
+                + $"{theme.Values.All.Count}: its records reach the browser through the theme bridge.");
+        ts.AppendLine("  values: ThemeValues.none,");
         ts.AppendLine($"  disabledOpacity: {Num(theme.DisabledOpacity)},");
+        // The spacing scale, always: transpiled `context.Theme.Spacing` reads `theme.spacing`, so a theme that names no other
+        // grid than the default one carries the default (the bridge's wire omits it, and the browser's theme fills it in).
+        ts.AppendLine(theme.Spacing == SpaceScale.Default
+            ? "  spacing: SpaceScale.default,"
+            : $"  spacing: new SpaceScale({{ {string.Join(", ", Enum.GetValues<SpaceStep>().Where(step => step != SpaceStep.None).Select(step => $"{Camel(step.ToString())}: {Num(theme.Spacing.Of(step))}"))} }}),");
         // The code face, when the theme names one. `IsWellFormed` rather than `Usable` on purpose:
         // this runs at CODEGEN time, where there is no frame and no run tally to record a miss into.
         // The predicate is also what makes the single quotes below safe — it admits letters, digits,
@@ -290,8 +334,11 @@ public static class DesignSystemTsGenerator
             ts.AppendLine($"  onSelection: {Token(onSelection)},");
         // The component slots (docs/ELEMENT-TREE-PLAN.md §3.10) the theme fills, each built from the
         // JSON the bridge writes for it, so a materialized theme and this one hold the same records.
+        // A slot that IS its record's default is that default, as the bridge writes it for the browser.
         foreach (var (name, slot) in ThemeBridge.Slots(theme))
-            ts.AppendLine($"  {name}: {Camel(slot.GetType().Name)}({ThemeBridge.SlotJson(slot)}),");
+            ts.AppendLine(ThemeBridge.IsItsRecordsDefault(slot)
+                ? $"  {name}: {slot.GetType().Name}.default,"
+                : $"  {name}: {Camel(slot.GetType().Name)}({ThemeBridge.SlotJson(slot)}),");
         ts.AppendLine("  colors(variant: string): VariantColors {");
         ts.AppendLine($"    return variantColors[variant] ?? variantColors.{Camel(nameof(Variant.Primary))};");
         ts.AppendLine("  },");
@@ -309,8 +356,16 @@ public static class DesignSystemTsGenerator
         ts.AppendLine("  },");
         ts.AppendLine("};");
         ts.AppendLine();
-        ts.AppendLine("/** The transpiled shape of `PhotonTheme.Instance` references. */");
-        ts.AppendLine("export const PhotonTheme = { instance: photonTheme };");
+        // A class, as in C#: an app may register it (`AddSingleton<IAppTheme, PhotonTheme>()`), and what the container builds is
+        // written `new PhotonTheme()`. The interface of its name says what one holds, which `Object.assign` tells no type of.
+        ts.AppendLine("export interface PhotonTheme extends AppTheme {}");
+        ts.AppendLine("/** The default theme by its name in C#: `PhotonTheme.Instance`, and `new PhotonTheme()` for another of it. */");
+        ts.AppendLine("export class PhotonTheme {");
+        ts.AppendLine("  static readonly instance: AppTheme = Object.setPrototypeOf(photonTheme, PhotonTheme.prototype);");
+        ts.AppendLine("  constructor() {");
+        ts.AppendLine("    Object.assign(this, photonTheme);");
+        ts.AppendLine("  }");
+        ts.AppendLine("}");
     }
 
     /// <summary>The data palette (C# <c>IAppTheme.Data</c>), emitted from the values the theme holds and
@@ -343,17 +398,26 @@ public static class DesignSystemTsGenerator
         ts.AppendLine("  ],");
     }
 
-    // A token that steps up at ContrastLevel.More carries its More legs too, as the C# token does: a
-    // tile's contrast variants read them (#1937), where every other colour reaches More through its
-    // theme variable.
-    private static string Token(ColorToken token) => token.DiffersAtMore
-        ? $"t({Color(token.Light)}, {Color(token.Dark)}).withMore({Color(token.MoreLight)}, {Color(token.MoreDark)})"
-        : $"t({Color(token.Light)}, {Color(token.Dark)})";
+    // A token that differs from Standard at More or at Medium carries its More pair too, as the C# token does: a
+    // tile's contrast variants read it (#1937), where every other colour reaches More through its theme
+    // variable. Its Medium pair follows when that is not its More pair.
+    private static string Token(ColorToken token)
+    {
+        var text = $"t({Color(token.Light)}, {Color(token.Dark)})";
+        if (token.DiffersAtMore || token.DiffersAtMedium)
+            text += $".withMore({Color(token.MoreLight)}, {Color(token.MoreDark)})";
+        if (token.DiffersAtMedium)
+            text += $".withMedium({Color(token.MediumLight)}, {Color(token.MediumDark)})";
+        return text;
+    }
 
     private static string Color(Color color) => $"c({color.R}, {color.G}, {color.B}, {color.A})";
 
     private static string Num(float value) => value.ToString("0.####", CultureInfo.InvariantCulture);
 
+    /// <summary>A float as the shortest text that reads back as the same float: a type style's numbers, which the twin's
+    /// constructor rounds to the single and the lowering divides, as the theme's wire writes them (<c>ThemeBridge</c>).</summary>
+    private static string Exact(float value) => value.ToString("R", CultureInfo.InvariantCulture);
 
     /// <summary>A float as the double that holds it, every digit kept, as eqc writes a float constant.</summary>
     private static string Single(float value) => ((double)value).ToString("R", CultureInfo.InvariantCulture);

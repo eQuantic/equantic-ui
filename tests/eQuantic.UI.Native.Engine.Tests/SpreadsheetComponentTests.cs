@@ -23,7 +23,7 @@ public class SpreadsheetComponentTests
             sheet.Document.SetCell(new CellRef(r, 0), $"row {r}");
         var host = new PhotonHost(
             new Spreadsheet(sheet) { Width = SizeValue.Fill, Height = SizeValue.Fill },
-            PhotonTheme.Instance, ThemeMode.Light, 700, 400)
+            PhotonTheme.Instance, TestSettings.Light, 700, 400)
         {
             SmoothScroll = false,
         };
@@ -272,7 +272,7 @@ public class SpreadsheetComponentTests
         foreach (var (row, col) in new[] { (1, 1), (1, 2), (2, 1), (2, 2), (6, 4) })
             sheet.Document.SetCell(new CellRef(row, col), "x");
         var host = new PhotonHost(new Spreadsheet(sheet) { Width = SizeValue.Fill, Height = SizeValue.Fill },
-            PhotonTheme.Instance, ThemeMode.Light, 700, 400)
+            PhotonTheme.Instance, TestSettings.Light, 700, 400)
         {
             SmoothScroll = false,
             KeyboardConvention = convention,
@@ -322,10 +322,9 @@ public class SpreadsheetComponentTests
     {
         var sheet = new SheetController(100, 8);
         var host = new PhotonHost(new Spreadsheet(sheet) { Width = SizeValue.Fill, Height = SizeValue.Fill },
-            PhotonTheme.Instance, ThemeMode.Light, 700, 400)
+            PhotonTheme.Instance, TestSettings.Light with { ReducedMotion = reducedMotion }, 700, 400)
         {
             SmoothScroll = false,
-            ReducedMotion = reducedMotion,
         };
         host.RenderFrame(new DisplayListBuilder());
         host.RenderFrame(new DisplayListBuilder(), 16);
@@ -354,7 +353,7 @@ public class SpreadsheetComponentTests
     {
         var sheet = new SheetController(100, 8);
         var host = new PhotonHost(new Spreadsheet(sheet) { Width = SizeValue.Fill, Height = SizeValue.Fill },
-            PhotonTheme.Instance, ThemeMode.Light, 700, 400)
+            PhotonTheme.Instance, TestSettings.Light, 700, 400)
         {
             SmoothScroll = false,
         };

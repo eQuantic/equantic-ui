@@ -15,7 +15,7 @@ namespace eQuantic.UI.Native.Engine.Tests;
 public class EditableComboBoxTests
 {
     private static PhotonHost Host(VisualNode root) =>
-        new(root, PhotonTheme.Instance, ThemeMode.Light, 400, 300);
+        new(root, PhotonTheme.Instance, TestSettings.Light, 400, 300);
 
     /// <summary>The code editor's go-to field in small: a field in a box, its list of places under it, the row
     /// the keyboard is on its active one, and marked selected.</summary>
@@ -36,23 +36,19 @@ public class EditableComboBoxTests
 
         public override VisualNode Build(ComponentContext context)
         {
-            var field = new TextEntry("al", _ => { }) { Label = "Go to", Placeholder = "Type a name" };
+            var field = new TextEntry("al", _ => { }, label: "Go to", placeholder: "Type a name");
             var list = new Column(gap: 0);
             for (var i = 0; i < Places.Length; i++)
             {
-                list.Add(new Pressable(new Text(Places[i], TypeRole.BodyM), () => { })
-                {
-                    Role = PressableRole.Option,
-                    Selected = i == (chosen ?? _active),
-                });
+                list.Add(new Pressable(new Text(Places[i], TypeRole.BodyM), () => { },
+                    role: PressableRole.Option,
+                    selected: i == (chosen ?? _active)));
             }
 
-            return new Anchored(new Box(new BoxStyle { Width = 240 }, field), list)
-            {
-                Open = _open,
-                PanelRole = role,
-                ActiveIndex = _active,
-            };
+            return new Anchored(new Box(new BoxStyle { Width = 240 }, field), list,
+                open: _open,
+                panelRole: role,
+                activeIndex: _active);
         }
     }
 
@@ -82,7 +78,7 @@ public class EditableComboBoxTests
         menu.RenderFrame(new DisplayListBuilder());
         menu.Semantics()[0].Role.Should().Be(SemanticRole.TextField, "a menu is no list of the field's values");
 
-        var plain = Host(new TextEntry("al", _ => { }) { Label = "Name" });
+        var plain = Host(new TextEntry("al", _ => { }, label: "Name"));
         plain.RenderFrame(new DisplayListBuilder());
         plain.Semantics().Should().ContainSingle().Which.Role.Should().Be(SemanticRole.TextField);
     }
@@ -173,12 +169,12 @@ public class EditableComboBoxTests
         {
             var list = new Column(gap: 0);
             foreach (var place in new[] { "Alpha", "Beta" })
-                list.Add(new Pressable(new Text(place, TypeRole.BodyM), () => { }) { Role = PressableRole.Option });
+                list.Add(new Pressable(new Text(place, TypeRole.BodyM), () => { }, role: PressableRole.Option));
             var anchor = new Row(gap: 8);
             anchor.Add(new Text("Find", TypeRole.BodyM));
-            anchor.Add(new TextEntry("al", _ => { }) { Label = "Place" });
-            anchor.Add(new TextEntry("", _ => { }) { Label = "Note" });
-            return new Anchored(anchor, list) { Open = true, PanelRole = AnchorPanelRole.Listbox, ActiveIndex = _active };
+            anchor.Add(new TextEntry("al", _ => { }, label: "Place"));
+            anchor.Add(new TextEntry("", _ => { }, label: "Note"));
+            return new Anchored(anchor, list, open: true, panelRole: AnchorPanelRole.Listbox, activeIndex: _active);
         }
     }
 

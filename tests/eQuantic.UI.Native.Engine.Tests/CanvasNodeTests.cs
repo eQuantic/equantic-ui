@@ -18,7 +18,7 @@ public class CanvasNodeTests
     private static (PhotonHost Host, DrawCommand[] Commands) Render(VisualNode root,
         float width = 200, float height = 120, float timeMs = 0)
     {
-        var host = new PhotonHost(root, Theme, ThemeMode.Light, width, height);
+        var host = new PhotonHost(root, Theme, TestSettings.Light, width, height);
         var builder = new DisplayListBuilder();
         host.RenderFrame(builder, timeMs);
         return (host, builder.Build().Commands.ToArray());
@@ -184,7 +184,7 @@ public class CanvasDegenerateSectorTests
 
     private static int Sectors(Action<ICanvasPainter> draw)
     {
-        var host = new PhotonHost(new Primitives.Canvas(draw), PhotonTheme.Instance, ThemeMode.Light, 200, 200);
+        var host = new PhotonHost(new Primitives.Canvas(draw), PhotonTheme.Instance, TestSettings.Light, 200, 200);
         var builder = new DisplayListBuilder();
         host.RenderFrame(builder, 0);
         return builder.Build().Commands.ToArray().Count(c => c.Kind == DrawCommandKind.FillAnnularSector);
@@ -231,7 +231,7 @@ public class CanvasLeaveRepaintTests
             Width = SizeValue.Fixed(50),
             Height = SizeValue.Fixed(50),
         };
-        var host = new PhotonHost(canvas, PhotonTheme.Instance, ThemeMode.Light, 200, 200);
+        var host = new PhotonHost(canvas, PhotonTheme.Instance, TestSettings.Light, 200, 200);
         host.RenderFrame(new DisplayListBuilder(), 0);
 
         host.PointerMove(10, 10);

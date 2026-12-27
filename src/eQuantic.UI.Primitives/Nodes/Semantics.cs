@@ -11,9 +11,9 @@ namespace eQuantic.UI.Primitives;
 /// drawn as stars. A leaf already names itself (<see cref="Icon"/>, <see cref="Image"/>, <see cref="Vector"/>
 /// each take a label), a control is named by its own <c>Label</c>, a group by <see cref="Group.Label"/>, and a part
 /// with words of its own is heard as one stop by <see cref="MergeSemantics"/>. This is the part that has none of
-/// those, standing where a reader meets it on its own, outside any control and outside a <see cref="LabelPart"/> or a
-/// <see cref="DescriptionPart"/>: what is named by the words it holds does not read a named part among them alike on
-/// every target yet (#2096).
+/// those. Where a reader meets it on its own it is a stop; among the words that name something else, inside a control
+/// named by what it holds or a <see cref="LabelPart"/> or a <see cref="DescriptionPart"/>, its label is the word it
+/// gives and nothing it holds is read, on every target, as a browser takes a child's <c>aria-label</c> (#2096).
 /// </para>
 ///
 /// <para>

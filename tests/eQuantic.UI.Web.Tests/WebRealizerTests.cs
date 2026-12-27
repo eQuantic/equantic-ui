@@ -111,6 +111,23 @@ public class WebRealizerTests
         columnStyle.Should().Contain("align-items: stretch", "Column cross defaults to Stretch (spec A2)");
     }
 
+    /// <summary>A line whose children overflow it starts at its start, as on Photon (#2596): CSS's own center and
+    /// flex-end push the start of what overflows out of reach, and their safe spelling does not.</summary>
+    [Theory]
+    [InlineData(MainAlign.Start, "flex-start")]
+    [InlineData(MainAlign.Center, "safe center")]
+    [InlineData(MainAlign.End, "safe flex-end")]
+    [InlineData(MainAlign.SpaceBetween, "space-between")]
+    public void ALinesMainAxis_NeverPushesItsStartOutOfReach(MainAlign main, string css)
+    {
+        foreach (FlexNode line in new FlexNode[] { new Row { Main = main }, new Column { Main = main } })
+        {
+            line.Add(new Primitives.Box(new BoxStyle { Width = 20, Height = 20 }));
+            Render(line).Attributes["style"]!.Split(';', StringSplitOptions.TrimEntries)
+                .Should().Contain($"justify-content: {css}");
+        }
+    }
+
     [Fact]
     public void Text_LowersToRoleClassedSpan_WithEllipsisContract()
     {
@@ -134,7 +151,7 @@ public class WebRealizerTests
     [Fact]
     public void ItalicText_StatesTheSlant()
     {
-        var style = Render(new Primitives.Text("ementa", TypeRole.BodyM) { Italic = true })
+        var style = Render(new Primitives.Text("ementa", TypeRole.BodyM, italic: true))
             .Attributes["style"]!;
 
         style.Should().Contain("font-style: italic");
@@ -148,21 +165,18 @@ public class WebRealizerTests
     [Fact]
     public void ARun_CarriesItsOwnSlantAndItsOwnSize()
     {
-        var code = new TypeStyle(13.5f, 20, FontWeight.Regular, 0, 1.3f, Mono: true);
-        var text = new Primitives.Text("", TypeRole.BodyM)
-        {
-            Spans =
-            [
+        var code = new TypeStyle(13.5f, 20, FontWeight.Regular, 0, TypeScaling.Linear(1, 1.3f), Mono: true);
+        var text = new Primitives.Text("", TypeRole.BodyM,
+            spans: [
                 new TextRun("plain "),
                 new TextRun("emphasis") { Italic = true },
                 new TextRun(" and "),
                 new TextRun("code", Mono: true) { StyleOverride = code },
-            ],
-        };
+            ]);
 
         var runs = Render(text).Children;
         runs[1].Attributes["style"].Should().Contain("font-style: italic");
-        runs[3].Attributes["style"].Should().Contain("font-size: 13.5px");
+        runs[3].Attributes["style"].Should().Contain("font-size: clamp(6.75px, calc(0.84375 * var(--eq-rem)), 27px)");
         // An unemphasised run states nothing — a declaration nobody asked for is a class nobody
         // shares, and every extra class is a byte on every paragraph on the page. (The empty
         // attribute itself never reaches a page: the atomizer drops a style with no declarations.)
@@ -278,7 +292,7 @@ public class WebRealizerTests
     public void Pressable_LowersToNeutralizedButton()
     {
         var fired = false;
-        var pressable = new Pressable(new Primitives.Text("Go"), onPressed: () => fired = true) { Label = "Go" };
+        var pressable = new Pressable(new Primitives.Text("Go"), onPressed: () => fired = true, label: "Go");
         var element = WebRealizer.Lower(pressable, Theme);
         var node = element.Render();
 
@@ -289,7 +303,9 @@ public class WebRealizerTests
         node.Attributes["class"].Should().Be("eq-pressable eq-press");
         node.Attributes.GetValueOrDefault("style").Should().BeNullOrEmpty();
         var sheet = ThemeStylesheet.Generate(Theme);
-        sheet.Should().MatchRegex(@"\n\.eq-press \{ padding: 0; background: none; border: none; font-family: inherit; color: inherit; text-align: start; pointer-events: auto; \}");
+        sheet.Should().MatchRegex(@"\n\.eq-press \{ display: block; padding: 0; background: none; border: none; font-family: inherit; color: inherit; text-align: start; pointer-events: auto; \}");
+        sheet.Should().MatchRegex(@"\n\.eq-press \{[^}]*\}\s+\.eq-press-around \{ display: inline-block; vertical-align: top; \}",
+            "a press around one control hugs it (#2763), and only after the reset, whose weight it shares");
         sheet.Should().Contain("\n.eq-pressable { cursor: pointer; }");
 
         element.OnClick!.Invoke();
@@ -299,7 +315,7 @@ public class WebRealizerTests
     [Fact]
     public void PressableDisabled_SetsDisabledAndDropsHandler()
     {
-        var pressable = new Pressable(new Primitives.Text("X"), onPressed: () => { }) { Disabled = true };
+        var pressable = new Pressable(new Primitives.Text("X"), onPressed: () => { }, disabled: true);
         var element = WebRealizer.Lower(pressable, Theme);
 
         element.OnClick.Should().BeNull();
@@ -325,7 +341,7 @@ public class WebRealizerTests
 
         var label = box.Children[0].Children[0];
         label.Tag.Should().Be("span");
-        label.Attributes["style"].Should().Contain("font-size: 15px", "Medium label from the size table");
+        label.Attributes["style"].Should().Contain("font-size: clamp(7.5px, calc(0.9375 * var(--eq-rem)), 19.5px)", "Medium label from the size table, which grows with the person's text size to 1.3 of it, as the theme's Label does");
         label.Children[0].TextContent.Should().Be("Continuar");
     }
 

@@ -11,8 +11,11 @@ conventions for a wheel that only moves one way.
 On Photon a trackpad's horizontal movement and a mouse's horizontal wheel SHALL reach the scroller
 under the pointer on the horizontal axis, on macOS and on Windows. Shift with a vertical wheel SHALL
 scroll horizontally on Windows, as the platform leaves that to the app; macOS already turns it into a
-horizontal movement. A vertical wheel over a scroller that only scrolls horizontally SHALL move it
-sideways, as it does today.
+horizontal movement. A vertical wheel SHALL go to what scrolls vertically under the pointer, a scroll
+view or a table, from the topmost out, and SHALL NOT move a scroller that only scrolls horizontally and
+stands inside one of those or around it, at its end included. It SHALL move a horizontal scroller
+sideways where nothing around it or inside it, under the pointer, has anywhere to go vertically. What
+scrolls in the page behind a dialog SHALL NOT keep a strip of the dialog from moving sideways.
 
 #### Scenario: A horizontal swipe on a Mac trackpad
 
@@ -28,6 +31,21 @@ sideways, as it does today.
 
 - **WHEN** the wheel moves down with Shift held over a horizontal scroll view on Windows
 - **THEN** the scroll view moves right
+
+#### Scenario: Code wider than its view
+
+- **WHEN** a wheel moves 100 down eight times over a `CodeEditor` of 200 lines of 200 columns, in a window of 700 by 400
+- **THEN** the code is at 800 down and 0 across, and a wheel past its last line moves nothing across
+
+#### Scenario: A strip in a page
+
+- **WHEN** a wheel moves 60 down over a horizontal scroll view in a page that scrolls
+- **THEN** the page moves by 60 and the strip stays, and in a page that fits its window the strip moves by 60
+
+#### Scenario: A column in a board
+
+- **WHEN** a wheel goes on moving down over a column at its end, inside a board that scrolls horizontally
+- **THEN** the board stays, and it moves when the wheel is over the board beside the column
 
 ### Requirement: A scroll view goes where the app asks, once per request
 
@@ -107,12 +125,16 @@ in the document SHALL answer, and two live regions that change together SHALL be
 
 `CustomScrollView` SHALL lay its slivers out in order along its axis, each from a `SliverConstraints` stating how far
 the view has scrolled past the sliver's start, how much of the viewport remains from where it appears, how much of
-the viewport and of the overscan beyond its far edge remains from there, the viewport's extent and the overscan kept
-built beyond each edge, and SHALL place each after the scroll extents the
-slivers before it answered in their `SliverGeometry`. Each sliver SHALL build only what its constraints show, and the
-rest of its extent SHALL be a spacer, so the content's extent is the whole of every sliver's. The view SHALL build
-again only when a sliver's built range moves. An app SHALL write a sliver of its own by deriving from `Sliver`, and it
-SHALL run on every target as the catalog's do.
+the viewport and of the overscan beyond its far edge remains from there, the viewport's extent, the viewport's extent
+ACROSS the axis (`CrossAxisExtent`, Flutter's `crossAxisExtent`) and the overscan kept built beyond each edge, and
+SHALL place each after the scroll extents the slivers before it answered in their `SliverGeometry`. A
+`SliverMainAxisGroup` SHALL hand each of its slivers the cross-axis extent it was handed. Before the scroll view's
+viewport is reported, the cross-axis extent SHALL be the view's width when the view states a fixed one, and the
+view's cross-axis guess of 800 points otherwise, as its main-axis extent is its viewport guess. Each sliver SHALL build only what its constraints show, and the rest of its extent SHALL be a spacer, so
+the content's extent is the whole of every sliver's. The view SHALL build again only when a sliver's built range
+moves or the viewport's size changes. When the content ends before the offset, as a grid's does when it is made wider at its
+end, the slivers SHALL be laid out at the farthest offset there is, so no frame shows the view empty. An app SHALL write a sliver of its own by deriving from `Sliver`, and it SHALL
+run on every target as the catalog's do.
 
 #### Scenario: Two lists in one scroll view
 
@@ -133,6 +155,23 @@ SHALL run on every target as the catalog's do.
 - **WHEN** a list in a `CustomScrollView` is scrolled by fewer points than one item, with the window it built still
   covering the viewport
 - **THEN** nothing is built again
+
+#### Scenario: Every sliver is handed the width of the view
+
+- **WHEN** a sliver of the app's own stands in a `CustomScrollView` whose viewport is reported 630 points wide and 400
+  tall, and a second one stands inside a `SliverMainAxisGroup` of the same view, on the web and on Photon
+- **THEN** both are handed a `CrossAxisExtent` of 630 points
+
+#### Scenario: A wider viewport builds again
+
+- **WHEN** the viewport of a `CustomScrollView` scrolled to 0 widens from 630 to 850 points and keeps its height
+- **THEN** the view builds again, and every sliver is handed a `CrossAxisExtent` of 850 points
+
+#### Scenario: A grid made wider at its end
+
+- **WHEN** a `SliverGrid` of 600 tiles of a maximum of 150 points, spacings of 10 and an aspect ratio of 4 to 3 stands in a
+  view 590 points wide and 400 tall, scrolled to its end, and the view is made 680 points wide, on the web and on Photon
+- **THEN** the build that knows the new width holds the tiles from 565 to 599, before the offset is brought back
 
 ### Requirement: A list builds only what is visible, of a fixed extent or an extent builder
 
@@ -156,3 +195,535 @@ that moves no window builds nothing.
 
 - **WHEN** a `ListView` of 10000 rows of 44 points is drawn in a viewport of 600 points
 - **THEN** it builds about one screenful of rows and its content's extent is 440000 points, on both targets
+
+### Requirement: A scroll view with nothing to focus is a Tab stop that scrolls by keys
+
+A scroll view whose content holds nothing that takes the keyboard SHALL be a Tab stop itself, on the web and on Photon,
+so a person without a pointer can scroll it. Focused, it SHALL scroll a line with the arrows along its axis, a page
+(seven eighths of its viewport) with Page Up, Page Down and the space bar, Shift going back, and to its ends with Home
+and End. Tab SHALL still move the focus on. A scroll view whose content holds a control SHALL take no stop of its own.
+The stop SHALL be decided from the tree, before layout, on both targets alike: the web writes the page before anything
+is measured, so whether the content overflows cannot be known there, and Photon, which could know it, SHALL decide the
+same, so a person meets the same stops on both. A scroll view whose content fits, or is still empty, is a stop too.
+
+#### Scenario: A page of words
+
+- **WHEN** a scroll view holding only words is drawn
+- **THEN** it is the one Tab stop, carrying `tabindex="0"` on the web and a focus stop on Photon
+
+#### Scenario: The keys of a focused scroller
+
+- **WHEN** a focused scroll view of 500dp of content in 200dp takes ArrowDown, then PageDown, then End, then Home
+- **THEN** its content stands at 40, then 215, then 300, then 0dp scrolled
+
+#### Scenario: A scroll view holding a control
+
+- **WHEN** a scroll view holding a button is drawn
+- **THEN** the button is the one Tab stop
+
+#### Scenario: A scroll view whose content fits
+
+- **WHEN** a scroll view of 200dp holding one short word, or an empty column, is drawn
+- **THEN** it is one Tab stop on the web and on Photon, as a view that overflows is
+
+### Requirement: A header pins, or collapses and then pins, over its scroll view
+
+A `Pinned` that does not float SHALL be drawn, on the web and on Photon, at
+`max(flow, min(Offset - CollapseExtent, end - extent))` from the start of the viewport it pins to, where `flow` is where
+it stands in flow, `extent` its own extent along the axis, and `end` the end of its parent's content box (the parent's
+extent less its padding and border on that side). It SHALL be drawn there at every scroll offset, zero included. A
+`Pinned` nested in another SHALL pin inside it by the same rule, its parent being the node that holds it. A
+`CollapseExtent` below zero SHALL be refused where it is written.
+
+#### Scenario: An app bar that collapses into its toolbar
+
+- **WHEN** a `Pinned` with `CollapseExtent = 144` around a box 200 tall is the first child of a scroll view's content
+  2000 tall, in a viewport 600 tall, scrolled to 0, 72, 144 and 1000 points, on the web and on Photon
+- **THEN** its top is drawn at 0, -72, -144 and -144, so that 200, 128, 56 and 56 points of it show
+
+#### Scenario: A section header is pushed off at its section's end
+
+- **WHEN** a `Pinned` with `Offset = 56` around a box 40 tall is the first child of a column that runs from 200 to 800
+  in the content, scrolled to 400, 730 and 800 points, on the web and on Photon
+- **THEN** its top is drawn at 56, 30 and -40: pinned under the 56 points above it, then pushed up by its column's
+  end, then gone
+
+#### Scenario: A header in a padded section
+
+- **WHEN** the column of the scenario above has a bottom padding of 20 and is scrolled to 710 points
+- **THEN** its header's top is drawn at 30, ended by the column's content box and not by its outer edge
+
+#### Scenario: A header that has room to go nowhere
+
+- **WHEN** a `Pinned` with `CollapseExtent = 144` around a box 200 tall is the only child of a box 200 tall, scrolled to
+  72 and 300 points
+- **THEN** its top is drawn at -72 and -300, as the content's, on both targets
+
+#### Scenario: A header whose offset is below its place
+
+- **WHEN** a `Pinned` with `Offset = 56` is the first child of a scroll view's content, at scroll offset 0
+- **THEN** its top is drawn at 56 on both targets, before any scroll
+
+#### Scenario: A header taller than the box that holds it
+
+- **WHEN** a `Pinned` around a box 40 tall stands 100 points into the content, in a box 30 tall, scrolled to 0 and 50
+  points
+- **THEN** its top is drawn at 100 and 50, where it stands in flow on both targets: its box ends before it does, so it
+  is never pinned and never drawn above its place
+
+### Requirement: A header sliver occupies its extent and collapses to its minimum
+
+`SliverPersistentHeader(child, maxExtent, minExtent, pinned)` SHALL occupy `maxExtent` along the scroll axis, its
+`minExtent` being `maxExtent` when it is not given. Pinned, it SHALL answer a paint extent of
+`min(max(maxExtent - scrollOffset, minExtent), remainingPaintExtent)`, a `MaxScrollObstructionExtent` of `minExtent`,
+and SHALL be built whenever its parent builds; it SHALL collapse to `minExtent` and stay drawn at the
+`SliverConstraints.Overlap` it was given. Not pinned, it SHALL answer `clamp(maxExtent - scrollOffset, 0,
+remainingPaintExtent)`, no obstruction, and be built only while its extent meets the cache; it SHALL collapse to
+`minExtent` and then scroll away with the content. A `minExtent` above `maxExtent`, or either extent below zero, SHALL
+be refused where it is written.
+
+#### Scenario: A pinned header's geometry
+
+- **WHEN** a pinned `SliverPersistentHeader` of `maxExtent` 200 and `minExtent` 56 is laid out at scroll offsets 0, 100
+  and 2000 in a viewport of 600
+- **THEN** it answers a scroll extent of 200 each time, paint extents of 200, 100 and 56, an obstruction of 56, and a
+  built range of its one child each time
+
+#### Scenario: A header that is not pinned leaves the build
+
+- **WHEN** the same header, not pinned, is laid out at scroll offset 2000 with an overscan of 250
+- **THEN** it answers a paint extent of 0 and builds nothing, and the view writes a spacer of 200 in its place
+
+#### Scenario: A collapse builds nothing
+
+- **WHEN** a `CustomScrollView` of that pinned header and a `SliverList` of 100 items of 50 points, in a viewport of 600
+  with an overscan of 250, is scrolled from 10 to 40 points, on the web and on Photon
+- **THEN** the view builds nothing again: the header was built and the list's window holds the items from 0 to 13 at
+  both offsets
+
+### Requirement: The headers before a sliver are its overlap
+
+`CustomScrollView` and `SliverMainAxisGroup` SHALL hand each sliver a `SliverConstraints.Overlap` equal to the sum of
+the `MaxScrollObstructionExtent` the slivers before it in the same parent answered, so a pinned header pins under the
+pinned headers before it.
+
+#### Scenario: A section header under the app bar
+
+- **WHEN** a `CustomScrollView` holds a pinned header of extents 200 and 56, then a group that holds a pinned header of
+  40
+- **THEN** the group and its header are handed an overlap of 56, and the header pins 56 points from the viewport's
+  start, under the app bar's toolbar, on both targets
+
+### Requirement: A group lays its slivers out as one section
+
+`SliverMainAxisGroup(slivers)` SHALL lay its slivers out in order from its own start, answer the sum of their scroll
+extents and their geometries as its `Inner`, report no obstruction past its end, and build nothing while it lies wholly
+before or past the cache. The view SHALL build again when any geometry in a sliver's `Inner` moves its built range, as
+when the sliver's own does.
+
+#### Scenario: A list windows inside a section
+
+- **WHEN** a group holds a pinned header of 40 and a `SliverList` of 100 items of 20 points, and the view scrolls so the
+  list's window moves while the group's own range does not
+- **THEN** the view builds again, and the list builds its new window, on both targets
+
+#### Scenario: A far section is not built
+
+- **WHEN** a `CustomScrollView` holds 50 groups of a pinned header of 40 and a list of 10 items of 50 points, in a
+  viewport of 600 at the top, with an overscan of 250
+- **THEN** only the groups the viewport and the overscan reach build anything, the headers of the others included,
+  and the content's extent is 27000 points
+
+### Requirement: An app bar collapses into its toolbar
+
+`SliverAppBar` SHALL occupy `expandedHeight`, or its toolbar's height when that is greater, and SHALL collapse to its
+toolbar's height. Its toolbar (leading, actions) SHALL be drawn at the viewport's start while the bar collapses, by
+layout on both targets, and SHALL scroll away with the bar's end when the bar is not pinned. Its title SHALL be ONE
+node: the toolbar's when there is no `FlexibleSpaceBar`, otherwise the flexible title, drawn at the bar's bottom start
+and scaled from `expandedTitleScale` to 1 as the bar collapses, its bottom start corner held in place. A
+`FlexibleSpaceBar`'s background SHALL fade to nothing as the bar collapses and, once the bar has collapsed by `c`
+points, SHALL have its top drawn at the bar's own top, `-c`, under `Pin` (it scrolls with the bar), at `-c / 4` under
+`Parallax` (Flutter's quarter), and at the viewport's start under `None`, as Flutter's `_getCollapsePadding` places it. It
+SHALL be cut at the bar's edges, as Flutter's `ClipRect` cuts it: past the bar's end it SHALL paint nothing and take no
+press, at every offset and under every mode, on the web and on Photon.
+
+#### Scenario: The field guide's bar
+
+- **WHEN** a pinned `SliverAppBar` of `expandedHeight` 200, a toolbar of 56 with a back button and a search action, a
+  title and a `FlexibleSpaceBar` over a cover is scrolled to 0, 72 and 144 points, on the web and on Photon
+- **THEN** the toolbar is drawn at the viewport's start at each offset, the title's scale is 1.5, 1.25 and 1, the
+  cover's opacity is 1, 0.5 and 0, and at 144 the bar shows 56 points with the title in the toolbar's band
+
+#### Scenario: A row under a collapsed bar
+
+- **WHEN** a pinned `SliverAppBar` of `expandedHeight` 200 over a `FlexibleSpaceBar` with a background is scrolled by 72
+  points and then until it has collapsed, under each `CollapseMode`, in chromium, in firefox and on Photon
+- **THEN** what is pressed anywhere under the bar's end, at 128 and at 56, is the row there and never the bar, and the
+  background paints nothing there
+
+#### Scenario: The theme's toolbar
+
+- **WHEN** a `SliverAppBar` with no `style` of its own is laid out under a theme whose navigation slot sets an
+  `AppBarHeight` of 64
+- **THEN** it collapses to 64 points, as an `AppBar` under the same theme is 64 tall, the view having handed it its
+  theme beside its constraints
+
+#### Scenario: A bar that is not pinned
+
+- **WHEN** the same bar, not pinned, is scrolled to 300 points
+- **THEN** the bar and its toolbar have scrolled out of the viewport on both targets
+
+### Requirement: The app bar's title is one heading
+
+A `SliverAppBar`'s title SHALL be one heading at every stage of the collapse, on both targets, of the level its
+`headingLevel` says: 1 by default, the screen's own, and 2 to 6 for a bar over a part of the screen, any other number
+refused by the constructor. The reading order SHALL be the bar, then each section's header before its rows.
+
+#### Scenario: Collapsed and expanded
+
+- **WHEN** the field guide's bar is read at rest and collapsed, on the web and on Photon
+- **THEN** each reading finds one level-1 heading, the title, and the first section's header before its first row
+
+#### Scenario: A bar over a part of the screen
+
+- **WHEN** a pinned `SliverAppBar("Field guide", …, headingLevel: 2)` is read at rest and collapsed
+- **THEN** each reading finds one heading of the bar, "Field guide", at level 2
+
+### Requirement: A floating header is fixed to the window
+
+A floating `Pinned` SHALL stand at its offset from the window's top, across the window's width, on the web and on
+Photon, whatever scroll view it is written in and however far that view has scrolled. It SHALL take no room and no
+gap in its parent, written there or built by a component there. It SHALL be drawn above the whole page and take the
+presses there, and the scrollers and clipping boxes it is written in SHALL clip none of what it draws or of the presses
+it takes. Its focus stops, shortcuts and live regions SHALL keep its place in the document.
+
+#### Scenario: At rest
+
+- **WHEN** a column with a gap of 10 in a scroll view narrower than the window holds a floating header 40 tall at 8
+  from the top, then rows 60 tall
+- **THEN** the header stands at 8 across the window's width, the first row at 0 and the second at 70
+
+#### Scenario: Scrolled
+
+- **WHEN** the view scrolls 100
+- **THEN** the header stays where it was and the rows move under it, and the header is drawn and pressed there,
+  past the scroll view's edge too
+
+#### Scenario: Built by a component, beside an aside
+
+- **WHEN** a component builds the floating header, or a panel is drawn after the scroll view it is written in
+- **THEN** the header is drawn above the rows and the panel and takes the press there, and Tab still reaches it
+  where it is written
+
+### Requirement: The first movement of a scroll view starts where the view stands
+
+On Photon a wheel's notch, or a line or a page by the keyboard, SHALL glide from where the view stands on screen, the
+`Offset` it was first drawn with when nothing has moved it yet, and every offset it reports on the way SHALL lie between there and
+its target. A movement that moves nothing SHALL leave the view where it stands and ask for no frame.
+
+#### Scenario: A view opened at an offset
+
+- **WHEN** a scroll view 200 high over content 3000 high is built with an offset of 1000 and the wheel moves it down
+  by 100
+- **THEN** every offset it reports is between 1000 and 1100, and it lands at 1100
+
+#### Scenario: A notch that moves nothing
+
+- **WHEN** the wheel moves up over a view that stands at 0
+- **THEN** nothing glides, and the view stands at 0
+
+### Requirement: A scroll view reports its viewport's size
+
+A `ScrollView` SHALL report through `OnViewportChanged` the `Size` of its viewport, the room inside the scroller with
+a scrollbar that takes space left out, once it is known and again whenever its width or its height changes, on the
+web and on Photon. When the scrollbar comes and goes with what is laid out in the reported size, while the view's own
+box stays as it is, the report SHALL settle on the size beside the scrollbar until the box changes.
+
+#### Scenario: A wider viewport is reported
+
+- **WHEN** a vertical `ScrollView` 300 points wide and 400 tall is drawn, then made 500 points wide and kept 400 tall,
+  on the web and on Photon
+- **THEN** it reports a `Size` of 300 by 400, then a `Size` of 500 by 400
+
+#### Scenario: A scrollbar that comes and goes with the width
+
+- **WHEN** a browser's scrollbar takes 15 pixels of a view 680 wide, and its content overflows laid out in 680 and fits laid
+  out in 665
+- **THEN** the view reports 680 and 665 at most twice each, and stays at 665 until it is made wider or narrower
+
+### Requirement: A grid is a sliver that builds only the rows in view
+
+`SliverGrid(count, gridDelegate, itemBuilder)` SHALL lay `count` tiles out in rows by the `SliverGridLayout` its
+delegate answers for its constraints, left to right in the reading direction and top to bottom, SHALL answer a
+scroll extent of `rows × MainAxisStride − mainAxisSpacing`, with `rows` the count of rows that holds every tile, and
+SHALL build only whole rows: the rows the viewport and its overscan reach, from the first tile of the first such row
+to the last tile of the last one, never past the last tile. It SHALL build no tile when it starts past the overscan,
+ended before it, or has a main-axis stride of 0. A layout of no column, or of a stride shorter than its tile, SHALL be
+refused with what the delegate answered. Each tile SHALL be exactly `ChildCrossAxisExtent` by
+`ChildMainAxisExtent`, whatever `itemBuilder` returns. It SHALL work after and before other slivers and inside a
+`SliverMainAxisGroup`, on the web and on Photon.
+
+#### Scenario: A grid of four columns builds the rows in reach
+
+- **WHEN** a `SliverGrid` of 1000 tiles of four columns and a main-axis extent of 100 points stands alone in a
+  `CustomScrollView` 400 points wide and 400 tall, with an overscan of 250, scrolled to 2000 points, on the web and on
+  Photon
+- **THEN** it builds the tiles from 68 to 107, each 100 by 100 points, and its scroll extent is 25000 points
+
+#### Scenario: A list followed by a grid
+
+- **WHEN** a `CustomScrollView` 630 points wide and 400 tall, with an overscan of 250, holds a `SliverList` of 100
+  items of 40 points and then a `SliverGrid` of 200 tiles of the maximum-extent delegate with a maximum of 200 points,
+  spacings of 10 and an aspect ratio of 1, and is scrolled to 5600 points, on the web and on Photon
+- **THEN** the list builds nothing, the grid has four columns of tiles 150 by 150 points and builds the tiles from 32
+  to 59, and the content's extent is 11990 points
+
+#### Scenario: A grid below the view builds only the row the overscan reaches
+
+- **WHEN** the same grid follows a list of 10 items of 50 points in that view, at the top
+- **THEN** the grid builds the tiles from 0 to 3, its first row, which the overscan reaches up to 650 points
+
+#### Scenario: The last row is partial
+
+- **WHEN** a `SliverGrid` of 202 tiles of four columns is scrolled to its end
+- **THEN** its last row holds two tiles, it builds no tile past 201, and its scroll extent counts 51 rows
+
+#### Scenario: Before the width is reported, the grid builds its first window against a guess
+
+- **WHEN** a `SliverGrid` of the maximum-extent delegate stands in a `CustomScrollView` whose width is not fixed,
+  before the viewport is reported
+- **THEN** it is handed the view's cross-axis guess of 800 points and builds its first window against it, so a page
+  rendered on the server holds its first tiles, and once a viewport of 630 by 400 points is reported at offset 0 it
+  builds the tiles from 0 to 19
+
+#### Scenario: A fixed count serves its columns whatever the width
+
+- **WHEN** a `SliverGrid` of `SliverGridDelegateWithFixedCrossAxisCount(3)` is rendered before its view's width is
+  reported
+- **THEN** it builds three columns, as it does once the width is reported
+
+### Requirement: A grid delegate states its columns as Flutter's do
+
+`SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount, mainAxisSpacing, crossAxisSpacing, childAspectRatio,
+mainAxisExtent)` SHALL answer `crossAxisCount` columns. `SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent,
+mainAxisSpacing, crossAxisSpacing, childAspectRatio, mainAxisExtent)` SHALL answer the fewest columns, at least one,
+whose tiles are no wider than `maxCrossAxisExtent`: `max(1, ceil((crossAxisExtent + crossAxisSpacing) /
+(maxCrossAxisExtent + crossAxisSpacing)))`, computed in single precision on every target. For both, a tile's
+cross-axis extent SHALL be `max(0, crossAxisExtent − crossAxisSpacing × (columns − 1)) / columns`, its main-axis
+extent SHALL be `mainAxisExtent` when one is given and its cross-axis extent over `childAspectRatio` otherwise, the
+main-axis stride its main-axis extent plus `mainAxisSpacing`, and the cross-axis stride its cross-axis extent plus
+`crossAxisSpacing`. The defaults SHALL be Flutter's: spacings of 0 and an aspect ratio of 1. A delegate SHALL refuse,
+where it is constructed, a column count under 1, a maximum not above 0, a negative spacing, an aspect ratio not above
+0 or not finite, and a negative or non-finite main-axis extent, naming the argument.
+
+#### Scenario: The maximum is a maximum, spacing included
+
+- **WHEN** the maximum-extent delegate with a maximum of 200 points and a cross-axis spacing of 10 lays out a width of
+  630 points
+- **THEN** it answers four columns of 150 points, where a count of `ceil(630 / 210)` would draw three of 203.33 points
+  and a minimum of 200 would draw three
+
+#### Scenario: A width the maximum divides exactly
+
+- **WHEN** the same delegate lays out a width of 620 points
+- **THEN** it answers three columns of 200 points
+
+#### Scenario: A view narrower than one tile
+
+- **WHEN** the same delegate lays out a width of 150 points
+- **THEN** it answers one column of 150 points
+
+#### Scenario: A main-axis extent wins over the aspect ratio
+
+- **WHEN** a delegate of a fixed count of three, a cross-axis spacing of 12, an aspect ratio of 0.75 and no main-axis
+  extent lays out a width of 600 points, and then the same delegate with a main-axis extent of 120
+- **THEN** the first answers tiles 192 wide and 256 tall, and the second tiles 192 wide and 120 tall
+
+#### Scenario: A delegate that cannot lay out is refused
+
+- **WHEN** a delegate is constructed with a column count of 0, or an aspect ratio of 0
+- **THEN** the constructor throws an `ArgumentOutOfRangeException` naming `crossAxisCount`, or `childAspectRatio`
+
+### Requirement: A glide starts from its own first frame
+
+On Photon the first frame of a glide from rest SHALL be its beginning: it draws the scroll view where it stands, and each
+frame after it moves the view by the time since the frame before. How long the window rested before the wheel, the key or
+the fling that started the glide SHALL change nothing in how it moves, and a glide asked for while another still moves the
+view SHALL go on from the frame before.
+
+#### Scenario: A wheel's notch after a pause
+
+- **WHEN** a window has drawn nothing for an hour, and a wheel's notch of 200 dp reaches a scroll view whose frames are then drawn 16 ms apart
+- **THEN** the first six frames draw the offsets that they draw when the notch comes with no pause, and no two of them are the same
+
+#### Scenario: A glide after one that landed
+
+- **WHEN** a glide has landed, five seconds pass with no frame, and a second notch reaches the scroll view
+- **THEN** the first frame draws the view where the first glide left it, and the second one moves it by one frame's part of the glide
+
+### Requirement: A finger moves the scroll view that goes its way
+
+On Photon a press SHALL offer the finger to the nearest scroll view under it and to the nearest one around that on the other
+axis. Once the finger has gone past the slop it SHALL take the one it has gone further along, and keep it until it lifts,
+whichever way it goes from there. A surface that is dragged SHALL keep its own axis, and leave the other to a scroll view around
+it or inside it, by the same rule, for a finger and a pen. A surface dragged in a table's cell is the exception: the table
+lets go of that press, and nothing around the table SHALL take it. A mouse that pressed a surface that is dragged SHALL drag it
+alone. The page behind a dialog SHALL take no part in a press on a strip of the dialog that scrolls, or on a dragged surface of it.
+
+#### Scenario: A strip in a page
+
+- **WHEN** a finger goes 100 up over a horizontal scroll view inside a vertical one
+- **THEN** the vertical one moves by 100 and the horizontal one stays, and the control the press began on is not pressed
+
+#### Scenario: Sideways on the same strip
+
+- **WHEN** the finger goes 100 to the left from the same place
+- **THEN** the horizontal one moves by 100 and the vertical one stays
+
+#### Scenario: A drag that turns
+
+- **WHEN** the finger goes 60 up, and then 90 to the left without lifting
+- **THEN** the vertical one stays at 60 and the horizontal one has not moved
+
+#### Scenario: A row that swipes in a list
+
+- **WHEN** a finger goes 100 up over a horizontal `Draggable` that is a row of a vertical scroll view
+- **THEN** the list moves by 100, and the row reports nothing
+
+#### Scenario: A mouse on a surface that is dragged
+
+- **WHEN** a mouse presses that row, goes 40 up and 3 to the left, and then 57 more to the left
+- **THEN** the row opens by 60, and the list stays
+
+#### Scenario: A strip in a dialog
+
+- **WHEN** a finger goes 100 up over a horizontal scroll view in a dialog, over a page that scrolls
+- **THEN** neither moves
+
+### Requirement: The keyboard brings a control out of every scroll view that hides it
+
+On Photon, when the focus reaches a control by Tab or Shift+Tab, every scroll view around it that hides it SHALL move, each on
+its own axis, until the control is in the window.
+
+#### Scenario: A control in a strip in a page
+
+- **WHEN** Tab reaches a button 820 to the right in a horizontal scroll view and 432 down the vertical one around it, in a
+  window of 300 by 200
+- **THEN** the button is in the window, across and down, and Shift+Tab back to the first brings that one in
+
+#### Scenario: Two vertical views
+
+- **WHEN** Tab reaches a button that a vertical scroll view hides, inside another whose window ends above it
+- **THEN** both have moved, and the button is in the window
+
+### Requirement: A scroll view's offset is where it starts
+
+A `ScrollView` SHALL read its `Offset` when it is first drawn, clamped to what its content can scroll then, and never
+again, on the web and on Photon. Built again with another `Offset`, it SHALL stay where it stands, whether or not anyone
+has scrolled it, and only the reader, a component that scrolls it or a `Request` SHALL move it. When its content grows
+after it was first drawn, it SHALL stay where it stands. A view that turns to the other axis is drawn for the first time
+on it, showing nothing of where it stood on the one it left, and a request it honoured there is honoured. An `Offset`, or
+a request's, that is negative or no finite number is 0. Where a view stands is its position's: an element the browser
+reuses for another view SHALL show that one at its own start, a view of the page a navigation brings included, and one
+that replaces the view's own SHALL show it where it stood. A layout's position outlives its pages, and its scroll views
+SHALL stay where they stand across a navigation. On Photon a frame that measures a view more than once SHALL read what
+the measure it keeps says, and no other.
+
+#### Scenario: A view built again with another offset
+
+- **WHEN** a scroll view 200 high over content 800 high is drawn at an offset of 0, and built again with an offset of 500
+  with nobody scrolling in between
+- **THEN** it stands at 0, on the web and on Photon
+
+#### Scenario: A view the reader scrolled, built again with an offset
+
+- **WHEN** a scroll view is drawn at an offset of 0, the reader scrolls it to 300, and it is built again with an offset of
+  500
+- **THEN** it stands at 300, on the web and on Photon
+
+#### Scenario: A view that turns
+
+- **WHEN** a vertical scroll view drawn at an offset of 300 is built again as a horizontal one with an offset of 40
+- **THEN** it stands at 40 across and 0 down, on the web and on Photon
+
+#### Scenario: A view that turns with a request it honoured
+
+- **WHEN** a vertical scroll view honoured a request of version 1 for offset 200, and is built again as a horizontal one
+  with an offset of 40 and the same request
+- **THEN** it stands at 40 across, on the web and on Photon
+
+#### Scenario: An element another view scrolled
+
+- **WHEN** the reader scrolls a view to 300, and another view, which asks for nothing, is drawn in the same element
+- **THEN** it stands at 0, on the web as on Photon
+
+#### Scenario: A sidebar each page builds, and one the layout builds
+
+- **WHEN** two pages each build a sidebar in a scroll view, the reader scrolls it to 300 on the first, and follows a link
+  to the second
+- **THEN** the second page's sidebar stands at 0, and one the app's layout builds around both stands at 300
+
+#### Scenario: Another element for the same view
+
+- **WHEN** a view opened at 80 is scrolled by the reader to 300, and the window crosses a threshold that draws it in the
+  other arm of an `AdaptiveNode`
+- **THEN** it stands at 300, on the web and on Photon
+
+#### Scenario: A view measured in two rooms
+
+- **WHEN** a `LayoutBuilder` in a box at least 500 wide, in a row 300 wide, builds a view across a room of 600 or more
+  and down a narrower one, and the reader turns the wheel by 50 three times on Photon
+- **THEN** it stands at 150 down
+
+#### Scenario: A view opened past what it holds
+
+- **WHEN** a scroll view 200 high is drawn with an offset of 300 over content 300 high, and the content then grows to 800
+- **THEN** it stands at 100 in both frames, on the web and on Photon
+
+### Requirement: A sideways view is as tall as its content where its parent hugs it
+
+A `ScrollView` that scrolls sideways and states no height, in a parent that takes its own height from its content, SHALL be as tall as its content, on the web and on Photon, whatever room is around that parent: it cannot scroll to what a shorter height would cut. Where its content fills its viewport (`FillViewport`) and is shorter once it has the viewport's width, the view SHALL be as tall as the content is then.
+
+#### Scenario: A room shorter than the content
+
+- **WHEN** a box that states no height holds a sideways view over content 300 tall, in a column 200 tall
+- **THEN** the view and the box are 300 tall
+
+#### Scenario: Content that wraps less in the viewport
+
+- **WHEN** a sideways view 400 wide that fills its viewport holds a text that takes three lines at its content's own least width and one line at 400
+- **THEN** the view is one line tall
+
+### Requirement: A box that fills a sideways view and states its least width is the wider of the two
+
+In a `ScrollView` that scrolls sideways and whose content fills its viewport (`FillViewport`), a box that fills its width and states a `MinWidth` SHALL be as wide as the wider of the viewport and that `MinWidth`, on the web and on Photon, and a text in it SHALL wrap at that width. Whatever in the box runs past that width SHALL be reached by scrolling, and SHALL change neither the box's width nor what is beside it. What a box or a view inside cuts, and what floats over the window, SHALL leave nothing to scroll to. Photon SHALL know that width before it measures the box, and SHALL NOT measure the box with no bound, since it lays the page out in every frame it draws and a builder in the box would be told two rooms in each.
+
+#### Scenario: A view wider than the least width
+
+- **WHEN** a sideways view 400 wide that fills its viewport holds a box that fills its width, whose `MinWidth` is 300, around a text of sixty words
+- **THEN** the box is 400 wide, the text takes several lines, and there is nothing to scroll
+
+#### Scenario: A narrower view
+
+- **WHEN** the same view is 200 wide
+- **THEN** the box is 300 wide and scrolls by 100
+
+#### Scenario: A column wider than it stated
+
+- **WHEN** a table 314 wide has an automatic column whose content is 500 wide, and a last column after it
+- **THEN** the table scrolls until the end of the last column
+
+#### Scenario: A text beside an item wider than the box
+
+- **WHEN** a sideways view 400 wide that fills its viewport holds a box that fills its width, whose `MinWidth` is 300, around a text of sixty words and an item 900 wide
+- **THEN** the box is 400 wide, the text takes several lines, and the view scrolls by 500
+
+#### Scenario: A builder beside an item that ends past the box
+
+- **WHEN** such a view 980 wide holds a `LayoutBuilder` whose child is a stateful component, beside an item that ends 4 past the box
+- **THEN** the builder is told one room, 980 wide, and its component keeps its state from frame to frame
+
+#### Scenario: The texts of a table
+
+- **WHEN** Photon lays out a table of five rows, each taller than the least height a row states, in a room 314 wide and in one 980 wide
+- **THEN** the text of each cell is measured once

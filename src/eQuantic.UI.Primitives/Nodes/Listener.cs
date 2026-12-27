@@ -49,6 +49,21 @@ public sealed class Listener : SingleChildNode
     /// box hiding the listeners behind it, or anywhere in its box letting them hear too.</summary>
     public HitTestBehavior Behavior { get; init; } = HitTestBehavior.DeferToChild;
 
+    /// <summary>
+    /// Whether a drag that went down on the listener holds the pointer (#1664), so it never stops at the screen's edge:
+    /// a view orbiting or a value dragged sideways keeps going. A mouse press is held once it travels past
+    /// <see cref="Touch.PressCancelSlop"/>, so a click is never held, and until it ends: the cursor hides, the moves
+    /// keep coming past the edge, each <see cref="PointerEvent.Position"/> is where the pointer would be had the screen
+    /// no edge and each <see cref="PointerEvent.Delta"/> how far it went. The cursor shows again where the hold began.
+    /// <para>
+    /// Escape, or the system taking the pointer away, ends the hold, and every listener that followed the press hears
+    /// <see cref="OnPointerCancel"/> and nothing more of it, so nothing it was doing lands. A finger and a pen move
+    /// where they touch and are never held, and a target that cannot hold (a browser that refuses, a phone) leaves
+    /// the drag unheld, with its deltas.
+    /// </para>
+    /// </summary>
+    public bool HoldsPointer { get; init; }
+
     public sealed override TResult Accept<TState, TResult>(
         IVisualNodeVisitor<TState, TResult> visitor, TState state) => visitor.Visit(this, state);
 }

@@ -109,7 +109,7 @@ export class NodeElement extends Element {
             if (from >= 0) return;
             from = slot;
         }
-        if (from >= 0 && Element.canUpdate((this._children[from]!).configuration, slots.item(shown)!)) {
+        if (from >= 0 && this.owner.canUpdate((this._children[from]!).configuration, slots.item(shown)!)) {
             $eq.collections.listSet(this._children, shown, this._children[from]);
             $eq.collections.listSet(this._children, from, null);
         }
@@ -140,9 +140,9 @@ export class NodeElement extends Element {
             if ((($0) => (($0 != null && $0.length > 0) && (key = $0, true)))(node.key)) {
                 let keyed!: Element; 
                 if ((byKey.has(key) ? ((keyed = byKey.get(key)), true) : ((keyed = null!), false))) {
-                    claimed = keyed.matchStamp !== stamp && Element.canUpdate(keyed.configuration, node) ? keyed : repeated ? this.nextUnclaimed(node, stamp) : null;
+                    claimed = keyed.matchStamp !== stamp && this.owner.canUpdate(keyed.configuration, node) ? keyed : repeated ? this.nextUnclaimed(node, stamp) : null;
                 }
-            } else { let indexed: any; if (i < this._children.length && (indexed = this._children[i]) != null && (($0) => !(($0 != null && $0.length > 0)))(indexed.configuration.key) && indexed.matchStamp !== stamp && Element.canUpdate(indexed.configuration, node)) {
+            } else { let indexed: any; if (i < this._children.length && (indexed = this._children[i]) != null && (($0) => !(($0 != null && $0.length > 0)))(indexed.configuration.key) && indexed.matchStamp !== stamp && this.owner.canUpdate(indexed.configuration, node)) {
                 claimed = indexed;
             } }
             if (!(claimed == null)) claimed.matchStamp = stamp;
@@ -166,7 +166,7 @@ export class NodeElement extends Element {
 
     nextUnclaimed(node: VisualNode, stamp: number) {
         for (const old of $eq.collections.listWalk(this._children)) {
-            if (!(old == null) && old.matchStamp !== stamp && Element.canUpdate(old.configuration, node)) return old;
+            if (!(old == null) && old.matchStamp !== stamp && this.owner.canUpdate(old.configuration, node)) return old;
         }
         return null;
     }

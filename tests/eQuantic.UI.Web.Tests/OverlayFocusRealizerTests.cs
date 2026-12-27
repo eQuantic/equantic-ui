@@ -7,10 +7,10 @@ namespace eQuantic.UI.Web.Tests;
 
 /// <summary>
 /// §10 focus management, SSR half: a MODAL, open overlay layer is a dialog — role, aria-modal (what
-/// tells assistive tech the page behind is inert), tabindex=-1 (the initial-focus fallback) and the
+/// tells assistive tech the page behind is inert), tabindex=-1 (what holds the focus of a layer with no control) and the
 /// <c>data-eq-trap</c> marker the client controller discovers after each pass. The keyboard half is
 /// client-only, exactly as Pressable's click and Shortcut's chord are; cross-pinned with
-/// focus-trap.spec.ts, which asserts the trap and the restoration.
+/// modal-focus.spec.ts, which asserts the trap and the restoration.
 /// </summary>
 public class OverlayFocusRealizerTests
 {
@@ -60,10 +60,8 @@ public class OverlayFocusRealizerTests
     public void NonModalOverlay_IsNotADialog_AndNeverTraps()
     {
         // A toast interrupts nothing: trapping focus in it would be a bug, not an oversight.
-        var layer = Layer(Render(new Overlay(new Primitives.Box(new BoxStyle { Width = 10, Height = 10 }))
-        {
-            Modal = false,
-        }));
+        var layer = Layer(Render(new Overlay(new Primitives.Box(new BoxStyle { Width = 10, Height = 10 }),
+            modal: false)));
 
         layer.Attributes.Should().NotContainKey("role");
         layer.Attributes.Should().NotContainKey("aria-modal");
@@ -76,15 +74,14 @@ public class OverlayFocusRealizerTests
         // The keep-mounted close (Overlay.Motion): the layer stays in the tree and fades out. It is
         // hidden, out of hit-testing and out of the focus order — so it is not a dialog, and
         // dropping the marker is exactly what ends the trap and restores focus.
-        var layer = Layer(Render(new Overlay(new Primitives.Box(new BoxStyle { Width = 10, Height = 10 }))
-        {
-            Open = false,
-            Motion = TransitionSpec.Colors(),
-        }));
+        var layer = Layer(Render(new Overlay(new Primitives.Box(new BoxStyle { Width = 10, Height = 10 }),
+            open: false,
+            motion: TransitionSpec.Colors())));
 
         layer.Attributes.Should().NotContainKey("data-eq-trap");
         layer.Attributes.Should().NotContainKey("aria-modal");
         layer.Attributes["style"].Should().Contain("visibility: hidden");
+        layer.Attributes.Should().ContainKey("inert", "its controls are no stops until it opens");
     }
 
     [Theory]

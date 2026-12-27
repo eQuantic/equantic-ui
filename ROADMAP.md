@@ -386,7 +386,7 @@ from the component palette).
 
 **Started 2026-08-14** → the plan, with the measurements and the corrected premises, is retired into
 `docs/LEDGER.md` (phases 0–18 done; the click-to-select tiers are #215). E1 goes further than "auto-reload on save": the design host
-(`src/eQuantic.UI.Design`, `eqdesign`) compiles the **unsaved editor buffer** in-process, measured at
+(`src/eQuantic.UI.Design`, behind `eqdesign`) compiles the **unsaved editor buffer** in-process, measured at
 **p50 293 ms** on the 662-line `PaymentsPage` with the full 316-assembly reference set, so nothing in
 the loop touches MSBuild or the filesystem. Landed with it: the `equantic.refs.txt` truncation that
 silently degraded every hot-reload compile to a model-less one, and three plain-JavaScript emission

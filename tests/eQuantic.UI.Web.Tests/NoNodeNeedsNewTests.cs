@@ -47,8 +47,8 @@ public class NoNodeNeedsNewTests
         var made = LoopMotion(Child, LoopEffect.SlideX, -0.35f, 1.35f, 1400, hideAtRest: true);
 
         made.Effect.Should().Be(LoopEffect.SlideX);
-        made.FromX.Should().Be(-0.35f);
-        made.ToX.Should().Be(1.35f);
+        made.From.Should().Be(-0.35f);
+        made.To.Should().Be(1.35f);
         made.DurationMs.Should().Be(1400);
         made.HideAtRest.Should().BeTrue();
     }
@@ -98,12 +98,7 @@ public class NoNodeNeedsNewTests
         VisualNode[] rows = [new Text("S", TypeRole.BodyM), new Text("1", TypeRole.BodyM)];
 
         var made = Navigable(Move, rows, label: "July 2026", hasHeaderRow: true, activeCell: (1, 0));
-        var written = new Navigable(Move, rows)
-        {
-            Label = "July 2026",
-            HasHeaderRow = true,
-            ActiveCell = (1, 0),
-        };
+        var written = new Navigable(Move, rows, label: "July 2026", hasHeaderRow: true, activeCell: (1, 0));
 
         made.Rows.Should().Equal(written.Rows);
         made.Label.Should().Be(written.Label);

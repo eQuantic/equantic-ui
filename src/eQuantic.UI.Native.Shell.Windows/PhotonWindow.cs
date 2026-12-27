@@ -29,19 +29,19 @@ namespace eQuantic.UI.Native.Shell.Windows;
 /// procedure is a plain function pointer, and there is exactly one instance for it to find.
 /// </para>
 /// </summary>
-public sealed unsafe class PhotonWindow
+public sealed unsafe class PhotonWindow : PointerHold.ISystem
 {
-    /// <summary>How tall the strip the window controls sit in is, under <see cref="WindowChrome.Unified"/>
-    /// — Windows 11's own caption height. Reported as a top safe-area inset, so an app insets its own
-    /// toolbar the same way it insets under a phone's notch.</summary>
-    private const float TitleBarHeight = 32;
-
-    /// <summary>Windows 11 draws its caption buttons 46 wide; ours match, so muscle memory does.</summary>
-    private const float CaptionButtonWidth = 46;
-
     private const nuint LiveResizeTimer = 1;
 
+    /// <summary>The person changed their text size: <see cref="WindowsSettings"/> hears it on a thread of the system's
+    /// and posts this to the window's own, where the settings are read again (#499).</summary>
+    private const uint TextScaleChanged = WM_APP;
+
     private static PhotonWindow? _current;
+
+    /// <summary>The app's window, which a dialog of the app's is owned by (<see cref="WindowsFileDialogs"/>); zero when
+    /// none is open.</summary>
+    internal static IntPtr AppWindow => _current?._hwnd ?? IntPtr.Zero;
 
     private readonly string _className;
     private readonly string _title;
@@ -80,8 +80,11 @@ public sealed unsafe class PhotonWindow
     private double _presentTotalMs;
     private readonly DisplayListBuilder _builder = new();
     private readonly Stopwatch _clock = new();
-    private PhotonThemeController? _themeController;
-    private bool _followSystemTheme;
+
+    /// <summary>What the person told Windows, read when the window opens and again whenever Windows says a setting
+    /// changed, and what lays each change over the host's settings (#499).</summary>
+    private WindowsSettings? _settings;
+    private SystemSettingsFollower? _follower;
     private bool _closed;
     private bool _presenting;
     private bool _paintRequested;
@@ -89,6 +92,14 @@ public sealed unsafe class PhotonWindow
     private long _lastPresentMs;
 
     private bool _trackingLeave;
+
+    /// <summary>Whether the left button's press holds the capture <c>WM_LBUTTONDOWN</c> took for it (#2428): the
+    /// press a lost capture cancels, a held drag's included, and the one a release ends before the window gives the
+    /// capture up itself.</summary>
+    private bool _pressHeld;
+
+    /// <summary>The pointer a drag holds while the host says so (#1664), the window being its system.</summary>
+    private readonly PointerHold _hold;
     private bool _swallowChar;
     private char _highSurrogate;
     private int _clickCount;
@@ -105,6 +116,7 @@ public sealed unsafe class PhotonWindow
         WindowChrome chrome = WindowChrome.Standard, bool resizable = true,
         float minWidth = 0, float minHeight = 0, bool smoothScroll = true)
     {
+        _hold = new PointerHold(this);
         _className = className;
         _title = title;
         _width = width;
@@ -127,8 +139,9 @@ public sealed unsafe class PhotonWindow
     /// that says whether the software path is bearable on this machine.</summary>
     public double AveragePresentMs => FramesPresented == 0 ? 0 : _presentTotalMs / FramesPresented;
 
-    /// <summary>Text another process handed this window through <c>WM_COPYDATA</c> — the URL a
-    /// second instance was launched with, forwarded here so the running app opens it.</summary>
+    /// <summary>The URL a second instance was launched with, which that process handed this window through
+    /// <c>WM_COPYDATA</c> so the running app opens it. A <c>WM_COPYDATA</c> that is not the shell's own hand-over is
+    /// refused and never reaches this.</summary>
     public Action<string>? OnCopyData { get; set; }
 
     /// <summary>Where the window reports the app's lifecycle: shown, minimized, activated and destroyed, as
@@ -140,17 +153,20 @@ public sealed unsafe class PhotonWindow
     /// <paramref name="maxFrames"/> presents, when positive — the self-test mode). Any exception a
     /// handler raised inside the window procedure ends the loop and is rethrown HERE, on the
     /// caller's stack, rather than tearing the process down inside a callback nobody can catch.
+    /// <para>
+    /// The frame draws at the settings the person told Windows (#499): the mode, the contrast, less motion and the
+    /// text size, read when the window opens and followed while it is open. A <paramref name="mode"/> fixes the mode
+    /// over the system's; null follows the system's.
+    /// </para>
     /// </summary>
-    public void Run(VisualNode root, IAppTheme theme, ThemeMode mode, int maxFrames = 0,
+    public void Run(VisualNode root, IAppTheme theme, ThemeMode? mode, int maxFrames = 0,
         PhotonThemeController? themeController = null, PhotonCultureController? cultureController = null,
-        bool followSystemTheme = false, eQuantic.UI.Primitives.ComponentBoundary? boundary = null)
+        eQuantic.UI.Primitives.ComponentBoundary? boundary = null)
     {
         if (_current is not null)
             throw new InvalidOperationException("One Photon window per process on this head; the other is still open.");
         _current = this;
         _theme = theme;
-        _themeController = themeController;
-        _followSystemTheme = followSystemTheme;
         _boundary = boundary;
         try
         {
@@ -158,12 +174,16 @@ public sealed unsafe class PhotonWindow
         }
         finally
         {
+            // The text size's registration is taken back on the thread that made it, whatever ended the window.
+            _settings?.Dispose();
+            _settings = null;
+            _follower = null;
             _current = null;
         }
         if (_fault is not null) throw new InvalidOperationException("The window's handler failed.", _fault);
     }
 
-    private void RunCore(VisualNode root, IAppTheme theme, ThemeMode mode, int maxFrames,
+    private void RunCore(VisualNode root, IAppTheme theme, ThemeMode? mode, int maxFrames,
         PhotonThemeController? themeController, PhotonCultureController? cultureController)
     {
         Com.EnsureInitialized();
@@ -205,7 +225,14 @@ public sealed unsafe class PhotonWindow
         _dpi = GetDpiForWindow(_hwnd);
         if (_dpi == 0) _dpi = 96;
         _scale = _dpi / BaseDpi;
-        WindowsTheme.ApplyToTitleBar(_hwnd, mode);
+
+        // What the person told Windows (#499), read before the first frame, and the mode the app fixed laid over the
+        // system's. The text size is announced on a thread of the system's, and posted here to be read on this one.
+        var hwnd = _hwnd;
+        _settings = new WindowsSettings(() => PostMessageW(hwnd, TextScaleChanged, 0, 0));
+        var system = _settings.Read();
+        var settings = mode is { } fixedMode ? system with { Mode = fixedMode } : system;
+        WindowsTheme.ApplyToTitleBar(_hwnd, settings.Mode);
         PlaceWindow();
 
         // Which path draws is decided ONCE, before the host exists, and said out loud: a driver
@@ -220,7 +247,8 @@ public sealed unsafe class PhotonWindow
         var textService = new DirectWriteTextService();
         var iconRasterizer = new Direct2DIconRasterizer();
         var imageLoader = new WicImageLoader();
-        _host = new PhotonHost(root, theme, mode, _clientWidth / _scale, _clientHeight / _scale, textService,
+        var insets = WindowInsets.Of(_chrome);
+        _host = new PhotonHost(root, theme, settings, _clientWidth / _scale, _clientHeight / _scale, textService,
             boundary: _boundary)
         {
             // Production owns its frames: nothing retains a RealizeResult past the next render.
@@ -231,26 +259,21 @@ public sealed unsafe class PhotonWindow
             Density = Density.Compact,
             SmoothScroll = _smoothScroll,
             Clipboard = new WindowsClipboard(),
-            // Whatever the system kept for itself is a safe area, exactly as a phone's notch is.
-            SafeAreaInsets = _chrome == WindowChrome.Unified ? new EdgeInsets(0, TitleBarHeight, 0, 0) : default,
-            // And WHERE in that strip the controls sit — the three caption buttons at the END. A
-            // toolbar that is the title bar asks for SafeEdges.WindowControls and keeps clear of
-            // them; on a Mac the same node keeps clear of the traffic lights at the start.
-            WindowControlsInsets = _chrome == WindowChrome.Unified
-                ? new EdgeInsets(0, TitleBarHeight, 3 * CaptionButtonWidth, 0)
-                : default,
+            SafeAreaInsets = insets.SafeArea,
+            WindowControlsInsets = insets.Controls,
             TextRasterizer = textService,
             ImageLoader = imageLoader,
             IconRasterizer = iconRasterizer,
         };
 
+        var follower = _follower = new SystemSettingsFollower(_host, system, chosen: mode);
+
         // The app's hand on the light/dark switch, attached now that the host exists: flipping the
         // mode re-realizes the SAME tree against the other palette on the next frame.
-        themeController?.Attach(mode, next =>
+        themeController?.Attach(next =>
         {
-            _host.Mode = next;
-            WindowsTheme.ApplyToTitleBar(_hwnd, next);
-            _host.Invalidate();
+            follower.Choose(next);
+            WindowsTheme.ApplyToTitleBar(_hwnd, _host.Settings.Mode);
         });
         cultureController?.Attach(_host.Invalidate);
 
@@ -334,7 +357,19 @@ public sealed unsafe class PhotonWindow
         }
     }
 
-    private float Now() => (float)_clock.Elapsed.TotalMilliseconds;
+    private double Now() => _clock.Elapsed.TotalMilliseconds;
+
+    /// <summary>
+    /// Shows the window to the person who has just opened a link into the app: out of the taskbar if it was minimized, as
+    /// large as it was, and in front of the browser the link was clicked in (#2742). Windows lets it take the front because
+    /// the process that brought the link, which the click started, handed that right over. With a dialog of the app's
+    /// open, the dialog is what comes to the front: the window under it takes no input until it closes.
+    /// </summary>
+    private void ComeForward()
+    {
+        if (IsIconic(_hwnd)) ShowWindow(_hwnd, SW_RESTORE);
+        SetForegroundWindow(GetLastActivePopup(_hwnd));
+    }
 
     // ---- Geometry -----------------------------------------------------------------------------
 
@@ -430,13 +465,67 @@ public sealed unsafe class PhotonWindow
     }
 
     /// <summary>
+    /// Holds the pointer while the host says so, and lets it go when it no longer does (#1664), with the pointer at
+    /// client point (<paramref name="x"/>, <paramref name="y"/>): where a hold begins. When a hold ends, the cursor
+    /// shows again where it began, with the shape the host answers there.
+    /// </summary>
+    private void SyncHold(int x, int y)
+    {
+        if (_host is null) return;
+        if (_host.HoldsPointer && !_hold.Holding)
+        {
+            _hold.Begin(x, y);
+        }
+        else if (!_host.HoldsPointer && _hold.Holding)
+        {
+            _hold.End();
+            var (bx, by) = _hold.Began;
+            Cursors.Apply(_cursorShown = _host.CursorAt(bx / _scale, by / _scale));
+        }
+    }
+
+    /// <summary>The centre of the part of the client area on the window's monitor, the farthest from every edge the
+    /// cursor can reach: a window half off the screen parks on the half that is on it.</summary>
+    (int X, int Y) PointerHold.ISystem.Park()
+    {
+        var origin = new POINT();
+        ClientToScreen(_hwnd, &origin);
+        var monitor = new MONITORINFO { Size = (uint)sizeof(MONITORINFO) };
+        if (!GetMonitorInfoW(MonitorFromWindow(_hwnd, MONITOR_DEFAULTTONEAREST), &monitor))
+            return (_clientWidth / 2, _clientHeight / 2);
+        var left = Math.Max(origin.X, monitor.Monitor.Left);
+        var top = Math.Max(origin.Y, monitor.Monitor.Top);
+        var right = Math.Min(origin.X + _clientWidth, monitor.Monitor.Right);
+        var bottom = Math.Min(origin.Y + _clientHeight, monitor.Monitor.Bottom);
+        if (right <= left || bottom <= top)
+        {
+            (left, top, right, bottom) = (monitor.Monitor.Left, monitor.Monitor.Top, monitor.Monitor.Right,
+                monitor.Monitor.Bottom);
+        }
+        return ((left + right) / 2 - origin.X, (top + bottom) / 2 - origin.Y);
+    }
+
+    (int X, int Y) PointerHold.ISystem.PlaceCursor(int x, int y)
+    {
+        var point = new POINT { X = x, Y = y };
+        ClientToScreen(_hwnd, &point);
+        SetCursorPos(point.X, point.Y);
+        GetCursorPos(&point);
+        ScreenToClient(_hwnd, &point);
+        return (point.X, point.Y);
+    }
+
+    void PointerHold.ISystem.HideCursor() => SetCursor(IntPtr.Zero);
+
+    /// <summary>
     /// Shows the cursor the host answers where the pointer rests inside the window, when it is not the one shown:
     /// a frame that changes what is under a resting pointer (a link ⌘ shows over a name, #1084) shows its cursor
     /// without a move.
     /// </summary>
     private void ShowCursorAtRest()
     {
-        if (_host is null || !_trackingLeave) return;
+        // A held pointer's cursor is hidden until the hold ends (#1664).
+        if (_host is null || !_trackingLeave || _hold.Holding) return;
         POINT point;
         GetCursorPos(&point);
         ScreenToClient(_hwnd, &point);
@@ -516,13 +605,13 @@ public sealed unsafe class PhotonWindow
     {
         if (_host is null || _theme is null) return;
         var widthDp = _clientWidth / _scale;
-        var ink = _theme.TextPrimary.Resolve(_host.Mode, _host.Contrast);
+        var ink = _theme.TextPrimary.Resolve(_host.Settings.Mode, _host.Settings.Contrast);
         var buttons = new[] { HTMINBUTTON, HTMAXBUTTON, HTCLOSE };
         for (var index = 0; index < buttons.Length; index++)
         {
             var code = buttons[index];
-            var x = widthDp - (buttons.Length - index) * CaptionButtonWidth;
-            var bounds = new Rect(x, 0, CaptionButtonWidth, TitleBarHeight);
+            var x = widthDp - (buttons.Length - index) * WindowInsets.CaptionButtonWidth;
+            var bounds = new Rect(x, 0, WindowInsets.CaptionButtonWidth, WindowInsets.TitleBarHeight);
             var glyph = ink;
             if (_hoveredCaption == code)
             {
@@ -565,8 +654,8 @@ public sealed unsafe class PhotonWindow
     /// <summary>Which caption button a client-space point (device pixels) is over, or 0.</summary>
     private nint CaptionButtonAt(int x, int y)
     {
-        if (_chrome != WindowChrome.Unified || y < 0 || y >= TitleBarHeight * _scale) return 0;
-        var fromRight = (_clientWidth - x) / (CaptionButtonWidth * _scale);
+        if (_chrome != WindowChrome.Unified || y < 0 || y >= WindowInsets.TitleBarHeight * _scale) return 0;
+        var fromRight = (_clientWidth - x) / (WindowInsets.CaptionButtonWidth * _scale);
         if (fromRight < 0) return 0;
         return (int)fromRight switch
         {
@@ -697,7 +786,7 @@ public sealed unsafe class PhotonWindow
                 var frame = FrameThickness();
                 if (_resizable && !IsZoomed(hwnd) && point.Y < frame)
                     return point.X < frame ? HTTOPLEFT : point.X >= _clientWidth - frame ? HTTOPRIGHT : HTTOP;
-                if (point.Y < TitleBarHeight * _scale)
+                if (point.Y < WindowInsets.TitleBarHeight * _scale)
                 {
                     var button = CaptionButtonAt(point.X, point.Y);
                     if (button != 0) return button;
@@ -798,6 +887,11 @@ public sealed unsafe class PhotonWindow
             case WM_ERASEBKGND:
                 return 1;   // the frame paints every pixel; erasing first is a flash
 
+            // A held pointer's cursor stays hidden, whatever asks for a shape (#1664).
+            case WM_SETCURSOR when LoWord(lParam) == HTCLIENT && _hold.Holding:
+                SetCursor(IntPtr.Zero);
+                return 1;
+
             case WM_SETCURSOR when LoWord(lParam) == HTCLIENT && _host is not null:
             {
                 POINT point;
@@ -818,9 +912,16 @@ public sealed unsafe class PhotonWindow
                     _trackingLeave = TrackMouseEvent(&track);
                 }
                 var (x, y) = PointOf(lParam);
+                // A held pointer moves by its travel from the park, and the echo of its return there is no move (#1664).
+                if (_hold.Holding)
+                {
+                    if (!_hold.Moved(x, y)) return 0;
+                    (x, y) = _hold.At;
+                }
                 // What the pointer holds is what a code surface hears with its hover (#1084): Ctrl over a name
                 // links it.
                 _host.PointerMove(x / _scale, y / _scale, modifiers: WindowsKeys.Modifiers());
+                SyncHold(x, y);
                 SetCaptionHover(0);
                 return 0;
             }
@@ -830,6 +931,7 @@ public sealed unsafe class PhotonWindow
                 // Captured so a drag that leaves the window still reports its moves and its release —
                 // the same guarantee AppKit's tracking mode gives the Mac for free.
                 SetCapture(hwnd);
+                _pressHeld = true;
                 var (x, y) = PointOf(lParam);
                 var time = (uint)Environment.TickCount;
                 var near = Math.Abs(x - _lastClickX) <= 4 * _scale && Math.Abs(y - _lastClickY) <= 4 * _scale;
@@ -838,15 +940,22 @@ public sealed unsafe class PhotonWindow
                 _lastClickX = x;
                 _lastClickY = y;
                 _host.PressDown(x / _scale, y / _scale, _clickCount, WindowsKeys.Modifiers());
+                SyncHold(x, y);
                 return 0;
             }
 
             case WM_LBUTTONUP when _host is not null:
             {
+                // The press ends here, before the capture is given up: giving it up sends WM_CAPTURECHANGED too, and
+                // a release is never a cancel.
+                _pressHeld = false;
                 ReleaseCapture();
                 _pressedCaption = 0;
                 var (x, y) = PointOf(lParam);
+                // A held pointer lifts where it would be had the screen no edge, and its hold ends with the press.
+                if (_hold.Holding) (x, y) = _hold.At;
                 _host.PressUp(x / _scale, y / _scale);
+                SyncHold(x, y);
                 return 0;
             }
 
@@ -902,6 +1011,8 @@ public sealed unsafe class PhotonWindow
                 // A modifier pressed with the pointer at rest: the code under it hears so (#1084).
                 if (name is "Shift" or "Control" or "Alt") ModifiersChanged();
                 var handled = name.Length > 0 && _host.KeyDown(name, WindowsKeys.Modifiers());
+                // Escape ends a held drag (#1664).
+                if (_hold.Holding) SyncHold(_hold.At.X, _hold.At.Y);
                 _swallowChar = handled;
                 if (handled)
                 {
@@ -985,14 +1096,21 @@ public sealed unsafe class PhotonWindow
                 if (_host.SetMarkedText("")) Present(IntPtr.Zero);
                 return 0;
 
+            // "In general, when you receive this message, you should check and reload any system parameter settings
+            // that are used by your application": the four settings are read again on each, whichever section it
+            // names, and a read in which nothing changed asks for nothing (#499).
             case WM_SETTINGCHANGE:
                 RefreshWheelLines();
-                if (_followSystemTheme && WindowsTheme.IsColorSetChange(lParam)) FollowSystemTheme();
+                FollowSystem();
                 break;
 
             case WM_THEMECHANGED:
-                if (_followSystemTheme) FollowSystemTheme();
+                FollowSystem();
                 break;
+
+            case TextScaleChanged:
+                FollowSystem();
+                return 0;
 
             case WM_ENTERSIZEMOVE:
                 // Windows runs its own loop until the button comes up; a timer is what still fires
@@ -1011,9 +1129,16 @@ public sealed unsafe class PhotonWindow
             case WM_COPYDATA:
             {
                 var data = (COPYDATASTRUCT*)lParam;
+                // Any program may send this message. Only the shell's own hand-over is a link, and another one is refused
+                // before the window comes forward or the app hears anything.
+                if (data is null || data->Data != WindowsDeepLinks.LinkData) return 0;
                 if (data->Bytes != IntPtr.Zero && data->Size >= sizeof(char))
                 {
                     var text = new string((char*)data->Bytes, 0, (int)(data->Size / sizeof(char)));
+                    // Answered before the app hears it. The process that sent it waits for this answer, for a while: an app
+                    // that is slow with a link it took would be opened a second time, with the same link (#2734).
+                    ReplyMessage(1);
+                    ComeForward();
                     OnCopyData?.Invoke(text.TrimEnd('\0'));
                 }
                 return 1;
@@ -1028,6 +1153,18 @@ public sealed unsafe class PhotonWindow
                 DestroyWindow(hwnd);
                 return 0;
 
+            // Something else took the mouse while the button was held (Alt+Tab, a system dialog, another window's
+            // SetCapture), or the system cancelled the mode the capture was for: the release goes elsewhere, so the
+            // press ends here with a cancel, as a touch the system takes away does on iOS and Android (#2428). A held
+            // drag is such a press, and its hold ends with it (#1664).
+            case WM_CAPTURECHANGED or WM_CANCELMODE when _pressHeld && _host is not null:
+                _pressHeld = false;
+                if (message == WM_CANCELMODE) ReleaseCapture();
+                _host.PointerCancel();
+                if (_hold.Holding) SyncHold(_hold.At.X, _hold.At.Y);
+                _paintRequested = true;
+                return message == WM_CANCELMODE ? DefWindowProcW(hwnd, message, wParam, lParam) : 0;
+
             case WM_DESTROY:
                 _accessibility?.Dispose();
                 _accessibility = null;
@@ -1041,15 +1178,26 @@ public sealed unsafe class PhotonWindow
         return DefWindowProcW(hwnd, message, wParam, lParam);
     }
 
-    private void FollowSystemTheme()
+    /// <summary>
+    /// Reads the person's settings again and hands the read to the follower, which lays over the host what the system
+    /// changed and keeps what the app chose (#499). When that moved the mode, the title bar follows it; a component that
+    /// shows the mode reads it from the frame. The controller is not told: what it is given is the app's choice, and
+    /// the system's mode handed to it would stop the window following the system (#2613).
+    /// </summary>
+    private void FollowSystem()
     {
-        var mode = WindowsTheme.SystemMode();
-        if (_themeController is not null) _themeController.Apply(mode);
-        else if (_host is not null)
-        {
-            _host.Mode = mode;
-            WindowsTheme.ApplyToTitleBar(_hwnd, mode);
-            _host.Invalidate();
-        }
+        if (_host is null || _settings is null || _follower is null) return;
+        var before = _host.Settings;
+        _follower.Follow(_settings.Read());
+        var now = _host.Settings;
+        if (now == before) return;
+        // Written only when a read changed what the host draws at: the line the settings tests and a run on the
+        // Windows runner read to know the broadcast reached the follower (#499).
+        Console.WriteLine($"[photon] the system's settings reached the host: {now}");
+        if (now.Mode != before.Mode) WindowsTheme.ApplyToTitleBar(_hwnd, now.Mode);
     }
+
+    /// <summary>The settings the window's frame draws at, for a test that drives the system's (#499). Read across
+    /// threads: the record is immutable and the reference is replaced whole.</summary>
+    internal SystemSettings? Settings => _host?.Settings;
 }

@@ -1,0 +1,10 @@
+<Project>
+    <!--
+        The Wallet as an app that keeps an Info.plist of its own. check-ios-launch.sh names this file in
+        CustomAfterMicrosoftCommonTargets, a property the whole graph is built with, so it asks which project it is in.
+    -->
+    <ItemGroup Condition="'$(MSBuildProjectName)' == 'WalletMobile'">
+        <Compile Include="$(MSBuildThisFileDirectory)Declarations.cs" Link="Declarations.cs" />
+        <None Include="$(MSBuildThisFileDirectory)Info.plist" Link="Info.plist" />
+    </ItemGroup>
+</Project>

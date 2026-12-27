@@ -37,6 +37,8 @@ internal static unsafe partial class Win32
     public const int CW_USEDEFAULT = unchecked((int)0x80000000);
 
     public const int SW_SHOW = 5;
+    public const int SW_MINIMIZE = 6;
+    public const int SW_RESTORE = 9;
 
     // ---- Messages -----------------------------------------------------------------------------
 
@@ -51,10 +53,13 @@ internal static unsafe partial class Win32
     public const uint WM_ERASEBKGND = 0x0014;
     public const uint WM_SHOWWINDOW = 0x0018;
     public const uint WM_SETTINGCHANGE = 0x001A;
+    public const uint WM_CANCELMODE = 0x001F;
     public const uint WM_SETCURSOR = 0x0020;
     public const uint WM_GETMINMAXINFO = 0x0024;
     public const uint WM_GETOBJECT = 0x003D;
     public const uint WM_COPYDATA = 0x004A;
+    public const uint SMTO_ABORTIFHUNG = 0x0002;
+    public const int ERROR_TIMEOUT = 1460;
     public const uint WM_NCCALCSIZE = 0x0083;
     public const uint WM_NCHITTEST = 0x0084;
     public const uint WM_NCMOUSEMOVE = 0x00A0;
@@ -74,6 +79,8 @@ internal static unsafe partial class Win32
     public const uint WM_SYSCOMMAND = 0x0112;
     public const uint WM_TIMER = 0x0113;
     public const uint WM_MOUSEMOVE = 0x0200;
+    /// <summary>The window lost the mouse's capture: to its own release, or to another window taking it.</summary>
+    public const uint WM_CAPTURECHANGED = 0x0215;
     public const uint WM_LBUTTONDOWN = 0x0201;
     public const uint WM_LBUTTONUP = 0x0202;
     public const uint WM_RBUTTONDOWN = 0x0204;
@@ -85,6 +92,8 @@ internal static unsafe partial class Win32
     public const uint WM_MOUSELEAVE = 0x02A3;
     public const uint WM_DPICHANGED = 0x02E0;
     public const uint WM_THEMECHANGED = 0x031A;
+    /// <summary>The first message number Windows leaves to an application's own use.</summary>
+    public const uint WM_APP = 0x8000;
 
     public const nuint SC_MINIMIZE = 0xF020;
     public const nuint SC_MAXIMIZE = 0xF030;
@@ -126,6 +135,17 @@ internal static unsafe partial class Win32
     public const int SM_CXPADDEDBORDER = 92;
     public const int SM_CYSIZEFRAME = 33;
     public const uint SPI_GETWHEELSCROLLLINES = 0x0068;
+    public const uint SPI_GETHIGHCONTRAST = 0x0042;
+    public const uint SPI_SETHIGHCONTRAST = 0x0043;
+    public const uint SPI_GETCLIENTAREAANIMATION = 0x1042;
+    public const uint SPI_SETCLIENTAREAANIMATION = 0x1043;
+    /// <summary><c>SPIF_UPDATEINIFILE</c>: a setting written is kept in the person's profile, as Settings writes it.</summary>
+    public const uint SPIF_UPDATEINIFILE = 0x0001;
+    /// <summary><c>SPIF_SENDCHANGE</c>: a setting written is broadcast to every top-level window as <c>WM_SETTINGCHANGE</c>.</summary>
+    public const uint SPIF_SENDCHANGE = 0x0002;
+    /// <summary><c>HIGHCONTRASTW.dwFlags</c>: the high contrast feature is on. Its neighbours (<c>HCF_AVAILABLE</c>,
+    /// <c>HCF_HOTKEYACTIVE</c>…) say what the feature may do, and are set on a machine where it is off.</summary>
+    public const uint HCF_HIGHCONTRASTON = 0x00000001;
     public const uint MONITOR_DEFAULTTOPRIMARY = 0x00000001;
     public const uint MONITOR_DEFAULTTONEAREST = 0x00000002;
 
@@ -330,6 +350,15 @@ internal static unsafe partial class Win32
         public uint Flags;
     }
 
+    /// <summary>What <c>SPI_GETHIGHCONTRAST</c> answers into and <c>SPI_SETHIGHCONTRAST</c> reads (winuser.h).</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    public struct HIGHCONTRASTW
+    {
+        public uint Size;
+        public uint Flags;
+        public IntPtr DefaultScheme;
+    }
+
     // ---- user32 -------------------------------------------------------------------------------
 
     [LibraryImport(User32, SetLastError = true)]
@@ -373,11 +402,57 @@ internal static unsafe partial class Win32
     [return: MarshalAs(UnmanagedType.Bool)]
     public static partial bool PostMessageW(IntPtr hwnd, uint message, nuint wParam, nint lParam);
 
+    /// <summary>The one way to send another thread's window a message here: <c>SendMessageW</c> waits for the answer with
+    /// no limit, so a window that does not answer holds whoever asked (#2734).</summary>
+    [LibraryImport(User32, SetLastError = true)]
+    public static partial nint SendMessageTimeoutW(IntPtr hwnd, uint message, nuint wParam, nint lParam, uint flags,
+        uint milliseconds, out nuint answer);
+
     [LibraryImport(User32)]
-    public static partial nint SendMessageW(IntPtr hwnd, uint message, nuint wParam, nint lParam);
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool ReplyMessage(nint answer);
 
     [LibraryImport(User32, StringMarshalling = StringMarshalling.Utf16)]
     public static partial IntPtr FindWindowW(string? className, string? windowName);
+
+    [LibraryImport(User32)]
+    public static partial IntPtr GetForegroundWindow();
+
+    [LibraryImport(User32)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool SetForegroundWindow(IntPtr hwnd);
+
+    [LibraryImport(User32)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool AllowSetForegroundWindow(uint processId);
+
+    /// <summary>The owned window of <paramref name="hwnd"/> that was last active, such as a dialog it has open, or
+    /// <paramref name="hwnd"/> itself.</summary>
+    [LibraryImport(User32)]
+    public static partial IntPtr GetLastActivePopup(IntPtr hwnd);
+
+    [LibraryImport(User32)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool IsIconic(IntPtr hwnd);
+
+    [LibraryImport(User32)]
+    public static partial IntPtr GetShellWindow();
+
+    [LibraryImport(User32)]
+    public static partial IntPtr GetDesktopWindow();
+
+    [LibraryImport(User32)]
+    public static partial uint GetWindowThreadProcessId(IntPtr hwnd, out uint processId);
+
+    [LibraryImport(User32)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool IsWindowVisible(IntPtr hwnd);
+
+    /// <summary>Calls <paramref name="callback"/> with each top-level window and <paramref name="state"/>, until it
+    /// answers 0.</summary>
+    [LibraryImport(User32)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool EnumWindows(delegate* unmanaged<IntPtr, nint, int> callback, nint state);
 
     [LibraryImport(User32)]
     [return: MarshalAs(UnmanagedType.Bool)]
@@ -478,6 +553,12 @@ internal static unsafe partial class Win32
     [LibraryImport(User32)]
     [return: MarshalAs(UnmanagedType.Bool)]
     public static partial bool GetCursorPos(POINT* point);
+
+    /// <summary>Puts the cursor at a point of the screen: where a held pointer's hidden cursor waits, and where it
+    /// shows again when the hold ends (#1664).</summary>
+    [LibraryImport(User32)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool SetCursorPos(int x, int y);
 
     [LibraryImport(User32)]
     [return: MarshalAs(UnmanagedType.Bool)]

@@ -24,7 +24,7 @@ public class HotReloadAnnouncementTests
     [Fact]
     public void TheFrameThatDrawsAnEdit_SaysSo_Once()
     {
-        var host = new PhotonHost(new Label(), PhotonTheme.Instance, ThemeMode.Light, 400, 300);
+        var host = new PhotonHost(new Label(), PhotonTheme.Instance, TestSettings.Light, 400, 300);
         host.RenderFrame(new DisplayListBuilder());
 
         // System's, by its full name: the dashboard's recognizer compiled into this project (HoldThenDrag.cs) declares

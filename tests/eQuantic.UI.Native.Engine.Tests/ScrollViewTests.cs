@@ -1,3 +1,4 @@
+using eQuantic.UI.Components;
 using eQuantic.UI.Native.Components;
 using eQuantic.UI.Native.Engine.Reference;
 using eQuantic.UI.Native.Engine.Tests.Golden;
@@ -49,6 +50,115 @@ public class ScrollViewTests
         var beyond = Layout(new ScrollView(TallContent()) { Height = SizeValue.Fixed(100), Offset = 999 });
         beyond.Children[0].Bounds.Y.Should().Be(-(240 - 100), "the offset clamps to the max scroll extent");
     }
+
+    // ---- a sideways view's height (#2722) --------------------------------------------------------
+
+    private static LayoutNode SidewaysIn(SizeValue height)
+    {
+        var view = new ScrollView(new Primitives.Box(new BoxStyle { Width = 500, Height = 300 }), ScrollAxis.Horizontal) { Width = SizeValue.Fill };
+        var page = new Column(gap: 0) { Width = SizeValue.Fill, Height = SizeValue.Fixed(200) };
+        page.Add(new Primitives.Box(new BoxStyle { Width = SizeValue.Fill, Height = height }, view));
+        return Layout(page, 120, 200).Children[0].Children[0];
+    }
+
+    [Fact]
+    public void ASidewaysView_InAParentThatHugs_IsAsTallAsItsContent_WhateverTheRoom()
+    {
+        SidewaysIn(SizeValue.Hug).Bounds.Height.Should().Be(300, "it cannot scroll to what a shorter height would cut");
+    }
+
+    [Fact]
+    public void ASidewaysView_InAParentOfAStatedHeight_IsThatHeight()
+    {
+        SidewaysIn(SizeValue.Fixed(150)).Bounds.Height.Should().Be(150);
+    }
+
+    [Fact]
+    public void ADownwardView_InAParentThatHugs_IsStillNoTallerThanItsRoom()
+    {
+        var page = new Column(gap: 0) { Width = SizeValue.Fill };
+        page.Add(new Primitives.Box(new BoxStyle { Width = SizeValue.Fill }, new ScrollView(TallContent())));
+
+        var view = Layout(page).Children[0].Children[0];
+
+        view.Bounds.Height.Should().Be(100, "it scrolls to the rest");
+        view.ScrollRange.Should().Be(140);
+    }
+
+    [Fact]
+    public void ASidewaysView_IsAsTallAsWhatFillsIt_NotAsTheContentWasBeforeItWrappedLess()
+    {
+        // The grid says how narrow it can be only by being measured, so it is measured at 60 first and at the view's width after.
+        var words = new Grid([GridTrack.Flex(1, 60)]) { Width = SizeValue.Fill };
+        words.Add(new Text("one two three four five six"));
+        var page = new Column(gap: 0) { Width = SizeValue.Fill };
+        page.Add(new Primitives.Box(new BoxStyle { Width = SizeValue.Fill },
+            new ScrollView(words, ScrollAxis.Horizontal) { Width = SizeValue.Fill, FillViewport = true }));
+
+        var view = Layout(page, 400).Children[0].Children[0];
+
+        view.Children[0].Bounds.Width.Should().Be(400);
+        view.Bounds.Height.Should().Be(view.Children[0].Bounds.Height);
+        view.Bounds.Height.Should().BeLessThan(Layout(page, 60).Children[0].Children[0].Bounds.Height, "at 60 the same words take more lines");
+    }
+
+    /// <summary>A box that fills the view and states its least width is as wide as the wider of the two, as it is in a browser: a
+    /// long text in it wraps at the view, and there is nothing to scroll to.</summary>
+    [Theory]
+    [InlineData(400, 400)]
+    [InlineData(200, 300)]
+    public void InASidewaysView_ABoxThatFills_IsAsWideAsTheView_OrAsItsLeastWidth(float room, float wide)
+    {
+        var words = new Primitives.Box(new BoxStyle { Width = SizeValue.Fill, MinWidth = 300 },
+            new Text(string.Join(' ', Enumerable.Repeat("words", 60))));
+
+        var view = Layout(new ScrollView(words, ScrollAxis.Horizontal) { Width = SizeValue.Fill, FillViewport = true }, room, 900);
+
+        view.Children[0].Bounds.Width.Should().Be(wide);
+        view.ScrollRange.Should().Be(wide - room);
+        view.Bounds.Height.Should().BeGreaterThan(40, "the text takes several lines");
+    }
+
+    /// <summary>What runs past the width such a box states is scrolled to, and changes nothing beside it: the box keeps its
+    /// width and a text in it still wraps there, as in a browser. Measured again with no bound, the text took one line of its
+    /// whole length (#2722).</summary>
+    [Fact]
+    public void InASidewaysView_WhatRunsPastTheBox_IsScrolledTo_AndLeavesTheTextBesideItWrapped()
+    {
+        var page = new Column(gap: 0) { Width = SizeValue.Fill };
+        page.Add(new Text(string.Join(' ', Enumerable.Repeat("words", 60))));
+        page.Add(new Primitives.Box(new BoxStyle { Width = 900, Height = 20 }));
+
+        var view = Filled(page);
+
+        view.Children[0].Bounds.Width.Should().Be(400);
+        view.Children[0].Children[0].Children[0].Bounds.Height.Should().BeGreaterThan(40, "the text takes several lines");
+        view.ScrollRange.Should().Be(500);
+    }
+
+    public static TheoryData<string, VisualNode> CutOrFloating => new()
+    {
+        { "a box that clips", new Primitives.Box(new BoxStyle { Width = SizeValue.Fill, Clip = true }, Wide()) },
+        { "a view that scrolls by itself", new ScrollView(Wide(), ScrollAxis.Horizontal) { Width = SizeValue.Fill } },
+        { "a bar that floats over the window", new Pinned(Wide()) { Float = true } },
+        { "a cell far across a table's viewport", new TableViewport(new UniformTableSpans(1, 20), new UniformTableSpans(9, 100), new TableScroll())
+            { Height = 20, Cells = { new TableViewCell(0, 8, new Primitives.Box(new BoxStyle { Width = 100, Height = 20 })) } } },
+    };
+
+    [Theory]
+    [MemberData(nameof(CutOrFloating))]
+    public void InASidewaysView_WhatIsCutOrFloats_LeavesNothingToScrollTo(string what, VisualNode content) =>
+        Filled(content).ScrollRange.Should().Be(0, what);
+
+    private static Primitives.Box Wide() => new(new BoxStyle { Width = 900, Height = 20 });
+
+    /// <summary>A sideways view 400 wide around a box that fills it and states 300 as its least width.</summary>
+    private static LayoutNode Filled(VisualNode content) => Layout(
+        new ScrollView(new Primitives.Box(new BoxStyle { Width = SizeValue.Fill, MinWidth = 300 }, content), ScrollAxis.Horizontal)
+        {
+            Width = SizeValue.Fill,
+            FillViewport = true,
+        }, 400, 900);
 
     // ---- content that fills its viewport (#1143) -------------------------------------------------
 
@@ -115,6 +225,19 @@ public class ScrollViewTests
 
         node.Children[0].Bounds.Height.Should().Be(80, "the wrapper is as tall as the viewport");
         node.Children[0].Children[0].Bounds.Height.Should().Be(80, "and so is the text whose size it takes");
+    }
+
+    /// <summary>And through a value for its subtree, which is an attribute of the text's own element on the web.</summary>
+    [Fact]
+    public void ATextUnderAThemeInASidewaysViewportThatFills_IsAsTallAsTheViewport()
+    {
+        var node = Layout(new ScrollView(new Theme(PhotonTheme.Instance, new Primitives.Text("row", TypeRole.BodyM)), ScrollAxis.Horizontal)
+        {
+            Width = SizeValue.Fixed(120), Height = SizeValue.Fixed(80), FillViewport = true,
+        });
+
+        node.Children[0].Bounds.Height.Should().Be(80);
+        node.Children[0].Children[0].Bounds.Height.Should().Be(80, "the text is as tall as the theme around it");
     }
 
     [Fact]
@@ -204,7 +327,7 @@ public class ScrollViewTests
         var host = new PhotonHost(new ScrollView(new BuildsAText(), ScrollAxis.Horizontal)
         {
             Width = SizeValue.Fixed(120), Height = SizeValue.Fixed(80), FillViewport = true,
-        }, PhotonTheme.Instance, ThemeMode.Light, 200, 200);
+        }, PhotonTheme.Instance, TestSettings.Light, 200, 200);
 
         var frame = host.RenderFrame(new DisplayListBuilder());
 
@@ -225,6 +348,33 @@ public class ScrollViewTests
         return null;
     }
 
+    /// <summary>
+    /// The viewport is reported as a <see cref="Size"/>, both extents of the room inside the scroller (#2066): a sliver
+    /// that lays tiles across a vertical view needs its width, so a view made wider and no taller reports the new width.
+    /// The web twin of this case is in <c>scroll-viewport.spec.ts</c>.
+    /// </summary>
+    [Fact]
+    public void AVerticalView_ReportsItsSize_AndItsNewWidthWhenOnlyTheWidthChanges()
+    {
+        var seen = new List<Size>();
+        var scroll = new ScrollView(TallContent())
+        {
+            Width = SizeValue.Fill,
+            Height = SizeValue.Fill,
+            OnViewportChanged = seen.Add,
+        };
+        var host = new PhotonHost(scroll, PhotonTheme.Instance, TestSettings.Light, 300, 400);
+
+        host.RenderFrame(new DisplayListBuilder());
+        seen.Should().NotBeEmpty("the realized frame reports the viewport it laid out");
+        seen[^1].Should().Be(new Size(300, 400));
+
+        host.Resize(500, 400);
+        host.RenderFrame(new DisplayListBuilder(), 16);
+
+        seen[^1].Should().Be(new Size(500, 400), "a wider viewport is a new size, though its height did not move");
+    }
+
     [Fact]
     public void ScrolledViewport_Golden()
     {
@@ -233,7 +383,7 @@ public class ScrollViewTests
 
         using var backend = new ReferenceBackend();
         using var surface = backend.CreateSurface(140, 120);
-        var host = new PhotonHost(root, PhotonTheme.Instance, ThemeMode.Light, 140, 120);
+        var host = new PhotonHost(root, PhotonTheme.Instance, TestSettings.Light, 140, 120);
         var builder = new DisplayListBuilder();
         host.RenderFrame(builder);
         backend.Render(builder.Build(), surface);

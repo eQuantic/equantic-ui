@@ -29,6 +29,7 @@ export class BuildOwner {
         this._deferred = [];
         this._frameReaders = [];
         this._routeReaders = [];
+        this._appModeReaders = [];
         this._context = null;
         this._building = 0;
         this._inFrameBuild = false;
@@ -45,6 +46,7 @@ export class BuildOwner {
         this.frame = 0;
         this.rebuildingAll = false;
         this.marks = 0;
+        this.comparisons = 0;
         this.live = false;
         this.holdsEveryArm = false;
         this.windowWidth = 0;
@@ -72,6 +74,7 @@ export class BuildOwner {
     _deferred!: NodeElement[];
     _frameReaders!: ComponentElement[];
     _routeReaders!: ComponentElement[];
+    _appModeReaders!: ComponentElement[];
     _context!: BuildContext | null;
     _building!: number;
     _inFrameBuild!: boolean;
@@ -88,6 +91,7 @@ export class BuildOwner {
     frame!: number;
     rebuildingAll!: boolean;
     marks!: number;
+    comparisons!: number;
     live!: boolean;
     holdsEveryArm!: boolean;
     windowWidth!: number;
@@ -159,6 +163,11 @@ export class BuildOwner {
         return (($old) => (this.marks = $old + 1 | 0, $old))(this.marks);
     }
 
+    canUpdate(current: VisualNode, next: VisualNode) {
+        this.comparisons = this.comparisons + 1 | 0;
+        return $eq.types.same($eq.types.of(current), $eq.types.of(next)) && $eq.text.equals(current.key, next.key, 'ordinal') && (current.globalKey === next.globalKey);
+    }
+
     hold(key: GlobalKey, element: Element) {
         let holders!: Element[]; 
         if (!(($0) => ($0.has(key) ? ((holders = $0.get(key)), true) : ((holders = null!), false)))(this._held)) {
@@ -187,7 +196,7 @@ export class BuildOwner {
         let parked!: Element; 
         if ((($0) => ($0.has(key) ? ((parked = $0.get(key)), true) : ((parked = null!), false)))(this._parked)) {
             this._parked.delete(key);
-            if (!Element.canUpdate(parked.configuration, configuration)) {
+            if (!this.canUpdate(parked.configuration, configuration)) {
                 parked.leave();
                 return null;
             }
@@ -198,7 +207,7 @@ export class BuildOwner {
         if (this.holdsEveryArm || !(($0) => ($0.has(key) ? ((holders = $0.get(key)), true) : ((holders = null!), false)))(this._held) || holders.length !== 1) return null;
         let held = holders[0];
         let from: any; 
-        if (!held.isActive || !((from = held.parent) != null) || !Element.canUpdate(held.configuration, configuration) || parent.isAtOrBelow(held)) return null;
+        if (!held.isActive || !((from = held.parent) != null) || !this.canUpdate(held.configuration, configuration) || parent.isAtOrBelow(held)) return null;
         if (this._placed.has(held)) {
             DevelopmentNotices.say(`${key} is placed at two positions in one frame: one of them starts again, with none of the ` + 'other\'s state. A global key names one position at a time.');
             return null;
@@ -239,7 +248,8 @@ export class BuildOwner {
         try {
             if (!(previous == null) && BuildOwner.frameValuesDiffer(previous, context)) this.markFrameReaders();
             if (!(previous == null) && !(previous.route === context.route)) this.markRouteReaders();
-            if (this.root == null || !Element.canUpdate(this.root.configuration, root)) {
+            if (!(previous == null) && previous.appMode !== context.appMode) this.markAppModeReaders();
+            if (this.root == null || !this.canUpdate(this.root.configuration, root)) {
                 if (!(this.root == null)) this.deactivate(this.root);
                 this.root = Element.create(root);
                 this.root.mount(this, null, 0);
@@ -259,7 +269,7 @@ export class BuildOwner {
     }
 
     static frameValuesDiffer(before: BuildContext, now: BuildContext) {
-        return !(before.theme === now.theme) || before.density !== now.density || before.typeScale !== now.typeScale;
+        return !(before.theme === now.theme) || before.density !== now.density || !$eq.equals(before.typeScale, now.typeScale) || before.reducedMotion !== now.reducedMotion;
     }
 
     readFrame(reader: ComponentElement) {
@@ -302,6 +312,26 @@ export class BuildOwner {
         for (const reader of $eq.collections.listWalk(this._routeReaders)) reader.dependencyChanged();
     }
 
+    readAppMode(reader: ComponentElement) {
+        if (reader.appModeReaderIndex >= 0) return;
+        reader.appModeReaderIndex = this._appModeReaders.length;
+        $eq.collections.listAdd(this._appModeReaders, reader);
+    }
+
+    forgetAppModeReader(reader: ComponentElement) {
+        let index = reader.appModeReaderIndex;
+        if (index < 0) return;
+        let last = this._appModeReaders[this._appModeReaders.length - 1 | 0];
+        $eq.collections.listSet(this._appModeReaders, index, last);
+        last.appModeReaderIndex = index;
+        $eq.collections.listRemoveAt(this._appModeReaders, this._appModeReaders.length - 1 | 0);
+        reader.appModeReaderIndex = -1;
+    }
+
+    markAppModeReaders() {
+        for (const reader of $eq.collections.listWalk(this._appModeReaders)) reader.dependencyChanged();
+    }
+
     drewOnly(parts: Element[]) {
         return this._drewOnly = parts;
     }
@@ -318,6 +348,7 @@ export class BuildOwner {
             if (!(parts == null) && !BuildOwner.standsIn(holder, parts)) continue;
             holder.sweepDeferred(this.frame);
         }
+        this.frame = this.frame + 1 | 0;
         this.rebuildingAll = false;
         for (const element of $eq.collections.listWalk(this._dirtyDeferred)) {
             if (element.isActive && element.dirty) $eq.collections.listAdd(this._dirtyNextFrame, element);

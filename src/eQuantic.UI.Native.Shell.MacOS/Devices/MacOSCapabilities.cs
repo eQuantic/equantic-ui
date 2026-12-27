@@ -3,6 +3,7 @@ using eQuantic.UI.Native.Shell.Apple;
 using eQuantic.UI.Primitives;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 
 [assembly: PhotonCapabilities(typeof(eQuantic.UI.Native.Shell.MacOS.MacOSCapabilities))]
 
@@ -50,6 +51,9 @@ public sealed class MacOSCapabilities : IPhotonCapabilities
         services.TryAddSingleton<IWorkspace, MacWorkspace>();
         // A link is a contract of its own, which the phones answer too: the policy decides which
         // schemes this app opens, and NSWorkspace is asked only about those.
-        services.TryAddSingleton<IUrlLauncher, MacUrlLauncher>();
+        services.TryAddSingleton<IUrlLauncher>(provider => new UrlLauncher(provider.GetRequiredService<OpenUrlPolicy>(),
+            new MacLinks(), provider.GetRequiredService<ILogger<UrlLauncher>>()));
+        // A place in the person's map (#916), through the same door to the system as a link.
+        services.TryAddSingleton<IMaps>(_ => new AppleMaps(new MacLinks()));
     }
 }

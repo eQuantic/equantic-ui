@@ -27,10 +27,9 @@ public class TableViewportGlideTests
             Height = SizeValue.Fill,
             BorderColor = new ColorToken(Ink, Ink),
             BorderWidth = 2,
-        }), mark: true)
+        }), mark: true, glide: glide)
         {
             Key = "cursor",
-            Glide = glide,
         };
 
     private static (PhotonHost Host, List<TableViewCell> Marks, TableScroll Scroll) Open(bool reducedMotion,
@@ -47,10 +46,9 @@ public class TableViewportGlideTests
             Marks = marks,
             Scroll = scroll,
         };
-        var host = new PhotonHost(table, PhotonTheme.Instance, ThemeMode.Light, 900, 600)
+        var host = new PhotonHost(table, PhotonTheme.Instance, TestSettings.Light with { ReducedMotion = reducedMotion }, 900, 600)
         {
             SmoothScroll = false,
-            ReducedMotion = reducedMotion,
         };
         for (var t = 0; t < 4; t++) host.RenderFrame(new DisplayListBuilder(), t * 16);
         return (host, marks, scroll);
@@ -74,11 +72,9 @@ public class TableViewportGlideTests
             Height = SizeValue.Fill,
             BorderColor = new ColorToken(Ink, Ink),
             BorderWidth = 2,
-        }, new Box(new BoxStyle { Width = 6, Height = 6, Background = new ColorToken(Handle, Handle) })), mark: true)
+        }, new Box(new BoxStyle { Width = 6, Height = 6, Background = new ColorToken(Handle, Handle) })), mark: true, columns: columns, glide: glide)
         {
             Key = "cursor",
-            Glide = glide,
-            Columns = columns,
         };
 
     /// <summary>The rectangle the one command painted in <paramref name="color"/> covers on the screen on the

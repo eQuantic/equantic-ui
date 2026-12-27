@@ -45,6 +45,8 @@ public sealed class PhotonViewController : UIViewController
 
     private MetalBackend? _backend;
     private PhotonHost? _host;
+    private SystemSettingsFollower? _follower;
+    private NSObject? _reduceMotionObserver;
     private CADisplayLink? _clock;
     private CoreTextService? _text;
     private PhotonKeyboard? _keyboard;
@@ -68,6 +70,10 @@ public sealed class PhotonViewController : UIViewController
     /// <summary>The screen's error boundary (#1452): every component of its tree builds through it, and
     /// what it contains is named on the self-test's summary line.</summary>
     public ComponentBoundary Boundary { get; init; } = new();
+
+    /// <summary>The app's hand on the light and dark switch, attached once the host exists; null for a screen no app
+    /// switches (#2614).</summary>
+    public eQuantic.UI.Native.Hosting.PhotonThemeController? ThemeController { get; init; }
 
     public PhotonViewController(NativeHandle handle) : base(handle) =>
         throw new NotSupportedException("PhotonViewController is built in code, not from a storyboard.");
@@ -105,22 +111,21 @@ public sealed class PhotonViewController : UIViewController
 
         // The platform's locale, copied onto .NET before the first realize (I18N-PLAN D5/W6) —
         // NSLocale carries the D13 pair natively. The statics-only write: PhotonApp.Run does not
-        // carry services, so the controller instance (repaint-on-switch) joins when it does, the
-        // same fence the theme controller lives behind on this shell.
+        // carry services, so the culture's controller (repaint-on-switch) joins when it does.
         var (uiCulture, formatCulture) = AppleLocale.Resolve();
         eQuantic.UI.Native.Hosting.PhotonCultureController.ApplyToProcess(uiCulture, formatCulture);
 
         _text = new CoreTextService();
-        _host = new PhotonHost(_root, _theme, Mode(), (float)view.Bounds.Width, (float)view.Bounds.Height, _text,
-            boundary: Boundary)
+        // What the person told the system (#499), with the mode the app fixed laid over it, if it fixed one.
+        var system = ReadSettings();
+        _host = new PhotonHost(_root, _theme, system with { Mode = _forcedMode ?? system.Mode },
+            (float)view.Bounds.Width, (float)view.Bounds.Height, _text, boundary: Boundary)
         {
             RecycleFrames = true,   // production owns its frames (LayoutNodePool)
             RenderScale = scale,
             TextRasterizer = _text,
             ImageLoader = new CoreGraphicsImageLoader(),
             IconRasterizer = new CoreGraphicsIconRasterizer(),
-            ReducedMotion = UIAccessibility.IsReduceMotionEnabled,
-            Contrast = Contrast(),
             SmoothScroll = SmoothScroll,
             // What ⌘C, X and V on a keyboard attached to the device copy, cut and paste through.
             Clipboard = new IosClipboard(),
@@ -136,13 +141,32 @@ public sealed class PhotonViewController : UIViewController
 
         _keyboard = new PhotonKeyboard(view, _host);
 
-        // The light or dark mode and the contrast, followed while the screen lives (FollowTraits).
-        // iOS 17 asks for the traits by name; 15 and 16 have only the callback it deprecated. The
-        // handler is static and reaches the screen through the environment UIKit hands it: the
+        // Each fresh read of the system goes through the follower, which keeps what the app chose: a mode it
+        // fixed or switched to is never replaced by the system's.
+        _follower = new SystemSettingsFollower(_host, system, chosen: _forcedMode);
+        // Before the first frame, so one the app applied while it started is what that frame draws in.
+        ThemeController?.Attach(_follower.Choose);
+        // The settings the first frame draws at, read from the unified log by the simulator's check (#499).
+        PhotonLog.Write($"[photon] settings at start: {_host.Settings}");
+
+        // The light or dark mode, the contrast and the text size, followed while the screen lives. iOS 17
+        // asks for the traits by name; 15 and 16 have only the callback it deprecated, which answers every
+        // trait. The handler is static and reaches the screen through the environment UIKit hands it: the
         // controller keeps the registration, so a handler holding the controller would keep it alive.
         if (OperatingSystem.IsIOSVersionAtLeast(17))
-            RegisterForTraitChanges<UITraitUserInterfaceStyle, UITraitAccessibilityContrast>(
-                static (environment, _) => (environment as PhotonViewController)?.FollowTraits());
+            RegisterForTraitChanges<UITraitUserInterfaceStyle, UITraitAccessibilityContrast, UITraitPreferredContentSizeCategory>(
+                static (environment, _) => (environment as PhotonViewController)?.FollowSystem("traits"));
+
+        // Reduce Motion is no trait: UIKit announces it on the default centre. The centre keeps the handler
+        // until the observer is removed (Dispose), so the handler holds the screen weakly and does not keep it
+        // alive; the main queue is the thread that draws.
+        var screen = new WeakReference<PhotonViewController>(this);
+        _reduceMotionObserver = NSNotificationCenter.DefaultCenter.AddObserver(
+            UIView.ReduceMotionStatusDidChangeNotification.ToString(), null, NSOperationQueue.MainQueue,
+            _ =>
+            {
+                if (screen.TryGetTarget(out var controller)) controller.FollowSystem("reduce motion");
+            });
 
         _clock = CADisplayLink.Create(OnFrame);
         _clock.AddToRunLoop(NSRunLoop.Main, NSRunLoopMode.Common);
@@ -175,34 +199,73 @@ public sealed class PhotonViewController : UIViewController
 
     /// <summary>
     /// How iOS 15 and 16 tell a screen its traits changed. From 17 the registration in
-    /// <see cref="ViewDidLoad"/> tells it instead, naming the two traits this follows, and this callback
+    /// <see cref="ViewDidLoad"/> tells it instead, naming the three traits this follows, and this callback
     /// is the one 17 deprecated: it returns there before reaching its base, so the two never both answer.
     /// </summary>
     public override void TraitCollectionDidChange(UITraitCollection? previous)
     {
         if (OperatingSystem.IsIOSVersionAtLeast(17)) return;
         base.TraitCollectionDidChange(previous);
-        FollowTraits();
+        FollowSystem("traits");
     }
 
-    /// <summary>Following the system means re-rendering when it changes, not only at launch: the
-    /// mode, unless the app fixed it, and the contrast, which the app never states.</summary>
-    private void FollowTraits()
+    /// <summary>
+    /// Following the system means drawing at what it says when it changes, not only at launch (#499): a
+    /// fresh read goes to the follower, which lays over the host only what the system changed. The log line
+    /// is what a check reads to know the announcement reached the follower.
+    /// </summary>
+    private void FollowSystem(string announced)
     {
-        if (_host is null) return;
-        var (mode, contrast) = (Mode(), Contrast());
-        if (_host.Mode == mode && _host.Contrast == contrast) return;
-        _host.Mode = mode;
-        _host.Contrast = contrast;
-        _host.Invalidate();
+        if (_host is null || _follower is null) return;
+        _follower.Follow(ReadSettings());
+        PhotonLog.Write($"[photon] {announced} reached the follower: {_host.Settings}");
     }
 
-    private ThemeMode Mode() => _forcedMode
-        ?? (TraitCollection.UserInterfaceStyle == UIUserInterfaceStyle.Dark ? ThemeMode.Dark : ThemeMode.Light);
+    /// <summary>
+    /// The shell's one read of what the person told the system: the mode and Increase Contrast (#340)
+    /// from the screen's traits, Reduce Motion, and the type scale.
+    /// </summary>
+    private SystemSettings ReadSettings()
+    {
+        var traits = TraitCollection;
+        return new SystemSettings
+        {
+            Mode = traits.UserInterfaceStyle == UIUserInterfaceStyle.Dark ? ThemeMode.Dark : ThemeMode.Light,
+            Contrast = traits.AccessibilityContrast == UIAccessibilityContrast.High
+                ? ContrastLevel.More
+                : ContrastLevel.Standard,
+            ReducedMotion = UIAccessibility.IsReduceMotionEnabled,
+            TypeScale = TypeScale.OfPlatform(BodyRatio(traits), PlatformTypeSize(traits)),
+        };
+    }
 
-    /// <summary>Increase Contrast, under Accessibility, Display and Text Size (#340).</summary>
-    private ContrastLevel Contrast() =>
-        TraitCollection.AccessibilityContrast == UIAccessibilityContrast.High ? ContrastLevel.More : ContrastLevel.Standard;
+    /// <summary>
+    /// The factor body text grows by at the person's text size: Body's size at the screen's traits over its
+    /// size at the default text size, both asked of the platform and divided in single precision, so that
+    /// <c>14f / 17</c>, written in a table of stops, is the bits this reports. iOS has no factor of its own,
+    /// only a size per text style at each of its twelve content size categories, so no table of them is written here.
+    /// </summary>
+    private static float BodyRatio(UITraitCollection traits) =>
+        (float)UIFont.GetPreferredFontForTextStyle(UIFontTextStyle.Body, traits).PointSize
+        / (float)UIFont.GetPreferredFontForTextStyle(UIFontTextStyle.Body,
+            UITraitCollection.Create(UIContentSizeCategory.Large)).PointSize;
+
+    /// <summary>
+    /// The function the type scale carries for a screen's traits: the size <c>UIFontMetrics.default</c> scales a
+    /// value to at them. It is not Body's ratio (17 becomes 48 at the largest accessibility size, where Body is 53,
+    /// measured on a simulator at each of the twelve content sizes: design.md, D4), which is why the shell hands both.
+    /// Kept for the traits it was made for, so two reads at the same text size hold the same delegate and their
+    /// settings are equal.
+    /// </summary>
+    private Func<float, float> PlatformTypeSize(UITraitCollection traits)
+    {
+        if (_typeSizeFunction is { } kept && _typeSizeCategory == traits.PreferredContentSizeCategory) return kept;
+        _typeSizeCategory = traits.PreferredContentSizeCategory;
+        return _typeSizeFunction = size => (float)UIFontMetrics.DefaultMetrics.GetScaledValue(size, traits);
+    }
+
+    private string? _typeSizeCategory;
+    private Func<float, float>? _typeSizeFunction;
 
     // ---- Touches --------------------------------------------------------------------------------
 
@@ -302,7 +365,7 @@ public sealed class PhotonViewController : UIViewController
 
         var forced = MaxFrames > 0;
         if (_startedAt == 0) _startedAt = _clock!.Timestamp;
-        var nowMs = (float)((_clock!.Timestamp - _startedAt) * 1000);
+        var nowMs = (_clock!.Timestamp - _startedAt) * 1000;
         // Dirty, forced, DUE (the caret's next blink transition), or posted work waiting
         // (PhotonHost.WantsFrame). The vsync tick itself keeps firing either way; what it skips is
         // the render and the present.
@@ -408,6 +471,8 @@ public sealed class PhotonViewController : UIViewController
     {
         if (disposing)
         {
+            if (_reduceMotionObserver is not null) NSNotificationCenter.DefaultCenter.RemoveObserver(_reduceMotionObserver);
+            _reduceMotionObserver = null;
             Stop();
             _keyboard?.Dispose();
             _keyboard = null;

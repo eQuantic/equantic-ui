@@ -69,7 +69,7 @@ public class ReconcilerTests
     private static (PhotonHost Host, Shell Shell) CreateHost()
     {
         var shell = new Shell();
-        var host = new PhotonHost(shell, PhotonTheme.Instance, ThemeMode.Light, 300, 200);
+        var host = new PhotonHost(shell, PhotonTheme.Instance, TestSettings.Light, 300, 200);
         host.RenderFrame(new DisplayListBuilder());
         return (host, shell);
     }

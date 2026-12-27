@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    What the architecture review's two instruments share: finding the projects of src/ and the
+    assemblies their build wrote (scripts/surface-inventory.cs, scripts/registration-probe.cs, #2355).
+    Each instrument is a file-based program that references this with #:project, so the code that
+    decides which assemblies a review reads is written once. It ships nothing.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+</Project>

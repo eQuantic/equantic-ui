@@ -123,7 +123,7 @@ public class ResourceAccessorsTests
     [Fact]
     public void ACatalogWithNoDesigner_GetsItsAccessors_BesideCopiesOfItsResx()
     {
-        var dir = App("eQuantic.UI.Sdk", handKept: false, "EQuanticResourceAccessors", "_EQuanticMirrorResources");
+        var dir = App("eQuantic.UI.Sdk", handKept: false, "EqResourceAccessors", "_EqMirrorResources");
         try
         {
             BuildAndRun(dir).Should().Equal(["One page", "Uma página"],
@@ -153,7 +153,7 @@ public class ResourceAccessorsTests
     [Fact]
     public void ACatalogWithADesignerBesideIt_KeepsIt()
     {
-        var dir = App("eQuantic.UI.Sdk", handKept: true, "EQuanticResourceAccessors", "_EQuanticMirrorResources");
+        var dir = App("eQuantic.UI.Sdk", handKept: true, "EqResourceAccessors", "_EqMirrorResources");
         try
         {
             BuildAndRun(dir).Should().Equal(["kept by hand", "kept by hand"], "the app's own class is the one compiled");
@@ -174,7 +174,7 @@ public class ResourceAccessorsTests
     [Fact]
     public void ACatalogReadThroughIStringLocalizer_GetsNoClass_AndTheAppStillBuilds()
     {
-        var dir = App("eQuantic.UI.Sdk", handKept: false, "EQuanticResourceAccessors", "_EQuanticMirrorResources");
+        var dir = App("eQuantic.UI.Sdk", handKept: false, "EqResourceAccessors", "_EqMirrorResources");
         try
         {
             File.WriteAllText(Path.Combine(dir, "Resources", "Pages.Index.resx"), Resx(("Title", "Home")));
@@ -194,8 +194,8 @@ public class ResourceAccessorsTests
     }
 
     [Theory]
-    [InlineData("eQuantic.UI.Sdk", new[] { "EQuanticResourceAccessors", "_EQuanticMirrorResources", "EQuanticResourceAccessorsCompiled" })]
-    [InlineData("eQuantic.UI.Sdk.Native", new[] { "EQuanticResourceAccessors", "EQuanticResourceAccessorsCompiled" })]
+    [InlineData("eQuantic.UI.Sdk", new[] { "EqResourceAccessors", "_EqMirrorResources", "EqResourceAccessorsCompiled" })]
+    [InlineData("eQuantic.UI.Sdk.Native", new[] { "EqResourceAccessors", "EqResourceAccessorsCompiled" })]
     public void ACatalogWithNoDesigner_IsInTheCompilationADesignTimeBuildLoads(string sdk, string[] targets)
     {
         // Every save under dotnet watch ended with CS0234 on the catalog's namespace, so no edit reached the
@@ -217,7 +217,7 @@ public class ResourceAccessorsTests
     [Fact]
     public void ANativeAppsCatalog_GetsItsAccessorsToo()
     {
-        var dir = App("eQuantic.UI.Sdk.Native", handKept: false, "EQuanticResourceAccessors");
+        var dir = App("eQuantic.UI.Sdk.Native", handKept: false, "EqResourceAccessors");
         try
         {
             BuildAndRun(dir).Should().Equal(["One page", "Uma página"]);

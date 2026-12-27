@@ -6,20 +6,26 @@ namespace eQuantic.UI.Native.Engine.Tests;
 /// <summary>
 /// A calculator written to prove the seam, never to be one: it claims an input that begins with <c>=</c> and reads
 /// it as terms joined by <c>+</c>, each a product of numbers, cells (<c>A1</c>) and ranges (<c>A1:A9</c>, summed),
-/// with <c>SUM(…)</c> around the whole as a plain bracket. It parses once, at <see cref="Bind"/>, answers
-/// <see cref="Dependents"/> over a set in an order that puts every cell after the cells it reads and names the cells
-/// of a cycle, and records what the document asked of it, so a test can count how often a cell was evaluated and how
-/// often the walk was asked for.
+/// with <c>SUM(…)</c> around the whole as a plain bracket. It parses once, at <see cref="Bind"/>, computes at each
+/// <see cref="Recalculate"/> in an order that puts every cell after the cells it reads and names the cells of a cycle,
+/// and records what the document asked of it, so a test can count how often a cell was evaluated and how often the
+/// walk was asked for.
 /// </summary>
 internal sealed class SummingCalculator : ISheetCalculator
 {
     private readonly Dictionary<long, List<List<Factor>>> _formulas = new();
 
-    /// <summary>Each cell <see cref="Evaluate"/> was asked for, in order.</summary>
+    /// <summary>Each cell computed, in order.</summary>
     public List<CellRef> Evaluated { get; } = new();
 
-    /// <summary>The set each <see cref="Dependents"/> call was handed.</summary>
+    /// <summary>The cells each step wrote, moved or took out, as it was handed them.</summary>
     public List<IReadOnlyList<CellRef>> Asked { get; } = new();
+
+    /// <summary>Of those, the cells each step left owing a value.</summary>
+    public List<IReadOnlyList<CellRef>> Owed { get; } = new();
+
+    /// <summary>What a test does with a step before it is computed.</summary>
+    public Action<SheetRecalculation>? Stepping { get; set; }
 
     /// <summary>Each <see cref="Bind"/> call, in order.</summary>
     public List<(CellRef Cell, string Input)> Bound { get; } = new();
@@ -49,9 +55,30 @@ internal sealed class SummingCalculator : ISheetCalculator
         if (Claims(input)) _formulas[cell.Key] = Parse(input);
     }
 
-    public SheetValue Evaluate(CellRef cell, SheetDocument document)
+    public void Recalculate(SheetRecalculation step)
+    {
+        Asked.Add(step.Written.ToList());
+        Owed.Add(step.Written.Where(step.Owed).ToList());
+        Stepping?.Invoke(step);
+
+        var follows = Following(step.Written);
+        var ordered = follows.Concat(Circular).Select(cell => cell.Key).ToHashSet();
+        // A cell on a cycle holds 0 before anything is computed, and what the step wrote and no written cell reaches
+        // reads only cells that are settled already.
+        foreach (var cell in Circular) step.Hold(cell, SheetValue.FromNumber(0));
+        foreach (var cell in step.Written)
+            if (step.Owed(cell) && !ordered.Contains(cell.Key)) Compute(step, cell);
+        foreach (var cell in follows) Compute(step, cell);
+    }
+
+    private void Compute(SheetRecalculation step, CellRef cell)
     {
         Evaluated.Add(cell);
+        step.Hold(cell, Evaluate(cell, step.Document));
+    }
+
+    private SheetValue Evaluate(CellRef cell, SheetDocument document)
+    {
         var total = 0.0;
         foreach (var term in _formulas[cell.Key])
         {
@@ -82,10 +109,9 @@ internal sealed class SummingCalculator : ISheetCalculator
         return SheetValue.FromNumber(total);
     }
 
-    public IReadOnlyList<CellRef> Dependents(IReadOnlyList<CellRef> changed)
+    /// <summary>The cells that follow a changed one, each after what it reads; the cells of a cycle are named.</summary>
+    private List<CellRef> Following(IReadOnlyList<CellRef> changed)
     {
-        Asked.Add(changed.ToList());
-
         // Everything that follows a changed cell, through other cells too.
         var following = new HashSet<long>();
         var frontier = new Queue<CellRef>(changed);

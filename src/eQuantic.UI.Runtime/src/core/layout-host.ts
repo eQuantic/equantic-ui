@@ -80,7 +80,7 @@ export class LayoutHost {
    * again; the old page's position is replaced by the new one's.
    *
    * A page of the same type as the one it replaces is keyed apart, or the engine would keep the old
-   * instance at the position and hand it the new one's configuration (`Element.canUpdate`): a
+   * instance at the position and hand it the new one's configuration (`BuildOwner.canUpdate`): a
    * navigation is a new page, as it is without a layout, where each one is a fresh instance. A page
    * of another type needs no key, and keeps the DOM patched position by position.
    *
@@ -150,6 +150,12 @@ export class LayoutHost {
   disposeQuietly(): void {
     this.mounted = false;
     this.roots.unmountAll();
+  }
+
+  /** The app's mode changed (#2613): the components that read it build, the layout and the page among them, for
+   *  each has a position here. */
+  _appModeChanged(): void {
+    this.roots.appModeChanged();
   }
 
   /**

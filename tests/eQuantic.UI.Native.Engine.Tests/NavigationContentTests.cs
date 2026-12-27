@@ -25,7 +25,7 @@ public class NavigationContentTests
 
     private static (PhotonHost Host, DisplayList Frame) Render(VisualNode root, float width = 400, float height = 600)
     {
-        var host = new PhotonHost(root, Theme, ThemeMode.Light, width, height);
+        var host = new PhotonHost(root, Theme, TestSettings.Light, width, height);
         host.RenderFrame(new DisplayListBuilder());
         var builder = new DisplayListBuilder();
         host.RenderFrame(builder, 16);
@@ -61,7 +61,7 @@ public class NavigationContentTests
 
     private static List<LayoutNode> Layouts(VisualNode root, float width = 400, float height = 600)
     {
-        var result = PhotonRealizer.Realize(root, width, height, Theme, ThemeMode.Light, ContrastLevel.Standard, new DisplayListBuilder());
+        var result = PhotonRealizer.Realize(root, width, height, Theme, TestSettings.Light, new DisplayListBuilder());
         var found = new List<LayoutNode>();
         Collect(result.Root);
         return found;

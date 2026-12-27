@@ -61,8 +61,9 @@ public class AMaskedLayerReachesTheRendererTests
             else _color = texture;
         }
 
-        public void Draw(in DrawUniforms uniforms) => device.Draws.Add(new Draw(_pipeline, _coverage, _color, uniforms));
+        public void Draw(in DrawUniforms uniforms, in RhiScissor scissor) => device.Draws.Add(new Draw(_pipeline, _coverage, _color, uniforms));
         public void Submit(bool waitUntilCompleted) { }
+        public void Dispose() { }
     }
 
     private sealed class Window(IRhiCommandList pass) : IRhiFrameTarget

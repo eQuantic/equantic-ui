@@ -58,7 +58,7 @@ public class AdaptiveArmStateTests
     public void TheExpandedArm_KeepsItsState_FromFrameToFrame()
     {
         var host = new PhotonHost(new AdaptiveNode(new Text("narrow", TypeRole.BodyM), expanded: new Counter()),
-            PhotonTheme.Instance, ThemeMode.Light, 1000, 400);
+            PhotonTheme.Instance, TestSettings.Light, 1000, 400);
 
         var frame = Press(host);
 
@@ -73,7 +73,7 @@ public class AdaptiveArmStateTests
         var column = new Column(gap: Space.S2);
         column.Add(new Text("header", TypeRole.Label));
         column.Add(new AdaptiveNode(new Text("narrow", TypeRole.BodyM), expanded: new Counter()));
-        var host = new PhotonHost(column, PhotonTheme.Instance, ThemeMode.Light, 1000, 400);
+        var host = new PhotonHost(column, PhotonTheme.Instance, TestSettings.Light, 1000, 400);
 
         var frame = Press(host);
 
@@ -100,7 +100,7 @@ public class AdaptiveArmStateTests
     [Fact]
     public void AKeyedScreen_KeepsItsState_WhenTheWindowIsResizedAcrossTheThreshold()
     {
-        var host = new PhotonHost(new Shell(), PhotonTheme.Instance, ThemeMode.Light, 400, 400);
+        var host = new PhotonHost(new Shell(), PhotonTheme.Instance, TestSettings.Light, 400, 400);
         Press(host);
 
         host.Resize(1000, 400);

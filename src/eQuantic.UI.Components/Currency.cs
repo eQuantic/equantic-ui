@@ -1,3 +1,4 @@
+using System;
 using System.Globalization;
 
 namespace eQuantic.UI.Components;

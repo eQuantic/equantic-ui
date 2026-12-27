@@ -10,7 +10,7 @@ export function CodeCompletionView$documentation(context: BuildContext, metrics:
     if (lines === 0 || !(((documentation != null && documentation.length > 0) && (text = documentation, true)))) return null;
     let theme = context.theme;
     let rule = new Box(new BoxStyle({ width: SizeValue.fill, height: 1, background: theme.border }));
-    let body = new Box(new BoxStyle({ width: SizeValue.fill, height: Math.fround(CodeCompletionView$documentationHeightOf(CodeCompletionView$documentationLineOf(context, metrics), lines) - 1), padding: EdgeInsets.symmetric(8, 4), clip: true }), new Text(CodeCompletionView$shown(text), 'labelSmall', theme.textSecondary, lines, null, false, false, null, 0, { styleOverride: CodeCompletionView$documentationStyle(metrics) }));
+    let body = new Box(new BoxStyle({ width: SizeValue.fill, height: Math.fround(CodeCompletionView$documentationHeightOf(CodeCompletionView$documentationLineOf(context, metrics), lines) - 1), padding: EdgeInsets.symmetric(8, 4), clip: true }), new Text(CodeCompletionView$shown(text), 'labelSmall', theme.textSecondary, lines, null, false, false, null, 0, false, false, null, null, null, { styleOverride: CodeCompletionView$documentationStyle(metrics) }));
     let column = new Column(0, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
     if (above) {
         column.add(body);

@@ -1,28 +1,4 @@
-
 namespace eQuantic.UI.Primitives;
-
-/// <summary>
-/// Spacing scale (spec §03) — 4dp base, gap-owned layout (Photon has NO margin property: parents own
-/// spacing via Gap/Padding). Components may not hardcode dp values off this scale.
-/// </summary>
-public static class Space
-{
-    public const float S1 = 4;    // icon↔text micro-gap, badge padding
-    public const float S2 = 8;    // gap inside controls, chip gaps
-    public const float S3 = 12;   // compact control padding, list gaps
-    public const float S4 = 16;   // screen gutter, card padding, list inset
-    public const float S5 = 20;   // roomy card padding, sheet gutter
-    public const float S6 = 24;   // between content groups
-    public const float S8 = 32;   // section breaks
-    public const float S10 = 40;  // hero padding
-    public const float S12 = 48;  // empty-state breathing room
-    public const float S16 = 64;  // large vertical rhythm
-
-    /// <summary>The screen gutter — the inset every full-width surface keeps from the edge. An
-    /// alias for <see cref="S4"/> that says WHY, so a screen reads `Space.Gutter` and a card's own
-    /// padding reads `Space.S4`.</summary>
-    public const float Gutter = S4;
-}
 
 /// <summary>
 /// Radius scale (spec §04). <see cref="Full"/> relies on the engine's CSS-rule clamp
@@ -38,7 +14,12 @@ public static class Radius
     public const float Full = 999; // pills, avatars, FAB (engine-clamped)
 }
 
-/// <summary>Canonical icon sizes (spec §07) — glyphs via the text atlas; icons do NOT scale with Dynamic Type.</summary>
+/// <summary>
+/// The four icon sizes of Photon's design system (spec §07), which <see cref="PhotonTheme"/> states as its values and a
+/// component falls back to where no theme states one. They are no limit of the vocabulary: an icon is drawn at any
+/// finite size above zero, in dp, and another design language states its own (Material's 18 and 40). Icons do NOT scale
+/// with Dynamic Type.
+/// </summary>
 public static class IconSize
 {
     /// <summary>Step 1 of 4 — inline with text.</summary>
@@ -50,6 +31,17 @@ public static class IconSize
     public const float Md = 24;
     /// <summary>Step 4 of 4 — feature-sized.</summary>
     public const float Lg = 32;
+
+    /// <summary>
+    /// Refuses what is no size (#2571): zero, a negative number, <see cref="float.NaN"/> and infinity, whose raster has
+    /// no end. The one rule of an <see cref="Icon"/>, a <see cref="Spinner"/> and a box's <see cref="ContentStyle.IconSize"/>,
+    /// which the runtime's twins refuse with the same exception (<c>requireIconSize</c>).
+    /// </summary>
+    internal static void Require(float size, string parameter)
+    {
+        if (!float.IsFinite(size) || size <= 0)
+            throw new ArgumentOutOfRangeException(parameter, size, "An icon's size is a finite number of dp above zero.");
+    }
 }
 
 /// <summary>
@@ -228,6 +220,7 @@ public static class Touch
     /// notch — the rule lives here, where it can be stated and tested, rather than inside a shell's
     /// event interop where nobody can see it.
     /// </summary>
+    [ServerOnly]
     public static float WheelTravel(float delta, bool precise) =>
         precise ? delta : delta * WheelLine;
 }

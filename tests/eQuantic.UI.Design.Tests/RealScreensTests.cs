@@ -54,7 +54,7 @@ public class RealScreensTests
     {
         if (Sample() is not var (dir, refs, generated)) return;
 
-        var session = new DesignSession();
+        var session = Sessions.AnyPath();
         session.Initialize(dir, refs, generated);
 
         var screens = Directory.GetFiles(Path.Combine(dir, "Screens"), "*.cs");

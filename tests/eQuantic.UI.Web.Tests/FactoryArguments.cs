@@ -49,6 +49,12 @@ internal static class FactoryArguments
                 && nullability.Create(parameter).WriteState == NullabilityState.Nullable)
                 continue;
 
+            if (parameter.Member.DeclaringType is { } owner
+                && Checked.TryGetValue((owner.Name, parameter.Name!), out var check))
+            {
+                arguments[i] = check();
+                continue;
+            }
             if (!TryMake(parameter.ParameterType, depth, out var made))
             {
                 why = $"nothing plausible to pass for `{parameter.Name}` "
@@ -75,6 +81,23 @@ internal static class FactoryArguments
         typeof(IReadOnlyList<>), typeof(IReadOnlyCollection<>), typeof(IEnumerable<>),
         typeof(IList<>), typeof(ICollection<>),
     ];
+
+    /// <summary>
+    /// An argument a constructor checks beyond its type, by the type that declares it and the parameter's name: the
+    /// value the type gives (a zero size, no destinations, no action) is one each of these refuses. Their factories
+    /// had no tail until every factory took a key (#2500), so nothing called them with what this builds before.
+    /// </summary>
+    private static readonly Dictionary<(string Type, string Parameter), Func<object>> Checked = new()
+    {
+        [("Vector", "size")] = () => 24f,
+        [("Drawing", "width")] = () => SizeValue.Fill,
+        [("BottomNavigation", "items")] = () => Destinations(3),
+        [("NavigationRail", "items")] = () => Destinations(3),
+        [("Dialog", "actions")] = () => new eQuantic.UI.Components.DialogAction[] { new(new Text("x")) },
+    };
+
+    private static eQuantic.UI.Components.NavItem[] Destinations(int count) =>
+        Enumerable.Range(0, count).Select(at => new eQuantic.UI.Components.NavItem(new Text("x"), $"x{at}")).ToArray();
 
     private static bool TryMake(Type type, int depth, out object? value)
     {

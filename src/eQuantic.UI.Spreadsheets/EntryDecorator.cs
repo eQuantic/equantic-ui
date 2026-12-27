@@ -1,3 +1,4 @@
+using System;
 using eQuantic.UI.Code;
 using eQuantic.UI.Components;
 using eQuantic.UI.Primitives;
@@ -109,11 +110,7 @@ internal sealed class EntryDecorator
                 Content = new ContentStyle { Role = TypeRole.Caption, MaxLines = 1 },
             }, new Text(words))
             : new Box();
-        return new Anchored(field, new LiveRegion(message))
-        {
-            Open = true,
-            Placement = AnchorPlacement.BottomStart,
-        };
+        return new Anchored(field, new LiveRegion(message), open: true, placement: AnchorPlacement.BottomStart);
     }
 
     private void Scrolled(float offset)
@@ -123,10 +120,10 @@ internal sealed class EntryDecorator
         if (_followed()) _rebuild();
     }
 
-    private void Resized(float width)
+    private void Resized(Size viewport)
     {
-        if (MathF.Abs(width - _viewportWidth) < 1) return;
-        _viewportWidth = width;
+        if (MathF.Abs(viewport.Width - _viewportWidth) < 1) return;
+        _viewportWidth = viewport.Width;
         _rebuild();
     }
 }

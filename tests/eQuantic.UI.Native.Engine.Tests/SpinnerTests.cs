@@ -21,8 +21,8 @@ public class SpinnerTests
         float timeMs = 0, bool reducedMotion = false)
     {
         var builder = new DisplayListBuilder();
-        var frame = PhotonRealizer.Realize(root, 64, 64, Theme, ThemeMode.Light, ContrastLevel.Standard, builder,
-            timeMs: timeMs, reducedMotion: reducedMotion);
+        var frame = PhotonRealizer.Realize(root, 64, 64, Theme, TestSettings.Light with { ReducedMotion = reducedMotion }, builder,
+            timeMs: timeMs);
         return (frame, builder.Build().Commands.ToArray());
     }
 
@@ -71,7 +71,7 @@ public class SpinnerTests
     }
 
     [Fact]
-    public void Spinner_ScalesGeometryFromTheEmBox_AndRejectsOffWhitelistSizes()
+    public void Spinner_ScalesGeometryFromTheEmBox_AtAnySize()
     {
         var (_, commands) = Render(new Spinner(32));
         var bar = commands.First(c => c.Kind == DrawCommandKind.FillRRect);
@@ -79,8 +79,13 @@ public class SpinnerTests
         bar.Shape.Rect.Height.Should().Be(10, "5×scale");
         bar.Shape.Radii.TopLeft.Should().Be(2, "1×scale — full-round bar ends");
 
-        var act = () => new Spinner(18);
-        act.Should().Throw<ArgumentOutOfRangeException>("sizes come from the §07 whitelist");
+        // Any size above zero (#2571): at 18 the em-box scales by 1.125. The second bar is at 45°, so it keeps the exact
+        // geometry, where the first one's edges are laid on whole device pixels.
+        var (_, eighteen) = Render(new Spinner(18));
+        var slanted = eighteen.Where(c => c.Kind == DrawCommandKind.FillRRect).ElementAt(1);
+        slanted.Shape.Rect.Width.Should().Be(2.25f, "2×scale at size 18");
+        slanted.Shape.Rect.Height.Should().Be(5.625f, "5×scale");
+        slanted.Shape.Radii.TopLeft.Should().Be(1.125f, "1×scale");
     }
 
     [Theory]
@@ -96,7 +101,7 @@ public class SpinnerTests
 
         using var backend = new ReferenceBackend();
         using var surface = backend.CreateSurface(160, 48);
-        var host = new PhotonHost(row, PhotonTheme.Instance, mode, 160, 48);
+        var host = new PhotonHost(row, PhotonTheme.Instance, TestSettings.In(mode), 160, 48);
         var builder = new DisplayListBuilder();
         host.RenderFrame(builder, timeMs: 200); // phase 0.25 — bar 2 lit
         backend.Render(builder.Build(), surface);

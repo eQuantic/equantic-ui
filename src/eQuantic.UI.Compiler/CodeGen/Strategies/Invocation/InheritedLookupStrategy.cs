@@ -12,12 +12,12 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies.Invocation;
 /// argument does not reach JavaScript, so without the twin the browser's context had nothing to look
 /// for and answered null (#1395). The runtime's position tests what it meets with <c>instanceof</c>.
 /// <para>
-/// Bound by the model, never by the name: a list's <c>Find</c> is another method. The type argument is
+/// Bound by the symbols the compilation resolves, never by the name: a list's <c>Find</c> is another method. The type argument is
 /// a closed type in any component that compiles against the constraint; an open one is refused, since
 /// no twin stands for it.
 /// </para>
 /// </summary>
-internal sealed class InheritedLookupStrategy : IExpressionIrStrategy
+internal sealed class InheritedLookupStrategy : IExpressionIrStrategy, ILowersByTypeArgument
 {
     private const string Context = "eQuantic.UI.Primitives.ComponentContext";
 
@@ -36,18 +36,24 @@ internal sealed class InheritedLookupStrategy : IExpressionIrStrategy
         if (method.TypeArguments[0] is not INamedTypeSymbol inherited)
             return JsExpr.Opaque(context.Unhandled(node, $"{method.Name} with a type argument no twin stands for"));
 
-        var name = method.Name == "DependOn" ? "dependOn" : "find";
-        return JsExpr.Call(JsExpr.Member(receiver, name), JsExpr.Identifier(inherited.IntroduceTwin(context)));
+        return JsExpr.Call(JsExpr.Member(receiver, method.Name.ToCamelCase()), JsExpr.Identifier(inherited.IntroduceTwin(context)));
     }
+
+    /// <summary>A group of a lookup is the arrow over the lookup (<see cref="Expressions.MethodGroupStrategy"/>), which
+    /// hands on the twin it looks for as this does.</summary>
+    public bool LowersByTypeArgument(IMethodSymbol method, ConversionContext context) => Looks(method, context);
 
     /// <summary>The context's lookup this invocation binds to, or null for any other method.</summary>
     private static IMethodSymbol? Lookup(InvocationExpressionSyntax invocation, ConversionContext context) =>
-        context.SemanticHelper.GetSymbol(invocation) is IMethodSymbol
-        {
-            Name: "DependOn" or "Find",
-            TypeArguments.Length: 1,
-        } method
-        && method.ContainingType?.ToDisplayString() == Context
-            ? method
-            : null;
+        context.SemanticHelper.GetSymbol(invocation) is IMethodSymbol method && Looks(method, context) ? method : null;
+
+    /// <summary>
+    /// Whether <paramref name="method"/> is one of the context's two lookups, resolved from the compilation the model
+    /// answered from: a list's <c>Find</c>, or an app's own <c>DependOn</c>, is another method.
+    /// </summary>
+    private static bool Looks(IMethodSymbol method, ConversionContext context) =>
+        method is { TypeArguments.Length: 1 }
+        && context.SemanticModel?.Compilation.GetTypeByMetadataName(Context) is { } owner
+        && owner.GetMembers("DependOn").Concat(owner.GetMembers("Find")).OfType<IMethodSymbol>()
+            .Any(lookup => lookup.Arity == 1 && SymbolEqualityComparer.Default.Equals(lookup, method.OriginalDefinition));
 }

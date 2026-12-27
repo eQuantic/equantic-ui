@@ -1,3 +1,4 @@
+using System;
 using eQuantic.UI.Primitives;
 
 namespace eQuantic.UI.Components;
@@ -108,6 +109,6 @@ public sealed class Toast : StatelessComponent
         // Enter motion (spec §06): the pill rises into place (SlideUp) — the toast entrance.
         anchor.Add(new Presence(announced, PresenceMotion.SlideUp));
 
-        return new Overlay(anchor) { Modal = false };
+        return new Overlay(anchor, modal: false);
     }
 }

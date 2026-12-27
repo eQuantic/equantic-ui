@@ -26,11 +26,13 @@ On `main` at `2006921`: twelve device contracts exist; the iOS shell realizes ei
 shell seven. Android has no `ICamera`; neither phone realizes `ITextClipboard` or `IDeepLinks`;
 `IWorkspace` and `IFileDialogs` are desktop-only by their own contracts. Four declarations
 (`UseContacts`, `UseNotifications`, `UseMicrophone`, `UsePhotoLibraryAdd`) write a permission no
-API uses. Nothing has run on a physical device. Since then the Android shell realizes `ICamera`
+API uses, and those four are refused now until their APIs land
+([#779](https://github.com/eQuantic/equantic-ui/issues/779)). Nothing has run on a physical device. Since then the Android shell realizes `ICamera`
 ([#775](https://github.com/eQuantic/equantic-ui/issues/775)), both phones realize `IDeepLinks`
 ([#777](https://github.com/eQuantic/equantic-ui/issues/777)), and every shell opens a link through
 `IUrlLauncher`, which took the link methods out of the desktop-only `IWorkspace`
-([#778](https://github.com/eQuantic/equantic-ui/issues/778)). A passkey is a contract of its own,
+([#778](https://github.com/eQuantic/equantic-ui/issues/778)), and a place in the person's map through
+`IMaps`, each shell composing its system's link ([#916](https://github.com/eQuantic/equantic-ui/issues/916)). A passkey is a contract of its own,
 `IPasskeys`, realized in the browser first ([#1017](https://github.com/eQuantic/equantic-ui/issues/1017),
 D35); Apple, Android and Windows realize it in
 [#1018](https://github.com/eQuantic/equantic-ui/issues/1018),

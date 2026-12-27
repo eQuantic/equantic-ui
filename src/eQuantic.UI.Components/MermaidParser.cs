@@ -1,3 +1,5 @@
+using System;
+
 namespace eQuantic.UI.Components;
 
 /// <summary>A node reference matched inside a flowchart statement.</summary>

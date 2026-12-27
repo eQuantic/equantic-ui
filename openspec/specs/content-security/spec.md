@@ -18,7 +18,7 @@ attributes. When the app writes no policy, nothing reads a nonce, and the shell 
 
 #### Scenario: A page with GTM, the app's CSS and a head script
 
-- **WHEN** an app with `UseContentSecurityPolicy()`, `UseGtm(...).WithConsent()`, `AddStyles`, `AddScript` and an
+- **WHEN** an app with `UseContentSecurityPolicy()`, `UseGtm(...)`, `AddStyles`, `AddScript` and an
   inline head tag serves a page, in Production or in Development, rendered on the server or not
 - **THEN** every `<script>` and `<style>` start tag and every stylesheet link of the document
   carries one and the same nonce
@@ -59,7 +59,7 @@ not turn it on SHALL be served with no policy.
 ### Requirement: The app states its own sources in C# and per environment
 
 The app SHALL state the origins its own code connects to and is framed by, report-only and a report
-endpoint through `ContentSecurityPolicyBuilder`, and the same through `EQuantic:ContentSecurityPolicy`
+endpoint through `ContentSecurityPolicyBuilder`, and the same through `Eq:ContentSecurityPolicy`
 in configuration. The two SHALL add up, the configuration's report endpoint SHALL win, and a source
 that is not `scheme://host[:port][/path]` (a host may start with `*.`) SHALL stop the app at start.
 

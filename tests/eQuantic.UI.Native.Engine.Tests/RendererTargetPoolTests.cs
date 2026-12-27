@@ -73,8 +73,9 @@ public class RendererTargetPoolTests
                 target.Released.Should().BeFalse("a pass never reads a released target");
         }
 
-        public void Draw(in DrawUniforms uniforms) { }
+        public void Draw(in DrawUniforms uniforms, in RhiScissor scissor) { }
         public void Submit(bool waitUntilCompleted) => device.Log.Add($"submit {name} wait={waitUntilCompleted}");
+        public void Dispose() { }
     }
 
     /// <summary>A window's frame: its own pass, logged where the device logs its passes.</summary>
@@ -120,6 +121,30 @@ public class RendererTargetPoolTests
         var builder = new DisplayListBuilder();
         builder.Clear(Color.White);
         return builder.Build();
+    }
+
+    /// <summary>A box's own blur (#2914) takes a target for what it draws, one for each level and one for the answer, of its
+    /// own size: they come from the pool too, and a box that moves keeps them.</summary>
+    [Fact]
+    public void ABlurredLayerDrawnEveryFrame_KeepsItsTargets()
+    {
+        var device = new CountingDevice();
+        using var renderer = new RhiRenderer(device);
+        var created = new List<int>();
+
+        for (var frame = 0; frame < 20; frame++)
+        {
+            var builder = new DisplayListBuilder();
+            builder.Clear(Color.White);
+            builder.PushLayer(1, 6);
+            builder.FillRect(new Rect(200 + frame, 200, 40, 40), Paint.Solid(Color.Black));
+            builder.PopLayer();
+            renderer.Render(builder.Build(), new Window(device, 1000, 1000));
+            created.Add(device.Created);
+        }
+
+        created[0].Should().Be(BlurKernel.Gaussian(6, 6).Levels + 2);
+        created[^1].Should().Be(created[0], "a box that moves by a pixel draws into a target as large");
     }
 
     [Fact]

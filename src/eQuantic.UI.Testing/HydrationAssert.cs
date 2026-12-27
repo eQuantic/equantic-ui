@@ -139,8 +139,12 @@ public static class HydrationAssert
         start.ArgumentList.Add(options.Width.ToString(System.Globalization.CultureInfo.InvariantCulture));
         // The cookies the browser holds, as one JSON object of names and values: an argument, never a shell's word.
         start.ArgumentList.Add(JsonSerializer.Serialize(options.Cookies));
+        // What the browser reports for the person's request for less motion, in the media feature's own words.
+        start.ArgumentList.Add(options.ReducedMotion ? "reduce" : "no-preference");
+        // And for the scheme the person's system is in.
+        start.ArgumentList.Add(options.SystemMode == eQuantic.UI.Primitives.ThemeMode.Dark ? "dark" : "light");
 
-        using var process = Process.Start(start) ?? throw new InvalidOperationException($"The bun at '{start.FileName}' did not start.");
+        using var process = BusyProgram.StartedOnceLetGo(() => Process.Start(start)) ?? throw new InvalidOperationException($"The bun at '{start.FileName}' did not start.");
         var output = process.StandardOutput.ReadToEndAsync(cancellationToken);
         var errors = process.StandardError.ReadToEndAsync(cancellationToken);
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
@@ -195,6 +199,7 @@ public static class HydrationAssert
             Page = record.GetProperty("page").GetString(),
             RoutedPage = record.TryGetProperty("routed", out var routed) ? routed.GetString() : null,
             Hydrated = record.GetProperty("hydrated").GetBoolean(),
+            Html = root.TryGetProperty("html", out var html) ? html.GetString() : null,
             DrewOver = Strings(record, "drewOver"),
             Warnings = Strings(record, "warnings"),
             Differences = record.GetProperty("differences").EnumerateArray()

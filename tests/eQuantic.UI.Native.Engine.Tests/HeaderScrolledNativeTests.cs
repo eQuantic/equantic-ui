@@ -31,7 +31,7 @@ public class HeaderScrolledNativeTests
         });
 
     /// <summary>A 200dp window onto <paramref name="top"/> and a long page, scrolled to <paramref name="offset"/>.</summary>
-    private static ScrollView Page(VisualNode top, float offset) =>
+    private static ScrollView Page(VisualNode top, float offset, ScrollRequest? request = null) =>
         new(new Column(gap: 0)
         {
             top,
@@ -40,10 +40,11 @@ public class HeaderScrolledNativeTests
         {
             Height = 200,
             Offset = offset,
+            Request = request,
         };
 
     private static DrawCommand[] Frame(VisualNode root, float timeMs = 0) =>
-        Frame(new PhotonHost(root, Theme, ThemeMode.Light, 200, 200), timeMs);
+        Frame(new PhotonHost(root, Theme, TestSettings.Light, 200, 200), timeMs);
 
     private static DrawCommand[] Frame(PhotonHost host, float timeMs = 0)
     {
@@ -153,20 +154,20 @@ public class HeaderScrolledNativeTests
     {
         static VisualNode Menu() => new Pinned(new Anchored(
             new Box(new BoxStyle { Width = 80, Height = 32 }),
-            Link())
-        {
-            Open = true,
-        });
+            Link(),
+            open: true));
 
         Fills(Frame(Page(Menu(), 20)), Dark).Should().BeTrue("the header it was opened from is scrolled");
         Fills(Frame(Page(Menu(), 0)), Dark).Should().BeFalse("and at rest it rests");
     }
 
-    /// <summary>A page whose scroll a test moves between frames, the shape a reader's scroll has.</summary>
+    /// <summary>A page whose scroll a test moves between frames, asked for as an app asks.</summary>
     private sealed class Scrolling : StatefulComponent
     {
-        public float Offset;
-        public void ScrollTo(float offset) => SetState(() => Offset = offset);
+        private ScrollRequest? _asked;
+
+        public void ScrollTo(float offset) =>
+            SetState(() => _asked = new ScrollRequest((_asked?.Version ?? 0) + 1) { Offset = offset });
 
         public override VisualNode Build(ComponentContext context) =>
             Page(new Pinned(new Box(new BoxStyle
@@ -175,7 +176,7 @@ public class HeaderScrolledNativeTests
                 Background = Resting,
                 Transition = new TransitionSpec(StyleChannels.Opacity, 100),
                 Scrolled = new StyleDiff { Opacity = 0 },
-            })), Offset);
+            })), 0, _asked);
     }
 
     /// <summary>The box's own Transition glides the swap both ways, as it glides a hover.</summary>
@@ -186,7 +187,7 @@ public class HeaderScrolledNativeTests
             frame.Where(c => c.Kind == DrawCommandKind.BeginLayer).Select(c => c.StrokeWidth).DefaultIfEmpty(1f).Single();
 
         var page = new Scrolling();
-        var host = new PhotonHost(page, Theme, ThemeMode.Light, 200, 200);
+        var host = new PhotonHost(page, Theme, TestSettings.Light, 200, 200);
         Alpha(Frame(host, 0)).Should().Be(1f, "at the top the badge is opaque");
 
         page.ScrollTo(20);

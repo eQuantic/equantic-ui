@@ -1,7 +1,7 @@
 namespace eQuantic.UI.Testing;
 
-/// <summary>How <see cref="HydrationAssert"/> draws a page: how long it waits, how wide the window is, and the cookies the
-/// browser holds.</summary>
+/// <summary>How <see cref="HydrationAssert"/> draws a page: how long it waits, how wide the window is, the cookies the
+/// browser holds, and what the browser reports of the person's settings.</summary>
 public sealed class HydrationOptions
 {
     /// <summary>How long the page has to load its scripts and hydrate. Thirty seconds unless said.</summary>
@@ -27,4 +27,20 @@ public sealed class HydrationOptions
     /// </para>
     /// </summary>
     public IReadOnlyDictionary<string, string> Cookies { get; init; } = new Dictionary<string, string>();
+
+    /// <summary>
+    /// Whether the browser reports that the person prefers reduced motion (#499). The server draws a page with motion
+    /// as written, since it cannot know, and the page hydrates with it, then settles to what the browser reports: the
+    /// report's <see cref="HydrationReport.Html"/> is the page after that. False unless said.
+    /// </summary>
+    public bool ReducedMotion { get; init; }
+
+    /// <summary>
+    /// The mode the browser reports for the person's system (#2613). A page nobody chose a mode for follows it: the
+    /// server, which cannot know it, builds the page light, the page hydrates so, then what shows the mode
+    /// (<see cref="eQuantic.UI.Primitives.ComponentContext.AppMode"/>) builds at the browser's answer, and the report's
+    /// <see cref="HydrationReport.Html"/> is the page after that. A mode the app chose or declared is not moved by it.
+    /// Light unless said.
+    /// </summary>
+    public eQuantic.UI.Primitives.ThemeMode SystemMode { get; init; }
 }

@@ -19,7 +19,7 @@ public class OpacityMaskPhotonTests
     private static readonly ColorToken Ink = new(Color.FromRgb(20, 20, 20));
 
     private static PhotonHost Host(VisualNode root, int width, int height, float scale = 1) =>
-        new(root, Theme, ThemeMode.Light, width, height) { RenderScale = scale, SmoothScroll = false };
+        new(root, Theme, TestSettings.Light, width, height) { RenderScale = scale, SmoothScroll = false };
 
     private static DisplayList Frame(PhotonHost host)
     {

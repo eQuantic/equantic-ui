@@ -40,7 +40,7 @@ public class AForegroundDescendsTests
     private static DisplayList Draw(VisualNode node)
     {
         var builder = new DisplayListBuilder();
-        PhotonRealizer.Realize(node, 400, 100, Theme, ThemeMode.Light, ContrastLevel.Standard, builder);
+        PhotonRealizer.Realize(node, 400, 100, Theme, TestSettings.Light, builder);
         return builder.Build();
     }
 
@@ -90,7 +90,7 @@ public class AForegroundDescendsTests
             Foreground = Quiet,
             Hover = new StyleDiff { Foreground = Bright },
         }, Content()), () => { });
-        var host = new PhotonHost(control, Theme, ThemeMode.Light, 400, 100);
+        var host = new PhotonHost(control, Theme, TestSettings.Light, 400, 100);
 
         var rest = Frame(host);
         Paints(rest, Quiet).Should().BeTrue("at rest the label and the arrow are quiet");
@@ -115,7 +115,7 @@ public class AForegroundDescendsTests
             new Box(new BoxStyle { Width = 200, Height = 1000 }),
         })
         { Height = 200, Offset = offset };
-        DisplayList At(float offset) => Frame(new PhotonHost(Page(offset), Theme, ThemeMode.Light, 200, 200));
+        DisplayList At(float offset) => Frame(new PhotonHost(Page(offset), Theme, TestSettings.Light, 200, 200));
 
         Paints(At(0), Bright).Should().BeFalse("at the top the header is not scrolled");
         Paints(At(20), Bright).Should().BeTrue("scrolled, its label takes the scrolled foreground");

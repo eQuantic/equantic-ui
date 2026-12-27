@@ -41,7 +41,7 @@ public class DesignTokenTests
     /// </summary>
     public static IEnumerable<object[]> Appearances() =>
         from mode in new[] { ThemeMode.Light, ThemeMode.Dark }
-        from level in new[] { ContrastLevel.Standard, ContrastLevel.More }
+        from level in Enum.GetValues<ContrastLevel>()
         select new object[] { mode, level };
 
     public static IEnumerable<object[]> FilledVariants() =>
@@ -49,8 +49,14 @@ public class DesignTokenTests
         from appearance in Appearances()
         select new object[] { variant, appearance[0], appearance[1] };
 
-    /// <summary>What a label on a fill or a Subtle has to clear at each level.</summary>
-    private static double PairTarget(ContrastLevel level) => level == ContrastLevel.More ? 7.0 : 4.5;
+    /// <summary>What a label on a fill or a Subtle has to clear at each level. Medium has the floors of More:
+    /// the handoff defines two levels, so Photon's palette answers at Medium what it answers at More.</summary>
+    private static double PairTarget(ContrastLevel level) => level switch
+    {
+        ContrastLevel.Standard => 4.5,
+        ContrastLevel.Medium or ContrastLevel.More => 7.0,
+        _ => throw new ArgumentOutOfRangeException(nameof(level), level, "a level this test names no floor for"),
+    };
 
     [Theory]
     [MemberData(nameof(FilledVariants))]
@@ -85,15 +91,17 @@ public class DesignTokenTests
     }
 
     /// <summary>
-    /// At More, each text tier on the strictest of Background, Surface and SurfaceSubtle, and each
-    /// border on the strictest of the two grounds a border sits on, Background and Surface.
+    /// At More, and at Medium, which answers what More answers: each text tier on the strictest of
+    /// Background, Surface and SurfaceSubtle, and each border on the strictest of the two grounds a
+    /// border sits on, Background and Surface.
     /// </summary>
     [Theory]
-    [InlineData(ThemeMode.Light)]
-    [InlineData(ThemeMode.Dark)]
-    public void AtMore_TextAndBorders_MeetTheTargetsOnTheStrictestGround(ThemeMode mode)
+    [InlineData(ThemeMode.Light, ContrastLevel.More)]
+    [InlineData(ThemeMode.Dark, ContrastLevel.More)]
+    [InlineData(ThemeMode.Light, ContrastLevel.Medium)]
+    [InlineData(ThemeMode.Dark, ContrastLevel.Medium)]
+    public void AtMoreAndMedium_TextAndBorders_MeetTheTargetsOnTheStrictestGround(ThemeMode mode, ContrastLevel more)
     {
-        const ContrastLevel more = ContrastLevel.More;
         var page = new[] { Theme.Background, Theme.Surface, Theme.SurfaceSubtle }.Select(t => t.Resolve(mode, more)).ToArray();
         var chrome = new[] { Theme.Background, Theme.Surface }.Select(t => t.Resolve(mode, more)).ToArray();
         double Lowest(ColorToken token, Color[] grounds) => grounds.Min(ground => Contrast(token.Resolve(mode, more), ground));
@@ -190,33 +198,35 @@ public class DesignTokenTests
     }
 
     [Theory]
-    [InlineData(TypeRole.Display, 34, 40, FontWeight.ExtraBold, 1.15f)]
-    [InlineData(TypeRole.Heading, 28, 34, FontWeight.Bold, 1.15f)]
-    [InlineData(TypeRole.Title, 20, 26, FontWeight.SemiBold, 1.25f)]
-    [InlineData(TypeRole.BodyL, 17, 24, FontWeight.Regular, 1.3f)]
-    [InlineData(TypeRole.BodyM, 15, 20, FontWeight.Regular, 1.3f)]
-    [InlineData(TypeRole.Label, 13, 16, FontWeight.SemiBold, 1.3f)]
-    [InlineData(TypeRole.Caption, 12, 16, FontWeight.Medium, 1.3f)]
-    public void TypeScale_MatchesSpec(TypeRole role, float size, float line, FontWeight weight, float maxScale)
+    [InlineData(TypeRole.Display, 34, 40, FontWeight.ExtraBold, 0.3f, 1.15f)]
+    [InlineData(TypeRole.Heading, 28, 34, FontWeight.Bold, 0.5f, 1.4f)]
+    [InlineData(TypeRole.Title, 20, 26, FontWeight.SemiBold, 0.8f, 1.6f)]
+    [InlineData(TypeRole.BodyL, 17, 24, FontWeight.Regular, 1f, 2f)]
+    [InlineData(TypeRole.BodyM, 15, 20, FontWeight.Regular, 1f, 2f)]
+    [InlineData(TypeRole.Label, 13, 16, FontWeight.SemiBold, 1f, 2f)]
+    [InlineData(TypeRole.Caption, 12, 16, FontWeight.Medium, 1f, 2f)]
+    public void TypeScale_MatchesSpec(TypeRole role, float size, float line, FontWeight weight, float growth, float clamp)
     {
         var style = Theme.Type(role);
         style.Size.Should().Be(size);
         style.LineHeight.Should().Be(line);
         style.Weight.Should().Be(weight);
-        style.MaxScale.Should().Be(maxScale);
+        style.Scaling.Kind.Should().Be(TypeScalingKind.Linear);
+        style.Scaling.Growth.Should().Be(growth);
+        style.Scaling.Ceiling.Should().Be(clamp);
     }
 
     [Fact]
-    public void DynamicType_ClampsAndSnaps()
+    public void DynamicType_GrowsByTheRolesOwnGrowthAndStopsAtItsCeiling_WithNoStep()
     {
-        // Reading roles scale fully to ×1.3: 17 × 1.3 = 22.1 → snaps to 22 (0.5 step).
-        Theme.Type(TypeRole.BodyL).ScaledSize(1.3f).Should().Be(22f);
-        // Beyond the tier the clamp holds.
-        Theme.Type(TypeRole.BodyL).ScaledSize(2f).Should().Be(22f);
-        // Display clamps at ×1.15: 34 × 1.15 = 39.1 → 39 ("39 (×1.15 cap)" in the table).
-        Theme.Type(TypeRole.Display).ScaledSize(1.3f).Should().Be(39f);
-        // Title clamps at ×1.25: 20 × 1.25 = 25.
-        Theme.Type(TypeRole.Title).ScaledSize(1.3f).Should().Be(25f);
+        // BodyL grows fully to ×2 (the handoff's column stops at 34 = 17 × 2), and is not rounded to a half dp.
+        Theme.Type(TypeRole.BodyL).ScaledSize(TypeScale.Proportional(1.3f)).Should().BeApproximately(22.1f, 1e-5f);
+        Theme.Type(TypeRole.BodyL).ScaledSize(TypeScale.Proportional(2f)).Should().Be(34f);
+        Theme.Type(TypeRole.BodyL).ScaledSize(TypeScale.Proportional(3f)).Should().Be(34f, "past the ceiling it holds");
+        // Display grows by 0.3: 34 × (1 + 0.3 × 0.3) = 37.06, up to its ceiling of 34 × 1.15 = 39.1.
+        Theme.Type(TypeRole.Display).ScaledSize(TypeScale.Proportional(1.3f)).Should().BeApproximately(37.06f, 1e-4f);
+        Theme.Type(TypeRole.Display).ScaledSize(TypeScale.Proportional(2f)).Should().BeApproximately(39.1f, 1e-4f);
+        Theme.Type(TypeRole.Title).ScaledSize(TypeScale.Proportional(3f)).Should().Be(32f);
     }
 
     [Theory]

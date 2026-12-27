@@ -1,4 +1,5 @@
 #nullable enable
+abstract eQuantic.UI.Spreadsheets.SheetView.Adopts(eQuantic.UI.Spreadsheets.SheetView! fresh) -> bool
 const eQuantic.UI.Spreadsheets.NameBox.DefaultWidth = 96 -> float
 const eQuantic.UI.Spreadsheets.Spreadsheet.FillHandle = 7 -> float
 const eQuantic.UI.Spreadsheets.Spreadsheet.Grip = 6 -> float
@@ -8,17 +9,18 @@ const eQuantic.UI.Spreadsheets.Spreadsheet.MinColWidth = 24 -> float
 const eQuantic.UI.Spreadsheets.Spreadsheet.MinRowHeight = 14 -> float
 const eQuantic.UI.Spreadsheets.Spreadsheet.NumberPadding = 8 -> float
 eQuantic.UI.Spreadsheets.FormulaBar
-eQuantic.UI.Spreadsheets.FormulaBar.Controller.get -> eQuantic.UI.Sheet.SheetController!
 eQuantic.UI.Spreadsheets.FormulaBar.FormulaBar(eQuantic.UI.Sheet.SheetController! controller) -> void
 eQuantic.UI.Spreadsheets.FormulaBar.Width.get -> eQuantic.UI.Primitives.SizeValue
 eQuantic.UI.Spreadsheets.FormulaBar.Width.init -> void
 eQuantic.UI.Spreadsheets.NameBox
-eQuantic.UI.Spreadsheets.NameBox.Controller.get -> eQuantic.UI.Sheet.SheetController!
 eQuantic.UI.Spreadsheets.NameBox.NameBox(eQuantic.UI.Sheet.SheetController! controller) -> void
 eQuantic.UI.Spreadsheets.NameBox.Width.get -> eQuantic.UI.Primitives.SizeValue
 eQuantic.UI.Spreadsheets.NameBox.Width.init -> void
+eQuantic.UI.Spreadsheets.SheetView
+eQuantic.UI.Spreadsheets.SheetView.Controller.get -> eQuantic.UI.Sheet.SheetController!
+eQuantic.UI.Spreadsheets.SheetView.Rebuild.get -> System.Action!
+eQuantic.UI.Spreadsheets.SheetView.SheetView(eQuantic.UI.Sheet.SheetController! controller, System.Action<eQuantic.UI.Sheet.SheetController!>? joined = null, System.Action<eQuantic.UI.Sheet.SheetController!>? left = null) -> void
 eQuantic.UI.Spreadsheets.Spreadsheet
-eQuantic.UI.Spreadsheets.Spreadsheet.Controller.get -> eQuantic.UI.Sheet.SheetController!
 eQuantic.UI.Spreadsheets.Spreadsheet.Height.get -> eQuantic.UI.Primitives.SizeValue
 eQuantic.UI.Spreadsheets.Spreadsheet.Height.init -> void
 eQuantic.UI.Spreadsheets.Spreadsheet.Overscan.get -> int
@@ -28,23 +30,21 @@ eQuantic.UI.Spreadsheets.Spreadsheet.Width.get -> eQuantic.UI.Primitives.SizeVal
 eQuantic.UI.Spreadsheets.Spreadsheet.Width.init -> void
 eQuantic.UI.Spreadsheets.SpreadsheetsUI
 eQuantic.UI.Spreadsheets.StatusBar
-eQuantic.UI.Spreadsheets.StatusBar.Controller.get -> eQuantic.UI.Sheet.SheetController!
 eQuantic.UI.Spreadsheets.StatusBar.StatusBar(eQuantic.UI.Sheet.SheetController! controller) -> void
 eQuantic.UI.Spreadsheets.StatusBar.Width.get -> eQuantic.UI.Primitives.SizeValue
 eQuantic.UI.Spreadsheets.StatusBar.Width.init -> void
-override eQuantic.UI.Spreadsheets.FormulaBar.AdoptConfig(eQuantic.UI.Primitives.UiComponent! next) -> void
 override eQuantic.UI.Spreadsheets.FormulaBar.Build(eQuantic.UI.Primitives.ComponentContext! context) -> eQuantic.UI.Primitives.VisualNode!
-override eQuantic.UI.Spreadsheets.NameBox.AdoptConfig(eQuantic.UI.Primitives.UiComponent! next) -> void
 override eQuantic.UI.Spreadsheets.NameBox.Build(eQuantic.UI.Primitives.ComponentContext! context) -> eQuantic.UI.Primitives.VisualNode!
-override eQuantic.UI.Spreadsheets.Spreadsheet.AdoptConfig(eQuantic.UI.Primitives.UiComponent! next) -> void
+override eQuantic.UI.Spreadsheets.SheetView.AdoptConfig(eQuantic.UI.Primitives.UiComponent! next) -> void
+override eQuantic.UI.Spreadsheets.SheetView.OnMount() -> void
+override eQuantic.UI.Spreadsheets.SheetView.OnUnmount() -> void
 override eQuantic.UI.Spreadsheets.Spreadsheet.Build(eQuantic.UI.Primitives.ComponentContext! context) -> eQuantic.UI.Primitives.VisualNode!
-override eQuantic.UI.Spreadsheets.StatusBar.AdoptConfig(eQuantic.UI.Primitives.UiComponent! next) -> void
 override eQuantic.UI.Spreadsheets.StatusBar.Build(eQuantic.UI.Primitives.ComponentContext! context) -> eQuantic.UI.Primitives.VisualNode!
 static eQuantic.UI.Spreadsheets.FormulaBar.Padding.get -> eQuantic.UI.Primitives.EdgeInsets
 static eQuantic.UI.Spreadsheets.NameBox.Padding.get -> eQuantic.UI.Primitives.EdgeInsets
 static eQuantic.UI.Spreadsheets.Spreadsheet.CellPadding.get -> eQuantic.UI.Primitives.EdgeInsets
-static eQuantic.UI.Spreadsheets.SpreadsheetsUI.FormulaBar(eQuantic.UI.Sheet.SheetController! controller) -> eQuantic.UI.Spreadsheets.FormulaBar!
-static eQuantic.UI.Spreadsheets.SpreadsheetsUI.NameBox(eQuantic.UI.Sheet.SheetController! controller) -> eQuantic.UI.Spreadsheets.NameBox!
-static eQuantic.UI.Spreadsheets.SpreadsheetsUI.Spreadsheet(eQuantic.UI.Sheet.SheetController! controller, eQuantic.UI.Primitives.SizeValue width = default(eQuantic.UI.Primitives.SizeValue), eQuantic.UI.Primitives.SizeValue height = default(eQuantic.UI.Primitives.SizeValue), int overscan = 3) -> eQuantic.UI.Spreadsheets.Spreadsheet!
-static eQuantic.UI.Spreadsheets.SpreadsheetsUI.StatusBar(eQuantic.UI.Sheet.SheetController! controller) -> eQuantic.UI.Spreadsheets.StatusBar!
+static eQuantic.UI.Spreadsheets.SpreadsheetsUI.FormulaBar(eQuantic.UI.Sheet.SheetController! controller, string? key = null) -> eQuantic.UI.Spreadsheets.FormulaBar!
+static eQuantic.UI.Spreadsheets.SpreadsheetsUI.NameBox(eQuantic.UI.Sheet.SheetController! controller, string? key = null) -> eQuantic.UI.Spreadsheets.NameBox!
+static eQuantic.UI.Spreadsheets.SpreadsheetsUI.Spreadsheet(eQuantic.UI.Sheet.SheetController! controller, eQuantic.UI.Primitives.SizeValue width = default(eQuantic.UI.Primitives.SizeValue), eQuantic.UI.Primitives.SizeValue height = default(eQuantic.UI.Primitives.SizeValue), int overscan = 3, string? key = null) -> eQuantic.UI.Spreadsheets.Spreadsheet!
+static eQuantic.UI.Spreadsheets.SpreadsheetsUI.StatusBar(eQuantic.UI.Sheet.SheetController! controller, string? key = null) -> eQuantic.UI.Spreadsheets.StatusBar!
 static eQuantic.UI.Spreadsheets.StatusBar.Padding.get -> eQuantic.UI.Primitives.EdgeInsets

@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.Json.Serialization;
 
 namespace eQuantic.UI.Design;
@@ -21,7 +22,8 @@ public sealed record DesignParams
     /// <summary>The MSBuild-resolved reference list, <c>obj/&lt;cfg&gt;/&lt;tfm&gt;/equantic.refs.txt</c>.</summary>
     [JsonPropertyName("refsFile")] public string? RefsFile { get; init; }
 
-    /// <summary>Where the source generators wrote, for the configuration being previewed.</summary>
+    /// <summary>Where the source generators wrote, for the configuration being previewed: <c>obj/&lt;cfg&gt;/&lt;tfm&gt;/generated</c>.
+    /// What the Photon SDK writes beside it on Android is read too (#2762).</summary>
     [JsonPropertyName("generatedDir")] public string? GeneratedDir { get; init; }
 
     /// <summary>The runtime's manifest, <c>runtime.modules.json</c> beside the runtime the preview mounts with (initialize):
@@ -73,6 +75,13 @@ public sealed record DesignParams
     /// of everything except the file you happen to be typing in.
     /// </summary>
     [JsonPropertyName("buffers")] public OpenBuffer[]? Buffers { get; init; }
+
+    /// <summary>
+    /// Every other field of the request's params, as the request wrote it, for an operation a host adds: the name of
+    /// the component it extracts, say. The engine's own operations read none of them, and a field of the protocol is
+    /// never here.
+    /// </summary>
+    [JsonExtensionData] public Dictionary<string, JsonElement>? Arguments { get; init; }
 }
 
 /// <summary>One file as the editor currently has it, saved or not.</summary>
@@ -84,11 +93,10 @@ public sealed record OpenBuffer(
 /// One thing about a selected node that a panel can show, and one day edit.
 /// <para>
 /// <c>Editable</c> is about the SYNTACTIC form the call is written in, not about the property. A
-/// component's init-only members — <c>Button.Loading</c>, <c>FlexNode.Width</c> — are reachable only
-/// through an object initializer, and the factory surface exists precisely so nobody writes one. So
-/// the honest answer for those, on a factory call, is "not from here, and here is why" — which beats
-/// silently rewriting <c>Button("Save")</c> into <c>new Button("Save") { … }</c> behind the author's
-/// back.
+/// member no factory argument covers, as <c>VisualNode.Bookmark</c> or <c>FlexNode.CornerRadius</c>, is
+/// reachable only through an object initializer, and the factory surface exists precisely so nobody writes
+/// one. So the honest answer for those, on a factory call, is "not from here, and here is why" — which beats
+/// silently rewriting <c>Row(…)</c> into <c>new Row(…) { … }</c> behind the author's back.
 /// </para>
 /// </summary>
 /// <param name="Kind">argument · initializer · unset.</param>
@@ -223,12 +231,15 @@ public sealed record NodeList(
 
 /// <summary>One entry a palette can offer, with the smallest call that compiles.</summary>
 /// <param name="Source">
-/// app · framework — where the component comes from. The developer's own are what they
+/// app · framework, or the label a host's <see cref="IPaletteSource"/> gives: where the component comes from. The developer's own are what they
 /// were just writing, so a picker that buries them among a hundred framework names is a picker
 /// they have to search rather than read.
 /// </param>
 /// <param name="Name">The component's type name, as the palette lists it.</param>
-/// <param name="Snippet">The smallest call that compiles, which is what an insert writes.</param>
+/// <param name="Snippet">
+/// The smallest call that compiles, which is what an insert writes. A list of components it takes is written empty,
+/// <c>Column(children: [])</c>, so a container that was just added takes a child.
+/// </param>
 /// <param name="Summary">Its doc comment's summary, when it has one.</param>
 public sealed record PaletteEntry(
     [property: JsonPropertyName("name")] string Name,

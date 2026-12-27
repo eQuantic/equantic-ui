@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using eQuantic.UI.Primitives;
 
 namespace eQuantic.UI.Components;
@@ -67,7 +69,7 @@ public sealed class Breadcrumb : StatelessComponent
                 : new Text(crumb.Label, TypeRole.Caption, tint, maxLines: 1);
 
             row.Add(!last && crumb.Destination is { } destination
-                ? new Link(destination, content) { Label = crumb.Label }
+                ? new Link(destination, content, label: crumb.Label)
                 : content);
         }
 

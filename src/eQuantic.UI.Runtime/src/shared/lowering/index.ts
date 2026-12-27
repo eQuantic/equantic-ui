@@ -17,7 +17,7 @@
 
 // Leaf helpers — see css-values for why they are not defined here.
 export { num, tokenValue } from '../css-values';
-export { gradientId } from '../tile-artwork';
+export { gradientId, gradientText } from '../tile-artwork';
 export { px } from './styles';
 export type { LoweringContext } from './registry';
 export { lowerVisualNode, relowerBuilt, renderContainedFailure } from './walk';

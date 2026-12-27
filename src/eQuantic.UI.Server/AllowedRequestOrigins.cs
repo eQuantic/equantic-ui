@@ -6,7 +6,7 @@ namespace eQuantic.UI.Server;
 
 /// <summary>
 /// Which requests the endpoints a page sends to take, by where the browser says they came from: the
-/// rule of <see cref="ServerActionOrigins"/> over the origins <c>EQuantic:ServerActions:AllowedOrigins</c>
+/// rule of <see cref="ServerActionOrigins"/> over the origins <c>Eq:ServerActions:AllowedOrigins</c>
 /// and <see cref="UIOptions.AllowServerActionOrigins"/> allow, as the configuration says NOW. The Server
 /// Actions and the uploads ask it (#1214), so a page on another domain the app allows reaches both, and
 /// another site's page reaches neither.

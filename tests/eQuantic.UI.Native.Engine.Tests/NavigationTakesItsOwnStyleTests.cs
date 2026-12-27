@@ -57,7 +57,7 @@ public class NavigationTakesItsOwnStyleTests
     private static (List<Rect> Boxes, DisplayList Frame) Draw(VisualNode node, IAppTheme theme)
     {
         var builder = new DisplayListBuilder();
-        var result = PhotonRealizer.Realize(node, 400, 800, theme, ThemeMode.Light, ContrastLevel.Standard, builder);
+        var result = PhotonRealizer.Realize(node, 400, 800, theme, TestSettings.Light, builder);
         var boxes = new List<Rect>();
         Walk(result.Root, boxes);
         return (boxes, builder.Build());
@@ -134,7 +134,7 @@ public class NavigationTakesItsOwnStyleTests
     /// <summary>The width of the border the rail's box draws on its trailing edge.</summary>
     private static float TrailingEdge(VisualNode node, IAppTheme theme)
     {
-        var result = PhotonRealizer.Realize(node, 400, 800, theme, ThemeMode.Light, ContrastLevel.Standard, new DisplayListBuilder());
+        var result = PhotonRealizer.Realize(node, 400, 800, theme, TestSettings.Light, new DisplayListBuilder());
         return Find(result.Root)!.Style.BorderWidth;
 
         static Box? Find(eQuantic.UI.Native.Framework.LayoutNode layout)

@@ -25,7 +25,7 @@ public class InputBuildersTests
 
     private static (PhotonHost Host, DisplayList Frame) Render(VisualNode root)
     {
-        var host = new PhotonHost(root, Theme, ThemeMode.Light, 400, 600);
+        var host = new PhotonHost(root, Theme, TestSettings.Light, 400, 600);
         host.RenderFrame(new DisplayListBuilder());
         return (host, Frame(host));
     }

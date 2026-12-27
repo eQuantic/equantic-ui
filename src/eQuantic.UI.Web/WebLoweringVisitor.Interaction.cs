@@ -20,6 +20,13 @@ internal sealed partial class WebLoweringVisitor
     internal const string PressableReset = "eq-press";
 
     /// <summary>
+    /// The class of a press that holds one control and nothing else, one no wider than its content, whose rule makes the
+    /// press as wide as that control (#2763):
+    /// the TypeScript twin writes the same name (<c>PRESSABLE_AROUND</c>).
+    /// </summary>
+    internal const string PressableAround = "eq-press-around";
+
+    /// <summary>
     /// Draws the subtree in the given states. The web cannot force <c>:hover</c> or
     /// <c>:focus-visible</c> from CSS — nothing can, which is the point of the pseudo-class — so
     /// the diffs those rules carry are folded into the BASE style instead. What the reader sees is
@@ -56,7 +63,8 @@ internal sealed partial class WebLoweringVisitor
     {
         if (_frame is not null || _context.InFlow) return Lower(inFlow.Child, horizontalAxis, LoweringPath.Child);
         var outer = _context;
-        _context = new ComponentContext(outer.Theme, outer.TypeScale, outer.Density, _measurer.Measure, outer.Route, inFlow: true);
+        _context = new ComponentContext(outer.Theme, outer.TypeScale, outer.Density, _measurer.Measure, outer.Route, inFlow: true,
+            reducedMotion: outer.ReducedMotion, appMode: outer.AppMode);
         try
         {
             return Lower(inFlow.Child, horizontalAxis, LoweringPath.Child);
@@ -91,6 +99,22 @@ internal sealed partial class WebLoweringVisitor
         wrapper.Children.Add(child);
         return wrapper;
     }
+    /// <summary>
+    /// A value that moves (#1559): a wrapper that draws no box around the child built for the value the node appears
+    /// at, which the runtime keeps in step with the value by lowering the builder's answer again on each frame and
+    /// reconciling it under this element. The wrapper is always written, even around nothing, so a child that comes
+    /// and goes has an element to come and go in. The runtime stamps the marker it finds the wrapper by, as the
+    /// in-view observer's is stamped, so hydration is an attribute diff.
+    /// </summary>
+    private HtmlElement LowerAnimated(AnimatedBuilder node, bool? horizontalAxis)
+    {
+        var built = node.Builder(node.ArrivalValue);
+        var shown = _frame?.Show(node, built) ?? built;
+        var wrapper = new RealizedElement("div") { Style = new HtmlStyle { Display = Display.Contents } };
+        if (Lower(shown, horizontalAxis, LoweringPath.Child) is { } child) wrapper.Children.Add(child);
+        return wrapper;
+    }
+
     /// <summary>
     /// Spec S8: the binding is MARKED on the child's root (<c>data-eq-shortcut</c>) and the runtime's
     /// window controller dispatches to it — SSR has no key events, so the marker is the whole
@@ -429,51 +453,84 @@ internal sealed partial class WebLoweringVisitor
     /// </summary>
     private HtmlElement LowerOpacityMask(OpacityMask opacityMask)
     {
-        var fills = Fills(opacityMask.Child);
-        var element = new RealizedElement("div")
-        {
-            Style = new HtmlStyle
-            {
-                // A child that hugs leaves the wrapper to shrink around it: a block in a column would stretch to the
-                // column and draw the gradient across that width, where the node's bounds are the child's (found in
-                // Chrome and Firefox, 604 dp wide around a 400 dp box).
-                Width = fills.Width ? "100%" : "fit-content",
-                MaxWidth = Size(CapsAt(opacityMask.Child)),
-                Height = fills.Height ? "100%" : null,
-                MaskImage = opacityMask.Gradient.Accept(OpacityGradientCss.Instance, Nothing.Value),
-            },
-        };
-        if (Lower(opacityMask.Child, horizontalAxis: null, LoweringPath.Child) is { } child)
-            element.Children.Add(child);
+        var child = Lower(opacityMask.Child, horizontalAxis: null, LoweringPath.Child);
+        var style = InPlaceOf(opacityMask.Child, child);
+        style.MaskImage = opacityMask.Gradient.Accept(OpacityGradientCss.Instance, Nothing.Value);
+        var element = new RealizedElement("div") { Style = style };
+        if (child is not null) element.Children.Add(child);
         return element;
     }
 
     /// <summary>
-    /// Spec §06 loop motion: a layout-transparent div carrying the GENERATED keyframe animation —
-    /// the effect maps to a keyframe name, endpoints ride custom properties at the style tail
-    /// (fractions of the element's own width — CSS translateX(%) has the same base as the native
-    /// realizer's offset math), duration rides the animation shorthand. `prefers-reduced-motion`
-    /// disables it in the generated stylesheet (the .eq-loop class is the hook).
+    /// The size of a <c>div</c> that stands in for <paramref name="child"/> in the parent's layout (TS twin:
+    /// <c>inPlaceOf</c>). What the wrapper draws it draws over its own box, a mask's gradient, a slide's percentage, the
+    /// centre a scale grows from, and that box is the child's: the 100% of a child that fills, with its cap, and
+    /// <c>fit-content</c> around a child with a width of its own, which a block in a column would span instead (a mask
+    /// was 604 dp wide around a 400 dp box, found in Chrome and Firefox). A child that takes the width it is given, a
+    /// text or a box that hugs, is given it: the wrapper states none, so a centred text stays centred under a fade.
+    /// Both are read off what the child LOWERED to, because a component says its size only once it has built.
+    /// </summary>
+    private HtmlStyle InPlaceOf(VisualNode child, HtmlElement? lowered)
+    {
+        var (fillsWidth, fillsHeight, cap) = lowered is null ? default : AsksForAll(lowered);
+        var given = lowered is not null && !FixedSize(child).Width && TakesTheWidthItIsGiven(lowered);
+        return new HtmlStyle
+        {
+            Width = fillsWidth ? "100%" : given ? null : "fit-content",
+            MaxWidth = cap,
+            Height = fillsHeight ? "100%" : null,
+        };
+    }
+
+    /// <summary>
+    /// Spec §06 loop motion (#713): a div with its child's own bounds (<see cref="InPlaceOf"/>) carrying the
+    /// GENERATED keyframes of its effect (<c>eq-slide-x</c>, <c>eq-scale</c>, <c>eq-fade</c>), the endpoints in custom
+    /// properties at the style tail, in the effect's unit: a percentage of the element's own width for a slide (CSS translateX(%) has the same base as
+    /// the native realizer's offset), a number for a scale and an opacity. The shorthand carries the rest
+    /// (<see cref="LoopAnimation"/>). <c>prefers-reduced-motion</c> disables it in the generated stylesheet (the
+    /// .eq-loop class is the hook). The TypeScript twin is <c>lowerLoopMotion</c>.
     /// </summary>
     private HtmlElement LowerLoopMotion(LoopMotion motion)
     {
+        var slide = motion.Effect == LoopEffect.SlideX;
+        var child = Lower(motion.Child, horizontalAxis: null, LoweringPath.Child);
+        var style = InPlaceOf(motion.Child, child);
+        style.Animation = LoopAnimation(motion);
+        style.CustomProperties = new Dictionary<string, string>
+        {
+            ["--eq-loop-from"] = slide ? TokenCss.Percent(motion.From) : TokenCss.Number(motion.From),
+            ["--eq-loop-to"] = slide ? TokenCss.Percent(motion.To) : TokenCss.Number(motion.To),
+        };
         var element = new RealizedElement("div")
         {
             // Decorative loops additionally hide under prefers-reduced-motion (generated rule).
             ClassName = motion.HideAtRest ? "eq-loop eq-loop-rest-hidden" : "eq-loop",
-            Style = new HtmlStyle
-            {
-                Animation = $"eq-slide-x {motion.DurationMs}ms linear infinite",
-                CustomProperties = new Dictionary<string, string>
-                {
-                    ["--eq-loop-from"] = TokenCss.Percent(motion.FromX),
-                    ["--eq-loop-to"] = TokenCss.Percent(motion.ToX),
-                },
-            },
+            Style = style,
         };
-        if (Lower(motion.Child, horizontalAxis: null, LoweringPath.Child) is { } child)
-            element.Children.Add(child);
+        if (child is not null) element.Children.Add(child);
         return element;
+    }
+
+    /// <summary>
+    /// A loop's <c>animation</c> shorthand: its effect's keyframes, the period, the curve's own control points as
+    /// <c>cubic-bezier()</c> (<c>linear</c> when it has none), the phase as a negative delay, which starts the loop that
+    /// far into its period, and <c>alternate</c> for <see cref="AnimationRepeat.Reverse"/>, which plays the way back on
+    /// the same curve backwards, as <see cref="CurveSimulation"/> answers it on Photon. The TypeScript twin is
+    /// <c>loopAnimation</c>.
+    /// </summary>
+    internal static string LoopAnimation(LoopMotion motion)
+    {
+        var keyframes = motion.Effect switch
+        {
+            LoopEffect.SlideX => "eq-slide-x",
+            LoopEffect.Scale => "eq-scale",
+            LoopEffect.Fade => "eq-fade",
+            _ => throw new ArgumentOutOfRangeException(nameof(motion), motion.Effect, "A loop's effect has no keyframes."),
+        };
+        var timing = motion.Curve is { } curve ? TokenCss.Bezier(curve) : "linear";
+        var delay = motion.Phase == 0 ? "" : $" {TokenCss.Number(-(motion.Phase * motion.DurationMs))}ms";
+        var direction = motion.Repeat == AnimationRepeat.Reverse ? " alternate" : "";
+        return $"{keyframes} {motion.DurationMs}ms {timing}{delay} infinite{direction}";
     }
     /// <summary>
     /// The cap a FILL child puts on itself, walked the same way <see cref="Fills"/> walks the fill
@@ -495,6 +552,8 @@ internal sealed partial class WebLoweringVisitor
         ContextTarget target => CapsAt(target.Child),
         Listener listener => CapsAt(listener.Child),
         RawGestureDetector detector => CapsAt(detector.Child),
+        Focus focus => CapsAt(focus.Child),
+        FocusScope scope => CapsAt(scope.Child),
         Sortable sortable => CapsAt(sortable.Child),
         SortableItem item => CapsAt(item.Child),
         DropZone zone => CapsAt(zone.Child),
@@ -516,10 +575,17 @@ internal sealed partial class WebLoweringVisitor
         OpacityMask opacityMask => CapsAt(opacityMask.Child),
         InFlow inFlow => CapsAt(inFlow.Child),
         InView inView => CapsAt(inView.Child),
+        // A value that moves draws no box of its own: the cap is its child's, as the TypeScript `capsAt` walks it.
+        AnimatedBuilder animated => CapsAt(animated.Builder(animated.ArrivalValue)),
         // A value for a subtree draws nothing of its own, as the TypeScript `capsAt` walks it.
         InheritedComponent inherited => CapsAt(inherited.Child),
         _ => SizeValue.Hug,
     };
+
+    /// <summary>The accessible name <paramref name="label"/> gives, or null: an empty label names nothing, and an empty
+    /// <c>aria-label</c> in the page would be a name the browser's side does not write.</summary>
+    private static string? Name(string? label) => string.IsNullOrEmpty(label) ? null : label;
+
     /// <summary>
     /// Whether a lowered subtree already carries an interactive ELEMENT, in which case a Pressable
     /// around it must not become a second one. HTML forbids a button inside a button (and an anchor
@@ -528,8 +594,8 @@ internal sealed partial class WebLoweringVisitor
     /// whole subtree.
     /// <para>
     /// FORM CONTROLS count for the same reason, and it is not a style preference: the content model
-    /// forbids interactive content inside a <c>button</c>, and a browser handed
-    /// <c>button &gt; input</c> resolves it by taking the typing away.
+    /// forbids interactive content inside a <c>button</c>, and Chromium presses the button at every
+    /// space typed in a field it holds (#2819).
     /// </para>
     /// </summary>
     private bool WrapsAnInteractive(IComponent node) =>
@@ -539,6 +605,47 @@ internal sealed partial class WebLoweringVisitor
             // (#674), or a pressable that already yielded.
             || element.Role == "button"
             || element.Children.Any(WrapsAnInteractive));
+
+    /// <summary>
+    /// The one control a pressable's content IS (TS twin: <c>controlAtRoot</c>, #2319): the element another pressable
+    /// lowers to at the content's root, through boxes that only hold it, which Photon reads as that pressable. A
+    /// <c>&lt;button&gt;</c>, or the span of a pressable that yielded to a control of its own, whatever role it states
+    /// beside the class every pressable carries; never a tree item, nor a link or a drawing's input shape, which are no
+    /// pressable: a link would navigate as well, and a shape's keyboard runs its own press alone. Only an enabled one: a
+    /// disabled span swallows no click, so a control a reader hears as disabled would still run the press around it.
+    /// Null when the content says anything besides that control, text of its own or a name, or holds more than one thing.
+    /// </summary>
+    internal static RealizedElement? ControlAtRoot(IComponent node)
+    {
+        var at = node as RealizedElement;
+        while (at is not null)
+        {
+            if (at.Tag is "button" || YieldedPressable(at))
+                return at.Disabled == true || at.AriaDisabled == true ? null : at;
+            // A group, a live region or a set of radios says its role and its name in the attributes it writes verbatim.
+            if (at.Tag is "a" || !string.IsNullOrEmpty(at.InnerHtml) || at.AriaLabelledBy is not null || at.Children.Count != 1
+                || MergedReading.Attribute(at, "role") is not null || MergedReading.Attribute(at, "aria-label") is not null
+                || MergedReading.Attribute(at, "aria-labelledby") is not null)
+                return null;
+            at = at.Children[0] as RealizedElement;
+        }
+        return null;
+    }
+
+    /// <summary>Whether an element is a control as wide as what it holds, through what draws no box: a button, or a press that
+    /// already hugs one. A button that asks for the whole width is not one: a press that hugged it would leave it no width to
+    /// ask for. Each arm of an <see cref="AdaptiveNode"/> has to be (TS twin: <c>isControl</c>).</summary>
+    private static bool IsControl(HtmlElement element) =>
+        (element is RealizedElement { Tag: "button" } && element.Style?.Width != "100%")
+        || (element.ClassName ?? "").Split(' ').Contains(PressableAround)
+        || (DrawsNoBox(element) && element.Children.Count > 0
+            && element.Children.All(inner => inner is HtmlElement held && IsControl(held)));
+
+    /// <summary>The span a pressable lowers to when it yields to a control inside it, whatever role it states but a tree
+    /// item's (TS twin: <c>yieldedPressable</c>, #2319).</summary>
+    private static bool YieldedPressable(RealizedElement element) =>
+        element is { Tag: "span", Role: { } role } && role != "treeitem"
+        && (element.ClassName ?? "").Split(' ').Contains(PressableReset);
 
     private HtmlElement LowerPressable(Pressable pressable)
     {
@@ -584,6 +691,14 @@ internal sealed partial class WebLoweringVisitor
         // composition, and the trigger is usually a Button. The OUTER one yields: it keeps the
         // press, the child keeps being the real control, and the markup stays legal.
         var wrapping = child is not null && WrapsAnInteractive(child);
+        // A pressable whose content IS one control, a Menu around the icon button that opens it, is that control (TS twin,
+        // #2319): the control keeps its role and its place in the Tab order and takes the pressable's name and state, and
+        // the pressable keeps the press, which the control's own click reaches as it bubbles. A span that is a button
+        // holding a button is two controls nested, which axe calls nested-interactive and a reader meets as two stops. One
+        // that may not take the keyboard lends itself too: the control answers for the keyboard (#2646).
+        var lent = wrapping && pressable.Role == PressableRole.Button && !pressable.Disabled
+            ? ControlAtRoot(child!)
+            : null;
         // A tree item is a div (#1529): ARIA in HTML refuses role="treeitem" on a button, and its
         // keyboard is the tree's, so nothing a button would add is missed.
         var treeItem = pressable.Role == PressableRole.TreeItem;
@@ -603,11 +718,13 @@ internal sealed partial class WebLoweringVisitor
                 Height = fills.Height ? "100%" : null,
             },
             Disabled = pressable.Disabled && !wrapping && !treeItem ? true : null,
-            AriaLabel = pressable.Label,
+            // What a reader hears of the control, on the control the pressable lent itself to when it did (below).
+            AriaLabel = lent is null ? Name(pressable.Label) : null,
             // Selection stated, not merely painted — a fill colour says nothing to a screen reader.
-            AriaPressed = pressable.Selected is { } selected ? (selected ? "true" : "false") : null,
+            AriaPressed = lent is null && pressable.Selected is { } selected ? (selected ? "true" : "false") : null,
             // Disclosure stated the same way: a rotated chevron is paint, aria-expanded is the answer.
-            AriaExpanded = pressable.Expanded,
+            // A radio and an option have no such state in ARIA.
+            AriaExpanded = lent is null && pressable.Role is not (PressableRole.Radio or PressableRole.Option) ? pressable.Expanded : null,
             OnClick = pressable.Disabled ? null : pressable.OnPressed,
         };
 
@@ -619,22 +736,28 @@ internal sealed partial class WebLoweringVisitor
         {
             // eq-focused carries the ring :focus-visible draws — see TokenCss. It is added, not
             // substituted, so a simulated control still behaves like the control it is picturing. A
-            // simulated PRESS needs no marker: its boxes lay their Pressed diff inline.
-            element.ClassName = "eq-pressable"
-                + (pictured.HasFlag(SimulatedState.Focused) ? " eq-focused" : "") + " " + PressableReset;
+            // simulated PRESS needs no marker: its boxes lay their Pressed diff inline. A pressable that lent
+            // itself to its control is no stop of the keyboard's, so the picture rings the control, where a real
+            // focus lands (#2493).
+            var focused = pictured.HasFlag(SimulatedState.Focused);
+            element.ClassName = "eq-pressable" + (focused && lent is null ? " eq-focused" : "") + " " + PressableReset;
+            if (focused && lent is not null) lent.ClassName = $"eq-focused {lent.ClassName}";
             if (child is not null) LiftThroughBoxlessWrappers(child);
         }
+        // A press around a control and nothing else hugs it, as a button hugs what it holds (#2763).
+        if (wrapping && !treeItem && IsControl(child!)) element.ClassName += " " + PressableAround;
 
-        // §10 initial focus: the marker the trap controller prefers over the first focusable —
-        // static, identical on both producers, so hydration compares equal.
-        if (pressable.InitialFocus)
+        if (lent is not null)
         {
-            element.RawAttributes ??= new Dictionary<string, string>();
-            element.RawAttributes["data-eq-initial-focus"] = "";
+            // With no words of the pressable's, the control keeps its own name.
+            lent.AriaLabel = Name(pressable.Label) ?? lent.AriaLabel;
+            // A button's word and no other role's: a checkbox says what it is in aria-checked (#2803).
+            if (pressable.Selected is { } pressed && lent.Role is null or "button") lent.AriaPressed = pressed ? "true" : "false";
+            if (pressable.Expanded is { } expanded && lent.Role is not ("radio" or "option")) lent.AriaExpanded = expanded;
         }
 
-        // A span that acts as a button says so, and takes the keyboard the same way.
-        if (wrapping)
+        // A span that acts as a button says so, and takes the keyboard the same way, unless it lent itself to its control.
+        if (wrapping && lent is null)
         {
             element.Role = "button";
             if (pressable.Disabled) element.AriaDisabled = true;
@@ -739,12 +862,13 @@ internal sealed partial class WebLoweringVisitor
         }
 
         // A pressable that may not take the keyboard (Flutter's canRequestFocus) leaves the Tab
-        // order. The press's own focus move is cancelled by the runtime's mousedown, which the server
-        // never dispatches and declares all the same, so the parity net notices the client losing
+        // order, unless it lent itself to its control, whose place it is. The press's own focus move is
+        // cancelled by the runtime's mousedown, which lets a press on that control through, and which the
+        // server never dispatches and declares all the same, so the parity net notices the client losing
         // it. TS twin: lowerPressable.
         if (!pressable.CanRequestFocus)
         {
-            element.TabIndex = -1;
+            if (lent is null) element.TabIndex = -1;
             element.OnMouseDown = static _ => { };
         }
 
@@ -815,7 +939,7 @@ internal sealed partial class WebLoweringVisitor
                 PointerEvents = "auto",
                 Height = fills.Height ? "100%" : null,
             },
-            AriaLabel = link.Label,
+            AriaLabel = Name(link.Label),
             // A destination whose scheme an href never carries is no href (#1286).
             RawAttributes = destination is null ? new Dictionary<string, string>() : new Dictionary<string, string> { ["href"] = destination },
         };
@@ -944,7 +1068,7 @@ internal sealed partial class WebLoweringVisitor
             // surface glides to its rest from wherever the finger left it. JOINED to the box's own
             // list, since an element keeps one `transition` as well, and the glide used to replace
             // the box's colour fade.
-            var glide = $"translate {Motion.BaseMs}ms";
+            var glide = $"translate {TokenCss.MotionTime(Motion.BaseMs)}";
             child.Style.Transition = child.Style.Transition is { Length: > 0 } own ? $"{own}, {glide}" : glide;
         }
 
@@ -1077,6 +1201,9 @@ internal sealed partial class WebLoweringVisitor
                 ["data-eq-listener"] = ListenerMark(listener.Behavior),
             },
         };
+        // A drag that went down on it holds the pointer (#1664): the runtime's pointer controller asks the browser's
+        // lock on it.
+        if (listener.HoldsPointer) element.RawAttributes["data-eq-holds-pointer"] = "true";
         element.CustomEvents["eq-pointer"] = ClientDispatches;
         if (Lower(listener.Child, horizontalAxis: null, LoweringPath.Child) is { } child)
             element.Children.Add(child);

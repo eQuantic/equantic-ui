@@ -88,7 +88,7 @@ component is built and before its arguments are read.
 
 ```text
 src/eQuantic.UI.Server/ServerActionRegistry.cs  var methods = type.GetMethods(BindingFlags.Public | BindingFlags.Instance)
-src/eQuantic.UI.Server/ServerActionsMiddleware.cs  return _allowedAssemblies.Contains(type.Assembly);
+src/eQuantic.UI.Server/ServerActionsEndpoint.cs  return _allowedAssemblies.Contains(type.Assembly);
 src/eQuantic.UI.Server/ServerActionsOptions.cs  public long MaxRequestBodySize { get; set; } = 1_048_576;
 src/eQuantic.UI.Server/ServerActionOrigins.cs  return request.Headers["Sec-Fetch-Site"].ToString() is not ("cross-site" or "same-site");
 ```

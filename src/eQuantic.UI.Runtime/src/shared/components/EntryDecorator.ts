@@ -1,4 +1,4 @@
-import { $eq, Anchored, Box, BoxStyle, ContentStyle, CornerRadii, EdgeInsets, LiveRegion, ScrollView, SizeValue, Text, VisualNode } from "../runtime-exports";
+import { $eq, Anchored, Box, BoxStyle, ContentStyle, CornerRadii, EdgeInsets, LiveRegion, ScrollView, Size, SizeValue, Text, VisualNode } from "../runtime-exports";
 import { SheetController } from "./SheetController";
 import { SheetPalette } from "./SheetPalette";
 import { CodeSurface } from "../code-surface-node";
@@ -27,7 +27,7 @@ export class EntryDecorator {
         let field = new Box(new BoxStyle({ width: width, height: SizeValue.fixed(Math.fround(height + 2)), background: palette.cellBackground, borderColor: invalid ? destructive.base : palette.gridline, borderWidth: invalid ? 2 : 1, clip: true }), new ScrollView(surface, 'horizontal', { width: SizeValue.fill, onViewportChanged: $eq.delegates.bound(this, this.resized).bind(this), onScrolled: $eq.delegates.bound(this, this.scrolled).bind(this) }));
         let words: any; 
         let message: VisualNode = (words = problem) != null ? new Box(new BoxStyle({ background: destructive.subtle, borderColor: destructive.base, borderWidth: 1, cornerRadius: new CornerRadii(theme.shape('small')), padding: EdgeInsets.symmetric(8, 4), foreground: destructive.onSubtle, content: new ContentStyle({ role: 'caption', maxLines: 1 }) }), new Text(words)) : new Box();
-        return new Anchored(field, new LiveRegion(message), { open: true, placement: 'bottomStart' });
+        return new Anchored(field, new LiveRegion(message), 'bottomStart', null, 4, true);
     }
 
     scrolled(offset: number) {
@@ -36,9 +36,9 @@ export class EntryDecorator {
         if (this._followed()) this._rebuild();
     }
 
-    resized(width: number) {
-        if (Math.abs(Math.fround(width - this._viewportWidth)) < 1) return;
-        this._viewportWidth = width;
+    resized(viewport: Size) {
+        if (Math.abs(Math.fround(viewport.width - this._viewportWidth)) < 1) return;
+        this._viewportWidth = viewport.width;
         this._rebuild();
     }
 

@@ -51,7 +51,8 @@ public class SortableHostTests
                             Width = SizeValue.Fill,
                             Height = CardHeight,
                             Background = context.Theme.Surface,
-                        }), () => Pressed.Add(name)) { Label = name },
+                        }), () => Pressed.Add(name),
+                            label: name),
                         card));
                 }
                 VisualNode body = new Box(new BoxStyle { Width = ColumnWidth, MinHeight = 200 }, column);
@@ -94,7 +95,7 @@ public class SortableHostTests
     private static (PhotonHost Host, Board Board) Open(Board? board = null, IAppTheme? theme = null)
     {
         board ??= new Board();
-        var host = new PhotonHost(board, theme ?? PhotonTheme.Instance, ThemeMode.Light, 400, 600);
+        var host = new PhotonHost(board, theme ?? PhotonTheme.Instance, TestSettings.Light, 400, 600);
         host.RenderFrame(new DisplayListBuilder(), 0);
         host.RenderFrame(new DisplayListBuilder(), 16);
         return (host, board);
@@ -371,7 +372,7 @@ public class SortableHostTests
     public void TheCopy_StandsUpright_WhenThePersonAskedForLessMotion()
     {
         var (host, _) = Open();
-        host.ReducedMotion = true;
+        host.Settings = host.Settings with { ReducedMotion = true };
         var a1 = CardAt(host, "a1");
 
         host.PressDown(a1.X, a1.Y);
@@ -583,7 +584,8 @@ public class SortableHostTests
         public void Rename(string id) => SetState(() => _docs = id);
 
         private static SortableItem Item(string name, int depth) =>
-            new(new Pressable(new Box(new BoxStyle { Width = SizeValue.Fill, Height = CardHeight }), () => { }) { Label = name },
+            new(new Pressable(new Box(new BoxStyle { Width = SizeValue.Fill, Height = CardHeight }), () => { },
+                label: name),
                 name) { Depth = depth };
 
         public override VisualNode Build(ComponentContext context)
@@ -615,7 +617,7 @@ public class SortableHostTests
 
     private static PhotonHost OpenOutline(Outline outline)
     {
-        var host = new PhotonHost(outline, PhotonTheme.Instance, ThemeMode.Light, 400, 600);
+        var host = new PhotonHost(outline, PhotonTheme.Instance, TestSettings.Light, 400, 600);
         host.RenderFrame(new DisplayListBuilder(), 0);
         host.RenderFrame(new DisplayListBuilder(), 16);
         return host;

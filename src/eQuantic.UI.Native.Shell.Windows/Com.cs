@@ -93,4 +93,85 @@ internal static unsafe partial class Com
         Check(CoCreateInstance(&clsid, IntPtr.Zero, CLSCTX_INPROC_SERVER, &iid, &instance), $"creating {clsid:B}");
         return instance;
     }
+
+    /// <summary><c>IUnknown::QueryInterface</c>, slot 0: the HRESULT, and the interface with a reference the
+    /// caller owns, or null.</summary>
+    public static int QueryInterface(void* instance, Guid iid, out void* result)
+    {
+        void* answer = null;
+        var hr = ((delegate* unmanaged<void*, Guid*, void**, int>)Method(instance, 0))(instance, &iid, &answer);
+        result = hr < 0 ? null : answer;
+        return hr;
+    }
+
+    // ---- WinRT ------------------------------------------------------------------------------------
+    //
+    // A Windows Runtime class is a COM object whose interfaces derive from IInspectable, so after
+    // IUnknown's three slots come IInspectable's three (GetIids, GetRuntimeClassName, GetTrustLevel),
+    // and an interface's own members start at slot 6. It is activated by its name, as an HSTRING.
+
+    private const string Combase = "combase.dll";
+
+    [LibraryImport(Combase, StringMarshalling = StringMarshalling.Utf16)]
+    private static partial int WindowsCreateString(string source, uint length, IntPtr* hstring);
+
+    [LibraryImport(Combase)]
+    private static partial int WindowsDeleteString(IntPtr hstring);
+
+    [LibraryImport(Combase)]
+    private static partial int RoActivateInstance(IntPtr activatableClassId, void** instance);
+
+    /// <summary>
+    /// Activates the Windows Runtime class <paramref name="runtimeClass"/> with its default constructor and asks it for
+    /// <paramref name="iid"/>: the HRESULT of the first step that failed, and the interface with a reference the
+    /// caller owns, or null. The calling thread must have joined COM (<see cref="EnsureInitialized"/>).
+    /// </summary>
+    public static int Activate(string runtimeClass, Guid iid, out void* result)
+    {
+        result = null;
+        IntPtr name;
+        var hr = WindowsCreateString(runtimeClass, (uint)runtimeClass.Length, &name);
+        if (hr < 0) return hr;
+        void* inspectable = null;
+        try
+        {
+            hr = RoActivateInstance(name, &inspectable);
+            if (hr < 0) return hr;
+            return QueryInterface(inspectable, iid, out result);
+        }
+        finally
+        {
+            Release(inspectable);
+            WindowsDeleteString(name);
+        }
+    }
+
+    /// <summary><c>Windows.UI.ViewManagement.IUISettings2</c> (windows.ui.viewmanagement.h).</summary>
+    public static readonly Guid IID_IUISettings2 = new("BAD82401-2721-44F9-BB91-2BB228BE442F");
+
+    /// <summary><c>IUISettings2::get_TextScaleFactor</c>, slot 6: the interface's first member. The factor the
+    /// person's text size asks text to grow by, 1 to 2.25.</summary>
+    public static int TextScaleFactor(void* settings2, out double factor)
+    {
+        double answer;
+        var hr = ((delegate* unmanaged<void*, double*, int>)Method(settings2, 6))(settings2, &answer);
+        factor = hr < 0 ? 0 : answer;
+        return hr;
+    }
+
+    /// <summary><c>IUISettings2::add_TextScaleFactorChanged</c>, slot 7: hands the event a
+    /// <c>TypedEventHandler&lt;UISettings, Object&gt;</c> and answers the registration's token
+    /// (<c>EventRegistrationToken</c>, one 64-bit integer, passed as one).</summary>
+    public static int AddTextScaleFactorChanged(void* settings2, IntPtr handler, out long token)
+    {
+        long answer;
+        var hr = ((delegate* unmanaged<void*, IntPtr, long*, int>)Method(settings2, 7))(settings2, handler, &answer);
+        token = hr < 0 ? 0 : answer;
+        return hr;
+    }
+
+    /// <summary><c>IUISettings2::remove_TextScaleFactorChanged</c>, slot 8: takes back the registration
+    /// <paramref name="token"/> names, and the event's reference to its handler with it.</summary>
+    public static int RemoveTextScaleFactorChanged(void* settings2, long token) =>
+        ((delegate* unmanaged<void*, long, int>)Method(settings2, 8))(settings2, token);
 }

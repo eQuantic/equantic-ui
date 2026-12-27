@@ -33,7 +33,7 @@ public class GalleryComponentTests
     [InlineData(SizeVariant.XLarge)]
     public void Stepper_FrameReadsTheControlLadder(SizeVariant size)
     {
-        var frame = Frame(new Stepper(3) { Size = size }.Build(Ctx));
+        var frame = Frame(new Stepper(3, size: size).Build(Ctx));
         frame.Style.Height.Value.Should().Be(Sizing.Height(size));
         frame.Style.CornerRadius.TopLeft.Should().Be(Sizing.Radius(size));
     }
@@ -41,7 +41,7 @@ public class GalleryComponentTests
     [Fact]
     public void Stepper_ValueIsTabular_SoTheRowDoesNotJiggle()
     {
-        var row = Frame(new Stepper(9) { Suffix = " GB" }.Build(Ctx)).Child.Should().BeOfType<Row>().Subject;
+        var row = Frame(new Stepper(9, suffix: " GB").Build(Ctx)).Child.Should().BeOfType<Row>().Subject;
         var value = ((Row)row.Children[1].Should().BeOfType<Box>().Subject.Child!)
             .Children[0].Should().BeOfType<Text>().Subject;
         value.Content.Should().Be("9 GB");
@@ -52,11 +52,11 @@ public class GalleryComponentTests
     [Fact]
     public void Stepper_AtTheEndsOfTheRange_DisablesTheArmRatherThanClampingSilently()
     {
-        var atMax = Frame(new Stepper(5) { Min = 0, Max = 5 }.Build(Ctx)).Child.Should().BeOfType<Row>().Subject;
+        var atMax = Frame(new Stepper(5, min: 0, max: 5).Build(Ctx)).Child.Should().BeOfType<Row>().Subject;
         Arm(atMax, first: true).Disabled.Should().BeFalse("5 can still go down");
         Arm(atMax, first: false).Disabled.Should().BeTrue("5 is the ceiling");
 
-        var atMin = Frame(new Stepper(0) { Min = 0, Max = 5 }.Build(Ctx)).Child.Should().BeOfType<Row>().Subject;
+        var atMin = Frame(new Stepper(0, min: 0, max: 5).Build(Ctx)).Child.Should().BeOfType<Row>().Subject;
         Arm(atMin, first: true).Disabled.Should().BeTrue("0 is the floor");
         Arm(atMin, first: false).Disabled.Should().BeFalse();
 
@@ -68,7 +68,7 @@ public class GalleryComponentTests
     public void Stepper_StepAppliesToBothDirections()
     {
         float? got = null;
-        var row = Frame(new Stepper(10, v => got = v) { Step = 5 }.Build(Ctx)).Child.Should().BeOfType<Row>().Subject;
+        var row = Frame(new Stepper(10, v => got = v, step: 5).Build(Ctx)).Child.Should().BeOfType<Row>().Subject;
 
         ((Pressable)row.Children[0]).OnPressed!();
         got.Should().Be(5);

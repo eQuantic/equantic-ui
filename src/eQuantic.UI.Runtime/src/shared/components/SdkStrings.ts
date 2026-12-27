@@ -81,6 +81,34 @@ export class SdkStrings {
         return $eq.str('SdkResources', 'CloseFind');
     }
 
+    static get matchCase(): string {
+        return $eq.str('SdkResources', 'MatchCase');
+    }
+
+    static get wholeWord(): string {
+        return $eq.str('SdkResources', 'WholeWord');
+    }
+
+    static get useRegex(): string {
+        return $eq.str('SdkResources', 'UseRegex');
+    }
+
+    static get toggleReplace(): string {
+        return $eq.str('SdkResources', 'ToggleReplace');
+    }
+
+    static get replace(): string {
+        return $eq.str('SdkResources', 'Replace');
+    }
+
+    static get replaceAll(): string {
+        return $eq.str('SdkResources', 'ReplaceAll');
+    }
+
+    static get noMatches(): string {
+        return $eq.str('SdkResources', 'NoMatches');
+    }
+
     static get goTo(): string {
         return $eq.str('SdkResources', 'GoTo');
     }
@@ -221,6 +249,10 @@ export class SdkStrings {
         return $eq.str('SdkResources', 'AddToSelection');
     }
 
+    static get selectAllRows(): string {
+        return $eq.str('SdkResources', 'SelectAllRows');
+    }
+
     static get back(): string {
         return $eq.str('SdkResources', 'Back');
     }
@@ -315,6 +347,10 @@ export class SdkStrings {
 
     static hiddenLines(count: number) {
         return count === 1 ? $eq.str('SdkResources', 'HiddenLine') : $eq.text.stringFormat($eq.str('SdkResources', 'HiddenLines'), $eq.text.asNumber(count, 'int32'));
+    }
+
+    static matchPosition(index: string, count: string) {
+        return $eq.text.stringFormat($eq.str('SdkResources', 'MatchPosition'), index, count);
     }
 
     static goToLinePrompt(lines: number) {
@@ -469,6 +505,10 @@ export class SdkStrings {
 
     static circularReference(address: string) {
         return $eq.text.stringFormat($eq.str('SdkResources', 'StatusCircular'), address);
+    }
+
+    static selectRow(row: number) {
+        return $eq.text.stringFormat($eq.str('SdkResources', 'SelectRow'), $eq.text.asNumber(row, 'int32'));
     }
 
     static uploadAccepts(formats: string, size: string) {

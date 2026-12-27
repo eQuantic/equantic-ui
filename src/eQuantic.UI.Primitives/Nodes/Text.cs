@@ -24,8 +24,15 @@ public sealed class Text : VisualNode
     /// </summary>
     public Text(string content, TypeRole? role = null, ColorToken? color = null,
         int? maxLines = null, TextAlignment? align = null, bool mono = false,
-        bool tabular = false, TypeStyle? styleOverride = null, int headingLevel = 0)
+        bool tabular = false, TypeStyle? styleOverride = null, int headingLevel = 0, bool italic = false,
+        bool excludeFromSemantics = false, IReadOnlyList<TextRun>? spans = null, LinearGradient? gradient = null,
+        TransitionSpec? transition = null)
     {
+        Italic = italic;
+        ExcludeFromSemantics = excludeFromSemantics;
+        Spans = spans;
+        Gradient = gradient;
+        Transition = transition;
         Content = content;
         Role = role;
         Color = color;
@@ -107,7 +114,7 @@ public sealed class Text : VisualNode
     /// On a run it is <see cref="TextRun.Italic"/>; here it slants the whole paragraph.
     /// </para>
     /// </summary>
-    public bool Italic { get; init; }
+    public bool Italic { get; }
 
     /// <summary>
     /// TABULAR figures: every digit takes the same advance, so a number that changes in place does
@@ -128,7 +135,7 @@ public sealed class Text : VisualNode
     /// follow, and one hidden from it that a keyboard still reaches is a trap.
     /// </para>
     /// </summary>
-    public bool ExcludeFromSemantics { get; init; }
+    public bool ExcludeFromSemantics { get; }
 
     /// <summary>
     /// RICH runs (spec A8's inline emphasis): when set, the paragraph renders these runs in order
@@ -138,7 +145,7 @@ public sealed class Text : VisualNode
     /// concatenated text in the base style until multi-run shaping lands; keep Content as the
     /// accessible/plain twin of the runs.
     /// </summary>
-    public IReadOnlyList<TextRun>? Spans { get; init; }
+    public IReadOnlyList<TextRun>? Spans { get; }
 
     /// <summary>The paragraph as PLAIN text: <see cref="Content"/>, or the runs joined — what the
     /// native shaper draws (multi-run fence) and what accessibility reads.</summary>
@@ -174,12 +181,12 @@ public sealed class Text : VisualNode
     /// <c>Paint.ColorAt</c> the SDF path uses; web lowers to <c>background-clip: text</c>. When set,
     /// <see cref="Color"/> is ignored.
     /// </summary>
-    public LinearGradient? Gradient { get; init; }
+    public LinearGradient? Gradient { get; }
 
     /// <summary>Spec S6: animates COLOR changes to this paragraph (the design's ubiquitous
     /// <c>transition-colors</c> on nav labels and links — a state swap recolors the text and the
     /// change should glide, not flip). <c>null</c> = snap.</summary>
-    public TransitionSpec? Transition { get; init; }
+    public TransitionSpec? Transition { get; }
 
     public sealed override TResult Accept<TState, TResult>(
         IVisualNodeVisitor<TState, TResult> visitor, TState state) => visitor.Visit(this, state);

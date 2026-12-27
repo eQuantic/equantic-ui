@@ -29,13 +29,13 @@ public class AFieldKeepsWhatWasTypedTests
         public List<string> Measured { get; } = [];
         public List<string> Drawn { get; } = [];
 
-        public TextMeasurement Measure(string content, TypeStyle style, float typeScale, float maxWidth, int maxLines)
+        public TextMeasurement Measure(string content, TypeStyle style, TypeScale typeScale, float maxWidth, int maxLines)
         {
             Measured.Add(content);
             return ApproximateTextMeasurer.Instance.Measure(content, style, typeScale, maxWidth, maxLines);
         }
 
-        public TextRaster? Rasterize(string content, TypeStyle style, float typeScale,
+        public TextRaster? Rasterize(string content, TypeStyle style, TypeScale typeScale,
             float maxWidth, int maxLines, float scale, TextAlignment align)
         {
             Drawn.Add(content);
@@ -112,7 +112,7 @@ public class AFieldKeepsWhatWasTypedTests
             };
             return wrapped
                 ? new TextInput(_value, onChanged, "Field") { Key = $"field {_generation}" }
-                : new TextEntry(_value, onChanged) { Label = "Field", Key = $"field {_generation}" };
+                : new TextEntry(_value, onChanged, label: "Field") { Key = $"field {_generation}" };
         }
     }
 
@@ -124,7 +124,7 @@ public class AFieldKeepsWhatWasTypedTests
         var builds = new List<string>();
         var recorder = new Recorder();
         var page = new Page(handler, initial, builds, wrapped);
-        var host = new PhotonHost(page, Theme, ThemeMode.Light, 480, 200, recorder) { TextRasterizer = recorder };
+        var host = new PhotonHost(page, Theme, TestSettings.Light, 480, 200, recorder) { TextRasterizer = recorder };
         Frame(host);
         var field = host.LastFrame!.TextRegions.Single().Bounds;
         host.PressDown(field.Right - 1, field.Center.Y);

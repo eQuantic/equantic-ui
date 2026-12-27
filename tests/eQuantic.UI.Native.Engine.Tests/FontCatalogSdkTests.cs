@@ -38,7 +38,7 @@ public sealed class FontCatalogSdkTests : IDisposable
         exit.Should().Be(0, output);
         using var json = JsonDocument.Parse(output[output.IndexOf('{')..]);
         var embedded = json.RootElement.GetProperty("Items").GetProperty("EmbeddedResource").EnumerateArray()
-            .Where(item => item.TryGetProperty("EQuanticFont", out var font) && font.GetString() == "true")
+            .Where(item => item.TryGetProperty("EqFont", out var font) && font.GetString() == "true")
             .Select(item => item.GetProperty("LogicalName").GetString())
             .ToList();
         embedded.Should().BeEquivalentTo(["eQuantic.UI.Fonts/Probe-Regular.ttf", "eQuantic.UI.Fonts/Probe-Italic.ttf"]);
@@ -48,6 +48,31 @@ public sealed class FontCatalogSdkTests : IDisposable
             .And.Contain("public static FontFamily AcmeProbe { get; } = new(\"Acme Probe\",")
             .And.Contain("new FontFile(\"Acme.Probe\", \"eQuantic.UI.Fonts/Probe-Regular.ttf\", 400, 400),")
             .And.Contain("new FontFile(\"Acme.Probe\", \"eQuantic.UI.Fonts/Probe-Italic.ttf\", 400, 400, Italic: true));");
+    }
+
+    /// <summary>
+    /// The catalog of the faces is written again when the app takes another version of the SDK, and a clean removes it, as
+    /// the vectors' is (#2762): a package's eqicon.dll is older than a catalog the app built since it was packed.
+    /// </summary>
+    [Theory]
+    [InlineData("eQuantic.UI.Sdk")]
+    [InlineData("eQuantic.UI.Sdk.Native")]
+    public void AnotherVersionOfTheSdk_WritesTheCatalogAgain_AndACleanRemovesIt(string sdk)
+    {
+        Font("Probe-Regular.ttf", TestFont.Build("Acme Probe"));
+        var catalog = Path.Combine(_dir, "obj", "Debug", "net10.0", "generated", "eQuantic.UI.Fonts", "Fonts.g.cs");
+        RunFontStep(sdk, "-p:_EqSdkVersion=1.0.0").Exit.Should().Be(0);
+        File.WriteAllText(catalog, "// what the older SDK wrote");
+        var (_, skipped) = RunFontStep(sdk, "-p:_EqSdkVersion=1.0.0", "-getItem:FileWrites");
+        File.ReadAllText(catalog).Should().StartWith("// what", "nothing the catalog is made from changed, so this test is about the version alone");
+        using var json = JsonDocument.Parse(skipped[skipped.IndexOf('{')..]);
+        json.RootElement.GetProperty("Items").GetProperty("FileWrites").EnumerateArray()
+            .Select(item => item.GetProperty("Filename").GetString())
+            .Should().Contain("Fonts.g", "a clean after a build that skips the catalog removes it too");
+
+        RunFontStep(sdk, "-p:_EqSdkVersion=1.0.1").Exit.Should().Be(0);
+
+        File.ReadAllText(catalog).Should().Contain("FontFamily AcmeProbe", "the SDK the app has now writes its own catalog");
     }
 
     /// <summary>
@@ -157,7 +182,7 @@ public sealed class FontCatalogSdkTests : IDisposable
         var tools = AppContext.BaseDirectory;
         var (exit, output, error) = ChildProcess.Dotnet(
         [
-            "msbuild", project, "-nologo", "-t:EQuanticFonts", "-getItem:EmbeddedResource",
+            "msbuild", project, "-nologo", "-t:EqFonts", "-getItem:EmbeddedResource",
             $"-p:_EqIconToolDir={tools}", $"-p:_EqTasksAssembly={Path.Combine(tools, "eQuantic.UI.Sdk.Tasks.dll")}",
             .. properties,
         ], Deadline, RepoRoot());

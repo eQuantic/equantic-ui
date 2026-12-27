@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { ColorToken } from './value-types';
 import { lowerVisualNode } from './lowering';
 import './sheet-surface-node';
 import { effectiveStyle } from './style-atomizer';
@@ -13,10 +14,7 @@ import type { ColorTokenValue, VisualNodeValue } from './nodes';
  * took the child's max-width, which left a full-width wrapper holding a narrower block: the child
  * pinned to the start edge, and a centring row with an item already filling it.
  */
-const textPrimary: ColorTokenValue = {
-  light: { r: 0x17, g: 0x1b, b: 0x21, a: 255 },
-  dark: { r: 0xf2, g: 0xf4, b: 0xf7, a: 255 },
-};
+const textPrimary: ColorTokenValue = new ColorToken({ r: 0x17, g: 0x1b, b: 0x21, a: 255 }, { r: 0xf2, g: 0xf4, b: 0xf7, a: 255 });
 const ctx = { textPrimary };
 
 const capped = () => ({

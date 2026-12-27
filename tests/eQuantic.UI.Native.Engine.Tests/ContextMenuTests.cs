@@ -30,7 +30,7 @@ public class ContextMenuTests
     private static (PhotonHost Host, Page Page) Open()
     {
         var page = new Page();
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 500, 500);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 500, 500);
         host.RenderFrame(new DisplayListBuilder(), 0);
         host.RenderFrame(new DisplayListBuilder(), 16);
         return (host, page);

@@ -23,7 +23,7 @@ public class AnchorPanelWidthTests
         var page = new Row(gap: 0) { Width = SizeValue.Fill };
         page.Add(col);
 
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, window, 820);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, window, 820);
         host.RenderFrame(new DisplayListBuilder());
         var trigger = host.RenderFrame(new DisplayListBuilder()).HitRegions[0].Bounds;
         host.PressDown(trigger.Center.X, trigger.Center.Y);
@@ -66,7 +66,7 @@ public class AnchorPanelWidthTests
         hugging.Add(panel);
 
         var builder = new DisplayListBuilder();
-        var frame = PhotonRealizer.Realize(hugging, 1000, 100, PhotonTheme.Instance, ThemeMode.Light, ContrastLevel.Standard, builder);
+        var frame = PhotonRealizer.Realize(hugging, 1000, 100, PhotonTheme.Instance, TestSettings.Light, builder);
 
         // The ROOT is the page's body and stretches to the window; the PANEL inside it hugs.
         frame.Root.Children[0].Bounds.Width.Should().BeLessThan(300,
@@ -82,7 +82,7 @@ public class AnchorPanelWidthTests
         var content = new Box(new BoxStyle { Width = SizeValue.Fill, Height = 30 });
         var root = new Box(new BoxStyle { Padding = EdgeInsets.All(10) }, content);
 
-        var frame = PhotonRealizer.Realize(root, 140, 120, PhotonTheme.Instance, ThemeMode.Light, ContrastLevel.Standard,
+        var frame = PhotonRealizer.Realize(root, 140, 120, PhotonTheme.Instance, TestSettings.Light,
             new DisplayListBuilder());
 
         frame.Root.Bounds.Width.Should().Be(140);
@@ -99,7 +99,7 @@ public class AnchorPanelWidthTests
         hugging.Add(clamped);
 
         var builder = new DisplayListBuilder();
-        var frame = PhotonRealizer.Realize(hugging, 1000, 100, PhotonTheme.Instance, ThemeMode.Light, ContrastLevel.Standard, builder);
+        var frame = PhotonRealizer.Realize(hugging, 1000, 100, PhotonTheme.Instance, TestSettings.Light, builder);
 
         var clampedNode = frame.Root.Children[0];
         clampedNode.Bounds.Width.Should().Be(200);

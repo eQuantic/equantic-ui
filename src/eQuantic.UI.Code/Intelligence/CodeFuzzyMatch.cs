@@ -20,6 +20,10 @@ namespace eQuantic.UI.Code;
 /// pattern character against every word character, <c>cou</c> over <c>ConsoleOutput</c> takes the
 /// <c>Ou</c> that starts a part, not the first <c>o</c>.
 /// </para>
+/// <para>
+/// A word typed whole is the word meant. It scores over any longer one the same characters lie on, whatever parts they start:
+/// <c>if</c> is <c>if</c> before it is <c>IFormattable</c>. Of two that differ in case alone, the one in the case typed is first.
+/// </para>
 /// </summary>
 public sealed record CodeFuzzyMatch(int Score, IReadOnlyList<int> Positions)
 {
@@ -42,6 +46,7 @@ public sealed record CodeFuzzyMatch(int Score, IReadOnlyList<int> Positions)
         var n = word.Length;
         if (m == 0) return new CodeFuzzyMatch(0, []);
         if (m > n || !InOrder(pattern, word)) return null;
+        if (m == n) return Whole(pattern, word);
 
         // score[i * n + j]: the best score of pattern[0..i] with pattern[i] on word[j], or -1 where it
         // cannot be. from[i * n + j]: where pattern[i - 1] lies on that best way.
@@ -109,6 +114,38 @@ public sealed record CodeFuzzyMatch(int Score, IReadOnlyList<int> Positions)
             on = from[i * n + on];
         }
         return new CodeFuzzyMatch(score[last + end], positions);
+    }
+
+    /// <summary>The match of a word typed whole: one more than the most its characters score over a longer word, where each of
+    /// them starts a part right after the one before, and one more for each in the case typed.</summary>
+    private static CodeFuzzyMatch Whole(string pattern, string word)
+    {
+        var positions = new int[word.Length];
+        var score = 10 + 13 * (word.Length - 1) + 1;
+        for (var i = 0; i < word.Length; i++)
+        {
+            positions[i] = i;
+            if (word[i] == pattern[i]) score++;
+        }
+        return new CodeFuzzyMatch(score, positions);
+    }
+
+    /// <summary>
+    /// Whether <paramref name="pattern"/>, laid over <paramref name="word"/> by this match, is short for it: it begins the word
+    /// and goes on character by character, or at the start of another part, as <c>Cons</c> and <c>bc</c> are for <c>Console</c>
+    /// and <c>BarChart</c>. A pattern with a capital is in the case it was meant in, so <c>Named</c> is not short for
+    /// <c>named</c>. It is what tells a word somebody shortened from another word whose characters are somewhere in this one.
+    /// </summary>
+    internal bool IsShort(string pattern, string word)
+    {
+        var cased = pattern.Any(char.IsUpper);
+        for (var i = 0; i < Positions.Count; i++)
+        {
+            var at = Positions[i];
+            if (cased && word[at] != pattern[i]) return false;
+            if (i == 0 ? at != 0 : at != Positions[i - 1] + 1 && !StartsPart(word, at)) return false;
+        }
+        return true;
     }
 
     /// <summary>Whether the pattern's characters appear in the word in order, case aside: the cheap

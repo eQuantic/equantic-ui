@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using eQuantic.UI.Primitives;
 
 namespace eQuantic.UI.Components;
@@ -54,7 +56,7 @@ public sealed class Tabs : StatelessComponent
             var tint = isActive ? primary.Base : slot?.InactiveColor ?? theme.TextMuted;
             var type = new TypeStyle(slot?.TabLabelSize ?? 14, slot?.TabLabelLineHeight ?? 18,
                 isActive ? slot?.TabSelectedLabelWeight ?? FontWeight.Bold : slot?.TabLabelWeight ?? FontWeight.SemiBold,
-                slot?.TabLabelTracking ?? 0.1f, 1.3f);
+                slot?.TabLabelTracking ?? 0.1f, TypeScaling.Linear(1, 1.3f));
             var labelRow = new Row(gap: 0) { Main = MainAlign.Center, Height = SizeValue.Fill };
             // The developer's content, when they drew it, in the colour and the type the tab's text takes;
             // the tab's text otherwise.
@@ -95,24 +97,20 @@ public sealed class Tabs : StatelessComponent
                 Pressed = new StyleDiff { Background = slot?.QuietFill ?? theme.SurfaceSubtle },
             }, cell);
 
-            row.Add(new Flexible(new Pressable(surface, OnSelect is null ? null : () => OnSelect(index))
-            {
-                Label = Labels[i],
+            row.Add(new Flexible(new Pressable(surface, OnSelect is null ? null : () => OnSelect(index),
+                label: Labels[i],
                 // The underline is paint; the attribute is the answer. Roving under the Tablist
                 // wrapper below, exactly like the RadioGroup's items — but a tab is PICKED, so
                 // the web speaks aria-selected.
-                Role = PressableRole.Tab,
-                Selected = isActive,
-            }));
+                role: PressableRole.Tab,
+                selected: isActive)));
         }
 
         // ONE Tab stop for the strip, arrows move the selection and WRAP at the ends — the ARIA
         // tablist pattern, same family as the SegmentedControl's radio-group twin.
         if (OnSelect is null || Labels.Count == 0) return row;
         var count = Labels.Count;
-        return new Adjustable(row, direction => OnSelect((Selected + direction + count) % count))
-        {
-            Role = AdjustableRole.Tablist,
-        };
+        return new Adjustable(row, direction => OnSelect((Selected + direction + count) % count),
+            role: AdjustableRole.Tablist);
     }
 }

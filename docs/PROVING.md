@@ -59,6 +59,14 @@ branches failed at once, one of them writing `"[object Object][object Object]"` 
 silence. And a pin only refuses the line it does not find: moving a type out of the scanned assembly
 erases its coverage without a failure, so a move is followed by a look at what the pin still sees.
 
+A new style member is proved on every realizer in two steps (#2527). First the probe:
+`StyleCoverageTests`, in the web, native and email suites, reads the member from the assembly and
+fails on each realizer that draws the stage with the member at a sample no differently from the stage
+without it. The member is drawn everywhere, or its line goes into that realizer's baseline by hand,
+with the issue that closes it or the evidence that the target cannot, and the twin's fixture is written
+again (`EQ_UPDATE_STYLE_COVERAGE=1`) and its diff read. Then the member's own golden, with an
+assertion beside it: the probe says a member reached the target, never that it was drawn right.
+
 ## 7. A guard refuses the mechanism, not only the symptom
 
 A guard that reads the output passes an equivalent output written the wrong way. The generators'

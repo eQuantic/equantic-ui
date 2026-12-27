@@ -17,7 +17,9 @@ namespace eQuantic.UI.Web.Tests;
 /// intersected with interfaces (<c>VisualNodeConfig &amp; { … }</c>), and what a node's wire shape (<c>nodes.ts</c>)
 /// declares it is written ONCE, there: <c>ConfigOf&lt;DraggableNode, 'child'&gt;</c> is the shape's own members, each
 /// optional, less what every node has and what the constructor says in the class's own types, and a config that
-/// names a wire shape (<c>StyleDiffValue</c>) takes all of its members. <c>EqConfig</c>, a record of anything, takes
+/// names a wire shape (<c>StyleDiffValue</c>) takes all of its members. A config written from its own class is read
+/// the same way: <c>Partial&lt;Omit&lt;BoxStyle, 'width' | 'height'&gt;&gt; &amp; { … }</c> holds the class's fields less the
+/// ones named, and what its literal adds, so a member the class declares is declared once. <c>EqConfig</c>, a record of anything, takes
 /// every member and so can lack none: a class that takes it is not read. Each config is read both ways: the C#
 /// class's public settable members (set or init, inherited ones included) against the config's members, those it
 /// extends or intersects included. A member the constructor also takes as a parameter is no exception: eqc writes
@@ -41,7 +43,7 @@ public class VocabularyConfigShapeTests
     /// line or follows a space, so a <c>//</c> inside a string or an address is left as it is.</summary>
     private static readonly Regex Comment = new(@"/\*[\s\S]*?\*/|(?<=^|\s)//[^\n]*", RegexOptions.Compiled | RegexOptions.Multiline);
 
-    /// <summary>The hand-written mirrors, as <see cref="VocabularyMirrorShapeTests"/> reads them, without their comments.</summary>
+    /// <summary>The hand-written mirrors, one text of them all, without their comments.</summary>
     private static string MirrorText() => Comment.Replace(string.Join("\n",
         HandWrittenMirrors.Paths(RepoRoot()).Select(File.ReadAllText)), "");
 
@@ -141,9 +143,64 @@ public class VocabularyConfigShapeTests
         return derived;
     }
 
-    /// <summary>Each config interface's own members, the ones it derives from a wire shape included, and the interfaces it extends.</summary>
-    private static Dictionary<string, (HashSet<string> Members, string[] Extends)> Interfaces(string text, Dictionary<string, HashSet<string>> shapes) =>
-        Regex.Matches(text, @"interface (\w+Config)(?:\s+extends\s+([^{]+?))?\s*\{")
+    /// <summary>
+    /// The fields a class of the mirror declares at its own level, typed or not (<c>minWidth = 0</c>): what a config
+    /// written from the class holds. A method, whose name a parameter list follows, is no field, and neither is a
+    /// static. A class the reading cannot find fails, rather than reading as a config with no members.
+    /// </summary>
+    private static HashSet<string> ClassFields(string text, string name)
+    {
+        var declaration = Regex.Match(text, $@"\bclass {name}\b[^{{]*\{{");
+        if (!declaration.Success)
+            throw new InvalidOperationException($"A config is written from {name}, which no class of the mirror declares.");
+        var top = new StringBuilder();
+        var depth = 0;
+        foreach (var character in Body(text, declaration.Index + declaration.Length))
+        {
+            if (character is '{' or '(' or '[')
+            {
+                // A parameter list stays as its opening bracket, so the method it follows never reads as `name: type`.
+                if (depth++ == 0 && character == '(') top.Append('(');
+            }
+            else if (character is '}' or ')' or ']') depth--;
+            else if (depth == 0) top.Append(character);
+        }
+        return Regex.Matches(top.ToString(), @"(?:^|[;\n])\s*(?:readonly\s+)?(\w+)\??\s*[:=]")
+            .Select(field => field.Groups[1].Value).ToHashSet(StringComparer.Ordinal);
+    }
+
+    /// <summary>
+    /// What a config written from its class holds (<c>Partial&lt;Omit&lt;BoxStyle, 'width' | 'height'&gt;&gt; &amp; { … }</c>):
+    /// the class's fields less the ones named, and the members of its literal. Null for an alias written any other way
+    /// (<c>EqConfig</c>), which a class that takes it then reports as no config of the mirror.
+    /// </summary>
+    private static HashSet<string>? FromClass(string text, string expression)
+    {
+        var members = new HashSet<string>(StringComparer.Ordinal);
+        var fromClass = false;
+        foreach (var part in SplitTopLevel(expression, '&'))
+        {
+            var derivation = Regex.Match(part, @"^Partial<\s*(?:Omit<\s*(\w+)\s*,\s*([^>]+?)\s*>|(\w+))\s*>$");
+            if (part.StartsWith('{')) members.UnionWith(TopLevelMembers(part[1..^1]));
+            else if (derivation.Success)
+            {
+                fromClass = true;
+                var fields = ClassFields(text, derivation.Groups[1].Success ? derivation.Groups[1].Value : derivation.Groups[3].Value);
+                fields.ExceptWith(Regex.Matches(derivation.Groups[2].Value, @"'(\w+)'").Select(taken => taken.Groups[1].Value));
+                members.UnionWith(fields);
+            }
+            else return null;
+        }
+        return fromClass ? members : null;
+    }
+
+    /// <summary>
+    /// Each config the mirror names, an interface or a type written from its class, with its own members (the ones it
+    /// derives from a wire shape or a class included) and the interfaces it extends.
+    /// </summary>
+    private static Dictionary<string, (HashSet<string> Members, string[] Extends)> Interfaces(string text, Dictionary<string, HashSet<string>> shapes)
+    {
+        var configs = Regex.Matches(text, @"interface (\w+Config)(?:\s+extends\s+([^{]+?))?\s*\{")
             .ToDictionary(
                 match => match.Groups[1].Value,
                 match =>
@@ -157,6 +214,14 @@ public class VocabularyConfigShapeTests
                     }
                     return (members, extends.ToArray());
                 });
+        foreach (Match alias in Regex.Matches(text, @"\btype (\w+Config)\s*=\s*"))
+        {
+            // The alias runs to the first semicolon at its own level.
+            var expression = SplitTopLevel(text[(alias.Index + alias.Length)..], ';')[0];
+            if (FromClass(text, expression) is { } members) configs.Add(alias.Groups[1].Value, (members, []));
+        }
+        return configs;
+    }
 
     /// <summary>An interface's members with the ones it extends.</summary>
     private static HashSet<string> MembersOf(string name, Dictionary<string, (HashSet<string> Members, string[] Extends)> interfaces)
@@ -222,7 +287,8 @@ public class VocabularyConfigShapeTests
         var text = MirrorText();
         var shapes = WireShapes();
         var interfaces = Interfaces(text, shapes);
-        interfaces.Should().HaveCountGreaterThan(10, "the mirror's config interfaces have to be read at all");
+        // 9 once a pressable's knobs became arguments: every one the mirror names, so one the reading stops finding lowers it.
+        interfaces.Should().HaveCountGreaterThanOrEqualTo(9, "every config interface of the mirror has to be read");
         var csharp = VocabularyTypesByTwinName.Get();
         var baseline = Baseline();
         baseline.Values.Should().NotContain(string.Empty, "every entry of the baseline says why the member is absent");
@@ -271,8 +337,9 @@ public class VocabularyConfigShapeTests
             }
         }
 
-        // 37 when this was written: a class the reading stops finding lowers it, where a floor far below would let it go.
-        read.Should().BeGreaterThanOrEqualTo(37, "every class that takes a config has to be read, and one skipped is drift unseen");
+        // 34 once the values built from their arguments took none: a class the reading stops finding lowers it, where a
+        // floor far below would let it go.
+        read.Should().BeGreaterThanOrEqualTo(34, "every class that takes a config has to be read, and one skipped is drift unseen");
         offenders.AddRange(interfaces.Keys
             .Where(name => !taken.Contains(name) && !interfaces.Values.Any(other => other.Extends.Contains(name)))
             .Select(name => $"{name} is taken by no class of the mirror, so nothing pins it to C#"));
@@ -281,4 +348,57 @@ public class VocabularyConfigShapeTests
         string.Join("\n", offenders).Should().BeEmpty("a transpiled initializer is typed against the config its twin takes, "
             + "so a member it lacks fails the runtime's tsc only once some component first sets it");
     }
+
+    /// <summary>
+    /// A record or a struct whose twin is built from its constructor's arguments takes no config: eqc lays what an
+    /// initializer sets over the built value, as C# assigns it after the constructor, and an argument of a type that
+    /// takes several shapes of them (<c>new CornerRadii(20)</c>, one radius for four corners) decides nothing by its place.
+    /// A twin that takes one again is a second way to build it, which no emitted code calls.
+    /// </summary>
+    [Fact]
+    public void ATwinBuiltFromItsArguments_TakesNoConfig()
+    {
+        var built = Values().Where(twin => IsBuiltFromItsArguments(twin.Type)).ToList();
+        built.Select(twin => twin.Type.Name).Should().Contain(["CornerRadii", "EdgeInsets", "Size", "Point", "Rect", "ShadowSpec"]);
+
+        built.Where(twin => twin.TakesConfig).Select(twin => twin.Type.Name)
+            .Should().BeEmpty("what an initializer sets on such a twin is laid over the built value (TwinIsBuiltFromItsArguments)");
+    }
+
+    /// <summary>
+    /// And the other way: eqc hands every other record or struct what an initializer sets as a config, so a twin that
+    /// takes none drops it without a word.
+    /// </summary>
+    [Fact]
+    public void ATwinNotBuiltFromItsArguments_TakesAConfig()
+    {
+        var set = Values().Where(twin => !IsBuiltFromItsArguments(twin.Type)
+            && twin.Type.GetProperties(BindingFlags.Public | BindingFlags.Instance).Any(property => property.SetMethod is { IsPublic: true })).ToList();
+        set.Select(twin => twin.Type.Name).Should().Contain(["BoxStyle", "StyleDiff"]);
+
+        set.Where(twin => !twin.TakesConfig).Select(twin => twin.Type.Name).Should().BeEmpty();
+    }
+
+    /// <summary>The records and the structs of the vocabulary the mirror holds as classes with a constructor, and whether
+    /// that constructor takes a config.</summary>
+    private static IEnumerable<(Type Type, bool TakesConfig)> Values()
+    {
+        var text = MirrorText();
+        var csharp = VocabularyTypesByTwinName.Get();
+        foreach (Match declaration in Regex.Matches(text, @"(?:export )?(?:abstract )?\bclass (\w+)[^{]*\{"))
+        {
+            if (!csharp.TryGetValue(declaration.Groups[1].Value, out var type) || !IsAValue(type)) continue;
+            var body = Body(text, declaration.Index + declaration.Length);
+            var constructor = body.IndexOf("constructor(", StringComparison.Ordinal);
+            if (constructor < 0) continue;
+            yield return (type, Regex.IsMatch(Body(body, constructor + "constructor(".Length, '(', ')'), @"\bconfig\b"));
+        }
+    }
+
+    private static bool IsAValue(Type type) => type.IsValueType || type.GetMethod("<Clone>$") is not null;
+
+    /// <summary>The compiler's <c>TwinIsBuiltFromItsArguments</c>, asked of the type: a positional record or struct, or
+    /// a record with no public constructor that takes nothing.</summary>
+    private static bool IsBuiltFromItsArguments(Type type) =>
+        type.GetMethod("Deconstruct") is not null || (!type.IsValueType && type.GetConstructor(Type.EmptyTypes) is null);
 }

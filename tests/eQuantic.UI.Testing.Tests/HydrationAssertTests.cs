@@ -1,3 +1,4 @@
+using eQuantic.UI.Primitives;
 using eQuantic.UI.Testing;
 using FluentAssertions;
 using Microsoft.AspNetCore.Hosting;
@@ -45,8 +46,9 @@ public class HydrationAssertTests(HydrationSiteFactory site) : IClassFixture<Hyd
     {
         var failure = await Fails(() => HydrationAssert.PageAsync(site, "/icon"));
 
-        failure.Report.Errors.Should().Contain(error => error.Contains("Icon size 22", StringComparison.Ordinal));
-        failure.Message.Should().Contain("the page reported an error").And.Contain("Icon size 22");
+        const string refusal = "An icon's size is a finite number of dp above zero.";
+        failure.Report.Errors.Should().Contain(error => error.Contains(refusal, StringComparison.Ordinal));
+        failure.Message.Should().Contain("the page reported an error").And.Contain(refusal);
     }
 
     [Fact]
@@ -84,6 +86,23 @@ public class HydrationAssertTests(HydrationSiteFactory site) : IClassFixture<Hyd
         report.Address.Should().EndWith("/catalogue");
         report.Page.Should().Be("CataloguePage");
         report.RoutedPage.Should().Be("CataloguePage");
+    }
+
+    /// <summary>
+    /// A page that matches patterns draws in the browser what .NET drew on the server (#1131), and it alone fetches the
+    /// regular expressions' twin.
+    /// </summary>
+    [Fact]
+    public async Task APageThatMatchesPatterns_HydratesAsTheServerDrewIt_AndAloneFetchesTheTwin()
+    {
+        var report = await HydrationAssert.PageAsync(site, "/patterns");
+
+        report.Differences.Should().BeEmpty();
+        using var client = site.CreateClient();
+        var served = await client.GetStringAsync("/patterns");
+        served.Should().Contain("Host: Equantic-UI").And.Contain("Swapped: Smith, John").And.Contain("Refused: Invalid pattern");
+        served.Should().Contain("/regex.js", "the page's document preloads the twin's module");
+        (await client.GetStringAsync("/")).Should().NotContain("/regex.js", "a page with no pattern downloads none of it");
     }
 
     /// <summary>
@@ -129,6 +148,29 @@ public class HydrationAssertTests(HydrationSiteFactory site) : IClassFixture<Hyd
 
         report.Passed.Should().BeTrue(report.ToString());
         report.Page.Should().Be("BrandedPage");
+        report.Hydrated.Should().BeTrue();
+        report.Differences.Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// A page with a section on another spacing grid hydrates as the server drew it (#2448): the section and the one nested
+    /// in it each carry the space scope on both sides, and what stands outside carries none. The computed pixels are
+    /// <c>tests/e2e/tests/space-scope.spec.ts</c>'s, which no CI job runs; this holds the markup both producers agree on.
+    /// </summary>
+    [Fact]
+    public async Task APageWithSectionsOnOtherSpacingGrids_Hydrates_WithTheirScopes()
+    {
+        using (var client = site.CreateClient())
+        {
+            var page = await client.GetStringAsync("/spacing");
+            System.Text.RegularExpressions.Regex.Matches(page, "eq-space-scope").Should().HaveCount(2,
+                "the section and the one nested in it each declare their scale on their own element");
+        }
+
+        var report = await HydrationAssert.PageAsync(site, "/spacing");
+
+        report.Passed.Should().BeTrue(report.ToString());
+        report.Page.Should().Be("SpacingPage");
         report.Hydrated.Should().BeTrue();
         report.Differences.Should().BeEmpty();
     }
@@ -233,6 +275,60 @@ public class HydrationAssertTests(HydrationSiteFactory site) : IClassFixture<Hyd
         report.Errors.Should().BeEmpty("a browser keeps a Secure __Host- cookie on the loopback and sends it to the server actions");
     }
 
+    /// <summary>
+    /// A page that keeps the navigator in a field starts, and its navigator is the browser's own: it is in no data the
+    /// page sends, where the server's arrived and the page was replaced with the message of one that failed (#2771).
+    /// </summary>
+    [Fact]
+    public async Task APageThatKeepsItsNavigator_Hydrates()
+    {
+        var report = await HydrationAssert.PageAsync(site, "/hands");
+
+        report.Passed.Should().BeTrue(report.ToString());
+        report.Page.Should().Be("HandsPage");
+        report.Errors.Should().BeEmpty("the navigator the page kept stands at the page");
+    }
+
+    /// <summary>The example the wiki gives: what the prefetch loaded is in the form's field in the HTML and once the page
+    /// started, though the form itself is each side's own.</summary>
+    [Fact]
+    public async Task AFormFilledFromWhatThePageLoaded_HoldsItOnBothSides()
+    {
+        using var client = site.CreateClient();
+        var served = await client.GetStringAsync("/profile");
+
+        var report = await HydrationAssert.PageAsync(site, "/profile");
+
+        served.Should().Contain("value=\"Ada\"");
+        report.Passed.Should().BeTrue(report.ToString());
+        report.Html.Should().Contain("value=\"Ada\"");
+    }
+
+    /// <summary>
+    /// A page that holds a focus node, a sheet, an editor, a form with a rule or an object of the app's beside what its
+    /// prefetch loads starts, and what it holds works: each page uses its own once mounted, and throws when it is not whole
+    /// (#2922). An object of the app's crosses, and the browser draws the owner the server loaded.
+    /// </summary>
+    [Theory]
+    [InlineData("/search", "SearchPage", "The keyboard is on Lisbon.", "_field", "_scope", "_results")]
+    [InlineData("/ledger", "LedgerPage", "Ledger", "_sheet")]
+    [InlineData("/snippet", "SnippetPage", "2 lines", "_code")]
+    [InlineData("/sign-in", "SignInPage", "Email", "_form")]
+    [InlineData("/basket", "BasketPage", "Ada has 0, 0 added here.")]
+    public async Task WhatAPageWorksWith_IsTheBrowsersOwnAndWorks(string path, string page, string shown, params string[] held)
+    {
+        using var client = site.CreateClient();
+        var served = await client.GetStringAsync(path);
+
+        var report = await HydrationAssert.PageAsync(site, path);
+
+        report.Passed.Should().BeTrue(report.ToString());
+        report.Page.Should().Be(page);
+        report.Errors.Should().BeEmpty("the page uses what it holds once it is mounted");
+        report.Html.Should().Contain(shown);
+        foreach (var member in held) served.Should().NotContain($"\"{member}\"", "the server's own says nothing to the browser");
+    }
+
     /// <summary>The same page without its cookie fails, so a row of a page drawn for a cookie cannot pass vacuously.</summary>
     [Fact]
     public async Task APageDrawnForACookie_FailsWithout()
@@ -279,5 +375,68 @@ public class HydrationAssertTests(HydrationSiteFactory site) : IClassFixture<Hyd
         failure.Report.Errors.Should().BeEmpty();
         failure.Report.RoutedPage.Should().Be("PromoPage");
         failure.Message.Should().Contain("the browser's router chose PromoPage");
+    }
+
+    /// <summary>
+    /// A page that composes by the person's request for less motion, under a browser that asks for it (#499): the
+    /// server drew it moving, hydration adopts that markup as it is, and the page then rests, its animated value at
+    /// its target.
+    /// </summary>
+    [Fact]
+    public async Task UnderABrowserThatAsksForLessMotion_APageHydratesAsServed_ThenRests()
+    {
+        var report = await HydrationAssert.PageAsync(site, "/motion", new HydrationOptions { ReducedMotion = true });
+
+        report.Passed.Should().BeTrue(report.ToString());
+        report.Hydrated.Should().BeTrue();
+        report.Differences.Should().BeEmpty();
+        report.Html.Should().Contain("Resting").And.Contain("value 1.00").And.NotContain("Moving");
+    }
+
+    /// <summary>The same page under a browser with no preference keeps moving as the server drew it.</summary>
+    [Fact]
+    public async Task UnderABrowserWithNoPreference_APageKeepsMoving()
+    {
+        var report = await HydrationAssert.PageAsync(site, "/motion");
+
+        report.Passed.Should().BeTrue(report.ToString());
+        report.Html.Should().Contain("Moving").And.NotContain("Resting").And.NotContain("value 1.00");
+    }
+
+    /// <summary>
+    /// A browser on a dark system (#2613): the server drew the page light, since nobody chose a mode and it cannot know
+    /// the system's, hydration adopts that markup as it is, and what shows the mode then says dark.
+    /// </summary>
+    [Fact]
+    public async Task OnADarkSystem_APageHydratesAsServed_ThenShowsTheModeItIsDrawnIn()
+    {
+        var report = await HydrationAssert.PageAsync(site, "/mode", new HydrationOptions { SystemMode = ThemeMode.Dark });
+
+        report.Passed.Should().BeTrue(report.ToString());
+        report.Hydrated.Should().BeTrue();
+        report.Differences.Should().BeEmpty();
+        report.Html.Should().Contain("Drawn dark").And.NotContain("Drawn light");
+    }
+
+    [Fact]
+    public async Task OnALightSystem_ThatPageStaysAsServed()
+    {
+        var report = await HydrationAssert.PageAsync(site, "/mode");
+
+        report.Passed.Should().BeTrue(report.ToString());
+        report.Html.Should().Contain("Drawn light").And.NotContain("Drawn dark");
+    }
+
+    /// <summary>The mode the visitor chose is what the server drew, so a system in the other one moves nothing.</summary>
+    [Fact]
+    public async Task ARememberedChoice_IsNotMovedByTheSystem()
+    {
+        var report = await HydrationAssert.PageAsync(site, "/mode", new HydrationOptions
+        {
+            SystemMode = ThemeMode.Dark, Cookies = new Dictionary<string, string> { ["eq-theme"] = "light" },
+        });
+
+        report.Passed.Should().BeTrue(report.ToString());
+        report.Html.Should().Contain("Drawn light").And.NotContain("Drawn dark");
     }
 }

@@ -27,7 +27,7 @@ public class ProgressRangeSemanticsTests
 {
     private static IReadOnlyList<SemanticNode> Describe(VisualNode node)
     {
-        var host = new PhotonHost(node, PhotonTheme.Instance, ThemeMode.Light, 400, 300);
+        var host = new PhotonHost(node, PhotonTheme.Instance, TestSettings.Light, 400, 300);
         host.RenderFrame(new DisplayListBuilder());
         return host.Semantics();
     }

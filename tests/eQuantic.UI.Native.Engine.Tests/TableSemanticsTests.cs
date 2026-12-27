@@ -33,7 +33,7 @@ public class TableSemanticsTests
             Selected = (row, column) => column == 2 && row >= 2 && row <= 4,
             Current = new TableRange(3, 2),
         };
-        var host = new PhotonHost(table, PhotonTheme.Instance, ThemeMode.Light, 900, 600) { SmoothScroll = false };
+        var host = new PhotonHost(table, PhotonTheme.Instance, TestSettings.Light, 900, 600) { SmoothScroll = false };
         host.RenderFrame(new DisplayListBuilder(), 0);
         host.RenderFrame(new DisplayListBuilder(), 16);
         return host;
@@ -72,7 +72,7 @@ public class TableSemanticsTests
             Label = "Ledger",
             Role = TableRole.Table,
         };
-        var host = new PhotonHost(table, PhotonTheme.Instance, ThemeMode.Light, 900, 600) { SmoothScroll = false };
+        var host = new PhotonHost(table, PhotonTheme.Instance, TestSettings.Light, 900, 600) { SmoothScroll = false };
         host.RenderFrame(new DisplayListBuilder(), 0);
         host.RenderFrame(new DisplayListBuilder(), 16);
 
@@ -95,7 +95,7 @@ public class TableSemanticsTests
                 : TableCellRole.Cell,
             Selected = (row, column) => column == 2 || row == 2,
         };
-        var host = new PhotonHost(table, PhotonTheme.Instance, ThemeMode.Light, 900, 600) { SmoothScroll = false };
+        var host = new PhotonHost(table, PhotonTheme.Instance, TestSettings.Light, 900, 600) { SmoothScroll = false };
         host.RenderFrame(new DisplayListBuilder(), 0);
         host.RenderFrame(new DisplayListBuilder(), 16);
 
@@ -129,7 +129,7 @@ public class TableSemanticsTests
                 TableViewCell(1, 0, new Text("Q1", TypeRole.BodyM), rows: 2),
                 TableViewCell(1, 1, new Text("14,02", TypeRole.BodyM)),
             ]);
-        var host = new PhotonHost(table, PhotonTheme.Instance, ThemeMode.Light, 900, 600) { SmoothScroll = false };
+        var host = new PhotonHost(table, PhotonTheme.Instance, TestSettings.Light, 900, 600) { SmoothScroll = false };
         host.RenderFrame(new DisplayListBuilder(), 0);
 
         host.Semantics().Single(node => node.Role == SemanticRole.Table).Extent

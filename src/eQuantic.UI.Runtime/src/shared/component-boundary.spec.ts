@@ -1,4 +1,5 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
+import { ColorToken } from './value-types';
 import type { ColorTokenValue, VisualNodeValue } from './nodes';
 import { lowerVisualNode } from './lowering';
 import { StatelessComponent } from '../core/component';
@@ -11,10 +12,7 @@ import { StatelessComponent } from '../core/component';
  * the screen ceased to exist.
  */
 
-const textPrimary: ColorTokenValue = {
-  light: { r: 0x17, g: 0x1b, b: 0x21, a: 255 },
-  dark: { r: 0xf2, g: 0xf4, b: 0xf7, a: 255 },
-};
+const textPrimary: ColorTokenValue = new ColorToken({ r: 0x17, g: 0x1b, b: 0x21, a: 255 }, { r: 0xf2, g: 0xf4, b: 0xf7, a: 255 });
 const ctx = { textPrimary };
 
 /**

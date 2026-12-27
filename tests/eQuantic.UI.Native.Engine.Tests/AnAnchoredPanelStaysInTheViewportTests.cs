@@ -23,7 +23,7 @@ public class AnAnchoredPanelStaysInTheViewportTests
     {
         var page = new Box(new BoxStyle { Width = SizeValue.Fill, Padding = EdgeInsets.All(16) },
             new DatePicker(new DateOnly(2026, 11, 27), _ => { }, title: "Delivery"));
-        var host = new PhotonHost(page, Theme, ThemeMode.Light, width, 900);
+        var host = new PhotonHost(page, Theme, TestSettings.Light, width, 900);
         host.RenderFrame(new DisplayListBuilder());
         var opener = host.Semantics().Single(node => node.Expanded is not null);
         host.Activate(opener.Id).Should().BeTrue();
@@ -65,13 +65,11 @@ public class AnAnchoredPanelStaysInTheViewportTests
     public void AnAnchoredPanelPastAnEdge_ComesBackInside(float panelWidth, float viewport, float expectedStart)
     {
         var anchored = new Anchored(new Box(new BoxStyle { Width = 40, Height = 40 }),
-            new Box(new BoxStyle { Width = panelWidth, Height = 120 }))
-        {
-            Open = true,
-            Placement = AnchorPlacement.BottomEnd,
-        };
+            new Box(new BoxStyle { Width = panelWidth, Height = 120 }),
+            open: true,
+            placement: AnchorPlacement.BottomEnd);
         var host = new PhotonHost(new Box(new BoxStyle { Width = SizeValue.Fill, Padding = EdgeInsets.All(16) }, anchored),
-            Theme, ThemeMode.Light, viewport, 600);
+            Theme, TestSettings.Light, viewport, 600);
         host.RenderFrame(new DisplayListBuilder());
         host.RenderFrame(new DisplayListBuilder(), 16);
 
@@ -86,13 +84,11 @@ public class AnAnchoredPanelStaysInTheViewportTests
         const float viewport = 360;
         var row = new Row { Width = SizeValue.Fill };
         row.Add(new Flexible(new Text("Field", TypeRole.BodyM), 1));
-        row.Add(new Anchored(new Box(new BoxStyle { Width = 40, Height = 40 }), new Box(new BoxStyle { Width = 300, Height = 120 }))
-        {
-            Open = true,
-            Placement = AnchorPlacement.BottomStart,
-        });
+        row.Add(new Anchored(new Box(new BoxStyle { Width = 40, Height = 40 }), new Box(new BoxStyle { Width = 300, Height = 120 }),
+            open: true,
+            placement: AnchorPlacement.BottomStart));
         var host = new PhotonHost(new Box(new BoxStyle { Width = SizeValue.Fill, Padding = EdgeInsets.All(16) }, row),
-            Theme, ThemeMode.Light, viewport, 600);
+            Theme, TestSettings.Light, viewport, 600);
         host.RenderFrame(new DisplayListBuilder());
         host.RenderFrame(new DisplayListBuilder(), 16);
 

@@ -47,7 +47,7 @@ public class ABoxHandsItsLookDownTests
     private static TextMeasurement Measured(VisualNode root) => Node<Text>(Laid(root)).Text!;
 
     private static RealizeResult Realize(VisualNode root, DisplayListBuilder builder) =>
-        PhotonRealizer.Realize(root, 400, 400, Theme, ThemeMode.Light, ContrastLevel.Standard, builder);
+        PhotonRealizer.Realize(root, 400, 400, Theme, TestSettings.Light, builder);
 
     /// <summary>The placeholder bars a frame with no text service draws, one per line, top to bottom.</summary>
     private static List<Rect> Bars(VisualNode root)
@@ -106,7 +106,7 @@ public class ABoxHandsItsLookDownTests
     [Fact]
     public void ATextThatNamesItsOwnRole_KeepsThatRolesTypeWhole()
     {
-        var look = new ContentStyle { Role = TypeRole.Label, Type = TypeStyle.OfSize(30, FontWeight.SemiBold) };
+        var look = new ContentStyle { Role = TypeRole.Label, Type = TypeStyle.OfSize(30, FontWeight.SemiBold, 0f, TypeScaling.Platform) };
 
         var own = Measured(Within(look, new Text("Note", TypeRole.Caption)));
         var caption = Measured(Within(null, new Text("Note", TypeRole.Caption)));

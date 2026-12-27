@@ -44,7 +44,7 @@ public class AdjustableArrowsTests
     /// <summary>What the arrow does on Photon: Tab reaches the adjustable's one stop, and the key goes to the host.</summary>
     private static void PressOnPhoton(VisualNode node, string key)
     {
-        var host = new PhotonHost(node, PhotonTheme.Instance, ThemeMode.Light, 480, 320);
+        var host = new PhotonHost(node, PhotonTheme.Instance, TestSettings.Light, 480, 320);
         host.RenderFrame(new DisplayListBuilder());
         host.KeyDown("Tab").Should().BeTrue("the group is one stop Tab reaches");
         host.RenderFrame(new DisplayListBuilder());

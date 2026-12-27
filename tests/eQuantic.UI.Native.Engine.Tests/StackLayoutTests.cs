@@ -270,13 +270,13 @@ public class StackLayoutTests
     public void BadgeOverlay_Golden()
     {
         var stack = new Stack();
-        stack.Add(new Avatar("AB", SizeVariant.XLarge, name: "Ana Beatriz") { Status = PresenceStatus.Online });
-        stack.Add(new Positioned(new Badge(3) { Ring = true }, top: -4, end: -4));
+        stack.Add(new Avatar("AB", SizeVariant.XLarge, name: "Ana Beatriz", status: PresenceStatus.Online));
+        stack.Add(new Positioned(new Badge(3, ring: true), top: -4, end: -4));
 
         var root = new Primitives.Box(new BoxStyle { Padding = EdgeInsets.All(Space.S4) }, stack);
         using var backend = new ReferenceBackend();
         using var surface = backend.CreateSurface(96, 96);
-        var host = new PhotonHost(root, PhotonTheme.Instance, ThemeMode.Dark, 96, 96);
+        var host = new PhotonHost(root, PhotonTheme.Instance, TestSettings.Dark, 96, 96);
         var builder = new DisplayListBuilder();
         host.RenderFrame(builder);
         backend.Render(builder.Build(), surface);

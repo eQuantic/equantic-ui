@@ -61,7 +61,7 @@ public class PressedFillPlacementTests
     private static (DisplayList Frame, LayoutNode Root) Draw(VisualNode node)
     {
         var builder = new DisplayListBuilder();
-        var result = PhotonRealizer.Realize(node, 400, 400, Theme, ThemeMode.Light, ContrastLevel.Standard, builder);
+        var result = PhotonRealizer.Realize(node, 400, 400, Theme, TestSettings.Light, builder);
         return (builder.Build(), result.Root);
     }
 
@@ -142,7 +142,7 @@ public class PressedFillPlacementTests
         var expected = Painted(pictured, c.Fill)
             .Where(r => target.Contains(new Point(r.X + r.Width / 2, r.Y + r.Height / 2))).ToList();
 
-        var host = new PhotonHost(c.Build(), Theme, ThemeMode.Light, 400, 400);
+        var host = new PhotonHost(c.Build(), Theme, TestSettings.Light, 400, 400);
         Frame(host);
         host.PressDown(target.X + target.Width / 2, target.Y + target.Height / 2);
         var held = Painted(Frame(host), c.Fill)
@@ -158,7 +158,7 @@ public class PressedFillPlacementTests
     public void APressedSelectedRow_KeepsItsSelection()
     {
         var (pressed, _) = Draw(new Simulated(SimulatedState.Pressed,
-            new ListItem("Wallet", onPressed: () => { }) { Selected = true }));
+            new ListItem("Wallet", onPressed: () => { }, selected: true)));
 
         Painted(pressed, Primary.Subtle).Should().NotBeEmpty("the selected row keeps its fill pressed");
         Painted(pressed, Theme.SurfaceSubtle).Should().BeEmpty("and is not washed to the press's");

@@ -72,7 +72,7 @@ time, and never the runtime another target writes.
 
 #### Scenario: The compiler off
 
-- **WHEN** an app turns `EnableEQuanticUICompilation` off
+- **WHEN** an app turns `EqEnableCompilation` off
 - **THEN** the folder is not excluded, and its files are Content as any file under wwwroot is
 
 #### Scenario: A save that changes one module

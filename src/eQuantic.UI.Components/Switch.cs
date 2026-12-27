@@ -1,3 +1,4 @@
+using System;
 using eQuantic.UI.Primitives;
 
 namespace eQuantic.UI.Components;
@@ -74,13 +75,11 @@ public sealed class Switch : StatelessComponent
         });
 
         // The thumb travels the track's slack: the width, less the thumb, less both insets.
-        VisualNode draggableThumb = Disabled ? thumb : new Draggable(thumb, offset => Release(offset, travel))
-        {
-            Axis = DragAxis.Horizontal,
+        VisualNode draggableThumb = Disabled ? thumb : new Draggable(thumb, offset => Release(offset, travel),
+            axis: DragAxis.Horizontal,
             // Signed by state, so the thumb never drags off the end it is already resting against.
-            Min = On ? -travel : 0,
-            Max = On ? 0 : travel,
-        };
+            min: On ? -travel : 0,
+            max: On ? 0 : travel);
 
         var stack = new Stack();
         stack.Add(track);
@@ -91,13 +90,11 @@ public sealed class Switch : StatelessComponent
         // The STATE goes in aria-checked (role: switch), never in the name — "On, switch" said the
         // same thing twice, and the name changing with the state read as a different control. What
         // remains for the name is what the switch IS FOR, which only the caller knows.
-        return new Pressable(stack, Disabled ? null : OnChanged)
-        {
-            Disabled = Disabled,
-            Role = PressableRole.Switch,
-            Selected = On,
-            Label = Label,
-        };
+        return new Pressable(stack, Disabled ? null : OnChanged,
+            disabled: Disabled,
+            role: PressableRole.Switch,
+            selected: On,
+            label: Label);
     }
 
     /// <summary>Past half the slack the switch flips; short of it the thumb returns and nothing

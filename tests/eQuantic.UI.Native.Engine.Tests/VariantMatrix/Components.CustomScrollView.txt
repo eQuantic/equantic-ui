@@ -1,6 +1,6 @@
 ## Comfortable
 ### web
-<div class="eq-18plna0 eq-1brn4xe eq-1gudvpj eq-1k83940 eq-5ew4ww eq-81tj3u eq-g7fowl eq-jzi5e5">
+<div class="eq-18plna0 eq-1brn4xe eq-1gudvpj eq-1k83940 eq-5ew4ww eq-81tj3u eq-g7fowl eq-jzi5e5" tabindex="0">
 <div class="eq-box eq-11yg588 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-11yg588 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-5ew4ww eq-akjizx eq-bo3n4y eq-cl6mtg">
@@ -73,7 +73,7 @@ CustomScrollView 0 0 480x240
 
 ## Compact
 ### web
-<div class="eq-18plna0 eq-1brn4xe eq-1gudvpj eq-1k83940 eq-5ew4ww eq-81tj3u eq-g7fowl eq-jzi5e5">
+<div class="eq-18plna0 eq-1brn4xe eq-1gudvpj eq-1k83940 eq-5ew4ww eq-81tj3u eq-g7fowl eq-jzi5e5" tabindex="0">
 <div class="eq-box eq-11yg588 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-11yg588 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-5ew4ww eq-akjizx eq-bo3n4y eq-cl6mtg">

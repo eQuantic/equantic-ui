@@ -17,7 +17,7 @@ public class S7ZOrderTests
         stack.Add(new Positioned(Marker(0x10), top: 0));                  // z 0 → paints first
         stack.Add(new Positioned(Marker(0x20), top: 0) { Layer = 1 });
 
-        var host = new PhotonHost(stack, PhotonTheme.Instance, ThemeMode.Light, 100, 100);
+        var host = new PhotonHost(stack, PhotonTheme.Instance, TestSettings.Light, 100, 100);
         var builder = new DisplayListBuilder();
         host.RenderFrame(builder);
 

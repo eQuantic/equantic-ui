@@ -18,7 +18,10 @@ Among the children of a `Row`, a `Column`, a `Stack`, a `Grid` and a `Navigable`
 SHALL be matched by its key wherever it moves, and a child without one by its index. A child no old
 child can be, because none held its key or the one that held it is of another type, SHALL be made
 without being compared with each old child (unless a key repeats among them), so replacing every
-member of a list SHALL cost what building the list and letting the old one go cost.
+member of a list SHALL cost what building the list and letting the old one go cost. The owner SHALL
+count every comparison it makes of an old node with a new one (`BuildOwner.Comparisons`), so the
+matching's part of that cost, the pass over the old children that a key spares, is read as a number
+of comparisons, the same on a quiet machine and a loaded one.
 
 #### Scenario: A parent rebuilds
 
@@ -47,10 +50,11 @@ member of a list SHALL cost what building the list and letting the old one go co
 
 #### Scenario: Every member of a long list replaced
 
-- **WHEN** a column of 10,000 text cells keyed `a0` to `a9999` rebuilds with text cells keyed `b0` to
-  `b9999`, or with rows keyed `a0` to `a9999`
-- **THEN** the rebuild costs less than twenty times what the first build of the column cost, on .NET
-  and on the transpiled engine
+- **WHEN** a column of 2,000 text cells keyed `a0` to `a1999` rebuilds with text cells keyed `b0` to
+  `b1999`, or with rows keyed `a0` to `a1999`
+- **THEN** the owner's count of comparisons grows by at most 2,001, the column with the column it
+  replaces and each new member with the one old member its key names, and by at least 1, or 2,001
+  when the keys are kept, on .NET and on the transpiled engine
 
 #### Scenario: The type at a position changes
 
@@ -161,6 +165,8 @@ and a layer that is not realized in a frame (an overlay closed with motion, a pa
 longer hovered) SHALL unmount what it holds. A frame whose realizer drew only parts of the tree
 (`BuildOwner.DrewOnly`) SHALL judge only the layers inside those parts: a layer outside them SHALL keep
 what it holds, and a frame whose realizer says nothing SHALL have drawn the whole tree.
+A frame SHALL end at `BuildOwner.EndFrame`: what is shown after it, with no build of the tree between, SHALL belong to
+the next one.
 `BuildOwner.WaitsForALayer` SHALL answer whether a marked position waits for its layer to be shown.
 
 #### Scenario: A menu closes
@@ -191,6 +197,12 @@ what it holds, and a frame whose realizer says nothing SHALL have drawn the whol
 - **WHEN** a Photon host draws two frames after a `SetState` outside an open overlay and an open
   anchored panel, then one after a `SetState` inside the overlay
 - **THEN** neither layer's component unmounts, and the one inside the overlay builds in the third frame
+
+#### Scenario: A part drawn again with no build
+
+- **WHEN** a component's part of the tree is drawn again after a frame ended, with no build, showing its open overlay, and
+  then once more without showing it
+- **THEN** what the overlay holds stays after the first, and unmounts at the end of the second
 
 ### Requirement: A position keeps its node's state
 
@@ -550,9 +562,11 @@ build that the value's change caused.
 ### Requirement: A position's context reads the frame and the tree
 
 A component built through an element SHALL build with a context of its position. It SHALL read the
-frame's theme, density and type scale from its owner, and a frame that hands a different one SHALL
-build again the components that read it and no other. It SHALL answer `InFlow` from whether an `InFlow`
-is above its position. A context made with no position SHALL answer `DependOn` and `Find` with null.
+frame's theme, density, type scale and request for less motion from its owner, and a frame that
+hands a different one SHALL build again the components that read a value of the frame and no other.
+It SHALL read the app's mode and the route from the same frame, each with readers of its own.
+It SHALL answer `InFlow` from whether an `InFlow` is above its position. A context made with no
+position SHALL answer `DependOn` and `Find` with null.
 
 #### Scenario: The density changes
 
@@ -560,10 +574,23 @@ is above its position. A context made with no position SHALL answer `DependOn` a
 - **THEN** the component that read the density builds again, and a component that read nothing of the
   frame does not
 
+#### Scenario: The request for less motion changes
+
+- **WHEN** a frame hands the other answer for less motion
+- **THEN** the component that read `ReducedMotion` builds again and reads the new answer, a stateful
+  one hears `OnDependenciesChanged` first, and a component that read nothing of the frame does not
+  build
+
 #### Scenario: InFlow
 
 - **WHEN** one component stands under an `InFlow` and another beside it
 - **THEN** the first answers true, the second false, and no ambient channel is armed
+
+#### Scenario: The app's mode changes
+
+- **WHEN** a frame hands the other mode
+- **THEN** the component that read `AppMode` builds again, a stateful one hears `OnDependenciesChanged` first, and a
+  component that read the theme, the density, the type scale, less motion or the route does not build
 
 ### Requirement: A component navigates the host of its tree
 
@@ -795,7 +822,10 @@ SHALL leave the tree with it. This covers a scroll view's applied offset, its la
 last reported viewport and its observer; a table viewport's last report; an `InView`'s observer and last
 report; a filling canvas's observer; and a code surface's last revealed version. A node that takes a
 position another node held SHALL start with its own state, even when the reconciler draws it on the
-other node's DOM element. A node that keeps its position across a render SHALL keep its state.
+other node's DOM element. A node that keeps its position across a render SHALL keep its state. A heading whose level
+changes is written as another element, and SHALL keep what it holds: the elements in it move into the new one and are
+updated there, as in a heading that kept its level. So the focus a person had in it stays where it was, without
+scrolling to it, and a modal layer opened from an element in it gives the focus back to that element.
 
 #### Scenario: A scroll view at another's place on the same DOM element
 
@@ -818,6 +848,19 @@ other node's DOM element. A node that keeps its position across a render SHALL k
 
 - **WHEN** a scroll view that reports its viewport leaves the tree
 - **THEN** the observer watching its element is disconnected
+
+#### Scenario: A title goes one level under with the focus in it
+
+- **WHEN** the focus is on a link in the title of an open item, and the list beside it takes a title, so the open item's
+  goes from an `h1` to an `h2`
+- **THEN** the link in the `h2` is the element it was and has the focus, and nothing scrolled
+- **AND** a title with another key is another title, which takes no focus
+
+#### Scenario: A dialog opened from a title that goes one level under
+
+- **WHEN** a dialog opens while the focus is on a link in the open item's title, the list loads its title and its rows
+  behind it, and the dialog closes
+- **THEN** the link has the focus again, and not the row now at its place
 
 #### Scenario: A code surface at another's place
 
@@ -859,9 +902,12 @@ In the browser, a render that only the page's element owners asked for (a nested
 SHALL lower only the components that built, each with what it was lowered with and with what its parents did
 to its root done again, and SHALL patch only the DOM those components drew. The DOM it leaves SHALL be the DOM
 a whole-page lowering leaves. A component whose lowering a parent read or walked into SHALL be lowered with the
-nearest component above it that nothing reached into, and the page SHALL lower whole when none is left. The
-shortcuts the components lowered declared SHALL replace the ones they declared before, and every other
-binding SHALL stay.
+nearest component above it that nothing reached into, and the page SHALL lower whole when none is left, or when a
+component lowered alone leaves another label or another control to be named to what stands above it. What a
+parent writes on the component's root by a rule that reads that root alone (only where it says nothing itself, or
+in the place of what it says) SHALL be decided again on the new root, in its place among what the other parents did,
+and SHALL NOT take the component out of what is lowered alone. The shortcuts the components lowered declared SHALL replace the ones they declared before,
+and every other binding SHALL stay.
 
 #### Scenario: One component changes its state
 
@@ -889,6 +935,41 @@ binding SHALL stay.
 
 - **WHEN** a page declares a shortcut beside a counter, and the counter changes its state
 - **THEN** one component is lowered and the shortcut is still live
+
+#### Scenario: A field that appears beside a label
+
+- **WHEN** a component beside a label changes its state and draws a text field for the first time
+- **THEN** the field is named by the label
+
+#### Scenario: The component's own direction goes inside a section
+
+- **WHEN** a component inside `Directionality(RightToLeft, …)` whose root said `dir="ltr"` changes its state and says no
+  direction any more
+- **THEN** one component is lowered, its element says `dir="rtl"`, and the DOM is the DOM a whole lowering leaves
+
+#### Scenario: The component gains a direction of its own inside a section
+
+- **WHEN** a component inside `Directionality(RightToLeft, …)` that said no direction changes its state and reads left to
+  right in a subtree of its own at its root
+- **THEN** one component is lowered, and its element says `dir="ltr"`
+
+#### Scenario: A sorted item stops being a button
+
+- **WHEN** a component that is the child of a `SortableItem` or of a `DragItem` changes its state, and its root goes from a
+  pressable to a row
+- **THEN** one component is lowered, and its element is a Tab stop and takes the pointer, with no class that lets the
+  pointer through
+
+#### Scenario: A sorted item that is bookmarked
+
+- **WHEN** a component that is the child of a `SortableItem` with a `Bookmark` changes its state
+- **THEN** one component is lowered, and the DOM is the DOM a whole lowering leaves, the order of its classes included
+
+#### Scenario: What a named list holds says its own role
+
+- **WHEN** a component that is the child of a `Sortable` or of a `DropZone` with a label changes its state, and its root
+  gains a role, or loses the one it had
+- **THEN** one component is lowered, and its element carries its own role, or is the group the label names
 
 ### Requirement: A tree's error boundary is its own
 
@@ -1010,3 +1091,28 @@ already run eight renders.
 - **WHEN** a component asks for another build in a microtask after each of its renders
 - **THEN** the task runs more than one render and at most eight, and the rest wait for animation frames, each frame
   running at most eight
+
+### Requirement: What leaves its section in the browser keeps what the section says
+
+The browser draws two things outside the place they stand in, under the document's body: a layer that plays its exit,
+and the copy of a carried item. Each SHALL keep what the sections above its place say until it is gone: the reading
+direction, as the `dir` attribute, so a glyph turned by the direction and a shift across follow it too, the faces, the
+ink and the steps of the spacing scale. They SHALL be read before the layer leaves its place.
+
+#### Scenario: A dialog closes inside a section that reads right to left
+
+- **WHEN** a dialog inside `Directionality(RightToLeft, …)`, on a page that reads left to right, closes and plays its exit
+- **THEN** the layer that plays it says `dir="rtl"`, and it is drawn in the section's faces, ink and spacing until it is
+  removed
+
+#### Scenario: An item is carried inside a section that reads right to left
+
+- **WHEN** an item of a sortable list inside `Directionality(RightToLeft, …)` is picked up by a pointer
+- **THEN** the copy that follows the pointer says `dir="rtl"`, and a glyph in it that turns with the direction points as
+  it did in the item
+
+#### Scenario: An item is carried inside markup that leaves its direction to the browser
+
+- **WHEN** an item inside an `HtmlElement` whose `Dir` is `auto`, and whose text reads right to left, is picked up by a
+  pointer
+- **THEN** the copy that follows the pointer is laid out right to left

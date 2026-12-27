@@ -5,19 +5,21 @@
 #   scripts/commit-proof.sh --self-test      prove every path against a stub of gh
 #
 # A release's tag points at a commit main already holds, and the CI has already run on it: in the
-# merge queue, whose run of a group is the commit main fast-forwards to, and in main's push run. Both
-# run `test (macos-latest)` and `samples` on macOS. The tag's run asked for them a second time, in the
-# very minutes main's push run asked for its own, and GitHub's macOS arm64 pool gave a runner to
-# neither: 0.2.0-preview.80's tag run (48576014993) published nothing. So on a tag those two jobs run
+# merge queue, whose run of a group is the commit main fast-forwards to, or in main's push run when the
+# queue did not prove the commit (scripts/queue-proof.sh, #2679). Either runs `test (macos-latest)` and
+# `samples` on macOS. The tag's run asked for them again, in the very minutes main's push run asked for
+# its own, and GitHub's macOS arm64 pool gave a runner to neither: 0.2.0-preview.80's tag run
+# (48576014993) published nothing. So on a tag those two jobs run
 # this on Linux instead, with the job's own check name, and pass only when a run of the same commit
 # passed the job of that name.
 #
 # The runs read are the commit's runs of the workflow whose event is a push to main, a merge group, or
 # a run by hand on any ref but this tag, never this run itself: a pull request's run skips the macOS
 # jobs, and a tag's run is a reader like this one. A run by hand on a branch whose head is the commit
-# runs the macOS jobs for real, so it is how a commit whose main run was cancelled by a newer push gets
-# its proof (`gh workflow run ci.yml --ref <that branch>`): rerunning that main run instead would cancel
-# the newer one, since main's runs share one concurrency group. The jobs read are the latest attempt's,
+# runs the macOS jobs for real, so it is how a commit of documents, whose macOS jobs the queue skipped, or
+# one whose main run a newer push replaced, gets its proof (`gh workflow run ci.yml --ref <that branch>`):
+# rerunning that main run instead would take the place of a newer one that waits, since main's runs share
+# one concurrency group. The jobs read are the latest attempt's,
 # so a job a rerun passed counts and the one it replaced does not.
 #
 # While such a run is not completed it waits and reads again. A run that completed without the job
@@ -266,8 +268,17 @@ STUB
   check "a commit with no run on main, in the queue or by hand fails at once" "test (macos-latest)" 1 "" \
     "has no run of ci.yml on main, in the merge queue or by hand"
 
+  # main repeated nothing the queue had proved, so its run skipped the job, and the queue's run, read
+  # after it, is the proof.
+  fixture
+  { run 30 push main completed success 1; run 31 merge_group gh-readonly-queue/main/pr-2617-08c completed success 1; } > "$work/case/runs.1"
+  job skipped samples > "$work/case/jobs-30.1"
+  job success samples > "$work/case/jobs-31.1"
+  check "main's run that repeated nothing leaves the proof to the queue's" samples 0 "" \
+    "'samples' passed in run 31 (merge_group"
+
   # A run by hand on a branch at the commit ran the job on a Mac, and is the proof: the way back for a
-  # commit whose main run a newer push cancelled.
+  # commit whose main run a newer push replaced.
   fixture
   { run 28 push main completed cancelled 1; run 29 workflow_dispatch ci/prove-the-release completed success 1; } > "$work/case/runs.1"
   job cancelled "test (macos-latest)" > "$work/case/jobs-28.1"

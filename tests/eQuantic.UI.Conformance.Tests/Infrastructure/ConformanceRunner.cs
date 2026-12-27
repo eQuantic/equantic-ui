@@ -79,6 +79,16 @@ public static class ConformanceRunner
         expected.Should().NotBe(listed, $".NET now answers `{csharpStatements}` as the browser does, so the row leaves the list: {reason}");
     }
 
+    /// <summary>
+    /// What a block answers in the browser and what it answers on .NET, as JSON, for a test that holds the two to an exact
+    /// value: where the platform's own library may be a digit off, neither side is the other's measure.
+    /// </summary>
+    public static (string Browser, string DotNet) AnswersOf(string csharpStatements, string prelude = "")
+    {
+        var (_, actual, expected) = RunStatements(csharpStatements, prelude);
+        return (actual, expected);
+    }
+
     private static (string JsBlock, string Actual, string Expected) RunStatements(string csharpStatements, string prelude,
         string? culture = null)
     {
@@ -96,9 +106,10 @@ public static class ConformanceRunner
     /// <summary>
     /// The lines that put the browser side in a culture the way boot does for a page the server
     /// rendered in it: the culture installed with the format data the server writes for it
-    /// (<see cref="eQuantic.UI.Web.CultureFormatBridge"/>), imported from the served bundle.
+    /// (<see cref="eQuantic.UI.Web.CultureFormatBridge"/>), imported from the served bundle, and with the
+    /// <paramref name="strings"/> the build wrote for the culture, by catalogue key, when the case reads any.
     /// </summary>
-    public static string CultureInstall(string culture)
+    public static string CultureInstall(string culture, IReadOnlyDictionary<string, string>? strings = null)
     {
         var url = RuntimeJsUrl()
             ?? throw new InvalidOperationException("Could not locate the bundled runtime.js.");
@@ -106,7 +117,7 @@ public static class ConformanceRunner
         var data = eQuantic.UI.Web.CultureFormatBridge.SerializeJson(
             System.Globalization.CultureInfo.GetCultureInfo(culture));
         return $"import {{ installCulture as $installCulture }} from '{url}';\n"
-            + $"$installCulture({name}, {name}, {{}}, {data});\n";
+            + $"$installCulture({name}, {name}, {System.Text.Json.JsonSerializer.Serialize(strings ?? new Dictionary<string, string>())}, {data});\n";
     }
 
     /// <summary>
@@ -465,6 +476,10 @@ public static class ConformanceRunner
         // names the class, which a module imports and this program has to as well.
         used.AddRange(Regex.Matches(js, @"\binstanceof (Decimal|DateTime|DateOnly|TimeOnly|TimeSpan|DateTimeOffset)\b")
             .Select(match => match.Groups[1].Value).Distinct());
+        // A regular expression and what it answers are classes of the runtime's too, in a module of their own a page
+        // imports where it names one (#1131).
+        used.AddRange(Regex.Matches(js, @"(?<![\w$.])Regex(?:Match|Group|Capture|MatchCollection|GroupCollection)?\b")
+            .Select(match => match.Value).Distinct());
         // The `$eq` namespace is a browser global; the standalone harness JS imports it explicitly.
         if (js.Contains("$eq.")) used.Insert(0, "$eq");
         if (used.Count == 0) return string.Empty;

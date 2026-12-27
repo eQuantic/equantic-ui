@@ -7,6 +7,7 @@ import { WebFrame } from './web-frame-node';
 import { ColorToken, CornerRadii, EdgeInsets, SizeValue, WebContent } from './value-types';
 import { Avatar } from './components/Avatar';
 import { ComponentContext } from './photon-context';
+import { hydrate, type HydrationSpec } from '../utils/hydrate';
 
 describe('vocabulary value types', () => {
   it('normalizes raw numbers to fixed sizes (the C# implicit float→SizeValue)', () => {
@@ -139,7 +140,7 @@ describe('transpiled components carry C#’s implicit value-type defaults', () =
   });
 
   it('an explicitly supplied enum value still wins', () => {
-    expect(new Avatar(VisualNode.fromString('AB'), 'small', 'Ana', null, { status: 'online' }).status).toBe('online');
+    expect(new Avatar(VisualNode.fromString('AB'), 'small', 'Ana', null, null, 'online').status).toBe('online');
   });
 
   it('the default keeps the presence dot OFF, matching the SSR tree', () => {
@@ -171,6 +172,22 @@ describe('WebFrame content', () => {
     expect(new WebFrame(WebContent.url('/x'), 'X').content).toEqual(WebContent.url('/x'));
     expect(new WebFrame(WebContent.document('<p>a</p>'), 'A').content.isInline).toBe(true);
   });
+
+  // The C# keeps the text in a private field, which the wire does not write: it writes `Value`, which the twin holds.
+  it('is made again from what the server writes of it', () => {
+    const wire = { value: '<p>a</p>', isInline: true };
+    const content = hydrate(wire, { of: WebContent, members: {} } as unknown as HydrationSpec);
+
+    expect(content).toBeInstanceOf(WebContent);
+    expect(content).toEqual(WebContent.document('<p>a</p>'));
+  });
+
+  // The factory hands every parameter over, the ones a page left out as undefined.
+  it('keeps square corners when its factory was given none', () => {
+    const frame = new WebFrame(WebContent.url('/x'), 'X', { cornerRadius: undefined });
+
+    expect(frame.cornerRadius.isZero).toBe(true);
+  });
 });
 
 // C# twin: Text.PlainContent. A twin a component reads must carry the member, or the transpiled component reads
@@ -178,7 +195,7 @@ describe('WebFrame content', () => {
 describe("a text's plain content", () => {
   it('is its content, or its runs joined when it is built from runs', () => {
     expect(new Text('Billing email').plainContent).toBe('Billing email');
-    const styled = new Text('', null, null, null, { spans: [{ content: 'Billing ' }, { content: 'email' }] as never });
+    const styled = new Text('', null, null, null, null, false, false, null, 0, false, false, [{ content: 'Billing ' }, { content: 'email' }] as never);
     expect(styled.content).toBe('');
     expect(styled.plainContent).toBe('Billing email');
   });

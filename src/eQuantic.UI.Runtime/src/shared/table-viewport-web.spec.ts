@@ -19,6 +19,8 @@ import { TableView } from './components/TableView';
 import fixture from './component-parity.fixture.json';
 import type { HtmlNode } from '../core/types';
 import { rendersOfOnePage } from './test-positions';
+import { settledUnder, type StubbedMotionQuery } from '../utils/test-reduced-motion';
+import { withPatch } from '../eq';
 
 const context = { textPrimary: photonTheme.textPrimary } as LoweringContext;
 
@@ -105,7 +107,7 @@ describe('TableViewport on the web', () => {
     document.body.innerHTML = '';
     // Reduced motion, so a wheel's notch lands at once instead of gliding over frames the spec does
     // not run: the glide itself is the model's, pinned in table-scroll.spec.ts.
-    window.matchMedia = ((query: string) => ({ matches: query.includes('reduce'), media: query })) as never;
+    settledUnder(true);
   });
 
   /** A grid of 28-point rows and 96-point columns, one of each pinned, scrolled to (`across`, `down`), with a
@@ -115,7 +117,7 @@ describe('TableViewport on the web', () => {
     const rows = new UniformTableSpans(1_048_576, 28);
     const columns = new UniformTableSpans(40, 96);
     scroll.arrange(new Size(900, 600), columns.total, rows.total, 96, 28, true);
-    if (across || down) scroll.apply(new TableScrollRequest(1, { offset: new TableOffset(across, down) }), rows, columns, 1, 1);
+    if (across || down) scroll.apply(withPatch(new TableScrollRequest(1), { offset: new TableOffset(across, down) }), rows, columns, 1, 1);
     const node = new TableViewport(rows, columns, scroll, { pinnedRows: 1, pinnedColumns: 1 });
     node.add(new TableViewCell(row, 2, new Box(new BoxStyle({}))));
     const cursor = new TableViewCell(row, 2, new Box(new BoxStyle({})), true);
@@ -315,7 +317,7 @@ describe('TableViewport on the web', () => {
   });
 
   it('reveals a requested row, once per version', () => {
-    const { scroll } = build({ request: new TableScrollRequest(1, { reveal: new TableRange(40, 3) }) });
+    const { scroll } = build({ request: withPatch(new TableScrollRequest(1), { reveal: new TableRange(40, 3) }) });
     expect(scroll.offset.down + scroll.viewport.height).toBe(41 * 28);
   });
 
@@ -407,10 +409,7 @@ describe('TableViewport on the web', () => {
         label: 'grid',
         onScrolled: (offset: { down: number }) => scrolled.push(offset.down),
         marks: [
-          new TableViewCell(0, 0, new Box(new BoxStyle({ borderWidth: 2, borderColor: photonTheme.focusRing })), true, {
-            rows: 2,
-            columns: 2,
-          }),
+          new TableViewCell(0, 0, new Box(new BoxStyle({ borderWidth: 2, borderColor: photonTheme.focusRing })), true, 2, 2),
         ],
       },
     );
@@ -535,7 +534,7 @@ describe('TableViewport on the web', () => {
     });
     for (let row = 0; row < 2; row++)
       for (let column = 0; column < 2; column++)
-        node.add(new TableViewCell(row, column, new Pressable(new Text(`${row}:${column}`), () => {}, { label: `${row}:${column}` })));
+        node.add(new TableViewCell(row, column, new Pressable(new Text(`${row}:${column}`), () => {}, `${row}:${column}`)));
     const view = toDom(lowerVisualNode(node as never, context)) as HTMLElement;
     Object.defineProperty(view, 'clientWidth', { value: 400, configurable: true });
     Object.defineProperty(view, 'clientHeight', { value: 200, configurable: true });
@@ -581,7 +580,7 @@ describe('TableViewport on the web', () => {
     });
     for (let row = 0; row < 2; row++)
       for (let column = 0; column < 2; column++)
-        node.add(new TableViewCell(row, column, new Pressable(new Text(`${row}:${column}`), () => {}, { label: `${row}:${column}` })));
+        node.add(new TableViewCell(row, column, new Pressable(new Text(`${row}:${column}`), () => {}, `${row}:${column}`)));
     const view = toDom(lowerVisualNode(node as never, context)) as HTMLElement;
     Object.defineProperty(view, 'clientWidth', { value: 400, configurable: true });
     Object.defineProperty(view, 'clientHeight', { value: 200, configurable: true });
@@ -643,11 +642,9 @@ describe('A table and a grid on the web (#1081)', () => {
     for (let row = 0; row <= 30; row++)
       for (let column = 0; column <= 12; column++) {
         const cellRole: CellRole = row === 0 ? 'columnHeader' : column === 0 ? 'rowHeader' : 'cell';
-        node.add(new TableViewCell(row, column, new Text(`${row}:${column}`), false, {
-          role: cellRole,
-          selected: column === 2 && row >= 2 && row <= 4,
-          current: column === 2 && row === 3,
-        }));
+        const selected = column === 2 && row >= 2 && row <= 4;
+        const current = column === 2 && row === 3;
+        node.add(new TableViewCell(row, column, new Text(`${row}:${column}`), false, 1, 1, cellRole, selected, current));
       }
     return lowerVisualNode(node as never, context);
   }
@@ -724,9 +721,9 @@ describe('A table and a grid on the web (#1081)', () => {
     const columns = new UniformTableSpans(3, 96);
     scroll.arrange(new Size(900, 600), columns.total, rows.total, 96, 28, true);
     const node = new TableViewport(rows, columns, scroll, { label: 'Ledger', role: 'grid' });
-    node.add(new TableViewCell(0, 1, new Text('A'), false, { role: 'columnHeader', selected: true }));
-    node.add(new TableViewCell(0, 2, new Text('B'), false, { role: 'columnHeader' }));
-    node.add(new TableViewCell(1, 0, new Text('1'), false, { role: 'rowHeader', selected: true }));
+    node.add(new TableViewCell(0, 1, new Text('A'), false, 1, 1, 'columnHeader', true));
+    node.add(new TableViewCell(0, 2, new Text('B'), false, 1, 1, 'columnHeader'));
+    node.add(new TableViewCell(1, 0, new Text('1'), false, 1, 1, 'rowHeader', true));
     const grid = lowerVisualNode(node as never, context);
     expect(cellAt(grid, 0, 1).attributes['aria-selected']).toBe('true');
     expect(cellAt(grid, 0, 2).attributes['aria-selected']).toBeUndefined();
@@ -748,8 +745,8 @@ describe('A table and a grid on the web (#1081)', () => {
     const columns = new UniformTableSpans(4, 96);
     scroll.arrange(new Size(900, 600), columns.total, rows.total, 96, 28, true);
     const node = new TableViewport(rows, columns, scroll, { label: 'Totals', role: 'table' });
-    node.add(new TableViewCell(0, 0, new Text('Quarter'), false, { role: 'columnHeader', columns: 2 }));
-    node.add(new TableViewCell(1, 0, new Text('Q1'), false, { rows: 2 }));
+    node.add(new TableViewCell(0, 0, new Text('Quarter'), false, 1, 2, 'columnHeader'));
+    node.add(new TableViewCell(1, 0, new Text('Q1'), false, 2));
     node.add(new TableViewCell(1, 1, new Text('14,02')));
     const table = lowerVisualNode(node as never, context);
     expect(cellAt(table, 0, 0).attributes['aria-colspan']).toBe('2');
@@ -788,13 +785,12 @@ describe('A gliding mark on the web, glided by the after-pass (#984)', () => {
   const prototype = HTMLElement.prototype as { animate?: unknown };
   const original = prototype.animate;
   let motions: FakeMotion[];
-  let reduce: boolean;
+  let motion: StubbedMotionQuery;
 
   beforeEach(() => {
     document.body.innerHTML = '';
     motions = [];
-    reduce = false;
-    window.matchMedia = ((query: string) => ({ matches: reduce && query.includes('reduce'), media: query })) as never;
+    motion = settledUnder(false);
     prototype.animate = function (keyframes: Keyframe[], options: KeyframeAnimationOptions) {
       const motion: FakeMotion = {
         keyframes,
@@ -866,7 +862,7 @@ describe('A gliding mark on the web, glided by the after-pass (#984)', () => {
   it('never glides a mark the grid scrolls under, though the scroll rebuilt the cells', () => {
     const { pass, scroll, rows, columns } = grid();
     pass(2, 4);
-    scroll.apply(new TableScrollRequest(1, { offset: new TableOffset(96, 28) }), rows, columns, 1, 1);
+    scroll.apply(withPatch(new TableScrollRequest(1), { offset: new TableOffset(96, 28) }), rows, columns, 1, 1);
     pass(2, 4);
     expect(motions).toHaveLength(0);
   });
@@ -874,9 +870,11 @@ describe('A gliding mark on the web, glided by the after-pass (#984)', () => {
   it('stands a mark where it is at once under reduced motion', () => {
     const { pass } = grid();
     pass(2, 2);
-    reduce = true;
+    motion.report(true);
     pass(2, 3);
     expect(motions).toHaveLength(0);
+    // The frame's answer, asked of the browser when the page settled and never again (#499).
+    expect(motion.asked).toBe(1);
   });
 
   it('stops a glide turned off, and turned on again starts it where the mark stands', () => {

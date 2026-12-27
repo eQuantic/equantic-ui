@@ -20,7 +20,7 @@ public class RecentComponentGoldenTests
 
     private static PhotonHost Host(UiComponent page, int w = 420, int h = 240)
     {
-        var host = new PhotonHost(page, Theme, ThemeMode.Light, w, h) { SmoothScroll = false };
+        var host = new PhotonHost(page, Theme, TestSettings.Light, w, h) { SmoothScroll = false };
         host.RenderFrame(new DisplayListBuilder());
         host.RenderFrame(new DisplayListBuilder(), 16);
         return host;
@@ -50,8 +50,7 @@ public class RecentComponentGoldenTests
                 }));
                 row.Add(new Text($"Item {index}", TypeRole.BodyM, context.Theme.TextPrimary, maxLines: 1));
                 return row;
-            })
-            { Height = SizeValue.Fill };
+            }, height: SizeValue.Fill);
     }
 
     [Fact]

@@ -18,7 +18,7 @@ public class SortableItemDescriptionTests
         "Not there.", "Left {0}.", "Left {0} in {1}.", "Back.");
 
     private static Pressable Card(string name) =>
-        new(new Box(new BoxStyle { Width = 150, Height = 40 }), () => { }) { Label = name };
+        new(new Box(new BoxStyle { Width = 150, Height = 40 }), () => { }, label: name);
 
     /// <summary>A pressable outside any list, then a list of a card, a disabled card, a field, a checkbox a part beside
     /// it describes, an item holding a list of its own, with words of its own, and a card after it, a row merged into
@@ -37,13 +37,11 @@ public class SortableItemDescriptionTests
             var list = new Column(gap: 8);
             list.Add(new SortableItem(Card("a"), "a"));
             list.Add(new SortableItem(Card("b"), "b") { Enabled = false });
-            list.Add(new SortableItem(new TextEntry("", _ => { }) { Label = "Note" }, "note"));
+            list.Add(new SortableItem(new TextEntry("", _ => { }, label: "Note"), "note"));
             var task = new Column(gap: 4);
-            task.Add(new Pressable(new Box(new BoxStyle { Width = 22, Height = 22 }), () => { })
-            {
-                Role = PressableRole.Checkbox,
-                Label = "Done",
-            });
+            task.Add(new Pressable(new Box(new BoxStyle { Width = 22, Height = 22 }), () => { },
+                role: PressableRole.Checkbox,
+                label: "Done"));
             task.Add(new DescriptionPart(new Text("Due today.", TypeRole.Caption)));
             list.Add(new SortableItem(task, "task"));
             list.Add(new SortableItem(holder, "c"));
@@ -73,7 +71,7 @@ public class SortableItemDescriptionTests
 
     private static Dictionary<string, SemanticNode> Read(SortAnnouncements? words)
     {
-        var host = new PhotonHost(new Page(words), PhotonTheme.Instance, ThemeMode.Light, 400, 600);
+        var host = new PhotonHost(new Page(words), PhotonTheme.Instance, TestSettings.Light, 400, 600);
         host.RenderFrame(new DisplayListBuilder(), 0);
         return host.Semantics().Where(node => node.Label.Length > 0).GroupBy(node => node.Label)
             .ToDictionary(group => group.Key, group => group.First());

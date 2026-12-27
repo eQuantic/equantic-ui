@@ -29,6 +29,8 @@ A box that sets `BoxStyle.InsetHighlight` SHALL paint one pixel row of that colo
 
 Photon SHALL paint an axis-aligned fill with each edge on the nearest whole device pixel under its transform, half a pixel rounding up, as a browser snaps a box's background. An axis-aligned clip SHALL land on whole device pixels the same way, as a browser snaps an overflow clip. Two fills that share an edge on a fractional device pixel SHALL NOT let the one behind show through the one in front. A fill under a transform that turns or skews it, and a disc, SHALL be painted where they are. A fill's corners SHALL keep their antialiasing, and a fill thinner than a pixel SHALL keep one pixel.
 
+A loop's scale is a transform of the paint: a fill and a clip under it SHALL land on the device pixels they land on without it, and SHALL be scaled from there without landing on pixels again, as a browser applies a CSS transform to a box it has snapped.
+
 #### Scenario: A swipeable row's action behind its surface, at 2.625 device pixels a dp
 
 - **WHEN** a red action and a white surface, both 78 dp tall from the same top, are painted at 2.625 device pixels a dp
@@ -43,6 +45,16 @@ Photon SHALL paint an axis-aligned fill with each edge on the nearest whole devi
 
 - **WHEN** a line's exact centre puts its left edge at 130.5 at one device pixel a dp
 - **THEN** its fill's edge is painted at 131, and its layout keeps 130.5
+
+#### Scenario: A round dot that pulses
+
+- **WHEN** a dot 20 dp wide, a box with fully round corners that also clips, is scaled from 1 to 1.5 by a loop
+- **THEN** in every frame its fill and its clip are as wide as they are tall, at the size the curve gives, about one centre
+
+#### Scenario: A round box that rests on a half pixel
+
+- **WHEN** a box 20 px wide with fully round corners is laid out at 50.5 px and nothing scales it
+- **THEN** it is painted from 51 to 71, as any other box is, and a loop that scales it moves it about 61
 
 ### Requirement: A box paints a list of patterns from a closed set that every realizer draws
 
@@ -513,3 +525,43 @@ alike (#1953).
 - **THEN** each matches its golden within 4/255 per channel at 99% of pixels and within the recorded slab edge bound
   at any, where the goldens Photon drew blending in linear light were up to 55/255 from Chrome, 7% to 29% of the
   pixels beyond 4/255
+
+### Requirement: A box's own blur is the browser's on both targets
+
+A box that sets `BoxStyle.Blur` SHALL be drawn blurred by a Gaussian whose standard deviation is that many logical pixels, on
+the web and on Photon. The blur SHALL take everything the box draws: its shadow, its background, its border and its children.
+It SHALL run past the box's bounds, and SHALL be applied inside the box's transform, before the box's opacity and before what
+clips the box, as CSS orders a `filter`. What stands past an edge of the surface SHALL cast its glow inside it. A box beside
+an edge SHALL be blurred as it is away from one. The web SHALL
+lower it to `filter: blur()`, and Photon SHALL draw the same pixels within 4 of a channel's 255. Photon MAY draw a deviation
+past 375 device pixels as that one. A `Transition` of `StyleChannels.Filters` SHALL glide it.
+
+#### Scenario: A disc 100 px wide
+
+- **WHEN** a black disc 100 px wide on a white page has a blur of 4, 16 or 64 px, at a device scale of 1 or 2
+- **THEN** every point Photon draws of the row through its middle is within 4 of what Chrome draws
+
+#### Scenario: Two radii that shared a depth
+
+- **WHEN** a box has a blur of 20 px and another one of 64 px
+- **THEN** the second is blurred further than the first
+
+#### Scenario: A box past the edge of the window
+
+- **WHEN** a box with a blur of 64 px starts where the window ends
+- **THEN** its glow is drawn in the window
+
+#### Scenario: A box beside the edge of the window
+
+- **WHEN** a box with a blur of 12 or 40 px stands in a corner of the window
+- **THEN** each of its pixels is within 1 of what it is in the middle of the window
+
+#### Scenario: A blurred box inside a box that clips
+
+- **WHEN** a box with a blur stands inside a box that clips it
+- **THEN** each pixel inside the clip is within 1 of what it is with no clip, and there is no glow outside
+
+#### Scenario: A blurred box that is half transparent
+
+- **WHEN** a box has a blur and an opacity of a half
+- **THEN** each pixel is half of the blurred box's, over what is behind it

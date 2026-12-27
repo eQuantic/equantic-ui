@@ -1,3 +1,4 @@
+using System;
 using eQuantic.UI.Primitives;
 
 namespace eQuantic.UI.Components;
@@ -56,11 +57,9 @@ public sealed class BottomSheet : StatelessComponent
             Width = SizeValue.Fill,
             Height = SizeValue.Fill,
             Background = theme.Scrim,
-        }), Dismissible ? OnDismiss : null)
-        {
-            Disabled = !Dismissible,
-            Label = SdkStrings.Dismiss,
-        };
+        }), Dismissible ? OnDismiss : null,
+            disabled: !Dismissible,
+            label: SdkStrings.Dismiss);
 
         var body = new Column(gap: slot?.BottomSheetGap ?? Space.S3) { Width = SizeValue.Fill, Cross = CrossAlign.Stretch };
         // The drag handle — an affordance today, the drag-to-dismiss grip when gestures land.
@@ -109,7 +108,7 @@ public sealed class BottomSheet : StatelessComponent
         // Shortcut rather than taught to each realizer: the node already exists on web and native,
         // and its "last registered wins" dispatch IS the stacking rule — a sheet opened over a
         // dialog takes the key, and closes first.
-        var layer = new Overlay(layers) { Label = Label };
+        var layer = new Overlay(layers, label: Label);
         return Dismissible && OnDismiss is { } escape ? new Shortcut(layer, KeyChord.Escape, escape) : layer;
     }
 }

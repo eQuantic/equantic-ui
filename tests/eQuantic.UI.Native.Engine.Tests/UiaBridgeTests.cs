@@ -44,6 +44,23 @@ public class UiaBridgeTests
         node.Property(UiaProperty.ToggleState, false).Should().Be(UiaValue.Of(2));
     }
 
+    /// <summary>A button that toggles is Toggle and never Invoke beside it, as Core-AAM maps <c>aria-pressed</c>
+    /// (#2624), and one that toggles nothing is still invoked.</summary>
+    [Theory]
+    [InlineData(true, 1)]
+    [InlineData(false, 0)]
+    public void AButtonThatToggles_IsToggled_AndNeverInvoked(bool selected, int state)
+    {
+        var node = Facts(Node(SemanticRole.Button) with { Selected = selected });
+
+        node.Supports(UiaPattern.Toggle).Should().BeTrue();
+        node.Supports(UiaPattern.Invoke).Should().BeFalse();
+        node.Supports(UiaPattern.SelectionItem).Should().BeFalse("it is on or off by itself, picked from no set");
+        node.Property(UiaProperty.ToggleState, false).Should().Be(UiaValue.Of(state));
+
+        Facts(Node(SemanticRole.Button)).Supports(UiaPattern.Toggle).Should().BeFalse("it has no state to toggle");
+    }
+
     /// <summary>A radio's check and a tab's pick are SelectionItem, and a tab is never invoked: UI Automation's
     /// TabItem carries no Invoke pattern.</summary>
     [Fact]
@@ -282,7 +299,7 @@ public class UiaBridgeTests
     private static Opened Open()
     {
         var page = new UiaSettingsPage();
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 400, 600);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 400, 600);
         var acted = 0;
         var tree = new UiaTree(host, () => Screen, () => acted++);
         Frame(host, tree);
@@ -456,7 +473,7 @@ public class UiaBridgeTests
                 : column == 0 ? TableCellRole.RowHeader
                 : TableCellRole.Cell,
         };
-        var host = new PhotonHost(table, PhotonTheme.Instance, ThemeMode.Light, 900, 600) { SmoothScroll = false };
+        var host = new PhotonHost(table, PhotonTheme.Instance, TestSettings.Light, 900, 600) { SmoothScroll = false };
         var tree = new UiaTree(host, () => Screen);
         Frame(host, tree);
         Frame(host, tree);

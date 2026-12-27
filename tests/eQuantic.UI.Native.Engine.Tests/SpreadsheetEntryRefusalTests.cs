@@ -26,7 +26,7 @@ public class SpreadsheetEntryRefusalTests
         page.Add(bars);
         page.Add(new Flexible(new Spreadsheet(sheet) { Width = SizeValue.Fill, Height = SizeValue.Fill }, 1));
         var host = new PhotonHost(new Box(new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fill }, page),
-            PhotonTheme.Instance, ThemeMode.Light, 700, 400)
+            PhotonTheme.Instance, TestSettings.Light, 700, 400)
         {
             SmoothScroll = false,
         };

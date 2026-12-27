@@ -1,3 +1,4 @@
+using System;
 using eQuantic.UI.Primitives;
 
 namespace eQuantic.UI.Components;
@@ -10,8 +11,12 @@ namespace eQuantic.UI.Components;
 /// </summary>
 public sealed class Banner : StatelessComponent
 {
-    public Banner(Variant status, VisualNode title, VisualNode? content = null, NoticeTheme? style = null)
+    public Banner(Variant status, VisualNode title, VisualNode? content = null, NoticeTheme? style = null,
+        Button? primaryAction = null, Button? secondaryAction = null, Action? onDismiss = null)
     {
+        PrimaryAction = primaryAction;
+        SecondaryAction = secondaryAction;
+        OnDismiss = onDismiss;
         Status = status;
         Title = title;
         Content = content;
@@ -35,12 +40,12 @@ public sealed class Banner : StatelessComponent
     public VisualNode? Content { get; init; }
 
     /// <summary>Up to two text actions (spec) — rendered as Link buttons in the status tint.</summary>
-    public Button? PrimaryAction { get; init; }
-    public Button? SecondaryAction { get; init; }
+    public Button? PrimaryAction { get; }
+    public Button? SecondaryAction { get; }
 
     /// <summary>Dismiss affordance (spec: 20dp close, 48dp hit) — fires when the user closes the banner;
     /// the OWNER removes it from the tree (banners hold no internal state).</summary>
-    public Action? OnDismiss { get; init; }
+    public Action? OnDismiss { get; }
 
     /// <summary>
     /// This banner's own style, member by member ahead of the theme's <see cref="IAppTheme.Notice"/> slot: a
@@ -73,7 +78,7 @@ public sealed class Banner : StatelessComponent
             Content = new ContentStyle
             {
                 Role = TypeRole.Caption,
-                Type = new TypeStyle(textSize, lineHeight, slot?.BannerTitleWeight ?? FontWeight.SemiBold, 0, 1.3f),
+                Type = new TypeStyle(textSize, lineHeight, slot?.BannerTitleWeight ?? FontWeight.SemiBold, 0, TypeScaling.Linear(1, 1.3f)),
                 MaxLines = 2,
             },
         }, Title));
@@ -85,7 +90,7 @@ public sealed class Banner : StatelessComponent
                 Content = new ContentStyle
                 {
                     Role = TypeRole.Caption,
-                    Type = new TypeStyle(textSize, lineHeight, slot?.BannerBodyWeight ?? FontWeight.Regular, 0, 1.3f),
+                    Type = new TypeStyle(textSize, lineHeight, slot?.BannerBodyWeight ?? FontWeight.Regular, 0, TypeScaling.Linear(1, 1.3f)),
                     MaxLines = 4,
                 },
             }, lead));
@@ -104,10 +109,8 @@ public sealed class Banner : StatelessComponent
         content.Add(new Flexible(column));
         if (OnDismiss != null)
         {
-            content.Add(new Pressable(new Icon(Icons.Close, IconSize.Dense, tint.OnSubtle), OnDismiss)
-            {
-                Label = SdkStrings.Dismiss,
-            });
+            content.Add(new Pressable(new Icon(Icons.Close, IconSize.Dense, tint.OnSubtle), OnDismiss,
+                label: SdkStrings.Dismiss));
         }
 
         var surface = new Box(new BoxStyle

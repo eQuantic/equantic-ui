@@ -54,6 +54,11 @@ internal static unsafe partial class Vk
     [LibraryImport(Lib)]
     internal static partial void vkDestroyInstance(IntPtr instance, IntPtr allocator);
 
+    /// <summary>An instance-level entry point of an EXTENSION, which the loader does not export (debug utils, the
+    /// headless surface); null where the instance was created without it.</summary>
+    [LibraryImport(Lib, StringMarshalling = StringMarshalling.Utf8)]
+    internal static partial IntPtr vkGetInstanceProcAddr(IntPtr instance, string name);
+
     [LibraryImport(Lib)]
     internal static partial int vkEnumerateInstanceExtensionProperties(byte* layerName, uint* count, VkExtensionProperties* properties);
 

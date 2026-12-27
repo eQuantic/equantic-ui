@@ -3,7 +3,7 @@ namespace eQuantic.UI.Server;
 /// <summary>
 /// Keeps the uploads the server receives: each one's record (<see cref="StoredUpload"/>) and its bytes,
 /// from the moment it starts until it is deleted or expires. The default keeps them in a folder of the
-/// instance's disk (<c>EQuantic:Uploads:Folder</c>), which is all a single instance needs. An app that
+/// instance's disk (<c>Eq:Uploads:Folder</c>), which is all a single instance needs. An app that
 /// runs several instances registers its own with <c>UseUploads(uploads =&gt; uploads.UseStorage&lt;T&gt;())</c>,
 /// over storage every instance reaches (an object store, a blob container, a database, a shared volume):
 /// the parts of one upload, and the Server Action that receives it, may each reach another instance.

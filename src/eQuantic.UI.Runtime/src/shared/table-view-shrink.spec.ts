@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { photonTheme } from './design-system.generated';
 import { TableView } from './components/TableView';
 import { TableSpans, Text } from './vocabulary';
+import { settledUnder } from '../utils/test-reduced-motion';
 
 /** An axis whose count changes in place. */
 class LiveSpans extends TableSpans {
@@ -47,7 +48,7 @@ describe('a table whose axes shrink in place', () => {
     document.body.innerHTML = '';
     frames.length = 0;
     window.requestAnimationFrame = ((callback: FrameRequestCallback) => frames.push(callback)) as never;
-    window.matchMedia = ((query: string) => ({ matches: query.includes('reduce'), media: query })) as never;
+    settledUnder(true);
   });
 
   afterEach(() => {

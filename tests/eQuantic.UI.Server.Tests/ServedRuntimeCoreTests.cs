@@ -51,6 +51,101 @@ public class ServedRuntimeCoreTests
             + "the manifest names; the aggregator re-exports only the classes that extend the one that reads them");
     }
 
+    /// <summary>A hand-written module of its own (<c>standalone-modules.ts</c>, #1131) is an entry a page imports where it
+    /// reaches it: the core reaching it would make every page download it.</summary>
+    [Fact]
+    public void TheCoreReachesNoModuleThatIsAnEntryOfItsOwn()
+    {
+        using var library = JsonDocument.Parse(File.ReadAllText(Library));
+        var standalone = library.RootElement.GetProperty("standalone").EnumerateArray()
+            .Select(module => module.GetProperty("module").GetString()!).ToList();
+        standalone.Should().Contain("utils/regex", "the regex translator is kept out of the core")
+            .And.Contain("shared/devices/camera", "so is each thing a browser can do, which a page asks for (#2340)");
+
+        var inputs = Served().CoreInputs();
+        standalone.Where(module => inputs.Any(input => input.EndsWith("/" + module + ".ts", StringComparison.Ordinal)))
+            .Should().BeEmpty("a page that never matches a pattern downloads no regex translator, and one that asks for no camera no camera");
+    }
+
+    /// <summary>
+    /// The core holds nothing of what a browser can do (#2340): the boot registered all of it, so every page downloaded the
+    /// camera, the passkeys and the server's stream of events. Asked of the folder, never of the list alone: a helper two
+    /// capabilities share is no entry of its own, and one the core reached would bring what it serves back with it.
+    /// </summary>
+    [Fact]
+    public void TheCoreHoldsNoCapability() =>
+        Served().CoreInputs().Where(input => input.Contains("/shared/devices/", StringComparison.Ordinal))
+            .Should().BeEmpty("a page downloads the capabilities it asks for");
+
+    /// <summary>What the manifest says a browser answers is a module of the set a page can import, under the class's name.</summary>
+    [Fact]
+    public void EveryCapabilityIsAnEntryOfTheSet()
+    {
+        using var manifest = new ServedRuntime().Manifest();
+        var entries = manifest.RootElement.GetProperty("entries");
+        var capabilities = manifest.RootElement.GetProperty("capabilities").EnumerateObject().ToList();
+
+        capabilities.Should().Contain(capability => capability.Name == "ICamera");
+        foreach (var capability in capabilities)
+            entries.GetProperty(capability.Value.GetString()!).GetString().Should().Be(capability.Value.GetString());
+    }
+
+    /// <summary>
+    /// A surface only some pages draw (a table's window, a canvas that fills, a builder's room) is finished against the
+    /// document by a module that registers itself when it loads (#2341). The core imported each of them by name to run it,
+    /// so a page with no table downloaded the table's whole viewport. Found by what a module does, never by a list: one
+    /// that registers a surface and is in the core is in every page.
+    /// </summary>
+    [Fact]
+    public void TheCoreHoldsNoSurface()
+    {
+        var source = Path.Combine(Repository.Root(), "src", "eQuantic.UI.Runtime", "src");
+        var surfaces = Directory.GetFiles(source, "*.ts", SearchOption.AllDirectories)
+            .Where(file => !file.EndsWith(".spec.ts", StringComparison.Ordinal))
+            .Where(file => File.ReadAllLines(file).Any(line => line.StartsWith("registerSurface('", StringComparison.Ordinal)))
+            .Select(file => Path.GetRelativePath(source, file).Replace('\\', '/'))
+            .Order(StringComparer.Ordinal).ToList();
+        surfaces.Should().Contain("shared/table-viewports.ts").And.HaveCount(6, "each surface the page settles is registered by one module");
+
+        var inputs = Served().CoreInputs();
+        inputs.Should().Contain(input => input.EndsWith("/shared/surfaces.ts", StringComparison.Ordinal), "the core asks the ones a page loaded");
+        surfaces.Where(module => inputs.Any(input => input.EndsWith("/src/" + module, StringComparison.Ordinal)))
+            .Should().BeEmpty("a page that draws no such node downloads nothing of its surface");
+    }
+
+    /// <summary>
+    /// A helper that takes any value names no type (#3044): it asks the value, which answers under a symbol of
+    /// <c>utils/protocols.ts</c>. The formatter tested what it was handed against the decimal, the four dates and the
+    /// duration, so a page that wrote an <c>int</c> could not be served without them.
+    /// </summary>
+    [Fact]
+    public void AHelperThatTakesAnyValueReachesNoType()
+    {
+        string[] helpers = ["utils/format", "utils/collections", "utils/guards", "utils/hydrate-value", "utils/box", "utils/number-convert"];
+        string[] types = ["utils/decimal", "utils/datetime", "utils/sorted"];
+        var served = Served();
+
+        helpers.SelectMany(helper => types.Select(type => served.Way(helper, type))).OfType<string>()
+            .Should().BeEmpty("a value brings the module its type is in, and a helper that names one brings it to every page that calls the helper");
+    }
+
+    /// <summary>
+    /// Such an entry takes nothing out of the core's chunks either. The regex translator reads the culture and the
+    /// exceptions, and its entry, reaching those alone, took them into a chunk of their own: one request and one
+    /// preload link more on every page, for a module few pages import.
+    /// </summary>
+    [Fact]
+    public void AModuleThatIsAnEntryOfItsOwn_SplitsNothingOffTheCore()
+    {
+        using var library = JsonDocument.Parse(File.ReadAllText(Library));
+        var entries = library.RootElement.GetProperty("standalone").EnumerateArray()
+            .Select(module => $"./{module.GetProperty("entry").GetString()}.js").ToHashSet(StringComparer.Ordinal);
+        entries.Should().Contain("./regex.js");
+
+        Served().CoreOutputsSplitBy(entries).Should().BeEmpty(
+            "every page loads the core's chunks, so one that exists for an entry of its own is a request every page makes for it");
+    }
+
     [Fact]
     public void NoModuleIsInTwoOutputs()
     {
@@ -90,6 +185,56 @@ public class ServedRuntimeCoreTests
 
         RuntimeMetafile.Parse(Metafile(barrel: false, twice: true)).InputsInTwoOutputs()
             .Should().ContainSingle().Which.Should().Contain("Card.ts in ./runtime.js, ./Card.js");
+    }
+
+    [Fact]
+    public void TheWayGuard_NamesTheModulesOnIt_AndRefusesAModuleTheSetLacks()
+    {
+        const string root = "../../../../../eQuantic.UI.Runtime/src";
+        var metafile = RuntimeMetafile.Parse($$"""
+            { "inputs": {
+                "{{root}}/utils/format.ts": { "imports": [ { "path": "{{root}}/utils/culture.ts", "kind": "import-statement" },
+                    { "path": "{{root}}/utils/box.ts", "kind": "import-statement" } ] },
+                "{{root}}/utils/box.ts": { "imports": [ { "path": "{{root}}/utils/decimal.ts", "kind": "import-statement" },
+                    { "path": "{{root}}/utils/format.ts", "kind": "import-statement" } ] },
+                "{{root}}/utils/culture.ts": { "imports": [ { "path": "{{root}}/utils/decimal.ts", "kind": "dynamic-import" } ] },
+                "{{root}}/utils/decimal.ts": { "imports": [] } },
+              "outputs": {} }
+            """);
+
+        metafile.Way("utils/format", "utils/decimal").Should().Be("format > box > decimal");
+        metafile.Way("utils/culture", "utils/decimal").Should().BeNull("a dynamic import is no part of what a page downloads first");
+        metafile.Invoking(read => read.Way("utils/format", "utils/money")).Should()
+            .Throw<InvalidOperationException>("a module that moved is not one that nothing reaches");
+    }
+
+    [Fact]
+    public void TheSplitGuard_FailsOnAChunkOneEntryTookOut_AndPassesOnOneTwoOthersShare()
+    {
+        // The core reads culture, nodes and ids. Button reads the first two, and Regex reads one of the three, or two.
+        static string Metafile(string regex) => $$"""
+            { "inputs": {},
+              "outputs": {
+                "./runtime.js": { "inputs": {}, "exports": [], "imports": [ { "path": "./chunks/culture.js", "kind": "import-statement" },
+                    { "path": "./chunks/nodes.js", "kind": "import-statement" }, { "path": "./chunks/ids.js", "kind": "import-statement" } ] },
+                "./Button.js": { "inputs": {}, "exports": [], "imports": [ { "path": "./chunks/culture.js", "kind": "import-statement" },
+                    { "path": "./chunks/nodes.js", "kind": "import-statement" } ] },
+                "./regex.js": { "inputs": {}, "exports": [], "imports": [ {{regex}} ] },
+                "./chunks/culture.js": { "inputs": {}, "exports": [], "imports": [] },
+                "./chunks/nodes.js": { "inputs": {}, "exports": [], "imports": [] },
+                "./chunks/ids.js": { "inputs": {}, "exports": [], "imports": [] } } }
+            """;
+
+        var split = RuntimeMetafile.Parse(Metafile("""{ "path": "./chunks/culture.js", "kind": "import-statement" }"""));
+        split.CoreOutputsSplitBy(new HashSet<string> { "./regex.js" }).Should().Equal("./chunks/culture.js and ./chunks/nodes.js");
+        split.CoreOutputsSplitBy(new HashSet<string>()).Should().BeEmpty("the entry counts as any other when it is not asked about");
+
+        var both = RuntimeMetafile.Parse(Metafile("""{ "path": "./chunks/culture.js", "kind": "import-statement" }, { "path": "./chunks/nodes.js", "kind": "import-statement" }"""));
+        both.CoreOutputsSplitBy(new HashSet<string> { "./regex.js" }).Should().BeEmpty("the entry reaches both, so it did not part them");
+
+        // What the core alone read was in its own output, until the entry that reads it too took it out.
+        var offTheCore = RuntimeMetafile.Parse(Metafile("""{ "path": "./chunks/ids.js", "kind": "import-statement" }"""));
+        offTheCore.CoreOutputsSplitBy(new HashSet<string> { "./regex.js" }).Should().Equal("./chunks/ids.js and ./runtime.js");
     }
 
     private static HashSet<string> LibraryInterfaces()

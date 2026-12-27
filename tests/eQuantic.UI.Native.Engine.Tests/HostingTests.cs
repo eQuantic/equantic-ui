@@ -54,7 +54,7 @@ public class HostingTests
     public void OptionsBindFromConfiguration_AndTheProgramStillWins()
     {
         // A value in a file is a default; a value written in the program is a decision.
-        var builder = PhotonApplication.CreateBuilder(["--Photon:MaxFrames", "120", "--Photon:Title", "From config"]);
+        var builder = PhotonApplication.CreateBuilder(["--Eq:Photon:MaxFrames", "120", "--Eq:Photon:Title", "From config"]);
         builder.Configure(photon => photon.Title = "From code");
         var app = builder.Build();
 
@@ -69,7 +69,7 @@ public class HostingTests
             "an app that chooses no theme draws with Photon's own");
 
         var material = MaterialTheme.FromSeed(Color.FromRgb(0x67, 0x50, 0xA4));
-        var builder = PhotonApplication.CreateBuilder(["--Photon:Theme", "Material"]);
+        var builder = PhotonApplication.CreateBuilder(["--Eq:Photon:Theme", "Material"]);
         builder.UseTheme(material);
 
         builder.Build().Theme.Should().BeSameAs(material, "a theme is a C# object, and configuration names none");

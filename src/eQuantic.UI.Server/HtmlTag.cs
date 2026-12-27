@@ -38,6 +38,14 @@ public sealed class HtmlTag
     /// <summary>Inner content for non-void elements (a script or style body). Written verbatim.</summary>
     public string? Content { get; init; }
 
+    /// <summary>Whether <paramref name="other"/> is the same element: the same tag name, attributes and content.</summary>
+    internal bool IsIdenticalTo(HtmlTag other) =>
+        string.Equals(TagName, other.TagName, StringComparison.OrdinalIgnoreCase)
+        && string.Equals(Content, other.Content, StringComparison.Ordinal)
+        && Attributes.Count == other.Attributes.Count
+        && Attributes.All(attribute => other.Attributes.TryGetValue(attribute.Key, out var value)
+            && string.Equals(attribute.Value, value, StringComparison.Ordinal));
+
     /// <summary>Fluent attribute setter — <c>new HtmlTag("link").Attr("rel", "stylesheet")</c>.</summary>
     public HtmlTag Attr(string name, string? value = null)
     {

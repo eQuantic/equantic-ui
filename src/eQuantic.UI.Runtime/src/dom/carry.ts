@@ -17,16 +17,20 @@ import { SortPlacement$pickUpTravel } from '../shared/components/SortPlacement$p
 import { SortPlacement$tilt } from '../shared/components/SortPlacement$tilt';
 import { SortPlacement$tiltMax } from '../shared/components/SortPlacement$tiltMax';
 import { SortPlacement$tiltRestMs } from '../shared/components/SortPlacement$tiltRestMs';
+import { renderPending, scheduleRenderFlush } from '../core/render-scheduler';
+import { afterWrite, cancelAfterWrite } from '../shared/after-write';
+import { speak } from './spoken';
 import { num, tokenValue } from '../shared/css-values';
-import { FONT_FAMILY_VARIABLE, FONT_MONO_VARIABLE } from '../shared/face-stacks';
 import { getPhotonTheme } from '../shared/photon-context';
 import type { SortableTheme } from '../shared/theme-slots';
+import { hangCopied } from './anchor-panels';
 import type { ClickGuards } from './click-guard';
+import { FIELD } from './field';
 import { followPointer, pointerDownDelegate } from './pointer-gesture';
 import { holdShortcuts } from './shortcuts';
-
-/** What can hold a field the item's own pointer belongs to. */
-export const FIELD = 'input, textarea, select, [contenteditable="true"], [contenteditable=""]';
+import { keepSectionValues } from './section-values';
+import { keepOnTop } from './top-layer';
+import { reducedMotion } from '../utils/reduced-motion';
 
 /** The copy's shadow: the theme's for the look's elevation level, in the C# `TokenCss.Shadow` spelling. */
 function shadowOf(level: number): string {
@@ -47,13 +51,11 @@ export function lift(item: HTMLElement, look: SortableTheme, marks: readonly str
     element.removeAttribute('id');
     for (const mark of marks) element.removeAttribute(mark);
   }
+  hangCopied(item, copy);
   copy.setAttribute('aria-hidden', 'true');
   // Laid over the page outside the app's root, so what the item inherits from its ancestors comes with it.
-  const inherited = getComputedStyle(item);
+  keepSectionValues(item, copy);
   Object.assign(copy.style, {
-    font: inherited.font,
-    color: inherited.color,
-    direction: inherited.direction,
     position: 'fixed',
     left: `${box.left}px`,
     top: `${box.top}px`,
@@ -69,13 +71,9 @@ export function lift(item: HTMLElement, look: SortableTheme, marks: readonly str
     // never makes the copy trail the pointer.
     transition: 'rotate 0.1s ease-out',
   });
-  // The face variables too, which the mono text and the named faces inside read where they are used: a section's
-  // scope declares them on an element above the item (#2300), and outside it they would read the document's.
-  for (const variable of [FONT_FAMILY_VARIABLE, FONT_MONO_VARIABLE]) {
-    const value = inherited.getPropertyValue(variable).trim();
-    if (value) copy.style.setProperty(variable, value);
-  }
   item.ownerDocument.body.appendChild(copy);
+  // Over the panel it is carried from too, which the browser draws over every z-index (#2806).
+  keepOnTop(copy);
   return copy;
 }
 
@@ -145,11 +143,6 @@ export function holdSpaceRelease(host: Document): { pressed(): void; end(): void
   };
 }
 
-/** Whether the person asked for less motion, in which case nothing leans. */
-export function prefersReducedMotion(): boolean {
-  return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-}
-
 /** The nearest element at or above a list that scrolls. */
 export function scrollerOf(list: HTMLElement): HTMLElement | null {
   for (let at: HTMLElement | null = list; at; at = at.parentElement) {
@@ -162,28 +155,42 @@ export function scrollerOf(list: HTMLElement): HTMLElement | null {
 }
 
 
-let announcer: HTMLElement | null = null;
+/** The mark of the live region a carry speaks through. */
+const ANNOUNCER = 'data-eq-sort-announcer';
 
-/** Said once through the one live region, visually hidden (`eq-announcement`, as a spreadsheet's). Words left
- * empty say nothing. A zone's carry (#2117) speaks through the same region. */
-export function announce(text: string): void {
-  if (text === '') return;
-  if (!announcer || !announcer.isConnected) {
-    announcer = document.createElement('div');
-    announcer.className = 'eq-announcement';
-    announcer.setAttribute('role', 'status');
-    announcer.setAttribute('aria-live', 'polite');
-    announcer.setAttribute('aria-atomic', 'true');
-    announcer.setAttribute('data-eq-sort-announcer', '');
-    document.body.appendChild(announcer);
-  }
-  announcer.textContent = text;
+/**
+ * The one live region of the page `within` is read in, visually hidden (`eq-announcement`, as a spreadsheet's), made on
+ * the first use: a sortable list's and a zone's carry (#2117) speak through the same one. A modal dialog is a page of its
+ * own to a reader, and VoiceOver says nothing that stands outside it, so the region of what is in one is in it (#2841).
+ */
+function regionFor(within: Element): HTMLElement {
+  const page = within.closest('[aria-modal="true"]') ?? document.body;
+  const there = Array.from(page.children).find((child) => child.hasAttribute(ANNOUNCER));
+  if (there) return there as HTMLElement;
+  const region = document.createElement('div');
+  region.className = 'eq-announcement';
+  region.setAttribute('role', 'status');
+  region.setAttribute('aria-live', 'polite');
+  region.setAttribute('aria-atomic', 'true');
+  region.setAttribute(ANNOUNCER, '');
+  page.appendChild(region);
+  return region;
 }
 
-/** Puts the live region away: the next carry makes its own. */
-export function resetAnnouncer(): void {
-  announcer?.remove();
-  announcer = null;
+/**
+ * How a carry of `item` speaks: each step is said through the region of the page the item was picked up in, which holds
+ * the words only while they are said (`speak`). Words left empty say nothing.
+ */
+export function voiceOf(item: Element): (text: string) => void {
+  const region = regionFor(item);
+  return (text) => {
+    if (text !== '') speak(region.isConnected ? region : regionFor(document.body), text);
+  };
+}
+
+/** Puts the live regions away: the next focus on an item makes its own. */
+export function resetVoices(): void {
+  for (const region of document.querySelectorAll(`[${ANNOUNCER}]`)) region.remove();
 }
 
 // ---- The controller ----------------------------------------------------------------------------------------------------
@@ -194,8 +201,8 @@ export interface CarryControllerRules {
   onPointerDown(down: PointerEvent): void;
   /** A key that may pick the focused item up. */
   onKeyDown(ev: KeyboardEvent): void;
-  /** The focus moved: a focused item says, through its description, how to carry it. */
-  describe(ev: FocusEvent): void;
+  /** The focus is on `focused`: an item says, through its description, how to carry it. */
+  describe(focused: HTMLElement | null): void;
   /** What a reset puts away beyond the listeners: the descriptions, the live region. */
   release(): void;
 }
@@ -207,6 +214,7 @@ export interface CarryControllerRules {
 export class CarryController {
   private readonly delegate: ReturnType<typeof pointerDownDelegate>;
   private keyboardInstalled = false;
+  private readonly onFocus = (): void => this.rules.describe(document.activeElement as HTMLElement | null);
 
   /** The keyboard carry under way, which a reset puts back. */
   carrying: KeyboardCarry | null = null;
@@ -225,7 +233,9 @@ export class CarryController {
     if (this.keyboardInstalled || typeof document === 'undefined') return;
     this.keyboardInstalled = true;
     document.addEventListener('keydown', this.rules.onKeyDown);
-    document.addEventListener('focusin', this.rules.describe);
+    document.addEventListener('focusin', this.onFocus);
+    // A person can stand on an item the server drew before the page's code runs: that focus came before the listener.
+    afterWrite(this.onFocus);
   }
 
   reset(): void {
@@ -233,7 +243,8 @@ export class CarryController {
     if (typeof document === 'undefined') return;
     this.keyboardInstalled = false;
     document.removeEventListener('keydown', this.rules.onKeyDown);
-    document.removeEventListener('focusin', this.rules.describe);
+    document.removeEventListener('focusin', this.onFocus);
+    cancelAfterWrite(this.onFocus);
     this.carrying?.cancel();
     this.rules.release();
   }
@@ -254,8 +265,13 @@ export class Instructions {
 
   constructor(private readonly id: string) {}
 
-  /** The focused control is described by `said`, in its holder's words. */
+  /**
+   * The focused control is described by `said`, in its holder's words, and the region its steps are said through is in
+   * the page: a reader follows only a region it already knows, so one that came with its first words said none (#2841).
+   */
   describe(focused: HTMLElement, said: string): void {
+    regionFor(focused);
+    if (said === '') return;
     if (!this.element || !this.element.isConnected) {
       this.element = document.createElement('div');
       this.element.id = this.id;
@@ -325,7 +341,8 @@ export function carryByPointer<Drop>(
   let pointer: Pointer = { x: down.clientX, y: down.clientY };
   let frame = 0;
   let movedAt = performance.now();
-  const leans = !prefersReducedMotion();
+  // Nothing leans where the person asked for less motion: the frame's answer (#499).
+  const leans = !reducedMotion();
   const scrollers = new Map<HTMLElement, HTMLElement | null>();
 
   /** Where the item would land under the pointer, and reported when it moves. */
@@ -438,8 +455,8 @@ export interface KeyboardCarryRules {
   step(ev: KeyboardEvent): boolean;
   /** Space or Enter: the item lands where it stands. The carry ends first (`carry.end()`), then the app is told. */
   drop(carry: KeyboardCarry): void;
-  /** What a reader hears when the item is put back. */
-  putBack(): string;
+  /** Says that the item is put back. */
+  putBack(): void;
 }
 
 /**
@@ -497,24 +514,40 @@ export class KeyboardCarry {
 
   cancel(): void {
     this.end();
-    announce(this.rules.putBack());
+    this.rules.putBack();
   }
 }
 
 /**
  * The app builds the item where it went, perhaps as a new element: the keyboard follows it there. The item is the one
- * marked `mark` with its id, and the first control inside it, or itself, takes the focus.
+ * marked `mark` with its id, and the first control inside it, or itself, takes the focus. It does so after the write
+ * the move asked for, as a focus node's request is applied after the write that follows it (#1829, #2392): read
+ * before it, the document still held the element the write replaces.
+ *
+ * `kept` is a carry the app builds again while the item is carried, or after it is put back (#2123): at every place
+ * a zone reports, an app may build the item anew, as a week that draws where the item would land does, and the
+ * focus fell to the page with the element that held it. Kept, the item takes the focus back only when the focus is
+ * on nothing, and the view stays where it is: a key that ends the carry and moves on (Tab) moves from the item, and
+ * a press that ends it keeps what it pressed.
  */
-export function followItem(mark: string, id: string): void {
-  requestAnimationFrame(() =>
-    requestAnimationFrame(() => {
+export function followItem(mark: string, id: string, kept = false): void {
+  const follow = (): void => {
+    // A render asked for and not yet written: the item is followed once it is.
+    if (renderPending()) {
+      scheduleRenderFlush(follow);
+      return;
+    }
+    afterWrite(() => {
+      const active = document.activeElement;
+      if (kept && active !== null && active !== document.body && active !== document.documentElement) return;
       const moved = Array.from(document.querySelectorAll<HTMLElement>(`[${mark}]`)).find(
         (element) => element.getAttribute(mark) === id,
       );
       const focusable = moved?.matches('[tabindex], button, a, input, select, textarea')
         ? moved
         : moved?.querySelector<HTMLElement>('[tabindex], button, a, input, select, textarea');
-      focusable?.focus({ preventScroll: false });
-    }),
-  );
+      focusable?.focus({ preventScroll: kept });
+    });
+  };
+  queueMicrotask(follow);
 }

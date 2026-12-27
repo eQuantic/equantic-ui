@@ -26,7 +26,7 @@ namespace eQuantic.UI.Server;
 /// </summary>
 /// <param name="Default">The culture served WITHOUT a prefix.</param>
 /// <param name="Prefixed">The cultures that appear as a leading path segment.</param>
-public sealed record CultureRouteMap(string Default, IReadOnlyList<string> Prefixed)
+internal sealed record CultureRouteMap(string Default, IReadOnlyList<string> Prefixed)
 {
     /// <summary>Builds the map from a list whose FIRST entry is the unprefixed default.</summary>
     public static CultureRouteMap From(IReadOnlyList<string> cultures) =>
@@ -77,7 +77,7 @@ public sealed record CultureRouteMap(string Default, IReadOnlyList<string> Prefi
 /// resolved by the framework's inline constraint resolver, and consulted by endpoint routing
 /// before any handler runs. Only the PREFIXED cultures match: the default has no segment.
 /// </summary>
-public sealed class CultureRouteConstraint(UIOptions options) : IRouteConstraint
+internal sealed class CultureRouteConstraint(UIOptions options) : IRouteConstraint
 {
     /// <summary>The name the pattern uses: <c>{culture:culture}</c>.</summary>
     public const string Name = "culture";
@@ -129,9 +129,10 @@ public static class CultureRouteExtensions
     }
 
     /// <summary>What <c>AddUI</c> registers when the app declared language prefixes.</summary>
-    internal static IServiceCollection AddCultureRoutes(this IServiceCollection services, CultureRouteMap map)
+    internal static IServiceCollection AddCultureRoutes(this IServiceCollection services, UIOptions ui)
     {
-        services.Configure<RequestLocalizationOptions>(options => options.UseCultureRoutes(map));
+        // The map is read when the options are first asked for, so the last call that named the languages decides.
+        services.Configure<RequestLocalizationOptions>(options => options.UseCultureRoutes(ui.CultureRoutes!));
         services.Configure<RouteOptions>(options =>
             options.ConstraintMap[CultureRouteConstraint.Name] = typeof(CultureRouteConstraint));
         return services;

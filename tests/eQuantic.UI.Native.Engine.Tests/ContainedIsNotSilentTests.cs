@@ -36,7 +36,7 @@ public class ContainedIsNotSilentTests
 
     private void Render(VisualNode root)
     {
-        var host = new PhotonHost(root, PhotonTheme.Instance, ThemeMode.Light, 400, 300, boundary: _boundary);
+        var host = new PhotonHost(root, PhotonTheme.Instance, TestSettings.Light, 400, 300, boundary: _boundary);
         host.RenderFrame(new DisplayListBuilder());
     }
 
@@ -110,9 +110,9 @@ public class ContainedIsNotSilentTests
     public void AComponentContainedInOneWindow_IsCountedByThatWindowAlone()
     {
         var reported = new List<string>();
-        var broken = new PhotonHost(new Breaks(), PhotonTheme.Instance, ThemeMode.Light, 400, 300);
+        var broken = new PhotonHost(new Breaks(), PhotonTheme.Instance, TestSettings.Light, 400, 300);
         broken.Boundary.Report = (component, _) => reported.Add(component.GetType().Name);
-        var healthy = new PhotonHost(new Fine(), PhotonTheme.Instance, ThemeMode.Light, 400, 300);
+        var healthy = new PhotonHost(new Fine(), PhotonTheme.Instance, TestSettings.Light, 400, 300);
         healthy.Boundary.Report = (component, _) => reported.Add("healthy window heard " + component.GetType().Name);
 
         broken.RenderFrame(new DisplayListBuilder());

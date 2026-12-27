@@ -50,7 +50,16 @@ public class DesignTokenApcaTests
     [
         (ContrastLevel.Standard, new Floors(Body: 75, Muted: 60, Link: 60, Label: 60, BorderStrong: 15)),
         (ContrastLevel.More, new Floors(Body: 90, Muted: 75, Link: 60, Label: 75, BorderStrong: 30)),
+        // The handoff defines no middle level: Photon's palette answers at Medium what it answers at More.
+        (ContrastLevel.Medium, new Floors(Body: 90, Muted: 75, Link: 60, Label: 75, BorderStrong: 30)),
     ];
+
+    [Fact]
+    public void EveryContrastLevelHasItsFloors()
+    {
+        Levels.Select(level => level.Level).Should().BeEquivalentTo(Enum.GetValues<ContrastLevel>(),
+            "a level added to the vocabulary is held to a floor here, or this fails naming it");
+    }
 
     [Fact]
     public void EveryPairClearsItsApcaFloor()

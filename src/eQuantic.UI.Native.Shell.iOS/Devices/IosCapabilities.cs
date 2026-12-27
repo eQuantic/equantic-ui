@@ -3,6 +3,7 @@ using eQuantic.UI.Native.Shell.Apple;
 using eQuantic.UI.Primitives;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 
 [assembly: PhotonCapabilities(typeof(eQuantic.UI.Native.Shell.iOS.IosCapabilities))]
 
@@ -36,6 +37,9 @@ public sealed class IosCapabilities : IPhotonCapabilities
         // process's one relay, which exists before the first scene does, so the container hands out that one.
         services.TryAddSingleton<IAppLifecycle>(_ => IosAppLifecycle.Relay);
         // And the URLs this app OPENS: UIApplication, for the schemes the policy hands over.
-        services.TryAddSingleton<IUrlLauncher, IosUrlLauncher>();
+        services.TryAddSingleton<IUrlLauncher>(provider => new UrlLauncher(provider.GetRequiredService<OpenUrlPolicy>(),
+            new IosLinks(), provider.GetRequiredService<ILogger<UrlLauncher>>()));
+        // A place in the person's map (#916), through the same door to the system as a link.
+        services.TryAddSingleton<IMaps>(_ => new AppleMaps(new IosLinks()));
     }
 }

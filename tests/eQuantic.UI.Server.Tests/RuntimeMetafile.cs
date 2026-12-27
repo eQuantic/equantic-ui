@@ -13,16 +13,25 @@ internal sealed class RuntimeMetafile
     /// <summary>The core's entry, an input of the scratch folder the set is built from.</summary>
     private const string CoreEntry = "runtime.ts";
 
+    /// <summary>What the core's entry is written as.</summary>
+    private const string CoreOutput = "./runtime.js";
+
     private static readonly Regex Twin = new(@"/shared/components/([^/]+)\.ts$", RegexOptions.CultureInvariant);
 
     private readonly Dictionary<string, List<string>> _imports = new(StringComparer.Ordinal);
     private readonly Dictionary<string, List<string>> _carriedBy = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, List<string>> _outputImports = new(StringComparer.Ordinal);
 
     private RuntimeMetafile(JsonDocument metafile)
     {
         var root = metafile.RootElement;
         foreach (var input in root.GetProperty("inputs").EnumerateObject())
             _imports[input.Name] = input.Value.GetProperty("imports").EnumerateArray()
+                .Where(import => import.GetProperty("kind").GetString() == "import-statement")
+                .Select(import => import.GetProperty("path").GetString()!)
+                .ToList();
+        foreach (var output in root.GetProperty("outputs").EnumerateObject())
+            _outputImports[output.Name] = output.Value.GetProperty("imports").EnumerateArray()
                 .Where(import => import.GetProperty("kind").GetString() == "import-statement")
                 .Select(import => import.GetProperty("path").GetString()!)
                 .ToList();
@@ -37,6 +46,44 @@ internal sealed class RuntimeMetafile
     {
         using var document = JsonDocument.Parse(json);
         return new RuntimeMetafile(document);
+    }
+
+    /// <summary>
+    /// The outputs of the core that are two only because of <paramref name="entries"/>: the bundler writes one output for what
+    /// the same entries reach, so two whose entries differ by those alone would be one without them. Each is a request every
+    /// page makes for the sake of an entry few pages import.
+    /// </summary>
+    public IReadOnlyList<string> CoreOutputsSplitBy(IReadOnlySet<string> entries)
+    {
+        IReadOnlyList<string> Closure(string output)
+        {
+            var seen = new List<string>();
+            var pending = new Stack<string>([output]);
+            while (pending.Count > 0)
+            {
+                var next = pending.Pop();
+                if (seen.Contains(next)) continue;
+                seen.Add(next);
+                foreach (var import in _outputImports.GetValueOrDefault(next, [])) pending.Push(import);
+            }
+            return seen;
+        }
+
+        // An entry is an output of the set's own folder, and what the bundler split off is under chunks/.
+        var reached = _outputImports.Keys.Where(output => !output.StartsWith("./chunks/", StringComparison.Ordinal))
+            .ToDictionary(entry => entry, entry => Closure(entry).ToHashSet(StringComparer.Ordinal), StringComparer.Ordinal);
+        reached.Should().ContainKey(CoreOutput, "the metafile holds the core's output");
+        string Importers(string output, bool asked) => string.Join(' ', reached
+            .Where(entry => entries.Contains(entry.Key) == asked && entry.Value.Contains(output))
+            .Select(entry => entry.Key).Order(StringComparer.Ordinal));
+
+        // The same entries but for those asked about, which reach one of the outputs and not another. The core's own output is
+        // one of them: what it alone reached is in it, until an entry that reads it too takes it out.
+        return reached[CoreOutput]
+            .GroupBy(output => Importers(output, asked: false), StringComparer.Ordinal)
+            .Where(group => group.Select(output => Importers(output, asked: true)).Distinct(StringComparer.Ordinal).Count() > 1)
+            .Select(group => string.Join(" and ", group.Order(StringComparer.Ordinal)))
+            .Order(StringComparer.Ordinal).ToList();
     }
 
     /// <summary>Every input the core's entry reaches by static import, itself first.</summary>
@@ -54,6 +101,32 @@ internal sealed class RuntimeMetafile
                 foreach (var import in Enumerable.Reverse(imports)) pending.Push(import);
         }
         return seen;
+    }
+
+    /// <summary>
+    /// How <paramref name="from"/> reaches <paramref name="to"/> by static import, the shortest way, written as the names of
+    /// the modules on it, or null where it does not. A module is named as the runtime's source names it,
+    /// <c>utils/format</c>, and one the set does not hold fails, since a path from nowhere would never be found.
+    /// </summary>
+    public string? Way(string from, string to)
+    {
+        string Input(string module) => _imports.Keys.SingleOrDefault(input => input.EndsWith($"/src/{module}.ts", StringComparison.Ordinal))
+            ?? throw new InvalidOperationException($"the metafile holds no module {module}");
+        var target = Input(to);
+        var reachedFrom = new Dictionary<string, string?>(StringComparer.Ordinal) { [Input(from)] = null };
+        var pending = new Queue<string>(reachedFrom.Keys);
+        while (pending.TryDequeue(out var input))
+        {
+            if (input == target)
+            {
+                var way = new Stack<string>();
+                for (string? at = input; at is not null; at = reachedFrom[at]) way.Push(Path.GetFileNameWithoutExtension(at));
+                return string.Join(" > ", way);
+            }
+            foreach (var import in _imports.GetValueOrDefault(input, []))
+                if (reachedFrom.TryAdd(import, input)) pending.Enqueue(import);
+        }
+        return null;
     }
 
     /// <summary>

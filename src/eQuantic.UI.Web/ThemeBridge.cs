@@ -16,18 +16,36 @@ namespace eQuantic.UI.Web;
 public static class ThemeBridge
 {
     /// <summary>The theme as a single-line JSON object: surfaces, disabledOpacity, per-variant color
-    /// groups, the type scale, elevations 0–5, the shape scale, the data palette and the code palette — colors as <c>[[r,g,b,a],[r,g,b,a]]</c>
+    /// groups, the type scale, elevations 0–5, the shape scale, the spacing scale where it is not the default one, the data palette and the code palette — colors as <c>[[r,g,b,a],[r,g,b,a]]</c>
     /// light/dark tuples (with the two More legs after them where a token steps up at More), keys camelCased to match the enum-lowered names the client looks up.</summary>
-    public static string SerializeJson(IAppTheme theme) => Serialized.GetValue(theme, Write);
+    /// <param name="theme">The theme to write.</param>
+    /// <param name="writeRecord">The function that writes one record of the theme's <see cref="IAppTheme.Values"/>
+    /// as JSON, which the browser revives with the record's own hydration spec: the server hands the writer a
+    /// Server Action's result is written by, which this assembly cannot reach. Each record is written under its
+    /// type's full name, in a <c>values</c> member after the slots, and only for a theme that carries one, so a
+    /// caller that writes a theme with none passes nothing and its JSON is what it always was.</param>
+    /// <exception cref="InvalidOperationException">The theme carries a record and no writer was handed, or the
+    /// writer refused a record: the message names the record, and the writer's own names the member.</exception>
+    public static string SerializeJson(IAppTheme theme, Func<object, string>? writeRecord = null)
+    {
+        if (writeRecord is null && theme.Values.All.Count > 0)
+            throw new InvalidOperationException(
+                $"The theme {theme.GetType().Name} carries {string.Join(", ", theme.Values.All.Select(record => record.GetType().Name))}, "
+                + "and its JSON was asked for without the function that writes a record: hand SerializeJson the writer "
+                + "a Server Action's result is written by.");
+        return Serialized.GetValue(theme, key => Write(key, writeRecord));
+    }
 
     /// <summary>
     /// The JSON once per theme instance: the shell writes it on every page request, and a theme is the
     /// design system's data, which does not change under a running app (<see cref="ThemeVarMap"/> keeps
-    /// its own map per instance for the same reason).
+    /// its own map per instance for the same reason). A theme that carries records is written with the writer the
+    /// first call handed: every caller in a process hands the same one, the wire's (<c>EqJson</c>), and a writer
+    /// in the key would miss on every call, since a delegate is a new instance at each conversion.
     /// </summary>
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<IAppTheme, string> Serialized = new();
 
-    private static string Write(IAppTheme theme)
+    private static string Write(IAppTheme theme, Func<object, string>? writeRecord)
     {
         var sb = new StringBuilder();
         sb.Append('{');
@@ -68,40 +86,7 @@ public static class ThemeBridge
         {
             Comma(sb, ref first);
             Key(sb, Camel(role.ToString()));
-            var s = theme.Type(role);
-            // A fluid role's size, line box and tracking cross whole: the browser divides them into
-            // the unitless line height and the em tracking, and four decimals of each are enough to
-            // move the quotient's last digit and the class it lands in. A fixed role keeps four, so
-            // the common payload stays byte-identical.
-            Func<float, string> exact = s.Fluid is null ? Num : Exact;
-            sb.Append('[').Append(exact(s.Size)).Append(',').Append(exact(s.LineHeight))
-              .Append(",\"").Append(Camel(s.Weight.ToString())).Append("\",")
-              .Append(exact(s.Tracking)).Append(',').Append(Num(s.MaxScale));
-            // The TAIL rides only when it says something. Five values were lossless for a theme
-            // whose roles are all proportional, upright and unnamed — which every shipped one is —
-            // and lossy for the first branded theme, which is the whole point of a face. Appended
-            // rather than always emitted so the common payload stays byte-identical.
-            if (s.Mono || s.Italic || s.Family is { Name.Length: > 0 } || s.Fluid is not null)
-            {
-                sb.Append(',').Append(s.Mono ? "true" : "false")
-                  .Append(',').Append(s.Italic ? "true" : "false");
-                var face = FaceName.Usable(s.Family?.Name);
-                if (face is not null)
-                {
-                    sb.Append(',');
-                    Family(sb, face, s.Family!);
-                }
-                // A size that follows the window rides last, after a family slot it may have to
-                // hold open: without it the browser's role is the ceiling while the server's is the
-                // clamp, and a component that sets a role as its override hydrates to another size.
-                if (s.Fluid is { } fluid)
-                {
-                    if (face is null) sb.Append(",null");
-                    sb.Append(",[").Append(Num(fluid.Min)).Append(',').Append(Num(fluid.PercentOfWindow))
-                      .Append(',').Append(Num(fluid.Max)).Append(']');
-                }
-            }
-            sb.Append(']');
+            TypeStyleJson(sb, theme.Type(role));
         }
         sb.Append('}');
 
@@ -150,6 +135,23 @@ public static class ThemeBridge
         }
         sb.Append('}');
 
+        // The spacing scale, when the theme states another grid than the default one, each rung as the shortest text that reads
+        // back as the same float (the browser compares two scales exactly): the browser's theme answers the
+        // default where the payload carries none, so a theme with no opinion sends the payload it always sent, as the type
+        // tail and the faces do.
+        if (theme.Spacing != SpaceScale.Default)
+        {
+            sb.Append(",\"spacing\":{");
+            first = true;
+            foreach (var step in Enum.GetValues<SpaceStep>().Where(step => step != SpaceStep.None))
+            {
+                Comma(sb, ref first);
+                Key(sb, Camel(step.ToString()));
+                sb.Append(Exact(theme.Spacing.Of(step)));
+            }
+            sb.Append('}');
+        }
+
         // The colour of every kind of code token: the browser's theme answers Code from these, or a theme
         // that overrides it would colour a CodeBlock on the server and lose it once the page rendered (#936).
         sb.Append(",\"code\":{");
@@ -184,10 +186,114 @@ public static class ThemeBridge
         {
             sb.Append(',');
             Key(sb, name);
-            sb.Append(SlotJson(slot));
+            sb.Append(IsItsRecordsDefault(slot) ? $"\"{DefaultMarker}\"" : SlotJson(slot));
+        }
+
+        // The theme's own values (IAppTheme.Values), each under its type's full name, which is how the browser's
+        // read finds it, and in the writer a Server Action's result is written by, whose JSON the record's own
+        // hydration spec revives. Emitted only for a theme that carries one, so every other sends what it sent.
+        if (theme.Values.All is { Count: > 0 } records)
+        {
+            sb.Append(",\"values\":{");
+            first = true;
+            foreach (var record in records)
+            {
+                Comma(sb, ref first);
+                sb.Append('"').Append(Text(record.GetType().FullName ?? record.GetType().Name)).Append("\":");
+                sb.Append(RecordJson(theme, record, writeRecord!));
+            }
+            sb.Append('}');
         }
         sb.Append('}');
         return sb.ToString();
+    }
+
+    /// <summary>One record of the theme's values, as the writer the server handed writes it, or the writer's
+    /// refusal with the record and the theme named beside the member the writer names.</summary>
+    private static string RecordJson(IAppTheme theme, object record, Func<object, string> writeRecord)
+    {
+        try
+        {
+            return writeRecord(record);
+        }
+        catch (Exception refused) when (refused is NotSupportedException or InvalidOperationException or ArgumentException
+                                            or FormatException)
+        {
+            throw new InvalidOperationException(
+                $"The theme {theme.GetType().Name} carries a {record.GetType().Name} that cannot cross to the browser: a "
+                + "record holds data, the theme's tokens, type styles, numbers, flags, strings, enums and lists and records "
+                + $"of them, and no delegate or node. {refused.Message}", refused);
+        }
+    }
+
+    /// <summary>
+    /// A type style as the browser rebuilds it, a role of the scale and a slot's member alike:
+    /// <c>[size, lineHeight, weight, tracking, scaling]</c>, then its mono flag, its slant, its face and its fluid size
+    /// when it has any of them. The scaling is <c>0</c> for the platform's own curve, <c>[growth, ceiling]</c> for a
+    /// linear one (<c>null</c> for no ceiling), and the list of its stops, each <c>[scale, size, lineHeight]</c>.
+    /// </summary>
+    private static void TypeStyleJson(StringBuilder sb, TypeStyle s)
+    {
+        // Every number of a style crosses whole: the browser divides them into the share of the text size, the
+        // unitless line height and the em tracking, and compares a table's stop at 1 with the style's own size.
+        // Four decimals of each moved the quotient's last digit and the class it lands in, and refused the table.
+        // A size of four decimals or fewer reads the same either way.
+        sb.Append('[').Append(Exact(s.Size)).Append(',').Append(Exact(s.LineHeight))
+          .Append(",\"").Append(Camel(s.Weight.ToString())).Append("\",")
+          .Append(Exact(s.Tracking)).Append(',');
+        Scaling(sb, s.Scaling);
+        // The TAIL rides only when it says something. Five values were lossless for a theme
+        // whose roles are all proportional, upright and unnamed — which every shipped one is —
+        // and lossy for the first branded theme, which is the whole point of a face. Appended
+        // rather than always emitted so the common payload stays byte-identical.
+        if (s.Mono || s.Italic || s.Family is { Name.Length: > 0 } || s.Fluid is not null)
+        {
+            sb.Append(',').Append(s.Mono ? "true" : "false")
+              .Append(',').Append(s.Italic ? "true" : "false");
+            var face = FaceName.Usable(s.Family?.Name);
+            if (face is not null)
+            {
+                sb.Append(',');
+                Family(sb, face, s.Family!);
+            }
+            // A size that follows the window rides last, after a family slot it may have to
+            // hold open: without it the browser's role is the ceiling while the server's is the
+            // clamp, and a component that sets a role as its override hydrates to another size.
+            if (s.Fluid is { } fluid)
+            {
+                if (face is null) sb.Append(",null");
+                sb.Append(",[").Append(Exact(fluid.Min)).Append(',').Append(Exact(fluid.PercentOfWindow))
+                  .Append(',').Append(Exact(fluid.Max)).Append(']');
+            }
+        }
+        sb.Append(']');
+    }
+
+    /// <summary>A scaling as the browser rebuilds it. A growth, a ceiling and a stop cross whole, as a fluid size does:
+    /// a stop's factor is a quotient (<c>14 / 17</c>) the browser compares against the one it computes.</summary>
+    private static void Scaling(StringBuilder sb, TypeScaling scaling)
+    {
+        switch (scaling.Kind)
+        {
+            case TypeScalingKind.Linear:
+                sb.Append('[').Append(Exact(scaling.Growth)).Append(',')
+                  .Append(scaling.Ceiling is { } ceiling ? Exact(ceiling) : "null").Append(']');
+                break;
+            case TypeScalingKind.Stops:
+                sb.Append('[');
+                for (var i = 0; i < scaling.Table!.Count; i++)
+                {
+                    var stop = scaling.Table[i];
+                    if (i > 0) sb.Append(',');
+                    sb.Append('[').Append(Exact(stop.Scale)).Append(',').Append(Exact(stop.Size)).Append(',')
+                      .Append(Exact(stop.LineHeight)).Append(']');
+                }
+                sb.Append(']');
+                break;
+            default:
+                sb.Append('0');
+                break;
+        }
     }
 
     /// <summary>Every slot the theme answers, by the name the browser reads it under: each member of
@@ -200,6 +306,30 @@ public static class ThemeBridge
             .Select(property => (Camel(property.Name), property.GetValue(theme)))
             .Where(slot => slot.Item2 is not null)
             .Select(slot => (slot.Item1, slot.Item2!));
+
+    /// <summary>What a slot that IS its record's default is written as: the browser reads it as that default
+    /// (<c>slotDefaults</c> in <c>theme-slots.ts</c>), where a slot left out is a theme that answers none.</summary>
+    internal const string DefaultMarker = "default";
+
+    /// <summary>
+    /// The slot records that state a fallback of their own: a record with a public static <c>Default</c> of its own type
+    /// (<see cref="ButtonTheme.Default"/>). The browser holds the same value, written once from the C# one by the design
+    /// system's generator, and a component merges it under whatever the theme's slot states.
+    /// </summary>
+    internal static IEnumerable<object> Defaults() =>
+        SlotProperties()
+            .Select(slot => slot.PropertyType.GetProperty("Default", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static))
+            .Where(fallback => fallback is not null && SlotProperties().Any(slot => slot.PropertyType == fallback.PropertyType))
+            .Select(fallback => fallback!.GetValue(null)!);
+
+    /// <summary>
+    /// Whether the slot IS its record's <c>Default</c>. Its members are not written, since the browser holds the same value
+    /// (<see cref="Defaults"/>); the slot is written as <see cref="DefaultMarker"/>, which the browser reads as that value, so
+    /// a theme that answers it and a theme that answers none (a slot left out) stay told apart.
+    /// </summary>
+    internal static bool IsItsRecordsDefault(object slot) =>
+        slot.GetType().GetProperty("Default", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static) is { } fallback
+        && fallback.PropertyType == slot.GetType() && slot.Equals(fallback.GetValue(null));
 
     /// <summary>The members of <see cref="IAppTheme"/> that are slots: a record of the vocabulary named
     /// for what it styles (<c>ButtonTheme</c>, <c>SheetTheme</c>…).</summary>
@@ -224,7 +354,8 @@ public static class ThemeBridge
         var sb = new StringBuilder();
         sb.Append('{');
         var first = true;
-        foreach (var property in record.GetType().GetProperties()
+        // The members of the value: a record's static fallback (ButtonTheme.Default) is no member of any one of them.
+        foreach (var property in record.GetType().GetProperties(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance)
                      .Where(property => property.GetMethod is { IsPublic: true } && property.GetIndexParameters().Length == 0))
         {
             if (property.GetValue(record) is not { } value) continue;
@@ -258,14 +389,29 @@ public static class ThemeBridge
             case IReadOnlyList<ColorToken> tokens:
                 Tokens(sb, tokens);
                 break;
+            case ThemeColor themeColor:
+                ThemeColorJson(sb, themeColor);
+                break;
+            case CornerRadii corners:
+                sb.Append('[').Append(Num(corners.TopLeft)).Append(',').Append(Num(corners.TopRight)).Append(',')
+                  .Append(Num(corners.BottomRight)).Append(',').Append(Num(corners.BottomLeft)).Append(']');
+                break;
+            case TransitionSpec transition:
+                sb.Append("{\"channels\":").Append(((int)transition.Channels).ToString(CultureInfo.InvariantCulture))
+                  .Append(",\"durationMs\":").Append(Num(transition.DurationMs))
+                  .Append(",\"delayMs\":").Append(Num(transition.DelayMs))
+                  .Append(",\"easing\":{\"x1\":").Append(Exact(transition.Easing.X1)).Append(",\"y1\":").Append(Exact(transition.Easing.Y1))
+                  .Append(",\"x2\":").Append(Exact(transition.Easing.X2)).Append(",\"y2\":").Append(Exact(transition.Easing.Y2)).Append('}')
+                  .Append('}');
+                break;
             case EdgeInsets insets:
                 sb.Append('[').Append(Num(insets.Start)).Append(',').Append(Num(insets.Top)).Append(',')
                   .Append(Num(insets.End)).Append(',').Append(Num(insets.Bottom)).Append(']');
                 break;
+            // As the type scale writes a role, its face, slant, mono flag and fluid size included: five numbers lost
+            // them in the browser.
             case TypeStyle style:
-                sb.Append('[').Append(Num(style.Size)).Append(',').Append(Num(style.LineHeight))
-                  .Append(",\"").Append(Camel(style.Weight.ToString())).Append("\",")
-                  .Append(Num(style.Tracking)).Append(',').Append(Num(style.MaxScale)).Append(']');
+                TypeStyleJson(sb, style);
                 break;
             case var nested when nested.GetType() is { IsClass: true } type
                                  && type.Assembly == typeof(IAppTheme).Assembly:
@@ -276,6 +422,65 @@ public static class ThemeBridge
                     $"A slot member of type {value.GetType().Name} has no form in the theme's JSON: a slot holds "
                     + "numbers, enums, colours and lists of them, insets, type styles and records of them.");
         }
+    }
+
+    /// <summary>
+    /// A part look's colour: a literal as the tuple a slot colour always was, so its bytes do not change; none as
+    /// <c>"none"</c>; and anything else as an object, a role (<c>role</c>, with <c>of</c> for the variant it names) or a
+    /// colour it was made of (<c>color</c>), at an <c>opacity</c> and laid <c>over</c> another. The browser reads each as the
+    /// server resolves it (<c>slotThemeColor</c>).
+    /// </summary>
+    private static void ThemeColorJson(StringBuilder sb, ThemeColor color)
+    {
+        if (color.IsNone)
+        {
+            sb.Append("\"none\"");
+            return;
+        }
+        if (color is { Token: { } literal, Under: null } && color.Opacity == 1f)
+        {
+            Token(sb, literal);
+            return;
+        }
+
+        sb.Append('{');
+        var first = true;
+        if (color.Role is { } role)
+        {
+            Comma(sb, ref first);
+            Key(sb, "role");
+            sb.Append('"').Append(Camel(role.ToString())).Append('"');
+            if (color.RoleVariant is { } variant)
+            {
+                sb.Append(",\"of\":\"").Append(Camel(variant.ToString())).Append('"');
+            }
+        }
+        else if (color.Token is { } token)
+        {
+            Comma(sb, ref first);
+            Key(sb, "color");
+            Token(sb, token);
+        }
+        else if (color.Layer is { } layer)
+        {
+            Comma(sb, ref first);
+            Key(sb, "color");
+            ThemeColorJson(sb, layer);
+        }
+        if (color.Opacity != 1f)
+        {
+            Comma(sb, ref first);
+            Key(sb, "opacity");
+            // The shortest text that reads back as the same float: four decimals of a third are another single.
+            sb.Append(Exact(color.Opacity));
+        }
+        if (color.Under is { } under)
+        {
+            Comma(sb, ref first);
+            Key(sb, "over");
+            ThemeColorJson(sb, under);
+        }
+        sb.Append('}');
     }
 
     private static void Comma(ref bool first, StringBuilder sb) => Comma(sb, ref first);
@@ -292,21 +497,29 @@ public static class ThemeBridge
         sb.Append(']');
     }
 
-    /// <summary>A token as its light and dark legs, and its More legs after them when it steps up at
-    /// <see cref="ContrastLevel.More"/>: the twin's tile writes its contrast variants from them (#1937),
-    /// where every other colour reaches More through its theme variable.</summary>
+    /// <summary>A token as two, four or six colours: its light and dark legs, its More pair after them when it
+    /// differs from Standard at More or at Medium (the twin's tile writes its contrast variants from it, #1937,
+    /// where every other colour reaches More through its theme variable), and its Medium pair last when that is
+    /// not its More pair. <c>theme-bridge.ts</c> reads the length.</summary>
     private static void Token(StringBuilder sb, ColorToken token)
     {
         sb.Append('[');
         Color(sb, token.Light);
         sb.Append(',');
         Color(sb, token.Dark);
-        if (token.DiffersAtMore)
+        if (token.DiffersAtMore || token.DiffersAtMedium)
         {
             sb.Append(',');
             Color(sb, token.MoreLight);
             sb.Append(',');
             Color(sb, token.MoreDark);
+        }
+        if (token.DiffersAtMedium)
+        {
+            sb.Append(',');
+            Color(sb, token.MediumLight);
+            sb.Append(',');
+            Color(sb, token.MediumDark);
         }
         sb.Append(']');
     }

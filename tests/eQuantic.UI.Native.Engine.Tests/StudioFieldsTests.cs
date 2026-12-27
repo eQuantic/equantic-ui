@@ -26,7 +26,7 @@ public class StudioFieldsTests
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?> { ["section"] = GallerySection.Inputs.ToString() })
             .Build();
-        var host = new PhotonHost(new StudioShell(configuration), PhotonTheme.Instance, ThemeMode.Light, Width, Height);
+        var host = new PhotonHost(new StudioShell(configuration), PhotonTheme.Instance, TestSettings.Light, Width, Height);
         Frame(host);
         Frame(host);
         return host;

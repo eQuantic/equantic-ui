@@ -55,7 +55,7 @@ SHALL read what the image printed, never only its exit code, and SHALL name the 
 
 #### Scenario: The image draws on a runner with no GPU
 
-- **WHEN** the image runs on a Windows runner with `--Photon:MaxFrames 120`
+- **WHEN** the image runs on a Windows runner with `--Eq:Photon:MaxFrames 120`
 - **THEN** it prints `frames presented: 120` through the Reference backend, builds its accessibility tree and exits 0
 
 #### Scenario: A process that never drew

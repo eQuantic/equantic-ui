@@ -1,3 +1,4 @@
+using System;
 using System.Globalization;
 using eQuantic.UI.Components;
 using eQuantic.UI.Primitives;
@@ -13,7 +14,7 @@ namespace eQuantic.UI.Spreadsheets;
 /// the engine's summary (<see cref="SheetController.Summary"/>), which a key that moves nothing does not read
 /// again.
 /// </summary>
-public sealed class StatusBar : StatefulComponent
+public sealed class StatusBar : SheetView
 {
     /// <summary>What the bar keeps between its border and its text.</summary>
     public static EdgeInsets Padding => EdgeInsets.Symmetric(8, 4);
@@ -22,32 +23,17 @@ public sealed class StatusBar : StatefulComponent
 
     private StatusBar _config;
 
-    /// <summary>Listens to the controller while the bar is mounted, and builds again at every refresh.</summary>
-    private readonly SheetSubscription _subscription;
-
-    public StatusBar(SheetController controller)
-    {
-        Controller = controller;
-        _config = this;
-        _subscription = new SheetSubscription(() => SetState(() => { }));
-    }
-
-    public SheetController Controller { get; private set; }
+    public StatusBar(SheetController controller) : base(controller) => _config = this;
 
     /// <summary>How wide the bar is; the room it is given by default.</summary>
     public SizeValue Width { get; init; } = SizeValue.Fill;
 
-    public override void AdoptConfig(UiComponent next)
+    protected override bool Adopts(SheetView fresh)
     {
-        if (next is not StatusBar fresh) return;
-        _subscription.Follow(fresh.Controller);
-        Controller = fresh.Controller;
-        _config = fresh;
+        if (fresh is not StatusBar bar) return false;
+        _config = bar;
+        return true;
     }
-
-    protected override void OnMount() => _subscription.Listen(Controller);
-
-    protected override void OnUnmount() => _subscription.Listen(null);
 
     public override VisualNode Build(ComponentContext context)
     {

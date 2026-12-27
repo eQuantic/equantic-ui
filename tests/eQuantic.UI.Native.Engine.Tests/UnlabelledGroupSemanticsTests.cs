@@ -25,7 +25,7 @@ public class UnlabelledGroupSemanticsTests
 {
     private static IReadOnlyList<SemanticNode> SemanticsOf(VisualNode root)
     {
-        var host = new PhotonHost(root, PhotonTheme.Instance, ThemeMode.Light, 400, 300);
+        var host = new PhotonHost(root, PhotonTheme.Instance, TestSettings.Light, 400, 300);
         host.RenderFrame(new DisplayListBuilder());
         return host.Semantics();
     }

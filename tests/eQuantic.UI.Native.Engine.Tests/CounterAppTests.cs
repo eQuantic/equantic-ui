@@ -52,7 +52,7 @@ public class CounterAppTests
     public void TapIncrement_SetState_Rebuilds()
     {
         var app = new CounterApp();
-        var host = new PhotonHost(app, PhotonTheme.Instance, ThemeMode.Light, 280, 220);
+        var host = new PhotonHost(app, PhotonTheme.Instance, TestSettings.Light, 280, 220);
 
         host.NeedsRender.Should().BeTrue("first frame is always due");
         var frame = host.RenderFrame(new DisplayListBuilder());
@@ -76,7 +76,7 @@ public class CounterAppTests
     [Fact]
     public void Tap_OutsideAnyRegion_Misses()
     {
-        var host = new PhotonHost(new CounterApp(), PhotonTheme.Instance, ThemeMode.Light, 280, 220);
+        var host = new PhotonHost(new CounterApp(), PhotonTheme.Instance, TestSettings.Light, 280, 220);
         host.RenderFrame(new DisplayListBuilder());
         host.Tap(1, 1).Should().BeFalse();
     }
@@ -98,7 +98,7 @@ public class CounterAppTests
     public void CounterGoldens_BeforeAndAfterTaps()
     {
         var app = new CounterApp();
-        var host = new PhotonHost(app, PhotonTheme.Instance, ThemeMode.Light, 280, 220);
+        var host = new PhotonHost(app, PhotonTheme.Instance, TestSettings.Light, 280, 220);
         using var backend = new ReferenceBackend();
 
         Render(host, backend, "counter-initial");

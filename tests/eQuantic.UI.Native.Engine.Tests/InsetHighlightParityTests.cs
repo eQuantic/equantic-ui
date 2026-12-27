@@ -49,7 +49,7 @@ public class InsetHighlightParityTests
     {
         using var backend = new ReferenceBackend();
         using var surface = backend.CreateSurface(Width, Height);
-        var host = new PhotonHost(Scene(), PhotonTheme.Instance, ThemeMode.Light, Width, Height);
+        var host = new PhotonHost(Scene(), PhotonTheme.Instance, TestSettings.Light, Width, Height);
         var builder = new DisplayListBuilder();
         host.RenderFrame(builder);
         backend.Render(builder.Build(), surface);
@@ -74,7 +74,7 @@ public class InsetHighlightParityTests
         foreach (var style in new[] { Plain(), Bordered() })
         {
             var sink = new StyleSink();
-            WebRealizer.Lower(new Box(style), PhotonTheme.Instance, 1f, sink);
+            WebRealizer.Lower(new Box(style), PhotonTheme.Instance, TypeScale.None, sink);
             sink.Css.Should().Contain($"inset 0 1px 0 {TokenCss.Value(new ColorToken(Gloss))}");
         }
     }
@@ -99,7 +99,7 @@ public class InsetHighlightParityTests
     {
         using var backend = new ReferenceBackend();
         using var surface = backend.CreateSurface(Width, Height);
-        var host = new PhotonHost(Scene(), PhotonTheme.Instance, ThemeMode.Light, Width, Height);
+        var host = new PhotonHost(Scene(), PhotonTheme.Instance, TestSettings.Light, Width, Height);
         var builder = new DisplayListBuilder();
         host.RenderFrame(builder);
         backend.Render(builder.Build(), surface);

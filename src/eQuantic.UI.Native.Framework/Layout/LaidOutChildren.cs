@@ -9,9 +9,9 @@ namespace eQuantic.UI.Native.Framework;
 /// measure and never paint — so whatever a line or a grid asks of a direct child, it asks of that
 /// arm: whether it is a Spacer or a Flexible, how it aligns itself, how many tracks it spans. Asked
 /// of the AdaptiveNode, every answer was "none of those", and a Spacer arm took no space in its
-/// column (#670). A Stack asks its one question, whether a child is Positioned, of the node the
-/// child measured to, which is already the arm (#671). The web's twin is every container placing
-/// each arm by its own rule, behind the arm's gate.
+/// column (#670). A Stack asks its one question, whether a child is Positioned, of the same arm, by a
+/// reading of its own that also sees through a moving value (<c>MeasureVisitor.BuiltAt</c>, #671 and
+/// #2595). The web's twin is every container placing each arm by its own rule, behind the arm's gate.
 /// </para>
 /// <para>
 /// A component is what it builds, so one that builds a node only its parent can place (a Spacer, a
@@ -48,6 +48,21 @@ internal readonly struct LaidOutChildren
     /// <summary>The element the child at <paramref name="index"/> is measured with: the one the build
     /// matched to it, by its key when it says one.</summary>
     public Element? At(int index) => Resolve(index).At;
+
+    /// <summary>
+    /// Whether the child at <paramref name="index"/> is out of the flow: a floating <see cref="Pinned"/>, fixed
+    /// chrome a line gives no room and no gap, as the web's <c>position: fixed</c> is no flex item (#2161). Asked of
+    /// what a component there built too, through any components it builds in turn; the component stays the item, so
+    /// what it is to the rest of the frame does not change.
+    /// </summary>
+    public bool IsOutOfFlow(int index)
+    {
+        var (node, at) = Resolve(index);
+        if (node is not UiComponent) return node is Pinned { Float: true };
+        var element = at?.ChildAt(0);
+        while (element?.Configuration is UiComponent) element = element.ChildAt(0);
+        return element?.Configuration is Pinned { Float: true };
+    }
 
     private (VisualNode Node, Element? At) Resolve(int index)
     {

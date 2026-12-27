@@ -1,0 +1,307 @@
+# design-engine Specification
+
+## Purpose
+The design engine as an editor or a server composes it: a library behind one door, whose methods are operations a
+host can add to, which runs inside a server's process and never reaches an app.
+
+## Requirements
+
+### Requirement: The design engine is a library a host composes through dependency injection
+
+`eQuantic.UI.Design` SHALL be a library of surface class `tool`, packed as its own package. A host SHALL compose it with
+`services.AddDesignEngine()`, which registers the built-in operations, the built-in palette source, the session and
+`DesignEngine`. `DesignEngine.Handle(DesignRequest)` SHALL find the operation registered for the request's method, apply
+the request's buffers to its session, and answer a `DesignResponse` carrying the request's id and either the operation's
+result or the message of the exception it threw. A method no operation answers SHALL be answered with an error naming
+it, and SHALL change nothing in the session. A request's buffers say what its author has open, so they SHALL stay
+applied when its operation fails.
+
+#### Scenario: A request reaches its operation through the engine
+
+- **WHEN** a host built with `AddDesignEngine()` hands the engine `initialize` for a project and then `compile` for one of
+  its pages
+- **THEN** each response carries its request's id, and the second carries the page's compiled module
+
+#### Scenario: An unknown method is answered, not dropped
+
+- **WHEN** the engine is handed a request whose method no operation answers
+- **THEN** the response carries the request's id and an error naming the method
+
+### Requirement: A host adds operations of its own, and a duplicate method stops the engine
+
+A host SHALL add an operation by registering an `IDesignOperation`, and the engine SHALL reach it by its method exactly as
+it reaches a built-in one. Every field of a request's params that the protocol does not declare SHALL reach the operation
+in `DesignParams.Arguments`, as the request wrote it. `DesignSession.Open` SHALL answer the buffer an operation works on: its
+tree, its text, the construction the origin names and the project's semantic model. When two registered operations answer the same method, building the engine SHALL throw an
+`InvalidOperationException` naming the method and both operations' types.
+
+#### Scenario: An operation defined outside the engine is reached
+
+- **WHEN** a test project registers an operation of its own for the method `count` and hands the engine a `count` request
+- **THEN** the response carries that operation's result
+
+#### Scenario: An operation reads an argument the protocol does not declare
+
+- **WHEN** a host's `extract` operation is handed params carrying `componentName` and `keepState`
+- **THEN** it reads both from `Arguments`, and `Arguments` holds no field the protocol declares
+
+#### Scenario: Two operations for one method
+
+- **WHEN** a host registers an operation whose method is `compile`, beside the built-in one, and resolves the engine
+- **THEN** the resolve throws, naming `compile` and both types
+
+### Requirement: The palette and the property options take sources a host registers
+
+The palette SHALL list the app's own components, then the framework's, then the entries of every registered
+`IPaletteSource`, distinct by name with the first one kept. The options offered for a property SHALL be an enum's members,
+else the first non-null answer of the registered `IPropertyOptions` in registration order, each given the
+property's name, its type, the construction it belongs to, what the file writes for it and the semantic model, else the siblings of the static
+scale the written value names.
+
+#### Scenario: A registered palette source adds an entry
+
+- **WHEN** a host registers a palette source answering an entry named `Signature`, and asks for the palette
+- **THEN** the palette holds `Signature` with that source's label, after the app's and the framework's entries
+
+#### Scenario: A registered property option answers a type the engine does not know
+
+- **WHEN** a host registers property options that answer two values for a type the engine offers nothing for, and a node
+  with a property of that type is inspected
+- **THEN** the property carries those two values as its options
+
+### Requirement: The engine runs inside a server's process
+
+`DesignEngine` SHALL serialize the calls to its session, so concurrent calls never interleave inside it. Each resolve of
+`DesignEngine` SHALL get a session of its own. The engine SHALL find the Photon renderer at
+`DesignEngineOptions.PhotonRenderer` when it is set, else at `eqphoton/eqphoton.dll` beside the library's assembly, else at
+`eqphoton.dll` beside it. The app's directory SHALL stand for the assembly's only when the assembly has no location, bundled
+into a single-file app, where the package's targets SHALL keep `eqphoton/` on disk. A page's `Build()` SHALL run in a child
+process per frame.
+
+#### Scenario: A server renders a native frame through the engine
+
+- **WHEN** an ASP.NET Core server built with `AddDesignEngine()` answers a request that initializes a project and asks for a
+  native frame of one of its pages
+- **THEN** the answer carries a PNG of the page, drawn by a child process
+
+#### Scenario: Two engines keep their own sessions
+
+- **WHEN** two engines resolved from one container are initialized for two different projects
+- **THEN** each compiles its own project's page
+
+### Requirement: A host names the directories a request may reach
+
+`DesignEngineOptions.Roots` SHALL name the directories a request may reach, and `DesignEngineOptions.AllowAnyPath` SHALL
+let a request name any path. A session given neither SHALL NOT be built, so neither SHALL an engine: constructing or
+resolving one SHALL throw, naming both options. With roots, the session SHALL refuse a call, at the top of the method
+that takes the path and before it reads anything, whichever host calls it, when the project's directory, the reference
+list, the generated sources, the runtime manifest, the file being edited, an open buffer, or the file an origin or a
+target names lies outside every root once made absolute, and the error SHALL name the parameter. The assemblies a
+reference list names SHALL be read where they are, since a package's live outside any project, except one on the
+network, which SHALL be refused on Windows unless a root is on the same server. The stdio host SHALL allow any path, since its caller
+is the machine's own user.
+
+#### Scenario: An engine with no roots
+
+- **WHEN** a host calls `AddDesignEngine()` with neither option and resolves the engine
+- **THEN** the resolve throws, naming `Roots` and `AllowAnyPath`
+
+#### Scenario: A path outside the roots
+
+- **WHEN** an engine whose root is a project's directory is handed `compile` for a file in another directory, or a path
+  that climbs out of the root with `..`
+- **THEN** the response's error names the parameter, and the session has read nothing
+
+#### Scenario: A session built without a host
+
+- **WHEN** a session is constructed directly with a project's directory as its root, and initialized for another
+  directory
+- **THEN** the call throws, naming `projectDir`, and the project inside the root is initialized
+
+#### Scenario: A server's caller names a directory outside its workspace
+
+- **WHEN** an ASP.NET Core server whose engine's root is its workspace receives `initialize` for `/`
+- **THEN** the answer is an error, and a project inside the workspace is still initialized and rendered
+
+### Requirement: A request takes nothing from the server, nor from what another one opened
+
+The process that draws a frame SHALL be started with the variables a .NET program needs and none of the others the
+engine's process holds. What it prints SHALL be kept up to a limit, what it leaves as the frame SHALL be read only as a
+file of its own with a frame's size, and a frame SHALL be refused outside 1 to 8192 pixels a side. A project that cannot
+be opened SHALL leave the session on the one it had, and one that opens SHALL forget the unsaved buffers of the last. An
+operation a host adds SHALL be handed no path outside the roots in a field the protocol declares, its buffers included,
+and SHALL be able to ask `DesignSession.Allows` about one in its own arguments. How much a request carries SHALL be the
+host's to limit.
+
+#### Scenario: A page reads the environment
+
+- **WHEN** the engine's process holds a variable with a secret and a page asked for as a native frame reads it
+- **THEN** the page finds no such variable
+
+#### Scenario: A project that cannot be opened
+
+- **WHEN** a session with a project open is initialized for a directory with no reference list
+- **THEN** the call fails, and the session still compiles and draws the project it had
+
+### Requirement: A page of an app is drawn whatever its entry point
+
+A project whose `Program.cs` is top-level statements, as the web template writes it, SHALL be compiled into a program for
+its native frame, and one with none into a library. The renderer SHALL run no entry point, and what the entry point's file
+declares SHALL be in the compilation.
+
+#### Scenario: A page of the web template's app
+
+- **WHEN** a project holds the `Program.cs` of `dotnet new equantic-app` and a native frame of one of its pages is asked for
+- **THEN** the frame is drawn, with its hit map
+
+### Requirement: The stdio host speaks the same protocol through the library
+
+`eqdesign` SHALL be the host of the library over stdin and stdout: one request per line in, one response per line out,
+every other output of the process on stderr. It SHALL answer `shutdown` with `bye` and exit.
+
+#### Scenario: The host answers over stdio
+
+- **WHEN** a test starts `eqdesign`, writes `initialize` and then `shutdown`
+- **THEN** it reads two responses on stdout, the second `bye`, and the process exits with 0
+
+### Requirement: The engine never reaches an app
+
+Neither SDK SHALL bring `eQuantic.UI.Design` into an app, as a package or as a project. eqc's build loop SHALL write no
+`$eq.origin` into the modules of an app or of a project it references.
+
+#### Scenario: The SDKs name no engine
+
+- **WHEN** a test reads every props and targets file of `eQuantic.UI.Sdk` and `eQuantic.UI.Sdk.Native`
+- **THEN** no reference names `eQuantic.UI.Design`
+
+#### Scenario: An app's modules carry no origin
+
+- **WHEN** eqc's build loop compiles an app and a library the app references
+- **THEN** no module it writes contains `$eq.origin`
+
+### Requirement: The property panel shows a content written as a string
+
+`inspect` SHALL answer a parameter or a settable member declared as a node as a property of type `string`, with what the
+file writes as its value, when the expression written for it has the type `string` itself and converts to the declared
+type. It SHALL leave the member out when what is written builds a node, when nothing is written for it, and when it holds
+a list of nodes. The rule SHALL be the same for an argument, for a member of an object initializer and for a member of a
+value the construction carries.
+
+#### Scenario: A button's label
+
+- **WHEN** a node written as `Button("Add")` is inspected
+- **THEN** its `child` is answered as an editable property of type `string` whose value is `"Add"`
+- **AND** `setProperty` with `"Create"` answers the edit that makes it `Button("Create")`
+
+#### Scenario: A content built as a node
+
+- **WHEN** a node written as `Button(Text("Add"))`, or with a choice between a string and a node, is inspected
+- **THEN** its `child` is not among the properties
+
+#### Scenario: A content nobody wrote
+
+- **WHEN** a node written as `Button("Add")`, whose `leading` is not written, is inspected
+- **THEN** `leading` is not among the properties
+
+### Requirement: An element of a list goes with the comments that describe it
+
+Every edit of a list, `[ … ]` or an initializer's `{ … }`, SHALL treat as part of an element the comments on the lines
+directly above it, a comment beside it on its line, and the comment that ends its line. A removal SHALL take them with the
+element, a move SHALL carry them, re-indented to where the element lands, and neither SHALL change a comment of another
+element. A comment SHALL stay where it is when a blank line sets it apart from the element, when it is above or at the end
+of a line that several elements share, and when it is on the opening bracket's line. A preprocessor directive SHALL never
+be taken or carried. An insertion SHALL go before the comments of the element it is put before, and after the comment that
+ends the line of the element it is put after. The origin a move answers SHALL name the element alone.
+
+#### Scenario: A removal between two commented elements
+
+- **WHEN** an element with a comment above it and one at the end of its line is removed from a list whose next element has
+  a comment above it
+- **THEN** both of its comments go with it
+- **AND** the next element keeps its own
+
+#### Scenario: A move to another list
+
+- **WHEN** a commented element is moved into the list of another container
+- **THEN** its comments are written with it, at the depth of that list
+- **AND** the origin answered covers the element and none of its comments
+
+#### Scenario: A comment set apart
+
+- **WHEN** an element is removed, and the comment above it is separated from it by a blank line
+- **THEN** the comment stays
+
+### Requirement: An edit of a list keeps the shape the file has
+
+A list written on one line SHALL stay on one line, unless the element put into it has a comment that needs a line of its
+own. A line break an edit writes SHALL be the one the file uses where the list is written.
+
+#### Scenario: A commented element joins a list written on one line
+
+- **WHEN** an element whose line ends with a `//` comment is moved into `[Text("a"), Text("b")]`
+- **THEN** it is written on a line of its own, and the list still compiles
+
+#### Scenario: A file whose lines end with a carriage return and a line feed
+
+- **WHEN** a node is inserted into a list of such a file
+- **THEN** the line it adds ends the same way
+
+### Requirement: A native frame compiles what the project's build generated
+
+The engine SHALL compile a native frame from the project's sources and from the files its generators wrote, the app's own
+factories among them. It SHALL leave out a file that holds an interceptor, so the call the app wrote runs, and SHALL accept the
+unsafe code a generator writes. No warning SHALL stop a frame, the one an `[Experimental]` API gives included: the project's
+build has answered for it.
+
+#### Scenario: A screen that calls a factory of the app's own
+
+- **WHEN** a Photon project has been built and a native frame is asked for of a screen that composes `SettingRow(…)`
+- **THEN** the frame is drawn
+
+#### Scenario: A project .NET writes interceptors for
+
+- **WHEN** the project's generated files hold one with `[InterceptsLocation]`, as .NET's configuration binder writes
+- **THEN** the frame is drawn, and the page's own call is the one that runs
+
+#### Scenario: A project that imports native functions
+
+- **WHEN** the project's generated files hold unsafe code, as `[LibraryImport]` writes
+- **THEN** the frame is drawn
+
+#### Scenario: A Photon app's own Program.cs
+
+- **WHEN** the project's `Program.cs` uses the native track's API, which is marked `[Experimental]` and whose warning the SDK
+  silences in the build
+- **THEN** a native frame of its screens is drawn
+
+### Requirement: A container the palette offers takes children at once
+
+The call the palette offers for a component SHALL write each list of components its factory takes, empty and by its name,
+whether the factory requires it or not. The lists SHALL be read from the factory's signature, for the framework's components
+and the app's own alike. A list of data, and a parameter that is not a list, SHALL be written only when the factory requires
+it. An edit SHALL still refuse to add a list to a call that was written without one, and say so.
+
+#### Scenario: A child goes into a container that was just added
+
+- **WHEN** the palette's entry for `Column` is inserted into a screen, and a child is inserted into it
+- **THEN** both edits are applied, and the file compiles
+
+#### Scenario: A component of the app's own takes a list
+
+- **WHEN** a component of the app takes `IReadOnlyList<VisualNode>? footer`, and the palette is asked for
+- **THEN** its entry writes `footer: []`
+
+#### Scenario: A component requires its list
+
+- **WHEN** a component's factory requires a list of components
+- **THEN** the palette offers it, with the list written empty
+
+#### Scenario: A callback answers a component
+
+- **WHEN** a factory takes an optional `Func<VisualNode>`
+- **THEN** the entry leaves it out
+
+#### Scenario: A person wrote the container without a list
+
+- **WHEN** a child is inserted into `Row(gap: Space.S2)`
+- **THEN** the edit is refused, and the reason says that the container was called without a children list

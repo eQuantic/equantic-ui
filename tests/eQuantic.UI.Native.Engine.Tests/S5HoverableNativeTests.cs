@@ -20,7 +20,7 @@ public class S5HoverableNativeTests
         column.Add(new Hoverable(
             new Box(new BoxStyle { Width = 60, Height = 30 }),
             entered => log.Add(entered ? "enter" : "leave")));
-        var host = new PhotonHost(column, PhotonTheme.Instance, ThemeMode.Light, 200, 200);
+        var host = new PhotonHost(column, PhotonTheme.Instance, TestSettings.Light, 200, 200);
         var builder = new DisplayListBuilder();
         host.RenderFrame(builder);
 
@@ -40,7 +40,7 @@ public class S5HoverableNativeTests
         var column = new Column(gap: 10);
         column.Add(new Hoverable(new Box(new BoxStyle { Width = 60, Height = 30 }), e => log.Add($"a:{e}")));
         column.Add(new Hoverable(new Box(new BoxStyle { Width = 60, Height = 30 }), e => log.Add($"b:{e}")));
-        var host = new PhotonHost(column, PhotonTheme.Instance, ThemeMode.Light, 200, 200);
+        var host = new PhotonHost(column, PhotonTheme.Instance, TestSettings.Light, 200, 200);
         var builder = new DisplayListBuilder();
         host.RenderFrame(builder);
 

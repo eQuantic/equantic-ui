@@ -42,7 +42,7 @@ The existing idioms this principle produced, to imitate rather than reinvent:
   `TypeRole`, `PhotonEntitlements.AllowJit`).
 - **`appsettings.json` + the standard configuration binder** for what varies per environment.
 - **MSBuild properties in the csproj** for build-time facts, named like .NET's own
-  (`EQuanticSigningIdentity` beside `PublishAot`).
+  (`EqSigningIdentity` beside `PublishAot`).
 
 ### The vocabulary speaks NO target's language
 
@@ -91,6 +91,13 @@ style of its own fail unless their family's file under
 `tests/eQuantic.UI.Web.Tests/Coverage/catalog-customization/` lists them with a reason, and that list
 only shrinks. The design, and why each rule beat its alternative, is #1546's OpenSpec change.
 
+The component must also be DRAWN by its slot: `CatalogLookTests` draws the catalog under a theme and under the
+same theme with every slot member moved, and fails on a look that does not move (a type role, a colour of the
+foundation or a distance the component writes beside its slot), on a slot member that moves nothing and on a
+component that draws no look, unless their family's file under
+`tests/eQuantic.UI.Native.Engine.Tests/Coverage/catalog-look/` lists it with the slice that moves it or `kept:` and
+why. That list only shrinks too (#2567, the first slice of #2452).
+
 ### What the developer's csproj says
 
 `<Project Sdk="eQuantic.UI.Sdk">` and nothing else. No `PackageReference` — the SDK adds
@@ -120,12 +127,14 @@ solution's own output); and prefer an instrument that FAILS to one that warns �
 and fails, regenerated behind an env var, never one that silently rewrites itself.
 
 **Ask how Flutter solves it, then read how Flutter, Blazor and .NET MAUI built it.** A doubt starts
-with the first question (`docs/PRINCIPLES.md` §6), answered concept by concept in `docs/FLUTTER-PARITY.md`,
-our verdict on each Flutter concept measured against this tree. A feature's design goes further: before it settles a
-mechanism it reads the three projects' documentation AND their source, listed area by area in
-`docs/PRIOR-ART.md`, and opens with a Prior art section saying what each does, why, and what we do
-better or differently. Their solutions were tested exhaustively by more apps than this SDK will see
-for years; their code is never copied, only the idea, written again in this SDK's terms.
+with the first question (`docs/PRINCIPLES.md` §6), answered concept by concept in
+`docs/FLUTTER-PARITY.md`, our verdict on each Flutter concept measured against this tree. A
+feature's design goes further: before it settles a mechanism it reads the three projects'
+documentation AND their source, listed area by area in `docs/PRIOR-ART.md`, Flutter FIRST (its
+answer weighs most; Blazor and MAUI come after it), and opens with a Prior art section saying what
+each does, why, and what we do better or differently. Their solutions were tested exhaustively by
+more apps than this SDK will see for years; their code is never copied, only the idea, written again
+in this SDK's terms.
 
 ### NO MEMBER SURVIVES TO KEEP AN OLD SHAPE ALIVE
 
@@ -302,9 +311,10 @@ is not the owner's.
    request waits for the owner's: the owner's own pull requests, every session's included, are
    approved by `.github/workflows/approve-owner-pull-requests.yml` (#1847), which runs on
    `pull_request_target` as `main` holds it and approves only when the author, the actor of the event and
-   every commit are the owner's account. A pull request's own run skips the four macOS jobs, which hold the scarcest
-   runners and report as skipped, satisfying their checks: the queue's run is the one that runs them
-   (#1385), and a pull request that changes the Apple track asks for them on its branch first with
+   every commit are the owner's account. A pull request's own run skips `test (macos-latest)` and `samples`, which need
+   a Mac, the scarcest runner, and `build-packages`; they report as skipped, satisfying their checks: the queue's run is
+   the one that runs them (#1385), asking again inside the run for a Mac GitHub did not give, never for a test that failed
+   (#2678), and a pull request that changes the Apple track asks for them on its branch first with
    `gh workflow run ci.yml --ref <branch>`. Until the queue is on, when `main` moved after the CI ran, merge `main` into the
    pull request first (CI runs again, and it costs no Copilot round), then `gh pr merge <n> --squash`.
    Either way the squash takes the repository's default, the pull request's title and its commits'
@@ -316,7 +326,15 @@ is not the owner's.
    Documentation below): the next pull request's guards read both, and a queue's run reads the wiki
    branches of its whole group already merged onto master.
 5. **A release is Edgar's call.** Merging a pull request never implies one; `CLAUDE.md`'s Version
-   Management section says what a bump touches.
+   Management section says what a bump touches. A release that opens a stable major line (1.0.0, then
+   each major after it) is preceded by the architecture review, run from
+   `.claude/skills/architecture-review` once the release's coordinator says every delivery that shapes a
+   contract is on `main`, and its tag waits while an issue the review filed for a contract finding is
+   open (#2355). It goes out with no known defect on what it promises either: every open Bug holds its
+   tag, whatever its milestone, until it is fixed or the owner accepts it in writing as a known
+   limitation (#2811). A bug carries the label `native` when only the native track meets it, or `tooling`
+   when no app does, and those two hold nothing. `scripts/check-known-defects.sh <version>` names what
+   holds it, and nothing is published, on nuget.org or on GitHub Packages, until it passes.
 
 Do not open thin pull requests: group a coherent body of work (a slice, a family of bugs, a refactor
 and the net that proves it). Commits inside it stay small; the pull request is the unit that must be
@@ -338,10 +356,19 @@ same pull request. The wiki reads in five languages, English at its root and Por
 French and German at `locale/<culture>/<Page>-<culture>.md`, and a wiki page changes in every one of
 them it is written in, a new page in all five, in one commit on a branch of the wiki repository named
 exactly like the pull request's own branch. CI checks that branch out for the
-docs guards when it exists (`scripts/checkout-wiki.sh`), so the pull request is checked against the
+docs guards when it exists (`scripts/checkout-wiki.sh`), on the pull request's run and on a run
+dispatched on its branch, so the pull request is checked against the
 pages it brings, while every other one still reads master, and so does a pull request from a fork,
 whose branch name can repeat one of this repository's. When the pull request merges, its wiki
 branch is merged into the wiki's master (rebased on master first if master has moved) and deleted.
+The Upgrading pages merge with git's union driver, which the wiki's `.gitattributes` names, so two
+wiki branches that each add an entry under the next release's heading merge without a conflict
+(#2401): an entry is a block of its own, a bullet appended to the release's "What got simpler" and
+a `###` section appended to its section, never an edit of a line another entry wrote. Merge and
+rebase the wiki with `-c merge.conflictStyle=diff3`, as the merge queue's checkout does, since in
+git's default style a union shares the blank line two entries end with. What a union keeps that
+nobody wrote, a release's heading twice, a line both branches edited kept twice, or the bullet of a
+release's second entry under its first entry's text, fails `WikiUpgradingPagesTests`.
 A page pushed to master before its change merges fails the wiki guards of every other pull request
 (#406). Locally the guards read `equantic-ui.wiki` beside the repository, which every local run
 shares, so keep that clone on master: to run them against a pull request's wiki branch, point
@@ -357,7 +384,10 @@ of a page than its prose. So a page is written the way the site reads it (#2181)
   release goes out before the pull request merges. The wiki's Home, under "For contributors", says
   how N is read from git, what `symbol`, `src` and `note` are and what `<!-- eq:releases -->` does,
   and `WikiVersionMarkTests` holds each mark of the English pages to the first release whose files
-  hold its symbol. A change to what a section already documents is a subsection of its own, under
+  hold its symbol. The mark is the first thing under its heading and the only one in its section, since
+  the site gives a whole section to the last mark in it, wherever that mark sits, and
+  `WikiMarkPlaceTests` fails naming each one, in any language, that is anywhere else (#2619). A change
+  to what a section already documents is a subsection of its own, under
   its own mark, and the older section's text and example stay as they were: a reader who pins an
   older release on the site reads them, and the site's CI compiles every C# example against the release the site is built
   from, except one under the mark of a later release (`DocsSnippetTests`), so an unmarked example
@@ -408,17 +438,38 @@ of a page than its prose. So a page is written the way the site reads it (#2181)
   that changes a section which moved conflicts where it rebases on master: its change goes, whole
   and in every language, on the page its section moved to (#2289).
 
+The company's site, [equantic.tech](https://equantic.tech), says what eQuantic.UI is too, and is
+itself an app built on a release of it. Its repository, `eQuantic/equantic-web`, is private and sits
+beside this one at `../equantic-web`. Its `/ui` page, the framework's line in its menu, products and
+search, the frontend section of its install page, its tutorials, its code samples and its Auth
+product's hosted screens describe the framework or show code written against it, in five languages,
+and that code is text nothing compiles: when this was written, the counter on `/code-samples` still
+built its tree with `new`, where an app writes factories. No release here moves that site, and
+nothing here fails when a sentence there stops being true (#2539). So a pull request that changes
+what the framework does or what an app writes to use it, a capability, a target, a public name, a
+setting, a template, a command, searches that site's `src/` on its `origin/main` for what it
+changes, and its body says what it found: the site's pull request that corrects it, opened beside
+this one, or that the site says nothing it changes. A sentence the change makes false is corrected
+at once, so the site never says what the framework no longer does. What the site can show only once
+the change is on nuget.org, an example of a new API or a capability to announce, goes into the
+site's bump to that release, which follows every release in a pull request of the site's own
+(`global.json` and `Directory.Build.props` together). The site's `UiCopyTests` lists the keys that
+describe the framework and holds them to carrying no number: a count, a size or a version is a link
+to ui.equantic.tech, never a copy.
+
 `docs/LEDGER.md` keeps the history, one entry per event, citing the issue. The entry is written as a
 file of its own under `docs/ledger/`, never into `docs/LEDGER.md`: every pull request used to add
 its line at the chronology's end, so any two open ones conflicted there on every merge, and a merge
 GitHub performs reads no `.gitattributes` that could resolve it (#892). A release folds the files
 into the chronology (`./scripts/fold-ledger.sh`), and `LedgerTests` fails on a file that is not one
-dated entry and on a chronology no fold wrote. Two more files had that shape and take that cure
+dated entry and on a chronology no fold wrote. Three more files had that shape and take that cure
 (#1489): a change declares its public API in `PublicAPI.Unshipped.<branch>.txt` beside each project,
-the file `./scripts/public-api.sh update` writes, and a change that grows or shrinks the served runtime,
+the file `./scripts/public-api.sh update` writes, a change that grows or shrinks the served runtime,
 however little, writes its own delta under `tests/eQuantic.UI.Server.Tests/Budgets/served-runtime/` (#1922), and
-a release folds both. A third rewrote itself whenever a cited line moved: a citation in the audits
-names the file and the code, never the line, and `DocsIndexTests` finds the code.
+one that moves the documents the dashboard sample serves past their budget writes its own under
+`Budgets/documents/changes/` beside it (#2878), and a release folds all three. A fourth rewrote itself whenever a
+cited line moved: a citation in the audits names the file and the code, never the line, and `DocsIndexTests` finds
+the code.
 
 The pictures in the root `README.md` are captures of the samples, and a picture is taken again when
 the screen it shows changes. `assets/readme/captures.json` names the files each picture's screen is
@@ -566,7 +617,7 @@ committed `metallib` untouched.
 ### Development Workflow (building the samples)
 
 The samples build against the framework PROJECTS, never against packages. `Sdk.props` sees the source
-tree beside it (`IsEQuanticDevMode`) and swaps every `PackageReference` for a `ProjectReference`;
+tree beside it (`_EqSourceTree`, the SDK's own switch) and swaps every `PackageReference` for a `ProjectReference`;
 `Sdk.targets` runs the `eqc` and `eqicon` the graph just built (`_EqSourceTree`). The two tools are
 `ProjectReference` edges with `ReferenceOutputAssembly=false`, so a cold `dotnet build` orders them
 itself — no bootstrap pack, no local feed, no cache step between an edit and the sample that shows it:
@@ -581,7 +632,7 @@ project's `BundleRuntime` target writes with the embedded bun (from
 since a sample references the Server. It is the one writer of the bundle (#335).
 
 To validate a change through the REAL consumer path — packages, `global.json`, restore — pack a local
-feed and consume it from an app; `dotnet msbuild -t:ClearEQuanticCache` clears every `equantic.*`
+feed and consume it from an app; `dotnet msbuild -t:EqClearCache` clears every `equantic.*`
 package from the NuGet cache between repacks. The recipe is the wiki's
 [BuildFlow](https://github.com/equantic/equantic-ui/wiki/BuildFlow) page, "Consuming an unreleased
 SDK from local packages". `artifacts/packages/` is part of neither flow: the Debug auto-pack that once
@@ -621,7 +672,10 @@ src/
 ├── eQuantic.UI.Templates/      # dotnet new equantic-app / equantic-native
 ├── eQuantic.UI.Codegen/        # Writers for generated files (one CodeWriter, one writer per file type)
 ├── eQuantic.UI.Web.Build/      # Generators of the runtime's TypeScript twins (design system, enum unions, icons, SDK strings)
-├── eQuantic.UI.Design*/        # The visual editor's design host
+├── eQuantic.UI.Design/         # The design engine: a library (surface `tool`) an editor or a server composes
+│                               # with AddDesignEngine(); every protocol method is an IDesignOperation
+├── eQuantic.UI.Design.Host/    # eqdesign, the engine's stdio host, which the VS Code extension starts
+├── eQuantic.UI.Design.Photon/  # eqphoton, the renderer the engine starts per native frame (packed inside it)
 └── eQuantic.UI.<Pack>/         # Icon catalogs (Lucide, Heroicons, …), Charts.ChartJs/.ApexCharts, Gtm, Images, Lottie, Email, Material
 ```
 
@@ -632,14 +686,14 @@ eQuantic.UI follows a **self-contained package architecture** where each package
 **Key Packages:**
 
 - **eQuantic.UI.Server** - Embeds the runtime it serves, and ships the same bytes at `tools/runtime/runtime.js` for the SDK to copy beside an app's modules (the tools that load them outside a server read that copy). `eQuantic.UI.Runtime` is the TypeScript's project and its proof; it publishes nothing (#335)
-- **eQuantic.UI.Components** - Packages C# source files at `tools/source/*.cs` for compiler type resolution
+- **eQuantic.UI.Components** - Ships its own strings at `tools/strings/*.resx`, which every app's build writes into its culture catalogs. No source of the library ships: an app's build reads its types from the assembly, and the runtime's set carries its JavaScript (#2758)
 - **eQuantic.UI.Sdk** - Orchestrates build, references other packages via `$(PkgeQuantic_UI_*)` NuGet properties, ships `eqc` and `eqicon` under `tools/net10.0/`
 
 **Design Principles:**
 
 1. ✅ Each package is self-contained (no embedding of other packages' artifacts)
 2. ✅ SDK references packages via NuGet-generated `$(Pkg*)` properties
-3. ✅ Reads whatever version NuGet resolved — the packages ship at ONE version and the SDK pins its siblings to its own
+3. ✅ Reads whatever version NuGet resolved — the packages ship at ONE version and the SDK pins its siblings to its own, and an opt-in `eQuantic.UI.*` reference an app writes with no `Version` takes it too (another version is EQ4010)
 4. ✅ No artifact duplication across packages
 5. ✅ Clear interfaces between packages
 
@@ -650,9 +704,9 @@ eQuantic.UI follows a **self-contained package architecture** where each package
 <PkgeQuantic_UI_Server>~/.nuget/packages/equantic.ui.server/<version></PkgeQuantic_UI_Server>
 <PkgeQuantic_UI_Components>~/.nuget/packages/equantic.ui.components/<version></PkgeQuantic_UI_Components>
 
-<!-- Used in Sdk.targets; beside a source tree no $(Pkg*) is set and the Server's wwwroot/ and the sources are the fallback -->
+<!-- Used in Sdk.targets; beside a source tree no $(Pkg*) is set and the Server's wwwroot/ and the library's own folder are the fallback -->
 <_RuntimeSourcePath>$(PkgeQuantic_UI_Server)/tools/runtime/runtime.js</_RuntimeSourcePath>
-<_StandardComponentsDir>$(PkgeQuantic_UI_Components)/tools/source</_StandardComponentsDir>
+<_EqcLibraryStringsDir>$(PkgeQuantic_UI_Components)/tools/strings</_EqcLibraryStringsDir>
 ```
 
 See [wiki/PackageArchitecture](https://github.com/equantic/equantic-ui/wiki/PackageArchitecture) for complete documentation.
@@ -662,13 +716,13 @@ See [wiki/PackageArchitecture](https://github.com/equantic/equantic-ui/wiki/Pack
 ```
 dotnet build
     ↓
-MSBuild: CompileEQuanticUI (BeforeTargets="Build")
+MSBuild: EqCompile (BeforeTargets="Build")
     ↓
-1. Roslyn parse /Pages/**/*.cs + Components source from $(PkgeQuantic_UI_Components) (or src/eQuantic.UI.Components beside a source tree)
+1. Roslyn parse of the app's own C#, bound to the assemblies csc compiles against, the component library's among them
 2. Detect StatefulComponent/StatelessComponent classes
 3. Generate TypeScript intermediate (.ts files)
 4. Invoke embedded Bun for bundling
-5. CopyEQuanticRuntime: Copy the runtime's set (runtime.js, the modules it does not carry, their chunks and runtime.modules.json) from $(PkgeQuantic_UI_Server)/tools/runtime (or the Server project's own wwwroot/runtime/ beside a source tree)
+5. EqCopyRuntime: Copy the runtime's set (runtime.js, the modules it does not carry, their chunks and runtime.modules.json) from $(PkgeQuantic_UI_Server)/tools/runtime (or the Server project's own wwwroot/runtime/ beside a source tree)
 6. Output: wwwroot/_equantic/
    ├─ runtime/ (the Server's set, byte for byte; runtime.js is its core)
    └─ *.js (compiled components)
@@ -757,8 +811,8 @@ translation change must execute identically on both sides.
 - C# 13: `params` collections, `System.Threading.Lock` (inert object), `\e`, dictionary-key
   initializers as computed keys (`[^i] =` in initializers is fenced, EQ2008)
 - C# 14: null-conditional assignment (`a?.B = v`, guarded single-eval lowering), `field`-backed
-  properties, extension members (blocks lower to statics; call sites follow), out-lambdas with the
-  callee contract, `nameof(List<>)`; same-file partial declarations are fenced (EQ2009)
+  properties, extension members (blocks lower to statics; call sites follow), lambdas with `ref` and `out`
+  parameters, `nameof(List<>)`; same-file partial declarations are fenced (EQ2009)
 - C# 15 (preview; eqc parses with `LanguageVersion.Preview` — see `Services/ParseDefaults`):
   labeled `break`/`continue` (1:1 JS labels), collection-expression `with(...)` (capacity drops,
   comparers are EQ2007), `union` declarations (TS union alias module), `closed` hierarchies,
@@ -766,9 +820,12 @@ translation change must execute identically on both sides.
 - User-defined operators on IN-SOURCE types: binary, unary (named by arity), compound, and
   implicit/explicit conversions — the twin carries them as static methods (`Money.opAdd`,
   `Money.fromInt`) and every site the bound tree shows calls them. A VOCABULARY type's conversion
-  crosses the same way, to the static its runtime twin carries (`IconGlyph.fromIcons`), unless the
-  operator says its twin takes the operand as it is (`[ConversionPassesThrough]`, `SizeValue` from a
-  number); a type from outside the SDK (`Index`) passes its primitive through
+  crosses the same way, to the static its runtime twin carries (`IconGlyph.fromIcons`). One whose
+  hand-written twins take the operand as it is says so (`[ConversionPassesThrough]`, `SizeValue` from a
+  number), and passes it through only into such a twin's construction, an argument of its constructor or
+  a member its initializer or a `with` assigns: anywhere else it is called too (`SizeValue.fromFloat`,
+  #2425). A type
+  from outside the SDK (`Index`) passes its primitive through
 - Resource Management: `using` statements and `using var`
 - Exceptions: `try-catch-finally`
 - LINQ: Direct conversion to JS equivalents
@@ -822,7 +879,7 @@ request):
    page's fields around a hot reload) is `runtime.dev.js`, the same boot from `Resources/boot.dev.ts`,
    which the server names in the import map instead in Development and under hot reload (#1359)
 2. **`<Component>.js`**, and a **`.js.map`** only where a developer is debugging — one module per
-   page or component, flat. The map carries the C# it came from, so `EQuanticSourceMaps` is `full`
+   page or component, flat. The map carries the C# it came from, so `EqSourceMaps` is `full`
    in Debug and `none` everywhere else (`external` writes one without the C# for an error reporter),
    its sources are named inside the project, and a publish never takes one (#352). `boot.ts` imports
    the page's module dynamically on navigation, so per-route lazy loading falls out of the module
@@ -834,8 +891,11 @@ request):
    server preloads the core's closure and that graph with one `<link rel="modulepreload">` each, with the page's nonce,
    after the import map, each by the URL the page then imports it by, so a first load fetches its graph in one round
    and each module once (#2196)
-4. **strings/`<culture>`.json** — the culture catalogs, when the app has `.resx`
-5. **icons/** — the app icon sizes, the tab's `favicon.ico` (answered at `/favicon.ico` too) and the web manifest, when an `AppIcon` is declared
+4. **hydration.json** — what a component carries that its assembly's hydration manifest cannot say: the members a base of
+   another project declares, and every component of a project the source generator does not run in. eqc writes it from
+   their source, the server reads it beside the manifest, and an app with no such component has none (#2958)
+5. **strings/`<culture>`.json** — the culture catalogs, when the app has `.resx`
+6. **icons/** — the app icon sizes, the tab's `favicon.ico` (answered at `/favicon.ico` too) and the web manifest, when an `AppIcon` is declared
 
 The styles are not a file of the build: the server writes them. A page's atomic classes are written inline
 (`<style id="eq-atomic">`), and the shell's frame, the theme's faces and its token sheet, the same for every
@@ -890,8 +950,8 @@ read alike is added BY HAND with its reason, the way the one-type-per-file list 
 
 Trees are written with FACTORIES, never `new`: `Column(gap: Space.S3, children: [ Text(…),
 Button(…) ])`. The SDK puts `eQuantic.UI.Components.UI` in scope in every file, and a source
-generator (`eQuantic.UI.Generators`) writes the same surface for the APP's own components, so a
-screen composes both identically.
+generator (`eQuantic.UI.Generators`, or `eQuantic.UI.Native.Generators` in a Photon app) writes the
+same surface for the APP's own components, so a screen composes both identically.
 
 - A factory is named EXACTLY like its type and mirrors a constructor parameter-for-parameter; no
   overloads (the twin is JavaScript). Containers take a trailing `children`.
@@ -978,13 +1038,15 @@ through `IAppTheme.Colors(variant)`.
 ```csharp
 builder.Services.AddUI(options => {
     options.ScanAssembly(typeof(Program).Assembly)
-           .ConfigureHtmlShell(shell => shell.SetTitle("App"));
+           .ConfigureHtmlShell(shell => shell.Title = "App");
 });
 
 app.UseStaticFiles();
-app.UseServerActions();
-app.MapUI();  // SPA routing
+app.MapUI();  // SPA routing, and the endpoints the browser calls: the Server Actions, the uploads, the server events
 ```
+
+`AddUI` may be called again by a library and builds one configuration; `MapUI` maps the Server Actions
+after every middleware the app wrote, wherever it put `UseAuthentication` and `UseAuthorization`.
 
 ## SEO & Metadata
 
@@ -1017,6 +1079,30 @@ the tag is what triggers publication to nuget.org. Never bump on your own initia
 release is Edgar's call, and a version number in the tree that nobody released is worse than none.
 (Do not quote the current version here; it changes every release and a stale number in the docs is
 how a reader is misled — read `Directory.Build.props`.)
+Once nuget.org restores the release, the company site, equantic.tech, moves to it in a pull request
+of its own, with what the release lets it show (the Workflow's "Documentation and the ledger").
+
+**A stable major waits for the architecture review (#2355).** Before the tag of a release that opens a
+stable major line (1.0.0, then 2.0.0 and each major after it), the architecture review runs from
+`.claude/skills/architecture-review`, once the release's coordinator says every delivery that shapes a
+contract is on `main`. It files every contract finding as an issue under the review's feature, in the
+release's milestone, and the tag waits while one of them is open. A minor of a stable line does not wait
+for it.
+
+**And it goes out with no known defect on what it promises (#2811).** Before that same tag, run
+
+```bash
+./scripts/check-known-defects.sh 1.0.0
+```
+
+It reads every open bug (an issue of type Bug, or one labelled `bug` with no type), whatever its milestone,
+names each one that holds the release and fails while there is one. A bug nobody has read holds it too: on 2026-12-23, 88 bugs of the web and the
+compiler were open outside the 1.0.0 milestone, and nothing would have said so on the day of the tag. Three
+labels are the reasons a bug does not hold it: `native`, which only the native track meets, experimental in
+1.0 (#324), `tooling`, which no app meets, and `known limitation`, which the owner accepted in words of
+their own on the issue. No session puts that last label on its own judgment, and the release's notes name
+every limitation it stands for. Both jobs of `ci.yml` that publish wait for the same script, and
+`publish-release.yml` runs it before it logs in to nuget.org, so a tag pushed too early publishes nothing. A preview, a minor and a patch pass at once.
 
 **What a release promises, and to which assembly (#899).** Every project that ships an assembly has
 a surface class, derived in `Directory.Build.targets` from its name and written into the assembly as
@@ -1025,11 +1111,12 @@ a surface class, derived in `Directory.Build.targets` from its name and written 
 - `contract`: what an app compiles against, and what the compatibility promise covers from 1.0. The
   vocabulary, the components, the charts, the web realizer, the server, the integrations and the
   icon packs, and every new project unless it says otherwise.
-- `tool`: the SDK's own tools, `eQuantic.UI.Compiler` and `eQuantic.UI.Codegen`. A package publishes
-  them (the site's playground compiles C# through the compiler's), and their surface serves the SDK,
-  so it is never promised and its removals are free at any version. The packages' descriptions say so.
-  eqc, eqicon, the MSBuild tasks inside the SDKs and the two source generators ship inside packages
-  without declaring an API, and each sets `_EqSurface` to `tool` itself. `scripts/check-package-surface.cs`,
+- `tool`: the SDK's own tools, `eQuantic.UI.Compiler`, `eQuantic.UI.Codegen` and `eQuantic.UI.Design`, the
+  design engine. A package publishes them (the site's playground compiles C# through the compiler's, an
+  editor or a server composes the design engine), and their surface serves the SDK's tools, so it is
+  never promised and its removals are free at any version. The packages' descriptions say so.
+  eqc, eqicon, eqphoton, the MSBuild tasks inside the SDKs and the two source generators ship inside
+  packages without declaring an API, and each sets `_EqSurface` to `tool` itself. `scripts/check-package-surface.cs`,
   in CI's packaging job, reads every assembly of this repository in every package and fails on one
   with no class.
 - `experimental`: the native track, `eQuantic.UI.Native.*`, which 1.0 does not promise yet (#324).
@@ -1100,9 +1187,9 @@ entry once the site is built from that release: the releases from .76 to .80 wro
 
 The analyzer holds C# signatures and nothing else, and the product principle puts the rest of what an
 app writes in its csproj, its appsettings and its `dotnet new` line. That surface is
-`tests/eQuantic.UI.Web.Tests/developer-surface.baseline.txt` — every `EQuantic…`/`Eqc…` property
-the two SDKs define or read, every configuration section the source binds, every template
-parameter and choice — pinned by `DeveloperSurfaceContractTests` and regenerated with
+`tests/eQuantic.UI.Web.Tests/developer-surface.baseline.txt` — every `Eq…`/`Eqc…` property
+and item metadata the two SDKs define or read, every configuration section the source binds (all under
+the root `Eq`), every template parameter and choice — pinned by `DeveloperSurfaceContractTests` and regenerated with
 `EQ_UPDATE_DEVELOPER_SURFACE=1`. A line that leaves it is a break an app meets as a setting silently
 ignored, so it goes in the notes beside the `*REMOVED*` lines: `git diff v<previous>..v<this> --
 tests/eQuantic.UI.Web.Tests/developer-surface.baseline.txt` is the rest of the change of surface.
@@ -1130,6 +1217,20 @@ the base in the same commit, writing each as a row of `docs/SERVED-RUNTIME-GROWT
 
 prints each delta with what it bought, for the notes, writes the sum into `served-runtime.json` and
 removes the deltas. It writes nothing when one file is not a delta.
+
+**And the documents'.** The size of each document the dashboard sample serves is a record per route under
+`tests/eQuantic.UI.Server.Tests/Budgets/documents/`, and a page more than 1% over its budget, or more than 5% under
+it, fails. A change that moves one that far writes one delta there, `changes/<branch>.json`, and no record: the bytes
+every page moved by, the pages that moved by something else and what the bytes bought (#2878). Recording it
+(`EQ_UPDATE_DOCUMENT_BUDGET=1` with `EQ_DOCUMENT_BOUGHT`, on `DocumentBudgetTests`) builds the commit the change starts
+from and serves its pages too, which takes a few minutes. The release folds the deltas into the records in the same
+commit:
+
+```bash
+./scripts/fold-document-budget.sh
+```
+
+prints each delta with what it bought and removes it. It writes nothing when one file is not a delta.
 
 ## Compiler Boundaries (Server vs Client)
 

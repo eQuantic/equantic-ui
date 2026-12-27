@@ -2,13 +2,13 @@ namespace eQuantic.UI.Server;
 
 /// <summary>
 /// The limits of the pages' connections to the server's events, bound from the
-/// <c>EQuantic:ServerEvents</c> section of the app's configuration and overridable in
+/// <c>Eq:ServerEvents</c> section of the app's configuration and overridable in
 /// <c>UseServerEvents(events =&gt; events.Configure(…))</c>.
 /// </summary>
 public sealed class ServerEventsOptions
 {
     /// <summary>The configuration section the options are bound from.</summary>
-    public const string SectionName = "EQuantic:ServerEvents";
+    public const string SectionName = "Eq:ServerEvents";
 
     /// <summary>How long a connection may go without sending anything before it sends a heartbeat,
     /// which keeps proxies from closing an idle stream. Fifteen seconds by default.</summary>

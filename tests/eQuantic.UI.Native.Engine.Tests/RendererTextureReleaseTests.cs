@@ -58,8 +58,9 @@ public class RendererTextureReleaseTests
             Bound++;
         }
 
-        public void Draw(in DrawUniforms uniforms) { }
+        public void Draw(in DrawUniforms uniforms, in RhiScissor scissor) { }
         public void Submit(bool waitUntilCompleted) { }
+        public void Dispose() { }
     }
 
     /// <summary>A window's frame over <paramref name="pass"/>: the one way into the renderer (#1952).</summary>
