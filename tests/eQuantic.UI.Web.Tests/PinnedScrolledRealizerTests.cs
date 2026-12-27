@@ -72,7 +72,7 @@ public class PinnedScrolledRealizerTests
         foreach (var paints in new StyleDiff[]
                  {
                      new() { Background = Theme.Surface }, new() { Background = Brush.Linear(GradientDirection.ToRight, Theme.Surface, Theme.SurfaceSubtle) },
-                     new() { BorderWidth = 1 }, new() { Elevation = 2 }, new() { Shadows = [new ShadowSpec(0, 12, 0, Theme.FocusRing)] },
+                     new() { BorderWidth = 1 }, new() { Elevation = 2 }, new() { Shadows = [new ShadowSpec(0, 0, 12, 0, Theme.FocusRing)] },
                  })
             ScrolledSheet(paints).Should().Contain(Target);
         ScrolledSheet(new StyleDiff { Opacity = 0.5f, BackdropBlur = 24, Transform = Transform2D.Translate(0, -2) })
