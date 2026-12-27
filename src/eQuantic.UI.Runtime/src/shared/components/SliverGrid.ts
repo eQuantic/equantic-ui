@@ -34,7 +34,7 @@ export class SliverGrid extends Sliver {
         let firstRow = $eq.num.intDiv(geometry.firstBuilt, layout.crossAxisCount);
         let lastRow = $eq.num.intDiv(geometry.lastBuilt, layout.crossAxisCount);
         let rows = new SliverWindow(Math.fround(Math.fround(firstRow) * layout.mainAxisStride));
-        let tiles = new Grid(GridTrack.repeat(layout.crossAxisCount, GridTrack.flex()), layout.crossAxisSpacing, layout.mainAxisSpacing, { width: SizeValue.fill });
+        let tiles = new Grid(GridTrack.repeat(layout.crossAxisCount, GridTrack.flex()), layout.crossAxisSpacing, layout.mainAxisSpacing, 'stretch', { width: SizeValue.fill });
         for (let i = geometry.firstBuilt; i <= geometry.lastBuilt; i = i + 1 | 0) tiles.add(new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fixed(layout.childMainAxisExtent) }), this.itemBuilder(i)));
         rows.add(tiles);
         return rows.close(Math.fround(Math.fround((layout.rowsOf(this.count) - lastRow | 0) - 1 | 0) * layout.mainAxisStride));

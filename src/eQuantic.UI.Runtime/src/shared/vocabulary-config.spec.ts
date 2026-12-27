@@ -128,7 +128,7 @@ const requiredArguments: Record<string, unknown[]> = {
     undefined,
   ],
   // A node that needs what it is given refuses nothing in its place (#2359).
-  Grid: [[vocabulary.GridTrack.flex()], 0, null],
+  Grid: [[vocabulary.GridTrack.flex()], 0, null, 'stretch'],
   LayoutId: ['a', leaf],
   Theme: [{}, leaf],
   Directionality: ['leftToRight', leaf],

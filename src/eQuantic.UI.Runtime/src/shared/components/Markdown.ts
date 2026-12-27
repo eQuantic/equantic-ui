@@ -88,12 +88,12 @@ export class Markdown extends StatelessComponent {
         let tracks: GridTrack[] = [];
         for (let i = 0; i < block.head.length; i = i + 1 | 0) $eq.collections.listAdd(tracks, GridTrack.flex(1));
         let rows = new Column(0, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
-        let head = new Grid(tracks, 0, null, { width: SizeValue.fill });
+        let head = new Grid(tracks, 0, null, 'stretch', { width: SizeValue.fill });
         for (const cell of $eq.collections.listWalk(block.head)) head.add(new Box(new BoxStyle({ padding: new EdgeInsets(paddingX, headerY, paddingX, headerY) }), Markdown.paragraph(cell.runs, theme, style)));
         rows.add(new Box(new BoxStyle({ width: SizeValue.fill, background: style.tableHeaderFill ?? theme.surfaceSubtle }), head));
         for (const row of $eq.collections.listWalk(block.rows)) {
             rows.add(new Divider());
-            let grid = new Grid(tracks, 0, null, { width: SizeValue.fill });
+            let grid = new Grid(tracks, 0, null, 'stretch', { width: SizeValue.fill });
             for (const cell of $eq.collections.listWalk(row.cells)) grid.add(new Box(new BoxStyle({ padding: new EdgeInsets(paddingX, cellY, paddingX, cellY) }), Markdown.paragraph(cell.runs, theme, style)));
             rows.add(grid);
         }

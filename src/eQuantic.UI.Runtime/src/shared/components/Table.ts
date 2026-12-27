@@ -25,7 +25,7 @@ export class Table extends StatelessComponent {
         let slot = TableTheme.merge(theme.table, this.style);
         let gap = slot?.columnGap ?? 12;
         let padding = EdgeInsets.symmetric(slot?.cellPaddingX ?? 12, slot?.cellPaddingY ?? 8);
-        let header = new Grid(tracks, gap, null, { width: SizeValue.fill });
+        let header = new Grid(tracks, gap, null, 'center', { width: SizeValue.fill });
         let headerColor = slot?.tableHeaderColor ?? theme.textSecondary;
         for (let c = 0; c < $eq.collections.count(this.columns); c = c + 1 | 0) {
             let heading: any; 
@@ -35,7 +35,7 @@ export class Table extends StatelessComponent {
         table.add(new Box(new BoxStyle({ width: SizeValue.fill, padding: padding, borderWidth: 0 }), header));
         table.add(new Divider());
         for (let r = 0; r < $eq.collections.count(this.rows); r = r + 1 | 0) {
-            let row = new Grid(tracks, gap, null, { width: SizeValue.fill });
+            let row = new Grid(tracks, gap, null, 'center', { width: SizeValue.fill });
             let cells = $eq.collections.item(this.rows, r);
             for (let c = 0; c < $eq.collections.count(this.columns); c = c + 1 | 0) {
                 let cell: any; 

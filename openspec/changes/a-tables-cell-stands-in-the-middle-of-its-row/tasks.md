@@ -7,7 +7,7 @@
 ## 2. The table
 
 - [x] 2.1 The header's grid and each row's ask for the middle
-- [x] 2.2 A shorter cell in the middle of its row in a browser and on Photon, failing without the change
+- [ ] 2.2 A shorter cell in the middle of its row in a browser and on Photon, failing without the change
 
 ## 3. Records and documentation
 

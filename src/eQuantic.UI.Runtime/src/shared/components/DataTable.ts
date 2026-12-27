@@ -125,7 +125,7 @@ export class DataTable extends StatefulComponent {
 
     header(theme: any, tracks: GridTrack[], order: number[]) {
         let slot = this.slot(theme);
-        let grid = new Grid(tracks, 0, null, { width: SizeValue.fill });
+        let grid = new Grid(tracks, 0, null, 'stretch', { width: SizeValue.fill });
         if (this.selectable) {
             let anySelected = $eq.collections.count(this._config.selection!) > 0;
             let $n0: any; let $n1: any; let $n2: any; let $n3: any; 
@@ -252,7 +252,7 @@ export class DataTable extends StatefulComponent {
         let selected = (($n5 = this._config.selection) == null ? null : $eq.collections.contains($n5, row.key)) === true;
         let slot = this.slot(theme);
         let height = DataTable.cellHeight(slot);
-        let grid = new Grid(tracks, 0, null, { width: SizeValue.fill });
+        let grid = new Grid(tracks, 0, null, 'stretch', { width: SizeValue.fill });
         if (this.selectable) {
             let toggle = this._config.onToggleRow;
             grid.add(DataTable.cell(new Box(new BoxStyle(), new Checkbox(selected, () => toggle?.(row), null, null, toggle == null, SdkStrings.selectRow(rowIndex + 1 | 0))), 'center', slot, false, height));
@@ -268,7 +268,7 @@ export class DataTable extends StatefulComponent {
     pending(theme: any, tracks: GridTrack[], order: number[], index: number) {
         let slot = this.slot(theme);
         let height = DataTable.cellHeight(slot);
-        let grid = new Grid(tracks, 0, null, { width: SizeValue.fill });
+        let grid = new Grid(tracks, 0, null, 'stretch', { width: SizeValue.fill });
         if (this.selectable) grid.add(DataTable.cell(new Box(new BoxStyle(), new Skeleton('block', 16, 16)), 'center', slot, false, height));
         for (let i = 0; i < order.length; i = i + 1 | 0) {
             grid.add(DataTable.cell(new Box(new BoxStyle(), new Skeleton('line', i % 2 === 0 ? 96 : 64)), $eq.collections.item(this._config.columns, order[i]).align, slot, true, height));

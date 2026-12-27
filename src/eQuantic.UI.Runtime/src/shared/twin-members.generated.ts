@@ -423,7 +423,7 @@ export type GradientStopMembers = [
 ];
 
 export type GridMembers = [
-    Reads<Grid, 'children' | 'columns' | 'gap' | 'gridSpan' | 'height' | 'nodeKind' | 'padding' | 'width'>,
+    Reads<Grid, 'children' | 'columns' | 'cross' | 'gap' | 'gridSpan' | 'height' | 'nodeKind' | 'padding' | 'width'>,
     MayRead<Grid, 'alignSelf' | 'bookmark' | 'globalKey' | 'key' | 'rowGap'>,
     Calls<Grid, 'add' | 'getEnumerator'>,
 ];
