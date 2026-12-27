@@ -1,0 +1,372 @@
+using eQuantic.UI.Compiler.Tests.ReferencedProjects;
+using FluentAssertions;
+
+namespace eQuantic.UI.Compiler.Tests;
+
+/// <summary>
+/// The code of a type that stays on the server is in no module, its own or another type's (#3190).
+/// <para>
+/// The build asks a member's MARK in many places, and one place that copies a body asked nothing of the type around it: a
+/// default of an interface declared inside a <c>[ServerOnly]</c> class was written into the twin of every type that took
+/// it. So the question is walked here as a table and not as that case: each way a body reaches a module
+/// (<see cref="Ways"/>), against each way a type is kept (<see cref="Kept"/>), in the app and in a project it references.
+/// Each way holds a text of its own, and the same types built with nothing marked hold every one of them in a module, so a
+/// way that travels nowhere cannot pass for one that is kept.
+/// </para>
+/// <para>
+/// A type that crosses goes on without what it took, as it does without a method marked <c>[ServerOnly]</c>, and client code
+/// that uses the member is refused where it is written, whichever type it names.
+/// </para>
+/// </summary>
+public sealed class WhatStaysOnTheServerWithItsTypeTests
+{
+    private const string Head = "using eQuantic.UI.Primitives;\nusing Keep = eQuantic.UI.Primitives.ServerOnlyAttribute;\n\nnamespace Shared.Model;\n\n";
+
+    /// <summary>What stands before the members a kept type declares and after them, and how code outside names it.</summary>
+    private static readonly Dictionary<string, (string Open, string Close, string Named)> Kept = new()
+    {
+        ["the mark on a class"] = ("[ServerOnly] public class Vault {", "}", "Vault"),
+        ["on a static class"] = ("[ServerOnly] public static class Vault {", "}", "Vault"),
+        ["on a struct"] = ("[ServerOnly] public struct Vault {", "}", "Vault"),
+        ["on a record"] = ("[ServerOnly] public record Vault {", "}", "Vault"),
+        ["on a generic class"] = ("[ServerOnly] public class Vault<T> {", "}", "Vault<int>"),
+        ["on a component"] = ("[ServerOnly] public class Vault : StatelessComponent { public override VisualNode Build(ComponentContext context) => Text(\"x\");", "}", "Vault"),
+        ["through an alias"] = ("[Keep] public class Vault {", "}", "Vault"),
+        ["on another declaration"] = ("[ServerOnly] public partial class Vault { } public partial class Vault {", "}", "Vault"),
+        ["on a class it derives from"] = ("[ServerOnly] public class Root { } public class Vault : Root {", "}", "Vault"),
+        ["on a type around it"] = ("[ServerOnly] public class Vault { public class In {", "} }", "Vault.In"),
+        ["on a type around a struct"] = ("[ServerOnly] public static class Vault { public struct In {", "} }", "Vault.In"),
+        ["on a type around an interface"] = ("[ServerOnly] public class Vault { public interface In {", "} }", "Vault.In"),
+        ["on a class the type around it derives from"] = ("[ServerOnly] public class Root { } public class Vault : Root { public class In {", "} }", "Vault.In"),
+        ["an attribute class"] = ("public class VaultAttribute : Attribute {", "}", "VaultAttribute"),
+        ["a class over an attribute class"] = ("public class RootAttribute : Attribute { } public class Vault : RootAttribute {", "}", "Vault"),
+    };
+
+    /// <summary>What the type declares, and what a type outside takes of it. <c>@</c> is the type's name and <c>#</c> the
+    /// text of the way.</summary>
+    private static readonly (string Way, string Declared, string Outside)[] Ways =
+    [
+        ("a default method", "public interface IA { string Go() => \"#\"; }", "public class A : @.IA { }"),
+        ("one with a block", "public interface IB { string Go() { var s = \"#\"; return s; } }", "public class B : @.IB { }"),
+        ("a default property", "public interface IC { string Go => \"#\"; }", "public class C : @.IC { }"),
+        ("one with accessors", "public interface ID { string Go { get => \"#\"; set { } } }", "public class D : @.ID { }"),
+        ("a default indexer", "public interface IE { string this[int i] => \"#\"; }", "public class E : @.IE { }"),
+        ("a default event", "public interface IF { event Action Go { add { Console.WriteLine(\"#\"); } remove { } } }", "public class F : @.IF { }"),
+        ("a helper of a default", "public interface IG { string Go() => Help(); private string Help() => \"#\"; }", "public class G : @.IG { }"),
+        ("a default of a generic interface", "public interface IH<U> { string Go(U u) => \"#\"; }", "public class H : @.IH<int> { }"),
+        ("the default of another kept interface", "public interface II0 { string Go(); } public interface II : II0 { string II0.Go() => \"#\"; }", "public class I : @.II { }"),
+        ("the default of an interface that crosses", "public interface IJ : IJ0 { string IJ0.Go() => \"#\"; }", "public interface IJ0 { string Go(); } public class J : @.IJ { }"),
+        ("a default through an interface that crosses", "public interface IK { string Go() => \"#\"; }", "public interface IK1 : @.IK { } public class K : IK1 { }"),
+        ("a default a record takes", "public interface IL { string Go() => \"#\"; }", "public record L(int N) : @.IL;"),
+        ("a default a struct takes", "public interface IM { string Go() => \"#\"; }", "public struct M : @.IM { public int N; }"),
+        ("a default a component takes", "public interface IN { string Go() => \"#\"; }", "public class N : StatelessComponent, @.IN { public override VisualNode Build(ComponentContext context) => Text(\"x\"); }"),
+        ("a default a stateful component takes", "public interface IO { string Go() => \"#\"; }", "public class O : StatefulComponent, @.IO { public override VisualNode Build(ComponentContext context) => Text(\"x\"); }"),
+        ("a default a nested type takes", "public interface IP { string Go() => \"#\"; }", "public class P0 { public class P : @.IP { } }"),
+        ("a default beside a base", "public interface IQ { string Go() => \"#\"; }", "public class Q0 { } public class Q : Q0, @.IQ { }"),
+        ("an interface's static", "public interface IR { static string Go() => \"#\"; }", ""),
+        ("a class's own", "public class S { public string Go() => \"#\"; }", ""),
+        ("a field's start", "public class T0 { public string Go = \"#\"; }", ""),
+        ("a constructor's", "public class T1 { public string Go; public T1() { Go = \"#\"; } }", ""),
+        ("a record's own", "public record T2(int N) { public string Go() => \"#\"; }", ""),
+        ("a struct's own", "public struct T3 { public int N; public string Go() => \"#\"; }", ""),
+        ("a static class's", "public static class T4 { public static string Go() => \"#\"; }", ""),
+        ("a static class's that holds state", "public static class T5 { public static int Seen; public static string Go() => \"#\"; }", ""),
+        ("the other half of a partial class", "public partial class T6 { } public partial class T6 { public string Go() => \"#\"; }", ""),
+        ("a component's own", "public class T7 : StatelessComponent { public override VisualNode Build(ComponentContext context) => Text(\"#\"); }", ""),
+        ("an exception's", "public class T8(int n) : Exception(\"#\") { public int Count => n; }", ""),
+        ("a derived class's", "public class T9 { public virtual string Go() => \"x\"; } public class T10 : T9 { public override string Go() => \"#\"; }", ""),
+        ("a class's operator", "public class T11 { public static string operator +(T11 a, int b) => \"#\"; }", ""),
+        ("a class's conversion", "public class T12 { public static implicit operator string(T12 a) => \"#\"; }", ""),
+        ("a record that takes a kept default", "public interface IS { string Go() => \"#\"; } public record T13(int N) : IS;", ""),
+    ];
+
+    /// <summary>Every type outside that takes something, so a referenced project's reach the build: it writes the ones a
+    /// module names.</summary>
+    private const string Takers =
+        "new A(), new B(), new C(), new D(), new E(), new F(), new G(), new H(), new I(), new J(), new K(), new L(1), new M(), new O(), new P0.P(), new Q()";
+
+    /// <summary>What names the types a kept one declares, from client code: a nested type reaches a module when one names it.
+    /// An exception is named apart, by the control alone: how one that stays is refused is its own rule (#3028).</summary>
+    private const string Owners =
+        "@.IR.Go(), new @.S(), new @.T0(), new @.T1(), new @.T2(1), new @.T3(), @.T4.Go(), @.T5.Go(), new @.T6(), new @.T10(), new @.T11(), new @.T12(), new @.T13(1)";
+
+    private static string TextOf(int way) => $"way-{way}-stays";
+
+    private static Built Build(Solution solution, string open, string close, string named, bool inAProject, string home = Takers)
+    {
+        string Filled(Func<(string Way, string Declared, string Outside), string> part) =>
+            string.Join("\n", Ways.Select((way, i) => part(way).Replace("@", named).Replace("#", TextOf(i))));
+        (string, string)[] types =
+        [
+            ("Model/Kept.cs", $"{Head}{open}\n{Filled(way => way.Declared)}\n{close}\n"),
+            ("Model/Takers.cs", $"{Head}{Filled(way => way.Outside)}\n"),
+        ];
+        var page = ("Screens/Home.cs",
+            $$"""
+            using Shared.Model;
+            using eQuantic.UI.Primitives;
+
+            namespace App.Screens;
+
+            public sealed class Home : StatelessComponent
+            {
+                private object[] All() => [{{home.Replace("@", named)}}];
+                public override VisualNode Build(ComponentContext context) => Text(All().Length.ToString());
+            }
+
+            """);
+        return (inAProject
+            ? solution.Library("Shared", globalUsings: SharedLibrary.Factories, files: types)
+                .App("App", references: ["Shared"], globalUsings: SharedLibrary.Factories, files: [page])
+            : solution.App("App", globalUsings: SharedLibrary.Factories, files: [.. types, page])).Build();
+    }
+
+    private static List<string> WaysHeld(Built built) =>
+        Ways.Where((_, i) => built.Modules.Any(module => built.Module(module)!.Contains(TextOf(i), StringComparison.Ordinal)))
+            .Select(way => way.Way).ToList();
+
+    public static TheoryData<string, bool> EachKeptType()
+    {
+        var data = new TheoryData<string, bool>();
+        foreach (var kept in Kept.Keys)
+        {
+            data.Add(kept, false);
+            data.Add(kept, true);
+        }
+        return data;
+    }
+
+    /// <summary>The control: with nothing marked, each way's text is in a module, so the walk below asks something.</summary>
+    [Fact]
+    public void WithNothingMarked_EachWaysCodeIsInAModule()
+    {
+        using var solution = new Solution();
+
+        var built = Build(solution, "public class Vault {", "}", "Vault", inAProject: false, $"{Takers}, {Owners}, new @.T8(1)");
+
+        built.Failed.Should().BeFalse(built.Errors);
+        WaysHeld(built).Should().Equal(Ways.Select(way => way.Way));
+    }
+
+    [Theory]
+    [MemberData(nameof(EachKeptType))]
+    public void ATypeThatStays_KeepsWhatItDeclares_WhateverTakesIt(string kept, bool inAProject)
+    {
+        using var solution = new Solution();
+        var (open, close, named) = Kept[kept];
+
+        var built = Build(solution, open, close, named, inAProject);
+
+        built.Failed.Should().BeFalse(built.Errors);
+        built.Modules.Should().Contain(["Home", "A", "K", "L", "M", "O", "P0$P"], "what takes the member crosses without it");
+        WaysHeld(built).Should().BeEmpty();
+    }
+
+    /// <summary>And what it declares is refused where client code names it, with nothing of it in a module all the same.</summary>
+    [Theory]
+    [MemberData(nameof(EachKeptType))]
+    public void ATypeThatStays_KeepsWhatItDeclares_WhereClientCodeNamesIt(string kept, bool inAProject)
+    {
+        using var solution = new Solution();
+        var (open, close, named) = Kept[kept];
+
+        var built = Build(solution, open, close, named, inAProject, Owners);
+
+        built.Errors.Split('\n').Count(line => line.Contains("Home.cs(8,") && line.Contains("error EQ2010"))
+            .Should().Be(Owners.Split(", ").Length, built.Errors);
+        WaysHeld(built).Should().BeEmpty();
+    }
+
+    /// <summary>A static class's extensions, which C# takes at the top of a file alone.</summary>
+    [Theory]
+    [InlineData("public", true)]
+    [InlineData("[ServerOnly] public", false)]
+    [InlineData("[Keep] public", false)]
+    [InlineData("[ServerOnly] public static partial class Exts { } public", false)]
+    public void AStaticClasssExtensions_StayWithIt(string before, bool crosses)
+    {
+        using var solution = new Solution().App("App", globalUsings: SharedLibrary.Factories, files:
+        [
+            ("Model/Exts.cs", $$"""{{Head}}{{before}} static partial class Exts { public static string Of(this int n) => "way-a-stays"; extension(string s) { public string At => "way-b-stays"; public string Go() => "way-c-stays"; } }"""),
+            ("Screens/Home.cs", Page("Text(3.Of() + \"a\".At + \"a\".Go())", "")),
+        ]);
+
+        var built = solution.Build();
+
+        built.Failed.Should().Be(!crosses, built.Errors);
+        built.Modules.SelectMany(module => new[] { "a", "b", "c" }.Where(way => built.Module(module)!.Contains($"way-{way}-stays")))
+            .Should().BeEquivalentTo(crosses ? ["a", "b", "c"] : Array.Empty<string>());
+    }
+
+    private static string Page(string drawn, string members) =>
+        $$"""
+        using Shared.Model;
+        using eQuantic.UI.Primitives;
+
+        namespace App.Screens;
+
+        public sealed class Home : StatelessComponent
+        {
+            {{members}}
+            public override VisualNode Build(ComponentContext context) => {{drawn}};
+        }
+
+        """;
+
+    private static Built BuildUse(Solution solution, string kept, string outside, string use, bool inAProject)
+    {
+        (string, string)[] types = [("Model/Kept.cs", $"{Head}[ServerOnly] public class Vault {{ {kept} }}\n"), ("Model/Takers.cs", $"{Head}{outside}\n")];
+        var page = ("Screens/Home.cs", Page("Text(\"x\")", use));
+        return (inAProject
+            ? solution.Library("Shared", globalUsings: SharedLibrary.Factories, files: types)
+                .App("App", references: ["Shared"], globalUsings: SharedLibrary.Factories, files: [page])
+            : solution.App("App", globalUsings: SharedLibrary.Factories, files: [.. types, page])).Build();
+    }
+
+    private const string Crossing = "public interface IB : Vault.IA { } public class T : IB { }";
+    private const string Implementing = "public class T : Vault.IA { }";
+
+    /// <summary>What the kept interface declares, what takes it, the client code that uses it, and the member the refusal names.</summary>
+    public static TheoryData<string, string, string, string> EachUse() => new()
+    {
+        { "string Go() => \"s\";", Crossing, "string U(T t) => ((IB)t).Go();", "Shared.Model.Vault.IA.Go" },
+        { "string Go() => \"s\";", Crossing, "string U(IB t) => t.Go();", "Shared.Model.Vault.IA.Go" },
+        { "string Go() => \"s\";", Crossing, "string? U(IB? t) => t?.Go();", "Shared.Model.Vault.IA.Go" },
+        { "string Go() => \"s\";", Crossing, "Func<string> U(IB t) => t.Go;", "Shared.Model.Vault.IA.Go" },
+        { "string Go() => \"s\";", Crossing, "string U<X>(X t) where X : IB => t.Go();", "Shared.Model.Vault.IA.Go" },
+        { "string Go() => \"s\";", Implementing, "string U(T t) => ((Vault.IA)t).Go();", "Shared.Model.Vault.IA.Go" },
+        { "string Go => \"s\";", Crossing, "string U(IB t) => t.Go;", "Shared.Model.Vault.IA.Go" },
+        { "string Go => \"s\";", Crossing, "string? U(IB? t) => t?.Go;", "Shared.Model.Vault.IA.Go" },
+        { "string Go => \"s\";", Crossing, "bool U(object t) => t is IB { Go: \"s\" };", "Shared.Model.Vault.IA.Go" },
+        { "string Go { get => \"s\"; set { } }", Crossing, "void U(IB t) => t.Go = \"x\";", "Shared.Model.Vault.IA.Go" },
+        { "string Go { get => \"s\"; set { } }", Crossing, "void U(IB t) => t.Go += \"x\";", "Shared.Model.Vault.IA.Go" },
+        { "string this[int i] => \"s\";", Crossing, "string U(IB t) => t[1];", "Shared.Model.Vault.IA.this[]" },
+        { "string this[int i] => \"s\";", Crossing, "string? U(IB? t) => t?[1];", "Shared.Model.Vault.IA.this[]" },
+        { "string this[int i] { get => \"s\"; set { } }", Crossing, "void U(IB t) => t[1] = \"x\";", "Shared.Model.Vault.IA.this[]" },
+        { "event Action Go { add { } remove { } }", Crossing, "void U(IB t) => t.Go += () => { };", "Shared.Model.Vault.IA.add_Go" },
+        { "void Deconstruct(out int a, out int b) { a = 1; b = 2; }", Crossing, "int U(IB t) { var (a, b) = t; return a + b; }", "Shared.Model.Vault.IA.Deconstruct" },
+    };
+
+    [Theory]
+    [MemberData(nameof(EachUse))]
+    public void ClientCodeThatUsesWhatATypeTookOfOneThatStays_IsRefusedWhereItIsWritten(string member, string takers, string use, string named)
+    {
+        foreach (var inAProject in new[] { false, true })
+        {
+            using var solution = new Solution();
+
+            var built = BuildUse(solution, $"public interface IA {{ {member} }}", takers, use, inAProject);
+
+            OneRefusal(built, "Home.cs(8,").Should().Contain($"'{named}' is declared in a type that stays on the server");
+        }
+    }
+
+    /// <summary>The same through a contract that crosses, .NET's own among them, where the kept interface is what implements it.</summary>
+    [Theory]
+    [InlineData("IRoot", "string IRoot.Go() => \"s\";", "string U(IRoot t) => t.Go();", "IRoot.Go", "Go")]
+    [InlineData("IRoot", "string IRoot.Go() => \"s\";", "string U() => ((IRoot)new T()).Twice();", "IRoot.Go", "Go", "Takers.cs(6,")]
+    [InlineData("IRead", "string IRead.Go => \"s\";", "string U(IRead t) => t.Go;", "IRead.Go", "Go")]
+    [InlineData("IRead", "string IRead.this[int i] => \"s\";", "string U(IRead t) => t[1];", "IRead.this[]", "this[]")]
+    [InlineData("IComparable<int>", "int IComparable<int>.CompareTo(int o) => 1;", "int U(T t) => ((IComparable<int>)t).CompareTo(1);", "System.IComparable<int>.CompareTo", "CompareTo")]
+    [InlineData("IFormattable", "string IFormattable.ToString(string? f, IFormatProvider? p) => \"s\";", "string U(T t) => $\"{t}\";", "System.IFormattable.ToString", "ToString")]
+    [InlineData("IFormattable", "string IFormattable.ToString(string? f, IFormatProvider? p) => \"s\";", "string U(T t) => $\"{t,9:x}\";", "System.IFormattable.ToString", "ToString")]
+    [InlineData("IFormattable", "string IFormattable.ToString(string? f, IFormatProvider? p) => \"s\";", "string U(T t) => string.Format(\"{0} {1}\", 1, t);", "System.IFormattable.ToString", "ToString")]
+    [InlineData("IEnumerable<int>", "IEnumerator<int> IEnumerable<int>.GetEnumerator() { yield return 1; } System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => null!;",
+        "int U(T t) { foreach (var n in t) return n; return 0; }", "System.Collections.Generic.IEnumerable<int>.GetEnumerator", "GetEnumerator")]
+    public void AContractThatCrosses_IsRefusedWhereAKeptInterfaceImplementsIt(string contract, string member, string use, string asked,
+        string answered, string at = "Home.cs(8,")
+    {
+        using var solution = new Solution();
+
+        var built = BuildUse(solution, $"public interface IA : {contract} {{ {member} }}",
+            contract switch
+            {
+                "IRoot" => "public interface IRoot { string Go(); string Twice() => Go(); }\npublic class T : Vault.IA { }".ReplaceLineEndings("\n"),
+                "IRead" => member.Contains("this") ? "public interface IRead { string this[int i] { get; } } " + Implementing : "public interface IRead { string Go { get; } } " + Implementing,
+                _ => Implementing,
+            }, use, inAProject: false);
+
+        // A default that crosses calls the member for itself, so it is refused where it stands too, whoever calls it.
+        var refused = built.Errors.Split('\n').Where(line => line.Contains("error ") && line.Contains(at)).ToList();
+        refused.Should().ContainSingle(built.Errors).Which.Should().Contain("error EQ2010")
+            .And.Contain($"'{(asked.StartsWith("IRe", StringComparison.Ordinal) || asked.StartsWith("IRo", StringComparison.Ordinal) ? "Shared.Model." : "")}{asked}' may reach 'Shared.Model.Vault.IA.{answered}'");
+    }
+
+    /// <summary>A disposal no name of the code says: C# calls the interface's own implementation.</summary>
+    [Fact]
+    public void AUsingOverWhatAKeptInterfaceDisposes_IsRefused()
+    {
+        using var solution = new Solution();
+
+        var built = BuildUse(solution, "public interface IA : IDisposable { void IDisposable.Dispose() { } }", Implementing,
+            "void U(T t) { using (t) { } }", inAProject: false);
+
+        OneRefusal(built, "Home.cs(8,").Should().Contain("'Shared.Model.Vault.IA.Dispose' is declared in a type that stays on the server");
+    }
+
+    /// <summary>What the type that crosses answers by itself, or what no such type can be, builds as before.</summary>
+    [Theory]
+    [InlineData("string Go();", "public interface IB : Vault.IA { } public class T : IB { public string Go() => \"mine\"; }", "string U(IB t) => t.Go();")]
+    [InlineData("string Go() => \"s\";", "public interface IB : Vault.IA { } public class T : IB { public string Go() => \"mine\"; }", "string U(IB t) => t.Go();")]
+    [InlineData("string Go => \"s\";", "public interface IB : Vault.IA { } public class T : IB { public string Go => \"mine\"; }", "string U(IB t) => t.Go;")]
+    [InlineData("string Go() => \"s\";", "public class T : Vault.IA { public string Go() => \"mine\"; } public class V : Vault.IA { }", "string U(T t) => t.Go();")]
+    [InlineData("string Go() => \"s\";", "public interface IB : Vault.IA { string Mine(); } public class T : IB { public string Mine() => \"mine\"; }", "string U(IB t) => t.Mine();")]
+    [InlineData("string Go() => \"s\";", Crossing, "[ServerOnly] string U(IB t) => t.Go();")]
+    [InlineData("string Go() => \"s\";", Crossing, "[ServerAction] public string U() => ((IB)new T()).Go();")]
+    [InlineData("string Go() => \"s\";", Crossing, "string U(IB t) => nameof(t.Go);")]
+    [InlineData("static virtual string Go() => \"s\";", Implementing, "string U(T t) => t.ToString()!;")]
+    public void WhatATypeAnswersByItself_AndServerCode_AreFree(string member, string takers, string use)
+    {
+        foreach (var inAProject in new[] { false, true })
+        {
+            using var solution = new Solution();
+
+            var built = BuildUse(solution, $"public interface IA {{ {member} }}", takers, use, inAProject);
+
+            built.Failed.Should().BeFalse(built.Errors);
+        }
+    }
+
+    /// <summary>A class over one declared inside a type that stays extends a class no module holds: it is refused where client
+    /// code names it, as a class over a package's is, and server code names it freely.</summary>
+    [Theory]
+    [InlineData("int U() => new T().N;", true)]
+    [InlineData("string U() => new T().Go();", true)]
+    [InlineData("int U() => new Under().N;", true)]
+    [InlineData("[ServerAction] public int U() => new T().N;", false)]
+    public void AClassOverOneATypeKeeps_IsRefusedWhereItIsNamed(string use, bool refused)
+    {
+        using var solution = new Solution();
+
+        var built = BuildUse(solution, "public class Base { public string Go() => \"way-a-stays\"; }",
+            "public class T : Vault.Base { public int N => 1; } public class Under : T { }", use, inAProject: false);
+
+        built.Modules.Should().NotContain(module => built.Module(module)!.Contains("way-a-stays"));
+        if (!refused) built.Failed.Should().BeFalse(built.Errors);
+        else OneRefusal(built, "Home.cs(8,").Should().Contain("stands on 'Shared.Model.Vault.Base', which never reaches the browser");
+    }
+
+    /// <summary>A glyph is written where it is named, its initializer read off the class that declares it, and a class that
+    /// stays keeps it: the class is refused there. A constant is C#'s own to copy, and is its value.</summary>
+    [Theory]
+    [InlineData("public static readonly IconGlyph G = new(\"wave\", \"way-a-stays\");", "VisualNode U() => Icon(Vault.G);", true)]
+    [InlineData("public static IconGlyph G => new(\"wave\", \"way-a-stays\");", "VisualNode U() => Icon(Vault.G);", true)]
+    [InlineData("public const string G = \"way-a-crosses\";", "VisualNode U() => Text(Vault.G);", false)]
+    public void AGlyphOfAClassThatStays_StaysWithIt(string member, string use, bool refused)
+    {
+        using var solution = new Solution();
+
+        var built = BuildUse(solution, member, "", use, inAProject: false);
+
+        built.Modules.Should().NotContain(module => built.Module(module)!.Contains("way-a-stays"));
+        if (refused) OneRefusal(built, "Home.cs(8,").Should().Contain("'Shared.Model.Vault' never reaches the browser");
+        else built.Failed.Should().BeFalse(built.Errors);
+    }
+
+    private static string OneRefusal(Built built, string at)
+    {
+        var refused = built.Errors.Split('\n').Where(line => line.Contains("error ")).ToList();
+        refused.Should().ContainSingle(built.Errors).Which.Should().Contain("error EQ2010").And.Contain(at);
+        return refused[0];
+    }
+}

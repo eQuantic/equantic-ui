@@ -31,7 +31,8 @@ internal static class TwinBase
 
     /// <summary>
     /// What refuses the name of a plain class that stands on a class the browser has nothing of, itself or through a base of
-    /// the app's, or null where nothing does. It is asked where code that crosses names the class
+    /// the app's, or null where nothing does: a package's, a host's, or one of source declared inside a type that stays on the
+    /// server, which has no module for the class to extend (#3190). It is asked where code that crosses names the class
     /// (<see cref="HostOnlySymbolExtensions.ReportIfKeptOut"/>), never where it is declared: a database context over a
     /// package's, which a page holds for its <c>[ServerAction]</c>, is a type the browser's code only annotates, and its
     /// module is never loaded.
@@ -40,7 +41,13 @@ internal static class TwinBase
     {
         if (!IsAskedWhereItIsNamed(type)) return null;
         for (var at = type; at.BaseType is { } of && at.Locations.Any(location => location.IsInSource); at = of)
+        {
             if (HasNone(of)) return Refusal(at, of);
+            if (of.IsKeptOut())
+                return ("EQ2010", $"'{type.ToDisplayString()}' stands on '{of.ToDisplayString()}', which never reaches the browser: it, or "
+                    + "a type it is declared in, is [ServerOnly] or an attribute, which the build writes no module for. Move the base out of "
+                    + $"the type that keeps it, or use `{type.Name}` from server code, a [ServerAction] or a [ServerOnly] member.");
+        }
         return null;
     }
 

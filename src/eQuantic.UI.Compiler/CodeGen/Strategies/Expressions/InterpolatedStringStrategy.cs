@@ -92,6 +92,7 @@ public class InterpolatedStringStrategy : IConversionStrategy
     /// </summary>
     internal static string Hole(InterpolationSyntax interpolation, ConversionContext context, bool padded, string? captured = null)
     {
+        StringConversion.RefuseATextTheServerWrites(interpolation.Expression, context);
         // A PLAIN hole arrives converted the way C# converts it — null → "", bool →
         // "True", an enum as its member name — because ValueFlow settles a value on
         // its way into text; only a hole with a format or an alignment receives the

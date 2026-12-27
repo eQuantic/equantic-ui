@@ -24,6 +24,12 @@ namespace eQuantic.UI.Compiler.CodeGen.Extensions;
 /// be any of them.
 /// </para>
 /// <para>
+/// A default of an interface that is declared inside a type kept out is fulfilled on the server too, for every type that
+/// crosses and takes it (#3190): no twin holds it (<see cref="DefaultInterfaceMembers.Of"/>), and the call binds to the
+/// contract, the interface's own or the one it implements. It may be a property or an indexer, which carries no mark of its
+/// own (EQ2019) and stays with its interface all the same.
+/// </para>
+/// <para>
 /// It is a question about the BUILD. A project the app references calls its own contract, which only
 /// the app fulfils, and a file of that project is converted in its project's compilation, which sees
 /// nothing of the app. So the contracts are read once over the app's compilation and every compilation
@@ -35,33 +41,39 @@ namespace eQuantic.UI.Compiler.CodeGen.Extensions;
 /// </summary>
 internal static class ServerOnlyContracts
 {
-    /// <summary>One way a contract is fulfilled on the server only: the <c>[ServerOnly]</c> method, by
-    /// name, and every type a receiver may be declared as and still hold a type that takes it, keyed by
-    /// the open type's key.</summary>
-    private sealed record Fulfilment(string Method, IReadOnlyDictionary<string, IReadOnlyList<INamedTypeSymbol>> Receivers);
+    /// <summary>A member a call through a contract may reach, which no twin holds.</summary>
+    /// <param name="Name">The member, by its type and its name.</param>
+    /// <param name="WithItsType">Whether the type that declares it is what stays on the server, and not the member alone.</param>
+    internal readonly record struct Reached(string Name, bool WithItsType);
+
+    /// <summary>One way a contract is fulfilled on the server only: the member, and every type a receiver may be declared as
+    /// and still hold a type that takes it, keyed by the open type's key.</summary>
+    private sealed record Fulfilment(Reached Member, IReadOnlyDictionary<string, IReadOnlyList<INamedTypeSymbol>> Receivers);
 
     /// <summary>Each build's contracts, by the member's key.</summary>
     private static readonly ConditionalWeakTable<Compilation, IReadOnlyDictionary<string, IReadOnlyList<Fulfilment>>> Read = new();
 
     /// <summary>
-    /// The <c>[ServerOnly]</c> methods of types that cross which a call bound to
-    /// <paramref name="contract"/>, made on <paramref name="receiver"/>, may reach, by name, in order;
-    /// none for a member that is no contract, and for one no such method fulfils.
+    /// The members that stay on the server which a call bound to <paramref name="contract"/>, made on
+    /// <paramref name="receiver"/>, may reach on a type that crosses, by name, in order: none for a member that is no
+    /// contract, and for one no such member fulfils.
     /// </summary>
-    /// <param name="contract">The method a call, or a method group, binds.</param>
-    /// <param name="receiver">The type the call is made on, asked only of a contract such a method
+    /// <param name="contract">The method a call, or a method group, binds, or the property or indexer a read or a write
+    /// does.</param>
+    /// <param name="receiver">The type the call is made on, asked only of a contract such a member
     /// fulfils; null where it is not known, which may be any.</param>
     /// <param name="build">The compilation the build reads every project from.</param>
-    internal static IReadOnlyList<string> FulfilledOnTheServer(IMethodSymbol contract, Func<ITypeSymbol?> receiver,
+    internal static IReadOnlyList<Reached> FulfilledOnTheServer(ISymbol contract, Func<ITypeSymbol?> receiver,
         Compilation build)
     {
-        // Only an interface member and a method that can be overridden dispatch to another body.
-        if (!contract.IsVirtual && !contract.IsAbstract && !contract.IsOverride) return [];
+        // Only an interface member and a method that can be overridden dispatch to another body. An interface's own
+        // implementation of another's member is asked too: a `using` binds to the one that disposes its resource.
+        if (contract is { IsVirtual: false, IsAbstract: false, IsOverride: false } && contract.ContainingType.TypeKind != TypeKind.Interface) return [];
         if (Key(contract) is not { } key || !Read.GetValue(build, Of).TryGetValue(key, out var fulfilments)) return [];
         var named = receiver().UnwrapNullable() as INamedTypeSymbol;
         var open = named is { TypeKind: not TypeKind.Error } ? Key(named) : null;
         return fulfilments.Where(fulfilment => open is null || CanHold(fulfilment.Receivers, open, named!))
-            .Select(fulfilment => fulfilment.Method).Distinct().Order(StringComparer.Ordinal).ToList();
+            .Select(fulfilment => fulfilment.Member).Distinct().OrderBy(member => member.Name, StringComparer.Ordinal).ToList();
     }
 
     private static IReadOnlyDictionary<string, IReadOnlyList<Fulfilment>> Of(Compilation build)
@@ -72,12 +84,12 @@ internal static class ServerOnlyContracts
         var receivers = new Dictionary<INamedTypeSymbol, IReadOnlyDictionary<string, IReadOnlyList<INamedTypeSymbol>>>(
             SymbolEqualityComparer.Default);
 
-        void Add(IMethodSymbol contract, INamedTypeSymbol type, IMethodSymbol method)
+        void Add(ISymbol contract, INamedTypeSymbol type, ISymbol member, bool withItsType = false)
         {
             if (Key(contract) is not { } key) return;
             if (!receivers.TryGetValue(type, out var through)) receivers[type] = through = Receivers(type);
             if (!fulfilled.TryGetValue(key, out var fulfilments)) fulfilled[key] = fulfilments = [];
-            fulfilments.Add(new Fulfilment(NameOf(method), through));
+            fulfilments.Add(new Fulfilment(new Reached(NameOf(member), withItsType), through));
         }
 
         // What each overrides, up to the root, for the type that declares it: a receiver of a type below
@@ -89,23 +101,30 @@ internal static class ServerOnlyContracts
                 Add(overridden, method.ContainingType, method);
 
         // What it implements, for each type that crosses and takes it: the type that declares it, and a
-        // type derived from that one that implements an interface through it.
-        if (serverOnly.Count > 0)
+        // type derived from that one that implements an interface through it. And what an interface kept out
+        // implements by default, for each type that crosses and takes that.
+        var methods = serverOnly.ToHashSet<IMethodSymbol>(SymbolEqualityComparer.Default);
+        var declaring = serverOnly.Select(method => method.ContainingType.OriginalDefinition)
+            .ToHashSet<INamedTypeSymbol>(SymbolEqualityComparer.Default);
+        foreach (var type in compilations.SelectMany(compilation => compilation.Assembly.GlobalNamespace.TypesWithin()))
         {
-            var methods = serverOnly.ToHashSet<IMethodSymbol>(SymbolEqualityComparer.Default);
-            var declaring = serverOnly.Select(method => method.ContainingType.OriginalDefinition)
-                .ToHashSet<INamedTypeSymbol>(SymbolEqualityComparer.Default);
-            foreach (var type in compilations.SelectMany(compilation => compilation.Assembly.GlobalNamespace.TypesWithin()))
+            // An interface is no value a receiver holds: it hands what it implements to the types that take it.
+            if (type.TypeKind == TypeKind.Interface || !Takes(type, declaring) && !type.AllInterfaces.Any(IsKeptWithItsType)
+                || type.IsKeptOut())
+                continue;
+            foreach (var member in type.AllInterfaces.SelectMany(@interface => @interface.GetMembers()))
             {
-                if (type.IsKeptOut() || !Takes(type, declaring)) continue;
-                foreach (var member in type.AllInterfaces.SelectMany(@interface => @interface.GetMembers()).OfType<IMethodSymbol>())
+                if (member is not (IPropertySymbol or IMethodSymbol { MethodKind: MethodKind.Ordinary or MethodKind.UserDefinedOperator
+                        or MethodKind.Conversion or MethodKind.EventAdd or MethodKind.EventRemove or MethodKind.PropertyGet })
+                    || type.FindImplementationForInterfaceMember(member)?.OriginalDefinition is not { } implementation)
+                    continue;
+                if (implementation is IMethodSymbol method && methods.Contains(method)) Add(member, type, method);
+                // A static one is reached through a type parameter alone, which is refused for every interface's (EQ2018).
+                else if (!member.IsStatic && IsKeptWithItsType(implementation.ContainingType))
                 {
-                    if (member.MethodKind is not (MethodKind.Ordinary or MethodKind.UserDefinedOperator or MethodKind.Conversion
-                        or MethodKind.EventAdd or MethodKind.EventRemove))
-                        continue;
-                    if (type.FindImplementationForInterfaceMember(member) is IMethodSymbol implementation
-                        && methods.Contains(implementation.OriginalDefinition))
-                        Add(member, type, implementation.OriginalDefinition);
+                    Add(member, type, implementation, withItsType: true);
+                    if (!SymbolEqualityComparer.Default.Equals(member.OriginalDefinition, implementation))
+                        Add(implementation, type, implementation, withItsType: true);
                 }
             }
         }
@@ -137,6 +156,11 @@ internal static class ServerOnlyContracts
             }
         }
     }
+
+    /// <summary>Whether <paramref name="type"/> is an interface the type around it keeps on the server, the only way one is:
+    /// C# lets no interface carry the mark.</summary>
+    private static bool IsKeptWithItsType(INamedTypeSymbol type) =>
+        type is { TypeKind: TypeKind.Interface, ContainingType: not null } && type.IsKeptOut();
 
     /// <summary>Whether <paramref name="type"/> is, derives from or implements a type that declares a
     /// <c>[ServerOnly]</c> method: no other type can implement an interface through one.</summary>
@@ -237,7 +261,15 @@ internal static class ServerOnlyContracts
         return definition.GetDocumentationCommentId() is { } id ? $"{definition.ContainingAssembly?.Name}:{id}" : null;
     }
 
-    /// <summary>A method as a message names it: its type, and the name it has on its contract.</summary>
-    private static string NameOf(IMethodSymbol method) =>
-        $"{method.ContainingType.ToDisplayString()}.{method.ExplicitInterfaceImplementations.FirstOrDefault()?.Name ?? method.Name}";
+    /// <summary>A member as a message names it: its type, and the name it has on its contract.</summary>
+    internal static string NameOf(ISymbol member)
+    {
+        ISymbol? contract = member switch
+        {
+            IMethodSymbol method => method.ExplicitInterfaceImplementations.FirstOrDefault(),
+            IPropertySymbol property => property.ExplicitInterfaceImplementations.FirstOrDefault(),
+            _ => null,
+        };
+        return $"{member.ContainingType.ToDisplayString()}.{(contract ?? member).Name}";
+    }
 }

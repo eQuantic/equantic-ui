@@ -2,6 +2,7 @@ using System.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Operations;
+using eQuantic.UI.Compiler.CodeGen.Extensions;
 using eQuantic.UI.Compiler.CodeGen.Ir;
 
 namespace eQuantic.UI.Compiler.CodeGen.Strategies;
@@ -348,6 +349,18 @@ public static class StringConversion
             "double" => JsExpr.Literal("'double'"),
             _ => null,
         };
+    }
+
+    /// <summary>
+    /// Refuses a value .NET asks for its text through <c>IFormattable</c>, whatever <c>ToString</c> it has, where the method
+    /// that answers stays on the server: an interpolation's hole and an argument of <c>string.Format</c>. No name there says it
+    /// is called, and the browser wrote the type's name in its place (#3190).
+    /// </summary>
+    internal static void RefuseATextTheServerWrites(ExpressionSyntax value, ConversionContext context)
+    {
+        if (context.SemanticHelper.GetType(value).UnwrapNullable() is not { } type) return;
+        type.AllInterfaces.Prepend<ITypeSymbol>(type).FirstOrDefault(face => face is { Name: "IFormattable", ContainingNamespace.Name: "System" })
+            ?.GetMembers("ToString").FirstOrDefault()?.ReportIfFulfilledOnTheServer(value, context, type);
     }
 
     /// <summary>

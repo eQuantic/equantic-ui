@@ -213,17 +213,18 @@ internal static class HostOnlySymbolExtensions
     /// which that type's twin leaves out (<see cref="ServerOnlyContracts"/>). The call is made on
     /// <paramref name="through"/> where it has a receiver, and on the type its code is declared in where
     /// it is bare. A call of <c>base</c> dispatches to nothing: it runs the base's own method, which the
-    /// base's twin holds.
+    /// base's twin holds. A read or a write of a property or an indexer is asked too: a type that crosses may take one
+    /// from an interface that stays on the server (#3190).
     /// </summary>
-    private static bool ReportIfFulfilledOnTheServer(this ISymbol symbol, SyntaxNode node, ConversionContext context,
+    internal static bool ReportIfFulfilledOnTheServer(this ISymbol symbol, SyntaxNode node, ConversionContext context,
         ITypeSymbol? through)
     {
-        if (symbol is not IMethodSymbol contract || CallsTheBase(node)) return false;
+        if (symbol is not (IMethodSymbol or IPropertySymbol) || CallsTheBase(node)) return false;
         if ((context.ProjectCompilation ?? context.SemanticModel?.Compilation) is not { } build) return false;
-        var methods = ServerOnlyContracts.FulfilledOnTheServer(contract, () => through ?? TypeOfThis(node, context), build);
-        if (methods.Count == 0) return false;
-        return Refuse(node, "EQ2010",
-            FulfilledOnTheServerMessage($"{contract.ContainingType.ToDisplayString()}.{contract.Name}", methods), context);
+        var members = ServerOnlyContracts.FulfilledOnTheServer(symbol, () => through ?? TypeOfThis(node, context), build);
+        if (members.Count == 0) return false;
+        return Refuse(WhereWritten(node, context), "EQ2010",
+            FulfilledOnTheServerMessage(ServerOnlyContracts.NameOf(symbol), members), context);
     }
 
     /// <summary>
@@ -329,11 +330,16 @@ internal static class HostOnlySymbolExtensions
             : null;
     }
 
-    /// <summary>What EQ2010 says of a call through a contract a <c>[ServerOnly]</c> method fulfils: the
-    /// method, and why a call through the contract cannot reach it.</summary>
-    private static string FulfilledOnTheServerMessage(string contract, IReadOnlyList<string> methods)
+    /// <summary>What EQ2010 says of a call through a contract a member that stays on the server fulfils: the
+    /// member, and why a call through the contract cannot reach it.</summary>
+    private static string FulfilledOnTheServerMessage(string contract, IReadOnlyList<ServerOnlyContracts.Reached> members)
     {
-        var named = string.Join(" and ", methods.Select(method => $"'{method}'"));
+        var named = string.Join(" and ", members.Select(member => $"'{member.Name}'"));
+        if (members.Any(member => member.WithItsType))
+            return (members.All(member => member.Name == contract) ? $"'{contract}' is" : $"'{contract}' may reach {named},")
+                + " declared in a type that stays on the server, and no module holds it, the one of a type that takes it included: "
+                + "client code would reach a member the browser does not have. Use it from server code, a [ServerAction] or a "
+                + "[ServerOnly] member, or declare it in the type that crosses.";
         return $"'{contract}' may reach {named}, marked [ServerOnly], which no module holds: a call through "
             + "the contract would reach a member the browser does not have. Call it from server code, a "
             + $"[ServerAction] or a [ServerOnly] member, or take [ServerOnly] off {named} so it crosses.";

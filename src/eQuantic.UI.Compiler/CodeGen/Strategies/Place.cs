@@ -410,6 +410,8 @@ internal sealed class Place
         if (operation is IImplicitIndexerReferenceOperation fromTheEnd)
             return FromTheEnd(access, arguments, receiver, fromTheEnd, context);
         if (operation is not IPropertyReferenceOperation { Property: var indexer } reference) return null;
+        // One a type takes from an interface that stays on the server is in no twin (#3190).
+        indexer.ReportIfFulfilledOnTheServer(access, context, reference.Instance?.Type);
         var written = new KeysAsWritten(access, arguments, context);
         var parts = new List<JsExpr> { receiver };
         var keys = new string?[indexer.Parameters.Length];

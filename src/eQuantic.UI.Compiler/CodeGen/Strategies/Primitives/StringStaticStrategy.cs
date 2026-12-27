@@ -328,12 +328,15 @@ public class StringStaticStrategy : IConversionStrategy
             (specified ? FormatKind.Of(type) : FormatKind.OfText(type)) is { } kind
                 ? text => $"{Eq.AsNumber}({text}, '{kind}')"
                 : null;
-        string Passed((int Slot, ExpressionSyntax Value, bool Spread) value, string text) =>
-            value.Spread
+        string Passed((int Slot, ExpressionSyntax Value, bool Spread) value, string text)
+        {
+            StringConversion.RefuseATextTheServerWrites(value.Value, context);
+            return value.Spread
                 ? BoxOf(ElementTypeOf(context.SemanticHelper.GetType(value.Value))) is { } spreadBox
                     ? $"...Array.from({text}, ($value) => {spreadBox("$value")})"
                     : $"...{text}"
                 : Written(Boxed(value.Value, context), text);
+        }
         // A value written in place: as its text where only its type can write that, boxed with its kind
         // where it is a number, and as it is otherwise.
         string Written(ITypeSymbol? boxed, string text) =>
