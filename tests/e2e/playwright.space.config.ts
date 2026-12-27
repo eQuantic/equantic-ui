@@ -8,7 +8,7 @@ const port = process.env.E2E_SPACE_PORT ?? '5231';
 
 export default defineConfig({
   testDir: './tests',
-  testMatch: /(space-scope|held-objects|customer-search|own-capability)\.spec\.ts/,
+  testMatch: /(space-scope|held-objects|customer-search|own-capability|node-in-view)\.spec\.ts/,
   fullyParallel: false,
   workers: 1,
   reporter: [['list']],

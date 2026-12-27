@@ -259,6 +259,9 @@ public class FlutterParityPinTests
             // Flutter's crossAxisExtent, which a grid counts its columns in (#2066).
             && HasMember("SliverConstraints", "CrossAxisExtent"),
         ["CustomScrollView"] = () => HasMember("CustomScrollView", "Slivers") && HasMember("CustomScrollView", "CacheExtent"),
+        // DIFFERENT: an alignment for each axis, the least move being the default (#676).
+        ["Scrollable.ensureVisible"] = () => HasMember("GlobalKey", "EnsureVisible") && HasMember("ScrollAlignment", "Nearest")
+            && HasMember("BuildOwner", "TakeReveals"),
         // PARTIAL: an extent the app states, never one a child measures.
         ["SliverList"] = () => HasMember("SliverList", "ItemExtent") && HasMember("SliverList", "ItemExtentBuilder"),
         // DIFFERENT: the extents are parameters and the look is declared, so there is no delegate and no builder of
