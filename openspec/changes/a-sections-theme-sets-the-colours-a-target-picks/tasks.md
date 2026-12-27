@@ -28,7 +28,7 @@
 - [x] 3.1 `EmitState` carries the section's theme and every painter that picks a colour reads it.
 - [x] 3.2 Tests at the three contrast levels, a foreground above a section, a field, a code and a sheet caret, the ring, a
   drawing, a pattern and a table's scrollbars.
-- [ ] 3.3 Checked against the real thing: a section drawn by the engine's suite with real glyphs on this Mac.
+- [x] 3.3 Checked against the real thing: a section drawn by the engine's suite with real glyphs on this Mac.
 
 ## 4. Documentation
 
