@@ -83,6 +83,47 @@ public sealed class AServerActionNobodyRegistersTests
             source[(column - 1)..].Should().Match(at => at.StartsWith("ServerAction]") || at.StartsWith("Rpc]"), $"{name}: at the mark");
         }
     }
+
+    /// <summary>The mark stands in the interface's file, and that is the file to open.</summary>
+    [Fact]
+    public void AMarkInAnotherFile_IsToldThere()
+    {
+        using var solution = new Solution().App("App", files: [
+            ("Model/IStore.cs", $"{Head}\nnamespace App.Screens;\n\npublic interface IStore {{ [ServerAction] string Of() => \"kept\"; }}"),
+            ("Screens/Home.cs", $"{Head}\nnamespace App.Screens;\npublic class Store : IStore {{ }}\n{Home("public object Go() => new Store();")}")]);
+
+        solution.Build().Errors.Split('\n').Where(line => line.Contains("error EQ")).Should().ContainSingle()
+            .Which.Should().Contain("IStore.cs(4,").And.Contain("EQ2025");
+    }
+
+    /// <summary>An abstract component's action is told as that, whatever else keeps the server from registering it.</summary>
+    [Theory]
+    [InlineData("public virtual")]
+    [InlineData("public static")]
+    [InlineData("private")]
+    public void AnActionOfAnAbstractComponent_IsToldAsOne(string modifiers)
+    {
+        using var solution = new Solution().App("App", files: ("Screens/Home.cs",
+            $"{Head}\nnamespace App.Screens;\npublic abstract class Base : StatelessComponent {{ [ServerAction] {modifiers} string Of() => \"kept\"; }}\npublic class Panel : Base {{ {Build} }}\n{Home("")}"));
+
+        solution.Build().Errors.Split('\n').Where(line => line.Contains("error EQ")).Should().ContainSingle().Which.Should().Contain("EQ2012");
+    }
+
+    /// <summary>Where nothing binds a type's base, the build writes a component by the <c>Build</c> it declares, with a stub, and
+    /// any other as a class, whose bodies cross.</summary>
+    [Theory]
+    [InlineData(Build, false)]
+    [InlineData("", true)]
+    public void ATypeOverABaseNothingBinds_IsToldWhereItsBodyWouldCross(string build, bool refused)
+    {
+        var panel = new ComponentCompiler().CompileSource(
+            $"{Head}\npublic class Panel : Missing {{ [ServerAction] public string Of() => \"the body\"; {build} }}\n{Home("public string Go() => new Panel().Of();")}", "Home.cs")
+            .Single(result => result.ComponentName == "Panel");
+
+        panel.Errors.Select(error => error.Code).Should().Equal(refused ? ["EQ2025"] : Array.Empty<string>());
+        if (!refused) panel.TypeScript.Should().Contain("/Of', [])").And.NotContain("the body");
+    }
+
     /// <summary>The mark is inherited, so the server runs an override of a marked method as the action of its own type,
     /// under the name and the wait the base gives. Its body was written into the browser's module (#2817).</summary>
     [Theory]
@@ -108,6 +149,34 @@ public sealed class AServerActionNobodyRegistersTests
             foreach (var (type, module) in new[] { ("Shop.Model.Shelf", "Shelf"), ("App.Screens.Middle", "Middle"), ("App.Screens.Store", "Store") })
                 built.Module(module).Should().Contain($".invoke('{type}/{id}', [n]{wait})").And.NotContain("'s body", $"the server runs {module}'s");
         }
+    }
+
+    /// <summary>What asks whether a method is an action asks it of an override too: its parameters are values, its body runs
+    /// nothing of what the page holds, it answers a contract that stays on the server, a member that calls it goes no further,
+    /// and what it returns is what crosses.</summary>
+    [Theory]
+    [InlineData("[ServerAction] public virtual Task<int> Of(in int n) => Task.FromResult(n);", "", "public override Task<int> Of(in int n) => Task.FromResult(n + 1);",
+        "public async Task Go() { var n = 2; await Of(in n); }", "await this.of(n)")]
+    [InlineData("[ServerAction] public virtual string Of() => \"n\";", ", IServerPrefetch",
+        "Cart? _cart; public Task PrefetchAsync(IServiceProvider services, System.Threading.CancellationToken token) { _cart = new Cart(); return Task.CompletedTask; } public override string Of() => _cart!.Twice().ToString();",
+        "public int Go() => _cart!.N;", "{ _cart: { members: {} } }")]
+    [InlineData("[ServerAction] public virtual string Of() => \"n\";", ", IStore", "public override string Of() => \"s\";", "public object Go() => Of();", "return this.of();")]
+    [InlineData("[ServerAction] public virtual Task<string> Of() => null!;", ", IRun", "Task<string> IRun.Run() => Of(); public override Task<string> Of() => Run(); public Task<string> Run() => Task.FromResult(\"n\");",
+        "public Task<string> Go() => ((IRun)this).Run();", "return this.of();")]
+    [InlineData("[ServerAction] public virtual object Of() => null!;", "", "public override Bill Of() => new Bill();", "public int Go() { var bill = Of(); return bill.Lines() + bill.Total; }", "of: Rate, own: true")]
+    public void AnOverrideOfAServerAction_IsAskedAsOne(string mark, string takes, string members, string use, string written)
+    {
+        using var solution = new Solution().App("App", files: ("Screens/Home.cs",
+            $"{Head}\nnamespace App.Screens;\npublic interface IStore {{ [ServerOnly] string Of(); }} public interface IRun {{ Task<string> Run(); }}\n"
+            + "public class Cart { public int N { get; set; } public int Twice() => N * 2; } public class Rate { public int N { get; set; } public int Twice() => N * 2; } "
+            + "public class Bill { public int N { get; set; } public Rate Rate { get; set; } = new(); public int Total => Rate.Twice(); public int Lines() => N; }\n"
+            + $"public class Shelf : StatefulComponent {{ {mark} {Build} }}\n"
+            + $"public class Store : Shelf{takes} {{ {members} {use} public override VisualNode Build(ComponentContext context) => Button(\"b\", onPressed: () => {{ var a = Go(); }}); }}\n{Home("")}"));
+
+        var built = solution.Build();
+
+        built.Errors.Should().NotContain("error EQ");
+        built.Module("Store").Should().Contain(written).And.Contain(".invoke('App.Screens.Store/Of', ");
     }
 
     /// <summary>A name is a constant, read as the server reads it. Written as its text, the stub called an action by the
@@ -147,6 +216,8 @@ public sealed class AServerActionNobodyRegistersTests
     [InlineData("public class Store { [ServerAction] public string Of() => \"kept\"; }")]
     [InlineData("public interface IStore { [ServerAction] string Of() => \"kept\"; }")]
     [InlineData("[ServerOnly] public class Store { [ServerAction] public string Of() => \"kept\"; }")]
+    [InlineData("public class Panel : StatelessComponent { public class Store { [ServerAction] public string Of() => \"kept\"; } " + Build + " }")]
+    [InlineData("public class Panel : StatelessComponent { [ServerOnly] public class Store { [ServerAction] public string Of() => \"kept\"; } " + Build + " }")]
     public void AMarkNoModuleHolds_IsNotTold(string source)
     {
         using var solution = new Solution().App("App", files: ("Screens/Home.cs", $"{Head}\nnamespace App.Screens;\n{source}\n{Home("")}"));
@@ -154,6 +225,6 @@ public sealed class AServerActionNobodyRegistersTests
         var built = solution.Build();
 
         built.Errors.Should().NotContain("error EQ");
-        built.Modules.Should().Equal("Home");
+        built.Modules.Should().Contain("Home").And.NotContain(module => module.Contains("Store"));
     }
 }

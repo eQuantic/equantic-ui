@@ -60,11 +60,15 @@ internal static class UnregisteredServerActions
         }
     }
 
-    /// <summary>Whether the server registers <paramref name="method"/>, or another rule says why it does not. A type
-    /// whose base no compilation here binds may be a component, and is not told it is none.</summary>
+    /// <summary>Whether the server registers <paramref name="method"/>, or another rule says why it does not.</summary>
     private static bool IsAnswered(IMethodSymbol method) =>
-        method is { MethodKind: MethodKind.Ordinary, ContainingType: { } type } && (IsAComponent(type) || type.TypeKind == TypeKind.Class && !type.BasesBind())
+        method is { MethodKind: MethodKind.Ordinary, ContainingType: { } type } && (IsAComponent(type) || IsWrittenAsOne(type))
         && (type.IsAbstract || method is { DeclaredAccessibility: Accessibility.Public, IsStatic: false });
+
+    /// <summary>Whether a base no compilation here binds hides that <paramref name="type"/> is a component, and the build
+    /// writes it as one by the <c>Build</c> it declares, with a stub for its action. Any other crosses with its bodies.</summary>
+    private static bool IsWrittenAsOne(INamedTypeSymbol type) => !type.BasesBind()
+        && type.ReadDeclarations().Select(reference => reference.GetSyntax()).OfType<ClassDeclarationSyntax>().Any(declaration => ComponentRule.Is(declaration, type));
 
     /// <summary>Whether the server looks for actions in <paramref name="type"/>: a <c>UiComponent</c>, which an
     /// <c>HtmlElement</c> is not.</summary>
