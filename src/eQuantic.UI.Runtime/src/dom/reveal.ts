@@ -50,7 +50,14 @@ function reveal(element: Element, node: Edges, request: RevealRequest): void {
   const page = document.scrollingElement;
   if (page === null) return;
   const { clientWidth, clientHeight } = document.documentElement;
-  move(page, { left: 0, top: 0, right: clientWidth, bottom: clientHeight }, element, box, request, behavior);
+  move(
+    page,
+    { left: 0, top: 0, right: clientWidth, bottom: clientHeight },
+    element,
+    box,
+    request,
+    behavior,
+  );
 }
 
 /** Scrolls `view`, whose inside is `room`, for `box`, and answers the part of `box` it will show, where it will be. */
@@ -63,7 +70,13 @@ function move(
   behavior: ScrollBehavior,
 ): Edges {
   const covered = pinnedOver(view, element);
-  const down = ScrollReveal$distance(box.top, box.bottom, room.top + covered, room.bottom, request.vertical);
+  const down = ScrollReveal$distance(
+    box.top,
+    box.bottom,
+    room.top + covered,
+    room.bottom,
+    request.vertical,
+  );
   const top = reach(view.scrollTop, down, 0, view.scrollHeight - view.clientHeight);
 
   // In reading order: from right to left, the line runs from the right edge and the offset is negative.
@@ -101,7 +114,8 @@ function pinnedOver(view: Element, element: Element): number {
         : viewAround(header) === view &&
           (sectionOf(header)?.contains(element) ?? false) &&
           (header.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
-    if (over) covered = Math.max(covered, (parseFloat(top) || 0) + header.getBoundingClientRect().height);
+    if (over)
+      covered = Math.max(covered, (parseFloat(top) || 0) + header.getBoundingClientRect().height);
   }
   return covered;
 }
@@ -109,7 +123,8 @@ function pinnedOver(view: Element, element: Element): number {
 /** The element whose box a sticky header stays inside: its parent, past the ones that make no box. */
 function sectionOf(header: Element): Element | null {
   let section = header.parentElement;
-  while (section !== null && getComputedStyle(section).display === 'contents') section = section.parentElement;
+  while (section !== null && getComputedStyle(section).display === 'contents')
+    section = section.parentElement;
   return section;
 }
 

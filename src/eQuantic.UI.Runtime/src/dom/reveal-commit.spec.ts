@@ -42,8 +42,14 @@ beforeAll(() => import('./reveal'));
 beforeEach(async () => {
   shown = [];
   document.body.innerHTML = '<div id="app"></div>';
-  Object.defineProperty(document, 'scrollingElement', { configurable: true, value: document.documentElement });
-  Object.defineProperty(document.documentElement, 'scrollHeight', { configurable: true, value: 5000 });
+  Object.defineProperty(document, 'scrollingElement', {
+    configurable: true,
+    value: document.documentElement,
+  });
+  Object.defineProperty(document.documentElement, 'scrollHeight', {
+    configurable: true,
+    value: 5000,
+  });
   Element.prototype.getClientRects = () => [new DOMRect(0, 900, 100, 50)] as unknown as DOMRectList;
   Element.prototype.getBoundingClientRect = () => new DOMRect(0, 900, 100, 50);
   Element.prototype.scrollTo = function () {
@@ -60,7 +66,8 @@ afterEach(() => {
 });
 
 /** A handler's `SetState`. */
-const set = (change: () => void) => (steps as unknown as { setState(change: () => void): void }).setState(change);
+const set = (change: () => void) =>
+  (steps as unknown as { setState(change: () => void): void }).setState(change);
 const add = () => set(() => (steps.more = true));
 
 describe('an ask to bring a node into view', () => {

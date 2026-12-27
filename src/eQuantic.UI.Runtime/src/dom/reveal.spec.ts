@@ -33,8 +33,12 @@ function measure(element: Element, box?: Laid['box'], content?: Laid['content'])
   element.getBoundingClientRect = () => rect;
   element.getClientRects = () => (box ? [rect] : []) as unknown as DOMRectList;
   for (const [name, value] of Object.entries({
-    clientWidth: box?.[2] ?? 0, clientHeight: box?.[3] ?? 0, scrollWidth: content?.[0] ?? box?.[2] ?? 0, scrollHeight: content?.[1] ?? box?.[3] ?? 0,
-  })) Object.defineProperty(element, name, { configurable: true, value });
+    clientWidth: box?.[2] ?? 0,
+    clientHeight: box?.[3] ?? 0,
+    scrollWidth: content?.[0] ?? box?.[2] ?? 0,
+    scrollHeight: content?.[1] ?? box?.[3] ?? 0,
+  }))
+    Object.defineProperty(element, name, { configurable: true, value });
 }
 
 let went: { view: Element; to: ScrollToOptions }[] = [];
@@ -44,7 +48,10 @@ beforeEach(() => {
   document.body.innerHTML = '';
   // A window of 1000 by 600 over a page of 5000.
   measure(document.documentElement, [0, 0, 1000, 600], [1000, 5000]);
-  Object.defineProperty(document, 'scrollingElement', { configurable: true, value: document.documentElement });
+  Object.defineProperty(document, 'scrollingElement', {
+    configurable: true,
+    value: document.documentElement,
+  });
   Element.prototype.scrollTo = function (this: Element, to: ScrollToOptions) {
     went.push({ view: this, to });
   } as typeof Element.prototype.scrollTo;
@@ -56,7 +63,12 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
-function ask(key: GlobalKey, vertical: ScrollAlignmentValue = 'nearest', horizontal: ScrollAlignmentValue = 'nearest', animated = true): void {
+function ask(
+  key: GlobalKey,
+  vertical: ScrollAlignmentValue = 'nearest',
+  horizontal: ScrollAlignmentValue = 'nearest',
+  animated = true,
+): void {
   bringIntoView(new RevealRequest(key, vertical, horizontal, animated));
 }
 
@@ -72,7 +84,9 @@ describe('a node brought into view', () => {
     ask(seen);
     expect(went).toEqual([]);
     ask(below, 'start');
-    expect(went).toEqual([{ view: document.documentElement, to: { left: 0, top: 900, behavior: 'smooth' } }]);
+    expect(went).toEqual([
+      { view: document.documentElement, to: { left: 0, top: 900, behavior: 'smooth' } },
+    ]);
   });
 
   it('goes as far as the page reaches, and at once when asked', () => {
@@ -85,7 +99,11 @@ describe('a node brought into view', () => {
   it('moves every view around it, each for what the one inside will show', () => {
     const key = new GlobalKey();
     // A panel at 800, 300 tall, whose row is 2000 down its content.
-    const panel = lay(document.body, { style: SCROLLS_DOWN, box: [0, 800, 1000, 300], content: [1000, 4000] });
+    const panel = lay(document.body, {
+      style: SCROLLS_DOWN,
+      box: [0, 800, 1000, 300],
+      content: [1000, 4000],
+    });
     lay(panel, { box: [0, 2800, 1000, 50], key });
     ask(key);
     // The row to the panel's bottom edge, at 1050, and the page until that is in the window.
@@ -95,7 +113,11 @@ describe('a node brought into view', () => {
 
   it('leaves the page where it is when the strip it moved is in the window', () => {
     const key = new GlobalKey();
-    const strip = lay(document.body, { style: SCROLLS_ALONG, box: [0, 100, 500, 40], content: [2000, 40] });
+    const strip = lay(document.body, {
+      style: SCROLLS_ALONG,
+      box: [0, 100, 500, 40],
+      content: [2000, 40],
+    });
     lay(strip, { box: [1200, 100, 100, 40], key });
     ask(key, 'nearest', 'center');
     expect(went).toEqual([{ view: strip, to: { left: 1000, top: 0, behavior: 'smooth' } }]);
@@ -103,7 +125,11 @@ describe('a node brought into view', () => {
 
   it('reads a strip from right to left from its right edge, where the offsets are negative', () => {
     const key = new GlobalKey();
-    const strip = lay(document.body, { style: `${SCROLLS_ALONG}; direction: rtl`, box: [0, 100, 500, 40], content: [2000, 40] });
+    const strip = lay(document.body, {
+      style: `${SCROLLS_ALONG}; direction: rtl`,
+      box: [0, 100, 500, 40],
+      content: [2000, 40],
+    });
     lay(strip, { box: [-800, 100, 100, 40], key });
     ask(key, 'nearest', 'start');
     expect(went.map(({ to }) => to.left)).toEqual([-1200]);
@@ -112,7 +138,11 @@ describe('a node brought into view', () => {
   it('lands below the headers pinned over it, each over the view it is pinned in', () => {
     const key = new GlobalKey();
     lay(document.body, { style: 'position: fixed; top: 0px', box: [0, 0, 1000, 64], pinned: true });
-    const panel = lay(document.body, { style: SCROLLS_DOWN, box: [0, 100, 1000, 300], content: [1000, 4000] });
+    const panel = lay(document.body, {
+      style: SCROLLS_DOWN,
+      box: [0, 100, 1000, 300],
+      content: [1000, 4000],
+    });
     // A header that keeps 40 of its 100 once it has collapsed, and one of a section the row is not in.
     lay(panel, { style: 'position: sticky; top: -60px', box: [0, 100, 1000, 100], pinned: true });
     const other = lay(panel, { box: [0, 300, 1000, 500] });
@@ -128,7 +158,11 @@ describe('a node brought into view', () => {
   it('stops at a layer fixed to the window, which no view above it moves', () => {
     const key = new GlobalKey();
     const layer = lay(document.body, { style: 'position: fixed', box: [0, 0, 1000, 600] });
-    const list = lay(layer, { style: SCROLLS_DOWN, box: [0, 100, 1000, 300], content: [1000, 4000] });
+    const list = lay(layer, {
+      style: SCROLLS_DOWN,
+      box: [0, 100, 1000, 300],
+      content: [1000, 4000],
+    });
     lay(list, { box: [0, 2000, 1000, 50], key });
     ask(key);
     expect(went.map(({ view }) => view)).toEqual([list]);

@@ -1,0 +1,2 @@
+#nullable enable
+[EQX0001]eQuantic.UI.Native.Framework.ScrollClock.GlideTo(eQuantic.UI.Primitives.Element! at, float offset, float maxOffset) -> bool
