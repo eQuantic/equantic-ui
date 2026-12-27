@@ -178,7 +178,8 @@ describe('a gesture reaches the DOM in its own task', () => {
   });
 
   it('paces a render loop by frames once it outruns the task, rather than hanging the page', async () => {
-    const container = mounted(new AsksAfterEveryWrite());
+    const page = new AsksAfterEveryWrite();
+    const container = mounted(page);
     const before = builds;
 
     press(container, 'start');
@@ -197,5 +198,12 @@ describe('a gesture reaches the DOM in its own task', () => {
     expect(builds - queued).toBeGreaterThan(0);
     expect(builds - queued).toBeLessThanOrEqual(RENDERS_IN_ONE_TASK);
     expect(frames.length).toBeGreaterThan(0);
+
+    // Stopped, and what it still waits for drawn: the backstop timer of a render nobody drew fires after the file has ended,
+    // when the page is gone.
+    page.running = false;
+    drawFrame();
+    await endOfTask();
+    expect(frames).toHaveLength(0);
   });
 });
