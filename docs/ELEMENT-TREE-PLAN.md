@@ -753,8 +753,8 @@ E1 to E4 change no public signature an app calls; E5 and E6 add to it.
   after, and whether the `LayoutNode` pool still earns its place once nodes are updated in place.
 - **Allocation per request** on the server, before and after (E4).
 - **The served runtime's size**, which its budget fails (E3).
-- **Hydration on a real browser.** `tests/e2e` proves it today but no CI job runs it (#286); E3
-  runs it by hand before and after, and says so in its pull request.
+- **Hydration on a real browser.** `tests/e2e` proves it, in the merge queue's `browser` job (#286); E3
+  asks for that job on its branch before and after, and says so in its pull request.
 
 ---
 
