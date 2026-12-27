@@ -8,5 +8,7 @@ namespace eQuantic.UI.Primitives;
 /// <param name="Vertical">Where the node lands from top to bottom.</param>
 /// <param name="Horizontal">Where it lands along the line.</param>
 /// <param name="Animated">Whether the move glides, for a person who did not ask for less motion.</param>
+/// <param name="Order">Where it comes among every ask made, of any key: they are answered in this order.</param>
 [TwinIsTranspiled]
-public sealed record RevealRequest(GlobalKey Key, ScrollAlignment Vertical, ScrollAlignment Horizontal, bool Animated);
+public sealed record RevealRequest(GlobalKey Key, ScrollAlignment Vertical, ScrollAlignment Horizontal, bool Animated,
+    int Order);

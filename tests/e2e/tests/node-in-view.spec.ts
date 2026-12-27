@@ -4,11 +4,14 @@ import { hydration, open } from '../support/pages';
 /**
  * A handler brings a node into view (#676): the page, every scroll view around the node, and what is pinned over each one.
  * Only a browser lays the boxes out, scrolls them and glides. The page is the hydration site's `/in-view`, whose bar floats
- * 56 over it and whose panel pins a header of 40.
+ * 56 over it and whose panel pins a header of 40, `/in-view/filled`, where a view fills the window, and `/in-view/held`,
+ * where a header, a table and a scaled list hold the nodes.
  */
 
 const BAR = 56;
 const HEADER = 40;
+/** The header the page of `/in-view/held` pins. */
+const HELD = 48;
 
 async function visit(page: Page, path = '/in-view'): Promise<void> {
   await open(page, path);
@@ -79,11 +82,44 @@ test('a row goes under its panel\'s header, and the panel into the page', async 
   await lands(async () => (await box(page, 'Row 15')).top, BAR);
 });
 
-test('a node in view stays, though an earlier ask was taking the page away from it', async ({ page }) => {
+test('of two nodes one handler asks for, the last is in view, from where the first leaves the page', async ({ page }) => {
   await visit(page);
+  const intro = (await box(page, 'The intro')).top;
   await press(page, 'There and back');
-  await page.waitForTimeout(1500);
+  await lands(() => pageAt(page), intro - BAR);
+  await page.waitForTimeout(500);
+  expect(await pageAt(page), 'nothing carries it on').toBe(Math.round(intro - BAR));
+});
+
+test('a tab in the header the page pins moves its strip, and leaves the page to the step asked for before it', async ({ page }) => {
+  await visit(page, '/in-view/held');
+  const middle = async () => { const { left, right } = await box(page, 'Tab 12'); return (left + right) / 2; };
+  await press(page, 'Step and tab');
+  const strip = await viewOf(page, 'Tab 12');
+  await lands(async () => (await box(page, 'The step')).top, HELD);
+  await lands(middle, (strip.left + strip.right) / 2);
+
+  const stood = await pageAt(page);
+  await press(page, 'Tab');
+  await page.waitForTimeout(500);
+  expect(await pageAt(page), 'the header stands still however the page scrolls').toBe(stood);
+});
+
+test('a cell its table has scrolled past is brought into the table, and the page stays', async ({ page }) => {
+  await visit(page, '/in-view/held');
+  const table = await page.getByText('Cell 13:1', { exact: true })
+    .evaluate((said) => { const { top, bottom } = said.closest('[data-eq-table]')!.getBoundingClientRect(); return { top, bottom }; });
+  expect((await box(page, 'Cell 13:1')).top, 'the row is built past the table\'s end').toBeGreaterThanOrEqual(table.bottom);
+  await press(page, 'Cell');
+  await lands(async () => (await box(page, 'Cell 13:1')).bottom, table.bottom);
   expect(await pageAt(page)).toBe(0);
+});
+
+test('a line of a list drawn at half its size goes to the list\'s start', async ({ page }) => {
+  await visit(page, '/in-view/held');
+  await press(page, 'Half');
+  await lands(async () => (await box(page, 'Half 30')).top - (await viewOf(page, 'Half 30')).top, 0);
+  await lands(async () => (await box(page, 'Half 30')).top, HELD);
 });
 
 test('where a view fills the window, a node goes under the floating bar, and only the way a person can scroll', async ({ page }) => {

@@ -20,7 +20,7 @@ function tree() {
   return { owner, ask: (name: string) => (asks = [...asks, name]) };
 }
 
-const arrived = { bringIntoView: (request: unknown) => shown.push(request) };
+const arrived = { bringIntoView: (requests: unknown[]) => shown.push(...requests) };
 
 describe('the module the first ask downloads', () => {
   beforeEach(() => {

@@ -6,9 +6,9 @@ namespace eQuantic.UI.Native.Components;
 
 /// <summary>
 /// Brings a node into view when its component asks the node's key to (<see cref="GlobalKey.EnsureVisible"/>, #676): every
-/// scroll view around it moves, the innermost first. Where each one goes is the vocabulary's (<see cref="ScrollReveal"/>),
-/// which the browser runs too. This reads where the frame drew the node, takes what is pinned out of the room, and moves
-/// the views.
+/// scroll view and every table around it moves, the innermost first. Where each one goes is the vocabulary's
+/// (<see cref="ScrollReveal"/>), which the browser runs too. This reads where the frame drew the node, takes what is pinned
+/// out of the room, and moves the views.
 /// </summary>
 public sealed partial class PhotonHost
 {
@@ -20,12 +20,34 @@ public sealed partial class PhotonHost
         // builds it answers.
         if (_owner.HasDirty) return false;
         var requests = _owner.TakeReveals();
+        if (requests.Count == 0) return false;
+        // Each ask finds the views where the ones before it leave them, and each view sets off once, for where the last
+        // leaves it: sent at every ask, one whose node is in view already ended the glide the ask before it began.
+        var sent = new Dictionary<Element, RevealView>();
+        for (var i = 0; i < requests.Count; i++) BringIntoView(requests[i], sent);
         var moves = false;
-        for (var i = 0; i < requests.Count; i++) moves |= BringIntoView(requests[i]);
+        foreach (var view in sent.Values) moves |= Send(view);
         return moves;
     }
 
-    private bool BringIntoView(RevealRequest request)
+    /// <summary>A view goes where the asks leave it. Sent there though it stands there: an earlier glide would carry the
+    /// node away.</summary>
+    private bool Send(RevealView view)
+    {
+        if (view.Table is { } table)
+        {
+            var (from, to) = (table.Scroll.Offset, new TableOffset(view.Across, view.Down));
+            table.Scroll.GoTo(to, view.Glides);
+            return from != to;
+        }
+
+        var (offset, most) = view.GoesDown ? (view.Down, view.Most.Down) : (view.Across, view.Most.Across);
+        return view.Glides
+            ? _scrolls.GlideTo(view.Element, (float)offset, (float)most)
+            : _scrolls.ScrollTo(view.Element, (float)offset, (float)most);
+    }
+
+    private void BringIntoView(RevealRequest request, Dictionary<Element, RevealView> sent)
     {
         var keyed = _lastFrame!.KeyedNodes;
         for (var i = 0; i < keyed.Count; i++)
@@ -33,65 +55,104 @@ public sealed partial class PhotonHost
             if (!ReferenceEquals(keyed[i].Key, request.Key)) continue;
             var node = keyed[i].Node;
             var (laid, toScreen) = Laid(keyed, i, keyed[i].Bounds, node.Bounds with { X = 0, Y = 0 });
-            return node.Element is { } at && BringIntoView(node, at, laid, toScreen, request);
+            if (node.Element is { } at) BringIntoView(node, at, laid, toScreen, request, sent);
+            return;
         }
-        return false;
     }
 
     /// <summary>
-    /// Moves every scroll view around <paramref name="at"/> that has somewhere to go. The views glide together, so the box
-    /// is carried by hand from each one to the one around it: moved by what the view will scroll, and cut to what the view
-    /// will show, since a node taller than its view cannot bring the page past it.
+    /// Works out where every view around <paramref name="at"/> goes. The views glide together, so the box is carried by hand
+    /// from each one to the one around it: moved by what the view will scroll, and cut to what the view will show, since a
+    /// node taller than its view cannot bring the page past it.
     /// </summary>
-    private bool BringIntoView(LayoutNode node, Element at, Rect box, Matrix2D? toScreen, RevealRequest request)
+    private void BringIntoView(LayoutNode node, Element at, Rect box, Matrix2D? toScreen, RevealRequest request,
+        Dictionary<Element, RevealView> sent)
     {
-        var moves = false;
-        var next = Around(_lastFrame!, at, int.MaxValue);
-        while (next is var (regions, i))
+        // A header that floats is fixed to the window, and no view above it moves what stands in it.
+        var above = PinnedHeaders.FloatingAround(node)?.Element?.Depth ?? -1;
+        var next = ViewAround(at, int.MaxValue, above);
+        while (next is { } view)
         {
-            var region = regions[i];
-            next = Around(_lastFrame!, at, region.Element.Depth);
-            var (own, room) = InScrollSpace(regions, i, box, toScreen);
-            var current = Math.Clamp(ScrollOffsetOf(region.Element), 0, region.MaxOffset);
-            var since = region.Drawn - current;
-            var offset = current;
-            if (region.Axis == ScrollAxis.Horizontal)
+            next = ViewAround(at, view.Element.Depth, above);
+            var (own, room) = InScrollSpace(view.Regions, view.Index, view.Bounds, box, toScreen);
+            if (view.Table is { } table) room = new Rect(room.X, room.Y, table.Scroll.Viewport.Width, table.Scroll.Viewport.Height);
+            // Where the asks before this one leave the view.
+            if (sent.TryGetValue(view.Element, out var before)) view = before;
+            // What stands in a pinned header goes no further than the header does.
+            var held = view.GoesDown && view.Table is null ? PinnedHeaders.Holding(node, view.Element) : null;
+            var stands = view.Moved(own, held);
+            var (across, down) = (view.Across, view.Down);
+            if (view.GoesAcross)
+                across += ScrollReveal.Distance(stands.X, stands.X + stands.Width, room.X + view.Pinned.Width,
+                    room.X + room.Width, request.Horizontal);
+            if (view.GoesDown)
             {
-                own = own with { X = own.X + since };
-                offset += ScrollReveal.Distance(own.X, own.X + own.Width, room.X, room.X + room.Width, request.Horizontal);
-            }
-            else
-            {
-                own = own with { Y = own.Y + since };
-                var top = room.Y + PinnedHeaders.Over(node, region.Element);
+                var top = room.Y + (view.Table is null ? PinnedHeaders.Over(node, view.Element) : view.Pinned.Height);
                 // The outermost view that moves down is the page, which what floats over the window covers.
-                if (!MovesDownAround(at, region.Element.Depth)) top = MathF.Max(top, PinnedHeaders.FloatingOver(node));
-                offset += ScrollReveal.Distance(own.Y, own.Y + own.Height, top, room.Y + room.Height, request.Vertical);
+                if (!MovesDownAround(at, view.Element.Depth, above))
+                    top = MathF.Max(top, FromTheWindow(view, PinnedHeaders.FloatingOver(node)));
+                var distance = ScrollReveal.Distance(stands.Y, stands.Y + stands.Height, top, room.Y + room.Height, request.Vertical);
+                down += held is { } header ? ScrollReveal.UntilPinned(distance, view.TopOf(header), header.Line) : distance;
             }
 
-            offset = Math.Clamp(offset, 0, region.MaxOffset);
-            // Sent there though it stands there: an earlier ask's glide would carry the node away.
-            moves |= request.Animated
-                ? _scrolls.GlideTo(region.Element, offset, region.MaxOffset)
-                : _scrolls.ScrollTo(region.Element, offset, region.MaxOffset);
-
-            var shift = current - offset;
-            box = Shown(region.Axis == ScrollAxis.Horizontal ? own with { X = own.X + shift } : own with { Y = own.Y + shift }, room);
-            toScreen = TransformedAt(regions, i)?.Inverse.Invert();
+            across = Math.Clamp(across, 0, view.Most.Across);
+            down = Math.Clamp(down, 0, view.Most.Down);
+            if (across != view.Across || down != view.Down)
+                view = view with { Across = across, Down = down, Glides = request.Animated };
+            sent[view.Element] = view;
+            box = Shown(view.Moved(own, held), room);
+            toScreen = TransformedAt(view.Regions, view.Index)?.Inverse.Invert();
         }
-        return moves;
     }
 
-    /// <summary>Whether a view that scrolls down holds <paramref name="at"/> above <paramref name="depth"/> in the tree.</summary>
-    private bool MovesDownAround(Element at, int depth)
+    /// <summary>The innermost view with somewhere to move the node at <paramref name="at"/> that lies between two depths of the
+    /// tree, on screen or not: a scroll view, or a table around one of its cells.</summary>
+    private RevealView? ViewAround(Element at, int below, int above)
     {
-        while (Around(_lastFrame!, at, depth) is var (regions, i))
+        RevealView? innermost = null;
+        if (Around(_lastFrame!, at, below) is var (regions, i) && regions[i].Element.Depth > above)
         {
-            if (regions[i].Axis != ScrollAxis.Horizontal) return true;
-            depth = regions[i].Element.Depth;
+            var region = regions[i];
+            var down = region.Axis != ScrollAxis.Horizontal;
+            TableOffset Along(float extent) => down ? new TableOffset(0, extent) : new TableOffset(extent, 0);
+            innermost = new RevealView(region.Element, regions, i, region.Bounds, !down, down, Along(region.Drawn),
+                Along(region.MaxOffset), default, null).At(Along(Math.Clamp(ScrollOffsetOf(region.Element), 0, region.MaxOffset)));
+            above = region.Element.Depth;
+        }
+
+        var tables = _lastFrame!.TableRegions;
+        for (var t = 0; t < tables.Count; t++)
+        {
+            var (table, viewport) = (tables[t], tables[t].Viewport);
+            var depth = table.Element.Depth;
+            if (depth >= below || depth <= above || !IsUnder(at, table.Element)) continue;
+            if (CellAround(at, table.Element) is not { } cell) continue;
+            var most = viewport.Scroll.Reach;
+            var across = cell.Column >= viewport.PinnedColumns && most.Across > 0;
+            var down = cell.Row >= viewport.PinnedRows && most.Down > 0;
+            if (!across && !down) continue;
+            innermost = new RevealView(table.Element, tables, t, table.Bounds, across, down, table.Drawn, most, table.Pinned,
+                viewport).At(viewport.Scroll.Offset);
+            above = depth;
+        }
+
+        return innermost;
+    }
+
+    /// <summary>Whether a view that moves <paramref name="at"/> down holds it above <paramref name="depth"/> in the tree.</summary>
+    private bool MovesDownAround(Element at, int depth, int above)
+    {
+        while (ViewAround(at, depth, above) is { } view)
+        {
+            if (view.GoesDown) return true;
+            depth = view.Element.Depth;
         }
         return false;
     }
+
+    /// <summary>A height in the window, <paramref name="y"/>, in the space <paramref name="view"/> was laid out in.</summary>
+    private float FromTheWindow(RevealView view, float y) =>
+        TransformedAt(view.Regions, view.Index) is { } drawn ? drawn.Inverse.Transform(new Point(view.Bounds.X, y)).Y : y;
 
     /// <summary>The part of <paramref name="box"/> that <paramref name="room"/> shows, or the edge of the room it stands
     /// past.</summary>
@@ -101,5 +162,46 @@ public sealed partial class PhotonHost
         var top = Math.Clamp(box.Y, room.Y, room.Y + room.Height);
         return new Rect(left, top, Math.Clamp(box.X + box.Width, room.X, room.X + room.Width) - left,
             Math.Clamp(box.Y + box.Height, room.Y, room.Y + room.Height) - top);
+    }
+
+    /// <summary>
+    /// What can move a node, and where the asks of one frame leave it. Its offsets are doubles, as a table's are: a grid is
+    /// longer than a float holds to the point.
+    /// </summary>
+    /// <param name="Element">The view's position.</param>
+    /// <param name="Regions">The list of the frame that keeps it, and its <paramref name="Index"/> there.</param>
+    /// <param name="Index">Its place in <paramref name="Regions"/>.</param>
+    /// <param name="Bounds">Its box on screen.</param>
+    /// <param name="GoesAcross">Whether it moves the node across.</param>
+    /// <param name="GoesDown">Whether it moves the node down.</param>
+    /// <param name="Drawn">Where it stood when the frame drew it.</param>
+    /// <param name="Most">How far it goes.</param>
+    /// <param name="Pinned">What a table's pinned columns and rows take of its window.</param>
+    /// <param name="Table">The table, or null for a scroll view.</param>
+    private readonly record struct RevealView(Element Element, object Regions, int Index, Rect Bounds, bool GoesAcross,
+        bool GoesDown, TableOffset Drawn, TableOffset Most, Size Pinned, TableViewport? Table)
+    {
+        /// <summary>Where it goes, across.</summary>
+        public double Across { get; init; }
+
+        /// <summary>Where it goes, down.</summary>
+        public double Down { get; init; }
+
+        /// <summary>Whether it glides there.</summary>
+        public bool Glides { get; init; }
+
+        public RevealView At(TableOffset offset) => this with { Across = offset.Across, Down = offset.Down };
+
+        /// <summary>Where the top of a header pinned in it stands once the view is where it goes.</summary>
+        public float TopOf((float Top, float Line, float Last) header) =>
+            ScrollReveal.HeaderTop(header.Top, header.Line, header.Last, (float)(Down - Drawn.Down));
+
+        /// <summary>Where <paramref name="box"/>, as the frame drew it, stands once the view is where it goes, with the pinned
+        /// header it is <paramref name="held"/> by where there is one.</summary>
+        public Rect Moved(Rect box, (float Top, float Line, float Last)? held) => box with
+        {
+            X = box.X + (float)(Drawn.Across - Across),
+            Y = box.Y + (held is { } header ? TopOf(header) - header.Top : (float)(Drawn.Down - Down)),
+        };
     }
 }

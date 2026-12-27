@@ -255,6 +255,180 @@ public class ANodeBroughtIntoViewTests
         }
     }
 
+    /// <summary>A strip of 20 tabs of 100, whose thirteenth has <paramref name="tab"/>.</summary>
+    private static ScrollView Strip(GlobalKey tab)
+    {
+        var cells = new Row(gap: 0);
+        for (var i = 0; i < 20; i++) cells.Add(Sized(40, i == 12 ? tab : null, width: 100));
+        return new ScrollView(cells, ScrollAxis.Horizontal) { Width = Width };
+    }
+
+    private static void Pass(PhotonHost host, int from, int to)
+    {
+        for (var at = from; at < to; at += 16) host.RenderFrame(new DisplayListBuilder(), at);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void TwoNodesOfOneHandler_AreBothShown(bool floating)
+    {
+        var (step, tab) = (new GlobalKey(), new GlobalKey());
+        var host = Mount(Filling(Lines(new Pinned(Strip(tab)) { Float = floating }, Sized(900), Sized(40, step), Sized(900))),
+            smooth: true);
+
+        step.EnsureVisible(ScrollAlignment.Start);
+        tab.EnsureVisible(horizontal: ScrollAlignment.Center);
+        Pass(host, 16, 2000);
+
+        var frame = host.RenderFrame(new DisplayListBuilder(), 2000);
+        Drawn(frame, step).Y.Should().Be(40, "the strip is in view already, and leaves the page its glide");
+        Drawn(frame, tab).X.Should().Be(100);
+        Drawn(frame, tab).Y.Should().Be(0);
+    }
+
+    [Fact]
+    public void TheSecondNodeOfAHandler_IsBroughtFromWhereTheFirstLeavesThePage()
+    {
+        var (first, second) = (new GlobalKey(), new GlobalKey());
+        var host = Mount(Filling(Lines(Sized(900), Sized(40, first), Sized(500), Sized(40, second), Sized(900))));
+
+        first.EnsureVisible(ScrollAlignment.Start);
+        second.EnsureVisible();
+
+        Landed(host, second).Y.Should().Be(Height - 40, "it stands below the page the first ask leaves");
+    }
+
+    [Theory]
+    [InlineData(ScrollAlignment.Start)]
+    [InlineData(ScrollAlignment.Center)]
+    public void ANodeInAFloatingBar_ScrollsNoPageUnderIt(ScrollAlignment vertical)
+    {
+        var (tab, line) = (new GlobalKey(), new GlobalKey());
+        var bar = new Pinned(Lines(Sized(20), Strip(tab))) { Float = true };
+        var host = Mount(Filling(Lines(bar, Sized(100), Sized(40, line), Sized(900))));
+        host.ScrollBy(150, 150, 60);
+        host.RenderFrame(new DisplayListBuilder(), 8);
+
+        tab.EnsureVisible(vertical, ScrollAlignment.Center);
+
+        Landed(host, tab).X.Should().Be(100, "the strip is in the bar, and moves");
+        Drawn(host.LastFrame!, line).Y.Should().Be(40);
+    }
+
+    [Theory]
+    [InlineData(ScrollAlignment.Start)]
+    [InlineData(ScrollAlignment.Center)]
+    public void ANodeInAPinnedHeader_ScrollsNothing_OnceItIsPinned(ScrollAlignment vertical)
+    {
+        var (tab, line) = (new GlobalKey(), new GlobalKey());
+        var header = new Pinned(Lines(Sized(20), Sized(20, tab)));
+        var host = Mount(Filling(Lines(Sized(50), header, Sized(300), Sized(40, line), Sized(900))));
+        host.ScrollBy(150, 150, 260);
+        host.RenderFrame(new DisplayListBuilder(), 8);
+
+        tab.EnsureVisible(vertical);
+
+        Landed(host, tab).Y.Should().Be(20);
+        Drawn(host.LastFrame!, line).Y.Should().Be(390 - 260);
+    }
+
+    [Fact]
+    public void AFloatingBar_CoversNothingOfAViewATransformDrawsBelowIt()
+    {
+        var row = new GlobalKey();
+        // 200 tall and drawn at half about its middle: from 50 to 150, below a bar of 40.
+        var half = new Box(new BoxStyle { Width = SizeValue.Fill, Height = Height, Transform = Transform2D.Scale(0.5f) },
+            Filling(Lines(Sized(900), Sized(40, row), Sized(900))));
+        var host = Mount(new Stack { half, new Pinned(Sized(40)) { Float = true } });
+
+        row.EnsureVisible(ScrollAlignment.Start);
+
+        Landed(host, row).Y.Should().BeApproximately(50, 0.01f);
+    }
+
+    [Fact]
+    public void AFloatingBar_CoversItsPartOfAViewATransformDrawsUnderIt()
+    {
+        var row = new GlobalKey();
+        var half = new Box(new BoxStyle { Width = SizeValue.Fill, Height = Height, Transform = Transform2D.Scale(0.5f) },
+            Filling(Lines(Sized(900), Sized(40, row), Sized(900))));
+        var host = Mount(new Stack { half, new Pinned(Sized(70)) { Float = true } });
+
+        row.EnsureVisible(ScrollAlignment.Start);
+
+        Landed(host, row).Y.Should().BeApproximately(70, 0.01f);
+    }
+
+    [Fact]
+    public void AWheelDuringTheGlide_TakesThePageWhereItStands()
+    {
+        var key = new GlobalKey();
+        var host = Mount(Filling(Lines(Sized(3000), Sized(40, key), Sized(900))), smooth: true);
+        key.EnsureVisible(ScrollAlignment.Start);
+        Pass(host, 16, 80);
+        var stood = Drawn(host.LastFrame!, key).Y;
+
+        host.ScrollBy(150, 100, -40);
+        Pass(host, 80, 2000);
+
+        stood.Should().BeInRange(1000, 2990, "the glide had begun and was far from over");
+        Drawn(host.LastFrame!, key).Y.Should().BeApproximately(stood + 40, 1);
+    }
+
+    /// <summary>A grid of 100 rows and 20 columns of 40 by 100, one of each pinned, every cell of it built, with a key on
+    /// the cell at (<paramref name="row"/>, <paramref name="column"/>).</summary>
+    private static TableViewport Grid(GlobalKey key, int row, int column, TableScroll scroll, float height)
+    {
+        var grid = new TableViewport(new UniformTableSpans(100, 40), new UniformTableSpans(20, 100), scroll)
+            { PinnedRows = 1, PinnedColumns = 1, Width = SizeValue.Fill, Height = height };
+        for (var r = 0; r < 100; r++)
+            for (var c = 0; c < 20; c++) grid.Add(new TableViewCell(r, c, Sized(40, r == row && c == column ? key : null)));
+        return grid;
+    }
+
+    [Fact]
+    public void ACellOutOfItsTablesWindow_IsBroughtIn_ClearOfThePinnedBands()
+    {
+        var key = new GlobalKey();
+        var scroll = new TableScroll();
+        var host = Mount(Filling(Lines(Grid(key, 50, 10, scroll, 150), Sized(900))));
+
+        key.EnsureVisible(ScrollAlignment.Start, ScrollAlignment.Start);
+
+        var drawn = Landed(host, key);
+        (drawn.X, drawn.Y).Should().Be((100, 40));
+        scroll.Offset.Should().Be(new TableOffset(9 * 100, 49 * 40));
+    }
+
+    [Fact]
+    public void ACellOfATableBelowTheWindow_BringsTheTableAndThePage()
+    {
+        var key = new GlobalKey();
+        var host = Mount(Filling(Lines(Sized(900), Grid(key, 50, 3, new TableScroll(), 150), Sized(900))));
+
+        key.EnsureVisible();
+
+        var drawn = Landed(host, key);
+        (drawn.Y + drawn.Height).Should().BeLessThanOrEqualTo(Height);
+        drawn.Y.Should().BeGreaterThan(0);
+    }
+
+    [Fact]
+    public void ACellOfAPinnedRow_MovesItsTableAcross_AndNotDown()
+    {
+        var key = new GlobalKey();
+        var scroll = new TableScroll();
+        var host = Mount(Lines(Grid(key, 0, 10, scroll, 150)));
+        scroll.GoTo(new TableOffset(0, 400), animated: false);
+        host.RenderFrame(new DisplayListBuilder(), 8);
+
+        key.EnsureVisible(ScrollAlignment.End, ScrollAlignment.Start);
+        Landed(host, key);
+
+        scroll.Offset.Should().Be(new TableOffset(9 * 100, 400));
+    }
+
     [Fact]
     public void AFrameWithNoKey_KeepsNoList()
     {

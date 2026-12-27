@@ -21,6 +21,9 @@ internal sealed class ScrollState : IDisposable
     /// <summary>Where the view glides to, or null when it does not.</summary>
     public float? Target;
 
+    /// <summary>Whether an ask sent it to <see cref="Target"/> (<see cref="ScrollClock.GlideTo"/>), and not the person.</summary>
+    public bool Sent;
+
     /// <summary>The version of the last <see cref="ScrollRequest"/> the view went to, or null
     /// while it has honoured none: the same request built again moves nothing.</summary>
     public int? Requested;

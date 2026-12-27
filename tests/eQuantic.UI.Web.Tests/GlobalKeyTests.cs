@@ -389,7 +389,8 @@ public class GlobalKeyTests
         key.EnsureVisible(ScrollAlignment.Start, ScrollAlignment.Center, animated: false);
 
         told().Should().Be(1);
-        owner.TakeReveals().Should().Equal(new RevealRequest(key, ScrollAlignment.Start, ScrollAlignment.Center, false));
+        var request = owner.TakeReveals().Should().ContainSingle().Which;
+        request.Should().Be(new RevealRequest(key, ScrollAlignment.Start, ScrollAlignment.Center, false, request.Order));
         owner.TakeReveals().Should().BeEmpty("it was answered");
     }
 
@@ -435,9 +436,41 @@ public class GlobalKeyTests
         second.EnsureVisible();
         first.EnsureVisible(ScrollAlignment.End);
 
-        owner.TakeReveals().Should().Equal(
-            new RevealRequest(second, ScrollAlignment.Nearest, ScrollAlignment.Nearest, true),
-            new RevealRequest(first, ScrollAlignment.End, ScrollAlignment.Nearest, true));
+        var asks = owner.TakeReveals();
+        asks.Select(ask => (ask.Key, ask.Vertical)).Should().Equal((second, ScrollAlignment.Nearest), (first, ScrollAlignment.End));
+        asks.Should().BeInAscendingOrder(ask => ask.Order);
+    }
+
+    [Fact]
+    public void AnAskMadeBeforeItsNodeIsInTheTree_KeepsItsPlaceAmongTheOthers()
+    {
+        var (added, there) = (new GlobalKey(), new GlobalKey());
+        var (owner, _) = Answering();
+        Frame(owner, new Column { Line(there) });
+
+        added.EnsureVisible();
+        there.EnsureVisible();
+        Frame(owner, new Column { Line(there), Line(added) });
+
+        owner.TakeReveals().Select(ask => ask.Key).Should().Equal(added, there);
+    }
+
+    [Fact]
+    public void AKeyTwoTreesHold_AnswersWhereOneLetItGo()
+    {
+        var key = new GlobalKey();
+        var ((first, toldFirst), (second, toldSecond)) = (Answering(), Answering());
+        Frame(first, new Column { Line(key) });
+        Frame(second, new Column { Line(key) });
+
+        key.EnsureVisible();
+        (toldFirst(), toldSecond()).Should().Be((1, 1), "either may answer");
+        first.TakeReveals().Should().ContainSingle();
+        second.TakeReveals().Should().BeEmpty("the other did");
+
+        Frame(second, new Column());
+        key.EnsureVisible();
+        first.TakeReveals().Should().ContainSingle();
     }
 
     [Fact]
@@ -450,7 +483,7 @@ public class GlobalKeyTests
 
         key.EnsureVisible();
 
-        key.Owner.Should().BeNull();
+        key.Owners.Should().BeEmpty();
         owner.TakeReveals().Should().BeEmpty();
     }
 
@@ -460,9 +493,9 @@ public class GlobalKeyTests
         var key = new GlobalKey();
         var (owner, _) = Answering();
         Frame(owner, new Column { Line(key) });
-        key.Owner.Should().BeSameAs(owner);
+        key.Owners.Should().Equal(owner);
 
         Frame(owner, new Column());
-        key.Owner.Should().BeNull();
+        key.Owners.Should().BeEmpty();
     }
 }

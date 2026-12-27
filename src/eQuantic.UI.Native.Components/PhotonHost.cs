@@ -861,15 +861,7 @@ public sealed partial class PhotonHost
         for (var i = tables.Count - 1; i >= 0; i--)
         {
             var table = tables[i];
-            TableViewCell? cell = null;
-            var at = stop.Element;
-            for (var parent = at.Parent; parent is not null; at = parent, parent = parent.Parent)
-            {
-                if (!ReferenceEquals(parent, table.Element)) continue;
-                cell = at.Configuration as TableViewCell;
-                break;
-            }
-            if (cell is null || cell.Mark) continue;
+            if (CellAround(stop.Element, table.Element) is not { Mark: false } cell) continue;
             var viewport = table.Viewport;
             var area = new Rect(stop.Bounds.X - table.Bounds.X, stop.Bounds.Y - table.Bounds.Y,
                 stop.Bounds.Width, stop.Bounds.Height);
@@ -879,6 +871,15 @@ public sealed partial class PhotonHost
             return true;
         }
         return false;
+    }
+
+    /// <summary>The cell of <paramref name="table"/> that <paramref name="at"/> stands in, itself included: the element right
+    /// under the viewport's own on the way up. Null where it stands in none.</summary>
+    private static TableViewCell? CellAround(Element at, Element table)
+    {
+        for (var parent = at.Parent; parent is not null; at = parent, parent = parent.Parent)
+            if (ReferenceEquals(parent, table)) return at.Configuration as TableViewCell;
+        return null;
     }
 
     /// <summary>
@@ -1002,7 +1003,7 @@ public sealed partial class PhotonHost
         {
             var region = regions[i];
             depth = region.Element.Depth;
-            var (own, viewport) = InScrollSpace(regions, i, rect, toScreen);
+            var (own, viewport) = InScrollSpace(regions, i, region.Bounds, rect, toScreen);
             var horizontal = region.Axis == ScrollAxis.Horizontal;
             var current = Math.Clamp(ScrollOffsetOf(region.Element), 0, region.MaxOffset);
             var since = region.Drawn - current;
@@ -1053,8 +1054,8 @@ public sealed partial class PhotonHost
     }
 
     /// <summary>
-    /// <paramref name="rect"/> and the viewport of the <paramref name="index"/>th scroll region, both
-    /// in the space the region was laid out in. <paramref name="toScreen"/> takes
+    /// <paramref name="rect"/> and the viewport of the <paramref name="index"/>th region of what scrolls, a view's or a
+    /// table's, on screen at <paramref name="bounds"/>, both in the space the region was laid out in. <paramref name="toScreen"/> takes
     /// <paramref name="rect"/> to the screen when a transform drew what it measures, and null says it
     /// is on screen already. A scroll offset is a distance in the scroll view's own space: measured on
     /// screen, a scroll view drawn twice as large scrolled a focused control or a caret twice as far as
@@ -1062,14 +1063,14 @@ public sealed partial class PhotonHost
     /// under a turn, that box taken back through the inverse grew a control at the foot of the view
     /// into one reaching above its top, and the view scrolled the wrong way.
     /// </summary>
-    private (Rect Rect, Rect Viewport) InScrollSpace(IReadOnlyList<ScrollRegion> regions, int index, Rect rect,
+    private (Rect Rect, Rect Viewport) InScrollSpace(object regions, int index, Rect bounds, Rect rect,
         Matrix2D? toScreen)
     {
         var view = TransformedAt(regions, index);
-        if (view is null && toScreen is null) return (rect, regions[index].Bounds);
+        if (view is null && toScreen is null) return (rect, bounds);
         var carry = toScreen ?? Matrix2D.Identity;
         if (view is { } turned) carry *= turned.Inverse;
-        return (carry.TransformBounds(rect), view?.Local ?? regions[index].Bounds);
+        return (carry.TransformBounds(rect), view?.Local ?? bounds);
     }
 
     /// <summary>A focus stop's box as it was laid out, and what takes it to the screen when a

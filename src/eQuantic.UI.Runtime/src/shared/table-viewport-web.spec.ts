@@ -9,6 +9,9 @@ import { lowerVisualNode, type LoweringContext } from './lowering';
 import { effectiveStyle } from './style-atomizer';
 import { photonTheme } from './design-system.generated';
 import { commitTableViewports, releaseDetachedTableViewports, scheduleTableViewportCommit } from './table-viewports';
+import { bringIntoView } from '../dom/reveal';
+import { GlobalKey } from './components/GlobalKey';
+import { RevealRequest } from './components/RevealRequest';
 import { TableScroll } from './components/TableScroll';
 import { UniformTableSpans } from './components/UniformTableSpans';
 import { Point, TableRange, TableScrollRequest } from './value-types';
@@ -18,6 +21,7 @@ import { TableViewCell, TableViewport } from './table-nodes';
 import { TableView } from './components/TableView';
 import fixture from './component-parity.fixture.json';
 import type { HtmlNode } from '../core/types';
+import { KEY_MARKER, wordOf } from './key-marks';
 import { rendersOfOnePage } from './test-positions';
 import { settledUnder, type StubbedMotionQuery } from '../utils/test-reduced-motion';
 import { withPatch } from '../eq';
@@ -505,6 +509,31 @@ describe('TableViewport on the web', () => {
     body.scrollTop = 40;
     body.dispatchEvent(new Event('scroll'));
     expect(body.scrollTop).toBe(0);
+  });
+
+  /** Asks for the cell's node to the start of its room on both axes, where a browser would draw it at `at`. */
+  const ask = (view: HTMLElement, cell: string, at: DOMRect) => {
+    const key = new GlobalKey();
+    const node = view.querySelector(`[data-eq-cell="${cell}"]`)!.firstElementChild!;
+    node.setAttribute(KEY_MARKER, wordOf(key));
+    node.getBoundingClientRect = () => at;
+    node.getClientRects = () => [at] as unknown as DOMRectList;
+    bringIntoView([new RevealRequest(key, 'start', 'start', true, 0)]);
+  };
+
+  it('brings a cell a component asked for clear of the pinned bands, and tells the owner', () => {
+    const { scroll, view, scrolled } = build({ top: 50, left: 20 });
+    ask(view, '3:3', new DOMRect(20 + 1000, 50 + 900, 96, 28));
+
+    expect([scroll.offset.across, scroll.offset.down]).toEqual([1000 - 96, 900 - 28]);
+    expect(layer(view, 0).style.transform).toBe('translate(-904px, -872px)');
+    expect(scrolled[scrolled.length - 1]).toEqual({ across: 904, down: 872 });
+  });
+
+  it('brings a cell of a pinned row along, and leaves the rows where they are', () => {
+    const { scroll, view } = build();
+    ask(view, '0:3', new DOMRect(1000, 0, 96, 28));
+    expect([scroll.offset.across, scroll.offset.down]).toEqual([1000 - 96, 0]);
   });
 
   it('is a stop of the Tab order, and the keys it takes scroll it', () => {

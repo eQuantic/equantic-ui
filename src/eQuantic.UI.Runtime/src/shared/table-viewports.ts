@@ -19,6 +19,7 @@
 import { placePanelsIn } from '../dom/anchor-panels';
 import { joinGestureArena, type ArenaMembership } from '../dom/arena-membership';
 import { clickGuards, type ClickGuards } from '../dom/click-guard';
+import type { ModelledSurface, ModelledView } from '../dom/modelled-view';
 import { pointIn } from '../dom/point-in';
 import { logger } from '../utils/logger';
 import { reducedMotion } from '../utils/reduced-motion';
@@ -78,7 +79,7 @@ const declared = new Map<string, TableViewportState>();
 
 /** Marker properties live on the ELEMENT: the reconciler reuses it, so what was attached survives.
  * Its listeners and its observer act for whichever position drives it now (`__eqTableState`). */
-interface TableElement extends HTMLElement {
+interface TableElement extends ModelledView {
   __eqTableState?: TableViewportState;
   __eqTableObserver?: ResizeObserver;
   __eqTableListening?: boolean;
@@ -397,9 +398,7 @@ function paint(view: TableElement): void {
   const bands = view.children;
   for (let i = 0; i < 8 && i < bands.length; i++) {
     const band = bands[i] as HTMLElement;
-    const which = i % 4;
-    const movesAcross = which === 0 || which === 2;
-    const movesDown = which === 0 || which === 1;
+    const { along: movesAcross, down: movesDown } = movedIn(i);
     if (movesAcross) band.style.right = `${right}px`;
     if (movesDown) band.style.bottom = `${bottom}px`;
     const layer = band.firstElementChild as HTMLElement | null;
@@ -476,10 +475,47 @@ function animate(view: TableElement): void {
   view.__eqTableFrame = requestAnimationFrame(step);
 }
 
+/** The band of `view` that holds `element`, or -1. The cells' four come first and the marks' after them, in the same order:
+ * the one that scrolls both ways, the pinned columns, the pinned rows, and the corner of both. */
+function bandOf(view: TableElement, element: Element): number {
+  return [...view.children].slice(0, 8).findIndex((band) => band.contains(element));
+}
+
+/** Which way the model moves what stands in `band`: a pinned row stays going down, and a pinned column going across. */
+function movedIn(band: number): { along: boolean; down: boolean } {
+  return { along: band % 2 === 0, down: band % 4 < 2 };
+}
+
+/** What brings a node of one of the cells into view (`dom/reveal.ts`), which the browser cannot scroll to. */
+function surfaceOf(view: TableElement, element: Element): ModelledSurface | null {
+  const declaration = view.__eqTableState?.declaration;
+  const band = bandOf(view, element);
+  if (!declaration || band < 0) return null;
+  const { scroll } = declaration.node;
+  const { offset, reach, viewport } = scroll;
+  return {
+    ...movedIn(band),
+    pinned: { left: declaration.pinnedAcross, top: declaration.pinnedDown },
+    scrollLeft: offset.across,
+    scrollTop: offset.down,
+    clientWidth: viewport.width,
+    clientHeight: viewport.height,
+    scrollWidth: viewport.width + reach.across,
+    scrollHeight: viewport.height + reach.down,
+    scrollTo({ left, top, behavior }) {
+      scroll.goTo({ across: left, down: top }, behavior === 'smooth');
+      paint(view);
+      report(view);
+      animate(view);
+    },
+  };
+}
+
 /** The wheel and the pointer, attached once: each reads the latest declaration off the element. */
 function listen(view: TableElement): void {
   if (view.__eqTableListening) return;
   view.__eqTableListening = true;
+  view.__eqSurfaceOf = (element) => surfaceOf(view, element);
 
   view.addEventListener(
     'wheel',
@@ -654,13 +690,13 @@ function listen(view: TableElement): void {
         return;
       }
     }
-    let band = -1;
-    for (let i = 0; i < 4 && band < 0; i++) if (view.children[i]?.contains(target)) band = i;
+    const band = bandOf(view, target);
     if (band < 0) return;
+    const { along, down } = movedIn(band);
     const box = view.getBoundingClientRect();
     const at = target.getBoundingClientRect();
     const area = new Rect(at.left - box.left, at.top - box.top, at.width, at.height);
-    if (declaration.node.scroll.reveal(area, band === 0 || band === 2, band === 0 || band === 1)) {
+    if (declaration.node.scroll.reveal(area, along, down)) {
       paint(view);
       report(view);
     }

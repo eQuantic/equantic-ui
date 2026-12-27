@@ -246,12 +246,11 @@ public sealed class BuildOwner
         if (_inFrameBuild) _placed.Add(element);
         // Only where a realizer answers: a key an app keeps beyond a request would hold the server's last tree with it.
         if (RevealAsked is null) return;
-        key.Owner = this;
+        if (!key.Owners.Contains(this)) key.Owners.Add(this);
         if (key.Asked is not null) AskReveal(key);
     }
 
-    /// <summary>The keys whose node a component asked to bring into view, in the order they were asked, until the realizer
-    /// takes them (#676).</summary>
+    /// <summary>The keys whose node a component asked to bring into view, until the realizer takes them (#676).</summary>
     private readonly List<GlobalKey> _asked = new();
 
     /// <summary>
@@ -261,18 +260,18 @@ public sealed class BuildOwner
     /// </summary>
     public event Action? RevealAsked;
 
-    /// <summary>Records that the node of <paramref name="key"/> is asked for, last, and tells the realizer.</summary>
+    /// <summary>Records that the node of <paramref name="key"/> is asked for, and tells the realizer.</summary>
     internal void AskReveal(GlobalKey key)
     {
-        _asked.Remove(key);
-        _asked.Add(key);
+        if (!_asked.Contains(key)) _asked.Add(key);
         RevealAsked?.Invoke();
     }
 
     /// <summary>
     /// What components asked to bring into view and this tree holds, in the order they asked, handed over once: the
     /// realizer takes it when what the tree holds is written, after the focus has moved. An ask whose node left the tree
-    /// before that stays on its key, and is told again by the build that places the node.
+    /// before that stays on its key, and is told again by the build that places the node, in the place it was made: a node
+    /// the same handler added is asked for before what the handler asked next, though its tree heard of it last.
     /// </summary>
     public IReadOnlyList<RevealRequest> TakeReveals()
     {
@@ -286,6 +285,7 @@ public sealed class BuildOwner
         }
 
         _asked.Clear();
+        requests.Sort((a, b) => a.Order.CompareTo(b.Order));
         return requests;
     }
 
@@ -296,7 +296,7 @@ public sealed class BuildOwner
         holders.Remove(element);
         if (holders.Count > 0) return;
         _held.Remove(key);
-        if (ReferenceEquals(key.Owner, this)) key.Owner = null;
+        key.Owners.Remove(this);
     }
 
     /// <summary>

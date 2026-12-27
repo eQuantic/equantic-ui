@@ -20,6 +20,9 @@ namespace eQuantic.UI.Primitives;
 [TwinIsTranspiled]
 public sealed class GlobalKey
 {
+    /// <summary>The order of every ask of every key: a page answers them in it, whichever tree holds the nodes.</summary>
+    private static int _asks;
+
     /// <summary>A key named <paramref name="label"/>, for a reader: the identity is the instance.</summary>
     public GlobalKey(string? label = null)
     {
@@ -45,16 +48,18 @@ public sealed class GlobalKey
     public void EnsureVisible(ScrollAlignment vertical = ScrollAlignment.Nearest,
         ScrollAlignment horizontal = ScrollAlignment.Nearest, bool animated = true)
     {
-        Asked = new RevealRequest(this, vertical, horizontal, animated);
-        Owner?.AskReveal(this);
+        _asks++;
+        Asked = new RevealRequest(this, vertical, horizontal, animated, _asks);
+        foreach (var owner in Owners) owner.AskReveal(this);
     }
 
     /// <summary>What a component asked and no write has answered yet, or null.</summary>
     internal RevealRequest? Asked { get; set; }
 
-    /// <summary>The owner of the tree the node is in, where its realizer answers an ask, or null: before a node carries the
-    /// key, after the last one left, and on the server, which brings nothing into view.</summary>
-    internal BuildOwner? Owner { get; set; }
+    /// <summary>The owners of the trees that hold a node of the key, where a realizer answers an ask: a page that bridges
+    /// two trees can give both the key. Empty before a node carries it, after the last one left, and on the server, which
+    /// brings nothing into view.</summary>
+    internal List<BuildOwner> Owners { get; } = new();
 
     /// <inheritdoc />
     public override string ToString() => Label is { Length: > 0 } label ? $"GlobalKey({label})" : "GlobalKey";

@@ -186,4 +186,29 @@ describe('TableScroll (transpiled twin)', () => {
     scroll.apply(withPatch(new TableScrollRequest(1), { offset: new TableOffset(-10, 1e9) }), rows, columns, 1, 1);
     expect(offsetOf(scroll)).toEqual([0, 100 * 28 - scroll.viewport.height]);
   });
+
+  it('goes where an ask sends it, and a wheel takes it from there where it stands', () => {
+    const scroll = arranged(false);
+    scroll.goTo(new TableOffset(0, 3000), true);
+    scroll.advance(0);
+    scroll.advance(16);
+    const stood = scroll.offset.down;
+    expect(stood).toBeGreaterThan(0);
+    scroll.wheel(0, -40, true, 0);
+    for (let at = 32; at < 2000; at += 16) scroll.advance(at);
+    expect(scroll.offset.down).toBeCloseTo(stood - 40, 3);
+
+    scroll.goTo(new TableOffset(300, 1e12), false);
+    expect(offsetOf(scroll)).toEqual([300, scroll.reach.down]);
+    expect(scroll.advance(2016)).toBe(false);
+  });
+
+  it('reaches its end from the keyboard once a glide has begun', () => {
+    const scroll = arranged(false);
+    scroll.wheel(0, 300, true, 0);
+    scroll.advance(0);
+    scroll.advance(16);
+    expect(scroll.key('End', 0)).toBe(true);
+    expect(scroll.offset.down).toBe(scroll.reach.down);
+  });
 });

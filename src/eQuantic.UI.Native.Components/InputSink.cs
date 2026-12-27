@@ -482,7 +482,6 @@ internal readonly struct InputSink(FrameRegions regions, Rect? clip = null, bool
         if (!suppressFocusStops && region.Viewport.CanRequestFocus)
             AddStop(new FocusStop(region.Element.Id, region.Element, null, null, placed.Bounds, Table: region.Viewport),
                 region.Bounds);
-        if (!Visible(placed.Bounds)) return;
         Note(regions.Tables, regions.Tables.Count, region.Bounds, region.Bounds);
         regions.Tables.Add(Clip is { } clip ? placed with { Visible = Intersect(clip, placed.Bounds) } : placed);
     }

@@ -14,27 +14,35 @@ interface Laid {
   box?: [left: number, top: number, width: number, height: number];
   /** How far the content reaches, for a view. */
   content?: [width: number, height: number];
+  /** What a point of its own measures on screen, for one a box around it draws at another scale. */
+  scale?: number;
   pinned?: boolean;
   key?: GlobalKey;
 }
 
-function lay(parent: Element, { style = '', box, content, pinned, key }: Laid = {}): HTMLElement {
+function lay(
+  parent: Element,
+  { style = '', box, content, scale, pinned, key }: Laid = {},
+): HTMLElement {
   const element = document.createElement('div');
   element.setAttribute('style', style);
   if (pinned) element.setAttribute('data-eq-pinned', '1');
   if (key) element.setAttribute(KEY_MARKER, wordOf(key));
   parent.append(element);
-  measure(element, box, content);
+  measure(element, box, content, scale);
   return element;
 }
 
-function measure(element: Element, box?: Laid['box'], content?: Laid['content']): void {
+function measure(element: Element, box?: Laid['box'], content?: Laid['content'], scale = 1): void {
   const rect = box ? new DOMRect(...box) : new DOMRect();
   element.getBoundingClientRect = () => rect;
   element.getClientRects = () => (box ? [rect] : []) as unknown as DOMRectList;
+  const [width, height] = [(box?.[2] ?? 0) / scale, (box?.[3] ?? 0) / scale];
   for (const [name, value] of Object.entries({
-    clientWidth: box?.[2] ?? 0,
-    clientHeight: box?.[3] ?? 0,
+    offsetWidth: width,
+    offsetHeight: height,
+    clientWidth: width,
+    clientHeight: height,
     scrollWidth: content?.[0] ?? box?.[2] ?? 0,
     scrollHeight: content?.[1] ?? box?.[3] ?? 0,
   }))
@@ -64,16 +72,22 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
   document.body.innerHTML = '';
 });
 
-function ask(
+function request(
   key: GlobalKey,
   vertical: ScrollAlignmentValue = 'nearest',
   horizontal: ScrollAlignmentValue = 'nearest',
   animated = true,
-): void {
-  bringIntoView(new RevealRequest(key, vertical, horizontal, animated));
+): RevealRequest {
+  return new RevealRequest(key, vertical, horizontal, animated, 0);
+}
+
+/** One ask, answered by itself. */
+function ask(...of: Parameters<typeof request>): void {
+  bringIntoView([request(...of)]);
 }
 
 const SCROLLS_DOWN = 'overflow-y: auto';
@@ -239,11 +253,131 @@ describe('a node brought into view', () => {
     expect(went.map(({ to }) => to.top)).toEqual([500]);
   });
 
+  it('moves a view a box around it draws smaller by its own points, below what is pinned in it', () => {
+    const key = new GlobalKey();
+    // A list of 300 drawn 150 tall, with a header of 40 drawn 20 and a row 2000 down, which is 1000 on screen.
+    const list = lay(document.body, {
+      style: SCROLLS_DOWN,
+      box: [0, 100, 500, 150],
+      content: [1000, 8000],
+      scale: 0.5,
+    });
+    lay(list, {
+      style: 'position: sticky; top: 10px',
+      box: [0, 100, 500, 20],
+      pinned: true,
+      scale: 0.5,
+    });
+    lay(list, { box: [0, 1100, 500, 25], key, scale: 0.5 });
+    ask(key, 'start');
+    // The header ends 25 below the list's top on screen: 10 of its own points and 40 more, at half.
+    // The page follows by what is on screen: the list's top at 100, and those 25.
+    expect(went).toEqual([
+      { view: list, to: { left: 0, top: 1950, behavior: 'smooth' } },
+      { view: document.documentElement, to: { left: 0, top: 125, behavior: 'smooth' } },
+    ]);
+  });
+
+  it('is above the keyboard on screen, which leaves the page as tall as it was', () => {
+    const key = new GlobalKey();
+    lay(document.body, { box: [0, 500, 1000, 100], key });
+    vi.stubGlobal('visualViewport', { offsetTop: 0, height: 300, scale: 1 });
+    ask(key);
+    expect(went.map(({ to }) => to.top)).toEqual([300]);
+  });
+
+  it('is where it is in the page of a person who zoomed in', () => {
+    const key = new GlobalKey();
+    lay(document.body, { box: [0, 500, 1000, 100], key });
+    vi.stubGlobal('visualViewport', { offsetTop: 0, height: 300, scale: 2 });
+    ask(key);
+    expect(went).toEqual([]);
+  });
+
   it('is found on an element that carries another key too', () => {
     const key = new GlobalKey();
     const element = lay(document.body, { box: [0, 900, 1000, 100] });
     element.setAttribute(KEY_MARKER, `${wordOf(new GlobalKey())} ${wordOf(key)}`);
     ask(key);
     expect(went).toHaveLength(1);
+  });
+});
+
+describe('two nodes asked for in one turn', () => {
+  /** A strip of tabs, in a header a page pins at its top or a bar fixed over the window. */
+  function strip(position: string, tab: GlobalKey): HTMLElement {
+    const header = lay(document.body, {
+      style: `position: ${position}; top: 0px`,
+      box: [0, 0, 1000, 40],
+      pinned: true,
+    });
+    const tabs = lay(header, {
+      style: `${SCROLLS_ALONG}; overflow-y: hidden`,
+      box: [0, 0, 1000, 40],
+      content: [3000, 40],
+    });
+    lay(tabs, { box: [2000, 0, 100, 40], key: tab });
+    return tabs;
+  }
+
+  beforeEach(() => measure(document.body, [0, 0, 1000, 5000]));
+
+  it.each(['sticky', 'fixed'])('are both shown, the second in a %s header', (position) => {
+    const [step, tab] = [new GlobalKey(), new GlobalKey()];
+    const tabs = strip(position, tab);
+    lay(document.body, { box: [0, 900, 1000, 100], key: step });
+    bringIntoView([request(step, 'start'), request(tab, 'nearest', 'center')]);
+    expect(went).toEqual([
+      { view: document.documentElement, to: { left: 0, top: 860, behavior: 'smooth' } },
+      { view: tabs, to: { left: 1550, top: 0, behavior: 'smooth' } },
+    ]);
+  });
+
+  it('move a view once, for where the last leaves it from where the first did', () => {
+    const [first, second] = [new GlobalKey(), new GlobalKey()];
+    lay(document.body, { box: [0, 900, 1000, 100], key: first });
+    lay(document.body, { box: [0, 1700, 1000, 100], key: second });
+    bringIntoView([request(first, 'start'), request(second, 'nearest', 'nearest', false)]);
+    // The page at 900 shows the second from 800 to 900, 300 below its foot.
+    expect(went).toEqual([
+      { view: document.documentElement, to: { left: 0, top: 1200, behavior: 'instant' } },
+    ]);
+    expect(stayed).toEqual([]);
+  });
+
+  it('glide where the second moves nothing, though it asks to be there at once', () => {
+    const [first, second] = [new GlobalKey(), new GlobalKey()];
+    lay(document.body, { box: [0, 900, 1000, 100], key: first });
+    lay(document.body, { box: [0, 1100, 1000, 100], key: second });
+    bringIntoView([request(first, 'start'), request(second, 'nearest', 'nearest', false)]);
+    expect(went.map(({ to }) => [to.top, to.behavior])).toEqual([[900, 'smooth']]);
+  });
+});
+
+describe('a node in a pinned header', () => {
+  const page = (box: Laid['box']) => {
+    const [header, tab] = [new GlobalKey(), new GlobalKey()];
+    const section = lay(document.body, { box: [0, 0, 1000, 3000] });
+    const pinned = lay(section, {
+      style: 'position: sticky; top: 0px',
+      box,
+      pinned: true,
+      key: header,
+    });
+    lay(pinned, { box: [0, box![1] + 10, 100, 20], key: tab });
+    return { header, tab };
+  };
+
+  it.each(['start', 'center', 'end'] as const)(
+    'stays where it is pinned, asked to its %s',
+    (at) => {
+      ask(page([0, 0, 1000, 40]).tab, at);
+      expect(went).toEqual([]);
+    },
+  );
+
+  it('goes no further than the line the header pins at', () => {
+    ask(page([0, 900, 1000, 40]).tab, 'start');
+    expect(went.map(({ to }) => to.top)).toEqual([900]);
   });
 });

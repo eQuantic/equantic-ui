@@ -34,13 +34,62 @@ internal static class PinnedHeaders
         return 0;
     }
 
-    /// <summary>The lowest end, from the window's top, of the floating headers in the tree that holds
-    /// <paramref name="node"/>, a layer's own or the page's.</summary>
+    /// <summary>
+    /// The header pinned in the view at <paramref name="view"/> that <paramref name="node"/> stands in, itself included, or
+    /// null: the view moves the node no further than the header. From the view's own top, where the header stands
+    /// (<c>Top</c>), where it pins (<c>Line</c>), and where the end of its section leaves it no room to (<c>Last</c>).
+    /// </summary>
+    public static (float Top, float Line, float Last)? Holding(LayoutNode node, Element view)
+    {
+        LayoutNode? header = null;
+        for (var at = node; at is not null; at = at.Parent)
+        {
+            if (at.Source is ScrollView)
+            {
+                if (ReferenceEquals(at.Element, view))
+                    return header is { Source: Pinned pinned }
+                        ? (header.Bounds.Y - at.Bounds.Y, pinned.Offset - pinned.CollapseExtent,
+                            EndOfSection(header) - header.Bounds.Height - at.Bounds.Y)
+                        : null;
+                header = null;
+            }
+            else if (at.Source is Pinned { Float: false }) header = at;
+        }
+
+        return null;
+    }
+
+    /// <summary>Where the box a header stays inside ends: the nearest around it that draws one.</summary>
+    private static float EndOfSection(LayoutNode header)
+    {
+        var section = header.Parent!;
+        while (section.Parent is { } around && MeasureVisitor.DrawsNoBox(section)) section = around;
+        return section.Bounds.Y + section.Bounds.Height;
+    }
+
+    /// <summary>The floating header <paramref name="node"/> stands in, itself included, or null: it is fixed to the window, so
+    /// no view around it moves the node.</summary>
+    public static LayoutNode? FloatingAround(LayoutNode node)
+    {
+        for (var at = node; at is not null; at = at.Parent)
+            if (at.Source is Pinned { Float: true }) return at;
+        return null;
+    }
+
+    /// <summary>The lowest end, from the window's top, of the headers that float over <paramref name="node"/>: those of the
+    /// tree that holds it, a layer's own or the page's, or of the floating header it stands in.</summary>
     public static float FloatingOver(LayoutNode node)
     {
-        var root = node;
-        while (root.Parent is { } parent) root = parent;
-        return FloatingIn(root, node);
+        var over = FloatingAround(node);
+        if (over is null)
+        {
+            over = node;
+            while (over.Parent is { } parent) over = parent;
+        }
+
+        var end = 0f;
+        foreach (var child in over) end = MathF.Max(end, FloatingIn(child));
+        return end;
     }
 
     /// <summary>Where the headers of <paramref name="node"/> that belong to the section around it end once pinned: its own
@@ -55,18 +104,11 @@ internal static class PinnedHeaders
         return end;
     }
 
-    private static float FloatingIn(LayoutNode at, LayoutNode node)
+    private static float FloatingIn(LayoutNode at)
     {
-        // What stands inside a header is not covered by it.
-        var end = at.Source is Pinned { Float: true } && !Holds(at, node) ? at.Bounds.Y + at.Bounds.Height : 0f;
-        foreach (var child in at) end = MathF.Max(end, FloatingIn(child, node));
+        if (at.Source is Pinned { Float: true }) return at.Bounds.Y + at.Bounds.Height;
+        var end = 0f;
+        foreach (var child in at) end = MathF.Max(end, FloatingIn(child));
         return end;
-    }
-
-    private static bool Holds(LayoutNode header, LayoutNode node)
-    {
-        for (var at = node; at is not null; at = at.Parent)
-            if (ReferenceEquals(at, header)) return true;
-        return false;
     }
 }

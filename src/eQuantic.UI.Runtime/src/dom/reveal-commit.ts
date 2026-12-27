@@ -30,7 +30,7 @@ function answerAfterTheWrite(driver: Driver): void {
 function answer(driver: Driver): void {
   // What the write owed can have set a state and asked again.
   if (renderPending()) return answerAfterTheWrite(driver);
-  for (const request of taken()) driver.bringIntoView(request);
+  driver.bringIntoView(taken());
 }
 
 /** The module did not arrive. What was asked is dropped, so nothing moves long after it, and the next ask downloads again. */
@@ -39,9 +39,9 @@ function drop(error: unknown): void {
   reportUncaught(error);
 }
 
-/** What every tree was asked, once. */
+/** What every tree was asked, once, in the order it was asked: a page can hold two trees, and each knows its own asks. */
 function taken() {
   const owners = [...asking];
   asking.clear();
-  return owners.flatMap((owner) => [...owner.takeReveals()]);
+  return owners.flatMap((owner) => [...owner.takeReveals()]).sort((a, b) => a.order - b.order);
 }

@@ -183,13 +183,12 @@ export class BuildOwner {
         $eq.collections.listAdd(holders, element);
         if (this._inFrameBuild) $eq.collections.setAdd(this._placed, element);
         if (this.revealAsked == null) return;
-        key.owner = this;
+        if (!key.owners.includes(this)) key.owners.push(this);
         if (!(key.asked == null)) this.askReveal(key);
     }
 
     askReveal(key: GlobalKey) {
-        $eq.collections.remove(this._asked, key, 'item');
-        $eq.collections.listAdd(this._asked, key);
+        if (!this._asked.includes(key)) $eq.collections.listAdd(this._asked, key);
         this.revealAsked?.();
     }
 
@@ -203,6 +202,7 @@ export class BuildOwner {
             $eq.collections.listAdd(requests, request);
         }
         $eq.collections.listClear(this._asked);
+        requests.sort((a, b) => a.order - b.order);
         return requests;
     }
 
@@ -212,7 +212,7 @@ export class BuildOwner {
         $eq.collections.remove(holders, element, 'item');
         if (holders.length > 0) return;
         this._held.delete(key);
-        if ((key.owner === this)) key.owner = null;
+        key.owners = key.owners.filter((owner) => owner !== this);
     }
 
     park(key: GlobalKey, element: Element) {

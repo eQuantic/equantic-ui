@@ -1,7 +1,7 @@
 /**
- * Brings a node into view in the browser (#676): every scroll view around it moves, the innermost first, and then the page.
- * Where each one goes is the vocabulary's (`ScrollReveal`), which Photon's realizer runs too. This reads the boxes, takes
- * what is pinned out of the room, and scrolls.
+ * Brings a node into view in the browser (#676): every scroll view and every table around it moves, the innermost first, and
+ * then the page. Where each one goes is the vocabulary's (`ScrollReveal`), which Photon's realizer runs too. This reads the
+ * boxes, takes what is pinned out of the room, and scrolls.
  *
  * Not `scrollIntoView`: it takes one `scroll-margin` for every scroller it moves, and a page with a floating header and a
  * panel with a pinned one need two.
@@ -12,9 +12,13 @@
 
 import type { RevealRequest } from '../shared/components/RevealRequest';
 import { ScrollReveal$distance } from '../shared/components/ScrollReveal$distance';
+import { ScrollReveal$headerTop } from '../shared/components/ScrollReveal$headerTop';
+import { ScrollReveal$untilPinned } from '../shared/components/ScrollReveal$untilPinned';
 import { KEY_MARKER, wordOf } from '../shared/key-marks';
 import { PINNED_MARKER } from '../shared/markers';
 import { reducedMotion } from '../utils/reduced-motion';
+import { scaleOf } from './box-edges';
+import type { ModelledView, ScrollSurface } from './modelled-view';
 
 /** The edges of a box, in the window's coordinates. */
 interface Edges {
@@ -24,38 +28,172 @@ interface Edges {
   bottom: number;
 }
 
-/** Brings the node of `request` into view, or does nothing where no element of it has a box. */
-export function bringIntoView(request: RevealRequest): void {
-  // One element, or one for each arm of an adaptive layout, of which one is drawn.
-  for (const element of document.querySelectorAll(`[${KEY_MARKER}~="${wordOf(request.key)}"]`)) {
-    const box = boxOf(element);
-    if (box === null) continue;
-    reveal(element, box, request);
-    return;
+/** Where the asks of one turn leave a view, and whether the last of them to move it glides. */
+interface Place {
+  surface: ScrollSurface;
+  left: number;
+  top: number;
+  animated: boolean;
+}
+
+/**
+ * Brings the node of each of `requests` into view, in order. Each ask finds the views where the ones before it leave them,
+ * and each view sets off once, for where the last leaves it: sent at every ask, one whose node is in view already ended the
+ * glide the ask before it began.
+ */
+export function bringIntoView(requests: readonly RevealRequest[]): void {
+  const places = new Map<Element, Place>();
+  for (const request of requests) {
+    // One element, or one for each arm of an adaptive layout, of which one is drawn.
+    for (const element of document.querySelectorAll(`[${KEY_MARKER}~="${wordOf(request.key)}"]`)) {
+      const box = boxOf(element);
+      if (box === null) continue;
+      reveal(element, box, request, places);
+      break;
+    }
+  }
+  for (const { surface, left, top, animated } of places.values()) {
+    const moves = left !== surface.scrollLeft || top !== surface.scrollTop;
+    // Sent there though it stands there, and then at once: an earlier turn's glide would carry the node away.
+    const behavior = moves && animated && !reducedMotion() ? 'smooth' : 'instant';
+    surface.scrollTo({ left, top, behavior });
   }
 }
 
 /** A view around the node, and which way a person can scroll it. */
 interface View {
   element: Element;
+  surface: ScrollSurface;
   /** The box it shows its content in. */
   room: Edges;
+  /** What the pinned bands of a table take of it, on screen. */
+  pinned: { left: number; top: number };
+  /** What a point of its own measures on screen, across and down: a box around it can draw it at another scale. */
+  scale: { x: number; y: number };
   down: boolean;
   along: boolean;
 }
 
-function reveal(element: Element, node: Edges, request: RevealRequest): void {
-  const behavior: ScrollBehavior = request.animated && !reducedMotion() ? 'smooth' : 'instant';
+/** Works out where each view around `element` goes to show the box `node`, from where `places` leaves them. */
+function reveal(
+  element: Element,
+  node: Edges,
+  request: RevealRequest,
+  places: Map<Element, Place>,
+): void {
   const layer = layerOf(element);
   const views = viewsAround(element, layer);
   // The outermost view that moves down is the page, whether the window scrolls or a view that fills it does.
-  const outermost = views.filter((view) => view.down && reachDown(view.element) > 0).pop();
+  const outermost = views.filter((view) => view.down && reachDown(view.surface) > 0).pop();
   let box = node;
   for (const view of views) {
-    const covered = view.room.top + pinnedOver(view.element, element);
-    const top = view === outermost ? Math.max(covered, floatingOver(layer)) : covered;
-    box = move(view, { ...view.room, top }, box, request, behavior);
+    const { surface, room, scale, pinned } = view;
+    const place = places.get(view.element) ?? {
+      surface,
+      left: surface.scrollLeft,
+      top: surface.scrollTop,
+      animated: false,
+    };
+    places.set(view.element, place);
+    const header = headerAround(element, view);
+    const stands = moved(box, view, place, header);
+    const { left, top } = place;
+    if (view.down) {
+      const covered = pinned.top + pinnedOver(view.element, element, scale.y);
+      const [from, to] =
+        view === outermost ? inTheWindow(room, covered, layer) : [room.top + covered, room.bottom];
+      let distance = ScrollReveal$distance(stands.top, stands.bottom, from, to, request.vertical);
+      if (header) {
+        distance = ScrollReveal$untilPinned(distance, topOf(header, view, place), header.line);
+      }
+      place.top = reach(top, distance / scale.y, 0, reachDown(surface));
+    }
+    if (view.along) {
+      const width = surface.scrollWidth - surface.clientWidth;
+      const from = room.left + pinned.left;
+      // In reading order: from right to left, the line runs from the right edge and the offset is negative.
+      if (getComputedStyle(view.element).direction === 'rtl') {
+        const distance = ScrollReveal$distance(
+          -stands.right,
+          -stands.left,
+          -room.right,
+          -from,
+          request.horizontal,
+        );
+        place.left = reach(left, -distance / scale.x, -width, 0);
+      } else {
+        const distance = ScrollReveal$distance(
+          stands.left,
+          stands.right,
+          from,
+          room.right,
+          request.horizontal,
+        );
+        place.left = reach(left, distance / scale.x, 0, width);
+      }
+    }
+    if (place.left !== left || place.top !== top) place.animated = request.animated;
+    // The part of the node the view will show, where it will be.
+    const shown = moved(box, view, place, header);
+    box = {
+      left: clamp(shown.left, room.left, room.right),
+      top: clamp(shown.top, room.top, room.bottom),
+      right: clamp(shown.right, room.left, room.right),
+      bottom: clamp(shown.bottom, room.top, room.bottom),
+    };
   }
+}
+
+/** How far down `view` scrolls to `place` from where it stands, on screen. */
+function shiftOf({ surface, scale }: View, place: Place): number {
+  return (place.top - surface.scrollTop) * scale.y;
+}
+
+/** Where `box`, which stands in `view` now, is once the view is at `place`: with the pinned header it stands in, if any. */
+function moved(box: Edges, view: View, place: Place, header: Header | null): Edges {
+  const x = (place.left - view.surface.scrollLeft) * view.scale.x;
+  const y = header ? header.top - topOf(header, view, place) : shiftOf(view, place);
+  return { left: box.left - x, top: box.top - y, right: box.right - x, bottom: box.bottom - y };
+}
+
+/** A header pinned in a view, on screen: where its top is, where it pins, and where the end of its section leaves it no
+ * room to. */
+interface Header {
+  top: number;
+  line: number;
+  last: number;
+}
+
+/** Where the top of `header` is once `view` is at `place`. */
+function topOf(header: Header, view: View, place: Place): number {
+  return ScrollReveal$headerTop(header.top, header.line, header.last, shiftOf(view, place));
+}
+
+/** The header pinned in `view` that `element` stands in, itself included, or null: the view moves it no further than that. */
+function headerAround(element: Element, view: View): Header | null {
+  let header: Element | null = null;
+  for (
+    let at: Element | null = element;
+    at !== null && at !== view.element;
+    at = at.parentElement
+  ) {
+    if (at.hasAttribute(PINNED_MARKER) && sticksIn(at, view.element)) header = at;
+  }
+  if (header === null) return null;
+  const { top, height } = header.getBoundingClientRect();
+  const line = view.room.top + offsetOf(header) * view.scale.y;
+  return { top, line, last: (sectionOf(header)?.getBoundingClientRect().bottom ?? top) - height };
+}
+
+/**
+ * The top and the bottom of the page's room: below what floats over the window, and above the keyboard on screen, which
+ * leaves the layout as it is and covers its end. A person who has zoomed in sees a part of the page they chose.
+ */
+function inTheWindow(room: Edges, covered: number, layer: Element | null): [number, number] {
+  const top = Math.max(room.top + covered, floatingOver(layer));
+  const seen = window.visualViewport;
+  if (!seen || seen.scale !== 1) return [top, room.bottom];
+  return [Math.max(top, seen.offsetTop), Math.min(room.bottom, seen.offsetTop + seen.height)];
 }
 
 /** The views around `element`, the innermost first, up to the layer fixed to the window it stands in, which none above it
@@ -64,9 +202,8 @@ function viewsAround(element: Element, layer: Element | null): View[] {
   const views: View[] = [];
   if (element === layer) return views;
   for (let at = element.parentElement; at !== null && !isPage(at); at = at.parentElement) {
-    const { overflowX, overflowY } = getComputedStyle(at);
-    const [down, along] = [scrolls(overflowY), scrolls(overflowX)];
-    if (down || along) views.push({ element: at, room: insideOf(at), down, along });
+    const view = viewOf(at, element);
+    if (view.down || view.along) views.push(view);
     if (at === layer) return views;
   }
   const page = document.scrollingElement;
@@ -79,83 +216,58 @@ function viewsAround(element: Element, layer: Element | null): View[] {
     );
   views.push({
     element: page,
+    surface: page,
     room: { left: 0, top: 0, right, bottom },
+    pinned: { left: 0, top: 0 },
+    scale: { x: 1, y: 1 },
     down: !cut('overflowY'),
     along: !cut('overflowX'),
   });
   return views;
 }
 
-/** Scrolls `view` for `box`, which it brings into `room`, and answers the part of `box` it will show, where it will be. */
-function move(
-  { element: view, room: shown, down, along }: View,
-  room: Edges,
-  box: Edges,
-  request: RevealRequest,
-  behavior: ScrollBehavior,
-): Edges {
-  let { scrollTop: top, scrollLeft: left } = view;
-  if (down) {
-    const distance = ScrollReveal$distance(
-      box.top,
-      box.bottom,
-      room.top,
-      room.bottom,
-      request.vertical,
-    );
-    top = reach(top, distance, 0, reachDown(view));
-  }
-  if (along) {
-    // In reading order: from right to left, the line runs from the right edge and the offset is negative.
-    const width = view.scrollWidth - view.clientWidth;
-    left =
-      getComputedStyle(view).direction === 'rtl'
-        ? reach(
-            left,
-            -ScrollReveal$distance(
-              -box.right,
-              -box.left,
-              -room.right,
-              -room.left,
-              request.horizontal,
-            ),
-            -width,
-            0,
-          )
-        : reach(
-            left,
-            ScrollReveal$distance(box.left, box.right, room.left, room.right, request.horizontal),
-            0,
-            width,
-          );
-  }
-
-  const x = left - view.scrollLeft;
-  const y = top - view.scrollTop;
-  // Sent there though it stands there, and then at once: an earlier ask's glide would carry the node away.
-  view.scrollTo({ left, top, behavior: x === 0 && y === 0 ? 'instant' : behavior });
+/** How `at`, a box around `element`, moves it: by its own scrolling, or by the model of a table. */
+function viewOf(at: ModelledView, element: Element): View {
+  const model = at.__eqSurfaceOf?.(element);
+  const surface = model ?? at;
+  const rect = at.getBoundingClientRect();
+  const scale = { x: scaleOf(at, rect), y: scaleOf(at, rect, 'height') };
+  // Inside its borders and its scrollbars, which it says in its own points.
+  const left = rect.left + at.clientLeft * scale.x;
+  const top = rect.top + at.clientTop * scale.y;
+  const { overflowX, overflowY } = getComputedStyle(at);
   return {
-    left: clamp(box.left - x, shown.left, shown.right),
-    top: clamp(box.top - y, shown.top, shown.bottom),
-    right: clamp(box.right - x, shown.left, shown.right),
-    bottom: clamp(box.bottom - y, shown.top, shown.bottom),
+    element: at,
+    surface,
+    room: {
+      left,
+      top,
+      right: left + surface.clientWidth * scale.x,
+      bottom: top + surface.clientHeight * scale.y,
+    },
+    pinned: {
+      left: (model?.pinned.left ?? 0) * scale.x,
+      top: (model?.pinned.top ?? 0) * scale.y,
+    },
+    scale,
+    down: model?.down ?? scrolls(overflowY),
+    along: model?.along ?? scrolls(overflowX),
   };
 }
 
 /**
- * How much of `view`'s top the headers pinned over `element` cover once they are pinned. A header that sticks covers what
- * comes after it in its own section and nothing else, at its pinned offset and the extent it keeps there.
+ * How much of `view`'s top the headers pinned over `element` cover once they are pinned, on screen. A header that sticks
+ * covers what comes after it in its own section and nothing else, at its pinned offset and the extent it keeps there.
  */
-function pinnedOver(view: Element, element: Element): number {
+function pinnedOver(view: Element, element: Element, scale: number): number {
   let covered = 0;
   for (const header of view.querySelectorAll(`[${PINNED_MARKER}]`)) {
     if (
-      getComputedStyle(header).position === 'sticky' &&
-      viewAround(header) === view &&
+      sticksIn(header, view) &&
       sectionOf(header)?.contains(element) &&
       header.compareDocumentPosition(element) === Node.DOCUMENT_POSITION_FOLLOWING
     )
-      covered = Math.max(covered, endOf(header));
+      covered = Math.max(covered, endOf(header, scale));
   }
   return covered;
 }
@@ -170,10 +282,21 @@ function floatingOver(layer: Element | null): number {
   return covered;
 }
 
-/** Where a pinned header ends below the top it is pinned at, or 0 where it is not drawn. */
-function endOf(header: Element): number {
+/** Where a pinned header ends below the top it is pinned at, on screen, or 0 where it is not drawn: its box is measured
+ * there, and the offset it is pinned at is said in its own points, drawn at `scale`. */
+function endOf(header: Element, scale = 1): number {
   if (header.getClientRects().length === 0) return 0;
-  return (parseFloat(getComputedStyle(header).top) || 0) + header.getBoundingClientRect().height;
+  return offsetOf(header) * scale + header.getBoundingClientRect().height;
+}
+
+/** The offset a header is pinned at, in its own points: negative for one that keeps a part of itself. */
+function offsetOf(header: Element): number {
+  return parseFloat(getComputedStyle(header).top) || 0;
+}
+
+/** Whether `header` pins in `view` as it scrolls, and is not fixed to the window. */
+function sticksIn(header: Element, view: Element): boolean {
+  return getComputedStyle(header).position === 'sticky' && viewAround(header) === view;
 }
 
 /** What `element` stands in that is fixed to the window, itself included, or null in the page. */
@@ -213,16 +336,8 @@ function scrolls(overflow: string): boolean {
 }
 
 /** How far down `view` scrolls. */
-function reachDown(view: Element): number {
+function reachDown(view: ScrollSurface): number {
   return view.scrollHeight - view.clientHeight;
-}
-
-/** The box a view shows its content in: inside its borders and its scrollbars. */
-function insideOf(view: Element): Edges {
-  const { left, top } = view.getBoundingClientRect();
-  const x = left + view.clientLeft;
-  const y = top + view.clientTop;
-  return { left: x, top: y, right: x + view.clientWidth, bottom: y + view.clientHeight };
 }
 
 /** The box `element` is drawn in, its content's where it makes none of its own, or null where nothing is drawn. */

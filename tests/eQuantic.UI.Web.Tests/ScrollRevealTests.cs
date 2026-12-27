@@ -37,4 +37,28 @@ public class ScrollRevealTests
     [InlineData(ScrollAlignment.End, 200)]
     public void ANodeLargerThanTheRoom_ShowsTheEndItWasAskedAt(ScrollAlignment alignment, float distance) =>
         ScrollReveal.Distance(100, 700, 100, 500, alignment).Should().Be(distance);
+
+    [Theory]
+    // Down the page, it goes where the flow takes it, and no higher than its line.
+    [InlineData(700, 100, 600)]
+    [InlineData(700, 600, 100)]
+    [InlineData(700, 900, 100)]
+    [InlineData(100, 300, 100)]
+    // Until its section, whose end leaves it room to stand at 2000, takes it along.
+    [InlineData(700, 1950, 50)]
+    [InlineData(100, 1950, 50)]
+    // And back down with a view that scrolls up.
+    [InlineData(700, -200, 900)]
+    public void AHeader_StandsAtItsLine_BetweenTheFlowAndTheEndOfItsSection(float top, float shift, float stands) =>
+        ScrollReveal.HeaderTop(top, 100, 2000, shift).Should().Be(stands);
+
+    [Theory]
+    [InlineData(100, 300, 0)]
+    [InlineData(100, -300, 0)]
+    [InlineData(400, 500, 300)]
+    [InlineData(400, 200, 200)]
+    [InlineData(400, -200, -200)]
+    [InlineData(50, -50, -50)]
+    public void WhatStandsInAHeader_MovesUntilItIsPinned(float top, float distance, float moves) =>
+        ScrollReveal.UntilPinned(distance, top, 100).Should().Be(moves);
 }

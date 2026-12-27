@@ -38,4 +38,23 @@ public static class ScrollReveal
         if (toStart > 0 && toEnd > 0) return MathF.Min(toStart, toEnd);
         return 0;
     }
+
+    /// <summary>
+    /// Where the top of a pinned header stands once the view it pins in has scrolled <paramref name="shift"/> further down,
+    /// from <paramref name="top"/>: where the flow takes it and no higher than <paramref name="line"/>, the place it pins at,
+    /// until the end of its section takes it along, past <paramref name="last"/>. What stands in it goes no further than it.
+    /// </summary>
+    public static float HeaderTop(float top, float line, float last, float shift) =>
+        MathF.Max(top - shift, MathF.Min(line, last - shift));
+
+    /// <summary>
+    /// How much of <paramref name="distance"/> moves what stands in a header whose top is at <paramref name="top"/>: none of
+    /// it once the header is pinned at <paramref name="line"/>, where it stays however far the view scrolls, and before that
+    /// no more than pins it.
+    /// </summary>
+    public static float UntilPinned(float distance, float top, float line)
+    {
+        if (MathF.Abs(top - line) < 0.5f) return 0;
+        return top > line ? MathF.Min(distance, top - line) : distance;
+    }
 }

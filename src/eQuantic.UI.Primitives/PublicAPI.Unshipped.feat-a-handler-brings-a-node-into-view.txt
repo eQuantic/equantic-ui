@@ -6,9 +6,9 @@ eQuantic.UI.Primitives.RevealRequest.Animated.get -> bool
 eQuantic.UI.Primitives.RevealRequest.Animated.init -> void
 eQuantic.UI.Primitives.RevealRequest
 eQuantic.UI.Primitives.RevealRequest.<Clone>$() -> eQuantic.UI.Primitives.RevealRequest!
-eQuantic.UI.Primitives.RevealRequest.Deconstruct(out eQuantic.UI.Primitives.GlobalKey! Key, out eQuantic.UI.Primitives.ScrollAlignment Vertical, out eQuantic.UI.Primitives.ScrollAlignment Horizontal, out bool Animated) -> void
+eQuantic.UI.Primitives.RevealRequest.Deconstruct(out eQuantic.UI.Primitives.GlobalKey! Key, out eQuantic.UI.Primitives.ScrollAlignment Vertical, out eQuantic.UI.Primitives.ScrollAlignment Horizontal, out bool Animated, out int Order) -> void
 eQuantic.UI.Primitives.RevealRequest.Equals(eQuantic.UI.Primitives.RevealRequest? other) -> bool
-eQuantic.UI.Primitives.RevealRequest.RevealRequest(eQuantic.UI.Primitives.GlobalKey! Key, eQuantic.UI.Primitives.ScrollAlignment Vertical, eQuantic.UI.Primitives.ScrollAlignment Horizontal, bool Animated) -> void
+eQuantic.UI.Primitives.RevealRequest.RevealRequest(eQuantic.UI.Primitives.GlobalKey! Key, eQuantic.UI.Primitives.ScrollAlignment Vertical, eQuantic.UI.Primitives.ScrollAlignment Horizontal, bool Animated, int Order) -> void
 override eQuantic.UI.Primitives.RevealRequest.Equals(object? obj) -> bool
 override eQuantic.UI.Primitives.RevealRequest.GetHashCode() -> int
 override eQuantic.UI.Primitives.RevealRequest.ToString() -> string!
@@ -27,3 +27,9 @@ eQuantic.UI.Primitives.ScrollAlignment.End = 3 -> eQuantic.UI.Primitives.ScrollA
 eQuantic.UI.Primitives.ScrollAlignment
 static eQuantic.UI.Primitives.ScrollReveal.Distance(float start, float end, float roomStart, float roomEnd, eQuantic.UI.Primitives.ScrollAlignment alignment) -> float
 eQuantic.UI.Primitives.ScrollReveal
+eQuantic.UI.Primitives.RevealRequest.Order.get -> int
+eQuantic.UI.Primitives.RevealRequest.Order.init -> void
+static eQuantic.UI.Primitives.ScrollReveal.HeaderTop(float top, float line, float last, float shift) -> float
+static eQuantic.UI.Primitives.ScrollReveal.UntilPinned(float distance, float top, float line) -> float
+eQuantic.UI.Primitives.ITableScrollModel.GoTo(eQuantic.UI.Primitives.TableOffset offset, bool animated) -> void
+eQuantic.UI.Primitives.ITableScrollModel.Reach.get -> eQuantic.UI.Primitives.TableOffset

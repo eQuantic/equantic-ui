@@ -92,6 +92,7 @@ public sealed class ScrollClock
         var target = Within(offset, maxOffset);
         if (target == current) return ScrollTo(at, offset, maxOffset);
         Glide(view, current, target);
+        view.Sent = true;
         return true;
     }
 
@@ -112,11 +113,13 @@ public sealed class ScrollClock
     }
 
     /// <summary>Adjusts an offset by <paramref name="delta"/> (positive scrolls toward the content
-    /// end), clamped to [0, <paramref name="maxOffset"/>]. Returns true when the value changed.</summary>
+    /// end), clamped to [0, <paramref name="maxOffset"/>]. Returns true when the value changed. A notch adds to where the
+    /// ones before it are going, and to where the view stands when an ask was taking it somewhere: the person has it now.</summary>
     public bool ScrollBy(Element at, float delta, float maxOffset)
     {
         if (NodeStates.For<ScrollState>(at) is not { } view) return false;
         var current = Within(view.Offset, maxOffset);
+        if (view.Sent) view.Target = null;
         var from = Smooth && view.Target is { } pending ? pending : current;
         var next = Within(from + delta, maxOffset);
 
@@ -144,6 +147,7 @@ public sealed class ScrollClock
     {
         view.Offset = standing;
         view.Target = target;
+        view.Sent = false;
         if (view.Listed) return;
         view.Listed = true;
         _gliding.Add(view);

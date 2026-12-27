@@ -59,7 +59,7 @@ public sealed class InViewPage : StatefulComponent
         SetState(() => _more = true);
     }
 
-    /// <summary>The last line, and then the intro, which is in view when it is asked for.</summary>
+    /// <summary>The last line, and then the intro, which is above where the first ask leaves the page.</summary>
     private void ThereAndBack()
     {
         _last.EnsureVisible();

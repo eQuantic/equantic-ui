@@ -6,17 +6,18 @@ export class GlobalKey {
     constructor(label: string | null = null) {
         this.label = null;
         this.asked = null;
-        this.owner = null;
+        this.owners = [];
         this.label = label;
     }
 
     label!: string | null;
     asked!: RevealRequest | null;
-    owner!: BuildOwner | null;
+    static _asks: number = 0;
+    owners!: BuildOwner[];
 
     ensureVisible(vertical: $ScrollAlignmentValue = 'nearest', horizontal: $ScrollAlignmentValue = 'nearest', animated: boolean = true) {
-        this.asked = new RevealRequest(this, vertical, horizontal, animated);
-        this.owner?.askReveal(this);
+        this.asked = new RevealRequest(this, vertical, horizontal, animated, ++GlobalKey._asks);
+        for (const owner of this.owners) owner.askReveal(this);
     }
 
     toString() {

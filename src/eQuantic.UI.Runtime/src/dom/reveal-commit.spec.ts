@@ -20,8 +20,15 @@ const key = new GlobalKey('step');
 
 class Steps extends StatefulComponent {
   more = false;
+  /** Lines that carry a key, each with where it stands on the page. */
+  lines: [GlobalKey, number][] = [];
   build() {
     const column = new Column();
+    for (const [line, top] of this.lines) {
+      const text = new Text(`${top}`, 'bodyM', photonTheme.textPrimary);
+      text.globalKey = line;
+      column.add(text);
+    }
     column.add(new Text('the first step', 'bodyM', photonTheme.textPrimary));
     if (this.more) {
       const step = new Text('the next step', 'bodyM', photonTheme.textPrimary);
@@ -34,14 +41,19 @@ class Steps extends StatefulComponent {
 
 /** What stood under the key each time something scrolled to it. */
 let shown: (string | null)[] = [];
+/** Where the page was sent, each time. */
+let tops: number[] = [];
 let steps: Steps;
+/** A second tree in the page. */
+let other: Steps;
 
 // The module the first ask downloads, which takes this runner longer than the turns a case waits.
 beforeAll(() => import('./reveal'));
 
 beforeEach(async () => {
   shown = [];
-  document.body.innerHTML = '<div id="app"></div>';
+  tops = [];
+  document.body.innerHTML = '<div id="app"></div><div id="other"></div>';
   Object.defineProperty(document, 'scrollingElement', {
     configurable: true,
     value: document.documentElement,
@@ -51,23 +63,29 @@ beforeEach(async () => {
     value: 5000,
   });
   Element.prototype.getClientRects = () => [new DOMRect(0, 900, 100, 50)] as unknown as DOMRectList;
-  Element.prototype.getBoundingClientRect = () => new DOMRect(0, 900, 100, 50);
-  Element.prototype.scrollTo = function () {
+  Element.prototype.getBoundingClientRect = function (this: Element) {
+    return new DOMRect(0, Number(this.textContent) || 900, 100, 50);
+  };
+  Element.prototype.scrollTo = function (to: ScrollToOptions) {
+    tops.push(to.top!);
     shown.push(document.querySelector(`[${KEY_MARKER}]`)?.textContent ?? null);
   } as typeof Element.prototype.scrollTo;
   steps = new Steps();
   steps.mount(document.getElementById('app')!);
+  other = new Steps();
+  other.mount(document.getElementById('other')!);
   await settled();
 });
 
 afterEach(() => {
   steps.unmount();
+  other.unmount();
   document.body.innerHTML = '';
 });
 
 /** A handler's `SetState`. */
-const set = (change: () => void) =>
-  (steps as unknown as { setState(change: () => void): void }).setState(change);
+const set = (change: () => void, page: Steps = steps) =>
+  (page as unknown as { setState(change: () => void): void }).setState(change);
 const add = () => set(() => (steps.more = true));
 
 describe('an ask to bring a node into view', () => {
@@ -92,6 +110,35 @@ describe('an ask to bring a node into view', () => {
     key.ensureVisible('start');
     await settled();
     expect(shown).toEqual(['the next step']);
+  });
+
+  it('is answered in the order it was made, of two trees too', async () => {
+    const [first, second, third] = [new GlobalKey(), new GlobalKey(), new GlobalKey()];
+    set(
+      () =>
+        (steps.lines = [
+          [first, 1000],
+          [third, 3000],
+        ]),
+    );
+    set(() => (other.lines = [[second, 2000]]), other);
+    await settled();
+    for (const each of [first, second, third]) each.ensureVisible('start');
+    await settled();
+    expect(tops).toEqual([3000]);
+  });
+
+  it('is answered where a tree still holds the key when another let it go', async () => {
+    const shared = new GlobalKey();
+    set(() => (steps.lines = [[shared, 1000]]));
+    await settled();
+    set(() => (other.lines = [[shared, 2000]]), other);
+    await settled();
+    set(() => (other.lines = []), other);
+    await settled();
+    shared.ensureVisible('start');
+    await settled();
+    expect(tops).toEqual([1000]);
   });
 
   it('is answered once', async () => {

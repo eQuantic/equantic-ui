@@ -1,7 +1,11 @@
-/** The scale the boxes around an element draw it at. */
-export function scaleOf(element: HTMLElement, rect: DOMRect): number {
-  const width = element.offsetWidth;
-  return width > 0 && Math.abs(rect.width - width) >= 1 ? rect.width / width : 1;
+/** The scale the boxes around an element draw it at, which its width says, or its height for one that differs down. */
+export function scaleOf(
+  element: HTMLElement,
+  rect: DOMRect,
+  side: 'width' | 'height' = 'width',
+): number {
+  const size = side === 'width' ? element.offsetWidth : element.offsetHeight;
+  return size > 0 && Math.abs(rect[side] - size) >= 1 ? rect[side] / size : 1;
 }
 
 /** Where a box cuts what it holds, which is inside its borders. */
