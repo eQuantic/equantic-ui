@@ -114,7 +114,8 @@ numbers.
       beside each: the rim of the button, the side the drawer casts to, the stamp's two rings. (`ShadowSceneGoldenTests`
       on Photon; `scripts/check-cross-target-goldens.cs` on macOS passes all six scenes, and refuses Photon with its
       paint order, corner rule or horizontal offset broken.)
-- [ ] 8.3 Check: the scenes in a browser and in a Photon window, side by side, in the pull request.
+- [x] 8.3 Check: the scenes in a browser and in a Photon window, side by side. Four of the six differ from Chrome by at
+      most 4 of 255, and the other two only on the edge of a rounded corner. The pull request holds the numbers.
 
 ## 9. Coverage, documentation and the archive
 

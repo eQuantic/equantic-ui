@@ -101,8 +101,8 @@ paint.
       accent bar; a rule under a header on a rounded card.
 - [x] 8.3 One golden a scene, which both targets are compared with, and a pixel assertion beside each: each side's
       colour, the seam, the taper, a dash and a gap.
-- [ ] 8.4 Check: the scenes in a browser and in a Photon window, side by side, in the pull request. falei.pt's two
-      outlines are named in the issue: say in the pull request what its upgrade writes.
+- [x] 8.4 Check: the scenes in a browser and in a Photon window, side by side, their numbers in the pull request. falei.pt's
+      two outlines are named in the issue: the pull request says what its upgrade writes.
 
 ## 9. Coverage, documentation and the archive
 
