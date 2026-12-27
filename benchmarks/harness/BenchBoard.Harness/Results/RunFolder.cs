@@ -38,6 +38,16 @@ public sealed class RunFolder(string path)
 
     public void WriteRun(RunMetadata metadata) => _json.Write(RunFile, metadata);
 
+    /// <summary>
+    /// Says where the run's report is, and prints it whole when it is not <paramref name="published"/>: on a runner the log is
+    /// where a quick run is read.
+    /// </summary>
+    public void SayWhereTheReportIs(string? published)
+    {
+        Console.WriteLine($"Report: {published ?? ReportFile}");
+        if (published is null) Console.WriteLine(File.ReadAllText(ReportFile));
+    }
+
     /// <summary>Everything the folder holds, read back: what the report writer works from.</summary>
     public RunData Load()
     {

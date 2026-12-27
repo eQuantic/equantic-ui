@@ -60,7 +60,7 @@ public sealed class EditorRun(RunOptions options, EditorCatalog catalog, EditorR
 
         publisher.WriteRunReport(folder);
         if (options.Publish) publisher.Publish(folder);
-        Console.WriteLine($"Report: {(options.Publish ? Path.Combine(options.Repository, "benchmarks", "editors", "REPORT.md") : folder.ReportFile)}");
+        folder.SayWhereTheReportIs(options.Publish ? Path.Combine(options.Repository, "benchmarks", "editors", "REPORT.md") : null);
         return 0;
     }
 }

@@ -79,7 +79,7 @@ public sealed class BenchmarkRun(RunOptions options)
         var publisher = new ReportPublisher(options.Repository, _catalog);
         publisher.WriteRunReport(folder);
         if (options.Publish) publisher.Publish(folder);
-        Console.WriteLine($"Report: {(options.Publish ? Path.Combine(options.Repository, "benchmarks", "REPORT.md") : folder.ReportFile)}");
+        folder.SayWhereTheReportIs(options.Publish ? Path.Combine(options.Repository, "benchmarks", "REPORT.md") : null);
         return 0;
     }
 }
