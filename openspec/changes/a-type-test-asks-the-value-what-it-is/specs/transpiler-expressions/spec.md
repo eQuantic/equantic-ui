@@ -14,7 +14,8 @@ since no array in the browser says what it holds. A class of .NET's the
 browser holds as an object of the runtime's (every collection of `System.Collections.Generic` but a list, a `StringBuilder`, a
 `CancellationToken`, its source and its registration) SHALL be tested by the .NET type the value says it is, its type arguments
 left out, with no import of the class. `VisualNode` SHALL be tested as a node of the vocabulary or a component, which the runtime
-holds as classes that share no base. A value already held as the type SHALL be tested for null alone. Any other type, one no
+holds as classes that share no base, and any other class or struct of the vocabulary (a brush, a size, a style) by its class,
+unless the browser holds it as its data. A value already held as the type SHALL be tested for null alone. Any other type, one no
 value in the browser says it is (`Uri`, `Guid`, `Enum`, `Array`, a delegate, a tuple, a `Task`), SHALL be refused with EQ2004 at
 the line of the C#, and SHALL never be answered as a null check. A type test against a type parameter (`x is T`, `x as T`,
 a type pattern `T t`, a `catch (T e)`) SHALL be refused with EQ2016, which names the parameter, since the browser
@@ -69,6 +70,11 @@ carries no type arguments at run time, and SHALL never be answered as a null che
 
 - **WHEN** browser-side code asks `o is VisualNode` of an `object` holding a component of the app's, a `Text` and `"x"`
 - **THEN** the answers are `true`, `true` and `false`, as in .NET; the third was true
+
+#### Scenario: Which brush it is
+
+- **WHEN** browser-side code asks `brush is DrawingPattern` and `brush is Pattern` of a `Brush` holding a `GridPattern`
+- **THEN** the answers are `false` and `true`, as in .NET; the first was true
 
 #### Scenario: The arms of a switch over .NET's classes
 

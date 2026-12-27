@@ -600,7 +600,8 @@ public static class PatternConverter
             return $"{access} != null";
 
         // Any node, and a class of .NET's whose values say which they are: a dictionary, a set, a queue, a StringBuilder (#3163).
-        if (type is INamedTypeSymbol asked && (NodeTest(asked, access, context) ?? Strategies.TypesTheirValuesSay.Test(asked, access, context)) is { } said)
+        if (type is INamedTypeSymbol asked && (NodeTest(asked, access, context) ?? VocabularyTest(asked, access, context)
+                ?? Strategies.TypesTheirValuesSay.Test(asked, access, context)) is { } said)
             return said;
 
         // Nothing the browser holds says a value is one: a Guid is a string there, every delegate a function, and it has no
@@ -625,6 +626,19 @@ public static class PatternConverter
             : null;
 
     /// <summary>
+    /// The test that <paramref name="access"/> is a <paramref name="type"/> of the visual vocabulary that is no node, a brush or a
+    /// gradient, or null for any other type. The runtime exports a class of its name for each, unless the type says it is a shape or
+    /// its data alone, or stays on the server. It is asked only of a value held as something wider: one held as the type may still
+    /// be the number its twin takes, which is not an instance yet.
+    /// </summary>
+    private static string? VocabularyTest(INamedTypeSymbol type, string access, ConversionContext context) =>
+        type is { IsStatic: false, IsGenericType: false, ContainingType: null, TypeKind: TypeKind.Class or TypeKind.Struct }
+        && type.IsInARuntimeNamespace(Services.RuntimeProvidedTypeScanner.HandWrittenNamespaces)
+        && !type.IsAShape() && !type.TwinIsData() && !type.IsHostOnly()
+            ? $"{access} instanceof {type.IntroduceTwin(context)}"
+            : null;
+
+    /// <summary>
     /// The test that <paramref name="access"/> is a <paramref name="type"/> no syntax names, the type an interface's typed
     /// <c>Equals</c> is over, or null where nothing the browser holds says a value is one: an enum's member, a package's type,
     /// one whose value is its data alone. It asks what <c>x is T</c> asks and refuses nothing, since the C# tested nothing.
@@ -644,6 +658,7 @@ public static class PatternConverter
                 if ((ScalarCheck(named, access, context) ?? NodeTest(named, access, context)
                         ?? Strategies.TypesTheirValuesSay.Test(named, access, context)) is { } answered) return answered;
                 if (ExceptionTypes.Is(named)) return ExceptionTypes.Test(access, named, context);
+                if (VocabularyTest(named, access, context) is { } vocabulary) return vocabulary;
                 return IsAJsClass(named) && !named.IsPackages() && !named.IsKeptOut() && !named.IsHostOnly()
                     && !named.IsAShape() && !named.TwinIsData() && TwinBase.RefusalOf(named) is null
                     ? byName ? InterfaceTests.Declares(access, TypesAskedByName.NameOf(named), context) : $"{access} instanceof {named.IntroduceTwin(context)}"

@@ -530,7 +530,7 @@ public static class TypeSymbolExtensions
     /// <summary>Whether <paramref name="type"/> is declared in one of <paramref name="roots"/> or a namespace
     /// nested inside one, never merely in a longer name that starts the same way, by an assembly the runtime
     /// can carry.</summary>
-    private static bool IsInARuntimeNamespace(this INamedTypeSymbol type, IReadOnlyList<string> roots)
+    internal static bool IsInARuntimeNamespace(this INamedTypeSymbol type, IReadOnlyList<string> roots)
     {
         // The namespace first, which answers no for nearly every type without reading its assembly.
         var space = type.ContainingNamespace?.ToDisplayString() ?? string.Empty;
