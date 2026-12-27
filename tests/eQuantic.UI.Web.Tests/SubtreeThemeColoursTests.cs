@@ -23,6 +23,8 @@ public class SubtreeThemeColoursTests
     private static readonly IAppTheme App = PhotonTheme.Instance;
     private static readonly ColorToken Ivory = new(new Color(250, 240, 220, 255), new Color(30, 20, 10, 255));
     private static readonly ColorToken Plum = new(new Color(90, 20, 80, 255), new Color(240, 200, 235, 255));
+    /// <summary>One colour in both modes.</summary>
+    private static readonly ColorToken Bone = new(new Color(250, 240, 220, 255));
 
     private static readonly IAppTheme Brand = Themed((nameof(IAppTheme.TextPrimary), Ivory), (nameof(IAppTheme.Background), Plum));
     private static readonly IAppTheme Other = Themed((nameof(IAppTheme.TextPrimary), Plum), (nameof(IAppTheme.Background), Ivory));
@@ -235,19 +237,25 @@ public class SubtreeThemeColoursTests
     }
 
     /// <summary>A drawing tile that names no tint is drawn in the section's ink, whatever the fill is written for: the markup and
-    /// the sheet are the ones of the same tile told the ink by name.</summary>
+    /// the sheet are the ones of the same tile told the ink by name. An image that differs by mode is written through a
+    /// variable, whose name says nothing of the ink. So the second section's ink is one colour where the page's is two: a
+    /// fill that read the page's would name a variable no element writes.</summary>
     [Theory]
     [MemberData(nameof(TiledFills))]
     public void ATileThatNamesNoTint_IsDrawnInTheSectionsInk_InEveryFill(string fill, bool framed)
     {
-        string Written(ColorToken? tint)
+        foreach (var ink in new[] { Ivory, Bone })
         {
-            var (root, css) = Lower(new Theme(Brand, Column(Tiled[fill](tint))), framed);
-            return HtmlRenderer.RenderNode(root) + css;
-        }
+            var section = Themed((nameof(IAppTheme.TextPrimary), ink));
+            string Written(ColorToken? tint)
+            {
+                var (root, css) = Lower(new Theme(section, Column(Tiled[fill](tint))), framed);
+                return HtmlRenderer.RenderNode(root) + css;
+            }
 
-        Written(null).Should().Be(Written(Ivory));
-        Written(null).Should().NotBe(Written(App.TextPrimary), "the page's ink is another");
+            Written(null).Should().Be(Written(ink));
+            Written(null).Should().NotBe(Written(App.TextPrimary), "the page's ink is another");
+        }
     }
 
     /// <summary><c>scrollbar-color</c> inherits as a computed pair, so a section says it again: its own, or the platform's.</summary>

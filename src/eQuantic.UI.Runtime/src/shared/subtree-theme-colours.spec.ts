@@ -25,6 +25,8 @@ import { Box, BoxStyle, Brush, Column, DrawingPattern, Pinned, Pressable, Row, S
 const rgb = (r: number, g: number, b: number, a = 255) => ({ r, g, b, a });
 const IVORY = new ColorToken(rgb(250, 240, 220), rgb(30, 20, 10));
 const PLUM = new ColorToken(rgb(90, 20, 80), rgb(240, 200, 235));
+/** One colour in both modes. */
+const BONE = new ColorToken(rgb(250, 240, 220), rgb(250, 240, 220));
 
 const themed = (changes: Partial<AppTheme>): AppTheme => ({ ...photonTheme, ...changes }) as AppTheme;
 const BRAND = themed({ textPrimary: IVORY, background: PLUM });
@@ -211,12 +213,18 @@ const TILED: Record<string, (tint?: ColorToken) => unknown> = {
 };
 
 describe('a drawing tile that names no tint', () => {
-  it.each(Object.keys(TILED))("is drawn in the section's ink in %s", (fill) => {
-    const written = (tint?: ColorToken): string => JSON.stringify(lower(new Theme(BRAND, column(TILED[fill](tint)))));
+  // An image that differs by mode is written through a variable, whose name says nothing of the ink, so the second
+  // section's ink is one colour where the page's is two.
+  it.each(Object.keys(TILED).flatMap((fill) => [[fill, IVORY] as const, [fill, BONE] as const]))(
+    "is drawn in the section's ink in %s",
+    (fill, textPrimary) => {
+      const section = themed({ textPrimary });
+      const written = (tint?: ColorToken): string => JSON.stringify(lower(new Theme(section, column(TILED[fill](tint)))));
 
-    expect(written()).toBe(written(IVORY));
-    expect(written(), "the page's ink is another").not.toBe(written(photonTheme.textPrimary));
-  });
+      expect(written()).toBe(written(textPrimary));
+      expect(written(), "the page's ink is another").not.toBe(written(photonTheme.textPrimary));
+    },
+  );
 });
 
 describe("the browser's scrollbars in a section", () => {
