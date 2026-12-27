@@ -541,6 +541,9 @@ public sealed class ServerOnlyTypeOfTheAppTests
     [InlineData("an indexer stepped", "((Bag)o)[1]++; return 1;")]
     [InlineData("a list pattern", "return ((Bag)o) is [1, ..] ? 1 : 2;")]
     [InlineData("a with", "var s = (Pair)o; return s with { V = \"y\" } is null ? 1 : 2;")]
+    [InlineData("a with over one it makes", "return (new Pair(\"a\") with { V = \"y\" }) is null ? 1 : 2;")]
+    [InlineData("an indexer read off one it makes", "return new Bag()[0];")]
+    [InlineData("a type compared with an exception's", "return o is Exception e && e.GetType() == typeof(Coded) ? 1 : 2;")]
     [InlineData("a deconstruction", "var (v, n) = (Pair)o; return n;")]
     [InlineData("a positional pattern", "return (Pair)o is (\"a\", 5) ? 1 : 2;")]
     [InlineData("the text of an interpolation", "return $\"{(Note)o}\".Length;")]
@@ -608,6 +611,52 @@ public sealed class ServerOnlyTypeOfTheAppTests
         var built = solution.Build();
 
         built.Failed.Should().BeFalse($"{what} is the class's own:\n{built.Errors}");
+    }
+
+    /// <summary>A type parameter constrained to a class that stays holds a value of that class, whatever else it takes.</summary>
+    [Fact]
+    public void AMemberReadThroughAParameterOfAClassThatStays_IsRefused()
+    {
+        using var solution = new Solution().App("App", globalUsings: SharedLibrary.Factories, files:
+        [
+            ("Model/Server.cs", """
+                using eQuantic.UI.Primitives;
+
+                namespace App.Model;
+
+                public interface IOpen { int Other(); }
+                [ServerOnly] public class Vault { public int Go() => 1; }
+                """),
+            ("Screens/Home.cs", Page("StatelessComponent", "    private static int Of<X>(X x) where X : Vault, IOpen => x.Go();", "\"x\"", "using App.Model;\n")),
+        ]);
+
+        solution.Build().Errors.Should().Contain("'App.Model.Vault.Go' never reaches the browser");
+    }
+
+    /// <summary>A record over one that stays is refused where it is declared, and what the code takes apart of it is read off a
+    /// type that crosses, whose declaration said it.</summary>
+    [Theory]
+    [InlineData("var (a, b) = new Own(); return a + b;")]
+    [InlineData("return o is Own(1, 2) ? 1 : 2;")]
+    public void ARecordOverOneThatStays_IsRefusedAtItsDeclarationAlone(string body)
+    {
+        using var solution = new Solution().App("App", globalUsings: SharedLibrary.Factories, files:
+        [
+            ("Model/Server.cs", """
+                using eQuantic.UI.Primitives;
+
+                namespace App.Model;
+
+                [ServerOnly] public class Vault { public record Two(int A, int B); }
+                public sealed record Own() : Vault.Two(1, 2);
+                """),
+            ("Screens/Home.cs", Page("StatelessComponent", $"    private static int Size(object o) {{ {body} }}", "Size(new Own()).ToString()", "using App.Model;\n")),
+        ]);
+
+        var built = solution.Build();
+
+        built.Errors.Split('\n').Where(line => line.Contains("error EQ")).Should().ContainSingle(built.Errors)
+            .Which.Should().Contain("Server.cs(6,").And.Contain("EQ2010").And.Contain("Vault.Two");
     }
 
     /// <summary>An annotation names a type by its own name, whatever the file calls it, and is refused by it.</summary>
