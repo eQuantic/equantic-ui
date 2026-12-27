@@ -22,7 +22,7 @@ import { beginParts, controlsLeft, inPartsWalk, leaveAgain, leftOpen, otherLower
 import { passInvalidator, setPassInvalidator } from '../pass-invalidator';
 import { adaptiveGateOpen, atomizeEntries, hashDeclaration } from '../style-atomizer';
 import type { VisualNodeValue } from '../nodes';
-import { collectBuilds, declarerAmong, doesNotStand, lowerRecorded, lowerWithin, patchableAt, recordOf, replay, standing, writeByRule, type LoweredRecord } from '../lowered-records';
+import { collectBuilds, declarerAmong, doesNotStand, lowerRecorded, lowerWithin, openRecord, patchableAt, recordOf, replay, standing, writeByRule, type LoweredRecord } from '../lowered-records';
 import { strategyOf, type LoweringContext } from './registry';
 import { holdsServerData, takeServerData } from './server-data';
 
@@ -286,7 +286,8 @@ function isBelow(record: LoweredRecord, above: LoweredRecord): boolean {
  * did to its root. Undefined when what they did cannot be said exactly.
  */
 function relowerRecord(record: LoweredRecord, frame: ElementFrame): HtmlNode | null | undefined {
-  const inputs = record.inputs as LoweringInputs;
+  const was = record.inputs as LoweringInputs;
+  const inputs: LoweringInputs = { ...was, path: pathNow(record), under: record.parent && pathNow(record.parent) };
   const node = record.position.configuration as unknown as VisualNodeValue;
   const drawn = { root: record.root, snapshot: record.snapshot, rules: record.rules };
   const outer = walkAmbients();
@@ -421,28 +422,44 @@ export function lowerNode(
  * density, the language, the window), since every one built.
  */
 function standsAt(node: VisualNodeValue, position: Position, context: LoweringContext, path: string): LoweredRecord | null {
-  const record = standing(position, (was) => loweredWith(was, node, context, path));
+  const record = standing(position, (was) => loweredWith(was, node, context));
   if (!record) return null;
-  // Where it moved to is where it would be lowered alone.
+  // Where it moved to is where it would be lowered alone, and what it holds with it (`pathNow`).
   const inputs = record.inputs as LoweringInputs;
-  if (inputs.path !== path) record.inputs = { ...inputs, path };
+  const under = pathAround();
+  if (inputs.path !== path || inputs.under !== under) record.inputs = { ...inputs, path, under };
   leaveAgain(record);
   return record;
 }
 
+/** The path of the component the walk is lowering, which what it lowers now stands under. Null: none. */
+function pathAround(): string | null {
+  return (openRecord()?.inputs as LoweringInputs | undefined)?.path ?? null;
+}
+
+/**
+ * The path `record` stands at now. A component that stood in another place among its siblings took what it holds along,
+ * and nothing walked in there to say so: each record says the path it was lowered at and the one above it then, and it is
+ * the way from that one to it that lasts.
+ */
+function pathNow(record: LoweredRecord): string {
+  const { path, under } = record.inputs as LoweringInputs;
+  if (!record.parent || under === null || !path.startsWith(under)) return path;
+  return pathNow(record.parent) + path.slice(under.length);
+}
+
 /**
  * Whether `record` was lowered with what the walk holds now. The path is read by the nodes that write ids of their own,
- * which never stand, and by the records inside, so a component that holds none is the same wherever it moved among its
- * siblings. What is not asked cannot differ: the axis and being in a control come from the kind of the nodes above, which
- * is the same while the position is (a global key that carries a component to other nodes builds it), and only nodes that
- * never stand read the theme over a part of the page and the arms around. A component that built the node it had built
- * before stands under a new configuration, so what `decorate` writes of that one is asked too.
+ * which never stand, so a component is the same wherever it moved among its siblings. What is not asked cannot differ: the
+ * axis and being in a control come from the kind of the nodes above, which is the same while the position is (a global key
+ * that carries a component to other nodes builds it), and only nodes that never stand read the theme over a part of the
+ * page and the arms around. A component that built the node it had built before stands under a new configuration, so what
+ * `decorate` writes of that one is asked too.
  */
-function loweredWith(record: LoweredRecord, node: VisualNodeValue, context: LoweringContext, path: string): boolean {
+function loweredWith(record: LoweredRecord, node: VisualNodeValue, context: LoweringContext): boolean {
   const was = record.inputs as LoweringInputs;
   return (
     decoratedAlike(was.node, node) &&
-    (!record.holds || was.path === path) &&
     sameContent(was.context.content, context.content) &&
     was.ambients.simulatedState === walkState.simulatedState &&
     was.ambients.inDisabledControl === walkState.inDisabledControl &&
@@ -492,6 +509,8 @@ interface LoweringInputs {
   readonly context: LoweringContext;
   readonly horizontalAxis: boolean | null;
   readonly path: string;
+  /** The path of the component around it then. Null: none. */
+  readonly under: string | null;
   readonly ambients: WalkAmbients;
   /** The component as its parent handed it. None where a node lowers a subtree of its own. */
   readonly node?: VisualNodeValue;
@@ -542,7 +561,7 @@ export const walkState: WalkState = {
 };
 
 function inputsOf(context: LoweringContext, horizontalAxis: boolean | null, path: string): LoweringInputs {
-  return { context: { ...context, frame: undefined }, horizontalAxis, path, ambients: walkAmbients() };
+  return { context: { ...context, frame: undefined }, horizontalAxis, path, under: pathAround(), ambients: walkAmbients() };
 }
 
 function walkAmbients(): WalkAmbients {

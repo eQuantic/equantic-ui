@@ -76,8 +76,6 @@ export interface LoweredRecord {
   stale: boolean;
   /** Everything in it says all it has to say in its element (`LoweringStrategy.stands`). */
   stands: boolean;
-  /** It holds a component, whose own record keeps the path it was lowered at: it stands at that path alone. */
-  holds: boolean;
   /** The controls it left to the nodes above it, as it left them. */
   controls: readonly OpenControl[];
   /** What its ancestors write on the root by a rule that reads it, from the nearest one out. */
@@ -191,7 +189,6 @@ export function lowerRecorded(
     writtenInto: false,
     stale: false,
     stands: true,
-    holds: false,
     controls: [],
     rules: [],
     leaves: '',
@@ -199,15 +196,9 @@ export function lowerRecorded(
   };
   const lowered = lowerWithin(record, lower);
   keep(record, lowered);
-  heldBy(parent, record.stands);
+  // A component stands only if all it holds does.
+  if (parent && !record.stands) parent.stands = false;
   return lowered;
-}
-
-/** A component stands in `parent`, which stands only if that one does. */
-function heldBy(parent: LoweredRecord | null, stands: boolean): void {
-  if (!parent) return;
-  parent.holds = true;
-  if (!stands) parent.stands = false;
 }
 
 /** What is being lowered says more than its element does (a shortcut, a panel, a part of a name): it is lowered again in
@@ -241,7 +232,6 @@ export function standing(position: Position, sameInputs: (record: LoweredRecord)
   record.rules = [];
   record.parent = open;
   byRoot.set(root, record);
-  heldBy(open, true);
   return record;
 }
 
