@@ -20,7 +20,7 @@ import { atomicClass, blockClass, declarationFor, hashState, HEADER_COLLAPSED, r
 import { colorsOf, SCROLLBARS } from './theme-colors';
 import { ColorToken, SpaceScale, type AppTheme } from './value-types';
 import { VisualNodeComponent } from './visual-node-component';
-import { Box, BoxStyle, Column, Pressable, StyleDiff, Text, TextEntry, Theme } from './vocabulary';
+import { Box, BoxStyle, Brush, Column, DrawingPattern, Pinned, Pressable, Row, SolidBrush, StyleDiff, Text, TextEntry, Theme, VectorDrawing, VectorPaint, VectorShape } from './vocabulary';
 
 const rgb = (r: number, g: number, b: number, a = 255) => ({ r, g, b, a });
 const IVORY = new ColorToken(rgb(250, 240, 220), rgb(30, 20, 10));
@@ -46,6 +46,7 @@ const column = (...children: unknown[]): Column => {
   return node;
 };
 const box = (style: Partial<BoxStyle>, child: unknown): Box => new Box(Object.assign(new BoxStyle(), style), child as never);
+const filled = (color: ColorToken): Box => box({ background: Brush.solid(color) }, plain());
 const state = (foreground: ColorToken): StyleDiff => Object.assign(new StyleDiff(), { foreground });
 
 beforeEach(() => {
@@ -118,7 +119,7 @@ describe('a section of other colours scopes them', () => {
     const page = colorsOf(photonTheme);
     // The page's own background, which is the text's in the section, and the section's background.
     const other = themed({ background: PLUM, textPrimary: photonTheme.background });
-    const inside = lower(new Theme(other, column(box({ background: photonTheme.background }, plain()), box({ background: PLUM }, plain()))));
+    const inside = lower(new Theme(other, column(filled(photonTheme.background), filled(PLUM))));
 
     expect(page.block).toContain('--eq-color-background:');
     expect(restingDeclaration(inside.children[0], 'background-color')).toMatch(/^var\(--eq-color-text-primary, /);
@@ -182,6 +183,39 @@ describe("the ink of what names no colour is the nearest theme's, under a foregr
 
     expect(styled(inside)).toContain(own);
     expect(styled(outside)).not.toContain(own);
+  });
+});
+
+/** The fills a drawing tile can be a layer of, each built with a tint for it, or with none (C# `Tiled`). */
+const art = new VectorDrawing(0, 0, 10, 10, [new VectorShape('M0 0H10V10H0Z', new VectorPaint('inherit', rgb(0, 0, 0)))]);
+const tile = (tint?: ColorToken): DrawingPattern => new DrawingPattern(art, 20, undefined, tint);
+const fillOf = (background: Brush): StyleDiff => Object.assign(new StyleDiff(), { background });
+const TILED: Record<string, (tint?: ColorToken) => unknown> = {
+  'a box': (tint) => box({ background: tile(tint) }, plain()),
+  "a box's hover": (tint) => box({ hover: fillOf(tile(tint)) as never }, plain()),
+  'a row': (tint) => Object.assign(new Row(0), { background: tile(tint) }),
+  'a header once it is scrolled': (tint) => Object.assign(new Pinned(plain()), { scrolledStyle: fillOf(tile(tint)) }),
+  'a header that collapses': (tint) =>
+    Object.assign(
+      new Pinned(
+        box(
+          {
+            background: Brush.layered(Object.assign(new SolidBrush(photonTheme.surface), { clipTo: 'content' }), tile(tint)),
+            collapsed: fillOf(Brush.solid(PLUM)) as never,
+          },
+          plain(),
+        ),
+      ),
+      { collapseExtent: 144 },
+    ),
+};
+
+describe('a drawing tile that names no tint', () => {
+  it.each(Object.keys(TILED))("is drawn in the section's ink in %s", (fill) => {
+    const written = (tint?: ColorToken): string => JSON.stringify(lower(new Theme(BRAND, column(TILED[fill](tint)))));
+
+    expect(written()).toBe(written(IVORY));
+    expect(written(), "the page's ink is another").not.toBe(written(photonTheme.textPrimary));
   });
 });
 
@@ -312,7 +346,7 @@ describe('a component of a section drawn again alone', () => {
           column(
             new Changes(
               () => column(plain(), new TextEntry('a')),
-              () => column(box({ background: PLUM }, plain()), new TextEntry('a')),
+              () => column(filled(PLUM), new TextEntry('a')),
             ),
           ),
         ),

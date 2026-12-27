@@ -208,6 +208,48 @@ public class SubtreeThemeColoursTests
         }
     }
 
+    /// <summary>The fills a drawing tile can be a layer of, each built with a tint for it, or with none.</summary>
+    private static readonly Dictionary<string, Func<ColorToken?, VisualNode>> Tiled = new()
+    {
+        ["a box"] = tint => new Box(new BoxStyle { Background = Tile(tint) }, Plain()),
+        ["a box's hover"] = tint => new Box(new BoxStyle { Hover = new StyleDiff { Background = Tile(tint) } }, Plain()),
+        ["a row"] = tint => new Row(gap: Space.S2) { Background = Tile(tint) },
+        ["a header once it is scrolled"] = tint => new Pinned(Plain()) { ScrolledStyle = new StyleDiff { Background = Tile(tint) } },
+        // The colour is clipped otherwise than the tile, so the collapse writes the tile again above the colour it blends.
+        ["a header that collapses"] = tint => new Pinned(new Box(new BoxStyle
+        {
+            Background = Brush.Layered(new SolidBrush(App.Surface) { ClipTo = BoxArea.Content }, Tile(tint)),
+            Collapsed = new StyleDiff { Background = Plum },
+        }, Plain())) { CollapseExtent = 144 },
+    };
+
+    private static DrawingPattern Tile(ColorToken? tint) => new(new VectorDrawing(0, 0, 10, 10,
+        [new VectorShape("M0 0H10V10H0Z", new VectorPaint(VectorPaintKind.Inherit, Color.Black))]), 20, tint: tint);
+
+    public static TheoryData<string, bool> TiledFills()
+    {
+        var data = new TheoryData<string, bool>();
+        foreach (var fill in Tiled.Keys)
+            foreach (var framed in new[] { false, true }) data.Add(fill, framed);
+        return data;
+    }
+
+    /// <summary>A drawing tile that names no tint is drawn in the section's ink, whatever the fill is written for: the markup and
+    /// the sheet are the ones of the same tile told the ink by name.</summary>
+    [Theory]
+    [MemberData(nameof(TiledFills))]
+    public void ATileThatNamesNoTint_IsDrawnInTheSectionsInk_InEveryFill(string fill, bool framed)
+    {
+        string Written(ColorToken? tint)
+        {
+            var (root, css) = Lower(new Theme(Brand, Column(Tiled[fill](tint))), framed);
+            return HtmlRenderer.RenderNode(root) + css;
+        }
+
+        Written(null).Should().Be(Written(Ivory));
+        Written(null).Should().NotBe(Written(App.TextPrimary), "the page's ink is another");
+    }
+
     /// <summary><c>scrollbar-color</c> inherits as a computed pair, so a section says it again: its own, or the platform's.</summary>
     [Theory]
     [InlineData(false)]
