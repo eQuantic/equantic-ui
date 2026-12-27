@@ -49,7 +49,7 @@ public class KeyValuePairStrategy : IExpressionIrStrategy
         return JsExpr.Template($"{Eq.Pair}({{{key}}}, {{{value}}})", parts);
     }
 
-    private static bool IsPair(ITypeSymbol? type) =>
+    internal static bool IsPair(ITypeSymbol? type) =>
         type is INamedTypeSymbol { OriginalDefinition: { MetadataName: "KeyValuePair`2" } definition }
         && definition.ContainingNamespace?.ToDisplayString() == "System.Collections.Generic";
 

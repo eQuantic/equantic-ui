@@ -57,6 +57,31 @@ public class IndexerPlaceTests
     }
 
     /// <summary>
+    /// A list pattern reads what an access of the value reads, so an element counted from the end of a type whose indexer
+    /// takes a <c>System.Index</c>, and the part a <c>..</c> leaves of one whose indexer takes a <c>System.Range</c>, are refused
+    /// as the access is. Each was tested as an array's, and never matched (#3062).
+    /// </summary>
+    [Fact]
+    public void AListPattern_OverAnIndexOrARange_IsRefusedAsTheAccessIs()
+    {
+        var result = Compile("""
+            public sealed class Shelf { public int Count => 3; public int this[System.Index i] => 0; }
+            public sealed class Roll { public int Count => 3; public int this[int i] => 0; public Roll this[System.Range r] => this; }
+            public sealed class Asks
+            {
+                public bool Last(Shelf shelf) => shelf is [.., 3];
+                public bool First(Shelf shelf) => shelf is [1, ..];
+                public bool Between(Roll roll) => roll is [1, .. var rest, 3] && rest.Count == 1;
+                public bool Ends(Roll roll) => roll is [1, .., 3];
+            }
+            """, "Asks");
+
+        result.Success.Should().BeFalse();
+        result.Errors.Where(error => error.Code == "EQ1004").Select(error => error.Message).Should().HaveCount(2)
+            .And.Contain(message => message.Contains("[.., 3]")).And.Contain(message => message.Contains(".. var rest"));
+    }
+
+    /// <summary>
     /// C# 14's instance <c>void operator ++()</c> steps the value in place, which no twin carries: the
     /// step is refused, where it was written as JavaScript's own step of an object, NaN.
     /// </summary>

@@ -93,6 +93,22 @@ internal static class Indexer
     public static bool IsListFace(IPropertySymbol? indexer) =>
         indexer is { IsIndexer: true, IsStatic: false } && indexer.ContainingType.IsListFace();
 
+    /// <summary>The element at <paramref name="position"/> of the value <paramref name="receiver"/>, both JavaScript already, as
+    /// <paramref name="indexer"/> answers it, or the value's own subscript where it has none: what a list pattern reads, which
+    /// writes no access of it (<see cref="ListParts"/>).</summary>
+    public static string ReadAt(IPropertySymbol? indexer, string receiver, string position, ConversionContext context)
+    {
+        if (indexer.ExtensionBlockHome() is { } home)
+        {
+            home.RegisterIntroduced(context);
+            return $"{home.TwinReference()}.{Get}({receiver}, {position})";
+        }
+        if (IsLowered(indexer)) return $"{receiver}.{NamesOf(indexer!).Get}({position})";
+        if (!IsListFace(indexer)) return $"{receiver}[{position}]";
+        context.UsedHelpers.Add(Eq.Import);
+        return $"{Eq.ListItem}({receiver}, {position})";
+    }
+
     /// <summary>The indexer this lowering carries that the bound tree binds an element access to, or
     /// null: an access written with its receiver, a null-conditional's binding or an object
     /// initializer's entry, and a from-the-end key over a type that counts its elements, which C#

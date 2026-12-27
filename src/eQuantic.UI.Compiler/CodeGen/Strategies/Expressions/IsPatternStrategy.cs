@@ -54,7 +54,7 @@ public class IsPatternStrategy : IConversionStrategy
             // value, however many alternatives read its parts (`t is (1, _) or (_, 4)`), a member whose getter
             // may be the app's is read once (`c is { Value: 2 or 1 }`), and what is held is held where the
             // test's own arrow declares it (MatchParts, Holding).
-            var (tested, held) = context.MatchParts.In(isPattern.SpanStart, () =>
+            var (tested, held) = context.MatchParts.In(isPattern, context, () =>
             {
                 var condition = PatternConverter.BuildCondition(pattern, subject, context);
                 var bindings = new List<(string Name, string Access)>();

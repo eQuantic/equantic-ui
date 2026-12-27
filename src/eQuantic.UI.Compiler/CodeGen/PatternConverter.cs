@@ -16,7 +16,7 @@ namespace eQuantic.UI.Compiler.CodeGen;
 /// an if/else chain) and <c>is</c> patterns. Produces two things for a pattern matched against a value
 /// reachable at <c>access</c>:
 /// <list type="bullet">
-/// <item><see cref="BuildCondition"/> — the boolean test (constant/relational/type/property/positional/
+/// <item><see cref="BuildCondition(PatternSyntax, string, ConversionContext)"/> — the boolean test (constant/relational/type/property/positional/
 ///   list/<c>and</c>/<c>or</c>/<c>not</c>).</item>
 /// <item><see cref="CollectBindings"/> — every variable the pattern binds (<c>var</c>/<c>Type t</c>),
 ///   anywhere in it, with the JS access path to read it.</item>
@@ -25,12 +25,20 @@ namespace eQuantic.UI.Compiler.CodeGen;
 /// while a record/struct uses its <c>Deconstruct</c> element names (<c>.x</c>, <c>.y</c>) — a record is a
 /// plain object at runtime, so index access would read <c>undefined</c> — and a <c>Deconstruct</c> the app
 /// wrote is called (<see cref="PositionalPart"/>). A property subpattern reads its member as a member
-/// access of it reads it, through the same strategies, and once for the operation where reading it may run
-/// the app's code (<see cref="Read"/>).
+/// access of it reads it, through the same strategies, and once for the operation where reading it again may
+/// tell (<see cref="IsReadOnce"/>), as a list pattern reads the count and the elements (<see cref="ListParts"/>).
 /// </summary>
 public static class PatternConverter
 {
-    public static string BuildCondition(PatternSyntax pattern, string access, ConversionContext context)
+    public static string BuildCondition(PatternSyntax pattern, string access, ConversionContext context) =>
+        BuildCondition(pattern, access, context, followed: false);
+
+    /// <param name="pattern">The pattern.</param>
+    /// <param name="access">Where the value it is asked of is read.</param>
+    /// <param name="context">The conversion.</param>
+    /// <param name="followed">Whether the test around it reads more of the value after it, before what it names is given
+    /// (<see cref="Ask"/>).</param>
+    private static string BuildCondition(PatternSyntax pattern, string access, ConversionContext context, bool followed)
     {
         switch (pattern)
         {
@@ -69,10 +77,13 @@ public static class PatternConverter
                 return TypeCheck(typePattern.Type, access, context);
 
             case RecursivePatternSyntax recursive:
-                return BuildRecursive(recursive, access, context);
+                return BuildRecursive(recursive, access, context, followed);
+
+            case VarPatternSyntax { Designation: ParenthesizedVariableDesignationSyntax } named:
+                return BuildRecursive(Spelled(named, context), access, context, followed);
 
             case ListPatternSyntax list:
-                return BuildList(list, access, context);
+                return BuildList(list, access, context, followed);
 
             case UnaryPatternSyntax unary when unary.OperatorToken.IsKind(SyntaxKind.NotKeyword):
                 return BuildCondition(unary.Pattern, access, context) switch
@@ -84,8 +95,8 @@ public static class PatternConverter
 
             case BinaryPatternSyntax binary:
                 var or = binary.OperatorToken.IsKind(SyntaxKind.OrKeyword);
-                var l = BuildCondition(binary.Left, access, context);
-                var r = BuildCondition(binary.Right, or ? access : Matched(binary.Left, access, context), context);
+                var l = BuildCondition(binary.Left, access, context, followed || !or && Reads(binary.Right));
+                var r = BuildCondition(binary.Right, or ? access : Matched(binary.Left, access, context), context, followed);
                 // A left side that matches everything or nothing (`var _`, `not var _`) decides the
                 // combination, or hands it to the right, before the right is read: written as it was,
                 // `f() is var _ or 1` was `(true || f() === 1)`, and the input's one read sat where it
@@ -100,14 +111,14 @@ public static class PatternConverter
                 };
 
             case ParenthesizedPatternSyntax paren:
-                return BuildCondition(paren.Pattern, access, context);
+                return BuildCondition(paren.Pattern, access, context, followed);
 
             case DiscardPatternSyntax:
             case VarPatternSyntax:
                 return "true";
 
             case SlicePatternSyntax:
-                return "true"; // length is enforced by the containing list pattern
+                return "true"; // the list around it counts and asks what it holds
 
             default:
                 return "false";
@@ -167,6 +178,10 @@ public static class PatternConverter
 
             case DeclarationPatternSyntax { Designation: SingleVariableDesignationSyntax d } declaration:
                 bindings.Add((d.Identifier.ValueText.ToJsIdentifier(), Matched(declaration, access, context)));
+                break;
+
+            case VarPatternSyntax { Designation: ParenthesizedVariableDesignationSyntax } named:
+                CollectBindings(Spelled(named, context), access, context, bindings);
                 break;
 
             case RecursivePatternSyntax recursive:
@@ -231,7 +246,8 @@ public static class PatternConverter
     /// The value of <paramref name="type"/> a pattern reaches at <paramref name="access"/>, a copy of it where the operation
     /// <paramref name="pattern"/> is part of runs a member that writes one: <c>holder is { Cell: { Next: 2 } }</c>, over a getter
     /// that counts its reads, leaves the holder's cell as it was, and every pattern of the operation reads the one copy
-    /// (<see cref="MatchParts.Copy"/>). What the operation tests itself is a copy already, or the variable C# runs the member
+    /// (<see cref="MatchParts.Copy"/>). What a guard writes is another value put in its place, and leaves the one a pattern
+    /// read as it was. What the operation tests itself is a copy already, or the variable C# runs the member
     /// on (<see cref="Strategies.ValueCopies.Settle"/>).
     /// </summary>
     private static string Own(string access, ITypeSymbol? type, IOperation pattern, ConversionContext context) =>
@@ -245,7 +261,7 @@ public static class PatternConverter
             : Strategies.ValueCopies.CopyOrNull(JsExpr.Opaque(access)), JsPrecedence.Call));
 
     private static string BuildRecursive(RecursivePatternSyntax recursive, string access,
-        ConversionContext context)
+        ConversionContext context, bool followed)
     {
         var checks = new List<string>();
         // `OpenGate(var percent)` — the pattern NAMES a type, and the test must be that type's,
@@ -263,41 +279,81 @@ public static class PatternConverter
             var part = PositionalPart(recursive, access, context, out var called);
             if (called is not null) checks.Add(called);
             for (int i = 0; i < positional.Subpatterns.Count; i++)
-            {
-                var sub = BuildCondition(positional.Subpatterns[i].Pattern, Reached(part(i), positional.Subpatterns[i].Pattern, context), context);
-                if (sub != "true") checks.Add(sub);
-            }
+                Ask(checks, positional.Subpatterns[i].Pattern, part(i), context,
+                    followed || AnyReads(positional.Subpatterns, i + 1) || AnyReads(recursive.PropertyPatternClause?.Subpatterns, 0));
         }
-        if (recursive.PropertyPatternClause != null)
-            foreach (var sp in recursive.PropertyPatternClause.Subpatterns)
-            {
-                if (MemberPath(sp) is not { } path) continue;
-                var sub = BuildCondition(sp.Pattern, Reached(ReadPath(path, access, recursive, context, checks), sp.Pattern, context), context);
-                if (sub != "true") checks.Add(sub);
-            }
+        if (recursive.PropertyPatternClause is { Subpatterns: var members })
+            for (int i = 0; i < members.Count; i++)
+                if (MemberPath(members[i]) is { } path)
+                    Ask(checks, members[i].Pattern, ReadPath(path, access, recursive, context, checks), context, followed || AnyReads(members, i + 1));
 
         return checks.Count > 0 ? "(" + string.Join(" && ", checks) + ")" : $"{access} != null";
     }
 
-    private static string BuildList(ListPatternSyntax list, string access, ConversionContext context)
+    /// <summary>
+    /// Adds the test of <paramref name="pattern"/>, a part of the pattern being written, over the value read at
+    /// <paramref name="access"/>. One that only names what it reads (<c>{ Value: var v, Next: 2 }</c>) tests nothing, and its
+    /// name is given after the tests: .NET reads it where it stands, so where a read may write, the test reads it there.
+    /// </summary>
+    private static void Ask(List<string> checks, PatternSyntax pattern, string access, ConversionContext context, bool followed)
     {
-        var (before, after, sliceIndex) = SliceShape(list);
-        var checks = new List<string>
+        var reached = Reached(access, pattern, context);
+        var test = BuildCondition(pattern, reached, context, followed);
+        if (test != "true") checks.Add(test);
+        else if (followed && Reads(pattern) && context.MatchParts.Effects.ReadsWrite && context.MatchParts.IsNamed(reached))
+            checks.Add($"({reached}, true)");
+    }
+
+    /// <summary>Whether .NET reads what <paramref name="pattern"/> is asked of: any but a discard does, one that only names it
+    /// among them.</summary>
+    private static bool Reads(PatternSyntax pattern) => pattern switch
+    {
+        DiscardPatternSyntax or VarPatternSyntax { Designation: DiscardDesignationSyntax } => false,
+        SlicePatternSyntax slice => slice.Pattern is { } asked && Reads(asked),
+        ParenthesizedPatternSyntax parenthesized => Reads(parenthesized.Pattern),
+        _ => true,
+    };
+
+    private static bool AnyReads(SeparatedSyntaxList<SubpatternSyntax>? parts, int from) =>
+        parts?.Skip(from).Any(part => Reads(part.Pattern)) == true;
+
+    /// <summary><c>var (a, (b, _))</c> as the pattern it is short for, <c>(var a, (var b, _))</c>, which C# binds alike: what
+    /// the model binds to the names in parentheses answers for the pattern made of them.</summary>
+    private static RecursivePatternSyntax Spelled(VarPatternSyntax named, ConversionContext context)
+    {
+        var names = (ParenthesizedVariableDesignationSyntax)named.Designation;
+        var spelled = Of(names);
+        Answer(spelled, names);
+        return spelled;
+
+        static RecursivePatternSyntax Of(ParenthesizedVariableDesignationSyntax names) => SyntaxFactory.RecursivePattern()
+            .WithPositionalPatternClause(SyntaxFactory.PositionalPatternClause(SyntaxFactory.SeparatedList(names.Variables.Select(name =>
+                SyntaxFactory.Subpattern(name switch
+                {
+                    ParenthesizedVariableDesignationSyntax nested => Of(nested),
+                    SingleVariableDesignationSyntax => SyntaxFactory.VarPattern(name),
+                    _ => SyntaxFactory.DiscardPattern(),
+                })))));
+
+        void Answer(PatternSyntax made, VariableDesignationSyntax name)
         {
-            $"Array.isArray({access})",
-            sliceIndex < 0 ? $"{access}.length === {list.Patterns.Count}" : $"{access}.length >= {before + after}",
-        };
-        for (int i = 0; i < before; i++)
-        {
-            var sub = BuildCondition(list.Patterns[i], Reached($"{access}[{i}]", list.Patterns[i], context), context);
-            if (sub != "true") checks.Add(sub);
+            context.SemanticHelper.MapSynthetic(made, name);
+            if (name is not ParenthesizedVariableDesignationSyntax { Variables: var nested }) return;
+            for (var i = 0; i < nested.Count; i++) Answer(((RecursivePatternSyntax)made).PositionalPatternClause!.Subpatterns[i].Pattern, nested[i]);
         }
-        for (int j = 0; j < after; j++)
-        {
-            var last = list.Patterns[sliceIndex + 1 + j];
-            var sub = BuildCondition(last, Reached($"{access}[{access}.length - {after - j}]", last, context), context);
-            if (sub != "true") checks.Add(sub);
-        }
+    }
+
+    private static string BuildList(ListPatternSyntax list, string access, ConversionContext context, bool followed)
+    {
+        var parts = new ListParts(list, access, context);
+        var checks = new List<string> { $"{access} != null" };
+        // One that is a `..` alone takes a list of any length, and .NET does not count it.
+        if (parts.IsWhole) checks.Add($"{parts.Count} === {parts.Asked}");
+        else if (parts.Asked > 0) checks.Add($"{parts.Count} >= {parts.Asked}");
+        for (var i = 0; i < list.Patterns.Count; i++)
+            if (parts.At(i) is var (pattern, read))
+                Ask(checks, pattern, read, context, followed || list.Patterns.Skip(i + 1).Any(Reads));
+        if (parts.IsWhole) context.MatchParts.Counted(access, parts.Asked);
         return "(" + string.Join(" && ", checks) + ")";
     }
 
@@ -308,24 +364,10 @@ public static class PatternConverter
         // so it must be assigned here, or it reads undefined where C# reads the list.
         if (list.Designation is SingleVariableDesignationSyntax whole)
             bindings.Add((whole.Identifier.ValueText.ToJsIdentifier(), access));
-        var (before, after, sliceIndex) = SliceShape(list);
-        for (int i = 0; i < before; i++)
-            CollectBindings(list.Patterns[i], Reached($"{access}[{i}]", list.Patterns[i], context), context, bindings);
-        if (sliceIndex >= 0 && list.Patterns[sliceIndex] is SlicePatternSyntax { Pattern: { } slicePat })
-            CollectBindings(slicePat, $"{access}.slice({before}, {access}.length - {after})", context, bindings);
-        for (int j = 0; j < after; j++)
-        {
-            var last = list.Patterns[sliceIndex + 1 + j];
-            CollectBindings(last, Reached($"{access}[{access}.length - {after - j}]", last, context), context, bindings);
-        }
-    }
-
-    private static (int Before, int After, int SliceIndex) SliceShape(ListPatternSyntax list)
-    {
-        for (int i = 0; i < list.Patterns.Count; i++)
-            if (list.Patterns[i] is SlicePatternSyntax)
-                return (i, list.Patterns.Count - i - 1, i);
-        return (list.Patterns.Count, 0, -1);
+        var parts = new ListParts(list, access, context);
+        for (var i = 0; i < list.Patterns.Count; i++)
+            if (parts.At(i) is var (pattern, read))
+                CollectBindings(pattern, Reached(read, pattern, context), context, bindings);
     }
 
     /// <summary>
@@ -338,8 +380,9 @@ public static class PatternConverter
     /// it hands back is held where the pattern-matching operation keeps it (<see cref="MatchParts"/>),
     /// assigned by the first test that reaches it, after the type test, and read by every other test
     /// and binding of the operation, so the operation calls it once for the value, as .NET does. A
-    /// record's own <c>Deconstruct</c> and a BCL type's read the members their outs name, and a tuple
-    /// reads by index.
+    /// record's own <c>Deconstruct</c> and a BCL type's read the members their outs name, where the pattern
+    /// asks each, or all of them at once where that can be told apart (<see cref="ReadsItsParts"/>), and a
+    /// tuple reads by index.
     /// </summary>
     private static Func<int, string> PositionalPart(RecursivePatternSyntax recursive, string access,
         ConversionContext context, out string? called)
@@ -353,7 +396,15 @@ public static class PatternConverter
             // expression's static type may be the base (`GateState`), which deconstructs
             // nothing and left positional access as `[i]` on a plain object: undefined. The bound
             // pattern knows it at every depth, nested in another pattern too.
-            var names = PositionalNames(InputType(recursive, context));
+            var type = InputType(recursive, context);
+            var names = PositionalNames(type);
+            if (names is not null && context.SemanticHelper.GetOperation(recursive) is IRecursivePatternOperation { DeconstructSymbol: IMethodSymbol own }
+                && ReadsItsParts(own, type!, context))
+            {
+                var read = context.MatchParts.Held(access, own);
+                called = $"({read} ?? ({read} = {{ {string.Join(", ", names.Select(name => $"{name}: {access}.{name}"))} }}))";
+                return i => $"{read}.{names[i]}";
+            }
             return i => PositionalAccess(access, i, names);
         }
         var outs = deconstruct.Parameters.Where(parameter => parameter.RefKind == RefKind.Out).ToList();
@@ -363,6 +414,21 @@ public static class PatternConverter
         var held = context.MatchParts.Held(access, deconstruct);
         called = $"({held} ?? ({held} = {parts}))";
         return i => $"{held}.{outs[i].Name.ToJsIdentifier()}";
+    }
+
+    /// <summary>
+    /// Whether a <c>Deconstruct</c> no app wrote, a record's own, is to read every member it hands back at once, as .NET's
+    /// does: one of them may write when it is read, and is read whichever part the pattern asks, once; or the operation
+    /// writes between two reads one that can change (#3063).
+    /// </summary>
+    private static bool ReadsItsParts(IMethodSymbol own, ITypeSymbol type, ConversionContext context)
+    {
+        if (context.SemanticModel?.Compilation is not { } compilation) return false;
+        return own.Parameters.Where(parameter => parameter.RefKind == RefKind.Out).Select(part => MemberOf(type, part.Name)).Any(member => member is IPropertySymbol { GetMethod: { } getter } && Effects.MayWrite(getter, compilation)
+            || context.MatchParts.Effects.Writes && member is not null && !IsFixed(member));
+
+        static ISymbol? MemberOf(ITypeSymbol? at, string name) => at is null ? null
+            : at.GetMembers(name).FirstOrDefault(member => member is IPropertySymbol or IFieldSymbol) ?? MemberOf(at.BaseType, name);
     }
 
     /// <summary>Deconstruct element names of a non-tuple type (record/struct) for positional access, or
@@ -794,14 +860,27 @@ public static class PatternConverter
     /// </para>
     /// </summary>
     private static string Read(string at, ITypeSymbol? receiver, SimpleNameSyntax name, ExpressionSyntax read,
-        ConversionContext context)
+        ConversionContext context) => Read(at, receiver, name.WithoutTrivia(), context.SemanticHelper.GetSymbol(name), access =>
     {
-        var access = SyntaxFactory.MemberAccessExpression(SyntaxKind.SimpleMemberAccessExpression,
-            context.Placeholders.For(JsExpr.Opaque(at)), name.WithoutTrivia());
-        context.SemanticHelper.MapType(access.Expression, receiver.UnwrapNullable());
         context.SemanticHelper.MapSynthetic(access, read);
         context.SemanticHelper.MapSynthetic(access.Name, name);
-        var member = context.SemanticHelper.GetSymbol(name);
+    }, context);
+
+    /// <summary>How <paramref name="member"/> of the value at <paramref name="at"/>, which no node of the C# names, is read: how
+    /// many a list pattern's list holds.</summary>
+    internal static string Read(string at, ITypeSymbol? receiver, IPropertySymbol member, ConversionContext context) =>
+        Read(at, receiver, SyntaxFactory.IdentifierName(member.Name), member, access =>
+        {
+            context.SemanticHelper.MapSymbol(access, member);
+            context.SemanticHelper.MapSymbol(access.Name, member);
+        }, context);
+
+    private static string Read(string at, ITypeSymbol? receiver, SimpleNameSyntax name, ISymbol? member,
+        Action<MemberAccessExpressionSyntax> bind, ConversionContext context)
+    {
+        var access = SyntaxFactory.MemberAccessExpression(SyntaxKind.SimpleMemberAccessExpression, context.Placeholders.For(JsExpr.Opaque(at)), name);
+        context.SemanticHelper.MapType(access.Expression, receiver.UnwrapNullable());
+        bind(access);
         // The model types a name before a colon as nothing: the member's own type is the read's.
         context.SemanticHelper.MapType(access, member switch
         {
@@ -811,8 +890,26 @@ public static class PatternConverter
         });
         // Spliced as it is, the receiver of the next member of a path among other places: written as one.
         var written = JsExprWriter.WriteIn(context.Converter.ConvertIr(access), JsPrecedence.Call);
-        return member is not null && MayRunTheAppsCode(member) ? context.MatchParts.Member(at, member, written) : written;
+        return IsReadOnce(member, context) ? context.MatchParts.Member(at, member!, written) : written;
     }
+
+    /// <summary>Whether the operation reads <paramref name="member"/> once for all its patterns, by a name of its own, because
+    /// reading it again may tell: the read runs the app's code, or something writes between two reads and the member can
+    /// change (<see cref="MatchEffects"/>). An array's element is no member of its, and can.</summary>
+    internal static bool IsReadOnce(ISymbol? member, ConversionContext context) =>
+        member is not null && MayRunTheAppsCode(member) || context.MatchParts.Effects.Writes && !(member is not null && IsFixed(member));
+
+    /// <summary>Whether <paramref name="member"/> holds the same value for as long as the object lives: a readonly field, a
+    /// property of the object's own that only its construction writes, and a string's length.</summary>
+    private static bool IsFixed(ISymbol member) => member switch
+    {
+        IFieldSymbol field => field.IsReadOnly || field.IsConst,
+        IPropertySymbol { ContainingType.SpecialType: SpecialType.System_String } => true,
+        // One of a referenced assembly with no setter may be computed there, as a list's count is.
+        IPropertySymbol { SetMethod: null } property => property.OriginalDefinition.DeclaringSyntaxReferences.Length > 0 && PropertyStore.IsHeldByTheObject(property),
+        IPropertySymbol { SetMethod.IsInitOnly: true } property => PropertyStore.IsHeldByTheObject(property),
+        _ => false,
+    };
 
     /// <summary>
     /// Whether reading <paramref name="member"/> can run the app's code, so the operation reads it once instead of at
@@ -828,5 +925,6 @@ public static class PatternConverter
     private static bool MayRunTheAppsCode(ISymbol member) => member is IPropertySymbol property
         && (property.IsAbstract || property.IsVirtual || property.IsOverride
             || property.OriginalDefinition.ReadDeclarations().Any(reference =>
-                reference.GetSyntax() is PropertyDeclarationSyntax declared && !PropertyStore.IsKeptUnderItsName(declared)));
+                reference.GetSyntax() is IndexerDeclarationSyntax or ArrowExpressionClauseSyntax { Parent: IndexerDeclarationSyntax }
+                || reference.GetSyntax() is PropertyDeclarationSyntax declared && !PropertyStore.IsKeptUnderItsName(declared)));
 }

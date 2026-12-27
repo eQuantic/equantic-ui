@@ -98,7 +98,7 @@ public class SwitchStatementStrategy : IStatementStrategy
         // value, however many labels read its parts, a member whose getter may be the app's is read once, and
         // what is held is held where the chain's block declares it (MatchParts), fresh each time the switch runs.
         // Its patterns read in the arms' conditions alone, one for each arm.
-        var (conditions, held) = context.MatchParts.In(switchStmt.SpanStart, () =>
+        var (conditions, held) = context.MatchParts.In(switchStmt, context, () =>
         {
             var written = new List<string>();
             foreach (var section in switchStmt.Sections)

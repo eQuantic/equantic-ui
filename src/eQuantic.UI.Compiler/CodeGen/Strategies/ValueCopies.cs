@@ -223,14 +223,7 @@ internal static class ValueCopies
         if (!IsMutableValue(type)) return false;
         var operation = part;
         while (operation is not (null or IIsPatternOperation or ISwitchExpressionOperation or ISwitchOperation)) operation = operation.Parent;
-        IEnumerable<IOperation> patterns = operation switch
-        {
-            IIsPatternOperation match => [match.Pattern],
-            ISwitchExpressionOperation choice => choice.Arms.Select(arm => arm.Pattern),
-            ISwitchOperation choice => choice.Cases.SelectMany(section => section.Clauses).OfType<IPatternCaseClauseOperation>().Select(clause => clause.Pattern),
-            _ => [],
-        };
-        return patterns.SelectMany(pattern => pattern.DescendantsAndSelf())
+        return operation is not null && MatchEffects.ArmsOf(operation).SelectMany(arm => arm.Pattern.DescendantsAndSelf())
             .Select(asked => asked is IRecursivePatternOperation { DeconstructSymbol: IMethodSymbol taken } ? taken : RunBy(asked)?.Member)
             .Any(member => member is not null && SymbolEqualityComparer.Default.Equals(member.ContainingType, type) && Mutates(member, context));
     }

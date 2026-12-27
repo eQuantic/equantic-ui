@@ -33,7 +33,7 @@ public class SwitchExpressionStrategy : IConversionStrategy
         // value, however many arms read its parts, a member whose getter may be the app's is read once, and
         // what is held is held where the arrow declares it (MatchParts), fresh each time the switch runs, an
         // initializer's included.
-        var (arms, held) = context.MatchParts.In(switchExpr.SpanStart, () =>
+        var (arms, held) = context.MatchParts.In(switchExpr, context, () =>
         {
             var built = new StringBuilder();
             foreach (var arm in switchExpr.Arms)

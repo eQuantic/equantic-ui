@@ -26,6 +26,11 @@ namespace eQuantic.UI.Compiler.CodeGen;
 /// it, .NET included, and <c>{ Count: &gt; 0 }</c> holds nothing (#3058).
 /// </para>
 /// <para>
+/// So is whatever else a pattern reads, a field, an element or a length, in an operation that may write between two reads
+/// (<see cref="MatchEffects"/>): in <c>gate switch { { State: 1 } when gate.Move() =&gt; 10, { State: 1 } =&gt; 20 }</c> the
+/// second arm tests the state the first one read (#3063). An operation that writes nothing reads them where they stand.
+/// </para>
+/// <para>
 /// A temporary is named by the operation and kept for each value and <c>Deconstruct</c> or member it is
 /// asked for. The pattern that first reads it there assigns it (<c>$p12_0 ?? ($p12_0 = t.deconstruct())</c>,
 /// never null, since every method with outs answers an object), and every later one reads it. The
@@ -38,23 +43,25 @@ internal sealed class MatchParts
 {
     private readonly List<Operation> _operations = [];
 
-    /// <summary><paramref name="convert"/> run as the operation that starts at <paramref name="at"/>: the text it
-    /// writes, each member read where it is named, and the temporaries the operation declares.</summary>
-    public (string Text, IReadOnlyList<string> Held) In(int at, Func<string> convert)
+    /// <summary><paramref name="convert"/> run as the operation <paramref name="match"/>: the text it writes, each member
+    /// read where it is named, and the temporaries the operation declares.</summary>
+    public (string Text, IReadOnlyList<string> Held) In(SyntaxNode match, ConversionContext context, Func<string> convert)
     {
-        var (texts, held) = In(at, () => (IReadOnlyList<string>)[convert()]);
+        var (texts, held) = In(match, context, () => (IReadOnlyList<string>)[convert()]);
         return (texts[0], held);
     }
 
-    /// <summary>As <see cref="In(int, Func{string})"/>, for an operation written in several texts that read a member
-    /// once between them: a switch statement's conditions.</summary>
-    public (IReadOnlyList<string> Texts, IReadOnlyList<string> Held) In(int at, Func<IReadOnlyList<string>> convert)
+    /// <summary>As <see cref="In(SyntaxNode, ConversionContext, Func{string})"/>, for an operation written in several texts
+    /// that read a member once between them: a switch statement's conditions.</summary>
+    public (IReadOnlyList<string> Texts, IReadOnlyList<string> Held) In(SyntaxNode match, ConversionContext context,
+        Func<IReadOnlyList<string>> convert)
     {
+        var at = match.SpanStart;
         // A query clause's body and a `?.` tail are converted as copies, each a tree of its own that counts from its own
         // start, so an operation in one may start where one around it does in another. It takes the next number no
         // operation around it has: under the same name, the outer one settled what the inner one had declared.
         while (_operations.Any(open => open.At == at)) at++;
-        var operation = new Operation(at);
+        var operation = new Operation(at, MatchEffects.Of(context.SemanticHelper.GetOperation(match), context.SemanticModel?.Compilation));
         _operations.Add(operation);
         try
         {
@@ -86,27 +93,73 @@ internal sealed class MatchParts
     /// </summary>
     public string Copy(string access, ITypeSymbol type, string copy) => Current.NameOf(access, type, copy);
 
+    /// <summary>
+    /// The name the operation being converted reads an element of the list at <paramref name="access"/> by: the one
+    /// <paramref name="index"/> places from its start, or from its end. <paramref name="count"/> is how many the list holds
+    /// and <paramref name="read"/> the element at a position, both as JavaScript. .NET reads an element a second time only
+    /// where it cannot tell it is the same one, and a pattern before this one that takes a list of one length
+    /// (<see cref="Counted"/>) tells: the last of the three <c>[1, _, 3]</c> read is what <c>[.., 3]</c> tests.
+    /// </summary>
+    public string Element(string access, int index, bool fromEnd, string count, Func<string, string> read)
+    {
+        if (!fromEnd) return Current.NameOf(access, new Position(index, FromEnd: false), read(index.ToString(CultureInfo.InvariantCulture)));
+        var written = read($"{count} - {index}");
+        foreach (var length in Current.LengthsOf(access))
+            if (Current.Named(access, new Position(length - index, FromEnd: false)) is { } same) written = $"({count} === {length} ? {same} : {written})";
+        return Current.NameOf(access, new Position(index, FromEnd: true), written);
+    }
+
+    /// <summary>The name the operation being converted reads the slice of the list at <paramref name="access"/> by that leaves
+    /// out <paramref name="before"/> elements at its start and <paramref name="after"/> at its end.</summary>
+    public string Slice(string access, int before, int after, string read) => Current.NameOf(access, new Stretch(before, after), read);
+
+    /// <summary>Says a pattern of the operation being converted takes the list at <paramref name="access"/> only where it holds
+    /// <paramref name="length"/> elements, which the patterns after it know.</summary>
+    public void Counted(string access, int length) => Current.LengthsOf(access).Add(length);
+
+    /// <summary>What the operation being converted runs beside its tests.</summary>
+    public MatchEffects Effects => Current.Effects;
+
+    /// <summary>Whether <paramref name="text"/> is a name the operation being converted reads something by.</summary>
+    public bool IsNamed(string text) => Current.IsNamed(text);
+
     private Operation Current => _operations is [.., var operation] ? operation
         : throw new InvalidOperationException(
             "A pattern names what it reads inside a pattern-matching operation, which declares the temporary "
             + "it is held in: convert it through MatchParts.In.");
 
-    /// <summary>What an operation reads of one value, under the name its text reads it by. <paramref name="Member"/> is
-    /// a member's access or a value's copy as JavaScript, which the operation writes where the name stands, and null for a
-    /// <c>Deconstruct</c>'s parts, which the pattern assigns to the name itself.</summary>
-    private sealed record Part(string Access, ISymbol Read, string Name, string? Member);
+    /// <summary>What an operation reads of one value, under the name its text reads it by: a member's or a type's symbol, the
+    /// <see cref="Position"/> of an element or a <see cref="Stretch"/>. <paramref name="Member"/> is the access or the value's
+    /// copy as JavaScript, which the operation writes where the name stands, and null for a <c>Deconstruct</c>'s parts, which
+    /// the pattern assigns to the name itself.</summary>
+    private sealed record Part(string Access, object Read, string Name, string? Member);
 
-    private sealed class Operation(int at)
+    private sealed record Position(int Index, bool FromEnd);
+
+    private sealed record Stretch(int Before, int After);
+
+    private sealed class Operation(int at, MatchEffects effects)
     {
         public int At { get; } = at;
+
+        public MatchEffects Effects { get; } = effects;
+
+        private readonly Dictionary<string, List<int>> _lengths = new(StringComparer.Ordinal);
+
+        /// <summary>The lengths the patterns so far take the list at <paramref name="access"/> by, each the only one of its.</summary>
+        public List<int> LengthsOf(string access) => _lengths.TryGetValue(access, out var known) ? known : _lengths[access] = [];
+
+        public bool IsNamed(string text) => _parts.Any(part => part.Name == text);
 
         private readonly string _prefix = $"$p{at}_";
         private readonly List<Part> _parts = [];
 
-        public string NameOf(string access, ISymbol read, string? member)
+        public string? Named(string access, object read) => _parts.FirstOrDefault(part => part.Access == access
+            && (read is ISymbol symbol ? SymbolEqualityComparer.Default.Equals(part.Read as ISymbol, symbol) : read.Equals(part.Read)))?.Name;
+
+        public string NameOf(string access, object read, string? member)
         {
-            foreach (var part in _parts)
-                if (part.Access == access && SymbolEqualityComparer.Default.Equals(part.Read, read)) return part.Name;
+            if (Named(access, read) is { } known) return known;
             _parts.Add(new Part(access, read, $"{_prefix}{_parts.Count}", member));
             return _parts[^1].Name;
         }
