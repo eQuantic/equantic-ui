@@ -27,8 +27,10 @@ internal sealed class LookCensus
     private readonly LookWalk _walk;
     private readonly ProbeTheme _probe;
     private readonly int _ranks;
+    private readonly IReadOnlyList<Type> _choices;
     private readonly Dictionary<string, IReadOnlyList<object>> _candidates = new(StringComparer.Ordinal);
     private readonly Dictionary<(string Leaf, int Index), string> _refused = [];
+    private readonly HashSet<string> _stated = new(StringComparer.Ordinal);
     private readonly Dictionary<int, MovedTheme> _themes = [];
 
     /// <summary>The census of <paramref name="controls"/>, whose slots are <paramref name="slots"/>; a record the theme
@@ -43,8 +45,14 @@ internal sealed class LookCensus
         _walk = new LookWalk(new LookReader(ProbeColors.Instance), _controls.Select(control => control.Type).ToHashSet());
         foreach (var slot in slots)
             foreach (var leaf in slot.Leaves)
-                _candidates[leaf.Path] = leaf.Candidates(leaf.Read(slot.StatedBy(_probe)));
+            {
+                var stated = leaf.Read(slot.StatedBy(_probe));
+                if (stated is not null) _stated.Add(leaf.Path);
+                _candidates[leaf.Path] = leaf.Candidates(stated);
+            }
         _ranks = _candidates.Values.Select(candidates => candidates.Count).DefaultIfEmpty(1).Max();
+        _choices = [.. slots.SelectMany(slot => slot.Leaves).Where(leaf => _stated.Contains(leaf.Path) && leaf.Type.IsEnum)
+            .Select(leaf => leaf.Type).Distinct()];
     }
 
     /// <summary>The controls the census draws.</summary>
@@ -99,7 +107,9 @@ internal sealed class LookCensus
     public MovedTheme Moved(int rank) => At(rank, _ => true);
 
     private MovedTheme At(int rank, Func<SlotLeaf, bool> moves) =>
-        new(_slots.Select(slot => (slot, slot.Moved(slot.StatedBy(_probe), moves, (leaf, _) => Pick(leaf, rank)))), _values);
+        // A record under which nothing moves is left as the theme states it: an empty one in its place would state a part.
+        new(_slots.Select(slot => (slot, slot.Moved(slot.StatedBy(_probe),
+            leaf => moves(leaf) && IndexAt(leaf, rank) is not null, (leaf, _) => Pick(leaf, rank)))), _values);
 
     /// <summary>The value a rank moves a leaf to: the rank-th of the second values not refused, the last when it has fewer.</summary>
     private object? Pick(SlotLeaf leaf, int rank)
@@ -108,8 +118,17 @@ internal sealed class LookCensus
         return index is { } at ? _candidates[leaf.Path][at] : null;
     }
 
+    /// <summary>The rank under 0 that moves, as rank 0 does, every leaf the theme states but those of the choice at
+    /// <paramref name="held"/>.</summary>
+    private static int Holding(int held) => -1 - held;
+
     private int? IndexAt(SlotLeaf leaf, int rank)
     {
+        if (rank < 0)
+        {
+            if (leaf.Type == _choices[-1 - rank] || !_stated.Contains(leaf.Path)) return null;
+            rank = 0;
+        }
         var open = Enumerable.Range(0, _candidates[leaf.Path].Count).Where(index => !_refused.ContainsKey((leaf.Path, index))).ToList();
         return open.Count == 0 ? null : open[Math.Min(rank, open.Count - 1)];
     }
@@ -151,6 +170,13 @@ internal sealed class LookCensus
                         MarkMoved(looks, form, cell, occurrence);
                     }
                 }
+                // A choice between forms (a label above its field or inside it) changes the shape of what is drawn, and so does a
+                // part the theme states nothing for, which a moved one then draws: a node of one shape has no partner in another.
+                // One more moved theme for each kind of choice moves only what the theme states, all but that kind.
+                for (var held = 0; held < _choices.Count; held++)
+                    if (TryMoved(form, cell, Holding(held), out var shaped))
+                        foreach (var occurrence in _walk.Compare(probe!, shaped!))
+                            MarkMoved(looks, form, cell, occurrence);
                 if (!measured) Unmeasured.Add($"{form.Label} · {cell}");
             }
         }

@@ -105,18 +105,21 @@ public class CatalogLookTests(ITestOutputHelper output)
         // 1. Every public property of every record type is a leaf the census moves, a record it descends into, or a failure.
         var reflected = new List<string>();
         var skipped = new List<string>();
-        void Walk(Type record, string path)
+        // A kind of a slot, a record of the slot's own type, is walked once, as the census walks it (ThemeSlot).
+        void Walk(Type record, string path, Type slot, bool kind)
         {
             foreach (var property in record.GetProperties(BindingFlags.Public | BindingFlags.Instance))
             {
                 var core = Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType;
                 if (property.SetMethod is not { IsPublic: true }) { skipped.Add($"{path}.{property.Name}: no public setter"); continue; }
                 if (core.IsClass && core != typeof(string) && core.Assembly == typeof(IAppTheme).Assembly && core.GetProperties().Any(inner => inner.SetMethod is { IsPublic: true }))
-                    Walk(core, $"{path}.{property.Name}");
+                {
+                    if (core != slot || !kind) Walk(core, $"{path}.{property.Name}", slot, kind || core == slot);
+                }
                 else reflected.Add($"{path}.{property.Name}");
             }
         }
-        foreach (var slot in slots) Walk(slot.Record, slot.Record.Name);
+        foreach (var slot in slots) Walk(slot.Record, slot.Record.Name, slot.Record, false);
         skipped.Should().BeEmpty("a member the census cannot set is a member it cannot move");
         slots.SelectMany(slot => slot.Leaves).Select(leaf => leaf.Path).Should().BeEquivalentTo(reflected,
             "every property of every record is a leaf the census moves");

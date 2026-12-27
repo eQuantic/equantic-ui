@@ -10,6 +10,10 @@ namespace eQuantic.UI.Native.Engine.Tests;
 /// listed. The one place a slot is written by hand is <see cref="ProbeTheme"/>, which answers each by its property: a slot the theme
 /// gains fails <c>TheCensus_ReachesEveryComponentAndEverySlot</c> by name until the probe theme answers it too.
 /// <para>
+/// A record a slot nests of its OWN type is a kind of it (a search field's look, <c>InputTheme.Search</c>): its members
+/// are leaves, and the kinds it could nest in turn are not walked, since no component reads a kind of a kind.
+/// </para>
+/// <para>
 /// A slot knows its leaves (every member that is no record, a ladder's rung and a nested slot's member included) and
 /// builds the record a moved theme answers: every leaf, or one, set to another value.
 /// </para>
@@ -65,6 +69,7 @@ internal sealed class ThemeSlot(string name, Type record, PropertyInfo? property
             {
                 var next = new List<PropertyInfo>([.. chain, member]);
                 var core = Nullable.GetUnderlyingType(member.PropertyType) ?? member.PropertyType;
+                if (core == record && chain.Any(step => step.PropertyType == record)) continue;
                 if (IsRecord(core)) Walk(core, $"{path}.{member.Name}", next);
                 else leaves.Add(new SlotLeaf(this, $"{path}.{member.Name}", next));
             }

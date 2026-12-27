@@ -399,6 +399,14 @@ Read on the base this slice is written on, with #2570, #2728, #3010 and #3011 in
   `androidx-main`, read on 2026-12-27.
 - **The label rests under the entry** in the field's stack, so a press on the label's upper part above the entry's box
   does not focus it. Material's group decides whether the container takes the press.
+- **The upload area keeps the fields' corners.** `Upload` states its surface alone: a shape named there drops the
+  radius the slot's container states (`PartStyle`'s merge), which moved the area from Md to Large on Photon and from 4
+  to 16 under Material.
+- **The census reads the slot in two more ways.** A kind of the slot is a record of the slot's own type, which the
+  census's walk follows once. The label's placement is a choice that changes the shape of what is drawn, and a node of
+  one shape has no partner in another, and so does a part no theme states (the indicator), which a moved theme then
+  draws. So for each enum the slots state the census asks once more, moving only what the theme states, all but that enum,
+  and a record under which nothing moves is left as stated.
 
 ## Open, the owner's
 
