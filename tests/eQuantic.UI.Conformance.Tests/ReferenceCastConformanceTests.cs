@@ -19,6 +19,7 @@ public class ReferenceCastConformanceTests
         using System;
         using System.Collections.Generic;
         using System.Linq;
+        using System.Threading;
 
         public interface IBark { string Bark(); }
         public class Animal
@@ -86,6 +87,21 @@ public class ReferenceCastConformanceTests
         ("an interface", Tried("new Dog { Name = \"Rex\" }", "((IBark)o).Bark()")),
         ("a class without it to an interface", Tried("new Cat()", "((IBark)o).Bark()")),
         ("an int to an interface", Tried("2", "((IBark)o).Bark()")),
+        ("a source of cancellation to IDisposable", """
+            var source = new CancellationTokenSource();
+            object o = source;
+            ((IDisposable)o).Dispose();
+            try { source.Cancel(); return "cancelled"; } catch (ObjectDisposedException) { return "disposed"; }
+            """),
+        ("a registration to IDisposable", """
+            var source = new CancellationTokenSource();
+            var runs = 0;
+            object o = source.Token.Register(() => runs++);
+            ((IDisposable)o).Dispose();
+            source.Cancel();
+            return runs.ToString();
+            """),
+        ("a class without it to IDisposable", """object o = new Cat(); try { ((IDisposable)o).Dispose(); return "disposed"; } catch (InvalidCastException) { return "refused"; }"""),
         ("a record", Tried("new Memo(\"m\")", "((Note)o).Text")),
         ("a record to its heir", Tried("new Note(\"n\")", "((Memo)o).Text")),
         ("a generic class", Tried("new Box<int>(4)", "((Box<int>)o).Held")),

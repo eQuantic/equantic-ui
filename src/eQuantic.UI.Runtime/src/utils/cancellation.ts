@@ -15,6 +15,7 @@
  */
 
 import { exception } from './exceptions';
+import { DISPOSABLE } from './protocols';
 
 type Callback = () => void;
 
@@ -36,6 +37,8 @@ const LONGEST_STEP = 2_147_483_647;
 
 /** `CancellationTokenSource`: the side that cancels. */
 export class CancellationTokenSource {
+  static readonly $interfaces = DISPOSABLE;
+
   private _cancelled = false;
   private _disposed = false;
   /**
@@ -243,6 +246,8 @@ export class CancellationToken {
 
 /** `CancellationTokenRegistration`: a callback's place on a token, given back by `dispose()`. */
 export class CancellationTokenRegistration {
+  static readonly $interfaces = DISPOSABLE;
+
   /**
    * `default(CancellationTokenRegistration)`: the registration of nothing, whose token is `none`. It
    * unregisters nothing and disposes as nothing, as .NET's does, where a field of the type that was

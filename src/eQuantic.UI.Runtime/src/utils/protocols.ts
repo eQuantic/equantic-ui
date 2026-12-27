@@ -30,6 +30,13 @@ export const SIGN = Symbol('eq.sign');
 /** The full name of the .NET type the value is. */
 export const TYPE = Symbol('eq.type');
 
+/**
+ * The interfaces a hand-written class says it implements, `static $interfaces = DISPOSABLE`, as the twin of a compiled one
+ * declares its own: a type test and a cast to `IDisposable` read them off the value's class. Every class here that stands
+ * for a .NET type with a `Dispose` says so, or the browser would refuse a cast .NET takes (#3050).
+ */
+export const DISPOSABLE: readonly string[] = ['System.IDisposable'];
+
 /** A number and the .NET type it is of, which a JavaScript number cannot say. */
 export interface TypedNumber {
   readonly value: number;

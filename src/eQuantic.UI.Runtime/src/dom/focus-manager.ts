@@ -58,7 +58,8 @@ import { ModalLayer } from '../shared/components/ModalLayer';
 import { TraversalStop } from '../shared/components/TraversalStop';
 import type { FocusMove } from '../shared/components/FocusMove';
 import { Rect } from '../shared/value-types';
-import { DISPOSABLE, type NodeState } from '../shared/node-states';
+import type { NodeState } from '../shared/node-states';
+import { DISPOSABLE } from '../utils/protocols';
 import { afterWrite, cancelAfterWrite } from '../shared/after-write';
 import { renderPending, scheduleRenderFlush } from '../core/render-scheduler';
 import {

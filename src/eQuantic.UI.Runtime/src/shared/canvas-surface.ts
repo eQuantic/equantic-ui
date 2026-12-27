@@ -25,7 +25,8 @@ import { paintCanvas } from './canvas-painter';
 import { num } from './css-values';
 import type { ICanvasPainter } from './nodes';
 import type { Element as Position } from './components/Element';
-import { DISPOSABLE, nodeStateFor, type NodeState } from './node-states';
+import { nodeStateFor, type NodeState } from './node-states';
+import { DISPOSABLE } from '../utils/protocols';
 import { registerSurface } from './surfaces';
 
 interface CanvasDeclaration {

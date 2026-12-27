@@ -24,7 +24,8 @@
 
 import { afterWrite } from './after-write';
 import type { Element as Position } from './components/Element';
-import { DISPOSABLE, findNodeState, nodeStateFor, type NodeState } from './node-states';
+import { findNodeState, nodeStateFor, type NodeState } from './node-states';
+import { DISPOSABLE } from '../utils/protocols';
 import { FrameMessage } from './value-types';
 import { originOf, readFrameEnvelope, writeFrameEnvelope } from './frame-envelope';
 import { registerSurface } from './surfaces';

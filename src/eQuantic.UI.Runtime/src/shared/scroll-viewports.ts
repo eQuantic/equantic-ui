@@ -31,7 +31,8 @@
  */
 
 import type { Element as Position } from './components/Element';
-import { DISPOSABLE, nodeStateFor, type NodeState } from './node-states';
+import { nodeStateFor, type NodeState } from './node-states';
+import { DISPOSABLE } from '../utils/protocols';
 import { readsRightToLeft } from '../dom/reading-direction';
 import { Size } from './value-types';
 
