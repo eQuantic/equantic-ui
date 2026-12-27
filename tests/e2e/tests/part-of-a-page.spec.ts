@@ -144,12 +144,41 @@ test('Back before the next page has come keeps the page that never left', async 
   expect(await announced(), 'the page that never came was no page view').toBe(0);
 });
 
+test('a page let go before it came, whose module then fails, leaves the page on screen', async ({ page }) => {
+  const { announced } = await visit(page);
+  const seen = await fill(page);
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route(/OpenedPartPage\.js/, async (route) => {
+    await held;
+    await route.fulfill({ contentType: 'text/javascript', body: "throw new Error('broken as it loads');" });
+  });
+
+  await page.getByRole('link', { name: 'A page that opens at a part' }).click();
+  await expect.poll(() => new URL(page.url()).pathname).toBe('/parts/opened');
+  await page.goBack();
+  const answered = page.waitForResponse(/OpenedPartPage\.js/);
+  release();
+  await answered;
+  await page.evaluate(() => new Promise((done) => setTimeout(done, 300)));
+
+  await holds(page, seen);
+  await expect(page.getByText('Application error.')).toHaveCount(0);
+  expect(await announced()).toBe(0);
+});
+
 test('a page that goes to a part of itself as it mounts is drawn once, at that part', async ({ page }) => {
   const { asked, announced } = await visit(page);
+  await page.evaluate(() => scrollTo({ top: 300, behavior: 'instant' }));
 
   await page.getByRole('link', { name: 'A page that opens at a part' }).click();
   await expect(page.getByText('The opened page is mounted')).toHaveCount(1);
   await expect.poll(() => top(page, 'today')).toBeLessThan(2);
   await expect.poll(announced).toBe(1);
   expect(asked).toEqual(['/parts/opened']);
+
+  // Its own entry holds no place of the page before it: Back over the move is the top it opened at.
+  await page.goBack();
+  await expect.poll(() => offset(page)).toBe(0);
+  await expect(page.getByText('The opened page is mounted')).toHaveCount(1);
 });

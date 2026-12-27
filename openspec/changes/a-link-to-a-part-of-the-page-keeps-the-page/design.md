@@ -31,9 +31,15 @@ screen. And where Blazor scrolls by itself, the move is left to the browser, whi
   (`drawing()`) once the bundle and the data are there and nothing waits any more. A page that goes to a part of itself as it
   mounts does it inside the navigation that drew it. With the address set at the end, that `popstate` belonged to another page,
   and the page was drawn again, mounted again, and went there again, for as long as it stayed. The scroll the navigation
-  would have ended with gives way to the one the page asked for.
-- **Back before the next page is drawn** ends that navigation. Its route and its title were already published, so the ones of
-  the page on screen are held until the next page replaces it, and given back.
+  would have ended with gives way to the one the page asked for, or to the page's top when it holds no such part. Nothing is
+  written on the entry of a page that has not landed: the window still stands where the page before it did.
+- **The route and the title change hands with it.** They were published as the navigation began, and the page on screen goes on
+  building while the next one loads: a clock that ticked meanwhile drew `/users/1` with the id of `/users/2`, and a menu marked
+  a place nobody saw yet (`Navigator.Of(context).Location` read the browser's address). A navigation that ended built the page
+  anew and hid it. A page that is kept would go on showing it.
+- **Back before the next page is drawn** ends that navigation. The page never left, so it stands where the reader left it,
+  whatever its entry holds: an entry reached by Back or Forward holds nothing, since no one can write on it once the browser
+  has moved. A module of the page that was let go may still fail, and then draws no error over the one on screen.
 
 ## The move
 

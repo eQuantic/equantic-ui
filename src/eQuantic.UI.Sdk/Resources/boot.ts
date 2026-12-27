@@ -642,6 +642,7 @@ async function navigateToPage(
   url?: string,
   fragment?: string,
 ): Promise<void> {
+  let drawn = false;
   try {
     // The bundle and the page's SERVER DATA at the same time — the fetch is not on the critical
     // path behind the import, and neither is behind the other. The STATE is awaited first: a refusal
@@ -664,6 +665,7 @@ async function navigateToPage(
     const Layout = await layout;
     if (isCurrent && !isCurrent()) return;
     // Nothing waits from here on: the page this navigation leads to is the one on screen.
+    drawn = true;
     drawing?.();
     // A page the layout frames is never shown without it: a layout whose module did not arrive is the
     // missing module, as it is on a first load. A document already in the layout keeps the one it holds.
@@ -714,6 +716,8 @@ async function navigateToPage(
       console.log(`Navigated: ${pageName}`);
     }
   } catch (error) {
+    // A load that was let go, or overtaken, fails for nobody: another page is on screen, and stays.
+    if (!drawn && isCurrent && !isCurrent()) return;
     renderError(root, error as Error);
   }
 }

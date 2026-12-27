@@ -28,7 +28,8 @@ page that is drawn, not by the browser's address, which moves before a page has 
 #### Scenario: A page that goes to a part of itself as it mounts
 
 - **WHEN** a page reached by a link calls `Navigator.Go("#today")` in `OnMount`
-- **THEN** it is drawn once, one navigation is announced, and it stands at that part
+- **THEN** it is drawn once, one navigation is announced, and it stands at that part, or at its top when it holds none of that
+  name
 
 ### Requirement: Back returns the reader within the page
 
@@ -43,10 +44,21 @@ are.
 
 ### Requirement: Back before the next page is drawn keeps the page
 
-A page still loading when the reader goes Back to the one on screen SHALL NOT be drawn. The page on screen SHALL keep its
-instance, its route and its title, and no navigation SHALL be announced.
+A page still loading when the reader goes Back to the one on screen SHALL NOT be drawn, and neither SHALL an error of its
+load. The page on screen SHALL keep its instance and stand where it stood, and no navigation SHALL be announced. Until the next
+page is drawn, `context.Route`, `Navigator.Location` and the document's title SHALL be the ones of the page on screen.
 
 #### Scenario: A slow page left before it came
 
 - **WHEN** the reader follows a link whose page's data has not come, and goes Back
 - **THEN** the page they were on holds what it held, and the other is not shown when its data comes
+
+#### Scenario: A page that builds while the next one loads
+
+- **WHEN** `/users/1`, which draws its id from `context.Route`, builds again while `/users/2` loads
+- **THEN** it draws 1
+
+#### Scenario: A module that fails after it was let go
+
+- **WHEN** the reader goes Back before the next page's module has come, and that module then throws as it loads
+- **THEN** the page they were on stays, with no error drawn over it

@@ -18,7 +18,9 @@ takes the same path, and so does `Navigator.Of(context).Go("#prices")`.
 - Back over such a link returns the reader to where they pressed it. The browser pushed that entry, and nothing had been
   written on the one it left.
 - An address whose path or query differs is a navigation, as today. One that has not been drawn when the reader goes Back is
-  let go: the page that never left keeps its route and its title, and is not built again.
+  let go: the page that never left stands where it stood, and is not built again.
+- The page on screen keeps its own `context.Route`, `Navigator.Location` and title until the next one is drawn. They changed as
+  the navigation began, so what the page drew while the next one loaded was the next one's.
 - A page that goes to a part of itself as it mounts, as a calendar that opens on today does, is drawn once.
 
 Nothing an app writes changes. The change is in the browser's runtime (`router/router.ts`) and its boot script, which says

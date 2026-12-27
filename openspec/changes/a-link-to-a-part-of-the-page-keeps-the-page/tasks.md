@@ -4,9 +4,9 @@
 
 - [x] 1.1 The router holds the address of the page on screen, and compares every `popstate` with it
 - [x] 1.2 The scroll is written on the entry a link to a part of the page leaves, and `Navigator.Go` to one is the browser's move
-- [x] 1.3 A page still loading is let go when the reader comes back, and the route and the title are given back
+- [x] 1.3 A page still loading is let go when the reader comes back, and the route and the title change hands as a page is drawn
 - [x] 1.4 The boot script says when the next page is on screen
-- [x] 1.5 Eight cases of `router.spec.ts`, each failing with the router of `main`
+- [x] 1.5 Cases of `router.spec.ts` that fail with the router of `main`
 
 ## 2. In a browser
 
