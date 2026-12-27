@@ -54,6 +54,8 @@ class Page {
     this.editor.inlayHintProviders = [provider as never];
     document.body.appendChild(this.parent);
     this.draw();
+    // As the tree does with what stays in it.
+    this.editor.notifyMounted();
   }
 
   draw(): void {

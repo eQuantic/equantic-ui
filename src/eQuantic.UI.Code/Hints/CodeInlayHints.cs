@@ -42,8 +42,9 @@ public sealed class CodeInlayHints
 
     /// <summary>
     /// Whether the host draws them: false to begin with. A controller is also a diff's side and a cell being edited, which
-    /// draw none, and nothing is asked for them. The ready-made <c>CodeEditor</c> turns it on, and an app that draws an
-    /// editor of its own does so too.
+    /// draw none, and nothing is asked for them. The ready-made <c>CodeEditor</c> turns it on once it is in the tree, and an
+    /// app that draws an editor of its own does so in its <c>OnMount</c> too: a server mounts nothing, and an answer there
+    /// would come in the middle of the page being written.
     /// </summary>
     public bool Enabled
     {

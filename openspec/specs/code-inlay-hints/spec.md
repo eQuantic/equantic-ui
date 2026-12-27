@@ -73,9 +73,14 @@ Every provider SHALL be asked, and their hints joined, in the providers' order a
 document opens and when `Check` is called, once 50 ms have passed, 300 ms after the last edit, and once a view that
 shows lines not asked about has rested 50 ms, about the lines in view and as many on each side as the view holds, 30 at
 the least. A view that moves while an edit's 300 ms go by SHALL not shorten them. With no view known the whole document
-SHALL be asked about. The hints held SHALL be those of the lines last
+SHALL be asked about. A server SHALL ask none, so a page it writes twice holds the same document. The hints held SHALL be those of the lines last
 asked about: an answer replaces them all, and one about a text edited since SHALL not be taken. A provider that throws
 SHALL be reported (`Failed`) and count as answering none.
+
+#### Scenario: A page a server writes
+
+- **WHEN** a server writes a page with an editor whose provider has hints for its lines
+- **THEN** the document holds none of them and the provider is not asked, and it is once the page is in the browser
 
 #### Scenario: A scroll within what was asked
 

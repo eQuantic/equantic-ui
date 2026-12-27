@@ -56,6 +56,7 @@ export class CodeEditor extends StatefulComponent {
     _formatters!: any[];
     _namers!: any[];
     _annotators!: any[];
+    _inTree: boolean = false;
     _bindings!: CodeKeyBinding[];
     _toldDocument: any = null;
     _toldSelection: CodeRange = CodeRange.$zero();
@@ -308,6 +309,11 @@ export class CodeEditor extends StatefulComponent {
         return this.onEditRequested?.(edits);
     }
 
+    onMount() {
+        this._inTree = true;
+        this.editor.inlayHints.enabled = this.showInlayHints;
+    }
+
     handIntelligence(editor: CodeEditorController) {
         if (this._reported == null || !CodeEditor.sameProblems(this.diagnostics, this._reported)) {
             this._reported = [...this.diagnostics];
@@ -382,7 +388,7 @@ export class CodeEditor extends StatefulComponent {
             for (const provider of $eq.collections.listWalk(this._namers)) $eq.collections.add(editor.semanticTokens.providers, provider);
             editor.semanticTokens.check();
         }
-        editor.inlayHints.enabled = this.showInlayHints;
+        editor.inlayHints.enabled = this.showInlayHints && this._inTree;
         if (!CodeEditor.sameProviders(this.inlayHintProviders, this._annotators)) {
             CodeEditor.takeOut(editor.inlayHints.providers, this._annotators, (at: number) => $eq.collections.listRemoveAt(editor.inlayHints.providers, at));
             this._annotators = [...this.inlayHintProviders];

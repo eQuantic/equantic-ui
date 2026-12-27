@@ -351,6 +351,19 @@ public sealed class CodeEditor : StatefulComponent
     private List<ICodeSemanticTokenProvider> _namers = [];
     private List<ICodeInlayHintProvider> _annotators = [];
 
+    /// <summary>Whether the editor is in the tree, which on a server it never is.</summary>
+    private bool _inTree;
+
+    /// <summary>
+    /// What is said inside the lines is asked for from here on: the question waits for the view to say how much of the code
+    /// shows, and a server, which mounts nothing, would hear the answer in the middle of the page it was writing.
+    /// </summary>
+    protected override void OnMount()
+    {
+        _inTree = true;
+        Editor.InlayHints.Enabled = ShowInlayHints;
+    }
+
     /// <summary>
     /// Reports <see cref="Diagnostics"/> when they are other problems than the last ones, and hands the
     /// providers when they are other providers, asking the problem providers at once and closing the card
@@ -452,7 +465,7 @@ public sealed class CodeEditor : StatefulComponent
             // The colours came from the providers before.
             editor.SemanticTokens.Check();
         }
-        editor.InlayHints.Enabled = ShowInlayHints;
+        editor.InlayHints.Enabled = ShowInlayHints && _inTree;
         if (!SameProviders(InlayHintProviders, _annotators))
         {
             TakeOut(editor.InlayHints.Providers, _annotators, at => editor.InlayHints.Providers.RemoveAt(at));
