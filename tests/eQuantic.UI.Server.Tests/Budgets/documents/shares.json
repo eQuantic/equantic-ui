@@ -1,4 +1,12 @@
 {
   "route": "/shares",
-  "bytes": 95300
+  "bytes": 103736,
+  "holds": [
+    "feat-a-fill-is-a-brush",
+    "feat-the-code-editor-highlights-and-renames",
+    "feat-the-code-editor-offers-actions-and-formats",
+    "fix-a-flexibles-child-fills-its-share",
+    "fix-a-press-goes-past-what-a-layer-does-not-draw",
+    "fix-a-ring-with-no-room-is-drawn-inside"
+  ]
 }
