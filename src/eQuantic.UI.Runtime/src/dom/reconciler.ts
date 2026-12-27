@@ -901,7 +901,7 @@ export class Reconciler {
    * visually identical) while the reverse animation plays, then removed on animationend (with a
    * timeout backstop covering the reduced-motion crossfade clock). Reparenting — instead of leaving
    * it in place — is what keeps the parent's childNodes/index math exact for the rest of the diff.
-   * Listeners are cleaned FIRST and pointer-events disabled: the departed subtree is pixels only.
+   * Listeners are cleaned FIRST and the layer is inert: the departed subtree is pixels only.
    * Anything else removes immediately.
    */
   private removeChildWithExit(parentElement: HTMLElement | Element, node: Node): void {
@@ -914,7 +914,10 @@ export class Reconciler {
         keepSectionValues(node, node);
         parentElement.removeChild(node);
         node.setAttribute('data-eq-exiting', '');
-        node.style.pointerEvents = 'none';
+        // Inert is out of the pointer's way and out of the accessibility tree; what reads roles off the markup, an app's own
+        // tests among them, goes by the other attribute, and would find the closed dialog beside the one that opens next.
+        node.setAttribute('inert', '');
+        node.setAttribute('aria-hidden', 'true');
         // A layer leaving is a layer CLOSED: its trap markers go with its listeners, so the pass that
         // closed it gives the focus back to its invoker. It is removed on animationend, outside any pass,
         // and kept marked it was never reconciled as closed: the focus it held fell to the body (#2020).

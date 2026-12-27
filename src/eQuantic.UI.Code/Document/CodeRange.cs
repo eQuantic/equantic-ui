@@ -16,6 +16,14 @@ public readonly record struct CodeRange(CodePosition Anchor, CodePosition Focus)
     /// <summary>A caret rather than a selection — nothing is covered.</summary>
     public bool IsEmpty => Anchor == Focus;
 
+    /// <summary>The order of two ranges in a document: by where they start, and of two that start together the shorter
+    /// first.</summary>
+    internal static int ByPlace(CodeRange a, CodeRange b)
+    {
+        var start = a.Start.CompareTo(b.Start);
+        return start != 0 ? start : a.End.CompareTo(b.End);
+    }
+
     /// <summary>Collapses to the caret end, the way typing over a selection does.</summary>
     public CodeRange Collapsed() => new(Focus, Focus);
 }

@@ -254,6 +254,11 @@ public static class CodeKeymap
             // ---- the card and the problems: ⌘K ⌘I shows the card at the caret, and F8 and ⇧F8 walk the
             // problems.
             new(new KeyChord("i", command), CodeCommand.HoverShow) { First = new KeyChord("k", command) },
+            // What can be done at the caret, and the formatting (#1122). ⇧⌥F in both conventions: VS Code's other choice,
+            // Ctrl+Shift+I, opens a browser's developer tools.
+            Bind(".", command, CodeCommand.ShowActions),
+            Bind("f", shift | alt, CodeCommand.FormatDocument),
+            new(new KeyChord("f", command), CodeCommand.FormatSelection) { First = new KeyChord("k", command) },
             Bind("F8", none, CodeCommand.ProblemNext),
             Bind("F8", shift, CodeCommand.ProblemPrevious),
 
@@ -363,6 +368,9 @@ public static class CodeKeymap
             Bind("F12", shift, CodeCommand.FindReferences),
             Bind("F4", none, CodeCommand.NextReference),
             Bind("F4", shift, CodeCommand.PreviousReference),
+
+            // ---- rename, F2 in both conventions, as VS Code has it (#1121).
+            Bind("F2", none, CodeCommand.Rename),
 
             // ---- folding, as VS Code binds it in both conventions (#1119): ⌘K ⌘[ and ⌘K ⌘] fold and unfold a
             // region with every region inside it, ⌘K ⌘L toggles it, ⌘K ⌘0 folds them all and ⌘K ⌘J unfolds them.
