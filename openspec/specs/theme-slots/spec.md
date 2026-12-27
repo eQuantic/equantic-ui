@@ -200,7 +200,7 @@ that recolours the role SHALL recolour the component either way.
 
 ### Requirement: A part of a component states its whole look in one value
 
-A slot SHALL state a part of a component as a `PartStyle`: its padding, fill, ink, outline, shape, elevation,
+A slot SHALL state a part of a component as a `PartStyle`: its padding, fill, ink, border, shape, elevation,
 opacity, the type and the icon size of what it holds, its transition, and what a hover, a focus, a press and the
 disabled condition change, each of those four a `PartDiff`. Every member SHALL be optional. `PartStyle.Merge`
 SHALL lay one look over another member by member, a diff merged member by member in turn, and a look that names a
@@ -209,12 +209,13 @@ drops the type. `PartStyle.ApplyTo`
 SHALL answer the box it is given with every member the look states laid over it and every member it leaves null
 kept, on the web and on Photon alike, since it runs before either realizer. Every member of `PartStyle` and of
 `PartDiff` that names a member of `BoxStyle`, `ContentStyle` or `StyleDiff` SHALL have that member's type, a
-colour as a `ThemeColor`, a fill (`Brush`) as a `ThemeBrush` and a diff as a `PartDiff`, and every member of those three that a part look does not
+colour as a `ThemeColor`, a fill (`Brush`) as a `ThemeBrush`, a `Border` as a `ThemeBorder` and a diff as a `PartDiff`, and every member of those three that a part look does not
 carry SHALL be listed with its reason.
 
 #### Scenario: A look laid over a box
 
-- **WHEN** `new PartStyle { BorderWidth = 2, Elevation = 1 }.ApplyTo(new BoxStyle { Height = 44, BorderWidth = 1 }, theme)`
+- **WHEN** `new PartStyle { Border = new ThemeBorder(2, ColorRole.Border), Elevation = 1 }.ApplyTo(new BoxStyle { Height = 44,
+  Border = new Border(1, c) }, theme)`
 - **THEN** the box is 44 tall, its border 2 wide and its elevation 1
 
 #### Scenario: A look laid over another restates only what differs
@@ -280,9 +281,10 @@ draws that button as another kind.
 
 #### Scenario: A thicker outline
 
-- **WHEN** an app selects `theme.With(button: new ButtonTheme { Container = new() { Outline = new() { BorderWidth = 2 } } })`
-- **THEN** an outline button's border is 2 wide and keeps the theme's border colour, and every other variant is
-  drawn as before
+- **WHEN** an app selects `theme.With(button: new ButtonTheme { Container = new() { Outline = new() {
+  Border = new ThemeBorder(2, ColorRole.BorderStrong) } } })`
+- **THEN** an outline button's border is 2 wide in the theme's `BorderStrong`, and every other variant is drawn as
+  before
 
 #### Scenario: A member for every kind beats a recipe's member for one
 
@@ -501,4 +503,28 @@ a part look SHALL cross to the browser with its shadows.
 #### Scenario: A member the mirror lacks
 
 - **WHEN** a member is added to `ShadowSpec` and none to `ThemeShadow`
+- **THEN** `PartStyleMirrorTests` fails naming the member
+
+### Requirement: A part's look states its border by role
+
+`PartStyle.Border` and `PartDiff.Border` SHALL each hold a `ThemeBorder`, a border whose sides' colours are
+`ThemeColor`s, and `PartStyle.ApplyTo` SHALL resolve it against the theme and the variant the part is drawn in,
+into the box's `Border` and into each state's. A `Border` SHALL convert to a `ThemeBorder`. A look merged over
+another SHALL replace its border whole. A look that states no `Disabled` SHALL dim each side's colour by the
+theme's disabled opacity. The mirror test SHALL hold `ThemeBorder` and `ThemeBorderSide` to `Border` and
+`BorderSide` member by member, and a part look SHALL cross to the browser with its border.
+
+#### Scenario: A recoloured role
+
+- **WHEN** a theme wraps `PhotonTheme`, forwards its slots and answers `BorderStrong` with green
+- **THEN** an outline button's border is green on the web and on Photon
+
+#### Scenario: Material's outline takes no room
+
+- **WHEN** an outlined button is drawn under `MaterialTheme`
+- **THEN** its border is 1 wide over the box, and its label stands where it stands with the border removed
+
+#### Scenario: A member the mirror lacks
+
+- **WHEN** a member is added to `BorderSide` and none to `ThemeBorderSide`
 - **THEN** `PartStyleMirrorTests` fails naming the member
