@@ -38,9 +38,11 @@ that the way in differs from the way back.
   45 ms, linear, and the elevation's 120 ms on its two curves, each apart from the shape's.
 
 What changes for a developer: nothing an app already writes stops compiling, and a box that states one motion draws
-what it draws today, the same bytes on the web. Two things an app may meet: a part look that stated a transition over
-a box that stated another now adds to it, where it replaced it (`TransitionSpec.Snap().And(mine)` replaces it again);
-and a reversed glide on Photon is shorter, as it always was in a browser.
+what it draws today, the same bytes on the web. What an app may meet: a part look that stated a transition over a box
+that stated another now adds to it, where it replaced it (`TransitionSpec.Snap().And(mine)` replaces it again); a
+reversed glide on Photon is shorter, as it always was in a browser; the width and the height of `MaterialTheme`'s
+buttons no longer glide; the delay of an `Anchored` or `Overlay` motion is applied on the web, where it was dropped;
+and a list whose entries all snap writes `transition: none`.
 
 ## Capabilities
 
