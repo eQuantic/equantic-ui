@@ -436,8 +436,8 @@ export function lowerBox(box: BoxNode, context: LoweringContext, path: string, e
   // it out is read off what it lowered to.
   const inside = style.content ? { ...context, content: ContentStyle.merge(context.content, style.content) } : context;
   const child = box.child ? lowerNode(box.child, inside, null, path + '/0') : null;
-  const filled = child && boundsItsHeight(style) && asksForAll(child).height ? FILLED_BOUNDS : null;
-  if (child && filled) keepItsOwnWidth(child);
+  const filled = child && boundsItsHeight(style) && anArmFillsTheHeight(child) ? FILLED_BOUNDS : null;
+  if (child && filled) keepItsOwnSize(child);
   // A CAP with no decided height bounds the child (the C# twin, CapsItsChild): as a flex column, a
   // child that may shrink takes the capped height, and any other keeps the content height a block gave it.
   const caps = !filled && capsItsChild(box);
@@ -607,16 +607,30 @@ const FILLED_BOUNDS: StyleEntries = {
 };
 
 /**
- * The C# `KeepItsOwnWidth`: a grid stretches an item with no width of its own, where a block leaves a button or a link as
- * wide as what it holds. Said by each element that draws a box, so each arm of an adaptive node says its own.
+ * The C# `AnArmFillsTheHeight`: whether a box's child fills its height, or an arm of the adaptive node it is does. While the
+ * page holds every arm the box cannot know which one shows, so one that fills is enough, and the others keep their own.
  */
-function keepItsOwnWidth(node: HtmlNode): void {
-  if (drawsNoBox(node)) {
-    for (const inner of node.children) if (inner.textContent === undefined) keepItsOwnWidth(inner);
-    return;
-  }
-  if (atomicDeclaration(node, 'width') !== undefined || takesTheWidthItIsGiven(node)) return;
-  mergeAtomicDeclaration(node, 'justify-self', 'start');
+function anArmFillsTheHeight(node: HtmlNode): boolean {
+  return drawsNoBox(node) ? elementsIn(node).some(anArmFillsTheHeight) : atomicDeclaration(node, 'height') === '100%';
+}
+
+/**
+ * The C# `KeepItsOwnSize`: a grid stretches an item over its column and its row, where a block leaves a button or a link as
+ * wide as what it holds, and what states no height as tall as that. What cuts what it holds is no taller than the row. Said
+ * by each element that draws a box, so each arm of an adaptive node answers for its own size.
+ */
+function keepItsOwnSize(node: HtmlNode): void {
+  if (drawsNoBox(node)) return elementsIn(node).forEach(keepItsOwnSize);
+  const says = (prop: string) => atomicDeclaration(node, prop) !== undefined;
+  if (!says('width') && !takesTheWidthItIsGiven(node)) mergeAtomicDeclaration(node, 'justify-self', 'start');
+  if (says('height')) return;
+  mergeAtomicDeclaration(node, 'align-self', 'start');
+  if (says('overflow') && !says('flex-shrink') && !says('max-height')) mergeAtomicDeclaration(node, 'max-height', '100%');
+}
+
+/** The elements a node holds, its texts left out. */
+function elementsIn(node: HtmlNode): HtmlNode[] {
+  return node.children.filter((child) => child.textContent === undefined);
 }
 
 /** The C# `CapsItsChild`: a height cap, no decided height, and a child to bound. */
@@ -1329,7 +1343,7 @@ export function asksForAll(node: HtmlNode): { width: boolean; height: boolean; c
   reachedInto(node);
   const gate = (node.attributes['class'] ?? '').split(' ').some(isAdaptiveGate);
   if (gate || atomicDeclaration(node, 'display') === 'contents') {
-    const inner = node.children.filter((child) => child.textContent === undefined).map(asksForAll);
+    const inner = elementsIn(node).map(asksForAll);
     if (inner.length === 0) return { width: false, height: false };
     if (inner.length === 1) return inner[0];
     return { width: inner.every((arm) => arm.width), height: inner.every((arm) => arm.height) };
@@ -1349,7 +1363,7 @@ export function asksForAll(node: HtmlNode): { width: boolean; height: boolean; c
 export function takesTheWidthItIsGiven(node: HtmlNode): boolean {
   reachedInto(node);
   if (drawsNoBox(node)) {
-    const inner = node.children.filter((child) => child.textContent === undefined);
+    const inner = elementsIn(node);
     return inner.length > 0 && inner.every(takesTheWidthItIsGiven);
   }
   if (atomicDeclaration(node, 'width') !== undefined) return false;

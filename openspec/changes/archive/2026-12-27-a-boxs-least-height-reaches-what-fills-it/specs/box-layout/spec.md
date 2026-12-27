@@ -36,3 +36,8 @@ that is as wide as what it holds SHALL stay so.
 
 - **WHEN** the box holds an adaptive node whose arms fill its height, one that fills the width, one that states none and a link
 - **THEN** the first two are as wide as the box and the link as wide as what it holds, whichever the window shows
+
+#### Scenario: Arms of different heights
+
+- **WHEN** the box of 60 holds an adaptive node with an arm that fills its height and one 24 tall that states none
+- **THEN** the first is 60 tall and the second 24, at the top of the box, in the page as it is sent and once it hydrates

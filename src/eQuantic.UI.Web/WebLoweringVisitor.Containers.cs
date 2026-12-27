@@ -1167,7 +1167,7 @@ internal sealed partial class WebLoweringVisitor
 
         if (box.Child is not null && LowerUnderItsLook(box) is { } child)
         {
-            if (BoundsItsHeight(style) && AsksForAll(child).Height) LayOutAFillingChild(element.Style, child);
+            if (BoundsItsHeight(style) && AnArmFillsTheHeight(child)) LayOutAFillingChild(element.Style, child);
             // A box with a DECIDED height hands that height to an auto-sized container child — the
             // native twin of this is the block stretch the layout engine applies on both axes. CSS
             // gives it for free on the width (a div's child div is full-width) and nothing on the
@@ -1209,6 +1209,17 @@ internal sealed partial class WebLoweringVisitor
         && (style.MinHeight > 0 || style.MaxHeight.Kind != SizeKind.Hug);
 
     /// <summary>
+    /// Whether a box's child fills its height, or an arm of the adaptive node it is does. A page is sent with every arm and
+    /// shows one, which the box cannot know, so one that fills is enough for the box to share its height, and each of the
+    /// others keeps its own (<see cref="KeepItsOwnSize"/>). Where every arm had to fill, the one shown stood at the top until
+    /// the browser held it alone. TS twin: <c>anArmFillsTheHeight</c>.
+    /// </summary>
+    private static bool AnArmFillsTheHeight(HtmlElement element) =>
+        DrawsNoBox(element)
+            ? element.Children.OfType<HtmlElement>().Any(AnArmFillsTheHeight)
+            : element.Style?.Height == "100%";
+
+    /// <summary>
     /// Lays out the child that fills a box whose height is only bounded (<see cref="BoundsItsHeight"/>), as the layout
     /// engine does: the child is as tall as the box, its least height included, and never taller than its greatest. CSS
     /// reads neither as a height, so the child's <c>height: 100%</c> was of none and it stood at the top, as tall as what
@@ -1222,25 +1233,27 @@ internal sealed partial class WebLoweringVisitor
         style.FlexDirection = null;
         style.GridTemplateColumns = "100%";
         style.GridTemplateRows = "minmax(0, 1fr)";
-        KeepItsOwnWidth(child);
+        KeepItsOwnSize(child);
     }
 
     /// <summary>
-    /// A grid stretches an item with no width of its own over its column, where a block leaves a button or a link as wide
-    /// as what it holds: such an item starts at the column's start instead. Said by each element that draws a box, so each
-    /// arm of an adaptive node says its own, and one that takes the width it is given still does beside one that does not.
-    /// TS twin: <c>keepItsOwnWidth</c>.
+    /// A grid stretches an item over its column and its row, where a block leaves a button or a link as wide as what it
+    /// holds, and what states no height as tall as that: such an item starts at the start of either instead. What cuts what
+    /// it holds is no taller than the row, as in the column a capped box is without an arm that fills. Said by each element
+    /// that draws a box, so each arm of an adaptive node answers for its own size. TS twin: <c>keepItsOwnSize</c>.
     /// </summary>
-    private static void KeepItsOwnWidth(HtmlElement element)
+    private static void KeepItsOwnSize(HtmlElement element)
     {
         if (DrawsNoBox(element))
         {
-            foreach (var inner in element.Children.OfType<HtmlElement>()) KeepItsOwnWidth(inner);
+            foreach (var inner in element.Children.OfType<HtmlElement>()) KeepItsOwnSize(inner);
             return;
         }
-        if (element.Style?.Width is not null || TakesTheWidthItIsGiven(element)) return;
-        element.Style ??= new HtmlStyle();
-        element.Style.JustifySelf = "start";
+        var style = element.Style ??= new HtmlStyle();
+        if (style.Width is null && !TakesTheWidthItIsGiven(element)) style.JustifySelf = "start";
+        if (style.Height is not null) return;
+        style.AlignSelf = "start";
+        if (style.Overflow is not null && style.FlexShrink is null) style.MaxHeight ??= "100%";
     }
 
     /// <summary>Whether this box bounds its child by a cap alone: a height cap, no decided height,

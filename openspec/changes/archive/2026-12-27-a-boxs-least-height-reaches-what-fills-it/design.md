@@ -20,9 +20,12 @@ today:
 
 The column is `100%`: an `auto` column grows with a long word, where a block does not. What a block leaves as wide as its content,
 a button or a link, starts at the box's start, since a grid would stretch it. The element says it (`justify-self`) and not the box:
-the server's page holds every arm of an adaptive node, and each answers for its own width.
+the server's page holds every arm of an adaptive node, and each answers for its own width. So it does for its height: one arm that
+fills is enough for the box to share its height, and one that states none starts at the row's start (`align-self`), as tall as what
+it holds.
 
-**Only for a child that asks for all the height**, which is read off what the child lowered to, as a pressable's box already is. A
+**Only for a child that asks for all the height**, or an adaptive node with an arm that does, which is read off what the child
+lowered to, as a pressable's box already is. A
 child that hugs keeps its own height at the top of the box, which is what Photon draws, and a capped box over such a child stays
 the flex column it was.
 

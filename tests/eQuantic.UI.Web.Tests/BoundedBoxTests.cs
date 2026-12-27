@@ -93,6 +93,22 @@ public class BoundedBoxTests
         HeldIn(box).Select(arm => (arm!.Width, arm.JustifySelf)).Should().Equal(("100%", null), (null, null), (null, "start"));
     }
 
+    /// <summary>One arm that fills is enough for the box to share its height, since the server cannot know which one the window
+    /// shows: where every arm had to, the row stood at the top until the page hydrated and held it alone. An arm that states
+    /// no height keeps its own, and one that cuts what it holds is no taller than a cap.</summary>
+    [Fact]
+    public void AnArmThatStatesNoHeight_KeepsItsOwn_BesideOneThatFills()
+    {
+        var clipped = new Box(new BoxStyle { Clip = true }, new Text("line", TypeRole.BodyM));
+        var box = new Box(new BoxStyle { MinHeight = 60, MaxHeight = 120 }, new AdaptiveNode(new Row(gap: 0), clipped, Filling()));
+
+        StyleOf(box)!.Display.Should().Be(Display.Grid);
+        HeldIn(box).Select(arm => (arm!.Height, arm.AlignSelf, arm.MaxHeight)).Should()
+            .Equal((null, "start", null), (null, "start", "100%"), ("100%", null, null));
+        StyleOf(new Box(new BoxStyle { MinHeight = 60 }, new AdaptiveNode(new Row(gap: 0), new Row(gap: 0))))!.Display.Should()
+            .BeNull("no arm fills the box");
+    }
+
     [Fact]
     public void ACapOverWhatAsksForNoHeight_LaysItOutAsAColumn()
     {
