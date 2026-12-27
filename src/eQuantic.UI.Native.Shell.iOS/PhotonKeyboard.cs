@@ -97,7 +97,7 @@ internal sealed class PhotonKeyboard : IDisposable
             Resign();
         _proxy.SecureTextEntry = _session.Obscure;
         _proxy.KeyboardType = keyboard;
-        Autofill(_session.Autofill);
+        OfferAutofill(_session.Autofill);
         _proxy.AutocorrectionType = prose ? UITextAutocorrectionType.Default : UITextAutocorrectionType.No;
         _proxy.SpellCheckingType = prose ? UITextSpellCheckingType.Default : UITextSpellCheckingType.No;
         _proxy.SmartQuotesType = prose ? UITextSmartQuotesType.Default : UITextSmartQuotesType.No;
@@ -131,18 +131,43 @@ internal sealed class PhotonKeyboard : IDisposable
     /// UIKit, but the .NET binding declares it non-null and its setter refuses a null handle, so the
     /// binding's setter cannot say "none" (#2047): the Objective-C setter is sent nil itself.
     /// </summary>
-    private void Autofill(TextAutofill autofill)
+    private void OfferAutofill(Autofill autofill)
     {
-        var type = autofill switch
-        {
-            TextAutofill.Email => UITextContentType.EmailAddress,
-            TextAutofill.Phone => UITextContentType.TelephoneNumber,
-            TextAutofill.Url => UITextContentType.Url,
-            _ => null,
-        };
-        if (type is not null) _proxy.TextContentType = type;
+        if (ContentType(autofill) is { } type) _proxy.TextContentType = type;
         else ObjC.SendVoid(_proxy.Handle, ObjC.Sel("setTextContentType:"), IntPtr.Zero);
     }
+
+    /// <summary>UIKit's name for what a field asks to be filled with (#1762), and null for what this iOS has none for: a
+    /// payment card's and a birthday came with iOS 17.</summary>
+    private static NSString? ContentType(Autofill autofill) => autofill switch
+    {
+        Autofill.Name => UITextContentType.Name,
+        Autofill.GivenName => UITextContentType.GivenName,
+        Autofill.FamilyName => UITextContentType.FamilyName,
+        Autofill.Organization => UITextContentType.OrganizationName,
+        Autofill.JobTitle => UITextContentType.JobTitle,
+        Autofill.Email => UITextContentType.EmailAddress,
+        Autofill.Phone => UITextContentType.TelephoneNumber,
+        Autofill.Url => UITextContentType.Url,
+        Autofill.Username => UITextContentType.Username,
+        Autofill.CurrentPassword => UITextContentType.Password,
+        Autofill.NewPassword => UITextContentType.NewPassword,
+        Autofill.OneTimeCode => UITextContentType.OneTimeCode,
+        Autofill.StreetAddress => UITextContentType.FullStreetAddress,
+        Autofill.StreetAddressLine1 => UITextContentType.StreetAddressLine1,
+        Autofill.StreetAddressLine2 => UITextContentType.StreetAddressLine2,
+        Autofill.City => UITextContentType.AddressCity,
+        Autofill.Region => UITextContentType.AddressState,
+        Autofill.PostalCode => UITextContentType.PostalCode,
+        Autofill.Country => UITextContentType.CountryName,
+        _ when !OperatingSystem.IsIOSVersionAtLeast(17) => null,
+        Autofill.CreditCardName => UITextContentType.CreditCardName,
+        Autofill.CreditCardNumber => UITextContentType.CreditCardNumber,
+        Autofill.CreditCardExpiration => UITextContentType.CreditCardExpiration,
+        Autofill.CreditCardSecurityCode => UITextContentType.CreditCardSecurityCode,
+        Autofill.Birthday => UITextContentType.Birthdate,
+        _ => null,
+    };
 
     /// <summary>Puts a state into the proxy. Its notifications are then the shell's, not the
     /// keyboard's, and go nowhere.</summary>
