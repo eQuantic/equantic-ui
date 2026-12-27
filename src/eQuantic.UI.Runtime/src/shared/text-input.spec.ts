@@ -16,6 +16,7 @@ import { lowerVisualNode } from './lowering';
 // A theme colour is read through its variable, whose fallback is its Standard pair (#1951).
 import { standardTokenValue } from './css-values';
 import { setPhotonTheme } from './photon-context';
+import type { AutofillValue, TextEntryKindValue } from './enums.generated';
 import { Column, Text, TextEntry } from './vocabulary';
 import { Focus } from './focus-nodes';
 import { TextInput } from './components/TextInput';
@@ -180,6 +181,56 @@ describe('text entry primitive (C# cross-pin)', () => {
     const { input: area } = entryParts(lower(new TextEntry('', null, null, null, false, false, null, false, null, 'email', null, 'bodyL', false, 3)) as HtmlNode);
     expect(area.tag).toBe('textarea');
     expect(Object.keys(area.attributes)).not.toContain('inputmode');
+  });
+
+  // C# twin: TextEntryKindRealizerTests — what a field names, in HTML's own words (#1762).
+  const named = (autofill: AutofillValue | null, kind: TextEntryKindValue = 'text', obscure = false, lines = 1) =>
+    entryParts(
+      lower(
+        new TextEntry('', null, null, null, false, obscure, null, false, null, kind, null, 'bodyL', false, lines, autofill),
+      ) as HtmlNode,
+    ).input;
+
+  it.each([
+    ['none', 'off'],
+    ['name', 'name'],
+    ['givenName', 'given-name'],
+    ['familyName', 'family-name'],
+    ['organization', 'organization'],
+    ['jobTitle', 'organization-title'],
+    ['email', 'email'],
+    ['phone', 'tel'],
+    ['url', 'url'],
+    ['username', 'username'],
+    ['currentPassword', 'current-password'],
+    ['newPassword', 'new-password'],
+    ['oneTimeCode', 'one-time-code'],
+    ['streetAddress', 'street-address'],
+    ['streetAddressLine1', 'address-line1'],
+    ['streetAddressLine2', 'address-line2'],
+    ['city', 'address-level2'],
+    ['region', 'address-level1'],
+    ['postalCode', 'postal-code'],
+    ['country', 'country-name'],
+    ['creditCardName', 'cc-name'],
+    ['creditCardNumber', 'cc-number'],
+    ['creditCardExpiration', 'cc-exp'],
+    ['creditCardSecurityCode', 'cc-csc'],
+    ['birthday', 'bday'],
+  ] as const)('a field that asks for %s says %s, and nothing else moves', (autofill, word) => {
+    const { autocomplete, ...rest } = named(autofill).attributes;
+    expect(autocomplete).toBe(word);
+    expect(rest).toEqual(named(null).attributes);
+  });
+
+  it('what a field names wins over its kind, and stands in a hidden field and in one of several lines', () => {
+    expect(named('username', 'email').attributes).toMatchObject({ autocomplete: 'username', inputmode: 'email' });
+    expect(named('none', 'email').attributes['autocomplete']).toBe('off');
+    expect(named('currentPassword', 'text', true).attributes).toMatchObject({ type: 'password', autocomplete: 'current-password' });
+    const area = named('streetAddress', 'text', false, 3);
+    expect(area.tag).toBe('textarea');
+    expect(area.attributes['autocomplete']).toBe('street-address');
+    expect(Object.keys(area.attributes)).not.toContain('spellcheck');
   });
 });
 
