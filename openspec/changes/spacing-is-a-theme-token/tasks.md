@@ -87,29 +87,29 @@ list of design.md §4) and with the check against the real thing.
 
 ## 2. The layout vocabulary takes a `Space` [8]
 
-- [ ] 2.1 `EdgeInsets(Space Start, Space Top, Space End, Space Bottom)`, `All(Space)`, `Symmetric(Space,
+- [x] 2.1 `EdgeInsets(Space Start, Space Top, Space End, Space Bottom)`, `All(Space)`, `Symmetric(Space,
       Space)`, `Resolve(SpaceScale) → ResolvedInsets`; `Horizontal` and `Vertical` GO;
       `BoxConstraints.Deflate(ResolvedInsets)`. Verify: RS0016/RS0017 list exactly design.md §4's lines for
       these types; `EdgeInsets.All(12)` and `EdgeInsets.All(Space.S4)` (still a constant here) both compile
-- [ ] 2.2 `FlexNode.Gap`, `RunGap`; `Row`/`Column` constructors and the `UI.Row`/`UI.Column` factories
+- [x] 2.2 `FlexNode.Gap`, `RunGap`; `Row`/`Column` constructors and the `UI.Row`/`UI.Column` factories
       (`Space gap = default`, `Space? runGap = null`); `Grid.Gap`, `RowGap`, its constructor and factory;
       `Spacer.FixedLength`, `Spacer.Fixed(Space)`, `UI.Gap(Space)`; `Positioned`'s four offsets (`Space?`),
       the fractions stay `float?`; `Pinned.Offset`; `Anchored.Gap`; `Sortable.Indent` (`SortPlacement`'s
       algorithms keep taking the resolved `float`). Verify: the solution builds with no source change at any
       call site that passes a number or a `Space.Sn`; `ComponentFactoryTests` (factories mirror their widest
       constructor) green
-- [ ] 2.3 Web lowering, C# and TypeScript twin, of every member in 2.1 and 2.2 through 1.5's writer; every
+- [x] 2.3 Web lowering, C# and TypeScript twin, of every member in 2.1 and 2.2 through 1.5's writer; every
       `.Horizontal` / `.Vertical` read in the lowering replaced by a `calc()` of the two sides where a step
       is in it, or the px where both are literals. Verify: the served-markup pins move BY NOTHING (every value is
       still a literal), the transpiled pins (`EQ_UPDATE_TRANSPILED`) move only where a number crosses a call, which
       writes `Space.fromFloat(16)` for the 16 it was (a conversion passes through only into a twin's construction,
       #2425), and the conformance suite executes both sides green
-- [ ] 2.4 Photon: every read in `MeasureVisitor.*` (28 measured `.Horizontal`/`.Vertical` sites, the gaps,
+- [x] 2.4 Photon: every read in `MeasureVisitor.*` (28 measured `.Horizontal`/`.Vertical` sites, the gaps,
       `InsetsOf`) resolves through 1.7; `PatternPlacement`, `EmitVisitor.Chrome`/`.Containers` and
       `PhotonHost` read the resolved geometry the measure recorded, never an unresolved `Space`. Verify: the
       Photon layout and golden-image suites unchanged
-- [ ] 2.5 Email lowering of the same members. Verify: the email pins unchanged
-- [ ] 2.6 Check against the real thing: `DefaultUIDashboard` in a browser and `PhotonDesktop` on macOS, both
+- [x] 2.5 Email lowering of the same members. Verify: the email pins unchanged
+- [x] 2.6 Check against the real thing: `DefaultUIDashboard` in a browser and `PhotonDesktop` on macOS, both
       pixel-identical to `main` (the README captures' targets compared, not retaken)
 
 ## 3. The component slots and the control ladder take a `Space` [8]
