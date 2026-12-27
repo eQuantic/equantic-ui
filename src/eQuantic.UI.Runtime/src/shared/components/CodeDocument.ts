@@ -131,22 +131,15 @@ export class CodeDocument {
     replace(range: CodeRange, text: string, caret: { v: CodePosition }) {
         let start = this.clamp(range.start);
         let end = this.clamp(range.end);
-        let inserted = CodeDocument.fromText(text);
-        let lines: string[] = ($eq.collections.listCapacity(this._lines.length + inserted.lineCount | 0), []);
-        for (let i = 0; i < start.line; i = i + 1 | 0) $eq.collections.listAdd(lines, this._lines[i]);
-        let head = this._lines[start.line].slice(0, start.column);
-        let tail = this._lines[end.line].slice(end.column);
-        if (inserted.lineCount === 1) {
-            $eq.collections.listAdd(lines, head + inserted.line(0) + tail);
-            caret.v = new CodePosition(start.line, start.column + inserted.line(0).length | 0);
-        } else {
-            $eq.collections.listAdd(lines, head + inserted.line(0));
-            for (let i = 1; i < (inserted.lineCount - 1 | 0); i = i + 1 | 0) $eq.collections.listAdd(lines, inserted.line(i));
-            let last = inserted.line(inserted.lineCount - 1 | 0);
-            $eq.collections.listAdd(lines, last + tail);
-            caret.v = new CodePosition((start.line + inserted.lineCount | 0) - 1 | 0, last.length);
-        }
-        for (let i = end.line + 1 | 0; i < this._lines.length; i = i + 1 | 0) $eq.collections.listAdd(lines, this._lines[i]);
+        let inserted = CodeDocument.fromText(text)._lines;
+        let last = inserted[inserted.length - 1 | 0];
+        caret.v = inserted.length === 1 ? new CodePosition(start.line, start.column + last.length | 0) : new CodePosition((start.line + inserted.length | 0) - 1 | 0, last.length);
+        $eq.collections.listSet(inserted, inserted.length - 1 | 0, last + this._lines[end.line].slice(end.column));
+        $eq.collections.listSet(inserted, 0, this._lines[start.line].slice(0, start.column) + inserted[0]);
+        let lines = $eq.collections.listGetRange(this._lines, 0, this._lines.length);
+        $eq.collections.listSet(lines, start.line, inserted[0]);
+        if (end.line > start.line) $eq.collections.listRemoveRange(lines, start.line + 1 | 0, end.line - start.line | 0);
+        if (inserted.length > 1) $eq.collections.insertRange(lines, start.line + 1 | 0, $eq.collections.listGetRange(inserted, 1, inserted.length - 1 | 0));
         return new CodeDocument(lines);
     }
 
