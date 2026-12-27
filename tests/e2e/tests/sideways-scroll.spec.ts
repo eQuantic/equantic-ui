@@ -220,7 +220,7 @@ test('and a picture that fills it is as wide as the view, and shares take the wi
   await hydration(page);
   // Narrower than the 300 pixels a browser gives a picture or a frame that states no width.
   const seen = await page.evaluate(async () => {
-    const { StatelessComponent, Text, SizeValue, Column, Row, Box, BoxStyle, ScrollView, Flexible, Drawing, WebContent } =
+    const { StatelessComponent, Text, SizeValue, Column, Row, Box, BoxStyle, ScrollView, Flexible, Drawing, WebContent, EdgeInsets, Pressable, Grid, GridTrack } =
       (await import('@equantic/runtime')) as Record<string, any>;
     const part = async (name: string) => (await import(`@equantic/runtime/${name}.js`)) as Record<string, any>;
     const [{ Canvas }, { WebFrame }] = await Promise.all(['canvas-node', 'web-frame-node'].map(part));
@@ -240,6 +240,10 @@ test('and a picture that fills it is as wide as the view, and shares take the wi
       frame: () => new WebFrame(WebContent.document('<p>a</p>'), 'A frame', { height: SizeValue.fixed(40) }),
       'shares that fit': () => shares('one', 'two'),
       'shares that do not': () => shares(long, 'two'),
+      'a canvas in a hugging column': () => into(new Column(0, 'start', 'start', false, null, null, { width: SizeValue.fill }), into(new Column(), canvas())),
+      'a canvas in a card of a row': () => into(new Row(8), ...[1, 2].map(() => new Box(new BoxStyle({ padding: EdgeInsets.all(8) }), canvas()))),
+      'a canvas in a control': () => new Pressable(canvas(), () => {}),
+      'a canvas in a card of a grid': () => into(new Grid([GridTrack.auto]), new Box(new BoxStyle({}), canvas())),
       long: () => line(long),
       two: () => line('two'),
     };
@@ -267,6 +271,9 @@ test('and a picture that fills it is as wide as the view, and shares take the wi
 
   for (const scene of ['canvas', 'a canvas in a box', 'a canvas in a column', 'drawing', 'frame', 'shares that fit'])
     for (const name of [scene, `${scene}, filled`]) expect(seen[name]!.slice(0, 2), name).toEqual([0, 200]);
+  // What is as wide as what it holds has no width to give a picture, which keeps the browser's own there and is seen.
+  for (const scene of ['a canvas in a hugging column', 'a canvas in a card of a row', 'a canvas in a control', 'a canvas in a card of a grid'])
+    for (const name of [scene, `${scene}, filled`]) expect(seen[name]![1], name).toBeGreaterThanOrEqual(200);
   // The row is as wide as the two take on one line, as on Photon, and each has its share of that.
   const both = seen['long']![2]! + seen['two']![2]!;
   expect(both).toBeGreaterThan(250);

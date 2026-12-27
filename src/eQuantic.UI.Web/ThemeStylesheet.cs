@@ -230,9 +230,12 @@ public static class ThemeStylesheet
         // A field's entry breaks a long word as its own box does in every browser already, and a text of one line, which does
         // not wrap, ends in its ellipsis at that bound. One rule for every role's class, in the file every page shares.
         css.AppendLine("[class*=eq-type-] { max-width: 100%; overflow-wrap: break-word; }");
-        // A sideways view's room is as wide as what it holds, and a picture that fills has no width to give it, as on Photon:
-        // the browser's own answer for one, 300 pixels, made a narrower view scroll to nothing (#2938).
-        css.AppendLine($".{WebLoweringVisitor.SidewaysRoom} .{WebLoweringVisitor.FillsWidth} {{ contain: inline-size; }}");
+        // A sideways view's room is as wide as what it holds, and a picture that fills has no width to give it: the browser's own
+        // answer for one, 300 pixels, made a narrower view scroll to nothing (#2938). What is as wide as what it holds inside the
+        // room, a card in a row or a control, has no other width to take from a picture, so there it has the browser's.
+        css.AppendLine($"{AsWideAsWhatItHolds} {{ --eq-fills: initial; }}");
+        css.AppendLine($".{WebLoweringVisitor.SidewaysRoom} {{ --eq-fills: inline-size; }}");
+        css.AppendLine($".{WebLoweringVisitor.FillsWidth} {{ contain: var(--eq-fills, none); }}");
 
         // Type roles (§02) — one class per role; components reference the class, never raw sizes.
         //
@@ -609,6 +612,23 @@ public static class ThemeStylesheet
 
         return css.ToString();
     }
+
+    /// <summary>
+    /// What takes its width from what it holds: an item of a row, of a grid, of a column that does not stretch it or of a stack's
+    /// cell, unless it fills or shares out the line, what says so itself, what is out of the flow and a browser's button. A stack's
+    /// cell is as wide as the stack. At no weight, so what a class says of itself stands. A declaration of one text has always one
+    /// class, by which the rule finds it.
+    /// </summary>
+    private static string AsWideAsWhatItHolds { get; } =
+        $":where({Of("flex-direction:row", "align-items:flex-start", "align-items:center", "align-items:flex-end", "grid-area:1 / 1")}) > "
+        + $":where(:not({Of("width:100%", "min-width:0", "align-self:stretch")})), "
+        + $":where({Of("display:grid")}):not(:where(.{WebLoweringVisitor.SidewaysRoom})) > :where(:not({Of("grid-area:1 / 1")})), "
+        + $":where({Of("width:fit-content", "position:absolute", "position:fixed")}, .eq-overlay, .eq-anchor-panel), "
+        + $":where(button, {Of("align-self:flex-start", "align-self:center", "align-self:flex-end")}):where(:not({Of("width:100%")}))";
+
+    /// <summary>The classes the atomizers name <paramref name="declarations"/> by.</summary>
+    private static string Of(params string[] declarations) =>
+        string.Join(", ", declarations.Select(declaration => $".eq-{StyleAtomizer.Hash(declaration)}"));
 
     /// <summary>
     /// Every place the page decides its mode, in the order the stylesheet writes them, each one later

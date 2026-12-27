@@ -111,7 +111,8 @@ public class ScrollViewRealizerTests
 
         Named(room).Should().Be("eq-own-room");
         Named(room.Children[0]).Should().Be(classes);
-        ThemeStylesheet.Generate(PhotonTheme.Instance).Should().Contain(".eq-own-room .eq-fill-w { contain: inline-size; }");
+        ThemeStylesheet.Generate(PhotonTheme.Instance).Should().Contain(".eq-own-room { --eq-fills: inline-size; }")
+            .And.Contain(".eq-fill-w { contain: var(--eq-fills, none); }");
     }
 
     public static TheoryData<VisualNode, string?> PicturesAndFrames() => new()
