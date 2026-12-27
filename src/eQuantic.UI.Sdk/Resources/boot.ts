@@ -401,10 +401,10 @@ export async function boot(): Promise<void> {
 
       const router = new Router({
         routes: config.routes,
-        onNavigate: (match, url, isCurrent) =>
+        onNavigate: (match, url, isCurrent, drawing) =>
           // The same STRING the hover warmed under, or the click looks in the wrong drawer and
           // fetches a second time — which made a warmed navigation the slower one.
-          navigateToPage(root, match.page, config, isCurrent, url.pathname + url.search, url.hash),
+          navigateToPage(root, match.page, config, isCurrent, drawing, url.pathname + url.search, url.hash),
         // Hover/focus prefetch: warm the page bundle so a click navigates instantly. loadPageModule's
         // dynamic import is cached by the browser, so the later navigation resolves without a round-trip.
         onPrefetch: (match, url) => {
@@ -638,6 +638,7 @@ async function navigateToPage(
   pageName: string,
   config: EqConfig,
   isCurrent?: () => boolean,
+  drawing?: () => void,
   url?: string,
   fragment?: string,
 ): Promise<void> {
@@ -662,6 +663,8 @@ async function navigateToPage(
     const ComponentClass = await bundle;
     const Layout = await layout;
     if (isCurrent && !isCurrent()) return;
+    // Nothing waits from here on: the page this navigation leads to is the one on screen.
+    drawing?.();
     // A page the layout frames is never shown without it: a layout whose module did not arrive is the
     // missing module, as it is on a first load. A document already in the layout keeps the one it holds.
     const unframed = !!ComponentClass && !Layout && framedByLayout(ComponentClass, config)

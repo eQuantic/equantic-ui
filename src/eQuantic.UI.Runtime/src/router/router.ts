@@ -1,7 +1,8 @@
 import { setNavigationHandler } from './navigator';
 import { bookmarkTarget } from '../shared/bookmark-target';
+import type { RouteValues } from '../shared/route-values';
 import { type RouteEntry, type RouteMatch, matchRoute } from './route-table';
-import { setCurrentRouteFrom } from './current-route';
+import { getCurrentRoute, setCurrentRoute, setCurrentRouteFrom } from './current-route';
 
 /**
  * Called when the router activates a route — load the page's bundle and render it into the app root.
@@ -10,11 +11,16 @@ import { setCurrentRouteFrom } from './current-route';
  *
  * `isCurrent()` lets the (async) handler bail out before it renders if a newer navigation has started in
  * the meantime — guarding against a slow load clobbering a more recent one (out-of-order navigations).
+ *
+ * `drawing()` is the handler's to call right before it draws the page: from there the page on screen is this
+ * one, so what it does as it mounts (going to a part of itself, say) is done within it. A handler that never
+ * calls it draws, for the router, when it is done.
  */
 export type NavigateHandler = (
   match: RouteMatch,
   url: URL,
   isCurrent: () => boolean,
+  drawing: () => void,
 ) => void | Promise<void>;
 
 /**
@@ -71,20 +77,16 @@ type ScrollTarget =
   | { x: number; y: number };
 
 /**
- * Where a URL says its page should START. A fragment names a bookmark; anything else is the top.
- * <br>
- * ONE answer for both directions, because both were wrong in the same way. Forward, a link to
- * `/guide#install` rendered the page and scrolled to its top, ignoring the fragment it carried.
- * Backward is worse and is what made `Bookmark` useless on a hydrated page: Chrome fires `popstate`
- * for a same-document fragment navigation, so a `#section` click the router deliberately let the
- * browser handle came back through `dispatch` a quarter-second later, found no saved position on an
- * entry the BROWSER had pushed, and scrolled to the top — undoing the in-page scroll it had just
- * stepped aside for. The click was never prevented and everything the realizer emits was right;
- * the router undid it one tick later.
+ * Where a URL says its page should START. A fragment names a bookmark; anything else is the top. One
+ * answer for both directions: a link to `/guide#install` arrives there, and so does a `popstate` for an
+ * entry the BROWSER pushed, which carries no position of ours.
  */
 function startOf(url: URL, whenMissing: 'top' | 'keep'): ScrollTarget {
   return url.hash.length > 1 ? { hash: url.hash, whenMissing } : 'top';
 }
+
+/** The part of an address that says which PAGE it is: a fragment names a place in it, and changes no page. */
+const pageAddress = (url: URL | Location): string => url.pathname + url.search;
 
 interface HistoryScrollState {
   eqScroll?: { x: number; y: number };
@@ -99,6 +101,10 @@ interface HistoryScrollState {
  * route, or that aren't SPA-eligible (external, `target=_blank`, modified click, `download`,
  * `rel=external`, `data-native`, hash-only), are left to the browser, so server-rendered/non-SPA pages
  * keep working.
+ *
+ * A move WITHIN the page on screen is not a navigation, whichever way it comes: a link to a bookmark, Back
+ * over one, or code that goes to one. The page keeps its instance and what it holds, and only the scroll
+ * follows the address.
  */
 export class Router {
   private readonly routes: readonly RouteEntry[];
@@ -111,6 +117,16 @@ export class Router {
   private started = false;
   /** Monotonic navigation id — the host's handler compares against it to ignore superseded loads. */
   private navToken = 0;
+  /**
+   * The address of the page ON SCREEN. The bar's is another matter: a forward navigation moves it before its
+   * page has loaded, and a traversal before it tells us, so what `location` says never answers whether the
+   * page would change.
+   */
+  private onScreen = '';
+  /** What the page on screen said of itself, held while another one loads: a reader who comes back first keeps it. */
+  private leaving: { route: RouteValues; title: string } | null = null;
+  /** Where the navigation under way scrolls once its page is drawn: a move within the page meanwhile replaces it. */
+  private landing: ScrollTarget = 'top';
   /** Hrefs already handed to the prefetch handler, so repeated hovers don't reload the same bundle. */
   private readonly prefetched = new Set<string>();
   /** Guards consulted before each forward navigation commits. */
@@ -131,6 +147,7 @@ export class Router {
   start(): void {
     if (this.started) return;
     this.started = true;
+    this.onScreen = pageAddress(this.win.location);
     // Programmatic navigation (the C# Navigator seam) routes through THIS router while it runs, so
     // a component that navigates by logic gets the same SPA swap a link click does.
     setNavigationHandler((href) => void this.navigate(href));
@@ -186,8 +203,9 @@ export class Router {
 
   /**
    * Programmatic navigation. A SAME-ORIGIN href that matches a route pushes a History entry and
-   * renders it (SPA); anything else — another origin, or a path no route claims — hands off to a
-   * full browser navigation. Returns whether it was handled in-SPA.
+   * renders it (SPA); one that names a part of the page on screen goes there and keeps the page, as a
+   * link to it does; anything else — another origin, or a path no route claims — hands off to a full
+   * browser navigation. Returns whether it was handled in-SPA.
    */
   async navigate(href: string): Promise<boolean> {
     const url = new URL(href, this.win.location.href);
@@ -200,6 +218,14 @@ export class Router {
     if (url.origin !== this.win.location.origin) {
       this.win.location.assign(href);
       return false;
+    }
+
+    if (url.href.includes('#') && this.staysOnPage(url)) {
+      // The browser's own move, which takes the focus and `:target` along with the scroll, and answers with
+      // the `popstate` a link's click does.
+      this.saveScroll();
+      this.win.location.assign(url.href);
+      return true;
     }
 
     const match = matchRoute(this.routes, url.pathname);
@@ -277,9 +303,24 @@ export class Router {
     return true;
   }
 
-  /** Renders whatever the current URL resolves to (used on `popstate`), restoring its saved scroll. */
+  /** Whether the URL is the page on screen's, with no other page on its way there. */
+  private staysOnPage(url: URL): boolean {
+    const page = pageAddress(url);
+    return page === this.onScreen && page === pageAddress(this.win.location);
+  }
+
+  /**
+   * What `popstate` asks for. The browser fires it for Back and Forward, and for a move to a fragment of the
+   * page as well (a link's, the address bar's), and it has already moved the address: the page it leads to is
+   * compared with the one on screen, and the same one stays.
+   */
   private async dispatch(href: string, state: unknown): Promise<void> {
     const url = new URL(href, this.win.location.href);
+    const saved = (state as HistoryScrollState | null)?.eqScroll;
+    if (this.staysOnPage(url)) {
+      this.stay(saved ?? startOf(url, 'keep'));
+      return;
+    }
     const match = matchRoute(this.routes, url.pathname);
     if (!match) {
       // The URL has ALREADY moved — the browser did that before telling us — so returning here
@@ -295,10 +336,23 @@ export class Router {
     // hash. Only an entry with nothing saved falls through to what the URL asks for — which is the
     // case a FRAGMENT navigation lands in, because the browser pushed that entry rather than
     // commitForward, so it carries no eqScroll of ours.
-    const saved = (state as HistoryScrollState | null)?.eqScroll;
-    // …and on a TRAVERSAL it leaves the page alone, because the document has not changed: jumping
-    // to the top there is the very defect this fixes.
-    await this.activate(match, url, saved ?? startOf(url, 'keep'));
+    await this.activate(match, url, saved ?? startOf(url, 'top'));
+  }
+
+  /**
+   * Keeps the page on screen and moves its scroll. A page still loading for another address is wanted no
+   * more: the reader came back before it was drawn, so its load is let go and the route and the title are
+   * this page's again. Nothing navigated, so the document says nothing (`eq:navigate`).
+   */
+  private stay(scroll: ScrollTarget): void {
+    this.landing = scroll;
+    if (this.leaving) {
+      this.navToken++;
+      setCurrentRoute(this.leaving.route);
+      this.win.document.title = this.leaving.title;
+      this.leaving = null;
+    }
+    this.applyScroll(scroll);
   }
 
   /**
@@ -308,25 +362,36 @@ export class Router {
    */
   private async activate(match: RouteMatch, url: URL, scroll: ScrollTarget): Promise<void> {
     const token = ++this.navToken;
+    const isCurrent = () => token === this.navToken;
+    const drawing = () => {
+      this.leaving = null;
+      this.onScreen = pageAddress(url);
+    };
+    this.landing = scroll;
+    this.leaving ??= { route: getCurrentRoute(), title: this.win.document.title };
     setCurrentRouteFrom(match, url);
     if (match.title) this.win.document.title = match.title;
-    await Promise.resolve(this.onNavigate(match, url, () => token === this.navToken));
-    if (token === this.navToken) this.applyScroll(scroll);
+    await Promise.resolve(this.onNavigate(match, url, isCurrent, drawing));
+    if (!isCurrent()) return;
+    drawing();
+    this.applyScroll(this.landing);
     // The one navigation signal the DOCUMENT carries — the extension point for anything that is
     // not the framework (analytics installers, most obviously: a SPA navigation is a page view no
     // tag manager can see on its own). Fired only for the navigation that WON: a stale token is a
     // navigation that was overtaken mid-flight, and it was never a page view.
-    if (token === this.navToken) {
-      this.win.document.dispatchEvent(
-        new CustomEvent('eq:navigate', {
-          detail: { path: url.pathname, search: url.search, title: this.win.document.title },
-        }),
-      );
-    }
+    this.win.document.dispatchEvent(
+      new CustomEvent('eq:navigate', {
+        detail: { path: url.pathname, search: url.search, title: this.win.document.title },
+      }),
+    );
   }
 
-  /** Stores the current scroll position on the current History entry, for restoration on back/forward. */
+  /**
+   * Stores the current scroll position on the current History entry, for restoration on back/forward. The entry
+   * of a page still loading takes none: what is on screen, and scrolled, is another page.
+   */
   private saveScroll(): void {
+    if (pageAddress(this.win.location) !== this.onScreen) return;
     const state = (this.win.history.state as HistoryScrollState | null) ?? {};
     this.win.history.replaceState(
       { ...state, eqScroll: { x: this.win.scrollX, y: this.win.scrollY } },
@@ -348,7 +413,8 @@ export class Router {
       // exception thrown through a navigation.
       const target = bookmarkTarget(scroll.hash, this.win.document);
       if (target) target.scrollIntoView();
-      else if (scroll.whenMissing === 'top') this.win.scrollTo(0, 0);
+      // `#top` with nothing of that name is the top of the document, as the browser reads it.
+      else if (scroll.whenMissing === 'top' || scroll.hash.toLowerCase() === '#top') this.win.scrollTo(0, 0);
       return;
     }
     this.win.scrollTo(scroll.x, scroll.y);
@@ -364,10 +430,13 @@ export class Router {
     const url = new URL(anchor.href, this.win.location.href);
     if (url.origin !== this.win.location.origin) return; // external
 
-    // Hash-only / same-path link (e.g. "#section", "/here#top" while already on /here): let the browser
-    // do the in-page scroll — re-mounting the page would lose it. Only intercept real path changes.
-    const current = new URL(this.win.location.href);
-    if (url.pathname === current.pathname && url.search === current.search) return;
+    // Hash-only / same-path link (e.g. "#section", "/here#top" while already on /here): the browser moves the
+    // scroll and the focus, and its `popstate` keeps the page (see dispatch). Only intercept real path changes.
+    // Where the reader stands goes on the entry they leave, or Back over the link has nowhere to return them.
+    if (pageAddress(url) === pageAddress(this.win.location)) {
+      this.saveScroll();
+      return;
+    }
 
     const match = matchRoute(this.routes, url.pathname);
     if (!match) return; // unknown route → let the browser navigate (server fallthrough)
