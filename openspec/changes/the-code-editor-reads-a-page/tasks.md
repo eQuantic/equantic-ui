@@ -19,5 +19,5 @@
 ## 4. What it says outside the code
 
 - [x] 4.1 The same tokens under .NET and in the browser, and every wrong version refused
-- [ ] 4.2 The wiki's CodeEditor page in five languages, Upgrading, the ledger
+- [x] 4.2 The wiki's CodeEditor page in five languages, Upgrading, the ledger
 - [ ] 4.3 The served runtime's delta, and the document's when it moves
