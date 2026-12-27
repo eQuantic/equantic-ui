@@ -280,7 +280,7 @@ test('and a picture is seen in every container there: as wide as the view in wha
   await hydration(page);
   const seen = await page.evaluate(async () => {
     const { StatelessComponent, SizeValue, Column, Row, Box, BoxStyle, ScrollView, Flexible, AdaptiveNode, EdgeInsets, MergeSemantics, Pressable, LoopMotion,
-      Grid, GridTrack, Hoverable, InView, Stack, Positioned, Text } = (await import('@equantic/runtime')) as Record<string, any>;
+      Grid, GridTrack, Hoverable, InView, Stack, Positioned, Anchored, Text } = (await import('@equantic/runtime')) as Record<string, any>;
     const part = async (name: string) => (await import(`@equantic/runtime/${name}.js`)) as Record<string, any>;
     const [{ Canvas }, { AnimatedBuilder }] = await Promise.all(['canvas-node', 'animated-builder-node'].map(part));
     const canvas = () => new Canvas(() => {}, undefined, SizeValue.fixed(40));
@@ -336,6 +336,10 @@ test('and a picture is seen in every container there: as wide as the view in wha
         'a grid column beside a label': () => grid([GridTrack.auto, GridTrack.flex(1)], new Text('Beside it', 'bodyM'), canvas()),
         'a cell over a column as wide as what it holds and one that shares': () => grid([GridTrack.auto, GridTrack.flex(1)], Object.assign(canvas(), { gridSpan: 2 })),
         'a place watched for, over the two': () => grid([GridTrack.auto, GridTrack.flex(1)], Object.assign(new InView(canvas(), nothing), { gridSpan: 2 })),
+        'a heading around a box that says the most it may be': () => new MergeSemantics(box({ maxWidth: 160 }), 2),
+        'an open panel': () => new Anchored(new Text('Open', 'bodyM'), canvas(), 'bottomStart', null, 4, true),
+        'what opens a panel, watched for': () => stack(new InView(new Anchored(canvas(), new Text('Panel', 'bodyM')), nothing)),
+        'a stack at the end of a column that stretches': () => column('stretch', Object.assign(into(new Stack(), canvas()), { alignSelf: 'end' })),
         'a run over the two': () => grid([GridTrack.auto, GridTrack.flex(1)], Object.assign(new AnimatedBuilder(1, canvas, null, 0), { gridSpan: 2 })),
       },
       shares: {

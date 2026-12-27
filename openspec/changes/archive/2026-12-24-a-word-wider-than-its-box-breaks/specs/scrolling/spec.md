@@ -14,12 +14,13 @@ What fills has no width of its own to give the content: in a view that fills its
 that fills SHALL be as wide as the view, or as what stands with it where that is wider, and the view SHALL not scroll for it. On
 the web it SHALL be so in a view that does not fill its viewport too, alone in the view and in whatever takes its own width from
 what holds it: a box, a control, a child that a column stretches, a layer of a stack placed by its two edges, a cell of a grid whose
-columns all share or state their width, and a `Flexible` of a row, which takes its share, whatever what stands beside it leaves of
-the row. Anywhere else such a picture SHALL keep on the web the width the browser gives one, so it is seen, and the view SHALL
-scroll to its end: in a card of a row, whether the row stretches it or not, in what a column starts, centres or ends, in a layer
-that hugs, in a scroll view in a row, and in every cell of a grid with an `Auto` column. Photon draws no `WebFrame`, so a frame's
-width is the web's alone to answer. A sideways view with no width but that of what it holds, inside no other, SHALL take none from
-such a picture, on both targets.
+columns all share or state their width, and a column itself, whichever way it places its children. In a row the picture takes, on its
+own as in a `Flexible`, what stands beside it leaves of the view, which is nothing where that fills it. Anywhere else such a picture
+SHALL keep on the web the width the browser gives one, so it is seen, and the view SHALL scroll to its end: in a card of a row,
+whether the row stretches it or not, in a card a column starts, centres or ends, in a layer that hugs, in a scroll view in a row,
+and in every cell of a grid with an `Auto` column. Photon draws no `WebFrame`, so a frame's width is the web's alone to answer. A
+sideways view with no width but that of what it holds SHALL take none from such a picture, on both targets, where it stands in no
+other, and on the web where the other one holds a box that states its least width, which stands without a room.
 
 `Flexible` children of a row
 SHALL make the content as wide as what they hold takes together, and on the web each takes its share of that width.

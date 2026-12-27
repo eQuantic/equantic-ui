@@ -634,7 +634,7 @@ public static class ThemeStylesheet
             + $".{WebLoweringVisitor.PressableAround}, .eq-overlay, .eq-anchor-panel, button";
         var aside = Of("align-self:flex-start", "align-self:center", "align-self:flex-end");
         // A share of a row. A scroller may be squeezed too, and states the most it may be.
-        var share = $"{Of("min-width:0")}:not({Of("max-width:100%")}, {own})";
+        var share = $"{Of("min-width:0")}:not({Of("max-width:100%")})";
         string[] rules =
         [
             $":where({room}) {{ --eq-fills: inline-size; }}",
