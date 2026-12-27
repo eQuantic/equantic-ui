@@ -62,12 +62,14 @@ const MODES: ReadonlySet<string> = new Set<MidpointRounding>([
 ]);
 
 function requireMode(mode: MidpointRounding): void {
-  if (!MODES.has(mode)) {
-    throw exception(
-      'System.ArgumentException',
-      `The value '${String(mode)}' is not valid for this usage of the type MidpointRounding.`,
-    );
-  }
+  if (!MODES.has(mode)) throw notAMode(mode);
+}
+
+function notAMode(mode: MidpointRounding): Error {
+  return exception(
+    'System.ArgumentException',
+    `The value '${String(mode)}' is not valid for this usage of the type MidpointRounding.`,
+  );
 }
 
 /**
@@ -109,10 +111,7 @@ function roundBy(x: number, mode: MidpointRounding, single: boolean): number {
     case 'toPositiveInfinity':
       return Math.ceil(x);
     default:
-      throw exception(
-        'System.ArgumentException',
-        `The value '${String(mode)}' is not valid for this usage of the type MidpointRounding.`,
-      );
+      throw notAMode(mode);
   }
 }
 
