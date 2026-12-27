@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { hydration, limitFor, nextFrames, open } from '../support/pages';
+import { hydration, limitFor, mounted, nextFrames, open } from '../support/pages';
 
 /**
  * A `DataTable` wider than its room scrolls sideways, its headings and its rows together (#2722), as
@@ -112,7 +112,7 @@ interface Mounted {
 async function mount(page: Page, asked: Mounted): Promise<void> {
   await open(page, '/');
   await hydration(page);
-  await page.evaluate(async (asked) => {
+  await mounted(page, async (asked) => {
     const load = (name: string) => import(`@equantic/runtime/${name}.js`);
     const { StatefulComponent, Text, SizeValue, GridTrack, Column, Row, Box, BoxStyle, ScrollView } =
       (await import('@equantic/runtime')) as Record<string, any>;
@@ -188,7 +188,7 @@ test('a table is as tall as its rows, in a taller room and in a shorter one (#27
 test('columns of weights under 1 fill the table beside one held at its least width (#2722)', async ({ page }) => {
   await open(page, '/');
   await hydration(page);
-  await page.evaluate(async () => {
+  await mounted(page, async () => {
     const { StatefulComponent, Text, GridTrack } = (await import('@equantic/runtime')) as Record<string, any>;
     const [{ DataTable }, { DataColumn }, { DataRow }] =
       await Promise.all(['DataTable', 'DataColumn', 'DataRow'].map((name) => import(`@equantic/runtime/${name}.js`)));
@@ -219,7 +219,7 @@ test('a box that fills a sideways view is as wide as the view, or as the least w
   // What Photon answers from one measure (InASidewaysView_ABoxThatFills_IsAsWideAsTheView_OrAsItsLeastWidth), drawn here, and
   // with an item 900 wide under the text (InASidewaysView_WhatRunsPastTheBox_IsScrolledTo_AndLeavesTheTextBesideItWrapped).
   for (const [room, wide, item] of [[400, 400, 0], [200, 300, 0], [400, 400, 900]]) {
-    const drawn = await page.evaluate(async ([room, item]) => {
+    const drawn = await mounted(page, async ([room, item]) => {
       const { StatefulComponent, Text, SizeValue, Box, BoxStyle, Column, ScrollView } = (await import('@equantic/runtime')) as Record<string, any>;
       class Probe extends StatefulComponent {
         build() {
