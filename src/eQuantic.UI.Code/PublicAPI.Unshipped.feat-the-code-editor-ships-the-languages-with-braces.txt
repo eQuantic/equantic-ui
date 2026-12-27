@@ -58,7 +58,7 @@ static eQuantic.UI.Code.CurlyBraceLanguage.IsLineHead(string! line, int index) -
 virtual eQuantic.UI.Code.CurlyBraceLanguage.NestsBlockComments.get -> bool
 virtual eQuantic.UI.Code.CurlyBraceLanguage.DigitSeparator.get -> char
 virtual eQuantic.UI.Code.CurlyBraceLanguage.Tokenize(string! line, int state, System.Collections.Generic.List<eQuantic.UI.Code.CodeToken>! into) -> int
-eQuantic.UI.Code.CurlyBraceLanguage.Scan(string! line, int from, int state, System.Collections.Generic.List<eQuantic.UI.Code.CodeToken>! into) -> (int At, int State)
+eQuantic.UI.Code.CurlyBraceLanguage.Scan(string! line, int from, int state, int depth, System.Collections.Generic.List<eQuantic.UI.Code.CodeToken>! into) -> (int At, int State, int Depth)
 override eQuantic.UI.Code.GoLanguage.Rules.get -> eQuantic.UI.Code.CodeLanguageRules!
 eQuantic.UI.Code.GoLanguage
 eQuantic.UI.Code.GoLanguage.GoLanguage() -> void

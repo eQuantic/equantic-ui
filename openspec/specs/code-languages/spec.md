@@ -97,6 +97,11 @@ one that says no constants SHALL have `true`, `false` and `null`.
 - **WHEN** a line holds any number of `[[` in C, of `#[` in Rust or PHP, of `<<<` in PHP or of `#` in Swift, and none of them closes
 - **THEN** the line is read a fixed number of times, and is not copied at each
 
+#### Scenario: Marks that never close in many tags of PHP
+
+- **WHEN** a line holds any number of `<?=#[?>`
+- **THEN** the line is read a fixed number of times, because what one tag looked for to the end of the line no other one does
+
 #### Scenario: A list of C# at the start of a line
 
 - **WHEN** a line starts with `[new Row(1), rows[0]]` or `[.. rows]`

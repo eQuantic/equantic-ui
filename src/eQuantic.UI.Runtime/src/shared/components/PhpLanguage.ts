@@ -57,6 +57,7 @@ export class PhpLanguage extends CurlyBraceLanguage {
         let outside = (code >= PhpLanguage.stateMarkup && code < CurlyBraceLanguage.stateRawString) || state === CurlyBraceLanguage.stateNormal && PhpLanguage.startsWithATag(line);
         let markup = outside && state !== CurlyBraceLanguage.stateNormal ? code - PhpLanguage.stateMarkup | 0 : state >> PhpLanguage.codeBits;
         let at = 0;
+        let depth = 0;
         while (true) {
             if (outside) {
                 let open = PhpLanguage.openTag(line, at);
@@ -67,7 +68,7 @@ export class PhpLanguage extends CurlyBraceLanguage {
                 CurlyBraceLanguage.add(into, open, at - open | 0, 'attribute');
                 code = CurlyBraceLanguage.stateNormal;
             } else {
-                [at, code] = this.scan(line, at, code, into);
+                [at, code, depth] = this.scan(line, at, code, depth, into);
                 if (at >= line.length) return code | markup << PhpLanguage.codeBits;
                 CurlyBraceLanguage.add(into, at, 2, 'attribute');
                 at = at + 2 | 0;

@@ -27,6 +27,7 @@ public sealed class PhpLanguage : CurlyBraceLanguage
         var outside = code is >= StateMarkup and < StateRawString || (state == StateNormal && StartsWithATag(line));
         var markup = outside && state != StateNormal ? code - StateMarkup : state >> CodeBits;
         var at = 0;
+        var depth = 0;
         while (true)
         {
             if (outside)
@@ -41,7 +42,7 @@ public sealed class PhpLanguage : CurlyBraceLanguage
             }
             else
             {
-                (at, code) = Scan(line, at, code, into);
+                (at, code, depth) = Scan(line, at, code, depth, into);
                 if (at >= line.Length) return code | (markup << CodeBits);
                 Add(into, at, 2, CodeTokenKind.Attribute);
                 at += 2;

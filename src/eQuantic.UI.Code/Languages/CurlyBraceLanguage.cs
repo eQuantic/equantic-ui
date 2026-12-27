@@ -97,29 +97,30 @@ public abstract class CurlyBraceLanguage : ICodeLanguage
     /// <summary>What separates the digits of a long number: <c>1_000</c>, and <c>1'000</c> in C++.</summary>
     protected virtual char DigitSeparator => '_';
 
-    public virtual int Tokenize(string line, int state, List<CodeToken> into) => Scan(line, 0, state, into).State;
+    public virtual int Tokenize(string line, int state, List<CodeToken> into) => Scan(line, 0, state, 0, into).State;
 
     /// <summary>
     /// Reads <paramref name="line"/> from <paramref name="from"/> to its end, or to where it leaves the language
-    /// (<see cref="LeavesAt"/>), and answers where it stopped and the state what follows starts in.
+    /// (<see cref="LeavesAt"/>), and answers where it stopped, the state what follows starts in and the depth the rest of the
+    /// line is read at. <paramref name="depth"/> is 0 at the head of a line, and what the last scan of it answered after that:
+    /// it is <see cref="MostNested"/> once something that opened was looked for to the end of the line and does not close there,
+    /// and nothing else is looked for that far, so a line is read a fixed number of times.
     /// </summary>
-    protected (int At, int State) Scan(string line, int from, int state, List<CodeToken> into)
+    protected (int At, int State, int Depth) Scan(string line, int from, int state, int depth, List<CodeToken> into)
     {
         var i = from;
-        var depth = 0;
-        var attributes = true;
 
         // A construct carried over from the line above owns the head of this line.
         if (CommentDepth(state) > 0)
         {
             (i, var inside) = Comment(line, i, i, CommentDepth(state), into);
-            if (inside != StateNormal) return (i, inside);
+            if (inside != StateNormal) return (i, inside, depth);
         }
         else if (state != StateNormal)
         {
             (var end, depth) = EndOf(line, i, state, depth);
             (i, var inside) = Literal(line, i, end, state, into);
-            if (inside != StateNormal) return (i, inside);
+            if (inside != StateNormal) return (i, inside, depth);
         }
 
         while (i < line.Length)
@@ -128,7 +129,7 @@ public abstract class CurlyBraceLanguage : ICodeLanguage
 
             if (char.IsWhiteSpace(c)) { i++; continue; }
 
-            if (LeavesAt(line, i)) return (i, StateNormal);
+            if (LeavesAt(line, i)) return (i, StateNormal, depth);
 
             // Comments first: everything else could be inside one.
             if (OpensLineComment(line, i))
@@ -141,7 +142,7 @@ public abstract class CurlyBraceLanguage : ICodeLanguage
             if (c == '/' && i + 1 < line.Length && line[i + 1] == '*')
             {
                 (i, var inside) = Comment(line, i, i + 2, 1, into);
-                if (inside != StateNormal) return (i, inside);
+                if (inside != StateNormal) return (i, inside, depth);
                 continue;
             }
 
@@ -149,7 +150,7 @@ public abstract class CurlyBraceLanguage : ICodeLanguage
             {
                 (var end, depth) = EndOf(line, opened.TextStart, opened.State, depth);
                 (i, var inside) = Literal(line, i, end, opened.State, into);
-                if (inside != StateNormal) return (i, inside);
+                if (inside != StateNormal) return (i, inside, depth);
                 continue;
             }
 
@@ -170,10 +171,8 @@ public abstract class CurlyBraceLanguage : ICodeLanguage
                 continue;
             }
 
-            // One that does not close on the line was read to its end, and no other is looked for: a line of them would cost
-            // the square of its length.
-            var attribute = attributes ? AttributeEnd(line, i) : i;
-            if (attribute < 0) attributes = false;
+            var attribute = depth < MostNested ? AttributeEnd(line, i) : i;
+            if (attribute < 0) depth = MostNested;
             if (attribute > i)
             {
                 Add(into, i, attribute - i, CodeTokenKind.Attribute);
@@ -185,7 +184,7 @@ public abstract class CurlyBraceLanguage : ICodeLanguage
             i++;
         }
 
-        return (i, StateNormal);
+        return (i, StateNormal, depth);
     }
 
     /// <summary>Colours the comment that opened at <paramref name="start"/> and is read from <paramref name="from"/>,

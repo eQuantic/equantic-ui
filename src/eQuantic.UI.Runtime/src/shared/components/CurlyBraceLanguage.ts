@@ -138,23 +138,21 @@ export abstract class CurlyBraceLanguage {
     }
 
     tokenize(line: string, state: number, into: CodeToken[]) {
-        return this.scan(line, 0, state, into)[1];
+        return this.scan(line, 0, state, 0, into)[1];
     }
 
-    scan(line: string, from: number, state: number, into: CodeToken[]): [number, number] {
+    scan(line: string, from: number, state: number, depth: number, into: CodeToken[]): [number, number, number] {
         let i = from;
-        let depth = 0;
-        let attributes = true;
         if (CurlyBraceLanguage.commentDepth(state) > 0) {
             let inside: any; 
             [i, inside] = this.comment(line, i, i, CurlyBraceLanguage.commentDepth(state), into);
-            if (inside !== CurlyBraceLanguage.stateNormal) return [i, inside];
+            if (inside !== CurlyBraceLanguage.stateNormal) return [i, inside, depth];
         } else if (state !== CurlyBraceLanguage.stateNormal) {
             let end: any; 
             [end, depth] = this.endOf(line, i, state, depth);
             let inside: any; 
             [i, inside] = this.literal(line, i, end, state, into);
-            if (inside !== CurlyBraceLanguage.stateNormal) return [i, inside];
+            if (inside !== CurlyBraceLanguage.stateNormal) return [i, inside, depth];
         }
         while (i < line.length) {
             let c = line[i];
@@ -162,7 +160,7 @@ export abstract class CurlyBraceLanguage {
                 i = i + 1 | 0;
                 continue;
             }
-            if (this.leavesAt(line, i)) return [i, CurlyBraceLanguage.stateNormal];
+            if (this.leavesAt(line, i)) return [i, CurlyBraceLanguage.stateNormal, depth];
             if (this.opensLineComment(line, i)) {
                 let end = this.lineCommentEnd(line, i);
                 CurlyBraceLanguage.add(into, i, end - i | 0, 'comment');
@@ -172,7 +170,7 @@ export abstract class CurlyBraceLanguage {
             if (c === '/' && (i + 1 | 0) < line.length && line[i + 1 | 0] === '*') {
                 let inside: any; 
                 [i, inside] = this.comment(line, i, i + 2 | 0, 1, into);
-                if (inside !== CurlyBraceLanguage.stateNormal) return [i, inside];
+                if (inside !== CurlyBraceLanguage.stateNormal) return [i, inside, depth];
                 continue;
             }
             let opened: any; 
@@ -181,7 +179,7 @@ export abstract class CurlyBraceLanguage {
                 [end, depth] = this.endOf(line, opened.textStart, opened.state, depth);
                 let inside: any; 
                 [i, inside] = this.literal(line, i, end, opened.state, into);
-                if (inside !== CurlyBraceLanguage.stateNormal) return [i, inside];
+                if (inside !== CurlyBraceLanguage.stateNormal) return [i, inside, depth];
                 continue;
             }
             if ((/^\p{Nd}$/u.test(c))) {
@@ -196,8 +194,8 @@ export abstract class CurlyBraceLanguage {
                 i = word;
                 continue;
             }
-            let attribute = attributes ? this.attributeEnd(line, i) : i;
-            if (attribute < 0) attributes = false;
+            let attribute = depth < CurlyBraceLanguage.mostNested ? this.attributeEnd(line, i) : i;
+            if (attribute < 0) depth = CurlyBraceLanguage.mostNested;
             if (attribute > i) {
                 CurlyBraceLanguage.add(into, i, attribute - i | 0, 'attribute');
                 i = attribute;
@@ -206,7 +204,7 @@ export abstract class CurlyBraceLanguage {
             CurlyBraceLanguage.add(into, i, 1, CurlyBraceLanguage.punctuation.has(c) ? 'punctuation' : 'operator');
             i = i + 1 | 0;
         }
-        return [i, CurlyBraceLanguage.stateNormal];
+        return [i, CurlyBraceLanguage.stateNormal, depth];
     }
 
     comment(line: string, start: number, from: number, depth: number, into: CodeToken[]): [number, number] {
