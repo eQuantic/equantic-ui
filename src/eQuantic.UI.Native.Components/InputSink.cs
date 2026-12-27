@@ -172,6 +172,11 @@ internal readonly struct InputSink(FrameRegions regions, Rect? clip = null, bool
             localNotes));
     }
 
+    /// <summary>Records what turns a point on screen back into the space of the node about to enter
+    /// <paramref name="targets"/>, laid out at <paramref name="local"/>, as each region records its own.</summary>
+    public void NoteTarget(PointerTargets targets, Rect local) =>
+        Note(targets.Entries, targets.Entries.Count, local, local);
+
     /// <summary>
     /// A stop that belongs to no region of its own: a COMPOSITE's (an Adjustable, a Navigable — one
     /// Tab stop with a keyboard of its own) or a LINK's. Every other stop is registered by the
