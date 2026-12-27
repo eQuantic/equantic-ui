@@ -189,6 +189,40 @@ public class ANodeBroughtIntoViewTests
     }
 
     [Fact]
+    public void ABarOverTheWindow_CoversAPageThatStandsBesideOthers()
+    {
+        var row = new GlobalKey();
+        var page = new ScrollView(Lines(Sized(900), Sized(50, row), Sized(900))) { Width = Width, Height = Height };
+        var beside = new ScrollView(Lines(Sized(20))) { Width = Width, Height = Height };
+        var pages = new ScrollView(new Row(gap: 0) { page, beside }, ScrollAxis.Horizontal) { Width = SizeValue.Fill, Height = Height };
+        var host = Mount(Lines(new Pinned(Sized(40)) { Float = true }, pages));
+
+        row.EnsureVisible(ScrollAlignment.Start);
+
+        Landed(host, row).Y.Should().Be(40, "the view around it moves across, and the page is the one that moves down");
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ANodeInView_IsNotCarriedAwayByTheGlideOfAnEarlierAsk(bool animated)
+    {
+        var (far, near) = (new GlobalKey(), new GlobalKey());
+        var host = Mount(Filling(Lines(Sized(100), Sized(40, near), Sized(900), Sized(40, far), Sized(900))), smooth: true);
+        far.EnsureVisible(ScrollAlignment.Start);
+        host.RenderFrame(new DisplayListBuilder(), 16);
+        host.RenderFrame(new DisplayListBuilder(), 32);
+        host.RenderFrame(new DisplayListBuilder(), 34);
+
+        near.EnsureVisible(animated: animated);
+        var stands = Drawn(host.RenderFrame(new DisplayListBuilder(), 35), near).Y;
+        for (var at = 50; at < 1000; at += 16) host.RenderFrame(new DisplayListBuilder(), at);
+
+        stands.Should().BeInRange(1, 99, "the glide had begun, and the node is still whole in the window");
+        Drawn(host.RenderFrame(new DisplayListBuilder(), 1000), near).Y.Should().Be(stands);
+    }
+
+    [Fact]
     public void ANodeATransformDraws_LandsByWhereItIsDrawn()
     {
         var key = new GlobalKey();

@@ -41,10 +41,13 @@ function measure(element: Element, box?: Laid['box'], content?: Laid['content'])
     Object.defineProperty(element, name, { configurable: true, value });
 }
 
+/** Where each view was sent, and the ones sent to where they stood, which ends a glide and moves nothing. */
 let went: { view: Element; to: ScrollToOptions }[] = [];
+let stayed: { view: Element; to: ScrollToOptions }[] = [];
 
 beforeEach(() => {
   went = [];
+  stayed = [];
   document.body.innerHTML = '';
   // A window of 1000 by 600 over a page of 5000.
   measure(document.documentElement, [0, 0, 1000, 600], [1000, 5000]);
@@ -53,7 +56,8 @@ beforeEach(() => {
     value: document.documentElement,
   });
   Element.prototype.scrollTo = function (this: Element, to: ScrollToOptions) {
-    went.push({ view: this, to });
+    const moves = to.top !== this.scrollTop || to.left !== this.scrollLeft;
+    (moves ? went : stayed).push({ view: this, to });
   } as typeof Element.prototype.scrollTo;
   document.documentElement.scrollTop = 0;
 });
@@ -83,6 +87,10 @@ describe('a node brought into view', () => {
 
     ask(seen);
     expect(went).toEqual([]);
+    // Sent to where it stands, so a glide an earlier ask began does not carry the node away.
+    expect(stayed).toEqual([
+      { view: document.documentElement, to: { left: 0, top: 0, behavior: 'instant' } },
+    ]);
     ask(below, 'start');
     expect(went).toEqual([
       { view: document.documentElement, to: { left: 0, top: 900, behavior: 'smooth' } },
@@ -153,6 +161,59 @@ describe('a node brought into view', () => {
 
     ask(key, 'start');
     expect(went.map(({ to }) => to.top)).toEqual([2000 - 40, 140 - 64]);
+  });
+
+  it('lands below the bar over the window where a view fills it, as where the page scrolls', () => {
+    const key = new GlobalKey();
+    measure(document.documentElement, [0, 0, 1000, 600]);
+    const pages = lay(document.body, {
+      style: 'overflow-x: auto; overflow-y: hidden',
+      box: [0, 0, 1000, 600],
+      content: [3000, 600],
+    });
+    const filling = lay(pages, {
+      style: `${SCROLLS_DOWN}; overflow-x: hidden`,
+      box: [0, 0, 1000, 600],
+      content: [1000, 4000],
+    });
+    lay(filling, { style: 'position: fixed; top: 0px', box: [0, 0, 1000, 64], pinned: true });
+    // One of a dialog, which is over the page and covers nothing of it.
+    const dialog = lay(filling, { style: 'position: fixed', box: [0, 0, 1000, 600] });
+    lay(dialog, { style: 'position: fixed; top: 0px', box: [0, 0, 1000, 90], pinned: true });
+    lay(filling, { box: [0, 2000, 1000, 50], key });
+    ask(key, 'start');
+    expect(went).toEqual([{ view: filling, to: { left: 0, top: 1936, behavior: 'smooth' } }]);
+  });
+
+  it('moves a view only along the axis a person can scroll', () => {
+    const key = new GlobalKey();
+    // The row is cut on the right by a view that scrolls down, and the strip under it by one that scrolls along.
+    const list = lay(document.body, {
+      style: `${SCROLLS_DOWN}; overflow-x: hidden`,
+      box: [0, 0, 1000, 600],
+      content: [3000, 4000],
+    });
+    const strip = lay(list, {
+      style: `${SCROLLS_ALONG}; overflow-y: hidden`,
+      box: [0, 1000, 2000, 40],
+      content: [4000, 400],
+    });
+    lay(strip, { box: [2500, 1200, 100, 40], key });
+    ask(key, 'start', 'start');
+    expect(went).toEqual([
+      { view: strip, to: { left: 2000, top: 0, behavior: 'smooth' } },
+      { view: list, to: { left: 0, top: 1040, behavior: 'smooth' } },
+    ]);
+  });
+
+  it('leaves a page cut on one axis where it is on that one', () => {
+    const key = new GlobalKey();
+    document.body.style.overflowX = 'hidden';
+    measure(document.documentElement, [0, 0, 1000, 600], [3000, 5000]);
+    lay(document.body, { box: [1500, 900, 100, 100], key });
+    ask(key, 'start', 'start');
+    document.body.style.overflowX = '';
+    expect(went.map(({ to }) => [to.left, to.top])).toEqual([[0, 900]]);
   });
 
   it('stops at a layer fixed to the window, which no view above it moves', () => {

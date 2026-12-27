@@ -44,7 +44,9 @@ question. The method is the key's, as `RequestFocus` is the `FocusNode`'s: a han
 - **Every view around the node moves, the innermost first**, and each one finds the node where the ones inside it left it. The outer ones
   are asked for the part the inner one shows, since a node taller than its own view is not taller there.
 - **What is pinned covers nothing of it.** The room starts after the headers pinned over the node: the ones before it whose section it is
-  in, each covering its offset plus what it keeps of its extent once it has collapsed. The page's floating header counts for the page.
+  in, each covering its offset plus what it keeps of its extent once it has collapsed. The bar that floats over the window counts for the
+  outermost view that moves down, which is the page's own scroller or a `ScrollView` that fills the window as an app shell's does.
+- **A view moves only the way a person can scroll it.** One that cuts its content across keeps it cut, since nobody could scroll it back.
 - **A node larger than the room**: `Start` shows its start and `End` its end. `Nearest` moves only while there is room left empty.
 - **Start is the reading start**, so it is the right edge of a strip in an Arabic page.
 
@@ -59,6 +61,7 @@ node's edges, the room's, and the alignment. The realizers measure, move, and ca
 
 - **After the next write**, as a `FocusNode`'s ask (#1897). A handler changes the state and asks, in either order, and the node of the new
   state is what it means. With no render on its way there is nothing to wait for, and it goes in the turn that asked.
+- **A later ask ends the glide of an earlier one**, though its node is in view: left to glide, the view would carry it away.
 - **An ask made before the node is in the tree waits for it.** The handler that adds a step asks for a node that no frame has shown.
 - **The later of two asks of one key stands.** Asks of different keys are all answered, in the order they were made.
 - **It follows the focus.** A dialog that closes in the same write gives the focus back first, and a field that takes the keyboard shows its

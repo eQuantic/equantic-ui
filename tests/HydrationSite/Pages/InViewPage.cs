@@ -30,6 +30,7 @@ public sealed class InViewPage : StatefulComponent
             Button("Row", onPressed: () => _row.EnsureVisible(vertical: ScrollAlignment.Start)),
             Button("Row at once", onPressed: () => _row.EnsureVisible(vertical: ScrollAlignment.Start, animated: false)),
             Button("Last", onPressed: () => _last.EnsureVisible()),
+            Button("There and back", onPressed: ThereAndBack),
         ]))) { Float = true },
         Gap(100),
         new Box(new BoxStyle { Height = 30 }, Text("The intro")) { GlobalKey = _intro },
@@ -56,6 +57,13 @@ public sealed class InViewPage : StatefulComponent
     {
         _step.EnsureVisible(vertical: ScrollAlignment.Start);
         SetState(() => _more = true);
+    }
+
+    /// <summary>The last line, and then the intro, which is in view when it is asked for.</summary>
+    private void ThereAndBack()
+    {
+        _last.EnsureVisible();
+        _intro.EnsureVisible();
     }
 
     private static VisualNode Strip(TextDirection direction, GlobalKey key, string name) =>

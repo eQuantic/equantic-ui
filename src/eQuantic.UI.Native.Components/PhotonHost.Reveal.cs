@@ -64,22 +64,33 @@ public sealed partial class PhotonHost
             {
                 own = own with { Y = own.Y + since };
                 var top = room.Y + PinnedHeaders.Over(node, region.Element);
-                // The view that holds every other is the page, which what floats over the window covers.
-                if (next is null) top = MathF.Max(top, PinnedHeaders.FloatingOver(node));
+                // The outermost view that moves down is the page, which what floats over the window covers.
+                if (!MovesDownAround(at, region.Element.Depth)) top = MathF.Max(top, PinnedHeaders.FloatingOver(node));
                 offset += ScrollReveal.Distance(own.Y, own.Y + own.Height, top, room.Y + room.Height, request.Vertical);
             }
 
             offset = Math.Clamp(offset, 0, region.MaxOffset);
-            if (offset != current)
-                moves |= request.Animated
-                    ? _scrolls.GlideTo(region.Element, offset, region.MaxOffset)
-                    : _scrolls.ScrollTo(region.Element, offset, region.MaxOffset);
+            // Sent there though it stands there: an earlier ask's glide would carry the node away.
+            moves |= request.Animated
+                ? _scrolls.GlideTo(region.Element, offset, region.MaxOffset)
+                : _scrolls.ScrollTo(region.Element, offset, region.MaxOffset);
 
             var shift = current - offset;
             box = Shown(region.Axis == ScrollAxis.Horizontal ? own with { X = own.X + shift } : own with { Y = own.Y + shift }, room);
             toScreen = TransformedAt(regions, i)?.Inverse.Invert();
         }
         return moves;
+    }
+
+    /// <summary>Whether a view that scrolls down holds <paramref name="at"/> above <paramref name="depth"/> in the tree.</summary>
+    private bool MovesDownAround(Element at, int depth)
+    {
+        while (Around(_lastFrame!, at, depth) is var (regions, i))
+        {
+            if (regions[i].Axis != ScrollAxis.Horizontal) return true;
+            depth = regions[i].Element.Depth;
+        }
+        return false;
     }
 
     /// <summary>The part of <paramref name="box"/> that <paramref name="room"/> shows, or the edge of the room it stands

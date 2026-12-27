@@ -10,8 +10,8 @@ import { hydration, open } from '../support/pages';
 const BAR = 56;
 const HEADER = 40;
 
-async function visit(page: Page): Promise<void> {
-  await open(page, '/in-view');
+async function visit(page: Page, path = '/in-view'): Promise<void> {
+  await open(page, path);
   await hydration(page);
 }
 
@@ -77,6 +77,25 @@ test('a row goes under its panel\'s header, and the panel into the page', async 
   // The panel is a view the page moves to show the row at its start: the row is under the bar, the panel's header behind it.
   await lands(async () => (await box(page, 'Row 15')).top - (await viewOf(page, 'Row 15')).top, HEADER);
   await lands(async () => (await box(page, 'Row 15')).top, BAR);
+});
+
+test('a node in view stays, though an earlier ask was taking the page away from it', async ({ page }) => {
+  await visit(page);
+  await press(page, 'There and back');
+  await page.waitForTimeout(1500);
+  expect(await pageAt(page)).toBe(0);
+});
+
+test('where a view fills the window, a node goes under the floating bar, and only the way a person can scroll', async ({ page }) => {
+  await visit(page, '/in-view/filled');
+  await press(page, 'Line');
+  await lands(async () => (await box(page, 'The line')).top, BAR);
+
+  await press(page, 'Cut');
+  await lands(async () => (await box(page, 'The cut end')).bottom, page.viewportSize()!.height);
+  const across = await page.getByText('The cut end', { exact: true })
+    .evaluate((said) => said.closest('[data-eq-scroll]')!.scrollLeft);
+  expect(across, 'its view cuts what is past its right edge, and no one could scroll it back').toBe(0);
 });
 
 test('it glides, and goes there at once when the call says so', async ({ page }) => {

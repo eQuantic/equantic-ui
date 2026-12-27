@@ -6,7 +6,7 @@
 it, the innermost first, and the page. Each axis SHALL follow its own `ScrollAlignment`: `Start`, `Center` and `End` put the node there in
 the room, as far as the content can scroll, and `Nearest`, which holds where the call names none, SHALL move the least that shows it and
 nothing when it is in view. A horizontal `Start` is the reading start. A node larger than the room SHALL show its start for `Start` and
-its end for `End`.
+its end for `End`. A view SHALL move only along an axis a person can scroll it on.
 
 #### Scenario: The next step of a form
 
@@ -28,14 +28,24 @@ its end for `End`.
 - **WHEN** the node is hidden by a vertical scroll view that is itself below the window
 - **THEN** both move, and the node is in the window
 
+#### Scenario: A row cut by a view that scrolls down
+
+- **WHEN** the node starts past the right edge of a vertical scroll view, which cuts its content across
+- **THEN** the view does not move across, since nobody could scroll it back
+
 ### Requirement: What is pinned covers nothing of a node brought into view
 
-The room a node is brought into SHALL start after the headers pinned over it: the page's floating header for the page, and in each view
+The room a node is brought into SHALL start after the headers pinned over it: the bar that floats over the window for the outermost view that moves down, the page or a scroll view that fills it, and in each view
 the pinned headers whose section holds the node, at the extent they keep once collapsed.
 
 #### Scenario: Under a floating header
 
 - **WHEN** a page with a floating header 64 high brings a node to its start
+- **THEN** the node's top is 64 below the top of the window
+
+#### Scenario: A scroll view that fills the window
+
+- **WHEN** the same page is held by a scroll view as tall as the window, under the same floating header
 - **THEN** the node's top is 64 below the top of the window
 
 #### Scenario: Under a panel's own header
@@ -61,7 +71,7 @@ SHALL stand, and asks of different keys SHALL be answered in the order they were
 
 ### Requirement: A node brought into view glides, unless motion is reduced
 
-The move SHALL glide, and a person's own scrolling SHALL interrupt it. It SHALL go there at once when the person asked for less motion or the
+The move SHALL glide, and a person's own scrolling or a later ask SHALL interrupt it, one whose node is in view included. It SHALL go there at once when the person asked for less motion or the
 call says `animated: false`.
 
 #### Scenario: Reduced motion
