@@ -184,7 +184,7 @@ export class CodeEditor extends StatefulComponent {
         let bulb = editor.actions.isOffering ? CodeActionView.bulbAt(editor, metrics, view) : null;
         if (!editor.actions.isOpen) this._fromBulb = false;
         let offers = this._offers.build(context, editor, metrics, this._offers.room ?? new SurfaceRoom(view, view), true, false, null, null, (index: number) => this.pick(editor, index), this._fromBulb ? bulb : null);
-        let surface: VisualNode = new CodeSurface(block, editor, { label: this.caption ?? SdkStrings.codeEditor, caretColor: CodeBlock.inkFor(this.inverse, context.theme), onChanged: () => this.setState(() => this.notify(editor)), options: offers[0], optionsOrigin: offers[1], highlightedOption: offers[2], notes: offers[3], onRoomChanged: (room: SurfaceRoom) => this._offers.keep(room, CodeEditor.offers(editor), (change: () => void) => this.setState(change)) });
+        let surface: VisualNode = new CodeSurface(block, editor, { label: this.caption ?? SdkStrings.codeEditor, caretColor: CodeBlock.inkFor(this.inverse, context.theme), onChanged: () => this.setState(() => this.notify(editor)), options: offers[0], optionsOrigin: offers[1], highlightedOption: offers[2], notes: offers[3], onRoomChanged: (room) => this._offers.keep(room, CodeEditor.offers(editor), (change: () => void) => this.setState(change)) });
         let viewport: VisualNode = new ScrollView(surface, 'horizontal', { width: SizeValue.fill, fillViewport: true, onViewportChanged: (viewport) => {
             if (Math.abs(Math.fround(viewport.width - this._viewportWidth)) < 1) return;
             this.setState(() => this._viewportWidth = viewport.width);
