@@ -16,9 +16,9 @@ namespace eQuantic.UI.Web.Tests;
 /// <para>
 /// The seams are DERIVED, never listed: every public constructor parameter and every settable property of a vocabulary
 /// type whose type is the target of such a conversion, the two ways a number reaches a twin, as an argument or in the
-/// config an initializer is written into. Each must name a test in <c>size-seams.spec.ts</c>, which builds the twin as
-/// eqc builds it and holds what it keeps to the value, so a member added tomorrow fails here until the browser's side of
-/// it is proven.
+/// config an initializer is written into. Each must name a test in <c>size-seams.spec.ts</c>, or a line of the table in
+/// <c>distance-seams.spec.ts</c>, which build the twin as eqc builds it and hold what it keeps to the value, so a member
+/// added tomorrow fails here until the browser's side of it is proven.
 /// </para>
 /// </summary>
 public class SizeSeamsTests
@@ -64,15 +64,17 @@ public class SizeSeamsTests
     public void EverySizeSeam_IsProvenToHoldTheValueCSharpMade()
     {
         var targets = PassThroughTargets();
-        targets.Should().Contain([typeof(SizeValue), typeof(TileLength)],
+        targets.Should().Contain([typeof(SizeValue), typeof(TileLength), typeof(Space)],
             "the scan must reach the conversions it exists for, or the check below holds on nothing");
         var seams = Seams(targets).Distinct().Order(StringComparer.Ordinal).ToList();
         seams.Should().Contain(["Canvas(width)", "Canvas.Width"],
             "the scan must reach the seam that went wrong (#2407), or the check below holds on nothing");
 
         var spec = File.ReadAllText(Path.Combine(Runtime, "shared", "size-seams.spec.ts"));
-        var proven = Regex.Matches(spec, @"\bit\('([^']+)'").Select(match => match.Groups[1].Value)
-            .ToHashSet(StringComparer.Ordinal);
+        var distances = File.ReadAllText(Path.Combine(Runtime, "shared", "distance-seams.spec.ts"));
+        var proven = Regex.Matches(spec, @"\bit\('([^']+)'")
+            .Concat(Regex.Matches(distances, @"^  '([^']+)': \(dp\) =>", RegexOptions.Multiline))
+            .Select(match => match.Groups[1].Value).ToHashSet(StringComparer.Ordinal);
 
         // The names are said in the reason as well: a collection's failure names only its first item. Both lists in one
         // run, so a renamed member is read as the case it lost and the case it left.
@@ -80,10 +82,11 @@ public class SizeSeamsTests
         var unproven = seams.Where(seam => !proven.Contains(seam)).ToList();
         unproven.Should().BeEmpty(
             "a number reaches each of {0} as itself: normalize it in the twin, from its constructor and from its "
-            + "config, and prove it with an `it('<seam>')` in src/eQuantic.UI.Runtime/src/shared/size-seams.spec.ts",
+            + "config, and prove it with an `it('<seam>')` in src/eQuantic.UI.Runtime/src/shared/size-seams.spec.ts, or a "
+            + "distance with a line of distance-seams.spec.ts",
             string.Join(", ", unproven));
         var stale = proven.Where(test => !seams.Contains(test)).Order(StringComparer.Ordinal).ToList();
-        stale.Should().BeEmpty("a test in size-seams.spec.ts names a seam the vocabulary no longer has: {0}",
+        stale.Should().BeEmpty("a test in size-seams.spec.ts or distance-seams.spec.ts names a seam the vocabulary no longer has: {0}",
             string.Join(", ", stale));
     }
 }
