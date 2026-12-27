@@ -100,6 +100,42 @@ public class ArgumentGuardConformanceTests
         ConformanceRunner.AssertStatementsSameAsDotNet(Run + statements, Records);
     }
 
+    /// <summary>
+    /// What <c>ActualValue</c>, an <c>object</c>, holds of a value .NET boxes inside the guard (#3051): a <c>float</c> with its
+    /// own digits and its type, an enum's member with its name, a list compared by reference. It was the bare value the browser
+    /// holds, so -0.1f was told as <c>-0.10000000149011612</c>, was no <c>float</c> to a type test, and could not be cast to one.
+    /// </summary>
+    [SkippableTheory]
+    [InlineData("ArgumentOutOfRangeException.ThrowIfNegative(-0.1f, \"v\");")]
+    [InlineData("ArgumentOutOfRangeException.ThrowIfNegativeOrZero(-0.1f, \"v\");")]
+    [InlineData("ArgumentOutOfRangeException.ThrowIfZero(0f, \"v\");")]
+    [InlineData("ArgumentOutOfRangeException.ThrowIfEqual(0.1f, 0.1f, \"v\");")]
+    [InlineData("ArgumentOutOfRangeException.ThrowIfNotEqual(0.1f, 0.2f, \"v\");")]
+    [InlineData("ArgumentOutOfRangeException.ThrowIfGreaterThan(0.2f, 0.1f, \"v\");")]
+    [InlineData("ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(0.1f, 0.1f, \"v\");")]
+    [InlineData("ArgumentOutOfRangeException.ThrowIfLessThan(0.1f, 0.2f, \"v\");")]
+    [InlineData("ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(0.1f, 0.1f, \"v\");")]
+    [InlineData("float? n = 0.1f; ArgumentOutOfRangeException.ThrowIfEqual(n, 0.1f, \"v\");")]
+    [InlineData("float? n = null; ArgumentOutOfRangeException.ThrowIfEqual(n, null, \"v\");")]
+    [InlineData("ArgumentOutOfRangeException.ThrowIfEqual(Tone.Warm, Tone.Warm, \"v\");")]
+    [InlineData("Tone? n = Tone.Cool; ArgumentOutOfRangeException.ThrowIfNotEqual(n, Tone.Warm, \"v\");")]
+    [InlineData("var l = new List<int> { 1 }; ArgumentOutOfRangeException.ThrowIfEqual(l, l, \"v\");")]
+    [InlineData("ArgumentOutOfRangeException.ThrowIfNegative(-0.1, \"v\");")]
+    [InlineData("ArgumentOutOfRangeException.ThrowIfNegative(-3, \"v\");")]
+    public void WhatAGuardRefuses_IsHeldAsTheObjectDotNetHolds(string check)
+    {
+        Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
+        ConformanceRunner.AssertStatementsSameAsDotNet($$"""
+            try { {{check}} return "pass"; }
+            catch (ArgumentOutOfRangeException e)
+            {
+                var held = e.ActualValue;
+                return (held == null ? "null" : held.ToString()) + "|" + (held is float) + "|" + (held is Tone) + "|" + (held is float f ? f + 1f : 0f)
+                    + "|" + Equals(held, 0.1f) + "|" + Equals(held, Tone.Warm) + "|" + Equals(held, new List<int> { 1 });
+            }
+            """, "public enum Tone { Warm, Cool }");
+    }
+
     /// <summary>The values in a guard's message are written in the current culture, as <c>string.Format</c>
     /// writes them: pt-BR's decimal comma, its dates and its infinity.</summary>
     [SkippableTheory]
