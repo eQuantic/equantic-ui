@@ -43,7 +43,7 @@ public class ControlSizeLabelTypeTests
     public void ASegmentsLabel_IsTheLabelRoleResized(SizeVariant size, Density density, float fontSize, float lineHeight)
     {
         var context = new ComponentContext(PhotonTheme.Instance, density: density);
-        var control = new SegmentedControl(["Day", "Week"], 0) { Size = size };
+        var control = new SegmentedControl(["Day", "Week"], 0, size: size);
 
         var label = Walk(control.Build(context)).OfType<Text>().First().StyleOverride!.Value;
 
