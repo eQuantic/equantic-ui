@@ -526,9 +526,10 @@ public class HostHandTests
         [
             "eQuantic.UI.Primitives.BoxStyle._background", "eQuantic.UI.Primitives.BoxStyle._collapsed",
             "eQuantic.UI.Primitives.BoxStyle._border", "eQuantic.UI.Primitives.BoxStyle._shadows",
+            "eQuantic.UI.Primitives.BorderSide._width",
             "eQuantic.UI.Primitives.ContentStyle._iconSize",
             "eQuantic.UI.Primitives.StyleDiff._background", "eQuantic.UI.Primitives.StyleDiff._shadows",
-            "eQuantic.UI.Primitives.VectorShape._hover",
+            "eQuantic.UI.Primitives.ThemeBorderSide._width", "eQuantic.UI.Primitives.VectorShape._hover",
         ]),
         ("the wire writes a token by its legs, and each side reads them back (EqJson)",
         [

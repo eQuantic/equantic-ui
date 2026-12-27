@@ -60,8 +60,8 @@ public class PinnedScrolledRealizerTests
 
         // The side is drawn in the border's slot (#712): the property under the scrolled state, and the list that reads
         // it at rest, where it is blank.
-        var scrolled = css.Split('}').Single(rule => rule.Contains("[data-eq-scrolled]{"));
-        scrolled.Should().Contain("{--eq-border-inset:").And.Contain($"inset 0 -1px 0 0 {Css(TokenCss.Value(Theme.Border))}");
+        var scrolled = css.Split('}').Single(rule => rule.Contains("[data-eq-scrolled]{--eq-border-inset:"));
+        scrolled.Should().Contain($"inset 0 -1px 0 0 {Css(TokenCss.Value(Theme.Border))}");
         css.Should().Contain("var(--eq-border-inset)}").And.Contain("{--eq-border-inset:inset 0 0 0 0 transparent");
         css.Should().NotContain("{border-width:").And.NotContain("{border:");
     }

@@ -33,6 +33,7 @@ import { CodeRename } from "./CodeRename";
 import { CodeRows } from "./CodeRows";
 import { CodeSearch } from "./CodeSearch";
 import { CodeSearchPattern } from "./CodeSearchPattern";
+import { CodeSemanticTokens } from "./CodeSemanticTokens";
 import { CodeShifts } from "./CodeShifts";
 import { CodeSignatureHelpSession } from "./CodeSignatureHelpSession";
 import { CodeSnippet } from "./CodeSnippet";
@@ -43,6 +44,7 @@ import { CodeSnippetStop } from "./CodeSnippetStop";
 import { CodeStep } from "./CodeStep";
 import { CodeSymbols } from "./CodeSymbols";
 import { CodeTextEdit } from "./CodeTextEdit";
+import { FocusNode } from "./FocusNode";
 
 export class CodeEditorController {
     constructor(text: string = '', language: any = null) {
@@ -68,6 +70,7 @@ export class CodeEditorController {
         this.rename = null!;
         this.actions = null!;
         this.formatting = null!;
+        this.semanticTokens = null!;
         this.openRequested = null;
         this.editRequested = null;
         this._view = new Rect();
@@ -93,7 +96,7 @@ export class CodeEditorController {
         this._dragging = false;
         this._linkPress = -1;
         this._revealVersion = 0;
-        this._focusVersion = 0;
+        this.focusNode = new FocusNode();
         this._composition = null;
         this._compositionReplaced = '';
         this._compositionSelection = CodeRange.$zero();
@@ -127,7 +130,9 @@ export class CodeEditorController {
         this.rename = new CodeRename(this);
         this.actions = new CodeActions(this);
         this.formatting = new CodeFormatting(this);
+        this.semanticTokens = new CodeSemanticTokens(this);
         this.folding.check();
+        this.focusNode.changed = $eq.delegates.combine(this.focusNode.changed, $eq.delegates.bound(this, this.keyboardMoved));
     }
 
     _document!: CodeDocument;
@@ -152,6 +157,7 @@ export class CodeEditorController {
     rename!: CodeRename;
     actions!: CodeActions;
     formatting!: CodeFormatting;
+    semanticTokens!: CodeSemanticTokens;
     openRequested!: ((codeLocation: CodeLocation) => void) | null;
     editRequested!: ((value: CodeDocumentEdit[]) => void) | null;
     _view!: Rect;
@@ -177,7 +183,7 @@ export class CodeEditorController {
     _dragging!: boolean;
     _linkPress!: number;
     _revealVersion!: number;
-    _focusVersion!: number;
+    focusNode!: FocusNode;
     _composition!: CodeRange | null;
     _compositionReplaced!: string;
     _compositionSelection!: CodeRange;
@@ -304,10 +310,6 @@ export class CodeEditorController {
 
     get revealVersion(): number {
         return this._revealVersion;
-    }
-
-    get focusVersion(): number {
-        return this._focusVersion;
     }
 
     get reading(): TextReading {
@@ -643,10 +645,6 @@ export class CodeEditorController {
             let width = this.grid.measure == null ? Math.fround(Math.fround(toAdvance - fromAdvance) * this.grid.cell.width) : Math.fround(toAdvance - fromAdvance);
             $eq.collections.listAdd(bands, new Rect(this.xAtAdvance(fromAdvance), this.topOf(line), width, this.grid.cell.height));
         }
-    }
-
-    requestFocus() {
-        return (($old) => (this._focusVersion = $old + 1 | 0, $old))(this._focusVersion);
     }
 
     leaveCode() {
@@ -1051,12 +1049,22 @@ export class CodeEditorController {
         return new CodeRange(ordered.start, caret);
     }
 
-    focusChanged(focused: boolean) {
+    keyboardMoved() {
+        if (!this.focusNode.hasFocus) {
+            this.keyboardLeft();
+            return;
+        }
         this.history.break();
         this.tabMovesFocus = false;
-        this.rename.codeFocusChanged(focused);
-        this.actions.codeFocusChanged(focused);
-        if (focused) return;
+        this.rename.codeFocusChanged(true);
+        this.actions.codeFocusChanged(true);
+    }
+
+    keyboardLeft() {
+        this.history.break();
+        this.tabMovesFocus = false;
+        this.rename.codeFocusChanged(false);
+        this.actions.codeFocusChanged(false);
         this.completion.dismiss();
         this.hover.dismiss();
         this.signatureHelp.dismiss();
@@ -2335,6 +2343,7 @@ export class CodeEditorController {
         let linesInserted = edit.insertedRange.end.line - line | 0;
         let linesRemoved = edit.range.end.line - line | 0;
         this.highlighter.lineChanged(this._document, line, linesInserted, linesRemoved);
+        this.semanticTokens.carry(edit);
         this.widthsChanged(line, linesInserted, linesRemoved);
         this.diagnostics.carry(edit);
     }

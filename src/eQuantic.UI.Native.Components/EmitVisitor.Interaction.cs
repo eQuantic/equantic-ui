@@ -55,11 +55,10 @@ internal sealed partial class EmitVisitor
             Emit(s with { Node = child, Input = s.Input.WithoutFocusStops() });
     }
 
-    // One control of several nodes (#2602) registers the hover region its hover and a press on any part of it are read
-    // from, under what it holds, and draws nothing.
-    private void EmitControl(Control control, EmitState s)
+    // One control of several nodes (#2602) draws nothing and registers nothing: its hover and its press are read from
+    // what a pointer lands on, up through the positions around it (PhotonHost.LandsOn).
+    private void EmitControl(EmitState s)
     {
-        s.Input.Add(new HoverRegion(s.Node.Bounds, control, PositionOf(s.Node)));
         foreach (var child in s.Node)
             Emit(s with { Node = child });
     }

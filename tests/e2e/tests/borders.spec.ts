@@ -55,7 +55,7 @@ for (const [drawn, javaScriptEnabled] of [['as the server wrote it', false], ['h
       if (javaScriptEnabled) expect((await hydration(page)).hydrated).toBe(true);
     }
 
-    test('a focus ring stays under a press that raises the box', async ({ page }) => {
+    test('a focus ring stays under a press that raises the box', async ({ page, browserName }) => {
       await borders(page);
       const control = page.locator('#border-focus-press button');
       await control.scrollIntoViewIfNeeded();
@@ -67,10 +67,11 @@ for (const [drawn, javaScriptEnabled] of [['as the server wrote it', false], ['h
       const face = control.locator('> *').first();
       const shadow = () => face.evaluate((element) => getComputedStyle(element).boxShadow);
       const atRest = await shadow();
-      await page.keyboard.down('Space');
+      // Firefox marks no button active under the space bar, so there the pointer presses the focused control.
+      if (browserName === 'firefox') { await control.hover(); await page.mouse.down(); } else await page.keyboard.down('Space');
       await expect.poll(shadow, 'the press raises it').not.toBe(atRest);
       const pressed = await photograph(page, 'border-focus-press');
-      await page.keyboard.up('Space');
+      if (browserName === 'firefox') await page.mouse.up(); else await page.keyboard.up('Space');
 
       expect(at(pressed, 20, 35), 'pressed too, the ring stays').toBe('0,0,0');
     });
