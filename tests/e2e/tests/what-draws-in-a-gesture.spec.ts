@@ -36,7 +36,7 @@ async function mount(page: Page, scene: Scene): Promise<void> {
       },
       'a dismissed card': () => new v.DragDismiss(box({}, pictured('Drag')), say('dismissed')),
       'a listener': () => new v.Listener(pictured('Hear'),
-        { behavior: 'opaque', onPointerDown: say('down'), onPointerUp: say('up'), onPointerCancel: say('cancelled') }),
+        say('down'), null, say('up'), say('cancelled'), null, null, 'opaque'),
       'a map under a river': () => new v.Column(0, 'start', 'start', false, null, null, {}).with(new v.Drawing(new v.VectorDrawing(0, 0, 300, 200, [
         region('M0 0 H150 V200 H0 Z', 'west'), region('M150 0 H300 V200 H150 Z', 'east'),
         new v.VectorShape('M0 60 L300 60', v.VectorPaint.none, solid(0, 90, 220), 10),

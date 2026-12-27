@@ -35,16 +35,14 @@ public class TableViewportTests
             tally.Built++;
             VisualNode text = new Text($"{row}:{column}", TypeRole.BodyM);
             return pressable ? new Pressable(text, () => tally.Pressed++) : text;
-        })
-        {
-            PinnedRows = 1,
-            PinnedColumns = 1,
-            Request = request,
-            Marks = marks,
-            Height = height,
-            CanRequestFocus = canRequestFocus,
-            OnScrolled = _ => tally.Scrolled++,
-        };
+        },
+            pinnedRows: 1,
+            pinnedColumns: 1,
+            request: request,
+            marks: marks,
+            height: height,
+            canRequestFocus: canRequestFocus,
+            onScrolled: _ => tally.Scrolled++);
 
     private static PhotonHost Host(VisualNode root, float width, float height, Tally tally)
     {
@@ -238,11 +236,9 @@ public class TableViewportTests
         var line = new Row(gap: 0);
         line.Add(new Box(new BoxStyle { Width = SizeValue.Fixed(120), Height = SizeValue.Fixed(20) }));
         line.Add(new TableView(new UniformTableSpans(20, 28), new UniformTableSpans(40, 96),
-            (row, column) => new Text($"{row}:{column}", TypeRole.BodyM))
-        {
-            Width = SizeValue.Fill,
-            Height = SizeValue.Fixed(300),
-        });
+            (row, column) => new Text($"{row}:{column}", TypeRole.BodyM),
+            width: SizeValue.Fill,
+            height: SizeValue.Fixed(300)));
         var host = Host(new ScrollView(line, ScrollAxis.Horizontal), 700, 500, tally);
 
         Region(host).Bounds.X.Should().Be(120);
@@ -425,13 +421,11 @@ public class TableViewportTests
         var tally = new Tally();
         var strip = new Row(gap: 0);
         strip.Add(new TableView(new UniformTableSpans(20, 28), new UniformTableSpans(6, 96),
-            (row, column) => new Text($"{row}:{column}", TypeRole.BodyM))
-        {
-            PinnedRows = 1,
-            PinnedColumns = 1,
-            Width = SizeValue.Fixed(300),
-            Height = SizeValue.Fixed(300),
-        });
+            (row, column) => new Text($"{row}:{column}", TypeRole.BodyM),
+            pinnedRows: 1,
+            pinnedColumns: 1,
+            width: SizeValue.Fixed(300),
+            height: SizeValue.Fixed(300)));
         strip.Add(new Box(new BoxStyle { Width = SizeValue.Fixed(800), Height = SizeValue.Fixed(20) }));
         var content = new Column(gap: 0);
         content.Add(new ScrollView(strip, ScrollAxis.Horizontal));
@@ -465,12 +459,10 @@ public class TableViewportTests
             row == 2 && column == 2
                 ? new Draggable(new Box(new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fill }),
                     onMoved: moved.Add)
-                : new Text($"{row}:{column}", TypeRole.BodyM))
-        {
-            PinnedRows = 1,
-            PinnedColumns = 1,
-            Height = SizeValue.Fixed(300),
-        };
+                : new Text($"{row}:{column}", TypeRole.BodyM),
+            pinnedRows: 1,
+            pinnedColumns: 1,
+            height: SizeValue.Fixed(300));
         var (host, _) = TableInAPage(tally, table);
         var cell = Cells(host).Single(c => c.Cell.Row == 2 && c.Cell.Column == 2).Bounds;
         var top = Region(host).Bounds.Y;
@@ -492,10 +484,8 @@ public class TableViewportTests
             row == 2 && column == 2
                 ? new Draggable(new Box(new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fill }),
                     axis: DragAxis.Horizontal, max: 50, onMoved: moved.Add)
-                : new Text($"{row}:{column}", TypeRole.BodyM))
-        {
-            Height = SizeValue.Fixed(300),
-        };
+                : new Text($"{row}:{column}", TypeRole.BodyM),
+            height: SizeValue.Fixed(300));
         var (host, _) = TableInAPage(tally, table);
         var cell = Cells(host).Single(c => c.Cell.Row == 2 && c.Cell.Column == 2).Bounds;
         var top = Region(host).Bounds.Y;
@@ -632,12 +622,10 @@ public class TableViewportTests
     {
         var tally = new Tally();
         var table = new TableView(new UniformTableSpans(100, 28), new UniformTableSpans(20, 96),
-            (row, column) => new Text($"{row}:{column}", TypeRole.BodyM))
-        {
-            PinnedRows = 1,
-            Width = SizeValue.Fixed(1000),
-            Height = SizeValue.Fixed(300),
-        };
+            (row, column) => new Text($"{row}:{column}", TypeRole.BodyM),
+            pinnedRows: 1,
+            width: SizeValue.Fixed(1000),
+            height: SizeValue.Fixed(300));
         var host = Host(table, 600, 400, tally);
 
         var region = Region(host);
@@ -813,10 +801,8 @@ public class TableViewportTests
                 if (row >= rows) throw new InvalidOperationException($"row {row} asked of a grid of {rows}");
                 tally.Built++;
                 return new Text($"{row}:{column}", TypeRole.BodyM);
-            })
-            {
-                PinnedRows = 1,
-            };
+            },
+                pinnedRows: 1);
         }
     }
 
@@ -855,11 +841,9 @@ public class TableViewportTests
                     throw new InvalidOperationException($"cell {row}:{column} asked of a grid of {rows.Count} by {columns.Count}");
                 tally.Built++;
                 return new Text($"{row}:{column}", TypeRole.BodyM);
-            })
-            {
-                PinnedRows = 1,
-                PinnedColumns = 1,
-            };
+            },
+                pinnedRows: 1,
+                pinnedColumns: 1);
         }
     }
 

@@ -90,14 +90,14 @@ public class SliderHandoffFidelityTests
     public void TheGrooveDoesNotTakeTheVariantsColour()
     {
         var theme = Context.Theme;
-        var bars = Boxes(new Slider(0.5f, _ => { }) { Variant = Variant.Destructive })
+        var bars = Boxes(new Slider(0.5f, _ => { }, variant: Variant.Destructive))
             .Where(style => style.Height.Value == 4 && style.Background is not null)
             .ToArray();
 
         bars[0].Background.Should().Be(Brush.Solid(theme.Colors(Variant.Destructive).Base));
         bars[1].Background.Should().Be(Brush.Solid(theme.SurfaceSubtle));
 
-        Boxes(new Slider(0.5f, _ => { }) { Variant = Variant.Destructive })
+        Boxes(new Slider(0.5f, _ => { }, variant: Variant.Destructive))
             .Single(style => style.Elevation == 2 && style.BorderWidth > 0)
             .BorderColor.Should().Be(theme.Border, "nor does the knob's hairline");
     }
@@ -110,7 +110,7 @@ public class SliderHandoffFidelityTests
     public void ADisabledSliderStillReadsAsAValue()
     {
         var theme = Context.Theme;
-        var bars = Boxes(new Slider(0.5f, _ => { }) { Disabled = true })
+        var bars = Boxes(new Slider(0.5f, _ => { }, disabled: true))
             .Where(style => style.Height.Value == 4 && style.Background is not null)
             .ToArray();
 

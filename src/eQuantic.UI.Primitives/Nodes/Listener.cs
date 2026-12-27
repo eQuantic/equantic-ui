@@ -22,32 +22,44 @@ public sealed class Listener : SingleChildNode
 {
     public override string NodeKind => "listener";
 
-    public Listener(VisualNode child)
+    public Listener(VisualNode child, Action<PointerEvent>? onPointerDown = null,
+        Action<PointerEvent>? onPointerMove = null, Action<PointerEvent>? onPointerUp = null,
+        Action<PointerEvent>? onPointerCancel = null, Action<PointerEvent>? onPointerHover = null,
+        Action<PointerEvent>? onPointerScroll = null, HitTestBehavior behavior = HitTestBehavior.DeferToChild,
+        bool holdsPointer = false)
         : base(child)
     {
+        OnPointerDown = onPointerDown;
+        OnPointerMove = onPointerMove;
+        OnPointerUp = onPointerUp;
+        OnPointerCancel = onPointerCancel;
+        OnPointerHover = onPointerHover;
+        OnPointerScroll = onPointerScroll;
+        Behavior = behavior;
+        HoldsPointer = holdsPointer;
     }
 
     /// <summary>A button went down, or a finger or a pen touched, over the listener.</summary>
-    public Action<PointerEvent>? OnPointerDown { get; init; }
+    public Action<PointerEvent>? OnPointerDown { get; }
 
     /// <summary>A pointer that went down on the listener moved, wherever it is now.</summary>
-    public Action<PointerEvent>? OnPointerMove { get; init; }
+    public Action<PointerEvent>? OnPointerMove { get; }
 
     /// <summary>A pointer that went down on the listener lifted, wherever it is now.</summary>
-    public Action<PointerEvent>? OnPointerUp { get; init; }
+    public Action<PointerEvent>? OnPointerUp { get; }
 
     /// <summary>The system took away a pointer that went down on the listener: nothing it was doing lands.</summary>
-    public Action<PointerEvent>? OnPointerCancel { get; init; }
+    public Action<PointerEvent>? OnPointerCancel { get; }
 
     /// <summary>A mouse or a pen moved over the listener with nothing pressed. A finger never hovers.</summary>
-    public Action<PointerEvent>? OnPointerHover { get; init; }
+    public Action<PointerEvent>? OnPointerHover { get; }
 
     /// <summary>A wheel or a trackpad scrolled over the listener, by <see cref="PointerEvent.ScrollDelta"/>.</summary>
-    public Action<PointerEvent>? OnPointerScroll { get; init; }
+    public Action<PointerEvent>? OnPointerScroll { get; }
 
     /// <summary>Where the listener hears a pointer: only where its child is hit (the default), anywhere in its
     /// box hiding the listeners behind it, or anywhere in its box letting them hear too.</summary>
-    public HitTestBehavior Behavior { get; init; } = HitTestBehavior.DeferToChild;
+    public HitTestBehavior Behavior { get; }
 
     /// <summary>
     /// Whether a drag that went down on the listener holds the pointer (#1664), so it never stops at the screen's edge:
@@ -62,7 +74,7 @@ public sealed class Listener : SingleChildNode
     /// the drag unheld, with its deltas.
     /// </para>
     /// </summary>
-    public bool HoldsPointer { get; init; }
+    public bool HoldsPointer { get; }
 
     public sealed override TResult Accept<TState, TResult>(
         IVisualNodeVisitor<TState, TResult> visitor, TState state) => visitor.Visit(this, state);

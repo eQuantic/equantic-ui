@@ -1,0 +1,105 @@
+#nullable enable
+*REMOVED*eQuantic.UI.Primitives.Group.Group(eQuantic.UI.Primitives.VisualNode! child) -> void
+*REMOVED*eQuantic.UI.Primitives.Group.Label.init -> void
+*REMOVED*eQuantic.UI.Primitives.Listener.Behavior.init -> void
+*REMOVED*eQuantic.UI.Primitives.Listener.HoldsPointer.init -> void
+*REMOVED*eQuantic.UI.Primitives.Listener.Listener(eQuantic.UI.Primitives.VisualNode! child) -> void
+*REMOVED*eQuantic.UI.Primitives.Listener.OnPointerCancel.init -> void
+*REMOVED*eQuantic.UI.Primitives.Listener.OnPointerDown.init -> void
+*REMOVED*eQuantic.UI.Primitives.Listener.OnPointerHover.init -> void
+*REMOVED*eQuantic.UI.Primitives.Listener.OnPointerMove.init -> void
+*REMOVED*eQuantic.UI.Primitives.Listener.OnPointerScroll.init -> void
+*REMOVED*eQuantic.UI.Primitives.Listener.OnPointerUp.init -> void
+*REMOVED*eQuantic.UI.Primitives.LiveRegion.Label.init -> void
+*REMOVED*eQuantic.UI.Primitives.LiveRegion.LiveRegion(eQuantic.UI.Primitives.VisualNode! child) -> void
+*REMOVED*eQuantic.UI.Primitives.LiveRegion.Urgency.init -> void
+*REMOVED*eQuantic.UI.Primitives.Progress.Label.init -> void
+*REMOVED*eQuantic.UI.Primitives.Progress.Progress(eQuantic.UI.Primitives.VisualNode! child) -> void
+*REMOVED*eQuantic.UI.Primitives.Progress.Value.init -> void
+*REMOVED*eQuantic.UI.Primitives.Progress.ValueText.init -> void
+*REMOVED*eQuantic.UI.Primitives.RawGestureDetector.Behavior.init -> void
+*REMOVED*eQuantic.UI.Primitives.RawGestureDetector.Gestures.init -> void
+*REMOVED*eQuantic.UI.Primitives.RawGestureDetector.RawGestureDetector(eQuantic.UI.Primitives.VisualNode! child, System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.GestureRecognizerFactory!>! gestures) -> void
+*REMOVED*eQuantic.UI.Primitives.Semantics.Label.init -> void
+*REMOVED*eQuantic.UI.Primitives.Semantics.Semantics(eQuantic.UI.Primitives.VisualNode! child) -> void
+*REMOVED*eQuantic.UI.Primitives.Sortable.Accepts.init -> void
+*REMOVED*eQuantic.UI.Primitives.Sortable.Announcements.init -> void
+*REMOVED*eQuantic.UI.Primitives.Sortable.Axis.init -> void
+*REMOVED*eQuantic.UI.Primitives.Sortable.Enabled.init -> void
+*REMOVED*eQuantic.UI.Primitives.Sortable.Group.init -> void
+*REMOVED*eQuantic.UI.Primitives.Sortable.Id.init -> void
+*REMOVED*eQuantic.UI.Primitives.Sortable.Indent.init -> void
+*REMOVED*eQuantic.UI.Primitives.Sortable.Label.init -> void
+*REMOVED*eQuantic.UI.Primitives.Sortable.Nests.init -> void
+*REMOVED*eQuantic.UI.Primitives.Sortable.OnDropped.init -> void
+*REMOVED*eQuantic.UI.Primitives.Sortable.OnHovered.init -> void
+*REMOVED*eQuantic.UI.Primitives.Sortable.Sortable(eQuantic.UI.Primitives.VisualNode! child, string! id, System.Action<eQuantic.UI.Primitives.SortDrop!>! onDropped, eQuantic.UI.Primitives.SortAnnouncements? announcements = null, eQuantic.UI.Primitives.SortableTheme? style = null) -> void
+*REMOVED*eQuantic.UI.Primitives.Sortable.Style.init -> void
+*REMOVED*eQuantic.UI.Primitives.SortableItem.Depth.init -> void
+*REMOVED*eQuantic.UI.Primitives.SortableItem.Enabled.init -> void
+*REMOVED*eQuantic.UI.Primitives.SortableItem.Id.init -> void
+*REMOVED*eQuantic.UI.Primitives.SortableItem.Name.init -> void
+*REMOVED*eQuantic.UI.Primitives.SortableItem.SortableItem(eQuantic.UI.Primitives.VisualNode! child, string! id) -> void
+*REMOVED*eQuantic.UI.Primitives.TableViewport.CanRequestFocus.init -> void
+*REMOVED*eQuantic.UI.Primitives.TableViewport.Height.init -> void
+*REMOVED*eQuantic.UI.Primitives.TableViewport.Label.init -> void
+*REMOVED*eQuantic.UI.Primitives.TableViewport.OnScrolled.init -> void
+*REMOVED*eQuantic.UI.Primitives.TableViewport.OnViewportChanged.init -> void
+*REMOVED*eQuantic.UI.Primitives.TableViewport.PinnedColumns.init -> void
+*REMOVED*eQuantic.UI.Primitives.TableViewport.PinnedRows.init -> void
+*REMOVED*eQuantic.UI.Primitives.TableViewport.Request.init -> void
+*REMOVED*eQuantic.UI.Primitives.TableViewport.Role.init -> void
+*REMOVED*eQuantic.UI.Primitives.TableViewport.TableViewport(eQuantic.UI.Primitives.TableSpans! rows, eQuantic.UI.Primitives.TableSpans! columns, eQuantic.UI.Primitives.ITableScrollModel! scroll) -> void
+*REMOVED*eQuantic.UI.Primitives.TableViewport.Width.init -> void
+*REMOVED*eQuantic.UI.Primitives.CameraPreview.CameraPreview(eQuantic.UI.Primitives.ICameraSession? session, float width, float height) -> void
+*REMOVED*eQuantic.UI.Primitives.CameraPreview.CornerRadius.init -> void
+*REMOVED*eQuantic.UI.Primitives.CameraPreview.Label.init -> void
+*REMOVED*eQuantic.UI.Primitives.Canvas.Canvas(System.Action<eQuantic.UI.Primitives.ICanvasPainter!>! draw, eQuantic.UI.Primitives.SizeValue width = default(eQuantic.UI.Primitives.SizeValue), eQuantic.UI.Primitives.SizeValue height = default(eQuantic.UI.Primitives.SizeValue)) -> void
+*REMOVED*eQuantic.UI.Primitives.Canvas.Height.init -> void
+*REMOVED*eQuantic.UI.Primitives.Canvas.Label.init -> void
+*REMOVED*eQuantic.UI.Primitives.Canvas.OnPointerCancel.init -> void
+*REMOVED*eQuantic.UI.Primitives.Canvas.OnPointerDown.init -> void
+*REMOVED*eQuantic.UI.Primitives.Canvas.OnPointerLeave.init -> void
+*REMOVED*eQuantic.UI.Primitives.Canvas.OnPointerMove.init -> void
+*REMOVED*eQuantic.UI.Primitives.Canvas.OnPointerUp.init -> void
+*REMOVED*eQuantic.UI.Primitives.Canvas.Width.init -> void
+*REMOVED*eQuantic.UI.Primitives.ContextTarget.ContextTarget(eQuantic.UI.Primitives.VisualNode! child, System.Action<eQuantic.UI.Primitives.ContextRequest!>! onRequested) -> void
+*REMOVED*eQuantic.UI.Primitives.ContextTarget.Enabled.init -> void
+*REMOVED*eQuantic.UI.Primitives.ContextTarget.OnRequested.init -> void
+*REMOVED*eQuantic.UI.Primitives.DragItem.DragItem(eQuantic.UI.Primitives.VisualNode! child, string! id) -> void
+*REMOVED*eQuantic.UI.Primitives.DragItem.Enabled.init -> void
+*REMOVED*eQuantic.UI.Primitives.DragItem.Id.init -> void
+*REMOVED*eQuantic.UI.Primitives.DragItem.Name.init -> void
+*REMOVED*eQuantic.UI.Primitives.DropTarget.DropTarget(eQuantic.UI.Primitives.VisualNode! child, System.Action<System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.PickedFile!>!>! onDropped) -> void
+*REMOVED*eQuantic.UI.Primitives.DropTarget.Enabled.init -> void
+*REMOVED*eQuantic.UI.Primitives.DropTarget.OnDragOverChanged.init -> void
+*REMOVED*eQuantic.UI.Primitives.DropTarget.OnDropped.init -> void
+*REMOVED*eQuantic.UI.Primitives.DropZone.Accepts.init -> void
+*REMOVED*eQuantic.UI.Primitives.DropZone.Announcements.init -> void
+*REMOVED*eQuantic.UI.Primitives.DropZone.Describes.init -> void
+*REMOVED*eQuantic.UI.Primitives.DropZone.DropZone(eQuantic.UI.Primitives.VisualNode! child, string! id, System.Action<eQuantic.UI.Primitives.ZoneDrop!>! onDropped, eQuantic.UI.Primitives.ZoneAnnouncements? announcements = null) -> void
+*REMOVED*eQuantic.UI.Primitives.DropZone.Enabled.init -> void
+*REMOVED*eQuantic.UI.Primitives.DropZone.Group.init -> void
+*REMOVED*eQuantic.UI.Primitives.DropZone.Id.init -> void
+*REMOVED*eQuantic.UI.Primitives.DropZone.Label.init -> void
+*REMOVED*eQuantic.UI.Primitives.DropZone.OnDropped.init -> void
+*REMOVED*eQuantic.UI.Primitives.DropZone.OnHovered.init -> void
+*REMOVED*eQuantic.UI.Primitives.DropZone.Step.init -> void
+*REMOVED*eQuantic.UI.Primitives.ExcludeSemantics.ExcludeSemantics(eQuantic.UI.Primitives.VisualNode! child) -> void
+*REMOVED*eQuantic.UI.Primitives.ExcludeSemantics.Excluding.init -> void
+eQuantic.UI.Primitives.CameraPreview.CameraPreview(eQuantic.UI.Primitives.ICameraSession? session, float width, float height, eQuantic.UI.Primitives.CornerRadii cornerRadius = default(eQuantic.UI.Primitives.CornerRadii), string! label = "") -> void
+eQuantic.UI.Primitives.Canvas.Canvas(System.Action<eQuantic.UI.Primitives.ICanvasPainter!>! draw, eQuantic.UI.Primitives.SizeValue width = default(eQuantic.UI.Primitives.SizeValue), eQuantic.UI.Primitives.SizeValue height = default(eQuantic.UI.Primitives.SizeValue), System.Action<eQuantic.UI.Primitives.CanvasPointer>? onPointerDown = null, System.Action<eQuantic.UI.Primitives.CanvasPointer>? onPointerMove = null, System.Action<eQuantic.UI.Primitives.CanvasPointer>? onPointerUp = null, System.Action? onPointerLeave = null, System.Action? onPointerCancel = null, string? label = null) -> void
+eQuantic.UI.Primitives.ContextTarget.ContextTarget(eQuantic.UI.Primitives.VisualNode! child, System.Action<eQuantic.UI.Primitives.ContextRequest!>! onRequested, bool enabled = true) -> void
+eQuantic.UI.Primitives.DragItem.DragItem(eQuantic.UI.Primitives.VisualNode! child, string! id, bool enabled = true, string! name = "") -> void
+eQuantic.UI.Primitives.DropTarget.DropTarget(eQuantic.UI.Primitives.VisualNode! child, System.Action<System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.PickedFile!>!>! onDropped, System.Action<bool>? onDragOverChanged = null, bool enabled = true) -> void
+eQuantic.UI.Primitives.DropZone.DropZone(eQuantic.UI.Primitives.VisualNode! child, string! id, System.Action<eQuantic.UI.Primitives.ZoneDrop!>! onDropped, eQuantic.UI.Primitives.ZoneAnnouncements? announcements = null, string! group = "", eQuantic.UI.Primitives.Size step = default(eQuantic.UI.Primitives.Size), System.Action<eQuantic.UI.Primitives.ZoneDrop?>? onHovered = null, System.Func<eQuantic.UI.Primitives.ZoneDrop!, bool>? accepts = null, System.Func<eQuantic.UI.Primitives.ZoneDrop!, string!>? describes = null, bool enabled = true, string! label = "") -> void
+eQuantic.UI.Primitives.ExcludeSemantics.ExcludeSemantics(eQuantic.UI.Primitives.VisualNode! child, bool excluding = true) -> void
+eQuantic.UI.Primitives.Group.Group(eQuantic.UI.Primitives.VisualNode! child, string! label = "") -> void
+eQuantic.UI.Primitives.Listener.Listener(eQuantic.UI.Primitives.VisualNode! child, System.Action<eQuantic.UI.Primitives.PointerEvent!>? onPointerDown = null, System.Action<eQuantic.UI.Primitives.PointerEvent!>? onPointerMove = null, System.Action<eQuantic.UI.Primitives.PointerEvent!>? onPointerUp = null, System.Action<eQuantic.UI.Primitives.PointerEvent!>? onPointerCancel = null, System.Action<eQuantic.UI.Primitives.PointerEvent!>? onPointerHover = null, System.Action<eQuantic.UI.Primitives.PointerEvent!>? onPointerScroll = null, eQuantic.UI.Primitives.HitTestBehavior behavior = eQuantic.UI.Primitives.HitTestBehavior.DeferToChild, bool holdsPointer = false) -> void
+eQuantic.UI.Primitives.LiveRegion.LiveRegion(eQuantic.UI.Primitives.VisualNode! child, eQuantic.UI.Primitives.LiveRegionUrgency urgency = eQuantic.UI.Primitives.LiveRegionUrgency.Polite, string! label = "") -> void
+eQuantic.UI.Primitives.Progress.Progress(eQuantic.UI.Primitives.VisualNode! child, string! label = "", eQuantic.UI.Primitives.RangeValue? value = null, string? valueText = null) -> void
+eQuantic.UI.Primitives.RawGestureDetector.RawGestureDetector(eQuantic.UI.Primitives.VisualNode! child, System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.GestureRecognizerFactory!>! gestures, eQuantic.UI.Primitives.HitTestBehavior behavior = eQuantic.UI.Primitives.HitTestBehavior.DeferToChild) -> void
+eQuantic.UI.Primitives.Semantics.Semantics(eQuantic.UI.Primitives.VisualNode! child, string! label = "") -> void
+eQuantic.UI.Primitives.Sortable.Sortable(eQuantic.UI.Primitives.VisualNode! child, string! id, System.Action<eQuantic.UI.Primitives.SortDrop!>! onDropped, eQuantic.UI.Primitives.SortAnnouncements? announcements = null, eQuantic.UI.Primitives.SortableTheme? style = null, string! group = "", eQuantic.UI.Primitives.DragAxis axis = eQuantic.UI.Primitives.DragAxis.Vertical, bool nests = false, System.Action<eQuantic.UI.Primitives.SortDrop?>? onHovered = null, System.Func<eQuantic.UI.Primitives.SortDrop!, bool>? accepts = null, bool enabled = true, string! label = "", float indent = 0) -> void
+eQuantic.UI.Primitives.SortableItem.SortableItem(eQuantic.UI.Primitives.VisualNode! child, string! id, bool enabled = true, string! name = "", int depth = 0) -> void
+eQuantic.UI.Primitives.TableViewport.TableViewport(eQuantic.UI.Primitives.TableSpans! rows, eQuantic.UI.Primitives.TableSpans! columns, eQuantic.UI.Primitives.ITableScrollModel! scroll, int pinnedRows = 0, int pinnedColumns = 0, eQuantic.UI.Primitives.SizeValue width = default(eQuantic.UI.Primitives.SizeValue), eQuantic.UI.Primitives.SizeValue height = default(eQuantic.UI.Primitives.SizeValue), eQuantic.UI.Primitives.TableScrollRequest? request = null, System.Action<eQuantic.UI.Primitives.TableOffset>? onScrolled = null, System.Action<eQuantic.UI.Primitives.Size>? onViewportChanged = null, string? label = null, bool canRequestFocus = true, eQuantic.UI.Primitives.TableRole role = eQuantic.UI.Primitives.TableRole.Group) -> void

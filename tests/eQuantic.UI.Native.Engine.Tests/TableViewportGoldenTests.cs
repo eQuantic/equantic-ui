@@ -41,13 +41,11 @@ public class TableViewportGoldenTests
                 BorderWidth = 0.5f,
                 Padding = new EdgeInsets(0, 6, 0, 6),
             }, new Text(label, TypeRole.Caption, maxLines: 1));
-        })
-        {
-            PinnedRows = 1,
-            PinnedColumns = 1,
-            Marks = [outline],
-            Request = new TableScrollRequest(1) { Offset = new TableOffset(40, 42) },
-        };
+        },
+            pinnedRows: 1,
+            pinnedColumns: 1,
+            marks: [outline],
+            request: new TableScrollRequest(1) { Offset = new TableOffset(40, 42) });
         var host = new PhotonHost(table, PhotonTheme.Instance, TestSettings.In(mode) with { ReducedMotion = true }, 460, 260)
         {
             SmoothScroll = false,

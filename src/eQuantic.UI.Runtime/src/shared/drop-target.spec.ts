@@ -22,7 +22,7 @@ describe('DropTarget lowering (C# cross-pin)', () => {
 
   it('says it is off when disabled', () => {
     const node = lowerVisualNode(
-      new DropTarget(box(), () => {}, { enabled: false }) as unknown as VisualNodeValue,
+      new DropTarget(box(), () => {}, null, false) as unknown as VisualNodeValue,
       ctx,
     );
 

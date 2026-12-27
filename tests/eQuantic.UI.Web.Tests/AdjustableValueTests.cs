@@ -41,7 +41,7 @@ public class AdjustableValueTests
     [Fact]
     public void ASliderStatesItsValueAndTheRangeItMovesOver()
     {
-        var host = Host(new Slider(0.4f, _ => { }) { Label = "Brightness" }, "slider");
+        var host = Host(new Slider(0.4f, _ => { }, label: "Brightness"), "slider");
 
         host.Attributes["aria-valuenow"].Should().Be("0.4");
         host.Attributes["aria-valuemin"].Should().Be("0");
@@ -56,7 +56,7 @@ public class AdjustableValueTests
     [Fact]
     public void TheRangeIsTheOneTheCallerSet()
     {
-        var host = Host(new Slider(400, _ => { }) { Min = 100, Max = 900 }, "slider");
+        var host = Host(new Slider(400, _ => { }, min: 100, max: 900), "slider");
 
         host.Attributes["aria-valuenow"].Should().Be("400");
         host.Attributes["aria-valuemin"].Should().Be("100");
@@ -76,7 +76,7 @@ public class AdjustableValueTests
     [InlineData(7f, "7")]
     public void TheAnnouncedValueIsTheOneTheThumbIsDrawnFrom(float value, string announced)
     {
-        var host = Host(new Slider(value, _ => { }) { Min = 0, Max = 10 }, "slider");
+        var host = Host(new Slider(value, _ => { }, min: 0, max: 10), "slider");
 
         host.Attributes["aria-valuenow"].Should().Be(announced);
     }
@@ -89,7 +89,7 @@ public class AdjustableValueTests
     public void WordsReplaceTheNumberWhenTheCallerGivesThem()
     {
         var host = Host(
-            new Slider(400, _ => { }) { Min = 100, Max = 900, Label = "Limit", ValueText = "R$ 400" },
+            new Slider(400, _ => { }, min: 100, max: 900, label: "Limit", valueText: "R$ 400"),
             "slider");
 
         host.Attributes["aria-valuetext"].Should().Be("R$ 400");
@@ -154,7 +154,7 @@ public class AdjustableValueTests
     [InlineData(5f, 3f, 3f)]    // collapsed
     public void ARangeWithNoWidthAnnouncesTheOnePositionItHas(float value, float min, float max)
     {
-        var host = Host(new Slider(value, _ => { }) { Min = min, Max = max }, "slider");
+        var host = Host(new Slider(value, _ => { }, min: min, max: max), "slider");
 
         host.Attributes["aria-valuenow"].Should().Be(TokenCss.Number(min));
         host.Attributes["aria-valuemin"].Should().Be(TokenCss.Number(min));
@@ -223,10 +223,10 @@ public class AdjustableValueTests
     {
         (string Name, VisualNode Node)[] cases =
         [
-            ("slider", new Slider(0.4f, _ => { }) { Label = "Brightness" }),
-            ("slider-disabled", new Slider(0.4f) { Disabled = true }),
-            ("slider-stepped", new Slider(3, _ => { }) { Min = 0, Max = 10, Step = 1 }),
-            ("slider-out-of-range", new Slider(99, _ => { }) { Min = 0, Max = 10 }),
+            ("slider", new Slider(0.4f, _ => { }, label: "Brightness")),
+            ("slider-disabled", new Slider(0.4f, disabled: true)),
+            ("slider-stepped", new Slider(3, _ => { }, min: 0, max: 10, step: 1)),
+            ("slider-out-of-range", new Slider(99, _ => { }, min: 0, max: 10)),
             ("tabs", new Tabs(["One", "Two"], 0, _ => { })),
             ("segmented", new SegmentedControl(["Day", "Week"], 0, _ => { })),
             ("radio-group", new RadioGroup(["Monthly", "Yearly"], 0, _ => { })),

@@ -9,13 +9,15 @@ export class Switch extends StatelessComponent {
     declare label: any;
     declare style: any;
 
-    constructor(on?: any, onChanged: any = null, style: any = null, props?: any) {
+    constructor(on?: any, onChanged: any = null, style: any = null, label: any = null, disabled: any = false, props?: any) {
         super();
         if (this.on === undefined) this.on = false;
         if (this.disabled === undefined) this.disabled = false;
         this.on = on;
         this.onChanged = onChanged;
         this.style = style;
+        this.label = label;
+        this.disabled = disabled;
         if (props && typeof props === 'object') Object.assign(this, props);
     }
 

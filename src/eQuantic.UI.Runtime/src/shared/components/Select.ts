@@ -69,7 +69,7 @@ export class Select extends StatefulComponent {
             if (!(!$eq.text.hasNonWhiteSpace(group.label))) {
                 rows = new Column(0, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
                 rows.add(new Box(new BoxStyle({ padding: EdgeInsets.symmetric(paddingX, 4), width: SizeValue.fill }), new Text(group.label, 'caption', theme.textMuted, 1, null, false, false, null, 0, false, true)));
-                list.add(new Group(rows, { label: group.label }));
+                list.add(new Group(rows, group.label));
             }
             for (const option of $eq.collections.sequenceWalk(group.options)) rows.add(this.optionRow(theme, option, (($old) => (index = $old + 1 | 0, $old))(index), gap, paddingX, rowHeight));
         }

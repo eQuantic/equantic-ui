@@ -56,26 +56,27 @@ public class RoleBearingHostBoundsTests
     /// only for the five that bear one.</summary>
     public static TheoryData<string, Func<VisualNode, VisualNode>> HostWrappers() => new()
     {
-        { "Progress", child => new Progress(child) { Label = "Uploading" } },
+        { "Progress", child => new Progress(child, label: "Uploading") },
         { "Adjustable", child => new Adjustable(child, _ => { }) },
-        { "LiveRegion", child => new LiveRegion(child) { Label = "Upload status" } },
-        { "Group", child => new Group(child) { Label = "Shipping" } },
+        { "LiveRegion", child => new LiveRegion(child, label: "Upload status") },
+        { "Group", child => new Group(child, label: "Shipping") },
         { "MergeSemantics", child => new MergeSemantics(child) },
         { "ExcludeSemantics", child => new ExcludeSemantics(child) },
-        { "Semantics", child => new Semantics(child) { Label = "Rated 3 of 5" } },
+        { "Semantics", child => new Semantics(child, label: "Rated 3 of 5") },
     };
 
     public static TheoryData<string, VisualNode, VisualNode> RoleBearingWrappers() => new()
     {
-        { "Progress", new Progress(HugTrack()) { Label = "Uploading" }, new Progress(FillTrack()) },
+        { "Progress", new Progress(HugTrack(), label: "Uploading"), new Progress(FillTrack()) },
         { "Adjustable", new Adjustable(HugTrack(), _ => { }), new Adjustable(FillTrack(), _ => { }) },
         // A live region's box is what a reader outlines when it announces the change inside it, so
         // the same rule applies for the same reason — written down when the node was added rather
         // than found on a page later, which is what the two above cost.
-        { "LiveRegion", new LiveRegion(HugTrack()) { Label = "Upload status" }, new LiveRegion(FillTrack()) },
-        { "Group", new Group(HugTrack()) { Label = "Shipping" }, new Group(FillTrack()) { Label = "Shipping" } },
+        { "LiveRegion", new LiveRegion(HugTrack(), label: "Upload status"), new LiveRegion(FillTrack()) },
+        { "Group", new Group(HugTrack(), label: "Shipping"), new Group(FillTrack(), label: "Shipping") },
         // A part named by its author is a picture a reader outlines at the part's box (#1935).
-        { "Semantics", new Semantics(HugTrack()) { Label = "Rated 3 of 5" }, new Semantics(FillTrack()) { Label = "Rated 3 of 5" } },
+        { "Semantics", new Semantics(HugTrack(), label: "Rated 3 of 5"), new Semantics(FillTrack(),
+            label: "Rated 3 of 5") },
     };
 
     [Theory]
@@ -141,11 +142,11 @@ public class RoleBearingHostBoundsTests
     {
         VisualNode node = name switch
         {
-            "Progress" => new Progress(HugTrack()) { Label = "Uploading" },
+            "Progress" => new Progress(HugTrack(), label: "Uploading"),
             "Adjustable" => new Adjustable(HugTrack(), _ => { }, label: "Volume"),
-            "LiveRegion" => new LiveRegion(HugTrack()) { Label = "Upload status" },
-            "Semantics" => new Semantics(HugTrack()) { Label = "Rated 3 of 5" },
-            _ => new Group(HugTrack()) { Label = "Shipping" },
+            "LiveRegion" => new LiveRegion(HugTrack(), label: "Upload status"),
+            "Semantics" => new Semantics(HugTrack(), label: "Rated 3 of 5"),
+            _ => new Group(HugTrack(), label: "Shipping"),
         };
 
         Render(node).Attributes.Keys.Where(key => key != "style").Take(order.Split(',').Length)

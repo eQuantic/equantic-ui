@@ -6,7 +6,7 @@
  */
 import type { HitTestBehaviorValue } from './enums.generated';
 import type { PointerEvent } from './value-types';
-import { type EqConfig, type VisualChild, VisualNode } from './vocabulary';
+import { type SingleChildNodeConfig, type VisualChild, VisualNode } from './vocabulary';
 import './lowering/listener';
 
 /**
@@ -16,18 +16,37 @@ import './lowering/listener';
 export class Listener extends VisualNode {
   readonly nodeKind = 'listener';
   child: VisualChild;
-  onPointerDown: ((event: PointerEvent) => void) | null = null;
-  onPointerMove: ((event: PointerEvent) => void) | null = null;
-  onPointerUp: ((event: PointerEvent) => void) | null = null;
-  onPointerCancel: ((event: PointerEvent) => void) | null = null;
-  onPointerHover: ((event: PointerEvent) => void) | null = null;
-  onPointerScroll: ((event: PointerEvent) => void) | null = null;
-  behavior: HitTestBehaviorValue = 'deferToChild';
-  holdsPointer = false;
+  onPointerDown: ((event: PointerEvent) => void) | null;
+  onPointerMove: ((event: PointerEvent) => void) | null;
+  onPointerUp: ((event: PointerEvent) => void) | null;
+  onPointerCancel: ((event: PointerEvent) => void) | null;
+  onPointerHover: ((event: PointerEvent) => void) | null;
+  onPointerScroll: ((event: PointerEvent) => void) | null;
+  behavior: HitTestBehaviorValue;
+  holdsPointer: boolean;
 
-  constructor(child: VisualChild, config?: EqConfig) {
+  constructor(
+    child: VisualChild,
+    onPointerDown: ((event: PointerEvent) => void) | null = null,
+    onPointerMove: ((event: PointerEvent) => void) | null = null,
+    onPointerUp: ((event: PointerEvent) => void) | null = null,
+    onPointerCancel: ((event: PointerEvent) => void) | null = null,
+    onPointerHover: ((event: PointerEvent) => void) | null = null,
+    onPointerScroll: ((event: PointerEvent) => void) | null = null,
+    behavior: HitTestBehaviorValue = 'deferToChild',
+    holdsPointer = false,
+    config?: SingleChildNodeConfig,
+  ) {
     super();
     this.child = child;
+    this.onPointerDown = onPointerDown;
+    this.onPointerMove = onPointerMove;
+    this.onPointerUp = onPointerUp;
+    this.onPointerCancel = onPointerCancel;
+    this.onPointerHover = onPointerHover;
+    this.onPointerScroll = onPointerScroll;
+    this.behavior = behavior;
+    this.holdsPointer = holdsPointer;
     if (config) Object.assign(this, config);
   }
 }

@@ -42,14 +42,15 @@ public sealed class Semantics : SingleChildNode
 {
     public override string NodeKind => "semantics";
 
-    public Semantics(VisualNode child)
+    public Semantics(VisualNode child, string label = "")
         : base(child)
     {
+        Label = label;
     }
 
     /// <summary>The part's name, what a reader hears for it. Empty names nothing, and the part reads as its
     /// child.</summary>
-    public string Label { get; init; } = "";
+    public string Label { get; }
 
     public sealed override TResult Accept<TState, TResult>(
         IVisualNodeVisitor<TState, TResult> visitor, TState state) => visitor.Visit(this, state);

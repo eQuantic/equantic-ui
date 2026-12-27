@@ -21,10 +21,8 @@ public class RadioGroupOptionBuilderTests
     private static readonly string[] Shown = ["Standard, in five days", "Express, tomorrow"];
 
     private static RadioGroup Group(bool disabled = false, string? label = "Shipping") =>
-        new(Names, 1, _ => { }, label, optionBuilder: index => new Text(Shown[index]))
-        {
-            Disabled = disabled,
-        };
+        new(Names, 1, _ => { }, label, optionBuilder: index => new Text(Shown[index]),
+            disabled: disabled);
 
     [Fact]
     public void TheBuilderDrawsTheContent_AndTheNamesStayTheRadiosNames()

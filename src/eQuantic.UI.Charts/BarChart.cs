@@ -227,15 +227,13 @@ public sealed class BarChart : StatefulComponent
     {
         var theme = context.Theme;
         var vertical = _orientation == ChartOrientation.Vertical;
-        var canvas = new Canvas(Draw, SizeValue.Fill, SizeValue.Fill)
-        {
-            Label = _title,
-            OnPointerMove = Pointer,
-            OnPointerLeave = () =>
+        var canvas = new Canvas(Draw, SizeValue.Fill, SizeValue.Fill,
+            label: _title,
+            onPointerMove: Pointer,
+            onPointerLeave: () =>
             {
                 if (_hover >= 0) SetState(() => _hover = -1);
-            },
-        };
+            });
         var stack = new Stack { Width = SizeValue.Fill, Height = SizeValue.Fixed(_plotHeight) };
         stack.Add(canvas);
         var tooltip = Tooltip(theme);

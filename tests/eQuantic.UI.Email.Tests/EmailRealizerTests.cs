@@ -54,7 +54,7 @@ public class EmailRealizerTests
         var column = new Column(gap: Space.S2);
         column.Add(new Text("Braga", TypeRole.Label));
 
-        Html(new Group(column) { Label = "A seguir" }).Should().Be(Html(column));
+        Html(new Group(column, label: "A seguir")).Should().Be(Html(column));
     }
 
     [Fact]

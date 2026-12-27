@@ -364,11 +364,7 @@ public static partial class Gallery
             new Stepper(state.Quantity, v => mutate(() => state.Quantity = v), min: 1, max: 9, label: "Quantity"),
             "Stepper"));
         bounded.Add(new Flexible(Labelled(theme,
-            new Slider(state.Budget, v => mutate(() => state.Budget = v))
-            {
-                Step = 0.05f,
-                Label = "Monthly budget",
-            },
+            new Slider(state.Budget, v => mutate(() => state.Budget = v), step: 0.05f, label: "Monthly budget"),
             $"Slider · {state.Budget * 100:0}%"), 1));
         grid.Add(bounded);
 
@@ -399,7 +395,7 @@ public static partial class Gallery
         toggles.Add(faceId);
 
         var off = new Row(gap: Space.S2) { Cross = CrossAlign.Center };
-        off.Add(new Switch(false, null) { Disabled = true });
+        off.Add(new Switch(false, null, disabled: true));
         off.Add(new Text("Disabled", TypeRole.BodyM, theme.TextMuted, maxLines: 1));
         toggles.Add(off);
 
@@ -528,11 +524,11 @@ public static partial class Gallery
     private static VisualNode Progress(IAppTheme theme, SectionState state)
     {
         var determinate = Labelled(theme,
-            new Box(new BoxStyle { Width = SizeValue.Fill }, new ProgressBar(state.Budget) { Label = "Budget used" }),
+            new Box(new BoxStyle { Width = SizeValue.Fill }, new ProgressBar(state.Budget, label: "Budget used")),
             $"Determinate · {state.Budget * 100:0}%", 200);
 
         var indeterminate = Labelled(theme,
-            new Box(new BoxStyle { Width = SizeValue.Fill }, new ProgressBar { Label = "Syncing" }),
+            new Box(new BoxStyle { Width = SizeValue.Fill }, new ProgressBar(label: "Syncing")),
             "Indeterminate · length honestly unknown", 200);
 
         var spinner = Labelled(theme,
@@ -1109,11 +1105,9 @@ public static partial class Gallery
         });
         filming.Add(controls);
         // The node itself: null session = the SurfaceSubtle placeholder, no branching here.
-        filming.Add(new CameraPreview(state.CameraSession, 320, 240)
-        {
-            CornerRadius = new CornerRadii(theme.Shape(ShapeScale.Medium)),
-            Label = "Live camera preview",
-        });
+        filming.Add(new CameraPreview(state.CameraSession, 320, 240,
+            cornerRadius: new CornerRadii(theme.Shape(ShapeScale.Medium)),
+            label: "Live camera preview"));
         if (state.Captured is { } still)
         {
             filming.Add(new Image(still.ToDataUri(), 160, 120, ImageFit.Cover, "captured still",

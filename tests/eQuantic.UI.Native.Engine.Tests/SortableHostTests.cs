@@ -60,18 +60,16 @@ public class SortableHostTests
                 if (ColumnHeight is not null) body = new ScrollView(body);
                 var guard = Guard;
                 VisualNode list = new Sortable(body, id, Drop, c == 1 && DoingWords is not null ? DoingWords : Words,
-                    c == 0 ? Style : null)
-                {
-                    Group = Group,
-                    Nests = Nests,
-                    Label = Labels[c],
-                    OnHovered = drop => Hovered.Add((id, drop)),
-                    Accepts = guard is null ? null : drop =>
+                    c == 0 ? Style : null,
+                    group: Group,
+                    nests: Nests,
+                    label: Labels[c],
+                    onHovered: drop => Hovered.Add((id, drop)),
+                    accepts: guard is null ? null : drop =>
                     {
                         Asked++;
                         return guard(drop);
-                    },
-                };
+                    });
                 if (ColumnHeight is { } height)
                     list = new Box(new BoxStyle { Width = ColumnWidth, Height = height }, list);
                 row.Add(list);
@@ -586,7 +584,7 @@ public class SortableHostTests
         private static SortableItem Item(string name, int depth) =>
             new(new Pressable(new Box(new BoxStyle { Width = SizeValue.Fill, Height = CardHeight }), () => { },
                 label: name),
-                name) { Depth = depth };
+                name, depth: depth);
 
         public override VisualNode Build(ComponentContext context)
         {
@@ -596,21 +594,17 @@ public class SortableHostTests
             var next = new Column(gap: 0);
             next.Add(Item("z", 0));
             var row = new Row(gap: 20);
-            row.Add(new Sortable(new Box(new BoxStyle { Width = ColumnWidth }, files), "files", Dropped.Add, OwnWords)
-            {
-                Group = "outline",
-                Nests = true,
-                Indent = 16,
-                Label = "Files",
-                OnHovered = Hovered.Add,
-                Accepts = Guard,
-            });
-            row.Add(new Sortable(new Box(new BoxStyle { Width = ColumnWidth }, next), "next", Dropped.Add, OwnWords)
-            {
-                Group = "outline",
-                Label = "Next",
-                OnHovered = Hovered.Add,
-            });
+            row.Add(new Sortable(new Box(new BoxStyle { Width = ColumnWidth }, files), "files", Dropped.Add, OwnWords,
+                group: "outline",
+                nests: true,
+                indent: 16,
+                label: "Files",
+                onHovered: Hovered.Add,
+                accepts: Guard));
+            row.Add(new Sortable(new Box(new BoxStyle { Width = ColumnWidth }, next), "next", Dropped.Add, OwnWords,
+                group: "outline",
+                label: "Next",
+                onHovered: Hovered.Add));
             return row;
         }
     }

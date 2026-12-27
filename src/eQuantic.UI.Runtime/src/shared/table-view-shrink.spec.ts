@@ -66,7 +66,8 @@ describe('a table whose axes shrink in place', () => {
         if (row >= rows.count || column >= columns.count) asked.push(`${row}:${column}`);
         return new Text(`${row}:${column}`, 'caption', photonTheme.textPrimary);
       },
-      { pinnedRows: 1, pinnedColumns: 1 },
+      1,
+      1,
     );
     const container = document.createElement('div');
     document.body.appendChild(container);

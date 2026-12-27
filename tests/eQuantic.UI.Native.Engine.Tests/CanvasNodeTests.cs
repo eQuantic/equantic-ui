@@ -75,12 +75,7 @@ public class CanvasNodeTests
     public void PointerEventsArriveInTheCanvasOwnCoordinates()
     {
         var seen = new List<CanvasPointer>();
-        var canvas = new Canvas(_ => { })
-        {
-            OnPointerDown = seen.Add,
-            OnPointerMove = seen.Add,
-            OnPointerUp = seen.Add,
-        };
+        var canvas = new Canvas(_ => { }, onPointerDown: seen.Add, onPointerMove: seen.Add, onPointerUp: seen.Add);
         var (host, _) = Render(new Box(new BoxStyle
         {
             Width = SizeValue.Fill, Height = SizeValue.Fill, Padding = EdgeInsets.All(20),
@@ -103,12 +98,11 @@ public class CanvasNodeTests
     {
         var moves = new List<CanvasPointer>();
         var ups = 0;
-        var canvas = new Canvas(_ => { })
-        {
-            OnPointerMove = moves.Add,
-            OnPointerUp = _ => ups++,
-            Width = SizeValue.Fixed(50), Height = SizeValue.Fixed(50),
-        };
+        var canvas = new Canvas(_ => { },
+            onPointerMove: moves.Add,
+            onPointerUp: _ => ups++,
+            width: SizeValue.Fixed(50),
+            height: SizeValue.Fixed(50));
         var (host, _) = Render(canvas, 200, 200);
 
         host.PressDown(10, 10);
@@ -124,12 +118,11 @@ public class CanvasNodeTests
     public void LeavingTheCanvasIsAnnouncedOnce()
     {
         var leaves = 0;
-        var canvas = new Canvas(_ => { })
-        {
-            OnPointerMove = _ => { },
-            OnPointerLeave = () => leaves++,
-            Width = SizeValue.Fixed(50), Height = SizeValue.Fixed(50),
-        };
+        var canvas = new Canvas(_ => { },
+            onPointerMove: _ => { },
+            onPointerLeave: () => leaves++,
+            width: SizeValue.Fixed(50),
+            height: SizeValue.Fixed(50));
         var (host, _) = Render(canvas, 200, 200);
 
         host.PointerMove(10, 10);
@@ -160,7 +153,7 @@ public class CanvasNodeTests
     {
         // Pure ornament must not swallow the press that belongs to what is under it.
         var pressed = false;
-        var canvas = new Canvas(_ => { }) { Width = SizeValue.Fill, Height = SizeValue.Fill };
+        var canvas = new Canvas(_ => { }, width: SizeValue.Fill, height: SizeValue.Fill);
         var stack = new Stack(Alignment.TopStart);
         stack.Add(new Pressable(new Box(new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fill }),
             () => pressed = true));
@@ -224,13 +217,11 @@ public class CanvasLeaveRepaintTests
         // A canvas that clears its hover highlight on leave must be repainted to show it gone —
         // and the leave-to-nothing path fell past the branch that asked, so the highlight stayed
         // until something else happened to need a frame.
-        var canvas = new Primitives.Canvas(_ => { })
-        {
-            OnPointerMove = _ => { },
-            OnPointerLeave = () => { },
-            Width = SizeValue.Fixed(50),
-            Height = SizeValue.Fixed(50),
-        };
+        var canvas = new Primitives.Canvas(_ => { },
+            onPointerMove: _ => { },
+            onPointerLeave: () => { },
+            width: SizeValue.Fixed(50),
+            height: SizeValue.Fixed(50));
         var host = new PhotonHost(canvas, PhotonTheme.Instance, TestSettings.Light, 200, 200);
         host.RenderFrame(new DisplayListBuilder(), 0);
 

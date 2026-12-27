@@ -27,7 +27,7 @@ public class LiveRegionAnnouncementTests
         : StatelessComponent
     {
         public override VisualNode Build(ComponentContext context) =>
-            new LiveRegion(new Text(text, TypeRole.BodyM)) { Label = "Upload status", Urgency = urgency };
+            new LiveRegion(new Text(text, TypeRole.BodyM), label: "Upload status", urgency: urgency);
     }
 
     /// <summary>
@@ -367,9 +367,9 @@ public class LiveRegionAnnouncementTests
         public override VisualNode Build(ComponentContext context)
         {
             var column = new Column(gap: 0);
-            if (Which == "a") column.Add(new LiveRegion(new Text("a", TypeRole.BodyM)) { Label = "A" });
+            if (Which == "a") column.Add(new LiveRegion(new Text("a", TypeRole.BodyM), label: "A"));
             else column.Add(new Text("spacer", TypeRole.BodyM));
-            if (Which == "b") column.Add(new LiveRegion(new Text("b", TypeRole.BodyM)) { Label = "B" });
+            if (Which == "b") column.Add(new LiveRegion(new Text("b", TypeRole.BodyM), label: "B"));
             return column;
         }
     }
@@ -423,8 +423,7 @@ public class LiveRegionAnnouncementTests
         }
 
         public override VisualNode Build(ComponentContext context) =>
-            new LiveRegion(new Text(Text, TypeRole.BodyM))
-                { Label = "Upload status", Urgency = urgency };
+            new LiveRegion(new Text(Text, TypeRole.BodyM), label: "Upload status", urgency: urgency);
     }
 
     /// <summary>A region a test can remove from the tree and put back.</summary>
@@ -442,7 +441,7 @@ public class LiveRegionAnnouncementTests
         {
             var column = new Column(gap: 0);
             column.Add(new Text("page", TypeRole.BodyM));
-            if (Shown) column.Add(new LiveRegion(new Text(text, TypeRole.BodyM)) { Label = "Save" });
+            if (Shown) column.Add(new LiveRegion(new Text(text, TypeRole.BodyM), label: "Save"));
             return column;
         }
     }

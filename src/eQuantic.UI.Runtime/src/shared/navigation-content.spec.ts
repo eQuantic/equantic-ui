@@ -128,7 +128,7 @@ describe('a merged subtree that is one heading, in the browser', () => {
     ['a part', Semantics],
     ['a group', Group],
   ])('%s its author named over a control names the heading, and is not hidden', (_, Named) => {
-    const tree = lower(new MergeSemantics(new Named(new Link('/', new Image('/logo.png', 96, 24)), { label: 'Acme' }), 1));
+    const tree = lower(new MergeSemantics(new Named(new Link('/', new Image('/logo.png', 96, 24)), 'Acme'), 1));
 
     expect(tree.attributes['role']).toBe('heading');
     expect(tree.attributes['aria-level']).toBe('1');
@@ -137,7 +137,7 @@ describe('a merged subtree that is one heading, in the browser', () => {
   });
 
   it('a group its author named names the heading with no control in it', () => {
-    const tree = lower(new MergeSemantics(new Group(line(text('beta')), { label: 'Acme' }), 1));
+    const tree = lower(new MergeSemantics(new Group(line(text('beta')), 'Acme'), 1));
 
     expect(tree.attributes['role']).toBe('heading');
     expect(nameOf(tree, tree)).toBe('Acme beta');
@@ -146,7 +146,7 @@ describe('a merged subtree that is one heading, in the browser', () => {
   });
 
   it('a link its author named names the heading around a merge that holds it', () => {
-    const logo = new Semantics(new Link('/', new Image('/logo.png', 96, 24)), { label: 'Acme' });
+    const logo = new Semantics(new Link('/', new Image('/logo.png', 96, 24)), 'Acme');
     const tree = lower(new MergeSemantics(new MergeSemantics(logo), 1));
 
     expect(headings(tree)).toHaveLength(1);
@@ -161,7 +161,7 @@ describe('a merged subtree that is one heading, in the browser', () => {
   });
 
   it.each([
-    ['a named group over a control', () => new Group(new Pressable(text('Choose'), () => {}), { label: 'Acme' })],
+    ['a named group over a control', () => new Group(new Pressable(text('Choose'), () => {}), 'Acme')],
     [
       'a text that is a link, after a control',
       () =>

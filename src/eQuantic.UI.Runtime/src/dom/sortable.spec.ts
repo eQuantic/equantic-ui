@@ -59,20 +59,32 @@ class Board extends StatefulComponent {
         list.add(item as never);
       }
       const words = id === 'done' && this.doneWords !== undefined ? this.doneWords : this.words;
-      return new Sortable(list as never, id, (drop: SortDrop) => dropped.push(drop), words, id === 'todo' ? this.style : null, {
-        group: this.group,
-        nests: this.nests,
-        label: id === 'todo' ? 'To do' : 'Done',
-        onHovered: (drop: SortDrop | null) => hovered.push(drop),
-        accepts: this.guard ?? (this.refuse ? (drop: SortDrop) => !drop.item.startsWith(this.refuse!) : null),
-      });
+      return new Sortable(
+        list as never,
+        id,
+        (drop: SortDrop) => dropped.push(drop),
+        words,
+        id === 'todo' ? this.style : null,
+        this.group,
+        'vertical',
+        this.nests,
+        (drop: SortDrop | null) => hovered.push(drop),
+        this.guard ?? (this.refuse ? (drop: SortDrop) => !drop.item.startsWith(this.refuse!) : null),
+        true,
+        id === 'todo' ? 'To do' : 'Done',
+      );
     };
     row.add(column('todo', ['a', 'b', 'c', 'locked-1']) as never);
     row.add(column('done', this.doneCards) as never);
     row.add(
-      new Sortable(new Column(0) as never, 'other', (drop: SortDrop) => dropped.push(drop), this.words, null, {
-        group: 'else',
-      }) as never,
+      new Sortable(
+        new Column(0) as never,
+        'other',
+        (drop: SortDrop) => dropped.push(drop),
+        this.words,
+        null,
+        'else',
+      ) as never,
     );
     return row as never;
   }
@@ -722,25 +734,41 @@ class Outline extends StatefulComponent {
     const row = new Row(0);
     const list = new Column(0);
     for (const [name, depth] of [['src', 0], ['App.cs', 1], ['Program.cs', 1], ['docs', 0], ['README.md', 0]] as const)
-      list.add(new SortableItem(new Text(name) as never, name, { depth }) as never);
+      list.add(new SortableItem(new Text(name) as never, name, true, '', depth) as never);
     row.add(
-      new Sortable(list as never, 'files', (drop: SortDrop) => dropped.push(drop), SdkStrings.sorting, null, {
-        group: 'outline',
-        nests: true,
-        indent: 16,
-        label: 'Files',
-        onHovered: (drop: SortDrop | null) => hovered.push(drop),
-        accepts: this.guard,
-      }) as never,
+      new Sortable(
+        list as never,
+        'files',
+        (drop: SortDrop) => dropped.push(drop),
+        SdkStrings.sorting,
+        null,
+        'outline',
+        'vertical',
+        true,
+        (drop: SortDrop | null) => hovered.push(drop),
+        this.guard,
+        true,
+        'Files',
+        16,
+      ) as never,
     );
     const next = new Column(0);
     next.add(new SortableItem(new Text('z') as never, 'z') as never);
     row.add(
-      new Sortable(next as never, 'next', (drop: SortDrop) => dropped.push(drop), SdkStrings.sorting, null, {
-        group: 'outline',
-        label: 'Next',
-        onHovered: (drop: SortDrop | null) => hovered.push(drop),
-      }) as never,
+      new Sortable(
+        next as never,
+        'next',
+        (drop: SortDrop) => dropped.push(drop),
+        SdkStrings.sorting,
+        null,
+        'outline',
+        'vertical',
+        false,
+        (drop: SortDrop | null) => hovered.push(drop),
+        null,
+        true,
+        'Next',
+      ) as never,
     );
     return row as never;
   }
@@ -908,11 +936,20 @@ class Chips extends StatefulComponent {
   build(): Sortable {
     const row = new Row(0);
     for (const chip of ['a', 'b', 'c']) row.add(new SortableItem(new Text(chip) as never, chip) as never);
-    return new Sortable(row as never, 'chips', (drop: SortDrop) => dropped.push(drop), SdkStrings.sorting, null, {
-      axis: 'horizontal',
-      label: 'Chips',
-      onHovered: (drop: SortDrop | null) => hovered.push(drop),
-    });
+    return new Sortable(
+      row as never,
+      'chips',
+      (drop: SortDrop) => dropped.push(drop),
+      SdkStrings.sorting,
+      null,
+      '',
+      'horizontal',
+      false,
+      (drop: SortDrop | null) => hovered.push(drop),
+      null,
+      true,
+      'Chips',
+    );
   }
 }
 

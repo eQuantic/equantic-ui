@@ -108,14 +108,6 @@ describe('a size handed as a number is the size C# made of it (#2418)', () => {
     holdsFixed(new Canvas(draw, 96, 48).height, 48);
   });
 
-  it('Canvas.Width', () => {
-    holdsFixed(new Canvas(draw, undefined, undefined, { width: 96 }).width, 96);
-  });
-
-  it('Canvas.Height', () => {
-    holdsFixed(new Canvas(draw, undefined, undefined, { height: 48 }).height, 48);
-  });
-
   it('Drawing(width)', () => {
     holdsFixed(new Drawing(art, 96).width, 96);
   });
@@ -185,12 +177,12 @@ describe('a size handed as a number is the size C# made of it (#2418)', () => {
     holdsFixed(new Stack('topStart', { height: 48 }).height, 48);
   });
 
-  it('TableViewport.Width', () => {
-    holdsFixed(new TableViewport({}, {}, null, { width: 96 }).width, 96);
+  it('TableViewport(width)', () => {
+    holdsFixed(new TableViewport({}, {}, null, 0, 0, 96).width, 96);
   });
 
-  it('TableViewport.Height', () => {
-    holdsFixed(new TableViewport({}, {}, null, { height: 48 }).height, 48);
+  it('TableViewport(height)', () => {
+    holdsFixed(new TableViewport({}, {}, null, 0, 0, undefined, 48).height, 48);
   });
 
   it('WebFrame(width)', () => {

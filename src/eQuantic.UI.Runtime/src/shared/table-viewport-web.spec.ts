@@ -57,13 +57,18 @@ function build(options: {
   const scroll = new TableScroll();
   const scrolled: { across: number; down: number }[] = [];
   const viewports: { width: number; height: number }[] = [];
-  const node = new TableViewport(new UniformTableSpans(options.rows ?? 1_048_576, 28), new UniformTableSpans(16_384, 96), scroll, {
-    pinnedRows: 1,
-    pinnedColumns: 1,
-    request: options.request ?? null,
-    onScrolled: (offset: { across: number; down: number }) => scrolled.push({ across: offset.across, down: offset.down }),
-    onViewportChanged: (size: { width: number; height: number }) => viewports.push({ width: size.width, height: size.height }),
-  });
+  const node = new TableViewport(
+    new UniformTableSpans(options.rows ?? 1_048_576, 28),
+    new UniformTableSpans(16_384, 96),
+    scroll,
+    1,
+    1,
+    undefined,
+    undefined,
+    options.request ?? null,
+    (offset: { across: number; down: number }) => scrolled.push({ across: offset.across, down: offset.down }),
+    (size: { width: number; height: number }) => viewports.push({ width: size.width, height: size.height }),
+  );
   for (let row = 0; row < 4; row++)
     for (let column = 0; column < 4; column++) node.add(new TableViewCell(row, column, new Text(`${row}:${column}`)));
   const lowered = lowerVisualNode(node as never, context);
@@ -118,7 +123,7 @@ describe('TableViewport on the web', () => {
     const columns = new UniformTableSpans(40, 96);
     scroll.arrange(new Size(900, 600), columns.total, rows.total, 96, 28, true);
     if (across || down) scroll.apply(withPatch(new TableScrollRequest(1), { offset: new TableOffset(across, down) }), rows, columns, 1, 1);
-    const node = new TableViewport(rows, columns, scroll, { pinnedRows: 1, pinnedColumns: 1 });
+    const node = new TableViewport(rows, columns, scroll, 1, 1);
     node.add(new TableViewCell(row, 2, new Box(new BoxStyle({}))));
     const cursor = new TableViewCell(row, 2, new Box(new BoxStyle({})), true);
     cursor.key = 'cursor';
@@ -403,15 +408,18 @@ describe('TableViewport on the web', () => {
       new UniformTableSpans(6, 28),
       new UniformTableSpans(4, 96),
       (row: number, column: number) => new Text(`${row}:${column}`, 'caption', photonTheme.textPrimary),
-      {
-        pinnedRows: 1,
-        pinnedColumns: 1,
-        label: 'grid',
-        onScrolled: (offset: { down: number }) => scrolled.push(offset.down),
-        marks: [
-          new TableViewCell(0, 0, new Box(new BoxStyle({ borderWidth: 2, borderColor: photonTheme.focusRing })), true, 2, 2),
-        ],
-      },
+      1,
+      1,
+      3,
+      undefined,
+      undefined,
+      [
+        new TableViewCell(0, 0, new Box(new BoxStyle({ borderWidth: 2, borderColor: photonTheme.focusRing })), true, 2, 2),
+      ],
+      null,
+      (offset: { down: number }) => scrolled.push(offset.down),
+      null,
+      'grid',
     );
     table.hydrate(container);
     await Promise.resolve();
@@ -528,10 +536,7 @@ describe('TableViewport on the web', () => {
   });
 
   it("walks its cells' controls row by row across the bands they are painted in", () => {
-    const node = new TableViewport(new UniformTableSpans(2, 28), new UniformTableSpans(2, 96), new TableScroll(), {
-      pinnedRows: 1,
-      pinnedColumns: 1,
-    });
+    const node = new TableViewport(new UniformTableSpans(2, 28), new UniformTableSpans(2, 96), new TableScroll(), 1, 1);
     for (let row = 0; row < 2; row++)
       for (let column = 0; column < 2; column++)
         node.add(new TableViewCell(row, column, new Pressable(new Text(`${row}:${column}`), () => {}, `${row}:${column}`)));
@@ -573,11 +578,20 @@ describe('TableViewport on the web', () => {
   });
 
   it('leaves the keyboard to what composes it when it declines the focus', () => {
-    const node = new TableViewport(new UniformTableSpans(2, 28), new UniformTableSpans(2, 96), new TableScroll(), {
-      pinnedRows: 1,
-      pinnedColumns: 1,
-      canRequestFocus: false,
-    });
+    const node = new TableViewport(
+      new UniformTableSpans(2, 28),
+      new UniformTableSpans(2, 96),
+      new TableScroll(),
+      1,
+      1,
+      undefined,
+      undefined,
+      null,
+      null,
+      null,
+      null,
+      false,
+    );
     for (let row = 0; row < 2; row++)
       for (let column = 0; column < 2; column++)
         node.add(new TableViewCell(row, column, new Pressable(new Text(`${row}:${column}`), () => {}, `${row}:${column}`)));
@@ -654,7 +668,21 @@ describe('A table and a grid on the web (#1081)', () => {
     const rows = new UniformTableSpans(1_048_577, 28);
     const columns = new UniformTableSpans(16_385, 96);
     scroll.arrange(new Size(900, 600), columns.total, rows.total, 96, 28, true);
-    const node = new TableViewport(rows, columns, scroll, { pinnedRows: 1, pinnedColumns: 1, label: 'Ledger', ...(role ? { role } : {}) });
+    const node = new TableViewport(
+      rows,
+      columns,
+      scroll,
+      1,
+      1,
+      undefined,
+      undefined,
+      null,
+      null,
+      null,
+      'Ledger',
+      true,
+      role,
+    );
     for (let row = 0; row <= 30; row++)
       for (let column = 0; column <= 12; column++) {
         const cellRole: CellRole = row === 0 ? 'columnHeader' : column === 0 ? 'rowHeader' : 'cell';
@@ -736,7 +764,21 @@ describe('A table and a grid on the web (#1081)', () => {
     const rows = new UniformTableSpans(2, 28);
     const columns = new UniformTableSpans(3, 96);
     scroll.arrange(new Size(900, 600), columns.total, rows.total, 96, 28, true);
-    const node = new TableViewport(rows, columns, scroll, { label: 'Ledger', role: 'grid' });
+    const node = new TableViewport(
+      rows,
+      columns,
+      scroll,
+      0,
+      0,
+      undefined,
+      undefined,
+      null,
+      null,
+      null,
+      'Ledger',
+      true,
+      'grid',
+    );
     node.add(new TableViewCell(0, 1, new Text('A'), false, 1, 1, 'columnHeader', true));
     node.add(new TableViewCell(0, 2, new Text('B'), false, 1, 1, 'columnHeader'));
     node.add(new TableViewCell(1, 0, new Text('1'), false, 1, 1, 'rowHeader', true));
@@ -760,7 +802,21 @@ describe('A table and a grid on the web (#1081)', () => {
     const rows = new UniformTableSpans(3, 28);
     const columns = new UniformTableSpans(4, 96);
     scroll.arrange(new Size(900, 600), columns.total, rows.total, 96, 28, true);
-    const node = new TableViewport(rows, columns, scroll, { label: 'Totals', role: 'table' });
+    const node = new TableViewport(
+      rows,
+      columns,
+      scroll,
+      0,
+      0,
+      undefined,
+      undefined,
+      null,
+      null,
+      null,
+      'Totals',
+      true,
+      'table',
+    );
     node.add(new TableViewCell(0, 0, new Text('Quarter'), false, 1, 2, 'columnHeader'));
     node.add(new TableViewCell(1, 0, new Text('Q1'), false, 2));
     node.add(new TableViewCell(1, 1, new Text('14,02')));
@@ -839,7 +895,7 @@ describe('A gliding mark on the web, glided by the after-pass (#984)', () => {
     const render = rendersOfOnePage();
     const mark = () => view!.children[4].firstElementChild!.firstElementChild as HTMLElement;
     const pass = (row: number, column: number, options: { columns?: number; glide?: typeof glide | null } = {}) => {
-      const node = new TableViewport(rows, columns, scroll, { pinnedRows: 1, pinnedColumns: 1 });
+      const node = new TableViewport(rows, columns, scroll, 1, 1);
       const cursor = new TableViewCell(row, column, new Box(new BoxStyle({})), true);
       cursor.key = 'cursor';
       cursor.columns = options.columns ?? 1;

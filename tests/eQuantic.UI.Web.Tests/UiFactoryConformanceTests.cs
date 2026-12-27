@@ -2,6 +2,7 @@ using System.Linq.Expressions;
 using System.Reflection;
 using eQuantic.UI.Primitives;
 using FluentAssertions;
+using FluentAssertions.Execution;
 using Xunit;
 using static eQuantic.UI.Components.UI;
 using FactorySurface = eQuantic.UI.Components.UI;
@@ -12,12 +13,13 @@ namespace eQuantic.UI.Web.Tests;
 /// The declarative factory contract (<see cref="UI"/>): every factory is named EXACTLY like the
 /// type it returns and mirrors one of that type's public constructors parameter-for-parameter
 /// (same names, same types, same defaults) — named arguments must carry between `new X(…)` and
-/// `X(…)` unchanged. Two legal tails may follow the mirrored prefix: OPTIONAL parameters that
-/// each correspond to a public init-only property of the type (same name PascalCased, same type
-/// — the factory applies them via an object initializer, which is how a declarative screen
-/// reaches semantics like <c>Label</c>/<c>Selected</c> that the constructor deliberately does not
-/// carry), and, on containers, one final <c>children</c> parameter. And because the class
-/// transpiles to a JS twin, no factory may overload — JS methods cannot.
+/// `X(…)` unchanged. A knob is a constructor parameter the factory mirrors (#2122, #2350). Two
+/// legal tails may follow the mirrored prefix: OPTIONAL parameters that each correspond to a public
+/// init-only property of the type (same name PascalCased, same type — the factory applies them via
+/// an object initializer), which is the node's key everywhere, and still a layout node's sizes
+/// (#2146) and an engine surface's settings (#2150); and, on containers, one final <c>children</c>
+/// parameter. And because the class transpiles to a JS twin, no factory may overload — JS methods
+/// cannot.
 /// </summary>
 public class UiFactoryConformanceTests
 {
@@ -182,9 +184,7 @@ public class UiFactoryConformanceTests
 
                 // Parameters past the constructor are the SEMANTIC tail: each one must be optional
                 // and land on a public INIT-ONLY property of the same name and type —
-                // that is the object initializer the factory body writes, stated as a rule. The
-                // constructor itself stays narrow on purpose: its trailing slot is where the
-                // compiler lands object initializers, so widening it would break emitted code.
+                // that is the object initializer the factory body writes, stated as a rule.
                 return mirrored[ctorParameters.Length..].All(parameter =>
                     parameter.HasDefaultValue && TailProperty(factory.ReturnType, parameter) is not null);
             });
@@ -430,6 +430,94 @@ public class UiFactoryConformanceTests
             "a factory declaring a parameter it never applies takes an argument from a screen and "
             + "throws it away — silently, since the node it hands back is perfectly valid");
     }
+
+    /// <summary>
+    /// Every argument a factory takes for its type's constructor lands on the property it is named for, and on no
+    /// other (#2350). The two tail checks above read what an object initializer sets, and a knob the constructor
+    /// takes is not one: a constructor that assigned <c>enabled</c> to <c>Nests</c>, or a factory that handed the two
+    /// on in the other order, passed every check here. Each argument is varied ALONE, from what leaving it out gives,
+    /// and the properties named like the others are read again beside its own.
+    /// <para>
+    /// A parameter whose type has no property of its name, or holds what the constructor makes of the argument rather
+    /// than the argument, is named in <see cref="HeldOtherwise"/> with what it becomes. Compared both ways, so a line
+    /// that no longer holds fails.
+    /// </para>
+    /// </summary>
+    [Fact]
+    public void EveryArgument_LandsOnThePropertyItIsNamedFor_AndOnNoOther()
+    {
+        var astray = new List<string>();
+        var unmeasured = new List<string>();
+        var otherwise = new SortedSet<string>(StringComparer.Ordinal);
+        var measured = 0;
+
+        foreach (var factory in Factories)
+        {
+            if (MirroredConstructor(factory) is not { } constructor) continue;
+            var mirrored = constructor.GetParameters();
+            if (mirrored.Length == 0) continue;
+            if (!FactoryArguments.For(mirrored, out var prefix, out var why))
+            {
+                unmeasured.Add($"{Named(factory)}: {why}");
+                continue;
+            }
+
+            var parameters = factory.GetParameters();
+            var arguments = prefix.Concat(parameters[prefix.Length..].Select(FactoryArguments.Omitted)).ToArray();
+            var named = mirrored.Select(parameter => factory.ReturnType.GetProperty(
+                char.ToUpperInvariant(parameter.Name![0]) + parameter.Name[1..])).ToArray();
+
+            object?[] Held(object?[] from)
+            {
+                var made = factory.Invoke(null, from)!;
+                return named.Select(property => property?.GetValue(made)).ToArray();
+            }
+
+            for (var at = 0; at < mirrored.Length; at++)
+            {
+                var knob = $"{Named(factory)}.{mirrored[at].Name}";
+                if (named[at] is null || HeldOtherwise.ContainsKey(knob))
+                {
+                    otherwise.Add(knob);
+                    continue;
+                }
+                var type = mirrored[at].ParameterType;
+                if (type.IsEnum && Enum.GetValues(type).Length == 1) continue;
+                if (!FactoryArguments.TryVary(type, arguments[at], 0, out var varied))
+                {
+                    unmeasured.Add($"{knob}: nothing tells a {type.Name} apart from the value omitting it gives");
+                    continue;
+                }
+
+                object?[] before, after;
+                try
+                {
+                    before = Held(arguments);
+                    after = Held([.. arguments[..at], varied, .. arguments[(at + 1)..]]);
+                }
+                catch (TargetInvocationException failure)
+                {
+                    unmeasured.Add($"{knob}: {failure.InnerException?.Message ?? failure.Message}");
+                    continue;
+                }
+
+                measured++;
+                if (!Equals(after[at], varied)) astray.Add($"{knob} = {Show(varied)} arrives as {Show(after[at])}");
+                for (var other = 0; other < mirrored.Length; other++)
+                    if (other != at && !Equals(before[other], after[other]))
+                        astray.Add($"{knob} = {Show(varied)} moves {mirrored[other].Name} from {Show(before[other])} to {Show(after[other])}");
+            }
+        }
+
+        using var _ = new AssertionScope();
+        string.Join("\n", unmeasured).Should().BeEmpty("an argument this check cannot vary is an argument nobody measured");
+        string.Join("\n", astray).Should().BeEmpty("a screen names an argument for the property it reads back");
+        otherwise.Should().BeEquivalentTo(HeldOtherwise.Keys, "a parameter is held under its own name, or the list says as what");
+        measured.Should().BeGreaterThan(400, "the check reads every surface, or it holds on nothing");
+    }
+
+    /// <summary>What a parameter becomes where the type keeps no property of its name, or not the argument itself.</summary>
+    private static readonly Dictionary<string, string> HeldOtherwise = new(StringComparer.Ordinal);
 
     /// <summary>A factory as a reader finds it: the surface it is on, then its own name.</summary>
     private static string Named(MethodInfo factory) =>

@@ -39,13 +39,11 @@ public class TableViewportGlideTests
         if (first is not null) marks.Add(first);
         var scroll = new TableScroll();
         var table = new TableView(new UniformTableSpans(200, 28), new UniformTableSpans(40, 96),
-            (row, column) => new Text($"{row}:{column}", TypeRole.BodyM))
-        {
-            PinnedRows = 1,
-            PinnedColumns = 1,
-            Marks = marks,
-            Scroll = scroll,
-        };
+            (row, column) => new Text($"{row}:{column}", TypeRole.BodyM),
+            pinnedRows: 1,
+            pinnedColumns: 1,
+            marks: marks,
+            scroll: scroll);
         var host = new PhotonHost(table, PhotonTheme.Instance, TestSettings.Light with { ReducedMotion = reducedMotion }, 900, 600)
         {
             SmoothScroll = false,

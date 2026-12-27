@@ -386,17 +386,15 @@ public sealed class TreeView : StatefulComponent
         // drag, the keyboard's, the lift and the edge scroll are the sortable's, on every target.
         if (OnMoved is not null)
         {
-            tree = new Sortable(tree, "tree", Dropped, SdkStrings.Sorting)
-            {
-                Axis = DragAxis.Vertical,
-                Nests = true,
+            tree = new Sortable(tree, "tree", Dropped, SdkStrings.Sorting,
+                axis: DragAxis.Vertical,
+                nests: true,
                 // The rows' levels are the sortable's depths, one indentation apart (#1594).
-                Indent = _indent,
-                Label = Label,
-                Accepts = Accepts,
-                OnHovered = Hovered,
-                Enabled = !editing,
-            };
+                indent: _indent,
+                label: Label,
+                accepts: Accepts,
+                onHovered: Hovered,
+                enabled: !editing);
         }
         // The tree's one stop stands in the node it holds, which a field closing by its keys asks for the keyboard.
         // Around the sortable rather than inside it, so a moving tree's sortable is still the tree itself.
@@ -513,11 +511,11 @@ public sealed class TreeView : StatefulComponent
         if (node is null) return item;
         // A node row is what a tree that moves its nodes carries; the creation field and the status rows are not.
         if (OnMoved is not null)
-            item = new SortableItem(item, node.Key) { Key = key, Enabled = !busy && _editKey is null, Depth = row.Level - 1 };
+            item = new SortableItem(item, node.Key, enabled: !busy && _editKey is null, depth: row.Level - 1) { Key = key };
         // A target per row, so a pointer asks for the menu of the row it is over and the keyboard for the menu
         // of the tree's active item; ONE menu open, built when it opens.
         if (MenuBuilder is not null)
-            item = new ContextTarget(item, request => RequestMenu(node, request)) { Key = key, Enabled = !busy && !renaming };
+            item = new ContextTarget(item, request => RequestMenu(node, request), enabled: !busy && !renaming) { Key = key };
         if (_menuKey == node.Key)
         {
             item = new Anchored(item, MenuPanel.Build(context, _menuItems, true, _menuHighlight, ChooseMenu, style: null, itemBuilder: null),

@@ -6,7 +6,7 @@
  */
 import type { TableCellRoleValue, TableRoleValue } from './enums.generated';
 import { Size, SizeValue, TableOffset, TableScrollRequest } from './value-types';
-import { assignSized, type EqConfig, type SingleChildNodeConfig, type VisualChild, VisualNode } from './vocabulary';
+import { type SingleChildNodeConfig, type VisualChild, VisualNode, type VisualNodeConfig } from './vocabulary';
 import './lowering/table';
 
 /**
@@ -72,26 +72,51 @@ export class TableViewport extends VisualNode {
   readonly rows: unknown;
   readonly columns: unknown;
   readonly scroll: unknown;
-  pinnedRows = 0;
-  pinnedColumns = 0;
-  width: SizeValue = SizeValue.hug;
-  height: SizeValue = SizeValue.hug;
-  request: TableScrollRequest | null = null;
-  onScrolled: ((offset: TableOffset) => void) | null = null;
-  onViewportChanged: ((viewport: Size) => void) | null = null;
-  label: string | null = null;
+  pinnedRows: number;
+  pinnedColumns: number;
+  width: SizeValue;
+  height: SizeValue;
+  request: TableScrollRequest | null;
+  onScrolled: ((offset: TableOffset) => void) | null;
+  onViewportChanged: ((viewport: Size) => void) | null;
+  label: string | null;
   /** False: no Tab stop of its own and no keys, the composing component keeps the keyboard. */
-  canRequestFocus = true;
+  canRequestFocus: boolean;
   /** What the viewport is to a reader (C# `TableViewport.Role`). */
-  role: TableRoleValue = 'group';
+  role: TableRoleValue;
   readonly cells: TableViewCell[] = [];
 
-  constructor(rows: unknown, columns: unknown, scroll: unknown, config?: EqConfig) {
+  constructor(
+    rows: unknown,
+    columns: unknown,
+    scroll: unknown,
+    pinnedRows = 0,
+    pinnedColumns = 0,
+    width?: SizeValue | number,
+    height?: SizeValue | number,
+    request: TableScrollRequest | null = null,
+    onScrolled: ((offset: TableOffset) => void) | null = null,
+    onViewportChanged: ((viewport: Size) => void) | null = null,
+    label: string | null = null,
+    canRequestFocus = true,
+    role: TableRoleValue = 'group',
+    config?: VisualNodeConfig,
+  ) {
     super();
     this.rows = rows;
     this.columns = columns;
     this.scroll = scroll;
-    assignSized(this, config);
+    this.pinnedRows = pinnedRows;
+    this.pinnedColumns = pinnedColumns;
+    this.width = SizeValue.from(width);
+    this.height = SizeValue.from(height);
+    this.request = request;
+    this.onScrolled = onScrolled;
+    this.onViewportChanged = onViewportChanged;
+    this.label = label;
+    this.canRequestFocus = canRequestFocus;
+    this.role = role;
+    if (config) Object.assign(this, config);
   }
 
   add(cell: TableViewCell): void {

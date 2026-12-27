@@ -6,7 +6,7 @@
  */
 import type { HitTestBehaviorValue } from './enums.generated';
 import type { GestureRecognizerFactory } from './components/GestureRecognizerFactory';
-import { type EqConfig, type VisualChild, VisualNode } from './vocabulary';
+import { type SingleChildNodeConfig, type VisualChild, VisualNode } from './vocabulary';
 import './lowering/raw-gesture-detector';
 
 /**
@@ -17,12 +17,18 @@ export class RawGestureDetector extends VisualNode {
   readonly nodeKind = 'rawGestureDetector';
   child: VisualChild;
   gestures: readonly GestureRecognizerFactory[];
-  behavior: HitTestBehaviorValue = 'deferToChild';
+  behavior: HitTestBehaviorValue;
 
-  constructor(child: VisualChild, gestures: readonly GestureRecognizerFactory[], config?: EqConfig) {
+  constructor(
+    child: VisualChild,
+    gestures: readonly GestureRecognizerFactory[],
+    behavior: HitTestBehaviorValue = 'deferToChild',
+    config?: SingleChildNodeConfig,
+  ) {
     super();
     this.child = child;
     this.gestures = gestures;
+    this.behavior = behavior;
     if (config) Object.assign(this, config);
   }
 }

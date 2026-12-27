@@ -434,7 +434,10 @@ public class TransformedSurfaceTests
     public void ACanvasDrawnTwiceAsLarge_HearsThePointerInItsOwnCoordinates()
     {
         var seen = new List<CanvasPointer>();
-        var host = Mount(new Canvas(_ => { }) { OnPointerDown = seen.Add, OnPointerMove = seen.Add, OnPointerUp = seen.Add },
+        var host = Mount(new Canvas(_ => { },
+            onPointerDown: seen.Add,
+            onPointerMove: seen.Add,
+            onPointerUp: seen.Add),
             Transform2D.Scale(2), width: 100, height: 100);
         var bounds = host.LastFrame!.CanvasRegions.Single().Bounds;
 

@@ -81,7 +81,7 @@ public class VocabularyTwinMembersConformanceTests
     [InlineData("var r = new Row(); var c = new Column(); return r.Width.Kind + \"|\" + r.Height.Kind + \"|\" + c.Width.Kind + \"|\" + c.Height.Kind;")]
     [InlineData("var g = new Grid([GridTrack.Flex()]); var s = new Stack(); return g.Width.Kind + \"|\" + g.Height.Kind + \"|\" + s.Width.Kind + \"|\" + s.Height.Kind;")]
     [InlineData("var v = new ScrollView(new Text(\"a\")); return v.Width.Kind + \"|\" + v.Height.Kind + \"|\" + v.Offset;")]
-    [InlineData("var c = new Canvas(null); var h = new Canvas(null) { Width = SizeValue.Hug }; return c.Width.Kind + \"|\" + c.Height.Kind + \"|\" + h.Width.Kind;")]
+    [InlineData("var c = new Canvas(null); var h = new Canvas(null, SizeValue.Hug); return c.Width.Kind + \"|\" + c.Height.Kind + \"|\" + h.Width.Kind;")]
     [InlineData("var f = new WebFrame(WebContent.Url(\"/a\"), \"a\"); return f.Width.Kind + \"|\" + f.Height.Kind + \"|\" + f.CornerRadius.IsZero;")]
     [InlineData("var f = new WebFrame(WebContent.Url(\"/a\"), \"a\", width: 40, height: SizeValue.Hug); return f.Width.Kind + \"|\" + f.Width.Value + \"|\" + f.Height.Kind;")]
     [InlineData("var f = new WebFrame(WebContent.Url(\"/a\"), \"a\", width: SizeValue.WindowMinus(8), height: 12.5f); return f.Width.Kind + \"|\" + f.Width.Value + \"|\" + f.Height.Kind + \"|\" + f.Height.Value;")]

@@ -161,18 +161,20 @@ public class ComponentParityFixtureTests
         // A drop area over a box that fills across: the same transparent div on both producers, the
         // fill passed through, and the four drag events declared by the server and attached by the client.
         ("drop-target", new DropTarget(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 40 }), _ => { }), NoPresses),
-        ("drop-target-disabled", new DropTarget(new Box(new BoxStyle { Height = 40 }), _ => { }) { Enabled = false }, NoPresses),
+        ("drop-target-disabled", new DropTarget(new Box(new BoxStyle { Height = 40 }), _ => { }, enabled: false), NoPresses),
         // What a person can ask the menu of (#1531): the same transparent div, marked, with the request's event
         // declared by the server and attached by the client; and a panel opened at a point of its anchor.
         ("context-target", new ContextTarget(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 40 }), _ => { }), NoPresses),
-        ("context-target-disabled", new ContextTarget(new Box(new BoxStyle { Height = 40 }), _ => { }) { Enabled = false }, NoPresses),
+        ("context-target-disabled", new ContextTarget(new Box(new BoxStyle { Height = 40 }), _ => { },
+            enabled: false), NoPresses),
         // What hears the raw pointer (#1562): the same transparent div, marked with its behaviour, with the pointer's
         // event declared by the server and attached by the client.
         ("listener", new Listener(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 40 })), NoPresses),
-        ("listener-opaque", new Listener(new Box(new BoxStyle { Height = 40 })) { Behavior = HitTestBehavior.Opaque }, NoPresses),
-        ("listener-translucent", new Listener(new Box(new BoxStyle { Height = 40 })) { Behavior = HitTestBehavior.Translucent }, NoPresses),
+        ("listener-opaque", new Listener(new Box(new BoxStyle { Height = 40 }), behavior: HitTestBehavior.Opaque), NoPresses),
+        ("listener-translucent", new Listener(new Box(new BoxStyle { Height = 40 }),
+            behavior: HitTestBehavior.Translucent), NoPresses),
         // A listener that holds the pointer for a drag carries the mark the pointer controller reads (#1664).
-        ("listener-holds", new Listener(new Box(new BoxStyle { Height = 40 })) { HoldsPointer = true }, NoPresses),
+        ("listener-holds", new Listener(new Box(new BoxStyle { Height = 40 }), holdsPointer: true), NoPresses),
         // Gestures of the app's own (#1563): the same transparent div, its child's box being its box, on both producers.
         ("raw-gesture-detector", new RawGestureDetector(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 40 }), []), NoPresses),
         // The focus of a subtree (#1897): a transparent div marked for the focus manager's driver, with the event it is
@@ -420,10 +422,10 @@ public class ComponentParityFixtureTests
             new Pressable(new Pressable(new Text("Income"), () => { }, role: PressableRole.Checkbox), () => { }, expanded: true)), NoPresses),
         // What says something of its own around a control is no box that only holds it: the pressable is a button of its own.
         ("pressable-around-a-host-around-a-control", Stack(Space.S2,
-            new Pressable(new Group(new Pressable(new Text("Go"), () => { })) { Label = "Trip" }, () => { }, label: "Open", selected: true),
+            new Pressable(new Group(new Pressable(new Text("Go"), () => { }), label: "Trip"), () => { }, label: "Open", selected: true),
             new Pressable(new Group(new Pressable(new Text("Go"), () => { })), () => { }, label: "Open"),
             new Pressable(new LiveRegion(new Pressable(new Text("Go"), () => { })), () => { }, label: "Open"),
-            new Pressable(new Semantics(new Pressable(new Text("Go"), () => { })) { Label = "Trip" }, () => { }, label: "Open"),
+            new Pressable(new Semantics(new Pressable(new Text("Go"), () => { }), label: "Trip"), () => { }, label: "Open"),
             new Pressable(new Adjustable(new Pressable(new Text("Go"), () => { }, role: PressableRole.Radio), _ => { },
                 role: AdjustableRole.Radiogroup), () => { }, label: "Open")), NoPresses),
         // A pressable around a field is no button of its own, which may hold none (#2819).
@@ -484,7 +486,7 @@ public class ComponentParityFixtureTests
             new Checkbox(false, () => { }, "Email"), new Checkbox(true, () => { }, "SMS"))), NoPresses),
         ("disabled-radio-group-beside-a-heading", new Group(Stack(8,
             new LabelPart(new Text("Delivery", TypeRole.Label, Theme.TextPrimary)),
-            new RadioGroup(["a", "b"], 0, _ => { }, "Shipping") { Disabled = true })), NoPresses),
+            new RadioGroup(["a", "b"], 0, _ => { }, "Shipping", disabled: true))), NoPresses),
         ("empty-state", new EmptyState(new Icon(Icons.Search), "Nothing here", "Try another term"), NoPresses),
         // A glyph that fills by the even-odd rule says so on its path, on both sides (#1210).
         ("icon-even-odd", new Icon(new IconGlyph("ring", "M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20zM12 7a5 5 0 1 0 0 10a5 5 0 1 0 0-10z", EvenOdd: true)), NoPresses),
@@ -552,11 +554,9 @@ public class ComponentParityFixtureTests
         ("table-view-grid", TableAs(TableRole.Grid), NoPresses),
         // One that declines the focus: no Tab stop of its own on either side.
         ("table-view-unfocusable", new TableView(new UniformTableSpans(3, 28), new UniformTableSpans(2, 96),
-            (row, column) => new Text($"{row}:{column}", TypeRole.Caption, Theme.TextPrimary))
-        {
-            PinnedRows = 1,
-            CanRequestFocus = false,
-        }, NoPresses),
+            (row, column) => new Text($"{row}:{column}", TypeRole.Caption, Theme.TextPrimary),
+            pinnedRows: 1,
+            canRequestFocus: false), NoPresses),
         // A SPREADSHEET (#995): the sheet's surface around the table it composes, the headers pinned, a
         // value in a cell, and a range selected, so the band, the ring and the fill handle are marks.
         ("spreadsheet", Sheet(), NoPresses),
@@ -615,17 +615,22 @@ public class ComponentParityFixtureTests
         ("merge-a-heading-that-is-a-link", new MergeSemantics(new Text("", TypeRole.Title, Theme.TextPrimary,
             spans: [new TextRun("Acme") { Destination = "/home" }]), 1), NoPresses),
         // Named by its author, over a control or not, and what an inner merge already made one control of.
-        ("merge-a-heading-of-a-group-over-a-picture", new MergeSemantics(new Group(new Image("/logo.png", 96, 24)) { Label = "Acme" }, 1), NoPresses),
+        ("merge-a-heading-of-a-group-over-a-picture", new MergeSemantics(new Group(new Image("/logo.png", 96, 24),
+            label: "Acme"), 1), NoPresses),
         ("merge-a-heading-around-a-merged-group", new MergeSemantics(new MergeSemantics(new Group(
-            new Pressable(new Text("Choose", TypeRole.BodyM, Theme.TextPrimary), () => { })) { Label = "Acme" }), 1), NoPresses),
+            new Pressable(new Text("Choose", TypeRole.BodyM, Theme.TextPrimary), () => { }),
+            label: "Acme")), 1), NoPresses),
         ("merge-a-heading-around-a-merged-named-link", new MergeSemantics(new MergeSemantics(new Semantics(
-            new Link("/", new Image("/logo.png", 96, 24))) { Label = "Acme" }), 1), NoPresses),
+            new Link("/", new Image("/logo.png", 96, 24)),
+            label: "Acme")), 1), NoPresses),
         ("merge-a-heading-over-a-picture-named-with-spaces", new MergeSemantics(new Image("/logo.png", 96, 24, label: "  "), 1), NoPresses),
         ("merge-a-heading-named-over-a-link", new MergeSemantics(new Semantics(
-            new Link("/", new Image("/logo.png", 96, 24))) { Label = "Acme" }, 1), NoPresses),
+            new Link("/", new Image("/logo.png", 96, 24)),
+            label: "Acme"), 1), NoPresses),
         ("merge-a-heading-of-a-named-group", new MergeSemantics(new Group(Line(false,
             new Text("beta", TypeRole.Caption, Theme.TextPrimary),
-            new Pressable(new Text("Choose", TypeRole.BodyM, Theme.TextPrimary), () => { }))) { Label = "Acme" }, 1), NoPresses),
+            new Pressable(new Text("Choose", TypeRole.BodyM, Theme.TextPrimary), () => { })),
+            label: "Acme"), 1), NoPresses),
         ("merge-a-heading-around-a-merged-link", new MergeSemantics(new MergeSemantics(new Text("", TypeRole.Title, Theme.TextPrimary,
             spans: [new TextRun("Welcome to "), new TextRun("Acme") { Destination = "/home" }])), 1), NoPresses),
         // The navigation's content half (#1611): a title that is not a string, and destinations that are nodes.
@@ -658,7 +663,7 @@ public class ComponentParityFixtureTests
             new ExcludeSemantics(new Text("Decoration", TypeRole.BodyM, Theme.TextPrimary)),
             new Text("Shown", TypeRole.BodyM, Theme.TextPrimary)), NoPresses),
         ("exclude-not-excluding",
-            new ExcludeSemantics(new Text("Read", TypeRole.BodyM, Theme.TextPrimary)) { Excluding = false }, NoPresses),
+            new ExcludeSemantics(new Text("Read", TypeRole.BodyM, Theme.TextPrimary), excluding: false), NoPresses),
         // A dialog named by the part that titles it (#1916): the part's host, its id scoped by its path, and the
         // layer's aria-labelledby beside its label, written alike by both producers. A part outside every layer
         // takes no id.
@@ -689,11 +694,13 @@ public class ComponentParityFixtureTests
         // by both producers; with no label, a host with no role; inside a merge, one part the stop is named by, its
         // hidden glyph notwithstanding.
         ("part-named-by-its-author", Line(false,
-            new Semantics(Line(false, new Icon(Icons.Mail), new Box(new BoxStyle { Width = 8, Height = 8 }))) { Label = "Inbox" },
+            new Semantics(Line(false, new Icon(Icons.Mail), new Box(new BoxStyle { Width = 8, Height = 8 })),
+                label: "Inbox"),
             new Text("Shown", TypeRole.BodyM, Theme.TextPrimary)), NoPresses),
         ("part-with-no-name", new Semantics(new Text("Draft", TypeRole.BodyM, Theme.TextPrimary)), NoPresses),
         ("merge-a-named-part", new MergeSemantics(Line(false,
-            new Semantics(Line(false, new Icon(Icons.Warning), new Box(new BoxStyle { Width = 8, Height = 8 }))) { Label = "Warning" },
+            new Semantics(Line(false, new Icon(Icons.Warning), new Box(new BoxStyle { Width = 8, Height = 8 })),
+                label: "Warning"),
             new Text("Disk almost full", TypeRole.BodyM, Theme.TextPrimary))), NoPresses),
         // A LIST A POINTER SORTS (#1535): no element of its own, its column marked, and the reports the
         // browser's controller dispatches declared by the server. Its words (#1564) are attributes both sides
@@ -701,11 +708,9 @@ public class ComponentParityFixtureTests
         ("sortable-column", new Sortable(Stack(0, new SortableItem(new Text("a", TypeRole.BodyM, Theme.TextPrimary), "a"),
             new SortableItem(new Text("b", TypeRole.BodyM, Theme.TextPrimary), "b")), "todo", _ => { },
             new SortAnnouncements("Pressione Espaço & solte \"já\".", "Took {0}.", "{0} now {1}/{2} in {3}.", "{0} in {1}.",
-                "Not there.", "Left {0} at {1}.", "Left {0} in {1}.", "Back <{0}>."))
-        {
-            Group = "board",
-            OnHovered = _ => { },
-        }, NoPresses),
+                "Not there.", "Left {0} at {1}.", "Left {0} in {1}.", "Back <{0}>."),
+            group: "board",
+            onHovered: _ => { }), NoPresses),
         // A list with a look of its own (#1602): each member it sets on its element, for the controller to lay over
         // the browser's theme.
         ("sortable-styled", new Sortable(Stack(0, new SortableItem(new Text("a", TypeRole.BodyM, Theme.TextPrimary), "a")),
@@ -1089,18 +1094,16 @@ public class ComponentParityFixtureTests
     }
 
     private static TableView TableAs(TableRole role) => new(new UniformTableSpans(6, 28), new UniformTableSpans(4, 96),
-        (row, column) => row == 4 && column == 3 ? null : new Text($"{row}:{column}", TypeRole.Caption, Theme.TextPrimary))
-    {
-        PinnedRows = 1,
-        PinnedColumns = 1,
-        Label = "ledger",
-        Role = role,
-        CellRole = (row, column) => row == 0 ? TableCellRole.ColumnHeader
+        (row, column) => row == 4 && column == 3 ? null : new Text($"{row}:{column}", TypeRole.Caption, Theme.TextPrimary),
+        pinnedRows: 1,
+        pinnedColumns: 1,
+        label: "ledger",
+        role: role,
+        cellRole: (row, column) => row == 0 ? TableCellRole.ColumnHeader
             : column == 0 ? TableCellRole.RowHeader
             : TableCellRole.Cell,
-        Selected = (row, column) => column == 2 && row >= 2 && row <= 3,
-        Current = new TableRange(3, 2),
-    };
+        selected: (row, column) => column == 2 && row >= 2 && row <= 3,
+        current: new TableRange(3, 2));
 
     /// <summary>A table view with no label and no role, a group: the likely case, since both are optional, whose
     /// reading order owns its cells as a table's rows do (#1331, #1426).</summary>
@@ -1109,20 +1112,16 @@ public class ComponentParityFixtureTests
 
     /// <summary>A table with no label, which a reader still reads as rows of cells.</summary>
     private static TableView Unlabelled() => new(new UniformTableSpans(3, 28), new UniformTableSpans(2, 96),
-        (row, column) => new Text($"{row}:{column}", TypeRole.Caption, Theme.TextPrimary))
-    {
-        Role = TableRole.Table,
-    };
+        (row, column) => new Text($"{row}:{column}", TypeRole.Caption, Theme.TextPrimary),
+        role: TableRole.Table);
 
     private static TableView TableGrid() => new(new UniformTableSpans(6, 28), new UniformTableSpans(4, 96),
-        (row, column) => new Text($"{row}:{column}", TypeRole.Caption, Theme.TextPrimary))
-    {
-        PinnedRows = 1,
-        PinnedColumns = 1,
-        Label = "grid",
-        Marks = [new TableViewCell(0, 0, new Box(new BoxStyle { BorderWidth = 2, BorderColor = Theme.FocusRing }),
-            mark: true, rows: 2, columns: 2)],
-    };
+        (row, column) => new Text($"{row}:{column}", TypeRole.Caption, Theme.TextPrimary),
+        pinnedRows: 1,
+        pinnedColumns: 1,
+        label: "grid",
+        marks: [new TableViewCell(0, 0, new Box(new BoxStyle { BorderWidth = 2, BorderColor = Theme.FocusRing }),
+            mark: true, rows: 2, columns: 2)]);
 
     /// <summary>
     /// The bridges under parity (review of #2315), each a <see cref="VisualNodeComponent"/> in a theme of its own: one

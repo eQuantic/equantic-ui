@@ -52,12 +52,10 @@ public class ASecondPressEndsWhatTheFirstArmedTests
 
     /// <summary>A 200 by 100 canvas that tells <paramref name="heard"/> what it hears, as <paramref name="who"/>.</summary>
     private static Canvas Drawn(string who, List<string> heard) =>
-        new(_ => { }, width: SizeValue.Fixed(200), height: SizeValue.Fixed(100))
-        {
-            OnPointerDown = _ => heard.Add($"{who} down"),
-            OnPointerMove = pointer => { if (pointer.Pressed) heard.Add($"{who} move"); },
-            OnPointerUp = _ => heard.Add($"{who} up"),
-        };
+        new(_ => { }, width: SizeValue.Fixed(200), height: SizeValue.Fixed(100),
+            onPointerDown: _ => heard.Add($"{who} down"),
+            onPointerMove: pointer => { if (pointer.Pressed) heard.Add($"{who} move"); },
+            onPointerUp: _ => heard.Add($"{who} up"));
 
     /// <summary>A column of <paramref name="children"/>, each 100 tall, from the top of a 200 by 400 window.</summary>
     private static PhotonHost Open(params VisualNode[] children)
@@ -110,9 +108,9 @@ public class ASecondPressEndsWhatTheFirstArmedTests
     {
         var heard = new List<string>();
         var table = new Box(new BoxStyle { Width = 200, Height = 100 },
-            new TableViewport(new UniformTableSpans(100, 40), new UniformTableSpans(4, 100), new Recorded(heard))
+            new TableViewport(new UniformTableSpans(100, 40), new UniformTableSpans(4, 100), new Recorded(heard),
+                role: TableRole.Table)
             {
-                Role = TableRole.Table,
                 Cells = { new TableViewCell(0, 0, Filled(100, 40)) },
             });
         var tapped = 0;
@@ -186,7 +184,7 @@ public class ASecondPressEndsWhatTheFirstArmedTests
         var items = new Column(gap: 0);
         items.Add(new SortableItem(Filled(200, 50), "first"));
         items.Add(new SortableItem(Filled(200, 50), "second"));
-        var host = Open(new Sortable(items, "list", dropped.Add) { OnHovered = hovered.Add }, Drawn("A", []));
+        var host = Open(new Sortable(items, "list", dropped.Add, onHovered: hovered.Add), Drawn("A", []));
         var before = Shown(host, 16);
 
         Carry(host);
@@ -208,7 +206,7 @@ public class ASecondPressEndsWhatTheFirstArmedTests
         var dropped = new List<ZoneDrop>();
         var grid = new Stack { Width = 200, Height = 100 };
         grid.Add(new Positioned(new DragItem(Filled(200, 50), "event"), top: 0, start: 0));
-        var host = Open(new DropZone(grid, "day", dropped.Add) { OnHovered = hovered.Add }, Drawn("A", []));
+        var host = Open(new DropZone(grid, "day", dropped.Add, onHovered: hovered.Add), Drawn("A", []));
         var before = Shown(host, 16);
 
         Carry(host);

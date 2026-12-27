@@ -150,7 +150,7 @@ public class GroupSemanticsTests
     [Fact]
     public void AGroupHostSaysGroupAndItsLabel_AndNoLabelWhenItHasNone()
     {
-        var named = WebRealizer.Lower(new Group(new Text("Delivery", TypeRole.BodyM)) { Label = "Shipping" }, Theme).Render();
+        var named = WebRealizer.Lower(new Group(new Text("Delivery", TypeRole.BodyM), label: "Shipping"), Theme).Render();
         named.Attributes["role"].Should().Be("group");
         named.Attributes["aria-label"].Should().Be("Shipping");
 

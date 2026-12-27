@@ -11,7 +11,7 @@ export class RadioGroup extends StatelessComponent {
     declare optionBuilder: ((value: number) => VisualNode) | null;
     declare style: any;
 
-    constructor(options?: any, selected?: any, onChanged: any = null, title: any = null, optionBuilder: any = null, style: any = null, props?: any) {
+    constructor(options?: any, selected?: any, onChanged: any = null, title: any = null, optionBuilder: any = null, style: any = null, disabled: any = false, props?: any) {
         super();
         if (this.selected === undefined) this.selected = 0;
         if (this.disabled === undefined) this.disabled = false;
@@ -21,6 +21,7 @@ export class RadioGroup extends StatelessComponent {
         this.title = title;
         this.optionBuilder = optionBuilder;
         this.style = style;
+        this.disabled = disabled;
         if (props && typeof props === 'object') Object.assign(this, props);
     }
 

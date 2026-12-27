@@ -57,16 +57,32 @@ export class TableView extends StatefulComponent {
         TableView.$init().firstGuess = value;
     }
 
-    constructor(rows?: any, columns?: any, cellBuilder?: any, props?: any) {
+    constructor(rows?: any, columns?: any, cellBuilder?: any, pinnedRows: any = 0, pinnedColumns: any = 0, overscan: any = 3, width?: any, height?: any, marks: any = null, request: any = null, onScrolled: any = null, onViewportChanged: any = null, label: any = null, canRequestFocus: any = true, scroll: any = null, role: any = 'group', cellRole: any = null, selected: any = null, current: any = null, props?: any) {
         super();
         if (this.pinnedRows === undefined) this.pinnedRows = 0;
         if (this.pinnedColumns === undefined) this.pinnedColumns = 0;
-        if (this.overscan === undefined) this.overscan = 3;
-        if (this.canRequestFocus === undefined) this.canRequestFocus = true;
+        if (this.overscan === undefined) this.overscan = 0;
+        if (this.canRequestFocus === undefined) this.canRequestFocus = false;
         if (this.role === undefined) this.role = 'group';
         this.rows = rows;
         this.columns = columns;
         this.cellBuilder = cellBuilder;
+        this.pinnedRows = pinnedRows;
+        this.pinnedColumns = pinnedColumns;
+        this.overscan = overscan;
+        this.width = width;
+        this.height = height;
+        this.marks = marks;
+        this.request = request;
+        this.onScrolled = onScrolled;
+        this.onViewportChanged = onViewportChanged;
+        this.label = label;
+        this.canRequestFocus = canRequestFocus;
+        this.scroll = scroll;
+        this.role = role;
+        this.cellRole = cellRole;
+        this.selected = selected;
+        this.current = current;
         this._config = this;
         if (props && typeof props === 'object') Object.assign(this, props);
     }
@@ -79,7 +95,7 @@ export class TableView extends StatefulComponent {
         let pinnedColumns = $eq.num.clamp(config.pinnedColumns, 0, columns.count, 'int32');
         let scroll = config.scroll ?? this._ownScroll;
         if (!this.covers(scroll.offset) || this._lastRow >= rows.count || this._lastColumn >= columns.count) this.window(scroll.offset);
-        let viewport = new TableViewport(rows, columns, scroll, { pinnedRows: pinnedRows, pinnedColumns: pinnedColumns, width: config.width, height: config.height, request: config.request, onScrolled: $eq.delegates.bound(this, this.scrolled).bind(this), onViewportChanged: $eq.delegates.bound(this, this.viewportChanged).bind(this), label: config.label, canRequestFocus: config.canRequestFocus, role: config.role });
+        let viewport = new TableViewport(rows, columns, scroll, pinnedRows, pinnedColumns, config.width, config.height, config.request, $eq.delegates.bound(this, this.scrolled), $eq.delegates.bound(this, this.viewportChanged), config.label, config.canRequestFocus, config.role);
         for (let row = 0; row < pinnedRows; row = row + 1 | 0) {
             for (let column = 0; column < pinnedColumns; column = column + 1 | 0) this.place(viewport, row, column);
             for (let column = this._firstColumn; column <= this._lastColumn; column = column + 1 | 0) this.place(viewport, row, column);

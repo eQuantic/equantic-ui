@@ -9,29 +9,22 @@ export class Menu extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Components.Menu';
     _open: boolean = false;
     _highlight: number = 0;
-    _placement: $AnchorPlacementValue = 'bottomStart';
     declare trigger: VisualNode;
     declare items: MenuItem[];
     declare onSelect: ((int: number) => void) | null;
-
-    get placement() {
-        return this._placement;
-    }
-
-    set placement(value) {
-        this._placement = value;
-    }
-
+    declare placement: $AnchorPlacementValue;
     declare style: any;
     declare itemBuilder: ((value: number) => VisualNode) | null;
 
-    constructor(trigger?: any, items?: any, onSelect: any = null, style: any = null, itemBuilder: any = null, props?: any) {
+    constructor(trigger?: any, items?: any, onSelect: any = null, style: any = null, itemBuilder: any = null, placement: any = 'bottomStart', props?: any) {
         super();
+        if (this.placement === undefined) this.placement = 'bottomStart';
         this.trigger = trigger;
         this.items = items;
         this.onSelect = onSelect;
         this.style = style;
         this.itemBuilder = itemBuilder;
+        this.placement = placement;
         if (props && typeof props === 'object') Object.assign(this, props);
     }
 
@@ -49,7 +42,7 @@ export class Menu extends StatefulComponent {
         this.onSelect = fresh.onSelect;
         this.style = fresh.style;
         this.itemBuilder = fresh.itemBuilder;
-        this._placement = fresh.placement;
+        this.placement = fresh.placement;
     }
 
     toggle() {

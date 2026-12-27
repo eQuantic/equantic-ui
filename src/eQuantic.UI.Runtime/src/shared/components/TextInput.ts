@@ -6,20 +6,11 @@ import { Focus } from "../focus-nodes";
 export class TextInput extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Components.TextInput';
     _focused: boolean = false;
-    _titleHidden: boolean = false;
     declare value: string;
     declare onChanged: ((string: string) => void) | null;
     declare title: any;
     declare semanticLabel: any;
-
-    get titleHidden() {
-        return this._titleHidden;
-    }
-
-    set titleHidden(value) {
-        this._titleHidden = value;
-    }
-
+    declare titleHidden: boolean;
     declare placeholder: any;
     declare helper: any;
     declare error: any;
@@ -36,8 +27,9 @@ export class TextInput extends StatefulComponent {
     declare obscure: boolean;
     declare focusNode: any;
 
-    constructor(value?: any, onChanged: any = null, title: any = null, placeholder: any = null, helper: any = null, error: any = null, leading: any = null, size: any = 'large', trailing: any = null, kind: any = 'text', prefix: any = null, suffix: any = null, style: any = null, semanticLabel: any = null, disabled: any = false, autofocus: any = false, obscure: any = false, focusNode: any = null, formatter: any = null, props?: any) {
+    constructor(value?: any, onChanged: any = null, title: any = null, placeholder: any = null, helper: any = null, error: any = null, leading: any = null, size: any = 'large', trailing: any = null, kind: any = 'text', prefix: any = null, suffix: any = null, style: any = null, semanticLabel: any = null, disabled: any = false, autofocus: any = false, obscure: any = false, focusNode: any = null, formatter: any = null, titleHidden: any = false, props?: any) {
         super();
+        if (this.titleHidden === undefined) this.titleHidden = false;
         if (this.size === undefined) this.size = 'small';
         if (this.kind === undefined) this.kind = 'text';
         if (this.disabled === undefined) this.disabled = false;
@@ -62,6 +54,7 @@ export class TextInput extends StatefulComponent {
         this.obscure = obscure;
         this.focusNode = focusNode;
         this.formatter = formatter;
+        this.titleHidden = titleHidden;
         if (props && typeof props === 'object') Object.assign(this, props);
     }
 
@@ -122,7 +115,7 @@ export class TextInput extends StatefulComponent {
         this.onChanged = fresh.onChanged;
         this.title = fresh.title;
         this.semanticLabel = fresh.semanticLabel;
-        this._titleHidden = fresh.titleHidden;
+        this.titleHidden = fresh.titleHidden;
         this.placeholder = fresh.placeholder;
         this.helper = fresh.helper;
         this.error = fresh.error;

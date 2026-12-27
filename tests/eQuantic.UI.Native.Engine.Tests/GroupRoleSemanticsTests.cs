@@ -121,7 +121,7 @@ public class GroupRoleSemanticsTests
     [Fact]
     public void ADisabledRadioGroupIsItsRadiosAlone()
     {
-        var (host, _) = Render(new RadioGroup(["A", "B"], 0, _ => { }) { Disabled = true });
+        var (host, _) = Render(new RadioGroup(["A", "B"], 0, _ => { }, disabled: true));
 
         var semantics = host.Semantics();
         semantics.Should().NotContain(node => node.Role == SemanticRole.RadioGroup);

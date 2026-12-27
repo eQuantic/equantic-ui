@@ -400,11 +400,16 @@ describe('a Listener through the real lowering', () => {
     const events: string[] = [];
     const host = document.createElement('div');
     document.body.appendChild(host);
-    const node = new Listener(new Box(new BoxStyle({ width: 100, height: 40 })), {
-      onPointerDown: (e: HeardPointer) => events.push(`down ${e.position.x},${e.position.y}`),
-      onPointerUp: (e: HeardPointer) => events.push(`up ${e.buttons}`),
-      behavior: 'opaque',
-    });
+    const node = new Listener(
+      new Box(new BoxStyle({ width: 100, height: 40 })),
+      (e: HeardPointer) => events.push(`down ${e.position.x},${e.position.y}`),
+      null,
+      (e: HeardPointer) => events.push(`up ${e.buttons}`),
+      null,
+      null,
+      null,
+      'opaque',
+    );
     new Page(node).mount(host);
     const element = host.querySelector('[data-eq-listener]') as HTMLElement;
     placeAt(element, 10, 20);

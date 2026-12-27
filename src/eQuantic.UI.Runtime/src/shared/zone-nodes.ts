@@ -6,7 +6,7 @@
  */
 import type { ZoneAnnouncementsValue } from './nodes';
 import { Size, ZoneDrop } from './value-types';
-import { type EqConfig, type VisualChild, VisualNode } from './vocabulary';
+import { type SingleChildNodeConfig, type VisualChild, VisualNode } from './vocabulary';
 import './lowering/zones';
 
 /** Mirror of the C# `DropZone` (#2117): an area items are carried over and dropped on wherever in it, taking the items
@@ -17,27 +17,41 @@ export class DropZone extends VisualNode {
   id: string;
   onDropped: (drop: ZoneDrop) => void;
   announcements: ZoneAnnouncementsValue | null;
-  group = '';
+  group: string;
   /** The app's steps, across and down. C# twin: `DropZone.Step`. */
-  step: Size = new Size(0, 0);
-  onHovered: ((drop: ZoneDrop | null) => void) | null = null;
-  accepts: ((drop: ZoneDrop) => boolean) | null = null;
-  describes: ((drop: ZoneDrop) => string) | null = null;
-  label = '';
-  enabled = true;
+  step: Size;
+  onHovered: ((drop: ZoneDrop | null) => void) | null;
+  accepts: ((drop: ZoneDrop) => boolean) | null;
+  describes: ((drop: ZoneDrop) => string) | null;
+  label: string;
+  enabled: boolean;
 
   constructor(
     child: VisualChild,
     id: string,
     onDropped: (drop: ZoneDrop) => void,
     announcements: ZoneAnnouncementsValue | null = null,
-    config?: EqConfig,
+    group = '',
+    step: Size = new Size(0, 0),
+    onHovered: ((drop: ZoneDrop | null) => void) | null = null,
+    accepts: ((drop: ZoneDrop) => boolean) | null = null,
+    describes: ((drop: ZoneDrop) => string) | null = null,
+    enabled = true,
+    label = '',
+    config?: SingleChildNodeConfig,
   ) {
     super();
     this.child = child;
     this.id = id;
     this.onDropped = onDropped;
     this.announcements = announcements;
+    this.group = group;
+    this.step = step;
+    this.onHovered = onHovered;
+    this.accepts = accepts;
+    this.describes = describes;
+    this.enabled = enabled;
+    this.label = label;
     if (config) Object.assign(this, config);
   }
 }
@@ -47,14 +61,22 @@ export class DragItem extends VisualNode {
   readonly nodeKind = 'dragItem';
   child: VisualChild;
   id: string;
-  enabled = true;
+  enabled: boolean;
   /** The name the keyboard's steps say. C# twin: `DragItem.Name`. */
-  name = '';
+  name: string;
 
-  constructor(child: VisualChild, id: string, config?: EqConfig) {
+  constructor(
+    child: VisualChild,
+    id: string,
+    enabled = true,
+    name = '',
+    config?: SingleChildNodeConfig,
+  ) {
     super();
     this.child = child;
     this.id = id;
+    this.enabled = enabled;
+    this.name = name;
     if (config) Object.assign(this, config);
   }
 }

@@ -139,28 +139,26 @@ public sealed class Spreadsheet : SheetView
         var revealed = Controller.RevealCell;
         var ranges = Controller.Ranges;
         var active = Controller.ActiveCell;
-        var table = new TableView(_rows, _columns, (row, column) => Cell(row, column, document, palette, numbers))
-        {
-            PinnedRows = 1,
-            PinnedColumns = 1,
-            Overscan = _config.Overscan,
-            Width = SizeValue.Fill,
-            Height = SizeValue.Fill,
-            Scroll = _scroll,
-            Marks = Marks(palette, theme),
-            Request = new TableScrollRequest(Controller.RevealVersion) { Reveal = new TableRange(revealed.Row + 1, revealed.Col + 1) },
-            OnScrolled = Scrolled,
-            OnViewportChanged = ViewportChanged,
+        var table = new TableView(_rows, _columns, (row, column) => Cell(row, column, document, palette, numbers),
+            pinnedRows: 1,
+            pinnedColumns: 1,
+            overscan: _config.Overscan,
+            width: SizeValue.Fill,
+            height: SizeValue.Fill,
+            scroll: _scroll,
+            marks: Marks(palette, theme),
+            request: new TableScrollRequest(Controller.RevealVersion) { Reveal = new TableRange(revealed.Row + 1, revealed.Col + 1) },
+            onScrolled: Scrolled,
+            onViewportChanged: ViewportChanged,
             // The surface is the sheet's one stop of the Tab order, and an arrow moves the active cell.
-            CanRequestFocus = false,
+            canRequestFocus: false,
             // The grid a reader walks (#1081): the letters and the numbers head their columns and rows, the
             // cells of every range are selected and the active cell is current.
-            Role = TableRole.Grid,
-            Label = SdkStrings.Spreadsheet,
-            CellRole = (row, column) => CellRoleAt(row, column),
-            Selected = (row, column) => row > 0 && column > 0 && InAny(ranges, new CellRef(row - 1, column - 1)),
-            Current = new TableRange(active.Row + 1, active.Col + 1),
-        };
+            role: TableRole.Grid,
+            label: SdkStrings.Spreadsheet,
+            cellRole: (row, column) => CellRoleAt(row, column),
+            selected: (row, column) => row > 0 && column > 0 && InAny(ranges, new CellRef(row - 1, column - 1)),
+            current: new TableRange(active.Row + 1, active.Col + 1));
 
         var offers = Offers(context, numbers);
         return new Box(new BoxStyle

@@ -532,11 +532,7 @@ public sealed class WalletApp : StatefulComponent
 
         var limits = new Column(gap: Space.S2) { Width = SizeValue.Fill };
         limits.Add(limitHead);
-        limits.Add(new Slider(_limit, v => SetState(() => _limit = v))
-        {
-            Step = 0.05f,
-            Label = "Daily transfer limit",
-        });
+        limits.Add(new Slider(_limit, v => SetState(() => _limit = v), step: 0.05f, label: "Daily transfer limit"));
         limits.Add(ends);
         limits.Add(new Divider());
         limits.Add(cards);
@@ -653,7 +649,7 @@ public sealed class WalletApp : StatefulComponent
 
         var content = new Column(gap: Space.S4) { Width = SizeValue.Fill };
         content.Add(head);
-        content.Add(new ProgressBar(0.5f) { Label = "Monthly spending" });
+        content.Add(new ProgressBar(0.5f, label: "Monthly spending"));
         content.Add(new Text("Who are you\nsending to?", TypeRole.Heading, theme.TextPrimary, maxLines: 2));
         content.Add(new TextInput(_pixKey, v => SetState(() => _pixKey = v), "PIX key",
             helper: "Email, phone, CPF/CNPJ or random key"));

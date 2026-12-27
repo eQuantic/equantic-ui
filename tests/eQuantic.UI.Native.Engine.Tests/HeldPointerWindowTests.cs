@@ -42,15 +42,13 @@ public unsafe class HeldPointerWindowTests
                 Width = 480,
                 Height = 360,
                 Background = new ColorToken(Color.FromRgb(0x20, 0x30, 0x40)),
-            }))
-            {
-                HoldsPointer = true,
-                Behavior = HitTestBehavior.Opaque,
-                OnPointerDown = Hear,
-                OnPointerMove = Hear,
-                OnPointerUp = Hear,
-                OnPointerCancel = Hear,
-            };
+            }),
+                holdsPointer: true,
+                behavior: HitTestBehavior.Opaque,
+                onPointerDown: Hear,
+                onPointerMove: Hear,
+                onPointerUp: Hear,
+                onPointerCancel: Hear);
     }
 
     [StructLayout(LayoutKind.Sequential)]

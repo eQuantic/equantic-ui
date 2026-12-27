@@ -57,9 +57,9 @@ public class AGestureThatTakesAPressEndsTheOthersTests
     /// <summary>A table whose first cell, 200 by 200, holds <paramref name="cell"/>.</summary>
     private static Box Table(List<string> heard, VisualNode cell) =>
         new(new BoxStyle { Width = 200, Height = 300 },
-            new TableViewport(new UniformTableSpans(100, 200), new UniformTableSpans(1, 200), new Recorded(heard))
+            new TableViewport(new UniformTableSpans(100, 200), new UniformTableSpans(1, 200), new Recorded(heard),
+                role: TableRole.Table)
             {
-                Role = TableRole.Table,
                 Cells = { new TableViewCell(0, 0, new Box(new BoxStyle { Width = 200, Height = 200 }, cell)) },
             });
 
@@ -71,14 +71,13 @@ public class AGestureThatTakesAPressEndsTheOthersTests
         {
             var grid = new Stack { Width = 200, Height = 200 };
             grid.Add(new Positioned(new DragItem(Filled(200, 80), "event"), top: 0, start: 0));
-            return new DropZone(grid, "day", _ => heard.Add("dropped")) { OnHovered = over => heard.Add(over is null ? "left" : "over") };
+            return new DropZone(grid, "day", _ => heard.Add("dropped"),
+                onHovered: over => heard.Add(over is null ? "left" : "over"));
         }
         var column = new Column(gap: 0);
         for (var i = 0; i < 2; i++) column.Add(new SortableItem(Filled(200, 80), $"item {i}"));
-        return new Sortable(new Box(new BoxStyle { Width = 200, MinHeight = 200 }, column), "list", _ => heard.Add("dropped"))
-        {
-            OnHovered = over => heard.Add(over is null ? "left" : "over"),
-        };
+        return new Sortable(new Box(new BoxStyle { Width = 200, MinHeight = 200 }, column), "list", _ => heard.Add("dropped"),
+            onHovered: over => heard.Add(over is null ? "left" : "over"));
     }
 
     /// <summary>A finger that presses at the first item and pans up by 25, then rests there until
@@ -194,8 +193,8 @@ public class AGestureThatTakesAPressEndsTheOthersTests
         var list = new Column(gap: 0);
         list.Add(new SortableItem(new Pressable(Filled(200, 80), () => { }, label: "item"), "item"));
         var page = new Column(gap: 0);
-        page.Add(new DropZone(grid, "day", _ => { }) { OnHovered = _ => heard.Add("zone") });
-        page.Add(new Sortable(list, "list", _ => { }) { OnHovered = _ => heard.Add("list") });
+        page.Add(new DropZone(grid, "day", _ => { }, onHovered: _ => heard.Add("zone")));
+        page.Add(new Sortable(list, "list", _ => { }, onHovered: _ => heard.Add("list")));
         var host = Open(page);
 
         host.PressDown(100, 40);

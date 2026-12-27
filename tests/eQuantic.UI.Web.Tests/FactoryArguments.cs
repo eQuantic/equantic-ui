@@ -197,9 +197,20 @@ internal static class FactoryArguments
             value = Enum.GetValues(type).Cast<object>().FirstOrDefault(member => !Equals(member, from));
             return value is not null;
         }
+        // One more, or 1 where the argument left out is a bound with nothing above it: an unbounded extent
+        // (float.PositiveInfinity) or the end of a type's own range (int.MaxValue).
+        if (type == typeof(float)) { value = MathF.Abs((float)from!) < 1e6f ? (float)from + 1 : 1f; return true; }
+        if (type == typeof(double)) { value = Math.Abs((double)from!) < 1e6 ? (double)from + 1 : 1d; return true; }
         if (type.IsPrimitive || type == typeof(decimal))
         {
-            value = Convert.ChangeType(Convert.ToDecimal(from) + 1, type);
+            try
+            {
+                value = Convert.ChangeType(Convert.ToDecimal(from) + 1, type);
+            }
+            catch (OverflowException)
+            {
+                value = Convert.ChangeType(1, type);
+            }
             return true;
         }
         if (typeof(Delegate).IsAssignableFrom(type))

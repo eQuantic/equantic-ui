@@ -176,10 +176,8 @@ public sealed class DatePicker : StatefulComponent
             placeholder: SdkStrings.DateFormatHint,
             error: invalid ? SdkStrings.DateFormatHint : null,
             trailing: Disabled ? null : opener, style: Style, semanticLabel: SemanticLabel,
-            disabled: Disabled, autofocus: Autofocus, focusNode: FocusNode)
-        {
-            TitleHidden = TitleHidden,
-        };
+            disabled: Disabled, autofocus: Autofocus, focusNode: FocusNode,
+            titleHidden: TitleHidden);
     }
 
     /// <summary>The calendar glyph that opens and closes the calendar, in either arm.</summary>

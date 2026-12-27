@@ -23,11 +23,25 @@ public sealed class TableViewport : VisualNode
 {
     public sealed override string NodeKind => "tableViewport";
 
-    public TableViewport(TableSpans rows, TableSpans columns, ITableScrollModel scroll)
+    public TableViewport(TableSpans rows, TableSpans columns, ITableScrollModel scroll, int pinnedRows = 0,
+        int pinnedColumns = 0, SizeValue width = default, SizeValue height = default,
+        TableScrollRequest? request = null, Action<TableOffset>? onScrolled = null,
+        Action<Size>? onViewportChanged = null, string? label = null, bool canRequestFocus = true,
+        TableRole role = TableRole.Group)
     {
         Rows = rows;
         Columns = columns;
         Scroll = scroll;
+        PinnedRows = pinnedRows;
+        PinnedColumns = pinnedColumns;
+        Width = width;
+        Height = height;
+        Request = request;
+        OnScrolled = onScrolled;
+        OnViewportChanged = onViewportChanged;
+        Label = label;
+        CanRequestFocus = canRequestFocus;
+        Role = role;
     }
 
     /// <summary>The extents of the grid's rows.</summary>
@@ -40,25 +54,25 @@ public sealed class TableViewport : VisualNode
     public ITableScrollModel Scroll { get; }
 
     /// <summary>How many leading rows stay at the top while the others scroll.</summary>
-    public int PinnedRows { get; init; }
+    public int PinnedRows { get; }
 
     /// <summary>How many leading columns stay at the leading edge while the others scroll.</summary>
-    public int PinnedColumns { get; init; }
+    public int PinnedColumns { get; }
 
-    public SizeValue Width { get; init; }
-    public SizeValue Height { get; init; }
+    public SizeValue Width { get; }
+    public SizeValue Height { get; }
 
     /// <summary>A scroll to an offset, or a range to reveal, honoured once per version.</summary>
-    public TableScrollRequest? Request { get; init; }
+    public TableScrollRequest? Request { get; }
 
     /// <summary>Where the grid stands under the window, each time that changes.</summary>
-    public Action<TableOffset>? OnScrolled { get; init; }
+    public Action<TableOffset>? OnScrolled { get; }
 
     /// <summary>The size of the part of the window the cells scroll in, each time that changes.</summary>
-    public Action<Size>? OnViewportChanged { get; init; }
+    public Action<Size>? OnViewportChanged { get; }
 
     /// <summary>Accessible name.</summary>
-    public string? Label { get; init; }
+    public string? Label { get; }
 
     /// <summary>
     /// What the viewport is to a reader (#1081): a group of its cells, as it was, or a table or a grid
@@ -69,7 +83,7 @@ public sealed class TableViewport : VisualNode
     /// among its row's cells, so a cell left out moves every later one onto the column before
     /// (<see cref="TableCellRole"/>), and <c>TableView</c> holds an empty cell for that reason.
     /// </summary>
-    public TableRole Role { get; init; }
+    public TableRole Role { get; }
 
     /// <summary>
     /// Whether the viewport is a stop of the Tab order itself and takes the keys that scroll it (the
@@ -77,7 +91,7 @@ public sealed class TableViewport : VisualNode
     /// spreadsheet keeps it for its own cells (Flutter's <c>canRequestFocus</c>); the controls in its
     /// cells stay stops of the Tab order either way.
     /// </summary>
-    public bool CanRequestFocus { get; init; } = true;
+    public bool CanRequestFocus { get; }
 
     /// <summary>The cells to place, and the marks to draw above them.</summary>
     public List<TableViewCell> Cells { get; } = new();

@@ -71,9 +71,9 @@ public class APanTakesThePressUnderItTests
     private static PhotonHost PannedFrom(VisualNode cell, out Func<PhotonHost, Rect> where)
     {
         var host = Open(new Box(new BoxStyle { Width = 200, Height = 2 * Row },
-            new TableViewport(new UniformTableSpans(100, 80), new UniformTableSpans(1, 200), new TableScroll())
+            new TableViewport(new UniformTableSpans(100, 80), new UniformTableSpans(1, 200), new TableScroll(),
+                role: TableRole.Table)
             {
-                Role = TableRole.Table,
                 Cells = { new TableViewCell(1, 0, new Box(new BoxStyle { Width = 200, Height = 80 }, cell)) },
             }));
         where = shown =>

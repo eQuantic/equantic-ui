@@ -126,11 +126,9 @@ public sealed class Banner : StatelessComponent
         // interrupts, which is the spec's own split: Warning and Destructive are alerts, Info and
         // Success are statuses. Everything the banner holds is inside the region, so a content
         // change re-announces without the component tracking anything.
-        return new LiveRegion(surface)
-        {
-            Urgency = Status is Variant.Warning or Variant.Destructive
+        return new LiveRegion(surface,
+            urgency: Status is Variant.Warning or Variant.Destructive
                 ? LiveRegionUrgency.Assertive
-                : LiveRegionUrgency.Polite,
-        };
+                : LiveRegionUrgency.Polite);
     }
 }

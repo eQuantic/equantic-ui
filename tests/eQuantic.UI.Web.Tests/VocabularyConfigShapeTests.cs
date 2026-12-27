@@ -350,6 +350,40 @@ public class VocabularyConfigShapeTests
     }
 
     /// <summary>
+    /// A node's twin takes its C# constructor's parameters, by the same names and in the same order, and its config
+    /// after them (#2350). A transpiled <c>new Sortable(…)</c> hands every argument on by position, so a twin whose
+    /// parameters stood in another order would set one knob from another's value, and two of one type would pass the
+    /// runtime's <c>tsc</c>.
+    /// </summary>
+    [Fact]
+    public void ANodesTwin_TakesItsConstructorsParameters_InTheirOrder()
+    {
+        var text = MirrorText();
+        var csharp = VocabularyTypesByTwinName.Get();
+        var read = new List<string>();
+        var offenders = new List<string>();
+        foreach (Match declaration in Regex.Matches(text, @"(?:export )?(?:abstract )?\bclass (\w+)[^{]*\{"))
+        {
+            var name = declaration.Groups[1].Value;
+            if (!csharp.TryGetValue(name, out var type) || !typeof(Primitives.VisualNode).IsAssignableFrom(type)) continue;
+            var body = Body(text, declaration.Index + declaration.Length);
+            var constructor = body.IndexOf("constructor(", StringComparison.Ordinal);
+            if (constructor < 0 || type.GetConstructors().MaxBy(ctor => ctor.GetParameters().Length) is not { } widest) continue;
+            read.Add(name);
+            var twin = SplitTopLevel(Body(body, constructor + "constructor(".Length, '(', ')'), ',')
+                .Select(parameter => Regex.Match(parameter, @"^(?:(?:public|private|readonly)\s+)*(\w+)").Groups[1].Value).ToList();
+            var expected = widest.GetParameters().Select(parameter => parameter.Name!).ToList();
+            if (twin.Contains("config")) expected.Add("config");
+            if (!twin.SequenceEqual(expected))
+                offenders.Add($"{name} takes ({string.Join(", ", twin)}), and C#'s takes ({string.Join(", ", expected)})");
+        }
+
+        read.Should().Contain(["Sortable", "TableViewport", "Listener", "Canvas", "Pressable"],
+            "the scan must reach the twins it exists for, or the check below holds on nothing");
+        string.Join("\n", offenders).Should().BeEmpty("a transpiled creation hands its arguments on by position");
+    }
+
+    /// <summary>
     /// A record or a struct whose twin is built from its constructor's arguments takes no config: eqc lays what an
     /// initializer sets over the built value, as C# assigns it after the constructor, and an argument of a type that
     /// takes several shapes of them (<c>new CornerRadii(20)</c>, one radius for four corners) decides nothing by its place.

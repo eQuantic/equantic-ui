@@ -302,7 +302,7 @@ public class CanvasWebLoweringTests
         Render(new Canvas(_ => { })).First(n => n.Tag == "svg")
             .Attributes.Should().ContainKey("aria-hidden");
 
-        var labelled = Render(new Canvas(_ => { }) { Label = "Disk usage by folder" })
+        var labelled = Render(new Canvas(_ => { }, label: "Disk usage by folder"))
             .First(n => n.Tag == "svg");
         labelled.Attributes["role"].Should().Be("img");
         labelled.Attributes["aria-label"].Should().Be("Disk usage by folder");
@@ -423,7 +423,7 @@ public class CanvasCrossTargetTests
         // A canvas that listens must RECEIVE — and says so, because `pointer-events` inherits and
         // the layers of a Stack switch it off: silent, a chart's canvas inside its plot Stack let
         // the hover fall through to the card behind it.
-        var interactive = Render(new Canvas(_ => { }) { OnPointerDown = _ => { } }).First(n => n.Tag == "svg");
+        var interactive = Render(new Canvas(_ => { }, onPointerDown: _ => { })).First(n => n.Tag == "svg");
         interactive.Attributes["style"].Should().Contain("pointer-events: auto", "a canvas that listens must receive");
     }
 }

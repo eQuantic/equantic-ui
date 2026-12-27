@@ -4,10 +4,11 @@
  * does has it registered before the node is built (openspec: the-web-realizer-lowers-each-node-through-its-own-strategy).
  * The classes are moved unchanged from `vocabulary.ts`, which imports none of them.
  */
+import type { DragAxisValue } from './enums.generated';
 import type { SortAnnouncementsValue } from './nodes';
 import { SortDrop } from './value-types';
 import type { SortableTheme } from './theme-slots';
-import { type EqConfig, type VisualChild, VisualNode } from './vocabulary';
+import { type SingleChildNodeConfig, type VisualChild, VisualNode } from './vocabulary';
 import './lowering/sortable';
 
 /** Mirror of the C# `Sortable` (#1535): a list whose items a pointer puts in order, taking the items of
@@ -20,15 +21,15 @@ export class Sortable extends VisualNode {
   announcements: SortAnnouncementsValue | null;
   /** The look of an item carried from this list, over the theme's (C# `Sortable.Style`, #1602). */
   style: SortableTheme | null;
-  group = '';
-  axis = 'vertical';
-  nests = false;
+  group: string;
+  axis: DragAxisValue;
+  nests: boolean;
   /** How far across the axis one depth of the items is indented; above 0 the items have depths (C# `Sortable.Indent`, #1594). */
-  indent = 0;
-  label = '';
-  onHovered: ((drop: SortDrop | null) => void) | null = null;
-  accepts: ((drop: SortDrop) => boolean) | null = null;
-  enabled = true;
+  indent: number;
+  label: string;
+  onHovered: ((drop: SortDrop | null) => void) | null;
+  accepts: ((drop: SortDrop) => boolean) | null;
+  enabled: boolean;
 
   constructor(
     child: VisualChild,
@@ -36,7 +37,15 @@ export class Sortable extends VisualNode {
     onDropped: (drop: SortDrop) => void,
     announcements: SortAnnouncementsValue | null = null,
     style: SortableTheme | null = null,
-    config?: EqConfig,
+    group = '',
+    axis: DragAxisValue = 'vertical',
+    nests = false,
+    onHovered: ((drop: SortDrop | null) => void) | null = null,
+    accepts: ((drop: SortDrop) => boolean) | null = null,
+    enabled = true,
+    label = '',
+    indent = 0,
+    config?: SingleChildNodeConfig,
   ) {
     super();
     this.child = child;
@@ -44,6 +53,14 @@ export class Sortable extends VisualNode {
     this.onDropped = onDropped;
     this.announcements = announcements;
     this.style = style;
+    this.group = group;
+    this.axis = axis;
+    this.nests = nests;
+    this.onHovered = onHovered;
+    this.accepts = accepts;
+    this.enabled = enabled;
+    this.label = label;
+    this.indent = indent;
     if (config) Object.assign(this, config);
   }
 }
@@ -53,16 +70,26 @@ export class SortableItem extends VisualNode {
   readonly nodeKind = 'sortableItem';
   child: VisualChild;
   id: string;
-  enabled = true;
+  enabled: boolean;
   /** The name the keyboard's steps say. C# twin: `SortableItem.Name`. */
-  name = '';
+  name: string;
   /** The item's depth in a list whose items have depths. C# twin: `SortableItem.Depth` (#1594). */
-  depth = 0;
+  depth: number;
 
-  constructor(child: VisualChild, id: string, config?: EqConfig) {
+  constructor(
+    child: VisualChild,
+    id: string,
+    enabled = true,
+    name = '',
+    depth = 0,
+    config?: SingleChildNodeConfig,
+  ) {
     super();
     this.child = child;
     this.id = id;
+    this.enabled = enabled;
+    this.name = name;
+    this.depth = depth;
     if (config) Object.assign(this, config);
   }
 }

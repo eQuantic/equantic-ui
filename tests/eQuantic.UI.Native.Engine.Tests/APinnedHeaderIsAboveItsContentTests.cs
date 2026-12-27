@@ -150,8 +150,8 @@ public class APinnedHeaderIsAboveItsContentTests
         public override VisualNode Build(ComponentContext context)
         {
             var content = new Column(gap: 0) { Width = SizeValue.Fill };
-            content.Add(new Pinned(new LiveRegion(new Text(_header, TypeRole.BodyM)) { Label = "Header status" }));
-            content.Add(new LiveRegion(new Text(_row, TypeRole.BodyM)) { Label = "Row status" });
+            content.Add(new Pinned(new LiveRegion(new Text(_header, TypeRole.BodyM), label: "Header status")));
+            content.Add(new LiveRegion(new Text(_row, TypeRole.BodyM), label: "Row status"));
             return new ScrollView(content) { Width = SizeValue.Fill, Height = 200 };
         }
     }

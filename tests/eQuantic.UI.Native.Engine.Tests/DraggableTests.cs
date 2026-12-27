@@ -322,7 +322,7 @@ public class DraggableTests
     [Fact]
     public void SwitchThumb_WhenDisabled_IsNotDraggableAtAll()
     {
-        var disabled = new Switch(true) { Disabled = true };
+        var disabled = new Switch(true, disabled: true);
         ((Positioned)((Stack)((Pressable)disabled.Build(Ctx)).Child).Children[1]).Child
             .Should().BeOfType<Box>();
     }
@@ -331,7 +331,7 @@ public class DraggableTests
     public void SliderTrack_ScrubsRelativeToTheValue_Quantized()
     {
         var value = float.NaN;
-        var slider = new Slider(20, v => value = v) { Min = 0, Max = 100, Step = 5 };
+        var slider = new Slider(20, v => value = v, min: 0, max: 100, step: 5);
         var drag = (Draggable)((Box)((Adjustable)slider.Build(Ctx)).Child).Child!;
 
         drag.Normalized.Should().BeTrue("a fluid track has no pixel width the component can know");

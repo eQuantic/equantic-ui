@@ -315,12 +315,10 @@ public sealed class DataTable : StatefulComponent
         // in its group, saying each keyboard step in the SDK's words.
         VisualNode row = !Reorders
             ? grid
-            : new Sortable(grid, HeaderListId, Dropped, SdkStrings.Sorting)
-            {
-                Axis = DragAxis.Horizontal,
-                Label = SdkStrings.TableColumns,
-                OnHovered = Hovered,
-            };
+            : new Sortable(grid, HeaderListId, Dropped, SdkStrings.Sorting,
+                axis: DragAxis.Horizontal,
+                label: SdkStrings.TableColumns,
+                onHovered: Hovered);
 
         return new Box(new BoxStyle
         {
@@ -369,7 +367,7 @@ public sealed class DataTable : StatefulComponent
                 label: SdkStrings.SortByColumn(column.Header))
             : Cell(label, column.Align, slot);
         // Named by its column in the keyboard's steps, not by the press it may hold ("Sort by Amount").
-        return Reorders ? new SortableItem(heading, ColumnId(index)) { Name = column.Header } : heading;
+        return Reorders ? new SortableItem(heading, ColumnId(index), name: column.Header) : heading;
     }
 
     /// <summary>Whether a column has a resize handle: the app keeps widths, and this one's is a number.</summary>

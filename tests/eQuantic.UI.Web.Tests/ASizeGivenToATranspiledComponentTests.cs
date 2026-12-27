@@ -29,7 +29,7 @@ public class ASizeGivenToATranspiledComponentTests
     {
         var members = SizeMembers().ToList();
         members.Select(member => member.Name).Should().Contain(
-            ["Card.Width", "CodeDiff.Height", "CodeEditor.Height", "ListView(height)", "TableView.Width", "TreeView(height)",
+            ["Card.Width", "CodeDiff.Height", "CodeEditor.Height", "ListView(height)", "TableView(width)", "TreeView(height)",
                 "CustomScrollView.Width", "Spreadsheet.Height", "FormulaBar.Width", "NameBox.Width", "StatusBar(width)"],
             "the scan must reach the members #2425 measured, or the count below holds nothing");
 

@@ -10,35 +10,28 @@ export class ContextMenu extends StatefulComponent {
     _open: boolean = false;
     _highlight: number = 0;
     _at: any = null;
-    _enabled: boolean = true;
     declare child: VisualNode;
     declare items: MenuItem[];
     declare onSelect: ((int: number) => void) | null;
-
-    get enabled() {
-        return this._enabled;
-    }
-
-    set enabled(value) {
-        this._enabled = value;
-    }
-
+    declare enabled: boolean;
     declare style: any;
     declare itemBuilder: ((value: number) => VisualNode) | null;
 
-    constructor(child?: any, items?: any, onSelect: any = null, style: any = null, itemBuilder: any = null, props?: any) {
+    constructor(child?: any, items?: any, onSelect: any = null, style: any = null, itemBuilder: any = null, enabled: any = true, props?: any) {
         super();
+        if (this.enabled === undefined) this.enabled = false;
         this.child = child;
         this.items = items;
         this.onSelect = onSelect;
         this.style = style;
         this.itemBuilder = itemBuilder;
+        this.enabled = enabled;
         if (props && typeof props === 'object') Object.assign(this, props);
     }
 
     build(context: BuildContext) {
         let panel = MenuPanel$build(context, this.items, this._open, this._highlight, $eq.delegates.bound(this, this.choose), this.style, this.itemBuilder);
-        let menu: VisualNode = new Anchored(new ContextTarget(this.child, $eq.delegates.bound(this, this.request), { enabled: this._enabled && $eq.collections.count(this.items) > 0 }), panel, 'bottomStart', this._at, 4, this._open, () => this.setState(() => this._open = false), false, false, 'menu', this._open ? this._highlight : -1);
+        let menu: VisualNode = new Anchored(new ContextTarget(this.child, $eq.delegates.bound(this, this.request), this.enabled && $eq.collections.count(this.items) > 0), panel, 'bottomStart', this._at, 4, this._open, () => this.setState(() => this._open = false), false, false, 'menu', this._open ? this._highlight : -1);
         return MenuPanel$withKeys(menu, this._open && $eq.collections.count(this.items) > 0, () => this.setState(() => this._highlight = MenuPanel$step(this.items, this._highlight, +1)), () => this.setState(() => this._highlight = MenuPanel$step(this.items, this._highlight, -1)), () => this.choose(this._highlight));
     }
 
@@ -50,7 +43,7 @@ export class ContextMenu extends StatefulComponent {
         this.onSelect = fresh.onSelect;
         this.style = fresh.style;
         this.itemBuilder = fresh.itemBuilder;
-        this._enabled = fresh.enabled;
+        this.enabled = fresh.enabled;
     }
 
     request(request: ContextRequest) {

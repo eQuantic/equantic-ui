@@ -17,21 +17,23 @@ export class CameraPreview extends VisualNode {
   session: { id: string } | null;
   width: number;
   height: number;
-  cornerRadius: CornerRadii = new CornerRadii();
-  label = '';
+  cornerRadius: CornerRadii;
+  label: string;
 
   constructor(
     session: { id: string } | null,
     width: number,
     height: number,
-    config?: VisualNodeConfig & { cornerRadius?: CornerRadii; label?: string },
+    cornerRadius: CornerRadii = new CornerRadii(),
+    label = '',
+    config?: VisualNodeConfig,
   ) {
     super();
     this.session = session;
     this.width = width;
     this.height = height;
+    this.cornerRadius = cornerRadius;
+    this.label = label;
     if (config) Object.assign(this, config);
-    // The factory hands over what it was given, and C#'s default of a struct is a value.
-    this.cornerRadius ??= new CornerRadii();
   }
 }

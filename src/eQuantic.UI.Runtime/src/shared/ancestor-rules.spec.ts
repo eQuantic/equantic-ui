@@ -130,8 +130,10 @@ interface Case {
   readonly not?: string;
 }
 
-const sortable = (child: unknown) => new Sortable(child as never, 'list', () => {}, null, null, { label: 'Tasks' });
-const zone = (child: unknown) => new DropZone(child as never, 'zone', () => {}, null, { label: 'Board' });
+const sortable = (child: unknown) =>
+  new Sortable(child as never, 'list', () => {}, null, null, '', 'vertical', false, null, null, true, 'Tasks');
+const zone = (child: unknown) =>
+  new DropZone(child as never, 'zone', () => {}, null, '', undefined, null, null, null, true, 'Board');
 
 const bookmarked = (node: unknown) => Object.assign(node as object, { bookmark: 'here' });
 
@@ -195,8 +197,14 @@ describe('what an ancestor writes by what its child says itself', () => {
   });
 
   it.each([
-    { name: 'a sorted item', around: (child: unknown) => new SortableItem(child as never, 'a', { bookmark: 'here' } as never) },
-    { name: 'a dragged item', around: (child: unknown) => new DragItem(child as never, 'a', { bookmark: 'here' } as never) },
+    {
+      name: 'a sorted item',
+      around: (child: unknown) => new SortableItem(child as never, 'a', true, '', 0, { bookmark: 'here' }),
+    },
+    {
+      name: 'a dragged item',
+      around: (child: unknown) => new DragItem(child as never, 'a', true, '', { bookmark: 'here' }),
+    },
     { name: 'a dismissed surface', around: (child: unknown) => bookmarked(new DragDismiss(child as never, () => {})) },
     { name: 'a named list', around: (child: unknown) => bookmarked(sortable(child)) },
   ])('$name that is bookmarked still draws the component alone', async ({ around }) => {

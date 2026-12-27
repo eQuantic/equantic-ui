@@ -20,14 +20,13 @@ export { MultiChildLayoutDelegate, SingleChildLayoutDelegate } from './layout-de
  */
 export class CustomMultiChildLayout extends VisualNode {
   readonly nodeKind = 'customMultiChildLayout';
+  readonly delegate: MultiChildLayoutDelegate;
   readonly children: LayoutId[] = [];
 
-  constructor(
-    readonly delegate: MultiChildLayoutDelegate,
-    config?: EqConfig,
-  ) {
+  constructor(layoutDelegate: MultiChildLayoutDelegate, config?: EqConfig) {
     super();
-    throwIfNull(delegate, 'layoutDelegate');
+    throwIfNull(layoutDelegate, 'layoutDelegate');
+    this.delegate = layoutDelegate;
     if (config) Object.assign(this, config);
   }
 
@@ -55,18 +54,20 @@ export class CustomMultiChildLayout extends VisualNode {
  */
 export class CustomSingleChildLayout extends VisualNode {
   readonly nodeKind = 'customSingleChildLayout';
+  readonly delegate: SingleChildLayoutDelegate;
   readonly multiChildDelegate: MultiChildLayoutDelegate;
   readonly laidOutChild: LayoutId;
 
   constructor(
-    readonly delegate: SingleChildLayoutDelegate,
+    layoutDelegate: SingleChildLayoutDelegate,
     readonly child: VisualChild,
     config?: EqConfig,
   ) {
     super();
-    throwIfNull(delegate, 'layoutDelegate');
+    throwIfNull(layoutDelegate, 'layoutDelegate');
     throwIfNull(child, 'child');
-    this.multiChildDelegate = new SingleChildLayout(delegate);
+    this.delegate = layoutDelegate;
+    this.multiChildDelegate = new SingleChildLayout(layoutDelegate);
     this.laidOutChild = new LayoutId(SingleChildLayout.childId, child);
     if (config) Object.assign(this, config);
   }

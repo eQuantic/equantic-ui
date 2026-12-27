@@ -191,7 +191,7 @@ public sealed class Select : StatefulComponent
                 // The heading is the group's name, which the Group announces: drawn, and read once.
                 rows.Add(new Box(new BoxStyle { Padding = EdgeInsets.Symmetric(paddingX, Space.S1), Width = SizeValue.Fill },
                     new Text(group.Label, TypeRole.Caption, theme.TextMuted, maxLines: 1, excludeFromSemantics: true)));
-                list.Add(new Group(rows) { Label = group.Label });
+                list.Add(new Group(rows, label: group.Label));
             }
             foreach (var option in group.Options)
                 rows.Add(OptionRow(theme, option, index++, gap, paddingX, rowHeight));

@@ -262,7 +262,9 @@ public class ARingStaysOnItsControlTests
         string because)
     {
         var table = new TableView(new UniformTableSpans(4, 28), new UniformTableSpans(3, 96),
-            (_, _) => Press(Filled(SizeValue.Fill, SizeValue.Fill))) { PinnedRows = 1, PinnedColumns = 1 };
+            (_, _) => Press(Filled(SizeValue.Fill, SizeValue.Fill)),
+            pinnedRows: 1,
+            pinnedColumns: 1);
 
         var ring = Ring(new Box(new BoxStyle { Width = 300, Height = 100 }) { Child = table }, tabs);
 
@@ -276,7 +278,8 @@ public class ARingStaysOnItsControlTests
     public void AControlThatFillsAHeldColumn_IsRungInside_WhereTheOthersScrollSideways()
     {
         var table = new TableView(new UniformTableSpans(4, 28), new UniformTableSpans(4, 96),
-            (_, column) => column == 0 ? Press(Filled(SizeValue.Fill, SizeValue.Fill)) : Filled(40, 20)) { PinnedColumns = 1 };
+            (_, column) => column == 0 ? Press(Filled(SizeValue.Fill, SizeValue.Fill)) : Filled(40, 20),
+            pinnedColumns: 1);
 
         var ring = Ring(new Box(new BoxStyle { Width = 300, Height = 100 }) { Child = table }, tabs: 3);
 

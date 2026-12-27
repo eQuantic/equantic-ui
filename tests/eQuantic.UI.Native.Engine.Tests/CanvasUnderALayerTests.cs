@@ -22,12 +22,10 @@ public class CanvasUnderALayerTests
         var presses = new List<CanvasPointer>();
         var stack = new Stack { Width = SizeValue.Fixed(200), Height = SizeValue.Fixed(200) };
         stack.Add(new Canvas(p => p.FillCircle(new Point(p.Size.Width / 2, p.Size.Height / 2), 80, Theme.BorderStrong),
-            SizeValue.Fill, SizeValue.Fill)
-        {
-            Label = "Sunburst",
-            OnPointerMove = moves.Add,
-            OnPointerDown = presses.Add,
-        });
+            SizeValue.Fill, SizeValue.Fill,
+            label: "Sunburst",
+            onPointerMove: moves.Add,
+            onPointerDown: presses.Add));
         // The hub: painted OVER the middle of the canvas, exactly where the pointer is going.
         stack.Add(new Positioned(new Box(new BoxStyle
         {

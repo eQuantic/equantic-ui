@@ -463,16 +463,14 @@ public class UiaBridgeTests
     public void AGridFindsItsCells_AndAPointFindsTheCellOverTheGrid()
     {
         var table = new TableView(new UniformTableSpans(1_048_577, 28), new UniformTableSpans(16_385, 96),
-            (row, column) => new Text($"{row}:{column}", TypeRole.BodyM))
-        {
-            PinnedRows = 1,
-            PinnedColumns = 1,
-            Label = "Ledger",
-            Role = TableRole.Grid,
-            CellRole = (row, column) => row == 0 ? TableCellRole.ColumnHeader
+            (row, column) => new Text($"{row}:{column}", TypeRole.BodyM),
+            pinnedRows: 1,
+            pinnedColumns: 1,
+            label: "Ledger",
+            role: TableRole.Grid,
+            cellRole: (row, column) => row == 0 ? TableCellRole.ColumnHeader
                 : column == 0 ? TableCellRole.RowHeader
-                : TableCellRole.Cell,
-        };
+                : TableCellRole.Cell);
         var host = new PhotonHost(table, PhotonTheme.Instance, TestSettings.Light, 900, 600) { SmoothScroll = false };
         var tree = new UiaTree(host, () => Screen);
         Frame(host, tree);

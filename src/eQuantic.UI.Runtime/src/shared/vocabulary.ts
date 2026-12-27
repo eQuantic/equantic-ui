@@ -1108,14 +1108,22 @@ export class DropTarget extends VisualNode {
   child: VisualChild;
   onDropped: (files: PickedFile[]) => void;
   /** true while files are carried over the area, false when they leave or land. */
-  onDragOverChanged: ((over: boolean) => void) | null = null;
+  onDragOverChanged: ((over: boolean) => void) | null;
   /** A disabled area takes nothing, and says so. */
-  enabled = true;
+  enabled: boolean;
 
-  constructor(child: VisualChild, onDropped: (files: PickedFile[]) => void, config?: EqConfig) {
+  constructor(
+    child: VisualChild,
+    onDropped: (files: PickedFile[]) => void,
+    onDragOverChanged: ((over: boolean) => void) | null = null,
+    enabled = true,
+    config?: SingleChildNodeConfig,
+  ) {
     super();
     this.child = child;
     this.onDropped = onDropped;
+    this.onDragOverChanged = onDragOverChanged;
+    this.enabled = enabled;
     if (config) Object.assign(this, config);
   }
 }
@@ -1127,12 +1135,18 @@ export class ContextTarget extends VisualNode {
   /** Where in the target's box the menu was asked for; `at` is null when the keyboard asked. */
   onRequested: (request: ContextRequest) => void;
   /** A disabled target answers nothing, and no target around it answers in its place. */
-  enabled = true;
+  enabled: boolean;
 
-  constructor(child: VisualChild, onRequested: (request: ContextRequest) => void, config?: EqConfig) {
+  constructor(
+    child: VisualChild,
+    onRequested: (request: ContextRequest) => void,
+    enabled = true,
+    config?: SingleChildNodeConfig,
+  ) {
     super();
     this.child = child;
     this.onRequested = onRequested;
+    this.enabled = enabled;
     if (config) Object.assign(this, config);
   }
 }
@@ -2501,12 +2515,12 @@ export class RangeValue {
 export class Progress extends VisualNode {
   readonly nodeKind = 'progress';
   child: VisualNode;
-  label = '';
+  label: string;
   /** How far along; null or absent is INDETERMINATE, which is a state rather than an omission. */
-  value?: RangeValue | null;
+  value: RangeValue | null;
 
   /** The value IN WORDS, said INSTEAD of the number — and said even when there is no number. */
-  valueText?: string | null;
+  valueText: string | null;
 
   /** What a reader announces: the words when there are any, the number otherwise, neither if
    * there is neither. C# twin: `Progress.Spoken`. */
@@ -2516,10 +2530,16 @@ export class Progress extends VisualNode {
 
   constructor(
     child: VisualNode,
-    config?: SingleChildNodeConfig & { label?: string; value?: RangeValue | null; valueText?: string | null },
+    label = '',
+    value: RangeValue | null = null,
+    valueText: string | null = null,
+    config?: SingleChildNodeConfig,
   ) {
     super();
     this.child = child;
+    this.label = label;
+    this.value = value;
+    this.valueText = valueText;
     if (config) Object.assign(this, config);
   }
 }
@@ -2534,12 +2554,19 @@ export class LiveRegion extends VisualNode {
   child: VisualNode;
   /** How hard the announcement interrupts. Polite by default: assertive is a cost every other
    * announcement on the page pays, so a component has to ask for it. */
-  urgency: LiveRegionUrgencyValue = 'polite';
-  label = '';
+  urgency: LiveRegionUrgencyValue;
+  label: string;
 
-  constructor(child: VisualNode, config?: SingleChildNodeConfig & { urgency?: LiveRegionUrgencyValue; label?: string }) {
+  constructor(
+    child: VisualNode,
+    urgency: LiveRegionUrgencyValue = 'polite',
+    label = '',
+    config?: SingleChildNodeConfig,
+  ) {
     super();
     this.child = child;
+    this.urgency = urgency;
+    this.label = label;
     if (config) Object.assign(this, config);
   }
 }
@@ -2551,11 +2578,12 @@ export class LiveRegion extends VisualNode {
 export class Group extends VisualNode {
   readonly nodeKind = 'group';
   child: VisualNode;
-  label = '';
+  label: string;
 
-  constructor(child: VisualNode, config?: SingleChildNodeConfig & { label?: string }) {
+  constructor(child: VisualNode, label = '', config?: SingleChildNodeConfig) {
     super();
     this.child = child;
+    this.label = label;
     if (config) Object.assign(this, config);
   }
 }
@@ -2595,11 +2623,12 @@ function mergeHeadingLevel(value: number | null | undefined): number | null {
 export class ExcludeSemantics extends VisualNode {
   readonly nodeKind = 'excludeSemantics';
   child: VisualNode;
-  excluding = true;
+  excluding: boolean;
 
-  constructor(child: VisualNode, config?: SingleChildNodeConfig & { excluding?: boolean }) {
+  constructor(child: VisualNode, excluding = true, config?: SingleChildNodeConfig) {
     super();
     this.child = child;
+    this.excluding = excluding;
     if (config) Object.assign(this, config);
   }
 }
@@ -2643,11 +2672,12 @@ export class DescriptionPart extends VisualNode {
 export class Semantics extends VisualNode {
   readonly nodeKind = 'semantics';
   child: VisualNode;
-  label = '';
+  label: string;
 
-  constructor(child: VisualNode, config?: SingleChildNodeConfig & { label?: string }) {
+  constructor(child: VisualNode, label = '', config?: SingleChildNodeConfig) {
     super();
     this.child = child;
+    this.label = label;
     if (config) Object.assign(this, config);
   }
 }

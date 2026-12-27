@@ -142,10 +142,8 @@ public class NodePoolTests
             var column = new Column(gap: Space.S2) { Padding = EdgeInsets.All(Space.S3) };
             column.Add(new Box(new BoxStyle { Width = 40, Height = 40, Background = context.Theme.SurfaceSubtle }));
             if (Listening)
-                column.Add(new Listener(new Box(new BoxStyle { Width = 40, Height = 40, Background = context.Theme.Border }))
-                {
-                    OnPointerDown = _ => { },
-                });
+                column.Add(new Listener(new Box(new BoxStyle { Width = 40, Height = 40, Background = context.Theme.Border }),
+                    onPointerDown: _ => { }));
             return column;
         }
     }

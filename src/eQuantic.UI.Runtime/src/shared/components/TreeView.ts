@@ -178,7 +178,8 @@ export class TreeView extends StatefulComponent {
         let tree: VisualNode = new Navigable($eq.delegates.bound(this, this.move), items, this.label, 'tree', false, active >= 0 ? [active, 0] : null, $eq.delegates.bound(this, this.search));
         let editing = !(this._editKey == null);
         if (!(this.onMoved == null)) {
-            tree = new Sortable(tree, 'tree', $eq.delegates.bound(this, this.dropped), SdkStrings.sorting, null, { axis: 'vertical', nests: true, indent: this._indent, label: this.label, accepts: $eq.delegates.bound(this, this.accepts).bind(this), onHovered: $eq.delegates.bound(this, this.hovered).bind(this), enabled: !editing });
+            let $n0: any; let $n1: any; let $n2: any; let $n3: any; let $n4: any; let $n5: any; let $n6: any; let $n7: any; 
+            tree = new Sortable(($n0 = tree, $n1 = $eq.delegates.bound(this, this.dropped), $n2 = SdkStrings.sorting, $n3 = this._indent, $n4 = this.label, $n5 = $eq.delegates.bound(this, this.accepts), $n6 = $eq.delegates.bound(this, this.hovered), $n7 = !editing, $n0), 'tree', $n1, $n2, null, '', 'vertical', true, $n6, $n5, $n7, $n4, $n3);
         }
         tree = new Focus(tree, this._focus);
         let menuOpen = !(this._menuKey == null);
@@ -270,11 +271,11 @@ export class TreeView extends StatefulComponent {
         let plain = this.rowSurface(context, slot, row.level, content, fill, ringed && !renaming, busy, quiet, mark === TreeView.dropInto ? TreeView.dropColor(context, slot) : null);
         let surface = mark === TreeView.dropBefore || mark === TreeView.dropAfter ? this.dropLine(context, slot, this._dropLevel > 0 ? this._dropLevel : row.level, plain, mark === TreeView.dropAfter) : plain;
         let key = node == null ? `status/${row.key}` : node.key;
-        let $n0: any; let $n1: any; let $n2: any; let $n3: any; let $n4: any; let $n5: any; 
-        let item: VisualNode = new Pressable(($n0 = surface, $n1 = busy || renaming ? null : () => this.press(row, false), $n2 = label, $n3 = node == null ? null : selected, $n4 = chevron ? open : null, $n5 = new TreePlace(row.level, row.position, row.count), $n0), $n1, $n2, $n3, busy, $n4, 'treeItem', true, false, $n5, { key: key });
+        let $n8: any; let $n9: any; let $n10: any; let $n11: any; let $n12: any; let $n13: any; 
+        let item: VisualNode = new Pressable(($n8 = surface, $n9 = busy || renaming ? null : () => this.press(row, false), $n10 = label, $n11 = node == null ? null : selected, $n12 = chevron ? open : null, $n13 = new TreePlace(row.level, row.position, row.count), $n8), $n9, $n10, $n11, busy, $n12, 'treeItem', true, false, $n13, { key: key });
         if (node == null) return item;
-        if (!(this.onMoved == null)) item = new SortableItem(item, node.key, { key: key, enabled: !busy && this._editKey == null, depth: row.level - 1 | 0 });
-        if (!(this.menuBuilder == null)) item = new ContextTarget(item, (request) => this.requestMenu(node, request), { key: key, enabled: !busy && !renaming });
+        if (!(this.onMoved == null)) item = new SortableItem(item, node.key, !busy && this._editKey == null, '', row.level - 1 | 0, { key: key });
+        if (!(this.menuBuilder == null)) item = new ContextTarget(item, (request) => this.requestMenu(node, request), !busy && !renaming, { key: key });
         if (this._menuKey === node.key) {
             item = new Anchored(item, MenuPanel$build(context, this._menuItems, true, this._menuHighlight, $eq.delegates.bound(this, this.chooseMenu), null, null), 'bottomStart', this._menuAt, 4, true, $eq.delegates.bound(this, this.closeMenu), false, false, 'menu', this._menuHighlight, false, null, null, { key: key });
         }
@@ -336,8 +337,8 @@ export class TreeView extends StatefulComponent {
     addLevel(rows: TreeViewRow[], nodes: TreeNode[], parent: any, level: number) {
         let field = !(parent == null) && this.isCreatingUnder(parent) ? 1 : 0;
         if (field === 1) {
-            let $n6: TreeViewRow; 
-            $eq.collections.listAdd(rows, ($n6 = new TreeViewRow(parent, null, parent, level, 1, $eq.collections.count(nodes) + 1 | 0), $n6.isField = true, $n6));
+            let $n14: TreeViewRow; 
+            $eq.collections.listAdd(rows, ($n14 = new TreeViewRow(parent, null, parent, level, 1, $eq.collections.count(nodes) + 1 | 0), $n14.isField = true, $n14));
         }
         for (let i = 0; i < $eq.collections.count(nodes); i = i + 1 | 0) {
             let node = $eq.collections.item(nodes, i);
@@ -350,8 +351,8 @@ export class TreeView extends StatefulComponent {
             }
             if (!this._loading.has(node.key) && !this._failed.has(node.key)) this.startLoad(node);
             if (this.isCreatingUnder(node.key)) {
-                let $n7: TreeViewRow; 
-                $eq.collections.listAdd(rows, ($n7 = new TreeViewRow(node.key, null, node.key, level + 1 | 0, 1, 2), $n7.isField = true, $n7));
+                let $n15: TreeViewRow; 
+                $eq.collections.listAdd(rows, ($n15 = new TreeViewRow(node.key, null, node.key, level + 1 | 0, 1, 2), $n15.isField = true, $n15));
             }
             $eq.collections.listAdd(rows, new TreeViewRow(node.key, null, node.key, level + 1 | 0, 1, 1));
         }

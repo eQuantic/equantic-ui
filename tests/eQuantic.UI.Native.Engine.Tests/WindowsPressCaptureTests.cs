@@ -43,13 +43,11 @@ public class WindowsPressCaptureTests
     private static List<PointerPhase> Heard(Action<IntPtr, IntPtr> drive)
     {
         var heard = new List<PointerPhase>();
-        var root = new Listener(new Box(new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fill }))
-        {
-            Behavior = HitTestBehavior.Opaque,
-            OnPointerDown = e => heard.Add(e.Phase),
-            OnPointerUp = e => heard.Add(e.Phase),
-            OnPointerCancel = e => heard.Add(e.Phase),
-        };
+        var root = new Listener(new Box(new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fill }),
+            behavior: HitTestBehavior.Opaque,
+            onPointerDown: e => heard.Add(e.Phase),
+            onPointerUp: e => heard.Add(e.Phase),
+            onPointerCancel: e => heard.Add(e.Phase));
         var suffix = Guid.NewGuid().ToString("N");
         var className = "eq-press-capture-" + suffix;
         var takerName = "eq-capture-taker-" + suffix;

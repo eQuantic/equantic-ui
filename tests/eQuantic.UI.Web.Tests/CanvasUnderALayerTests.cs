@@ -33,12 +33,10 @@ public class CanvasUnderALayerTests
     private static VisualNode Screen(bool interactive, bool pressed = false)
     {
         var canvas = new Canvas(p => p.FillCircle(new Point(p.Size.Width / 2, p.Size.Height / 2), 80, Theme.BorderStrong),
-            SizeValue.Fill, SizeValue.Fill)
-        {
-            Label = "Sunburst",
-            OnPointerMove = interactive ? _ => { } : null,
-            OnPointerDown = pressed ? _ => { } : null,
-        };
+            SizeValue.Fill, SizeValue.Fill,
+            label: "Sunburst",
+            onPointerMove: interactive ? _ => { } : null,
+            onPointerDown: pressed ? _ => { } : null);
 
         var stack = new Stack { Width = SizeValue.Fixed(200), Height = SizeValue.Fixed(200) };
         stack.Add(canvas);

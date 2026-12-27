@@ -86,7 +86,8 @@ async function open(): Promise<{ view: HTMLElement; built: { count: number }; as
       built.count++;
       return new Text(`${row}:${column}`, 'caption', photonTheme.textPrimary);
     },
-    { pinnedRows: 1, pinnedColumns: 1 },
+    1,
+    1,
   ).mount(container);
   const view = container.querySelector('[data-eq-table]') as HTMLElement;
   Object.defineProperty(view, 'clientWidth', { value: 1440, configurable: true });

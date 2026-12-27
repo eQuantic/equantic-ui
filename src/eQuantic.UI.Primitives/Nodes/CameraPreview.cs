@@ -17,11 +17,14 @@ public sealed class CameraPreview : VisualNode
 {
     public sealed override string NodeKind => "cameraPreview";
 
-    public CameraPreview(ICameraSession? session, float width, float height)
+    public CameraPreview(ICameraSession? session, float width, float height, CornerRadii cornerRadius = default,
+        string label = "")
     {
         Session = session;
         Width = width;
         Height = height;
+        CornerRadius = cornerRadius;
+        Label = label;
     }
 
     /// <summary>The running feed, or null while there is none — the placeholder state.</summary>
@@ -31,10 +34,10 @@ public sealed class CameraPreview : VisualNode
     public float Height { get; }
 
     /// <summary>Radius clips via rrect, exactly as <see cref="Image"/> does.</summary>
-    public CornerRadii CornerRadius { get; init; }
+    public CornerRadii CornerRadius { get; }
 
     /// <summary>What assistive tech reads for a surface it cannot describe. Empty = decorative.</summary>
-    public string Label { get; init; } = "";
+    public string Label { get; }
 
     public sealed override TResult Accept<TState, TResult>(
         IVisualNodeVisitor<TState, TResult> visitor, TState state) => visitor.Visit(this, state);

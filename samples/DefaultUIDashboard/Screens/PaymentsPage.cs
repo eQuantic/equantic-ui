@@ -233,8 +233,8 @@ public sealed class PaymentsPage : StatefulComponent
             new Button("Export", Variant.Outline, SizeVariant.Small, leading: new Icon(Icons.ChevronDown)),
             [new MenuItem("Export as CSV"), new MenuItem("Export as JSON"), new MenuItem("Export as PDF")],
             index => SetState(() => _notice =
-                $"{ExportFormats[index]} export queued for {Visible().Count} rows."))
-        { Placement = AnchorPlacement.BottomEnd };
+                $"{ExportFormats[index]} export queued for {Visible().Count} rows."),
+            placement: AnchorPlacement.BottomEnd);
 
     // ---- KPIs ------------------------------------------------------------------------------
 
@@ -258,7 +258,8 @@ public sealed class PaymentsPage : StatefulComponent
         grid.Add(Kpi(theme, $"Volume · {ConsoleData.LabelOf(_range)}", ConsoleData.VolumeOf(_range),
             Chip(theme, "▲ 12,4%", Variant.Success), "vs prev."));
         grid.Add(Kpi(theme, "Success rate", "98,2%",
-            new Box(new BoxStyle { Width = SizeValue.Fill }, new ProgressBar(0.982f, Variant.Success) { Label = "Settlement progress" }), null));
+            new Box(new BoxStyle { Width = SizeValue.Fill }, new ProgressBar(0.982f, Variant.Success,
+                label: "Settlement progress")), null));
         grid.Add(Kpi(theme, "Pending review", "7", Chip(theme, "3 over 24h", Variant.Warning), null));
         grid.Add(Kpi(theme, "Disputes", "2", Chip(theme, "R$ 1.840 at risk", Variant.Destructive), null));
         return grid;

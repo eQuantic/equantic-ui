@@ -44,7 +44,7 @@ public class ProgressRangeSemanticsTests
     [Fact]
     public void ADeterminateBarCarriesItsNumbersAndNotJustTheString()
     {
-        var bar = Bar(new ProgressBar(0.45f) { Label = "Uploading" });
+        var bar = Bar(new ProgressBar(0.45f, label: "Uploading"));
 
         bar.Range.Should().NotBeNull();
         bar.Range!.Value.Min.Should().Be(0);
@@ -60,7 +60,7 @@ public class ProgressRangeSemanticsTests
     [Fact]
     public void AnIndeterminateBarCarriesNoNumbers()
     {
-        Bar(new ProgressBar { Label = "Syncing" }).Range.Should().BeNull(
+        Bar(new ProgressBar(label: "Syncing")).Range.Should().BeNull(
             "indeterminate is something the role reports, not a number that went missing");
     }
 
@@ -73,7 +73,7 @@ public class ProgressRangeSemanticsTests
     [Fact]
     public void AnIndeterminateBarStillAnnouncesItsWords()
     {
-        Bar(new ProgressBar { Label = "Syncing", ValueText = "Estimating time remaining" })
+        Bar(new ProgressBar(label: "Syncing", valueText: "Estimating time remaining"))
             .Value.Should().Be("Estimating time remaining",
                 "there is no number to fall back on, which is exactly why the words matter here");
     }
@@ -83,7 +83,7 @@ public class ProgressRangeSemanticsTests
     [Fact]
     public void WordsReplaceTheNumberAndTheNumbersTravelAnyway()
     {
-        var bar = Bar(new ProgressBar(0.45f) { Label = "Uploading", ValueText = "3 of 7 files" });
+        var bar = Bar(new ProgressBar(0.45f, label: "Uploading", valueText: "3 of 7 files"));
 
         bar.Value.Should().Be("3 of 7 files");
         bar.Range.Should().NotBeNull("a bridge still needs the bounds to place what it is given");
@@ -93,7 +93,7 @@ public class ProgressRangeSemanticsTests
     [Fact]
     public void ABarWithNoWordsAndNoNumberAnnouncesItsNameAlone()
     {
-        var bar = Bar(new ProgressBar { Label = "Syncing" });
+        var bar = Bar(new ProgressBar(label: "Syncing"));
 
         bar.Label.Should().Be("Syncing");
         bar.Value.Should().BeNull();
@@ -106,7 +106,7 @@ public class ProgressRangeSemanticsTests
     [Fact]
     public void ASliderCarriesItsNumbers()
     {
-        var slider = Describe(new Slider(0.5f) { Label = "Volume", Min = 0, Max = 2 })
+        var slider = Describe(new Slider(0.5f, label: "Volume", min: 0, max: 2))
             .Single(s => s.Role == SemanticRole.Slider);
 
         slider.Range.Should().NotBeNull();

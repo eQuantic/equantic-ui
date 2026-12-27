@@ -37,7 +37,7 @@ public class Wave1GoldenTests
         column.Add(new Divider());
         column.Add(chips);
         column.Add(new ProgressBar(0.64f));
-        column.Add(new ProgressBar(0.4f, Variant.Success) { Prominent = true });
+        column.Add(new ProgressBar(0.4f, Variant.Success, prominent: true));
 
         return column;
     }

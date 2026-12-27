@@ -31,14 +31,14 @@ public class DragItemDescriptionTests
             off.Add(new DragItem(Block("off"), "off"));
 
             var zone = new Column(gap: 8);
-            zone.Add(new DropZone(off, "closed", _ => { }, words) { Enabled = false });
+            zone.Add(new DropZone(off, "closed", _ => { }, words, enabled: false));
             zone.Add(new DragItem(Block("a"), "a"));
-            zone.Add(new DragItem(Block("b"), "b") { Enabled = false });
+            zone.Add(new DragItem(Block("b"), "b", enabled: false));
             zone.Add(new DragItem(new TextEntry("", _ => { }, label: "Note"), "note"));
 
             var page = new Column(gap: 8);
             page.Add(new DragItem(Block("loose"), "loose"));
-            page.Add(new DropZone(zone, "week", _ => { }, words) { Label = "Week" });
+            page.Add(new DropZone(zone, "week", _ => { }, words, label: "Week"));
             page.Add(Block("after"));
             page.Add(new DragItem(Block("late"), "late"));
             return page;

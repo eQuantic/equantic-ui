@@ -543,8 +543,16 @@ test('a list opened in a cell of a table view goes under the header with its fie
         const cell = (row: number, column: number) => new Box(
           new BoxStyle({ width: SizeValue.fill, height: SizeValue.fill, clip: true, background: context.theme.surface }),
           row === 3 && column === 0 ? new Select(['Free', 'Team', 'Enterprise'], 0, () => {}) : new Text(row === 0 ? `Header ${column}` : `${row}:${column}`));
-        return new TableView(new UniformTableSpans(200, 60), new UniformTableSpans(2, 200), cell,
-          { pinnedRows: 1, width: SizeValue.fixed(400), height: SizeValue.fixed(400) });
+        return new TableView(
+          new UniformTableSpans(200, 60),
+          new UniformTableSpans(2, 200),
+          cell,
+          1,
+          0,
+          3,
+          SizeValue.fixed(400),
+          SizeValue.fixed(400),
+        );
       }
     }
     const host = document.createElement('div');
@@ -738,8 +746,16 @@ test('a panel opened in a table view that was scrolled across stays inside the w
         const toggle = new Button(new Text('Open'), 'secondary', 'small', () => this.setState(() => (this.open = !this.open)));
         const cell = (row: number, column: number) => row === 1 && column === 4
           ? new Anchored(toggle, panel, 'bottomStart', null, 4, this.open) : new Text(`${row}:${column}`);
-        return new TableView(new UniformTableSpans(20, 60), new UniformTableSpans(40, 200), cell,
-          { width: SizeValue.fixed(900), height: SizeValue.fixed(400) });
+        return new TableView(
+          new UniformTableSpans(20, 60),
+          new UniformTableSpans(40, 200),
+          cell,
+          0,
+          0,
+          3,
+          SizeValue.fixed(900),
+          SizeValue.fixed(400),
+        );
       }
     }
     const host = document.createElement('div');

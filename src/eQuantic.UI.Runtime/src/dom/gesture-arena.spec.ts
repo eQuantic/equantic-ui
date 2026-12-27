@@ -817,7 +817,7 @@ describe("a table's pan in the arena", () => {
     settledUnder(true);
     installGestureArena();
     const scroll = new TableScroll();
-    const node = new TableViewport(new UniformTableSpans(1_000, 28), new UniformTableSpans(40, 96), scroll, { pinnedRows: 1 });
+    const node = new TableViewport(new UniformTableSpans(1_000, 28), new UniformTableSpans(40, 96), scroll, 1);
     for (let row = 0; row < 4; row++) node.add(new TableViewCell(row, 0, new Text(`${row}`)));
     const view = toDom(lowerVisualNode(node as never, { textPrimary: photonTheme.textPrimary } as LoweringContext)) as HTMLElement;
     Object.defineProperty(view, 'clientWidth', { value: 900, configurable: true });
@@ -915,7 +915,7 @@ describe('a RawGestureDetector through the real lowering', () => {
         return new RawGestureDetector(
           new Pressable(new Box(new BoxStyle({ width: 100, height: 40 })), () => log.push('pressed')),
           [factory as never],
-          { behavior: 'opaque' },
+          'opaque',
         ) as never;
       }
 

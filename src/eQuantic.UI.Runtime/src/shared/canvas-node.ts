@@ -7,7 +7,7 @@
 import type { ICanvasPainter } from './nodes';
 import { CanvasPointer } from './canvas-pointer';
 import { SizeValue } from './value-types';
-import { assignSized, type EqConfig, VisualNode } from './vocabulary';
+import { VisualNode, type VisualNodeConfig } from './vocabulary';
 import './lowering/canvas';
 
 // What a canvas hands the app's handlers, which a page names only beside one.
@@ -29,19 +29,25 @@ export class Canvas extends VisualNode {
   draw: (painter: ICanvasPainter) => void;
   width: SizeValue;
   height: SizeValue;
-  onPointerDown: ((pointer: CanvasPointer) => void) | null = null;
-  onPointerMove: ((pointer: CanvasPointer) => void) | null = null;
-  onPointerUp: ((pointer: CanvasPointer) => void) | null = null;
-  onPointerLeave: (() => void) | null = null;
+  onPointerDown: ((pointer: CanvasPointer) => void) | null;
+  onPointerMove: ((pointer: CanvasPointer) => void) | null;
+  onPointerUp: ((pointer: CanvasPointer) => void) | null;
+  onPointerLeave: (() => void) | null;
   /** A press the canvas took ending without its up (C# twin, #2491): once, in place of the up. */
-  onPointerCancel: (() => void) | null = null;
-  label: string | null = null;
+  onPointerCancel: (() => void) | null;
+  label: string | null;
 
   constructor(
     draw: (painter: ICanvasPainter) => void,
     width?: SizeValue | number,
     height?: SizeValue | number,
-    config?: EqConfig,
+    onPointerDown: ((pointer: CanvasPointer) => void) | null = null,
+    onPointerMove: ((pointer: CanvasPointer) => void) | null = null,
+    onPointerUp: ((pointer: CanvasPointer) => void) | null = null,
+    onPointerLeave: (() => void) | null = null,
+    onPointerCancel: (() => void) | null = null,
+    label: string | null = null,
+    config?: VisualNodeConfig,
   ) {
     super();
     this.draw = draw;
@@ -51,10 +57,15 @@ export class Canvas extends VisualNode {
     const across = SizeValue.from(width);
     const down = SizeValue.from(height);
     // Hug becomes Fill: a canvas with no stated size wants the room it is offered, which is what a
-    // visualization almost always means (the C# constructor makes the same substitution). C# sets what an initializer
-    // names after its constructor, so a hug an initializer names stays a hug.
+    // visualization almost always means (the C# constructor makes the same substitution).
     this.width = across.kind === 'hug' ? SizeValue.fill : across;
     this.height = down.kind === 'hug' ? SizeValue.fill : down;
-    assignSized(this, config);
+    this.onPointerDown = onPointerDown;
+    this.onPointerMove = onPointerMove;
+    this.onPointerUp = onPointerUp;
+    this.onPointerLeave = onPointerLeave;
+    this.onPointerCancel = onPointerCancel;
+    this.label = label;
+    if (config) Object.assign(this, config);
   }
 }

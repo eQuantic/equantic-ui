@@ -36,7 +36,7 @@ public class SortableItemDescriptionTests
 
             var list = new Column(gap: 8);
             list.Add(new SortableItem(Card("a"), "a"));
-            list.Add(new SortableItem(Card("b"), "b") { Enabled = false });
+            list.Add(new SortableItem(Card("b"), "b", enabled: false));
             list.Add(new SortableItem(new TextEntry("", _ => { }, label: "Note"), "note"));
             var task = new Column(gap: 4);
             task.Add(new Pressable(new Box(new BoxStyle { Width = 22, Height = 22 }), () => { },
@@ -51,9 +51,9 @@ public class SortableItemDescriptionTests
             row.Add(Card("m"));
             list.Add(new SortableItem(new MergeSemantics(row), "merged"));
             list.Add(new SortableItem(new TableViewport(new UniformTableSpans(1, 40), new UniformTableSpans(1, 150),
-                new TableScroll())
+                new TableScroll(),
+                role: TableRole.Table)
             {
-                Role = TableRole.Table,
                 Cells = { new TableViewCell(0, 0, Card("cell")) },
             }, "table"));
             var blocks = new Column(gap: 4);
@@ -63,7 +63,7 @@ public class SortableItemDescriptionTests
 
             var page = new Column(gap: 8);
             page.Add(Card("outside"));
-            page.Add(new Sortable(list, "todo", _ => { }, words) { Label = "To do" });
+            page.Add(new Sortable(list, "todo", _ => { }, words, label: "To do"));
             page.Add(Card("after"));
             return page;
         }

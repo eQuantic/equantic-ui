@@ -235,18 +235,14 @@ public sealed class ConsoleLayout(VisualNode body) : StatefulComponent
             new Menu(
                 IconButton(Icon(Icons.Notifications), "Notifications", IconButtonKind.Standard, SizeVariant.Small),
                 [new MenuItem("Julia Lemos approved #3841"), new MenuItem("Risk engine flagged #3838"),
-                 new MenuItem("Webhook retried payment.settled"), new MenuItem("Dispute opened by Loja Verde")])
-            {
-                Placement = AnchorPlacement.BottomEnd,
-            },
+                 new MenuItem("Webhook retried payment.settled"), new MenuItem("Dispute opened by Loja Verde")],
+                placement: AnchorPlacement.BottomEnd),
             new Menu(
                 IconButton(Icon(Icons.Info), "Help", IconButtonKind.Standard, SizeVariant.Small),
                 [new MenuItem("Documentation") { Icon = Icons.Info },
                  new MenuItem("Keyboard shortcuts") { Icon = Icons.Search },
-                 new MenuItem("Contact support") { Icon = Icons.Mail }])
-            {
-                Placement = AnchorPlacement.BottomEnd,
-            },
+                 new MenuItem("Contact support") { Icon = Icons.Mail }],
+                placement: AnchorPlacement.BottomEnd),
         ]));
 
     // ---- Sidebar ---------------------------------------------------------------------------
@@ -348,9 +344,7 @@ public sealed class ConsoleLayout(VisualNode body) : StatefulComponent
                 IconButton(Icon(Icons.ChevronDown), "Account menu", IconButtonKind.Standard, SizeVariant.Small),
                 [new MenuItem("Profile") { Icon = Icons.Person },
                  new MenuItem("Workspace settings") { Icon = Icons.ChevronRight },
-                 new MenuItem("Sign out") { Destructive = true }])
-            {
-                Placement = AnchorPlacement.TopEnd,
-            },
+                 new MenuItem("Sign out") { Destructive = true }],
+                placement: AnchorPlacement.TopEnd),
         ]);
 }

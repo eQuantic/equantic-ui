@@ -67,8 +67,8 @@ public class SizeSeamsTests
         targets.Should().Contain([typeof(SizeValue), typeof(TileLength)],
             "the scan must reach the conversions it exists for, or the check below holds on nothing");
         var seams = Seams(targets).Distinct().Order(StringComparer.Ordinal).ToList();
-        seams.Should().Contain(["Canvas(width)", "Canvas.Width"],
-            "the scan must reach the seam that went wrong (#2407), or the check below holds on nothing");
+        seams.Should().Contain(["Canvas(width)", "BoxStyle.Width"],
+            "the scan must reach the seam that went wrong (#2407) and one an initializer sets, or the check below holds on nothing");
 
         var spec = File.ReadAllText(Path.Combine(Runtime, "shared", "size-seams.spec.ts"));
         var proven = Regex.Matches(spec, @"\bit\('([^']+)'").Select(match => match.Groups[1].Value)

@@ -156,14 +156,14 @@ describe('a canvas sized in numbers, as eqc writes it', () => {
     expect(draws).toBe(1);
   });
 
-  it('holds a fixed size its initializer names in numbers, as C# holds it (#2407)', async () => {
+  it('holds the height alone given in a number, and fills across (#2407)', async () => {
     const { Canvas } = await import('./canvas-node');
     const { SizeValue } = await import('./value-types');
 
-    // `new Canvas(draw) { Width = 96, Height = 48 }` crosses with the sizes in its config, numbers as well.
-    const canvas = new Canvas(() => {}, undefined, undefined, { width: 96, height: 48 });
+    // `new Canvas(draw, height: 48)` crosses with the width left out.
+    const canvas = new Canvas(() => {}, undefined, 48);
 
-    expect(canvas.width).toEqual(SizeValue.fixed(96));
+    expect(canvas.width).toEqual(SizeValue.fill);
     expect(canvas.height).toEqual(SizeValue.fixed(48));
   });
 });

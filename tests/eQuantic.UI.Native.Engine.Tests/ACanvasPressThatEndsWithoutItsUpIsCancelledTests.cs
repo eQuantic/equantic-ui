@@ -19,12 +19,10 @@ public class ACanvasPressThatEndsWithoutItsUpIsCancelledTests
 
     /// <summary>A 200 by 100 canvas that tells <paramref name="heard"/> what it hears.</summary>
     private static Canvas Drawn(List<string> heard) =>
-        new(_ => { }, width: SizeValue.Fixed(200), height: SizeValue.Fixed(100))
-        {
-            OnPointerDown = _ => heard.Add("down"),
-            OnPointerUp = _ => heard.Add("up"),
-            OnPointerCancel = () => heard.Add("cancel"),
-        };
+        new(_ => { }, width: SizeValue.Fixed(200), height: SizeValue.Fixed(100),
+            onPointerDown: _ => heard.Add("down"),
+            onPointerUp: _ => heard.Add("up"),
+            onPointerCancel: () => heard.Add("cancel"));
 
     /// <summary>The canvas over a box, each 100 tall, in a 200 by 400 window.</summary>
     private static PhotonHost Open(Canvas canvas)
@@ -69,13 +67,11 @@ public class ACanvasPressThatEndsWithoutItsUpIsCancelledTests
     public void AFingerTheSystemCancels_IsCancelledBeforeItLeaves_AsInTheBrowser()
     {
         var heard = new List<string>();
-        var host = Open(new Canvas(_ => { }, width: SizeValue.Fixed(200), height: SizeValue.Fixed(100))
-        {
-            OnPointerDown = _ => heard.Add("down"),
-            OnPointerMove = _ => { },
-            OnPointerLeave = () => heard.Add("leave"),
-            OnPointerCancel = () => heard.Add("cancel"),
-        });
+        var host = Open(new Canvas(_ => { }, width: SizeValue.Fixed(200), height: SizeValue.Fixed(100),
+            onPointerDown: _ => heard.Add("down"),
+            onPointerMove: _ => { },
+            onPointerLeave: () => heard.Add("leave"),
+            onPointerCancel: () => heard.Add("cancel")));
 
         host.PointerMove(100, 50, PointerKind.Touch);
         host.PressDown(100, 50, kind: PointerKind.Touch);
@@ -101,10 +97,8 @@ public class ACanvasPressThatEndsWithoutItsUpIsCancelledTests
     public void ACanvasThatHearsOnlyTheCancel_TakesThePressForIt()
     {
         var heard = new List<string>();
-        var host = Open(new Canvas(_ => { }, width: SizeValue.Fixed(200), height: SizeValue.Fixed(100))
-        {
-            OnPointerCancel = () => heard.Add("cancel"),
-        });
+        var host = Open(new Canvas(_ => { }, width: SizeValue.Fixed(200), height: SizeValue.Fixed(100),
+            onPointerCancel: () => heard.Add("cancel")));
 
         host.PressDown(100, 50, kind: PointerKind.Touch);
         host.PointerCancel(PointerKind.Touch);

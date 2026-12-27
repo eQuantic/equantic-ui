@@ -67,9 +67,9 @@ async function mount(page: Page, layer: Layer, under: Under = 'a button'): Promi
         'bottomStart', null, 4, true, () => void pressed.push('dismissed')), 0, null, null, 0),
       'a painted box': () => new v.Positioned(filled(100, 48), 0, null, null, 0),
       'a field': () => new v.Positioned(new v.Box(new v.BoxStyle({ width: 100 }), new v.TextEntry('')), 0, null, null, 0),
-      'a canvas that listens': () => new v.Positioned(new v.Canvas(() => undefined, 100, 48, { onPointerDown: () => void pressed.push('canvas') }), 0, null, null, 0),
+      'a canvas that listens': () => new v.Positioned(new v.Canvas(() => undefined, 100, 48, () => void pressed.push('canvas')), 0, null, null, 0),
       'an opaque listener': () => new v.Positioned(
-        new v.Listener(new v.Box(new v.BoxStyle({ width: 100, height: 48 })), { behavior: 'opaque', onPointerDown: () => void pressed.push('listener') }), 0, null, null, 0),
+        new v.Listener(new v.Box(new v.BoxStyle({ width: 100, height: 48 })), () => void pressed.push('listener'), null, null, null, null, null, 'opaque'), 0, null, null, 0),
       'a scroll view': () => new v.Positioned(new v.ScrollView(filled(100, 400), 'vertical', { height: 48 }), 0, null, null, 0),
       'an empty box': () => new v.Box(new v.BoxStyle({ width: v.SizeValue.fill, height: v.SizeValue.fill })),
     };
@@ -77,7 +77,7 @@ async function mount(page: Page, layer: Layer, under: Under = 'a button'): Promi
       build() {
         const all = new v.Stack('topStart', { width: 400, height: 400 });
         all.add(under === 'a list' ? new v.ScrollView(filled(400, 2000), 'vertical', { height: 400 }) : under === 'a text'
-          ? new v.Listener(filled(400, 400, new v.Text('what lies behind the layer '.repeat(40))), { onPointerDown: () => void pressed.push('behind') })
+          ? new v.Listener(filled(400, 400, new v.Text('what lies behind the layer '.repeat(40))), () => void pressed.push('behind'))
           : new v.DropTarget(press(filled(400, 400), 'behind'), (files: { name: string }[]) => void pressed.push(`${files[0].name} dropped`)));
         all.add(layers[on as string]());
         return all;
@@ -263,7 +263,7 @@ test('the wheel turns a list under the item that is carried over it', async ({ p
       build() {
         const all = new v.Column(0, 'start', 'start', false, null, null, { width: 400 });
         for (let i = 0; i < 40; i++)
-          all.add(new v.SortableItem(new v.Row(0, { width: 300, padding: v.EdgeInsets.all(8) }).with(new v.Text(`Item ${i}`)), `i${i}`, { name: `Item ${i}` }));
+          all.add(new v.SortableItem(new v.Row(0, { width: 300, padding: v.EdgeInsets.all(8) }).with(new v.Text(`Item ${i}`)), `i${i}`, true, `Item ${i}`));
         return new v.ScrollView(new v.Sortable(all, 'list', () => undefined), 'vertical', { height: 400 });
       }
     }

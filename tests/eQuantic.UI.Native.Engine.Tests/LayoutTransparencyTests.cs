@@ -82,7 +82,7 @@ public class LayoutTransparencyTests
         new ExcludeSemantics(c),
         new LabelPart(c),
         new DescriptionPart(c),
-        new Semantics(c) { Label = "x" },
+        new Semantics(c, label: "x"),
         new LoopMotion(c, LoopEffect.SlideX, 0, 1, 100),
         new OpacityMask(new LinearOpacityGradient(90, [new(0, 1), new(1, 0)]), c),
         new Overlay(c),
@@ -249,12 +249,12 @@ public class LayoutTransparencyTests
             new Adjustable(HuggingRow(), _ => { }),
             new Progress(HuggingRow()),
             new LiveRegion(HuggingRow()),
-            new Group(HuggingRow()) { Label = "Shipping" },
+            new Group(HuggingRow(), label: "Shipping"),
             new MergeSemantics(HuggingRow()),
             new ExcludeSemantics(HuggingRow()),
             new LabelPart(HuggingRow()),
             new DescriptionPart(HuggingRow()),
-            new Semantics(HuggingRow()) { Label = "x" },
+            new Semantics(HuggingRow(), label: "x"),
         ];
 
         var crossed = new List<string>();

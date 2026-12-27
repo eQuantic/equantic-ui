@@ -51,7 +51,7 @@ public class ProgressSemanticsTests
     /// THE WORDS SURVIVE THE MISSING NUMBER (#243). `aria-valuetext` REPLACES the number for a
     /// reader, so it never depended on there being one — but it was read from inside the value, and
     /// an indeterminate bar carries no value by definition. Measured:
-    /// <c>new ProgressBar { Label = "Syncing", ValueText = "Estimating time remaining" }</c>
+    /// <c>new ProgressBar(label: "Syncing", valueText: "Estimating time remaining")</c>
     /// announced "Syncing" and nothing else, which is the case where a spoken description is MOST
     /// useful because there is no number to fall back on.
     /// <para>Mutation: read the text from inside `progress.Value` again and this fails alone.</para>
@@ -59,7 +59,7 @@ public class ProgressSemanticsTests
     [Fact]
     public void AnIndeterminateBarStillSaysItsWords()
     {
-        var bar = new ProgressBar { Label = "Syncing", ValueText = "Estimating time remaining" };
+        var bar = new ProgressBar(label: "Syncing", valueText: "Estimating time remaining");
 
         Announced(bar).Should().BeEquivalentTo(new { Name = "Syncing", Value = "Estimating time remaining" },
             "the words are what a reader says where there is no number");
@@ -74,14 +74,14 @@ public class ProgressSemanticsTests
     [Fact]
     public void AnIndeterminateBarWithNoWordsCarriesNoValueText()
     {
-        Host(new ProgressBar { Label = "Syncing" })
+        Host(new ProgressBar(label: "Syncing"))
             .Attributes.Should().NotContainKey("aria-valuetext");
     }
 
     [Fact]
     public void ADeterminateBarStatesHowFarAlongItIs()
     {
-        var bar = new ProgressBar(0.45f) { Label = "Uploading" };
+        var bar = new ProgressBar(0.45f, label: "Uploading");
         Announced(bar).Should().BeEquivalentTo(new
         {
             Role = SemanticRole.ProgressIndicator,
@@ -106,7 +106,7 @@ public class ProgressSemanticsTests
     [Fact]
     public void AnIndeterminateBarKeepsTheRoleAndDropsOnlyTheNumber()
     {
-        var bar = new ProgressBar { Label = "Syncing" };
+        var bar = new ProgressBar(label: "Syncing");
         var stop = Announced(bar);
         stop.Role.Should().Be(SemanticRole.ProgressIndicator, "the role stays: something is happening");
         stop.Name.Should().Be("Syncing");
@@ -143,7 +143,7 @@ public class ProgressSemanticsTests
     [Fact]
     public void WordsReplaceTheRatioWhenTheCallerGivesThem()
     {
-        var host = Host(new ProgressBar(0.43f) { Label = "Copying", ValueText = "3 of 7 files" });
+        var host = Host(new ProgressBar(0.43f, label: "Copying", valueText: "3 of 7 files"));
 
         host.Attributes["aria-valuetext"].Should().Be("3 of 7 files");
         host.Attributes["aria-valuenow"].Should().Be("0.43", "the number stays for anything that computes with it");
@@ -193,10 +193,10 @@ public class ProgressSemanticsTests
     [Fact]
     public void ARetainedBarAdoptsItsWholeConfiguration()
     {
-        var bar = new ProgressBar(0.2f) { Label = "Uploading", ValueText = "1 of 5", Prominent = false };
+        var bar = new ProgressBar(0.2f, label: "Uploading", valueText: "1 of 5", prominent: false);
         Host(bar).Attributes["aria-label"].Should().Be("Uploading");
 
-        bar.AdoptConfig(new ProgressBar(0.6f) { Label = "Verifying", ValueText = "3 of 5", Prominent = true });
+        bar.AdoptConfig(new ProgressBar(0.6f, label: "Verifying", valueText: "3 of 5", prominent: true));
 
         var host = Host(bar);
         host.Attributes["aria-label"].Should().Be("Verifying");
@@ -238,7 +238,7 @@ public class ProgressSemanticsTests
     public void TheWrapperCarriesTheChildsLayoutContractThrough()
     {
         var capped = new Box(new BoxStyle { Width = SizeValue.Fill, MaxWidth = 320 });
-        var pressed = new Pressable(new Progress(capped) { Label = "Uploading" }, () => { });
+        var pressed = new Pressable(new Progress(capped, label: "Uploading"), () => { });
 
         // A Pressable lowers to a real <button>, which carries no role attribute of its own.
         var host = Lower(pressed);
@@ -261,13 +261,13 @@ public class ProgressSemanticsTests
         (string Name, VisualNode Node, bool Determinate)[] cases =
         [
             ("plain", new ProgressBar(0.45f), true),
-            ("labelled", new ProgressBar(0.45f) { Label = "Uploading" }, true),
-            ("prominent", new ProgressBar(0.45f) { Prominent = true }, true),
+            ("labelled", new ProgressBar(0.45f, label: "Uploading"), true),
+            ("prominent", new ProgressBar(0.45f, prominent: true), true),
             ("full", new ProgressBar(1f), true),
             ("empty", new ProgressBar(0f), true),
             ("factory", Components.UI.ProgressBar(0.2f, label: "Indexing"), true),
             ("indeterminate", new ProgressBar(), false),
-            ("indeterminate-labelled", new ProgressBar { Label = "Syncing" }, false),
+            ("indeterminate-labelled", new ProgressBar(label: "Syncing"), false),
         ];
 
         var hosts = cases.ToDictionary(

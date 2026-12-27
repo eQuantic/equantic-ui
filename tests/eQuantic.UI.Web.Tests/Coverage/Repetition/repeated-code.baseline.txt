@@ -62,6 +62,7 @@ src/eQuantic.UI.Components/Popover.cs  src/eQuantic.UI.Components/Tooltip.cs  1 
 src/eQuantic.UI.Components/SegmentedControl.cs  src/eQuantic.UI.Components/Stepper.cs  1  not looked at yet
 src/eQuantic.UI.Components/Select.cs  src/eQuantic.UI.Components/TextInput.cs  3  not looked at yet
 src/eQuantic.UI.Components/Select.cs  src/eQuantic.UI.Components/TimePicker.cs  21  not looked at yet
+src/eQuantic.UI.Components/Slider.cs  src/eQuantic.UI.Components/Stepper.cs  2  judged: two controls whose constructors assign a value, its change, a style and a range in the same order; one is a float over a track and the other an int between two buttons, and a base type for the six declarations would move them in the public surface
 src/eQuantic.UI.Components/Slider.cs  src/eQuantic.UI.Components/Switch.cs  1  not looked at yet
 src/eQuantic.UI.Components/SparseTableSpans.cs  src/eQuantic.UI.Sheet/Document/SheetSpans.cs  12  not looked at yet
 src/eQuantic.UI.Components/Stepper.cs  src/eQuantic.UI.Components/SwipeableRow.cs  1  not looked at yet
@@ -98,11 +99,13 @@ src/eQuantic.UI.Runtime/src/shared/lowering/sortable.ts  src/eQuantic.UI.Runtime
 src/eQuantic.UI.Runtime/src/shared/lowering/sortable.ts  src/eQuantic.UI.Runtime/src/shared/lowering/zones.ts  3  not looked at yet
 src/eQuantic.UI.Runtime/src/shared/lowering/zones.ts  src/eQuantic.UI.Runtime/src/shared/lowering/zones.ts  1  not looked at yet
 src/eQuantic.UI.Runtime/src/shared/nodes.ts  src/eQuantic.UI.Runtime/src/shared/value-types.ts  4  not looked at yet
+src/eQuantic.UI.Runtime/src/shared/sortable-nodes.ts  src/eQuantic.UI.Runtime/src/shared/sortable-nodes.ts  3  judged: the ends of the constructors of Sortable and SortableItem, whose last parameters are a flag, a name and a number (#2350), read alike once the names of parameters are left out; a node twin assigns its own parameters, as every other one does
 src/eQuantic.UI.Runtime/src/shared/sortable-nodes.ts  src/eQuantic.UI.Runtime/src/shared/zone-nodes.ts  4  not looked at yet
 src/eQuantic.UI.Runtime/src/shared/style-atomizer.ts  src/eQuantic.UI.Runtime/src/shared/style-atomizer.ts  2  not looked at yet
 src/eQuantic.UI.Runtime/src/shared/theme-slots.ts  src/eQuantic.UI.Runtime/src/shared/theme-slots.ts  14  not looked at yet
 src/eQuantic.UI.Runtime/src/shared/value-types.ts  src/eQuantic.UI.Runtime/src/shared/value-types.ts  3  not looked at yet
 src/eQuantic.UI.Runtime/src/shared/vocabulary.ts  src/eQuantic.UI.Runtime/src/shared/vocabulary.ts  11  not looked at yet
+src/eQuantic.UI.Runtime/src/shared/zone-nodes.ts  src/eQuantic.UI.Runtime/src/shared/zone-nodes.ts  2  judged: the ends of the constructors of DropZone and DragItem, whose last parameters are a flag and a name (#2350), read alike once the names of parameters are left out; a node twin assigns its own parameters, as every other one does
 src/eQuantic.UI.Runtime/src/utils/class-builder.ts  src/eQuantic.UI.Runtime/src/utils/style-builder.ts  10  not looked at yet
 src/eQuantic.UI.Runtime/src/utils/collections.ts  src/eQuantic.UI.Runtime/src/utils/collections.ts  20  not looked at yet
 src/eQuantic.UI.Runtime/src/utils/convert-encoding.ts  src/eQuantic.UI.Runtime/src/utils/convert-encoding.ts  2  not looked at yet

@@ -109,15 +109,8 @@ public static class UI
         SizeValue height = default, Action<CanvasPointer>? onPointerDown = null,
         Action<CanvasPointer>? onPointerMove = null, Action<CanvasPointer>? onPointerUp = null,
         Action? onPointerLeave = null, Action? onPointerCancel = null, string? label = null, string? key = null) =>
-        new Canvas(draw, width, height)
-        {
-            OnPointerDown = onPointerDown,
-            OnPointerMove = onPointerMove,
-            OnPointerUp = onPointerUp,
-            OnPointerLeave = onPointerLeave,
-            OnPointerCancel = onPointerCancel,
-            Label = label, Key = key,
-        };
+        new Canvas(draw, width, height, onPointerDown, onPointerMove, onPointerUp, onPointerLeave, onPointerCancel,
+            label) { Key = key };
 
     /// <summary>Z-axis composition (spec A3) — paint order is child order, last on top.</summary>
     public static Stack Stack(Alignment align = Alignment.TopStart, SizeValue width = default,
@@ -283,19 +276,8 @@ public static class UI
         Action<Size>? onViewportChanged = null, string? label = null, bool canRequestFocus = true,
         TableRole role = TableRole.Group, string? key = null, VisualNode[]? children = null)
     {
-        var node = new TableViewport(rows, columns, scroll)
-        {
-            PinnedRows = pinnedRows,
-            PinnedColumns = pinnedColumns,
-            Width = width,
-            Height = height,
-            Request = request,
-            OnScrolled = onScrolled,
-            OnViewportChanged = onViewportChanged,
-            Label = label,
-            CanRequestFocus = canRequestFocus,
-            Role = role, Key = key,
-        };
+        var node = new TableViewport(rows, columns, scroll, pinnedRows, pinnedColumns, width, height, request,
+            onScrolled, onViewportChanged, label, canRequestFocus, role) { Key = key };
         if (children != null)
             foreach (var child in children)
                 node.Add(child as TableViewCell
@@ -375,7 +357,7 @@ public static class UI
     /// </summary>
     public static Progress Progress(VisualNode child, string label = "", RangeValue? value = null,
         string? valueText = null, string? key = null) =>
-        new Progress(child) { Label = label, Value = value, ValueText = valueText, Key = key };
+        new Progress(child, label, value, valueText) { Key = key };
 
     /// <summary>
     /// Live-region semantics: what changes INSIDE this subtree is announced wherever the user
@@ -390,7 +372,7 @@ public static class UI
     /// </summary>
     public static LiveRegion LiveRegion(VisualNode child,
         LiveRegionUrgency urgency = LiveRegionUrgency.Polite, string label = "", string? key = null) =>
-        new LiveRegion(child) { Urgency = urgency, Label = label, Key = key };
+        new LiveRegion(child, urgency, label) { Key = key };
 
     /// <summary>
     /// A labelled group: a reader hears <paramref name="label"/> as the group's name and then walks
@@ -398,7 +380,7 @@ public static class UI
     /// sees, when there is one, is the child's own.
     /// </summary>
     public static Group Group(VisualNode child, string label = "", string? key = null) =>
-        new Group(child) { Label = label, Key = key };
+        new Group(child, label) { Key = key };
 
     /// <summary>
     /// A subtree a reader hears as ONE stop, what its stops say joined in reading order. When a control is
@@ -415,7 +397,7 @@ public static class UI
     /// nothing and adds no geometry.
     /// </summary>
     public static ExcludeSemantics ExcludeSemantics(VisualNode child, bool excluding = true, string? key = null) =>
-        new ExcludeSemantics(child) { Excluding = excluding, Key = key };
+        new ExcludeSemantics(child, excluding) { Key = key };
 
     /// <summary>
     /// The part that names its nearest nameable, on every target: what <paramref name="child"/> says is the name a
@@ -441,7 +423,8 @@ public static class UI
     /// <see cref="DescriptionPart"/>, its label is the word it gives (#2096). Wrap no control in it. An empty label
     /// names nothing and the part reads as its child. It draws nothing and adds no geometry.
     /// </summary>
-    public static Semantics Semantics(VisualNode child, string label = "", string? key = null) => new Semantics(child) { Label = label, Key = key };
+    public static Semantics Semantics(VisualNode child, string label = "", string? key = null) =>
+        new Semantics(child, label) { Key = key };
 
     /// <summary>
     /// Arrow-key adjustment semantics: one Tab stop, arrows call back with ±1.
@@ -520,7 +503,7 @@ public static class UI
     /// <paramref name="session"/> draws the placeholder, so "not started yet" needs no branch.</summary>
     public static CameraPreview CameraPreview(ICameraSession? session, float width, float height,
         CornerRadii cornerRadius = default, string label = "", string? key = null) =>
-        new CameraPreview(session, width, height) { CornerRadius = cornerRadius, Label = label, Key = key };
+        new CameraPreview(session, width, height, cornerRadius, label) { Key = key };
 
     /// <summary>
     /// A child that moves for as long as it is on screen: the shimmer, the indeterminate bar, a
@@ -684,33 +667,20 @@ public static class UI
     public static RadioGroup RadioGroup(IReadOnlyList<string> options, int selected, Action<int>? onChanged = null,
         VisualNode? title = null, Func<int, VisualNode>? optionBuilder = null, SelectionControlsTheme? style = null,
         bool disabled = false, string? key = null) =>
-        new RadioGroup(options, selected, onChanged, title, optionBuilder, style) { Disabled = disabled, Key = key };
+        new RadioGroup(options, selected, onChanged, title, optionBuilder, style, disabled) { Key = key };
 
     /// <summary>Binary toggle. <paramref name="label"/> is what assistive tech announces — a list of
     /// switches with no names is a list of identical controls — and <paramref name="disabled"/> is
     /// what makes them inert while a batch applies.</summary>
     public static Switch Switch(bool on, Action? onChanged = null, SelectionControlsTheme? style = null,
         string? label = null, bool disabled = false, string? key = null) =>
-        new Switch(on, onChanged, style) { Label = label, Disabled = disabled, Key = key };
+        new Switch(on, onChanged, style, label, disabled) { Key = key };
 
     /// <summary>Continuous value control.</summary>
     public static Slider Slider(float value, Action<float>? onChanged = null,
         SelectionControlsTheme? style = null, float min = 0, float max = 1, float step = 0, string label = "",
         string? valueText = null, bool disabled = false, Variant variant = Variant.Primary, string? key = null) =>
-        new Slider(value, onChanged, style)
-        {
-            Min = min,
-            Max = max,
-            Step = step,
-            Label = label,
-            // The value IN WORDS — "R$ 400" for 400. Reachable HERE because the factory is the
-            // authoring surface: a control whose factory cannot express its own configuration
-            // leaves `new` as the only way to write it, which is the one thing the authoring rule
-            // forbids. UI.Switch already carried its label and disabled the same way.
-            ValueText = valueText,
-            Disabled = disabled,
-            Variant = variant, Key = key,
-        };
+        new Slider(value, onChanged, style, min, max, step, label, valueText, disabled, variant) { Key = key };
 
     /// <summary>Discrete increment/decrement control.</summary>
     public static Stepper Stepper(int value, Action<int>? onChanged = null, SegmentedTheme? style = null,
@@ -795,11 +765,9 @@ public static class UI
         InputTheme? style = null, string? semanticLabel = null, bool disabled = false, bool autofocus = false,
         bool obscure = false, FocusNode? focusNode = null, ITextInputFormatter? formatter = null,
         bool titleHidden = false, string? key = null) =>
-        new TextInput(value, onChanged, title, placeholder, helper, error, leading, size, trailing, kind, prefix, suffix,
-            style, semanticLabel, disabled, autofocus, obscure, focusNode, formatter)
-        {
-            TitleHidden = titleHidden, Key = key,
-        };
+        new TextInput(value, onChanged, title, placeholder, helper, error, leading, size, trailing, kind, prefix,
+            suffix, style, semanticLabel, disabled, autofocus, obscure, focusNode, formatter, titleHidden)
+        { Key = key };
 
     /// <summary>The search entry. Null placeholder = the SDK's localized default.</summary>
     public static SearchField SearchField(string query, Action<string>? onChanged = null,
@@ -813,7 +781,7 @@ public static class UI
     /// </summary>
     public static ProgressBar ProgressBar(float? value = null, Variant variant = Variant.Primary,
         ProgressTheme? style = null, string label = "", string? valueText = null, bool prominent = false, string? key = null) =>
-        new ProgressBar(value, variant, style) { Label = label, ValueText = valueText, Prominent = prominent, Key = key };
+        new ProgressBar(value, variant, style, label, valueText, prominent) { Key = key };
 
     /// <summary>Hairline separator.</summary>
     public static Divider Divider(DividerInset inset = DividerInset.None,
@@ -1006,25 +974,9 @@ public static class UI
         bool canRequestFocus = true, TableScroll? scroll = null, TableRole role = TableRole.Group,
         Func<int, int, TableCellRole>? cellRole = null, Func<int, int, bool>? selected = null,
         TableRange? current = null, string? key = null) =>
-        new TableView(rows, columns, cellBuilder)
-        {
-            PinnedRows = pinnedRows,
-            PinnedColumns = pinnedColumns,
-            Overscan = overscan,
-            Width = width,
-            Height = height,
-            Marks = marks,
-            Request = request,
-            OnScrolled = onScrolled,
-            OnViewportChanged = onViewportChanged,
-            Label = label,
-            CanRequestFocus = canRequestFocus,
-            Scroll = scroll,
-            Role = role,
-            CellRole = cellRole,
-            Selected = selected,
-            Current = current, Key = key,
-        };
+        new TableView(rows, columns, cellBuilder, pinnedRows, pinnedColumns, overscan, width, height, marks, request,
+            onScrolled, onViewportChanged, label, canRequestFocus, scroll, role, cellRole, selected, current)
+        { Key = key };
 
     /// <summary>A list whose items a pointer and the keyboard put in order, and which takes the items of the lists
     /// of its group; the drop is the app's to apply (#1535). Each step of the keyboard's is said in
@@ -1035,23 +987,14 @@ public static class UI
         SortAnnouncements? announcements = null, SortableTheme? style = null, string group = "",
         DragAxis axis = DragAxis.Vertical, bool nests = false, Action<SortDrop?>? onHovered = null,
         Func<SortDrop, bool>? accepts = null, bool enabled = true, string label = "", float indent = 0, string? key = null) =>
-        new Sortable(child, id, onDropped, announcements ?? SdkStrings.Sorting, style)
-        {
-            Label = label,
-            Indent = indent,
-            Group = group,
-            Axis = axis,
-            Nests = nests,
-            OnHovered = onHovered,
-            Accepts = accepts,
-            Enabled = enabled, Key = key,
-        };
+        new Sortable(child, id, onDropped, announcements ?? SdkStrings.Sorting, style, group, axis, nests, onHovered,
+            accepts, enabled, label, indent) { Key = key };
 
     /// <summary>One item of a <see cref="Primitives.Sortable"/>, named by its id in what the list reports, and by
     /// <paramref name="name"/>, when given, in what the keyboard's steps say; at <paramref name="depth"/> in a list
     /// whose items have depths (#1594).</summary>
     public static SortableItem SortableItem(VisualNode child, string id, bool enabled = true, string name = "", int depth = 0, string? key = null) =>
-        new SortableItem(child, id) { Enabled = enabled, Name = name, Depth = depth, Key = key };
+        new SortableItem(child, id, enabled, name, depth) { Key = key };
 
     /// <summary>An area items are carried over and dropped on wherever in it the person lets go (#2117), named by its
     /// id in what it reports, which takes the items of every zone of its <paramref name="group"/>. A place is measured
@@ -1062,21 +1005,13 @@ public static class UI
         ZoneAnnouncements? announcements = null, string group = "", Size step = default,
         Action<ZoneDrop?>? onHovered = null, Func<ZoneDrop, bool>? accepts = null, Func<ZoneDrop, string>? describes = null,
         bool enabled = true, string label = "", string? key = null) =>
-        new DropZone(child, id, onDropped, announcements ?? SdkStrings.Zones)
-        {
-            Group = group,
-            Step = step,
-            OnHovered = onHovered,
-            Accepts = accepts,
-            Describes = describes,
-            Enabled = enabled,
-            Label = label, Key = key,
-        };
+        new DropZone(child, id, onDropped, announcements ?? SdkStrings.Zones, group, step, onHovered, accepts,
+            describes, enabled, label) { Key = key };
 
     /// <summary>One item carried over a <see cref="Primitives.DropZone"/>, named by its id in what the zone reports,
     /// and by <paramref name="name"/>, when given, in what the keyboard's steps say.</summary>
     public static DragItem DragItem(VisualNode child, string id, bool enabled = true, string name = "", string? key = null) =>
-        new DragItem(child, id) { Enabled = enabled, Name = name, Key = key };
+        new DragItem(child, id, enabled, name) { Key = key };
 
     /// <summary>
     /// An area a person drops files onto: <paramref name="onDropped"/> hands over what landed, and
@@ -1086,7 +1021,7 @@ public static class UI
     /// </summary>
     public static DropTarget DropTarget(VisualNode child, Action<IReadOnlyList<PickedFile>> onDropped,
         Action<bool>? onDragOverChanged = null, bool enabled = true, string? key = null) =>
-        new DropTarget(child, onDropped) { OnDragOverChanged = onDragOverChanged, Enabled = enabled, Key = key };
+        new DropTarget(child, onDropped, onDragOverChanged, enabled) { Key = key };
 
     /// <summary>
     /// What a person can ask the menu of: <paramref name="onRequested"/> hears a secondary click, a finger held
@@ -1095,7 +1030,7 @@ public static class UI
     /// <c>ContextMenu</c>, which does it.
     /// </summary>
     public static ContextTarget ContextTarget(VisualNode child, Action<ContextRequest> onRequested, bool enabled = true, string? key = null) =>
-        new ContextTarget(child, onRequested) { Enabled = enabled, Key = key };
+        new ContextTarget(child, onRequested, enabled) { Key = key };
 
     /// <summary>
     /// <paramref name="child"/>, hearing the raw pointer over it in its own coordinates: a press, its moves and its
@@ -1115,17 +1050,8 @@ public static class UI
         Action<PointerEvent>? onPointerScroll = null,
         HitTestBehavior behavior = HitTestBehavior.DeferToChild,
         bool holdsPointer = false, string? key = null) =>
-        new Listener(child)
-        {
-            OnPointerDown = onPointerDown,
-            OnPointerMove = onPointerMove,
-            OnPointerUp = onPointerUp,
-            OnPointerCancel = onPointerCancel,
-            OnPointerHover = onPointerHover,
-            OnPointerScroll = onPointerScroll,
-            Behavior = behavior,
-            HoldsPointer = holdsPointer, Key = key,
-        };
+        new Listener(child, onPointerDown, onPointerMove, onPointerUp, onPointerCancel, onPointerHover,
+            onPointerScroll, behavior, holdsPointer) { Key = key };
 
     /// <summary>
     /// <paramref name="child"/>, with gestures of the app's own over it: each of <paramref name="gestures"/> makes a
@@ -1136,7 +1062,7 @@ public static class UI
     public static RawGestureDetector RawGestureDetector(VisualNode child,
         IReadOnlyList<GestureRecognizerFactory> gestures,
         HitTestBehavior behavior = HitTestBehavior.DeferToChild, string? key = null) =>
-        new RawGestureDetector(child, gestures) { Behavior = behavior, Key = key };
+        new RawGestureDetector(child, gestures, behavior) { Key = key };
 
     /// <summary>
     /// <paramref name="child"/>, whose focus <paramref name="focusNode"/> holds (#1897): the node asks for the keyboard
@@ -1171,7 +1097,7 @@ public static class UI
     /// </summary>
     public static ContextMenu ContextMenu(VisualNode child, IReadOnlyList<MenuItem> items, Action<int>? onSelect = null,
         MenuTheme? style = null, Func<int, VisualNode>? itemBuilder = null, bool enabled = true, string? key = null) =>
-        new ContextMenu(child, items, onSelect, style, itemBuilder) { Enabled = enabled, Key = key };
+        new ContextMenu(child, items, onSelect, style, itemBuilder, enabled) { Key = key };
 
     /// <summary>
     /// A menu of <paramref name="items"/> that <paramref name="trigger"/> opens, its choice handed to
@@ -1181,7 +1107,7 @@ public static class UI
     public static Menu Menu(VisualNode trigger, IReadOnlyList<MenuItem> items, Action<int>? onSelect = null,
         MenuTheme? style = null, Func<int, VisualNode>? itemBuilder = null,
         AnchorPlacement placement = AnchorPlacement.BottomStart, string? key = null) =>
-        new Menu(trigger, items, onSelect, style, itemBuilder) { Placement = placement, Key = key };
+        new Menu(trigger, items, onSelect, style, itemBuilder, placement) { Key = key };
 
     /// <summary>
     /// A non-modal panel of <paramref name="content"/> anchored to <paramref name="trigger"/> while
