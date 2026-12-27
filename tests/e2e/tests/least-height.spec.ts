@@ -17,7 +17,7 @@ test('what fills a box is as tall as its least height, and no taller than its gr
   await hydration(page);
   await mounted(page, async () => {
     const load = (name: string) => import(`@equantic/runtime/${name}.js`);
-    const { StatefulComponent, SizeValue, Box, BoxStyle, BoxConstraints, EdgeInsets, Row, Column, Pressable, ScrollView } =
+    const { StatefulComponent, SizeValue, Box, BoxStyle, BoxConstraints, EdgeInsets, Row, Column, Flexible, Pressable, ScrollView } =
       (await import('@equantic/runtime')) as Record<string, any>;
     const { ConstrainedBox } = await load('ConstrainedBox');
     const { fill, fixed } = { fill: SizeValue.fill, fixed: SizeValue.fixed };
@@ -27,6 +27,11 @@ test('what fills a box is as tall as its least height, and no taller than its gr
       const line = new Row(0, 'start', 'center', false, null, null, size);
       line.add(drawn(height));
       return line;
+    };
+    const shared = (child: unknown) => {
+      const column = new Column(0, 'start', 'stretch', false, null, null, { width: fill, height: fill });
+      column.add(new Flexible(child));
+      return column;
     };
     const cases: Record<string, unknown> = {
       'a row that fills': box({ minHeight: 60 }, row()),
@@ -41,6 +46,8 @@ test('what fills a box is as tall as its least height, and no taller than its gr
       'a pressable as wide as what it holds': box({ minHeight: 60 }, new Pressable(box({ width: fixed(60), height: fill }, row()), () => {}, 'Press')),
       'a scroller in a capped box': box({ maxHeight: 100 }, new ScrollView(drawn(300))),
       'a scroller in a box that fills a capped one': box({ maxHeight: 100 }, box({ height: fill }, new ScrollView(drawn(300)))),
+      'the share of a column that fills': box({ minHeight: 60 }, shared(row())),
+      'a scroller in the share of a column that fills a capped box': box({ maxHeight: 100 }, shared(new ScrollView(drawn(300)))),
     };
     class Probe extends StatefulComponent {
       build() {
@@ -88,6 +95,8 @@ test('what fills a box is as tall as its least height, and no taller than its gr
     'a pressable as wide as what it holds': { box: 60, child: '0 0 60 60', drawn: '0 18 60 24' },
     'a scroller in a capped box': { box: 100, child: '0 0 240 100', drawn: '0 0 60 300' },
     'a scroller in a box that fills a capped one': { box: 100, child: '0 0 240 100', drawn: '0 0 60 300' },
+    'the share of a column that fills': middle,
+    'a scroller in the share of a column that fills a capped box': { box: 100, child: '0 0 240 100', drawn: '0 0 60 300' },
   });
 });
 

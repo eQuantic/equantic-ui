@@ -24,6 +24,13 @@ public class ABoxsLeastHeightReachesWhatFillsItTests
         return row;
     }
 
+    private static Column Shared(VisualNode child)
+    {
+        var column = new Column(gap: 0) { Width = SizeValue.Fill, Height = SizeValue.Fill };
+        column.Add(new Flexible(child));
+        return column;
+    }
+
     /// <summary>The cases by name: the box, how tall it is, where its child stands and where what it draws does, each from the
     /// box's own corner as "x y width height".</summary>
     private static readonly Dictionary<string, (VisualNode Box, float Height, string Child, string Drawn)> Cases = new()
@@ -44,6 +51,9 @@ public class ABoxsLeastHeightReachesWhatFillsItTests
             60, "0 0 60 60", "0 18 60 24"),
         ["a scroller in a box that fills a capped one"] = (new Box(new BoxStyle { MaxHeight = 100 },
             new Box(new BoxStyle { Height = SizeValue.Fill }, new ScrollView(Drawn(300)))), 100, "0 0 240 100", "0 0 60 300"),
+        ["the share of a column that fills"] = (new Box(new BoxStyle { MinHeight = 60 }, Shared(Line())), 60, "0 0 240 60", "0 18 60 24"),
+        ["a scroller in the share of a column that fills a capped box"] =
+            (new Box(new BoxStyle { MaxHeight = 100 }, Shared(new ScrollView(Drawn(300)))), 100, "0 0 240 100", "0 0 60 300"),
     };
 
     public static TheoryData<string> Names => [.. Cases.Keys];
