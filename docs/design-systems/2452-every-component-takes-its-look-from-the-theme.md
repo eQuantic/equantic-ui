@@ -270,10 +270,11 @@ edge (Flutter's Cupertino switch) is the same member beside a `Transform`.
 
 **C7. An anatomy a language chooses is a closed set in the slot.** Where a field's label sits
 (`Above`, `Inside`, `Cutout`, the three Compose names), and what a segmented control does when its
-segments do not fit (`Clip`, today's; `Wrap`, which #814 asks for) and how it marks the selected
-one (a thumb that slides under it, or the segment itself filled, joined to its neighbours). Each
-is drawn by the one component, so on every target. A set gains a member when a language's
-specification needs one, in that language's slice of #2454.
+segments do not fit (`Truncate`, the default; `Wrap`, which #814 asks for; `BreakLabel`, Compose's).
+How a segmented control marks the selected segment is not a set: a thumb over a track, joined
+segments and connected buttons are values of one anatomy (slice 8). Each is drawn by the one
+component, so on every target. A set gains a member when a language's specification needs one, in
+that language's slice of #2454.
 
 **C8. A subtree states its mode.** A node draws what it holds in light or in dark whatever the app
 is in, and every token below resolves that leg at the contrast the person set. The code block's
@@ -314,6 +315,11 @@ Each row is a limit of ours, never of a target. None is answered by a narrower d
 | R18 | A button's shape does not change when it is pressed | `ButtonSmallTokens.PressedContainerShape` | the corner joins `StyleDiff`, and the mirror brings it to `PartDiff`, with the theme's step beside it (`PartDiff.Shape`) | 3 |
 | R20 | A box glides every channel on one motion | Compose glides a button's state layer in 15 ms, its shape on a spring of damping 1.0 and stiffness 1600, a switch's handle on one of 0.9 and 1400 (`Ripple.kt`, `Button.kt`, `Switch.kt`, read on 2026-12-22); `BoxStyle.Transition` was one `TransitionSpec` | closed: a transition states a motion per channel, and a state the motion into it | #2728, #3012 |
 | R19 | A look cannot take a member back: a style that is a whole kind restates the padding and the outline of every recipe it lies over | `MaterialButtons.Elevated` states `Padding`, `BorderWidth` and `BorderColor` for that, and its padding ignores the ladder's density | a member of `PartStyle` that says "the box's own", as `ThemeColor.None` does for a colour | 6 to 12 |
+| R21 | A flex's children cannot overlap, so two outlines of 1 between segments are a line of 2 | Compose's `spacedBy(-space)` | closed by slice 8: a `Row` or a `Column` takes a `Gap` below zero on both targets | 8 |
+| R22 | A corner is named by a physical side, so joined segments cannot be drawn right to left | `CornerRadii`'s four members; Compose's `baseShape.start()` | closed by slice 8: the corners are stated from the start, and the web mirrors those that differ across | 8 |
+| R23 | A child of a row cannot be drawn over a later sibling | Compose's `interactionZIndex` | a box states its layer among its siblings, and a state may raise it; Material does not need it | proposed under #2451 |
+| R24 | A mark cannot slide from one segment to another of another width | a thumb over segments of unequal width | a box placed where layout put a sibling | #2454's HIG slice |
+| R25 | A slot holds no glyph, so a theme cannot state the selected mark | `ThemeBridge` threw on an `IconGlyph` | closed by slice 8: an `IconGlyph` crosses in the theme's JSON as in a node | 8 |
 
 ## 4. The surface that moves
 
@@ -327,7 +333,7 @@ lines; this is the whole feature's.
 | 3 | `StyleDiff.CornerRadius`, `.Width`, `.Height`; `PartDiff.CornerRadius`, `.Shape`, `.Width`, `.Height`; `PartStyle.Width`, `.Height` | nothing | none; a corner that a rebuild changed now glides under `StyleChannels.Size` and `All` |
 | 4 | `SizeVariant.XSmall` (appended, value 4); the ladder's label style, outline and shapes per size | `ControlsTheme.LabelSize` as a number | `LabelSize = …` is the label's style at that size |
 | 5 | an `Icon` and a `Spinner` of any size | the exception for a size off the four | none: a size that threw is drawn |
-| 6 to 12 | each family's slot states its parts as part looks, its conditions and its anatomy sets (`InputTheme.LabelPlacement`, `SegmentedTheme.Overflow` and `.Selection`) | each family's loose members: the `…Size`, `…LineHeight`, `…Weight`, `…Tracking` and `…Role` of a text, and the colour, border and radius members a part look now carries | per member, in each slice's change: `TableTheme { HeaderFill = c }` is `Header = new PartStyle { Background = c }` |
+| 6 to 12 | each family's slot states its parts as part looks, its conditions and its anatomy sets (`InputTheme.LabelPlacement`, `SegmentedTheme.Overflow`) | each family's loose members: the `…Size`, `…LineHeight`, `…Weight`, `…Tracking` and `…Role` of a text, and the colour, border and radius members a part look now carries | per member, in each slice's change: `TableTheme { HeaderFill = c }` is `Header = new PartStyle { Background = c }` |
 | 13 | the node that states a subtree's mode | nothing public (`CodeBlock`'s private tokens) | none |
 | 14 | `IAppTheme.Code`'s sibling slot for the code surfaces, `With(…, code:)`; the theme's JSON gains it | nothing | none |
 | 15 | the chart's and the diagram's records, read from `Values` | nothing | none |
@@ -452,16 +458,18 @@ family's slot record and its baseline are its own files.
   are not components of the tree; and it waits for #2728 (a motion per channel) for Material's label.
 - **Slice 8** is #814. No author read here wraps a segmented control: Compose's page sends more
   than five options to chips, Apple caps the count, Ant Design cuts the label. Wrapping is a brand's
-  choice, which the slot states (`Overflow = Wrap`), and Material's package states `Clip`. The
-  slice also gives the control Material's own anatomy (joined segments, the selected one filled,
-  from `OutlinedSegmentedButtonTokens`), which the thumb over a track cannot draw.
-  Designed on 2026-12-26 (`openspec/changes/a-segmented-control-states-its-overflow-and-its-selection-mark`),
-  which corrects three things said here. Today's control cuts each label with an ellipsis, so the set is
-  `Truncate` and `Wrap`, not `Clip`. The thumb is the selected segment's own fill and never slid, so a thumb
-  over a track, joined segments and connected buttons are VALUES of one anatomy (a track, a gap that may be
-  negative, a look by place, a selected look) and C7's selection set is not written: the member a sliding
-  thumb needs arrives with the HIG in #2454. And Compose's page states its limit of five for the multi-select
-  button. By that design the slice is 8 points.
+  choice, which the slot states (`Overflow = Wrap`). The slice also gives the control Material's own
+  anatomy (joined segments, the selected one filled, from `OutlinedSegmentedButtonTokens`), which the
+  thumb over a track cannot draw. Delivered by the change
+  `a-segmented-control-states-its-overflow-and-its-selection-mark`, which corrects what this plan said
+  before. The control cut each label with an ellipsis, so the default is `Truncate`, not `Clip`; and
+  Compose's source breaks a label that does not fit onto lines inside its segment, so the set gained
+  `BreakLabel`, which `MaterialTheme` states. The thumb was the selected segment's own fill and never
+  slid, so a thumb over a track, joined segments and connected buttons are VALUES of one anatomy (a
+  track, a gap that may be negative, a look by place, a selected look) and C7's selection set is not
+  written: the member a sliding thumb needs arrives with the HIG in #2454. `Stepper`'s parts are in the
+  same slot (`SegmentedTheme.Stepper`). It closes R10, R21, R22 and R25, and finds R23 and R24. By that
+  design the slice is 8 points.
 - **Slice 12** is #813. Cura's header is the brand's measure, and Fluent's header cell and Ant
   Design's table tokens the two authors'. No data table was found in Material 3: Compose's token
   directory has no file for one, Material Web lists none, and Flutter's follows Material 2.

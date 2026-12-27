@@ -205,16 +205,15 @@ default cell does. `docs/design/tokens.json` gains the recipes, held by `Handoff
 | | Value |
 |---|---|
 | Height | 40dp at every size |
-| `Segment` | an outline of 1dp in `Outline`, drawn over the box; `LabelLarge` (14 on 20, 0.1, medium); `OnSurface`; a padding of 12dp at each end (Compose); `Disabled`: the ink `OnSurface` at 0.38, the outline `OnSurface` at 0.12 |
-| `First`, `Last`, `Only` | the outer corners fully round (`Shape = CornerFull`, Compose's `itemShape`); the middle ones square |
+| `Segment` | an outline of 1dp in `Outline`, drawn over the box; `LabelLarge` (14 on 20, 0.1, medium); `OnSurface`; a padding of 12dp at each end and 8dp above and below (Compose, `Button.kt`); the state layers of `StateLayerTokens.kt` in the content's ink, `Hover` 0.08, `Focus` 0.1 and `Pressed` 0.1, which Compose's indication draws; `Disabled`: the ink `OnSurface` at 0.38, the outline `OnSurface` at 0.12 |
+| `First`, `Last`, `Only` | the outer corners fully round (`CornerFull`, Compose's `itemShape`, a radius of 999 here); the middle ones square |
 | `Gap` | -1 (Compose's `space = BorderWidth`) |
-| `Selected` | `SecondaryContainer`, `OnSecondaryContainer` |
+| `Selected` | `SecondaryContainer`, `OnSecondaryContainer`, the same state layers in that ink over the container, which is kept while disabled (`disabledActiveContainerColor`) |
 | `SelectedGlyph`, `SelectedMark` | a check, 18dp, 8dp from the label (Compose's `IconSpacing`), in the selected ink |
 | `Overflow` | `BreakLabel` (Open 3) |
 
-Not stated, because not read: the state layers of a segment (the token file names none; Compose draws its
-indication), the selected container of a disabled segment, and the colours of a connected button group's buttons
-(their token file was not found under the two names tried). `MaterialSegments.Connected` is therefore not in this
+Not stated, because not read: the colours of a connected button group's buttons (their token file was not found
+under the two names tried). `MaterialSegments.Connected` is therefore not in this
 slice: the slot can state it, and its values are #1045's to read.
 
 **Cura**: `Segmented = new SegmentedTheme { Overflow = SegmentedOverflow.Wrap }`, and its five filters show on a

@@ -674,7 +674,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  SegmentedControl.cs  var labelType = ControlMetrics.LabelType(context, look, size);
+  SegmentedControl.cs  StyleOverride = ControlMetrics.LabelType(context, part, size),
   Tokens.cs  SizeVariant.Medium => density == Density.Compact ? 13 : 15,
   ```
 
@@ -686,9 +686,9 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  SegmentedControl.cs  Background = selected ? slot?.ThumbFill ?? theme.Surface : null,
-  SegmentedControl.cs  Elevation = selected ? slot?.ThumbElevation ?? 1 : 0,
-  SegmentedControl.cs  Transition = TransitionSpec.Of(StyleChannels.Colors | StyleChannels.Shadow, Motion.Press),
+  SegmentedTheme.cs  Selected = new PartStyle { Background = ColorRole.Surface, Foreground = ColorRole.TextPrimary, Elevation = 1 },
+  SegmentedControl.cs  if (selected) part = PartStyle.Merge(part, slot.Selected);
+  SegmentedTheme.cs  Transition = TransitionSpec.Of(StyleChannels.Colors | StyleChannels.Shadow, Motion.Press),
   ```
 
 ### C7 Slider · metric · **CONFIRMED**
@@ -775,8 +775,8 @@ the pill's 40 down.
 
   ```
   Stepper.cs  var (slot, size, height, look) = ControlMetrics.Segmented(context, Size, Style);
-  Stepper.cs  var box = new Box(new BoxStyle { Width = height, Height = SizeValue.Fill }, centered);
-  Stepper.cs  row.Add(new Box(new BoxStyle { MinWidth = height, Height = SizeValue.Fill }, reading));
+  Stepper.cs  var drawn = look.ApplyTo(new BoxStyle { Width = height, Height = SizeValue.Fill }, theme, disabled: !enabled);
+  Stepper.cs  var drawn = value.ApplyTo(new BoxStyle { MinWidth = height, Height = SizeValue.Fill }, theme, disabled: Disabled);
   ```
 
 ### C8 Stepper · missing-feature · **unverified**
@@ -788,9 +788,9 @@ the pill's 40 down.
 
   ```
   Stepper.cs  var row = new Row(gap: 0) { Height = SizeValue.Fill, Cross = CrossAlign.Center };
-  Stepper.cs  row.Add(Arm(theme, Icons.Minus, height, canDecrement, ...));
-  Stepper.cs  row.Add(new Box(new BoxStyle { MinWidth = height, Height = SizeValue.Fill }, reading));
-  Stepper.cs  row.Add(Arm(theme, Icons.Plus, height, iconSize, canIncrement,
+  Stepper.cs  row.Add(Arm(theme, button, Icons.Minus, height, canDecrement,
+  Stepper.cs  row.Add(new Box(recolours ? drawn : drawn with { Foreground = null, Content = null }, reading));
+  Stepper.cs  row.Add(Arm(theme, button, Icons.Plus, height, canIncrement,
   ```
 
 ### C8 Stepper · missing-feature · **unverified**
@@ -802,7 +802,7 @@ the pill's 40 down.
 
   ```
   Stepper.cs  return new Pressable(box, enabled ? onPressed : null, disabled: !enabled, label: label);
-  Stepper.cs  row.Add(Arm(theme, Icons.Minus, height, canDecrement, () => OnChanged?.Invoke(Value - Step), $"Decrease {Label}"));
+  Stepper.cs  row.Add(Arm(theme, button, Icons.Minus, height, canDecrement,
   ```
 
 ### C8 Stepper · semantics · **unverified**
@@ -813,7 +813,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Stepper.cs  return new Box(new BoxStyle { Width = SizeValue.Hug, Height = height, Background = ..., CornerRadius = ..., BorderWidth = 1, BorderColor = theme.BorderStrong, Opacity = ... }, row);
+  Stepper.cs  return new Box(frame, row);
   Stepper.cs  () => OnChanged?.Invoke(Value - Step), Action("Decrease")));
   ```
 
@@ -825,8 +825,8 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Stepper.cs  row.Add(new Box(new BoxStyle { MinWidth = height, Height = SizeValue.Fill }, reading));   // not focusable
-  Stepper.cs  return new Box(new BoxStyle   // no Adjustable wrapper
+  Stepper.cs  row.Add(new Box(recolours ? drawn : drawn with { Foreground = null, Content = null }, reading));   // not focusable
+  Stepper.cs  return new Box(frame, row);   // no Adjustable wrapper
   ```
 
 ### C9 PullToRefresh · metric · **unverified**
@@ -1723,7 +1723,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Chip.cs  label: SdkStrings.Remove));
+  Chip.cs  return new Pressable(glyph, Disabled ? null : OnRemove, label: SdkStrings.Remove, disabled: Disabled);
   SdkResources.resx:16  <value>Remove</value>
   ```
 
@@ -2255,8 +2255,8 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  SegmentedControl.cs  var inset = slot?.Inset ?? 3f;                    // the track's lip around the thumb
-  SegmentedControl.cs  CornerRadius = trackCorners.Deflate(inset),
+  SegmentedTheme.cs  Track = new PartStyle { Padding = EdgeInsets.All(3), Background = ColorRole.SurfaceSubtle },   // the track's lip around the thumb
+  SegmentedControl.cs  CornerRadius = track.CornerRadius.Deflate(track.Padding.Start),
   ```
 
 ### C6 SegmentedControl · behaviour · **unverified**
@@ -2267,7 +2267,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  SegmentedControl.cs  var segment = new Box(new BoxStyle { Width = ..., Height = ..., Padding = ..., Background = selected ? theme.Surface : null, CornerRadius = ..., Elevation = ..., Transition = ... }, label);   // no Hover = ...
+  SegmentedTheme.cs  Segment = new PartStyle   // its recipe states no Hover
   Pagination.cs  Hover = current ? null : new StyleDiff { Background = theme.SurfaceSubtle },
   ```
 
@@ -2279,7 +2279,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  SegmentedControl.cs  var press = new Pressable(segment, Disabled || selected ? null : () => OnChanged?.Invoke(index),\n                disabled: Disabled,\n                label: Segments[index],\n                role: PressableRole.Radio,   // no pressed fill
+  SegmentedControl.cs  var press = new Pressable(new Box(segment, content), Disabled || selected ? null : () => OnChanged?.Invoke(index),   // no pressed fill in its recipe
   Tabs.cs  Pressed = new StyleDiff { Background = slot?.QuietFill ?? theme.SurfaceSubtle },
   ```
 
@@ -2291,8 +2291,8 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  SegmentedControl.cs  return new Adjustable(track,
-  SegmentedControl.cs      direction => OnChanged.Invoke((SelectedIndex + direction + count) % count))
+  SegmentedControl.cs  return new Adjustable(drawn,
+  SegmentedControl.cs      direction => OnChanged.Invoke((SelectedIndex + direction + count) % count),
   SegmentedControl.cs      role: AdjustableRole.Radiogroup);
   ```
 
@@ -2304,7 +2304,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  SegmentedControl.cs  public SegmentedControl(IReadOnlyList<string> segments, int selectedIndex, Action<int>? onChanged = null)
+  SegmentedControl.cs  public SegmentedControl(IReadOnlyList<string> segments, int selectedIndex,
   SegmentedControl.cs  public IReadOnlyList<string> Segments { get; init; }
   SegmentedControl.cs  label.Add(new Text(Segments[index], TypeRole.Label, ...
   ```
@@ -2377,7 +2377,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Stepper.cs  centered.Add(new Icon(glyph, iconSize, enabled ? theme.TextPrimary : theme.TextMuted));
+  Stepper.cs  centered.Add(new Icon(glyph, drawn.Content?.IconSize ?? IconSize.Dense, recolours ? null : drawn.Foreground));
   Tokens.cs  public const float Dense = 20;
   ```
 
@@ -2401,9 +2401,9 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Stepper.cs  centered.Add(new Icon(glyph, iconSize, enabled ? theme.TextPrimary : theme.TextMuted));
-  Stepper.cs  var box = new Box(new BoxStyle { Width = height, Height = SizeValue.Fill }, centered);   // no Opacity
-  Stepper.cs  Opacity = Disabled ? theme.DisabledOpacity : 1f,
+  SegmentedTheme.cs  var muted = new PartDiff { Foreground = ColorRole.TextMuted };   // a disabled arm's ink
+  Stepper.cs  var drawn = look.ApplyTo(new BoxStyle { Width = height, Height = SizeValue.Fill }, theme, disabled: !enabled);   // no Opacity
+  PartStyle.cs  /// dimmed as every control is, its fill, ink and border colours at <see cref="IAppTheme.DisabledOpacity"/>.
   ```
 
 ### C9 PullToRefresh · metric · **unverified**
@@ -3452,7 +3452,7 @@ the pill's 40 down.
 
   ```
   SegmentedControl.cs  /// A single choice out of two to five, all of them VISIBLE (spec B9) ... past five segments the labels stop fitting and the control becomes a Select.
-  SegmentedControl.cs  label.Add(new Text(Segments[index], TypeRole.Label, selected ? theme.TextPrimary : theme.TextSecondary, maxLines: 1)
+  SegmentedControl.cs  maxLines: overflow == SegmentedOverflow.BreakLabel ? null : 1,
   ```
 
 ### C7 Slider · documented-deviation · **unverified**

@@ -92,12 +92,12 @@ The slice starts after #712, #2569 and #2570 are on `main`. Beyond group 2 no re
 
 ## 8. Documentation
 
-- [ ] 8.1 The wiki, in its five languages, on a branch named as this one: Fields and Styles gains "A segmented
+- [x] 8.1 The wiki, in its five languages, on a branch named as this one: Fields and Styles gains "A segmented
       control's parts, and what it does when its segments do not fit", under the version mark of the release it
       ships in; Upgrading gains the migration lines.
-- [ ] 8.2 `docs/design-systems/2452-every-component-takes-its-look-from-the-theme.md`: slice 8 as delivered, C7's
+- [x] 8.2 `docs/design-systems/2452-every-component-takes-its-look-from-the-theme.md`: slice 8 as delivered, C7's
       sentence on the selection mark corrected, rows for G1 to G5. A ledger entry under `docs/ledger/`.
-- [ ] 8.3 The company site (`../equantic-web`, `origin/main`): search `src/` for `SegmentedTheme`,
+- [x] 8.3 The company site (`../equantic-web`, `origin/main`): search `src/` for `SegmentedTheme`,
       `SegmentedControl` and the members that go, and say in the pull request's body what was found.
 - [ ] 8.4 Proof: the docs guards pass against the wiki branch; `./scripts/check-openspec.sh` passes; the change is
       archived before the merge.
