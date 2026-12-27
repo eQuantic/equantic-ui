@@ -144,8 +144,8 @@ public sealed class WhatStaysOnTheServerWithItsTypeTests
 
         var built = Build(solution, "public class Vault {", "}", "Vault", inAProject: false, $"{Takers}, {Owners}, new @.T8(1)");
 
-        built.Failed.Should().BeFalse(built.Errors);
         WaysHeld(built).Should().Equal(Ways.Select(way => way.Way));
+        built.Failed.Should().BeFalse(built.Errors);
     }
 
     [Theory]
@@ -157,9 +157,9 @@ public sealed class WhatStaysOnTheServerWithItsTypeTests
 
         var built = Build(solution, open, close, named, inAProject);
 
+        WaysHeld(built).Should().BeEmpty();
         built.Failed.Should().BeFalse(built.Errors);
         built.Modules.Should().Contain(["Home", "A", "K", "L", "M", "O", "P0$P"], "what takes the member crosses without it");
-        WaysHeld(built).Should().BeEmpty();
     }
 
     /// <summary>And what it declares is refused where client code names it, with nothing of it in a module all the same.</summary>
@@ -304,12 +304,28 @@ public sealed class WhatStaysOnTheServerWithItsTypeTests
         OneRefusal(built, "Home.cs(8,").Should().Contain("'Shared.Model.Vault.IA.Dispose' is declared in a type that stays on the server");
     }
 
+    /// <summary>A static one is reached through a type parameter alone, which is refused for every interface's already, and once.</summary>
+    [Fact]
+    public void AStaticDefaultOfAKeptInterface_IsRefusedAsEveryInterfacesIs()
+    {
+        using var solution = new Solution();
+
+        var built = BuildUse(solution, "public interface IA { static virtual string Go() => \"s\"; }", Crossing,
+            "string U<X>() where X : IB => X.Go();", inAProject: false);
+
+        built.Errors.Split('\n').Where(line => line.Contains("error ")).Should().ContainSingle(built.Errors)
+            .Which.Should().Contain("error EQ2018").And.Contain("Home.cs(8,");
+    }
+
     /// <summary>What the type that crosses answers by itself, or what no such type can be, builds as before.</summary>
     [Theory]
     [InlineData("string Go();", "public interface IB : Vault.IA { } public class T : IB { public string Go() => \"mine\"; }", "string U(IB t) => t.Go();")]
     [InlineData("string Go() => \"s\";", "public interface IB : Vault.IA { } public class T : IB { public string Go() => \"mine\"; }", "string U(IB t) => t.Go();")]
     [InlineData("string Go => \"s\";", "public interface IB : Vault.IA { } public class T : IB { public string Go => \"mine\"; }", "string U(IB t) => t.Go;")]
     [InlineData("string Go() => \"s\";", "public class T : Vault.IA { public string Go() => \"mine\"; } public class V : Vault.IA { }", "string U(T t) => t.Go();")]
+    [InlineData("string Go() => \"s\";", "public interface IB : Vault.IA { } public interface IC : Vault.IA { } public class T : IB { public string Go() => \"mine\"; } public class V : IC { }", "string U(IB t) => t.Go();")]
+    [InlineData("string Go => \"s\";", "public interface IB : Vault.IA { } public interface IC : Vault.IA { } public class T : IB { public string Go => \"mine\"; } public class V : IC { }", "string U(IB t) => t.Go;")]
+    [InlineData("string this[int i] => \"s\";", "public interface IB : Vault.IA { } public interface IC : Vault.IA { } public class T : IB { public string this[int i] => \"mine\"; } public class V : IC { }", "string U(IB t) => t[1];")]
     [InlineData("string Go() => \"s\";", "public interface IB : Vault.IA { string Mine(); } public class T : IB { public string Mine() => \"mine\"; }", "string U(IB t) => t.Mine();")]
     [InlineData("string Go() => \"s\";", Crossing, "[ServerOnly] string U(IB t) => t.Go();")]
     [InlineData("string Go() => \"s\";", Crossing, "[ServerAction] public string U() => ((IB)new T()).Go();")]
