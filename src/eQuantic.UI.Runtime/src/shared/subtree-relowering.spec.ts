@@ -62,9 +62,9 @@ class Page extends StatefulComponent {
     return this.tree();
   }
 
-  /** The page's own state changes: it builds and lowers whole. */
+  /** Something no build is told of changes (a theme, a language): the page builds and lowers whole. */
   rebuild(): void {
-    this.setState(() => {});
+    this._scheduleRender();
   }
 }
 
@@ -216,7 +216,7 @@ describe('a dirty element lowers its own subtree', () => {
 
     const { lowered, patched, whole } = await pressAndCompare(page, container, 'bump a');
 
-    expect(lowered, 'every component of the page lowered').toBe(2);
+    expect(lowered, 'the page lowered whole, and the counter beside it stood').toBe(1);
     expect(container.textContent).toContain('a: 1');
     expect(patched).toBe(whole);
   });

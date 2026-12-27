@@ -607,6 +607,10 @@ public sealed class CodeEditor : StatefulComponent
         TellSelection(editor);
     }
 
+    /// <summary>What a chevron of the gutter runs: one handler for the editor's life, since a line's row is drawn again when
+    /// what it answers with changes.</summary>
+    private void ToggleFold(int line) => Editor.Folding.Toggle(line);
+
     /// <summary>The header line of each of <paramref name="folds"/>.</summary>
     private static List<int> HeadersOf(IReadOnlyList<CodeFold> folds)
     {
@@ -911,7 +915,7 @@ public sealed class CodeEditor : StatefulComponent
             Folds = [.. editor.Folding.RegionsIn(first, last), .. editor.Folding.FoldedRegions],
             FoldedLines = HeadersOf(editor.Folding.FoldedRegions),
             // Folding.Changed asks for the build.
-            OnFoldPressed = line => editor.Folding.Toggle(line),
+            OnFoldPressed = ToggleFold,
             Highlighter = highlighter,
             // THE grid — the same numbers the surface places the caret and the band on.
             Metrics = metrics,

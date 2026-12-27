@@ -19,11 +19,11 @@ import { liveOwner as makeLiveOwner, structuralOwner as makeStructuralOwner } fr
 import { adaptiveWindowWidth, documentHoldsEveryArm } from '../adaptive-window';
 import type { VisualNode } from '../vocabulary';
 import { ambientLoweringContext, getPhotonTheme, photonComponentContext } from '../photon-context';
-import { beginParts, inPartsWalk, leftOpen, otherLowered } from '../naming-parts';
+import { beginParts, controlsLeft, inPartsWalk, leaveAgain, leftOpen, otherLowered } from '../naming-parts';
 import { passInvalidator, setPassInvalidator } from '../pass-invalidator';
 import { adaptiveGateOpen, atomizeEntries, hashDeclaration } from '../style-atomizer';
 import type { VisualNodeValue } from '../nodes';
-import { collectBuilds, declarerAmong, lowerRecorded, lowerWithin, patchableAt, recordOf, replay, writeByRule, type LoweredRecord } from '../lowered-records';
+import { collectBuilds, declarerAmong, doesNotStand, lowerRecorded, lowerWithin, openRecord, patchableAt, recordOf, replay, standing, writeByRule, type LoweredRecord } from '../lowered-records';
 import { strategyOf, type LoweringContext } from './registry';
 import { holdsServerData, takeServerData } from './server-data';
 
@@ -287,7 +287,8 @@ function isBelow(record: LoweredRecord, above: LoweredRecord): boolean {
  * did to its root. Undefined when what they did cannot be said exactly.
  */
 function relowerRecord(record: LoweredRecord, frame: ElementFrame): HtmlNode | null | undefined {
-  const inputs = record.inputs as LoweringInputs;
+  const was = record.inputs as LoweringInputs;
+  const inputs: LoweringInputs = { ...was, path: pathNow(record), under: record.parent && pathNow(record.parent) };
   const node = record.position.configuration as unknown as VisualNodeValue;
   const drawn = { root: record.root, snapshot: record.snapshot, rules: record.rules };
   const outer = walkAmbients();
@@ -397,9 +398,13 @@ export function lowerNode(
   const recorded = node.nodeKind === 'component' || node.nodeKind === 'animatedBuilder';
   const position = recorded ? context.frame?.elementAt(node) : null;
   const mark = beginParts();
-  const lowered = !position
+  // A component nothing built in since it was lowered comes to the same markup again (`standing`, #2288).
+  const stood = position && node.nodeKind === 'component' ? standsAt(node, position, context, path) : null;
+  const lowered = stood
+    ? stood.root
+    : !position
     ? decorate(node, lowerNodeKind(node, context, horizontalAxis, path))
-    : lowerAtPosition(position, inputsOf(context, horizontalAxis, path), () =>
+    : lowerAtPosition(position, { ...inputsOf(context, horizontalAxis, path), node }, () =>
         decorate(node, lowerNodeKind(node, context, horizontalAxis, path)),
       );
   if (lowered) {
@@ -412,6 +417,75 @@ export function lowerNode(
   return lowered;
 }
 
+/**
+ * The record of a component that stands where the walk is now, with what it left to the nodes above it left again. None
+ * does in a render that builds every position, asked for when something no build is told of changed (the theme, the
+ * density, the language, the window), since every one built.
+ */
+function standsAt(node: VisualNodeValue, position: Position, context: LoweringContext, path: string): LoweredRecord | null {
+  const record = standing(position, (was) => loweredWith(was, node, context));
+  if (!record) return null;
+  // Where it moved to is where it would be lowered alone, and what it holds with it (`pathNow`).
+  const inputs = record.inputs as LoweringInputs;
+  const under = pathAround();
+  if (inputs.path !== path || inputs.under !== under) record.inputs = { ...inputs, path, under };
+  leaveAgain(record);
+  return record;
+}
+
+/** The path of the component the walk is lowering, which what it lowers now stands under. Null: none. */
+function pathAround(): string | null {
+  return (openRecord()?.inputs as LoweringInputs | undefined)?.path ?? null;
+}
+
+/**
+ * The path `record` stands at now. A component that stood in another place among its siblings took what it holds along,
+ * and nothing walked in there to say so: each record says the path it was lowered at and the one above it then, and it is
+ * the way from that one to it that lasts.
+ */
+function pathNow(record: LoweredRecord): string {
+  const { path, under } = record.inputs as LoweringInputs;
+  if (!record.parent || under === null || !path.startsWith(under)) return path;
+  return pathNow(record.parent) + path.slice(under.length);
+}
+
+/**
+ * Whether `record` was lowered with what the walk holds now. The path is read by the nodes that write ids of their own,
+ * which never stand, so a component is the same wherever it moved among its siblings. What is not asked cannot differ: the
+ * axis and being in a control come from the kind of the nodes above, which is the same while the position is (a global key
+ * that carries a component to other nodes builds it), and only nodes that never stand read the theme over a part of the
+ * page and the arms around. A component that built the node it had built before stands under a new configuration, so what
+ * `decorate` writes of that one is asked too.
+ */
+function loweredWith(record: LoweredRecord, node: VisualNodeValue, context: LoweringContext): boolean {
+  const was = record.inputs as LoweringInputs;
+  return (
+    decoratedAlike(was.node, node) &&
+    sameContent(was.context.content, context.content) &&
+    was.ambients.simulatedState === walkState.simulatedState &&
+    was.ambients.inDisabledControl === walkState.inDisabledControl &&
+    was.ambients.inEnabledControl === walkState.inEnabledControl
+  );
+}
+
+/** Whether `decorate` writes the same of both, the key aside: a position whose key changed is another position. */
+function decoratedAlike(was: VisualNodeValue | undefined, node: VisualNodeValue): boolean {
+  if (was === node) return true;
+  const a = (was ?? {}) as { bookmark?: string; origin?: string; originLabel?: string };
+  const b = node as typeof a;
+  return a.bookmark === b.bookmark && a.origin === b.origin && a.originLabel === b.originLabel;
+}
+
+/** Whether two content looks say the same: a box lays its own over the one around it and makes a new one every time. */
+function sameContent(a: LoweringContext['content'], b: LoweringContext['content']): boolean {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  const left = a as unknown as Record<string, unknown>;
+  const right = b as unknown as Record<string, unknown>;
+  const names = Object.keys(left);
+  return names.length === Object.keys(right).length && names.every((name) => left[name] === right[name]);
+}
+
 /** Lowers what stands at `position` in a record of its own, which keeps what it leaves to the nodes above it too. */
 function lowerAtPosition(
   position: Position,
@@ -421,7 +495,9 @@ function lowerAtPosition(
 ): HtmlNode | null {
   const mark = beginParts();
   const lowered = lowerRecorded(position, inputs, lower, parent);
-  recordOf(position)!.leaves = leftOpen(mark);
+  const record = recordOf(position)!;
+  record.leaves = leftOpen(mark);
+  record.controls = controlsLeft(mark);
   return lowered;
 }
 
@@ -434,7 +510,11 @@ interface LoweringInputs {
   readonly context: LoweringContext;
   readonly horizontalAxis: boolean | null;
   readonly path: string;
+  /** The path of the component around it then. Null: none. */
+  readonly under: string | null;
   readonly ambients: WalkAmbients;
+  /** The component as its parent handed it. None where a node lowers a subtree of its own. */
+  readonly node?: VisualNodeValue;
 }
 
 /** The state a walk carries down to what it lowers, set by a parent around its children. */
@@ -482,7 +562,7 @@ export const walkState: WalkState = {
 };
 
 function inputsOf(context: LoweringContext, horizontalAxis: boolean | null, path: string): LoweringInputs {
-  return { context: { ...context, frame: undefined }, horizontalAxis, path, ambients: walkAmbients() };
+  return { context: { ...context, frame: undefined }, horizontalAxis, path, under: pathAround(), ambients: walkAmbients() };
 }
 
 function walkAmbients(): WalkAmbients {
@@ -597,6 +677,7 @@ function lowerNodeKind(
   // every member of it, so this is reached only by a value that lied about its type (a node from a bundle
   // this one has never heard of). The compile-time half is the table's own type.
   if (!strategy) return assertNever(node.nodeKind as never, 'node kind');
+  if (!strategy.stands) doesNotStand();
   return strategy.lower(node as never, context, horizontalAxis, path);
 }
 
