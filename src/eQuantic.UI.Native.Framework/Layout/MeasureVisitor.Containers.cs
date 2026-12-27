@@ -843,6 +843,24 @@ internal sealed partial class MeasureVisitor
             rowHeights[r] = MathF.Max(rowHeights[r], child.Bounds.Height);
         }
 
+        // The grid's own height where it is known before its rows are: a hugging axis a FLEX line stretches is the line's, as a
+        // stack's is and as the web's grid is in its flex item (#1158). Its rows share what they and their gaps leave of it, as
+        // CSS stretches the rows it sizes from their content, so an item stands in the same place on both targets (#3172).
+        float? knownH = grid.Height.Kind switch
+        {
+            SizeKind.Fixed => grid.Height.Value,
+            SizeKind.Fill when !constraints.Height.Indeterminate && !float.IsPositiveInfinity(maxH) => maxH,
+            SizeKind.Hug when FlexStretched(constraints.Height) => maxH,
+            _ => null,
+        };
+        if (knownH is { } own && rowCount > 0)
+        {
+            var taken = grid.Padding.Vertical + rowGap * (rowCount - 1);
+            foreach (var h in rowHeights) taken += h;
+            var share = MathF.Max(0, own - taken) / rowCount;
+            for (var r = 0; r < rowCount; r++) rowHeights[r] += share;
+        }
+
         // Arrange.
         var xStarts = new float[count];
         var x = grid.Padding.Start;
@@ -863,8 +881,7 @@ internal sealed partial class MeasureVisitor
 
         var contentW = gapTotal + grid.Padding.Horizontal;
         foreach (var w in widths) contentW += w;
-        // A hugging axis a FLEX line stretches is the line's, as a stack's is and as the web's grid is in
-        // its flex item (#1158); its tracks stay where they were laid.
+        // A hugging width a FLEX line stretches is the line's, and its columns stay where they were laid.
         var width = grid.Width.Kind switch
         {
             SizeKind.Fixed => grid.Width.Value,
@@ -872,14 +889,7 @@ internal sealed partial class MeasureVisitor
             SizeKind.Hug when FlexStretched(constraints.Width) => maxW,
             _ => contentW,
         };
-        var height = grid.Height.Kind switch
-        {
-            SizeKind.Fixed => grid.Height.Value,
-            SizeKind.Fill when !float.IsPositiveInfinity(maxH) => maxH,
-            SizeKind.Hug when FlexStretched(constraints.Height) => maxH,
-            _ => (rowCount > 0 ? y - rowGap : y) + grid.Padding.Bottom,
-        };
-        result.Bounds = new Rect(0, 0, width, height);
+        result.Bounds = new Rect(0, 0, width, knownH ?? (rowCount > 0 ? y - rowGap : y) + grid.Padding.Bottom);
         return result;
     }
 }

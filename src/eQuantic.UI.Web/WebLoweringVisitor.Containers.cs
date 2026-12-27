@@ -1732,7 +1732,7 @@ internal sealed partial class WebLoweringVisitor
         for (var index = 0; index < grid.Children.Count; index++)
         {
             var child = grid.Children[index];
-            if (At(LoweringPath.Item(index), () => Place(child, LowerGridItem)) is { } lowered) element.Children.Add(lowered);
+            if (At(LoweringPath.Item(index), () => Place(child, arm => LowerGridItem(arm, grid.Cross))) is { } lowered) element.Children.Add(lowered);
         }
         return element;
     }
@@ -1750,8 +1750,28 @@ internal sealed partial class WebLoweringVisitor
         return unit;
     }
 
+    /// <summary>
+    /// Stretches an item of a grid that asks for another place, where what it holds fills its height. A percentage is of a height
+    /// in an item stretched over its row and of none in one as tall as its content, so a coloured cell beside a taller one was as
+    /// tall as its words (#3172). An item that fills by itself is as tall as its row already. TS twin: <c>stretchWhereFilled</c>.
+    /// </summary>
+    private static void StretchWhereFilled(HtmlElement item)
+    {
+        var held = item.Children.OfType<HtmlElement>().ToList();
+        if (DrawsNoBox(item)) held.ForEach(StretchWhereFilled);
+        else if (item.Style?.Height is null && held.Any(FillsItsHolder)) (item.Style ??= new HtmlStyle()).AlignSelf = "stretch";
+    }
+
+    /// <summary>Whether an element takes the height of what holds it because the app asked for that. A stack's layer covers its
+    /// stack whatever it holds, so what it holds answers for it. TS twin: <c>fillsItsHolder</c>.</summary>
+    private static bool FillsItsHolder(HtmlElement element) =>
+        !StandsOutOfTheFlow(element)
+        && (DrawsNoBox(element) || element.ClassName?.Split(' ').Contains(Layer) == true
+            ? element.Children.OfType<HtmlElement>().Any(FillsItsHolder)
+            : element.Style?.Height == "100%");
+
     /// <summary>One cell of a grid: the child, spanning as many columns as it asks for (spec S4).</summary>
-    private HtmlElement? LowerGridItem(VisualNode child)
+    private HtmlElement? LowerGridItem(VisualNode child, CrossAlign cross)
     {
         if (Lower(child, horizontalAxis: null) is not { } lowered) return null;
         if (child.GridSpan > 1)
@@ -1759,6 +1779,7 @@ internal sealed partial class WebLoweringVisitor
             lowered.Style ??= new HtmlStyle();
             lowered.Style.GridColumn = $"span {child.GridSpan}";
         }
+        if (cross != CrossAlign.Stretch) StretchWhereFilled(lowered);
         return lowered;
     }
 

@@ -12,7 +12,7 @@ the middle of the least height. What decides where a shorter cell stands is the 
 **Non-Goals**
 
 - An item that says where it stands by itself. Nothing asked for it, and `Cross` on the grid answers for a whole row.
-- An item that fills its cell on Photon, which is #2829.
+- An item that fills its cell on Photon, a box whose content fills it included, which is #2829.
 
 ## Decisions
 
@@ -25,6 +25,19 @@ in a line, `Cross`, with the same values.
 ### The default writes nothing
 
 CSS stretches a grid's items where nothing is said, so a stretch is no declaration and no existing grid's markup changes.
+
+### What fills its cell keeps its row's height on the web
+
+`align-items: center` makes an item as tall as its content, and a `height: 100%` inside it is then of no height: a coloured cell or
+a vertical rule, which a stretched item gave its row's height, was as tall as its words. Such an item says `align-self: stretch`
+itself. A stack covers itself with each of its layers, whatever they hold, so a layer is asked by what it holds, and a badge stays
+in the middle.
+
+### Photon shares a grid's height among its rows
+
+CSS stretches a grid's automatic rows over the height it was given, so a `Cross` put an item in the middle of a taller row there
+and at the top on Photon, whose rows were as tall as their items. The alternative, `align-content: start` on the web, would
+have moved every grid an app has today that is taller than its rows. Photon takes the web's answer, for a stretch too.
 
 ### On Photon the item is moved, never measured again
 

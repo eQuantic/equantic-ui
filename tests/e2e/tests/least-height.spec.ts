@@ -305,3 +305,65 @@ test("a table's cell shorter than its row stands in the row's middle (#3172)", a
   expect(wrapped.middles).toEqual(middles);
   expect(wrapped.height).toBeGreaterThan(grids[2].height * 1.5);
 });
+
+test('what fills a cell is as tall as its row, and a grid taller than its rows shares the rest among them (#3172)', async ({ page }) => {
+  await open(page, '/');
+  await hydration(page);
+  await mounted(page, async () => {
+    const { StatefulComponent, SizeValue, Box, BoxStyle, Column, Grid, GridTrack, Row, Stack } =
+      (await import('@equantic/runtime')) as Record<string, any>;
+    const { Table } = (await import(`@equantic/runtime/${'Table'}.js`)) as Record<string, any>;
+    const drawn = (height: unknown) => new Box(new BoxStyle({ width: SizeValue.fixed(20), height }));
+    const px = (height: number) => drawn(SizeValue.fixed(height));
+    class Probe extends StatefulComponent {
+      build() {
+        const layered = new Stack();
+        layered.add(px(24));
+        const cells = [px(80), drawn(SizeValue.fill), layered];
+        const column = new Column(0, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
+        column.add(new Table(['Photo', 'State', 'Badge'], [['', '', '']],
+          (at: number) => (at === 0 ? px(40) : drawn(SizeValue.fill)), (_row: number, at: number) => cells[at]));
+        const tall = (cross: string, height: unknown) => {
+          const grid = new Grid([GridTrack.flex()], 10, null, cross, { width: SizeValue.fixed(100), height });
+          grid.add(px(24));
+          grid.add(px(24));
+          return grid;
+        };
+        for (const cross of ['stretch', 'center', 'end']) column.add(tall(cross, SizeValue.fixed(200)));
+        const line = new Row(0, 'start', 'stretch', false, null, null, { width: SizeValue.fill, height: SizeValue.fixed(200) });
+        line.add(tall('center', SizeValue.hug));
+        column.add(line);
+        return column;
+      }
+    }
+    const host = document.createElement('div');
+    host.id = 'filled-probe';
+    host.style.cssText = 'position: fixed; left: 0; top: 0; width: 360px; z-index: 9; background: white;';
+    document.body.appendChild(host);
+    new Probe().mount(host);
+  });
+  await nextFrames(page);
+
+  /** For each grid but a stack, where what is 20 wide in it stands from its top, and how tall that is. */
+  const grids = await page.locator('#filled-probe').evaluate((host) => {
+    const draws = [...host.querySelectorAll<HTMLElement>('div')].filter((box) => !box.childElementCount && box.getBoundingClientRect().width === 20);
+    const byGrid = new Map<Element, number[][]>();
+    for (const box of draws) {
+      let grid = box.parentElement!;
+      while (getComputedStyle(grid).display !== 'grid' || grid.querySelector(':scope > .eq-layer')) grid = grid.parentElement!;
+      const { top, height } = box.getBoundingClientRect();
+      const from = [...(byGrid.get(grid) ?? []), [top - grid.getBoundingClientRect().top, height]];
+      byGrid.set(grid, from);
+    }
+    return [...byGrid.values()];
+  });
+
+  expect(grids).toEqual([
+    [[0, 40], [0, 40], [0, 40]],
+    [[0, 80], [0, 80], [28, 24]],
+    [[0, 24], [105, 24]],
+    [[35.5, 24], [140.5, 24]],
+    [[71, 24], [176, 24]],
+    [[35.5, 24], [140.5, 24]],
+  ]);
+});

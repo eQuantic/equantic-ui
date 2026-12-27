@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { lowerVisualNode } from './lowering';
 import { effectiveStyle } from './style-atomizer';
 import { photonTheme } from './design-system.generated';
-import { Grid, GridTrack } from './vocabulary';
+import { Box, BoxStyle, Grid, GridTrack, SizeValue, Stack } from './vocabulary';
 import type { LoweringContext } from './lowering';
 import type { VisualNodeValue } from './nodes';
 import { equals } from '../utils/equals';
@@ -40,6 +40,29 @@ describe('S4 grid lowering (C# cross-pin)', () => {
     const aligned = (cross?: string) =>
       /align-items: ([a-z-]+)/.exec(effectiveStyle(lowerVisualNode(new Grid([GridTrack.flex()], 0, null, cross) as unknown as VisualNodeValue, ctx)))?.[1];
     expect(['start', 'center', 'end', 'stretch', undefined].map(aligned)).toEqual(['flex-start', 'center', 'flex-end', undefined, undefined]);
+  });
+
+  it('an item whose content fills is stretched, whatever the grid asks for (#3172)', () => {
+    const sized = (height: SizeValue) => new Box(new BoxStyle({ height }));
+    const held = (height: SizeValue, own: SizeValue = SizeValue.hug) => new Box(new BoxStyle({ height: own }), sized(height) as never);
+    const layered = (height: SizeValue) => {
+      const stack = new Stack();
+      stack.add(sized(height) as never);
+      return stack;
+    };
+    const self = (item: unknown, cross: string) => {
+      const grid = new Grid([GridTrack.flex()], 0, null, cross);
+      grid.add(item as never);
+      return /align-self: ([a-z-]+)/.exec(effectiveStyle(lowerVisualNode(grid as unknown as VisualNodeValue, ctx).children[0]))?.[1];
+    };
+
+    expect(self(held(SizeValue.fill), 'center')).toBe('stretch');
+    expect(self(held(SizeValue.fill), 'start')).toBe('stretch');
+    expect(self(held(SizeValue.fill), 'stretch')).toBeUndefined();
+    expect(self(held(SizeValue.fixed(24)), 'center')).toBeUndefined();
+    expect(self(held(SizeValue.fill, SizeValue.fixed(60)), 'center')).toBeUndefined();
+    expect(self(layered(SizeValue.fixed(24)), 'center')).toBeUndefined();
+    expect(self(layered(SizeValue.fill), 'center')).toBe('stretch');
   });
 
   it('a flexible track lowers to a minmax of its minimum, and 0 with none (#2722)', () => {

@@ -13,6 +13,8 @@ one, `Cross`.
 - `Grid` takes a `Cross`, as a `Row` and a `Column` do: an item shorter than its row stands at the row's top, in its middle or at
   its foot, on the web and on Photon. The default is a stretch, what a grid does today, and writes nothing.
 - A `Table`'s header and rows ask for the middle.
+- An item whose content fills its height keeps its row's height on the web, whatever the grid's `Cross`.
+- On Photon a grid taller than its rows shares the rest among them, as a browser does, so each `Cross` answers the same there.
 
 **BREAKING**: `cross` stands after `rowGap` in the `Grid` constructor and in the `Grid(…)` factory, where a line's stands after its
 gap. A call that passed the factory's `width` by position names it now.

@@ -36,6 +36,35 @@ public class S4GridRealizerTests
     public void Cross_LowersToAlignItems(CrossAlign cross, AlignItem? expected) =>
         WebRealizer.Lower(new Grid([GridTrack.Flex()], cross: cross), PhotonTheme.Instance).Style!.AlignItems.Should().Be(expected);
 
+    /// <summary>In a grid that asks for another place, an item is stretched over its row where what it holds fills its height,
+    /// the one case where its row's height has to reach inside it (#3172). A stack's layers cover it whatever they hold.</summary>
+    [Fact]
+    public void AnItemWhoseContentFillsIsStretched_WhateverTheGridsCross()
+    {
+        static Primitives.Box Held(SizeValue height, SizeValue own = default) =>
+            new(new BoxStyle { Height = own }, new Primitives.Box(new BoxStyle { Height = height }));
+        static string? Self(VisualNode item, CrossAlign cross)
+        {
+            var grid = new Grid([GridTrack.Flex()], cross: cross);
+            grid.Add(item);
+            return ((HtmlElement)WebRealizer.Lower(grid, PhotonTheme.Instance).Children[0]).Style?.AlignSelf;
+        }
+        static Primitives.Stack Layered(SizeValue height)
+        {
+            var stack = new Primitives.Stack();
+            stack.Add(new Primitives.Box(new BoxStyle { Height = height }));
+            return stack;
+        }
+
+        Self(Held(SizeValue.Fill), CrossAlign.Center).Should().Be("stretch");
+        Self(Held(SizeValue.Fill), CrossAlign.Start).Should().Be("stretch");
+        Self(Held(SizeValue.Fill), CrossAlign.Stretch).Should().BeNull("a grid stretches its items already");
+        Self(Held(24), CrossAlign.Center).Should().BeNull("its content is as tall as it says");
+        Self(Held(SizeValue.Fill, own: 60), CrossAlign.Center).Should().BeNull("it states its own height");
+        Self(Layered(24), CrossAlign.Center).Should().BeNull("a layer covers its stack without being asked");
+        Self(Layered(SizeValue.Fill), CrossAlign.Center).Should().Be("stretch");
+    }
+
     /// <summary>A flexible track's minimum is the first half of its minmax, and 0 with none (#2722).</summary>
     [Fact]
     public void FlexTrack_LowersToAMinmaxOfItsMinimum()

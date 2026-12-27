@@ -4,6 +4,9 @@
 - [x] 1.2 `align-items` in both producers, and the offset in Photon's placing pass
 - [x] 1.3 Tests of each value on the web, in the twin and on Photon, in rows of different heights
 
+- [ ] 1.4 An item whose content fills stays stretched in both producers, and Photon's rows share the grid's height, each with
+  a test that fails without it
+
 ## 2. The table
 
 - [x] 2.1 The header's grid and each row's ask for the middle

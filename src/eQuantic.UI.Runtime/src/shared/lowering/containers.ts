@@ -1588,7 +1588,7 @@ export function lowerGrid(grid: GridNode, context: LoweringContext, path: string
     ...paddingEntries(grid.padding),
   });
   const item = (child: VisualNodeValue, childPath: string) =>
-    lowerGridItem(child, context, childPath);
+    lowerGridItem(child, context, childPath, grid.cross);
   for (let i = 0; i < grid.children.length; i++) {
     const lowered = placeChild(grid.children[i], path + '/' + i, context, item);
     if (lowered) result.children.push(lowered);
@@ -1596,16 +1596,35 @@ export function lowerGrid(grid: GridNode, context: LoweringContext, path: string
   return result;
 }
 
+/**
+ * The C# `StretchWhereFilled`: stretches an item of a grid that asks for another place, where what it holds fills its height. A
+ * percentage is of a height in an item stretched over its row, and of none in one as tall as its content.
+ */
+function stretchWhereFilled(item: HtmlNode): void {
+  if (drawsNoBox(item)) return elementsIn(item).forEach(stretchWhereFilled);
+  if (!atomicDeclaration(item, 'height') && elementsIn(item).some(fillsItsHolder))
+    mergeAtomicDeclaration(item, 'align-self', 'stretch');
+}
+
+/** The C# `FillsItsHolder`: whether an element takes its holder's height because the app asked. What a stack's layer holds answers for it. */
+function fillsItsHolder(node: HtmlNode): boolean {
+  if (standsOutOfTheFlow(node)) return false;
+  const layer = (node.attributes['class'] ?? '').split(' ').includes(LAYER);
+  return drawsNoBox(node) || layer ? elementsIn(node).some(fillsItsHolder) : atomicDeclaration(node, 'height') === '100%';
+}
+
 /** One cell of a grid (the C# `LowerGridItem` twin): the child, spanning the columns it asks for. */
 function lowerGridItem(
   child: VisualNodeValue,
   context: LoweringContext,
   path: string,
+  cross: CrossAlignValue = 'stretch',
 ): HtmlNode | null {
   const lowered = lowerNode(child, context, null, path);
   if (!lowered) return null;
   const span = child.gridSpan;
   if (span && span > 1) mergeAtomicDeclaration(lowered, 'grid-column', `span ${span}`);
+  if (cross !== 'stretch') stretchWhereFilled(lowered);
   return lowered;
 }
 
