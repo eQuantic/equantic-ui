@@ -112,9 +112,10 @@ public sealed class FormScreen : StatefulComponent
         // The kind opens the e-mail keyboard on a phone and offers the browser's autofill for it.
         card.Add(new FormInput(_form, "Email", "Email", placeholder: "you@example.com",
             helper: "We never share it.", kind: TextEntryKind.Email));
-        card.Add(new FormInput(_form, "Password", "Password", helper: "At least 8 characters")
-            { Obscure = true });
-        card.Add(new FormInput(_form, "Confirm", "Confirm password") { Obscure = true });
+        // A password being chosen: the browser offers a strong one, and saves what is sent.
+        card.Add(new FormInput(_form, "Password", "Password", helper: "At least 8 characters",
+            autofill: Autofill.NewPassword) { Obscure = true });
+        card.Add(new FormInput(_form, "Confirm", "Confirm password", autofill: Autofill.NewPassword) { Obscure = true });
 
         // Money in cents, written and read in the page's culture, with the decimal keypad on a phone; and
         // a whole number with its unit. Type 12,5 on a page in English: a phone's keypad may show the comma.
