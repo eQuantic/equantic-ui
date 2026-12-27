@@ -4,4 +4,4 @@
   positioning, with no script, so the server's first paint has the gap: Material Web's three pieces and a `fieldset` with
   a `legend` were measured against it and each missed the plain box's pixels or changed what a screen reader hears.
   Photon subtracts an interval from the band's coverage, and a draw command did not grow
-  (`openspec/changes/a-border-leaves-a-gap-for-a-child-that-sits-on-it`).
+  (`openspec/changes/archive/2026-12-27-a-border-leaves-a-gap-for-a-child-that-sits-on-it`).

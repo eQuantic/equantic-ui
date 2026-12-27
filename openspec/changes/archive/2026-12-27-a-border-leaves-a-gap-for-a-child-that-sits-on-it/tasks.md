@@ -22,5 +22,5 @@
 
 ## 4. Documentation
 
-- [ ] 4.1 The wiki, in its five languages: Fields and Styles, under the version mark of its release; Upgrading.
+- [x] 4.1 The wiki, in its five languages: Fields and Styles, under the version mark of its release; Upgrading.
       The pipeline's coordinator writes it from the report's sentences.
