@@ -200,7 +200,7 @@ internal sealed class BoundArguments
             // The SDK's twins compile as no SDK assembly by name, so ask the type, once, as the call sites do.
             || compilation.ContainsSyntaxTree(parameter.SyntaxTree)
             && compilation.GetSemanticModel(parameter.SyntaxTree).GetDeclaredSymbol(parameter) is
-                { ContainingSymbol.ContainingType: { } type } && type.IsFramework());
+                { ContainingSymbol.ContainingType: { } type } && type.HasARuntimeTwin());
 
     /// <summary>
     /// What C# hands for the optional parameters a call leaves out, by ordinal, where that is not what the method that
