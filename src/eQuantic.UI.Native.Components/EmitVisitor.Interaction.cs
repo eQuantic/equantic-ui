@@ -139,7 +139,7 @@ internal sealed partial class EmitVisitor
         // would take it.
         if (!shortcut.Enabled) return;
         s.Input.Add(new ShortcutBinding(shortcut.Chord, shortcut.OnPressed,
-            shortcut.FocusScoped ? PositionOf(s.Node) : null));
+            shortcut.FocusScoped ? PositionOf(s.Node) : null, shortcut.Convention));
     }
 
     private void EmitLink(Link link, EmitState s)
@@ -147,7 +147,7 @@ internal sealed partial class EmitVisitor
         // Navigation surface: pure semantics — the child paints; a tap that no pressable claims
         // resolves to this region through the host's navigation seam.
         var at = PositionOf(s.Node);
-        s.Input.Add(new LinkRegion(s.Node.Bounds, link.Destination, at.Id, link.OpensBeside));
+        s.Input.Add(new LinkRegion(s.Node.Bounds, link.Destination, at.Id, at, link.OpensBeside));
 
         // "Tab reaches every interactive control" (handoff, Foundations · Keyboard conventions), and
         // a link is one — the web gets the stop and the activate from <a href> for nothing, and
@@ -155,13 +155,9 @@ internal sealed partial class EmitVisitor
         // only; following it is the REGION's, which is what survives a composite's suppression.
         s.Input.Add(new FocusStop(at.Id, at, null, null, s.Node.Bounds));
 
-        // The ring the Box arm draws for a focused control, drawn here because a link is words and
-        // has no box of its own. Radius zero: the ring follows the text's own rectangle.
-        if (s.Press.PendingFocusRing)
-        {
-            s.Press.PendingFocusRing = false;
-            FocusRing(s, s.Node.Bounds, default);
-        }
+        // A focused link's ring is around the link, words that they are, and not around a box it holds. Radius
+        // zero: the ring follows the text's own rectangle.
+        PlaceRing(s, default);
 
         // A LINK IS THE STOP FOR ITS SUBTREE, which the semantics walk already says by CONSUMING it
         // (Visit(Link) announces and stops). Without this the emit walk disagreed with the walk

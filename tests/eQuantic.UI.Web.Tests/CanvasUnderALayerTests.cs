@@ -81,7 +81,7 @@ public class CanvasUnderALayerTests
     [Fact]
     public void ACanvasThatFollowsADrag_ClaimsTheFinger_AsTheTwinDoes()
     {
-        var rendered = Walk(WebRealizer.Lower(Screen(interactive: true, pressed: true), Theme, 1f, new StyleSink()).Render()).ToList();
+        var rendered = Walk(WebRealizer.Lower(Screen(interactive: true, pressed: true), Theme, TypeScale.None, new StyleSink()).Render()).ToList();
         var svg = rendered.Single(n => n.Tag == "svg");
 
         svg.Attributes.GetValueOrDefault("class").Should().Be("eq-16x7aca eq-182ppyb eq-1jjc6f6 eq-akjizx eq-g7fowl");
@@ -107,21 +107,22 @@ public class CanvasUnderALayerTests
     [Fact]
     public void TheAtomizedCanvas_CarriesTheSameClassesTheTwinProduces()
     {
-        var rendered = Walk(WebRealizer.Lower(Screen(interactive: true), Theme, 1f, new StyleSink()).Render()).ToList();
+        var rendered = Walk(WebRealizer.Lower(Screen(interactive: true), Theme, TypeScale.None, new StyleSink()).Render()).ToList();
         var svg = rendered.Single(n => n.Tag == "svg");
 
         svg.Attributes.GetValueOrDefault("class").Should().Be("eq-16x7aca eq-1jjc6f6 eq-akjizx eq-g7fowl");
         StyleOf(svg).Should().BeEmpty("every declaration became a shared class");
     }
 
+    /// <summary>One that listens to nothing is a picture, and takes the pointer by the class of what draws rather than by a
+    /// declaration of its own: in a control it is then the control's (#2871).</summary>
     [Fact]
-    public void ADecorativeCanvasInTheSameLayout_StaysOutOfTheWay()
+    public void ACanvasThatListensToNothing_CarriesTheClassOfWhatDraws()
     {
         var rendered = Walk(WebRealizer.Lower(Screen(interactive: false), Theme).Render()).ToList();
         var svg = rendered.Should().ContainSingle(n => n.Tag == "svg").Subject;
 
-        StyleOf(svg).Should().Contain("pointer-events: none",
-            "a canvas with no handlers must not swallow the press that belongs under it");
-        StyleOf(svg).Should().NotContain("touch-action");
+        svg.Attributes.GetValueOrDefault("class").Should().Be("eq-ink");
+        StyleOf(svg).Should().NotContain("pointer-events").And.NotContain("touch-action");
     }
 }

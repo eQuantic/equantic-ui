@@ -208,7 +208,8 @@ describe('FileUpload', () => {
   });
 
   it('draws the same area, disabled, where there is nothing to send with', async () => {
-    const container = await mount(new FileUpload(models, () => {}), new Picker([]), null);
+    // A browser with nothing to send with answers so itself: the page always has one to ask (#2340).
+    const container = await mount(new FileUpload(models, () => {}), new Picker([]), new HeldUploads(false));
 
     expect(container.textContent).toContain('Drop files here, or choose them');
     expect(choose(container).disabled).toBe(true);

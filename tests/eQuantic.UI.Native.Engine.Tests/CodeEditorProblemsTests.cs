@@ -97,12 +97,14 @@ public class CodeEditorProblemsTests : IDisposable
             HoverProviders = explains ? [new Explainer()] : [],
         };
 
-    /// <summary>The editor's controller, with its waits taken out, so a card shows as the pointer rests.</summary>
+    /// <summary>The editor's controller, with its waits taken out, so a card shows as the pointer rests and the name at the caret is
+    /// washed as it moves, however fast the machine draws.</summary>
     private static CodeEditorController Controller(CodeEditor editor)
     {
         var controller = editor.Editor;
         controller.Hover.Delay = TimeSpan.Zero;
         controller.Diagnostics.Delay = TimeSpan.Zero;
+        controller.Occurrences.Delay = TimeSpan.Zero;
         return controller;
     }
 
@@ -161,8 +163,8 @@ public class CodeEditorProblemsTests : IDisposable
     /// <summary>The gutter's marks, by their colour: the dots a marker is drawn as.</summary>
     private static List<(Rect Bounds, ColorToken Color)> Marks(RealizeResult frame) =>
         [.. Descendants(frame.Root)
-            .Where(node => node.Source is Box { Style.Background: { } } && node.Bounds is { Width: 7, Height: 7 })
-            .Select(node => (node.Bounds, ((Box)node.Source).Style.Background!.Value))];
+            .Where(node => node.Source is Box { Style.Background: SolidBrush } && node.Bounds is { Width: 7, Height: 7 })
+            .Select(node => (node.Bounds, ((SolidBrush)((Box)node.Source).Style.Background!).Color))];
 
     private static List<string> Texts(RealizeResult frame) =>
         [.. Descendants(frame.Root).Select(node => node.Source).OfType<Text>().Select(text => text.Content)];
@@ -678,7 +680,7 @@ public class CodeEditorProblemsTests : IDisposable
         var column = Descendants(frame.Root).Last(node => node.Source is Column
             && Descendants(node).Any(inner => ReferenceEquals(inner.Source, signature)));
         var measured = ApproximateTextMeasurer.Instance
-            .Measure(signature.Content, signature.StyleOverride!.Value, 1f, float.PositiveInfinity, 0).Width;
+            .Measure(signature.Content, signature.StyleOverride!.Value, TypeScale.None, float.PositiveInfinity, 0).Width;
         measured.Should().NotBe(MathF.Ceiling(measured), "the measure is fractional, or a whole pixel proves nothing");
         column.Bounds.Width.Should().BeGreaterThanOrEqualTo(MathF.Ceiling(measured));
     }
@@ -894,8 +896,8 @@ public class CodeEditorProblemsTests : IDisposable
 
     /// <summary>
     /// The problems and the card, light and dark, on the reference backend: an error's wave and a
-    /// warning's in their colours, a hint's dots, the gutter's marks, and the card F8 brought up over
-    /// the error, with its mark, its message, its source and its rule. The state the picture is of is
+    /// warning's in their colours, a hint's dots, the gutter's marks, the name F8 went to washed, and the
+    /// card it brought up over the error, with its mark, its message, its source and its rule. The state the picture is of is
     /// asserted beside it, so a golden cannot bless a card that shows the wrong thing.
     /// </summary>
     [Theory]
@@ -924,6 +926,7 @@ public class CodeEditorProblemsTests : IDisposable
 
         editor.Editor.Caret.Should().Be(new CodePosition(4, 4), "F8 reached the error");
         editor.Editor.Hover.Problems.Should().ContainSingle().Which.Severity.Should().Be(CodeDiagnosticSeverity.Error);
+        editor.Editor.Occurrences.Items.Should().ContainSingle().Which.Range.Should().Be(new CodeRange(new CodePosition(4, 4), new CodePosition(4, 9)));
         GoldenImage.Match(surface, golden);
     }
 }

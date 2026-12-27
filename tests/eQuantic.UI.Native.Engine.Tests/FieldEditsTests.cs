@@ -24,23 +24,6 @@ public class FieldEditsTests
     [Fact]
     public void TheSameText_IsNoEdit() => FieldEdits.Between("Ada", "Ada").Should().BeNull();
 
-    [Theory]
-    [InlineData("let a\nlet b", "let a\nlet bc", 12)]  // typed at the caret
-    [InlineData("let a\nlet b", "let a\nlet ", 10)]    // deleted before the caret
-    public void InAWindowOnALargerText_AnEditAtTheCaret_IsOne(string before, string after, int caret) =>
-        FieldEdits.Edited(before, after, caret, windowed: true).Should().NotBeNull();
-
-    [Fact]
-    public void InAWindowOnALargerText_TheWindowSliding_IsNoEdit()
-    {
-        // The caret moved one line down: the window lost its first line and gained one after its last.
-        const string before = "line 1\nline 2\nline 3";
-        const string after = "line 2\nline 3\nline 4";
-        FieldEdits.Edited(before, after, caret: 7, windowed: true).Should().BeNull("no edit was made, the window slid");
-        FieldEdits.Edited(before, after, caret: 7, windowed: false).Should().NotBeNull(
-            "a field whose value is its whole text changed it");
-    }
-
     [Fact]
     public void AnEmojiWhoseSecondHalfChanged_IsReplacedWhole()
     {

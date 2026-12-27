@@ -27,6 +27,8 @@
     <ProjectReference Include="..\..\src\eQuantic.UI.Material\eQuantic.UI.Material.csproj" />
     <!-- The app HydrationAssert serves, as an app's test project references the app it tests (#1775). -->
     <ProjectReference Include="..\HydrationSite\HydrationSite.csproj" />
+    <!-- An app over class libraries (#2958), under a name of its own: each app has a Program. -->
+    <ProjectReference Include="..\..\samples\SharedLibrary\SharedLibrary.Web\SharedLibrary.Web.csproj" Aliases="SharedLibrarySite" />
   </ItemGroup>
 
   <ItemGroup>

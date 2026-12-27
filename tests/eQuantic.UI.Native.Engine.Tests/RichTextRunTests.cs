@@ -26,14 +26,14 @@ public class RichTextRunTests
 
         private static float Advance(TypeStyle style) => style.Weight >= FontWeight.Bold ? 16 : 8;
 
-        public TextMeasurement Measure(string content, TypeStyle style, float typeScale, float maxWidth, int maxLines)
+        public TextMeasurement Measure(string content, TypeStyle style, TypeScale typeScale, float maxWidth, int maxLines)
         {
             var width = content.Length * Advance(style);
             return new TextMeasurement(width, style.LineHeight, style.LineHeight,
                 [new MeasuredLine(width, false)]);
         }
 
-        public TextRaster? Rasterize(string content, TypeStyle style, float typeScale, float maxWidth,
+        public TextRaster? Rasterize(string content, TypeStyle style, TypeScale typeScale, float maxWidth,
             int maxLines, float scale, TextAlignment align)
         {
             if (content.Length == 0) return null;
@@ -178,8 +178,8 @@ public class RichTextRunTests
             return lit;
         }
 
-        var plain = service.Rasterize("guide", body, 1f, float.PositiveInfinity, 1, 2f, TextAlignment.Start)!;
-        var bold = service.Rasterize("guide", body with { Weight = FontWeight.Bold }, 1f,
+        var plain = service.Rasterize("guide", body, TypeScale.None, float.PositiveInfinity, 1, 2f, TextAlignment.Start)!;
+        var bold = service.Rasterize("guide", body with { Weight = FontWeight.Bold }, TypeScale.None,
             float.PositiveInfinity, 1, 2f, TextAlignment.Start)!;
 
         Ink(bold).Should().BeGreaterThan(Ink(plain), "a bold run is drawn in the bold cut");
@@ -197,8 +197,8 @@ public class RichTextRunTests
         var body = PhotonTheme.Instance.Type(TypeRole.BodyM);
 
         float Gap(ITextMeasurer measurer) =>
-            measurer.Measure("a b", body, 1f, float.PositiveInfinity, 1).Width
-            - measurer.Measure("ab", body, 1f, float.PositiveInfinity, 1).Width;
+            measurer.Measure("a b", body, TypeScale.None, float.PositiveInfinity, 1).Width
+            - measurer.Measure("ab", body, TypeScale.None, float.PositiveInfinity, 1).Width;
 
         var drawn = Gap(service);
         var stood = Gap(ApproximateTextMeasurer.Instance);
@@ -331,7 +331,7 @@ public class RichTextRunTests
         asked.Letters.Should().BeLessThan(12 * letters);
         var style = node.TextRuns![0].Style;
         foreach (var (piece, next) in node.TextRuns!.Zip(node.TextRuns!.Skip(1)))
-            ApproximateTextMeasurer.Instance.Measure(piece.Content + next.Content[0], style, 1, float.PositiveInfinity, 1).Width
+            ApproximateTextMeasurer.Instance.Measure(piece.Content + next.Content[0], style, TypeScale.None, float.PositiveInfinity, 1).Width
                 .Should().BeGreaterThan(120, "the line \"{0}\" has no room for one more", piece.Content);
     }
 
@@ -340,7 +340,7 @@ public class RichTextRunTests
     {
         public int Letters { get; private set; }
 
-        public TextMeasurement Measure(string content, TypeStyle style, float typeScale, float maxWidth, int maxLines)
+        public TextMeasurement Measure(string content, TypeStyle style, TypeScale typeScale, float maxWidth, int maxLines)
         {
             Letters += content.Length;
             return ApproximateTextMeasurer.Instance.Measure(content, style, typeScale, maxWidth, maxLines);

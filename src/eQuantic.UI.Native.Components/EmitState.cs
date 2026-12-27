@@ -75,6 +75,31 @@ internal readonly record struct EmitState(
 
     private readonly IAppTheme? _faces;
 
+    /// <summary>The focus ring of the control whose subtree is being drawn; null while no focused control's is.</summary>
+    public PendingRing? Ring { get; init; }
+
+    /// <summary>The clip around what is being drawn, or null where the window is the only one: whether the focused control
+    /// has room for its ring (#2807). A frame with no focus keeps none.</summary>
+    public ClipRoom? Room { get; init; }
+
+    /// <summary>The clip around what is being drawn, the window's at the root.</summary>
+    public ClipRoom RoomHere() =>
+        Room ?? new ClipRoom(Press.Window, default, ScrollsAcross: false, ScrollsDown: false, Under: null, Around: null);
+
+    /// <summary>
+    /// What a clip at <paramref name="bounds"/> is to the focus rings: what is drawn under it. A control it holds has the
+    /// room the clip leaves (a frame with no focus asks nothing). And the ring of a control around it is drawn by nothing it
+    /// holds: a scroll view whose list is as large as itself had its ring drawn by the list, under the scroll view's own
+    /// clip, which cut all of it.
+    /// </summary>
+    public EmitState UnderClip(Rect bounds, CornerRadii radii, bool across = false, bool down = false) => this with
+    {
+        Ring = null,
+        Room = Press.Focused is not null || Press.FocusedId != 0
+            ? new ClipRoom(bounds, radii, across, down, Input.Transform, RoomHere())
+            : null,
+    };
+
     /// <summary>What a node that names <paramref name="own"/> (or no colour) is drawn in.</summary>
     public ColorToken Ink(ColorToken? own) => own ?? Foreground ?? Theme.TextPrimary;
 }

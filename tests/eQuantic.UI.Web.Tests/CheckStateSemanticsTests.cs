@@ -72,7 +72,7 @@ public class CheckStateSemanticsTests
     [Fact]
     public void AnIndeterminateCheckboxIsMixed()
     {
-        Announced(new Checkbox(false, () => { }, "Select all") { Indeterminate = true })
+        Announced(new Checkbox(false, () => { }, "Select all", indeterminate: true))
             .Checked.Should().Be(SemanticCheck.Mixed);
     }
 
@@ -112,8 +112,8 @@ public class CheckStateSemanticsTests
         // A plain Pressable lowers to a bare <button> with no role attribute, so these are found
         // by tag rather than through ControlOf.
         HtmlNode ButtonOf(VisualNode node) => Walk(Render(node)).Single(c => c.Tag == "button");
-        var closed = ButtonOf(new Pressable(new Text("More", TypeRole.Label), () => { }) { Expanded = false });
-        var open = ButtonOf(new Pressable(new Text("More", TypeRole.Label), () => { }) { Expanded = true });
+        var closed = ButtonOf(new Pressable(new Text("More", TypeRole.Label), () => { }, expanded: false));
+        var open = ButtonOf(new Pressable(new Text("More", TypeRole.Label), () => { }, expanded: true));
         var plain = ButtonOf(new Pressable(new Text("Save", TypeRole.Label), () => { }));
 
         closed.Attributes["aria-expanded"].Should().Be("false");
@@ -268,8 +268,10 @@ public class CheckStateSemanticsTests
     public void AFieldThatAnchorsAListbox_IsTheComboboxInItsTextControl()
     {
         var panel = new Column(gap: 0);
-        panel.Add(new Pressable(new Text("Ledger", TypeRole.Label), () => { }) { Role = PressableRole.Option });
-        panel.Add(new Pressable(new Text("Balance", TypeRole.Label), () => { }) { Role = PressableRole.Option, Selected = true });
+        panel.Add(new Pressable(new Text("Ledger", TypeRole.Label), () => { }, role: PressableRole.Option));
+        panel.Add(new Pressable(new Text("Balance", TypeRole.Label), () => { },
+            role: PressableRole.Option,
+            selected: true));
         var field = new Box(new BoxStyle { Width = SizeValue.Fill }, new TextEntry("@", label: "Go to"));
 
         var nodes = Walk(Render(new Anchored(field, panel,
@@ -310,7 +312,10 @@ public class CheckStateSemanticsTests
         var trigger = nodes.Single(node => node.Attributes.ContainsKey("aria-haspopup"));
 
         items.Should().HaveCount(3, "the disabled command is still a command");
-        items[1].Attributes.Should().ContainKey("disabled");
+        // It may not take the keyboard, so it says it is disabled and is no disabled button, whose press a browser gives
+        // nobody to cancel (#1122).
+        items[1].Attributes["aria-disabled"].Should().Be("true");
+        items[1].Attributes.Should().NotContainKey("disabled");
         trigger.Attributes["aria-haspopup"].Should().Be("menu");
         trigger.Attributes.GetValueOrDefault("role").Should().NotBe("combobox",
             "a menu trigger stays a button; only a listbox anchor becomes the combobox");

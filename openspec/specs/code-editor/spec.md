@@ -252,3 +252,58 @@ folded header's marker SHALL count as part of its line.
 
 - **WHEN** the widest line is a folded region's header, with its marker after its text
 - **THEN** the text and the marker are drawn whole, and the code scrolls to the marker's end
+
+### Requirement: A long file opens on the lines a view can show
+
+A `CodeEditor` that scrolls its code SHALL build, on every frame, a number of lines that does not grow with the file. Before
+its view is measured, on its first frame and in the page a server writes, it SHALL take the view for as tall as it can turn
+out to be: its fixed `Height` or its `MaxHeight`, and never over 4,320 dp. The first frame SHALL leave no line of the view
+blank in a window up to that height. An editor as tall as its code SHALL build all of it.
+
+#### Scenario: Twenty thousand lines
+
+- **WHEN** an editor that fills an 800 by 600 window opens a file of 20,000 lines
+- **THEN** its first frame builds as many lines as that of a file of 1,000, and the lines at the top of the file are drawn
+
+#### Scenario: A tall window
+
+- **WHEN** the window is 4,000 dp tall
+- **THEN** the first frame has a line everywhere the measured one has
+
+#### Scenario: A view mounted again
+
+- **WHEN** an editor that was asked to show line 5,000 grows with its code and then scrolls it again
+- **THEN** the first frame of its new view, which stands at that line, holds the lines there
+
+#### Scenario: A file kept under a tab
+
+- **WHEN** a person scrolls an editor the app keeps, the app shows another tab in its place, and then the editor again
+- **THEN** its new view stands at the top, or where the editor was last asked to go, and its first frame holds the lines there
+
+#### Scenario: A pane closed to no height
+
+- **WHEN** the pane an editor fills is closed to a height of zero after its person scrolled away from the line it was asked to
+  show
+- **THEN** no frame is asked for while the pane stays closed, and the editor stands where the person left it when it opens
+
+#### Scenario: The page a server writes
+
+- **WHEN** a server renders a page with that editor
+- **THEN** its HTML holds the first lines of the file and not the 20,000
+
+### Requirement: A line that stays in view keeps what is drawn for it
+
+On the web, a scroll of a `CodeEditor` that scrolls its code SHALL make the elements of the lines that come into the lines it builds,
+and SHALL leave the elements of every line that stays in them as they are, in the code and in the gutter, whether or not a mark, a
+caret or a selection is among them.
+
+#### Scenario: A notch of the wheel
+
+- **WHEN** an editor of 2,000 lines, scrolled to line 500, is scrolled by three lines more
+- **THEN** the lines still in view and their numbers are the elements they were, and the lines that came into view are the only
+  ones written
+
+#### Scenario: The caret's line leaves the view
+
+- **WHEN** a person scrolls until the line of the caret is not among the lines built, and then back
+- **THEN** the lines in view through both are the elements they were

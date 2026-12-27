@@ -94,25 +94,26 @@ public sealed class LayoutContext
 
     /// <param name="theme">The theme of the frame.</param>
     /// <param name="measurer">The text measurer the layout measures with.</param>
-    /// <param name="typeScale">The factor the person's text grows by.</param>
+    /// <param name="typeScale">The person's text size as the platform states it; null is <see cref="Primitives.TypeScale.None"/>.</param>
     /// <param name="density">How tight the target wants its controls.</param>
     /// <param name="reducedMotion">Whether the person asked for less motion. Taken HERE, beside the type
     /// scale, because the frame's <see cref="Components"/> context is made here: a value an initializer
     /// set would arrive after the context the components read it from (#499).</param>
     /// <param name="appMode">The mode the frame draws in, which a component that shows it reads (#2613). The layout
     /// itself is free of it.</param>
-    public LayoutContext(IAppTheme theme, ITextMeasurer measurer, float typeScale = 1f,
+    public LayoutContext(IAppTheme theme, ITextMeasurer measurer, TypeScale? typeScale = null,
         Density density = Density.Comfortable, bool reducedMotion = false, ThemeMode appMode = ThemeMode.Light)
     {
         Theme = theme;
         Measurer = measurer;
-        TypeScale = typeScale;
+        var scale = typeScale ?? Primitives.TypeScale.None;
+        TypeScale = scale;
         Density = density;
         ReducedMotion = reducedMotion;
         // The measurer the layout already holds, handed to components as a SEAM — a code editor
         // maps a click to a column with it, and nothing else in the tree pays for it.
-        Components = new ComponentContext(theme, typeScale, density,
-            (text, style) => measurer.Measure(text, style, typeScale, float.PositiveInfinity, 1).Width,
+        Components = new ComponentContext(theme, scale, density,
+            (text, style) => measurer.Measure(text, style, scale, float.PositiveInfinity, 1).Width,
             reducedMotion: reducedMotion, appMode: appMode);
     }
 
@@ -173,7 +174,7 @@ public sealed class LayoutContext
     /// </summary>
     public Action<string>? Log { get; init; }
     public ITextMeasurer Measurer { get; }
-    public float TypeScale { get; }
+    public TypeScale TypeScale { get; }
 
     /// <summary>The mode-free context handed to <see cref="UiComponent.Build"/> during expansion.</summary>
     public ComponentContext Components { get; }
@@ -240,6 +241,20 @@ public sealed class LayoutNode
         if (dx == 0 && dy == 0) return;
         Bounds = Bounds with { X = Bounds.X + dx, Y = Bounds.Y + dy };
         foreach (var child in _children) child.Offset(dx, dy);
+    }
+
+    /// <summary>
+    /// Shows what this laid-out node holds through <paramref name="viewport"/>, scrolled by <paramref name="offset"/> of
+    /// <paramref name="range"/>: the node takes the viewport's bounds, and everything under it moves up by the offset. The
+    /// realizer's place to cut an anchored panel to the room it has in the window (#2696), which it knows only once the
+    /// panel is laid out. Laid out again as a scroll view, the panel would lose the height it decided for itself, and what
+    /// it holds would lose its place in the element tree, and its state with it.
+    /// </summary>
+    public void ShowThrough(Rect viewport, float range, float offset)
+    {
+        Bounds = viewport;
+        ScrollRange = range;
+        foreach (var child in _children) child.Offset(0, -offset);
     }
 
     /// <summary>
@@ -310,7 +325,8 @@ public sealed class LayoutNode
     /// <summary>How far a <see cref="ScrollView"/>'s content scrolls, from the measure that made this
     /// node: zero when it fits. The paint walk registers the view's region with it, so the region
     /// carries the range of the measure the tree KEEPS, which is this node's: a scroller measured
-    /// again (a wrapping line that resolved, a Flexible's ceiling) is a second node.</summary>
+    /// again (a wrapping line that resolved, a Flexible's ceiling) is a second node. An anchored panel cut to the room
+    /// the window has for it carries one too (<see cref="ShowThrough"/>).</summary>
     public float ScrollRange { get; internal set; }
 
     /// <summary>Where a <see cref="ScrollView"/> stands in this node, within <see cref="ScrollRange"/> and counted from the

@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using eQuantic.UI.Compiler.Services;
 using FluentAssertions;
 using Microsoft.CodeAnalysis;
 
@@ -40,13 +41,12 @@ public class AnInterfaceIsAServiceOrAValueTests
         RegisteredByTheApp.Keys.Except(interfaces.Select(type => type.Name)).Should().BeEmpty("an exception that is gone leaves the list");
     }
 
-    /// <summary>The interfaces the SDK's own hosts put in a container: the browser's registry, and every registration
+    /// <summary>The interfaces the SDK's own hosts put in a container: what the browser answers, and every registration
     /// of the server's and the native hosts' C#.</summary>
     private static HashSet<string> RegisteredByAHost()
     {
         var source = Path.Combine(SdkProbe.RepoRoot(), "src");
-        var registry = File.ReadAllText(Path.Combine(source, "eQuantic.UI.Runtime", "src", "shared", "devices", "register.ts"));
-        var names = Regex.Matches(registry, @"services\.register\w+\(\s*'(I\w+)'").Select(match => match.Groups[1].Value).ToHashSet(StringComparer.Ordinal);
+        var names = RuntimeTwins.BrowserCapabilities(source).Select(capability => capability.Interface).ToHashSet(StringComparer.Ordinal);
         foreach (var file in Directory.EnumerateFiles(source, "*.cs", SearchOption.AllDirectories))
         {
             var relative = Path.GetRelativePath(source, file).Split(Path.DirectorySeparatorChar);

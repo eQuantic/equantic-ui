@@ -78,6 +78,28 @@ public class ScrollViewRealizerTests
             .Children[0].Children[0].Attributes["style"].Should().Contain("max-width: 500px").And.NotContain("; width");
     }
 
+    /// <summary>
+    /// A box that fills a sideways view and states the least it may be has no room around it (#2722): it is as wide as the
+    /// wider of the two, and a room as wide as what it holds would draw every text in it on one line. One that states no least
+    /// width has the room, and so does every other view. CROSS-PIN with the TS twin (scroll-viewport.spec.ts).
+    /// </summary>
+    [Theory]
+    [InlineData(300, true, true)]
+    [InlineData(0, true, false)]
+    [InlineData(300, false, false)]
+    public void ABoxThatFillsASidewaysView_AndStatesItsLeastWidth_IsItsOwnRoom(int least, bool fills, bool alone)
+    {
+        var node = Render(new ScrollView(new Primitives.Box(new BoxStyle { Width = SizeValue.Fill, MinWidth = least }), ScrollAxis.Horizontal)
+        {
+            FillViewport = fills,
+        });
+
+        node.Children[0].Attributes["style"]!.Contains("max-content").Should().Be(!alone);
+        if (alone)
+            node.Children[0].Attributes["style"].Should().Contain("width: 100%").And.Contain("min-width: 300px")
+                .And.Contain("flex-grow: 1").And.Contain("flex-shrink: 0");
+    }
+
     /// <summary>A length the child states on the scroll axis stands, as on Photon: it does
     /// not grow (found by Copilot reviewing #1158).</summary>
     [Fact]

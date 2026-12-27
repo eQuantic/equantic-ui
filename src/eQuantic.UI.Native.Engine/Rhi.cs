@@ -98,7 +98,7 @@ public struct DrawUniforms
     public Float4 ColorA;    // sRGB 0..1 straight alpha (solid / gradient start)
     public Float4 ColorB;    // sRGB 0..1 straight alpha (gradient end)
     public Float4 Gradient;  // start.x, start.y, end.x, end.y (LOCAL space) | texture w/h for textured draws
-    public Float4 Flags;     // x: 0 fill | 1 stroke | 2 shadow · y: 1 = linear gradient · z: 1 = clipped · w: 1 = premultiplied stops
+    public Float4 Flags;     // x: 0 fill | 1 stroke | 2 shadow · y: GradientKind · z: 1 = clipped · w: 1 = premultiplied stops
     public Float4 ClipRect;  // DEVICE-space clip: center.x, center.y, halfSize.w, halfSize.h
     public Float4 ClipRadii; // tl, tr, br, bl
 
@@ -126,6 +126,13 @@ public struct DrawUniforms
         uniforms.ColorA = ToFloat4(paint.Color);
         uniforms.ColorB = ToFloat4(paint.EndColor);
         uniforms.Gradient = new Float4(paint.GradientStart.X, paint.GradientStart.Y, paint.GradientEnd.X, paint.GradientEnd.Y);
+        // A gradient with its stops in a texture (ColorStops) says the texture's layout where its first colour would
+        // be, and its kind past the two the uniforms hold: 3 linear, 4 radial (tableColor in Sdf.slang).
+        if (paint.Stops is { } stops)
+        {
+            var rows = stops.Texture.Height / ColorStops.Blocks;
+            uniforms.ColorA = new Float4(stops.Texture.Width, rows, stops.Texture.Width * rows, 0);
+        }
         uniforms.Flags = new Float4(
             command.Kind switch
             {
@@ -136,7 +143,7 @@ public struct DrawUniforms
             },
             // 0 solid · 1 linear · 2 radial — the paint kinds share the `Gradient` slot, so a radial
             // needed no new uniform: center rides .xy and the radii .zw.
-            paint.Kind switch { PaintKind.LinearGradient => 1, PaintKind.RadialGradient => 2, _ => 0 },
+            GradientKind(in paint),
             command.Clip is null ? 0 : 1,
             // How the stops mix (#1956): CSS's gradients premultiply, SVG's paint servers do not.
             paint.Interpolation == GradientInterpolation.Premultiplied ? 1 : 0);
@@ -194,6 +201,15 @@ public struct DrawUniforms
             command.Clip is null ? 0 : 1, stops.Width * rows);
         return true;
     }
+
+    /// <summary>What <c>flags.y</c> says of a paint: 0 solid, 1 linear, 2 radial, and 3 and 4 for the two whose stops
+    /// are read from a texture.</summary>
+    internal static float GradientKind(in Paint paint) => paint.Kind switch
+    {
+        PaintKind.LinearGradient => paint.Stops is null ? 1 : 3,
+        PaintKind.RadialGradient => paint.Stops is null ? 2 : 4,
+        _ => 0,
+    };
 
     private static Float4 ToFloat4(Color color) =>
         new(color.R / 255f, color.G / 255f, color.B / 255f, color.A / 255f);
@@ -391,7 +407,7 @@ public sealed class RhiRenderer : IDisposable
     /// Draws one frame into <paramref name="frame"/>, through every phase, the one entry a window and
     /// an offscreen target both take (#1952):
     /// <list type="number">
-    /// <item>each group-opacity layer into a target of its own, innermost first;</item>
+    /// <item>each group-opacity layer into a target of its own, innermost first, blurred there when it says so;</item>
     /// <item>each backdrop outside a layer splits the frame: what is drawn so far blurs, and the next
     /// pass starts from it;</item>
     /// <item>the last pass, into <paramref name="frame"/>, compositing each layer once.</item>
@@ -405,7 +421,7 @@ public sealed class RhiRenderer : IDisposable
         BeginFrame(frame.Width, frame.Height);
         try
         {
-            var layers = RenderLayers(displayList, frame.Width, frame.Height);
+            var layers = RenderLayers(displayList, frame.Width, frame.Height, _layers);
             RenderPasses(displayList, frame, layers, FindTopLevelBackdrops(displayList.Commands));
         }
         finally
@@ -485,7 +501,7 @@ public sealed class RhiRenderer : IDisposable
             if (isLast) return;
 
             content = segment;
-            blurred = Blur(segment!, cmds[splits![s]].StrokeWidth);
+            blurred = Blur(segment!, BlurKernel.Backdrop(cmds[splits![s]].StrokeWidth));
             start = splits[s] + 1;
         }
     }
@@ -496,22 +512,35 @@ public sealed class RhiRenderer : IDisposable
         in DrawCommand command, ref RhiPipelineKind activeKind)
     {
         if (command.Clip is not { } region) return;
-        var reach = DisplayList.ScissorOfRegion(region, blurred.Width, blurred.Height);
+        CompositePlaced(commands, blurred, 0, 0, 1, region, blurred.Width, blurred.Height, ref activeKind);
+    }
+
+    /// <summary>
+    /// Draws <paramref name="layer"/> with its corner at (<paramref name="x"/>, <paramref name="y"/>) of a pass
+    /// <paramref name="width"/> by <paramref name="height"/>, texel for pixel, at <paramref name="alpha"/> and through
+    /// <paramref name="clip"/>, a device-space rounded rect riding the clip uniforms (AA edge for free).
+    /// </summary>
+    private static void CompositePlaced(IRhiCommandList commands, IRhiRenderTarget layer, int x, int y, float alpha,
+        RRect? clip, int width, int height, ref RhiPipelineKind activeKind)
+    {
+        var placed = new Rect(x, y, layer.Width, layer.Height);
+        var reach = DisplayList.ScissorOfRegion(clip is { } cut ? new RRect(cut.Rect.Intersect(placed)) : new RRect(placed), width, height);
         if (reach.IsEmpty) return;
         if (activeKind != RhiPipelineKind.LayerComposite)
         {
             commands.SetPipeline(RhiPipelineKind.LayerComposite);
             activeKind = RhiPipelineKind.LayerComposite;
         }
-        commands.BindTexture(ColorSlot, blurred);
+        commands.BindTexture(ColorSlot, layer);
+        var region = clip ?? default;
         var uniforms = new DrawUniforms
         {
             Inv0 = new Float4(1, 0, 0, 1),
             Inv1 = new Float4(0, 1, 0, 0),
-            Rect = new Float4(blurred.Width / 2f, blurred.Height / 2f, blurred.Width / 2f, blurred.Height / 2f),
-            ColorA = new Float4(1, 1, 1, 1),
-            Gradient = new Float4(blurred.Width, blurred.Height, 0, 0),
-            Flags = new Float4(0, 0, 1, 0),
+            Rect = new Float4(x + layer.Width / 2f, y + layer.Height / 2f, layer.Width / 2f, layer.Height / 2f),
+            ColorA = new Float4(1, 1, 1, alpha),
+            Gradient = new Float4(layer.Width, layer.Height, 0, 0),
+            Flags = new Float4(0, 0, clip is null ? 0 : 1, 0),
             ClipRect = new Float4(region.Rect.Center.X, region.Rect.Center.Y, region.Rect.Width / 2, region.Rect.Height / 2),
             ClipRadii = new Float4(region.Radii.TopLeft, region.Radii.TopRight, region.Radii.BottomRight, region.Radii.BottomLeft),
         };
@@ -526,7 +555,7 @@ public sealed class RhiRenderer : IDisposable
     /// scaffolding on each. Returns null when the list has no layers (the common case allocates
     /// nothing).
     /// </summary>
-    private LayerTargets? RenderLayers(DisplayList displayList, int width, int height)
+    private LayerTargets? RenderLayers(DisplayList displayList, int width, int height, LayerTargets? into = null)
     {
         var cmds = displayList.Commands;
         var hasLayer = false;
@@ -536,8 +565,9 @@ public sealed class RhiRenderer : IDisposable
 
         // Walk innermost-first by resolving each BeginLayer against its matching EndLayer and
         // recursing into the enclosed range.
-        RenderLayerRange(displayList, 0, cmds.Length, width, height, _layers);
-        return _layers;
+        into ??= new LayerTargets();
+        RenderLayerRange(displayList, 0, cmds.Length, width, height, into);
+        return into;
     }
 
     private void RenderLayerRange(DisplayList displayList, int start, int end, int width, int height, LayerTargets layers)
@@ -555,6 +585,14 @@ public sealed class RhiRenderer : IDisposable
                 else if (cmds[j].Kind == DrawCommandKind.EndLayer && --depth == 0) { close = j; break; }
             }
             if (close < 0) return; // unbalanced: the builder refuses it, and the encoder fails on it
+
+            if (cmds[i].LayerBlur > 0)
+            {
+                if (displayList.BlurredLayerAt(i, width, height) is { } blurred) layers.Add(i, RenderBlurred(blurred), blurred);
+                else layers.Skip(i);
+                i = close;
+                continue;
+            }
 
             // A scope nothing of which reaches the surface takes no target, nor do the layers inside it, and the
             // encoder composites nothing for it (#2038): a page's layers below the fold cost nothing.
@@ -581,15 +619,45 @@ public sealed class RhiRenderer : IDisposable
         }
     }
 
+    /// <summary>
+    /// A blurred layer's pixels (#2914): its content drawn into a target of its own size, the layers inside it first, and
+    /// that target through the pyramid. Both go back to the pool but the one it answers, which the frame gives back.
+    /// </summary>
+    private IRhiRenderTarget RenderBlurred(BlurredLayer blurred)
+    {
+        var inner = RenderLayers(blurred.Content, blurred.Width, blurred.Height);
+        var target = _pool.Rent(blurred.Width, blurred.Height);
+        using (var commands = _device.Begin(target, Color.Transparent))
+        {
+            EncodeRange(blurred.Content, commands, inner, 0, blurred.Content.Count, blurred.Width, blurred.Height);
+            commands.Submit(waitUntilCompleted: true);
+        }
+        inner?.Return(_pool);
+        var result = Blur(target, blurred.Kernel);
+        _pool.Return(target);
+        return result;
+    }
+
     /// <summary>The pooled targets a frame's layer scopes rendered into, keyed by the index of their
     /// BeginLayer command, given back to the pool when the frame is done, and the scopes phase one
     /// skipped because nothing of them reaches the surface.</summary>
     private sealed class LayerTargets
     {
         private readonly Dictionary<int, IRhiRenderTarget> _targets = new();
+        private readonly Dictionary<int, BlurredLayer> _blurred = new();
         private readonly HashSet<int> _skipped = new();
 
         public void Add(int beginIndex, IRhiRenderTarget target) => _targets[beginIndex] = target;
+
+        /// <summary>The target of a blurred scope, which stands where <paramref name="blurred"/> says and is as large.</summary>
+        public void Add(int beginIndex, IRhiRenderTarget target, BlurredLayer blurred)
+        {
+            _targets[beginIndex] = target;
+            _blurred[beginIndex] = blurred;
+        }
+
+        /// <summary>Where the blurred scope that begins at <paramref name="beginIndex"/> stands; null for one that is not blurred.</summary>
+        public BlurredLayer? Blurred(int beginIndex) => _blurred.GetValueOrDefault(beginIndex);
 
         /// <summary>The scope that begins at <paramref name="beginIndex"/> reaches no pixel of the surface: it has
         /// no target, and the encoder draws nothing of it.</summary>
@@ -603,6 +671,7 @@ public sealed class RhiRenderer : IDisposable
         {
             foreach (var target in _targets.Values) pool.Return(target);
             _targets.Clear();
+            _blurred.Clear();
             _skipped.Clear();
         }
     }
@@ -644,12 +713,7 @@ public sealed class RhiRenderer : IDisposable
                 // WHICH run, not merely whether: 1 linear, 2 radial. A radial used to arrive as a
                 // zero here and paint flat in its first stop — invisible on text, which only ever
                 // asked for linear, and immediately visible the day artwork brought a radial in.
-                var gradientTint = command.Paint.Kind switch
-                {
-                    PaintKind.LinearGradient => 1f,
-                    PaintKind.RadialGradient => 2f,
-                    _ => 0f,
-                };
+                var gradientTint = DrawUniforms.GradientKind(command.Paint);
                 if (gradientTint > 0)
                 {
                     // Linear: the axis ends. Radial: the centre and the two radii — the same four
@@ -670,6 +734,9 @@ public sealed class RhiRenderer : IDisposable
                     activeKind = kind;
                 }
                 commands.BindTexture(kind == RhiPipelineKind.TexturedRgba ? ColorSlot : CoverageSlot, TextureFor(data));
+                // A tint's stop texture goes in the colour slot, which coverage leaves free.
+                if (kind == RhiPipelineKind.TexturedA8 && command.Paint.Stops is { } tintStops)
+                    commands.BindTexture(ColorSlot, TextureFor(tintStops.Texture));
                 commands.Draw(in textured, in texturedReach);
                 continue;
             }
@@ -722,7 +789,11 @@ public sealed class RhiRenderer : IDisposable
                     i = MatchingEnd(cmds, i, end);
                     continue;
                 }
-                CompositeLayer(commands, layerTarget, command.StrokeWidth, ref activeKind);
+                if (layers!.Blurred(i) is { } blurred)
+                    CompositePlaced(commands, layerTarget, blurred.X, blurred.Y, command.StrokeWidth, command.Clip,
+                        width, height, ref activeKind);
+                else
+                    CompositeLayer(commands, layerTarget, command.StrokeWidth, ref activeKind);
                 i = MatchingEnd(cmds, i, end);
                 continue;
             }
@@ -730,7 +801,9 @@ public sealed class RhiRenderer : IDisposable
             if (command.Kind == DrawCommandKind.EndLayer) continue;
             if (!DrawUniforms.TryBuild(in command, out var uniforms)) continue;
             var reach = DisplayList.ScissorOf(in command, width, height);
-            if (!reach.IsEmpty) commands.Draw(in uniforms, in reach);
+            if (reach.IsEmpty) continue;
+            if (command.Paint.Stops is { } stops) commands.BindTexture(ColorSlot, TextureFor(stops.Texture));
+            commands.Draw(in uniforms, in reach);
         }
     }
 
@@ -742,9 +815,19 @@ public sealed class RhiRenderer : IDisposable
     /// correct first; folding the pyramid into one command buffer is a known optimization for the
     /// frame path.
     /// </summary>
-    internal IRhiRenderTarget Blur(IRhiRenderTarget source, float radius)
+    internal IRhiRenderTarget Blur(IRhiRenderTarget source, in BlurKernel kernel)
     {
-        var levels = Engine.Blur.Levels(radius);
+        var levels = kernel.Levels;
+        if (levels == 0)
+        {
+            // Too small a blur to halve anything: twice in place.
+            var once = _pool.Rent(source.Width, source.Height);
+            var twice = _pool.Rent(source.Width, source.Height);
+            BlurPass(source, once, RhiPipelineKind.BlurUp, kernel);
+            BlurPass(once, twice, RhiPipelineKind.BlurUp, kernel);
+            _pool.Return(once);
+            return twice;
+        }
         var down = new IRhiRenderTarget[levels];
         IRhiTexture current = source;
         for (var i = 0; i < levels; i++)
@@ -752,7 +835,7 @@ public sealed class RhiRenderer : IDisposable
             var width = Math.Max(1, source.Width >> (i + 1));
             var height = Math.Max(1, source.Height >> (i + 1));
             down[i] = _pool.Rent(width, height);
-            BlurPass(current, down[i], RhiPipelineKind.BlurDown);
+            BlurPass(current, down[i], RhiPipelineKind.BlurDown, kernel);
             current = down[i];
         }
 
@@ -760,17 +843,17 @@ public sealed class RhiRenderer : IDisposable
         // destination — its contents were already consumed by the level below.
         for (var i = levels - 2; i >= 0; i--)
         {
-            BlurPass(current, down[i], RhiPipelineKind.BlurUp);
+            BlurPass(current, down[i], RhiPipelineKind.BlurUp, kernel);
             current = down[i];
         }
 
         var result = _pool.Rent(source.Width, source.Height);
-        BlurPass(current, result, RhiPipelineKind.BlurUp);
+        BlurPass(current, result, RhiPipelineKind.BlurUp, kernel);
         foreach (var target in down) _pool.Return(target);
         return result;
     }
 
-    private void BlurPass(IRhiTexture source, IRhiRenderTarget destination, RhiPipelineKind kind)
+    private void BlurPass(IRhiTexture source, IRhiRenderTarget destination, RhiPipelineKind kind, in BlurKernel kernel)
     {
         using var commands = _device.Begin(destination, Color.Transparent);
         commands.SetPipeline(kind);
@@ -785,8 +868,8 @@ public sealed class RhiRenderer : IDisposable
             Inv1 = new Float4(0, 1, 0, 0),
             Rect = new Float4(destination.Width / 2f, destination.Height / 2f,
                 destination.Width / 2f, destination.Height / 2f),
-            // Half a DESTINATION texel, in UV — precomputed so the shader never divides.
-            Gradient = new Float4(0.5f / destination.Width, 0.5f / destination.Height, 0, 0),
+            // Half a DESTINATION texel, in UV, times how far the kernel reaches — precomputed so the shader never divides.
+            Gradient = new Float4(0.5f * kernel.ReachX / destination.Width, 0.5f * kernel.ReachY / destination.Height, 0, 0),
         };
         commands.Draw(in uniforms, RhiScissor.Surface(destination.Width, destination.Height));
         commands.Submit(waitUntilCompleted: true);

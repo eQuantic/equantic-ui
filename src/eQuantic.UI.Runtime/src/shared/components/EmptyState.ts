@@ -1,4 +1,4 @@
-import { BadgeTheme, Box, BoxStyle, BuildContext, Column, ContentStyle, CornerRadii, EdgeInsets, Row, SizeValue, Spacer, StatelessComponent, TypeStyle, VisualNode, VisualNodeExtensions } from "../runtime-exports";
+import { BadgeTheme, Box, BoxStyle, BuildContext, Column, ContentStyle, CornerRadii, EdgeInsets, Row, SizeValue, Spacer, StatelessComponent, TypeScaling, TypeStyle, VisualNode, VisualNodeExtensions } from "../runtime-exports";
 
 export class EmptyState extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.EmptyState';
@@ -11,12 +11,6 @@ export class EmptyState extends StatelessComponent {
 
     constructor(icon?: any, title?: any, content: any = null, style: any = null, action: any = null, secondaryAction: any = null, props?: any) {
         super();
-        if (icon !== undefined) this.icon = icon;
-        if (title !== undefined) this.title = title;
-        if (content !== undefined) this.content = content;
-        if (style !== undefined) this.style = style;
-        if (action !== undefined) this.action = action;
-        if (secondaryAction !== undefined) this.secondaryAction = secondaryAction;
         this.action = action;
         this.secondaryAction = secondaryAction;
         this.icon = icon;
@@ -35,7 +29,7 @@ export class EmptyState extends StatelessComponent {
         let column = new Column(0, 'start', 'stretch', false, null, null, { width: SizeValue.fill, cross: 'center', padding: EdgeInsets.symmetric(slot?.emptyPaddingX ?? 16, slot?.emptyPaddingY ?? 48) });
         column.add(well);
         column.add(Spacer.fixed(slot?.wellGap ?? 16));
-        column.add(new Box(new BoxStyle({ foreground: slot?.emptyTitleColor ?? theme.textPrimary, content: new ContentStyle({ role: 'title', type: new TypeStyle(slot?.emptyTitleSize ?? 20, slot?.emptyTitleLineHeight ?? 26, slot?.emptyTitleWeight ?? 'semiBold', 0, Math.fround(1.3)), maxLines: 2 }) }), this.title));
+        column.add(new Box(new BoxStyle({ foreground: slot?.emptyTitleColor ?? theme.textPrimary, content: new ContentStyle({ role: 'title', type: new TypeStyle(slot?.emptyTitleSize ?? 20, slot?.emptyTitleLineHeight ?? 26, slot?.emptyTitleWeight ?? 'semiBold', 0, TypeScaling.linear(1, Math.fround(1.3))), maxLines: 2 }) }), this.title));
         let content: any; 
         if ((content = this.content) != null) {
             column.add(Spacer.fixed(slot?.bodyGap ?? 6));

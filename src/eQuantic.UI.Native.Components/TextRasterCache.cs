@@ -20,19 +20,24 @@ public sealed class TextRasterCache
     private const int MaxEntries = 4096;
 
     // Least recently used first out, so the text on screen stays while stale widths go.
-    private readonly Dictionary<(string Content, TypeStyle Style, float TypeScale, float MaxWidth, int MaxLines, float Scale, TextAlignment Align),
-        LinkedListNode<((string, TypeStyle, float, float, int, float, TextAlignment) Key, Entry? Raster)>> _entries = new();
-    private readonly LinkedList<((string, TypeStyle, float, float, int, float, TextAlignment) Key, Entry? Raster)> _recency = new();
+    private readonly Dictionary<(string Content, TypeStyle Style, TypeScale TypeScale, float MaxWidth, int MaxLines, float Scale, TextAlignment Align),
+        LinkedListNode<((string, TypeStyle, TypeScale, float, int, float, TextAlignment) Key, Entry? Raster)>> _entries = new();
+    private readonly LinkedList<((string, TypeStyle, TypeScale, float, int, float, TextAlignment) Key, Entry? Raster)> _recency = new();
 
     /// <param name="Texture">The A8 coverage the draw command samples.</param>
     /// <param name="PadTop">Device pixels of ink ABOVE the line box (see <see cref="TextRaster"/>)
     /// — the draw rect rises by this much so the line box lands where layout put it.</param>
-    public sealed record Entry(TextureData Texture, int PadTop = 0);
+    /// <param name="PadRight">Device pixels of ink past the block's right edge (see <see cref="TextRaster"/>).</param>
+    public sealed record Entry(TextureData Texture, int PadTop = 0, int PadRight = 0)
+    {
+        /// <summary>The text's own width in device pixels, without the ink past it: what a caret after it is placed by.</summary>
+        internal int TextWidth => Texture.Width - PadRight;
+    }
 
     /// <param name="rasterizer">The platform text service that produces the raster on a miss.</param>
     /// <param name="content">The text to raster, which is part of the key.</param>
     /// <param name="style">The face it is drawn in — part of the key, since it changes the pixels.</param>
-    /// <param name="typeScale">The Dynamic Type multiplier in force, part of the key.</param>
+    /// <param name="typeScale">The person's text size in force (its factor and its function), part of the key.</param>
     /// <param name="maxWidth">The wrapping width in dp, rounded into the key.</param>
     /// <param name="maxLines">The line cap before ellipsis, part of the key.</param>
     /// <param name="scale">Device pixels per dp, part of the key.</param>
@@ -46,7 +51,7 @@ public sealed class TextRasterCache
     /// compile while quietly caching and drawing everything as <see cref="TextAlignment.Start"/> —
     /// which is precisely how the property came to be dropped in the first place.
     /// </para></param>
-    public Entry? Get(ITextRasterizer rasterizer, string content, TypeStyle style, float typeScale,
+    public Entry? Get(ITextRasterizer rasterizer, string content, TypeStyle style, TypeScale typeScale,
         float maxWidth, int maxLines, float scale, TextAlignment align)
     {
         var key = (content, style, typeScale, MathF.Round(maxWidth, 1), maxLines, scale, align);
@@ -68,7 +73,7 @@ public sealed class TextRasterCache
         var raster = rasterizer.Rasterize(content, style, typeScale, maxWidth, maxLines, scale, align);
         var entry = raster is null || raster.Width <= 0 || raster.Height <= 0
             ? null
-            : new Entry(new TextureData(raster.Width, raster.Height, raster.Alpha), raster.PadTop);
+            : new Entry(new TextureData(raster.Width, raster.Height, raster.Alpha), raster.PadTop, raster.PadRight);
         _entries[key] = _recency.AddFirst((key, entry));
         return entry;
     }

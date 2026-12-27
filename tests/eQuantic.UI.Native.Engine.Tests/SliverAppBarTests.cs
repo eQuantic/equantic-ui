@@ -226,7 +226,7 @@ public class SliverAppBarTests
         var box = TheBar(BuiltPinned(Bar()));
 
         box.Style.Height.Should().Be(SizeValue.Fixed(200));
-        box.Style.Background.Should().Be(Photon.Surface);
+        box.Style.Background.Should().Be(Brush.Solid(Photon.Surface));
         box.Style.Collapsed.Should().Be(new StyleDiff { Elevation = 2 });
     }
 
@@ -236,7 +236,7 @@ public class SliverAppBarTests
         var fill = new ColorToken(Color.FromRgb(0x12, 0x34, 0x56));
         var box = TheBar(BuiltPinned(Bar(style: new NavigationTheme { Background = fill, ScrolledElevation = 4 })));
 
-        box.Style.Background.Should().Be(fill);
+        box.Style.Background.Should().Be(Brush.Solid(fill));
         box.Style.Collapsed.Should().Be(new StyleDiff { Elevation = 4 });
     }
 
@@ -467,6 +467,25 @@ public class SliverAppBarTests
 
         var heading = Headings(host).Should().ContainSingle().Subject;
         (heading.Label, heading.HeadingLevel).Should().Be(("Field guide", 1));
+    }
+
+    /// <summary>A collapsing bar over a pane beside the one that names the screen says so, and keeps the level it was
+    /// given while its title moves from the flexible space into the toolbar (#2675).</summary>
+    [Theory]
+    [InlineData(0f)]
+    [InlineData(2000f)]
+    public void ABarOverAPartOfTheScreen_KeepsItsLevel_WhileItCollapses(float offset)
+    {
+        var host = Open(
+            new SliverAppBar("Field guide", flexibleSpace: new FlexibleSpaceBar(Cover()), expandedHeight: 200, pinned: true, headingLevel: 2),
+            new SliverList(100, i => new Box(new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fixed(50) }, new Text($"Item {i}")),
+                itemExtent: 50));
+        host.ScrollBy(300, 200, 0, offset);
+        host.RenderFrame(new DisplayListBuilder(), 32);
+        host.RenderFrame(new DisplayListBuilder(), 48);
+
+        var heading = Headings(host).Should().ContainSingle().Subject;
+        (heading.Label, heading.HeadingLevel).Should().Be(("Field guide", 2));
     }
 
     /// <summary>The background goes down inside the bar as it collapses, by three quarters of the collapse or by all of it, so

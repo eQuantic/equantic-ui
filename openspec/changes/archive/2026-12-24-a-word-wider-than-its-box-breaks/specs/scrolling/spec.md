@@ -5,7 +5,8 @@
 A `ScrollView` on the horizontal axis SHALL lay its content out in a room with no end across, on the web as on Photon: the
 content SHALL be as wide as it takes on one line, whatever part of the view it says it fills, and the view SHALL scroll to its
 end, from the start as the reading direction has it. A width the content states, a fixed one or the window's, and the most it
-says it may be SHALL stand. Content narrower than the view fills it on both targets where the view fills its viewport. On the
+says it may be SHALL stand, and a box that fills a view that fills its viewport and states its least width SHALL be the wider of
+the two, as its own requirement says. Content narrower than the view fills it on both targets where the view fills its viewport. On the
 web it does without that too, and there a control as wide as its own content SHALL keep that width. Content of a view that does
 not fill its viewport SHALL keep its own height. What stands around the view SHALL be no wider for what the view holds.
 

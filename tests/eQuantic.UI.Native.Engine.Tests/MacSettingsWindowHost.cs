@@ -19,7 +19,7 @@ namespace eQuantic.UI.Native.Engine.Tests;
 /// switches the system's. <see cref="Fixed"/> fixes the mode the window opened in, so the change is one the frame must
 /// refuse whatever mode the Mac is in. <see cref="Chosen"/> applies that mode through the app's switch instead,
 /// before the window exists, <see cref="HandedBack"/> fixes it and then applies null, and <see cref="Twice"/> turns the
-/// appearance to the other and back, writing what the window held in between. The window reads the system for
+/// appearance to the other and back, writing what the window held in between. The window reads the mode for
 /// real.</item>
 /// <item><see cref="Workspace"/> and <see cref="DefaultCentre"/> replace the window's read to answer less motion, since
 /// no process can switch Reduce Motion, and post <c>NSWorkspaceAccessibilityDisplayOptionsDidChangeNotification</c>
@@ -27,6 +27,9 @@ namespace eQuantic.UI.Native.Engine.Tests;
 /// the default one. They post on the main thread, as the system does: AppKit's own observer lays the menu bar out
 /// again on the thread that posts, and ends the process on another one.</item>
 /// </list>
+/// The Mac the test runs on is a system of its own, and announces its display options when it pleases: a runner's did
+/// inside the two seconds this waits. So the contrast and the motion the window reads are this program's in every
+/// scenario, and each line counts what the workspace's centre delivered, heard by an observer beside the window's.
 /// <see cref="AnotherThread"/> opens no window: the observer alone, on a notification center of its own, where the
 /// same notification can be posted from a thread that is not the main one.
 /// </summary>
@@ -112,7 +115,9 @@ public static class MacSettingsWindowHost
     private static IntPtr Appearance(string name) =>
         Send(objc_getClass("NSAppearance"), Sel("appearanceNamed:"), AppKitNotifications.Symbol(name));
 
-    private static IntPtr SharedWorkspace() => Send(objc_getClass("NSWorkspace"), Sel("sharedWorkspace"));
+    /// <summary>The shared workspace, through the class lookup that loads AppKit: asked for before anything opened a window,
+    /// a plain lookup answers nil, and an observer on a nil centre hears nothing without a word.</summary>
+    private static IntPtr SharedWorkspace() => Send(AppKit.Class("NSWorkspace"), Sel("sharedWorkspace"));
 
     private static bool OnTheMainThread() => SendBool(objc_getClass("NSThread"), Sel("isMainThread"));
 
@@ -166,12 +171,15 @@ public static class MacSettingsWindowHost
         window.ReadSettings = () =>
         {
             Interlocked.Increment(ref reads);
-            var system = MacSystemSettings.Read();
-            return scenario is Workspace or DefaultCentre ? system with { ReducedMotion = Volatile.Read(ref lessMotion) } : system;
+            return MacSystemSettings.Read() with { Contrast = ContrastLevel.Standard, ReducedMotion = Volatile.Read(ref lessMotion) };
         };
+        var announced = 0;
+        using var workspace = new MacNotificationObservers(Send(SharedWorkspace(), Sel("notificationCenter")), "the workspace's announcements");
+        workspace.Observe("NSWorkspaceAccessibilityDisplayOptionsDidChangeNotification", SharedWorkspace(),
+            () => Interlocked.Increment(ref announced), Send(objc_getClass("NSOperationQueue"), Sel("mainQueue")));
 
         void Write(string when) => System.Console.WriteLine(
-            $"{when}: settings={window.Settings} | modes={string.Join(",", modes.Builds)} | frames={window.FramesPresented} | builds={string.Join(",", motion.Builds)} | reads={Volatile.Read(ref reads)}");
+            $"{when}: settings={window.Settings} | modes={string.Join(",", modes.Builds)} | frames={window.FramesPresented} | builds={string.Join(",", motion.Builds)} | reads={Volatile.Read(ref reads)} | announced={Volatile.Read(ref announced)}");
 
         void Change()
         {

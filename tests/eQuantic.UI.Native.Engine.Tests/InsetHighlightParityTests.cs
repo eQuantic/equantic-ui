@@ -74,7 +74,7 @@ public class InsetHighlightParityTests
         foreach (var style in new[] { Plain(), Bordered() })
         {
             var sink = new StyleSink();
-            WebRealizer.Lower(new Box(style), PhotonTheme.Instance, 1f, sink);
+            WebRealizer.Lower(new Box(style), PhotonTheme.Instance, TypeScale.None, sink);
             sink.Css.Should().Contain($"inset 0 1px 0 {TokenCss.Value(new ColorToken(Gloss))}");
         }
     }

@@ -23,7 +23,7 @@ public class PositionedThroughComponentTests
     private static string Css(VisualNode node)
     {
         var sink = new StyleSink();
-        WebRealizer.Lower(node, PhotonTheme.Instance, 1f, sink);
+        WebRealizer.Lower(node, PhotonTheme.Instance, TypeScale.None, sink);
         return sink.Css;
     }
 
@@ -89,7 +89,7 @@ public class PositionedSpanTests
     private static string Css(VisualNode node)
     {
         var sink = new StyleSink();
-        WebRealizer.Lower(node, PhotonTheme.Instance, 1f, sink);
+        WebRealizer.Lower(node, PhotonTheme.Instance, TypeScale.None, sink);
         return sink.Css;
     }
 

@@ -1,21 +1,6 @@
-import { Decimal, dec } from './decimal';
 import { long } from './long';
 import { adoptMember } from './adopt-member';
-import { Dictionary } from './dictionary';
-import { SortedMap } from './sorted';
-import { hydrate } from './hydrate';
-import {
-  DateTime,
-  dateTime,
-  TimeSpan,
-  timeSpan,
-  DateOnly,
-  dateOnly,
-  TimeOnly,
-  timeOnly,
-  DateTimeOffset,
-  dateTimeOffset,
-} from './datetime';
+import { answers, RESTORE } from './protocols';
 
 /**
  * Coerce a value arriving from SSR state (or any server payload) so it matches the runtime type of
@@ -26,7 +11,8 @@ import {
  * with the compat type as their default (`dec("0")`, `0n`), so the *existing* value tells us what the
  * incoming value should become. This keeps `decimal`/`long` fields exact after hydration without the
  * runtime needing any compile-time type metadata — and never touches genuine string/number fields,
- * whose defaults are plain strings/numbers.
+ * whose defaults are plain strings/numbers. A value of a class restores one of its own from what arrived
+ * ({@link RESTORE}), so the state's own value brings the type and nothing here names one (#3044).
  *
  * @param current  the field's current value (its default, set by the state constructor)
  * @param incoming the value parsed from the SSR/server JSON
@@ -34,13 +20,8 @@ import {
 export function hydrateValue(current: unknown, incoming: unknown): unknown {
   if (incoming == null) return incoming;
 
-  // decimal field: restore the exact base-10 Decimal from its string (or number) representation.
-  if (
-    current instanceof Decimal &&
-    (typeof incoming === 'string' || typeof incoming === 'number')
-  ) {
-    return dec(incoming);
-  }
+  // A decimal, a date, a duration, a dictionary: the field's own value reads the form its type is written in.
+  if (answers(current, RESTORE)) return current[RESTORE](incoming);
 
   // A NUMBER field fed a numeric string: EqJson writes Int64 as a string (so values beyond 2^53
   // survive the wire), but a `long` the transpiler typed as `number` must not end up holding a
@@ -56,36 +37,6 @@ export function hydrateValue(current: unknown, incoming: unknown): unknown {
     (typeof incoming === 'string' || typeof incoming === 'number')
   ) {
     return long(incoming);
-  }
-
-  // DateTime field: the ISO-8601 string the server emitted, read as System.Text.Json reads it, its
-  // zone included.
-  if (current instanceof DateTime && typeof incoming === 'string') {
-    return dateTime.fromJson(incoming);
-  }
-
-  // TimeSpan field: parse the .NET "c" string ([-][d.]hh:mm:ss[.fffffff]) back into the compat type.
-  if (current instanceof TimeSpan && typeof incoming === 'string') {
-    return timeSpan.parse(incoming);
-  }
-
-  // DateOnly / TimeOnly: parse the ISO string the server emitted back into the compat type.
-  if (current instanceof DateOnly && typeof incoming === 'string') {
-    return dateOnly.parse(incoming);
-  }
-  if (current instanceof TimeOnly && typeof incoming === 'string') {
-    return timeOnly.parse(incoming);
-  }
-  if (current instanceof DateTimeOffset && typeof incoming === 'string') {
-    return dateTimeOffset.parse(incoming);
-  }
-
-  // A dictionary field the compiler gave no spec: rebuilt as its class, never on its prototype, which
-  // would be an instance with no entries to hold. Nothing here says the key type, so a key stays as it
-  // arrived, the value a pair holds or a property name; every field the compiler types carries
-  // `{ dict, key }` and never reaches this.
-  if (current instanceof Dictionary || current instanceof SortedMap) {
-    return hydrate(incoming, current instanceof SortedMap ? { dict: null, sorted: current.kind } : { dict: null });
   }
 
   // Record/struct field: SSR sends the value as a plain JSON object, which loses the class prototype

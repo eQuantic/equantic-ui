@@ -114,7 +114,7 @@ public class RadioGroupRealizerTests
                 optionBuilder: index => new Text(shown[index]))
             {
                 Disabled = disabled,
-            }, Theme, 1f, sink).Render();
+            }, Theme, TypeScale.None, sink).Render();
 
             var radios = All(node, n => n.Attributes.GetValueOrDefault("role") == "radio");
             radios.Select(r => r.Attributes["aria-label"]).Should().Equal(["Standard", "Express"],
