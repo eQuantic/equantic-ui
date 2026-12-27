@@ -2001,14 +2001,35 @@ public sealed partial class PhotonHost
     /// </summary>
     /// <summary>
     /// A key a shell offers BEFORE the platform's text input, while a text target holds the caret and nothing is
-    /// being composed (the macOS shell, #984): only a spreadsheet under the selection may claim it, since its
-    /// keymap reads Shift+Space and its chords at rest. The app's own shortcuts and the focus keys wait for the
-    /// key the input context leaves, so a character typed into a field or a code editor is never a binding's.
+    /// being composed (the Apple shells, #984): a spreadsheet under the selection may claim any, since its keymap
+    /// reads Shift+Space and its chords at rest, and a code editor may claim one pressed with ⌥, which types a
+    /// character of its own there: ⇧⌥F is "Ï", and it formats (#1122). An app's own chord with ⌥ is heard before
+    /// the code's there, as it is in <see cref="KeyDown"/>. In a field, the app's shortcuts and the focus keys wait for
+    /// the key the input context leaves, so a character typed into one is never a binding's.
     /// </summary>
-    public bool KeyBeforeText(string key, KeyModifiers modifiers)
+    /// <param name="key">What the key types, or its name.</param>
+    /// <param name="modifiers">The modifiers held.</param>
+    /// <param name="unmodified">The key it stands on, where ⌥ made it type another character, as
+    /// <see cref="KeyDown"/> takes it.</param>
+    public bool KeyBeforeText(string key, KeyModifiers modifiers, string? unmodified = null)
     {
-        if (SheetTarget is not { } sheetSurface || !SheetKey(sheetSurface, key, modifiers)) return false;
-        NeedsRender = true;
+        if (SheetTarget is { } sheetSurface)
+        {
+            if (!SheetKey(sheetSurface, key, modifiers)) return false;
+            NeedsRender = true;
+            return true;
+        }
+        if ((modifiers & KeyModifiers.Alt) == 0 || CodeTarget is not { } surface) return false;
+        return BindingFor(key, modifiers, unmodified) is { } binding
+            ? Fire(binding)
+            : CodeKey(surface, key, modifiers, unmodified);
+    }
+
+    private bool CodeKey(CodeSurface surface, string key, KeyModifiers modifiers, string? unmodified)
+    {
+        if (!surface.Model.HandleKey(key, modifiers, KeyboardConvention, Clipboard, unmodified)) return false;
+        RestartBlink();
+        SurfaceChanged(surface.OnChanged);
         return true;
     }
 
@@ -4181,8 +4202,7 @@ public sealed partial class PhotonHost
 
         // An app's own chord wins: ⌘K is the app's, and a control holding focus has no claim on it. Escape
         // waits for the surface the keyboard is in, while the surface has something of its own to close.
-        var bound = BindingFor(key, modifiers) ?? (unmodified is null ? null : BindingFor(unmodified, modifiers));
-        if (bound is { } binding && !SurfaceTakesFirst(key, modifiers)) return Fire(binding);
+        if (BindingFor(key, modifiers, unmodified) is { } binding && !SurfaceTakesFirst(key, modifiers)) return Fire(binding);
 
         // The menu key or Shift+F10 asks the target around the focus for its menu (#1531).
         if (RequestByKeyboard(key, modifiers)) return true;
@@ -4202,12 +4222,7 @@ public sealed partial class PhotonHost
         // function the web half calls, so the two never drift on what ⌥← or ⇧Tab mean.
         if (CodeTarget is { } surface)
         {
-            if (surface.Model.HandleKey(key, modifiers, KeyboardConvention, Clipboard, unmodified))
-            {
-                RestartBlink();
-                SurfaceChanged(surface.OnChanged);
-                return true;
-            }
+            if (CodeKey(surface, key, modifiers, unmodified)) return true;
             // Escape LEAVES the editor rather than being swallowed: an editor that traps Escape is
             // an editor you cannot get out of without a mouse.
             if (key == "Escape") { EndEditing(); return true; }
@@ -4338,6 +4353,11 @@ public sealed partial class PhotonHost
         NeedsRender = true;
         return true;
     }
+
+    /// <summary>The binding of THIS frame that answers a press: to the character it types, and then to the key it stands
+    /// on, where ⌥ made that another (#2629).</summary>
+    private ShortcutBinding? BindingFor(string key, KeyModifiers modifiers, string? unmodified) =>
+        BindingFor(key, modifiers) ?? (unmodified is null ? null : BindingFor(unmodified, modifiers));
 
     /// <summary>The binding of THIS frame that answers a chord: the last one declared (the dialog on
     /// top wins), skipping a focus-scoped one whose subtree does not hold the focus and one that belongs to the
