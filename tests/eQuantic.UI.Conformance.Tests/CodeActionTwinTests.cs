@@ -169,7 +169,7 @@ public class CodeActionTwinTests
             foreach (var document in documents)
                 asked.Add($"{document.Document}:{string.Join(",", document.Edits.Select(edit => $"{Describe(edit.Range)}{edit.Text}"))}");
         };
-        editor.FocusChanged(true);
+        var keyboard = TestKeyboard.On(editor.FocusNode);
         bool Run(Step step)
         {
             switch (step.Op)
@@ -180,7 +180,10 @@ public class CodeActionTwinTests
                 case "type": return editor.HandleText(step.Text!);
                 case "bulb": return editor.Actions.Open();
                 case "pick": return editor.Actions.Select(step.A) && editor.Actions.Accept();
-                case "focus": editor.FocusChanged(step.A == 1); return true;
+                case "focus":
+                    if (step.A == 1) keyboard.MovesTo(editor.FocusNode);
+                    else keyboard.Leaves();
+                    return true;
                 case "readOnly": editor.ReadOnly = step.A == 1; return true;
                 case "fold": return editor.Folding.Fold(step.A);
                 default: throw new InvalidOperationException(step.Op);
@@ -283,7 +286,7 @@ public class CodeActionTwinTests
     private static string SessionProgram(string runtime, IReadOnlyList<(int Line, int From, int To)> problems,
         IReadOnlyList<List<Step>> sessions) => $$"""
         import { $eq, CodeAction, CodeDiagnostic, CodeDocumentEdit, CodeEditorController, CodeLanguages, CodePosition, CodeRange,
-          CodeTextEdit } from '{{runtime}}';
+          CodeTextEdit, FocusAttachment, FocusManager, Rect, TraversalStop } from '{{runtime}}';
         const text = {{JsonSerializer.Serialize(Source)}};
         const formatted = {{JsonSerializer.Serialize(Formatted)}};
         const problems = {{JsonSerializer.Serialize(problems.Select(at => new[] { at.Line, at.From, at.To }))}};
@@ -368,7 +371,9 @@ public class CodeActionTwinTests
             for (const one of documents)
               asked.push(`${one.document}:${one.edits.map((edit) => `${describe(edit.range)}${edit.text}`).join(',')}`);
           };
-          editor.focusChanged(true);
+          const keyboard = new FocusManager(false, () => new Rect(0, 0, 0, 0));
+          keyboard.attach([new TraversalStop(editor.focusNode, [new FocusAttachment(editor.focusNode, null, false)], true)]);
+          keyboard.focused(editor.focusNode);
           await settle();
           const states = [];
           for (const [op, typed, a, b] of steps) {
@@ -380,7 +385,7 @@ public class CodeActionTwinTests
               case 'type': claimed = editor.handleText(typed); break;
               case 'bulb': claimed = editor.actions.open(); break;
               case 'pick': claimed = editor.actions.select(a) && editor.actions.accept(); break;
-              case 'focus': editor.focusChanged(a === 1); break;
+              case 'focus': keyboard.focused(a === 1 ? editor.focusNode : null); break;
               case 'readOnly': editor.readOnly = a === 1; break;
               case 'fold': claimed = editor.folding.fold(a); break;
             }
