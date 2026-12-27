@@ -162,7 +162,7 @@ public class DrawingRealizerTests
         var drawing = new Drawing(new VectorDrawing(0, 0, 100, 100,
             [new VectorShape("M0 0 L100 0 L0 100 Z", VectorPaint.None) { OnPressed = () => { } }]), 200);
 
-        var html = Render(new Pressable(drawing, () => { }) { Label = "Open" });
+        var html = Render(new Pressable(drawing, () => { }, label: "Open"));
 
         html.Tag.Should().Be("span");
         html.Attributes["role"].Should().Be("button");

@@ -15,7 +15,7 @@ import {
 import { adoptMember, keepMember } from './adopt-member';
 import { hydrateValue } from './hydrate-value';
 import { closing } from './closures';
-import { Dictionary } from './dictionary';
+import { Dictionary, type PairParts } from './dictionary';
 import { refilled } from './refilled';
 import { SortedMap, SortedSet } from './sorted';
 import { comparerOf, type Ordering } from './ordering';
@@ -107,6 +107,8 @@ export interface DictionarySpec {
   readonly sorted?: 'dictionary' | 'list';
   /** How a sorted one orders its keys, by their type; absent for a type with no order of its own here. */
   readonly order?: Ordering;
+  /** How a refusal writes its key, and a sorted one's its value, where the type decides it ({@link PairParts}). */
+  readonly parts?: PairParts;
 }
 
 /** A collection the browser holds as one of its own classes, and how each element hydrates. */
@@ -374,8 +376,13 @@ function dictionary(incoming: unknown, spec: DictionarySpec, held: unknown, stay
         entry(spec.key === undefined ? name : dictionaryKey(name, spec.key), (incoming as Record<string, unknown>)[name]),
       );
   return spec.sorted
-    ? new SortedMap(entries, spec.order === undefined ? undefined : comparerOf(spec.order), spec.sorted)
-    : new Dictionary(entries, spec.byValue ?? false);
+    ? new SortedMap(
+        entries,
+        spec.order === undefined ? undefined : comparerOf(spec.order),
+        spec.sorted,
+        spec.parts,
+      )
+    : new Dictionary(entries, spec.byValue ?? false, spec.parts);
 }
 
 /**

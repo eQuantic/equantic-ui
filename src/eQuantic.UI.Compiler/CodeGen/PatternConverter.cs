@@ -25,7 +25,7 @@ namespace eQuantic.UI.Compiler.CodeGen;
 /// while a record/struct uses its <c>Deconstruct</c> element names (<c>.x</c>, <c>.y</c>) — a record is a
 /// plain object at runtime, so index access would read <c>undefined</c> — and a <c>Deconstruct</c> the app
 /// wrote is called (<see cref="PositionalPart"/>). A property subpattern reads its member as a member
-/// access of it reads it, through the same strategies, and once for the operation where reading it runs
+/// access of it reads it, through the same strategies, and once for the operation where reading it may run
 /// the app's code (<see cref="Read"/>).
 /// </summary>
 public static class PatternConverter
@@ -299,8 +299,7 @@ public static class PatternConverter
     /// How a positional pattern reads its part <c>i</c>, and, for a pattern that goes through a
     /// <c>Deconstruct</c> the app wrote, the test that calls it. Such a <c>Deconstruct</c> is CALLED, as
     /// a deconstruction calls it (<see cref="Strategies.DeconstructionPattern"/>), the one the bound
-    /// tree names: its outs come back as the object every method with outs returns, each under its
-    /// parameter's name. Read off the value by those names instead, one that computes a part read
+    /// tree names, and answers an object that holds each part under its parameter's name. Read off the value by those names instead, one that computes a part read
     /// nothing, and one whose out is named after a field that moved a case apart from a property
     /// (#396) read the property: <c>new Point(1, 2) is (1, 2)</c> was false where .NET says true. What
     /// it hands back is held where the pattern-matching operation keeps it (<see cref="MatchParts"/>),
@@ -740,8 +739,8 @@ public static class PatternConverter
 
     /// <summary>
     /// A property pattern names a MEMBER, and reads it as a member access of it reads it, because it IS
-    /// one: the read is written as the member access <c>$pattern.Member</c>, on a placeholder that stands
-    /// for the value read from, and handed to the converter, which translates it as it translates any
+    /// one: the read is written as a member access on a placeholder that stands for the value read from
+    /// (<see cref="Placeholders"/>), and handed to the converter, which translates it as it translates any
     /// other. The placeholder is that value already translated, of the type the model gives it, a
     /// nullable's value's (a pattern tests it is there first), and the access stands for the in-tree node
     /// that reads the member, so the model answers for it with the member's symbol.
@@ -755,18 +754,17 @@ public static class PatternConverter
     /// with no diagnostic (#920). Each answered false where .NET answered true.
     /// </para>
     /// <para>
-    /// A member whose read runs the app's code is read once for the pattern-matching operation, however
-    /// many of its tests and bindings read it (<see cref="ReadRunsTheAppsCode"/>, <see cref="MatchParts"/>).
+    /// A member whose read may run the app's code is read once for the pattern-matching operation, however
+    /// many of its tests and bindings read it (<see cref="MayRunTheAppsCode"/>): what is answered here is the
+    /// name the operation reads it by, which it settles once it is written (<see cref="MatchParts"/>).
     /// </para>
     /// </summary>
     private static string Read(string at, ITypeSymbol? receiver, SimpleNameSyntax name, ExpressionSyntax read,
         ConversionContext context)
     {
         var access = SyntaxFactory.MemberAccessExpression(SyntaxKind.SimpleMemberAccessExpression,
-            SyntaxFactory.IdentifierName("$pattern"), name.WithoutTrivia());
-        var placeholder = access.Expression;
-        context.SetCached(placeholder, JsExpr.Opaque(at));
-        context.SemanticHelper.MapType(placeholder, receiver.UnwrapNullable());
+            context.Placeholders.For(JsExpr.Opaque(at)), name.WithoutTrivia());
+        context.SemanticHelper.MapType(access.Expression, receiver.UnwrapNullable());
         context.SemanticHelper.MapSynthetic(access, read);
         context.SemanticHelper.MapSynthetic(access.Name, name);
         var member = context.SemanticHelper.GetSymbol(name);
@@ -779,32 +777,22 @@ public static class PatternConverter
         });
         // Spliced as it is, the receiver of the next member of a path among other places: written as one.
         var written = JsExprWriter.WriteIn(context.Converter.ConvertIr(access), JsPrecedence.Call);
-        if (member is null || !ReadRunsTheAppsCode(member, receiver.UnwrapNullable())) return written;
-        // Read once for the operation, by the first test that reaches it, as .NET's decision graph reads it
-        // (MatchParts, #1150). A member may answer null, so what is held is a box around its value, which
-        // never is: held as it is, `$p ?? ($p = …)` read a null member again at the next mention.
-        var held = context.MatchParts.Held(at, member);
-        return $"({held} ?? ({held} = [{written}]))[0]";
+        return member is not null && MayRunTheAppsCode(member) ? context.MatchParts.Member(at, member, written) : written;
     }
 
     /// <summary>
-    /// Whether reading <paramref name="member"/> off a value of type <paramref name="receiver"/> can run the
-    /// app's code, so the operation holds what it answers instead of reading it at every mention: a property
-    /// the app declares with an accessor of its own, and one an override or an implementation may answer for
-    /// (abstract, virtual, an override, an interface's) where the property or the value's type is the app's.
+    /// Whether reading <paramref name="member"/> can run the app's code, so the operation reads it once instead of at
+    /// every mention: a property the app declares with an accessor of its own, and one an override or an implementation
+    /// may answer for (abstract, virtual, an override, an interface's), whoever declares it. An exception of the app's
+    /// answers for .NET's <c>Message</c>, and a collection of the app's for <c>IReadOnlyCollection&lt;T&gt;.Count</c>,
+    /// read through .NET's type (#3058). Nothing in the build says that no class does: a library, and the SDK's own
+    /// components, are compiled before the app that hands them one.
     /// A field, an auto-property the twin keeps under its own name (<see cref="PropertyStore.IsKeptUnderItsName"/>)
-    /// and a property of the platform's read off a value of the platform's (a list's <c>Count</c>, a string's
-    /// <c>Length</c>) run none of it, and are written where the pattern reads them.
+    /// and a property of another assembly's nobody can override (a list's <c>Count</c>, a string's <c>Length</c>) are
+    /// written where the pattern reads them.
     /// </summary>
-    private static bool ReadRunsTheAppsCode(ISymbol member, ITypeSymbol? receiver) => member switch
-    {
-        IPropertySymbol property when property.IsAbstract || property.IsVirtual || property.IsOverride =>
-            DeclaredInSource(property) || DeclaredInSource(receiver),
-        IPropertySymbol property => property.OriginalDefinition.ReadDeclarations().Any(reference =>
-            reference.GetSyntax() is PropertyDeclarationSyntax declared && !PropertyStore.IsKeptUnderItsName(declared)),
-        _ => false,
-    };
-
-    private static bool DeclaredInSource(ISymbol? symbol) =>
-        symbol?.OriginalDefinition.Locations.Any(location => location.IsInSource) == true;
+    private static bool MayRunTheAppsCode(ISymbol member) => member is IPropertySymbol property
+        && (property.IsAbstract || property.IsVirtual || property.IsOverride
+            || property.OriginalDefinition.ReadDeclarations().Any(reference =>
+                reference.GetSyntax() is PropertyDeclarationSyntax declared && !PropertyStore.IsKeptUnderItsName(declared)));
 }

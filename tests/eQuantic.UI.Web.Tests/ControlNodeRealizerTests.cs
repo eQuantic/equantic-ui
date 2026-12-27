@@ -116,7 +116,7 @@ public class ControlNodeRealizerTests
     [Fact]
     public void ADisabledPressable_WritesNoHover()
     {
-        var (root, css) = Lowered(new Pressable(new Box(Part()), () => { }) { Disabled = true });
+        var (root, css) = Lowered(new Pressable(new Box(Part()), () => { }, disabled: true));
         var box = Child(root);
 
         Selectors(box, css, "opacity:0.75").Should().BeEmpty();

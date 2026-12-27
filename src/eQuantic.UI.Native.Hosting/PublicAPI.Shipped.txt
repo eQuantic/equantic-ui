@@ -110,14 +110,10 @@
 [EQX0001]eQuantic.UI.Native.Hosting.PhotonCapabilitiesBuilder.Use(eQuantic.UI.Primitives.DeviceCapability capability, string! reason) -> eQuantic.UI.Native.Hosting.PhotonCapabilitiesBuilder!
 [EQX0001]eQuantic.UI.Native.Hosting.PhotonCapabilitiesBuilder.UseBiometrics(string! reason) -> eQuantic.UI.Native.Hosting.PhotonCapabilitiesBuilder!
 [EQX0001]eQuantic.UI.Native.Hosting.PhotonCapabilitiesBuilder.UseCamera(string! reason) -> eQuantic.UI.Native.Hosting.PhotonCapabilitiesBuilder!
-[EQX0001]eQuantic.UI.Native.Hosting.PhotonCapabilitiesBuilder.UseContacts(string! reason) -> eQuantic.UI.Native.Hosting.PhotonCapabilitiesBuilder!
 [EQX0001]eQuantic.UI.Native.Hosting.PhotonCapabilitiesBuilder.UseLocation(string! reason) -> eQuantic.UI.Native.Hosting.PhotonCapabilitiesBuilder!
-[EQX0001]eQuantic.UI.Native.Hosting.PhotonCapabilitiesBuilder.UseMicrophone(string! reason) -> eQuantic.UI.Native.Hosting.PhotonCapabilitiesBuilder!
 [EQX0001]eQuantic.UI.Native.Hosting.PhotonCapabilitiesBuilder.UseMotion(string! reason) -> eQuantic.UI.Native.Hosting.PhotonCapabilitiesBuilder!
 [EQX0001]eQuantic.UI.Native.Hosting.PhotonCapabilitiesBuilder.UseNetworkStatus() -> eQuantic.UI.Native.Hosting.PhotonCapabilitiesBuilder!
-[EQX0001]eQuantic.UI.Native.Hosting.PhotonCapabilitiesBuilder.UseNotifications(string! reason) -> eQuantic.UI.Native.Hosting.PhotonCapabilitiesBuilder!
 [EQX0001]eQuantic.UI.Native.Hosting.PhotonCapabilitiesBuilder.UsePhotoLibrary(string! reason) -> eQuantic.UI.Native.Hosting.PhotonCapabilitiesBuilder!
-[EQX0001]eQuantic.UI.Native.Hosting.PhotonCapabilitiesBuilder.UsePhotoLibraryAdd(string! reason) -> eQuantic.UI.Native.Hosting.PhotonCapabilitiesBuilder!
 [EQX0001]eQuantic.UI.Native.Hosting.PhotonCapabilityAttribute
 [EQX0001]eQuantic.UI.Native.Hosting.PhotonCapabilityAttribute.Capability.get -> string!
 [EQX0001]eQuantic.UI.Native.Hosting.PhotonCapabilityAttribute.PhotonCapabilityAttribute(string! capability, string! reason) -> void
@@ -180,9 +176,8 @@
 [EQX0001]eQuantic.UI.Native.Hosting.PhotonRunnerAttribute.PhotonRunnerAttribute(System.Type! runnerType) -> void
 [EQX0001]eQuantic.UI.Native.Hosting.PhotonRunnerAttribute.RunnerType.get -> System.Type!
 [EQX0001]eQuantic.UI.Native.Hosting.PhotonThemeController
-[EQX0001]eQuantic.UI.Native.Hosting.PhotonThemeController.Apply(eQuantic.UI.Primitives.ThemeMode mode) -> void
-[EQX0001]eQuantic.UI.Native.Hosting.PhotonThemeController.Attach(eQuantic.UI.Primitives.ThemeMode initial, System.Action<eQuantic.UI.Primitives.ThemeMode>! sink) -> void
-[EQX0001]eQuantic.UI.Native.Hosting.PhotonThemeController.Mode.get -> eQuantic.UI.Primitives.ThemeMode
+[EQX0001]eQuantic.UI.Native.Hosting.PhotonThemeController.Apply(eQuantic.UI.Primitives.ThemeMode? mode) -> void
+[EQX0001]eQuantic.UI.Native.Hosting.PhotonThemeController.Attach(System.Action<eQuantic.UI.Primitives.ThemeMode?>! sink) -> void
 [EQX0001]eQuantic.UI.Native.Hosting.PhotonThemeController.PhotonThemeController() -> void
 [EQX0001]eQuantic.UI.Native.Hosting.PhotonWorkspaceBuilder
 [EQX0001]eQuantic.UI.Native.Hosting.PhotonWorkspaceBuilder.Declared.get -> eQuantic.UI.Primitives.OpenUrlPolicy!

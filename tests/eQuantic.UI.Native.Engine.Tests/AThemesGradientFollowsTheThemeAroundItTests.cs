@@ -35,7 +35,7 @@ public class AThemesGradientFollowsTheThemeAroundItTests
     public void TheWrappingThemesColours_AreTheOnesDrawn()
     {
         var box = new Box(new BoxStyle { Width = 200, Height = 80 },
-            new Button(" ") { Expand = true });
+            new Button(" ", expand: true));
         var host = new PhotonHost(box, RecolouredSurfaces.Over(Gradients, Red, Blue), TestSettings.Light, 200, 80);
         var builder = new DisplayListBuilder();
         host.RenderFrame(builder);

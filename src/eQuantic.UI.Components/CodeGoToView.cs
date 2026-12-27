@@ -56,18 +56,8 @@ internal static class CodeGoToView
         var panel = listed
             ? List(theme, metrics, goTo, width, top, pick)
             : Said(theme, metrics, Saying(editor));
-        // The field in the find bar's coat, so the code under it does not show through; the list hangs from
-        // its edges.
-        var coated = new Box(new BoxStyle
-        {
-            Width = SizeValue.Fill,
-            Background = theme.Surface,
-            BorderWidth = 1,
-            BorderColor = theme.Border,
-            CornerRadius = new CornerRadii(theme.Shape(ShapeScale.Medium)),
-            Padding = EdgeInsets.Symmetric(Space.S2, Space.S1),
-            Elevation = 2,
-        }, field);
+        // The field in the find bar's coat; the list hangs from its edges.
+        var coated = CodeFindBar.Coat(theme, field, SizeValue.Fill);
         return new Box(new BoxStyle { Width = width }, new Anchored(coated, panel,
             open: true,
             panelRole: listed ? AnchorPanelRole.Listbox : AnchorPanelRole.None,
@@ -205,13 +195,11 @@ internal static class CodeGoToView
             Padding = EdgeInsets.Symmetric(Space.S2, 0),
             Background = selected ? theme.Colors(Variant.Primary).Subtle : null,
             Hover = selected ? null : new StyleDiff { Background = theme.SurfaceSubtle },
-        }, row), pressed)
-        {
-            Role = PressableRole.Option,
-            Selected = selected,
-            CanRequestFocus = false,
-            Label = entry.Container is { Length: > 0 } container2 ? entry.Name + ", " + container2 : entry.Name,
-        };
+        }, row), pressed,
+            role: PressableRole.Option,
+            selected: selected,
+            canRequestFocus: false,
+            label: entry.Container is { Length: > 0 } container2 ? entry.Name + ", " + container2 : entry.Name);
     }
 
     /// <summary>The completion's kind that draws a symbol's: the same letter and colour for what the two lists

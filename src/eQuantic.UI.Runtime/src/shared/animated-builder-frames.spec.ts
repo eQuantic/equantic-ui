@@ -26,7 +26,7 @@ import { MultiChildLayoutDelegate } from './layout-delegates';
 import { componentLowerings } from './lowered-records';
 import type { VisualNodeValue } from './nodes';
 import { Overlay } from './overlay-nodes';
-import { MotionSpec } from './runtime-exports';
+import { MotionSpec, TransitionSpec } from './runtime-exports';
 import { TableViewport } from './table-nodes';
 import { ColorToken, FramePost, Point, Size, WebContent, type BoxConstraints } from './value-types';
 import { VisualNodeComponent } from './visual-node-component';
@@ -789,6 +789,36 @@ describe('what an AnimatedBuilder draws, once a frame is written', () => {
     await frame(200);
     await frame(210);
     expect(document.activeElement).toBe(opener);
+  });
+
+  it('puts a panel that starts to glide open in a frame over the page', async () => {
+    const raised: string[] = [];
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(100);
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(100);
+    HTMLElement.prototype.showPopover = function (this: HTMLElement): void {
+      raised.push(this.textContent!);
+    };
+    const panel = (open: boolean) =>
+      new Anchored(
+        ...([text('a'), text('it'), 'bottomStart', null, 4, open, null] as never as [never, never]),
+        ...([
+          false,
+          false,
+          'none',
+          -1,
+          false,
+          null,
+          new TransitionSpec(LINEAR as never, 120),
+        ] as never[]),
+      );
+    try {
+      await mounted(() => column(moving((value) => panel(value > 0.4))));
+      expect(raised).toEqual([]);
+      await frame(100);
+      expect(raised).toContain('it');
+    } finally {
+      delete (HTMLElement.prototype as Partial<HTMLElement>).showPopover;
+    }
   });
 
   it('leaves the focus an end asks for to the render the end asks for', async () => {

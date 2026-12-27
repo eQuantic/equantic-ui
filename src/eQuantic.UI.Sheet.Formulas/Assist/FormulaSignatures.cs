@@ -15,7 +15,7 @@ internal sealed class FormulaSignatures : ICodeSignatureProvider
 
     public FormulaSignatures(FormulaEntryAssist assist) => _assist = assist;
 
-    public IReadOnlyList<char> RetriggerCharacters => [_assist.Dialect.ListSeparator[0]];
+    public IReadOnlyList<char> SignatureRetriggerCharacters => [_assist.Dialect.ListSeparator[0]];
 
     public Task<CodeSignatureHelp?> SignatureHelpAsync(CodeDocument document, CodePosition position,
         CodeSignatureContext context, CancellationToken cancellation) =>

@@ -55,10 +55,10 @@ test('a title that goes one level under keeps the link in it, and the focus on i
       finding = false;
       build() {
         const link = () => new Text('', null, null, 0, null, false, false, null, 0, false, false,
-          [new TextRun('Message', null, false, { destination: '/m/1' })]);
+          [Object.assign(new TextRun('Message'), { destination: '/m/1' })]);
         const list = () => {
           const rows = new Column(0);
-          if (this.folder !== null) for (const row of ['First', 'Second']) rows.add(new Pressable(new Text(row), () => {}, { label: row }));
+          if (this.folder !== null) for (const row of ['First', 'Second']) rows.add(new Pressable(new Text(row), () => {}, row));
           return rows;
         };
         const root = new Stack();

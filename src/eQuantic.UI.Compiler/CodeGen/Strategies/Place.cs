@@ -216,11 +216,16 @@ internal sealed class Place
     /// arguments) evaluates, in C#'s order, and writes the place over (<see cref="Over"/>): the receiver,
     /// then each key C# evaluates. Where the keys are computed from them, it is ONE value, the receiver
     /// and the keys as C# computes them, before anything after the place runs: <c>[ring, ring.count -
-    /// 1]</c>, a template the writer binds the receiver of where it is read twice.
+    /// 1]</c>, a template the writer binds the receiver of where it is read twice. TypeScript is told that it is the two
+    /// of them in that order, since it types an array of both by either.
     /// </summary>
     public IReadOnlyList<JsExpr> Evaluated => _computed
-        ? [Template($"[{string.Join(", ", _keys.Prepend("{0}"))}]", _parts)]
+        ? [Template(Pair(Held), _parts)]
         : _parts.Take(_evaluated).ToList();
+
+    private string Pair(string held) => _context.TypeAnnotations ? $"([{held}] as const)" : $"[{held}]";
+
+    private string Held => string.Join(", ", _keys.Prepend("{0}"));
 
     /// <summary>The same place over what its <see cref="Evaluated"/> parts were bound to, the constants
     /// kept: where the keys were computed, the receiver and the keys are read back from the one value.</summary>
@@ -242,10 +247,10 @@ internal sealed class Place
         if (Access(target, context) is not { } access) return null;
         if (RectangularArrayStrategy.IsOne(context.SemanticHelper.GetType(access.Expression)))
             return Of(access, context) is { } cell
-                ? cell.Template($"[{{0}}.items, {{0}}.at({string.Join(", ", cell._keys)})]", cell._parts)
+                ? cell.Template(cell.Pair($"{{0}}.items, {{0}}.at({string.Join(", ", cell._keys)})"), cell._parts)
                 : null;
         return context.SemanticHelper.GetType(access.Expression) is IArrayTypeSymbol && Written(access, context) is { _kind: Kind.ArrayElement } place
-            ? place.Template($"[{{0}}, {place.Checked(place._keys[0])}]", place._parts)
+            ? place.Template(place.Pair($"{{0}}, {place.Checked(place._keys[0])}"), place._parts)
             : null;
     }
 
@@ -396,7 +401,7 @@ internal sealed class Place
         foreach (var argument in omitted)
         {
             keys[argument.Parameter!.Ordinal] = Hole(parts.Count);
-            parts.Add(Default(argument, context));
+            parts.Add(BoundArguments.LeftOut(argument, context));
         }
         return keys.Any(key => key is null)
             ? null
@@ -462,17 +467,6 @@ internal sealed class Place
             : receiver;
         return Made(kind, [once, offset], evaluated: 2, [$"-{{1}} + {counted}"], computed: true, names, at, context);
     }
-
-    /// <summary>
-    /// The value a key the call leaves out takes: the constant the bound tree passes for it (its
-    /// declared default, or what a caller-info attribute supplies), in the parameter's type, or the
-    /// type's zero for a <c>default</c> that is no constant, a struct's.
-    /// </summary>
-    private static JsExpr Default(IArgumentOperation omitted, ConversionContext context) =>
-        omitted.Value.ConstantValue is { HasValue: true } constant
-        && ConstantLiteral.Write(constant.Value, omitted.Parameter!.Type, context) is { } literal
-            ? JsExpr.Literal(literal)
-            : JsExpr.Opaque(DefaultValue.Of(omitted.Parameter!.Type, context));
 
     /// <summary>
     /// The most parts a place takes: a template's holes are single digits, and a writer adds one part

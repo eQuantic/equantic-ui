@@ -21,6 +21,7 @@ import { reportUncaught } from './after-write';
 import { equals } from '../utils/equals';
 import type { MultiChildLayoutDelegate, LayoutChildren } from './layout-delegates';
 import { Size } from './value-types';
+import { registerSurface } from './surfaces';
 import type { BoxConstraints, Point } from './value-types';
 
 /** The box a custom layout's position lays out, and which position that is. */
@@ -198,3 +199,6 @@ export function commitCustomLayouts(): void {
     }
   }
 }
+
+// A custom layout's children are placed once the pass is written, by the app's delegate.
+registerSurface('customLayout', { settle: scheduleCustomLayoutCommit });

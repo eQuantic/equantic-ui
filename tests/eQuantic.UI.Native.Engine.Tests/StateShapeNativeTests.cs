@@ -58,7 +58,7 @@ public class StateShapeNativeTests
         Pressed = pressed ?? new StyleDiff { CornerRadius = new CornerRadii(8) },
     });
 
-    private static Pressable Control(VisualNode child) => new(child, () => { }) { Label = "Control" };
+    private static Pressable Control(VisualNode child) => new(child, () => { }, label: "Control");
 
     /// <summary>The spec's switch: a 52 by 32 track holding, 8 from its top and start, a 16 handle that is 28 when
     /// pressed, with an 8 by 8 box centred in it.</summary>
@@ -392,7 +392,7 @@ public class StateShapeNativeTests
     [Fact]
     public void ADisabledControlsBox_KeepsItsRestingShape()
     {
-        var disabled = new Pressable(Track(), () => { }) { Label = "Off", Disabled = true };
+        var disabled = new Pressable(Track(), () => { }, label: "Off", disabled: true);
 
         Drawn(Frame(new Simulated(SimulatedState.Pressed, disabled)), Handle).Should().Be(new Rect(8, 8, 16, 16));
     }

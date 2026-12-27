@@ -49,7 +49,7 @@ public class AHoverInsideAControlRealizerTests
     [Fact]
     public void ABoxInsideADisabledControl_ShowsNoHover()
     {
-        var css = Css(new Pressable(Arrow(), () => { }) { Disabled = true });
+        var css = Css(new Pressable(Arrow(), () => { }, disabled: true));
 
         css.Should().Contain("width:40px", "the arrow is drawn").And.NotContain("translate(2px, 0)", "a disabled control shows none of its states");
     }
@@ -71,7 +71,8 @@ public class AHoverInsideAControlRealizerTests
     public void AnEnabledControlInsideADisabledOne_TakesItsOwnControlsHover()
     {
         var inner = new Pressable(Arrow(), () => { });
-        var css = Css(new Pressable(new Row(gap: 0) { new Text("Row", TypeRole.Label), inner }, () => { }) { Disabled = true });
+        var css = Css(new Pressable(new Row(gap: 0) { new Text("Row", TypeRole.Label), inner }, () => { },
+            disabled: true));
 
         HoverRule(css).Should().StartWith(":where(.eq-pressable:hover) ", "the arrow's nearest control is enabled");
     }

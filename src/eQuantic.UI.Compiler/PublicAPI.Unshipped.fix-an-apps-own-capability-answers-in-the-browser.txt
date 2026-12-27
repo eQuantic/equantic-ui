@@ -1,0 +1,19 @@
+#nullable enable
+eQuantic.UI.Compiler.CodeGen.Ir.JsModule.Opening.get -> System.Collections.Generic.IReadOnlyList<string!>!
+eQuantic.UI.Compiler.CodeGen.Ir.JsModule.Opening.init -> void
+eQuantic.UI.Compiler.Services.RuntimeCapability
+eQuantic.UI.Compiler.Services.RuntimeCapability.<Clone>$() -> eQuantic.UI.Compiler.Services.RuntimeCapability!
+eQuantic.UI.Compiler.Services.RuntimeCapability.Deconstruct(out string! Realization, out string! File) -> void
+eQuantic.UI.Compiler.Services.RuntimeCapability.Equals(eQuantic.UI.Compiler.Services.RuntimeCapability? other) -> bool
+eQuantic.UI.Compiler.Services.RuntimeCapability.RuntimeCapability(string! Realization, string! File) -> void
+override eQuantic.UI.Compiler.Services.RuntimeCapability.Equals(object? obj) -> bool
+override eQuantic.UI.Compiler.Services.RuntimeCapability.GetHashCode() -> int
+override eQuantic.UI.Compiler.Services.RuntimeCapability.ToString() -> string!
+static eQuantic.UI.Compiler.Services.RuntimeCapability.operator !=(eQuantic.UI.Compiler.Services.RuntimeCapability? left, eQuantic.UI.Compiler.Services.RuntimeCapability? right) -> bool
+static eQuantic.UI.Compiler.Services.RuntimeCapability.operator ==(eQuantic.UI.Compiler.Services.RuntimeCapability? left, eQuantic.UI.Compiler.Services.RuntimeCapability? right) -> bool
+eQuantic.UI.Compiler.Services.RuntimeCapability.Realization.get -> string!
+eQuantic.UI.Compiler.Services.RuntimeCapability.Realization.init -> void
+eQuantic.UI.Compiler.Services.RuntimeCapability.File.get -> string!
+eQuantic.UI.Compiler.Services.RuntimeCapability.File.init -> void
+eQuantic.UI.Compiler.Services.RuntimeModules.RuntimeModules(string! set, System.Collections.Generic.IEnumerable<string!>! core, System.Collections.Generic.IReadOnlyDictionary<string!, string!>! entries, System.Collections.Generic.IReadOnlyDictionary<string!, System.Collections.Generic.IReadOnlyList<string!>!>! imports, System.Collections.Generic.IReadOnlyDictionary<string!, eQuantic.UI.Compiler.Services.RuntimeCapability!>! capabilities) -> void
+*REMOVED*eQuantic.UI.Compiler.Services.RuntimeModules.RuntimeModules(string! set, System.Collections.Generic.IEnumerable<string!>! core, System.Collections.Generic.IReadOnlyDictionary<string!, string!>! entries, System.Collections.Generic.IReadOnlyDictionary<string!, System.Collections.Generic.IReadOnlyList<string!>!>! imports, System.Collections.Generic.IReadOnlyDictionary<string!, string!>! capabilities) -> void

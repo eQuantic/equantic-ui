@@ -234,13 +234,13 @@ public class RecordTypeEmitter
             .OrderBy(name => name, StringComparer.Ordinal)
             .ToArray();
 
-        var imports = new StringBuilder();
-        foreach (var import in (_runtimeImports ??= new RuntimeImports(() => RuntimeModules, () => _converter.ProjectCompilation)).Of(used,
-                     name => _converter.Report(type, ConversionSeverity.Error, "EQ0003", RuntimeSetRefusal(name))))
-            imports.Append($"import {{ {string.Join(", ", import.Names)} }} from \"{import.From}\";\n");
+        IReadOnlyList<JsImport> FromTheRuntime(IEnumerable<string> names) =>
+            (_runtimeImports ??= new RuntimeImports(() => RuntimeModules, () => _converter.ProjectCompilation, () => _converter.Capabilities)).Of(names,
+                name => _converter.Report(type, ConversionSeverity.Error, "EQ0003", RuntimeSetRefusal(name)));
+        var imports = new List<JsImport>(FromTheRuntime(used));
         // A base record is emitted as its own module — import it so `extends` resolves.
         var (baseName, _) = BaseInfo(type);
-        if (baseName != null) imports.Append($"import {{ {baseName} }} from \"./{baseName}\";\n");
+        if (baseName != null) imports.Add(new JsImport([baseName], $"./{baseName}"));
         // Records the hydration map references by NAME (`price: Money`) are their own modules too;
         // the map is the only place the emitted JS names them (types erase), so import them here.
         if (declared is not null)
@@ -282,9 +282,14 @@ public class RecordTypeEmitter
             // singles, so `BarChartGeometry`'s map names it — and the runtime ships both.
             specReferences.ExceptWith(used);
             foreach (var reference in specReferences.OrderBy(n => n, StringComparer.Ordinal))
-                imports.Append($"import {{ {reference} }} from \"./{reference}\";\n");
+                imports.Add(new JsImport([reference], $"./{reference}"));
         }
-        return imports.Append("\nexport ").Append(body).Append('\n').ToString();
+        var module = _converter.AppCapabilities(RuntimeModules, FromTheRuntime)
+            .Answering(new JsModule(imports, $"\nexport {body}\n"), type.TwinTypeName(), type);
+        var text = new StringBuilder();
+        foreach (var import in module.Imports) text.Append($"import {{ {string.Join(", ", import.Names)} }} from \"{import.From}\";\n");
+        if (module.Opening.Count > 0) text.Append('\n').AppendJoin('\n', module.Opening).Append('\n');
+        return text.Append(module.Body).ToString();
     }
 
     /// <summary>A static's initializer: its VALUE where C# folds it to a constant
@@ -568,7 +573,8 @@ public class RecordTypeEmitter
             // The twin's own TYPED BOUNDARY: which members hydrate off the wire, and as what —
             // `$eq.hydrate` rebuilds a payload object on this prototype and coerces by this map.
             if (ModelFor(type)?.GetDeclaredSymbol(type) is INamedTypeSymbol symbol
-                && HydrationSpec.Members(symbol, new HashSet<string>(), new HashSet<string>(), _converter.WrittenTwins.Wrote) is { } hydration)
+                && HydrationSpec.Members(symbol, new HashSet<string>(), new HashSet<string>(), _converter.WrittenTwins.Wrote,
+                    _converter.PairParts) is { } hydration)
             {
                 if (HydrationSpec.NamesItself(hydration)) _converter.UsedHelpers.Add(Eq.Import);
                 // A getter, for the reason TypeScriptEmitter's map is one: a static initializer
@@ -908,7 +914,7 @@ public class RecordTypeEmitter
             null => "",
             BlockSyntax block => Own(JsClassMember.Getter(prefix, propertyName, "", _lowering.AccessorBody(block))),
             _ => Own(JsClassMember.Getter(prefix, propertyName, "",
-                _lowering.Body(null, (ExpressionSyntax)getter, isIterator: false, []))),
+                _lowering.Body(null, (ExpressionSyntax)getter))),
         };
         var setter = property.AccessorList?.Accessors.FirstOrDefault(a => a.Keyword.Text is "set" or "init");
         var setterBody = setter?.ExpressionBody is { } arrow
@@ -926,7 +932,7 @@ public class RecordTypeEmitter
     /// lowered as a method's (#432).</summary>
     private string StaticMember(string name, string parameters, BlockSyntax? block, ArrowExpressionClauseSyntax? arrow) =>
         Own(JsClassMember.Method("static ", name, "", parameters, "",
-            _lowering.Body(block, arrow?.Expression, isIterator: false, [])));
+            _lowering.Body(block, arrow?.Expression)));
 
     /// <summary>A member in the one-line layout this emitter writes a class in, and the space after it.</summary>
     private static string Written(JsClassMember member) => JsMemberWriter.Write(member, JsLayout.Compact) + " ";

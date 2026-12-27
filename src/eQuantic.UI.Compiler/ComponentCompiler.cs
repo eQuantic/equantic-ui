@@ -66,6 +66,21 @@ public class ComponentCompiler
     /// </summary>
     public RuntimeModules? RuntimeModules { get; set; }
 
+    /// <summary>
+    /// What a browser can do, by the interface a component asks for it by (#2340): the class eqc writes into each place that
+    /// resolves one. The manifest's, unless a host says otherwise: the SDK's own library is written with no manifest, since
+    /// it is what the manifest is built from, and hands the list the manifest is written with.
+    /// </summary>
+    public IReadOnlyDictionary<string, string> Capabilities
+    {
+        get => _capabilities ?? RuntimeModules?.Capabilities ?? NoCapabilities;
+        set => _capabilities = value;
+    }
+
+    private IReadOnlyDictionary<string, string>? _capabilities;
+
+    private static readonly IReadOnlyDictionary<string, string> NoCapabilities = new Dictionary<string, string>();
+
     private string MapSourceRoot() =>
         SourceRoot is { Length: > 0 } root && SourceMapDirectory is { Length: > 0 } maps
             ? Path.GetRelativePath(maps, root).Replace('\\', '/').TrimEnd('/') + "/"
@@ -557,16 +572,35 @@ public class ComponentCompiler
         // would answer for a use this one's writers left unrecorded (#830).
         _tsEmitter.WrittenTwins.Clear();
         var result = CompileModule(component, referenced);
+        if (!result.Success) SayWhatKeepsItOnTheServer(component, result);
         // Read here and nowhere else: the emitter's records are cleared by the next module's compile.
         var written = result.Written ?? _tsEmitter.WrittenTwins;
         result.Written = null;
         if (result.Success)
         {
             result.ReferencedTypes = referenced.ImportedBy(result.TypeScript, written);
+            if (_referencedModules is { } projects && projects.ProjectOf(component.SourcePath) is not null)
+                result.TypesOfTheApp = written.DeclaredOutside(file => projects.ProjectOf(file) is not null);
             result.ImportsOnTheWalk = ReferencedNames.OnTheWalk(result.TypeScript, written);
             result.WrittenUnimported = written.Unimported(ReferencedNames.CodeOf(result.TypeScript), result.TypeScript);
         }
         return result;
+    }
+
+    /// <summary>
+    /// An error in the class the app registers for a capability of the SDK's says why the class is compiled for the browser and
+    /// what leaves it on the server (#2967): the line that registers it is in <c>Program.cs</c>, and the class may have run on
+    /// the server alone for as long as the app has existed.
+    /// </summary>
+    private void SayWhatKeepsItOnTheServer(ComponentDefinition component, CompilationResult result)
+    {
+        if (_services.Capabilities.IsEmpty || component.SyntaxTree is null || DeclarationOf(component) is not { } declaration
+            || _semanticModelProvider.GetSemanticModel(component.SyntaxTree).GetDeclaredSymbol(declaration) is not INamedTypeSymbol self
+            || _services.Capabilities.AnswersFor(self) is not { } capability)
+            return;
+        foreach (var error in result.Errors)
+            error.Message += $" The app registers {self.Name} for {capability}, so it answers in the browser too. "
+                + CapabilityRegistrations.KeepsOnTheServer(self.Name);
     }
 
     /// <summary>
@@ -658,6 +692,7 @@ public class ComponentCompiler
             var authoritative = SymbolsAreAuthoritative ?? _semanticModelProvider.HasProjectCompilation;
             _tsEmitter.SymbolsAreAuthoritative = authoritative;
             _tsEmitter.RuntimeModules = RuntimeModules;
+            _tsEmitter.Capabilities = Capabilities;
             // Whether the module rule read each class's chain off its symbol, which is what makes an
             // exception class a module: asked of the provider itself, never of the regime above, which a
             // host may demote while it holds the compilation. The compilation itself is the view a
@@ -717,6 +752,7 @@ public class ComponentCompiler
                     ProjectCompilation = _semanticModelProvider.ProjectCompilation,
                     ResourceIds = _resourceIds,
                     AppServices = _services,
+                    Capabilities = Capabilities,
                 };
                 SemanticModel? recordModel = null;
                 if (component.SyntaxTree != null)
@@ -829,6 +865,11 @@ public class ComponentCompiler
             // Collect transpilation diagnostics (unconverted or impossible constructs). Errors fail
             // the build; warnings are surfaced but do not. Replaces silent verbatim fallbacks.
             CollectDiagnostics(result, component.SourcePath, _tsEmitter.GetLastDiagnostics());
+
+            // What a base of another project carries, which the server has from here alone, and what its code would lose
+            // on the way, which the source generator could not read (#2958).
+            result.Described = _tsEmitter.LastManifest?.Described;
+            result.Errors.AddRange(_tsEmitter.LastManifest?.Broken ?? []);
 
             CollectResourceUses(_tsEmitter.GetLastResourceUses(), result);
 
@@ -1024,9 +1065,18 @@ public class CompilationResult
     /// it: what the build compiles next, since a referenced project's type is a module only when a
     /// written module imports it (#624).</summary>
     internal IReadOnlyList<Services.ReferencedType> ReferencedTypes { get; set; } = [];
+
+    /// <summary>The names of the app's own types a referenced project's module writes, which its code cannot say: the class the
+    /// app registers for a service or a capability the module asks for (#2967). Empty for a module of the app's.</summary>
+    internal IReadOnlyList<string> TypesOfTheApp { get; set; } = [];
+
     /// <summary>The catalogue strings this module reads, as <c>id/key</c> (#1782): what a page that reaches it
     /// ships, and what a catalogue holds of the app's own resx.</summary>
     internal SortedSet<string> StringKeys { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>What eqc says the component carries to the browser that its assembly does not (#2958), or null where the
+    /// assembly says it all.</summary>
+    internal CodeGen.DescribedComponent? Described { get; set; }
 
     public List<CompilationError> Errors { get; set; } = new();
     public List<CompilationError> Warnings { get; set; } = new();
@@ -1044,4 +1094,8 @@ public class CompilationError
 
     /// <summary>Stable diagnostic id (e.g. <c>EQ2001</c>), or empty for legacy errors.</summary>
     public string Code { get; set; } = string.Empty;
+
+    /// <summary>What is wrong, where several components can meet it: one mistake in a base is each derived component's, and
+    /// the build says it once (#2958). Null for an error that is its own component's.</summary>
+    internal string? Mistake { get; init; }
 }

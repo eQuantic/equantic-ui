@@ -171,7 +171,7 @@ public class ServedRuntimeBudgetTests
     /// <summary>Writes the change's own growth as its delta, saying what <c>EQ_RUNTIME_BOUGHT</c> says it bought.</summary>
     private void RecordOwn(string root, (string Basis, long Grown) measured)
     {
-        var change = RuntimeBudget.ChangeName(root);
+        var change = ChangeDelta.ChangeName(root);
         change.Should().NotBeNull("a delta is recorded for a change: run it on the change's branch, "
             + "or name the change with EQ_BUDGET_CHANGE");
         var bought = Environment.GetEnvironmentVariable("EQ_RUNTIME_BOUGHT");
