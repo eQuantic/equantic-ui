@@ -1,0 +1,4 @@
+#nullable enable
+*REMOVED*eQuantic.UI.Primitives.ZeroConstructsAttribute
+*REMOVED*eQuantic.UI.Primitives.ZeroConstructsAttribute.Reason.get -> string!
+*REMOVED*eQuantic.UI.Primitives.ZeroConstructsAttribute.ZeroConstructsAttribute(string! reason) -> void

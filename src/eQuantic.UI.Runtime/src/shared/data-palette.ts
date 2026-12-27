@@ -12,8 +12,8 @@
  * app ships the arithmetic that validated it (#128). A custom theme's palette is the app's own:
  * nothing audits it, here or on the server.
  */
-import type { ColorToken } from './value-types';
-import { hashesByValue } from '../utils/hash';
+import { NO_COLOR, type ColorToken } from './value-types';
+import { valueTwins } from './value-twins';
 import { invalidArgument, refusedInt32 } from '../utils/guards';
 
 /** C# `DivergingScale`: two poles that read as opposite, and a midpoint that reads as nothing. */
@@ -23,6 +23,11 @@ export class DivergingScale {
     readonly midpoint: ColorToken,
     readonly positive: ColorToken,
   ) {}
+
+  /** C# `default(DivergingScale)`. */
+  static $zero(): DivergingScale {
+    return new DivergingScale(NO_COLOR, NO_COLOR, NO_COLOR);
+  }
 }
 
 /** C# `StatusScale`: the four reserved state steps, never themed into a series slot. */
@@ -33,6 +38,11 @@ export class StatusScale {
     readonly serious: ColorToken,
     readonly critical: ColorToken,
   ) {}
+
+  /** C# `default(StatusScale)`. */
+  static $zero(): StatusScale {
+    return new StatusScale(NO_COLOR, NO_COLOR, NO_COLOR, NO_COLOR);
+  }
 }
 
 /** C# `DataPalette`. */
@@ -77,8 +87,8 @@ export class DataPalette {
 
 /** The twins of the vocabulary's records and structs: each hashes by its members, as `equals`
  * compares it (`ValueTwinHashTests` holds this list to the C#). */
-hashesByValue(
+valueTwins({
   DivergingScale,
   StatusScale,
   DataPalette,
-);
+});

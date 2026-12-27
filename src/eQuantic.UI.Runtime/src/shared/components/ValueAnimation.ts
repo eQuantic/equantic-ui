@@ -8,7 +8,7 @@ export class ValueAnimation {
         this._startMs = 0;
         this._endOwed = false;
         this.target = 0;
-        this.motion = undefined!;
+        this.motion = MotionSpec.$zero();
         this.repeat = 'none';
         this.from = null;
         this.target = target;

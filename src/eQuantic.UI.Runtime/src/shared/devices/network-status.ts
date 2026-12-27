@@ -8,24 +8,21 @@
  * unknown is not wifi.
  */
 
-export interface NetworkStateValue {
-  online: boolean;
-  kind: 'none' | 'wifi' | 'cellular' | 'wired' | 'other';
-}
+import { NetworkState } from '../primitive-values';
 
 interface Subscription {
   dispose(): void;
 }
 
 export class WebNetworkStatus {
-  private listeners = new Set<(state: NetworkStateValue) => void>();
+  private listeners = new Set<(state: NetworkState) => void>();
   private installed = false;
 
-  get current(): NetworkStateValue {
+  get current(): NetworkState {
     return this.read();
   }
 
-  subscribe(onChanged: (state: NetworkStateValue) => void): Subscription {
+  subscribe(onChanged: (state: NetworkState) => void): Subscription {
     this.install();
     this.listeners.add(onChanged);
     return {
@@ -35,9 +32,9 @@ export class WebNetworkStatus {
     };
   }
 
-  private read(): NetworkStateValue {
+  private read(): NetworkState {
     const online = typeof navigator === 'undefined' ? true : navigator.onLine;
-    return { online, kind: online ? 'other' : 'none' };
+    return new NetworkState(online, online ? 'other' : 'none');
   }
 
   /** One pair of window listeners for the process, however many components subscribe. */

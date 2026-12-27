@@ -86,6 +86,7 @@ src/eQuantic.UI.Runtime/src/shared/frame-channels.ts  src/eQuantic.UI.Runtime/sr
 src/eQuantic.UI.Runtime/src/shared/frame-channels.ts  src/eQuantic.UI.Runtime/src/shared/scroll-viewports.ts  1  not looked at yet
 src/eQuantic.UI.Runtime/src/shared/in-view.ts  src/eQuantic.UI.Runtime/src/shared/scroll-viewports.ts  2  not looked at yet
 src/eQuantic.UI.Runtime/src/shared/listener-node.ts  src/eQuantic.UI.Runtime/src/shared/vocabulary.ts  1  not looked at yet
+src/eQuantic.UI.Runtime/src/shared/lowered-records.ts  src/eQuantic.UI.Runtime/src/utils/format-culture.ts  1  judged: a module's own variable set for the length of a call and put back after it, the record being lowered in one and the depth of the invariant conversions in the other. JavaScript hands no function another module's variable, so one helper would take a getter and a setter each time and say less than the five lines
 src/eQuantic.UI.Runtime/src/shared/lowering/code-surface.ts  src/eQuantic.UI.Runtime/src/shared/lowering/text.ts  1  not looked at yet
 src/eQuantic.UI.Runtime/src/shared/lowering/containers.ts  src/eQuantic.UI.Runtime/src/shared/lowering/containers.ts  3  not looked at yet
 src/eQuantic.UI.Runtime/src/shared/lowering/interaction.ts  src/eQuantic.UI.Runtime/src/shared/lowering/interaction.ts  9  not looked at yet

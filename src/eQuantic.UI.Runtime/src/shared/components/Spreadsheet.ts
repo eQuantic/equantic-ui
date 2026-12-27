@@ -64,6 +64,8 @@ export class Spreadsheet extends SheetView {
         if (this._offers === undefined) this._offers = $$_offers;
         if (this._runs === undefined) this._runs = $$_runs;
         if (this._before === undefined) this._before = $$_before;
+        if (this.width === undefined) this.width = SizeValue.$zero();
+        if (this.height === undefined) this.height = SizeValue.$zero();
         if (this.overscan === undefined) this.overscan = 3;
         this._config = this;
         if (props && typeof props === 'object') Object.assign(this, props);

@@ -8,8 +8,8 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies.Special;
 /// Strategy for the default keyword: <c>default(T)</c> and the <c>default</c> literal are T's
 /// default as the semantic model gives it (#380), the same default a field of T starts with (see
 /// <see cref="DefaultValue"/>): a long's <c>0n</c>, a decimal's zero, a char's <c>'\0'</c>, an
-/// enum's zero member, a struct's zero instance (or, where its twin cannot build one, the twin's own
-/// default), and null for a nullable or a reference. The type's SPELLING decided before, so <c>default(long)</c> was a plain 0, <c>default(int?)</c> was 0 where
+/// enum's zero member, a struct's zero instance, and null for a nullable or a reference. The type's SPELLING
+/// decided before, so <c>default(long)</c> was a plain 0, <c>default(int?)</c> was 0 where
 /// C# has null, and the literal was <c>undefined</c> wherever it stood: <c>int x = default</c> left
 /// x undefined, and <c>x + 1</c> was NaN.
 /// </summary>

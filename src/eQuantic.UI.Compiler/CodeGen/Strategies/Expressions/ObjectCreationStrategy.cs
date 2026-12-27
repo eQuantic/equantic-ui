@@ -735,7 +735,7 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
     {
         // A non-nullable STRUCT parameter defaulted with `= default` (BoxStyle, EdgeInsets…) must
         // fill as `undefined`, never `null`: the hand-written twin declares its own default
-        // (`style: BoxStyle = new BoxStyle()`), which `undefined` triggers and an explicit `null`
+        // (`style: BoxStyle = BoxStyle.$zero()`), which `undefined` triggers and an explicit `null`
         // silently bypasses — the null then walks into the lowering as a style.
         if (parameter.HasExplicitDefaultValue && parameter.ExplicitDefaultValue is null
             && parameter.Type is { IsValueType: true }
@@ -783,6 +783,10 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
         if (!TwinIsWritten(type)
             && type.IsVocabulary())
         {
+            // The bare constructor of a twin runs its own defaults, and `new Transform2D()` is a scale of 0 in C# (#2837).
+            // A twin that takes a config object starts from its zero and reads what the initializer sets.
+            if (BuildsTheZero(type, ctor) && (creation.Initializer is not { Expressions.Count: > 0 } || type.TwinIsBuiltFromItsArguments()))
+                return Laid(JsExpr.Opaque(DefaultValue.Of(type, context)), creation.Initializer, context);
             // Each way out of this branch writes the name once, so it is registered here (#830, #1989); the
             // construction below names it itself.
             if (type is INamedTypeSymbol vocabulary) vocabulary.RegisterIntroduced(context);
@@ -808,20 +812,30 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
                         parts.Add(DefaultOf(ctor.Parameters[i], context));
                 parts.AddRange(specs);
             }
-            var built = JsExpr.New(constructed, parts);
-            if (creation.Initializer is null) return built;
             // A twin built from its arguments takes no config (`new CornerRadii(20) { TopLeft = 0 }` handed it over as
             // the second corner), and no resolvable constructor (standalone CompileSource, no references — the
-            // playground's mode) leaves the arity unknowable: the value is built, and the initializer laid over it as
-            // a `with` is, which is C#'s order and runs what the type's init accessors refuse.
-            context.UsedHelpers.Add(Eq.Import);
-            return JsExpr.Call(JsExpr.Identifier(Eq.With), built, context.Converter.ConvertIr(creation.Initializer));
+            // playground's mode) leaves the arity unknowable.
+            return Laid(JsExpr.New(constructed, parts), creation.Initializer, context);
         }
 
         var construction = Construction(creation, type, ctor, context);
         return creation.Initializer is { } initializer
             ? ObjectInitializer.Apply(construction, initializer, context)
             : construction;
+    }
+
+    /// <summary>Whether a construction builds the zero of a struct: C#'s implicit parameterless constructor, which runs no
+    /// initializer and none of the type's own constructors.</summary>
+    private static bool BuildsTheZero(ITypeSymbol type, IMethodSymbol? ctor) =>
+        type.IsValueType && ctor is { IsImplicitlyDeclared: true, Parameters.Length: 0 };
+
+    /// <summary>An object initializer laid over a value a vocabulary twin built, as a <c>with</c> is, which is C#'s order
+    /// and runs what the type's init accessors refuse.</summary>
+    private static JsExpr Laid(JsExpr built, InitializerExpressionSyntax? initializer, ConversionContext context)
+    {
+        if (initializer is null) return built;
+        context.UsedHelpers.Add(Eq.Import);
+        return JsExpr.Call(JsExpr.Identifier(Eq.With), built, context.Converter.ConvertIr(initializer));
     }
 
     /// <summary>
@@ -863,7 +877,7 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
     /// </summary>
     private static JsExpr Construction(BaseObjectCreationExpressionSyntax creation, ITypeSymbol type, IMethodSymbol? ctor,
         ConversionContext context, JsExpr? types = null) =>
-        type.IsValueType && ctor is { IsImplicitlyDeclared: true, Parameters.Length: 0 } && TwinIsWritten(type)
+        BuildsTheZero(type, ctor) && TwinIsWritten(type)
             ? JsExpr.Opaque(DefaultValue.Of(type, context))
             : BoundArguments.Of(context.SemanticHelper.GetOperation(creation), argument => VariableReference.Argument(argument, context)) is { } bound
                 ? bound.New(TwinOf(type, context), types)

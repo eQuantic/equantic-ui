@@ -12,7 +12,6 @@ namespace eQuantic.UI.Primitives;
 /// </summary>
 /// <param name="Color">The colour at this stop.</param>
 /// <param name="Offset">The position, or <c>null</c> to take the one CSS gives an unplaced stop.</param>
-[ZeroConstructs("vocabulary.ts: `constructor(color = ColorToken.transparent, offset = null)`.")]
 public readonly record struct GradientStop(ColorToken Color, float? Offset = null)
 {
     /// <summary>A colour as a stop with no offset of its own.</summary>

@@ -43,6 +43,8 @@ public abstract record Brush
 
     /// <summary>Every colour the brush paints with, in its own order: a gradient's stops, a grid's line, a
     /// drawing's tint, and a layered brush's layers from the first to the last.</summary>
+    // An array in every kind: a record's text names the type of the list a member answers, and a collection expression
+    // answers one of a type the C# compiler makes up for it.
     public abstract IReadOnlyList<ColorToken> Colors { get; }
 
     /// <summary>The same brush painting with <paramref name="colors"/>, given in <see cref="Colors"/>'

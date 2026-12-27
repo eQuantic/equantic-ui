@@ -13,7 +13,7 @@ import { heldType } from '../utils/unboxing';
 import type { Settled } from '../utils/initializer';
 import { invalidArgument, refused, refusedSingle, singleText, throwIfNull } from '../utils/guards';
 import type { SpaceStepValue } from './enums.generated';
-import type { ColorValue, SizeKindValue, TypeStyleValue } from './nodes';
+import type { ColorValue, CurveValue, SizeKindValue, TypeStyleValue } from './nodes';
 import type { TypeScalingKindValue } from './enums.generated';
 import type { DataPalette } from './data-palette';
 import type { SheetTheme } from './sheet-theme';
@@ -38,7 +38,8 @@ import type {
   SortableTheme,
   TableTheme,
 } from './theme-slots';
-import { hashCombine, hashesByValue } from '../utils/hash';
+import { hashCombine } from '../utils/hash';
+import { valueTwins } from './value-twins';
 import { hydrate, type HydratableConstructor } from '../utils/hydrate';
 import {
   FontWeightNumbers,
@@ -296,17 +297,6 @@ export class ColorToken {
     );
   }
 
-  /** C#'s record printer, what the token is written as in a string: every public member, `True` or `False` for the flags. */
-  toString(): string {
-    const color = (c: ColorValue) => `Color { R = ${c.r}, G = ${c.g}, B = ${c.b}, A = ${c.a} }`;
-    return (
-      `ColorToken { Light = ${color(this.light)}, Dark = ${color(this.dark)}, MoreLight = ${color(this.moreLight)}, ` +
-      `MoreDark = ${color(this.moreDark)}, DiffersAtMore = ${this.differsAtMore ? 'True' : 'False'}, ` +
-      `MediumLight = ${color(this.mediumLight)}, MediumDark = ${color(this.mediumDark)}, ` +
-      `DiffersAtMedium = ${this.differsAtMedium ? 'True' : 'False'} }`
-    );
-  }
-
   /**
    * What `EqJson` writes for the token, and so what the server reads back from an argument: its two legs, its More
    * pair where it differs from Standard at either level, and its Medium pair where that is not its More pair. Its own
@@ -326,10 +316,18 @@ export class ColorToken {
     const more = { ...standard, moreLight: this.moreLight, moreDark: this.moreDark };
     return medium ? { ...more, mediumLight: this.mediumLight, mediumDark: this.mediumDark } : more;
   }
+
+  /** C# `default(ColorToken)`: transparent black in both modes. */
+  static $zero(): ColorToken {
+    return new ColorToken({ r: 0, g: 0, b: 0, a: 0 });
+  }
 }
 
 /** C# `default(ColorToken)`: transparent black in both modes, what a member of the type holds until something sets it. */
-export const NO_COLOR = new ColorToken({ r: 0, g: 0, b: 0, a: 0 });
+export const NO_COLOR = ColorToken.$zero();
+
+/** C# `default(Curve)`: the four zeros a member of the type holds until something sets it. */
+export const NO_CURVE: CurveValue = { x1: 0, y1: 0, x2: 0, y2: 0 };
 
 function sameColor(a: ColorValue, b: ColorValue): boolean {
   return a.r === b.r && a.g === b.g && a.b === b.b && a.a === b.a;
@@ -380,6 +378,11 @@ export class SizeValue {
   static from(value: SizeValue | number | undefined | null): SizeValue {
     if (value === undefined || value === null) return SizeValue.hug;
     return typeof value === 'number' ? SizeValue.fixed(value) : value;
+  }
+
+  /** C# `default(SizeValue)`: hug. */
+  static $zero(): SizeValue {
+    return new SizeValue('hug', 0);
   }
 }
 
@@ -438,12 +441,26 @@ export class ImageSource {
  * make one, so no caller can build a value that is an address AND a document.
  */
 export class WebContent {
-  readonly value: string;
+  /** What one revived from the wire is built from (`utils/hydrate.ts`), since {@link value} is answered, not held. */
+  static readonly $primary: readonly string[] = ['value', 'isInline'];
+
+  /** C#'s `_value`: null in the zero alone, which is so another value than an empty address. */
+  private readonly given: string | null;
   readonly isInline: boolean;
 
-  private constructor(value: string, isInline: boolean) {
-    this.value = value;
+  private constructor(given: string | null, isInline: boolean) {
+    this.given = given;
     this.isInline = isInline;
+  }
+
+  /** The address, or the markup: {@link isInline} says which. */
+  get value(): string {
+    return this.given ?? '';
+  }
+
+  /** What `EqJson` writes for it: its public members. */
+  toJSON(): { value: string; isInline: boolean } {
+    return { value: this.value, isInline: this.isInline };
   }
 
   /** Embed by ADDRESS: someone else's page, a map, a video. */
@@ -456,16 +473,14 @@ export class WebContent {
     return new WebContent(markup, true);
   }
 
-  /**
-   * C#'s `default(WebContent)`, which the compiler lowers to `undefined` like any default struct —
-   * so a page writing `new WebFrame(default, "Empty")` emits `new WebFrame(undefined, 'Empty')` and
-   * the field would hold `undefined` behind a `WebContent` annotation. This is what it normalizes
-   * to: empty value, not inline, drawing neither attribute — exactly what C# answers for the same
-   * frame. Same shape as `SizeValue.from`, and called from the same two lines of the same
-   * constructor.
-   */
+  /** The content as a frame's constructor receives it: absent, it is the zero, which draws neither attribute. */
   static from(content: WebContent | undefined | null): WebContent {
-    return content ?? new WebContent('', false);
+    return content ?? WebContent.$zero();
+  }
+
+  /** C# `default(WebContent)`: no content, an address that loads nothing. */
+  static $zero(): WebContent {
+    return new WebContent(null, false);
   }
 }
 
@@ -504,6 +519,11 @@ export class EdgeInsets extends InsetSums {
   }
 
   static readonly zero = new EdgeInsets();
+
+  /** C# `default(EdgeInsets)`. */
+  static $zero(): EdgeInsets {
+    return new EdgeInsets();
+  }
 }
 
 /**
@@ -526,6 +546,11 @@ export class LayoutMetrics {
   constructor(config?: { windowWidth?: number | null }) {
     this.windowWidth = config?.windowWidth ?? null;
   }
+
+  /** C# `default(LayoutMetrics)`. */
+  static $zero(): LayoutMetrics {
+    return new LayoutMetrics();
+  }
 }
 
 /** Mirror of the C# `ResolvedInsets`: an inset once the theme has said what its steps mean, with the sums a measure reads. */
@@ -541,6 +566,11 @@ export class ResolvedInsets extends InsetSums {
     this.top = top;
     this.end = end;
     this.bottom = bottom;
+  }
+
+  /** C# `default(ResolvedInsets)`. */
+  static $zero(): ResolvedInsets {
+    return new ResolvedInsets();
   }
 }
 
@@ -614,6 +644,11 @@ export class Space {
 
   private withValue(value: number): Space {
     return Object.assign(Object.create(Space.prototype) as Space, this, { value: Math.fround(value) });
+  }
+
+  /** C# `default(Space)`. */
+  static $zero(): Space {
+    return new Space();
   }
 }
 
@@ -754,6 +789,11 @@ export class Point {
   length(): number {
     return f(Math.sqrt(f(f(this.x * this.x) + f(this.y * this.y))));
   }
+
+  /** C# `default(Point)`. */
+  static $zero(): Point {
+    return new Point();
+  }
 }
 
 /**
@@ -821,6 +861,11 @@ export class Size {
   }
 
   static readonly zero = new Size(0, 0);
+
+  /** C# `default(Size)`. */
+  static $zero(): Size {
+    return new Size();
+  }
 }
 
 /**
@@ -901,6 +946,11 @@ export class Rect {
       f(this.width + f(by * 2)),
       f(this.height + f(by * 2)),
     );
+  }
+
+  /** C# `default(Rect)`. */
+  static $zero(): Rect {
+    return new Rect();
   }
 }
 
@@ -1084,6 +1134,11 @@ export class Transform2D {
       this.translateFractionX === 0 && this.translateFractionY === 0
     );
   }
+
+  /** C# `default(Transform2D)`: a scale of nothing, where a transform built with no arguments is the identity. */
+  static $zero(): Transform2D {
+    return new Transform2D(0, 0, 0, 0, 0);
+  }
 }
 
 export class CornerRadii {
@@ -1114,6 +1169,11 @@ export class CornerRadii {
   deflate(amount: number): CornerRadii {
     const less = (radius: number) => Math.max(0, f(radius - amount));
     return new CornerRadii(less(this.topLeft), less(this.topRight), less(this.bottomRight), less(this.bottomLeft));
+  }
+
+  /** C# `default(CornerRadii)`. */
+  static $zero(): CornerRadii {
+    return new CornerRadii();
   }
 }
 
@@ -1178,6 +1238,11 @@ export class TypeStop {
     return (
       other instanceof TypeStop && other.scale === this.scale && other.size === this.size && other.lineHeight === this.lineHeight
     );
+  }
+
+  /** C# `default(TypeStop)`. */
+  static $zero(): TypeStop {
+    return new TypeStop(0, 0, 0);
   }
 }
 
@@ -1253,6 +1318,18 @@ export class TypeScaling {
       other.table?.length === this.table?.length &&
       (this.table ?? []).every((stop, i) => stop.equals(other.table![i]))
     );
+  }
+
+  /** The text C# writes of it: `Platform`, `Linear(0.3, 1.15)` or `Stops(12)`. */
+  toString(): string {
+    if (this.kind === 'platform') return 'Platform';
+    if (this.kind === 'stops') return `Stops(${this.table!.length})`;
+    return `Linear(${singleText(this.growth)}${this.ceiling === null ? '' : `, ${singleText(this.ceiling)}`})`;
+  }
+
+  /** C# `default(TypeScaling)`: what `platform` equals, in an object of its own. */
+  static $zero(): TypeScaling {
+    return new TypeScaling('platform', 0, null, null);
   }
 }
 
@@ -1472,6 +1549,11 @@ export class TypeStyle implements TypeStyleValue, Settled {
   scaledTracking(scale: TypeScale): number {
     return typeStyleAt(this, scale).tracking;
   }
+
+  /** C# `default(TypeStyle)`: every number 0, the weight that names no `FontWeight` among them. */
+  static $zero(): TypeStyle {
+    return new TypeStyle(0, 0, 0, 0, TypeScaling.$zero());
+  }
 }
 
 /**
@@ -1534,6 +1616,11 @@ export class FluidSize {
     const share = Math.fround(Math.fround(windowWidth * this.percentOfWindow) / 100);
     return Math.min(Math.max(share, this.min), this.max);
   }
+
+  /** C# `default(FluidSize)`. */
+  static $zero(): FluidSize {
+    return new FluidSize(0, 0, 0);
+  }
 }
 
 /** The five sub-tokens of an interactive variant (spec §01). */
@@ -1551,6 +1638,11 @@ export class VariantColors {
   get hover(): ColorToken {
     return this.base.midpointWith(this.pressed);
   }
+
+  /** C# `default(VariantColors)`. */
+  static $zero(): VariantColors {
+    return new VariantColors(NO_COLOR, NO_COLOR, NO_COLOR, NO_COLOR, NO_COLOR);
+  }
 }
 
 /** One analytic rrect shadow (spec §05): the C# `ShadowSpec` record struct. */
@@ -1564,6 +1656,11 @@ export class ShadowSpec {
 
   get isNone(): boolean {
     return this.blur === 0 && this.offsetY === 0 && this.spread === 0;
+  }
+
+  /** C# `default(ShadowSpec)`. */
+  static $zero(): ShadowSpec {
+    return new ShadowSpec();
   }
 }
 
@@ -1656,13 +1753,12 @@ function isOfAValueType(value: unknown): boolean {
 }
 
 /**
- * `GetType().Name`, as far as the browser tells it. A bundle renames a class, and a record's text still begins with the
- * name C# gave it.
+ * `GetType().Name`, as far as the browser tells it. A bundle renames a class, and the text of a record or of a vocabulary
+ * value still begins with the name C# gave it.
  */
 function typeNameOf(value: unknown): string {
   if (value instanceof Boxed) return shortName(value.type);
-  const { $record } = (value as object).constructor as { $record?: unknown };
-  return ($record === true && /^(\w+) \{/.exec(String(value))?.[1]) || shortName(heldType(value));
+  return /^(\w+) \{/.exec(String(value))?.[1] ?? shortName(heldType(value));
 }
 
 /** The last part of a type's full name. */
@@ -1894,12 +1990,15 @@ export class TableOffset {
   }
 
   static readonly zero = new TableOffset(0, 0);
+
+  /** C# `default(TableOffset)`. */
+  static $zero(): TableOffset {
+    return new TableOffset();
+  }
 }
 
 /** Mirror of the C# `TableRange`: a rectangle of cells, from a row and a column, over rows and
- * columns. Given a row and a column it covers that one cell, as the C# parameters' defaults say; built
- * bare it is the struct's default, four zeros, which is what `default(TableRange)` spells here
- * (`[ZeroConstructs]`). */
+ * columns. Given a row and a column it covers that one cell, as the C# parameters' defaults say. */
 export class TableRange {
   readonly row: number;
   readonly column: number;
@@ -1920,6 +2019,11 @@ export class TableRange {
 
   get lastColumn(): number {
     return this.column + this.columns - 1;
+  }
+
+  /** C# `default(TableRange)`. */
+  static $zero(): TableRange {
+    return new TableRange();
   }
 }
 
@@ -2026,8 +2130,7 @@ export class ZoneAnnouncements {
 }
 
 /** Mirror of the C# `TreePlace`: where one item of a tree stands, its level and its position among its
- * siblings of how many, all from one. Built bare it is the struct's default, three zeros
- * (`[ZeroConstructs]`). */
+ * siblings of how many, all from one. */
 export class TreePlace {
   readonly level: number;
   readonly positionInSet: number;
@@ -2037,6 +2140,11 @@ export class TreePlace {
     this.level = level;
     this.positionInSet = positionInSet;
     this.sizeOfSet = sizeOfSet;
+  }
+
+  /** C# `default(TreePlace)`. */
+  static $zero(): TreePlace {
+    return new TreePlace();
   }
 }
 
@@ -2064,6 +2172,11 @@ export class TextReading {
     this.text = text;
     this.anchor = anchor;
     this.focus = focus;
+  }
+
+  /** C# `default(TextReading)`: no text, a null as every string of a zero is. */
+  static $zero(): TextReading {
+    return new TextReading(null!, 0, 0);
   }
 }
 
@@ -2105,6 +2218,11 @@ export class TextEditingValue {
   static collapsed(text: string, caret: number): TextEditingValue {
     return new TextEditingValue(text, caret, caret);
   }
+
+  /** C# `default(TextEditingValue)`: no text, and the composition from 0 to 0, which is none. */
+  static $zero(): TextEditingValue {
+    return new TextEditingValue(null!, 0, 0, 0, 0);
+  }
 }
 
 /**
@@ -2122,6 +2240,11 @@ export class TextEdit {
     this.end = end;
     this.text = text;
     this.kind = kind;
+  }
+
+  /** C# `default(TextEdit)`. */
+  static $zero(): TextEdit {
+    return new TextEdit(0, 0, null!);
   }
 }
 
@@ -2165,7 +2288,7 @@ export class FramePost {
 
 /** The twins of the vocabulary's records and structs: each hashes by its members, as `equals`
  * compares it (`ValueTwinHashTests` holds this list to the C#). */
-hashesByValue(
+valueTwins({
   ColorToken,
   LayoutMetrics,
   ResolvedInsets,
@@ -2206,7 +2329,7 @@ hashesByValue(
   FontFile,
   FontFamily,
   VariantColors,
-);
+});
 
 /**
  * Width over height of an artwork, 1 when it has none (C# `Drawing.Aspect` twin). Defensive about

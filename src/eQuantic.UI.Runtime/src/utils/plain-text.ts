@@ -5,7 +5,13 @@
  *
  * What JavaScript has of its own is written here, and any other value is asked for its text ({@link TEXT}).
  */
-import { activeFormatLocale, cultureFormat, inInvariantCulture, symbols } from './format-culture';
+import {
+  activeFormatLocale,
+  cultureFormat,
+  inInvariantCulture,
+  inTheCultureInForce,
+  symbols,
+} from './format-culture';
 import { answers, NUMBER, TEXT } from './protocols';
 import { double, single } from './real-text';
 
@@ -63,7 +69,10 @@ function ownText(value: unknown, kind: NumberKind): string {
   // A number held with its type: one of string.Format's, or a boxed float, which writes its own digits (#768).
   if (answers(value, NUMBER)) return shortest(value[NUMBER].value, value[NUMBER].kind);
   if (answers(value, TEXT)) return value[TEXT](null);
-  return isPair(value) ? pairText(value) : String(value);
+  if (isPair(value)) return pairText(value);
+  // Its `ToString()` is handed no culture, so it writes in the one in force, in an invariant conversion too:
+  // `string.Format(CultureInfo.InvariantCulture, "{0}", point)` in Portuguese is `Point { X = 1, Y = 2,5 }`.
+  return inTheCultureInForce(() => String(value));
 }
 
 /**

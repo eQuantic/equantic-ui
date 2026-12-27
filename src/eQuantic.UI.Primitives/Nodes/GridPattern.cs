@@ -37,7 +37,7 @@ public sealed record GridPattern(float Cell, ColorToken Color, float LineWidth =
     public override BrushKind BrushKind => BrushKind.Grid;
 
     /// <inheritdoc/>
-    public override IReadOnlyList<ColorToken> Colors => [Color];
+    public override IReadOnlyList<ColorToken> Colors => new[] { Color };
 
     private protected override Brush Repaint(IReadOnlyList<ColorToken> colors) => this with { Color = colors[0] };
 

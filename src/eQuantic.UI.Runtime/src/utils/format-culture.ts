@@ -38,6 +38,18 @@ export function inInvariantCulture(write: () => string): string {
   }
 }
 
+/** What `write` writes in the culture in force, inside an invariant conversion too: .NET hands a format's culture to a
+ * value that takes one, and asks any other for its `ToString()`. */
+export function inTheCultureInForce(write: () => string): string {
+  const outer = invariantDepth;
+  invariantDepth = 0;
+  try {
+    return write();
+  } finally {
+    invariantDepth = outer;
+  }
+}
+
 /**
  * Whether the text being written is the invariant culture's: an explicitly invariant conversion —
  * `value.ToString("0.##", CultureInfo.InvariantCulture)`, which an author writes precisely so the

@@ -32,7 +32,7 @@ public abstract record Gradient : Brush
     public IReadOnlyList<GradientStop> Resolved => _resolved;
 
     /// <inheritdoc/>
-    public override IReadOnlyList<ColorToken> Colors => [.. _stops.Select(stop => stop.Color)];
+    public override IReadOnlyList<ColorToken> Colors => _stops.Select(stop => stop.Color).ToArray();
 
     /// <summary>
     /// The colour at a position <paramref name="t"/> along the gradient, over <see cref="Resolved"/>, in

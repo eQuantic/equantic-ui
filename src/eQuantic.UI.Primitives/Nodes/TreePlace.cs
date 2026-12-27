@@ -11,5 +11,4 @@ namespace eQuantic.UI.Primitives;
 /// tell a reader how deep an item is or how many siblings it has: the item states them (#1529).
 /// </para>
 /// </summary>
-[ZeroConstructs("value-types.ts: a bare `new TreePlace()` is three zeros, the struct's default.")]
 public readonly record struct TreePlace(int Level, int PositionInSet, int SizeOfSet);

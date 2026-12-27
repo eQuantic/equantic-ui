@@ -143,8 +143,8 @@ public class ServedRuntimeCoreTests
         var served = Served();
 
         new[] { "utils/format", "utils/number-text", "utils/number-picture", "utils/exact-decimal", "utils/date-text" }
-            .Select(formatter => served.Way("utils/plain-text", formatter)).OfType<string>()
-            .Should().BeEmpty("a value's own text needs its digits and its culture's symbols");
+            .SelectMany(formatter => new[] { "utils/plain-text", "shared/value-twins" }.Select(writer => served.Way(writer, formatter))).OfType<string>()
+            .Should().BeEmpty("a value's own text needs its digits and its culture's symbols, and so does a vocabulary value's");
         served.Way("utils/rounding", "utils/dotnet-math").Should().BeNull("what rounds a colour or a size brings only what rounds");
     }
 

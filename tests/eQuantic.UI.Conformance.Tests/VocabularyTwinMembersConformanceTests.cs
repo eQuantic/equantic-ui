@@ -85,6 +85,7 @@ public class VocabularyTwinMembersConformanceTests
     [InlineData("var f = new WebFrame(WebContent.Url(\"/a\"), \"a\"); return f.Width.Kind + \"|\" + f.Height.Kind + \"|\" + f.CornerRadius.IsZero;")]
     [InlineData("var f = new WebFrame(WebContent.Url(\"/a\"), \"a\", width: 40, height: SizeValue.Hug); return f.Width.Kind + \"|\" + f.Width.Value + \"|\" + f.Height.Kind;")]
     [InlineData("var f = new WebFrame(WebContent.Url(\"/a\"), \"a\", width: SizeValue.WindowMinus(8), height: 12.5f); return f.Width.Kind + \"|\" + f.Width.Value + \"|\" + f.Height.Kind + \"|\" + f.Height.Value;")]
+    [InlineData("var f = new WebFrame(WebContent.Url(\"/a\"), \"a\", width: default(SizeValue), height: 12.5f); return f.Width.Kind + \"|\" + f.Height.Kind + \"|\" + f.Height.Value;")]
     [InlineData("SizeValue? none = null; var f = new WebFrame(WebContent.Url(\"/a\"), \"a\", width: none, height: none); return f.Width.Kind + \"|\" + f.Height.Kind;")]
     [InlineData("return new Image(\"a.png\", 10, 10).CornerRadius.IsZero;")]
     // ---- a picture's box, row by row of the table (#682) ----

@@ -1,5 +1,5 @@
 import type { TextAlignmentValue, TypeRoleValue } from './enums.generated';
-import { hashesByValue } from '../utils/hash';
+import { valueTwins } from './value-twins';
 import { requireIconSize } from './icon-size';
 import type { ContentStyleValue, TypeStyleValue } from './nodes';
 import { initialize, type Settled } from '../utils/initializer';
@@ -55,4 +55,4 @@ export class ContentStyle implements ContentStyleValue, Settled {
 }
 
 /** The twin of a record: it hashes by its members, as `equals` compares it (`ValueTwinHashTests`). */
-hashesByValue(ContentStyle);
+valueTwins({ ContentStyle });

@@ -8,7 +8,7 @@
  * (`new ButtonTheme({ minWidth })`), and from the bridge's JSON (`theme-bridge.ts`).
  */
 
-import { hashesByValue } from '../utils/hash';
+import { valueTwins } from './value-twins';
 import {
   Color,
   ColorToken,
@@ -1273,33 +1273,11 @@ export class SortableTheme {
 }
 
 // Records: each hashes by its members, as `equals` compares it (`ValueTwinHashTests` holds this to the C#).
-hashesByValue(SizeLadder);
-hashesByValue(DensityLadder);
-hashesByValue(ControlsTheme);
-hashesByValue(ButtonTheme);
-hashesByValue(ThemeColor);
-hashesByValue(ThemeBrush);
-hashesByValue(PartDiff);
-hashesByValue(PartStyle);
-hashesByValue(VariantStyles);
-hashesByValue(DensityPair);
-hashesByValue(IconButtonTheme);
-hashesByValue(InputTheme);
-hashesByValue(SelectionControlsTheme);
-hashesByValue(SegmentedTheme);
-hashesByValue(ChipTheme);
-hashesByValue(ModalTheme);
-hashesByValue(MenuTheme);
-hashesByValue(NoticeTheme);
-hashesByValue(CardTheme);
-hashesByValue(ProgressTheme);
-hashesByValue(NavigationTheme);
-hashesByValue(ListTheme);
-hashesByValue(TableTheme);
-hashesByValue(BadgeTheme);
-hashesByValue(CalendarTheme);
-hashesByValue(MarkdownTheme);
-hashesByValue(SortableTheme);
+valueTwins({ SizeLadder, DensityLadder, ControlsTheme, ButtonTheme, ThemeColor, ThemeBrush, PartDiff });
+valueTwins({ PartStyle, VariantStyles, DensityPair, IconButtonTheme, InputTheme });
+valueTwins({ SelectionControlsTheme, SegmentedTheme, ChipTheme, ModalTheme, MenuTheme });
+valueTwins({ NoticeTheme, CardTheme, ProgressTheme, NavigationTheme, ListTheme, TableTheme });
+valueTwins({ BadgeTheme, CalendarTheme, MarkdownTheme, SortableTheme });
 
 // ---- from the bridge's JSON (C# `ThemeBridge.SlotJson`) ------------------------------------------
 // The bridge writes every slot by one rule: a member under its camel-cased name, a number as itself, an

@@ -75,7 +75,7 @@ export class CodeEditorController {
         this.inlayHints = null!;
         this.openRequested = null;
         this.editRequested = null;
-        this._view = new Rect();
+        this._view = Rect.$zero();
         this._scrollVersion = 0;
         this.verticalScroll = null;
         this.horizontalScroll = null;

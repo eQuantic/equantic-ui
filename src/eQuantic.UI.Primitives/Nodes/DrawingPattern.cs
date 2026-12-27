@@ -51,7 +51,7 @@ public sealed record DrawingPattern : ArtworkPattern
     public override BrushKind BrushKind => BrushKind.Drawing;
 
     /// <summary>The tint, when the pattern states one.</summary>
-    public override IReadOnlyList<ColorToken> Colors => Tint is { } tint ? [tint] : [];
+    public override IReadOnlyList<ColorToken> Colors => Tint is { } tint ? new[] { tint } : [];
 
     /// <summary>The tile fades as a whole, its <see cref="Opacity"/> scaled: a tint faded too would fade it twice,
     /// and the artwork's own colours would not fade at all.</summary>

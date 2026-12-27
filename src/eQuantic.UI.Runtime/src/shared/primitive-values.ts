@@ -21,10 +21,11 @@ import {
   throwIfNullOrEmpty,
   throwIfNullOrWhiteSpace,
 } from '../utils/guards';
-import { hashesByValue } from '../utils/hash';
+import { valueTwins } from './value-twins';
 import { endsWith } from '../utils/string-search';
 import type { HydrationSpec } from '../utils/hydrate';
 import type { CurveValue } from './nodes';
+import { NO_CURVE } from './value-types';
 import type { PasskeyOutcomeValue, UploadRefusalValue } from './enums.generated';
 
 /** The C# `ImageData` — a picture the user chose, as bytes plus what they are. */
@@ -71,6 +72,11 @@ export class GeoLocation {
     readonly longitude: number,
     readonly accuracyMeters: number,
   ) {}
+
+  /** C# `default(GeoLocation)`. */
+  static $zero(): GeoLocation {
+    return new GeoLocation(0, 0, 0);
+  }
 }
 
 /** The C# `MotionVector` — one axis triple, of singles: a sensor's double is rounded here, as `Point` rounds a DOM's. */
@@ -84,6 +90,11 @@ export class MotionVector {
     this.y = Math.fround(y);
     this.z = Math.fround(z);
   }
+
+  /** C# `default(MotionVector)`. */
+  static $zero(): MotionVector {
+    return new MotionVector(0, 0, 0);
+  }
 }
 
 /** The C# `MotionReading` — the accelerometer and gyroscope, fused by the platform. */
@@ -93,6 +104,11 @@ export class MotionReading {
     readonly gravity: MotionVector,
     readonly rotationRate: MotionVector,
   ) {}
+
+  /** C# `default(MotionReading)`. */
+  static $zero(): MotionReading {
+    return new MotionReading(MotionVector.$zero(), MotionVector.$zero(), MotionVector.$zero());
+  }
 }
 
 /**
@@ -106,6 +122,11 @@ export class NetworkState {
   ) {}
 
   static readonly offline = new NetworkState(false, 'none');
+
+  /** C# `default(NetworkState)`: offline. */
+  static $zero(): NetworkState {
+    return new NetworkState(false, 'none');
+  }
 }
 
 /**
@@ -118,6 +139,11 @@ export class PasskeyResult {
     readonly outcome: PasskeyOutcomeValue = 'unavailable',
     readonly credential: string | null = null,
   ) {}
+
+  /** C# `default(PasskeyResult)`: unavailable, with no credential. */
+  static $zero(): PasskeyResult {
+    return new PasskeyResult();
+  }
 }
 
 /** The C# `SpringSpec` — a spring by its physics, not by a duration. */
@@ -129,6 +155,11 @@ export class SpringSpec {
   ) {}
 
   static readonly default = new SpringSpec(380, 34, 1);
+
+  /** C# `default(SpringSpec)`. */
+  static $zero(): SpringSpec {
+    return new SpringSpec(0, 0, 0);
+  }
 }
 
 /** The C# `MotionSpec` — a duration and the curve it runs on, the curve's own data (`Curve.standard`
@@ -139,6 +170,11 @@ export class MotionSpec {
     readonly durationMs: number,
     readonly curve: CurveValue,
   ) {}
+
+  /** C# `default(MotionSpec)`. */
+  static $zero(): MotionSpec {
+    return new MotionSpec(0, NO_CURVE);
+  }
 }
 
 /**
@@ -187,13 +223,17 @@ export class ServerTopic {
  * 'reconnecting'), and the id of the last event received.
  */
 export class ServerConnection {
-  /** With no arguments, the C# struct's zero: disconnected, no event received (`[ZeroConstructs]`). */
   constructor(
     readonly state: string = 'disconnected',
     readonly lastEventId: string | null = null,
   ) {}
 
-  static readonly disconnected = new ServerConnection('disconnected', null);
+  static readonly disconnected = new ServerConnection();
+
+  /** C# `default(ServerConnection)`: disconnected, no event received. */
+  static $zero(): ServerConnection {
+    return new ServerConnection();
+  }
 }
 
 /** The C# `ServerTopicRefusal` — a topic the server did not bind, and why, as the
@@ -202,10 +242,14 @@ export class ServerTopicRefusal {
   readonly topic: string;
   readonly reason: string;
 
-  /** With no arguments, the C# struct's zero: no topic, and the enum's first reason (`[ZeroConstructs]`). */
   constructor(topic: string | null = null, reason = 'forbidden') {
     this.topic = topic as string;
     this.reason = reason;
+  }
+
+  /** C# `default(ServerTopicRefusal)`: no topic, and the enum's first reason. */
+  static $zero(): ServerTopicRefusal {
+    return new ServerTopicRefusal();
   }
 }
 
@@ -288,7 +332,7 @@ export class UploadedFile {
 
 /** The twins of the vocabulary's records and structs: each hashes by its members, as `equals`
  * compares it (`ValueTwinHashTests` holds this list to the C#). */
-hashesByValue(
+valueTwins({
   FileFilter,
   ImageData,
   GeoLocation,
@@ -301,4 +345,4 @@ hashesByValue(
   ServerTopic,
   ServerConnection,
   ServerTopicRefusal,
-);
+});

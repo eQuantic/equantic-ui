@@ -600,27 +600,16 @@ give the same answer.
 
 ### Requirement: A member TypeScript reads as never null starts as a value TypeScript takes
 
-A member whose start is C#'s null, or the `undefined` a vocabulary struct with no zero of its own starts
-as, SHALL be said to be one where TypeScript reads the member as never null, so the runtime's strict build
-takes the twin. A member that may be null SHALL keep its bare start.
+A member whose start is C#'s null, or the `undefined` a struct with no twin starts as, SHALL be said to be one where
+TypeScript reads the member as never null, so the runtime's strict build takes the twin. A member that may be null SHALL
+keep its bare start, and a member of a vocabulary struct SHALL start as the struct's zero.
 
 #### Scenario: A struct with no zero of its own
 
+A vocabulary struct has a zero of its own, so the member starts as it.
+
 - **WHEN** a class declares `public TypeStyle Code { get; }` and `public TypeStyle? Maybe { get; }`
-- **THEN** its twin starts `this.code = undefined!;` and `this.maybe = null;`
-
-### Requirement: A component's field of a struct with no zero twin is left as a property of one is
-
-A component's instance or static field whose type is a vocabulary struct the twin cannot build a zero
-for (`SizeValue`, `EdgeInsets`), declared with no initializer, SHALL hold that twin's own default as a
-property of the same type does, and its module SHALL type-check: the instance field is declared with
-no initializer and definitely assigned, and the static field with no initializer.
-
-#### Scenario: An init setting backed by a struct field
-
-- **WHEN** a component declares `private SizeValue _width;` and `public SizeValue Width { get => _width; init => _width = value; }`
-- **THEN** its module declares `_width!: SizeValue;`, `tsc` accepts it, and a `Width` never set reads
-  what an unset `SizeValue Width { get; init; }` read before
+- **THEN** its twin starts `this.code = TypeStyle.$zero();` and `this.maybe = null;`
 
 ### Requirement: A runtime type compares as .NET compares it
 
@@ -1337,3 +1326,21 @@ JavaScript class has of its own, SHALL be handed on by the twin of each type tha
 
 - **WHEN** `Bag` declares `static string Name = "b"` and `static int Length(string text)`, and `Kid.Name = "x"` runs
 - **THEN** `Bag.Name` is `x`, and `Kid.Length("abc")` is 3, where the write threw and the call was of a number
+
+### Requirement: A component's field of a vocabulary struct starts as its zero
+
+A component's instance or static field whose type is a vocabulary struct (`SizeValue`, `EdgeInsets`), declared with no
+initializer, SHALL start as that struct's zero, as .NET's field does. A field of a struct with no twin in the browser, one of
+.NET's own, SHALL be declared with no initializer, so that its module type-checks: the instance field definitely assigned,
+and the static one bare.
+
+#### Scenario: An init setting backed by a struct field
+
+- **WHEN** a component declares `private SizeValue _width;` and `public SizeValue Width { get => _width; init => _width = value; }`
+- **THEN** its module declares `_width: SizeValue = SizeValue.$zero();`, `tsc` accepts it, and a `Width` never set reads as
+  hug, as in .NET
+
+#### Scenario: A struct of .NET's own with no twin
+
+- **WHEN** a component declares `private static System.Range _shared;`
+- **THEN** its module declares the field with no initializer, and `tsc` accepts it
