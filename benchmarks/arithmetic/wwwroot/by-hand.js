@@ -1,5 +1,5 @@
 // The same kernels written by hand, as someone who knows JavaScript would: the figure the compiler's are compared
-// with. Step for step they are Kernels/*.cs, and measure.js refuses a run whose sums differ.
+// with. Step for step they are Kernels/*.cs, and measure.py refuses a run whose sums differ.
 
 const MASS = 1200, GRAVITY = 9.81, HALF = 0.78, FRONT = 1.25, REAR = -1.3, HANG = -0.25, RADIUS = 0.32, REST = 0.35,
   STIFFNESS = 42000, DAMPING = 3600, GRIP = 1.15, INERTIA = 1.4, PITCH = 1900, YAW = 2100, ROLL = 520, DRAG = 0.62,

@@ -13,7 +13,7 @@ let view = WKWebView(frame: NSRect(x: 0, y: 0, width: 800, height: 600), configu
 let window = NSWindow(contentRect: NSRect(x: -20000, y: -20000, width: 800, height: 600), styleMask: .borderless,
                       backing: .buffered, defer: false)
 window.contentView = view
-// A covered page is hidden to WebKit, which then runs it at a background pace: 17 ms became 141.
+// A covered page is hidden to WebKit, which then runs it at a background pace: 15 ms became 141.
 view.setValue(false, forKey: "windowOcclusionDetectionEnabled")
 window.orderBack(nil)
 view.load(URLRequest(url: URL(string: arguments[1])!))

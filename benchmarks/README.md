@@ -142,6 +142,7 @@ benchmarks/
     shared-data/          the deterministic data generator and its seed
   harness/                the measurement, its scenarios and network profiles, and the report writer
   infra/                  the HTTP/2 reverse proxy shared by the three apps
+  arithmetic/             a game's arithmetic in .NET, transpiled and by hand, with a script of its own
   results/                one folder per published run: raw JSON and its report
   REPORT.md               the latest run, and the history
   REPORT.json             the latest run's figures, for a program to read

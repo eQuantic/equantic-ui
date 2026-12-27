@@ -29,6 +29,7 @@ async function typed(kernel, page) {
     text = text.replace(/(?:new )?Array\(([^()]*(?:\([^()]*\))?[^()]*)\)\.fill\(0\)/g, (_, size) => { changed++; return `new ${kind}(${size})`; });
     text = text.replace(/\[(,+)\]\.fill\(0\)/g, (_, holes) => { changed++; return `new ${kind}(${holes.length})`; });
     text = text.replace(/=(\[-?[\d.]+(?:,-?[\d.]+)+\])/g, (_, numbers) => { changed++; return `=new ${kind}(${numbers})`; });
+    if (text.includes('.fill(0)')) throw new Error('An array of numbers was left as it was: the compiler writes one of them another way now.');
     for (const found of new Set([...text.matchAll(/(["'])(\.\/[^"']+\.js)\1/g)].map((match) => match[2])))
       text = text.replaceAll(found, await rewrite(new URL(found, url).href));
     const made = URL.createObjectURL(new Blob([text], { type: 'text/javascript' }));

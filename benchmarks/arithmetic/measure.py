@@ -12,8 +12,7 @@ import argparse, datetime, glob, json, os, platform, shutil, socket, subprocess,
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PLAYWRIGHT = os.path.expanduser("~/Library/Caches/ms-playwright" if sys.platform == "darwin" else "~/.cache/ms-playwright")
-CAR_STEPS = 48_000          # what each vehicle kernel of the plan runs: 20 cars x 2,400, or 1 x 48,000
-SOUND_MS = 1500 * 128 / 48  # the sound each voice kernel makes
+BLOCK = 128  # the samples Workload.Voice makes at a time
 
 
 def found(name, *patterns):
@@ -80,21 +79,27 @@ def median(times):
     return sorted(times)[len(times) // 2]
 
 
+def figure(kernel, ms):
+    """What a run of a kernel took, in the unit its row is read in, by what the plan runs of it."""
+    if kernel["runs"].startswith("voice"):
+        return f"{ms / (kernel['count'] * BLOCK / kernel['rate'] * 1000) * 100:.2f}%"
+    return f"{ms * 1000 / (kernel['cars'] * kernel['count']):.2f}"
+
+
 def table(engines, plan):
     browsers = [name for name in engines if name != "net"]
     lines = ["| Kernel | .NET | " + " | ".join(f"{name}: eqc | typed arrays | by hand" for name in browsers) + " |",
              "|---|--:|" + "--:|" * 3 * len(browsers)]
-    for kernel in (one["name"] for one in plan["kernels"]):
+    for kernel in plan["kernels"]:
         def written(engine, writer, arrays):
             for cell in engines[engine]["cells"]:
-                if (cell["kernel"], cell["writer"], cell["arrays"]) == (kernel, writer, arrays):
-                    ms = median(cell["times"])
-                    return f"{ms / SOUND_MS * 100:.2f}%" if kernel.startswith("voice") else f"{ms * 1000 / CAR_STEPS:.2f}"
+                if (cell["kernel"], cell["writer"], cell["arrays"]) == (kernel["name"], writer, arrays):
+                    return figure(kernel, median(cell["times"]))
             return ""
         row = [written("net", "net", "typed")]
         for name in browsers:
             row += [written(name, "eqc", "array"), written(name, "eqc", "typed"), written(name, "hand", "typed")]
-        lines.append(f"| {kernel} | " + " | ".join(row) + " |")
+        lines.append(f"| {kernel['name']} | " + " | ".join(row) + " |")
     return "\n".join(lines)
 
 
@@ -114,6 +119,10 @@ def main():
     results = tempfile.mkdtemp(prefix="game-arithmetic-")
     load = [round(one, 1) for one in os.getloadavg()]
 
+    # Read before measuring: what was built differs from the commit where the kernels or the SDK have changes of their own.
+    status = subprocess.run(["git", "-C", HERE, "status", "--porcelain", "--", ".", ":/src"], check=True, capture_output=True, text=True).stdout
+    changed = [line[3:] for line in status.splitlines()]
+
     engines = {"net": json.loads(subprocess.run(["dotnet", app, "net", plan_file], check=True, capture_output=True, text=True).stdout)}
     with socket.socket() as free:
         free.bind(("127.0.0.1", 0))
@@ -126,6 +135,8 @@ def main():
                 if probe.connect_ex(("localhost", port)) == 0:
                     break
             time.sleep(0.1)
+        else:
+            sys.exit("The app never listened on its port: what it said is above.")
         for browser in asked.browsers.split(","):
             engines[browser] = in_browser(browser, port, results)
     finally:
@@ -140,9 +151,9 @@ def main():
         machine = platform.processor() or platform.machine()
         if sys.platform == "darwin":
             machine = subprocess.run(["sysctl", "-n", "machdep.cpu.brand_string"], capture_output=True, text=True).stdout.strip()
-        commit = subprocess.run(["git", "-C", HERE, "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+        commit = subprocess.run(["git", "-C", HERE, "rev-parse", "HEAD"], check=True, capture_output=True, text=True).stdout.strip()
         with open(asked.out, "w") as out:
-            json.dump({"date": datetime.date.today().isoformat(), "commit": commit, "machine": machine, "system": platform.platform(),
+            json.dump({"date": datetime.date.today().isoformat(), "commit": commit, "changedSince": changed, "machine": machine, "system": platform.platform(),
                        "loadAverageAtStart": load, "plan": plan, "engines": engines}, out, indent=1)
             out.write("\n")
         print(f"\nWritten to {asked.out}")
