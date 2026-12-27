@@ -12,12 +12,14 @@
  */
 
 import {
+  addPair,
   collectionModifiedAfterInstantiation,
   containsValue,
   keyText,
   mutatingAView,
   pair,
   pairsOf,
+  pairsWritten,
   requireKey,
   type KeyEquality,
   type Pair,
@@ -27,6 +29,7 @@ import { comparerOf, type Ordering } from './ordering';
 import { identityHash } from './hash';
 import { exception } from './exceptions';
 import { throwIfNegativeCount } from './guards';
+import { ADD, RESTORE } from './protocols';
 import { introSort } from './sort';
 import {
   addIfNotPresent,
@@ -767,6 +770,16 @@ export class SortedMap<K, V> implements Iterable<Pair<K, V>> {
   /** Its pairs in key order, as the server writes and reads a sorted dictionary (#437). */
   toJSON(): [K | string, V][] {
     return pairsOf(this.entries);
+  }
+
+  /** From what the server writes for one, in the keys' own order, for a field the compiler gave no spec, as a dictionary's is. */
+  [RESTORE](incoming: unknown): unknown {
+    const pairs = pairsWritten<K, V>(incoming);
+    return pairs === null ? incoming : new SortedMap<K, V>(pairs, undefined, this.kind, this.parts);
+  }
+
+  [ADD](item: unknown): void {
+    addPair(this, item);
   }
 }
 

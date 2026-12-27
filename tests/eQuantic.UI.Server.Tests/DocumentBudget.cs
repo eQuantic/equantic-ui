@@ -1,7 +1,3 @@
-using System.Text;
-using System.Text.Json;
-using System.Text.Json.Nodes;
-
 namespace eQuantic.UI.Server.Tests;
 
 /// <summary>
@@ -31,28 +27,28 @@ internal sealed class DocumentBudget
     /// left as headroom the next change spends without anyone deciding to.</summary>
     private const double Shrink = 0.05;
 
-    private DocumentBudget(IReadOnlyDictionary<string, long> records, IReadOnlyList<ChangeDelta> deltas)
+    private DocumentBudget(IReadOnlyDictionary<string, DocumentRecord> records, IReadOnlyList<ChangeDelta> deltas)
     {
         Records = records;
         Deltas = deltas;
     }
 
-    /// <summary>The bytes the last release folded, by route, and those of a page added since.</summary>
-    public IReadOnlyDictionary<string, long> Records { get; }
+    /// <summary>The records the last release folded, by route, and those of the pages added since.</summary>
+    public IReadOnlyDictionary<string, DocumentRecord> Records { get; }
 
     /// <summary>Each change's delta, by the change's name.</summary>
     public IReadOnlyList<ChangeDelta> Deltas { get; }
 
-    /// <summary>What a recorded route is held to: its record and every delta.</summary>
-    public long BytesOf(string route) => Records[route] + Deltas.Sum(delta => delta.Of(route));
+    /// <summary>What a recorded route is held to: its record and every delta the record does not hold.</summary>
+    public long BytesOf(string route) => Records[route].Bytes + Over(Records[route]).Sum(delta => delta.Of(route));
 
     /// <summary>The budget recorded under <paramref name="root"/>.</summary>
     public static DocumentBudget Load(string root)
     {
         var folder = Path.Combine(root, RecordFolder);
-        var records = Directory.Exists(folder) ? Directory.GetFiles(folder, "*.json").Select(Read) : [];
+        var records = Directory.Exists(folder) ? Directory.GetFiles(folder, "*.json").Select(DocumentRecord.Read) : [];
         return new DocumentBudget(
-            records.ToDictionary(record => record.Route, record => record.Bytes, StringComparer.Ordinal),
+            records.ToDictionary(record => record.Route, StringComparer.Ordinal),
             ChangeDelta.ReadAll(Path.Combine(root, DeltaFolder)));
     }
 
@@ -67,12 +63,12 @@ internal sealed class DocumentBudget
         {
             if (!Records.TryGetValue(route, out var record))
             {
-                yield return $"{route} has no record at {RecordFolder}/{FileOf(route)}: EQ_UPDATE_DOCUMENT_BUDGET=1 writes it";
+                yield return $"{route} has no record at {RecordFolder}/{DocumentRecord.FileOf(route)}: EQ_UPDATE_DOCUMENT_BUDGET=1 writes it";
                 continue;
             }
 
             var budget = BytesOf(route);
-            var held = $"its budget of {RuntimeBudget.Text(budget)}, a record of {RuntimeBudget.Text(record)} and what {Deltas.Count} change(s) moved it by";
+            var held = $"its budget of {RuntimeBudget.Text(budget)}, a record of {RuntimeBudget.Text(record.Bytes)} and what {Over(record).Count()} change(s) moved it by";
             if (bytes > budget * (1 + Growth))
                 yield return $"{route} is {RuntimeBudget.Text(bytes)} bytes, past {held}: a change that grows a page's document records "
                     + "it (EQ_UPDATE_DOCUMENT_BUDGET=1), and says what the bytes bought (EQ_DOCUMENT_BOUGHT)";
@@ -86,20 +82,16 @@ internal sealed class DocumentBudget
     }
 
     /// <summary>
-    /// The delta of <paramref name="change"/>: what each document measures over its record and every OTHER change's
-    /// delta, so a change measured again replaces its own. The bytes most routes moved by are said once, and a route
-    /// that moved by something else says its own.
-    /// <para>
-    /// The runtime's delta is measured against the commit the change is measured from (<see cref="ChangeGrowth"/>), and
-    /// this one is not: that commit's documents are its whole SDK and its sample, built and served beside this one's. So
-    /// what grew under the 1% margin with no delta goes to the next change that records, and the budget then says what
-    /// the pages weigh again.
-    /// </para>
+    /// The delta of <paramref name="change"/>: what each document measures over what it weighed in the commit the change is
+    /// measured from (<paramref name="before"/>, <see cref="ServedDocuments.SizesAt"/>), so it holds the change's own bytes and
+    /// none that <c>main</c> moved with no delta, which every open change would have counted again. The bytes most routes moved
+    /// by are said once, and a route that moved by something else says its own. A page the change adds moved by nothing: its
+    /// record is its whole size.
     /// </summary>
-    public ChangeDelta Moved(string change, IReadOnlyDictionary<string, long> measured, string bought)
+    public ChangeDelta Moved(string change, IReadOnlyDictionary<string, long> before, IReadOnlyDictionary<string, long> measured, string bought)
     {
-        var moved = measured.Where(route => Records.ContainsKey(route.Key))
-            .ToDictionary(route => route.Key, route => route.Value - Records[route.Key] - Others(change, route.Key), StringComparer.Ordinal);
+        var moved = measured.Where(route => !Adds(route.Key, before))
+            .ToDictionary(route => route.Key, route => route.Value - before[route.Key], StringComparer.Ordinal);
         var most = moved.Values.GroupBy(bytes => bytes).OrderByDescending(routes => routes.Count())
             .ThenBy(routes => Math.Abs(routes.Key)).Select(routes => routes.Key).FirstOrDefault();
         return new ChangeDelta(change, most, bought,
@@ -107,36 +99,26 @@ internal sealed class DocumentBudget
     }
 
     /// <summary>
-    /// Writes <paramref name="own"/> under <paramref name="root"/>, and never a record that exists. A page the change
-    /// adds gets the record it has not, less what every delta says of it, and a page it removes loses its own: each is
-    /// a file no other change writes.
+    /// Writes <paramref name="own"/> under <paramref name="root"/>, and never a record another change wrote. A page the change
+    /// adds gets the record it has not, its whole size and the deltas that size holds, and a page it removes loses its own:
+    /// each is a file no other change writes.
     /// </summary>
-    public void Write(string root, ChangeDelta own, IReadOnlyDictionary<string, long> measured)
+    public void Write(string root, ChangeDelta own, IReadOnlyDictionary<string, long> before, IReadOnlyDictionary<string, long> measured)
     {
         var folder = Path.Combine(root, RecordFolder);
         Directory.CreateDirectory(folder);
         own.Write(Path.Combine(root, DeltaFolder));
-        foreach (var (route, bytes) in measured.Where(route => !Records.ContainsKey(route.Key)))
-            WriteRecord(Path.Combine(folder, FileOf(route)), route, bytes - Others(own.Change, route) - own.Of(route));
+        var holds = Deltas.Select(delta => delta.Change).Append(own.Change).Distinct().Order(StringComparer.Ordinal).ToList();
+        foreach (var (route, bytes) in measured.Where(route => Adds(route.Key, before)))
+            new DocumentRecord(route, bytes, holds).Write(folder);
         foreach (var gone in Records.Keys.Where(route => !measured.ContainsKey(route)))
-            File.Delete(Path.Combine(folder, FileOf(gone)));
+            File.Delete(Path.Combine(folder, DocumentRecord.FileOf(gone)));
     }
 
-    /// <summary>The file a route's record is kept in: its path with each slash a dash, and <c>root</c> for <c>/</c>.</summary>
-    public static string FileOf(string route) =>
-        (route == "/" ? "root" : route.Trim('/').Replace('/', '-')) + ".json";
+    /// <summary>Whether the change adds the page: the commit it starts from does not serve it, so any record it has is the
+    /// change's own, or it has none.</summary>
+    private bool Adds(string route, IReadOnlyDictionary<string, long> before) => !before.ContainsKey(route) || !Records.ContainsKey(route);
 
-    /// <summary>A record says the bytes of its route and nothing else, so reading it back cannot misplace one.</summary>
-    private static void WriteRecord(string path, string route, long bytes) =>
-        File.WriteAllText(path, new JsonObject { ["route"] = route, ["bytes"] = bytes }
-            .ToJsonString(new JsonSerializerOptions { WriteIndented = true }) + "\n", new UTF8Encoding(false));
-
-    private static (string Route, long Bytes) Read(string path)
-    {
-        using var record = JsonDocument.Parse(File.ReadAllText(path));
-        return (record.RootElement.GetProperty("route").GetString()!, record.RootElement.GetProperty("bytes").GetInt64());
-    }
-
-    private long Others(string change, string route) =>
-        Deltas.Where(delta => delta.Change != change).Sum(delta => delta.Of(route));
+    /// <summary>The deltas that move a page over its record: every one its bytes do not hold already.</summary>
+    private IEnumerable<ChangeDelta> Over(DocumentRecord record) => Deltas.Where(delta => !record.Holds.Contains(delta.Change));
 }

@@ -30,7 +30,9 @@ public class CodeDefinitionsTwinTests
 {
     private sealed record Step(string Op, string? Text, int A, int B);
 
-    private sealed record Session(bool Apple, CodePosition Caret, List<Step> Steps);
+    /// <summary>A person's session, and whether the host draws the go-to field: one in four has none, as a diff's side
+    /// has none (#2640).</summary>
+    private sealed record Session(bool Apple, CodePosition Caret, List<Step> Steps, bool Field);
 
     private const int Shift = (int)KeyModifiers.Shift;
     private const int Command = (int)KeyModifiers.Command;
@@ -282,6 +284,7 @@ public class CodeDefinitionsTwinTests
         var editor = new CodeEditorController(text, CodeLanguages.CSharp);
         editor.Definitions.Providers.Add(new Defining(answers));
         editor.References.Providers.Add(new Referring(answers));
+        editor.GoTo.HasField = session.Field;
         var watched = new Watched();
         editor.OpenRequested += place =>
         {
@@ -336,7 +339,7 @@ public class CodeDefinitionsTwinTests
                     _ => new Step("click", null, l, c),
                 });
             }
-            sessions.Add(new Session(apple, new CodePosition(line, column), steps));
+            sessions.Add(new Session(apple, new CodePosition(line, column), steps, Field: s % 4 != 3));
         }
         return sessions;
     }
@@ -346,6 +349,7 @@ public class CodeDefinitionsTwinTests
         var encoded = JsonSerializer.Serialize(sessions.Select(session => new
         {
             apple = session.Apple,
+            field = session.Field,
             line = session.Caret.Line,
             column = session.Caret.Column,
             steps = session.Steps.Select(step => new object?[] { step.Op, step.Text, step.A, step.B }),
@@ -415,6 +419,7 @@ public class CodeDefinitionsTwinTests
               const editor = new CodeEditorController(text, CodeLanguages.cSharp);
               editor.definitions.providers.push(defining);
               editor.references.providers.push(referring);
+              editor.goTo.hasField = session.field;
               const watched = { opened: 0, last: '-', pointer: new Point(0, 0) };
               // A C# event is a delegate field on the twin, which nothing else here listens to.
               editor.openRequested = (place) => {

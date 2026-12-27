@@ -12,6 +12,8 @@
  * boxed through a type parameter or an interface is the plain number underneath, which a float takes.
  */
 
+import { typeOf } from './protocols';
+
 /** The range of each integer the browser holds as a number. */
 const NUMBERS: Readonly<Record<string, readonly [number, number]>> = {
   'System.SByte': [-128, 127],
@@ -46,6 +48,8 @@ export function holds(value: unknown, type: string): boolean {
       return typeof value === 'string' && value.length === 1;
     case 'System.Boolean':
       return typeof value === 'boolean';
+    case 'System.Decimal':
+      return typeOf(value) === type;
     default:
       return true;
   }
@@ -63,6 +67,8 @@ export function heldType(value: unknown): string {
     case 'number':
       return Number.isInteger(value) ? 'System.Int32' : 'System.Double';
     default: {
+      const said = typeOf(value);
+      if (said !== undefined) return said;
       const name = (value as { constructor?: { name?: string } } | null)?.constructor?.name;
       return name !== undefined && name !== 'Object' ? name : 'System.Object';
     }

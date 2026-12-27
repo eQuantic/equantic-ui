@@ -1054,9 +1054,11 @@ public sealed class CodeEditorController : ICodeSurfaceModel
             case CodeCommand.PreviousTabStop: return !ReadOnly && !TabMovesFocus && Snippet.Previous();
             case CodeCommand.LeaveSnippet: return DroppingAnUnshownList(Snippet.Leave());
             case CodeCommand.GoToLine:
+                if (!GoTo.HasField) return false;
                 GoTo.Open(CodeGoToMode.Line);
                 return true;
             case CodeCommand.GoToSymbol:
+                if (!GoTo.HasField) return false;
                 GoTo.Open(CodeGoToMode.Symbol);
                 return true;
             case CodeCommand.Find:
@@ -1220,6 +1222,7 @@ public sealed class CodeEditorController : ICodeSurfaceModel
         CodeCommand.ReplaceOne or CodeCommand.ReplaceAll => Find.IsReplacing,
         CodeCommand.SelectAllMatches => Find.IsOpen && Find.Matches.Count > 0,
         CodeCommand.Rename => Rename.CanStart,
+        CodeCommand.GoToLine or CodeCommand.GoToSymbol => GoTo.HasField,
         CodeCommand.NavigateBack => JumpList.CanGoBack,
         CodeCommand.NavigateForward => JumpList.CanGoForward,
         CodeCommand.GoToDefinition or CodeCommand.GoToDeclaration or CodeCommand.GoToTypeDefinition

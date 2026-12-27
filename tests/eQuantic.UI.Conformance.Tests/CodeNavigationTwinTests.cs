@@ -32,7 +32,9 @@ public class CodeNavigationTwinTests
     /// <summary>One step: an operation and its arguments, as the program on the web reads them.</summary>
     private sealed record Step(string Op, string? Text, int A, int B);
 
-    private sealed record Session(bool Apple, CodePosition Caret, List<Step> Steps);
+    /// <summary>A person's session, and whether the host draws the go-to field: one in four has none, as a diff's side
+    /// has none (#2640).</summary>
+    private sealed record Session(bool Apple, CodePosition Caret, List<Step> Steps, bool Field);
 
     private const int Shift = (int)KeyModifiers.Shift;
     private const int Command = (int)KeyModifiers.Command;
@@ -205,6 +207,7 @@ public class CodeNavigationTwinTests
     {
         var editor = new CodeEditorController(text, CodeLanguages.CSharp);
         editor.Symbols.Providers.Add(new Outlined(outline));
+        editor.GoTo.HasField = session.Field;
         editor.Selection = new CodeRange(session.Caret);
         editor.View = new Rect(0, 0, 600, 400);
         var convention = session.Apple ? KeyboardConvention.Apple : KeyboardConvention.Standard;
@@ -277,7 +280,7 @@ public class CodeNavigationTwinTests
                     _ => apple ? new Step("key", "_", Shift | Control, 0) : new Step("key", "ArrowRight", Alt, 0),
                 });
             }
-            sessions.Add(new Session(apple, new CodePosition(line, 0), steps));
+            sessions.Add(new Session(apple, new CodePosition(line, 0), steps, Field: s % 4 != 3));
         }
         return sessions;
     }
@@ -288,6 +291,7 @@ public class CodeNavigationTwinTests
         var encoded = JsonSerializer.Serialize(sessions.Select(session => new
         {
             apple = session.Apple,
+            field = session.Field,
             line = session.Caret.Line,
             column = session.Caret.Column,
             steps = session.Steps.Select(step => new object?[] { step.Op, step.Text, step.A, step.B }),
@@ -329,6 +333,7 @@ public class CodeNavigationTwinTests
             for (const session of sessions) {
               const editor = new CodeEditorController(text, CodeLanguages.cSharp);
               editor.symbols.providers.push(provider);
+              editor.goTo.hasField = session.field;
               editor.selection = new CodeRange(new CodePosition(session.line, session.column));
               editor.view = new Rect(0, 0, 600, 400);
               const convention = session.apple ? 'apple' : 'standard';
