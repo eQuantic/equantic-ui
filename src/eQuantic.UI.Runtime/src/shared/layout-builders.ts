@@ -55,9 +55,9 @@ export class LayoutBuilderState implements NodeState {
   observer: ResizeObserver | undefined = undefined;
   private built: Built | null = null;
 
-  /** Whether the builder ran: until it does, its box holds nothing. */
-  get hasBuilt(): boolean {
-    return this.built !== null;
+  /** Whether what the box holds was built for another room than the one it was measured at last, or for none. */
+  get awaitsBuild(): boolean {
+    return this.room === null || !this.built?.room.equals(this.room);
   }
 
   /**
@@ -225,11 +225,13 @@ export function commitLayoutBuilders(): void {
   }
 }
 
-/** Whether a builder inside `within` has not run yet: its box is measured after the pass that wrote it, and the pass after
- * that one builds what goes in. */
+/** Whether a builder inside `within` is still to build: its box is measured after the pass that wrote it, and a pass after
+ * that one builds what goes in when the room is new. */
 const owesABuild = (within: Element): boolean =>
   Array.from(within.querySelectorAll<MeasuredBox>('[data-eq-layout-builder]')).some(
-    (box) => !box.__eqLayoutBuilder?.hasBuilt,
+    (box) =>
+      declared.has(box.getAttribute('data-eq-layout-builder') ?? '') ||
+      (box.__eqLayoutBuilder?.awaitsBuild ?? true),
   );
 
 // A builder's box is measured once the pass is written, and a new room builds the component that holds the builder.

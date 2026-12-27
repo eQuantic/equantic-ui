@@ -14,7 +14,7 @@ import { hydration, nextFrames, open } from '../support/pages';
  */
 // Firefox too: what a move forgets of a scroller is each engine's own (#2853).
 
-type Scene = 'lists' | 'inside' | 'across' | 'opens' | 'asked' | 'nested' | 'placed' | 'ends';
+type Scene = 'lists' | 'inside' | 'across' | 'around' | 'grows' | 'opens' | 'asked' | 'nested' | 'placed' | 'ends';
 
 async function mount(page: Page, scene: Scene, direction: 'ltr' | 'rtl' = 'ltr'): Promise<void> {
   await open(page, '/');
@@ -55,6 +55,20 @@ async function mount(page: Page, scene: Scene, direction: 'ltr' | 'rtl' = 'ltr')
         const layout = new CustomMultiChildLayout(new Alone());
         layout.add(new LayoutId(0, sized(100, height)));
         return view(layout, { offset: 500 });
+      },
+      // A page that scrolls, over an item that scrolls and one that is another with every height: the height is its key.
+      around: (height) => {
+        const item = (key: string, child: any) => Object.assign(new Box(new BoxStyle({ width: SizeValue.fill }), child), { key });
+        const first = item('kept', new ScrollView(sized(100, 4000), 'vertical', { width: SizeValue.fill, height: SizeValue.fixed(150) }));
+        const second = item(`long-${height}`, sized(100, height));
+        const tail = item('tail', sized(100, 20));
+        return view(height === 2400 ? column(first, second, tail) : column(tail, second, first), {});
+      },
+      // A custom layout that grows in the pass that asks for its new end.
+      grows: (height) => {
+        const layout = new CustomMultiChildLayout(new Alone());
+        layout.add(new LayoutId(0, sized(100, height)));
+        return view(layout, { request: Object.assign(new ScrollRequest(height), { offset: height - 200 }) });
       },
       ends: (height) => view(new LayoutBuilder(() => sized(100, height - 2000)), { offset: 500 }),
     };
@@ -157,4 +171,23 @@ test('a view asked past the end of what it holds stands at the end, and does not
   await expect.poll(async () => (await views(page))[0].top).toBe(200);
   await change(page, 4400);
   expect((await views(page))[0].top).toBe(200);
+});
+
+test('a view around a list that replaces most of what it holds stays where it stands (#2853)', async ({ page }) => {
+  await mount(page, 'around');
+  await page.evaluate(() => {
+    const [outer, inner] = document.querySelectorAll('#scene [data-eq-scroll]');
+    inner.scrollTop = 300;
+    outer.scrollTop = 1500;
+  });
+  await nextFrames(page);
+  await change(page, 2600);
+  expect((await views(page)).map((view) => view.top), 'the page, and the item that moved to its end').toEqual([1500, 300]);
+});
+
+test('a view asked to the end of a custom layout that grows in the same pass goes to its new end (#2854)', async ({ page }) => {
+  await mount(page, 'grows');
+  await expect.poll(async () => (await views(page))[0].top).toBe(2200);
+  await change(page, 4400);
+  expect((await views(page))[0].top).toBe(4200);
 });

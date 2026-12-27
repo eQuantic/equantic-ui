@@ -24,6 +24,17 @@ again. A layer that fades out as it leaves SHALL stand where it was scrolled to 
 - **WHEN** three keyed views that scroll sideways are scrolled in a page that reads right to left, and change order
 - **THEN** each stands where it stood
 
+#### Scenario: A page around the list
+
+- **WHEN** a page scrolled to 1500 holds a list that, in one build, replaces an item 2400 high and moves another whose own
+  view is scrolled to 300
+- **THEN** the page stands at 1500 and the view at 300
+
+#### Scenario: A reader who did not wait for the code
+
+- **WHEN** a reader scrolls a view of the server's page before the runtime runs, and the list reorders after
+- **THEN** the view stands where the reader left it
+
 #### Scenario: A dialog scrolled to its foot
 
 - **WHEN** a dialog whose content is scrolled to 320 is closed
@@ -55,6 +66,11 @@ stand at the end, and stay there when more comes.
 
 - **WHEN** the view holds a `CustomMultiChildLayout` that takes the height of its one child, 2400
 - **THEN** the view opens at 500
+
+#### Scenario: A request for the end of what grows with it
+
+- **WHEN** a custom layout grows from 300 to 2400 in the build that asks its view for 2200
+- **THEN** the view stands at 2200
 
 #### Scenario: Everything is there and it is not enough
 

@@ -6,7 +6,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { HtmlNode } from '../core/types';
-import { followScrolls } from './kept-scroll';
+import { followScrolls, giveScrollsBack } from './kept-scroll';
 import { Reconciler } from './reconciler';
 
 const proto = Element.prototype as Element & { moveBefore?: (node: Node, child: Node | null) => void };
@@ -39,6 +39,7 @@ for (const [browser, moves] of [['insertBefore, as Safari has', false], ['a move
     const show = (ids: string) => {
       const next = list(ids);
       reconciler.reconcile(document.body, shown, next);
+      giveScrollsBack();
       shown = next;
     };
 
@@ -94,6 +95,33 @@ for (const [browser, moves] of [['insertBefore, as Safari has', false], ['a move
       expect(at('d-view').scrollTop).toBe(60);
     });
 
+    it('reads where each stands before the first write, and asks nothing until the last is made', () => {
+      scroll('d-view', 0, 240);
+      const heard: string[] = [];
+      const read = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollTop')!;
+      vi.spyOn(at('d-view'), 'scrollTop', 'get').mockImplementation(function (this: Element) {
+        heard.push([...document.body.firstElementChild!.children].map((child) => child.id).join(''));
+        return read.get!.call(this) as number;
+      });
+      const next = list('edac');
+      reconciler.reconcile(document.body, shown, next);
+      expect(heard, 'with b gone and e not there yet, a scroller around the list would be cut').toEqual(['abcd']);
+      giveScrollsBack();
+      expect(heard.slice(1).every((order) => order === 'edac')).toBe(true);
+      vi.restoreAllMocks();
+      expect(at('d-view').scrollTop).toBe(240);
+    });
+
+    it('asks nothing back of a page nothing moved in', () => {
+      scroll('d-view', 0, 240);
+      const to = vi.spyOn(at('d-view'), 'scrollTo');
+      reconciler.reconcile(document.body, shown, list('abcde'));
+      at('d-view').scrollTop = 10;
+      giveScrollsBack();
+      expect(to).not.toHaveBeenCalled();
+      expect(at('d-view').scrollTop).toBe(10);
+    });
+
     it('reads no offset of a list that nothing in was scrolled', () => {
       const read = vi.spyOn(at('d-view'), 'scrollTop', 'get');
       show('dabc');
@@ -116,6 +144,7 @@ describe('a heading written at another level', () => {
       return append.apply(this, nodes);
     });
     reconciler.reconcile(document.body, heading('h1'), heading('h2'));
+    giveScrollsBack();
     vi.restoreAllMocks();
 
     expect(at('title-view').parentElement!.tagName).toBe('H2');
@@ -136,6 +165,7 @@ describe('a layer that leaves', () => {
     const page = (...children: HtmlNode[]): HtmlNode => ({ tag: 'main', attributes: {}, events: {}, children });
     const reconciler = new Reconciler();
     reconciler.reconcile(document.body, null, page(layer));
+    giveScrollsBack();
     scroll('terms-view', 0, 320);
 
     const append = proto.appendChild;
@@ -145,10 +175,48 @@ describe('a layer that leaves', () => {
       return append.call(this, node);
     });
     reconciler.reconcile(document.body, page(layer), page());
+    giveScrollsBack();
     vi.restoreAllMocks();
 
     expect(at('layer').parentElement).toBe(document.body);
     expect(at('terms-view').scrollTop).toBe(320);
     at('layer').remove();
+  });
+});
+
+describe('a write no pass settles', () => {
+  it('leaves nothing for the next one to give back', async () => {
+    document.body.innerHTML = '';
+    followScrolls();
+    const reconciler = new Reconciler();
+    reconciler.reconcile(document.body, null, list('abc'));
+    scroll('c-view', 0, 300);
+    reconciler.reconcile(document.body, list('abc'), list('abcd'));
+    await Promise.resolve();
+    scroll('c-view', 0, 40);
+    reconciler.reconcile(document.body, list('abcd'), list('dcab'));
+    giveScrollsBack();
+    expect(at('c-view').scrollTop).toBe(40);
+  });
+});
+
+describe('the page the server wrote', () => {
+  it('keeps what a reader scrolled before the runtime listened', async () => {
+    vi.resetModules();
+    const fresh = await import('./kept-scroll');
+    const { Reconciler: Fresh } = await import('./reconciler');
+    document.body.innerHTML = '';
+    const reconciler = new Fresh();
+    reconciler.reconcile(document.body, null, list('abc'));
+    at('c-view').scrollTop = 700;
+    fresh.followScrolls();
+    vi.spyOn(proto, 'insertBefore').mockImplementation(function (this: Element, node: Node, child: Node | null) {
+      forget(node);
+      return Node.prototype.insertBefore.call(this, node, child);
+    });
+    reconciler.reconcile(document.body, list('abc'), list('cab'));
+    fresh.giveScrollsBack();
+    vi.restoreAllMocks();
+    expect(at('c-view').scrollTop).toBe(700);
   });
 });

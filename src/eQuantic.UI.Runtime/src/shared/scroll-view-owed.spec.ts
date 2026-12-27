@@ -17,6 +17,8 @@ const nextFrame = () =>
   new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
 
 const VIEWPORT = 200;
+/** How wide every box is given. */
+let across = 300;
 /** How far each scroller is, as the browser would hold it. */
 const offsets = new WeakMap<Element, number>();
 
@@ -30,6 +32,7 @@ function heightOf(element: Element): number {
 const reach = (view: Element) => Math.max(0, heightOf(view) - VIEWPORT);
 
 beforeEach(() => {
+  across = 300;
   document.body.innerHTML = '';
   vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(VIEWPORT);
   vi.spyOn(Element.prototype, 'scrollTop', 'get').mockImplementation(function (this: Element) {
@@ -43,7 +46,7 @@ beforeEach(() => {
     const contained = this.style.getPropertyValue('contain') === 'size';
     const intrinsic = parseFloat(this.style.getPropertyValue('contain-intrinsic-size').split(' ')[1] ?? '0') || 0;
     const height = contained ? intrinsic : heightOf(this);
-    return { width: 300, height, top: 0, left: 0, right: 300, bottom: height, x: 0, y: 0, toJSON: () => ({}) } as DOMRect;
+    return { width: across, height, top: 0, left: 0, right: across, bottom: height, x: 0, y: 0, toJSON: () => ({}) } as DOMRect;
   });
 });
 
@@ -55,7 +58,7 @@ const column = (...children: unknown[]): VisualNodeValue => {
   for (const child of children) made.add(child as never);
   return made as unknown as VisualNodeValue;
 };
-const builder = (build: () => VisualNodeValue) => new LayoutBuilder(build as never) as unknown as VisualNodeValue;
+const builder = (build: (room: BoxConstraints) => VisualNodeValue) => new LayoutBuilder(build as never) as unknown as VisualNodeValue;
 
 /** A page of one scroll view, over what `content` answers at each build. */
 class Page extends StatefulComponent {
@@ -119,6 +122,38 @@ describe('a scroll view over what is not all there yet', () => {
     }, { offset: 500 });
     await nextFrame();
     expect(view().scrollTop).toBe(500);
+  });
+
+  it('goes to the end of a custom layout that grew in the pass that asks for it', async () => {
+    let height = 300;
+    const config: { request?: ScrollRequest } = { request: request(500, 1) };
+    const page = mount(() => {
+      const layout = new CustomMultiChildLayout(new Alone());
+      layout.add(new LayoutId(0, tall(height) as never));
+      return layout as unknown as VisualNodeValue;
+    }, config);
+    await nextFrame();
+    expect(view().scrollTop, 'the end of what it holds').toBe(100);
+    page.change(() => {
+      height = 2400;
+      config.request = request(2200, 2);
+    });
+    await nextFrame();
+    expect(view().scrollTop, 'the end of what it holds now').toBe(2200);
+  });
+
+  it('waits for a builder that builds again for the room of the pass that asks', async () => {
+    const config: { request?: ScrollRequest } = { request: request(500, 1) };
+    // In a narrower room the same words take more lines.
+    const page = mount(() => builder((room) => tall(room.maxWidth < 300 ? 2400 : 300)), config);
+    await nextFrame();
+    expect(view().scrollTop, 'the end of what it holds').toBe(100);
+    page.change(() => {
+      across = 200;
+      config.request = request(2200, 2);
+    });
+    await nextFrame();
+    expect(view().scrollTop, 'the end of what it holds in that room').toBe(2200);
   });
 
   it('stays at the end of content that is all there, and does not follow it when more comes', async () => {

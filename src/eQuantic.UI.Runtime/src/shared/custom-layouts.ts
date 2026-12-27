@@ -46,8 +46,6 @@ export class CustomLayoutState implements NodeState {
   ids: readonly unknown[] = [];
   view: LaidOutBox | null = null;
   observer: ResizeObserver | undefined = undefined;
-  /** Whether the delegate was run on the box, whatever came of it: until then the box has no size of its own. */
-  ran = false;
 
   /** Lays `view` out from now on, letting go of whatever laid it out before, this position or another. */
   measure(view: LaidOutBox): void {
@@ -55,7 +53,6 @@ export class CustomLayoutState implements NodeState {
     if (before && before !== this && before.view === view) before.letGo();
     this.letGo();
     this.view = view;
-    this.ran = false;
     view.__eqCustomLayout = this;
     if (typeof ResizeObserver === 'undefined') return;
     const observer = new ResizeObserver(() => this.layout());
@@ -200,15 +197,15 @@ export function commitCustomLayouts(): void {
     } catch (error) {
       reportUncaught(error);
     }
-    state.ran = true;
   }
 }
 
-/** Whether a custom layout inside `within` was not laid out yet: its children all stand at its origin, and it has the size
- * of none. */
+/** Whether a custom layout inside `within` is still to be laid out for the pass that lowered it: until it is, its box has the
+ * size of the pass before, or none. */
 const owesALayout = (within: Element): boolean =>
-  Array.from(within.querySelectorAll<LaidOutBox>('[data-eq-custom-layout]')).some(
-    (box) => !box.__eqCustomLayout?.ran,
+  declared.size > 0 &&
+  Array.from(within.querySelectorAll('[data-eq-custom-layout]')).some((box) =>
+    declared.has(box.getAttribute('data-eq-custom-layout') ?? ''),
   );
 
 // A custom layout's children are placed once the pass is written, by the app's delegate.

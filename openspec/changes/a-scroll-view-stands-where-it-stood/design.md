@@ -22,13 +22,18 @@ from what the runtime knows, never from a size.
 - **The scrollers are known by their scroll events.** One listener on the document, captured since a scroll event does not
   bubble, notes each element that was scrolled. The other way is to look for scrollers in what is about to move, which
   reads an offset of every element in it, or a computed style, and lays the page out for a list nobody scrolled. A scroll
-  the runtime makes is noted at once, because its event comes a frame later.
-- **The offsets are read once before the first element moves and written once after the last.** Interleaved with the moves,
-  each read would lay out what the move before it dirtied.
+  the runtime makes is noted at once, because its event comes a frame later. What a reader scrolled of the server's page
+  before the runtime listened is looked for once, as it starts to.
+- **The offsets are read before the first write of a pass and given back after the last.** Reading an offset lays the page
+  out as it is at that moment. In the middle of a write the items that leave are gone and the ones that come are not there
+  yet, so the browser cuts every scroller around the list to what it holds then, for good: a page at 1500 went to its start
+  in Chromium and Firefox when its list replaced most of its items. The page is written whole in one turn, so the first
+  patch reads, the rest find it read, and what is given back is asked once, first of what follows the write: before the
+  focus, which may scroll to its control, and before a scroll view goes where the pass asks it to.
 - **What is kept is the browser's own number**, `scrollLeft` and `scrollTop`, negative where the page reads right to left:
   the element is the same before and after, and so is its direction.
-- **The parent of what moves is left out.** It does not move, and where it stands is the browser's own business as its
-  content changes order.
+- **Nothing is given back in a page nothing moved in.** Content that shrank under a scroller cut it, and that is where it
+  stands.
 - **Both ways of moving are covered by the same code**, `moveBefore` included: Firefox has it and forgets. A write that finds
   the offset already there is not made, so Chromium pays the reads alone, and only for a list something in was scrolled.
 
@@ -39,8 +44,10 @@ say `scroll-behavior: smooth`, and the view would glide back from its start.
 ## What a view is owed
 
 `ScrollViewportState` keeps the offset it was asked for while two things hold: the browser stopped the view short of it, and
-a surface inside the view is still to be drawn. Each surface answers the second itself (`Surface.owes`): a builder that has
-not run, a custom layout whose delegate has not. A page that loads neither module asks the document nothing.
+a surface inside the view is still to be drawn. Each surface answers the second itself (`Surface.owes`): a builder whose box
+is still to be measured, or was built for another room, and a custom layout whose delegate is still to run for the pass that
+lowered it. Its first pass is not special: one that grows in the pass that asks for its new end has the size of the pass
+before until then. A page that loads neither module asks the document nothing.
 
 It is asked for again after the surfaces of every pass settle, which covers a builder inside a builder with no count of how
 many passes that takes. It ends when the view stands where it was asked to, when nothing in it is left to draw, or when the
