@@ -25,7 +25,7 @@ import { LAYOUT_BOX, STATE_SLOT } from '../layout-box';
 import { positionOf } from '../node-states';
 import { reachedInto } from '../lowered-records';
 import type { LoweringContext, LoweringStrategy } from './registry';
-import { SIMULATED_FOCUSED, SIMULATED_HOVERED, SIMULATED_PRESSED, appendAtomic, appendDiff, appendEntries, applyDiff, asSize, atomicAttrs, borderSlotEntry, changesType, chordId, comboboxOf, cssCursor, diffEntries, drawsBorder, edge, element, isZeroRadii, laidOver, lentControlOf, motionTransition, outlineColorTransition, prependClass, px, radiusValue, rigid, shadowList, shift, sizeTransition, sizeValue, solidColor, stateFills, textControlOf, transformValue, transitionValue, typeEntries, typeTransition, type StyleEntries } from './styles';
+import { SIMULATED_FOCUSED, SIMULATED_HOVERED, SIMULATED_PRESSED, appendAtomic, appendDiff, appendEntries, applyDiff, asSize, atomicAttrs, backgroundEntries, borderSlotEntry, changesType, chordId, comboboxOf, cssCursor, diffEntries, drawsBorder, edge, element, isZeroRadii, laidOver, lentControlOf, motionTransition, outlineColorTransition, paddingEntries, prependClass, px, radiusValue, rigid, shadowList, shift, sizeTransition, sizeValue, solidColor, stateFills, textControlOf, transformValue, transitionValue, typeEntries, typeTransition, type StyleEntries } from './styles';
 import { buildsItsOwnNode, carryKey, decorate, frameOf, liveInEnclosingArms, lowerNode, pathScope, showLayer, walkState, type PlaceRule } from './walk';
 
 /** The C# `Anchored.MotionLiftDp` twin — the open/close nudge toward the anchor. */
