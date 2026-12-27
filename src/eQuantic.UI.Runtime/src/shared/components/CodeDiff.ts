@@ -207,7 +207,7 @@ export class CodeDiff extends StatefulComponent {
             let $n0: CodeEditorController; 
             this._original = ($n0 = new CodeEditorController(undefined, language), $n0.readOnly = true, $n0.document = source.original, $n0);
             let $n1: CodeEditorController; 
-            this._modified = ($n1 = new CodeEditorController(undefined, language), $n1.readOnly = true, $n1.document = source.modified, $n1);
+            this._modified = this.drawn(($n1 = new CodeEditorController(undefined, language), $n1.readOnly = true, $n1.document = source.modified, $n1));
             this._openedPatch = patch;
             this._source = source;
             this._comparedOriginal = null;
@@ -225,7 +225,7 @@ export class CodeDiff extends StatefulComponent {
             opened = true;
         }
         if (this._modified == null || !(this._openedPatch == null) || !this.editable && this.modified !== this._openedModified) {
-            this._modified = new CodeEditorController(this.modified, language);
+            this._modified = this.drawn(new CodeEditorController(this.modified, language));
             this._openedModified = this.modified;
             this._toldDocument = this._modified.document;
             opened = true;
@@ -233,6 +233,11 @@ export class CodeDiff extends StatefulComponent {
         this._openedPatch = null;
         this._modified.readOnly = !this.editable;
         if (opened) this.startAtTheFirstChange(this.sourceOf());
+    }
+
+    drawn(editor: CodeEditorController) {
+        editor.goTo.changed = $eq.delegates.combine(editor.goTo.changed, () => this.setState(() => {}));
+        return editor;
     }
 
     sourceOf() {

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { sortedDictionary, sortedList, sortedSet } from './sorted';
 import { dictionary, pair } from './dictionary';
-import { hashSetOf } from './hash-set';
+import { hashSet, hashSetOf } from './hash-set';
 import {
   Queue,
   queue,
@@ -282,6 +282,23 @@ describe("a list face's indexer, as the list behind the face answers it", () => 
     expect(count(new Set([1, 2]))).toBe(2);
   });
 
+  // The count of a twin is the app's getter, which .NET runs once for one `xs.Count` (#3058).
+  it("reads a twin's count once", () => {
+    const reads: string[] = [];
+    const twin = {
+      get count() {
+        reads.push('count');
+        return 2;
+      },
+      get size() {
+        reads.push('size');
+        return 7;
+      },
+    };
+    expect(count(twin)).toBe(2);
+    expect(reads).toEqual(['count']);
+  });
+
   // A read or a call through null throws .NET's NullReferenceException in its words: the count of null
   // was none, 0 where `xs.Count` throws, and the others threw JavaScript's own TypeError. A
   // null-conditional and a pattern test the receiver before they reach any of them.
@@ -436,6 +453,47 @@ describe("the members .NET's queue, stack and linked list have beyond the basics
     const copied = { ...counted, copyTo() {} };
     expect([queue(counted).capacity, stack(counted).capacity]).toEqual([4, 4]);
     expect([queue(copied).capacity, stack(copied).capacity]).toEqual([3, 3]);
+  });
+
+  // .NET runs the app's getter once for a copy sized by it, never for a sequence it walks, and reads no other
+  // member that happens to be a number (#3058).
+  it('reads a count once, and only off a collection .NET asks it of', () => {
+    const reads: string[] = [];
+    class Counted {
+      get count() {
+        reads.push('count');
+        return 3;
+      }
+      get size() {
+        reads.push('size');
+        return 100;
+      }
+      *[Symbol.iterator]() {
+        yield* [1, 2, 3];
+      }
+    }
+    class Copied extends Counted {
+      copyTo() {}
+    }
+    const asked = (build: (source: Counted) => unknown, source: Counted) => {
+      reads.length = 0;
+      build(source);
+      return reads.join();
+    };
+    const builds = [queue<number>, stack<number>, (source: Counted) => hashSet<number>(false, source)];
+    expect(builds.map((build) => asked(build, new Copied()))).toEqual(['count', 'count', 'count']);
+    expect(builds.map((build) => asked(build, new Counted()))).toEqual(['', '', '']);
+    expect(queue(new Copied()).capacity).toBe(3);
+    expect(queue(new Counted()).capacity).toBe(4);
+    class Empty extends Copied {
+      override get count() {
+        reads.push('count');
+        return 0;
+      }
+      override *[Symbol.iterator]() {}
+    }
+    expect(builds.map((build) => asked(build, new Empty()))).toEqual(['count', 'count', 'count']);
+    expect(queue(new Empty()).capacity).toBe(0);
   });
 
   it('links a node of its own after, before and at the ends, and lets go of one it removes', () => {
