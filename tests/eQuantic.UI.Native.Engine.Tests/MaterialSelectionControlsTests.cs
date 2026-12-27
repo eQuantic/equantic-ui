@@ -93,11 +93,11 @@ public class MaterialSelectionControlsTests
     public void ACheckboxCheckedAndInError_IsFilledWithTheErrorColour()
     {
         Sized(Draw(new Checkbox(true, () => { })), 18, 18).Paint.Color.Should().Be(Primary);
-        Sized(Draw(new Checkbox(true, () => { }) { Error = true }), 18, 18).Paint.Color.Should().Be(Error);
-        Sized(Draw(new Checkbox(false, () => { }) { Indeterminate = true, Error = true }), 18, 18).Paint.Color
+        Sized(Draw(new Checkbox(true, () => { }, error: true)), 18, 18).Paint.Color.Should().Be(Error);
+        Sized(Draw(new Checkbox(false, () => { }, indeterminate: true, error: true)), 18, 18).Paint.Color
             .Should().Be(Error);
 
-        var unchecked_ = Draw(new Checkbox(false, () => { }) { Error = true });
+        var unchecked_ = Draw(new Checkbox(false, () => { }, error: true));
         Fills(unchecked_).Should().BeEmpty("an unchecked box in error is outlined alone");
         unchecked_.Single(c => c.Kind == DrawCommandKind.Border).Paint.Color.Should().Be(Error);
     }
@@ -121,7 +121,7 @@ public class MaterialSelectionControlsTests
     [Fact]
     public void ADisabledCheckbox_UnderAPointer_ShowsNoStateLayer()
     {
-        var drawn = Draw(As(SimulatedState.Hovered, new Checkbox(true, () => { }) { Disabled = true }));
+        var drawn = Draw(As(SimulatedState.Hovered, new Checkbox(true, () => { }, disabled: true)));
 
         Fills(drawn).Should().NotContain(c => c.Shape.Rect.Width == 40);
     }
