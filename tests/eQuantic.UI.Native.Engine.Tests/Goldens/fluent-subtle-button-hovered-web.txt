@@ -5,7 +5,7 @@
 <div class="eq-box eq-1f4qmjp eq-1o1uad7 eq-1vzw3dm eq-bo3n4y eq-cl6mtg eq-kk1wl5 eq-xhcqoy eq-1u5fcab eq-ux2jz3">
 <div class="eq-box eq-18mx06j eq-19dgm5h eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu">
 <div class="eq-box eq-fi7rjg eq-a0chzp">
-<svg class="eq-16x7aca eq-96qelu eq-i95eb9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-ink eq-16x7aca eq-96qelu eq-i95eb9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="M4 4h16v16H4z">
 </path>
 </svg>

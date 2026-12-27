@@ -23,7 +23,6 @@ export class FormInput extends StatelessComponent {
 
     constructor(form?: any, name?: any, title: any = null, placeholder: any = null, helper: any = null, leading: any = null, size: any = null, kind: any = 'text', prefix: any = null, suffix: any = null, style: any = null, semanticLabel: any = null, formatter: any = null, props?: any) {
         super();
-        if (this.size === undefined) this.size = 'small';
         if (this.kind === undefined) this.kind = 'text';
         if (this.obscure === undefined) this.obscure = false;
         if (this.autofocus === undefined) this.autofocus = false;
