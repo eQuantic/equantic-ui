@@ -449,6 +449,10 @@ public class TableViewportTests
 
         host.PressDown(300, 300, kind: PointerKind.Touch, pointer: 12);
         host.PressDown(500, 300, kind: PointerKind.Touch, pointer: 13);
+        host.PressUp(500, 300, PointerKind.Touch, pointer: 13);
+        tally.Pressed.Should().Be(1, "the second finger tapped its cell");
+
+        host.PressDown(500, 300, kind: PointerKind.Touch, pointer: 13);
         host.PointerMove(500, 200, PointerKind.Touch, pointer: 13);
         Region(host).Viewport.Scroll.Offset.Down.Should().Be(0, "the second finger pans nothing");
         host.PointerMove(300, 240, PointerKind.Touch, pointer: 12);
