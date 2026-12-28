@@ -33,7 +33,6 @@ public enum GallerySection
     Layout = 17,
     FieldGuide = 18,
     SpecimenWall = 19,
-    TrailLog = 20,
 }
 
 /// <summary>
@@ -74,7 +73,6 @@ public static partial class Gallery
         GallerySection.Layout => "Custom layout",
         GallerySection.FieldGuide => "Field guide",
         GallerySection.SpecimenWall => "Specimen wall",
-        GallerySection.TrailLog => "Trail log",
         _ => "Device",
     };
 
@@ -89,8 +87,7 @@ public static partial class Gallery
             or GallerySection.Board or GallerySection.Week => "Data display",
         GallerySection.Navigation => "Navigation",
         GallerySection.Feedback or GallerySection.Overlays => "Feedback",
-        GallerySection.Layout or GallerySection.FieldGuide or GallerySection.SpecimenWall
-            or GallerySection.TrailLog => "Layout",
+        GallerySection.Layout or GallerySection.FieldGuide or GallerySection.SpecimenWall => "Layout",
         _ => "Device",   // Language belongs here too: what the MACHINE says, taken as a service.
     };
 
@@ -142,8 +139,6 @@ public static partial class Gallery
             "A bar that collapses into a pinned toolbar and sections whose headers pin under it: one file, the web's /field-guide too.",
         GallerySection.SpecimenWall =>
             "A list and then a wall of six hundred plates that builds only the rows in view, its columns counted from a maximum width: one file, the web's /specimen-wall too.",
-        GallerySection.TrailLog =>
-            "A note between two lists, measured where it stands: open it and the list after it makes room, one file, the web's /trail-log too.",
         _ => "What the DEVICE can do, taken through a constructor like any other dependency.",
     };
 
@@ -168,7 +163,6 @@ public static partial class Gallery
         GallerySection.Layout => Icons.Table,
         GallerySection.FieldGuide => Icons.Menu,
         GallerySection.SpecimenWall => Icons.Table,
-        GallerySection.TrailLog => Icons.Menu,
         _ => Icons.Person,
     };
 
@@ -194,7 +188,6 @@ public static partial class Gallery
         GallerySection.Layout => 2,
         GallerySection.FieldGuide => 2,
         GallerySection.SpecimenWall => 2,
-        GallerySection.TrailLog => 2,
         _ => 6,
     };
 
@@ -221,7 +214,6 @@ public static partial class Gallery
         GallerySection.Layout => CustomLayouts(theme),
         GallerySection.FieldGuide => FieldGuideSection(theme),
         GallerySection.SpecimenWall => SpecimenWallSection(theme),
-        GallerySection.TrailLog => TrailLogSection(theme),
         _ => Device(theme, state, mutate),
     };
 

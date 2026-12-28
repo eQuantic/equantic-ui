@@ -15,7 +15,8 @@ namespace eQuantic.UI.Primitives;
 /// </summary>
 public enum PointerKind : byte
 {
-    /// <summary>A tracked pointer (mouse, trackpad): moving it hovers.</summary>
+    /// <summary>A tracked pointer: moving it hovers. One finger on a trackpad is one too, since it moves the same
+    /// cursor.</summary>
     Mouse = 0,
 
     /// <summary>A finger: it presses, drags and pans, and never hovers.</summary>
@@ -23,4 +24,8 @@ public enum PointerKind : byte
 
     /// <summary>A pen or a stylus: it presses and drags like a finger.</summary>
     Stylus = 2,
+
+    /// <summary>Two fingers on a trackpad (#1662), which scroll, scale and turn what the cursor is over: the kind of a
+    /// trackpad's gesture and of its scroll, and never of a press or a hover.</summary>
+    Trackpad = 3,
 }
