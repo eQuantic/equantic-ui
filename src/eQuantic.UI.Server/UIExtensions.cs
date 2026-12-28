@@ -424,7 +424,7 @@ public static class UIExtensions
     /// handler is the GET's, and the server writes no body for a HEAD.
     /// </summary>
     private static IEndpointConventionBuilder MapGetAndHead(this IEndpointRouteBuilder endpoints, string pattern, RequestDelegate handler) =>
-        endpoints.MapMethods(pattern, [HttpMethods.Get, HttpMethods.Head], handler);
+        endpoints.MapMethods(pattern, [HttpMethods.Get, HttpMethods.Head], handler).RunInTheServedCulture();
 
     /// <summary>
     /// The endpoints one page route answers at: itself, and — when the app declared language
@@ -521,7 +521,8 @@ public static class UIExtensions
         endpoints.MapGetAndHead("/_equantic/culture/{name}.json", async context =>
         {
             var name = (string?)context.GetRouteValue("name");
-            var document = string.IsNullOrEmpty(name) ? null : CultureBridge.FormatDocument(name);
+            var account = context.RequestServices.GetRequiredService<UIOptions>().ServerAccountFormats;
+            var document = string.IsNullOrEmpty(name) ? null : CultureBridge.FormatDocument(name, account);
             if (document is null)
             {
                 context.Response.StatusCode = 404;
@@ -784,7 +785,7 @@ public static class UIExtensions
         // its constructor, or holds what only an asynchronous scope can dispose, is built only inside a request. One that
         // cannot be built answers the action a JSON 500, and in Development builder.Build() has already refused it.
         var actions = ActivatorUtilities.CreateInstance<ServerActionsEndpoint>(endpoints.ServiceProvider);
-        endpoints.MapPost(ServerActionsEndpoint.Path, actions.HandleAsync).AllowAnonymous();
+        endpoints.MapPost(ServerActionsEndpoint.Path, actions.HandleAsync).AllowAnonymous().RunInTheServedCulture();
 
         // Apply package endpoint configurations
         foreach (var configuration in options.EndpointConfigurations)
@@ -804,7 +805,7 @@ public static class UIExtensions
             // content; absent one, the shell boots and the runtime paints its styled default.
             context.Response.StatusCode = 404;
             await ServeAppShell(context, null, null);
-        });
+        }).RunInTheServedCulture();
 
         return endpoints;
     }
