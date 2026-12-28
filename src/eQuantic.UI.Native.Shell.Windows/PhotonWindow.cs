@@ -100,6 +100,9 @@ public sealed unsafe class PhotonWindow : PointerHold.ISystem
 
     /// <summary>The pointer a drag holds while the host says so (#1664), the window being its system.</summary>
     private readonly PointerHold _hold;
+
+    /// <summary>The finger or the pen on the window (#3261).</summary>
+    private readonly FingerAndPen _touch = new();
     private bool _swallowChar;
     private char _highSurrogate;
     private int _clickCount;
@@ -464,6 +467,28 @@ public sealed unsafe class PhotonWindow : PointerHold.ISystem
         if (_host is null) return;
         _host.ModifiersChanged(WindowsKeys.Modifiers());
         Present(IntPtr.Zero);
+    }
+
+    /// <summary>What a pointer message's pointer is: a finger, a pen, or null for one Windows makes the mouse's messages
+    /// of (a touchpad's).</summary>
+    private static PointerKind? KindOf(nuint wParam) =>
+        !GetPointerType((uint)LoWord(wParam), out var type) ? null
+        : type == PT_TOUCH ? PointerKind.Touch
+        : type == PT_PEN ? PointerKind.Stylus
+        : null;
+
+    /// <summary>Which press in a row this one is, at client point (<paramref name="x"/>, <paramref name="y"/>): the next
+    /// of the last one's when it lands <paramref name="within"/> dp of it, in the time the person set for a double
+    /// click.</summary>
+    private int CountClick(int x, int y, float within)
+    {
+        var time = (uint)Environment.TickCount;
+        var near = Math.Abs(x - _lastClickX) <= within * _scale && Math.Abs(y - _lastClickY) <= within * _scale;
+        _clickCount = near && time - _lastClickTime <= GetDoubleClickTime() ? _clickCount + 1 : 1;
+        _lastClickTime = time;
+        _lastClickX = x;
+        _lastClickY = y;
+        return _clickCount;
     }
 
     /// <summary>
@@ -903,6 +928,41 @@ public sealed unsafe class PhotonWindow : PointerHold.ISystem
                 return 1;
             }
 
+            // A finger or a pen, as what it is (#3261). Read here, none of these becomes a mouse's message.
+            case WM_POINTERDOWN or WM_POINTERUPDATE or WM_POINTERUP or WM_POINTERLEAVE
+                when _host is not null && KindOf(wParam) is { } kind:
+            {
+                var at = new POINT { X = LoWord(lParam), Y = HiWord(lParam) };
+                ScreenToClient(hwnd, &at);
+                var (x, y) = (at.X, at.Y);
+                var contact = new FingerAndPen.Contact((uint)LoWord(wParam), kind, (uint)(wParam >> 16) & 0xFFFF,
+                    x / _scale, y / _scale, WindowsKeys.Modifiers());
+                switch (message)
+                {
+                    // A fingertip lands less exactly than a mouse: two taps are one double tap within a press's slop.
+                    case WM_POINTERDOWN:
+                        _touch.Down(_host, contact, () => CountClick(x, y, Touch.PressCancelSlop), _pressHeld);
+                        break;
+                    case WM_POINTERUPDATE: _touch.Move(_host, contact); break;
+                    case WM_POINTERUP: _touch.Up(_host, contact); break;
+                    default: _touch.Leave(_host, contact); break;
+                }
+                return 0;
+            }
+
+            // Another window took the finger or the pen, or a system dialog ended the mode the window was in. Which
+            // pointer it was is asked of the id alone: Windows may no longer know what device it is.
+            case WM_POINTERCAPTURECHANGED or WM_CANCELMODE when _touch.Owns && _host is not null:
+                if (message == WM_CANCELMODE) _touch.TakenAny(_host);
+                else _touch.Taken(_host, (uint)LoWord(wParam));
+                _paintRequested = true;
+                return message == WM_CANCELMODE ? DefWindowProcW(hwnd, message, wParam, lParam) : 0;
+
+            // The window is a finger's or a pen's until it lifts, and the mouse is not heard meanwhile: the host follows
+            // one pointer, and would jump between the two.
+            case WM_MOUSEMOVE or WM_LBUTTONDOWN or WM_LBUTTONUP when _touch.Owns:
+                return 0;
+
             case WM_MOUSEMOVE when _host is not null:
             {
                 if (!_trackingLeave)
@@ -935,13 +995,7 @@ public sealed unsafe class PhotonWindow : PointerHold.ISystem
                 SetCapture(hwnd);
                 _pressHeld = true;
                 var (x, y) = PointOf(lParam);
-                var time = (uint)Environment.TickCount;
-                var near = Math.Abs(x - _lastClickX) <= 4 * _scale && Math.Abs(y - _lastClickY) <= 4 * _scale;
-                _clickCount = near && time - _lastClickTime <= GetDoubleClickTime() ? _clickCount + 1 : 1;
-                _lastClickTime = time;
-                _lastClickX = x;
-                _lastClickY = y;
-                _host.PressDown(x / _scale, y / _scale, _clickCount, WindowsKeys.Modifiers());
+                _host.PressDown(x / _scale, y / _scale, CountClick(x, y, within: 4), WindowsKeys.Modifiers());
                 SyncHold(x, y);
                 return 0;
             }

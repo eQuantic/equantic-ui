@@ -1,0 +1,112 @@
+using eQuantic.UI.Native.Components;
+using eQuantic.UI.Primitives;
+
+namespace eQuantic.UI.Native.Shell.Windows;
+
+/// <summary>
+/// The finger or the pen on a window (#3261), told to the host as what it is. Windows sends each as <c>WM_POINTER…</c>
+/// messages, and turns the ones a window leaves unread into a mouse's: a tap whose press arrives after the lift, a
+/// finger held still as a right click, and a hover the finger leaves behind. The host has a finger's rules and a pen's
+/// already, the phones' shells use them, so this only says which pointer did what.
+/// <para>
+/// One pointer owns the window at a time, as on the phones: the first to touch, until it lifts or Windows takes it
+/// away. A second finger, and a finger that lands while the mouse's button is held, are heard by nobody, since the host
+/// follows one pointer and would jump between two.
+/// </para>
+/// </summary>
+internal sealed class FingerAndPen
+{
+    /// <summary>The pointer touches the surface (<c>POINTER_MESSAGE_FLAG_INCONTACT</c>).</summary>
+    internal const uint InContact = 0x0004;
+
+    /// <summary>A pen's barrel button is held (<c>POINTER_MESSAGE_FLAG_SECONDBUTTON</c>).</summary>
+    internal const uint SecondButton = 0x0020;
+
+    /// <summary>The first pointer of its kind to touch (<c>POINTER_MESSAGE_FLAG_PRIMARY</c>): while it does, no other of
+    /// its kind was touching before it.</summary>
+    internal const uint Primary = 0x2000;
+
+    /// <summary>Windows took the pointer away, a palm it rejected for one (<c>POINTER_MESSAGE_FLAG_CANCELED</c>).</summary>
+    internal const uint Canceled = 0x8000;
+
+    /// <summary>One message of a pointer: which one, what it is, the flags the message carries, where it is in dp of the
+    /// window's content, and the keys held.</summary>
+    internal readonly record struct Contact(
+        uint Id, PointerKind Kind, uint Flags, float X, float Y, KeyModifiers Modifiers = KeyModifiers.None);
+
+    private uint? _owner;
+    private PointerKind _kind;
+
+    /// <summary>The owner went down with the pen's barrel button held: the gesture asks for a menu at its lift, and
+    /// presses nothing, as a mouse's right button does.</summary>
+    private bool _asksForMenu;
+
+    /// <summary>Whether a finger or a pen owns the window now: what the mouse does meanwhile is not heard.</summary>
+    public bool Owns => _owner is not null;
+
+    /// <summary>A pointer touched the surface. <paramref name="mouseHeld"/> says the mouse's button is down, and the
+    /// window is the mouse's until it lifts. <paramref name="clickCount"/> is asked only of the pointer that takes the
+    /// window, so a second finger is never the second tap of a double one.
+    /// <para>
+    /// A first finger that lands while another is thought to own the window says that one is gone, its lift lost to
+    /// another desktop: it ends as a cancel, or the window would answer no pointer again.
+    /// </para>
+    /// </summary>
+    public void Down(PhotonHost host, in Contact contact, Func<int> clickCount, bool mouseHeld)
+    {
+        if (contact.Kind == _kind && (contact.Flags & Primary) != 0) TakenAny(host);
+        if (_owner is not null || mouseHeld) return;
+        _owner = contact.Id;
+        _kind = contact.Kind;
+        _asksForMenu = (contact.Flags & SecondButton) != 0;
+        if (!_asksForMenu)
+            host.PressDown(contact.X, contact.Y, clickCount(), contact.Modifiers, contact.Kind);
+    }
+
+    /// <summary>A pointer moved: the owner's press follows it, and a pen over the surface hovers. A finger is never over
+    /// the surface without touching it.</summary>
+    public void Move(PhotonHost host, in Contact contact)
+    {
+        var follows = _owner == contact.Id && !_asksForMenu;
+        var hovers = _owner is null && contact.Kind == PointerKind.Stylus && (contact.Flags & InContact) == 0;
+        if (follows || hovers) host.PointerMove(contact.X, contact.Y, contact.Kind, contact.Modifiers);
+    }
+
+    /// <summary>A pointer left the surface: the owner's press ends there, its menu is asked for there, or, when Windows
+    /// took it away, nothing it was doing lands.</summary>
+    public void Up(PhotonHost host, in Contact contact)
+    {
+        if (_owner != contact.Id) return;
+        if ((contact.Flags & Canceled) != 0)
+        {
+            Taken(host, contact.Id);
+            return;
+        }
+        _owner = null;
+        if (_asksForMenu) host.ContextRequest(contact.X, contact.Y, contact.Kind, modifiers: contact.Modifiers);
+        else host.PressUp(contact.X, contact.Y, contact.Kind);
+    }
+
+    /// <summary>A pointer went out of the digitizer's range, or off the window: a pen's hover ends. A finger left none,
+    /// and an owner is still followed.</summary>
+    public void Leave(PhotonHost host, in Contact contact)
+    {
+        if (_owner is null && contact.Kind == PointerKind.Stylus) host.PointerLeave();
+    }
+
+    /// <summary>Another window took the pointer <paramref name="id"/>, or the system did: when it is the owner, its press
+    /// is a cancel.</summary>
+    public void Taken(PhotonHost host, uint id)
+    {
+        if (_owner == id) TakenAny(host);
+    }
+
+    /// <summary>The system ended the mode the window was in, whichever pointer it follows: the owner's press is a
+    /// cancel.</summary>
+    public void TakenAny(PhotonHost host)
+    {
+        if (_owner is null) return;
+        _owner = null;
+        if (!_asksForMenu) host.PointerCancel(_kind);
+    }
+}

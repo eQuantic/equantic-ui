@@ -89,11 +89,24 @@ internal static unsafe partial class Win32
     public const uint WM_MOUSEHWHEEL = 0x020E;
     public const uint WM_ENTERSIZEMOVE = 0x0231;
     public const uint WM_EXITSIZEMOVE = 0x0232;
+    /// <summary>A finger or a pen moved, touching the surface or over it: the pointer's id and flags in the wParam,
+    /// where it is ON THE SCREEN in the lParam, as in each message of its kind.</summary>
+    public const uint WM_POINTERUPDATE = 0x0245;
+    public const uint WM_POINTERDOWN = 0x0246;
+    public const uint WM_POINTERUP = 0x0247;
+    /// <summary>The pointer left the window, or the digitizer's range.</summary>
+    public const uint WM_POINTERLEAVE = 0x024A;
+    /// <summary>The window lost a pointer it was following: to another window, or to the system.</summary>
+    public const uint WM_POINTERCAPTURECHANGED = 0x024C;
     public const uint WM_MOUSELEAVE = 0x02A3;
     public const uint WM_DPICHANGED = 0x02E0;
     public const uint WM_THEMECHANGED = 0x031A;
     /// <summary>The first message number Windows leaves to an application's own use.</summary>
     public const uint WM_APP = 0x8000;
+
+    /// <summary>A pointer that is a finger, and one that is a pen (<c>POINTER_INPUT_TYPE</c>).</summary>
+    public const uint PT_TOUCH = 2;
+    public const uint PT_PEN = 3;
 
     public const nuint SC_MINIMIZE = 0xF020;
     public const nuint SC_MAXIMIZE = 0xF030;
@@ -559,6 +572,11 @@ internal static unsafe partial class Win32
     [LibraryImport(User32)]
     [return: MarshalAs(UnmanagedType.Bool)]
     public static partial bool SetCursorPos(int x, int y);
+
+    /// <summary>What device the pointer <paramref name="id"/> is, a <c>PT_</c> value.</summary>
+    [LibraryImport(User32)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool GetPointerType(uint id, out uint type);
 
     [LibraryImport(User32)]
     [return: MarshalAs(UnmanagedType.Bool)]
