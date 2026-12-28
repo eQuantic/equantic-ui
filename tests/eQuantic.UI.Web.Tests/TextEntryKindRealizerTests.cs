@@ -170,6 +170,17 @@ public class TextEntryKindRealizerTests
         area.Attributes.Should().NotContainKeys("inputmode", "spellcheck");
     }
 
+    /// <summary>A field stays as it is built again, and asks for what it is given now.</summary>
+    [Fact]
+    public void ATextInput_BuiltAgain_AsksForWhatItIsGivenNow()
+    {
+        var kept = new TextInput("", _ => { }, "Password", obscure: true, autofill: Autofill.CurrentPassword);
+
+        kept.AdoptConfig(new TextInput("", _ => { }, "Password", obscure: true, autofill: Autofill.NewPassword));
+
+        kept.Autofill.Should().Be(Autofill.NewPassword);
+    }
+
     [Fact]
     public void ATextInput_AndAFormInput_HandTheirAutofillToTheEntry()
     {
