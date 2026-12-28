@@ -87,3 +87,20 @@ spelling stay the kind's. The server's lowering and the browser's SHALL be the s
 
 - **WHEN** an entry of three lines names `StreetAddress`
 - **THEN** its `<textarea>` says `autocomplete="street-address"`, and no `inputmode`
+
+### Requirement: The line being edited is drawn whole on Photon
+
+While an entry of one line holds the caret, the realizer SHALL ask the platform's text service for its text with no width to
+wrap at, `float.PositiveInfinity`, the contract's own word for it, and the field SHALL be a window onto it that follows the
+caret. The text SHALL never be cut with an ellipsis while it is edited, on any target and any processor. An entry at rest SHALL
+be cut at its own width.
+
+#### Scenario: Typing on an x64 Android
+
+- **WHEN** a person types `ada` in a field on an emulator whose processor is an x64
+- **THEN** the field draws `ada`, as it does on an ARM one
+
+#### Scenario: The same field at rest
+
+- **WHEN** the keyboard leaves a field whose text is wider than its box
+- **THEN** the text is cut at the box's width

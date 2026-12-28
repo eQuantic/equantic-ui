@@ -173,7 +173,13 @@ The element tree that persists between builds, and what lets a build skip a subt
 - Flutter: [`editable_text.dart`](https://github.com/flutter/flutter/blob/master/packages/flutter/lib/src/widgets/editable_text.dart),
   [`editable.dart`](https://github.com/flutter/flutter/blob/master/packages/flutter/lib/src/rendering/editable.dart),
   [`text_input.dart`](https://github.com/flutter/flutter/blob/master/packages/flutter/lib/src/services/text_input.dart),
-  [`autofill.dart`](https://github.com/flutter/flutter/blob/master/packages/flutter/lib/src/widgets/autofill.dart).
+  [`autofill.dart`](https://github.com/flutter/flutter/blob/master/packages/flutter/lib/src/widgets/autofill.dart),
+  and what each engine makes of a hint:
+  [`TextInputPlugin.java`](https://github.com/flutter/flutter/blob/master/engine/src/flutter/shell/platform/android/io/flutter/plugin/editing/TextInputPlugin.java),
+  [`FlutterTextInputPlugin.mm`](https://github.com/flutter/flutter/blob/master/engine/src/flutter/shell/platform/darwin/ios/framework/Source/FlutterTextInputPlugin.mm),
+  [`autofill_hint.dart`](https://github.com/flutter/flutter/blob/master/engine/src/flutter/lib/web_ui/lib/src/engine/text_editing/autofill_hint.dart).
+- Blazor: [`InputText.cs`](https://github.com/dotnet/aspnetcore/blob/main/src/Components/Web/src/Forms/InputText.cs).
+- MAUI: [`KeyboardExtensions.cs`](https://github.com/dotnet/maui/blob/main/src/Core/src/Platform/iOS/KeyboardExtensions.cs).
 
 ### A code editor and what it knows of a language
 
