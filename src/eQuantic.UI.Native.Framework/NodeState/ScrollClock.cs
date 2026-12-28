@@ -45,22 +45,15 @@ public sealed class ScrollClock
     /// drawn yet.</summary>
     public static float? OffsetOf(Element? at) => NodeStates.Find<ScrollState>(at)?.Offset;
 
-    /// <summary>What its content has moved the view at <paramref name="at"/> by so far: its corrections
-    /// (<see cref="ScrollView.OffsetCorrection"/>), without what an end refused, and what an end that came nearer took. The
-    /// host counts a finger's scroll from its press, and moves that start by what this changed by since.</summary>
-    public static float CorrectedOf(Element? at) => NodeStates.Find<ScrollState>(at)?.Corrected ?? 0;
-
     /// <summary>
     /// Writes back where <paramref name="view"/>, a <see cref="ScrollView"/>'s node, stands once its frame is laid out,
     /// which is where the realizer paints it. The frame's measures read where the view stood and write nothing, since any
     /// of them may be provisional: this is the node the frame keeps.
     /// </summary>
-    /// <returns>Whether the end of content that shrank since the last frame pulled the view back.</returns>
-    public static bool Settle(LayoutNode view)
+    public static void Settle(LayoutNode view)
     {
-        if (view.Source is not ScrollView scroll || NodeStates.For<ScrollState>(view.Element) is not { } state) return false;
-        state.Settle(scroll, view.ScrollOffset, view.ScrollRange);
-        return state.Cut > 0;
+        if (view.Source is ScrollView scroll)
+            NodeStates.For<ScrollState>(view.Element)?.Settle(scroll, view.ScrollOffset, view.ScrollRange);
     }
 
     /// <summary>
@@ -133,8 +126,6 @@ public sealed class ScrollClock
     /// </summary>
     private void Glide(ScrollState view, float standing, float target)
     {
-        // A glide that starts here is counted from where the view stands, cut included.
-        if (view.Target is null) view.TargetCut = view.Cut;
         view.Offset = standing;
         view.Target = target;
         if (view.Listed) return;
@@ -207,7 +198,6 @@ public sealed class ScrollClock
     private static void Land(ScrollState view)
     {
         view.Offset = view.Target!.Value;
-        view.Cut = view.TargetCut;
         view.Target = null;
         view.Listed = false;
     }

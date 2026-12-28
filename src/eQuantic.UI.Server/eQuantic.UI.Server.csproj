@@ -155,6 +155,8 @@
     <Compile Include="../Shared/TwinName.cs" Link="Shared/TwinName.cs" />
     <Compile Include="../Shared/JsNames.cs" Link="Shared/JsNames.cs" />
     <Compile Include="../Shared/RuntimeAssemblyNames.cs" Link="Shared/RuntimeAssemblyNames.cs" />
+    <!-- The types a Server Action takes, which eqc refuses an action's parameter by. -->
+    <Compile Include="../Shared/ActionTypes.cs" Link="Shared/ActionTypes.cs" />
   </ItemGroup>
 
 </Project>

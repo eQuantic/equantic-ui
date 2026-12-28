@@ -17,7 +17,6 @@ internal sealed partial class EmitVisitor
         // Where the content actually is: layout clamped the offset to what the content can scroll.
         // The view's position keeps it, so a view with none has no region: it would scroll nothing.
         var offset = s.Node.ScrollOffset;
-        var cut = false;
         ScrollRegion? region = null;
         if (s.Node.Element is { } at)
         {
@@ -29,11 +28,8 @@ internal sealed partial class EmitVisitor
             scrollView.OnViewportChanged?.Invoke(new Size(s.Node.Bounds.Width, s.Node.Bounds.Height));
             // Reported where the view IS: an offset asked past the end stands at the end, and settles there now
             // that the layout is the one the frame keeps.
-            // A view that content which shrank pulled back reports it after what it holds, so a box in it that shrank
-            // is heard first and counts from where the view stood (#2067). A browser says them in that order too: its
-            // scroll event comes a frame after the size.
-            cut = ScrollClock.Settle(s.Node);
-            if (!cut) scrollView.OnScrolled?.Invoke(offset);
+            ScrollClock.Settle(s.Node);
+            scrollView.OnScrolled?.Invoke(offset);
         }
         // The surface a pinned header in here pins to: scrolled past the threshold on the axis a
         // header pins along, it draws its ScrolledStyle (#506). The nearest scroll view decides.
@@ -57,7 +53,6 @@ internal sealed partial class EmitVisitor
             down: moves && scrollView.Axis != ScrollAxis.Horizontal);
         var stops = s.Input.StopCount;
         EmitChildren(inside with { Input = scrolled });
-        if (cut) scrollView.OnScrolled?.Invoke(offset);
         // A scroll view nothing inside of which takes the keyboard is a Tab stop itself, as it is on the web, so a person
         // without a pointer can scroll it with the keys a focused scroller takes (#2433; the host's ScrollByKey). It is
         // decided from the tree and not from the range, as the web decides it before anything is measured, so a view whose

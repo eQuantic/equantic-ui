@@ -28,7 +28,6 @@ import type { Focus, FocusScope } from './focus-nodes';
 import type { LayoutBuilder } from './layout-builder-node';
 import type { MultiChildLayoutDelegate, SingleChildLayoutDelegate } from './layout-delegates';
 import type { Listener } from './listener-node';
-import type { Measured } from './measured-node';
 import type { Overlay } from './overlay-nodes';
 import type { ComponentContext } from './photon-context';
 import type { PickedFile } from './picked-file';
@@ -594,9 +593,9 @@ export type ListThemeMembers = [
 ];
 
 export type ListenerMembers = [
-    Reads<Listener, 'behavior' | 'child' | 'gridSpan' | 'holdsPointer' | 'nodeKind'>,
+    Reads<Listener, 'behavior' | 'child' | 'gridSpan' | 'hearsPanZoom' | 'holdsPointer' | 'nodeKind'>,
     MayRead<Listener, 'alignSelf' | 'bookmark' | 'globalKey' | 'key'>,
-    MayHold<Listener, 'onPointerCancel' | 'onPointerDown' | 'onPointerHover' | 'onPointerMove' | 'onPointerScroll' | 'onPointerUp'>,
+    MayHold<Listener, 'onPointerCancel' | 'onPointerDown' | 'onPointerHover' | 'onPointerMove' | 'onPointerPanZoomEnd' | 'onPointerPanZoomStart' | 'onPointerPanZoomUpdate' | 'onPointerScroll' | 'onPointerUp'>,
 ];
 
 export type LiveRegionMembers = [
@@ -612,12 +611,6 @@ export type LoopMotionMembers = [
 export type MarkdownThemeMembers = [
     MayRead<MarkdownTheme, 'blockGap' | 'body' | 'bodyColor' | 'codeInverse' | 'codeLineNumbers' | 'heading1' | 'heading2' | 'heading3' | 'heading4' | 'headingColor' | 'headingSpace' | 'inlineCodeColor' | 'inlineCodeMaxSize' | 'listGap' | 'listIndent' | 'markerColor' | 'markerGap' | 'quoteIndent' | 'quotePaddingY' | 'quoteRuleColor' | 'quoteRuleWidth' | 'subheadingSpace' | 'tableBorderColor' | 'tableBorderWidth' | 'tableCellPaddingX' | 'tableCellPaddingY' | 'tableHeaderFill' | 'tableHeaderPaddingY' | 'tableRadius'>,
     Calls<typeof MarkdownTheme, 'merge'>,
-];
-
-export type MeasuredMembers = [
-    Reads<Measured, 'child' | 'gridSpan' | 'nodeKind'>,
-    MayRead<Measured, 'alignSelf' | 'bookmark' | 'globalKey' | 'key'>,
-    Holds<Measured, 'onChanged'>,
 ];
 
 export type MenuThemeMembers = [
@@ -747,7 +740,7 @@ export type PointMembers = [
 ];
 
 export type PointerEventMembers = [
-    Reads<PointerEvent, 'buttons' | 'delta' | 'kind' | 'modifiers' | 'phase' | 'pointer' | 'position' | 'scrollDelta' | 'timeMs'>,
+    Reads<PointerEvent, 'buttons' | 'delta' | 'kind' | 'modifiers' | 'panZoom' | 'phase' | 'pointer' | 'position' | 'scrollDelta' | 'stylus' | 'timeMs'>,
 ];
 
 export type PositionedMembers = [
@@ -838,7 +831,7 @@ export type ScrollRequestMembers = [
 
 export type ScrollViewMembers = [
     Reads<ScrollView, 'axis' | 'child' | 'fillViewport' | 'gridSpan' | 'height' | 'nodeKind' | 'offset' | 'width'>,
-    MayRead<ScrollView, 'alignSelf' | 'bookmark' | 'globalKey' | 'key' | 'offsetCorrection' | 'request'>,
+    MayRead<ScrollView, 'alignSelf' | 'bookmark' | 'globalKey' | 'key' | 'request'>,
     MayHold<ScrollView, 'onScrolled' | 'onViewportChanged'>,
 ];
 

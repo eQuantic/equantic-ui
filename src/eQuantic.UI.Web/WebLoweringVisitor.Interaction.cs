@@ -100,29 +100,6 @@ internal sealed partial class WebLoweringVisitor
         return wrapper;
     }
     /// <summary>
-    /// A child whose size the runtime reports (#2067): a div that passes the child's fill and cap through, as a
-    /// Hoverable's does, and is no target of the pointer. It draws a box, unlike an InView's wrapper, because a child
-    /// may draw none or be inline, and the browser reports no size for either. The marker the runtime finds it by is
-    /// the client's alone: the server has no layout to report, so hydration is an attribute diff.
-    /// </summary>
-    private HtmlElement LowerMeasured(Measured measured)
-    {
-        var fills = Fills(measured.Child);
-        var element = new RealizedElement("div")
-        {
-            Style = new HtmlStyle
-            {
-                Width = fills.Width ? "100%" : null,
-                MaxWidth = Size(CapsAt(measured.Child)),
-                Height = fills.Height ? "100%" : null,
-            },
-        };
-        if (Lower(measured.Child, horizontalAxis: null, LoweringPath.Child) is { } child)
-            element.Children.Add(child);
-        return element;
-    }
-
-    /// <summary>
     /// A value that moves (#1559): a wrapper that draws no box around the child built for the value the node appears
     /// at, which the runtime keeps in step with the value by lowering the builder's answer again on each frame and
     /// reconciling it under this element. The wrapper is always written, even around nothing, so a child that comes
@@ -607,7 +584,6 @@ internal sealed partial class WebLoweringVisitor
         OpacityMask opacityMask => CapsAt(opacityMask.Child),
         InFlow inFlow => CapsAt(inFlow.Child),
         InView inView => CapsAt(inView.Child),
-        Measured measured => CapsAt(measured.Child),
         // A value that moves draws no box of its own: the cap is its child's, as the TypeScript `capsAt` walks it.
         AnimatedBuilder animated => CapsAt(animated.Builder(animated.ArrivalValue)),
         // A value for a subtree draws nothing of its own, as the TypeScript `capsAt` walks it.
@@ -1238,6 +1214,10 @@ internal sealed partial class WebLoweringVisitor
         return element;
     }
 
+    /// <summary>What a browser says of two fingers that pinch a trackpad: a wheel with the Control key, and Safari's own
+    /// events.</summary>
+    private static readonly string[] PinchEvents = ["wheel", "gesturestart", "gesturechange"];
+
     /// <summary>
     /// What hears the raw pointer over a subtree (<see cref="Listener"/>, #1562): the same layout-transparent div
     /// as a context target, marked with its behaviour for the runtime's pointer controller
@@ -1267,6 +1247,13 @@ internal sealed partial class WebLoweringVisitor
         // A drag that went down on it holds the pointer (#1664): the runtime's pointer controller asks the browser's
         // lock on it.
         if (listener.HoldsPointer) element.RawAttributes["data-eq-holds-pointer"] = "true";
+        // It hears a trackpad's gesture (#1662): the runtime tells it a swipe as that and not as a scroll, and on these
+        // events of the browser's it keeps a pinch over the listener from zooming the page.
+        if (listener.HearsPanZoom)
+        {
+            element.RawAttributes["data-eq-pan-zoom"] = "true";
+            foreach (var pinched in PinchEvents) element.CustomEvents[pinched] = ClientDispatches;
+        }
         element.CustomEvents["eq-pointer"] = ClientDispatches;
         if (Lower(listener.Child, horizontalAxis: null, LoweringPath.Child) is { } child)
             element.Children.Add(child);
