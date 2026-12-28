@@ -4,50 +4,22 @@
  * elements a real page would stack under the point (`elementsFromPoint`, topmost first), and each case is one
  * `ListenerHostTests` proves for Photon.
  */
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { StatefulComponent } from '../core/component';
 import { photonTheme } from '../shared/design-system.generated';
 import { setPhotonTheme } from '../shared/photon-context';
 import { Box, BoxStyle } from '../shared/vocabulary';
 import { Listener } from '../shared/listener-node';
 import type { PointerEvent as HeardPointer } from '../shared/value-types';
+import { filled, listener, placeAt, under, wheelEvent, type Heard } from './listener-stage';
 import { installPointerListener, isSolid, resetPointerListener } from './pointer-listener';
+import { resetWheelListener } from './wheel-listener';
 
 setPhotonTheme(photonTheme);
-
-type Heard = { who: string; event: HeardPointer };
-
-/** A listener element, as the lowering marks one, telling `heard` what it hears. */
-function listener(who: string, behavior: string, heard: Heard[], child: Element): HTMLElement {
-  const element = document.createElement('div');
-  element.setAttribute('data-eq-listener', behavior);
-  element.addEventListener('eq-pointer', (ev) =>
-    heard.push({ who, event: (ev as CustomEvent<HeardPointer>).detail }),
-  );
-  element.appendChild(child);
-  return element;
-}
-
-/** A box that paints, as a filled `Box` lowers. */
-function filled(): HTMLElement {
-  const element = document.createElement('div');
-  element.style.backgroundColor = 'rgb(16, 32, 48)';
-  return element;
-}
 
 /** A box that paints nothing: a layout's empty space. */
 function empty(): HTMLElement {
   return document.createElement('div');
-}
-
-function placeAt(element: Element, left: number, top: number, width = 200, height = 100): void {
-  element.getBoundingClientRect = () =>
-    ({ left, top, right: left + width, bottom: top + height, width, height, x: left, y: top }) as DOMRect;
-}
-
-/** What the browser stacks under the point, topmost first, down to the root. */
-function under(...topmostFirst: Element[]): void {
-  document.elementsFromPoint = () => [...topmostFirst, document.body, document.documentElement];
 }
 
 function pointer(
@@ -145,16 +117,12 @@ describe('a Listener, hearing the pointer in the browser', () => {
     pointer('pointermove', 20, 10, { buttons: 1, timeStamp: 1016.5 });
     pointer('pointermove', 30, 10, { buttons: 1, timeStamp: 1032.5 });
     pointer('pointerup', 30, 10, { timeStamp: 1040 });
-    const wheel = new WheelEvent('wheel', { bubbles: true, clientX: 10, clientY: 10, deltaY: 3 });
-    Object.defineProperty(wheel, 'timeStamp', { value: 1100 });
-    document.body.dispatchEvent(wheel);
 
     expect(heard.map((h) => [h.event.phase, h.event.timeMs])).toEqual([
       ['down', 1000.25],
       ['move', 1016.5],
       ['move', 1032.5],
       ['up', 1040],
-      ['scroll', 1100],
     ]);
     expect(heard[2].event.timeMs - heard[1].event.timeMs).toBe(16);
   });
@@ -299,22 +267,6 @@ describe('a Listener, hearing the pointer in the browser', () => {
     expect(heard).toEqual([]);
   });
 
-  it('hears a wheel with its delta in dp', () => {
-    const child = filled();
-    const l = listener('L', 'defer', heard, child);
-    document.body.appendChild(l);
-    placeAt(l, 0, 0);
-    under(child, l);
-
-    document.body.dispatchEvent(
-      new WheelEvent('wheel', { bubbles: true, clientX: 5, clientY: 5, deltaY: 3, deltaMode: 1 }),
-    );
-
-    expect(heard.map((h) => [h.event.phase, h.event.scrollDelta.x, h.event.scrollDelta.y])).toEqual([
-      ['scroll', 0, 48],
-    ]);
-  });
-
   it('hears nothing under an open anchored panel, which answers the pointer over its whole box (#2321)', () => {
     // The page's listener, and a panel hung over it that paints nothing at the point: its padding, a clear panel.
     const page = filled();
@@ -451,7 +403,36 @@ describe('a Listener through the real lowering', () => {
     pointer('pointerup', 15, 30);
 
     expect(element.getAttribute('data-eq-listener')).toBe('opaque');
+    expect(element.hasAttribute('data-eq-pan-zoom')).toBe(false);
     expect(events).toEqual(['down 5,10', 'up 0']);
+  });
+
+  it('is marked where it hears a trackpad, whose gesture reaches the callback of its phase and zooms no page (#1662)', () => {
+    const events: string[] = [];
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const hears = (e: HeardPointer) => events.push(`${e.phase} ${e.panZoom.scale.toFixed(2)}`);
+    const node = new Listener(new Box(new BoxStyle({ width: 100, height: 40 })), {
+      onPointerPanZoomStart: hears,
+      onPointerPanZoomUpdate: hears,
+      onPointerPanZoomEnd: hears,
+      behavior: 'opaque',
+    });
+    new Page(node).mount(host);
+    const element = host.querySelector('[data-eq-listener]') as HTMLElement;
+    placeAt(element, 0, 0);
+    under(element.firstElementChild!, element);
+    vi.useFakeTimers();
+
+    const pinch = wheelEvent({ dy: -100 * Math.log(2), wy: 120, ctrl: true });
+    element.firstElementChild!.dispatchEvent(pinch);
+    vi.advanceTimersByTime(150);
+    vi.useRealTimers();
+    resetWheelListener();
+
+    expect(element.getAttribute('data-eq-pan-zoom')).toBe('true');
+    expect(events).toEqual(['panZoomStart 1.00', 'panZoomUpdate 2.00', 'panZoomEnd 2.00']);
+    expect(pinch.defaultPrevented).toBe(true);
   });
 });
 

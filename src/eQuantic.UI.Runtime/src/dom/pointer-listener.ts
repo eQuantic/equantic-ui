@@ -6,7 +6,7 @@
  *   by each listener's behaviour, which of them hear: the rule Photon runs too, over the same cases.
  * - A pointer that went down on listeners is followed to its up or its cancel, by `pointerId`, wherever it goes.
  * - A mouse or a pen moving with nothing followed hovers the listeners under it; a finger never hovers.
- * - A wheel or a trackpad scrolls the listeners under it, its delta in dp toward the content's end.
+ * - A wheel and a trackpad are told by `wheel-listener.ts`, which asks this one who is under them and tells them.
  * - Every event carries its `timeStamp`, the milliseconds the browser saw it at on the document's monotonic clock
  *   (#1563), so a recognizer measures a velocity by the difference of two, and its `delta`, how far the pointer went
  *   since its previous event (#1664), read once for every reader (`held-pointer.ts`).
@@ -32,6 +32,7 @@ import { holdPointer, readPointer, releasePointer, resetHeldPointer, type Pointe
 import { listenerHits, type UnderEntry } from './listener-hits';
 import { NO_STYLUS, stylusOf } from './stylus';
 import type { StylusReading } from '../shared/components/StylusReading';
+import { PanZoomReading } from '../shared/components/PanZoomReading';
 
 const LISTENER = '[data-eq-listener]';
 /** What a listener that holds the pointer for a drag carries beside its mark (#1664). */
@@ -50,8 +51,6 @@ const ANSWERS =
   '[tabindex]:not([tabindex="-1"]), .eq-pressable, .eq-anchor-panel';
 /** What draws by being what it is: an image, a vector (and what it holds), a canvas, a video, a frame. */
 const DRAWS = 'img, picture, svg, svg *, canvas, video, iframe';
-/** `ScrollView.WheelLine`'s web twin: how many dp a wheel's line is (table-viewports.ts measures the same). */
-const WHEEL_LINE = 16;
 
 let installed = false;
 /** A pressed pointer: the listeners it went down on, what its down held, and the hold it may ask for (#1664). */
@@ -72,8 +71,12 @@ interface Followed {
 
 /** The listeners each pressed pointer went down on, and what its down held. */
 const followed = new Map<number, Followed>();
-/** The mouse's pointer, which a wheel (that carries none) is reported as. */
-let mousePointer = 1;
+let mouse = 1;
+
+/** The mouse's pointer, which a wheel and a trackpad (that carry none) are reported as. */
+export function mousePointer(): number {
+  return mouse;
+}
 
 export function installPointerListener(): void {
   if (installed || typeof document === 'undefined') return;
@@ -83,7 +86,6 @@ export function installPointerListener(): void {
   document.addEventListener('pointermove', onMove, passive);
   document.addEventListener('pointerup', onUp, passive);
   document.addEventListener('pointercancel', onCancel, passive);
-  document.addEventListener('wheel', onWheel, passive);
   document.addEventListener('dragstart', onNativeDrag, true);
 }
 
@@ -92,19 +94,18 @@ export function resetPointerListener(): void {
   if (typeof document === 'undefined') return;
   installed = false;
   followed.clear();
-  mousePointer = 1;
+  mouse = 1;
   resetHeldPointer();
   const capture = { capture: true } as const;
   document.removeEventListener('pointerdown', onDown, capture);
   document.removeEventListener('pointermove', onMove, capture);
   document.removeEventListener('pointerup', onUp, capture);
   document.removeEventListener('pointercancel', onCancel, capture);
-  document.removeEventListener('wheel', onWheel, capture);
   document.removeEventListener('dragstart', onNativeDrag, capture);
 }
 
 function onDown(event: PointerEvent): void {
-  if (event.pointerType === 'mouse') mousePointer = event.pointerId;
+  if (event.pointerType === 'mouse') mouse = event.pointerId;
   const at = readPointer(event);
   const listeners = listenersAt(event.clientX, event.clientY);
   followed.delete(event.pointerId);
@@ -114,7 +115,7 @@ function onDown(event: PointerEvent): void {
   const holds = kind === 'mouse' ? (listeners.find((element) => element.hasAttribute(HOLDS)) ?? null) : null;
   const modifiers = modifiersOf(event);
   followed.set(event.pointerId, { listeners, buttons: event.buttons, kind, downAt: at, holds, asked: false, at, modifiers });
-  tell(listeners, 'down', event, at, ORIGIN, kind, event.buttons, ORIGIN, stylusOf(event));
+  tell(listeners, 'down', pointed(event, at), kind, { buttons: event.buttons, stylus: stylusOf(event) });
 }
 
 function onMove(event: PointerEvent): void {
@@ -123,7 +124,8 @@ function onMove(event: PointerEvent): void {
   if (pressed) {
     pressed.at = at;
     pressed.modifiers = modifiersOf(event);
-    tell(pressed.listeners, 'move', event, at, new Point(at.dx, at.dy), pressed.kind, event.buttons, ORIGIN, stylusOf(event));
+    const says = { delta: new Point(at.dx, at.dy), buttons: event.buttons, stylus: stylusOf(event) };
+    tell(pressed.listeners, 'move', pointed(event, at), pressed.kind, says);
     if (pressed.holds && !pressed.asked && travelled(pressed.downAt, at)) {
       pressed.asked = true;
       holdPointer(event.pointerId, pressed.holds, () => lost(event.pointerId));
@@ -134,7 +136,7 @@ function onMove(event: PointerEvent): void {
   // outside every listener is followed by none of them.
   if (event.pointerType === 'touch' || event.buttons !== 0) return;
   const listeners = listenersAt(event.clientX, event.clientY);
-  if (listeners.length > 0) tell(listeners, 'hover', event, at, new Point(at.dx, at.dy), kindOf(event), 0, ORIGIN, stylusOf(event));
+  tell(listeners, 'hover', pointed(event, at), kindOf(event), { delta: new Point(at.dx, at.dy), stylus: stylusOf(event) });
 }
 
 function onUp(event: PointerEvent): void {
@@ -142,7 +144,7 @@ function onUp(event: PointerEvent): void {
   const pressed = followed.get(event.pointerId);
   if (!pressed) return;
   followed.delete(event.pointerId);
-  tell(pressed.listeners, 'up', event, at, ORIGIN, pressed.kind, event.buttons, ORIGIN, stylusOf(event));
+  tell(pressed.listeners, 'up', pointed(event, at), pressed.kind, { buttons: event.buttons, stylus: stylusOf(event) });
   releasePointer(event.pointerId);
 }
 
@@ -151,7 +153,7 @@ function onCancel(event: PointerEvent): void {
   const pressed = followed.get(event.pointerId);
   if (!pressed) return;
   followed.delete(event.pointerId);
-  tell(pressed.listeners, 'cancel', event, at, ORIGIN, pressed.kind, 0, ORIGIN);
+  tell(pressed.listeners, 'cancel', pointed(event, at), pressed.kind);
   releasePointer(event.pointerId);
 }
 
@@ -176,67 +178,61 @@ function lost(pointerId: number): void {
   const pressed = followed.get(pointerId);
   if (!pressed) return;
   followed.delete(pointerId);
-  const now = { pointerId, clientX: pressed.at.x, clientY: pressed.at.y, timeStamp: performance.now() };
-  tell(pressed.listeners, 'cancel', now, pressed.at, ORIGIN, pressed.kind, 0, ORIGIN, NO_STYLUS, pressed.modifiers);
-}
-
-function onWheel(event: WheelEvent): void {
-  const listeners = listenersAt(event.clientX, event.clientY);
-  if (listeners.length === 0) return;
-  const unit = event.deltaMode === 1 ? WHEEL_LINE : event.deltaMode === 2 ? window.innerHeight : 1;
-  const delta = new Point(event.deltaX * unit, event.deltaY * unit);
-  const pointer = { pointerId: mousePointer, clientX: event.clientX, clientY: event.clientY } as const;
-  const at = { x: event.clientX, y: event.clientY, dx: 0, dy: 0 };
-  tell(listeners, 'scroll', { ...pointer, ...modifierKeys(event), timeStamp: event.timeStamp }, at, ORIGIN, 'mouse', 0, delta);
+  const { at, modifiers } = pressed;
+  tell(pressed.listeners, 'cancel', { pointerId, x: at.x, y: at.y, modifiers, timeStamp: performance.now() }, pressed.kind);
 }
 
 const ORIGIN = new Point(0, 0);
 
-interface Pointed {
-  pointerId: number;
-  clientX: number;
-  clientY: number;
-  shiftKey?: boolean;
-  altKey?: boolean;
-  metaKey?: boolean;
-  ctrlKey?: boolean;
+/** Where a pointer is, in the document's coordinates, and what is held with it. */
+export interface Pointed {
+  readonly pointerId: number;
+  readonly x: number;
+  readonly y: number;
+  readonly modifiers: number;
   /** When the browser saw it, in milliseconds since the document's time origin: monotonic. */
-  timeStamp: number;
+  readonly timeStamp: number;
 }
 
-function modifierKeys(event: WheelEvent): Pick<Pointed, 'shiftKey' | 'altKey' | 'metaKey' | 'ctrlKey'> {
-  return { shiftKey: event.shiftKey, altKey: event.altKey, metaKey: event.metaKey, ctrlKey: event.ctrlKey };
+function pointed(event: PointerEvent, at: PointerRead): Pointed {
+  return { pointerId: event.pointerId, x: at.x, y: at.y, modifiers: modifiersOf(event), timeStamp: event.timeStamp };
 }
 
-/** Tells each listener still in the document, at the point `at` (in the document's coordinates) in its own box. */
-function tell(
+/** What an event says beside where it is: what it leaves out is nothing. */
+interface Says {
+  readonly delta?: Point;
+  readonly buttons?: number;
+  readonly scrollDelta?: Point;
+  readonly stylus?: StylusReading;
+  readonly panZoom?: PanZoomReading;
+}
+
+/** Tells each listener still in the document, at the point in its own box. */
+export function tell(
   listeners: readonly Element[],
   phase: PointerPhaseValue,
-  event: Pointed,
-  at: { readonly x: number; readonly y: number },
-  delta: Point,
+  at: Pointed,
   kind: PointerKindValue,
-  buttons: number,
-  scrollDelta: Point,
-  stylus: StylusReading = NO_STYLUS,
-  modifiers = modifiersOf(event),
+  { delta = ORIGIN, buttons = 0, scrollDelta = ORIGIN, stylus = NO_STYLUS, panZoom = PanZoomReading.none }: Says = {},
 ): void {
   for (const listener of listeners) {
     if (!listener.isConnected) continue;
     const box = listener.getBoundingClientRect();
-    const heard = new HeardPointer(
+    const position = new Point(at.x - box.left, at.y - box.top);
+    const detail = new HeardPointer(
       phase,
-      new Point(at.x - box.left, at.y - box.top),
+      position,
       delta,
       kind,
       buttons,
-      modifiers,
-      event.pointerId,
+      at.modifiers,
+      at.pointerId,
       scrollDelta,
-      event.timeStamp,
+      at.timeStamp,
       stylus,
+      panZoom,
     );
-    listener.dispatchEvent(new CustomEvent('eq-pointer', { detail: heard }));
+    listener.dispatchEvent(new CustomEvent('eq-pointer', { detail }));
   }
 }
 
@@ -245,7 +241,7 @@ function kindOf(event: PointerEvent): PointerKindValue {
 }
 
 /** The listeners told about a pointer at (`x`, `y`): those that hear it, the detectors among them left out. */
-function listenersAt(x: number, y: number): Element[] {
+export function listenersAt(x: number, y: number): Element[] {
   return heardAt(x, y).filter((element) => !element.hasAttribute(DETECTOR));
 }
 

@@ -168,7 +168,7 @@ public class ListenerHostTests
         // The finger's move is no previous event of the mouse's: its first hover went nowhere yet (#1664).
         page.Heard.Should().ContainSingle().Which.Event.Should().Be(new PointerEvent(PointerPhase.Hover,
             new Point(7, 8), Point.Zero, PointerKind.Mouse, PointerButtons.None, KeyModifiers.None, 1, Point.Zero, 40,
-            default));
+            default, PanZoomReading.None));
     }
 
     [Fact]
@@ -200,7 +200,7 @@ public class ListenerHostTests
 
         page.Heard.Should().ContainSingle().Which.Event.Should().Be(new PointerEvent(PointerPhase.Scroll,
             new Point(5, 5), Point.Zero, PointerKind.Mouse, PointerButtons.None, KeyModifiers.None, 1, new Point(0, 48),
-            1234.5, default));
+            1234.5, default, PanZoomReading.None));
     }
 
     /// <summary>What a pen reads of itself reaches the listener as the shell read it (#1669), and one that does not touch
