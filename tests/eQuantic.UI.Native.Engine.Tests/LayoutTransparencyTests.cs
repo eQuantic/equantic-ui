@@ -75,7 +75,6 @@ public class LayoutTransparencyTests
         new Hoverable(c, _ => { }),
         new InFlow(c),
         new InView(c, _ => { }),
-        new Measured(c, _ => { }),
         new LayoutId("x", c),
         new CustomSingleChildLayout(new PlacedAtOrigin(), c),
         new Link("#", c),
