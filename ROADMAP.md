@@ -53,10 +53,10 @@ What exists (the Security bullet is a review and a setting, not a suite):
   surface by `tests/eQuantic.UI.Web.Tests/developer-surface.baseline.txt` (#322), and the rules of
   a stable line follow the version (#323). Every native assembly is `[Experimental("EQX0001")]`
   (#324).
-
-Not run by CI: a Playwright suite, `tests/e2e/tests/content-security.spec.ts`, runs the dashboard
-under the strict policy in a real browser and fails on a violation when someone runs it (#1270).
-No workflow or script starts it.
+- **Pages read by a browser**: the merge queue drives the dashboard sample and the hydration site with
+  Playwright, in Chromium and Firefox, in one job of its own (#286, `tests/e2e`). It holds where a page stops,
+  what is under the pointer, what has the focus, the strict Content-Security-Policy (#1270) and axe's reading of
+  every route (#2319).
 
 What is not there yet, each with its issue:
 
@@ -144,8 +144,7 @@ The raw-HTML/CSS escape hatch (`HtmlElement`, `ClassBuilder`) stays for web-only
 - **Docs & examples**: essential for a "0 JS" audience — the supported subset and recipes.
 - **SSR/hydration robustness**: the build derives the hydration contract (#515), and the classes SSR
   writes are cross-pinned with the ones hydration computes. `tests/e2e` proves adoption, live events
-  and client navigation on a real browser, but no CI job runs it: the headless-browser instrument is
-  an open decision (#286).
+  and client navigation on a real browser, in the merge queue (#286).
 - **Security**: hardened (deserialization allow-list, payload cap). The formal hardening review is
   written ([docs/SECURITY-REVIEW.md](docs/SECURITY-REVIEW.md), #1265), and its findings are #1286 to
   #1297, #1319 and #1320, the two high ones fixed in 0.2.0-preview.68 and published as advisories.

@@ -669,7 +669,8 @@ the parity rows it closes flip.
    - The server keeps a structural `MarkupHost` for the request, and each prefetch round is a frame
      of one tree: a component that loaded has its position marked, only that subtree builds again,
      and the instance that loaded is the one drawn. The rounds are `ServerDataRounds`, which the
-     component tester runs too, so the two cannot drift.
+     component tester runs too, so the two cannot drift. Since #3117 a component that loads is
+     not built before that: the frame that finds it leaves its position empty.
    - `MarkupHost` replaces the provisional `WebRealizer.LowerFrame`. Its components build through
      the boundary with a fontless measurer that notes which build asked
      (`ComponentBoundary.BuildAtDepth` is public for it), so a frame writes hydration's unmeasured
@@ -742,8 +743,8 @@ E1 to E4 change no public signature an app calls; E5 and E6 add to it.
   after, and whether the `LayoutNode` pool still earns its place once nodes are updated in place.
 - **Allocation per request** on the server, before and after (E4).
 - **The served runtime's size**, which its budget fails (E3).
-- **Hydration on a real browser.** `tests/e2e` proves it today but no CI job runs it (#286); E3
-  runs it by hand before and after, and says so in its pull request.
+- **Hydration on a real browser.** `tests/e2e` proves it, in the merge queue's `browser` job (#286); E3
+  asks for that job on its branch before and after, and says so in its pull request.
 
 ---
 

@@ -7,6 +7,8 @@ import { hydration, open } from '../support/pages';
  * 56 over it and whose panel pins a header of 40, `/in-view/filled`, where a view fills the window, and `/in-view/held`,
  * where a header, a table and a scaled list hold the nodes.
  */
+// On the hydration site: /in-view, /in-view/filled and /in-view/held, whose nodes stand under bars, in strips and in a table.
+// Firefox too: each engine rounds where a scroll ends and runs a glide in its own way (#676).
 
 const BAR = 56;
 const HEADER = 40;

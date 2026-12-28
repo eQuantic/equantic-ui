@@ -21,6 +21,7 @@ import { joinGestureArena, type ArenaMembership } from '../dom/arena-membership'
 import { clickGuards, type ClickGuards } from '../dom/click-guard';
 import type { ModelledSurface, ModelledView } from '../dom/modelled-view';
 import { pointIn } from '../dom/point-in';
+import { wheelSource } from '../dom/wheel-source';
 import { logger } from '../utils/logger';
 import { reducedMotion } from '../utils/reduced-motion';
 import { modifiersOf } from './css-values';
@@ -521,18 +522,15 @@ function listen(view: TableElement): void {
     'wheel',
     (event: WheelEvent) => {
       const declaration = view.__eqTableState?.declaration;
-      if (!declaration) return;
+      // With the Control key, or two fingers that pinch, a person zooms the page, over a table too.
+      if (!declaration || event.ctrlKey) return;
       const scroll = declaration.node.scroll;
       const unit =
         event.deltaMode === 1 ? WHEEL_LINE : event.deltaMode === 2 ? scroll.viewport.height : 1;
       const across = event.deltaX * unit;
       const down = event.deltaY * unit;
-      // A wheel's notch arrives in lines, or as a large whole number of pixels; a trackpad's movement
-      // arrives as the small, often fractional, pixels it moved. Only the notch glides.
-      const stepped =
-        event.deltaMode !== 0 ||
-        (Number.isInteger(event.deltaY) && Math.abs(event.deltaY) >= 50 && event.deltaX === 0);
-      const left = scroll.wheel(across, down, stepped, modifiersOf(event));
+      // Only a wheel's notch glides: a trackpad's movement applies as it comes.
+      const left = scroll.wheel(across, down, wheelSource(event) === 'wheel', modifiersOf(event));
       // What the viewport could not take passes to the page: the event is cancelled only when the
       // model took something of it.
       if (left.across !== across || left.down !== down) event.preventDefault();

@@ -218,11 +218,14 @@ public static class UI
         ColorToken? tint = null, string? label = null, string? key = null) =>
         new Drawing(artwork, width, height, tint, label) { Key = key };
 
-    /// <summary>A bitmap with explicit dimensions (layout never waits for the network).</summary>
-    public static Image Image(string source, float width, float height, ImageFit fit = ImageFit.Cover,
-        string label = "", string? darkSource = null, CornerRadii cornerRadius = default, Point? focalPoint = null,
-        float zoom = 1, string? key = null) =>
-        new Image(source, width, height, fit, label, darkSource, cornerRadius, focalPoint, zoom) { Key = key };
+    /// <summary>A bitmap in a box that is known before its file is read (#682): a width and a height, or one of them
+    /// and an aspect, or neither where the source states its size. Each size is dp, <see cref="SizeValue.Fill"/> or left
+    /// out, and a box that needs an aspect nobody states is refused.</summary>
+    public static Image Image(ImageSource source, SizeValue width = default, SizeValue height = default,
+        ImageFit fit = ImageFit.Cover, string label = "", ImageSource? darkSource = null,
+        CornerRadii cornerRadius = default, Point? focalPoint = null, float zoom = 1, float aspectRatio = 0,
+        string? key = null) =>
+        new Image(source, width, height, fit, label, darkSource, cornerRadius, focalPoint, zoom, aspectRatio) { Key = key };
 
     /// <summary>The indeterminate progress ring.</summary>
     public static Spinner Spinner(float size = IconSize.Dense, ColorToken? color = null, string? key = null) =>
@@ -657,7 +660,7 @@ public static class UI
 
     /// <summary>Initials avatar: its <paramref name="child"/> is drawn whole, and none draws the person glyph.</summary>
     public static Avatar Avatar(VisualNode? child = null, SizeVariant size = SizeVariant.Medium,
-        string? name = null, BadgeTheme? style = null, string? imageSource = null,
+        string? name = null, BadgeTheme? style = null, ImageSource? imageSource = null,
         PresenceStatus status = PresenceStatus.None, string? key = null) =>
         new Avatar(child, size, name, style, imageSource, status) { Key = key };
 
@@ -1101,7 +1104,9 @@ public static class UI
     /// box hiding the listeners behind it, or anywhere in its box letting them hear too. It only listens: what is
     /// inside still presses and scrolls. With <paramref name="holdsPointer"/>, a mouse drag that went down on it holds
     /// the pointer until its end, so it never stops at the screen's edge: the cursor hides, the moves keep coming and
-    /// each one's <see cref="PointerEvent.Delta"/> says how far it went.
+    /// each one's <see cref="PointerEvent.Delta"/> says how far it went. Two fingers on a trackpad are a gesture that
+    /// carries, scales and turns (<paramref name="onPointerPanZoomUpdate"/>), and a listener that hears none of it hears
+    /// them scroll.
     /// </summary>
     public static Listener Listener(VisualNode child,
         Action<PointerEvent>? onPointerDown = null,
@@ -1110,6 +1115,9 @@ public static class UI
         Action<PointerEvent>? onPointerCancel = null,
         Action<PointerEvent>? onPointerHover = null,
         Action<PointerEvent>? onPointerScroll = null,
+        Action<PointerEvent>? onPointerPanZoomStart = null,
+        Action<PointerEvent>? onPointerPanZoomUpdate = null,
+        Action<PointerEvent>? onPointerPanZoomEnd = null,
         HitTestBehavior behavior = HitTestBehavior.DeferToChild,
         bool holdsPointer = false, string? key = null) =>
         new Listener(child)
@@ -1120,6 +1128,9 @@ public static class UI
             OnPointerCancel = onPointerCancel,
             OnPointerHover = onPointerHover,
             OnPointerScroll = onPointerScroll,
+            OnPointerPanZoomStart = onPointerPanZoomStart,
+            OnPointerPanZoomUpdate = onPointerPanZoomUpdate,
+            OnPointerPanZoomEnd = onPointerPanZoomEnd,
             Behavior = behavior,
             HoldsPointer = holdsPointer, Key = key,
         };

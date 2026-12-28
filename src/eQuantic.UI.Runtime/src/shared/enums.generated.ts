@@ -88,6 +88,8 @@ export type CodeGutterKindValue =
   'none' | 'breakpoint' | 'breakpointDisabled' | 'error' | 'warning' | 'added' | 'modified'
   | 'removed' | 'currentStatement';
 
+export type CodeInlayHintKindValue = 'type' | 'parameter';
+
 export type CodeMotionValue =
   'character' | 'word' | 'line' | 'lineBoundary' | 'documentBoundary' | 'page';
 
@@ -200,9 +202,11 @@ export type PermissionStateValue =
 export type PointerCursorValue =
   'default' | 'pointer' | 'text' | 'notAllowed' | 'crosshair' | 'colResize' | 'rowResize';
 
-export type PointerKindValue = 'mouse' | 'touch' | 'stylus';
+export type PointerKindValue = 'mouse' | 'touch' | 'stylus' | 'trackpad';
 
-export type PointerPhaseValue = 'down' | 'move' | 'up' | 'hover' | 'exit' | 'cancel' | 'scroll';
+export type PointerPhaseValue =
+  'down' | 'move' | 'up' | 'hover' | 'exit' | 'cancel' | 'scroll' | 'panZoomStart' | 'panZoomUpdate'
+  | 'panZoomEnd';
 
 export type PresenceMotionValue = 'fade' | 'slideUp';
 
@@ -334,6 +338,7 @@ export type {
     CodeDirectionValue as $CodeDirectionValue,
     CodeGoToModeValue as $CodeGoToModeValue,
     CodeGutterKindValue as $CodeGutterKindValue,
+    CodeInlayHintKindValue as $CodeInlayHintKindValue,
     CodeMotionValue as $CodeMotionValue,
     CodeOccurrenceKindValue as $CodeOccurrenceKindValue,
     CodePatchLineKindValue as $CodePatchLineKindValue,

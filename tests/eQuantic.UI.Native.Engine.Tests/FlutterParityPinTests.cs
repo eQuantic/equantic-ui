@@ -376,6 +376,9 @@ public class FlutterParityPinTests
             && HasMember("SliverGridDelegateWithMaxCrossAxisExtent", "MaxCrossAxisExtent")
             && HasMember("SliverGridDelegateWithMaxCrossAxisExtent", "ChildAspectRatio")
             && HasMember("SliverGridDelegateWithMaxCrossAxisExtent", "MainAxisExtent"),
+        ["Image"] = () => HasMember("Image", "HeightAt") && HasMember("Image", "AspectRatio") && HasMember("ImageSource", "Aspect"),
+        ["AspectRatio"] = () => HasMember("Image", "AspectRatio") && HasMember("BoxStyle", "AspectRatio"),
+        ["ResizeImage"] = () => !Has("ResizeImage") && !HasMember("Image", "CacheWidth") && !HasMember("Image", "DecodeWidth"),
         ["SvgPicture"] = () => HasMember("Drawing", "Aspect") && HasMember("Drawing", "HeightAt"),
         ["Gradient"] = () => HasMember("BoxStyle", "Background") && HasMember("Brush", "Linear") && HasMember("Brush", "Radial")
             && HasMember("Brush", "Layered") && HasMember("LinearGradient", "Line") && HasMember("RadialGradient", "Extent")

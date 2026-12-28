@@ -12,7 +12,7 @@ import type { Element as Position } from '../components/Element';
 import { noteThreshold } from '../adaptive-window';
 import { beginParts, boundaryLowered, containerLowered, controlLowered, otherLowered } from '../naming-parts';
 import { CONTROL_FOCUS, CONTROL_HOVER, CONTROL_PRESSED, HEADER_COLLAPSED, HEADER_SCROLLED, atomicDeclaration, atomizeScrolled, ensureAdaptiveGate, gateCompactUntil, gateExpandedFrom, gateMediumFrom, hashDeclaration, isAdaptiveGate, mergeAtomicDeclaration, replaceAtomicDeclaration } from '../style-atomizer';
-import type { AdaptiveNodeValue, AdjustableNode, AnchoredNode, AnimatedBuilderValue, BoxNode, BoxStyleValue, CodeSurfaceNode, ContextTargetNode, DragDismissNode, DragItemNode, DraggableNode, DrawingNode, DropTargetNode, DropZoneNode, ExcludeSemanticsNode, FlexNodeValue, FlexibleNode, FocusWrapperNode, GridNode, GroupNode, HoverableNode, InFlowNode, InViewNode, InheritedNode, LabelPartNode, LayoutIdValue, LinkNode, ListenerNode, LiveRegionNode, LoopMotionNode, MergeSemanticsNode, OpacityMaskNode, PinnedNode, PositionedNode, PresenceNode, PressableNode, ProgressNode, RawGestureDetectorNode, SafeAreaNode, ScrollViewNode, SheetSurfaceNode, ShortcutNode, SimulatedNode, SizeValueValue, SortableItemNode, SortableNode, SpacerNode, StackNode, StyleDiffValue, TableViewportNode, VisualNodeValue } from '../nodes';
+import type { AdaptiveNodeValue, AdjustableNode, AnchoredNode, AnimatedBuilderValue, BoxNode, BoxStyleValue, CodeSurfaceNode, ContextTargetNode, DragDismissNode, DragItemNode, DraggableNode, DrawingNode, DropTargetNode, DropZoneNode, ExcludeSemanticsNode, FlexNodeValue, FlexibleNode, FocusWrapperNode, GridNode, GroupNode, HoverableNode, ImageNode, InFlowNode, InViewNode, InheritedNode, LabelPartNode, LayoutIdValue, LinkNode, ListenerNode, LiveRegionNode, LoopMotionNode, MergeSemanticsNode, OpacityMaskNode, PinnedNode, PositionedNode, PresenceNode, PressableNode, ProgressNode, RawGestureDetectorNode, SafeAreaNode, ScrollViewNode, SheetSurfaceNode, ShortcutNode, SimulatedNode, SizeValueValue, SortableItemNode, SortableNode, SpacerNode, StackNode, StyleDiffValue, TableViewportNode, VisualNodeValue } from '../nodes';
 import { declareShortcut } from '../../dom/shortcuts';
 import { collapsedDeclarations, collapsedProperties } from '../collapsed-look';
 import { installScrolledController } from '../scrolled-pinned';
@@ -24,7 +24,7 @@ import { positionOf } from '../node-states';
 import { reachedInto } from '../lowered-records';
 import type { LoweringContext, LoweringStrategy } from './registry';
 import { BORDER_ALL, SIMULATED_FOCUSED, SIMULATED_HOVERED, SIMULATED_PRESSED, appendAtomic, appendDiff, appendEntries, applyDiff, asSize, atomicAttrs, backgroundEntries, borderWidthEntries, chordId, comboboxOf, cssCursor, diffEntries, drawsBorder, edge, element, isZeroRadii, laidOver, motionTransition, paddingEntries, partialBorder, prependClass, px, radiusValue, rigid, shadowList, shift, sidesAreAll, sizeValue, solidColor, stateFills, textControlOf, lentControlOf, transformValue, transitionValue, type StyleEntries } from './styles';
-import { buildsItsOwnNode, decorate, frameOf, liveInEnclosingArms, lowerNode, pathScope, showLayer, walkState, type PlaceRule } from './walk';
+import { buildsItsOwnNode, carryKey, decorate, frameOf, liveInEnclosingArms, lowerNode, pathScope, showLayer, walkState, type PlaceRule } from './walk';
 
 /** The C# `Anchored.MotionLiftDp` twin — the open/close nudge toward the anchor. */
 const ANCHOR_MOTION_LIFT = 8;
@@ -292,7 +292,7 @@ function lowerResolvedLayer(
   const caps = cappedByTheStack(child);
   // The cell IS the stack's available space (native MeasureStack contract): stretched to the grid
   // cell, aligning its child via flex — Fill children cover, hug children anchor.
-  return element(
+  const cell = element(
     'div',
     {
       'grid-area': '1 / 1',
@@ -315,6 +315,9 @@ function lowerResolvedLayer(
     [lowered],
     LAYER,
   );
+  // The cell is the sibling a reorder of the layers matches, so it carries the layer's key (C# twin, #2566).
+  carryKey(raw, cell);
+  return cell;
 }
 
 /**
@@ -432,14 +435,19 @@ const LAYER = 'eq-layer';
 
 export function lowerBox(box: BoxNode, context: LoweringContext, path: string, extra?: StyleEntries): HtmlNode {
   const style = box.style ?? ({} as BoxStyleValue);
+  // The child first, under this box's look laid over the one around it (C# twin, #1577): how the box lays
+  // it out is read off what it lowered to.
+  const inside = style.content ? { ...context, content: ContentStyle.merge(context.content, style.content) } : context;
+  const child = box.child ? lowerNode(box.child, inside, null, path + '/0') : null;
+  const filled = child && boundsItsHeight(style) && anArmFillsTheHeight(child) ? FILLED_BOUNDS : null;
+  if (child && filled) keepItsOwnSize(child, capsItsChild(box) ? roomUnderItsCap(style) : undefined);
   // A CAP with no decided height bounds the child (the C# twin, CapsItsChild): as a flex column, a
-  // child that may shrink takes the capped height and scrolls. As a block, a scroller's
-  // `height: 100%` resolved against no height, grew with its content inside a box that clipped it,
-  // and nothing scrolled (defect 4 of docs/CODE-EDITOR-PLAN.md).
-  const caps = capsItsChild(box);
+  // child that may shrink takes the capped height, and any other keeps the content height a block gave it.
+  const caps = !filled && capsItsChild(box);
   const entries: Record<string, string | undefined> = {
     display: caps ? 'flex' : undefined,
     'flex-direction': caps ? 'column' : undefined,
+    ...filled,
     width: sizeValue(style.width),
     height: sizeValue(style.height, true),
     'flex-shrink': rigid(style.width, style.height),
@@ -572,20 +580,82 @@ export function lowerBox(box: BoxNode, context: LoweringContext, path: string, e
     installScrolledController();
   }
 
-  if (box.child) {
-    // This box's look laid over the one around it, for what it holds (C# twin, #1577).
-    const inside = style.content ? { ...context, content: ContentStyle.merge(context.content, style.content) } : context;
-    const child = lowerNode(box.child, inside, null, path + '/0');
-    if (child) {
-      // A box with a DECIDED height hands it to an auto-sized CONTAINER child — the C# twin, and
-      // the web half of the layout engine's block stretch. `100%` rather than a number so CSS
-      // answers the indeterminate case the same way the layout does: inside an auto-height parent
-      // a percentage height computes to auto, and the child hugs exactly as before.
-      if (stretchesChildHeight(box)) appendAtomic(child, { height: '100%' });
-      result.children.push(child);
-    }
+  if (child) {
+    // A box with a DECIDED height hands it to an auto-sized CONTAINER child — the C# twin, and
+    // the web half of the layout engine's block stretch. `100%` rather than a number so CSS
+    // answers the indeterminate case the same way the layout does: inside an auto-height parent
+    // a percentage height computes to auto, and the child hugs exactly as before.
+    if (stretchesChildHeight(box)) appendAtomic(child, { height: '100%' });
+    result.children.push(child);
   }
   return result;
+}
+
+/** The C# `BoundsItsHeight`: a least or a greatest height, on a box that hugs or that fills what may state none. */
+function boundsItsHeight(style: BoxStyleValue): boolean {
+  const kind = style.height?.kind ?? 'hug';
+  if (kind !== 'hug' && kind !== 'fill') return false;
+  return (style.minHeight ?? 0) > 0 || sizeValue(asSize(style.maxHeight), true) !== undefined;
+}
+
+/**
+ * The C# `LayOutAFillingChild`: a box whose height is only bounded is a grid of one row that shares it, which is a height
+ * to the child that fills it and to what fills that one, where CSS reads neither bound as one (#3108). The column is the
+ * box's width.
+ */
+const FILLED_BOUNDS: StyleEntries = {
+  display: 'grid',
+  'grid-template-columns': '100%',
+  'grid-template-rows': 'minmax(0, 1fr)',
+};
+
+/**
+ * The C# `AnArmFillsTheHeight`: whether a box's child fills its height, or an arm of the adaptive node it is does. While the
+ * page holds every arm the box cannot know which one shows, so one that fills is enough, and the others keep their own.
+ */
+function anArmFillsTheHeight(node: HtmlNode): boolean {
+  return drawsNoBox(node) ? elementsIn(node).some(anArmFillsTheHeight) : atomicDeclaration(node, 'height') === '100%';
+}
+
+/**
+ * The C# `KeepItsOwnSize`: gives an item of the grid the size the box gives it when it holds it alone. What fills is laid out
+ * by this grid then too, and it stretches over the column, where a block leaves a button as wide as what it holds, and a
+ * link, which is a block, as wide as the box. What does not fill is laid out by a block, or by the column a capped box is
+ * (`room` says the height that box leaves it): it is as tall as what it holds, and a column stretches it over its width and
+ * shrinks what states a height or cuts what it holds. A layer is held to the window, so none of this is said to it.
+ */
+function keepItsOwnSize(node: HtmlNode, room: string | undefined): void {
+  if (drawsNoBox(node)) return elementsIn(node).forEach((inner) => keepItsOwnSize(inner, room));
+  if (standsOutOfTheFlow(node)) return;
+  const says = (prop: string) => atomicDeclaration(node, prop);
+  const height = says('height');
+  const inAColumn = room !== undefined && height !== '100%';
+  if (!inAColumn && !says('width') && !takesTheWidthItIsGiven(node) && node.tag !== 'a')
+    mergeAtomicDeclaration(node, 'justify-self', 'start');
+  if (!height) mergeAtomicDeclaration(node, 'align-self', 'start');
+  if (!inAColumn || says('flex-shrink') || !(height ?? says('overflow'))) return;
+  const own = says('max-height');
+  replaceAtomicDeclaration(node, 'max-height', own ? `min(${own}, ${room})` : '100%');
+}
+
+/** The C# `StandsOutOfTheFlow`: an overlay's layer, whose class holds it to the window, or what states its position. */
+function standsOutOfTheFlow(node: HtmlNode): boolean {
+  const position = atomicDeclaration(node, 'position');
+  return position === 'fixed' || position === 'absolute' || (node.attributes['class'] ?? '').split(' ').includes('eq-overlay');
+}
+
+/** The C# `RoomUnderItsCap`: the height a capped box leaves what it holds, as a term of a CSS sum. */
+function roomUnderItsCap(style: BoxStyleValue): string {
+  const sides = style.borderSides ?? BORDER_ALL;
+  const borders = (sides & 1 ? 1 : 0) + (sides & 4 ? 1 : 0);
+  const edges = (style.padding?.top ?? 0) + (style.padding?.bottom ?? 0) + borders * (style.borderWidth ?? 0);
+  const cap = sizeValue(asSize(style.maxHeight), true)!;
+  return edges > 0 && cap !== '100%' ? `${cap} - ${px(edges)}` : cap;
+}
+
+/** The elements a node holds, its texts left out. */
+function elementsIn(node: HtmlNode): HtmlNode[] {
+  return node.children.filter((child) => child.textContent === undefined);
 }
 
 /** The C# `CapsItsChild`: a height cap, no decided height, and a child to bound. */
@@ -828,6 +898,11 @@ export function fills(node: VisualNodeValue): { width: boolean; height: boolean 
       const table = node as unknown as TableViewportNode;
       const sized = (kind?: string) => kind === 'fixed' || kind === 'windowMinus';
       return { width: !sized(table.width?.kind), height: !sized(table.height?.kind) };
+    }
+    case 'image': {
+      // An image fills each axis it was given a fill on; the other follows from its aspect (C# twin).
+      const image = node as unknown as ImageNode;
+      return { width: image.width.kind === 'fill', height: image.height.kind === 'fill' };
     }
     case 'drawing': {
       // A drawing at its parent's width fills across; its height follows from its aspect (C# twin).
@@ -1305,7 +1380,7 @@ export function asksForAll(node: HtmlNode): { width: boolean; height: boolean; c
   reachedInto(node);
   const gate = (node.attributes['class'] ?? '').split(' ').some(isAdaptiveGate);
   if (gate || atomicDeclaration(node, 'display') === 'contents') {
-    const inner = node.children.filter((child) => child.textContent === undefined).map(asksForAll);
+    const inner = elementsIn(node).map(asksForAll);
     if (inner.length === 0) return { width: false, height: false };
     if (inner.length === 1) return inner[0];
     return { width: inner.every((arm) => arm.width), height: inner.every((arm) => arm.height) };
@@ -1325,7 +1400,7 @@ export function asksForAll(node: HtmlNode): { width: boolean; height: boolean; c
 export function takesTheWidthItIsGiven(node: HtmlNode): boolean {
   reachedInto(node);
   if (drawsNoBox(node)) {
-    const inner = node.children.filter((child) => child.textContent === undefined);
+    const inner = elementsIn(node);
     return inner.length > 0 && inner.every(takesTheWidthItIsGiven);
   }
   if (atomicDeclaration(node, 'width') !== undefined) return false;
