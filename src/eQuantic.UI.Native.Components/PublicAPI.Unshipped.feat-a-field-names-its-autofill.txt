@@ -1,0 +1,58 @@
+#nullable enable
+*REMOVED*[EQX0001]eQuantic.UI.Native.Components.TextAutofill
+*REMOVED*[EQX0001]eQuantic.UI.Native.Components.TextAutofill.Email = 1 -> eQuantic.UI.Native.Components.TextAutofill
+*REMOVED*[EQX0001]eQuantic.UI.Native.Components.TextAutofill.None = 0 -> eQuantic.UI.Native.Components.TextAutofill
+*REMOVED*[EQX0001]eQuantic.UI.Native.Components.TextAutofill.Phone = 2 -> eQuantic.UI.Native.Components.TextAutofill
+*REMOVED*[EQX0001]eQuantic.UI.Native.Components.TextAutofill.Url = 3 -> eQuantic.UI.Native.Components.TextAutofill
+*REMOVED*[EQX0001]eQuantic.UI.Native.Components.TextInputSession.Autofill.get -> eQuantic.UI.Native.Components.TextAutofill
+[EQX0001]eQuantic.UI.Native.Components.AutofillChange
+[EQX0001]eQuantic.UI.Native.Components.AutofillChange.AutofillChange() -> void
+[EQX0001]eQuantic.UI.Native.Components.AutofillChange.AutofillChange(int? Left, eQuantic.UI.Native.Components.AutofillField? Entered, System.Collections.Generic.IReadOnlyList<eQuantic.UI.Native.Components.AutofillField>! Changed, bool Finished) -> void
+[EQX0001]eQuantic.UI.Native.Components.AutofillChange.Deconstruct(out int? Left, out eQuantic.UI.Native.Components.AutofillField? Entered, out System.Collections.Generic.IReadOnlyList<eQuantic.UI.Native.Components.AutofillField>! Changed, out bool Finished) -> void
+[EQX0001]eQuantic.UI.Native.Components.AutofillChange.Equals(eQuantic.UI.Native.Components.AutofillChange other) -> bool
+[EQX0001]override eQuantic.UI.Native.Components.AutofillChange.GetHashCode() -> int
+[EQX0001]static eQuantic.UI.Native.Components.AutofillChange.operator !=(eQuantic.UI.Native.Components.AutofillChange left, eQuantic.UI.Native.Components.AutofillChange right) -> bool
+[EQX0001]static eQuantic.UI.Native.Components.AutofillChange.operator ==(eQuantic.UI.Native.Components.AutofillChange left, eQuantic.UI.Native.Components.AutofillChange right) -> bool
+~[EQX0001]override eQuantic.UI.Native.Components.AutofillChange.Equals(object obj) -> bool
+~[EQX0001]override eQuantic.UI.Native.Components.AutofillChange.ToString() -> string
+[EQX0001]eQuantic.UI.Native.Components.AutofillChange.Left.get -> int?
+[EQX0001]eQuantic.UI.Native.Components.AutofillChange.Left.init -> void
+[EQX0001]eQuantic.UI.Native.Components.AutofillChange.Entered.get -> eQuantic.UI.Native.Components.AutofillField?
+[EQX0001]eQuantic.UI.Native.Components.AutofillChange.Entered.init -> void
+[EQX0001]eQuantic.UI.Native.Components.AutofillChange.Changed.get -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Native.Components.AutofillField>!
+[EQX0001]eQuantic.UI.Native.Components.AutofillChange.Changed.init -> void
+[EQX0001]eQuantic.UI.Native.Components.AutofillChange.Finished.get -> bool
+[EQX0001]eQuantic.UI.Native.Components.AutofillChange.Finished.init -> void
+[EQX0001]eQuantic.UI.Native.Components.AutofillChange.IsNone.get -> bool
+[EQX0001]eQuantic.UI.Native.Components.AutofillField
+[EQX0001]eQuantic.UI.Native.Components.AutofillField.AutofillField() -> void
+[EQX0001]eQuantic.UI.Native.Components.AutofillField.AutofillField(int Id, eQuantic.UI.Primitives.Autofill Autofill, string! Text, string? Name, eQuantic.UI.Primitives.Rect Bounds, bool Obscure, bool Editing) -> void
+[EQX0001]eQuantic.UI.Native.Components.AutofillField.Deconstruct(out int Id, out eQuantic.UI.Primitives.Autofill Autofill, out string! Text, out string? Name, out eQuantic.UI.Primitives.Rect Bounds, out bool Obscure, out bool Editing) -> void
+[EQX0001]eQuantic.UI.Native.Components.AutofillField.Equals(eQuantic.UI.Native.Components.AutofillField other) -> bool
+[EQX0001]override eQuantic.UI.Native.Components.AutofillField.GetHashCode() -> int
+[EQX0001]static eQuantic.UI.Native.Components.AutofillField.operator !=(eQuantic.UI.Native.Components.AutofillField left, eQuantic.UI.Native.Components.AutofillField right) -> bool
+[EQX0001]static eQuantic.UI.Native.Components.AutofillField.operator ==(eQuantic.UI.Native.Components.AutofillField left, eQuantic.UI.Native.Components.AutofillField right) -> bool
+~[EQX0001]override eQuantic.UI.Native.Components.AutofillField.Equals(object obj) -> bool
+~[EQX0001]override eQuantic.UI.Native.Components.AutofillField.ToString() -> string
+[EQX0001]eQuantic.UI.Native.Components.AutofillField.Autofill.get -> eQuantic.UI.Primitives.Autofill
+[EQX0001]eQuantic.UI.Native.Components.AutofillField.Autofill.init -> void
+[EQX0001]eQuantic.UI.Native.Components.AutofillField.Text.get -> string!
+[EQX0001]eQuantic.UI.Native.Components.AutofillField.Text.init -> void
+[EQX0001]eQuantic.UI.Native.Components.AutofillField.Name.get -> string?
+[EQX0001]eQuantic.UI.Native.Components.AutofillField.Name.init -> void
+[EQX0001]eQuantic.UI.Native.Components.AutofillField.Bounds.get -> eQuantic.UI.Primitives.Rect
+[EQX0001]eQuantic.UI.Native.Components.AutofillField.Bounds.init -> void
+[EQX0001]eQuantic.UI.Native.Components.AutofillField.Obscure.get -> bool
+[EQX0001]eQuantic.UI.Native.Components.AutofillField.Obscure.init -> void
+[EQX0001]eQuantic.UI.Native.Components.AutofillField.Id.get -> int
+[EQX0001]eQuantic.UI.Native.Components.AutofillField.Id.init -> void
+[EQX0001]eQuantic.UI.Native.Components.AutofillField.Editing.get -> bool
+[EQX0001]eQuantic.UI.Native.Components.AutofillField.Editing.init -> void
+[EQX0001]eQuantic.UI.Native.Components.AutofillSession
+[EQX0001]eQuantic.UI.Native.Components.AutofillSession.AutofillSession(eQuantic.UI.Native.Components.PhotonHost! host) -> void
+[EQX0001]eQuantic.UI.Native.Components.AutofillSession.Fields() -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Native.Components.AutofillField>!
+[EQX0001]eQuantic.UI.Native.Components.AutofillSession.Poll() -> eQuantic.UI.Native.Components.AutofillChange
+[EQX0001]eQuantic.UI.Native.Components.AutofillSession.Fill(int id, string! text) -> bool
+[EQX0001]eQuantic.UI.Native.Components.NativeAutofill
+[EQX0001]static eQuantic.UI.Native.Components.NativeAutofill.AndroidHints(eQuantic.UI.Primitives.Autofill autofill) -> string![]!
+[EQX0001]eQuantic.UI.Native.Components.TextInputSession.Autofill.get -> eQuantic.UI.Primitives.Autofill
