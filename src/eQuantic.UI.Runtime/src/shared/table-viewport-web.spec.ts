@@ -4,6 +4,7 @@
  * moves each band's layer by transform, and reports what it found. Real DOM events, a real model.
  */
 
+import { wheelEvent } from '../dom/listener-stage';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { lowerVisualNode, type LoweringContext } from './lowering';
 import { effectiveStyle } from './style-atomizer';
@@ -231,6 +232,27 @@ describe('TableViewport on the web', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("moves with a trackpad's two fingers as they go, and glides on a wheel's notch (#1662)", () => {
+    settledUnder(false);
+    const { scroll, view } = build({ rows: 200, height: 300 });
+
+    // As fast as two notches and a half, in whole pixels.
+    view.dispatchEvent(wheelEvent({ dy: 251, wy: -251 }));
+    expect(scroll.offset.down).toBe(251);
+    view.dispatchEvent(wheelEvent({ dy: 100, wy: -120, at: 1000 }));
+    expect(scroll.offset.down).toBe(251);
+  });
+
+  it('leaves a pinch, and the Control key with the wheel, to the page they zoom (#1662)', () => {
+    const { scroll, view } = build({ rows: 200, height: 300 });
+
+    const zooms = [wheelEvent({ dy: 7, wy: -120, ctrl: true }), wheelEvent({ dy: 100, wy: -120, ctrl: true })];
+    for (const zoom of zooms) view.dispatchEvent(zoom);
+
+    expect(zooms.map((zoom) => zoom.defaultPrevented)).toEqual([false, false]);
+    expect(scroll.offset.down).toBe(0);
   });
 
   // #1007: what a finger's pan cannot follow passes to the page around the table.

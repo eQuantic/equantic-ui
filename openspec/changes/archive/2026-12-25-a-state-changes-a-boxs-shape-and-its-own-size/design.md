@@ -267,8 +267,7 @@ sizes.
   reads the theme's shape. Nothing goes from it.
 - `eQuantic.UI.Native.Framework` (experimental): `ControlStates`, `ControlScope`, `ActiveStates`,
   `LayoutContext.States`, and `GlideChannel.StateWidth`, `.StateHeight` and `.Corner`.
-- `eQuantic.UI.Native.Components` (experimental): one public signature goes. `PhotonRealizer.Realize` gains a
-  `heldControlAt` parameter, which #2602 of the same pull request needs, so the shape without it is removed.
+- `eQuantic.UI.Native.Components` (experimental): no name, and no public signature goes.
 - `eQuantic.UI.Material`: no name; its buttons' pressed shape.
 - The runtime's twins: `shared/nodes.ts`, `shared/style-atomizer.ts`, `shared/lowering/styles.ts`,
   `shared/theme-slots.ts`, the generated design system.

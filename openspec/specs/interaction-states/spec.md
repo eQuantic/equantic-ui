@@ -731,6 +731,11 @@ where it draws nothing. The control a press is in SHALL be the nearest one aroun
 control holds in a layer of its own, an `Overlay`, the panel of an `Anchored` or a floating `Pinned`, SHALL be a
 part of it, wherever it is drawn.
 
+#### Scenario: Two fingers on two controls
+
+- **WHEN** two fingers go down on Photon, each on a part of a `Control` of its own, and the first lifts
+- **THEN** both controls' parts are drawn pressed while both are down, and the second's alone after the first lifts
+
 #### Scenario: A label that follows its field's focus
 
 - **WHEN** a `Control` holds a box with `Focus = new StyleDiff { Foreground = accent }` over a `Text`, beside a

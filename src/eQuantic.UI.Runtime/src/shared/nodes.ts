@@ -579,6 +579,11 @@ export interface ListenerNode extends VisualNodeValue {
   onPointerCancel?: ((event: PointerEvent) => void) | null;
   onPointerHover?: ((event: PointerEvent) => void) | null;
   onPointerScroll?: ((event: PointerEvent) => void) | null;
+  onPointerPanZoomStart?: ((event: PointerEvent) => void) | null;
+  onPointerPanZoomUpdate?: ((event: PointerEvent) => void) | null;
+  onPointerPanZoomEnd?: ((event: PointerEvent) => void) | null;
+  /** Whether it has any of the three: a trackpad's movement is then told as a gesture, and not as a scroll too (#1662). */
+  hearsPanZoom?: boolean;
   behavior?: HitTestBehaviorValue;
   /** Whether a mouse drag that went down on the listener holds the pointer until its end (#1664). */
   holdsPointer?: boolean;
@@ -760,13 +765,6 @@ export interface InFlowNode extends VisualNodeValue {
 export interface InheritedNode extends VisualNodeValue {
   nodeKind: 'inherited';
   child: VisualNodeValue;
-}
-
-/** Wire shape of the C# `Measured`: reports the size its child was laid out at, the first included. */
-export interface MeasuredNode extends VisualNodeValue {
-  nodeKind: 'measured';
-  child: VisualNodeValue;
-  onChanged?: (size: Size) => void;
 }
 
 /** Wire shape of the C# `InView` — reports when its child comes on screen, and when it leaves. */
@@ -980,9 +978,6 @@ export interface ScrollViewNode extends VisualNodeValue {
   onViewportChanged?: ((viewport: { width: number; height: number }) => void) | null;
   /** The content is never smaller than the viewport (C# `ScrollView.FillViewport`). */
   fillViewport?: boolean;
-  /** What the content before the offset has grown by, as a running total whose changes the view moves by
-   * (C# `ScrollView.OffsetCorrection`), or null for a view that takes none. */
-  offsetCorrection?: number | null;
 }
 
 /** One axis of a table (the C# `TableSpans`): how many, how far each reaches, where each starts. */

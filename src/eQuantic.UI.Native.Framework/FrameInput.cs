@@ -14,18 +14,13 @@ internal sealed class FrameInput
     /// <summary>The target's density — what the hit-rect expansion answers to.</summary>
     public Density Density { get; init; } = Density.Comfortable;
 
-    public Pressable? Pressed { get; init; }
     public Pressable? Focused { get; init; }
 
-    /// <summary>Where the held press LIVES, its control's position, which is what survives a rebuild,
-    /// and the id the focus is held by (zero for none). The node reference is kept alongside as the
-    /// answer for a single frame that never rebuilt.</summary>
-    public Element? PressedAt { get; init; }
+    /// <summary>Where the held presses LIVE, the position of each control a pointer holds, which is what survives a
+    /// rebuild: the pressable it went down on, and the innermost <see cref="Primitives.Control"/> its press is in, which a
+    /// press on any part of it presses (#2602). And the id the focus is held by (zero for none).</summary>
+    public IReadOnlyList<Element>? PressedAt { get; init; }
     public int FocusedId { get; init; }
-
-    /// <summary>The position of the innermost <see cref="Primitives.Control"/> under a held pointer, the one a press on any
-    /// part of it presses (#2602), or null while none is held.</summary>
-    public Element? HeldControlAt { get; init; }
 
     /// <summary>Spec S5: the node the pointer is over — its Box applies its Hover diff. Fed by
     /// the host's pointer tracking (the gesture slice); tests pass it directly.</summary>
@@ -62,8 +57,7 @@ internal sealed class FrameInput
     /// measured against it, whatever scrollers it is written in (#2161).</summary>
     public Rect Window { get; init; }
 
-    /// <summary>Whether an <see cref="Primitives.InView"/> and a <see cref="Primitives.Measured"/> report in
-    /// this frame: only in a tree that is drawn again, a frame realized with a live owner (the
-    /// realizer's <c>InViewState</c>).</summary>
+    /// <summary>Whether an <see cref="Primitives.InView"/> reports in this frame: only in a tree that
+    /// is drawn again, a frame realized with a live owner (the realizer's <c>InViewState</c>).</summary>
     public bool ReportsInView { get; init; }
 }
