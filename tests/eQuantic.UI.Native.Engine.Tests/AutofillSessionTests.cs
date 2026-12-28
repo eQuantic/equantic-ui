@@ -207,6 +207,22 @@ public class AutofillSessionTests
         session.Poll().IsNone.Should().BeTrue("the form is over");
     }
 
+    /// <summary>The keyboard described what it opened for, so a field that asks for something else now starts it over.</summary>
+    [Fact]
+    public void AFieldThatAsksForSomethingElse_StartsTheKeyboardOver()
+    {
+        var (host, form, _) = Open();
+        var keyboard = new TextInputSession(host);
+        Tap(host, 1);
+        keyboard.Poll().Should().Be(TextInputChange.Began);
+
+        form.Ask(Autofill.NewPassword);
+        Frame(host);
+
+        keyboard.Poll().Should().Be(TextInputChange.Retargeted);
+        keyboard.Autofill.Should().Be(Autofill.NewPassword);
+    }
+
     /// <summary>A form is disabled while it is sent, and comes back when the password is refused: committed there, the
     /// service would offer to save a password nobody accepted.</summary>
     [Fact]

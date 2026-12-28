@@ -54,8 +54,9 @@ public sealed partial class PhotonHost
         return true;
     }
 
+    // A disabled field is no stop of the frame, so none reaches here.
     private AutofillField? Asks(FocusStop stop) =>
-        stop.Entry is { Disabled: false, Autofill: { } autofill and not Autofill.None } entry && Reachable(stop)
+        stop.Entry is { Autofill: { } autofill and not Autofill.None } entry && Reachable(stop)
             ? new AutofillField(stop.Id, autofill, FieldText.Of(stop.Element, entry),
                 entry.Label is { Length: > 0 } name ? name : entry.Placeholder,
                 stop.Bounds with { Y = stop.Bounds.Y - _lift }, entry.Obscure, _textAt?.Id == stop.Id)
