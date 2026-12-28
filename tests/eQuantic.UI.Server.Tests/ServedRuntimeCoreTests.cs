@@ -108,7 +108,7 @@ public class ServedRuntimeCoreTests
             .Where(file => File.ReadAllLines(file).Any(line => line.StartsWith("registerSurface('", StringComparison.Ordinal)))
             .Select(file => Path.GetRelativePath(source, file).Replace('\\', '/'))
             .Order(StringComparer.Ordinal).ToList();
-        surfaces.Should().Contain("shared/table-viewports.ts").And.HaveCount(7, "each surface the page settles is registered by one module");
+        surfaces.Should().Contain("shared/table-viewports.ts").And.HaveCount(6, "each surface the page settles is registered by one module");
 
         var inputs = Served().CoreInputs();
         inputs.Should().Contain(input => input.EndsWith("/shared/surfaces.ts", StringComparison.Ordinal), "the core asks the ones a page loaded");

@@ -16,11 +16,10 @@ export class SliverSequence {
         let laid: [SliverConstraints, SliverGeometry][] = [];
         let start = 0;
         let overlap = within.overlap;
-        for (let i = 0; i < $eq.collections.count(this.slivers); i = i + 1 | 0) {
-            let sliver = $eq.collections.item(this.slivers, i);
+        for (const sliver of $eq.collections.sequenceWalk(this.slivers)) {
             let gap = Math.max(0, Math.fround(start - within.scrollOffset));
             let constraints = new SliverConstraints(Math.max(0, Math.fround(within.scrollOffset - start)), overlap, Math.max(0, Math.fround(within.remainingPaintExtent - gap)), Math.max(0, Math.fround(within.remainingCacheExtent - gap)), within.viewportExtent, within.cacheExtent, within.crossAxisExtent);
-            let geometry = sliver.layout(constraints, context.at(i, sliver));
+            let geometry = sliver.layout(constraints, context);
             $eq.collections.listAdd(laid, [constraints, geometry]);
             start = Math.fround(start + geometry.scrollExtent);
             overlap = Math.fround(overlap + geometry.maxScrollObstructionExtent);
@@ -30,7 +29,7 @@ export class SliverSequence {
 
     build(laid: [SliverConstraints, SliverGeometry][], context: SliverContext) {
         let stacked = SliverSequence.holder();
-        for (let i = 0; i < $eq.collections.count(this.slivers); i = i + 1 | 0) stacked.add($eq.collections.item(this.slivers, i).build(laid[i][0], context.at(i, $eq.collections.item(this.slivers, i))));
+        for (let i = 0; i < $eq.collections.count(this.slivers); i = i + 1 | 0) stacked.add($eq.collections.item(this.slivers, i).build(laid[i][0], context));
         return stacked;
     }
 

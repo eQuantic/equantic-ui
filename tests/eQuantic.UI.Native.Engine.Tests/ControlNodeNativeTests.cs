@@ -87,6 +87,43 @@ public class ControlNodeNativeTests
         At(released, 0).Should().NotBe(Of(Pressed));
     }
 
+    /// <summary>Each finger presses the control its press is in, and one that lifts leaves the other's held (#3223).</summary>
+    [Fact]
+    public void TwoFingersOnTwoControls_HoldEachItsOwn()
+    {
+        var host = Host(Stacked(new ControlNode(Part()), new ControlNode(Part())));
+        Frame(host);
+
+        host.PressDown(10, 10, kind: PointerKind.Touch, pointer: 11);
+        host.PressDown(10, 30, kind: PointerKind.Touch, pointer: 12);
+        var both = Frame(host);
+        host.PressUp(10, 10, PointerKind.Touch, pointer: 11);
+        var one = Frame(host);
+        host.PointerCancel(PointerKind.Touch, pointer: 12);
+        var none = Frame(host);
+
+        (At(both, 0), At(both, 20)).Should().Be((Of(Pressed), Of(Pressed)));
+        (At(one, 0), At(one, 20)).Should().Be((Of(Rest), Of(Pressed)));
+        (At(none, 0), At(none, 20)).Should().Be((Of(Rest), Of(Rest)));
+    }
+
+    [Fact]
+    public void TwoFingersOnOneControl_HoldIt_UntilTheLastLifts()
+    {
+        var host = Host(new ControlNode(Stacked(Part(), Part())));
+        Frame(host);
+
+        host.PressDown(10, 10, kind: PointerKind.Touch, pointer: 11);
+        host.PressDown(10, 30, kind: PointerKind.Touch, pointer: 12);
+        host.PressUp(10, 10, PointerKind.Touch, pointer: 11);
+        var one = Frame(host);
+        host.PressUp(10, 30, PointerKind.Touch, pointer: 12);
+        var none = Frame(host);
+
+        At(one, 0).Should().Be(Of(Pressed));
+        At(none, 0).Should().Be(Of(Rest));
+    }
+
     [Fact]
     public void APressInANestedControl_IsNotTheOuters_AndAHoverIs()
     {
