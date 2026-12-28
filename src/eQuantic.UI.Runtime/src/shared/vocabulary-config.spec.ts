@@ -29,6 +29,7 @@ import * as focusNodes from './focus-nodes';
 import * as layoutBuilderNode from './layout-builder-node';
 import * as listenerNode from './listener-node';
 import * as rawGestureDetectorNode from './raw-gesture-detector-node';
+import * as scalableNode from './scalable-node';
 import * as sheetSurfaceNode from './sheet-surface-node';
 import * as sortableNodes from './sortable-nodes';
 import * as tableNodes from './table-nodes';
@@ -155,6 +156,7 @@ const deferredOwners = {
   ...layoutBuilderNode,
   ...listenerNode,
   ...rawGestureDetectorNode,
+  ...scalableNode,
   ...sheetSurfaceNode,
   ...sortableNodes,
   ...tableNodes,
@@ -190,6 +192,7 @@ describe('vocabulary twins accept the trailing config eqc emits', () => {
         'CameraPreview',
         'Listener',
         'RawGestureDetector',
+        'Scalable',
         'LayoutBuilder',
         'CustomMultiChildLayout',
         'CustomSingleChildLayout',

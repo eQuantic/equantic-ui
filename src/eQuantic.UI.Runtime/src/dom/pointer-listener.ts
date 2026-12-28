@@ -213,27 +213,37 @@ export function tell(
   phase: PointerPhaseValue,
   at: Pointed,
   kind: PointerKindValue,
-  { delta = ORIGIN, buttons = 0, scrollDelta = ORIGIN, stylus = NO_STYLUS, panZoom = PanZoomReading.none }: Says = {},
+  says: Says = {},
 ): void {
   for (const listener of listeners) {
     if (!listener.isConnected) continue;
-    const box = listener.getBoundingClientRect();
-    const position = new Point(at.x - box.left, at.y - box.top);
-    const detail = new HeardPointer(
-      phase,
-      position,
-      delta,
-      kind,
-      buttons,
-      at.modifiers,
-      at.pointerId,
-      scrollDelta,
-      at.timeStamp,
-      stylus,
-      panZoom,
-    );
+    const detail = heardIn(listener, phase, at, kind, says);
     listener.dispatchEvent(new CustomEvent('eq-pointer', { detail }));
   }
+}
+
+/** The event as it is heard in `element`'s box, or in the document's coordinates with none. */
+export function heardIn(
+  element: Element | null,
+  phase: PointerPhaseValue,
+  at: Pointed,
+  kind: PointerKindValue,
+  { delta = ORIGIN, buttons = 0, scrollDelta = ORIGIN, stylus = NO_STYLUS, panZoom = PanZoomReading.none }: Says = {},
+): HeardPointer {
+  const box = element?.getBoundingClientRect();
+  return new HeardPointer(
+    phase,
+    new Point(at.x - (box?.left ?? 0), at.y - (box?.top ?? 0)),
+    delta,
+    kind,
+    buttons,
+    at.modifiers,
+    at.pointerId,
+    scrollDelta,
+    at.timeStamp,
+    stylus,
+    panZoom,
+  );
 }
 
 function kindOf(event: PointerEvent): PointerKindValue {

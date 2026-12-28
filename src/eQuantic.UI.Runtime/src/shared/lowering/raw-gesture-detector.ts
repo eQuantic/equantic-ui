@@ -4,6 +4,8 @@
 
 import type { EventHandler, HtmlNode } from '../../core/types';
 import { installGestureArena, type GestureRequest } from '../../dom/gesture-arena';
+import { installTrackpadArena, keepTrackpad } from '../../dom/trackpad-arena';
+import { TRACKPAD_EVENTS } from '../../dom/wheel-listener';
 import type { GestureRecognizerFactory } from '../components/GestureRecognizerFactory';
 import type { RawGestureDetectorNode } from '../nodes';
 import { type LoweringContext, type LoweringStrategy, registerLowering } from './registry';
@@ -34,7 +36,10 @@ export function lowerRawGestureDetector(node: RawGestureDetectorNode, context: L
   host.events['eq-gestures'] = ((ev: Event) => {
     (ev as CustomEvent<GestureRequest>).detail.gestures = gestures as readonly GestureRecognizerFactory[];
   }) as unknown as EventHandler;
+  // A recognizer that takes a trackpad's gesture keeps the browser from scrolling and zooming on these (#1663).
+  for (const type of TRACKPAD_EVENTS) host.events[type] = keepTrackpad as unknown as EventHandler;
   installGestureArena();
+  installTrackpadArena();
   const child = lowerNode(node.child, context, null, path + '/0');
   if (child) host.children.push(child);
   return host;

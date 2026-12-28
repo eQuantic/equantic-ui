@@ -137,6 +137,50 @@ internal static unsafe partial class UiaVtables
         return double.NaN;
     });
 
+    // ---- ITransformProvider2 ----------------------------------------------------------------------
+
+    /// <summary>Its first six are <c>ITransformProvider</c>'s, which it extends: an element is moved, resized and turned by
+    /// none of them (#1663).</summary>
+    private static IntPtr Transform2Table()
+    {
+        var table = Table(15);
+        table[3] = (IntPtr)(delegate* unmanaged<IntPtr, double, double, int>)&TransformTo;
+        table[4] = (IntPtr)(delegate* unmanaged<IntPtr, double, double, int>)&TransformTo;
+        table[5] = (IntPtr)(delegate* unmanaged<IntPtr, double, int>)&TransformBy;
+        table[6] = (IntPtr)(delegate* unmanaged<IntPtr, int*, int>)&TransformNever;
+        table[7] = (IntPtr)(delegate* unmanaged<IntPtr, int*, int>)&TransformNever;
+        table[8] = (IntPtr)(delegate* unmanaged<IntPtr, int*, int>)&TransformNever;
+        table[9] = (IntPtr)(delegate* unmanaged<IntPtr, double, int>)&TransformBy;
+        table[10] = (IntPtr)(delegate* unmanaged<IntPtr, int*, int>)&TransformCanZoom;
+        table[11] = (IntPtr)(delegate* unmanaged<IntPtr, double*, int>)&TransformZoomLevel;
+        table[12] = (IntPtr)(delegate* unmanaged<IntPtr, double*, int>)&TransformZoomLevel;
+        table[13] = (IntPtr)(delegate* unmanaged<IntPtr, double*, int>)&TransformZoomLevel;
+        table[14] = (IntPtr)(delegate* unmanaged<IntPtr, int, int>)&TransformZoomByUnit;
+        return (IntPtr)table;
+    }
+
+    /// <summary>Move and Resize.</summary>
+    [UnmanagedCallersOnly]
+    private static int TransformTo(IntPtr self, double x, double y) => On(self, element => element.Transform());
+
+    /// <summary>Rotate, and Zoom to a level.</summary>
+    [UnmanagedCallersOnly]
+    private static int TransformBy(IntPtr self, double by) => On(self, element => element.Transform());
+
+    /// <summary>CanMove, CanResize and CanRotate.</summary>
+    [UnmanagedCallersOnly]
+    private static int TransformNever(IntPtr self, int* result) => Flag(self, result, element => element.CanTransform);
+
+    [UnmanagedCallersOnly]
+    private static int TransformCanZoom(IntPtr self, int* result) => Flag(self, result, element => element.CanZoom);
+
+    /// <summary>The level, the least and the most alike: the app keeps them, and tells no one.</summary>
+    [UnmanagedCallersOnly]
+    private static int TransformZoomLevel(IntPtr self, double* result) => Read(self, result, element => element.ZoomLevel);
+
+    [UnmanagedCallersOnly]
+    private static int TransformZoomByUnit(IntPtr self, int unit) => On(self, element => element.ZoomByUnit(unit));
+
     // ---- IExpandCollapseProvider ------------------------------------------------------------------
 
     private static IntPtr ExpandCollapseTable()

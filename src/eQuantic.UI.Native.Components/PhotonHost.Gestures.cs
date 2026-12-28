@@ -176,6 +176,22 @@ public sealed partial class PhotonHost
         return painted;
     }
 
+    /// <summary>A step of the zoom of the <see cref="Scalable"/> whose stop is <paramref name="id"/>, larger or smaller by
+    /// <paramref name="direction"/>, from a key or an assistive technology: its recognizer hears it as a gesture about its
+    /// middle (#1663). Answers false when that stop is none.</summary>
+    private bool Zoom(int id, int direction)
+    {
+        foreach (var (at, kept) in _detectors)
+        {
+            if (at.Parent is not { Configuration: Scalable } stop || stop.Id != id) continue;
+            foreach (var recognizer in kept.Recognizers)
+                (recognizer as ScaleGestureRecognizer)?.Zoom(direction, new Size(kept.Bounds.Width, kept.Bounds.Height));
+            NeedsRender = true;
+            return true;
+        }
+        return false;
+    }
+
     /// <summary>An event of the pointer as a detector's recognizers hear it: in the box the detector was last drawn
     /// in, wherever the pointer is.</summary>
     private Func<object, PointerEvent> InBoxOf(PointerEvent ev) => position =>

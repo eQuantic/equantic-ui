@@ -1,4 +1,5 @@
 import { $eq, $UploadRefusalValue, CalendarNames, SortAnnouncements, UploadPolicy, ZoneAnnouncements } from "../runtime-exports";
+import { ZoomActions } from "./ZoomActions";
 
 export class SdkStrings {
     static get dismiss(): string {
@@ -323,6 +324,10 @@ export class SdkStrings {
 
     static get zones(): ZoneAnnouncements {
         return new ZoneAnnouncements($eq.str('SdkResources', 'ZoneInstructions'), $eq.str('SdkResources', 'ZonePickedUp'), $eq.str('SdkResources', 'ZoneMoved'), $eq.str('SdkResources', 'ZoneRefused'), $eq.str('SdkResources', 'ZoneDropped'), $eq.str('SdkResources', 'ZoneCancelled'));
+    }
+
+    static get zooming(): ZoomActions {
+        return new ZoomActions($eq.str('SdkResources', 'ZoomIn'), $eq.str('SdkResources', 'ZoomOut'));
     }
 
     static get uploadWaiting(): string {

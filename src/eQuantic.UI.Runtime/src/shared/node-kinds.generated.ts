@@ -18,9 +18,9 @@ export const NODE_KINDS = [
   'image', 'inFlow', 'inView', 'labelPart', 'layoutBuilder', 'layoutId', 'link', 'listener',
   'liveRegion', 'loopMotion', 'mergeSemantics', 'navigable', 'opacityMask', 'overlay', 'pinned',
   'positioned', 'presence', 'pressable', 'progress', 'rawGestureDetector', 'row', 'safeArea',
-  'scrollView', 'semantics', 'sheetSurface', 'shortcut', 'simulated', 'sortable', 'sortableItem',
-  'spacer', 'spinner', 'stack', 'tableViewCell', 'tableViewport', 'text', 'textEntry', 'vector',
-  'webFrame', 'component', 'inherited',
+  'scalable', 'scrollView', 'semantics', 'sheetSurface', 'shortcut', 'simulated', 'sortable',
+  'sortableItem', 'spacer', 'spinner', 'stack', 'tableViewCell', 'tableViewport', 'text',
+  'textEntry', 'vector', 'webFrame', 'component', 'inherited',
 ] as const;
 
 export type NodeKind = (typeof NODE_KINDS)[number];

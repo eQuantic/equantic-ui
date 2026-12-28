@@ -12,6 +12,9 @@
  * The document's handlers are passive, so no scroll of any page waits for them. A browser zooms the page on a pinch unless a
  * handler that is not takes it, and that one is on the listener's own element (`keepPageZoom`), where there is a listener that
  * hears the pinch.
+ *
+ * The recognizers of a page's detectors compete for the gesture too, in an arena this module only tells (`TrackpadArena`), so
+ * a page with no detector loads none.
  */
 import { modifiersOf } from '../shared/css-values';
 import { Touch } from '../shared/design-system.generated';
@@ -24,6 +27,9 @@ import { followControl, pinchScale, resetWheelSource, wheelSource } from './whee
 const HEARS = 'data-eq-pan-zoom';
 /** `ScrollView.WheelLine`'s web twin: how many dp a wheel's line is (table-viewports.ts measures the same). */
 const WHEEL_LINE = 16;
+
+/** What an element that takes a trackpad's gesture handles itself, to keep the browser from acting on it. */
+export const TRACKPAD_EVENTS = ['wheel', 'gesturestart', 'gesturechange'] as const;
 
 /** Safari's own event of two fingers, which counts from the gesture's start, its rotation in degrees clockwise. */
 interface SafariGesture extends UIEvent {
@@ -49,8 +55,20 @@ interface Gesture {
   quiet?: ReturnType<typeof setTimeout>;
 }
 
+/** What a trackpad's gesture is told to beside the listeners (`trackpad-arena.ts`), once the page has a detector. */
+export interface TrackpadArena {
+  start(at: Pointed, reading: PanZoomReading): void;
+  move(at: Pointed, reading: PanZoomReading, across: number, down: number): void;
+  end(at: Pointed, reading: PanZoomReading): void;
+}
+
 let installed = false;
 let gesture: Gesture | null = null;
+let arena: TrackpadArena | null = null;
+
+export function setTrackpadArena(next: TrackpadArena | null): void {
+  arena = next;
+}
 
 export function installWheelListener(): void {
   if (installed || typeof document === 'undefined') return;
@@ -81,7 +99,12 @@ const HANDLERS = [
  * that. */
 export function keepPageZoom(event: Event): void {
   if (!gesture?.listeners.includes(event.currentTarget as Element)) return;
-  if (event instanceof WheelEvent ? wheelSource(event) === 'pinch' : isTrackpads()) event.preventDefault();
+  if (isTrackpadGesture(event) && !(event instanceof WheelEvent && wheelSource(event) === 'swipe')) event.preventDefault();
+}
+
+/** Whether `event` is one of two fingers on a trackpad: a swipe or a pinch, and no wheel's. */
+export function isTrackpadGesture(event: Event): boolean {
+  return event instanceof WheelEvent ? wheelSource(event) !== 'wheel' : isTrackpads();
 }
 
 /** Safari tells two fingers on a touch screen by the same events, which are touches and no trackpad's. A Mac has none. */
@@ -139,6 +162,7 @@ function begin(under: readonly Element[], at: Pointed): void {
   if (gesture) return;
   gesture = { listeners: under.filter((element) => element.hasAttribute(HEARS)), reading: PanZoomReading.none, last: at, safari: null };
   tell(gesture.listeners, 'panZoomStart', at, 'trackpad', { panZoom: gesture.reading });
+  arena?.start(at, gesture.reading);
 }
 
 /** The gesture did one step more. */
@@ -147,7 +171,9 @@ function advance(at: Pointed, across: number, down: number, scale: number, rotat
   gesture.last = at;
   // C#'s floats, as every number the browser hands it.
   gesture.reading = gesture.reading.next(Math.fround(across), Math.fround(down), Math.fround(scale), Math.fround(rotation));
-  tell(gesture.listeners, 'panZoomUpdate', at, 'trackpad', { panZoom: gesture.reading });
+  const { listeners, reading } = gesture;
+  tell(listeners, 'panZoomUpdate', at, 'trackpad', { panZoom: reading });
+  arena?.move(at, reading, across, down);
 }
 
 function waitForQuiet(): void {
@@ -163,7 +189,9 @@ function end(): void {
   gesture = null;
   // The whole gesture, and no step of its own.
   const panZoom = reading.with({ panDelta: Point.zero });
-  tell(listeners, 'panZoomEnd', { ...last, timeStamp: performance.now() }, 'trackpad', { panZoom });
+  const at = { ...last, timeStamp: performance.now() };
+  tell(listeners, 'panZoomEnd', at, 'trackpad', { panZoom });
+  arena?.end(at, panZoom);
 }
 
 /** Where an event is and what is held with it. A pinch's says the Control key is, and no one is `holding` it. */

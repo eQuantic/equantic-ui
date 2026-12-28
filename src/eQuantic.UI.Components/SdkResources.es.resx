@@ -422,6 +422,12 @@
   <data name="ZoneCancelled" xml:space="preserve">
     <value>{0} volvió a donde estaba.</value>
   </data>
+  <data name="ZoomIn" xml:space="preserve">
+    <value>Acercar</value>
+  </data>
+  <data name="ZoomOut" xml:space="preserve">
+    <value>Alejar</value>
+  </data>
   <data name="TreeLoading" xml:space="preserve">
     <value>Cargando…</value>
   </data>

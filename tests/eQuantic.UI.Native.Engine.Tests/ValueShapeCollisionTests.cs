@@ -100,6 +100,12 @@ public class ValueShapeCollisionTests
             + "CodeStringStart JOINED this group asked its own reason rather than let in on theirs (#3087): "
             + "one of its numbers is a column and the other is no place at all, it is the state a language reads "
             + "the text of the string in. It is answered and read inside one pass over one line."),
+        ["Point,Point,Single,Single"] = (
+            ["PanZoomReading", "ScaleReading"],
+            "what a trackpad says two fingers did and what two fingers did to the content (#1663). The first has how far they "
+            + "went and how far since the last event, and says nothing of where. The second has where the content's own point is "
+            + "now and how far it went, counted from the slop and across fingers that come and go. A recognizer reads the one to "
+            + "write the other, member by member."),
         ["Single,Boolean"] = (
             ["MeasuredLine", "TileLength"],
             "a laid-out line's width and whether it was cut short, and one side of a tile (#1937): a number and "

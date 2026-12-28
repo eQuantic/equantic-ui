@@ -176,6 +176,16 @@ public class UiaBridgeTests
             .Supports(UiaPattern.GridItem).Should().BeTrue();
     }
 
+    [Fact]
+    public void WhatTwoFingersScale_OffersAZoom_AndOnlyThat()
+    {
+        var map = Facts(Node(SemanticRole.Group) with { Zoom = new ZoomActions("Zoom in", "Zoom out") });
+        map.Supports(UiaPattern.Transform2).Should().BeTrue();
+        map.Supports(UiaPattern.Invoke).Should().BeFalse("nothing presses it");
+        map.Property(UiaProperty.IsKeyboardFocusable, false).Should().Be(UiaValue.Of(true), "the keyboard zooms it too");
+        Facts(Node(SemanticRole.Group)).Supports(UiaPattern.Transform2).Should().BeFalse();
+    }
+
     // ---- The properties --------------------------------------------------------------------------
 
     [Fact]

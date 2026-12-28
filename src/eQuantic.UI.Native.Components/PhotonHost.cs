@@ -2173,7 +2173,8 @@ public sealed partial class PhotonHost
     /// <summary>
     /// Assistive tech adjusts a slider-role element (VoiceOver's swipe up/down): +1 increments,
     /// −1 decrements — the same OnAdjust the keyboard's arrows drive, resolved by the element's
-    /// <see cref="SemanticNode.Id"/>.
+    /// <see cref="SemanticNode.Id"/>. An element that zooms (<see cref="SemanticNode.Zoom"/>) takes a step of its
+    /// zoom, as its plus and minus keys do.
     /// </summary>
     public bool Adjust(int id, int direction)
     {
@@ -2186,7 +2187,7 @@ public sealed partial class PhotonHost
             NeedsRender = true;
             return true;
         }
-        return false;
+        return Zoom(id, direction);
     }
 
     /// <summary>Spec S5: the node under the pointer — its Box applies its Hover diff on the next
@@ -2475,7 +2476,11 @@ public sealed partial class PhotonHost
         // The listeners under it hear the scroll, and the scroll views still take it (#1562).
         var at = PointerTime(timeMs);
         HearScroll(point, across, down, modifiers, at, kind);
-        if (kind == PointerKind.Trackpad) Carry(point, across, down, modifiers, at);
+        if (kind == PointerKind.Trackpad)
+        {
+            Carry(point, across, down, modifiers, at);
+            if (_panZoomTaken) return true;
+        }
         var leftAcross = across;
         var leftDown = down;
         var moved = false;
@@ -2521,19 +2526,22 @@ public sealed partial class PhotonHost
     /// as a browser and Flutter give it. Code wider than its view scrolled sideways to its end before it moved down
     /// (#2761). One whose content fits has nowhere to go, and leaves the wheel to the strip.
     /// </summary>
-    private bool AlsoGoesDown(ScrollRegion strip, Point point)
-    {
-        bool Beside(Element other) => IsUnder(strip.Element, other) || IsUnder(other, strip.Element);
+    private bool AlsoGoesDown(ScrollRegion strip, Point point) => ScrollsAlong(ScrollAxis.Vertical, point,
+        other => IsUnder(strip.Element, other) || IsUnder(other, strip.Element));
 
+    /// <summary>Whether something under <paramref name="point"/> scrolls along <paramref name="axis"/>, a view or a table
+    /// with more than it shows, at its end included, of those <paramref name="among"/> takes.</summary>
+    private bool ScrollsAlong(ScrollAxis axis, Point point, Func<Element, bool>? among = null)
+    {
         var views = _lastFrame!.ScrollRegions;
         for (var i = 0; i < views.Count; i++)
-            if (views[i] is { Axis: not ScrollAxis.Horizontal, MaxOffset: > 0 } && Beside(views[i].Element)
-                && Covers(views, i, views[i].Bounds, point))
+            if (views[i].MaxOffset > 0 && views[i].Axis == ScrollAxis.Horizontal == (axis == ScrollAxis.Horizontal)
+                && among?.Invoke(views[i].Element) != false && Covers(views, i, views[i].Bounds, point))
                 return true;
 
         var tables = _lastFrame.TableRegions;
         for (var i = 0; i < tables.Count; i++)
-            if (tables[i].Viewport.Scroll.TrackOf(ScrollAxis.Vertical) is not null && Beside(tables[i].Element)
+            if (tables[i].Viewport.Scroll.TrackOf(axis) is not null && among?.Invoke(tables[i].Element) != false
                 && Covers(tables, i, tables[i].Visible ?? tables[i].Bounds, point))
                 return true;
         return false;
@@ -4126,6 +4134,12 @@ public sealed partial class PhotonHost
                 return true;
             }
         }
+
+        // A node two fingers scale zooms with plus and minus while it has the focus itself (#1663): Shift is what
+        // types the plus on many a keyboard.
+        if (modifiers is KeyModifiers.None or KeyModifiers.Shift && _textAt is null && _focusedId != 0
+            && ScaleGestureRecognizer.StepOf(key) is { } step && Zoom(_focusedId, step))
+            return true;
 
         // A two-dimensional COMPOSITE under focus answers the moves its keyboard declares: arrows
         // walk a cell, PgUp/PgDn a page, +Shift a section, Home/End the row's bounds. Resolved out of

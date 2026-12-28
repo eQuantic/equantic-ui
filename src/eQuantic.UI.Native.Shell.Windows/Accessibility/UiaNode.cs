@@ -59,6 +59,7 @@ internal readonly record struct UiaNode(SemanticNode Node)
         UiaPattern.GridItem => Node.Place is not null,
         // A field's text, and where its caret stands in it (#2180): what Narrator reads a caret's move through.
         UiaPattern.Text => IsField && Node.Value is not null,
+        UiaPattern.Transform2 => Node.Zoom is not null,
         _ => false,
     };
 
@@ -111,7 +112,8 @@ internal readonly record struct UiaNode(SemanticNode Node)
         UiaProperty.AutomationId => UiaValue.Of(Node.Id.ToString(CultureInfo.InvariantCulture)),
         UiaProperty.IsEnabled => UiaValue.Of(!Node.Disabled),
         // What Tab reaches: a disabled control is skipped, as it is by the keyboard.
-        UiaProperty.IsKeyboardFocusable => UiaValue.Of((Native.Activatable || Native.Adjustable) && !Node.Disabled),
+        UiaProperty.IsKeyboardFocusable => UiaValue.Of(
+            (Native.Activatable || Native.Adjustable || Node.Zoom is not null) && !Node.Disabled),
         UiaProperty.HasKeyboardFocus => UiaValue.Of(hasFocus),
         // What a reader hears after the name and the state, as aria-describedby says it on the web (#1916).
         UiaProperty.HelpText => Node.Description is { Length: > 0 } words ? UiaValue.Of(words) : UiaValue.Empty,
@@ -168,7 +170,7 @@ internal readonly record struct UiaNode(SemanticNode Node)
     /// <summary>
     /// Whether <paramref name="other"/>, a later node at the same position, is still the same KIND of node: the
     /// same role, a heading or not, and the same state each pattern is decided by (a check, a pick, an
-    /// open-or-closed state, a range, a cell's place, a grid's size, an outline row's level). A reader reads a
+    /// open-or-closed state, a range, a cell's place, a grid's size, an outline row's level, a zoom). A reader reads a
     /// control type and the patterns an element offers once and keeps them, so a position that comes to hold
     /// another kind of node is another element, as it is on the Mac (#1111).
     /// </summary>
@@ -181,7 +183,8 @@ internal readonly record struct UiaNode(SemanticNode Node)
         && Node.Range is not null == other.Range is not null
         && Node.Place is not null == other.Place is not null
         && Node.Extent is not null == other.Extent is not null
-        && Node.TreePlace is not null == other.TreePlace is not null;
+        && Node.TreePlace is not null == other.TreePlace is not null
+        && Node.Zoom is not null == other.Zoom is not null;
 
     /// <summary>Whether the node's bounds hold the point, in client dp.</summary>
     public bool Holds(float x, float y) =>

@@ -30,14 +30,13 @@ import type { GestureRecognizer } from '../shared/components/GestureRecognizer';
 import type { GestureRecognizerFactory } from '../shared/components/GestureRecognizerFactory';
 import { modifiersOf } from '../shared/css-values';
 import type { GestureDispositionValue, PointerKindValue, PointerPhaseValue } from '../shared/enums.generated';
-import { Point, PointerEvent as HeardPointer } from '../shared/value-types';
+import { Point, type PointerEvent as HeardPointer } from '../shared/value-types';
 import { NO_STYLUS, stylusOf } from './stylus';
 import { setArenaJoiner, type ArenaMembership } from './arena-membership';
 import { clickGuards, type ClickGuard } from './click-guard';
 import { readPointer } from './held-pointer';
 import { holdNativeDrag, holdSelection, releaseSelection } from './pointer-gesture';
-import { heardAt } from './pointer-listener';
-import { PanZoomReading } from '../shared/components/PanZoomReading';
+import { heardAt, heardIn } from './pointer-listener';
 
 /** What the lowering marks a detector with. */
 const DETECTOR = '[data-eq-gestures]';
@@ -194,17 +193,23 @@ export function resetGestureArena(): void {
   window.removeEventListener('pointerdown', onDispatched);
 }
 
-function theRouter(): GestureRouter {
+/** The document's router, which a finger's arena and a trackpad's (`trackpad-arena.ts`) both run in. */
+export function theRouter(): GestureRouter {
   router ??= new GestureRouter();
   return router;
+}
+
+/** The detectors that hear what happens at (`x`, `y`), the innermost and the topmost first. */
+export function detectorsAt(x: number, y: number): Element[] {
+  forgetLeft();
+  return heardAt(x, y).filter((element) => element.matches(DETECTOR));
 }
 
 function onDown(event: PointerEvent): void {
   const stale = arenas.get(event.pointerId);
   // An up the browser never delivered: that pointer's arena is cancelled before a new one opens.
   if (stale) finish(stale, event, 'cancel');
-  forgetLeft();
-  const detectors = heardAt(event.clientX, event.clientY).filter((element) => element.matches(DETECTOR));
+  const detectors = detectorsAt(event.clientX, event.clientY);
   if (detectors.length === 0) return;
   const target = event.target instanceof Element ? event.target : null;
   const kind = kindOf(event);
@@ -273,9 +278,17 @@ function onNativeDrag(event: Event): void {
   for (const arena of arenas.values()) if (arena.contested) return holdNativeDrag(event);
 }
 
-/** Once a recognizer won a finger, the browser does not pan under it. */
+/** Once a recognizer won a finger, the browser does not pan under it. Nor does it while a recognizer has two and none has
+ * won: the browser would pan or zoom with them, and take both away before they went far enough to say what they do. */
 function holdTouch(event: Event): void {
-  if (event.cancelable && anyWon(true)) event.preventDefault();
+  if (event.cancelable && (anyWon(true) || anyFollowsTwo())) event.preventDefault();
+}
+
+/** Whether a recognizer follows two fingers whose arenas are undecided. */
+function anyFollowsTwo(): boolean {
+  const open = [...arenas.values()].filter(({ kind, pointerId }) => kind !== 'mouse' && theRouter().arena.isOpen(pointerId));
+  return open.some(({ recognizers }) =>
+    recognizers.some((recognizer) => open.filter(({ pointerId }) => recognizer.tracks(pointerId)).length > 1));
 }
 
 function anyWon(touchOnly: boolean): boolean {
@@ -359,7 +372,7 @@ function join(down: PointerEvent, element: Element, onRejected: () => void): Are
 }
 
 /** The detector's recognizers, kept by the router and handed what the detector's latest build wrote. */
-function recognizersOf(detector: Element): GestureRecognizer[] {
+export function recognizersOf(detector: Element): GestureRecognizer[] {
   const request: GestureRequest = { gestures: null };
   detector.dispatchEvent(new CustomEvent<GestureRequest>('eq-gestures', { detail: request }));
   // A detector the client has not hydrated yet answers nothing, and recognizes nothing.
@@ -376,7 +389,7 @@ function route(arena: Arena, event: PointerEvent, phase: PointerPhaseValue): voi
 }
 
 /** A detector out of the document lets its recognizers go. */
-function forgetLeft(): void {
+export function forgetLeft(): void {
   for (const detector of [...known]) {
     if (detector.isConnected) continue;
     known.delete(detector);
@@ -388,7 +401,7 @@ function forgetLeft(): void {
  * After the router or a built-in moved: the deadlines asked for start counting, those due pass, a recognizer that
  * won is noted, and the next deadline is waited for.
  */
-function settle(): void {
+export function settle(): void {
   if (!router) return;
   router.tick(performance.now());
   noteWinners();
@@ -410,10 +423,7 @@ function passed(due: number): void {
   // A detector that left the document while nothing else happened lets its recognizers go before any deadline passes.
   forgetLeft();
   if (!router) return;
-  for (const arena of arenas.values()) {
-    if (!arena.contested) continue;
-    for (const detector of arena.detectors) if (detector.isConnected) recognizersOf(detector);
-  }
+  for (const detector of known) recognizersOf(detector);
   // A timer never fires early, and one faked by a test moves no clock: the deadline it waited for has passed.
   router.tick(Math.max(performance.now(), due));
   noteWinners();
@@ -500,21 +510,13 @@ function scrolls(overflow: string): boolean {
  * the pointer would be had the screen no edge.
  */
 function heard(phase: PointerPhaseValue, event: PointerEvent, box: Element | null): HeardPointer {
-  const origin = box ? box.getBoundingClientRect() : null;
-  const at = readPointer(event);
-  return new HeardPointer(
-    phase,
-    new Point(at.x - (origin?.left ?? 0), at.y - (origin?.top ?? 0)),
-    new Point(at.dx, at.dy),
-    kindOf(event),
-    phase === 'cancel' ? 0 : event.buttons,
-    modifiersOf(event),
-    event.pointerId,
-    new Point(0, 0),
-    event.timeStamp,
-    phase === 'cancel' ? NO_STYLUS : stylusOf(event),
-    PanZoomReading.none,
-  );
+  const { x, y, dx, dy } = readPointer(event);
+  const { pointerId, timeStamp } = event;
+  return heardIn(box, phase, { pointerId, x, y, modifiers: modifiersOf(event), timeStamp }, kindOf(event), {
+    delta: new Point(dx, dy),
+    buttons: phase === 'cancel' ? 0 : event.buttons,
+    stylus: phase === 'cancel' ? NO_STYLUS : stylusOf(event),
+  });
 }
 
 /** The event in the box of the detector a recognizer is kept for. */

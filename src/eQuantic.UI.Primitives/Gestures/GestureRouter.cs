@@ -6,8 +6,9 @@ namespace eQuantic.UI.Primitives;
 /// <list type="bullet">
 /// <item><see cref="Recognizers"/>: a detector's recognizers, kept by its position across rebuilds and handed what
 /// the latest build wrote, and <see cref="Forget"/> when the position leaves the tree.</item>
-/// <item><see cref="Down"/>: a pointer went down; the members under it join its arena in hit order, the innermost
-/// first, each recognizer only if it allows the pointer, and the arena closes.</item>
+/// <item><see cref="Down"/>: a pointer went down, or a trackpad's gesture began (<see cref="Trackpad"/>); the members
+/// under it join its arena in hit order, the innermost first, each recognizer only if it allows it, and the arena
+/// closes.</item>
 /// <item><see cref="Route"/>: a move, an up or a cancel reaches every recognizer tracking the pointer, in its
 /// detector's box; an up then sweeps the arena, and a cancel takes the pointer from every member.</item>
 /// <item><see cref="Tick"/>, <see cref="NextDeadlineMs"/> and <see cref="DeadlineAsked"/>: the recognizers' deadlines,
@@ -30,6 +31,10 @@ public sealed class GestureRouter
 
     /// <summary>The deadlines asked for, in the order they were asked.</summary>
     private readonly List<GestureDeadline> _deadlines = new();
+
+    /// <summary>The pointer a trackpad's gesture is to the arena (#1663): no device is given a negative one, and the mouse,
+    /// which the same person may be holding, keeps its own.</summary>
+    public const int Trackpad = -1;
 
     /// <summary>The arena every pointer's members compete in.</summary>
     public GestureArena Arena { get; } = new();
@@ -110,7 +115,7 @@ public sealed class GestureRouter
             if (member is GestureRecognizer recognizer)
             {
                 var local = InBox(recognizer, down, inBoxOf);
-                if (recognizer.Retired || !recognizer.IsPointerAllowed(local))
+                if (recognizer.Retired || !Allows(recognizer, local))
                 {
                     entries.Add(null);
                     continue;
@@ -144,7 +149,7 @@ public sealed class GestureRouter
             foreach (var recognizer in new List<GestureRecognizer>(routed))
                 if (recognizer.Tracks(pointer)) recognizer.Hear(InBox(recognizer, ev, inBoxOf));
         }
-        if (ev.Phase == PointerPhase.Up) End(pointer, cancelled: false);
+        if (ev.Phase is PointerPhase.Up or PointerPhase.PanZoomEnd) End(pointer, cancelled: false);
         else if (ev.Phase == PointerPhase.Cancel) End(pointer, cancelled: true);
     }
 
@@ -220,6 +225,9 @@ public sealed class GestureRouter
         if (cancelled) Arena.Cancel(pointer);
         else Arena.Sweep(pointer);
     }
+
+    private static bool Allows(GestureRecognizer recognizer, PointerEvent down) =>
+        down.Phase == PointerPhase.PanZoomStart ? recognizer.IsPanZoomAllowed(down) : recognizer.IsPointerAllowed(down);
 
     /// <summary>A new recognizer for a place of <paramref name="position"/>.</summary>
     private static GestureRecognizer Made(GestureRecognizerFactory factory, object position)

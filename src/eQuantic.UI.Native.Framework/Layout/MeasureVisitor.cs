@@ -350,6 +350,10 @@ internal sealed partial class MeasureVisitor : IVisualNodeVisitor<MeasureState, 
     public LayoutNode Visit(RawGestureDetector node, MeasureState s) =>
         MeasureWrapper(node, node.Child, s.Constraints, _ctx, s.At);
 
+    // A stop around a detector (#1663): on the web its host is an element that says a role, as an adjustable's is.
+    public LayoutNode Visit(Scalable node, MeasureState s) =>
+        MeasureWrapper(node, node.Child, s.Constraints.Inline(), _ctx, s.At);
+
     // The focus of a subtree owns no box (#1897): the child's box is its box.
     public LayoutNode Visit(Focus node, MeasureState s) =>
         MeasureWrapper(node, node.Child, s.Constraints, _ctx, s.At);

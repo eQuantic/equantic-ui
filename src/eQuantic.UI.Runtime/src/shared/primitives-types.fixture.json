@@ -267,6 +267,9 @@
   "Row",
   "RustLanguage",
   "SafeArea",
+  "Scalable",
+  "ScaleGestureRecognizer",
+  "ScaleReading",
   "ScrollRequest",
   "ScrollView",
   "SegmentedTheme",
@@ -375,5 +378,6 @@
   "WindowSizeClasses",
   "XmlLanguage",
   "ZoneAnnouncements",
-  "ZoneDrop"
+  "ZoneDrop",
+  "ZoomActions"
 ]

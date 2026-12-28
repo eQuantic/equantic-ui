@@ -360,6 +360,13 @@ internal sealed partial class SemanticsVisitor
     /// <inheritdoc cref="Wraps"/>
     public bool Visit(RawGestureDetector node, LayoutNode laidOut) => Wraps;
 
+    /// <summary>A group a reader zooms with its platform's own action, and walks into (#1663).</summary>
+    public bool Visit(Scalable node, LayoutNode laidOut) => AnnounceGroup(Stop(new(SemanticRole.Group, IdOf(laidOut),
+        laidOut.Bounds, node.Label, null, false, Zoom: node.Actions ?? Unnamed)));
+
+    /// <summary>The two steps of a node whose app gave them no words, for the platforms that name them themselves.</summary>
+    private static readonly ZoomActions Unnamed = new("", "");
+
     /// <inheritdoc cref="Wraps"/>
     public bool Visit(Focus node, LayoutNode laidOut) => Wraps;
 

@@ -29,6 +29,10 @@ export abstract class GestureRecognizer {
         return true;
     }
 
+    isPanZoomAllowed(_start: PointerEvent) {
+        return false;
+    }
+
     addAllowedPointer(_down: PointerEvent) {}
 
     abstract handleEvent(ev: PointerEvent): void;

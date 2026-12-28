@@ -28,6 +28,7 @@ public unsafe class UiaClientTests
     private static readonly Guid IUIAutomation = new("30cbe57d-d9d0-452a-ab13-7ac5ac4825ee");
     private static readonly Guid IUIAutomationTogglePattern = new("94cf8058-9b8d-4ab9-8bfd-4cd0a33c8c70");
     private static readonly Guid IUIAutomationValuePattern = new("a94cd8b1-0844-4cd6-9d2d-640537ab39e9");
+    private static readonly Guid IUIAutomationTransformPattern2 = new("6d74d017-6ecb-4381-b38b-3c17a48ff1c2");
     private static readonly Guid IUIAutomationTextPattern = new("32eba289-3583-42c9-9c59-3b6d9a1e9b6a");
 
     private const uint CoinitMultithreaded = 0;
@@ -37,7 +38,7 @@ public unsafe class UiaClientTests
     private static readonly (int Id, string Name)[] Patterns =
     [
         (10000, "Invoke"), (10002, "Value"), (10003, "RangeValue"), (10005, "ExpandCollapse"),
-        (10010, "SelectionItem"), (10015, "Toggle"), (10014, "Text"),
+        (10010, "SelectionItem"), (10015, "Toggle"), (10014, "Text"), (10028, "Transform2"),
     ];
 
     private sealed record Element(string Name, int ControlType, string AutomationId, string[] Patterns);
@@ -336,6 +337,94 @@ public unsafe class UiaClientTests
                 foundText, byAttribute is null, readOnly.Type, readOnlyValue, fontType, same != 0, childCount,
                 childHr < 0, secondHr < 0, cloneSame != 0, afterStart, afterEnd, RangeText((IntPtr)atPoint),
                 Integer(field, 35) != 0, Integer(pin, 35) != 0, pinText);
+        }
+        finally
+        {
+            foreach (var instance in held) Com.Release((void*)instance);
+            Com.Release(walker);
+            Com.Release(root);
+            Com.Release(automation);
+        }
+    }
+
+    /// <summary>What a client read of a map that two fingers scale, and what each of its calls did (#1663).</summary>
+    private sealed record ZoomRead(bool CanZoom, bool CanMove, bool CanResize, bool CanRotate, double Level, double Least, double Most,
+        string Smaller, string Larger, string LargerStill, bool LevelRefused, bool MoveRefused, bool ResizeRefused, bool TurnRefused);
+
+    /// <summary>
+    /// A client zooms what two fingers scale, a step at a time, through every entry point of the Transform2 pattern (#1663).
+    /// The map says its zoom on a text beside it, which the client reads back.
+    /// </summary>
+    [WindowsFact]
+    public void AClient_ZoomsWhatTwoFingersScale_ThroughTheTransformPattern()
+    {
+        var read = WithWindow(new ZoomPage(), ZoomThroughUiAutomation);
+
+        (read.CanZoom, read.CanMove, read.CanResize, read.CanRotate).Should().Be((true, false, false, false));
+        double[] levels = [read.Level, read.Least, read.Most];
+        levels.Should().OnlyContain(level => double.IsNaN(level), "the app keeps the level");
+        (read.Smaller, read.Larger, read.LargerStill).Should().Be(("80%", "100%", "125%"), "a step each, the small one and the large one alike");
+        (read.LevelRefused, read.MoveRefused, read.ResizeRefused, read.TurnRefused).Should().Be((true, true, true, true));
+    }
+
+    /// <summary>A map of no picture, and its zoom in words.</summary>
+    private sealed class ZoomPage : StatefulComponent
+    {
+        private float _zoom = 1;
+        private float _from = 1;
+
+        public override VisualNode Build(ComponentContext context) => new Column
+        {
+            new Scalable(new Box(new BoxStyle { Width = 200, Height = 100 }), now => SetState(() => _zoom = _from * now.Scale),
+                onStart: _ => _from = _zoom, label: "Map"),
+            new Text($"{MathF.Round(_zoom * 100)}%", TypeRole.BodyM),
+        };
+    }
+
+    private static ZoomRead ZoomThroughUiAutomation(string className)
+    {
+        Com.CoInitializeEx(IntPtr.Zero, CoinitMultithreaded);
+        var hwnd = Until(() => FindWindowW(className, null), hwnd => hwnd != IntPtr.Zero, "the window to open");
+        var automation = Com.Create(CUIAutomation, IUIAutomation);
+        void* root = null;
+        void* walker = null;
+        var held = new List<IntPtr>();
+        try
+        {
+            Check(((delegate* unmanaged<void*, IntPtr, void**, int>)Com.Method(automation, 6))(automation, hwnd, &root),
+                "ElementFromHandle");
+            Check(((delegate* unmanaged<void*, void**, int>)Com.Method(automation, 16))(automation, &walker),
+                "get_RawViewWalker");
+            var (rootOf, walkerOf) = ((IntPtr)root, (IntPtr)walker);
+            var map = Until(() => Children(walkerOf, rootOf, held), elements => elements.Any(Ours),
+                "the bridge's elements").Where(Ours).Single(element => Text(element, 23) == "Map");
+            var pattern = PatternAs(map, 10028, IUIAutomationTransformPattern2);
+            held.Add(pattern);
+
+            double Number(int slot, string what)
+            {
+                double value = 0;
+                Check(((delegate* unmanaged<void*, double*, int>)Com.Method((void*)pattern, slot))((void*)pattern, &value), what);
+                return value;
+            }
+
+            // The zoom the page says after a step: the frame that draws it comes after the call.
+            string Step(int unit, string expected)
+            {
+                Check(((delegate* unmanaged<void*, int, int>)Com.Method((void*)pattern, 13))((void*)pattern, unit), "ZoomByUnit");
+                return Until(() => Children(walkerOf, rootOf, held).Where(Ours).Select(element => Text(element, 23))
+                    .Single(name => name.EndsWith('%')), said => said == expected, $"the map to be at {expected}");
+            }
+
+            bool Refused(int slot) =>
+                ((delegate* unmanaged<void*, double, int>)Com.Method((void*)pattern, slot))((void*)pattern, 2) < 0;
+            bool RefusedPair(int slot) =>
+                ((delegate* unmanaged<void*, double, double, int>)Com.Method((void*)pattern, slot))((void*)pattern, 2, 2) < 0;
+
+            return new ZoomRead(Integer(pattern, 14) != 0, Integer(pattern, 6) != 0, Integer(pattern, 7) != 0,
+                Integer(pattern, 8) != 0, Number(16, "CurrentZoomLevel"), Number(18, "CurrentZoomMinimum"),
+                Number(20, "CurrentZoomMaximum"), Step(2, "80%"), Step(4, "100%"), Step(3, "125%"),
+                Refused(12), RefusedPair(3), RefusedPair(4), Refused(5));
         }
         finally
         {

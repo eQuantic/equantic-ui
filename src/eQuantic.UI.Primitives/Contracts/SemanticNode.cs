@@ -354,6 +354,12 @@ public enum SemanticCheck : byte
 /// UIKit read the value aloud whole, so they keep the lines around the caret. Appended, as every parameter before
 /// it.</para>
 /// </param>
+/// <param name="Zoom">
+/// It can be made larger and smaller, a step at a time, and what a reader calls the two steps: a <see cref="Scalable"/>
+/// (#1663). Null for everything else. iOS says it with the trait of what zooms and Windows with the zoom of its transform
+/// pattern, neither of which takes a name; Android and macOS list two actions of their own, unless the names are empty.
+/// Appended, as every parameter before it.
+/// </param>
 [ServerOnly]
 public readonly record struct SemanticNode(
     SemanticRole Role,
@@ -376,4 +382,5 @@ public readonly record struct SemanticNode(
     string? Description = null,
     TextSelection? Selection = null,
     bool Obscured = false,
-    WholeReading? Whole = null);
+    WholeReading? Whole = null,
+    ZoomActions? Zoom = null);

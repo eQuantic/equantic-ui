@@ -1147,6 +1147,18 @@ public static class UI
         new RawGestureDetector(child, gestures) { Behavior = behavior, Key = key };
 
     /// <summary>
+    /// <paramref name="child"/>, which two or more fingers carry, scale and turn, on a screen or on a trackpad: a map, a
+    /// picture, a board. <paramref name="onUpdate"/> hears what the gesture did since <paramref name="onStart"/>, and the
+    /// app draws its content there. One finger still scrolls and presses. The node takes the focus, where plus and minus
+    /// zoom it, and a screen reader calls it <paramref name="label"/> and offers a zoom of its own, in the SDK's words in
+    /// the reader's culture unless <paramref name="actions"/> gives others: each step is heard as a gesture too.
+    /// </summary>
+    public static Scalable Scalable(VisualNode child, Action<ScaleReading>? onUpdate = null,
+        Action<ScaleReading>? onStart = null, Action<ScaleReading>? onEnd = null, string label = "",
+        ZoomActions? actions = null, string? key = null) =>
+        new Scalable(child, onUpdate, onStart, onEnd, label, actions ?? SdkStrings.Zooming) { Key = key };
+
+    /// <summary>
     /// <paramref name="child"/>, whose focus <paramref name="focusNode"/> holds (#1897): the node asks for the keyboard
     /// on the child's first stop, tells when the child has it, and Tab reaches it in the tree's order. A child with no
     /// control of its own becomes a stop itself. Given no node, the realizer keeps one at this position.

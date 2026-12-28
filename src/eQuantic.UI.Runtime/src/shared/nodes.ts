@@ -593,6 +593,13 @@ export interface RawGestureDetectorNode extends VisualNodeValue {
   behavior?: HitTestBehaviorValue;
 }
 
+/** Wire shape of the C# `Scalable` (#1663): a stop around the detector that hears two fingers over the app's child. */
+export interface ScalableNode extends VisualNodeValue {
+  nodeKind: 'scalable';
+  child: VisualNodeValue;
+  label?: string;
+}
+
 /**
  * Wire shape of the C# `Focus` and `FocusScope` (#1897) as far as layout is concerned: a child the host stands in for.
  * What each asks of the focus manager's driver is in `FocusValueNode` and `FocusScopeValueNode`.

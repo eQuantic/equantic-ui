@@ -434,6 +434,10 @@ public static class SdkStrings
         SdkResources.ZoneDropped,
         SdkResources.ZoneCancelled);
 
+    /// <summary>What a reader calls the two steps of what two fingers scale, in the reader's culture: the words
+    /// <c>UI.Scalable</c> gives when the app gives none (#1663).</summary>
+    public static ZoomActions Zooming => new(SdkResources.ZoomIn, SdkResources.ZoomOut);
+
     public static string UploadWaiting => SdkResources.UploadWaiting;
 
     /// <summary>How far a file got: "3.2 MB of 12 MB".</summary>

@@ -506,6 +506,7 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
     // A detector draws nothing and registers nothing of its own (#1563): the walk records it as a pointer target, by
     // which the host offers a pointer that goes down on it to its recognizers.
     public Nothing Visit(RawGestureDetector node, EmitState s) { Descend(s); return Nothing.Value; }
+    public Nothing Visit(Scalable node, EmitState s) { EmitScalable(s); return Nothing.Value; }
 
     // The focus nodes draw nothing: the child is what is drawn. What they register is the chain of nodes the stops under
     // them stand under, and a stop of their own for a child with none (#1897).

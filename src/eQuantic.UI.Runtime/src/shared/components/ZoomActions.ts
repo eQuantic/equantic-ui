@@ -1,0 +1,3 @@
+import { $eq } from "../runtime-exports";
+
+export class ZoomActions { declare zoomIn: string; declare zoomOut: string; constructor(zoomIn: any = null, zoomOut: any = null) {this.zoomIn = zoomIn;this.zoomOut = zoomOut;} equals(o: unknown) { return o instanceof ZoomActions && o.constructor === this.constructor && $eq.equals(this.zoomIn, o.zoomIn) && $eq.equals(this.zoomOut, o.zoomOut); } with(patch: any): ZoomActions { return $eq.withPatch(this, patch); } static $record = true; getHashCode(): number { return $eq.hash.combine(this.zoomIn, this.zoomOut); } toString() { return $eq.text.record(this, 'ZoomActions', ['ZoomIn', 'ZoomOut']); } }

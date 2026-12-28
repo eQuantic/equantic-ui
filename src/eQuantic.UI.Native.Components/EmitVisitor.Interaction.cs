@@ -116,6 +116,15 @@ internal sealed partial class EmitVisitor
             Emit(s with { Node = child, Input = s.Input.WithoutFocusStops() });
     }
 
+    /// <summary>A stop whose own keys zoom it (<see cref="PhotonHost.KeyDown"/>), and what it holds keeps its stops: the pins
+    /// of a map are reached one by one (#1663).</summary>
+    private void EmitScalable(EmitState s)
+    {
+        var at = PositionOf(s.Node);
+        s.Input.Add(new FocusStop(at.Id, at, null, null, s.Node.Bounds));
+        Descend(s);
+    }
+
     /// <summary>
     /// The 2-D twin of the line above, and the same two moves: ONE stop for the whole grid, and the
     /// cells inside it pointer-only. Its own node says why — "one Tab stop for the whole thing, and

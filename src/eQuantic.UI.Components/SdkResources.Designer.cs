@@ -662,6 +662,16 @@ namespace eQuantic.UI.Components
             get { return ResourceManager.GetString("ZoneCancelled", Culture)!; }
         }
 
+        internal static string ZoomIn
+        {
+            get { return ResourceManager.GetString("ZoomIn", Culture)!; }
+        }
+
+        internal static string ZoomOut
+        {
+            get { return ResourceManager.GetString("ZoomOut", Culture)!; }
+        }
+
         internal static string TreeLoading
         {
             get { return ResourceManager.GetString("TreeLoading", Culture)!; }

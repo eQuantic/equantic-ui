@@ -17,7 +17,7 @@
  */
 
 import { placePanelsIn } from '../dom/anchor-panels';
-import { joinGestureArena, type ArenaMembership } from '../dom/arena-membership';
+import { joinGestureArena, trackpadIsTaken, type ArenaMembership, type SelfScrolling } from '../dom/arena-membership';
 import { clickGuards, type ClickGuards } from '../dom/click-guard';
 import { pointIn } from '../dom/point-in';
 import { wheelSource } from '../dom/wheel-source';
@@ -79,7 +79,7 @@ const declared = new Map<string, TableViewportState>();
 
 /** Marker properties live on the ELEMENT: the reconciler reuses it, so what was attached survives.
  * Its listeners and its observer act for whichever position drives it now (`__eqTableState`). */
-interface TableElement extends HTMLElement {
+interface TableElement extends HTMLElement, SelfScrolling {
   __eqTableState?: TableViewportState;
   __eqTableObserver?: ResizeObserver;
   __eqTableListening?: boolean;
@@ -481,13 +481,14 @@ function animate(view: TableElement): void {
 function listen(view: TableElement): void {
   if (view.__eqTableListening) return;
   view.__eqTableListening = true;
+  view.__eqScrollsAlong = (axis) => !!view.__eqTableState?.declaration?.node.scroll.trackOf(axis);
 
   view.addEventListener(
     'wheel',
     (event: WheelEvent) => {
       const declaration = view.__eqTableState?.declaration;
       // With the Control key, or two fingers that pinch, a person zooms the page, over a table too.
-      if (!declaration || event.ctrlKey) return;
+      if (!declaration || event.ctrlKey || trackpadIsTaken()) return;
       const scroll = declaration.node.scroll;
       const unit =
         event.deltaMode === 1 ? WHEEL_LINE : event.deltaMode === 2 ? scroll.viewport.height : 1;

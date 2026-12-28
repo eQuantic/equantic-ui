@@ -49,6 +49,12 @@ public abstract class GestureRecognizer : IGestureArenaMember
     /// button, a device. A pointer it does not allow never enters the arena for it. Every pointer, by default.</summary>
     public virtual bool IsPointerAllowed(PointerEvent down) => true;
 
+    /// <summary>Whether it wants the gesture two fingers began on a trackpad with <paramref name="start"/> (#1663), in its
+    /// detector's box: Flutter's <c>isPointerPanZoomAllowed</c>. One it allows is a pointer like another: it joins with
+    /// <see cref="AddAllowedPointer"/>, and hears <see cref="PointerPhase.PanZoomUpdate"/> and
+    /// <see cref="PointerPhase.PanZoomEnd"/>. None, by default.</summary>
+    public virtual bool IsPanZoomAllowed(PointerEvent start) => false;
+
     /// <summary>It joined the arena of the pointer that went down with <paramref name="down"/> and tracks it from
     /// now on: the place to read where it went down and to start a deadline.</summary>
     protected virtual void AddAllowedPointer(PointerEvent down)

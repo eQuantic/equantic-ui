@@ -4,7 +4,7 @@
 
 import type { EventHandler, HtmlNode } from '../../core/types';
 import { installPointerListener } from '../../dom/pointer-listener';
-import { installWheelListener, keepPageZoom } from '../../dom/wheel-listener';
+import { installWheelListener, keepPageZoom, TRACKPAD_EVENTS } from '../../dom/wheel-listener';
 import type { PointerEvent as HeardPointer } from '../value-types';
 import type { ListenerNode } from '../nodes';
 import { type LoweringContext, type LoweringStrategy, registerLowering } from './registry';
@@ -45,7 +45,7 @@ export function lowerListener(node: ListenerNode, context: LoweringContext, path
   // it is its own and no zoom of the page.
   if (node.hearsPanZoom) {
     host.attributes['data-eq-pan-zoom'] = 'true';
-    for (const type of ['wheel', 'gesturestart', 'gesturechange']) host.events[type] = keepPageZoom as unknown as EventHandler;
+    for (const type of TRACKPAD_EVENTS) host.events[type] = keepPageZoom as unknown as EventHandler;
   }
   host.events['eq-pointer'] = ((ev: Event) => {
     const heard = (ev as CustomEvent<HeardPointer>).detail;

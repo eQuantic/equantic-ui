@@ -464,6 +464,10 @@
     "Rules$required": "FieldRule",
     "Rules$when": "FieldRule",
     "RustLanguage": "eQuantic.UI.Code",
+    "Scalable": "scalable-node",
+    "ScaleFinger": "ScaleFinger",
+    "ScaleGestureRecognizer": "ScaleGestureRecognizer",
+    "ScaleReading": "ScaleReading",
     "SdkStrings": "SdkStrings",
     "SearchField": "SearchField",
     "SegmentedControl": "SegmentedControl",
@@ -697,6 +701,7 @@
     "UI$rawGestureDetector": "raw-gesture-detector-node",
     "UI$row": "UI",
     "UI$safeArea": "UI",
+    "UI$scalable": "scalable-node",
     "UI$scrollView": "UI",
     "UI$searchField": "SearchField",
     "UI$segmentedControl": "SegmentedControl",
@@ -740,7 +745,8 @@
     "ZonePlacement$keyStep": "ZonePlacement",
     "ZonePlacement$neighbour": "ZonePlacement",
     "ZonePlacement$place": "ZonePlacement",
-    "ZonePlacement$snap": "ZonePlacement"
+    "ZonePlacement$snap": "ZonePlacement",
+    "ZoomActions": "ZoomActions"
   },
   "typeOnly": [
     "ICodeDefinitionProvider",
@@ -838,6 +844,13 @@
       "entry": "raw-gesture-detector-node",
       "exports": [
         "RawGestureDetector"
+      ]
+    },
+    {
+      "module": "shared/scalable-node",
+      "entry": "scalable-node",
+      "exports": [
+        "Scalable"
       ]
     },
     {

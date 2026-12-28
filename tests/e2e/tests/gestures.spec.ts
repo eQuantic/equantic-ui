@@ -285,3 +285,127 @@ test.describe('A gesture of the app\'s own, with a mouse', () => {
     expect(errors).toEqual([]);
   });
 });
+
+/**
+ * The floor plan under the cards (#1663), which two fingers carry, scale and turn. What only a browser proves is what it does
+ * with the same two fingers by itself: it pinches the page, or pans it, unless `touch-action` and the runtime hold it off
+ * from the second finger's landing. What the recognizer makes of them is `scale-gesture.fixture.json`'s, on both targets.
+ */
+type At = { x: number; y: number };
+
+/** The middle of the plan, with the whole of it in the window. */
+async function planMiddle(page: Page): Promise<At> {
+  const plan = page.getByRole('group', { name: 'Floor plan', exact: true });
+  await plan.evaluate((element) => element.scrollIntoView({ block: 'center' }));
+  const box = (await plan.boundingBox())!;
+  return { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height / 2) };
+}
+
+/** What the page says of the plan: how many times its size it is, how far it went and how far it is turned. */
+async function planIs(page: Page): Promise<{ scale: number; x: number; y: number; turned: number; room: string }> {
+  const said = (await page.getByRole('group', { name: 'Plan', exact: true }).textContent())!;
+  const [, scale, x, y, turned, room] = /^([\d.]+) times its size, at (-?\d+), (-?\d+), turned (-?\d+)°, (.+) chosen$/.exec(said)!;
+  return { scale: Number(scale), x: Number(x), y: Number(y), turned: Number(turned), room };
+}
+
+/** Where the page around the plan is, and how large the browser shows it. */
+const pageIs = (page: Page): Promise<{ scrolled: number; scale: number }> =>
+  page.getByRole('group', { name: 'Floor plan', exact: true }).evaluate((plan) => {
+    let scrolled = window.scrollY;
+    for (let element = plan.parentElement; element; element = element.parentElement) scrolled += element.scrollTop;
+    return { scrolled, scale: window.visualViewport!.scale };
+  });
+
+/** One finger lands, then the other, and both travel from where they landed to where each one goes. */
+async function twoFingers(page: Page, from: [At, At], to: [At, At]): Promise<void> {
+  const cdp = await page.context().newCDPSession(page);
+  const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', points: At[]) =>
+    cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points.map((point, id) => ({ ...point, id })) });
+  await send('touchStart', [from[0]]);
+  await send('touchStart', from);
+  for (let i = 1; i <= 10; i++) {
+    await send('touchMove', from.map((point, finger) => ({
+      x: point.x + ((to[finger].x - point.x) * i) / 10,
+      y: point.y + ((to[finger].y - point.y) * i) / 10,
+    })));
+    await page.waitForTimeout(16);
+  }
+  await send('touchEnd', []);
+}
+
+test.describe('Two fingers on the floor plan', () => {
+  test.skip(({ browserName }) => browserName !== 'chromium', 'the fingers are those Chromium\'s own protocol sends');
+  test.use({ hasTouch: true });
+
+  test('that part enlarge the plan, press none of its rooms and leave the page as it was', async ({ page }) => {
+    const errors = await open(page);
+    const { x, y } = await planMiddle(page);
+    const before = await pageIs(page);
+
+    await twoFingers(page, [{ x: x - 30, y }, { x: x + 30, y }], [{ x: x - 90, y }, { x: x + 90, y }]);
+
+    await expect.poll(async () => (await planIs(page)).scale).toBeGreaterThan(1.7);
+    expect(await planIs(page)).toMatchObject({ turned: 0, room: 'no room' });
+    expect(await pageIs(page)).toEqual(before);
+    expect((await seen(page)).cancels, 'the browser took neither finger').toEqual([]);
+    expect(errors).toEqual([]);
+  });
+
+  test('that go around each other turn it', async ({ page }) => {
+    await open(page);
+    const { x, y } = await planMiddle(page);
+
+    await twoFingers(page, [{ x: x - 60, y }, { x: x + 60, y }], [{ x, y: y - 60 }, { x, y: y + 60 }]);
+
+    await expect.poll(async () => (await planIs(page)).turned).toBeGreaterThan(60);
+    expect((await planIs(page)).turned).toBeLessThanOrEqual(90);
+  });
+
+  test('that go the same way carry it, and the page scrolls nowhere', async ({ page }) => {
+    await open(page);
+    const { x, y } = await planMiddle(page);
+    const before = await pageIs(page);
+
+    await twoFingers(page, [{ x: x - 30, y: y - 30 }, { x: x + 30, y: y - 30 }], [{ x: x - 30, y: y + 30 }, { x: x + 30, y: y + 30 }]);
+
+    await expect.poll(async () => (await planIs(page)).y).toBeGreaterThan(35);
+    // Whichever finger the browser tells first, two that go the same way neither turn it nor change its size.
+    expect(await planIs(page)).toMatchObject({ scale: 1, turned: 0 });
+    expect(await pageIs(page)).toEqual(before);
+  });
+
+  test('and one finger there scrolls the page, and chooses the room it taps', async ({ page }) => {
+    await open(page);
+    const { x, y } = await planMiddle(page);
+    const before = await pageIs(page);
+    const finger = await Finger.on(page);
+
+    await finger.down(x, y);
+    await finger.travel(x, y, 0, 80, 8, 16);
+    await finger.up();
+    await expect.poll(async () => (await pageIs(page)).scrolled).toBeLessThan(before.scrolled);
+    expect(await planIs(page)).toMatchObject({ scale: 1, x: 0, y: 0, room: 'no room' });
+
+    await planMiddle(page);
+    const hall = (await page.getByRole('button', { name: 'Hall', exact: true }).boundingBox())!;
+    await finger.down(hall.x + hall.width / 2, hall.y + hall.height / 2);
+    await finger.up();
+    await expect.poll(async () => (await planIs(page)).room).toBe('Hall');
+  });
+});
+
+test('plus and minus zoom the floor plan the keyboard is on (#1663)', async ({ page }) => {
+  const errors = await open(page);
+  const plan = page.getByRole('group', { name: 'Floor plan', exact: true });
+
+  await plan.focus();
+  await page.keyboard.press('+');
+  await expect.poll(async () => (await planIs(page)).scale).toBe(1.25);
+  await page.keyboard.press('-');
+  await page.keyboard.press('-');
+  await expect.poll(async () => (await planIs(page)).scale).toBe(0.8);
+
+  await page.keyboard.press('Tab');
+  await expect(plan.getByRole('button', { name: 'Hall', exact: true })).toBeFocused();
+  expect(errors).toEqual([]);
+});

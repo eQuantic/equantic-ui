@@ -161,4 +161,6 @@ export const sdkNeutralStrings: Record<string, string> = {
   'ZoneMoved': "{0}, {1}.",
   'ZonePickedUp': "Picked up {0}, {1}.",
   'ZoneRefused': "{0} cannot go to {1}.",
+  'ZoomIn': "Zoom in",
+  'ZoomOut': "Zoom out",
 };

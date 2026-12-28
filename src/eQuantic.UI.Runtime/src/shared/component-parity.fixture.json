@@ -1903,7 +1903,10 @@
         "data-eq-listener": "defer"
       },
       "events": [
-        "eq-gestures"
+        "eq-gestures",
+        "gesturechange",
+        "gesturestart",
+        "wheel"
       ],
       "children": [
         {
@@ -1913,6 +1916,87 @@
           },
           "events": [],
           "children": []
+        }
+      ]
+    }
+  ],
+  "scalable": [
+    {
+      "tag": "div",
+      "attrs": {
+        "aria-keyshortcuts": "Plus -",
+        "aria-label": "Map",
+        "class": "eq-1u74xn8 eq-akjizx eq-g7fowl",
+        "role": "group",
+        "tabindex": "0"
+      },
+      "events": [
+        "keydown"
+      ],
+      "children": [
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "eq-akjizx eq-g7fowl",
+            "data-eq-gestures": "",
+            "data-eq-listener": "translucent"
+          },
+          "events": [
+            "eq-gestures",
+            "gesturechange",
+            "gesturestart",
+            "wheel"
+          ],
+          "children": [
+            {
+              "tag": "div",
+              "attrs": {
+                "class": "eq-5ew4ww eq-akjizx eq-bo3n4y eq-box eq-cl6mtg eq-kngwsg"
+              },
+              "events": [],
+              "children": []
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "scalable-without-a-name": [
+    {
+      "tag": "div",
+      "attrs": {
+        "aria-keyshortcuts": "Plus -",
+        "class": "eq-1jixn86 eq-1u74xn8 eq-g7fowl",
+        "role": "group",
+        "tabindex": "0"
+      },
+      "events": [
+        "keydown"
+      ],
+      "children": [
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "eq-g7fowl",
+            "data-eq-gestures": "",
+            "data-eq-listener": "translucent"
+          },
+          "events": [
+            "eq-gestures",
+            "gesturechange",
+            "gesturestart",
+            "wheel"
+          ],
+          "children": [
+            {
+              "tag": "div",
+              "attrs": {
+                "class": "eq-bo3n4y eq-box eq-cl6mtg eq-kngwsg"
+              },
+              "events": [],
+              "children": []
+            }
+          ]
         }
       ]
     }

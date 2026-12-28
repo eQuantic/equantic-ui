@@ -35,6 +35,7 @@ import type { FileFilter, GeoLocation, ImageData, MotionReading, MotionSpec, Mot
 import type { RawGestureDetector } from './raw-gesture-detector-node';
 import type { ReferenceTones } from './reference-tones';
 import type { RouteValues } from './route-values';
+import type { Scalable } from './scalable-node';
 import type { SheetSurface } from './sheet-surface-node';
 import type { SheetTheme } from './sheet-theme';
 import type { Sortable, SortableItem } from './sortable-nodes';
@@ -793,6 +794,12 @@ export type RowMembers = [
 export type SafeAreaMembers = [
     Reads<SafeArea, 'child' | 'edges' | 'extra' | 'gridSpan' | 'nodeKind'>,
     MayRead<SafeArea, 'alignSelf' | 'bookmark' | 'globalKey' | 'key'>,
+];
+
+export type ScalableMembers = [
+    Reads<Scalable, 'child' | 'gridSpan' | 'label' | 'nodeKind'>,
+    MayRead<Scalable, 'actions' | 'alignSelf' | 'bookmark' | 'globalKey' | 'key'>,
+    MayHold<Scalable, 'onEnd' | 'onStart' | 'onUpdate'>,
 ];
 
 export type ScrollRequestMembers = [

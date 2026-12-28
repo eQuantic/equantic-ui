@@ -325,7 +325,7 @@ public class FlutterParityPinTests
         // Box's is optional). WrapperNode and ProxyNode stay in the negative set they were in while this row
         // was a GAP — a SECOND wrapper base would change the shape surface just as much as a first.
         ["SingleChildRenderObjectWidget"] = () => EveryOneChildNodeIsA("SingleChildNode")
-            && Descendants("SingleChildNode") == 42 && Has("FlexNode")
+            && Descendants("SingleChildNode") == 43 && Has("FlexNode")
             && Nothing("MultiChildNode", "LeafNode", "WrapperNode", "ProxyNode"),
 
         // 2 — layout
@@ -428,6 +428,8 @@ public class FlutterParityPinTests
             && Has("Adjustable") && Has("Navigable"),
         ["RawGestureDetector"] = () => Has("RawGestureDetector") && Has("GestureRecognizer") && Has("GestureArena")
             && HasMember("RawGestureDetector", "Gestures"),
+        ["ScaleGestureRecognizer"] = () => Has("ScaleGestureRecognizer") && HasMember("Scalable", "OnUpdate")
+            && HasMember("ScaleReading", "Focal") && HasMember("SemanticNode", "Zoom"),
         ["MenuAnchor"] = () => HasMember("ContextTarget", "OnRequested") && HasMember("ContextRequest", "At")
             && HasMember("Anchored", "At") && Has("ContextMenu"),
         ["FocusNode"] = () => HasMember("FocusManager", "EnterLayer") && Has("FocusNode") && Has("FocusScopeNode")

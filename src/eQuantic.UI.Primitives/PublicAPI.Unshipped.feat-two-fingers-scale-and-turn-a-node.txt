@@ -1,0 +1,66 @@
+#nullable enable
+*REMOVED*eQuantic.UI.Primitives.SemanticNode.Deconstruct(out eQuantic.UI.Primitives.SemanticRole Role, out int Id, out eQuantic.UI.Primitives.Rect Bounds, out string! Label, out string? Value, out bool Disabled, out eQuantic.UI.Primitives.SemanticCheck? Checked, out bool? Expanded, out bool Current, out bool? Selected, out int HeadingLevel, out eQuantic.UI.Primitives.LiveRegionUrgency? Live, out eQuantic.UI.Primitives.RangeValue? Range, out eQuantic.UI.Primitives.TableRange? Place, out eQuantic.UI.Primitives.TableRange? Extent, out eQuantic.UI.Primitives.TreePlace? TreePlace, out bool Invalid, out string? Description, out eQuantic.UI.Primitives.TextSelection? Selection, out bool Obscured, out eQuantic.UI.Primitives.WholeReading? Whole) -> void
+*REMOVED*eQuantic.UI.Primitives.SemanticNode.SemanticNode(eQuantic.UI.Primitives.SemanticRole Role, int Id, eQuantic.UI.Primitives.Rect Bounds, string! Label, string? Value, bool Disabled, eQuantic.UI.Primitives.SemanticCheck? Checked = null, bool? Expanded = null, bool Current = false, bool? Selected = null, int HeadingLevel = 0, eQuantic.UI.Primitives.LiveRegionUrgency? Live = null, eQuantic.UI.Primitives.RangeValue? Range = null, eQuantic.UI.Primitives.TableRange? Place = null, eQuantic.UI.Primitives.TableRange? Extent = null, eQuantic.UI.Primitives.TreePlace? TreePlace = null, bool Invalid = false, string? Description = null, eQuantic.UI.Primitives.TextSelection? Selection = null, bool Obscured = false, eQuantic.UI.Primitives.WholeReading? Whole = null) -> void
+const eQuantic.UI.Primitives.GestureRouter.Trackpad = -1 -> int
+eQuantic.UI.Primitives.IVisualNodeVisitor<TState, TResult>.Visit(eQuantic.UI.Primitives.Scalable! node, TState state) -> TResult
+eQuantic.UI.Primitives.Scalable
+eQuantic.UI.Primitives.Scalable.Actions.get -> eQuantic.UI.Primitives.ZoomActions?
+eQuantic.UI.Primitives.Scalable.Label.get -> string!
+eQuantic.UI.Primitives.Scalable.OnEnd.get -> System.Action<eQuantic.UI.Primitives.ScaleReading>?
+eQuantic.UI.Primitives.Scalable.OnStart.get -> System.Action<eQuantic.UI.Primitives.ScaleReading>?
+eQuantic.UI.Primitives.Scalable.OnUpdate.get -> System.Action<eQuantic.UI.Primitives.ScaleReading>?
+eQuantic.UI.Primitives.Scalable.Scalable(eQuantic.UI.Primitives.VisualNode! child, System.Action<eQuantic.UI.Primitives.ScaleReading>? onUpdate = null, System.Action<eQuantic.UI.Primitives.ScaleReading>? onStart = null, System.Action<eQuantic.UI.Primitives.ScaleReading>? onEnd = null, string! label = "", eQuantic.UI.Primitives.ZoomActions? actions = null) -> void
+eQuantic.UI.Primitives.ScaleGestureRecognizer
+eQuantic.UI.Primitives.ScaleGestureRecognizer.OnEnd.get -> System.Action<eQuantic.UI.Primitives.ScaleReading>?
+eQuantic.UI.Primitives.ScaleGestureRecognizer.OnEnd.set -> void
+eQuantic.UI.Primitives.ScaleGestureRecognizer.OnStart.get -> System.Action<eQuantic.UI.Primitives.ScaleReading>?
+eQuantic.UI.Primitives.ScaleGestureRecognizer.OnStart.set -> void
+eQuantic.UI.Primitives.ScaleGestureRecognizer.OnUpdate.get -> System.Action<eQuantic.UI.Primitives.ScaleReading>?
+eQuantic.UI.Primitives.ScaleGestureRecognizer.OnUpdate.set -> void
+eQuantic.UI.Primitives.ScaleGestureRecognizer.ScaleGestureRecognizer() -> void
+eQuantic.UI.Primitives.ScaleGestureRecognizer.Zoom(int direction, eQuantic.UI.Primitives.Size box) -> void
+eQuantic.UI.Primitives.ScaleReading
+eQuantic.UI.Primitives.ScaleReading.Deconstruct(out eQuantic.UI.Primitives.Point Focal, out eQuantic.UI.Primitives.Point Pan, out float Scale, out float Rotation) -> void
+eQuantic.UI.Primitives.ScaleReading.Equals(eQuantic.UI.Primitives.ScaleReading other) -> bool
+eQuantic.UI.Primitives.ScaleReading.Focal.get -> eQuantic.UI.Primitives.Point
+eQuantic.UI.Primitives.ScaleReading.Focal.init -> void
+eQuantic.UI.Primitives.ScaleReading.Pan.get -> eQuantic.UI.Primitives.Point
+eQuantic.UI.Primitives.ScaleReading.Pan.init -> void
+eQuantic.UI.Primitives.ScaleReading.Rotation.get -> float
+eQuantic.UI.Primitives.ScaleReading.Rotation.init -> void
+eQuantic.UI.Primitives.ScaleReading.Scale.get -> float
+eQuantic.UI.Primitives.ScaleReading.Scale.init -> void
+eQuantic.UI.Primitives.ScaleReading.ScaleReading() -> void
+eQuantic.UI.Primitives.ScaleReading.ScaleReading(eQuantic.UI.Primitives.Point Focal, eQuantic.UI.Primitives.Point Pan, float Scale, float Rotation) -> void
+eQuantic.UI.Primitives.SemanticNode.Deconstruct(out eQuantic.UI.Primitives.SemanticRole Role, out int Id, out eQuantic.UI.Primitives.Rect Bounds, out string! Label, out string? Value, out bool Disabled, out eQuantic.UI.Primitives.SemanticCheck? Checked, out bool? Expanded, out bool Current, out bool? Selected, out int HeadingLevel, out eQuantic.UI.Primitives.LiveRegionUrgency? Live, out eQuantic.UI.Primitives.RangeValue? Range, out eQuantic.UI.Primitives.TableRange? Place, out eQuantic.UI.Primitives.TableRange? Extent, out eQuantic.UI.Primitives.TreePlace? TreePlace, out bool Invalid, out string? Description, out eQuantic.UI.Primitives.TextSelection? Selection, out bool Obscured, out eQuantic.UI.Primitives.WholeReading? Whole, out eQuantic.UI.Primitives.ZoomActions? Zoom) -> void
+eQuantic.UI.Primitives.SemanticNode.SemanticNode(eQuantic.UI.Primitives.SemanticRole Role, int Id, eQuantic.UI.Primitives.Rect Bounds, string! Label, string? Value, bool Disabled, eQuantic.UI.Primitives.SemanticCheck? Checked = null, bool? Expanded = null, bool Current = false, bool? Selected = null, int HeadingLevel = 0, eQuantic.UI.Primitives.LiveRegionUrgency? Live = null, eQuantic.UI.Primitives.RangeValue? Range = null, eQuantic.UI.Primitives.TableRange? Place = null, eQuantic.UI.Primitives.TableRange? Extent = null, eQuantic.UI.Primitives.TreePlace? TreePlace = null, bool Invalid = false, string? Description = null, eQuantic.UI.Primitives.TextSelection? Selection = null, bool Obscured = false, eQuantic.UI.Primitives.WholeReading? Whole = null, eQuantic.UI.Primitives.ZoomActions? Zoom = null) -> void
+eQuantic.UI.Primitives.SemanticNode.Zoom.get -> eQuantic.UI.Primitives.ZoomActions?
+eQuantic.UI.Primitives.SemanticNode.Zoom.init -> void
+eQuantic.UI.Primitives.ZoomActions
+eQuantic.UI.Primitives.ZoomActions.<Clone>$() -> eQuantic.UI.Primitives.ZoomActions!
+eQuantic.UI.Primitives.ZoomActions.Deconstruct(out string! ZoomIn, out string! ZoomOut) -> void
+eQuantic.UI.Primitives.ZoomActions.Equals(eQuantic.UI.Primitives.ZoomActions? other) -> bool
+eQuantic.UI.Primitives.ZoomActions.ZoomActions(string! ZoomIn, string! ZoomOut) -> void
+eQuantic.UI.Primitives.ZoomActions.ZoomIn.get -> string!
+eQuantic.UI.Primitives.ZoomActions.ZoomIn.init -> void
+eQuantic.UI.Primitives.ZoomActions.ZoomOut.get -> string!
+eQuantic.UI.Primitives.ZoomActions.ZoomOut.init -> void
+override eQuantic.UI.Primitives.Scalable.NodeKind.get -> string!
+override eQuantic.UI.Primitives.ScaleGestureRecognizer.AcceptGesture(int pointer) -> void
+override eQuantic.UI.Primitives.ScaleGestureRecognizer.IsPanZoomAllowed(eQuantic.UI.Primitives.PointerEvent! start) -> bool
+override eQuantic.UI.Primitives.ScaleGestureRecognizer.IsPointerAllowed(eQuantic.UI.Primitives.PointerEvent! down) -> bool
+override eQuantic.UI.Primitives.ScaleGestureRecognizer.RejectGesture(int pointer) -> void
+override eQuantic.UI.Primitives.ScaleReading.GetHashCode() -> int
+override eQuantic.UI.Primitives.ZoomActions.Equals(object? obj) -> bool
+override eQuantic.UI.Primitives.ZoomActions.GetHashCode() -> int
+override eQuantic.UI.Primitives.ZoomActions.ToString() -> string!
+override sealed eQuantic.UI.Primitives.Scalable.Accept<TState, TResult>(eQuantic.UI.Primitives.IVisualNodeVisitor<TState, TResult>! visitor, TState state) -> TResult
+static eQuantic.UI.Primitives.ScaleGestureRecognizer.StepOf(string! key) -> int?
+static eQuantic.UI.Primitives.ScaleReading.operator !=(eQuantic.UI.Primitives.ScaleReading left, eQuantic.UI.Primitives.ScaleReading right) -> bool
+static eQuantic.UI.Primitives.ScaleReading.operator ==(eQuantic.UI.Primitives.ScaleReading left, eQuantic.UI.Primitives.ScaleReading right) -> bool
+static eQuantic.UI.Primitives.ZoomActions.operator !=(eQuantic.UI.Primitives.ZoomActions? left, eQuantic.UI.Primitives.ZoomActions? right) -> bool
+static eQuantic.UI.Primitives.ZoomActions.operator ==(eQuantic.UI.Primitives.ZoomActions? left, eQuantic.UI.Primitives.ZoomActions? right) -> bool
+virtual eQuantic.UI.Primitives.GestureRecognizer.IsPanZoomAllowed(eQuantic.UI.Primitives.PointerEvent! start) -> bool
+~override eQuantic.UI.Primitives.ScaleReading.Equals(object obj) -> bool
+~override eQuantic.UI.Primitives.ScaleReading.ToString() -> string
+eQuantic.UI.Primitives.ScaleReading.ApplyTo(eQuantic.UI.Primitives.Transform2D transform, eQuantic.UI.Primitives.Rect box) -> eQuantic.UI.Primitives.Transform2D

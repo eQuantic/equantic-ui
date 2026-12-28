@@ -91,6 +91,7 @@ import { Focus, FocusScope } from './focus-nodes';
 import { MultiChildLayoutDelegate } from './layout-delegates';
 import { Listener } from './listener-node';
 import { RawGestureDetector } from './raw-gesture-detector-node';
+import { Scalable } from './scalable-node';
 import { Sortable, SortableItem } from './sortable-nodes';
 import { TableViewCell } from './table-nodes';
 import { Color, ColorToken, CornerRadii, EdgeInsets, FontFamily, Point, SizeValue, ImageSource, SortAnnouncements, SpaceScale, StyleChannels, TableRange, Transform2D, TreePlace, type AppTheme, TypeScale } from './value-types';
@@ -674,6 +675,8 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     'listener-holds': still(new Listener(new Box(new BoxStyle({ height: 40 })), { holdsPointer: true })),
     'listener-pan-zoom': still(new Listener(new Box(new BoxStyle({ height: 40 })), { onPointerPanZoomUpdate: () => {} })),
     'raw-gesture-detector': still(new RawGestureDetector(new Box(new BoxStyle({ width: SizeValue.fill, height: 40 })), [])),
+    scalable: still(new Scalable(new Box(new BoxStyle({ width: SizeValue.fill, height: 40 })), null, null, null, 'Map')),
+    'scalable-without-a-name': still(new Scalable(new Box(new BoxStyle({ height: 40 })))),
     focus: still(new Focus(new Box(new BoxStyle({ width: SizeValue.fill, height: 40 })))),
     'focus-around-a-control': still(new Focus(new Pressable(new Box(new BoxStyle({ width: 40, height: 40 })), () => {}))),
     // A field that asks for the keyboard, and a focus around a control nobody can use now (#1900, C# cases of the same names).

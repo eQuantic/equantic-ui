@@ -10,7 +10,8 @@ namespace eQuantic.Console;
 /// on Photon alike.
 /// <para>
 /// The dial above them is a listener that holds the pointer (#1664): dragged sideways, its turn keeps growing however
-/// far the mouse goes, the screen's edge included, and Escape puts it back where the drag began.
+/// far the mouse goes, the screen's edge included, and Escape puts it back where the drag began. The
+/// <see cref="FloorPlan"/> under them is what two fingers carry, scale and turn (#1663).
 /// </para>
 /// <para>
 /// The browser suite drives this screen with a finger and with a mouse (<c>tests/e2e/tests/gestures.spec.ts</c>),
@@ -65,6 +66,9 @@ public sealed class GesturesScreen : StatefulComponent
             Group(Dial(context), "Dial"),
             Group(ScrollView(Box(new BoxStyle { Width = SizeValue.Fill, Padding = EdgeInsets.All(Space.S2) }, cards),
                 height: 360), "Cards"),
+            Text("Move, enlarge and turn the floor plan with two fingers. One finger scrolls the page and picks a room.",
+                TypeRole.BodyM, theme.TextSecondary),
+            FloorPlan(),
         ]));
     }
 

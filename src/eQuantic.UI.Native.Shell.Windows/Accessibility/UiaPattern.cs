@@ -16,4 +16,6 @@ internal enum UiaPattern
     SelectionItem = 10010,
     Text = 10014,
     Toggle = 10015,
+    /// <summary>What zooms (#1663). <c>TransformPattern</c>, the one before it, moves, resizes and turns a node.</summary>
+    Transform2 = 10028,
 }

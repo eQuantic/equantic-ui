@@ -133,6 +133,7 @@ export function semanticsHost(
   takesPointer: boolean,
   tag = 'div',
   heading = false,
+  touchAction?: string,
 ): HtmlNode {
   const fill = fills(child);
   const cap = capsAt(child);
@@ -141,6 +142,7 @@ export function semanticsHost(
     'max-width': sizeValue(cap) ?? (heading ? '100%' : undefined),
     'pointer-events': takesPointer ? 'auto' : undefined,
     height: fill.height ? '100%' : undefined,
+    'touch-action': touchAction,
   });
   for (const [name, value] of Object.entries(attributes)) host.attributes[name] = value;
   if (label) host.attributes['aria-label'] = label;

@@ -204,6 +204,10 @@ public class ComponentParityFixtureTests
         ("listener-pan-zoom", new Listener(new Box(new BoxStyle { Height = 40 })) { OnPointerPanZoomUpdate = _ => { } }, NoPresses),
         // Gestures of the app's own (#1563): the same transparent div, its child's box being its box, on both producers.
         ("raw-gesture-detector", new RawGestureDetector(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 40 }), []), NoPresses),
+        // What two fingers scale (#1663): a named group that is a stop of the keyboard's around a detector, the pinch kept from
+        // the browser and one finger's pan left to it.
+        ("scalable", new Scalable(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 40 }), label: "Map"), NoPresses),
+        ("scalable-without-a-name", new Scalable(new Box(new BoxStyle { Height = 40 })), NoPresses),
         // The focus of a subtree (#1897): a transparent div marked for the focus manager's driver, with the event it is
         // asked for its node through, declared by the server and attached by the client. Around a box that holds no
         // control the host is a stop of its own; around a control it is none.

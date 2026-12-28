@@ -8,8 +8,10 @@ namespace eQuantic.UI.Native.Components;
 /// carried is the scroll the shell hands meanwhile (<see cref="ScrollBy"/>), at the speed and in the direction the person
 /// chose, so a scroll view and a listener move by the same amount.
 /// <para>
-/// The scroll goes on where it went before: a listener takes nothing from a scroll view. What a flick leaves once the
-/// fingers lifted is a scroll and no longer a gesture.
+/// A listener takes nothing from a scroll view. A recognizer may (#1663): those of the detectors under the cursor that want
+/// a trackpad compete for the gesture with the scroll view there, in an arena of its own. The scroll view takes it at the
+/// first movement along an axis it scrolls, and a recognizer that took it keeps everything still, what a flick leaves once
+/// the fingers lifted included. Where no recognizer took it, that is a scroll, and no longer a gesture.
 /// </para>
 /// </summary>
 public sealed partial class PhotonHost
@@ -23,6 +25,12 @@ public sealed partial class PhotonHost
     /// <summary>Where the cursor is, in the content's coordinates.</summary>
     private Point _panZoomAt;
 
+    /// <summary>What scrolls under the gesture, in its arena, or null where nothing competes for it.</summary>
+    private TrackpadScroll? _panZoomScroll;
+
+    /// <summary>Whether a recognizer took the latest gesture from what scrolls under it.</summary>
+    private bool _panZoomTaken => _panZoomScroll is { Lost: true };
+
     /// <summary>Two fingers began a gesture on a trackpad with the cursor at (<paramref name="x"/>, <paramref name="y"/>).
     /// One that had not ended ends first.</summary>
     public void PanZoomStart(float x, float y, KeyModifiers modifiers = KeyModifiers.None, double? timeMs = null)
@@ -32,10 +40,13 @@ public sealed partial class PhotonHost
         _panZoomed = [];
         _panZoom = PanZoomReading.None;
         _panZoomAt = new Point(x, y + _lift);
+        _panZoomScroll = null;
         if (_lastFrame is not { PointerTargets: { Count: > 0 } targets }) return;
         foreach (var index in HeardAt(targets, _panZoomAt))
             if (targets[index] is { Listener.HearsPanZoom: true, Element: { } element }) _panZoomed.Add(element);
-        TellPanZoom(PointerPhase.PanZoomStart, modifiers, at);
+        var start = HeardPanZoom(PointerPhase.PanZoomStart, modifiers, at);
+        TellFollowed(_panZoomed, start);
+        OpenPanZoomArena(start);
     }
 
     /// <summary>The gesture made what is under it <paramref name="scale"/> times larger and turned it by
@@ -61,7 +72,11 @@ public sealed partial class PhotonHost
     private void Carry(Point at, float across, float down, KeyModifiers modifiers, double timeMs)
     {
         _panZoomAt = at;
-        if (across != 0 || down != 0) Advance(_panZoom.Next(-across, -down, 1, 0), modifiers, timeMs);
+        if (_panZoomed is null || across == 0 && down == 0) return;
+        if (_panZoomScroll is { Decided: false } scroll
+            && ScrollsAlong(MathF.Abs(across) > MathF.Abs(down) ? ScrollAxis.Horizontal : ScrollAxis.Vertical, at))
+            scroll.Entry?.Resolve(GestureDisposition.Accepted);
+        Advance(_panZoom.Next(-across, -down, 1, 0), modifiers, timeMs);
     }
 
     private void Advance(PanZoomReading reading, KeyModifiers modifiers, double timeMs)
@@ -71,7 +86,49 @@ public sealed partial class PhotonHost
         TellPanZoom(PointerPhase.PanZoomUpdate, modifiers, timeMs);
     }
 
-    private void TellPanZoom(PointerPhase phase, KeyModifiers modifiers, double timeMs) =>
-        TellFollowed(_panZoomed!, Heard(phase, _panZoomAt, default, PointerKind.Trackpad, PointerButtons.None, modifiers, timeMs)
-            with { PanZoom = _panZoom });
+    /// <summary>The listeners hear the gesture, and then the recognizers competing for it or holding it.</summary>
+    private void TellPanZoom(PointerPhase phase, KeyModifiers modifiers, double timeMs)
+    {
+        var heard = HeardPanZoom(phase, modifiers, timeMs);
+        TellFollowed(_panZoomed!, heard);
+        var routed = heard with { Pointer = GestureRouter.Trackpad };
+        _router.Route(routed, InBoxOf(routed));
+        // As a finger's: a deadline asked for meanwhile counts from the next frame.
+        if (_router.DeadlineAsked) NeedsRender = true;
+    }
+
+    private PointerEvent HeardPanZoom(PointerPhase phase, KeyModifiers modifiers, double timeMs) =>
+        Heard(phase, _panZoomAt, default, PointerKind.Trackpad, PointerButtons.None, modifiers, timeMs) with { PanZoom = _panZoom };
+
+    /// <summary>The gesture's arena: the recognizers of the detectors under the cursor, the innermost first, and what
+    /// scrolls there.</summary>
+    private void OpenPanZoomArena(PointerEvent start)
+    {
+        var detectors = DetectorsAt(_panZoomAt);
+        if (detectors.Count == 0) return;
+        var members = new List<IGestureArenaMember>();
+        foreach (var (_, _, recognizers) in detectors) members.AddRange(recognizers);
+        if (ScrollsAlong(ScrollAxis.Vertical, _panZoomAt) || ScrollsAlong(ScrollAxis.Horizontal, _panZoomAt))
+            members.Add(_panZoomScroll = new TrackpadScroll());
+        var down = start with { Pointer = GestureRouter.Trackpad };
+        var entries = _router.Down(down, members, InBoxOf(down));
+        if (_panZoomScroll is { } scroll) scroll.Entry = entries[^1];
+        if (_router.DeadlineAsked) NeedsRender = true;
+    }
+
+    /// <summary>What scrolls under a trackpad's gesture, as its arena sees it.</summary>
+    private sealed class TrackpadScroll : IGestureArenaMember
+    {
+        public GestureArenaEntry? Entry { get; set; }
+
+        /// <summary>Whether the arena said who took the gesture.</summary>
+        public bool Decided { get; private set; }
+
+        /// <summary>Whether a recognizer did.</summary>
+        public bool Lost { get; private set; }
+
+        public void AcceptGesture(int pointer) => Decided = true;
+
+        public void RejectGesture(int pointer) => Decided = Lost = true;
+    }
 }

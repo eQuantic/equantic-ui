@@ -268,6 +268,39 @@ internal sealed unsafe class UiaElement : UiaProvider
         if (direction != 0 && !_tree.Adjust(Id, direction)) throw Error(InvalidOperation);
     }
 
+    // Transform2 (#1663).
+
+    /// <summary>Whether it zooms, as every element that offers the pattern does.</summary>
+    public bool CanZoom => Offering(UiaPattern.Transform2).Node.Zoom is not null;
+
+    /// <summary>Whether it is moved, resized or turned by itself: no node of a tree is.</summary>
+    public bool CanTransform
+    {
+        get
+        {
+            Offering(UiaPattern.Transform2);
+            return false;
+        }
+    }
+
+    /// <summary>How large it is drawn, in percent: the app's own to know, and NaN says so.</summary>
+    public double ZoomLevel => CanZoom ? double.NaN : 1;
+
+    /// <summary>One step of the zoom, larger or smaller: a large change and a small one are the same step.</summary>
+    /// <param name="unit"><c>ZoomUnit</c>: 0 nothing, 1 and 2 smaller, 3 and 4 larger.</param>
+    public void ZoomByUnit(int unit)
+    {
+        Offering(UiaPattern.Transform2);
+        if (unit != 0 && !_tree.Adjust(Id, unit > 2 ? 1 : -1)) throw Error(InvalidOperation);
+    }
+
+    /// <summary>To a level of its own, or to be moved, resized or turned by itself: none is offered.</summary>
+    public void Transform()
+    {
+        Offering(UiaPattern.Transform2);
+        throw Error(NotSupported);
+    }
+
     // Grid and GridItem.
     public int RowCount => Offering(UiaPattern.Grid).Node.Extent!.Value.Rows;
 

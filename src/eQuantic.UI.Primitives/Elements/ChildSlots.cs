@@ -54,6 +54,7 @@ internal static class ChildSlots
         "contextTarget" => NodeSlots.One(((ContextTarget)node).Child),
         "listener" => NodeSlots.One(((Listener)node).Child),
         "rawGestureDetector" => NodeSlots.One(((RawGestureDetector)node).Child),
+        "scalable" => NodeSlots.One(((Scalable)node).Child),
         "focus" => NodeSlots.One(((Focus)node).Child),
         "focusScope" => NodeSlots.One(((FocusScope)node).Child),
         "sortable" => NodeSlots.One(((Sortable)node).Child),

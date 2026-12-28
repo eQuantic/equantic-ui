@@ -6,6 +6,8 @@
  * `joinGestureArena` with null and goes on exactly as it did before the arena existed.
  */
 
+import type { ScrollAxisValue } from '../shared/enums.generated';
+
 /** A built-in's place in a pointer's arena: it asks for the pointer when it arms, or leaves when it gives up. */
 export interface ArenaMembership {
   /** The gesture armed: it asks for the pointer, and wins it unless another member won it first. */
@@ -18,6 +20,8 @@ export interface ArenaMembership {
 export type ArenaJoiner = (down: PointerEvent, element: Element, onRejected: () => void) => ArenaMembership | null;
 
 let joiner: ArenaJoiner | null = null;
+/** Whether a recognizer took the trackpad's gesture that goes on. */
+let taken = false;
 
 /**
  * Enters the gesture of `element` in the arena of `down`'s pointer, while the down is still being dispatched. The
@@ -32,4 +36,20 @@ export function joinGestureArena(down: PointerEvent, element: Element, onRejecte
 /** Called by the arena's controller when it installs, and with null when a test resets it. */
 export function setArenaJoiner(next: ArenaJoiner | null): void {
   joiner = next;
+}
+
+/** Whether a recognizer took the gesture of the trackpad that goes on from what scrolls under it (#1663): a view that moves
+ * its content itself, as a table does, leaves it alone. */
+export function trackpadIsTaken(): boolean {
+  return taken;
+}
+
+/** Called by the trackpad's arena, when a recognizer takes the gesture and when the gesture ends. */
+export function takeTrackpad(byARecognizer: boolean): void {
+  taken = byARecognizer;
+}
+
+/** An element whose content the runtime moves, and not the browser: what says whether it has more than it shows. */
+export interface SelfScrolling {
+  __eqScrollsAlong?: (axis: ScrollAxisValue) => boolean;
 }

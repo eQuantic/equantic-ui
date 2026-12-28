@@ -288,10 +288,15 @@ internal static class PhotonAccessibility
         return element;
     }
 
+    /// <summary>An action of <paramref name="element"/>'s that a person picks by <paramref name="name"/>, which runs a method
+    /// the element already answers.</summary>
+    private static IntPtr Step(IntPtr action, string name, IntPtr element, string method) =>
+        Send(Send(action, Sel("alloc")), Sel("initWithName:target:selector:"), NSString(name), element, Sel(method));
+
     /// <summary>
     /// Whether a node is the same kind of node an element was made for: its role, whether it is a heading,
     /// which is a role of its own on the Mac, and whether it has the attributes an element cannot drop once
-    /// told (an open-or-closed state, a cell's place, a grid's size, an outline row's level). Told NO, AppKit
+    /// told (an open-or-closed state, a cell's place, a grid's size, an outline row's level, the actions of a zoom). Told NO, AppKit
     /// keeps an expanded state, and VoiceOver would read "collapsed" on a button that no longer opens
     /// anything, so a node that gains or loses one is a new element.
     /// </summary>
@@ -301,7 +306,8 @@ internal static class PhotonAccessibility
         && before.Expanded is not null == now.Expanded is not null
         && before.Place is not null == now.Place is not null
         && before.Extent is not null == now.Extent is not null
-        && before.TreePlace is not null == now.TreePlace is not null;
+        && before.TreePlace is not null == now.TreePlace is not null
+        && before.Zoom == now.Zoom;
 
     /// <summary>Tells <paramref name="element"/> what <paramref name="node"/> says now, and takes away what it
     /// said before (<paramref name="said"/>) and no longer does.</summary>
@@ -397,6 +403,18 @@ internal static class PhotonAccessibility
         // attribute of its own; VoiceOver counts an outline's rows itself.
         if (node.TreePlace is { } treePlace)
             SendVoid(element, Sel("setAccessibilityDisclosureLevel:"), (ulong)Math.Max(0, treePlace.Level - 1));
+        // What zooms (#1663) lists its two steps as actions of its own, which VoiceOver offers under VO-Command-Space: AppKit
+        // has no word for a zoom. Once: an element of other words is another element (SameKind).
+        if (said is null && node.Zoom is { ZoomIn.Length: > 0, ZoomOut.Length: > 0 } zoom)
+        {
+            var action = AppKit.Class("NSAccessibilityCustomAction");
+            var larger = Step(action, zoom.ZoomIn, element, "accessibilityPerformIncrement");
+            var smaller = Step(action, zoom.ZoomOut, element, "accessibilityPerformDecrement");
+            var steps = Send(Send(AppKit.Class("NSArray"), Sel("arrayWithObject:"), larger), Sel("arrayByAddingObject:"), smaller);
+            SendVoid(element, Sel("setAccessibilityCustomActions:"), steps);
+            SendVoid(larger, Sel("release"));
+            SendVoid(smaller, Sel("release"));
+        }
         // A password's field is AppKit's AXSecureTextField, the subrole NSSecureTextField and WebKit's
         // type="password" carry, which VoiceOver reads as "secure text field" and does not echo what is typed
         // into (#2256). Told on the element that stands for the field, so a field whose dots are shown keeps

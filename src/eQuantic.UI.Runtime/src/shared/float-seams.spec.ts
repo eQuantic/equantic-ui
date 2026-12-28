@@ -13,10 +13,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { lowerVisualNode, type LoweringContext } from './lowering';
 import { CodeSurface } from './code-surface-node';
+import type { HtmlNode } from '../core/types';
+import { Scalable } from './scalable-node';
 import { SheetSurface } from './sheet-surface-node';
 import { TableViewCell, TableViewport } from './table-nodes';
 import { CodeEditorController } from './components/CodeEditorController';
 import { SheetController } from './components/SheetController';
+import type { ScaleReading } from './components/ScaleReading';
 import { TableScroll } from './components/TableScroll';
 import { UniformTableSpans } from './components/UniformTableSpans';
 import { commitTableViewports, releaseDetachedTableViewports } from './table-viewports';
@@ -427,6 +430,33 @@ describe('the runtime hands C# a single wherever C# says float', () => {
     } finally {
       resetWheelListener();
       element.remove();
+    }
+  });
+
+  // What two fingers did (#1663): the positions, the box a key zooms about the middle of and the arithmetic on both are
+  // singles, as .NET's are.
+  it('ScaleReading', () => {
+    const heard: ScaleReading[] = [];
+    const hears = (reading: ScaleReading) => void heard.push(reading);
+    const node = new Scalable(new Text('map'), hears, hears, hears);
+    const lowered = lowerVisualNode(node as never, context()) as unknown as HtmlNode;
+    const stop = document.createElement('div');
+    const detector = document.createElement('div');
+    stop.appendChild(detector);
+    document.body.appendChild(stop);
+    try {
+      detector.setAttribute('data-eq-gestures', '');
+      detector.addEventListener('eq-gestures', (lowered.children[0] as HtmlNode).events['eq-gestures'] as unknown as EventListener);
+      placeAt(detector, 0, 0, RAW * 6, RAW * 2);
+      stop.addEventListener('keydown', lowered.events['keydown'] as unknown as EventListener);
+      stop.dispatchEvent(new KeyboardEvent('keydown', { key: '-' }));
+
+      const [start, update] = heard;
+      expect([start.focal.x, start.focal.y]).toEqual([Math.fround(Math.fround(RAW * 6) / 2), SINGLE]);
+      expect(update.scale).toBe(Math.fround(0.8));
+      expect(update.scale).not.toBe(0.8);
+    } finally {
+      stop.remove();
     }
   });
 });

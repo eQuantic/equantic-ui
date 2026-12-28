@@ -560,6 +560,7 @@ internal sealed partial class WebLoweringVisitor
         ContextTarget target => CapsAt(target.Child),
         Listener listener => CapsAt(listener.Child),
         RawGestureDetector detector => CapsAt(detector.Child),
+        Scalable scalable => CapsAt(scalable.Child),
         Focus focus => CapsAt(focus.Child),
         FocusScope scope => CapsAt(scope.Child),
         Sortable sortable => CapsAt(sortable.Child),
@@ -1260,8 +1261,30 @@ internal sealed partial class WebLoweringVisitor
             },
         };
         element.CustomEvents["eq-gestures"] = ClientDispatches;
+        // A recognizer that takes a trackpad's gesture keeps the browser from scrolling and zooming on these (#1663).
+        foreach (var pinched in PinchEvents) element.CustomEvents[pinched] = ClientDispatches;
         if (Lower(detector.Child, horizontalAxis: null, LoweringPath.Child) is { } child)
             element.Children.Add(child);
+        return element;
+    }
+
+    /// <summary>
+    /// What two fingers scale (<see cref="Scalable"/>, #1663): a group a reader names and walks into, one stop of the
+    /// keyboard's whose plus and minus zoom it, around the detector that hears the fingers. <c>touch-action</c> leaves a
+    /// finger's pan to the browser and takes the pinch from it, which would zoom the page. The keys are the client's, as the
+    /// gesture is: the server declares them and answers nothing. The client twin is <c>lowerScalable</c>.
+    /// </summary>
+    private HtmlElement LowerScalable(Scalable scalable)
+    {
+        var element = SemanticsHost(scalable.Child, new Dictionary<string, string>
+        {
+            ["role"] = "group",
+            ["tabindex"] = "0",
+            ["aria-keyshortcuts"] = "Plus -",
+        }, scalable.Label, takesPointer: true);
+        element.Style!.TouchAction = "pan-x pan-y";
+        element.OnKeyDown = _ => { };
+        if (Lower(scalable.Child, null, LoweringPath.Child) is { } child) element.Children.Add(child);
         return element;
     }
 

@@ -29,6 +29,11 @@ internal sealed class PhotonAccessibility : AccessibilityNodeProvider
     /// <summary>The host view itself, in the platform's own numbering.</summary>
     private const int Host = HostViewId;
 
+    /// <summary>The two steps of a zoom (#1663), as actions of this app's own: past the platform's, which are flags, and out
+    /// of the range its resources are numbered in, as Flutter numbers its own.</summary>
+    private const int ZoomIn = 0x0FF00001;
+    private const int ZoomOut = 0x0FF00002;
+
     private readonly View _view;
     private readonly AccessibilityManager? _manager;
     private readonly Func<IReadOnlyList<SemanticNode>> _semantics;
@@ -348,6 +353,14 @@ internal sealed class PhotonAccessibility : AccessibilityNodeProvider
             info.AddAction(NodeAction.ActionScrollBackward);
         }
 
+        // What zooms (#1663) lists its two steps by name in TalkBack's menu, as Google Maps does: the platform has no action
+        // for a zoom.
+        if (node.Zoom is { ZoomIn.Length: > 0, ZoomOut.Length: > 0 } zoom)
+        {
+            info.AddAction(new NodeAction(ZoomIn, zoom.ZoomIn));
+            info.AddAction(new NodeAction(ZoomOut, zoom.ZoomOut));
+        }
+
         return info;
     }
 
@@ -379,9 +392,11 @@ internal sealed class PhotonAccessibility : AccessibilityNodeProvider
                 return _activate(id);
 
             case global::Android.Views.Accessibility.Action.ScrollForward:
+            case (global::Android.Views.Accessibility.Action)ZoomIn:
                 return _adjust(id, +1);
 
             case global::Android.Views.Accessibility.Action.ScrollBackward:
+            case (global::Android.Views.Accessibility.Action)ZoomOut:
                 return _adjust(id, -1);
 
             default:

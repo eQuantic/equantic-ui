@@ -1,0 +1,2 @@
+#nullable enable
+[EQX0001]static extern eQuantic.UI.Native.Shell.Apple.ObjC.Send(nint receiver, nint selector, nint arg1, nint arg2, nint arg3) -> nint

@@ -1,0 +1,247 @@
+{
+  "about": "What ScaleGestureRecognizer hears (#1663), run by ScaleGestureFixtureTests against the C# recognizer Photon runs and by scale-gesture.spec.ts against its transpiled twin. The recognizer is the innermost member of each arena and the rivals are gestures of the SDK's after it (ArenaMember), one of which may take the pointer. A pad step carries what a trackpad's gesture did since its start. Each step says what was heard while it ran, its numbers to three decimals. The carried cases are ScaleReading.ApplyTo: a box with a transform (its two translations, its degrees, its two scales, its two fractions), and the transform the reading leaves it with.",
+  "cases": [
+    {
+      "name": "two fingers that part carry and scale what is between them",
+      "steps": [
+        {"down": [40, 50], "finger": 1, "heard": []},
+        {"down": [60, 50], "finger": 2, "heard": []},
+        {"move": [65, 50], "finger": 2, "heard": []},
+        {"move": [80, 50], "finger": 2, "heard": ["start at 52.5,50 moved 0,0 scale 1 turn 0", "update at 60,50 moved 7.5,0 scale 1.6 turn 0"]},
+        {"move": [100, 50], "finger": 2, "heard": ["update at 70,50 moved 17.5,0 scale 2.4 turn 0"]},
+        {"move": [20, 50], "finger": 1, "heard": ["update at 60,50 moved 7.5,0 scale 3.2 turn 0"]},
+        {"up": [100, 50], "finger": 2, "heard": ["end at 60,50 moved 7.5,0 scale 3.2 turn 0"]},
+        {"up": [20, 50], "finger": 1, "heard": []}
+      ]
+    },
+    {
+      "name": "two fingers that go the same way turn and scale nothing, however far each movement goes",
+      "steps": [
+        {"down": [0, 0], "finger": 1, "heard": []},
+        {"down": [60, 0], "finger": 2, "heard": []},
+        {"move": [0, 50], "finger": 1, "heard": ["start at 30,0 moved 0,0 scale 1 turn 0", "update at 30,25 moved 0,25 scale 1.302 turn -0.695"]},
+        {"move": [60, 50], "finger": 2, "heard": ["update at 30,50 moved 0,50 scale 1 turn 0"]},
+        {"move": [0, 80], "finger": 1, "heard": ["update at 30,65 moved 0,65 scale 1.118 turn -0.464"]},
+        {"move": [60, 80], "finger": 2, "heard": ["update at 30,80 moved 0,80 scale 1 turn 0"]},
+        {"up": [60, 80], "finger": 2, "heard": ["end at 30,80 moved 0,80 scale 1 turn 0"]}
+      ]
+    },
+    {
+      "name": "what a finger does before it goes past the slop counts for nothing, and the movement that goes past counts whole",
+      "steps": [
+        {"down": [0, 0], "finger": 1, "heard": []},
+        {"down": [60, 0], "finger": 2, "heard": []},
+        {"move": [-6, 0], "finger": 1, "heard": []},
+        {"move": [66, 0], "finger": 2, "heard": []},
+        {"move": [-24, 0], "finger": 1, "heard": ["start at 30,0 moved 0,0 scale 1 turn 0", "update at 21,0 moved -9,0 scale 1.25 turn 0"]},
+        {"move": [78, 0], "finger": 2, "heard": ["update at 27,0 moved -3,0 scale 1.417 turn 0"]},
+        {"move": [90, 0], "finger": 2, "heard": ["update at 33,0 moved 3,0 scale 1.583 turn 0"]}
+      ]
+    },
+    {
+      "name": "two fingers that go around turn it, clockwise",
+      "steps": [
+        {"down": [50, 50], "finger": 1, "heard": []},
+        {"down": [80, 50], "finger": 2, "heard": []},
+        {"move": [100, 50], "finger": 2, "heard": ["start at 65,50 moved 0,0 scale 1 turn 0", "update at 75,50 moved 10,0 scale 1.667 turn 0"]},
+        {"move": [50, 100], "finger": 2, "heard": ["update at 50,75 moved -15,25 scale 1.667 turn 1.571"]},
+        {"up": [50, 100], "finger": 2, "heard": ["end at 50,75 moved -15,25 scale 1.667 turn 1.571"]}
+      ]
+    },
+    {
+      "name": "a turn past the half turn goes on, and does not come back the long way",
+      "steps": [
+        {"down": [100, 50], "finger": 1, "heard": []},
+        {"down": [60, 60], "finger": 2, "heard": []},
+        {"move": [0, 60], "finger": 2, "heard": ["start at 80,55 moved 0,0 scale 1 turn 0", "update at 50,55 moved -30,0 scale 2.437 turn 0.145"]},
+        {"move": [0, 40], "finger": 2, "heard": ["update at 50,45 moved -30,-10 scale 2.437 turn 0.345"]}
+      ]
+    },
+    {
+      "name": "the point between the fingers stays on what it was on, scaled and carried at once",
+      "steps": [
+        {"down": [0, 0], "finger": 1, "heard": []},
+        {"down": [20, 0], "finger": 2, "heard": []},
+        {"move": [40, 0], "finger": 2, "heard": ["start at 10,0 moved 0,0 scale 1 turn 0", "update at 20,0 moved 10,0 scale 2 turn 0"]},
+        {"move": [80, 0], "finger": 2, "heard": ["update at 40,0 moved 30,0 scale 4 turn 0"]},
+        {"move": [0, 20], "finger": 1, "heard": ["update at 40,10 moved 30,10 scale 4.123 turn -0.245"]}
+      ]
+    },
+    {
+      "name": "a third finger changes nothing as it lands or as it lifts, and two go on",
+      "steps": [
+        {"down": [0, 0], "finger": 1, "heard": []},
+        {"down": [20, 0], "finger": 2, "heard": []},
+        {"move": [40, 0], "finger": 2, "heard": ["start at 10,0 moved 0,0 scale 1 turn 0", "update at 20,0 moved 10,0 scale 2 turn 0"]},
+        {"down": [20, 60], "finger": 3, "heard": []},
+        {"move": [20, 120], "finger": 3, "heard": ["update at 20,4.907 moved 10,4.907 scale 3.509 turn 0"]},
+        {"up": [20, 120], "finger": 3, "heard": []},
+        {"move": [80, 0], "finger": 2, "heard": ["update at 40,9.815 moved 30,9.815 scale 7.019 turn 0"]},
+        {"up": [80, 0], "finger": 2, "heard": ["end at 40,9.815 moved 30,9.815 scale 7.019 turn 0"]}
+      ]
+    },
+    {
+      "name": "one finger alone presses what it is on",
+      "rivals": ["press"],
+      "steps": [
+        {"down": [10, 10], "finger": 1, "heard": []},
+        {"up": [10, 10], "finger": 1, "heard": ["press.accept 1"]}
+      ]
+    },
+    {
+      "name": "two fingers that never travel are two presses",
+      "rivals": ["press"],
+      "steps": [
+        {"down": [10, 10], "finger": 1, "heard": []},
+        {"down": [60, 10], "finger": 2, "heard": []},
+        {"up": [10, 10], "finger": 1, "heard": ["press.accept 1"]},
+        {"up": [60, 10], "finger": 2, "heard": ["press.accept 2"]}
+      ]
+    },
+    {
+      "name": "two fingers that travel take both from what they are on",
+      "rivals": ["press"],
+      "steps": [
+        {"down": [10, 10], "finger": 1, "heard": []},
+        {"down": [60, 10], "finger": 2, "heard": []},
+        {"move": [80, 10], "finger": 2, "heard": ["press.reject 1", "press.reject 2", "start at 35,10 moved 0,0 scale 1 turn 0", "update at 45,10 moved 10,0 scale 1.4 turn 0"]}
+      ]
+    },
+    {
+      "name": "a finger another gesture took is not one of the two",
+      "rivals": ["pan"],
+      "steps": [
+        {"down": [10, 10], "finger": 1, "heard": []},
+        {"take": "pan", "finger": 1, "heard": ["pan.accept 1"]},
+        {"down": [60, 10], "finger": 2, "heard": []},
+        {"move": [90, 10], "finger": 2, "heard": []},
+        {"up": [90, 10], "finger": 2, "heard": ["pan.accept 2"]}
+      ]
+    },
+    {
+      "name": "a mouse is not a finger",
+      "rivals": ["press"],
+      "steps": [
+        {"down": [10, 10], "finger": 1, "kind": "mouse", "heard": ["press.accept 1"]}
+      ]
+    },
+    {
+      "name": "the system takes a finger, and the gesture ends whole",
+      "steps": [
+        {"down": [0, 0], "finger": 1, "heard": []},
+        {"down": [20, 0], "finger": 2, "heard": []},
+        {"move": [40, 0], "finger": 2, "heard": ["start at 10,0 moved 0,0 scale 1 turn 0", "update at 20,0 moved 10,0 scale 2 turn 0"]},
+        {"move": [80, 0], "finger": 2, "heard": ["update at 40,0 moved 30,0 scale 4 turn 0"]},
+        {"cancel": [80, 0], "finger": 2, "heard": ["end at 40,0 moved 30,0 scale 4 turn 0"]}
+      ]
+    },
+    {
+      "name": "a finger that stayed begins another gesture with the next that lands",
+      "steps": [
+        {"down": [0, 0], "finger": 1, "heard": []},
+        {"down": [20, 0], "finger": 2, "heard": []},
+        {"move": [40, 0], "finger": 2, "heard": ["start at 10,0 moved 0,0 scale 1 turn 0", "update at 20,0 moved 10,0 scale 2 turn 0"]},
+        {"up": [40, 0], "finger": 2, "heard": ["end at 20,0 moved 10,0 scale 2 turn 0"]},
+        {"move": [0, 6], "finger": 1, "heard": []},
+        {"down": [40, 6], "finger": 3, "heard": []},
+        {"move": [44, 6], "finger": 3, "heard": []},
+        {"move": [60, 6], "finger": 3, "heard": ["start at 22,6 moved 0,0 scale 1 turn 0", "update at 30,6 moved 8,0 scale 1.364 turn 0"]}
+      ]
+    },
+    {
+      "name": "a trackpad's pinch is its own past the slop, about the cursor, with what it carries",
+      "rivals": ["scroll"],
+      "steps": [
+        {"padStart": [10, 20], "heard": []},
+        {"pad": [10, 20], "pan": [0, 0], "scale": 1.02, "turn": 0, "heard": []},
+        {"pad": [10, 20], "pan": [0, 0], "scale": 1.25, "turn": 0, "heard": ["scroll.reject -1", "start at 10,20 moved 0,0 scale 1 turn 0", "update at 10,20 moved 0,0 scale 1.225 turn 0"]},
+        {"pad": [10, 20], "pan": [30, 0], "scale": 2.5, "turn": 0, "heard": ["update at 40,20 moved 30,0 scale 2.451 turn 0"]},
+        {"pad": [10, 20], "pan": [30, 0], "scale": 3.75, "turn": 0, "heard": ["update at 55,20 moved 45,0 scale 3.676 turn 0"]},
+        {"padEnd": [10, 20], "pan": [30, 0], "scale": 3.75, "turn": 0, "heard": ["end at 55,20 moved 45,0 scale 3.676 turn 0"]}
+      ]
+    },
+    {
+      "name": "a trackpad's turn is its own past three degrees",
+      "rivals": ["scroll"],
+      "steps": [
+        {"padStart": [10, 20], "heard": []},
+        {"pad": [10, 20], "pan": [0, 0], "scale": 1, "turn": 0.04, "heard": []},
+        {"pad": [10, 20], "pan": [0, 0], "scale": 1, "turn": -0.06, "heard": ["scroll.reject -1", "start at 10,20 moved 0,0 scale 1 turn 0", "update at 10,20 moved 0,0 scale 1 turn -0.1"]},
+        {"pad": [10, 20], "pan": [0, 0], "scale": 1, "turn": -0.56, "heard": ["update at 10,20 moved 0,0 scale 1 turn -0.6"]}
+      ]
+    },
+    {
+      "name": "a trackpad's gesture is its own at once where nothing scrolls, its first movement too",
+      "steps": [
+        {"padStart": [10, 20], "heard": []},
+        {"pad": [10, 20], "pan": [0, 5], "scale": 1, "turn": 0, "heard": ["start at 10,20 moved 0,0 scale 1 turn 0", "update at 10,25 moved 0,5 scale 1 turn 0"]},
+        {"pad": [10, 20], "pan": [0, 40], "scale": 1, "turn": 0, "heard": ["update at 10,60 moved 0,40 scale 1 turn 0"]}
+      ]
+    },
+    {
+      "name": "what scrolls takes a trackpad's swipe, and a pinch after it is not heard",
+      "rivals": ["scroll"],
+      "steps": [
+        {"padStart": [10, 20], "heard": []},
+        {"take": "scroll", "heard": ["scroll.accept -1"]},
+        {"pad": [10, 20], "pan": [0, 40], "scale": 1, "turn": 0, "heard": []},
+        {"pad": [10, 20], "pan": [0, 40], "scale": 2, "turn": 0, "heard": []},
+        {"padEnd": [10, 20], "pan": [0, 40], "scale": 2, "turn": 0, "heard": []}
+      ]
+    },
+    {
+      "name": "a pinch takes a trackpad's gesture from what scrolls",
+      "rivals": ["scroll"],
+      "steps": [
+        {"padStart": [10, 20], "heard": []},
+        {"pad": [10, 20], "pan": [0, 0], "scale": 0.8, "turn": 0, "heard": ["scroll.reject -1", "start at 10,20 moved 0,0 scale 1 turn 0", "update at 10,20 moved 0,0 scale 0.8 turn 0"]},
+        {"pad": [10, 20], "pan": [0, 0], "scale": 0.4, "turn": 0, "heard": ["update at 10,20 moved 0,0 scale 0.4 turn 0"]}
+      ]
+    },
+    {
+      "name": "a trackpad's gesture that did nothing is let go",
+      "rivals": ["scroll"],
+      "steps": [
+        {"padStart": [10, 20], "heard": []},
+        {"padEnd": [10, 20], "pan": [0, 0], "scale": 1, "turn": 0, "heard": ["scroll.accept -1"]}
+      ]
+    },
+    {
+      "name": "fingers and a trackpad do not share a gesture",
+      "rivals": ["press"],
+      "steps": [
+        {"down": [10, 10], "finger": 1, "heard": []},
+        {"padStart": [10, 20], "heard": ["press.accept -1"]},
+        {"padEnd": [10, 20], "pan": [0, 0], "scale": 1, "turn": 0, "heard": []},
+        {"up": [10, 10], "finger": 1, "heard": ["press.accept 1"]},
+        {"padStart": [10, 20], "heard": []},
+        {"down": [10, 10], "finger": 1, "heard": ["press.accept 1"]}
+      ]
+    },
+    {
+      "name": "a step of the zoom without fingers is a whole gesture about the middle",
+      "steps": [
+        {"zoom": 1, "box": [100, 60], "heard": ["start at 50,30 moved 0,0 scale 1 turn 0", "update at 50,30 moved 0,0 scale 1.25 turn 0", "end at 50,30 moved 0,0 scale 1.25 turn 0"]},
+        {"zoom": -1, "box": [100, 60], "heard": ["start at 50,30 moved 0,0 scale 1 turn 0", "update at 50,30 moved 0,0 scale 0.8 turn 0", "end at 50,30 moved 0,0 scale 0.8 turn 0"]}
+      ]
+    },
+    {
+      "name": "no step zooms while fingers have it",
+      "steps": [
+        {"down": [0, 0], "finger": 1, "heard": []},
+        {"down": [20, 0], "finger": 2, "heard": []},
+        {"move": [40, 0], "finger": 2, "heard": ["start at 10,0 moved 0,0 scale 1 turn 0", "update at 20,0 moved 10,0 scale 2 turn 0"]},
+        {"zoom": 1, "box": [100, 60], "heard": []}
+      ]
+    }
+  ],
+  "carried": [
+    {"name": "a gesture that did nothing leaves the box where it was", "focal": [30, 20], "pan": [0, 0], "scale": 1, "turn": 0, "before": [12, -8, 30, 2, 1.5, 0, 0], "box": [0, 0, 200, 100], "after": [12, -8, 30, 2, 1.5, 0, 0]},
+    {"name": "a swipe carries it", "focal": [80, 45], "pan": [50, 25], "scale": 1, "turn": 0, "before": [0, 0, 0, 1, 1, 0, 0], "box": [0, 0, 200, 100], "after": [50, 25, 0, 1, 1, 0, 0]},
+    {"name": "twice as large about a corner, its middle goes twice as far", "focal": [0, 0], "pan": [0, 0], "scale": 2, "turn": 0, "before": [0, 0, 0, 1, 1, 0, 0], "box": [0, 0, 200, 100], "after": [100, 50, 0, 2, 2, 0, 0]},
+    {"name": "a quarter turn about a corner", "focal": [0, 0], "pan": [0, 0], "scale": 1, "turn": 1.5707964, "before": [0, 0, 0, 1, 1, 0, 0], "box": [0, 0, 200, 100], "after": [-150, 50, 90, 1, 1, 0, 0]},
+    {"name": "all at once, over a box that was already moved, turned and larger", "focal": [90, 70], "pan": [20, -10], "scale": 1.5, "turn": 0.4, "before": [15, 5, 10, 2, 2, 0, 0], "box": [0, 0, 200, 100], "after": [66.775, 11.746, 32.918, 3, 3, 0, 0]},
+    {"name": "a box that lies away from the node's corner", "focal": [90, 70], "pan": [0, 0], "scale": 2, "turn": 0, "before": [0, 0, 0, 1, 1, 0, 0], "box": [40, 30, 200, 100], "after": [50, 10, 0, 2, 2, 0, 0]},
+    {"name": "a fraction of its size is counted before it grows", "focal": [100, 50], "pan": [0, 0], "scale": 2, "turn": 0, "before": [0, 0, 0, 1, 1, 0.25, -0.5], "box": [0, 0, 200, 100], "after": [100, -100, 0, 2, 2, 0, 0]}
+  ]
+}

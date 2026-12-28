@@ -77,6 +77,7 @@ export const STRATEGIES = {
   contextTarget: contextTargetStrategy,
   listener: deferredTo('shared/listener-node'),
   rawGestureDetector: deferredTo('shared/raw-gesture-detector-node'),
+  scalable: deferredTo('shared/scalable-node'),
   focus: deferredTo('shared/focus-nodes'),
   focusScope: deferredTo('shared/focus-nodes'),
   sortable: deferredTo('shared/sortable-nodes'),

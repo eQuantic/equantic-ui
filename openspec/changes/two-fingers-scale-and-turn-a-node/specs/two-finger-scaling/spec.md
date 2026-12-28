@@ -2,14 +2,19 @@
 
 ### Requirement: Two fingers scale, turn and carry a node
 
-A `Scalable` SHALL report two or more fingers over its child, on a screen or on a trackpad, as one gesture: `OnStart`, `OnUpdate` for each movement, and `OnEnd`, each with a `ScaleReading` in the node's own coordinates. `Focal` SHALL be the fingers' middle, or the cursor on a trackpad. `Pan` SHALL be how far the gesture carried the content since its start, in dp, `Scale` how many times larger it made it, 1 at the start, and `Rotation` how far it turned it, in radians, clockwise. The recognizer SHALL be written once and run by both targets.
+A `Scalable` SHALL report two or more fingers over its child, on a screen or on a trackpad, as one gesture: `OnStart`, `OnUpdate` for each movement, and `OnEnd`, each with a `ScaleReading` in the node's own coordinates. `Focal` SHALL be where the point of the content that was between the fingers at the start is now, or the one that was under the cursor on a trackpad. `Pan` SHALL be how far that point went since the start, in dp, `Scale` how many times larger the gesture made the content, 1 at the start, and `Rotation` how far it turned it, in radians, clockwise. The recognizer SHALL be written once and run by both targets.
 
-The gesture SHALL begin once two fingers are down and one of them went past `Touch.PressCancelSlop`, and SHALL end when fewer than two are left. A finger that lands or lifts while two remain SHALL change no part of the reading and SHALL neither end the gesture nor begin another.
+The gesture SHALL begin once two fingers are down and one of them went past `Touch.PressCancelSlop`, and SHALL end when fewer than two are left. What a finger does within the slop SHALL count for nothing, and the movement that takes it past SHALL count whole. A finger that lands or lifts while two remain SHALL change no part of the reading and SHALL neither end the gesture nor begin another.
 
 #### Scenario: Two fingers part
 
-- **WHEN** two fingers 100 dp apart over a `Scalable` move to 200 dp apart, and lift
-- **THEN** it hears one start, updates whose last has a `Scale` of 2 less the slop at the start, and one end with the same reading
+- **WHEN** two fingers 60 dp apart over a `Scalable` each go 60 dp away from the other, in one movement each, and lift
+- **THEN** it hears one start, updates whose last has a `Scale` of 3, and one end with the same reading
+
+#### Scenario: Two fingers go the same way
+
+- **WHEN** two fingers over it go 50 dp down, told one after the other, in any number of movements
+- **THEN** the last reading has a `Rotation` of 0, a `Scale` of 1 and a `Pan` of 50 dp less what they did within the slop
 
 #### Scenario: A third finger lands
 
@@ -18,8 +23,17 @@ The gesture SHALL begin once two fingers are down and one of them went past `Tou
 
 #### Scenario: A turn
 
-- **WHEN** two fingers turn a quarter of the way around their middle, clockwise
-- **THEN** the last `Rotation` is a quarter turn less the slop at the start, and the `Scale` is 1
+- **WHEN** two fingers turn a quarter of the way around their middle, clockwise, in one movement each
+- **THEN** the last `Rotation` is a quarter turn, and the `Scale` is 1
+
+### Requirement: A reading carries a box's transform
+
+`ScaleReading.ApplyTo` SHALL answer the `Transform2D` of a box that keeps under the fingers what was under them, given the box's transform as the gesture began and where the box lies in the `Scalable` without one. It SHALL take a transform that moves, turns and scales, by fractions of the box too, and SHALL answer the same on both targets.
+
+#### Scenario: Twice as large about a corner
+
+- **WHEN** a reading of `Scale` 2 about the top left corner applies to a box of 200 by 100 dp with no transform
+- **THEN** the box is twice as large, moved 100 dp right and 50 dp down, and its top left corner stays where it was
 
 ### Requirement: One finger is not the gesture's
 
@@ -42,7 +56,7 @@ A `Scalable` SHALL take nothing from one finger: a press inside it presses, and 
 
 ### Requirement: A trackpad's swipe scrolls before it carries
 
-On a trackpad, a pinch and a turn over a `Scalable` SHALL be its gesture. A swipe SHALL scroll the scroll view the cursor is in where there is one, and the `Scalable` SHALL then hear nothing of that gesture. Where there is none, the swipe SHALL be the `Scalable`'s, as its `Pan`.
+On a trackpad, a pinch and a turn over a `Scalable` SHALL be its gesture. A swipe SHALL be the scroll view's where the cursor is in one that can scroll along it, wherever it is scrolled to, and the `Scalable` SHALL then hear nothing of that gesture. Where there is none, the swipe SHALL be the `Scalable`'s, as its `Pan`.
 
 #### Scenario: A pinch in a list
 
@@ -70,7 +84,7 @@ On the web, two fingers over a `Scalable`, on a screen or a trackpad, SHALL NOT 
 
 ### Requirement: A node that scales can be zoomed without fingers
 
-A `Scalable` SHALL be a stop of the keyboard's, on which plus zooms in and minus zooms out, and SHALL offer an assistive technology the platform's own zoom actions, named in the person's language where the platform asks for a name. Each step SHALL reach the app as a gesture of its own, `OnStart`, `OnUpdate` and `OnEnd`, about the middle of the node: a scale of 1.25 to zoom in and of 0.8 to zoom out. What it holds SHALL stay reachable, by the keyboard and by a reader.
+A `Scalable` SHALL be a stop of the keyboard's, on which plus zooms in and minus zooms out, and SHALL offer an assistive technology the platform's own zoom where it has one, and else two actions, named in the person's language by `ZoomActions`. Each step SHALL reach the app as a gesture of its own, `OnStart`, `OnUpdate` and `OnEnd`, about the middle of the node: a scale of 1.25 to zoom in and of 0.8 to zoom out. What it holds SHALL stay reachable, by the keyboard and by a reader.
 
 #### Scenario: Plus on the focused node
 

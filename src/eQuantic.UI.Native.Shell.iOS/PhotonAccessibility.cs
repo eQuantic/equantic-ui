@@ -91,7 +91,7 @@ internal sealed class PhotonAccessibility
                 AccessibilityHint = node.Description,
                 // The binding types this as the raw NSUInteger the selector takes; the enum is
                 // still where the meaning is written.
-                AccessibilityTraits = (ulong)TraitsOf(node),
+                AccessibilityTraits = (ulong)TraitsOf(node) | ZoomOf(node),
                 // The tree speaks the view's coordinates and UIKit wants the screen's. Converting
                 // through the view is also what keeps the frame honest when the window is not the
                 // whole screen — a split view, a Slide Over, a Stage Manager pane.
@@ -141,6 +141,12 @@ internal sealed class PhotonAccessibility
         // element a UITextInput, as Flutter's is, is #2419.
         return traits;
     }
+
+    /// <summary>What says that an element zooms (#1663): VoiceOver offers its own gesture for it, from iOS 17. Before that it is
+    /// what a swipe up and down adjusts. The binding keeps this trait in another type than the rest.</summary>
+    private static ulong ZoomOf(SemanticNode node) => node.Zoom is null ? 0
+        : OperatingSystem.IsIOSVersionAtLeast(17) ? UIAccessibilityTraits.SupportsZoom.GetConstantValue() ?? 0
+        : (ulong)UIAccessibilityTrait.Adjustable;
 
     /// <summary>
     /// UIKit's own constant for the trait <see cref="NativeRole"/> named. The set is CLOSED and
@@ -249,4 +255,11 @@ internal sealed class PhotonAccessibilityElement : UIAccessibilityElement
 
     [Export("accessibilityDecrement")]
     public void Decrement() => _adjust(_id, -1);
+
+    /// <summary>VoiceOver's zoom, which it offers on what has the trait of what zooms (#1663).</summary>
+    [Export("accessibilityZoomInAtPoint:")]
+    public bool ZoomIn(CGPoint at) => _adjust(_id, +1);
+
+    [Export("accessibilityZoomOutAtPoint:")]
+    public bool ZoomOut(CGPoint at) => _adjust(_id, -1);
 }

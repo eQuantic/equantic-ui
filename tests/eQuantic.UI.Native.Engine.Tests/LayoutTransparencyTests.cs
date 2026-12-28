@@ -63,6 +63,7 @@ public class LayoutTransparencyTests
         new ContextTarget(c, _ => { }),
         new Listener(c),
         new RawGestureDetector(c, []),
+        new Scalable(c),
         new Focus(c),
         new FocusScope(c),
         new Sortable(c, "list", _ => { }),
@@ -290,7 +291,10 @@ public class LayoutTransparencyTests
         row.Add(FixedBox(120, 20));
         row.Add(second);
         var item = LayoutEngine.Layout(row, 150, 300, Ctx).Children[1];
-        var text = item.Text ?? (item.Children.Count > 0 ? item.Children[0].Text : null);
+        // A wrapper may be made of another: what two fingers scale holds the detector that holds the text.
+        var at = item;
+        while (at.Text is null && at.Children.Count > 0) at = at.Children[0];
+        var text = at.Text;
         return (item.Bounds.Width, item.Bounds.X + item.Bounds.Width,
             text?.Lines.Count ?? -1, text?.Lines[^1].Ellipsized ?? false);
     }

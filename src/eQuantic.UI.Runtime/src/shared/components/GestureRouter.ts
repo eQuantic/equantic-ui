@@ -20,6 +20,7 @@ export class GestureRouter {
     _makers!: any;
     _deadlines!: GestureDeadline[];
     arena!: GestureArena;
+    static trackpad: number = -1;
 
     get nextDeadlineMs(): number | null {
         return (this.earliest()?.dueMs ?? null);
@@ -76,7 +77,7 @@ export class GestureRouter {
             let recognizer: any; 
             if ((member instanceof GestureRecognizer && (recognizer = member, true))) {
                 let local = GestureRouter.inBox(recognizer, down, inBoxOf);
-                if (recognizer.retired || !recognizer.isPointerAllowed(local)) {
+                if (recognizer.retired || !GestureRouter.allows(recognizer, local)) {
                     $eq.collections.listAdd(entries, null);
                     continue;
                 }
@@ -98,7 +99,7 @@ export class GestureRouter {
         if ((($0) => ($0.has(pointer) ? ((routed = $0.get(pointer)), true) : ((routed = null!), false)))(this._routes)) {
             for (const recognizer of $eq.collections.listWalk($eq.collections.listCopy(routed))) if (recognizer.tracks(pointer)) recognizer.hear(GestureRouter.inBox(recognizer, ev, inBoxOf));
         }
-        if (ev.phase === 'up') this.end(pointer, false); else if (ev.phase === 'cancel') this.end(pointer, true);
+        if ((($0) => ($0 === 'up' || $0 === 'panZoomEnd'))(ev.phase)) this.end(pointer, false); else if (ev.phase === 'cancel') this.end(pointer, true);
     }
 
     tick(nowMs: number) {
@@ -136,6 +137,10 @@ export class GestureRouter {
             for (const recognizer of $eq.collections.listWalk(routed)) recognizer.ended(pointer);
         }
         if (cancelled) this.arena.cancel(pointer); else this.arena.sweep(pointer);
+    }
+
+    static allows(recognizer: GestureRecognizer, down: PointerEvent) {
+        return down.phase === 'panZoomStart' ? recognizer.isPanZoomAllowed(down) : recognizer.isPointerAllowed(down);
     }
 
     static made(factory: GestureRecognizerFactory, position: any) {
