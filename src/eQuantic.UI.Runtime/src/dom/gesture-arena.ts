@@ -37,6 +37,7 @@ import { clickGuards, type ClickGuard } from './click-guard';
 import { readPointer } from './held-pointer';
 import { holdNativeDrag, holdSelection, releaseSelection } from './pointer-gesture';
 import { heardAt } from './pointer-listener';
+import { PanZoomReading } from '../shared/components/PanZoomReading';
 
 /** What the lowering marks a detector with. */
 const DETECTOR = '[data-eq-gestures]';
@@ -512,6 +513,7 @@ function heard(phase: PointerPhaseValue, event: PointerEvent, box: Element | nul
     new Point(0, 0),
     event.timeStamp,
     phase === 'cancel' ? NO_STYLUS : stylusOf(event),
+    PanZoomReading.none,
   );
 }
 

@@ -1868,6 +1868,32 @@
       ]
     }
   ],
+  "listener-pan-zoom": [
+    {
+      "tag": "div",
+      "attrs": {
+        "class": "eq-g7fowl",
+        "data-eq-listener": "defer",
+        "data-eq-pan-zoom": "true"
+      },
+      "events": [
+        "eq-pointer",
+        "gesturechange",
+        "gesturestart",
+        "wheel"
+      ],
+      "children": [
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "eq-bo3n4y eq-box eq-cl6mtg eq-kngwsg"
+          },
+          "events": [],
+          "children": []
+        }
+      ]
+    }
+  ],
   "raw-gesture-detector": [
     {
       "tag": "div",

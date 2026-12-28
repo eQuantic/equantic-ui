@@ -6,8 +6,8 @@ using static eQuantic.UI.Native.Shell.Windows.Win32;
 namespace eQuantic.UI.Native.Engine.Tests;
 
 /// <summary>
-/// A finger or a pen Windows believes in, with no digitizer on the machine: <c>CreateSyntheticPointerDevice</c> makes
-/// the device and <c>InjectSyntheticPointerInput</c> moves it, and the window under it hears what a person's would send.
+/// A finger, a pen or a touchpad Windows believes in, with no digitizer on the machine: <c>CreateSyntheticPointerDevice</c>
+/// makes the device and <c>InjectSyntheticPointerInput</c> moves it, and the window under it hears what a person's would send.
 /// </summary>
 [SupportedOSPlatform("windows")]
 internal sealed unsafe class SyntheticPointer : IDisposable
@@ -16,6 +16,10 @@ internal sealed unsafe class SyntheticPointer : IDisposable
 
     private const uint InRange = 0x0002;
     private const uint InContact = 0x0004;
+
+    /// <summary>The finger is there on purpose and no palm (<c>POINTER_FLAG_CONFIDENCE</c>): a touchpad's without it does
+    /// nothing.</summary>
+    private const uint OnPurpose = 0x4000;
     private const uint Down = 0x0001_0000;
     private const uint Update = 0x0002_0000;
     private const uint Up = 0x0004_0000;
@@ -48,6 +52,26 @@ internal sealed unsafe class SyntheticPointer : IDisposable
     [DllImport("user32.dll", SetLastError = true)]
     private static extern IntPtr CreateSyntheticPointerDevice(uint type, uint count, uint feedback);
 
+    /// <summary><c>SYNTHETIC_DEVICE_CREATION_PARAMS</c>, with the device's size in hundredths of a millimetre.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    private struct CreationParams
+    {
+        public uint Type;
+        public uint Count;
+        public uint Feedback;
+        public IntPtr Monitor;
+        public uint Width;
+        public uint Height;
+        public uint Options;
+    }
+
+    /// <summary>Makes a touchpad, which the older function cannot: it has a size of its own. Windows 11 24H2.</summary>
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern IntPtr CreateSyntheticPointerDevice2(CreationParams* from);
+
+    /// <summary>The size is given (<c>SDCO_PHYSICAL_SIZE</c>).</summary>
+    private const uint HasASize = 1;
+
     [DllImport("user32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool InjectSyntheticPointerInput(IntPtr device, TypeInfo* info, uint count);
@@ -64,7 +88,15 @@ internal sealed unsafe class SyntheticPointer : IDisposable
     private SyntheticPointer(uint type, uint count = 1)
     {
         _type = type;
-        _device = CreateSyntheticPointerDevice(type, count, FeedbackNone);
+        if (type == PT_TOUCHPAD)
+        {
+            var touchpad = new CreationParams
+            {
+                Type = type, Count = count, Feedback = FeedbackNone, Width = 10_000, Height = 6_000, Options = HasASize,
+            };
+            _device = CreateSyntheticPointerDevice2(&touchpad);
+        }
+        else _device = CreateSyntheticPointerDevice(type, count, FeedbackNone);
         if (_device == IntPtr.Zero) throw new Win32Exception(Marshal.GetLastPInvokeError());
     }
 
@@ -75,6 +107,10 @@ internal sealed unsafe class SyntheticPointer : IDisposable
     public static SyntheticPointer Fingers(int count) => new(PT_TOUCH, (uint)count);
 
     public static SyntheticPointer Pen() => new(PT_PEN);
+
+    /// <summary>A touchpad of 100 by 60 mm. Its fingers are told together (<see cref="Together"/>), each in hundredths of a
+    /// millimetre of it, and they move what the cursor is over.</summary>
+    public static SyntheticPointer Touchpad() => new(PT_TOUCHPAD, 5);
 
     /// <summary>One report of a hand: where each finger is and what it does, by its place in the hand. One that lifted is
     /// null from then on.</summary>
@@ -91,7 +127,8 @@ internal sealed unsafe class SyntheticPointer : IDisposable
                 Does.Stay => InRange | InContact | Update,
                 _ => Up,
             };
-            infos[count++] = Touching(finger.At, flags, (uint)i);
+            infos[count++] = _type == PT_TOUCHPAD ? OnTheTouchpad(finger.At, flags | OnPurpose, (uint)i)
+                : Touching(finger.At, flags, (uint)i);
         }
         if (!InjectSyntheticPointerInput(_device, infos, (uint)count)) throw new Win32Exception(Marshal.GetLastPInvokeError());
     }
@@ -112,6 +149,15 @@ internal sealed unsafe class SyntheticPointer : IDisposable
             Pointer = new POINTER_INFO { Type = PT_TOUCH, Id = id, Flags = flags, At = at },
             Mask = 1,
             Contact = new RECT { Left = at.X - 2, Top = at.Y - 2, Right = at.X + 2, Bottom = at.Y + 2 },
+        },
+    };
+
+    private static TypeInfo OnTheTouchpad(POINT at, uint flags, uint id) => new()
+    {
+        Type = PT_TOUCHPAD,
+        Touch = new TouchInfo
+        {
+            Pointer = new POINTER_INFO { Type = PT_TOUCHPAD, Id = id, Flags = flags, AtHimetric = at, AtHimetricRaw = at },
         },
     };
 

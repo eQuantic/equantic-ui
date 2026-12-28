@@ -36,4 +36,17 @@ public enum PointerPhase : byte
     /// event carries (#1562). A signal rather than a press: it has no down and no up.
     /// </summary>
     Scroll = 6,
+
+    /// <summary>
+    /// Two fingers began a gesture on a trackpad (Flutter's <c>PointerPanZoomStartEvent</c>, #1662): not a press,
+    /// though it has a start and an end as one does.
+    /// </summary>
+    PanZoomStart = 7,
+
+    /// <summary>The trackpad's gesture carried, scaled or turned what is under it.</summary>
+    PanZoomUpdate = 8,
+
+    /// <summary>The trackpad's gesture ended: the fingers lifted, or nothing more came of it where the platform does not
+    /// say so.</summary>
+    PanZoomEnd = 9,
 }
