@@ -73,8 +73,20 @@ public class ComponentConstructorConformanceTests
             public string Says() => ((int)edges) + "|" + mark + "|" + (most > 1e30f);
             public override VisualNode Build(ComponentContext context) => new Text(Says(), TypeRole.BodyM);
         }
+        public sealed class Rule : StatelessComponent
+        {
+            public override VisualNode Build(ComponentContext context) => new Text("rule", TypeRole.BodyM);
+        }
+        public sealed class Knob : StatefulComponent
+        {
+            public int Level;
+            private int _turns;
+            public string Says() => Key + "|" + Level + "|" + _turns;
+            public override VisualNode Build(ComponentContext context) => new Text(Says(), TypeRole.BodyM);
+        }
         public static class AppUI
         {
+            public static Rule Rule(string? key = null) => new Rule() { Key = key };
             public static Tally Tally(string tag, int size = 2, int[]? items = null, string? key = null) => new Tally(tag, size, items ?? []) { Key = key };
             public static Marks Marks(string tag, System.ReadOnlySpan<int> items = default, string? key = null) => new Marks(tag, items) { Key = key };
             public static Letters Letters(string tag, System.ReadOnlySpan<char> marks = default, string? key = null) => new Letters(tag, marks) { Key = key };
@@ -100,6 +112,12 @@ public class ComponentConstructorConformanceTests
             "return AppUI.Letters(\"s\").Says() + \"/\" + AppUI.Letters(\"s\", \"ab\").Says() + \"/\" + new Letters(\"s\", 'a').Says();"),
         ("a factory whose defaults are flags with no member of their own, a text to escape and an infinity (#2744)",
             "return AppUI.Tile().Says() + \"/\" + new Tile().Says();"),
+        ("a component that declares no constructor and no member keeps what its initializer assigns (#3275)",
+            "var held = new GlobalKey(\"g\"); var rule = new Rule { Key = \"k\", GlobalKey = held, Bookmark = \"b\", GridSpan = 2 }; "
+            + "return rule.Key + rule.Bookmark + rule.GridSpan + (rule.GlobalKey == held) + (new Rule().Key == null);"),
+        ("and what its factory hands it (#3275)", "return AppUI.Rule(\"k\").Key + (AppUI.Rule().Key == null);"),
+        ("one with fields alone keeps the one its initializer assigns (#3275)",
+            "return new Knob { Key = \"k\", Level = 3 }.Says() + \"/\" + new Knob().Says();"),
         ("a method ending in params", "return Sums.Of(\"m\") + \"/\" + Sums.Of(\"m\", 5, 1, 2);"),
     ];
 
