@@ -17,6 +17,8 @@
 - [ ] 3.4 On the emulator: a service is told of the fields, fills the form and is asked to save. On the simulator: the keyboard
   opens with the field's content type, and a field that asks for nothing after one that did is offered nothing
 
+- [x] 3.5 A line being edited is asked for with no width, which an x64 Android drew as three dots
+
 ## 4. Proof and documentation
 
 - [ ] 4.1 Each planted mistake fails a test
