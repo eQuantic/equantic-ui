@@ -100,6 +100,9 @@ public sealed unsafe class PhotonWindow : PointerHold.ISystem
 
     /// <summary>The pointer a drag holds while the host says so (#1664), the window being its system.</summary>
     private readonly PointerHold _hold;
+
+    /// <summary>The finger or the pen on the window (#3261).</summary>
+    private readonly FingerAndPen _touch = new();
     private bool _swallowChar;
     private char _highSurrogate;
     private int _clickCount;
@@ -466,6 +469,28 @@ public sealed unsafe class PhotonWindow : PointerHold.ISystem
         Present(IntPtr.Zero);
     }
 
+    /// <summary>What a pointer message's pointer is: a finger, a pen, or null for one Windows makes the mouse's messages
+    /// of (a touchpad's).</summary>
+    private static PointerKind? KindOf(nuint wParam) =>
+        !GetPointerType((uint)LoWord(wParam), out var type) ? null
+        : type == PT_TOUCH ? PointerKind.Touch
+        : type == PT_PEN ? PointerKind.Stylus
+        : null;
+
+    /// <summary>Which press in a row this one is, at client point (<paramref name="x"/>, <paramref name="y"/>): the next
+    /// of the last one's when it lands <paramref name="within"/> dp of it, in the time the person set for a double
+    /// click.</summary>
+    private int CountClick(int x, int y, float within)
+    {
+        var time = (uint)Environment.TickCount;
+        var near = Math.Abs(x - _lastClickX) <= within * _scale && Math.Abs(y - _lastClickY) <= within * _scale;
+        _clickCount = near && time - _lastClickTime <= GetDoubleClickTime() ? _clickCount + 1 : 1;
+        _lastClickTime = time;
+        _lastClickX = x;
+        _lastClickY = y;
+        return _clickCount;
+    }
+
     /// <summary>
     /// Holds the pointer while the host says so, and lets it go when it no longer does (#1664), with the pointer at
     /// client point (<paramref name="x"/>, <paramref name="y"/>): where a hold begins. When a hold ends, the cursor
@@ -596,77 +621,18 @@ public sealed unsafe class PhotonWindow : PointerHold.ISystem
         Present(IntPtr.Zero);
     }
 
-    /// <summary>
-    /// The three window controls, drawn by the shell under <see cref="WindowChrome.Unified"/>:
-    /// Windows draws nothing once the caption is gone, and a window nobody can close from the frame
-    /// is not a window. Minimise, maximise/restore and close, right-aligned in the strip the app
-    /// left empty, in the theme's ink — hover lights the button, and close lights it the colour
-    /// every Windows user already knows.
-    /// </summary>
+    /// <summary>The caption buttons over a frame just drawn, in the theme's ink: the frame took its own scale off at its
+    /// end, so they are drawn at the screen's (#3262).</summary>
     private void DrawCaptionButtons(DisplayListBuilder builder)
     {
         if (_host is null || _theme is null) return;
-        var widthDp = _clientWidth / _scale;
-        var ink = _theme.TextPrimary.Resolve(_host.Settings.Mode, _host.Settings.Contrast);
-        var buttons = new[] { HTMINBUTTON, HTMAXBUTTON, HTCLOSE };
-        for (var index = 0; index < buttons.Length; index++)
-        {
-            var code = buttons[index];
-            var x = widthDp - (buttons.Length - index) * WindowInsets.CaptionButtonWidth;
-            var bounds = new Rect(x, 0, WindowInsets.CaptionButtonWidth, WindowInsets.TitleBarHeight);
-            var glyph = ink;
-            if (_hoveredCaption == code)
-            {
-                var wash = code == HTCLOSE
-                    ? new Color(0xC4, 0x2B, 0x1C, 0xFF)
-                    : new Color(ink.R, ink.G, ink.B, 0x1A);
-                builder.FillRect(bounds, Paint.Solid(wash));
-                if (code == HTCLOSE) glyph = new Color(0xFF, 0xFF, 0xFF, 0xFF);
-            }
-            var paint = Paint.Solid(glyph);
-            var center = bounds.Center;
-            switch (code)
-            {
-                case HTMINBUTTON:
-                    builder.FillRect(new Rect(center.X - 5, center.Y - 0.5f, 10, 1), paint);
-                    break;
-                case HTMAXBUTTON:
-                    if (IsZoomed(_hwnd))
-                    {
-                        builder.StrokeRRect(new RRect(new Rect(center.X - 5, center.Y - 3, 8, 8), new CornerRadii(1)), 1, paint);
-                        builder.StrokeRRect(new RRect(new Rect(center.X - 3, center.Y - 5, 8, 8), new CornerRadii(1)), 1, paint);
-                    }
-                    else
-                    {
-                        builder.StrokeRRect(new RRect(new Rect(center.X - 5, center.Y - 5, 10, 10), new CornerRadii(1.5f)), 1, paint);
-                    }
-                    break;
-                default:
-                    var toOrigin = Matrix2D.Translation(-center.X, -center.Y);
-                    var back = Matrix2D.Translation(center.X, center.Y);
-                    builder.PushTransform(toOrigin * Matrix2D.Rotation(MathF.PI / 4) * back);
-                    builder.FillRect(new Rect(center.X - 6.5f, center.Y - 0.5f, 13, 1), paint);
-                    builder.FillRect(new Rect(center.X - 0.5f, center.Y - 6.5f, 1, 13), paint);
-                    builder.Pop();
-                    break;
-            }
-        }
+        CaptionButtons.Draw(builder, _clientWidth, _scale, _theme.TextPrimary.Resolve(_host.Settings.Mode, _host.Settings.Contrast),
+            _hoveredCaption, IsZoomed(_hwnd));
     }
 
     /// <summary>Which caption button a client-space point (device pixels) is over, or 0.</summary>
-    private nint CaptionButtonAt(int x, int y)
-    {
-        if (_chrome != WindowChrome.Unified || y < 0 || y >= WindowInsets.TitleBarHeight * _scale) return 0;
-        var fromRight = (_clientWidth - x) / (WindowInsets.CaptionButtonWidth * _scale);
-        if (fromRight < 0) return 0;
-        return (int)fromRight switch
-        {
-            0 => HTCLOSE,
-            1 => HTMAXBUTTON,
-            2 => HTMINBUTTON,
-            _ => 0,
-        };
-    }
+    private nint CaptionButtonAt(int x, int y) =>
+        _chrome == WindowChrome.Unified ? CaptionButtons.At(x, y, _clientWidth, _scale) : 0;
 
     /// <summary>Whether the app put something PRESSABLE under a point in the caption strip — a
     /// control of its own toolbar, which the click belongs to rather than to a window drag.</summary>
@@ -903,6 +869,44 @@ public sealed unsafe class PhotonWindow : PointerHold.ISystem
                 return 1;
             }
 
+            // A finger or a pen, as what it is (#3261). Read here, none of these becomes a mouse's message.
+            case WM_POINTERDOWN or WM_POINTERUPDATE or WM_POINTERUP or WM_POINTERLEAVE
+                when _host is not null && KindOf(wParam) is { } kind:
+            {
+                var at = new POINT { X = LoWord(lParam), Y = HiWord(lParam) };
+                ScreenToClient(hwnd, &at);
+                var (x, y) = (at.X, at.Y);
+                var contact = new FingerAndPen.Contact((uint)LoWord(wParam), kind, (uint)(wParam >> 16) & 0xFFFF,
+                    x / _scale, y / _scale, WindowsKeys.Modifiers());
+                switch (message)
+                {
+                    // A fingertip lands less exactly than a mouse: two taps are one double tap within a press's slop.
+                    case WM_POINTERDOWN:
+                        _touch.Down(_host, contact, () => CountClick(x, y, Touch.PressCancelSlop), _pressHeld);
+                        break;
+                    case WM_POINTERUPDATE: _touch.Move(_host, contact, _pressHeld); break;
+                    case WM_POINTERUP: _touch.Up(_host, contact); break;
+                    default: _touch.Leave(_host, contact, _pressHeld); break;
+                }
+                // Over the caption Windows makes a mouse's messages of a pen, which light its buttons. Here it left them.
+                SetCaptionHover(0);
+                return 0;
+            }
+
+            // Another window took the finger or the pen, or a system dialog ended the mode the window was in. Which
+            // pointer it was is asked of the id alone: Windows may no longer know what device it is.
+            case WM_POINTERCAPTURECHANGED or WM_CANCELMODE when _touch.Owns && _host is not null:
+                if (message == WM_CANCELMODE) _touch.TakenAny(_host);
+                else _touch.Taken(_host, (uint)LoWord(wParam));
+                _paintRequested = true;
+                return message == WM_CANCELMODE ? DefWindowProcW(hwnd, message, wParam, lParam) : 0;
+
+            // The window is a finger's or a pen's until it lifts, and the mouse is not heard meanwhile: the host follows
+            // one pointer, and would jump between the two.
+            case WM_MOUSEMOVE or WM_LBUTTONDOWN or WM_LBUTTONUP
+                when _host is not null && _touch.KeepsTheMouseOut(_host, static id => GetPointerType(id, out _)):
+                return 0;
+
             case WM_MOUSEMOVE when _host is not null:
             {
                 if (!_trackingLeave)
@@ -935,13 +939,7 @@ public sealed unsafe class PhotonWindow : PointerHold.ISystem
                 SetCapture(hwnd);
                 _pressHeld = true;
                 var (x, y) = PointOf(lParam);
-                var time = (uint)Environment.TickCount;
-                var near = Math.Abs(x - _lastClickX) <= 4 * _scale && Math.Abs(y - _lastClickY) <= 4 * _scale;
-                _clickCount = near && time - _lastClickTime <= GetDoubleClickTime() ? _clickCount + 1 : 1;
-                _lastClickTime = time;
-                _lastClickX = x;
-                _lastClickY = y;
-                _host.PressDown(x / _scale, y / _scale, _clickCount, WindowsKeys.Modifiers());
+                _host.PressDown(x / _scale, y / _scale, CountClick(x, y, within: 4), WindowsKeys.Modifiers());
                 SyncHold(x, y);
                 return 0;
             }
