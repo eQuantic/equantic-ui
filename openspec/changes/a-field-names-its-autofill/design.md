@@ -71,6 +71,15 @@ The field being edited takes its value as an edit of the keyboard, so the caret 
 Another field has no caret: its position keeps the text until the page builds it again, and its handler runs once, as a key typed
 in it would do. A field with no handler, or one that is disabled, takes nothing.
 
+### A line with no width is asked for as the contract writes it
+
+`ITextMeasurer` says it in its own page: `float.PositiveInfinity` is unconstrained. The realizer asked the rasterizer for
+`float.MaxValue` in four places, for the line being edited and for the text before its caret. Core Text and DirectWrite take a float
+and drew it whole. Android's `StaticLayout` takes a whole number, and the shell tests for infinity before it makes one, so this one
+was cast: an ARM processor answers the largest whole number and an x64 one the smallest, which is no width at all.
+Fixed where the contract was broken, so a test that runs everywhere holds it, and the rasterizer's page now says the same words.
+Alternative: a cast in the Android shell that saturates. Rejected: the next shell that needs a whole number would meet it again.
+
 ## Risks / Trade-offs
 
 - [A form that is gone may have been given up, and the service offers to save it] → Flutter's default and Android's own. The

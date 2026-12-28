@@ -22,6 +22,10 @@ The general capability: **a field says what it is to be filled with, and each ta
   offers what it has for the one being edited, fills every field of the form it knows at one touch, and offers to save what was
   typed when the form leaves the screen.
 
+- **A line being edited is drawn whole on every Android.** Found by the proof above, on the runner's x64 emulator: every field drew
+  three dots in the place of what was typed. The realizer asked for the widest float where the contract writes infinity, and an
+  x64 processor makes no width of it.
+
 **A break, in the experimental track:** `eQuantic.UI.Native.Components.TextAutofill` goes, and `TextInputSession.Autofill` is an
 `eQuantic.UI.Primitives.Autofill`. A shell of an app's own writes `Autofill.Email` where it wrote `TextAutofill.Email`. An app
 meets nothing.
@@ -34,7 +38,7 @@ None.
 
 ### Modified Capabilities
 
-- `text-entry`: the autofill a field names, and the word each has in HTML.
+- `text-entry`: the autofill a field names, the word each has in HTML, and the width a line being edited is asked for at.
 - `phone-keyboard`: what the keyboard is told, and the fields Android's autofill sees.
 
 ## Impact
