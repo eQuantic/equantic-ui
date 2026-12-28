@@ -44,6 +44,19 @@ internal sealed class FingerAndPen
     /// <summary>Whether a finger or a pen owns the window now: what the mouse does meanwhile is not heard.</summary>
     public bool Owns => _owner is not null;
 
+    /// <summary>
+    /// Whether the window is still a finger's or a pen's when the mouse does something in it. <paramref name="exists"/>
+    /// asks Windows for the owner: one it no longer knows lifted where the window could not see it, on the desktop of a
+    /// password prompt or the lock screen. It ends as a cancel, and the mouse is heard again.
+    /// </summary>
+    public bool KeepsTheMouseOut(PhotonHost host, Func<uint, bool> exists)
+    {
+        if (_owner is not { } owner) return false;
+        if (exists(owner)) return true;
+        TakenAny(host);
+        return false;
+    }
+
     /// <summary>A pointer touched the surface. <paramref name="mouseHeld"/> says the mouse's button is down, and the
     /// window is the mouse's until it lifts. <paramref name="clickCount"/> is asked only of the pointer that takes the
     /// window, so a second finger is never the second tap of a double one.
@@ -64,11 +77,12 @@ internal sealed class FingerAndPen
     }
 
     /// <summary>A pointer moved: the owner's press follows it, and a pen over the surface hovers. A finger is never over
-    /// the surface without touching it.</summary>
-    public void Move(PhotonHost host, in Contact contact)
+    /// the surface without touching it, and a pen hovers nothing while the mouse's button is held
+    /// (<paramref name="mouseHeld"/>): the host would take its moves for the press's.</summary>
+    public void Move(PhotonHost host, in Contact contact, bool mouseHeld)
     {
         var follows = _owner == contact.Id && !_asksForMenu;
-        var hovers = _owner is null && contact.Kind == PointerKind.Stylus && (contact.Flags & InContact) == 0;
+        var hovers = _owner is null && !mouseHeld && contact.Kind == PointerKind.Stylus && (contact.Flags & InContact) == 0;
         if (follows || hovers) host.PointerMove(contact.X, contact.Y, contact.Kind, contact.Modifiers);
     }
 
@@ -88,10 +102,10 @@ internal sealed class FingerAndPen
     }
 
     /// <summary>A pointer went out of the digitizer's range, or off the window: a pen's hover ends. A finger left none,
-    /// and an owner is still followed.</summary>
-    public void Leave(PhotonHost host, in Contact contact)
+    /// and an owner is still followed, the mouse's press too (<paramref name="mouseHeld"/>).</summary>
+    public void Leave(PhotonHost host, in Contact contact, bool mouseHeld)
     {
-        if (_owner is null && contact.Kind == PointerKind.Stylus) host.PointerLeave();
+        if (_owner is null && !mouseHeld && contact.Kind == PointerKind.Stylus) host.PointerLeave();
     }
 
     /// <summary>Another window took the pointer <paramref name="id"/>, or the system did: when it is the owner, its press

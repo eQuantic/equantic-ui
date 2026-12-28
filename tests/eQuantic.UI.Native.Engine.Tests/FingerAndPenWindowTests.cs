@@ -38,7 +38,34 @@ public class FingerAndPenWindowTests
 
         private void Hear(PointerEvent e)
         {
-            lock (_gate) _heard.Add(e);
+            lock (_gate)
+            {
+                _heard.Add(e);
+                // Asked here, on the window's own thread, the only one Windows answers about its pointers.
+                if (e is { Phase: PointerPhase.Down, Kind: PointerKind.Touch }) _finger = Finger();
+                if (e is { Phase: PointerPhase.Hover, Kind: PointerKind.Mouse } && _finger is { } finger)
+                    _knownToTheMouse = GetPointerType(finger, out _);
+            }
+        }
+
+        private uint? _finger;
+        private bool? _knownToTheMouse;
+
+        /// <summary>Whether Windows knew the last finger that touched, and whether it still did when the mouse next moved
+        /// over the listener.</summary>
+        public (bool WhenItTouched, bool? WhenTheMouseMoved) Known
+        {
+            get
+            {
+                lock (_gate) return (_finger is not null, _knownToTheMouse);
+            }
+        }
+
+        private static uint? Finger()
+        {
+            for (uint id = 1; id <= ushort.MaxValue; id++)
+                if (GetPointerType(id, out var type) && type == PT_TOUCH) return id;
+            return null;
         }
 
         private void Say(string line)
@@ -120,6 +147,12 @@ public class FingerAndPenWindowTests
         ends[^1].Position.X.Should().BeApproximately(80, 1);
         ends[^1].Position.Y.Should().BeApproximately(140, 1);
 
+        // What gives the window back to the mouse after a lift the window never saw: Windows knows a finger while it
+        // touches, and no longer once it lifted.
+        SetCursorPos(mouse.X + 5, mouse.Y);
+        Thread.Sleep(Settle);
+        page.Known.Should().Be((true, (bool?)false));
+
         finger.HoldAt(window.OnScreen(50, 100), Settle);
         page.Take();
         window.Post(WM_CANCELMODE);
@@ -169,4 +202,31 @@ public class FingerAndPenWindowTests
         Thread.Sleep(Settle);
         page.Take().Said.Should().Equal("menu");
     });
+
+    /// <summary>Under the unified chrome the window draws its own close button, and lights it from the mouse's messages
+    /// Windows makes of a pen over the caption. A pen that goes down into the page puts it out.</summary>
+    [PointerDrivenWindowsFact]
+    public void APenThatLeavesTheCloseButton_PutsItOut() => DrivenWindow.Run(new Columns(), 800, 400, window =>
+    {
+        // Wider than the columns, so nothing of the page is drawn where the button is.
+        var button = (X: window.Content.Width - 10, Y: 26f);
+        var away = window.OnScreen(100, 200);
+        SetCursorPos(away.X, away.Y);
+        Thread.Sleep(Settle);
+        var rest = window.Shown(button.X, button.Y);
+        using var pen = SyntheticPointer.Pen();
+
+        for (var step = 0; step < 4; step++) Hover(button.X - step, button.Y);
+        Thread.Sleep(Settle);
+        window.Shown(button.X, button.Y).Should().NotBe(rest, "a pen over the close button lights it");
+        for (var step = 0; step < 4; step++) Hover(button.X - step, 200);
+        Thread.Sleep(Settle);
+        window.Shown(button.X, button.Y).Should().Be(rest);
+
+        void Hover(float x, float y)
+        {
+            pen.HoverAt(window.OnScreen(x, y));
+            Thread.Sleep(20);
+        }
+    }, WindowChrome.Unified);
 }

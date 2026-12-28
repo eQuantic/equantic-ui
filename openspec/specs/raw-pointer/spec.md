@@ -316,8 +316,8 @@ The Windows shell SHALL report a finger as `PointerKind.Touch` and a pen as `Poi
 
 - A finger SHALL never hover. A pen SHALL hover while it is over the surface without touching it, and its hover SHALL end when it leaves the window or the digitizer's range.
 - A press of a pen with its barrel button held SHALL ask for a context menu at its lift, and SHALL press nothing.
-- A pointer Windows takes away SHALL be a cancel, once: by its lift, by another window taking it, or by the system ending the window's mode. An owner whose lift never arrives SHALL end as a cancel when the next first pointer of its kind touches.
-- One pointer SHALL own the window at a time: the first to touch, until it lifts or is taken away. While it does, another finger and the mouse SHALL be heard by nobody. While the mouse's button is held, a finger and a pen SHALL take nothing.
+- A pointer Windows takes away SHALL be a cancel, once: by its lift, by another window taking it, or by the system ending the window's mode. An owner whose lift never arrives SHALL end as a cancel when the next first pointer of its kind touches, or when the mouse does something and Windows no longer knows that owner.
+- One pointer SHALL own the window at a time: the first to touch, until it lifts or is taken away. While it does, another finger and the mouse SHALL be heard by nobody. While the mouse's button is held, a finger and a pen SHALL take nothing, and a pen SHALL hover nothing.
 - A touch SHALL bring its window to the front, as a click does.
 
 #### Scenario: A finger touches, moves and lifts

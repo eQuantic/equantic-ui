@@ -621,77 +621,18 @@ public sealed unsafe class PhotonWindow : PointerHold.ISystem
         Present(IntPtr.Zero);
     }
 
-    /// <summary>
-    /// The three window controls, drawn by the shell under <see cref="WindowChrome.Unified"/>:
-    /// Windows draws nothing once the caption is gone, and a window nobody can close from the frame
-    /// is not a window. Minimise, maximise/restore and close, right-aligned in the strip the app
-    /// left empty, in the theme's ink — hover lights the button, and close lights it the colour
-    /// every Windows user already knows.
-    /// </summary>
+    /// <summary>The caption buttons over a frame just drawn, in the theme's ink: the frame took its own scale off at its
+    /// end, so they are drawn at the screen's (#3262).</summary>
     private void DrawCaptionButtons(DisplayListBuilder builder)
     {
         if (_host is null || _theme is null) return;
-        var widthDp = _clientWidth / _scale;
-        var ink = _theme.TextPrimary.Resolve(_host.Settings.Mode, _host.Settings.Contrast);
-        var buttons = new[] { HTMINBUTTON, HTMAXBUTTON, HTCLOSE };
-        for (var index = 0; index < buttons.Length; index++)
-        {
-            var code = buttons[index];
-            var x = widthDp - (buttons.Length - index) * WindowInsets.CaptionButtonWidth;
-            var bounds = new Rect(x, 0, WindowInsets.CaptionButtonWidth, WindowInsets.TitleBarHeight);
-            var glyph = ink;
-            if (_hoveredCaption == code)
-            {
-                var wash = code == HTCLOSE
-                    ? new Color(0xC4, 0x2B, 0x1C, 0xFF)
-                    : new Color(ink.R, ink.G, ink.B, 0x1A);
-                builder.FillRect(bounds, Paint.Solid(wash));
-                if (code == HTCLOSE) glyph = new Color(0xFF, 0xFF, 0xFF, 0xFF);
-            }
-            var paint = Paint.Solid(glyph);
-            var center = bounds.Center;
-            switch (code)
-            {
-                case HTMINBUTTON:
-                    builder.FillRect(new Rect(center.X - 5, center.Y - 0.5f, 10, 1), paint);
-                    break;
-                case HTMAXBUTTON:
-                    if (IsZoomed(_hwnd))
-                    {
-                        builder.StrokeRRect(new RRect(new Rect(center.X - 5, center.Y - 3, 8, 8), new CornerRadii(1)), 1, paint);
-                        builder.StrokeRRect(new RRect(new Rect(center.X - 3, center.Y - 5, 8, 8), new CornerRadii(1)), 1, paint);
-                    }
-                    else
-                    {
-                        builder.StrokeRRect(new RRect(new Rect(center.X - 5, center.Y - 5, 10, 10), new CornerRadii(1.5f)), 1, paint);
-                    }
-                    break;
-                default:
-                    var toOrigin = Matrix2D.Translation(-center.X, -center.Y);
-                    var back = Matrix2D.Translation(center.X, center.Y);
-                    builder.PushTransform(toOrigin * Matrix2D.Rotation(MathF.PI / 4) * back);
-                    builder.FillRect(new Rect(center.X - 6.5f, center.Y - 0.5f, 13, 1), paint);
-                    builder.FillRect(new Rect(center.X - 0.5f, center.Y - 6.5f, 1, 13), paint);
-                    builder.Pop();
-                    break;
-            }
-        }
+        CaptionButtons.Draw(builder, _clientWidth, _scale, _theme.TextPrimary.Resolve(_host.Settings.Mode, _host.Settings.Contrast),
+            _hoveredCaption, IsZoomed(_hwnd));
     }
 
     /// <summary>Which caption button a client-space point (device pixels) is over, or 0.</summary>
-    private nint CaptionButtonAt(int x, int y)
-    {
-        if (_chrome != WindowChrome.Unified || y < 0 || y >= WindowInsets.TitleBarHeight * _scale) return 0;
-        var fromRight = (_clientWidth - x) / (WindowInsets.CaptionButtonWidth * _scale);
-        if (fromRight < 0) return 0;
-        return (int)fromRight switch
-        {
-            0 => HTCLOSE,
-            1 => HTMAXBUTTON,
-            2 => HTMINBUTTON,
-            _ => 0,
-        };
-    }
+    private nint CaptionButtonAt(int x, int y) =>
+        _chrome == WindowChrome.Unified ? CaptionButtons.At(x, y, _clientWidth, _scale) : 0;
 
     /// <summary>Whether the app put something PRESSABLE under a point in the caption strip — a
     /// control of its own toolbar, which the click belongs to rather than to a window drag.</summary>
@@ -943,10 +884,12 @@ public sealed unsafe class PhotonWindow : PointerHold.ISystem
                     case WM_POINTERDOWN:
                         _touch.Down(_host, contact, () => CountClick(x, y, Touch.PressCancelSlop), _pressHeld);
                         break;
-                    case WM_POINTERUPDATE: _touch.Move(_host, contact); break;
+                    case WM_POINTERUPDATE: _touch.Move(_host, contact, _pressHeld); break;
                     case WM_POINTERUP: _touch.Up(_host, contact); break;
-                    default: _touch.Leave(_host, contact); break;
+                    default: _touch.Leave(_host, contact, _pressHeld); break;
                 }
+                // Over the caption Windows makes a mouse's messages of a pen, which light its buttons. Here it left them.
+                SetCaptionHover(0);
                 return 0;
             }
 
@@ -960,7 +903,8 @@ public sealed unsafe class PhotonWindow : PointerHold.ISystem
 
             // The window is a finger's or a pen's until it lifts, and the mouse is not heard meanwhile: the host follows
             // one pointer, and would jump between the two.
-            case WM_MOUSEMOVE or WM_LBUTTONDOWN or WM_LBUTTONUP when _touch.Owns:
+            case WM_MOUSEMOVE or WM_LBUTTONDOWN or WM_LBUTTONUP
+                when _host is not null && _touch.KeepsTheMouseOut(_host, static id => GetPointerType(id, out _)):
                 return 0;
 
             case WM_MOUSEMOVE when _host is not null:

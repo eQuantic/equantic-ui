@@ -34,6 +34,26 @@ internal sealed unsafe class DrivenWindow
         return point;
     }
 
+    /// <summary>The colour the screen shows at (<paramref name="x"/>, <paramref name="y"/>) dp of the window's
+    /// content.</summary>
+    public Color Shown(float x, float y)
+    {
+        var at = OnScreen(x, y);
+        var screen = GetDC(IntPtr.Zero);
+        var pixel = GetPixel(screen, at.X, at.Y);
+        ReleaseDC(IntPtr.Zero, screen);
+        return Color.FromRgb((byte)pixel, (byte)(pixel >> 8), (byte)(pixel >> 16));
+    }
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetDC(IntPtr hwnd);
+
+    [DllImport("user32.dll")]
+    private static extern int ReleaseDC(IntPtr hwnd, IntPtr context);
+
+    [DllImport("gdi32.dll")]
+    private static extern uint GetPixel(IntPtr context, int x, int y);
+
     /// <summary>Whether the window is the one the keyboard goes to.</summary>
     public bool InFront => GetForegroundWindow() == _hwnd;
 
@@ -70,7 +90,8 @@ internal sealed unsafe class DrivenWindow
 
     /// <summary>Opens <paramref name="root"/> in a window of <paramref name="width"/> by <paramref name="height"/> dp,
     /// runs <paramref name="drive"/> over it, and closes it.</summary>
-    public static void Run(VisualNode root, float width, float height, Action<DrivenWindow> drive)
+    public static void Run(VisualNode root, float width, float height, Action<DrivenWindow> drive,
+        WindowChrome chrome = WindowChrome.Standard)
     {
         var className = "EQPhoton.Driven." + Guid.NewGuid().ToString("N");
         Exception? failure = null;
@@ -78,7 +99,7 @@ internal sealed unsafe class DrivenWindow
         {
             try
             {
-                new PhotonWindow(className, "Driven", width, height).Run(root, PhotonTheme.Instance, ThemeMode.Light);
+                new PhotonWindow(className, "Driven", width, height, chrome).Run(root, PhotonTheme.Instance, ThemeMode.Light);
             }
             catch (Exception error)
             {
