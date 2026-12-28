@@ -377,6 +377,13 @@ internal readonly struct InputSink(FrameRegions regions, Rect? clip = null, bool
     /// <summary>Counts a control nobody can use now, which registers nothing else.</summary>
     public void AddDisabled() => regions.DisabledControls++;
 
+    /// <summary>Counts a field nobody can type in now, and keeps that it is drawn (<see cref="FrameRegions.DisabledFields"/>).</summary>
+    public void AddDisabledField(Element field)
+    {
+        AddDisabled();
+        regions.DisabledFields.Add(field.Id);
+    }
+
     /// <summary>What hears that the keyboard came to a code surface or a sheet, or left it. Null where no host is.</summary>
     public Action<Action?>? SurfaceChanged => regions.SurfaceChanged;
 

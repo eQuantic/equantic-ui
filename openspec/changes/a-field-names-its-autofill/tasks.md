@@ -2,7 +2,7 @@
 
 - [x] 1.1 `Autofill`, and `TextEntry.Autofill`: what was given, or what the kind implies
 - [x] 1.2 `TextInput` and `FormInput` take `autofill`, the factories mirror it, and `AdoptConfig` takes the new one
-- [ ] 1.3 The declared API, the enum's values, the twins, the parity fixture and the records
+- [x] 1.3 The declared API, the enum's values, the twins, the parity fixture and the records
 
 ## 2. The web
 
@@ -22,5 +22,5 @@
 ## 4. Proof and documentation
 
 - [ ] 4.1 Each planted mistake fails a test
-- [ ] 4.2 The wiki's Fields and Styles in five languages, `docs/FLUTTER-PARITY.md`, `docs/PRIOR-ART.md` and the ledger
-- [ ] 4.3 The company site searched
+- [x] 4.2 The wiki's Fields and Styles in five languages, `docs/FLUTTER-PARITY.md`, `docs/PRIOR-ART.md` and the ledger
+- [x] 4.3 The company site searched

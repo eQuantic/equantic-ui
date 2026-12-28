@@ -50,6 +50,7 @@
 [EQX0001]eQuantic.UI.Native.Components.AutofillField.Editing.init -> void
 [EQX0001]eQuantic.UI.Native.Components.AutofillSession
 [EQX0001]eQuantic.UI.Native.Components.AutofillSession.AutofillSession(eQuantic.UI.Native.Components.PhotonHost! host) -> void
+[EQX0001]eQuantic.UI.Native.Components.AutofillSession.Moving.get -> bool
 [EQX0001]eQuantic.UI.Native.Components.AutofillSession.Fields() -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Native.Components.AutofillField>!
 [EQX0001]eQuantic.UI.Native.Components.AutofillSession.Poll() -> eQuantic.UI.Native.Components.AutofillChange
 [EQX0001]eQuantic.UI.Native.Components.AutofillSession.Fill(int id, string! text) -> bool

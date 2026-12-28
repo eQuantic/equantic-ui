@@ -65,6 +65,14 @@ service saves.
 Alternative: only the field being edited, as Flutter with no group. Rejected: a sign-in would be filled in two touches, for want
 of something the frame already knows.
 
+A form is over when none of its fields is DRAWN, not when none may be filled: a page that disables its fields while it sends
+them, and one a dialog covers, are still there, and a commit at that moment would offer to save a password nobody has
+accepted. What a modal layer covers is not told of nor filled, since the person could not see it change.
+
+The bounds are told with the field, and the system draws its offer beside them, so a field that the keyboard's rise or a scroll
+moved is left and entered again where it rests. Told at each step, the offer would close and open all the way. The shell asks
+once more on the first tick that draws nothing, so the rest does not wait for the caret to blink.
+
 ### The other fields of the form are filled where they stand
 
 The field being edited takes its value as an edit of the keyboard, so the caret goes after the text and the keyboard is told.

@@ -20,7 +20,17 @@ public class AutofillSessionTests
         public bool Sent;
         public Autofill Asked = Autofill.CurrentPassword;
 
+        public bool Waiting;
+        public bool Prompted;
+        public float Top;
+
         public void Send() => SetState(() => Sent = true);
+
+        public void Wait(bool waiting) => SetState(() => Waiting = waiting);
+
+        public void Prompt(bool prompted) => SetState(() => Prompted = prompted);
+
+        public void Push(float top) => SetState(() => Top = top);
 
         public void Rewrite(string user) => SetState(() => User = user);
 
@@ -28,20 +38,24 @@ public class AutofillSessionTests
 
         public override VisualNode Build(ComponentContext context)
         {
-            var column = new Column(gap: Space.S2) { Width = SizeValue.Fill };
+            var column = new Column(gap: Space.S2, padding: new EdgeInsets(0, Top, 0, 0)) { Width = SizeValue.Fill };
             if (Sent)
             {
                 column.Add(new Text("Welcome", TypeRole.BodyL, context.Theme.TextPrimary));
                 return column;
             }
 
-            column.Add(new TextEntry(User, v => SetState(() => User = v), "User", autofill: Autofill.Username));
-            column.Add(new TextEntry(Password, v => SetState(() => Password = v), placeholder: "Password", obscure: true,
+            column.Add(new TextEntry(User, v => SetState(() => User = v), "User", disabled: Waiting,
+                autofill: Autofill.Username));
+            column.Add(new TextEntry(Password, v => SetState(() => Password = v), placeholder: "Password", disabled: Waiting,
+                obscure: true,
                 autofill: Asked));
             column.Add(new TextEntry(Notes, v => SetState(() => Notes = v), "Notes"));
             column.Add(new TextEntry("", _ => { }, "Somebody else's", kind: TextEntryKind.Email, autofill: Autofill.None));
             column.Add(new TextEntry("k@l", _ => { }, "Locked", disabled: true, autofill: Autofill.Email));
-            column.Add(new TextEntry("fixed", null, "Read only", autofill: Autofill.Name));
+            column.Add(new TextEntry("fixed", null, "Read only", disabled: Waiting, autofill: Autofill.Name));
+            if (Prompted)
+                column.Add(new Overlay(new TextEntry("", _ => { }, "In the dialog", autofill: Autofill.Email), modal: true, open: true));
             return column;
         }
     }
@@ -191,6 +205,94 @@ public class AutofillSessionTests
         change.Finished.Should().BeTrue();
         change.Left.Should().Be(id);
         session.Poll().IsNone.Should().BeTrue("the form is over");
+    }
+
+    /// <summary>A form is disabled while it is sent, and comes back when the password is refused: committed there, the
+    /// service would offer to save a password nobody accepted.</summary>
+    [Fact]
+    public void AFormDisabledWhileItIsSent_IsNotFinished()
+    {
+        var (host, form, session) = Open();
+        Tap(host, 1);
+        var id = session.Poll().Entered!.Value.Id;
+        session.Fields();
+
+        form.Wait(true);
+        Frame(host);
+        var waiting = session.Poll();
+        waiting.Left.Should().Be(id, "nobody types in it now");
+        waiting.Finished.Should().BeFalse("its fields are on the screen");
+
+        form.Wait(false);
+        form.Rewrite("again");
+        Frame(host);
+        session.Poll().Changed.Select(f => f.Text).Should().Equal(["again"], "the platform still knows the form");
+
+        form.Send();
+        Frame(host);
+        session.Poll().Finished.Should().BeTrue();
+    }
+
+    /// <summary>What a dialog covers cannot be reached, so it is not told of nor filled, and the form it is in is not over.</summary>
+    [Fact]
+    public void AFieldUnderAnOpenDialog_IsNotFilled_AndItsFormIsNotFinished()
+    {
+        var (host, form, session) = Open();
+        var covered = session.Fields()[0].Id;
+
+        form.Prompt(true);
+        Frame(host);
+
+        session.Poll().Finished.Should().BeFalse("the form is behind the dialog");
+        session.Fields().Select(f => f.Name).Should().Equal("In the dialog");
+        session.Fill(covered, "ada").Should().BeFalse();
+        form.User.Should().BeEmpty();
+
+        form.Prompt(false);
+        Frame(host);
+        session.Poll().Finished.Should().BeTrue("the dialog's own form is over");
+        session.Fields().Should().Contain(f => f.Id == covered, "the page's can be reached again");
+        session.Fill(covered, "ada").Should().BeTrue();
+    }
+
+    /// <summary>The offer is drawn beside the bounds the platform was told: a field that moved is entered again where it came
+    /// to rest, once, and not at each step of the way.</summary>
+    [Fact]
+    public void AFieldThatMoved_IsEnteredAgain_WhereItCameToRest()
+    {
+        var (host, form, session) = Open();
+        Tap(host, 0);
+        var first = session.Poll().Entered!.Value;
+
+        foreach (var top in new[] { 20f, 40f })
+        {
+            form.Push(top);
+            Frame(host);
+            session.Poll().IsNone.Should().BeTrue("it is still moving");
+        }
+
+        session.Moving.Should().BeTrue("a shell with nothing more to draw asks again");
+        var rested = session.Poll();
+        rested.Left.Should().Be(first.Id);
+        rested.Entered!.Value.Id.Should().Be(first.Id);
+        rested.Entered.Value.Bounds.Top.Should().Be(first.Bounds.Top + 40);
+        session.Moving.Should().BeFalse();
+        session.Poll().IsNone.Should().BeTrue();
+    }
+
+    /// <summary>A keyboard may correct a word and send the form in one turn, and the next frame has no field to read: a
+    /// shell asks before it submits.</summary>
+    [Fact]
+    public void AnEdit_IsOwedBeforeTheFrameThatDrawsIt()
+    {
+        var (host, _, session) = Open();
+        Tap(host, 0);
+        session.Poll();
+        session.Fields();
+
+        host.TextInput("ada");
+
+        session.Poll().Changed.Select(f => f.Text).Should().Equal("ada");
     }
 
     [Fact]
