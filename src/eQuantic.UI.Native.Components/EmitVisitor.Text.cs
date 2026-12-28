@@ -199,7 +199,7 @@ internal sealed partial class EmitVisitor
     {
         // Clickable even when empty and even without a rasterizer: the region is where the caret
         // comes from, and an empty field is exactly the one you most need to click into.
-        if (entry.Disabled) input.AddDisabled();
+        if (entry.Disabled) input.AddDisabledField(PositionOf(node));
         else input.Add(new TextRegion(node.Bounds, entry, PositionOf(node)));
 
         var editing = press.TextAt is not null && ReferenceEquals(node.Element, press.TextAt);

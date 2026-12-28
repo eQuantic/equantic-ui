@@ -252,6 +252,9 @@ public sealed class RealizeResult
     /// same (#1900).</summary>
     internal IReadOnlyList<ApartStop> ApartStops { get; init; } = Array.Empty<ApartStop>();
 
+    /// <summary>The ids of the fields the frame draws that take no input now (#1762).</summary>
+    internal IReadOnlyList<int> DisabledFields { get; init; } = Array.Empty<int>();
+
     /// <summary>What holds the keyboard under <paramref name="id"/>: a stop, or a field or a surface a composite keeps out
     /// of the Tab order. Null when the frame has neither.</summary>
     internal FocusStop? HolderOf(int id)
@@ -642,6 +645,7 @@ public static class PhotonRealizer
             ContextRegions = regions.ContextsOrEmpty,
             DropRegions = regions.DropsOrEmpty,
             ApartStops = regions.ApartOrEmpty,
+            DisabledFields = regions.DisabledFieldsOrEmpty,
             PointerTargets = regions.PointerOrEmpty,
             SortRegions = regions.SortsOrEmpty,
             OverlayLooks = layerLooks,

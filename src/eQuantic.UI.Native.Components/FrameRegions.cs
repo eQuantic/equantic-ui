@@ -69,6 +69,7 @@ internal sealed class FrameRegions
         _drops?.Clear();
         _apart?.Clear();
         DisabledControls = 0;
+        _disabledFields?.Clear();
         _pointer?.Clear();
         _pointerStarted = false;
         _sorts?.Clear();
@@ -163,6 +164,15 @@ internal sealed class FrameRegions
     /// <summary>How many controls nobody can use now the frame has drawn so far: a <see cref="Focus"/> whose child drew one
     /// holds a control, and is no stop in its place (#1900).</summary>
     public int DisabledControls { get; set; }
+
+    /// <summary>The ids of the fields the frame draws that take no input now: no stop, and still on the screen, which is what
+    /// the platform's autofill asks before it takes a form for gone (#1762). LAZY like the context regions.</summary>
+    public List<int> DisabledFields => _disabledFields ??= [];
+
+    /// <summary>What the frame reads back, without creating the list to find out it is empty.</summary>
+    public IReadOnlyList<int> DisabledFieldsOrEmpty => (IReadOnlyList<int>?)_disabledFields ?? Array.Empty<int>();
+
+    private List<int>? _disabledFields;
 
     /// <summary>What hears that the keyboard came to a code surface or a sheet of the frame, or left it, handed the
     /// surface's <c>OnChanged</c>: the host, which asks for the frame that shows it. Null where no host is. Kept once a

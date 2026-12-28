@@ -525,7 +525,11 @@ public class PhotonActivity : Activity, ISurfaceHolderCallback, Choreographer.IF
         if (_startedAt == 0) _startedAt = frameTimeNanos;
         var nowMs = (frameTimeNanos - _startedAt) / 1_000_000d;
         // Dirty, forced, DUE (the caret's next blink transition), or posted work waiting (see PhotonHost.WantsFrame).
-        if (!_host.WantsFrame(nowMs) && forced != true) return;
+        if (!_host.WantsFrame(nowMs) && forced != true)
+        {
+            _view.Autofilling?.Rest();
+            return;
+        }
 
         // Insets can change without a resize — a keyboard, a call banner, a rotation mid-gesture.
         ApplyInsets(Resources!.DisplayMetrics!.Density);
@@ -583,7 +587,7 @@ public class PhotonActivity : Activity, ISurfaceHolderCallback, Choreographer.IF
         SyncKeyboard();
 
         // And whether the system has a field to offer something for, or a form to save.
-        _view.Autofilling?.FrameRendered();
+        _view.Autofilling?.Sync();
 
         if (forced == true && FramesPresented >= Application!.Options.MaxFrames)
         {
@@ -799,6 +803,8 @@ public class PhotonActivity : Activity, ISurfaceHolderCallback, Choreographer.IF
             // Backspace takes the accent back, and nothing before it.
             if (name == "Backspace") return true;
         }
+        // Enter may submit the form, and a scanner types and sends it between two frames: what it typed is told first (#1762).
+        if (name == "Enter") _view?.Autofilling?.Sync();
         if (name.Length > 0 && _host.KeyDown(name, modifiers)) return Took(true);
         return text.Length > 0 && Took(_host.TextInput(text));
     }

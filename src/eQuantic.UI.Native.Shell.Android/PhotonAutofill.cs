@@ -25,10 +25,10 @@ internal sealed class PhotonAutofill
         _manager = manager;
     }
 
-    /// <summary>After a frame: the caret entered or left a field, a field changed, or the form is gone. Leaving is told
-    /// before entering, so the service moves from one to the other, and a form that is gone is committed, which is when
-    /// the service offers to save what was typed.</summary>
-    internal void FrameRendered()
+    /// <summary>After a frame, and before the key that submits a form, whose last edit no frame would tell: the caret entered
+    /// or left a field, a field changed, or the form is gone. Leaving is told before entering, so the service moves from one
+    /// to the other, and a form that is gone is committed, which is when the service offers to save what was typed.</summary>
+    internal void Sync()
     {
         var change = _session.Poll();
         if (change.IsNone) return;
@@ -37,6 +37,12 @@ internal sealed class PhotonAutofill
             _manager.NotifyValueChanged(_view, field.Id, AutofillValue.ForText(field.Text));
         if (change.Finished) _manager.Commit();
         if (change.Entered is { } entered) _manager.NotifyViewEntered(_view, entered.Id, OnScreen(entered));
+    }
+
+    /// <summary>On a tick that draws nothing: the field that moved until the last frame has come to rest.</summary>
+    internal void Rest()
+    {
+        if (_session.Moving) Sync();
     }
 
     /// <summary>Describes every field that asks. A hidden field's value is a secret, which the service must neither show

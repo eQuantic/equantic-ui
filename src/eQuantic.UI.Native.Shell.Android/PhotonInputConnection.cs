@@ -272,6 +272,8 @@ internal sealed class PhotonInputConnection : BaseInputConnection
     public override bool PerformEditorAction(ImeAction actionCode)
     {
         if (_trace) PhotonInputTrace.Write($"performEditorAction {actionCode}");
+        // What was typed since the last frame is told first: the form may be gone by the next one (#1762).
+        if (Serving) _view.Autofilling?.Sync();
         return Serving && (_document ? _session.Submit() : _host.KeyDown("Enter"));
     }
 
