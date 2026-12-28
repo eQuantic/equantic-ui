@@ -47,6 +47,7 @@ internal static class ServerEventsEndpoints
         // One group, so what the app attaches (ServerEventsBuilder.ConfigureEndpoints) reaches all three.
         var group = endpoints.MapGroup(Path);
         group.AllowAnonymous();
+        group.RunInTheServedCulture();
         group.MapGet("", StreamAsync);
         group.MapPost("/{connection}/subscribe", SubscribeAsync);
         group.MapPost("/{connection}/release", ReleaseAsync);

@@ -66,6 +66,7 @@ const known: Record<string, Record<string, string>> = {
   '/map': layout,
   '/markdown': { 'landmark-one-main': reason.main, region: reason.region, 'label-content-name-mismatch': reason.railName },
   '/passkeys': layout,
+  '/pictures': layout,
   '/recovery-codes': layout,
   '/rows': layout,
   '/server-data': layout,
