@@ -15,4 +15,6 @@ internal sealed class UISwitches
     public bool? PoweredByHeader { get; set; }
 
     public bool? LinkedShellStylesheet { get; set; }
+
+    public bool? ServerAccountFormats { get; set; }
 }
