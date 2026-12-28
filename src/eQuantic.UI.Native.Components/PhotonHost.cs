@@ -1679,7 +1679,7 @@ public sealed partial class PhotonHost
             if (upTo > 0 && TextRasterizer is { } rasterizer)
             {
                 var raster = (_textCache ?? TextRasterCache.Shared).Get(
-                    rasterizer, composed[..upTo], style, _settings.TypeScale, float.MaxValue, 1, RenderScale,
+                    rasterizer, composed[..upTo], style, _settings.TypeScale, float.PositiveInfinity, 1, RenderScale,
                     TextAlignment.Start);   // a PREFIX's width: padding it would move the caret
                 if (raster is not null) advance = raster.TextWidth / RenderScale;
             }
