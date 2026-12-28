@@ -37,7 +37,8 @@ public sealed partial class PhotonHost
         if (view.Table is { } table)
         {
             var (from, to) = (table.Scroll.Offset, new TableOffset(view.Across, view.Down));
-            table.Scroll.GoTo(to, view.Glides);
+            // A table's model knows of reduced motion, and not of a host that glides nothing.
+            table.Scroll.GoTo(to, view.Glides && _scrolls.Smooth);
             return from != to;
         }
 

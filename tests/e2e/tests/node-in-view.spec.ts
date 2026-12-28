@@ -134,34 +134,40 @@ test('where a view fills the window, a node goes under the floating bar, and onl
   expect(across, 'its view cuts what is past its right edge, and no one could scroll it back').toBe(0);
 });
 
+/** Counts the places the page is drawn at from now on, until the count is read. */
+async function watch(page: Page): Promise<() => Promise<number>> {
+  await page.evaluate(() => {
+    const w = window as any;
+    w.seen = new Set<number>();
+    const look = () => { w.seen.add(Math.round(scrollY)); w.looking = requestAnimationFrame(look); };
+    look();
+  });
+  // Read two frames on: a page that jumped is where it goes before the frame that sees it there.
+  return () => page.evaluate(async () => {
+    for (let frame = 0; frame < 2; frame++) await new Promise(requestAnimationFrame);
+    cancelAnimationFrame((window as any).looking);
+    return (window as any).seen.size as number;
+  });
+}
+
 test('it glides, and goes there at once when the call says so', async ({ page }) => {
   await visit(page);
-  const frames = async (name: string) => {
-    await page.evaluate(() => {
-      const w = window as any;
-      w.seen = new Set<number>();
-      const look = () => { w.seen.add(Math.round(scrollY)); w.looking = requestAnimationFrame(look); };
-      look();
-    });
+  const places = async (name: string) => {
+    const seen = await watch(page);
     await press(page, name);
     await lands(async () => (await box(page, 'Row 15')).top, BAR);
-    return page.evaluate(() => { cancelAnimationFrame((window as any).looking); return (window as any).seen.size as number; });
+    return seen();
   };
-  expect(await frames('Row'), 'the places the page stood at on the way').toBeGreaterThan(3);
+  expect(await places('Row'), 'the places the page stood at on the way').toBeGreaterThan(3);
   await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
-  expect(await frames('Row at once'), 'where it was, and where it is').toBe(2);
+  expect(await places('Row at once'), 'where it was, and where it is').toBe(2);
 });
 
 test('a person who asked for less motion sees no glide', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await visit(page);
-  await page.evaluate(() => {
-    const w = window as any;
-    w.seen = new Set<number>();
-    const look = () => { w.seen.add(Math.round(scrollY)); requestAnimationFrame(look); };
-    look();
-  });
+  const seen = await watch(page);
   await press(page, 'Row');
   await lands(async () => (await box(page, 'Row 15')).top, BAR);
-  expect(await page.evaluate(() => (window as any).seen.size)).toBe(2);
+  expect(await seen()).toBe(2);
 });

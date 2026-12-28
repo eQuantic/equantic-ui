@@ -439,6 +439,22 @@ public class ANodeBroughtIntoViewTests
     }
 
     [Fact]
+    public void ATable_GlidesToItsCellAsThePageDoes()
+    {
+        var key = new GlobalKey();
+        var scroll = new TableScroll();
+        var host = Mount(Lines(Grid(key, 50, 10, scroll, 150)), smooth: true);
+
+        key.EnsureVisible(ScrollAlignment.Start, ScrollAlignment.Start);
+        Pass(host, 16, 80);
+        var onItsWay = scroll.Offset.Down;
+        Pass(host, 80, 2000);
+
+        onItsWay.Should().BeInRange(1, 49 * 40 - 1);
+        scroll.Offset.Should().Be(new TableOffset(9 * 100, 49 * 40));
+    }
+
+    [Fact]
     public void AFrameWithNoKey_KeepsNoList()
     {
         var host = Mount(Filling(Lines(Sized(900), Sized(40))));
