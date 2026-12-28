@@ -199,6 +199,9 @@ public class ComponentParityFixtureTests
         ("listener-translucent", new Listener(new Box(new BoxStyle { Height = 40 })) { Behavior = HitTestBehavior.Translucent }, NoPresses),
         // A listener that holds the pointer for a drag carries the mark the pointer controller reads (#1664).
         ("listener-holds", new Listener(new Box(new BoxStyle { Height = 40 })) { HoldsPointer = true }, NoPresses),
+        // One that hears a trackpad's gesture carries the mark the controller tells it by, and the browser's own events
+        // that would zoom the page (#1662).
+        ("listener-pan-zoom", new Listener(new Box(new BoxStyle { Height = 40 })) { OnPointerPanZoomUpdate = _ => { } }, NoPresses),
         // Gestures of the app's own (#1563): the same transparent div, its child's box being its box, on both producers.
         ("raw-gesture-detector", new RawGestureDetector(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 40 }), []), NoPresses),
         // The focus of a subtree (#1897): a transparent div marked for the focus manager's driver, with the event it is
@@ -295,13 +298,6 @@ public class ComponentParityFixtureTests
             new Pressable(new InView(LiftCard(), _ => { }), () => { }),
             new Pressable(new AdaptiveNode(LiftCard(), medium: LiftCard()), () => { }),
             new Pressable(new Image("/light.png", 40, 40, label: "logo", darkSource: "/dark.png"), () => { })),
-            NoPresses),
-        // A node that reports its child's size (#2067): a div that passes the child's fill and cap through, under a
-        // control too, its marker the client's alone, and a stack reads through it to a layer that paints nothing.
-        ("measured", Stack(Space.S2,
-            new Measured(new Box(new BoxStyle { Width = SizeValue.Fill, MaxWidth = 320, Height = 40 }), _ => { }),
-            new Pressable(new Measured(LiftCard(), _ => { }), () => { }),
-            MeasuredLayer()),
             NoPresses),
         // An image's box, written before its file arrives (#682), row by row of the table, with a dark pair, a zoomed
         // filling picture, and a control around a filling one, which stretches with it.
@@ -1018,14 +1014,6 @@ public class ComponentParityFixtureTests
 
     /// <summary>The card of the pressable-through-wrappers case.</summary>
     private static Box LiftCard() => new(new BoxStyle { Width = 40, Height = 40, Background = Theme.Surface });
-
-    private static Primitives.Stack MeasuredLayer()
-    {
-        var stack = new Primitives.Stack();
-        stack.Add(LiftCard());
-        stack.Add(new Measured(new Box(), _ => { }));
-        return stack;
-    }
 
     /// <summary>The stack of #671: a slab, and an AdaptiveNode whose wide arm is a Positioned in the
     /// slab's top end corner.</summary>

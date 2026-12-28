@@ -143,7 +143,7 @@ public class DragDismissTests
 
         host.PressDown(x, y);
         host.PointerMove(x, y + 40);                      // past the 12dp slop → drag activates
-        host.Pressed.Should().BeNull("activating the drag cancels the pressable press");
+        host.Pressed.Should().BeEmpty("activating the drag cancels the pressable press");
 
         var mid = new DisplayListBuilder();
         host.RenderFrame(mid, 1100);

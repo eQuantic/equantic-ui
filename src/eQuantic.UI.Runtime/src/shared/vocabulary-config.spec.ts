@@ -28,7 +28,6 @@ import * as customLayoutNodes from './custom-layout-nodes';
 import * as focusNodes from './focus-nodes';
 import * as layoutBuilderNode from './layout-builder-node';
 import * as listenerNode from './listener-node';
-import * as measuredNode from './measured-node';
 import * as rawGestureDetectorNode from './raw-gesture-detector-node';
 import * as sheetSurfaceNode from './sheet-surface-node';
 import * as sortableNodes from './sortable-nodes';
@@ -44,16 +43,12 @@ function construct(Klass: new (...args: unknown[]) => unknown, arity: number, pr
 
 /**
  * How many parameters the constructor declares. `Function.length` stops at the first default, so
- * the source is read for the real count — the config always rides the LAST slot. A class that declares no
- * constructor takes the one it inherits, so the count is read from the nearest class above that declares one.
+ * the source is read for the real count — the config always rides the LAST slot.
  */
 function declaredArity(Klass: { toString(): string }): number {
   const source = Klass.toString();
   const open = source.indexOf('constructor(');
-  if (open === -1) {
-    const base = Object.getPrototypeOf(Klass) as { toString(): string } | null;
-    return base && /^class/.test(String(base)) ? declaredArity(base) : 0;
-  }
+  if (open === -1) return 0;
   let depth = 1;
   let i = open + 'constructor('.length;
   const start = i;
@@ -159,7 +154,6 @@ const deferredOwners = {
   ...focusNodes,
   ...layoutBuilderNode,
   ...listenerNode,
-  ...measuredNode,
   ...rawGestureDetectorNode,
   ...sheetSurfaceNode,
   ...sortableNodes,
