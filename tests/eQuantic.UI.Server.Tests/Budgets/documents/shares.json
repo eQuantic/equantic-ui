@@ -1,8 +1,7 @@
 {
   "route": "/shares",
-  "bytes": 110313,
+  "bytes": 109669,
   "holds": [
-    "feat-a-box-is-a-sliver-measured-where-it-stands",
     "feat-a-field-takes-its-focus-from-a-node",
     "feat-a-fill-is-a-brush",
     "feat-an-image-takes-the-width-it-is-given",
