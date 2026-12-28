@@ -101,7 +101,7 @@ public sealed unsafe class PhotonWindow : PointerHold.ISystem
     /// <summary>The pointer a drag holds while the host says so (#1664), the window being its system.</summary>
     private readonly PointerHold _hold;
 
-    /// <summary>The finger or the pen on the window (#3261).</summary>
+    /// <summary>The fingers and the pen on the window (#3261).</summary>
     private readonly FingerAndPen _touch = new();
     private bool _swallowChar;
     private char _highSurrogate;
@@ -727,8 +727,22 @@ public sealed unsafe class PhotonWindow : PointerHold.ISystem
         }
     }
 
+    /// <summary>Whether Windows still knows the finger or the pen <paramref name="id"/>.</summary>
+    private static bool KnownToWindows(uint id) => GetPointerType(id, out _);
+
     private nint Handle(IntPtr hwnd, uint message, nuint wParam, nint lParam)
     {
+        if (_touch.Touching && _host is not null)
+        {
+            // The mouse is heard beside the fingers, and says the person is back from wherever a finger's lift was lost.
+            if (message is WM_MOUSEMOVE or WM_LBUTTONDOWN) _touch.LetGoOfTheGone(_host, KnownToWindows);
+            // A system dialog ended the mode the window was in: every press ends, the mouse's among them, below.
+            if (message == WM_CANCELMODE)
+            {
+                _touch.TakenAll(_host);
+                _paintRequested = true;
+            }
+        }
         switch (message)
         {
             case WM_NCCALCSIZE when _chrome == WindowChrome.Unified && wParam != 0:
@@ -880,33 +894,27 @@ public sealed unsafe class PhotonWindow : PointerHold.ISystem
                 var contact = new FingerAndPen.Contact(id, kind, (uint)(wParam >> 16) & 0xFFFF, x / _scale, y / _scale,
                     WindowsKeys.Modifiers(),
                     kind == PointerKind.Stylus && GetPointerPenInfo(id, out var pen) ? FingerAndPen.ReadingOf(pen) : default);
+                if (message == WM_POINTERDOWN) _touch.LetGoOfTheGone(_host, KnownToWindows);
                 switch (message)
                 {
                     // A fingertip lands less exactly than a mouse: two taps are one double tap within a press's slop.
                     case WM_POINTERDOWN:
-                        _touch.Down(_host, contact, () => CountClick(x, y, Touch.PressCancelSlop), _pressHeld);
+                        _touch.Down(_host, contact, () => CountClick(x, y, Touch.PressCancelSlop));
                         break;
-                    case WM_POINTERUPDATE: _touch.Move(_host, contact, _pressHeld); break;
+                    case WM_POINTERUPDATE: _touch.Move(_host, contact); break;
                     case WM_POINTERUP: _touch.Up(_host, contact); break;
-                    default: _touch.Leave(_host, contact, _pressHeld); break;
+                    default: _touch.Leave(_host, contact); break;
                 }
                 // Over the caption Windows makes a mouse's messages of a pen, which light its buttons. Here it left them.
                 SetCaptionHover(0);
                 return 0;
             }
 
-            // Another window took the finger or the pen, or a system dialog ended the mode the window was in. Which
-            // pointer it was is asked of the id alone: Windows may no longer know what device it is.
-            case WM_POINTERCAPTURECHANGED or WM_CANCELMODE when _touch.Owns && _host is not null:
-                if (message == WM_CANCELMODE) _touch.TakenAny(_host);
-                else _touch.Taken(_host, (uint)LoWord(wParam));
+            // Another window took the finger or the pen. Which pointer it was is asked of the id alone: Windows may no
+            // longer know what device it is.
+            case WM_POINTERCAPTURECHANGED when _touch.Touching && _host is not null:
+                _touch.Taken(_host, (uint)LoWord(wParam));
                 _paintRequested = true;
-                return message == WM_CANCELMODE ? DefWindowProcW(hwnd, message, wParam, lParam) : 0;
-
-            // The window is a finger's or a pen's until it lifts, and the mouse is not heard meanwhile: the host follows
-            // one pointer, and would jump between the two.
-            case WM_MOUSEMOVE or WM_LBUTTONDOWN or WM_LBUTTONUP
-                when _host is not null && _touch.KeepsTheMouseOut(_host, static id => GetPointerType(id, out _)):
                 return 0;
 
             case WM_MOUSEMOVE when _host is not null:
