@@ -65,7 +65,10 @@ An `AutofillSession` SHALL tell a shell the fields of the last frame that ask to
 id that stays while the field stands where it is, what it asks for, what it holds, its name, its bounds, whether it hides
 what is typed and whether it holds the caret. A field that asks for nothing, asks for `None`, or is disabled SHALL not be
 told of. After a frame the session SHALL say, once each, that the caret left such a field, that it entered one, which of the
-fields the shell was told of hold something else now, and that all of them have left the screen.
+fields the shell was told of hold something else now, and that all of them have left the screen. A field that is disabled, or
+that an open modal layer covers, SHALL still be on the screen, and a covered one SHALL not be told of nor filled. The field
+being edited SHALL be left and entered again when it has come to rest somewhere else than the shell was told, once, and an
+edit SHALL be owed before the frame that draws it, so a shell can tell it before it submits the form.
 
 The Android shell SHALL give the system's autofill those fields as virtual children of its view, SHALL tell it when the caret enters
 and leaves one and when one changes, and SHALL commit the form when it has left the screen. What the person chooses SHALL
@@ -86,6 +89,21 @@ through its `OnChanged`, once. A field with no `OnChanged` SHALL take nothing.
 
 - **WHEN** the service was told of the fields of a form and the next frame has none of them
 - **THEN** the form is committed, once
+
+#### Scenario: The fields are disabled while the form is sent
+
+- **WHEN** the service was told of a form and the next frame draws the same fields disabled
+- **THEN** the form is not committed, and an edit after they come back is told
+
+#### Scenario: A dialog opens over the form
+
+- **WHEN** a modal dialog with a field that asks opens over a form the service was told of
+- **THEN** the form is not committed, and the service is told of the dialog's field alone, and fills no other
+
+#### Scenario: The keyboard lifts the screen
+
+- **WHEN** the field being edited moves over two frames and then rests
+- **THEN** it is left and entered once, with the bounds it rests at
 
 #### Scenario: A field that refuses
 
