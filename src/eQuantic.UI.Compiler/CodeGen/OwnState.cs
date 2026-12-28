@@ -38,6 +38,8 @@ internal sealed class OwnState(Compilation compilation)
         foreach (var named in ReachedBy(type))
         {
             if (IsUnnamed(named)) found.Add(new KeptState(named, KeptReason.Unnamed, []));
+            // A record is rebuilt by its own map, which holds all of it, on the twin of the record its member says (#3179).
+            if (IsARecordOfTheSource(named) && DerivedClasses.Of(named, compilation).Any()) found.Add(new KeptState(named, KeptReason.Derived, []));
             if (!IsAClassOfTheSource(named)) continue;
             if (IsACollection(named))
             {
@@ -55,6 +57,9 @@ internal sealed class OwnState(Compilation compilation)
     /// <summary>Whether <paramref name="type"/> is a plain class eqc reads the source of, which its instances' state is read from.</summary>
     public static bool IsAClassOfTheSource(INamedTypeSymbol type) =>
         type is { TypeKind: TypeKind.Class, IsRecord: false, IsAbstract: false } && IsWritten(type);
+
+    private static bool IsARecordOfTheSource(INamedTypeSymbol type) =>
+        type is { TypeKind: TypeKind.Class, IsRecord: true, IsAbstract: false } && IsWritten(type) && !IsACollection(type);
 
     /// <summary>
     /// Whether <paramref name="type"/> is an interface or an abstract class of the source, whose values are of a class
@@ -89,6 +94,29 @@ internal sealed class OwnState(Compilation compilation)
                 // What the browser makes of it is what the field holds, where the class's own code runs.
                 if (ClassTwin.StoreOf(property) is { Type: var kept }) waiting.Enqueue(kept);
             }
+        }
+    }
+
+    /// <summary>
+    /// <paramref name="type"/> and what is compared, and written into a text, with it: the parts of a tuple, and the members of a
+    /// record, which C# writes the equality and the text of (<c>record Drawing(Shape Main)</c>). A list one holds is compared as
+    /// the object it is.
+    /// </summary>
+    public static IEnumerable<ITypeSymbol> PartsOf(ITypeSymbol type)
+    {
+        var deepest = Nesting(type) + Deepest;
+        var seen = new HashSet<ITypeSymbol>(SymbolEqualityComparer.Default);
+        var waiting = new Queue<ITypeSymbol>([type]);
+        while (waiting.TryDequeue(out var at))
+        {
+            if (Nesting(at) > deepest || !seen.Add(at)) continue;
+            yield return at;
+            if (at.UnwrapNullable() is not INamedTypeSymbol named) continue;
+            if (!SymbolEqualityComparer.Default.Equals(named, at)) waiting.Enqueue(named);
+            if (named.IsTupleType) foreach (var element in named.TupleElements) waiting.Enqueue(element.Type);
+            else if (named.IsRecord)
+                foreach (var field in ChainOf(named).SelectMany(owner => owner.GetMembers()).OfType<IFieldSymbol>().Where(field => !field.IsStatic))
+                    waiting.Enqueue(field.Type);
         }
     }
 
