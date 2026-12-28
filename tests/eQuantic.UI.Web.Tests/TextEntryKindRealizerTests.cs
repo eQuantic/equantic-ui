@@ -151,7 +151,7 @@ public class TextEntryKindRealizerTests
 
     [Fact]
     public void EveryAutofill_IsInTheTable() =>
-        Words.Select(row => row.Data.Item1).Should().BeEquivalentTo(Enum.GetValues<Autofill>());
+        Words.Select(row => (Autofill)row[0]).Should().BeEquivalentTo(Enum.GetValues<Autofill>());
 
     /// <summary>What a field names wins over what its kind implies, and stands where a kind implies nothing: in a field that
     /// hides what is typed, and in one of several lines.</summary>
@@ -173,10 +173,12 @@ public class TextEntryKindRealizerTests
     [Fact]
     public void ATextInput_AndAFormInput_HandTheirAutofillToTheEntry()
     {
+        var form = new FormController();
+        form.Add("name");
         foreach (var field in new VisualNode[]
         {
             new TextInput("", null, semanticLabel: "Name", autofill: Autofill.Name),
-            new FormInput("Name", autofill: Autofill.Name),
+            new FormInput(form, "name", "Name", autofill: Autofill.Name),
         })
             Walk(WebRealizer.Lower(field, Theme).Render()).Single(n => n.Tag == "input").Attributes["autocomplete"]
                 .Should().Be("name", "{0} names it", field.GetType().Name);
