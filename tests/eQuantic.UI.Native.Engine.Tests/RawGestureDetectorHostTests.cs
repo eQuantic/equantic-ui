@@ -187,6 +187,24 @@ public class RawGestureDetectorHostTests
         screen.Pressed.Should().BeEmpty("the hold took the button's press");
     }
 
+    /// <summary>A brush written as a recognizer reads the pen a listener reads (#1669), at every event of its press.</summary>
+    [Fact]
+    public void ARecognizer_ReadsWhatThePenReads()
+    {
+        var probe = new ProbeA();
+        var host = Open(new Page(_ => Filled(200, 200), _ => [new GestureRecognizerFactoryWithHandlers<ProbeA>(() => probe, _ => { })]));
+        var at = Detector(host).Center;
+
+        host.PressDown(at.X, at.Y, kind: PointerKind.Stylus, stylus: new StylusReading(0.25f, 0.5f, 1f, 2f));
+        host.PointerMove(at.X + 5, at.Y, PointerKind.Stylus, stylus: new StylusReading(0.75f, 0.6f, 1.5f, 2f));
+        host.PressUp(at.X + 5, at.Y, PointerKind.Stylus, stylus: new StylusReading(0.75f, 0.7f, 1.5f, 2f));
+
+        probe.Events.Select(heard => (heard.Phase, heard.Stylus)).Should().Equal(
+            (PointerPhase.Down, new StylusReading(0.25f, 0.5f, 1f, 2f)),
+            (PointerPhase.Move, new StylusReading(0.75f, 0.6f, 1.5f, 2f)),
+            (PointerPhase.Up, new StylusReading(0f, 0.7f, 1.5f, 2f)));
+    }
+
     [Theory]
     [InlineData(PointerKind.Touch)]
     [InlineData(PointerKind.Mouse)]
