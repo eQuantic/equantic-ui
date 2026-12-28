@@ -84,6 +84,7 @@ public class HandoffSdkCoverageTests
         ["Touch.MinPointerTarget"] = "touch.minPointerTarget",
         ["Touch.PressCancelSlop"] = "touch.pressCancelSlop",
         ["Touch.WheelLine"] = "touch.wheelLine",
+        ["Touch.PanZoomQuietMs"] = "touch.panZoomQuietMs",
 
         ["Motion.FastMs"] = "motion.duration.fast",
         ["Motion.BaseMs"] = "motion.duration.base",
@@ -277,12 +278,13 @@ public class HandoffSdkCoverageTests
         Settle("avatar");
     }
 
-    /// <summary>Two numbers in sections the older pin settles with its own rules, compared here
+    /// <summary>Numbers in sections the older pin settles with its own rules, compared here
     /// one by one: `gutter` is listed there as prose, and `touch` is never settled.</summary>
     [Fact]
-    public void WheelLineAndGutter()
+    public void TouchAndGutter()
     {
         Compare("touch.wheelLine", Touch.WheelLine);
+        Compare("touch.panZoomQuietMs", Touch.PanZoomQuietMs);
         Compare("space.gutter", Primitives.Space.Gutter);
 
         _differed.Should().BeEmpty("the design system and the implementation must agree:" + List(_differed));

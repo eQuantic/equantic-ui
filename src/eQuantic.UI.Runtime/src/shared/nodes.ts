@@ -576,6 +576,11 @@ export interface ListenerNode extends VisualNodeValue {
   onPointerCancel?: ((event: PointerEvent) => void) | null;
   onPointerHover?: ((event: PointerEvent) => void) | null;
   onPointerScroll?: ((event: PointerEvent) => void) | null;
+  onPointerPanZoomStart?: ((event: PointerEvent) => void) | null;
+  onPointerPanZoomUpdate?: ((event: PointerEvent) => void) | null;
+  onPointerPanZoomEnd?: ((event: PointerEvent) => void) | null;
+  /** Whether it has any of the three: a trackpad's movement is then told as a gesture, and not as a scroll too (#1662). */
+  hearsPanZoom?: boolean;
   behavior?: HitTestBehaviorValue;
   /** Whether a mouse drag that went down on the listener holds the pointer until its end (#1664). */
   holdsPointer?: boolean;

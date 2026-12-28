@@ -80,15 +80,15 @@ src/eQuantic.UI.Server/Assets/IAsset.cs  return $"<style{idAttr}{ShellNonce.Attr
 
 **Holds.** Only public instance methods carrying `[ServerAction]`, on the scanned components, are
 registered, and a call resolves by exact id. Arguments deserialize only into the declared types, from
-an allow-list of primitives, collections and the scanned assemblies, with no `$type` handling and a
-depth of 32. The body is capped, at 1 MB unless the app sets another limit, by `Content-Length` and by
+an allow-list of primitives, collections and the scanned assemblies, and a `$type` names a type only
+among the ones its model lists itself with `[JsonDerivedType]`. The depth is 32. The body is capped, at 1 MB unless the app sets another limit, by `Content-Length` and by
 the server's body-size feature for a chunked body. A request whose `Origin` is not the app's own, or whose `Sec-Fetch-Site` is
 `cross-site` or `same-site`, is refused before anything else runs, and authorization runs before the
 component is built and before its arguments are read.
 
 ```text
 src/eQuantic.UI.Server/ServerActionRegistry.cs  var methods = type.GetMethods(BindingFlags.Public | BindingFlags.Instance)
-src/eQuantic.UI.Server/ServerActionsEndpoint.cs  return _allowedAssemblies.Contains(type.Assembly);
+src/eQuantic.UI.Server/ServerActionsEndpoint.cs  if (!type.IsClass && !type.IsValueType || ActionTypes.AnswersFor(type.Assembly) || !_allowedAssemblies.Contains(type.Assembly)) return false;
 src/eQuantic.UI.Server/ServerActionsOptions.cs  public long MaxRequestBodySize { get; set; } = 1_048_576;
 src/eQuantic.UI.Server/ServerActionOrigins.cs  return request.Headers["Sec-Fetch-Site"].ToString() is not ("cross-site" or "same-site");
 ```

@@ -85,12 +85,13 @@ internal static class CultureBridge
     /// formats with and what its calendar is called, written as the shell writes it for a request in
     /// that culture. Null for a name that is no culture .NET knows.
     /// </summary>
-    internal static string? FormatDocument(string name)
+    internal static string? FormatDocument(string name, bool accountFormats = false)
     {
         CultureInfo culture;
         try
         {
             culture = CultureInfo.GetCultureInfo(name, predefinedOnly: true);
+            if (accountFormats) culture = new CultureInfo(culture.Name);
         }
         catch (CultureNotFoundException)
         {
