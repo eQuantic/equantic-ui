@@ -1,0 +1,29 @@
+#nullable enable
+eQuantic.UI.Primitives.Autofill.None = 0 -> eQuantic.UI.Primitives.Autofill
+eQuantic.UI.Primitives.Autofill.Name = 1 -> eQuantic.UI.Primitives.Autofill
+eQuantic.UI.Primitives.Autofill.GivenName = 2 -> eQuantic.UI.Primitives.Autofill
+eQuantic.UI.Primitives.Autofill.FamilyName = 3 -> eQuantic.UI.Primitives.Autofill
+eQuantic.UI.Primitives.Autofill.Organization = 4 -> eQuantic.UI.Primitives.Autofill
+eQuantic.UI.Primitives.Autofill.JobTitle = 5 -> eQuantic.UI.Primitives.Autofill
+eQuantic.UI.Primitives.Autofill.Email = 6 -> eQuantic.UI.Primitives.Autofill
+eQuantic.UI.Primitives.Autofill.Phone = 7 -> eQuantic.UI.Primitives.Autofill
+eQuantic.UI.Primitives.Autofill.Url = 8 -> eQuantic.UI.Primitives.Autofill
+eQuantic.UI.Primitives.Autofill.Username = 9 -> eQuantic.UI.Primitives.Autofill
+eQuantic.UI.Primitives.Autofill.CurrentPassword = 10 -> eQuantic.UI.Primitives.Autofill
+eQuantic.UI.Primitives.Autofill.NewPassword = 11 -> eQuantic.UI.Primitives.Autofill
+eQuantic.UI.Primitives.Autofill.OneTimeCode = 12 -> eQuantic.UI.Primitives.Autofill
+eQuantic.UI.Primitives.Autofill.StreetAddress = 13 -> eQuantic.UI.Primitives.Autofill
+eQuantic.UI.Primitives.Autofill.StreetAddressLine1 = 14 -> eQuantic.UI.Primitives.Autofill
+eQuantic.UI.Primitives.Autofill.StreetAddressLine2 = 15 -> eQuantic.UI.Primitives.Autofill
+eQuantic.UI.Primitives.Autofill.City = 16 -> eQuantic.UI.Primitives.Autofill
+eQuantic.UI.Primitives.Autofill.Region = 17 -> eQuantic.UI.Primitives.Autofill
+eQuantic.UI.Primitives.Autofill.PostalCode = 18 -> eQuantic.UI.Primitives.Autofill
+eQuantic.UI.Primitives.Autofill.Country = 19 -> eQuantic.UI.Primitives.Autofill
+eQuantic.UI.Primitives.Autofill.CreditCardName = 20 -> eQuantic.UI.Primitives.Autofill
+eQuantic.UI.Primitives.Autofill.CreditCardNumber = 21 -> eQuantic.UI.Primitives.Autofill
+eQuantic.UI.Primitives.Autofill.CreditCardExpiration = 22 -> eQuantic.UI.Primitives.Autofill
+eQuantic.UI.Primitives.Autofill.CreditCardSecurityCode = 23 -> eQuantic.UI.Primitives.Autofill
+eQuantic.UI.Primitives.Autofill.Birthday = 24 -> eQuantic.UI.Primitives.Autofill
+eQuantic.UI.Primitives.Autofill
+eQuantic.UI.Primitives.TextEntry.TextEntry(string! value, System.Action<string!>? onChanged = null, string? label = null, string? placeholder = null, bool disabled = false, bool obscure = false, string? description = null, bool invalid = false, System.Action? onSubmit = null, eQuantic.UI.Primitives.TextEntryKind kind = eQuantic.UI.Primitives.TextEntryKind.Text, eQuantic.UI.Primitives.ITextInputFormatter? formatter = null, eQuantic.UI.Primitives.TypeRole role = eQuantic.UI.Primitives.TypeRole.BodyL, bool selectOnFocus = false, int lines = 1, eQuantic.UI.Primitives.Autofill? autofill = null) -> void
+eQuantic.UI.Primitives.TextEntry.Autofill.get -> eQuantic.UI.Primitives.Autofill?
