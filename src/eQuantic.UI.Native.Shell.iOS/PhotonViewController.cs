@@ -91,7 +91,8 @@ public sealed class PhotonViewController : UIViewController
     /// <summary>Stops after this many presents, when positive. Zero runs until the app closes.</summary>
     public int MaxFrames { get; init; }
 
-    public override void LoadView() => View = new PhotonView();
+    // UIKit hands a view one finger unless it asks for them all (#3223).
+    public override void LoadView() => View = new PhotonView { MultipleTouchEnabled = true };
 
     public override void ViewDidLoad()
     {
@@ -269,34 +270,42 @@ public sealed class PhotonViewController : UIViewController
 
     // ---- Touches --------------------------------------------------------------------------------
 
-    // ONE finger owns the interaction. A second landing mid-gesture would otherwise jump the
-    // pointer between two positions the host has no way to tell apart — and a drag that teleports
-    // is worse than a second finger that does nothing.
-    private UITouch? _tracking;
+    /// <summary>A touch the view follows: the pointer the host knows it by, what it is, read when it lands and kept for the
+    /// whole gesture, and whether it asked for a menu, whose moves and release are the menu's (#1531).</summary>
+    private readonly record struct Followed(int Pointer, PointerKind Kind, bool Secondary);
 
-    /// <summary>What the tracked touch is, read when it lands and kept for the whole gesture.</summary>
-    private PointerKind _kind = PointerKind.Touch;
+    // Every finger is a pointer of its own (#3223). UIKit keeps one UITouch for each from its down to its lift, and it is
+    // what tells them apart: it is never retained, so it is known here by its handle.
+    private readonly Dictionary<NativeHandle, Followed> _touches = [];
+
+    /// <summary>The last pointer named. 1 is the host's name for a mouse.</summary>
+    private int _lastPointer = 1;
 
     public override void TouchesBegan(NSSet touches, UIEvent? evt)
     {
-        if (_tracking is not null || _host is null) return;
-        if (touches.AnyObject is not UITouch touch) return;
-        _tracking = touch;
-        _kind = KindOf(touch);
-        var point = touch.LocationInView(View);
-        // A pointer's secondary click asks for the menu of what it lands on (#1531), and the rest of its gesture
-        // is the menu's, not a press's. A finger's long press is the host's to count.
-        if (_kind == PointerKind.Mouse && evt is not null && (evt.ButtonMask & UIEventButtonMask.Secondary) != 0)
+        if (_host is null) return;
+        foreach (var touch in Each(touches))
         {
-            _secondaryHeld = true;
-            _host.ContextRequest((float)point.X, (float)point.Y, _kind);
-            return;
+            var kind = KindOf(touch);
+            var point = touch.LocationInView(View);
+            // A pointer's secondary click asks for the menu of what it lands on (#1531), and the rest of its gesture
+            // is the menu's, not a press's. A finger's long press is the host's to count.
+            var secondary = kind == PointerKind.Mouse && evt is not null
+                && (evt.ButtonMask & UIEventButtonMask.Secondary) != 0;
+            var pointer = kind == PointerKind.Mouse ? 1 : NextPointer();
+            _touches[touch.Handle] = new Followed(pointer, kind, secondary);
+            if (secondary) _host.ContextRequest((float)point.X, (float)point.Y, kind, pointer: pointer);
+            else _host.PressDown((float)point.X, (float)point.Y, kind: kind, pointer: pointer);
         }
-        _host.PressDown((float)point.X, (float)point.Y, kind: _kind);
     }
 
-    /// <summary>A pointer's secondary click is down: its moves and its release are the menu's (#1531).</summary>
-    private bool _secondaryHeld;
+    private int NextPointer() => _lastPointer = _lastPointer == int.MaxValue ? 2 : _lastPointer + 1;
+
+    private static IEnumerable<UITouch> Each(NSSet touches)
+    {
+        foreach (var each in touches)
+            if (each is UITouch touch) yield return touch;
+    }
 
     /// <summary>
     /// A finger, the Pencil, or the pointer of a trackpad or a mouse on an iPad, which arrives as a touch
@@ -312,49 +321,39 @@ public sealed class PhotonViewController : UIViewController
 
     public override void TouchesMoved(NSSet touches, UIEvent? evt)
     {
-        if (Tracked(touches) is not { } point || _host is null || _secondaryHeld) return;
-        _host.PointerMove((float)point.X, (float)point.Y, _kind);
+        if (_host is null) return;
+        foreach (var touch in Each(touches))
+        {
+            if (!_touches.TryGetValue(touch.Handle, out var followed) || followed.Secondary) continue;
+            var point = touch.LocationInView(View);
+            _host.PointerMove((float)point.X, (float)point.Y, followed.Kind, pointer: followed.Pointer);
+        }
     }
 
     public override void TouchesEnded(NSSet touches, UIEvent? evt)
     {
-        if (Tracked(touches) is not { } point || _host is null) return;
-        _tracking = null;
-        if (_secondaryHeld)
+        if (_host is null) return;
+        foreach (var touch in Each(touches))
         {
-            _secondaryHeld = false;
-            return;
+            if (!_touches.Remove(touch.Handle, out var followed) || followed.Secondary) continue;
+            var point = touch.LocationInView(View);
+            _host.PressUp((float)point.X, (float)point.Y, followed.Kind, pointer: followed.Pointer);
         }
-        _host.PressUp((float)point.X, (float)point.Y, _kind);
     }
 
     /// <summary>
-    /// The system took the touch away — a scroll view claimed it, a call arrived, the app went to
+    /// The system took the touches away — a scroll view claimed them, a call arrived, the app went to
     /// the background. Nothing was decided, so nothing is reported and every surface returns to
     /// where its caller last put it.
     /// </summary>
     public override void TouchesCancelled(NSSet touches, UIEvent? evt)
     {
-        if (Tracked(touches) is null || _host is null) return;
-        _tracking = null;
-        if (_secondaryHeld)
+        if (_host is null) return;
+        foreach (var touch in Each(touches))
         {
-            _secondaryHeld = false;
-            return;
+            if (!_touches.Remove(touch.Handle, out var followed) || followed.Secondary) continue;
+            _host.PointerCancel(followed.Kind, pointer: followed.Pointer);
         }
-        _host.PointerCancel(_kind);
-    }
-
-    /// <summary>The position of the finger we are tracking, or null when this set is not about it.</summary>
-    private CGPoint? Tracked(NSSet touches)
-    {
-        if (_tracking is null) return null;
-        foreach (var candidate in touches)
-        {
-            if (!ReferenceEquals(candidate, _tracking)) continue;
-            return _tracking.LocationInView(View);
-        }
-        return null;
     }
 
     // ---- The clock ------------------------------------------------------------------------------

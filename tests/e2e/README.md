@@ -228,6 +228,8 @@ The `/files` screen resizes its tree by the gap beside it, a `Listener` over an 
    the real computed styles finds nothing drawn in the gap, and the same drag moves nothing.
 3. **A press elsewhere moves nothing**: a press that went down on the screen's description and is dragged
    across the gap was never the gap's.
+4. **A pen's stroke carries its pressure and how it leans** (#1669): Chromium's own pen, pressed harder and leaned
+   another way at each move, reads so on the gap, and the mouse after it reads nothing of a pen.
 
 ### `direction.spec.ts`
 
