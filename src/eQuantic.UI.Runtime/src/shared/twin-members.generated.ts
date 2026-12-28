@@ -710,7 +710,7 @@ export type PointMembers = [
 ];
 
 export type PointerEventMembers = [
-    Reads<PointerEvent, 'buttons' | 'delta' | 'kind' | 'modifiers' | 'phase' | 'pointer' | 'position' | 'scrollDelta' | 'timeMs'>,
+    Reads<PointerEvent, 'buttons' | 'delta' | 'kind' | 'modifiers' | 'phase' | 'pointer' | 'position' | 'scrollDelta' | 'stylus' | 'timeMs'>,
 ];
 
 export type PositionedMembers = [
