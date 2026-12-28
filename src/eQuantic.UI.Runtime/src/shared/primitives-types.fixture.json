@@ -237,6 +237,7 @@
   "OpacityMask",
   "OpacityStop",
   "Overlay",
+  "PanZoomReading",
   "PartDiff",
   "PartStyle",
   "PasskeyResult",

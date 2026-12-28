@@ -13,6 +13,7 @@ import { heldType } from '../utils/unboxing';
 import type { Settled } from '../utils/initializer';
 import { invalidArgument, refused, refusedSingle, singleText, throwIfNull } from '../utils/guards';
 import type { StylusReading } from './components/StylusReading';
+import type { PanZoomReading } from './components/PanZoomReading';
 import type { SpaceStepValue } from './enums.generated';
 import type { ColorValue, SizeKindValue, TypeStyleValue } from './nodes';
 import type { TypeScalingKindValue } from './enums.generated';
@@ -789,6 +790,8 @@ export class PointerEvent {
   readonly timeMs: number;
   /** What a pen reads of itself (#1669): nothing of a mouse or a finger. */
   readonly stylus: StylusReading;
+  /** What two fingers on a trackpad did since their gesture began (#1662): nothing on every other phase. */
+  readonly panZoom: PanZoomReading;
 
   constructor(
     phase: PointerPhaseValue,
@@ -801,6 +804,7 @@ export class PointerEvent {
     scrollDelta: Point,
     timeMs: number,
     stylus: StylusReading,
+    panZoom: PanZoomReading,
   ) {
     this.phase = phase;
     this.position = position;
@@ -812,6 +816,7 @@ export class PointerEvent {
     this.scrollDelta = scrollDelta;
     this.timeMs = timeMs;
     this.stylus = stylus;
+    this.panZoom = panZoom;
   }
 }
 

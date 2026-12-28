@@ -1210,6 +1210,10 @@ internal sealed partial class WebLoweringVisitor
         return element;
     }
 
+    /// <summary>What a browser says of two fingers that pinch a trackpad: a wheel with the Control key, and Safari's own
+    /// events.</summary>
+    private static readonly string[] PinchEvents = ["wheel", "gesturestart", "gesturechange"];
+
     /// <summary>
     /// What hears the raw pointer over a subtree (<see cref="Listener"/>, #1562): the same layout-transparent div
     /// as a context target, marked with its behaviour for the runtime's pointer controller
@@ -1239,6 +1243,13 @@ internal sealed partial class WebLoweringVisitor
         // A drag that went down on it holds the pointer (#1664): the runtime's pointer controller asks the browser's
         // lock on it.
         if (listener.HoldsPointer) element.RawAttributes["data-eq-holds-pointer"] = "true";
+        // It hears a trackpad's gesture (#1662): the runtime tells it a swipe as that and not as a scroll, and on these
+        // events of the browser's it keeps a pinch over the listener from zooming the page.
+        if (listener.HearsPanZoom)
+        {
+            element.RawAttributes["data-eq-pan-zoom"] = "true";
+            foreach (var pinched in PinchEvents) element.CustomEvents[pinched] = ClientDispatches;
+        }
         element.CustomEvents["eq-pointer"] = ClientDispatches;
         if (Lower(listener.Child, horizontalAxis: null, LoweringPath.Child) is { } child)
             element.Children.Add(child);

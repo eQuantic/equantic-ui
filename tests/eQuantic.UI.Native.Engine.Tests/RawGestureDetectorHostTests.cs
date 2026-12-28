@@ -214,7 +214,7 @@ public class RawGestureDetectorHostTests
         var host = Open(screen);
         var at = CardBeside(host);
         var down = new PointerEvent(PointerPhase.Down, Point.Zero, Point.Zero, kind, PointerButtons.Primary,
-            KeyModifiers.None, 1, Point.Zero, 0, default);
+            KeyModifiers.None, 1, Point.Zero, 0, default, PanZoomReading.None);
 
         host.PressDown(at.X, at.Y, kind: kind);
         host.RenderFrame(new DisplayListBuilder(), 50);

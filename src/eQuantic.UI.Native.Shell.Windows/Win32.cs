@@ -108,6 +108,10 @@ internal static unsafe partial class Win32
     public const uint PT_TOUCH = 2;
     public const uint PT_PEN = 3;
 
+    /// <summary>A pointer that is a finger on the machine's touchpad, told only to a window that asked
+    /// (<see cref="AskForTouchpad"/>).</summary>
+    public const uint PT_TOUCHPAD = 5;
+
     /// <summary>What a <see cref="POINTER_PEN_INFO"/> holds, by its mask: a part whose bit is clear is one the device
     /// does not say.</summary>
     public const uint PEN_MASK_PRESSURE = 0x1;
@@ -630,6 +634,23 @@ internal static unsafe partial class Win32
     [LibraryImport(User32)]
     [return: MarshalAs(UnmanagedType.Bool)]
     public static partial bool GetPointerPenInfo(uint id, out POINTER_PEN_INFO pen);
+
+    /// <summary>What every pointer says of itself, by its <paramref name="id"/>, at the message being handled. A touchpad's
+    /// finger is at the cursor on the screen, and where it is on the touchpad in <see cref="POINTER_INFO.AtHimetric"/>.
+    /// </summary>
+    [LibraryImport(User32)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool GetPointerInfo(uint id, out POINTER_INFO pointer);
+
+    /// <summary>
+    /// Asks Windows to tell the window each finger on the machine's touchpad, where more than one is, beside the wheel it makes
+    /// of them (<c>RegisterTouchpadCapableWindow</c>, Windows 11 24H2). Answers whether it will: an older Windows has no such
+    /// function, so it is looked up by its name rather than imported.
+    /// </summary>
+    public static bool AskForTouchpad(IntPtr hwnd) =>
+        NativeLibrary.TryLoad(User32, out var user32)
+        && NativeLibrary.TryGetExport(user32, "RegisterTouchpadCapableWindow", out var register)
+        && ((delegate* unmanaged<IntPtr, int, int>)register)(hwnd, 1) != 0;
 
     [LibraryImport(User32)]
     [return: MarshalAs(UnmanagedType.Bool)]

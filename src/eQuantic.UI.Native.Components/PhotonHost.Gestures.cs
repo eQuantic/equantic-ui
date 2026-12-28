@@ -74,8 +74,7 @@ public sealed partial class PhotonHost
 
         var members = new List<IGestureArenaMember>(order.Count);
         foreach (var (_, member) in order) members.Add(member);
-        var down = new PointerEvent(PointerPhase.Down, point, Point.Zero, kind, buttons, modifiers, _press.Id,
-            Point.Zero, timeMs, stylus);
+        var down = Heard(PointerPhase.Down, point, Point.Zero, kind, buttons, modifiers, timeMs, stylus);
         _press.RoutedAt = point;
         var entries = _router.Down(down, members, InBoxOf(down));
 
@@ -189,8 +188,7 @@ public sealed partial class PhotonHost
     private void Route(PointerPhase phase, Point point, Point delta, PointerKind kind, PointerButtons buttons,
         KeyModifiers modifiers, double timeMs, StylusReading stylus)
     {
-        var ev = new PointerEvent(phase, point, delta, kind, buttons, modifiers, _press.Id, Point.Zero, timeMs,
-            stylus);
+        var ev = Heard(phase, point, delta, kind, buttons, modifiers, timeMs, stylus);
         _press.RoutedAt = point;
         _press.Cancelling = phase == PointerPhase.Cancel;
         try

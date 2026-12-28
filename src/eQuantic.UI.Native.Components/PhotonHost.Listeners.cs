@@ -69,7 +69,7 @@ public sealed partial class PhotonHost
             if (targets[index].Element is { } element) _press.Listening.Add(element);
             // A finger and a pen move where they touch: only a mouse's press is ever held.
             _press.HoldAsked |= kind == PointerKind.Mouse && targets[index].Listener!.HoldsPointer;
-            Tell(targets[index], PointerPhase.Down, point, default, kind, buttons, modifiers, default, timeMs, stylus);
+            Tell(targets[index], Heard(PointerPhase.Down, point, default, kind, buttons, modifiers, timeMs, stylus));
         }
     }
 
@@ -112,7 +112,7 @@ public sealed partial class PhotonHost
         if (_press.Listening is { } followed)
         {
             _press.ListenedAt = point;
-            TellFollowed(followed, PointerPhase.Move, point, delta, _press.ListenedKind, _press.ListenedButtons, modifiers, timeMs, stylus);
+            TellFollowed(followed, Heard(PointerPhase.Move, point, delta, _press.ListenedKind, _press.ListenedButtons, modifiers, timeMs, stylus));
             // The press became a drag: past the slop, the shell holds the pointer from the next event on.
             if (_press.HoldAsked && !_press.Holds
                 && MathF.Sqrt(Square(point.X - _press.HoldFrom.X) + Square(point.Y - _press.HoldFrom.Y)) > Touch.PressCancelSlop)
@@ -122,7 +122,7 @@ public sealed partial class PhotonHost
         // A press that went down outside every listener is held, and followed by none of them: no hover either.
         if (kind == PointerKind.Touch || _press.Held || _lastFrame is not { PointerTargets: { Count: > 0 } targets }) return;
         foreach (var index in HeardAt(targets, point))
-            Tell(targets[index], PointerPhase.Hover, point, delta, kind, PointerButtons.None, modifiers, default, timeMs, stylus);
+            Tell(targets[index], Heard(PointerPhase.Hover, point, delta, kind, PointerButtons.None, modifiers, timeMs, stylus));
     }
 
     private static float Square(float value) => value * value;
@@ -135,7 +135,7 @@ public sealed partial class PhotonHost
         EndHold();
         if (_press.Listening is not { } followed) return;
         _press.Listening = null;
-        TellFollowed(followed, PointerPhase.Up, point, default, _press.ListenedKind, PointerButtons.None, modifiers, timeMs, stylus);
+        TellFollowed(followed, Heard(PointerPhase.Up, point, default, _press.ListenedKind, PointerButtons.None, modifiers, timeMs, stylus));
     }
 
     /// <summary>The followed press was taken away, by the system or by a press that went down after it: a cancel,
@@ -145,18 +145,23 @@ public sealed partial class PhotonHost
         EndHold();
         if (_press.Listening is not { } followed) return;
         _press.Listening = null;
-        TellFollowed(followed, PointerPhase.Cancel, _press.ListenedAt, default, _press.ListenedKind, PointerButtons.None, modifiers,
-            timeMs, default);
+        TellFollowed(followed, Heard(PointerPhase.Cancel, _press.ListenedAt, default, _press.ListenedKind, PointerButtons.None,
+            modifiers, timeMs));
     }
 
     /// <summary>A wheel or a trackpad scrolled over <paramref name="point"/> by (<paramref name="across"/>,
-    /// <paramref name="down"/>) dp toward the content's end.</summary>
-    private void HearScroll(Point point, float across, float down, KeyModifiers modifiers, double timeMs)
+    /// <paramref name="down"/>) dp toward the content's end. A listener that hears a trackpad's gesture as one hears this
+    /// there (<see cref="Carry"/>), or not at all once the fingers lifted, and never as a scroll beside it.</summary>
+    private void HearScroll(Point point, float across, float down, KeyModifiers modifiers, double timeMs, PointerKind kind)
     {
         if (_lastFrame is not { PointerTargets: { Count: > 0 } targets }) return;
+        var scrolled = Heard(PointerPhase.Scroll, point, default, kind, PointerButtons.None, modifiers, timeMs)
+            with { ScrollDelta = new Point(across, down) };
         foreach (var index in HeardAt(targets, point))
-            Tell(targets[index], PointerPhase.Scroll, point, default, PointerKind.Mouse, PointerButtons.None, modifiers,
-                new Point(across, down), timeMs, default);
+        {
+            if (kind == PointerKind.Trackpad && targets[index].Listener is { HearsPanZoom: true }) continue;
+            Tell(targets[index], scrolled);
+        }
     }
 
     /// <summary>The listeners and the gesture detectors of <paramref name="targets"/> that hear a pointer at
@@ -181,8 +186,7 @@ public sealed partial class PhotonHost
     /// <summary>Tells the followed listeners, each found in the current frame by its position, so a rebuilt
     /// listener is told through its current callbacks, at the point in its current box. One the frame no longer
     /// draws hears nothing.</summary>
-    private void TellFollowed(List<Element> followed, PointerPhase phase, Point point, Point delta, PointerKind kind,
-        PointerButtons buttons, KeyModifiers modifiers, double timeMs, StylusReading stylus)
+    private void TellFollowed(List<Element> followed, PointerEvent heard)
     {
         if (_lastFrame is not { PointerTargets: { Count: > 0 } targets }) return;
         foreach (var element in followed)
@@ -190,17 +194,23 @@ public sealed partial class PhotonHost
             for (var i = 0; i < targets.Count; i++)
             {
                 if (!ReferenceEquals(targets[i].Element, element) || targets[i].Listener is null) continue;
-                Tell(targets[i], phase, point, delta, kind, buttons, modifiers, default, timeMs, stylus);
+                Tell(targets[i], heard);
                 break;
             }
         }
     }
 
-    private void Tell(in PointerTarget target, PointerPhase phase, Point point, Point delta, PointerKind kind,
-        PointerButtons buttons, KeyModifiers modifiers, Point scrollDelta, double timeMs, StylusReading stylus)
+    /// <summary>What the pointer whose event is handled did, at <paramref name="point"/> of the content: each listener is
+    /// told it in its own box (<see cref="Tell"/>).</summary>
+    private PointerEvent Heard(PointerPhase phase, Point point, Point delta, PointerKind kind, PointerButtons buttons,
+        KeyModifiers modifiers, double timeMs, StylusReading stylus = default) =>
+        new(phase, point, delta, kind, buttons, modifiers, _press.Id, default, timeMs, stylus, PanZoomReading.None);
+
+    /// <summary>Tells one listener what a pointer did, from the content's coordinates to its own.</summary>
+    private static void Tell(in PointerTarget target, PointerEvent heard)
     {
         if (target.Listener is not { } listener) return;
-        var heard = phase switch
+        var told = heard.Phase switch
         {
             PointerPhase.Down => listener.OnPointerDown,
             PointerPhase.Move => listener.OnPointerMove,
@@ -208,10 +218,14 @@ public sealed partial class PhotonHost
             PointerPhase.Cancel => listener.OnPointerCancel,
             PointerPhase.Hover => listener.OnPointerHover,
             PointerPhase.Scroll => listener.OnPointerScroll,
+            PointerPhase.PanZoomStart => listener.OnPointerPanZoomStart,
+            PointerPhase.PanZoomUpdate => listener.OnPointerPanZoomUpdate,
+            PointerPhase.PanZoomEnd => listener.OnPointerPanZoomEnd,
             _ => null,
         };
-        heard?.Invoke(new PointerEvent(phase,
-            new Point(point.X - target.Bounds.X, point.Y - target.Bounds.Y), delta,
-            kind, buttons, modifiers, _press.Id, scrollDelta, timeMs, stylus));
+        told?.Invoke(heard with
+        {
+            Position = new Point(heard.Position.X - target.Bounds.X, heard.Position.Y - target.Bounds.Y),
+        });
     }
 }

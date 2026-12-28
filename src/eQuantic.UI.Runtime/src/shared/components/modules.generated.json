@@ -440,6 +440,7 @@
     "Overlay": "overlay-nodes",
     "PageIndicator": "PageIndicator",
     "Pagination": "Pagination",
+    "PanZoomReading": "PanZoomReading",
     "PanelPlacement$across": "PanelPlacement",
     "PanelPlacement$down": "PanelPlacement",
     "PanelPlacement$edges": "PanelPlacement",

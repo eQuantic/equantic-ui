@@ -2462,16 +2462,20 @@ public sealed partial class PhotonHost
     /// vertical, as a mouse with one wheel expects, where <see cref="AlsoGoesDown"/> does not answer for it.
     /// Returns true (and marks the frame dirty) when something moved or began to glide.
     /// <paramref name="timeMs"/> is when the shell saw the scroll, in milliseconds on its monotonic clock (#1563);
-    /// without it, the host's own clock.
+    /// without it, the host's own clock. <paramref name="kind"/> is a mouse for a wheel, and a trackpad for two fingers:
+    /// between <see cref="PanZoomStart"/> and <see cref="PanZoomEnd"/> it is how far their gesture carried the content, and
+    /// after it what a flick left (#1662).
     /// </summary>
     public bool ScrollBy(float x, float y, float across, float down, bool stepped = true,
-        KeyModifiers modifiers = KeyModifiers.None, double? timeMs = null)
+        KeyModifiers modifiers = KeyModifiers.None, double? timeMs = null, PointerKind kind = PointerKind.Mouse)
     {
         y += _lift;
         if (_lastFrame is null) return false;
         var point = new Point(x, y);
         // The listeners under it hear the scroll, and the scroll views still take it (#1562).
-        HearScroll(point, across, down, modifiers, PointerTime(timeMs));
+        var at = PointerTime(timeMs);
+        HearScroll(point, across, down, modifiers, at, kind);
+        if (kind == PointerKind.Trackpad) Carry(point, across, down, modifiers, at);
         var leftAcross = across;
         var leftDown = down;
         var moved = false;
@@ -2499,7 +2503,9 @@ public sealed partial class PhotonHost
             var delta = takesAcross ? leftAcross : leftDown;
             if (delta == 0) continue;
             // A view that cannot move passes the movement on to the one around it.
-            if (!_scrolls.ScrollBy(region.Element, delta, region.MaxOffset)) continue;
+            // What comes in points follows the fingers, as a finger on the content does, and a notch glides.
+            if (stepped ? !_scrolls.ScrollBy(region.Element, delta, region.MaxOffset)
+                : !_scrolls.ScrollTo(region.Element, ScrollOffsetOf(region.Element) + delta, region.MaxOffset)) continue;
             moved = true;
             if (takesAcross) leftAcross = 0;
             else leftDown = 0;
