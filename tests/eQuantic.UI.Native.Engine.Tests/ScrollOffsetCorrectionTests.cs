@@ -375,6 +375,35 @@ public class ScrollOffsetCorrectionTests
         To(11, 50, 10).Should().Be(3000, "the content ends there now");
     }
 
+    /// <summary>The content grows above the view while a finger scrolls it: the flick goes on from where the finger left the
+    /// view, which the end it had at the press is short of by now.</summary>
+    [Fact]
+    public void AFlickAfterTheContentGrew_CarriesOnFromWhereTheFingerLeftTheView()
+    {
+        var view = new Corrected();
+        var host = Open(view);
+        host.ScrollBy(Width / 2, Height / 2, 0, 1650).Should().BeTrue();
+        host.SmoothScroll = true;
+        host.RenderFrame(new DisplayListBuilder(), 16);
+        host.PressDown(Width / 2, 190, kind: PointerKind.Touch);
+        host.PointerMove(Width / 2, 160, PointerKind.Touch);
+        view.Resize(3200);
+        view.Correct(200);
+        host.RenderFrame(new DisplayListBuilder(), 32);
+        view.Reported.Should().Be(2880);
+
+        host.PointerMove(Width / 2, 140, PointerKind.Touch);
+        host.PressUp(Width / 2, 140, PointerKind.Touch);
+        var seen = new List<float>();
+        for (var time = 48; time < 2000; time += 16)
+        {
+            host.RenderFrame(new DisplayListBuilder(), time);
+            seen.Add(view.Reported);
+        }
+        seen.Should().BeInAscendingOrder().And.OnlyContain(offset => offset >= 2900, "it never jumps back to the end of the press");
+        seen[^1].Should().BeGreaterThan(2950, "the flick went on after the finger");
+    }
+
     /// <summary>A view that left its end since is over content that has already moved: what the end took answers for the
     /// shrink above the view alone, and never for more.</summary>
     [Fact]
