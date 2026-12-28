@@ -61,6 +61,10 @@ function pointer(
     timeStamp?: number;
     movementX?: number;
     movementY?: number;
+    pressure?: number;
+    tiltX?: number;
+    tiltY?: number;
+    twist?: number;
   } = {},
 ): MouseEvent {
   const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, buttons: init.buttons ?? 0 });
@@ -69,6 +73,8 @@ function pointer(
   if (init.timeStamp !== undefined) Object.defineProperty(event, 'timeStamp', { value: init.timeStamp });
   Object.defineProperty(event, 'movementX', { value: init.movementX ?? 0 });
   Object.defineProperty(event, 'movementY', { value: init.movementY ?? 0 });
+  for (const read of ['pressure', 'tiltX', 'tiltY', 'twist'] as const)
+    if (init[read] !== undefined) Object.defineProperty(event, read, { value: init[read] });
   document.body.dispatchEvent(event);
   return event;
 }
@@ -169,6 +175,37 @@ describe('a Listener, hearing the pointer in the browser', () => {
     expect(times).toHaveLength(4);
     expect(times.every((time) => Number.isFinite(time) && time > 0)).toBe(true);
     for (let i = 1; i < times.length; i++) expect(times[i]).toBeGreaterThanOrEqual(times[i - 1]);
+  });
+
+  it("carries what a pen reads of itself, and nothing of a cancelled one or a mouse's made-up pressure (#1669)", () => {
+    const child = filled();
+    const l = listener('L', 'defer', heard, child);
+    document.body.appendChild(l);
+    placeAt(l, 0, 0);
+    under(child, l);
+    const pen = { pointerType: 'pen', pointerId: 7, tiltX: 0, tiltY: 45, twist: 90 };
+
+    pointer('pointermove', 5, 10, { ...pen, pressure: 0 });
+    pointer('pointerdown', 10, 10, { ...pen, buttons: 1, pressure: 0.25 });
+    pointer('pointermove', 20, 10, { ...pen, buttons: 1, pressure: 0.75 });
+    pointer('pointerup', 20, 10, { ...pen, pressure: 0 });
+    pointer('pointerdown', 10, 10, { ...pen, buttons: 1, pressure: 0.5 });
+    pointer('pointercancel', 10, 10, { ...pen, pressure: 0 });
+    pointer('pointerdown', 10, 10, { buttons: 1, pressure: 0.5, tiltX: 0, tiltY: 0, twist: 0 });
+
+    expect(heard.map((h) => [h.event.phase, h.event.stylus.pressure])).toEqual([
+      ['hover', 0],
+      ['down', 0.25],
+      ['move', 0.75],
+      ['up', 0],
+      ['down', 0.5],
+      ['cancel', null],
+      ['down', null],
+    ]);
+    expect(heard[2].event.stylus.tilt).toBeCloseTo(Math.PI / 4, 5);
+    expect(heard[2].event.stylus.azimuth).toBeCloseTo(Math.PI / 2, 5);
+    expect(heard[2].event.stylus.twist).toBeCloseTo(Math.PI / 2, 5);
+    expect(heard[6].event.stylus.tilt).toBeNull();
   });
 
   it('takes nothing from a button inside it', () => {

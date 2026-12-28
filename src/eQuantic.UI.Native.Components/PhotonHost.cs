@@ -2288,19 +2288,21 @@ public sealed partial class PhotonHost
     /// it only skips the hover resolution at the tail (spec S5: hover never fires on touch).
     /// <paramref name="timeMs"/> is when the shell saw the move, in milliseconds on its monotonic clock (#1563);
     /// without it, the host's own clock.
+    /// <paramref name="stylus"/> is what the pen reads there (#1669), of a <see cref="PointerKind.Stylus"/> alone.
     /// </summary>
     public void PointerMove(float x, float y, PointerKind kind = PointerKind.Mouse, KeyModifiers modifiers = KeyModifiers.None,
-        double? timeMs = null)
+        double? timeMs = null, StylusReading stylus = default)
     {
         y += _lift;
         var time = PointerTime(timeMs);
+        stylus = ReadingOf(stylus, kind, touches: _held);
         // How far it went is read once, for the listeners and the recognizers alike (#1664).
         var delta = Travel(new Point(x, y), kind);
         // The listeners hear it beside everything below, which they change nothing of (#1562).
-        HearMove(new Point(x, y), delta, kind, modifiers, time);
+        HearMove(new Point(x, y), delta, kind, modifiers, time, stylus);
         // The recognizers tracking a pressed pointer hear it before the host's own gestures (#1563): one that takes
         // the pointer here has already dropped what those armed.
-        if (_held) Route(PointerPhase.Move, new Point(x, y), delta, kind, PointerButtons.Primary, modifiers, time);
+        if (_held) Route(PointerPhase.Move, new Point(x, y), delta, kind, PointerButtons.Primary, modifiers, time, stylus);
         MoveContext(new Point(x, y));
         // What the pointer holds is what a code surface hears with its hover (#1084): ⌘ over a name links it. Where it
         // is is kept through a drag, which hovers nothing, so a modifier changed after the release is heard there.
@@ -2919,17 +2921,19 @@ public sealed partial class PhotonHost
     /// Whatever the press armed then enters the pointer's arena beside the recognizers of the detectors under it
     /// (#1563), whichever branch armed it: the gestures keep their arming, and the arena says who takes the pointer.
     /// </para>
+    /// <paramref name="stylus"/> is what the pen reads there (#1669), of a <see cref="PointerKind.Stylus"/> alone.
     /// </summary>
     public bool PressDown(float x, float y, int clickCount = 1, KeyModifiers modifiers = KeyModifiers.None,
-        PointerKind kind = PointerKind.Mouse, double? timeMs = null)
+        PointerKind kind = PointerKind.Mouse, double? timeMs = null, StylusReading stylus = default)
     {
         y += _lift;
         _held = true;
         if (_lastFrame is null) return false;
         var point = new Point(x, y);
         var time = PointerTime(timeMs);
+        stylus = ReadingOf(stylus, kind, touches: true);
         // The listeners under the press hear it and follow it, beside the press itself (#1562).
-        HearDown(point, kind, PointerButtons.Primary, modifiers, time);
+        HearDown(point, kind, PointerButtons.Primary, modifiers, time, stylus);
         // A press puts back an item the keyboard carries, wherever it lands (#1537).
         if (_sort is { ByKeyboard: true } carried) CancelSort(carried);
         if (_zone is { ByKeyboard: true } zoned) CancelZone(zoned);
@@ -2941,7 +2945,7 @@ public sealed partial class PhotonHost
         // No control inside the link took the press, so it is the link's. A field inside one takes the caret, and the link is
         // followed all the same, as a browser does.
         if (_pressed is null && !_pressSwallowed && LinkUnder(point) is { } link) _pressedLink = (link.Element, link.Id);
-        var joined = OpenArena(point, kind, PointerButtons.Primary, modifiers, time, recognizersOnly: canvas);
+        var joined = OpenArena(point, kind, PointerButtons.Primary, modifiers, time, stylus, recognizersOnly: canvas);
         return armed || joined;
     }
 
@@ -3261,7 +3265,7 @@ public sealed partial class PhotonHost
         // A shell's cancel hands no keys: the ones the pointer last moved with.
         HearCancel(_pointerModifiers, time);
         // The recognizers tracking the pointer hear the cancel, and every member of its arena loses it (#1563).
-        Route(PointerPhase.Cancel, _routedAt, Point.Zero, kind, PointerButtons.None, _pointerModifiers, time);
+        Route(PointerPhase.Cancel, _routedAt, Point.Zero, kind, PointerButtons.None, _pointerModifiers, time, default);
         _gestureTaken = false;
         // The press is over, released or not: the pointer moving next rests on the code again.
         _held = false;
@@ -3416,15 +3420,18 @@ public sealed partial class PhotonHost
     /// (release outside cancels), clears the pressed visual either way.
     /// <paramref name="timeMs"/> is when the shell saw the release, in milliseconds on its monotonic clock (#1563);
     /// without it, the host's own clock.
+    /// <paramref name="stylus"/> is what the pen reads there (#1669), of a <see cref="PointerKind.Stylus"/> alone.
     /// </summary>
-    public bool PressUp(float x, float y, PointerKind kind = PointerKind.Mouse, double? timeMs = null)
+    public bool PressUp(float x, float y, PointerKind kind = PointerKind.Mouse, double? timeMs = null,
+        StylusReading stylus = default)
     {
         y += _lift;
         var time = PointerTime(timeMs);
-        HearUp(new Point(x, y), _pointerModifiers, time);
+        stylus = ReadingOf(stylus, kind, touches: false);
+        HearUp(new Point(x, y), _pointerModifiers, time, stylus);
         // The recognizers tracking the pointer hear the up first, and the arena is swept (#1563): with nothing
         // decided the first member, the innermost under the press, takes the pointer, which may be a recognizer's.
-        Route(PointerPhase.Up, new Point(x, y), Point.Zero, kind, PointerButtons.None, _pointerModifiers, time);
+        Route(PointerPhase.Up, new Point(x, y), Point.Zero, kind, PointerButtons.None, _pointerModifiers, time, stylus);
         _held = false;
         // Where a drag ended is where the pointer is (#1084): ⌘ pressed next, with no move, is heard there.
         if (kind == PointerKind.Mouse) _pointerAt = new Point(x, y);

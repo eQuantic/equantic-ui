@@ -24,6 +24,9 @@ namespace eQuantic.UI.Primitives;
 /// so the difference of two events' times is the time between them, which is what a recognizer measures a
 /// velocity by. A double, because a shell's clock counts from the boot and a float would round it to tens of
 /// milliseconds.</param>
+/// <param name="Stylus">How hard a pen is pressed, how it leans and how it is turned (#1669), on its down, its moves, its
+/// up and its hovers. Nothing is read of a mouse or a finger, nor on a
+/// cancel, a scroll and a secondary click Photon's shells report whole, its down and its up at once.</param>
 public sealed record PointerEvent(
     PointerPhase Phase,
     Point Position,
@@ -33,4 +36,5 @@ public sealed record PointerEvent(
     KeyModifiers Modifiers,
     int Pointer,
     Point ScrollDelta,
-    double TimeMs);
+    double TimeMs,
+    StylusReading Stylus);

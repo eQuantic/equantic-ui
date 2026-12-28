@@ -23,33 +23,11 @@ internal sealed unsafe class SyntheticPointer : IDisposable
     /// <summary>The pen's barrel button is held (<c>PEN_FLAG_BARREL</c>).</summary>
     private const uint Barrel = 0x0001;
 
-    /// <summary><c>POINTER_INFO</c>, the head every kind of pointer shares.</summary>
-    [StructLayout(LayoutKind.Sequential)]
-    private struct PointerInfo
-    {
-        public uint Type;
-        public uint Id;
-        public uint Frame;
-        public uint Flags;
-        public IntPtr Device;
-        public IntPtr Target;
-        public POINT At;
-        public POINT AtHimetric;
-        public POINT AtRaw;
-        public POINT AtHimetricRaw;
-        public uint Time;
-        public uint History;
-        public int Data;
-        public uint Keys;
-        public ulong Performance;
-        public int Button;
-    }
-
     /// <summary><c>POINTER_TOUCH_INFO</c>.</summary>
     [StructLayout(LayoutKind.Sequential)]
     private struct TouchInfo
     {
-        public PointerInfo Pointer;
+        public POINTER_INFO Pointer;
         public uint Flags;
         public uint Mask;
         public RECT Contact;
@@ -58,26 +36,13 @@ internal sealed unsafe class SyntheticPointer : IDisposable
         public uint Pressure;
     }
 
-    /// <summary><c>POINTER_PEN_INFO</c>.</summary>
-    [StructLayout(LayoutKind.Sequential)]
-    private struct PenInfo
-    {
-        public PointerInfo Pointer;
-        public uint Flags;
-        public uint Mask;
-        public uint Pressure;
-        public uint Rotation;
-        public int TiltX;
-        public int TiltY;
-    }
-
     /// <summary><c>POINTER_TYPE_INFO</c>: the kind, and its information at the union's place on a 64-bit process.</summary>
     [StructLayout(LayoutKind.Explicit)]
     private struct TypeInfo
     {
         [FieldOffset(0)] public uint Type;
         [FieldOffset(8)] public TouchInfo Touch;
-        [FieldOffset(8)] public PenInfo Pen;
+        [FieldOffset(8)] public POINTER_PEN_INFO Pen;
     }
 
     [DllImport("user32.dll", SetLastError = true)]
@@ -89,6 +54,9 @@ internal sealed unsafe class SyntheticPointer : IDisposable
 
     [DllImport("user32.dll")]
     private static extern void DestroySyntheticPointerDevice(IntPtr device);
+
+    /// <summary>What the pen says of itself from here on (#1669); null says none of it, as a plain stylus.</summary>
+    public (uint Pressure, int TiltX, int TiltY, uint Rotation)? Reads { get; set; }
 
     private readonly uint _type;
     private readonly IntPtr _device;
@@ -153,7 +121,7 @@ internal sealed unsafe class SyntheticPointer : IDisposable
     private void Inject(POINT at, uint flags, bool barrel = false)
     {
         var info = new TypeInfo { Type = _type };
-        var pointer = new PointerInfo { Type = _type, Flags = flags, At = at };
+        var pointer = new POINTER_INFO { Type = _type, Flags = flags, At = at };
         if (_type == PT_TOUCH)
         {
             info.Touch = new TouchInfo
@@ -165,7 +133,12 @@ internal sealed unsafe class SyntheticPointer : IDisposable
         }
         else
         {
-            info.Pen = new PenInfo { Pointer = pointer, Flags = barrel ? Barrel : 0 };
+            info.Pen = new POINTER_PEN_INFO { Pointer = pointer, Flags = barrel ? Barrel : 0 };
+            if (Reads is { } reads)
+            {
+                info.Pen.Mask = PEN_MASK_PRESSURE | PEN_MASK_TILT_X | PEN_MASK_TILT_Y | PEN_MASK_ROTATION;
+                (info.Pen.Pressure, info.Pen.TiltX, info.Pen.TiltY, info.Pen.Rotation) = reads;
+            }
         }
         if (!InjectSyntheticPointerInput(_device, &info, 1)) throw new Win32Exception(Marshal.GetLastPInvokeError());
     }

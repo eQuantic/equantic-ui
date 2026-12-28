@@ -30,6 +30,8 @@ import { Point, PointerEvent as HeardPointer } from '../shared/value-types';
 import { holdNativeDrag } from './pointer-gesture';
 import { holdPointer, readPointer, releasePointer, resetHeldPointer, type PointerRead } from './held-pointer';
 import { listenerHits, type UnderEntry } from './listener-hits';
+import { NO_STYLUS, stylusOf } from './stylus';
+import type { StylusReading } from '../shared/components/StylusReading';
 
 const LISTENER = '[data-eq-listener]';
 /** What a listener that holds the pointer for a drag carries beside its mark (#1664). */
@@ -112,7 +114,7 @@ function onDown(event: PointerEvent): void {
   const holds = kind === 'mouse' ? (listeners.find((element) => element.hasAttribute(HOLDS)) ?? null) : null;
   const modifiers = modifiersOf(event);
   followed.set(event.pointerId, { listeners, buttons: event.buttons, kind, downAt: at, holds, asked: false, at, modifiers });
-  tell(listeners, 'down', event, at, ORIGIN, kind, event.buttons, ORIGIN);
+  tell(listeners, 'down', event, at, ORIGIN, kind, event.buttons, ORIGIN, stylusOf(event));
 }
 
 function onMove(event: PointerEvent): void {
@@ -121,7 +123,7 @@ function onMove(event: PointerEvent): void {
   if (pressed) {
     pressed.at = at;
     pressed.modifiers = modifiersOf(event);
-    tell(pressed.listeners, 'move', event, at, new Point(at.dx, at.dy), pressed.kind, event.buttons, ORIGIN);
+    tell(pressed.listeners, 'move', event, at, new Point(at.dx, at.dy), pressed.kind, event.buttons, ORIGIN, stylusOf(event));
     if (pressed.holds && !pressed.asked && travelled(pressed.downAt, at)) {
       pressed.asked = true;
       holdPointer(event.pointerId, pressed.holds, () => lost(event.pointerId));
@@ -132,7 +134,7 @@ function onMove(event: PointerEvent): void {
   // outside every listener is followed by none of them.
   if (event.pointerType === 'touch' || event.buttons !== 0) return;
   const listeners = listenersAt(event.clientX, event.clientY);
-  if (listeners.length > 0) tell(listeners, 'hover', event, at, new Point(at.dx, at.dy), kindOf(event), 0, ORIGIN);
+  if (listeners.length > 0) tell(listeners, 'hover', event, at, new Point(at.dx, at.dy), kindOf(event), 0, ORIGIN, stylusOf(event));
 }
 
 function onUp(event: PointerEvent): void {
@@ -140,7 +142,7 @@ function onUp(event: PointerEvent): void {
   const pressed = followed.get(event.pointerId);
   if (!pressed) return;
   followed.delete(event.pointerId);
-  tell(pressed.listeners, 'up', event, at, ORIGIN, pressed.kind, event.buttons, ORIGIN);
+  tell(pressed.listeners, 'up', event, at, ORIGIN, pressed.kind, event.buttons, ORIGIN, stylusOf(event));
   releasePointer(event.pointerId);
 }
 
@@ -175,7 +177,7 @@ function lost(pointerId: number): void {
   if (!pressed) return;
   followed.delete(pointerId);
   const now = { pointerId, clientX: pressed.at.x, clientY: pressed.at.y, timeStamp: performance.now() };
-  tell(pressed.listeners, 'cancel', now, pressed.at, ORIGIN, pressed.kind, 0, ORIGIN, pressed.modifiers);
+  tell(pressed.listeners, 'cancel', now, pressed.at, ORIGIN, pressed.kind, 0, ORIGIN, NO_STYLUS, pressed.modifiers);
 }
 
 function onWheel(event: WheelEvent): void {
@@ -216,6 +218,7 @@ function tell(
   kind: PointerKindValue,
   buttons: number,
   scrollDelta: Point,
+  stylus: StylusReading = NO_STYLUS,
   modifiers = modifiersOf(event),
 ): void {
   for (const listener of listeners) {
@@ -231,6 +234,7 @@ function tell(
       event.pointerId,
       scrollDelta,
       event.timeStamp,
+      stylus,
     );
     listener.dispatchEvent(new CustomEvent('eq-pointer', { detail: heard }));
   }

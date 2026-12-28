@@ -30,9 +30,18 @@ internal sealed class FingerAndPen
     internal const uint Canceled = 0x8000;
 
     /// <summary>One message of a pointer: which one, what it is, the flags the message carries, where it is in dp of the
-    /// window's content, and the keys held.</summary>
+    /// window's content, the keys held, and what a pen reads of itself (#1669).</summary>
     internal readonly record struct Contact(
-        uint Id, PointerKind Kind, uint Flags, float X, float Y, KeyModifiers Modifiers = KeyModifiers.None);
+        uint Id, PointerKind Kind, uint Flags, float X, float Y, KeyModifiers Modifiers = KeyModifiers.None,
+        StylusReading Stylus = default);
+
+    /// <summary>What a pen reads of itself (#1669), each part only where Windows says its device gives it: a 0 without its
+    /// mask is no reading.</summary>
+    internal static StylusReading ReadingOf(in Win32.POINTER_PEN_INFO pen) => StylusReading.FromAxes(
+        (pen.Mask & Win32.PEN_MASK_PRESSURE) != 0 ? pen.Pressure / Win32.PenPressureMost : null,
+        (pen.Mask & Win32.PEN_MASK_TILT_X) != 0 ? pen.TiltX : null,
+        (pen.Mask & Win32.PEN_MASK_TILT_Y) != 0 ? pen.TiltY : null,
+        (pen.Mask & Win32.PEN_MASK_ROTATION) != 0 ? pen.Rotation : null);
 
     private uint? _owner;
     private PointerKind _kind;
@@ -73,7 +82,7 @@ internal sealed class FingerAndPen
         _kind = contact.Kind;
         _asksForMenu = (contact.Flags & SecondButton) != 0;
         if (!_asksForMenu)
-            host.PressDown(contact.X, contact.Y, clickCount(), contact.Modifiers, contact.Kind);
+            host.PressDown(contact.X, contact.Y, clickCount(), contact.Modifiers, contact.Kind, stylus: contact.Stylus);
     }
 
     /// <summary>A pointer moved: the owner's press follows it, and a pen over the surface hovers. A finger is never over
@@ -83,7 +92,8 @@ internal sealed class FingerAndPen
     {
         var follows = _owner == contact.Id && !_asksForMenu;
         var hovers = _owner is null && !mouseHeld && contact.Kind == PointerKind.Stylus && (contact.Flags & InContact) == 0;
-        if (follows || hovers) host.PointerMove(contact.X, contact.Y, contact.Kind, contact.Modifiers);
+        if (follows || hovers)
+            host.PointerMove(contact.X, contact.Y, contact.Kind, contact.Modifiers, stylus: contact.Stylus);
     }
 
     /// <summary>A pointer left the surface: the owner's press ends there, its menu is asked for there, or, when Windows
@@ -98,7 +108,7 @@ internal sealed class FingerAndPen
         }
         _owner = null;
         if (_asksForMenu) host.ContextRequest(contact.X, contact.Y, contact.Kind, modifiers: contact.Modifiers);
-        else host.PressUp(contact.X, contact.Y, contact.Kind);
+        else host.PressUp(contact.X, contact.Y, contact.Kind, stylus: contact.Stylus);
     }
 
     /// <summary>A pointer went out of the digitizer's range, or off the window: a pen's hover ends. A finger left none,

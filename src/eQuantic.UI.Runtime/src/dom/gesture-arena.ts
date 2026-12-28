@@ -31,6 +31,7 @@ import type { GestureRecognizerFactory } from '../shared/components/GestureRecog
 import { modifiersOf } from '../shared/css-values';
 import type { GestureDispositionValue, PointerKindValue, PointerPhaseValue } from '../shared/enums.generated';
 import { Point, PointerEvent as HeardPointer } from '../shared/value-types';
+import { NO_STYLUS, stylusOf } from './stylus';
 import { setArenaJoiner, type ArenaMembership } from './arena-membership';
 import { clickGuards, type ClickGuard } from './click-guard';
 import { readPointer } from './held-pointer';
@@ -510,6 +511,7 @@ function heard(phase: PointerPhaseValue, event: PointerEvent, box: Element | nul
     event.pointerId,
     new Point(0, 0),
     event.timeStamp,
+    phase === 'cancel' ? NO_STYLUS : stylusOf(event),
   );
 }
 
