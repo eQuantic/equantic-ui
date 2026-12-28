@@ -29,6 +29,7 @@ import { commitMeasured } from './measured';
 import './measured-node';
 import { photonTheme } from './design-system.generated';
 import { CanvasPointer } from './canvas-pointer';
+import { stylusOf } from '../dom/stylus';
 import { BoxConstraints, Point, Rect, Size } from './value-types';
 import { SortableTheme } from './theme-slots';
 import { Text } from './vocabulary';
@@ -396,5 +397,17 @@ describe('the runtime hands C# a single wherever C# says float', () => {
     expect(pointer.y).toBe(Math.fround(0.2));
     expect(pointer.angleFrom(Math.fround(0.3), Math.fround(0.7))).toBe(-1.9513027667999268);
     expect(pointer.distanceFrom(Math.fround(0.3), Math.fround(0.7))).toBe(0.5385165214538574);
+  });
+
+  // What a pen reads (#1669): the browser gives its pressure as a double and its lean along two axes, and C# holds
+  // all four parts in singles. The angles are .NET's `StylusReading.FromAxes(0.1f, 30, 0, 90)`.
+  it('StylusReading', () => {
+    const reading = stylusOf({ pointerType: 'pen', pressure: 0.1, tiltX: 30, tiltY: 0, twist: 90 });
+
+    expect(reading.pressure).toBe(0.10000000149011612);
+    expect(reading.tilt).toBe(Math.fround(Math.PI / 6));
+    expect(reading.azimuth).toBe(0);
+    expect(reading.twist).toBe(Math.fround(Math.PI / 2));
+    expect(reading.twist).not.toBe(Math.PI / 2);
   });
 });

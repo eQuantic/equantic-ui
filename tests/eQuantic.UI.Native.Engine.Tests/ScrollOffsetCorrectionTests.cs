@@ -324,6 +324,57 @@ public class ScrollOffsetCorrectionTests
         view.Reported.Should().Be(2560);
     }
 
+    /// <summary>A finger rests on the view while its content grows above it: it then scrolls from where the view stands, up to
+    /// the end the content has now, and not to the one it had at the press.</summary>
+    [Fact]
+    public void AFingerThatRestedWhileTheContentGrew_ScrollsToItsNewEnd()
+    {
+        var view = new Corrected();
+        var host = Open(view);
+        host.ScrollBy(Width / 2, Height / 2, 0, 1750).Should().BeTrue();
+        host.PressDown(Width / 2, 190, kind: PointerKind.Touch);
+        view.Resize(3200);
+        After(host, view, 200).Should().Be(2950);
+
+        host.PointerMove(Width / 2, 150, PointerKind.Touch);
+        host.RenderFrame(new DisplayListBuilder(), 48);
+        view.Reported.Should().Be(2990, "the finger went up 40, and the content with it");
+
+        host.PointerMove(Width / 2, 50, PointerKind.Touch);
+        host.RenderFrame(new DisplayListBuilder(), 64);
+        view.Reported.Should().Be(3000, "the content ends there now");
+    }
+
+    /// <summary>Two fingers on one view: while the second leads, the content moves the view, and the first goes on from where
+    /// both left it once the second lifts, up to the end the content has now.</summary>
+    [Fact]
+    public void AFingerWhoseViewAnotherTook_GoesOnFromWhereTheCorrectionLeftIt()
+    {
+        var view = new Corrected();
+        var host = Open(view);
+        float To(int pointer, float x, float y)
+        {
+            host.PointerMove(x, y, PointerKind.Touch, pointer: pointer);
+            host.RenderFrame(new DisplayListBuilder());
+            return view.Reported;
+        }
+        host.ScrollBy(Width / 2, Height / 2, 0, 1600).Should().BeTrue();
+        host.PressDown(50, 190, kind: PointerKind.Touch, pointer: 11);
+        To(11, 50, 160).Should().Be(2630);
+        host.PressDown(150, 190, kind: PointerKind.Touch, pointer: 12);
+        To(12, 150, 160).Should().Be(2660, "the second finger leads now");
+
+        view.Resize(3200);
+        After(host, view, 200).Should().Be(2860);
+        To(12, 150, 150).Should().Be(2870);
+        host.PressUp(150, 150, PointerKind.Touch, pointer: 12);
+
+        To(11, 50, 140).Should().Be(2890, "the first goes on, with no jump");
+        After(host, view, 240).Should().Be(2930);
+        To(11, 50, 130).Should().Be(2940);
+        To(11, 50, 10).Should().Be(3000, "the content ends there now");
+    }
+
     /// <summary>A view that left its end since is over content that has already moved: what the end took answers for the
     /// shrink above the view alone, and never for more.</summary>
     [Fact]

@@ -15,13 +15,11 @@ internal sealed class FrameInput
     /// <summary>The target's density — what the hit-rect expansion answers to.</summary>
     public Density Density { get; init; } = Density.Comfortable;
 
-    public Pressable? Pressed { get; init; }
     public Pressable? Focused { get; init; }
 
-    /// <summary>Where the held press LIVES, its control's position, which is what survives a rebuild,
-    /// and the id the focus is held by (zero for none). The node reference is kept alongside as the
-    /// answer for a single frame that never rebuilt.</summary>
-    public Element? PressedAt { get; init; }
+    /// <summary>Where the held presses LIVE, the position of each control a pointer holds, which is what survives a
+    /// rebuild, and the id the focus is held by (zero for none).</summary>
+    public IReadOnlyList<Element>? PressedAt { get; init; }
     public int FocusedId { get; init; }
 
     /// <summary>Spec S5: the node the pointer is over — its Box applies its Hover diff. Fed by
