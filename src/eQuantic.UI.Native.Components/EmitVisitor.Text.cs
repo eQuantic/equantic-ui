@@ -237,7 +237,7 @@ internal sealed partial class EmitVisitor
             // width, less the ink past the text, as the text's — an aligned one is padded and would lie about it.
             var raster = (motion.TextCache ?? TextRasterCache.Shared)
                 .Get(rasterizer, shown, style, motion.TypeScale,
-                    editing ? float.MaxValue : node.Bounds.Width, 1, motion.RenderScale, TextAlignment.Start);
+                    editing ? float.PositiveInfinity : node.Bounds.Width, 1, motion.RenderScale, TextAlignment.Start);
             if (raster is not null)
             {
                 var width = raster.TextWidth / motion.RenderScale;
@@ -260,7 +260,7 @@ internal sealed partial class EmitVisitor
                 var glyphs = raster;
                 if (drawn != motion.RenderScale && (drawn < motion.RenderScale || width * drawn <= CurveRaster.LongestSide)
                     && (motion.TextCache ?? TextRasterCache.Shared).Get(rasterizer, shown, style, motion.TypeScale,
-                        editing ? float.MaxValue : node.Bounds.Width, 1, drawn, TextAlignment.Start) is { } sharp)
+                        editing ? float.PositiveInfinity : node.Bounds.Width, 1, drawn, TextAlignment.Start) is { } sharp)
                     glyphs = sharp;
                 else
                     drawn = motion.RenderScale;
@@ -407,7 +407,7 @@ internal sealed partial class EmitVisitor
     {
         if (count <= 0) return 0;
         var raster = (motion.TextCache ?? TextRasterCache.Shared).Get(
-            rasterizer, value[..Math.Min(count, value.Length)], style, motion.TypeScale, float.MaxValue, 1,
+            rasterizer, value[..Math.Min(count, value.Length)], style, motion.TypeScale, float.PositiveInfinity, 1,
             motion.RenderScale, TextAlignment.Start);   // a PREFIX's width: padding it would move the caret
         return raster is null ? 0 : raster.TextWidth / motion.RenderScale;
     }
