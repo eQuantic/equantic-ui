@@ -14,9 +14,10 @@ import { componentLowerings } from './lowered-records';
 import { SheetController } from './components/SheetController';
 import { photonTheme } from './design-system.generated';
 import type { VisualNodeValue } from './nodes';
-import { FontFamily, type AppTheme } from './value-types';
+import { FontFamily, ImageSource, SizeValue, type AppTheme } from './value-types';
 import { ContentStyle } from './content-style';
 import {
+  AdaptiveNode,
   Anchored,
   Box,
   BoxStyle,
@@ -714,6 +715,32 @@ describe('what an ancestor writes inside a component that stood', () => {
       'a scroll view its picture comes to fill',
       picture,
       (child, now) => Object.assign(new ScrollView(child as never), { fillViewport: now }),
+      'img',
+    ],
+    [
+      'a box that comes to cap the arms it holds, one of which fills it',
+      () =>
+        new Line(
+          'picture',
+          () =>
+            new Image(
+              new ImageSource('/light.png', 40, 30),
+              SizeValue.fill,
+              SizeValue.hug,
+              'cover',
+              'logo',
+              '/dark.png',
+            ),
+        ),
+      (child, now) =>
+        new Box(
+          new BoxStyle((now ? { maxHeight: SizeValue.fixed(80) } : { width: 40 }) as never),
+          new AdaptiveNode(
+            child as never,
+            null,
+            new Box(new BoxStyle({ height: SizeValue.fill } as never)) as never,
+          ) as never,
+        ),
       'img',
     ],
     [

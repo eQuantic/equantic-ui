@@ -1,4 +1,4 @@
-import { $eq, Box, BoxStyle, BuildContext, Column, ContentStyle, EdgeInsets, Grid, GridTrack, SizeValue, StatelessComponent, StyleDiff, TableTheme, Text, VisualNode } from "../runtime-exports";
+import { $eq, Box, BoxStyle, BuildContext, Column, ContentStyle, EdgeInsets, Grid, GridTrack, Row, SizeValue, StatelessComponent, StyleDiff, TableTheme, Text, VisualNode } from "../runtime-exports";
 import { Divider } from "./Divider";
 import { Memo } from "./Memo";
 
@@ -80,11 +80,17 @@ export class Table extends StatelessComponent {
             let cell: any; 
             row.add((cell = this.cellBuilder) != null ? new Box(new BoxStyle({ content: new ContentStyle({ role: 'bodyM', maxLines: 1 }) }), cell(r, c)) : new Text(c < $eq.collections.count(cells) ? $eq.collections.item(cells, c) : '', 'bodyM', null, 1));
         }
-        return new Box(new BoxStyle({ width: SizeValue.fill, minHeight: slot?.rowMinHeight ?? 44, padding: Table.cellPadding(slot), hover: new StyleDiff({ background: slot?.hoverFill ?? theme.surfaceSubtle }) }), row, { key: key });
+        return new Box(new BoxStyle({ width: SizeValue.fill, minHeight: slot?.rowMinHeight ?? 44, padding: Table.cellPadding(slot), hover: new StyleDiff({ background: slot?.hoverFill ?? theme.surfaceSubtle }) }), Table.middle(row), { key: key });
     }
 
     static cellPadding(slot: any) {
         return EdgeInsets.symmetric(slot?.cellPaddingX ?? 12, slot?.cellPaddingY ?? 8);
+    }
+
+    static middle(cells: Grid) {
+        let line = new Row(0, 'start', 'center', false, null, null, { width: SizeValue.fill, height: SizeValue.fill, cross: 'center' });
+        line.add(cells);
+        return line;
     }
 }
 
