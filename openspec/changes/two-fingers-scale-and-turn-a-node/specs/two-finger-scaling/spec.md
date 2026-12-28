@@ -56,7 +56,7 @@ A `Scalable` SHALL take nothing from one finger: a press inside it presses, and 
 
 ### Requirement: A trackpad's swipe scrolls before it carries
 
-On a trackpad, a pinch and a turn over a `Scalable` SHALL be its gesture. A swipe SHALL be the scroll view's where the cursor is in one that can scroll along it, wherever it is scrolled to, and the `Scalable` SHALL then hear nothing of that gesture. Where there is none, the swipe SHALL be the `Scalable`'s, as its `Pan`.
+On a trackpad, a pinch and a turn over a `Scalable` SHALL be its gesture. A swipe SHALL be the scroll view's where the cursor is in one that can scroll along it, wherever it is scrolled to, and the `Scalable` SHALL then hear nothing of that gesture. What scrolls there SHALL stay still until one of the two has the gesture. Where there is none, the swipe SHALL be the `Scalable`'s, as its `Pan`.
 
 #### Scenario: A pinch in a list
 
@@ -67,6 +67,11 @@ On a trackpad, a pinch and a turn over a `Scalable` SHALL be its gesture. A swip
 
 - **WHEN** two fingers swipe there
 - **THEN** the scroll view scrolls, and the `Scalable` hears nothing
+
+#### Scenario: A swipe across a list
+
+- **WHEN** two fingers swipe sideways, and a little down, over a `Scalable` in a list that scrolls down
+- **THEN** the list does not move, and the `Scalable` hears the `Pan` once it is past the slop
 
 #### Scenario: A swipe with no list
 

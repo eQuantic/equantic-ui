@@ -17,7 +17,7 @@
  */
 
 import { placePanelsIn } from '../dom/anchor-panels';
-import { joinGestureArena, trackpadIsTaken, type ArenaMembership, type SelfScrolling } from '../dom/arena-membership';
+import { joinGestureArena, trackpadIsHeld, type ArenaMembership, type SelfScrolling } from '../dom/arena-membership';
 import { clickGuards, type ClickGuards } from '../dom/click-guard';
 import { pointIn } from '../dom/point-in';
 import { wheelSource } from '../dom/wheel-source';
@@ -488,7 +488,7 @@ function listen(view: TableElement): void {
     (event: WheelEvent) => {
       const declaration = view.__eqTableState?.declaration;
       // With the Control key, or two fingers that pinch, a person zooms the page, over a table too.
-      if (!declaration || event.ctrlKey || trackpadIsTaken()) return;
+      if (!declaration || event.ctrlKey || trackpadIsHeld()) return;
       const scroll = declaration.node.scroll;
       const unit =
         event.deltaMode === 1 ? WHEEL_LINE : event.deltaMode === 2 ? scroll.viewport.height : 1;

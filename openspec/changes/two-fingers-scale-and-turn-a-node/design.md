@@ -44,6 +44,7 @@ It opens at `PanZoomStart` with the recognizers under the cursor that want it an
 - A swipe is the scroll view's, by the first movement, as two fingers on a trackpad are how a person scrolls. The scroll view that takes it is one that can scroll along the swipe, at its end too: a list a person has scrolled to the end does not start carrying the map in it.
 - A pinch or a turn is the recognizer's, past a twentieth of its size or three degrees. The scroll view then hears nothing more of the gesture.
 - With no scroll view along the swipe, it is the recognizer's, and it pans.
+- Until one of them has it, nothing scrolls: the little a sideways swipe goes down would move the list from under the fingers.
 - A recognizer with nothing to compete with has the gesture as it begins, and hears its first movement.
 
 A `Listener` hears the gesture as it always did: it only listens.

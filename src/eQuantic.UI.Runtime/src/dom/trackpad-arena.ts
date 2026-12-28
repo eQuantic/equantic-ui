@@ -14,7 +14,7 @@ import type { GestureArenaEntry } from '../shared/components/GestureArenaEntry';
 import type { GestureRecognizer } from '../shared/components/GestureRecognizer';
 import type { PanZoomReading } from '../shared/components/PanZoomReading';
 import type { PointerPhaseValue, ScrollAxisValue } from '../shared/enums.generated';
-import { takeTrackpad, type SelfScrolling } from './arena-membership';
+import { holdTrackpad, type SelfScrolling } from './arena-membership';
 import { detectorsAt, forgetLeft, recognizersOf, settle, theRouter } from './gesture-arena';
 import { heardIn, type Pointed } from './pointer-listener';
 import { installWheelListener, isTrackpadGesture, setTrackpadArena } from './wheel-listener';
@@ -25,11 +25,12 @@ const POINTER = GestureRouter.trackpad;
 class Scroll {
   entry: GestureArenaEntry | null = null;
 
-  acceptGesture(): void {}
-
-  rejectGesture(): void {
-    takeTrackpad(true);
+  acceptGesture(): void {
+    holdTrackpad(false);
   }
+
+  /** What scrolls stays still, as it was from the gesture's start. */
+  rejectGesture(): void {}
 }
 
 /** The recognizers that joined the gesture's arena. */
@@ -63,7 +64,10 @@ function start(at: Pointed, panZoom: PanZoomReading): void {
   under = document.elementFromPoint(at.x, at.y);
   const members: (GestureRecognizer | Scroll)[] = detectors.flatMap(recognizersOf);
   const recognizing = members.length;
-  if (scrollsAlong('vertical') || scrollsAlong('horizontal')) members.push((scroll = new Scroll()));
+  if (scrollsAlong('vertical') || scrollsAlong('horizontal')) {
+    members.push((scroll = new Scroll()));
+    holdTrackpad(true);
+  }
   const phase = 'panZoomStart';
   const entries = theRouter().down(heard(phase, at, panZoom, null), members, inBox(phase, at, panZoom));
   if (scroll) scroll.entry = entries[recognizing] ?? null;
@@ -91,7 +95,7 @@ function forget(): void {
   detectors = [];
   scroll = null;
   under = null;
-  takeTrackpad(false);
+  holdTrackpad(false);
 }
 
 function route(phase: PointerPhaseValue, at: Pointed, panZoom: PanZoomReading): void {

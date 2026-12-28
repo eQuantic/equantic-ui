@@ -20,8 +20,8 @@ export interface ArenaMembership {
 export type ArenaJoiner = (down: PointerEvent, element: Element, onRejected: () => void) => ArenaMembership | null;
 
 let joiner: ArenaJoiner | null = null;
-/** Whether a recognizer took the trackpad's gesture that goes on. */
-let taken = false;
+/** Whether what scrolls under the trackpad's gesture that goes on stays still. */
+let held = false;
 
 /**
  * Enters the gesture of `element` in the arena of `down`'s pointer, while the down is still being dispatched. The
@@ -38,15 +38,15 @@ export function setArenaJoiner(next: ArenaJoiner | null): void {
   joiner = next;
 }
 
-/** Whether a recognizer took the gesture of the trackpad that goes on from what scrolls under it (#1663): a view that moves
- * its content itself, as a table does, leaves it alone. */
-export function trackpadIsTaken(): boolean {
-  return taken;
+/** Whether a recognizer took the gesture of the trackpad that goes on from what scrolls under it, or may still take it
+ * (#1663): a view that moves its content itself, as a table does, leaves it alone. */
+export function trackpadIsHeld(): boolean {
+  return held;
 }
 
-/** Called by the trackpad's arena, when a recognizer takes the gesture and when the gesture ends. */
-export function takeTrackpad(byARecognizer: boolean): void {
-  taken = byARecognizer;
+/** Called by the trackpad's arena: held from the gesture's start, let go as what scrolls takes it and as the gesture ends. */
+export function holdTrackpad(hold: boolean): void {
+  held = hold;
 }
 
 /** An element whose content the runtime moves, and not the browser: what says whether it has more than it shows. */

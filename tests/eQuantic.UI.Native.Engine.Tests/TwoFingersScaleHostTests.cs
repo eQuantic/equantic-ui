@@ -221,6 +221,31 @@ public class TwoFingersScaleHostTests
     }
 
     [Fact]
+    public void AListStaysStill_UntilATrackpadsGestureIsDecided()
+    {
+        var stage = new Stage();
+
+        stage.Host.PanZoomStart(50, 50);
+        // Mostly across, and within the slop: whose it is is not known yet.
+        stage.Swipe(3, across: 8);
+        stage.Said().Should().BeEmpty();
+        stage.Scrolled.Should().Be(0);
+
+        // A movement along the list is the list's, and it scrolls by all of it from there.
+        stage.Swipe(8, across: 1);
+        stage.Said().Should().BeEmpty();
+        stage.Scrolled.Should().Be(8);
+
+        // One that ended undecided holds nothing: what a flick leaves scrolls the list.
+        stage.Host.PanZoomEnd();
+        stage.Host.PanZoomStart(50, 50);
+        stage.Swipe(3, across: 8);
+        stage.Host.PanZoomEnd();
+        stage.Swipe(5);
+        stage.Scrolled.Should().Be(13);
+    }
+
+    [Fact]
     public void ATrackpadsSwipeWhereNothingScrolls_CarriesTheNode()
     {
         var stage = new Stage(scrolls: false);

@@ -10,8 +10,8 @@ namespace eQuantic.UI.Native.Components;
 /// <para>
 /// A listener takes nothing from a scroll view. A recognizer may (#1663): those of the detectors under the cursor that want
 /// a trackpad compete for the gesture with the scroll view there, in an arena of its own. The scroll view takes it at the
-/// first movement along an axis it scrolls, and a recognizer that took it keeps everything still, what a flick leaves once
-/// the fingers lifted included. Where no recognizer took it, that is a scroll, and no longer a gesture.
+/// first movement along an axis it scrolls. Until then nothing scrolls, and a recognizer that took it keeps everything still,
+/// what a flick leaves once the fingers lifted included. Where no recognizer took it, that is a scroll, and no longer a gesture.
 /// </para>
 /// </summary>
 public sealed partial class PhotonHost
@@ -28,8 +28,8 @@ public sealed partial class PhotonHost
     /// <summary>What scrolls under the gesture, in its arena, or null where nothing competes for it.</summary>
     private TrackpadScroll? _panZoomScroll;
 
-    /// <summary>Whether a recognizer took the latest gesture from what scrolls under it.</summary>
-    private bool _panZoomTaken => _panZoomScroll is { Lost: true };
+    /// <summary>Whether what scrolls under the latest gesture stays still: a recognizer took it, or may still take it.</summary>
+    private bool PanZoomHeld => _panZoomScroll is { Decided: false } or { Lost: true };
 
     /// <summary>Two fingers began a gesture on a trackpad with the cursor at (<paramref name="x"/>, <paramref name="y"/>).
     /// One that had not ended ends first.</summary>

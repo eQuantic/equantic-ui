@@ -11,7 +11,7 @@ import type { ScrollAxisValue } from '../shared/enums.generated';
 import { setPhotonTheme } from '../shared/photon-context';
 import { Scalable } from '../shared/scalable-node';
 import { Box, BoxStyle, Pressable } from '../shared/vocabulary';
-import { trackpadIsTaken, type SelfScrolling } from './arena-membership';
+import { trackpadIsHeld, type SelfScrolling } from './arena-membership';
 import { resetGestureArena } from './gesture-arena';
 import { placeAt, wheelEvent, type WheelSays } from './listener-stage';
 import { resetTrackpadArena } from './trackpad-arena';
@@ -161,12 +161,12 @@ describe('two fingers on a trackpad', () => {
     expect(said()).toEqual([
       'start 50,20 moved 0,0 x1', 'update 50,20 moved 0,0 x1.5', 'update 50,20 moved 0,0 x3',
     ]);
-    expect(trackpadIsTaken()).toBe(true);
+    expect(trackpadIsHeld()).toBe(true);
 
     expect(swipe(30)).toBe(true);
     quiet();
     expect(said()).toEqual(['update 50,-10 moved 0,-30 x3', 'end 50,-10 moved 0,-30 x3']);
-    expect(trackpadIsTaken()).toBe(false);
+    expect(trackpadIsHeld()).toBe(false);
 
     expect(swipe(30)).toBe(false);
     expect(said()).toEqual([]);
@@ -235,8 +235,15 @@ describe('two fingers on a trackpad', () => {
     (list as Element & SelfScrolling).__eqScrollsAlong = (axis) => axis === 'vertical';
 
     expect(swipe(30)).toBe(false);
+    expect(trackpadIsHeld()).toBe(false);
     quiet();
+    // It moves its content itself, so it is told to stay still while whose the gesture is is not known.
+    expect(across(8)).toBe(true);
+    expect(trackpadIsHeld()).toBe(true);
     expect(across(20)).toBe(true);
+    expect(trackpadIsHeld()).toBe(true);
+    quiet();
+    expect(trackpadIsHeld()).toBe(false);
   });
 
   it('are not a wheel, with the Control key or without it', () => {

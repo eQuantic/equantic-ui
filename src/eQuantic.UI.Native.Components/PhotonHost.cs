@@ -2479,7 +2479,7 @@ public sealed partial class PhotonHost
         if (kind == PointerKind.Trackpad)
         {
             Carry(point, across, down, modifiers, at);
-            if (_panZoomTaken) return true;
+            if (PanZoomHeld) return true;
         }
         var leftAcross = across;
         var leftDown = down;
