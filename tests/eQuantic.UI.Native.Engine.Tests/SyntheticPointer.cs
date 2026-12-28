@@ -61,16 +61,59 @@ internal sealed unsafe class SyntheticPointer : IDisposable
     private readonly uint _type;
     private readonly IntPtr _device;
 
-    private SyntheticPointer(uint type)
+    private SyntheticPointer(uint type, uint count = 1)
     {
         _type = type;
-        _device = CreateSyntheticPointerDevice(type, 1, FeedbackNone);
+        _device = CreateSyntheticPointerDevice(type, count, FeedbackNone);
         if (_device == IntPtr.Zero) throw new Win32Exception(Marshal.GetLastPInvokeError());
     }
 
     public static SyntheticPointer Finger() => new(PT_TOUCH);
 
+    /// <summary>A hand of <paramref name="count"/> fingers, told together (<see cref="Together"/>) as a digitizer tells
+    /// them.</summary>
+    public static SyntheticPointer Fingers(int count) => new(PT_TOUCH, (uint)count);
+
     public static SyntheticPointer Pen() => new(PT_PEN);
+
+    /// <summary>One report of a hand: where each finger is and what it does, by its place in the hand. One that lifted is
+    /// null from then on.</summary>
+    public void Together(params (POINT At, Does What)?[] fingers)
+    {
+        var infos = stackalloc TypeInfo[fingers.Length];
+        var count = 0;
+        for (var i = 0; i < fingers.Length; i++)
+        {
+            if (fingers[i] is not { } finger) continue;
+            var flags = finger.What switch
+            {
+                Does.Press => InRange | InContact | Down,
+                Does.Stay => InRange | InContact | Update,
+                _ => Up,
+            };
+            infos[count++] = Touching(finger.At, flags, (uint)i);
+        }
+        if (!InjectSyntheticPointerInput(_device, infos, (uint)count)) throw new Win32Exception(Marshal.GetLastPInvokeError());
+    }
+
+    /// <summary>What a finger of a hand does in one report.</summary>
+    public enum Does
+    {
+        Press,
+        Stay,
+        Lift,
+    }
+
+    private static TypeInfo Touching(POINT at, uint flags, uint id = 0) => new()
+    {
+        Type = PT_TOUCH,
+        Touch = new TouchInfo
+        {
+            Pointer = new POINTER_INFO { Type = PT_TOUCH, Id = id, Flags = flags, At = at },
+            Mask = 1,
+            Contact = new RECT { Left = at.X - 2, Top = at.Y - 2, Right = at.X + 2, Bottom = at.Y + 2 },
+        },
+    };
 
     public void PressAt(POINT at, bool barrel = false) => Inject(at, InRange | InContact | Down, barrel);
 
@@ -120,20 +163,16 @@ internal sealed unsafe class SyntheticPointer : IDisposable
 
     private void Inject(POINT at, uint flags, bool barrel = false)
     {
-        var info = new TypeInfo { Type = _type };
-        var pointer = new POINTER_INFO { Type = _type, Flags = flags, At = at };
-        if (_type == PT_TOUCH)
-        {
-            info.Touch = new TouchInfo
-            {
-                Pointer = pointer,
-                Mask = 1,
-                Contact = new RECT { Left = at.X - 2, Top = at.Y - 2, Right = at.X + 2, Bottom = at.Y + 2 },
-            };
-        }
+        TypeInfo info;
+        if (_type == PT_TOUCH) info = Touching(at, flags);
         else
         {
-            info.Pen = new POINTER_PEN_INFO { Pointer = pointer, Flags = barrel ? Barrel : 0 };
+            info = new TypeInfo { Type = _type };
+            info.Pen = new POINTER_PEN_INFO
+            {
+                Pointer = new POINTER_INFO { Type = _type, Flags = flags, At = at },
+                Flags = barrel ? Barrel : 0,
+            };
             if (Reads is { } reads)
             {
                 info.Pen.Mask = PEN_MASK_PRESSURE | PEN_MASK_TILT_X | PEN_MASK_TILT_Y | PEN_MASK_ROTATION;

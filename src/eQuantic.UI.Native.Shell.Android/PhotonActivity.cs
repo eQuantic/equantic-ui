@@ -825,58 +825,72 @@ public class PhotonActivity : Activity, ISurfaceHolderCallback, Choreographer.IF
 
     // ---- Touches --------------------------------------------------------------------------------
 
-    // ONE finger owns the interaction. A second landing mid-gesture would jump the pointer between
-    // two positions the host cannot tell apart, and a drag that teleports is worse than a second
-    // finger that does nothing.
+    // Every finger is a pointer of its own, by the id Android gives it from its down to its lift (#3223): the host
+    // follows them apart. The first down starts the gesture and the last up ends it, and the fingers between come and go
+    // by ActionIndex. A move is of all of them at once.
     public override bool OnTouchEvent(MotionEvent? e)
     {
         if (_host is null || e is null) return false;
         var scale = Resources!.DisplayMetrics!.Density;
-        var x = e.GetX() / scale;
-        var y = e.GetY() / scale;
 
         switch (e.ActionMasked)
         {
-            case MotionEventActions.Down:
-                _kind = KindOf(e.GetToolType(0));
+            case MotionEventActions.Down or MotionEventActions.PointerDown:
+            {
+                var (index, x, y, kind) = At(e, e.ActionIndex, scale);
                 // A mouse's secondary button asks for the menu of what it lands on (#1531), and the rest of its
                 // gesture is the menu's, not a press's.
-                if (_kind == PointerKind.Mouse && (e.ButtonState & MotionEventButtonState.Secondary) != 0)
+                if (kind == PointerKind.Mouse && (e.ButtonState & MotionEventButtonState.Secondary) != 0)
                 {
                     _secondaryHeld = true;
-                    _host.ContextRequest(x, y, _kind);
+                    _host.ContextRequest(x, y, kind, pointer: PointerOf(e, index));
                     return true;
                 }
-                _host.PressDown(x, y, kind: _kind);
+                _host.PressDown(x, y, kind: kind, pointer: PointerOf(e, index));
                 return true;
+            }
             case MotionEventActions.Move when _secondaryHeld:
                 return true;
             case MotionEventActions.Up or MotionEventActions.Cancel when _secondaryHeld:
                 _secondaryHeld = false;
                 return true;
             case MotionEventActions.Move:
-                _host.PointerMove(x, y, _kind);
+                for (var i = 0; i < e.PointerCount; i++)
+                {
+                    var (index, x, y, kind) = At(e, i, scale);
+                    _host.PointerMove(x, y, kind, pointer: PointerOf(e, index));
+                }
                 return true;
-            case MotionEventActions.Up:
-                _host.PressUp(x, y, _kind);
+            case MotionEventActions.Up or MotionEventActions.PointerUp:
+            {
+                var (index, x, y, kind) = At(e, e.ActionIndex, scale);
+                _host.PressUp(x, y, kind, pointer: PointerOf(e, index));
                 // A tap that leaves something being edited brings back a keyboard the person put
                 // away: back hides the keyboard and leaves the field being edited, as Android's own
                 // fields do, and tapping the field again is how they get it back.
                 if (_host.HasTextFocus && _input?.Target is TextInputTarget.Text or TextInputTarget.Keys)
                     ShowKeyboard();
                 return true;
+            }
             // The system took the gesture away — a scroll view claimed it, a call arrived. Nothing
             // was decided, so nothing is reported and every surface returns to the caller's rest.
             case MotionEventActions.Cancel:
-                _host.PointerCancel(_kind);
+                for (var i = 0; i < e.PointerCount; i++)
+                    _host.PointerCancel(KindOf(e.GetToolType(i)), pointer: PointerOf(e, i));
                 return true;
             default:
                 return base.OnTouchEvent(e);
         }
     }
 
-    /// <summary>What the gesture in flight is, read from its tool when it lands and kept until it ends.</summary>
-    private PointerKind _kind = PointerKind.Touch;
+    /// <summary>The finger at <paramref name="index"/> of the event: where it is, in dp, and what it is.</summary>
+    private static (int Index, float X, float Y, PointerKind Kind) At(MotionEvent e, int index, float scale) =>
+        (index, e.GetX(index) / scale, e.GetY(index) / scale, KindOf(e.GetToolType(index)));
+
+    /// <summary>The pointer the host knows a finger by. Android counts them from zero, and 1 is the host's name for a
+    /// mouse.</summary>
+    private static int PointerOf(MotionEvent e, int index) =>
+        KindOf(e.GetToolType(index)) == PointerKind.Mouse ? 1 : e.GetPointerId(index) + 2;
 
     /// <summary>A mouse's secondary button is down: the gesture asked for a menu, and its moves and release are
     /// the menu's (#1531).</summary>
