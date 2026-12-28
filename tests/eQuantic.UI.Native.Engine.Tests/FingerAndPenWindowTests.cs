@@ -229,4 +229,44 @@ public class FingerAndPenWindowTests
             Thread.Sleep(20);
         }
     }, WindowChrome.Unified);
+
+    /// <summary>A stroke pressed harder and leaned further as it goes (#1669): each event carries what the pen read
+    /// there. A device that says less is <see cref="FingerAndPenTests"/>': Windows gives a synthetic pen every part, as
+    /// 0 where nothing was injected.</summary>
+    [PointerDrivenWindowsFact]
+    public void APensStroke_CarriesItsPressureItsLeanAndItsTurn() => Over((page, window) =>
+    {
+        using var pen = SyntheticPointer.Pen();
+        POINT At(int step) => window.OnScreen(40 + step * 10, 100);
+
+        pen.Reads = (0, 0, 0, 0);
+        pen.HoverAt(At(0));
+        Thread.Sleep(Settle);
+        page.Take();
+        for (var step = 1; step <= 8; step++)
+        {
+            pen.Reads = ((uint)step * 128, step * 5, 0, (uint)step * 40);
+            if (step == 1) pen.PressAt(At(step));
+            else pen.MoveTo(At(step));
+            Thread.Sleep(30);
+        }
+        pen.LiftAt(At(8));
+        Thread.Sleep(Settle);
+
+        var stroke = page.Take().Heard;
+        var pressed = stroke.Where(e => e.Phase is PointerPhase.Down or PointerPhase.Move).ToArray();
+        pressed.Should().HaveCountGreaterThanOrEqualTo(8);
+        foreach (var e in pressed)
+        {
+            var step = (int)MathF.Round((e.Position.X - 40) / 10);
+            var where = $"at step {step}, {e.Phase}";
+            e.Stylus.Pressure!.Value.Should().BeApproximately(step / 8f, 0.01f, where);
+            e.Stylus.Tilt!.Value.Should().BeApproximately(step * 5 * MathF.PI / 180, 0.02f, where);
+            e.Stylus.Azimuth!.Value.Should().BeApproximately(0, 0.02f, where);
+            e.Stylus.Twist!.Value.Should().BeApproximately(step * 40 * MathF.PI / 180, 0.02f, where);
+        }
+        pressed.Select(e => (int)MathF.Round((e.Position.X - 40) / 10)).Distinct().Should().Equal(1, 2, 3, 4, 5, 6, 7, 8);
+        stroke[^1].Phase.Should().Be(PointerPhase.Up);
+        (stroke[^1].Stylus.Pressure ?? 0).Should().Be(0, "it no longer touches");
+    });
 }

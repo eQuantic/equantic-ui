@@ -42,9 +42,10 @@ public sealed partial class PhotonHost
         if (kind != PointerKind.Touch && _listening is null && (buttons != PointerButtons.Primary || answered))
         {
             var time = PointerTime(timeMs);
-            HearDown(point, kind, buttons, modifiers, time);
+            // A shell asks for it once the click is over, with nothing pressed any more: no reading of a pen (#1669).
+            HearDown(point, kind, buttons, modifiers, time, default);
             // One click: the up holds the keys its down held, at the time its down was seen.
-            HearUp(point, modifiers, time);
+            HearUp(point, modifiers, time, default);
             // The recognizers under it are offered the click as every pointer, each by what it allows (#1563).
             if (!pressHeld) OfferClick(point, kind, buttons, modifiers, time);
         }

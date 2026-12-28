@@ -108,6 +108,16 @@ internal static unsafe partial class Win32
     public const uint PT_TOUCH = 2;
     public const uint PT_PEN = 3;
 
+    /// <summary>What a <see cref="POINTER_PEN_INFO"/> holds, by its mask: a part whose bit is clear is one the device
+    /// does not say.</summary>
+    public const uint PEN_MASK_PRESSURE = 0x1;
+    public const uint PEN_MASK_ROTATION = 0x2;
+    public const uint PEN_MASK_TILT_X = 0x4;
+    public const uint PEN_MASK_TILT_Y = 0x8;
+
+    /// <summary>The pressure of a pen pressed as hard as it tells, whatever its device counts to.</summary>
+    public const float PenPressureMost = 1024;
+
     public const nuint SC_MINIMIZE = 0xF020;
     public const nuint SC_MAXIMIZE = 0xF030;
     public const nuint SC_CLOSE = 0xF060;
@@ -229,6 +239,43 @@ internal static unsafe partial class Win32
     {
         public int X;
         public int Y;
+    }
+
+    /// <summary>What every pointer says, whatever its device.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    public struct POINTER_INFO
+    {
+        public uint Type;
+        public uint Id;
+        public uint Frame;
+        public uint Flags;
+        public IntPtr Device;
+        public IntPtr Target;
+        public POINT At;
+        public POINT AtHimetric;
+        public POINT AtRaw;
+        public POINT AtHimetricRaw;
+        public uint Time;
+        public uint History;
+        public int Data;
+        public uint Keys;
+        public ulong Performance;
+        public int Button;
+    }
+
+    /// <summary>What a pen says of itself: its pressure from 0 to 1024, its turn about itself clockwise from 0 to 359
+    /// degrees, and its lean to the right and toward the person, each from -90 to 90 degrees. <see cref="Mask"/> says
+    /// which of them the device gives.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    public struct POINTER_PEN_INFO
+    {
+        public POINTER_INFO Pointer;
+        public uint Flags;
+        public uint Mask;
+        public uint Pressure;
+        public uint Rotation;
+        public int TiltX;
+        public int TiltY;
     }
 
     [StructLayout(LayoutKind.Sequential)]
@@ -577,6 +624,12 @@ internal static unsafe partial class Win32
     [LibraryImport(User32)]
     [return: MarshalAs(UnmanagedType.Bool)]
     public static partial bool GetPointerType(uint id, out uint type);
+
+    /// <summary>What the pen <paramref name="id"/> reads at the message being handled. False for a pointer that is no
+    /// pen, or one Windows no longer knows.</summary>
+    [LibraryImport(User32)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool GetPointerPenInfo(uint id, out POINTER_PEN_INFO pen);
 
     [LibraryImport(User32)]
     [return: MarshalAs(UnmanagedType.Bool)]

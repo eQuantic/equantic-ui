@@ -876,8 +876,10 @@ public sealed unsafe class PhotonWindow : PointerHold.ISystem
                 var at = new POINT { X = LoWord(lParam), Y = HiWord(lParam) };
                 ScreenToClient(hwnd, &at);
                 var (x, y) = (at.X, at.Y);
-                var contact = new FingerAndPen.Contact((uint)LoWord(wParam), kind, (uint)(wParam >> 16) & 0xFFFF,
-                    x / _scale, y / _scale, WindowsKeys.Modifiers());
+                var id = (uint)LoWord(wParam);
+                var contact = new FingerAndPen.Contact(id, kind, (uint)(wParam >> 16) & 0xFFFF, x / _scale, y / _scale,
+                    WindowsKeys.Modifiers(),
+                    kind == PointerKind.Stylus && GetPointerPenInfo(id, out var pen) ? FingerAndPen.ReadingOf(pen) : default);
                 switch (message)
                 {
                     // A fingertip lands less exactly than a mouse: two taps are one double tap within a press's slop.

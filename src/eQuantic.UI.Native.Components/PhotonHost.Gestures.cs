@@ -78,7 +78,7 @@ public sealed partial class PhotonHost
     /// whether a recognizer joined.
     /// </summary>
     private bool OpenArena(Point point, PointerKind kind, PointerButtons buttons, KeyModifiers modifiers, double timeMs,
-        bool recognizersOnly)
+        StylusReading stylus, bool recognizersOnly)
     {
         _gestures.Clear();
         _builtInWins = false;
@@ -94,7 +94,7 @@ public sealed partial class PhotonHost
         var members = new List<IGestureArenaMember>(order.Count);
         foreach (var (_, member) in order) members.Add(member);
         var down = new PointerEvent(PointerPhase.Down, point, Point.Zero, kind, buttons, modifiers, TheOnePointer,
-            Point.Zero, timeMs);
+            Point.Zero, timeMs, stylus);
         _routedAt = point;
         var entries = _router.Down(down, members, InBoxOf(down));
 
@@ -206,9 +206,10 @@ public sealed partial class PhotonHost
     /// <summary>A move, an up or a cancel of the pointer reaches the recognizers tracking it, before the host's own
     /// gestures hear it: an up then sweeps the arena, and a cancel takes the pointer from every member.</summary>
     private void Route(PointerPhase phase, Point point, Point delta, PointerKind kind, PointerButtons buttons,
-        KeyModifiers modifiers, double timeMs)
+        KeyModifiers modifiers, double timeMs, StylusReading stylus)
     {
-        var ev = new PointerEvent(phase, point, delta, kind, buttons, modifiers, TheOnePointer, Point.Zero, timeMs);
+        var ev = new PointerEvent(phase, point, delta, kind, buttons, modifiers, TheOnePointer, Point.Zero, timeMs,
+            stylus);
         _routedAt = point;
         _cancelling = phase == PointerPhase.Cancel;
         try
@@ -293,7 +294,7 @@ public sealed partial class PhotonHost
     /// </summary>
     private void OfferClick(Point point, PointerKind kind, PointerButtons buttons, KeyModifiers modifiers, double timeMs)
     {
-        OpenArena(point, kind, buttons, modifiers, timeMs, recognizersOnly: true);
-        Route(PointerPhase.Up, point, Point.Zero, kind, PointerButtons.None, modifiers, timeMs);
+        OpenArena(point, kind, buttons, modifiers, timeMs, default, recognizersOnly: true);
+        Route(PointerPhase.Up, point, Point.Zero, kind, PointerButtons.None, modifiers, timeMs, default);
     }
 }
