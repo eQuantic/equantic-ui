@@ -135,13 +135,13 @@ public class AutofillSessionTests
         var fields = session.Fields();
 
         session.Fill(fields[0].Id, "ada").Should().BeTrue();
-        session.Fill(fields[1].Id, "s3cret\n").Should().BeTrue();
+        session.Fill(fields[1].Id, "two\nlines").Should().BeTrue();
         Frame(host);
 
         form.User.Should().Be("ada");
-        form.Password.Should().Be("s3cret", "a single line holds no line break");
+        form.Password.Should().Be("two lines", "a line break is a space in a single line, as a paste makes it");
         host.EditingValue.Should().Be(TextEditingValue.Collapsed("ada", 3));
-        session.Fields().Take(2).Select(f => f.Text).Should().Equal("ada", "s3cret");
+        session.Fields().Take(2).Select(f => f.Text).Should().Equal("ada", "two lines");
     }
 
     [Fact]
