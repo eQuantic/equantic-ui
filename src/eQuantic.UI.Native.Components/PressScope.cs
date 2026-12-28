@@ -29,8 +29,8 @@ internal sealed class PressScope(FrameInput frame)
     public Rect Window => frame.Window;
     public bool ReportsInView => frame.ReportsInView;
 
-    /// <summary>True when this node is the pressed control: by its position when the host tracks one
-    /// (the tree may have been rebuilt since), by reference otherwise.</summary>
+    /// <summary>True when a pointer holds this node pressed: by its position, since the tree may have been rebuilt
+    /// since.</summary>
     public bool IsPressed(LayoutNode node)
     {
         if (frame.PressedAt is not { } held || node.Element is not { } at) return false;

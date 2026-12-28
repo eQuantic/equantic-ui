@@ -42,7 +42,7 @@ public sealed partial class PhotonHost
             if (press.Id == pointer) return Follow(press);
         // A pen out of range or a finger that lifted says nothing more: only what is still down, and the mouse, is kept.
         for (var i = _presses.Count - 1; i >= 0; i--)
-            if (!_presses[i].Held) LetGo(_presses[i]);
+            if (!_presses[i].Held && !ReferenceEquals(_presses[i], _mouse)) LetGo(_presses[i]);
         var made = new PointerPress(pointer);
         _presses.Add(made);
         return Follow(made);
@@ -79,7 +79,8 @@ public sealed partial class PhotonHost
         NeedsRender = true;
     }
 
-    /// <summary>The controls held pressed now, one for each pointer that holds one, in the order they were pressed.</summary>
+    /// <summary>The controls held pressed now, one for each pointer that holds one: the mouse's first, and the others' in the
+    /// order they came.</summary>
     public IReadOnlyList<Pressable> Pressed
     {
         get

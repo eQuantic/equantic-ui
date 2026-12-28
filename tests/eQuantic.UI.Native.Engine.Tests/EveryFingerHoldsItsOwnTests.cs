@@ -403,6 +403,22 @@ public class EveryFingerHoldsItsOwnTests
         sheet.Selecting.Should().BeFalse("nothing edits the sheet any more, so its drag can hear no up");
     }
 
+    /// <summary>The hover a mouse left behind goes as a finger lifts, the canvas's with the rest of it: a finger that lands
+    /// beside them says nothing of where the mouse is.</summary>
+    [Fact]
+    public void AFingerThatLands_LeavesTheMouseOverItsCanvas_UntilItLifts()
+    {
+        var pad = new Canvas(_ => { }) { Width = 200, Height = 200, OnPointerLeave = () => _said.Add("left the canvas") };
+        var host = Open(new Row { new Hoverable(pad, over => _said.Add(over ? "over" : "out")), Key("beside") });
+        host.PointerMove(50, 100);
+
+        Down(host, 12, 240, 100);
+        _said.Should().Equal("over");
+
+        Up(host, 12, 240, 100);
+        _said.Should().BeEquivalentTo("over", "beside", "left the canvas", "out");
+    }
+
     /// <summary>What a finger or a pen that leaves was over is its own: a mouse held on a canvas and over a control keeps
     /// both.</summary>
     [Theory]

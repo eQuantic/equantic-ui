@@ -46,6 +46,10 @@ internal sealed class FingerAndPen
     /// presses nothing, as a mouse's right button does. A pen's does when it went down with its barrel button held.</summary>
     private readonly Dictionary<uint, (PointerKind Kind, bool AsksForMenu)> _down = [];
 
+    /// <summary>The pointer the host knows a contact by: 1 is its name for the mouse, and nothing says Windows gives it to no
+    /// finger.</summary>
+    private static int PointerOf(uint id) => (int)id + 1;
+
     /// <summary>Whether a finger or a pen touches the window now.</summary>
     public bool Touching => _down.Count > 0;
 
@@ -79,7 +83,7 @@ internal sealed class FingerAndPen
         _down[contact.Id] = (contact.Kind, asksForMenu);
         if (!asksForMenu)
             host.PressDown(contact.X, contact.Y, alone ? clickCount() : 1, contact.Modifiers, contact.Kind,
-                stylus: contact.Stylus, pointer: (int)contact.Id);
+                stylus: contact.Stylus, pointer: PointerOf(contact.Id));
     }
 
     /// <summary>A pointer moved: its press follows it, and a pen over the surface hovers. A finger is never over the
@@ -90,7 +94,7 @@ internal sealed class FingerAndPen
         var hovers = !_down.ContainsKey(contact.Id) && contact.Kind == PointerKind.Stylus && (contact.Flags & InContact) == 0;
         if (follows || hovers)
             host.PointerMove(contact.X, contact.Y, contact.Kind, contact.Modifiers, stylus: contact.Stylus,
-                pointer: (int)contact.Id);
+                pointer: PointerOf(contact.Id));
     }
 
     /// <summary>A pointer left the surface: its press ends there, its menu is asked for there, or, when Windows took it
@@ -104,21 +108,22 @@ internal sealed class FingerAndPen
         }
         if (!_down.Remove(contact.Id, out var held)) return;
         if (held.AsksForMenu)
-            host.ContextRequest(contact.X, contact.Y, contact.Kind, modifiers: contact.Modifiers, pointer: (int)contact.Id);
-        else host.PressUp(contact.X, contact.Y, contact.Kind, stylus: contact.Stylus, pointer: (int)contact.Id);
+            host.ContextRequest(contact.X, contact.Y, contact.Kind, modifiers: contact.Modifiers,
+                pointer: PointerOf(contact.Id));
+        else host.PressUp(contact.X, contact.Y, contact.Kind, stylus: contact.Stylus, pointer: PointerOf(contact.Id));
     }
 
     /// <summary>A pointer went out of the digitizer's range, or off the window: a pen's hover ends. A finger left none, and
     /// one that touches is still followed.</summary>
     public void Leave(PhotonHost host, in Contact contact)
     {
-        if (contact.Kind == PointerKind.Stylus && !_down.ContainsKey(contact.Id)) host.PointerLeave((int)contact.Id);
+        if (contact.Kind == PointerKind.Stylus && !_down.ContainsKey(contact.Id)) host.PointerLeave(PointerOf(contact.Id));
     }
 
     /// <summary>Another window took the pointer <paramref name="id"/>, or the system did: its press is a cancel.</summary>
     public void Taken(PhotonHost host, uint id)
     {
-        if (_down.Remove(id, out var held) && !held.AsksForMenu) host.PointerCancel(held.Kind, pointer: (int)id);
+        if (_down.Remove(id, out var held) && !held.AsksForMenu) host.PointerCancel(held.Kind, pointer: PointerOf(id));
     }
 
     /// <summary>The system ended the mode the window was in: every press is a cancel.</summary>

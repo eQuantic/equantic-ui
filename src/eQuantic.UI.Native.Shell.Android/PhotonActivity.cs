@@ -849,9 +849,11 @@ public class PhotonActivity : Activity, ISurfaceHolderCallback, Choreographer.IF
                 _host.PressDown(x, y, kind: kind, pointer: PointerOf(e, index));
                 return true;
             }
-            case MotionEventActions.Move when _secondaryHeld:
+            // A finger beside it is a gesture of its own, whose lift the host waits for.
+            case MotionEventActions.Move when _secondaryHeld && KindOf(e.GetToolType(0)) == PointerKind.Mouse:
                 return true;
-            case MotionEventActions.Up or MotionEventActions.Cancel when _secondaryHeld:
+            case MotionEventActions.Up or MotionEventActions.Cancel
+                when _secondaryHeld && KindOf(e.GetToolType(0)) == PointerKind.Mouse:
                 _secondaryHeld = false;
                 return true;
             case MotionEventActions.Move:
