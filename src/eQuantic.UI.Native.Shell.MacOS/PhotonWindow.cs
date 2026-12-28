@@ -42,7 +42,9 @@ public sealed partial class PhotonWindow : MacPointerHold.ISystem
     private const ulong EventTypeLeftMouseDragged = 6;
     private const ulong EventTypeMouseExited = 9;
     private const ulong EventTypeFlagsChanged = 12;
-    private const ulong EventTypeScrollWheel = 22;
+
+    /// <summary>Two fingers on the trackpad, and the wheel (#1662).</summary>
+    private readonly MacTrackpad _trackpad = new();
 
     // NSTrackingArea options — the crossing events, live while the window is key, with AppKit
     // keeping the rect glued to the view's visible rect so resizes need no re-install.
@@ -557,7 +559,7 @@ public sealed partial class PhotonWindow : MacPointerHold.ISystem
             case EventTypeMouseMoved:
             case EventTypeLeftMouseDragged:
             case EventTypeMouseExited:
-            case EventTypeScrollWheel:
+            case MacTrackpad.EventTypeScrollWheel or MacTrackpad.EventTypeMagnify or MacTrackpad.EventTypeRotate:
                 break;
             case EventTypeFlagsChanged:
                 // A modifier pressed or released with the pointer at rest: the code under it hears so (#1084).
@@ -638,12 +640,9 @@ public sealed partial class PhotonWindow : MacPointerHold.ISystem
                 _pointerAt = (x, y);
                 Cursors.Apply(_cursorShown = host.CursorAt(x, y));
                 break;
-            case EventTypeScrollWheel:
-            {
-                var (across, down, stepped) = MacWheel.Read(e);
-                host.ScrollBy(x, y, across, down, stepped, timeMs: timeMs);
+            case MacTrackpad.EventTypeScrollWheel or MacTrackpad.EventTypeMagnify or MacTrackpad.EventTypeRotate:
+                _trackpad.Read(e, host, x, y, MacKeys.ModifiersOf(SendULong(e, Sel("modifierFlags"))), timeMs);
                 break;
-            }
         }
     }
 }

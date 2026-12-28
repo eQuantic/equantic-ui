@@ -232,8 +232,8 @@ box of its own.**
 focused while the focused stop is inside it and inside no `Control` nested in it, pressed while the pointer that
 is held went down inside it and inside no `Control` nested in it. Each `Control` registers a hover region, under
 what it holds, and as a press goes down the host keeps the position of the innermost one covering the point, which
-a press on a part that is no pressable needs; one position is enough, since no other control is pressed. The focus
-is read by walking down from the control's position to the focused stop or the entry under edit, past no nested
+a press on a part that is no pressable needs. Each pointer keeps its own, since each finger holds its own control
+(#3223), and the frame reads them in the list of held positions it draws pressables pressed from. The focus is read by walking down from the control's position to the focused stop or the entry under edit, past no nested
 `Control`. A state change draws the frame again, as today, and nothing is added per frame.
 
 ### D9. An email
@@ -268,9 +268,7 @@ are `brandWeb`'s own entries, which the theme is built from.
 - `eQuantic.UI.Primitives`: `Control` (`NodeKind` "control"), `IVisualNodeVisitor<…>.Visit(Control, …)`,
   `ButtonTheme.Icon`. `eQuantic.UI.Components`: the `Control` factory. `eQuantic.UI.Material`: its buttons' icon.
   `eQuantic.UI.Primitives` also gains `PartStyle.StatesNothing`. `eQuantic.UI.Native.Framework` (experimental):
-  `ControlStates`' members for the node and for a held pointer, `HeldControlAt` among them.
-  `eQuantic.UI.Native.Components` (experimental): `PhotonRealizer.Realize` gains `heldControlAt`, so the shape
-  without it is removed, the one public signature that goes.
+  `ControlStates`' members for the node and for a held pointer. No public signature goes.
   The runtime: the node's twin, its lowering, the three families in `shared/style-atomizer.ts`.
 - The developer surface outside C#: nothing.
 - What an app meets: a box inside a DISABLED `Pressable` no longer applies its own `Hover`. A realizer of an
