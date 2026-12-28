@@ -60,12 +60,15 @@ public class ControlStates
     /// </summary>
     public bool InScrolledHeader { get; set; }
 
-    /// <summary>True when this node is the pressed control: by its position when the host tracks one (the tree may have been
-    /// rebuilt since), by reference otherwise.</summary>
-    public bool IsPressed(Element? at, VisualNode node) =>
-        Frame.PressedAt is not null
-            ? ReferenceEquals(at, Frame.PressedAt)
-            : Frame.Pressed is not null && ReferenceEquals(node, Frame.Pressed);
+    /// <summary>True when a pointer holds the control at this position pressed: by its position, since the tree may have been
+    /// rebuilt since.</summary>
+    public bool IsPressed(Element? at)
+    {
+        if (at is null || Frame.PressedAt is not { } held) return false;
+        for (var i = 0; i < held.Count; i++)
+            if (ReferenceEquals(held[i], at)) return true;
+        return false;
+    }
 
     /// <summary>True when this node is the focused control: by its position's id when the host tracks one, by reference
     /// otherwise.</summary>
@@ -110,7 +113,7 @@ public class ControlStates
         if (disabled || InControl) Simulated = SimulatedState.None;
         InControl = true;
         InDisabledControl = disabled;
-        InPressedControl = !disabled && (node is Control ? at is not null && ReferenceEquals(at, Frame.HeldControlAt) : IsPressed(at, node));
+        InPressedControl = !disabled && IsPressed(at);
         InFocusedControl = !disabled && (node is Control ? at is not null && HoldsFocus(at) : IsFocused(at, node));
         // The hover is the control's too (#614): its own place in the host's hover chain.
         ControlHovered = !disabled && IsHovered(at, node);

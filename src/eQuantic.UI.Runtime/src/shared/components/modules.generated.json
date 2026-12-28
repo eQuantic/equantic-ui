@@ -377,7 +377,6 @@
     "MaskFormatter": "eQuantic.UI.Masking",
     "MaskHistory": "eQuantic.UI.Masking",
     "MaskedText": "eQuantic.UI.Masking",
-    "Measured": "measured-node",
     "Menu": "Menu",
     "MenuItem": "MenuItem",
     "MenuPanel$build": "MenuPanel",
@@ -440,6 +439,7 @@
     "Overlay": "overlay-nodes",
     "PageIndicator": "PageIndicator",
     "Pagination": "Pagination",
+    "PanZoomReading": "PanZoomReading",
     "PanelPlacement$across": "PanelPlacement",
     "PanelPlacement$down": "PanelPlacement",
     "PanelPlacement$edges": "PanelPlacement",
@@ -531,7 +531,6 @@
     "SliverAppBar": "SliverAppBar",
     "SliverConstraints": "SliverConstraints",
     "SliverContext": "SliverContext",
-    "SliverExtents": "SliverExtents",
     "SliverGeometry": "SliverGeometry",
     "SliverGrid": "SliverGrid",
     "SliverGridDelegate": "SliverGridDelegate",
@@ -543,7 +542,6 @@
     "SliverMainAxisGroup": "SliverMainAxisGroup",
     "SliverPersistentHeader": "SliverPersistentHeader",
     "SliverSequence": "SliverSequence",
-    "SliverToBoxAdapter": "SliverToBoxAdapter",
     "SliverWindow": "SliverWindow",
     "SortPlacement$copyElevation": "SortPlacement",
     "SortPlacement$copyOpacity": "SortPlacement",
@@ -580,6 +578,7 @@
     "SpreadsheetsUI$statusBar": "StatusBar",
     "StatusBar": "StatusBar",
     "Stepper": "Stepper",
+    "StylusReading": "StylusReading",
     "SwiftLanguage": "eQuantic.UI.Code",
     "SwipeableRow": "SwipeableRow",
     "Switch": "Switch",
@@ -677,7 +676,6 @@
     "UI$liveRegion": "UI",
     "UI$loopMotion": "UI",
     "UI$markdown": "Markdown",
-    "UI$measured": "measured-node",
     "UI$menu": "Menu",
     "UI$mergeSemantics": "UI",
     "UI$mermaid": "Mermaid",
@@ -827,13 +825,6 @@
       "entry": "listener-node",
       "exports": [
         "Listener"
-      ]
-    },
-    {
-      "module": "shared/measured-node",
-      "entry": "measured-node",
-      "exports": [
-        "Measured"
       ]
     },
     {
