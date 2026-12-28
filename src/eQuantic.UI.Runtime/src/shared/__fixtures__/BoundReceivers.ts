@@ -10,6 +10,11 @@ export class BoundReceivers extends StatelessComponent {
     _seen: boolean = false;
     _level: number = 1;
 
+    constructor(props?: any) {
+        super();
+        if (props && typeof props === 'object') Object.assign(this, props);
+    }
+
     build(_context: BuildContext) {
         let average = $eq.linq.average(this.items(), undefined, 'int', false);
         let doubled = $eq.linq.average(this.items(), BoundReceivers.twice, 'int', false);
