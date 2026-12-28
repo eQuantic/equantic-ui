@@ -170,7 +170,7 @@ public class CodeInlayHintsViewTests : IDisposable
         var left = RunOf(root, "var").Bounds.X;
 
         // The brackets the caret stands by, each boxed, and a hint right after the first.
-        var boxes = All(root).Where(node => node.Source is Box { Style.BorderWidth: 1 }).OrderBy(node => node.Bounds.X).ToList();
+        var boxes = All(root).Where(node => node.Source is Box { Style.Border.Start.Width: 1 }).OrderBy(node => node.Bounds.X).ToList();
         boxes.Select(box => box.Bounds.X - left).Should().BeEquivalentTo([cells.StartOf(15) * cell, cells.StartOf(17) * cell],
             options => options.Using<float>(pair => pair.Subject.Should().BeApproximately(pair.Expectation, 0.01f)).WhenTypeIs<float>());
         boxes.Should().OnlyContain(box => MathF.Abs(box.Bounds.Width - cell) < 0.01f);
