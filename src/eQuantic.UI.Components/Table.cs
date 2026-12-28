@@ -102,10 +102,19 @@ public sealed class Table : StatelessComponent
                 MinHeight = slot?.RowMinHeight ?? 44,
                 Padding = padding,
                 Hover = new StyleDiff { Background = slot?.HoverFill ?? theme.SurfaceSubtle },
-            }, row));
+            }, Middle(row)));
             if (r < Rows.Count - 1) table.Add(new Divider());
         }
 
         return table;
+    }
+
+    /// <summary>A row's cells in the middle of the row's least height, which a grid as tall as its tallest cell does not
+    /// reach (#3108): one node for the row, and none for a cell.</summary>
+    private static VisualNode Middle(Grid cells)
+    {
+        var line = new Row(gap: 0) { Width = SizeValue.Fill, Height = SizeValue.Fill, Cross = CrossAlign.Center };
+        line.Add(cells);
+        return line;
     }
 }

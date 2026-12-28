@@ -24,7 +24,8 @@ internal sealed partial class WebLoweringVisitor
 
     private static readonly (HtmlElement? Element, bool KeepsWidth, bool KeepsHeight) Empty = (null, true, true);
 
-    /// <summary>A slot's own declarations, on the item and on each wrapper's element. The row is <c>minmax(0, 1fr)</c>, so it is
+    /// <summary>A slot's own declarations, on the item and on each wrapper's element, and on a box whose height is only bounded
+    /// (<see cref="LayOutAFillingChild"/>). The row is <c>minmax(0, 1fr)</c>, so it is
     /// the slot's height and not the content's where the content is taller. The column is <c>100%</c> and not <c>1fr</c>, which
     /// would tell the containers around it that its content can shrink to nothing, and squeeze a word in a table's cell.</summary>
     private static void MakeCell(HtmlStyle style)
