@@ -58,11 +58,12 @@ internal static class ServedCulture
     }
 
     /// <summary>The culture <paramref name="culture"/> is served as: .NET's own of its name when it took the account's
-    /// settings and the app wrote nothing over them, and itself otherwise.</summary>
+    /// settings and the app wrote nothing over them, and itself otherwise. A culture asked for with a sort order of its own
+    /// (<c>zh-CN_stroke</c>) says so in its <see cref="CompareInfo"/> alone, whose name is the culture's everywhere else.</summary>
     internal static CultureInfo Of(CultureInfo culture) =>
         culture.UseUserOverride
             ? Served.GetValue(culture, static taken =>
-                SameData(taken, new CultureInfo(taken.Name)) ? CultureInfo.GetCultureInfo(taken.Name) : taken)
+                SameData(taken, new CultureInfo(taken.CompareInfo.Name)) ? CultureInfo.GetCultureInfo(taken.CompareInfo.Name) : taken)
             : culture;
 
     private static bool SameData(CultureInfo one, CultureInfo other) =>
@@ -77,13 +78,13 @@ internal static class ServedCulture
         SameData(one, other, typeof(DateTimeFormatInfo).GetProperties(BindingFlags.Public | BindingFlags.Instance));
 
     /// <summary>Whether two format objects hold the same data, property by property, whatever .NET adds to them. Being
-    /// read-only is no data, and a calendar is its kind.</summary>
+    /// read-only is no data, and a calendar is its kind and the year its two-digit years turn at.</summary>
     private static bool SameData(object one, object other, PropertyInfo[] properties) => properties
         .Where(property => property.Name != nameof(NumberFormatInfo.IsReadOnly))
         .All(property => (property.GetValue(one), property.GetValue(other)) switch
         {
             (Array a, Array b) => a.Cast<object?>().SequenceEqual(b.Cast<object?>()),
-            (Calendar a, Calendar b) => a.GetType() == b.GetType(),
+            (Calendar a, Calendar b) => a.GetType() == b.GetType() && a.TwoDigitYearMax == b.TwoDigitYearMax,
             var (a, b) => Equals(a, b),
         });
 }

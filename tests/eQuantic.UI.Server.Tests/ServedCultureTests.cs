@@ -125,11 +125,13 @@ public class ServedCultureTests
     [InlineData("the currency's symbol")]
     [InlineData("what is not a number")]
     [InlineData("a day's name")]
+    [InlineData("the year two digits turn at")]
     public async Task ACultureTheAppChanged_StaysAsTheAppWroteIt(string what)
     {
         var own = new CultureInfo(Account);
         if (what == "the currency's symbol") own.NumberFormat.CurrencySymbol = "XX";
         else if (what == "what is not a number") own.NumberFormat.NaNSymbol = "none";
+        else if (what == "the year two digits turn at") own.DateTimeFormat.Calendar.TwoDigitYearMax -= 20;
         else own.DateTimeFormat.DayNames = ["D0", "D1", "D2", "D3", "D4", "D5", "D6"];
         await using var app = await Start(options =>
         {
@@ -152,6 +154,24 @@ public class ServedCultureTests
         var differs = Web.CultureFormatBridge.SerializeJson(account)
             != Web.CultureFormatBridge.SerializeJson(CultureInfo.GetCultureInfo(Account));
         (await Page(app)).Written.Should().Be(differs, "a culture that is not .NET's own travels in the document");
+        using var switched = JsonDocument.Parse(await app.GetTestClient().GetStringAsync($"/_equantic/culture/{Account}.json"));
+        switched.RootElement.GetProperty("format").GetRawText().Should().Be(Web.CultureFormatBridge.SerializeJson(account),
+            "a page switched to the culture reads as one loaded in it");
+    }
+
+    /// <summary>A sort order asked for by the culture's name is the app's, and .NET ships it: Chinese by its strokes puts
+    /// one before three, which its default order, by their sound, does not.</summary>
+    [Fact]
+    public void ACultureWithASortOrderOfItsOwn_KeepsIt()
+    {
+        var asked = new CultureInfo("zh-CN_stroke");
+
+        var served = ServedCulture.Of(asked);
+
+        asked.Name.Should().Be("zh-CN", "the name alone does not say the order");
+        served.UseUserOverride.Should().BeFalse();
+        served.CompareInfo.Should().Be(asked.CompareInfo);
+        served.CompareInfo.Compare("\u4e09", "\u4e00").Should().Be(asked.CompareInfo.Compare("\u4e09", "\u4e00"));
     }
 
     [Fact]

@@ -521,7 +521,8 @@ public static class UIExtensions
         endpoints.MapGetAndHead("/_equantic/culture/{name}.json", async context =>
         {
             var name = (string?)context.GetRouteValue("name");
-            var document = string.IsNullOrEmpty(name) ? null : CultureBridge.FormatDocument(name);
+            var account = context.RequestServices.GetRequiredService<UIOptions>().ServerAccountFormats;
+            var document = string.IsNullOrEmpty(name) ? null : CultureBridge.FormatDocument(name, account);
             if (document is null)
             {
                 context.Response.StatusCode = 404;
