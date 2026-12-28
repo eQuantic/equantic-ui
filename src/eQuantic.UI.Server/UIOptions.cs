@@ -658,6 +658,25 @@ public class UIOptions
     private bool? _linkedShellStylesheet;
 
     /// <summary>
+    /// Whether a page, a Server Action, an upload and an event format numbers and dates with the regional settings of the
+    /// account the server runs under, when the request is in that account's culture (#2398). Off by default, and
+    /// <c>Eq:UI:ServerAccountFormats</c> in configuration: every server formats a culture as .NET ships it, whatever
+    /// account and system it runs on, and a page in it links the culture's data instead of carrying it, about 9 KB.
+    /// <para>
+    /// Only Windows has such settings. Turn it on for an app whose formats are set in the regional settings of its server's
+    /// account. An app that wants a format of its own states it on the culture it gives <c>UseRequestLocalization</c>, and
+    /// that is kept whatever this says.
+    /// </para>
+    /// </summary>
+    public bool ServerAccountFormats
+    {
+        get => _serverAccountFormats ?? _configured.ServerAccountFormats ?? false;
+        set => _serverAccountFormats = value;
+    }
+
+    private bool? _serverAccountFormats;
+
+    /// <summary>
     /// Whether every response says <c>x-powered-by: eQuantic.UI</c>: the name alone, with no version. On by default, and
     /// <c>Eq:UI:PoweredByHeader</c> in configuration, for the app whose hardening checklist flags any x-powered-by at all.
     /// Read when the app starts, so any <c>AddUI</c> call may set it.
