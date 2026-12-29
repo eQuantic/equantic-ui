@@ -1007,7 +1007,7 @@ describe('a page whose rows change by chance', () => {
         (child) => row(new Flexible(new Pressable(child as never, () => {}, 'share') as never)),
         (child) =>
           new Theme(
-            { ...photonTheme, textFamily: new FontFamily('Fraunces') } as AppTheme,
+            { ...photonTheme, textFamily: new FontFamily('Fraunces', []) } as AppTheme,
             child as never,
           ),
         (child) =>

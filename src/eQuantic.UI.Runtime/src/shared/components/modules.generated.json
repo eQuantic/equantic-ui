@@ -377,6 +377,7 @@
     "MaskFormatter": "eQuantic.UI.Masking",
     "MaskHistory": "eQuantic.UI.Masking",
     "MaskedText": "eQuantic.UI.Masking",
+    "Measured": "measured-node",
     "Memo": "Memo",
     "Menu": "Menu",
     "MenuItem": "MenuItem",
@@ -532,6 +533,7 @@
     "SliverAppBar": "SliverAppBar",
     "SliverConstraints": "SliverConstraints",
     "SliverContext": "SliverContext",
+    "SliverExtents": "SliverExtents",
     "SliverGeometry": "SliverGeometry",
     "SliverGrid": "SliverGrid",
     "SliverGridDelegate": "SliverGridDelegate",
@@ -543,6 +545,7 @@
     "SliverMainAxisGroup": "SliverMainAxisGroup",
     "SliverPersistentHeader": "SliverPersistentHeader",
     "SliverSequence": "SliverSequence",
+    "SliverToBoxAdapter": "SliverToBoxAdapter",
     "SliverWindow": "SliverWindow",
     "SortPlacement$copyElevation": "SortPlacement",
     "SortPlacement$copyOpacity": "SortPlacement",
@@ -677,6 +680,7 @@
     "UI$liveRegion": "UI",
     "UI$loopMotion": "UI",
     "UI$markdown": "Markdown",
+    "UI$measured": "measured-node",
     "UI$memo": "Memo",
     "UI$menu": "Menu",
     "UI$mergeSemantics": "UI",
@@ -827,6 +831,13 @@
       "entry": "listener-node",
       "exports": [
         "Listener"
+      ]
+    },
+    {
+      "module": "shared/measured-node",
+      "entry": "measured-node",
+      "exports": [
+        "Measured"
       ]
     },
     {
