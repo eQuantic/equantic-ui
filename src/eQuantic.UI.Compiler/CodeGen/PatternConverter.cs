@@ -593,6 +593,12 @@ public static class PatternConverter
         if (type?.OriginalDefinition.ToDisplayString() == "System.Collections.Generic.List<T>")
             return $"Array.isArray({access})";
 
+        // A LOOKUP is the array of its groups `ToLookup` makes, and nothing in it says so. A value whose type says it is a lookup of
+        // these types is one where it is an array: .NET has no other class for it, and one of the app's is no array.
+        if (type is INamedTypeSymbol { Name: "Lookup" } lookup && Strategies.Linq.LookupStrategy.IsLookup(lookup)
+            && lookup.AllInterfaces.Any(said => Strategies.Linq.LookupStrategy.IsLookup(said) && SymbolEqualityComparer.Default.Equals(said, input)))
+            return $"Array.isArray({access})";
+
         // Every value is an object, and one held as the type already is one unless it is null. With no model nothing says
         // what the type is, so the value is asked for alone.
         if (type is null or { SpecialType: SpecialType.System_Object } or { TypeKind: TypeKind.Dynamic or TypeKind.Error }

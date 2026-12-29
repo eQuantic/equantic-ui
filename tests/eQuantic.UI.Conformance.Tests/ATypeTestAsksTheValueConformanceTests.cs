@@ -60,6 +60,39 @@ public class ATypeTestAsksTheValueConformanceTests
     [InlineData("object?[] all = [null, 1, \"x\"]; return string.Join(\",\", all.Select(o => o is object));")]
     public void AValueHeldAsTheType_IsAskedForNullAlone(string program) => Same(program);
 
+    /// <summary>A lookup is the array of its groups in the browser, so only a value held as a lookup is known to be one: what
+    /// <c>ToLookup</c> made is .NET's class, and a class of the app's that answers as a lookup is not.</summary>
+    [SkippableTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ALookup_IsAskedOfAValueHeldAsOne(bool typeAnnotations)
+    {
+        Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
+        ModuleGraph.AssertSameAsDotNet(
+            """
+            using System.Collections;
+            using System.Collections.Generic;
+            using System.Linq;
+            public sealed class OneGroup : ILookup<string, int>
+            {
+                public int Count => 1;
+                public bool Contains(string key) => key == "a";
+                public IEnumerable<int> this[string key] => new[] { 1 };
+                public IEnumerator<IGrouping<string, int>> GetEnumerator() { yield break; }
+                IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+            }
+            public static class Held
+            {
+                public static ILookup<string, int> Made() => new[] { 1, 2 }.ToLookup(n => "k" + n);
+                public static ILookup<string, int> Own() => new OneGroup();
+                public static ILookup<string, int> None() => null;
+            }
+            """,
+            typeAnnotations,
+            ("is", "return (Held.Made() is Lookup<string, int>) + \"|\" + (Held.Own() is Lookup<string, int>) + \"|\" + (Held.None() is Lookup<string, int>);"),
+            ("as", "return ((Held.Made() as Lookup<string, int>)?.Count ?? -1) + \"|\" + ((Held.Own() as Lookup<string, int>)?.Count ?? -1);"));
+    }
+
     /// <summary>A component of the app's is a node, as a <c>Text</c> is, and nothing else is. In the runtime the two are classes that
     /// share no base.</summary>
     [SkippableTheory]
@@ -105,6 +138,8 @@ public class ATypeTestAsksTheValueConformanceTests
     [InlineData("object o = \"x\"; return o is KeyValuePair<string, int>;")]
     [InlineData("object o = \"x\"; return o is System.Threading.Tasks.Task;")]
     [InlineData("object o = \"x\"; return o is EventArgs;")]
+    [InlineData("object o = \"x\"; return o is Lookup<string, int>;")]
+    [InlineData("ILookup<string, int> made = new[] { 1 }.ToLookup(n => \"k\"); return made is Lookup<int, string>;")]
     [InlineData("object o = \"x\"; return new[] { o }.OfType<Uri>().Count();")]
     public void ATypeNoValueSaysItIs_IsRefused(string program)
     {

@@ -182,7 +182,8 @@ over any other value (an `object`, an `IEnumerable<object>` asked for `string[]`
 since no array in the browser says what it holds. A class of .NET's the
 browser holds as an object of the runtime's (every collection of `System.Collections.Generic` but a list, a `StringBuilder`, a
 `CancellationToken`, its source and its registration) SHALL be tested by the .NET type the value says it is, its type arguments
-left out, with no import of the class. `VisualNode` SHALL be tested as a node of the vocabulary or a component, which the runtime
+left out, with no import of the class. A `Lookup<TKey, TElement>` SHALL be tested as a JavaScript array where the value is held as the
+`ILookup<TKey, TElement>` it implements, since the browser holds a lookup as the array of its groups. `VisualNode` SHALL be tested as a node of the vocabulary or a component, which the runtime
 holds as classes that share no base, and any other class or struct of the vocabulary (a brush, a size, a style) by its class,
 unless the browser holds it as its data. A value already held as the type SHALL be tested for null alone. Any other type, one no
 value in the browser says it is (`Uri`, `Guid`, `Enum`, `Array`, a delegate, a tuple, a `Task`), SHALL be refused with EQ2004 at
@@ -234,6 +235,11 @@ carries no type arguments at run time, and SHALL never be answered as a null che
 
 - **WHEN** browser-side code asks `o is StringBuilder` and `o is Dictionary<string, int>` of an `object` holding `"x"`, and `o as StringBuilder` of one holding `1`
 - **THEN** the first two are false and the third null, as in .NET; each took any value that is not null
+
+#### Scenario: A lookup
+
+- **WHEN** browser-side code asks `made is Lookup<string, int>` of an `ILookup<string, int>` holding what `ToLookup` made, and of one holding a class of the app's
+- **THEN** the first is true and the second false, as in .NET; the same test of an `object` fails the build with EQ2004
 
 #### Scenario: Any node
 
