@@ -152,11 +152,9 @@ internal static class ExplicitImplementations
         && reached.Locations.Any(location => location.IsInSource)
         && !StaysOnTheServer(reached);
 
-    /// <summary>Whether a member is kept on the server, out of every twin: marked <c>[ServerOnly]</c> itself or
-    /// through what it overrides, the attribute bound or, in a compilation without its reference (the
-    /// playground's), by the name it is written with.</summary>
-    internal static bool StaysOnTheServer(ISymbol member) =>
-        member.IsHostOnly() || member.GetAttributes().Any(attribute => attribute.AttributeClass?.Name is "ServerOnly");
+    /// <summary>Whether a member is kept on the server, out of every twin: marked <c>[ServerOnly]</c> itself, or handed the
+    /// mark by what it overrides or implements.</summary>
+    internal static bool StaysOnTheServer(ISymbol member) => member.IsHostOnly();
 
     /// <summary>Whether <paramref name="reached"/> holds <paramref name="name"/> on its type's twin, beside an
     /// explicit implementation <paramref name="type"/> writes or not.</summary>
