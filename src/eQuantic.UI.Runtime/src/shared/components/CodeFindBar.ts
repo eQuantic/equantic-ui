@@ -47,7 +47,7 @@ export class CodeFindBar {
         let fieldWidth = narrow ? Math.max(CodeFindBar.leastFieldWidth, Math.min(CodeFindBar.fieldWidth, Math.fround(available - CodeFindBar.besideField))) : CodeFindBar.fieldWidth;
         let row = new Row(4, 'start', 'center', false, null, null, { cross: 'center' });
         if (!editor.readOnly) row.add(CodeFindBar.press(replacing ? 'chevronDown' : 'chevronRight', SdkStrings.toggleReplace, () => act(() => find.isReplacing = !replacing)));
-        row.add(new Shortcut(new Focus(new Box(new BoxStyle({ width: fieldWidth }), new TextEntry(find.search.text, (typed: string) => act(() => find.search = $eq.withPatch(find.search, { text: typed })), SdkStrings.find, SdkStrings.find, false, false, find.error, !(find.error == null), () => act(() => find.next()), null, 'text', null, 'bodyL', true, true)), field), new KeyChord('Enter', 1), () => act(() => find.previous()), true));
+        row.add(new Shortcut(new Focus(new Box(new BoxStyle({ width: fieldWidth }), new TextEntry(find.search.text, (typed: string) => act(() => find.search = $eq.withPatch(find.search, { text: typed })), SdkStrings.find, SdkStrings.find, false, false, find.error, !(find.error == null), () => act(() => find.next()), 'text', null, 'bodyL', true)), field, true), new KeyChord('Enter', 1), () => act(() => find.previous()), true));
         let choices = new Row(4, 'start', 'center', false, null, null, { cross: 'center' });
         choices.add(CodeFindBar.choice('Aa', SdkStrings.matchCase, find.search.matchCase, () => act(() => find.search = $eq.withPatch(find.search, { matchCase: !find.search.matchCase }))));
         choices.add(CodeFindBar.choice('ab', SdkStrings.wholeWord, find.search.wholeWord, () => act(() => find.search = $eq.withPatch(find.search, { wholeWord: !find.search.wholeWord }))));
@@ -93,7 +93,7 @@ export class CodeFindBar {
     static replacement(editor: CodeEditorController, fieldWidth: number, act: (action: () => void) => void) {
         let find = editor.find;
         let row = new Row(4, 'start', 'center', false, null, null, { cross: 'center' });
-        row.add(new Shortcut(new Box(new BoxStyle({ width: fieldWidth }), new TextEntry(find.replacement, (typed: string) => act(() => find.replacement = typed), SdkStrings.replace, SdkStrings.replace, false, false, null, false, () => act(() => find.replace()), null, 'text', null, 'bodyL')), new KeyChord('Enter', 4), () => act(() => find.replaceAll()), true, true, 'apple'));
+        row.add(new Shortcut(new Box(new BoxStyle({ width: fieldWidth }), new TextEntry(find.replacement, (typed: string) => act(() => find.replacement = typed), SdkStrings.replace, SdkStrings.replace, false, false, null, false, () => act(() => find.replace()), 'text', null, 'bodyL')), new KeyChord('Enter', 4), () => act(() => find.replaceAll()), true, true, 'apple'));
         row.add(new Button(VisualNode.fromString(SdkStrings.replace), 'ghost', 'small', () => act(() => find.replace())));
         row.add(new Button(VisualNode.fromString(SdkStrings.replaceAll), 'ghost', 'small', () => act(() => find.replaceAll())));
         return row;

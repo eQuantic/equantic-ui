@@ -796,7 +796,6 @@ public sealed class DisplayListBuilder
     public void Border(in RRect outer, in BorderEdge left, in BorderEdge top, in BorderEdge right, in BorderEdge bottom)
     {
         ReadOnlySpan<BorderEdge> edges = [left, top, right, bottom];
-        ReadOnlySpan<BorderSides> sides = [BorderSides.Start, BorderSides.Top, BorderSides.End, BorderSides.Bottom];
         var widths = new EdgeInsets(MathF.Max(0, left.Width), MathF.Max(0, top.Width),
             MathF.Max(0, right.Width), MathF.Max(0, bottom.Width));
         // The command each side is painted by: the first of the sides that share its colour and line, or none.
@@ -822,7 +821,7 @@ public sealed class DisplayListBuilder
             Span<byte> over = [0, 0, 0, 0];
             for (var side = 0; side < 4; side++)
             {
-                if (command[side] == first) painted |= sides[side];
+                if (command[side] == first) painted |= SideAt(side);
                 else if (command[side] > first) over[side] = edges[side].Color.A;
             }
 
@@ -841,6 +840,16 @@ public sealed class DisplayListBuilder
                 Clip = _clip,
             });
         }
+
+        // A switch and not a list of the four: reading a list of constants makes an object where the build is not optimized,
+        // one for every border of every frame.
+        static BorderSides SideAt(int side) => side switch
+        {
+            0 => BorderSides.Start,
+            1 => BorderSides.Top,
+            2 => BorderSides.End,
+            _ => BorderSides.Bottom,
+        };
     }
 
     /// <summary>

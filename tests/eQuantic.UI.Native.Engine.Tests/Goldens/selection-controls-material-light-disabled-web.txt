@@ -4,11 +4,11 @@
 <button disabled="" role="checkbox" aria-checked="false" aria-label="Unchecked" class="eq-press">
 <div class="eq-box eq-1iu691c eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-1avhl7d eq-1eviv88">
-<div class="eq-19zfii6 eq-1jjc6f6 eq-1pwthtl eq-1w1wt6p eq-akjizx eq-m92pvu eq-mc2xdp">
+<div class="eq-layer eq-19zfii6 eq-1jjc6f6 eq-1pwthtl eq-1w1wt6p eq-akjizx eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-15y68qx eq-16lrq8 eq-1rgfdq0 eq-bo3n4y eq-r2od8e">
 </div>
 </div>
-<div class="eq-13wfwnz eq-1p2uoqo eq-h94km eq-mfc69x">
+<div class="eq-layer eq-13wfwnz eq-1p2uoqo eq-h94km eq-mfc69x">
 <div class="eq-box eq-17a2pwz eq-1xrfuoj eq-bo3n4y eq-cl6mtg eq-kngwsg">
 </div>
 </div>
@@ -20,17 +20,17 @@
 <button disabled="" role="checkbox" aria-checked="true" aria-label="Checked" class="eq-press">
 <div class="eq-box eq-1iu691c eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-1avhl7d eq-1eviv88">
-<div class="eq-19zfii6 eq-1jjc6f6 eq-1pwthtl eq-1w1wt6p eq-akjizx eq-m92pvu eq-mc2xdp">
+<div class="eq-layer eq-19zfii6 eq-1jjc6f6 eq-1pwthtl eq-1w1wt6p eq-akjizx eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-15y68qx eq-16fxu4r eq-1rgfdq0 eq-bo3n4y eq-r2od8e">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<svg class="eq-15y68qx eq-16x7aca eq-r2od8e eq-sf1r8c" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-ink eq-15y68qx eq-16x7aca eq-r2od8e eq-sf1r8c" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z">
 </path>
 </svg>
 </div>
 </div>
 </div>
-<div class="eq-13wfwnz eq-1p2uoqo eq-h94km eq-mfc69x">
+<div class="eq-layer eq-13wfwnz eq-1p2uoqo eq-h94km eq-mfc69x">
 <div class="eq-box eq-17a2pwz eq-1xrfuoj eq-bo3n4y eq-cl6mtg eq-kngwsg">
 </div>
 </div>
@@ -42,17 +42,17 @@
 <button disabled="" role="checkbox" aria-checked="mixed" aria-label="Mixed" class="eq-press">
 <div class="eq-box eq-1iu691c eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-1avhl7d eq-1eviv88">
-<div class="eq-19zfii6 eq-1jjc6f6 eq-1pwthtl eq-1w1wt6p eq-akjizx eq-m92pvu eq-mc2xdp">
+<div class="eq-layer eq-19zfii6 eq-1jjc6f6 eq-1pwthtl eq-1w1wt6p eq-akjizx eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-15y68qx eq-16fxu4r eq-1rgfdq0 eq-bo3n4y eq-r2od8e">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<svg class="eq-15y68qx eq-16x7aca eq-r2od8e eq-sf1r8c" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-ink eq-15y68qx eq-16x7aca eq-r2od8e eq-sf1r8c" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="M19 13H5v-2h14z">
 </path>
 </svg>
 </div>
 </div>
 </div>
-<div class="eq-13wfwnz eq-1p2uoqo eq-h94km eq-mfc69x">
+<div class="eq-layer eq-13wfwnz eq-1p2uoqo eq-h94km eq-mfc69x">
 <div class="eq-box eq-17a2pwz eq-1xrfuoj eq-bo3n4y eq-cl6mtg eq-kngwsg">
 </div>
 </div>
@@ -64,11 +64,11 @@
 <button disabled="" role="checkbox" aria-checked="false" aria-label="Unchecked in error" class="eq-press">
 <div class="eq-box eq-1iu691c eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-1avhl7d eq-1eviv88">
-<div class="eq-19zfii6 eq-1jjc6f6 eq-1pwthtl eq-1w1wt6p eq-akjizx eq-m92pvu eq-mc2xdp">
+<div class="eq-layer eq-19zfii6 eq-1jjc6f6 eq-1pwthtl eq-1w1wt6p eq-akjizx eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-15y68qx eq-16lrq8 eq-1rgfdq0 eq-bo3n4y eq-r2od8e">
 </div>
 </div>
-<div class="eq-13wfwnz eq-1p2uoqo eq-h94km eq-mfc69x">
+<div class="eq-layer eq-13wfwnz eq-1p2uoqo eq-h94km eq-mfc69x">
 <div class="eq-box eq-17a2pwz eq-1xrfuoj eq-bo3n4y eq-cl6mtg eq-kngwsg">
 </div>
 </div>
@@ -80,17 +80,17 @@
 <button disabled="" role="checkbox" aria-checked="true" aria-label="Checked in error" class="eq-press">
 <div class="eq-box eq-1iu691c eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-1avhl7d eq-1eviv88">
-<div class="eq-19zfii6 eq-1jjc6f6 eq-1pwthtl eq-1w1wt6p eq-akjizx eq-m92pvu eq-mc2xdp">
+<div class="eq-layer eq-19zfii6 eq-1jjc6f6 eq-1pwthtl eq-1w1wt6p eq-akjizx eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-15y68qx eq-16fxu4r eq-1rgfdq0 eq-bo3n4y eq-r2od8e">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<svg class="eq-15y68qx eq-16x7aca eq-r2od8e eq-sf1r8c" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-ink eq-15y68qx eq-16x7aca eq-r2od8e eq-sf1r8c" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z">
 </path>
 </svg>
 </div>
 </div>
 </div>
-<div class="eq-13wfwnz eq-1p2uoqo eq-h94km eq-mfc69x">
+<div class="eq-layer eq-13wfwnz eq-1p2uoqo eq-h94km eq-mfc69x">
 <div class="eq-box eq-17a2pwz eq-1xrfuoj eq-bo3n4y eq-cl6mtg eq-kngwsg">
 </div>
 </div>
@@ -104,7 +104,7 @@
 <button tabindex="-1" disabled="" role="radio" aria-checked="true" aria-label="Card" class="eq-press eq-akjizx">
 <div class="eq-box eq-15qobfw eq-1iu691c eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-1avhl7d eq-1eviv88">
-<div class="eq-19zfii6 eq-1jjc6f6 eq-1pwthtl eq-1w1wt6p eq-akjizx eq-m92pvu eq-mc2xdp">
+<div class="eq-layer eq-19zfii6 eq-1jjc6f6 eq-1pwthtl eq-1w1wt6p eq-akjizx eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-16lrq8 eq-17a2pwz eq-96qelu eq-bo3n4y eq-i95eb9">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
 <div class="eq-box eq-16fxu4r eq-17a2pwz eq-1jmiv2e eq-1yewskx eq-bo3n4y">
@@ -112,7 +112,7 @@
 </div>
 </div>
 </div>
-<div class="eq-1p2uoqo eq-97s1lw eq-mfc69x eq-vrk6f5">
+<div class="eq-layer eq-1p2uoqo eq-97s1lw eq-mfc69x eq-vrk6f5">
 <div class="eq-box eq-17a2pwz eq-1xrfuoj eq-bo3n4y eq-cl6mtg eq-kngwsg">
 </div>
 </div>
@@ -123,11 +123,11 @@
 <button tabindex="-1" disabled="" role="radio" aria-checked="false" aria-label="Cash" class="eq-press eq-akjizx">
 <div class="eq-box eq-15qobfw eq-1iu691c eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-1avhl7d eq-1eviv88">
-<div class="eq-19zfii6 eq-1jjc6f6 eq-1pwthtl eq-1w1wt6p eq-akjizx eq-m92pvu eq-mc2xdp">
+<div class="eq-layer eq-19zfii6 eq-1jjc6f6 eq-1pwthtl eq-1w1wt6p eq-akjizx eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-16lrq8 eq-17a2pwz eq-96qelu eq-bo3n4y eq-i95eb9">
 </div>
 </div>
-<div class="eq-1p2uoqo eq-97s1lw eq-mfc69x eq-vrk6f5">
+<div class="eq-layer eq-1p2uoqo eq-97s1lw eq-mfc69x eq-vrk6f5">
 <div class="eq-box eq-17a2pwz eq-1xrfuoj eq-bo3n4y eq-cl6mtg eq-kngwsg">
 </div>
 </div>
@@ -141,17 +141,17 @@
 <div class="eq-box eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <button disabled="" role="switch" aria-checked="false" aria-label="Off" class="eq-press">
 <div class="eq-1avhl7d eq-1eviv88 eq-1su9m49 eq-bo3n4y eq-e3wn64">
-<div class="eq-19zfii6 eq-1jjc6f6 eq-1pwthtl eq-1w1wt6p eq-akjizx eq-m92pvu eq-mc2xdp">
+<div class="eq-layer eq-19zfii6 eq-1jjc6f6 eq-1pwthtl eq-1w1wt6p eq-akjizx eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-17a2pwz eq-1lle72s eq-1su9m49 eq-1u1d5ge eq-bo3n4y eq-e3wn64">
 </div>
 </div>
-<div class="eq-1a0uhp3 eq-1p2uoqo eq-1qr4uwm eq-mfc69x">
+<div class="eq-layer eq-1a0uhp3 eq-1p2uoqo eq-1qr4uwm eq-mfc69x">
 <div class="eq-1avhl7d eq-1eviv88">
-<div class="eq-19zfii6 eq-1jjc6f6 eq-1pwthtl eq-1w1wt6p eq-akjizx eq-m92pvu eq-mc2xdp">
+<div class="eq-layer eq-19zfii6 eq-1jjc6f6 eq-1pwthtl eq-1w1wt6p eq-akjizx eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-16fxu4r eq-17a2pwz eq-19vml7g eq-1or4gpz eq-bo3n4y">
 </div>
 </div>
-<div class="eq-14tpbhn eq-1p2uoqo eq-1yhztq2 eq-mfc69x">
+<div class="eq-layer eq-14tpbhn eq-1p2uoqo eq-1yhztq2 eq-mfc69x">
 <div class="eq-box eq-17a2pwz eq-1xrfuoj eq-bo3n4y eq-cl6mtg eq-kngwsg">
 </div>
 </div>
@@ -163,17 +163,17 @@
 <div class="eq-box eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <button disabled="" role="switch" aria-checked="true" aria-label="On" class="eq-press">
 <div class="eq-1avhl7d eq-1eviv88 eq-1su9m49 eq-bo3n4y eq-e3wn64">
-<div class="eq-19zfii6 eq-1jjc6f6 eq-1pwthtl eq-1w1wt6p eq-akjizx eq-m92pvu eq-mc2xdp">
+<div class="eq-layer eq-19zfii6 eq-1jjc6f6 eq-1pwthtl eq-1w1wt6p eq-akjizx eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-17a2pwz eq-1ir9jz eq-1su9m49 eq-bo3n4y eq-e3wn64">
 </div>
 </div>
-<div class="eq-1p2uoqo eq-fhcw56 eq-mfc69x eq-n131oi">
+<div class="eq-layer eq-1p2uoqo eq-fhcw56 eq-mfc69x eq-n131oi">
 <div class="eq-1avhl7d eq-1eviv88">
-<div class="eq-19zfii6 eq-1jjc6f6 eq-1pwthtl eq-1w1wt6p eq-akjizx eq-m92pvu eq-mc2xdp">
+<div class="eq-layer eq-19zfii6 eq-1jjc6f6 eq-1pwthtl eq-1w1wt6p eq-akjizx eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-10z2v8p eq-11fkf93 eq-17a2pwz eq-bo3n4y eq-rwnvja">
 </div>
 </div>
-<div class="eq-1p2uoqo eq-ey7yt4 eq-mfc69x eq-rmru7">
+<div class="eq-layer eq-1p2uoqo eq-ey7yt4 eq-mfc69x eq-rmru7">
 <div class="eq-box eq-17a2pwz eq-1xrfuoj eq-bo3n4y eq-cl6mtg eq-kngwsg">
 </div>
 </div>

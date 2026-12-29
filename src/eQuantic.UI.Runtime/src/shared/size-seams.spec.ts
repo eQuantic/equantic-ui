@@ -17,7 +17,7 @@ import { Canvas } from './canvas-node';
 import { effectiveStyle } from './style-atomizer';
 import { TableViewport } from './table-nodes';
 import { PartStyle } from './theme-slots';
-import { SizeValue, WebContent } from './value-types';
+import { ImageSource, SizeValue, WebContent } from './value-types';
 import {
   Box,
   BoxStyle,
@@ -26,6 +26,7 @@ import {
   DrawingPattern,
   Grid,
   GridTrack,
+  Image,
   ImagePattern,
   Row,
   ScrollView,
@@ -59,8 +60,18 @@ function refusesLikeCSharp(build: (dp: number) => unknown): void {
   }
 }
 
+/** C#'s `Image` refuses a negative or not finite size in dp, and so must the twin the number reaches. */
+function refusesAnImageSizeLikeCSharp(build: (dp: number) => unknown): void {
+  const refusal = 'A size in dp is zero or more, and finite.';
+  for (const dp of [-1, Number.POSITIVE_INFINITY, Number.NaN]) {
+    expect(() => build(dp), `${dp} dp`).toThrow(refusal);
+  }
+}
+
 const art = new VectorDrawing(0, 0, 24, 16, []);
 const draw = (): void => {};
+// A source that states its size, so one axis of an image is enough for its box (#682).
+const picture = new ImageSource('img/photo.jpg', 120, 80);
 
 describe('a size handed as a number is the size C# made of it (#2418)', () => {
   it('BoxStyle.Width', () => {
@@ -109,6 +120,16 @@ describe('a size handed as a number is the size C# made of it (#2418)', () => {
 
   it('Drawing(width)', () => {
     holdsFixed(new Drawing(art, 96).width, 96);
+  });
+
+  it('Image(width)', () => {
+    holdsFixed(new Image(picture, 96).width, 96);
+    refusesAnImageSizeLikeCSharp((dp) => new Image(picture, dp));
+  });
+
+  it('Image(height)', () => {
+    holdsFixed(new Image(picture, undefined, 48).height, 48);
+    refusesAnImageSizeLikeCSharp((dp) => new Image(picture, undefined, dp));
   });
 
   it('DrawingPattern(width)', () => {
@@ -187,16 +208,18 @@ describe('a size handed as a number is the size C# made of it (#2418)', () => {
     holdsFixed(new TableViewport({}, {}, null, { height: 48 }).height, 48);
   });
 
-  it('WebFrame.Width', () => {
+  it('WebFrame(width)', () => {
     holdsFixed(
-      new WebFrame(WebContent.url('https://example.com/map'), 'Map', { width: 96 }).width,
+      new WebFrame(WebContent.url('https://example.com/map'), 'Map', 1, undefined, null, null, 96)
+        .width,
       96,
     );
   });
 
-  it('WebFrame.Height', () => {
+  it('WebFrame(height)', () => {
     holdsFixed(
-      new WebFrame(WebContent.url('https://example.com/map'), 'Map', { height: 48 }).height,
+      new WebFrame(WebContent.url('https://example.com/map'), 'Map', 1, undefined, null, null, null, 48)
+        .height,
       48,
     );
   });

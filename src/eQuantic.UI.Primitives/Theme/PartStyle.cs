@@ -192,6 +192,7 @@ public sealed record PartStyle
         var shape = Shape;
         var width = Width;
         var height = Height;
+        var (role, type) = (Role, Type);
         var transition = Transition;
         if (disabled)
         {
@@ -208,6 +209,8 @@ public sealed record PartStyle
                     (cornerRadius, shape) = (dimmed.CornerRadius, dimmed.Shape);
                 if (dimmed.Width is { } dimmedWidth) width = dimmedWidth;
                 if (dimmed.Height is { } dimmedHeight) height = dimmedHeight;
+                // A style rides the role it was written for, as Merge has it.
+                if (dimmed.Role is not null || dimmed.Type is not null) (role, type) = (dimmed.Role ?? role, dimmed.Type);
                 transition = TransitionSpec.Merge(transition, dimmed.Transition);
             }
             else
@@ -220,11 +223,11 @@ public sealed record PartStyle
         }
 
         var corners = cornerRadius ?? (shape is { } step ? new CornerRadii(theme.Shape(step)) : box.CornerRadius);
-        var content = Role is null && Type is null && IconSize is null && Caret is null
+        var content = role is null && type is null && IconSize is null && Caret is null
             ? box.Content
             : ContentStyle.Merge(box.Content, new ContentStyle
             {
-                Role = Role, Type = Type, IconSize = IconSize, Caret = Caret?.Resolve(theme, variant),
+                Role = role, Type = type, IconSize = IconSize, Caret = Caret?.Resolve(theme, variant),
             });
         return box with
         {
@@ -251,13 +254,19 @@ public sealed record PartStyle
 
     /// <summary>
     /// The populated diff as a disabled control shows it: the diff lies over the resting look, so a colour it states would
-    /// undo the disabled one. A member the disabled condition states is the condition's; where the look states no condition,
+    /// undo the disabled one. A member both state is the condition's, the corners and the type each as one member however
+    /// they are stated; where the look states no condition,
     /// its colours are dimmed as the look's are.
     /// </summary>
     private PartDiff? Dimmed(PartDiff? populated, IAppTheme theme)
     {
         if (populated is null) return null;
         if (Disabled is { } stated)
+        {
+            var cornered = (populated.CornerRadius is not null || populated.Shape is not null)
+                && (stated.CornerRadius is not null || stated.Shape is not null) ? stated : populated;
+            var lettered = (populated.Role is not null || populated.Type is not null)
+                && (stated.Role is not null || stated.Type is not null) ? stated : populated;
             return populated with
             {
                 Background = populated.Background is null ? null : stated.Background ?? populated.Background,
@@ -266,7 +275,15 @@ public sealed record PartStyle
                 Elevation = populated.Elevation is null ? null : stated.Elevation ?? populated.Elevation,
                 Opacity = populated.Opacity is null ? null : stated.Opacity ?? populated.Opacity,
                 Shadows = populated.Shadows is null ? null : stated.Shadows ?? populated.Shadows,
+                CornerRadius = cornered.CornerRadius,
+                Shape = cornered.Shape,
+                Width = populated.Width is null ? null : stated.Width ?? populated.Width,
+                Height = populated.Height is null ? null : stated.Height ?? populated.Height,
+                Role = lettered.Role,
+                Type = lettered.Type,
+                Transition = populated.Transition is null ? null : TransitionSpec.Merge(populated.Transition, stated.Transition),
             };
+        }
         var dim = theme.DisabledOpacity;
         return populated with
         {

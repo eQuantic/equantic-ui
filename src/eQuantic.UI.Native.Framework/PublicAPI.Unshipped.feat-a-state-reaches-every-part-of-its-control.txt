@@ -39,7 +39,7 @@
 [EQX0001]eQuantic.UI.Native.Framework.ControlScope.InDisabledControl.init -> void
 [EQX0001]eQuantic.UI.Native.Framework.ControlStates.InScrolledHeader.get -> bool
 [EQX0001]eQuantic.UI.Native.Framework.ControlStates.InScrolledHeader.set -> void
-[EQX0001]eQuantic.UI.Native.Framework.ControlStates.IsPressed(eQuantic.UI.Primitives.Element? at, eQuantic.UI.Primitives.VisualNode! node) -> bool
+[EQX0001]eQuantic.UI.Native.Framework.ControlStates.IsPressed(eQuantic.UI.Primitives.Element? at) -> bool
 [EQX0001]eQuantic.UI.Native.Framework.ControlStates.IsFocused(eQuantic.UI.Primitives.Element? at, eQuantic.UI.Primitives.VisualNode! node) -> bool
 [EQX0001]eQuantic.UI.Native.Framework.ControlStates.IsHovered(eQuantic.UI.Primitives.Element? at, eQuantic.UI.Primitives.VisualNode? candidate) -> bool
 [EQX0001]eQuantic.UI.Native.Framework.ControlStates

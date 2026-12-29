@@ -450,12 +450,12 @@ describe('a code surface keeps its identity and its reveal on its position', () 
 });
 
 describe('a position keeps one kind of state', () => {
-  it('refuses to be asked for another kind than the one it keeps, naming both', () => {
+  it('refuses to be asked for another kind than the one it keeps, naming what stands there as C# does', () => {
     const [position] = positionsOf(new ScrollView(new Text('one kind', 'bodyM')));
     nodeStateFor(position, ScrollViewportState);
 
     expect(findNodeState(position, ScrollViewportState)).toBeInstanceOf(ScrollViewportState);
-    expect(() => findNodeState(position, InViewState)).toThrow(/ScrollViewportState.*InViewState/);
+    expect(() => findNodeState(position, InViewState)).toThrow(/^The position of a ScrollView was asked for another kind of state/);
   });
 });
 

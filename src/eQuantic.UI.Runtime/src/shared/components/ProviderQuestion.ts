@@ -1,4 +1,6 @@
 import { $eq, CancellationToken, CancellationTokenSource, TimeSpan } from "../runtime-exports";
+import { CodeChange } from "./CodeChange";
+import { CodeEditorController } from "./CodeEditorController";
 import { ProviderRequest$answer } from "./ProviderRequest$answer";
 import { ProviderRequest$cancel } from "./ProviderRequest$cancel";
 import { UiThread$run } from "./UiThread$run";
@@ -8,15 +10,23 @@ export class ProviderQuestion {
         this._failed = null!;
         this._number = 0;
         this._request = null;
+        this.threw = false;
         this._failed = failed;
     }
 
     _failed!: (exception: Error) => void;
     _number!: number;
     _request!: CancellationTokenSource | null;
+    threw!: boolean;
 
     get isOut(): boolean {
         return !(this._request == null);
+    }
+
+    static aboutText(editor: CodeEditorController, edited: (codeChange: CodeChange) => void, check: () => void, failed: (exception: Error) => void) {
+        editor.changed = $eq.delegates.combine(editor.changed, edited);
+        editor.highlighter.languageChanged = $eq.delegates.combine(editor.highlighter.languageChanged, check);
+        return new ProviderQuestion(failed);
     }
 
     drop() {
@@ -34,6 +44,7 @@ export class ProviderQuestion {
         this.drop();
         let request = $eq.cancellation.source();
         this._request = request;
+        this.threw = false;
         let number = this._number;
         if ((pause.compareTo($eq.time.timeSpan.zero) > 0)) this.rest(pause, ask, number, request.token); else ask(number);
     }
@@ -85,7 +96,10 @@ export class ProviderQuestion {
     one<T>(number: number, ask: (value: CancellationToken) => T | null, answered: (t: T | null) => void) {
         let request: any; 
         if (number !== this._number || !((request = this._request) != null)) return;
-        ProviderRequest$answer(ask, request.token, this._failed, (answer) => {
+        ProviderRequest$answer(ask, request.token, (error) => {
+            if (number === this._number) this.threw = true;
+            this._failed(error);
+        }, (answer) => {
             if (number === this._number) answered(answer);
         });
     }

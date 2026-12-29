@@ -46,9 +46,16 @@ pressed over focus over hover. On the web each SHALL be a rule selecting on the 
 and the same markup before and after hydration. A `Simulated` node SHALL picture a `Control` as it pictures a
 `Pressable`.
 
-The control a press is in SHALL be the nearest one around what the press lands on, the frontmost thing under the
-point that draws or answers: what a dialog, or a sibling stacked over a control, draws there takes the press from
-it, and a press where the control draws nothing is not in it.
+A pointer or a press SHALL be on what it lands on, the frontmost thing under the point that draws or answers: what a
+dialog, or a sibling stacked over a control, draws there takes both from the control, and neither is on a control
+where it draws nothing. The control a press is in SHALL be the nearest one around what the press lands on. What a
+control holds in a layer of its own, an `Overlay`, the panel of an `Anchored` or a floating `Pinned`, SHALL be a
+part of it, wherever it is drawn.
+
+#### Scenario: Two fingers on two controls
+
+- **WHEN** two fingers go down on Photon, each on a part of a `Control` of its own, and the first lifts
+- **THEN** both controls' parts are drawn pressed while both are down, and the second's alone after the first lifts
 
 #### Scenario: A label that follows its field's focus
 
@@ -61,6 +68,17 @@ it, and a press where the control draws nothing is not in it.
 
 - **WHEN** the pointer is over the text of that field
 - **THEN** a box in the same `Control` that declares a `Hover` border is drawn with it on both targets
+
+#### Scenario: The pointer between two parts
+
+- **WHEN** the pointer is in the gap a `Column` leaves between the field's label and its entry, where nothing is drawn
+- **THEN** neither target draws that border
+
+#### Scenario: A panel of a disabled field
+
+- **WHEN** a `Control` with `disabled: true` holds an `Overlay` whose box declares a `Hover` diff, and the pointer is
+  over that box
+- **THEN** neither target applies the diff
 
 #### Scenario: A pictured field
 

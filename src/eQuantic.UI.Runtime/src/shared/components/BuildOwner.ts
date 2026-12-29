@@ -51,7 +51,6 @@ export class BuildOwner {
         this.holdsEveryArm = false;
         this.windowWidth = 0;
         this.navigationRequested = null;
-        this.keepsInstance = null;
         this.keyScratch = $eq.collections.dictionary<string, Element>();
         this._held = $eq.collections.dictionary<GlobalKey, any>(null, 'item');
         this._parked = $eq.collections.dictionary<GlobalKey, Element>(null, 'item');
@@ -96,7 +95,6 @@ export class BuildOwner {
     holdsEveryArm!: boolean;
     windowWidth!: number;
     navigationRequested!: ((string: string) => void) | null;
-    keepsInstance!: ((value: StatefulComponent) => boolean) | null;
     keyScratch!: any;
     _held!: any;
     _parked!: any;

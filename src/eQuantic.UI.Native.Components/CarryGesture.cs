@@ -24,8 +24,11 @@ internal abstract class CarryGesture(Element item, Element source)
     public PointerKind Kind { get; init; }
     public Point Start { get; init; }
 
+    /// <summary>The pointer that pressed it, whose moves and release are its own; null when the keyboard carries it.</summary>
+    public PointerPress? Press { get; init; }
+
     /// <summary>Whether the keyboard carries it rather than a pointer.</summary>
-    public bool ByKeyboard { get; init; }
+    public bool ByKeyboard => Press is null;
 
     /// <summary>What a reader hears the item called, in each step a keyboard's carry says (#1564).</summary>
     public string Name { get; init; } = "";

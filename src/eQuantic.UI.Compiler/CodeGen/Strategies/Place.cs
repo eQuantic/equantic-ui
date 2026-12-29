@@ -72,6 +72,10 @@ internal sealed class Place
         /// <summary>A property with no setter that keeps its value in a store, which its type's constructor reads through
         /// the getter and writes past it, to the store (#2772). Its names are the property's and the store's.</summary>
         Store,
+
+        /// <summary>A field JavaScript assigns as .NET does, which is a place where the member of a struct around the write
+        /// may be running on it (<see cref="_mayBeThis"/>). Its name is the text that reads it over its parts.</summary>
+        Field,
     }
 
     private readonly Kind _kind;
@@ -81,6 +85,10 @@ internal sealed class Place
     private readonly bool _computed;
     private readonly (string Get, string Set) _names;
     private readonly ConversionContext _context;
+
+    // Whether the member around the write may run on this very variable (HeldValues.MayBeThis), whose `this` JavaScript gives no
+    // other object: a value written whole is then the state of the one both name.
+    private bool _mayBeThis;
 
     /// <param name="kind">What the place is an entry of.</param>
     /// <param name="parts">The receiver, the keys C# evaluates, then the constants the call passes.</param>
@@ -126,9 +134,24 @@ internal sealed class Place
         return IsAList(type) ? Element(Kind.ListElement, context.Converter.ConvertIr(access.Expression), key, context) : null;
     }
 
-    /// <summary>The place a write of <paramref name="target"/> goes through: the one it names (<see cref="Of(ExpressionSyntax, ConversionContext)"/>),
+    /// <summary>The place a write of <paramref name="target"/> goes through: its <see cref="Storage"/>, or any variable the
+    /// member around the write may be running on (#2962); null for any other target.</summary>
+    public static Place? Written(ExpressionSyntax target, ConversionContext context)
+    {
+        var place = Storage(target, context);
+        if (!HeldValues.MayBeThis(target, context)) return place;
+        if (place is null)
+        {
+            var (text, parts) = ReadModifyWrite.Named(context.Converter.ConvertIr(target.Bare()));
+            place = new Place(Kind.Field, parts, parts.Count, [], computed: false, (text, text), context);
+        }
+        place._mayBeThis = true;
+        return place;
+    }
+
+    /// <summary>The place <paramref name="target"/> names (<see cref="Of(ExpressionSyntax, ConversionContext)"/>),
     /// or an element of a <c>T[]</c>, which JavaScript reads but does not write as .NET does; null for any other target.</summary>
-    public static Place? Written(ExpressionSyntax target, ConversionContext context) =>
+    public static Place? Storage(ExpressionSyntax target, ConversionContext context) =>
         Of(target, context) ?? (Access(target, context) is { ArgumentList.Arguments: [{ Expression: var key }] } access
             && IsAnElement(context.SemanticHelper.GetType(access.Expression), key, context)
                 ? Element(Kind.ArrayElement, context.Converter.ConvertIr(access.Expression), key, context)
@@ -231,7 +254,7 @@ internal sealed class Place
     /// kept: where the keys were computed, the receiver and the keys are read back from the one value.</summary>
     public Place Over(IReadOnlyList<JsExpr> evaluated)
     {
-        if (!_computed) return new(_kind, [.. evaluated, .. _parts.Skip(_evaluated)], _evaluated, _keys, false, _names, _context);
+        if (!_computed) return new(_kind, [.. evaluated, .. _parts.Skip(_evaluated)], _evaluated, _keys, false, _names, _context) { _mayBeThis = _mayBeThis };
         List<JsExpr> held = [.. Enumerable.Range(0, _keys.Count + 1).Select(i => JsExpr.Index(evaluated[0], JsExpr.Literal(i.ToString())))];
         return new(_kind, held, held.Count, [.. _keys.Select((_, i) => Hole(i + 1))], false, _names, _context);
     }
@@ -267,7 +290,7 @@ internal sealed class Place
         if (!isAddressed || HeldFor(target, context) is not { } element) return place.Over([.. place.Evaluated.Select(bind)]);
         var held = bind(element);
         return new Place(Kind.Subscript, [JsExpr.Index(held, JsExpr.Literal("0")), JsExpr.Index(held, JsExpr.Literal("1"))], evaluated: 2,
-            ["{1}"], computed: false, place._names, context);
+            ["{1}"], computed: false, place._names, context) { _mayBeThis = place._mayBeThis };
     }
 
     /// <summary>
@@ -284,7 +307,7 @@ internal sealed class Place
     public JsExpr Read() => Template(ReadText(_keys), _parts);
 
     /// <summary>The write, which answers <paramref name="value"/>, as C#'s assignment does.</summary>
-    public JsExpr Write(JsExpr value) => Template(WriteText(_keys, Hole(_parts.Count)), [.. _parts, value]);
+    public JsExpr Write(JsExpr value) => Template(Whole(Hole(_parts.Count), written => WriteText(_keys, written)), [.. _parts, value]);
 
     /// <summary>
     /// A read-modify-write (a compound, a step, a bool's compound): the current value read, the next
@@ -293,7 +316,8 @@ internal sealed class Place
     /// </summary>
     public JsExpr Modify(IReadOnlyList<JsExpr> operands, Func<JsExpr, IReadOnlyList<JsExpr>, JsExpr> next, bool answerOld)
     {
-        var (text, parts) = ReadModifyWrite.Spelled([.. _parts], WriteBack, ReadFirst(),
+        // The old value of a variable that may be `this` is read as a copy, since the write may go to that very object.
+        var (text, parts) = ReadModifyWrite.Spelled([.. _parts], WriteBack, answerOld && _mayBeThis ? $"{ReadFirst()}.$clone()" : ReadFirst(),
             operands, next, answerOld, _context);
         return Template(text, parts);
     }
@@ -318,7 +342,13 @@ internal sealed class Place
     private string ReadFirst() => _kind == Kind.ArrayElement ? $"{{0}}[{Checked(_keys[0])}]" : ReadText(_keys);
 
     /// <summary>The text of the write after <see cref="ReadFirst"/>, which found the position there.</summary>
-    private string WriteBack(string value) => _kind == Kind.ArrayElement ? $"({{0}}[{_keys[0]}] = {value})" : WriteText(_keys, value);
+    private string WriteBack(string value) =>
+        Whole(value, written => _kind == Kind.ArrayElement ? $"({{0}}[{_keys[0]}] = {written})" : WriteText(_keys, written));
+
+    /// <summary>The text that gives the place <paramref name="value"/>, by <paramref name="write"/>, or by the state of
+    /// <c>this</c> while the place holds it.</summary>
+    private string Whole(string value, Func<string, string> write) =>
+        _mayBeThis ? ValueCopies.WholeOf(ReadText(_keys), value, write(value)) : write(value);
 
     /// <summary>The text of a position of a <c>T[]</c>, refused where the array has none such.</summary>
     private string Checked(string key) => $"{Eq.ArrayIndex}({{0}}, {key})";
@@ -329,6 +359,7 @@ internal sealed class Place
         Kind.Face => $"{Eq.ListItem}({string.Join(", ", keys.Prepend("{0}"))})",
         Kind.Subscript or Kind.ListElement or Kind.ArrayElement => $"{{0}}[{keys[0]}]",
         Kind.Store => $"{{0}}.{_names.Get}",
+        Kind.Field => _names.Get,
         _ => $"{{0}}.{_names.Get}({string.Join(", ", keys)})",
     };
 
@@ -340,6 +371,7 @@ internal sealed class Place
         Kind.ListElement => $"{Eq.ListSet}({{0}}, {keys[0]}, {value})",
         Kind.ArrayElement => $"{Eq.ArraySet}({{0}}, {keys[0]}, {value})",
         Kind.Store => $"({{0}}.{_names.Set} = {value})",
+        Kind.Field => $"({_names.Set} = {value})",
         _ => $"{{0}}.{_names.Set}({string.Join(", ", keys.Append(value))})",
     };
 
@@ -378,6 +410,8 @@ internal sealed class Place
         if (operation is IImplicitIndexerReferenceOperation fromTheEnd)
             return FromTheEnd(access, arguments, receiver, fromTheEnd, context);
         if (operation is not IPropertyReferenceOperation { Property: var indexer } reference) return null;
+        // One a type takes from an interface that stays on the server is in no twin (#3190).
+        indexer.ReportIfFulfilledOnTheServer(access, context, reference.Instance?.Type);
         var written = new KeysAsWritten(access, arguments, context);
         var parts = new List<JsExpr> { receiver };
         var keys = new string?[indexer.Parameters.Length];
@@ -428,6 +462,9 @@ internal sealed class Place
             context.Unhandled(access, "index-from-end");
             return null;
         }
+        // Neither is in a twin where the type takes it from an interface that stays on the server (#3190).
+        if (!count.ReportIfFulfilledOnTheServer(access, context, index.Instance.Type))
+            index.IndexerSymbol.ReportIfFulfilledOnTheServer(access, context, index.Instance.Type);
         // A list face counts whichever list it holds through the runtime, an array's length and a twin's
         // count alike (#586); a twin's own indexer counts by the member the bound tree names.
         var kind = KindOf((IPropertySymbol)index.IndexerSymbol, context);

@@ -15,13 +15,16 @@ public sealed class SearchField : StatelessComponent
     // The default cannot live IN the signature: a default parameter is a compile-time constant,
     // and the placeholder is SDK vocabulary the localization seam owns (I18N-PLAN D14).
     public SearchField(string query, Action<string>? onChanged = null,
-        string? placeholder = null, Action? onSubmit = null, InputTheme? style = null)
+        string? placeholder = null, Action? onSubmit = null, InputTheme? style = null, FocusNode? focusNode = null,
+        bool autofocus = false)
     {
         Query = query;
         OnChanged = onChanged;
         Placeholder = placeholder ?? SdkStrings.SearchPlaceholder;
         OnSubmit = onSubmit;
         Style = style;
+        FocusNode = focusNode;
+        Autofocus = autofocus;
     }
 
     public string Query { get; init; }
@@ -32,6 +35,13 @@ public sealed class SearchField : StatelessComponent
     /// <summary>This field's own look, laid over the theme's <see cref="IAppTheme.Input"/> slot with
     /// <see cref="InputTheme.Merge"/>: a member it sets wins, one it leaves null is the theme's.</summary>
     public InputTheme? Style { get; init; }
+
+    /// <summary>The node that holds the field's focus, or null for one kept at the field's place:
+    /// <see cref="TextInput.FocusNode"/>.</summary>
+    public FocusNode? FocusNode { get; }
+
+    /// <summary>Whether the field takes the keyboard when it first appears: <see cref="TextInput.Autofocus"/>.</summary>
+    public bool Autofocus { get; }
 
     public override VisualNode Build(ComponentContext context)
     {
@@ -48,7 +58,7 @@ public sealed class SearchField : StatelessComponent
             placeholder: Placeholder,
             onSubmit: OnSubmit,
             drawsPlaceholder: false);
-        return new Field(entry, leading: new Icon(Icons.Search),
+        return new Field(new Focus(entry, FocusNode, Autofocus), leading: new Icon(Icons.Search),
             trailing: Query.Length > 0 ? ClearButton(context, slot) : null,
             placeholder: Placeholder.Length > 0 ? new Text(Placeholder) : null,
             size: SizeVariant.Medium, style: style)

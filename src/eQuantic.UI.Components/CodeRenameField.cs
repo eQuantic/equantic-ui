@@ -40,9 +40,8 @@ internal static class CodeRenameField
             label: SdkStrings.NewName,
             onSubmit: () => act(() => rename.Accept()),
             role: TypeRole.BodyL,
-            autofocus: true,
             selectOnFocus: true);
-        var field = new Shortcut(new Focus(entry, stop, false, focused => rename.FieldFocusChanged(focused)),
+        var field = new Shortcut(new Focus(entry, stop, autofocus: true, focused => rename.FieldFocusChanged(focused)),
             KeyChord.Escape, () => act(() => rename.Close()), focusScoped: true);
         return new Positioned(CodeFindBar.Coat(context.Theme, field, width), top: top, start: x);
     }

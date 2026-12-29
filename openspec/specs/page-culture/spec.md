@@ -15,7 +15,7 @@ digits and patterns, and the date patterns, separators, era, first day of the we
 .NET's own `NumberFormatInfo` and `DateTimeFormatInfo`, whether or not the app has a string to translate. A named
 culture's data SHALL travel in the file the shell links for it, which sets `window.__EQ_CULTURE_FORMAT__` to the
 culture's name and format, and `window.__EQ_CULTURE__` SHALL name the culture and carry no `format`. A request culture
-whose data is not the data .NET ships under its name (one the app changed, a user override) SHALL link no file, and its
+whose data is not the data .NET ships under its name (one the app changed, or the server account's where the app asks for it) SHALL link no file, and its
 data SHALL travel in `__EQ_CULTURE__.format`, as the server formatted with it. Boot SHALL install
 the data before hydration when its name is the page's format culture. The invariant culture's format, which the runtime
 boots in and installs for a format culture with no name, SHALL be neither written nor linked. A culture switch with no
@@ -146,3 +146,22 @@ SHALL be fetched with the rest of its catalogue before it is reported missing.
 
 - **WHEN** the server serves a page the index does not name
 - **THEN** its document carries every string of the catalogue
+
+### Requirement: A server formats a culture the same under any account
+
+Every endpoint the server maps for the app (a page, a Server Action, an upload, an event) SHALL run in the culture ASP.NET chose for the request with the formats .NET ships for it, and never with the regional settings of the account the server runs under, however the app wired `UseRequestLocalization`. A culture whose formats the app changed SHALL stay as the app wrote it, whichever way it was built. An app that sets `UIOptions.ServerAccountFormats`, or `Eq:UI:ServerAccountFormats` in configuration, SHALL get the account's formats, as ASP.NET gives them by default. What the app runs outside the server's endpoints SHALL be ASP.NET's to decide.
+
+#### Scenario: A Windows account in the culture the app serves
+
+- **WHEN** a server whose Windows account is in pt-BR renders a page in pt-BR, for an app that calls `UseRequestLocalization` with its supported cultures and nothing else
+- **THEN** the page links pt-BR's culture file and its document carries no `format`, and a Server Action called from it writes `1234.5m.ToString("N")` as `1.234,500`, .NET's three digits, where the account's settings say two
+
+#### Scenario: A format the app states
+
+- **WHEN** the app supports a culture built with `new CultureInfo("pt-BR")` whose currency symbol it set to `BRL`
+- **THEN** the server formats with `BRL`, and everything else of that culture is as the app holds it
+
+#### Scenario: An app that wants the account's formats
+
+- **WHEN** the same server runs an app that sets `ServerAccountFormats`
+- **THEN** a Server Action writes `1234.5m.ToString("N")` as `1.234,50`, and the page carries the account's data in its document

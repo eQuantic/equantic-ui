@@ -44,8 +44,7 @@ never laid out again. Flutter draws the same handle with a painter, so there too
   })
   ```
 
-One public signature is removed, on the experimental track: `PhotonRealizer.Realize` gains a parameter
-(`heldControlAt`, which #2602 of the same pull request needs). A box whose transition names `StyleChannels.Size` or `All` now glides a corner a rebuild
+No public signature is removed. A box whose transition names `StyleChannels.Size` or `All` now glides a corner a rebuild
 changed, where it snapped.
 
 ## Capabilities
@@ -73,8 +72,7 @@ None.
 - **The SDKs and the templates**: untouched.
 - **Public surface**: grows, in `eQuantic.UI.Primitives` (contract) and `eQuantic.UI.Native.Framework`
   (experimental: `ControlStates`, `ControlScope`, `ActiveStates`, `LayoutContext.States`,
-  `GlideChannel.StateWidth`, `.StateHeight`, `.Corner`). `PhotonRealizer.Realize` (experimental,
-  `eQuantic.UI.Native.Components`) gains `heldControlAt`, so its old signature goes. **Developer surface outside C#**: does not move.
+  `GlideChannel.StateWidth`, `.StateHeight`, `.Corner`). **Developer surface outside C#**: does not move.
 - **Principles**: 4 (written once, realized per target), 5 (the names are the box's own, no target's), 6
   (Flutter first: `design.md`, "Prior art"), 9 (the structural fix: the control's states reach layout, where a
   painter per component is what the frameworks have), 15 (the part's look mirrors the box's). It bends none.

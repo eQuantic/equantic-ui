@@ -62,7 +62,7 @@ SHALL leave the stage's layout as it was.
 
 #### Scenario: A member that shows only beside another
 
-- **WHEN** the suite asks about `BoxStyle.BorderColor`
+- **WHEN** the suite asks about `BorderSide.Color`
 - **THEN** the stage already has a border of a width, the probe changes the colour alone, and every realizer that
   draws a border passes
 

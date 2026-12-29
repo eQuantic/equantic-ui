@@ -11,8 +11,8 @@ a hover, a focus and the states that follow them mean the same thing on every ta
 ### Requirement: A hover applies every member of its diff on every target
 
 While a box is hovered, every member its `Hover` diff sets SHALL apply, on the web and on Photon:
-background, border colour and width, elevation, opacity, backdrop blur, transform and
-custom shadows. A member the diff leaves unset SHALL keep the base value.
+background, border, elevation, opacity, backdrop blur, transform and custom
+shadows. A member the diff leaves unset SHALL keep the base value.
 
 #### Scenario: A hover that lifts a box
 
@@ -28,20 +28,24 @@ custom shadows. A member the diff leaves unset SHALL keep the base value.
 
 ### Requirement: A state's shadow list composes the way the base's does
 
-While a state is active, the box's shadow list SHALL be the state's elevation (or the base's), then
-the state's custom shadows (or the base's), then the base's inset highlight, so a state that changes
-one keeps the others.
+While a state is active, the box's shadow list SHALL be the state's own shadows (or the base's), then the list of
+the state's elevation (or of the base's), so a state that changes one keeps the other.
 
 #### Scenario: A hover that deepens the elevation of a glowing card
 
-- **WHEN** a box with a custom glow and an inset highlight declares `Hover = new StyleDiff { Elevation = 3 }`
-- **THEN** the web's `:hover` `box-shadow` lists elevation 3's shadow, the glow and the inset highlight,
-  where it listed elevation 3's shadow alone
+- **WHEN** a box with a glow and an inner highlight in its `Shadows` declares `Hover = new StyleDiff { Elevation = 3 }`
+- **THEN** the web's `:hover` `box-shadow` lists the glow, the layers of level 3 and the inner highlight, where a
+  state that wrote its level alone would drop the other two
+
+#### Scenario: A hover that replaces the box's own shadows
+
+- **WHEN** a box at elevation 2 with a glow declares `Hover = new StyleDiff { Shadows = [larger] }`
+- **THEN** both targets draw the larger glow over level 2's layers
 
 #### Scenario: A hover that drops the shadow
 
 - **WHEN** a box whose only shadow is elevation 2 declares `Hover = new StyleDiff { Elevation = 0 }`
-- **THEN** the web's `:hover` writes `box-shadow: none`, so the base's shadow does not show through
+- **THEN** the web's `:hover` writes no layer of its own, so the base's shadow does not show through
 
 ### Requirement: A state's background layers compose the way the base's do
 
@@ -95,12 +99,13 @@ to a solid, which the new style alone decides, still fades the colour under it o
 
 ### Requirement: A shadow with no geometry is not drawn
 
-A shadow whose offset, blur and spread are all zero SHALL draw nothing on either target, and the
-web SHALL leave it out of the `box-shadow` list, on both of its producers.
+A shadow whose two offsets, blur and spread are all zero SHALL draw nothing on either target, inner or outer. The
+web SHALL leave it out of the `box-shadow` list, on both of its producers, except where it stands for a layer
+another of the box's states has, as the blank layer that state glides from.
 
 #### Scenario: A list with a zero shadow in it
 
-- **WHEN** a box declares `Shadows = [new ShadowSpec(0, 0, 0, c), new ShadowSpec(2, 4, 0, c)]`
+- **WHEN** a box declares `Shadows = [new ShadowSpec(0, 0, 0, 0, c), new ShadowSpec(0, 2, 4, 0, c)]`
 - **THEN** the web's `box-shadow` lists the second shadow alone, and Photon draws one shadow
 
 ### Requirement: An element carries each atomic class once
@@ -167,7 +172,7 @@ only while that control is the one focused.
 
 #### Scenario: A focused control
 
-- **WHEN** a `Pressable` over a box with `Focus = new StyleDiff { BorderColor = theme.FocusRing, BorderWidth = 2 }`
+- **WHEN** a `Pressable` over a box with `Focus = new StyleDiff { Border = new Border(2, theme.FocusRing) }`
   takes keyboard focus
 - **THEN** the web writes the border under the focus family's selector for the box's class, and
   Photon draws the box with that border
@@ -191,32 +196,47 @@ hover, member by member, on both targets, whatever order the rules reach the sty
 
 ### Requirement: The focus ring keeps the box's shadows
 
-The focus ring SHALL be drawn beside a focused control's own shadows, its elevation, custom shadows
-and inset highlight, on both targets, and a simulated focus SHALL draw it as a real one does.
+The focus ring SHALL be drawn beside a focused control's own shadows, inner and outer, and its elevation's, on both
+targets, over all of them, and a simulated focus SHALL draw it as a real one does.
 
 #### Scenario: A raised button takes focus on the web
 
 - **WHEN** a `Pressable` over a box at elevation 2 takes keyboard focus
-- **THEN** the box's computed `box-shadow` lists the 2dp Surface gap, the 2dp focus ring and the
-  elevation's shadow
+- **THEN** the box's computed `box-shadow` lists the 2dp Surface gap, the 2dp focus ring and the level's layers
 
-### Requirement: A state's custom shadows glide on Photon
+### Requirement: A change of a box's shadows glides layer by layer
 
-On Photon, a box with a `Transition` over the shadow channel SHALL glide its custom shadows between
-states, position by position, a shadow that appears or leaves gliding from or to a transparent one.
+A box with a `Transition` over the shadow channel SHALL glide its shadow list between states on both targets,
+layer by layer within each kind: the n-th outer layer to the n-th outer layer and the n-th inner to the n-th inner,
+each its offsets, blur, spread and colour, and a layer with no counterpart from or to a transparent one of no
+size. A change of elevation SHALL glide every layer of the level the same way.
 
 #### Scenario: A glow that deepens on hover
 
-- **WHEN** a box with `Transition = new TransitionSpec(StyleChannels.Shadow, 100)` and a custom shadow
-  is hovered and its hover replaces that shadow with a larger one
-- **THEN** the frame 50ms later draws a shadow between the two
+- **WHEN** a box with `Transition = new TransitionSpec(StyleChannels.Shadow, 100)` and a shadow of its own is
+  hovered and its hover replaces that shadow with a larger one
+- **THEN** the frame 50ms later draws a shadow between the two, on Photon, and the computed `box-shadow` halfway
+  holds one, in a browser
+
+#### Scenario: A level that rises under a two-layer theme
+
+- **WHEN** a card under `MaterialTheme` glides from elevation 1 to elevation 3
+- **THEN** halfway its ambient layer and its key layer are each between their two values, on both targets
+
+#### Scenario: A state that adds an outer layer to a box with an inner one
+
+- **WHEN** a box whose `Shadows` hold one outer and one inner shadow is hovered and its hover holds two outer
+  shadows and the same inner one
+- **THEN** halfway the second outer layer is at half its size and alpha and the inner one is unchanged, in a
+  browser and on Photon, where a list written as it stands would jump to its end
 
 ### Requirement: A pinned header's scrolled style applies every member on every target
 
 While the surface a `Pinned` header pins to has scrolled past `Pinned.ScrolledThreshold` (8dp), every
-member of its `ScrolledStyle` SHALL apply over `Pinned.ScrolledBase`, whose border is the hairline
-along the header's bottom edge, on the web and on Photon, under the header's own `Transition`. The
-surface SHALL be the nearest ScrollView around the header, or the page when there is none.
+member of its `ScrolledStyle` SHALL apply, on the web and on Photon, under the header's own `Transition`.
+Its `Border` is the whole border it states, a hairline along the bottom edge as
+`Border.Only(BorderSides.Bottom, 1, line)`, and the header draws none when it states none. The surface SHALL be
+the nearest ScrollView around the header, or the page when there is none.
 
 #### Scenario: The member a developer reaches for first
 
@@ -235,16 +255,41 @@ surface SHALL be the nearest ScrollView around the header, or the page when ther
 - **WHEN** the surface is at 8 and then at 9
 - **THEN** the header is not scrolled at 8 and is at 9, on both targets
 
-### Requirement: A state's border follows the edges its box draws
+### Requirement: A state's border is drawn in place of the box's
 
-A state's `BorderWidth` SHALL draw along the edges the box's `BorderSides` draws, and alone SHALL draw
-in the base's colour, on the web as on Photon.
+While a state is active, the `Border` its diff sets SHALL be drawn in place of the box's, every side of it, on the
+web as on Photon, in the room the box's resting border keeps. A diff that sets none SHALL keep the box's.
+
+#### Scenario: A hover that recolours one side's neighbours
+
+- **WHEN** a box with `Border = new Border(stroke, stroke, stroke, accessible)` declares
+  `Hover = new StyleDiff { Border = new Border(strokeHover, strokeHover, strokeHover, accessibleHover) }`
+- **THEN** under the pointer both targets draw three sides in `strokeHover` and the bottom in `accessibleHover`
 
 #### Scenario: A hover border on a box that draws one edge
 
-- **WHEN** a box with `BorderSides = Bottom` declares `Hover = new StyleDiff { BorderWidth = 2 }`
-- **THEN** the web's hover rule writes `border-width: 0 0 2px 0` in the base's colour, never a
-  shorthand that draws four edges
+- **WHEN** a box with `Border = Border.Only(BorderSides.Bottom, 1, c)` declares
+  `Hover = new StyleDiff { Border = Border.Only(BorderSides.Bottom, 2, c) }`
+- **THEN** the web's hover rule widens the bottom side alone, never a shorthand that draws four edges, and the
+  box's content does not move
+
+#### Scenario: A focus that thickens an overlaid outline
+
+- **WHEN** a box with `Border = new Border(1, outline) { Overlay = true }` declares
+  `Focus = new StyleDiff { Border = new Border(3, primary) { Overlay = true } }` and its control takes focus
+- **THEN** both targets draw 3 units of `primary` inside its edge, and its content does not move
+
+#### Scenario: A focus ring on a box with no room, under a press that raises it
+
+- **WHEN** a box with neither padding nor border declares `Focus = new StyleDiff { Border = new Border(2, ring) }`
+  and `Pressed = new StyleDiff { Elevation = 2 }`, and its control is focused and held down
+- **THEN** both targets draw the ring inside the box's edge and the raised shadow
+
+#### Scenario: A box inside a box, each drawing a state's border with no room
+
+- **WHEN** the pointer is over an outer box and not over the box inside it, and both declare a hover border their
+  padding cannot hold
+- **THEN** the outer box draws its border and the inner one draws none
 
 ### Requirement: A pressed fill is its surface's Pressed diff
 
@@ -490,8 +535,10 @@ control's press, member by member, on both targets, whatever order the rules rea
 ### Requirement: A collapsed look interpolates or is refused
 
 `BoxStyle.Collapsed` SHALL refuse, where it is written, a diff whose `Background` is not one plain colour (a solid
-brush laid and clipped at the border box) or that sets `BorderWidth`, naming the member: only a colour blends between
-two looks, where a fill is laid or clipped does not, and a border width moves layout.
+brush laid and clipped at the border box), or a `Border` whose widths, lines, alignment or overlay differ from the
+box's own, naming the member: only a colour blends between two looks, where a fill is laid or clipped does not, and of
+a border only the colours blend. The box's `Border` and its `Collapsed` SHALL be checked against each other by
+whichever is written second. A collapsed border of the box's own shape SHALL blend each side's colour.
 
 #### Scenario: A gradient in a collapsed look
 
@@ -508,6 +555,18 @@ two looks, where a fill is laid or clipped does not, and a border width moves la
 
 - **WHEN** a `BoxStyle` is written with `Collapsed = new StyleDiff { Background = theme.Surface }`
 - **THEN** it is built, and the fill blends toward that colour as the header collapses
+
+#### Scenario: A wider border in a collapsed look
+
+- **WHEN** a `BoxStyle` is written with `Border = new Border(1, c)` and
+  `Collapsed = new StyleDiff { Border = new Border(2, c) }`, in either order
+- **THEN** the construction throws an `ArgumentException` naming `Border`
+
+#### Scenario: A border that fades in
+
+- **WHEN** a box with `Border = Border.Only(BorderSides.Bottom, 1, transparent)` and
+  `Collapsed = new StyleDiff { Border = Border.Only(BorderSides.Bottom, 1, line) }` is in a header half collapsed
+- **THEN** both targets draw its bottom side at half of `line`'s alpha
 
 ### Requirement: A pictured focus rings the control a focus reaches
 
@@ -598,16 +657,18 @@ draws no state and asks nothing of one.
 
 ### Requirement: A state's corners and size glide on the geometry channel
 
-A box whose `Transition` names `StyleChannels.Size` SHALL glide its corners and a state's size between two looks
-under that transition, on the web and on Photon, a glide reversed mid-flight starting from what is drawn. Each
+A box SHALL glide its corners between two looks under the entry of its transition that covers them, the last one over
+`StyleChannels.Corners`, `StyleChannels.Size` or `StyleChannels.All`, and a state's size under the last one over
+`StyleChannels.Size` or `StyleChannels.All`, on the web and on Photon, a glide reversed mid-flight starting from what
+is drawn. Each
 corner of a box that states its width or its height, and whose states or collapsed look name corners, SHALL be
 interpolated as it is drawn, on both targets; any other box's corners are interpolated as written and held where
 each target draws them. Photon holds a corner to half the shorter side of the rectangle it draws. The web writes
 each look's corners held to half the shorter side the box can have while that look is in force: on each axis the
 look's own size, or the resting one where it names none, and every size a state in force with it lays, a state over
 it in the cascade always and a state under it only where the look names no size on that axis. The resting corners
-are held to the resting size. A box whose transition does not name the channel SHALL change both at once. While a
-size glides, nothing outside the box SHALL move.
+are held to the resting size. Corners no entry covers SHALL change at once, and so SHALL a state's size no entry
+covers. While a size glides, nothing outside the box SHALL move.
 
 A resting size that changes SHALL glide under the same transition, and SHALL add up with what a state's size adds
 to it or takes from it: the web glides the resting size on the room the box stands in and writes a state's size as
@@ -644,6 +705,19 @@ what it adds over that room, as Photon glides the two on a track each.
 - **WHEN** the same handle states `Transition = TransitionSpec.Colors()` and is pressed
 - **THEN** the next frame draws it 28 by 28
 
+#### Scenario: The corners on a motion of their own
+
+- **WHEN** the handle of 16 that is 28 when pressed, with corners of 2 at rest and of 6 pressed, states a linear
+  transition of 400 ms over `StyleChannels.Size` and then one of 100 ms over `StyleChannels.Corners`, and has been
+  pressed for 100 ms
+- **THEN** both targets draw it 19 by 19 with corners of 6
+
+#### Scenario: The corners alone
+
+- **WHEN** the same handle states only a linear transition of 100 ms over `StyleChannels.Corners` and has been pressed
+  for 50 ms
+- **THEN** both targets draw it 28 by 28 with corners of 4
+
 ### Requirement: Less motion draws a state's shape and size at once
 
 While the person has asked for less motion, a state's corners and size SHALL be drawn at once, whatever the box's
@@ -666,9 +740,16 @@ pressed over focus over hover. On the web each SHALL be a rule selecting on the 
 and the same markup before and after hydration. A `Simulated` node SHALL picture a `Control` as it pictures a
 `Pressable`.
 
-The control a press is in SHALL be the nearest one around what the press lands on, the frontmost thing under the
-point that draws or answers: what a dialog, or a sibling stacked over a control, draws there takes the press from
-it, and a press where the control draws nothing is not in it.
+A pointer or a press SHALL be on what it lands on, the frontmost thing under the point that draws or answers: what a
+dialog, or a sibling stacked over a control, draws there takes both from the control, and neither is on a control
+where it draws nothing. The control a press is in SHALL be the nearest one around what the press lands on. What a
+control holds in a layer of its own, an `Overlay`, the panel of an `Anchored` or a floating `Pinned`, SHALL be a
+part of it, wherever it is drawn.
+
+#### Scenario: Two fingers on two controls
+
+- **WHEN** two fingers go down on Photon, each on a part of a `Control` of its own, and the first lifts
+- **THEN** both controls' parts are drawn pressed while both are down, and the second's alone after the first lifts
 
 #### Scenario: A label that follows its field's focus
 
@@ -681,6 +762,17 @@ it, and a press where the control draws nothing is not in it.
 
 - **WHEN** the pointer is over the text of that field
 - **THEN** a box in the same `Control` that declares a `Hover` border is drawn with it on both targets
+
+#### Scenario: The pointer between two parts
+
+- **WHEN** the pointer is in the gap a `Column` leaves between the field's label and its entry, where nothing is drawn
+- **THEN** neither target draws that border
+
+#### Scenario: A panel of a disabled field
+
+- **WHEN** a `Control` with `disabled: true` holds an `Overlay` whose box declares a `Hover` diff, and the pointer is
+  over that box
+- **THEN** neither target applies the diff
 
 #### Scenario: A pictured field
 
@@ -829,3 +921,185 @@ code surface and a sheet surface SHALL draw none, since the caret and the active
 
 - **WHEN** Tab reaches a row of tabs whose third tab is chosen
 - **THEN** the ring is around the row, on the web and on Photon, and not around its first tab
+
+### Requirement: A control's parts follow whether its entry holds text
+
+A box SHALL apply its `Populated` diff while the control it is inside is populated. A control SHALL be populated
+while a `TextEntry` it holds, and no control nested in it holds, has text, or as its `Control` states: a `Control`
+whose `Populated` is true is populated whatever it holds, and one whose `Populated` is false is not. On the web the
+diff SHALL be a rule selecting on the control's host, with no handler and the same markup before and after hydration,
+so a field the server wrote with a value is drawn populated before any script runs. On Photon it SHALL follow the
+entry's text from one frame to the next, with nothing built again. A disabled control SHALL still show it.
+
+#### Scenario: A label that follows what its field holds
+
+- **WHEN** a `Control` holds a box with `Populated = new StyleDiff { Foreground = accent }` over a `Text`, beside a
+  `TextEntry("")`, and a person types one character
+- **THEN** both targets draw the text in `accent`, and nothing is built again
+
+#### Scenario: A field the server wrote with a value
+
+- **WHEN** the same field is served with `TextEntry("Ada")` and the page's scripts are not run
+- **THEN** the browser draws the text in `accent`
+
+#### Scenario: A control that says it is populated
+
+- **WHEN** a `Control(child, populated: true)` holds the box and no entry
+- **THEN** both targets draw the text in `accent`, and with `populated: false` around an entry that holds text
+  neither does
+
+#### Scenario: An entry in a control of its own
+
+- **WHEN** a `Control` holds the box and, nested in it, a `Control` around a `TextEntry("Ada")`
+- **THEN** neither target draws the outer box's text in `accent`
+
+#### Scenario: A disabled field with a value
+
+- **WHEN** the field is `Control(child, disabled: true)` and its entry holds text
+- **THEN** both targets draw the text in `accent`, and no hover, focus or press of it
+
+### Requirement: A populated diff lies under a control's hover, focus and press
+
+When more than one diff applies to a box, they SHALL be laid member by member in this order, the later over the
+earlier, on both targets: the box's own style, its scrolled diff, its collapsed look, its `Populated` diff, its
+`Hover` diff, its `Focus` diff, its `Pressed` diff.
+
+#### Scenario: A populated and focused box
+
+- **WHEN** a box declares `Populated` and `Focus` diffs that each set `Foreground`, and its control is populated and
+  focused
+- **THEN** the box's text is drawn in the focus diff's colour on both targets
+
+#### Scenario: A populated box under a scrolled header
+
+- **WHEN** a box inside a scrolled `Pinned` declares `Scrolled` and `Populated` diffs that each set `Opacity`, and its
+  control is populated
+- **THEN** the box shows the populated diff's opacity on both targets
+
+### Requirement: A state changes the type of the text its box hands down
+
+`StyleDiff.Type` SHALL replace, while its state is active, the type the box hands down to the text and the entry
+inside it that state none of their own, on the web and on Photon. It SHALL glide on the geometry channel under the
+box's transition: the size, the line height and the tracking interpolate, and the text is set at each frame in the
+interpolated style. Under less motion it SHALL be drawn at once.
+
+#### Scenario: A label that shrinks under focus
+
+- **WHEN** a box hands down a type of 16 on 24 and declares `Focus = new StyleDiff { Type = new TypeStyle(12f, 16f, FontWeight.Regular) }`,
+  and its control takes the focus
+- **THEN** the text's line box is 16 high and its glyphs are set at 12 on both targets, within a device pixel of each
+  other
+
+#### Scenario: The glide
+
+- **WHEN** the box's transition names `StyleChannels.Size` and the focus arrives
+- **THEN** halfway through the transition's time on a linear curve the text is set at 14 on a line of 20, on both
+  targets
+
+#### Scenario: A text that states its own type
+
+- **WHEN** the text inside the box is `Text("x", TypeRole.Caption)`
+- **THEN** the state does not change it
+
+### Requirement: A state states the motion into it
+
+A `StyleDiff` SHALL state a `Transition`, and while its state holds its entries SHALL be laid over the box's own
+transition, channel by channel, as `TransitionSpec.Merge(box, state)` reads: a channel the state names glides on the
+state's motion, and every other channel keeps the box's. So a change INTO the state SHALL glide on the state's motion,
+and the change back to rest on the box's own, on the web and on Photon. A state that states none SHALL keep the box's.
+A diff that states only a transition SHALL count as stating something (`StyleDiff.IsEmpty` is false). A
+`BoxStyle.Collapsed` look that states one SHALL be refused where it is written, naming `Transition`, since a collapsed
+look follows the scroll.
+
+#### Scenario: Half way in and half way out
+
+- **WHEN** a box of opacity 0.2 states a linear transition of 100 ms over `StyleChannels.Opacity` and
+  `Hover = new StyleDiff { Opacity = 1, Transition = t }`, `t` a linear transition of 400 ms over the same channel,
+  and the pointer has been over it for 200 ms; and then, the glide ended, the pointer has been away for 50 ms
+- **THEN** both targets draw it at 0.6 the first time, and at 0.6 the second
+
+#### Scenario: A state that states no motion
+
+- **WHEN** the same box's hover states no transition and the pointer has been over it for 50 ms
+- **THEN** both targets draw it at 0.6, on the box's 100 ms
+
+#### Scenario: A state that names another channel
+
+- **WHEN** the same box's hover states a transition over `StyleChannels.Colors` alone
+- **THEN** its opacity glides in and out on the box's 100 ms
+
+#### Scenario: A state that states only a motion
+
+- **WHEN** a box states `Focus = new StyleDiff { Transition = t }` and nothing else of the focus
+- **THEN** the diff is not empty, and a value a rebuild changes while the control is focused glides on `t`
+
+#### Scenario: A collapsed look with a motion
+
+- **WHEN** a box is written with `Collapsed = new StyleDiff { Opacity = 0, Transition = t }`
+- **THEN** it is refused with an `ArgumentException` naming `Transition`
+
+### Requirement: Between states, a channel glides on the motion of the look arrived at
+
+The transition of a box in several states SHALL be its own with each state's laid over it in the states' order, the
+scrolled look, the populated one, the hover, the focus and the press, channel by channel, and a change SHALL glide on
+what that answers AFTER the change, on the web and on Photon. From one state straight into another, a channel SHALL
+take the second state's motion where it names the channel. When a state ends and another still holds, it SHALL take
+the motion of the state that still holds. Two states that hold at once and name different channels SHALL both apply.
+
+#### Scenario: Hovered, then pressed
+
+- **WHEN** a box's hover states a grey fill and a linear transition of 400 ms over `StyleChannels.Colors`, its press a
+  white fill and one of 100 ms, and it is pressed under a pointer that has rested on it
+- **THEN** both targets draw the fill half way from grey to white 50 ms after the press
+
+#### Scenario: Released while hovered
+
+- **WHEN** the press of that box is released once its fill is white, and the pointer stays on it
+- **THEN** both targets draw the fill half way from white to grey 200 ms after the release, on the hover's motion
+
+#### Scenario: Two states that name different channels
+
+- **WHEN** a box's focus states a linear transition of 400 ms over `StyleChannels.Colors`, its press corners of 6 and
+  one of 100 ms over `StyleChannels.Corners`, and the focused box is pressed while its screen builds it again with
+  another fill
+- **THEN** both targets draw the corners where they end 100 ms later, and the fill a quarter of its way
+
+### Requirement: The web writes a state's motion as a custom property per channel
+
+A box one of whose states states a transition SHALL declare, in its resting rule, a custom property for each channel
+such a state names, `--eq-glide-` followed by `colors`, `opacity`, `transform`, `shadow`, `filters`, `size` or
+`corners`, holding the timing that channel has at rest, and no time where the rest does not glide it; its `transition`
+list SHALL read that property for every property of the channel; and each state's rule SHALL declare the property for
+the channels it names, in the family the state's other declarations use, an entry over `StyleChannels.Size` declaring
+both `size` and `corners`. Every time in such a property SHALL be written as every time of a transition is, so that
+less motion covers it. A box none of whose states states a transition SHALL write no such property and the list it
+writes today. The server's lowering and the runtime's twin SHALL write the same declarations byte for byte, and no
+script SHALL run for a state's motion.
+
+#### Scenario: The declarations of a state's motion
+
+- **WHEN** the box of "Half way in and half way out" is lowered inside no control
+- **THEN** its resting rule declares `--eq-glide-opacity: calc(100ms * var(--eq-motion, 1)) cubic-bezier(0, 0, 1, 1)`
+  and `transition: opacity var(--eq-glide-opacity)`, and its hover rule declares the same property with `400ms`
+
+#### Scenario: A channel only a state glides
+
+- **WHEN** a box states no transition and `Focus = new StyleDiff { Foreground = accent, Transition = TransitionSpec.Colors(45) }`
+- **THEN** its resting rule declares `--eq-glide-colors` with no time and lists the colours' properties on it, so the
+  ink glides into the focus and changes at once out of it
+
+#### Scenario: A box inside a box in its state
+
+- **WHEN** a box whose hover re-times `StyleChannels.Opacity` holds a box that states a state's motion over the same
+  channel, and the outer one is hovered
+- **THEN** the inner box glides on its own resting motion, in Chrome and in Firefox
+
+#### Scenario: A box whose states state no motion
+
+- **WHEN** a box with `Transition = TransitionSpec.Colors()` and a hover that states a fill is lowered
+- **THEN** its declarations are the ones it had before this change, byte for byte
+
+#### Scenario: The twin writes the same
+
+- **WHEN** the box of "Half way in and half way out" is lowered by the server and by the runtime's twin
+- **THEN** the two write the same classes and the same rules

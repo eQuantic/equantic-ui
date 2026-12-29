@@ -94,6 +94,7 @@ public class DatePickerTests
                 Anchored anchored => new[] { anchored.Anchor, anchored.Panel },
                 AdaptiveNode adaptive => new[] { adaptive.Compact, adaptive.Medium, adaptive.Expanded }.OfType<VisualNode>().ToArray(),
                 Shortcut shortcut => new[] { shortcut.Child },
+                Focus focus => new[] { focus.Child },
                 UiComponent component => new[] { component.BuildContainedAlone(new ComponentContext(Theme)) },
                 Stack stack => stack.Children,
                 SingleChildNode single => new[] { single.Child },
@@ -510,6 +511,7 @@ public class DatePickerTests
                 Anchored anchored => new[] { anchored.Anchor, anchored.Panel },
                 AdaptiveNode adaptive => new[] { adaptive.Compact, adaptive.Medium, adaptive.Expanded }.OfType<VisualNode>().ToArray(),
                 Shortcut shortcut => new[] { shortcut.Child },
+                Focus focus => new[] { focus.Child },
                 ScrollView scroll => new[] { scroll.Child },
                 UiComponent nested => new[] { nested.BuildContainedAlone(new ComponentContext(Theme)) },
                 Stack stack => stack.Children,
@@ -563,6 +565,7 @@ public class DatePickerTests
         {
             FlexNode flex => flex.Children,
             Flexible flexible => new[] { flexible.Child },
+            Focus focus => new[] { focus.Child },
             Box box => box.Child is { } only ? new[] { only } : Array.Empty<VisualNode>(),
             Stack stack => stack.Children,
             SingleChildNode single => new[] { single.Child },

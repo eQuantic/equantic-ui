@@ -85,7 +85,7 @@ export class CodeRename {
         if (!this.isOpen) return false;
         if (this._editor.readOnly || this._text === this.name || (!$eq.text.hasNonWhiteSpace(this._text))) return this.close();
         this.isOpen = false;
-        this._editor.requestFocus();
+        this._editor.focusNode.requestFocus();
         let name = this._text;
         this._question.start($eq.time.timeSpan.zero, (number: number) => {
             this.changed?.();
@@ -97,7 +97,7 @@ export class CodeRename {
     close() {
         if (!this.isOpen) return false;
         this.end();
-        this._editor.requestFocus();
+        this._editor.focusNode.requestFocus();
         return true;
     }
 

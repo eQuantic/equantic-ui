@@ -1,16 +1,14 @@
 ## Medium · Comfortable
 ### web
-<div class="eq-control eq-1y88iiz">
+<div class="eq-5ew4ww eq-akjizx" data-eq-focus="node">
 <div class="eq-box eq-11yg588 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
-<div class="eq-box eq-12kbhu0 eq-16r7fqf eq-1o1uad7 eq-26zue0 eq-5ew4ww eq-5hocaj eq-7gvrt4 eq-akjizx eq-bo3n4y eq-cl6mtg eq-hebsiu eq-1g0a6ql eq-72ziub eq-a1dw64 eq-dvh9bj eq-j1ptn7">
+<div class="eq-box eq-12kbhu0 eq-1o1uad7 eq-5ew4ww eq-5hocaj eq-7gvrt4 eq-akjizx eq-bo3n4y eq-cl6mtg eq-hebsiu">
 <div class="eq-box eq-196dx6e eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
-<div class="eq-box eq-lgp7n6">
-<span class="eq-type-bodyl eq-1566de eq-16x7aca eq-epaxs4 eq-mbtjfn">x</span>
-</div>
+<span class="eq-type-bodyl eq-1566de eq-16x7aca eq-epaxs4 eq-lgp7n6 eq-mbtjfn">x</span>
 <div class="eq-168ghzj eq-5ew4ww">
-<div class="eq-box eq-5ew4ww eq-7gvrt4 eq-akjizx">
+<div class="eq-1jjc6f6" data-eq-focus="node">
 <div class="eq-field">
-<input aria-describedby="eq-desc-qxbm3u" class="eq-entry eq-type-bodyl eq-14ehxct eq-1etnzxl eq-1uykvw eq-akjizx eq-byqqyj eq-g7fowl" type="text" value="" inputmode="text" spellcheck="false" autocapitalize="none" autocorrect="off" placeholder=" " />
+<input aria-describedby="eq-desc-qxbm3u" class="eq-entry eq-type-bodyl eq-14ehxct eq-1etnzxl eq-1uykvw eq-akjizx eq-byqqyj eq-g7fowl" type="text" value="" inputmode="text" spellcheck="false" autocapitalize="none" autocorrect="off" />
 <span class="eq-desc" hidden="">
 </span>
 </div>
@@ -34,11 +32,9 @@
 .eq-14ehxct{color:inherit}
 .eq-1566de{white-space:pre}
 .eq-168ghzj{flex:1 1 0%}
-.eq-16r7fqf{box-shadow:var(--eq-ring, 0 0 #0000, 0 0 #0000), var(--eq-border-inset)}
 .eq-16x7aca{display:block}
 .eq-196dx6e{gap:10px}
 .eq-1etnzxl{border:none}
-:where(.eq-control:has(:focus-visible):not(:has(:is(.eq-control, .eq-control-disabled) :focus-visible))) .eq-1g0a6ql.eq-1g0a6ql.eq-1g0a6ql:not(:where(.eq-control:has(:focus-visible):not(:has(:is(.eq-control, .eq-control-disabled) :focus-visible)) .eq-control .eq-1g0a6ql)){border-width:1px 2px 1px 2px}
 .eq-1gudvpj{min-height:0}
 .eq-1h7x8t7{padding:5px 0 0 0}
 .eq-1jixn86{width:fit-content}
@@ -46,24 +42,18 @@
 .eq-1o1uad7{border-radius:10px}
 .eq-1uhnwvg{flex-direction:row}
 .eq-1uykvw{padding:0}
-.eq-1y88iiz{display:contents}
-.eq-26zue0{--eq-border-inset:inset 0 0 0 0 transparent, inset 0 0 0 0 transparent, inset 0 0 0 0 transparent, inset 0 0 0 0 transparent}
 .eq-5ew4ww{min-width:0}
 .eq-5hocaj{background-color:var(--eq-color-surface, light-dark(#ffffff, #14181e))}
-:where(.eq-control:has(:focus-visible):not(:has(:is(.eq-control, .eq-control-disabled) :focus-visible))) .eq-72ziub.eq-72ziub.eq-72ziub:not(:where(.eq-control:has(:focus-visible):not(:has(:is(.eq-control, .eq-control-disabled) :focus-visible)) .eq-control .eq-72ziub)){border-style:solid}
 .eq-7gvrt4{color:var(--eq-color-text-primary, light-dark(#171b21, #f2f4f7))}
-:where(.eq-control:has(:focus-visible):not(:has(:is(.eq-control, .eq-control-disabled) :focus-visible))) .eq-a1dw64.eq-a1dw64.eq-a1dw64:not(:where(.eq-control:has(:focus-visible):not(:has(:is(.eq-control, .eq-control-disabled) :focus-visible)) .eq-control .eq-a1dw64)){--eq-border-inset:inset 0 1px 0 0 var(--eq-color-primary-base, light-dark(#0050a0, #76baff)), inset 0 0 0 0 transparent, inset 0 -1px 0 0 var(--eq-color-primary-base, light-dark(#0050a0, #76baff)), inset 0 0 0 0 transparent}
 .eq-aexooi{flex-direction:column}
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
 .eq-byqqyj{background:none}
 .eq-cl6mtg{height:40px}
-:where(.eq-control:has(:focus-visible):not(:has(:is(.eq-control, .eq-control-disabled) :focus-visible))) .eq-dvh9bj.eq-dvh9bj.eq-dvh9bj:not(:where(.eq-control:has(:focus-visible):not(:has(:is(.eq-control, .eq-control-disabled) :focus-visible)) .eq-control .eq-dvh9bj)){padding:0 13px 0 13px}
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-g7fowl{pointer-events:auto}
 .eq-hebsiu{padding:0 14px 0 14px}
-:where(.eq-control:has(:focus-visible):not(:has(:is(.eq-control, .eq-control-disabled) :focus-visible))) .eq-j1ptn7.eq-j1ptn7.eq-j1ptn7:not(:where(.eq-control:has(:focus-visible):not(:has(:is(.eq-control, .eq-control-disabled) :focus-visible)) .eq-control .eq-j1ptn7)){border-color:var(--eq-color-primary-base, light-dark(#0050a0, #76baff))}
 .eq-kngwsg{pointer-events:none}
 .eq-lgp7n6{color:var(--eq-color-text-muted, light-dark(#5f6b7a, #acb7c5))}
 .eq-m92pvu{display:flex}
@@ -75,35 +65,31 @@ TextField "" (value "")
 Group ""
 ### photon
 MoneyInput 0 0 480x61
-  TextInput 0 0 480x61
-    Field 0 0 480x61
-      Control 0 0 480x61
-        Column 0 0 480x61
-          Box 0 0 480x40
-            Row 15 1 450x38
-              Box 15 8 8.84x24
-                Text 15 8 8.84x24 1 line(s)
-              Flexible 33.84 8 431.16x24
-                Box 33.84 8 431.16x24
-                  TextEntry 33.84 8 431.16x24 1 line(s)
-          DescriptionPart 0 40 480x21
-            LiveRegion 0 40 480x21
-              Box 0 40 480x21
-                Text 0 45 480x16 1 line(s)
+  Focus 0 0 480x61
+    TextInput 0 0 480x61
+      Column 0 0 480x61
+        Box 0 0 480x40
+          Row 15 1 450x38
+            Text 15 8 8.84x24 1 line(s)
+            Flexible 33.84 8 431.16x24
+              Focus 33.84 8 431.16x24
+                TextEntry 33.84 8 431.16x24 1 line(s)
+        DescriptionPart 0 40 480x21
+          LiveRegion 0 40 480x21
+            Box 0 40 480x21
+              Text 0 45 480x16 1 line(s)
 
 ## Medium · Compact
 ### web
-<div class="eq-control eq-1y88iiz">
+<div class="eq-5ew4ww eq-akjizx" data-eq-focus="node">
 <div class="eq-box eq-11yg588 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
-<div class="eq-box eq-12kbhu0 eq-16r7fqf eq-1o1uad7 eq-1su9m49 eq-26zue0 eq-5ew4ww eq-5hocaj eq-7gvrt4 eq-akjizx eq-bo3n4y eq-hebsiu eq-1g0a6ql eq-72ziub eq-a1dw64 eq-dvh9bj eq-j1ptn7">
+<div class="eq-box eq-12kbhu0 eq-1o1uad7 eq-1su9m49 eq-5ew4ww eq-5hocaj eq-7gvrt4 eq-akjizx eq-bo3n4y eq-hebsiu">
 <div class="eq-box eq-196dx6e eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
-<div class="eq-box eq-lgp7n6">
-<span class="eq-type-bodyl eq-1566de eq-16x7aca eq-epaxs4 eq-mbtjfn">x</span>
-</div>
+<span class="eq-type-bodyl eq-1566de eq-16x7aca eq-epaxs4 eq-lgp7n6 eq-mbtjfn">x</span>
 <div class="eq-168ghzj eq-5ew4ww">
-<div class="eq-box eq-5ew4ww eq-7gvrt4 eq-akjizx">
+<div class="eq-1jjc6f6" data-eq-focus="node">
 <div class="eq-field">
-<input aria-describedby="eq-desc-qxbm3u" class="eq-entry eq-type-bodyl eq-14ehxct eq-1etnzxl eq-1uykvw eq-akjizx eq-byqqyj eq-g7fowl" type="text" value="" inputmode="text" spellcheck="false" autocapitalize="none" autocorrect="off" placeholder=" " />
+<input aria-describedby="eq-desc-qxbm3u" class="eq-entry eq-type-bodyl eq-14ehxct eq-1etnzxl eq-1uykvw eq-akjizx eq-byqqyj eq-g7fowl" type="text" value="" inputmode="text" spellcheck="false" autocapitalize="none" autocorrect="off" />
 <span class="eq-desc" hidden="">
 </span>
 </div>
@@ -127,11 +113,9 @@ MoneyInput 0 0 480x61
 .eq-14ehxct{color:inherit}
 .eq-1566de{white-space:pre}
 .eq-168ghzj{flex:1 1 0%}
-.eq-16r7fqf{box-shadow:var(--eq-ring, 0 0 #0000, 0 0 #0000), var(--eq-border-inset)}
 .eq-16x7aca{display:block}
 .eq-196dx6e{gap:10px}
 .eq-1etnzxl{border:none}
-:where(.eq-control:has(:focus-visible):not(:has(:is(.eq-control, .eq-control-disabled) :focus-visible))) .eq-1g0a6ql.eq-1g0a6ql.eq-1g0a6ql:not(:where(.eq-control:has(:focus-visible):not(:has(:is(.eq-control, .eq-control-disabled) :focus-visible)) .eq-control .eq-1g0a6ql)){border-width:1px 2px 1px 2px}
 .eq-1gudvpj{min-height:0}
 .eq-1h7x8t7{padding:5px 0 0 0}
 .eq-1jixn86{width:fit-content}
@@ -140,23 +124,17 @@ MoneyInput 0 0 480x61
 .eq-1su9m49{height:32px}
 .eq-1uhnwvg{flex-direction:row}
 .eq-1uykvw{padding:0}
-.eq-1y88iiz{display:contents}
-.eq-26zue0{--eq-border-inset:inset 0 0 0 0 transparent, inset 0 0 0 0 transparent, inset 0 0 0 0 transparent, inset 0 0 0 0 transparent}
 .eq-5ew4ww{min-width:0}
 .eq-5hocaj{background-color:var(--eq-color-surface, light-dark(#ffffff, #14181e))}
-:where(.eq-control:has(:focus-visible):not(:has(:is(.eq-control, .eq-control-disabled) :focus-visible))) .eq-72ziub.eq-72ziub.eq-72ziub:not(:where(.eq-control:has(:focus-visible):not(:has(:is(.eq-control, .eq-control-disabled) :focus-visible)) .eq-control .eq-72ziub)){border-style:solid}
 .eq-7gvrt4{color:var(--eq-color-text-primary, light-dark(#171b21, #f2f4f7))}
-:where(.eq-control:has(:focus-visible):not(:has(:is(.eq-control, .eq-control-disabled) :focus-visible))) .eq-a1dw64.eq-a1dw64.eq-a1dw64:not(:where(.eq-control:has(:focus-visible):not(:has(:is(.eq-control, .eq-control-disabled) :focus-visible)) .eq-control .eq-a1dw64)){--eq-border-inset:inset 0 1px 0 0 var(--eq-color-primary-base, light-dark(#0050a0, #76baff)), inset 0 0 0 0 transparent, inset 0 -1px 0 0 var(--eq-color-primary-base, light-dark(#0050a0, #76baff)), inset 0 0 0 0 transparent}
 .eq-aexooi{flex-direction:column}
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
 .eq-byqqyj{background:none}
-:where(.eq-control:has(:focus-visible):not(:has(:is(.eq-control, .eq-control-disabled) :focus-visible))) .eq-dvh9bj.eq-dvh9bj.eq-dvh9bj:not(:where(.eq-control:has(:focus-visible):not(:has(:is(.eq-control, .eq-control-disabled) :focus-visible)) .eq-control .eq-dvh9bj)){padding:0 13px 0 13px}
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-g7fowl{pointer-events:auto}
 .eq-hebsiu{padding:0 14px 0 14px}
-:where(.eq-control:has(:focus-visible):not(:has(:is(.eq-control, .eq-control-disabled) :focus-visible))) .eq-j1ptn7.eq-j1ptn7.eq-j1ptn7:not(:where(.eq-control:has(:focus-visible):not(:has(:is(.eq-control, .eq-control-disabled) :focus-visible)) .eq-control .eq-j1ptn7)){border-color:var(--eq-color-primary-base, light-dark(#0050a0, #76baff))}
 .eq-kngwsg{pointer-events:none}
 .eq-lgp7n6{color:var(--eq-color-text-muted, light-dark(#5f6b7a, #acb7c5))}
 .eq-m92pvu{display:flex}
@@ -168,35 +146,31 @@ TextField "" (value "")
 Group ""
 ### photon
 MoneyInput 0 0 480x53
-  TextInput 0 0 480x53
-    Field 0 0 480x53
-      Control 0 0 480x53
-        Column 0 0 480x53
-          Box 0 0 480x32
-            Row 15 1 450x30
-              Box 15 4 8.84x24
-                Text 15 4 8.84x24 1 line(s)
-              Flexible 33.84 4 431.16x24
-                Box 33.84 4 431.16x24
-                  TextEntry 33.84 4 431.16x24 1 line(s)
-          DescriptionPart 0 32 480x21
-            LiveRegion 0 32 480x21
-              Box 0 32 480x21
-                Text 0 37 480x16 1 line(s)
+  Focus 0 0 480x53
+    TextInput 0 0 480x53
+      Column 0 0 480x53
+        Box 0 0 480x32
+          Row 15 1 450x30
+            Text 15 4 8.84x24 1 line(s)
+            Flexible 33.84 4 431.16x24
+              Focus 33.84 4 431.16x24
+                TextEntry 33.84 4 431.16x24 1 line(s)
+        DescriptionPart 0 32 480x21
+          LiveRegion 0 32 480x21
+            Box 0 32 480x21
+              Text 0 37 480x16 1 line(s)
 
 ## Large · Comfortable
 ### web
-<div class="eq-control eq-1y88iiz">
+<div class="eq-5ew4ww eq-akjizx" data-eq-focus="node">
 <div class="eq-box eq-11yg588 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
-<div class="eq-box eq-12kbhu0 eq-15qobfw eq-16r7fqf eq-1o1uad7 eq-26zue0 eq-5ew4ww eq-5hocaj eq-7gvrt4 eq-akjizx eq-bo3n4y eq-hebsiu eq-1g0a6ql eq-72ziub eq-a1dw64 eq-dvh9bj eq-j1ptn7">
+<div class="eq-box eq-12kbhu0 eq-15qobfw eq-1o1uad7 eq-5ew4ww eq-5hocaj eq-7gvrt4 eq-akjizx eq-bo3n4y eq-hebsiu">
 <div class="eq-box eq-196dx6e eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
-<div class="eq-box eq-lgp7n6">
-<span class="eq-type-bodyl eq-1566de eq-16x7aca eq-epaxs4 eq-mbtjfn">x</span>
-</div>
+<span class="eq-type-bodyl eq-1566de eq-16x7aca eq-epaxs4 eq-lgp7n6 eq-mbtjfn">x</span>
 <div class="eq-168ghzj eq-5ew4ww">
-<div class="eq-box eq-5ew4ww eq-7gvrt4 eq-akjizx">
+<div class="eq-1jjc6f6" data-eq-focus="node">
 <div class="eq-field">
-<input aria-describedby="eq-desc-qxbm3u" class="eq-entry eq-type-bodyl eq-14ehxct eq-1etnzxl eq-1uykvw eq-akjizx eq-byqqyj eq-g7fowl" type="text" value="" inputmode="text" spellcheck="false" autocapitalize="none" autocorrect="off" placeholder=" " />
+<input aria-describedby="eq-desc-qxbm3u" class="eq-entry eq-type-bodyl eq-14ehxct eq-1etnzxl eq-1uykvw eq-akjizx eq-byqqyj eq-g7fowl" type="text" value="" inputmode="text" spellcheck="false" autocapitalize="none" autocorrect="off" />
 <span class="eq-desc" hidden="">
 </span>
 </div>
@@ -221,11 +195,9 @@ MoneyInput 0 0 480x53
 .eq-1566de{white-space:pre}
 .eq-15qobfw{height:48px}
 .eq-168ghzj{flex:1 1 0%}
-.eq-16r7fqf{box-shadow:var(--eq-ring, 0 0 #0000, 0 0 #0000), var(--eq-border-inset)}
 .eq-16x7aca{display:block}
 .eq-196dx6e{gap:10px}
 .eq-1etnzxl{border:none}
-:where(.eq-control:has(:focus-visible):not(:has(:is(.eq-control, .eq-control-disabled) :focus-visible))) .eq-1g0a6ql.eq-1g0a6ql.eq-1g0a6ql:not(:where(.eq-control:has(:focus-visible):not(:has(:is(.eq-control, .eq-control-disabled) :focus-visible)) .eq-control .eq-1g0a6ql)){border-width:1px 2px 1px 2px}
 .eq-1gudvpj{min-height:0}
 .eq-1h7x8t7{padding:5px 0 0 0}
 .eq-1jixn86{width:fit-content}
@@ -233,23 +205,17 @@ MoneyInput 0 0 480x53
 .eq-1o1uad7{border-radius:10px}
 .eq-1uhnwvg{flex-direction:row}
 .eq-1uykvw{padding:0}
-.eq-1y88iiz{display:contents}
-.eq-26zue0{--eq-border-inset:inset 0 0 0 0 transparent, inset 0 0 0 0 transparent, inset 0 0 0 0 transparent, inset 0 0 0 0 transparent}
 .eq-5ew4ww{min-width:0}
 .eq-5hocaj{background-color:var(--eq-color-surface, light-dark(#ffffff, #14181e))}
-:where(.eq-control:has(:focus-visible):not(:has(:is(.eq-control, .eq-control-disabled) :focus-visible))) .eq-72ziub.eq-72ziub.eq-72ziub:not(:where(.eq-control:has(:focus-visible):not(:has(:is(.eq-control, .eq-control-disabled) :focus-visible)) .eq-control .eq-72ziub)){border-style:solid}
 .eq-7gvrt4{color:var(--eq-color-text-primary, light-dark(#171b21, #f2f4f7))}
-:where(.eq-control:has(:focus-visible):not(:has(:is(.eq-control, .eq-control-disabled) :focus-visible))) .eq-a1dw64.eq-a1dw64.eq-a1dw64:not(:where(.eq-control:has(:focus-visible):not(:has(:is(.eq-control, .eq-control-disabled) :focus-visible)) .eq-control .eq-a1dw64)){--eq-border-inset:inset 0 1px 0 0 var(--eq-color-primary-base, light-dark(#0050a0, #76baff)), inset 0 0 0 0 transparent, inset 0 -1px 0 0 var(--eq-color-primary-base, light-dark(#0050a0, #76baff)), inset 0 0 0 0 transparent}
 .eq-aexooi{flex-direction:column}
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
 .eq-byqqyj{background:none}
-:where(.eq-control:has(:focus-visible):not(:has(:is(.eq-control, .eq-control-disabled) :focus-visible))) .eq-dvh9bj.eq-dvh9bj.eq-dvh9bj:not(:where(.eq-control:has(:focus-visible):not(:has(:is(.eq-control, .eq-control-disabled) :focus-visible)) .eq-control .eq-dvh9bj)){padding:0 13px 0 13px}
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-g7fowl{pointer-events:auto}
 .eq-hebsiu{padding:0 14px 0 14px}
-:where(.eq-control:has(:focus-visible):not(:has(:is(.eq-control, .eq-control-disabled) :focus-visible))) .eq-j1ptn7.eq-j1ptn7.eq-j1ptn7:not(:where(.eq-control:has(:focus-visible):not(:has(:is(.eq-control, .eq-control-disabled) :focus-visible)) .eq-control .eq-j1ptn7)){border-color:var(--eq-color-primary-base, light-dark(#0050a0, #76baff))}
 .eq-kngwsg{pointer-events:none}
 .eq-lgp7n6{color:var(--eq-color-text-muted, light-dark(#5f6b7a, #acb7c5))}
 .eq-m92pvu{display:flex}
@@ -261,35 +227,31 @@ TextField "" (value "")
 Group ""
 ### photon
 MoneyInput 0 0 480x69
-  TextInput 0 0 480x69
-    Field 0 0 480x69
-      Control 0 0 480x69
-        Column 0 0 480x69
-          Box 0 0 480x48
-            Row 15 1 450x46
-              Box 15 12 8.84x24
-                Text 15 12 8.84x24 1 line(s)
-              Flexible 33.84 12 431.16x24
-                Box 33.84 12 431.16x24
-                  TextEntry 33.84 12 431.16x24 1 line(s)
-          DescriptionPart 0 48 480x21
-            LiveRegion 0 48 480x21
-              Box 0 48 480x21
-                Text 0 53 480x16 1 line(s)
+  Focus 0 0 480x69
+    TextInput 0 0 480x69
+      Column 0 0 480x69
+        Box 0 0 480x48
+          Row 15 1 450x46
+            Text 15 12 8.84x24 1 line(s)
+            Flexible 33.84 12 431.16x24
+              Focus 33.84 12 431.16x24
+                TextEntry 33.84 12 431.16x24 1 line(s)
+        DescriptionPart 0 48 480x21
+          LiveRegion 0 48 480x21
+            Box 0 48 480x21
+              Text 0 53 480x16 1 line(s)
 
 ## Large · Compact
 ### web
-<div class="eq-control eq-1y88iiz">
+<div class="eq-5ew4ww eq-akjizx" data-eq-focus="node">
 <div class="eq-box eq-11yg588 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
-<div class="eq-box eq-12kbhu0 eq-16r7fqf eq-1o1uad7 eq-26zue0 eq-5ew4ww eq-5hocaj eq-7gvrt4 eq-akjizx eq-bo3n4y eq-cl6mtg eq-hebsiu eq-1g0a6ql eq-72ziub eq-a1dw64 eq-dvh9bj eq-j1ptn7">
+<div class="eq-box eq-12kbhu0 eq-1o1uad7 eq-5ew4ww eq-5hocaj eq-7gvrt4 eq-akjizx eq-bo3n4y eq-cl6mtg eq-hebsiu">
 <div class="eq-box eq-196dx6e eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
-<div class="eq-box eq-lgp7n6">
-<span class="eq-type-bodyl eq-1566de eq-16x7aca eq-epaxs4 eq-mbtjfn">x</span>
-</div>
+<span class="eq-type-bodyl eq-1566de eq-16x7aca eq-epaxs4 eq-lgp7n6 eq-mbtjfn">x</span>
 <div class="eq-168ghzj eq-5ew4ww">
-<div class="eq-box eq-5ew4ww eq-7gvrt4 eq-akjizx">
+<div class="eq-1jjc6f6" data-eq-focus="node">
 <div class="eq-field">
-<input aria-describedby="eq-desc-qxbm3u" class="eq-entry eq-type-bodyl eq-14ehxct eq-1etnzxl eq-1uykvw eq-akjizx eq-byqqyj eq-g7fowl" type="text" value="" inputmode="text" spellcheck="false" autocapitalize="none" autocorrect="off" placeholder=" " />
+<input aria-describedby="eq-desc-qxbm3u" class="eq-entry eq-type-bodyl eq-14ehxct eq-1etnzxl eq-1uykvw eq-akjizx eq-byqqyj eq-g7fowl" type="text" value="" inputmode="text" spellcheck="false" autocapitalize="none" autocorrect="off" />
 <span class="eq-desc" hidden="">
 </span>
 </div>
@@ -313,11 +275,9 @@ MoneyInput 0 0 480x69
 .eq-14ehxct{color:inherit}
 .eq-1566de{white-space:pre}
 .eq-168ghzj{flex:1 1 0%}
-.eq-16r7fqf{box-shadow:var(--eq-ring, 0 0 #0000, 0 0 #0000), var(--eq-border-inset)}
 .eq-16x7aca{display:block}
 .eq-196dx6e{gap:10px}
 .eq-1etnzxl{border:none}
-:where(.eq-control:has(:focus-visible):not(:has(:is(.eq-control, .eq-control-disabled) :focus-visible))) .eq-1g0a6ql.eq-1g0a6ql.eq-1g0a6ql:not(:where(.eq-control:has(:focus-visible):not(:has(:is(.eq-control, .eq-control-disabled) :focus-visible)) .eq-control .eq-1g0a6ql)){border-width:1px 2px 1px 2px}
 .eq-1gudvpj{min-height:0}
 .eq-1h7x8t7{padding:5px 0 0 0}
 .eq-1jixn86{width:fit-content}
@@ -325,24 +285,18 @@ MoneyInput 0 0 480x69
 .eq-1o1uad7{border-radius:10px}
 .eq-1uhnwvg{flex-direction:row}
 .eq-1uykvw{padding:0}
-.eq-1y88iiz{display:contents}
-.eq-26zue0{--eq-border-inset:inset 0 0 0 0 transparent, inset 0 0 0 0 transparent, inset 0 0 0 0 transparent, inset 0 0 0 0 transparent}
 .eq-5ew4ww{min-width:0}
 .eq-5hocaj{background-color:var(--eq-color-surface, light-dark(#ffffff, #14181e))}
-:where(.eq-control:has(:focus-visible):not(:has(:is(.eq-control, .eq-control-disabled) :focus-visible))) .eq-72ziub.eq-72ziub.eq-72ziub:not(:where(.eq-control:has(:focus-visible):not(:has(:is(.eq-control, .eq-control-disabled) :focus-visible)) .eq-control .eq-72ziub)){border-style:solid}
 .eq-7gvrt4{color:var(--eq-color-text-primary, light-dark(#171b21, #f2f4f7))}
-:where(.eq-control:has(:focus-visible):not(:has(:is(.eq-control, .eq-control-disabled) :focus-visible))) .eq-a1dw64.eq-a1dw64.eq-a1dw64:not(:where(.eq-control:has(:focus-visible):not(:has(:is(.eq-control, .eq-control-disabled) :focus-visible)) .eq-control .eq-a1dw64)){--eq-border-inset:inset 0 1px 0 0 var(--eq-color-primary-base, light-dark(#0050a0, #76baff)), inset 0 0 0 0 transparent, inset 0 -1px 0 0 var(--eq-color-primary-base, light-dark(#0050a0, #76baff)), inset 0 0 0 0 transparent}
 .eq-aexooi{flex-direction:column}
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
 .eq-byqqyj{background:none}
 .eq-cl6mtg{height:40px}
-:where(.eq-control:has(:focus-visible):not(:has(:is(.eq-control, .eq-control-disabled) :focus-visible))) .eq-dvh9bj.eq-dvh9bj.eq-dvh9bj:not(:where(.eq-control:has(:focus-visible):not(:has(:is(.eq-control, .eq-control-disabled) :focus-visible)) .eq-control .eq-dvh9bj)){padding:0 13px 0 13px}
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-g7fowl{pointer-events:auto}
 .eq-hebsiu{padding:0 14px 0 14px}
-:where(.eq-control:has(:focus-visible):not(:has(:is(.eq-control, .eq-control-disabled) :focus-visible))) .eq-j1ptn7.eq-j1ptn7.eq-j1ptn7:not(:where(.eq-control:has(:focus-visible):not(:has(:is(.eq-control, .eq-control-disabled) :focus-visible)) .eq-control .eq-j1ptn7)){border-color:var(--eq-color-primary-base, light-dark(#0050a0, #76baff))}
 .eq-kngwsg{pointer-events:none}
 .eq-lgp7n6{color:var(--eq-color-text-muted, light-dark(#5f6b7a, #acb7c5))}
 .eq-m92pvu{display:flex}
@@ -354,35 +308,31 @@ TextField "" (value "")
 Group ""
 ### photon
 MoneyInput 0 0 480x61
-  TextInput 0 0 480x61
-    Field 0 0 480x61
-      Control 0 0 480x61
-        Column 0 0 480x61
-          Box 0 0 480x40
-            Row 15 1 450x38
-              Box 15 8 8.84x24
-                Text 15 8 8.84x24 1 line(s)
-              Flexible 33.84 8 431.16x24
-                Box 33.84 8 431.16x24
-                  TextEntry 33.84 8 431.16x24 1 line(s)
-          DescriptionPart 0 40 480x21
-            LiveRegion 0 40 480x21
-              Box 0 40 480x21
-                Text 0 45 480x16 1 line(s)
+  Focus 0 0 480x61
+    TextInput 0 0 480x61
+      Column 0 0 480x61
+        Box 0 0 480x40
+          Row 15 1 450x38
+            Text 15 8 8.84x24 1 line(s)
+            Flexible 33.84 8 431.16x24
+              Focus 33.84 8 431.16x24
+                TextEntry 33.84 8 431.16x24 1 line(s)
+        DescriptionPart 0 40 480x21
+          LiveRegion 0 40 480x21
+            Box 0 40 480x21
+              Text 0 45 480x16 1 line(s)
 
 ## XLarge · Comfortable
 ### web
-<div class="eq-control eq-1y88iiz">
+<div class="eq-5ew4ww eq-akjizx" data-eq-focus="node">
 <div class="eq-box eq-11yg588 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
-<div class="eq-box eq-12kbhu0 eq-16r7fqf eq-1fdhaeb eq-1o1uad7 eq-26zue0 eq-5ew4ww eq-5hocaj eq-7gvrt4 eq-akjizx eq-bo3n4y eq-hebsiu eq-1g0a6ql eq-72ziub eq-a1dw64 eq-dvh9bj eq-j1ptn7">
+<div class="eq-box eq-12kbhu0 eq-1fdhaeb eq-1o1uad7 eq-5ew4ww eq-5hocaj eq-7gvrt4 eq-akjizx eq-bo3n4y eq-hebsiu">
 <div class="eq-box eq-196dx6e eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
-<div class="eq-box eq-lgp7n6">
-<span class="eq-type-bodyl eq-1566de eq-16x7aca eq-epaxs4 eq-mbtjfn">x</span>
-</div>
+<span class="eq-type-bodyl eq-1566de eq-16x7aca eq-epaxs4 eq-lgp7n6 eq-mbtjfn">x</span>
 <div class="eq-168ghzj eq-5ew4ww">
-<div class="eq-box eq-5ew4ww eq-7gvrt4 eq-akjizx">
+<div class="eq-1jjc6f6" data-eq-focus="node">
 <div class="eq-field">
-<input aria-describedby="eq-desc-qxbm3u" class="eq-entry eq-type-bodyl eq-14ehxct eq-1etnzxl eq-1uykvw eq-akjizx eq-byqqyj eq-g7fowl" type="text" value="" inputmode="text" spellcheck="false" autocapitalize="none" autocorrect="off" placeholder=" " />
+<input aria-describedby="eq-desc-qxbm3u" class="eq-entry eq-type-bodyl eq-14ehxct eq-1etnzxl eq-1uykvw eq-akjizx eq-byqqyj eq-g7fowl" type="text" value="" inputmode="text" spellcheck="false" autocapitalize="none" autocorrect="off" />
 <span class="eq-desc" hidden="">
 </span>
 </div>
@@ -406,12 +356,10 @@ MoneyInput 0 0 480x61
 .eq-14ehxct{color:inherit}
 .eq-1566de{white-space:pre}
 .eq-168ghzj{flex:1 1 0%}
-.eq-16r7fqf{box-shadow:var(--eq-ring, 0 0 #0000, 0 0 #0000), var(--eq-border-inset)}
 .eq-16x7aca{display:block}
 .eq-196dx6e{gap:10px}
 .eq-1etnzxl{border:none}
 .eq-1fdhaeb{height:56px}
-:where(.eq-control:has(:focus-visible):not(:has(:is(.eq-control, .eq-control-disabled) :focus-visible))) .eq-1g0a6ql.eq-1g0a6ql.eq-1g0a6ql:not(:where(.eq-control:has(:focus-visible):not(:has(:is(.eq-control, .eq-control-disabled) :focus-visible)) .eq-control .eq-1g0a6ql)){border-width:1px 2px 1px 2px}
 .eq-1gudvpj{min-height:0}
 .eq-1h7x8t7{padding:5px 0 0 0}
 .eq-1jixn86{width:fit-content}
@@ -419,23 +367,17 @@ MoneyInput 0 0 480x61
 .eq-1o1uad7{border-radius:10px}
 .eq-1uhnwvg{flex-direction:row}
 .eq-1uykvw{padding:0}
-.eq-1y88iiz{display:contents}
-.eq-26zue0{--eq-border-inset:inset 0 0 0 0 transparent, inset 0 0 0 0 transparent, inset 0 0 0 0 transparent, inset 0 0 0 0 transparent}
 .eq-5ew4ww{min-width:0}
 .eq-5hocaj{background-color:var(--eq-color-surface, light-dark(#ffffff, #14181e))}
-:where(.eq-control:has(:focus-visible):not(:has(:is(.eq-control, .eq-control-disabled) :focus-visible))) .eq-72ziub.eq-72ziub.eq-72ziub:not(:where(.eq-control:has(:focus-visible):not(:has(:is(.eq-control, .eq-control-disabled) :focus-visible)) .eq-control .eq-72ziub)){border-style:solid}
 .eq-7gvrt4{color:var(--eq-color-text-primary, light-dark(#171b21, #f2f4f7))}
-:where(.eq-control:has(:focus-visible):not(:has(:is(.eq-control, .eq-control-disabled) :focus-visible))) .eq-a1dw64.eq-a1dw64.eq-a1dw64:not(:where(.eq-control:has(:focus-visible):not(:has(:is(.eq-control, .eq-control-disabled) :focus-visible)) .eq-control .eq-a1dw64)){--eq-border-inset:inset 0 1px 0 0 var(--eq-color-primary-base, light-dark(#0050a0, #76baff)), inset 0 0 0 0 transparent, inset 0 -1px 0 0 var(--eq-color-primary-base, light-dark(#0050a0, #76baff)), inset 0 0 0 0 transparent}
 .eq-aexooi{flex-direction:column}
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
 .eq-byqqyj{background:none}
-:where(.eq-control:has(:focus-visible):not(:has(:is(.eq-control, .eq-control-disabled) :focus-visible))) .eq-dvh9bj.eq-dvh9bj.eq-dvh9bj:not(:where(.eq-control:has(:focus-visible):not(:has(:is(.eq-control, .eq-control-disabled) :focus-visible)) .eq-control .eq-dvh9bj)){padding:0 13px 0 13px}
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-g7fowl{pointer-events:auto}
 .eq-hebsiu{padding:0 14px 0 14px}
-:where(.eq-control:has(:focus-visible):not(:has(:is(.eq-control, .eq-control-disabled) :focus-visible))) .eq-j1ptn7.eq-j1ptn7.eq-j1ptn7:not(:where(.eq-control:has(:focus-visible):not(:has(:is(.eq-control, .eq-control-disabled) :focus-visible)) .eq-control .eq-j1ptn7)){border-color:var(--eq-color-primary-base, light-dark(#0050a0, #76baff))}
 .eq-kngwsg{pointer-events:none}
 .eq-lgp7n6{color:var(--eq-color-text-muted, light-dark(#5f6b7a, #acb7c5))}
 .eq-m92pvu{display:flex}
@@ -447,35 +389,31 @@ TextField "" (value "")
 Group ""
 ### photon
 MoneyInput 0 0 480x77
-  TextInput 0 0 480x77
-    Field 0 0 480x77
-      Control 0 0 480x77
-        Column 0 0 480x77
-          Box 0 0 480x56
-            Row 15 1 450x54
-              Box 15 16 8.84x24
-                Text 15 16 8.84x24 1 line(s)
-              Flexible 33.84 16 431.16x24
-                Box 33.84 16 431.16x24
-                  TextEntry 33.84 16 431.16x24 1 line(s)
-          DescriptionPart 0 56 480x21
-            LiveRegion 0 56 480x21
-              Box 0 56 480x21
-                Text 0 61 480x16 1 line(s)
+  Focus 0 0 480x77
+    TextInput 0 0 480x77
+      Column 0 0 480x77
+        Box 0 0 480x56
+          Row 15 1 450x54
+            Text 15 16 8.84x24 1 line(s)
+            Flexible 33.84 16 431.16x24
+              Focus 33.84 16 431.16x24
+                TextEntry 33.84 16 431.16x24 1 line(s)
+        DescriptionPart 0 56 480x21
+          LiveRegion 0 56 480x21
+            Box 0 56 480x21
+              Text 0 61 480x16 1 line(s)
 
 ## XLarge · Compact
 ### web
-<div class="eq-control eq-1y88iiz">
+<div class="eq-5ew4ww eq-akjizx" data-eq-focus="node">
 <div class="eq-box eq-11yg588 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
-<div class="eq-box eq-12kbhu0 eq-15qobfw eq-16r7fqf eq-1o1uad7 eq-26zue0 eq-5ew4ww eq-5hocaj eq-7gvrt4 eq-akjizx eq-bo3n4y eq-hebsiu eq-1g0a6ql eq-72ziub eq-a1dw64 eq-dvh9bj eq-j1ptn7">
+<div class="eq-box eq-12kbhu0 eq-15qobfw eq-1o1uad7 eq-5ew4ww eq-5hocaj eq-7gvrt4 eq-akjizx eq-bo3n4y eq-hebsiu">
 <div class="eq-box eq-196dx6e eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
-<div class="eq-box eq-lgp7n6">
-<span class="eq-type-bodyl eq-1566de eq-16x7aca eq-epaxs4 eq-mbtjfn">x</span>
-</div>
+<span class="eq-type-bodyl eq-1566de eq-16x7aca eq-epaxs4 eq-lgp7n6 eq-mbtjfn">x</span>
 <div class="eq-168ghzj eq-5ew4ww">
-<div class="eq-box eq-5ew4ww eq-7gvrt4 eq-akjizx">
+<div class="eq-1jjc6f6" data-eq-focus="node">
 <div class="eq-field">
-<input aria-describedby="eq-desc-qxbm3u" class="eq-entry eq-type-bodyl eq-14ehxct eq-1etnzxl eq-1uykvw eq-akjizx eq-byqqyj eq-g7fowl" type="text" value="" inputmode="text" spellcheck="false" autocapitalize="none" autocorrect="off" placeholder=" " />
+<input aria-describedby="eq-desc-qxbm3u" class="eq-entry eq-type-bodyl eq-14ehxct eq-1etnzxl eq-1uykvw eq-akjizx eq-byqqyj eq-g7fowl" type="text" value="" inputmode="text" spellcheck="false" autocapitalize="none" autocorrect="off" />
 <span class="eq-desc" hidden="">
 </span>
 </div>
@@ -500,11 +438,9 @@ MoneyInput 0 0 480x77
 .eq-1566de{white-space:pre}
 .eq-15qobfw{height:48px}
 .eq-168ghzj{flex:1 1 0%}
-.eq-16r7fqf{box-shadow:var(--eq-ring, 0 0 #0000, 0 0 #0000), var(--eq-border-inset)}
 .eq-16x7aca{display:block}
 .eq-196dx6e{gap:10px}
 .eq-1etnzxl{border:none}
-:where(.eq-control:has(:focus-visible):not(:has(:is(.eq-control, .eq-control-disabled) :focus-visible))) .eq-1g0a6ql.eq-1g0a6ql.eq-1g0a6ql:not(:where(.eq-control:has(:focus-visible):not(:has(:is(.eq-control, .eq-control-disabled) :focus-visible)) .eq-control .eq-1g0a6ql)){border-width:1px 2px 1px 2px}
 .eq-1gudvpj{min-height:0}
 .eq-1h7x8t7{padding:5px 0 0 0}
 .eq-1jixn86{width:fit-content}
@@ -512,23 +448,17 @@ MoneyInput 0 0 480x77
 .eq-1o1uad7{border-radius:10px}
 .eq-1uhnwvg{flex-direction:row}
 .eq-1uykvw{padding:0}
-.eq-1y88iiz{display:contents}
-.eq-26zue0{--eq-border-inset:inset 0 0 0 0 transparent, inset 0 0 0 0 transparent, inset 0 0 0 0 transparent, inset 0 0 0 0 transparent}
 .eq-5ew4ww{min-width:0}
 .eq-5hocaj{background-color:var(--eq-color-surface, light-dark(#ffffff, #14181e))}
-:where(.eq-control:has(:focus-visible):not(:has(:is(.eq-control, .eq-control-disabled) :focus-visible))) .eq-72ziub.eq-72ziub.eq-72ziub:not(:where(.eq-control:has(:focus-visible):not(:has(:is(.eq-control, .eq-control-disabled) :focus-visible)) .eq-control .eq-72ziub)){border-style:solid}
 .eq-7gvrt4{color:var(--eq-color-text-primary, light-dark(#171b21, #f2f4f7))}
-:where(.eq-control:has(:focus-visible):not(:has(:is(.eq-control, .eq-control-disabled) :focus-visible))) .eq-a1dw64.eq-a1dw64.eq-a1dw64:not(:where(.eq-control:has(:focus-visible):not(:has(:is(.eq-control, .eq-control-disabled) :focus-visible)) .eq-control .eq-a1dw64)){--eq-border-inset:inset 0 1px 0 0 var(--eq-color-primary-base, light-dark(#0050a0, #76baff)), inset 0 0 0 0 transparent, inset 0 -1px 0 0 var(--eq-color-primary-base, light-dark(#0050a0, #76baff)), inset 0 0 0 0 transparent}
 .eq-aexooi{flex-direction:column}
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
 .eq-byqqyj{background:none}
-:where(.eq-control:has(:focus-visible):not(:has(:is(.eq-control, .eq-control-disabled) :focus-visible))) .eq-dvh9bj.eq-dvh9bj.eq-dvh9bj:not(:where(.eq-control:has(:focus-visible):not(:has(:is(.eq-control, .eq-control-disabled) :focus-visible)) .eq-control .eq-dvh9bj)){padding:0 13px 0 13px}
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-g7fowl{pointer-events:auto}
 .eq-hebsiu{padding:0 14px 0 14px}
-:where(.eq-control:has(:focus-visible):not(:has(:is(.eq-control, .eq-control-disabled) :focus-visible))) .eq-j1ptn7.eq-j1ptn7.eq-j1ptn7:not(:where(.eq-control:has(:focus-visible):not(:has(:is(.eq-control, .eq-control-disabled) :focus-visible)) .eq-control .eq-j1ptn7)){border-color:var(--eq-color-primary-base, light-dark(#0050a0, #76baff))}
 .eq-kngwsg{pointer-events:none}
 .eq-lgp7n6{color:var(--eq-color-text-muted, light-dark(#5f6b7a, #acb7c5))}
 .eq-m92pvu{display:flex}
@@ -540,35 +470,31 @@ TextField "" (value "")
 Group ""
 ### photon
 MoneyInput 0 0 480x69
-  TextInput 0 0 480x69
-    Field 0 0 480x69
-      Control 0 0 480x69
-        Column 0 0 480x69
-          Box 0 0 480x48
-            Row 15 1 450x46
-              Box 15 12 8.84x24
-                Text 15 12 8.84x24 1 line(s)
-              Flexible 33.84 12 431.16x24
-                Box 33.84 12 431.16x24
-                  TextEntry 33.84 12 431.16x24 1 line(s)
-          DescriptionPart 0 48 480x21
-            LiveRegion 0 48 480x21
-              Box 0 48 480x21
-                Text 0 53 480x16 1 line(s)
+  Focus 0 0 480x69
+    TextInput 0 0 480x69
+      Column 0 0 480x69
+        Box 0 0 480x48
+          Row 15 1 450x46
+            Text 15 12 8.84x24 1 line(s)
+            Flexible 33.84 12 431.16x24
+              Focus 33.84 12 431.16x24
+                TextEntry 33.84 12 431.16x24 1 line(s)
+        DescriptionPart 0 48 480x21
+          LiveRegion 0 48 480x21
+            Box 0 48 480x21
+              Text 0 53 480x16 1 line(s)
 
 ## Comfortable
 ### web
-<div class="eq-control eq-1y88iiz">
+<div class="eq-5ew4ww eq-akjizx" data-eq-focus="node">
 <div class="eq-box eq-11yg588 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
-<div class="eq-box eq-12kbhu0 eq-15qobfw eq-16r7fqf eq-1o1uad7 eq-26zue0 eq-5ew4ww eq-5hocaj eq-7gvrt4 eq-akjizx eq-bo3n4y eq-hebsiu eq-1g0a6ql eq-72ziub eq-a1dw64 eq-dvh9bj eq-j1ptn7">
+<div class="eq-box eq-12kbhu0 eq-15qobfw eq-1o1uad7 eq-5ew4ww eq-5hocaj eq-7gvrt4 eq-akjizx eq-bo3n4y eq-hebsiu">
 <div class="eq-box eq-196dx6e eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
-<div class="eq-box eq-lgp7n6">
-<span class="eq-type-bodyl eq-1566de eq-16x7aca eq-epaxs4 eq-mbtjfn">x</span>
-</div>
+<span class="eq-type-bodyl eq-1566de eq-16x7aca eq-epaxs4 eq-lgp7n6 eq-mbtjfn">x</span>
 <div class="eq-168ghzj eq-5ew4ww">
-<div class="eq-box eq-5ew4ww eq-7gvrt4 eq-akjizx">
+<div class="eq-1jjc6f6" data-eq-focus="node">
 <div class="eq-field">
-<input aria-describedby="eq-desc-qxbm3u" class="eq-entry eq-type-bodyl eq-14ehxct eq-1etnzxl eq-1uykvw eq-akjizx eq-byqqyj eq-g7fowl" type="text" value="" inputmode="text" spellcheck="false" autocapitalize="none" autocorrect="off" placeholder=" " />
+<input aria-describedby="eq-desc-qxbm3u" class="eq-entry eq-type-bodyl eq-14ehxct eq-1etnzxl eq-1uykvw eq-akjizx eq-byqqyj eq-g7fowl" type="text" value="" inputmode="text" spellcheck="false" autocapitalize="none" autocorrect="off" />
 <span class="eq-desc" hidden="">
 </span>
 </div>
@@ -593,11 +519,9 @@ MoneyInput 0 0 480x69
 .eq-1566de{white-space:pre}
 .eq-15qobfw{height:48px}
 .eq-168ghzj{flex:1 1 0%}
-.eq-16r7fqf{box-shadow:var(--eq-ring, 0 0 #0000, 0 0 #0000), var(--eq-border-inset)}
 .eq-16x7aca{display:block}
 .eq-196dx6e{gap:10px}
 .eq-1etnzxl{border:none}
-:where(.eq-control:has(:focus-visible):not(:has(:is(.eq-control, .eq-control-disabled) :focus-visible))) .eq-1g0a6ql.eq-1g0a6ql.eq-1g0a6ql:not(:where(.eq-control:has(:focus-visible):not(:has(:is(.eq-control, .eq-control-disabled) :focus-visible)) .eq-control .eq-1g0a6ql)){border-width:1px 2px 1px 2px}
 .eq-1gudvpj{min-height:0}
 .eq-1h7x8t7{padding:5px 0 0 0}
 .eq-1jixn86{width:fit-content}
@@ -605,23 +529,17 @@ MoneyInput 0 0 480x69
 .eq-1o1uad7{border-radius:10px}
 .eq-1uhnwvg{flex-direction:row}
 .eq-1uykvw{padding:0}
-.eq-1y88iiz{display:contents}
-.eq-26zue0{--eq-border-inset:inset 0 0 0 0 transparent, inset 0 0 0 0 transparent, inset 0 0 0 0 transparent, inset 0 0 0 0 transparent}
 .eq-5ew4ww{min-width:0}
 .eq-5hocaj{background-color:var(--eq-color-surface, light-dark(#ffffff, #14181e))}
-:where(.eq-control:has(:focus-visible):not(:has(:is(.eq-control, .eq-control-disabled) :focus-visible))) .eq-72ziub.eq-72ziub.eq-72ziub:not(:where(.eq-control:has(:focus-visible):not(:has(:is(.eq-control, .eq-control-disabled) :focus-visible)) .eq-control .eq-72ziub)){border-style:solid}
 .eq-7gvrt4{color:var(--eq-color-text-primary, light-dark(#171b21, #f2f4f7))}
-:where(.eq-control:has(:focus-visible):not(:has(:is(.eq-control, .eq-control-disabled) :focus-visible))) .eq-a1dw64.eq-a1dw64.eq-a1dw64:not(:where(.eq-control:has(:focus-visible):not(:has(:is(.eq-control, .eq-control-disabled) :focus-visible)) .eq-control .eq-a1dw64)){--eq-border-inset:inset 0 1px 0 0 var(--eq-color-primary-base, light-dark(#0050a0, #76baff)), inset 0 0 0 0 transparent, inset 0 -1px 0 0 var(--eq-color-primary-base, light-dark(#0050a0, #76baff)), inset 0 0 0 0 transparent}
 .eq-aexooi{flex-direction:column}
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
 .eq-byqqyj{background:none}
-:where(.eq-control:has(:focus-visible):not(:has(:is(.eq-control, .eq-control-disabled) :focus-visible))) .eq-dvh9bj.eq-dvh9bj.eq-dvh9bj:not(:where(.eq-control:has(:focus-visible):not(:has(:is(.eq-control, .eq-control-disabled) :focus-visible)) .eq-control .eq-dvh9bj)){padding:0 13px 0 13px}
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-g7fowl{pointer-events:auto}
 .eq-hebsiu{padding:0 14px 0 14px}
-:where(.eq-control:has(:focus-visible):not(:has(:is(.eq-control, .eq-control-disabled) :focus-visible))) .eq-j1ptn7.eq-j1ptn7.eq-j1ptn7:not(:where(.eq-control:has(:focus-visible):not(:has(:is(.eq-control, .eq-control-disabled) :focus-visible)) .eq-control .eq-j1ptn7)){border-color:var(--eq-color-primary-base, light-dark(#0050a0, #76baff))}
 .eq-kngwsg{pointer-events:none}
 .eq-lgp7n6{color:var(--eq-color-text-muted, light-dark(#5f6b7a, #acb7c5))}
 .eq-m92pvu{display:flex}
@@ -633,35 +551,31 @@ TextField "" (value "")
 Group ""
 ### photon
 MoneyInput 0 0 480x69
-  TextInput 0 0 480x69
-    Field 0 0 480x69
-      Control 0 0 480x69
-        Column 0 0 480x69
-          Box 0 0 480x48
-            Row 15 1 450x46
-              Box 15 12 8.84x24
-                Text 15 12 8.84x24 1 line(s)
-              Flexible 33.84 12 431.16x24
-                Box 33.84 12 431.16x24
-                  TextEntry 33.84 12 431.16x24 1 line(s)
-          DescriptionPart 0 48 480x21
-            LiveRegion 0 48 480x21
-              Box 0 48 480x21
-                Text 0 53 480x16 1 line(s)
+  Focus 0 0 480x69
+    TextInput 0 0 480x69
+      Column 0 0 480x69
+        Box 0 0 480x48
+          Row 15 1 450x46
+            Text 15 12 8.84x24 1 line(s)
+            Flexible 33.84 12 431.16x24
+              Focus 33.84 12 431.16x24
+                TextEntry 33.84 12 431.16x24 1 line(s)
+        DescriptionPart 0 48 480x21
+          LiveRegion 0 48 480x21
+            Box 0 48 480x21
+              Text 0 53 480x16 1 line(s)
 
 ## Compact
 ### web
-<div class="eq-control eq-1y88iiz">
+<div class="eq-5ew4ww eq-akjizx" data-eq-focus="node">
 <div class="eq-box eq-11yg588 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
-<div class="eq-box eq-12kbhu0 eq-16r7fqf eq-1o1uad7 eq-26zue0 eq-5ew4ww eq-5hocaj eq-7gvrt4 eq-akjizx eq-bo3n4y eq-cl6mtg eq-hebsiu eq-1g0a6ql eq-72ziub eq-a1dw64 eq-dvh9bj eq-j1ptn7">
+<div class="eq-box eq-12kbhu0 eq-1o1uad7 eq-5ew4ww eq-5hocaj eq-7gvrt4 eq-akjizx eq-bo3n4y eq-cl6mtg eq-hebsiu">
 <div class="eq-box eq-196dx6e eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
-<div class="eq-box eq-lgp7n6">
-<span class="eq-type-bodyl eq-1566de eq-16x7aca eq-epaxs4 eq-mbtjfn">x</span>
-</div>
+<span class="eq-type-bodyl eq-1566de eq-16x7aca eq-epaxs4 eq-lgp7n6 eq-mbtjfn">x</span>
 <div class="eq-168ghzj eq-5ew4ww">
-<div class="eq-box eq-5ew4ww eq-7gvrt4 eq-akjizx">
+<div class="eq-1jjc6f6" data-eq-focus="node">
 <div class="eq-field">
-<input aria-describedby="eq-desc-qxbm3u" class="eq-entry eq-type-bodyl eq-14ehxct eq-1etnzxl eq-1uykvw eq-akjizx eq-byqqyj eq-g7fowl" type="text" value="" inputmode="text" spellcheck="false" autocapitalize="none" autocorrect="off" placeholder=" " />
+<input aria-describedby="eq-desc-qxbm3u" class="eq-entry eq-type-bodyl eq-14ehxct eq-1etnzxl eq-1uykvw eq-akjizx eq-byqqyj eq-g7fowl" type="text" value="" inputmode="text" spellcheck="false" autocapitalize="none" autocorrect="off" />
 <span class="eq-desc" hidden="">
 </span>
 </div>
@@ -685,11 +599,9 @@ MoneyInput 0 0 480x69
 .eq-14ehxct{color:inherit}
 .eq-1566de{white-space:pre}
 .eq-168ghzj{flex:1 1 0%}
-.eq-16r7fqf{box-shadow:var(--eq-ring, 0 0 #0000, 0 0 #0000), var(--eq-border-inset)}
 .eq-16x7aca{display:block}
 .eq-196dx6e{gap:10px}
 .eq-1etnzxl{border:none}
-:where(.eq-control:has(:focus-visible):not(:has(:is(.eq-control, .eq-control-disabled) :focus-visible))) .eq-1g0a6ql.eq-1g0a6ql.eq-1g0a6ql:not(:where(.eq-control:has(:focus-visible):not(:has(:is(.eq-control, .eq-control-disabled) :focus-visible)) .eq-control .eq-1g0a6ql)){border-width:1px 2px 1px 2px}
 .eq-1gudvpj{min-height:0}
 .eq-1h7x8t7{padding:5px 0 0 0}
 .eq-1jixn86{width:fit-content}
@@ -697,24 +609,18 @@ MoneyInput 0 0 480x69
 .eq-1o1uad7{border-radius:10px}
 .eq-1uhnwvg{flex-direction:row}
 .eq-1uykvw{padding:0}
-.eq-1y88iiz{display:contents}
-.eq-26zue0{--eq-border-inset:inset 0 0 0 0 transparent, inset 0 0 0 0 transparent, inset 0 0 0 0 transparent, inset 0 0 0 0 transparent}
 .eq-5ew4ww{min-width:0}
 .eq-5hocaj{background-color:var(--eq-color-surface, light-dark(#ffffff, #14181e))}
-:where(.eq-control:has(:focus-visible):not(:has(:is(.eq-control, .eq-control-disabled) :focus-visible))) .eq-72ziub.eq-72ziub.eq-72ziub:not(:where(.eq-control:has(:focus-visible):not(:has(:is(.eq-control, .eq-control-disabled) :focus-visible)) .eq-control .eq-72ziub)){border-style:solid}
 .eq-7gvrt4{color:var(--eq-color-text-primary, light-dark(#171b21, #f2f4f7))}
-:where(.eq-control:has(:focus-visible):not(:has(:is(.eq-control, .eq-control-disabled) :focus-visible))) .eq-a1dw64.eq-a1dw64.eq-a1dw64:not(:where(.eq-control:has(:focus-visible):not(:has(:is(.eq-control, .eq-control-disabled) :focus-visible)) .eq-control .eq-a1dw64)){--eq-border-inset:inset 0 1px 0 0 var(--eq-color-primary-base, light-dark(#0050a0, #76baff)), inset 0 0 0 0 transparent, inset 0 -1px 0 0 var(--eq-color-primary-base, light-dark(#0050a0, #76baff)), inset 0 0 0 0 transparent}
 .eq-aexooi{flex-direction:column}
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
 .eq-byqqyj{background:none}
 .eq-cl6mtg{height:40px}
-:where(.eq-control:has(:focus-visible):not(:has(:is(.eq-control, .eq-control-disabled) :focus-visible))) .eq-dvh9bj.eq-dvh9bj.eq-dvh9bj:not(:where(.eq-control:has(:focus-visible):not(:has(:is(.eq-control, .eq-control-disabled) :focus-visible)) .eq-control .eq-dvh9bj)){padding:0 13px 0 13px}
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-g7fowl{pointer-events:auto}
 .eq-hebsiu{padding:0 14px 0 14px}
-:where(.eq-control:has(:focus-visible):not(:has(:is(.eq-control, .eq-control-disabled) :focus-visible))) .eq-j1ptn7.eq-j1ptn7.eq-j1ptn7:not(:where(.eq-control:has(:focus-visible):not(:has(:is(.eq-control, .eq-control-disabled) :focus-visible)) .eq-control .eq-j1ptn7)){border-color:var(--eq-color-primary-base, light-dark(#0050a0, #76baff))}
 .eq-kngwsg{pointer-events:none}
 .eq-lgp7n6{color:var(--eq-color-text-muted, light-dark(#5f6b7a, #acb7c5))}
 .eq-m92pvu{display:flex}
@@ -726,19 +632,17 @@ TextField "" (value "")
 Group ""
 ### photon
 MoneyInput 0 0 480x61
-  TextInput 0 0 480x61
-    Field 0 0 480x61
-      Control 0 0 480x61
-        Column 0 0 480x61
-          Box 0 0 480x40
-            Row 15 1 450x38
-              Box 15 8 8.84x24
-                Text 15 8 8.84x24 1 line(s)
-              Flexible 33.84 8 431.16x24
-                Box 33.84 8 431.16x24
-                  TextEntry 33.84 8 431.16x24 1 line(s)
-          DescriptionPart 0 40 480x21
-            LiveRegion 0 40 480x21
-              Box 0 40 480x21
-                Text 0 45 480x16 1 line(s)
+  Focus 0 0 480x61
+    TextInput 0 0 480x61
+      Column 0 0 480x61
+        Box 0 0 480x40
+          Row 15 1 450x38
+            Text 15 8 8.84x24 1 line(s)
+            Flexible 33.84 8 431.16x24
+              Focus 33.84 8 431.16x24
+                TextEntry 33.84 8 431.16x24 1 line(s)
+        DescriptionPart 0 40 480x21
+          LiveRegion 0 40 480x21
+            Box 0 40 480x21
+              Text 0 45 480x16 1 line(s)
 

@@ -83,7 +83,20 @@ public class VocabularyTwinMembersConformanceTests
     [InlineData("var v = new ScrollView(new Text(\"a\")); return v.Width.Kind + \"|\" + v.Height.Kind + \"|\" + v.Offset;")]
     [InlineData("var c = new Canvas(null); var h = new Canvas(null) { Width = SizeValue.Hug }; return c.Width.Kind + \"|\" + c.Height.Kind + \"|\" + h.Width.Kind;")]
     [InlineData("var f = new WebFrame(WebContent.Url(\"/a\"), \"a\"); return f.Width.Kind + \"|\" + f.Height.Kind + \"|\" + f.CornerRadius.IsZero;")]
+    [InlineData("var f = new WebFrame(WebContent.Url(\"/a\"), \"a\", width: 40, height: SizeValue.Hug); return f.Width.Kind + \"|\" + f.Width.Value + \"|\" + f.Height.Kind;")]
+    [InlineData("var f = new WebFrame(WebContent.Url(\"/a\"), \"a\", width: SizeValue.WindowMinus(8), height: 12.5f); return f.Width.Kind + \"|\" + f.Width.Value + \"|\" + f.Height.Kind + \"|\" + f.Height.Value;")]
+    [InlineData("SizeValue? none = null; var f = new WebFrame(WebContent.Url(\"/a\"), \"a\", width: none, height: none); return f.Width.Kind + \"|\" + f.Height.Kind;")]
     [InlineData("return new Image(\"a.png\", 10, 10).CornerRadius.IsZero;")]
+    // ---- a picture's box, row by row of the table (#682) ----
+    [InlineData("var i = new Image(\"a.png\", 320, 200); return i.HeightAt(320) + \"|\" + i.WidthAt(200) + \"|\" + i.Aspect + \"|\" + i.Width.Kind + \"|\" + i.Height.Value + \"|\" + i.AspectRatio;")]
+    [InlineData("var i = new Image(new ImageSource(\"a.webp\", 1080, 1447), SizeValue.Fill, aspectRatio: 4f / 5); return i.HeightAt(600) + \"|\" + i.Height.Kind + \"|\" + i.Width.Kind + \"|\" + i.Aspect;")]
+    [InlineData("var i = new Image(new ImageSource(\"a.webp\", 1080, 1447), 540); return i.HeightAt(540) + \"|\" + i.Aspect;")]
+    [InlineData("var i = new Image(new ImageSource(\"logo.svg\", 132, 35), height: 28); return i.WidthAt(28) + \"|\" + i.Width.Kind;")]
+    [InlineData("var i = new Image(new ImageSource(\"a.png\", 240, 160)); return i.HeightAt(i.Source.Width) + \"|\" + i.Source.Height;")]
+    [InlineData("var i = new Image(\"a.png\", SizeValue.Fill, SizeValue.Fill); return i.Aspect + \"|\" + i.HeightAt(600) + \"|\" + i.WidthAt(600);")]
+    [InlineData("var s = new ImageSource(\"a.png\", 1200, 900); var t = new ImageSource(\"a.png\", 1200, 900); return s.Location + \"|\" + s.Aspect + \"|\" + s.Equals(t) + \"|\" + (s == t) + \"|\" + (s.GetHashCode() == t.GetHashCode()) + \"|\" + (s == new ImageSource(\"a.png\", 1200, 901));")]
+    [InlineData("ImageSource s = \"a.png\"; return s.Width + \"|\" + s.Aspect + \"|\" + s.Location;")]
+    [InlineData("string none = null; ImageSource s = none; var i = new Image(\"a.png\", 10, 10, darkSource: none); return (s is null) + \"|\" + (i.DarkSource is null) + \"|\" + (new Image(\"a.png\", 10, 10, darkSource: \"b.png\").DarkSource == \"b.png\");")]
     [InlineData("return new SafeArea(new Text(\"a\")).Extra.Horizontal;")]
     [InlineData("return new ShadowSpec(1, 0, 0, 0, default).Color.Light.A;")]
     // ---- a border and its sides (#712) ----
@@ -94,6 +107,7 @@ public class VocabularyTwinMembersConformanceTests
     [InlineData("return new BorderSide(0, default).IsNone + \"|\" + new BorderSide(1, default).IsNone + \"|\" + new Border().IsNone + \"|\" + new Border().IsUniform;")]
     [InlineData("var t = new ThemeBorder(1, ColorRole.BorderStrong) { Overlay = true }; var b = t.Resolve(PhotonTheme.Instance); return b.Overlay + \"|\" + b.Start.Width + \"|\" + b.Start.Color.Light.R + \"|\" + t.IsUniform + \"|\" + t.IsNone;")]
     [InlineData("ThemeBorder t = new Border(3, PhotonTheme.Instance.Border, BorderLine.Dotted); return t.Start.Width + \"|\" + t.Top.Line + \"|\" + t.Resolve(PhotonTheme.Instance).Bottom.Color.Light.R;")]
+    [InlineData("var s = new BoxStyle { Width = 12, Height = 8, Pressed = new StyleDiff { Width = 16 } }; return StyleDiff.RequireStatedSize(s) + \"|\" + StyleDiff.RequireStatedSize(new BoxStyle());")]
     [InlineData("var s = new BoxStyle { Width = 12, MaxHeight = 4 }; return s.Width.Kind + \"|\" + s.Width.Value + \"|\" + s.Height.Kind;")]
     // A control's populated state, a state's type and an entry's look (#3010).
     [InlineData("var e = new TextEntry(\"\", _ => { }); return (e.Role == null) + \"|\" + e.DrawsPlaceholder + \"|\" + e.ReadOnly + \"|\" + new Control(new Text(\"a\")).Populated.HasValue + \"|\" + new Control(new Text(\"a\"), populated: true).Populated;")]

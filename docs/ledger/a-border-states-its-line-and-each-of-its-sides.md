@@ -7,4 +7,4 @@
   as a member and `Pinned.ScrolledBase` went
   ([#712](https://github.com/eQuantic/equantic-ui/issues/712), under
   [#203](https://github.com/eQuantic/equantic-ui/issues/203)). Proposed through OpenSpec
-  (`openspec/changes/a-border-states-its-line-and-each-of-its-sides`).
+  (`openspec/changes/archive/2026-12-27-a-border-states-its-line-and-each-of-its-sides`).

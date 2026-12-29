@@ -28,7 +28,7 @@ public sealed class TextInput : StatefulComponent
         VisualNode? leading = null, SizeVariant? size = null, VisualNode? trailing = null,
         TextEntryKind kind = TextEntryKind.Text, string? prefix = null, string? suffix = null,
         InputTheme? style = null, string? semanticLabel = null, bool disabled = false, bool autofocus = false,
-        bool obscure = false, Action<bool>? onFocusChanged = null, ITextInputFormatter? formatter = null,
+        bool obscure = false, FocusNode? focusNode = null, ITextInputFormatter? formatter = null,
         int lines = 1, bool readOnly = false, VisualNode? counter = null)
     {
         Value = value;
@@ -48,7 +48,7 @@ public sealed class TextInput : StatefulComponent
         Disabled = disabled;
         Autofocus = autofocus;
         Obscure = obscure;
-        OnFocusChanged = onFocusChanged;
+        FocusNode = focusNode;
         Formatter = formatter;
         Lines = lines;
         ReadOnly = readOnly;
@@ -148,16 +148,19 @@ public sealed class TextInput : StatefulComponent
     /// parent's rebuilds, and <see cref="AdoptConfig"/> carries each from the fresh one.</summary>
     public bool Disabled { get; private set; }
 
-    /// <summary>Claims the caret when it first appears — a search overlay's field wants typing
-    /// to start immediately. Honoured once, exactly as the underlying <see cref="TextEntry"/> does.</summary>
+    /// <summary>Whether the field takes the keyboard when it first appears, a search overlay's, unless somebody is
+    /// typing in another field of the same scope: Flutter's <c>autofocus</c>, asked once.</summary>
     public bool Autofocus { get; private set; }
     public bool Obscure { get; private set; }
 
     /// <summary>
-    /// Focus arrived or left: LEAVING a field is the moment a form is allowed to say what is wrong with it, so the news
-    /// reaches whoever is holding the rules.
+    /// The node that holds the field's focus, kept by the component that builds the field, or null for one kept at the
+    /// field's place: Flutter's <c>TextField.focusNode</c> (#1900). It puts the keyboard in the field
+    /// (<c>email.RequestFocus()</c>) and says whether it is there. Its <c>CanRequestFocus</c> is the field's: false while
+    /// it is disabled. A <see cref="Focus"/> around the field hears it change too, which is where a form learns that the
+    /// field was left and may say what is wrong with it.
     /// </summary>
-    public Action<bool>? OnFocusChanged { get; private set; }
+    public FocusNode? FocusNode { get; private set; }
 
     /// <summary>How many lines the entry shows (<see cref="TextEntry.Lines"/>): more than one makes a text area, the same
     /// field grown.</summary>
@@ -193,7 +196,7 @@ public sealed class TextInput : StatefulComponent
         Disabled = fresh.Disabled;
         Autofocus = fresh.Autofocus;
         Obscure = fresh.Obscure;
-        OnFocusChanged = fresh.OnFocusChanged;
+        FocusNode = fresh.FocusNode;
         Lines = fresh.Lines;
         ReadOnly = fresh.ReadOnly;
         Counter = fresh.Counter;
@@ -223,17 +226,18 @@ public sealed class TextInput : StatefulComponent
             disabled: Disabled,
             obscure: Obscure,
             invalid: Drawn(Error) is not null,
-            onFocusChanged: OnFocusChanged,
             kind: Kind,
             formatter: Formatter,
-            autofocus: Autofocus,
             lines: Lines,
             drawsPlaceholder: false,
             readOnly: ReadOnly);
+        // The entry's focus is the node's (#1900). What the node may do is written at every build, as Flutter's TextField
+        // writes it: a disabled entry is no control, and a Focus around no control is a stop of its own.
+        var focused = new Focus(entry, FocusNode, Autofocus, canRequestFocus: !Disabled);
         // The title names the entry through its part, unless the app names the field itself (SemanticLabel), which then
         // names it with the affixes in parentheses as the entry's own label. Beside a title the affixes are read where they
         // stand. An empty string draws nothing: no error, no helper, no title.
-        return new Field(entry, title: Title, helper: Drawn(Helper) ?? new Text(""), error: Error, leading: Leading,
+        return new Field(focused, title: Title, helper: Drawn(Helper) ?? new Text(""), error: Error, leading: Leading,
             trailing: Trailing, prefix: Affix(Prefix), suffix: Affix(Suffix),
             placeholder: Placeholder is { Length: > 0 } hint ? new Text(hint) : null, counter: Counter, disabled: Disabled,
             readOnly: ReadOnly, titleHidden: TitleHidden, size: Size, style: Style, titleNames: !named,
