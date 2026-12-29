@@ -1029,7 +1029,11 @@ public class TypeScriptEmitter
                     // a constructor to start it in (TypeInitializer.StartedIn) whether or not C# wrote one:
                     // without, `new Dial()` ran the static constructor never.
                     var startsOnConstruction = orderedStatics && TypeInitializer.HasStaticConstructor(component.ClassSyntax!);
-                    if (ctorParams.Count > 0 || autoDefaults.Count > 0 || guardedStores.Count > 0 || started.Count > 0
+                    // One that can be constructed has a constructor whatever it declares, since its caller can assign it a
+                    // key, a bookmark or a field, and this is what assigns them last: left to JavaScript's own, the
+                    // runtime's root assigned them first, and every class below it then started its fields over them (#3275).
+                    if (!component.IsAbstract
+                        || ctorParams.Count > 0 || autoDefaults.Count > 0 || guardedStores.Count > 0 || started.Count > 0
                         || hasCtorBody || startsOnConstruction || takes || ctorDef?.IsPrimaryConstructor == true
                         || HasToCallItsBase(component))
                     {
@@ -2727,6 +2731,10 @@ public class TypeScriptEmitter
         }
     }
 
+    /// <summary>The type a component declares, as the model knows it.</summary>
+    private INamedTypeSymbol? SymbolOf(ComponentDefinition component) =>
+        component.ClassSyntax is { } declaration ? ModelFor(declaration)?.GetDeclaredSymbol(declaration) as INamedTypeSymbol : null;
+
     /// <summary>
     /// The call a component's constructor makes to its base's (#2246): with the arguments of its <c>: base(…)</c>, or of a
     /// primary constructor's base clause, as the bound tree binds them, each where its parameter is and evaluated in the order
@@ -2790,23 +2798,10 @@ public class TypeScriptEmitter
     /// a params parameter. Any other default is the twin's own.</summary>
     private IReadOnlyList<JsExpr> HandedWithNoCall(ComponentDefinition component)
     {
-        if (ImplicitBase(component) is not { } called) return [];
-        if (ServicePlaces.Of(called) is { } services)
-            return services.Passed(services.Laid(new IReadOnlyList<BoundArguments.Slot>?[called.Parameters.Length]), _ => JsExpr.Identifier("undefined"));
-        return called.Parameters is [.. var before, var last] && BoundArguments.TakesAnArray(last)
-            ? [.. before.Select(_ => JsExpr.Identifier("undefined")), JsExpr.Array([])]
-            : [];
-    }
-
-    /// <summary>The constructor of the base that a constructor with no base call calls, and that a component with no
-    /// constructor does: the one that takes nothing, or the one every parameter of which may be left out. Null over the
-    /// framework's own bases, whose constructors take nothing.</summary>
-    private IMethodSymbol? ImplicitBase(ComponentDefinition component)
-    {
-        if (component.ClassSyntax is not { } declaration
-            || (ModelFor(declaration)?.GetDeclaredSymbol(declaration) as INamedTypeSymbol)?.BaseType is not { } above) return null;
-        return above.InstanceConstructors.FirstOrDefault(constructor => constructor.Parameters.IsEmpty)
-            ?? above.InstanceConstructors.FirstOrDefault(constructor => constructor.Parameters.All(parameter => parameter.IsOptional || parameter.IsParams));
+        var type = SymbolOf(component);
+        return BoundArguments.ImplicitBase(type) is { } called && ServicePlaces.Of(called) is { } services
+            ? services.Passed(services.Laid(new IReadOnlyList<BoundArguments.Slot>?[called.Parameters.Length]), _ => JsExpr.Identifier("undefined"))
+            : BoundArguments.ToImplicitBase(type);
     }
 
     /// <summary>Whether a component with no constructor of its own has to write the call C# makes for it: over a base whose
@@ -2814,7 +2809,7 @@ public class TypeScriptEmitter
     /// config object alone, which landed in the base's first parameter: <c>new Leaf { Tone = "w" }</c>, and every
     /// <c>Leaf()</c> of a generated factory, which hands the key so.</summary>
     private bool HasToCallItsBase(ComponentDefinition component) =>
-        ImplicitBase(component) is { } constructor && ServicePlaces.TwinTakesArguments(constructor.ContainingType);
+        BoundArguments.ImplicitBase(SymbolOf(component)) is { } constructor && ServicePlaces.TwinTakesArguments(constructor.ContainingType);
 
     /// <summary>
     /// A plain class's constructor: its C# constructors as the twin's one (<see cref="TwinConstructor"/>,
@@ -3102,7 +3097,10 @@ public class TypeScriptEmitter
     /// record path wrote its own, and a record's `Func&lt;int, string&gt;? foldLabel` came out a
     /// function that returns null rather than a function that may be missing.
     /// </summary>
-    internal static string OrNull(string type) => type.Contains("=>") ? $"({type}) | null" : $"{type} | null";
+    internal static string OrNull(string type) => Or(type, "null");
+
+    /// <summary><paramref name="type"/> or <paramref name="other"/>, a function type in its parentheses (<see cref="OrNull"/>).</summary>
+    private static string Or(string type, string other) => type.Contains("=>") ? $"({type}) | {other}" : $"{type} | {other}";
 
     /// <summary>The type parameters <paramref name="type"/> names, to any depth: in its type
     /// arguments and in an array's element.</summary>
@@ -3828,7 +3826,7 @@ public class TypeScriptEmitter
     /// <summary>
     /// The type-only declaration of an abstract method: its name as every call reaches it, its
     /// parameters typed as an override's are (an optional one marked optional, since a declaration
-    /// carries no default), and its return as C# declares it. An override that is
+    /// carries no default, or as one that may be undefined ahead of a params array), and its return as C# declares it. An override that is
     /// `async` answers a promise, so a task-shaped return is declared as one; `async` itself is not
     /// legal on an abstract member.
     /// </summary>
@@ -3843,11 +3841,17 @@ public class TypeScriptEmitter
     private (string Head, string Returns) MethodSignature(MethodDeclarationSyntax method)
     {
         var model = ModelFor(method);
+        // The array of a params parameter is always passed, and TypeScript refuses a required parameter after an optional
+        // one (TS1016): an optional parameter before it is one that may be handed undefined.
+        var packs = method.ParameterList.Parameters.Any(p => p.Modifiers.Any(Microsoft.CodeAnalysis.CSharp.SyntaxKind.ParamsKeyword)
+            && !Strategies.BoundArguments.IsRest(p, _converter.Compilation));
         var parameters = string.Join(", ", method.ParameterList.Parameters
-            .Select(p => Lowering.ParamWithDefault(p.Identifier.ValueText.ToJsIdentifier(), VariableReference.Type(p, DeclaredType(p.Type)),
-                // A declaration takes no initializer (TS2371): an optional parameter is optional.
-                p.Default is null ? null : "undefined",
-                p.Modifiers.Any(Microsoft.CodeAnalysis.CSharp.SyntaxKind.ParamsKeyword))));
+            .Select(p => packs && p.Default is not null
+                ? Lowering.Param(p.Identifier.ValueText.ToJsIdentifier(), Or(VariableReference.Type(p, DeclaredType(p.Type)), "undefined"))
+                : Lowering.ParamWithDefault(p.Identifier.ValueText.ToJsIdentifier(), VariableReference.Type(p, DeclaredType(p.Type)),
+                    // A declaration takes no initializer (TS2371): an optional parameter is optional.
+                    p.Default is null ? null : "undefined",
+                    Strategies.BoundArguments.IsRest(p, _converter.Compilation))));
         return (TwinMethodName.Of(method, model) + Lowering.TypeParameters(method) + $"({parameters})", AbstractReturn(method.ReturnType, model));
     }
 

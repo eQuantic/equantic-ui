@@ -462,7 +462,7 @@ abstract class FlexNode extends ContainerNode {
     this.gap = Space.from(gap);
     this.cross = defaultCross;
     assignSized(this, config);
-    distances<FlexNode>(this, 'gap', 'runGap');
+    distances<FlexNode>(this, ['gap', 'runGap']);
     // A bare token passed through C#'s conversion is the solid C# made.
     if (this.background !== undefined) this.background = sized(Brush.from(this.background));
   }
@@ -625,7 +625,7 @@ export class Pinned extends VisualNode implements Settled {
   }
 
   $settle(): void {
-    distances<Pinned>(this, 'offset');
+    distances<Pinned>(this, ['offset']);
     // The C# `CollapseExtent` init accessor's refusal: NaN and infinity are no distance either.
     if (!Number.isFinite(this.collapseExtent) || this.collapseExtent < 0) {
       throw refusedSingle('CollapseExtent', this.collapseExtent, 'A header collapses by a distance of zero or more, and never by less than none.');
@@ -755,7 +755,7 @@ export class Grid extends ContainerNode {
     this.gap = Space.from(gap);
     this.rowGap = rowGap === null ? null : Space.from(rowGap);
     assignSized(this, config);
-    distances<Grid>(this, 'gap', 'rowGap');
+    distances<Grid>(this, ['gap', 'rowGap']);
   }
 }
 
@@ -1510,19 +1510,19 @@ export abstract class Brush {
   }
 
   /** C# `Brush.Linear`. */
-  static linear(line: GradientLine, ...stops: GradientStop[]): LinearGradient {
+  static linear(line: GradientLine, stops: readonly GradientStop[]): LinearGradient {
     return new LinearGradient(line, stops);
   }
 
   /** C# `Brush.Radial`, both of them: with a centre and an extent, or the middle out to the farthest corner. */
-  static radial(first?: Point | GradientStop, second?: RadialExtent | GradientStop, ...rest: GradientStop[]): RadialGradient {
-    if (first instanceof Point) return new RadialGradient(first, second as RadialExtent, rest);
-    const stops = [first, second as GradientStop | undefined, ...rest].filter((stop): stop is GradientStop => stop !== undefined);
-    return new RadialGradient(new Point(0.5, 0.5), RadialExtent.farthestCorner, stops);
+  static radial(first: Point | readonly GradientStop[], extent?: RadialExtent, stops?: readonly GradientStop[]): RadialGradient {
+    return first instanceof Point
+      ? new RadialGradient(first, extent!, stops!)
+      : new RadialGradient(new Point(0.5, 0.5), RadialExtent.farthestCorner, first);
   }
 
   /** C# `Brush.Layered`. */
-  static layered(...layers: Brush[]): LayeredBrush {
+  static layered(layers: readonly Brush[]): LayeredBrush {
     return new LayeredBrush(layers);
   }
 
@@ -2325,6 +2325,9 @@ export class ScrollView extends VisualNode {
   onViewportChanged: ((viewport: Size) => void) | null = null;
   /** The content is never smaller than the viewport (C# `ScrollView.FillViewport`). */
   fillViewport = false;
+  /** What the content before the offset has grown by, as a running total (C# `ScrollView.OffsetCorrection`), or null
+   * for a view that takes none. */
+  offsetCorrection: number | null = null;
 
   constructor(
     child: VisualChild,
@@ -2339,6 +2342,7 @@ export class ScrollView extends VisualNode {
       onScrolled?: ((offset: number) => void) | null;
       onViewportChanged?: ((viewport: Size) => void) | null;
       fillViewport?: boolean;
+      offsetCorrection?: number | null;
     },
   ) {
     super();
@@ -3173,7 +3177,7 @@ export class Positioned extends VisualNode {
     super();
     this.child = child;
     Object.assign(this, { top, end, bottom, start }, config);
-    distances<Positioned>(this, 'top', 'end', 'bottom', 'start');
+    distances<Positioned>(this, ['top', 'end', 'bottom', 'start']);
   }
 
   // Whether each edge is given, as a point or as a fraction.
@@ -3278,7 +3282,7 @@ export class Spacer extends VisualNode implements Settled {
   }
 
   $settle(): void {
-    distances<Spacer>(this, 'fixedLength');
+    distances<Spacer>(this, ['fixedLength']);
     // A weight below 1 used to be raised to 1 here without a word (#691).
     if (!Number.isInteger(this.flex) || this.flex < 1) {
       throw refusedInt32(

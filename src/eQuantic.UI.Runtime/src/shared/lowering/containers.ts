@@ -12,7 +12,7 @@ import type { Element as Position } from '../components/Element';
 import { noteThreshold } from '../adaptive-window';
 import { beginParts, boundaryLowered, containerLowered, controlLowered, otherLowered } from '../naming-parts';
 import { CONTROL_FOCUS, CONTROL_HOVER, CONTROL_PRESSED, HEADER_COLLAPSED, HEADER_SCROLLED, NODE_FOCUS, NODE_HOVER, NODE_PRESSED, atomicDeclaration, atomizeScrolled, ensureAdaptiveGate, gateCompactUntil, gateExpandedFrom, gateMediumFrom, hashDeclaration, isAdaptiveGate, mergeAtomicDeclaration, replaceAtomicDeclaration } from '../style-atomizer';
-import type { AdaptiveNodeValue, AdjustableNode, AnchoredNode, AnimatedBuilderValue, BoxNode, BoxStyleValue, CodeSurfaceNode, ContextTargetNode, ControlNode, DragDismissNode, DragItemNode, DraggableNode, DrawingNode, DropTargetNode, DropZoneNode, ExcludeSemanticsNode, FlexNodeValue, FlexibleNode, FocusWrapperNode, GridNode, GroupNode, HoverableNode, ImageNode, InFlowNode, InViewNode, InheritedNode, LabelPartNode, LayoutIdValue, LinkNode, ListenerNode, LiveRegionNode, LoopMotionNode, MergeSemanticsNode, OpacityMaskNode, PinnedNode, PositionedNode, PresenceNode, PressableNode, ProgressNode, RawGestureDetectorNode, SafeAreaNode, ScrollViewNode, SheetSurfaceNode, ShortcutNode, SimulatedNode, SizeValueValue, SortableItemNode, SortableNode, SpaceLike, SpacerNode, StackNode, StyleDiffValue, TableViewportNode, VisualNodeValue } from '../nodes';
+import type { AdaptiveNodeValue, AdjustableNode, AnchoredNode, AnimatedBuilderValue, BoxNode, BoxStyleValue, CodeSurfaceNode, ContextTargetNode, ControlNode, DragDismissNode, DragItemNode, DraggableNode, DrawingNode, DropTargetNode, DropZoneNode, ExcludeSemanticsNode, FlexNodeValue, FlexibleNode, FocusWrapperNode, GridNode, GroupNode, HoverableNode, ImageNode, InFlowNode, InViewNode, InheritedNode, LabelPartNode, LayoutIdValue, LinkNode, ListenerNode, LiveRegionNode, LoopMotionNode, MeasuredNode, MergeSemanticsNode, OpacityMaskNode, PinnedNode, PositionedNode, PresenceNode, PressableNode, ProgressNode, RawGestureDetectorNode, SafeAreaNode, ScrollViewNode, SheetSurfaceNode, ShortcutNode, SimulatedNode, SizeValueValue, SortableItemNode, SortableNode, SpaceLike, SpacerNode, StackNode, StyleDiffValue, TableViewportNode, VisualNodeValue } from '../nodes';
 import { declareShortcut } from '../../dom/shortcuts';
 import { requireStatedSize } from '../stated-size';
 import { StateCorners } from '../state-corners';
@@ -25,7 +25,8 @@ import { LAYOUT_BOX, STATE_SLOT } from '../layout-box';
 import { positionOf } from '../node-states';
 import { reachedInto } from '../lowered-records';
 import type { LoweringContext, LoweringStrategy } from './registry';
-import { BORDER_ALL, SIMULATED_FOCUSED, SIMULATED_HOVERED, SIMULATED_PRESSED, appendAtomic, appendDiff, appendEntries, applyDiff, asSize, atomicAttrs, backgroundEntries, borderWidthEntries, chordId, comboboxOf, cssCursor, diffEntries, drawsBorder, edge, element, gapValue, isZeroRadii, laidOver, lentControlOf, motionTransition, paddingEntries, partialBorder, prependClass, px, radiusValue, rigid, shadowList, shift, sidesAreAll, sizeTransition, sizeValue, solidColor, spaceLess, spaceValue, stateFills, textControlOf, transformValue, transitionValue, type StyleEntries } from './styles';
+import { BORDER_ALL, SIMULATED_FOCUSED, SIMULATED_HOVERED, SIMULATED_PRESSED, appendAtomic, appendEntries, applyDiff, asSize, atomicAttrs, backgroundEntries, borderWidthEntries, chordId, comboboxOf, cssCursor, diffEntries, drawsBorder, edge, element, gapValue, handsItsInk, isZeroRadii, laidOver, lentControlOf, motionTransition, paddingEntries, partialBorder, prependClass, px, radiusValue, rigid, shadowList, shift, sidesAreAll, sizeTransition, sizeValue, solidColor, spaceLess, spaceValue, stateFills, textControlOf, transformValue, transitionValue, variantsOf, type StyleEntries } from './styles';
+import { CELL, lowerArm, lowerSlotted, outsideTheSlot, standsInForItsWidth } from './slot';
 import { buildsItsOwnNode, carryKey, decorate, frameOf, liveInEnclosingArms, lowerNode, pathScope, showLayer, walkState, type PlaceRule } from './walk';
 
 /** The C# `Anchored.MotionLiftDp` twin — the open/close nudge toward the anchor. */
@@ -49,7 +50,8 @@ const FLOATING_CHROME_LAYER = '110';
 /**
  * An item of a scroller's line that fills its viewport (C# twin: FillsViewport): it never shrinks under its
  * content, and it grows to the viewport on the scroll axis unless it states a length there, a fixed size or
- * the window's (`px`, `100vh` or `calc`), which stands, as it does on Photon and across under the line's stretch.
+ * the window's (`px`, `100vh` or `calc`), which stands, as it does on Photon and across under the line's stretch. So does
+ * a `Pinned`'s height, its content's (#2590); a WIDTH of the content's is a wrapper's, whose child may fill.
  * Through a wrapper that draws no box, the items are the first descendants that draw one (#1158).
  * The shrink is REPLACED, not added: a rigid child already says `flex-shrink: 0`, and two classes for one
  * property would leave the winner to the stylesheet's order and write a class set the C# side does not.
@@ -62,7 +64,8 @@ function fillsViewport(lowered: HtmlNode | null, horizontal: boolean): HtmlNode 
     return lowered;
   }
   const own = atomicDeclaration(lowered, horizontal ? 'width' : 'height')?.trim();
-  if (!own || !/(px|vh|vw)$|^calc\(/.test(own)) mergeAtomicDeclaration(lowered, 'flex-grow', '1');
+  const states = own && (/(px|vh|vw)$|^calc\(/.test(own) || (!horizontal && own === 'fit-content'));
+  if (!states) mergeAtomicDeclaration(lowered, 'flex-grow', '1');
   replaceAtomicDeclaration(lowered, 'flex-shrink', '0');
   return lowered;
 }
@@ -146,6 +149,7 @@ export function lowerScrollView(
     request: node.request ?? undefined,
     onScrolled: node.onScrolled ?? undefined,
     onViewportChanged: node.onViewportChanged ?? undefined,
+    correction: node.offsetCorrection ?? undefined,
   });
   return view;
 }
@@ -437,11 +441,26 @@ const LAYER = 'eq-layer';
 
 export function lowerBox(box: BoxNode, context: LoweringContext, path: string, extra?: StyleEntries): HtmlNode {
   const style = box.style ?? ({} as BoxStyleValue);
-  // The child first, under this box's look laid over the one around it (C# twin, #1577): how the box lays
-  // it out is read off what it lowered to.
-  const inside = style.content ? { ...context, content: ContentStyle.merge(context.content, style.content) } : context;
+  // A box inside a disabled control shows none of its control's states (C# twin, #508, #2602).
+  const hover = walkState.inDisabledControl ? null : style.hover;
+  const focus = walkState.inDisabledControl ? null : style.focus;
+  const pressed = walkState.inDisabledControl ? null : style.pressed;
+  // A foreground at rest, its own or that of a state a picture shows, is what the box hands down. One only a state says
+  // reaches a section below through the cascade (C# twin, #2310).
+  const says = [
+    style,
+    walkState.simulatedState & SIMULATED_HOVERED ? hover : null,
+    walkState.simulatedState & SIMULATED_FOCUSED ? focus : null,
+    walkState.simulatedState & SIMULATED_PRESSED ? pressed : null,
+  ].some((look) => look?.foreground);
+  // The child first, under this box's look laid over the one around it (C# twin, #1577) and its foreground at rest: how
+  // the box lays it out is read off what it lowered to.
+  let inside = style.content ? { ...context, content: ContentStyle.merge(context.content, style.content) } : context;
+  if (says && !context.underForeground) inside = { ...inside, underForeground: true };
   const child = box.child ? lowerNode(box.child, inside, null, path + '/0') : null;
-  const filled = child && boundsItsHeight(style) && anArmFillsTheHeight(child) ? FILLED_BOUNDS : null;
+  // The C# `LayOutAFillingChild`: a box whose height is only bounded is a cell too, one row that shares it, which is a height
+  // to the child that fills it and to what fills that one, where CSS reads neither bound as one (#3108).
+  const filled = child && boundsItsHeight(style) && anArmFillsTheHeight(child) ? CELL : null;
   if (child && filled) keepItsOwnSize(child, capsItsChild(box) ? roomUnderItsCap(style) : undefined);
   // A CAP with no decided height bounds the child (the C# twin, CapsItsChild): as a flex column, a
   // child that may shrink takes the capped height, and any other keeps the content height a block gave it.
@@ -541,10 +560,6 @@ export function lowerBox(box: BoxNode, context: LoweringContext, path: string, e
   // class for the same property instead would leave the winner to stylesheet insertion order —
   // every atomic class has equal specificity — and would emit a class set the C# side does not.
   // Hover, then the control's focus, then its press: the order a real one wins by specificity (C#).
-  // A box inside a disabled control shows none of its control's states (C# twin, #508, #2602).
-  const hover = walkState.inDisabledControl ? null : style.hover;
-  const focus = walkState.inDisabledControl ? null : style.focus;
-  const pressed = walkState.inDisabledControl ? null : style.pressed;
   if (hover && walkState.simulatedState & SIMULATED_HOVERED) applyDiff(entries, hover, style);
   if (focus && walkState.simulatedState & SIMULATED_FOCUSED) applyDiff(entries, focus, style);
   if (pressed && walkState.simulatedState & SIMULATED_PRESSED) applyDiff(entries, pressed, style);
@@ -555,25 +570,27 @@ export function lowerBox(box: BoxNode, context: LoweringContext, path: string, e
   // border-box and a target, by the class every layout box carries (C# twin, WebLoweringVisitor.LayoutBox, #2283).
   prependClass(result, LAYOUT_BOX);
 
+  const appendDiff = (family: string, diff: StyleDiffValue): void =>
+    appendEntries(result, family, diffEntries(diff, style, variantsOf(family)), !says);
   // Inside a control the hover is the control's (C# twin, #614); a control of several nodes has families of its
   // own for all three (#2602).
   const severalNodes = walkState.inControlNode;
   if (hover && !(walkState.simulatedState & SIMULATED_HOVERED))
-    appendDiff(result, severalNodes ? NODE_HOVER : walkState.inEnabledControl ? CONTROL_HOVER : ':hover', hover, style);
+    appendDiff(severalNodes ? NODE_HOVER : walkState.inEnabledControl ? CONTROL_HOVER : ':hover', hover);
   if (focus && !(walkState.simulatedState & SIMULATED_FOCUSED))
-    appendDiff(result, severalNodes ? NODE_FOCUS : CONTROL_FOCUS, focus, style);
+    appendDiff(severalNodes ? NODE_FOCUS : CONTROL_FOCUS, focus);
   if (pressed && !(walkState.simulatedState & SIMULATED_PRESSED))
-    appendDiff(result, severalNodes ? NODE_PRESSED : CONTROL_PRESSED, pressed, style);
+    appendDiff(severalNodes ? NODE_PRESSED : CONTROL_PRESSED, pressed);
   // The HEADER's scroll (C# twin, #1769): a rule on the nearest header's attribute, which the
   // controller sets, so a header with no scrolled style of its own is tracked as soon as a box asks.
   // A simulated state was written into the resting declarations, which the scrolled rule outweighs,
   // so the state it pictures is laid over the scroll, in the order a real one wins (C# twin).
   if (style.scrolled) {
     let scrolled: StyleDiffValue = style.scrolled;
-    if (style.hover && walkState.simulatedState & SIMULATED_HOVERED) scrolled = laidOver(scrolled, style.hover);
+    if (hover && walkState.simulatedState & SIMULATED_HOVERED) scrolled = laidOver(scrolled, hover);
     if (focus && walkState.simulatedState & SIMULATED_FOCUSED) scrolled = laidOver(scrolled, focus);
     if (pressed && walkState.simulatedState & SIMULATED_PRESSED) scrolled = laidOver(scrolled, pressed);
-    appendDiff(result, HEADER_SCROLLED, scrolled, style);
+    appendDiff(HEADER_SCROLLED, scrolled);
     installScrolledController();
   }
   // The HEADER's collapse (C# twin, #1558), over its scroll and under the states above: ordinary rules that blend the
@@ -581,10 +598,10 @@ export function lowerBox(box: BoxNode, context: LoweringContext, path: string, e
   // is written into the resting declarations, which the collapse outweighs, so a member one of them sets is the state's.
   if (style.collapsed) {
     const shown: StyleDiffValue[] = [];
-    if (style.hover && walkState.simulatedState & SIMULATED_HOVERED) shown.push(style.hover);
+    if (hover && walkState.simulatedState & SIMULATED_HOVERED) shown.push(hover);
     if (focus && walkState.simulatedState & SIMULATED_FOCUSED) shown.push(focus);
     if (pressed && walkState.simulatedState & SIMULATED_PRESSED) shown.push(pressed);
-    appendEntries(result, HEADER_COLLAPSED, collapsedDeclarations(style, style.collapsed, shown));
+    appendEntries(result, HEADER_COLLAPSED, collapsedDeclarations(style, style.collapsed, shown), !says);
     installScrolledController();
   }
 
@@ -624,17 +641,6 @@ function boundsItsHeight(style: BoxStyleValue): boolean {
   if (kind !== 'hug' && kind !== 'fill') return false;
   return (style.minHeight ?? 0) > 0 || sizeValue(asSize(style.maxHeight), true) !== undefined;
 }
-
-/**
- * The C# `LayOutAFillingChild`: a box whose height is only bounded is a grid of one row that shares it, which is a height
- * to the child that fills it and to what fills that one, where CSS reads neither bound as one (#3108). The column is the
- * box's width.
- */
-const FILLED_BOUNDS: StyleEntries = {
-  display: 'grid',
-  'grid-template-columns': '100%',
-  'grid-template-rows': 'minmax(0, 1fr)',
-};
 
 /**
  * The C# `AnArmFillsTheHeight`: whether a box's child fills its height, or an arm of the adaptive node it is does. While the
@@ -848,38 +854,7 @@ export function capsAt(node: unknown): SizeValueValue | undefined {
   switch (value.nodeKind) {
     case 'box':
       return asSize(value.style?.maxWidth);
-    case 'pressable':
-    case 'control':
-    case 'hoverable':
-    case 'dropTarget':
-    case 'contextTarget':
-    case 'listener':
-    case 'rawGestureDetector':
-    case 'focus':
-    case 'focusScope':
-    case 'sortable':
-    case 'sortableItem':
-    case 'dropZone':
-    case 'dragItem':
-    case 'adjustable':
-    case 'progress':
-    case 'liveRegion':
-    case 'group':
-    case 'mergeSemantics':
-    case 'excludeSemantics':
-    case 'labelPart':
-    case 'descriptionPart':
-    case 'semantics':
-    case 'flexible':
-    case 'loopMotion':
-    case 'link':
-    // The three `fills` walks and this did not. Walking one and not the other is the half-contract
-    // recorded above: the host takes the child's 100% and drops its maximum.
-    case 'simulated':
-    case 'opacityMask':
-    case 'inFlow':
     case 'inherited':
-    case 'inView':
       return capsAt(value.child);
     // The cap of what it built for the value it appears at, as `fills` reads it (C# twin).
     case 'animatedBuilder': {
@@ -887,7 +862,7 @@ export function capsAt(node: unknown): SizeValueValue | undefined {
       return capsAt(animated.builder(animated.arrivalValue));
     }
     default:
-      return undefined;
+      return standsInForItsWidth(value.nodeKind) ? capsAt(value.child) : undefined;
   }
 }
 
@@ -995,6 +970,8 @@ export function fills(node: VisualNodeValue): { width: boolean; height: boolean 
       return fills((node as unknown as InheritedNode).child);
     case 'inView':
       return fills((node as InViewNode).child);
+    case 'measured':
+      return fills((node as MeasuredNode).child);
     case 'flexible':
       return fills((node as FlexibleNode).child);
     case 'loopMotion':
@@ -1010,7 +987,8 @@ export function fills(node: VisualNodeValue): { width: boolean; height: boolean 
     case 'link':
       return fills((node as unknown as LinkNode).child as VisualNodeValue);
     case 'pinned':
-      return fills((node as unknown as PinnedNode).child as VisualNodeValue);
+      // As tall as its content whatever holds it, so it fills no height (#2590).
+      return { width: fills((node as unknown as PinnedNode).child as VisualNodeValue).width, height: false };
     case 'presence':
       return fills((node as unknown as PresenceNode).child as VisualNodeValue);
     case 'shortcut':
@@ -1046,6 +1024,9 @@ export function lowerFlexible(
   // writes it — `0%` would size an item that never grows at nothing. The basis is a length like any
   // other, so it goes through `px`, the twin of TokenCss.Px: written raw, a basis of 540.125 was
   // `540.125px` here and `540.13px` on the server, two classes for one style (#692).
+  //
+  // The item is a grid of one cell, so a child without a size of its own fills it on both axes and a fixed one keeps
+  // its size (#2590); slot.ts carries it through the wrappers around the child.
   const basis =
     flexible.basis !== undefined && flexible.basis > 0
       ? px(flexible.basis)
@@ -1054,6 +1035,7 @@ export function lowerFlexible(
         : '0%';
   const shrink = flexible.shrink ?? 1;
   const node = element('div', {
+    ...CELL,
     flex: `${flexible.flex} ${shrink} ${basis}`,
     // Spec B14: weight changes animate; the component omits the flag on a regression (snap).
     transition:
@@ -1063,7 +1045,7 @@ export function lowerFlexible(
     'min-width': horizontalAxis !== false ? '0' : undefined,
     'min-height': horizontalAxis === false ? '0' : undefined,
   });
-  const child = lowerNode(flexible.child, context, horizontalAxis, path + '/0');
+  const child = lowerSlotted(() => lowerNode(flexible.child, context, horizontalAxis, path + '/0'));
   if (child) node.children.push(child);
   return node;
 }
@@ -1094,7 +1076,7 @@ export function lowerAnchored(node: AnchoredNode, context: LoweringContext, path
   let describedBy: string | null = null;
   let hoverPanel: HtmlNode | null = null;
   if (node.describesAnchor === true && node.openOnHover === true) {
-    hoverPanel = buildAnchorPanel(node, context, path);
+    hoverPanel = outsideTheSlot(() => buildAnchorPanel(node, context, path));
     const words = wordsOf(hoverPanel);
     describedBy = words.length > 0 ? `eq-tip-${hashDeclaration(words)}` : `eq-tip-at-${pathScope(path)}`;
   }
@@ -1151,7 +1133,7 @@ export function lowerAnchored(node: AnchoredNode, context: LoweringContext, path
     host.children.push(anchor);
   }
   if (node.openOnHover === true) {
-    hoverPanel ??= buildAnchorPanel(node, context, path);
+    hoverPanel ??= outsideTheSlot(() => buildAnchorPanel(node, context, path));
     if (describedBy) {
       hoverPanel.attributes['role'] = 'tooltip';
       hoverPanel.attributes['id'] = describedBy;
@@ -1178,24 +1160,20 @@ export function lowerAnchored(node: AnchoredNode, context: LoweringContext, path
       });
 
     // Mega-menu dimming (C# twin): scrimStyle paints the outside-tap scrim as a full Box.
-    const scrim = lowerNode(
-      {
-        nodeKind: 'pressable',
-        child: {
-          nodeKind: 'box',
-          style: {
-            ...(node.scrimStyle ?? {}),
-            width: { kind: 'fill', value: 0 },
-            height: { kind: 'fill', value: 0 },
-          },
+    const veil = {
+      nodeKind: 'pressable',
+      child: {
+        nodeKind: 'box',
+        style: {
+          ...(node.scrimStyle ?? {}),
+          width: { kind: 'fill', value: 0 },
+          height: { kind: 'fill', value: 0 },
         },
-        onPressed: node.onDismiss,
-        label: 'Dismiss',
-      } as unknown as VisualNodeValue,
-      context,
-      null,
-      path + '/s',
-    );
+      },
+      onPressed: node.onDismiss,
+      label: 'Dismiss',
+    } as unknown as VisualNodeValue;
+    const scrim = outsideTheSlot(() => lowerNode(veil, context, null, path + '/s'));
     if (scrim) {
       const existing = scrim.attributes['class'];
       scrim.attributes['class'] = existing ? `${existing} eq-anchor-scrim` : 'eq-anchor-scrim';
@@ -1214,7 +1192,7 @@ export function lowerAnchored(node: AnchoredNode, context: LoweringContext, path
     }
   }
 
-  const openPanel = buildAnchorPanel(node, context, path);
+  const openPanel = outsideTheSlot(() => buildAnchorPanel(node, context, path));
   if (panelId) {
     // A panel holding a COMPOSITE (C15's calendar) is a dialog: focus moves INTO it, so its rows
     // are not items the trigger's activedescendant can point at.
@@ -1465,6 +1443,8 @@ export function lowerPinned(node: PinnedNode, context: LoweringContext, path: st
     // (elevation carries 1–5) would out-stack the pinned header and scroll straight over it.
     // FLOATING chrome is a band above PINNED chrome, so two of them on one page do not tie.
     'z-index': float ? FLOATING_CHROME_LAYER : PINNED_LAYER,
+    // As tall as its content whatever holds it, since it travels inside its parent (C# twin, #2590).
+    height: float ? undefined : 'fit-content',
     // Spec S6 (C# twin): the scrolled swap GLIDES instead of flipping in one frame.
     transition: node.transition ? transitionValue(node.transition) : undefined,
   });
@@ -1478,7 +1458,7 @@ export function lowerPinned(node: PinnedNode, context: LoweringContext, path: st
     const entries = diffEntries(node.scrolledStyle, PINNED_BASE);
     // And a header that paints is in the way of what scrolls under it, where the stack it is a layer of is not (#2865).
     if (paints(node.scrolledStyle)) entries['pointer-events'] = 'auto';
-    const classes = atomizeScrolled(entries);
+    const classes = atomizeScrolled(handsItsInk(entries));
     if (classes) mergeScrolledClasses(wrapper, classes);
     installScrolledController();
   }
@@ -1517,9 +1497,10 @@ function mergeScrolledClasses(node: HtmlNode, classes: string): void {
 export function lowerAdaptive(
   node: AdaptiveNodeValue,
   path: string,
-  place: (arm: VisualNodeValue, path: string) => HtmlNode | null,
+  placeArm: (arm: VisualNodeValue, path: string) => HtmlNode | null,
   context: LoweringContext,
 ): HtmlNode {
+  const place = (arm: VisualNodeValue, armPath: string) => lowerArm(() => placeArm(arm, armPath));
   if (!node.medium && !node.expanded) {
     return place(node.compact, path + '/0') ?? element('div', { display: 'contents' });
   }

@@ -45,7 +45,7 @@ export class Sortable extends VisualNode {
     this.announcements = announcements;
     this.style = style;
     if (config) Object.assign(this, config);
-    distances<Sortable>(this, 'indent');
+    distances<Sortable>(this, ['indent']);
   }
 }
 
