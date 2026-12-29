@@ -180,6 +180,15 @@ each case asks first that the runtime adopted the page and that it left no error
 
 `HydrationAssertTests` serves four of these pages on a pull request's own run, with no real focus and no layout.
 
+### `borders.spec.ts`
+
+A box's borders (#712), on the dashboard's `/borders`. The pixels are read from a photograph of the page:
+
+1. **A side alone tapers around the corners it meets.**
+2. **A hover that widens the border leaves the content where it stood**, and the box its size.
+3. **A focus ring stays under a press that raises the box**, and the other states drawn over no room, on the server's markup with
+   scripts off and again once the page hydrated.
+
 ### `control-states.spec.ts`
 
 What a control's state reaches (#2569, #2602), on the dashboard's `/control-states`, in Chromium and in Firefox: a control of
@@ -193,6 +202,8 @@ several nodes is a host that generates no box, a sized state is a slot around on
 6. **A part follows the control it is part of**: hovered with it and focused with it.
 7. **A disabled control shows no state.**
 8. **A press or a focus in a disabled control inside a field is not the field's.**
+9. **A label follows whether its field holds text**, gliding, and follows it back (#3010), and hover and focus lie over that look.
+   With scripts off, a field the server sends a value in is drawn that way.
 
 Each case that reads a glide makes it last a minute before the change, stops it half way and reads it there, then ends it, so
 neither the clock nor a slow machine decides what the case sees. An element that declares no glide is given none, and the case fails.
@@ -220,6 +231,16 @@ Each case reads the page once it has hydrated (`window.__EQ_HYDRATION__`) and th
 have landed. Hydration writes each served element's attributes as the client's tree says them, so a mark the test
 wrote on the server's markup before the page hydrated went with them, and on a loaded machine the cases read back no
 element (#2037).
+
+### `shadows.spec.ts`
+
+A box's shadows (#2482), on the dashboard's `/shadows`, each case on the server's markup with scripts off and again once the page
+hydrated:
+
+1. **The first of a list is on top, a shadow is cut under its box, and a spread keeps a square corner.**
+2. **A shadow cast sideways falls where its offset says.**
+3. **A hover that adds an outer shadow ahead of inner ones glides it in**, read half way through.
+4. **A card at the theme's level 3 casts the level's list.**
 
 ### `content-security.spec.ts`
 

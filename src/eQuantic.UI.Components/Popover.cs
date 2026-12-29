@@ -52,8 +52,7 @@ public sealed class Popover : StatelessComponent
         {
             Background = theme.Surface,
             CornerRadius = new CornerRadii(theme.Shape(slot?.PanelShape ?? ShapeScale.Medium)),
-            BorderWidth = slot?.PanelBorderWidth ?? 1,
-            BorderColor = theme.Border,
+            Border = new Border(slot?.PanelBorderWidth ?? 1, theme.Border),
             Elevation = slot?.PanelElevation ?? 2,
             Padding = slot?.PopoverPadding ?? EdgeInsets.All(Space.S3),
         }, Content);
