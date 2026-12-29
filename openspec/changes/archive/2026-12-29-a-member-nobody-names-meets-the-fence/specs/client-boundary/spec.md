@@ -4,8 +4,8 @@
 
 eqc SHALL fail the build with EQ2010, naming the member, at each expression of code that crosses which runs a `[ServerOnly]` member
 without naming it: the `Equals` that `==` and `!=` run over two records, record structs, their nullables and the elements of two
-tuples, that `object.Equals` runs, that a collection of .NET's finds a value by, a dictionary's key included, and that the `Equals` C#
-writes for a record or a struct runs, for a record derived from the one that marks it and for one that holds a value of it. A comparison
+tuples, that `object.Equals` runs, and that a collection of .NET's finds a value by, a dictionary's key included. A comparison is asked
+of the type compared, for its own `Equals` and for the one it inherits, and is not asked of the values that type holds. A comparison
 with a `null` written there runs none. The `GetAwaiter` of an `await`, an extension's included, and the `GetResult` and `OnCompleted` of what
 it answers. The `Slice` a range and a list pattern's `..` take a part through, unless the pattern discards it. The `Add` each element of an initializer is given to. The `Append` an interpolation runs on the handler it is written into. And what .NET's own code runs on a value it is handed: the
 `GetEnumerator` of a sequence, the `CompareTo` or the comparer's `Compare` of what is ordered, and the
@@ -25,9 +25,9 @@ expression, SHALL NOT be refused for what the interface it is typed as may be.
 - **WHEN** a class marks its `GetEnumerator()`, and client code writes `string.Join(",", bag)`, or holds the bag in an `IEnumerable<int>` and hands that on
 - **THEN** the build fails with EQ2010 at the sequence that is handed on
 
-#### Scenario: A record that holds one that keeps its equality
+#### Scenario: A record that inherits an equality kept on the server
 
-- **WHEN** `Kind : Either` holds an `R` that marks its `Equals(R? other)`, and client code writes `a == b` over two `Either`, looks one up in a list or a dictionary of them, or compares two records that hold an `Either`
+- **WHEN** `Heir : R` writes no `Equals`, `R` marks its `Equals(R? other)`, and client code writes `a == b` over two `Heir`, looks one up in a queue of them, or keys a dictionary with one
 - **THEN** the build fails with EQ2010 at the comparison, naming `R.Equals`, where it built and the browser threw
 
 #### Scenario: A sequence of .NET's own
@@ -38,7 +38,7 @@ expression, SHALL NOT be refused for what the interface it is typed as may be.
 #### Scenario: An ordering
 
 - **WHEN** a class marks its `CompareTo`, and client code sorts a list of it, orders a query by it, or keys a `SortedDictionary` with it
-- **THEN** the build fails with EQ2010, and an ordering by another key, or by a comparison written there, builds
+- **THEN** the build fails with EQ2010, once for each ordering, and an ordering by another key, or by a comparison written there, builds
 
 #### Scenario: An await
 
@@ -52,5 +52,5 @@ expression, SHALL NOT be refused for what the interface it is typed as may be.
 
 #### Scenario: A comparison that reads no marked member
 
-- **WHEN** a record writes an `Equals` of its own that reads neither its base's nor a member whose `Equals` is marked
+- **WHEN** a record derived from one that marks its `Equals` writes an `Equals` of its own, which does not call its base's
 - **THEN** `a == b` over two of it builds, and answers as .NET does
