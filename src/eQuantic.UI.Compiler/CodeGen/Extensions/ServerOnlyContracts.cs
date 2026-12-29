@@ -171,7 +171,7 @@ internal static class ServerOnlyContracts
             for (var overridden = written.OverriddenMethod; overridden is not null; overridden = overridden.OriginalDefinition.OverriddenMethod)
                 yield return overridden;
         foreach (var asked in type.AllInterfaces.SelectMany(face => face.GetMembers(nameof(Equals))).OfType<IMethodSymbol>()
-                     .Where(asked => Strategies.ElementEquality.IsEquatableEquals(asked) && type.FindImplementationForInterfaceMember(asked) is { IsImplicitlyDeclared: true }))
+                     .Where(asked => Strategies.ElementEquality.IsEquatableEquals(asked)))
             yield return asked;
     }
 

@@ -199,8 +199,9 @@ public class PressedFillPlacementTests
         var (rest, root) = Draw(new Chip("Expenses", ChipKind.Filter, onPressed: () => { }));
 
         Painted(rest, Theme.SurfaceSubtle).Should().BeEmpty("an outlined chip has no fill at rest");
-        Commands(rest, DrawCommandKind.StrokeRRect, Theme.BorderStrong).Should().ContainSingle()
-            .Which.StrokeWidth.Should().Be(1f, "its edge is a 1dp BorderStrong line");
+        var edge = Commands(rest, DrawCommandKind.Border, Theme.BorderStrong).Should().ContainSingle().Which;
+        (edge.Paint.GradientStart, edge.Paint.GradientEnd).Should().Be((new Point(1, 1), new Point(1, 1)),
+            "its edge is a 1dp BorderStrong line");
         Inks(root).Should().Equal([Theme.TextPrimary], "its label is TextPrimary");
     }
 

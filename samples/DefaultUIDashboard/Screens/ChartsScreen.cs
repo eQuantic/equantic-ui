@@ -117,8 +117,7 @@ public sealed class ChartsScreen : StatelessComponent
         {
             Width = SizeValue.Fill,
             Background = theme.Surface,
-            BorderWidth = 1,
-            BorderColor = theme.Border,
+            Border = new Border(1, theme.Border),
             CornerRadius = new CornerRadii(theme.Shape(ShapeScale.Medium)),
             Padding = EdgeInsets.All(Space.S4),
         }, chart)

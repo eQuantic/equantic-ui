@@ -137,6 +137,8 @@ public class AServerOnlyMemberNobodyNamesTests
     [InlineData("public class T(int start) : IComparable<object>, IComparable<T> { public int N { get; } = start; [ServerOnly] public int CompareTo(object? other) => 0; public int CompareTo(T? other) => N.CompareTo(other!.N); }", null)]
     [InlineData("public class C(int start) : IComparable<T> { public int N { get; } = start; [ServerOnly] public int CompareTo(T? other) => 0; } public class T(int start) : C(start), IComparable<object> { public int CompareTo(object? other) => N.CompareTo(((T)other!).N); }", null)]
     [InlineData("public class C(int start) : IComparable<T> { public int N { get; } = start; public int CompareTo(T? other) => N.CompareTo(other!.N); } public class T(int start) : C(start), IComparable<object> { [ServerOnly] public int CompareTo(object? other) => 0; }", "Held.T.CompareTo'")]
+    [InlineData("public class T(int start) : IComparable, IComparable<T> { public int N { get; } = start; [ServerOnly] int IComparable.CompareTo(object? other) => 0; public int CompareTo(T? other) => N.CompareTo(other!.N); }", null)]
+    [InlineData("public interface IRanked<X> : IComparable<X>; public class C(int start) : IComparable<C> { public int N { get; } = start; [ServerOnly] public int CompareTo(C? other) => 0; } public class T(int start) : C(start), IRanked<T> { public int CompareTo(T? other) => N.CompareTo(other!.N); }", null)]
     [InlineData("public class C(int start) : IComparable<C> { public int N { get; } = start; [ServerOnly] public int CompareTo(C? other) => 0; } public class T(int start) : C(start), IComparable { public int CompareTo(object? other) => N.CompareTo(((T)other!).N); }", "Held.C.CompareTo'")]
     public void AnOrderIsTheOneDotNetLooksUp(string types, string? refused)
     {
@@ -162,6 +164,32 @@ public class AServerOnlyMemberNobodyNamesTests
 
         told.Should().OnlyContain(lines => lines.Count == 1 && lines[0].Contains("EQ2007"));
     }
+
+    /// <summary>Two values handed to a comparer of the app's are compared by it, and only the call the browser has no translation of is
+    /// told.</summary>
+    [Fact]
+    public void WhatAComparerOfTheAppsCompares_IsNotAskedItsOwnEquals() =>
+        Told("public record B(int N) { [ServerOnly] public virtual bool Equals(B? other) => other is not null; public override int GetHashCode() => 1; } "
+                + "public class ByN : IEqualityComparer<B> { public bool Equals(B? a, B? b) => a!.N == b!.N; public int GetHashCode(B one) => one.N; }",
+                [new("through the interface", "IEqualityComparer<B> by = new ByN(); return by.Equals(new B(1), new B(1));")], inAProject: false)[0]
+            .Should().ContainSingle().Which.Should().Contain("EQ2004");
+
+    /// <summary>What a collection finds a value typed <c>object</c> by, or one of a type parameter that says nothing, is any type's, and is not
+    /// refused for what the value may be.</summary>
+    [Fact]
+    public void AValueThatSaysNothing_IsNotRefusedForWhatItMayBe() =>
+        Told("public class V(int start) { public int N = start; [ServerOnly] public override bool Equals(object? other) => true; public override int GetHashCode() => 1; }"
+                + " public class I(int start) : IEquatable<I> { public int N = start; [ServerOnly] public bool Equals(I? other) => true; public override bool Equals(object? other) => false; public override int GetHashCode() => 1; }",
+                [new("a queue", "return new Queue<object>([1]).Contains(1);"), new("a stack", "static bool Has<T>(Stack<T> all, T one) => all.Contains(one); return Has(new Stack<int>([1]), 1);"),
+                 new("a queue of tuples", "static bool Has<T>(Queue<(T, object)> all, T one) => all.Contains((one, 1)); return Has(new Queue<(int, object)>([(1, 1)]), 1);")], inAProject: false)
+            .Should().OnlyContain(lines => lines.Count == 0);
+
+    /// <summary>An array is compared by reference, whatever a class of the app's says of the values it is.</summary>
+    [Fact]
+    public void AnArrayIsAskedNothing() =>
+        Told("public class V { [ServerOnly] public override bool Equals(object? other) => true; public override int GetHashCode() => 1; }",
+                [new("a queue", "return new Queue<int[]>([[1]]).Contains([1]);"), new("a queue of tuples", "return new Queue<(int[], int)>([([1], 1)]).Contains(([1], 1));"), new("object.Equals", "return Equals(new[] { 1 }, new[] { 1 });")], inAProject: false)
+            .Should().OnlyContain(lines => lines.Count == 0);
 
     /// <summary>A type parameter that is a record is compared as one, and the refusal names the record's member.</summary>
     [Fact]

@@ -179,15 +179,13 @@ public static class CollectionComparerExtensions
     /// </summary>
     internal static bool IsDotNetsOwn(this IOperation comparer)
     {
-        var value = comparer;
-        while (value is IConversionOperation conversion) value = conversion.Operand;
-        ISymbol? answering = value switch
+        ISymbol? answering = comparer switch
         {
             IPropertyReferenceOperation read => read.Property,
             IInvocationOperation call => call.TargetMethod,
             _ => null,
         };
-        return answering is { IsStatic: true, ContainingType: var home } && (IsNamed(home, "Comparer`1") || home.ToDisplayString() == "System.StringComparer");
+        return answering is { ContainingType: var home } && (IsNamed(home, "Comparer`1") || home.ToDisplayString() == "System.StringComparer");
     }
 
     private enum Ask { Default, Ordinal, Other }

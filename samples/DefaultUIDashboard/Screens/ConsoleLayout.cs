@@ -149,7 +149,7 @@ public sealed class ConsoleLayout(VisualNode body) : StatefulComponent
     /// What the breadcrumb calls the page at <paramref name="location"/>, and the destination it
     /// lights. A destination of the sidebar is its own. The screens the sidebar does not list are
     /// reached from another one, and the passkeys and the recovery codes light the identity they
-    /// belong to, as the desk and the azulejo light the colours that lead to them, an item of the stock lights the server data its bar is, the formula scenes light the spreadsheet they draw, the framed page lights the frames that show it, the fields and the layers light the focus they are about, and the pictures light the layout screen that links to them; the scrolled header is the browser suite's page, which no destination leads to. A path no screen declares is the not-found page's, so a screen added to the app is
+    /// belong to, as the desk, the azulejo, the shadows and the borders light the colours that lead to them, an item of the stock lights the server data its bar is, the formula scenes light the spreadsheet they draw, the framed page lights the frames that show it, the fields and the layers light the focus they are about, and the pictures light the layout screen that links to them; the scrolled header is the browser suite's page, which no destination leads to. A path no screen declares is the not-found page's, so a screen added to the app is
     /// added to the sidebar or here.
     /// </summary>
     private static (string Title, string Lit) Destination(string location)
@@ -166,6 +166,8 @@ public sealed class ConsoleLayout(VisualNode body) : StatefulComponent
             "/recovery-codes" => ("Recovery codes", "/identity"),
             "/desk" => ("Desk", "/colors"),
             "/azulejo" => ("Azulejo", "/colors"),
+            "/shadows" => ("Shadows", "/colors"),
+            "/borders" => ("Borders", "/colors"),
             "/sheet-goldens" => ("Sheet goldens", "/sheet"),
             "/shares" => ("Shares", "/layout"),
             "/header" => ("Scrolled header", ""),
@@ -211,8 +213,7 @@ public sealed class ConsoleLayout(VisualNode body) : StatefulComponent
             Height = ToolbarHeight,
             Padding = EdgeInsets.Symmetric(Space.S3, 0),
             Background = theme.Surface,
-            BorderWidth = 1,
-            BorderColor = theme.Border,
+            Border = new Border(1, theme.Border),
         },
         Row(gap: Space.S2, width: SizeValue.Fill, height: SizeValue.Fill, children: [
             IconButton(Icon(Icons.Menu), "Navigation", IconButtonKind.Standard, SizeVariant.Small,
@@ -227,8 +228,7 @@ public sealed class ConsoleLayout(VisualNode body) : StatefulComponent
             Height = ToolbarHeight,
             Padding = EdgeInsets.Symmetric(Space.S5, 0),
             Background = theme.Surface,
-            BorderWidth = 1,
-            BorderColor = theme.Border,
+            Border = new Border(1, theme.Border),
         },
         // Height=Fill, or Cross=Center centers nothing: a hugging row inside a fixed-height Box sits
         // at its TOP, and a 40dp row in a 56dp bar reads as "glued to the top". The same contract
@@ -264,8 +264,7 @@ public sealed class ConsoleLayout(VisualNode body) : StatefulComponent
             Height = SizeValue.Fill,
             Padding = EdgeInsets.All(Space.S3),
             Background = theme.Surface,
-            BorderWidth = 1,
-            BorderColor = theme.Border,
+            Border = new Border(1, theme.Border),
         }, SidebarContent(theme, lit));
 
     /// <summary>The nav itself, homeless: the persistent rail boxes it, the compact Drawer hosts it

@@ -6,7 +6,7 @@ namespace eQuantic.UI.Primitives;
 /// opacity (<see cref="WithOpacity"/>) and laid over another (<see cref="Over"/>).
 /// <code>
 /// Background = ColorRole.Base                                            // the fill of the variant the part is drawn in
-/// BorderColor = ColorRole.BorderStrong                                   // a role of the theme
+/// Border = new ThemeBorder(1, ColorRole.BorderStrong)                    // a role of the theme
 /// Foreground = ThemeColor.Of(ColorRole.Base, Variant.Primary)            // a role of a variant it names
 /// Background = ColorRole.TextPrimary.WithOpacity(0.1f)                   // Material's disabled container
 /// Background = ColorRole.OnBase.WithOpacity(0.08f).Over(ColorRole.Base)  // Material's hovered state layer

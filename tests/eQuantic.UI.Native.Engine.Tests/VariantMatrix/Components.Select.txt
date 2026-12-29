@@ -2,7 +2,7 @@
 ### web
 <div class="eq-anchorhost">
 <button role="combobox" aria-expanded="false" aria-haspopup="listbox" class="eq-pressable eq-press eq-akjizx">
-<div class="eq-box eq-12kbhu0 eq-1o1uad7 eq-5ew4ww eq-5hocaj eq-akjizx eq-bo3n4y eq-cl6mtg eq-hw1jqi eq-lgp7n6 eq-st8mxi">
+<div class="eq-box eq-12kbhu0 eq-1o1uad7 eq-5ew4ww eq-5hocaj eq-akjizx eq-bo3n4y eq-cl6mtg eq-hw1jqi eq-lgp7n6 eq-17uwjmo">
 <div class="eq-box eq-19dgm5h eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <span class="eq-type-bodym eq-1566de eq-16x7aca eq-epaxs4 eq-mbtjfn">Select…</span>
 <div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
@@ -24,6 +24,8 @@
 .eq-1566de{white-space:pre}
 .eq-168ghzj{flex:1 1 0%}
 .eq-16x7aca{display:block}
+@media (hover: hover){:where(.eq-pressable:hover) .eq-17uwjmo.eq-17uwjmo:not(:where(.eq-pressable:not(:hover) .eq-17uwjmo)){border:1px solid var(--eq-color-primary-base, light-dark(#0050a0, #76baff))}
+}
 .eq-19dgm5h{gap:8px}
 .eq-19vml7g{width:16px}
 .eq-1avhl7d{display:grid}
@@ -46,8 +48,6 @@
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
 .eq-mc2xdp{justify-content:flex-start}
-@media (hover: hover){:where(.eq-pressable:hover) .eq-st8mxi.eq-st8mxi:not(:where(.eq-pressable:not(:hover) .eq-st8mxi)){border-color:var(--eq-color-primary-base, light-dark(#0050a0, #76baff))}
-}
 ### semantics
 ComboBox "" (value "Select…", collapsed)
 ### photon
@@ -68,7 +68,7 @@ Select 0 0 480x40
 ### web
 <div class="eq-anchorhost">
 <button role="combobox" aria-expanded="false" aria-haspopup="listbox" class="eq-pressable eq-press eq-akjizx">
-<div class="eq-box eq-12kbhu0 eq-1o1uad7 eq-1su9m49 eq-5ew4ww eq-5hocaj eq-akjizx eq-bo3n4y eq-hw1jqi eq-lgp7n6 eq-st8mxi">
+<div class="eq-box eq-12kbhu0 eq-1o1uad7 eq-1su9m49 eq-5ew4ww eq-5hocaj eq-akjizx eq-bo3n4y eq-hw1jqi eq-lgp7n6 eq-17uwjmo">
 <div class="eq-box eq-19dgm5h eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <span class="eq-type-bodym eq-1566de eq-16x7aca eq-epaxs4 eq-mbtjfn">Select…</span>
 <div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
@@ -90,6 +90,8 @@ Select 0 0 480x40
 .eq-1566de{white-space:pre}
 .eq-168ghzj{flex:1 1 0%}
 .eq-16x7aca{display:block}
+@media (hover: hover){:where(.eq-pressable:hover) .eq-17uwjmo.eq-17uwjmo:not(:where(.eq-pressable:not(:hover) .eq-17uwjmo)){border:1px solid var(--eq-color-primary-base, light-dark(#0050a0, #76baff))}
+}
 .eq-19dgm5h{gap:8px}
 .eq-19vml7g{width:16px}
 .eq-1avhl7d{display:grid}
@@ -112,8 +114,6 @@ Select 0 0 480x40
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
 .eq-mc2xdp{justify-content:flex-start}
-@media (hover: hover){:where(.eq-pressable:hover) .eq-st8mxi.eq-st8mxi:not(:where(.eq-pressable:not(:hover) .eq-st8mxi)){border-color:var(--eq-color-primary-base, light-dark(#0050a0, #76baff))}
-}
 ### semantics
 ComboBox "" (value "Select…", collapsed)
 ### photon

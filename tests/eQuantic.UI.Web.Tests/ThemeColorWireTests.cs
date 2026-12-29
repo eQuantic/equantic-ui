@@ -56,8 +56,7 @@ public class ThemeColorWireTests
         {
             Background = ColorRole.Base,
             Foreground = Brand,
-            BorderColor = ColorRole.BorderStrong.WithOpacity(0.5f),
-            BorderWidth = 1,
+            Border = new ThemeBorder(1, ColorRole.BorderStrong.WithOpacity(0.5f)),
             Elevation = 2,
             Hover = new PartDiff { Background = ColorRole.OnBase.WithOpacity(0.08f).Over(ColorRole.Base), Elevation = 3 },
             Pressed = new PartDiff { Background = ((ThemeColor)Brand).Over(ColorRole.Base) },
@@ -67,6 +66,23 @@ public class ThemeColorWireTests
         var back = JsonSerializer.Deserialize<PartStyle>(JsonSerializer.Serialize(look, EqJson.Options), EqJson.Options);
 
         back.Should().Be(look);
+    }
+
+    /// <summary>A box's border, four sides of its own, comes back from the wire as it went (#712): the constructor the
+    /// wire builds it with is the one that takes the four.</summary>
+    [Fact]
+    public void ABorder_ComesBackEqual_SideBySide()
+    {
+        var box = new BoxStyle
+        {
+            Border = new Border(new BorderSide(3, Brand, BorderLine.Dashed), default, new BorderSide(1, Brand), default),
+        };
+        var outline = new Border(2, Brand, BorderLine.Dotted) { Align = BorderAlign.Outside };
+
+        JsonSerializer.Deserialize<Border>(JsonSerializer.Serialize(box.Border, EqJson.Options), EqJson.Options)
+            .Should().Be(box.Border);
+        JsonSerializer.Deserialize<Border>(JsonSerializer.Serialize(outline, EqJson.Options), EqJson.Options)
+            .Should().Be(outline);
     }
 
     [Fact]

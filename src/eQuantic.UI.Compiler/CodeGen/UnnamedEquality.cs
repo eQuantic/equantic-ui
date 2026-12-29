@@ -13,9 +13,10 @@ internal static class UnnamedEquality
 {
     /// <summary>
     /// Refuses, at <paramref name="at"/>, a comparison of values of <paramref name="compared"/> that runs an <c>Equals</c> which stays on
-    /// the server, and answers whether it did. A tuple is asked of each of its elements. A type's <c>IEquatable&lt;T&gt;</c> is asked first
-    /// where <paramref name="equatable"/>, as the default comparer does. With <paramref name="ofAnyValue"/>, a value typed <c>object</c>, or
-    /// by a type parameter constrained to nothing, is asked for each type it may be.
+    /// the server, and answers whether it did. A tuple is asked of each of its elements, and an array, which is compared by reference, of
+    /// nothing. A type's <c>IEquatable&lt;T&gt;</c> is asked first where <paramref name="equatable"/>, as the default comparer does. With
+    /// <paramref name="ofAnyValue"/>, a value typed <c>object</c>, or by a type parameter constrained to nothing, is asked for each type it
+    /// may be.
     /// </summary>
     internal static bool Refuses(ITypeSymbol? compared, bool equatable, SyntaxNode at, ConversionContext context, bool ofAnyValue = false)
     {
@@ -48,14 +49,10 @@ internal static class UnnamedEquality
         var named = value as INamedTypeSymbol ?? value.TypesItSays().FirstOrDefault(said => said.IsRecord);
         if (named is not null && (equatable || named.IsRecord) && WrittenFor(named) is { } written) return [written];
         var ofObject = build?.GetSpecialType(SpecialType.System_Object).GetMembers(nameof(Equals)).Where(member => !member.IsStatic) ?? [];
-        IMethodSymbol? overriding = null;
-        for (var at = named; at is not null && overriding is null; at = at.BaseType)
-            overriding = at.GetMembers(nameof(Equals)).OfType<IMethodSymbol>()
-                .FirstOrDefault(method => method is { IsOverride: true, Parameters: [{ Type.SpecialType: SpecialType.System_Object }] });
         // The comparer of a type parameter is the type argument's, which asks its IEquatable<T>.
         var typed = equatable && value is ITypeParameterSymbol
             ? build?.GetTypeByMetadataName("System.IEquatable`1")?.Construct(value).GetMembers(nameof(Equals)) ?? [] : [];
-        return (overriding is null ? ofObject : [overriding]).Concat(typed);
+        return ofObject.Concat(typed);
     }
 
     /// <summary>
@@ -67,7 +64,7 @@ internal static class UnnamedEquality
     /// </summary>
     internal static ITypeSymbol? ComparedBy(ISymbol called)
     {
-        if (called.ContainingType is not { } home || called.Locations.Any(location => location.IsInSource)) return null;
+        if (called.ContainingType is not { } home) return null;
         var kind = home.OriginalDefinition;
         if (home.IsTupleType && called.Name == nameof(Equals)) return home;
         switch ($"{kind.ContainingNamespace?.ToDisplayString()}.{kind.MetadataName}")

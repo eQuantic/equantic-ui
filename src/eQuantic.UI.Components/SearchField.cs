@@ -92,6 +92,7 @@ public sealed class SearchField : StatelessComponent
             Width = SizeValue.Fill,
             Height = height,
             Background = fill,
+            Foreground = theme.TextPrimary,
             CornerRadius = new CornerRadii(slot?.SearchRadius ?? theme.Shape(ShapeScale.Full)),
             Padding = EdgeInsets.Symmetric(slot?.PaddingX ?? 14, 0),
         }, row);
