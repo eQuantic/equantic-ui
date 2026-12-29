@@ -345,14 +345,13 @@ public class ComponentParser
                 // `Members`, not `DescendantNodes`: the two arms disagreed here too, and
                 // DescendantNodes reaches INTO a nested class, so a component whose nested type
                 // happens to declare a Build would have had that one taken for its own.
-                // One that stays on the server is not it, whatever it is called: an overload, one that hides the base's and an
-                // interface's took the place of the Build the component inherits, with their code (#3277). The entry point itself
-                // is refused the mark (ServerMarksOnEntryPoints).
+                // One that stays on the server is not it: an overload, one that hides the base's and an interface's took the
+                // place of the Build the component inherits, with their code (#3277). The entry point itself is refused the mark
+                // (ServerMarksOnEntryPoints).
                 var ownModel = TryGetSemanticModel(classDecl.SyntaxTree);
                 var buildMethod = classDecl.Members
                     .OfType<MethodDeclarationSyntax>()
-                    .FirstOrDefault(m => ComponentRule.IsBuildEntryPoint(m, "Build")
-                        && (!StaysOnTheServer(m, inAComponent: true, ownModel) || SymbolOf(m, ownModel) is not { } symbol || ComponentRule.IsTheEntryPoint(symbol)));
+                    .FirstOrDefault(m => ComponentRule.IsBuildEntryPoint(m, "Build") && !StaysOnTheServer(m, inAComponent: true, ownModel));
                 if (buildMethod != null)
                 {
                     definition.BuildMethodNode = buildMethod;

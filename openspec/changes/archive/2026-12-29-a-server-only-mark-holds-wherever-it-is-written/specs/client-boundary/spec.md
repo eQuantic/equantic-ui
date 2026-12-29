@@ -12,8 +12,12 @@ SHALL fail the build with EQ2010. A method is one in every form C# writes it: a 
 event's `add` and `remove`, those of a field-like event included. What an interface asks SHALL be asked of each type that takes it,
 wherever the base it overrides was read from: an override in a type that takes no such interface SHALL cross, whatever another heir of
 the same base takes. Where a type that crosses takes the interface and a method of another project answers it, with nothing said there,
-eqc SHALL fail the build with EQ2019 at that type, once for the types derived from it, since that project's module holds the method. The contract SHALL be read alike from the app's own source, from a
-referenced project's and from a compiled package, and the source generator SHALL take the method for server code. One marked `[ServerAction]` SHALL be the action it says it is. `IHandleMetadata.ConfigureMetadata`, `IRequireAssets.ConfigureAssets`,
+eqc SHALL fail the build with EQ2019 at that type, since that project's module holds the method: once for the types derived from
+it, once for an event, and at the half of a partial type that takes the interface. The message SHALL say what can be written, which for
+the method the browser draws a component with is to take the mark off the contract. A message that refuses a call SHALL name every
+member that marks what it reaches. The contract SHALL be read alike from the app's own source, from a referenced project's and from a
+compiled package, and the source generator SHALL take the method for server code. One marked `[ServerAction]` SHALL be the action it
+says it is. `IHandleMetadata.ConfigureMetadata`, `IRequireAssets.ConfigureAssets`,
 `IComponentAssetProvider.ConfigureAssets` and `IServerPrefetch.PrefetchAsync` SHALL be marked so, and `SeoBuilder` and
 `AssetBuilder` SHALL be host-only types.
 

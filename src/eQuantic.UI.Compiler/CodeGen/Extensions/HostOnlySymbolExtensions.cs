@@ -273,7 +273,12 @@ internal static class HostOnlySymbolExtensions
                 $"'{accessor.ContainingType.ToDisplayString()}.{handled.Name}' is subscribed from client code, and its '{verb}' accessor "
                 + "stays on the server ([ServerOnly]), which no module holds: the subscription would call a member the browser "
                 + "does not have. Subscribe from server code, a [ServerAction] or a [ServerOnly] member, or take the mark off "
-                + (ServerContract.IsMarked(accessor) ? "the accessor" : $"{ServerOnlyContracts.MarksOf(accessor)}, which it answers,") + " so it crosses.", context);
+                + (ServerContract.IsMarked(accessor), ServerOnlyContracts.MarksHandedTo(accessor)) switch
+                {
+                    (true, null) => "the accessor",
+                    (true, var handed) => $"the accessor and {handed}, which it answers,",
+                    (_, var handed) => $"{handed}, which it answers,",
+                } + " so it crosses.", context);
         }
         // Through a contract: the receiver the subscription is made on, and none through `base`, which runs the
         // base's own accessor.

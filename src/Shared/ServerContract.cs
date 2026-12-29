@@ -44,14 +44,10 @@ internal static class ServerContract
 
     /// <summary>Whether <paramref name="symbol"/> stays on the server: marked itself, or a method that is handed the mark.
     /// The one answer everything that asks it of a symbol reads, for what a twin holds as for what a call reaches.</summary>
-    public static bool Keeps(ISymbol symbol) => MarkedBy(symbol) is not null;
-
-    /// <summary>What marks <paramref name="symbol"/>, for a message that says where to take the mark off: itself, or the method
-    /// that hands it the mark. Null for one that crosses.</summary>
-    public static ISymbol? MarkedBy(ISymbol symbol) => IsMarked(symbol) ? symbol : MarksHandedTo(symbol).FirstOrDefault();
+    public static bool Keeps(ISymbol symbol) => IsMarked(symbol) || MarksHandedTo(symbol).Count > 0;
 
     /// <summary>
-    /// The marked methods that keep <paramref name="symbol"/> on the server where it carries no mark: the one it overrides, or
+    /// The marked methods that keep <paramref name="symbol"/> on the server whether it carries a mark or not: each it overrides, and
     /// each one of an interface it answers, for the type that declares it or, in source, for one that inherits it. None for
     /// one that crosses, and for what is no method.
     /// <para>
@@ -74,10 +70,12 @@ internal static class ServerContract
             || ServerActionMark.IsOn(method)) return [];
         var own = method.OriginalDefinition;
         if (own.ExplicitInterfaceImplementations.Where(IsMarked).ToList() is { Count: > 0 } contracts) return contracts;
+        var marks = new List<IMethodSymbol>();
         for (var at = own.OverriddenMethod?.OriginalDefinition; at is not null; at = at.OverriddenMethod?.OriginalDefinition)
-            if (IsMarked(at)) return [at];
-        return own.ContainingType is { TypeKind: TypeKind.Class or TypeKind.Struct } type && KeyOf(own) is { } key
-            && Implementations.GetValue(ReadWith(type), ImplementationsIn).TryGetValue(key, out var answered) ? answered : [];
+            if (IsMarked(at)) marks.Add(at);
+        if (own.ContainingType is { TypeKind: TypeKind.Class or TypeKind.Struct } type && KeyOf(own) is { } key
+            && Implementations.GetValue(ReadWith(type), ImplementationsIn).TryGetValue(key, out var answered)) marks.AddRange(answered);
+        return marks;
     }
 
     /// <summary>The method a call of <paramref name="implementation"/> runs on a <paramref name="type"/>: the last of the overrides
@@ -119,7 +117,7 @@ internal static class ServerContract
         var marked = new Dictionary<INamedTypeSymbol, List<IMethodSymbol>>(SymbolEqualityComparer.Default);
         foreach (var type in read is Compilation build ? TypesOf(build.Assembly.GlobalNamespace) : [(INamedTypeSymbol)read])
             foreach (var (contract, run) in AnsweredBy(type, marked))
-                Add(run, contract, implementations);
+                Add(run, contract, type, implementations);
         return implementations;
     }
 
@@ -144,16 +142,15 @@ internal static class ServerContract
         }
     }
 
-    /// <summary>What a type runs for a contract, and each method it overrides that has a body: a base's <c>virtual</c> one runs
-    /// there too, by <c>base.</c> from the override. An <c>abstract</c> one has nothing to keep. It is the contract's all the same
-    /// where its own type takes the interface, and where a type below does, the overrides beside that one's fulfil no
+    /// <summary>What <paramref name="type"/> runs for a contract, and each method it overrides that has a body: a base's
+    /// <c>virtual</c> one runs there too, by <c>base.</c> from the override. An <c>abstract</c> one has nothing to keep, and is the
+    /// contract's for its own type alone: where a type below takes the interface, the overrides beside that one's fulfil no
     /// contract.</summary>
-    private static void Add(IMethodSymbol run, IMethodSymbol contract, Dictionary<string, List<IMethodSymbol>> implementations)
+    private static void Add(IMethodSymbol run, IMethodSymbol contract, INamedTypeSymbol type, Dictionary<string, List<IMethodSymbol>> implementations)
     {
         for (var at = run; at is not null; at = at.OverriddenMethod?.OriginalDefinition)
         {
-            if (at.IsAbstract && !at.ContainingType.AllInterfaces.Any(taken => SymbolEqualityComparer.Default.Equals(taken.OriginalDefinition, contract.ContainingType.OriginalDefinition))
-                || KeyOf(at) is not { } key) continue;
+            if (at.IsAbstract && !SymbolEqualityComparer.Default.Equals(at.ContainingType, type.OriginalDefinition) || KeyOf(at) is not { } key) continue;
             if (!implementations.TryGetValue(key, out var answered)) implementations[key] = answered = [];
             if (!answered.Any(known => SymbolEqualityComparer.Default.Equals(known.OriginalDefinition, contract.OriginalDefinition))) answered.Add(contract);
         }
