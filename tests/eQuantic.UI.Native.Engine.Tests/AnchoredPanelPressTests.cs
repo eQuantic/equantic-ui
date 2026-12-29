@@ -310,13 +310,19 @@ public class AnchoredPanelPressTests
         frame.TextRegions.Should().HaveCount(2, "the outer panel's field and the inner panel's, registered after it");
         var outerField = frame.TextRegions[0].Bounds;
         var innerField = frame.TextRegions[1].Bounds;
-        var padding = new Point(innerField.X - 8, innerField.Y - 8);
+        // Over the inner field's own container, which holds 12 of room above its 24dp line.
+        var padding = new Point(innerField.X, innerField.Y - 14);
         outerField.Contains(padding).Should().BeTrue("the inner panel's padding stands over the outer panel's field");
 
         Click(host, padding);
 
         host.TextTarget.Should().BeNull("the inner panel's padding is the inner panel's: it focuses no field under it");
         (outerDismissed + innerDismissed).Should().Be(0);
+
+        // The inner field's own room is that field's (#815), over the outer panel's field though it stands.
+        Click(host, new Point(innerField.X, innerField.Y - 8));
+
+        host.TextTarget!.Value.Should().Be("inner");
 
         Click(host, Middle(innerField));
 

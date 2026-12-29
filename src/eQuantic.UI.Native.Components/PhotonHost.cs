@@ -3411,10 +3411,13 @@ public sealed partial class PhotonHost
     }
 
     // The one field of the control a press is in, from `from` on, the panel's first where one stands over the page: null where
-    // the control is disabled or holds two, and a control nested in it answers for its own.
+    // the control is disabled or holds two, and a control nested in it answers for its own. A panel's room is the panel's,
+    // never the room of a control around what anchors it.
     private int? EntryOfControlAt(Point point, int from)
     {
         if (ControlPressedAt(point) is not { Configuration: Control { Disabled: false } } control) return null;
+        var landed = LandsOn(point)!;
+        if (!ReferenceEquals(landed, control) && !IsUnder(landed, control)) return null;
         var fields = _lastFrame!.TextRegions;
         int? held = null;
         for (var i = from; i < fields.Count; i++)

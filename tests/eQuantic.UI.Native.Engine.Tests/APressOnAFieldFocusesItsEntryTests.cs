@@ -80,6 +80,23 @@ public class APressOnAFieldFocusesItsEntryTests
     }
 
     [Fact]
+    public void APressOnAPanelsRoom_IsNotTheEntryOfTheControlThatAnchorsIt()
+    {
+        // An entry, and under it a panel a 20dp box anchors, both in one control: the panel stands from 44 down.
+        var anchoring = new Primitives.Control(new Column(gap: 0)
+        {
+            new TextEntry("a", _ => { }),
+            new Anchored(new Box(new BoxStyle { Width = 100, Height = 20 }),
+                new Box(new BoxStyle { Width = 200, Height = 80, Background = PhotonTheme.Instance.Surface }), open: true),
+        });
+        var host = Host(anchoring, PhotonTheme.Instance);
+
+        Press(host, 50, 80);
+
+        host.TextTarget.Should().BeNull();
+    }
+
+    [Fact]
     public void AControlOfTwoEntries_GivesTheRoomToNeither()
     {
         var two = new Primitives.Control(new Box(new BoxStyle { Width = SizeValue.Fill, Padding = EdgeInsets.All(40) },
