@@ -99,6 +99,7 @@ public class QueueStackStrategy : IExpressionIrStrategy
                 var holes = string.Join(", ", Enumerable.Range(1, invocation.ArgumentList.Arguments.Count).Select(index => "{" + index + "}"));
                 // Each parameter's argument in its place, a named one included, evaluated in the order
                 // it is written: `q.CopyTo(arrayIndex: 1, array: a)` handed the index as the array.
+                if (FoundBy(method, invocation, context) is { } equality) holes += $", {equality}";
                 return ParameterTemplate.Call($"{{0}}.{TwinName(method)}({holes})", receiver, invocation, method, context);
             }
 
@@ -113,11 +114,27 @@ public class QueueStackStrategy : IExpressionIrStrategy
                 // reads it when the delegate is made: `items.ForEach(queue.Enqueue)` lost it, and each
                 // call threw a TypeError on `this`. A take answers through an out, which no group can.
                 if (Takes.Contains(method.Name)) return Refused(access, method, context);
-                return JsExpr.Template($"{{0}}.{TwinName(method)}.bind({{0}})", [receiver]);
+                var group = JsExpr.Template($"{{0}}.{TwinName(method)}.bind({{0}})", [receiver]);
+                if (FoundBy(method, access, context) is not { } finding) return group;
+                var any = context.TypeAnnotations ? ": any" : "";
+                return JsExpr.Call(JsExpr.Arrow($"$find{any}", JsExpr.Arrow($"$value{any}",
+                    JsExpr.Call(JsExpr.Identifier("$find"), JsExpr.Identifier("$value"), JsExpr.Literal(finding)))), group);
             }
         }
         return JsExpr.Opaque(context.Unhandled(node, "Queue/Stack"));
     }
+
+    /// <summary>
+    /// The equality a queue, a stack and a linked list are told to find a value by, its type's own
+    /// (<see cref="ElementEquality"/>), or null where that is identity, or where the member finds none or is a sorted set's, which
+    /// finds one by its order. Each compared the members of a class that has no <c>Equals</c>, and never asked one its
+    /// <c>IEquatable&lt;T&gt;</c>, so <c>queue.Contains(new Card(1))</c> was true of another card (#3322).
+    /// </summary>
+    private static string? FoundBy(IMethodSymbol method, SyntaxNode at, ConversionContext context) =>
+        method is { Name: "Contains" or "Find" or "FindLast" or "Remove", ContainingType.TypeArguments: [var element], OriginalDefinition.Parameters: [{ Type: ITypeParameterSymbol }] }
+        && DeclaringType(method) != SortedSet
+            ? ElementEquality.Of(element, at, context)
+            : null;
 
     /// <summary>
     /// A sorted set's <c>Min</c> or <c>Max</c> over a value type: the twin's element, or the type's default

@@ -28,4 +28,9 @@ internal static class MemberTwinNameExtensions
     /// other member's declared name through <see cref="eQuantic.UI.TwinName"/>.</summary>
     internal static string MemberTwinName(this ISymbol member) =>
         member is IFieldSymbol field ? field.TwinSlot() : TwinName.Of(member.DeclaredName());
+
+    /// <summary>The name a call through an interface reaches <paramref name="member"/> by: the one it is declared under, and a
+    /// comparer's two under the ones they hold (<see cref="TwinMethodName.OfAComparer"/>).</summary>
+    internal static string NameReached(this ISymbol member) =>
+        member is IMethodSymbol method && TwinMethodName.OfAComparer(TwinMethodName.Slot(method)) is { } compares ? compares : member.MemberTwinName();
 }

@@ -139,9 +139,11 @@ abstract class Buffered<T> {
     this.version++;
   }
 
-  /** By `EqualityComparer<T>.Default`, as .NET's does: a decimal, a date or a record by its value. */
-  contains(item: T): boolean {
-    return this.items.some((held) => equals(held, item));
+  /** By `EqualityComparer<T>.Default`, as .NET's does, which eqc says ({@link KeyEquality}): a decimal, a date or a record by its
+   *  value, and a class with no `Equals` of its own by reference (#3322). */
+  contains(item: T, equality: KeyEquality = false): boolean {
+    const same = sameBy(equality);
+    return this.items.some((held) => same(held, item));
   }
 
   clear(): void {
@@ -357,8 +359,8 @@ export class LinkedListNode<T> {
  * .NET-compat `LinkedList<T>` — a doubly-linked list with the .NET API: every `Add` of a value or of a
  * node of its own, `Remove` of a value or of a node, `RemoveFirst`/`RemoveLast`, `Find`/`FindLast`,
  * `Contains`, `CopyTo`, `Clear`, `Count`, and the `First`/`Last` node accessors. Real nodes (not an
- * array) so `First.Next` traversal is faithful. Value lookup (`Contains`/`Remove`/`Find`) uses
- * `$eq.equals`, matching `EqualityComparer<T>.Default` for primitives and value types. The transpiler
+ * array) so `First.Next` traversal is faithful. Value lookup (`Contains`/`Remove`/`Find`) takes the element
+ * type's equality, `EqualityComparer<T>.Default`'s, which eqc says ({@link KeyEquality}). The transpiler
  * emits `$eq.collections.linkedList(...)` and maps each member to its twin here; an overload that takes
  * a node is the twin named for the node (`addNodeAfter`, `removeNode`).
  */
@@ -458,8 +460,8 @@ export class LinkedList<T> implements Iterable<T> {
   }
 
   /** Removes the first node whose value equals `value`; true when one was found. */
-  remove(value: T): boolean {
-    const node = this.find(value);
+  remove(value: T, equality: KeyEquality = false): boolean {
+    const node = this.find(value, equality);
     if (node === null) return false;
     this.unlink(node);
     return true;
@@ -472,23 +474,25 @@ export class LinkedList<T> implements Iterable<T> {
   }
 
   /** `Find`: the first node whose value equals `value`, or null. */
-  find(value: T): LinkedListNode<T> | null {
+  find(value: T, equality: KeyEquality = false): LinkedListNode<T> | null {
+    const same = sameBy(equality);
     for (let n = this.head; n !== null; n = n._next) {
-      if (equals(n.value, value)) return n;
+      if (same(n.value, value)) return n;
     }
     return null;
   }
 
   /** `FindLast`: the last node whose value equals `value`, or null. */
-  findLast(value: T): LinkedListNode<T> | null {
+  findLast(value: T, equality: KeyEquality = false): LinkedListNode<T> | null {
+    const same = sameBy(equality);
     for (let n = this.tail; n !== null; n = n._previous) {
-      if (equals(n.value, value)) return n;
+      if (same(n.value, value)) return n;
     }
     return null;
   }
 
-  contains(value: T): boolean {
-    return this.find(value) !== null;
+  contains(value: T, equality: KeyEquality = false): boolean {
+    return this.find(value, equality) !== null;
   }
 
   /** `Clear`: every node let go of, as .NET invalidates each. */
@@ -590,29 +594,26 @@ export function linkedListNode<T>(value: T): LinkedListNode<T> {
 }
 
 /**
- * Membership, as `ICollection<T>.Contains` and LINQ's `Contains` answer it, for a collection whose
- * RUNTIME shape the transpiler could not know. A C# API that takes `IReadOnlyCollection<T>` is handed
- * a `HashSet` as readily as a `List`, and those are a set and an array here — one answers `has`, the
- * other `includes`, and asking the wrong one returns `undefined` rather than failing. That is a
- * selection that never highlights and a filter that never matches, with nothing in the console to say
- * so. A set answers by its own equality, as .NET's `ICollection<T>.Contains` does; anything else is
- * walked by the element type's ({@link KeyEquality}, which eqc says), so a NaN, a record and a tuple
- * are found as `EqualityComparer<T>.Default` finds them (#425).
+ * `ICollection<T>.Contains` and `IReadOnlySet<T>.Contains`, for whichever collection the interface holds when the call runs, which
+ * the compiler could not know. Each finds an element as it does when it is asked directly: a set by its own equality; a sorted set
+ * by its order; a dictionary, of its pairs, by the key as it finds one and the value by its type's equality, and a view of its keys
+ * the same way; a class of the app's by the `Contains` it writes, which was never asked (#3315); and an array, which stands for a
+ * `List<T>` and a `T[]`, a linked list and a dictionary's values by the element type's equality ({@link KeyEquality}, which eqc says),
+ * so a NaN, a record and a tuple are found as `EqualityComparer<T>.Default` finds them (#425). A null one is read, which C# calls a
+ * NullReferenceException. LINQ's `Contains` asks this of a source that is a collection, and walks any other (`query.ts`).
  */
 export function contains(collection: unknown, value: unknown, equality: KeyEquality = false): boolean {
-  if (collection == null) return false;
-  if (typeof collection === 'string') return collection.includes(value as string);
-  if (collection instanceof HashSet || collection instanceof Set || collection instanceof Map) {
-    return collection.has(value as never);
-  }
-  if (Array.isArray(collection) && equality === false) return collection.includes(value);
-  // Anything else iterable — a list compared by its element type, a generated sequence, a
-  // dictionary's keys view, the runtime's sorted set, queue, stack and linked list.
-  if (typeof (collection as Iterable<unknown>)[Symbol.iterator] === 'function') {
+  if (Array.isArray(collection)) {
+    const { contains: ofTheKeys } = collection as { contains?: (value: unknown) => boolean };
+    if (ofTheKeys !== undefined) return ofTheKeys(value);
+    if (equality === false) return collection.includes(value);
     const same = sameBy(equality);
-    for (const item of collection as Iterable<unknown>) if (same(item, value)) return true;
+    return collection.some((item) => same(item, value));
   }
-  return false;
+  if (collection instanceof HashSet || collection instanceof Set) return collection.has(value);
+  if (isDictionary(collection)) return holdsPair(collection, value, equality);
+  if (collection instanceof LinkedList) return collection.contains(value, equality);
+  return (collection as { contains(value: unknown): boolean }).contains(value);
 }
 
 /** What a dictionary is here: the runtime's `Dictionary` or sorted map, or a `Map`, keyed by the pair's key. */
@@ -630,30 +631,35 @@ function isDictionary(collection: unknown): collection is Dictionary<unknown, un
     typeof shape.has === 'function' &&
     typeof shape.get === 'function' &&
     typeof shape.delete === 'function' &&
+    // A class of the app's with a Has, a Get and a Delete of its own says what it holds by the Contains every collection writes.
+    !('contains' in shape) &&
     !(collection instanceof Set) &&
     !(collection instanceof HashSet)
   );
 }
 
 /**
- * `ICollection<KeyValuePair<K, V>>.Remove`: the pair leaves only when its key is there with an equal
- * value, and the answer says whether it did. The equality is the pair's, which the compiler picks from
+ * `ICollection<KeyValuePair<K, V>>.Contains`: whether the pair's key is there, as the dictionary finds one, with an equal
+ * value. The equality is the pair's, which the compiler picks from
  * its halves' types: a comparison it generated (`pairComparer`, found in review, #421) is handed the
- * stored pair and the one to remove; `true`, a pair whose halves both compare by value, compares the
+ * stored pair and the one sought; `true`, a pair whose halves both compare by value, compares the
  * value by `$eq.equals`; and without one, the value is compared as `sameItem` compares it.
  */
-function removePair(dictionary: Dictionary<unknown, unknown>, pair: unknown, equality: KeyEquality): boolean {
+function holdsPair(dictionary: Dictionary<unknown, unknown>, pair: unknown, equality: KeyEquality): boolean {
   if (pair == null || typeof pair !== 'object' || !('key' in pair)) return false;
   const { key, value } = pair as { key: unknown; value: unknown };
   if (!dictionary.has(key)) return false;
   const stored = { key, value: dictionary.get(key) };
-  const equal =
-    typeof equality === 'function'
-      ? equality(stored, pair)
-      : equality === true
-        ? equals(stored.value, value)
-        : sameItem(stored.value, value);
-  return equal && dictionary.delete(key);
+  return typeof equality === 'function'
+    ? equality(stored, pair)
+    : equality === true
+      ? equals(stored.value, value)
+      : sameItem(stored.value, value);
+}
+
+/** `ICollection<KeyValuePair<K, V>>.Remove`: the pair leaves only when the dictionary holds it, and the answer says whether it did. */
+function removePair(dictionary: Dictionary<unknown, unknown>, pair: unknown, equality: KeyEquality): boolean {
+  return holdsPair(dictionary, pair, equality) && dictionary.delete((pair as { key: unknown }).key);
 }
 
 /**
@@ -674,12 +680,13 @@ function removePair(dictionary: Dictionary<unknown, unknown>, pair: unknown, equ
  * cannot tell apart.
  */
 export function remove<T>(
-  list: T[] | Set<T> | Dictionary<unknown, unknown> | { remove(value: T): boolean },
+  list: T[] | Set<T> | Dictionary<unknown, unknown> | LinkedList<T> | { remove(value: T): boolean },
   value: T,
   equality: KeyEquality = false,
 ): boolean {
   if (list instanceof HashSet || list instanceof Set) return list.delete(value);
   if (isDictionary(list)) return removePair(list, value, equality);
+  if (list instanceof LinkedList) return list.remove(value, equality);
   if (!Array.isArray(list)) return (list as { remove(value: T): boolean }).remove(value);
   // A dictionary's view is an array to everything here, and refuses before it is searched.
   refuseAChangeOf(list);

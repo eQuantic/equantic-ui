@@ -53,6 +53,9 @@ public class LazyQueryConformanceTests
     [InlineData("var l = new List<int> { 1, 1, 2 }; var q = l.Distinct(); l.Add(9); l.Add(2); return string.Join(\",\", q) + \"|\" + q.Count();")]
     [InlineData("var l = new List<int> { 1, 2 }; var q = l.GroupBy(x => x % 2); l.Add(3); return string.Join(\";\", q.Select(g => g.Key + \":\" + string.Join(\",\", g))) + \"|\" + string.Join(\",\", l.GroupBy(x => x % 2, (k, g) => k + g.Count()));")]
     [InlineData("var l = new List<int> { 1, 2 }; var q = l.AsEnumerable().Reverse(); l.Add(3); return string.Join(\",\", q);")]
+    // It is the source itself, a query that runs when it is walked, a null among them.
+    [InlineData("var l = new List<int> { 1, 2 }; var q = l.Where(x => x > 1).AsEnumerable(); l.Add(3); return string.Join(\",\", q) + ReferenceEquals(l, l.AsEnumerable());")]
+    [InlineData("List<int>? none = null; return (none!.AsEnumerable() == null) + \"|\" + string.Join(\",\", \"ab\".AsEnumerable().Select(c => c + 1));")]
     [InlineData("var l = new List<object> { 1, \"a\" }; var q = l.OfType<int>(); var s = l.OfType<string>(); l.Add(2); l.Add(\"b\"); return string.Join(\",\", q) + \"|\" + string.Join(\",\", s);")]
     [InlineData("var l = new List<int>(); var n = 7; var q = l.DefaultIfEmpty(n); n = 5; var a = string.Join(\",\", q); l.Add(1); return a + \"|\" + string.Join(\",\", q);")]
     [InlineData("var a = new List<int> { 1, 2 }; var b = new List<string> { \"x\", \"y\", \"z\" }; var q = a.Zip(b, (n, s) => s + n); var t = a.Zip(b); a.Add(3); return string.Join(\",\", q) + \"|\" + string.Join(\",\", t.Select(p => p.First + p.Second));")]

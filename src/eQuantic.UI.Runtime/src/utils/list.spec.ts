@@ -10,6 +10,8 @@ import {
   comparerOrder,
   copyRangeTo,
   copyTo,
+  createdEquality,
+  equalTo,
   find,
   findIndex,
   findLast,
@@ -28,6 +30,7 @@ import {
   removeAll,
   removeAt,
   removeRange,
+  stringEquality,
   stringOrder,
 } from './list';
 import { dec } from './decimal';
@@ -248,6 +251,37 @@ describe("List<T>'s RemoveAll and CopyTo (#488)", () => {
     const b = [0, 0, 0];
     copyTo(linkedList([3, 4]), b);
     expect(b).toEqual([3, 4, 0]);
+  });
+});
+
+describe('what LINQ asks of each element when Contains is handed a comparer (#3282)', () => {
+  it('asks the comparer, the element first', () => {
+    const asked: string[] = [];
+    const loose = {
+      equals$both: (a: string, b: string) => {
+        asked.push(a + b);
+        return a.toLowerCase() === b.toLowerCase();
+      },
+    };
+    expect(['a', 'b', 'c'].some(equalTo('B', loose))).toBe(true);
+    expect(asked).toEqual(['aB', 'bB']);
+  });
+
+  it("asks the type's own equality where the comparer is null", () => {
+    expect([Number.NaN].some(equalTo(Number.NaN, null))).toBe(true);
+    expect(['a'].some(equalTo('A', undefined))).toBe(false);
+    expect([[1, 'a']].some(equalTo([1, 'a'], null, true))).toBe(true);
+  });
+
+  it('compares texts by the comparison named, a null equal only to a null', () => {
+    expect(['a'].some(equalTo<string | null>('A', stringEquality('ordinalIgnoreCase')))).toBe(true);
+    expect(['a'].some(equalTo<string | null>('A', stringEquality('ordinal')))).toBe(false);
+    expect([null, 'a'].some(equalTo<string | null>(null, stringEquality('ordinalIgnoreCase')))).toBe(true);
+  });
+
+  it('takes the test a comparer is created from, and refuses none', () => {
+    expect([1].some(equalTo(11, createdEquality<number>((a, b) => a % 10 === b % 10)))).toBe(true);
+    expect(() => createdEquality(null)).toThrow("Value cannot be null. (Parameter 'equals')");
   });
 });
 

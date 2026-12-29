@@ -80,7 +80,8 @@ public class LinqTableStrategy : IExpressionIrStrategy
         // A deferred operator's source is read when its query is walked, so it is handed as it is (below), and so is a
         // dictionary's, which .NET asks for its count before it walks it: read into an array first, it was never asked (#3064).
         var deferred = LinqSource.Deferred(name.Identifier.ValueText);
-        var receiver = deferred || name.Identifier.ValueText == "ToDictionary" ? LinqSource.Lazy(receiverSyntax, context) : LinqSource.Ir(receiverSyntax, context);
+        // `AsEnumerable` answers its source itself, not what it holds: a collection of the app's keeps the members it is asked by.
+        var receiver = deferred || name.Identifier.ValueText is "ToDictionary" or "AsEnumerable" ? LinqSource.Lazy(receiverSyntax, context) : LinqSource.Ir(receiverSyntax, context);
         var args = shaped
             .Select(a => LinqSource.Argument(a, invocation, context))
             .ToArray();
@@ -148,12 +149,12 @@ public class LinqTableStrategy : IExpressionIrStrategy
 
     /// <summary>A shape whose <c>Map</c> and <c>Set</c> find their keys by <paramref name="equality"/>: the
     /// runtime's dictionary and set, which take the same calls, and a membership asked of the other sequence
-    /// by the same equality.</summary>
+    /// by the same equality, which walks it: .NET reads it into a set, and asks no Contains of its own.</summary>
     private static string ByValue(string template, string equality) => template
         .Replace("new Map()", $"{Eq.Dictionary}(null, {equality})")
         .Replace("new Set()", $"{Eq.HashSet}({equality})")
         .Replace("new Set(", $"{Eq.HashSet}({equality}, ")
-        .Replace("{1}.includes($x)", $"{Eq.Contains}({{1}}, $x, {equality})");
+        .Replace("{1}.includes($x)", $"{Eq.Query}.any({{1}}, {Eq.EqualTo}($x, null, {equality}))");
 
     /// <summary>The operators of the table that take a key COMPARER beside their selectors, whose
     /// overloads with one share their argument counts with the ones with an element selector.</summary>

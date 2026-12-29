@@ -15,9 +15,11 @@
  * generator per stage cost a chain five to nine times what the array methods cost (measured); a push
  * costs a call per element and stage.
  */
+import { contains as held } from './collections';
 import { exception } from './exceptions';
+import { sameBy, type KeyEquality } from './key-equality';
 import { isAList, listEach, listWalk } from './list-version';
-import { bareCollectionCount, collectionCount, isCollection } from './slots';
+import { bareCollectionCount, collectionCount, isCollection, isCollectionOf } from './slots';
 import { comparisonOf, introSort, type SortOrder } from './sort';
 import { isFixedSize } from './view';
 
@@ -436,6 +438,18 @@ export function any<T>(source: Iterable<T> | string, predicate?: (item: T) => bo
   let found = false;
   eachOf(from, (item) => !(found = predicate === undefined || predicate(item)));
   return found;
+}
+
+/**
+ * `Contains(value)`: an `ICollection<T>` answers by its own `Contains`, and any other sequence is walked by the elements' equality,
+ * which eqc says. `element` is the name of the elements' type, where a sequence of it may be a collection of a type below it
+ * ({@link isCollectionOf}).
+ */
+export function contains(source: unknown, value: unknown, equality: KeyEquality = false, element?: string): boolean {
+  if (source == null) throw nullArgument('source');
+  if (isCollectionOf(source, element)) return held(source, value, equality);
+  const same = sameBy(equality);
+  return any(source as Iterable<unknown>, (item) => same(item, value));
 }
 
 /** `All(predicate)`: the walk stops at the first element that fails. */

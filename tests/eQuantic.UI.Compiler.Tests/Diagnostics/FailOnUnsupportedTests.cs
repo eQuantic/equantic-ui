@@ -168,19 +168,17 @@ public class FailOnUnsupportedTests
         // routes it through the shape-blind runtime helper rather than an array method.
         var js = TestHelper.ConvertExpression(expression, "System.Collections.Generic.IReadOnlyCollection<string>");
 
-        js.Should().Contain("$eq.collections.contains(");
+        js.Should().Contain("$eq.query.contains(");
         js.Should().NotContain(".contains(\"a\")");
     }
 
     [Fact]
     public void NullConditionalContains_AnswersForNullItself()
     {
-        // No `?.` in the output and none needed: $eq.collections.contains(null, …) is false, which
-        // is exactly what the guarded C# call answers in boolean position. The helper owning the
-        // null case is the NullGuardAnswered contract — the chain must NOT re-prefix `?.` onto a
-        // translation that already names its receiver as an argument.
+        // No `?.` in the output and none needed: the chain tests the receiver it binds, and must NOT
+        // re-prefix `?.` onto a translation that already names its receiver as an argument.
         TestHelper.ConvertExpression("Tags?.Contains(\"a\")",
                 "System.Collections.Generic.IReadOnlyCollection<string>")
-            .Should().Contain("$eq.collections.contains(");
+            .Should().Be("(($n0) => $n0 == null ? null : $eq.query.contains($n0, 'a'))(this.tags)");
     }
 }
