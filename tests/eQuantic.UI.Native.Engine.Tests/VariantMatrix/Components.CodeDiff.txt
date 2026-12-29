@@ -2469,19 +2469,22 @@ CodeDiff 0 0 480x80
 <div class="eq-box eq-11yg588 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
 <div class="eq-box eq-1uhnwvg eq-1w1wt6p eq-5ew4ww eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
-<div class="eq-box eq-11yg588 eq-1tab6xc eq-aexooi eq-bo3n4y eq-kngwsg eq-m92pvu eq-mc2xdp">
+<div class="eq-box eq-11yg588 eq-aexooi eq-kngwsg eq-m92pvu eq-mc2xdp">
+<div class="eq-1jixn86" aria-hidden="true">
+<div class="eq-box eq-1oekwfr eq-1p0bb5o eq-bo3n4y eq-le3too eq-mbtjfn">
+<span class="eq-type-labelsmall eq-1566de eq-16x7aca eq-1kc94rn eq-5augbd eq-epaxs4 eq-lgp7n6 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-pldgql eq-swcwi">0</span>
+</div>
+</div>
 <div aria-hidden="true" class="eq-94p0gr eq-bo3n4y">
 </div>
-<div class="eq-box eq-1p0bb5o eq-1s3y8t eq-1tab6xc eq-bo3n4y eq-u2glnw">
-<div class="eq-box eq-1duowdl eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m7pi4h eq-m92pvu">
+<div class="eq-box eq-1duowdl eq-1p0bb5o eq-1s3y8t eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m7pi4h eq-m92pvu eq-u2glnw">
 <span class="eq-type-labelsmall eq-1566de eq-16x7aca eq-1kc94rn eq-5augbd eq-epaxs4 eq-lgp7n6 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-pldgql eq-swcwi">1</span>
-</div>
 </div>
 </div>
 <div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
 <div class="eq-18plna0 eq-1gudvpj eq-1jjc6f6 eq-372o7v eq-5ew4ww eq-akjizx eq-g7fowl eq-iwaszp eq-jzi5e5">
 <div dir="ltr" class="eq-code-surface eq-1566de eq-1eviv88 eq-1o3sr2w eq-a486u3 eq-g7fowl eq-gzfd3n eq-olitnf">
-<div dir="ltr" aria-hidden="true" class="eq-box eq-10z2v8p eq-1ayg6m8 eq-bo3n4y">
+<div dir="ltr" aria-hidden="true" class="eq-box eq-1ayg6m8 eq-5ew4ww eq-akjizx">
 <div class="eq-1avhl7d eq-1eviv88 eq-akjizx">
 <div class="eq-layer eq-19zfii6 eq-1jjc6f6 eq-1pwthtl eq-1w1wt6p eq-5ew4ww eq-akjizx eq-m92pvu eq-mc2xdp">
 <div class="eq-1avhl7d eq-1eviv88 eq-akjizx">
@@ -2489,13 +2492,9 @@ CodeDiff 0 0 480x80
 </div>
 <div class="eq-layer eq-19zfii6 eq-1jjc6f6 eq-1p2uoqo eq-1w1wt6p eq-5ew4ww eq-akjizx eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-5ew4ww eq-akjizx eq-q6da9m">
-<div class="eq-box eq-11yg588 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
-<div class="eq-box eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp eq-u2glnw">
-<div class="eq-box eq-hw1jqi">
-<div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
+<div class="eq-box eq-1w1wt6p eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
+<div class="eq-box eq-1uhnwvg eq-bo3n4y eq-ewlixa eq-hw1jqi eq-kngwsg eq-m92pvu eq-mc2xdp eq-u2glnw">
 <span class="eq-type-labelsmall eq-1566de eq-16x7aca eq-1kc94rn eq-7gvrt4 eq-epaxs4 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-pldgql eq-swcwi"> </span>
-</div>
-</div>
 </div>
 </div>
 </div>
@@ -2517,19 +2516,22 @@ CodeDiff 0 0 480x80
 </div>
 <div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
 <div class="eq-box eq-1uhnwvg eq-1w1wt6p eq-5ew4ww eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
-<div class="eq-box eq-11yg588 eq-1tab6xc eq-aexooi eq-bo3n4y eq-kngwsg eq-m92pvu eq-mc2xdp">
+<div class="eq-box eq-11yg588 eq-aexooi eq-kngwsg eq-m92pvu eq-mc2xdp">
+<div class="eq-1jixn86" aria-hidden="true">
+<div class="eq-box eq-1oekwfr eq-1p0bb5o eq-bo3n4y eq-le3too eq-mbtjfn">
+<span class="eq-type-labelsmall eq-1566de eq-16x7aca eq-1kc94rn eq-5augbd eq-epaxs4 eq-lgp7n6 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-pldgql eq-swcwi">0</span>
+</div>
+</div>
 <div aria-hidden="true" class="eq-94p0gr eq-bo3n4y">
 </div>
-<div class="eq-box eq-1p0bb5o eq-1s3y8t eq-1tab6xc eq-bo3n4y eq-u2glnw">
-<div class="eq-box eq-1duowdl eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m7pi4h eq-m92pvu">
+<div class="eq-box eq-1duowdl eq-1p0bb5o eq-1s3y8t eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m7pi4h eq-m92pvu eq-u2glnw">
 <span class="eq-type-labelsmall eq-1566de eq-16x7aca eq-1kc94rn eq-5augbd eq-epaxs4 eq-lgp7n6 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-pldgql eq-swcwi">1</span>
-</div>
 </div>
 </div>
 <div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
 <div class="eq-18plna0 eq-1gudvpj eq-1jjc6f6 eq-372o7v eq-5ew4ww eq-akjizx eq-g7fowl eq-iwaszp eq-jzi5e5">
 <div dir="ltr" class="eq-code-surface eq-1566de eq-1eviv88 eq-1o3sr2w eq-a486u3 eq-g7fowl eq-gzfd3n eq-olitnf">
-<div dir="ltr" aria-hidden="true" class="eq-box eq-10z2v8p eq-1ayg6m8 eq-bo3n4y">
+<div dir="ltr" aria-hidden="true" class="eq-box eq-1ayg6m8 eq-5ew4ww eq-akjizx">
 <div class="eq-1avhl7d eq-1eviv88 eq-akjizx">
 <div class="eq-layer eq-19zfii6 eq-1jjc6f6 eq-1pwthtl eq-1w1wt6p eq-5ew4ww eq-akjizx eq-m92pvu eq-mc2xdp">
 <div class="eq-1avhl7d eq-1eviv88 eq-akjizx">
@@ -2537,13 +2539,9 @@ CodeDiff 0 0 480x80
 </div>
 <div class="eq-layer eq-19zfii6 eq-1jjc6f6 eq-1p2uoqo eq-1w1wt6p eq-5ew4ww eq-akjizx eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-5ew4ww eq-akjizx eq-q6da9m">
-<div class="eq-box eq-11yg588 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
-<div class="eq-box eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp eq-u2glnw">
-<div class="eq-box eq-hw1jqi">
-<div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
+<div class="eq-box eq-1w1wt6p eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
+<div class="eq-box eq-1uhnwvg eq-bo3n4y eq-ewlixa eq-hw1jqi eq-kngwsg eq-m92pvu eq-mc2xdp eq-u2glnw">
 <span class="eq-type-labelsmall eq-1566de eq-16x7aca eq-1kc94rn eq-7gvrt4 eq-epaxs4 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-pldgql eq-swcwi"> </span>
-</div>
-</div>
 </div>
 </div>
 </div>
@@ -2566,7 +2564,6 @@ CodeDiff 0 0 480x80
 </div>
 </div>
 ### css
-.eq-10z2v8p{width:24px}
 .eq-115fhry{color:var(--eq-color-text-secondary, light-dark(#4b5563, #c7d1dc))}
 .eq-11yg588{align-items:stretch}
 .eq-12ve49g{background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
@@ -2588,10 +2585,12 @@ CodeDiff 0 0 480x80
 .eq-1gudvpj{min-height:0}
 .eq-1h3pxaa{width:1px}
 .eq-1hwu9wq{letter-spacing:0.1px}
+.eq-1jixn86{width:fit-content}
 .eq-1jjc6f6{height:100%}
 .eq-1kc94rn{line-height:1.25}
 .eq-1o1uad7{border-radius:10px}
 .eq-1o3sr2w{cursor:text}
+.eq-1oekwfr{padding-inline:11px 12px}
 .eq-1or4gpz{height:16px}
 .eq-1p0bb5o{padding-block:0}
 .eq-1p2uoqo{z-index:2}
@@ -2599,7 +2598,6 @@ CodeDiff 0 0 480x80
 .eq-1rghpwu{color:var(--eq-color-success-base, light-dark(#3b7a22, #89c562))}
 .eq-1s3y8t{padding-inline:0 12px}
 .eq-1su9m49{height:32px}
-.eq-1tab6xc{width:12px}
 .eq-1uhnwvg{flex-direction:row}
 .eq-1vzw3dm{min-width:64px}
 .eq-1w1wt6p{align-items:flex-start}
@@ -2625,6 +2623,7 @@ CodeDiff 0 0 480x80
 .eq-iwaszp{overflow-y:hidden}
 .eq-jzi5e5{overflow-anchor:none}
 .eq-kngwsg{pointer-events:none}
+.eq-le3too{height:0}
 .eq-lgp7n6{color:var(--eq-color-text-muted, light-dark(#5f6b7a, #acb7c5))}
 .eq-m7pi4h{gap:4px}
 .eq-m92pvu{display:flex}
@@ -2688,49 +2687,43 @@ CodeDiff 0 0 480x81
                   Row 0 40 480x41
                     Flexible 0 40 239.5x41
                       Row 0 40 239.5x41
-                        Column 0 40 25x29
-                          Memo 0 52 25x17
-                            Box 0 52 25x17
-                              Row 0 52 13x17
-                                Text 6.76 53 6.24x15 1 line(s)
-                        Flexible 25 40 214.5x41
-                          ScrollView 25 40 214.5x41
-                            CodeSurface 25 40 30.24x41
-                              CodeBlock 25 40 30.24x41
-                                Directionality 25 40 30.24x41
-                                  Box 25 40 30.24x41
-                                    Stack 25 40 30.24x41
-                                      Stack 25 40 30.24x0
-                                      Box 25 40 30.24x41
-                                        Column 25 52 30.24x17
-                                          Memo 25 52 30.24x17
-                                            Row 25 52 30.24x17
-                                              Box 25 53 27.6x15
-                                                Row 37 53 3.6x15
-                                                  Text 37 53 3.6x15 1 line(s)
+                        Column 0 40 30x29
+                          Memo 0 52 30x17
+                            Row 0 52 30x17
+                              Text 11.76 53 6.24x15 1 line(s)
+                        Flexible 30 40 209.5x41
+                          ScrollView 30 40 209.5x41
+                            CodeSurface 30 40 30.24x41
+                              CodeBlock 30 40 30.24x41
+                                Directionality 30 40 30.24x41
+                                  Box 30 40 30.24x41
+                                    Stack 30 40 30.24x41
+                                      Stack 30 40 30.24x0
+                                      Box 30 40 30.24x41
+                                        Column 30 52 30.24x17
+                                          Memo 30 52 27.6x17
+                                            Row 30 52 27.6x17
+                                              Text 42 53 3.6x15 1 line(s)
                     Box 239.5 40 1x41
                     Flexible 240.5 40 239.5x41
                       Row 240.5 40 239.5x41
-                        Column 240.5 40 25x29
-                          Memo 240.5 52 25x17
-                            Box 240.5 52 25x17
-                              Row 240.5 52 13x17
-                                Text 247.26 53 6.24x15 1 line(s)
-                        Flexible 265.5 40 214.5x41
-                          ScrollView 265.5 40 214.5x41
-                            CodeSurface 265.5 40 30.24x41
-                              CodeBlock 265.5 40 30.24x41
-                                Directionality 265.5 40 30.24x41
-                                  Box 265.5 40 30.24x41
-                                    Stack 265.5 40 30.24x41
-                                      Stack 265.5 40 30.24x0
-                                      Box 265.5 40 30.24x41
-                                        Column 265.5 52 30.24x17
-                                          Memo 265.5 52 30.24x17
-                                            Row 265.5 52 30.24x17
-                                              Box 265.5 53 27.6x15
-                                                Row 277.5 53 3.6x15
-                                                  Text 277.5 53 3.6x15 1 line(s)
+                        Column 240.5 40 30x29
+                          Memo 240.5 52 30x17
+                            Row 240.5 52 30x17
+                              Text 252.26 53 6.24x15 1 line(s)
+                        Flexible 270.5 40 209.5x41
+                          ScrollView 270.5 40 209.5x41
+                            CodeSurface 270.5 40 30.24x41
+                              CodeBlock 270.5 40 30.24x41
+                                Directionality 270.5 40 30.24x41
+                                  Box 270.5 40 30.24x41
+                                    Stack 270.5 40 30.24x41
+                                      Stack 270.5 40 30.24x0
+                                      Box 270.5 40 30.24x41
+                                        Column 270.5 52 30.24x17
+                                          Memo 270.5 52 27.6x17
+                                            Row 270.5 52 27.6x17
+                                              Text 282.5 53 3.6x15 1 line(s)
 
 ## XSmall · Compact
 ### web
@@ -2779,19 +2772,22 @@ CodeDiff 0 0 480x81
 <div class="eq-box eq-11yg588 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
 <div class="eq-box eq-1uhnwvg eq-1w1wt6p eq-5ew4ww eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
-<div class="eq-box eq-11yg588 eq-1tab6xc eq-aexooi eq-bo3n4y eq-kngwsg eq-m92pvu eq-mc2xdp">
+<div class="eq-box eq-11yg588 eq-aexooi eq-kngwsg eq-m92pvu eq-mc2xdp">
+<div class="eq-1jixn86" aria-hidden="true">
+<div class="eq-box eq-1oekwfr eq-1p0bb5o eq-bo3n4y eq-le3too eq-mbtjfn">
+<span class="eq-type-labelsmall eq-1566de eq-16x7aca eq-1mo1hrr eq-5augbd eq-b3agns eq-epaxs4 eq-lgp7n6 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-swcwi">0</span>
+</div>
+</div>
 <div aria-hidden="true" class="eq-94p0gr eq-bo3n4y">
 </div>
-<div class="eq-box eq-1or4gpz eq-1p0bb5o eq-1s3y8t eq-1tab6xc eq-bo3n4y">
-<div class="eq-box eq-1duowdl eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m7pi4h eq-m92pvu">
+<div class="eq-box eq-1duowdl eq-1or4gpz eq-1p0bb5o eq-1s3y8t eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m7pi4h eq-m92pvu">
 <span class="eq-type-labelsmall eq-1566de eq-16x7aca eq-1mo1hrr eq-5augbd eq-b3agns eq-epaxs4 eq-lgp7n6 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-swcwi">1</span>
-</div>
 </div>
 </div>
 <div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
 <div class="eq-18plna0 eq-1gudvpj eq-1jjc6f6 eq-372o7v eq-5ew4ww eq-akjizx eq-g7fowl eq-iwaszp eq-jzi5e5">
 <div dir="ltr" class="eq-code-surface eq-1566de eq-1eviv88 eq-1o3sr2w eq-a486u3 eq-g7fowl eq-gzfd3n eq-olitnf">
-<div dir="ltr" aria-hidden="true" class="eq-box eq-10z2v8p eq-1ayg6m8 eq-bo3n4y">
+<div dir="ltr" aria-hidden="true" class="eq-box eq-1ayg6m8 eq-5ew4ww eq-akjizx">
 <div class="eq-1avhl7d eq-1eviv88 eq-akjizx">
 <div class="eq-layer eq-19zfii6 eq-1jjc6f6 eq-1pwthtl eq-1w1wt6p eq-5ew4ww eq-akjizx eq-m92pvu eq-mc2xdp">
 <div class="eq-1avhl7d eq-1eviv88 eq-akjizx">
@@ -2799,13 +2795,9 @@ CodeDiff 0 0 480x81
 </div>
 <div class="eq-layer eq-19zfii6 eq-1jjc6f6 eq-1p2uoqo eq-1w1wt6p eq-5ew4ww eq-akjizx eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-5ew4ww eq-akjizx eq-q6da9m">
-<div class="eq-box eq-11yg588 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
-<div class="eq-box eq-1or4gpz eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
-<div class="eq-box eq-hw1jqi">
-<div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
+<div class="eq-box eq-1w1wt6p eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
+<div class="eq-box eq-1or4gpz eq-1uhnwvg eq-bo3n4y eq-ewlixa eq-hw1jqi eq-kngwsg eq-m92pvu eq-mc2xdp">
 <span class="eq-type-labelsmall eq-1566de eq-16x7aca eq-1mo1hrr eq-7gvrt4 eq-b3agns eq-epaxs4 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-swcwi"> </span>
-</div>
-</div>
 </div>
 </div>
 </div>
@@ -2827,19 +2819,22 @@ CodeDiff 0 0 480x81
 </div>
 <div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
 <div class="eq-box eq-1uhnwvg eq-1w1wt6p eq-5ew4ww eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
-<div class="eq-box eq-11yg588 eq-1tab6xc eq-aexooi eq-bo3n4y eq-kngwsg eq-m92pvu eq-mc2xdp">
+<div class="eq-box eq-11yg588 eq-aexooi eq-kngwsg eq-m92pvu eq-mc2xdp">
+<div class="eq-1jixn86" aria-hidden="true">
+<div class="eq-box eq-1oekwfr eq-1p0bb5o eq-bo3n4y eq-le3too eq-mbtjfn">
+<span class="eq-type-labelsmall eq-1566de eq-16x7aca eq-1mo1hrr eq-5augbd eq-b3agns eq-epaxs4 eq-lgp7n6 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-swcwi">0</span>
+</div>
+</div>
 <div aria-hidden="true" class="eq-94p0gr eq-bo3n4y">
 </div>
-<div class="eq-box eq-1or4gpz eq-1p0bb5o eq-1s3y8t eq-1tab6xc eq-bo3n4y">
-<div class="eq-box eq-1duowdl eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m7pi4h eq-m92pvu">
+<div class="eq-box eq-1duowdl eq-1or4gpz eq-1p0bb5o eq-1s3y8t eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m7pi4h eq-m92pvu">
 <span class="eq-type-labelsmall eq-1566de eq-16x7aca eq-1mo1hrr eq-5augbd eq-b3agns eq-epaxs4 eq-lgp7n6 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-swcwi">1</span>
-</div>
 </div>
 </div>
 <div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
 <div class="eq-18plna0 eq-1gudvpj eq-1jjc6f6 eq-372o7v eq-5ew4ww eq-akjizx eq-g7fowl eq-iwaszp eq-jzi5e5">
 <div dir="ltr" class="eq-code-surface eq-1566de eq-1eviv88 eq-1o3sr2w eq-a486u3 eq-g7fowl eq-gzfd3n eq-olitnf">
-<div dir="ltr" aria-hidden="true" class="eq-box eq-10z2v8p eq-1ayg6m8 eq-bo3n4y">
+<div dir="ltr" aria-hidden="true" class="eq-box eq-1ayg6m8 eq-5ew4ww eq-akjizx">
 <div class="eq-1avhl7d eq-1eviv88 eq-akjizx">
 <div class="eq-layer eq-19zfii6 eq-1jjc6f6 eq-1pwthtl eq-1w1wt6p eq-5ew4ww eq-akjizx eq-m92pvu eq-mc2xdp">
 <div class="eq-1avhl7d eq-1eviv88 eq-akjizx">
@@ -2847,13 +2842,9 @@ CodeDiff 0 0 480x81
 </div>
 <div class="eq-layer eq-19zfii6 eq-1jjc6f6 eq-1p2uoqo eq-1w1wt6p eq-5ew4ww eq-akjizx eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-5ew4ww eq-akjizx eq-q6da9m">
-<div class="eq-box eq-11yg588 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
-<div class="eq-box eq-1or4gpz eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
-<div class="eq-box eq-hw1jqi">
-<div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
+<div class="eq-box eq-1w1wt6p eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
+<div class="eq-box eq-1or4gpz eq-1uhnwvg eq-bo3n4y eq-ewlixa eq-hw1jqi eq-kngwsg eq-m92pvu eq-mc2xdp">
 <span class="eq-type-labelsmall eq-1566de eq-16x7aca eq-1mo1hrr eq-7gvrt4 eq-b3agns eq-epaxs4 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-swcwi"> </span>
-</div>
-</div>
 </div>
 </div>
 </div>
@@ -2876,7 +2867,6 @@ CodeDiff 0 0 480x81
 </div>
 </div>
 ### css
-.eq-10z2v8p{width:24px}
 .eq-115fhry{color:var(--eq-color-text-secondary, light-dark(#4b5563, #c7d1dc))}
 .eq-11kg7e8{height:26px}
 .eq-11yg588{align-items:stretch}
@@ -2900,17 +2890,18 @@ CodeDiff 0 0 480x81
 .eq-1gudvpj{min-height:0}
 .eq-1h3pxaa{width:1px}
 .eq-1hwu9wq{letter-spacing:0.1px}
+.eq-1jixn86{width:fit-content}
 .eq-1jjc6f6{height:100%}
 .eq-1mo1hrr{font-size:clamp(5.5px, calc(0.6875 * var(--eq-rem)), 14.3px)}
 .eq-1o1uad7{border-radius:10px}
 .eq-1o3sr2w{cursor:text}
+.eq-1oekwfr{padding-inline:11px 12px}
 .eq-1or4gpz{height:16px}
 .eq-1p0bb5o{padding-block:0}
 .eq-1p2uoqo{z-index:2}
 .eq-1pwthtl{z-index:1}
 .eq-1rghpwu{color:var(--eq-color-success-base, light-dark(#3b7a22, #89c562))}
 .eq-1s3y8t{padding-inline:0 12px}
-.eq-1tab6xc{width:12px}
 .eq-1uhnwvg{flex-direction:row}
 .eq-1vnmujv{line-height:1.26087}
 .eq-1vzw3dm{min-width:64px}
@@ -2938,6 +2929,7 @@ CodeDiff 0 0 480x81
 .eq-iwaszp{overflow-y:hidden}
 .eq-jzi5e5{overflow-anchor:none}
 .eq-kngwsg{pointer-events:none}
+.eq-le3too{height:0}
 .eq-lgp7n6{color:var(--eq-color-text-muted, light-dark(#5f6b7a, #acb7c5))}
 .eq-m7pi4h{gap:4px}
 .eq-m92pvu{display:flex}
@@ -2998,47 +2990,41 @@ CodeDiff 0 0 480x74
                   Row 0 34 480x40
                     Flexible 0 34 239.5x40
                       Row 0 34 239.5x40
-                        Column 0 34 24x28
-                          Memo 0 46 24x16
-                            Box 0 46 24x16
-                              Row 0 46 12x16
-                                Text 6.28 47 5.72x14 1 line(s)
-                        Flexible 24 34 215.5x40
-                          ScrollView 24 34 215.5x40
-                            CodeSurface 24 34 29.72x40
-                              CodeBlock 24 34 29.72x40
-                                Directionality 24 34 29.72x40
-                                  Box 24 34 29.72x40
-                                    Stack 24 34 29.72x40
-                                      Stack 24 34 29.72x0
-                                      Box 24 34 29.72x40
-                                        Column 24 46 29.72x16
-                                          Memo 24 46 29.72x16
-                                            Row 24 46 29.72x16
-                                              Box 24 47 27.3x14
-                                                Row 36 47 3.3x14
-                                                  Text 36 47 3.3x14 1 line(s)
+                        Column 0 34 29x28
+                          Memo 0 46 29x16
+                            Row 0 46 29x16
+                              Text 11.28 47 5.72x14 1 line(s)
+                        Flexible 29 34 210.5x40
+                          ScrollView 29 34 210.5x40
+                            CodeSurface 29 34 29.72x40
+                              CodeBlock 29 34 29.72x40
+                                Directionality 29 34 29.72x40
+                                  Box 29 34 29.72x40
+                                    Stack 29 34 29.72x40
+                                      Stack 29 34 29.72x0
+                                      Box 29 34 29.72x40
+                                        Column 29 46 29.72x16
+                                          Memo 29 46 27.3x16
+                                            Row 29 46 27.3x16
+                                              Text 41 47 3.3x14 1 line(s)
                     Box 239.5 34 1x40
                     Flexible 240.5 34 239.5x40
                       Row 240.5 34 239.5x40
-                        Column 240.5 34 24x28
-                          Memo 240.5 46 24x16
-                            Box 240.5 46 24x16
-                              Row 240.5 46 12x16
-                                Text 246.78 47 5.72x14 1 line(s)
-                        Flexible 264.5 34 215.5x40
-                          ScrollView 264.5 34 215.5x40
-                            CodeSurface 264.5 34 29.72x40
-                              CodeBlock 264.5 34 29.72x40
-                                Directionality 264.5 34 29.72x40
-                                  Box 264.5 34 29.72x40
-                                    Stack 264.5 34 29.72x40
-                                      Stack 264.5 34 29.72x0
-                                      Box 264.5 34 29.72x40
-                                        Column 264.5 46 29.72x16
-                                          Memo 264.5 46 29.72x16
-                                            Row 264.5 46 29.72x16
-                                              Box 264.5 47 27.3x14
-                                                Row 276.5 47 3.3x14
-                                                  Text 276.5 47 3.3x14 1 line(s)
+                        Column 240.5 34 29x28
+                          Memo 240.5 46 29x16
+                            Row 240.5 46 29x16
+                              Text 251.78 47 5.72x14 1 line(s)
+                        Flexible 269.5 34 210.5x40
+                          ScrollView 269.5 34 210.5x40
+                            CodeSurface 269.5 34 29.72x40
+                              CodeBlock 269.5 34 29.72x40
+                                Directionality 269.5 34 29.72x40
+                                  Box 269.5 34 29.72x40
+                                    Stack 269.5 34 29.72x40
+                                      Stack 269.5 34 29.72x0
+                                      Box 269.5 34 29.72x40
+                                        Column 269.5 46 29.72x16
+                                          Memo 269.5 46 27.3x16
+                                            Row 269.5 46 27.3x16
+                                              Text 281.5 47 3.3x14 1 line(s)
 
