@@ -59,6 +59,7 @@ internal static class CodeFindBar
             description: find.Error,
             invalid: find.Error is not null,
             onSubmit: () => act(() => find.Next()),
+            role: TypeRole.BodyL,
             selectOnFocus: true)), focusNode: field, autofocus: true),
             new KeyChord("Enter", KeyModifiers.Shift), () => act(() => find.Previous()), focusScoped: true));
 
@@ -96,11 +97,11 @@ internal static class CodeFindBar
     {
         Width = width,
         Background = theme.Surface,
-        BorderWidth = 1,
-        BorderColor = theme.Border,
+        Foreground = theme.TextPrimary,
+        Border = new Border(1, theme.Border),
         CornerRadius = new CornerRadii(theme.Shape(ShapeScale.Medium)),
         Padding = EdgeInsets.Symmetric(Space.S2, Space.S1),
-        Shadow = theme.Elevation(2),
+        Elevation = 2,
     }, child);
 
     /// <summary>
@@ -146,7 +147,8 @@ internal static class CodeFindBar
             typed => act(() => find.Replacement = typed),
             label: SdkStrings.Replace,
             placeholder: SdkStrings.Replace,
-            onSubmit: () => act(() => find.Replace()))),
+            onSubmit: () => act(() => find.Replace()),
+            role: TypeRole.BodyL)),
             new KeyChord("Enter", KeyModifiers.Command), () => act(() => find.ReplaceAll()), focusScoped: true,
             convention: KeyboardConvention.Apple));
         row.Add(new Button(SdkStrings.Replace, Variant.Ghost, SizeVariant.Small, () => act(() => find.Replace())));

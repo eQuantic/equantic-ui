@@ -16,7 +16,7 @@ import type { LinearOpacityGradient, RadialOpacityGradient } from '../vocabulary
 import { declareInView } from '../in-view';
 import { controlLowered, otherLowered } from '../naming-parts';
 import type { ContextRequest } from '../value-types';
-import { CONTROL_MARKER, DISABLED_CONTROL_MARKER, atomicDeclaration, mergeAtomicDeclaration, replaceAtomicDeclaration } from '../style-atomizer';
+import { controlClasses, atomicDeclaration, mergeAtomicDeclaration, replaceAtomicDeclaration } from '../style-atomizer';
 import type { AdjustableNode, ContextTargetNode, ControlNode, DragDismissNode, DraggableNode, DropTargetNode, GroupNode, HoverableNode, InFlowNode, InViewNode, LinkNode, LiveRegionNode, LoopMotionNode, NavigableMoveValue, NavigableNode, OpacityMaskNode, PresenceNode, PressableNode, ProgressNode, ShortcutNode, SimulatedNode, VisualNodeValue } from '../nodes';
 import type { TextDirectionValue } from '../enums.generated';
 import { readsRightToLeft } from '../../dom/reading-direction';
@@ -302,14 +302,15 @@ function liftThroughBoxlessWrappers(child: HtmlNode): void {
  * a control nested in another is masked under a picture of the outer one (#616).
  */
 function enterControl(disabled: boolean, severalNodes: boolean): () => void {
-  const { simulatedState, inDisabledControl, inControl, inEnabledControl, inControlNode } = walkState;
+  const { simulatedState, inDisabledControl, inControl, inEnabledControl, inControlNode, controlDepth } = walkState;
   if (disabled || inControl) walkState.simulatedState = 0;
   walkState.inDisabledControl = disabled;
   walkState.inControl = true;
   walkState.inEnabledControl = !disabled;
   walkState.inControlNode = severalNodes;
+  if (severalNodes) walkState.controlDepth++;
   return () => {
-    Object.assign(walkState, { simulatedState, inDisabledControl, inControl, inEnabledControl, inControlNode });
+    Object.assign(walkState, { simulatedState, inDisabledControl, inControl, inEnabledControl, inControlNode, controlDepth });
   };
 }
 
@@ -325,6 +326,7 @@ export function lowerControl(
 ): HtmlNode {
   const disabled = node.disabled === true;
   const leave = enterControl(disabled, true);
+  const depth = walkState.controlDepth;
   let child: HtmlNode | null;
   try {
     child = lowerNode(node.child, context, horizontalAxis, path + '/0');
@@ -332,7 +334,7 @@ export function lowerControl(
     leave();
   }
   const host = element('div', { display: 'contents' }, child ? [child] : []);
-  prependClass(host, disabled ? DISABLED_CONTROL_MARKER : CONTROL_MARKER);
+  prependClass(host, controlClasses(disabled, depth, node.populated));
   return host;
 }
 

@@ -8,8 +8,8 @@ namespace eQuantic.UI.Tests;
 /// <summary>
 /// Every member of the style vocabulary is drawn by every realizer, or stands in that realizer's baseline with the
 /// reason why not (#2527). A node no realizer has heard of does not compile: <see cref="IVisualNodeVisitor{TState,TResult}"/>
-/// has a method per node. A style MEMBER had nothing like it: <see cref="BoxStyle.InsetHighlight"/> was drawn by the web
-/// and never by Photon until someone noticed (#1036). This is the failing test that was missing.
+/// has a method per node. A style MEMBER had nothing like it: a box's inner top highlight was
+/// drawn by the web and never by Photon until someone noticed (#1036). This is the failing test that was missing.
 /// <para>
 /// Each member (<see cref="StyleSurface"/>) is drawn twice on one stage (<see cref="StyleStage"/>): as the stage has it,
 /// and at a sample (<see cref="StyleSample"/>). The realizer must hand its target something different for the two, or
@@ -56,7 +56,7 @@ public abstract class StyleCoverageSuite
         var surface = StyleSurface.Instance;
         var names = surface.Paths.Select(path => path.Name).ToHashSet(StringComparer.Ordinal);
 
-        names.Should().Contain(["BoxStyle.InsetHighlight", "BoxStyle.Blur", "BoxStyle.Background:LinearGradient.Stops[].Offset"],
+        names.Should().Contain(["BoxStyle.Shadows[].Inner", "BoxStyle.Blur", "BoxStyle.Background:LinearGradient.Stops[].Offset"],
             "the members the plan of #2451 names are where the suite reads them");
         foreach (var (owner, member) in new[]
                  {

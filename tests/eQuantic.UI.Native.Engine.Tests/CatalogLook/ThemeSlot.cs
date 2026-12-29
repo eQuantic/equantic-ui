@@ -74,6 +74,25 @@ internal sealed class ThemeSlot(string name, Type record, PropertyInfo? property
     }
 
     /// <summary>
+    /// What the census names of <paramref name="dead"/>, the leaves of this slot that move nothing: a table below the slot
+    /// none of whose leaves moves anything is ONE name, its path, the highest such table, and every other dead leaf is its
+    /// own. One leaf that moves breaks the name of every table above it.
+    /// </summary>
+    public IReadOnlyList<string> Named(IReadOnlySet<string> dead)
+    {
+        bool DeadWhole(string table) =>
+            Leaves.All(leaf => !leaf.Path.StartsWith(table + ".", StringComparison.Ordinal) || dead.Contains(leaf.Path));
+        string NameOf(string leaf)
+        {
+            // The first dot past the record's own name ends the highest table below the slot.
+            for (var end = leaf.IndexOf('.', record.Name.Length + 1); end >= 0; end = leaf.IndexOf('.', end + 1))
+                if (DeadWhole(leaf[..end])) return leaf[..end];
+            return leaf;
+        }
+        return [.. Leaves.Select(leaf => leaf.Path).Where(dead.Contains).Select(NameOf).Distinct(StringComparer.Ordinal)];
+    }
+
+    /// <summary>
     /// The record a moved theme answers. <paramref name="stated"/> is what the probe theme states. Each leaf
     /// <paramref name="moves"/> answers true for is set to what <paramref name="pick"/> says of it and the value stated
     /// (<c>null</c> to leave it), and every other leaf keeps the stated value.

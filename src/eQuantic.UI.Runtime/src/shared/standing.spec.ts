@@ -22,6 +22,7 @@ import {
   ImageSource,
   SizeValue,
   SpaceScale,
+  TypeStyle,
   type AppTheme,
 } from './value-types';
 import { ContentStyle } from './content-style';
@@ -452,6 +453,18 @@ describe('a component nothing built in since it was lowered', () => {
       styled,
       (child) => enabled(false, enabled(true, child)),
       (child) => enabled(false, enabled(false, child)),
+    ],
+    [
+      'a box whose state changes the type',
+      words,
+      (child) => new Box(new BoxStyle(), child as never),
+      (child) =>
+        new Box(
+          new BoxStyle({
+            hover: new StyleDiff({ type: new TypeStyle(15, 20, 'semiBold') } as never),
+          } as never),
+          child as never,
+        ),
     ],
     [
       'a picture of a control being pressed',

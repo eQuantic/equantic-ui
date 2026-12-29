@@ -187,9 +187,7 @@ public sealed class NavigationRail : StatelessComponent
             // C16: a 1dp Border on the TRAILING edge. It is what separates the rail from the content
             // beside it — without it, a rail on a Surface page has no edge at all, and every shell
             // that wanted one drew its own (the sample and both template shells did exactly that).
-            BorderWidth = slot?.RailBorderWidth ?? 1,
-            BorderColor = slot?.RailBorderColor ?? theme.Border,
-            BorderSides = BorderSides.End,
+            Border = Border.Only(BorderSides.End, slot?.RailBorderWidth ?? 1, slot?.RailBorderColor ?? theme.Border),
         }, rail);
     }
 }
