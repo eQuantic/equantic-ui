@@ -59,7 +59,7 @@ describe('the gesture nodes and the stepper take every knob through their factor
 
     const plain = UI$stepper(5);
     expect([plain.min, plain.max, plain.step]).toEqual([-2147483648, 2147483647, 1]);
-    expect(plain.size).toBe('medium');
+    expect(plain.size).toBeNull(); // the theme says the default size (#2570)
     expect(plain.disabled).toBe(false);
     expect([plain.suffix, plain.label]).toEqual(['', '']);
   });

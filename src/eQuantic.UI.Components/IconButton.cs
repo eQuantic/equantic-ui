@@ -45,7 +45,7 @@ public sealed class IconButton : StatelessComponent
     /// </para>
     /// </summary>
     public IconButton(VisualNode icon, string label, IconButtonKind kind = IconButtonKind.Standard,
-        SizeVariant size = SizeVariant.Medium, Action? onPressed = null, IconButtonTheme? style = null,
+        SizeVariant? size = null, Action? onPressed = null, IconButtonTheme? style = null,
         VisualNode? selectedIcon = null, bool disabled = false, bool selected = false)
     {
         Icon = icon;
@@ -68,7 +68,9 @@ public sealed class IconButton : StatelessComponent
     public VisualNode Icon { get; }
     public string Label { get; init; }
     public IconButtonKind Kind { get; init; }
-    public SizeVariant Size { get; init; }
+    /// <summary>The button's size, or null for the theme's (<see cref="ControlsTheme.DefaultSize"/>), and
+    /// <see cref="SizeVariant.Medium"/> where no theme states one.</summary>
+    public SizeVariant? Size { get; init; }
     public Action? OnPressed { get; init; }
     public bool Disabled { get; }
 
@@ -92,12 +94,16 @@ public sealed class IconButton : StatelessComponent
         // The button's own style over the theme's IconButton slot, then its control ladder, then the
         // component's own (§3.10).
         var slot = IconButtonTheme.Merge(theme.IconButton, Style);
-        var side = ControlMetrics.Height(context, Size, slot?.Controls);
-        var iconSize = ControlMetrics.AtSize(slot?.IconSize, Size) ?? Size switch
+        var size = Size ?? ControlMetrics.DefaultSize(context, SizeVariant.Medium, slot?.Controls);
+        var side = ControlMetrics.Height(context, size, slot?.Controls);
+        var iconSize = slot?.IconSize?.Of(size) ?? size switch
         {
+            SizeVariant.XSmall => IconSize.Sm,
             SizeVariant.Small => IconSize.Sm,
             SizeVariant.Medium => IconSize.Dense,
-            _ => IconSize.Md,
+            SizeVariant.Large => IconSize.Md,
+            SizeVariant.XLarge => IconSize.Md,
+            _ => throw new ArgumentOutOfRangeException(nameof(Size), size, "A size an icon button has no glyph for."),
         };
         var quietFill = slot?.QuietFill ?? theme.SurfaceSubtle;
         var tonalPress = primary.Pressed.WithOpacity(slot?.TonalPressOpacity ?? 0.24f);

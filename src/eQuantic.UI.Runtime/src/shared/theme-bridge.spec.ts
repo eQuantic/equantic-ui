@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { materializeTheme, type ThemeData } from './theme-bridge';
 import { photonTheme } from './design-system.generated';
+import type { SizeVariantValue } from './enums.generated';
 import * as valueTypes from './value-types';
 import * as themeSlots from './theme-slots';
 import * as vocabulary from './vocabulary';
@@ -51,6 +52,20 @@ describe('theme bridge: materializeTheme ∘ ThemeBridge.SerializeJson === photo
     for (let level = 0; level <= 5; level++) {
       expect(theme.elevation(level)).toEqual(photonTheme.elevation(level));
     }
+  });
+
+  // A SizeStyles crosses member by member, and the browser reads the look of each size as C# states it (#2570).
+  it('reads the look of each size from the theme it was sent', () => {
+    const sizes: SizeVariantValue[] = ['xSmall', 'small', 'medium', 'large', 'xLarge'];
+
+    for (const size of sizes) {
+      expect(theme.controls?.container?.of(size)).toEqual(photonTheme.controls!.container!.of(size));
+      expect(theme.controls?.compactContainer?.of(size)).toEqual(
+        photonTheme.controls!.compactContainer!.of(size),
+      );
+    }
+    expect(theme.controls?.container?.of('xSmall').type?.size).toBe(12);
+    expect(theme.controls?.container?.of('xLarge').iconSize).toBe(24);
   });
 
   it('round-trips the shape scale', () => {

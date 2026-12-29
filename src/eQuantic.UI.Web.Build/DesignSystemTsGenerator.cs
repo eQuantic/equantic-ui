@@ -48,6 +48,7 @@ public static class DesignSystemTsGenerator
         var fallbacks = ThemeBridge.Defaults().Select(fallback => fallback.GetType()).ToList();
         var builders = ThemeBridge.Slots(theme).Select(slot => Camel(slot.Slot.GetType().Name))
             .Concat(fallbacks.Select(record => Camel(record.Name))).Distinct().ToList();
+        ts.AppendLine("import { refusedValue } from '../utils/guards';");
         var imports = builders.Concat(fallbacks.Select(record => record.Name)).ToList();
         if (imports.Count > 0)
             ts.AppendLine($"import {{ {string.Join(", ", imports.Order(StringComparer.Ordinal))} }} from './theme-slots';");
@@ -202,10 +203,10 @@ public static class DesignSystemTsGenerator
         {
             object?[] args = method.GetParameters().Length == 2 ? [size, density] : [size];
             var value = Num((float)method.Invoke(null, args)!);
-            ts.AppendLine(size == SizeVariant.XLarge
-                ? $"{indent}  default: return {value};"
-                : $"{indent}  case '{Camel(size.ToString())}': return {value};");
+            ts.AppendLine($"{indent}  case '{Camel(size.ToString())}': return {value};");
         }
+        // The C# switch refuses a value that is no size, and so does this one.
+        ts.AppendLine($"{indent}  default: throw refusedValue('size', size, 'A size the control ladder has no rung for.', String);");
         ts.AppendLine($"{indent}}}");
     }
 
