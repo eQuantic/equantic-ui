@@ -1,0 +1,185 @@
+namespace eQuantic.UI.Tests;
+
+/// <summary>
+/// The members C# and .NET call without a name in the code that makes the call (#3278), by the type that declares one and
+/// what calls it. Marked <c>[ServerOnly]</c>, each case is refused (<c>AServerOnlyMemberNobodyNamesTests</c>), and with no mark
+/// the same case answers in the browser as it does in .NET (<c>MembersNobodyNamesConformanceTests</c>).
+/// </summary>
+internal static class MembersNobodyNames
+{
+    internal const string Usings = "using System; using System.Collections; using System.Collections.Generic; using System.Linq; using System.Threading.Tasks; "
+        + "using System.Runtime.CompilerServices; using eQuantic.UI.Primitives;";
+
+    /// <summary>One way to reach the member.</summary>
+    /// <param name="Name">What calls it.</param>
+    /// <param name="Statements">The body of a method that does, which returns what it read.</param>
+    /// <param name="Unanswered">Why the browser does not answer the unmarked case as .NET does, which is an issue of its own. Null
+    /// where it does.</param>
+    internal sealed record Case(string Name, string Statements, string? Unanswered = null);
+
+    /// <summary>A member, and the cases that reach it.</summary>
+    /// <param name="Name">The member, as the refusal names it.</param>
+    /// <param name="Types">The types, with an <c>@</c> where the mark goes.</param>
+    /// <param name="Cases">What calls it.</param>
+    internal sealed record Family(string Name, string Types, Case[] Cases)
+    {
+        internal string Marked => Types.Replace("@", "[ServerOnly] ");
+        internal string Free => Types.Replace("@", "");
+        public override string ToString() => Name;
+    }
+
+    private const string Order = "an app's own order is asked by a sort, and not by OrderBy", AsText = "JavaScript asks one member for a text (EQ1007)";
+
+    internal static readonly Family[] All =
+    [
+        new("R.Equals", "public sealed record R(int N) { @public bool Equals(R? other) => other is not null && N % 10 == other.N % 10; public override int GetHashCode() => N % 10; } public sealed record Holder(R One);",
+        [
+            new("==", "return new R(1) == new R(11);"),
+            new("!=", "return new R(1) != new R(11);"),
+            new("object.Equals", "return Equals(new R(1), new R(11));"),
+            new("a tuple's ==", "return (new R(1), 2) == (new R(11), 2);"),
+            new("a tuple's !=", "return (new R(1), 1) != (new R(11), 1);"),
+            new("a record of it", "return new Holder(new R(1)) == new Holder(new R(11));"),
+            new("Contains", "return new List<R> { new R(1) }.Contains(new R(11));"),
+        ]),
+        new("R.Equals", "public record struct R(int N) { @public bool Equals(R other) => N % 10 == other.N % 10; public override int GetHashCode() => N % 10; }",
+        [
+            new("== of two structs", "return new R(1) == new R(11);"),
+            new("== of a nullable", "R? a = new R(1); return a == new R(11);"),
+            new("Nullable.Equals", "return Nullable.Equals<R>(new R(1), new R(11));"),
+            new("a nullable's Equals", "R? a = new R(1); return a.Equals(new R(11));"),
+        ]),
+        new("B.Equals", "public record B(int N) { @public virtual bool Equals(B? other) => other is not null && N % 10 == other.N % 10; public override int GetHashCode() => N % 10; } public record K(int N, int M) : B(N);",
+        [
+            new("== through the base", "B a = new B(1); B b = new B(11); return a == b;"),
+        ]),
+        new("D.Dispose", "public class D(int start) : IDisposable { public int N = start; @public void Dispose() => Log.All += \"d\" + N; } public static class Log { public static string All = \"\"; }",
+        [
+            new("through IDisposable", "Log.All = \"\"; IDisposable d = new D(1); d.Dispose(); return Log.All;"),
+            new("?.", "Log.All = \"\"; IDisposable? d = new D(1); d?.Dispose(); return Log.All;"),
+            new("a cast", "Log.All = \"\"; ((IDisposable)new D(1)).Dispose(); return Log.All;"),
+            new("a method group", "Log.All = \"\"; IDisposable d = new D(1); Action a = d.Dispose; a(); return Log.All;"),
+            new("a pattern's variable", "Log.All = \"\"; object d = new D(1); if (d is IDisposable one) one.Dispose(); return Log.All;"),
+            new("in a lambda", "Log.All = \"\"; new List<IDisposable> { new D(1) }.ForEach(d => d.Dispose()); return Log.All;"),
+            new("using", "Log.All = \"\"; using (var d = new D(1)) { } return Log.All;"),
+        ]),
+        new("Bag.GetEnumerator", "public class Bag : IEnumerable<int> { public int N = 2; @public IEnumerator<int> GetEnumerator() { yield return 1; yield return N; } IEnumerator IEnumerable.GetEnumerator() => GetEnumerator(); }",
+        [
+            new("string.Join", "return string.Join(\",\", new Bag());"),
+            new("string.Concat", "return string.Concat(new Bag());"),
+            new("new List", "return new List<int>(new Bag()).Count;"),
+            new("new HashSet", "return new HashSet<int>(new Bag()).Count;"),
+            new("new Queue", "return new Queue<int>(new Bag()).Count;"),
+            new("new Stack", "return new Stack<int>(new Bag()).Count;"),
+            new("new SortedSet", "return new SortedSet<int>(new Bag()).Count;"),
+            new("new LinkedList", "return new LinkedList<int>(new Bag()).Count;"),
+            new("AddRange", "var all = new List<int>(); all.AddRange(new Bag()); return all.Count;"),
+            new("InsertRange", "var all = new List<int>(); all.InsertRange(0, new Bag()); return all.Count;"),
+            new("UnionWith", "var all = new HashSet<int>(); all.UnionWith(new Bag()); return all.Count;"),
+            new("SetEquals", "var all = new HashSet<int> { 1, 2 }; return all.SetEquals(new Bag());"),
+            new("ToHashSet", "return new Bag().ToHashSet().Count;"),
+            new("a variable of the interface", "IEnumerable<int> all = new Bag(); return string.Join(\",\", all);"),
+            new("a variable handed on", "IEnumerable<int> all = new Bag(); return new List<int>(all).Count;"),
+            new("the second operand of ??", "Bag? all = new Bag(); return string.Join(\",\", all ?? new Bag());"),
+            new("foreach", "var sum = 0; foreach (var one in new Bag()) sum += one; return sum;"),
+        ]),
+        new("Cursor.MoveNext", "public class Cursor : IEnumerator<int> { private int _at; @public bool MoveNext() => _at++ < 2; public int Current => _at; object IEnumerator.Current => Current; public void Reset() { } public void Dispose() { } } public class Bag : IEnumerable<int> { public IEnumerator<int> GetEnumerator() => new Cursor(); IEnumerator IEnumerable.GetEnumerator() => GetEnumerator(); }",
+        [
+            new("foreach over its owner", "var sum = 0; foreach (var one in new Bag()) sum += one; return sum;"),
+            new("Sum", "return new Bag().Sum();"),
+        ]),
+        new("C.CompareTo", "public class C(int start) : IComparable<C> { public int N = start; @public int CompareTo(C? other) => N.CompareTo(other?.N ?? 0); } public class Heir(int start) : C(start) { }",
+        [
+            new("Sort", "var all = new List<C> { new C(2), new C(1) }; all.Sort(); return all[0].N;"),
+            new("Sort of its heirs", "var all = new List<Heir> { new Heir(2), new Heir(1) }; all.Sort(); return all[0].N;"),
+            new("Array.Sort", "var all = new[] { new C(2), new C(1) }; Array.Sort(all); return all[0].N;"),
+            new("Max", "return new[] { new C(2), new C(1) }.Max()!.N;"),
+            new("Min", "return new[] { new C(2), new C(1) }.Min()!.N;"),
+            new("Max of what a lambda answers", "return new[] { 1, 2 }.Max(n => new C(n))!.N;"),
+            new("SortedSet", "return new SortedSet<C> { new C(2), new C(1) }.First().N;"),
+            new("SortedSet from a collection expression", "SortedSet<C> all = [new C(2), new C(1)]; return all.First().N;"),
+            new("SortedDictionary", "return new SortedDictionary<C, int> { [new C(2)] = 2, [new C(1)] = 1 }.First().Value;"),
+            new("SortedList", "return new SortedList<C, int> { [new C(2)] = 2, [new C(1)] = 1 }.First().Value;"),
+            new("BinarySearch", "return new List<C> { new C(1), new C(2) }.BinarySearch(new C(2));"),
+            new("Order", "return new[] { new C(2), new C(1) }.Order().First().N;", Order),
+            new("OrderBy", "return new[] { new C(2), new C(1) }.OrderBy(c => c).First().N;", Order),
+            new("ThenByDescending", "return new[] { new C(2), new C(1) }.OrderBy(c => 1).ThenByDescending(c => c).First().N;", Order),
+            new("MaxBy", "return new[] { 1, 2 }.MaxBy(n => new C(n));", Order),
+            new("a tuple that is a key", "return new[] { new C(2), new C(1) }.OrderBy(c => (c, 1)).First().N;", Order),
+            new("a tuple's CompareTo", "return (new C(1), 1).CompareTo((new C(2), 1));", Order),
+            new("a query's orderby", "return (from c in new[] { new C(2), new C(1) } orderby c select c.N).First();", Order),
+            new("a query's second key", "return (from c in new[] { new C(2), new C(1) } orderby 1, c descending select c.N).First();", Order),
+        ]),
+        new("C.CompareTo", "public struct C(int start) : IComparable { public int N = start; @public int CompareTo(object? other) => N.CompareTo(((C)other!).N); }",
+        [
+            new("Sort by the contract with no type", "var all = new List<C> { new C(2), new C(1) }; all.Sort(); return all[0].N;", Order),
+        ]),
+        new("Cmp.Compare", "public class Cmp : IComparer<int> { @public int Compare(int a, int b) => b - a; }",
+        [
+            new("Sort by a comparer", "var all = new List<int> { 1, 2 }; all.Sort(new Cmp()); return all[0];"),
+            new("OrderBy with a comparer", "return new[] { 1, 2 }.OrderBy(n => n, new Cmp()).First();", Order),
+        ]),
+        new("S.Slice", "public class S { public int Length => 4; public int this[int at] => at; @public string Slice(int from, int count) => from + \"+\" + count; }",
+        [
+            new("a range", "return new S()[1..3];"),
+            new("a list pattern", "return new S() is [0, .. var rest] ? rest : \"\";", "a list pattern reads no Slice of the app's"),
+            new("a list pattern in a switch statement", "switch (new S()) { case [0, .. var rest]: return rest; default: return \"\"; }", "a list pattern reads no Slice of the app's"),
+        ]),
+        new("F.ToString", "public class F(int start) : IFormattable { public int N = start; @public string ToString(string? format, IFormatProvider? provider) => \"f\" + N + format; }",
+        [
+            new("a hole", "return $\"{new F(1)}\";", AsText),
+            new("a hole with a format", "return $\"{new F(1):N2}\";", AsText),
+            new("string.Format", "return string.Format(\"{0:N2}\", new F(1));", AsText),
+            new("Convert.ToString", "return Convert.ToString(new F(1))!;", AsText),
+            new("a hole handed to Append", "return new System.Text.StringBuilder().Append($\"{new F(1)}\").ToString();", AsText),
+            new("through IFormattable", "IFormattable f = new F(1); return f.ToString(\"N2\", null);", AsText),
+        ]),
+        new("H.AppendFormatted", "[InterpolatedStringHandler] public class H { public string All = \"\"; public H(int literal, int holes) { } public void AppendLiteral(string s) => All += s; @public void AppendFormatted<X>(X x) => All += \"<\" + x + \">\"; } public static class U { public static string Of(H h) => h.All; }",
+        [
+            new("an interpolation handed to a handler", "return U.Of($\"a{1}b\");", "a handler of the app's is handed the text"),
+            new("a handler made of one", "H h = $\"a{1}b\"; return h.All;", "a handler of the app's is handed the text"),
+        ]),
+        new("A.GetAwaiter", "public class A { public int N = 1; @public TaskAwaiter<int> GetAwaiter() => Task.FromResult(5).GetAwaiter(); }",
+        [
+            new("await", "Func<Task<int>> of = async () => await new A(); return of();", "an awaiter of the app's (#3294)"),
+        ]),
+        new("Waits.GetAwaiter", "public class A { public int N = 1; } public static class Waits { @public static TaskAwaiter<int> GetAwaiter(this A a) => Task.FromResult(5).GetAwaiter(); }",
+        [
+            new("await by an extension", "Func<Task<int>> of = async () => await new A(); return of();", "an awaiter of the app's (#3294)"),
+        ]),
+    ];
+
+    /// <summary>What reaches no marked member: the build says nothing of it beside <see cref="OthersMarked"/>, and it answers as .NET
+    /// does.</summary>
+    internal static readonly Family Beside = new("beside",
+        "public class C(int start) : IComparable<C> { public int N = start; @public int CompareTo(C? other) => 0; } public record Q(int N); public class Plain { public int N; } "
+        + "public class E : IDisposable { public int Ends; public void Dispose() => Ends++; } public static class Say { public static string It<T>(T value) => $\"{value}\"; }",
+        [
+            new("string.Join of a list", "return string.Join(\",\", new List<int> { 1, 2 });"),
+            new("string.Join of texts", "IEnumerable<string> all = new[] { \"a\" }; return string.Join(\",\", all);"),
+            new("new List of an array", "return new List<int>(new[] { 1, 2 }).Count;"),
+            new("Order of numbers", "return new[] { 2, 1 }.Order().First();"),
+            new("Sort of texts", "var all = new List<string> { \"b\", \"a\" }; all.Sort(); return all[0];"),
+            new("OrderBy a member", "return new[] { new C(2), new C(1) }.OrderBy(c => c.N).First().N;"),
+            new("Sort by a comparison", "var all = new List<C> { new C(2), new C(1) }; all.Sort((a, b) => a.N - b.N); return all[0].N;"),
+            new("== of another record", "return new Q(1) == new Q(1);"),
+            new("== of two references", "return new Plain() == new Plain();"),
+            new("== of numbers", "return 1 == 2;"),
+            new("== of tuples", "return (1, \"a\") == (1, \"a\");"),
+            new("another Dispose", "var e = new E(); e.Dispose(); return e.Ends;"),
+            new("another using", "var e = new E(); using (e) { } return e.Ends;"),
+            new("a hole over others", "return $\"{1} {\"a\"} {new Q(1)}\";"),
+            new("a hole over object", "object o = 1; return $\"{o}\";"),
+            new("a hole over a type parameter", "return Say.It(1) + Say.It(\"a\");"),
+            new("Max of numbers", "return new[] { 1, 2 }.Max();"),
+            new("Contains of another", "return new List<Q> { new Q(1) }.Contains(new Q(1));"),
+            new("a query over numbers", "return (from n in new[] { 2, 1 } orderby n select n).First();"),
+        ]);
+
+    /// <summary>One of each member marked, which nothing of <see cref="Beside"/> can hold.</summary>
+    internal const string OthersMarked =
+        "public class Bag : IEnumerable<int> { public int N = 2; [ServerOnly] public IEnumerator<int> GetEnumerator() { yield return 1; yield return N; } IEnumerator IEnumerable.GetEnumerator() => GetEnumerator(); } "
+        + "public record R(int N) { [ServerOnly] public virtual bool Equals(R? other) => other is not null; public override int GetHashCode() => 1; } "
+        + "public class D : IDisposable { [ServerOnly] public void Dispose() { } } public class A { [ServerOnly] public TaskAwaiter<int> GetAwaiter() => Task.FromResult(5).GetAwaiter(); } "
+        + "public class F : IFormattable { [ServerOnly] public string ToString(string? format, IFormatProvider? provider) => \"f\"; } ";
+}
