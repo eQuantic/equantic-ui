@@ -79,9 +79,10 @@ export function lowerTextEntry(node: TextEntryNode, context: LoweringContext): H
     padding: '0',
     background: 'none',
     border: 'none',
-    // The ink handed down, as a text takes it (C# twin, #3010).
+    // The ink handed down, as a text takes it: the box's foreground, else the section's (C# twin, #3010, #2311).
     color: 'inherit',
-    ...(multiline ? { resize: 'vertical' } : {}),
+    // Firefox gives a textarea a margin of its own above and below, which the lines have no use for (#2836).
+    ...(multiline ? { resize: 'vertical', margin: '0' } : {}),
     ...(handed ? typeEntries(handed) : {}),
   });
   const type = `eq-entry eq-type-${inherits ? 'inherit' : role.toLowerCase()}`;

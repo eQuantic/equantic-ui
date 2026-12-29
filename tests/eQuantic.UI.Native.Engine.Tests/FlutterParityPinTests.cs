@@ -543,6 +543,9 @@ public class FlutterParityPinTests
             && HasMember("TextEntryKind", "SignedNumber") && HasMember("TextEntryKind", "SignedDecimal"),
         ["InputDecorator"] = () => HasMember("BoxStyle", "Populated") && HasMember("PartStyle", "Populated")
             && HasMember("TextEntry", "ReadOnly") && HasMember("ContentStyle", "Caret") && HasMember("StyleDiff", "Type"),
+        // DIFFERENT: one number for the height, refused where it hides what is typed, and no least and most (#2836).
+        ["TextField.maxLines"] = () => HasMember("TextEntry", "Lines") && HasMember("TextInput", "Lines")
+            && HasMember("FormInput", "Lines") && !HasMember("TextEntry", "MinLines"),
         ["InputDecoration.prefixText"] = () => HasMember("TextInput", "Prefix") && HasMember("TextInput", "Suffix")
             && Has("MoneyInput") && Has("NumberInput"),
 

@@ -741,6 +741,8 @@ internal sealed partial class WebLoweringVisitor
         if (pinned.ScrolledStyle is { IsEmpty: false } scrolled)
         {
             element.ScrolledDeclarations.AddRange(DiffDeclarations(scrolled, chrome));
+            // The header says no foreground at rest, so a section under it reads the scrolled one from the cascade.
+            if (scrolled.Foreground is not null) element.ScrolledDeclarations.Add((InkVariable, InheritedInk));
             // And a header that paints is in the way of what scrolls under it, where the stack it is a layer of is not (#2865).
             if (Paints(scrolled)) element.ScrolledDeclarations.Add(("pointer-events", "auto"));
         }
@@ -1117,7 +1119,7 @@ internal sealed partial class WebLoweringVisitor
         };
         // The fill: its bottom colour as background-color and the layers over it as background images, the
         // first on top as CSS composes them (#1937, #2528).
-        new BackgroundLayers(style.Background, _context.Theme, DrawsBorder(style)).WriteInto(element.Style!);
+        new BackgroundLayers(style.Background, _section, DrawsBorder(style)).WriteInto(element.Style!);
         // The border: CSS's own where it keeps room inside, an outline where it takes none (CssBorder).
         foreach (var (property, value) in border.Declarations())
             Declare(element.Style!, property, value);
@@ -1206,8 +1208,13 @@ internal sealed partial class WebLoweringVisitor
         if (collapsed is not null)
             foreach (var (property, value) in collapsed.Declarations())
                 element.PseudoDeclarations.Add((StyleSink.HeaderCollapsed, property, value));
+        // A foreground only a state says reaches a section below through the cascade (InkVariable).
+        var says = element.Style!.Color is not null;
+        if (!says)
+            element.PseudoDeclarations.AddRange([.. element.PseudoDeclarations.Where(state => state.Prop == "color")
+                .Select(state => (state.Pseudo, InkVariable, InheritedInk))]);
 
-        if (box.Child is not null && LowerUnderItsLook(box) is { } child)
+        if (box.Child is not null && LowerUnderItsLook(box, says) is { } child)
         {
             if (BoundsItsHeight(style) && AnArmFillsTheHeight(child))
                 LayOutAFillingChild(element.Style, child, CapsItsChild(box) ? RoomUnderItsCap(style) : null);
@@ -1260,15 +1267,18 @@ internal sealed partial class WebLoweringVisitor
         return slot;
     }
 
-    /// <summary>The box's child, lowered with the box's look laid over the look around it (#1577), and
-    /// the look around it back after, whatever the child's lowering did.</summary>
-    private HtmlElement? LowerUnderItsLook(Box box)
+    /// <summary>The box's child, lowered with the box's look laid over the look around it (#1577) and under its
+    /// foreground when it says one at rest (<paramref name="saysForeground"/>), and what was around the box back after,
+    /// whatever the child's lowering did.</summary>
+    private HtmlElement? LowerUnderItsLook(Box box, bool saysForeground)
     {
         var around = _content;
         var inherited = _typeInherited;
+        var underForeground = _underForeground;
         _content = ContentStyle.Merge(around, box.Style.Content);
         if (StyleDiff.ChangesType(box.Style)) _typeInherited = true;
         else if (box.Style.Content is { Role: not null } or { Type: not null }) _typeInherited = false;
+        _underForeground |= saysForeground;
         try
         {
             return Lower(box.Child!, horizontalAxis: null, LoweringPath.Child);
@@ -1277,6 +1287,7 @@ internal sealed partial class WebLoweringVisitor
         {
             _content = around;
             _typeInherited = inherited;
+            _underForeground = underForeground;
         }
     }
 
@@ -1453,13 +1464,13 @@ internal sealed partial class WebLoweringVisitor
         {
             var bordered = DrawsBorder(style) || (stateWidths is { } widths && widths != EdgeInsets.Zero);
             Brush?[] fills = [style.Background, .. StateFills(style)];
-            var others = fills.Select(other => new BackgroundLayers(other, _context.Theme, bordered)).ToList();
-            declarations.AddRange(new BackgroundLayers(fill, _context.Theme, bordered, variants).Replacing(others));
+            var others = fills.Select(other => new BackgroundLayers(other, _section, bordered)).ToList();
+            declarations.AddRange(new BackgroundLayers(fill, _section, bordered, variants).Replacing(others));
         }
         // A border only the state draws: the resting gradient runs under it, as under one the box always has. CSS starts
         // it again inside a border unless its origin says otherwise, which a box with no border at rest does not say.
         else if (stateWidths is { } only && only != EdgeInsets.Zero && !DrawsBorder(style)
-            && new BackgroundLayers(style.Background, _context.Theme, bordered: true).Origins is { } origins)
+            && new BackgroundLayers(style.Background, _section, bordered: true).Origins is { } origins)
             declarations.Add(("background-origin", origins));
         if (diff.BackdropBlur is { } blur)
         {
@@ -1681,7 +1692,7 @@ internal sealed partial class WebLoweringVisitor
                 BorderRadius = flex.CornerRadius.IsZero ? null : TokenCss.Radius(flex.CornerRadius),
             },
         };
-        new BackgroundLayers(flex.Background, _context.Theme, bordered: false).WriteInto(element.Style!);
+        new BackgroundLayers(flex.Background, _section, bordered: false).WriteInto(element.Style!);
 
         Func<VisualNode, HtmlElement?> item = child => LowerFlexItem(child, horizontal);
         for (var index = 0; index < flex.Children.Count; index++)
