@@ -88,8 +88,7 @@ public sealed class AzulejoScreen : StatelessComponent
             Padding = new EdgeInsets(28, 28, 28, 28),
             CornerRadius = new CornerRadii(22),
             Background = new ColorToken(Color.White),
-            BorderColor = new ColorToken(Color.FromRgba(0x3E, 0x27, 0x23, 26)),
-            BorderWidth = 1,
+            Border = new Border(1, new ColorToken(Color.FromRgba(0x3E, 0x27, 0x23, 26))),
         }, Column(gap: 14, children: [
             Row(gap: 16, cross: CrossAlign.Center, children: [
                 Box(new BoxStyle

@@ -161,10 +161,10 @@ public static class UI
     public static TextEntry TextEntry(string value, Action<string>? onChanged = null, string? label = null,
         string? placeholder = null, bool disabled = false, bool obscure = false, string? description = null,
         bool invalid = false, Action? onSubmit = null, TextEntryKind kind = TextEntryKind.Text,
-        ITextInputFormatter? formatter = null, TypeRole role = TypeRole.BodyL, bool selectOnFocus = false, int lines = 1,
-        string? key = null) =>
+        ITextInputFormatter? formatter = null, TypeRole? role = null, bool selectOnFocus = false, int lines = 1,
+        bool drawsPlaceholder = true, bool readOnly = false, string? key = null) =>
         new TextEntry(value, onChanged, label, placeholder, disabled, obscure, description, invalid, onSubmit,
-            kind, formatter, role, selectOnFocus, lines) { Key = key };
+            kind, formatter, role, selectOnFocus, lines, drawsPlaceholder, readOnly) { Key = key };
 
     /// <summary>Press surface with the §08 hit contract; the child owns all visuals. The optional
     /// tail is the SEMANTIC surface a standalone button needs — the accessible name, the
@@ -408,11 +408,12 @@ public static class UI
 
     /// <summary>
     /// One control of several nodes: the boxes inside <paramref name="child"/> follow its hover, its focus and its
-    /// press, as a field's label and line follow the field. It draws nothing and adds no geometry. Disabled, no box
-    /// inside it applies a state.
+    /// press, as a field's label and line follow the field, and its populated state: whether an entry it holds has
+    /// text, or what <paramref name="populated"/> says. It draws nothing and adds no geometry. Disabled, no box inside
+    /// it applies a hover, a focus or a press.
     /// </summary>
-    public static Control Control(VisualNode child, bool disabled = false, string? key = null) =>
-        new(child, disabled) { Key = key };
+    public static Control Control(VisualNode child, bool disabled = false, bool? populated = null, string? key = null) =>
+        new(child, disabled, populated) { Key = key };
 
     /// <summary>
     /// A subtree a reader hears as ONE stop, what its stops say joined in reading order. When a control is
@@ -632,7 +633,7 @@ public static class UI
 
     /// <summary>The design-system Button (spec A12) without <c>new</c>.</summary>
     public static Button Button(VisualNode child, Variant variant = Variant.Primary,
-        SizeVariant size = SizeVariant.Medium, Action? onPressed = null, ButtonTheme? style = null,
+        SizeVariant? size = null, Action? onPressed = null, ButtonTheme? style = null,
         VisualNode? leading = null, bool disabled = false, bool expand = false, bool loading = false,
         string? key = null) =>
         new Button(child, variant, size, onPressed, style, leading, disabled, expand, loading)
@@ -729,14 +730,14 @@ public static class UI
 
     /// <summary>Discrete increment/decrement control.</summary>
     public static Stepper Stepper(int value, Action<int>? onChanged = null, SegmentedTheme? style = null,
-        int min = int.MinValue, int max = int.MaxValue, int step = 1, SizeVariant size = SizeVariant.Medium,
+        int min = int.MinValue, int max = int.MaxValue, int step = 1, SizeVariant? size = null,
         bool disabled = false, string suffix = "", string label = "", string? key = null) =>
         new Stepper(value, onChanged, style, min, max, step, size, disabled, suffix, label) { Key = key };
 
     /// <summary>An amount of money in a currency's minor units, typed in the culture's way.</summary>
     public static MoneyInput MoneyInput(long? amount, Action<long?>? onChanged, VisualNode? title, Currency currency,
         long? min = null, long? max = null, string? placeholder = null, VisualNode? helper = null,
-        VisualNode? error = null, SizeVariant size = SizeVariant.Large, InputTheme? style = null,
+        VisualNode? error = null, SizeVariant? size = null, InputTheme? style = null,
         string? semanticLabel = null, bool disabled = false, FocusNode? focusNode = null, bool autofocus = false,
         string? key = null) =>
         new MoneyInput(amount, onChanged, title, currency, min, max, placeholder, helper, error, size, style,
@@ -745,7 +746,7 @@ public static class UI
     /// <summary>A whole number with its unit beside it, typed in the culture's way.</summary>
     public static NumberInput NumberInput(int? value, Action<int?>? onChanged, VisualNode? title, string unit = "",
         int? min = null, int? max = null, string? placeholder = null, VisualNode? helper = null,
-        VisualNode? error = null, SizeVariant size = SizeVariant.Large, InputTheme? style = null,
+        VisualNode? error = null, SizeVariant? size = null, InputTheme? style = null,
         string? semanticLabel = null, bool disabled = false, FocusNode? focusNode = null, bool autofocus = false,
         string? key = null) =>
         new NumberInput(value, onChanged, title, unit, min, max, placeholder, helper, error, size, style,
@@ -806,7 +807,7 @@ public static class UI
     /// that many lines tall, where Enter writes a line (#2836).</summary>
     public static TextInput TextInput(string value, Action<string>? onChanged = null, VisualNode? title = null,
         string? placeholder = null, VisualNode? helper = null, VisualNode? error = null,
-        VisualNode? leading = null, SizeVariant size = SizeVariant.Large, VisualNode? trailing = null,
+        VisualNode? leading = null, SizeVariant? size = null, VisualNode? trailing = null,
         TextEntryKind kind = TextEntryKind.Text, string? prefix = null, string? suffix = null,
         InputTheme? style = null, string? semanticLabel = null, bool disabled = false, bool autofocus = false,
         bool obscure = false, FocusNode? focusNode = null, ITextInputFormatter? formatter = null, int lines = 1,
@@ -864,7 +865,7 @@ public static class UI
     /// </para>
     /// </summary>
     public static IconButton IconButton(VisualNode icon, string label,
-        IconButtonKind kind = IconButtonKind.Standard, SizeVariant size = SizeVariant.Medium,
+        IconButtonKind kind = IconButtonKind.Standard, SizeVariant? size = null,
         Action? onPressed = null, IconButtonTheme? style = null, VisualNode? selectedIcon = null,
         bool disabled = false, bool selected = false, string? key = null) =>
         new IconButton(icon, label, kind, size, onPressed, style, selectedIcon, disabled, selected) { Key = key };
@@ -880,7 +881,7 @@ public static class UI
     /// wants).</summary>
     public static SegmentedControl SegmentedControl(IReadOnlyList<string> segments, int selectedIndex,
         Action<int>? onChanged = null, SegmentedTheme? style = null, Func<int, VisualNode>? segmentBuilder = null,
-        bool stretch = true, SizeVariant size = SizeVariant.Medium, bool disabled = false, string? key = null) =>
+        bool stretch = true, SizeVariant? size = null, bool disabled = false, string? key = null) =>
         new SegmentedControl(segments, selectedIndex, onChanged, style, segmentBuilder, stretch, size, disabled)
         {
             Key = key,

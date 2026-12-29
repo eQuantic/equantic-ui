@@ -12,7 +12,7 @@ import { photonTheme } from './design-system.generated';
 import { commitTableViewports, releaseDetachedTableViewports, scheduleTableViewportCommit } from './table-viewports';
 import { TableScroll } from './components/TableScroll';
 import { UniformTableSpans } from './components/UniformTableSpans';
-import { Point, TableRange, TableScrollRequest } from './value-types';
+import { Border, Point, TableRange, TableScrollRequest } from './value-types';
 import { Size, TableOffset } from './runtime-exports';
 import { Box, BoxStyle, Pressable, Text } from './vocabulary';
 import { TableViewCell, TableViewport } from './table-nodes';
@@ -466,7 +466,7 @@ describe('TableViewport on the web', () => {
         label: 'grid',
         onScrolled: (offset: { down: number }) => scrolled.push(offset.down),
         marks: [
-          new TableViewCell(0, 0, new Box(new BoxStyle({ borderWidth: 2, borderColor: photonTheme.focusRing })), true, 2, 2),
+          new TableViewCell(0, 0, new Box(new BoxStyle({ border: new Border(2, photonTheme.focusRing) })), true, 2, 2),
         ],
       },
     );

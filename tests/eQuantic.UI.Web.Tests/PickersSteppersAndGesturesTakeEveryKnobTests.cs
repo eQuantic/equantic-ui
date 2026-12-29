@@ -71,7 +71,7 @@ public class PickersSteppersAndGesturesTakeEveryKnobTests
 
         var plain = Components.UI.Stepper(5);
         (plain.Min, plain.Max, plain.Step).Should().Be((int.MinValue, int.MaxValue, 1));
-        plain.Size.Should().Be(SizeVariant.Medium);
+        plain.Size.Should().BeNull("the theme says the default size (#2570)");
         plain.Disabled.Should().BeFalse();
         (plain.Suffix, plain.Label).Should().Be(("", ""));
     }

@@ -19,6 +19,6 @@ internal sealed class WritesBesideItsSlot : StatelessComponent
     {
         var theme = context.Theme;
         var slot = Style ?? theme.Values.Get<LookProbeSlot>();
-        return new Box(new BoxStyle { BorderWidth = 1 }, new Text(Title, TypeRole.Caption));
+        return new Box(new BoxStyle { Border = new Border(1, default) }, new Text(Title, TypeRole.Caption));
     }
 }

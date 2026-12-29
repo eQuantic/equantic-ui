@@ -81,13 +81,17 @@ internal sealed partial class EmitVisitor
     /// scrolls by passes under the border, not over it.</summary>
     private static RRect InsideBorder(Rect bounds, BoxStyle style, CornerRadii radii)
     {
-        var border = style.BorderWidth;
-        if (border <= 0) return new RRect(bounds, radii);
-        float Side(BorderSides side) => (style.BorderSides & side) != 0 ? border : 0;
-        var (start, top) = (Side(BorderSides.Start), Side(BorderSides.Top));
-        return new RRect(new Rect(bounds.X + start, bounds.Y + top,
-            MathF.Max(0, bounds.Width - start - Side(BorderSides.End)),
-            MathF.Max(0, bounds.Height - top - Side(BorderSides.Bottom))), radii.Deflate(border));
+        // A border over the box, or outside its edge, takes no room, so nothing is held inside it (#712).
+        var room = style.Border.Room;
+        return new RRect(
+            new Rect(bounds.X + room.Start, bounds.Y + room.Top,
+                MathF.Max(0, bounds.Width - room.Start - room.End), MathF.Max(0, bounds.Height - room.Top - room.Bottom)),
+            new CornerRadii(
+                Inner(radii.TopLeft, room.Start, room.Top), Inner(radii.TopRight, room.End, room.Top),
+                Inner(radii.BottomRight, room.End, room.Bottom), Inner(radii.BottomLeft, room.Start, room.Bottom)));
+
+        // CSS gives the inner corner an ellipse of its two sides' own; a clip has one radius a corner, the smaller.
+        static float Inner(float radius, float side, float edge) => MathF.Max(0, radius - MathF.Max(side, edge));
     }
 
     /// <summary>The children, drawn, pressed and on screen only where <paramref name="shape"/> shows them.</summary>

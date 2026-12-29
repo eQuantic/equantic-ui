@@ -304,14 +304,15 @@ public class SpreadsheetComponentTests
     }
 
     /// <summary>Where the active cell's ring is drawn across on the frame at <paramref name="timeMs"/>: the
-    /// two-point stroke in the theme's focus ring.</summary>
+    /// two-point border in the theme's focus ring.</summary>
     private static float RingX(PhotonHost host, float timeMs)
     {
         var builder = new DisplayListBuilder();
         host.RenderFrame(builder, timeMs);
         var ring = ((IAppTheme)PhotonTheme.Instance).FocusRing.Resolve(ThemeMode.Light, ContrastLevel.Standard);
         var stroke = builder.Build().Commands.ToArray()
-            .Single(command => command.Paint.Color == ring && command.StrokeWidth == 2f);
+            .Single(command => command.Kind == DrawCommandKind.Border && command.Paint.Color == ring
+                && command.Paint.GradientStart == new Point(2, 2) && command.Paint.GradientEnd == new Point(2, 2));
         return stroke.Transform.Transform(new Point(stroke.Shape.Rect.X, stroke.Shape.Rect.Y)).X;
     }
 
