@@ -223,9 +223,7 @@ public sealed class DesignSession
         _refsFile = refsFile;
         _handed = handed;
         _references = references;
-        var apart = handed.Projects.Count > 0;
-        _compiler.SetReferencedModules(apart ? new ReferencedModules(handed.Projects, projectDir) : null);
-        _compiler.SetResourceIds(apart ? new ResourceCatalogIds(compilation) : null);
+        _compiler.SetReferencedModules(new ReferencedModules(handed.Projects, projectDir));
         _compiler.RuntimeModules = modules;
         _open.Clear();
         _dependencies.Clear();
@@ -2273,7 +2271,7 @@ public sealed class DesignSession
                         continue;
                     }
                     var (file, found) = ResolveDependency(name);
-                    foreach (var error in found.Where(result => !result.Success && IsOf(name, result.ComponentName)).SelectMany(result => result.Errors))
+                    foreach (var error in found.Where(result => !result.Success && result.ComponentName == name).SelectMany(result => result.Errors))
                         unreachable.Add(new DesignMark(0, 0, 0, 1, $"{Path.GetFileName(file)}({error.Line},{error.Column}): {error.Message}", error.Code, true));
                     foreach (var sibling in found.Where(result => result.Success && result.TypeScript.Length > 0)) Take(sibling);
                     continue;
@@ -2297,10 +2295,6 @@ public sealed class DesignSession
         // class extends is put before it, as the app's build puts it (#2915).
         return header + string.Join("\n\n", ModuleFiles.BasesFirst(taken, name => bases[name]).Select(name => bodies[name])) + "\n";
     }
-
-    /// <summary>Whether <paramref name="module"/> is the twin of the type named <paramref name="type"/> or of what that type
-    /// holds: a nested type's and a function's are <c>Owner$Name</c>, and a name JavaScript keeps for itself ends in one.</summary>
-    private static bool IsOf(string module, string type) => module == type || module.StartsWith(type + "$", StringComparison.Ordinal);
 
     /// <summary>
     /// The project file that declares a module the page imported, compiled WHOLE, with what the build refuses of it.

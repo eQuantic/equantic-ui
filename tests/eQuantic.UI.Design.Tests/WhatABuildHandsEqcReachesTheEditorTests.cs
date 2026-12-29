@@ -32,22 +32,28 @@ public sealed class WhatABuildHandsEqcReachesTheEditorTests
     public void APage_HoldsWhatItNames(bool web, string node, string held)
     {
         using var app = new BuiltApp(web);
+        var session = Opened(app);
 
-        var compiled = Opened(app).Compile(app.File, BuiltApp.PageOf(node));
+        var compiled = session.Compile(app.File, BuiltApp.PageOf(node));
 
         compiled.Marks.Should().BeEmpty();
         compiled.Js.Should().Contain(held);
+        session.Diagnose(app.File, BuiltApp.PageOf(node)).Should().BeEmpty("a pack's type stands in its source and in its assembly, and is one");
     }
 
-    /// <summary>The native frame is drawn from the assemblies the app runs with, and the panel reads the page.</summary>
+    /// <summary>The native frame is drawn from the assemblies the app runs with, and the panel reads the page. An app may
+    /// reference one of them <paramref name="alone"/>.</summary>
     [Theory]
     [InlineData(true, Icon, "Icon")]
     [InlineData(true, Crate, "Text")]
     [InlineData(true, Greeting, "Text")]
     [InlineData(false, Icon, "Icon")]
-    public void APage_IsDrawnAndInspected(bool web, string node, string component)
+    [InlineData(true, Icon, "Icon", true)]
+    [InlineData(true, Greeting, "Text", true)]
+    public void APage_IsDrawnAndInspected(bool web, string node, string component, bool alone = false)
     {
         using var app = new BuiltApp(web);
+        if (alone) app.NoLongerReferences(app.PackageAssembly, node == Icon ? app.LibraryAssembly : app.PackAssembly);
         var session = Opened(app);
         var text = BuiltApp.PageOf(node);
 
@@ -56,6 +62,25 @@ public sealed class WhatABuildHandsEqcReachesTheEditorTests
         frame.Success.Should().BeTrue(frame.Reason);
         var drawn = frame.Nodes.Should().ContainSingle(each => each.Name == component).Subject;
         session.Inspect(app.File, text, drawn.Origin)!.Component.Should().Be(component);
+    }
+
+    /// <summary>A frame runs the project's assembly, so what its source says since the last build is no part of it: the reason names
+    /// what the assembly lacks.</summary>
+    [Fact]
+    public void WhatAProjectSaysSinceItsBuild_IsNamedByTheFrame()
+    {
+        using var app = new BuiltApp();
+        app.NoLongerReferences(app.PackageAssembly, app.PackAssembly);
+        app.Write("app/obj/Debug/net10.0/equantic.ref-sources.txt", "");
+        app.Write("lib/Greeting.cs", "namespace Common; public sealed class Greeting { public string Says() => \"\"; public string Later() => \"later\"; }");
+        var session = Opened(app);
+        var text = BuiltApp.PageOf("new Text(new Common.Greeting().Later())");
+
+        var frame = session.RenderNative(app.File, text, 100, 100, "comfortable");
+
+        session.Compile(app.File, text).Marks.Should().BeEmpty();
+        frame.Success.Should().BeFalse();
+        frame.Reason.Should().Contain("CS1061").And.Contain("Later");
     }
 
     /// <summary>A click on what a package's component drew chooses the component the app made, as it does for one of the
@@ -76,12 +101,14 @@ public sealed class WhatABuildHandsEqcReachesTheEditorTests
     }
 
     /// <summary>An icon pack beside the app's own source, which a build of it writes no list of: its project is above the assembly
-    /// the app references.</summary>
-    [Fact]
-    public void ANativeAppsPackBesideItsSource_IsRead()
+    /// the app references. One in the app's own folder is read once.</summary>
+    [Theory]
+    [InlineData("icons")]
+    [InlineData("app/icons")]
+    public void ANativeAppsPackBesideItsSource_IsRead(string at)
     {
         using var app = new BuiltApp(web: false);
-        app.TakesItsPackFromAProject();
+        app.TakesItsPackFromAProject(at);
 
         var compiled = Opened(app).Compile(app.File, BuiltApp.PageOf(Icon));
 
@@ -135,11 +162,15 @@ public sealed class WhatABuildHandsEqcReachesTheEditorTests
     }
 
     /// <summary>A server reads what is inside its roots: a list in the app's folder may name a project of another app's, whose
-    /// source is not read. A package's is, as its assembly is.</summary>
-    [Fact]
-    public void AProjectOutsideTheRoots_IsNotRead_AndAPackageIs()
+    /// source is not read, whether the build says what the project compiled or leaves its folder to be read. A package's is, as
+    /// its assembly is.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AProjectOutsideTheRoots_IsNotRead_AndAPackageIs(bool listed)
     {
         using var app = new BuiltApp();
+        if (!listed) app.SaysNoSources();
         var session = Opened(app, Sessions.Within(app.Folder));
 
         session.Compile(app.File, BuiltApp.PageOf(Greeting)).Marks.Should().ContainSingle().Which.Code.Should().Be("EQ2004");
@@ -200,6 +231,7 @@ public sealed class WhatABuildHandsEqcReachesTheEditorTests
     [InlineData("new Text(new Cart.Item(2).Says())", "class Cart$Item ")]
     [InlineData("new Text(new Item().Says())", "class Item ")]
     [InlineData("new Text(Step0.Of(3))", "function Step11$of(")]
+    [InlineData("new Text(new Till().Says())", "class Memo ")]
     public void APage_HoldsWhatItReachesInAnotherFile(string node, string held)
     {
         using var app = new BuiltApp();
@@ -207,6 +239,7 @@ public sealed class WhatABuildHandsEqcReachesTheEditorTests
         app.Write("app/Shop.cs", "public static class Shop { public static class Tax { public static string Of(int n) => \"tax\"; } }");
         app.Write("app/Cart.cs", "public sealed class Cart { public sealed record Item(int N) { public string Says() => \"an item\"; } }");
         app.Write("app/Item.cs", "public sealed class Item { public string Says() => \"one of the shop\"; }");
+        app.Write("app/Till.cs", "public sealed class Till { public string Says() => new Common.Memo().Says(); }");
         for (var step = 0; step < 12; step++)
             app.Write($"app/Step{step}.cs", $"public static class Step{step} {{ public static string Of(int n) => {(step == 11 ? "\"end\"" : $"Step{step + 1}.Of(n)")}; }}");
 
@@ -220,31 +253,60 @@ public sealed class WhatABuildHandsEqcReachesTheEditorTests
     /// stopped at a name nothing defined. A type beside it that the page does not reach stops nothing.</summary>
     [Theory]
     [InlineData("new Text(Notes.Read())", "Notes.cs(1,")]
+    [InlineData("new Text(new Notes.Page().Says())", "Notes.cs(2,")]
     [InlineData("new Text(new Beside().Says())", null)]
+    [InlineData("new Text(new Drawer().Says())", null)]
     public void WhatABuildRefusesInAnotherFile_IsSaid(string node, string? said)
     {
         using var app = new BuiltApp();
-        app.Write("app/Notes.cs", "public static class Notes { public static string Read() => System.IO.File.ReadAllText(\"notes\"); }\n"
-            + "public sealed class Beside { public string Says() => \"beside\"; }");
+        app.Write("app/Notes.cs", "public static class Notes { public static string Read() => System.IO.File.ReadAllText(\"notes\");\n"
+            + "public sealed class Page { public string Says() => System.IO.File.ReadAllText(\"page\"); } }\n"
+            + "public sealed class Beside { public string Says() => \"beside\"; }\n"
+            + "public sealed class Drawer { public string Says() => \"a drawer\"; public sealed class Key { public string Says() => System.IO.File.ReadAllText(\"key\"); } }");
 
         var compiled = Opened(app).Compile(app.File, BuiltApp.PageOf(node));
 
         compiled.Success.Should().Be(said is null);
         compiled.Js.Contains("class Beside ", StringComparison.Ordinal).Should().Be(said is null);
+        compiled.Js.Should().NotContain("Notes");
         if (said is null) compiled.Marks.Should().BeEmpty();
         else compiled.Marks.Should().ContainSingle().Which.Message.Should().StartWith(said);
     }
 
-    /// <summary>A type of another file that names one of the page's gets the page's as it is typed, never as it was saved.</summary>
+    /// <summary>A refusal that names no place in the file is drawn at its start.</summary>
+    [Fact]
+    public void ARefusalWithNoPlace_IsAtTheStart()
+    {
+        using var app = new BuiltApp();
+        app.Write("app/Unions.cs", "namespace System.Runtime.CompilerServices; public interface IUnion { object? Value { get; } } public sealed class UnionAttribute : System.Attribute { }");
+
+        var mark = Opened(app).Compile(app.File, BuiltApp.PageOf("new Text(\"a\")") + "\npublic sealed class Cat { }\npublic union Pet(Cat) { public string Name() => \"Tom\"; }").Marks
+            .Should().ContainSingle().Subject;
+
+        mark.Code.Should().Be("EQ2008");
+        (mark.StartLine, mark.StartColumn, mark.EndLine, mark.EndColumn).Should().Be((0, 0, 0, 1));
+    }
+
+    /// <summary>A name an icon pack and a project share is the project's: a pack is read, and no module is written of it.</summary>
+    [Fact]
+    public void ANameAPackHasToo_IsTheProjects()
+    {
+        using var app = new BuiltApp();
+
+        Opened(app).Compile(app.File, BuiltApp.PageOf(Greeting)).Js.Should().Contain("a greeting").And.NotContain("an icon");
+    }
+
+    /// <summary>A type of another file that names one of the page's gets the page's as it is typed, never as it was saved, and
+    /// one of the page's that names the other first.</summary>
     [Fact]
     public void WhatAnotherFileReachesInThePage_IsAsItIsTyped()
     {
         using var app = new BuiltApp();
-        const string Beside = "\npublic sealed class Label { public string Says() => \"SAID\"; }";
+        const string Beside = "\npublic sealed class Caption { public string Says() => new Sign().Says(); }\npublic sealed class Label { public string Says() => \"SAID\"; }";
         app.Write("app/Home.cs", BuiltApp.Page + Beside.Replace("SAID", "as saved", StringComparison.Ordinal));
         app.Write("app/Sign.cs", "public sealed class Sign { public string Says() => new Label().Says(); }");
 
-        var compiled = Opened(app).Compile(app.File, BuiltApp.PageOf("new Text(new Sign().Says())") + Beside.Replace("SAID", "as typed", StringComparison.Ordinal));
+        var compiled = Opened(app).Compile(app.File, BuiltApp.PageOf("new Text(new Caption().Says())") + Beside.Replace("SAID", "as typed", StringComparison.Ordinal));
 
         compiled.Marks.Should().BeEmpty();
         compiled.Js.Should().Contain("as typed").And.NotContain("as saved");

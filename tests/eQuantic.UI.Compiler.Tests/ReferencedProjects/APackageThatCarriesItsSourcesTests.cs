@@ -256,6 +256,19 @@ public class APackageThatCarriesItsSourcesTests
         built.Errors.Should().Contain("error EQ0001").And.Contain("names a file outside its package");
     }
 
+    /// <summary>A marker names each file by its path in the package. One that starts at a root is refused by its spelling, wherever it
+    /// leads.</summary>
+    [Fact]
+    public void AMarkerThatNamesAFileFromTheRoot_StopsTheBuild()
+    {
+        using var solution = Of("Vendor", Home("Vendor"), ("Tax.cs", Tax));
+        solution.Write("Vendor", "EqSourceLibrary.marker", $"symbols: \n{Path.Combine(solution.DirectoryOf("Vendor"), "Tax.cs")}\n");
+        var built = solution.Build();
+
+        built.Failed.Should().BeTrue();
+        built.Errors.Should().Contain("error EQ0001").And.Contain("names a file outside its package");
+    }
+
     /// <summary>A marker that does not start with the package's symbols is no marker.</summary>
     [Fact]
     public void AMarkerWithNoSymbols_StopsTheBuild()

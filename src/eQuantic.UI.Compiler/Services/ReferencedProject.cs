@@ -123,7 +123,7 @@ internal sealed class ReferencedProject
                 throw new InvalidDataException($"the list of sources says nothing of the project line {projectNumber} lists: '{fullProjectFile}'");
             projects.Add(new ReferencedProject(assembly, fullProjectFile, compiled));
         }
-        if (projects.Count == 0 && takes is null)
+        if (projects.Count == 0)
             throw new InvalidDataException($"the list of projects holds no project: '{projectsFile}'");
         return projects;
     }

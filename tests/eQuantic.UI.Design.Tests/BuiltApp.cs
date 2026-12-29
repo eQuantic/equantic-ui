@@ -43,6 +43,11 @@ internal sealed class BuiltApp : IDisposable
                 public static eQuantic.UI.Primitives.IconGlyph Anchor => new("anchor", "M1 1H23V23H1Z");
             }
             """);
+        // It takes its usings from its own project, as a pack's file may: it is read, and compiles in no app.
+        var names = Write("packages/acme.icons/1.0.0/tools/source/AcmeNames.cs", """
+            namespace Acme.Icons;
+            public sealed class Greeting { public string Says() => string.Concat("an icon".Take(2)); }
+            """);
         Write("packages/acme.icons/1.0.0/tools/source/EqIconPack.marker", "");
         PackageSource = Write("packages/acme.crates/1.0.0/tools/source/Crate.cs", """
             namespace Acme.Crates;
@@ -56,22 +61,23 @@ internal sealed class BuiltApp : IDisposable
         LibrarySource = Write("lib/Greeting.cs", """
             namespace Common;
             public sealed class Greeting { public string Says() => "a greeting"; }
+            public sealed class Memo { public string Says() => "a memo"; }
             public sealed class Banner : eQuantic.UI.Primitives.StatelessComponent
             {
                 public override eQuantic.UI.Primitives.VisualNode Build(eQuantic.UI.Primitives.ComponentContext context) => new eQuantic.UI.Primitives.Text("a banner");
             }
             """);
 
-        string AssemblyOf(string at, string source)
+        string AssemblyOf(string at, params string[] sources)
         {
             var file = Path.Combine(_root, at);
             Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-            var emitted = CSharpCompilation.Create(Path.GetFileNameWithoutExtension(at), [CSharpSyntaxTree.ParseText(System.IO.File.ReadAllText(source))],
+            var emitted = CSharpCompilation.Create(Path.GetFileNameWithoutExtension(at), [CSharpSyntaxTree.ParseText("global using System.Linq;"), .. sources.Select(source => CSharpSyntaxTree.ParseText(System.IO.File.ReadAllText(source)))],
                 platform.Select(reference => MetadataReference.CreateFromFile(reference)), new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary)).Emit(file);
             return emitted.Success ? file : throw new InvalidOperationException(string.Join('\n', emitted.Diagnostics));
         }
 
-        PackAssembly = AssemblyOf("packages/acme.icons/1.0.0/lib/net10.0/Acme.Icons.dll", PackSource);
+        PackAssembly = AssemblyOf("packages/acme.icons/1.0.0/lib/net10.0/Acme.Icons.dll", PackSource, names);
         PackageAssembly = AssemblyOf("packages/acme.crates/1.0.0/lib/net10.0/Acme.Crates.dll", PackageSource);
         LibraryAssembly = AssemblyOf("lib/obj/Debug/net10.0/ref/Common.dll", LibrarySource);
         _references = [.. platform, PackAssembly, PackageAssembly, LibraryAssembly];
@@ -132,16 +138,26 @@ internal sealed class BuiltApp : IDisposable
     /// <summary>The page with <paramref name="node"/> in it.</summary>
     public static string PageOf(string node) => Page.Replace("WHAT", node, StringComparison.Ordinal);
 
-    /// <summary>The reference list as a build writes it once the app references <paramref name="assembly"/> no more.</summary>
-    public void NoLongerReferences(string assembly) => System.IO.File.WriteAllLines(RefsFile, _references.Where(reference => reference != assembly));
+    /// <summary>The reference list as a build writes it once the app references <paramref name="assemblies"/> no more.</summary>
+    public void NoLongerReferences(params string[] assemblies) => System.IO.File.WriteAllLines(RefsFile, _references.Except(assemblies));
 
-    /// <summary>The reference list as a build writes it where the pack is a project of the same source tree, and no package.</summary>
-    public void TakesItsPackFromAProject()
+    /// <summary>The response file of a build that writes no list of what each project compiled.</summary>
+    public void SaysNoSources()
     {
-        Write("icons/Acme.Icons.csproj", "<Project />");
-        Write("icons/EqIconPack.marker", "");
-        Write("icons/AcmeIcons.cs", System.IO.File.ReadAllText(PackSource));
-        var built = Write("icons/bin/Debug/net10.0/Acme.Icons.dll", "");
+        var response = Path.Combine(Path.GetDirectoryName(RefsFile)!, "equantic.eqc.rsp");
+        var said = System.IO.File.ReadAllLines(response).ToList();
+        said.RemoveRange(said.IndexOf("--sources"), 2);
+        System.IO.File.WriteAllLines(response, said);
+    }
+
+    /// <summary>The reference list as a build writes it where the pack is a project of the same source tree, in the folder
+    /// <paramref name="at"/>, and no package.</summary>
+    public void TakesItsPackFromAProject(string at)
+    {
+        Write($"{at}/Acme.Icons.csproj", "<Project />");
+        Write($"{at}/EqIconPack.marker", "");
+        Write($"{at}/AcmeIcons.cs", System.IO.File.ReadAllText(PackSource));
+        var built = Write($"{at}/bin/Debug/net10.0/Acme.Icons.dll", "");
         System.IO.File.Copy(PackAssembly, built, overwrite: true);
         System.IO.File.WriteAllLines(RefsFile, _references.Select(reference => reference == PackAssembly ? built : reference));
     }
