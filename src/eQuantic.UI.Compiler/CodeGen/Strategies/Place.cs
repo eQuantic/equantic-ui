@@ -123,7 +123,11 @@ internal sealed class Place
         if (StoreOf(target.Bare(), context) is { } stored) return stored;
         if (Access(target, context) is not { } access) return null;
         if (DictionaryEntry.Of(access, context) is not null)
-            return Entry(context.Converter.ConvertIr(access.Expression), access.ArgumentList.Arguments[0].Expression, context);
+        {
+            DictionaryFace.ReportIfOnTheServer(context.SemanticHelper.GetSymbol(access), access.Expression, access, context);
+            return Entry(DictionaryFace.Receiver(access.Expression, context), access.ArgumentList.Arguments[0].Expression, context);
+        }
+
         if (Indexer.LoweredAt(access, context) is not null)
             return Indexed(access, access.ArgumentList, context.Converter.ConvertIr(access.Expression), context);
         if (IsRectangular(access, access.Expression, context))
@@ -228,7 +232,7 @@ internal sealed class Place
         if (entry.ArgumentList.Arguments is [{ Expression: var key }])
         {
             if (context.SemanticHelper.GetSymbol(entry) is IPropertySymbol { IsIndexer: true } indexer && indexer.ContainingType.IsDictionary())
-                return Entry(receiver, key, context);
+                return Entry(DictionaryFace.Of(receiver, indexer.ContainingType, context), key, context);
             if (operation is IPropertyReferenceOperation { Property.ContainingType: var owner } && IsAList(owner))
                 return Element(Kind.ListElement, receiver, key, context);
             // An initializer's `[^1] = v` is fenced before it gets here (EQ2008).

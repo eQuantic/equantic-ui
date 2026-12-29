@@ -46,7 +46,8 @@ internal static class DictionaryLookup
 
     /// <summary><c>dictionary.TryGetValue(key, out value)</c>.</summary>
     public static JsExpr TryGetValue(InvocationExpressionSyntax invocation, ConversionContext context) =>
-        IntoOut(invocation, "Dictionary.TryGetValue", Has, "true", context);
+        ThroughAFace(invocation, "Dictionary.TryGetValue", Eq.TryGetValue, context)
+        ?? IntoOut(invocation, "Dictionary.TryGetValue", Has, "true", context);
 
     /// <summary><c>dictionary.Remove(key, out value)</c>: the value moves into the out and the key's
     /// slot is freed, and a miss writes the default and answers false. A miss removes nothing, a
@@ -54,7 +55,33 @@ internal static class DictionaryLookup
     /// which asks <c>TryGetValue</c> first, so its version stays where a <c>Remove(key)</c> of a key it
     /// lacks moves it, and a walk goes on (#864).</summary>
     public static JsExpr Remove(InvocationExpressionSyntax invocation, ConversionContext context) =>
-        IntoOut(invocation, "Dictionary.Remove", $"({Has} && {{r}}.delete({{k}}))", "{r}.delete({k})", context);
+        ThroughAFace(invocation, "Dictionary.Remove", Eq.RemoveValue, context)
+        ?? IntoOut(invocation, "Dictionary.Remove", $"({Has} && {{r}}.delete({{k}}))", "{r}.delete({k})", context);
+
+    /// <summary>
+    /// A lookup that writes an out, over an interface that may hold a dictionary of the app's own (#3288): its own <c>TryGetValue</c>
+    /// is called with the variable, as C# hands it, and the runtime answers for one of its classes, a miss writing the default.
+    /// Null where the dictionary is no such interface.
+    /// </summary>
+    private static JsExpr? ThroughAFace(InvocationExpressionSyntax invocation, string strategy, string function, ConversionContext context)
+    {
+        var method = context.SemanticHelper.GetSymbol(invocation) as IMethodSymbol;
+        if (method is null || !IsAFace(invocation, method, context)) return null;
+        var arguments = invocation.ArgumentList.Arguments;
+        var key = IsStaticForm(method) ? 1 : 0;
+        if (Dictionary(invocation, method, context) is not { } parts
+            || Filling(arguments, method, key) is not { } keyArgument
+            || Filling(arguments, method, key + 1) is not { } valueArgument)
+        {
+            return context.Unhandled(invocation, strategy);
+        }
+
+        context.UsedHelpers.Add(Eq.Import);
+        parts.Add(arguments.IndexOf(keyArgument), "k", context.Converter.ConvertIr(keyArgument.Expression));
+        var value = method.Parameters[key + 1];
+        parts.Add(arguments.IndexOf(valueArgument), "v", VariableReference.Written(valueArgument, value, context));
+        return parts.Template($"{function}({{r}}, {{k}}, {{v}}, {OutArgument.Missed(value.Type, context)})");
+    }
 
     /// <summary>A lookup that writes what it found into an out: <paramref name="discarded"/> is the
     /// whole call when the out is a discard, and <paramref name="hit"/> what a hit answers once the
@@ -120,14 +147,18 @@ internal static class DictionaryLookup
         }
 
         parts.Add(arguments.IndexOf(keyArgument), "k", context.Converter.ConvertIr(keyArgument.Expression));
+        var isAFace = IsAFace(invocation, method, context);
+        if (isAFace) context.UsedHelpers.Add(Eq.Import);
         if (Filling(arguments, method, key + 1) is not { } defaultArgument)
         {
+            if (isAFace) return parts.Template($"{Eq.ValueOrDefault}({{r}}, {{k}}, {DefaultValue.Of(method?.ReturnType, context)})");
             return parts.Template(
                 $"({Has} ? {Get} : {DefaultValue.Of(method?.ReturnType, context)})");
         }
 
         var value = context.Converter.ConvertIr(defaultArgument.Expression);
         parts.Add(arguments.IndexOf(defaultArgument), "d", value);
+        if (isAFace) return parts.Template($"{Eq.ValueOrDefault}({{r}}, {{k}}, {{d}})");
         // A default nobody can observe being read may be read only where it is needed. Any other is
         // evaluated whether or not it is needed, once, in its place among the arguments: every part
         // is then an argument of one arrow, where a hole in the miss branch would run only there.
@@ -145,9 +176,13 @@ internal static class DictionaryLookup
         var position = IsStaticForm(method)
             ? invocation.ArgumentList.Arguments.IndexOf(argument => argument.Expression == dictionary)
             : -1;
-        parts.Add(position, "r", context.Converter.ConvertIr(dictionary));
+        parts.Add(position, "r", DictionaryFace.Receiver(dictionary, context));
         return parts;
     }
+
+    /// <summary>Whether the dictionary a lookup reads may be one of the app's own.</summary>
+    private static bool IsAFace(InvocationExpressionSyntax invocation, IMethodSymbol? method, ConversionContext context) =>
+        DictionaryOf(invocation, method) is { } dictionary && DictionaryFace.IsTakenAsOne(context.SemanticHelper.GetType(dictionary));
 
     /// <summary>An extension method called through its type, the dictionary passed as an argument.</summary>
     private static bool IsStaticForm(IMethodSymbol? method) =>

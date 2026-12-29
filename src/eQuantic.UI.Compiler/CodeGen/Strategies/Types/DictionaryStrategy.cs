@@ -11,10 +11,10 @@ using eQuantic.UI.Compiler.CodeGen.Strategies.Linq;
 namespace eQuantic.UI.Compiler.CodeGen.Strategies.Types;
 
 /// <summary>
-/// Every dictionary of System.Collections.Generic — <c>Dictionary</c>, <c>IDictionary</c>,
-/// <c>IReadOnlyDictionary</c>, <c>SortedDictionary</c> and <c>SortedList</c> — lowered to the runtime
-/// class it is on this side: the runtime's <c>Dictionary</c>, which holds its entries by slot as .NET's
-/// does, or the <c>SortedMap</c> of a sorted one. This strategy owns construction (a copy included),
+/// Every dictionary of System.Collections.Generic: <c>Dictionary</c>, <c>SortedDictionary</c> and
+/// <c>SortedList</c>, lowered to the runtime class it is on this side, the runtime's <c>Dictionary</c>, which
+/// holds its entries by slot as .NET's does, or the <c>SortedMap</c> of a sorted one; and <c>IDictionary</c> and
+/// <c>IReadOnlyDictionary</c>, which may hold a class of the app's too (<see cref="DictionaryFace"/>). This strategy owns construction (a copy included),
 /// both initializer forms, the entry's plain write, the members the classes answer
 /// (<c>ContainsKey</c>, <c>Add</c>, <c>TryAdd</c>, <c>Remove</c>, <c>Clear</c>, <c>TryGetValue</c>,
 /// <c>GetValueOrDefault</c>, <c>Keys</c>, <c>Values</c>, <c>Count</c>), and a lookup through the keys
@@ -63,8 +63,9 @@ internal sealed class DictionaryStrategy : IExpressionIrStrategy
             case AssignmentExpressionSyntax { Left: ElementAccessExpressionSyntax entry } assignment:
                 // The entry's write answers the value, as C#'s assignment does: `set` answers the dictionary.
                 context.UsedHelpers.Add(Eq.Import);
+                DictionaryFace.ReportIfOnTheServer(context.SemanticHelper.GetSymbol(entry), entry.Expression, entry, context);
                 return DictionaryEntry.Write(
-                    context.Converter.ConvertIr(entry.Expression),
+                    DictionaryFace.Receiver(entry.Expression, context),
                     context.Converter.ConvertIr(entry.ArgumentList.Arguments[0].Expression),
                     context.Converter.ConvertIr(assignment.Right));
 
@@ -274,25 +275,29 @@ internal sealed class DictionaryStrategy : IExpressionIrStrategy
                 ? name
                 : null;
         }
+        // The method is the collections' own, the dictionary's or CollectionExtensions': an extension of the
+        // app's that takes a dictionary under one of these names stays the app's call, and so does a member an
+        // interface of the app's adds to a dictionary's.
+        var method = context.SemanticHelper.GetSymbol(invocation) as IMethodSymbol;
+        if (!DictionaryFace.Answers(method)) return null;
         switch (name)
         {
-            case "ContainsKey" or "Add" or "Remove" or "Clear":
-                return IsDictionary(member.Expression, context) ? name : null;
+            case "ContainsKey" or "Add" or "Clear":
+            case "Remove" when method is not { IsExtensionMethod: true }:
+                return IsDictionary(member.Expression, context) && !TakesAPair(method) ? name : null;
             // The dictionary a lookup reads is its receiver, or the first argument of an extension's
-            // static form (DictionaryLookup.DictionaryOf), and so is the one TryAdd adds to. The method
-            // is the collections' own, the dictionary's or CollectionExtensions': an extension of the
-            // app's that takes a dictionary under one of these names stays the app's call.
-            case "TryGetValue" or "GetValueOrDefault" or "TryAdd":
-                var method = context.SemanticHelper.GetSymbol(invocation) as IMethodSymbol;
-                return IsTheCollections(method)
-                    && DictionaryLookup.DictionaryOf(invocation, method) is { } dictionary && IsDictionary(dictionary, context)
+            // static form (DictionaryLookup.DictionaryOf), and so is the one TryAdd adds to.
+            case "TryGetValue" or "GetValueOrDefault" or "TryAdd" or "Remove":
+                return DictionaryLookup.DictionaryOf(invocation, method) is { } dictionary
+                    && (IsDictionary(dictionary, context) || DictionaryFace.IsTakenAsOne(context.SemanticHelper.GetType(dictionary)))
                         ? name
                         : null;
             // Membership through the keys is the dictionary's own, found by its comparison: the keys'
-            // array compares by SameValueZero whatever the key type.
+            // array compares by SameValueZero whatever the key type. Those of a dictionary of the app's are a
+            // sequence of its own, which is asked.
             case "Contains" when invocation.ArgumentList.Arguments.Count == 1
                 && member.Expression is MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Keys" } keys
-                && IsDictionary(keys.Expression, context):
+                && IsTheRuntimes(keys.Expression, context):
                 return "Keys.Contains";
             default:
                 return null;
@@ -303,6 +308,9 @@ internal sealed class DictionaryStrategy : IExpressionIrStrategy
         ConversionContext context)
     {
         var arguments = invocation.ArgumentList.Arguments;
+        var method = context.SemanticHelper.GetSymbol(invocation) as IMethodSymbol;
+        if (call != "Keys.Contains" && DictionaryFace.ReportIfOnTheServer(method, DictionaryLookup.DictionaryOf(invocation, method), invocation, context))
+            return JsExpr.Literal("undefined");
         switch (call)
         {
             // The lookups answer as .NET's do, and evaluate each argument once.
@@ -312,7 +320,7 @@ internal sealed class DictionaryStrategy : IExpressionIrStrategy
                 return DictionaryLookup.GetValueOrDefault(invocation, context);
             case "TryAdd" when arguments.Count > 1:
                 return DictionaryLookup.TryAdd(invocation, context);
-            case "Remove" when arguments.Count == 2:
+            case "Remove" when arguments.Count >= 2:
                 return DictionaryLookup.Remove(invocation, context);
             case "Keys.Contains":
                 return JsExpr.Call(
@@ -320,7 +328,7 @@ internal sealed class DictionaryStrategy : IExpressionIrStrategy
                     context.Converter.ConvertIr(arguments[0].Expression));
         }
 
-        var receiver = context.Converter.ConvertIr(member.Expression);
+        var receiver = DictionaryFace.Receiver(member.Expression, context);
         var values = arguments.Select(argument => context.Converter.ConvertIr(argument.Expression)).ToArray();
         return (call, values.Length) switch
         {
@@ -347,10 +355,11 @@ internal sealed class DictionaryStrategy : IExpressionIrStrategy
     private static string? ReadOf(MemberAccessExpressionSyntax member, ConversionContext context)
     {
         var name = member.Name.Identifier.ValueText;
-        if (name is "Keys" or "Values" or "Count" && IsDictionary(member.Expression, context)) return name;
+        if (name is "Keys" or "Values" or "Count" && IsDictionary(member.Expression, context))
+            return DictionaryFace.Answers(context.SemanticHelper.GetSymbol(member)) ? name : null;
         return name == "Count"
             && member.Expression is MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Keys" or "Values" } view
-            && IsDictionary(view.Expression, context)
+            && IsTheRuntimes(view.Expression, context)
                 ? "View.Count"
                 : null;
     }
@@ -359,27 +368,26 @@ internal sealed class DictionaryStrategy : IExpressionIrStrategy
     {
         if (read == "View.Count")
             return JsExpr.Member(context.Converter.ConvertIr(((MemberAccessExpressionSyntax)member.Expression).Expression), "size");
-        var receiver = context.Converter.ConvertIr(member.Expression);
+        if (DictionaryFace.ReportIfOnTheServer(context.SemanticHelper.GetSymbol(member), member.Expression, member, context)) return JsExpr.Literal("undefined");
+        if (read == "Count") return CountSpelling.Read(context.Converter.ConvertIr(member.Expression), context.SemanticHelper.GetType(member.Expression), context);
+        var receiver = DictionaryFace.Receiver(member.Expression, context);
         return read switch
         {
             "Keys" => JsExpr.Call(JsExpr.Member(receiver, "keys")),
-            "Values" => JsExpr.Call(JsExpr.Member(receiver, "values")),
-            _ => JsExpr.Member(receiver, "size"),
+            _ => JsExpr.Call(JsExpr.Member(receiver, "values")),
         };
     }
 
     private static bool IsDictionary(ExpressionSyntax expression, ConversionContext context) =>
-        context.SemanticHelper.GetType(expression).IsDictionary();
+        context.SemanticHelper.GetType(expression) is var type && (type.IsDictionary() || DictionaryFace.Is(type));
 
-    /// <summary>Whether a call binds to a dictionary's own member or to <c>CollectionExtensions</c>', the
-    /// framework's, or binds to nothing the model can name, where the receiver's type is all there is to go
-    /// by. A type declared in the source, the app's or a project's it references, is never the framework's,
-    /// whatever namespace it is written in.</summary>
-    private static bool IsTheCollections(IMethodSymbol? method) =>
-        method is null
-        || method.ContainingType is { } type
-            && !type.Locations.Any(location => location.IsInSource)
-            && (type.IsDictionary()
-                || type.OriginalDefinition is { Name: "CollectionExtensions" } extensions
-                    && extensions.ContainingNamespace?.ToDisplayString() == "System.Collections.Generic");
+    /// <summary>Whether a call binds <c>ICollection&lt;KeyValuePair&lt;K, V&gt;&gt;</c>'s <c>Add</c> or <c>Remove</c>, which an interface
+    /// has beside its own: a collection's, whichever it holds.</summary>
+    private static bool TakesAPair(IMethodSymbol? method) =>
+        method is { Name: "Add" or "Remove", Parameters.Length: 1, ContainingType: { } declaring }
+        && !declaring.IsDictionary() && BoundaryShape.IsPair(declaring.TypeArguments.FirstOrDefault());
+
+    /// <summary>Whether <paramref name="expression"/> is one of .NET's dictionaries, and so the runtime's, whatever it holds.</summary>
+    private static bool IsTheRuntimes(ExpressionSyntax expression, ConversionContext context) =>
+        context.SemanticHelper.GetType(expression) is var type && type.IsDictionary() && !DictionaryFace.Is(type);
 }

@@ -617,7 +617,7 @@ export function contains(collection: unknown, value: unknown, equality: KeyEqual
 }
 
 /** What a dictionary is here: the runtime's `Dictionary` or sorted map, or a `Map`, keyed by the pair's key. */
-interface Dictionary<K, V> {
+export interface Dictionary<K, V> {
   has(key: K): boolean;
   get(key: K): V | undefined;
   delete(key: K): boolean;
@@ -674,7 +674,8 @@ function removePair(dictionary: Dictionary<unknown, unknown>, pair: unknown, equ
  * asks the value what it is: a set (`HashSet<T>`) through `delete`, the way `set.Remove(x)` lowers; a
  * dictionary (`ICollection<KeyValuePair<K, V>>`) the pair whose key it holds with an equal value, as
  * .NET's does, the runtime's `Dictionary` and a sorted map alike; and a twin
- * with a `remove` of its own (`LinkedList<T>`, `SortedSet<T>`) through it. A dictionary's view of its
+ * with a `remove` of its own (`LinkedList<T>`, `SortedSet<T>`) through it, or, a dictionary of the app's, its
+ * `remove$pair` (#3288). A dictionary's view of its
  * keys or values refuses, as .NET's do, whether or not it holds the value (#864). An
  * array stands for a `List<T>` and for a `T[]` alike, and .NET throws for the second, which this side
  * cannot tell apart.
@@ -687,7 +688,10 @@ export function remove<T>(
   if (list instanceof HashSet || list instanceof Set) return list.delete(value);
   if (isDictionary(list)) return removePair(list, value, equality);
   if (list instanceof LinkedList) return list.remove(value, equality);
-  if (!Array.isArray(list)) return (list as { remove(value: T): boolean }).remove(value);
+  if (!Array.isArray(list)) {
+    const twin = list as { remove(value: T): boolean; remove$pair?(value: T): boolean };
+    return twin.remove$pair ? twin.remove$pair(value) : twin.remove(value);
+  }
   // A dictionary's view is an array to everything here, and refuses before it is searched.
   refuseAChangeOf(list);
   refuseAResize(list);
@@ -713,7 +717,7 @@ function nullReference(): Error {
  * does not hold and ignores one it does, a `HashSet` and a `SortedSet` alike; a linked list adds LAST;
  * a dictionary (`ICollection<KeyValuePair<K, V>>`) adds the pair's key and value and refuses a key
  * already there in its own words, the runtime's `Dictionary` and a sorted map alike; and a twin calls
- * its own `add`. It was an array's `push`, which none of the others has. An array stands for a `T[]`
+ * its own `add`, or, a dictionary of the app's, the `add$pair` its other `Add` stands beside (#3288). It was an array's `push`, which none of the others has. An array stands for a `T[]`
  * as well as a `List<T>`, so a fixed-size array behind the face grows here where .NET refuses the call
  * (NotSupportedException): the value carries nothing that tells the two apart (#711). A null throws the
  * NullReferenceException a call through null throws in .NET.
@@ -726,7 +730,11 @@ export function add<T>(collection: unknown, item: T): void {
     changed(collection);
   }
   else if (answers(collection, ADD)) collection[ADD](item);
-  else (collection as { add(item: T): unknown }).add(item);
+  else {
+    const twin = collection as { add(item: T): unknown; add$pair?(item: T): unknown };
+    if (twin.add$pair) twin.add$pair(item);
+    else twin.add(item);
+  }
 }
 
 /**

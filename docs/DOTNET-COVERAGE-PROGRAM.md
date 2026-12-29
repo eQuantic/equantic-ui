@@ -107,7 +107,7 @@ Design notes:
   an element and compared as its type does or by the comparer handed); IGrouping ✅ (each group is the items array + a `key` prop — iterable, `g.Key`, `g.Sum()`,
   etc., first-occurrence order); **ILookup `[key]` indexer ✅** (returns the group for a key, or an empty
   sequence for an absent key — never throws).
-- **Collections**: List ✅, Dictionary ✅ (every `Dictionary`/`IDictionary`/`IReadOnlyDictionary` →
+- **Collections**: List ✅, Dictionary ✅ (every `Dictionary`, and an `IDictionary` or `IReadOnlyDictionary` that holds one →
   **`$eq.collections.dictionary`**, the runtime's dictionary class, which holds entries by slot as
   .NET's does, so it enumerates in insertion order and reuses a removed entry's slot first; each key
   keeps its type, found by identity or, where the key type's default comparer compares by value (a

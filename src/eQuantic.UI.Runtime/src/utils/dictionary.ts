@@ -30,8 +30,8 @@ export type Pair<K, V> = [K, V] & { readonly key: K; readonly value: V };
 export type PairParts = readonly (Printed | null)[];
 
 /**
- * .NET's `Dictionary<TKey, TValue>`, the class every C# `Dictionary`, `IDictionary` and
- * `IReadOnlyDictionary` lowers to. `SortedDictionary` and `SortedList` keep their own (`sorted.ts`).
+ * .NET's `Dictionary<TKey, TValue>`. `SortedDictionary` and `SortedList` keep their own (`sorted.ts`), and an `IDictionary` or an
+ * `IReadOnlyDictionary` holds any of them, or a class of the app's (`app-dictionary.ts`).
  *
  * Entries are held by SLOT, as .NET holds them: an insertion takes the slot a removal freed last, or
  * the next one, and enumeration walks the slots in order. So a dictionary enumerates in insertion
