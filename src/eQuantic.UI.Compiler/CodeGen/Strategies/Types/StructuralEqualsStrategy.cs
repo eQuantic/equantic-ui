@@ -90,6 +90,25 @@ public class StructuralEqualsStrategy : IExpressionIrStrategy
             || bound is null && receiver?.SpecialType == SpecialType.System_Object;
     }
 
+    /// <summary>The member a struct's twin compares its fields by, for a <c>base.Equals(o)</c>: <c>ValueType.Equals</c> compares each
+    /// field and never asks the struct's own <c>Equals</c>, which the runtime's comparison asks, so an override that asked its
+    /// base called itself until the stack ran out (#2985).</summary>
+    internal const string FieldsMember = "$fieldsEqual";
+
+    /// <summary><c>base.Equals(o)</c>, called or handed on as a delegate, over the <paramref name="method"/> it binds: the app's base's
+    /// own, a struct's fields, or whether it is this very object. The <c>Equals(object)</c> C# writes for a record asks the virtual
+    /// <c>Equals</c> of its own type, which the record this object is overrides: the base's compared the base's members alone.</summary>
+    internal static JsExpr OfTheBase(IMethodSymbol? method, JsExpr other)
+    {
+        if (method is { IsImplicitlyDeclared: true, ContainingType.IsRecord: true, Parameters: [{ Type.SpecialType: SpecialType.System_Object }] })
+            return JsExpr.Call(JsExpr.Member(JsExpr.This, "equals"), other);
+        if (method?.ContainingType.Locations.Any(location => location.IsInSource) == true)
+            return JsExpr.Call(JsExpr.Member(JsExpr.Identifier("super"), "equals"), other);
+        return method?.ContainingType.SpecialType == SpecialType.System_ValueType
+            ? JsExpr.Call(JsExpr.Member(JsExpr.This, FieldsMember), other)
+            : JsExpr.Binary(JsExpr.This, "===", other);
+    }
+
     public JsExpr ConvertIr(SyntaxNode node, ConversionContext context)
     {
         var inv = (InvocationExpressionSyntax)node;
@@ -110,12 +129,7 @@ public class StructuralEqualsStrategy : IExpressionIrStrategy
         if (ma.Expression is BaseExpressionSyntax)
         {
             var arg = context.Converter.ConvertIr(inv.ArgumentList.Arguments[0].Expression);
-            var method = context.SemanticHelper.GetSymbol(inv) as IMethodSymbol;
-            if (method?.ContainingType.Locations.Any(location => location.IsInSource) == true)
-                return JsExpr.Call(JsExpr.Member(JsExpr.Identifier("super"), "equals"), arg);
-            return method?.ContainingType.SpecialType == SpecialType.System_ValueType
-                ? JsExpr.Call(JsExpr.Identifier(Eq.Equals), JsExpr.This, arg)
-                : JsExpr.Binary(JsExpr.This, "===", arg);
+            return OfTheBase(context.SemanticHelper.GetSymbol(inv) as IMethodSymbol, arg);
         }
 
         var receiver = context.Converter.ConvertIr(ma.Expression);

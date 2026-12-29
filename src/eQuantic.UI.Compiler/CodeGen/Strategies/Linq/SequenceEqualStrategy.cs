@@ -77,8 +77,9 @@ public class SequenceEqualStrategy : IConversionStrategy
         var other = spans ? "other" : "second";
         var equality = ElementEquality.Of(method.TypeArguments.FirstOrDefault(), invocation, context);
         string[] settled = spans ? [equality ?? "false", "true"] : equality is null ? [] : [equality];
-        var call = LinqArguments.Call(Eq.LinqSequenceEqual, LinqSource.Ir(access.Expression, context), [other], invocation,
-            argument => LinqSource.Argument(argument, invocation, context), context, settled, dropped: "comparer");
+        // Each is handed as it is: .NET compares the counts of two collections before it walks either (#3064).
+        var call = LinqArguments.Call(Eq.LinqSequenceEqual, LinqSource.Lazy(access.Expression, context), [other], invocation,
+            argument => LinqSource.LazyArgument(argument, invocation, context), context, settled, dropped: "comparer");
         return call is null ? context.Unhandled(invocation, "SequenceEqual") : Ir.JsExprWriter.Write(call);
     }
 

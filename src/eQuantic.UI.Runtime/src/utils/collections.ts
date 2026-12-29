@@ -16,7 +16,7 @@ import { refusedCapacity, refusedInt32, throwIfNegativeCount } from './guards';
 import { HashSet } from './hash-set';
 import { sameBy, sameItem, type KeyEquality } from './key-equality';
 import { ADD, answers } from './protocols';
-import { collectionCount } from './slots';
+import { BARE_COLLECTION, COLLECTION, collectionCount } from './slots';
 import { changed } from './list-version';
 import { refuseAChangeOf, refuseAResize } from './view';
 
@@ -70,24 +70,27 @@ function constructorArgument<T>(
     return { items: [], capacity: source };
   }
   if (source == null) throw argumentNull('collection');
-  const items = Array.from(elements(source as Iterable<T> | string));
-  return { items, capacity: sequenceCapacity(source, items.length) };
+  // A linked list adds each element as it walks, and asks no count.
+  const sequence = source as Iterable<T> | string;
+  return takesACapacity ? copied(sequence) : { items: Array.from(elements(sequence)), capacity: 0 };
 }
 
 /** `Array.MaxLength`, past which no capacity grows. */
 const MAX_LENGTH = 0x7fffffc7;
 
 /**
- * The capacity .NET's `EnumerableHelpers.ToArray` gives a queue or a stack built from a sequence: the
- * count of an `ICollection<T>`, and for anything else, a queue, a stack and a string among them, the
- * array it doubles from four as it reads. A sequence with nothing in it has none (#866).
+ * What a queue or a stack built from a sequence holds and the capacity .NET's `EnumerableHelpers.ToArray` gives it: the
+ * count of an `ICollection<T>`, asked before the walk and of an empty one too, since it may be a getter of the app's
+ * (#3058), and for anything else, a queue, a stack and a string among them, the array it doubles from four as it reads.
+ * A sequence with nothing in it has none (#866).
  */
-function sequenceCapacity(source: unknown, length: number): number {
-  // Asked of an empty one too, whose count may be a getter of the app's, as .NET asks it (#3058).
-  if (collectionCount(source) !== null || length === 0) return length;
+function copied<T>(source: Iterable<T> | string): { items: T[]; capacity: number } {
+  const counted = collectionCount(source) !== null;
+  const items = Array.from(elements(source));
+  if (counted || items.length === 0) return { items, capacity: items.length };
   let capacity = 4;
-  while (capacity < length) capacity = Math.min(capacity * 2, MAX_LENGTH);
-  return capacity;
+  while (capacity < items.length) capacity = Math.min(capacity * 2, MAX_LENGTH);
+  return { items, capacity };
 }
 
 /** `TrimExcess()`'s threshold: a capacity is trimmed while what it holds is under nine tenths of it. */
@@ -95,18 +98,32 @@ function trimThreshold(capacity: number): number {
   return Math.trunc(capacity * 0.9);
 }
 
-export class Queue<T> {
-  private readonly items: T[];
+/**
+ * What a queue and a stack are over the array each holds its elements in: how many it has, the capacity .NET's array
+ * would have, which decides `Capacity`, what `EnsureCapacity` answers and when `TrimExcess` reallocates (#866), and the
+ * version a walk is held to. Which end is read, how the array grows and what a new capacity changes are each one's own.
+ */
+abstract class Buffered<T> {
+  static readonly $interfaces = [BARE_COLLECTION];
+
+  protected readonly items: T[];
   /** Bumped by every change, as .NET's `_version` is: a walk that sees it move refuses to go on. */
-  private version = 0;
-  /** The length of the array .NET would hold the elements in, which decides `Capacity`, what
-   *  `EnsureCapacity` answers and when `TrimExcess` reallocates (#866). */
-  private _capacity: number;
+  protected version = 0;
+  protected _capacity: number;
 
   constructor(initial?: Iterable<T>, capacity?: number) {
-    this.items = initial ? Array.from(initial) : [];
-    this._capacity = capacity ?? sequenceCapacity(initial, this.items.length);
+    const copy = copied(initial ?? []);
+    this.items = copy.items;
+    this._capacity = capacity ?? copy.capacity;
   }
+
+  /** The capacity .NET's `Grow` gives an array of this one's that has to hold `capacity` elements. */
+  protected abstract grown(capacity: number): number;
+
+  protected abstract setCapacity(capacity: number): void;
+
+  /** The elements in the order .NET enumerates them. */
+  abstract toArray(): T[];
 
   get count(): number {
     return this.items.length;
@@ -116,10 +133,53 @@ export class Queue<T> {
     return this._capacity;
   }
 
-  enqueue(item: T): void {
-    if (this.items.length === this._capacity) this.grow(this.items.length + 1);
+  protected add(item: T): void {
+    if (this.items.length === this._capacity) this.setCapacity(this.grown(this.items.length + 1));
     this.items.push(item);
     this.version++;
+  }
+
+  /** By `EqualityComparer<T>.Default`, as .NET's does: a decimal, a date or a record by its value. */
+  contains(item: T): boolean {
+    return this.items.some((held) => equals(held, item));
+  }
+
+  clear(): void {
+    this.items.length = 0;
+    this.version++;
+  }
+
+  /** `EnsureCapacity`: grown, by the rule an element added grows by, to hold `capacity` at least. */
+  ensureCapacity(capacity: number): number {
+    throwIfNegativeCount(capacity, 'capacity');
+    if (this._capacity < capacity) this.setCapacity(this.grown(capacity));
+    return this._capacity;
+  }
+
+  /** `TrimExcess()`, under nine tenths of the capacity, and `TrimExcess(capacity)`, to that capacity. */
+  trimExcess(...capacity: [] | [number]): void {
+    if (capacity.length === 0) {
+      if (this.items.length < trimThreshold(this._capacity)) this.setCapacity(this.items.length);
+      return;
+    }
+    const [asked] = capacity;
+    throwIfNegativeCount(asked, 'capacity');
+    if (asked < this.items.length) throw refusedCapacity(asked, this.items.length);
+    if (asked !== this._capacity) this.setCapacity(asked);
+  }
+
+  /**
+   * The array System.Text.Json writes for it, its enumeration: with no `toJSON` a Server Action argument was written as
+   * the class's fields, `{"items":[...]}`, which the server reads as no collection (#597).
+   */
+  toJSON(): T[] {
+    return this.toArray();
+  }
+}
+
+export class Queue<T> extends Buffered<T> {
+  enqueue(item: T): void {
+    this.add(item);
   }
 
   dequeue(): T {
@@ -143,44 +203,13 @@ export class Queue<T> {
     return this.items.length === 0 ? undefined : this.items[0];
   }
 
-  /** By `EqualityComparer<T>.Default`, as .NET's does: a decimal, a date or a record by its value. */
-  contains(item: T): boolean {
-    return this.items.some((held) => equals(held, item));
-  }
-
-  clear(): void {
-    this.items.length = 0;
-    this.version++;
-  }
-
-  /** `EnsureCapacity`: grown, by the rule an `Enqueue` grows by, to hold `capacity` at least. */
-  ensureCapacity(capacity: number): number {
-    throwIfNegativeCount(capacity, 'capacity');
-    if (this._capacity < capacity) this.grow(capacity);
-    return this._capacity;
-  }
-
-  /** `TrimExcess()`, under nine tenths of the capacity, and `TrimExcess(capacity)`, to that capacity;
-   *  each reallocation a change, as .NET's `SetCapacity` is. */
-  trimExcess(...capacity: [] | [number]): void {
-    if (capacity.length === 0) {
-      if (this.items.length < trimThreshold(this._capacity)) this.setCapacity(this.items.length);
-      return;
-    }
-    const [asked] = capacity;
-    throwIfNegativeCount(asked, 'capacity');
-    if (asked < this.items.length) throw refusedCapacity(asked, this.items.length);
-    if (asked !== this._capacity) this.setCapacity(asked);
-  }
-
   /** .NET's `Queue<T>.Grow`: twice the array, four more at least, and `capacity` at least. */
-  private grow(capacity: number): void {
-    let next = Math.min(2 * this._capacity, MAX_LENGTH);
-    next = Math.max(next, this._capacity + 4);
-    this.setCapacity(Math.max(next, capacity));
+  protected grown(capacity: number): number {
+    return Math.max(Math.min(2 * this._capacity, MAX_LENGTH), this._capacity + 4, capacity);
   }
 
-  private setCapacity(capacity: number): void {
+  /** Each reallocation is a change, as .NET's `SetCapacity` is. */
+  protected setCapacity(capacity: number): void {
     this._capacity = capacity;
     this.version++;
   }
@@ -206,42 +235,11 @@ export class Queue<T> {
     }
     return undefined;
   }
-
-  /**
-   * The array System.Text.Json writes for a queue, front to back: with no `toJSON` a Server Action
-   * argument was written as the class's fields, `{"items":[...]}`, which the server reads as no queue
-   * (#597).
-   */
-  toJSON(): T[] {
-    return this.toArray();
-  }
 }
 
-export class Stack<T> {
-  private readonly items: T[];
-  /** Bumped by every change, as .NET's `_version` is: a walk that sees it move refuses to go on. */
-  private version = 0;
-  /** The length of the array .NET would hold the elements in (#866). A stack's capacity changes
-   *  without a change of version, as .NET's `Array.Resize` of it does. */
-  private _capacity: number;
-
-  constructor(initial?: Iterable<T>, capacity?: number) {
-    this.items = initial ? Array.from(initial) : [];
-    this._capacity = capacity ?? sequenceCapacity(initial, this.items.length);
-  }
-
-  get count(): number {
-    return this.items.length;
-  }
-
-  get capacity(): number {
-    return this._capacity;
-  }
-
+export class Stack<T> extends Buffered<T> {
   push(item: T): void {
-    if (this.items.length === this._capacity) this.grow(this.items.length + 1);
-    this.items.push(item);
-    this.version++;
+    this.add(item);
   }
 
   pop(): T {
@@ -265,39 +263,14 @@ export class Stack<T> {
     return this.items.length === 0 ? undefined : this.items[this.items.length - 1];
   }
 
-  /** By `EqualityComparer<T>.Default`, as .NET's does: a decimal, a date or a record by its value. */
-  contains(item: T): boolean {
-    return this.items.some((held) => equals(held, item));
-  }
-
-  clear(): void {
-    this.items.length = 0;
-    this.version++;
-  }
-
-  /** `EnsureCapacity`: grown, by the rule a `Push` grows by, to hold `capacity` at least. */
-  ensureCapacity(capacity: number): number {
-    throwIfNegativeCount(capacity, 'capacity');
-    if (this._capacity < capacity) this.grow(capacity);
-    return this._capacity;
-  }
-
-  /** `TrimExcess()`, under nine tenths of the capacity, and `TrimExcess(capacity)`, to that capacity. */
-  trimExcess(...capacity: [] | [number]): void {
-    if (capacity.length === 0) {
-      if (this.items.length < trimThreshold(this._capacity)) this._capacity = this.items.length;
-      return;
-    }
-    const [asked] = capacity;
-    throwIfNegativeCount(asked, 'capacity');
-    if (asked < this.items.length) throw refusedCapacity(asked, this.items.length);
-    this._capacity = asked;
-  }
-
   /** .NET's `Stack<T>.Grow`: four from empty, twice the array otherwise, and `capacity` at least. */
-  private grow(capacity: number): void {
-    const next = this._capacity === 0 ? 4 : Math.min(2 * this._capacity, MAX_LENGTH);
-    this._capacity = Math.max(next, capacity);
+  protected grown(capacity: number): number {
+    return Math.max(this._capacity === 0 ? 4 : Math.min(2 * this._capacity, MAX_LENGTH), capacity);
+  }
+
+  /** No change of version, as .NET's `Array.Resize` of a stack's array is none. */
+  protected setCapacity(capacity: number): void {
+    this._capacity = capacity;
   }
 
   /** Top-to-bottom order (LIFO), matching .NET `Stack<T>.ToArray()`. */
@@ -319,11 +292,6 @@ export class Stack<T> {
       if (this.version !== version) throw collectionModifiedAfterInstantiation();
     }
     return undefined;
-  }
-
-  /** The array System.Text.Json writes for a stack: its enumeration, from the top (#597). */
-  toJSON(): T[] {
-    return this.toArray();
   }
 }
 
@@ -395,6 +363,8 @@ export class LinkedListNode<T> {
  * a node is the twin named for the node (`addNodeAfter`, `removeNode`).
  */
 export class LinkedList<T> implements Iterable<T> {
+  static readonly $interfaces = [COLLECTION, BARE_COLLECTION];
+
   private head: LinkedListNode<T> | null = null;
   private tail: LinkedListNode<T> | null = null;
   private _count = 0;

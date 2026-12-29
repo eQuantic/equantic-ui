@@ -717,6 +717,7 @@ public class TypeScriptEmitter
         {
             TwinOwnMembers.RefuseKeptOnTheServer(componentClass, semanticModel, _converter);
             TwinBase.RefuseOneWithNoTwin(componentClass, semanticModel, _converter);
+            DefaultText.RefuseANameNotHeld(componentClass, semanticModel, _converter);
         }
 
         // Note: We'll emit imports AFTER generating component code
@@ -3573,6 +3574,7 @@ public class TypeScriptEmitter
         BeginModule(semanticModel, name);
         TwinOwnMembers.RefuseKeptOnTheServer(cls, semanticModel, _converter);
         TwinBase.RefuseOneWithNoTwin(cls, semanticModel, _converter);
+        DefaultText.RefuseANameNotHeld(cls, semanticModel, _converter);
 
         // The BASE class travels. Dropping it is how `CSharpLanguage : CurlyBraceLanguage` came out
         // as an empty class that answered "tokenize is not a function" — from very far away from the
@@ -3609,6 +3611,11 @@ public class TypeScriptEmitter
                     && DefaultText.Of(declared) is { } fullName)
                     c.Member(JsClassMember.Method("", "toString", "", "", TypeAnnotations ? ": string" : "",
                         JsStatement.Block([JsStatement.Return(JsExpr.Literal(JsStringLiteral.Quote(fullName)))])), cls);
+                // What `base.ToString()` answers of it, where the class or a base of it writes one (#2985).
+                if (!asStatic && semanticModel?.GetDeclaredSymbol(cls) is INamedTypeSymbol named
+                    && DefaultText.NameAsked(named) is { } asked)
+                    c.Member(JsClassMember.Method("", DefaultText.NameMember, "", "", TypeAnnotations ? ": string" : "",
+                        JsStatement.Block([JsStatement.Return(JsExpr.Literal(JsStringLiteral.Quote(asked)))])), cls);
             },
             // A static class has no instance, and TypeScript refuses a static member that reads its class's type
             // parameters (TS2302), so a static generic class declares none (#1855): ErasedTypeParameters below.

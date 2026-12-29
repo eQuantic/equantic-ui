@@ -291,16 +291,25 @@ public static class StringConversion
     /// is written from its value. One call shape for all of them, <c>helper(value, 'Name', [members])</c>.
     /// </summary>
     internal static JsExpr RecordText(string helper, JsExpr value, string name,
-        IEnumerable<(string Name, ITypeSymbol? Type)> members, ConversionContext context)
+        IEnumerable<(string Name, ITypeSymbol? Type)> members, ConversionContext context) =>
+        RecordText(helper, value, name, RecordMembers(members, context), context);
+
+    /// <summary>A record's text over the members <paramref name="printed"/> answers (<see cref="RecordMembers"/>).</summary>
+    internal static JsExpr RecordText(string helper, JsExpr value, string name, JsExpr printed, ConversionContext context)
     {
         context.UsedHelpers.Add(Eq.Import);
+        return JsExpr.Call(JsExpr.Identifier(helper), value, JsExpr.Literal(JsStringLiteral.Quote(name)), printed);
+    }
+
+    /// <summary>What a record's text prints of each member: its name, and how it is written where its value does not say it.</summary>
+    internal static JsExpr RecordMembers(IEnumerable<(string Name, ITypeSymbol? Type)> members, ConversionContext context)
+    {
         JsExpr Member((string Name, ITypeSymbol? Type) member)
         {
             var label = JsExpr.Literal(JsStringLiteral.Quote(member.Name));
             return Printed(member.Type, context) is { } how ? JsExpr.Array([label, how]) : label;
         }
-        return JsExpr.Call(JsExpr.Identifier(helper), value, JsExpr.Literal(JsStringLiteral.Quote(name)),
-            JsExpr.Array(members.Select(Member).ToList()));
+        return JsExpr.Array(members.Select(Member).ToList());
     }
 
     /// <summary>
