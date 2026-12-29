@@ -12,10 +12,12 @@
 </button>
 .eq-130wtt4{height:8px}
 .eq-18mx06j{justify-content:safe center}
-.eq-19vml7g{width:16px}
+.eq-19vml7g{width:16px;&&&{--eq-hugs:initial;--eq-line:initial;--eq-px: }
+}
 .eq-1dkbzcc{padding:8px 8px 8px 8px}
 .eq-1gudvpj{min-height:0}
-.eq-1j8jaid{width:8px}
+.eq-1j8jaid{width:8px;&&&{--eq-hugs:initial;--eq-line:initial;--eq-px: }
+}
 .eq-1jjc6f6{height:100%}
 .eq-1or4gpz{height:16px}
 .eq-1pirnqr{width:calc(100% + 12px)}
@@ -27,7 +29,8 @@
 .eq-5ew4ww{min-width:0}
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
-.eq-e3wn64{width:52px}
+.eq-e3wn64{width:52px;&&&{--eq-hugs:initial;--eq-line:initial;--eq-px: }
+}
 .eq-ewlixa{align-items:center}
 .eq-k9a14q{height:calc(100% + 12px)}
 .eq-kngwsg{pointer-events:none}

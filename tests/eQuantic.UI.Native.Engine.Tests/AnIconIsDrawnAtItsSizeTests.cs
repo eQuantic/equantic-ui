@@ -167,7 +167,7 @@ public class AnIconIsDrawnAtItsSizeTests
             (node.Tag == "svg" ? [node] : Array.Empty<HtmlNode>()).Concat(node.Children.SelectMany(Svgs));
 
         string Rule(HtmlNode node, string property) => node.Attributes["class"]!.Split(' ')
-            .Select(name => Regex.Match(css, $@"\.{name}\{{{property}:([^;}}]+)\}}"))
+            .Select(name => Regex.Match(css, $@"\.{name}\{{{property}:([^;}}]+)[;}}]"))
             .Single(match => match.Success).Groups[1].Value;
     }
 
