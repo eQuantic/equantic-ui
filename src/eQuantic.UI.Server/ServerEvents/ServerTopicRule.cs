@@ -7,28 +7,21 @@ namespace eQuantic.UI.Server;
 /// </summary>
 public sealed class ServerTopicRule
 {
-    private readonly List<string> _policies = [];
-    private readonly List<Func<ServerTopicContext, ValueTask<bool>>> _delegates = [];
-
-    internal ServerTopicRule(string template) => Template = template;
+    internal ServerTopicRule(string template)
+    {
+        Template = template;
+        Requirement = new AccessRequirement<ServerTopicContext>($"topic template '{template}'");
+    }
 
     /// <summary>The template, in ASP.NET Core's route syntax.</summary>
     public string Template { get; }
 
-    internal bool IsAnonymous { get; private set; }
-
-    internal bool RequiresAuthenticatedUser { get; private set; }
-
-    internal IReadOnlyList<string> Policies => _policies;
-
-    internal IReadOnlyList<Func<ServerTopicContext, ValueTask<bool>>> Delegates => _delegates;
-
-    internal bool DecidesSomething => IsAnonymous || RequiresAuthenticatedUser || _policies.Count > 0 || _delegates.Count > 0;
+    internal AccessRequirement<ServerTopicContext> Requirement { get; }
 
     /// <summary>Anyone may subscribe, signed in or not.</summary>
     public ServerTopicRule AllowAnonymous()
     {
-        IsAnonymous = true;
+        Requirement.AllowAnonymous();
         return this;
     }
 
@@ -41,12 +34,7 @@ public sealed class ServerTopicRule
     /// </summary>
     public ServerTopicRule RequireAuthorization(params string[] policies)
     {
-        if (policies.Length == 0) RequiresAuthenticatedUser = true;
-        foreach (var policy in policies)
-        {
-            ArgumentException.ThrowIfNullOrWhiteSpace(policy, nameof(policies));
-            _policies.Add(policy);
-        }
+        Requirement.RequireAuthorization(policies);
         return this;
     }
 
@@ -54,8 +42,7 @@ public sealed class ServerTopicRule
     /// <see cref="ServerTopicContext.HttpContext"/>.</summary>
     public ServerTopicRule Authorize(Func<ServerTopicContext, ValueTask<bool>> authorize)
     {
-        ArgumentNullException.ThrowIfNull(authorize);
-        _delegates.Add(authorize);
+        Requirement.Authorize(authorize);
         return this;
     }
 
@@ -64,7 +51,7 @@ public sealed class ServerTopicRule
     public ServerTopicRule Authorize(Func<ServerTopicContext, bool> authorize)
     {
         ArgumentNullException.ThrowIfNull(authorize);
-        _delegates.Add(context => ValueTask.FromResult(authorize(context)));
+        Requirement.Authorize(context => ValueTask.FromResult(authorize(context)));
         return this;
     }
 }
