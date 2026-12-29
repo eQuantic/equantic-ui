@@ -221,20 +221,21 @@ internal sealed class FrameRegions
     public Action<Action?>? SurfaceChanged { get; set; }
 
     /// <summary>
-    /// The nodes the listeners' hit test reads (#1562), from the first listener the walk meets. LAZY like the
-    /// context regions, and more: a frame with no listener never starts it.
+    /// The nodes the listeners' hit test reads (#1562), and a press looks for its control in (#2602), from the first
+    /// listener or control the walk meets. LAZY like the context regions, and more: a frame with neither never starts
+    /// it.
     /// </summary>
     public PointerTargets? Pointer => _pointerStarted ? _pointer : null;
 
-    /// <summary>Starts collecting the frame's pointer targets, at its first listener.</summary>
+    /// <summary>Starts collecting the frame's pointer targets, at its first listener or control.</summary>
     public PointerTargets StartPointer()
     {
         _pointerStarted = true;
         return _pointer ??= new PointerTargets();
     }
 
-    /// <summary>The collector, kept across a reuse; and whether THIS frame has met its first listener. A reused
-    /// collector is no started one: the walk records from a frame's first listener, never from its root (#2008).</summary>
+    /// <summary>The collector, kept across a reuse; and whether THIS frame has met its first listener or control. A
+    /// reused collector is no started one: the walk records from there, never from a frame's root (#2008).</summary>
     private PointerTargets? _pointer;
     private bool _pointerStarted;
 

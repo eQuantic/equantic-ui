@@ -44,6 +44,7 @@ export {
   Progress,
   LiveRegion,
   Group,
+  Control,
   MergeSemantics,
   ExcludeSemantics,
   Semantics,

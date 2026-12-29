@@ -32,8 +32,8 @@ internal sealed partial class EmitVisitor
     private static void QueueOffers(in EmitState s)
     {
         if (s.Node.Children.Count < 2) return;
-        s.Overlays.Add(new QueuedLayer(null, null, s.Press.InScrolledHeader, s.Press.CollapseFraction, s.Content,
-            Offers: new SurfaceOffers(s, s.Builder.Place, s.Input.KeepOfferPlace())));
+        s.Overlays.Add(new QueuedLayer(null, null, s.Press.InScrolledHeader, s.Press.CollapseFraction, StatesOfItsControl(s),
+            s.Content, Offers: new SurfaceOffers(s, s.Builder.Place, s.Input.KeepOfferPlace())));
     }
 
     /// <summary>
@@ -50,6 +50,8 @@ internal sealed partial class EmitVisitor
         var (sight, inHeader, collapse) = (press.Surface, press.InScrolledHeader, press.CollapseFraction);
         (press.Surface, press.InScrolledHeader, press.CollapseFraction) =
             (press.Window, queued.InScrolledHeader, queued.CollapseFraction);
+        var states = press.Scope;
+        press.Leave(queued.States);
         var since = input.PlaceInDocument;
         s.Builder.PushPlace(offers.Place);
         for (var i = 1; i < s.Node.Children.Count; i++)
@@ -61,6 +63,7 @@ internal sealed partial class EmitVisitor
         }
         s.Builder.Pop();
         (press.Surface, press.InScrolledHeader, press.CollapseFraction) = (sight, inHeader, collapse);
+        press.Leave(states);
         input.ReturnTo(offers.Document, since);
     }
 }
