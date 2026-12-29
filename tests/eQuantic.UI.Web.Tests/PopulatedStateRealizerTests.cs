@@ -163,7 +163,7 @@ public class PopulatedStateRealizerTests
         }
 
         Margin(new ContentStyle { Role = TypeRole.BodyL }).Should().Contain(TokenCss.ClipMargin(PhotonTheme.Instance.Type(TypeRole.BodyL)));
-        Margin(new ContentStyle { Type = new TypeStyle(16f, 18f, FontWeight.Regular) }).Should().Contain("0.0875em", "the line is tighter than the role's");
+        Margin(new ContentStyle { Type = new TypeStyle(16f, 18f, FontWeight.Regular, 0f) }).Should().Contain("0.0875em", "the line is tighter than the role's");
     }
 
     [Fact]
