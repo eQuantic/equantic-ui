@@ -1,0 +1,45 @@
+#nullable enable
+*REMOVED*eQuantic.UI.Primitives.IAppTheme.Elevation(int level) -> eQuantic.UI.Primitives.ShadowSpec
+*REMOVED*eQuantic.UI.Primitives.PhotonTheme.Elevation(int level) -> eQuantic.UI.Primitives.ShadowSpec
+*REMOVED*eQuantic.UI.Primitives.ShadowSpec.Deconstruct(out float OffsetY, out float Blur, out float Spread, out eQuantic.UI.Primitives.ColorToken Color) -> void
+*REMOVED*eQuantic.UI.Primitives.ShadowSpec.ShadowSpec(float OffsetY, float Blur, float Spread, eQuantic.UI.Primitives.ColorToken Color) -> void
+*REMOVED*eQuantic.UI.Primitives.BoxStyle.InsetHighlight.get -> eQuantic.UI.Primitives.ColorToken?
+*REMOVED*eQuantic.UI.Primitives.BoxStyle.InsetHighlight.init -> void
+*REMOVED*eQuantic.UI.Primitives.BoxStyle.Shadow.get -> eQuantic.UI.Primitives.ShadowSpec?
+*REMOVED*eQuantic.UI.Primitives.BoxStyle.Shadow.init -> void
+eQuantic.UI.Primitives.IAppTheme.Elevation(int level) -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.ShadowSpec>!
+eQuantic.UI.Primitives.PartDiff.Shadows.get -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.ThemeShadow>?
+eQuantic.UI.Primitives.PartDiff.Shadows.init -> void
+eQuantic.UI.Primitives.PartStyle.Shadows.get -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.ThemeShadow>?
+eQuantic.UI.Primitives.PartStyle.Shadows.init -> void
+eQuantic.UI.Primitives.PhotonTheme.Elevation(int level) -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.ShadowSpec>!
+eQuantic.UI.Primitives.ShadowSpec.Deconstruct(out float OffsetX, out float OffsetY, out float Blur, out float Spread, out eQuantic.UI.Primitives.ColorToken Color) -> void
+eQuantic.UI.Primitives.ShadowSpec.ShadowSpec(float OffsetX, float OffsetY, float Blur, float Spread, eQuantic.UI.Primitives.ColorToken Color) -> void
+eQuantic.UI.Primitives.ShadowSpec.OffsetX.get -> float
+eQuantic.UI.Primitives.ShadowSpec.OffsetX.init -> void
+eQuantic.UI.Primitives.ShadowSpec.Inner.get -> bool
+eQuantic.UI.Primitives.ShadowSpec.Inner.init -> void
+eQuantic.UI.Primitives.ThemeShadow.Color.get -> eQuantic.UI.Primitives.ThemeColor
+eQuantic.UI.Primitives.ThemeShadow.Color.init -> void
+eQuantic.UI.Primitives.ThemeShadow
+eQuantic.UI.Primitives.ThemeShadow.Deconstruct(out float OffsetX, out float OffsetY, out float Blur, out float Spread, out eQuantic.UI.Primitives.ThemeColor Color) -> void
+eQuantic.UI.Primitives.ThemeShadow.Equals(eQuantic.UI.Primitives.ThemeShadow other) -> bool
+eQuantic.UI.Primitives.ThemeShadow.ThemeShadow() -> void
+eQuantic.UI.Primitives.ThemeShadow.ThemeShadow(float OffsetX, float OffsetY, float Blur, float Spread, eQuantic.UI.Primitives.ThemeColor Color) -> void
+override eQuantic.UI.Primitives.ThemeShadow.GetHashCode() -> int
+static eQuantic.UI.Primitives.ThemeShadow.operator !=(eQuantic.UI.Primitives.ThemeShadow left, eQuantic.UI.Primitives.ThemeShadow right) -> bool
+static eQuantic.UI.Primitives.ThemeShadow.operator ==(eQuantic.UI.Primitives.ThemeShadow left, eQuantic.UI.Primitives.ThemeShadow right) -> bool
+~override eQuantic.UI.Primitives.ThemeShadow.Equals(object obj) -> bool
+~override eQuantic.UI.Primitives.ThemeShadow.ToString() -> string
+eQuantic.UI.Primitives.ThemeShadow.OffsetX.get -> float
+eQuantic.UI.Primitives.ThemeShadow.OffsetX.init -> void
+eQuantic.UI.Primitives.ThemeShadow.OffsetY.get -> float
+eQuantic.UI.Primitives.ThemeShadow.OffsetY.init -> void
+eQuantic.UI.Primitives.ThemeShadow.Blur.get -> float
+eQuantic.UI.Primitives.ThemeShadow.Blur.init -> void
+eQuantic.UI.Primitives.ThemeShadow.Spread.get -> float
+eQuantic.UI.Primitives.ThemeShadow.Spread.init -> void
+eQuantic.UI.Primitives.ThemeShadow.Inner.get -> bool
+eQuantic.UI.Primitives.ThemeShadow.Inner.init -> void
+static eQuantic.UI.Primitives.ThemeShadow.implicit operator eQuantic.UI.Primitives.ThemeShadow(eQuantic.UI.Primitives.ShadowSpec shadow) -> eQuantic.UI.Primitives.ThemeShadow
+eQuantic.UI.Primitives.ThemeShadow.Resolve(eQuantic.UI.Primitives.IAppTheme! theme, eQuantic.UI.Primitives.Variant variant = eQuantic.UI.Primitives.Variant.Primary) -> eQuantic.UI.Primitives.ShadowSpec?

@@ -16,9 +16,11 @@ import { ScrollReveal$headerTop } from '../shared/components/ScrollReveal$header
 import { ScrollReveal$untilPinned } from '../shared/components/ScrollReveal$untilPinned';
 import { KEY_MARKER, wordOf } from '../shared/key-marks';
 import { PINNED_MARKER } from '../shared/markers';
+import type { AdoptedScrollElement } from '../shared/scroll-viewports';
 import { reducedMotion } from '../utils/reduced-motion';
 import { scaleOf } from './box-edges';
-import { glide, type GlidingView } from './glide';
+import { glide } from './glide';
+import { noteScrolled } from './kept-scroll';
 import type { ModelledView, ScrollSurface } from './modelled-view';
 
 /** The edges of a box, in the window's coordinates. */
@@ -56,7 +58,10 @@ export function bringIntoView(requests: readonly RevealRequest[]): void {
   for (const [element, { surface, left, top, animated }] of places) {
     const moves = left !== surface.scrollLeft || top !== surface.scrollTop;
     const glides = moves && animated && !reducedMotion();
-    const view = element as GlidingView;
+    const view = element as AdoptedScrollElement;
+    view.__eqScroll?.shows();
+    // No reorder moves the page, and a view is known to be scrolled before its event says so, a frame later.
+    if (element !== document.scrollingElement) noteScrolled(element);
     // Only a scroll view is moved by what changes its size inside it.
     if (glides && view.hasAttribute('data-eq-scroll')) {
       glide(view, { left, top });

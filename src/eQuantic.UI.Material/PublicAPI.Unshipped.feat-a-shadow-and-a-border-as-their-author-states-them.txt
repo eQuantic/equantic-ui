@@ -1,0 +1,3 @@
+#nullable enable
+*REMOVED*eQuantic.UI.Material.MaterialTheme.Elevation(int level) -> eQuantic.UI.Primitives.ShadowSpec
+eQuantic.UI.Material.MaterialTheme.Elevation(int level) -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.ShadowSpec>!

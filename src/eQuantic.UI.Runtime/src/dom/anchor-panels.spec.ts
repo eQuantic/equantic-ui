@@ -3,6 +3,10 @@ import { PanelPlacement$across } from '../shared/components/PanelPlacement$acros
 import { commitAnchoredPanels, hangCopied, placePanel, placePanelsIn } from './anchor-panels';
 import { RING, installFocusRing, resetFocusRing } from './focus-ring';
 import { keepOnTop } from './top-layer';
+import { commitScrollViewports, declareScrollViewport } from '../shared/scroll-viewports';
+import { registerSurface } from '../shared/surfaces';
+import { positionsOf } from '../shared/test-positions';
+import { Text } from '../shared/vocabulary';
 
 /** What a case says of a panel: its anchor, where its placement hangs it, and its box. */
 interface Hung {
@@ -554,6 +558,32 @@ describe('when a panel is placed', () => {
     still.anchorAt(120);
     placePanelsIn(moved.host);
     expect([spanOf(moved.panel)[0], spanOf(still.panel)[0]]).toEqual([164, 144]);
+  });
+
+  it('again as the scroll view it is in reaches where it was asked to open', async () => {
+    let drawn = false;
+    registerSurface('camera', { settle: () => undefined, owes: () => !drawn });
+    const { panel, host, anchorAt } = hang({ anchor: { top: 200, height: 40 } });
+    const view = document.createElement('div');
+    let top = 0;
+    Object.defineProperty(view, 'clientHeight', { get: () => 600 });
+    Object.defineProperty(view, 'scrollTop', {
+      get: () => top,
+      set: (to: number) => {
+        top = drawn ? to : 0;
+        anchorAt(200 - top);
+      },
+    });
+    document.body.append(view);
+    view.append(host);
+    view.setAttribute('data-eq-scroll', declareScrollViewport(positionsOf(new Text('a view', 'bodyM'))[0], { horizontal: false, offset: 100 }));
+    commitScrollViewports();
+    commitAnchoredPanels();
+    expect([top, spanOf(panel)[0]], 'what it holds is not there yet').toEqual([0, 244]);
+
+    drawn = true;
+    await Promise.resolve();
+    expect([top, spanOf(panel)[0]]).toEqual([100, 144]);
   });
 
   it('when the window changes height', () => {

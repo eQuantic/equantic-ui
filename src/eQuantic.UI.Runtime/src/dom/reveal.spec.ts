@@ -8,7 +8,12 @@ import { RevealRequest } from '../shared/components/RevealRequest';
 import type { ScrollAlignmentValue } from '../shared/enums.generated';
 import { KEY_MARKER, wordOf } from '../shared/key-marks';
 import { forgetReducedMotion, settleReducedMotion } from '../utils/reduced-motion';
+import { commitScrollViewports, declareScrollViewport } from '../shared/scroll-viewports';
+import { registerSurface } from '../shared/surfaces';
+import { positionsOf } from '../shared/test-positions';
+import { Text } from '../shared/vocabulary';
 import type { GlidingView } from './glide';
+import { giveScrollsBack, keepScrolls, noteMoved } from './kept-scroll';
 import { bringIntoView } from './reveal';
 
 interface Laid {
@@ -421,6 +426,53 @@ describe('two nodes asked for in one turn', () => {
     lay(document.body, { box: [0, 1100, 1000, 100], key: second });
     bringIntoView([request(first, 'start'), request(second, 'nearest', 'nearest', false)]);
     expect(went.map(({ to }) => [to.top, to.behavior])).toEqual([[900, 'smooth']]);
+  });
+});
+
+describe('a scroll view a node is shown in', () => {
+  /** A panel scrolled to where a position of the page declares it, with a row at 900 that an ask shows at 800. */
+  function panel(row: GlobalKey): HTMLElement {
+    const view = lay(document.body, {
+      style: SCROLLS_DOWN,
+      box: [0, 100, 1000, 300],
+      content: [1000, 3000],
+    });
+    lay(view, { box: [0, 900, 1000, 50], key: row });
+    view.scrollTo = (to?: ScrollToOptions | number) => void (view.scrollTop = (to as ScrollToOptions).top!);
+    return view;
+  }
+
+  it('does not go on to where it was still to open, which would take the node away', async () => {
+    let drawn = false;
+    registerSurface('camera', { settle: () => undefined, owes: () => !drawn });
+    const row = new GlobalKey();
+    const view = panel(row);
+    let [top, end] = [0, 1000];
+    Object.defineProperty(view, 'scrollTop', { get: () => top, set: (to: number) => (top = Math.min(to, end)) });
+    const [position] = positionsOf(new Text('a view', 'bodyM'));
+    view.setAttribute('data-eq-scroll', declareScrollViewport(position, { horizontal: false, offset: 2000 }));
+    commitScrollViewports();
+    expect(top, 'as far as it goes for now').toBe(1000);
+
+    top = 0;
+    ask(row, 'start', 'nearest', false);
+    drawn = true;
+    end = 2700;
+    commitScrollViewports();
+    await Promise.resolve();
+    expect(top).toBe(800);
+  });
+
+  it('is given its place back by a reorder in the same turn, before its scroll event came', () => {
+    const row = new GlobalKey();
+    const view = panel(row);
+    ask(row, 'start', 'nearest', false);
+    keepScrolls();
+    // The browser forgets what it moves.
+    view.scrollTop = 0;
+    noteMoved();
+    giveScrollsBack();
+    expect(view.scrollTop).toBe(800);
   });
 });
 

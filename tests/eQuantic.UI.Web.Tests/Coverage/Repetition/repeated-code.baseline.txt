@@ -59,9 +59,8 @@ src/eQuantic.UI.Components/Pagination.cs  src/eQuantic.UI.Components/Pagination.
 src/eQuantic.UI.Components/Pagination.cs  src/eQuantic.UI.Components/Stepper.cs  4  not looked at yet
 src/eQuantic.UI.Components/Pagination.cs  src/eQuantic.UI.Components/SwipeableRow.cs  2  not looked at yet
 src/eQuantic.UI.Components/Popover.cs  src/eQuantic.UI.Components/Tooltip.cs  1  not looked at yet
-src/eQuantic.UI.Components/SegmentedControl.cs  src/eQuantic.UI.Components/Stepper.cs  1  not looked at yet
 src/eQuantic.UI.Components/Select.cs  src/eQuantic.UI.Components/TextInput.cs  3  not looked at yet
-src/eQuantic.UI.Components/Select.cs  src/eQuantic.UI.Components/TimePicker.cs  21  not looked at yet
+src/eQuantic.UI.Components/Select.cs  src/eQuantic.UI.Components/TimePicker.cs  19  not looked at yet
 src/eQuantic.UI.Components/Slider.cs  src/eQuantic.UI.Components/Switch.cs  1  not looked at yet
 src/eQuantic.UI.Components/SparseTableSpans.cs  src/eQuantic.UI.Sheet/Document/SheetSpans.cs  12  not looked at yet
 src/eQuantic.UI.Components/Stepper.cs  src/eQuantic.UI.Components/SwipeableRow.cs  1  not looked at yet
@@ -83,8 +82,6 @@ src/eQuantic.UI.Runtime/src/shared/devices/location.ts  src/eQuantic.UI.Runtime/
 src/eQuantic.UI.Runtime/src/shared/devices/network-status.ts  src/eQuantic.UI.Runtime/src/shared/devices/server-events.ts  2  not looked at yet
 src/eQuantic.UI.Runtime/src/shared/element-frame.ts  src/eQuantic.UI.Runtime/src/shared/element-frame.ts  1  not looked at yet
 src/eQuantic.UI.Runtime/src/shared/frame-channels.ts  src/eQuantic.UI.Runtime/src/shared/in-view.ts  1  not looked at yet
-src/eQuantic.UI.Runtime/src/shared/frame-channels.ts  src/eQuantic.UI.Runtime/src/shared/scroll-viewports.ts  1  not looked at yet
-src/eQuantic.UI.Runtime/src/shared/in-view.ts  src/eQuantic.UI.Runtime/src/shared/scroll-viewports.ts  2  not looked at yet
 src/eQuantic.UI.Runtime/src/shared/lowering/code-surface.ts  src/eQuantic.UI.Runtime/src/shared/lowering/text.ts  1  not looked at yet
 src/eQuantic.UI.Runtime/src/shared/lowering/containers.ts  src/eQuantic.UI.Runtime/src/shared/lowering/containers.ts  3  not looked at yet
 src/eQuantic.UI.Runtime/src/shared/lowering/interaction.ts  src/eQuantic.UI.Runtime/src/shared/lowering/interaction.ts  9  not looked at yet

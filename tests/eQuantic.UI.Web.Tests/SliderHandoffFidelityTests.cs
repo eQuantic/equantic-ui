@@ -50,13 +50,13 @@ public class SliderHandoffFidelityTests
     {
         var theme = Context.Theme;
         var thumb = Boxes(new Slider(0.5f, _ => { }))
-            .Single(style => style.Elevation == 2 && style.BorderWidth > 0);
+            .Single(style => style.Elevation == 2 && !style.Border.IsNone);
 
         thumb.Width.Value.Should().Be(24, "spec C7: the thumb is 24dp, and it is the finger's target");
         thumb.Height.Value.Should().Be(24);
-        thumb.BorderWidth.Should().Be(1, "spec C7: a hairline ring, not a 2dp one");
+        thumb.Border.Start.Width.Should().Be(1, "spec C7: a hairline ring, not a 2dp one");
         thumb.Background.Should().Be(Brush.Solid(theme.Surface), "the knob is the surface colour, whichever mode is on");
-        thumb.BorderColor.Should().Be(theme.Border,
+        thumb.Border.Start.Color.Should().Be(theme.Border,
             "the hairline is the ELEVATION contract's, not a tint — IAppTheme.Elevation says dark E1-E2 "
             + "require a 1dp border, and the variant already reads as the filled half of the track");
         thumb.Elevation.Should().Be(2, "spec C7: E2");
@@ -98,8 +98,8 @@ public class SliderHandoffFidelityTests
         bars[1].Background.Should().Be(Brush.Solid(theme.SurfaceSubtle));
 
         Boxes(new Slider(0.5f, _ => { }) { Variant = Variant.Destructive })
-            .Single(style => style.Elevation == 2 && style.BorderWidth > 0)
-            .BorderColor.Should().Be(theme.Border, "nor does the knob's hairline");
+            .Single(style => style.Elevation == 2 && !style.Border.IsNone)
+            .Border.Start.Color.Should().Be(theme.Border, "nor does the knob's hairline");
     }
 
     /// <summary>

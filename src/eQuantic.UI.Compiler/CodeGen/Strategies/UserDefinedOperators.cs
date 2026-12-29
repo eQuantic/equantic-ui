@@ -10,9 +10,10 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies;
 /// SOURCE, whose twin the emitter writes, and for a VOCABULARY type's operators and conversion, whose twin the
 /// runtime carries (<c>Space.opMultiply</c>, <c>IconGlyph.fromIcons</c>). A vocabulary conversion whose hand-written twins take
 /// the operand as it is says so with <c>[ConversionPassesThrough]</c> (<c>SizeValue</c> from a number),
-/// and passes it through only where the value lands in one of them; a type from outside the SDK
-/// (<c>Index</c>) keeps the native translation. These helpers answer null for both, and the caller
-/// hands the value through.
+/// and passes it through only where the value lands in one of them. A compiled type from outside the SDK keeps the native
+/// translation where the browser's answer is .NET's (a <c>Guid</c>'s <c>==</c>, an int that becomes an <c>Index</c>), which
+/// <see cref="TranslatedOperators"/> lists by signature. These helpers answer null for both, and the caller hands the value
+/// through. Any other operator of such a type is refused (#3257).
 /// <para>
 /// Every call of a user-defined operator or conversion is written here, so here is where the host-only
 /// fence is asked of it, at the expression being converted (<see cref="ConversionContext.Converting"/>):
@@ -113,6 +114,7 @@ public static class UserDefinedOperators
         IOperation? at = null)
     {
         if (Refused(method, context)) return Nothing;
+        if (TranslatedOperators.ReadOfANode(method, operand, context) is { } read) return read;
         if (!ConversionCrosses(method, at) || method.Parameters.Length != 1) return null;
         // ONE function names a conversion, and the emitter calls the same one — they used to
         // compute it apart, and a qualified declaration made them disagree in silence.
@@ -203,9 +205,10 @@ public static class UserDefinedOperators
         return operands => JsExpr.Call(member, operands);
     }
 
-    /// <summary>Whether the fence refuses the operator where it is applied, telling it there.</summary>
+    /// <summary>Whether the operator is refused where it is applied, telling it there: one that stays on the server, or one of a
+    /// compiled type's nothing translates.</summary>
     private static bool Refused(IMethodSymbol method, ConversionContext context) =>
-        context.Converting is { } at && method.ReportIfHostOnly(at, context);
+        context.Converting is { } at && (method.ReportIfHostOnly(at, context) || TranslatedOperators.ReportIfUntranslated(method, at, context));
 
     /// <summary>What a refused operator is written as: nothing more, the build having failed.</summary>
     private static JsExpr Nothing => JsExpr.Callish("undefined");
