@@ -1,0 +1,817 @@
+{
+"suites": [
+[
+"Compiler",
+"FullyQualifiedName~MemberNobodyNames|FullyQualifiedName~ServerOnlyEquality|FullyQualifiedName~ServerOnlyOrder|FullyQualifiedName~WhatStaysOnTheServerWithItsType|FullyQualifiedName~AServerOnlyOverrideTests|FullyQualifiedName~ACallThroughAContractAServerOnlyMethodFulfils|FullyQualifiedName~ClientCodeThatUsesWhatATypeTook|FullyQualifiedName~HostOnlyInASignature"
+],
+[
+"Conformance",
+"FullyQualifiedName~MembersNobodyNames|FullyQualifiedName~OrderingConformance"
+]
+],
+"without": [
+"src/eQuantic.UI.Compiler/CodeGen/CSharpToJsConverter.cs",
+"src/eQuantic.UI.Compiler/CodeGen/Extensions/HostOnlySymbolExtensions.cs",
+"src/eQuantic.UI.Compiler/CodeGen/Extensions/ServerOnlyContracts.cs",
+"src/eQuantic.UI.Compiler/CodeGen/Extensions/TypeSymbolExtensions.cs",
+"src/eQuantic.UI.Compiler/CodeGen/IterableTwin.cs",
+"src/eQuantic.UI.Compiler/CodeGen/PatternConverter.cs",
+"src/eQuantic.UI.Compiler/CodeGen/SequenceOfDotNet.cs",
+"src/eQuantic.UI.Compiler/CodeGen/Strategies/Linq/MinMaxStrategy.cs",
+"src/eQuantic.UI.Compiler/CodeGen/Strategies/Linq/QueryExpressionStrategy.cs",
+"src/eQuantic.UI.Compiler/CodeGen/Strategies/SortOrders.cs",
+"src/eQuantic.UI.Compiler/CodeGen/Strategies/Types/ArgumentGuardStrategy.cs",
+"src/eQuantic.UI.Compiler/CodeGen/Strategies/ValueOrdering.cs",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedCalls.cs",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedEquality.cs",
+"src/eQuantic.UI.Compiler/Services/SemanticHelper.cs"
+],
+"versions": [
+[
+"no question at all",
+"src/eQuantic.UI.Compiler/CodeGen/CSharpToJsConverter.cs",
+"UnnamedCalls.Fence(expression, _context);",
+""
+],
+[
+"a named call unasked",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedCalls.cs",
+"case IInvocationOperation call:\n                Call(call, expression, context);",
+"case IInvocationOperation call:\n                Hands(call.TargetMethod, call.Arguments, expression, context);"
+],
+[
+"a construction unasked",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedCalls.cs",
+"Hands(constructor, creation.Arguments, expression, context);",
+""
+],
+[
+"a collection expression unasked",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedCalls.cs",
+"if (!Runs(constructed, expression, null, context)) Orders(constructed, [], expression, context);",
+""
+],
+[
+"every == is a record's",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedCalls.cs",
+"when IsOfARecord(equality) && !IsNull(two.LeftOperand)",
+"when !IsNull(two.LeftOperand)"
+],
+[
+"== with null asked",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedCalls.cs",
+" && !IsNull(two.LeftOperand) && !IsNull(two.RightOperand):",
+":"
+],
+[
+"a tuple unasked",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedCalls.cs",
+"                Compares(two.LeftOperand, two.LeftOperand.Type, two.RightOperand, two.RightOperand.Type, expression, context);\n",
+""
+],
+[
+"an await unasked",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedCalls.cs",
+"if (!Runs(awaiter, expression, awaited.Operation.Type, context)\n",
+"if (true\n"
+],
+[
+"no result asked",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedCalls.cs",
+"info.GetResultMethod is { } result && Runs(",
+"info.GetResultMethod is { } result && !Runs("
+],
+[
+"no continuation asked",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedCalls.cs",
+"                    Runs(resumed, expression, awaiter.ReturnType, context);",
+"                    { }"
+],
+[
+"a range unasked",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedCalls.cs",
+"Runs(taken.IndexerSymbol, expression, taken.Instance.Type, context);",
+""
+],
+[
+"a handler unasked",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedCalls.cs",
+"                Writes(text, expression, context);\n",
+""
+],
+[
+"an initializer unasked",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedCalls.cs",
+"                    Runs(added.TargetMethod, added.Syntax, creation.Type, context);",
+"                    ;"
+],
+[
+"a query unasked",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedCalls.cs",
+"                Queries(query.Operation, context);\n",
+""
+],
+[
+"a body of the app asked twice",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedCalls.cs",
+"if (called.Locations.Any(location => location.IsInSource)) return;",
+""
+],
+[
+"a sequence unasked",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedCalls.cs",
+"if (IsSequence(declared)) Walks(Given(argument.Value), context);",
+"if (IsSequence(declared)) { }"
+],
+[
+"a function's sequence unasked",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedCalls.cs",
+"                else if (IsSequence((declared as INamedTypeSymbol)?.DelegateInvokeMethod?.ReturnType)) WalksWhatItAnswers(Given(argument.Value), context);\n",
+""
+],
+[
+"a sequence of .NET's asked",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedCalls.cs",
+"!SequenceOfDotNet.Is(sequence) && ",
+""
+],
+[
+"the comparer ignored",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedCalls.cs",
+"Runs(compare, comparer.Syntax, comparer.Type, context);",
+""
+],
+[
+"ordered by a comparer asks the value",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedCalls.cs",
+"                Runs(compare, comparer.Syntax, comparer.Type, context);\n            return;",
+"                Runs(compare, comparer.Syntax, comparer.Type, context);"
+],
+[
+"the generic order alone",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedCalls.cs",
+"                ?? ContractOf(value, \"System.IComparable\", nameof(IComparable.CompareTo), context);",
+";"
+],
+[
+"the generic order of any type",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedCalls.cs",
+"\"System.IComparable`1\", nameof(IComparable.CompareTo), context, over: value)",
+"\"System.IComparable`1\", nameof(IComparable.CompareTo), context, over: null)"
+],
+[
+"an heir is not asked",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedCalls.cs",
+"?.GetMembers(member).FirstOrDefault()\n                : null);",
+"?.GetMembers(\"\").FirstOrDefault()\n                : null);"
+],
+[
+"told again",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedCalls.cs",
+"Told(at, context) || member",
+"member"
+],
+[
+"a written indexer unasked",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedCalls.cs",
+"                Finds(place.Property, place.Arguments, place.Syntax, context);\n",
+""
+],
+[
+"an indexer read unasked",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedCalls.cs",
+"                Finds(read.Property, read.Arguments, expression, context);\n",
+""
+],
+[
+"no tuple of indexers",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedCalls.cs",
+"foreach (var part in parts.Elements) Places(part, context);",
+";"
+],
+[
+"a walk told again",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedCalls.cs",
+" && !context.RefusedWithin(context.SemanticHelper.Original(sequence.Syntax)))",
+")"
+],
+[
+"no value typed object is asked",
+"src/eQuantic.UI.Compiler/CodeGen/Extensions/ServerOnlyContracts.cs",
+"(said.Count > 0 || !fulfilment.WhereSaid) && ",
+"said.Count > 0 && "
+],
+[
+"any said type will do",
+"src/eQuantic.UI.Compiler/CodeGen/Extensions/ServerOnlyContracts.cs",
+"said.All(type => CanHold",
+"said.Any(type => CanHold"
+],
+[
+"the walk with no type unasked",
+"src/eQuantic.UI.Compiler/CodeGen/Extensions/ServerOnlyContracts.cs",
+"(IterableTwin.GenericAnswer(type, member) ?? type.FindImplementationForInterfaceMember(member))",
+"type.FindImplementationForInterfaceMember(member)"
+],
+[
+"a type parameter says nothing",
+"src/eQuantic.UI.Compiler/CodeGen/Extensions/TypeSymbolExtensions.cs",
+"foreach (var constraint in parameter.ConstraintTypes) Say(constraint);",
+";"
+],
+[
+"a sequence of the app's type is .NET's",
+"src/eQuantic.UI.Compiler/CodeGen/SequenceOfDotNet.cs",
+" && !IsInSource(own)",
+""
+],
+[
+"any method's sequence is .NET's",
+"src/eQuantic.UI.Compiler/CodeGen/SequenceOfDotNet.cs",
+"if (IsInSource(method)) return method is { IsIterator: true, IsVirtual: false, IsOverride: false };",
+"if (IsInSource(method)) return true;"
+],
+[
+"no iterator is .NET's",
+"src/eQuantic.UI.Compiler/CodeGen/SequenceOfDotNet.cs",
+"return method is { IsIterator: true, IsVirtual: false, IsOverride: false };",
+"return false;"
+],
+[
+"AsEnumerable makes one",
+"src/eQuantic.UI.Compiler/CodeGen/SequenceOfDotNet.cs",
+"return UnnamedCalls.HandsItsSourceOn(method)\n",
+"return false && UnnamedCalls.HandsItsSourceOn(method)\n"
+],
+[
+"one of the two sequences is enough",
+"src/eQuantic.UI.Compiler/CodeGen/SequenceOfDotNet.cs",
+"Is(either.WhenTrue) && Is(otherwise)",
+"(Is(either.WhenTrue) || Is(otherwise))"
+],
+[
+"no collection expression is .NET's",
+"src/eQuantic.UI.Compiler/CodeGen/SequenceOfDotNet.cs",
+"                ICollectionExpressionOperation { Type.TypeKind: TypeKind.Interface } => true,\n",
+""
+],
+[
+"no cast is followed",
+"src/eQuantic.UI.Compiler/CodeGen/SequenceOfDotNet.cs",
+"                IConversionOperation { OperatorMethod: null } cast => Is(cast.Operand),\n",
+""
+],
+[
+"no property is .NET's",
+"src/eQuantic.UI.Compiler/CodeGen/SequenceOfDotNet.cs",
+"!IsInSource(property) && property",
+"false && property"
+],
+[
+"OrderBy alone",
+"src/eQuantic.UI.Compiler/CodeGen/Strategies/ValueOrdering.cs",
+"\"OrderBy\"",
+"\"OrderByNothing\""
+],
+[
+"no list pattern",
+"src/eQuantic.UI.Compiler/CodeGen/PatternConverter.cs",
+"if (sliceIndex >= 0) UnnamedCalls.Fence(",
+"if (sliceIndex > 99) UnnamedCalls.Fence("
+],
+[
+"a discarded slice asked",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedCalls.cs",
+"slice.Pattern is not (null or DiscardPatternSyntax or VarPatternSyntax { Designation: DiscardDesignationSyntax })",
+"slice.Pattern is not null"
+],
+[
+"any parameter is walked",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedCalls.cs",
+"if (IsSequence(declared)) Walks",
+"if (declared is not null) Walks"
+],
+[
+"a hole unasked",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedCalls.cs",
+"            Formats(Given(value).Type, at, context);\n",
+"            _ = at;\n"
+],
+[
+"a format unasked",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedCalls.cs",
+"Formats(value.Type, value.Syntax, context);",
+"_ = value;"
+],
+[
+"a null in a tuple asked",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedCalls.cs",
+"        if (left is not null && IsNull(left) || right is not null && IsNull(right)) return false;\n",
+""
+],
+[
+"the null of the right alone",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedCalls.cs",
+"if (left is not null && IsNull(left) || right is not null && IsNull(right)) return false;",
+"if (right is not null && IsNull(right)) return false;"
+],
+[
+"the null of the left alone",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedCalls.cs",
+"if (left is not null && IsNull(left) || right is not null && IsNull(right)) return false;",
+"if (left is not null && IsNull(left)) return false;"
+],
+[
+"every pair told",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedCalls.cs",
+"return parts.Zip(others).Any(pair => Compares(pair.First.Value, pair.First.Type, pair.Second.Value, pair.Second.Type, at, context));",
+"return parts.Zip(others).Count(pair => Compares(pair.First.Value, pair.First.Type, pair.Second.Value, pair.Second.Type, at, context)) > 0;"
+],
+[
+"a method group of Equals unasked",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedCalls.cs",
+"                Equals(equality, held, expression, context);\n",
+""
+],
+[
+"an array is no list of values",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedCalls.cs",
+"                IArrayCreationOperation { Initializer: { } given } => given.ElementValues,\n",
+""
+],
+[
+"a collection expression is no list of values",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedCalls.cs",
+"                ICollectionExpressionOperation spread => spread.Elements,\n",
+""
+],
+[
+"the default is no null",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedCalls.cs",
+"        IDefaultValueOperation { Type: { } type } => type.IsReferenceType || type.IsNullableValue(),\n",
+""
+],
+[
+"each constraint alone",
+"src/eQuantic.UI.Compiler/CodeGen/IterableTwin.cs",
+"sequence is ITypeParameterSymbol ? sequence : said",
+"said"
+],
+[
+"a clause told at its call",
+"src/eQuantic.UI.Compiler/CodeGen/IterableTwin.cs",
+"        if (QueryExpressionStrategy.IsAClause(at)) return;\n",
+""
+],
+[
+"one type of a constraint",
+"src/eQuantic.UI.Compiler/CodeGen/Extensions/HostOnlySymbolExtensions.cs",
+"through.TypesItSays().FirstOrDefault(said => said.Locations.Any(location => location.IsInSource) && !said.IsKeptOut())",
+"through is INamedTypeSymbol said && said.Locations.Any(location => location.IsInSource) && !said.IsKeptOut() ? said : null"
+],
+[
+"any query is .NET's",
+"src/eQuantic.UI.Compiler/CodeGen/SequenceOfDotNet.cs",
+"ITranslatedQueryOperation query => Is(query.Operation)",
+"ITranslatedQueryOperation => true"
+],
+[
+"no query is .NET's",
+"src/eQuantic.UI.Compiler/CodeGen/SequenceOfDotNet.cs",
+"                ITranslatedQueryOperation query => Is(query.Operation),\n",
+""
+],
+[
+"an action's answer is the app's",
+"src/eQuantic.UI.Compiler/CodeGen/SequenceOfDotNet.cs",
+"=> ServerActionMark.IsOn(action),",
+"=> action is null,"
+],
+[
+"any awaited answer is .NET's",
+"src/eQuantic.UI.Compiler/CodeGen/SequenceOfDotNet.cs",
+"=> ServerActionMark.IsOn(action),",
+"=> action is not null,"
+],
+[
+"an override by its own type alone",
+"src/eQuantic.UI.Compiler/CodeGen/Extensions/ServerOnlyContracts.cs",
+"for (var at = type; at is not null; at = at.BaseType)\n                foreach (var method in overriding",
+"for (var at = type; at is not null; at = null)\n                foreach (var method in overriding"
+],
+[
+"an override another replaces",
+"src/eQuantic.UI.Compiler/CodeGen/Extensions/ServerOnlyContracts.cs",
+".Where(method => SymbolEqualityComparer.Default.Equals(ServerContract.RunOn(type, method), method))",
+""
+],
+[
+"== unasked",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedCalls.cs",
+"                UnnamedEquality.Refuses(two.LeftOperand.Type, equatable: true, expression, context);",
+"                _ = equality;"
+],
+[
+"== asks Equals(object)",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedCalls.cs",
+"UnnamedEquality.Refuses(two.LeftOperand.Type, equatable: true, expression, context);",
+"UnnamedEquality.Refuses(two.LeftOperand.Type, equatable: false, expression, context, ofAnyValue: true);"
+],
+[
+"object.Equals unasked",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedCalls.cs",
+"                UnnamedEquality.Refuses(Given(call.Arguments[0].Value).Type, equatable: false, at, context, ofAnyValue: true);",
+"                _ = at;"
+],
+[
+"object.Equals of a null asked",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedCalls.cs",
+"if (!call.Arguments.Any(argument => IsNull(argument.Value)))",
+"if (call.Arguments.Length > 0)"
+],
+[
+"object.Equals by its declared type",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedCalls.cs",
+"UnnamedEquality.Refuses(Given(call.Arguments[0].Value).Type, equatable: false",
+"UnnamedEquality.Refuses(call.Arguments[0].Value.Type, equatable: false"
+],
+[
+"object.Equals of one it says alone",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedCalls.cs",
+"equatable: false, at, context, ofAnyValue: true)",
+"equatable: false, at, context)"
+],
+[
+"a look-up unasked",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedCalls.cs",
+"        if (UnnamedEquality.ComparedBy(called) is { } found) UnnamedEquality.Refuses(found, equatable: true, at, context);\n",
+""
+],
+[
+"a look-up asks Equals(object)",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedCalls.cs",
+"is { } found) UnnamedEquality.Refuses(found, equatable: true, at, context);",
+"is { } found) UnnamedEquality.Refuses(found, equatable: false, at, context);"
+],
+[
+"any == of a tuple's element",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedCalls.cs",
+"EqualityOf(leftType, rightType, at, context) is { } equality && IsOfARecord(equality)",
+"EqualityOf(leftType, rightType, at, context) is { } equality"
+],
+[
+"a tuple's element by its type's own",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedCalls.cs",
+"            && UnnamedEquality.Refuses(equality.ContainingType, equatable: true, at, context);",
+"            && UnnamedEquality.Refuses(leftType, equatable: true, at, context);"
+],
+[
+"a tuple with a null has no elements",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedCalls.cs",
+"value is not null && Given(value) is ITupleOperation written ? written.Elements.Select(element => ((IOperation?)element, element.Type)).ToList()\n        : type",
+"type"
+],
+[
+"a called Equals unasked",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedCalls.cs",
+"        if (call.Instance is { } held) Equals(called, held, at, context);\n",
+""
+],
+[
+"base.Equals by the type itself",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedCalls.cs",
+"held is IInstanceReferenceOperation { Syntax: BaseExpressionSyntax } ? equality.ContainingType : held.Type",
+"held.Type"
+],
+[
+"an Equals told again",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedCalls.cs",
+"said.IsRecord) && !Told(at, context))",
+"said.IsRecord))"
+],
+[
+"an Equals of any type is asked",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedCalls.cs",
+" && held.Type.TypesItSays().Any(said => said.IsRecord) && !Told",
+" && !Told"
+],
+[
+"a tuple compared unasked",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedEquality.cs",
+"            INamedTypeSymbol { IsTupleType: true } tuple => tuple.TupleElements.Any(element => Refuses(element.Type, equatable: true, at, context, ofAnyValue)),\n",
+""
+],
+[
+"the last element of a tuple alone",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedEquality.cs",
+"tuple.TupleElements.Any(element =>",
+"tuple.TupleElements.Skip(tuple.TupleElements.Length - 1).Any(element =>"
+],
+[
+"every element of a tuple told",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedEquality.cs",
+"tuple.TupleElements.Any(element => Refuses(element.Type, equatable: true, at, context, ofAnyValue))",
+"tuple.TupleElements.Count(element => Refuses(element.Type, equatable: true, at, context, ofAnyValue)) > 0"
+],
+[
+"a tuple's element asks Equals(object)",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedEquality.cs",
+"Any(element => Refuses(element.Type, equatable: true",
+"Any(element => Refuses(element.Type, equatable"
+],
+[
+"an object of a tuple unasked",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedEquality.cs",
+"equatable: true, at, context, ofAnyValue)),",
+"equatable: true, at, context)),"
+],
+[
+"a nullable is no record",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedEquality.cs",
+"compared.UnwrapNullable() ?? compared;",
+"compared;"
+],
+[
+"an array asked",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedEquality.cs",
+"null or IArrayTypeSymbol => false",
+"null => false"
+],
+[
+"object may be any",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedEquality.cs",
+"(ofAnyValue || value.TypesItSays().Count > 0)",
+"value is not null"
+],
+[
+"nothing said, nothing asked",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedEquality.cs",
+"(ofAnyValue || value.TypesItSays().Count > 0)",
+"value.TypesItSays().Count > 0"
+],
+[
+"a base's own Equals unasked",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedEquality.cs",
+"at = at.BaseType is { IsRecord: true } over ? over : null)",
+"at = null)"
+],
+[
+"a struct's typed Equals unasked",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedEquality.cs",
+"(equatable || named.IsRecord) && WrittenFor",
+"named.IsRecord && WrittenFor"
+],
+[
+"a class's typed Equals always asked",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedEquality.cs",
+"(equatable || named.IsRecord) && WrittenFor",
+"WrittenFor"
+],
+[
+"a record's typed Equals by the comparer alone",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedEquality.cs",
+"(equatable || named.IsRecord) && WrittenFor",
+"equatable && WrittenFor"
+],
+[
+"object's Equals always",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedEquality.cs",
+"(overriding is null ? ofObject : [overriding])",
+"(ofObject)"
+],
+[
+"an override alone",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedEquality.cs",
+"(overriding is null ? ofObject : [overriding])",
+"(overriding is null ? [] : new ISymbol[] { overriding })"
+],
+[
+"the first type alone",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedEquality.cs",
+"at is not null && overriding is null; at = at.BaseType)",
+"at is not null && overriding is null; at = null)"
+],
+[
+"a type parameter's comparer unasked",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedEquality.cs",
+"equatable && value is ITypeParameterSymbol",
+"equatable && value is IErrorTypeSymbol"
+],
+[
+"any type parameter's comparer",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedEquality.cs",
+"equatable && value is ITypeParameterSymbol",
+"value is ITypeParameterSymbol"
+],
+[
+"no guard over equality",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedEquality.cs",
+"\"ThrowIfEqual\" or \"ThrowIfNotEqual\"",
+"\"Throw\""
+],
+[
+"one guard over equality",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedEquality.cs",
+"\"ThrowIfEqual\" or \"ThrowIfNotEqual\"",
+"\"ThrowIfEqual\""
+],
+[
+"no dictionary extension",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedEquality.cs",
+"\"GetValueOrDefault\" or \"TryAdd\" or \"Remove\"",
+"\"No\""
+],
+[
+"two dictionary extensions",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedEquality.cs",
+"\"GetValueOrDefault\" or \"TryAdd\" or \"Remove\", Type",
+"\"GetValueOrDefault\" or \"TryAdd\", Type"
+],
+[
+"no TryAdd of the extension",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedEquality.cs",
+"\"GetValueOrDefault\" or \"TryAdd\" or \"Remove\", Type",
+"\"GetValueOrDefault\" or \"Remove\", Type"
+],
+[
+"a queue unasked",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedEquality.cs",
+"\"System.Collections.Generic.Queue`1\" or \"System.Collections.Generic.Stack`1\" or",
+"\"System.Collections.Generic.Stack`1\" or"
+],
+[
+"a stack unasked",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedEquality.cs",
+"\"System.Collections.Generic.Queue`1\" or \"System.Collections.Generic.Stack`1\" or",
+"\"System.Collections.Generic.Queue`1\" or"
+],
+[
+"a linked list unasked",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedEquality.cs",
+" or \"System.Collections.Generic.LinkedList`1\"",
+""
+],
+[
+"no FindLast",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedEquality.cs",
+" or \"FindLast\"",
+""
+],
+[
+"no Find",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedEquality.cs",
+"\"Contains\" or \"Find\" or",
+"\"Contains\" or"
+],
+[
+"no Remove",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedEquality.cs",
+" or \"IndexOf\" or \"Remove\" &&",
+" or \"IndexOf\" &&"
+],
+[
+"no IndexOf",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedEquality.cs",
+" or \"IndexOf\"",
+""
+],
+[
+"anything of a queue asked",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedEquality.cs",
+"when called.Name is \"Contains\" or \"Find\" or \"FindLast\" or \"IndexOf\" or \"Remove\" && Takes",
+"when Takes"
+],
+[
+"no set of the interface",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedEquality.cs",
+" or \"System.Collections.Generic.ISet`1\"",
+""
+],
+[
+"no read-only set",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedEquality.cs",
+" or \"System.Collections.Generic.IReadOnlySet`1\"",
+""
+],
+[
+"no dictionary by its interface",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedEquality.cs",
+" or \"System.Collections.Generic.IDictionary`2\"",
+""
+],
+[
+"no read-only dictionary",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedEquality.cs",
+" or \"System.Collections.Generic.IReadOnlyDictionary`2\"",
+""
+],
+[
+"any member of a set or a dictionary",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedEquality.cs",
+"                when Takes(called, kind.TypeParameters[0]):\n            case \"System.Collections.Generic.Queue`1\"",
+"                when called.Name != \"\":\n            case \"System.Collections.Generic.Queue`1\""
+],
+[
+"a set takes no sequence",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedEquality.cs",
+"\n            || parameter.Type is INamedTypeSymbol { TypeKind: TypeKind.Interface, TypeArguments: [var one] } && SymbolEqualityComparer.Default.Equals(one, element));",
+");"
+],
+[
+"a constructor asked",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedEquality.cs",
+" || called is IMethodSymbol { MethodKind: MethodKind.Constructor }",
+""
+],
+[
+"the app's own collection asked",
+"src/eQuantic.UI.Compiler/CodeGen/UnnamedEquality.cs",
+"\n            || called.Locations.Any(location => location.IsInSource)) return null;",
+") return null;"
+],
+[
+"an heir's equality unasked",
+"src/eQuantic.UI.Compiler/CodeGen/Extensions/ServerOnlyContracts.cs",
+"            if (type.IsRecord && UnnamedEquality",
+"            if (type.IsStatic && UnnamedEquality"
+],
+[
+"a base's equality is no heir's",
+"src/eQuantic.UI.Compiler/CodeGen/Extensions/ServerOnlyContracts.cs",
+"if (type.IsRecord && UnnamedEquality.WrittenFor(type) is { } equality",
+"if (type.IsRecord && Strategies.ElementEquality.SelfMethod(type) is { } equality"
+],
+[
+"an heir's equality of any value",
+"src/eQuantic.UI.Compiler/CodeGen/Extensions/ServerOnlyContracts.cs",
+"MarksOf(equality)), whereSaid: true)",
+"MarksOf(equality)))"
+],
+[
+"no contract of an equality",
+"src/eQuantic.UI.Compiler/CodeGen/Extensions/ServerOnlyContracts.cs",
+"            yield return asked;\n",
+"            continue;\n"
+],
+[
+"no base of an equality",
+"src/eQuantic.UI.Compiler/CodeGen/Extensions/ServerOnlyContracts.cs",
+"                yield return overridden;\n",
+"                continue;\n"
+],
+[
+"the first base of an equality",
+"src/eQuantic.UI.Compiler/CodeGen/Extensions/ServerOnlyContracts.cs",
+"            for (var overridden = written.OverriddenMethod; overridden is not null; overridden = overridden.OriginalDefinition.OverriddenMethod)\n                yield",
+"            for (var overridden = written.OverriddenMethod; overridden is not null; overridden = null)\n                yield"
+],
+[
+"any contract of an equality",
+"src/eQuantic.UI.Compiler/CodeGen/Extensions/ServerOnlyContracts.cs",
+" && type.FindImplementationForInterfaceMember(asked) is { IsImplicitlyDeclared: true }))",
+"))"
+],
+[
+"an order told at its call",
+"src/eQuantic.UI.Compiler/CodeGen/Strategies/ValueOrdering.cs",
+"        if (!QueryExpressionStrategy.IsAClause(at))\n",
+""
+],
+[
+"a kept order is none",
+"src/eQuantic.UI.Compiler/CodeGen/Strategies/ValueOrdering.cs",
+"        return asked.Count > 0;",
+"        return false;"
+],
+[
+"one that carries it is asked",
+"src/eQuantic.UI.Compiler/CodeGen/Strategies/ValueOrdering.cs",
+"PartsOf(type).Where(part => !CarriesCompareTo(part))",
+"PartsOf(type)"
+],
+[
+"Max of a kept order",
+"src/eQuantic.UI.Compiler/CodeGen/Strategies/Linq/MinMaxStrategy.cs",
+"ValueOrdering.RefusesKept(method.ReturnType, invocation, context) ? \"undefined\"\n                : ",
+""
+],
+[
+"Sort of a kept order",
+"src/eQuantic.UI.Compiler/CodeGen/Strategies/SortOrders.cs",
+"        if (element is not null && ValueOrdering.RefusesKept(element, at, context)) return null;\n",
+""
+],
+[
+"a guard of a kept order",
+"src/eQuantic.UI.Compiler/CodeGen/Strategies/Types/ArgumentGuardStrategy.cs",
+"            if (check == Check.Order && ValueOrdering.RefusesKept(type, invocation, context)) return JsExpr.Opaque(\"undefined\");\n",
+""
+],
+[
+"any guard of a kept order",
+"src/eQuantic.UI.Compiler/CodeGen/Strategies/Types/ArgumentGuardStrategy.cs",
+"if (check == Check.Order && ValueOrdering",
+"if (ValueOrdering"
+]
+]
+}
