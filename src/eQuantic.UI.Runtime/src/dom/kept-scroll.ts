@@ -50,9 +50,10 @@ export function keepScrolls(): void {
   afterWrite(giveScrollsBack);
 }
 
-/** An element of the page was moved, and the browser may have forgotten how far what is in it was scrolled. */
+/** An element of the page was moved, and the browser may have forgotten how far what is in it was scrolled. Where nothing was,
+ * there is nothing to give back, and no write to come is told of it. */
 export function noteMoved(): void {
-  moved = true;
+  moved = kept !== null;
 }
 
 /** Once the page is written: puts each scroller the browser forgot back where it was, and at once, since one the app's own CSS
