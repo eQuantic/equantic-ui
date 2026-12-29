@@ -205,7 +205,7 @@ own parameter, and SHALL write a result as the type the action declares.
 An action marked `[ServerAction(TimeoutSeconds = n)]` SHALL be invoked by its stub with `timeoutMs` set to
 `n` seconds, and the browser SHALL abandon the call, throwing, only once that time has passed. An action that
 states no timeout, or 0, SHALL keep the runtime's 30 seconds and its stub SHALL be written as before. The value
-SHALL be read as a constant, and a value below 0 or above 600, or one the build cannot read as a constant,
+SHALL be read as a constant of any type C# converts to `int`, one a base of another project states included, and a value below 0 or above 600, or one the build cannot read as a constant,
 SHALL be refused at build time with EQ2017, at the argument's line.
 
 #### Scenario: An action that states two minutes
@@ -227,6 +227,11 @@ SHALL be refused at build time with EQ2017, at the argument's line.
 
 - **WHEN** an action states `TimeoutSeconds = -5`, `601` or `60 * 60`
 - **THEN** the build fails with EQ2017 at the line of that argument, naming the component, the action and the value
+
+#### Scenario: A constant of a narrower type
+
+- **WHEN** an action states `TimeoutSeconds = Wait`, where `const short Wait = 120`
+- **THEN** its stub hands `{ timeoutMs: 120000 }`, where the call was abandoned at 30 seconds
 
 ### Requirement: An accessor is never a Server Action
 
@@ -452,6 +457,11 @@ its value, a `CancellationToken` being the request's as it is by value. A `[Serv
 - **WHEN** a `[ServerOnly]` method of the component declares `out string label`
 - **THEN** it builds, and nothing of it crosses
 
+#### Scenario: An argument passed with in, through an interface
+
+- **WHEN** a page calls an action that takes `in int count` through an interface the component implements
+- **THEN** the server receives the count, where the browser sent the object it hands an `in` argument in
+
 ### Requirement: A Server Action takes and answers a tuple and a pair
 
 A Server Action SHALL take a value tuple or a `KeyValuePair` as a parameter, alone or in a collection, where it may take each type they hold,
@@ -623,7 +633,7 @@ an action, one it inherits the mark of by an override included, since the server
 
 #### Scenario: What the server registers
 
-- **WHEN** a mark stands on a public instance method of a component, nested, internal or generic
+- **WHEN** a mark stands on a public instance method of a component, nested or internal, or on a `virtual` one of a generic component
 - **THEN** the build succeeds, and the stub calls the id the server registers
 
 #### Scenario: Code no page is given
@@ -655,3 +665,63 @@ SHALL NOT be written into the page for the browser.
 
 - **WHEN** a page's override of a marked method reads a service its constructor takes, and nothing else of the page does
 - **THEN** nothing of the service is written into the page
+
+### Requirement: A Server Action a call cannot name fails the build
+
+A call names an action by its component and its name alone. A `[ServerAction]` that is generic, one of a generic component no heir
+can override, and a second one under a name the component has, by `new` or by a stated `Name`, SHALL fail the build with EQ2025
+where it is declared, saying what to write instead. An action a component inherits SHALL count, and overloads of one name SHALL
+stay EQ1007's. The server SHALL register nothing for a generic component, and SHALL stop at start over a generic action, naming it.
+
+#### Scenario: A generic action
+
+- **WHEN** a component declares `[ServerAction] public Task<T> Read<T>(string key)`
+- **THEN** the build fails with EQ2025 at the mark, and says to write one for each type the page asks for
+
+#### Scenario: A generic component
+
+- **WHEN** `class Shelf<T> : StatelessComponent` declares an action that is not `virtual`
+- **THEN** the build fails with EQ2025 at the mark, and a `virtual` one builds, for the component that overrides it
+
+#### Scenario: One that hides its base's
+
+- **WHEN** a component declares `[ServerAction] public new Task<int> Of()` over a base's action `Of`
+- **THEN** the build fails with EQ2025 at the heir's, where the server stopped at start
+
+#### Scenario: One that hides its base's under a name of its own
+
+- **WHEN** the heir's states `Name = "Mine"`, or the base's is no action
+- **THEN** it builds, and a call of each runs the one C# calls
+
+#### Scenario: Two under one name
+
+- **WHEN** two methods of a component state `Name = "Save"`, or one states the name another has
+- **THEN** the build fails with EQ2025 at the second
+
+### Requirement: The answer of a Server Action with no Task is waited for, or the build refuses its reading
+
+The browser has an action's answer later. Where code reads the answer of a `[ServerAction]` that returns neither a `Task` nor a
+`ValueTask`, the call SHALL be awaited where C#'s own code is async. Anywhere else a call whose answer is read, and such an action
+handed on as a delegate that answers, SHALL fail the build with EQ2026 at the call, and a call nobody reads SHALL build. An
+action like it that implements an interface's method, or overrides a method that is no action, SHALL fail the build with EQ2026
+at the action, since a call through that method names no action. One that answers nothing SHALL be neither.
+
+#### Scenario: Read in an async method
+
+- **WHEN** an async method computes `Greeting("Ana") + "!"`, and `Greeting` is a `[ServerAction]` that returns `string`
+- **THEN** it answers what .NET answers, where it was the text of a promise
+
+#### Scenario: Read where nothing can wait
+
+- **WHEN** a getter, a field, `Build`, or a lambda or a local function that is not async reads the answer
+- **THEN** the build fails with EQ2026 at the call, and says to read it in async code or to answer a `Task`
+
+#### Scenario: Handed on as a delegate
+
+- **WHEN** a page passes such an action as a `Func<string>`
+- **THEN** the build fails with EQ2026 at the action's name, and one that answers nothing builds as an `Action`
+
+#### Scenario: Through a contract
+
+- **WHEN** such an action implements an interface's `string Of()`, or overrides `ToString()`
+- **THEN** the build fails with EQ2026 at the action, once however many types inherit it
