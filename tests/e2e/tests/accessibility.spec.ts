@@ -57,6 +57,7 @@ const known: Record<string, Record<string, string>> = {
   '/form': layout,
   '/frames': layout,
   '/frames/inside': layout,
+  '/gallery': { 'landmark-one-main': reason.main, region: reason.region, 'label-content-name-mismatch': reason.railName },
   '/gestures': layout,
   '/header': layout,
   '/i18n': { ...layout, 'button-name': reason.agreed },

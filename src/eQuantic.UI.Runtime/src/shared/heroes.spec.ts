@@ -215,7 +215,8 @@ async function mounted(screen: Screen): Promise<{ page: Page; container: HTMLEle
   return { page, container };
 }
 
-const layer = () => document.querySelector<HTMLElement>('body > [inert]');
+/** The layer flights are drawn in. One that plays its exit takes no input either. */
+const layer = () => document.querySelector<HTMLElement>('body > [inert]:not([data-eq-exiting])');
 /** The box a flight is drawn at, as the layer writes it. */
 function flown(index = 0): Rect | null {
   const root = layer()?.children[index] as HTMLElement | undefined;
