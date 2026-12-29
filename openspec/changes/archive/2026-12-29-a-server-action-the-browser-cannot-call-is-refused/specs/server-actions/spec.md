@@ -49,8 +49,8 @@ stay EQ1007's. The server SHALL register nothing for a generic component, and SH
 The browser has an action's answer later. Where code reads the answer of a `[ServerAction]` that returns neither a `Task` nor a
 `ValueTask`, the call SHALL be awaited where C#'s own code is async, and so SHALL one nobody reads there, since what C# writes after
 it runs after the action. Anywhere else a call whose answer is read, and such an action
-handed on as a delegate that answers, SHALL fail the build with EQ2026 at the call, and a call nobody reads SHALL build. The
-filter of a `catch` waits for nothing, so a call read there SHALL fail it in async code too. Neither does `SetState`: a call read in a
+handed on as a delegate that answers, SHALL fail the build with EQ2026 at the call, and a call nobody reads SHALL build. A cast
+that something is written for, such as an enum's to a number, reads the answer. The filter of a `catch` waits for nothing, so a call read there SHALL fail it in async code too. Neither does `SetState`: a call read in a
 lambda handed to it SHALL fail the build, async or not, and an async method or local function handed to it that reads one SHALL at its
 name there. A call nobody reads in such a lambda SHALL NOT be awaited, since the screen is drawn with the state set after it. An action like it that implements an interface's method, or overrides a method that is no action, SHALL fail the build with EQ2026
 at the action, since a call through that method names no action, unless the method is `[ServerOnly]`. One that answers nothing SHALL be neither.
@@ -92,6 +92,11 @@ code answers SHALL be handed on as it is, waited for only where C# awaits it.
 
 - **WHEN** code that is not async writes `Task.FromResult(Greeting("Ana"))`, or `Task.Run(() => Greeting("Ana"))`
 - **THEN** it builds, and who awaits the `Task` reads the answer
+
+#### Scenario: An answer converted on its way to a `Task`
+
+- **WHEN** that code writes `Task.FromResult((int)Kind())` over an enum, or `Task.FromResult<long?>(Count())`
+- **THEN** the build fails with EQ2026 at the call, and `Task.FromResult<object>(Greeting("Ana"))`, which writes nothing, builds
 
 #### Scenario: Handed on as a delegate
 

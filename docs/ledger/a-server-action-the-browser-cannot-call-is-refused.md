@@ -10,7 +10,10 @@
   `virtual` action of a generic component stood for heirs that overrode nothing, an answer read inside `SetState` came after the
   screen was drawn, and an `await` written in the arm of a `switch` expression, where the compiler's own function was not async, left a
   module that did not load. The last was there for C#'s own `await` too, and in the initializer that calls `Add`, `Join`, `GroupJoin`
-  and `Chunk`. A second one found that the function, now async, waited for a `Task` an arm answers, where C# hands it on: the one other
-  place that writes such a function answers in an array for that reason, and the three are one now. A call nobody reads is waited for in async code, so a handler that saves and goes on now goes on after the save. `ServerActionMarkConformanceTests` holds what the build
+  and `Chunk`. A second one found that the function, now async, waited for a `Task` an arm answers, where C# hands it on: a template's
+  own function answers in an array for that reason, and these do now. A third found that a cast between a call and the `Task` it is
+  handed to, an enum's to a number, ran over the promise, so the table that writes a cast is asked whether it writes one, and that
+  what `SetState` is handed was not looked into where a generic component declares it. A call nobody reads is waited for in async
+  code, so a handler that saves and goes on now goes on after the save. `ServerActionMarkConformanceTests` holds what the build
   refuses against what the server registers from the same C#, and `ServerActionAnswerConformanceTests` runs a page's reads in both
   worlds (`openspec/specs/server-actions`).

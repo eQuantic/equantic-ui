@@ -62,11 +62,11 @@ public static class ValueFlow
         // one inside the other and both on this node: `long l = new Count(5)` is the operator to an int and
         // then the int to a long, and `Ticks t = 5` the int to a long and then the operator. The one right
         // around the node was all this applied, so the other was lost (#970).
-        var settled = Convert(conversion, node, translated, context);
+        var settled = Convert(conversion, translated, context);
         while (conversion.Parent is IConversionOperation { IsImplicit: true } outer && ReferenceEquals(outer.Operand, conversion))
         {
             conversion = outer;
-            settled = Convert(conversion, node, settled, context);
+            settled = Convert(conversion, settled, context);
         }
         var given = conversion is { OperatorMethod: { ReturnType.SpecialType: SpecialType.System_String } toText } && FlowsIntoText(conversion)
             ? StringConversion.OfConverted(toText, conversion.Operand.Type, settled)
@@ -140,9 +140,16 @@ public static class ValueFlow
         };
     }
 
+    /// <summary>Whether the value <paramref name="conversion"/> converts is, in JavaScript, the one it answers, so that nothing is
+    /// written for it: a boxing of a text, a list read as an interface, a nullable of the same type.</summary>
+    internal static bool WritesNothing(IConversionOperation conversion, ConversionContext context)
+    {
+        var value = JsExpr.Identifier("$v");
+        return ReferenceEquals(Convert(conversion, value, context), value);
+    }
+
     /// <summary>An implicit conversion, by what Roslyn classified it as.</summary>
-    private static JsExpr Convert(IConversionOperation conversion, ExpressionSyntax node, JsExpr translated,
-        ConversionContext context)
+    private static JsExpr Convert(IConversionOperation conversion, JsExpr translated, ConversionContext context)
     {
         // An int PROVABLY a single already flows into a float — or a float? — as the author wrote
         // it: `x * 2` stays `x * 2` and `ring ? 12 : 8` stays itself (SinglePrecision). Only here,
