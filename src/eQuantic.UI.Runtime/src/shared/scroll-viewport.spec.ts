@@ -929,6 +929,17 @@ describe('a scroll view that fills its viewport', () => {
     if (alone) for (const it of ['width: 100%', 'min-width: 300px', 'flex-grow: 1', 'flex-shrink: 0']) expect(first).toContain(it);
   });
 
+  it.each([
+    ['fill', 300, 'eq-box eq-fill-least'],
+    ['fill', 0, 'eq-box'],
+    ['hug', 300, 'eq-box'],
+  ])('says by its class that a box fills and states its least width: %s, %s (#2938)', (kind, minWidth, classes) => {
+    // Whatever draws it stands between it and the view, and the theme's rule finds it there. CROSS-PIN with ScrollViewRealizerTests.
+    const lowered = lowerVisualNode(box({ width: { kind, value: 0 }, minWidth }), context())!;
+
+    expect((lowered.attributes['class'] ?? '').split(' ').filter((name) => /^eq-(box|fill-)/.test(name)).join(' ')).toBe(classes);
+  });
+
   const artwork = { minX: 0, minY: 0, width: 24, height: 12, shapes: [] } as never;
   const draw = () => {};
   it.each([
