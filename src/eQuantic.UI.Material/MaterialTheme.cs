@@ -165,7 +165,7 @@ public sealed class MaterialTheme : IAppTheme
         {
             DefaultSize = SizeVariant.Small,
             Height = Both(Rungs(32, 40, 56, 96, 136)),
-            PaddingX = Both(Distances(12, 16, 24, 48, 64)),
+            PaddingX = EitherDensity(Distances(12, 16, 24, 48, 64)),
             Gap = Distances(4, 8, 8, 12, 16),
             OutlineWidth = Rungs(1, 1, 1, 2, 3),
             Container = new SizeStyles
@@ -213,7 +213,8 @@ public sealed class MaterialTheme : IAppTheme
     private static SpaceLadder Distances(Space extraSmall, Space small, Space medium, Space large, Space extraLarge) =>
         new() { XSmall = extraSmall, Small = small, Medium = medium, Large = large, XLarge = extraLarge };
 
-    private static SpaceDensityLadder Both(SpaceLadder rungs) => new() { Comfortable = rungs, Compact = rungs };
+    /// <summary><see cref="Both"/> for a distance, by a name of its own: the browser's class keeps one member a name.</summary>
+    private static SpaceDensityLadder EitherDensity(SpaceLadder rungs) => new() { Comfortable = rungs, Compact = rungs };
 
     /// <summary>
     /// M3's icon button: a fully rounded 40dp container holding a 24dp icon (Icon buttons, Specs), 20dp
@@ -421,7 +422,7 @@ public sealed class MaterialTheme : IAppTheme
     /// <summary><see cref="OneSize"/> for a distance.</summary>
     private static SpaceDensityLadder OneSpace(Space value)
     {
-        return Both(Distances(value, value, value, value, value));
+        return EitherDensity(Distances(value, value, value, value, value));
     }
 
     // The slots below hold only what M3 specifies for the component; a member it says nothing about

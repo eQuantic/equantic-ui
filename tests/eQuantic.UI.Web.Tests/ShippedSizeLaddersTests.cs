@@ -26,8 +26,10 @@ public class ShippedSizeLaddersTests
         foreach (var slot in typeof(IAppTheme).GetProperties().Where(property => property.PropertyType.Name.EndsWith("Theme", StringComparison.Ordinal)))
             Walk($"{name}.{slot.Name}", slot.GetValue(theme), ladders, depth: 0);
 
-        ladders.Select(found => found.Path).Should().Contain([$"{name}.Controls.Height.Comfortable", $"{name}.Controls.Gap"],
-            "a walk that reaches no ladder of sizes, or none of distances, holds nothing");
+        // Photon states them for every control and Material for its buttons.
+        var paths = ladders.Select(found => found.Path).ToList();
+        paths.Should().Contain(path => path.EndsWith(".Controls.Height.Comfortable", StringComparison.Ordinal), "a walk that reaches no ladder of sizes holds nothing");
+        paths.Should().Contain(path => path.EndsWith(".Controls.Gap", StringComparison.Ordinal), "nor does one that reaches no ladder of distances");
         var partial = ladders
             .Where(found => Enum.GetValues<SizeVariant>().Any(size => !found.States(size))
                             && Enum.GetValues<SizeVariant>().Any(size => found.States(size)))
