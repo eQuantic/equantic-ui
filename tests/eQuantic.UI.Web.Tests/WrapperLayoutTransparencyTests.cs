@@ -116,6 +116,8 @@ public class WrapperLayoutTransparencyTests
     [InlineData("Simulated")]
     [InlineData("InFlow")]
     [InlineData("InView")]
+    [InlineData("LabelPart")]
+    [InlineData("DescriptionPart")]
     public void TheWholeWidthContractReachesThroughAWrapperTheSweepDoesNotList(string inner)
     {
         var fill = new Box(new BoxStyle { Width = SizeValue.Fill, MaxWidth = 320 }, new Text("x"));
@@ -123,7 +125,9 @@ public class WrapperLayoutTransparencyTests
         {
             "Simulated" => new Simulated(new SimulatedState(), fill),
             "InFlow" => new InFlow(fill),
-            _ => new InView(fill, _ => { }),
+            "InView" => new InView(fill, _ => { }),
+            "LabelPart" => new LabelPart(fill),
+            _ => new DescriptionPart(fill),
         };
 
         var row = new Row(gap: 0) { Width = SizeValue.Fill };
