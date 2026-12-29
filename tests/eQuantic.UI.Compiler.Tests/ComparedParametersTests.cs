@@ -107,6 +107,44 @@ public class ComparedParametersTests
     public void AnyOther_Builds(string generic, string call) =>
         TestHelper.DiagnosticsForBlock($"{generic} var most = {call};").Should().BeEmpty();
 
+    private const string Set = "static int Set<T>(T a, T b) => new System.Collections.Generic.SortedSet<T> { a, b }.Count; ";
+    private const string Keys = "static int Keys<T>(T a) where T : notnull => new System.Collections.Generic.SortedDictionary<T, int> { [a] = 1 }.Count; ";
+    private const string Listed = "static int List<T>(T a) where T : notnull => new System.Collections.Generic.SortedList<T, int> { [a] = 1 }.Count; ";
+    private const string Written = "static int Written<T>(T a, T b) { System.Collections.Generic.SortedSet<T> kept = [a, b]; return kept.Count; } ";
+    private const string Pairs = "static int Pairs<T>(T a) => new System.Collections.Generic.SortedSet<(T, int)> { (a, 1) }.Count; ";
+
+    /// <summary>A sorted collection generic code makes orders by .NET's default comparer, which takes an enum's member as it is (#3314).</summary>
+    [Theory]
+    [InlineData(Set, "Set('a', 'B')", "a char")]
+    [InlineData(Set, "Set(Guid.Empty, Guid.Empty)", "a Guid")]
+    [InlineData(Set, "Set(Status.Active, Status.Pending)", "an enum's member, held as its name")]
+    [InlineData(Set, "Set<Status?>(null, Status.Pending)", "an enum's member, held as its name")]
+    [InlineData(Set, "Set((1, 'a'), (1, 'B'))", "what each of its items is")]
+    [InlineData(Set, "Set((Version)null, null)", "how a 'System.Version' orders")]
+    [InlineData(Keys, "Keys('a')", "a char")]
+    [InlineData(Listed, "List(Status.Active)", "an enum's member, held as its name")]
+    [InlineData(Written, "Written('a', 'B')", "a char")]
+    public void ASortedCollectionOverATypeNothingTellsFromAText_IsRefused(string generic, string call, string why) =>
+        TestHelper.DiagnosticsForBlock($"{generic} var kept = {call};")
+            .Should().ContainSingle(told => told.Code == "EQ2004").Which.Message.Should().Contain(why).And.Contain("sort it by a 'Comparison<T>'");
+
+    [Fact]
+    public void ASortedCollectionOfTuplesThatHoldOne_IsRefused() =>
+        TestHelper.DiagnosticsForBlock($"{Pairs} var kept = Pairs(Status.Active);").Should().ContainSingle(told => told.Code == "EQ2004");
+
+    [Theory]
+    [InlineData(Set, "Set(\"a\", \"B\")")]
+    [InlineData(Set, "Set(1.5m, 2m)")]
+    [InlineData(Set, "Set<int?>(1, null)")]
+    [InlineData(Set, "Set<object>(1, 2)")]
+    [InlineData(Set, "Set(new TestClass(), new TestClass())")]
+    [InlineData(Set, "Set(StringSplitOptions.None, StringSplitOptions.TrimEntries)")]
+    [InlineData(Pairs, "Pairs(\"a\")")]
+    // One it is handed keeps the order it was made with.
+    [InlineData("static int Count<T>(System.Collections.Generic.SortedSet<T> kept) => kept.Count; ", "Count(new System.Collections.Generic.SortedSet<char> { 'a' })")]
+    public void ASortedCollectionOverAnyOther_Builds(string generic, string call) =>
+        TestHelper.DiagnosticsForBlock($"{generic} var kept = {call};").Should().BeEmpty();
+
     private const string App = """
         #nullable enable
         using System;
@@ -168,6 +206,8 @@ public class ComparedParametersTests
             [ServerOnly] public bool Holds(T item) => Low.CompareTo(item) <= 0;
         }
 
+        public class Shelf<T> { private readonly SortedSet<T> _held = new(); public void Add(T item) => _held.Add(item); }
+
         public abstract class Chooser { public abstract T Of<T>(T a, T b) where T : IComparable<T>; }
         public sealed class First : Chooser { public override T Of<T>(T a, T b) => a; }
 
@@ -185,6 +225,7 @@ public class ComparedParametersTests
     [InlineData("object Run()", "\"abc\".Aggregate(Pick.Most)")]
     [InlineData("object Run()", "(Func<char, char, char>)Pick.Most")]
     [InlineData("object Run()", "new Range<char>()")]
+    [InlineData("object Run()", "new Shelf<char>()")]
     [InlineData("object Run(Range<char> held)", "held.Holds('a')")]
     [InlineData("object Run(Range<char>? held)", "held?.Holds('a')!")]
     [InlineData("object Run(Range<char> held)", "held['a']")]
@@ -199,6 +240,7 @@ public class ComparedParametersTests
     /// <summary>What a type takes closed, as its base or an interface with a default member, in each kind of type.</summary>
     [Theory]
     [InlineData("public sealed class Letters : Range<char> { }")]
+    [InlineData("public sealed class Letters : Shelf<char> { }")]
     [InlineData("public sealed class Letters : IRanged<char> { public char Low => 'a'; }")]
     [InlineData("public sealed class Letters : ILetters { public char Low => 'a'; }")]
     [InlineData("public sealed record Letters(char Low) : IRanged<char>;")]
