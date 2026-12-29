@@ -142,6 +142,7 @@ export function isLayoutTransparent(node: VisualNodeValue): boolean {
 export function standsInForItsWidth(nodeKind: string | undefined): boolean {
   switch (nodeKind) {
     case 'pressable':
+    case 'control':
     case 'hoverable':
     case 'dropTarget':
     case 'contextTarget':

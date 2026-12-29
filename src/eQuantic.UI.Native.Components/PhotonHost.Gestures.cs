@@ -140,7 +140,8 @@ public sealed partial class PhotonHost
     /// <summary>
     /// Places each detector's recognizers among the host's gestures in hit order: before every gesture of a node
     /// around the detector, after every gesture of a node inside it, and between nodes that do not hold each other,
-    /// the one painted later first. A node painted before the frame's first listener or detector lies under it.
+    /// the one painted later first. A node the frame recorded nothing of, painted before its first listener, detector or
+    /// control, lies under it.
     /// </summary>
     private void PlaceDetectors(List<(Element? At, IGestureArenaMember Member)> order,
         List<(Element At, int Paint, IReadOnlyList<GestureRecognizer> Recognizers)> detectors)
@@ -236,6 +237,7 @@ public sealed partial class PhotonHost
                 _press.Control = null;
                 _press.ControlAt = null;
                 _press.Link = null;
+                HoldControl(null);
                 break;
             case BuiltInGestureKind.Drag:
                 _press.Drag = null;

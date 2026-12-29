@@ -1,0 +1,179 @@
+using eQuantic.UI.Primitives;
+
+namespace eQuantic.UI.Native.Framework;
+
+/// <summary>
+/// Which states a box is drawn in, answered once for both of Photon's walks (#2569): what the host tracks (the pressed and
+/// the focused control, the positions under the pointer), what a <see cref="Primitives.Simulated"/> node pictures, the
+/// nearest control's scope and the nearest header's scroll. The measure asks it where a state sizes a box, and the paint
+/// asks it for every box it draws, so the two cannot disagree. A walk enters a node, asks, and leaves it, and what stood
+/// before comes back (<see cref="ControlScope"/>).
+/// </summary>
+public class ControlStates
+{
+    /// <param name="frame">What the host tracks, held once for the frame and read here by every layer of it (#3021).</param>
+    internal ControlStates(FrameInput frame) => Frame = frame;
+
+    /// <summary>What the host tracks for the frame.</summary>
+    internal FrameInput Frame { get; }
+
+    /// <summary>The states this subtree is being DRAWN as, set by a <see cref="Primitives.Simulated"/> node
+    /// (<see cref="Picture"/>). Not part of the host's tracking: nothing was pressed, the picture just says it was.</summary>
+    public SimulatedState Simulated { get; private set; }
+
+    /// <summary>
+    /// True while the subtree of the PRESSED control is walked: a press is the control's, and every box inside it shows its
+    /// <c>Pressed</c> diff (#508), up to a control nested in it, which sets its own (#616). The web twin is the pressed
+    /// family's selector.
+    /// </summary>
+    public bool InPressedControl { get; private set; }
+
+    /// <summary>True while the subtree of the FOCUSED control is walked — its boxes show their <c>Focus</c> diff, as
+    /// <see cref="InPressedControl"/>'s show their press.</summary>
+    public bool InFocusedControl { get; private set; }
+
+    /// <summary>Whether the nearest control around the box is hovered: null outside every control, where a box's hover is
+    /// its own; true or false inside an enabled one, whose hover its boxes take (#614), up to a control nested in it, which
+    /// sets its own; false inside a disabled one, whose boxes show none (#2602).</summary>
+    public bool? ControlHovered { get; private set; }
+
+    /// <summary>True while a control's subtree is walked under a <see cref="Primitives.Simulated"/> node: a control
+    /// nested in it is another control, and the picture's press and focus stop at it, as the real ones do (#616). A
+    /// <see cref="Primitives.Simulated"/> node starts it over.</summary>
+    public bool InControl { get; private set; }
+
+    /// <summary>True while the nearest control is DISABLED: its boxes show no hover, focus or press, pictured or real,
+    /// whatever control around it is in that state (#508, #2602). The web twin lowers no rule for them.</summary>
+    public bool InDisabledControl { get; private set; }
+
+    /// <summary>
+    /// True while the subtree of a vertical <see cref="ScrollView"/> scrolled past <see cref="Pinned.ScrolledThreshold"/> is
+    /// walked: a pinned header in it draws its <c>ScrolledStyle</c> (#506). The nearest scroll view decides, and outside
+    /// every one the page does not scroll on Photon. The web twin is the header's <c>data-eq-scrolled</c>.
+    /// </summary>
+    public bool SurfaceScrolled { get; set; }
+
+    /// <summary>
+    /// True while the subtree of a SCROLLED pinned header is walked: its boxes show their <c>Scrolled</c> diff (#1769). Set
+    /// by the header's visit from <see cref="SurfaceScrolled"/> and restored after, so the NEAREST header decides, a nested
+    /// one setting its own for its subtree. The web twin is the header-scrolled family's selector.
+    /// </summary>
+    public bool InScrolledHeader { get; set; }
+
+    /// <summary>True when a pointer holds the control at this position pressed: by its position, since the tree may have been
+    /// rebuilt since.</summary>
+    public bool IsPressed(Element? at)
+    {
+        if (at is null || Frame.PressedAt is not { } held) return false;
+        for (var i = 0; i < held.Count; i++)
+            if (ReferenceEquals(held[i], at)) return true;
+        return false;
+    }
+
+    /// <summary>True when this node is the focused control: by its position's id when the host tracks one, by reference
+    /// otherwise.</summary>
+    public bool IsFocused(Element? at, VisualNode node) =>
+        Frame.FocusedId != 0
+            ? at is not null && at.Id == Frame.FocusedId
+            : Frame.Focused is not null && ReferenceEquals(node, Frame.Focused);
+
+    /// <summary>True when this node is under the pointer: by its position's place in the hover chain when the host supplied
+    /// one, by reference against the topmost otherwise.</summary>
+    public bool IsHovered(Element? at, VisualNode? candidate)
+    {
+        if (Frame.HoveredAt is { Count: > 0 } chain)
+        {
+            if (at is null) return false;
+            for (var i = 0; i < chain.Count; i++)
+                if (ReferenceEquals(chain[i], at)) return true;
+            return false;
+        }
+        return candidate is not null && ReferenceEquals(Frame.Hovered, candidate);
+    }
+
+    /// <summary>
+    /// Walks into <paramref name="node"/>: a control, a <see cref="Pressable"/> or a <see cref="Primitives.Control"/>, lends
+    /// every box of its subtree its press, its focus and its hover, and a disabled one lends none and masks the pictured
+    /// ones; any other node changes nothing. The control is tracked by its position, so one that rebuilt as disabled while
+    /// held is decided by the CURRENT node (#508).
+    /// </summary>
+    /// <returns>What stood before, which <see cref="Leave"/> restores.</returns>
+    public ControlScope Enter(Element? at, VisualNode node)
+    {
+        var before = Scope;
+        bool disabled;
+        switch (node)
+        {
+            case Pressable pressable: disabled = pressable.Disabled; break;
+            case Control control: disabled = control.Disabled; break;
+            default: return before;
+        }
+        // A control nested in another under a picture is another control: the picture is the outer one's. A disabled
+        // one shows nothing, pictured or real.
+        if (disabled || InControl) Simulated = SimulatedState.None;
+        InControl = true;
+        InDisabledControl = disabled;
+        InPressedControl = !disabled && IsPressed(at);
+        InFocusedControl = !disabled && (node is Control ? at is not null && HoldsFocus(at) : IsFocused(at, node));
+        // The hover is the control's too (#614): its own place in the host's hover chain.
+        ControlHovered = !disabled && IsHovered(at, node);
+        return before;
+    }
+
+    /// <summary>Walks into a <see cref="Primitives.Simulated"/> node: its states are pictured for its subtree, nested
+    /// pictures combining (a hovered card holding a pressed button is two nodes).</summary>
+    /// <returns>What stood before, which <see cref="Leave"/> restores.</returns>
+    public ControlScope Picture(SimulatedState state)
+    {
+        var before = Scope;
+        Simulated |= state;
+        InControl = false;
+        return before;
+    }
+
+    /// <summary>Restores what stood before an <see cref="Enter"/> or a <see cref="Picture"/>.</summary>
+    public void Leave(in ControlScope before)
+    {
+        Simulated = before.Simulated;
+        InPressedControl = before.InPressedControl;
+        InFocusedControl = before.InFocusedControl;
+        ControlHovered = before.ControlHovered;
+        InControl = before.InControl;
+        InDisabledControl = before.InDisabledControl;
+    }
+
+    /// <summary>
+    /// The state diffs a box of <paramref name="style"/> is drawn in here, each null where the box states none or is not in
+    /// the state: its header's scroll, its own hover, its control's focus and press, in the order they are laid. A state is
+    /// in force when the host tracks it or a <see cref="Primitives.Simulated"/> node pictures it, and inside an enabled
+    /// control the hover is the control's (#614).
+    /// </summary>
+    /// <param name="style">The box's style.</param>
+    /// <param name="box">The node the box is drawn from, what a reference-only hover names.</param>
+    /// <param name="at">The box's position, what the host's hover chain names.</param>
+    public ActiveStates Of(in BoxStyle style, VisualNode box, Element? at) => new(
+        InScrolledHeader && style.Scrolled is { IsEmpty: false } scrolled ? scrolled : null,
+        style.Hover is { IsEmpty: false } hover
+            && ((ControlHovered ?? IsHovered(at, box)) || (Simulated & SimulatedState.Hovered) != 0) ? hover : null,
+        style.Focus is { IsEmpty: false } focus && !InDisabledControl
+            && (InFocusedControl || (Simulated & SimulatedState.Focused) != 0) ? focus : null,
+        style.Pressed is { IsEmpty: false } pressed && !InDisabledControl
+            && (InPressedControl || (Simulated & SimulatedState.Pressed) != 0) ? pressed : null);
+
+    // Whether a stop that shows its focus is inside this control's position, and in no control of several nodes nested in
+    // it, whose focus is its own (#2602): the focused stop by its id or its node, or the entry under edit.
+    private bool HoldsFocus(Element control)
+    {
+        if (ReferenceEquals(control, Frame.TextAt) || IsFocused(control, control.Configuration)) return true;
+        var held = false;
+        control.VisitChildren(child =>
+        {
+            if (!held && child.Configuration is not Control) held = HoldsFocus(child);
+        });
+        return held;
+    }
+
+    /// <summary>What stands here, which a layer painted later is drawn in (<see cref="Leave"/>).</summary>
+    internal ControlScope Scope =>
+        new(Simulated, InPressedControl, InFocusedControl, ControlHovered, InControl, InDisabledControl);
+}

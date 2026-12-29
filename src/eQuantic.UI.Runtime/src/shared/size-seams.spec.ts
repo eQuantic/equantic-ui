@@ -12,9 +12,11 @@
  * emits it, the number as the argument or in the initializer's config, and holds what the twin keeps to what C# made.
  */
 import { describe, expect, it } from 'vitest';
+import { withPatch } from '../eq';
 import { Canvas } from './canvas-node';
 import { effectiveStyle } from './style-atomizer';
 import { TableViewport } from './table-nodes';
+import { PartStyle } from './theme-slots';
 import { ImageSource, SizeValue, WebContent } from './value-types';
 import {
   Box,
@@ -148,6 +150,19 @@ describe('a size handed as a number is the size C# made of it (#2418)', () => {
   it('ImagePattern(height)', () => {
     holdsLength(new ImagePattern('img/linen.png', 120, 80).height, 80);
     refusesLikeCSharp((dp) => new ImagePattern('img/linen.png', 120, dp));
+  });
+
+  // A part's look takes a box's own size (#2569), and `with` settles it as the construction does.
+  it('PartStyle.Width', () => {
+    holdsFixed(new PartStyle({ width: 96 }).width, 96);
+    holdsFixed(withPatch(new PartStyle({ height: 8 }), { width: 96 as never }).width, 96);
+    expect(new PartStyle({}).width).toBeNull();
+  });
+
+  it('PartStyle.Height', () => {
+    holdsFixed(new PartStyle({ height: 48 }).height, 48);
+    holdsFixed(withPatch(new PartStyle({ width: 8 }), { height: 48 as never }).height, 48);
+    expect(new PartStyle({}).height).toBeNull();
   });
 
   // Row and Column are the flex nodes eqc builds; both declare their sizes on FlexNode.

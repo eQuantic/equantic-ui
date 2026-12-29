@@ -57,6 +57,7 @@ public class LayoutTransparencyTests
         new Adjustable(c, _ => { }),
         new Progress(c),
         new CodeSurface(c, new CodeEditorController()),
+        new eQuantic.UI.Primitives.Control(c),
         new DragDismiss(c),
         new Draggable(c),
         new DropTarget(c, _ => { }),
