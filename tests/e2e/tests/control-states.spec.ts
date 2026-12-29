@@ -58,7 +58,9 @@ async function halfWay(elements: Locator, act: () => Promise<unknown>) {
         width: box.width,
         cx: box.x + box.width / 2,
         cy: box.y + box.height / 2,
+        y: box.y,
         radius: Number.parseFloat(getComputedStyle(node).borderTopLeftRadius),
+        fontSize: Number.parseFloat(getComputedStyle(node).fontSize),
       };
     });
     for (const glide of glides.flat()) glide.finish();
@@ -316,32 +318,17 @@ test('a label follows whether its field holds text, gliding, and follows it back
   expect(accent).not.toBe(quiet);
   const top = (await rect(field)).y;
 
-  await field.pressSequentially('A');
-  // The box that hands the type down glides; the text inside it and the entry under it are read half way.
-  const half = await label.evaluate((node) => {
-    const box = node.parentElement!;
-    getComputedStyle(box).fontSize;
-    const animations = box.getAnimations();
-    for (const animation of animations) {
-      animation.pause();
-      animation.currentTime = Number(animation.effect!.getComputedTiming().duration) / 2;
-    }
-    const { fontSize, lineHeight, fontWeight } = getComputedStyle(node);
-    const read = {
-      moving: animations.length, fontSize, lineHeight, fontWeight,
-      entry: node.closest('.eq-control')!.querySelector('input')!.getBoundingClientRect().y,
-    };
-    for (const animation of animations) animation.play();
-    return read;
-  });
-  console.log('half way', test.info().project.name, JSON.stringify({ empty, half, filled, top }));
-  expect(half.moving).toBeGreaterThan(0);
-  expect(Number.parseFloat(half.fontSize)).toBeLessThan(Number.parseFloat(empty.fontSize));
-  expect(Number.parseFloat(half.fontSize)).toBeGreaterThan(Number.parseFloat(filled.fontSize));
+  // The box that hands the type down glides, and the entry under it moves with the text's line.
+  const [half, entry] = await halfWay(label.locator('..').or(field), () => field.pressSequentially('A'));
+  expect(half.fontSize).toBeLessThan(Number.parseFloat(empty.fontSize));
+  expect(half.fontSize).toBeGreaterThan(Number.parseFloat(filled.fontSize));
 
   await expect.poll(() => typed(label)).toEqual(filled);
   await expect.poll(() => ink(label)).toBe(accent);
-  expect((await rect(field)).y).toBeLessThan(top);
+  const lifted = (await rect(field)).y;
+  expect(lifted).toBeLessThan(top);
+  expect(entry.y).toBeLessThan(top);
+  expect(entry.y).toBeGreaterThan(lifted);
 
   await field.fill('');
   await expect.poll(() => typed(label)).toEqual(empty);

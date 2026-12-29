@@ -8,5 +8,9 @@
   (`DrawsPlaceholder`), or is read and not changed (`ReadOnly`). Reading the pins of the six inputs found what the
   inheritance had broken: the catalog's own fields said their fill and not their ink, so inside a section with white
   text a person typed white on white, and at the section's size. Each says both now, and a test puts every control that
-  holds an entry in such a section. Proposed through OpenSpec (`a-controls-parts-follow-the-text-it-holds`), under
+  holds an entry in such a section. Reading this with the shadow, the border and the sizes it lands beside found six more
+  looks that were stated and not drawn: a type a disabled part states, a populated shadow under a header that collapses, on
+  Photon, a state's border left standing under another state's, on the web, the face a state's type does not name, which
+  the targets read differently, and corners, a size or a type on a vector shape's hover and a type on a header's scrolled
+  style, which are refused where they are written. Proposed through OpenSpec (`a-controls-parts-follow-the-text-it-holds`), under
   [#3010](https://github.com/eQuantic/equantic-ui/issues/3010).

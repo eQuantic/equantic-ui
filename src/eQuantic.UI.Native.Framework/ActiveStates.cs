@@ -14,6 +14,24 @@ public readonly record struct ActiveStates(StyleDiff? Scrolled, StyleDiff? Popul
     /// <summary>The height the states give the box, as <see cref="Width"/> is its width.</summary>
     public float? Height => Pressed?.Height ?? Focus?.Height ?? Hover?.Height ?? Populated?.Height ?? Scrolled?.Height;
 
-    /// <summary>The type the states hand down, as <see cref="Width"/> is the width (#3010).</summary>
-    public TypeStyle? Type => Pressed?.Type ?? Focus?.Type ?? Hover?.Type ?? Populated?.Type ?? Scrolled?.Type;
+    /// <summary>The type the states hand down over <paramref name="rest"/>, as <see cref="Width"/> is the width, or null
+    /// where none changes it (#3010). A face or a slant a state's type leaves unnamed stays what it is under that state, as
+    /// the web's cascade keeps it: the one of the state under it in force, else the resting one's.</summary>
+    internal TypeStyle? TypeOver(TypeStyle rest)
+    {
+        TypeStyle? type = null;
+        foreach (var diff in (ReadOnlySpan<StyleDiff?>)[Scrolled, Populated, Hover, Focus, Pressed])
+        {
+            if (diff?.Type is not { } state) continue;
+            var under = type ?? rest;
+            var named = state.Family is not null || state.Mono;
+            type = state with
+            {
+                Family = named ? state.Family : under.Family,
+                Mono = named ? state.Mono : under.Mono,
+                Italic = state.Italic || under.Italic,
+            };
+        }
+        return type;
+    }
 }

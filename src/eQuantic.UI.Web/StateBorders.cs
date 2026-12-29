@@ -8,13 +8,17 @@ namespace eQuantic.UI.Web;
 /// the difference from the padding, and where the padding and the room together are narrower than the state's side, the
 /// rest of that side is drawn as an <c>inset</c> shadow, over the background and under the content as Photon draws it.
 /// Which of the two a box needs is a fact of all its states together, since a rule written by one state outranks the one
-/// of another: where one of them moves the padding or draws with a shadow, every one that states a border writes both.
+/// of another: where one of them moves the padding, draws with a shadow or draws with an outline, every one that states a
+/// border writes the padding and the widths, the shadow, and the outline it does not draw. What a state draws is then the same
+/// whichever state under it is in force too.
 /// The TypeScript twin is <c>StateBorders</c> in lowering/borders.ts.
 /// </summary>
 internal readonly struct StateBorders
 {
     private readonly CssBorder _resting;
     private readonly EdgeInsets _own;
+    // Whether CSS draws a border at rest or in a state, which a state that draws none takes away.
+    private readonly bool _bordered;
 
     internal StateBorders(in BoxStyle style)
     {
@@ -24,11 +28,13 @@ internal readonly struct StateBorders
         var insets = false;
         var sides = false;
         var outlined = _resting.IsOutline;
+        var bordered = _resting.Widths != EdgeInsets.Zero;
         foreach (var diff in (ReadOnlySpan<StyleDiff?>)[style.Hover, style.Focus, style.Pressed, style.Scrolled, style.Populated])
         {
             if (diff?.Border is not { } border) continue;
             outlined |= new CssBorder(border).IsOutline;
             moves |= PaddingUnder(border) != _resting.Padding(_own);
+            bordered |= WidthsUnder(border) != EdgeInsets.Zero;
             var excess = ExcessOf(border);
             if (excess == EdgeInsets.Zero) continue;
             insets = true;
@@ -37,9 +43,11 @@ internal readonly struct StateBorders
         HoldsPadding = moves;
         SlotLayers = insets ? (sides ? 4 : 1) : 0;
         HasOutline = outlined;
+        _bordered = bordered;
     }
 
-    /// <summary>Whether a state moves the padding, so every state that states a border writes it.</summary>
+    /// <summary>Whether a state changes the widths CSS's border takes, and with them the padding, so every state that states
+    /// a border writes both.</summary>
     internal bool HoldsPadding { get; }
 
     /// <summary>
@@ -80,15 +88,16 @@ internal readonly struct StateBorders
         if (state.IsNone || css.IsOutline)
         {
             // The resting CSS border keeps its width, which is the content's place, and draws nothing under the state.
+            if (HoldsPadding)
+                foreach (var declaration in CssBorder.Wide(_resting.Widths, collapse: true)) yield return declaration;
             if (_resting.Widths != EdgeInsets.Zero) yield return ("border-color", "transparent");
             if (css.IsOutline)
                 foreach (var declaration in css.Declarations()) yield return declaration;
-            else if (_resting.IsOutline) yield return ("outline", "none");
         }
         else
         {
             var widths = WidthsUnder(state);
-            if (widths == EdgeInsets.Zero && _resting.Widths != EdgeInsets.Zero) yield return ("border-width", "0");
+            if (widths == EdgeInsets.Zero && _bordered) yield return ("border-width", "0");
             else
             {
                 var drawn = new Border(
@@ -96,8 +105,8 @@ internal readonly struct StateBorders
                     Widened(state.End, widths.End), Widened(state.Bottom, widths.Bottom));
                 foreach (var declaration in new CssBorder(drawn).Declarations()) yield return declaration;
             }
-            if (_resting.IsOutline) yield return ("outline", "none");
         }
+        if (HasOutline && !css.IsOutline) yield return ("outline", "none");
 
         if (!HoldsPadding) yield break;
         var padding = PaddingUnder(state);

@@ -635,6 +635,14 @@ export class Pinned extends VisualNode implements Settled {
     if (!Number.isFinite(this.collapseExtent) || this.collapseExtent < 0) {
       throw refusedSingle('CollapseExtent', this.collapseExtent, 'A header collapses by a distance of zero or more, and never by less than none.');
     }
+    // And the C# `ScrolledStyle` init accessor's: a header hands no type down.
+    if (this.scrolledStyle?.type != null) {
+      throw invalidArgument(
+        "A header's scrolled style cannot set Type: a header hands no type down. " +
+          'A box inside it sets one in its own Scrolled look.',
+        'ScrolledStyle',
+      );
+    }
   }
 }
 
@@ -3057,12 +3065,13 @@ export class VectorShape implements Settled {
         "A shape's hover strokes its path with one solid line: its Border has four sides alike, solid, with no "
           + 'alignment and no overlay.',
         'Border');
-    if (diff && (diff.elevation != null || (hoverFill != null && hoverFill.brushKind !== 'solid') || diff.backdropBlur != null
-      || diff.transform != null || diff.shadows != null))
+    // Every member but the three a path has, whatever a state learns to change next.
+    const { background: _fill, border: _stroke, opacity: _opacity, ...others } = diff ?? {};
+    if ((hoverFill != null && hoverFill.brushKind !== 'solid') || Object.values(others).some((member) => member != null))
       throw invalidArgument(
         "A shape's hover can change its fill (Background, one colour), its stroke (Border) "
           + 'and its opacity, and nothing else: a path has no elevation, gradient fill, backdrop, '
-          + 'transform or shadow list.',
+          + 'transform, shadow list, corners, size or text.',
         'Hover');
   }
 

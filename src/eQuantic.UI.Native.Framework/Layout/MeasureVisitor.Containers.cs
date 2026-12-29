@@ -499,15 +499,7 @@ internal sealed partial class MeasureVisitor
     private ContentStyle WithStateType(ContentStyle? handed, in BoxStyle style, VisualNode source, Element? at, LayoutContext ctx)
     {
         var rest = handed?.Type ?? ctx.Theme.Type(handed?.Role ?? TypeRole.BodyL);
-        var target = ctx.States?.Of(style, source, at).Type is { } state
-            ? rest with
-            {
-                Size = state.Size, LineHeight = state.LineHeight, Weight = state.Weight, Tracking = state.Tracking,
-                Scaling = state.Scaling, Fluid = state.Fluid,
-                // A face or a slant the state names; one it leaves unnamed stays the box's, as on the web.
-                Family = state.Family ?? rest.Family, Mono = state.Mono || rest.Mono, Italic = state.Italic || rest.Italic,
-            }
-            : rest;
+        var target = ctx.States?.Of(style, source, at).TypeOver(rest) ?? rest;
         if (ctx.Transitions is { } clock && TransitionClock.Only(style.Transition, StyleChannels.Size) is { } spec)
         {
             float Glided(GlideChannel channel, float value) => clock.Resolve(at, channel, value, ctx.TimeMs, spec, ctx.ReducedMotion);

@@ -1935,7 +1935,7 @@ export function slotPartStyle(data: unknown): PartStyle | null {
   });
 }
 
-/** A table of part looks, one per variant, as the bridge wrote it. */
+/** A table of part looks, one per size, as the bridge wrote it. */
 export function slotSizeStyles(data: unknown): SizeStyles | null {
   if (!data) return null;
   const d = data as SlotData;
@@ -1949,6 +1949,7 @@ export function slotSizeStyles(data: unknown): SizeStyles | null {
   });
 }
 
+/** A table of part looks, one per variant, as the bridge wrote it. */
 export function slotVariantStyles(data: unknown): VariantStyles | null {
   if (!data) return null;
   const d = data as SlotData;

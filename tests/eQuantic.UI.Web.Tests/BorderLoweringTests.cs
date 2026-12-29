@@ -50,6 +50,19 @@ public class BorderLoweringTests
         ("border-over-an-outline", new() { Padding = EdgeInsets.All(4), Border = new Border(1, Edge) { Overlay = true }, Hover = new StyleDiff { Border = new Border(2, Strong) } }),
         ("state-takes-it-away", new() { Border = new Border(1, Edge), Hover = new StyleDiff { Border = default(Border) } }),
         ("state-takes-an-outline-away", new() { Border = new Border(1, Edge) { Overlay = true }, Hover = new StyleDiff { Border = default(Border) } }),
+        ("states-of-both-kinds", new()
+        {
+            Padding = EdgeInsets.All(4), Border = new Border(1, Edge),
+            Populated = new StyleDiff { Border = new Border(2, Strong) { Overlay = true } },
+            Focus = new StyleDiff { Border = new Border(2, Ring) },
+            Pressed = new StyleDiff { Border = default(Border) },
+        }),
+        ("a-state-draws-the-only-border", new()
+        {
+            Padding = EdgeInsets.All(4),
+            Populated = new StyleDiff { Border = new Border(2, Strong) },
+            Hover = new StyleDiff { Border = new Border(2, Strong) { Align = BorderAlign.Outside } },
+        }),
         ("outline-glides", new() { Border = new Border(1, Edge) { Overlay = true }, Transition = new TransitionSpec(StyleChannels.Colors, 200) }),
     ];
 
@@ -155,6 +168,9 @@ public class BorderLoweringTests
         Writes("border-over-an-outline", "hover outline:none", $"hover border:2px solid {S}");
         Writes("state-takes-it-away", "hover border-color:transparent");
         Writes("state-takes-an-outline-away", "hover outline:none");
+        // A state under it may be in force too: the focus puts the populated outline away, and the press the focus's width.
+        Writes("states-of-both-kinds", "focus outline:none", "pressed outline:none", "pressed border-width:1px", "pressed border-color:transparent");
+        Writes("a-state-draws-the-only-border", "hover border-width:0", $"hover outline:2px solid {S}");
     }
 
     /// <summary>A custom property draws nothing by itself: whatever states the slot, the node declares it blank at rest,

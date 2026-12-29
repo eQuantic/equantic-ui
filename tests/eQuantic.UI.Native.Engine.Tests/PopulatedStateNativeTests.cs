@@ -145,17 +145,60 @@ public class PopulatedStateNativeTests
 
         Frame(host);
 
-        rasterizer.Sizes.Should().NotBeEmpty().And.AllBeEquivalentTo(12f);
+        rasterizer.Styles.Should().NotBeEmpty().And.OnlyContain(drawn => drawn.Style.Size == 12f);
+    }
+
+    [Fact]
+    public void AFaceAStatesTypeLeavesUnnamed_StaysTheOneOfTheStateUnderIt()
+    {
+        var brand = new FontFamily("Brand");
+        var rasterizer = new StyleRecordingRasterizer();
+        var label = new Box(new BoxStyle
+        {
+            Content = new ContentStyle { Type = new TypeStyle(16f, 24f, FontWeight.Regular, 0f, TypeScaling.Fixed) },
+            Populated = new StyleDiff
+            {
+                Type = new TypeStyle(12f, 16f, FontWeight.Regular, 0f, TypeScaling.Fixed, Italic: true, Family: brand),
+            },
+            Focus = new StyleDiff { Type = new TypeStyle(13f, 16f, FontWeight.Regular, 0f, TypeScaling.Fixed) },
+        }, new Text("Email"));
+        var host = new PhotonHost(new ControlNode(Stacked(label, new TextEntry("Ada", _ => { }))), Theme,
+            TestSettings.Light, 300, 200) { SmoothScroll = false, TextRasterizer = rasterizer };
+        Frame(host);
+
+        host.PressDown(10, 25);
+        host.PressUp(10, 25);
+        Frame(host);
+
+        var drawn = rasterizer.Styles.Last(one => one.Text == "Email").Style;
+        drawn.Size.Should().Be(13f, "the focus is laid over the text it holds");
+        drawn.Family.Should().Be(brand, "the web's cascade keeps the face the state over it names none of");
+        drawn.Italic.Should().BeTrue();
+    }
+
+    [Fact]
+    public void AFaceIsTheFamilyAndTheMonoTogether()
+    {
+        TypeStyle Type(bool mono = false, FontFamily? family = null) =>
+            new(12f, 16f, FontWeight.Regular, 0f, TypeScaling.Fixed, mono, Family: family);
+        var brand = new FontFamily("Brand");
+        var code = new ActiveStates(null, new StyleDiff { Type = Type(family: brand) }, null,
+            new StyleDiff { Type = Type(mono: true) }, null).TypeOver(Type())!.Value;
+        var named = new ActiveStates(null, new StyleDiff { Type = Type(mono: true) }, null,
+            new StyleDiff { Type = Type(family: brand) }, null).TypeOver(Type())!.Value;
+
+        (code.Family, code.Mono).Should().Be((null, true), "a state in the code face replaces the family under it");
+        (named.Family, named.Mono).Should().Be((brand, false));
     }
 
     private sealed class StyleRecordingRasterizer : ITextRasterizer
     {
-        public List<float> Sizes { get; } = [];
+        public List<(string Text, TypeStyle Style)> Styles { get; } = [];
 
         public TextRaster? Rasterize(string content, TypeStyle style, TypeScale typeScale, float maxWidth,
             int maxLines, float scale, TextAlignment align)
         {
-            Sizes.Add(style.Size);
+            Styles.Add((content, style));
             return new TextRaster(4, 4, new byte[16]);
         }
     }
