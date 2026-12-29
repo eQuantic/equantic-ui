@@ -53,15 +53,21 @@ public static class ModuleGraph
         params (string Name, string Statements)[] cases) =>
         AssertSameAs(eQuantic.UI.Server.Json.EqJson.Options, source, typeAnnotations, cases);
 
+    /// <summary>As <see cref="AssertSameAsDotNet"/>, a case's answer being what it prints: the text .NET's console is written
+    /// against the lines the browser's is handed (<see cref="PrintedText"/>). A case prints and returns nothing.</summary>
+    public static void AssertPrintsSameAsDotNet(string source, bool typeAnnotations,
+        params (string Name, string Statements)[] cases) =>
+        AssertSameAs(null, source, typeAnnotations, [.. cases.Select(one => (one.Name, one.Statements + " return null!;"))], printed: true);
+
     private static void AssertSameAs(JsonSerializerOptions? wire, string source, bool typeAnnotations,
-        (string Name, string Statements)[] cases)
+        (string Name, string Statements)[] cases, bool printed = false)
     {
         var bun = JsExecutor.RequireBun();
         var withCases = source + "\n" + CasesClass(cases);
 
-        var expected = JsonSerializer.Deserialize<JsonElement[]>(DotNetAnswers(withCases, cases.Length, wire))!;
+        var expected = JsonSerializer.Deserialize<JsonElement[]>(DotNetAnswers(withCases, cases.Length, wire, printed))!;
 
-        var (actualJson, modules) = Run(bun, withCases, cases.Length, typeAnnotations);
+        var (actualJson, modules) = Run(bun, withCases, cases.Length, typeAnnotations, printed);
         var actual = JsonSerializer.Deserialize<JsonElement[]>(actualJson)!;
         actual.Should().HaveCount(cases.Length);
 
@@ -76,6 +82,11 @@ public static class ModuleGraph
             + string.Join("\n", modules.Select(module => $"// {module.ComponentName}\n{module.TypeScript}")));
     }
 
+    /// <summary>What C# makes of <paramref name="source"/>, over the references a graph is compiled with.</summary>
+    public static SemanticModel ModelOf(SyntaxTree source) =>
+        CSharpCompilation.Create("ModuleGraph", [source], References.Value, new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary))
+            .GetSemanticModel(source);
+
     /// <summary>The cases as the static class both sides compile.</summary>
     private static string CasesClass(IReadOnlyList<(string Name, string Statements)> cases) =>
         $"public static class {Cases}\n{{\n"
@@ -87,7 +98,7 @@ public static class ModuleGraph
     /// has, loaded in a context of its own, which is unloaded after, and each case called on it, in the
     /// invariant culture the JavaScript side formats in.
     /// </summary>
-    private static string DotNetAnswers(string source, int count, JsonSerializerOptions? wire)
+    private static string DotNetAnswers(string source, int count, JsonSerializerOptions? wire, bool printed)
     {
         var tree = CSharpSyntaxTree.ParseText(source, ParseDefaults.Options);
         var compilation = CSharpCompilation.Create("ModuleGraphDotNet", [tree], References.Value,
@@ -105,7 +116,8 @@ public static class ModuleGraph
             var type = loaded.LoadFromStream(image).GetType(Cases)!;
             var answers = Enumerable.Range(0, count).Select(i =>
             {
-                try { return type.GetMethod($"Case{i}")!.Invoke(null, null); }
+                var asked = type.GetMethod($"Case{i}")!;
+                try { return printed ? PrintedText.Of(() => asked.Invoke(null, null)) : asked.Invoke(null, null); }
                 catch (System.Reflection.TargetInvocationException) { return "threw"; }
             }).ToArray();
             return wire is null ? DotNetEvaluator.ToJson(answers) : JsonSerializer.Serialize(answers, wire);
@@ -117,7 +129,7 @@ public static class ModuleGraph
         }
     }
 
-    private static (string Json, List<CompilationResult> Modules) Run(string bun, string source, int count, bool typeAnnotations)
+    private static (string Json, List<CompilationResult> Modules) Run(string bun, string source, int count, bool typeAnnotations, bool printed)
     {
         var dir = Directory.CreateTempSubdirectory("eq-module-graph-").FullName;
         try
@@ -159,7 +171,8 @@ public static class ModuleGraph
             File.WriteAllText(driver,
                 imports
                 + "const answer = (read) => { try { const value = read(); return value === undefined ? null : value; } catch (e) { return 'threw'; } };\n"
-                + $"console.log(JSON.stringify([{string.Join(", ", Enumerable.Range(0, count).Select(i => $"answer(() => {Cases}$case{i}())"))}]));\n");
+                + PrintedText.InTheBrowser
+                + $"console.log(JSON.stringify([{string.Join(", ", Enumerable.Range(0, count).Select(i => $"answer(() => {(printed ? $"printed({Cases}$case{i})" : $"{Cases}$case{i}()")})"))}]));\n");
             var (code, stdout, stderr) = JsExecutor.RunProcess(bun, ["run", driver], 30000);
             code.Should().Be(0, $"the emitted modules load and run:\n{stderr}\n{stdout}\n"
                 + string.Join("\n", modules.Select(module => $"// {module.ComponentName}\n{module.TypeScript}")));

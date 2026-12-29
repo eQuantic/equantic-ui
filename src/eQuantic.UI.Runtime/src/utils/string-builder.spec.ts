@@ -299,6 +299,19 @@ describe('StringBuilder — the appends .NET makes of several, and the longest s
     );
   });
 
+  it('appends each text and each hole of a format on its own, and keeps the ones before a hole that throws', () => {
+    expect(stringBuilder('x').appendFormat('[{0, 3}]{{{1}}}', [1, null]).toString()).toBe('x[  1]{}');
+    const ended = stringBuilder('x');
+    expect(refusal(() => ended.appendFormat('a{0}b{', [1]))).toBe(
+      'Input string was not in a correct format. Failure to parse near offset 6. Format item ends prematurely.',
+    );
+    expect(ended.toString()).toBe('xa1b');
+    const past = stringBuilder('x');
+    expect(refusal(() => past.appendFormat('a{0}b{1}c', [1]))).toContain('Index (zero based)');
+    expect(past.toString()).toBe('xa1b');
+    expect(stringBuilder().appendFormat('{0}', [1.5], true).toString()).toBe('1.5');
+  });
+
   it('keeps the chunks a Replace past the maximum replaced first', () => {
     const b = stringBuilder(16, 40)
       .append('a' + '-'.repeat(15))

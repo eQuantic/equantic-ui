@@ -127,7 +127,7 @@ internal static class DefaultText
         return true;
     }
 
-    private static bool DeclaresToString(INamedTypeSymbol type) =>
+    internal static bool DeclaresToString(INamedTypeSymbol type) =>
         type.GetMembers(nameof(object.ToString)).OfType<IMethodSymbol>()
             .Any(method => !method.IsStatic && method.Parameters.Length == 0);
 

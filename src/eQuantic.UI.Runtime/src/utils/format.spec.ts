@@ -14,6 +14,7 @@ import {
 } from './format';
 import { INVARIANT_FORMAT, installCulture, type CultureFormat } from './culture';
 import { Decimal } from './decimal';
+import { asReference } from './marks';
 
 /** pt-BR as .NET 10 writes it on ICU, as far as these specs read it: its separators, digits and
  * patterns, its currency, its symbols and its short date and long time patterns. */
@@ -133,6 +134,20 @@ describe('stringFormatArray (string.Format over an array handed whole)', () => {
   it('should refuse a null array by its name, after a null template', () => {
     expect(() => stringFormatArray('{0}', null)).toThrow("Value cannot be null. (Parameter 'args')");
     expect(() => stringFormatArray(null as unknown as string, null)).toThrow("Value cannot be null. (Parameter 'format')");
+  });
+});
+
+describe('stringFormat, as .NET reads its format', () => {
+  it('takes the spaces .NET lets stand in a hole', () => {
+    expect(stringFormat('[{0, -5}][{0,5 }][{0 }][{0 , 5 :F1}]', 1)).toBe('[1    ][    1][1][  1.0]');
+  });
+
+  it('says where it stopped reading one it cannot', () => {
+    const at = (offset: number, reason: string) =>
+      `Input string was not in a correct format. Failure to parse near offset ${offset}. ${reason}`;
+    expect(() => stringFormat('{0', 1)).toThrow(at(2, 'Format item ends prematurely.'));
+    expect(() => stringFormat('{ 0}', 1)).toThrow(at(1, 'Expected an ASCII digit.'));
+    expect(() => stringFormat('}a', 1)).toThrow(at(1, 'Unexpected closing brace without a corresponding opening brace.'));
   });
 });
 
@@ -388,9 +403,11 @@ describe('pairText', () => {
     expect(pairText(null)).toBe('');
   });
 
-  it('reads a pair held as object by its shape, and leaves any other array alone', () => {
+  it('reads a pair and a tuple held as object by their shape, and leaves a list and an array alone', () => {
     expect(format(held(1, 'a'), null)).toBe('[1, a]');
-    expect(format([1, 2], null)).toBe('1,2');
+    expect(format([1, 'a'], null)).toBe('(1, a)');
+    expect(format([1, held(2, null)], null)).toBe('(1, [2, ])');
+    expect(format(asReference([1, 2]), null)).toBe('1,2');
   });
 
   it('is what a method group calls', () => {
