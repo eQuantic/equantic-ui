@@ -48,8 +48,8 @@ above. Cura's design is a white field in a cream card, its label above in 16 ove
   server's first paint of a field with a value shows its label raised.
 - **A state changes a text's type.** `StyleDiff.Type`, with `PartDiff.Role` and `.Type`, gliding on the geometry
   channel.
-- **A border leaves a gap for a child that sits on it.** `Border.Cutout`, and the node `BorderCutout` around the
-  child: the outlined field's notch, on both targets.
+- **A border leaves a gap for a child that sits on it** (`Border.Cutout`, `BorderCutout`), which #3011 delivers
+  (`openspec/changes/a-border-leaves-a-gap-for-a-child-that-sits-on-it`) and `Field` uses.
 - **An entry takes its look from the part it is in**: its ink, its type and its caret's colour
   (`ContentStyle.Caret`, `PartStyle.Caret`). A field draws its own placeholder, as a part, and the entry still
   announces it. `TextInput` takes `lines`, `readOnly` and `counter`.
@@ -76,7 +76,6 @@ None.
 
 ### Modified Capabilities
 
-- `box-paint`: a border's gap for a child that sits on it.
 - `text-entry`: several lines.
 - `theme-slots`: the field's slot as parts, placements and kinds.
 - `catalog-customization`: `Field`; the style requirement's scenarios in the new members; the name and the
@@ -88,15 +87,15 @@ None.
 - **Public surface** (`eQuantic.UI.Primitives`): arrive `LabelPlacement`, `FieldParts`, `InputTheme.LabelPlacement`,
   `.LabelAlwaysRaised`, `.Rest`, `.Error`, `.ReadOnly`, `.Search`, `.Picker`, `.SupportingGap`, `.CutoutPadding`,
   `.UnlabelledPadding`, `BoxStyle.Populated`, `PartStyle.Populated`, `PartStyle.Caret`, `ContentStyle.Caret`,
-  `StyleDiff.Type`, `PartDiff.Role`, `PartDiff.Type`, `Border.Cutout`, `BorderCutout`, `Control.Populated`,
-  `TextEntry.DrawsPlaceholder`, `TextEntry.ReadOnly`, `IVisualNodeVisitor.Visit(BorderCutout, …)`. `*REMOVED*`:
+  `StyleDiff.Type`, `PartDiff.Role`, `PartDiff.Type`, `Control.Populated`,
+  `TextEntry.DrawsPlaceholder`, `TextEntry.ReadOnly`. `*REMOVED*`:
   `InputTheme.PaddingX`, `.PickerPaddingX`, `.PickerGap`, `.BorderWidth`, `.FocusBorderWidth`, `.BorderColor`,
   `.Radius`, `.SearchRadius`, `.Fill`, `.DisabledFill`, `.SearchFill`, `.IconSize`, `.CaptionGap`, `.LabelRole`,
   `.CaptionRole`. `TextEntry`'s constructor widens and its `role` becomes nullable.
 - **Public surface** (`eQuantic.UI.Components`): `Field` arrives with its factory; `TextInput` gains `lines`,
   `readOnly` and `counter`. (`eQuantic.UI.Material`): `MaterialFields`.
 - **Realizers**: the web realizer and its TypeScript twin, Photon's layout, emit and semantics walks, the email walk
-  (one more node, drawn as its child; no state).
+  (no state).
 - **The developer surface outside C#**: nothing.
 - **Pins**: the variant matrix, the transpiled pins and the parity fixture move for the field family, by the lines
   `design.md` names, each read; `ThemeBridgeTests`' and `ThemeSlotsTests`' pins by the slot's new shape;
