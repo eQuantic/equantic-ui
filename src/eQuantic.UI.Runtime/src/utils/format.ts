@@ -22,6 +22,7 @@ import { exception } from './exceptions';
 import { inInvariantCulture } from './format-culture';
 import { numberText, type NumberKind } from './number-text';
 import { answers, NUMBER, TEXT, type TypedNumber } from './protocols';
+import { isPair } from './tuples';
 
 /**
  * A number on its way into `string.Format`, whose arguments are objects in C#: boxed with its kind,
@@ -164,11 +165,6 @@ export function pairText(value: unknown, parts: readonly (Printed | null)[] = []
 /** The delegate of a `KeyValuePair`'s `ToString` method group: {@link pairText} of the value it was made with. */
 export function pairTextGroup(value: unknown, parts: readonly (Printed | null)[] = []): () => string {
   return () => pairText(value, parts);
-}
-
-/** Whether a value is a `KeyValuePair`, which alone among the arrays here answers `key` and `value`. */
-function isPair(value: unknown): boolean {
-  return Array.isArray(value) && 'key' in value && 'value' in value;
 }
 
 /**

@@ -17,10 +17,10 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies.Primitives;
 /// the emitter gives it one.
 /// </para>
 /// <para>
-/// A member held as <c>Enum</c> compares as its box does, and so does a member or a float handed a value held as
-/// <c>object</c>, <c>Enum</c> or an interface, which is a box (#2499). <c>IComparable.CompareTo</c> stays refused: a char and
-/// a string of one character are one text in the browser, and .NET orders <c>'a'</c> after <c>'B'</c> and <c>"a"</c>
-/// before <c>"B"</c>, so an answer would be wrong for one of them with nothing to say so.
+/// A member held as <c>Enum</c> compares as its box does, and so does a member, a float or a char handed a value held as
+/// <c>object</c>, <c>Enum</c> or an interface, which is a box, or a value of another type, which .NET refuses (#2499, #3169).
+/// <c>IComparable.CompareTo</c> stays refused: the values it is called on compare themselves in a sort and in a sorted
+/// collection (<c>'boxed'</c>, <see cref="ValueOrdering"/>), and a call of it is no construct this maps.
 /// </para>
 /// </summary>
 public class CompareToStrategy : IExpressionIrStrategy
@@ -48,9 +48,12 @@ public class CompareToStrategy : IExpressionIrStrategy
             return JsExpr.Call(JsExpr.Identifier(Eq.EnumCompareTo),
                 context.Converter.ConvertIr(access.Expression), context.Converter.ConvertIr(argument));
         }
-        // A value held in a box is asked its type before it is compared, and the receiver is boxed to ask it.
+        // `CompareTo(object)` asks the value its type before it compares it, and the receiver is boxed to ask it. One of the
+        // receiver's own type says it, and is read as it is (Boxing.ReadThrough).
         var receiverType = context.SemanticHelper.GetType(access.Expression);
-        if (Boxing.Carries(receiverType) && Boxing.IsABox(context.SemanticHelper.GetType(argument) ?? context.SemanticHelper.GetConvertedType(argument)))
+        if (Boxing.Carries(receiverType)
+            && context.SemanticHelper.GetSymbol(invocation) is IMethodSymbol { Parameters: [{ Type.SpecialType: SpecialType.System_Object }] }
+            && !SymbolEqualityComparer.Default.Equals(context.SemanticHelper.GetType(argument).UnwrapNullable(), receiverType.UnwrapNullable()))
         {
             context.UsedHelpers.Add(Eq.Import);
             return JsExpr.Call(JsExpr.Identifier(Eq.EnumCompareTo),
@@ -63,8 +66,8 @@ public class CompareToStrategy : IExpressionIrStrategy
 
         // A string compares by the current culture, as string.Compare(a, b) does. The ordinal
         // three-way put every capital before every small letter, so a sort written with CompareTo
-        // answered A,B,a,b where .NET answers a,A,b,B (#528). CompareTo(object) is refused: a char
-        // is a string here, where .NET throws for one.
+        // answered A,B,a,b where .NET answers a,A,b,B (#528). CompareTo(object) is refused: nothing here asks
+        // the value whether it is a string, where .NET throws for one that is not.
         if (context.SemanticHelper.GetType(access.Expression) is { SpecialType: SpecialType.System_String })
         {
             if (context.SemanticHelper.GetSymbol(invocation) is not IMethodSymbol

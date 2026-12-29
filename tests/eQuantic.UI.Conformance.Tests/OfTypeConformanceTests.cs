@@ -8,8 +8,8 @@ namespace eQuantic.UI.Conformance.Tests;
 /// test of its own, by the type's spelling, so <c>OfType&lt;long&gt;()</c> kept the ints and left the longs, a decimal
 /// was any number, and an exception, a char and an interface were names no module declares.
 /// <para>
-/// An int and a double of one whole value, and a char and a string of one character, are one value in the browser held
-/// as <c>object</c>, for <c>is</c> as for <c>OfType</c>: the arrays below hold none of them side by side, and the one that holds a char is its own.
+/// An int and a double of one whole value are one value in the browser held as <c>object</c>, for <c>is</c> as for
+/// <c>OfType</c>: the arrays below hold none of them side by side.
 /// </para>
 /// <para><c>Cast&lt;T&gt;()</c> is here beside it: it reads the same element, and refuses where <c>OfType</c> leaves out.</para>
 /// </summary>
@@ -106,7 +106,7 @@ public class OfTypeConformanceTests
         ("a long added", """return "" + All.Kinds().OfType<long>().Sum(n => n + 1);"""),
         ("a decimal added", """return All.Kinds().OfType<decimal>().Sum().ToString(CultureInfo.InvariantCulture);"""),
         ("an exception read", """return string.Join(",", All.Kinds().OfType<ArgumentException>().Select(e => e is ArgumentNullException));"""),
-        ("a char, with no text of one character beside it", """object[] all = { 'x', "text", 1, Tone.Cool, null! }; return string.Join(",", all.OfType<char>()) + "|" + all.Count(x => x is char);"""),
+        ("a char, with a text of one character beside it", """object[] all = { 'x', "y", "text", 1, Tone.Cool, null! }; return string.Join(",", all.OfType<char>()) + "|" + all.Count(x => x is char);"""),
         ("a class read", """return string.Join(",", All.Kinds().OfType<Square>().Select(s => s.Size));"""),
         ("an interface read", """return string.Join(",", All.Kinds().OfType<IShape>().Select(s => s.Size));"""));
 

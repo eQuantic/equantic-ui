@@ -8,10 +8,10 @@ namespace eQuantic.UI.Conformance.Tests;
 /// browser holds an enum member as its key, a float as a number, a list and an array as one array, and an
 /// anonymous object as plain data, so once C# boxed them nothing told a boxed enum from a string of its
 /// name, a float from a double, two lists from two tuples, or an anonymous object from a value held as data.
-/// An enum and a float are boxed into a small box that carries their type, a list and an array are marked
+/// An enum, a float and a char are boxed into a small box that carries their type, a list and an array are marked
 /// as what they are, and an anonymous object is marked as one; each answers its equality, its hash, its text
-/// and its unboxing as .NET's does. An int and a double, a char and a string, a long and a ulong held as
-/// object stay one kind each, which is the limit the wiki states.
+/// and its unboxing as .NET's does. An int and a double, a long and a ulong held as object stay one kind each, which is
+/// the limit the wiki states. A char and a tuple have their rows in <see cref="BoxedCharAndTupleConformanceTests"/>.
 /// </summary>
 public class BoxedValueConformanceTests
 {

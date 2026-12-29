@@ -597,10 +597,12 @@ object beside itself or a null SHALL be answered, as .NET answers both before it
 comparison, and SHALL throw beside itself too. A key whose type has no faithful order in
 the browser SHALL fail the build with EQ1004, and so SHALL a `MinBy` or a `MaxBy` over a type parameter that says neither
 `class` nor `struct`, whose answer for no element the browser cannot tell. A key held as `object`, as an `Enum`, as an
-interface or as a class with no order of its own SHALL compare by what its value shows it is, a tuple's items included: an
+interface or as a class with no order of its own SHALL compare by what its value shows it is, a tuple's items included, a char by
+its code and an enum's member by its value: an
 object SHALL be asked only where its class is an `IComparable`, an `IComparable<T>` alone or a method of that name being
-none, and where the first of two is not one the second SHALL be asked and its answer turned round. A char held so, and an
-enum's member inside a tuple held so, are texts in the browser and SHALL compare as such.
+none, and where the first of two is not one the second SHALL be asked and its answer turned round. Two values of different types
+SHALL throw .NET's ArgumentException, and so SHALL two items of different types in two tuples once the order comes to them: two
+tuples whose items before those differ are ordered by the ones that differ.
 
 #### Scenario: Names
 
@@ -621,6 +623,21 @@ enum's member inside a tuple held so, are texts in the browser and SHALL compare
 
 - **WHEN** `new[] { 1, 2, 3 }.OrderBy(x => x, Comparer<int>.Create((a, b) => b - a))` is joined
 - **THEN** it is `3,2,1`
+
+#### Scenario: A char held as an object
+
+- **WHEN** `new[] { 'b', 'B', 'a' }.OrderBy(c => (object)c)` is joined, and `new[] { "b", "B", "a" }.OrderBy(c => (object)c)` is
+- **THEN** the first is `B,a,b`, by code, and the second `a,b,B`, by culture, as in .NET; both were the second
+
+#### Scenario: Two tuples whose objects are of different types
+
+- **WHEN** `(2, (object)5)` and `(1, (object)"x")`, each held as an `object`, are ordered
+- **THEN** the second comes first, by its number, as in .NET, whatever the objects after it are
+
+#### Scenario: A member inside a tuple held as an object
+
+- **WHEN** rows are ordered by `(object)(1, tone)` over an enum declared `Warm, Cool`
+- **THEN** `Warm` comes before `Cool`, by its value, where it was by its name
 
 ### Requirement: An ordering is a value that ThenBy refines
 

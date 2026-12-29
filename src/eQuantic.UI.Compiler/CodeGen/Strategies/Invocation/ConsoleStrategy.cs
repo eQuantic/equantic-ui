@@ -1,5 +1,7 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using eQuantic.UI.Compiler.CodeGen.Extensions;
+using eQuantic.UI.Compiler.CodeGen.Ir;
 
 namespace eQuantic.UI.Compiler.CodeGen.Strategies.Invocation;
 
@@ -37,11 +39,20 @@ public class ConsoleStrategy : IConversionStrategy
     {
         var invocation = (InvocationExpressionSyntax)node;
         
-        var args = string.Join(", ", 
-            invocation.ArgumentList.Arguments.Select(a => 
-                context.Converter.ConvertExpression(a.Expression)));
-        
+        var args = string.Join(", ", invocation.ArgumentList.Arguments.Select(a => Written(a.Expression, context)));
+
         return $"console.log({args})";
+    }
+
+    /// <summary>What the console is handed for an argument: the value, which it shows as it is, a list and an object of the app's
+    /// included, and the text of one held as an <c>object</c> or an interface, which may be in a box, and of an enum's member, which is
+    /// a key of its twin here (#3169).</summary>
+    private static string Written(ExpressionSyntax argument, ConversionContext context)
+    {
+        var value = context.Converter.ConvertIr(argument);
+        var type = context.SemanticHelper.GetType(argument);
+        var asText = type?.UnwrapNullable() is { TypeKind: TypeKind.Enum } || Boxing.IsABox(type) && !Boxing.IsCollection(type);
+        return JsExprWriter.Write(asText ? StringConversion.ToText(argument, value, context) : value);
     }
 
     public int Priority => 10; // Higher than InvocationStrategy (1)
