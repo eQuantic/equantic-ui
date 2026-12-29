@@ -23,6 +23,20 @@ public sealed partial class PhotonHost
         }
     }
 
+    /// <summary>The same fields, each with the name a screen reader says: the title over a described field names it, and the
+    /// entry it is over does not know. For the platform that asks for the whole form, and not for every frame.</summary>
+    internal List<AutofillField> NamedFieldsToFill()
+    {
+        var fields = FieldsToFill();
+        if (fields.Count == 0) return fields;
+        var names = new Dictionary<int, string>();
+        foreach (var node in Semantics())
+            if (node.Label is { Length: > 0 }) names[node.Id] = node.Label;
+        for (var i = 0; i < fields.Count; i++)
+            fields[i] = fields[i] with { Name = names.GetValueOrDefault(fields[i].Id) };
+        return fields;
+    }
+
     /// <summary>Whether the last frame draws the field at <paramref name="id"/>, whatever covers it and whether or not it
     /// takes input now.</summary>
     internal bool Draws(int id)
@@ -57,8 +71,7 @@ public sealed partial class PhotonHost
     // A disabled field is no stop of the frame, so none reaches here.
     private AutofillField? Asks(FocusStop stop) =>
         stop.Entry is { Autofill: { } autofill and not Autofill.None } entry && Reachable(stop)
-            ? new AutofillField(stop.Id, autofill, FieldText.Of(stop.Element, entry),
-                entry.Label is { Length: > 0 } name ? name : entry.Placeholder,
+            ? new AutofillField(stop.Id, autofill, FieldText.Of(stop.Element, entry), null,
                 stop.Bounds with { Y = stop.Bounds.Y - _lift }, entry.Obscure, _textAt?.Id == stop.Id)
             : null;
 

@@ -1,3 +1,4 @@
+using eQuantic.UI.Components;
 using eQuantic.UI.Native.Components;
 using eQuantic.UI.Native.Engine;
 using eQuantic.UI.Primitives;
@@ -97,6 +98,27 @@ public class AutofillSessionTests
         fields.Select(f => f.Id).Should().OnlyHaveUniqueItems();
         fields.Should().OnlyContain(f => f.Bounds.Width > 100 && f.Bounds.Height > 10);
         fields[1].Bounds.Top.Should().BeGreaterThan(fields[0].Bounds.Top);
+    }
+
+    /// <summary>The field an app writes is named by the title over it, which its entry does not hold: the platform is told the
+    /// name a screen reader says, a form's field and one the app names itself included.</summary>
+    [Fact]
+    public void AFieldIsNamedAsAScreenReaderNamesIt()
+    {
+        var address = new FormController();
+        address.Add("city");
+        var form = new Column(gap: Space.S2) { Width = SizeValue.Fill };
+        form.Add(new TextInput("", _ => { }, "User", autofill: Autofill.Username));
+        form.Add(new TextInput("", _ => { }, "Password", obscure: true, semanticLabel: "Your password", autofill: Autofill.CurrentPassword));
+        form.Add(new FormInput(address, "city", "City", autofill: Autofill.City));
+        form.Add(new TextInput("", _ => { }, placeholder: "Postal code", autofill: Autofill.PostalCode));
+        form.Add(new TextInput("", _ => { }, autofill: Autofill.Country));
+        var host = new PhotonHost(form, PhotonTheme.Instance, TestSettings.Light, 400, 600);
+        host.RenderFrame(new DisplayListBuilder());
+
+        new AutofillSession(host).Fields().Select(f => (f.Autofill, f.Name)).Should().Equal(
+            (Autofill.Username, "User"), (Autofill.CurrentPassword, "Your password"), (Autofill.City, "City"),
+            (Autofill.PostalCode, "Postal code"), (Autofill.Country, null));
     }
 
     [Fact]

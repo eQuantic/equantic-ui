@@ -8,8 +8,9 @@ namespace eQuantic.UI.Native.Components;
 /// <param name="Autofill">What it asks for. Never <see cref="Primitives.Autofill.None"/>: a field that asks for nothing
 /// is not told of.</param>
 /// <param name="Text">What it holds.</param>
-/// <param name="Name">What it is called, or its placeholder when it has no name. A service with no hint for what the field
-/// asks reads it.</param>
+/// <param name="Name">What a screen reader calls it: its title or its label, or its placeholder when it has neither. A service
+/// that does not know what the field asks for reads it. Said by <see cref="AutofillSession.Fields"/>, and null in a
+/// <see cref="AutofillChange"/>, which names a field by its id.</param>
 /// <param name="Bounds">Where it is drawn, in the host's own units.</param>
 /// <param name="Obscure">It hides what is typed: a service keeps its value as a secret.</param>
 /// <param name="Editing">It holds the caret.</param>
