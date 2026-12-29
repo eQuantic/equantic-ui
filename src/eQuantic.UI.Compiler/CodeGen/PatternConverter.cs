@@ -250,8 +250,8 @@ public static class PatternConverter
         var checks = new List<string>();
         // `OpenGate(var percent)` — the pattern NAMES a type, and the test must be that type's,
         // not a bare null-check: with two positional arms over a hierarchy, `!= null` made the
-        // first arm win every time. TypeCheck degrades to the null-check itself exactly where no
-        // stronger test exists, so this is never weaker than before.
+        // first arm win every time. TypeCheck asks for null alone only where the value is held as the type
+        // already, and reports a type no value in the browser says it is.
         if (recursive.Type is { } patternType)
             checks.Add(TypeCheck(patternType, access, context));
         else if (recursive.PropertyPatternClause != null || recursive.PositionalPatternClause != null)
@@ -482,8 +482,8 @@ public static class PatternConverter
         // A class that lowers to a REAL JS class supports `instanceof`. That is the whole VOCABULARY
         // — every `VisualNode` is an `export class` in the runtime, components included (UiComponent
         // derives from VisualNode). An exception is an Error carrying its .NET types, which its own
-        // test reads. Everything else keeps the null-check: enums lower to string literals, value
-        // types to plain config objects.
+        // test reads. A class of .NET's says its own name (TypesTheirValuesSay), and a type no value says it is
+        // is refused below: an enum lowers to a string literal, a value type to a plain config object.
         //
         // It used to be components ONLY, and the fallback is where that hurt: `leading switch { Icon
         // icon => …, Avatar avatar => … }` emitted `_s != null` for the Icon arm, so the FIRST arm
@@ -538,7 +538,7 @@ public static class PatternConverter
         }
 
         // An INTERFACE: what the value's class declares it implements, or a refusal where the browser cannot say
-        // (#1464). It fell through to the null-check below, so any value passed. A package's interface is EQ2004's
+        // (#1464). It fell through to a null check, so any value passed. A package's interface is EQ2004's
         // above, which names its assembly.
         if (type is INamedTypeSymbol { TypeKind: TypeKind.Interface } contract)
             return InterfaceTests.Test(contract, access, typeSyntax, context);
@@ -770,8 +770,8 @@ public static class PatternConverter
     /// Whether this type exists as a real class on the other side — every vocabulary node does, and
     /// so does every class and record of the code engine, the component library and the charts,
     /// which the compiler transpiles whole. That is what makes <c>instanceof</c> the honest test for
-    /// them; anywhere else the vocabulary's twins may be written by hand, and a type test there stays
-    /// the presence check below. A class that says the runtime provides it (<c>HtmlStyle</c>, <c>DynamicElement</c>) is
+    /// them; anywhere else the vocabulary's twins may be written by hand, and a type test there asks for the
+    /// class the runtime exports (<c>VocabularyTest</c>) or is refused. A class that says the runtime provides it (<c>HtmlStyle</c>, <c>DynamicElement</c>) is
     /// one it exports, unless it says it is a shape alone.
     /// </summary>
     private static bool LowersToAJsClass(INamedTypeSymbol type)

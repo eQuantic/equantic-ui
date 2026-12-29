@@ -7,8 +7,8 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies.Expressions;
 /// C# <c>x as T</c>: the value when it IS a <c>T</c>, <c>null</c> when it is not. Emitted through
 /// the SAME type test patterns use (<see cref="PatternConverter.TypeCheck(ExpressionSyntax, string, ConversionContext)"/>), so <c>x as T</c> and
 /// <c>x is T</c> can never disagree about what counts as a <c>T</c>: <c>typeof</c> for primitives,
-/// <c>instanceof</c> for vocabulary classes, and the null-check patterns fall back to for
-/// everything else. This used to be a passthrough — <c>x as T</c> emitted plain <c>x</c> — which
+/// <c>instanceof</c> for vocabulary classes, the .NET name the value says for a class of .NET's, and
+/// <c>EQ2004</c> for a type no value in the browser says it is. This used to be a passthrough — <c>x as T</c> emitted plain <c>x</c> — which
 /// made <c>if (x as Foo != null)</c> take the branch for ANY non-null <c>x</c>.
 /// </summary>
 public class AsExpressionStrategy : IConversionStrategy

@@ -180,7 +180,7 @@ array or from a value tuple held as `object`, which are JavaScript arrays too. A
 the value is held as says what its elements are (`IEnumerable<int>` asked for `int[]`), and is not told from a list there;
 over any other value (an `object`, an `IEnumerable<object>` asked for `string[]`) the test SHALL be refused with EQ2004,
 since no array in the browser says what it holds. A class of .NET's the
-browser holds as an object of the runtime's (every collection of `System.Collections.Generic` but a list, a `StringBuilder`, a
+browser holds as an object of the runtime's (the dictionaries, the sets, `Queue`, `Stack`, `LinkedList` and its node, a `StringBuilder`, a
 `CancellationToken`, its source and its registration) SHALL be tested by the .NET type the value says it is, its type arguments
 left out, with no import of the class. A `Lookup<TKey, TElement>` SHALL be tested as a JavaScript array where the value is held as the
 `ILookup<TKey, TElement>` it implements, since the browser holds a lookup as the array of its groups. `VisualNode` SHALL be tested as a node of the vocabulary or a component, which the runtime
