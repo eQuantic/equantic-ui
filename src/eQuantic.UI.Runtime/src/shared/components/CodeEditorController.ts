@@ -35,6 +35,7 @@ import { CodeRows } from "./CodeRows";
 import { CodeSearch } from "./CodeSearch";
 import { CodeSearchPattern } from "./CodeSearchPattern";
 import { CodeSemanticTokens } from "./CodeSemanticTokens";
+import { CodeShift } from "./CodeShift";
 import { CodeShifts } from "./CodeShifts";
 import { CodeSignatureHelpSession } from "./CodeSignatureHelpSession";
 import { CodeSnippet } from "./CodeSnippet";
@@ -1204,7 +1205,8 @@ export class CodeEditorController {
     }
 
     carryOthers(edit: CodeEdit) {
-        for (let i = 0; i < this._others.length; i = i + 1 | 0) $eq.collections.listSet(this._others, i, $eq.withPatch(this._others[i], { selection: edit.carry(this._others[i].selection) }));
+        let shift = new CodeShift(edit);
+        for (let i = 0; i < this._others.length; i = i + 1 | 0) $eq.collections.listSet(this._others, i, $eq.withPatch(this._others[i], { selection: shift.carry(this._others[i].selection) }));
         this.merge();
     }
 

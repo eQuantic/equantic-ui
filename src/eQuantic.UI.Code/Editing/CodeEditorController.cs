@@ -1689,8 +1689,9 @@ public sealed class CodeEditorController : ICodeSurfaceModel
     /// where they meet.</summary>
     private void CarryOthers(CodeEdit edit)
     {
+        var shift = new CodeShift(edit);
         for (var i = 0; i < _others.Count; i++)
-            _others[i] = _others[i] with { Selection = edit.Carry(_others[i].Selection) };
+            _others[i] = _others[i] with { Selection = shift.Carry(_others[i].Selection) };
         Merge();
     }
 

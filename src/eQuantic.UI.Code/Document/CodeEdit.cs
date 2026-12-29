@@ -25,13 +25,21 @@ public sealed record CodeEdit(
     /// of the text the document held, and undo took back the wrong text (#600).</summary>
     public CodeRange InsertedRange => new(Range.Start, EndOf(Range.Start, InsertedText));
 
-    /// <summary>Where <paramref name="text"/> ends when it is written at <paramref name="start"/>.</summary>
+    /// <summary>Where <paramref name="text"/> ends when it is written at <paramref name="start"/>. Only its line breaks are
+    /// read: a replacement of every match is one text over all the lines they span, and a document was made of it each time
+    /// somebody asked where it ended (#3325).</summary>
     internal static CodePosition EndOf(CodePosition start, string text)
     {
-        var lines = CodeDocument.FromText(text).Lines;
-        return lines.Count == 1
-            ? new CodePosition(start.Line, start.Column + lines[0].Length)
-            : new CodePosition(start.Line + lines.Count - 1, lines[^1].Length);
+        var breaks = 0;
+        var from = 0;
+        for (var at = CodeDocument.BreakIn(text, from); at < text.Length; at = CodeDocument.BreakIn(text, from))
+        {
+            breaks++;
+            from = CodeDocument.PastBreak(text, at);
+        }
+        return breaks == 0
+            ? new CodePosition(start.Line, start.Column + text.Length)
+            : new CodePosition(start.Line + breaks, text.Length - from);
     }
 
     /// <summary>
