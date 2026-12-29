@@ -7,6 +7,7 @@
   and a page's floating bar and a panel's own header need two. The distance is written once (`ScrollReveal`) and run by both
   targets. Two asks of one handler are worked out one after the other before anything moves: sent as they came, the second
   measured a page the first had only begun to move, and ended its glide. A table scrolls its grid through a model of its own,
-  so the model now says how far it goes and takes a place to go to, and its End key, which counted from where the grid stood
-  and not from where a glide was taking it, reaches the end. Two things that waited for a render in the browser, an ask for the focus and this one, would each have seen a
-  write coming in the other and waited a frame after a frame, so what waits is no pending render any more.
+  so the model now says how far it goes and takes a place to go to, and its End key, which counted from where a glide was
+  taking the grid and not from where the grid stood, and so stopped short, reaches the end. Two things that waited for a
+  render in the browser, an ask for the focus and this one, would each have seen a write coming in the other and waited a
+  frame after a frame, so what waits is no pending render any more.

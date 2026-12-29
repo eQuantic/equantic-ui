@@ -4,7 +4,7 @@
 
 - [x] 1.1 `ScrollAlignment`, `GlobalKey.EnsureVisible` and the ask the build owner keeps for the realizer
 - [x] 1.2 `ScrollReveal`: the distance one view moves on one axis, with its cases
-- [ ] 1.3 The twins, the public API file and the generated files
+- [x] 1.3 The twins, the public API file and the generated files
 
 ## 2. The browser
 
@@ -13,14 +13,14 @@
 - [x] 2.3 The ask after the write, after the focus, and at once when no render is on its way
 - [x] 2.4 Reduced motion
 - [x] 2.6 The glide goes on when a correction moves the view under it
-- [ ] 2.5 A page of the hydration site and its cases in Chromium, Firefox and WebKit, which fail without the change
+- [x] 2.5 A page of the hydration site and its cases in Chromium, Firefox and WebKit, which fail without the change
 
 ## 3. Photon (over #2721)
 
 - [x] 3.1 The box of a node that carries a key, on screen or not
 - [x] 3.2 The walk, on `RevealRect`'s, and the glide on the scroll clock
 - [x] 3.3 The ask after the frame
-- [ ] 3.4 Its cases through the host
+- [x] 3.4 Its cases through the host
 
 ## 4. What goes with it
 
