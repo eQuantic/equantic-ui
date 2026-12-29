@@ -237,8 +237,8 @@ public sealed class RealizeResult
     /// <summary>Where files may be dropped, in tree order, an outer target before what it holds (#1216). Empty in a
     /// frame with no target.</summary>
     internal IReadOnlyList<DropRegion> DropRegions { get; init; } = Array.Empty<DropRegion>();
-    /// <summary>The nodes the listeners' hit test reads, in paint order from the frame's first listener (#1562).
-    /// Empty in a frame with no listener.</summary>
+    /// <summary>The nodes the listeners' hit test reads (#1562), and a press looks for its control in (#2602), in paint
+    /// order from the frame's first listener or control. Empty in a frame with neither.</summary>
     internal IReadOnlyList<PointerTarget> PointerTargets { get; init; } = Array.Empty<PointerTarget>();
 
     /// <summary>The lists this frame's regions live in, which a host that recycles its frames hands to the frame
@@ -486,6 +486,31 @@ public static class PhotonRealizer
         // The tree BUILDS first, and the layout measures what it built (docs/ELEMENT-TREE-PLAN.md, 3.2).
         var builds = owner ?? new ComponentBoundary().StructuralOwner();
         var rootElement = builds.Build(root, context.Components, viewportWidth, rebuildAll);
+        // What the host holds this frame, one for the page and every layer over it, read by both walks (#2569):
+        // the measure for a box a state sizes, the paint for every box.
+        var held = new FrameInput
+        {
+            Density = density,
+            PressedAt = pressedAt,
+            Focused = focused,
+            FocusedId = focusedId,
+            Hovered = hovered,
+            HoveredAt = hoveredAt,
+            HoveredPart = hoveredPart,
+            TextAt = textAt,
+            CaretIndex = caretIndex,
+            CaretVisible = caretVisible,
+            SelectionStart = selectionStart,
+            SelectionEnd = selectionEnd,
+            MarkedText = markedText,
+            Composing = composing,
+            Window = new Rect(0, 0, viewportWidth, viewportHeight),
+            // An InView reports in a tree that is drawn again, as a lifecycle hook runs: a callback that
+            // sets state for a tree laid out once would set it for nobody.
+            ReportsInView = builds.Live,
+        };
+        var pageScope = new PressScope(held);
+        context.States = pageScope;
         var layout = LayoutEngine.Layout(root, viewportWidth, viewportHeight, context,
             rootStretch: StretchKind.Block, rootElement: rootElement);
 
@@ -512,29 +537,7 @@ public static class PhotonRealizer
         };
         var overlays = new List<QueuedLayer>();
         var input = new InputSink(regions);
-        // What the host holds this frame, one for the page and every layer over it.
-        var held = new FrameInput
-        {
-            Density = density,
-            PressedAt = pressedAt,
-            Focused = focused,
-            FocusedId = focusedId,
-            Hovered = hovered,
-            HoveredAt = hoveredAt,
-            HoveredPart = hoveredPart,
-            TextAt = textAt,
-            CaretIndex = caretIndex,
-            CaretVisible = caretVisible,
-            SelectionStart = selectionStart,
-            SelectionEnd = selectionEnd,
-            MarkedText = markedText,
-            Composing = composing,
-            Window = new Rect(0, 0, viewportWidth, viewportHeight),
-            // An InView reports in a tree that is drawn again, as a lifecycle hook runs: a callback that
-            // sets state for a tree laid out once would set it for nobody.
-            ReportsInView = builds.Live,
-        };
-        EmitVisitor.Shared.Emit(new EmitState(layout, input, new PressScope(held),
+        EmitVisitor.Shared.Emit(new EmitState(layout, input, pageScope,
             theme, mode, contrast, builder, motion, overlays));
 
         // Overlay pass (Phase C): each queued layer lays out against the VIEWPORT and paints ABOVE
@@ -566,6 +569,11 @@ public static class PhotonRealizer
             var layerElement = (queued.Holder ?? throw new InvalidOperationException(
                     $"Overlay layer {i} of this frame has no position to build in."))
                 .ShowDeferred(queued.Layer.Child);
+            // The layer's states, measured and painted alike: its header's scroll and collapse, and its control's states,
+            // are where it was queued.
+            var layerScope = new PressScope(held) { InScrolledHeader = queued.InScrolledHeader, CollapseFraction = queued.CollapseFraction };
+            layerScope.Leave(queued.States);
+            context.States = layerScope;
             // Under the look where the layer was queued (#1577), measured and painted alike.
             var overlayLayout = LayoutEngine.Layout(queued.Layer.Child, viewportWidth, viewportHeight,
                 context, rootElement: layerElement, around: queued.Content);
@@ -586,7 +594,7 @@ public static class PhotonRealizer
             {
                 layerInput = layerInput.WithFocusNodes(layerFocus.LayerWithin(layerInput.FocusNodes));
             }
-            EmitVisitor.Shared.Emit(new EmitState(overlayLayout, layerInput, new PressScope(held) { InScrolledHeader = queued.InScrolledHeader, CollapseFraction = queued.CollapseFraction },
+            EmitVisitor.Shared.Emit(new EmitState(overlayLayout, layerInput, layerScope,
                 theme, mode, contrast, builder, motion, overlays) { Content = queued.Content, Faces = layerElement.ThemeAbove() ?? theme });
             // What an editable combobox's list says, ONE mark a frame, read from the layer's layout (#1088).
             if (queued.Combo is { } combo) input.Add(combo.Mark(overlayLayout));
