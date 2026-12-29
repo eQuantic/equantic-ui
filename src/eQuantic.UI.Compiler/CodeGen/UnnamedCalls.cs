@@ -9,7 +9,7 @@ namespace eQuantic.UI.Compiler.CodeGen;
 /// <summary>
 /// The members an expression runs that its text does not name, asked of the bound tree where every expression is
 /// converted (<see cref="CSharpToJsConverter.ConvertIr"/>), whichever strategy wrote it (#3278). C# calls <c>Equals</c> for
-/// <c>a == b</c> over two records, <c>GetAwaiter</c> for an <c>await</c> and <c>Slice</c> for a range, and .NET's own code
+/// <c>a == b</c> over two records, <c>GetAwaiter</c> for an <c>await</c>, <c>Slice</c> for a range and <c>Add</c> for an element of an initializer, and .NET's own code
 /// calls <c>GetEnumerator</c> on a sequence handed to it, <c>CompareTo</c> on what it orders and <c>IFormattable</c>'s
 /// <c>ToString</c> on what it formats. A twin leaves a <c>[ServerOnly]</c> member out, so each of those reached a member the browser does not have, and
 /// the build, which asked only the names it read, said nothing: a sort threw, and a comparison answered by the members the
@@ -17,9 +17,6 @@ namespace eQuantic.UI.Compiler.CodeGen;
 /// <para>
 /// A call that is named is asked here as well, since a strategy that knows a method by its name writes it before the fence on
 /// a call is reached: <c>d.Dispose()</c> through an <c>IDisposable</c> was one.
-/// </para>
-/// <para>
-/// A refusal the strategy told already is not told again, here or within the operand it was told of.
 /// </para>
 /// </summary>
 internal static class UnnamedCalls
@@ -35,11 +32,10 @@ internal static class UnnamedCalls
             case IInvocationOperation call:
                 Call(call, expression, context);
                 break;
-            case IMethodReferenceOperation group:
-                Runs(group.Method, expression, group.Instance?.Type, context);
-                break;
             case IObjectCreationOperation { Constructor: { } constructor } creation:
                 Hands(constructor, creation.Arguments, expression, context);
+                foreach (var added in creation.Initializer?.Initializers.OfType<IInvocationOperation>() ?? [])
+                    Runs(added.TargetMethod, added.Syntax, creation.Type, context);
                 break;
             case ICollectionExpressionOperation { ConstructMethod: { } constructed }:
                 if (!Runs(constructed, expression, null, context)) Orders(constructed, [], expression, context);
@@ -119,7 +115,7 @@ internal static class UnnamedCalls
 
     private static void Walks(IOperation sequence, ConversionContext context)
     {
-        if (!Told(sequence.Syntax, context)) IterableTwin.FenceEnumeration(sequence.Type, sequence.Syntax, context);
+        IterableTwin.FenceEnumeration(sequence.Type, sequence.Syntax, context);
     }
 
     /// <summary>The <c>CompareTo</c>, or the comparer's <c>Compare</c>, that <paramref name="called"/> orders by. A sorted
@@ -171,7 +167,7 @@ internal static class UnnamedCalls
 
     private static void Equal(ITypeSymbol? type, bool equatable, SyntaxNode at, ConversionContext context)
     {
-        if (!Told(at, context)) ElementEquality.Refuses(type, equatable, at, context);
+        ElementEquality.Refuses(type, equatable, at, context);
     }
 
     /// <summary>A value an interpolation formats: a hole of a text, or of a handler of .NET's.</summary>
@@ -238,16 +234,7 @@ internal static class UnnamedCalls
     /// <summary>Refuses <paramref name="member"/> at <paramref name="at"/> where it stays on the server, or a value of
     /// <paramref name="through"/> may answer it with one that does, and answers whether that was told.</summary>
     private static bool Runs(ISymbol member, SyntaxNode at, ITypeSymbol? through, ConversionContext context) =>
-        Told(at, context) || member.ReportIfLeftOnTheServer(at, context, through);
-
-    /// <summary>Whether a refusal was told at <paramref name="at"/> already, or at what the member is read off.</summary>
-    private static bool Told(SyntaxNode at, ConversionContext context)
-    {
-        var written = context.SemanticHelper.Original(at);
-        return context.Refused.Contains(written)
-            || written is InvocationExpressionSyntax call && context.RefusedWithin(call.Expression)
-            || written is not InvocationExpressionSyntax && context.RefusedWithin(written);
-    }
+        member.ReportIfLeftOnTheServer(at, context, through);
 
     /// <summary>The value the code gives, before what C# converts it to where it goes.</summary>
     private static IOperation Given(IOperation value)

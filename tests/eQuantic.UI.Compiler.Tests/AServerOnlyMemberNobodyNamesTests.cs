@@ -82,6 +82,17 @@ public class AServerOnlyMemberNobodyNamesTests
         string.Join("\n", told.SelectMany((lines, i) => lines.Select(line => $"{MembersNobodyNames.Beside.Cases[i].Name}: {line}"))).Should().BeEmpty();
     }
 
+    /// <summary>A record that keeps another method of its own compares as it always did: the <c>Equals</c> C# writes for it asks its
+    /// own typed one alone.</summary>
+    [Fact]
+    public void ARecordThatKeepsAnotherMethod_IsCompared()
+    {
+        var told = Told("public record Note(int N) { [ServerOnly] public virtual bool Same(Note? other) => other is not null; }",
+            [new("==", "return new Note(1) == new Note(1);"), new("one typed object", "object one = new Note(1); return one.Equals(new Note(1));")], inAProject: false);
+
+        string.Join("\n", told.SelectMany(lines => lines)).Should().BeEmpty();
+    }
+
     /// <summary>
     /// What the runtime asks of every value it holds is refused where the type declares it, once, however the page comes by the
     /// value: one it makes, one a Server Action answers and one the server hands it with the page. A value of a type no page comes by

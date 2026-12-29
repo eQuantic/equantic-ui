@@ -140,6 +140,20 @@ internal static class MembersNobodyNames
             new("a list pattern", "return new S() is [0, .. var rest] ? rest : \"\";", "a list pattern reads no Slice of the app's"),
             new("a list pattern in a switch statement", "switch (new S()) { case [0, .. var rest]: return rest; default: return \"\"; }", "a list pattern reads no Slice of the app's"),
         ]),
+        new("S.Slice", "public abstract class Cut { public int Length => 4; public int this[int at] => at; @public abstract string Slice(int from, int count); } public class S : Cut { public override string Slice(int from, int count) => from + \"+\" + count; }",
+        [
+            new("a range over an override", "return new S()[1..3];"),
+            new("a range through the base", "Cut s = new S(); return s[1..3];"),
+        ]),
+        new("Bag.Add", "public abstract class Pile : IEnumerable<int> { public List<int> All = []; @public abstract void Add(int n); public IEnumerator<int> GetEnumerator() { yield return All.Count; } IEnumerator IEnumerable.GetEnumerator() => GetEnumerator(); } public class Bag : Pile { public override void Add(int n) => All.Add(n); }",
+        [
+            new("a collection initializer over an override", "return new Bag { 1 }.All.Count;"),
+            new("a target-typed one", "Bag all = new() { 1 }; return all.All.Count;"),
+        ]),
+        new("Bag.Add", "public class Bag : IEnumerable<int> { public List<int> All = []; @public void Add(int n, int m) => All.Add(n + m); public IEnumerator<int> GetEnumerator() { yield return All.Count; } IEnumerator IEnumerable.GetEnumerator() => GetEnumerator(); }",
+        [
+            new("a collection initializer of two parts", "return new Bag { { 1, 2 } }.All[0];"),
+        ]),
         new("F.ToString", "public class F(int start) : IFormattable { public int N = start; @public string ToString(string? format, IFormatProvider? provider) => \"f\" + N + format; }",
         [
             new("a hole", "return $\"{new F(1)}\";", AsText),
