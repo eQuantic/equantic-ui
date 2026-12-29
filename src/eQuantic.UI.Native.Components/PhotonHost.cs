@@ -3171,6 +3171,15 @@ public sealed partial class PhotonHost
             return true;
         }
 
+        // A press on a part of a control that nothing above took is its one entry's (#815): a field's whole container is the
+        // field, as in Compose's decoration box and Material Web's text field.
+        if (LinkAt(point, above) < 0 && EntryOfControlAt(point, above.Texts) is { } held)
+        {
+            BeginEditing(fields[held], ToLocal(fields, held, fields[held].Bounds, point).X);
+            NeedsRender = true;
+            return true;
+        }
+
         // Where a panel stands over the page and none of its own took the press, the press is the panel's, which is no
         // empty space: it ends no editing, and its release follows no link of the page under it. A link of the panel's
         // own follows on the release (FollowLink), as a link of the page does.
@@ -3399,6 +3408,24 @@ public sealed partial class PhotonHost
         var at = LandsOn(point);
         while (at is not null && at.Configuration is not Control) at = at.Parent;
         return at;
+    }
+
+    // The one field of the control a press is in, from `from` on, the panel's first where one stands over the page: null where
+    // the control is disabled or holds two, and a control nested in it answers for its own.
+    private int? EntryOfControlAt(Point point, int from)
+    {
+        if (ControlPressedAt(point) is not { Configuration: Control { Disabled: false } } control) return null;
+        var fields = _lastFrame!.TextRegions;
+        int? held = null;
+        for (var i = from; i < fields.Count; i++)
+        {
+            var around = fields[i].Element.Parent;
+            while (around is not null && around.Configuration is not Control) around = around.Parent;
+            if (!ReferenceEquals(around, control) || !IsUnder(fields[i].Element, control)) continue;
+            if (held is not null) return null;
+            held = i;
+        }
+        return held;
     }
 
     // Each pointer holds its own (#3223): what another one is in stays held.

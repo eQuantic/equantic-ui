@@ -1,0 +1,93 @@
+using eQuantic.UI.Components;
+using eQuantic.UI.Material;
+using eQuantic.UI.Native.Components;
+using eQuantic.UI.Native.Engine;
+using eQuantic.UI.Native.Framework;
+using eQuantic.UI.Primitives;
+using FluentAssertions;
+using Xunit;
+
+namespace eQuantic.UI.Native.Engine.Tests;
+
+/// <summary>
+/// A PRESS ON A PART OF A FIELD IS ITS ENTRY'S (#815): on the container's padding, on a label above it or on the line under
+/// it, as Compose's decoration box and Material Web's text field take it, on both targets. A button the field holds keeps
+/// its own press, and a control of two entries gives it to neither.
+/// </summary>
+public class APressOnAFieldFocusesItsEntryTests
+{
+    private static PhotonHost Host(VisualNode node, IAppTheme theme)
+    {
+        var host = new PhotonHost(node, theme, TestSettings.Light, 400, 300) { TextRasterizer = new FixedWidthRasterizer() };
+        host.RenderFrame(new DisplayListBuilder());
+        return host;
+    }
+
+    private static void Press(PhotonHost host, float x, float y)
+    {
+        host.PressDown(x, y);
+        host.PressUp(x, y);
+        host.RenderFrame(new DisplayListBuilder());
+    }
+
+    [Theory]
+    [InlineData(200, 4)]
+    [InlineData(200, 52)]
+    [InlineData(2, 28)]
+    public void APressOnTheContainersRoom_FocusesTheEntry(float x, float y)
+    {
+        var host = Host(new TextInput("Ada", _ => { }, title: "Name"), MaterialTheme.Instance);
+
+        Press(host, x, y);
+
+        host.TextTarget.Should().NotBeNull();
+    }
+
+    [Fact]
+    public void APressOnTheRoomWhileEditing_KeepsTheEntry()
+    {
+        var host = Host(new TextInput("Ada", _ => { }, title: "Name"), MaterialTheme.Instance);
+        Press(host, 100, 30);
+        host.TextTarget.Should().NotBeNull();
+
+        Press(host, 200, 4);
+
+        host.TextTarget.Should().NotBeNull();
+    }
+
+    [Theory]
+    [InlineData(10, 8)]
+    [InlineData(10, 86)]
+    public void APressOnTheLabelAboveOrTheLineUnder_FocusesTheEntry(float x, float y)
+    {
+        // Photon's field: the label above, 48 of container under it and the helper under that.
+        var host = Host(new TextInput("Ada", _ => { }, title: "Name", helper: "Help"), PhotonTheme.Instance);
+
+        Press(host, x, y);
+
+        host.TextTarget.Should().NotBeNull();
+    }
+
+    [Fact]
+    public void APressOutsideTheField_EndsEditing()
+    {
+        var host = Host(new TextInput("Ada", _ => { }, title: "Name"), MaterialTheme.Instance);
+        Press(host, 100, 30);
+
+        Press(host, 200, 200);
+
+        host.TextTarget.Should().BeNull();
+    }
+
+    [Fact]
+    public void AControlOfTwoEntries_GivesTheRoomToNeither()
+    {
+        var two = new Primitives.Control(new Box(new BoxStyle { Width = SizeValue.Fill, Padding = EdgeInsets.All(40) },
+            new Column(gap: 0) { new TextEntry("a", _ => { }), new TextEntry("b", _ => { }) }));
+        var host = Host(two, PhotonTheme.Instance);
+
+        Press(host, 8, 8);
+
+        host.TextTarget.Should().BeNull();
+    }
+}

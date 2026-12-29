@@ -335,7 +335,44 @@ export function lowerControl(
   }
   const host = element('div', { display: 'contents' }, child ? [child] : []);
   prependClass(host, controlClasses(disabled, depth, node.populated));
+  if (!disabled) host.events['mousedown'] = focusItsEntry as EventHandler;
   return host;
+}
+
+/** A control, enabled or not: what a press or an entry belongs to is the nearest one around it. */
+const A_CONTROL = '.eq-control, .eq-control-disabled';
+
+/** The elements that answer a press themselves. */
+const TAKES_A_PRESS = 'input, textarea, select, button, a[href], label, [contenteditable], [tabindex], [role="button"]';
+
+/** The entries of text, which a press around them focuses. */
+const AN_ENTRY = 'textarea, input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="hidden"])';
+
+/**
+ * A press on a part of a control that nothing in it takes is its one entry's (C# twin: `PhotonHost`, #815), so the whole
+ * container of a field is the field, as in Compose's decoration box and Material Web's text field. A control that holds
+ * two entries names neither, and a control nested in this one answers for its own.
+ */
+function focusItsEntry(event: Event): void {
+  const press = event as MouseEvent;
+  const host = press.currentTarget as HTMLElement;
+  const at = press.target as Element;
+  if (press.button !== 0 || press.defaultPrevented || at.closest(A_CONTROL) !== host) return;
+  const taker = at.closest(TAKES_A_PRESS);
+  if (taker && host.contains(taker)) return;
+  const entries = [...host.querySelectorAll<HTMLInputElement>(AN_ENTRY)].filter(
+    entry => entry.closest(A_CONTROL) === host,
+  );
+  const [entry] = entries;
+  if (entries.length !== 1 || entry.disabled) return;
+  // The browser would give the focus back to the page on this press.
+  press.preventDefault();
+  if (document.activeElement === entry) return;
+  entry.focus();
+  // The caret goes to the side of the text the press is on; a kind with no selection keeps the browser's.
+  if (entry.selectionStart === null) return;
+  const caret = press.clientX < entry.getBoundingClientRect().left ? 0 : entry.value.length;
+  entry.setSelectionRange(caret, caret);
 }
 
 /** Whether an element is a control as wide as what it holds, through what draws no box: a button, or a press that already
