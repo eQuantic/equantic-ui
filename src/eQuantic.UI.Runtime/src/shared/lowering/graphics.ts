@@ -10,7 +10,7 @@ import { artworkAspect } from '../value-types';
 import { atomizePseudo } from '../style-atomizer';
 import type { ColorTokenValue, DrawingNode, IconGlyphValue, IconNode, ImageNode, SizeValueValue, SpinnerNode, StyleDiffValue, VectorPaintValue, VectorShapeValue } from '../nodes';
 import type { LoweringContext, LoweringStrategy } from './registry';
-import { INK, atomicAttrs, px, radiusValue, rigid, sizeValue, solidColor, type StyleEntries } from './styles';
+import { FILLS_WIDTH, INK, atomicAttrs, px, radiusValue, rigid, sizeValue, solidColor, type StyleEntries } from './styles';
 
 /** Whether a side says its own extent: every one but a fill and one left out (C# `Stated`). */
 const stated = (size: SizeValueValue): boolean => size.kind !== 'fill' && size.kind !== 'hug';
@@ -99,7 +99,7 @@ export function lowerImage(node: ImageNode, horizontalAxis: boolean | null): Htm
     'object-position': origin,
     transform: zoomed ? `scale(${num(zoom)})` : undefined,
     'transform-origin': zoomed ? origin : undefined,
-  }, INK);
+  }, node.width.kind === 'fill' ? `${INK} ${FILLS_WIDTH}` : INK);
   const framed = (picture: HtmlNode): HtmlNode =>
     zoomed
       ? {
@@ -351,7 +351,7 @@ export function lowerDrawing(node: DrawingNode): HtmlNode {
         : node.height > 0 ? px(node.height) : undefined,
       'aspect-ratio': !fixed && !(node.height > 0) ? num(aspect) : undefined,
       color: node.tint ? tokenValue(node.tint) : undefined,
-    }, INK),
+    }, width.kind === 'fill' ? `${INK} ${FILLS_WIDTH}` : INK),
     viewBox: `${num(artwork.minX)} ${num(artwork.minY)} ${num(artwork.width)} ${num(artwork.height)}`,
     preserveAspectRatio: 'none',
     fill: 'none',

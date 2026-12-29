@@ -360,6 +360,65 @@ public class WrapperLayoutTransparencyTests
             + "the server and in the browser alike");
     }
 
+    /// <summary>One of every node that states a width of its own, at <c>Fill</c>.</summary>
+    private static readonly VisualNode[] FillingAcross =
+    [
+        new Box(new BoxStyle { Width = SizeValue.Fill }, new Text("x")),
+        new Row(gap: 0) { Width = SizeValue.Fill },
+        new Column(gap: 0) { Width = SizeValue.Fill },
+        new Grid([GridTrack.Auto]) { Width = SizeValue.Fill },
+        new Stack { Width = SizeValue.Fill },
+        new ScrollView(new Text("x")) { Width = SizeValue.Fill },
+        new TableViewport(new UniformTableSpans(1, 20), new UniformTableSpans(1, 60), new TableScroll()) { Width = SizeValue.Fill },
+        new Drawing(new VectorDrawing(0, 0, 10, 10, [new VectorShape("M0 0 L10 0 L0 10 Z", VectorPaint.Solid(new Color(17, 24, 39, 255)))]), SizeValue.Fill),
+        new Canvas(_ => { }, height: 40),
+        new WebFrame(WebContent.Document("<p>x</p>"), "x"),
+        new Image(new ImageSource("/x.png", 40, 20), width: SizeValue.Fill),
+    ];
+
+    /// <summary>
+    /// What a wrapper stands in for is every node that can fill, not the ones a list remembered (#2938): a canvas, a web
+    /// frame and a grid were in neither walk, so a control around a chart was as wide as the browser's own size for a
+    /// picture, 300, and one around a grid as wide as its cells, where Photon gives both the width they are offered.
+    /// </summary>
+    [Fact]
+    public void EveryNodeThatStatesAWidth_FillsAcrossThroughAControl()
+    {
+        var stating = typeof(VisualNode).Assembly.GetTypes()
+            .Where(type => type.IsSubclassOf(typeof(VisualNode)) && !type.IsAbstract
+                && type.GetProperty("Width")?.PropertyType == typeof(SizeValue));
+        FillingAcross.Select(node => node.GetType()).Should().Contain(stating);
+
+        var lowering = File.ReadAllText(Path.Combine(RepositoryRoot(), "src", "eQuantic.UI.Runtime", "src", "shared", "lowering", "containers.ts"));
+        var start = lowering.IndexOf("function fills(node: VisualNodeValue)", StringComparison.Ordinal);
+        var browsers = lowering[start..lowering.IndexOf("default:", start, StringComparison.Ordinal)];
+        foreach (var node in FillingAcross)
+        {
+            Render(new Pressable(node, () => { }, label: "x")).Attributes.GetValueOrDefault("style", "")
+                .Should().Contain("width: 100%", $"a control around a {node.NodeKind} takes the width it fills");
+            browsers.Should().Contain($"case '{node.NodeKind}'", "the browser's twin walks the same nodes");
+        }
+    }
+
+    /// <summary>
+    /// A canvas, a frame and a grid pass on their width alone (#2938). In a line as tall as its tallest item a height of 100%
+    /// is no height, and written on the control it kept the line from stretching it: beside a box 200 tall, a control around a
+    /// canvas went from 200 to 150. CROSS-PIN with the TS twin (wrapper-width-contract.spec.ts).
+    /// </summary>
+    [Fact]
+    public void AControlAroundAPictureOrAGrid_LeavesItsHeightToItsLine()
+    {
+        VisualNode[] tall =
+        [
+            new Canvas(_ => { }),
+            new WebFrame(WebContent.Document("<p>x</p>"), "x"),
+            new Grid([GridTrack.Auto]) { Width = SizeValue.Fill, Height = SizeValue.Fill },
+        ];
+        foreach (var node in tall)
+            Render(new Pressable(node, () => { }, label: "x")).Attributes.GetValueOrDefault("style", "")
+                .Should().Contain("width: 100%").And.NotContain("height: 100%", $"the line a control around a {node.NodeKind} stands in stretches it");
+    }
+
     /// <summary>
     /// The browser's <c>isLayoutTransparent</c>, through which a <see cref="Flexible"/>'s slot reaches its child (#2590),
     /// names exactly the wrappers the vocabulary calls layout-transparent: one left out, or one too many, lays its child out

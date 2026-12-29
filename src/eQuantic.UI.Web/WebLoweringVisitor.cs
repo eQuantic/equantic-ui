@@ -685,6 +685,12 @@ internal sealed partial class WebLoweringVisitor(
             table.Height.Kind is not (SizeKind.Fixed or SizeKind.WindowMinus)),
         // A drawing at its parent's width fills across; its height follows from its aspect.
         Drawing drawing => (drawing.Width.Kind == SizeKind.Fill, false),
+        // So do a canvas, a web frame and a grid (#2938): a control around a canvas was as wide as the browser's own size for a
+        // picture, 300, where Photon gives the picture the width it is offered. Across alone: in a line as tall as its tallest
+        // item a height of 100% is no height, and written on the control it keeps the line from stretching it to that one.
+        Canvas canvas => (canvas.Width.Kind != SizeKind.Fixed, false),
+        WebFrame frame => (frame.Width.Kind == SizeKind.Fill, false),
+        Grid grid => (grid.Width.Kind == SizeKind.Fill, false),
         // An image fills each axis it was given a fill on; the other follows from its aspect.
         Primitives.Image image => (image.Width.Kind == SizeKind.Fill, image.Height.Kind == SizeKind.Fill),
         // A builder's box fills on both axes, whatever it built inside it.

@@ -1044,6 +1044,17 @@ export function textControlOf(node: HtmlNode): HtmlNode | null {
  * spinner, a camera's preview. The theme's stylesheet gives it the pointer (#2871); the C# twin is `WebLoweringVisitor.Ink`. */
 export const INK = 'eq-ink';
 
+/** The class of a picture or a frame that fills the width it stands in, which asks for none of its own in a sideways view's
+ * room (#2938); the C# twin is `WebLoweringVisitor.FillsWidth`. */
+export const FILLS_WIDTH = 'eq-fill-w';
+
+/** The class of the room a sideways view holds its content in (#2938); the C# twin is `WebLoweringVisitor.SidewaysRoom`. */
+export const SIDEWAYS_ROOM = 'eq-own-room';
+
+/** The class of a grid with a column as wide as what it holds, and of an item of a row that takes no share of it (#2938); the
+ * C# twin is `WebLoweringVisitor.OwnWidth`. */
+export const OWN_WIDTH = 'eq-own-width';
+
 /** The class every pressable carries, enabled or not, whose rule in the theme's stylesheet neutralizes the
  * user agent's button (#2283); the C# twin is `WebLoweringVisitor.PressableReset`. */
 export const PRESSABLE_RESET = 'eq-press';

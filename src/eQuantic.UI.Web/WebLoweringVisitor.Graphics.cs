@@ -16,6 +16,11 @@ internal sealed partial class WebLoweringVisitor
     /// picture, a spinner, a camera's preview. The theme's stylesheet gives it the pointer (TS twin: <c>INK</c>).</summary>
     internal const string Ink = "eq-ink";
 
+    /// <summary>The class of a picture or a frame that fills the width it stands in: a canvas, a drawing, an image, a document.
+    /// Where what holds it is as wide as its content, a browser gives it 300 pixels of its own, or an image its file's width,
+    /// and in a sideways view's room it asks for none (TS twin: <c>FILLS_WIDTH</c>).</summary>
+    internal const string FillsWidth = "eq-fill-w";
+
     /// <summary>
     /// Spec B15, drawn inside the fence: an SVG of 8 rrect bars (2×5 in the 16 viewBox) rotated
     /// i·45° about the center; the phase stagger rides per-bar NEGATIVE animation-delays over the
@@ -126,6 +131,7 @@ internal sealed partial class WebLoweringVisitor
         // that is already there, so the placeholder would stick and the canvas would never paint.
         // The client marks it on hydration, exactly as InView does for the same reason.
 
+        if (canvas.Width.Kind != SizeKind.Fixed) svg.ClassName = FillsWidth;
         if (interactive)
         {
             // DataAttributes is nullable and starts null — indexing it would have thrown on the
@@ -152,7 +158,7 @@ internal sealed partial class WebLoweringVisitor
         {
             // One that listens to nothing is a picture: what stands behind it is not under the pointer
             // there, as behind an icon or an image (#2871). In a control it is the control's.
-            svg.ClassName = Ink;
+            svg.ClassName = svg.ClassName is null ? Ink : $"{Ink} {FillsWidth}";
         }
 
         foreach (var shape in painter.Shapes) svg.Children.Add(shape);
@@ -191,7 +197,7 @@ internal sealed partial class WebLoweringVisitor
     {
         var svg = new RealizedElement("svg")
         {
-            ClassName = Ink,
+            ClassName = drawing.Width.Kind == SizeKind.Fill ? $"{Ink} {FillsWidth}" : Ink,
             Style = new HtmlStyle
             {
                 // Block for the same reason a glyph is: an inline svg sits on the text baseline of
@@ -455,6 +461,7 @@ internal sealed partial class WebLoweringVisitor
 
         return new RealizedElement("iframe")
         {
+            ClassName = frame.Width.Kind == SizeKind.Fill ? FillsWidth : null,
             Style = new HtmlStyle
             {
                 // A document takes the pointer, as a scroller does, so the frame declares itself a
@@ -506,9 +513,11 @@ internal sealed partial class WebLoweringVisitor
         style.Transform = zoomed ? $"scale({TokenCss.Number(image.Zoom)})" : null;
         style.TransformOrigin = zoomed ? origin : null;
         style.BorderRadius = zoomed ? null : radius;
+        // In a room that takes its width from what it holds, one that fills would give it the file's own (#2938).
+        var ink = image.Width.Kind == SizeKind.Fill ? $"{Ink} {FillsWidth}" : Ink;
         var element = new RealizedElement("img")
         {
-            ClassName = Ink,
+            ClassName = ink,
             Style = style,
             RawAttributes = new Dictionary<string, string>
             {
@@ -521,10 +530,10 @@ internal sealed partial class WebLoweringVisitor
         // A PAIR of artworks, resolved the way a ColorToken is: both ship, CSS shows one. The
         // generated .eq-themed-* rules follow the OS preference AND the app's own forced mode
         // (the theme controller stamps data-theme), so nothing decides this at paint time.
-        element.ClassName = $"{Ink} eq-themed-light";
+        element.ClassName = $"{ink} eq-themed-light";
         var dark = new RealizedElement("img")
         {
-            ClassName = $"{Ink} eq-themed-dark",
+            ClassName = $"{ink} eq-themed-dark",
             Style = element.Style,
             RawAttributes = new Dictionary<string, string>
             {

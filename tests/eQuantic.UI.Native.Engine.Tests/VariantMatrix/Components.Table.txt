@@ -2,7 +2,7 @@
 ### web
 <div class="eq-box eq-11yg588 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-5ew4ww eq-7njlci eq-akjizx">
-<div class="eq-1avhl7d eq-1eb13m5 eq-1iu691c eq-akjizx eq-ax7sge">
+<div class="eq-own-width eq-1avhl7d eq-1eb13m5 eq-1iu691c eq-akjizx eq-ax7sge">
 </div>
 </div>
 <div class="eq-box eq-5ew4ww eq-akjizx eq-bo3n4y eq-rx01wr eq-yjvyu6">
@@ -37,7 +37,7 @@ Table 0 0 480x17
 ### web
 <div class="eq-box eq-11yg588 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-5ew4ww eq-7njlci eq-akjizx">
-<div class="eq-1avhl7d eq-1eb13m5 eq-1iu691c eq-akjizx eq-ax7sge">
+<div class="eq-own-width eq-1avhl7d eq-1eb13m5 eq-1iu691c eq-akjizx eq-ax7sge">
 </div>
 </div>
 <div class="eq-box eq-5ew4ww eq-akjizx eq-bo3n4y eq-rx01wr eq-yjvyu6">

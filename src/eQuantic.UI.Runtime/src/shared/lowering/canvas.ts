@@ -10,7 +10,7 @@ import { declareCanvas } from '../canvas-surface';
 import type { CanvasNodeValue } from '../nodes';
 import { positionOf } from '../node-states';
 import { type LoweringContext, type LoweringStrategy, registerLowering } from './registry';
-import { INK, atomicAttrs, px } from './styles';
+import { FILLS_WIDTH, INK, atomicAttrs, px } from './styles';
 
 /** W3: the app's own drawing as one inline `<svg>`, with its pointer handlers attached. */
 /**
@@ -94,7 +94,7 @@ export function lowerCanvas(node: CanvasNodeValue, context: LoweringContext): Ht
       // were following. A canvas that only hovers or only takes a press leaves the finger to the
       // page. The C# realizer writes the same declaration.
       'touch-action': drags ? 'none' : undefined,
-    }, listens ? undefined : INK),
+    }, [listens ? '' : INK, node.width?.kind === 'fixed' ? '' : FILLS_WIDTH].filter(Boolean).join(' ')),
   };
   // A viewBox only when the box is known: a filling canvas draws in the same coordinates the
   // browser lays out, so nothing should scale.

@@ -13,7 +13,10 @@ import { photonTheme } from './design-system.generated';
 import { effectiveStyle } from './style-atomizer';
 import type { HtmlNode } from '../core/types';
 import { positionsOf, rendersOfOnePage } from './test-positions';
-import { AdaptiveNode, Pinned, Text } from './vocabulary';
+import { AdaptiveNode, Column, Drawing, Flexible, Image, Pinned, Row, Text } from './vocabulary';
+import { Canvas } from './canvas-node';
+import { WebFrame } from './web-frame-node';
+import { ImageSource, SizeValue, WebContent } from './value-types';
 
 function context(): LoweringContext {
   return { textPrimary: photonTheme.textPrimary } as LoweringContext;
@@ -607,11 +610,10 @@ describe('a scroll view that fills its viewport', () => {
       scrollNode({ child: box({ height: { kind: 'fixed', value: 20 } }), axis: 'horizontal', fillViewport: true }),
       context(),
     ) as HtmlNode;
-    expect(effectiveStyle(sideways)).toContain('flex-direction: row');
-    const child = effectiveStyle(sideways.children[0]);
-    expect(child).toContain('flex-grow: 1');
-    // The rigid box's own `flex-shrink: 0` and the scroller's are one declaration, as on the C# side.
-    expect(child.match(/flex-shrink/g)).toHaveLength(1);
+    expect(effectiveStyle(sideways)).toContain('display: flex');
+    // The room it stands in grows, and stretches it both ways.
+    expect(effectiveStyle(sideways.children[0])).toContain('flex: 1 0 max-content');
+    expect(effectiveStyle(sideways.children[0])).toContain('display: grid');
   });
 
   it('keeps a length the child states on the scroll axis, as Photon does', () => {
@@ -619,9 +621,88 @@ describe('a scroll view that fills its viewport', () => {
       scrollNode({ child: box({ width: { kind: 'fixed', value: 40 } }), axis: 'horizontal', fillViewport: true }),
       context(),
     ) as HtmlNode;
-    const child = effectiveStyle(lowered.children[0]);
-    expect(child).toContain('flex-shrink: 0');
-    expect(child).not.toContain('flex-grow');
+    const child = effectiveStyle(lowered.children[0].children[0]);
+    expect(child).toContain('width: 40px');
+    expect(child).not.toContain('100%');
+  });
+
+  it('gives what a horizontal view holds the width it takes, whether it fills the viewport or not (#2938)', () => {
+    const line = Object.assign(new Text('a line of a log'), { maxLines: 1 });
+    const lowered = lowerVisualNode(scrollNode({ child: line as never, axis: 'horizontal' }), context())!;
+
+    // As a block it stopped at the view's end, and there was nothing to scroll to. It keeps its own height, and
+    // it is lowered as anywhere else, so what a run draws again by itself is as wide. CROSS-PIN with ScrollViewRealizerTests.
+    const view = effectiveStyle(lowered);
+    expect(view).toContain('display: flex');
+    expect(view).not.toContain('flex-direction');
+    expect(effectiveStyle(lowered.children[0])).toBe('flex: 1 0 max-content');
+    expect(lowered.children[0].children[0]).toEqual(lowerVisualNode(line as never, context()));
+  });
+
+  it.each([
+    [300, true, true],
+    [0, true, false],
+    [300, false, false],
+  ])('gives no room to a box that fills a sideways view and states its least width: %s, %s (#2722)', (minWidth, fillViewport, alone) => {
+    const child = box({ width: { kind: 'fill', value: 0 }, minWidth });
+    const lowered = lowerVisualNode(scrollNode({ child, axis: 'horizontal', fillViewport }), context())!;
+
+    // As wide as the wider of the two: a room as wide as what it holds would draw every text in it on one line.
+    // CROSS-PIN with ScrollViewRealizerTests.
+    const first = effectiveStyle(lowered.children[0]);
+    expect(first.includes('max-content')).toBe(!alone);
+    if (alone) for (const it of ['width: 100%', 'min-width: 300px', 'flex-grow: 1', 'flex-shrink: 0']) expect(first).toContain(it);
+  });
+
+  const artwork = { minX: 0, minY: 0, width: 24, height: 12, shapes: [] } as never;
+  const draw = () => {};
+  it.each([
+    ['a canvas', new Canvas(draw), 'eq-ink eq-fill-w'],
+    ['a canvas that listens', new Canvas(draw, undefined, undefined, { onPointerDown: () => {} }), 'eq-fill-w'],
+    ['a canvas of a width of its own', new Canvas(draw, 96, 48), 'eq-ink'],
+    ['a drawing', new Drawing(artwork, SizeValue.fill), 'eq-ink eq-fill-w'],
+    ['a drawing of a width of its own', new Drawing(artwork, 240), 'eq-ink'],
+    ['an image', new Image(new ImageSource('/a.jpg'), SizeValue.fill, 40), 'eq-ink eq-fill-w'],
+    ['an image of a width of its own', new Image(new ImageSource('/a.jpg'), 240, 40), 'eq-ink'],
+    ['a frame', new WebFrame(WebContent.url('/map'), 'Map'), 'eq-fill-w'],
+    ['a frame of a width of its own', new WebFrame(WebContent.url('/map'), 'Map', 1, undefined, null, null, 240), ''],
+  ])('finds %s in a room by its class, where the browser would give it a width of its own (#2938)', (_, picture, classes) => {
+    // CROSS-PIN with ScrollViewRealizerTests, whose stylesheet holds the rule.
+    const named = (node: HtmlNode) =>
+      (node.attributes['class'] ?? '').split(' ').filter((name) => name === 'eq-ink' || name.split('-').length > 2).join(' ');
+    const room = lowerVisualNode(scrollNode({ child: picture as never, axis: 'horizontal' }), context())!.children[0];
+
+    expect(named(room)).toBe('eq-own-room');
+    expect(named(room.children[0])).toBe(classes);
+  });
+
+  // The theme's rule reads a share by what every share writes, so an item of a row that takes none says so, at any shrink and basis:
+  // a picture in it has no other width than its own (#2938). CROSS-PIN with ScrollViewRealizerTests.
+  it.each([
+    [0, 0, 1, true],
+    [0, 0, 2, true],
+    [0, 120, 1, true],
+    [1, 0, 1, false],
+  ])('says that an item of a row takes no share: flex %s, basis %s, shrink %s', (flex, basis, shrink, own) => {
+    const says = (line: Row | Column) => {
+      line.add(new Flexible(new Text('x', 'bodyM') as never, flex, basis, shrink) as never);
+      return (lowerVisualNode(line as never, context())!.children[0].attributes['class'] ?? '').split(' ').includes('eq-own-width');
+    };
+
+    expect(says(new Row())).toBe(own);
+    expect(says(new Column())).toBe(false);
+  });
+
+  it('leaves the width a horizontal view\'s child states, and the most it may be', () => {
+    const of = (style: Record<string, unknown>) =>
+      effectiveStyle(lowerVisualNode(scrollNode({ child: box(style), axis: 'horizontal' }), context())!.children[0].children[0]);
+
+    const stated = of({ width: { kind: 'fixed', value: 500 } });
+    expect(stated).toContain('width: 500px');
+    expect(stated).not.toContain('max-width');
+
+    const bounded = of({ maxWidth: { kind: 'fixed', value: 500 } });
+    expect(bounded).toContain('max-width: 500px');
   });
 
   it("keeps the window's own size, a bare 100vh", () => {

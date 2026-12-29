@@ -2,7 +2,8 @@
 ### web
 <div data-eq-unmeasured="" class="eq-anchorhost">
 <div class="eq-box eq-1aoicmy eq-1su9m49 eq-1yxcnfo eq-5hocaj eq-bo3n4y eq-mbtjfn">
-<div class="eq-18plna0 eq-1gudvpj eq-1jjc6f6 eq-372o7v eq-5ew4ww eq-akjizx eq-g7fowl eq-iwaszp eq-jzi5e5">
+<div class="eq-18plna0 eq-1gudvpj eq-1jjc6f6 eq-372o7v eq-5ew4ww eq-akjizx eq-g7fowl eq-iwaszp eq-jzi5e5 eq-m92pvu">
+<div class="eq-own-room eq-pnf3h1">
 <div dir="ltr" class="eq-code-surface eq-1566de eq-1eviv88 eq-1o3sr2w eq-a486u3 eq-g7fowl eq-gzfd3n eq-olitnf">
 <div aria-hidden="true" class="eq-box eq-1ayg6m8 eq-2s6r7n eq-bo3n4y eq-r2od8e">
 <div class="eq-box eq-1jjc6f6 eq-1yd0ncc">
@@ -12,6 +13,7 @@
 <textarea class="eq-code-input" style="left:0;top:0;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" data-eq-focus="node" aria-label="Name box">A1</textarea>
 <span class="eq-desc" hidden="">
 </span>
+</div>
 </div>
 </div>
 </div>
@@ -51,8 +53,10 @@
 .eq-iwaszp{overflow-y:hidden}
 .eq-jzi5e5{overflow-anchor:none}
 .eq-kngwsg{pointer-events:none}
+.eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
 .eq-olitnf{outline:none}
+.eq-pnf3h1{flex:1 0 max-content}
 .eq-r2od8e{width:18px}
 ### semantics
 TextField "Name box" (value "A1")
@@ -77,7 +81,8 @@ Stack 0 0 480x800
 ### web
 <div data-eq-unmeasured="" class="eq-anchorhost">
 <div class="eq-box eq-1aoicmy eq-1su9m49 eq-1yxcnfo eq-5hocaj eq-bo3n4y eq-mbtjfn">
-<div class="eq-18plna0 eq-1gudvpj eq-1jjc6f6 eq-372o7v eq-5ew4ww eq-akjizx eq-g7fowl eq-iwaszp eq-jzi5e5">
+<div class="eq-18plna0 eq-1gudvpj eq-1jjc6f6 eq-372o7v eq-5ew4ww eq-akjizx eq-g7fowl eq-iwaszp eq-jzi5e5 eq-m92pvu">
+<div class="eq-own-room eq-pnf3h1">
 <div dir="ltr" class="eq-code-surface eq-1566de eq-1eviv88 eq-1o3sr2w eq-a486u3 eq-g7fowl eq-gzfd3n eq-olitnf">
 <div aria-hidden="true" class="eq-box eq-1ayg6m8 eq-2s6r7n eq-bo3n4y eq-r2od8e">
 <div class="eq-box eq-1jjc6f6 eq-1yd0ncc">
@@ -87,6 +92,7 @@ Stack 0 0 480x800
 <textarea class="eq-code-input" style="left:0;top:0;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" data-eq-focus="node" aria-label="Name box">A1</textarea>
 <span class="eq-desc" hidden="">
 </span>
+</div>
 </div>
 </div>
 </div>
@@ -126,8 +132,10 @@ Stack 0 0 480x800
 .eq-iwaszp{overflow-y:hidden}
 .eq-jzi5e5{overflow-anchor:none}
 .eq-kngwsg{pointer-events:none}
+.eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
 .eq-olitnf{outline:none}
+.eq-pnf3h1{flex:1 0 max-content}
 .eq-r2od8e{width:18px}
 ### semantics
 TextField "Name box" (value "A1")

@@ -25,7 +25,7 @@ import { LAYOUT_BOX, STATE_SLOT } from '../layout-box';
 import { positionOf } from '../node-states';
 import { reachedInto } from '../lowered-records';
 import type { LoweringContext, LoweringStrategy } from './registry';
-import { BORDER_ALL, SIMULATED_FOCUSED, SIMULATED_HOVERED, SIMULATED_PRESSED, appendAtomic, appendDiff, appendEntries, applyDiff, asSize, atomicAttrs, backgroundEntries, borderWidthEntries, chordId, comboboxOf, cssCursor, diffEntries, drawsBorder, edge, element, isZeroRadii, laidOver, lentControlOf, motionTransition, paddingEntries, partialBorder, prependClass, px, radiusValue, rigid, shadowList, shift, sidesAreAll, sizeTransition, sizeValue, solidColor, stateFills, textControlOf, transformValue, transitionValue, type StyleEntries } from './styles';
+import { BORDER_ALL, OWN_WIDTH, SIDEWAYS_ROOM, SIMULATED_FOCUSED, SIMULATED_HOVERED, SIMULATED_PRESSED, appendAtomic, appendDiff, appendEntries, applyDiff, asSize, atomicAttrs, backgroundEntries, borderWidthEntries, chordId, comboboxOf, cssCursor, diffEntries, drawsBorder, edge, element, isZeroRadii, laidOver, lentControlOf, motionTransition, paddingEntries, partialBorder, prependClass, px, radiusValue, rigid, shadowList, shift, sidesAreAll, sizeTransition, sizeValue, solidColor, stateFills, textControlOf, transformValue, transitionValue, type StyleEntries } from './styles';
 import { CELL, lowerArm, lowerSlotted, outsideTheSlot, standsInForItsWidth } from './slot';
 import { buildsItsOwnNode, carryKey, decorate, frameOf, liveInEnclosingArms, lowerNode, pathScope, showLayer, walkState, type PlaceRule } from './walk';
 
@@ -52,18 +52,23 @@ const FLOATING_CHROME_LAYER = '110';
  * content, and it grows to the viewport on the scroll axis unless it states a length there, a fixed size or
  * the window's (`px`, `100vh` or `calc`), which stands, as it does on Photon and across under the line's stretch. So does
  * a `Pinned`'s height, its content's (#2590); a WIDTH of the content's is a wrapper's, whose child may fill.
+ * In a room of its own (`inRoom`) the room is what grows, and all but a stated width is stretched to it.
  * Through a wrapper that draws no box, the items are the first descendants that draw one (#1158).
  * The shrink is REPLACED, not added: a rigid child already says `flex-shrink: 0`, and two classes for one
  * property would leave the winner to the stylesheet's order and write a class set the C# side does not.
  */
-function fillsViewport(lowered: HtmlNode | null, horizontal: boolean): HtmlNode | null {
+function fillsViewport(lowered: HtmlNode | null, horizontal: boolean, inRoom: boolean): HtmlNode | null {
   if (!lowered) return null;
   // A wrapper that draws no box (an InView, an arm's gate) is not the line's item: its children are.
   if (drawsNoBox(lowered)) {
-    for (const inner of lowered.children) fillsViewport(inner, horizontal);
+    for (const inner of lowered.children) fillsViewport(inner, horizontal, inRoom);
     return lowered;
   }
   const own = atomicDeclaration(lowered, horizontal ? 'width' : 'height')?.trim();
+  if (inRoom) {
+    if (own === 'fit-content') replaceAtomicDeclaration(lowered, 'width', '100%');
+    return lowered;
+  }
   const states = own && (/(px|vh|vw)$|^calc\(/.test(own) || (!horizontal && own === 'fit-content'));
   if (!states) mergeAtomicDeclaration(lowered, 'flex-grow', '1');
   replaceAtomicDeclaration(lowered, 'flex-shrink', '0');
@@ -81,12 +86,28 @@ export function lowerScrollView(
   const children: HtmlNode[] = [];
   // Content that fills the viewport is the item of the scroller's flex line, and so is each ARM of an
   // adaptive child, whose gates are `display: contents` (C# twin: Place).
+  // A box that fills a sideways view and states the least it may be needs no room around it: it is as wide as the wider
+  // of the two, which Photon knows before it measures it (#2722, C# twin), and a room as wide as its content would unwrap
+  // every text of a table.
+  const held = node.child.nodeKind === 'box' ? (node.child as BoxNode).style : undefined;
+  const ownRoom = node.fillViewport && held?.width?.kind === 'fill' && (held.minWidth ?? 0) > 0;
+  const inRoom = horizontal && !ownRoom;
   const child = node.fillViewport
     ? placeChild(node.child, path + '/0', context, (arm, armPath) =>
-        fillsViewport(lowerNode(arm, context, null, armPath), horizontal),
+        fillsViewport(lowerNode(arm, context, null, armPath), horizontal, inRoom),
       )
     : lowerNode(node.child, context, null, path + '/0');
-  if (child) children.push(child);
+  // Sideways what it holds stands in a room of its own, as wide as what it holds takes on one line and never narrower than the
+  // view, the room with no end Photon and Flutter lay it out in (C# twin, #2938): straight in the view, a block was as
+  // wide as the view, so a text in it wrapped, or was cut, at an end nothing scrolled past. The room is an element, so
+  // the content is lowered as anywhere else, and a control keeps its own width. Its one row is the view's height whatever
+  // stands in it, so a list that scrolls down inside it has that height to scroll in.
+  const filled = node.fillViewport ? { display: 'grid', 'grid-template-rows': 'minmax(0, 1fr)' } : {};
+  if (child && inRoom) {
+    const room = element('div', { ...filled, flex: '1 0 max-content' }, [child]);
+    prependClass(room, SIDEWAYS_ROOM);
+    children.push(room);
+  } else if (child) children.push(child);
   // A scroll view nothing inside of which takes the keyboard is a Tab stop itself, so a person without a pointer can
   // scroll it with the keys a focused scroller takes, as a browser's own scrollers now are (#2433, C# twin).
   const reachable = child !== null && !holdsFocusable(child);
@@ -122,8 +143,9 @@ export function lowerScrollView(
       // Content that FILLS the viewport is a flex line on the axis (C# twin): it grows to the content
       // box, which a scrollbar that takes space is outside of, so it never makes a scroller around it
       // scroll, and needs no percentage to resolve. Across, the line's stretch gives it the breadth.
-      display: node.fillViewport ? 'flex' : undefined,
-      'flex-direction': node.fillViewport ? (horizontal ? 'row' : 'column') : undefined,
+      // Sideways the room is the line's item, whether the content fills it or not.
+      display: horizontal || node.fillViewport ? 'flex' : undefined,
+      'flex-direction': node.fillViewport && !horizontal ? 'column' : undefined,
     },
     children,
   );
@@ -900,6 +922,12 @@ export function fills(node: VisualNodeValue): { width: boolean; height: boolean 
       const width = (node as DrawingNode).width as unknown;
       return { width: typeof width === 'object' && (width as { kind?: string } | null)?.kind === 'fill', height: false };
     }
+    // So do a canvas, a web frame and a grid, and across alone, so that a line still stretches a control around one (C# twin, #2938).
+    case 'canvas':
+      return { width: (node as { width?: SizeValueValue | null }).width?.kind !== 'fixed', height: false };
+    case 'webFrame':
+    case 'grid':
+      return { width: (node as { width?: SizeValueValue | null }).width?.kind === 'fill', height: false };
     case 'pressable':
       return fills((node as PressableNode).child);
     case 'adjustable':
@@ -1029,6 +1057,7 @@ export function lowerFlexible(
     'min-width': horizontalAxis !== false ? '0' : undefined,
     'min-height': horizontalAxis === false ? '0' : undefined,
   });
+  if (flexible.flex === 0 && horizontalAxis !== false) prependClass(node, OWN_WIDTH);
   const child = lowerSlotted(() => lowerNode(flexible.child, context, horizontalAxis, path + '/0'));
   if (child) node.children.push(child);
   return node;
@@ -1587,6 +1616,7 @@ export function lowerGrid(grid: GridNode, context: LoweringContext, path: string
   });
   const item = (child: VisualNodeValue, childPath: string) =>
     lowerGridItem(child, context, childPath);
+  if (grid.columns.length === 0 || grid.columns.some((track) => track.kind === 'hug')) prependClass(result, OWN_WIDTH);
   for (let i = 0; i < grid.children.length; i++) {
     const lowered = placeChild(grid.children[i], path + '/' + i, context, item);
     if (lowered) result.children.push(lowered);

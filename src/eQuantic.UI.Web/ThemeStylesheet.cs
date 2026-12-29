@@ -223,6 +223,15 @@ public static class ThemeStylesheet
         if (theme.ScrollbarThumb != theme.TextMuted.WithOpacity(0.55f) || theme.ScrollbarTrack != theme.SurfaceSubtle)
             css.Line(":root { scrollbar-color: var(--eq-color-scrollbar-thumb) var(--eq-color-scrollbar-track); }");
 
+        // A word wider than its text breaks inside it, as Photon's and Flutter's do (#2912): CSS lets it run out of the box.
+        // `break-word` and not `anywhere`, which counts a break between any two letters as room to give, so a short word beside
+        // a long sentence in a row was squeezed to a letter a line. A text is no wider than what holds it for the same reason:
+        // in a line, or at the start of a column, it is as wide as its longest word, and there is then nothing to break.
+        // A field's entry breaks a long word as its own box does in every browser already, and a text of one line, which does
+        // not wrap, ends in its ellipsis at that bound. One rule for every role's class, in the file every page shares.
+        css.Line("[class*=eq-type-] { max-width: 100%; overflow-wrap: break-word; }");
+        css.Line(APictureInASidewaysRoom);
+
         // Type roles (§02) — one class per role; components reference the class, never raw sizes.
         //
         // Over the ENUM, never a hand-written list. It was a list, and it stopped at Caption while
@@ -616,6 +625,68 @@ public static class ThemeStylesheet
 
         return css.ToString();
     }
+
+    /// <summary>
+    /// How wide a picture that fills is inside a sideways view's room (#2938). The room is as wide as what it holds and never
+    /// narrower than the view, and such a picture has no width to give it: the browser's own answer for one, 300 pixels, made a
+    /// narrower view scroll to nothing. So the picture asks for none where its place has a width of its own, which is read down
+    /// from the room: what takes its width from what holds it answers as that does, and everything else says it does not, so a
+    /// picture there has the browser's width and is seen. What holds its children in a line of its own is one of those until a
+    /// rule says it gives them a width. What a block, a grid or a column that stretches holds takes the width given, unless it
+    /// is one of the few that are as wide as what they hold, all named here: one left out would draw its picture with no width
+    /// at all. A declaration of one text has always one class, by which the rules find it.
+    /// <para>
+    /// Between what gives a width and what takes it there may be any number of elements that draw no box: an adaptive child is
+    /// two, and a control of several nodes, a place watched for and what an animation builds are one each. No selector counts
+    /// them, so whether its holder gives an element a width is written on the element and not on the holder
+    /// (<c>--eq-apart</c>, and <c>--eq-apart-control</c> for a control, which a block leaves as wide as what it holds): what
+    /// stands in an element that draws no box inherits what was written on that one. <c>none</c> says it gives none, and
+    /// without it the fallback, <c>inherit</c>, takes the width the holder has.
+    /// </para>
+    /// </summary>
+    private static string APictureInASidewaysRoom { get; } = WriteAPictureInASidewaysRoom();
+
+    private static string WriteAPictureInASidewaysRoom()
+    {
+        const string room = $".{WebLoweringVisitor.SidewaysRoom}", own = $".{WebLoweringVisitor.OwnWidth}";
+        var across = Of("width:100%");
+        // An element that draws no box: what holds it holds its children.
+        var boxless = $"{Of("display:contents")}, [class*=eq-vc], [class*=eq-vm], [class*=eq-vx]";
+        var down = Of("flex-direction:column");
+        var stretching = $"{down}:not({Of("align-items:flex-start", "align-items:center", "align-items:flex-end")})";
+        // What stretches a control over the width it gives: such a column, an anchor's host with it, and a grid, a filled view's
+        // room and a share's cell with it.
+        var lines = $":where({room}{Of("display:grid")}, {room} :where({stretching}, .eq-anchorhost, {Of("display:grid")}))";
+        // What gives each child its own width: a column that stretches its children, a block and a grid.
+        var giving = $":where({room}, {room} :where({stretching}, :not({Of("display:flex")}, {boxless}, .eq-field, .eq-loading)))";
+        // What is as wide as what it holds wherever it stands, what is so in a block alone, and what an item of a column says
+        // to be so there.
+        var hugging = $"{Of("width:fit-content", "position:absolute", "position:fixed", "justify-self:start")}, .eq-overlay, .eq-anchor-panel";
+        var inline = $"{Of("display:inline-block")}, .{WebLoweringVisitor.PressableAround}, button";
+        var aside = Of("align-self:flex-start", "align-self:center", "align-self:flex-end");
+        // A share of a row. A scroller may be squeezed too, and states the most it may be.
+        var share = $"{Of("min-width:0")}:not({Of("max-width:100%")})";
+        string[] rules =
+        [
+            $":where({room}) {{ --eq-fills: inline-size; }}",
+            $":where({room} *) {{ --eq-fills: initial; }}",
+            $":where({room}, {room} :not({boxless})) > * {{ --eq-apart: none; --eq-apart-control: none; }}",
+            $"{giving} > * {{ --eq-apart: initial; }}",
+            $"{lines} > * {{ --eq-apart-control: initial; }}",
+            $":where({room} :not({hugging}, {inline})) {{ --eq-fills: var(--eq-apart, inherit); }}",
+            $":where({room} :where({inline}):not({hugging})) {{ --eq-fills: var(--eq-apart-control, inherit); }}",
+            $":where({room} :where({boxless})) > :where({aside}) {{ --eq-fills: initial; }}",
+            $":where({room} {down}) > :where({Of("align-self:stretch")}):where(:not({hugging})), "
+                + $":where({room} :where({across}, {room}, {boxless}, {share})) {{ --eq-fills: inherit; }}",
+            $":where({room} {own}) > :where(*), :where({room} {stretching}) > :where({aside}):where(:not({across})) {{ --eq-fills: initial; }}",
+            $".{WebLoweringVisitor.FillsWidth} {{ contain: var(--eq-fills, none); }}",
+        ];
+        return string.Join('\n', rules);
+    }
+
+    /// <summary>The classes the atomizers name <paramref name="declarations"/> by.</summary>
+    private static string Of(params string[] declarations) =>
+        string.Join(", ", declarations.Select(declaration => $".eq-{StyleAtomizer.Hash(declaration)}"));
 
     /// <summary>
     /// Every place the page decides its mode, in the order the stylesheet writes them, each one later

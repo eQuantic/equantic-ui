@@ -265,6 +265,27 @@ public class ScrollViewTests
         node.Children[0].Bounds.Height.Should().Be(80, "and as tall, which is its viewport across");
     }
 
+    /// <summary>What fills a sideways view has no width of its own to give it, and the shares of a row in one are as wide as what
+    /// they hold together: the web draws both the same (sideways-scroll.spec.ts, #2938).</summary>
+    [Fact]
+    public void InASidewaysView_APictureThatFillsAddsNoWidth_AndSharesTakeWhatTheyHold()
+    {
+        var picture = Layout(new ScrollView(new Canvas(_ => { }, height: 40), ScrollAxis.Horizontal)
+        {
+            Width = SizeValue.Fixed(200), FillViewport = true,
+        });
+        (picture.Children[0].Bounds.Width, picture.ScrollRange).Should().Be((200f, 0f));
+
+        foreach (var fills in new[] { false, true })
+        {
+            var row = new Row(gap: 0);
+            foreach (var width in new[] { 180, 60 })
+                row.Add(new Flexible(new Primitives.Box(new BoxStyle { Width = width, Height = 20 })));
+            var shares = Layout(new ScrollView(row, ScrollAxis.Horizontal) { Width = SizeValue.Fixed(200), FillViewport = fills });
+            (shares.Children[0].Bounds.Width, shares.ScrollRange).Should().Be((240f, 40f));
+        }
+    }
+
     /// <summary>
     /// A scroll view stretched by its row is as tall as the row, as its `height: 100%` is on the web, so
     /// what fills it fills the row. It kept its content's height, and the row only moved its bounds after it

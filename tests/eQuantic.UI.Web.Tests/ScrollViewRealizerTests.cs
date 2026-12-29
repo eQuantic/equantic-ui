@@ -46,12 +46,113 @@ public class ScrollViewRealizerTests
         {
             FillViewport = true,
         });
-        sideways.Attributes["style"].Should().Contain("display: flex").And.Contain("flex-direction: row");
-        sideways.Children[0].Attributes["style"].Should().Contain("flex-grow: 1").And.Contain("flex-shrink: 0");
+        sideways.Attributes["style"].Should().Contain("display: flex").And.NotContain("align-items", "the line's stretch gives it the breadth");
+        sideways.Children[0].Attributes["style"].Should().Contain("flex: 1 0 max-content")
+            .And.Contain("display: grid", "the room it stands in stretches it both ways");
     }
 
-    /// <summary>A length the child states on the scroll axis stands, as on Photon: it never shrinks, and it
-    /// does not grow either (found by Copilot reviewing #1158).</summary>
+    /// <summary>
+    /// What a horizontal scroll view holds is as wide as it takes and at least as wide as the view, whether it fills the viewport
+    /// or not (#2938): as a block it stopped at the view's end, and there was nothing to scroll to. The room it stands in says so:
+    /// what it holds is lowered as anywhere else, and keeps its own height. CROSS-PIN with the TS twin (scroll-viewport.spec.ts).
+    /// </summary>
+    [Fact]
+    public void AHorizontalScrollView_GivesWhatItHoldsTheWidthItTakes()
+    {
+        var line = () => new Primitives.Text("a line of a log", maxLines: 1);
+        var node = Render(new ScrollView(line(), ScrollAxis.Horizontal));
+
+        node.Attributes["style"].Should().Contain("display: flex").And.NotContain("flex-direction");
+        node.Children[0].Attributes["style"].Should().Be("flex: 1 0 max-content");
+        node.Children[0].Children[0].Attributes["style"].Should().Be(Render(line()).Attributes["style"]);
+    }
+
+    /// <summary>A width it states stands, and so does the most it says it may be.</summary>
+    [Fact]
+    public void AHorizontalScrollView_LeavesAWidthItsChildStates()
+    {
+        Render(new ScrollView(new Primitives.Box(new BoxStyle { Width = 500 }), ScrollAxis.Horizontal))
+            .Children[0].Children[0].Attributes["style"].Should().Contain("width: 500px").And.NotContain("max-width");
+
+        Render(new ScrollView(new Primitives.Box(new BoxStyle { MaxWidth = 500 }), ScrollAxis.Horizontal))
+            .Children[0].Children[0].Attributes["style"].Should().Contain("max-width: 500px").And.NotContain("; width");
+    }
+
+    /// <summary>
+    /// A box that fills a sideways view and states the least it may be has no room around it (#2722): it is as wide as the
+    /// wider of the two, and a room as wide as what it holds would draw every text in it on one line. One that states no least
+    /// width has the room, and so does every other view. CROSS-PIN with the TS twin (scroll-viewport.spec.ts).
+    /// </summary>
+    [Theory]
+    [InlineData(300, true, true)]
+    [InlineData(0, true, false)]
+    [InlineData(300, false, false)]
+    public void ABoxThatFillsASidewaysView_AndStatesItsLeastWidth_IsItsOwnRoom(int least, bool fills, bool alone)
+    {
+        var node = Render(new ScrollView(new Primitives.Box(new BoxStyle { Width = SizeValue.Fill, MinWidth = least }), ScrollAxis.Horizontal)
+        {
+            FillViewport = fills,
+        });
+
+        node.Children[0].Attributes["style"]!.Contains("max-content").Should().Be(!alone);
+        if (alone)
+            node.Children[0].Attributes["style"].Should().Contain("width: 100%").And.Contain("min-width: 300px")
+                .And.Contain("flex-grow: 1").And.Contain("flex-shrink: 0");
+    }
+
+    /// <summary>The room is as wide as what it holds, and a browser gives a picture or a frame that fills 300 pixels of its own:
+    /// each carries the class the theme's rule finds inside a room, and one that states its width does not (#2938). CROSS-PIN with
+    /// the TS twin.</summary>
+    [Theory]
+    [MemberData(nameof(PicturesAndFrames))]
+    public void WhatFillsWithAWidthOfTheBrowsers_CarriesTheClassARoomFindsItBy(VisualNode picture, string? classes)
+    {
+        var room = Render(new ScrollView(picture, ScrollAxis.Horizontal)).Children[0];
+
+        Named(room).Should().Be("eq-own-room");
+        Named(room.Children[0]).Should().Be(classes);
+        ThemeStylesheet.Generate(PhotonTheme.Instance).Should().Contain(":where(.eq-own-room) { --eq-fills: inline-size; }")
+            .And.Contain(".eq-fill-w { contain: var(--eq-fills, none); }");
+    }
+
+    /// <summary>The theme's rule reads a share by what every share writes, so an item of a row that takes none says so, at any
+    /// shrink and basis: a picture in it has no other width than its own (#2938). CROSS-PIN with the TS twin.</summary>
+    [Theory]
+    [InlineData(0, 0, 1, true)]
+    [InlineData(0, 0, 2, true)]
+    [InlineData(0, 120, 1, true)]
+    [InlineData(1, 0, 1, false)]
+    public void AnItemOfARowThatTakesNoShare_SaysSo(int flex, float basis, int shrink, bool own)
+    {
+        bool SaysSo(VisualNode line) =>
+            (Render(line).Children[0].Attributes.GetValueOrDefault("class") ?? "").Split(' ').Contains("eq-own-width");
+
+        SaysSo(new Row { new Flexible(new Text("x"), flex, basis, shrink) }).Should().Be(own);
+        SaysSo(new Column { new Flexible(new Text("x"), flex, basis, shrink) }).Should().BeFalse();
+    }
+
+    public static TheoryData<VisualNode, string?> PicturesAndFrames() => new()
+    {
+        { new Canvas(_ => { }), "eq-ink eq-fill-w" },
+        { new Canvas(_ => { }) { OnPointerDown = _ => { } }, "eq-fill-w" },
+        { new Canvas(_ => { }, 96, 48), "eq-ink" },
+        { new Drawing(SvgDocument.Parse("<svg viewBox=\"0 0 24 12\"/>"), SizeValue.Fill), "eq-ink eq-fill-w" },
+        { new Drawing(SvgDocument.Parse("<svg viewBox=\"0 0 24 12\"/>"), 240), "eq-ink" },
+        { new Primitives.Image("/a.jpg", SizeValue.Fill, 40), "eq-ink eq-fill-w" },
+        { new Primitives.Image("/a.jpg", 240, 40), "eq-ink" },
+        { new WebFrame(WebContent.Url("/map"), "Map"), "eq-fill-w" },
+        { new WebFrame(WebContent.Url("/map"), "Map", width: 240), null },
+    };
+
+    /// <summary>The classes an element was given a name for, without the ones hashed from its style.</summary>
+    private static string? Named(HtmlNode node) =>
+        node.Attributes.GetValueOrDefault("class") is { } all
+        && string.Join(' ', all.Split(' ').Where(name => name is "eq-ink" || name.Count(letter => letter == '-') > 1)) is { Length: > 0 } named
+            ? named
+            : null;
+
+    /// <summary>A length the child states on the scroll axis stands, as on Photon: it does
+    /// not grow (found by Copilot reviewing #1158).</summary>
     [Fact]
     public void AViewportFilledByItsChild_KeepsALengthTheChildStates()
     {
@@ -60,7 +161,7 @@ public class ScrollViewRealizerTests
             FillViewport = true,
         });
 
-        node.Children[0].Attributes["style"].Should().Contain("flex-shrink: 0").And.NotContain("flex-grow");
+        node.Children[0].Children[0].Attributes["style"].Should().Contain("width: 40px").And.NotContain("100%");
     }
 
     /// <summary>The window's own size stands too, which lowers to a bare <c>100vh</c> with no inset (found by
