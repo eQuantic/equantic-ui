@@ -1,0 +1,9 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="tech.probe">
+  <uses-sdk android:minSdkVersion="28" android:targetSdkVersion="34"/>
+  <application android:label="Probe service">
+    <service android:name=".Probe" android:label="Probe service" android:exported="true"
+             android:permission="android.permission.BIND_AUTOFILL_SERVICE">
+      <intent-filter><action android:name="android.service.autofill.AutofillService"/></intent-filter>
+    </service>
+  </application>
+</manifest>
