@@ -57,11 +57,15 @@ for (const [drawn, javaScriptEnabled] of [['as the server wrote it', false], ['h
       const rest = layers(await face.evaluate((element) => getComputedStyle(element as Element).boxShadow));
       expect(rest, 'at rest: the ring’s two, a blank outer layer and the three inner ones').toHaveLength(6);
 
+      // The glide of 200 ms lasts a minute while it is read, so a busy machine is never past it: a time is written over this factor.
+      await page.evaluate(() => document.documentElement.style.setProperty('--eq-motion', '300'));
       await face.hover();
+      await expect.poll(() => face.evaluate((element) => (element as Element).getAnimations().length), 'the hover sets it gliding')
+        .toBeGreaterThan(0);
       const halfway = layers(await face.evaluate((element) => {
         for (const animation of (element as Element).getAnimations()) {
           animation.pause();
-          animation.currentTime = 100;
+          animation.currentTime = 30_000;
         }
         return getComputedStyle(element as Element).boxShadow;
       }));

@@ -41,8 +41,12 @@ internal readonly record struct CssBorder(Border Border)
         if (IsOutline)
         {
             yield return ("outline", Line(start));
-            yield return ("outline-offset", TokenCss.Px(Border.Overlay ? -start.Width
-                : Border.Align == BorderAlign.Center ? -start.Width / 2 : 0));
+            yield return ("outline-offset", TokenCss.Px(Border.Align switch
+            {
+                BorderAlign.Center => -start.Width / 2,
+                BorderAlign.Outside => 0,
+                _ => -start.Width,
+            }));
             yield break;
         }
         if (Border.IsUniform)

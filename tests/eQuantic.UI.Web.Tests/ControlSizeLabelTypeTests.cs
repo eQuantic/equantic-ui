@@ -50,6 +50,22 @@ public class ControlSizeLabelTypeTests
         label.Should().Be(new TypeStyle(fontSize, lineHeight, FontWeight.SemiBold, 0.1f, TypeScaling.Linear(1, 2)));
     }
 
+    /// <summary>Code is drawn at the size its rung states, whichever way the rung states it: a type, or a role.</summary>
+    [Fact]
+    public void ACodeBlocksSize_IsTheRungs_StatedByTypeOrByRole()
+    {
+        var type = new TypeStyle(21, 28, FontWeight.Regular, 0, TypeScaling.Fixed);
+        Size(new PartStyle { Type = type }).Should().Be(21);
+        Size(new PartStyle { Role = TypeRole.Display }).Should().Be(PhotonTheme.Instance.Type(TypeRole.Display).Size);
+        Size(new PartStyle()).Should().Be(15, "the medium rung's own");
+
+        static float Size(PartStyle rung)
+        {
+            var theme = PhotonTheme.Instance.With(controls: new ControlsTheme { Container = new SizeStyles { Medium = rung } });
+            return CodeBlock.MetricsFor(new ComponentContext(theme), SizeVariant.Medium, false, 0).Style.Size;
+        }
+    }
+
     private static IEnumerable<Box> Boxes(VisualNode node) => Walk(node).OfType<Box>();
 
     private static IEnumerable<VisualNode> Walk(VisualNode node)
