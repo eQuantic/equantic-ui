@@ -132,6 +132,7 @@ internal static class ObjectInitializer
                     // `Name = { … }`: the initializer applied to what the member holds, read again for
                     // each element, as C# reads it. A value it holds is written into, so it is given its own first.
                     case AssignmentExpressionSyntax { Left: IdentifierNameSyntax name, Right: InitializerExpressionSyntax nested }:
+                        Ask(name, targetType);
                         var held = JsExpr.Member(target, Member(name, context));
                         var heldType = context.SemanticHelper.GetType(name);
                         if (ValueCopies.IsMutableValue(heldType) && nested.Expressions.Count > 0) _elements.Add(ValueCopies.Owned(heldType!, held));
@@ -139,6 +140,7 @@ internal static class ObjectInitializer
                         break;
 
                     case AssignmentExpressionSyntax { Left: IdentifierNameSyntax name } assignment:
+                        Ask(name, targetType);
                         _elements.Add(JsExpr.Binary(JsExpr.Member(target, Member(name, context)), "=", Part(assignment.Right)));
                         break;
 
@@ -156,6 +158,10 @@ internal static class ObjectInitializer
                 }
             }
         }
+
+        /// <summary>Refuses a member no twin holds, one the target takes from an interface that stays on the server (#3190).</summary>
+        private void Ask(IdentifierNameSyntax name, ITypeSymbol? targetType) =>
+            context.SemanticHelper.GetSymbol(name)?.ReportIfFulfilledOnTheServer(name, context, targetType);
 
         /// <summary>
         /// One element added to the collection a member holds, as every call to the <c>Add</c> the bound
@@ -185,6 +191,7 @@ internal static class ObjectInitializer
                     VariableReference.Given(extension, arguments.Select(Part)), element, context);
             }
 
+            add?.ReportIfHostOnly(element, context, targetType);
             var declaring = add?.ContainingType;
             if (add is null ? targetType.IsDictionary() : declaring.IsDictionary())
                 return arguments.Count == 2 ? Types.DictionaryStrategy.Add(receiver, Part(arguments[0]), Part(arguments[1])) : null;
