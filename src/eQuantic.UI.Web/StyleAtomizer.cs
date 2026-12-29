@@ -31,6 +31,14 @@ public static class StyleAtomizer
     public static string Atomize(HtmlStyle style, ThemeVarMap vars, StyleSink sink)
     {
         var classes = new List<string>();
+        AtomizeInto(classes, style, vars, sink);
+        classes.Sort(StringComparer.Ordinal);
+        return string.Join(" ", classes);
+    }
+
+    /// <summary>The class of each declaration of <paramref name="style"/>, added to <paramref name="classes"/> unsorted.</summary>
+    private static void AtomizeInto(List<string> classes, HtmlStyle style, ThemeVarMap vars, StyleSink sink)
+    {
         foreach (var declaration in style.EnumerateDeclarations())
         {
             var value = vars.Rewrite(declaration.Value);
@@ -41,8 +49,6 @@ public static class StyleAtomizer
             foreach (var name in SubtreeVariables)
                 if (custom.TryGetValue(name, out var value)) AddOnce(classes, sink.ClassFor(name, vars.Rewrite(value)));
         }
-        classes.Sort(StringComparer.Ordinal);
-        return string.Join(" ", classes);
     }
 
     /// <summary>
@@ -78,18 +84,33 @@ public static class StyleAtomizer
     /// (collected into <paramref name="sink"/>), leaving inline ONLY the custom-property tail, the variables
     /// a subtree redeclares taken out of it (<see cref="SubtreeVariables"/>).
     /// This is the single choke point — the 39 per-node style computations upstream stay untouched.
+    /// <para>
+    /// A literal is read back to the variable of the colours in effect where its element was LOWERED (#2310): on the
+    /// element a section's scope stands on and below it, the section's (<see cref="RealizedElement.Colors"/>). Read through
+    /// the page's, a section's literal that equals a colour of the page would name a variable the scope declares
+    /// otherwise, and be drawn in another colour. The browser atomizes as it lowers, with the same colours in effect.
+    /// </para>
     /// </summary>
     public static void AtomizeTree(HtmlElement element, ThemeVarMap vars, StyleSink sink)
     {
-        if (element.Style is { } style)
+        var atomic = new List<string>();
+        if (element is RealizedElement { Colors: { } colors })
         {
-            var atomic = Atomize(style, vars, sink);
-            if (atomic.Length > 0)
-                element.ClassName = string.IsNullOrEmpty(element.ClassName)
-                    ? atomic
-                    : $"{element.ClassName} {atomic}";
-
-            element.Style = InlineTail(style.CustomProperties) is { Count: > 0 } tail
+            vars = colors.Variables;
+            AddOnce(atomic, sink.ClassForBlock(colors.Block));
+        }
+        if (element is RealizedElement { ScrollbarColor: { } scrollbars })
+            AddOnce(atomic, sink.ClassFor("scrollbar-color", scrollbars));
+        if (element.Style is { } style) AtomizeInto(atomic, style, vars, sink);
+        if (atomic.Count > 0)
+        {
+            atomic.Sort(StringComparer.Ordinal);
+            var classes = string.Join(" ", atomic);
+            element.ClassName = string.IsNullOrEmpty(element.ClassName) ? classes : $"{element.ClassName} {classes}";
+        }
+        if (element.Style is { } inline)
+        {
+            element.Style = InlineTail(inline.CustomProperties) is { Count: > 0 } tail
                 ? new HtmlStyle { CustomProperties = tail }
                 : null;
         }
@@ -285,6 +306,11 @@ public sealed class StyleSink
             pseudo is null ? declaration : $"{pseudo}\u0001{declaration}");
     }
 
+    /// <summary>The class of a whole block of declarations, one rule at rest: a section's colours, sixty variables that are
+    /// always declared together, so an element carries one name for them and two sections with the same colours share it
+    /// (#2310). Owned by its text as a single declaration is.</summary>
+    internal string ClassForBlock(string declarations) => Own(declarations, declarations);
+
     /// <summary>
     /// The name of <paramref name="key"/>, which the sink hands out only for the declaration it was minted for (#1947).
     /// The hash only proposes a name: <paramref name="rule"/> is the declaration after its family, as
@@ -363,6 +389,36 @@ public sealed class StyleSink
     /// <see cref="Primitives.Pressable"/> it is inside is pressed (#508).</summary>
     internal const string ControlPressed = "pressed";
 
+    /// <summary>The three families of a box whose control is a <see cref="Primitives.Control"/>, a control of
+    /// several nodes (#2602): the pressable's three, selected through <see cref="ControlMarker"/>.</summary>
+    internal const string NodeHover = "node-hover";
+
+    /// <inheritdoc cref="NodeHover"/>
+    internal const string NodeFocus = "node-focus";
+
+    /// <inheritdoc cref="NodeHover"/>
+    internal const string NodePressed = "node-pressed";
+
+    /// <summary>The class of an enabled <see cref="Primitives.Control"/>'s host, what the node families select. The
+    /// TypeScript twin is <c>CONTROL_MARKER</c>.</summary>
+    internal const string ControlMarker = "eq-control";
+
+    /// <summary>The class of a disabled <see cref="Primitives.Control"/>'s host, which no family selects: it only stops
+    /// the control around it, whose focus and press are not the ones in it. A hyphenated name, which no hash spells. The
+    /// TypeScript twin is <c>DISABLED_CONTROL_MARKER</c>.</summary>
+    internal const string DisabledControlMarker = "eq-control-disabled";
+
+    /// <summary>A <see cref="Primitives.Control"/>'s host, enabled or not: where the control around it stops.</summary>
+    private const string AnyControl = $":is(.{ControlMarker}, .{DisabledControlMarker})";
+
+    /// <summary>A <see cref="Primitives.Control"/> a stop inside it shows the focus of, and no control nested in it
+    /// does: a nested control's focus is its own.</summary>
+    private const string FocusedNode =
+        $".{ControlMarker}:has(:focus-visible):not(:has({AnyControl} :focus-visible))";
+
+    /// <summary>A <see cref="Primitives.Control"/> a press is held in, and in no control nested in it.</summary>
+    private const string PressedNode = $".{ControlMarker}:active:not(:has({AnyControl}:active))";
+
     /// <summary>
     /// The family of a HEADER's scroll: the <see cref="Primitives.BoxStyle.Scrolled"/> diff of a box
     /// applies while the nearest <see cref="Primitives.Pinned"/> around it carries
@@ -420,6 +476,17 @@ public sealed class StyleSink
         ControlPressed =>
             $".eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,a[href],.eq-shape,input,textarea,select):active))) .{className}"
             + $":not(:where(.eq-pressable:not(:active) .{className}))",
+        // The same three of a control of several nodes (#2602). Every part of the control rides in a :where(), so
+        // the weight is the box's own class written two, three and four times: the pressable families' order.
+        NodeHover =>
+            $":where(.{ControlMarker}:hover) .{className}.{className}"
+            + $":not(:where(.{ControlMarker}:not(:hover) .{className}))",
+        NodeFocus =>
+            $":where({FocusedNode}) .{className}.{className}.{className}"
+            + $":not(:where({FocusedNode} .{ControlMarker} .{className}))",
+        NodePressed =>
+            $":where({PressedNode}) .{className}.{className}.{className}.{className}"
+            + $":not(:where({PressedNode} .{ControlMarker} .{className}))",
         HeaderScrolled =>
             $"html :where([{ScrolledMarker}]) .{className}"
             + $":not(:where([{ScrolledMarker}] [{PinnedMarker}]:not([{ScrolledMarker}]) .{className}))",
@@ -454,7 +521,7 @@ public sealed class StyleSink
                     // that can actually hover. The gate wraps the RULE, never the hash: the class
                     // string is untouched and hydration compares equal.
                     var pseudo = rule.Value[..split];
-                    var gated = pseudo is ":hover" or ControlHover;
+                    var gated = pseudo is ":hover" or ControlHover or NodeHover;
                     if (gated) css.Append("@media (hover: hover){");
                     css.Append(StateSelector(pseudo, rule.Key))
                        .Append('{').Append(rule.Value[(split + 1)..]).Append('}');
@@ -667,36 +734,9 @@ public sealed class ThemeVarMap
     private static ThemeVarMap Build(IAppTheme theme)
     {
         var map = new ThemeVarMap();
-        // Surfaces/chrome — the exact names ThemeStylesheet emits, in its emission order.
-        map.Register(theme.Background, "background");
-        map.Register(theme.Surface, "surface");
-        map.Register(theme.SurfaceSubtle, "surface-subtle");
-        map.Register(theme.SurfaceHighlight, "surface-highlight");
-        map.Register(theme.Border, "border");
-        map.Register(theme.BorderStrong, "border-strong");
-        map.Register(theme.TextPrimary, "text-primary");
-        map.Register(theme.TextSecondary, "text-secondary");
-        map.Register(theme.TextMuted, "text-muted");
-        map.Register(theme.TextInverse, "text-inverse");
-        map.Register(theme.FocusRing, "focus");
-        map.Register(theme.LinkColor, "link");
-        map.Register(theme.Scrim, "scrim");
-
-        foreach (var variant in new[]
-                 {
-                     Variant.Primary, Variant.Secondary, Variant.Destructive,
-                     Variant.Success, Variant.Warning, Variant.Info, Variant.Tertiary,
-                 })
-        {
-            var name = variant.ToString().ToLowerInvariant();
-            var colors = theme.Colors(variant);
-            map.Register(colors.Base, $"{name}-base");
-            map.Register(colors.OnBase, $"{name}-on");
-            map.Register(colors.Pressed, $"{name}-pressed");
-            map.Register(colors.Subtle, $"{name}-subtle");
-            map.Register(colors.OnSubtle, $"{name}-on-subtle");
-            map.Register(colors.Hover, $"{name}-hover");
-        }
+        // The names ThemeStylesheet declares, in its order, from the one list both read.
+        foreach (var slot in ThemeColors.Slots)
+            if (!slot.Chrome && slot.Read(theme) is { } token) map.Register(token, slot.Name);
 
         static bool Stepped((string TokenCss, string Variable) entry) =>
             entry.TokenCss.StartsWith("var(--eq-on-more", StringComparison.Ordinal);

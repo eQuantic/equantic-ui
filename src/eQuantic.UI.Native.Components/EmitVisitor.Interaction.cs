@@ -20,7 +20,7 @@ internal sealed partial class EmitVisitor
         for (var i = 0; i < children.Count; i++)
         {
             var child = children[i];
-            if (child.Source is Pressable) continue;
+            if (child.Source is Pressable or Control) continue;
             if (child.Source is Box { Style.Hover.IsEmpty: false }) return true;
             if (HoversWithItsControl(child)) return true;
         }
@@ -59,16 +59,20 @@ internal sealed partial class EmitVisitor
             Emit(s with { Node = child, Input = s.Input.WithoutFocusStops() });
     }
 
+    // One control of several nodes (#2602) draws nothing and registers nothing: its hover and its press are read from
+    // what a pointer lands on, up through the positions around it (PhotonHost.LandsOn).
+    private void EmitControl(EmitState s)
+    {
+        foreach (var child in s.Node)
+            Emit(s with { Node = child });
+    }
+
     // Draws its subtree AS IF it were in these states. Nothing is tracked and no handler
     // runs — the states are pushed for the child's emission and restored after, so a
     // preview cannot leak into the sibling beside it.
     private void EmitSimulated(Simulated simulated, EmitState s)
     {
-        var previous = s.Press.Simulated;
-        var previousInControl = s.Press.InControl;
-        // Nested previews COMBINE: a hovered card holding a pressed button is two nodes.
-        s.Press.Simulated = previous | simulated.State;
-        s.Press.InControl = false;
+        var before = s.Press.Picture(simulated.State);
         try
         {
             foreach (var child in s.Node)
@@ -76,8 +80,7 @@ internal sealed partial class EmitVisitor
         }
         finally
         {
-            s.Press.Simulated = previous;
-            s.Press.InControl = previousInControl;
+            s.Press.Leave(before);
         }
     }
 
@@ -100,6 +103,16 @@ internal sealed partial class EmitVisitor
             inView.OnChanged(onScreen);
         foreach (var child in s.Node)
             Emit(s with { Node = child });
+    }
+
+    // The size the child was laid out at (#2067), reported from the frame that is drawn, which is the measure the tree
+    // kept, and only in a tree that is drawn again, as an InView reports.
+    private void EmitMeasured(Measured measured, EmitState s)
+    {
+        var size = new Size(s.Node.Bounds.Width, s.Node.Bounds.Height);
+        if (s.Press.ReportsInView && MeasuredState.Changed(s.Node.Element, size))
+            measured.OnChanged(size);
+        Descend(s);
     }
 
     // S5 programmable hover: the region rides the SAME pointer pipeline Style.Hover uses;

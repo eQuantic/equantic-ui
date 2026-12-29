@@ -154,6 +154,7 @@ public class CodeClipboardTests
     [InlineData("x\r\ny")]
     [InlineData("x\ny")]
     [InlineData("x\r\r\ny\n")]
+    [InlineData("x\n\ry")]
     public void UndoAfterAPaste_RestoresTheDocument_AndRedoReplaysIt(string pasted)
     {
         var editor = At("abc", 0, 1);
@@ -180,6 +181,24 @@ public class CodeClipboardTests
 
         heard!.InsertedText.Should().Be("x\ny\nz", "a listener hears the lines the document holds");
         heard.InsertedRange.End.Should().Be(editor.Caret);
+    }
+
+    /// <summary>A host that keeps a history of its own records what was pasted as it came, a lone CR included, and the
+    /// history takes it back and puts it in again as the document broke it.</summary>
+    [Theory]
+    [InlineData("x\ry")]
+    [InlineData("x\n\ry")]
+    public void AHistoryGivenTheRawText_TakesItBackAndPutsItInAgain(string pasted)
+    {
+        var history = new CodeHistory();
+        var before = CodeDocument.FromText("abc");
+        var edit = new CodeEdit(new CodeRange(new CodePosition(0, 1)), "", pasted, default, default, false);
+        var after = before.Replace(edit.Range, pasted, out _);
+        history.Record(new CodeStep([edit], [new CodeRange(edit.Range.Start)], [new CodeRange(edit.InsertedRange.End)]));
+
+        var undone = history.Undo(after, out _, out _)!;
+        undone.Text.Should().Be("abc");
+        history.Redo(undone, out _, out _)!.Text.Should().Be(after.Text);
     }
 
     [Fact]

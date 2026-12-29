@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { mounted, settled } from '../support/pages';
 
 /**
  * The keyboard focus moved from code, and one walk for Tab (#1897), and by direction (#1898).
@@ -22,7 +23,7 @@ import { test, expect, type Page } from '@playwright/test';
 async function open(page: Page, route: string): Promise<void> {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(route);
-  await page.waitForLoadState('networkidle');
+  await settled(page);
 }
 
 const keyboardLine = (page: Page) => page.getByRole('group', { name: 'Keyboard', exact: true });
@@ -141,7 +142,7 @@ test.describe('The first Tab goes from where the person is', () => {
    * are the library's, which is not the core: each comes from the module of the set that exports it.
    */
   async function tail(page: Page): Promise<void> {
-    await page.evaluate(async () => {
+    await mounted(page, async () => {
       const { FocusNode } = (await import('@equantic/runtime/FocusNode.js' as string)) as {
         FocusNode: new () => { skipTraversal: boolean };
       };
@@ -337,7 +338,8 @@ async function navigate(page: Page, route: string): Promise<void> {
   await page.waitForLoadState('load');
   if (route in PASSED_THROUGH) await expect(page.locator(PASSED_THROUGH[route])).toHaveCount(1);
   if (leaving !== undefined) {
-    await expect(page.locator(leaving), 'the screen the walk came through has left').toHaveCount(0);
+    // As long as a page has to load (support/pages.ts): the module of the screen that opens is loaded after the address changes.
+    await expect(page.locator(leaving), 'the screen the walk came through has left').toHaveCount(0, { timeout: 15_000 });
   }
   // The screen's module is loaded and built after the address changes: let its first frames land.
   await page.waitForTimeout(400);
@@ -403,7 +405,7 @@ test.describe('The dashboard\'s dialogs walked by Tab', () => {
   test('the compact drawer keeps Tab inside while it is open', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/charts');
-    await page.waitForLoadState('networkidle');
+    await settled(page);
     await page.getByRole('button', { name: /menu|navigation/i }).filter({ visible: true }).first().click();
     const drawer = page.getByRole('dialog').filter({ visible: true }).first();
     await expect(drawer).toBeVisible();
@@ -542,6 +544,8 @@ test.describe('The manager\'s Tab order is the browser\'s', () => {
   });
 
   test('over content the manager does not own: raw markup, a frame, a native select and boxes that scroll', async ({ page, browserName }) => {
+    // Four walks of every stop of the page: 11 to 20 seconds in Firefox beside three other files, and over 30 beside three of itself.
+    test.setTimeout(90_000);
     const orders: Record<string, string[]> = {};
     for (const by of ['browser', 'driver'] as const) {
       for (const key of ['Tab', 'Shift+Tab'] as const) {
@@ -625,7 +629,7 @@ test('a frame a stylesheet hides is passed, and so are the controls the walk ski
 
 test('a frame a stylesheet hides does not let Tab out of a closed loop (#2823)', async ({ page }) => {
   await open(page, '/focus');
-  await page.evaluate(async () => {
+  await mounted(page, async () => {
     const { StatelessComponent, Column, Pressable, Text } = (await import('@equantic/runtime')) as Record<string, any>;
     const { Focus, FocusScope } = (await import('@equantic/runtime/focus-nodes.js' as string)) as Record<string, any>;
     const button = (name: string) => new Pressable(new Text(name), () => {});
@@ -658,7 +662,7 @@ test('a frame a stylesheet hides does not let Tab out of a closed loop (#2823)',
 
 /** A frame between two controls the walk skips on each side, one of them alone in a box that scrolls, and a button at each end. */
 async function writeSkippingFrame(page: Page): Promise<void> {
-  await page.evaluate(async () => {
+  await mounted(page, async () => {
     const { StatelessComponent, Box, BoxStyle, Column, Pressable, Row, ScrollView, Text } =
       (await import('@equantic/runtime')) as Record<string, any>;
     const { Focus } = (await import('@equantic/runtime/focus-nodes.js' as string)) as Record<string, any>;
@@ -734,7 +738,7 @@ async function writeRawContent(page: Page): Promise<void> {
 /** A pressable that may not take the keyboard, around a button that may: the pair is the button, on the web as on Photon. */
 test('a wrapper that takes no keyboard leaves it to the button it holds, by Tab and by a press (#2646)', async ({ page }) => {
   await open(page, '/');
-  await page.evaluate(async () => {
+  await mounted(page, async () => {
     const { StatelessComponent, Box, BoxStyle, EdgeInsets, Pressable, Row, Text } =
       (await import('@equantic/runtime')) as Record<string, any>;
     const heard: string[] = ((window as any).heard = []);
@@ -779,7 +783,7 @@ test('a wrapper that takes no keyboard leaves it to the button it holds, by Tab 
 /** What is no such pair keeps every press inside it from moving the keyboard: a menu's row closes with the button in it. */
 test('a press inside a row, or on the padding of a wrapper in between, leaves the keyboard where it was (#2646)', async ({ page }) => {
   await open(page, '/');
-  await page.evaluate(async () => {
+  await mounted(page, async () => {
     const { StatelessComponent, Box, BoxStyle, EdgeInsets, Pressable, Row, Text } =
       (await import('@equantic/runtime')) as Record<string, any>;
     const heard: string[] = ((window as any).heard = []);

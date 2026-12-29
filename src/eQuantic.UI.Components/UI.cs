@@ -57,6 +57,11 @@ public static class UI
     /// contents asks, without wrapping the page in a scroll view to ask it.</summary>
     public static InView InView(VisualNode child, Action<bool> onChanged, string? key = null) => new InView(child, onChanged) { Key = key };
 
+    /// <summary>Tells you the size its child turned out to have, the first one included and each one after. What is built
+    /// from a size shows in the frame after it: a layout that must be right in the same frame is a custom layout's.</summary>
+    public static Measured Measured(VisualNode child, Action<Size> onChanged, string? key = null) =>
+        new Measured(child, onChanged) { Key = key };
+
     /// <summary>Draws an overlay WHERE IT STANDS — the surface without the scrim, the viewport and
     /// the portal that normally carry it. Five components rendered blank on a page without it.</summary>
     public static InFlow InFlow(VisualNode child, string? key = null) => new InFlow(child) { Key = key };
@@ -218,11 +223,14 @@ public static class UI
         ColorToken? tint = null, string? label = null, string? key = null) =>
         new Drawing(artwork, width, height, tint, label) { Key = key };
 
-    /// <summary>A bitmap with explicit dimensions (layout never waits for the network).</summary>
-    public static Image Image(string source, float width, float height, ImageFit fit = ImageFit.Cover,
-        string label = "", string? darkSource = null, CornerRadii cornerRadius = default, Point? focalPoint = null,
-        float zoom = 1, string? key = null) =>
-        new Image(source, width, height, fit, label, darkSource, cornerRadius, focalPoint, zoom) { Key = key };
+    /// <summary>A bitmap in a box that is known before its file is read (#682): a width and a height, or one of them
+    /// and an aspect, or neither where the source states its size. Each size is dp, <see cref="SizeValue.Fill"/> or left
+    /// out, and a box that needs an aspect nobody states is refused.</summary>
+    public static Image Image(ImageSource source, SizeValue width = default, SizeValue height = default,
+        ImageFit fit = ImageFit.Cover, string label = "", ImageSource? darkSource = null,
+        CornerRadii cornerRadius = default, Point? focalPoint = null, float zoom = 1, float aspectRatio = 0,
+        string? key = null) =>
+        new Image(source, width, height, fit, label, darkSource, cornerRadius, focalPoint, zoom, aspectRatio) { Key = key };
 
     /// <summary>The indeterminate progress ring.</summary>
     public static Spinner Spinner(float size = IconSize.Dense, ColorToken? color = null, string? key = null) =>
@@ -264,10 +272,11 @@ public static class UI
             ShiftY = shiftY, Key = key,
         };
 
-    /// <summary>A scrolling viewport over bounded content (spec A6).</summary>
+    /// <summary>A scrolling viewport over bounded content (spec A6). <paramref name="offsetCorrection"/> is a running total:
+    /// what the content before the offset has grown by, which the view moves by so what is being read stays put.</summary>
     public static ScrollView ScrollView(VisualNode child, ScrollAxis axis = ScrollAxis.Vertical,
-        SizeValue width = default, SizeValue height = default, string? key = null) =>
-        new ScrollView(child, axis) { Width = width, Height = height, Key = key };
+        SizeValue width = default, SizeValue height = default, float? offsetCorrection = null, string? key = null) =>
+        new ScrollView(child, axis) { Width = width, Height = height, OffsetCorrection = offsetCorrection, Key = key };
 
     /// <summary>
     /// A window onto a grid of rows and columns, its leading rows and columns pinned, scrolling both
@@ -396,6 +405,14 @@ public static class UI
     /// </summary>
     public static Group Group(VisualNode child, string label = "", string? key = null) =>
         new Group(child) { Label = label, Key = key };
+
+    /// <summary>
+    /// One control of several nodes: the boxes inside <paramref name="child"/> follow its hover, its focus and its
+    /// press, as a field's label and line follow the field. It draws nothing and adds no geometry. Disabled, no box
+    /// inside it applies a state.
+    /// </summary>
+    public static Control Control(VisualNode child, bool disabled = false, string? key = null) =>
+        new(child, disabled) { Key = key };
 
     /// <summary>
     /// A subtree a reader hears as ONE stop, what its stops say joined in reading order. When a control is
@@ -657,7 +674,7 @@ public static class UI
 
     /// <summary>Initials avatar: its <paramref name="child"/> is drawn whole, and none draws the person glyph.</summary>
     public static Avatar Avatar(VisualNode? child = null, SizeVariant size = SizeVariant.Medium,
-        string? name = null, BadgeTheme? style = null, string? imageSource = null,
+        string? name = null, BadgeTheme? style = null, ImageSource? imageSource = null,
         PresenceStatus status = PresenceStatus.None, string? key = null) =>
         new Avatar(child, size, name, style, imageSource, status) { Key = key };
 
@@ -784,16 +801,17 @@ public static class UI
     /// for whatever belongs at the end of the row — a picker's opener, a clear affordance.
     /// <paramref name="titleHidden"/> draws no title, for a form that lays its own, and
     /// <paramref name="semanticLabel"/> names the field then (#1780, #1609). <paramref name="focusNode"/> holds its
-    /// focus (#1900): <c>email.RequestFocus()</c> puts the keyboard in it.</summary>
+    /// focus (#1900): <c>email.RequestFocus()</c> puts the keyboard in it. <paramref name="lines"/> above one is a field
+    /// that many lines tall, where Enter writes a line (#2836).</summary>
     public static TextInput TextInput(string value, Action<string>? onChanged = null, VisualNode? title = null,
         string? placeholder = null, VisualNode? helper = null, VisualNode? error = null,
         VisualNode? leading = null, SizeVariant size = SizeVariant.Large, VisualNode? trailing = null,
         TextEntryKind kind = TextEntryKind.Text, string? prefix = null, string? suffix = null,
         InputTheme? style = null, string? semanticLabel = null, bool disabled = false, bool autofocus = false,
-        bool obscure = false, FocusNode? focusNode = null, ITextInputFormatter? formatter = null,
+        bool obscure = false, FocusNode? focusNode = null, ITextInputFormatter? formatter = null, int lines = 1,
         bool titleHidden = false, string? key = null) =>
         new TextInput(value, onChanged, title, placeholder, helper, error, leading, size, trailing, kind, prefix, suffix,
-            style, semanticLabel, disabled, autofocus, obscure, focusNode, formatter)
+            style, semanticLabel, disabled, autofocus, obscure, focusNode, formatter, lines)
         {
             TitleHidden = titleHidden, Key = key,
         };
@@ -1101,7 +1119,9 @@ public static class UI
     /// box hiding the listeners behind it, or anywhere in its box letting them hear too. It only listens: what is
     /// inside still presses and scrolls. With <paramref name="holdsPointer"/>, a mouse drag that went down on it holds
     /// the pointer until its end, so it never stops at the screen's edge: the cursor hides, the moves keep coming and
-    /// each one's <see cref="PointerEvent.Delta"/> says how far it went.
+    /// each one's <see cref="PointerEvent.Delta"/> says how far it went. Two fingers on a trackpad are a gesture that
+    /// carries, scales and turns (<paramref name="onPointerPanZoomUpdate"/>), and a listener that hears none of it hears
+    /// them scroll.
     /// </summary>
     public static Listener Listener(VisualNode child,
         Action<PointerEvent>? onPointerDown = null,
@@ -1110,6 +1130,9 @@ public static class UI
         Action<PointerEvent>? onPointerCancel = null,
         Action<PointerEvent>? onPointerHover = null,
         Action<PointerEvent>? onPointerScroll = null,
+        Action<PointerEvent>? onPointerPanZoomStart = null,
+        Action<PointerEvent>? onPointerPanZoomUpdate = null,
+        Action<PointerEvent>? onPointerPanZoomEnd = null,
         HitTestBehavior behavior = HitTestBehavior.DeferToChild,
         bool holdsPointer = false, string? key = null) =>
         new Listener(child)
@@ -1120,6 +1143,9 @@ public static class UI
             OnPointerCancel = onPointerCancel,
             OnPointerHover = onPointerHover,
             OnPointerScroll = onPointerScroll,
+            OnPointerPanZoomStart = onPointerPanZoomStart,
+            OnPointerPanZoomUpdate = onPointerPanZoomUpdate,
+            OnPointerPanZoomEnd = onPointerPanZoomEnd,
             Behavior = behavior,
             HoldsPointer = holdsPointer, Key = key,
         };

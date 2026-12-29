@@ -12,10 +12,12 @@
  * emits it, the number as the argument or in the initializer's config, and holds what the twin keeps to what C# made.
  */
 import { describe, expect, it } from 'vitest';
+import { withPatch } from '../eq';
 import { Canvas } from './canvas-node';
 import { effectiveStyle } from './style-atomizer';
 import { TableViewport } from './table-nodes';
-import { SizeValue, WebContent } from './value-types';
+import { PartStyle } from './theme-slots';
+import { ImageSource, SizeValue, WebContent } from './value-types';
 import {
   Box,
   BoxStyle,
@@ -24,6 +26,7 @@ import {
   DrawingPattern,
   Grid,
   GridTrack,
+  Image,
   ImagePattern,
   Row,
   ScrollView,
@@ -57,8 +60,18 @@ function refusesLikeCSharp(build: (dp: number) => unknown): void {
   }
 }
 
+/** C#'s `Image` refuses a negative or not finite size in dp, and so must the twin the number reaches. */
+function refusesAnImageSizeLikeCSharp(build: (dp: number) => unknown): void {
+  const refusal = 'A size in dp is zero or more, and finite.';
+  for (const dp of [-1, Number.POSITIVE_INFINITY, Number.NaN]) {
+    expect(() => build(dp), `${dp} dp`).toThrow(refusal);
+  }
+}
+
 const art = new VectorDrawing(0, 0, 24, 16, []);
 const draw = (): void => {};
+// A source that states its size, so one axis of an image is enough for its box (#682).
+const picture = new ImageSource('img/photo.jpg', 120, 80);
 
 describe('a size handed as a number is the size C# made of it (#2418)', () => {
   it('BoxStyle.Width', () => {
@@ -109,6 +122,16 @@ describe('a size handed as a number is the size C# made of it (#2418)', () => {
     holdsFixed(new Drawing(art, 96).width, 96);
   });
 
+  it('Image(width)', () => {
+    holdsFixed(new Image(picture, 96).width, 96);
+    refusesAnImageSizeLikeCSharp((dp) => new Image(picture, dp));
+  });
+
+  it('Image(height)', () => {
+    holdsFixed(new Image(picture, undefined, 48).height, 48);
+    refusesAnImageSizeLikeCSharp((dp) => new Image(picture, undefined, dp));
+  });
+
   it('DrawingPattern(width)', () => {
     holdsLength(new DrawingPattern(art, 48, 32).width, 48);
     refusesLikeCSharp((dp) => new DrawingPattern(art, dp, 32));
@@ -127,6 +150,19 @@ describe('a size handed as a number is the size C# made of it (#2418)', () => {
   it('ImagePattern(height)', () => {
     holdsLength(new ImagePattern('img/linen.png', 120, 80).height, 80);
     refusesLikeCSharp((dp) => new ImagePattern('img/linen.png', 120, dp));
+  });
+
+  // A part's look takes a box's own size (#2569), and `with` settles it as the construction does.
+  it('PartStyle.Width', () => {
+    holdsFixed(new PartStyle({ width: 96 }).width, 96);
+    holdsFixed(withPatch(new PartStyle({ height: 8 }), { width: 96 as never }).width, 96);
+    expect(new PartStyle({}).width).toBeNull();
+  });
+
+  it('PartStyle.Height', () => {
+    holdsFixed(new PartStyle({ height: 48 }).height, 48);
+    holdsFixed(withPatch(new PartStyle({ width: 8 }), { height: 48 as never }).height, 48);
+    expect(new PartStyle({}).height).toBeNull();
   });
 
   // Row and Column are the flex nodes eqc builds; both declare their sizes on FlexNode.

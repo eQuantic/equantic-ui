@@ -31,12 +31,14 @@ import type { GestureRecognizerFactory } from '../shared/components/GestureRecog
 import { modifiersOf } from '../shared/css-values';
 import type { GestureDispositionValue, PointerKindValue, PointerPhaseValue } from '../shared/enums.generated';
 import { Point, PointerEvent as HeardPointer } from '../shared/value-types';
+import { NO_STYLUS, stylusOf } from './stylus';
 import { setArenaJoiner, type ArenaMembership } from './arena-membership';
 import { clickGuards, type ClickGuard } from './click-guard';
 import { readPointer } from './held-pointer';
 import { holdNativeDrag, holdSelection, releaseSelection } from './pointer-gesture';
 import { heardAt } from './pointer-listener';
 import { pressedAt } from './press-owner';
+import { PanZoomReading } from '../shared/components/PanZoomReading';
 
 /** What the lowering marks a detector with. */
 const DETECTOR = '[data-eq-gestures]';
@@ -501,6 +503,8 @@ function heard(phase: PointerPhaseValue, event: PointerEvent, box: Element | nul
     event.pointerId,
     new Point(0, 0),
     event.timeStamp,
+    phase === 'cancel' ? NO_STYLUS : stylusOf(event),
+    PanZoomReading.none,
   );
 }
 

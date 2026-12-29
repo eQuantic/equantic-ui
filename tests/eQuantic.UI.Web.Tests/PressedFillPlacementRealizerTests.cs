@@ -71,7 +71,7 @@ public class PressedFillPlacementRealizerTests
     /// is false.</summary>
     private static bool Writes(string css, HtmlNode node, string declaration, bool pressed) =>
         Classes(node).Any(cls => Regex.IsMatch(css,
-            (pressed ? @"\.eq-pressable\.eq-pressable:active:not\(:where\(:has\(\.eq-pressable:active\)\)\) " : @"(?:^|\})")
+            (pressed ? @"\.eq-pressable\.eq-pressable:active:not\(:where\(:has\(:is\([^)]*\):active\)\)\) " : @"(?:^|\})")
             + $@"\.{Regex.Escape(cls)}" + (pressed ? @"(?::not\([^{}]*\))?" : "")
             + $@"\{{{declaration}\}}"));
 

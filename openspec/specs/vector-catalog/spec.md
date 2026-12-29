@@ -8,7 +8,7 @@ either SDK from the same assets folder, so nothing reads a file at runtime on an
 
 ### Requirement: An app's SVG artwork is its vector catalog on every target
 
-The build of an app SHALL write every `.svg` under its assets folder (`EqAssetsDir`, `Assets` by default) into one C# class, `Vectors`, with a member of drawing data per file, whichever SDK the app is built with (`eQuantic.UI.Sdk` or `eQuantic.UI.Sdk.Native`). The catalog SHALL be written by the same eqicon command with the same arguments on both, to the file one property names (`EqVectorsFile`, in the compiler's generated folder, and in one of the SDK's own on Android) under the same namespace (`EqVectorsNamespace`), and SHALL be compiled into the app, so a screen that names `Vectors.<Name>` compiles on both targets without a line of the developer's. It SHALL be written again when the app takes another version of the SDK, and removed by `dotnet clean`.
+The build of an app SHALL write every `.svg` under its assets folder (`EqAssetsDir`, `Assets` by default) into one C# class, `Vectors`, with a member of drawing data per file, whichever SDK the app is built with (`eQuantic.UI.Sdk` or `eQuantic.UI.Sdk.Native`). The catalog SHALL be written by the same eqicon command with the same arguments on both, to the file one property names (`EqVectorsFile`, in the compiler's generated folder, and in one of the SDK's own on Android) under the same namespace (`EqVectorsNamespace`, by default the app's root namespace as an identifier), and SHALL be compiled into the app, so a screen that names `Vectors.<Name>` compiles on both targets without a line of the developer's. A member SHALL be named after its file's path under the assets folder, the folders included, except a first folder that says the catalog's own name, whatever its case, which SHALL be left out; a file whose member would be named `Vectors`, or after a member every class inherits, SHALL get no member of its own, and the build SHALL say so. It SHALL be written again when the app takes another version of the SDK, and removed by `dotnet clean`.
 
 #### Scenario: A web app gets its catalog
 
@@ -39,6 +39,11 @@ The build of an app SHALL write every `.svg` under its assets folder (`EqAssetsD
 
 - **WHEN** the desktop sample's desk repeats `Vectors.DeskTile`, drawn from a 240 × 160 viewBox, 330 dp wide
 - **THEN** Photon paints a tiled texture whose period is 330 × 220 dp, and `Vectors.DeskTile` is the drawing `SvgDocument.Parse` reads from the sample's `Assets/desk-tile.svg`
+
+#### Scenario: A folder named as the catalog is not said twice
+
+- **WHEN** an app has `Assets/vectors/logo.svg`
+- **THEN** the catalog's member is `Vectors.Logo`, not `Vectors.VectorsLogo`
 
 ### Requirement: An SVG that is in the catalog is not packed again on Android
 

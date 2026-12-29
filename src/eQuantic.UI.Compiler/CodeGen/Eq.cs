@@ -183,6 +183,10 @@ public static class Eq
     public const string LinqMax = "$eq.linq.max";
     /// <summary>LINQ <c>Min</c>, by the ordering of the type it answers: a NaN wins.</summary>
     public const string LinqMin = "$eq.linq.min";
+    /// <summary><c>MaxBy</c>: the element of the greatest key, each key read once (<c>utils/linq.ts</c>).</summary>
+    public const string LinqMaxBy = "$eq.linq.maxBy";
+    /// <summary><c>MinBy</c>: the element of the least key, each key read once (<c>utils/linq.ts</c>).</summary>
+    public const string LinqMinBy = "$eq.linq.minBy";
     /// <summary>LINQ <c>ToDictionary</c> into the runtime's dictionary class, refusing a null key and a
     /// key twice.</summary>
     public const string LinqToDictionary = "$eq.linq.toDictionary";
@@ -293,6 +297,9 @@ public static class Eq
     /// <summary><c>string.Format(CultureInfo.InvariantCulture, …)</c>: every placeholder in the
     /// invariant culture.</summary>
     public const string StringFormatInvariant = "$eq.text.stringFormatInvariant";
+    /// <summary><c>string.Format</c> over an array handed whole, refused by its name when it is null, with
+    /// <c>true</c> third for the invariant culture.</summary>
+    public const string StringFormatArray = "$eq.text.stringFormatArray";
     /// <summary>A number on its way into <c>string.Format</c>, boxed with its .NET type
     /// (<see cref="Strategies.FormatKind"/>): a float writes its own digits, not those of the double
     /// underneath (#378), an integer rounds a formatted half away from zero (#393) and writes a

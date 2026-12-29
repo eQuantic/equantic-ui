@@ -55,46 +55,9 @@ public static class ThemeStylesheet
             _ => "light dark",
         }};");
 
-        // Surfaces, text tiers, interaction chrome (§01).
-        AppendColor(css, colors, "background", theme.Background);
-        AppendColor(css, colors, "surface", theme.Surface);
-        AppendColor(css, colors, "surface-subtle", theme.SurfaceSubtle);
-        AppendColor(css, colors, "surface-highlight", theme.SurfaceHighlight);
-        AppendColor(css, colors, "border", theme.Border);
-        AppendColor(css, colors, "border-strong", theme.BorderStrong);
-        AppendColor(css, colors, "text-primary", theme.TextPrimary);
-        AppendColor(css, colors, "text-secondary", theme.TextSecondary);
-        AppendColor(css, colors, "text-muted", theme.TextMuted);
-        AppendColor(css, colors, "text-inverse", theme.TextInverse);
-        AppendColor(css, colors, "focus", theme.FocusRing);
-        AppendColor(css, colors, "link", theme.LinkColor);
-        AppendColor(css, colors, "scrim", theme.Scrim);
-
-        // The document's chrome (#1038): what the page draws around the components.
-        AppendColor(css, colors, "selection", theme.Selection);
-        if (theme.OnSelection is { } onSelection) AppendColor(css, colors, "on-selection", onSelection);
-        AppendColor(css, colors, "placeholder", theme.Placeholder);
-        AppendColor(css, colors, "scrollbar-thumb", theme.ScrollbarThumb);
-        AppendColor(css, colors, "scrollbar-track", theme.ScrollbarTrack);
-
-        // Interactive variants — the five sub-tokens each (§01).
-        foreach (var variant in new[]
-                 {
-                     Variant.Primary, Variant.Secondary, Variant.Destructive,
-                     Variant.Success, Variant.Warning, Variant.Info, Variant.Tertiary,
-                 })
-        {
-            var name = variant.ToString().ToLowerInvariant();
-            var slots = theme.Colors(variant);
-            AppendColor(css, colors, $"{name}-base", slots.Base);
-            AppendColor(css, colors, $"{name}-on", slots.OnBase);
-            AppendColor(css, colors, $"{name}-pressed", slots.Pressed);
-            AppendColor(css, colors, $"{name}-subtle", slots.Subtle);
-            AppendColor(css, colors, $"{name}-on-subtle", slots.OnSubtle);
-            // The derived hover (§10) as a variable of its own, so a filled control's hover steps up
-            // with its fill: the midpoint of Base and Pressed at each contrast level.
-            AppendColor(css, colors, $"{name}-hover", slots.Hover);
-        }
+        // Every colour of the theme, from the one list a section's scope and the atomizer read too.
+        foreach (var slot in ThemeColors.Slots)
+            if (slot.Read(theme) is { } token) AppendColor(css, colors, slot.Name, token);
 
         // Shape scale (§04) — theme-sourced (Material overrides the ladder) — and spacing (§03).
         css.Line($"  --eq-radius-xs: {TokenCss.Px(theme.Shape(ShapeScale.ExtraSmall))};");
@@ -187,6 +150,11 @@ public static class ThemeStylesheet
         css.Line(theme.OnSelection is null
             ? "::selection { background: var(--eq-color-selection); }"
             : "::selection { background: var(--eq-color-selection); color: var(--eq-color-on-selection); }");
+        // A SECTION'S selection (#2311): the rule above reads the section's variables, but writes a text colour only where
+        // the PAGE's theme names one. Inside a scope the section's own is read, and where its theme names none the
+        // variable is `initial` there and the text keeps the colour it has.
+        css.Line($":where(.{WebLoweringVisitor.ColorScope}, .{WebLoweringVisitor.ColorScope} *)::selection "
+            + "{ color: var(--eq-color-on-selection, currentcolor); }");
         css.Line("::placeholder { color: var(--eq-color-placeholder); opacity: 1; }");
         // The placeholder a page shows until its module mounts, when the server did not render it
         // (the shell's and boot.ts's): centred in the frame, as the shell's base block styled it.
@@ -216,13 +184,9 @@ public static class ThemeStylesheet
         css.Line($".{WebLoweringVisitor.Layer}:active:not(:has(a[href]:active, img:active)) "
             + "{ pointer-events: auto; }");
         css.Line(".eq-loading { display: flex; justify-content: center; align-items: center; height: 100vh; font-size: 1.5rem; }");
-        // The page's own scrollbars only when the theme has an opinion on them. `scrollbar-color` is
-        // inherited by every element, and Chromium ignores `::-webkit-scrollbar` wherever it is set,
-        // so writing the defaults would switch off an app's own scrollbar CSS for a colour the
-        // platform's scrollbars already follow through `color-scheme`. The SDK's own drawn
-        // scrollbars (a table's) take the slots either way.
-        if (theme.ScrollbarThumb != theme.TextMuted.WithOpacity(0.55f) || theme.ScrollbarTrack != theme.SurfaceSubtle)
-            css.Line(":root { scrollbar-color: var(--eq-color-scrollbar-thumb) var(--eq-color-scrollbar-track); }");
+        // The page's own scrollbars, only when the theme has an opinion on them.
+        if (ThemeColors.Of(theme).StatesScrollbars)
+            css.Line($":root {{ scrollbar-color: {ThemeColors.Scrollbars}; }}");
 
         // Type roles (§02) — one class per role; components reference the class, never raw sizes.
         //
@@ -328,6 +292,21 @@ public static class ThemeStylesheet
         css.Line(".eq-pressable:not([data-eq-ring]):focus-visible > :first-child, .eq-focused > :first-child "
             + "{ --eq-ring: 0 0 0 2px var(--eq-color-surface), 0 0 0 4px var(--eq-color-focus); }");
         css.Line(":where(.eq-pressable:focus-visible > :first-child, .eq-focused > :first-child) "
+            + "{ box-shadow: var(--eq-ring); }");
+        // A box a state resizes stands in a slot of its resting size, centred on it (#2569, WebLoweringVisitor.Slot). The
+        // slot is no surface: it takes no pointer, and the rules that reach a control's surface reach the box inside it, so
+        // the fill fades and the ring is drawn round the box's drawn rectangle and never round its resting one.
+        css.Line($":where(.{WebLoweringVisitor.StateSlot}) {{ position: relative; pointer-events: none; }}");
+        css.Line($".{WebLoweringVisitor.StateSlot} > .{WebLoweringVisitor.LayoutBox} "
+            + "{ position: absolute; left: 50%; top: 50%; margin: 0; translate: -50% -50%; }");
+        var sizedSurface = $"> .{WebLoweringVisitor.StateSlot}:first-child > .{WebLoweringVisitor.LayoutBox}";
+        css.Line($":where(.eq-pressable {sizedSurface}) {{ transition: background-color var(--eq-motion-fast) ease-out; }}");
+        // Over the ring's own rule above, so it asks for the same focus.
+        css.Line($".eq-pressable:not([data-eq-ring]):focus-visible > .{WebLoweringVisitor.StateSlot}:first-child, "
+            + $".eq-focused > .{WebLoweringVisitor.StateSlot}:first-child {{ --eq-ring: initial; }}");
+        css.Line($".eq-pressable:not([data-eq-ring]):focus-visible {sizedSurface}, .eq-focused {sizedSurface} "
+            + "{ --eq-ring: 0 0 0 2px var(--eq-color-surface), 0 0 0 4px var(--eq-color-focus); }");
+        css.Line($":where(.eq-pressable:focus-visible {sizedSurface}, .eq-focused {sizedSurface}) "
             + "{ box-shadow: var(--eq-ring); }");
         // A control with no room for a ring outside it, one that fills a box that clips, has it inside, over what it
         // holds (#2807): the runtime measures the room when the focus arrives and marks the control (focus-ring.ts), and
@@ -488,11 +467,14 @@ public static class ThemeStylesheet
         // empty under exactly the selectors that show `.eq-themed-dark` or `.eq-themed-light`. Both
         // families are written from ONE list of those selectors (ModeDecisions), so the image pair and
         // the tiles cannot follow two decisions.
-        css.Line(".eq-themed-dark { display: none; }");
+        //
+        // Each of the pair's rules starts at :root, one class more than an atomic class: a picture is a
+        // block by one (#682), written after this sheet, and at the same weight it showed both artworks.
+        css.Line(":root .eq-themed-dark { display: none; }");
         css.Line(":root { --eq-on-light: ; --eq-on-dark: initial; }");
         foreach (var (media, attribute, dark) in ModeDecisions(mode))
         {
-            var scope = attribute.Length == 0 ? "" : $":root{attribute} ";
+            var scope = $":root{attribute} ";
             var rules = $"{scope}.eq-themed-light {{ display: {(dark ? "none" : "block")}; }} "
                 + $"{scope}.eq-themed-dark {{ display: {(dark ? "block" : "none")}; }} "
                 + $":root{attribute} {{ --eq-on-light: {(dark ? "initial" : "")}; --eq-on-dark: {(dark ? "" : "initial")}; }}";

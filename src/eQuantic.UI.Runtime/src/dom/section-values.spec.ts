@@ -5,6 +5,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { HtmlNode } from '../core/types';
+import { blockClass } from '../shared/style-atomizer';
 import { sortableTheme } from '../shared/theme-slots';
 import { lift } from './carry';
 import { Reconciler } from './reconciler';
@@ -79,6 +80,47 @@ describe('what leaves its section', () => {
     const { host } = mounted(section(el('div', { id: 'item' })));
 
     keepsTheSection(lift(host.querySelector<HTMLElement>('#item')!, sortableTheme({}), []));
+  });
+
+  it("keeps the class of the nearest section's colours, never their values, and the browser's scrollbars", () => {
+    const [near, far] = ['1', '2'].map((tone) => blockClass(`--eq-color-background:#${tone.repeat(6)}`));
+    const coloured = (...children: HtmlNode[]): HtmlNode =>
+      el('div', { class: `eq-color-scope ${far}` }, el('div', { class: `eq-color-scope eq-box ${near}`, style: 'scrollbar-color: auto' }, ...children));
+    const open = coloured(el('p', {}), el('div', { id: 'item' }), el('div', { class: 'eq-overlay' }, el('div', { 'data-eq-exit': 'fade' })));
+    const { host, reconciler } = mounted(open);
+
+    const carried = lift(host.querySelector<HTMLElement>('#item')!, sortableTheme({}), []);
+    reconciler.reconcile(host, open, coloured(el('p', {}), el('div', { id: 'item' })));
+    const layer = document.querySelector<HTMLElement>('[data-eq-exiting]')!;
+
+    for (const moved of [carried, layer]) {
+      expect([...moved.classList]).toEqual(expect.arrayContaining(['eq-color-scope', near]));
+      expect(moved.classList.contains(far), 'the nearest section is the one it stood in').toBe(false);
+      expect(moved.classList.contains('eq-box'), 'nothing else of the section is taken').toBe(false);
+      expect(moved.style.getPropertyValue('--eq-color-background'), 'a value would stay at the contrast it was read at').toBe('');
+      expect(moved.style.getPropertyValue('scrollbar-color')).toBe('auto');
+    }
+  });
+
+  it("keeps a state's foreground for a section inside it, whose text reads it before its own ink", () => {
+    // A row under the pointer whose hover alone states a foreground: its rule writes the variable beside the colour (#2310).
+    const row = (...children: HtmlNode[]): HtmlNode => el('div', { style: '--eq-ink: currentcolor; color: rgb(0, 80, 160)' }, ...children);
+    const open = row(el('p', {}), el('div', { id: 'item' }), el('div', { class: 'eq-overlay' }, el('div', { 'data-eq-exit': 'fade' })));
+    const { host, reconciler } = mounted(open);
+
+    const carried = lift(host.querySelector<HTMLElement>('#item')!, sortableTheme({}), []);
+    reconciler.reconcile(host, open, row(el('p', {}), el('div', { id: 'item' })));
+
+    for (const moved of [carried, document.querySelector<HTMLElement>('[data-eq-exiting]')!]) {
+      expect(moved.style.getPropertyValue('--eq-ink')).toBe('currentcolor');
+      expect(moved.style.color, 'which is the colour the variable names there').toBe('rgb(0, 80, 160)');
+    }
+  });
+
+  it('takes no colour scope where no section has one', () => {
+    const { host } = mounted(section(el('div', { id: 'item' })));
+
+    expect(lift(host.querySelector<HTMLElement>('#item')!, sortableTheme({}), []).classList.contains('eq-color-scope')).toBe(false);
   });
 
   it('a section that reads left to right inside a page that does not is kept too', () => {
