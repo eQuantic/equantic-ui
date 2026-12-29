@@ -2,7 +2,6 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Operations;
 using eQuantic.UI.Compiler.CodeGen.Extensions;
-using eQuantic.UI.Compiler.CodeGen.Strategies.Types;
 using eQuantic.UI.Compiler.Services;
 
 namespace eQuantic.UI.Compiler.CodeGen;
@@ -108,6 +107,6 @@ internal static class Effects
     private static bool IsNeverChanged(ITypeSymbol? type) => type is not null
         && (type.SpecialType is >= SpecialType.System_Boolean and <= SpecialType.System_String or SpecialType.System_DateTime
             || type.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T
-            || KeyValuePairStrategy.IsPair(type) || type.IsNamed("System.Math") || type.IsNamed("System.MathF") || type.IsNamed("System.Guid") || type.IsNamed("System.TimeSpan")
+            || BoundaryShape.IsPair(type) || type.IsNamed("System.Math") || type.IsNamed("System.MathF") || type.IsNamed("System.Guid") || type.IsNamed("System.TimeSpan")
             || type.IsNamed("System.DateOnly") || type.IsNamed("System.TimeOnly") || type.IsNamed("System.DateTimeOffset"));
 }

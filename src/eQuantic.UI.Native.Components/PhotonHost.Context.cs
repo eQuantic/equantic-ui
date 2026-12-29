@@ -11,11 +11,6 @@ namespace eQuantic.UI.Native.Components;
 /// </summary>
 public sealed partial class PhotonHost
 {
-    /// <summary>A finger pressing a target that may become a long press: where, the frame time its press was first
-    /// seen at (a press carries no time of its own), and the target's position, by which it takes its place in the
-    /// pointer's arena (#1563).</summary>
-    private (Point At, double? PressedAtMs, Element Target, PointerKind Kind)? _contextHold;
-
     /// <summary>
     /// A shell's secondary click at (<paramref name="x"/>, <paramref name="y"/>): the right button, a Control-click on
     /// a Mac, a pointer's secondary click on a tablet. The innermost <see cref="ContextTarget"/> under the point hears
@@ -27,30 +22,32 @@ public sealed partial class PhotonHost
     /// </summary>
     public bool ContextRequest(float x, float y, PointerKind kind = PointerKind.Mouse,
         PointerButtons buttons = PointerButtons.Secondary, KeyModifiers modifiers = KeyModifiers.None,
-        double? timeMs = null)
+        double? timeMs = null, int pointer = TheMouse)
     {
+        using var turn = Follow(pointer);
         y += _lift;
-        _contextHold = null;
+        _press.ContextHold = null;
         var point = new Point(x, y);
         // A press already held keeps its own arena: this click is a second button of the same pointer.
-        var pressHeld = _held;
+        var pressHeld = _press.Held;
         var answered = RequestAt(point);
         // The listeners under the click hear it as the button the shell saw, its down and its up at once (#1562). A
         // Control-click nothing answered presses as it always did, and the listeners hear that press instead. A click
         // while a press is followed is a second button on the same pointer, which a browser reports as no new down:
         // the press stays followed.
-        if (kind != PointerKind.Touch && _listening is null && (buttons != PointerButtons.Primary || answered))
+        if (kind != PointerKind.Touch && _press.Listening is null && (buttons != PointerButtons.Primary || answered))
         {
             var time = PointerTime(timeMs);
-            HearDown(point, kind, buttons, modifiers, time);
+            // A shell asks for it once the click is over, with nothing pressed any more: no reading of a pen (#1669).
+            HearDown(point, kind, buttons, modifiers, time, default);
             // One click: the up holds the keys its down held, at the time its down was seen.
-            HearUp(point, modifiers, time);
+            HearUp(point, modifiers, time, default);
             // The recognizers under it are offered the click as every pointer, each by what it allows (#1563).
             if (!pressHeld) OfferClick(point, kind, buttons, modifiers, time);
         }
         // An answered Control-click keeps its button down for the menu, and the shell ends it with PointerCancel rather
         // than a press's up: until then the pointer is held, and its moves hover nothing.
-        if (answered && buttons == PointerButtons.Primary) _held = true;
+        if (answered && buttons == PointerButtons.Primary) _press.Held = true;
         return answered;
     }
 
@@ -104,8 +101,9 @@ public sealed partial class PhotonHost
     /// <summary>
     /// The position of the item a focused composite names as active (<see cref="Navigable.ActiveCell"/>): its
     /// row's, then the row's cell of that index among the composite's kind of item (a tree's items, a grid's
-    /// cells), counted in tree order as the web numbers them. Null when the focus is not on a composite, or it
-    /// names no cell, or the cell is not there.
+    /// cells), counted in tree order as the web numbers them: the cells of a grid or a tree that stands inside a
+    /// cell are that one's own (#2706). Null when the focus is not on a composite, or it names no cell, or the
+    /// cell is not there.
     /// </summary>
     private Element? ActiveItemOf(Element focused)
     {
@@ -122,6 +120,7 @@ public sealed partial class PhotonHost
                 found = at;
                 return;
             }
+            if (at.Configuration is Navigable or TableViewport { Role: TableRole.Grid }) return;
             at.VisitChildren(Walk);
         }
         Walk(row);
@@ -143,14 +142,14 @@ public sealed partial class PhotonHost
     /// <summary>A finger or a pen pressing a target: a candidate long press, timed from the frame it asks for.</summary>
     private void PressContext(Point point, PointerKind kind)
     {
-        _contextHold = null;
+        _press.ContextHold = null;
         if (kind == PointerKind.Mouse || _lastFrame is not { ContextRegions: { Count: > 0 } regions }
             || OverTextField(point)) return;
         for (var i = regions.Count - 1; i >= 0; i--)
         {
             if (!Covers(regions, i, regions[i].Visible, point)) continue;
             if (!regions[i].Node.Enabled) return;
-            _contextHold = (point, null, regions[i].Element, kind);
+            _press.ContextHold = (point, null, regions[i].Element, kind);
             NeedsRender = true;
             return;
         }
@@ -159,10 +158,10 @@ public sealed partial class PhotonHost
     /// <summary>A finger that travels past the slop is scrolling or dragging, and its hold asks for nothing.</summary>
     private void MoveContext(Point point)
     {
-        if (_contextHold is not { } hold) return;
+        if (_press.ContextHold is not { } hold) return;
         var dx = point.X - hold.At.X;
         var dy = point.Y - hold.At.Y;
-        if (dx * dx + dy * dy > Touch.PressCancelSlop * Touch.PressCancelSlop) _contextHold = null;
+        if (dx * dx + dy * dy > Touch.PressCancelSlop * Touch.PressCancelSlop) _press.ContextHold = null;
     }
 
     /// <summary>
@@ -172,28 +171,48 @@ public sealed partial class PhotonHost
     /// </summary>
     private void TickContext(double timeMs)
     {
-        if (_contextHold is not { } hold) return;
-        // A hold that lifted a sortable item is the lift's (250 ms, before this one's 500): it asks for nothing.
-        if (_sort is { Active: true } || _zone is { Active: true })
+        // The app's answer to a request may end a press, its own or another's.
+        foreach (var press in _presses.ToArray())
         {
-            _contextHold = null;
+            if (press.ContextHold is not { } hold) continue;
+            using var turn = Follow(press);
+            TickHold(hold, timeMs);
+        }
+    }
+
+    private void TickHold((Point At, double? PressedAtMs, Element Target, PointerKind Kind) hold, double timeMs)
+    {
+        // A hold that lifted a sortable item is the lift's (250 ms, before this one's 500): it asks for nothing.
+        if (_sort is { Active: true } sort && ReferenceEquals(sort.Press, _press)
+            || _zone is { Active: true } zone && ReferenceEquals(zone.Press, _press))
+        {
+            _press.ContextHold = null;
             return;
         }
         if (hold.PressedAtMs is not { } pressedAt)
         {
-            _contextHold = hold with { PressedAtMs = timeMs };
+            _press.ContextHold = hold with { PressedAtMs = timeMs };
             return;
         }
         if (timeMs - pressedAt < ContextTarget.HoldMs) return;
-        _contextHold = null;
+        _press.ContextHold = null;
         if (!RequestAt(hold.At)) return;
-        _pressSwallowed = true;
+        _press.Swallowed = true;
         // The menu was asked for: the hold takes the pointer, from a recognizer waiting under it too (#1563), and from all
         // the press armed beside it but a sheet's tap, which selects the cell the menu was asked of (EndArmedPress).
         TakePress(BuiltInGestureKind.ContextHold, hold.Kind);
     }
 
     /// <summary>When a finger's hold is due, for a frame then even if nothing else asks for one.</summary>
-    private double? ContextDueMs() =>
-        _contextHold is { PressedAtMs: { } pressedAt } ? pressedAt + ContextTarget.HoldMs : null;
+    private double? ContextDueMs()
+    {
+        double? due = null;
+        foreach (var press in _presses)
+        {
+            if (press.ContextHold is not { PressedAtMs: { } pressedAt }) continue;
+            var at = pressedAt + ContextTarget.HoldMs;
+            if (due is null || at < due) due = at;
+        }
+        return due;
+    }
 }

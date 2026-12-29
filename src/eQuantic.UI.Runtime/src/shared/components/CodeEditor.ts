@@ -55,6 +55,8 @@ export class CodeEditor extends StatefulComponent {
     _advisers!: any[];
     _formatters!: any[];
     _namers!: any[];
+    _annotators!: any[];
+    _inTree: boolean = false;
     _bindings!: CodeKeyBinding[];
     _toldDocument: any = null;
     _toldSelection: CodeRange = CodeRange.$zero();
@@ -94,6 +96,8 @@ export class CodeEditor extends StatefulComponent {
     declare actionProviders: any[];
     declare formattingProviders: any[];
     declare semanticTokenProviders: any[];
+    declare inlayHintProviders: any[];
+    declare showInlayHints: boolean;
     declare onEditRequested: ((value: CodeDocumentEdit[]) => void) | null;
     declare onOpenRequested: ((codeLocation: CodeLocation) => void) | null;
     declare keyBindings: CodeKeyBinding[];
@@ -123,6 +127,7 @@ export class CodeEditor extends StatefulComponent {
         this.actionProviders = [];
         this.formattingProviders = [];
         this.semanticTokenProviders = [];
+        this.inlayHintProviders = [];
         this.keyBindings = [];
         this._put = [];
         this._diagnosers = [];
@@ -137,6 +142,7 @@ export class CodeEditor extends StatefulComponent {
         this._advisers = [];
         this._formatters = [];
         this._namers = [];
+        this._annotators = [];
         this._bindings = [];
         this._matches = [];
         if (this.showLineNumbers === undefined) this.showLineNumbers = true;
@@ -148,6 +154,7 @@ export class CodeEditor extends StatefulComponent {
         if (this.autofocus === undefined) this.autofocus = false;
         if (this.matchBrackets === undefined) this.matchBrackets = true;
         if (this.highlightOccurrences === undefined) this.highlightOccurrences = true;
+        if (this.showInlayHints === undefined) this.showInlayHints = true;
         this.initialCode = code;
         this.languageName = language;
         if (props && typeof props === 'object') Object.assign(this, props);
@@ -174,7 +181,7 @@ export class CodeEditor extends StatefulComponent {
         let [firstRow, lastRow] = CodeBlock.windowOf(rowCount, metrics.lineHeight, this._offset, viewportHeight);
         let [first, last] = shown?.linesIn(firstRow, lastRow) ?? [firstRow, lastRow];
         let matches = this.marked(editor);
-        let block = new CodeBlock('', null, { document: editor.document, language: highlighter.language, decorations: this.marks(editor, matches, first, last, context.theme), showLineNumbers: this.showLineNumbers, firstLineNumber: this.firstLineNumber, standalone: false, size: this.size, inverse: this.inverse, gutterMarkers: this.gutter(editor, first, last), onGutterPressed: this.onGutterPressed, rows: shown, folds: [...editor.folding.regionsIn(first, last), ...editor.folding.foldedRegions], foldedLines: CodeEditor.headersOf(editor.folding.foldedRegions), onFoldPressed: (line: number) => editor.folding.toggle(line), highlighter: highlighter, metrics: metrics, viewportOffset: this._offset, viewportHeight: viewportHeight, viewportWidth: this._viewportWidth, activeLines: editor.caretLinesIn(first, last), selectionBands: editor.selectionBandsIn(first, last), selections: editor.selectionsIn(first, last), widestLine: editor.widestLine });
+        let block = new CodeBlock('', null, { document: editor.document, language: highlighter.language, decorations: this.marks(editor, matches, first, last, context.theme), showLineNumbers: this.showLineNumbers, firstLineNumber: this.firstLineNumber, standalone: false, size: this.size, inverse: this.inverse, gutterMarkers: this.gutter(editor, first, last), onGutterPressed: this.onGutterPressed, rows: shown, folds: [...editor.folding.regionsIn(first, last), ...editor.folding.foldedRegions], foldedLines: CodeEditor.headersOf(editor.folding.foldedRegions), onFoldPressed: (line: number) => editor.folding.toggle(line), highlighter: highlighter, metrics: metrics, viewportOffset: this._offset, viewportHeight: viewportHeight, viewportWidth: this._viewportWidth, activeLines: editor.caretLinesIn(first, last), selectionBands: editor.selectionBandsIn(first, last), selections: editor.selectionsIn(first, last), widestLine: editor.widestLine, lineCells: (line: number) => editor.cellsOf(line) });
         let codeHeight = Math.fround(Math.fround(2 * metrics.contentTop) + Math.fround(Math.fround(rowCount) * metrics.lineHeight));
         let surfaceHeight = bounded ? Math.max(codeHeight, this._viewport) : codeHeight;
         let viewTop = windowed ? this._offset : 0;
@@ -286,6 +293,7 @@ export class CodeEditor extends StatefulComponent {
         editor.actions.changed = $eq.delegates.combine(editor.actions.changed, () => this.setState(() => this.notify(editor)));
         editor.formatting.changed = $eq.delegates.combine(editor.formatting.changed, () => this.setState(() => this.notify(editor)));
         editor.semanticTokens.changed = $eq.delegates.combine(editor.semanticTokens.changed, () => this.setState(() => {}));
+        editor.inlayHints.changed = $eq.delegates.combine(editor.inlayHints.changed, () => this.setState(() => {}));
         editor.pasted = $eq.delegates.combine(editor.pasted, () => this.setState(() => this.notify(editor)));
         editor.completion.acceptedLate = $eq.delegates.combine(editor.completion.acceptedLate, () => this.setState(() => this.notify(editor)));
         editor.openRequested = $eq.delegates.combine(editor.openRequested, $eq.delegates.bound(this, this.opened));
@@ -299,6 +307,11 @@ export class CodeEditor extends StatefulComponent {
 
     edited(edits: CodeDocumentEdit[]) {
         return this.onEditRequested?.(edits);
+    }
+
+    onMount() {
+        this._inTree = true;
+        this.editor.inlayHints.enabled = this.showInlayHints;
     }
 
     handIntelligence(editor: CodeEditorController) {
@@ -374,6 +387,13 @@ export class CodeEditor extends StatefulComponent {
             this._namers = [...this.semanticTokenProviders];
             for (const provider of $eq.collections.listWalk(this._namers)) $eq.collections.add(editor.semanticTokens.providers, provider);
             editor.semanticTokens.check();
+        }
+        editor.inlayHints.enabled = this.showInlayHints && this._inTree;
+        if (!CodeEditor.sameProviders(this.inlayHintProviders, this._annotators)) {
+            CodeEditor.takeOut(editor.inlayHints.providers, this._annotators, (at: number) => $eq.collections.listRemoveAt(editor.inlayHints.providers, at));
+            this._annotators = [...this.inlayHintProviders];
+            for (const provider of $eq.collections.listWalk(this._annotators)) $eq.collections.add(editor.inlayHints.providers, provider);
+            editor.inlayHints.check();
         }
     }
 
@@ -591,6 +611,8 @@ export class CodeEditor extends StatefulComponent {
         this.actionProviders = fresh.actionProviders;
         this.formattingProviders = fresh.formattingProviders;
         this.semanticTokenProviders = fresh.semanticTokenProviders;
+        this.inlayHintProviders = fresh.inlayHintProviders;
+        this.showInlayHints = fresh.showInlayHints;
         this.onEditRequested = fresh.onEditRequested;
         this.onOpenRequested = fresh.onOpenRequested;
         this.keyBindings = fresh.keyBindings;

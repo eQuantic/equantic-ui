@@ -141,13 +141,15 @@ public class StaleGeneratedFilesArePrunedTests
         InATemporaryProject(directory =>
         {
             var mark = Svg(directory, "mark.svg");
+            // Before the first build, which records the drawing's own time beside its name (#682).
+            Age(TimeSpan.FromHours(2), mark);
             Build(directory);
             var catalog = Catalog(directory);
             File.ReadAllText(catalog).Should().Contain("mark", "the first build writes the catalog");
 
             // Everything the catalog is made from is older than the catalog, and the catalog is
             // older than the next compile's start. The app's own source is new, so the compile runs.
-            Age(TimeSpan.FromHours(2), mark, Path.Combine(directory, "obj", "equantic.vectors.inputs"),
+            Age(TimeSpan.FromHours(2), Path.Combine(directory, "obj", "equantic.vectors.inputs"),
                 Path.Combine(directory, "tool", "eqicon.dll"), Path.Combine(directory, "obj", "probe.dll"));
             var earlier = File.ReadAllText(Old(catalog));
             var current = Old(Path.Combine(directory, "generated", "Gen", "Current.g.cs"));

@@ -171,6 +171,16 @@ internal static class PlainClassModule
     }
 
     /// <summary>
+    /// Whether a static class, or a component declared inside another type, has a module, by its marks and those of the types around
+    /// it. The compilation is asked where there is one: the mark may be an alias's, on another declaration of the partial type or on
+    /// a class it derives from (<see cref="NeverCrosses"/>), and a component kept in one of those ways was written whole, since what
+    /// was read was the word on the one declaration (#3190). The parser that writes the module and the resolver that says there is
+    /// one ask this.
+    /// </summary>
+    internal static bool CrossesWithItsOwner(ClassDeclarationSyntax declaration, INamedTypeSymbol? symbol) =>
+        OwnersCross(declaration) && !IsServerOnlyDeclaration(declaration) && !(symbol is not null && NeverCrosses(symbol));
+
+    /// <summary>
     /// Whether a type a nested type sits in never crosses (<see cref="NeverCrosses"/>): a nested type has
     /// a twin where its owner would have a module (#584), and an exception class of the app's has one
     /// (#611): it was kept out with the attribute while an exception had none, so a record declared in

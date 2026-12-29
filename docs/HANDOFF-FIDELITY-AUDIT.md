@@ -160,7 +160,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  PhotonHost.cs  if (_tablePress is not { Active: true } && (_drag is null || kind != PointerKind.Mouse))
+  PhotonHost.cs  if (_press.Table is not { Active: true } && (surface is null || kind != PointerKind.Mouse))
           {
               var scrollRegions = _lastFrame.ScrollRegions;
               … var pan = new ScrollPan(region.Element, region.Axis, region.MaxOffset, 0,
@@ -1687,7 +1687,7 @@ the pill's 40 down.
 
   ```
   Avatar.cs  public Avatar(VisualNode? child = null, SizeVariant size = SizeVariant.Medium, string? name = null,
-  Avatar.cs  public string? ImageSource { get; }
+  Avatar.cs  public ImageSource? ImageSource { get; }
   Avatar.cs  public PresenceStatus Status { get; }
   UI.cs  public static Avatar Avatar(VisualNode? child = null, SizeVariant size = SizeVariant.Medium,
   ```
@@ -2887,8 +2887,7 @@ the pill's 40 down.
 
   ```
   PhotonHost.cs  _lastFrame = PhotonRealizer.Realize(_root, Width, height, _theme, Mode, builder, _measurer, _typeScale, _pressed, …
-  PhotonHost.cs  if (_scrolls.ScrollTo(pan.Element, pan.FromOffset - travelled, pan.MaxOffset))
-                      NeedsRender = true;
+  PhotonHost.Pointers.cs  if (_scrolls.ScrollTo(pan.Element, pan.FromOffset - gone, pan.MaxOffset)) NeedsRender = true;
   ```
 
 ### A8 Text · missing-feature · **unverified**

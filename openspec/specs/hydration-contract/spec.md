@@ -1339,3 +1339,53 @@ value, or is what a Server Action answered.
 
 - **WHEN** a public struct of the contract computes a property from a private field, or from its own store with no setter
 - **THEN** the suite fails and names the type and what it keeps
+
+### Requirement: A tuple and a pair cross as the array of their items
+
+A value tuple SHALL cross the wire, both ways, as the array of its items in their order, each written and read as a value of its own type,
+the ones past the seventh in the same array. A `KeyValuePair` SHALL cross as the array of its key and its value, and SHALL reach the browser's
+code as the pair a dictionary yields, which answers to `Key` and `Value` and takes apart in two. A member an item's twin computes SHALL stay
+out of the item where the browser rebuilds every item, as it does in a list.
+A value held as `object` says no type, so the browser SHALL read a tuple or a pair in it as the array it crossed as, as it reads any other
+value held so as its JSON.
+
+#### Scenario: What a prefetch filled
+
+- **WHEN** a page's prefetch fills a `(long, Article?)`, a tuple of nine items, a list of tuples, a `KeyValuePair<string, long>`, a dictionary
+  keyed by a tuple and a record that holds one of each, and its `Build` reads and computes with their items
+- **THEN** the browser's first build draws what the server drew, where the tuples arrived with no item and the pairs with no key
+
+#### Scenario: A tuple with an item the browser reads as JSON
+
+- **WHEN** a `(Row, object)` crosses, where `Row` computes a total
+- **THEN** both items cross whole, the total included
+
+### Requirement: A record held as the one it derives from is refused where the browser asks which it is
+
+A member declared as a record of the app's own that others derive from, or a value that holds one, SHALL be read by the rule of
+a class others derive from: a prefetch that gives it a value whose record the work does not say, and a Server Action that
+answers with one, SHALL fail the build with EQ2021 where what the browser runs depends on which record it is. That is a member
+one below overrides, a test, a cast, a loop or an `OfType` that names one, `GetType()`, and what C# writes for each record: its
+text, and its equality, through `==`, `!=`, `Equals` or a call that compares the items, those of a record or a tuple that holds
+it among them. A test for null, a call that compares a
+key of the items or is handed the comparison itself, and a member no record below overrides SHALL NOT refuse it.
+
+#### Scenario: A circle held as a shape
+
+- **WHEN** a prefetch adds a `Circle` to a `List<Shape>`, both records, and `Build` shows `shape.Area()`, which `Circle` overrides
+- **THEN** the build fails with EQ2021, since nothing sent says which `Shape` it is
+
+#### Scenario: What the base answers alone
+
+- **WHEN** the same page shows `shape.Name` and orders the list by it
+- **THEN** it builds
+
+#### Scenario: Two records compared
+
+- **WHEN** the same page compares two of the shapes with `==`
+- **THEN** the build fails with EQ2021, since C# writes the equality of each record
+
+#### Scenario: A record no other derives from
+
+- **WHEN** a prefetch fills a `List<Note>` and no record derives from `Note`
+- **THEN** it builds, whatever the page asks of a note

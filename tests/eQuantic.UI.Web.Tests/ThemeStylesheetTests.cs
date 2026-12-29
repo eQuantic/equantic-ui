@@ -62,15 +62,31 @@ public class ThemeStylesheetTests
     /// re-render, so picking the artwork in C# would freeze it at the first paint instead.
     /// </summary>
     [Theory]
-    [InlineData(ThemeMode.Dark, ".eq-themed-light { display: none; } .eq-themed-dark { display: block; }")]
-    [InlineData(ThemeMode.Light, ".eq-themed-light { display: block; }")]
+    [InlineData(ThemeMode.Dark, ":root .eq-themed-light { display: none; } :root .eq-themed-dark { display: block; }")]
+    [InlineData(ThemeMode.Light, ":root .eq-themed-light { display: block; }")]
     public void ADeclaredMode_DecidesTheThemedImagePair(ThemeMode mode, string expected)
     {
         var css = ThemeStylesheet.Generate(PhotonTheme.Instance, mode);
 
         css.Should().Contain(expected);
-        css.Should().NotContain("@media (prefers-color-scheme: dark) { .eq-themed-light",
+        css.Should().NotContain("@media (prefers-color-scheme: dark) { :root .eq-themed-light",
             "a declared mode leaves nothing for the OS to disagree with");
+    }
+
+    /// <summary>Every rule that shows or hides one of the pair outranks an atomic class, which is one class: the picture
+    /// is a block by one, written after this stylesheet, and at the same weight it showed both artworks.</summary>
+    [Theory]
+    [InlineData(null)]
+    [InlineData(ThemeMode.Light)]
+    [InlineData(ThemeMode.Dark)]
+    public void TheThemedPairsRules_OutrankAnAtomicClass(ThemeMode? mode)
+    {
+        var css = ThemeStylesheet.Generate(PhotonTheme.Instance, mode);
+
+        var selectors = System.Text.RegularExpressions.Regex.Matches(css, @"([^{}\n]*)\.eq-themed-(light|dark)\s*\{")
+            .Select(match => (match.Groups[1].Value + ".eq-themed-" + match.Groups[2].Value).Trim()).ToList();
+
+        selectors.Should().NotBeEmpty().And.OnlyContain(selector => selector.StartsWith(":root", StringComparison.Ordinal));
     }
 
     /// <summary>A live toggle outranks a build-time default in every case — the browser's
@@ -111,7 +127,7 @@ public class ThemeStylesheetTests
         if (mode == ThemeMode.Dark)
             css.Should().Contain(".eq-themed-dark { display: block; } :root { --eq-on-light: initial; --eq-on-dark: ; }");
         if (mode is null)
-            css.Should().Contain("@media (prefers-color-scheme: dark) { .eq-themed-light { display: none; } .eq-themed-dark { display: block; } :root { --eq-on-light: initial; --eq-on-dark: ; } }");
+            css.Should().Contain("@media (prefers-color-scheme: dark) { :root .eq-themed-light { display: none; } :root .eq-themed-dark { display: block; } :root { --eq-on-light: initial; --eq-on-dark: ; } }");
         else
             css.Should().NotContain("prefers-color-scheme", "a declared mode leaves nothing for the OS to disagree with");
     }
@@ -154,7 +170,7 @@ public class ThemeStylesheetTests
         var css = ThemeStylesheet.Generate(PhotonTheme.Instance);
 
         css.Should().Contain("color-scheme: light dark;");
-        css.Should().Contain("@media (prefers-color-scheme: dark) { .eq-themed-light",
+        css.Should().Contain("@media (prefers-color-scheme: dark) { :root .eq-themed-light",
             "with nothing declared, the artwork follows the OS like the palette does");
     }
 
