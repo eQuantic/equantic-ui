@@ -6,7 +6,7 @@
 import type { HtmlNode } from '../../core/types';
 import { containerLowered, partLowered, type PartsMark } from '../naming-parts';
 import type { DescriptionPartNode, ExcludeSemanticsNode, LabelPartNode, MergeSemanticsNode, SemanticsNode, VisualNodeValue } from '../nodes';
-import { reachedInto } from '../lowered-records';
+import { writesInto } from '../lowered-records';
 import type { LoweringContext, LoweringStrategy } from './registry';
 import { element, sizeValue } from './styles';
 import { lowerNode, pathScope } from './walk';
@@ -162,12 +162,13 @@ const mergedIntoAControl = new WeakSet<HtmlNode>();
  * The subtree is cut into the parts a reader would have stopped on, a layout element walked into, so the
  * parts of a row are named apart; each part with something to say is named by an id and hidden, and the first
  * control names itself by them in reading order. With no control the host is the stop, and this answers the ids
- * that name it, or null when the host is no stop: a control is, or nothing says anything. Every element walked is
- * REACHED INTO, so a component inside is never lowered again without the merge around it. A merge that is a
+ * that name it, or null when the host is no stop: a control is, or nothing says anything. The subtree is
+ * WRITTEN INTO, so a component inside is never lowered again without the merge around it. A merge that is a
  * `heading` is the one difference: the host is the stop, whatever is inside, named by the parts it hides, and a
  * control inside is left as it is and is no part of the name.
  */
 function mergeReading(child: HtmlNode, prefix: string, heading = false): string | null {
+  writesInto(child);
   const control = heading ? null : firstMergeControl(child);
   const ids: string[] = [];
   let next = 0;
@@ -178,7 +179,6 @@ function mergeReading(child: HtmlNode, prefix: string, heading = false): string 
     return fresh;
   };
   const collect = (node: HtmlNode): void => {
-    reachedInto(node);
     if (node.tag === '#text' || mergeHidden(node)) return;
     if (node === control) {
       // A control an inner merge already named keeps the parts it was named by, its own id among them.

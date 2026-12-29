@@ -213,6 +213,10 @@ public static class TypeSymbolExtensions
     public static bool IsNamed(this ITypeSymbol? type, string fullName) =>
         type.UnwrapNullable()?.WithNullableAnnotation(NullableAnnotation.NotAnnotated).ToDisplayString() == fullName;
 
+    /// <summary>Whether <paramref name="type"/> is C# 13's lock, which guards nothing where there is one thread: an object with
+    /// nothing in it.</summary>
+    internal static bool IsLock(this ITypeSymbol? type) => type.IsNamed("System.Threading.Lock");
+
     /// <summary>A date the runtime's formatter writes: a DateTime, a DateOnly, a TimeOnly or a
     /// DateTimeOffset, transparently unwrapping <c>Nullable&lt;T&gt;</c>.</summary>
     public static bool IsDate(this ITypeSymbol? type) =>

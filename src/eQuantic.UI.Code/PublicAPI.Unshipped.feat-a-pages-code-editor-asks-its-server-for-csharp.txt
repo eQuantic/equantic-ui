@@ -1,0 +1,4 @@
+#nullable enable
+eQuantic.UI.Code.ICodeServer
+eQuantic.UI.Code.ICodeServer.Open(string! name, string! path = "") -> eQuantic.UI.Code.IServedCode!
+eQuantic.UI.Code.IServedCode

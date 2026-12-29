@@ -6,7 +6,7 @@
 import type { HtmlNode } from '../../core/types';
 import type { ElementFrame } from '../element-frame';
 import type { PartsMark } from '../naming-parts';
-import type { AdaptiveNodeValue, AdjustableNode, AnchoredNode, AnimatedBuilderValue, BoxNode, CameraPreviewNode, CanvasNodeValue, CodeSurfaceNode, ColorTokenValue, ComponentNode, ContentStyleValue, ContextTargetNode, ControlNode, CustomMultiChildLayoutValue, CustomSingleChildLayoutValue, DescriptionPartNode, DragDismissNode, DragItemNode, DraggableNode, DrawingNode, DropTargetNode, DropZoneNode, ExcludeSemanticsNode, FlexNodeValue, FlexibleNode, FocusScopeValueNode, FocusValueNode, GridNode, GroupNode, HoverableNode, IconNode, ImageNode, InFlowNode, InViewNode, InheritedNode, LabelPartNode, LayoutBuilderValue, LayoutIdValue, LinkNode, ListenerNode, LiveRegionNode, LoopMotionNode, MeasuredNode, MergeSemanticsNode, NavigableNode, OpacityMaskNode, OverlayNode, PinnedNode, PositionedNode, PresenceNode, PressableNode, ProgressNode, RawGestureDetectorNode, SafeAreaNode, ScrollViewNode, SemanticsNode, SheetSurfaceNode, ShortcutNode, SimulatedNode, SortableItemNode, SortableNode, SpacerNode, SpinnerNode, StackNode, TableViewCellNode, TableViewportNode, TextEntryNode, TextNode, VectorNode, WebFrameNode } from '../nodes';
+import type { AdaptiveNodeValue, AdjustableNode, AnchoredNode, AnimatedBuilderValue, BoxNode, CameraPreviewNode, CanvasNodeValue, CodeSurfaceNode, ColorTokenValue, ComponentNode, ContentStyleValue, ContextTargetNode, ControlNode, CustomMultiChildLayoutValue, CustomSingleChildLayoutValue, DescriptionPartNode, DragDismissNode, DragItemNode, DraggableNode, DrawingNode, DropTargetNode, DropZoneNode, ExcludeSemanticsNode, FlexNodeValue, FlexibleNode, FocusScopeValueNode, FocusValueNode, GridNode, GroupNode, HeroNode, HeroPictureNode, HoverableNode, IconNode, ImageNode, InFlowNode, InViewNode, InheritedNode, LabelPartNode, LayoutBuilderValue, LayoutIdValue, LinkNode, ListenerNode, LiveRegionNode, LoopMotionNode, MeasuredNode, MergeSemanticsNode, NavigableNode, OpacityMaskNode, OverlayNode, PinnedNode, PositionedNode, PresenceNode, PressableNode, ProgressNode, RawGestureDetectorNode, SafeAreaNode, ScrollViewNode, SemanticsNode, SheetSurfaceNode, ShortcutNode, SimulatedNode, SortableItemNode, SortableNode, SpacerNode, SpinnerNode, StackNode, TableViewCellNode, TableViewportNode, TextEntryNode, TextNode, VectorNode, WebFrameNode } from '../nodes';
 import type { NodeKind } from '../node-kinds.generated';
 import type { STRATEGIES } from './strategies';
 
@@ -34,6 +34,16 @@ export interface LoweringContext {
    * ink of its own. Part of what a lowered record keeps, as `content` is.
    */
   underForeground?: boolean;
+  /**
+   * Whether the tree is drawn APART from the page (`tree-apart.ts`): what a Hero's builder answers (#1561). A Hero in it
+   * is its child and flies nowhere, since no screen gives way to it.
+   */
+  apart?: boolean;
+  /**
+   * Whether the tree stands in a layer the page keeps and does not show: a closed dialog, sheet or menu with a motion, which
+   * Photon does not have at all. A Hero in it is on no screen (#1561).
+   */
+  offstage?: boolean;
 }
 
 // ---- the table: one strategy per node kind ----------------------------------------------------------
@@ -71,6 +81,8 @@ interface NodeOfKindMap {
   grid: GridNode;
   group: GroupNode;
   control: ControlNode;
+  hero: HeroNode;
+  heroPicture: HeroPictureNode;
   hoverable: HoverableNode;
   icon: IconNode;
   image: ImageNode;
@@ -133,6 +145,12 @@ export type NodeKindsAgree = MustBeTrue<{ [K in NodeKind]: K extends NodeOfKind<
 export interface LoweringStrategy<K extends NodeKind> {
   lower: (node: NodeOfKind<K>, context: LoweringContext, horizontalAxis: boolean | null, path: string) => HtmlNode | null;
   settle?: (node: NodeOfKind<K>, lowered: HtmlNode, mark: PartsMark, path: string) => void;
+  /**
+   * Its element is all the node says: lowering it declares nothing to the pass (a shortcut, a layer, an observer, a
+   * part of a name), keeps no state at its position and writes no id read off its path. A component that holds nothing
+   * else is not lowered again while nothing in it built (`standing`, lowered-records.ts). Absent, it always is.
+   */
+  readonly stands?: true;
 }
 
 /**
@@ -170,6 +188,7 @@ export type DeferredKind = { [K in NodeKind]: (typeof STRATEGIES)[K] extends Def
 interface PickedStrategy {
   lower: (node: never, context: LoweringContext, horizontalAxis: boolean | null, path: string) => HtmlNode | null;
   settle?: (node: never, lowered: HtmlNode, mark: PartsMark, path: string) => void;
+  readonly stands?: true;
 }
 
 const strategies = new Map<string, PickedStrategy>();

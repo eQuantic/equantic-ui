@@ -9,16 +9,13 @@ namespace eQuantic.UI.Server.Tests;
 /// is measured, so the note counts as 0 and the sightings after it are windowed as if it were not there. That builds more
 /// of them than a browser will show, never fewer, and the browser corrects it once it has measured the note.
 /// <para>
-/// The expected numbers are worked here from the sample's constants and the view's guess, in this file's own words, never
-/// read from a run.
+/// The expected numbers are worked here from the sample's constants, the height its view states among them, which is what
+/// the view builds against before it is measured (#2690), in this file's own words, never read from a run.
 /// </para>
 /// </summary>
 public partial class TrailLogDocumentTests(DashboardSite site) : IClassFixture<DashboardSite>
 {
     private const string Route = "/trail-log";
-
-    /// <summary>The viewport the view builds against before it is reported.</summary>
-    private const float Guess = 800;
 
     /// <summary>How far past the viewport's edge the view keeps content built, its default.</summary>
     private const float Overscan = 250;
@@ -39,11 +36,11 @@ public partial class TrailLogDocumentTests(DashboardSite site) : IClassFixture<D
     [Fact]
     public async Task TheServedSightings_AreTheFirstWindow_AsIfTheNoteWereNotThere()
     {
-        // The list starts at the waypoints' 336 points, the note counting nothing, so 714 of the 1050 points in reach are
-        // its own. A row is built when it STARTS before the end of what is in reach.
+        // The list starts at the waypoints' 336 points, the note counting nothing, so 394 of the 730 points in reach are
+        // its own: the 480 the view states and the 250 kept built beyond them. A row is built when it STARTS before the end of what is in reach.
         var start = TrailLog.WaypointCount * TrailLog.WaypointExtent;
-        var last = (int)MathF.Ceiling((Guess + Overscan - start) / TrailLog.SightingExtent) - 1;
-        last.Should().Be(17, "rows 40 points apart, which 714 points reach");
+        var last = (int)MathF.Ceiling((TrailLog.ViewHeight + Overscan - start) / TrailLog.SightingExtent) - 1;
+        last.Should().Be(9, "rows 40 points apart, which 394 points reach");
 
         var html = await site.DocumentAsync(Route);
 

@@ -84,6 +84,10 @@ public sealed class Spreadsheet : SheetView
     /// list and hint, with the list's state across builds.</summary>
     private readonly CodeOffers _offers = new CodeOffers();
 
+    /// <summary>Whether the cell's editor holds the caret with a list or a hint open, drawn or not.</summary>
+    private bool Offering => Controller.Editing && Controller.EntryView == SheetEntryView.Cell
+        && (Controller.Entry.Completion.IsOpen || Controller.Entry.SignatureHelp.IsOpen);
+
     protected override bool Adopts(SheetView fresh)
     {
         if (fresh is not Spreadsheet sheet) return false;
@@ -184,23 +188,23 @@ public sealed class Spreadsheet : SheetView
             OptionsOrigin = offers.OptionsOrigin,
             HighlightedOption = offers.HighlightedOption,
             Notes = offers.Notes,
+            OnRoomChanged = room => _offers.Keep(room, Offering, change => SetState(change)),
         });
     }
 
     /// <summary>
     /// What the surface offers and explains while a formula is typed in the cell's editor (#989): the completion list
     /// at the name being typed and the hint of the call, the code editor's own (<see cref="CodeOffers"/>), drawn in the
-    /// code face over the grid, in the grid's coordinates, kept inside the cells the viewport shows, the hint under
-    /// the cell as Excel stands its ScreenTip, its left under the call it explains. Nothing while the formula bar holds
-    /// the caret, which draws its own.
+    /// code face over the page, in the grid's coordinates, kept inside the window (#1024), the hint under the cell as Excel
+    /// stands its ScreenTip, its left under the call it explains. Neither is drawn while the cell is scrolled out of the
+    /// cells the sheet shows, under its headers included. Nothing while the formula bar holds the caret, which draws its own.
     /// </summary>
     private (VisualNode? Options, Point OptionsOrigin, int HighlightedOption, IReadOnlyList<Positioned> Notes) Offers(
         ComponentContext context, float numbers)
     {
         var entry = Controller.Entry;
         // Nothing offered and nothing explained, so nothing measured: the list and the hint are the entry's sessions'.
-        if (!Controller.Editing || Controller.EntryView != SheetEntryView.Cell
-            || (!entry.Completion.IsOpen && !entry.SignatureHelp.IsOpen))
+        if (!Offering)
         {
             _offers.Forget();
             return (null, Point.Zero, -1, new List<Positioned>());
@@ -210,10 +214,21 @@ public sealed class Spreadsheet : SheetView
         _ = Controller.CellEditorGrid;
         var editor = Controller.EditorBounds;
         var viewport = _scroll.Viewport;
+        // The cells the sheet shows, inside its headers: all of them until the viewport is measured.
         var measured = viewport.Width > 0 && viewport.Height > 0;
+        var cells = measured
+            ? new Rect(numbers, HeaderHeight, MathF.Max(0, viewport.Width - numbers), MathF.Max(0, viewport.Height - HeaderHeight))
+            : new Rect(numbers, HeaderHeight, 0, (float)Controller.Document.RowSpans.Total);
+        var room = new SurfaceRoom(cells, cells);
+        if (measured)
+        {
+            var shown = _offers.Room is { } told ? told.Shown.Intersect(cells) : cells;
+            // A cell scrolled out sideways is out of sight, as one scrolled out down is: nothing of the sheet shows its line.
+            if (editor.Right <= shown.Left || editor.Left >= shown.Right) shown = new Rect(shown.X, shown.Y, 0, 0);
+            room = new SurfaceRoom(_offers.Room is { } known ? known.Window : cells, shown);
+        }
         return _offers.Build(context, entry, CodeBlock.MetricsFor(context, SizeVariant.Small, false, 0),
-            HeaderHeight, measured ? viewport.Height : HeaderHeight + (float)Controller.Document.RowSpans.Total, numbers,
-            measured ? MathF.Max(0, viewport.Width - numbers) : 0, notesAbove: false, notesUnderList: false,
+            room, notesAbove: false, notesUnderList: false,
             line => new Rect(line.X, editor.Y, line.Width, editor.Height), Controller.EntryCallStart, index =>
             {
                 if (entry.Completion.Select(index)) entry.Completion.Accept();

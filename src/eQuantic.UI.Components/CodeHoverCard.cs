@@ -22,16 +22,16 @@ internal static class CodeHoverCard
 
     /// <summary>
     /// The card for what <paramref name="hover"/> holds, as wide as its longest line up to
-    /// <see cref="CodeNoteBuilder.MaxColumns"/> and <paramref name="viewWidth"/> (zero while nothing has measured the
-    /// view), with how wide and how tall it is: the editor places it from those. Each text is laid out in
+    /// <see cref="CodeNoteBuilder.MaxColumns"/> and <paramref name="windowWidth"/> (zero while nothing has measured the
+    /// window), with how wide and how tall it is: the editor places it from those. Each text is laid out in
     /// as many lines as it measures, which wrapping can only exceed, so what does not fit is cut rather
-    /// than short of the card.
+    /// than short of the card, and the card itself is cut at <paramref name="tallest"/>.
     /// </summary>
     internal static (VisualNode Card, float Width, float Height) Build(ComponentContext context,
-        CodeHoverSession hover, CodeBlock.CodeMetrics metrics, float viewWidth)
+        CodeHoverSession hover, CodeBlock.CodeMetrics metrics, float windowWidth, float tallest)
     {
         var theme = context.Theme;
-        var note = new CodeNoteBuilder(context, metrics, viewWidth);
+        var note = new CodeNoteBuilder(context, metrics, windowWidth, tallest);
         var marked = Mark + Space.S1;
 
         // How wide the card wants to be: its longest line, each measured in the face it is drawn in.
@@ -77,14 +77,14 @@ internal static class CodeHoverCard
 
     /// <summary>
     /// A card that says one thing, <paramref name="said"/>, in the hover card's coat, as wide as it measures up to
-    /// <see cref="CodeNoteBuilder.MaxColumns"/> and <paramref name="viewWidth"/>: what the editor says when nothing
+    /// <see cref="CodeNoteBuilder.MaxColumns"/> and <paramref name="windowWidth"/>: what the editor says when nothing
     /// was found where the person asked (#1084), as VS Code's message stands at the caret. The keyboard asked, so it
     /// is announced.
     /// </summary>
     internal static (VisualNode Card, float Width, float Height) Message(ComponentContext context, CodeBlock.CodeMetrics metrics,
-        string said, float viewWidth)
+        string said, float windowWidth, float tallest)
     {
-        var note = new CodeNoteBuilder(context, metrics, viewWidth);
+        var note = new CodeNoteBuilder(context, metrics, windowWidth, tallest);
         note.Want(note.Widest(said, note.Prose));
         var lines = note.LinesOf(said, note.Prose, note.Fit());
         return note.Frame(new Text(said, TypeRole.LabelSmall, context.Theme.TextSecondary, maxLines: lines)

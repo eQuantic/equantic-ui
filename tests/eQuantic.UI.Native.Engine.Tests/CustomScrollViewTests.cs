@@ -189,6 +189,45 @@ public class CustomScrollViewTests
         probe.Handed.Last().Should().Be(630);
     }
 
+    /// <summary>A sliver that records the viewport it is handed.</summary>
+    private sealed class Along : Sliver
+    {
+        public List<float> Handed { get; } = [];
+
+        public override SliverGeometry Layout(SliverConstraints constraints, SliverContext context)
+        {
+            Handed.Add(constraints.ViewportExtent);
+            return new SliverGeometry(100, Math.Clamp(100 - constraints.ScrollOffset, 0, constraints.RemainingPaintExtent), 0, 0);
+        }
+
+        public override VisualNode Build(SliverConstraints constraints, SliverContext context) =>
+            new Box(new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fixed(100) });
+    }
+
+    [Theory]
+    [InlineData(1400f)]
+    [InlineData(300f)]
+    public void BeforeTheViewportIsReported_AViewOfAFixedHeight_HandsThatHeight(float height)
+    {
+        var probe = new Along();
+        var view = new CustomScrollView([probe]) { Width = SizeValue.Fill, Height = SizeValue.Fixed(height) };
+        var host = new PhotonHost(view, PhotonTheme.Instance, TestSettings.Light, 400, 1600) { SmoothScroll = false };
+        host.RenderFrame(new DisplayListBuilder());
+
+        probe.Handed.First().Should().Be(height, "a fixed height is the view's own statement, and no guess is needed");
+    }
+
+    [Fact]
+    public void BeforeTheViewportIsReported_AViewThatStatesNoHeight_HandsTheGuess()
+    {
+        var probe = new Along();
+        var view = new CustomScrollView([probe]) { Width = SizeValue.Fill, Height = SizeValue.Fill };
+        var host = new PhotonHost(view, PhotonTheme.Instance, TestSettings.Light, 400, 1600) { SmoothScroll = false };
+        host.RenderFrame(new DisplayListBuilder());
+
+        probe.Handed.First().Should().Be(800, "nothing in the view says how tall it will be");
+    }
+
     [Fact]
     public void AWiderViewport_BuildsAgain_AndHandsEverySliverTheNewWidth()
     {

@@ -119,12 +119,8 @@ public readonly record struct TextRegion(Rect Bounds, TextEntry Entry, Element E
 /// prefix-sum arithmetic over the window), a drag extends it, and the keys that follow speak
 /// Excel through the shared controller. <paramref name="Visible"/> is the part of
 /// <paramref name="Bounds"/> on screen, which is all a press can land on. Null where nothing clips
-/// it. <paramref name="Offered"/> and <paramref name="Notes"/> are where what the surface offers and explains over its
-/// grid landed (<see cref="SheetSurface.Options"/>, <see cref="SheetSurface.Notes"/>, #989), on screen, as a code
-/// region's: a press there that no row took is theirs, and never reaches the grid, whose press would commit the
-/// entry.</summary>
-public readonly record struct SheetRegion(Rect Bounds, SheetSurface Surface, Element Element, Rect? Visible = null,
-    Rect? Offered = null, IReadOnlyList<Rect>? Notes = null);
+/// it.</summary>
+public readonly record struct SheetRegion(Rect Bounds, SheetSurface Surface, Element Element, Rect? Visible = null);
 
 /// <summary>A surface that changes what the mouse pointer looks like (BoxStyle.Cursor — the CSS
 /// cursor mirror). The host answers CursorAt from these, topmost first.</summary>
@@ -132,16 +128,11 @@ public readonly record struct CursorRegion(Rect Bounds, PointerCursor Cursor);
 
 /// <summary>An editable CODE surface. Like a text region it takes the caret on a click and the keys
 /// that follow, but what those keys mean lives in its controller, so the region only has to carry
-/// its position and the geometry that turns a point into a (line, column). <paramref name="Offered"/> is
-/// where what the surface offers at its caret landed (<see cref="CodeSurface.Options"/>), on screen: a
-/// press there that no row of it took is the list's, and never moves the caret under it.
+/// its position and the geometry that turns a point into a (line, column).
 /// <paramref name="Visible"/> is the part of <paramref name="Bounds"/> the clips around the surface
 /// leave on screen, which is all a press can land on: a long file's surface runs far past the viewport
-/// that shows it. Null where nothing clips it. <paramref name="Notes"/> are where its notes landed
-/// (<see cref="CodeSurface.Notes"/>), on screen: the pointer over one is the note's, a press there moves
-/// no caret and the model hears no hover.</summary>
-public readonly record struct CodeRegion(Rect Bounds, CodeSurface Surface, Element Element, Rect? Offered = null,
-    Rect? Visible = null, IReadOnlyList<Rect>? Notes = null);
+/// that shows it. Null where nothing clips it.</summary>
+public readonly record struct CodeRegion(Rect Bounds, CodeSurface Surface, Element Element, Rect? Visible = null);
 
 /// <summary>
 /// One stop on the Tab route. Buttons and fields are different kinds of region and are dispatched
@@ -225,13 +216,10 @@ public sealed class RealizeResult
     /// each one's own space (#513). Empty in a frame that transforms nothing interactive.</summary>
     internal IReadOnlyList<TransformedRegion> TransformedRegions { get; init; } = Array.Empty<TransformedRegion>();
 
-    /// <summary>The notes code surfaces drew over their code, with the hit regions inside and under them.
-    /// Empty in a frame that draws none.</summary>
-    internal IReadOnlyList<CodeNoteLayer> NoteLayers { get; init; } = Array.Empty<CodeNoteLayer>();
-
-    /// <summary>The anchored panels shown in the frame, with where their layers' hit regions end: a press inside one that
-    /// no control of it takes is the panel's. Empty in a frame that shows none.</summary>
-    internal IReadOnlyList<AnchoredPanelLayer> PanelLayers { get; init; } = Array.Empty<AnchoredPanelLayer>();
+    /// <summary>The panels the overlay pass drew, an anchored node's and what a surface offers and explains, with where
+    /// their layers' hit regions end: a press inside one that no control of it takes is the panel's. Empty in a frame that
+    /// shows none.</summary>
+    internal IReadOnlyList<PanelLayer> PanelLayers { get; init; } = Array.Empty<PanelLayer>();
 
     /// <summary>What a person may ask the menu of, in tree order, an outer target before what it holds (#1531).
     /// Empty in a frame with no target.</summary>
@@ -453,7 +441,12 @@ public static class PhotonRealizer
         Action<string>? log = null,
         // What hears that the keyboard came to a code surface or a sheet, or left it, handed the surface's OnChanged: the
         // HOST, which asks for the frame that shows it. Null calls the handler and asks for nothing.
-        Action<Action?>? surfaceChanged = null)
+        Action<Action?>? surfaceChanged = null,
+        // How far the host draws the screen above where it is laid out, for a field to clear the keyboard: the part
+        // of the layout in sight starts there.
+        float lift = 0,
+        // The host's flights (#1561): a Hero of a tree realized without them is its child, in place.
+        HeroClock? heroes = null)
     {
         ArgumentNullException.ThrowIfNull(settings);
         var (mode, contrast, reducedMotion, typeScale) =
@@ -475,6 +468,7 @@ public static class PhotonRealizer
         transitions?.BeginFrame();
         presences?.BeginFrame(timeMs);
         drags?.BeginFrame();
+        heroes?.BeginFrame(reducedMotion, timeMs);
         // The BASE layer is the page's body: an auto-sized root stretches to the real containing
         // block — the window — the way a CSS block does, and ONLY in width: block height hugs
         // (pages grow downward; a full-height page asks for Height = Fill). Overlay layers below
@@ -518,8 +512,10 @@ public static class PhotonRealizer
         {
             Presences = presences,
             Transitions = transitions,
+            Heroes = heroes,
             ViewportW = viewportWidth,
             ViewportH = viewportHeight,
+            InSight = new Rect(0, lift, viewportWidth, viewportHeight),
             TextRasterizer = textRasterizer,
             TextCache = textCache,
             ImageLoader = imageLoader,
@@ -560,20 +556,27 @@ public static class PhotonRealizer
             // keeps its focus, its press state and its presence snapshots. When layers were named
             // `ov{i}` by their place in this queue, the index had to stay for that (#976).
             var queued = overlays[i];
-            if (queued.Layer is { Motion: not null, Open: false }) continue;
+            // What a surface offers and explains is laid out already, with the surface: it is only drawn here (#1024).
+            if (queued.Offers is { } offers)
+            {
+                EmitVisitor.Shared.EmitOffers(offers, queued);
+                continue;
+            }
+            var layer = queued.Layer!;
+            if (layer is { Motion: not null, Open: false }) continue;
             // Shown, so its deferred slot builds now, just before the layer is laid out against it.
             // Every node the layout measured has a position, so a layer without one is the engine
             // gone wrong: built here it would be a tree of fresh instances every frame, silently.
             var layerElement = (queued.Holder ?? throw new InvalidOperationException(
                     $"Overlay layer {i} of this frame has no position to build in."))
-                .ShowDeferred(queued.Layer.Child);
+                .ShowDeferred(layer.Child);
             // The layer's states, measured and painted alike: its header's scroll and collapse, and its control's states,
             // are where it was queued.
             var layerScope = new PressScope(held) { InScrolledHeader = queued.InScrolledHeader, CollapseFraction = queued.CollapseFraction };
             layerScope.Leave(queued.States);
             context.States = layerScope;
             // Under the look where the layer was queued (#1577), measured and painted alike.
-            var overlayLayout = LayoutEngine.Layout(queued.Layer.Child, viewportWidth, viewportHeight,
+            var overlayLayout = LayoutEngine.Layout(layer.Child, viewportWidth, viewportHeight,
                 context, rootElement: layerElement, around: queued.Content);
             // An anchored panel goes where it has room, as the web's runtime puts it (#1933, #2696): its size is known
             // only now. Cut to that room it scrolls, under what scrolls inside it, so its region comes first.
@@ -582,13 +585,13 @@ public static class PhotonRealizer
             var panelFrom = input.Mark;
             var firstStop = input.StopCount;
             if (placed?.Scroll is { } scroll) input.Add(scroll);
-            realizedLayers.Add(queued.Layer);
+            realizedLayers.Add(layer);
             layerLooks.Add(queued.Content);
             // The UNCLIPPED sink: a layer lays out against the viewport, not inside whatever the
             // page happens to be scrolling. It stands in the focus tree where its node was queued, and a modal, open
             // one is a closed-loop scope there, kept at its position (#1897): the focus walk stays inside the topmost.
             var layerInput = input.WithFocus(queued.FocusChain);
-            if (queued.Layer is { Modal: true, Open: true } && NodeStates.For<FocusNodeState>(queued.Holder) is { } layerFocus)
+            if (layer is { Modal: true, Open: true } && NodeStates.For<FocusNodeState>(queued.Holder) is { } layerFocus)
             {
                 layerInput = layerInput.WithFocusNodes(layerFocus.LayerWithin(layerInput.FocusNodes));
             }
@@ -601,7 +604,7 @@ public static class PhotonRealizer
             // fields, links, code surfaces and sheets begin, which take the press and the pointer as they do on the web.
             if (placed is { Panel.Element: { } panelAt } shown)
             {
-                input.Add(new AnchoredPanelLayer(shown.Bounds, panelAt, input.HitCount, panelFrom, shown.Row));
+                input.Add(new PanelLayer(shown.Bounds, panelAt, input.HitCount, panelFrom, Row: shown.Row));
                 // Scrolled, with nothing in it that takes the keyboard, the panel is a Tab stop, as a scroll view is
                 // (#2433). A list's is not: the keyboard walks it from the anchor, and the row it is on is shown.
                 if (shown.Scroll is { } own && queued.Panel is { Lists: false } && !input.HoldsStop(own.Element, firstStop))
@@ -615,6 +618,9 @@ public static class PhotonRealizer
         // way its last paint becomes an exit stamped with this frame's time, so a layer that closed
         // in this frame fades from this frame, not from the next.
         builds.EndFrame();
+
+        // The commit is whole: every Hero that leaves has left, and every one that arrives is drawn (#1561).
+        heroes?.Commit(builder, context, motion, timeMs);
 
         // Mid-flight exits replay here, ABOVE everything (departed layers were topmost), as pixels
         // only — no hit regions, input passes through immediately.
@@ -634,8 +640,10 @@ public static class PhotonRealizer
                 builder.PopLayer();
             }
         }
+        // What flies goes over all of it, the layers and what is leaving included.
+        heroes?.DrawFlights(builder, context, timeMs);
         return new RealizeResult(layout, regions.Hits,
-            motion.Active || transitions is { AnyActive: true } || presences is { AnyActive: true }
+            motion.Active || heroes is { AnyActive: true } || transitions is { AnyActive: true } || presences is { AnyActive: true }
                 || drags is { AnyActive: true },
             regions.Hovers, regions.Scrolls, regions.Drags, regions.Links, regions.Shortcuts,
             regions.Texts, regions.Stops, regions.Codes, overlayRoots,
@@ -647,7 +655,6 @@ public static class PhotonRealizer
             LiveRegions = regions.LivesOrEmpty,
             TransformedRegions = regions.TransformedOrEmpty,
             ScrollRegionsOffScreen = regions.ScrollsOffScreenOrEmpty,
-            NoteLayers = regions.NotesOrEmpty,
             PanelLayers = regions.PanelsOrEmpty,
             ContextRegions = regions.ContextsOrEmpty,
             DropRegions = regions.DropsOrEmpty,

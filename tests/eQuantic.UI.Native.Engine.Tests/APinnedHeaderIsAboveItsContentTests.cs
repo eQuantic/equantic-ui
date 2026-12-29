@@ -75,6 +75,47 @@ public class APinnedHeaderIsAboveItsContentTests
         pressed.Should().Equal(["row 1"], "below the header the row is pressed as before");
     }
 
+    /// <summary>What stands between a column and the header it holds: a component, and a wrapper that draws no box.</summary>
+    private sealed class Bar(VisualNode header) : StatelessComponent
+    {
+        public override VisualNode Build(ComponentContext context) => header;
+    }
+
+    /// <summary>
+    /// A header is a header whoever wrote it. An app's own bar is a component that builds the <see cref="Pinned"/>, and
+    /// Photon pinned it where it should while it painted the rows over it, and gave them its presses.
+    /// </summary>
+    [Theory]
+    [InlineData("a component")]
+    [InlineData("a component in a component")]
+    [InlineData("a wrapper that draws no box")]
+    [InlineData("a component that builds a wrapper")]
+    public void AHeaderHeldByWhatDrawsNoBox_IsAboveTheRowsToo(string through)
+    {
+        var pressed = new List<string>();
+        var pinned = new Pinned(new Pressable(Fill(40, Header), () => pressed.Add("header")));
+        var content = new Column(gap: 0) { Width = SizeValue.Fill };
+        content.Add(through switch
+        {
+            "a component" => new Bar(pinned),
+            "a component in a component" => new Bar(new Bar(pinned)),
+            "a wrapper that draws no box" => new InView(pinned, _ => { }),
+            _ => new Bar(new InView(pinned, _ => { })),
+        });
+        for (var i = 0; i < 8; i++)
+        {
+            var row = i;
+            content.Add(new Pressable(Fill(60, Row), () => pressed.Add($"row {row}")));
+        }
+        var host = new PhotonHost(new ScrollView(content) { Width = SizeValue.Fill, Height = 200, Offset = 100 },
+            PhotonTheme.Instance, TestSettings.Light, 200, 200) { SmoothScroll = false };
+
+        TopFillAt(host, 100, 20).Should().Be(Header.Light, "the rows pass under the header");
+        host.Tap(100, 20).Should().BeTrue();
+        host.Tap(100, 50).Should().BeTrue();
+        pressed.Should().Equal("header", "row 1");
+    }
+
     [Fact]
     public void AtRest_TheHeaderAndTheRowsArePressedWhereTheyAre()
     {

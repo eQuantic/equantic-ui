@@ -82,8 +82,6 @@ src/eQuantic.UI.Runtime/src/shared/devices/location.ts  src/eQuantic.UI.Runtime/
 src/eQuantic.UI.Runtime/src/shared/devices/network-status.ts  src/eQuantic.UI.Runtime/src/shared/devices/server-events.ts  2  not looked at yet
 src/eQuantic.UI.Runtime/src/shared/element-frame.ts  src/eQuantic.UI.Runtime/src/shared/element-frame.ts  1  not looked at yet
 src/eQuantic.UI.Runtime/src/shared/frame-channels.ts  src/eQuantic.UI.Runtime/src/shared/in-view.ts  1  not looked at yet
-src/eQuantic.UI.Runtime/src/shared/frame-channels.ts  src/eQuantic.UI.Runtime/src/shared/scroll-viewports.ts  1  not looked at yet
-src/eQuantic.UI.Runtime/src/shared/in-view.ts  src/eQuantic.UI.Runtime/src/shared/scroll-viewports.ts  2  not looked at yet
 src/eQuantic.UI.Runtime/src/shared/lowering/code-surface.ts  src/eQuantic.UI.Runtime/src/shared/lowering/text.ts  1  not looked at yet
 src/eQuantic.UI.Runtime/src/shared/lowering/containers.ts  src/eQuantic.UI.Runtime/src/shared/lowering/containers.ts  3  not looked at yet
 src/eQuantic.UI.Runtime/src/shared/lowering/interaction.ts  src/eQuantic.UI.Runtime/src/shared/lowering/interaction.ts  9  not looked at yet

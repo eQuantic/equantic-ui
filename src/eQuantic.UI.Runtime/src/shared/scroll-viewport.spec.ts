@@ -11,6 +11,7 @@ import type { ScrollViewNode } from './nodes';
 import { commitScrollViewports, declareScrollViewport, scheduleScrollViewportCommit } from './scroll-viewports';
 import { photonTheme } from './design-system.generated';
 import { effectiveStyle } from './style-atomizer';
+import { registerSurface } from './surfaces';
 import type { HtmlNode } from '../core/types';
 import { positionsOf, rendersOfOnePage } from './test-positions';
 import { AdaptiveNode, Pinned, Text } from './vocabulary';
@@ -726,6 +727,22 @@ describe('a scroll view takes a correction of its offset', () => {
     for (let step = 1; step <= 10; step++) write(Math.fround(step * 0.4));
 
     expect(view.scrollTop).toBe(1004);
+  });
+
+  it('counts no fraction of a pixel twice while the view is still on its way', async () => {
+    let drawn = false;
+    registerSurface('camera', { settle: () => undefined, owes: () => !drawn });
+    const { view, write } = page();
+    const content = endsAt(view, 1000, 1000);
+    write(0);
+    write(0.4);
+    write(10.4);
+    expect(view.scrollTop, 'as far as it goes for now').toBe(1000);
+
+    drawn = true;
+    content.is(2000);
+    await Promise.resolve();
+    expect(view.scrollTop).toBe(1010);
   });
 
   it('goes before a request, which wins', () => {

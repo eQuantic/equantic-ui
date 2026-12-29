@@ -50,4 +50,16 @@ internal sealed class PressScope(FrameInput frame) : ControlStates(frame)
     /// header writes, which a box inherits.
     /// </summary>
     public float? CollapseFraction { get; set; }
+
+    /// <summary>The states that stand here, and what makes them stand again.</summary>
+    public PlaceLook Look
+    {
+        get => new(SurfaceScrolled, InScrolledHeader, CollapseFraction, Scope);
+        set
+        {
+            (SurfaceScrolled, InScrolledHeader, CollapseFraction) =
+                (value.SurfaceScrolled, value.InScrolledHeader, value.CollapseFraction);
+            Leave(value.Control);
+        }
+    }
 }
