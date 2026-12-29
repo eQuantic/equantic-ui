@@ -35,7 +35,7 @@ public sealed class AutofillSession
     /// so from here <see cref="Poll"/> says when one of them changes and when they are gone.</summary>
     public IReadOnlyList<AutofillField> Fields()
     {
-        var fields = _host.FieldsToFill();
+        var fields = _host.NamedFieldsToFill();
         _told.Clear();
         foreach (var field in fields) _told[field.Id] = field.Text;
         return fields;

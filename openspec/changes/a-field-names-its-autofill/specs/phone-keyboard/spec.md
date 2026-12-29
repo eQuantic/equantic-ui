@@ -62,8 +62,8 @@ UIKit as a nil `textContentType`.
 ### Requirement: Android's autofill sees the fields of a screen
 
 An `AutofillSession` SHALL tell a shell the fields of the last frame that ask to be filled, in the order Tab walks them, each with an
-id that stays while the field stands where it is, what it asks for, what it holds, its name, its bounds, whether it hides
-what is typed and whether it holds the caret. A field that asks for nothing, asks for `None`, or is disabled SHALL not be
+id that stays while the field stands where it is, what it asks for, what it holds, the name a screen reader says, which is its
+title's where one stands over it, its bounds, whether it hides what is typed and whether it holds the caret. A field that asks for nothing, asks for `None`, or is disabled SHALL not be
 told of. After a frame the session SHALL say, once each, that the caret left such a field, that it entered one, which of the
 fields the shell was told of hold something else now, and that all of them have left the screen. A field that is disabled, or
 that an open modal layer covers, SHALL still be on the screen, and a covered one SHALL not be told of nor filled. The field
