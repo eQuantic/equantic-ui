@@ -166,7 +166,11 @@ public class WhatStandsOverADropZoneTests
         Carry(new Page(holder, Over.ABox), 50, 250)[^1].Should().Be("page took dentist");
 
     /// <summary>What stands in the holder, or over it, in the cases below.</summary>
-    public enum Part { AFixedHeader, AFixedHeaderOfAComponent, AFixedHeaderOverIt, ATurnedCardOverIt, AnOpenPanelOfTheItem }
+    public enum Part
+    {
+        AFixedHeader, AFixedHeaderOfAComponent, AFixedHeaderOverIt, ATurnedCardOverIt, AnOpenPanelOfTheItem,
+        AFixedHeaderOverACardBesideIt, AFixedHeaderAboveItsScrollView, AFixedHeaderUnderADialog,
+    }
 
     /// <summary>A header of the whole width fixed to the window's top, which a component of the app's builds.</summary>
     private sealed class Header : StatelessComponent
@@ -189,13 +193,24 @@ public class WhatStandsOverADropZoneTests
                 block = new Anchored(block, new Box(new BoxStyle { Width = 200, Height = 100, Background = PhotonTheme.Instance.Surface }),
                     AnchorPlacement.BottomStart, gap: 0, open: true);
             var held = new Stack { Width = 400, Height = 400 };
-            held.Add(new Positioned(holder == Holder.Zone ? new DragItem(block, "dentist") : new SortableItem(block, "dentist"), top: 100, start: 0));
-            if (part == Part.AFixedHeader) held.Add(Header.Fixed());
+            var scrolled = part == Part.AFixedHeaderAboveItsScrollView;
+            held.Add(new Positioned(holder == Holder.Zone ? new DragItem(block, "dentist") : new SortableItem(block, "dentist"),
+                top: scrolled ? 40 : 100, start: 0));
+            if (part is Part.AFixedHeader or Part.AFixedHeaderOverACardBesideIt or Part.AFixedHeaderUnderADialog || scrolled)
+                held.Add(Header.Fixed());
             if (part == Part.AFixedHeaderOfAComponent) held.Add(new Header());
             var page = new Stack { Width = 400, Height = 400 };
-            page.Add(holder == Holder.Zone
+            VisualNode takes = holder == Holder.Zone
                 ? new DropZone(held, "page", drop => Heard.Add($"page took {drop.Item}"))
-                : new Sortable(held, "page", drop => Heard.Add($"page took {drop.Item}")));
+                : new Sortable(held, "page", drop => Heard.Add($"page took {drop.Item}"));
+            page.Add(scrolled
+                ? new Positioned(new Box(new BoxStyle { Width = 400, Height = 300 }, new ScrollView(takes)), top: 60, start: 0)
+                : takes);
+            if (part == Part.AFixedHeaderOverACardBesideIt)
+                page.Add(new Positioned(new Box(new BoxStyle { Width = 200, Height = 80, Background = PhotonTheme.Instance.Surface }),
+                    top: 0, start: 150));
+            if (part == Part.AFixedHeaderUnderADialog)
+                page.Add(new Overlay(new Box(new BoxStyle { Width = 400, Height = 300, Background = PhotonTheme.Instance.Surface }), modal: false));
             if (part == Part.AFixedHeaderOverIt) page.Add(Header.Fixed());
             if (part == Part.ATurnedCardOverIt)
                 page.Add(new Positioned(new Box(new BoxStyle
@@ -208,19 +223,30 @@ public class WhatStandsOverADropZoneTests
 
     /// <summary>
     /// A header fixed to the window is painted over the page and is still what holds it: an item let go on it is the
-    /// holder's it is written in, and not the one's it only stands over. A turned card covers what is under its shape and not
+    /// holder's it is written in, whatever lies under the header there and however far it is from the holder's own box, and not
+    /// the one's it only stands over; a dialog over the page keeps the item from both. A turned card covers what is under its shape and not
     /// what is under the empty corners of the box around it, and a panel the item itself opened goes with the item.
     /// </summary>
     [Theory]
     [InlineData(Holder.Zone, Part.AFixedHeader, 200f, 20f, true)]
     [InlineData(Holder.Zone, Part.AFixedHeaderOfAComponent, 200f, 20f, true)]
     [InlineData(Holder.Zone, Part.AFixedHeaderOverIt, 200f, 20f, false)]
+    [InlineData(Holder.Zone, Part.AFixedHeaderOverACardBesideIt, 200f, 20f, true)]
+    [InlineData(Holder.Zone, Part.AFixedHeaderOverACardBesideIt, 200f, 60f, false)]
+    [InlineData(Holder.Zone, Part.AFixedHeaderAboveItsScrollView, 200f, 20f, true)]
+    [InlineData(Holder.Zone, Part.AFixedHeaderAboveItsScrollView, 200f, 50f, false)]
+    [InlineData(Holder.Zone, Part.AFixedHeaderUnderADialog, 200f, 200f, false)]
     [InlineData(Holder.Zone, Part.ATurnedCardOverIt, 205f, 205f, true)]
     [InlineData(Holder.Zone, Part.ATurnedCardOverIt, 250f, 190f, false)]
     [InlineData(Holder.Zone, Part.AnOpenPanelOfTheItem, 60f, 200f, true)]
     [InlineData(Holder.List, Part.AFixedHeader, 200f, 20f, true)]
     [InlineData(Holder.List, Part.AFixedHeaderOfAComponent, 200f, 20f, true)]
     [InlineData(Holder.List, Part.AFixedHeaderOverIt, 200f, 20f, false)]
+    [InlineData(Holder.List, Part.AFixedHeaderOverACardBesideIt, 200f, 20f, true)]
+    [InlineData(Holder.List, Part.AFixedHeaderOverACardBesideIt, 200f, 60f, false)]
+    [InlineData(Holder.List, Part.AFixedHeaderAboveItsScrollView, 200f, 20f, true)]
+    [InlineData(Holder.List, Part.AFixedHeaderAboveItsScrollView, 200f, 50f, false)]
+    [InlineData(Holder.List, Part.AFixedHeaderUnderADialog, 200f, 200f, false)]
     [InlineData(Holder.List, Part.ATurnedCardOverIt, 205f, 205f, true)]
     [InlineData(Holder.List, Part.ATurnedCardOverIt, 250f, 190f, false)]
     [InlineData(Holder.List, Part.AnOpenPanelOfTheItem, 60f, 200f, true)]
@@ -237,6 +263,39 @@ public class WhatStandsOverADropZoneTests
         host.PressUp(x, y);
 
         page.Heard.Should().Equal(taken ? ["page took dentist"] : Array.Empty<string>());
+    }
+
+    /// <summary>Two holders of a group, each with a header fixed to the window's top: the one drawn last is over the other.</summary>
+    [Theory]
+    [InlineData(Holder.Zone)]
+    [InlineData(Holder.List)]
+    public void OfTwoFixedHeaders_TheOneOnTop_IsItsHolders(Holder holder)
+    {
+        var heard = new List<string>();
+        VisualNode Holding(VisualNode child, string id) => holder == Holder.Zone
+            ? new DropZone(child, id, drop => heard.Add($"{id} took {drop.Item}")) { Group = "week" }
+            : new Sortable(child, id, drop => heard.Add($"{id} took {drop.Item}")) { Group = "week" };
+        VisualNode Headed(string id, VisualNode? item)
+        {
+            var held = new Stack { Width = 200, Height = 400 };
+            if (item is not null) held.Add(new Positioned(item, top: 100, start: 0));
+            held.Add(Header.Fixed());
+            return Holding(held, id);
+        }
+        var card = new Box(new BoxStyle { Width = 100, Height = 48, Background = PhotonTheme.Instance.Surface });
+        var page = new Stack { Width = 400, Height = 400 };
+        page.Add(new Positioned(Headed("first", holder == Holder.Zone ? new DragItem(card, "dentist") : new SortableItem(card, "dentist")), top: 0, start: 0));
+        page.Add(new Positioned(Headed("second", null), top: 0, start: 200));
+        var host = Settled(page);
+
+        host.PressDown(10, 110);
+        host.PointerMove(20, 120);
+        host.RenderFrame(new DisplayListBuilder(), 32);
+        host.PointerMove(50, 20);
+        host.RenderFrame(new DisplayListBuilder(), 48);
+        host.PressUp(50, 20);
+
+        heard.Should().Equal("second took dentist");
     }
 
     /// <summary>Files are taken over the page's own fixed header too, and a listener around the page hears the pointer there,
@@ -256,6 +315,49 @@ public class WhatStandsOverADropZoneTests
         host.PointerMove(200, 20);
 
         heard.Should().Equal(200f, 20f);
+    }
+
+    /// <summary>A target for files at the page's foot takes them over its header at the window's top as well, though a card
+    /// lies under the header there.</summary>
+    [Fact]
+    public void AFixedHeader_TakesFilesForWhatHoldsIt_FarFromItsBox()
+    {
+        var dropped = 0;
+        var held = new Stack { Width = 400, Height = 100 };
+        held.Add(new Box(new BoxStyle { Width = 400, Height = 100, Background = PhotonTheme.Instance.Surface }));
+        held.Add(Header.Fixed());
+        var page = new Stack { Width = 400, Height = 400 };
+        page.Add(new Positioned(new DropTarget(held, _ => dropped++), top: 300, start: 0));
+        page.Add(new Positioned(new Box(new BoxStyle { Width = 400, Height = 100, Background = PhotonTheme.Instance.Surface }), top: 0, start: 0));
+        var host = Settled(page);
+
+        host.DragFilesOver(new Point(200, 20)).Should().BeTrue();
+        host.DragFilesOver(new Point(200, 60)).Should().BeFalse("the card under the header is no part of the target");
+        dropped.Should().Be(0);
+    }
+
+    /// <summary>A listener hears over the header it holds while the header lies on the rest of it, as in a browser: one that
+    /// lets the pointer through, written after it and lying between the two, ends its reach there.</summary>
+    [Theory]
+    [InlineData(false, 1)]
+    [InlineData(true, 0)]
+    public void AListener_HearsOverItsFixedHeader_UntilAnotherLiesBetween(bool between, int times)
+    {
+        var heard = 0;
+        var held = new Stack { Width = 400, Height = 400 };
+        held.Add(new Box(new BoxStyle { Width = 400, Height = 400, Background = PhotonTheme.Instance.Surface }));
+        held.Add(Header.Fixed());
+        var page = new Stack { Width = 400, Height = 400 };
+        page.Add(new Listener(held) { OnPointerHover = _ => heard++ });
+        // What only lays out ends nothing: a browser's pointer goes through it.
+        page.Add(new Column { new Box(new BoxStyle { Width = 400, Height = 400 }) });
+        if (between)
+            page.Add(new Listener(new Box(new BoxStyle { Width = 400, Height = 400 })) { Behavior = HitTestBehavior.Translucent });
+        var host = Settled(page);
+
+        host.PointerMove(200, 20);
+
+        heard.Should().Be(times);
     }
 
     /// <summary>The pointer that carries an item is the carry's: a drawing it passes over hears it before and after, and
@@ -578,6 +680,33 @@ public class WhatStandsOverADropZoneTests
         for (var frame = 2; frame < 12; frame++) host.RenderFrame(new DisplayListBuilder(), frame * 16);
 
         host.ScrollOffsetOf(host.LastFrame!.ScrollRegions[0].Element!).Should().Be(0, "level with its edge is not over it");
+    }
+
+    /// <summary>A holder of 600 in a scroll view 200 high that takes nothing, with an item at its top whose own panel is open
+    /// down to the view's foot: the panel is of the item, so the view is still what the person holds it over.</summary>
+    [Theory]
+    [InlineData(Holder.Zone)]
+    [InlineData(Holder.List)]
+    public void TheItemsOwnPanel_DoesNotStopTheScroll_WhereTheHolderRefuses(Holder holder)
+    {
+        var card = new Anchored(new Box(new BoxStyle { Width = 100, Height = 48, Background = PhotonTheme.Instance.Surface }),
+            new Box(new BoxStyle { Width = 200, Height = 150, Background = PhotonTheme.Instance.Surface }),
+            AnchorPlacement.BottomStart, gap: 0, open: true);
+        var held = new Stack { Width = 200, Height = 600 };
+        held.Add(new Positioned(holder == Holder.Zone ? new DragItem(card, "dentist") : new SortableItem(card, "dentist"), top: 0, start: 0));
+        VisualNode list = holder == Holder.Zone
+            ? new DropZone(held, "own", _ => { }) { Accepts = _ => false }
+            : new Sortable(held, "own", _ => { }) { Accepts = _ => false };
+        var page = new Stack { Width = 400, Height = 400 };
+        page.Add(new Positioned(new Box(new BoxStyle { Width = 200, Height = 200 }, new ScrollView(list)), top: 0, start: 0));
+        var host = Settled(page);
+
+        host.PressDown(10, 10);
+        host.PointerMove(20, 20);
+        host.PointerMove(60, 190);
+        for (var frame = 2; frame < 12; frame++) host.RenderFrame(new DisplayListBuilder(), frame * 16);
+
+        host.ScrollOffsetOf(host.LastFrame!.ScrollRegions[0].Element!).Should().BeGreaterThan(0);
     }
 
     /// <summary>A holder of 600 in a scroll view 200 high, with the item at its top, over a bar the page draws under the

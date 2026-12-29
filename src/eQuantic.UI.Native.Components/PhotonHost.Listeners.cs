@@ -166,36 +166,74 @@ public sealed partial class PhotonHost
 
     /// <summary>The listeners and the gesture detectors of <paramref name="targets"/> that hear a pointer at
     /// <paramref name="point"/>, as indices, the latest painted first: one hit test for both, as Flutter's is one
-    /// for every render object, so an opaque detector hides a listener behind it and the other way round. What takes a
-    /// carried item or files is found by it too (#2834). Each stands where it is drawn: one a transform turned is asked in
-    /// its own space, so the empty corners of the box around it hide nothing (<see cref="Covers"/>). A carry goes
-    /// <paramref name="through"/> all its item holds, a panel or a header painted elsewhere included, and through the scrim
-    /// that hears a press outside an open panel: one that paints is covered by what it paints.</summary>
-    private List<int> HeardAt(IReadOnlyList<PointerTarget> targets, Point point, Element? through = null)
+    /// for every render object, so an opaque detector hides a listener behind it and the other way round. The rule reads what
+    /// lies under the point as the browser's <c>elementsFromPoint</c> does, by its place there: what one is around ends at the
+    /// first entry it does not hold.</summary>
+    private List<int> HeardAt(IReadOnlyList<PointerTarget> targets, Point point)
     {
-        var under = new List<ListenerHits.Under>();
-        var indices = new List<int>();
-        for (var i = 0; i < targets.Count; i++)
+        var at = TargetsAt(targets, point);
+        at.RemoveAll(i => targets[i] is { Solid: false, Behavior: null });
+        var under = new List<ListenerHits.Under>(at.Count);
+        for (var i = 0; i < at.Count; i++)
         {
-            // What an anchored panel stands over hears none of the pointer where the panel is (#2321).
-            if (!Covers(targets, i, targets[i].Visible, point, through: through)
-                || (through is not null && targets[i].Element is { } at && Holds(through, at))) continue;
-            under.Add(new ListenerHits.Under(i, targets[i].End, targets[i].Solid && !(targets[i].Scrim && through is not null),
-                targets[i].Behavior, WrittenAt(targets, i)));
-            indices.Add(i);
+            var end = i + 1;
+            while (targets[at[i]].Behavior is not null && end < at.Count && Contains(targets, at[i], at[end])) end++;
+            under.Add(new ListenerHits.Under(i, end, targets[at[i]].Solid, targets[at[i]].Behavior));
         }
         var heard = ListenerHits.Hear(under);
-        for (var i = 0; i < heard.Count; i++) heard[i] = indices[heard[i]];
+        for (var i = 0; i < heard.Count; i++) heard[i] = at[heard[i]];
         return heard;
     }
 
-    /// <summary>The places the <paramref name="index"/>th entry is written at, where it is painted elsewhere: its own, then
-    /// that of what it is in when that one is painted elsewhere too, as a header a component builds is.</summary>
-    private static List<int>? WrittenAt(IReadOnlyList<PointerTarget> targets, int index)
+    /// <summary>
+    /// The holders of <paramref name="targets"/> a drop at <paramref name="point"/> would reach (#2834), as indices, the first
+    /// asked first (web twin: <c>holderUnder</c> in <c>dom/carry.ts</c>). Going down from the topmost entry, what holds it is
+    /// asked, the innermost first; and once one that draws or answers is met, nothing behind it is asked. So what stands over a
+    /// holder keeps the drop from it, and what the holder holds does not, wherever that is painted: a header fixed to the window
+    /// is its zone's past the zone's own box, and over whatever lies beneath it there. A carry goes
+    /// <paramref name="through"/> all its item holds, a panel or a header painted elsewhere included, and through the scrim
+    /// that hears a press outside an open panel: one that paints is covered by what it paints.
+    /// </summary>
+    private List<int> HoldersAt(IReadOnlyList<PointerTarget> targets, Point point, Element? through = null)
     {
-        List<int>? places = null;
-        for (var at = targets[index].WrittenAt; at is { } place; at = targets[place].WrittenAt) (places ??= []).Add(place);
-        return places;
+        var found = new List<int>();
+        var holders = new List<int>();
+        for (var i = targets.Count - 1; i >= 0; i--) if (targets[i].Holder) holders.Add(i);
+        if (holders.Count == 0) return found;
+        var at = TargetsAt(targets, point, through);
+        for (var i = at.Count - 1; i >= 0; i--)
+        {
+            var front = targets[at[i]];
+            foreach (var holder in holders)
+                if ((holder == at[i] || Contains(targets, holder, at[i])) && !found.Contains(holder)) found.Add(holder);
+            if (front.Behavior == HitTestBehavior.Opaque || (front.Solid && !(front.Scrim && through is not null))) break;
+        }
+        return found;
+    }
+
+    /// <summary>What lies under <paramref name="point"/>, in paint order, as indices into <paramref name="targets"/>. Each
+    /// stands where it is drawn: one a transform turned is asked in its own space, so the empty corners of the box around it
+    /// hide nothing, and what an anchored panel stands over is not there where the panel is (<see cref="Covers"/>, #2321).
+    /// What only lays out is not there either, as it disclaims the pointer in a browser, and what <paramref name="through"/>
+    /// holds is aside.</summary>
+    private List<int> TargetsAt(IReadOnlyList<PointerTarget> targets, Point point, Element? through = null)
+    {
+        var at = new List<int>();
+        for (var i = 0; i < targets.Count; i++)
+            if (targets[i] is not { Solid: false, Holder: false, Behavior: null }
+                && Covers(targets, i, targets[i].Visible, point, through: through)
+                && (through is null || targets[i].Element is not { } element || !Holds(through, element))) at.Add(i);
+        return at;
+    }
+
+    /// <summary>Whether the <paramref name="entry"/>th entry is inside the <paramref name="outer"/>th: painted inside it, or
+    /// written inside it and painted elsewhere, as a header fixed to the window is at the end of its layer
+    /// (<see cref="PointerTargets.KeepPlace"/>), or part of one that is.</summary>
+    private static bool Contains(IReadOnlyList<PointerTarget> targets, int outer, int entry)
+    {
+        for (int? at = entry; at is { } place; at = targets[place].WrittenAt)
+            if (place > outer && place < targets[outer].End) return true;
+        return false;
     }
 
     /// <summary>Tells the followed listeners, each found in the current frame by its position, so a rebuilt

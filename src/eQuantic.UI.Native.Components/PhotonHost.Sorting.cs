@@ -222,9 +222,9 @@ public sealed partial class PhotonHost
             var (index, into) = SpotIn(regions, target, sort, sort.Pointer);
             var before = index > 0 ? _sortIds[index - 1] : null;
             var here = index < _sortIds.Count ? _sortIds[index] : null;
-            if (sort.Asked is not { } asked || !ReferenceEquals(asked.List, at) || asked.Index != index
+            if (sort.Asked is not { } asked || !ReferenceEquals(asked.List, at) || asked.Id != list.Id || asked.Index != index
                 || asked.Into != into || asked.Before != before || asked.At != here || asked.Wants != wants)
-                sort.Asked = (at, index, into, before, here, wants, FirstAccepted(sort, list, index, into, wants));
+                sort.Asked = (at, list.Id, index, into, before, here, wants, FirstAccepted(sort, list, index, into, wants));
             if (sort.Asked.Value.Drop is { } drop) next = (at, list, drop);
         }
         Report(sort, next);
@@ -244,20 +244,16 @@ public sealed partial class PhotonHost
 
     /// <summary>
     /// The list or the zone under the pointer of a carry that takes its item (<see cref="CarryGesture.Takes"/>), as an index
-    /// into <paramref name="regions"/>, or -1: what a press there would reach (#2834), by the rule the listeners are found by
-    /// (<see cref="ListenerHits"/>), the deepest and topmost first. What stands over a holder and draws or answers there
-    /// keeps the drop from it, and what the holder itself holds does not. The carried item is dimmed where it stood and
-    /// stands over nothing, nor is a holder inside it one it may be put in: its subtree takes no part.
+    /// into <paramref name="regions"/>, or -1: what a press there would reach (#2834), the deepest and topmost first
+    /// (<see cref="HoldersAt"/>). The carried item is dimmed where it stood and stands over nothing, nor is a holder inside it
+    /// one it may be put in: its subtree takes no part.
     /// </summary>
     private int HolderUnder(IReadOnlyList<SortRegion> regions, CarryGesture carry)
     {
         if (_lastFrame is not { PointerTargets: { Count: > 0 } targets }) return -1;
-        foreach (var index in HeardAt(targets, carry.Pointer, through: carry.Item))
-        {
-            if (!targets[index].Holder) continue;
+        foreach (var index in HoldersAt(targets, carry.Pointer, through: carry.Item))
             for (var i = regions.Count - 1; i >= 0; i--)
                 if (ReferenceEquals(regions[i].Element, targets[index].Element) && carry.Takes(regions[i])) return i;
-        }
         return -1;
     }
 
@@ -477,13 +473,8 @@ public sealed partial class PhotonHost
     {
         var targets = _lastFrame?.PointerTargets ?? [];
         Element? front = null;
-        for (var i = 0; i < targets.Count; i++)
-        {
-            if (ReferenceEquals(targets[i].Element, carry.Item)) i = targets[i].End - 1;
-            else if (targets[i] is { Solid: true, Scrim: false, Element: { } at } && targets[i].Visible.Contains(carry.Pointer)
-                && !UnderAPanel(targets, i, carry.Pointer))
-                front = at;
-        }
+        foreach (var index in TargetsAt(targets, carry.Pointer, through: carry.Item))
+            if (targets[index] is { Solid: true, Scrim: false, Element: { } at }) front = at;
         return LayerOf(front);
     }
 
@@ -495,7 +486,8 @@ public sealed partial class PhotonHost
         var holders = _lastFrame?.SortRegions ?? [];
         for (var i = holders.Count - 1; i >= 0; i--)
             if (carry.Takes(holders[i]) && !IsUnder(holders[i].Element, carry.Item)
-                && Covers(holders, i, holders[i].Visible, carry.Pointer) && ReferenceEquals(LayerOf(holders[i].Element), layer))
+                && Covers(holders, i, holders[i].Visible, carry.Pointer, through: carry.Item)
+                && ReferenceEquals(LayerOf(holders[i].Element), layer))
                 return holders[i].Element;
         return null;
     }
@@ -511,7 +503,7 @@ public sealed partial class PhotonHost
         for (var i = scrolls.Count - 1; i >= 0; i--)
         {
             var view = scrolls[i].Element;
-            if (scrolls[i].MaxOffset > 0 && Covers(scrolls, i, scrolls[i].Bounds, carry.Pointer)
+            if (scrolls[i].MaxOffset > 0 && Covers(scrolls, i, scrolls[i].Bounds, carry.Pointer, through: carry.Item)
                 && ReferenceEquals(LayerOf(view), layer) && !IsUnder(view, carry.Item) && ScrollsATaker(view))
                 return ViewOf(carry.Source) is { } own && IsUnder(own.Element, view) ? null : scrolls[i];
         }

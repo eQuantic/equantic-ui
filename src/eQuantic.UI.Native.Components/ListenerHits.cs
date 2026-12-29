@@ -28,10 +28,7 @@ internal static class ListenerHits
     /// <param name="End">The place past its subtree: the entries between are inside it.</param>
     /// <param name="Solid">Whether it draws or answers.</param>
     /// <param name="Behavior">Its behaviour when it is a listener, or null.</param>
-    /// <param name="WrittenAt">The places it is written at, where it is painted elsewhere: a header fixed to the window is
-    /// painted at the end of its layer and stands inside what holds it, as its element does on the web.</param>
-    internal readonly record struct Under(int Start, int End, bool Solid, HitTestBehavior? Behavior,
-        IReadOnlyList<int>? WrittenAt = null);
+    internal readonly record struct Under(int Start, int End, bool Solid, HitTestBehavior? Behavior);
 
     /// <summary>The listeners of <paramref name="under"/> (in paint order) that hear, as indices into it, the
     /// latest painted first.</summary>
@@ -48,10 +45,7 @@ internal static class ListenerHits
         return heard;
     }
 
-    private static bool Inside(Under outer, Under entry) =>
-        Within(outer, entry.Start) || (entry.WrittenAt is { } places && places.Any(place => Within(outer, place)));
-
-    private static bool Within(Under outer, int place) => place > outer.Start && place < outer.End;
+    private static bool Inside(Under outer, Under entry) => entry.Start > outer.Start && entry.Start < outer.End;
 
     private static bool ChildHit(IReadOnlyList<Under> under, int listener)
     {
@@ -72,7 +66,7 @@ internal static class ListenerHits
     {
         for (var j = 0; j < under.Count; j++)
         {
-            if (under[j].Start < under[listener].End || Inside(under[listener], under[j])) continue;
+            if (under[j].Start < under[listener].End) continue;
             if (Returns(under, j)) return false;
         }
         return true;

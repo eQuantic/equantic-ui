@@ -480,8 +480,8 @@ public class DropZoneHostTests
     }
 
     /// <summary>One day shown at a time in one zone, whose id is the day's: an app that turns the page under a carried event.
-    /// Its guard takes nothing on the second day.</summary>
-    private sealed class Pager : StatefulComponent
+    /// Its guard takes nothing on the second day. Or one list, in place of the zone.</summary>
+    private sealed class Pager(bool list = false) : StatefulComponent
     {
         private int _day = 1;
 
@@ -492,29 +492,41 @@ public class DropZoneHostTests
         public override VisualNode Build(ComponentContext context)
         {
             var held = new Stack { Width = DayWidth, Height = DayHeight };
-            held.Add(new Positioned(new DragItem(new Box(new BoxStyle { Width = DayWidth, Height = 48 }), "dentist"), top: 48, start: 0));
+            var card = new Box(new BoxStyle { Width = DayWidth, Height = 48 });
+            held.Add(new Positioned(list ? new SortableItem(card, "dentist") : new DragItem(card, "dentist"), top: 48, start: 0));
+            if (list)
+                return new Sortable(held, $"day{_day}", drop => Heard.Add($"dropped {drop.To}"))
+                {
+                    Group = "week", Accepts = drop => Asked(drop.To), OnHovered = drop => Hovered(drop?.To),
+                };
             return new DropZone(held, $"day{_day}", drop => Heard.Add($"dropped {drop.To}"))
             {
                 Group = "week",
                 Step = new Size(0, HalfHour),
-                Accepts = drop =>
-                {
-                    Heard.Add($"asked {drop.To}");
-                    return drop.To != "day2";
-                },
-                OnHovered = drop => Heard.Add(drop is null ? "left" : $"hovered {drop.To}"),
+                Accepts = drop => Asked(drop.To),
+                OnHovered = drop => Hovered(drop?.To),
             };
         }
+
+        private bool Asked(string to)
+        {
+            Heard.Add($"asked {to}");
+            return to != "day2";
+        }
+
+        private void Hovered(string? to) => Heard.Add(to is null ? "left" : $"hovered {to}");
     }
 
-    /// <summary>A zone given another id where it stands is another place, though the item is over the same step of it: its
-    /// guard is asked, and a day that refuses the event is not handed it.</summary>
+    /// <summary>A zone or a list given another id where it stands is another place, though the item is over the same step of
+    /// it: its guard is asked, and a day that refuses the event is not handed it.</summary>
     [Theory]
-    [InlineData(1, new[] { "asked day2", "left" })]
-    [InlineData(2, new[] { "asked day3", "hovered day3", "left", "dropped day3" })]
-    public void AZoneGivenAnotherId_IsAnotherPlace(int turns, string[] expected)
+    [InlineData(false, 1, new[] { "asked day2", "left" })]
+    [InlineData(false, 2, new[] { "asked day3", "hovered day3", "left", "dropped day3" })]
+    [InlineData(true, 1, new[] { "asked day2", "left" })]
+    [InlineData(true, 2, new[] { "asked day3", "hovered day3", "left", "dropped day3" })]
+    public void AHolderGivenAnotherId_IsAnotherPlace(bool list, int turns, string[] expected)
     {
-        var pager = new Pager();
+        var pager = new Pager(list);
         var host = new PhotonHost(pager, PhotonTheme.Instance, TestSettings.Light, 600, 600);
         host.RenderFrame(new DisplayListBuilder(), 0);
         host.PressDown(10, 66);

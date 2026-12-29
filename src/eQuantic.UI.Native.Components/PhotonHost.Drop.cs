@@ -81,12 +81,9 @@ public sealed partial class PhotonHost
     {
         var under = new List<DropRegion>();
         if (_lastFrame is not { DropRegions: { Count: > 0 } regions, PointerTargets: var targets }) return under;
-        foreach (var index in HeardAt(targets, point))
-        {
-            if (!targets[index].Holder) continue;
+        foreach (var index in HoldersAt(targets, point))
             for (var i = 0; i < regions.Count; i++)
                 if (ReferenceEquals(regions[i].Element, targets[index].Element)) under.Insert(0, regions[i]);
-        }
         return under;
     }
 }
