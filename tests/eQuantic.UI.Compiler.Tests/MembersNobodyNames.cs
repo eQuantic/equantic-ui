@@ -144,7 +144,7 @@ internal static class MembersNobodyNames
             new("either of two", "return string.Join(\",\", DateTime.Now.Year > 1 ? new Bag() : new List<int>().Where(n => n > 0));"),
             new("AsEnumerable", "return string.Join(\",\", new Bag().AsEnumerable());"),
             new("AsEnumerable of the interface", "IEnumerable<int> all = new Bag(); return string.Join(\",\", all.AsEnumerable());"),
-            new("what an awaited method of the app's answers", "static async Task<IEnumerable<int>> Of() { await Task.Yield(); return new Bag(); } Func<Task<string>> said = async () => string.Join(\",\", await Of()); return said();"),
+            new("what an awaited method of the app's answers", "static async Task<IEnumerable<int>> Of() { await Task.Yield(); return new Bag(); } Func<Task<string>> said = async () => string.Join(\",\", await Of()); return said();", "the answer comes later, and the conformance suite waits for none"),
             new("the sequence with no type", "IEnumerable all = new Bag(); return all.Cast<object>().Count();"),
             new("OfType over it", "IEnumerable all = new Bag(); return all.OfType<int>().Count();"),
             new("foreach over it", "IEnumerable all = new Bag(); var times = 0; foreach (var one in all) times++; return times;"),
