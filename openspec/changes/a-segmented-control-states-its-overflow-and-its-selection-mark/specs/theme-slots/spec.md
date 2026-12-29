@@ -11,6 +11,25 @@ diffs, and a disabled control SHALL draw each part's disabled look and no opacit
 SHALL read its container, its buttons and its value from `SegmentedTheme.Stepper`. Every member SHALL cross to the
 browser and merge as every slot member does.
 
+What the family's ladder states of a size SHALL reach the control whole. A size's `Container` SHALL be laid over
+`Segment`, except its corners, which SHALL be the track's; its `OutlineWidth` SHALL be the width a segment's outline is
+drawn at; its `Gap` SHALL be the mark's distance to the content where `SelectedMark` states no padding. A `Stepper`
+SHALL lay the size's look over its container, and take the size's type for its value and its icon size for its glyphs.
+A layer nearer to the control SHALL win over a farther one whole: an instance's `Segment` over the theme's size, and the
+instance's own size over that.
+
+#### Scenario: A size that states its padding and its press
+
+- **WHEN** a theme's `SegmentedTheme.Controls.Container.Large` states a padding of 20 by 4, corners of 16 and a press
+  with corners of 12, and the track a padding of 3
+- **THEN** a large control's segments have that padding and that press and corners of 13, its track corners of 16, and a
+  medium one is drawn as before
+
+#### Scenario: An instance beside the theme's size
+
+- **WHEN** the theme's large size states an opacity and an elevation, and an instance's `Segment` states another opacity
+- **THEN** the segment is drawn at the instance's opacity and the theme's elevation
+
 #### Scenario: A thumb over a track
 
 - **WHEN** a theme states `Track` with a fill and a padding of 3, `Segment` with no fill, and `Selected` with a fill

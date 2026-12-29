@@ -1,3 +1,4 @@
+using System;
 using eQuantic.UI.Primitives;
 
 namespace eQuantic.UI.Components;
@@ -23,7 +24,7 @@ internal static class ControlMetrics
         family?.DefaultSize ?? context.Theme.Controls?.DefaultSize ?? floor?.DefaultSize ?? byDefault;
 
     /// <summary>What the Segmented family's two controls read alike: the SDK's recipes with the theme's slot and then the
-    /// instance's style laid over them, the size drawn, its height, and its look (the label's type and the corners).</summary>
+    /// instance's style laid over them, the size drawn, its height, and its look, whose corners are the control's.</summary>
     public static (SegmentedTheme Slot, SizeVariant Size, float Height, PartStyle Look) Segmented(ComponentContext context,
         SizeVariant? size, SegmentedTheme? style)
     {
@@ -36,15 +37,29 @@ internal static class ControlMetrics
     }
 
     /// <summary>
-    /// A segmented control's part among the sizes' looks (#2570, #814): the theme's ladder's beneath it, this family's and
-    /// the instance's over it. Only what a size says of content, its type, role and icon size, is taken: its box is the
-    /// track's.
+    /// A segmented control's part among the sizes' looks (#2570, #814): each layer lays its part and, over it, the look its
+    /// own ladder states for the size, and a nearer layer beats both of a farther one. The theme's ladder is every control's,
+    /// so beneath them it says what it says of content alone, a type and an icon size: its box is a button's. A size's
+    /// corners are the control's own (<see cref="Segmented"/>), which a segment follows inside the track's padding.
     /// </summary>
-    public static PartStyle Sized(ComponentContext context, SizeVariant size, PartStyle? part, SegmentedTheme? style)
+    public static PartStyle Sized(ComponentContext context, SizeVariant size, SegmentedTheme? style,
+        Func<SegmentedTheme, PartStyle?> part)
     {
-        var wide = Laid(context, size, context.Theme.Controls, null);
-        var family = Laid(context, size, style?.Controls, Laid(context, size, context.Theme.Segmented?.Controls, null));
-        return PartStyle.Merge(PartStyle.Merge(Content(wide), part), Content(family)) ?? new PartStyle();
+        var family = context.Theme.Segmented;
+        var own = SegmentedTheme.Default;
+        var look = PartStyle.Merge(Content(Laid(context, size, context.Theme.Controls, null)), part(own));
+        look = SizedOver(context, size, look, ReferenceEquals(family, own) ? null : family, part);
+        return SizedOver(context, size, look, style, part) ?? new PartStyle();
+    }
+
+    /// <summary>One layer over <paramref name="under"/>: its part, then its size's look without the corners.</summary>
+    private static PartStyle? SizedOver(ComponentContext context, SizeVariant size, PartStyle? under, SegmentedTheme? layer,
+        Func<SegmentedTheme, PartStyle?> part)
+    {
+        if (layer is null) return under;
+        var sized = Laid(context, size, layer.Controls, null);
+        return PartStyle.Merge(PartStyle.Merge(under, part(layer)),
+            sized is null ? null : sized with { CornerRadius = null, Shape = null });
     }
 
     private static PartStyle? Content(PartStyle? look) =>

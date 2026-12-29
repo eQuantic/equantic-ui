@@ -21,6 +21,9 @@ namespace eQuantic.UI.Native.Engine.Tests;
 /// <item><b>filled, its optional integers at rest</b>, in the first cell that draws, when the filled form raised one: the
 /// filled form with each integer the control may go without back at its default. A look read only at such a default beside
 /// something to show (a row of two lines, whose subtitle takes one line until told two) is drawn in no other form;</item>
+/// <item><b>filled, one of each</b>, in the first cell that draws, when a collection was filled: the filled form with each
+/// collection cut to its first element and the integers as the plain form has them. An element alone is both the first and
+/// the last, and a look may be stated for it by name (<see cref="SegmentedTheme.Only"/>);</item>
 /// <item><b>a switch thrown</b>, in the first cell that draws, from the plain form and from the filled one: each public settable <c>bool</c>
 /// of the control flipped, and each public settable enum (but its variant and its size, which the cells are) set to each
 /// of its other values, alone, and each builder the control MAY go without given (an optional constructor parameter that
@@ -68,6 +71,8 @@ internal sealed record ControlForm(Control Control, string Name, bool FirstCellO
         if (filled is not null) yield return Make(filled, "filled", false, ControlMatrix.Build);
         if (filled is not null && AtRest(control, filled) is { } rested)
             yield return Make(rested, "filled, its optional integers at rest", true, ControlMatrix.Build);
+        if (filled is not null && OfOne(control, filled) is { } one)
+            yield return Make(one, "filled, one of each", true, ControlMatrix.Build);
         foreach (var form in Switches(control, "plain")) yield return form;
         if (filled is not null)
             foreach (var form in Switches(filled, "filled")) yield return form;
@@ -269,6 +274,24 @@ internal sealed record ControlForm(Control Control, string Name, bool FirstCellO
         return arguments.SequenceEqual(filled.Arguments) || arguments.SequenceEqual(control.Arguments)
             ? null
             : filled with { Arguments = arguments };
+    }
+
+    /// <summary>The filled control with the first element of each collection alone, and its integers the plain form's; null when
+    /// it holds no collection of more than one.</summary>
+    private static Control? OfOne(Control control, Control filled)
+    {
+        var arguments = (object?[])filled.Arguments.Clone();
+        var cut = false;
+        foreach (var parameter in control.Constructor!.GetParameters())
+        {
+            if (parameter.ParameterType == typeof(int)) arguments[parameter.Position] = control.Arguments[parameter.Position];
+            if (Element(parameter.ParameterType) is not { } element || arguments[parameter.Position] is not Array { Length: > 1 } items) continue;
+            var first = Array.CreateInstance(element, 1);
+            Array.Copy(items, first, 1);
+            arguments[parameter.Position] = first;
+            cut = true;
+        }
+        return cut ? filled with { Arguments = arguments } : null;
     }
 
     /// <summary>A delegate of this type that answers a node, a word, for each call; null for a type that answers anything else.</summary>

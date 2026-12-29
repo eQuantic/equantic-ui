@@ -292,6 +292,99 @@ public class ASegmentedControlOnPhotonTests
         Style(Draw(new SegmentedControl(Ranges, 0, _ => { }), theme).Track).Background.Should().NotBe((Brush)fill);
     }
 
+    /// <summary>A slot whose large size states a look of its own, and nothing about the others.</summary>
+    private static SegmentedTheme Large(PartStyle look, PartStyle? segment = null) => new()
+    {
+        Segment = segment,
+        Controls = new ControlsTheme { Container = new SizeStyles { Large = look } },
+    };
+
+    [Fact]
+    public void WhatASizeStates_ReachesTheSegments_AndItsCornersTheTrack()
+    {
+        var theme = Styled(Large(new PartStyle
+        {
+            Padding = EdgeInsets.Symmetric(20, 4),
+            Background = ColorRole.SurfaceSubtle,
+            Opacity = 0.9f,
+            CornerRadius = new CornerRadii(16),
+            Pressed = new PartDiff { CornerRadius = new CornerRadii(12) },
+        }));
+        Drawn Of(SizeVariant size) => Draw(new SegmentedControl(Ranges, 1, _ => { }, size: size), theme);
+
+        var large = Of(SizeVariant.Large);
+        var segment = Style(large.Segments[0]);
+        segment.Padding.Should().Be(EdgeInsets.Symmetric(20, 4));
+        segment.Background.Should().Be((Brush)Photon.SurfaceSubtle);
+        segment.Opacity.Should().Be(0.9f);
+        segment.Pressed!.CornerRadius.Should().Be(new CornerRadii(12));
+        Style(large.Track).CornerRadius.Should().Be(new CornerRadii(16));
+        segment.CornerRadius.Should().Be(new CornerRadii(13), "a segment follows the track's corners inside its lip of 3");
+
+        var medium = Of(SizeVariant.Medium);
+        Style(medium.Segments[0]).Background.Should().BeNull("the look is the large size's");
+        Style(medium.Track).CornerRadius.Should().NotBe(new CornerRadii(16));
+    }
+
+    [Fact]
+    public void ANearerSegmentBeatsTheThemesSize_AndTheNearerSizeBeatsIt()
+    {
+        var theme = Styled(Large(new PartStyle { Opacity = 0.9f, Elevation = 2 }, segment: new PartStyle { Opacity = 0.8f }));
+        BoxStyle Of(SegmentedTheme? style) =>
+            Style(Draw(new SegmentedControl(Ranges, 1, _ => { }, style, size: SizeVariant.Large), theme).Segments[0]);
+
+        Of(null).Opacity.Should().Be(0.9f, "a size refines the segment of its own layer");
+        Of(new SegmentedTheme { Segment = new PartStyle { Opacity = 0.5f } }).Opacity.Should().Be(0.5f);
+        Of(new SegmentedTheme { Segment = new PartStyle { Opacity = 0.5f } }).Elevation.Should().Be(2, "what it leaves unsaid stays");
+        Of(Large(new PartStyle { Opacity = 0.4f }, segment: new PartStyle { Opacity = 0.5f })).Opacity.Should().Be(0.4f);
+    }
+
+    [Fact]
+    public void ASizesOutlineAndGap_AreTheSegmentsOutlines_AndTheMarksDistance()
+    {
+        var theme = Styled(new SegmentedTheme
+        {
+            Segment = new PartStyle { Border = new ThemeBorder(1, ColorRole.BorderStrong) },
+            SelectedGlyph = Icons.Check,
+            Controls = new ControlsTheme
+            {
+                OutlineWidth = new SizeLadder { Large = 2 },
+                Gap = new SizeLadder { Large = 11 },
+            },
+        });
+        Drawn Of(SizeVariant size) => Draw(new SegmentedControl(Ranges, 1, _ => { }, size: size), theme);
+        static float Mark(Drawn drawn) => drawn.All.Single(node => node.Source is Icon && node.Parent!.Bounds.Width > 0).Parent!.Bounds.Width;
+
+        Style(Of(SizeVariant.Large).Segments[0]).Border.Top.Width.Should().Be(2);
+        Style(Of(SizeVariant.Medium).Segments[0]).Border.Top.Width.Should().Be(1);
+        Mark(Of(SizeVariant.Large)).Should().Be(IconSize.Dense + 11);
+        Mark(Of(SizeVariant.Medium)).Should().Be(IconSize.Dense + Sizing.Gap(SizeVariant.Medium), "the ladder's, where none is stated");
+    }
+
+    [Fact]
+    public void AStepperOfASize_TakesItsLookOnTheFrame_ItsTypeOnTheValue_AndItsIconSizeOnTheGlyphs()
+    {
+        var theme = Styled(new SegmentedTheme
+        {
+            Controls = new ControlsTheme
+            {
+                Container = new SizeStyles { Large = new PartStyle { Elevation = 2, Role = TypeRole.Title, IconSize = 28 } },
+                OutlineWidth = new SizeLadder { Large = 3 },
+            },
+        });
+        Drawn Of(SizeVariant size) => Draw(new Stepper(2, size: size), theme);
+
+        var large = Of(SizeVariant.Large);
+        Style(large.Track).Elevation.Should().Be(2);
+        Style(large.Track).Border.Top.Width.Should().Be(3);
+        ((Text)large.Labels[0].Source).StyleOverride.Should().Be(Photon.Type(TypeRole.Title));
+        large.All.Where(node => node.Source is Icon).Select(node => node.Bounds.Width).Should().Equal(28, 28);
+
+        var medium = Of(SizeVariant.Medium);
+        Style(medium.Track).Elevation.Should().Be(0);
+        medium.All.Where(node => node.Source is Icon).Select(node => node.Bounds.Width).Should().Equal(IconSize.Dense, IconSize.Dense);
+    }
+
     /// <summary>What the forward and back arrows choose on a wrapped control whose <paramref name="selected"/> segment is
     /// chosen: the control is one stop, which Tab reaches.</summary>
     private static List<int> Arrow(int selected, string key)

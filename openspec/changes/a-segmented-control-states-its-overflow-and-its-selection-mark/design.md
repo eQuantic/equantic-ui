@@ -109,7 +109,11 @@ public sealed record SegmentedTheme
 ```
 
 The order a segment's look is laid in: `Segment`, the size's look (#2570), its place (`First`, `Last` or `Only`),
-then `Selected`. So a language whose selected segment is fully round whatever its place (Material's connected group)
+then `Selected`. `Segment` and the size are laid layer by layer, the SDK's recipes, the theme's slot and the instance's
+style, so an instance's segment is not undone by the theme's size. A size's corners are the track's, and a segment that
+states none follows them inside the track's padding: a language with no track (a padding of 0) states its inner corners
+per size there. The theme's own ladder is a button's, and gives a segment its type and icon size alone.
+ So a language whose selected segment is fully round whatever its place (Material's connected group)
 states the corners in `Selected`, and they win. Disabled is each part's `Disabled`, laid by the component when the
 control is disabled: no opacity over the whole track.
 

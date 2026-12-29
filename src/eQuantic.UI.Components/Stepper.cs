@@ -67,11 +67,13 @@ public sealed class Stepper : StatelessComponent
         var (slot, size, height, look) = ControlMetrics.Segmented(context, Size, Style);
         var parts = slot.Stepper ?? new StepperParts();
         var button = parts.Button ?? new PartStyle();
+        // The glyphs and the value take what the size says of content, and the frame its box.
+        var glyph = ControlMetrics.Sized(context, size, Style, static layer => layer.Stepper?.Button).IconSize ?? IconSize.Dense;
         var canDecrement = !Disabled && Value - Step >= Min;
         var canIncrement = !Disabled && Value + Step <= Max;
 
         var row = new Row(gap: 0) { Height = SizeValue.Fill, Cross = CrossAlign.Center };
-        row.Add(Arm(theme, button, Icons.Minus, height, canDecrement,
+        row.Add(Arm(theme, button, Icons.Minus, glyph, height, canDecrement,
             () => OnChanged?.Invoke(Value - Step), Action("Decrease")));
 
         // The value HUGS between the arms with a floor, rather than flexing: a Flexible here makes
@@ -89,14 +91,17 @@ public sealed class Stepper : StatelessComponent
         {
             Align = TextAlignment.Center,
             Tabular = true,
-            StyleOverride = ControlMetrics.LabelType(context, ControlMetrics.Sized(context, size, value, Style), size),
+            StyleOverride = ControlMetrics.LabelType(context,
+                ControlMetrics.Sized(context, size, Style, static layer => layer.Stepper?.Value), size),
         });
         row.Add(new Box(recolours ? drawn : drawn with { Foreground = null, Content = null }, reading));
 
-        row.Add(Arm(theme, button, Icons.Plus, height, canIncrement,
+        row.Add(Arm(theme, button, Icons.Plus, glyph, height, canIncrement,
             () => OnChanged?.Invoke(Value + Step), Action("Increase")));
 
-        var frame = (parts.Container ?? new PartStyle()).ApplyTo(new BoxStyle
+        var container = ControlMetrics.Sized(context, size, Style, static layer => layer.Stepper?.Container);
+        if (slot.Controls?.OutlineWidth?.Of(size) is { } wide) container = container.WithOutlineWidth(wide);
+        var frame = container.ApplyTo(new BoxStyle
         {
             Width = SizeValue.Hug,
             Height = height,
@@ -106,7 +111,7 @@ public sealed class Stepper : StatelessComponent
     }
 
     /// <summary>One end of the control: a square press target the full height of the frame.</summary>
-    private static VisualNode Arm(IAppTheme theme, PartStyle look, Icons glyph, float height, bool enabled,
+    private static VisualNode Arm(IAppTheme theme, PartStyle look, Icons icon, float glyph, float height, bool enabled,
         Action onPressed, string label)
     {
         var drawn = look.ApplyTo(new BoxStyle { Width = height, Height = SizeValue.Fill }, theme, disabled: !enabled);
@@ -118,7 +123,7 @@ public sealed class Stepper : StatelessComponent
             Main = MainAlign.Center,
             Cross = CrossAlign.Center,
         };
-        centered.Add(new Icon(glyph, drawn.Content?.IconSize ?? IconSize.Dense, recolours ? null : drawn.Foreground));
+        centered.Add(new Icon(icon, glyph, recolours ? null : drawn.Foreground));
 
         var box = new Box(recolours ? drawn : drawn with { Foreground = null, Content = null }, centered);
 

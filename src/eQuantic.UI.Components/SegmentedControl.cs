@@ -87,11 +87,14 @@ public sealed class SegmentedControl : StatelessComponent
             Wrap = overflow == SegmentedOverflow.Wrap,
             RunGap = slot.RunGap,
         };
+        var resting = ControlMetrics.Sized(context, size, Style, static layer => layer.Segment);
+        var outline = slot.Controls?.OutlineWidth?.Of(size);
         for (var i = 0; i < Segments.Count; i++)
         {
             var index = i;
             var selected = index == SelectedIndex;
-            var part = SegmentLook(context, slot, size, index, selected);
+            var part = SegmentLook(resting, slot, index, selected);
+            if (outline is { } wide) part = part.WithOutlineWidth(wide);
             var segment = part.ApplyTo(new BoxStyle
             {
                 Width = Stretch ? SizeValue.Fill : SizeValue.Hug,
@@ -106,7 +109,8 @@ public sealed class SegmentedControl : StatelessComponent
                 CornerRadius = track.CornerRadius.Deflate(track.Padding.Start),
             }, theme, disabled: Disabled);
 
-            var mark = slot.SelectedGlyph is { } glyph ? Mark(theme, slot.SelectedMark, glyph, selected) : null;
+            var mark = slot.SelectedGlyph is { } glyph ? Mark(theme, slot.SelectedMark, glyph, selected,
+                ControlMetrics.Gap(context, size, slot.Controls)) : null;
             var content = Content(context, segment, part, size, index, overflow, inner - segment.Padding.Vertical, mark);
 
             var press = new Pressable(new Box(segment, content), Disabled || selected ? null : () => OnChanged?.Invoke(index),
@@ -132,17 +136,17 @@ public sealed class SegmentedControl : StatelessComponent
             role: AdjustableRole.Radiogroup);
     }
 
-    /// <summary>A segment's look, in the slot's order: <see cref="SegmentedTheme.Segment"/> among the sizes' types, its
-    /// place, then <see cref="SegmentedTheme.Selected"/>.</summary>
-    private PartStyle SegmentLook(ComponentContext context, SegmentedTheme slot, SizeVariant size, int index, bool selected)
+    /// <summary>A segment's look, in the slot's order: <see cref="SegmentedTheme.Segment"/> and the look of its size
+    /// (<paramref name="resting"/>), its place, then <see cref="SegmentedTheme.Selected"/>.</summary>
+    private PartStyle SegmentLook(PartStyle resting, SegmentedTheme slot, int index, bool selected)
     {
         var place = Segments.Count == 1 ? slot.Only
             : index == 0 ? slot.First
             : index == Segments.Count - 1 ? slot.Last
             : null;
-        var part = PartStyle.Merge(ControlMetrics.Sized(context, size, slot.Segment, Style), place);
+        var part = PartStyle.Merge(resting, place);
         if (selected) part = PartStyle.Merge(part, slot.Selected);
-        return part ?? new PartStyle();
+        return part!;
     }
 
     /// <summary>The developer's content, when they drew it; the segment's text otherwise, in the ink and the type the
@@ -182,14 +186,14 @@ public sealed class SegmentedControl : StatelessComponent
 
     /// <summary>The mark before a segment's content: a box every segment holds, nothing wide until its segment is the
     /// selected one, so the content is centred alone or with its mark and the width glides where the look says.</summary>
-    private static VisualNode Mark(IAppTheme theme, PartStyle? look, IconGlyph glyph, bool selected)
+    private static VisualNode Mark(IAppTheme theme, PartStyle? look, IconGlyph glyph, bool selected, float gap)
     {
         var applied = (look ?? new PartStyle()).ApplyTo(new BoxStyle(), theme);
         var size = applied.Content?.IconSize ?? IconSize.Dense;
         return new Box(new BoxStyle
         {
-            // The glyph and its gap to the content, the gap as the look's end padding.
-            Width = selected ? size + applied.Padding.End : 0,
+            // The glyph and its gap to the content: the look's end padding, else the size's gap between a glyph and a label.
+            Width = selected ? size + (look?.Padding?.End ?? gap) : 0,
             Height = size,
             Clip = true,
             Transition = applied.Transition,

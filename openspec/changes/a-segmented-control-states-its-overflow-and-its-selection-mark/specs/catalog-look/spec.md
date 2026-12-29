@@ -5,7 +5,8 @@
 The census's baseline for the inputs and the pickers SHALL hold no line for `SegmentedControl` or `Stepper`, or for a
 member of `SegmentedTheme`, other than a kept entry with its reason. The census SHALL draw a segmented control with
 one segment, with three, with each of them selected, disabled, and under each `Overflow`, so a look by place that no
-cell draws is not what keeps a line out.
+cell draws is not what keeps a line out. For every control the census fills a collection of, it SHALL draw a form with
+one element in each, which is both the first and the last.
 
 #### Scenario: A control that writes a colour
 

@@ -19,7 +19,14 @@ namespace eQuantic.UI.Primitives;
 /// </summary>
 public sealed record SegmentedTheme
 {
-    /// <summary>A ladder for segmented controls alone, ahead of the theme's.</summary>
+    /// <summary>
+    /// A ladder for segmented controls alone, ahead of the theme's. A size's <see cref="ControlsTheme.Container"/> is laid
+    /// over <see cref="Segment"/>, except its corners, which are the track's; <see cref="ControlsTheme.OutlineWidth"/> is the
+    /// width of a segment's outline, and <see cref="ControlsTheme.Gap"/> the mark's distance to the content where
+    /// <see cref="SelectedMark"/> states no padding. A stepper lays the size's look over its container, and takes its type
+    /// for the value and its icon size for the glyphs. The theme's own ladder is every control's, so it says a segment's type
+    /// and icon size alone.
+    /// </summary>
     public ControlsTheme? Controls { get; init; }
 
     /// <summary>What the control does with a label that does not fit (<see cref="SegmentedOverflow.Truncate"/>).
@@ -54,7 +61,7 @@ public sealed record SegmentedTheme
     public IconGlyph? SelectedGlyph { get; init; }
 
     /// <summary>The mark's look: its <see cref="PartStyle.IconSize"/>, its ink, and, as the end of its padding, its
-    /// distance to the content.</summary>
+    /// distance to the content, the size's <see cref="ControlsTheme.Gap"/> where it states none.</summary>
     public PartStyle? SelectedMark { get; init; }
 
     /// <summary>The stepper's parts.</summary>
