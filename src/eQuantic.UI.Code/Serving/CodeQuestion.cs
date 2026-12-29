@@ -7,7 +7,7 @@ namespace eQuantic.UI.Code;
 /// <param name="Path">Which of its files, or nothing.</param>
 /// <param name="Editor">The editor that asks, by an id of its own.</param>
 /// <param name="Ask">What it asks.</param>
-internal sealed record CodeQuestion(string Served, string Path, string Editor, CodeAsk Ask)
+internal sealed record CodeQuestion(string Served, string Path, Guid Editor, CodeAsk Ask)
 {
     /// <summary>Whether the editor does not know yet what the object answers, and is told with this one.</summary>
     public bool Introduce { get; init; }

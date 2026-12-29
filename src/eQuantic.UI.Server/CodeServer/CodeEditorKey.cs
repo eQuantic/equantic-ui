@@ -8,4 +8,4 @@ namespace eQuantic.UI.Server;
 /// <param name="Name">The name it opened.</param>
 /// <param name="Path">Which of the name's files.</param>
 /// <param name="Id">The page's own id for it.</param>
-internal readonly record struct CodeEditorKey(string? Person, string Name, string Path, string Id);
+internal readonly record struct CodeEditorKey(string? Person, string Name, string Path, Guid Id);

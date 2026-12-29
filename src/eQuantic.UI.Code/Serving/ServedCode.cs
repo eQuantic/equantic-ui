@@ -18,8 +18,9 @@ internal sealed class ServedCode : IServedCode
     private readonly string _served;
     private readonly string _path;
     private readonly ICodeServerLine _line;
-    private readonly string _editor = Guid.NewGuid().ToString("N");
-    private readonly Lock _gate = new();
+    private readonly Guid _editor = Guid.NewGuid();
+    /// <summary>An <c>object</c> and no <c>Lock</c>: the browser has a type of that name, and the twin would be annotated with it.</summary>
+    private readonly object _gate = new();
     /// <summary>The texts asked about, the newest last.</summary>
     private readonly List<ServedText> _texts = [];
     private readonly List<ServedList> _lists = [];

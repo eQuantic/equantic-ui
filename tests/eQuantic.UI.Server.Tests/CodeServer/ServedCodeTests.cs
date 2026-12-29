@@ -250,7 +250,7 @@ public class ServedCodeTests
         await code.CompleteAsync(document.Replace(new CodeRange(caret), "S", out caret), caret, Typing, default);
 
         line.Sent.Skip(asked).Select(sent => (sent.Question.Text!.Since, sent.Question.Text.Change!.Lines.Count)).Should()
-            .HaveCount(2 * ServedCode.Kept + 1).And.OnlyContain(told => told == (1, 1), "none is told whole, however many went unanswered");
+            .Equal(Enumerable.Repeat((1, 1), 2 * ServedCode.Kept + 1), "none is told whole, however many went unanswered");
     }
 
     [Fact]

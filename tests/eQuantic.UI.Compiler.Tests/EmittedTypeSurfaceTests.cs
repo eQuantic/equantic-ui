@@ -99,6 +99,40 @@ public class EmittedTypeSurfaceTests
             .And.MatchRegex(@"import (type )?\{[^}]*\$ProbeErrorValue[^}]*\} from ""@equantic/runtime""");
     }
 
+    /// <summary>
+    /// A record's member reads the same rule a class's does (#2937): a list of an enum was declared with the enum's C# name, which no
+    /// module exports, and a list of an interface with the interface's.
+    /// </summary>
+    [Fact]
+    public void AListInARecord_HoldsWhatItsItemsCrossAs()
+    {
+        var results = ProjectProbe.Compile("""
+            using System;
+            using System.Collections.Generic;
+
+            namespace eQuantic.UI.Sheet;
+
+            public enum ProbeAsk { Hover, List }
+
+            [Flags]
+            public enum ProbeRights { None = 0, Read = 1, Write = 2 }
+
+            public interface IProbe { }
+
+            public sealed record Serves(IReadOnlyList<ProbeAsk> Asks, ProbeAsk[] Known, IReadOnlyDictionary<string, ProbeAsk> ByName,
+                List<ProbeRights> Rights, IReadOnlyList<IProbe> Probes, IReadOnlyList<Func<int, string>> Names);
+            """);
+
+        var serves = results.Single(result => result.ComponentName == "Serves").TypeScript;
+        serves.Should().Contain("declare asks: $ProbeAskValue[];")
+            .And.Contain("declare known: $ProbeAskValue[];")
+            .And.Contain("declare rights: number[];")
+            .And.Contain("declare probes: any[];")
+            .And.Contain("declare names: ((value: number) => string)[];")
+            .And.NotMatchRegex(@"declare byName: [^;]*\bProbeAsk\b")
+            .And.MatchRegex(@"import (type )?\{[^}]*\$ProbeAskValue[^}]*\} from ""@equantic/runtime""");
+    }
+
     [Fact]
     public void AnArrayOfAFlagsEnum_StaysANumberArray()
     {

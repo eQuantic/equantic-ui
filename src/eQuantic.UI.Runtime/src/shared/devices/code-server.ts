@@ -6,7 +6,7 @@
 
 import { addressInCulture } from '../../utils/culture';
 import type { CancellationToken } from '../../utils/cancellation';
-import { hydrate } from '../../utils/hydrate';
+import { hydrate, type HydratableConstructor } from '../../utils/hydrate';
 import type { CodeQuestion } from '../components/CodeQuestion';
 import { CodeReply } from '../components/CodeReply';
 import { ServedCode } from '../components/ServedCode';
@@ -27,7 +27,7 @@ export class WebCodeServer {
         body: JSON.stringify(question),
         signal: controller.signal,
       });
-      if (response.ok) return hydrate(await response.json(), CodeReply) as CodeReply;
+      if (response.ok) return hydrate(await response.json(), CodeReply as unknown as HydratableConstructor) as CodeReply;
       const reply = CodeReply.ofStatus(response.status);
       if (reply === null) throw new Error(`The code server answered HTTP ${response.status}.`);
       return reply;

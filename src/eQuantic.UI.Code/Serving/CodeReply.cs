@@ -32,10 +32,11 @@ internal sealed record CodeReply(CodeReplyKind Kind = CodeReplyKind.Answered)
     /// <summary>What of the text folds.</summary>
     public IReadOnlyList<CodeFold>? Folds { get; init; }
 
-    /// <summary>The answer a server gives with a status alone, or null when the status is a failure of its own.</summary>
+    /// <summary>The answer a server gives with a status alone, or null when the status is a failure of its own. An app that serves no
+    /// code has no such endpoint, and says 405 to a question, since its pages take a GET at every address.</summary>
     internal static CodeReply? OfStatus(int status) => status switch
     {
-        401 or 403 or 404 => new CodeReply(CodeReplyKind.Refused),
+        401 or 403 or 404 or 405 => new CodeReply(CodeReplyKind.Refused),
         413 => new CodeReply(CodeReplyKind.TooLong),
         429 or 503 => new CodeReply(CodeReplyKind.Busy),
         _ => null,

@@ -13,9 +13,9 @@ namespace eQuantic.UI.Server.Tests.CodeServer;
 /// <summary>Who may ask the code server, and what an editor may cost it (#2937).</summary>
 public class CodeServerTests
 {
-    private const string Editor = "0123456789abcdef0123456789abcdef";
+    private static readonly Guid Editor = new("01234567-89ab-cdef-0123-456789abcdef");
 
-    private static CodeQuestion Hovering(string text, string editor = Editor, string name = "pad") => new(name, "", editor, CodeAsk.Hover)
+    private static CodeQuestion Hovering(string text, Guid? editor = null, string name = "pad") => new(name, "", editor ?? Editor, CodeAsk.Hover)
     {
         Text = new CodeTextAsked(1, 0, CodeLinesChange.Between(CodeDocument.Empty, CodeDocument.FromText(text)),
             CodeDocument.FromText(text).LineCount, CodeDocument.FromText(text).Length),
@@ -40,6 +40,8 @@ public class CodeServerTests
 
         without.Routes.Should().NotContain(CodeServerEndpoint.Path);
         with.Routes.Should().ContainSingle(route => route == CodeServerEndpoint.Path);
+        var (status, _) = await AskAsync(without, Hovering("a"));
+        CodeReply.OfStatus((int)status)!.Kind.Should().Be(CodeReplyKind.Refused, "a page is told once, and asks no more");
     }
 
     [Fact]
@@ -99,7 +101,8 @@ public class CodeServerTests
     [InlineData("""{"served":""", "application/json", HttpStatusCode.BadRequest)]
     [InlineData("null", "application/json", HttpStatusCode.BadRequest)]
     [InlineData("""{"served":"pad","path":"","editor":"short","ask":"hover"}""", "application/json", HttpStatusCode.BadRequest)]
-    [InlineData("""{"served":"pad","editor":"0123456789abcdef0123456789abcdef","ask":"hover"}""", "application/json", HttpStatusCode.BadRequest)]
+    [InlineData("""{"served":"pad","path":"","ask":"hover"}""", "application/json", HttpStatusCode.BadRequest)]
+    [InlineData("""{"served":"pad","editor":"01234567-89ab-cdef-0123-456789abcdef","ask":"hover"}""", "application/json", HttpStatusCode.BadRequest)]
     public async Task WhatIsNoQuestion_IsRefused(string body, string type, HttpStatusCode expected)
     {
         await using var app = await CodeServerApp.ServingAsync(_ => new HoveringProvider());
@@ -166,7 +169,7 @@ public class CodeServerTests
             made.Add(provider);
             return provider;
         }, time, ("MaxEditors", "2"));
-        CodeQuestion Of(int editor) => new("pad", "", $"{editor:x32}", CodeAsk.Opening);
+        CodeQuestion Of(int editor) => new("pad", "", new Guid(editor, 0, 1, new byte[8]), CodeAsk.Opening);
 
         await AskAsync(app, Of(1));
         time.Advance(TimeSpan.FromSeconds(1));
@@ -203,8 +206,8 @@ public class CodeServerTests
             made.Add(provider);
             return provider;
         }, time, ("IdleTimeout", "00:05:00"), ("QuestionTimeout", "01:00:00"));
-        await AskAsync(app, new CodeQuestion("pad", "", new string('a', 32), CodeAsk.Opening));
-        var working = AskAsync(app, new CodeQuestion("pad", "", new string('b', 32), CodeAsk.Completion));
+        await AskAsync(app, new CodeQuestion("pad", "", new Guid("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"), CodeAsk.Opening));
+        var working = AskAsync(app, new CodeQuestion("pad", "", new Guid("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"), CodeAsk.Completion));
         await asked.Task.WaitAsync(TimeSpan.FromMinutes(1));
 
         time.Advance(TimeSpan.FromMinutes(4));
@@ -268,7 +271,7 @@ public class CodeServerTests
             },
         }, null, ("MaxConcurrentQuestions", "1"), ("MaxEditors", "2"));
         Task<(HttpStatusCode Status, CodeReply? Reply)> Ask(int n) =>
-            AskAsync(app, new CodeQuestion("pad", $"{n}", $"{n:x32}", CodeAsk.Completion));
+            AskAsync(app, new CodeQuestion("pad", $"{n}", new Guid(n, 0, 1, new byte[8]), CodeAsk.Completion));
 
         var first = Ask(0);
         (await asked.WaitAsync(TimeSpan.FromMinutes(1))).Should().BeTrue();

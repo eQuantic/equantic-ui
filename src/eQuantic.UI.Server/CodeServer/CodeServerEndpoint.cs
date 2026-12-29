@@ -196,8 +196,8 @@ internal sealed class CodeServerEndpoint : IAsyncDisposable
         {
             var question = await JsonSerializer.DeserializeAsync<CodeQuestion>(new BoundedReadStream(http.Request.Body, most),
                 Json.EqJson.Options, http.RequestAborted);
-            if (question is { Served: { Length: > 0 and <= CodeServerBuilder.LongestName }, Path: { Length: <= LongestPath }, Editor: { Length: 32 } id }
-                && id.All(char.IsAsciiHexDigitLower) && (question.Text is null || question.Text is { Revision: > 0, Since: >= 0, Lines: > 0, Length: >= 0 }))
+            if (question is { Served: { Length: > 0 and <= CodeServerBuilder.LongestName }, Path: { Length: <= LongestPath } }
+                && question.Editor != Guid.Empty && (question.Text is null || question.Text is { Revision: > 0, Since: >= 0, Lines: > 0, Length: >= 0 }))
                 return question;
             http.Response.StatusCode = StatusCodes.Status400BadRequest;
         }
