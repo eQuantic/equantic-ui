@@ -1,13 +1,12 @@
 {
-  "deltaBytes": 1124,
+  "deltaBytes": 1163,
   "routes": {
-    "/": 1262,
-    "/azulejo": 1236,
-    "/board": 1262,
-    "/charts": 1262,
-    "/files": 1262,
-    "/layout": 1262,
-    "/week": 1262
+    "/": 1301,
+    "/board": 1301,
+    "/charts": 1301,
+    "/files": 1301,
+    "/layout": 1301,
+    "/week": 1301
   },
   "bought": "The gallery page\u0027s entry in the navigation, and the small modules a page\u0027s graph names since the Hero (#1561)"
 }
