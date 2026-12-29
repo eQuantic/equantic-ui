@@ -10,9 +10,9 @@ namespace eQuantic.UI.Conformance.Tests;
 /// WebAssembly does: its LINQ is the one optimized for size, which enumerates the list through its enumerator. The
 /// LINQ optimized for speed, which this suite's .NET runs, reads a <c>List&lt;T&gt;</c> under a <c>Where</c> or a
 /// <c>Select</c> by a span of the length it had for the terminals it overrides (<c>ToList</c>, <c>ToArray</c>,
-/// <c>Count</c>, <c>First</c>, <c>Last</c>, <c>ElementAt</c>, <c>Any()</c>), so it walks on without comparing the
-/// version. That path is an optimization .NET does not promise and has moved between versions; following it would
-/// tie the runtime to .NET's internals. Each row asserts both sides, so it leaves the list the day they agree.
+/// <c>Count</c>, <c>First</c>, <c>Last</c>, <c>ElementAt</c>, <c>Any()</c>), and a list itself for a <c>Contains</c> handed a
+/// comparer (#3282), so it walks on without comparing the version. That path is an optimization .NET does not promise
+/// and has moved between versions; following it would tie the runtime to .NET's internals. Each row asserts both sides, so it leaves the list the day they agree.
 /// </summary>
 public class ListSpanDivergenceConformanceTests
 {
@@ -50,6 +50,7 @@ public class ListSpanDivergenceConformanceTests
     [InlineData("l.Select(x => Grows(x)).Take(3).ToList().Count.ToString()")]
     [InlineData("l.Take(3).Where(x => Adds(x)).ToList().Count.ToString()")]
     [InlineData("l.Skip(0).Select(x => Grows(x)).ToList().Count.ToString()")]
+    [InlineData("l.Contains(3, EqualityComparer<int>.Create((a, b) => Adds(a) && a == b)).ToString()")]
     public void AListChangedUnderASpanPath_IsRefusedInTheBrowser(string query)
     {
         Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");

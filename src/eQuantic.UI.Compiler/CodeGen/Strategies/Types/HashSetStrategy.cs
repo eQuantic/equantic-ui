@@ -103,6 +103,11 @@ public class HashSetStrategy : IExpressionIrStrategy
             case "Add":
                 context.UsedHelpers.Add(Eq.Import);
                 return ParameterTemplate.Call($"{Eq.SetAdd}({{0}}, {{1}})", receiver, invocation, method, context);
+            // A face may hold a sorted set or a set of the app's, which have no `has`: each is asked its own Contains (#3315).
+            case "Contains" when context.SemanticHelper.GetType(member.Expression) is { TypeKind: TypeKind.Interface } face:
+                context.UsedHelpers.Add(Eq.Import);
+                var by = ElementEquality.Of(face.GetEnumerableElementType(), invocation, context) is { } equality ? $", {equality}" : "";
+                return ParameterTemplate.Call($"{Eq.Contains}({{0}}, {{1}}{by})", receiver, invocation, method, context);
             case "Contains":
                 return ParameterTemplate.Call("{0}.has({1})", receiver, invocation, method, context);
             case "Remove":
