@@ -227,14 +227,14 @@ internal static class HostOnlySymbolExtensions
     {
         if (symbol.IsStatic || symbol.ExtensionBlockHome() is not null || !declaring.IsKeptOut()) return false;
         var isOverOneThatStays = false;
-        if (through is INamedTypeSymbol receiverType && receiverType.Locations.Any(location => location.IsInSource)
-            && !receiverType.IsKeptOut())
+        var receiverType = through.TypesItSays().FirstOrDefault(said => said.Locations.Any(location => location.IsInSource) && !said.IsKeptOut());
+        if (receiverType is not null)
         {
             isOverOneThatStays = declaring.TypeKind == TypeKind.Class && !WireMember.IsWritten(symbol) && TwinBase.RefusalOf(receiverType) is not null;
             if (!isOverOneThatStays) return false;
         }
         if (ReceiverOf(node) is { } receiver && context.RefusedWithin(receiver)) return false;
-        if (isOverOneThatStays) context.RefusedTwins.Add(((INamedTypeSymbol)through!).TwinReference());
+        if (isOverOneThatStays) context.RefusedTwins.Add(receiverType!.TwinReference());
         return Refuse(node, "EQ2010", KeptOutMessage($"{declaring.ToDisplayString()}.{symbol.Name}"), context);
     }
 

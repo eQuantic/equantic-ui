@@ -119,6 +119,65 @@ public class AServerOnlyMemberNobodyNamesTests
         told[1].Should().ContainSingle().Which.Should().Contain("EQ2010").And.Contain("Twice.CompareTo'");
     }
 
+    /// <summary>A type that takes the order of two types is sorted by the one over itself.</summary>
+    [Fact]
+    public void ATypeThatOrdersAnotherToo_IsAskedItsOwn()
+    {
+        var told = Told("public class C(int start) : IComparable<C>, IComparable<int> { public int N = start; public int CompareTo(C? other) => N.CompareTo(other?.N ?? 0); [ServerOnly] int IComparable<int>.CompareTo(int other) => 0; }",
+            [new("Sort", "var all = new List<C> { new C(2), new C(1) }; all.Sort(); return all[0].N;")], inAProject: false);
+
+        told[0].Should().BeEmpty();
+    }
+
+    /// <summary>One expression that runs two of them is one line to correct, and the second is told once the first is.</summary>
+    [Fact]
+    public void AnExpressionThatRunsTwo_IsToldOnce()
+    {
+        var told = Told("public record R(int N) { [ServerOnly] public virtual bool Equals(R? other) => other is not null; public override int GetHashCode() => 1; } "
+            + "public record B(int N) { [ServerOnly] public virtual bool Equals(B? other) => other is not null; public override int GetHashCode() => 1; }",
+            [new("a tuple of two", "return (new R(1), new B(1)) == (new R(11), new B(2));")], inAProject: false);
+
+        told[0].Should().ContainSingle().Which.Should().Contain("EQ2010").And.Contain("R.Equals'");
+    }
+
+    /// <summary>The <c>Equals</c> C# writes for a base calls the one its own base writes, which is told where <c>base.Equals</c> is written. An
+    /// heir of the base is asked nothing there.</summary>
+    [Fact]
+    public void TheEqualityABaseInherits_IsToldWhereItIsCalledOnBase()
+    {
+        const string marked = "[ServerOnly] public virtual bool Equals(Root? other) => other is not null; public override int GetHashCode() => 1;";
+
+        ErrorsOf($"public record Root(int N) {{ {marked} }} public record B(int N) : Root(N); public record J(int N) : B(N) {{ public virtual bool Equals(J? other) => base.Equals(other); public override int GetHashCode() => N; }}",
+            [new("one", "return new J(1).N;")], inAProject: false).Should().ContainSingle().Which.Should().Contain("Held.cs(").And.Contain("Root.Equals'");
+        ErrorsOf($"public record B(int N); public record Root(int N) : B(N) {{ {marked} }} public record J(int N) : B(N) {{ public virtual bool Equals(J? other) => base.Equals(other); public override int GetHashCode() => N; }}",
+            [new("one", "return new J(1).N;")], inAProject: false).Should().BeEmpty();
+    }
+
+    /// <summary>What a Server Action answers is made of what the wire carried, an array whatever sequence it is typed as, so
+    /// no enumerator of the app's walks it.</summary>
+    [Fact]
+    public void TheSequenceAServerActionAnswers_IsNoneOfTheApps()
+    {
+        var page = ("Screens/Home.cs", """
+            using System; using System.Collections; using System.Collections.Generic; using System.Threading.Tasks; using eQuantic.UI.Primitives; using static eQuantic.UI.Components.UI;
+            namespace App.Screens;
+            public class Bag : IEnumerable<int> { [ServerOnly] public IEnumerator<int> GetEnumerator() { yield return 1; } IEnumerator IEnumerable.GetEnumerator() => GetEnumerator(); }
+            [Page("/")]
+            public sealed class Home : StatefulComponent
+            {
+                private List<int> _all = [];
+                private string _said = "";
+                public int Bags => new List<Bag> { new() }.Count;
+                [ServerAction] public Task<IEnumerable<int>> Load() => Task.FromResult<IEnumerable<int>>([1, 2]);
+                private async Task Go() { _said = string.Join(",", await Load()); _all.AddRange(await Load()); _all = new List<int>(await Load()); }
+                public override VisualNode Build(ComponentContext context) => Text(_said + _all.Count, TypeRole.BodyM);
+            }
+            """);
+        using var solution = new Solution().App("App", files: [page]);
+
+        solution.Build().Errors.Split('\n').Where(line => line.Contains("error EQ")).Should().BeEmpty();
+    }
+
     /// <summary>
     /// What the runtime asks of every value it holds is refused where the type declares it, once, however the page comes by the
     /// value: one it makes, one a Server Action answers and one the server hands it with the page. A value of a type no page comes by
@@ -155,6 +214,14 @@ public class AServerOnlyMemberNobodyNamesTests
     /// <summary>What the build says of each case, each written on a line of its own.</summary>
     private static List<string>[] Told(string types, MembersNobodyNames.Case[] cases, bool inAProject)
     {
+        var errors = ErrorsOf(types, cases, inAProject);
+        return cases.Select((_, i) => errors.Where(line => Regex.Match(line, @"Cases\.cs\((\d+),") is { Success: true } at
+            && int.Parse(at.Groups[1].Value, CultureInfo.InvariantCulture) == i + 3).ToList()).ToArray();
+    }
+
+    /// <summary>All that the build says, of the cases and of the types.</summary>
+    private static List<string> ErrorsOf(string types, MembersNobodyNames.Case[] cases, bool inAProject)
+    {
         var body = string.Join("\n", cases.Select((one, i) => $"public static object? Case{i}() {{ {one.Statements} }}"));
         var files = new[] { ("Model/Cases.cs", $"{MembersNobodyNames.Usings} using Held;\npublic static class Cases {{\n{body}\n}}"),
             ("Screens/Home.cs", "using eQuantic.UI.Primitives; using static eQuantic.UI.Components.UI;\nnamespace App.Screens;\npublic sealed class Home : StatelessComponent { "
@@ -165,9 +232,6 @@ public class AServerOnlyMemberNobodyNamesTests
             ? new Solution().Library("Pack", files: held).App("App", references: ["Pack"], files: files)
             : new Solution().App("App", files: [held, .. files]);
 
-        var errors = solution.Build().Errors.Split('\n');
-
-        return cases.Select((_, i) => errors.Where(line => Regex.Match(line, @"Cases\.cs\((\d+),") is { Success: true } at
-            && int.Parse(at.Groups[1].Value, CultureInfo.InvariantCulture) == i + 3).ToList()).ToArray();
+        return solution.Build().Errors.Split('\n').Where(line => line.Contains("error ")).ToList();
     }
 }

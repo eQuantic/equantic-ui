@@ -24,7 +24,7 @@ namespace eQuantic.UI.Compiler.CodeGen.Extensions;
 /// constrained to nothing) may be any of them.
 /// </para>
 /// <para>
-/// The <c>Equals</c> C# writes for a record asks the one the record keeps, or a part's, so it fulfils <c>object</c>'s contract
+/// The <c>Equals</c> C# writes for a record asks the one the record keeps, or its base's, so it fulfils <c>object</c>'s contract
 /// where a value says that it may be that record (#3278): through its base record, an interface it takes, a type parameter
 /// constrained to one. A value typed <c>object</c> says of none that it may be there, and refusing it would refuse each
 /// comparison of two of them for one record nobody put there.
@@ -118,15 +118,16 @@ internal static class ServerOnlyContracts
             fulfilments.Add(new Fulfilment(member, through, whereSaid));
         }
 
-        // What each overrides, up to the root, for the type that declares it: a receiver of a type below
-        // it binds a call to the method itself, or to an override below it. A type kept out takes no
-        // part, and none derived from it crosses.
-        foreach (var method in serverOnly.Where(method => !method.ContainingType.IsKeptOut()))
+        // What each overrides, up to the root, for the type that declares it and for each that inherits it: a receiver of a type below
+        // it binds a call to the method itself, or to an override below it, and one of a type parameter may ask for an interface that only
+        // an heir takes. A type kept out takes no part, and none derived from it crosses.
+        var overriding = serverOnly.Where(method => method.OverriddenMethod is not null).ToLookup(method => method.ContainingType.OriginalDefinition, SymbolEqualityComparer.Default);
+        void Overrides(INamedTypeSymbol type)
         {
-            for (var overridden = method.OverriddenMethod; overridden is not null; overridden = overridden.OriginalDefinition.OverriddenMethod)
-                Add(overridden, method.ContainingType, method);
-            if (method.ContainingType is { IsRecord: true } record && SymbolEqualityComparer.Default.Equals(Strategies.ElementEquality.SelfMethod(record), method))
-                foreach (var asked in EqualitiesOf(record, build)) Fulfils(asked, record, new Reached(NameOf(method), WithItsType: false, MarksOf(method)), whereSaid: true);
+            for (var at = type; at is not null; at = at.BaseType)
+                foreach (var method in overriding[at.OriginalDefinition].Where(method => SymbolEqualityComparer.Default.Equals(ServerContract.RunOn(type, method), method)))
+                    for (var overridden = method.OverriddenMethod; overridden is not null; overridden = overridden.OriginalDefinition.OverriddenMethod)
+                        Add(overridden, type, method);
         }
 
         // What it implements, for each type that crosses and takes it: the type that declares it, and a
@@ -141,6 +142,9 @@ internal static class ServerOnlyContracts
             if (type.TypeKind == TypeKind.Interface || !Takes(type, declaring) && !type.AllInterfaces.Any(IsKeptWithItsType)
                 || type.IsKeptOut())
                 continue;
+            Overrides(type);
+            if (type.IsRecord && UnnamedEquality.WrittenFor(type) is { } equality && methods.Contains(equality.OriginalDefinition))
+                foreach (var asked in EqualitiesOf(type)) Fulfils(asked, type, new Reached(NameOf(equality), WithItsType: false, MarksOf(equality)), whereSaid: true);
             foreach (var member in type.AllInterfaces.SelectMany(@interface => @interface.GetMembers()))
             {
                 if (member is not (IPropertySymbol or IMethodSymbol { MethodKind: MethodKind.Ordinary or MethodKind.UserDefinedOperator
@@ -154,48 +158,15 @@ internal static class ServerOnlyContracts
             }
         }
 
-        // What C# writes to compare two records, or two structs, asks each part, so a type that writes no equality of its own answers
-        // with its part's: a value of its base, or of an interface it takes, reaches the member the part keeps. Read until nothing is
-        // added, since a part may be typed as the base of another such type.
-        if (serverOnly.Any(method => method.Name.EndsWith(nameof(Equals), StringComparison.Ordinal)))
-        {
-            var comparing = compilations.SelectMany(compilation => compilation.Assembly.GlobalNamespace.TypesWithin())
-                .Where(type => type is { IsRecord: true } or { TypeKind: TypeKind.Struct } && !type.IsKeptOut()).ToList();
-            for (var before = -1; before != comparing.Count;)
-            {
-                before = comparing.Count;
-                comparing.RemoveAll(type =>
-                {
-                    Reached? kept = null;
-                    bool Asks(IMethodSymbol member, ITypeSymbol value)
-                    {
-                        var reached = ReachedBy(member, value);
-                        kept ??= reached;
-                        return reached is not null;
-                    }
-                    if (!Strategies.ElementEquality.ComparesAPart(type, build, Asks)) return false;
-                    foreach (var contract in EqualitiesOf(type, build)) Fulfils(contract, type, kept!.Value, whereSaid: true);
-                    return true;
-                });
-            }
-        }
-
-        Reached? ReachedBy(IMethodSymbol member, ITypeSymbol value) =>
-            ServerContract.Keeps(member) ? new Reached(NameOf(member), WithItsType: false, MarksOf(member))
-            : value.TypesItSays().Count > 0 && Key(member) is { } key && fulfilled.TryGetValue(key, out var fulfilments) ? Reachable(value, fulfilments).Cast<Reached?>().FirstOrDefault()
-            : null;
-
         return fulfilled.ToDictionary(entry => entry.Key, entry => (IReadOnlyList<Fulfilment>)entry.Value,
             StringComparer.Ordinal);
     }
 
-    /// <summary>What a call may bind to and run the equality C# writes for <paramref name="type"/>, which asks its own typed
-    /// <c>Equals</c> and its parts' (#3278): <c>object</c>'s, its base record's, each up to the root, and its own
-    /// <c>IEquatable&lt;T&gt;</c>'s where C# writes that one too.</summary>
-    private static IEnumerable<ISymbol> EqualitiesOf(INamedTypeSymbol type, Compilation build)
+    /// <summary>What a call may bind to and run the <c>Equals</c> C# writes for the record <paramref name="type"/>, which asks its own
+    /// typed one, or its base's (#3278): <c>object</c>'s and its base records', each up to the root, and an
+    /// <c>IEquatable&lt;T&gt;</c>'s that C# answers too.</summary>
+    private static IEnumerable<ISymbol> EqualitiesOf(INamedTypeSymbol type)
     {
-        if (!type.IsRecord)
-            foreach (var asked in build.GetSpecialType(SpecialType.System_Object).GetMembers(nameof(Equals)).Where(member => !member.IsStatic)) yield return asked;
         foreach (var written in type.GetMembers(nameof(Equals)).OfType<IMethodSymbol>().Where(written => written is { IsImplicitlyDeclared: true, IsOverride: true }))
             for (var overridden = written.OverriddenMethod; overridden is not null; overridden = overridden.OriginalDefinition.OverriddenMethod)
                 yield return overridden;

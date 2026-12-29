@@ -8,7 +8,8 @@ namespace eQuantic.UI.Compiler.CodeGen;
 /// it is typed as: what a method of LINQ answers, a query, an iterator, a collection expression, and a list or an array handed as an
 /// <c>IEnumerable&lt;T&gt;</c>. A fence that asked the interface alone refused <c>string.Join(",", list.Where(…))</c> wherever a type of the
 /// app's took <c>IEnumerable&lt;int&gt;</c> and kept its own <c>GetEnumerator</c> on the server (#3278). A sequence such a method was made over is
-/// asked where the method is handed it.
+/// asked where the method is handed it. A query is what its last clause calls, which may be a method of the app's own, and what a
+/// Server Action answers is an array, whatever it is declared to.
 /// </summary>
 internal static class SequenceOfDotNet
 {
@@ -19,9 +20,10 @@ internal static class SequenceOfDotNet
             || value.Type is INamedTypeSymbol { TypeKind: TypeKind.Class or TypeKind.Struct, SpecialType: not SpecialType.System_Object } own && !IsInSource(own)
             || value switch
             {
-                ITranslatedQueryOperation => true,
+                ITranslatedQueryOperation query => Is(query.Operation),
                 ICollectionExpressionOperation { Type.TypeKind: TypeKind.Interface } => true,
                 IThrowOperation => true,
+                IAwaitOperation { Operation: IInvocationOperation { TargetMethod: var action } } => ServerActionMark.IsOn(action),
                 IConversionOperation { OperatorMethod: null } cast => Is(cast.Operand),
                 IConditionalOperation { WhenFalse: { } otherwise } either => Is(either.WhenTrue) && Is(otherwise),
                 ICoalesceOperation either => Is(either.Value) && Is(either.WhenNull),

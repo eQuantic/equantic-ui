@@ -3,6 +3,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using eQuantic.UI.Compiler.CodeGen.Ir;
 using eQuantic.UI.Compiler.CodeGen.Extensions;
+using eQuantic.UI.Compiler.CodeGen.Strategies.Linq;
 
 namespace eQuantic.UI.Compiler.CodeGen;
 
@@ -274,16 +275,19 @@ internal static class IterableTwin
     /// </summary>
     public static void FenceEnumeration(ITypeSymbol? sequence, SyntaxNode at, ConversionContext context)
     {
+        // What a clause of a query answers is asked at the clause (UnnamedCalls): the call it is rewritten to stands in no file.
+        if (QueryExpressionStrategy.IsAClause(at)) return;
         if (at is ExpressionSyntax written && context.SemanticHelper.GetOperation(written) is { } value && SequenceOfDotNet.Is(value)) return;
         var before = context.Diagnostics.Count;
         foreach (var said in sequence.TypesItSays())
         {
-            FenceWalk(said, at, context);
+            // Whatever is walked is all that the parameter is constrained to, and not one of them alone.
+            FenceWalk(said, sequence is ITypeParameterSymbol ? sequence : said, at, context);
             if (context.Diagnostics.Count > before) return;
         }
     }
 
-    private static void FenceWalk(INamedTypeSymbol named, SyntaxNode at, ConversionContext context)
+    private static void FenceWalk(INamedTypeSymbol named, ITypeSymbol through, SyntaxNode at, ConversionContext context)
     {
         var enumerator = named.TypeKind == TypeKind.Interface
             ? named.GetMembers("GetEnumerator").OfType<IMethodSymbol>().FirstOrDefault()
@@ -292,7 +296,7 @@ internal static class IterableTwin
                 .FirstOrDefault(method => method is { IsStatic: false, Parameters.Length: 0 });
         if (enumerator is null) return;
         var before = context.Diagnostics.Count;
-        enumerator.ReportIfHostOnly(at, context, named);
+        enumerator.ReportIfHostOnly(at, context, through);
         if (context.Diagnostics.Count > before || enumerator.ReturnType.UnwrapNullable() is not INamedTypeSymbol cursor) return;
         ProtocolMethod(cursor, "MoveNext")?.ReportIfHostOnly(at, context, cursor);
         var current = ProtocolProperty(cursor, "Current");

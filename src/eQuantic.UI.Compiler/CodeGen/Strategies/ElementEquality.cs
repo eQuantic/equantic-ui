@@ -321,35 +321,16 @@ internal static class ElementEquality
     /// to the members a struct's twin compares, and answered what the server's method never would:
     /// <c>EqualityComparer&lt;C&gt;.Default.Equals(c, c)</c> answered true over an override that answers false, where
     /// <c>c.Equals(c)</c> was refused (Copilot's third review of #977). Each member the comparison may reach is asked in
-    /// turn, and the first refusal is the one told. With <paramref name="ofAnyValue"/>, a value typed <c>object</c>, or by a type
-    /// parameter constrained to nothing, is asked for each type it may be: a comparison the code names is, and one it does not name
-    /// asks what the types say (#3278).
+    /// turn, and the first refusal is the one told.
     /// </summary>
-    internal static bool Refuses(ITypeSymbol? compared, bool equatable, SyntaxNode at, ConversionContext context, bool ofAnyValue = true) =>
-        Reaches(compared, equatable, new Walk(context.SemanticModel?.Compilation ?? context.ProjectCompilation,
-            (member, value) => (ofAnyValue || value.TypesItSays().Count > 0) && member.ReportIfHostOnly(at, context, value)));
+    internal static bool Refuses(ITypeSymbol? compared, bool equatable, SyntaxNode at, ConversionContext context) =>
+        Refuses(compared, equatable, at, context, new HashSet<ITypeSymbol>(SymbolEqualityComparer.Default));
 
-    /// <summary>Whether what C# writes to compare two of <paramref name="type"/>, a record or a struct with no equality of its own,
-    /// compares a part whose equality <paramref name="asks"/> takes (<see cref="ServerOnlyContracts"/>).</summary>
-    internal static bool ComparesAPart(INamedTypeSymbol type, Compilation build, Func<IMethodSymbol, ITypeSymbol, bool> asks)
-    {
-        if (type is not ({ IsRecord: true } or { IsValueType: true })) return false;
-        var walk = new Walk(build, asks);
-        return !EqualitiesReached(type, equatable: false, build).Any(IsWritten) && ReachesAPart(type, walk);
-    }
-
-    /// <summary>What a comparison is asked, a member at a time, and the types it was asked of.</summary>
-    private sealed record Walk(Compilation? Compilation, Func<IMethodSymbol, ITypeSymbol, bool> Asks)
-    {
-        internal HashSet<ITypeSymbol> Visited { get; } = new(SymbolEqualityComparer.Default);
-    }
-
-    private static bool IsWritten(IMethodSymbol member) => !member.IsImplicitlyDeclared && member.Locations.Any(location => location.IsInSource);
-
-    private static bool Reaches(ITypeSymbol? compared, bool equatable, Walk walk)
+    private static bool Refuses(ITypeSymbol? compared, bool equatable, SyntaxNode at, ConversionContext context,
+        HashSet<ITypeSymbol> visited)
     {
         var value = compared.UnwrapNullable() ?? compared;
-        if (value is null || !walk.Visited.Add(value)) return false;
+        if (value is null || !visited.Add(value)) return false;
         // A value of several parts compares each with its own type's comparer.
         var parts = value switch
         {
@@ -358,62 +339,14 @@ internal static class ElementEquality
             INamedTypeSymbol pair when BoundaryShape.IsPair(pair) => pair.TypeArguments,
             _ => null,
         };
-        if (parts is not null) return ReachesOne(parts, walk);
-        var reached = EqualitiesReached(value, equatable, walk.Compilation).ToList();
-        if (reached.Any(member => walk.Asks(member, value))) return true;
-        // One the app wrote compares what its body says, which is asked where it is written.
-        if (value is not (INamedTypeSymbol { IsValueType: true } or INamedTypeSymbol { IsRecord: true }) || reached.Any(IsWritten)) return false;
-        return ReachesAPart((INamedTypeSymbol)value, walk);
+        if (parts is not null) return parts.Select(part => Refuses(part, true, at, context, visited)).ToList().Contains(true);
+        if (EqualitiesReached(value, equatable, context).Any(member => member.ReportIfHostOnly(at, context, value))) return true;
+        // A record's synthesized Equals, and a struct's that none overrides, compare each member the same way.
+        return value is INamedTypeSymbol { IsValueType: true } or INamedTypeSymbol { IsRecord: true }
+            && value.Locations.Any(location => location.IsInSource)
+            && value.GetMembers().OfType<IFieldSymbol>().Where(field => !field.IsStatic)
+                .Select(field => Refuses(field.Type, true, at, context, visited)).ToList().Contains(true);
     }
-
-    private static bool ReachesOne(IEnumerable<ITypeSymbol> types, Walk walk) =>
-        types.Select(type => Reaches(type, true, walk)).ToList().Contains(true);
-
-    /// <summary>The parts a record's synthesized <c>Equals</c>, and a struct's that none overrides, compare: each member, and
-    /// what a record takes from its base by the base's own <c>Equals</c>, called as <c>base.Equals</c> is, whatever a value of
-    /// the base may be (#3278).</summary>
-    private static bool ReachesAPart(INamedTypeSymbol type, Walk walk)
-    {
-        if (!type.Locations.Any(location => location.IsInSource)) return false;
-        if (ReachesOne(type.GetMembers().OfType<IFieldSymbol>().Where(field => !field.IsStatic).Select(field => field.Type), walk)) return true;
-        if (type.BaseType is not { IsRecord: true } over) return false;
-        return SelfMethod(over) is { } written ? written.IsHostOnly() && walk.Asks(written, over) : ReachesAPart(over, walk);
-    }
-
-    /// <summary>
-    /// The type whose values a call of .NET's finds by their default equality, or null for a call that finds none so: what a queue, a
-    /// stack, a linked list and a collection are searched for, what a set takes and a dictionary's key, and what the two guards over
-    /// equality compare. A sorted collection finds by order (<see cref="ValueOrdering.OrderedBy"/>), and a collection is built with what its
-    /// own strategy asks.
-    /// </summary>
-    internal static ITypeSymbol? ComparedBy(ISymbol called)
-    {
-        if (called.ContainingType is not { } home || called is IMethodSymbol { MethodKind: MethodKind.Constructor }
-            || called.Locations.Any(location => location.IsInSource)) return null;
-        var kind = home.OriginalDefinition;
-        switch ($"{kind.ContainingNamespace?.ToDisplayString()}.{kind.MetadataName}")
-        {
-            case "System.ArgumentOutOfRangeException" when called is IMethodSymbol { Name: "ThrowIfEqual" or "ThrowIfNotEqual", TypeArguments: [var guarded] }:
-                return guarded;
-            case "System.Collections.Generic.CollectionExtensions" when called is IMethodSymbol { Name: "GetValueOrDefault" or "TryAdd" or "Remove", TypeArguments: [var key, _] }:
-                return key;
-            case "System.Collections.Generic.HashSet`1" or "System.Collections.Generic.ISet`1" or "System.Collections.Generic.IReadOnlySet`1"
-                or "System.Collections.Generic.Dictionary`2" or "System.Collections.Generic.IDictionary`2" or "System.Collections.Generic.IReadOnlyDictionary`2"
-                when Takes(called, kind.TypeParameters[0]):
-            case "System.Collections.Generic.Queue`1" or "System.Collections.Generic.Stack`1" or "System.Collections.Generic.LinkedList`1"
-                or "System.Collections.Generic.ICollection`1" or "System.Collections.Generic.IList`1"
-                when called.Name is "Contains" or "Find" or "FindLast" or "IndexOf" or "Remove" && Takes(called, kind.TypeParameters[0]):
-                return home.TypeArguments[0];
-            default:
-                return null;
-        }
-    }
-
-    /// <summary>Whether a member of a collection is given one of its elements, or its keys, or a sequence of them.</summary>
-    internal static bool Takes(ISymbol called, ITypeParameterSymbol element) =>
-        (called switch { IMethodSymbol method => method.OriginalDefinition.Parameters, IPropertySymbol property => property.OriginalDefinition.Parameters, _ => [] })
-        .Any(parameter => SymbolEqualityComparer.Default.Equals(parameter.Type, element)
-            || parameter.Type is INamedTypeSymbol { TypeKind: TypeKind.Interface, TypeArguments: [var one] } && SymbolEqualityComparer.Default.Equals(one, element));
 
     /// <summary>The runtime's <c>KeyEquality</c> for a comparison a call makes, as <see cref="Of(ITypeSymbol?)"/>
     /// writes it, with what it reaches refused.</summary>
@@ -432,7 +365,7 @@ internal static class ElementEquality
     /// argument's <c>IEquatable&lt;T&gt;</c> too, as .NET settles it at run time. An array reaches none: it is
     /// compared by reference, and nothing derives from it.
     /// </summary>
-    private static IEnumerable<IMethodSymbol> EqualitiesReached(ITypeSymbol value, bool equatable, Compilation? compilation)
+    private static IEnumerable<IMethodSymbol> EqualitiesReached(ITypeSymbol value, bool equatable, ConversionContext context)
     {
         if (value is IArrayTypeSymbol) yield break;
         if (value is INamedTypeSymbol named && (equatable || named.IsRecord) && ElementEquality.SelfMethod(named) is { } typed)
@@ -440,6 +373,7 @@ internal static class ElementEquality
             yield return typed;
             yield break;
         }
+        var compilation = context.SemanticModel?.Compilation ?? context.ProjectCompilation;
         IMethodSymbol? objectEquals = null;
         for (var at = value as INamedTypeSymbol; at is not null && objectEquals is null; at = at.BaseType)
             objectEquals = at.GetMembers("Equals").OfType<IMethodSymbol>().FirstOrDefault(method =>

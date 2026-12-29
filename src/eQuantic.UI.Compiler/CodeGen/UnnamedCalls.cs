@@ -43,6 +43,9 @@ internal static class UnnamedCalls
             case ICollectionExpressionOperation { ConstructMethod: { } constructed }:
                 if (!Runs(constructed, expression, null, context)) Orders(constructed, [], expression, context);
                 break;
+            case IMethodReferenceOperation { Instance: { } held, Method: { IsStatic: false } equality }:
+                Equals(equality, held, expression, context);
+                break;
             case IPropertyReferenceOperation { Property.IsIndexer: true } read:
                 Finds(read.Property, read.Arguments, expression, context);
                 break;
@@ -95,10 +98,20 @@ internal static class UnnamedCalls
         if (called is { Name: nameof(Equals), IsStatic: true, ContainingType.SpecialType: SpecialType.System_Object })
         {
             // A null on either side is answered with no Equals run.
-            if (!call.Arguments.Any(argument => IsNull(argument.Value))) ElementEquality.Refuses(Given(call.Arguments[0].Value).Type, equatable: false, at, context);
+            if (!call.Arguments.Any(argument => IsNull(argument.Value)))
+                UnnamedEquality.Refuses(Given(call.Arguments[0].Value).Type, equatable: false, at, context, ofAnyValue: true);
             return;
         }
+        if (call.Instance is { } held) Equals(called, held, at, context);
         Hands(called, call.Arguments, at, context);
+    }
+
+    /// <summary>Asks the <c>Equals</c> C# writes for a record, called or named by a method group, for the one it runs: the record's own typed
+    /// one, or a base's.</summary>
+    private static void Equals(IMethodSymbol equality, IOperation held, SyntaxNode at, ConversionContext context)
+    {
+        if (equality is { Name: nameof(Equals), Parameters.Length: 1 } && held.Type.TypesItSays().Any(said => said.IsRecord) && !Told(at, context))
+            UnnamedEquality.Refuses(held is IInstanceReferenceOperation { Syntax: BaseExpressionSyntax } ? equality.ContainingType : held.Type, equatable: true, at, context);
     }
 
     /// <summary>What code the build does not write does with what it is handed: it walks a sequence, orders values, finds one by its
@@ -163,7 +176,7 @@ internal static class UnnamedCalls
     private static void Finds(ISymbol called, IReadOnlyList<IArgumentOperation> arguments, SyntaxNode at, ConversionContext context)
     {
         Orders(called, arguments, at, context);
-        if (ElementEquality.ComparedBy(called) is { } found && !Told(at, context)) Equal(found, at, context);
+        if (UnnamedEquality.ComparedBy(called) is { } found && !Told(at, context)) Equal(found, at, context);
     }
 
     /// <summary>The indexers a value is written through, which find the place as a read does.</summary>
@@ -212,21 +225,24 @@ internal static class UnnamedCalls
 
     /// <summary>
     /// What <c>==</c> runs over two tuples: each pair of elements' own <c>==</c>, which is the <c>Equals</c> of a record. A pair with
-    /// a null in it runs none, and an <c>==</c> the app wrote is a call of its own (<see cref="UserDefinedOperators"/>).
+    /// a null in it runs none, and an <c>==</c> the app wrote is a call of its own (<see cref="UserDefinedOperators"/>). The first pair that
+    /// is refused is the one told.
     /// </summary>
-    private static void Compares(IOperation? left, ITypeSymbol? leftType, IOperation? right, ITypeSymbol? rightType, SyntaxNode at, ConversionContext context)
+    private static bool Compares(IOperation? left, ITypeSymbol? leftType, IOperation? right, ITypeSymbol? rightType, SyntaxNode at, ConversionContext context)
     {
-        if (left is not null && IsNull(left) || right is not null && IsNull(right)) return;
-        var (one, other) = (leftType.UnwrapNullable() as INamedTypeSymbol, rightType.UnwrapNullable() as INamedTypeSymbol);
-        if (one is { IsTupleType: true } && other is { IsTupleType: true } && one.TupleElements.Length == other.TupleElements.Length)
-        {
-            var (parts, others) = ((left is null ? null : Given(left)) as ITupleOperation, (right is null ? null : Given(right)) as ITupleOperation);
-            for (var i = 0; i < one.TupleElements.Length; i++)
-                Compares(parts?.Elements[i], one.TupleElements[i].Type, others?.Elements[i], other.TupleElements[i].Type, at, context);
-        }
-        else if (one is not null && other is not null && EqualityOf(one, other, context) is { } equality && IsOfARecord(equality))
-            Equal(equality.ContainingType, at, context);
+        if (left is not null && IsNull(left) || right is not null && IsNull(right)) return false;
+        if (Elements(left, leftType) is { } parts && Elements(right, rightType) is { } others)
+            return parts.Zip(others).Any(pair => Compares(pair.First.Value, pair.First.Type, pair.Second.Value, pair.Second.Type, at, context));
+        return leftType.UnwrapNullable() is INamedTypeSymbol one && rightType.UnwrapNullable() is INamedTypeSymbol two && EqualityOf(one, two, context) is { } equality && IsOfARecord(equality)
+            && Equal(equality.ContainingType, at, context);
     }
+
+    /// <summary>The elements of a tuple, each by its type and by its value where the code writes the tuple there. One with a null in it has
+    /// no type of its own. Null for what is no tuple.</summary>
+    private static IReadOnlyList<(IOperation? Value, ITypeSymbol? Type)>? Elements(IOperation? value, ITypeSymbol? type) =>
+        value is not null && Given(value) is ITupleOperation written ? written.Elements.Select(element => ((IOperation?)element, element.Type ?? Given(element).Type)).ToList()
+        : type.UnwrapNullable() is INamedTypeSymbol { IsTupleType: true } tuple ? tuple.TupleElements.Select(element => ((IOperation?)null, (ITypeSymbol?)element.Type)).ToList()
+        : null;
 
     /// <summary>The <c>==</c> C# binds over a value of each type, the nearest one that takes both.</summary>
     private static IMethodSymbol? EqualityOf(INamedTypeSymbol left, INamedTypeSymbol right, ConversionContext context)
@@ -239,8 +255,10 @@ internal static class UnnamedCalls
         }
         return Chain(left).Concat(Chain(right)).SelectMany(type => type.GetMembers("op_Equality")).OfType<IMethodSymbol>()
             .Where(equality => equality.Parameters.Length == 2 && Takes(equality.Parameters[0], left) && Takes(equality.Parameters[1], right))
-            // An operator written for the very two types is nearer than a record's own over a base of one of them.
-            .OrderBy(equality => IsOfARecord(equality) ? 1 : 0).FirstOrDefault();
+            // One over the very two types is the nearest, and one the app wrote is nearer than a record's own over a base of one of them.
+            .OrderBy(equality => IsOver(equality.Parameters[0], left) && IsOver(equality.Parameters[1], right) ? 0 : IsOfARecord(equality) ? 2 : 1).FirstOrDefault();
+
+        static bool IsOver(IParameterSymbol parameter, ITypeSymbol given) => SymbolEqualityComparer.Default.Equals(parameter.Type.UnwrapNullable(), given);
     }
 
     /// <summary>Whether <paramref name="equality"/> is the <c>==</c> C# writes for a record, which asks its <c>Equals</c>: no record
@@ -258,8 +276,8 @@ internal static class UnnamedCalls
 
     /// <summary>Asks the equality of what is compared with no name in the code for it: a record's <c>==</c>, and what a collection
     /// finds a value by.</summary>
-    private static void Equal(ITypeSymbol? type, SyntaxNode at, ConversionContext context) =>
-        ElementEquality.Refuses(type, equatable: true, at, context, ofAnyValue: false);
+    private static bool Equal(ITypeSymbol? type, SyntaxNode at, ConversionContext context) =>
+        UnnamedEquality.Refuses(type, equatable: true, at, context);
 
     /// <summary>A value an interpolation formats: a hole of a text, or of a handler of .NET's.</summary>
     private static void InAHole(IOperation value, SyntaxNode at, ConversionContext context)
@@ -275,10 +293,10 @@ internal static class UnnamedCalls
     /// <summary>The values .NET formats in <paramref name="called"/>.</summary>
     private static IEnumerable<IOperation> FormattedBy(IMethodSymbol called, IReadOnlyList<IArgumentOperation> arguments) =>
         (called.ContainingType?.ToDisplayString(), called.Name) is ("string", nameof(string.Format)) or ("System.Text.StringBuilder", "AppendFormat") or ("System.Convert", nameof(Convert.ToString))
-            ? arguments.SelectMany(argument => argument.Value switch
+            ? arguments.SelectMany(argument => Given(argument.Value) switch
             {
-                IArrayCreationOperation { IsImplicit: true, Initializer: { } given } => given.ElementValues,
-                ICollectionExpressionOperation { IsImplicit: true } spread => spread.Elements,
+                IArrayCreationOperation { Initializer: { } given } => given.ElementValues,
+                ICollectionExpressionOperation spread => spread.Elements,
                 var value => [value],
             }).Select(Given)
             : [];
@@ -353,5 +371,13 @@ internal static class UnnamedCalls
         return value;
     }
 
-    private static bool IsNull(IOperation operand) => Given(operand).ConstantValue is { HasValue: true, Value: null };
+    /// <summary>Whether <paramref name="operand"/> is a null written there: the constant, a cast of it, or the <c>default</c> of a type that
+    /// holds one.</summary>
+    private static bool IsNull(IOperation operand) => Given(operand) switch
+    {
+        { ConstantValue: { HasValue: true, Value: null } } => true,
+        IDefaultValueOperation { Type: { } type } => type.IsReferenceType || type.IsNullableValue(),
+        IConversionOperation { OperatorMethod: null } cast => IsNull(cast.Operand),
+        _ => false,
+    };
 }

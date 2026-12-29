@@ -24,6 +24,8 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies.Linq;
 /// </summary>
 public class QueryExpressionStrategy : IConversionStrategy
 {
+    private const string ClauseAnnotation = "eq-query-operator";
+
     public int Priority => 10;
 
     public bool CanConvert(SyntaxNode node, ConversionContext context) => node is QueryExpressionSyntax;
@@ -60,6 +62,9 @@ public class QueryExpressionStrategy : IConversionStrategy
         return null;
     }
 
+    /// <summary>Whether <paramref name="node"/> is the call a clause of a query is rewritten to.</summary>
+    internal static bool IsAClause(SyntaxNode node) => node.HasAnnotations(ClauseAnnotation);
+
     /// <summary>
     /// One query's lowering: builds the synthetic chain clause by clause, then registers the two
     /// correspondences the rest of the pipeline lives on — every re-parented node to its in-tree
@@ -69,8 +74,6 @@ public class QueryExpressionStrategy : IConversionStrategy
     /// </summary>
     private sealed class Lowering
     {
-        private const string OperatorAnnotation = "eq-query-operator";
-
         private readonly ConversionContext _context;
         private readonly QueryExpressionSyntax _query;
         private readonly string _rangeVariable;
@@ -152,7 +155,7 @@ public class QueryExpressionStrategy : IConversionStrategy
                 _chain, SyntaxFactory.IdentifierName(name));
             _chain = SyntaxFactory.InvocationExpression(access, SyntaxFactory.ArgumentList(
                     SyntaxFactory.SeparatedList(arguments.Select(SyntaxFactory.Argument))))
-                .WithAdditionalAnnotations(new SyntaxAnnotation(OperatorAnnotation, _symbols.Count.ToString()));
+                .WithAdditionalAnnotations(new SyntaxAnnotation(ClauseAnnotation, _symbols.Count.ToString()));
             _symbols.Add(symbol);
             _bareSource = false;
         }
@@ -178,9 +181,9 @@ public class QueryExpressionStrategy : IConversionStrategy
                 if (_chain.GetCurrentNode(original) is { } current)
                     helper.MapSynthetic(current, original);
             }
-            foreach (var invocation in _chain.GetAnnotatedNodes(OperatorAnnotation))
+            foreach (var invocation in _chain.GetAnnotatedNodes(ClauseAnnotation))
             {
-                var index = int.Parse(invocation.GetAnnotations(OperatorAnnotation).First().Data!);
+                var index = int.Parse(invocation.GetAnnotations(ClauseAnnotation).First().Data!);
                 if (_symbols[index] is { } symbol)
                 {
                     helper.MapSymbol(invocation, symbol);

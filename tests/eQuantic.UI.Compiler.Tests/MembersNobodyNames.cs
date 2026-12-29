@@ -28,12 +28,11 @@ internal static class MembersNobodyNames
         public override string ToString() => Name;
     }
 
-    private const string Order = "an app's own order is asked by a sort, and not by OrderBy", AsText = "JavaScript asks one member for a text (EQ1007)";
+    private const string Order = "an app's own order is asked by a sort, and not by OrderBy", AsText = "JavaScript asks one member for a text (EQ1007)", Awaiter = "an awaiter of the app's (#3294)";
 
     internal static readonly Family[] All =
     [
-        new("R.Equals", "public sealed record R(int N) { @public bool Equals(R? other) => other is not null && N % 10 == other.N % 10; public override int GetHashCode() => N % 10; } public sealed record Holder(R One); public record Paired((R, int) One); public record Held(R One); public sealed record Below(R One, int M) : Held(One) { } "
-            + "public abstract record Either; public record Kind(R One) : Either; public record Named(Either One); public interface IOne; public record Mine(R One) : IOne; public readonly struct Cell(R one) : IOne { public R One { get; } = one; } "
+        new("R.Equals", "public sealed record R(int N) { @public bool Equals(R? other) => other is not null && N % 10 == other.N % 10; public override int GetHashCode() => N % 10; } "
             + "public static class Kept { public static HashSet<R> Set() => [new R(1)]; public static Dictionary<R, int> By() => new() { [new R(1)] = 1 }; public static ICollection<R> Some() => new List<R> { new(1) }; } "
             + "public static class Generic { public static bool Same<T>(T a, T b) where T : IEquatable<T> => a.Equals(b); }",
         [
@@ -42,16 +41,8 @@ internal static class MembersNobodyNames
             new("object.Equals", "return Equals(new R(1), new R(11));"),
             new("a tuple's ==", "return (new R(1), 2) == (new R(11), 2);"),
             new("a tuple's !=", "return (new R(1), 1) != (new R(11), 1);"),
-            new("a record of it", "return new Holder(new R(1)) == new Holder(new R(11));"),
-            new("a record of a pair of it", "return new Paired((new R(1), 1)) == new Paired((new R(11), 1));"),
-            new("a record derived from a record of it", "return new Below(new R(1), 2) == new Below(new R(11), 2);"),
+            new("a tuple's == past a null on both sides", "return (null, new R(1)) == (null, new R(11));", "a tuple's == finds a null on both sides unequal"),
             new("Contains", "return new List<R> { new R(1) }.Contains(new R(11));"),
-            new("== through a base whose heir holds one", "Either a = new Kind(new R(1)), b = new Kind(new R(11)); return a == b;"),
-            new("Equals through it", "Either a = new Kind(new R(1)); return a.Equals(new Kind(new R(11)));"),
-            new("Contains over it", "return new List<Either> { new Kind(new R(1)) }.Contains(new Kind(new R(11)));"),
-            new("a record of it by its base", "return new Named(new Kind(new R(1))) == new Named(new Kind(new R(11)));"),
-            new("Equals through an interface it takes", "IOne a = new Mine(new R(1)); return a.Equals(new Mine(new R(11)));"),
-            new("Equals through the interface of a struct of it", "IOne a = new Cell(new R(1)); return a.Equals(new Cell(new R(11)));"),
             new("Queue.Contains", "return new Queue<R>([new R(1)]).Contains(new R(11));"),
             new("Stack.Contains", "return new Stack<R>([new R(1)]).Contains(new R(11));"),
             new("LinkedList.Contains", "return new LinkedList<R>([new R(1)]).Contains(new R(11));"),
@@ -80,17 +71,37 @@ internal static class MembersNobodyNames
             new("Nullable.Equals", "return Nullable.Equals<R>(new R(1), new R(11));"),
             new("a nullable's Equals", "R? a = new R(1); return a.Equals(new R(11));"),
         ]),
-        new("B.Equals", "public record B(int N) { @public virtual bool Equals(B? other) => other is not null && N % 10 == other.N % 10; public override int GetHashCode() => N % 10; } public record K(int N, int M) : B(N); public record Holder(K One);",
+        new("B.Equals", "public record B(int N) { @public virtual bool Equals(B? other) => other is not null && N % 10 == other.N % 10; public override int GetHashCode() => N % 10; } public interface IOne; public record K(int N, int M) : B(N), IOne; public record L(int N) : K(N, 1);",
         [
             new("== through the base", "B a = new B(1); B b = new B(11); return a == b;"),
             new("== of a record derived from it", "return new K(1, 1) == new K(11, 1);"),
             new("Equals of a record derived from it", "return new K(1, 1).Equals(new K(11, 1));"),
-            new("a record of one derived from it", "return new Holder(new K(1, 1)) == new Holder(new K(11, 1));"),
+            new("== of its heir's heir", "return new L(1) == new L(11);"),
+            new("Equals through an interface only the heir takes", "IOne a = new K(1, 1); return a.Equals(new K(11, 1));"),
+            new("object.Equals of the heir", "return Equals(new K(1, 1), new K(11, 1));"),
+            new("Contains in a queue of the heir", "return new Queue<K>([new K(1, 1)]).Contains(new K(11, 1));"),
+            new("a method group of a record derived from it", "Func<K?, bool> same = new K(1, 1).Equals; return same(new K(11, 1));"),
+            new("a tuple's == over a type parameter that is one", "static bool Same<T>(T a, T b) where T : B => (a, 1) == (b, 1); return Same(new B(1), new B(11));", "a type parameter that is a record is compared by reference"),
         ]),
         new("K.Equals", "public record B(int N); public sealed record K(int N) : B(N) { @public bool Equals(K? other) => other is not null && N % 10 == other.N % 10; public override int GetHashCode() => N % 10; }",
         [
             new("== of the derived record", "return new K(1) == new K(11);"),
             new("== through its base", "B one = new K(1); return one == new K(11);"),
+        ]),
+        new("M.Equals", "public record M(int N) { @public virtual bool Equals(M? other) => other is not null && N % 10 == other.N % 10; public override int GetHashCode() => N % 10; public static bool operator ==(M a, int b) => a.N == b; public static bool operator !=(M a, int b) => a.N != b; public static implicit operator int(M m) => m.N; }",
+        [
+            new("a tuple's == beside one the app wrote over a number", "return (new M(1), 1) == (new M(11), 1);", "a tuple's == takes the app's own over another type"),
+        ]),
+        new("M.Equals", "public record M(int N) { @public virtual bool Equals(M? other) => other is not null && N % 10 == other.N % 10; public override int GetHashCode() => N % 10; public static bool operator ==(M a, object b) => false; public static bool operator !=(M a, object b) => true; }",
+        [
+            new("a tuple's == beside one over object", "return (new M(1), 1) == (new M(11), 1);", "a tuple's == takes the app's own over another type"),
+        ]),
+        new("Page.Say", "public abstract class Doc { public virtual string Say() => \"doc\"; } public class Page : Doc { @public override string Say() => \"page\"; } public interface ITag; public interface ITag<T>; public class Open : Page, IDisposable, ITag, ITag<int> { public void Dispose() { } }",
+        [
+            new("a type parameter of its base and an interface", "static string Of<T>(T t) where T : Doc, ITag => t.Say(); return Of(new Open());"),
+            new("one of a generic interface", "static string Of<T>(T t) where T : Doc, ITag<int> => t.Say(); return Of(new Open());"),
+            new("one of .NET's", "static string Of<T>(T t) where T : Doc, IDisposable { using (t) return t.Say(); } return Of(new Open());"),
+            new("a method group of one", "static string Of<T>(T t) where T : Doc, ITag { Func<string> say = t.Say; return say(); } return Of(new Open());"),
         ]),
         new("D.Dispose", "public class D(int start) : IDisposable { public int N = start; @public void Dispose() => Log.All += \"d\" + N; } public static class Log { public static string All = \"\"; }",
         [
@@ -128,6 +139,7 @@ internal static class MembersNobodyNames
             new("a part of a SelectMany", "return new[] { 1, 2 }.SelectMany(n => new Bag()).Count();"),
             new("a part of one by a method", "static Bag Of(int n) => new Bag(); return new[] { 1, 2 }.SelectMany(Of).Count();"),
             new("a part of one by a delegate", "Func<int, Bag> of = n => new Bag(); return new[] { 1, 2 }.SelectMany(of).Count();"),
+            new("what a method of the app's answers", "static IEnumerable<int> Of() => new Bag(); return string.Join(\",\", Of());"),
             new("either of two", "return string.Join(\",\", DateTime.Now.Year > 1 ? new Bag() : new List<int>().Where(n => n > 0));"),
             new("AsEnumerable", "return string.Join(\",\", new Bag().AsEnumerable());"),
             new("the sequence with no type", "IEnumerable all = new Bag(); return all.Cast<object>().Count();"),
@@ -138,6 +150,20 @@ internal static class MembersNobodyNames
             new("Count of one", "static int Of<T>(T all) where T : IEnumerable<int> => all.Count(); return Of(new Bag());"),
             new("a spread of one", "static int Of<T>(T all) where T : IEnumerable<int> { int[] each = [.. all]; return each.Length; } return Of(new Bag());"),
             new("a type parameter of the class", "static string Of<T>(T all) where T : Bag => string.Join(\",\", all); return Of(new Bag());"),
+        ]),
+        new("Bag.GetEnumerator", "public class Bag : IEnumerable<int> { public int N = 2; public Bag Where(Func<int, bool> of) => this; @public IEnumerator<int> GetEnumerator() { yield return 1; yield return N; } IEnumerator IEnumerable.GetEnumerator() => GetEnumerator(); }",
+        [
+            new("foreach over a query of its own Where", "var sum = 0; foreach (var one in from n in new Bag() where n > 1 select n) sum += one; return sum;"),
+            new("a query that goes on in LINQ's Select", "return string.Join(\",\", from n in new Bag() where n > 1 select n * 2);"),
+        ]),
+        new("Bag.GetEnumerator", "public class Bag : IEnumerable<int> { public int N = 2; public Bag Select(Func<int, int> of) => this; @public IEnumerator<int> GetEnumerator() { yield return 1; yield return N; } IEnumerator IEnumerable.GetEnumerator() => GetEnumerator(); }",
+        [
+            new("a spread of a query of its own Select", "int[] all = [.. from n in new Bag() select n]; return all.Length;"),
+            new("string.Join of one", "return string.Join(\",\", from n in new Bag() select n + 1);"),
+        ]),
+        new("Bag.GetEnumerator", "public class Bag : IEnumerable<int> { public int N = 2; @public IEnumerator<int> GetEnumerator() { yield return 1; yield return N; } IEnumerator IEnumerable.GetEnumerator() => GetEnumerator(); } public static class Mine { public static Bag Where(this Bag all, Func<int, bool> of) => all; }",
+        [
+            new("foreach over a query of an extension's Where", "var sum = 0; foreach (var one in from n in new Bag() where n > 1 select n) sum += one; return sum;"),
         ]),
         new("Cursor.MoveNext", "public class Cursor : IEnumerator<int> { private int _at; @public bool MoveNext() => _at++ < 2; public int Current => _at; object IEnumerator.Current => Current; public void Reset() { } public void Dispose() { } } public class Bag : IEnumerable<int> { public IEnumerator<int> GetEnumerator() => new Cursor(); IEnumerator IEnumerable.GetEnumerator() => GetEnumerator(); }",
         [
@@ -193,10 +219,11 @@ internal static class MembersNobodyNames
             new("a list pattern", "return new S() is [0, .. var rest] ? rest : \"\";", "a list pattern reads no Slice of the app's"),
             new("a list pattern in a switch statement", "switch (new S()) { case [0, .. var rest]: return rest; default: return \"\"; }", "a list pattern reads no Slice of the app's"),
         ]),
-        new("S.Slice", "public abstract class Cut { public int Length => 4; public int this[int at] => at; @public abstract string Slice(int from, int count); } public class S : Cut { public override string Slice(int from, int count) => from + \"+\" + count; }",
+        new("S.Slice", "public abstract class Cut { public int Length => 4; public int this[int at] => at; @public abstract string Slice(int from, int count); } public class S : Cut { public override string Slice(int from, int count) => from + \"+\" + count; } public interface ITag; public class Heir : S, ITag;",
         [
             new("a range over an override", "return new S()[1..3];"),
             new("a range through the base", "Cut s = new S(); return s[1..3];"),
+            new("a range through a type parameter of the base and an interface", "static string Of<T>(T s) where T : Cut, ITag => s[1..3]; return Of(new Heir());"),
         ]),
         new("Bag.Add", "public abstract class Pile : IEnumerable<int> { public List<int> All = []; @public abstract void Add(int n); public IEnumerator<int> GetEnumerator() { yield return All.Count; } IEnumerator IEnumerable.GetEnumerator() => GetEnumerator(); } public class Bag : Pile { public override void Add(int n) => All.Add(n); }",
         [
@@ -212,6 +239,8 @@ internal static class MembersNobodyNames
             new("a hole", "return $\"{new F(1)}\";", AsText),
             new("a hole with a format", "return $\"{new F(1):N2}\";", AsText),
             new("string.Format", "return string.Format(\"{0:N2}\", new F(1));", AsText),
+            new("string.Format of an array", "return string.Format(\"{0}\", new object[] { new F(1) });", AsText),
+            new("string.Format of a collection expression", "return string.Format(\"{0}\", [new F(1)]);", AsText),
             new("Convert.ToString", "return Convert.ToString(new F(1))!;", AsText),
             new("a hole of a type parameter", "static string Of<T>(T f) where T : IFormattable => $\"{f}\"; return Of(new F(1));", AsText),
             new("a hole handed to Append", "return new System.Text.StringBuilder().Append($\"{new F(1)}\").ToString();", AsText),
@@ -224,11 +253,23 @@ internal static class MembersNobodyNames
         ]),
         new("A.GetAwaiter", "public class A { public int N = 1; @public TaskAwaiter<int> GetAwaiter() => Task.FromResult(5).GetAwaiter(); }",
         [
-            new("await", "Func<Task<int>> of = async () => await new A(); return of();", "an awaiter of the app's (#3294)"),
+            new("await", "Func<Task<int>> of = async () => await new A(); return of();", Awaiter),
         ]),
         new("Waits.GetAwaiter", "public class A { public int N = 1; } public static class Waits { @public static TaskAwaiter<int> GetAwaiter(this A a) => Task.FromResult(5).GetAwaiter(); }",
         [
-            new("await by an extension", "Func<Task<int>> of = async () => await new A(); return of();", "an awaiter of the app's (#3294)"),
+            new("await by an extension", "Func<Task<int>> of = async () => await new A(); return of();", Awaiter),
+        ]),
+        new("W.GetResult", "public class W : INotifyCompletion { public bool IsCompleted => false; @public int GetResult() => 5; public void OnCompleted(Action then) => then(); } public class A { public W GetAwaiter() => new(); }",
+        [
+            new("await of one that answers through it", "Func<Task<int>> of = async () => await new A(); return of();", Awaiter),
+        ]),
+        new("W.OnCompleted", "public class W : INotifyCompletion { public bool IsCompleted => false; public int GetResult() => 5; @public void OnCompleted(Action then) => then(); } public class A { public W GetAwaiter() => new(); }",
+        [
+            new("await of one that goes on through it", "Func<Task<int>> of = async () => await new A(); return of();", Awaiter),
+        ]),
+        new("W.UnsafeOnCompleted", "public class W : ICriticalNotifyCompletion { public bool IsCompleted => false; public int GetResult() => 5; public void OnCompleted(Action then) => then(); @public void UnsafeOnCompleted(Action then) => then(); } public class A { public W GetAwaiter() => new(); }",
+        [
+            new("await of one that goes on through the other", "Func<Task<int>> of = async () => await new A(); return of();", Awaiter),
         ]),
     ];
 
@@ -240,7 +281,8 @@ internal static class MembersNobodyNames
         + "public record J(int N, int M) : B(N) { public virtual bool Equals(J? other) => other is not null && M == other.M; public override int GetHashCode() => M; } public record Parcel(B One, int Size) { public virtual bool Equals(Parcel? other) => other is not null && Size == other.Size; public override int GetHashCode() => Size; } public class Plain { public int N; } "
         + "public class E : IDisposable { public int Ends; public void Dispose() => Ends++; } public static class Say { public static string It<T>(T value) => $\"{value}\"; public static int Kept(IEnumerable<int>? all) => all is null ? 0 : 1; public static IEnumerable<int> Each() { yield return 1; yield return 2; } } "
         + "public record Tagged(object Tag); public record Crate<T>(T One); public record Tally(int N) { @public virtual bool Equals(Tally? other) => other is not null && N == other.N; public override int GetHashCode() => N; public static bool operator ==(Tally a, int b) => a.N == b; public static bool operator !=(Tally a, int b) => a.N != b; } "
-        + "public class P(int start) { public int N = start; } "
+        + "public class P(int start) { public int N = start; } public abstract class Shape; public class Line : Shape, IEnumerable<int> { public IEnumerator<int> GetEnumerator() { yield return 1; yield return 2; } IEnumerator IEnumerable.GetEnumerator() => GetEnumerator(); } "
+        + "public readonly record struct Grain(int N) { @public bool Equals(Grain other) => N == other.N; public override int GetHashCode() => N; } "
         + "public class S { public int Length => 4; public int this[int at] => at; @public string Slice(int from, int count) => from + \"+\" + count; }",
         [
             new("a method of the app's that walks nothing", "return Say.Kept(new Bag());"),
@@ -286,6 +328,10 @@ internal static class MembersNobodyNames
             new("!= the app wrote", "return new Tally(1) != 2;"),
             new("== of tuples through it", "return (new Tally(1), 2) == (1, 2);"),
             new("== of a tuple and one of nulls", "Tally? one = null; return (one, 1) == (null, 1);"),
+            new("== of nulls and a tuple of it", "Tally? one = null; return (null, 1) == (one, 1);"),
+            new("== of a nullable and default", "Grain? one = new Grain(1); return one == default;"),
+            new("== of one and default of its type", "Grain? one = new Grain(1); return one == default(Grain?);"),
+            new("== of a null that is cast", "B? one = new B(1); return one == (B?)null;"),
             new("== of a tuple and one of defaults", "return (new B(1), 1) == (default, 1);"),
             new("object.Equals of a null", "return Equals(new Tally(1), null);"),
             new("object.Equals of a null and it", "return Equals(null, new Tally(1));"),
@@ -306,6 +352,9 @@ internal static class MembersNobodyNames
             new("a SelectMany of lists", "return new[] { 1, 2 }.SelectMany(n => new List<int> { n, n }).Sum();"),
             new("a SelectMany by a method", "static List<int> Of(int n) => [n, n]; return new[] { 1, 2 }.SelectMany(Of).Sum();"),
             new("a type parameter that takes another sequence", "static string Of<T>(T all) where T : IEnumerable<string> => string.Join(\",\", all); return Of(new List<string> { \"a\" });"),
+            new("a type parameter no marked one can be", "static string Of<T>(T all) where T : Shape, IEnumerable<int> => string.Join(\",\", all); return Of(new Line());"),
+            new("Sum of one", "static int Of<T>(T all) where T : Shape, IEnumerable<int> => all.Sum(); return Of(new Line());"),
+            new("a spread of one", "static int Of<T>(T all) where T : Shape, IEnumerable<int> { int[] each = [.. all]; return each.Length; } return Of(new Line());"),
             new("a type parameter that says nothing", "static string Of<T>(T one) => $\"{one}\"; return Of(1);"),
             new("a list pattern that discards its part", "return new S() is [0, .. _];", "a list pattern over a type of the app's reads its last part wrong"),
             new("a list pattern with no part", "return new S() is [0, ..];", "a list pattern over a type of the app's reads its last part wrong"),

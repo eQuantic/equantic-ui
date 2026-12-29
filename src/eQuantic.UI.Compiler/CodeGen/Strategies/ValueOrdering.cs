@@ -67,7 +67,7 @@ internal static class ValueOrdering
             case "System.Array" when called.Name is "Sort" or "BinarySearch" && method!.IsGenericMethod && !TakesAComparison(method):
                 return method.TypeArguments[0];
             case "System.Collections.Generic.SortedSet`1" or "System.Collections.Generic.SortedDictionary`2" or "System.Collections.Generic.SortedList`2"
-                when method?.MethodKind == MethodKind.Constructor || ElementEquality.Takes(called, home.OriginalDefinition.TypeParameters[0]):
+                when method?.MethodKind == MethodKind.Constructor || UnnamedEquality.Takes(called, home.OriginalDefinition.TypeParameters[0]):
                 return home.TypeArguments[0];
         }
         if (method is null) return null;
