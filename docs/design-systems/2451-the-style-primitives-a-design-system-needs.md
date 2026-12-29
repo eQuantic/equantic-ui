@@ -247,7 +247,7 @@ Each row is a limit of ours, never of a target.
 | # | The gap | Evidence | The structural change | Slice |
 |---|---|---|---|---|
 | H1 | Nothing fails when a realizer does not draw a style member | section 1, #1041; #1036 | the probe and its baselines (P0) | 1 |
-| H2 | A shadow has no horizontal offset and cannot be drawn inside the box; an elevation is one | Polaris, Ant Design, Primer, Fluent 2, Material 3; Cura's stamp | `ShadowSpec` widened, `Elevation` a list, one list on a box, the inner shadow in the engine (P1) | 2 |
+| H2 | A shadow has no horizontal offset and cannot be drawn inside the box; an elevation is one | Polaris, Ant Design, Primer, Fluent 2, Material 3; Cura's stamp | **Closed by #2482.** `ShadowSpec` widened, `Elevation` a list, one list on a box, the inner shadow in the engine (P1) | 2 |
 | H3 | A gradient has two stops, a third the web alone draws, and four lines | `LinearGradient.cs`, `Paint.cs`; the Design Tokens gradient is a list of stops | gradient brushes of any number of stops, a stop table in the engine (P2) | 3 |
 | H4 | A fill's kinds are separate members in a fixed order | `BoxStyle.cs` | `Brush`, a closed set with a visitor, and layers in the author's order (P2) | 3 |
 | H5 | A frosted surface is a blur radius; its tint, saturation and grain are the app's to compose, and nothing answers less transparency | `BoxStyle.BackdropBlur`; Windows' acrylic recipe and its fallbacks; #2450's G13 | the frosted brush with its opaque leg, and the fifth setting (P3) | 4 |
@@ -265,7 +265,7 @@ Each row is a limit of ours, never of a target.
 | H17 | No glass | Apple's Liquid Glass | the glass brush (P4) | 15 |
 | H18 | The window's own material cannot be asked for | Fluent 2's mica; macOS's blending behind the window | the backdrop brush, read by the shells (P4) | 16 |
 | H19 | A material of the app's own has no door, and Photon's shaders reach no browser | #1049 | the shader brush (P13) | 17, 18 |
-| H20 | Read, not driven: a box's shadows are written to the web in the list's order, where CSS paints the first on top, and Photon draws them in the list's order, the first underneath | `ShadowList` in `WebLoweringVisitor.Containers.cs`; the `foreach` in `EmitVisitor.Chrome.cs` | one order, the author's (the first on top), on both. Slice 2's first task is the test that shows it | 2 |
+| H20 | Read, not driven: a box's shadows are written to the web in the list's order, where CSS paints the first on top, and Photon draws them in the list's order, the first underneath | `ShadowList` in `WebLoweringVisitor.Containers.cs`; the `foreach` in `EmitVisitor.Chrome.cs` | **Closed by #2482.** one order, the author's (the first on top), on both. Slice 2's first task is the test that shows it | 2 |
 | H21 | Only a `Pressable` is a control, and a slot states one part of a button | `TextInput.cs` keeps `_focused` and rebuilds on focus; Fluent's input wrapper (`:hover`, `:focus-within`) and its `subtle` button's icon; Material Web's `.selected:not(.disabled):active .handle` | the `Control` node and `ButtonTheme.Icon` (P14) | 19 |
 | H22 | A box glides every channel on one motion | Compose: a state layer in 15 ms, a button's shape on a spring of 1.0 and 1600, a handle on one of 0.9 and 1400 | a box's transition states a motion per channel | #2728 |
 
