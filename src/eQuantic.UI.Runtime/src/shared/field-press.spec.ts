@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { Reconciler } from '../dom/reconciler';
-import { Box, BoxStyle, Column, Control, Pressable, TextEntry, type VisualChild } from './vocabulary';
+import { Anchored, Box, BoxStyle, Column, Control, Pressable, TextEntry, type VisualChild } from './vocabulary';
 
 /**
  * A press on a part of a field is its entry's (#815): a control of several nodes gives a press that nothing inside takes
@@ -20,8 +20,8 @@ describe('a press on a control of several nodes', () => {
     document.body.appendChild(made);
     return made;
   };
-  const press = (on: Element): MouseEvent => {
-    const event = new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0 });
+  const press = (on: Element, clientX = 0): MouseEvent => {
+    const event = new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0, clientX });
     on.dispatchEvent(event);
     return event;
   };
@@ -67,5 +67,30 @@ describe('a press on a control of several nodes', () => {
     press(inner.closest('.eq-control')!.firstElementChild!.firstElementChild!);
 
     expect(document.activeElement).toBe(inner);
+  });
+
+  it('leaves the room of a panel hung inside it to the panel', () => {
+    const panel = new Box(new BoxStyle({ width: 200, height: 80 }));
+    const host = mount(new Control(column(new TextEntry('Ada', () => {}), new Anchored(room(), panel, 'bottomStart', null, 4, true))));
+
+    press(host.querySelector('.eq-anchor-panel')!.firstElementChild!);
+
+    expect(document.activeElement).not.toBe(host.querySelector('input'));
+  });
+
+  it.each([
+    ['ltr', 10, 0],
+    ['ltr', 300, 3],
+    ['rtl', 10, 3],
+    ['rtl', 300, 0],
+  ])('puts the caret at the end of a %s text the press at %i is on', (direction, clientX, caret) => {
+    const host = mount(new Control(column(room(), new TextEntry('Ada', () => {}))));
+    const input = host.querySelector('input')!;
+    input.style.direction = direction;
+    input.getBoundingClientRect = () => new DOMRect(100, 0, 100, 20);
+
+    press(host.firstElementChild!.firstElementChild!, clientX);
+
+    expect(input.selectionStart).toBe(caret);
   });
 });

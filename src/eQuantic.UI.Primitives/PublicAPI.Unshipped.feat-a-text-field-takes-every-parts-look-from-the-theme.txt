@@ -90,5 +90,3 @@ eQuantic.UI.Primitives.LabelPlacement.Above = 0 -> eQuantic.UI.Primitives.LabelP
 eQuantic.UI.Primitives.LabelPlacement.Inside = 1 -> eQuantic.UI.Primitives.LabelPlacement
 eQuantic.UI.Primitives.LabelPlacement.Cutout = 2 -> eQuantic.UI.Primitives.LabelPlacement
 eQuantic.UI.Primitives.LabelPlacement
-eQuantic.UI.Primitives.PartStyle.MinWidth.get -> float?
-eQuantic.UI.Primitives.PartStyle.MinWidth.init -> void

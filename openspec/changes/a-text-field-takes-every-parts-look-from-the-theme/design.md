@@ -267,7 +267,7 @@ a state's border takes no room (#712). `docs/design/tokens.json` gains the recip
 
 | Part | Rest | Hover | Focus | Error (rest, hover, focus) | Disabled |
 |---|---|---|---|---|---|
-| Container | `SurfaceContainerHighest`, `CornerExtraSmallTop` (4, 4, 0, 0), minimum 56 by 280, padding 16 by 8 with a label and 16 without (`TextFieldDefaults`) | | | | `OnSurface` at 0.04 |
+| Container | `SurfaceContainerHighest`, `CornerExtraSmallTop` (4, 4, 0, 0), 56 high at least (its 280 of width yields to a narrower parent, G10), padding 16 by 8 with a label and 16 without (`TextFieldDefaults`) | | | | `OnSurface` at 0.04 |
 | Indicator | 1dp `OnSurfaceVariant` | 1dp `OnSurface` | 2dp `Primary` | `Error`, `OnErrorContainer`, `Error` | 1dp `OnSurface` at 0.38 |
 | Label | `BodyLarge`, `OnSurfaceVariant`; raised `BodySmall` (Material Web's `label-text-populated-size`, Compose's `lerp`) | `OnSurfaceVariant` | `Primary` | `Error`, `OnErrorContainer`, `Error` | `OnSurface` at 0.38 |
 | Input | `BodyLarge`, `OnSurface`, caret `Primary` | `OnSurface` | `OnSurface` | `OnSurface`; caret `Error` | `OnSurface` at 0.38 |
@@ -462,10 +462,10 @@ Each answered with the recommendation written beside it (2026-12-26).
   value equal to the one beneath cannot be told apart from a carried one and is read as unsaid: that layer's ladder is
   drawn. A search field's clear button is built from the trailing part as `Field` lays it, so its glyph and its height
   follow the same order as every other part.
-- **`PartStyle.MinWidth`** says Material's 280dp (`TextFieldDefaults.MinWidth`), in the part and not in `InputTheme`,
-  because the button's and the chip's looks state a minimum too. It is `BoxStyle.MinWidth`, which holds whatever the
-  parent offers, where Compose's `defaultMinSize` yields to a narrower one: two Material fields side by side on a phone
-  overflow, and a `DateTimePicker`'s halves state none for that reason.
+- **Material's 280dp is not stated.** `TextFieldDefaults.MinWidth` is a `defaultMinSize`, which a parent that offers less
+  overrides, and a field here takes the width its parent offers. A minimum of the vocabulary (`BoxStyle.MinWidth`) holds
+  whatever the parent offers, so stating it would only ever act where Compose's yields: two Material fields side by side
+  on a phone would overflow.
 - **A panel takes the field's top corners**, so a filled field's squared bottom does not reach the menu under it.
 - **A field with no label on one line keeps its own height**: `UnlabelledPadding` gives it its sides, and the container's
   padding holds its height, so a trailing button does not grow a 56dp field; over several lines it is taken whole.
@@ -476,7 +476,7 @@ Each answered with the recommendation written beside it (2026-12-26).
 |---|---|---|---|
 | G8 | A motion is a curve and a time, never a spring | Compose moves the field on springs (`StandardMotionTokens.kt`) | Material Web's curves and times (#2465, #341) |
 | G9 | A part cannot say an inset from the container's edge smaller than the text's | Material Web's `with-leading-icon-leading-space` 12px; Compose centres a 24dp icon in a 48dp box | the icon 16 from the edge |
-| G10 | A minimum width holds whatever the parent offers | Compose's `defaultMinSize` yields to a narrower parent | 280 held |
+| G10 | A minimum width that yields to a narrower parent cannot be said | Compose's `defaultMinSize` | none: a field takes what its parent offers, and in a parent that hugs it is as wide as its content where Compose's is 280 |
 
 ## Sources, each read on 2026-12-26, and Material's token files again on 2026-12-29
 

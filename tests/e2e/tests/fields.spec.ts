@@ -47,16 +47,16 @@ test("Material's filled field moves its label and its line with the focus, and t
   const label = page.getByText('Inside the field', { exact: true });
   const box = (await container(input)).asElement()!;
 
-  // At rest: Material's 56 by 280 at least, squared at the bottom, filled with SurfaceContainerHighest.
+  // At rest: Material's 56, squared at the bottom, filled with SurfaceContainerHighest.
   const rest = await box.evaluate((element) => {
     const computed = getComputedStyle(element);
     const rect = element.getBoundingClientRect();
     return {
-      height: rect.height, minWidth: computed.minWidth, radius: computed.borderRadius, fill: computed.backgroundColor,
+      height: rect.height, radius: computed.borderRadius, fill: computed.backgroundColor,
       x: rect.x, bottom: rect.bottom,
     };
   });
-  expect(rest).toMatchObject({ height: 56, minWidth: '280px', radius: '4px 4px 0px 0px', fill: 'rgb(230, 224, 233)' });
+  expect(rest).toMatchObject({ height: 56, radius: '4px 4px 0px 0px', fill: 'rgb(230, 224, 233)' });
   await expect(label).toHaveCSS('font-size', '16px');
   await expect(label).toHaveCSS('color', 'rgb(73, 69, 79)');
 

@@ -351,7 +351,8 @@ const AN_ENTRY = 'textarea, input:not([type="checkbox"], [type="radio"], [type="
 /**
  * A press on a part of a control that nothing in it takes is its one entry's (C# twin: `PhotonHost`, #815), so the whole
  * container of a field is the field, as in Compose's decoration box and Material Web's text field. A control that holds
- * two entries names neither, and a control nested in this one answers for its own.
+ * two entries names neither, and a control nested in this one answers for its own. An open panel cancels the press on its
+ * own room before it comes here.
  */
 function focusItsEntry(event: Event): void {
   const press = event as MouseEvent;
@@ -371,7 +372,10 @@ function focusItsEntry(event: Event): void {
   entry.focus();
   // The caret goes to the side of the text the press is on; a kind with no selection keeps the browser's.
   if (entry.selectionStart === null) return;
-  const caret = press.clientX < entry.getBoundingClientRect().left ? 0 : entry.value.length;
+  const drawn = entry.getBoundingClientRect();
+  const before =
+    getComputedStyle(entry).direction === 'rtl' ? press.clientX > drawn.right : press.clientX < drawn.left;
+  const caret = before ? 0 : entry.value.length;
   entry.setSelectionRange(caret, caret);
 }
 

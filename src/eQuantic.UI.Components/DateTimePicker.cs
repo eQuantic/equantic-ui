@@ -138,17 +138,15 @@ public sealed class DateTimePicker : StatefulComponent
     public override VisualNode Build(ComponentContext context)
     {
         var row = new Row(gap: Space.S3) { Cross = CrossAlign.Start, Width = SizeValue.Fill };
-        // The halves share the row, so neither holds the least width a field states on its own.
-        var half = InputTheme.Merge(new InputTheme { Rest = new FieldParts { Container = new PartStyle { MinWidth = 0 } } }, Style);
         row.Add(new Flexible(new DatePicker(_date, PickDate,
             Min is { } lower ? DateOnly.FromDateTime(lower) : null,
             Max is { } upper ? DateOnly.FromDateTime(upper) : null,
-            DateTitle, half, CalendarStyle, FirstDayOfWeek, DateSemanticLabel,
+            DateTitle, Style, CalendarStyle, FirstDayOfWeek, DateSemanticLabel,
             titleHidden: TitleHidden,
             disabled: Disabled)
         { Composed = true }));
         row.Add(new Flexible(new TimePicker(_time, PickTime, StepMinutes, title: TitleHidden ? null : TimeTitle,
-            style: half, semanticLabel: TimeSemanticLabel,
+            style: Style, semanticLabel: TimeSemanticLabel,
             disabled: Disabled)
         { Composed = true }));
         return new Focus(row, _focusNode, _autofocus);

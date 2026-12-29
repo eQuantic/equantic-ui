@@ -158,7 +158,6 @@ public static class MaterialFields
                     Border = NoBorder,
                     CornerRadius = new CornerRadii(4, 4, 0, 0),                    // ContainerShape, CornerExtraSmallTop
                     Padding = EdgeInsets.Symmetric(16, 8),                         // TextFieldPadding, and with a label 8
-                    MinWidth = 280,                                                // TextFieldDefaults.MinWidth
                     Transition = Colors,
                     Focus = new PartDiff { Border = NoBorder },
                     Disabled = new PartDiff { Background = OnSurface.WithOpacity(DisabledContainer) }, // DisabledContainerColor

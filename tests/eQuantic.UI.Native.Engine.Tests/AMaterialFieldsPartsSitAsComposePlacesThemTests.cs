@@ -11,8 +11,8 @@ namespace eQuantic.UI.Native.Engine.Tests;
 
 /// <summary>
 /// WHERE THE PARTS OF MATERIAL'S FIELDS SIT (#815): the room Compose's <c>TextFieldImpl.kt</c> and Material Web give the
-/// affixes, the icons, the supporting line and the count, the field's minimum width (<c>TextFieldDefaults.MinWidth</c>),
-/// its two multiline places, the search bar (<c>SearchBarTokens.kt</c>) and the menu's field, read from a Photon frame.
+/// affixes, the icons, the supporting line and the count, a field in a narrow parent, its two
+/// multiline places, the search bar (<c>SearchBarTokens.kt</c>) and the menu's field, read from a Photon frame.
 /// </summary>
 public class AMaterialFieldsPartsSitAsComposePlacesThemTests
 {
@@ -108,11 +108,12 @@ public class AMaterialFieldsPartsSitAsComposePlacesThemTests
     }
 
     [Fact]
-    public void AFieldIsAtLeastTwoHundredAndEighty()
+    public void AFieldInANarrowParentTakesWhatItOffers()
     {
+        // TextFieldDefaults.MinWidth is 280 under defaultMinSize, which a parent that offers less overrides.
         var commands = MaterialFrame.Of(new TextInput("Ada", _ => { }, title: "Name"), width: 200);
 
-        Container(commands).Width.Should().BeApproximately(280, 0.5f);
+        Container(commands).Width.Should().BeApproximately(200, 0.5f);
     }
 
     [Fact]

@@ -8,9 +8,9 @@ using FluentAssertions;
 namespace eQuantic.UI.Web.Tests;
 
 /// <summary>
-/// What the web writes for Material's fields that one frame cannot show (#815): the minimum width of
-/// <c>TextFieldDefaults.MinWidth</c>, and the motions Material Web states for them (<c>field.ts</c>'s label over 150ms,
-/// <c>_content.scss</c>'s placeholder in after 67ms over 83ms and out at once), since the vocabulary states no spring.
+/// What the web writes for Material's fields that one frame cannot show (#815): the motions Material Web states for them
+/// (<c>field.ts</c>'s label over 150ms, <c>_content.scss</c>'s placeholder in after 67ms over 83ms and out at once), since
+/// the vocabulary states no spring.
 /// The colours, the lines and the places are read from a Photon frame and from a browser.
 /// </summary>
 public class AMaterialFieldIsDrawnAsItsAuthorStatesItTests
@@ -23,22 +23,6 @@ public class AMaterialFieldIsDrawnAsItsAuthorStatesItTests
     }
 
     private static VisualNode Field() => new TextInput("", _ => { }, title: "Name", placeholder: "Ada", prefix: "$");
-
-    [Fact]
-    public void AMaterialFieldIsAtLeastTwoHundredAndEighty_AndNoOtherThemesIs()
-    {
-        Css(Field(), MaterialTheme.Instance).Should().Contain("min-width:280px");
-        Css(Field(), PhotonTheme.Instance).Should().NotContain("min-width:280px");
-    }
-
-    [Fact]
-    public void ALookThatStatesAMinimumWidth_DrawsIt()
-    {
-        var button = new ButtonTheme { Container = new VariantStyles { All = new PartStyle { MinWidth = 123 } } };
-
-        Css(new Components.Button("Go", onPressed: () => { }), PhotonTheme.Instance.With(button: button))
-            .Should().Contain("min-width:123px");
-    }
 
     [Fact]
     public void TheLabelAndTheContentMoveAsMaterialWebStates()
