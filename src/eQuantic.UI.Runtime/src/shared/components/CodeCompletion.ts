@@ -105,7 +105,7 @@ export class CodeCompletion {
     invoke() {
         if (this._editor.readOnly || $eq.collections.count(this.providers) === 0) return false;
         this._editor.actions.leave();
-        this.open(this.wordStart(this._editor.caret), 'invoked', null, this.providers.slice());
+        this.open(this.wordStart(this._editor.caret), 'invoked', null, $eq.linq.toArray(this.providers));
         return true;
     }
 
@@ -125,7 +125,7 @@ export class CodeCompletion {
         let first = this._editor.document.line(caret.line)[start.column];
         if (!(/^\p{L}$/u.test(first)) && first !== '_') return;
         if (this.inCommentOrString(caret)) return;
-        this.open(start, 'typing', typed, this.providers.slice());
+        this.open(start, 'typing', typed, $eq.linq.toArray(this.providers));
     }
 
     open(start: CodePosition, trigger: $CodeCompletionTriggerValue, character: string | null, providers: any[], choosing: boolean = false) {

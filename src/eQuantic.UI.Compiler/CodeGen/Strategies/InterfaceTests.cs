@@ -26,12 +26,15 @@ internal static class InterfaceTests
     /// <summary>
     /// The array a twin's <c>static $interfaces</c> holds: the name .NET gives each interface of
     /// <paramref name="type"/> a test can ask for, its bases' included, and its own and its bases' where another type tells
-    /// a value by it (<see cref="TypesAskedByName"/>), or null when it has none. <c>IComparable</c> is among them, which no
-    /// test can ask for and .NET's default comparer asks each object it is handed for.
+    /// a value by it (<see cref="TypesAskedByName"/>), or null when it has none. A collection says it is one too,
+    /// <c>ICollection&lt;T&gt;</c> by its definition's name, whatever it holds: the runtime asks its <c>Count</c> where .NET does, and
+    /// asked it of any class that had a <c>Size</c> (#3064). And so does an <c>IComparable</c>, which .NET's default comparer asks
+    /// each object it is handed for (#2991). No test can ask for either.
     /// </summary>
     public static JsExpr? DeclaredBy(INamedTypeSymbol type)
     {
-        var names = type.AllInterfaces.Where(face => Testable(face) || IsComparable(face)).Select(ExceptionTypes.NameOf).Concat(TypesAskedByName.DeclaredBy(type)).Distinct().OrderBy(name => name, StringComparer.Ordinal).ToList();
+        var names = type.AllInterfaces.Where(each => Testable(each) || IsComparable(each) || IsCollection(each)).Select(each => each.MetadataFullName())
+            .Concat(TypesAskedByName.DeclaredBy(type)).Distinct().OrderBy(name => name, StringComparer.Ordinal).ToList();
         return names.Count == 0 ? null : JsExpr.Array(names.Select(name => JsExpr.Literal(JsStringLiteral.Quote(name))).ToList());
     }
 
@@ -63,6 +66,12 @@ internal static class InterfaceTests
         context.UsedHelpers.Add(Eq.Import);
         return $"{Eq.TypesImplements}({access}, {JsStringLiteral.Quote(name)})";
     }
+
+    /// <summary>Whether <paramref name="contract"/> is <c>ICollection&lt;T&gt;</c> or <c>ICollection</c>, the two .NET counts a sequence by.</summary>
+    private static bool IsCollection(INamedTypeSymbol contract) =>
+        contract.OriginalDefinition.SpecialType == SpecialType.System_Collections_Generic_ICollection_T
+        || contract is { Name: "ICollection", Arity: 0, ContainingType: null }
+        && contract.ContainingNamespace is { Name: "Collections", ContainingNamespace: { Name: "System", ContainingNamespace.IsGlobalNamespace: true } };
 
     /// <summary>Whether a test against <paramref name="contract"/> reads what a class declares.</summary>
     private static bool Testable(INamedTypeSymbol contract) => Refusal(contract) is null;

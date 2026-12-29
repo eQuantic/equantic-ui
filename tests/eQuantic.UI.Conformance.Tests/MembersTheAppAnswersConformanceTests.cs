@@ -57,6 +57,54 @@ public class MembersTheAppAnswersConformanceTests
             public IEnumerator<int> GetEnumerator() { foreach (var item in _items) yield return item; }
             IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
         }
+        public class Popping : Sack { public Popping(int a, int b) : base(a, b) { } public int Pop() => 0; }
+        public class Quiet : ICollection<int>
+        {
+            int ICollection<int>.Count { get { Tally.N++; return 2; } }
+            bool ICollection<int>.IsReadOnly => true;
+            void ICollection<int>.Add(int item) { }
+            void ICollection<int>.Clear() { }
+            bool ICollection<int>.Contains(int item) => false;
+            void ICollection<int>.CopyTo(int[] array, int arrayIndex) { array[arrayIndex] = 1; array[arrayIndex + 1] = 2; }
+            bool ICollection<int>.Remove(int item) => false;
+            public IEnumerator<int> GetEnumerator() { yield return 1; yield return 2; }
+            IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+        }
+        public class Sized : IEnumerable<int>
+        {
+            public int Size { get { Tally.N++; return 0; } }
+            public IEnumerator<int> GetEnumerator() { yield return 1; yield return 2; }
+            IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+        }
+        public class Copying : IReadOnlyList<int>
+        {
+            public int Count { get { Tally.N++; return 3; } }
+            public int this[int index] => index + 1;
+            public void CopyTo(int[] array, int arrayIndex) { }
+            public IEnumerator<int> GetEnumerator() { yield return 1; yield return 2; yield return 3; }
+            IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+        }
+        public class Old : IEnumerable<int>, ICollection
+        {
+            public int Count { get { Tally.N++; return 2; } }
+            public bool IsSynchronized => false;
+            public object SyncRoot => this;
+            public void CopyTo(Array array, int index) { }
+            public IEnumerator<int> GetEnumerator() { yield return 1; yield return 2; }
+            IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+        }
+        public class Hollow : ICollection<int>
+        {
+            public int Count { get { Tally.N++; return 0; } }
+            public bool IsReadOnly => true;
+            public void Add(int item) { }
+            public void Clear() { }
+            public bool Contains(int item) => false;
+            public void CopyTo(int[] array, int arrayIndex) { }
+            public bool Remove(int item) => false;
+            public IEnumerator<int> GetEnumerator() { yield return 1; yield return 2; }
+            IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+        }
         public class Ledger : ICollection<KeyValuePair<string, int>>
         {
             public int Count { get { Tally.N++; return 1; } }
@@ -144,6 +192,84 @@ public class MembersTheAppAnswersConformanceTests
             "new Dictionary<string, int>(x).Count"),                                                                          // 11
         Reads("a set built from what is no ICollection<T>", "IReadOnlyCollection<int> x = new Bag()",
             "new HashSet<int>(x).Count"),                                                                                     // 3: .NET walks it
+        // A copy and LINQ ask it as those do (#3064).
+        Reads("a list built from it", "ICollection<int> x = new Sack(1, 2)", "new List<int>(x).Count"),                       // 12
+        Reads("a list it is added to", "ICollection<int> x = new Sack(1, 2); var list = new List<int> { 5 }; list.AddRange(x)", "list.Count"), // 13
+        Reads("a list it is inserted in", "ICollection<int> x = new Sack(1, 2); var list = new List<int> { 5 }; list.InsertRange(0, x)",
+            "list[0] * 10 + list.Count"),                                                                                     // 23
+        Reads("a sorted set built from it", "ICollection<int> x = new Sack(2, 1)", "new SortedSet<int>(x).Min"),
+        Reads("a sorted set that overlaps it", "ICollection<int> x = new Sack(1, 2); var set = new SortedSet<int> { 2 }", "(set.Overlaps(x) ? 1 : 0)"), // 11
+        Reads("Count()", "ICollection<int> x = new Sack(1, 2)", "x.Count()"),                                                 // 12
+        Reads("Count() of one held as a bare sequence", "IEnumerable<int> x = new Sack(1, 2)", "x.Count()"),                  // 12
+        Reads("Count() of one held as itself", "var x = new Sack(1, 2)", "x.Count()"),                                        // 12
+        Reads("Count() with a test", "ICollection<int> x = new Sack(1, 2)", "x.Count(item => item > 1)"),                     // 1: .NET walks it
+        Reads("Any()", "ICollection<int> x = new Sack(1, 2)", "(x.Any() ? 1 : 0)"),                                           // 11
+        Reads("Any() of an empty one", "ICollection<int> x = new Sack()", "(x.Any() ? 1 : 0)"),                               // 10
+        Reads("ToList()", "ICollection<int> x = new Sack(1, 2)", "x.ToList().Count"),                                         // 12
+        Reads("ToArray()", "ICollection<int> x = new Sack(1, 2)", "x.ToArray().Length"),                                      // 12
+        Reads("a walk", "ICollection<int> x = new Sack(1, 2)", "x.Where(item => item > 1).First()"),                          // 2: .NET walks it
+        Reads("Count() of what is no ICollection<T>", "IReadOnlyCollection<int> x = new Bag()", "x.Count()"),
+        Reads("Any() of what is no ICollection<T>", "IReadOnlyCollection<int> x = new Bag()", "(x.Any() ? 1 : 0)"),
+        Reads("a list built from what is no ICollection<T>", "IReadOnlyCollection<int> x = new Bag()", "new List<int>(x).Count"),
+        Reads("ToList() of what is no ICollection<T>", "IReadOnlyCollection<int> x = new Bag()", "x.ToList().Count"),
+        Reads("Count() of a read-only list of the app's", "IReadOnlyList<int> x = new Row()", "x.Count()"),
+        Reads("Any() of a read-only list of the app's", "IReadOnlyList<int> x = new Row()", "(x.Any() ? 1 : 0)"),
+        // What a class is says whether .NET asks it, never a member it happens to have.
+        Reads("Count() of a sequence with a Size", "IEnumerable<int> x = new Sized()", "x.Count()"),                          // 2
+        Reads("Any() of a sequence with a Size of none", "IEnumerable<int> x = new Sized()", "(x.Any() ? 1 : 0)"),            // 1
+        Reads("ToList() of a sequence with a Size", "IEnumerable<int> x = new Sized()", "x.ToList().Count"),                  // 2
+        Reads("a list built from a read-only list with a CopyTo", "IReadOnlyList<int> x = new Copying()", "new List<int>(x).Count"), // 3
+        Reads("Any() of a read-only list with a CopyTo", "IReadOnlyList<int> x = new Copying()", "(x.Any() ? 1 : 0)"),        // 1
+        Reads("a list built from a collection with a Pop", "ICollection<int> x = new Popping(1, 2)", "new List<int>(x).Count"), // 12
+        Reads("Count() of a collection with a Pop", "IEnumerable<int> x = new Popping(1, 2)", "x.Count()"),                   // 12
+        Reads("Count() of one whose Count is the interface's alone", "ICollection<int> x = new Quiet()", "x.Count()"),        // 12
+        Reads("a list built from one whose Count is the interface's alone", "ICollection<int> x = new Quiet()", "new List<int>(x).Count"), // 12
+        Reads("Count() of one with no type argument", "IEnumerable<int> x = new Old()", "x.Count()"),                         // 12
+        Reads("Any() of one with no type argument", "IEnumerable<int> x = new Old()", "(x.Any() ? 1 : 0)"),                   // 11
+        Reads("a list built from one with no type argument", "IEnumerable<int> x = new Old()", "new List<int>(x).Count"),     // 2
+        Reads("a linked list built from it", "ICollection<int> x = new Sack(1, 2)", "new LinkedList<int>(x).Count"),          // 2: .NET walks it
+        // The operators that ask it, each as .NET's does.
+        Reads("ToList() of a read-only list held as one", "IReadOnlyList<int> x = new Row()", "x.ToList().Count"),            // 3
+        Reads("ToArray() of a read-only list held as one", "IReadOnlyList<int> x = new Row()", "x.ToArray().Length"),         // 3
+        Reads("Any() of a walked one before it", "IEnumerable<int> x = new Bag(); IEnumerable<int> y = new Sack(1, 2)", "(x.Concat(y).Any() ? 1 : 0)"), // 1
+        Reads("Any() of it before a walked one", "IEnumerable<int> x = new Sack(1, 2); IEnumerable<int> y = new Bag()", "(x.Concat(y).Any() ? 1 : 0)"), // 11
+        Reads("Count() of two of them", "IEnumerable<int> x = new Sack(1, 2); IEnumerable<int> y = new Sack(3)", "x.Concat(y).Count()"), // 23
+        Reads("Count() of it and one more", "IEnumerable<int> x = new Sack(1, 2)", "x.Append(3).Count()"),                    // 13
+        Reads("Count() of one more and it", "IEnumerable<int> x = new Sack(1, 2)", "x.Prepend(3).Count()"),                   // 13
+        // A projection's elements are counted, and not projected, beside another sequence.
+        ("Count() of a projection and more", "var n = 0; return new List<int> { 1, 2 }.Select(i => { n++; return i; }).Concat(new[] { 9 }).Count() * 10 + n;"), // 30
+        ("Count() of more and a projection", "var n = 0; return new[] { 9 }.Concat(new List<int> { 1, 2 }.Select(i => { n++; return i; })).Count() * 10 + n;"), // 30
+        ("Count() of two projections, one of them walked", "var n = 0; return new List<int> { 1, 2 }.Select(i => { n++; return i; })"
+            + ".Concat(new List<int> { 3, 4 }.Where(i => i > 3).Select(i => { n += 10; return i; })).Count() * 100 + n;"),                                     // 310
+        // .NET counts each one past the second by itself, the projection run, and knows them all without a walk only where each is an ICollection<T>.
+        ("Count() of three, the last a projection", "var n = 0; return new[] { 1 }.Concat(new[] { 2 }).Concat(new List<int> { 3, 4 }.Select(i => { n++; return i; })).Count() * 10 + n;"), // 42
+        ("Count() of three, the first a projection", "var n = 0; return new List<int> { 3, 4 }.Select(i => { n++; return i; }).Concat(new[] { 1 }).Concat(new[] { 2 }).Count() * 10 + n;"), // 40
+        ("Any() of three, the last a projection", "var n = 0; return (new List<int>().Concat(new List<int>()).Concat(new List<int> { 3 }.Select(i => { n++; return i; })).Any() ? 10 : 0) + n;"), // 11
+        ("three walked in order", "return string.Join(\",\", new[] { 1 }.Concat(new List<int> { 2, 3 }).Concat(new[] { 4 }).Concat(new List<int>()).Concat(new[] { 5 }));"),
+        ("three left at the second", "var n = 0; return new[] { 1 }.Concat(new List<int> { 2, 3 }).Concat(new[] { 4 }.Select(i => { n++; return i; })).First(i => i == 2) * 10 + n;"), // 20
+        Reads("Count() of three, one of them walked", "IEnumerable<int> x = new Sack(1, 2); IEnumerable<int> y = new Bag(); IEnumerable<int> z = new[] { 9 }", "x.Concat(y).Concat(z).Count()"), // 16
+        Reads("Count() of one and two", "IEnumerable<int> x = new Sack(1, 2); IEnumerable<int> y = new Bag(); IEnumerable<int> z = new[] { 9 }", "z.Concat(x.Concat(y)).Count()"),
+        Reads("Count() of four of them", "IEnumerable<int> x = new Sack(1, 2)", "x.Concat(x).Concat(x).Concat(x).Count()"),   // 48
+        Reads("Any() of three of them", "IEnumerable<int> x = new Sack(1, 2)", "(x.Concat(x).Concat(x).Any() ? 1 : 0)"),      // 31
+        Reads("Any() of three, one of them walked", "IEnumerable<int> x = new Sack(1, 2); IEnumerable<int> y = new Bag()", "(x.Concat(x).Concat(y).Any() ? 1 : 0)"),
+        Reads("Any() of it and one more", "IEnumerable<int> x = new Sack(1, 2)", "(x.Append(3).Any() ? 1 : 0)"),              // 11
+        Reads("Any() of one with no type argument and one more", "IEnumerable<int> x = new Old()", "(x.Append(3).Any() ? 1 : 0)"),    // 1
+        Reads("Any() of one more and one with no type argument", "IEnumerable<int> x = new Old()", "(x.Prepend(3).Any() ? 1 : 0)"),   // 1
+        // A sorted set asks an ICollection with no type argument, and an ICollection<T> only where it asks whether they overlap.
+        Reads("a sorted set over one with no type argument", "IEnumerable<int> x = new Old(); var set = new SortedSet<int> { 1, 2, 3 }", "(set.IsSupersetOf(x) ? 1 : 0)"), // 11
+        Reads("a sorted set properly over one with no type argument", "IEnumerable<int> x = new Old(); var set = new SortedSet<int> { 1, 2, 3 }", "(set.IsProperSupersetOf(x) ? 1 : 0)"),
+        Reads("an empty sorted set under one with no type argument", "IEnumerable<int> x = new Old(); var set = new SortedSet<int>()", "(set.IsProperSubsetOf(x) ? 1 : 0)"),
+        Reads("a sorted set over it", "IEnumerable<int> x = new Sack(1, 2); var set = new SortedSet<int> { 1, 2, 3 }", "(set.IsSupersetOf(x) ? 1 : 0)"), // 1
+        Reads("an empty sorted set under it", "IEnumerable<int> x = new Sack(1, 2); var set = new SortedSet<int>()", "(set.IsProperSubsetOf(x) ? 1 : 0)"),
+        Reads("a dictionary of one that says it holds none", "ICollection<int> x = new Hollow()", "x.ToDictionary(item => item).Count"), // 10
+        Reads("a sorted set that overlaps one that says it holds none", "ICollection<int> x = new Hollow(); var set = new SortedSet<int> { 2 }", "(set.Overlaps(x) ? 1 : 0)"), // 10
+        Reads("a dictionary of it", "ICollection<int> x = new Sack(1, 2)", "x.ToDictionary(item => item).Count"),             // 12
+        Reads("two of them compared", "ICollection<int> x = new Sack(1, 2); ICollection<int> y = new Sack(1, 2)", "(x.SequenceEqual(y) ? 1 : 0)"), // 21
+        Reads("two of different counts compared", "ICollection<int> x = new Sack(1, 2); ICollection<int> y = new Sack(1)", "(x.SequenceEqual(y) ? 1 : 0)"), // 20
+        Reads("it put in order", "ICollection<int> x = new Sack(2, 1)", "x.OrderBy(item => item).ToList()[0]"),               // 11
+        Reads("the first of it in order", "ICollection<int> x = new Sack(2, 1)", "x.OrderBy(item => item).First()"),          // 1
+        Reads("a sorted set that keeps what only one of them holds",
+            "ICollection<int> x = new Sack(1, 2); var set = new SortedSet<int> { 2, 3 }; set.SymmetricExceptWith(x)", "set.Count"), // 12
     ];
 
     /// <summary>

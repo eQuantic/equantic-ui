@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { sortedDictionary, sortedList, sortedSet } from './sorted';
 import { dictionary, pair } from './dictionary';
 import { hashSet, hashSetOf } from './hash-set';
+import { COLLECTION } from './slots';
 import {
   Queue,
   queue,
@@ -442,17 +443,22 @@ describe("the members .NET's queue, stack and linked list have beyond the basics
     expect(() => t.trimExcess(4)).toThrow("capacity ('4') must be greater than or equal to '5'.");
   });
 
-  it('sizes by a count only a collection with a CopyTo has, as .NET reads an ICollection<T>', () => {
-    // An IReadOnlyList<T> of the app's own: a count and its elements, and no CopyTo.
-    const counted = {
-      count: 3,
+  it('sizes by a count only a class that says it is an ICollection<T> has', () => {
+    // An IReadOnlyList<T> of the app's own: a count, its elements and a CopyTo, and no ICollection<T> (#3064).
+    class Counted {
+      readonly count = 3;
+      copyTo() {}
       *[Symbol.iterator]() {
         yield* [1, 2, 3];
-      },
-    };
-    const copied = { ...counted, copyTo() {} };
-    expect([queue(counted).capacity, stack(counted).capacity]).toEqual([4, 4]);
-    expect([queue(copied).capacity, stack(copied).capacity]).toEqual([3, 3]);
+      }
+    }
+    // One of the app's own, which eqc writes the name on, whatever other members it has.
+    class Copied extends Counted {
+      static readonly $interfaces = [COLLECTION];
+      pop() {}
+    }
+    expect([queue(new Counted()).capacity, stack(new Counted()).capacity]).toEqual([4, 4]);
+    expect([queue(new Copied()).capacity, stack(new Copied()).capacity]).toEqual([3, 3]);
   });
 
   // .NET runs the app's getter once for a copy sized by it, never for a sequence it walks, and reads no other
@@ -473,7 +479,7 @@ describe("the members .NET's queue, stack and linked list have beyond the basics
       }
     }
     class Copied extends Counted {
-      copyTo() {}
+      static readonly $interfaces = [COLLECTION];
     }
     const asked = (build: (source: Counted) => unknown, source: Counted) => {
       reads.length = 0;
@@ -483,6 +489,8 @@ describe("the members .NET's queue, stack and linked list have beyond the basics
     const builds = [queue<number>, stack<number>, (source: Counted) => hashSet<number>(false, source)];
     expect(builds.map((build) => asked(build, new Copied()))).toEqual(['count', 'count', 'count']);
     expect(builds.map((build) => asked(build, new Counted()))).toEqual(['', '', '']);
+    // A linked list adds each element as it walks.
+    expect(asked(linkedList<number>, new Copied())).toBe('');
     expect(queue(new Copied()).capacity).toBe(3);
     expect(queue(new Counted()).capacity).toBe(4);
     class Empty extends Copied {

@@ -27,7 +27,7 @@ import { changed } from './list-version';
 import { RectangularArray } from './rectangular-array';
 import { refuseAResize } from './view';
 import { binarySearchIn, introSort, type SortOrder } from './sort';
-import { readAsACollection } from './sorted';
+import { collectionCount } from './slots';
 import { comparerOf, type Ordering } from './ordering';
 import { compare as compareStrings, type StringComparison } from './string-statics';
 
@@ -68,7 +68,8 @@ function requireAtLeastZero(parameter: string, value: number): void {
 export function listCopy<T = any>(collection: Iterable<T> | string | null): T[] {
   if (collection == null) throw argumentNull('collection');
   if (typeof collection === 'string') return collection.split('') as unknown as T[];
-  readAsACollection(collection);
+  // Its count is asked before it is copied, as .NET asks one (#3064).
+  void collectionCount(collection);
   return Array.from(collection);
 }
 

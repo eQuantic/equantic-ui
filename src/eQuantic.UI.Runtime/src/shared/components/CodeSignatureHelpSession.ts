@@ -123,7 +123,7 @@ export class CodeSignatureHelpSession {
     askEvery(number: number, context: CodeSignatureContext) {
         let document = this._editor.document;
         let position = this._editor.caret;
-        let providers = this.providers.slice();
+        let providers = $eq.linq.toArray(this.providers);
         if (providers.length === 0) {
             this._answers = [];
             this._owed = 0;
