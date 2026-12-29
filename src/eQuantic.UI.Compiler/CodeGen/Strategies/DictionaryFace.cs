@@ -58,7 +58,7 @@ internal static class DictionaryFace
             "Remove" => ["TryGetValue", "Remove"],
             _ => ["TryGetValue"],
         };
-        return over is not null && asked.SelectMany(over.GetMembers).Any(each => each.ReportIfHostOnly(at, context, type));
+        return over is not null && asked.SelectMany(name => over.GetMembers(name)).Any(each => each.ReportIfHostOnly(at, context, type));
     }
 
     private static bool Extends(ITypeSymbol type) => type.AllInterfaces.Any(each => each.IsDictionary());
