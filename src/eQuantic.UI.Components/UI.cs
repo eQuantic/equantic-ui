@@ -811,7 +811,8 @@ public static class UI
     /// for whatever belongs at the end of the row — a picker's opener, a clear affordance.
     /// <paramref name="titleHidden"/> draws no title, for a form that lays its own, and
     /// <paramref name="semanticLabel"/> names the field then (#1780, #1609). <paramref name="focusNode"/> holds its
-    /// focus (#1900): <c>email.RequestFocus()</c> puts the keyboard in it.</summary>
+    /// focus (#1900): <c>email.RequestFocus()</c> puts the keyboard in it. <paramref name="lines"/> above one is a field
+    /// that many lines tall, where Enter writes a line (#2836).</summary>
     public static TextInput TextInput(string value, Action<string>? onChanged = null, VisualNode? title = null,
         string? placeholder = null, VisualNode? helper = null, VisualNode? error = null,
         VisualNode? leading = null, SizeVariant? size = null, VisualNode? trailing = null,

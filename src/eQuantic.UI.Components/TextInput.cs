@@ -4,10 +4,10 @@ using eQuantic.UI.Primitives;
 namespace eQuantic.UI.Components;
 
 /// <summary>
-/// The design system's TextInput (spec B9): a <see cref="TextEntry"/> in a <see cref="Field"/>, which draws its title,
-/// its container, what stands at each end and the helper or error line under it from the theme's fields
-/// (<see cref="IAppTheme.Input"/>). The line is ALWAYS reserved, so error swaps never shift layout. Neither the focus nor a
-/// keystroke builds it again: what its parts show of them is the theme's rules.
+/// The design system's TextInput (spec B9): a <see cref="TextEntry"/> of one line or of several in a <see cref="Field"/>,
+/// which draws its title, its container, what stands at each end and the helper or error line under it from the theme's
+/// fields (<see cref="IAppTheme.Input"/>). The line is ALWAYS reserved, so error swaps never shift layout. Neither the
+/// focus nor a keystroke builds it again: what its parts show of them is the theme's rules.
 /// </summary>
 public sealed class TextInput : StatefulComponent
 {
@@ -50,9 +50,19 @@ public sealed class TextInput : StatefulComponent
         Obscure = obscure;
         FocusNode = focusNode;
         Formatter = formatter;
-        Lines = lines;
+        Lines = LinesOf(lines, obscure);
         ReadOnly = readOnly;
         Counter = counter;
+    }
+
+    /// <summary>The lines a field is made with, refused where it is made: a field has one at least, and no target hides
+    /// what is typed in several.</summary>
+    private static int LinesOf(int lines, bool obscure)
+    {
+        if (lines < 1) throw new ArgumentOutOfRangeException(nameof(lines), "A text field has one line at least.");
+        if (lines > 1 && obscure)
+            throw new ArgumentException("A field that hides what is typed has one line: no target hides several.", nameof(lines));
+        return lines;
     }
 
     public string Value { get; private set; }
@@ -95,7 +105,8 @@ public sealed class TextInput : StatefulComponent
     /// <summary>
     /// What leads the row inside the field's box: <c>Icon(Icons.Search)</c>, or a node of the developer's own, a flag
     /// beside a dialling code (#2091). It is drawn in a box that states the slot's icon size and the muted text colour
-    /// (spec B9), so an <see cref="Icon"/> that names neither is drawn as the leading glyph always was.
+    /// (spec B9), so an <see cref="Icon"/> that names neither is drawn as the leading glyph always was. In a field of
+    /// several <see cref="Lines"/> it stands beside the first.
     /// </summary>
     public VisualNode? Leading { get; private set; }
 
@@ -108,6 +119,7 @@ public sealed class TextInput : StatefulComponent
     /// field's opener has to be the ANCHOR of its own popover, and only the caller can hand that
     /// in already wired.
     /// </para>
+    /// <para>In a field of several <see cref="Lines"/> it stands beside the first.</para>
     /// </summary>
     public VisualNode? Trailing { get; private set; }
 
@@ -162,8 +174,16 @@ public sealed class TextInput : StatefulComponent
     /// </summary>
     public FocusNode? FocusNode { get; private set; }
 
-    /// <summary>How many lines the entry shows (<see cref="TextEntry.Lines"/>): more than one makes a text area, the same
-    /// field grown.</summary>
+    /// <summary>
+    /// How many lines of text the field shows (<see cref="TextEntry.Lines"/>): one, or several for a message, a note or a
+    /// description (#2836). The box is as tall as they are, whatever is typed, and what goes past them scrolls. The first
+    /// stands where the text of a field of one line does, and <see cref="Leading"/>, <see cref="Prefix"/>,
+    /// <see cref="Suffix"/> and <see cref="Trailing"/> stand beside it, each centred on it.
+    /// <para>
+    /// Enter writes a line in it, where in a field of one line it writes nothing. Photon draws the box and one line of the
+    /// text, and writes no line, until #2925. Flutter's <c>TextField.maxLines</c> and <c>minLines</c>, given the same number.
+    /// </para>
+    /// </summary>
     public int Lines { get; private set; }
 
     /// <summary>Whether the text is read and not written (<see cref="TextEntry.ReadOnly"/>), drawn as the theme's read-only

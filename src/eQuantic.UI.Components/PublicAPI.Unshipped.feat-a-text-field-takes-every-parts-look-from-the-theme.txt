@@ -40,7 +40,6 @@ eQuantic.UI.Components.Field.TitleHidden.get -> bool
 eQuantic.UI.Components.Field.TitleHidden.init -> void
 eQuantic.UI.Components.Field.Size.get -> eQuantic.UI.Primitives.SizeVariant?
 eQuantic.UI.Components.Field.Size.init -> void
-eQuantic.UI.Components.TextInput.Lines.get -> int
 eQuantic.UI.Components.TextInput.ReadOnly.get -> bool
 eQuantic.UI.Components.TextInput.Counter.get -> eQuantic.UI.Primitives.VisualNode?
 eQuantic.UI.Components.TextInput.TextInput(string! value, System.Action<string!>? onChanged = null, eQuantic.UI.Primitives.VisualNode? title = null, string? placeholder = null, eQuantic.UI.Primitives.VisualNode? helper = null, eQuantic.UI.Primitives.VisualNode? error = null, eQuantic.UI.Primitives.VisualNode? leading = null, eQuantic.UI.Primitives.SizeVariant? size = null, eQuantic.UI.Primitives.VisualNode? trailing = null, eQuantic.UI.Primitives.TextEntryKind kind = eQuantic.UI.Primitives.TextEntryKind.Text, string? prefix = null, string? suffix = null, eQuantic.UI.Primitives.InputTheme? style = null, string? semanticLabel = null, bool disabled = false, bool autofocus = false, bool obscure = false, eQuantic.UI.Primitives.FocusNode? focusNode = null, eQuantic.UI.Primitives.ITextInputFormatter? formatter = null, int lines = 1, bool readOnly = false, eQuantic.UI.Primitives.VisualNode? counter = null) -> void

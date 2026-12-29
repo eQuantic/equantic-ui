@@ -1,0 +1,221 @@
+import { describe, it, expect } from 'vitest';
+import { Decimal } from './decimal';
+import { is } from './exceptions';
+import { maxBy, minBy } from './linq';
+import { order as sortOrder } from './list';
+import { asReference } from './marks';
+import { comparerOf, type Ordering } from './ordering';
+import { count, first, last, order, orderBy, skip, take, thenBy, where } from './query';
+import type { SortOrder } from './sort';
+
+const by = <T>(ordering: Ordering): SortOrder<T> => sortOrder<T>(ordering, 'comparable');
+const number = by<number>('value');
+const text = by<string>('text');
+
+/** A key that says when it is read. */
+function reading(): { log: string[]; key: (name: string) => (item: number) => number } {
+  const log: string[] = [];
+  return { log, key: (name) => (item) => (log.push(name + item), item) };
+}
+
+// Every answer below was measured on .NET 10; the conformance suite runs the same calls on both sides.
+describe('an ordering (#2767, #2991)', () => {
+  it("reads every element's first key, then every element's second, each once", () => {
+    const { log, key } = reading();
+    expect([...thenBy(orderBy([3, 1, 2], key('a'), number), key('b'), number)]).toEqual([1, 2, 3]);
+    expect(log.join('')).toBe('a3a1a2b3b1b2');
+  });
+
+  it('reads nothing until it is walked, and then the source as it is', () => {
+    const { log, key } = reading();
+    const source = [3, 1];
+    const query = orderBy(source, key('a'), number);
+    expect(log).toEqual([]);
+    source.push(2);
+    expect(query.toArray()).toEqual([1, 2, 3]);
+    expect(source).toEqual([3, 1, 2]);
+  });
+
+  it('reads no key to be counted, and none of a single element', () => {
+    const { log, key } = reading();
+    expect(count(orderBy([3, 1], key('a'), number))).toBe(2);
+    expect(orderBy([3], key('a'), number).toArray()).toEqual([3]);
+    expect(log).toEqual([]);
+  });
+
+  it('counts a part of it and finds its first as .NET does, and cuts a part of a part', () => {
+    const { log, key } = reading();
+    const query = thenBy(orderBy([3, 1, 2], key('a'), number), key('b'), number);
+    expect(count(take(query, 2))).toBe(2);
+    expect(count(skip(query, 5))).toBe(0);
+    expect(log).toEqual([]);
+    expect(first(take(query, 1))).toBe(1);
+    expect(log.join('')).toBe('a3b3a1b1a2');
+    expect(take(skip(query, 1), 1).toArray()).toEqual([2]);
+    expect(skip(take(query, 2), 1).toArray()).toEqual([2]);
+    expect(skip(take(query, 2), 3).toArray()).toEqual([]);
+    expect(take(query, -1).toArray()).toEqual([]);
+    expect(last(take(query, 2))).toBe(2);
+    expect(last(skip(query, 1))).toBe(3);
+  });
+
+  it('finds the first in one walk, and reads a second key only where the first ties', () => {
+    const { log, key } = reading();
+    expect(first(thenBy(orderBy([3, 1, 2], key('a'), number), key('b'), number))).toBe(1);
+    expect(log.join('')).toBe('a3b3a1b1a2');
+  });
+
+  it('keeps the order of the source where every key ties, whichever way it goes', () => {
+    const rows = [
+      { k: 1, n: 'a' },
+      { k: 0, n: 'b' },
+      { k: 1, n: 'c' },
+    ];
+    expect(
+      orderBy(rows, (row) => row.k, number, true)
+        .toArray()
+        .map((row) => row.n),
+    ).toEqual(['a', 'c', 'b']);
+  });
+
+  it('refines an ordering that is held, and leaves it as it was', () => {
+    const held = orderBy([1, 2, 3, 4], (n) => n % 2, number);
+    expect(thenBy(held, (n) => n, number, true).toArray()).toEqual([4, 2, 3, 1]);
+    expect(held.toArray()).toEqual([2, 4, 1, 3]);
+    expect(take(held, 1).toArray()).toEqual([2]);
+  });
+
+  it('is a source as any other query, and takes one', () => {
+    expect(
+      where(
+        order(
+          where([3, 1, 2], (n) => n !== 1),
+          number,
+          true,
+        ),
+        (n) => n > 2,
+      ).toArray(),
+    ).toEqual([3]);
+  });
+
+  it('orders text in the current culture, and by the comparer it is handed', () => {
+    expect(order(['b', 'B', 'a', 'C'], text).toArray()).toEqual(['a', 'b', 'B', 'C']);
+    const ordinal: SortOrder<string> = {
+      compare: (a, b) => (a < b ? -1 : a > b ? 1 : 0),
+      kind: 'comparer',
+      name: 'System.StringComparer',
+    };
+    expect(order(['b', 'B', 'a', 'C'], ordinal).toArray()).toEqual(['B', 'C', 'a', 'b']);
+  });
+
+  it('refuses a null source and a null key by the name .NET gives each', () => {
+    expect(() => orderBy(null as never, (n: number) => n, number)).toThrow(/source/);
+    expect(() => orderBy([1], null as never, number)).toThrow(/keySelector/);
+  });
+
+  it('says why an ordering that came as data takes no second key', () => {
+    expect(() => thenBy([1, 2], (n: number) => n, number)).toThrow(/Order it again with OrderBy/);
+  });
+});
+
+describe('minBy and maxBy', () => {
+  it('read each key once, in the order of the source, and keep the first of two equal', () => {
+    const { log, key } = reading();
+    expect(minBy([3, 1, 2], key('a'), number)).toBe(1);
+    expect(log.join('')).toBe('a3a1a2');
+    expect(maxBy(['bb', 'aa', 'c'], (word) => word.length, number)).toBe('bb');
+  });
+
+  it('pass a null key over while there is another', () => {
+    expect(minBy([null, 'b', 'a'], (word: string | null) => word, by<string | null>('text'))).toBe(
+      'a',
+    );
+    expect(maxBy([null, null], (word: null) => word, by<null>('text'))).toBe(null);
+  });
+
+  it('answer null for no element where the type takes one, and throw where it does not', () => {
+    expect(minBy([] as number[], (n) => n, number, true)).toBe(null);
+    expect(() => maxBy([] as number[], (n) => n, number)).toThrow('Sequence contains no elements');
+  });
+});
+
+describe('the comparer of an ordering', () => {
+  it('compares a tuple by its items in turn, each as its own type', () => {
+    const compare = comparerOf(['value', 'text']) as (a: unknown, b: unknown) => number;
+    expect(compare([9, 'b'], [10, 'a'])).toBeLessThan(0);
+    expect(compare([9, 'a'], [9, 'B'])).toBeLessThan(0);
+    expect(compare([9, 'a'], [9, 'a'])).toBe(0);
+    expect(compare(null, [9, 'a'])).toBeLessThan(0);
+  });
+
+  it('is one function for each ordering, a tuple and an enum included', () => {
+    expect(comparerOf(['value', { Low: 0, High: 1 }])).toBe(
+      comparerOf(['value', { High: 1, Low: 0 }]),
+    );
+    expect(comparerOf(['value', 'text'])).not.toBe(comparerOf(['text', 'value']));
+  });
+
+  it('compares a key held as an object by the type its value shows', () => {
+    const compare = comparerOf('boxed') as (a: unknown, b: unknown) => number;
+    expect(compare(9, 10)).toBeLessThan(0);
+    expect(compare('b', 'B')).toBeLessThan(0);
+    expect(compare(Decimal.from('9'), Decimal.from('10'))).toBeLessThan(0);
+    expect(compare(null, 1)).toBeLessThan(0);
+  });
+
+  it('compares a tuple held as an object by its items in turn, and refuses one of another arity', () => {
+    const compare = comparerOf('boxed') as (a: unknown, b: unknown) => number;
+    expect(compare([9, 'b'], [10, 'a'])).toBeLessThan(0);
+    expect(compare([9, 'a'], [9, 'B'])).toBeLessThan(0);
+    expect(compare([9, null], [9, 'a'])).toBeLessThan(0);
+    expect(() => compare([9], [9, 'a'])).toThrow(/appropriate arity/);
+  });
+
+  it('answers for one object beside itself and for a null, and throws for a list, which is no tuple', () => {
+    const compare = comparerOf('boxed') as (a: unknown, b: unknown) => number;
+    const one = {};
+    expect(compare(one, one)).toBe(0);
+    expect(compare(null, one)).toBeLessThan(0);
+    expect(() => compare(asReference([1]), asReference([2]))).toThrow(/IComparable/);
+    const listed = comparerOf('reference') as (a: unknown, b: unknown) => number;
+    expect(() => listed([1], [2])).toThrow(/IComparable/);
+    expect(() => listed(() => 1, () => 2)).toThrow(/IComparable/);
+    expect(listed('b', 'B')).toBeLessThan(0);
+  });
+
+  it('asks a class for the IComparable it declares, the second one too, and takes no method of that name for it', () => {
+    class Inch {
+      static $interfaces = ['System.IComparable'];
+      constructor(readonly v: number) {}
+      compareTo(other: unknown): number {
+        return other instanceof Inch ? this.v - other.v : 1;
+      }
+    }
+    class Named extends Inch {
+      static $interfaces = [];
+    }
+    for (const ordering of ['boxed', 'reference'] as const) {
+      const compare = comparerOf(ordering) as (a: unknown, b: unknown) => number;
+      expect(compare(new Inch(1), new Inch(2))).toBeLessThan(0);
+      expect(compare({}, new Inch(2))).toBeLessThan(0);
+      expect(() => compare(new Named(1), new Named(2))).toThrow(/IComparable/);
+      expect(compare(Decimal.from('1'), Decimal.from('2'))).toBeLessThan(0);
+    }
+  });
+
+  it('refuses two keys of different types, and one that does not compare', () => {
+    const compare = comparerOf('boxed') as (a: unknown, b: unknown) => number;
+    for (const [a, b] of [
+      [1, 'a'],
+      [{}, {}],
+    ]) {
+      let thrown: unknown;
+      try {
+        compare(a, b);
+      } catch (error) {
+        thrown = error;
+      }
+      expect(is(thrown, 'System.ArgumentException')).toBe(true);
+    }
+  });
+});

@@ -24,6 +24,7 @@ public class AShapesHoverTests
         nameof(StyleDiff.Transform) => Transform2D.Scale(2),
         nameof(StyleDiff.CornerRadius) => new CornerRadii(4),
         nameof(StyleDiff.Type) => PhotonTheme.Instance.Type(TypeRole.Caption),
+        nameof(StyleDiff.Transition) => new TransitionSpec(StyleChannels.Colors),
         _ when member.PropertyType == typeof(float?) => 0.5f,
         _ when member.PropertyType == typeof(int?) => 1,
         _ => throw new InvalidOperationException($"StyleDiff.{member.Name} is new: give it a value here."),

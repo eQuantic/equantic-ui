@@ -133,7 +133,8 @@ internal static class Boxing
     internal static bool IsMarked(ITypeSymbol? from, ITypeSymbol? to) =>
         to?.SpecialType == SpecialType.System_Object && IsCollection(from);
 
-    private static bool IsCollection(ITypeSymbol? type) =>
+    /// <summary>Whether a value of the type is a list, an array, or what an interface of the collections holds, which no tuple is.</summary>
+    internal static bool IsCollection(ITypeSymbol? type) =>
         type is IArrayTypeSymbol
         || type is INamedTypeSymbol { OriginalDefinition: var definition } named
         && (definition.ToDisplayString() == "System.Collections.Generic.List<T>"

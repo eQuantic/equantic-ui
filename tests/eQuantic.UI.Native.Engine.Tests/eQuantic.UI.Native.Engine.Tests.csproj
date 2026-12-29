@@ -43,6 +43,13 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Where Android's view is in its window, and what a screen reader is told the screen holds. The shell builds for
+         Android alone, and these files of it ask nothing of Android, so they are tested on any machine. -->
+    <Compile Include="..\..\src\eQuantic.UI.Native.Shell.Android\ViewInWindow.cs" Link="Shell\ViewInWindow.cs" />
+    <Compile Include="..\..\src\eQuantic.UI.Native.Shell.Android\SemanticsSnapshot.cs" Link="Shell\SemanticsSnapshot.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\src\eQuantic.UI.Native.Engine\eQuantic.UI.Native.Engine.csproj" />
     <!-- The build tool, so the entitlements manifest is tested against a REAL assembly: this
          test assembly declares the attributes and the reader reads them back off its own PE file. -->
@@ -109,6 +116,7 @@
     <Compile Include="..\..\samples\DefaultUIDashboard\Screens\FocusScreen.cs" Link="Samples\FocusScreen.cs" />
     <!-- And its screen of fields, an editor and a sheet held by their nodes (#1900), as FieldFocusHostTests drives it. -->
     <Compile Include="..\..\samples\DefaultUIDashboard\Screens\FieldFocusScreen.cs" Link="Samples\FieldFocusScreen.cs" />
+    <Compile Include="..\..\samples\DefaultUIDashboard\Screens\FieldLinesScreen.cs" Link="Samples\FieldLinesScreen.cs" />
     <!-- Its layers with a motion (#2913), for LayerMotionHostTests. -->
     <Compile Include="..\..\samples\DefaultUIDashboard\Screens\LayerFocusScreen.cs" Link="Samples\LayerFocusScreen.cs" />
     <!-- The sheet's formula scenes (#989, 7.2), written once in the dashboard: the page the browser opens builds them from
@@ -137,6 +145,7 @@
     <Compile Include="..\Shared\RecolouredSurfaces.cs" Link="Shared\RecolouredSurfaces.cs" />
     <!-- A section that names its own faces (#2300), the one theme every subtree-face case places. -->
     <Compile Include="..\Shared\SubtreeFacesTheme.cs" Link="Shared\SubtreeFacesTheme.cs" />
+    <Compile Include="..\Shared\RecolouredTheme.cs" Link="Shared\RecolouredTheme.cs" />
     <!-- Every style member reaches every realizer (#2527): the enumeration, the samples, the stage, the baseline and
          the suite each realizer's project runs over its own output. -->
     <Compile Include="..\Shared\StyleStep.cs" Link="Shared\StyleStep.cs" />
