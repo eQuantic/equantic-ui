@@ -45,13 +45,15 @@ public class PartStyleMirrorTests
             .Where(property => !(source == typeof(BoxStyle) && property.Name == nameof(BoxStyle.Content)));
 
     /// <summary>The type a source member has on the look: a colour as a <see cref="ThemeColor"/>, a fill as a
-    /// <see cref="ThemeBrush"/>, a diff as a <see cref="PartDiff"/>, nullable.</summary>
+    /// <see cref="ThemeBrush"/>, a border as a <see cref="ThemeBorder"/>, a diff as a <see cref="PartDiff"/>, nullable.</summary>
     private static Type Mirrored(Type source)
     {
         var type = Nullable.GetUnderlyingType(source) ?? source;
         var mirror = type == typeof(ColorToken) ? typeof(ThemeColor)
             : type == typeof(Brush) ? typeof(ThemeBrush)
+            : type == typeof(Border) ? typeof(ThemeBorder)
             : type == typeof(StyleDiff) ? typeof(PartDiff)
+            : type == typeof(IReadOnlyList<ShadowSpec>) ? typeof(IReadOnlyList<ThemeShadow>)
             : type;
         return mirror.IsValueType ? typeof(Nullable<>).MakeGenericType(mirror) : mirror;
     }
@@ -110,12 +112,14 @@ public class PartStyleMirrorTests
     [Fact]
     public void EveryMemberOfThePartLook_MirrorsOneOfTheStyleVocabulary_ButTheOnesItAdds()
     {
-        // The members that are no mirror: a step of the theme's shape scale, on a look and on a state of it (#2569), and
-        // the disabled condition.
+        // The members that are no mirror: a step of the theme's shape scale, on a look and on a state of it (#2569), the
+        // disabled condition, and a state's type role.
         var added = new[]
         {
             (typeof(PartStyle), nameof(PartStyle.Shape)), (typeof(PartStyle), nameof(PartStyle.Disabled)),
             (typeof(PartDiff), nameof(PartDiff.Shape)),
+            // The role of the type a state hands down, read into its Type (#3010).
+            (typeof(PartDiff), nameof(PartDiff.Role)),
         };
         var wrong = new List<string>();
         foreach (var (mirror, sources) in new[]
@@ -159,12 +163,62 @@ public class PartStyleMirrorTests
         var diff = (PartDiff)Distinct(typeof(PartDiff));
         var resolved = diff.Resolve(theme);
         typeof(PartDiff).GetProperties().Where(p => p.CanWrite && p.Name != "EqualityContract")
-            .Where(p => p.Name != nameof(PartDiff.Shape) && typeof(StyleDiff).GetProperty(p.Name)!.GetValue(resolved) is null)
+            .Where(p => p.Name is not (nameof(PartDiff.Shape) or nameof(PartDiff.Role)) && typeof(StyleDiff).GetProperty(p.Name)!.GetValue(resolved) is null)
             .Select(p => p.Name).Should().BeEmpty("a diff resolves every member it carries");
         box.Hover.Should().NotBeNull();
         box.Focus.Should().NotBeNull();
         box.Pressed.Should().NotBeNull();
     }
+
+    /// <summary>
+    /// Every member the disabled condition can state is drawn: over the look at rest, and over what the control's text lays
+    /// on it. The members are read off <see cref="PartDiff"/>, so one a later slice adds fails here until both read it. The
+    /// type and its role were dropped at rest, and over a populated look the corners, the size and the type were (#3010).
+    /// </summary>
+    [Fact]
+    public void EveryMemberADisabledLookStates_IsDrawn_AtRestAndPopulated()
+    {
+        var theme = PhotonTheme.Instance;
+        var every = (PartDiff)Distinct(typeof(PartDiff));
+        var atRest = new List<string>();
+        var populated = new List<string>();
+        foreach (var member in typeof(PartDiff).GetProperties().Where(p => p.CanWrite && p.Name != "EqualityContract"))
+        {
+            var stated = new PartDiff();
+            member.SetValue(stated, member.GetValue(every));
+            if (new PartStyle { Disabled = stated }.ApplyTo(default, theme, disabled: true)
+                .Equals(new PartStyle { Disabled = new PartDiff() }.ApplyTo(default, theme, disabled: true)))
+                atRest.Add(member.Name);
+
+            var other = new PartDiff();
+            member.SetValue(other, Another(member.GetValue(every)!));
+            var shown = new PartStyle { Populated = other, Disabled = stated }.ApplyTo(default, theme, disabled: true).Populated;
+            if (!Same(shown, stated.Resolve(theme))) populated.Add(member.Name);
+        }
+
+        atRest.Should().BeEmpty("a member the disabled condition states is laid over the look at rest");
+        populated.Should().BeEmpty("a member both the condition and the populated look state is the condition's");
+    }
+
+    /// <summary>Whether two resolved diffs state the same, a list of shadows by what it holds: resolving one makes a new list.</summary>
+    private static bool Same(StyleDiff? shown, StyleDiff expected) => shown is not null
+        && (shown.Shadows ?? []).SequenceEqual(expected.Shadows ?? [])
+        && (shown with { Shadows = null }).Equals(expected with { Shadows = null });
+
+    /// <summary>A value of a member that is not the one <see cref="Distinct"/> gives it.</summary>
+    private static object Another(object value) => value switch
+    {
+        ThemeColor => (ThemeColor)ColorRole.TextPrimary,
+        ThemeBrush => (ThemeBrush)ColorRole.TextPrimary,
+        ThemeBorder => new ThemeBorder(4, ColorRole.TextPrimary),
+        float number => number / 2,
+        int number => number + 1,
+        CornerRadii => new CornerRadii(9),
+        TypeStyle => TypeStyle.OfSize(27, FontWeight.Medium, 0f, TypeScaling.Linear(1, 1.3f)),
+        Enum step => Enum.GetValues(step.GetType()).GetValue(2)!,
+        IReadOnlyList<ThemeShadow> => new ThemeShadow[] { new(0, 8, 9, 0, ColorRole.TextPrimary) },
+        _ => throw new NotSupportedException($"{value.GetType().Name} has no other value here"),
+    };
 
     /// <summary>An instance of <paramref name="type"/> with every writable member set to a value that is not its default.</summary>
     private static object Distinct(Type type)
@@ -177,6 +231,7 @@ public class PartStyleMirrorTests
             {
                 _ when underlying == typeof(ThemeColor) => (ThemeColor)ColorRole.Surface,
                 _ when underlying == typeof(ThemeBrush) => (ThemeBrush)ColorRole.Surface,
+                _ when underlying == typeof(ThemeBorder) => new ThemeBorder(1, ColorRole.Surface),
                 _ when underlying == typeof(float) => property.Name == nameof(PartStyle.IconSize) ? 20f : 0.5f,
                 _ when underlying == typeof(int) => 3,
                 _ when underlying == typeof(EdgeInsets) => EdgeInsets.All(7),
@@ -186,6 +241,8 @@ public class PartStyleMirrorTests
                 _ when underlying == typeof(TransitionSpec) => TransitionSpec.Colors(),
                 { IsEnum: true } => Enum.GetValues(underlying).GetValue(1)!,
                 _ when underlying == typeof(PartDiff) => Distinct(typeof(PartDiff)),
+                _ when underlying == typeof(IReadOnlyList<ThemeShadow>) =>
+                    new ThemeShadow[] { new(0, 1, 2, 0, ColorRole.Surface) },
                 _ => throw new NotSupportedException($"{type.Name}.{property.Name} is a {underlying.Name}, which this test cannot set"),
             };
             property.SetValue(instance, value);

@@ -5,8 +5,8 @@
 ### Requirement: A line of code is one text
 
 A `CodeBlock`, a `CodeEditor` and each side of a `CodeDiff` SHALL draw a line of code as one text in one box, on the web and on
-Photon. A stretch of the line in another colour than the code's ink SHALL be a run of that text that says its colour alone,
-two neighbouring stretches of one colour SHALL be one run, and a space SHALL start none. What stands on cells of its own, wide
+Photon. A stretch of the line in another colour than the code's ink SHALL be a run of that text that says only what differs
+from the line, its colour, two neighbouring stretches of one colour SHALL be one run, and a space SHALL start none. What stands on cells of its own, wide
 letters and a folded header's marker, SHALL stay where the grid puts it, between two texts of the line. A stretch that holds a
 letter that reads right to left, or a mark that turns what follows it, SHALL be a text of its own, so that the line keeps the
 order of its columns.

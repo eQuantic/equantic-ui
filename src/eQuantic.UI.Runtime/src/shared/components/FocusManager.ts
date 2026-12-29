@@ -30,6 +30,8 @@ export class FocusManager {
         this._lost = null;
         this._lostChain = null!;
         this._lostPlace = -1;
+        this._lostField = false;
+        this._replaced = null;
         this._primaryNode = null;
         this._suspended = false;
         this._told = null!;
@@ -67,6 +69,8 @@ export class FocusManager {
     _lost!: any;
     _lostChain!: FocusAttachment[];
     _lostPlace!: number;
+    _lostField!: boolean;
+    _replaced!: FocusMove | null;
     _primaryNode!: FocusNode | null;
     _suspended!: boolean;
     _told!: FocusAttachment[];
@@ -159,7 +163,9 @@ export class FocusManager {
         this._nodes = shown;
         for (const node of $eq.collections.listWalk(shown)) { let scope: any; let child: any; if ((node instanceof FocusScopeNode && (scope = node, true)) && (child = scope.focusedChild) != null && !(child.enclosingScope === scope)) scope.focusedChild = null; }
         if (this._primary != null && this.indexOfStop(this._primary) < 0 && !this.isModalPosition(this._primary)) {
-            this._primary = null;
+            this._replaced = this.inPlaceOfTheField();
+            let moved: any; 
+            this._primary = (moved = this._replaced) != null ? moved.to : null;
             this.forgetSteps();
         }
         this.settle(this.chainOf(this._primary));
@@ -185,6 +191,8 @@ export class FocusManager {
     }
 
     focused(position: any) {
+        let moved: any; 
+        if (position == null && (moved = this._replaced) != null) position = moved.to;
         this._primary = position;
         if (!(position === this._stepsEnd)) this.forgetSteps();
         let chain = this.chainOf(position);
@@ -224,8 +232,10 @@ export class FocusManager {
     takeRequest() {
         let entering = this._entering;
         let giving = this._giving;
+        let replaced = this._replaced;
         this._entering = null;
         this._giving = null;
+        this._replaced = null;
         let owed = giving;
         for (const layer of $eq.collections.listWalk(this._layers)) {
             if (layer.placed) continue;
@@ -243,7 +253,7 @@ export class FocusManager {
         } else if (asked == null && giving != null) move = this.givenBack(giving);
         if (this.isInAClosedLayer(this._lostChain)) this._lostPlace = -1;
         $eq.collections.listClear(this._closed);
-        return move;
+        return move ?? replaced;
     }
 
     enterLayer() {
@@ -347,6 +357,24 @@ export class FocusManager {
         this._lost = this._primary;
         this._lostChain = this._chain;
         this._lostPlace = this.placeOf(this._primary, this._chain, beneath);
+        this._lostField = $eq.collections.item(this._stops, this.indexOfStop(this._primary)).takesText && this.onlyStopOf(this._primaryNode) >= 0;
+    }
+
+    onlyStopOf(node: FocusNode | null) {
+        let only = -1;
+        if (node == null) return only;
+        for (let i = 0; i < $eq.collections.count(this._stops); i = i + 1 | 0) {
+            if (!(FocusManager.ownerOf($eq.collections.item(this._stops, i).chain) === node)) continue;
+            if (only >= 0) return -1;
+            only = i;
+        }
+        return only;
+    }
+
+    inPlaceOfTheField() {
+        let at = this._lostField ? this.onlyStopOf(this._primaryNode) : -1;
+        if (at < 0 || !$eq.collections.item(this._stops, at).takesText || !this.inModal(at) || !this.requestable(at)) return null;
+        return new FocusMove($eq.collections.item(this._stops, at).position, false, false, false, null, this._primary);
     }
 
     placeOf(position: any, chain: FocusAttachment[], beneath: FocusScopeNode | null) {

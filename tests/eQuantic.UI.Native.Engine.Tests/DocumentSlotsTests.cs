@@ -46,8 +46,8 @@ public class DocumentSlotsTests
     [Fact]
     public void AFieldsText_IsSetInTheThemesTextFace()
     {
-        new TextEntry("ana").Resolve(Brand, Brand).Family.Should().Be(new FontFamily("Atkinson Hyperlegible Next"));
-        new TextEntry("ana").Resolve(PhotonTheme.Instance, PhotonTheme.Instance).Family.Should().BeNull("Photon keeps the platform's own face");
+        new TextEntry("ana").Resolve(Brand, Brand, null).Family.Should().Be(new FontFamily("Atkinson Hyperlegible Next"));
+        new TextEntry("ana").Resolve(PhotonTheme.Instance, PhotonTheme.Instance, null).Family.Should().BeNull("Photon keeps the platform's own face");
     }
 
     [Fact]
@@ -158,7 +158,7 @@ public class DocumentSlotsTests
         public float DisabledOpacity => inner.DisabledOpacity;
         public VariantColors Colors(Variant variant) => inner.Colors(variant);
         public TypeStyle Type(TypeRole role) => inner.Type(role);
-        public ShadowSpec Elevation(int level) => inner.Elevation(level);
+        public IReadOnlyList<ShadowSpec> Elevation(int level) => inner.Elevation(level);
         public float Shape(ShapeScale scale) => inner.Shape(scale);
     }
 }

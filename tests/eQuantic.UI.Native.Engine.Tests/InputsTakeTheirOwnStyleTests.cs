@@ -34,7 +34,7 @@ public class InputsTakeTheirOwnStyleTests
     private static bool Paints(DisplayList list, ColorToken? token, float? _)
     {
         var color = token!.Value.Resolve(ThemeMode.Light, ContrastLevel.Standard);
-        return list.Commands.ToArray().Any(c => (c.Kind is DrawCommandKind.FillRRect or DrawCommandKind.StrokeRRect) && c.Paint.Color == color);
+        return list.Commands.ToArray().Any(c => (c.Kind is DrawCommandKind.FillRRect or DrawCommandKind.Border) && c.Paint.Color == color);
     }
 
     /// <summary>A round cell of the size: the day the calendar marks as chosen.</summary>

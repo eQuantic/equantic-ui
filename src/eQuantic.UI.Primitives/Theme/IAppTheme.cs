@@ -107,8 +107,12 @@ public interface IAppTheme
     /// </summary>
     FontFamily? TextFamily => null;
 
-    /// <summary>Elevation level 0–5 (spec §05). Level 0 is none (+1dp Border); dark E1–E2 ALSO require a 1dp border.</summary>
-    ShadowSpec Elevation(int level);
+    /// <summary>
+    /// The shadows of elevation level 0–5 (spec §05), the first on top, and an empty list for a level that casts none, as
+    /// level 0 does. How many shadows a level states is the theme's: Photon's one a level, Material's two. A theme answers
+    /// the same list every time it is asked for a level, since a realizer asks every frame.
+    /// </summary>
+    IReadOnlyList<ShadowSpec> Elevation(int level);
 
     /// <summary>The corner radius (dp) for a shape role — SHAPE is theme-driven (M3 customizes it).</summary>
     float Shape(ShapeScale scale);
