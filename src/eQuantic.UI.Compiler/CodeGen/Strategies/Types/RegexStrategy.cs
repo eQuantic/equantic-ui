@@ -27,7 +27,7 @@ public class RegexStrategy : ConversionStrategyBase
     private const string Namespace = "System.Text.RegularExpressions";
 
     /// <summary>The runtime's twin, which every emission names and the module imports.</summary>
-    private const string Twin = "Regex";
+    internal const string Twin = "Regex";
 
     private static readonly string[] Types = ["Regex", "Match", "Group", "Capture", "MatchCollection", "GroupCollection"];
 

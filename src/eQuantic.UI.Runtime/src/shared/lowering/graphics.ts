@@ -438,13 +438,14 @@ function shapeHoverEntries(hover: StyleDiffValue): Record<string, string | undef
 /**
  * C# twin: `WebLoweringVisitor.Graphics.cs`, `LowerIcon`.
  */
-export const iconStrategy: LoweringStrategy<'icon'> = { lower: (node, context) => lowerIcon(node, context) };
+export const iconStrategy: LoweringStrategy<'icon'> = { stands: true, lower: (node, context) => lowerIcon(node, context) };
 
 /**
  * C# twin: a vector IS an icon free of the square box.
  * C# twin: `WebLoweringVisitor.Graphics.cs`, `LowerVector`.
  */
 export const vectorStrategy: LoweringStrategy<'vector'> = {
+  stands: true,
   lower: (node) =>
     lowerGlyph(node.glyph, node.size, node.height ?? node.size, node.color ?? null, node.label ?? null),
 };
@@ -453,16 +454,17 @@ export const vectorStrategy: LoweringStrategy<'vector'> = {
  * C# twin: `WebLoweringVisitor.Graphics.cs`, `LowerImage`.
  */
 export const imageStrategy: LoweringStrategy<'image'> = {
+  stands: true,
   lower: (node, _context, horizontalAxis) => lowerImage(node, horizontalAxis),
 };
 
 /**
  * C# twin: `WebLoweringVisitor.Graphics.cs`, `LowerSpinner`.
  */
-export const spinnerStrategy: LoweringStrategy<'spinner'> = { lower: (node) => lowerSpinner(node) };
+export const spinnerStrategy: LoweringStrategy<'spinner'> = { stands: true, lower: (node) => lowerSpinner(node) };
 
 /**
  * C# twin: artwork stays VECTOR in the DOM — one <path> per shape, the paint the file chose.
  * C# twin: `WebLoweringVisitor.Graphics.cs`, `LowerDrawing`.
  */
-export const drawingStrategy: LoweringStrategy<'drawing'> = { lower: (node) => lowerDrawing(node) };
+export const drawingStrategy: LoweringStrategy<'drawing'> = { stands: true, lower: (node) => lowerDrawing(node) };

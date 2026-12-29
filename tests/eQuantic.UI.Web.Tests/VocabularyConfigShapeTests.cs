@@ -85,21 +85,35 @@ public class VocabularyConfigShapeTests
     }
 
     /// <summary>
-    /// The wire shapes of <c>nodes.ts</c>: each interface's own members. What a config derives from one
-    /// (<c>ConfigOf&lt;Wire&gt;</c>) is read here, never copied into the mirror.
+    /// The wire shapes of <c>nodes.ts</c>: each interface's own members, and those of the shapes it extends, such as the
+    /// <c>SurfaceOffers</c> the code surface and the sheet surface share (#1024). What a config derives from one
+    /// (<c>ConfigOf&lt;Wire&gt;</c>) is read here, never copied into the mirror. An interface that extends something else is
+    /// not read.
     /// </summary>
     private static Dictionary<string, HashSet<string>> WireShapes()
     {
         var text = Comment.Replace(File.ReadAllText(
             Path.Combine(RepoRoot(), "src", "eQuantic.UI.Runtime", "src", "shared", "nodes.ts")), "");
-        var shapes = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
-        foreach (Match shape in Regex.Matches(text, @"export interface (\w+)(?:\s+extends\s+([\w,\s]+?))?\s*\{"))
+        var declared = Regex.Matches(text, @"export interface (\w+)(?:\s+extends\s+([\w,\s]+?))?\s*\{").ToDictionary(
+            shape => shape.Groups[1].Value,
+            shape => (Parents: shape.Groups[2].Value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
+                Members: TopLevelMembers(Body(text, shape.Index + shape.Length))), StringComparer.Ordinal);
+
+        HashSet<string>? Whole(string name)
         {
-            var parents = shape.Groups[2].Value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-            if (parents.Any(parent => parent != "VisualNodeValue"))
-                continue;
-            shapes[shape.Groups[1].Value] = TopLevelMembers(Body(text, shape.Index + shape.Length));
+            if (!declared.TryGetValue(name, out var shape)) return null;
+            var members = new HashSet<string>(shape.Members, StringComparer.Ordinal);
+            foreach (var parent in shape.Parents)
+            {
+                if (Whole(parent) is not { } inherited) return null;
+                members.UnionWith(inherited);
+            }
+            return members;
         }
+
+        var shapes = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
+        foreach (var name in declared.Keys)
+            if (Whole(name) is { } members) shapes[name] = members;
         return shapes;
     }
 
