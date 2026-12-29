@@ -39,6 +39,12 @@ internal static class DefaultInterfaceMembers
     /// member was named like the default was refused as two members on one name (Copilot's review of
     /// #1151).
     /// </para>
+    /// <para>
+    /// One an interface declares inside a type that stays on the server stays with it (#3190): no module is written for that
+    /// type, and its code is no more the browser's in the twin of a class that takes it. The interface carries no mark of its
+    /// own, which C# has no place for, so the type around it is asked (<see cref="HostOnlySymbolExtensions.IsKeptOut"/>). Its
+    /// helpers go with it: only a default of the same interface can call one.
+    /// </para>
     /// </summary>
     public static IReadOnlyList<Inherited> Of(INamedTypeSymbol type, Compilation compilation)
     {
@@ -54,6 +60,7 @@ internal static class DefaultInterfaceMembers
                     || implementation.ContainingType.TypeKind != TypeKind.Interface
                     || implementation.IsAbstract
                     || Services.PlainClassModule.IsServerOnly(implementation)
+                    || implementation.ContainingType.IsKeptOut()
                     || !seen.Add(implementation))
                     continue;
                 if (type.BaseType?.FindImplementationForInterfaceMember(member) is { } based
