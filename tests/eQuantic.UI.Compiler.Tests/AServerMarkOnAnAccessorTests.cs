@@ -251,11 +251,11 @@ public sealed class AServerMarkOnAnAccessorTests
     /// <summary>A compiled package's mark is in no source of the build, so it is told at the app's body that answers it, which
     /// would cross (#2817). An event's <c>[ServerOnly]</c> accessor is no EQ2019 there either.</summary>
     [Theory]
-    [InlineData("string Of { [ServerOnly] get; }", "public string Of => \"served\";", "'IStore.Of' marks its 'get' accessor [ServerOnly]")]
-    [InlineData("string Of { [ServerAction] get; }", "public string Of { get => \"served\"; }", "'IStore.Of' marks its 'get' accessor [ServerAction]")]
-    [InlineData("string Of { get; [ServerOnly] set; }", "string Pack.IStore.Of { get => \"n\"; set => _ = \"served\"; }", "'IStore.Of' marks its 'set' accessor [ServerOnly]")]
-    [InlineData("int this[int i] { [ServerOnly] get; }", "public int this[int i] => i;", "'IStore.this[]' marks its 'get' accessor [ServerOnly]")]
-    [InlineData("event System.Action Of { [ServerAction] add { } remove { } }", "public event System.Action Of { add => _ = \"served\"; remove { } }", "'IStore.Of' marks its 'add' accessor [ServerAction]")]
+    [InlineData("string Of { [ServerOnly] get; }", "public string Of => \"served\";", "writes the 'get' accessor of 'IStore.Of', which its package marks [ServerOnly]")]
+    [InlineData("string Of { [ServerAction] get; }", "public string Of { get => \"served\"; }", "writes the 'get' accessor of 'IStore.Of', which its package marks [ServerAction]")]
+    [InlineData("string Of { get; [ServerOnly] set; }", "string Pack.IStore.Of { get => \"n\"; set => _ = \"served\"; }", "writes the 'set' accessor of 'IStore.Of', which its package marks [ServerOnly]")]
+    [InlineData("int this[int i] { [ServerOnly] get; }", "public int this[int i] => i;", "writes the 'get' accessor of 'IStore.this[]', which its package marks [ServerOnly]")]
+    [InlineData("event System.Action Of { [ServerAction] add { } remove { } }", "public event System.Action Of { add => _ = \"served\"; remove { } }", "writes the 'add' accessor of 'IStore.Of', which its package marks [ServerAction]")]
     [InlineData("event System.Action Of { [ServerOnly] add { } remove { } }", "public event System.Action Of { add => _ = \"served\"; remove { } }", null)]
     public void AMarkOfACompiledPackagesAccessor_IsToldAtTheBodyThatAnswersIt(string contract, string answer, string? told)
     {
@@ -269,7 +269,8 @@ public sealed class AServerMarkOnAnAccessorTests
         var built = solution.Build();
 
         if (told is null) built.Errors.Should().NotContain("error EQ");
-        else built.ErrorsIn("App").Should().ContainSingle(built.Errors).Which.Should().Contain("Store.cs(3,").And.Contain("EQ2019").And.Contain(told);
+        else built.ErrorsIn("App").Should().ContainSingle(built.Errors).Which.Should().Contain("Store.cs(3,").And.Contain("EQ2019").And.Contain(told)
+            .And.Contain("Implement the interface in a [ServerOnly] class").And.NotContain("take the mark off");
     }
 
     /// <summary>

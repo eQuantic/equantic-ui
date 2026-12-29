@@ -22,13 +22,25 @@ internal static class TakenMembers
 
     /// <summary>The methods and the accessors of the interfaces <paramref name="type"/> takes from a compiled package, each with
     /// the body the app writes to answer it. The package's mark is in no source of the build, and the app's body crosses. A
-    /// default of the package's has no source to cross.</summary>
+    /// default of the package's has no source to cross, and an abstract member no body: each heir is asked of the one it writes.</summary>
     internal static IEnumerable<(IMethodSymbol Contract, IMethodSymbol Written, SyntaxNode Code)> OfPackages(INamedTypeSymbol type) =>
         from face in type.AllInterfaces
         where !face.OriginalDefinition.ReadDeclarations().Any()
         from contract in face.GetMembers().OfType<IMethodSymbol>()
-        let written = type.FindImplementationForInterfaceMember(contract) as IMethodSymbol
+        let written = type.FindImplementationForInterfaceMember(contract) is IMethodSymbol answer ? Run(type, answer) : null
         let code = written?.OriginalDefinition.ReadDeclarations().FirstOrDefault()?.GetSyntax()
-        where code is not null
+        where code is not null && !written.IsAbstract
         select (contract, written, code);
+
+    /// <summary>The method that runs where <paramref name="method"/> is called on a <paramref name="type"/>: the last override of
+    /// it on the way down. C# answers an interface with the method of the class that names it, whatever an heir writes over it.</summary>
+    private static IMethodSymbol Run(INamedTypeSymbol type, IMethodSymbol method)
+    {
+        for (var at = type; at is not null; at = at.BaseType)
+            foreach (var member in at.GetMembers(method.Name).OfType<IMethodSymbol>())
+                for (var over = member.OverriddenMethod; over is not null; over = over.OverriddenMethod)
+                    if (SymbolEqualityComparer.Default.Equals(over, method))
+                        return member;
+        return method;
+    }
 }

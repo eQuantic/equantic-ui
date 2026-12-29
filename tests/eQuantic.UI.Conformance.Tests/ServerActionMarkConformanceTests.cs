@@ -36,6 +36,7 @@ public class ServerActionMarkConformanceTests
         foreach (var access in new[] { "private", "protected", "internal", "protected internal", "private protected", "" })
             Component($"a component's {(access.Length == 0 ? "bare" : access)} method", $"[ServerAction] {access} string Of(int n) => \"a\";");
         Component("a component's static method", "[ServerAction] public static string Of(int n) => \"a\";");
+        Component("a component's method with a special name", "[ServerAction, System.Runtime.CompilerServices.SpecialName] public string Of(int n) => \"a\";");
         Component("a component's operator", "[ServerAction] public static string operator +(Store s, int n) => \"a\";");
         Component("a component's conversion", "[ServerAction] public static implicit operator string(Store s) => \"a\";");
         Component("a component's local function", "public string Go() { [ServerAction] string Of(int n) => \"a\"; return Of(1); }");
@@ -52,6 +53,8 @@ public class ServerActionMarkConformanceTests
         Case("an override of a marked method", Over("[ServerAction] public virtual string Of(int n) => \"a\";", "public override string Of(int n) => \"b\";"));
         Case("an override of one named apart", Over("[ServerAction(Name = \"Kept\", TimeoutSeconds = 40)] public virtual string Of(int n) => \"a\";", "public override string Of(int n) => \"b\";"));
         Case("a marked override of a method that is not", Over("public virtual string Of(int n) => \"a\";", "[ServerAction] public override string Of(int n) => \"b\";"));
+        Case("an override in a file's own component", Over("[ServerAction] public virtual string Of(int n) => \"a\";", "public override string Of(int n) => \"b\";")
+            .Replace("public class Store", "file class Store"));
         Case("a method that hides a marked one", Over("[ServerAction] public string Of(int n) => \"a\";", "public new string Of(int n) => \"b\";"));
 
         Case("a class", "public class T { [ServerAction] public string Of(int n) => \"a\"; }");
@@ -82,7 +85,8 @@ public class ServerActionMarkConformanceTests
         var built = new ComponentCompiler().CompileSource(app, "Store.cs").ToList();
 
         var refused = built.SelectMany(result => result.Errors).ToList();
-        if (actions.Count == 0)
+        // A file's own type is known there by the name C# writes for it, which no stub can say.
+        if (actions.Count == 0 || actions.Any(id => id.Contains('<')))
         {
             // One mark, told of each type that takes the interface it stands in.
             refused.Select(error => (error.Code, error.Line, error.Column)).Distinct()

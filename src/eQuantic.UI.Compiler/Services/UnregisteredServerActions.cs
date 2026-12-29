@@ -22,8 +22,8 @@ internal static class UnregisteredServerActions
 {
     /// <summary>
     /// The refusals of one module of <paramref name="type"/>: of the marks written in the code it holds, of those in the
-    /// interfaces the type takes, whose defaults its twin holds and whose contract it answers, and of an override that
-    /// changes what a marked method answers. A partial type's other declaration, and a nested type, are asked as their
+    /// interfaces the type takes, whose defaults its twin holds and whose contract it answers, and of an override of a
+    /// marked method that is no action of its type. A partial type's other declaration, and a nested type, are asked as their
     /// own, and so is each method of a static class that crosses as functions, where <paramref name="function"/> is the
     /// one the module holds. None where <paramref name="model"/> does not hold its tree, as for
     /// <see cref="ServerMarksOnAccessors.Check"/>.
@@ -37,7 +37,7 @@ internal static class UnregisteredServerActions
             .DistinctBy(mark => mark.Written)
             .Where(mark => !IsAnswered(mark.Method))
             .Select(mark => Refusal(Message(mark.Method), mark.Written, sourcePath))
-            .Concat(AnswersOtherwise(type, self, model).Select(changed => Refusal(MessageOf(changed.Method, changed.Base), changed.Name, sourcePath)))
+            .Concat(Overrides(type, self, model).Select(told => Refusal(told.Message, told.Name, sourcePath)))
             .Concat(function is null && type is not InterfaceDeclarationSyntax ? OfPackages(self, sourcePath) : []);
     }
 
@@ -55,10 +55,15 @@ internal static class UnregisteredServerActions
     /// is an action itself, or is marked <c>[ServerOnly]</c>, is right.</summary>
     private static IEnumerable<CompilationError> OfPackages(INamedTypeSymbol type, string sourcePath) =>
         TakenMembers.OfPackages(type)
-            .Where(taken => taken.Contract.MethodKind == MethodKind.Ordinary && ServerActionMark.WrittenOn(taken.Contract) is not null
+            .Where(taken => taken.Contract.AssociatedSymbol is null && ServerActionMark.WrittenOn(taken.Contract) is not null
                 && !ServerActionMark.IsOn(taken.Written) && !PlainClassModule.IsServerOnly(taken.Written))
-            .Select(taken => Refusal(MessageOfPackage(taken.Contract, taken.Written),
-                taken.Code is MethodDeclarationSyntax method ? method.Identifier : taken.Code, sourcePath));
+            .Select(taken => Refusal(MessageOfPackage(taken.Contract, taken.Written), taken.Code switch
+            {
+                MethodDeclarationSyntax method => method.Identifier,
+                OperatorDeclarationSyntax sign => sign.OperatorToken,
+                ConversionOperatorDeclarationSyntax conversion => conversion.OperatorKeyword,
+                var code => code,
+            }, sourcePath));
 
     /// <summary>Every method <paramref name="code"/> marks, with the mark as it is written: a member, an extension block's, a
     /// local function and a lambda. What stays on the server is not read, a <c>[ServerOnly]</c> method and the body of an
@@ -85,26 +90,37 @@ internal static class UnregisteredServerActions
         }
     }
 
-    /// <summary>The overrides of a marked method that answer another type than it does. .NET gives such an override a slot of
-    /// its own, which inherits no mark, so the server registers the base's method for the component and answers by what that
-    /// one declares: nothing at all, where it is a <c>Task</c>. Where the server registers neither, the mark is what is told.</summary>
-    private static IEnumerable<(IMethodSymbol Method, IMethodSymbol Base, SyntaxToken Name)> AnswersOtherwise(TypeDeclarationSyntax type, INamedTypeSymbol self, SemanticModel model)
+    /// <summary>The overrides of a marked method that are no action the browser can call. One that answers another type than its
+    /// base's has a slot of its own in .NET, which inherits no mark, so the server registers the base's method for the component
+    /// and answers by what that one declares: nothing at all, where it is a <c>Task</c>. One of a <c>file</c> component inherits
+    /// the mark, under a name the browser does not know. Where the server registers neither, the mark is what is told.</summary>
+    private static IEnumerable<(string Message, SyntaxToken Name)> Overrides(TypeDeclarationSyntax type, INamedTypeSymbol self, SemanticModel model)
     {
         if (!HasActions(self)) yield break;
         foreach (var written in type.Members.OfType<MethodDeclarationSyntax>().Where(member => member.Modifiers.Any(SyntaxKind.OverrideKeyword)))
-            if (model.GetDeclaredSymbol(written) is { OverriddenMethod: { } overridden, ContainingType.IsAbstract: false, DeclaredAccessibility: Accessibility.Public } method
-                && ServerActionMark.IsOn(overridden)
-                // The type parameters of a generic one are its own, and the base's another method's.
-                && !model.Compilation.ClassifyConversion(method.ReturnType,
+        {
+            if (model.GetDeclaredSymbol(written) is not { OverriddenMethod: { } overridden, ContainingType.IsAbstract: false, DeclaredAccessibility: Accessibility.Public } method
+                || !ServerActionMark.IsOn(overridden)) continue;
+            // The type parameters of a generic one are its own, and the base's another method's.
+            if (!model.Compilation.ClassifyConversion(method.ReturnType,
                     (overridden.IsGenericMethod ? overridden.Construct([.. method.TypeParameters]) : overridden).ReturnType).IsIdentity)
-                yield return (method, overridden, written.Identifier);
+                yield return (MessageOf(method, overridden), written.Identifier);
+            else if (IsOfAFile(self) && ServerActionMark.WrittenOn(method) is null)
+                yield return (Message(method, $"overrides the [ServerAction] {Named(overridden)}"), written.Identifier);
+        }
     }
 
     /// <summary>Whether the server registers <paramref name="method"/>, or another rule says why it does not: EQ2012 of all an
     /// abstract component marks.</summary>
     private static bool IsAnswered(IMethodSymbol method) =>
-        method is { MethodKind: MethodKind.Ordinary or MethodKind.ExplicitInterfaceImplementation, ContainingType: { } type } && HasActions(type) && !IsOfAFile(type)
-        && (type.IsAbstract || method is { MethodKind: MethodKind.Ordinary, DeclaredAccessibility: Accessibility.Public, IsStatic: false });
+        method is { MethodKind: MethodKind.Ordinary or MethodKind.ExplicitInterfaceImplementation, ContainingType: { } type } && HasActions(type)
+        && (type.IsAbstract || method is { MethodKind: MethodKind.Ordinary, DeclaredAccessibility: Accessibility.Public, IsStatic: false }
+            && !IsOfAFile(type) && !IsSpecialName(method));
+
+    /// <summary>Whether the app writes <c>[SpecialName]</c> on <paramref name="method"/>, which the server's registry leaves out
+    /// with the accessors.</summary>
+    private static bool IsSpecialName(IMethodSymbol method) => method.GetAttributes()
+        .Any(mark => mark.AttributeClass?.ToDisplayString() == "System.Runtime.CompilerServices.SpecialNameAttribute");
 
     /// <summary>Whether a method of <paramref name="type"/> can be an action, whose body is written into no module.</summary>
     private static bool HasActions(INamedTypeSymbol type) => IsAComponent(type) || IsWrittenAsOne(type);
@@ -159,11 +175,16 @@ internal static class UnregisteredServerActions
 
     private static string MessageOfPackage(IMethodSymbol contract, IMethodSymbol written) =>
         $"{Named(written)} implements {Named(contract)}, which its package marks [ServerAction], and the server registers none for an interface's method, "
-        + "so the browser would run this code itself. " + (IsAComponent(written.ContainingType)
-            ? "Declare it as a public method and mark it [ServerAction] here."
-            : "Mark it [ServerOnly] and call it from a Server Action, or move it to a public method of a component and mark that.");
+        + "so the browser would run this code itself. " + written switch
+        {
+            // An action is no static method, whatever the type.
+            { IsStatic: true } => "Implement the interface in a [ServerOnly] class, and call that from a Server Action.",
+            _ when !IsAComponent(written.ContainingType) => "Mark it [ServerOnly] and call it from a Server Action, or move it to a public method of a component and mark that.",
+            { MethodKind: MethodKind.ExplicitInterfaceImplementation } => "Take it off, and implement the interface with a public method marked [ServerAction].",
+            _ => "Declare it as a public method and mark it [ServerAction] here.",
+        };
 
-    private static string Message(IMethodSymbol method)
+    private static string Message(IMethodSymbol method, string says = "is marked [ServerAction]")
     {
         ISymbol member = method;
         while (member.ContainingSymbol is not INamedTypeSymbol) member = member.ContainingSymbol;
@@ -188,9 +209,10 @@ internal static class UnregisteredServerActions
             { MethodKind: MethodKind.ExplicitInterfaceImplementation } =>
                 ("one that implements an interface explicitly is not public", "Declare it as a public method."),
             { IsStatic: true } => ("this one is static", "Make it an instance method."),
+            _ when IsSpecialName(method) => ("[SpecialName] leaves this one out", "Take the [SpecialName] off it."),
             _ => ("this one is not public", "Make it public."),
         };
-        return $"{marked} is marked [ServerAction], and the server registers none for it: a Server Action is a public instance "
+        return $"{marked} {says}, and the server registers none for it: a Server Action is a public instance "
             + $"method of a component, and {why}. {instead}";
     }
 }

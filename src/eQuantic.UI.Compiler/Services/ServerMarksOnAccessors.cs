@@ -63,13 +63,13 @@ internal static class ServerMarksOnAccessors
         }
         // One a compiled package marks is told at the body that answers it.
         if (type is not InterfaceDeclarationSyntax && model.GetDeclaredSymbol(type) is INamedTypeSymbol self)
-            foreach (var (contract, _, code) in TakenMembers.OfPackages(self))
+            foreach (var (contract, written, code) in TakenMembers.OfPackages(self))
             {
                 if (contract.AssociatedSymbol is not { } member) continue;
                 var action = ServerActionMark.WrittenOn(contract) is not null;
                 if (action || PlainClassModule.IsServerOnly(contract) && member is not IEventSymbol)
                     errors.Add(Refusal(code, code.SyntaxTree.FilePath.Length == 0 ? sourcePath : code.SyntaxTree.FilePath,
-                        Message(contract.ContainingType.Name, member is IPropertySymbol { IsIndexer: true } ? "this[]" : member.Name, Word(contract), action)));
+                        MessageOfPackage(written, $"{contract.ContainingType.Name}.{(member is IPropertySymbol { IsIndexer: true } ? "this[]" : member.Name)}", Word(contract), action)));
             }
         return errors;
     }
@@ -114,6 +114,13 @@ internal static class ServerMarksOnAccessors
         EventDeclarationSyntax e => e.Identifier.ValueText,
         _ => "this[]",
     };
+
+    /// <summary>The mark is the package's, which the app cannot take off, and no accessor that answers it can stay on the server
+    /// alone, so what is left is the type.</summary>
+    private static string MessageOfPackage(IMethodSymbol written, string contract, string accessor, bool action) =>
+        $"'{written.ContainingType.Name}' writes the '{accessor}' accessor of '{contract}', which its package marks "
+        + $"{(action ? "[ServerAction]" : "[ServerOnly]")}, and an accessor is no Server Action and stays on the server only with its type, so the "
+        + "browser would run this code itself. Implement the interface in a [ServerOnly] class, and call that from a Server Action.";
 
     private static string Message(string type, string member, string accessor, bool action) => action
         ? $"'{type}.{member}' marks its '{accessor}' accessor [ServerAction], and an accessor is no Server Action: the "

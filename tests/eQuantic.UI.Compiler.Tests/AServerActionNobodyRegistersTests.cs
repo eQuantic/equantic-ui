@@ -56,6 +56,7 @@ public sealed class AServerActionNobodyRegistersTests
         { "a protected internal method", Panel("[ServerAction] protected internal string Of() => \"kept\";"), "new Panel()", "'Panel.Of()'", "Make it public" },
         { "a method with no modifier", Panel("[ServerAction] string Of() => \"kept\";"), "new Panel()", "'Panel.Of()'", "Make it public" },
         { "a static method", Panel("[ServerAction] public static string Of() => \"kept\";"), "new Panel()", "'Panel.Of()'", "Make it an instance method" },
+        { "a method with a special name", Panel("[ServerAction] [System.Runtime.CompilerServices.SpecialName] public string Of() => \"kept\";"), "new Panel()", "'Panel.Of()'", "Take the [SpecialName] off it" },
         { "an explicit implementation", "public interface IStore { string Of(); } " + Panel("[ServerAction] string IStore.Of() => \"kept\";").Replace("StatelessComponent", "StatelessComponent, IStore"), "new Panel()", "'Panel.", "Declare it as a public method" },
         { "an operator", Panel("[ServerAction] public static string operator +(Panel p, int n) => \"kept\";"), "new Panel() + 1", "'Panel.operator +(Panel, int)'", "Move the code into one" },
         { "a conversion", Panel("[ServerAction] public static implicit operator string(Panel p) => \"kept\";"), "new Panel()", "'Panel.implicit operator string(Panel)'", "Move the code into one" },
@@ -166,7 +167,7 @@ public sealed class AServerActionNobodyRegistersTests
     [InlineData("public class Store : Shelf, Pack.IStore", "", "public class Shelf { public string Of() => \"served\"; }", "Mark it [ServerOnly]")]
     [InlineData("public class Store : IMine", "", "public interface IMine : Pack.IStore { string Pack.IStore.Of() => \"served\"; }", "Mark it [ServerOnly]")]
     [InlineData("public class Store : StatelessComponent, Pack.IStore", "public string Of() => \"served\";", "", "Declare it as a public method and mark it")]
-    [InlineData("public class Store : StatelessComponent, Pack.IStore", "string Pack.IStore.Of() => \"served\";", "", "Declare it as a public method and mark it")]
+    [InlineData("public class Store : StatelessComponent, Pack.IStore", "string Pack.IStore.Of() => \"served\";", "", "Take it off, and implement the interface with a public method marked [ServerAction]")]
     [InlineData("public class Store : StatelessComponent, Pack.IStore", "[ServerAction] public string Of() => \"served\";", "", null)]
     [InlineData("public class Store : StatelessComponent, Pack.IStore", "[ServerOnly] public string Of() => \"served\";", "", null)]
     [InlineData("public class Store : Pack.IStore", "[ServerOnly] public string Of() => \"served\";", "", null)]
@@ -191,6 +192,63 @@ public sealed class AServerActionNobodyRegistersTests
                 .Which.Should().Contain("Home.cs(3,").And.Contain("EQ2025").And.Contain("which its package marks [ServerAction]").And.Contain(instead);
     }
 
+    /// <summary>
+    /// C# answers the package's interface with the method of the class that names it, and what runs is the override of the type
+    /// that is called. So a base that leaves the method abstract has no body to tell, and an heir's own is told at the heir,
+    /// whatever its base keeps on the server.
+    /// </summary>
+    [Theory]
+    [InlineData("StatelessComponent, Pack.IStore", "public abstract string Of();", "[ServerAction] public override string Of() => \"served\";", null)]
+    [InlineData("StatelessComponent, Pack.IStore", "public abstract string Of();", "[ServerOnly] public override string Of() => \"served\";", null)]
+    [InlineData("StatelessComponent, Pack.IStore", "public abstract string Of();", "public override string Of() => \"served\";", "Declare it as a public method and mark it")]
+    [InlineData("StatelessComponent, Pack.IStore", "[ServerOnly] public virtual string Of() => \"base\";", "public override string Of() => \"served\";", "Declare it as a public method and mark it")]
+    [InlineData("StatelessComponent, Pack.IStore", "[ServerOnly] public virtual string Of() => \"base\";", "", null)]
+    [InlineData("Pack.IStore", "public abstract string Of();", "[ServerOnly] public override string Of() => \"served\";", null)]
+    [InlineData("Pack.IStore", "public abstract string Of();", "public override string Of() => \"served\";", "Mark it [ServerOnly]")]
+    [InlineData("Pack.IStore", "[ServerOnly] public abstract string Of();", "public override string Of() => \"served\";", "Mark it [ServerOnly]")]
+    [InlineData("Pack.IStore", "[ServerOnly] public virtual string Of() => \"base\";", "public override string Of() => \"served\";", "Mark it [ServerOnly]")]
+    [InlineData("Pack.IStore", "[ServerOnly] public virtual string Of() => \"base\";", "public new string Of() => \"n\";", null)]
+    [InlineData("Pack.IStore", "public abstract string Of();", "[ServerOnly] public override string Of() => \"mid\";", "Mark it [ServerOnly]", "public override string Of() => \"served\";")]
+    [InlineData("StatelessComponent, Pack.IStore", "public abstract string Of();", "[ServerAction] public override string Of() => \"mid\";", null, "public override string Of() => \"served\";")]
+    public void AMarkOfACompiledPackagesInterface_IsAskedOfTheBodyThatRuns(string above, string of, string heir, string? instead, string last = "")
+    {
+        var drawn = above.Contains("Component") ? Build : "";
+        using var solution = new Solution()
+            .Package("Pack", ("IStore.cs", $"{Head}\nnamespace Pack;\npublic interface IStore {{ [ServerAction] string Of(); }}"))
+            .WithTheSdk("Pack")
+            .App("App", references: ["Pack"], files: ("Screens/Home.cs",
+                $"{Head}\nnamespace App.Screens;\npublic abstract class Shelf : {above} {{ {of} }}\npublic class Mid : Shelf {{ {heir} {drawn} }}\npublic class Store : Mid {{ {last} }}\n"
+                + Home("public object Go() => new Store();")));
+
+        var built = solution.Build();
+
+        if (instead is null)
+        {
+            built.Errors.Should().NotContain("error EQ");
+            (built.Module("Mid") + built.Module("Store")).Should().NotContain("served");
+        }
+        else
+            built.Errors.Split('\n').Where(line => line.Contains("error EQ")).Should().ContainSingle()
+                .Which.Should().Contain(last.Length == 0 ? "Home.cs(4," : "Home.cs(5,").And.Contain("EQ2025").And.Contain($"'{(last.Length == 0 ? "Mid" : "Store")}.Of()' implements 'IStore.Of()'").And.Contain(instead);
+    }
+
+    /// <summary>A static contract is answered by a method, an operator or a conversion, and none of them can be an action.</summary>
+    [Theory]
+    [InlineData("static abstract string Of();", "public static string Of() => \"served\";", "Store.Of()")]
+    [InlineData("static abstract string operator +(T store, int n);", "public static string operator +(Store store, int n) => \"served\";", "Store.operator +(Store, int)")]
+    [InlineData("static abstract implicit operator string(T store);", "public static implicit operator string(Store store) => \"served\";", "Store.implicit operator string(Store)")]
+    public void AStaticMarkOfACompiledPackagesInterface_IsToldAtTheBodyThatAnswersIt(string contract, string answer, string named)
+    {
+        using var solution = new Solution()
+            .Package("Pack", ("IStore.cs", $"{Head}\nnamespace Pack;\npublic interface IStore<T> where T : IStore<T> {{ [ServerAction] {contract} }}"))
+            .WithTheSdk("Pack")
+            .App("App", references: ["Pack"], files: ("Screens/Home.cs",
+                $"{Head}\nnamespace App.Screens;\npublic class Store : StatelessComponent, Pack.IStore<Store> {{\n{answer} {Build} }}\n{Home("public object Go() => new Store();")}"));
+
+        solution.Build().Errors.Split('\n').Where(line => line.Contains("error EQ")).Should().ContainSingle()
+            .Which.Should().Contain("Home.cs(4,").And.Contain("EQ2025").And.Contain($"'{named}' implements").And.Contain("Implement the interface in a [ServerOnly] class");
+    }
+
     /// <summary>The server knows a <c>file</c> type by the name C# writes for it, and the browser by the one it was given.</summary>
     [Fact]
     public void AnActionOfAFilesOwnComponent_IsRefused()
@@ -200,6 +258,27 @@ public sealed class AServerActionNobodyRegistersTests
 
         solution.Build().Errors.Split('\n').Where(line => line.Contains("error EQ")).Should().ContainSingle()
             .Which.Should().Contain("Home.cs(3,").And.Contain("EQ2025").And.Contain("Take the `file` off it");
+    }
+
+    /// <summary>One that overrides an action is one, by a mark it does not write, and is told at the override. One that only
+    /// inherits it calls its base's, which the server knows, and an abstract one is EQ2012's alone.</summary>
+    [Theory]
+    [InlineData("file class Store : Shelf { public override string Of() => \"kept\"; }", "new Store()", "EQ2025", "'Store.Of()' overrides the [ServerAction] 'Shelf.Of()'")]
+    [InlineData("file class Panel { public class Store : Shelf { public override string Of() => \"kept\"; } }", "new Panel.Store()", "EQ2025", "'Panel.Store.Of()' overrides the [ServerAction] 'Shelf.Of()'")]
+    [InlineData("file class Store : Mid { public override string Of() => \"kept\"; }", "new Store()", "EQ2025", "'Store.Of()' overrides the [ServerAction] 'Mid.Of()'")]
+    [InlineData("file class Store : Shelf { [ServerAction] public override string Of() => \"kept\"; }", "new Store()", "EQ2025", "'Store.Of()' is marked [ServerAction]")]
+    [InlineData("file abstract class Store : Shelf { [ServerAction] public override string Of() => \"kept\"; }", "null as Store", "EQ2012", "'Store' is abstract")]
+    [InlineData("file class Store : Shelf { }", "new Store()", null, null)]
+    public void AnOverrideOfAnActionInAFilesOwnComponent_IsRefused(string store, string made, string? code, string? told)
+    {
+        using var solution = new Solution().App("App", files: ("Screens/Home.cs",
+            $"{Head}\nnamespace App.Screens;\npublic class Shelf : StatelessComponent {{ [ServerAction(Name = \"Kept\")] public virtual string Of() => \"n\"; {Build} }}\n"
+            + $"public class Mid : Shelf {{ public override string Of() => \"m\"; }}\n{store}\n{Home($"public object? Go() => {made};")}"));
+
+        var said = solution.Build().Errors.Split('\n').Where(line => line.Contains("error EQ")).ToList();
+
+        if (code is null) said.Should().BeEmpty();
+        else said.Should().ContainSingle().Which.Should().Contain("Home.cs(5,").And.Contain(code).And.Contain(told);
     }
 
     /// <summary>A package's default has no source to cross, which is told as that and once (EQ1008).</summary>

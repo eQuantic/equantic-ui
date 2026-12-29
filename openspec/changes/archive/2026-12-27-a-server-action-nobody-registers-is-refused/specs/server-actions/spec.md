@@ -12,9 +12,10 @@ SHALL name the type and the method and say what to write instead. A static class
 of each method the browser is given, wherever it stands in the class. A mark in code the browser is given nothing of SHALL
 say nothing: a type or a static method no page reaches, a `[ServerOnly]` type or method, and what a `[ServerOnly]` method or
 an action holds. The mark is the framework's attribute, which no other SHALL derive from. Where a compiled package's interface
-marks a method, the app's body that answers it SHALL be refused at that body, unless it is an action itself or stays on the
-server. A component is a type over the framework's `UiComponent`, whatever the app names its own classes, and one declared
-`file` SHALL be refused an action, since the server knows it by the name C# writes for it.
+marks a method, the app's body that runs for a type that crosses, an heir's override included, SHALL be refused at that body,
+unless it is an action itself or stays on the server, and a member the app leaves abstract SHALL say nothing. A component is
+a type over the framework's `UiComponent`, whatever the app names its own classes, and one declared `file` SHALL be refused
+an action, one it inherits the mark of by an override included, since the server knows it by the name C# writes for it.
 
 #### Scenario: A class that is no component
 
@@ -32,6 +33,18 @@ server. A component is a type over the framework's `UiComponent`, whatever the a
   method of its own that carries no mark
 - **THEN** the build fails with EQ2025 at the app's method, and builds once that method is a component's public `[ServerAction]`
   or is marked `[ServerOnly]`
+
+#### Scenario: A base that leaves a package's method to its heirs
+
+- **WHEN** `abstract class Shelf : StatelessComponent, IStore` declares `public abstract Task<string> Of(int n)` for the package's
+  method, and `Store : Shelf` overrides it
+- **THEN** the build succeeds where the override is a `[ServerAction]`, and fails with EQ2025 at the override where it carries no
+  mark, whatever `Shelf` marks its own with
+
+#### Scenario: An override in a file's own component
+
+- **WHEN** `file class Store : Shelf` overrides a method `Shelf` marks `[ServerAction]`
+- **THEN** the build fails with EQ2025 at the override, where its stub called a name the server does not have
 
 #### Scenario: A component's method nobody can call
 
