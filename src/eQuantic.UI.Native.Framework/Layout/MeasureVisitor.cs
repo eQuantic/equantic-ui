@@ -450,6 +450,10 @@ internal sealed partial class MeasureVisitor : IVisualNodeVisitor<MeasureState, 
     public LayoutNode Visit(DescriptionPart node, MeasureState s) =>
         MeasureWrapper(node, node.Child, s.Constraints.Inline(), _ctx, s.At);
 
+    // The child a border makes way for is the web's host of the same shape, so Photon lays it out the same way (#3011).
+    public LayoutNode Visit(BorderCutout node, MeasureState s) =>
+        MeasureWrapper(node, node.Child, s.Constraints.Inline(), _ctx, s.At);
+
     // A part named by its author is the web's semantics host as well (`LowerSemantics`, #1935), laid out the same way.
     public LayoutNode Visit(Semantics node, MeasureState s) =>
         MeasureWrapper(node, node.Child, s.Constraints.Inline(), _ctx, s.At);

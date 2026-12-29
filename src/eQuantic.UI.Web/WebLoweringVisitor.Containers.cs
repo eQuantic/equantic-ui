@@ -534,7 +534,12 @@ internal sealed partial class WebLoweringVisitor
         // A panel is a layer of its own on Photon, so it is a scope here too: a dialog panel takes the parts inside it, as
         // a modal layer does, and any other panel drops them (#1916, TS twin).
         var mark = _naming.Begin();
-        if (Lower(layer, horizontalAxis: null, LoweringPath.Second) is { } content)
+        // The panel is a layer of its own: no box outside it claims a mark inside it (#3011).
+        var around = _cutout;
+        _cutout = null;
+        var shown = Lower(layer, horizontalAxis: null, LoweringPath.Second);
+        _cutout = around;
+        if (shown is { } content)
             panel.Children.Add(content);
         if (anchored.PanelRole == AnchorPanelRole.Dialog) _naming.Container(mark, panel);
         else _naming.Boundary(mark);
@@ -906,7 +911,12 @@ internal sealed partial class WebLoweringVisitor
             }
         }
         var layer = _frame?.Show(overlay, overlay.Child) ?? overlay.Child;
-        if (Lower(layer, horizontalAxis: null, LoweringPath.Child) is { } child)
+        // A layer is a room of its own: no box outside it claims a mark inside it (#3011).
+        var around = _cutout;
+        _cutout = null;
+        var shown = Lower(layer, horizontalAxis: null, LoweringPath.Child);
+        _cutout = around;
+        if (shown is { } child)
             element.Children.Add(child);
         return element;
     }
@@ -953,6 +963,9 @@ internal sealed partial class WebLoweringVisitor
             && collapsed?.Properties.Contains("outline-color") != true
             ? TokenCss.OutlineColorTransition(glide)
             : null;
+        // A gap a state opens glides on the geometry channel (#3011).
+        if (style.Transition is { } opening && style.StatesCutout)
+            outline = Joined(outline, TokenCss.CutoutTransition(opening));
         // The type a state changes glides with the geometry (#3010), where the spec names it.
         if (style.Transition is { } glided && StyleDiff.ChangesType(style))
             outline = Joined(outline, TokenCss.TypeTransition(glided));
@@ -1046,7 +1059,9 @@ internal sealed partial class WebLoweringVisitor
         var corners = new StateCorners(style).Resting;
         var collapsed = CollapsedLookOf(style);
         var border = new CssBorder(style.Border);
-        var padding = border.Padding(style.Padding);
+        // A box whose border states a cutout draws its line by the pieces around the child it claims (#3011).
+        var cut = style.StatesCutout ? new CssCutout(style.Border) : (CssCutout?)null;
+        var padding = cut?.Padding(style.Padding) ?? border.Padding(style.Padding);
         var element = new RealizedElement("div")
         {
             // Photon borders draw INSIDE the bounds, so border-box is the CSS-parity contract, and a box
@@ -1119,9 +1134,11 @@ internal sealed partial class WebLoweringVisitor
         // first on top as CSS composes them (#1937, #2528).
         new BackgroundLayers(style.Background, _context.Theme, DrawsBorder(style)).WriteInto(element.Style!);
         // The border: CSS's own where it keeps room inside, an outline where it takes none (CssBorder).
-        foreach (var (property, value) in border.Declarations())
+        foreach (var (property, value) in cut is { } line
+                     ? line.Declarations().Concat(CssCutout.Corners(corners)).Concat(CssCutout.Glide(collapsed?.Properties))
+                     : border.Declarations())
             Declare(element.Style!, property, value);
-        DeclareBorderSlot(element.Style!, style);
+        if (cut is null) DeclareBorderSlot(element.Style!, style);
         // The colour of the caret of an entry inside, which CSS hands down (#3010).
         if (style.Content?.Caret is { } caret) element.Style!.CaretColor = TokenCss.Value(caret);
         if (StyleDiff.ChangesType(style)) StateRestingType(element, style);
@@ -1207,7 +1224,12 @@ internal sealed partial class WebLoweringVisitor
             foreach (var (property, value) in collapsed.Declarations())
                 element.PseudoDeclarations.Add((StyleSink.HeaderCollapsed, property, value));
 
-        if (box.Child is not null && LowerUnderItsLook(box) is { } child)
+        var around = _cutout;
+        var claim = cut is null ? null : new CutoutClaim();
+        if (claim is not null) _cutout = claim;
+        var lowered = box.Child is null ? null : LowerUnderItsLook(box);
+        _cutout = around;
+        if (lowered is { } child)
         {
             if (BoundsItsHeight(style) && AnArmFillsTheHeight(child))
                 LayOutAFillingChild(element.Style, child, CapsItsChild(box) ? RoomUnderItsCap(style) : null);
@@ -1219,13 +1241,14 @@ internal sealed partial class WebLoweringVisitor
             // `100%` rather than a number because CSS then answers the indeterminate case the same
             // way the layout does: inside a parent whose own height is auto, a percentage height
             // computes to auto, and the child hugs exactly as it did before.
-            if (StretchesChildHeight(style, box.Child))
+            if (StretchesChildHeight(style, box.Child!))
             {
                 child.Style ??= new HtmlStyle();
                 child.Style.Height ??= "100%";
             }
             element.Children.Add(child);
         }
+        if (claim is not null) MakeWay(element, claim, CssCutout.HoldsALineUnder(style));
         return sized ? Slot(element, style) : element;
     }
 
@@ -1439,11 +1462,14 @@ internal sealed partial class WebLoweringVisitor
         if (diff.Type is { } type) declarations.AddRange(TypeDeclarations(type));
         // The state's border in place of the box's, in the room the resting one keeps (#712, StateBorders).
         var borders = new StateBorders(style);
-        var stateWidths = diff.Border is { } stated ? borders.WidthsUnder(stated) : (EdgeInsets?)null;
-        if (diff.Border is { } border) declarations.AddRange(borders.Declarations(border));
+        var cut = style.StatesCutout;
+        var stateWidths = !cut && diff.Border is { } stated ? borders.WidthsUnder(stated) : (EdgeInsets?)null;
+        // A cut-out box's border is its custom properties, at rest and in every state that states one (#3011).
+        if (diff.Border is { } border)
+            declarations.AddRange(cut ? new CssCutout(border).Declarations() : borders.Declarations(border));
         // A box whose states draw inset sides: every state that states a border writes the slot, blank where it needs
         // none, so that the later of two states holds it, and a state of shadows alone leaves it as it is.
-        if (diff.Border is { } drawn && borders.SlotLayers > 0)
+        if (!cut && diff.Border is { } drawn && borders.SlotLayers > 0)
             declarations.Add((TokenCss.BorderInsetVariable, borders.SlotValue(drawn)));
         if (StateShadowList(style, diff) is { } shadows) declarations.Add(("box-shadow", shadows));
         if (diff.Opacity is { } alpha) declarations.Add(("opacity", TokenCss.Number(alpha)));
@@ -1469,7 +1495,12 @@ internal sealed partial class WebLoweringVisitor
         }
         // An identity transform is "none": it is how a state undoes the base's transform.
         if (diff.Transform is { } transform) declarations.Add(("transform", TokenCss.Transform(transform) ?? "none"));
-        if (new StateCorners(style).Of(diff) is { } corners) declarations.Add(("border-radius", TokenCss.Radius(corners)));
+        if (new StateCorners(style).Of(diff) is { } corners)
+        {
+            declarations.Add(("border-radius", TokenCss.Radius(corners)));
+            // A cut-out box's line has the box's corners, which a state changes with no word of the line (#3011).
+            if (cut) declarations.AddRange(CssCutout.Corners(corners));
+        }
         // The box's own rectangle, centred in its slot (#2569).
         if (diff.Width is { } width) declarations.Add(("width", OverItsSlot(width, style.Width.Value)));
         if (diff.Height is { } height) declarations.Add(("height", OverItsSlot(height, style.Height.Value)));

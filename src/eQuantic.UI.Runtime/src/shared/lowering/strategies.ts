@@ -9,7 +9,7 @@ import { adaptiveStrategy, anchoredStrategy, boxStrategy, flexStrategy, flexible
 import { adjustableStrategy, contextTargetStrategy, dragDismissStrategy, draggableStrategy, dropTargetStrategy, groupStrategy, hoverableStrategy, inFlowStrategy, inViewStrategy, linkStrategy, liveRegionStrategy, loopMotionStrategy, navigableStrategy, opacityMaskStrategy, presenceStrategy, pressableStrategy, progressStrategy, shortcutStrategy, simulatedStrategy, controlStrategy } from './interaction';
 import { textEntryStrategy, textStrategy } from './text';
 import { drawingStrategy, iconStrategy, imageStrategy, spinnerStrategy, vectorStrategy } from './graphics';
-import { descriptionPartStrategy, excludeSemanticsStrategy, labelPartStrategy, mergeSemanticsStrategy, semanticsStrategy } from './semantics';
+import { borderCutoutStrategy, descriptionPartStrategy, excludeSemanticsStrategy, labelPartStrategy, mergeSemanticsStrategy, semanticsStrategy } from './semantics';
 import { deferredTo, installStrategies, type TableEntry } from './registry';
 
 /**
@@ -71,6 +71,7 @@ export const STRATEGIES = {
   mergeSemantics: mergeSemanticsStrategy,
   excludeSemantics: excludeSemanticsStrategy,
   labelPart: labelPartStrategy,
+  borderCutout: borderCutoutStrategy,
   descriptionPart: descriptionPartStrategy,
   semantics: semanticsStrategy,
   navigable: navigableStrategy,

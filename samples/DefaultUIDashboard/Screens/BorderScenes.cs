@@ -120,8 +120,76 @@ public static class BorderScenes
         Place(176, 16, Box(new BoxStyle { Width = 128, Height = 96, CornerRadius = new CornerRadii(12), Background = Rgb(0xF3F3F3), Clip = true },
             Box(new BoxStyle { Width = SizeValue.Fill, Height = 32, Border = Border.Only(BorderSides.Bottom, 1, Rgb(0x616161)) }))));
 
+    /// <summary>
+    /// An outlined field's notch (#3011) on a gradient, 240 × 96 dp: a box of 200 × 56 with a radius of 4 and a border of 1
+    /// drawn over it, and a label of 60 × 16 across its top edge from <paramref name="start"/>, with 4 on each side of it.
+    /// The gap shows the gradient.
+    /// </summary>
+    public static VisualNode Cutout(float start = 16) =>
+        Scene(240, 96, Gradient(), Place(20, 20, Notched(new Border(1, Black) { Overlay = true, Cutout = true }, -8, start)));
+
+    /// <summary>The notch in the bottom side, and in a border of 4 centred on its box's edge (#3011), two boxes on the
+    /// gradient, 240 × 176 dp.</summary>
+    public static VisualNode CutoutBottomAndCentred() => Scene(240, 176, Gradient(),
+        Place(20, 20, Notched(new Border(1, Black) { Overlay = true, Cutout = true }, 48)),
+        Place(20, 100, Notched(new Border(4, Black) { Align = BorderAlign.Center, Cutout = true }, -8)));
+
+    /// <summary>The notch in a border of four sides of their own, and in one with no top side, around a child across both
+    /// edges of its box, on the gradient, 240 × 176 dp (#3011).</summary>
+    public static VisualNode CutoutSides() => Scene(240, 176, Gradient(),
+        Place(20, 20, Notched(new Border(new(4, Rgb(0x0F6CBD)), new(2, Black), new(6, Rgb(0x6750A4)), new(3, Black))
+        {
+            Cutout = true,
+        }, -8)),
+        Place(20, 100, Notched(Border.Only(BorderSides.Start | BorderSides.End | BorderSides.Bottom, 2, Black) with
+        {
+            Cutout = true,
+        }, -8, height: 72)));
+
+    /// <summary>Two cut-out boxes, each with a raised child that reaches past its bottom edge and over a raised box that
+    /// follows it, 240 × 80 dp on white (#3011): the first draws its border over itself, the second inside its edge.</summary>
+    public static VisualNode CutoutUnderARaisedChild() => Scene(240, 80, White,
+        Place(10, 10, Raised(new Border(1, Black) { Overlay = true, Cutout = true })),
+        Place(130, 10, Raised(new Border(1, Black) { Cutout = true })));
+
+    private static VisualNode Raised(Border border) => Column(cross: CrossAlign.Start, children:
+    [
+        Box(new BoxStyle { Width = 100, Height = 30, Border = border }, Column(cross: CrossAlign.Start, children:
+        [
+            BorderCutout(Box(new BoxStyle { Width = 40, Height = 16 })),
+            Box(new BoxStyle { Width = 40, Height = 30, Background = Rgb(0x008000), Elevation = 2 }),
+        ])),
+        Box(new BoxStyle { Width = 100, Height = 30, Background = Rgb(0xFF0000), Elevation = 1 }),
+    ]);
+
+    /// <summary>A box of 100 × 40 whose border turns red as the header around it collapses, gliding under its other
+    /// changes, with a gap or without one (#3011).</summary>
+    public static BoxStyle Collapsing(bool cutout)
+    {
+        var line = new Border(1, Black) { Overlay = true, Cutout = cutout };
+        return new BoxStyle
+        {
+            Width = 100,
+            Height = 40,
+            Border = line,
+            Collapsed = new StyleDiff { Border = line.WithColor(Rgb(0xFF0000)) },
+            Transition = new TransitionSpec(StyleChannels.Colors | StyleChannels.Size, 200),
+        };
+    }
+
+    private static Brush Gradient() => Brush.Linear(GradientDirection.ToRight, Rgb(0xFF8888), Rgb(0x8888FF));
+
+    /// <summary>A box of 200 × 56 on a radius of 4 whose <paramref name="border"/> makes way for a child of 60 by
+    /// <paramref name="height"/> at <paramref name="start"/> and <paramref name="top"/>, with 4 on each side of it.</summary>
+    private static VisualNode Notched(Border border, float top, float start = 16, float height = 16) =>
+        Box(new BoxStyle { Width = 200, Height = 56, CornerRadius = new CornerRadii(4), Border = border },
+            Stack(width: SizeValue.Fill, height: SizeValue.Fill, children:
+            [
+                Place(start, top, BorderCutout(Box(new BoxStyle { Width = 60, Height = height }), padding: 4)),
+            ]));
+
     /// <summary>A scene: its ground, clipped to its size, and each part placed on it.</summary>
-    private static VisualNode Scene(float width, float height, ColorToken ground, params Positioned[] parts) =>
+    private static VisualNode Scene(float width, float height, Brush ground, params Positioned[] parts) =>
         Box(new BoxStyle { Width = width, Height = height, Background = ground, Clip = true },
             Stack(width: SizeValue.Fill, height: SizeValue.Fill, children: [.. parts]));
 

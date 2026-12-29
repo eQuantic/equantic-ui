@@ -141,6 +141,7 @@ public class VocabularyRefusalConformanceTests
     [InlineData("new Border(default, new BorderSide(1, default), default, default) { Align = BorderAlign.Center }")]
     [InlineData("new Border(default, new BorderSide(1, default), default, default) { Overlay = true }")]
     [InlineData("new ThemeBorder(default, new ThemeBorderSide(1, ColorRole.Border), default, default) { Overlay = true }")]
+    [InlineData("new PartStyle { Border = new Border(1, default) { Cutout = true } }")]
     [InlineData("new VectorShape(\"M0 0\", VectorPaint.Inherit) { Hover = new StyleDiff { Border = new Border(1, default, BorderLine.Dashed) } }")]
     [InlineData("new Pinned(new Text(\"a\")) { CollapseExtent = -0.5f }")]
     [InlineData("new Image(\"a.png\", 10, 10, focalPoint: new Point(1.5f, 0.25f))")]

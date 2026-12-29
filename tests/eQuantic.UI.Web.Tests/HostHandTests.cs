@@ -562,7 +562,8 @@ public class HostHandTests
         ]),
         ("a border's sides are the constructor's, which its four sides answer and the twin holds, and the rest is what a setter of its own took",
         [
-            "eQuantic.UI.Primitives.Border._align", "eQuantic.UI.Primitives.Border._overlay", "eQuantic.UI.Primitives.Border._rest",
+            "eQuantic.UI.Primitives.Border._align", "eQuantic.UI.Primitives.Border._cutout",
+            "eQuantic.UI.Primitives.Border._overlay", "eQuantic.UI.Primitives.Border._rest",
             "eQuantic.UI.Primitives.Border._start",
             "eQuantic.UI.Primitives.ThemeBorder._align", "eQuantic.UI.Primitives.ThemeBorder._overlay",
         ]),

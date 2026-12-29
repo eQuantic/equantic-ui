@@ -44,6 +44,52 @@ test.describe('A box’s borders', () => {
   });
 });
 
+// A border that states a cutout (#3011), drawn by the pieces around its child: what a box holds, and what follows it.
+test.describe('A border that makes way for a child', () => {
+  test.use({ viewport: { width: 1600, height: 4000 } });
+
+  test('holds its content in itself only for a line drawn under it', async ({ page }) => {
+    await open(page, '/borders');
+    const scene = await photograph(page, 'border-cutout-raised');
+
+    expect(at(scene, 30, 50), 'drawn over its box, the raised child still stands over what follows the box').toBe('0,128,0');
+    expect(at(scene, 150, 50), 'drawn inside the edge, the box holds its child, under what follows it').toBe('255,0,0');
+  });
+
+  // The piece across the gap ends where the end window begins, so a length read wrong leaves a hole in a side nothing cuts.
+  for (const [name, bookmark, row, side] of [
+    ['a label on the top', 'border-cutout', 75, 'bottom'],
+    ['the same, right to left', 'border-cutout-rtl', 75, 'bottom'],
+    ['a label on the bottom', 'border-cutout-bottom', 20, 'top'],
+  ] as const) {
+    test(`draws the side across from its gap whole, for ${name}`, async ({ page }) => {
+      await open(page, '/borders');
+      const scene = await photograph(page, bookmark);
+
+      const holes = [];
+      for (let x = 25; x < 215; x++) if (at(scene, x, row) !== '0,0,0') holes.push(x);
+      expect(holes, `the ${side} side from one corner to the other`).toEqual([]);
+    });
+  }
+
+  test('a collapsed colour follows the scroll as a plain border’s does, at once', async ({ page }) => {
+    await open(page, '/borders');
+    const colours = await page.locator('#border-cutout-collapsing').evaluate((section) => {
+      const plain = section.querySelector('#border-collapsing-plain')!;
+      const piece = section.querySelector('#border-collapsing-cut > .eq-cut-rest')!;
+      const before = [getComputedStyle(plain).outlineColor, getComputedStyle(piece).borderTopColor];
+      // What a collapsing header publishes, read in the same task: a colour that glides still says the old one.
+      section.setAttribute('data-eq-collapse', '');
+      (section as HTMLElement).style.setProperty('--eq-collapse', '1');
+      return { before, after: [getComputedStyle(plain).outlineColor, getComputedStyle(piece).borderTopColor] };
+    });
+
+    expect(colours.before, 'both are black at rest').toEqual(['rgb(0, 0, 0)', 'rgb(0, 0, 0)']);
+    expect(colours.after[0], 'the plain box follows the scroll').toContain('1 0 0');
+    expect(colours.after[1], 'and so does the cut one’s line').toBe(colours.after[0]);
+  });
+});
+
 // Two states at once, and a box inside a box: each state's part of a border is its own, on the server's markup and after
 // the twin in the browser has lowered the page again.
 for (const [drawn, javaScriptEnabled] of [['as the server wrote it', false], ['hydrated', true]] as const) {

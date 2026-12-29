@@ -23,8 +23,9 @@ internal readonly record struct ShadowSlots(bool HasInner, int Outer, bool Borde
             if (diff is not null && (diff.Elevation is not null || diff.Shadows is not null))
                 slots = slots.With(ShadowLayer.Of(theme, diff.Elevation ?? style.Elevation, diff.Shadows ?? style.Shadows));
         // A box whose states draw part of their border with an inset shadow holds the slot in every list, inner layers a
-        // custom property carries (#712).
-        if (StateBorders.StatesABorder(style) && new StateBorders(style).SlotLayers > 0)
+        // custom property carries (#712). A cut-out box draws its states' borders by its pieces and declares no slot, and a
+        // list reading a property nothing declares is dropped whole (#3011).
+        if (!style.StatesCutout && StateBorders.StatesABorder(style) && new StateBorders(style).SlotLayers > 0)
             slots = slots with { HasInner = true, BorderSlot = true };
         return slots;
     }

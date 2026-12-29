@@ -16,7 +16,7 @@ import { createStyleElement } from '../utils/page-nonce';
 import type { HtmlNode } from '../core/types';
 import { reachedInto, writeByRule } from './lowered-records';
 import { FONT_FAMILY_VARIABLE, FONT_MONO_VARIABLE } from './face-stacks';
-import { BORDER_INSET_VARIABLE, REM_VARIABLE } from './css-values';
+import { BORDER_INSET_VARIABLE, CUTOUT_VARIABLES, REM_VARIABLE } from './css-values';
 import { SPACE_STEPS, spaceVariable } from './space-steps';
 
 /**
@@ -34,6 +34,8 @@ export const SUBTREE_VARIABLES: readonly string[] = [
   // The slot a state's inset border is drawn in (#712): declared blank at rest and written by a state's rule, which an
   // inline declaration would outrank.
   BORDER_INSET_VARIABLE,
+  // A cut-out box's border (#3011), which its state rules write too.
+  ...CUTOUT_VARIABLES,
 ];
 
 /** FNV-1a 32-bit over UTF-16 code units, base36 — the exact C# `StyleAtomizer.Hash`. */
@@ -245,8 +247,8 @@ export class NameProbes {
  * `HandWrittenClasses`): owned before a page names anything, so an atomic declaration offered one takes its next name.
  */
 export const HAND_WRITTEN_CLASSES: readonly string[] = [
-  'eq-box', 'eq-desc', 'eq-entry', 'eq-field', 'eq-ink', 'eq-layer', 'eq-lift', 'eq-link', 'eq-loop', 'eq-press', 'eq-shape',
-  'eq-slot',
+  'eq-box', 'eq-cut', 'eq-desc', 'eq-entry', 'eq-field', 'eq-ink', 'eq-layer', 'eq-lift', 'eq-link', 'eq-loop', 'eq-press',
+  'eq-shape', 'eq-slot',
 ];
 
 /** Every name that is taken: the ones written by hand, the served rules' and the ones this registry inserted, gates included. */

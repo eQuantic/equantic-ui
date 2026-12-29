@@ -51,6 +51,34 @@ public sealed class BordersScreen : StatelessComponent
                 new Box(new BoxStyle(), BorderScenes.Nested()) { Bookmark = "border-nested" }),
             Section(theme, "A border that glides", "The side arrives, and the box's own inner shadow stays.",
                 new Box(new BoxStyle(), BorderScenes.Glide()) { Bookmark = "border-glide" }),
+            Section(theme, "A gap for a child on the side", "The top side is left undrawn along the child that sits on "
+                + "it, as an outlined field's label asks, and the ground shows through.",
+                new Box(new BoxStyle(), BorderScenes.Cutout()) { Bookmark = "border-cutout" }),
+            Section(theme, "The same, the child at the end", "The gap follows the child.",
+                new Box(new BoxStyle(), BorderScenes.Cutout(124)) { Bookmark = "border-cutout-end" }),
+            Section(theme, "The same, right to left", "The start is the right: the child, and its gap, are mirrored.",
+                new Box(new BoxStyle(), Directionality(TextDirection.RightToLeft, BorderScenes.Cutout()))
+                {
+                    Bookmark = "border-cutout-rtl",
+                }),
+            Section(theme, "A gap below, and in a centred border", "The bottom side makes way too, and a border that "
+                + "stands on the edge is cut where the child is.",
+                new Box(new BoxStyle(), BorderScenes.CutoutBottomAndCentred()) { Bookmark = "border-cutout-bottom" }),
+            Section(theme, "A gap in sides of their own", "Four different sides, and a box with no top side around a "
+                + "child across both edges.",
+                new Box(new BoxStyle(), BorderScenes.CutoutSides()) { Bookmark = "border-cutout-sides" }),
+            Section(theme, "A raised child of a cut box", "A border drawn over its box holds nothing in it, and one drawn "
+                + "inside the edge holds the box’s content under what follows.",
+                new Box(new BoxStyle(), BorderScenes.CutoutUnderARaisedChild()) { Bookmark = "border-cutout-raised" }),
+            Section(theme, "A gap that collapses", "Its colour follows the header’s scroll, as a plain border’s does.",
+                new Box(new BoxStyle(), Row(gap: Space.S4, children: [
+                    new Box(BorderScenes.Collapsing(cutout: false)) { Bookmark = "border-collapsing-plain" },
+                    new Box(BorderScenes.Collapsing(cutout: true),
+                        BorderCutout(Text("Label", TypeRole.Caption, theme.TextPrimary))) { Bookmark = "border-collapsing-cut" },
+                ]))
+                {
+                    Bookmark = "border-cutout-collapsing",
+                }),
         ]);
     }
 

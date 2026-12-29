@@ -724,6 +724,12 @@ export class ThemeBorder extends FourSides<ThemeBorderSide, ThemeColor> {
 
   /** C# `implicit operator ThemeBorder(Border)`: a literal. */
   static fromBorder(border: Border): ThemeBorder {
+    if (border.cutout) {
+      throw invalidArgument(
+        "A look's border states no gap: the box it is laid over states Border.Cutout, and keeps it under any border a look gives it.",
+        'border',
+      );
+    }
     const side = (from: BorderSide) => ThemeBorderSide.fromBorderSide(from);
     return Object.assign(
       new ThemeBorder(side(border.start), side(border.top), side(border.end), side(border.bottom)),
@@ -821,11 +827,21 @@ const sayingSomething = (diff: Record<string, unknown>): boolean =>
     'type',
   ].some(key => diff[key] != null);
 
-/** C# `Applied`: the state's diff resolved, or the box's own where the look states none or states nothing. */
-function populatedOver(diff: PartDiff | null, own: unknown, theme: AppTheme, variant: VariantValue): unknown {
+/** Whether a box's border makes way for the child that sits on it, which is the box's to state (#3011). */
+const gapOf = (border: Border | undefined): boolean => border?.cutout ?? false;
+
+/** `border`, one just resolved, with the gap its box states. */
+const withGap = (border: Border, cutout: boolean): Border => Object.assign(border, { cutout });
+
+/** C# `PartStyle.Applied`: the state's diff resolved, or the box's own where the look states none or states nothing. A border
+ * it draws keeps the gap the box states in that state, or else the one it states at rest (#3011). */
+function stateOver(diff: PartDiff | null, own: unknown, atRest: Border | undefined, theme: AppTheme, variant: VariantValue): unknown {
   if (diff === null) return own;
-  const resolved = diff.resolve(theme, variant);
-  return sayingSomething(resolved as Record<string, unknown>) ? resolved : own;
+  const resolved = diff.resolve(theme, variant) as Record<string, unknown>;
+  if (!sayingSomething(resolved)) return own;
+  const line = resolved.border as Border | undefined;
+  if (line !== undefined && gapOf((own as { border?: Border | null } | null | undefined)?.border ?? atRest)) resolved.border = withGap(line, true);
+  return resolved;
 }
 
 /** C# `PartStyle`: the whole look of one part of a component, at rest and in each state. */
@@ -970,17 +986,14 @@ export class PartStyle implements Settled {
             iconSize: this.iconSize,
             caret: this.caret?.resolve(theme, variant),
           }));
-    const state = (diff: PartDiff | null, own: unknown): unknown => {
-      if (disabled || diff === null) return own;
-      const resolved = diff.resolve(theme, variant);
-      return sayingSomething(resolved as Record<string, unknown>) ? resolved : own;
-    };
+    const state = (diff: PartDiff | null, own: unknown): unknown => stateOver(diff, own, box.border, theme, variant);
     return new (styled().BoxStyle)({
       ...box,
       padding: this.padding ?? box.padding,
       background: background !== null ? background.resolve(theme, variant) : box.background,
       foreground: foreground !== null ? foreground.resolve(theme, variant) : box.foreground,
-      border: border !== null ? border.resolve(theme, variant) : (box.border ?? new Border()),
+      // The gap for a child that sits on the border is the box's anatomy (#3011), and a look only draws the line.
+      border: border !== null ? withGap(border.resolve(theme, variant), gapOf(box.border)) : (box.border ?? new Border()),
       cornerRadius: corners,
       width: width ?? box.width,
       height: height ?? box.height,
@@ -989,11 +1002,11 @@ export class PartStyle implements Settled {
       shadows: resolvedShadows(shadows, theme, variant) ?? box.shadows,
       content,
       transition: this.transition ?? box.transition,
-      hover: state(this.hover, box.hover),
-      focus: state(this.focus, box.focus),
-      pressed: state(this.pressed, box.pressed),
+      hover: state(disabled ? null : this.hover, box.hover),
+      focus: state(disabled ? null : this.focus, box.focus),
+      pressed: state(disabled ? null : this.pressed, box.pressed),
       // A disabled control keeps what being populated changes, drawn in the disabled colours (C# `Dimmed`, #3010).
-      populated: populatedOver(disabled ? this.dimmed(this.populated, theme) : this.populated, box.populated, theme, variant),
+      populated: state(disabled ? this.dimmed(this.populated, theme) : this.populated, box.populated),
     });
   }
 }

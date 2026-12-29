@@ -57,6 +57,7 @@ public class LayoutTransparencyTests
         new Adjustable(c, _ => { }),
         new Progress(c),
         new CodeSurface(c, new CodeEditorController()),
+        new BorderCutout(c),
         new eQuantic.UI.Primitives.Control(c),
         new DragDismiss(c),
         new Draggable(c),
@@ -244,7 +245,7 @@ public class LayoutTransparencyTests
     /// own guard is worth nothing until the guard is asked. <see cref="Group"/> is the sixth, added
     /// with the node, <see cref="MergeSemantics"/> and <see cref="ExcludeSemantics"/> the seventh and the
     /// eighth, added with theirs, <see cref="LabelPart"/> and <see cref="DescriptionPart"/> the ninth and the tenth
-    /// (#1916), and <see cref="Semantics"/> the eleventh (#1935).
+    /// (#1916), <see cref="Semantics"/> the eleventh (#1935), and <see cref="BorderCutout"/> the twelfth (#3011).
     /// </para>
     /// </summary>
     [Fact]
@@ -270,6 +271,7 @@ public class LayoutTransparencyTests
             new LabelPart(HuggingRow()),
             new DescriptionPart(HuggingRow()),
             new Semantics(HuggingRow()) { Label = "x" },
+            new BorderCutout(HuggingRow()),
         ];
 
         var crossed = new List<string>();

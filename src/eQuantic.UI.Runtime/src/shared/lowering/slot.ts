@@ -171,6 +171,7 @@ export function standsInForItsWidth(nodeKind: string | undefined): boolean {
     case 'inFlow':
     case 'inView':
     case 'measured':
+    case 'borderCutout':
       return true;
     default:
       return false;

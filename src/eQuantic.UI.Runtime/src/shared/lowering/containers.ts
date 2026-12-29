@@ -25,7 +25,9 @@ import { LAYOUT_BOX, STATE_SLOT } from '../layout-box';
 import { positionOf } from '../node-states';
 import { reachedInto } from '../lowered-records';
 import type { LoweringContext, LoweringStrategy } from './registry';
-import { SIMULATED_FOCUSED, SIMULATED_HOVERED, SIMULATED_PRESSED, appendAtomic, appendDiff, appendEntries, applyDiff, asSize, atomicAttrs, backgroundEntries, borderSlotEntry, changesType, chordId, comboboxOf, cssCursor, diffEntries, drawsBorder, edge, element, isZeroRadii, laidOver, lentControlOf, motionTransition, outlineColorTransition, paddingEntries, prependClass, px, radiusValue, rigid, shadowList, shift, sizeTransition, sizeValue, solidColor, stateFills, textControlOf, transformValue, transitionValue, typeEntries, typeTransition, type StyleEntries } from './styles';
+import { SIMULATED_FOCUSED, SIMULATED_HOVERED, SIMULATED_PRESSED, appendAtomic, appendDiff, appendEntries, applyDiff, asSize, atomicAttrs, backgroundEntries, borderSlotEntry, changesType, chordId, comboboxOf, cssCursor, cutoutTransition, diffEntries, drawsBorder, edge, element, isZeroRadii, laidOver, lentControlOf, motionTransition, outlineColorTransition, paddingEntries, prependClass, px, radiusValue, rigid, shadowList, shift, sizeTransition, sizeValue, solidColor, stateFills, textControlOf, transformValue, transitionValue, typeEntries, typeTransition } from './styles';
+import { CUTOUT_BOX, CUTOUT_UNDER, cutLength, cutoutCorners, cutoutDeclarations, cutoutGlide, cutoutPadding, cutoutPieces, holdsALineUnder, requireClaim, statesCutout } from './cutout';
+import type { CutoutClaim } from './registry';
 import { CELL, lowerArm, lowerSlotted, outsideTheSlot, standsInForItsWidth } from './slot';
 import { buildsItsOwnNode, carryKey, decorate, frameOf, liveInEnclosingArms, lowerNode, pathScope, showLayer, walkState, type PlaceRule } from './walk';
 
@@ -415,7 +417,9 @@ function boxTransition(style: BoxStyleValue): string | undefined {
       : undefined;
   // The type a state changes glides with the geometry (#3010), where the spec names it (C# twin).
   const glided = style.transition && changesType(style) ? typeTransition(style.transition) : undefined;
-  const extra = [outline, glided].filter((list): list is string => !!list).join(', ') || undefined;
+  // A gap a state opens glides on the geometry channel (C# twin, #3011).
+  const opening = style.transition && statesCutout(style) ? cutoutTransition(style.transition) : undefined;
+  const extra = [outline, opening, glided].filter((list): list is string => !!list).join(', ') || undefined;
   const joined = (list: string | undefined): string | undefined =>
     list && extra ? `${list}, ${extra}` : (list ?? extra);
   if (!layered && !style.collapsed) return style.transition ? joined(transitionValue(style.transition)) : undefined;
@@ -454,7 +458,10 @@ export function lowerBox(box: BoxNode, context: LoweringContext, path: string, e
   const style = box.style ?? ({} as BoxStyleValue);
   // The child first, under this box's look laid over the one around it (C# twin, #1577): how the box lays
   // it out is read off what it lowered to.
-  const inside = style.content ? { ...context, content: ContentStyle.merge(context.content, style.content) } : context;
+  // A box whose border states a cutout draws its line by the pieces around the child it claims (C# twin, #3011).
+  const claim: CutoutClaim | null = statesCutout(style) ? { claimed: false, padding: 0 } : null;
+  const claiming = claim ? { ...context, cutout: claim } : context;
+  const inside = style.content ? { ...claiming, content: ContentStyle.merge(context.content, style.content) } : claiming;
   const child = box.child ? lowerUnderItsType(box.child, style, inside, path + '/0') : null;
   // The C# `LayOutAFillingChild`: a box whose height is only bounded is a cell too, one row that shares it, which is a height
   // to the child that fills it and to what fills that one, where CSS reads neither bound as one (#3108).
@@ -496,7 +503,9 @@ export function lowerBox(box: BoxNode, context: LoweringContext, path: string, e
     'max-width': sized && asSize(style.maxWidth)?.kind === 'fill' ? undefined : sizeValue(asSize(style.maxWidth)),
     'max-height': sized && asSize(style.maxHeight)?.kind === 'fill' ? undefined : sizeValue(asSize(style.maxHeight), true),
     // The room a border keeps that CSS's border does not take is padding too (#712).
-    ...paddingEntries(border.padding(style.padding ?? { start: 0, top: 0, end: 0, bottom: 0 })),
+    ...paddingEntries(claim
+      ? cutoutPadding(style.border ?? NO_BORDER, style.padding ?? { start: 0, top: 0, end: 0, bottom: 0 })
+      : border.padding(style.padding ?? { start: 0, top: 0, end: 0, bottom: 0 })),
     // The foreground the text and icons inside inherit (C# twin, #614).
     color: style.foreground ? tokenValue(style.foreground) : undefined,
     // The fill (C# twin): its bottom colour, and the layers over it as background images, the first on top.
@@ -506,8 +515,10 @@ export function lowerBox(box: BoxNode, context: LoweringContext, path: string, e
     // twin's ShadowList, in its order.
     'box-shadow': shadowList(style),
     // The slot a state's inset border is drawn in, blank at rest so that a box around this one does not hand it down.
-    ...borderSlotEntry(style),
-    ...border.entries(),
+    ...(claim ? {} : borderSlotEntry(style)),
+    ...(claim
+      ? { ...cutoutDeclarations(style.border ?? NO_BORDER), ...cutoutCorners(corners), ...cutoutGlide(style.collapsed ? collapsedProperties(style.collapsed) : undefined) }
+      : border.entries()),
     // The container side of loop motion: children clip to the rrect (native PushClip twin).
     overflow: style.clip ? 'hidden' : undefined,
     // Spec S1 — group opacity, center-anchored static transform, one-axis-derives aspect ratio.
@@ -570,9 +581,18 @@ export function lowerBox(box: BoxNode, context: LoweringContext, path: string, e
 
   // What a caller places the box with beside its look: a custom layout's room and its children's boxes (#1556).
   if (extra) Object.assign(entries, extra);
+  if (claim) {
+    requireClaim(claim);
+    if (entries['position'] === undefined) entries['position'] = 'relative';
+    entries['--eq-cut-pad'] = cutLength(claim.padding);
+  }
   const result = element('div', entries);
   // border-box and a target, by the class every layout box carries (C# twin, WebLoweringVisitor.LayoutBox, #2283).
   prependClass(result, restingClass ? `${LAYOUT_BOX} ${restingClass}` : LAYOUT_BOX);
+  if (claim) {
+    const under = holdsALineUnder(style) ? ` ${CUTOUT_UNDER}` : '';
+    result.attributes['class'] = `${result.attributes['class']} ${CUTOUT_BOX}${under}`;
+  }
 
   // Inside a control the hover is the control's (C# twin, #614); a control of several nodes has families of its
   // own for all three (#2602).
@@ -626,6 +646,7 @@ export function lowerBox(box: BoxNode, context: LoweringContext, path: string, e
     if (stretchesChildHeight(box)) appendAtomic(child, { height: '100%' });
     result.children.push(child);
   }
+  if (claim) result.children.push(...cutoutPieces());
   return sized ? sizedSlot(result, style) : result;
 }
 
@@ -956,6 +977,7 @@ export function fills(node: VisualNodeValue): { width: boolean; height: boolean 
       return fills((node as unknown as ExcludeSemanticsNode).child as VisualNodeValue);
     case 'labelPart':
     case 'descriptionPart':
+    case 'borderCutout':
     case 'semantics':
       return fills((node as unknown as LabelPartNode).child as VisualNodeValue);
     case 'navigable':
@@ -1329,7 +1351,8 @@ function buildAnchorPanel(node: AnchoredNode, context: LoweringContext, path: st
   // scope here too: a dialog panel takes the parts inside it, as a modal layer does, and any other panel drops them
   // (#1916, C# twin).
   const mark = beginParts();
-  const content = lowerNode(showLayer(node, node.panel, context), context, null, path + '/1');
+  // The panel is a layer of its own: no box outside it claims a mark inside it (C# twin, #3011).
+  const content = lowerNode(showLayer(node, node.panel, context), { ...context, cutout: null }, null, path + '/1');
   if (content) panel.children.push(content);
   if (node.panelRole === 'dialog') containerLowered(mark, panel);
   else boundaryLowered(mark);
