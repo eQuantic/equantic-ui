@@ -19,8 +19,7 @@ internal sealed class ServedCode : IServedCode
     private readonly string _path;
     private readonly ICodeServerLine _line;
     private readonly Guid _editor = Guid.NewGuid();
-    /// <summary>An <c>object</c> and no <c>Lock</c>: the browser has a type of that name, and the twin would be annotated with it.</summary>
-    private readonly object _gate = new();
+    private readonly Lock _gate = new();
     /// <summary>The texts asked about, the newest last.</summary>
     private readonly List<ServedText> _texts = [];
     private readonly List<ServedList> _lists = [];
@@ -146,8 +145,7 @@ internal sealed class ServedCode : IServedCode
     private async Task<CodeReply?> AskAsync(CodeQuestion question, CodeDocument? document, CancellationToken cancellation)
     {
         if (_serves is { } serves && !serves.Asks.Contains(question.Ask)) return null;
-        if (_isRefused && _isRefusalTold) return null;
-        if (_isRefused) throw Refusal();
+        if (_isRefused) return Refused();
         if (document is not null && document.Length >= _tooLong) return null;
 
         var text = document is null ? null : Numbered(document);
@@ -163,9 +161,13 @@ internal sealed class ServedCode : IServedCode
                 if (text is not null) Hold(text.Revision);
                 return reply;
             case CodeReplyKind.Refused:
-                throw Refusal();
+                return Refused();
             case CodeReplyKind.TooLong:
-                if (document is not null) _tooLong = document.Length;
+                // A longer text's answer may come after a shorter one's.
+                if (document is not null)
+                {
+                    lock (_gate) _tooLong = Math.Min(_tooLong, document.Length);
+                }
                 throw new InvalidOperationException($"The text is longer than the code server takes. Eq:CodeServer:MaxDocumentLength is its limit.");
             case CodeReplyKind.Busy:
                 throw new InvalidOperationException("The code server had no room for the question. Eq:CodeServer:MaxConcurrentQuestions and MaxEditors are its limits.");
@@ -180,12 +182,16 @@ internal sealed class ServedCode : IServedCode
         if (reply.Kind == CodeReplyKind.Refused) _isRefused = true;
     }
 
-    /// <summary>What the first question refused says. The ones after it ask nothing and say nothing.</summary>
-    private InvalidOperationException Refusal()
+    /// <summary>What a question refused comes to: the first one fails and says why, and every other, those on their way by then
+    /// included, says nothing.</summary>
+    private CodeReply? Refused()
     {
-        _isRefused = true;
-        _isRefusalTold = true;
-        return new InvalidOperationException($"The app's server serves no code named '{_served}' to this person. UseCodeServer names what it serves, and its rule says to whom.");
+        lock (_gate)
+        {
+            if (_isRefusalTold) return null;
+            _isRefusalTold = true;
+        }
+        throw new InvalidOperationException($"The app's server serves no code named '{_served}' to this person. UseCodeServer names what it serves, and its rule says to whom.");
     }
 
     /// <summary><paramref name="document"/> with its number: the last one's when it is that one.</summary>

@@ -283,7 +283,7 @@ public class CodeServerTests
     [Fact]
     public async Task PastTheQuestionsAnsweredAtOnce_TheNewestIsAnsweredFirst()
     {
-        var gates = Enumerable.Range(0, 3).Select(_ => new TaskCompletionSource()).ToArray();
+        var gates = Enumerable.Range(0, 4).Select(_ => new TaskCompletionSource()).ToArray();
         var order = new List<string>();
         var asked = new SemaphoreSlim(0);
         await using var app = await CodeServerApp.ServingAsync(editor => new NamesProvider("Save")
@@ -305,13 +305,12 @@ public class CodeServerTests
         await WaitingAsync(app, 1);
         var third = Ask(2);
         await WaitingAsync(app, 2);
-        var fourth = Ask(2);
+        var fourth = Ask(3);
         (await second.WaitAsync(TimeSpan.FromMinutes(1))).Status.Should().Be(HttpStatusCode.ServiceUnavailable);
-        gates[2].SetResult();
-        gates[0].SetResult();
+        foreach (var gate in gates) gate.SetResult();
 
         await Task.WhenAll(first, third, fourth).WaitAsync(TimeSpan.FromMinutes(1));
-        lock (order) order.Should().Equal("0", "2", "2");
+        lock (order) order.Should().Equal("0", "3", "2");
     }
 
     [Fact]

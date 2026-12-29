@@ -17,10 +17,12 @@ namespace eQuantic.UI.Server.Tests.CodeServer;
 internal sealed class CodeServerApp : IAsyncDisposable
 {
     private readonly WebApplication _app;
+    private readonly DirectoryInfo _webRoot;
 
-    private CodeServerApp(WebApplication app, FakeTimeProvider? time)
+    private CodeServerApp(WebApplication app, FakeTimeProvider? time, DirectoryInfo webRoot)
     {
         _app = app;
+        _webRoot = webRoot;
         Time = time;
         Client = new HttpClient
         {
@@ -48,10 +50,22 @@ internal sealed class CodeServerApp : IAsyncDisposable
     public static async Task<CodeServerApp> StartAsync(Action<CodeServerBuilder>? code, FakeTimeProvider? time = null,
         params (string Key, string Value)[] settings)
     {
-        var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+        var webRoot = Directory.CreateTempSubdirectory("eq-code-server-");
+        try
         {
-            WebRootPath = Directory.CreateTempSubdirectory("eq-code-server-").FullName,
-        });
+            return new CodeServerApp(await StartedAsync(webRoot, code, time, settings), time, webRoot);
+        }
+        catch
+        {
+            webRoot.Delete(recursive: true);
+            throw;
+        }
+    }
+
+    private static async Task<WebApplication> StartedAsync(DirectoryInfo webRoot, Action<CodeServerBuilder>? code, FakeTimeProvider? time,
+        (string Key, string Value)[] settings)
+    {
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions { WebRootPath = webRoot.FullName });
         builder.WebHost.UseUrls("http://127.0.0.1:0");
         builder.Configuration.AddInMemoryCollection(settings.Select(each => KeyValuePair.Create($"Eq:CodeServer:{each.Key}", (string?)each.Value)));
         if (time is not null) builder.Services.AddSingleton<TimeProvider>(time);
@@ -66,7 +80,7 @@ internal sealed class CodeServerApp : IAsyncDisposable
         app.UseAuthorization();
         app.MapUI();
         await app.StartAsync();
-        return new CodeServerApp(app, time);
+        return app;
     }
 
     /// <summary>An app that serves <paramref name="provider"/> to anyone as <c>pad</c>.</summary>
@@ -88,5 +102,6 @@ internal sealed class CodeServerApp : IAsyncDisposable
         Client.Dispose();
         await _app.StopAsync();
         await _app.DisposeAsync();
+        _webRoot.Delete(recursive: true);
     }
 }

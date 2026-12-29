@@ -21,7 +21,7 @@ export class ServedCode {
         this._path = null!;
         this._line = null;
         this._editor = crypto.randomUUID();
-        this._gate = $eq.newObject();
+        this._gate = {};
         this._texts = [];
         this._lists = [];
         this._revision = 0;
@@ -41,7 +41,7 @@ export class ServedCode {
     _path!: string;
     _line!: any;
     _editor!: string;
-    _gate!: any;
+    _gate!: object;
     _texts!: ServedText[];
     _lists!: ServedList[];
     _revision!: number;
@@ -137,8 +137,7 @@ export class ServedCode {
     async askAsync(question: CodeQuestion, document: CodeDocument | null, cancellation: CancellationToken) {
         let serves: any; 
         if ((serves = this._serves) != null && !serves.asks.includes(question.ask)) return null;
-        if (this._isRefused && this._isRefusalTold) return null;
-        if (this._isRefused) throw this.refusal();
+        if (this._isRefused) return this.refused();
         if (!(document == null) && document.length >= this._tooLong) return null;
         let text = document == null ? null : this.numbered(document);
         let reply = await this._line.askAsync(this.stated(question, text, this._held), cancellation);
@@ -149,9 +148,12 @@ export class ServedCode {
                 if (!(text == null)) this.hold(text.revision);
                 return reply;
             case 'refused':
-                throw this.refusal();
+                return this.refused();
             case 'tooLong':
-                if (!(document == null)) this._tooLong = document.length;
+                if (!(document == null)) {
+                    $eq.lockGate(this._gate);
+                    this._tooLong = Math.min(this._tooLong, document.length);
+                }
                 throw $eq.exceptions.create(['System.InvalidOperationException', 'System.SystemException', 'System.Exception'], `The text is longer than the code server takes. Eq:CodeServer:MaxDocumentLength is its limit.`);
             case 'busy':
                 throw $eq.exceptions.create(['System.InvalidOperationException', 'System.SystemException', 'System.Exception'], 'The code server had no room for the question. Eq:CodeServer:MaxConcurrentQuestions and MaxEditors are its limits.');
@@ -166,10 +168,13 @@ export class ServedCode {
         if (reply.kind === 'refused') this._isRefused = true;
     }
 
-    refusal() {
-        this._isRefused = true;
-        this._isRefusalTold = true;
-        return $eq.exceptions.create(['System.InvalidOperationException', 'System.SystemException', 'System.Exception'], `The app's server serves no code named '${this._served}' to this person. UseCodeServer names what it serves, and its rule says to whom.`);
+    refused() {
+        $eq.lockGate(this._gate);
+        {
+            if (this._isRefusalTold) return null;
+            this._isRefusalTold = true;
+        }
+        throw $eq.exceptions.create(['System.InvalidOperationException', 'System.SystemException', 'System.Exception'], `The app's server serves no code named '${this._served}' to this person. UseCodeServer names what it serves, and its rule says to whom.`);
     }
 
     numbered(document: CodeDocument) {

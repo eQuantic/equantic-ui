@@ -306,7 +306,7 @@ public class ServedCodeTests
         Task? left = null;
         await using var app = await CodeServerApp.ServingAsync(_ => new NamesProvider("Save")
         {
-            Waits = cancellation => left ?? Task.CompletedTask.WaitAsync(cancellation),
+            Waits = cancellation => (left ?? Task.CompletedTask).WaitAsync(cancellation),
         });
         var (code, line) = await app.OpenAsync();
         var (document, caret) = At("a.|\nb\nc");
@@ -365,6 +365,39 @@ public class ServedCodeTests
         (await ListAsync(code, "a.Sav|")).Items.Should().BeEmpty();
 
         line.Sent.Should().HaveCount(asked);
+    }
+
+    [Fact]
+    public async Task QuestionsOnTheirWayWhenTheFirstIsRefused_SayNothing()
+    {
+        var line = new HeldCodeLine();
+        var code = new ServedCode("other", "", line);
+        var questions = Enumerable.Range(0, 4).Select(_ => ListAsync(code, "a.S|")).ToArray();
+        line.Asked.Should().Be(5, "the editor asks what is served before anything is typed");
+
+        for (var i = 1; i <= questions.Length; i++) line.Answer(i, CodeReplyKind.Refused);
+        await Task.WhenAll(questions).ContinueWith(_ => { }, TaskScheduler.Default).WaitAsync(TimeSpan.FromMinutes(1));
+
+        questions.Count(question => question.IsFaulted).Should().Be(1);
+        questions.Where(question => !question.IsFaulted).Should().OnlyContain(question => question.Result.Items.Count == 0);
+    }
+
+    [Fact]
+    public async Task ALongerTextsAnswerThatComesLater_LeavesTheShortestTooLong()
+    {
+        var line = new HeldCodeLine();
+        var code = new ServedCode("pad", "", line);
+        var longer = ListAsync(code, "0123456789Save|");
+        var shorter = ListAsync(code, "0123456789S|");
+
+        line.Answer(2, CodeReplyKind.TooLong);
+        await FluentActions.Awaiting(() => shorter).Should().ThrowAsync<InvalidOperationException>();
+        line.Answer(1, CodeReplyKind.TooLong);
+        await FluentActions.Awaiting(() => longer).Should().ThrowAsync<InvalidOperationException>();
+        var between = ListAsync(code, "0123456789Sa|");
+
+        line.Asked.Should().Be(3, "a shorter one was refused");
+        (await between).Items.Should().BeEmpty();
     }
 
     [Fact]

@@ -133,6 +133,34 @@ public class EmittedTypeSurfaceTests
             .And.MatchRegex(@"import (type )?\{[^}]*\$ProbeAskValue[^}]*\} from ""@equantic/runtime""");
     }
 
+    /// <summary>A gate is an object with nothing in it (#2937). Declared by its C# name, the browser's own <c>Lock</c> was named, the one
+    /// the Web Locks API hands out, and the runtime's type check refused the object.</summary>
+    [Fact]
+    public void ALock_IsDeclaredAsTheObjectItIsWrittenAs()
+    {
+        var results = ProjectProbe.Compile("""
+            using System.Collections.Generic;
+            using System.Threading;
+
+            namespace eQuantic.UI.Sheet;
+
+            public sealed class Gated
+            {
+                private readonly Lock _gate = new();
+                private readonly List<Lock> _others = [];
+                private int _count;
+
+                public int Next()
+                {
+                    lock (_gate) return ++_count + _others.Count;
+                }
+            }
+            """);
+
+        var gated = results.Single(result => result.ComponentName == "Gated").TypeScript;
+        gated.Should().Contain("_gate!: object;").And.Contain("this._gate = {};").And.Contain("_others!: object[];");
+    }
+
     [Fact]
     public void AnArrayOfAFlagsEnum_StaysANumberArray()
     {
