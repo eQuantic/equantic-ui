@@ -8,10 +8,11 @@ namespace eQuantic.UI.Native.Shell.Android;
 /// </summary>
 internal sealed class SemanticsSnapshot(Func<IReadOnlyList<SemanticNode>> semantics)
 {
-    private IReadOnlyList<SemanticNode> _tree = [];
+    // Null while nothing is kept, which a screen that holds nothing is not: that one was walked too.
+    private IReadOnlyList<SemanticNode>? _tree;
 
     /// <summary>The screen as it is, walked on the first question since what was kept was dropped.</summary>
-    internal IReadOnlyList<SemanticNode> Current => _tree.Count > 0 ? _tree : _tree = semantics();
+    internal IReadOnlyList<SemanticNode> Current => _tree ??= semantics();
 
     /// <summary>
     /// A frame was drawn. Heard by a reader, answers what the screen held before it, or null when it holds the same. With
@@ -22,15 +23,13 @@ internal sealed class SemanticsSnapshot(Func<IReadOnlyList<SemanticNode>> semant
     {
         if (!heard)
         {
-            _tree = [];
+            _tree = null;
             return null;
         }
 
-        var now = semantics();
-        if (Same(_tree, now)) return null;
-        var before = _tree;
-        _tree = now;
-        return before;
+        var before = _tree ?? [];
+        _tree = semantics();
+        return Same(before, _tree) ? null : before;
     }
 
     /// <summary>Two trees are the same when every node is: the record struct's own equality, which covers role, id, bounds,

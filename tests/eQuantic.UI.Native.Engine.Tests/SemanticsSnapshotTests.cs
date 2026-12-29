@@ -52,6 +52,19 @@ public class SemanticsSnapshotTests
     }
 
     [Fact]
+    public void AScreenThatHoldsNothing_IsWalkedOnceToo()
+    {
+        _screen = [];
+
+        for (var question = 0; question < 10; question++) _snapshot.Current.Should().BeEmpty();
+        _walks.Should().Be(1);
+
+        _snapshot.Drawn(heard: true).Should().BeNull("it held nothing before, and holds nothing now");
+        _ = _snapshot.Current;
+        _walks.Should().Be(2, "a frame that is heard walks the screen once, and the questions after it none");
+    }
+
+    [Fact]
     public void AFrameThatIsHeard_SaysWhatTheScreenHeldBefore_AndNothingWhenItHoldsTheSame()
     {
         _snapshot.Drawn(heard: true).Should().BeEmpty("nothing was read before the first frame");
