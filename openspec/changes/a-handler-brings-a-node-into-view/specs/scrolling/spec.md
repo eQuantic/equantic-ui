@@ -82,7 +82,7 @@ The ask SHALL take effect after the write that follows it, so a node the same ha
 on its way. One made for a key no node carries yet SHALL wait for the write that places it. Of two asks of one key before a write the later
 SHALL stand, and asks of different keys SHALL be answered in the order they were made, whichever tree of the page holds each, each from
 where the ones before it leave the views. A key that two trees hold SHALL be answered while either holds it. The ask SHALL be answered
-after the focus has moved.
+after the focus has moved. A scroll view that shows the node SHALL stay there, and not go on to an offset it was still to open at.
 
 #### Scenario: Two nodes of one handler
 
@@ -99,17 +99,27 @@ after the focus has moved.
 - **WHEN** a handler asks for a node that is in the tree, and changes no state
 - **THEN** it is brought into view
 
+#### Scenario: A view that has not opened yet
+
+- **WHEN** a scroll view waits for its content to open at 2000, and a handler asks for a row at 800 that is there
+- **THEN** the view shows the row, and stays there once the rest of its content came
+
 ### Requirement: A node brought into view glides, unless motion is reduced
 
 The move SHALL glide, and a person's own scrolling or a later ask SHALL interrupt it, one whose node is in view included. It SHALL go there at once when the person asked for less motion or the
 call says `animated: false`. When what stands before the view's offset changes its size on the way, the glide SHALL go on to the
-node, where it stands by then.
+node, where it stands by then. So SHALL it when a reorder moves the view on the way.
 
 #### Scenario: What is above the node grows on the way
 
 - **WHEN** a scroll view that takes a correction of its offset glides from its start to a row 2100 points down, and what is above
   the row grows by 80 on the way
 - **THEN** the glide goes on and comes to rest with the row at the view's start, at 2180, on the web and on Photon
+
+#### Scenario: The view is reordered on the way
+
+- **WHEN** a scroll view in a list glides to a node, and the list reorders its items
+- **THEN** the view goes on to the node from where it was, in Safari and Firefox too, which forget the offset of what they move
 
 #### Scenario: A wheel during the glide
 
