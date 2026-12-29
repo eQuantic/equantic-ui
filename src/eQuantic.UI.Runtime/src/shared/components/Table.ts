@@ -53,7 +53,7 @@ export class Table extends StatelessComponent {
         let theme = context.theme;
         let tracks = GridTrack.repeat($eq.collections.count(this.columns), GridTrack.flex());
         let slot = TableTheme.merge(theme.table, this.style);
-        let gap = slot?.columnGap ?? 12;
+        let gap = slot?.columnGap ?? Space.fromFloat(12);
         let header = new Grid(tracks, gap, null, { width: SizeValue.fill });
         let headerColor = slot?.tableHeaderColor ?? theme.textSecondary;
         for (let c = 0; c < $eq.collections.count(this.columns); c = c + 1 | 0) {
@@ -74,7 +74,7 @@ export class Table extends StatelessComponent {
     }
 
     rowAt(r: number, key: any, theme: any, slot: any) {
-        let row = new Grid(GridTrack.repeat($eq.collections.count(this.columns), GridTrack.flex()), slot?.columnGap ?? 12, null, { width: SizeValue.fill });
+        let row = new Grid(GridTrack.repeat($eq.collections.count(this.columns), GridTrack.flex()), slot?.columnGap ?? Space.fromFloat(12), null, { width: SizeValue.fill });
         let cells = $eq.collections.item(this.rows, r);
         for (let c = 0; c < $eq.collections.count(this.columns); c = c + 1 | 0) {
             let cell: any; 
@@ -84,7 +84,7 @@ export class Table extends StatelessComponent {
     }
 
     static cellPadding(slot: any) {
-        return EdgeInsets.symmetric(Space.fromFloat(slot?.cellPaddingX ?? 12), Space.fromFloat(slot?.cellPaddingY ?? 8));
+        return EdgeInsets.symmetric(slot?.cellPaddingX ?? Space.fromFloat(12), slot?.cellPaddingY ?? Space.fromFloat(8));
     }
 
     static middle(cells: Grid) {
