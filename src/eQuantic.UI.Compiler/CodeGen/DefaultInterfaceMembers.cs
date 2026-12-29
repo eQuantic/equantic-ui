@@ -37,7 +37,13 @@ internal static class DefaultInterfaceMembers
     /// emitters, the import scan, the EQ1007 guard) reads the same set. Left out by the emitters alone,
     /// a private helper only such a default calls still crossed with its server code, and a record whose
     /// member was named like the default was refused as two members on one name (Copilot's review of
-    /// #1151).
+    /// #1151). An event is left out with both its accessors, which carry the mark C# lets no event carry (#3277).
+    /// </para>
+    /// <para>
+    /// One an interface declares inside a type that stays on the server stays with it (#3190): no module is written for that
+    /// type, and its code is no more the browser's in the twin of a class that takes it. The interface carries no mark of its
+    /// own, which C# has no place for, so the type around it is asked (<see cref="HostOnlySymbolExtensions.IsKeptOut"/>). Its
+    /// helpers go with it: only a default of the same interface can call one.
     /// </para>
     /// </summary>
     public static IReadOnlyList<Inherited> Of(INamedTypeSymbol type, Compilation compilation)
@@ -53,7 +59,8 @@ internal static class DefaultInterfaceMembers
                 if (type.FindImplementationForInterfaceMember(member) is not { } implementation
                     || implementation.ContainingType.TypeKind != TypeKind.Interface
                     || implementation.IsAbstract
-                    || Services.PlainClassModule.IsServerOnly(implementation)
+                    || StaysWhole(implementation)
+                    || implementation.ContainingType.IsKeptOut()
                     || !seen.Add(implementation))
                     continue;
                 if (type.BaseType?.FindImplementationForInterfaceMember(member) is { } based
@@ -78,7 +85,7 @@ internal static class DefaultInterfaceMembers
                     || helper.DeclaredAccessibility != Accessibility.Private
                     || helper.ContainingType?.TypeKind != TypeKind.Interface
                     || helper is not (IPropertySymbol or IEventSymbol or IMethodSymbol { MethodKind: MethodKind.Ordinary })
-                    || Services.PlainClassModule.IsServerOnly(helper)
+                    || StaysWhole(helper)
                     || !seen.Add(helper))
                     continue;
                 var helperDeclaration = DeclarationOf(helper);
@@ -89,16 +96,26 @@ internal static class DefaultInterfaceMembers
         return inherited;
     }
 
+    /// <summary>Whether nothing of <paramref name="member"/> crosses: a method that stays on the server, or an event both of
+    /// whose accessors do.</summary>
+    private static bool StaysWhole(ISymbol member) => member is IEventSymbol { AddMethod: { } add, RemoveMethod: { } remove }
+        ? Services.PlainClassModule.IsServerOnly(add) && Services.PlainClassModule.IsServerOnly(remove)
+        : Services.PlainClassModule.IsServerOnly(member);
+
+    /// <summary>The code of <paramref name="declaration"/> that crosses: without its attributes, which are metadata, and the
+    /// accessor of an event that stays on the server where the other crosses.</summary>
+    private static IEnumerable<SyntaxNode> Crossing(MemberDeclarationSyntax declaration, SemanticModel model) =>
+        declaration.DescendantNodes(node => node is not AttributeListSyntax && !Parser.ComponentParser.StaysOnTheServer(node, inAComponent: false, model));
+
     /// <summary>
-    /// The names a declaration reaches when it RUNS: every name in it, except one inside
+    /// The names a declaration reaches when it RUNS in the browser: every name in it, except one inside
     /// <c>nameof(…)</c>, which the compiler turns into text, and one in an attribute, which is metadata
     /// (found in review, #418). <c>Show() => nameof(Hidden)</c> copied the private <c>Hidden()</c> into
     /// the twin and took its name from a field of the class, and a static named only there read as
     /// one the default calls.
     /// </summary>
     private static IEnumerable<SimpleNameSyntax> RunTimeNames(MemberDeclarationSyntax declaration, SemanticModel model) =>
-        declaration.DescendantNodes(node => node is not AttributeListSyntax)
-            .OfType<SimpleNameSyntax>()
+        Crossing(declaration, model).OfType<SimpleNameSyntax>()
             .Where(name => !name.Ancestors().OfType<InvocationExpressionSyntax>().Any(invocation => invocation.IsNameOf(model)));
 
     private static MemberDeclarationSyntax? DeclarationOf(ISymbol member) =>
@@ -159,11 +176,11 @@ internal static class DefaultInterfaceMembers
     /// <summary>The operators a declaration applies that a twin calls as statics, which no name in it says, the one a condition
     /// asks a value's truth of among them, which no syntax of its own says either.</summary>
     private static IEnumerable<ISymbol> OperatorsCalled(MemberDeclarationSyntax declaration, SemanticModel model) =>
-        declaration.DescendantNodes(node => node is not AttributeListSyntax)
+        Crossing(declaration, model)
             .Where(node => node is BinaryExpressionSyntax or PrefixUnaryExpressionSyntax or PostfixUnaryExpressionSyntax
                 or AssignmentExpressionSyntax)
             .Select(node => model.GetSymbolInfo(node).Symbol).OfType<IMethodSymbol>()
-            .Concat(declaration.DescendantNodes(node => node is not AttributeListSyntax).OfType<ExpressionSyntax>()
+            .Concat(Crossing(declaration, model).OfType<ExpressionSyntax>()
                 .Select(tested => ValueFlow.TruthOf(model.GetOperation(tested))?.OperatorMethod).OfType<IMethodSymbol>())
             .Where(method => method.MethodKind == MethodKind.UserDefinedOperator && UserDefinedOperators.OperatorCrosses(method));
 

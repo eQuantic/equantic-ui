@@ -57,6 +57,11 @@ public static class UI
     /// contents asks, without wrapping the page in a scroll view to ask it.</summary>
     public static InView InView(VisualNode child, Action<bool> onChanged, string? key = null) => new InView(child, onChanged) { Key = key };
 
+    /// <summary>Tells you the size its child turned out to have, the first one included and each one after. What is built
+    /// from a size shows in the frame after it: a layout that must be right in the same frame is a custom layout's.</summary>
+    public static Measured Measured(VisualNode child, Action<Size> onChanged, string? key = null) =>
+        new Measured(child, onChanged) { Key = key };
+
     /// <summary>Draws an overlay WHERE IT STANDS — the surface without the scrim, the viewport and
     /// the portal that normally carry it. Five components rendered blank on a page without it.</summary>
     public static InFlow InFlow(VisualNode child, string? key = null) => new InFlow(child) { Key = key };
@@ -267,10 +272,11 @@ public static class UI
             ShiftY = shiftY, Key = key,
         };
 
-    /// <summary>A scrolling viewport over bounded content (spec A6).</summary>
+    /// <summary>A scrolling viewport over bounded content (spec A6). <paramref name="offsetCorrection"/> is a running total:
+    /// what the content before the offset has grown by, which the view moves by so what is being read stays put.</summary>
     public static ScrollView ScrollView(VisualNode child, ScrollAxis axis = ScrollAxis.Vertical,
-        SizeValue width = default, SizeValue height = default, string? key = null) =>
-        new ScrollView(child, axis) { Width = width, Height = height, Key = key };
+        SizeValue width = default, SizeValue height = default, float? offsetCorrection = null, string? key = null) =>
+        new ScrollView(child, axis) { Width = width, Height = height, OffsetCorrection = offsetCorrection, Key = key };
 
     /// <summary>
     /// A window onto a grid of rows and columns, its leading rows and columns pinned, scrolling both
@@ -399,6 +405,14 @@ public static class UI
     /// </summary>
     public static Group Group(VisualNode child, string label = "", string? key = null) =>
         new Group(child) { Label = label, Key = key };
+
+    /// <summary>
+    /// One control of several nodes: the boxes inside <paramref name="child"/> follow its hover, its focus and its
+    /// press, as a field's label and line follow the field. It draws nothing and adds no geometry. Disabled, no box
+    /// inside it applies a state.
+    /// </summary>
+    public static Control Control(VisualNode child, bool disabled = false, string? key = null) =>
+        new(child, disabled) { Key = key };
 
     /// <summary>
     /// A subtree a reader hears as ONE stop, what its stops say joined in reading order. When a control is
@@ -1104,7 +1118,9 @@ public static class UI
     /// box hiding the listeners behind it, or anywhere in its box letting them hear too. It only listens: what is
     /// inside still presses and scrolls. With <paramref name="holdsPointer"/>, a mouse drag that went down on it holds
     /// the pointer until its end, so it never stops at the screen's edge: the cursor hides, the moves keep coming and
-    /// each one's <see cref="PointerEvent.Delta"/> says how far it went.
+    /// each one's <see cref="PointerEvent.Delta"/> says how far it went. Two fingers on a trackpad are a gesture that
+    /// carries, scales and turns (<paramref name="onPointerPanZoomUpdate"/>), and a listener that hears none of it hears
+    /// them scroll.
     /// </summary>
     public static Listener Listener(VisualNode child,
         Action<PointerEvent>? onPointerDown = null,
@@ -1113,6 +1129,9 @@ public static class UI
         Action<PointerEvent>? onPointerCancel = null,
         Action<PointerEvent>? onPointerHover = null,
         Action<PointerEvent>? onPointerScroll = null,
+        Action<PointerEvent>? onPointerPanZoomStart = null,
+        Action<PointerEvent>? onPointerPanZoomUpdate = null,
+        Action<PointerEvent>? onPointerPanZoomEnd = null,
         HitTestBehavior behavior = HitTestBehavior.DeferToChild,
         bool holdsPointer = false, string? key = null) =>
         new Listener(child)
@@ -1123,6 +1142,9 @@ public static class UI
             OnPointerCancel = onPointerCancel,
             OnPointerHover = onPointerHover,
             OnPointerScroll = onPointerScroll,
+            OnPointerPanZoomStart = onPointerPanZoomStart,
+            OnPointerPanZoomUpdate = onPointerPanZoomUpdate,
+            OnPointerPanZoomEnd = onPointerPanZoomEnd,
             Behavior = behavior,
             HoldsPointer = holdsPointer, Key = key,
         };

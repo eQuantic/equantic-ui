@@ -4,13 +4,13 @@ using eQuantic.UI.Primitives;
 namespace eQuantic.UI.Native.Components;
 
 /// <summary>
-/// Interaction and motion — sixteen words. Three are controls with a keyboard stop each:
+/// Interaction and motion: seventeen words. Three are controls with a keyboard stop each:
 /// <see cref="Pressable"/> and <see cref="Link"/> announce as one stop, and
 /// <see cref="Adjustable"/> as one stop when it is a slider and as a GROUP that keeps walking when it
 /// is a tab strip or a radio group (#500); a fourth, <see cref="Progress"/>, announces WITHOUT being
 /// one — it is read, never moved, which is why it carries no tab stop and no key handler; three,
 /// <see cref="Navigable"/>, <see cref="LiveRegion"/> and <see cref="Group"/>, are GROUPS that announce
-/// and then keep walking; the remaining nine wrap a child or are ornament.
+/// and then keep walking; the remaining ten wrap a child or are ornament.
 /// <para>
 /// This tally said "the fourteenth, Navigable, is the gap" until <see cref="SemanticRole.Group"/>
 /// landed — the running-count shape that rots, caught here one commit after the gap closed.
@@ -439,6 +439,9 @@ internal sealed partial class SemanticsVisitor
     public bool Visit(LoopMotion node, LayoutNode laidOut) => Decorative;
 
     /// <inheritdoc cref="Wraps"/>
+    public bool Visit(Measured node, LayoutNode laidOut) => Wraps;
+
+    /// <inheritdoc cref="Wraps"/>
     public bool Visit(Presence node, LayoutNode laidOut) => Wraps;
 
     /// <inheritdoc cref="Wraps"/>
@@ -446,6 +449,8 @@ internal sealed partial class SemanticsVisitor
 
     /// <inheritdoc cref="Wraps"/>
     public bool Visit(Simulated node, LayoutNode laidOut) => Wraps;
+
+    public bool Visit(Control node, LayoutNode laidOut) => Wraps;
 
     /// <summary>A mask changes how the child is composited and what it hides of itself, never what a person
     /// who cannot see it meets (#1938): a point the mask hides still takes its press, and the walk carries on

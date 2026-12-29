@@ -51,7 +51,7 @@ internal static class VariableReference
         && (parameter.RefKind is RefKind.Ref or RefKind.Out || IsOnlyRead(parameter) && parameter.ContainingSymbol switch
         {
             IMethodSymbol { MethodKind: MethodKind.Ordinary or MethodKind.ExplicitInterfaceImplementation or MethodKind.ReducedExtension
-                or MethodKind.LocalFunction or MethodKind.AnonymousFunction or MethodKind.DelegateInvoke } method => !Services.PlainClassModule.IsServerAction(method),
+                or MethodKind.LocalFunction or MethodKind.AnonymousFunction or MethodKind.DelegateInvoke } method => !ServerActionMark.IsOn(method),
             INamedTypeSymbol { IsExtension: true } => true,
             _ => false,
         });

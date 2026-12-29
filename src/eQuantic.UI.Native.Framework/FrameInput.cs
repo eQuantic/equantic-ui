@@ -1,13 +1,12 @@
 using eQuantic.UI.Native.Engine;
-using eQuantic.UI.Native.Framework;
 using eQuantic.UI.Primitives;
 
-namespace eQuantic.UI.Native.Components;
+namespace eQuantic.UI.Native.Framework;
 
 /// <summary>
 /// What the host says of the person's input for one frame: the press it holds, the focus, the pointer, and the field
-/// under edit. ONE PER FRAME, read by every layer of it through the layer's <see cref="PressScope"/>, which holds only
-/// what the walk pushes and restores. Each layer used to carry a copy of these, so a fact added here was paid again by
+/// under edit. ONE PER FRAME, read by every layer of it through the layer's <see cref="ControlStates"/>, which holds only
+/// what a walk pushes and restores. Each layer used to carry a copy of these, so a fact added here was paid again by
 /// every menu, sheet and tooltip a screen had open (#3021).
 /// </summary>
 internal sealed class FrameInput
@@ -15,13 +14,12 @@ internal sealed class FrameInput
     /// <summary>The target's density — what the hit-rect expansion answers to.</summary>
     public Density Density { get; init; } = Density.Comfortable;
 
-    public Pressable? Pressed { get; init; }
     public Pressable? Focused { get; init; }
 
-    /// <summary>Where the held press LIVES, its control's position, which is what survives a rebuild,
-    /// and the id the focus is held by (zero for none). The node reference is kept alongside as the
-    /// answer for a single frame that never rebuilt.</summary>
-    public Element? PressedAt { get; init; }
+    /// <summary>Where the held presses LIVE, the position of each control a pointer holds, which is what survives a
+    /// rebuild: the pressable it went down on, and the innermost <see cref="Primitives.Control"/> its press is in, which a
+    /// press on any part of it presses (#2602). And the id the focus is held by (zero for none).</summary>
+    public IReadOnlyList<Element>? PressedAt { get; init; }
     public int FocusedId { get; init; }
 
     /// <summary>Spec S5: the node the pointer is over — its Box applies its Hover diff. Fed by
@@ -38,7 +36,8 @@ internal sealed class FrameInput
     /// so the hover chain, which holds positions, cannot name it (#674).</summary>
     public int HoveredPart { get; init; }
 
-    /// <summary>The field under edit, its caret, and whether the caret is in its ON blink.</summary>
+    /// <summary>The field under edit, its caret, and whether the caret is in its ON blink. A
+    /// <see cref="Primitives.Control"/> that holds the field is focused, however it came to be edited.</summary>
     public Element? TextAt { get; init; }
     public int CaretIndex { get; init; }
     public bool CaretVisible { get; init; } = true;
@@ -58,7 +57,8 @@ internal sealed class FrameInput
     /// measured against it, whatever scrollers it is written in (#2161).</summary>
     public Rect Window { get; init; }
 
-    /// <summary>Whether an <see cref="Primitives.InView"/> reports in this frame: only in a tree that
-    /// is drawn again, a frame realized with a live owner (see <see cref="InViewState"/>).</summary>
+    /// <summary>Whether an <see cref="Primitives.InView"/> and a <see cref="Primitives.Measured"/> report in
+    /// this frame: only in a tree that is drawn again, a frame realized with a live owner (the
+    /// realizer's <c>InViewState</c>).</summary>
     public bool ReportsInView { get; init; }
 }

@@ -6,7 +6,7 @@
 import type { NodeKind } from '../node-kinds.generated';
 import { componentStrategy, inheritedStrategy } from './tree';
 import { adaptiveStrategy, anchoredStrategy, boxStrategy, flexStrategy, flexibleStrategy, gridStrategy, layoutIdStrategy, pinnedStrategy, positionedStrategy, safeAreaStrategy, scrollViewStrategy, spacerStrategy, stackStrategy } from './containers';
-import { adjustableStrategy, contextTargetStrategy, dragDismissStrategy, draggableStrategy, dropTargetStrategy, groupStrategy, hoverableStrategy, inFlowStrategy, inViewStrategy, linkStrategy, liveRegionStrategy, loopMotionStrategy, navigableStrategy, opacityMaskStrategy, presenceStrategy, pressableStrategy, progressStrategy, shortcutStrategy, simulatedStrategy } from './interaction';
+import { adjustableStrategy, contextTargetStrategy, dragDismissStrategy, draggableStrategy, dropTargetStrategy, groupStrategy, hoverableStrategy, inFlowStrategy, inViewStrategy, linkStrategy, liveRegionStrategy, loopMotionStrategy, navigableStrategy, opacityMaskStrategy, presenceStrategy, pressableStrategy, progressStrategy, shortcutStrategy, simulatedStrategy, controlStrategy } from './interaction';
 import { textEntryStrategy, textStrategy } from './text';
 import { drawingStrategy, iconStrategy, imageStrategy, spinnerStrategy, vectorStrategy } from './graphics';
 import { descriptionPartStrategy, excludeSemanticsStrategy, labelPartStrategy, mergeSemanticsStrategy, semanticsStrategy } from './semantics';
@@ -37,6 +37,7 @@ export const STRATEGIES = {
   tableViewport: deferredTo('shared/table-nodes'),
   tableViewCell: deferredTo('shared/table-nodes'),
   loopMotion: loopMotionStrategy,
+  measured: deferredTo('shared/measured-node'),
   presence: presenceStrategy,
   dragDismiss: dragDismissStrategy,
   draggable: draggableStrategy,
@@ -66,6 +67,7 @@ export const STRATEGIES = {
   progress: progressStrategy,
   liveRegion: liveRegionStrategy,
   group: groupStrategy,
+  control: controlStrategy,
   mergeSemantics: mergeSemanticsStrategy,
   excludeSemantics: excludeSemanticsStrategy,
   labelPart: labelPartStrategy,

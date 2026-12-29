@@ -82,7 +82,7 @@ function apple(size: number, lineHeight: number, sizes: number[], lines: number[
     lineHeight,
     'regular',
     0,
-    TypeScaling.stops(...appleFactors.map((factor, i) => new TypeStop(factor, sizes[i], lines[i]))),
+    TypeScaling.stops(appleFactors.map((factor, i) => new TypeStop(factor, sizes[i], lines[i]))),
   );
 }
 
@@ -176,14 +176,14 @@ describe('TypeStyle by stops', () => {
 
   it('sets a three-stop table as .NET does', () => {
     const style = new TypeStyle(
-      16, 20, 'regular', 0, TypeScaling.stops(new TypeStop(0.5, 10, 12), new TypeStop(1, 16, 20), new TypeStop(2, 24, 28)),
+      16, 20, 'regular', 0, TypeScaling.stops([new TypeStop(0.5, 10, 12), new TypeStop(1, 16, 20), new TypeStop(2, 24, 28)]),
     );
     expect([0.75, 1, 1.5].map((factor) => style.scaledSize(at(factor)))).toEqual([13, 16, 20]);
     expect([0.75, 1, 1.5].map((factor) => style.scaledLineHeight(at(factor)))).toEqual([16, 20, 24]);
   });
 
   it('refuses a table whose stop at 1 is not the style\'s own', () => {
-    const table = TypeScaling.stops(new TypeStop(1, 17, 22), new TypeStop(2, 30, 36));
+    const table = TypeScaling.stops([new TypeStop(1, 17, 22), new TypeStop(2, 30, 36)]);
     expect(() => new TypeStyle(16, 22, 'regular', 0, table)).toThrow(/stop at a factor of 1 is 17 on 22, and the style is 16 on 22/);
     expect(() => new TypeStyle(17, 20, 'regular', 0, table)).toThrow(/17 on 22, and the style is 17 on 20/);
     // A `with` that sets the scaling runs C#'s accessor, and one that sets the size alone does not.
@@ -197,7 +197,7 @@ describe('TypeStyle by stops', () => {
     expect([doubled.size, doubled.lineHeight]).toEqual([34, 44]);
     expect(doubled.scaledSize(at(f(53 / 17)))).toBe(106);
     expect(doubled.scaledLineHeight(at(f(53 / 17)))).toBe(124);
-    const built = TypeStyle.ofSize(1, 'medium', 0.1, TypeScaling.platform).withStops(new TypeStop(1, 17, 22), new TypeStop(2, 30, 36));
+    const built = TypeStyle.ofSize(1, 'medium', 0.1, TypeScaling.platform).withStops([new TypeStop(1, 17, 22), new TypeStop(2, 30, 36)]);
     expect([built.size, built.lineHeight, built.weight]).toEqual([17, 22, 'medium']);
     expect(built.scaledSize(at(1.5))).toBe(23.5);
   });
@@ -254,7 +254,7 @@ describe('a table whose numbers are not exact in binary (#343, the preship revie
     const hydrated = hydrate(wire, spec) as TypeScaling;
 
     expect(hydrated.table![0].size).toBe(f(13.6));
-    expect(hydrated.equals(TypeScaling.stops(new TypeStop(1, 13.6, 16.4), new TypeStop(1.2, 17.6, 20.2)))).toBe(true);
+    expect(hydrated.equals(TypeScaling.stops([new TypeStop(1, 13.6, 16.4), new TypeStop(1.2, 17.6, 20.2)]))).toBe(true);
     const linear = hydrate({ kind: 'linear', growth: 0.3, ceiling: 1.15, table: null }, spec) as TypeScaling;
     expect(linear.equals(TypeScaling.linear(0.3, 1.15))).toBe(true);
   });
@@ -294,20 +294,20 @@ describe('what the scaling types refuse', () => {
   });
 
   it('refuses a table that cannot be, saying what is wrong', () => {
-    expect(() => TypeScaling.stops()).toThrow('A table of stops needs at least one stop.');
-    expect(() => TypeScaling.stops(new TypeStop(0.8, 14, 19), new TypeStop(1.2, 19, 24))).toThrow('The table states no size at a factor of 1.');
-    expect(() => TypeScaling.stops(new TypeStop(0, 14, 19), new TypeStop(1, 17, 22))).toThrow('Stop 0 states a factor that is not a finite number above 0.');
-    expect(() => TypeScaling.stops(new TypeStop(1, 17, 22), new TypeStop(0.9, 14, 19))).toThrow(
+    expect(() => TypeScaling.stops([])).toThrow('A table of stops needs at least one stop.');
+    expect(() => TypeScaling.stops([new TypeStop(0.8, 14, 19), new TypeStop(1.2, 19, 24)])).toThrow('The table states no size at a factor of 1.');
+    expect(() => TypeScaling.stops([new TypeStop(0, 14, 19), new TypeStop(1, 17, 22)])).toThrow('Stop 0 states a factor that is not a finite number above 0.');
+    expect(() => TypeScaling.stops([new TypeStop(1, 17, 22), new TypeStop(0.9, 14, 19)])).toThrow(
       'The factors of the stops must strictly ascend, and stop 1 does not.',
     );
-    expect(() => TypeScaling.stops(new TypeStop(1, 17, 22), new TypeStop(2, 16, 30))).toThrow(
+    expect(() => TypeScaling.stops([new TypeStop(1, 17, 22), new TypeStop(2, 16, 30)])).toThrow(
       "A size must not be smaller than the one before it, and stop 1's is.",
     );
-    expect(() => TypeScaling.stops(new TypeStop(1, 17, 22), new TypeStop(2, 30, 20))).toThrow(
+    expect(() => TypeScaling.stops([new TypeStop(1, 17, 22), new TypeStop(2, 30, 20)])).toThrow(
       "A line height must not be smaller than the one before it, and stop 1's is.",
     );
-    expect(() => TypeScaling.stops(new TypeStop(1, 0, 22))).toThrow('Stop 0 states a size that is not a finite number above 0.');
-    expect(() => TypeScaling.stops(new TypeStop(1, 17, Number.NaN))).toThrow('Stop 0 states a line height that is not a finite number above 0.');
+    expect(() => TypeScaling.stops([new TypeStop(1, 0, 22)])).toThrow('Stop 0 states a size that is not a finite number above 0.');
+    expect(() => TypeScaling.stops([new TypeStop(1, 17, Number.NaN)])).toThrow('Stop 0 states a line height that is not a finite number above 0.');
   });
 
   it('refuses a type scale that cannot be', () => {
@@ -316,9 +316,9 @@ describe('what the scaling types refuse', () => {
   });
 
   it('compares two scalings by their table, and two type scales by their factor and function', () => {
-    const one = TypeScaling.stops(new TypeStop(1, 17, 22), new TypeStop(2, 30, 36));
-    expect(one.equals(TypeScaling.stops(new TypeStop(1, 17, 22), new TypeStop(2, 30, 36)))).toBe(true);
-    expect(one.equals(TypeScaling.stops(new TypeStop(1, 17, 22), new TypeStop(2, 31, 36)))).toBe(false);
+    const one = TypeScaling.stops([new TypeStop(1, 17, 22), new TypeStop(2, 30, 36)]);
+    expect(one.equals(TypeScaling.stops([new TypeStop(1, 17, 22), new TypeStop(2, 30, 36)]))).toBe(true);
+    expect(one.equals(TypeScaling.stops([new TypeStop(1, 17, 22), new TypeStop(2, 31, 36)]))).toBe(false);
     expect(TypeScaling.linear(1).equals(TypeScaling.linear(1, Number.POSITIVE_INFINITY))).toBe(true);
     expect(TypeScaling.linear(1).ceiling).toBeNull();
     const platform = (size: number) => size * 2;

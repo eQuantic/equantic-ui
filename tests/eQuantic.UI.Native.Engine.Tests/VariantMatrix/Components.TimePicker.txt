@@ -9,7 +9,7 @@
 </path>
 </svg>
 <span class="eq-type-bodym eq-1566de eq-16x7aca eq-epaxs4 eq-lgp7n6 eq-mbtjfn">Choose a time</span>
-<div class="eq-168ghzj eq-5ew4ww">
+<div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
 <div aria-hidden="true" class="eq-168ghzj">
 </div>
 </div>
@@ -24,11 +24,14 @@
 ### css
 .eq-115fhry{color:var(--eq-color-text-secondary, light-dark(#4b5563, #c7d1dc))}
 .eq-12kbhu0{border:1px solid var(--eq-color-border-strong, light-dark(#c9ced6, #4c5664))}
+.eq-14287bi{grid-template-rows:minmax(0, 1fr)}
 .eq-1566de{white-space:pre}
 .eq-168ghzj{flex:1 1 0%}
 .eq-16x7aca{display:block}
 .eq-19dgm5h{gap:8px}
 .eq-19vml7g{width:16px}
+.eq-1avhl7d{display:grid}
+.eq-1e4k1c{grid-template-columns:100%}
 .eq-1gudvpj{min-height:0}
 .eq-1jjc6f6{height:100%}
 .eq-1o1uad7{border-radius:10px}
@@ -80,7 +83,7 @@ TimePicker 0 0 480x40
 </path>
 </svg>
 <span class="eq-type-bodym eq-1566de eq-16x7aca eq-epaxs4 eq-lgp7n6 eq-mbtjfn">Choose a time</span>
-<div class="eq-168ghzj eq-5ew4ww">
+<div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
 <div aria-hidden="true" class="eq-168ghzj">
 </div>
 </div>
@@ -95,11 +98,14 @@ TimePicker 0 0 480x40
 ### css
 .eq-115fhry{color:var(--eq-color-text-secondary, light-dark(#4b5563, #c7d1dc))}
 .eq-12kbhu0{border:1px solid var(--eq-color-border-strong, light-dark(#c9ced6, #4c5664))}
+.eq-14287bi{grid-template-rows:minmax(0, 1fr)}
 .eq-1566de{white-space:pre}
 .eq-168ghzj{flex:1 1 0%}
 .eq-16x7aca{display:block}
 .eq-19dgm5h{gap:8px}
 .eq-19vml7g{width:16px}
+.eq-1avhl7d{display:grid}
+.eq-1e4k1c{grid-template-columns:100%}
 .eq-1gudvpj{min-height:0}
 .eq-1jjc6f6{height:100%}
 .eq-1o1uad7{border-radius:10px}
