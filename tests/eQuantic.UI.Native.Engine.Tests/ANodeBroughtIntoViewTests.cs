@@ -396,17 +396,22 @@ public class ANodeBroughtIntoViewTests
         return grid;
     }
 
-    [Fact]
-    public void ACellOutOfItsTablesWindow_IsBroughtIn_ClearOfThePinnedBands()
+    /// <summary>The table stops where its pinned row ends, and a page around it that can move then takes the cell to its own
+    /// start, over that row: each view places the node where the ask says, as a scroll view inside another does.</summary>
+    [Theory]
+    [InlineData(false, 40)]
+    [InlineData(true, 0)]
+    public void ACellOutOfItsTablesWindow_IsBroughtIn_ClearOfThePinnedBands(bool inAPageThatScrolls, float top)
     {
         var key = new GlobalKey();
         var scroll = new TableScroll();
-        var host = Mount(Filling(Lines(Grid(key, 50, 10, scroll, 150), Sized(900))));
+        var grid = Grid(key, 50, 10, scroll, 150);
+        var host = Mount(inAPageThatScrolls ? Filling(Lines(grid, Sized(900))) : Lines(grid));
 
         key.EnsureVisible(ScrollAlignment.Start, ScrollAlignment.Start);
 
         var drawn = Landed(host, key);
-        (drawn.X, drawn.Y).Should().Be((100, 40));
+        (drawn.X, drawn.Y).Should().Be((100, top));
         scroll.Offset.Should().Be(new TableOffset(9 * 100, 49 * 40));
     }
 
