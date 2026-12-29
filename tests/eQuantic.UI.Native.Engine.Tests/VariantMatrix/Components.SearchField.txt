@@ -6,8 +6,8 @@
 <path d="M15.5 14h-.79l-.28-.27a6.5 6.5 0 1 0-.7.7l.27.28v.79l5 4.99L20.49 19zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14">
 </path>
 </svg>
-<div class="eq-168ghzj eq-5ew4ww">
-<div class="eq-1jjc6f6" data-eq-focus="node">
+<div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
+<div class="eq-14287bi eq-1avhl7d eq-1e4k1c eq-1jjc6f6" data-eq-focus="node">
 <div class="eq-field">
 <input class="eq-entry eq-type-bodym eq-14ehxct eq-1etnzxl eq-1uykvw eq-akjizx eq-byqqyj eq-g7fowl" type="text" value="x" placeholder="Search…" aria-label="Search…" />
 <span class="eq-desc" hidden="">
@@ -29,12 +29,15 @@
 </div>
 ### css
 .eq-12ve49g{background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
+.eq-14287bi{grid-template-rows:minmax(0, 1fr)}
 .eq-14ehxct{color:inherit}
 .eq-168ghzj{flex:1 1 0%}
 .eq-16x7aca{display:block}
 .eq-17a2pwz{border-radius:999px}
 .eq-18mx06j{justify-content:safe center}
 .eq-196dx6e{gap:10px}
+.eq-1avhl7d{display:grid}
+.eq-1e4k1c{grid-template-columns:100%}
 .eq-1etnzxl{border:none}
 .eq-1gudvpj{min-height:0}
 .eq-1jjc6f6{height:100%}
@@ -83,8 +86,8 @@ SearchField 0 0 480x40
 <path d="M15.5 14h-.79l-.28-.27a6.5 6.5 0 1 0-.7.7l.27.28v.79l5 4.99L20.49 19zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14">
 </path>
 </svg>
-<div class="eq-168ghzj eq-5ew4ww">
-<div class="eq-1jjc6f6" data-eq-focus="node">
+<div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
+<div class="eq-14287bi eq-1avhl7d eq-1e4k1c eq-1jjc6f6" data-eq-focus="node">
 <div class="eq-field">
 <input class="eq-entry eq-type-bodym eq-14ehxct eq-1etnzxl eq-1uykvw eq-akjizx eq-byqqyj eq-g7fowl" type="text" value="x" placeholder="Search…" aria-label="Search…" />
 <span class="eq-desc" hidden="">
@@ -106,12 +109,15 @@ SearchField 0 0 480x40
 </div>
 ### css
 .eq-12ve49g{background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
+.eq-14287bi{grid-template-rows:minmax(0, 1fr)}
 .eq-14ehxct{color:inherit}
 .eq-168ghzj{flex:1 1 0%}
 .eq-16x7aca{display:block}
 .eq-17a2pwz{border-radius:999px}
 .eq-18mx06j{justify-content:safe center}
 .eq-196dx6e{gap:10px}
+.eq-1avhl7d{display:grid}
+.eq-1e4k1c{grid-template-columns:100%}
 .eq-1etnzxl{border:none}
 .eq-1gudvpj{min-height:0}
 .eq-1jjc6f6{height:100%}

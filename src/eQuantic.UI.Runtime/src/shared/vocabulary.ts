@@ -635,6 +635,14 @@ export class Pinned extends VisualNode implements Settled {
     if (!Number.isFinite(this.collapseExtent) || this.collapseExtent < 0) {
       throw refusedSingle('CollapseExtent', this.collapseExtent, 'A header collapses by a distance of zero or more, and never by less than none.');
     }
+    // And the C# `ScrolledStyle` init accessor's: a header hands no type down.
+    if (this.scrolledStyle?.type != null) {
+      throw invalidArgument(
+        "A header's scrolled style cannot set Type: a header hands no type down. " +
+          'A box inside it sets one in its own Scrolled look.',
+        'ScrolledStyle',
+      );
+    }
   }
 }
 
@@ -1523,19 +1531,19 @@ export abstract class Brush {
   }
 
   /** C# `Brush.Linear`. */
-  static linear(line: GradientLine, ...stops: GradientStop[]): LinearGradient {
+  static linear(line: GradientLine, stops: readonly GradientStop[]): LinearGradient {
     return new LinearGradient(line, stops);
   }
 
   /** C# `Brush.Radial`, both of them: with a centre and an extent, or the middle out to the farthest corner. */
-  static radial(first?: Point | GradientStop, second?: RadialExtent | GradientStop, ...rest: GradientStop[]): RadialGradient {
-    if (first instanceof Point) return new RadialGradient(first, second as RadialExtent, rest);
-    const stops = [first, second as GradientStop | undefined, ...rest].filter((stop): stop is GradientStop => stop !== undefined);
-    return new RadialGradient(new Point(0.5, 0.5), RadialExtent.farthestCorner, stops);
+  static radial(first: Point | readonly GradientStop[], extent?: RadialExtent, stops?: readonly GradientStop[]): RadialGradient {
+    return first instanceof Point
+      ? new RadialGradient(first, extent!, stops!)
+      : new RadialGradient(new Point(0.5, 0.5), RadialExtent.farthestCorner, first);
   }
 
   /** C# `Brush.Layered`. */
-  static layered(...layers: Brush[]): LayeredBrush {
+  static layered(layers: readonly Brush[]): LayeredBrush {
     return new LayeredBrush(layers);
   }
 
@@ -2349,6 +2357,9 @@ export class ScrollView extends VisualNode {
   onViewportChanged: ((viewport: Size) => void) | null = null;
   /** The content is never smaller than the viewport (C# `ScrollView.FillViewport`). */
   fillViewport = false;
+  /** What the content before the offset has grown by, as a running total (C# `ScrollView.OffsetCorrection`), or null
+   * for a view that takes none. */
+  offsetCorrection: number | null = null;
 
   constructor(
     child: VisualChild,
@@ -2363,6 +2374,7 @@ export class ScrollView extends VisualNode {
       onScrolled?: ((offset: number) => void) | null;
       onViewportChanged?: ((viewport: Size) => void) | null;
       fillViewport?: boolean;
+      offsetCorrection?: number | null;
     },
   ) {
     super();
@@ -3057,12 +3069,13 @@ export class VectorShape implements Settled {
         "A shape's hover strokes its path with one solid line: its Border has four sides alike, solid, with no "
           + 'alignment and no overlay.',
         'Border');
-    if (diff && (diff.elevation != null || (hoverFill != null && hoverFill.brushKind !== 'solid') || diff.backdropBlur != null
-      || diff.transform != null || diff.shadows != null))
+    // Every member but the three a path has, whatever a state learns to change next.
+    const { background: _fill, border: _stroke, opacity: _opacity, ...others } = diff ?? {};
+    if ((hoverFill != null && hoverFill.brushKind !== 'solid') || Object.values(others).some((member) => member != null))
       throw invalidArgument(
         "A shape's hover can change its fill (Background, one colour), its stroke (Border) "
           + 'and its opacity, and nothing else: a path has no elevation, gradient fill, backdrop, '
-          + 'transform or shadow list.',
+          + 'transform, shadow list, corners, size or text.',
         'Hover');
   }
 

@@ -80,6 +80,10 @@ export function statesABorder(style: BoxStyleValue): boolean {
     ?? style.populated?.border) != null;
 }
 
+/** The width declarations of the four sides alone (C# `CssBorder.Wide`), one value where they agree and `collapse` asks for it. */
+const wide = (widths: EdgeInsetsValue, collapse: boolean): Record<string, string> =>
+  bySide('width', px(widths.start), px(widths.top), px(widths.end), px(widths.bottom), collapse);
+
 /** A border as CSS draws it: CSS's own `border` inside the box, an `outline` where it takes no room. */
 export class CssBorder {
   constructor(readonly border: Border) {}
@@ -114,7 +118,7 @@ export class CssBorder {
     const drawn = !start.isNone ? start : !top.isNone ? top : !end.isNone ? end : bottom;
     const or = (side: BorderSide) => (side.isNone ? drawn : side);
     return {
-      ...bySide('width', px(start.width), px(top.width), px(end.width), px(bottom.width), false),
+      ...wide(this.widths, false),
       ...bySide('style', lineStyle(or(start).line), lineStyle(or(top).line), lineStyle(or(end).line), lineStyle(or(bottom).line), true),
       ...bySide('color', tokenValue(or(start).color), tokenValue(or(top).color), tokenValue(or(end).color), tokenValue(or(bottom).color), true),
     };
@@ -138,7 +142,9 @@ export class CssBorder {
 export class StateBorders {
   private readonly resting: CssBorder;
   private readonly own: EdgeInsetsValue;
-  /** Whether a state moves the padding, so every state that states a border writes it. */
+  /** Whether CSS draws a border at rest or in a state, which a state that draws none takes away. */
+  private readonly bordered: boolean;
+  /** Whether a state changes the widths CSS's border takes, and with them the padding, so every state that states a border writes both. */
   readonly holdsPadding: boolean;
   /** Whether a state draws part of its border with an inset shadow, so every state that states one writes the list. */
   readonly usesInsetShadow: boolean;
@@ -154,12 +160,14 @@ export class StateBorders {
     let moves = false;
     let insets = false;
     let outlined = this.resting.isOutline;
+    let bordered = !sameInsets(this.resting.widths, NO_INSETS);
     let sides = false;
     for (const diff of [style.hover, style.focus, style.pressed, style.scrolled, style.populated]) {
       const border = diff?.border;
       if (border == null) continue;
       outlined ||= new CssBorder(border).isOutline;
       moves ||= !sameInsets(this.paddingUnder(border), this.resting.padding(this.own));
+      bordered ||= !sameInsets(this.widthsUnder(border), NO_INSETS);
       const excess = this.excessOf(border);
       if (sameInsets(excess, NO_INSETS)) continue;
       insets = true;
@@ -168,6 +176,7 @@ export class StateBorders {
     this.holdsPadding = moves;
     this.usesInsetShadow = insets;
     this.hasOutline = outlined;
+    this.bordered = bordered;
     this.slotLayers = insets ? (sides ? 4 : 1) : 0;
   }
 
@@ -190,14 +199,13 @@ export class StateBorders {
   entries(state: Border): Record<string, string> {
     const css = new CssBorder(state);
     const entries: Record<string, string> = {};
-    const restingDraws = !sameInsets(this.resting.widths, NO_INSETS);
     if (state.isNone || css.isOutline) {
-      if (restingDraws) entries['border-color'] = 'transparent';
+      if (this.holdsPadding) Object.assign(entries, wide(this.resting.widths, true));
+      if (!sameInsets(this.resting.widths, NO_INSETS)) entries['border-color'] = 'transparent';
       if (css.isOutline) Object.assign(entries, css.entries());
-      else if (this.resting.isOutline) entries['outline'] = 'none';
     } else {
       const widths = this.widthsUnder(state);
-      if (sameInsets(widths, NO_INSETS) && restingDraws) entries['border-width'] = '0';
+      if (sameInsets(widths, NO_INSETS) && this.bordered) entries['border-width'] = '0';
       else {
         const sized = (side: BorderSide, width: number) => new BorderSide(width, side.color, side.line);
         const drawn = new Border(
@@ -206,8 +214,8 @@ export class StateBorders {
         );
         Object.assign(entries, new CssBorder(drawn).entries());
       }
-      if (this.resting.isOutline) entries['outline'] = 'none';
     }
+    if (this.hasOutline && !css.isOutline) entries['outline'] = 'none';
     if (!this.holdsPadding) return entries;
     const padding = this.paddingUnder(state);
     if (padding.start === padding.end) {
