@@ -54,7 +54,7 @@ test('a text of two lines and one with a gradient keep their own height in a tal
 
     class Probe extends StatefulComponent {
       build() {
-        const fill = Brush.linear(GradientLine.fromGradientDirection('toBottom'), stop(255, 0), stop(0, 255));
+        const fill = Brush.linear(GradientLine.fromGradientDirection('toBottom'), [stop(255, 0), stop(0, 255)]);
         return new Table(['a', 'b', 'c', 'd'], [['', '', '', '']], null, (_: number, column: number) =>
           column === 0 ? new Text(words, null, null, 2)
             : column === 1 ? new Text('Total', null, null, null, null, false, false, null, 0, false, false, null, fill)
