@@ -148,6 +148,8 @@ public abstract class VisualNode
     /// factory, a helper method returning the same instance — sees it. Overwriting here would replace
     /// the precise span with the caller's.
     /// </para>
+    /// <para>A call may answer no node, <c>_card?.Header()</c> where there is no card among them, and no node is what it stays
+    /// (#3307).</para>
     /// </summary>
     [ServerOnly]
     public static class DesignOrigin
@@ -157,7 +159,7 @@ public abstract class VisualNode
 
         public static T Stamp<T>(T node, string origin) where T : VisualNode
         {
-            if (node.Origin is null) OriginProperty.SetValue(node, origin);
+            if (node is { Origin: null }) OriginProperty.SetValue(node, origin);
             return node;
         }
     }

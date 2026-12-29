@@ -895,10 +895,12 @@ public sealed class DesignSession
             break;
         }
 
-        // The user's own, as .NET makes one: the project compiled into it is nobody else's to read.
-        var work = Directory.CreateTempSubdirectory("eqphoton-").FullName;
+        string? work = null;
         try
         {
+            // The user's own, as .NET makes one: the project compiled into it is nobody else's to read.
+            work = Directory.CreateTempSubdirectory("eqphoton-").FullName;
+
             // Emit FIRST, even when no page was found: a buffer with a broken base clause has no
             // resolvable component either, and "no component here" about a file that merely does not
             // compile sends the author hunting for the wrong problem.
@@ -995,7 +997,9 @@ public sealed class DesignSession
             var written = PhotonRendererProcess.ReadWritten(nodesPath);
             if (png is null || (written is null && File.Exists(nodesPath)))
                 return NativeFrameResult.Refused("What the renderer wrote is not a frame.");
-            var nodes = written is null ? null : System.Text.Json.JsonSerializer.Deserialize<NativeNode[]>(written);
+            NativeNode[]? nodes;
+            try { nodes = written is null ? null : System.Text.Json.JsonSerializer.Deserialize<NativeNode[]>(written); }
+            catch (System.Text.Json.JsonException) { return NativeFrameResult.Refused("What the renderer wrote is not a frame."); }
 
             return new NativeFrameResult(
                 true,
@@ -1006,9 +1010,16 @@ public sealed class DesignSession
                 (int)watch.ElapsedMilliseconds,
                 nodes);
         }
+        // Whatever else stops a frame is said as one that was not drawn: the panel asked for a picture and shows a reason, and an
+        // exception of the engine's own is neither (#3307).
+        catch (Exception thrown) when (thrown is not OutOfMemoryException)
+        {
+            return NativeFrameResult.Refused($"The editor could not draw this screen: {thrown.GetType().Name}, {thrown.Message}");
+        }
         finally
         {
-            try { Directory.Delete(work, recursive: true); } catch { /* temp cleanup is best-effort */ }
+            if (work is not null)
+                try { Directory.Delete(work, recursive: true); } catch { /* temp cleanup is best-effort */ }
         }
     }
 

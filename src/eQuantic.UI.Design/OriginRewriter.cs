@@ -25,6 +25,11 @@ namespace eQuantic.UI.Design;
 /// <c>Stamp&lt;Card&gt;(new(…), …)</c>. One whose type has no name there, an anonymous type's row in a generic
 /// component, is left as it is written: it loses its origin, and the frame is drawn.
 /// </para>
+/// <para>
+/// What stands after a <c>?.</c> is no expression without what stands before it, so a call there is stamped around the whole,
+/// <c>Stamp(_card?.Header(), …)</c>, with the span of the call, which is the one the web canvas says. Stamped where it
+/// stands, it left a tree no compiler reads, and the frame was an exception (#3307).
+/// </para>
 /// </summary>
 internal sealed class OriginRewriter : CSharpSyntaxRewriter
 {
@@ -47,7 +52,7 @@ internal sealed class OriginRewriter : CSharpSyntaxRewriter
     public override SyntaxNode? VisitObjectCreationExpression(ObjectCreationExpressionSyntax node)
     {
         var visited = base.VisitObjectCreationExpression(node);
-        return visited is ExpressionSyntax expression && _model.GetTypeInfo(node).Type.IsVisualNode()
+        return visited is ExpressionSyntax expression && IsNode(_model.GetTypeInfo(node).Type)
             ? Stamp(expression, node)
             : visited;
     }
@@ -64,12 +69,56 @@ internal sealed class OriginRewriter : CSharpSyntaxRewriter
     public override SyntaxNode? VisitInvocationExpression(InvocationExpressionSyntax node)
     {
         var visited = base.VisitInvocationExpression(node);
-        return visited is ExpressionSyntax expression
-               && _model.GetSymbolInfo(node).Symbol is IMethodSymbol method
-               && method.ReturnType.IsVisualNode()
+        return visited is ExpressionSyntax expression && AnswersANode(node) && !IsBehindAGuard(node)
             ? Stamp(expression, node)
             : visited;
     }
+
+    public override SyntaxNode? VisitConditionalAccessExpression(ConditionalAccessExpressionSyntax node)
+    {
+        var visited = base.VisitConditionalAccessExpression(node);
+        var last = node.WhenNotNull;
+        while (last is ConditionalAccessExpressionSyntax further) last = further.WhenNotNull;
+        return visited is ExpressionSyntax expression && last is InvocationExpressionSyntax call && AnswersANode(call)
+               && !IsBehindAGuard(node) && !AssignsWhatItsGuardSays(node)
+            ? Stamp(expression, call)
+            : visited;
+    }
+
+    /// <summary>
+    /// Whether a guarded call assigns a variable of the code around it, <c>_card?.Header(out var height)</c>. C# knows one
+    /// assigned where the answer is not null, and reads that off the <c>?.</c> itself: behind a stamp it knows nothing, and the
+    /// code after it no longer compiles. Such a call loses its origin, and the frame is drawn.
+    /// </summary>
+    private bool AssignsWhatItsGuardSays(ConditionalAccessExpressionSyntax node)
+    {
+        var around = _model.GetEnclosingSymbol(node.SpanStart);
+        return _model.AnalyzeDataFlow(node) is { Succeeded: true } flow
+            && flow.WrittenInside.Any(written => SymbolEqualityComparer.Default.Equals(written.ContainingSymbol, around));
+    }
+
+    /// <summary>Whether a call answers a node, and by value: what one answers by <c>ref</c> is a place to write to, which the
+    /// stamp's answer is not.</summary>
+    private bool AnswersANode(InvocationExpressionSyntax call) =>
+        _model.GetSymbolInfo(call).Symbol is IMethodSymbol { RefKind: RefKind.None } method && IsNode(method.ReturnType);
+
+    /// <summary>A node's type, or a type parameter whose argument can only be one: <c>new T()</c> makes a node where
+    /// <c>T</c> is held to be one.</summary>
+    private static bool IsNode(ITypeSymbol? type) =>
+        type.IsVisualNode() || type is ITypeParameterSymbol parameter && parameter.ConstraintTypes.Any(IsNode);
+
+    /// <summary>Whether <paramref name="node"/> starts at a <c>?.</c> or a <c>?[</c>, and so is a part of the expression that
+    /// guards it.</summary>
+    private static bool IsBehindAGuard(ExpressionSyntax node) => node switch
+    {
+        MemberBindingExpressionSyntax or ElementBindingExpressionSyntax => true,
+        InvocationExpressionSyntax call => IsBehindAGuard(call.Expression),
+        MemberAccessExpressionSyntax member => IsBehindAGuard(member.Expression),
+        ElementAccessExpressionSyntax element => IsBehindAGuard(element.Expression),
+        ConditionalAccessExpressionSyntax guarded => IsBehindAGuard(guarded.Expression),
+        PostfixUnaryExpressionSyntax postfix => IsBehindAGuard(postfix.Operand),
+        _ => false,
+    };
 
     private ExpressionSyntax Stamp(ExpressionSyntax rewritten, SyntaxNode original, string typed = "")
     {
