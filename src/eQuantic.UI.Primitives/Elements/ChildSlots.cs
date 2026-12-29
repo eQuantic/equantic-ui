@@ -63,6 +63,7 @@ internal static class ChildSlots
         "flexible" => NodeSlots.One(((Flexible)node).Child),
         "grid" => NodeSlots.Listed(((Grid)node).Children),
         "group" => NodeSlots.One(((Group)node).Child),
+        "control" => NodeSlots.One(((Control)node).Child),
         "mergeSemantics" => NodeSlots.One(((MergeSemantics)node).Child),
         "excludeSemantics" => NodeSlots.One(((ExcludeSemantics)node).Child),
         "labelPart" => NodeSlots.One(((LabelPart)node).Child),

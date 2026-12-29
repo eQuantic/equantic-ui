@@ -27,6 +27,10 @@ internal sealed class PointerPress(int id)
     /// control stands there, and a control that took its place is not the one pressed.</summary>
     public Element? ControlAt { get; set; }
 
+    /// <summary>The position of the innermost <see cref="Primitives.Control"/> the press is in (#2602): a press on a part of
+    /// it that is no pressable presses the control all the same.</summary>
+    public Element? InControlAt { get; set; }
+
     /// <summary>The id of the region the held press began on: its position's, or the shape's for an input
     /// shape of a drawing, since every shape of one drawing shares its position (#674).</summary>
     public int ControlId { get; set; }

@@ -2421,6 +2421,14 @@ public sealed partial class PhotonHost
                 chainNodes.Add(regions[i].Node);
             }
         }
+        // Every control of several nodes around what the pointer lands on (#2602), as :hover matches each ancestor of
+        // the frontmost element: over a gap between its parts, or over what is in front of it, a control is not hovered.
+        for (var at = LandsOn(new Point(x, y)); at is not null; at = at.Parent)
+        {
+            if (at.Configuration is not Control control) continue;
+            chainAt.Add(at);
+            chainNodes.Add(control);
+        }
 
         var sameChain = chainAt.Count == _hoverAt.Count;
         if (sameChain)
@@ -2857,6 +2865,8 @@ public sealed partial class PhotonHost
         if (_zone is { ByKeyboard: true } zoned) CancelZone(zoned);
         // A press still followed ends here, its up never having arrived, as its listeners' does (#2447, #2427).
         EndArmedPress(kind);
+        // A control of several nodes is pressed while the pointer is held on any part of it (#2602).
+        HoldControl(ControlPressedAt(point));
         // A canvas under the press takes it alone, before any gesture of the host's is armed (Arm).
         var canvas = CanvasUnder(point) is not null;
         var armed = Arm(x, y, clickCount, modifiers, kind);
@@ -3285,6 +3295,7 @@ public sealed partial class PhotonHost
         // The press's position goes with it, or the paint walk, which asks by position, kept the
         // control drawn pressed after the system took the finger.
         _press.ControlAt = null;
+        HoldControl(null);
         _press.Link = null;
     }
 
@@ -3365,6 +3376,35 @@ public sealed partial class PhotonHost
     /// </summary>
     private static float Report(Draggable draggable, float travel, float extent) =>
         draggable.RestOffset + (draggable.Normalized && extent > 0 ? travel / extent : travel);
+
+    // What a pointer lands on, as the browser finds it (#2602): the frontmost node under the point that drew or answers,
+    // so a dialog, or what is stacked in front, takes the pointer from a control behind it. The frame's pointer targets
+    // hold those nodes in paint order from its first control on (EmitVisitor); a frame that holds none answers null.
+    private Element? LandsOn(Point point)
+    {
+        if (_lastFrame is not { PointerTargets: { Count: > 0 } targets }) return null;
+        for (var i = targets.Count - 1; i >= 0; i--)
+            if (targets[i].Solid && Covers(targets, i, targets[i].Visible, point))
+                return targets[i].Element;
+        return null;
+    }
+
+    // The control a press is in: the nearest one around what the press lands on, so a part that is no pressable presses
+    // its own.
+    private Element? ControlPressedAt(Point point)
+    {
+        var at = LandsOn(point);
+        while (at is not null && at.Configuration is not Control) at = at.Parent;
+        return at;
+    }
+
+    // Each pointer holds its own (#3223): what another one is in stays held.
+    private void HoldControl(Element? at)
+    {
+        if (ReferenceEquals(at, _press.InControlAt)) return;
+        _press.InControlAt = at;
+        NeedsRender = true;
+    }
 
     /// <summary>
     /// Ends a press: fires <c>OnPressed</c> when the release lands inside the pressed node's region
@@ -3557,7 +3597,7 @@ public sealed partial class PhotonHost
 
     /// <summary>Whether a region is the one the press began on: the same POSITION, which holds the
     /// control for as long as it stands there, as the paint walk decides it
-    /// (<see cref="PressScope.IsPressed"/>). The node alone answers only for a press the host tracks
+    /// (<see cref="ControlStates.IsPressed"/>). The node alone answers only for a press the host tracks
     /// no position for: an app can keep one node and hand it to two pages, so a page replaced by the
     /// other shows the same node at a position nobody pressed. The id tells apart the input shapes of
     /// one drawing, which share its position (#674).</summary>
