@@ -36,6 +36,9 @@ public class ViewInWindowTests
         var view = new ViewInWindow(0, 100, 1080, 2260, 1080, 2400);
 
         view.Covered(0, 128, 0, 63, 1).Should().Be(new EdgeInsets(0, 28, 0, 23));
+
+        // And on its side, a view that stands away from the window's left is covered on the right by what reaches it.
+        new ViewInWindow(100, 0, 2200, 1080, 2400, 1080).Covered(128, 0, 126, 0, 1).Should().Be(new EdgeInsets(28, 0, 26, 0));
     }
 
     [Fact]
