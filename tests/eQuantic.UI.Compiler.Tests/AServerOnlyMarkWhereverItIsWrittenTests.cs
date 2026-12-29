@@ -310,11 +310,14 @@ public sealed class AServerOnlyMarkWhereverItIsWrittenTests
     }
 
     /// <summary>What says itself what it is keeps saying it: an action that answers a marked method is an action, and a method
-    /// that only shares the name of one, or hides it, is handed nothing.</summary>
+    /// that only shares the name of one, or hides it, is handed nothing. A <c>Build</c> of what is no component is a method like the
+    /// rest, and the half of a default event that crosses takes what it calls with it.</summary>
     [Theory]
     [InlineData("public class Store : IStore { public string Of() => \"kept\"; public string Of(int n) => \"crosses\"; }")]
     [InlineData("public class Shelf : IStore { public string Of() => \"kept\"; } public class Store : Shelf { public new string Of() => \"crosses\"; }")]
     [InlineData("public class Shelf { public virtual string Of() => \"crosses\"; } public class Store : Shelf { [ServerOnly] public override string Of() => \"kept\"; }")]
+    [InlineData("public abstract class Plan { public abstract string Build(); public abstract string Render(); } public class Store : Plan { [ServerOnly] public override string Build() => \"kept\"; [ServerOnly] public override string Render() => \"kept\"; public string N() => \"crosses\"; }")]
+    [InlineData("public interface IOther { event Action On { [ServerOnly] add => Add(); remove => Drop(); } private void Add() => _ = \"kept\"; private void Drop() => _ = \"crosses\"; } public class Store : IOther;")]
     public void WhatIsHandedNoMark_Crosses(string store)
     {
         using var solution = App($"public interface IStore {{ [ServerOnly] string Of(); }} {store}", "public object Go() => new Store();");
@@ -334,6 +337,7 @@ public sealed class AServerOnlyMarkWhereverItIsWrittenTests
     [InlineData("public class Store { public string N() { string At() { [ServerOnly] static string Of() => \"kept\"; return Of(); } return At(); } }", "new Store().N()")]
     [InlineData("public static class Store { public static string N() { [ServerOnly] static string Of() => \"kept\"; return Of(); } }", "Store.N()")]
     [InlineData("public interface IStore { string N() { [ServerOnly] static string Of() => \"kept\"; return Of(); } } public class Store : IStore; public class Shelf : IStore;", "(IStore)(1 > 0 ? new Store() : new Shelf())")]
+    [InlineData("public interface IStore { string N() => Help(); private string Help() { [ServerOnly] static string Of() => \"kept\"; return Of(); } } public class Store : IStore;", "((IStore)new Store()).N()")]
     [InlineData("", "((Func<string>)([ServerOnly] () => \"kept\"))()")]
     public void AMarkOnAPartOfAMethod_IsRefusedOnce(string source, string use)
     {
