@@ -643,7 +643,8 @@ public class ComponentParser
 
     /// <summary>
     /// Whether an event's <c>add</c> or <c>remove</c> accessor stays on the server (#1445): marked
-    /// <c>[ServerOnly]</c>. C# refuses <c>[ServerOnly]</c> on the event (CS0592) and takes it on an accessor,
+    /// <c>[ServerOnly]</c>, or handed the mark by the event it implements or overrides (#3277). C# refuses
+    /// <c>[ServerOnly]</c> on the event (CS0592) and takes it on an accessor,
     /// a method; the twins of a record, a struct and a component came to write an event's accessors, and such
     /// a body crossed with them. A <c>[ServerAction]</c> on an accessor keeps nothing anywhere: it is refused
     /// where it is declared (EQ2019, <see cref="Services.ServerMarksOnAccessors"/>). Asked of the accessor's
@@ -651,7 +652,7 @@ public class ComponentParser
     /// </summary>
     private static bool IsServerOnlyAccessor(AccessorDeclarationSyntax accessor, SemanticModel? model)
     {
-        if (accessor.AttributeLists.Count == 0) return false;
+        if (accessor.AttributeLists.Count == 0 && !MayBeHandedAMark((EventDeclarationSyntax)accessor.Parent!.Parent!)) return false;
         if (SymbolOf(accessor, model) is { } symbol) return PlainClassModule.IsServerOnly(symbol);
         return accessor.AttributeLists.SelectMany(list => list.Attributes).Any(attribute => attribute.IsNamed("ServerOnly"));
     }
@@ -666,24 +667,31 @@ public class ComponentParser
     /// <para>
     /// The minimal model of a standalone compile answers too: with no reference the attribute binds to an
     /// error type, which still carries its name, the alias target's for an alias. A member that writes no
-    /// attribute, is no partial method and can implement no interface's can carry none, so it is answered without
+    /// attribute and can be handed none is answered without
     /// binding anything, which keeps the scans that ask the rule of every node of a declaration cheap.
     /// </para>
     /// </summary>
     private static bool IsServerOnlyMethod(BaseMethodDeclarationSyntax method, SemanticModel? model)
     {
-        if (method.AttributeLists.Count == 0 && !method.Modifiers.Any(SyntaxKind.PartialKeyword) && !MayImplementAContract(method)) return false;
+        if (method.AttributeLists.Count == 0 && !MayBeHandedAMark(method)) return false;
         return SymbolOf(method, model) is { } symbol
             ? PlainClassModule.IsServerOnly(symbol)
             : PlainClassModule.IsServerOnlyDeclaration(method);
     }
 
-    /// <summary>Whether a method can implement an interface's as it is written: an instance method that is public or
-    /// names the interface. Its type need name none, since one that derives from it may.</summary>
-    private static bool MayImplementAContract(BaseMethodDeclarationSyntax method) =>
-        method is MethodDeclarationSyntax { Parent: TypeDeclarationSyntax } declared
-        && (declared.ExplicitInterfaceSpecifier is not null || declared.Modifiers.Any(SyntaxKind.PublicKeyword))
-        && !declared.Modifiers.Any(SyntaxKind.StaticKeyword);
+    /// <summary>Whether a member that writes no attribute may have a mark all the same, as it is written: the other half of a
+    /// partial one's, or one it is handed by what it overrides, whatever its access, or implements, which takes a public member
+    /// or one that names the interface. Its type need name none, since one that derives from it may.</summary>
+    internal static bool MayBeHandedAMark(MemberDeclarationSyntax member) =>
+        member.Modifiers.Any(modifier => modifier.Kind() is SyntaxKind.PublicKeyword or SyntaxKind.OverrideKeyword or SyntaxKind.PartialKeyword)
+        || member switch
+        {
+            MethodDeclarationSyntax method => method.ExplicitInterfaceSpecifier,
+            OperatorDeclarationSyntax sign => sign.ExplicitInterfaceSpecifier,
+            ConversionOperatorDeclarationSyntax conversion => conversion.ExplicitInterfaceSpecifier,
+            EventDeclarationSyntax @event => @event.ExplicitInterfaceSpecifier,
+            _ => null,
+        } is not null;
 
     /// <summary>The method's symbol, an accessor's included, from a model of its own tree, or null where none holds it.</summary>
     private static IMethodSymbol? SymbolOf(SyntaxNode method, SemanticModel? model)

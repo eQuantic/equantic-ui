@@ -6,7 +6,8 @@ using Microsoft.CodeAnalysis;
 namespace eQuantic.UI;
 
 /// <summary>
-/// What stays on the server by its contract: a method that implements an interface's marked <c>[ServerOnly]</c>.
+/// What stays on the server: what is marked <c>[ServerOnly]</c>, and by its contract what implements an interface's method
+/// that is, or overrides a class's.
 /// <para>
 /// A contract the SERVER calls says it once, and whoever implements it stays there. A page's
 /// <c>ConfigureMetadata(SeoBuilder)</c> and <c>ConfigureAssets(AssetBuilder)</c> run while the server writes the
@@ -19,6 +20,13 @@ namespace eQuantic.UI;
 /// fulfil it by default. A method marked <c>[ServerAction]</c> says itself what it is, and its mark stands.
 /// </para>
 /// <para>
+/// The contract is a method in every form C# writes one an interface can ask for: a static one, an operator, a conversion
+/// and an event's accessors with the rest. The accessors were left out, so a class that wrote the event of an interface that
+/// keeps them on the server was given to the browser with their code, and so was the override of a marked method (#3277).
+/// An accessor of a property is in no contract here: nothing can leave one out and keep the other, and the build refuses it
+/// (EQ2019).
+/// </para>
+/// <para>
 /// Two assemblies that cannot reference each other have to answer this identically. eqc leaves such a method out of the
 /// twin, and the source generator decides what of a server's value the browser reads: one that read the method's body
 /// refused a page whose <c>PrefetchAsync</c> hands the value to a service.
@@ -28,19 +36,34 @@ internal static class ServerContract
 {
     /// <summary>Whether <paramref name="symbol"/> is marked <c>[ServerOnly]</c> itself: by the attribute's full name, or by
     /// the name as written where it binds to an error type, a compilation that does not reference it.</summary>
-    public static bool IsMarked(ISymbol symbol) =>
-        symbol.GetAttributes().Any(attribute => attribute.AttributeClass?.Name is "ServerOnly" or "ServerOnlyAttribute");
+    public static bool IsMarked(ISymbol symbol) => symbol.GetAttributes().Any(IsTheMark);
 
-    /// <summary>Whether <paramref name="method"/>, or a method it overrides, implements an interface's method marked
-    /// <c>[ServerOnly]</c>, for the type that declares it or, in source, for one that inherits it, or has a body that
-    /// one that does overrides.</summary>
-    public static bool IsFulfilledBy(IMethodSymbol method)
+    /// <summary>Whether <paramref name="attribute"/> is <c>[ServerOnly]</c>, by an alias too.</summary>
+    public static bool IsTheMark(AttributeData attribute) => attribute.AttributeClass?.Name is "ServerOnly" or "ServerOnlyAttribute";
+
+    /// <summary>Whether <paramref name="symbol"/> stays on the server: marked itself, or a method that is handed the mark.
+    /// The one answer everything that asks it of a symbol reads, for what a twin holds as for what a call reaches.</summary>
+    public static bool Keeps(ISymbol symbol) => IsMarked(symbol) || symbol is IMethodSymbol method && IsHandedTheMark(method);
+
+    /// <summary>
+    /// Whether <paramref name="method"/> overrides one marked <c>[ServerOnly]</c>, or it or one it overrides implements
+    /// an interface's that is, for the type that declares it or, in source, for one that inherits it, or has a body that
+    /// one that does overrides.
+    /// <para>
+    /// The walk is not a convenience. A call binds to the method of the RECEIVER's type, so <c>node.Accept(…)</c> on a
+    /// <c>Text</c> is <c>Text.Accept</c> and never sees the mark on <c>VisualNode.Accept</c>. One declaration says it, and the
+    /// overrides inherit it. It starts from the original definition: at a call site a generic method is the constructed one
+    /// (<c>Accept&lt;int, int&gt;</c>), which overrides nothing.
+    /// </para>
+    /// </summary>
+    private static bool IsHandedTheMark(IMethodSymbol method)
     {
-        if (method.IsStatic || method.MethodKind is not (MethodKind.Ordinary or MethodKind.ExplicitInterfaceImplementation)) return false;
-        if (ServerActionMark.IsOn(method)) return false;
+        if (method.MethodKind is not (MethodKind.Ordinary or MethodKind.ExplicitInterfaceImplementation or MethodKind.UserDefinedOperator
+                or MethodKind.Conversion or MethodKind.EventAdd or MethodKind.EventRemove)
+            || ServerActionMark.IsOn(method)) return false;
         if (method.ExplicitInterfaceImplementations.Any(IsMarked)) return true;
         for (var at = method.OriginalDefinition; at is not null; at = at.OverriddenMethod?.OriginalDefinition)
-            if (at.ContainingType is { TypeKind: TypeKind.Class or TypeKind.Struct } type
+            if (IsMarked(at) || at.ContainingType is { TypeKind: TypeKind.Class or TypeKind.Struct } type
                 && at.GetDocumentationCommentId() is { } id
                 && Implementations.GetValue(ReadWith(type), ImplementationsIn).Contains(id))
                 return true;

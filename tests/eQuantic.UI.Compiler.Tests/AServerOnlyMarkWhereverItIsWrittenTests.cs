@@ -1,0 +1,214 @@
+using System.Reflection;
+using eQuantic.UI.Compiler.Services;
+using eQuantic.UI.Compiler.Tests.ReferencedProjects;
+using eQuantic.UI.Primitives;
+using FluentAssertions;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Solution = eQuantic.UI.Compiler.Tests.ReferencedProjects.Solution;
+
+namespace eQuantic.UI.Compiler.Tests;
+
+/// <summary>
+/// <c>[ServerOnly]</c> holds wherever C# takes it, or the build refuses it there (#3277). It was honoured on a type and on a
+/// type's own member, and passed over on a local function, on a lambda, on the accessor of an interface's event and on what
+/// overrides a marked method: the code crossed, and nothing was said.
+/// </summary>
+public sealed class AServerOnlyMarkWhereverItIsWrittenTests
+{
+    private const string Head = "using System; using eQuantic.UI.Primitives; using eQuantic.UI.Components; using static eQuantic.UI.Components.UI; "
+        + "using Keep = eQuantic.UI.Primitives.ServerOnlyAttribute;";
+
+    private const string Build = "public override VisualNode Build(ComponentContext context) => Text(\"drawn\", TypeRole.BodyM);";
+
+    /// <summary>What a union asks of .NET 11, which an app on .NET 10 declares.</summary>
+    private const string Unions = "namespace System.Runtime.CompilerServices { public interface IUnion { object? Value { get; } } public sealed class UnionAttribute : Attribute; }";
+
+    /// <summary>What each place is told: nothing, since the code it marks stays, or the refusal.</summary>
+    private const string Stays = "", Refused = "EQ2019", NotCSharps = "C# takes no mark there";
+
+    /// <summary>A place an attribute can be written in, by the node of C#'s syntax that holds it.</summary>
+    /// <param name="Node">The node.</param>
+    /// <param name="Source">It, marked. The code under the mark says "kept".</param>
+    /// <param name="Use">What the page does to be given the code around it.</param>
+    /// <param name="Answer">What the build answers.</param>
+    /// <param name="OfItsMethods">What it answers of a mark on the methods C# writes for it, where that is another.</param>
+    private sealed record Place(Type Node, string Source, string Use, string Answer, string? OfItsMethods = null);
+
+    private static readonly Place[] Places =
+    [
+        new(typeof(ClassDeclarationSyntax), "[ServerOnly] public class In { public string Of() => \"kept\"; } public class Store { public int N => 1; }", "new Store().N", Stays),
+        new(typeof(StructDeclarationSyntax), "[ServerOnly] public struct In { public string Of() => \"kept\"; } public class Store { public int N => 1; }", "new Store().N", Stays),
+        new(typeof(RecordDeclarationSyntax), "[ServerOnly] public record In(int A) { public string Of() => \"kept\"; } public class Store { public int N => 1; }", "new Store().N", Stays),
+        new(typeof(RecordDeclarationSyntax), "[ServerOnly] public record struct In(int A) { public string Of() => \"kept\"; } public class Store { public int N => 1; }", "new Store().N", Stays),
+        new(typeof(UnionDeclarationSyntax), "[ServerOnly] public union In(int, string) { public string Of() => \"kept\"; } public class Store { public int N => 1; }", "new Store().N", Stays),
+        new(typeof(MethodDeclarationSyntax), "public class Store { public int N => 1; [ServerOnly] public string Of() => \"kept\"; }", "new Store().N", Stays),
+        new(typeof(MethodDeclarationSyntax), "public static class Store { extension(int n) { public int N => n; [ServerOnly] public string Of() => \"kept\"; } }", "1.N", Stays),
+        new(typeof(OperatorDeclarationSyntax), "public class Store { public int N => 1; [ServerOnly] public static string operator +(Store a, int b) => \"kept\"; }", "new Store().N", Stays),
+        new(typeof(ConversionOperatorDeclarationSyntax), "public class Store { public int N => 1; [ServerOnly] public static explicit operator string(Store a) => \"kept\"; }", "new Store().N", Stays),
+        new(typeof(DestructorDeclarationSyntax), "public class Store { public int N => 1; [ServerOnly] ~Store() => _ = \"kept\"; }", "new Store().N", Stays),
+        new(typeof(AccessorDeclarationSyntax), "public class Store { public int N => 1; public event Action On { [ServerOnly] add => _ = \"kept\"; [ServerOnly] remove => _ = \"kept\"; } }", "new Store().N", Stays),
+        new(typeof(AccessorDeclarationSyntax), "public class Store { public int N => 1; public string Of { [ServerOnly] get => \"kept\"; } }", "new Store().N", Refused),
+        new(typeof(AccessorDeclarationSyntax), "public class Store { public int N => 1; public string this[int n] { [ServerOnly] get => \"kept\"; } }", "new Store().N", Refused),
+        new(typeof(EventFieldDeclarationSyntax), "public class Store { public int N => 1; [ServerOnly] public event Action? On; public void Go() => On?.Invoke(); }", "new Store().N", NotCSharps, OfItsMethods: Stays),
+        new(typeof(LocalFunctionStatementSyntax), "public class Store { public string N() { [ServerOnly] static string Of() => \"kept\"; return Of(); } }", "new Store().N()", Refused),
+        new(typeof(ParenthesizedLambdaExpressionSyntax), "public class Store { public string N() { var of = [ServerOnly] () => \"kept\"; return of(); } }", "new Store().N()", Refused),
+        new(typeof(SimpleLambdaExpressionSyntax), "public class Store { public string N() { Func<int, string> of = [ServerOnly] n => \"kept\"; return of(1); } }", "new Store().N()", NotCSharps),
+
+        new(typeof(InterfaceDeclarationSyntax), "[ServerOnly] public interface Store { }", "1", NotCSharps),
+        new(typeof(EnumDeclarationSyntax), "[ServerOnly] public enum Store { A }", "1", NotCSharps),
+        new(typeof(EnumMemberDeclarationSyntax), "public enum Store { [ServerOnly] A }", "1", NotCSharps),
+        new(typeof(DelegateDeclarationSyntax), "[ServerOnly] public delegate void Store();", "1", NotCSharps),
+        new(typeof(ConstructorDeclarationSyntax), "public class Store { [ServerOnly] public Store() { } }", "1", NotCSharps),
+        new(typeof(FieldDeclarationSyntax), "public class Store { [ServerOnly] public int N; }", "1", NotCSharps),
+        new(typeof(PropertyDeclarationSyntax), "public class Store { [ServerOnly] public int N => 1; }", "1", NotCSharps),
+        new(typeof(IndexerDeclarationSyntax), "public class Store { [ServerOnly] public int this[int n] => 1; }", "1", NotCSharps),
+        new(typeof(EventDeclarationSyntax), "public class Store { [ServerOnly] public event Action On { add { } remove { } } }", "1", NotCSharps),
+        new(typeof(ParameterSyntax), "public class Store { public int Of([ServerOnly] int n) => n; }", "1", NotCSharps),
+        new(typeof(TypeParameterSyntax), "public class Store<[ServerOnly] T> { }", "1", NotCSharps),
+        new(typeof(ExtensionBlockDeclarationSyntax), "public static class Store { [ServerOnly] extension(int n) { } }", "1", NotCSharps),
+        new(typeof(NamespaceDeclarationSyntax), "[ServerOnly] namespace Model { }", "1", NotCSharps),
+        new(typeof(FileScopedNamespaceDeclarationSyntax), "[ServerOnly] namespace Model;", "1", NotCSharps),
+        new(typeof(CompilationUnitSyntax), "[assembly: ServerOnly]", "1", NotCSharps),
+    ];
+
+    /// <summary>
+    /// The places are C#'s own: every node that holds an attribute list, by reflection, has a row, and each row is compiled with
+    /// the mark on the node itself and on its method (<c>[method: ServerOnly]</c>). One C# takes has an answer here, and one it
+    /// starts to take, or a node a new version brings, fails until it has one.
+    /// </summary>
+    [Fact]
+    public void EveryPlaceCSharpTakesTheMark_KeepsItsCode_OrIsRefused()
+    {
+        typeof(ServerOnlyAttribute).GetCustomAttribute<AttributeUsageAttribute>()!.ValidOn
+            .Should().Be(AttributeTargets.Method | AttributeTargets.Class | AttributeTargets.Struct, "a place the attribute is given is one this test has to ask");
+        Places.Select(place => place.Node).Distinct().Should().BeEquivalentTo(NodesThatHoldAttributes());
+
+        var said = new List<string>();
+        foreach (var (node, source, use, answer, ofItsMethods) in Places)
+        {
+            IsTakenByCSharp(source.Replace("[ServerOnly]", "").Replace("[assembly: ServerOnly]", "")).Should().BeTrue($"what C# refuses of a row is the mark: {source}");
+            foreach (var target in new[] { "[ServerOnly]", "[Keep]", "[method: ServerOnly]" })
+            {
+                var marked = source.Replace("[ServerOnly]", target);
+                var got = IsTakenByCSharp(marked) ? AnswerOf(marked, use) : NotCSharps;
+                var expected = target.StartsWith("[method") ? ofItsMethods ?? (got == NotCSharps ? got : answer) : answer;
+                if (got != expected)
+                    said.Add($"{node.Name} {target}: {(got.Length == 0 ? "stays" : got)}, in {source}");
+            }
+        }
+        string.Join("\n", said).Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// What a method answers hands it the mark, an interface's or a base class's, whichever form C# writes it in and wherever the
+    /// contract was compiled. The body is in no module, and what calls it from the page is told.
+    /// </summary>
+    /// <param name="contract">What marks the method.</param>
+    /// <param name="store">What the app writes to answer it, whose code says "kept".</param>
+    /// <param name="use">How a page calls it, over a <c>s</c>, which is a <c>Store</c>.</param>
+    [Theory]
+    [InlineData("public interface IStore { [ServerOnly] void Of(); }", "public class Store : IStore { public void Of() => _ = \"kept\"; }", "s.Of()")]
+    [InlineData("public interface IStore { [ServerOnly] void Of(); }", "public class Store : IStore { void IStore.Of() => _ = \"kept\"; }", "((IStore)s).Of()")]
+    [InlineData("public interface IStore { [ServerOnly] void Of(); }", "public class Shelf { public void Of() => _ = \"kept\"; } public class Store : Shelf, IStore;", "s.Of()")]
+    [InlineData("public interface IStore { [ServerOnly] void Of(); }", "public interface ITwo : IStore { void IStore.Of() => _ = \"kept\"; } public class Store : ITwo;", "((IStore)s).Of()")]
+    [InlineData("public interface IStore { [ServerOnly] static abstract string Of(); }", "public class Store : IStore { public static string Of() => \"kept\"; }", "Store.Of()")]
+    [InlineData("public interface IStore { [ServerOnly] static abstract string Of(); }", "public class Store : IStore { static string IStore.Of() => \"kept\"; }", null)]
+    [InlineData("public interface IStore<T> where T : IStore<T> { [ServerOnly] static abstract string operator +(T a, int b); }", "public class Store : IStore<Store> { public static string operator +(Store a, int b) => \"kept\"; }", "_ = s + 1")]
+    [InlineData("public interface IStore<T> where T : IStore<T> { [ServerOnly] static abstract explicit operator string(T a); }", "public class Store : IStore<Store> { public static explicit operator string(Store a) => \"kept\"; }", "_ = (string)s")]
+    [InlineData("public interface IStore { [method: ServerOnly] event Action On; }", "public class Store : IStore { public event Action On { add => _ = \"kept\"; remove => _ = \"kept\"; } }", "s.On += () => { }")]
+    [InlineData("public interface IStore { [method: ServerOnly] event Action On; }", "public class Store : IStore { public event Action On { add => _ = \"kept\"; remove => _ = \"kept\"; } }", "((IStore)s).On -= null")]
+    [InlineData("public interface IStore { [method: ServerOnly] event Action On; }", "public record Store : IStore { event Action IStore.On { add => _ = \"kept\"; remove => _ = \"kept\"; } }", "((IStore)s).On += () => { }")]
+    [InlineData("public interface IStore { [method: ServerOnly] event Action On; }", "public class Store : IStore { public event Action? On; public void Go() => On?.Invoke(); }", "s.On += () => { }")]
+    [InlineData("public interface IStore { [method: ServerOnly] event Action On; }", "public interface ITwo : IStore { event Action IStore.On { add => _ = \"kept\"; remove => _ = \"kept\"; } } public class Store : ITwo;", "((IStore)s).On += () => { }")]
+    [InlineData("public interface IStore { event Action On { [ServerOnly] add { } remove { } } }", "public class Store : IStore { public event Action On { add => _ = \"kept\"; remove { } } }", "s.On += () => { }")]
+    [InlineData("public interface IStore { event Action On; }", "public class Store : IStore { [method: ServerOnly] public event Action? On; public void Go() => On?.Invoke(); }", "((IStore)s).On += () => { }")]
+    [InlineData("public abstract class IStore { [ServerOnly] public abstract void Of(); }", "public class Store : IStore { public override void Of() => _ = \"kept\"; }", "s.Of()")]
+    [InlineData("public abstract class IStore { [ServerOnly] protected virtual void Of() { } }", "public class Store : IStore { protected override void Of() => _ = \"kept\"; }", null)]
+    [InlineData("public abstract class IStore { [ServerOnly] public virtual void Of() { } }", "public class Shelf : IStore { public override void Of() { } } public class Store : Shelf { public sealed override void Of() => _ = \"kept\"; }", "s.Of()")]
+    [InlineData("public abstract class IStore { [ServerOnly] public virtual T Of<T>(T n) => n; }", "public class Store : IStore { public override T Of<T>(T n) { _ = \"kept\"; return n; } }", "s.Of(1)")]
+    [InlineData("public abstract class IStore { [method: ServerOnly] public abstract event Action On; }", "public class Store : IStore { public override event Action On { add => _ = \"kept\"; remove => _ = \"kept\"; } }", "s.On += () => { }")]
+    [InlineData("public abstract class IStore { [method: ServerOnly] public abstract event Action? On; }", "public class Store : IStore { public override event Action? On; public void Go() => On?.Invoke(); }", "s.On += () => { }")]
+    public void AMarkAContractHandsOn_KeepsWhatAnswersIt(string contract, string store, string? use)
+    {
+        var said = new List<string>();
+        // A class over one of a compiled package has no module at all (EQ2004).
+        foreach (var where in contract.Contains("class ") ? new[] { "app", "project" } : ["app", "project", "package"])
+        {
+            var one = Over("public object Go() => new Store();");
+            using (one)
+            {
+                var built = one.Build();
+                if (built.Failed || built.Modules.Any(module => built.Module(module)!.Contains("kept")))
+                    said.Add($"of the {where}, {(built.Failed ? built.Errors : "it crosses")}");
+            }
+            if (use is null) continue;
+            using var called = Over($"public void Go(Store s) => {use};");
+            var told = Told(called.Build());
+            if (told.Count != 1 || !told[0].Contains("Home.cs(5,") || !told[0].Contains("EQ2010"))
+                said.Add($"of the {where}, the call is told {(told.Count == 0 ? "nothing" : string.Join(" and ", told))}");
+
+            Solution Over(string members)
+            {
+                var held = ("Model/Contract.cs", $"{Head}\nnamespace Held;\n{contract}");
+                (string, string)[] files = [("Model/Store.cs", $"{Head}\nusing Held;\nnamespace App.Model;\n{store}"),
+                    ("Screens/Home.cs", $"{Head}\nusing App.Model;\nusing Held;\nnamespace App.Screens;\npublic sealed class Home : StatelessComponent {{ {members} {Build} }}")];
+                return where switch
+                {
+                    "app" => new Solution().App("App", files: [held, .. files]),
+                    "project" => new Solution().Library("Pack", files: held).App("App", references: ["Pack"], files: files),
+                    _ => new Solution().Package("Pack", held).WithTheSdk("Pack").App("App", references: ["Pack"], files: files),
+                };
+            }
+        }
+        string.Join("\n", said).Should().BeEmpty();
+    }
+
+    /// <summary>What says itself what it is keeps saying it: an action that answers a marked method is an action, and a method
+    /// that only shares the name of one, or hides it, is handed nothing.</summary>
+    [Theory]
+    [InlineData("public class Store : IStore { public string Of() => \"kept\"; public string Of(int n) => \"crosses\"; }")]
+    [InlineData("public class Shelf : IStore { public string Of() => \"kept\"; } public class Store : Shelf { public new string Of() => \"crosses\"; }")]
+    [InlineData("public class Shelf { public virtual string Of() => \"crosses\"; } public class Store : Shelf { [ServerOnly] public override string Of() => \"kept\"; }")]
+    public void WhatIsHandedNoMark_Crosses(string store)
+    {
+        using var solution = App($"public interface IStore {{ [ServerOnly] string Of(); }} {store}", "public object Go() => new Store();");
+
+        var built = solution.Build();
+
+        built.Failed.Should().BeFalse(built.Errors);
+        string.Join("\n", built.Modules.Select(module => built.Module(module))).Should().Contain("crosses").And.NotContain("kept");
+    }
+
+    private static string AnswerOf(string source, string use)
+    {
+        using var solution = App(source, $"public object Go() => {use};");
+        var built = solution.Build();
+        return built.Failed ? string.Join(" ", Told(built).Select(line => line.Split("error ")[1][..6]).Distinct())
+            : built.Modules.Any(module => built.Module(module)!.Contains("kept")) ? "crosses" : Stays;
+    }
+
+    /// <summary>Whether C# compiles <paramref name="source"/>, and reads every mark in it: one on a target the place does not have
+    /// is a warning there, and marks nothing.</summary>
+    private static bool IsTakenByCSharp(string source) => CSharpCompilation.Create("Places",
+            new[] { $"{Head}\n{source}", Unions }.Select(text => CSharpSyntaxTree.ParseText(text, ParseDefaults.Options)),
+            ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator).Where(path => Path.GetFileName(path).StartsWith("System."))
+                .Append(typeof(ServerOnlyAttribute).Assembly.Location).Append(typeof(eQuantic.UI.Components.UI).Assembly.Location).Distinct().Select(TestReferences.Of),
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable))
+        .GetDiagnostics().All(told => told.Severity != DiagnosticSeverity.Error && told.Id is not ("CS0657" or "CS0658"));
+
+    /// <summary>The nodes of C#'s syntax an attribute list is written on, but the statements, on which C# takes none but a local
+    /// function's, a parameter of a function pointer's type, whose list the parser never fills, and what did not parse.</summary>
+    private static IEnumerable<Type> NodesThatHoldAttributes() => typeof(ClassDeclarationSyntax).Assembly.GetExportedTypes()
+        .Where(type => !type.IsAbstract && typeof(SyntaxNode).IsAssignableFrom(type) && type.GetProperty("AttributeLists") is not null
+            && (!typeof(StatementSyntax).IsAssignableFrom(type) || type == typeof(LocalFunctionStatementSyntax))
+            && type != typeof(GlobalStatementSyntax) && type != typeof(FunctionPointerParameterSyntax) && type != typeof(IncompleteMemberSyntax));
+
+    private static Solution App(string source, string members) => new Solution().App("App", files: [
+        ("Model/Store.cs", $"{Head}\n{source}"),
+        ("Model/Unions.cs", Unions),
+        ("Screens/Home.cs", $"{Head}\nnamespace App.Screens;\npublic sealed class Home : StatelessComponent {{ {members} {Build} }}")]);
+
+    private static List<string> Told(Built built) => built.Errors.Split('\n').Where(line => line.Contains("error EQ")).ToList();
+}

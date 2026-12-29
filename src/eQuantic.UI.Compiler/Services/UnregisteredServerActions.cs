@@ -31,23 +31,15 @@ internal static class UnregisteredServerActions
     public static IEnumerable<CompilationError> Check(TypeDeclarationSyntax type, string sourcePath, SemanticModel? model, SyntaxNode? function = null)
     {
         if (model is null || model.SyntaxTree != type.SyntaxTree || model.GetDeclaredSymbol(type) is not INamedTypeSymbol self) return [];
-        SemanticModel? ModelOf(SyntaxNode code) => code.SyntaxTree == model.SyntaxTree ? model : model.Compilation.ModelOf(code.SyntaxTree);
-        return Held(type, self, function)
-            .SelectMany(code => ModelOf(code) is { } own ? Marks(code, own) : [])
-            .DistinctBy(mark => mark.Written)
+        var marks = from method in CrossingMethods.Of(type, self, model, function)
+                    let written = ServerActionMark.WrittenOn(method)?.ReadApplication()?.GetSyntax() as AttributeSyntax
+                    where written is not null
+                    select (Method: method, Written: written);
+        return marks.DistinctBy(mark => mark.Written)
             .Where(mark => !IsAnswered(mark.Method))
             .Select(mark => Refusal(Message(mark.Method), mark.Written, sourcePath))
             .Concat(Overrides(type, self, model).Select(told => Refusal(told.Message, told.Name, sourcePath)))
             .Concat(function is null && type is not InterfaceDeclarationSyntax ? OfPackages(self, sourcePath) : []);
-    }
-
-    /// <summary>The code the module is written from: the type's own, and what the interfaces it takes declare for it. An
-    /// interface's own module holds its statics alone, which no type that takes it does.</summary>
-    private static IEnumerable<SyntaxNode> Held(TypeDeclarationSyntax type, INamedTypeSymbol self, SyntaxNode? function)
-    {
-        if (function is not null) return [function];
-        if (type is InterfaceDeclarationSyntax) return type.Members.Where(InterfaceStatics.Holds);
-        return TakenMembers.Declared(self).Prepend<SyntaxNode>(type);
     }
 
     /// <summary>The bodies <paramref name="type"/> answers a compiled package's marked method with, where nothing keeps them on the
@@ -65,31 +57,6 @@ internal static class UnregisteredServerActions
                 var code => code,
             }, sourcePath));
 
-    /// <summary>Every method <paramref name="code"/> marks, with the mark as it is written: a member, an extension block's, a
-    /// local function and a lambda. What stays on the server is not read, a <c>[ServerOnly]</c> method and the body of an
-    /// action, since no module holds it.</summary>
-    private static IEnumerable<(IMethodSymbol Method, AttributeSyntax Written)> Marks(SyntaxNode code, SemanticModel model)
-    {
-        var inAComponent = code.AncestorsAndSelf().OfType<TypeDeclarationSyntax>().FirstOrDefault() is { } owner
-            && model.GetDeclaredSymbol(owner) is INamedTypeSymbol type && HasActions(type);
-        bool Stays(SyntaxNode node) => Parser.ComponentParser.StaysOnTheServer(node, inAComponent, model);
-        foreach (var node in code.DescendantNodesAndSelf(within => !Stays(within)
-            && (within == code || within is not BaseTypeDeclarationSyntax or ExtensionBlockDeclarationSyntax)))
-        {
-            var method = node switch
-            {
-                // The mark of a partial method may stand on its other half.
-                BaseMethodDeclarationSyntax member when (member.AttributeLists.Count > 0 || member.Modifiers.Any(SyntaxKind.PartialKeyword)) && !Stays(member) =>
-                    model.GetDeclaredSymbol(member) as IMethodSymbol,
-                LocalFunctionStatementSyntax { AttributeLists.Count: > 0 } local => model.GetDeclaredSymbol(local) as IMethodSymbol,
-                LambdaExpressionSyntax { AttributeLists.Count: > 0 } lambda => model.GetSymbolInfo(lambda).Symbol as IMethodSymbol,
-                _ => null,
-            };
-            if (method is not null && ServerActionMark.WrittenOn(method)?.ReadApplication()?.GetSyntax() is AttributeSyntax written)
-                yield return (method, written);
-        }
-    }
-
     /// <summary>The overrides of a marked method that are no action the browser can call. One that answers another type than its
     /// base's has a slot of its own in .NET, which inherits no mark, so the server registers the base's method for the component
     /// and answers by what that one declares: nothing at all, where it is a <c>Task</c>. One of a <c>file</c> component inherits
@@ -106,7 +73,7 @@ internal static class UnregisteredServerActions
                     (overridden.IsGenericMethod ? overridden.Construct([.. method.TypeParameters]) : overridden).ReturnType).IsIdentity)
                 yield return (MessageOf(method, overridden), written.Identifier);
             else if (IsOfAFile(self) && ServerActionMark.WrittenOn(method) is null)
-                yield return (Message(method, $"overrides the [ServerAction] {Named(overridden)}"), written.Identifier);
+                yield return (Message(method, $"overrides the [ServerAction] {CrossingMethods.Quoted(overridden)}"), written.Identifier);
         }
     }
 
@@ -123,7 +90,7 @@ internal static class UnregisteredServerActions
         .Any(mark => mark.AttributeClass?.ToDisplayString() == "System.Runtime.CompilerServices.SpecialNameAttribute");
 
     /// <summary>Whether a method of <paramref name="type"/> can be an action, whose body is written into no module.</summary>
-    private static bool HasActions(INamedTypeSymbol type) => IsAComponent(type) || IsWrittenAsOne(type);
+    internal static bool HasActions(INamedTypeSymbol type) => IsAComponent(type) || IsWrittenAsOne(type);
 
     /// <summary>Whether a base no compilation here binds hides that <paramref name="type"/> is a component, and the build
     /// writes it as one by the <c>Build</c> it declares, with a stub for its action. Any other crosses with its bodies.</summary>
@@ -163,18 +130,16 @@ internal static class UnregisteredServerActions
         };
     }
 
-    private static string Named(ISymbol member) => $"'{member.ToDisplayString(SymbolDisplayFormat.CSharpShortErrorMessageFormat)}'";
-
     private static string MessageOf(IMethodSymbol method, IMethodSymbol overridden)
     {
         var declared = overridden.ReturnType.ToDisplayString(SymbolDisplayFormat.CSharpShortErrorMessageFormat);
-        return $"{Named(method)} overrides the [ServerAction] {Named(overridden)} and answers "
+        return $"{CrossingMethods.Quoted(method)} overrides the [ServerAction] {CrossingMethods.Quoted(overridden)} and answers "
             + $"'{method.ReturnType.ToDisplayString(SymbolDisplayFormat.CSharpShortErrorMessageFormat)}', where that one answers '{declared}'. .NET keeps the "
-            + $"two apart, so the server would answer the page with what {Named(overridden)} declares. Return '{declared}', or declare the action under another name.";
+            + $"two apart, so the server would answer the page with what {CrossingMethods.Quoted(overridden)} declares. Return '{declared}', or declare the action under another name.";
     }
 
     private static string MessageOfPackage(IMethodSymbol contract, IMethodSymbol written) =>
-        $"{Named(written)} implements {Named(contract)}, which its package marks [ServerAction], and the server registers none for an interface's method, "
+        $"{CrossingMethods.Quoted(written)} implements {CrossingMethods.Quoted(contract)}, which its package marks [ServerAction], and the server registers none for an interface's method, "
         + "so the browser would run this code itself. " + written switch
         {
             // An action is no static method, whatever the type.
@@ -189,13 +154,6 @@ internal static class UnregisteredServerActions
         ISymbol member = method;
         while (member.ContainingSymbol is not INamedTypeSymbol) member = member.ContainingSymbol;
         var type = member.ContainingType is { IsExtension: true, ContainingType: { } holder } ? holder : member.ContainingType;
-        var name = Named((member as IMethodSymbol)?.AssociatedSymbol ?? (member as IFieldSymbol)?.AssociatedSymbol ?? member);
-        var marked = method.MethodKind switch
-        {
-            MethodKind.LocalFunction => $"The local function '{method.Name}' of {name}",
-            MethodKind.AnonymousFunction => $"A lambda of {name}",
-            _ => name,
-        };
         var (why, instead) = method switch
         {
             // Said before what the type is: [ServerOnly] keeps no local function and no lambda on the server.
@@ -212,7 +170,7 @@ internal static class UnregisteredServerActions
             _ when IsSpecialName(method) => ("[SpecialName] leaves this one out", "Take the [SpecialName] off it."),
             _ => ("this one is not public", "Make it public."),
         };
-        return $"{marked} {says}, and the server registers none for it: a Server Action is a public instance "
+        return $"{CrossingMethods.NameOf(method)} {says}, and the server registers none for it: a Server Action is a public instance "
             + $"method of a component, and {why}. {instead}";
     }
 }

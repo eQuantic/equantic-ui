@@ -315,8 +315,11 @@ public class ServerValueProjectionTests
     }
 
     /// <summary>What an action reads runs on the server, and an override of a marked method is one, since the mark is
-    /// inherited (#2817): read as the browser's, the value crossed for a body no browser runs.</summary>
+    /// inherited (#2817), as a <c>[ServerOnly]</c> one is (#3277): read as the browser's, the value crossed for a body no
+    /// browser runs.</summary>
     [Theory]
+    [InlineData("[ServerOnly] public virtual", "public override", false)]
+    [InlineData("[ServerOnly] public virtual", "[ServerAction] public override", false)]
     [InlineData("[ServerAction] public virtual", "public override", false)]
     [InlineData("[ServerAction] public virtual", "[ServerAction] public override", false)]
     [InlineData("public virtual", "[ServerAction] public override", false)]

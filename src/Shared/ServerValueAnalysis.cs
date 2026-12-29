@@ -770,9 +770,7 @@ internal sealed class ServerValueAnalysis
     /// is what eqc leaves out of the twin (<see cref="ServerContract"/>).</summary>
     private static bool RunsOnTheServer(ISymbol? symbol) =>
         symbol is not null
-        && (ServerContract.IsMarked(symbol)
-            || ServerActionMark.IsOn(symbol)
-            || symbol is IMethodSymbol method && ServerContract.IsFulfilledBy(method));
+        && (ServerContract.Keeps(symbol) || ServerActionMark.IsOn(symbol));
 
     /// <summary>Whether a statement runs while its object constructs: in a constructor or an initializer, not in a function it creates.</summary>
     private static bool InConstruction(IOperation operation)

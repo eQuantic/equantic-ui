@@ -141,10 +141,10 @@ internal static class ServerOnlyContracts
     /// <summary>
     /// The methods, operators, conversions and event accessors of a compilation's source that no twin holds,
     /// found by the rule the emitters leave them out by: a project's every member is not bound to learn which
-    /// few they are, since the rule binds only a member that writes an attribute, is a partial method or can
-    /// implement an interface's, a public one or one that names the interface. An
+    /// few they are, since the rule binds only a member that writes an attribute, is partial or can be handed a
+    /// mark (<see cref="Parser.ComponentParser.MayBeHandedAMark"/>). An
     /// event's <c>[ServerOnly]</c> accessor fulfils the interface's accessor and overrides the base's as a
-    /// method does (#1512).
+    /// method does (#1512), and a field-like event has two, which C# writes (#3277).
     /// </summary>
     private static IEnumerable<IMethodSymbol> ServerOnlyMethods(Compilation compilation)
     {
@@ -154,8 +154,17 @@ internal static class ServerOnlyContracts
             foreach (var declaration in tree.GetRoot()
                          .DescendantNodes(node => node is CompilationUnitSyntax or BaseNamespaceDeclarationSyntax or TypeDeclarationSyntax
                              or EventDeclarationSyntax or AccessorListSyntax)
-                         .Where(node => node is BaseMethodDeclarationSyntax or AccessorDeclarationSyntax { Parent.Parent: EventDeclarationSyntax }))
+                         .Where(node => node is BaseMethodDeclarationSyntax or EventFieldDeclarationSyntax or AccessorDeclarationSyntax { Parent.Parent: EventDeclarationSyntax }))
             {
+                if (declaration is EventFieldDeclarationSyntax field)
+                {
+                    if (field.AttributeLists.Count == 0 && !Parser.ComponentParser.MayBeHandedAMark(field)) continue;
+                    foreach (var variable in field.Declaration.Variables)
+                        if (model.GetDeclaredSymbol(variable) is IEventSymbol { AddMethod: { } add, RemoveMethod: { } remove })
+                            foreach (var accessor in new[] { add, remove }.Where(ServerContract.Keeps))
+                                yield return accessor;
+                    continue;
+                }
                 if (!Parser.ComponentParser.StaysOnTheServer(declaration, inAComponent: false, model)) continue;
                 if (model.GetDeclaredSymbol(declaration) is IMethodSymbol method) yield return method;
             }

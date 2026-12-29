@@ -72,45 +72,13 @@ namespace eQuantic.UI.Compiler.CodeGen.Extensions;
 internal static class HostOnlySymbolExtensions
 {
     /// <summary>
-    /// Carries <c>[ServerOnly]</c> itself — a type, a single member, or something it OVERRIDES.
-    /// <para>
-    /// The override walk is not a convenience. A call resolves to the symbol on the RECEIVER's
-    /// type, so `node.Accept(…)` on a `Text` binds to `Text.Accept` and never sees the attribute on
-    /// `VisualNode.Accept` — the fence would have to be repeated on all 39 implementations, and the
-    /// fortieth would forget. One declaration, and the overrides inherit it.
-    /// </para>
+    /// Whether <paramref name="symbol"/> stays on the server: a type marked <c>[ServerOnly]</c>, or a member that is, by its own
+    /// mark or by one it is handed (<see cref="ServerContract.Keeps"/>). A library says it of a property on the property's
+    /// accessors, the only place C# takes the mark; one of source is refused where it is declared (EQ2019).
     /// </summary>
-    internal static bool IsHostOnly(this ISymbol symbol)
-    {
-        for (var current = symbol; current is not null; current = Overridden(current))
-            if (current.GetAttributes().Any(a => a.AttributeClass?.Name == "ServerOnlyAttribute"))
-                return true;
-        // An interface's mark holds for whoever implements it, as an override inherits its base's. A library says it of
-        // a property on the property's accessors, the only place C# takes the mark; one of source is refused where it is
-        // declared (EQ2019).
-        return symbol switch
-        {
-            IMethodSymbol method => ServerContract.IsFulfilledBy(method),
-            IPropertySymbol property => !property.Locations.Any(location => location.IsInSource)
-                && (IsMarked(property.GetMethod) || IsMarked(property.SetMethod)),
-            _ => false,
-        };
-
-        static bool IsMarked(IMethodSymbol? accessor) => accessor is not null && ServerContract.IsMarked(accessor);
-
-        // ORIGINAL DEFINITION first. At a call site a generic method is the CONSTRUCTED symbol
-        // (`Accept<int, int>`), and a constructed method overrides nothing — `OverriddenMethod` is
-        // null there, so the walk stopped at the first step and the fence passed. Measured: with a
-        // `VisualNode` receiver it reported, with a `Text` receiver it did not, and the only
-        // difference is which symbol the call binds to.
-        static ISymbol? Overridden(ISymbol symbol) => symbol.OriginalDefinition switch
-        {
-            IMethodSymbol method => method.OverriddenMethod,
-            IPropertySymbol property => property.OverriddenProperty,
-            IEventSymbol @event => @event.OverriddenEvent,
-            _ => null,
-        };
-    }
+    internal static bool IsHostOnly(this ISymbol symbol) => ServerContract.Keeps(symbol)
+        || symbol is IPropertySymbol property && !property.Locations.Any(location => location.IsInSource)
+            && (property.GetMethod is { } getter && ServerContract.IsMarked(getter) || property.SetMethod is { } setter && ServerContract.IsMarked(setter));
 
     /// <summary>
     /// Reports and returns true when <paramref name="symbol"/> may not be named from client code: it
@@ -276,8 +244,9 @@ internal static class HostOnlySymbolExtensions
 
     /// <summary>
     /// Reports and returns true when a subscription, <c>+=</c> or <c>-=</c>, calls an event's accessor that
-    /// stays on the server (#1445): marked <c>[ServerOnly]</c>, as <see cref="Parser.ComponentParser.StaysOnTheServer"/>
-    /// says for the twins that leave it out. C# calls the accessor for the code without naming it, as it calls
+    /// stays on the server (#1445), as <see cref="Parser.ComponentParser.StaysOnTheServer"/> says for the twins that leave it
+    /// out. It is asked of the accessor's symbol, since a field-like event writes none, <c>[method: ServerOnly]</c> marks both, and
+    /// a compiled package has no source to read (#3277). C# calls the accessor for the code without naming it, as it calls
     /// <c>Dispose</c> in a <c>using</c>, and the subscription would call a method the browser does not have. A
     /// subscription bound to an interface's event, or to one that can be overridden, may reach such an accessor
     /// of a type its receiver can be, as a call through a contract may reach a <c>[ServerOnly]</c> method, and is
@@ -287,8 +256,7 @@ internal static class HostOnlySymbolExtensions
     {
         if (accessor.AssociatedSymbol is not IEventSymbol handled) return false;
         var written = WhereWritten(node, context);
-        if (accessor.OriginalDefinition.ReadDeclarations().Select(reference => reference.GetSyntax())
-                .Any(declaration => Parser.ComponentParser.StaysOnTheServer(declaration, inAComponent: false, context.SemanticModel)))
+        if (ServerContract.Keeps(accessor))
         {
             var verb = accessor.MethodKind == MethodKind.EventAdd ? "add" : "remove";
             return Refuse(written, "EQ2010",
