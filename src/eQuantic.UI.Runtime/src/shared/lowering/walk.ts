@@ -28,6 +28,7 @@ import type { VisualNodeValue } from '../nodes';
 import { collectBuilds, declarerAmong, lowerRecorded, lowerWithin, patchableAt, recordOf, replay, writeByRule, type LoweredRecord } from '../lowered-records';
 import { strategyOf, type LoweringContext } from './registry';
 import { holdsServerData, takeServerData } from './server-data';
+import { inSlot, lowerSlotted, outgrows, standsInSlot, type DrawnInSlot } from './slot';
 
 /**
  * The contained failure as DOM — for the seams that own a whole tree rather than a node inside one:
@@ -292,9 +293,7 @@ function relowerRecord(record: LoweredRecord, frame: ElementFrame): HtmlNode | n
   const inputs = record.inputs as LoweringInputs;
   const node = record.position.configuration as unknown as VisualNodeValue;
   const drawn = { root: record.root, snapshot: record.snapshot, rules: record.rules };
-  const outer = walkAmbients();
-  setWalkAmbients(inputs.ambients);
-  try {
+  return lowerAlone(inputs.ambients, () => {
     const context: LoweringContext = { ...inputs.context, frame };
     // From the component position above the record's, where a lowering from the root stands when it
     // reaches it, so the record's own position is the one found (#1544).
@@ -307,6 +306,15 @@ function relowerRecord(record: LoweredRecord, frame: ElementFrame): HtmlNode | n
       ),
     );
     return replay(drawn, fresh);
+  });
+}
+
+/** Runs `lower` where `ambients` say it stands, for what is lowered alone, and puts the walk back. */
+function lowerAlone<T>(ambients: WalkAmbients, lower: () => T): T {
+  const outer = walkAmbients();
+  setWalkAmbients(ambients);
+  try {
+    return lowerSlotted(lower, ambients.inSlot);
   } finally {
     setWalkAmbients(outer);
   }
@@ -336,39 +344,41 @@ let rootsOfStand: ElementRoots | null = null;
 export interface LoweredAgain {
   readonly node: HtmlNode | null;
   readonly leaves: string;
+  /** A wrapper around it was sized by what it drew before, and what it drew now sizes it another way (`outgrows`, slot.ts). */
+  readonly outgrew: boolean;
 }
 
 /**
  * Lowers `node` again where `stand` was, in `frame`, outside any render: a node that moves a subtree of its own on a
  * frame of the browser's, without a build of the component above it, lowers what it built so, inside its own `record`,
- * and the caller reconciles the result (the C# twin has no such door: the server draws once).
+ * and the caller reconciles the result (the C# twin has no such door: the server draws once). `drawn` is what it drew in
+ * the `Flexible`'s slot it stands in, when it stands in one.
  */
 export function lowerAgain(
   stand: LoweringStand,
   record: LoweredRecord,
+  drawn: DrawnInSlot | null,
   frame: ElementFrame,
   node: VisualNodeValue,
   path: string,
 ): LoweredAgain {
-  const outer = walkAmbients();
   const outerPage = passInvalidator();
   const outerRoots = rootsOfStand;
-  setWalkAmbients(stand.ambients);
   setPassInvalidator(stand.renderPage);
   rootsOfStand = stand.roots;
   try {
     const context: LoweringContext = { ...stand.context, frame };
-    return runLoweringWalk(() =>
-      inPartsWalk(() => {
-        const mark = beginParts();
-        const lowered = lowerWithin(record, () => lowerNode(node, context, stand.horizontalAxis, path));
-        return { node: lowered, leaves: leftOpen(mark) };
-      }),
-    );
+    const lower = (): LoweredAgain => {
+      const mark = beginParts();
+      return lowerWithin(record, () => {
+        const lowered = lowerNode(node, context, stand.horizontalAxis, path);
+        return { node: lowered, leaves: leftOpen(mark), outgrew: outgrows(drawn) };
+      });
+    };
+    return lowerAlone(stand.ambients, () => runLoweringWalk(() => inPartsWalk(lower)));
   } finally {
     rootsOfStand = outerRoots;
     setPassInvalidator(outerPage);
-    setWalkAmbients(outer);
   }
 }
 
@@ -400,7 +410,7 @@ export function lowerNode(
   const position = recorded ? context.frame?.elementAt(node) : null;
   const mark = beginParts();
   const lowered = !position
-    ? decorate(node, lowerNodeKind(node, context, horizontalAxis, path))
+    ? inSlot(node, () => decorate(node, lowerNodeKind(node, context, horizontalAxis, path)))
     : lowerAtPosition(position, inputsOf(context, horizontalAxis, path), () =>
         decorate(node, lowerNodeKind(node, context, horizontalAxis, path)),
       );
@@ -448,6 +458,8 @@ interface WalkAmbients {
   readonly inEnabledControl: boolean;
   readonly inControlNode: boolean;
   readonly enclosingGates: readonly string[];
+  /** Whether it stands in a `Flexible`'s slot (slot.ts). */
+  readonly inSlot: boolean;
 }
 
 /**
@@ -494,7 +506,8 @@ function inputsOf(context: LoweringContext, horizontalAxis: boolean | null, path
 function walkAmbients(): WalkAmbients {
   const { placing, simulatedState, inDisabledControl, inControl, inEnabledControl, inControlNode, enclosingGates } =
     walkState;
-  return { placing, simulatedState, inDisabledControl, inControl, inEnabledControl, inControlNode, enclosingGates };
+  const inSlot = standsInSlot();
+  return { placing, simulatedState, inDisabledControl, inControl, inEnabledControl, inControlNode, enclosingGates, inSlot };
 }
 
 function setWalkAmbients(ambients: WalkAmbients): void {

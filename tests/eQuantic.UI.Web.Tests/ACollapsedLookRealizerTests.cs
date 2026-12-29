@@ -309,4 +309,21 @@ public class ACollapsedLookRealizerTests
             .Which.Should().Be("opacity:0.75");
         Written((box, sink.Css), "background-color").Should().ContainSingle().Which.Should().Contain("color-mix");
     }
+
+    /// <summary>A disabled control shows no state, so a hover pictured inside one takes no member from the collapse.</summary>
+    [Fact]
+    public void AHoverPicturedInADisabledControl_TakesNoMemberFromTheCollapse()
+    {
+        var sink = new StyleSink();
+        var header = WebRealizer.Lower(new Pinned(new Control(new Simulated(SimulatedState.Hovered, new Primitives.Box(new BoxStyle
+        {
+            Width = 80, Height = 32,
+            Collapsed = new StyleDiff { Opacity = 0 },
+            Hover = new StyleDiff { Opacity = 0.75f },
+        })), disabled: true)) { CollapseExtent = 144 }, Theme, TypeScale.None, sink);
+        var box = (HtmlElement)header.Children[0].Children[0];
+
+        Written((box, sink.Css), "opacity").Should().ContainSingle("the collapse's rule")
+            .Which.Should().Be("opacity:calc(1 + -1 * var(--eq-collapse, 0))");
+    }
 }
