@@ -202,7 +202,7 @@ internal static class BrowserServices
                 || context.AppServices.Find(parameter.Type.Name) is { Implementation: not null })
             {
                 var dependency = KeyOf(parameter.Type.Name, parameter.Type,
-                    CapabilityRule.IsRequired(parameter) ? implementation.Name : null, asking);
+                    CapabilityRule.IsOptional(parameter) ? null : implementation.Name, asking);
                 arguments.Add($"{Eq.ResolveService}({dependency})");
             }
             else if (parameter.HasExplicitDefaultValue || parameter.IsParams)

@@ -102,11 +102,12 @@ internal static class HostHandRule
     }
 
     /// <summary>What a member of a value of <paramref name="builtAs"/> holds whenever the value is made. One that may hold
-    /// nothing says nothing of the value, which is whole without it, and neither does one computed from the others.</summary>
+    /// nothing says nothing of the value, which is whole without it, and neither does one computed from the others. Code with
+    /// annotations off does not say its member may hold nothing.</summary>
     private static ITypeSymbol? AlwaysHeld(ISymbol member, INamedTypeSymbol builtAs) => member switch
     {
-        IPropertySymbol { NullableAnnotation: NullableAnnotation.NotAnnotated } property when property.IsStored(builtAs) => property.Type,
-        IFieldSymbol { NullableAnnotation: NullableAnnotation.NotAnnotated } field => field.Type,
+        IPropertySymbol { NullableAnnotation: not NullableAnnotation.Annotated } property when property.IsStored(builtAs) => property.Type,
+        IFieldSymbol { NullableAnnotation: not NullableAnnotation.Annotated } field => field.Type,
         _ => null,
     };
 

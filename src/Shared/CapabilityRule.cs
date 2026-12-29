@@ -73,4 +73,12 @@ internal static class CapabilityRule
     /// </summary>
     public static bool IsRequired(IParameterSymbol parameter) =>
         parameter.NullableAnnotation == NullableAnnotation.NotAnnotated;
+
+    /// <summary>
+    /// Whether the component says it works without this one, <c>IClock? clock</c>. One written with annotations off says neither
+    /// (<see cref="IsRequired"/>): it throws for nothing when the service is missing, and the build still refuses a service the
+    /// app registers in a way no browser can build, which the server would hand out and the page would find null (EQ2116).
+    /// </summary>
+    public static bool IsOptional(IParameterSymbol parameter) =>
+        parameter.NullableAnnotation == NullableAnnotation.Annotated;
 }

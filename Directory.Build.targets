@@ -322,11 +322,12 @@
       A package whose C# reaches the browser (eQuantic.UI.Sheet.Formulas is the first) carries its sources
       under tools/source, and the app's build compiles what its pages reach of them, as it compiles a project
       the app references. What it needs to compile them as the package's own compiler did is the same question
-      the SDK asks a referenced project (EqProjectSources.targets: the Compile items and the
-      DefineConstants), asked here of the project itself and written at tools/source's root as
+      the SDK asks a referenced project (EqProjectSources.targets: the Compile items, the
+      DefineConstants and the Nullable), asked here of the project itself and written at tools/source's root as
       EqSourceLibrary.marker, which each line of is a path from that root:
 
           symbols: NET10_0;NET10_0_OR_GREATER;...
+          nullable: enable
           Parser/Tokenizer.cs
           compiled: obj/Release/net10.0/eQuantic.UI.Sheet.Formulas.GlobalUsings.g.cs
 
@@ -357,6 +358,7 @@
         <ParameterGroup>
             <ProjectDirectory ParameterType="System.String" Required="true" />
             <Symbols ParameterType="System.String" Required="false" />
+            <Nullable ParameterType="System.String" Required="false" />
             <Own ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="false" />
             <CompiledOnly ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="false" />
             <Strings ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="false" />
@@ -376,7 +378,7 @@
                     .Select(each => each.TrimEnd('/', '\\') + Path.DirectorySeparatorChar)
                     .Distinct()
                     .ToArray();
-                var lines = new System.Collections.Generic.List<string> { "symbols: " + (Symbols ?? "") };
+                var lines = new System.Collections.Generic.List<string> { "symbols: " + (Symbols ?? ""), "nullable: " + (Nullable ?? "") };
                 var packed = new System.Collections.Generic.List<Microsoft.Build.Framework.ITaskItem>();
                 var listed = new System.Collections.Generic.HashSet<string>(System.StringComparer.Ordinal);
 
@@ -428,7 +430,7 @@
         <ItemGroup>
             <_EqSourceLibraryStrings Include="@(EmbeddedResource)" Condition="'%(Extension)' == '.resx'" />
         </ItemGroup>
-        <WriteSourceLibraryMarker ProjectDirectory="$(MSBuildProjectDirectory)" Symbols="$(DefineConstants)"
+        <WriteSourceLibraryMarker ProjectDirectory="$(MSBuildProjectDirectory)" Symbols="$(DefineConstants)" Nullable="$(Nullable)"
             Own="@(_EqProjectOwn)" CompiledOnly="@(_EqProjectCompiledOnly)"
             Strings="@(_EqSourceLibraryStrings)" Marker="$(EqSourceLibraryMarker)">
             <Output TaskParameter="Packed" ItemName="_EqSourceLibraryFile" />

@@ -11,8 +11,9 @@
     the ProjectReference protocol hands it, and nothing else of that project runs.
 
     The answer is the lines of the project's section of eqc's sources list: its project file, its
-    DefineConstants (the implicit ones of its target framework among them), and the full path of each C#
-    file it compiles, its generated global usings included.
+    DefineConstants (the implicit ones of its target framework among them), its Nullable (#3321: a text of a
+    project that leaves annotations off may be null, whatever the app's own setting), and the full path of
+    each C# file it compiles, its generated global usings included.
   -->
   <Target Name="EqProjectSources" DependsOnTargets="AddImplicitDefineConstants;GenerateGlobalUsings"
           Returns="@(_EqProjectSourcesLine)">
@@ -29,6 +30,7 @@
       <_EqProjectOwn Include="$(_EqImagesFile)" Condition="'$(_EqImagesFile)' != '' And Exists('$(_EqImagesFile)')" />
       <_EqProjectSourcesLine Include="project" Value="project: $(MSBuildProjectFullPath)" />
       <_EqProjectSourcesLine Include="symbols" Value="symbols: $(DefineConstants)" />
+      <_EqProjectSourcesLine Include="nullable" Value="nullable: $(Nullable)" />
       <_EqProjectSourcesLine Include="@(_EqProjectOwn)">
         <Value>%(_EqProjectOwn.FullPath)</Value>
       </_EqProjectSourcesLine>

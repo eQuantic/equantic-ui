@@ -48,6 +48,8 @@ public class SyntaxReadsTests
             "reads declarations alone (the kinds of members a class declares and its attributes, never a body), which a save that changed bodies alone leaves as they were",
         ["src/eQuantic.UI.Compiler/CodeGen/Extensions/CompilationExtensions.cs:NamedLikeTheRuntime"] =
             "reads declarations alone (the names of the classes and structs of the app and of the runtime), which a save that changed bodies alone leaves as they were",
+        ["src/eQuantic.UI.Compiler/CodeGen/Extensions/CompilationExtensions.cs:Unwarned"] =
+            "reads each project's setting and the #nullable lines of its files, which a save that changed bodies alone leaves as they were, one written inside a body apart",
         ["src/Shared/ServerOnlyCode.cs:_answering"] = OfOneDescription,
         ["src/Shared/ServerOnlyCode.cs:_bodies"] = OfOneDescription,
         ["src/Shared/ServerValueAnalysis.cs:_projections"] = OfOneDescription,

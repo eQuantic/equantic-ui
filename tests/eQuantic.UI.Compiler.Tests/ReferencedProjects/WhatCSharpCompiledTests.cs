@@ -1,10 +1,12 @@
 using FluentAssertions;
+using Microsoft.CodeAnalysis;
 
 namespace eQuantic.UI.Compiler.Tests.ReferencedProjects;
 
 /// <summary>
-/// eqc compiles what the C# compiler compiled: each project's Compile items and the symbols its
-/// <c>DefineConstants</c> defined, the app's and each referenced project's alike (#828, #1003). It walked a
+/// eqc compiles what the C# compiler compiled: each project's Compile items, the symbols its
+/// <c>DefineConstants</c> defined and the nullable context it sets, the app's and each referenced project's
+/// alike (#828, #1003, #3321). It walked a
 /// project's directory and parsed with no symbol: <c>#if DEBUG</c> took the branch neither configuration
 /// builds, a file the project removes became a module, a file it links from outside was never read, and a
 /// Release build after a Debug one read both configurations' generated usings.
@@ -75,6 +77,70 @@ public sealed class WhatCSharpCompiledTests
         built.Failed.Should().BeFalse(built.Errors);
         built.Module("Edition$name").Should().Contain("'pro'", "the library defines PRO, which the app does not")
             .And.NotContain("'free'");
+    }
+
+    /// <summary>Each project is compiled in its own nullable context, C#'s default, off, where its file sets none.</summary>
+    [Theory]
+    [InlineData("", "enable", NullableContextOptions.Disable, NullableContextOptions.Enable)]
+    [InlineData("enable", "", NullableContextOptions.Enable, NullableContextOptions.Disable)]
+    [InlineData("Annotations", "warnings", NullableContextOptions.Annotations, NullableContextOptions.Warnings)]
+    [InlineData("disable", "disable", NullableContextOptions.Disable, NullableContextOptions.Disable)]
+    public void EachProjectsNullable_IsItsOwn(string app, string library, NullableContextOptions apps, NullableContextOptions librarys)
+    {
+        using var solution = App(("Screens/Home.cs", Page("\"a\""))).SetsNullable("App", app).SetsNullable("Common", library);
+        var built = solution.Build();
+
+        built.Failed.Should().BeFalse(built.Errors);
+        built.Compilation.Options.NullableContextOptions.Should().Be(apps);
+        built.CompilationOf("Common").Options.NullableContextOptions.Should().Be(librarys);
+    }
+
+    /// <summary>
+    /// Beside a project that leaves annotations off, a text that may have come from it is asked whether it is there, and one the code
+    /// itself put together is not: the guard is written where a null can reach (#3321).
+    /// </summary>
+    [Theory]
+    [InlineData("disable", "of", true)]
+    [InlineData("enable", "of", false)]
+    [InlineData("disable", "joined", false)]
+    public void AGuard_StandsWhereANullCanReach(string library, string method, bool guarded)
+    {
+        const string texts = """
+            namespace App;
+
+            public static class Texts
+            {
+                public static string Of(string name) => "(" + name + ")";
+
+                public static string Joined()
+                {
+                    var text = "[";
+                    text += "a".Trim();
+                    text += string.Join(",", new[] { 1, 2 });
+                    return text + "]" + $"{text}";
+                }
+            }
+            """;
+        using var solution = App(("Model/Texts.cs", texts), ("Screens/Home.cs", Page("Texts.Of(\"a\") + Texts.Joined()")))
+            .SetsNullable("App", "enable").SetsNullable("Common", library);
+        var built = solution.Build();
+
+        built.Failed.Should().BeFalse(built.Errors);
+        var module = built.Module("Texts$" + method);
+        module.Should().NotBeNull();
+        module!.Contains("?? ''").Should().Be(guarded, module);
+    }
+
+    /// <summary>A host with no MSBuild behind it hands no list, and what it compiles is read with annotations on, as a template's
+    /// project has them.</summary>
+    [Fact]
+    public void WithNoListHanded_AnnotationsAreOn()
+    {
+        using var solution = App(("Screens/Home.cs", Page("\"a\""))).SetsNullable("App", "disable");
+        var built = solution.Build(handSources: false);
+
+        built.Failed.Should().BeFalse(built.Errors);
+        built.Compilation.Options.NullableContextOptions.Should().Be(NullableContextOptions.Enable);
     }
 
     [Fact]

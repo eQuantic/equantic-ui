@@ -57,7 +57,8 @@ public class EverySourceLibraryPacksItsSourcesTests
             var lines = reader.ReadToEnd().Split('\n', StringSplitOptions.RemoveEmptyEntries);
 
             lines[0].Should().StartWith("symbols: ").And.Contain("NET10_0_OR_GREATER");
-            var named = lines.Skip(1).Select(line => line.StartsWith("compiled: ") ? line["compiled: ".Length..] : line).ToList();
+            lines[1].Should().Be("nullable: enable", "every project of the SDK turns annotations on, and an app's build reads them so");
+            var named = lines.Skip(2).Select(line => line.StartsWith("compiled: ") ? line["compiled: ".Length..] : line).ToList();
             named.Should().NotBeEmpty().And.Contain(path => path.EndsWith(".cs", StringComparison.Ordinal));
             foreach (var path in named)
                 zip.GetEntry("tools/source/" + path).Should().NotBeNull($"the package carries '{path}', which the marker names");

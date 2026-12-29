@@ -355,7 +355,7 @@ public class TypeScriptEmitter
         // The key is written by the one writer of it: an app's own service carries the implementation its
         // registration names, so the browser builds the class the server's container hands out (#1335).
         var key = _converter.ServiceKey(service.ServiceKey!, service.ServiceType,
-            service.IsRequiredService ? component.Name : null,
+            service.IsOptionalService ? null : component.Name,
             (SyntaxNode?)service.Node ?? component.ClassSyntax!, mayBePassed);
         yield return JsStatement.Raw($"{(intoTheParameter ? "" : "const ")}{local} = {Eq.ResolveService}({key});");
 
@@ -398,7 +398,7 @@ public class TypeScriptEmitter
         if (component.IsAbstract || parameters is null || !IsPage(component)) return;
         // One nobody registers, on a page that can work without it, is the null its default already is.
         var asked = parameters.Where(p => p.ServiceKey is not null && (!p.IsService || component.IsPrimitive && CrossesWith(component, p))
-            && (p.IsRequiredService || p.IsService || AppServices.All(p.ServiceKey).Count > 0)).ToList();
+            && (!p.IsOptionalService || p.IsService || AppServices.All(p.ServiceKey).Count > 0)).ToList();
         if (asked.Count == 0) return;
 
         // A package's service (`IConfiguration`) is the server's, and no line of the app's could bring it here. A DOM page may

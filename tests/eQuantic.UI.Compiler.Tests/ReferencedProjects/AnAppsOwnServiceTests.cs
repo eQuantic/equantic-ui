@@ -282,10 +282,14 @@ public sealed class AnAppsOwnServiceTests : IClassFixture<AnAppsOwnServiceTests.
         built.Errors.Should().NotContain("SmtpMail");
     }
 
-    [Fact]
-    public void AServiceNobodyRegistered_IsAnErrorAtTheBuild_NamingTheLineToWrite()
+    /// <summary>One of a project that leaves annotations off says nothing of whether it may be null, and the build asks for it as for
+    /// one that says it may not.</summary>
+    [Theory]
+    [InlineData("enable")]
+    [InlineData("")]
+    public void AServiceNobodyRegistered_IsAnErrorAtTheBuild_NamingTheLineToWrite(string nullable)
     {
-        using var solution = Solution(program: "var nothing = 0;\n");
+        using var solution = Solution(program: "var nothing = 0;\n").SetsNullable("App", nullable);
         var built = solution.Build();
 
         built.Failed.Should().BeTrue();

@@ -5,6 +5,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Operations;
+using eQuantic.UI.Compiler.CodeGen.Extensions;
 using eQuantic.UI.Compiler.Services;
 
 namespace eQuantic.UI.Compiler.CodeGen.Strategies;
@@ -20,6 +21,12 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies;
 /// declaration that says a value is never null is believed too, an array's element apart: what an app hands on from one
 /// through a member declared <c>string</c> is not followed.
 /// </para>
+/// <para>
+/// All of that holds where C# warned whoever wrote a null into a text said to hold none. Code of a project that leaves
+/// <c>Nullable</c> off, or turns its warnings off, was warned of nothing, and the nulls it hands on are read as texts by every other
+/// project of the build, through a member, a lambda's inferred type or a pattern alike. There a text is believed only where nothing
+/// can have left it null (<see cref="IsAText"/>, #3321).
+/// </para>
 /// </summary>
 internal static class TextNullness
 {
@@ -29,8 +36,42 @@ internal static class TextNullness
         // The bound tree has no node for either, and answers nothing for the syntax.
         while (read is ParenthesizedExpressionSyntax or PostfixUnaryExpressionSyntax { RawKind: (int)SyntaxKind.SuppressNullableWarningExpression })
             read = read is ParenthesizedExpressionSyntax grouped ? grouped.Expression : ((PostfixUnaryExpressionSyntax)read).Operand;
-        return context.SemanticHelper.GetOperation(read) is { } operation && MayBeNone(operation, [], context);
+        return context.SemanticHelper.GetOperation(read) is { } operation
+            && (MayBeNone(operation, [], context)
+                || (context.ProjectCompilation ?? context.SemanticModel?.Compilation)?.LeavesNullsUnwarned() == true && !IsAText(operation, []));
     }
+
+    /// <summary>
+    /// Whether what <paramref name="read"/> answers is there whoever wrote it: a constant, a text put together, an object made here, what a
+    /// member of .NET's answers, whose annotations are its own, and a variable only ever given those.
+    /// </summary>
+    private static bool IsAText(IOperation read, HashSet<ISymbol> asked) => read switch
+    {
+        { ConstantValue: { HasValue: true, Value: var constant } } => constant is not null,
+        IInterpolatedStringOperation or IObjectCreationOperation or IInstanceReferenceOperation => true,
+        IBinaryOperation { OperatorMethod: null, OperatorKind: BinaryOperatorKind.Add } => true,
+        IConversionOperation { OperatorMethod: null } cast => IsAText(cast.Operand, asked),
+        IConditionalOperation { WhenFalse: { } other } either => IsAText(either.WhenTrue, asked) && IsAText(other, asked),
+        ISwitchExpressionOperation arms => arms.Arms.All(arm => IsAText(arm.Value, asked)),
+        ICoalesceOperation second => IsAText(second.WhenNull, asked),
+        ISimpleAssignmentOperation written => IsAText(written.Value, asked),
+        ICoalesceAssignmentOperation filled => IsAText(filled.Value, asked),
+        IInvocationOperation { TargetMethod.OriginalDefinition: var method } => IsDotNets(method, method.ReturnType),
+        IPropertyReferenceOperation { Property.OriginalDefinition: var property } => IsDotNets(property, property.Type),
+        IFieldReferenceOperation { Field.OriginalDefinition: var field } => IsDotNets(field, field.Type),
+        // One written from itself is what the other writes make of it.
+        ILocalReferenceOperation { Local: var local } => !asked.Add(local)
+            || WritesAround(read).Of.TryGetValue(local, out var written)
+                && written.All(each => each is { TakesNoNull: true, IsAnOut: false } || each.Value is { } value && IsAText(value, asked)),
+        _ => false,
+    };
+
+    /// <summary>Whether <paramref name="member"/> is one of .NET's that says its answer is never null, and that no code of the app's
+    /// overrides. What answers a type parameter answers what the app put there.</summary>
+    private static bool IsDotNets(ISymbol member, ITypeSymbol answer) =>
+        answer is { IsReferenceType: true, NullableAnnotation: NullableAnnotation.NotAnnotated } and not ITypeParameterSymbol
+        && BoundaryShape.IsPlatform(member.ContainingType)
+        && (member is { IsVirtual: false, IsAbstract: false, IsOverride: false } || member.ContainingType is { IsSealed: true } or { IsValueType: true });
 
     private static bool MayBeNone(IOperation read, HashSet<ISymbol> asked, ConversionContext context) => read switch
     {
@@ -129,8 +170,9 @@ internal static class TextNullness
 
     /// <summary>What is written to a variable: a value, an element of an array or a span whatever holds it, or something with
     /// no value of its own to read. The first value a pattern or an <c>out</c> gives (<c>o is Person p</c>, <c>out var p</c>)
-    /// is what flow says of it, and is counted so that a write after it is known to be a second one.</summary>
-    private readonly record struct Write(IOperation? Value, bool IsAnElement = false, bool TakesNoNull = false);
+    /// is what flow says of it, and is counted so that a write after it is known to be a second one. What an <c>out</c> gives is
+    /// what the method says of it, where a pattern has seen that a value is there.</summary>
+    private readonly record struct Write(IOperation? Value, bool IsAnElement = false, bool TakesNoNull = false, bool IsAnOut = false);
 
     /// <summary>A member's variables: what is written to each, and which a nested function shares.</summary>
     private sealed record Written(Dictionary<ISymbol, List<Write>> Of, HashSet<ISymbol> Shared);
@@ -170,7 +212,7 @@ internal static class TextNullness
                     Add(matched, new Write(null, TakesNoNull: true));
                     break;
                 case IArgumentOperation { Value: IDeclarationExpressionOperation { Expression: ILocalReferenceOperation { Local: var made } } }:
-                    Add(made, new Write(null, TakesNoNull: true));
+                    Add(made, new Write(null, TakesNoNull: true, IsAnOut: true));
                     break;
                 // `Clear(ref s)`: a write with no value of its own to read.
                 case IArgumentOperation { Parameter.RefKind: RefKind.Ref or RefKind.Out, Value: var handed } when Variable(handed) is { } lent:

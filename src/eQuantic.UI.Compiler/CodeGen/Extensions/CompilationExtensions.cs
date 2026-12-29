@@ -1,5 +1,7 @@
 using System.Runtime.CompilerServices;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace eQuantic.UI.Compiler.CodeGen.Extensions;
 
@@ -55,6 +57,26 @@ internal static class CompilationExtensions
             Collect(referenced.Assembly.GlobalNamespace, declared, source: true);
         return declared.Overlaps(runtime);
     }
+
+    private static readonly ConditionalWeakTable<Compilation, StrongBox<bool>> Unwarned = new();
+
+    /// <summary>
+    /// Whether code of this compilation, or of a project it references, may hand on a null C# warned nobody of: a project whose
+    /// <c>Nullable</c> is not <c>enable</c>, or a file that turns annotations off itself (<c>#nullable disable</c>). Such a null
+    /// reads as a text that is there wherever it arrives, in a project that has annotations on too (#3321). A file that turns
+    /// the warnings alone off keeps its annotations, as .NET's own generators write theirs, and is none of these.
+    /// </summary>
+    internal static bool LeavesNullsUnwarned(this Compilation compilation) =>
+        Unwarned.GetValue(compilation, static whole => new StrongBox<bool>(
+            whole.ReferencedCompilations().Prepend(whole).Any(LeavesThemUnwarned))).Value;
+
+    private static bool LeavesThemUnwarned(Compilation one) =>
+        one.Options.NullableContextOptions != NullableContextOptions.Enable
+        || one.SyntaxTrees.Any(tree => tree.GetRoot() is { ContainsDirectives: true } root
+            && root.GetFirstDirective(line => line is NullableDirectiveTriviaSyntax
+            {
+                SettingToken.RawKind: (int)SyntaxKind.DisableKeyword, TargetToken.RawKind: not (int)SyntaxKind.WarningsKeyword,
+            }) is not null);
 
     /// <summary>The twin names of the classes and structs under <paramref name="space"/>: those of the
     /// runtime's namespaces, or with <paramref name="source"/> those of every other namespace.</summary>

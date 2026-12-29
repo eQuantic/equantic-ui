@@ -113,8 +113,8 @@ public sealed class AppBuild
 
             _output.WriteLine("🔍 Attempting to load project compilation...");
 
-            // What csc compiled, where the SDK handed it: the Compile items and the symbols of the app and
-            // of each project it references. A list that does not hold stops the build, as the list of
+            // What csc compiled, where the SDK handed it: the Compile items, the symbols and the nullable
+            // context of the app and of each project it references. A list that does not hold stops the build, as the list of
             // projects does: read as no list, the build would walk directories with no symbol defined,
             // which is the very difference this exists to end (#828).
             try
@@ -222,7 +222,7 @@ public sealed class AppBuild
                     if (projects.Count > 0)
                         projectCompilation = ProjectCompilations.Create(assemblyName, allSourceFiles, assemblyPaths,
                             addStandardReferences, projects, Graph(), _options.ReferenceReader,
-                            _appSources?.ParseOptions ?? ParseDefaults.Options, out built);
+                            _appSources, out built);
                 }
                 catch (Exception ex)
                 {
@@ -242,7 +242,7 @@ public sealed class AppBuild
                     assemblyName: assemblyName,
                     addStandardReferences,
                     read: _options.ReferenceReader,
-                    parseOptions: _appSources?.ParseOptions);
+                    project: _appSources);
 
                 if (built is { Count: > 0 })
                     _output.WriteLine($"   Compiling {built.Count} referenced project(s) from source: " +

@@ -236,7 +236,7 @@ public class APackageThatCarriesItsSourcesTests
     public void AMarkerThatNamesAFileThePackageDoesNotCarry_StopsTheBuild()
     {
         using var solution = Of("Vendor", Home("Vendor"), ("Tax.cs", Tax));
-        solution.Write("Vendor", "EqSourceLibrary.marker", "symbols: \nTax.cs\nMissing.cs\n");
+        solution.Write("Vendor", "EqSourceLibrary.marker", "symbols: \nnullable: enable\nTax.cs\nMissing.cs\n");
         var built = solution.Build();
 
         built.Failed.Should().BeTrue();
@@ -249,11 +249,26 @@ public class APackageThatCarriesItsSourcesTests
     public void AMarkerThatNamesAFileOutsideThePackage_StopsTheBuild()
     {
         using var solution = Of("Vendor", Home("Vendor"), ("Tax.cs", Tax));
-        solution.Write("Vendor", "EqSourceLibrary.marker", "symbols: \nTax.cs\n../../../../../../etc/hosts\n");
+        solution.Write("Vendor", "EqSourceLibrary.marker", "symbols: \nnullable: enable\nTax.cs\n../../../../../../etc/hosts\n");
         var built = solution.Build();
 
         built.Failed.Should().BeTrue();
         built.Errors.Should().Contain("error EQ0001").And.Contain("names a file outside its package");
+    }
+
+    /// <summary>A marker that does not say the package's nullable context stops the build (#3321): read as a package that
+    /// leaves annotations off, or as one that turns them on, it would be compiled as its compiler did not.</summary>
+    [Theory]
+    [InlineData("symbols: \nTax.cs\n")]
+    [InlineData("symbols: \nnullable: sometimes\nTax.cs\n")]
+    public void AMarkerWithNoNullableContext_StopsTheBuild(string marker)
+    {
+        using var solution = Of("Vendor", Home("Vendor"), ("Tax.cs", Tax));
+        solution.Write("Vendor", "EqSourceLibrary.marker", marker);
+        var built = solution.Build();
+
+        built.Failed.Should().BeTrue();
+        built.Errors.Should().Contain("error EQ0001").And.Contain("does not say the package's nullable context");
     }
 
     /// <summary>A marker that does not start with the package's symbols is no marker.</summary>

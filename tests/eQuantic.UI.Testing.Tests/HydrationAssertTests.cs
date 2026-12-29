@@ -43,6 +43,20 @@ public class HydrationAssertTests(HydrationSiteFactory site) : IClassFixture<Hyd
         report.Passed.Should().BeTrue(report.ToString());
     }
 
+    /// <summary>A null text of a class library whose project leaves nullable types off, which is C#'s default, shows nothing on both
+    /// sides, beside a site that turns them on: the browser showed "null" (#3321).</summary>
+    [Fact]
+    public async Task ANullTextOfALibraryWithNoNullable_ShowsNothingInTheBrowser()
+    {
+        using (var client = site.CreateClient())
+            (await client.GetStringAsync("/signed")).Should().Contain("Signed by Ana, for AnaAna.").And.Contain("Signed by , for .")
+                .And.Contain("Left by [].");
+
+        var report = await HydrationAssert.PageAsync(site, "/signed");
+
+        report.Passed.Should().BeTrue(report.ToString());
+    }
+
     [Fact]
     public async Task ALabelTheBrowserDrawsBlank_IsNamedWithBothTexts()
     {

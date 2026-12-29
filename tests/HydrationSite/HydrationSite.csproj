@@ -14,6 +14,11 @@
     </PropertyGroup>
 
     <ItemGroup>
+        <!-- A class library with nullable types off, beside a site with them on (#3321). -->
+        <ProjectReference Include="../HydrationSite.Library/HydrationSite.Library.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
         <!-- The face BrandedPage's section ships (#2300): the tests' own, embedded and catalogued as a font
              under an app's Assets folder is, without a second copy of the file. -->
         <EmbeddedResource Include="../Shared/Fonts/TestFace-Regular.ttf" EqFont="true"

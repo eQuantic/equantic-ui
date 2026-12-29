@@ -82,6 +82,10 @@ internal sealed class Solution : IDisposable
         /// <summary>Its <c>DefineConstants</c>, as its project file and its target framework set them.</summary>
         public string Symbols { get; set; } = "";
 
+        /// <summary>Its <c>Nullable</c>, as its project file sets it: on, as every template's is; empty in a project that
+        /// sets none.</summary>
+        public string Nullable { get; set; } = "enable";
+
         /// <summary>Files of its directory its project file removes (<c>&lt;Compile Remove&gt;</c>).</summary>
         public HashSet<string> Removed { get; } = new(StringComparer.Ordinal);
 
@@ -195,6 +199,13 @@ internal sealed class Solution : IDisposable
     public Solution Defines(string project, string symbols)
     {
         _projects.Single(candidate => candidate.Name == project).Symbols = symbols;
+        return this;
+    }
+
+    /// <summary>The <c>Nullable</c> of a project, empty for a project file that sets none, which C# reads as off.</summary>
+    public Solution SetsNullable(string project, string nullable)
+    {
+        _projects.Single(candidate => candidate.Name == project).Nullable = nullable;
         return this;
     }
 
@@ -345,6 +356,7 @@ internal sealed class Solution : IDisposable
                 {
                     (project.IsApp ? "app: " : "project: ") + ProjectFileOf(project.Name),
                     "symbols: " + project.Symbols,
+                    "nullable: " + project.Nullable,
                 }
                 // What the build generated under obj is compiled and is no source of the project's own.
                 .Concat(Compiled(project).Select(file =>
@@ -398,7 +410,8 @@ internal sealed class Solution : IDisposable
         var references = Framework.Value.Select(path => TestReferences.Of(path))
             .Concat(Reached(project).Select(reference => reference.Compilation!.ToMetadataReference()));
         var compilation = CSharpCompilation.Create(project.AssemblyName, trees, references,
-            new CSharpCompilationOptions(kind, nullableContextOptions: NullableContextOptions.Enable));
+            new CSharpCompilationOptions(kind, nullableContextOptions: project.Nullable.Length == 0
+                ? NullableContextOptions.Disable : Enum.Parse<NullableContextOptions>(project.Nullable, ignoreCase: true)));
         if (project.IsBuiltWithTheSdk) compilation = Generated(compilation, generated);
         compilation.GetDiagnostics().Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
             .Select(diagnostic => diagnostic.ToString())
@@ -477,15 +490,15 @@ internal sealed class Solution : IDisposable
     private string ProjectFileOf(string project) => Path.Combine(DirectoryOf(project), project + ".csproj");
 
     /// <summary>
-    /// The marker a package's pack writes (<c>Directory.Build.targets</c>), unless a test wrote one: its symbols, then each file its compiler
-    /// compiled, from the marker's own directory, those its build generated after <c>compiled: </c>. Written from
+    /// The marker a package's pack writes (<c>Directory.Build.targets</c>), unless a test wrote one: its symbols, its
+    /// nullable context, then each file its compiler compiled, from the marker's own directory, those its build generated after <c>compiled: </c>. Written from
     /// what the solution compiles, as the pack writes it from the project's Compile items.
     /// </summary>
     private void WriteMarker(Project package)
     {
         var directory = DirectoryOf(package);
         var obj = Path.Combine(directory, "obj") + Path.DirectorySeparatorChar;
-        File.WriteAllLines(MarkerOf(package.Name), new[] { "symbols: " + package.Symbols }.Concat(Compiled(package).Select(file =>
+        File.WriteAllLines(MarkerOf(package.Name), new[] { "symbols: " + package.Symbols, "nullable: " + package.Nullable }.Concat(Compiled(package).Select(file =>
             (file.StartsWith(obj, StringComparison.Ordinal) ? "compiled: " : "")
             + Path.GetRelativePath(directory, file).Replace('\\', '/'))));
     }
