@@ -43,7 +43,6 @@ src/eQuantic.UI.Components/Avatar.cs  2  not looked at yet
 src/eQuantic.UI.Components/BottomNavigation.cs  2  not looked at yet
 src/eQuantic.UI.Components/Breadcrumb.cs  2  not looked at yet
 src/eQuantic.UI.Components/Card.cs  2  not looked at yet
-src/eQuantic.UI.Components/Chip.cs  2  not looked at yet
 src/eQuantic.UI.Components/CultureSwitcher.cs  3  not looked at yet
 src/eQuantic.UI.Components/DataTable.cs  4  not looked at yet
 src/eQuantic.UI.Components/Dialog.cs  2  not looked at yet
@@ -51,7 +50,6 @@ src/eQuantic.UI.Components/Divider.cs  3  not looked at yet
 src/eQuantic.UI.Components/Drawer.cs  2  not looked at yet
 src/eQuantic.UI.Components/EmptyState.cs  3  not looked at yet
 src/eQuantic.UI.Components/FormInput.cs  2  not looked at yet
-src/eQuantic.UI.Components/IconButton.cs  2  not looked at yet
 src/eQuantic.UI.Components/ListItem.cs  2  not looked at yet
 src/eQuantic.UI.Components/MarkdownBlocks.cs  6  not looked at yet
 src/eQuantic.UI.Components/MarkdownParser.cs  3  not looked at yet

@@ -36,6 +36,7 @@ InputTheme.Controls.Height.Compact.Small  moves nothing  #815: read by SearchFie
 InputTheme.Controls.Height.Compact.XSmall  moves nothing  #815: a field draws no rung under the medium (spec B9), so no field reads it
 InputTheme.Controls.OutlineWidth  moves nothing  #815: no component reads it
 InputTheme.Controls.PaddingX  moves nothing  #815: no component reads it
+InputTheme.Controls.Selected  moves nothing  kept: the selected look of a control that toggles by its ladder, which is the icon button
 SegmentedTheme.Controls.CompactContainer.All.Background  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
 SegmentedTheme.Controls.CompactContainer.All.Border  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
 SegmentedTheme.Controls.CompactContainer.All.Caret  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
@@ -242,6 +243,7 @@ SegmentedTheme.Controls.Container.XSmall.Transition  moves nothing  #814: Segmen
 SegmentedTheme.Controls.Container.XSmall.Width  moves nothing  #814: SegmentedControl and Stepper read a size's label type and corners, and nothing else of its look
 SegmentedTheme.Controls.Gap  moves nothing  #814: no component reads it
 SegmentedTheme.Controls.OutlineWidth  moves nothing  #814: no component reads it
+SegmentedTheme.Controls.Selected  moves nothing  kept: the selected look of a control that toggles by its ladder, which is the icon button
 SearchField  Box.CornerRadius.BottomLeft  999  #815
 SearchField  Box.CornerRadius.BottomRight  999  #815
 SearchField  Box.CornerRadius.TopLeft  999  #815

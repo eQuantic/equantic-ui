@@ -39,6 +39,8 @@ export type BoxAreaValue = 'border' | 'padding' | 'content';
 export type BrushKindValue =
   'solid' | 'linear' | 'radial' | 'grid' | 'drawing' | 'image' | 'layered';
 
+export type ChipKindValue = 'filter' | 'input' | 'tag';
+
 export type CodeActionKindValue =
   'quickFix' | 'extract' | 'inline' | 'rewrite' | 'move' | 'surround' | 'source' | 'other';
 
@@ -158,6 +160,8 @@ export type GradientLineKindValue = 'direction' | 'angle' | 'between';
 export type HitTestBehaviorValue = 'deferToChild' | 'opaque' | 'translucent';
 
 export type HydratedMemberKindValue = 'field' | 'property' | 'capturedParameter' | 'backingField';
+
+export type IconButtonKindValue = 'standard' | 'tonal' | 'filled' | 'outline';
 
 export type IconGlyphStyleValue = 'fill' | 'stroke';
 
@@ -331,6 +335,7 @@ export type {
     BorderLineValue as $BorderLineValue,
     BoxAreaValue as $BoxAreaValue,
     BrushKindValue as $BrushKindValue,
+    ChipKindValue as $ChipKindValue,
     CodeActionKindValue as $CodeActionKindValue,
     CodeActionTriggerValue as $CodeActionTriggerValue,
     CodeCommandValue as $CodeCommandValue,
@@ -367,6 +372,7 @@ export type {
     GradientLineKindValue as $GradientLineKindValue,
     HitTestBehaviorValue as $HitTestBehaviorValue,
     HydratedMemberKindValue as $HydratedMemberKindValue,
+    IconButtonKindValue as $IconButtonKindValue,
     IconGlyphStyleValue as $IconGlyphStyleValue,
     IconsValue as $IconsValue,
     ImageFitValue as $ImageFitValue,
