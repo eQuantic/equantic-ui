@@ -92,6 +92,19 @@ test('a cut-out field’s border is whole but where its label sits', async ({ pa
   expect([...colours]).toHaveLength(1);
 });
 
+test('with scripts off, a field the server draws with a value shows its label raised', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false });
+  const page = await context.newPage();
+  await open(page, '/field-labels');
+  const empty = await cell(page, 'Inside, empty');
+  expect(Math.abs(middle(empty.label) - middle(empty.container))).toBeLessThanOrEqual(1.5);
+  const inside = await cell(page, 'Inside, filled');
+  expect(middle(inside.label)).toBeLessThan(middle(inside.container) - 4);
+  const cut = await cell(page, 'Cut out, filled');
+  expect(Math.abs(middle(cut.label) - cut.container.top)).toBeLessThanOrEqual(2);
+  await context.close();
+});
+
 test('a field says the same wherever its label sits, and axe finds nothing', async ({ page }) => {
   await open(page, '/field-labels');
   await hydration(page);
