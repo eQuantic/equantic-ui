@@ -174,7 +174,7 @@ internal sealed partial class WebLoweringVisitor(
             if (node is not UiComponent) _placing = null;
         }
         var mark = _naming.Begin();
-        var lowered = Decorate(node, node.Accept(this, horizontalAxis));
+        var lowered = InSlot(node, () => Decorate(node, node.Accept(this, horizontalAxis)));
         if (lowered is not null) Settle(node, lowered, mark);
         return lowered;
     }
@@ -450,6 +450,8 @@ internal sealed partial class WebLoweringVisitor(
 
     public HtmlElement? Visit(InView inView, bool? horizontalAxis) => LowerInView(inView, horizontalAxis);
 
+    public HtmlElement? Visit(Measured measured, bool? horizontalAxis) => LowerMeasured(measured);
+
     public HtmlElement? Visit(InFlow inFlow, bool? horizontalAxis) => LowerInFlow(inFlow, horizontalAxis);
 
     /// <summary>
@@ -694,6 +696,8 @@ internal sealed partial class WebLoweringVisitor(
         // A value that moves draws no box of its own and takes the size of what it built, as Photon lays it out:
         // it asks for the fill of the child it appears with.
         AnimatedBuilder animated => Fills(animated.Builder(animated.ArrivalValue)),
+        // As tall as its content whatever holds it, so it fills no height (#2590).
+        Pinned pinned => (Fills(pinned.Child).Width, false),
         // Every wrapper the vocabulary calls layout-transparent, by its one rule rather than a list.
         // A wrapper missing from a list does not fail — it answers (false, false), which reads as
         // "the child does not fill" and is indistinguishable from the truth until a child actually

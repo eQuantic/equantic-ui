@@ -164,7 +164,7 @@ public sealed partial class PhotonHost
                 press.PanBeside = beside with { Waits = true };
         }
         // Read now and not where the finger went down: another one may have moved the view while this one rested on it.
-        return pan with { Active = true, Begun = ++_pansBegun, FromOffset = ScrollOffsetOf(pan.Element) };
+        return pan.CountedFrom(ScrollOffsetOf(pan.Element)) with { Active = true, Begun = ++_pansBegun };
     }
 
     /// <summary>The finger of <paramref name="pan"/> has gone <paramref name="gone"/> along its axis since it was armed, and
@@ -178,9 +178,9 @@ public sealed partial class PhotonHost
         if (elapsed > 0) pan.Velocity = (gone - pan.Gone) / elapsed;
         if (Leads(pan))
         {
-            if (pan.Waits) pan = pan with { Waits = false, FromOffset = ScrollOffsetOf(pan.Element) + pan.Gone };
+            if (pan.Waits) pan = pan.CountedFrom(ScrollOffsetOf(pan.Element) + pan.Gone) with { Waits = false };
             // The content moves OPPOSITE the finger: dragging up reveals what is below.
-            if (_scrolls.ScrollTo(pan.Element, pan.FromOffset - gone, pan.MaxOffset)) NeedsRender = true;
+            if (_scrolls.ScrollTo(pan.Element, pan.From - gone, pan.End)) NeedsRender = true;
         }
         return pan with { Gone = gone, LastTimeMs = _lastTimeMs };
     }
@@ -204,6 +204,6 @@ public sealed partial class PhotonHost
     private void Flick(ScrollPan pan)
     {
         if (pan.Waits || PannedByAnother(pan)) return;
-        if (_scrolls.Fling(pan.Element, -pan.Velocity, pan.MaxOffset)) NeedsRender = true;
+        if (_scrolls.Fling(pan.Element, -pan.Velocity, pan.End)) NeedsRender = true;
     }
 }

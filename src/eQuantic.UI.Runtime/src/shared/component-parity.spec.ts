@@ -90,6 +90,7 @@ import { CustomMultiChildLayout } from './custom-layout-nodes';
 import { Focus, FocusScope } from './focus-nodes';
 import { MultiChildLayoutDelegate } from './layout-delegates';
 import { Listener } from './listener-node';
+import { Measured } from './measured-node';
 import { RawGestureDetector } from './raw-gesture-detector-node';
 import { Sortable, SortableItem } from './sortable-nodes';
 import { TableViewCell } from './table-nodes';
@@ -313,8 +314,7 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
   const toRight = (from: ColorToken, to: ColorToken) =>
     Brush.linear(
       GradientLine.fromGradientDirection('toRight'),
-      GradientStop.fromColorToken(from),
-      GradientStop.fromColorToken(to),
+      [GradientStop.fromColorToken(from), GradientStop.fromColorToken(to)],
     );
   const still = (node: unknown) => ({ node, presses: [] });
   // The C# CollapsedBoxes: a collapsing header over a box that names every member a collapsed look can, over a resting
@@ -403,7 +403,7 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
       new BoxStyle({
         width: 40,
         height: 40,
-        background: Brush.layered(Brush.solid(photonTheme.surface), new GridPattern(16, photonTheme.border)),
+        background: Brush.layered([Brush.solid(photonTheme.surface), new GridPattern(16, photonTheme.border)]),
         elevation: 1,
         shadow: new ShadowSpec(0, 24, 0, photonTheme.focusRing),
         shadows: [new ShadowSpec(2, 4, 0, photonTheme.border), new ShadowSpec(0, 0, 0, photonTheme.border)],
@@ -413,11 +413,11 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
           elevation: 3,
           shadows: [new ShadowSpec(4, 32, 2, photonTheme.focusRing)],
           transform: Transform2D.translate(0, -2),
-          background: Brush.layered(
+          background: Brush.layered([
             Brush.solid(photonTheme.surface),
             new GridPattern(16, photonTheme.border),
             toRight(photonTheme.surfaceSubtle, photonTheme.surface),
-          ),
+          ]),
           backdropBlur: 8,
           opacity: 0.9,
         }),
@@ -452,7 +452,7 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
         height: 200,
         borderWidth: 2,
         borderColor: photonTheme.border,
-        background: Brush.layered(
+        background: Brush.layered([
           withPatch(new GridPattern(24, photonTheme.border, 2), { area: 'border', clipTo: 'padding', attachment: 'window' }),
           withPatch(new DrawingPattern(tileArt, TileLength.fraction(0.25), 40, new ColorToken(Color.fromRgb(0x33, 0x44, 0x55))), {
             horizontalRepeat: 'once',
@@ -474,11 +474,10 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
           Brush.radial(
             new Point(0.5, 0.5),
             RadialExtent.dp(200, 120),
-            GradientStop.fromColorToken(photonTheme.colors('info').base),
-            GradientStop.fromColorToken(new ColorToken(Color.transparent)),
+            [GradientStop.fromColorToken(photonTheme.colors('info').base), GradientStop.fromColorToken(new ColorToken(Color.transparent))],
           ),
           toRight(photonTheme.scrim, new ColorToken(Color.transparent)),
-        ),
+        ]),
       }),
     );
   const boxPatternThemed = () =>
@@ -486,11 +485,11 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
       new BoxStyle({
         width: 320,
         height: 200,
-        background: Brush.layered(
+        background: Brush.layered([
           new DrawingPattern(tileArt, 48),
           new DrawingPattern(tileArt, 48, undefined, photonTheme.textMuted),
           withPatch(new ImagePattern('img/linen.png', 120, undefined), { darkSource: 'img/linen-dark.png' }),
-        ),
+        ]),
       }),
     );
   return {
@@ -749,10 +748,10 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     'pinned-scrolled': still(
       new Pinned(new Box(new BoxStyle({ height: 40 })), 0, {
         scrolledStyle: new StyleDiff({
-          background: Brush.layered(
+          background: Brush.layered([
             Brush.solid(photonTheme.surface),
             toRight(photonTheme.surface, photonTheme.surfaceSubtle),
-          ),
+          ]),
           borderWidth: 1,
           borderColor: photonTheme.border,
           elevation: 2,
@@ -830,6 +829,19 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
           new Image('/light.png', 40, 40, 'cover', 'logo', '/dark.png'),
           () => {},
         ),
+      ),
+    ),
+    // A node that reports its child's size (#2067): a div that passes the child's fill and cap through, under a
+    // control too, its marker the client's alone, and a stack reads through it to a layer that paints nothing.
+    measured: still(
+      column(
+        8,
+        new Measured(
+          new Box(new BoxStyle({ width: SizeValue.fill, maxWidth: SizeValue.from(320), height: 40 })),
+          () => {},
+        ),
+        new Pressable(new Measured(liftCard(), () => {}), () => {}),
+        new Stack().with(liftCard()).with(new Measured(new Box(), () => {})),
       ),
     ),
     // A value that moves (#1559): the child built for the value the node appears at, in a wrapper that draws no
@@ -1643,7 +1655,7 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
       new Theme(
         section(),
         new Theme(
-          { ...photonTheme, textFamily: new FontFamily('Newsreader'), monoFamily: new FontFamily('Victor Mono') } as AppTheme,
+          { ...photonTheme, textFamily: new FontFamily('Newsreader', []), monoFamily: new FontFamily('Victor Mono', []) } as AppTheme,
           new Text('Pricing', 'bodyM', photonTheme.textPrimary),
         ),
       ),
@@ -1651,7 +1663,7 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     'theme-faces-mono-child': still(new Theme(section(), new Text('let x = 1;', 'bodyM', photonTheme.textPrimary, null, null, true))),
     // Bridges drawn in a theme of their own (C# twin: `BridgeCases`, review of #2315).
     'bridge-faces-differ': still(
-      new VisualNodeComponent(facedLines() as never, { ...photonTheme, monoFamily: new FontFamily('Victor Mono') } as AppTheme),
+      new VisualNodeComponent(facedLines() as never, { ...photonTheme, monoFamily: new FontFamily('Victor Mono', []) } as AppTheme),
     ),
     'bridge-faces-equal': still(new VisualNodeComponent(facedLines() as never, { ...photonTheme } as AppTheme)),
     'bridge-themeless-in-a-faced-document': still(
@@ -1660,7 +1672,7 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     'bridge-styled-list': still(
       new VisualNodeComponent(
         new List([new ListItem(VisualNode.fromString('Inbox'))], true, new ListTheme({ itemHeight: 61 })) as never,
-        { ...photonTheme, monoFamily: new FontFamily('Victor Mono') } as AppTheme,
+        { ...photonTheme, monoFamily: new FontFamily('Victor Mono', []) } as AppTheme,
       ),
     ),
     // Sections on different elements (C# twin, #2300).
@@ -1758,12 +1770,12 @@ class InDocument {
 
 /** A document whose text face is its own (C# twin: `FacedDocument`). */
 function facedDocument(): AppTheme {
-  return { ...photonTheme, textFamily: new FontFamily('Atkinson Hyperlegible Next') } as AppTheme;
+  return { ...photonTheme, textFamily: new FontFamily('Atkinson Hyperlegible Next', []) } as AppTheme;
 }
 
 /** The section the face cases place, Photon's theme with its own faces (C# twin: `SubtreeFacesTheme.Section`). */
 function section(): AppTheme {
-  return { ...photonTheme, textFamily: new FontFamily('Fraunces'), monoFamily: new FontFamily('Victor Mono') } as AppTheme;
+  return { ...photonTheme, textFamily: new FontFamily('Fraunces', []), monoFamily: new FontFamily('Victor Mono', []) } as AppTheme;
 }
 
 /** Photon's theme on a grid of `unit` dp (C# twin: `Theme.With(spacing: SpaceScale.OnGrid(unit))`). */
@@ -1914,7 +1926,7 @@ function canonical(node: HtmlNode): unknown {
     // has no room to measure. An animated builder's wrapper is a ninth (#1559): a frame finds the wrapper by it
     // to draw the child again, and the server draws once. A custom layout's box is a tenth (#1556): the commit finds
     // it by the key to run the app's delegate, which the server never runs.
-    if (key === 'data-eq-scroll' || key === 'data-eq-inview' || key === 'data-eq-table' || key === 'data-eq-cell'
+    if (key === 'data-eq-scroll' || key === 'data-eq-inview' || key === 'data-eq-measured' || key === 'data-eq-table' || key === 'data-eq-cell'
       || key === 'data-eq-sheet' || key === 'data-eq-code' || key === 'data-eq-glide'
       || key === 'data-eq-focus-scope' || key === 'data-eq-layout-builder' || key === 'data-eq-animated-builder'
       || key === 'data-eq-custom-layout')
