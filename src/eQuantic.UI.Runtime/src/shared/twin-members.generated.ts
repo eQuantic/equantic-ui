@@ -562,9 +562,9 @@ export type ListThemeMembers = [
 ];
 
 export type ListenerMembers = [
-    Reads<Listener, 'behavior' | 'child' | 'gridSpan' | 'holdsPointer' | 'nodeKind'>,
+    Reads<Listener, 'behavior' | 'child' | 'gridSpan' | 'hearsPanZoom' | 'holdsPointer' | 'nodeKind'>,
     MayRead<Listener, 'alignSelf' | 'bookmark' | 'globalKey' | 'key'>,
-    MayHold<Listener, 'onPointerCancel' | 'onPointerDown' | 'onPointerHover' | 'onPointerMove' | 'onPointerScroll' | 'onPointerUp'>,
+    MayHold<Listener, 'onPointerCancel' | 'onPointerDown' | 'onPointerHover' | 'onPointerMove' | 'onPointerPanZoomEnd' | 'onPointerPanZoomStart' | 'onPointerPanZoomUpdate' | 'onPointerScroll' | 'onPointerUp'>,
 ];
 
 export type LiveRegionMembers = [
@@ -710,7 +710,7 @@ export type PointMembers = [
 ];
 
 export type PointerEventMembers = [
-    Reads<PointerEvent, 'buttons' | 'delta' | 'kind' | 'modifiers' | 'phase' | 'pointer' | 'position' | 'scrollDelta' | 'timeMs'>,
+    Reads<PointerEvent, 'buttons' | 'delta' | 'kind' | 'modifiers' | 'panZoom' | 'phase' | 'pointer' | 'position' | 'scrollDelta' | 'stylus' | 'timeMs'>,
 ];
 
 export type PositionedMembers = [

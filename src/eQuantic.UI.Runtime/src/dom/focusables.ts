@@ -8,6 +8,7 @@
 
 import { adaptiveGateOpen, adaptiveGatesIn, atomizeEntries } from '../shared/style-atomizer';
 import { CONTROLS, reachOf, type Reach } from '../shared/tab-stops';
+import { isFirefox } from './firefox';
 
 /**
  * What MAY take the keyboard, by the HTML standard's focusable areas the SDK writes or an escape hatch can hold: a link,
@@ -206,13 +207,4 @@ function holdsAStop(box: Element, scrollers: Element[], arms: Arms): boolean {
     scrollers.some((scroller) => box.contains(scroller)) ||
     Array.from(box.querySelectorAll(CANDIDATES)).some((inner) => isStop(inner, arms))
   );
-}
-
-/**
- * Whether the page runs in Firefox, told by a member of its window no other engine has. No script can ask a browser
- * where its Tab would stop, so the rule is chosen by the engine: `focus.spec.ts` walks every screen in both, and fails
- * the day either changes its rule or Firefox drops the member.
- */
-function isFirefox(): boolean {
-  return typeof window !== 'undefined' && 'mozInnerScreenX' in window;
 }
