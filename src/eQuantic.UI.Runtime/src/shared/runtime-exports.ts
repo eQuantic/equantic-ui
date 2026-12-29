@@ -248,6 +248,7 @@ export {
   IconSize,
   Touch,
   Motion,
+  MotionRoles,
   Curve,
   Sizing,
   photonTheme,

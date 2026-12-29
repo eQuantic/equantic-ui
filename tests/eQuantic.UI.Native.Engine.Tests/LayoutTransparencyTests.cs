@@ -71,6 +71,7 @@ public class LayoutTransparencyTests
         new DropZone(c, "zone", _ => { }),
         new DragItem(c, "item"),
         new Flexible(c),
+        new Hero("photo", c),
         new Hoverable(c, _ => { }),
         new InFlow(c),
         new InView(c, _ => { }),

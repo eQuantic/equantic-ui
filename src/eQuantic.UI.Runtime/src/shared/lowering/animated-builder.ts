@@ -40,6 +40,7 @@ export function lowerAnimatedBuilder(
   const drawn = drawnInSlot();
   state.drew(wrapper, value, {
     record,
+    apart: context.apart === true,
     lower: (built, frame) => lowerAgain(stand, record, drawn, frame, built, path + '/0'),
     fromAbove: () => stand.roots?.lowerFromAbove(position) ?? false,
     awaitsPage: () => stand.roots?.awaitsRender(position) ?? false,
