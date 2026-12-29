@@ -9,13 +9,15 @@
  */
 
 /**
- * Every surface, in the order a write settles them. A table fits itself to the scroller around it, which has its offset by
+ * Every surface, in the order a write settles them. A measured box is read once the scroll views have their offsets, and
+ * before what is sized from it. A table fits itself to the scroller around it, which has its offset by
  * then, and a custom layout places boxes a table or a canvas inside it was measured in, whose observers draw them again.
  * An editor's room comes last: it is read where all of them left the editor.
  */
 const SURFACES = [
   'camera',
   'frame',
+  'measured',
   'table',
   'canvas',
   'layoutBuilder',

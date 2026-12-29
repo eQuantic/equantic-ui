@@ -186,6 +186,14 @@ public class ControlNodeNativeTests
             .Should().Be(Of(Rest));
     }
 
+    /// <summary>A picture inside a disabled control is masked as one around it is: the control shows no state.</summary>
+    [Theory]
+    [InlineData(SimulatedState.Hovered)]
+    [InlineData(SimulatedState.Focused)]
+    [InlineData(SimulatedState.Pressed)]
+    public void AStatePicturedInADisabledControl_IsNotShown(SimulatedState state) =>
+        At(Frame(Host(new ControlNode(new Simulated(state, Part()), disabled: true))), 0).Should().Be(Of(Rest));
+
     [Fact]
     public void ADisabledPressable_ShowsNoHover()
     {
