@@ -1,0 +1,12 @@
+#nullable enable
+static eQuantic.UI.Components.UI.Measured(eQuantic.UI.Primitives.VisualNode! child, System.Action<eQuantic.UI.Primitives.Size>! onChanged, string? key = null) -> eQuantic.UI.Primitives.Measured!
+*REMOVED*static eQuantic.UI.Components.UI.ScrollView(eQuantic.UI.Primitives.VisualNode! child, eQuantic.UI.Primitives.ScrollAxis axis = eQuantic.UI.Primitives.ScrollAxis.Vertical, eQuantic.UI.Primitives.SizeValue width = default(eQuantic.UI.Primitives.SizeValue), eQuantic.UI.Primitives.SizeValue height = default(eQuantic.UI.Primitives.SizeValue), string? key = null) -> eQuantic.UI.Primitives.ScrollView!
+static eQuantic.UI.Components.UI.ScrollView(eQuantic.UI.Primitives.VisualNode! child, eQuantic.UI.Primitives.ScrollAxis axis = eQuantic.UI.Primitives.ScrollAxis.Vertical, eQuantic.UI.Primitives.SizeValue width = default(eQuantic.UI.Primitives.SizeValue), eQuantic.UI.Primitives.SizeValue height = default(eQuantic.UI.Primitives.SizeValue), float? offsetCorrection = null, string? key = null) -> eQuantic.UI.Primitives.ScrollView!
+eQuantic.UI.Components.SliverContext.At(int index, eQuantic.UI.Components.Sliver! sliver) -> eQuantic.UI.Components.SliverContext!
+eQuantic.UI.Components.SliverContext.Measure(eQuantic.UI.Primitives.VisualNode! child) -> eQuantic.UI.Primitives.VisualNode!
+eQuantic.UI.Components.SliverContext.MeasuredExtent(eQuantic.UI.Components.SliverConstraints! constraints) -> float
+eQuantic.UI.Components.SliverToBoxAdapter
+eQuantic.UI.Components.SliverToBoxAdapter.SliverToBoxAdapter(eQuantic.UI.Primitives.VisualNode! child) -> void
+eQuantic.UI.Components.SliverToBoxAdapter.Child.get -> eQuantic.UI.Primitives.VisualNode!
+override eQuantic.UI.Components.SliverToBoxAdapter.Layout(eQuantic.UI.Components.SliverConstraints! constraints, eQuantic.UI.Components.SliverContext! context) -> eQuantic.UI.Components.SliverGeometry!
+override eQuantic.UI.Components.SliverToBoxAdapter.Build(eQuantic.UI.Components.SliverConstraints! constraints, eQuantic.UI.Components.SliverContext! context) -> eQuantic.UI.Primitives.VisualNode!

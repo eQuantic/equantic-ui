@@ -463,7 +463,12 @@ public sealed partial class PhotonHost
             _focused = null;
             ForgetFocus();
         }
-        if (_textAt is { IsActive: false }) LeaveText();
+        if (_textAt is { IsActive: false })
+        {
+            // Another field may stand in its place, under the same node: it goes on from here (LandOn).
+            _leftCaret = (_caret, _anchor);
+            LeaveText();
+        }
         // The frame's stops go to the focus manager, which tells the nodes whose stop left (#1897).
         AttachFocus();
         // WHAT CHANGED, once per frame. Here rather than in the semantics walk because that walk is
@@ -2986,7 +2991,7 @@ public sealed partial class PhotonHost
                     && (region.Axis == nearest.Axis || !IsUnder(nearest.Element, region.Element))) continue;
                 var space = TransformedAt(scrollRegions, i)?.Inverse;
                 var pan = new ScrollPan(region.Element, region.Axis, region.MaxOffset, 0,
-                    ScrollOffsetOf(region.Element), 0, _lastTimeMs, 0, false, space);
+                    ScrollOffsetOf(region.Element), 0, _lastTimeMs, 0, false, space, ScrollClock.CorrectedOf(region.Element));
                 pan = pan with { Start = AlongPan(pan, x, y) };
                 if (_press.Pan is null)
                 {

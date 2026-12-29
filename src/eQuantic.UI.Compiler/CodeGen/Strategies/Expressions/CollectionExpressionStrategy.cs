@@ -56,8 +56,9 @@ public class CollectionExpressionStrategy : IExpressionIrStrategy
         }
 
         // What the expression is CONVERTED to, not what it looks like: a collection expression takes
-        // its shape from the target, exactly as it does in C#.
-        var target = context.SemanticHelper.GetConvertedType(collection);
+        // its shape from the target, exactly as it does in C#. Under a cast the syntax is told no target,
+        // since the conversion is the cast's, and the operation still is.
+        var target = context.SemanticHelper.GetConvertedType(collection) ?? context.SemanticHelper.GetOperation(collection)?.Type;
         var definition = target?.OriginalDefinition?.ToString() ?? "";
 
         // An element reaches a dictionary, a queue, a stack or a linked list only through an Add of the
@@ -67,7 +68,7 @@ public class CollectionExpressionStrategy : IExpressionIrStrategy
         var runtimeClass = target.IsDictionary() || kind is "queue" or "stack" or "linkedList";
         if (runtimeClass && collection.Elements.Any(element => element is not WithElementSyntax))
             return JsExpr.Opaque(context.Unhandled(collection, "collection expression"));
-        if (target.IsDictionary()) return DictionaryStrategy.Empty(target!, Capacity(collection, context), context);
+        if (target.IsDictionary()) return DictionaryStrategy.Empty(target!, Capacity(collection, context), collection, context);
         if (runtimeClass) return QueueStackStrategy.Empty(kind!, target, Capacity(collection, context), context);
 
         var array = JsExpr.Array(collection.Elements
@@ -77,12 +78,14 @@ public class CollectionExpressionStrategy : IExpressionIrStrategy
 
         if (definition.StartsWith("System.Collections.Generic.SortedSet"))
         {
-            // In its element type's order (ValueOrdering), as a constructed one is.
+            // In its element type's order (ValueOrdering), as a constructed one is, and each element added in turn, as C#
+            // builds it: `new SortedSet<T>(elements)` sorts them first, which keeps another of two equal ones.
             context.UsedHelpers.Add(Eq.Import);
             var sorted = JsExpr.Identifier(Eq.SortedSet + TsNamedType.TypeArguments(target, context));
-            return target is INamedTypeSymbol { TypeArguments: [var element] } && ValueOrdering.Of(element) is { } ordering
-                ? JsExpr.Call(sorted, array, JsExpr.Literal(ordering))
-                : JsExpr.Call(sorted, array);
+            return target is INamedTypeSymbol { TypeArguments: [var element] } && ValueOrdering.OfACollection(element, node, context) is { } ordering
+                ? Including(JsExpr.Call(sorted, JsExpr.Literal("null"), JsExpr.Literal(ordering)))
+                : Including(JsExpr.Call(sorted));
+            JsExpr Including(JsExpr set) => JsExpr.Call(JsExpr.Member(set, "including"), array);
         }
         if (definition.StartsWith("System.Collections.Generic.HashSet")
             || definition.StartsWith("System.Collections.Generic.ISet")

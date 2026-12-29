@@ -57,6 +57,11 @@ public static class UI
     /// contents asks, without wrapping the page in a scroll view to ask it.</summary>
     public static InView InView(VisualNode child, Action<bool> onChanged, string? key = null) => new InView(child, onChanged) { Key = key };
 
+    /// <summary>Tells you the size its child turned out to have, the first one included and each one after. What is built
+    /// from a size shows in the frame after it: a layout that must be right in the same frame is a custom layout's.</summary>
+    public static Measured Measured(VisualNode child, Action<Size> onChanged, string? key = null) =>
+        new Measured(child, onChanged) { Key = key };
+
     /// <summary>Draws an overlay WHERE IT STANDS — the surface without the scrim, the viewport and
     /// the portal that normally carry it. Five components rendered blank on a page without it.</summary>
     public static InFlow InFlow(VisualNode child, string? key = null) => new InFlow(child) { Key = key };
@@ -267,10 +272,11 @@ public static class UI
             ShiftY = shiftY, Key = key,
         };
 
-    /// <summary>A scrolling viewport over bounded content (spec A6).</summary>
+    /// <summary>A scrolling viewport over bounded content (spec A6). <paramref name="offsetCorrection"/> is a running total:
+    /// what the content before the offset has grown by, which the view moves by so what is being read stays put.</summary>
     public static ScrollView ScrollView(VisualNode child, ScrollAxis axis = ScrollAxis.Vertical,
-        SizeValue width = default, SizeValue height = default, string? key = null) =>
-        new ScrollView(child, axis) { Width = width, Height = height, Key = key };
+        SizeValue width = default, SizeValue height = default, float? offsetCorrection = null, string? key = null) =>
+        new ScrollView(child, axis) { Width = width, Height = height, OffsetCorrection = offsetCorrection, Key = key };
 
     /// <summary>
     /// A window onto a grid of rows and columns, its leading rows and columns pinned, scrolling both
@@ -795,16 +801,17 @@ public static class UI
     /// for whatever belongs at the end of the row — a picker's opener, a clear affordance.
     /// <paramref name="titleHidden"/> draws no title, for a form that lays its own, and
     /// <paramref name="semanticLabel"/> names the field then (#1780, #1609). <paramref name="focusNode"/> holds its
-    /// focus (#1900): <c>email.RequestFocus()</c> puts the keyboard in it.</summary>
+    /// focus (#1900): <c>email.RequestFocus()</c> puts the keyboard in it. <paramref name="lines"/> above one is a field
+    /// that many lines tall, where Enter writes a line (#2836).</summary>
     public static TextInput TextInput(string value, Action<string>? onChanged = null, VisualNode? title = null,
         string? placeholder = null, VisualNode? helper = null, VisualNode? error = null,
         VisualNode? leading = null, SizeVariant size = SizeVariant.Large, VisualNode? trailing = null,
         TextEntryKind kind = TextEntryKind.Text, string? prefix = null, string? suffix = null,
         InputTheme? style = null, string? semanticLabel = null, bool disabled = false, bool autofocus = false,
-        bool obscure = false, FocusNode? focusNode = null, ITextInputFormatter? formatter = null,
+        bool obscure = false, FocusNode? focusNode = null, ITextInputFormatter? formatter = null, int lines = 1,
         bool titleHidden = false, string? key = null) =>
         new TextInput(value, onChanged, title, placeholder, helper, error, leading, size, trailing, kind, prefix, suffix,
-            style, semanticLabel, disabled, autofocus, obscure, focusNode, formatter)
+            style, semanticLabel, disabled, autofocus, obscure, focusNode, formatter, lines)
         {
             TitleHidden = titleHidden, Key = key,
         };

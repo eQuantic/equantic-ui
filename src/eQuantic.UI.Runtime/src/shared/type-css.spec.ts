@@ -33,7 +33,7 @@ const forms: [string, TypeStyle, string, string, string][] = [
     "12px",
     "16px",
     "0.2px"],
-  ["Apple's Body by stops", new TypeStyle(17, 22, 'regular', 0, TypeScaling.stops(...appleFactors.map((factor, i) => new TypeStop(factor, appleSizes[i], appleLines[i])))),
+  ["Apple's Body by stops", new TypeStyle(17, 22, 'regular', 0, TypeScaling.stops(appleFactors.map((factor, i) => new TypeStop(factor, appleSizes[i], appleLines[i])))),
     "calc(14px + clamp(0px, calc((var(--eq-rem) - 13.17647px) * 1.0625), 39px))",
     "calc(19px + clamp(0px, calc((var(--eq-rem) - 13.17647px) * 1.0625), 7px) + clamp(0px, calc((var(--eq-rem) - 19.76471px) * 1.59375), 3px) + clamp(0px, calc((var(--eq-rem) - 21.64706px) * 1.0625), 5px) + clamp(0px, calc((var(--eq-rem) - 26.35294px) * 1.275), 6px) + clamp(0px, calc((var(--eq-rem) - 31.05882px) * 1.214286), 16px) + clamp(0px, calc((var(--eq-rem) - 44.23529px) * 1.0625), 6px))",
     "0"],

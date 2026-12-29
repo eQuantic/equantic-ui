@@ -150,6 +150,21 @@ drew (scripts off) and once after the runtime has adopted the page:
 `HydrationAssertTests` in `eQuantic.UI.Testing.Tests` serves the same page in-process and holds its hydration and its two
 scopes, on a pull request's own run.
 
+### `colour-scope.spec.ts`
+
+The colours of a section (#2310, #2311), read on the hydration site's `/colours` page with the same config, in Chromium
+and Firefox, in both modes and at Standard and More. Each case reads what the browser PAINTS, once on the markup the
+server drew (scripts off) and once after the runtime has adopted the page:
+
+1. **What names no colour is the nearest theme's**: a text in the section, in the page's theme nested in it and outside
+   both, a field's text and hint, and the scrollbars.
+2. **A foreground a box states above a section wins**, at rest, and under the pointer when only its hover states one.
+3. **A component of the section drawn again alone keeps the section's ink** after a press.
+4. **A selected glyph is the section's `OnSelection`**, and keeps its own colour where the nearest theme states none.
+5. **A focus ring drawn inside a control is the colour of the section the control stands in** (#2807), and not of one it holds.
+
+`HydrationAssertTests` serves the same page in-process on a pull request's own run, and holds its hydration and its scopes.
+
 ### `held-objects.spec.ts`
 
 What a page keeps beside what its prefetch loads (#2922), read on five pages of the hydration site and run with the same config
@@ -179,7 +194,8 @@ several nodes is a host that generates no box, a sized state is a slot around on
 7. **A disabled control shows no state.**
 8. **A press or a focus in a disabled control inside a field is not the field's.**
 
-Each case that reads a glide stops the transitions half way and reads them there, so no clock decides what it sees.
+Each case that reads a glide makes it last a minute before the change, stops it half way and reads it there, then ends it, so
+neither the clock nor a slow machine decides what the case sees. An element that declares no glide is given none, and the case fails.
 
 ### `customer-search.spec.ts`
 
@@ -365,6 +381,23 @@ window would, and each case waits for the plates the table names to be built:
    second after, the page writes nothing.
 6. **A plate holding a child wider than its column keeps the layout's width, and so does every other**: a child of 300
    put in the first plate moves no column, at each width.
+
+### `sliver-to-box-adapter.spec.ts`
+
+The sample's `/trail-log` page, two lists with a note between them that opens and closes, and a wall of photographs after
+them, in one scroll view (#2067). Nothing states the note's height: the view measures it. It runs in chromium and in
+firefox, and reads `fixtures/sliver-to-box-adapter.json`, written once: Photon reads the same file over the same screen
+(`TheTrailLogTableTests`).
+
+1. **The sightings built and the content's extent are the table's**, with the note closed and open, at each offset.
+2. **A note opened and closed above what is read moves nothing, not for a frame**: every frame is read as the
+   browser is about to paint it, and one sighting stands where it stood in all of them.
+3. **An image that loads above what is read moves nothing**, read the same way.
+4. **A note opened in view stays under the pointer**: the offset does not move.
+5. **What is typed in the note is there after scrolling away and back.**
+6. **Beside a scrollbar that takes space** (chromium), with the note a paragraph that wraps: where the bar comes and goes
+   with the content the page settles and writes nothing in the second after, and past the note, made narrower and wide
+   again five times, the offset comes back to where it was.
 
 ### `sheet-clipboard.spec.ts`
 

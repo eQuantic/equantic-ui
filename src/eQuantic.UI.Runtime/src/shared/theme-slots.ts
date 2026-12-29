@@ -29,7 +29,7 @@ import {
 import { hydrate, type HydratableConstructor, type HydrationSpec } from '../utils/hydrate';
 import { equals } from '../utils/equals';
 import { exception } from '../utils/exceptions';
-import { invalidArgument } from '../utils/guards';
+import { invalidArgument, throwIfNull } from '../utils/guards';
 import { initialize, type Settled } from '../utils/initializer';
 import type { ColorValue, ContentStyleValue, TransitionSpecValue, TypeStyleValue } from './nodes';
 import { ContentStyle } from './content-style';
@@ -429,7 +429,9 @@ export class ThemeBrush {
   static readonly $zero = (): ThemeBrush => new ThemeBrush();
 
   /** C# `ThemeBrush.Of(shape, colors)`: the shape, painted with these colours. */
-  static of(shape: Brush, ...colors: ThemeColor[]): ThemeBrush {
+  static of(shape: Brush, colors: readonly ThemeColor[]): ThemeBrush {
+    throwIfNull(shape, 'shape');
+    throwIfNull(colors, 'colors');
     if (colors.length !== shape.colors.length) {
       throw invalidArgument(`This brush paints with ${shape.colors.length} colour(s), and ${colors.length} were given.`, 'colors');
     }
@@ -1411,7 +1413,7 @@ export function typeScaling(data: ScalingData): TypeScaling {
   if (data === 0) return TypeScaling.platform;
   if (Array.isArray(data[0]))
     return TypeScaling.stops(
-      ...(data as readonly (readonly [number, number, number])[]).map(([scale, size, lineHeight]) => new TypeStop(scale, size, lineHeight)),
+      (data as readonly (readonly [number, number, number])[]).map(([scale, size, lineHeight]) => new TypeStop(scale, size, lineHeight)),
     );
   const [growth, ceiling] = data as readonly [number, number | null];
   return TypeScaling.linear(growth, ceiling);
@@ -1422,11 +1424,11 @@ export function typeScaling(data: ScalingData): TypeScaling {
  * component reads after hydration is the one it read on the server, its files and its equality too.
  */
 export function fontFamily(data: FontFamilyData): FontFamily {
-  if (typeof data === 'string') return new FontFamily(data);
+  if (typeof data === 'string') return new FontFamily(data, []);
   const [name, ...files] = data;
   return new FontFamily(
     name,
-    ...files.map(([assembly, resource, minWeight, maxWeight, italic]) => new FontFile(assembly, resource, minWeight, maxWeight, italic)),
+    files.map(([assembly, resource, minWeight, maxWeight, italic]) => new FontFile(assembly, resource, minWeight, maxWeight, italic)),
   );
 }
 
@@ -1967,14 +1969,15 @@ export class AppThemeExtensions {
       ['sortable', sortable],
     ]);
     const merged = new Map<PropertyKey, unknown>();
-    // The records it is given laid over the theme's, each replacing the one of its class, once (C# OverriddenTheme.Values).
+    // The records it is given laid over the theme's, each replacing the one of its class, once (C# OverriddenTheme.Values,
+    // whose `[.. values]` walks a list class of the app's own as this does).
     let laid: ThemeValues | undefined;
     return new Proxy(theme, {
       get(target, key) {
         // A scale is one grid and no slot to merge: the one given replaces the theme's whole.
         if (key === 'spacing') return spacing ?? (Reflect.get(target, key, target) as SpaceScale | undefined) ?? SpaceScale.default;
         if (key === 'values' && values !== null) {
-          laid ??= (Reflect.get(target, key, target) as ThemeValues).with(...values);
+          laid ??= (Reflect.get(target, key, target) as ThemeValues).with([...values]);
           return laid;
         }
         if (given.has(key)) {
