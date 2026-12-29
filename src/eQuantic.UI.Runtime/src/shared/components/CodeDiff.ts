@@ -291,8 +291,8 @@ export class CodeDiff extends StatefulComponent {
         bar.add(new Text(`+${$eq.text.plain(addedLines, 'int32')}`, 'labelSmall', theme.colors('success').base, 1, null, false, false, null, 0, false, false, null, null, null, { tabular: true }));
         bar.add(new Text(`−${$eq.text.plain(removedLines, 'int32')}`, 'labelSmall', theme.colors('destructive').base, 1, null, false, false, null, 0, false, false, null, null, null, { tabular: true }));
         let none = $eq.collections.count(source.changes) === 0;
-        bar.add(new IconButton(new Icon(IconGlyph.fromIcons('chevronUp')), SdkStrings.previousChange, 'standard', 'medium', null, null, null, none, false, { size: 'small', onPressed: () => this.stepTo(false) }));
-        bar.add(new IconButton(new Icon(IconGlyph.fromIcons('chevronDown')), SdkStrings.nextChange, 'standard', 'medium', null, null, null, none, false, { size: 'small', onPressed: () => this.stepTo(true) }));
+        bar.add(new IconButton(new Icon(IconGlyph.fromIcons('chevronUp')), SdkStrings.previousChange, 'standard', null, null, null, null, none, false, { size: 'small', onPressed: () => this.stepTo(false) }));
+        bar.add(new IconButton(new Icon(IconGlyph.fromIcons('chevronDown')), SdkStrings.nextChange, 'standard', null, null, null, null, none, false, { size: 'small', onPressed: () => this.stepTo(true) }));
         bar.add(new Button(VisualNode.fromString(inline ? SdkStrings.showSideBySide : SdkStrings.showInline), 'ghost', 'small', null, null, null, false, false, false, { onPressed: () => this.setState(() => {
             this._inlineChosen = true;
             this._inlineChoice = !inline;

@@ -426,8 +426,11 @@ function shapeHoverEntries(hover: StyleDiffValue): Record<string, string | undef
   const entries: Record<string, string | undefined> = {};
   const fill = hover.background ? solidColor(hover.background) : undefined;
   if (fill) entries['fill'] = tokenValue(fill);
-  if (hover.borderColor) entries['stroke'] = tokenValue(hover.borderColor);
-  if (hover.borderWidth != null) entries['stroke-width'] = num(hover.borderWidth);
+  // A shape's stroke is one line, so its border is one side for all (VectorShape refuses any other).
+  if (hover.border != null) {
+    entries['stroke'] = tokenValue(hover.border.start.color);
+    entries['stroke-width'] = num(hover.border.start.width);
+  }
   if (hover.opacity != null) entries['opacity'] = num(hover.opacity);
   return entries;
 }

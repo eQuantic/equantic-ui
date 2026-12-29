@@ -57,9 +57,10 @@ public class TextEntryTests
     {
         var (frame, commands) = Render(new TextInput("", title: "Email", placeholder: "you@company.com"));
 
-        // Column(5): [ Column(6): [label, container], caption ] — container = the bordered stroke.
-        var stroke = commands.Single(c => c.Kind == DrawCommandKind.StrokeRRect);
-        stroke.StrokeWidth.Should().Be(1);
+        // Column(5): [ Column(6): [label, container], caption ] — container = the border.
+        var stroke = commands.Single(c => c.Kind == DrawCommandKind.Border);
+        (stroke.Paint.GradientStart, stroke.Paint.GradientEnd).Should().Be((new Point(1, 1), new Point(1, 1)),
+            "1dp on every side");
         stroke.Paint.Color.Should().Be(Theme.BorderStrong.Resolve(ThemeMode.Light, ContrastLevel.Standard));
 
         // Label (Label role) + reserved caption line always present: total height is stable.
@@ -78,7 +79,7 @@ public class TextEntryTests
         errFrame.Root.Bounds.Height.Should().Be(okFrame.Root.Bounds.Height,
             "the helper line is always reserved — error swaps never shift the form (spec B9)");
 
-        var stroke = errCommands.Single(c => c.Kind == DrawCommandKind.StrokeRRect);
+        var stroke = errCommands.Single(c => c.Kind == DrawCommandKind.Border);
         stroke.Paint.Color.Should().Be(Theme.Colors(Variant.Destructive).Base.Resolve(ThemeMode.Light, ContrastLevel.Standard));
     }
 
@@ -96,7 +97,7 @@ public class TextEntryTests
         var (emptyFrame, _) = Render(new SearchField(""));
         var (frame, withQuery) = Render(new SearchField("rio"));
 
-        empty.Should().NotContain(c => c.Kind == DrawCommandKind.StrokeRRect, "no border (E0)");
+        empty.Should().NotContain(c => c.Kind == DrawCommandKind.Border, "no border (E0)");
         emptyFrame.HitRegions.Should().BeEmpty("no clear button while empty");
         frame.HitRegions.Should().HaveCount(1, "the clear button registers its 48dp hit");
 

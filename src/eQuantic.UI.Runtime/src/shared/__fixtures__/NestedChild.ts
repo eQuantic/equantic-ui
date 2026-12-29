@@ -15,7 +15,7 @@ export class NestedChild extends StatefulComponent {
     build(_context: BuildContext) {
         let column = new Column(8);
         column.add(new Text(`${this._label}:${$eq.text.plain(this._count, 'int32')}`, 'caption'));
-        column.add(new Button(VisualNode.fromString('Add'), 'primary', 'medium', () => this.setState(() => this._count = this._count + 1 | 0)));
+        column.add(new Button(VisualNode.fromString('Add'), 'primary', null, () => this.setState(() => this._count = this._count + 1 | 0)));
         return column;
     }
 

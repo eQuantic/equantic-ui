@@ -13,7 +13,7 @@ export class NestedHost extends StatefulComponent {
 
     build(_context: BuildContext) {
         let column = new Column(8);
-        column.add(new Button(VisualNode.fromString('Bump'), 'primary', 'medium', () => this.setState(() => this._generation = this._generation + 1 | 0)));
+        column.add(new Button(VisualNode.fromString('Bump'), 'primary', null, () => this.setState(() => this._generation = this._generation + 1 | 0)));
         column.add(new NestedChild(`g${$eq.text.plain(this._generation, 'int32')}`));
         return column;
     }
