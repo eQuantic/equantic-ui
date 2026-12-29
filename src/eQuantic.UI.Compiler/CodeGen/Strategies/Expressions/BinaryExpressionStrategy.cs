@@ -154,7 +154,8 @@ public class BinaryExpressionStrategy : IExpressionIrStrategy
             var nlt = context.SemanticHelper.GetType(binary.Left);
             var nrt = context.SemanticHelper.GetType(binary.Right);
             var lifted = bound is not null
-                ? bound.IsLifted && bound.OperatorMethod is null
+                // A Guid is its text, whose relation is JavaScript's own over two of them, and false over none.
+                ? bound.IsLifted && (bound.OperatorMethod is null || bound.OperatorMethod.ContainingType.IsNamed("System.Guid"))
                 : nlt.IsNullablePrimitiveNumeric() || nrt.IsNullablePrimitiveNumeric();
             if (lifted)
             {
@@ -486,13 +487,14 @@ public class BinaryExpressionStrategy : IExpressionIrStrategy
             return op switch { "+" => $"{left}.add({right}, 't')", "-" => $"{left}.subtract({right}, 't')", _ => null };
         }
 
-        // DateOnly/TimeOnly: comparisons + equality (no operator arithmetic modelled here).
+        // DateOnly/TimeOnly: comparisons and equality, and the time from one time of day to another, across midnight where it has to.
         bool lDo = lt.IsNamed("System.DateOnly"), rDo = rt.IsNamed("System.DateOnly");
         bool lTo = lt.IsNamed("System.TimeOnly"), rTo = rt.IsNamed("System.TimeOnly");
         if ((lDo && rDo) || (lTo && rTo))
         {
             return op switch
             {
+                "-" when lTo => $"{left}.diff({right})",
                 "==" => $"{left}.equals({right})",
                 "!=" => $"!{left}.equals({right})",
                 "<" => $"({left}.compareTo({right}) < 0)",
