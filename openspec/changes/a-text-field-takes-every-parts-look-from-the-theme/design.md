@@ -267,34 +267,48 @@ a state's border takes no room (#712). `docs/design/tokens.json` gains the recip
 
 | Part | Rest | Hover | Focus | Error (rest, hover, focus) | Disabled |
 |---|---|---|---|---|---|
-| Container | `SurfaceContainerHighest`, `CornerExtraSmallTop` (4, 4, 0, 0), minimum 56 by 280, padding 16 by 8 (16 with no label) (Compose) | | | | `OnSurface` at 0.04 |
+| Container | `SurfaceContainerHighest`, `CornerExtraSmallTop` (4, 4, 0, 0), minimum 56 by 280, padding 16 by 8 with a label and 16 without (`TextFieldDefaults`) | | | | `OnSurface` at 0.04 |
 | Indicator | 1dp `OnSurfaceVariant` | 1dp `OnSurface` | 2dp `Primary` | `Error`, `OnErrorContainer`, `Error` | 1dp `OnSurface` at 0.38 |
 | Label | `BodyLarge`, `OnSurfaceVariant`; raised `BodySmall` (Material Web's `label-text-populated-size`, Compose's `lerp`) | `OnSurfaceVariant` | `Primary` | `Error`, `OnErrorContainer`, `Error` | `OnSurface` at 0.38 |
 | Input | `BodyLarge`, `OnSurface`, caret `Primary` | `OnSurface` | `OnSurface` | `OnSurface`; caret `Error` | `OnSurface` at 0.38 |
-| Placeholder, Prefix, Suffix | `BodyLarge`, `OnSurfaceVariant`; 2dp between an affix and the text | | | | |
-| Leading | 24dp, `OnSurfaceVariant` | same | same | `OnSurfaceVariant` in all three | `OnSurface` at 0.38 |
-| Trailing | 24dp, `OnSurfaceVariant` | same | same | `Error`, `OnErrorContainer`, `Error` | `OnSurface` at 0.38 |
-| Supporting | `BodySmall`, `OnSurfaceVariant`, 4dp under the container, 16dp from each side | same | same | `Error` in all three | `OnSurface` at 0.38 |
+| Placeholder | `BodyLarge`, `OnSurfaceVariant` | same | same | same | `OnSurface` at 0.38 (`TextFieldDefaults`) |
+| Prefix, Suffix | `BodyLarge`, `OnSurfaceVariant`; 2dp between an affix and the text | same | same | same | `OnSurfaceVariant` at 0.38 (`TextFieldDefaults`) |
+| Leading | 24dp, `OnSurfaceVariant`, 16dp before the text | same | same | `OnSurfaceVariant` in all three | `OnSurface` at 0.38 |
+| Trailing | 24dp, `OnSurfaceVariant`, 16dp after the text | same | same | `Error`, `OnErrorContainer`, `Error` | `OnSurface` at 0.38 |
+| Supporting and counter | `BodySmall`, `OnSurfaceVariant`, 4dp under the container, 16dp from each side | same | same | `Error` in all three | `OnSurface` at 0.38 |
 
-`MaterialFields.Outlined`, from `OutlinedTextFieldTokens.kt`: no fill, `CornerExtraSmall` (4), an outline of 1dp
-`Outline` drawn over the box (`Overlay`), `OnSurface` hovered, `Primary` focused, `Error`, `OnErrorContainer` and
-`Error` in error, `OnSurface` at 0.12 disabled; the label hovered `OnSurface`; `LabelPlacement = Cutout`,
-`CutoutPadding = 4`; padding 16 on every side; the rest as the filled field.
+`MaterialFields.Outlined`, from `OutlinedTextFieldTokens.kt`, a style an instance takes over the filled field: no fill,
+no indicator, `CornerExtraSmall` (4), an outline of 1dp `Outline` drawn over the box (`Overlay`), `OnSurface` hovered,
+3dp `Primary` focused, `Error`, `OnErrorContainer` and 3dp `Error` in error, `OnSurface` at 0.12 disabled; the label
+hovered `OnSurface`, and `OnErrorContainer` hovered in error; `LabelPlacement = Cutout`, `CutoutPadding = 4`; padding 16
+on every side; the rest as the filled field.
 
-Motion, from `TextFieldImpl.kt` and `StandardMotionTokens.kt`: the label's travel and type on `FastSpatial` (0.9,
-1400), every colour, the prefix and the suffix on `FastEffects` (1.0, 3800), the placeholder in on `SlowEffects`
-(1.0, 800) and out on `FastEffects`.
+No author states a look for a read-only field, so the theme states none and a read-only field is drawn as one at rest.
+
+Motion. Compose moves the field on springs (`FastSpatial` for the label, `FastEffects` and `SlowEffects` for colour and
+alpha), which the vocabulary cannot state (#2465, #341), so the fields take Material Web's curves and times
+(`field/internal/field.ts` and `_content.scss`): the label's travel, type and colour, and the colour of the container,
+the line, the icons and the supporting line, over 150ms on `EASING.STANDARD` (0.2, 0, 0, 1), which `easing-emphasized`
+is too; the placeholder and the affixes fade in over 83ms after 67ms, and out over 83ms at once.
 
 Material's search field is its search bar (`SearchBarTokens.kt`): 56dp, `CornerFull`, `SurfaceContainerHigh`, the
 input and the supporting text in `BodyLarge`, `OnSurface` and `OnSurfaceVariant`, a 24dp leading icon in `OnSurface`
-and trailing in `OnSurfaceVariant`, 16dp at each end.
+and trailing in `OnSurfaceVariant`, 16dp at each end, and `ContainerElevation` `Level3`, which Compose's
+`SearchBarDefaults` draws at `Level0` (Open 2: the token file is the specification).
+
+A picker's field is the text field its menu anchors to (`ExposedDropdownMenu.kt`): the SDK's picker states its own
+type, padding, outline and disabled fade, so Material's picker states each of them back to the filled field's.
 
 **Cura**, the brand's measure, a theme and nothing else:
 
 ```csharp
 Input = new InputTheme { Rest = new FieldParts {
     Container = new PartStyle { Background = white },
-    Label = new PartStyle { Type = new TypeStyle(16f, 22f, FontWeight.Bold), Foreground = ColorRole.TextPrimary } } }
+    Label = new PartStyle
+    {
+        Type = new TypeStyle(16f, 22f, FontWeight.Bold, 0f, TypeScaling.Linear(1f, 2f)),
+        Foreground = ColorRole.TextPrimary,
+    } } }
 ```
 
 ### D9. What a screen reader hears
@@ -398,7 +412,12 @@ Read on the base this slice is written on, with #2570, #2728, #3010 and #3011 in
   (`TextFieldMeasurePolicy`, `topPaddingValue + minimizedLabelHalfHeight`), as D3 writes. [`TextFieldImpl.kt`](https://github.com/androidx/androidx/blob/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/internal/TextFieldImpl.kt),
   `androidx-main`, read on 2026-12-27.
 - **The label rests under the entry** in the field's stack, so a press on the label's upper part above the entry's box
-  does not focus it. Material's group decides whether the container takes the press.
+  does not focus it. **A press on a part of the control that nothing inside takes is its one entry's**, on both targets
+  and under every theme: Compose's decoration box widens the field's hit area to the whole decoration
+  (`TextFieldDecorator`), and Material Web's field delegates the focus of its container to the input. A `Control` that
+  holds two entries gives it to neither, a control nested in it answers for its own, and a press on a button or a link
+  stays theirs. Photon takes it before the press is read as one on empty space; the browser on the control's `mousedown`,
+  putting the caret at the side of the text the press is on.
 - **The upload area keeps the fields' corners.** `Upload` states its surface alone: a shape named there drops the
   radius the slot's container states (`PartStyle`'s merge), which moved the area from Md to Large on Photon and from 4
   to 16 under Material.
@@ -441,10 +460,23 @@ Each answered with the recommendation written beside it (2026-12-26).
   value equal to the one beneath cannot be told apart from a carried one and is read as unsaid: that layer's ladder is
   drawn. A search field's clear button is built from the trailing part as `Field` lays it, so its glyph and its height
   follow the same order as every other part.
-- **A gap: `PartStyle` states no minimum width**, so Material's 280dp (`TextFieldDefaults.MinWidth`) cannot be said; a
-  width can. The Material group needs `PartStyle.MinWidth`, or a minimum in `InputTheme`.
+- **`PartStyle.MinWidth`** says Material's 280dp (`TextFieldDefaults.MinWidth`), in the part and not in `InputTheme`,
+  because the button's and the chip's looks state a minimum too. It is `BoxStyle.MinWidth`, which holds whatever the
+  parent offers, where Compose's `defaultMinSize` yields to a narrower one: two Material fields side by side on a phone
+  overflow, and a `DateTimePicker`'s halves state none for that reason.
+- **A panel takes the field's top corners**, so a filled field's squared bottom does not reach the menu under it.
+- **A field with no label on one line keeps its own height**: `UnlabelledPadding` gives it its sides, and the container's
+  padding holds its height, so a trailing button does not grow a 56dp field; over several lines it is taken whole.
 
-## Sources, each read on 2026-12-26
+## Gaps found by Material's group
+
+| # | The gap | Evidence | What Material draws here |
+|---|---|---|---|
+| G8 | A motion is a curve and a time, never a spring | Compose moves the field on springs (`StandardMotionTokens.kt`) | Material Web's curves and times (#2465, #341) |
+| G9 | A part cannot say an inset from the container's edge smaller than the text's | Material Web's `with-leading-icon-leading-space` 12px; Compose centres a 24dp icon in a 48dp box | the icon 16 from the edge |
+| G10 | A minimum width holds whatever the parent offers | Compose's `defaultMinSize` yields to a narrower parent | 280 held |
+
+## Sources, each read on 2026-12-26, and Material's token files again on 2026-12-29
 
 - Compose Material 3 at `androidx-main`, tokens version 41.1.19, under
   <https://raw.githubusercontent.com/androidx/androidx/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/>:
@@ -457,7 +489,7 @@ Each answered with the recommendation written beside it (2026-12-26).
 - Material Web at `main`, under <https://raw.githubusercontent.com/material-components/material-web/main/>:
   `tokens/_md-comp-filled-text-field.scss`, `tokens/_md-comp-outlined-text-field.scss`,
   `tokens/versions/v0_192/_md-comp-filled-text-field.scss`, `tokens/versions/v0_192/_md-comp-outlined-text-field.scss`,
-  `field/internal/_outlined-field.scss`, `field/internal/field.ts`
+  `field/internal/_outlined-field.scss`, `field/internal/field.ts`, `field/internal/_content.scss`
 - Fluent UI React v9: <https://raw.githubusercontent.com/microsoft/fluentui/master/packages/react-components/react-input/library/src/components/Input/useInputStyles.styles.ts>,
   <https://raw.githubusercontent.com/microsoft/fluentui/master/packages/react-components/react-field/library/src/components/Field/useFieldStyles.styles.ts>
 - Carbon: <https://raw.githubusercontent.com/carbon-design-system/carbon/main/packages/styles/scss/components/text-input/_text-input.scss>

@@ -147,7 +147,8 @@ public sealed class Select : StatefulComponent
         var container = slot.Rest?.Container ?? new PartStyle();
         var paddingX = container.Padding?.Start ?? Space.S3;
         var gap = slot.Gap ?? Space.S2;
-        var corners = ControlMetrics.Corners(context, container, SizeVariant.Medium);
+        // The panel takes the field's top corners: a filled field squares its bottom for the line under it.
+        var corners = new CornerRadii(ControlMetrics.Corners(context, container, SizeVariant.Medium).TopLeft);
         var borderWidth = container.Border?.Top.Width ?? 1;
         var rowHeight = slot.PanelRowHeight ?? height;
         var choices = _choices;

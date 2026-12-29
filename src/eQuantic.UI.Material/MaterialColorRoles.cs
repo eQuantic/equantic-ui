@@ -49,6 +49,9 @@ public sealed record MaterialColorRoles
     /// filled with.</summary>
     public required ColorToken SurfaceContainer { get; init; }
 
+    /// <summary>surface-container-high: a container a step below the highest, the search bar's fill.</summary>
+    public required ColorToken SurfaceContainerHigh { get; init; }
+
     /// <summary>surface-container-highest: the highest container, a filled card's fill.</summary>
     public required ColorToken SurfaceContainerHighest { get; init; }
 

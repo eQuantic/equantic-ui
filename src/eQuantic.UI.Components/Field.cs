@@ -159,8 +159,11 @@ public sealed class Field : StatelessComponent
 
         var container = parts.Container ?? new PartStyle();
         var padding = container.Padding ?? EdgeInsets.Zero;
-        if (!moves && placement != LabelPlacement.Above && slot.UnlabelledPadding is { } unlabelled) padding = unlabelled;
         if (Multiline && slot.MultilinePadding is { } several) padding = several;
+        // With no label that travels, a field takes the padding an unlabelled one states: the whole of it over several
+        // lines, and its sides alone on one line, whose height already centres what the container's own padding holds.
+        if (!moves && placement != LabelPlacement.Above && slot.UnlabelledPadding is { } unlabelled)
+            padding = Multiline ? unlabelled : new EdgeInsets(unlabelled.Start, padding.Top, unlabelled.End, padding.Bottom);
         var gap = GapOf(size, layers) ?? 10;
         // The container's own width and height over the field's, as a button takes its container's. Under a floor only a
         // fixed height can be one.
@@ -346,7 +349,7 @@ public sealed class Field : StatelessComponent
         var cutout = placement == LabelPlacement.Cutout;
         // Cut out, a label is raised to the start of the container, past what leads the row.
         var past = cutout && Leading is not null
-            ? (parts.Leading?.IconSize ?? IconSize.Dense) + (slot.Gap ?? 10)
+            ? (parts.Leading?.IconSize ?? IconSize.Dense) + (parts.Leading?.Padding?.Horizontal ?? 0) + (slot.Gap ?? 10)
             : 0;
         // A translation's x is physical on both targets, so it takes the reading direction here.
         var back = context.TextDirection == TextDirection.RightToLeft ? -past : past;
@@ -406,7 +409,8 @@ public sealed class Field : StatelessComponent
         if (parts.Indicator is { } indicator && !indicator.StatesNothing())
         {
             var line = Look(theme, indicator) with { Width = SizeValue.Fill, Height = SizeValue.Fill };
-            var under = new Stack { Width = SizeValue.Fill, Height = SizeValue.Fill };
+            // As tall as the row it lies under: a floored field hugs it, and a height of Fill would take the parent's.
+            var under = new Stack { Width = SizeValue.Fill, Height = floor ? SizeValue.Hug : SizeValue.Fill };
             // Painted under the row, so it takes no press from it, and out to the container's edges.
             under.Add(new Positioned(new Box(line), top: -padding.Top, start: -padding.Start, end: -padding.End,
                 bottom: -padding.Bottom));
