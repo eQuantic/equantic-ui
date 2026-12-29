@@ -137,6 +137,7 @@ const seams: Record<string, (dp: number) => unknown> = {
   'SpaceLadder.Medium': (dp) => new SpaceLadder({ medium: dp }).medium,
   'SpaceLadder.Small': (dp) => new SpaceLadder({ small: dp }).small,
   'SpaceLadder.XLarge': (dp) => new SpaceLadder({ xLarge: dp }).xLarge,
+  'SpaceLadder.XSmall': (dp) => new SpaceLadder({ xSmall: dp }).xSmall,
   'Spacer.FixedLength': (dp) => new Spacer(1, { fixedLength: dp }).fixedLength,
   'TableTheme.CellPaddingX': (dp) => new TableTheme({ cellPaddingX: dp }).cellPaddingX,
   'TableTheme.CellPaddingY': (dp) => new TableTheme({ cellPaddingY: dp }).cellPaddingY,
