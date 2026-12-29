@@ -233,6 +233,25 @@ describe('a write no pass settles', () => {
   });
 });
 
+describe('a move of a page nothing was scrolled in', () => {
+  it('is not counted in a later write, which moves nothing', async () => {
+    vi.resetModules();
+    const fresh = await import('./kept-scroll');
+    const { Reconciler: Fresh } = await import('./reconciler');
+    document.body.innerHTML = '';
+    fresh.followScrolls();
+    const reconciler = new Fresh();
+    reconciler.reconcile(document.body, null, list('abc'));
+    reconciler.reconcile(document.body, list('abc'), list('cab'));
+    await Promise.resolve();
+    scroll('c-view', 0, 300);
+    reconciler.reconcile(document.body, list('cab'), list('cabd'));
+    at('c-view').scrollTop = 0;
+    fresh.giveScrollsBack();
+    expect(at('c-view').scrollTop).toBe(0);
+  });
+});
+
 describe('the page the server wrote', () => {
   it('keeps what a reader scrolled before the runtime listened', async () => {
     vi.resetModules();
