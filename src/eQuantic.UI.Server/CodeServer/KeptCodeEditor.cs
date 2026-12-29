@@ -12,7 +12,6 @@ internal sealed class KeptCodeEditor(CodeEditorKey key)
     /// <summary>The texts, the one used longest ago first.</summary>
     private readonly List<ServedText> _texts = [];
     private readonly List<ServedList> _lists = [];
-    private int _list;
     private object? _provider;
 
     public CodeEditorKey Key { get; } = key;
@@ -100,14 +99,13 @@ internal sealed class KeptCodeEditor(CodeEditorKey key)
         return found;
     }
 
-    /// <summary>Keeps the entries sent, for one of them to be asked about, and answers the list's number.</summary>
-    public int Keep(IReadOnlyList<CodeCompletionItem> items)
+    /// <summary>Keeps the entries sent, for one of them to be asked about, under the number the page gave the list.</summary>
+    public void Keep(int number, IReadOnlyList<CodeCompletionItem> items)
     {
         lock (_gate)
         {
-            _lists.Add(new ServedList(++_list, items));
+            _lists.Add(new ServedList(number, items));
             if (_lists.Count > ServedCode.Kept) _lists.RemoveAt(0);
-            return _list;
         }
     }
 

@@ -80,10 +80,11 @@ is about, the last one the server is known to hold, and the lines that differ be
 signature) each say the same edit and the second finds it done. Lines are shared between documents, so a revision kept costs its
 edit.
 
-**A server that lost the text says so, once.** It answers that the text is lost, with the last revision it holds, or none, and the
+**A server that lost the text says so.** It answers that the text is lost, with the last revision it holds, or none, and the
 page asks again from there. That is an answer like another, a 200: an error of HTTP's would be a red line in the browser's console
 each time a server starts again. An instance restarted, an editor let go of after a rest, and a second instance behind a balancer are the same case, and none
-of them is an error a person sees. The page says how many lines and characters the text has, and a result that differs is a lost
+of them is an error a person sees. Two instances in turn may each have lost what the other was told from, so the page tells the
+whole text the third time, which none can lose. The page says how many lines and characters the text has, and a result that differs is a lost
 text too: a wrong place is worse than a second question.
 
 **The list is cut where it is made.** The endpoint matches each entry against the word with the engine's own `CodeFuzzyMatch`, the
@@ -91,10 +92,14 @@ one the page would use, and sends the best `MaxItems`. All of them fit: the answ
 nothing. More matched: it is incomplete, and the editor asks again at the next letter, as it does for any provider that says so. A
 second letter usually settles it.
 
-**An entry is known by its place in a list.** The page keeps which list and which index each entry came from, beside the entry and
-not in it, and resolving sends the two. The server keeps the last eight lists of an editor, since a newer question may have been answered
-between a list and the entry selected in it. An entry of a list it let go of resolves to itself, with no documentation, which the
-contract allows.
+**An entry is known by its place in a list.** The page numbers its lists as it numbers its texts: were an instance to count them, two
+would give one number to two lists, and an entry of one would be answered from the other. The page keeps which list and which index
+each entry came from, beside the entry and not in it, and resolving sends the two. The server keeps the last eight lists of an editor,
+since a newer question may have been answered between a list and the entry selected in it. An entry of a list it let go of resolves to itself, with no documentation, which the
+contract allows. One that is written once resolved has nothing but its label then, so that one fails, and nothing is written.
+
+**A snippet crosses as its words.** What an entry writes with stops in it is a tree the parser makes, and its words are the whole of
+it. They cross beside the entry, in the list and in the answer to one, and are read again in the page.
 
 **The page's half is written once, in the engine.** What numbers the texts, finds the lines that differ, asks again from a text the
 server holds and remembers which list an entry came from is C# in `eQuantic.UI.Code`, transpiled as the rest of the engine is. What

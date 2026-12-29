@@ -88,6 +88,57 @@ public class ServedCodeTests
     }
 
     [Fact]
+    public async Task WhatAnEntryWrites_KeepsItsStops_InTheListAndOnceResolved()
+    {
+        await using var app = await CodeServerApp.ServingAsync(_ => new NamesProvider("Save", "SaveChanges")
+        {
+            Written = item => item.Label == "Save" ? item with { Snippet = CodeSnippet.Parse("Save($1);$0") } : item,
+            Resolved = item => item with { Snippet = CodeSnippet.Parse("SaveChanges(${1:all});$0") },
+        });
+        var (code, _) = await app.OpenAsync();
+        static string Written(CodeCompletionItem item)
+        {
+            var editor = new CodeEditorController("");
+            editor.InsertSnippet(item.Snippet!);
+            return editor.Document.Text;
+        }
+
+        var list = await ListAsync(code, "a.S|");
+        var resolved = await code.ResolveAsync(list.Items[1], CancellationToken.None);
+
+        Written(list.Items[0]).Should().Be("Save();");
+        Written(resolved).Should().Be("SaveChanges(all);");
+    }
+
+    [Fact]
+    public async Task AnEntryAskedOfAnotherInstance_IsNeverAnothersEntry()
+    {
+        await using var one = await CodeServerApp.ServingAsync(_ => new NamesProvider("Load", "Save"));
+        await using var other = await CodeServerApp.ServingAsync(_ => new NamesProvider("Load", "Save"));
+        var (code, line) = await one.OpenAsync();
+        var saves = await ListAsync(code, "a.S|");
+        line.Client = other.Client;
+        var loads = await ListAsync(code, "a.L|");
+
+        // Each instance was asked for one list, and this one never had the first.
+        (await code.ResolveAsync(saves.Items[0], CancellationToken.None)).Should().Be(saves.Items[0], "nothing more is known of it there");
+        (await code.ResolveAsync(loads.Items[0], CancellationToken.None)).Documentation.Should().Be("What Load does.");
+    }
+
+    [Fact]
+    public async Task AnEntryWithNothingToWriteYet_FailsWhenItsListIsGone()
+    {
+        await using var before = await CodeServerApp.ServingAsync(_ => new NamesProvider("SaveChanges"));
+        await using var after = await CodeServerApp.ServingAsync(_ => new NamesProvider("SaveChanges"));
+        var (code, line) = await before.OpenAsync();
+        var list = await ListAsync(code, "a.S|");
+        line.Client = after.Client;
+
+        await FluentActions.Awaiting(() => code.ResolveAsync(list.Items[0], CancellationToken.None)).Should()
+            .ThrowAsync<InvalidOperationException>("its label is not what it writes").WithMessage("*'SaveChanges'*");
+    }
+
+    [Fact]
     public async Task EveryQuestion_IsAnsweredByItsContract()
     {
         await using var app = await CodeServerApp.ServingAsync(_ => new HoveringProvider());
@@ -195,6 +246,31 @@ public class ServedCodeTests
 
         line.Sent.Skip(5).Where(sent => sent.Question.Text!.Since == 0).Should()
             .BeEmpty("each instance is told from the text it has, once it has one");
+    }
+
+    [Fact]
+    public async Task ATextEachInstanceLostInTurn_IsToldWhole()
+    {
+        await using var one = await CodeServerApp.ServingAsync(_ => new HoveringProvider());
+        await using var other = await CodeServerApp.ServingAsync(_ => new HoveringProvider());
+        var (code, line) = await one.OpenAsync();
+        var (document, caret) = At("one\ntwo|\nthree");
+        foreach (var instance in new[] { one, other, one, one })
+        {
+            line.Client = instance.Client;
+            document = document.Replace(new CodeRange(caret), "x", out caret);
+            await code.HoverAsync(document, caret, default);
+        }
+
+        // Told from the fourth, which only one has, then from the second, which only the other has.
+        line.Turns.Enqueue(other.Client);
+        line.Turns.Enqueue(one.Client);
+        line.Turns.Enqueue(other.Client);
+        var asked = line.Sent.Count;
+        document = document.Replace(new CodeRange(caret), "x", out caret);
+
+        (await code.HoverAsync(document, caret, default))!.Text.Should().Be("twoxxxxx");
+        line.Sent.Skip(asked).Select(sent => sent.Question.Text!.Since).Should().Equal(4, 2, 0);
     }
 
     [Fact]

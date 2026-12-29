@@ -23,6 +23,9 @@ internal class NamesProvider(params string[] names) : ICodeCompletionProvider, I
     /// <summary>Turns an entry into what the test asks about.</summary>
     public Func<CodeCompletionItem, CodeCompletionItem>? Written { get; init; }
 
+    /// <summary>What an entry is once it is resolved, beside what it says of itself.</summary>
+    public Func<CodeCompletionItem, CodeCompletionItem>? Resolved { get; init; }
+
     public bool IsDisposed { get; private set; }
 
     public IReadOnlyList<char> TriggerCharacters { get; init; } = ['.'];
@@ -40,7 +43,7 @@ internal class NamesProvider(params string[] names) : ICodeCompletionProvider, I
     }
 
     public Task<CodeCompletionItem> ResolveAsync(CodeCompletionItem item, CancellationToken cancellation) =>
-        Task.FromResult(item with { Documentation = $"What {item.Label} does." });
+        Task.FromResult((Resolved?.Invoke(item) ?? item) with { Documentation = $"What {item.Label} does." });
 
     public void Dispose() => IsDisposed = true;
 }

@@ -99,6 +99,15 @@ internal sealed class CodeServerEndpoint : IAsyncDisposable
             return;
         }
 
+        if (await InTurnAsync(question, served, editor, http) is not { } reply) return;
+        http.Response.Headers.CacheControl = "no-store";
+        await http.Response.WriteAsJsonAsync(reply, Json.EqJson.Options, http.RequestAborted);
+    }
+
+    /// <summary>The answer to <paramref name="question"/> once its turn comes, or null once it is refused. The turn ends with the
+    /// answer and not with its writing, which takes as long as the browser that reads it does.</summary>
+    private async Task<CodeReply?> InTurnAsync(CodeQuestion question, ServedCodeName served, CodeServerEditor editor, HttpContext http)
+    {
         using var turn = await _questions.AcquireAsync(1, http.RequestAborted);
         // After the rule, which is what says who is asking: a policy may name a sign-in of its own.
         var kept = turn.IsAcquired
@@ -107,29 +116,26 @@ internal sealed class CodeServerEndpoint : IAsyncDisposable
         if (kept is null)
         {
             http.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
-            return;
+            return null;
         }
 
         using var late = new CancellationTokenSource(_options.QuestionTimeout, _time);
         using var ending = CancellationTokenSource.CreateLinkedTokenSource(http.RequestAborted, late.Token);
-        CodeReply reply;
         try
         {
-            reply = await ReplyAsync(question, served, editor, kept, ending.Token);
+            return await ReplyAsync(question, served, editor, kept, ending.Token);
         }
         catch (OperationCanceledException) when (late.IsCancellationRequested && !http.RequestAborted.IsCancellationRequested)
         {
             _logger.LogWarning("What is served as '{Name}' took longer than {Timeout} over a question ({Ask}).", question.Served,
                 _options.QuestionTimeout, question.Ask);
             http.Response.StatusCode = StatusCodes.Status504GatewayTimeout;
-            return;
+            return null;
         }
         finally
         {
             _editors.GiveBack(kept);
         }
-        http.Response.Headers.CacheControl = "no-store";
-        await http.Response.WriteAsJsonAsync(reply, Json.EqJson.Options, http.RequestAborted);
     }
 
     private async Task<CodeReply> ReplyAsync(CodeQuestion question, ServedCodeName served, CodeServerEditor editor, KeptCodeEditor kept,
@@ -150,7 +156,7 @@ internal sealed class CodeServerEndpoint : IAsyncDisposable
             (CodeAsk.Completion, ICodeCompletionProvider completion) =>
                 reply with { List = await ListAsync(completion, question, document, position, kept, cancellation) },
             (CodeAsk.Entry, ICodeCompletionProvider completion) when kept.EntryOf(question.List, question.Entry) is { } entry =>
-                reply with { Entry = await completion.ResolveAsync(entry, cancellation) },
+                reply with { Entry = CodeListedEntry.Of(await completion.ResolveAsync(entry, cancellation)) },
             (CodeAsk.Hover, ICodeHoverProvider hover) =>
                 reply with { Hover = await hover.HoverAsync(document, position, cancellation) },
             (CodeAsk.Signature, ICodeSignatureProvider signature) when question.Signature is { } context =>
@@ -173,7 +179,8 @@ internal sealed class CodeServerEndpoint : IAsyncDisposable
         var context = new CodeCompletionContext(question.Trigger, CodeLanguages.For(question.Language)) { Character = question.Character };
         var list = await provider.CompleteAsync(document, position, context, cancellation);
         var (items, isIncomplete) = CodeListing.Best(list, document, position, _options.MaxItems);
-        return CodeListing.Of(kept.Keep(items), items, isIncomplete);
+        kept.Keep(question.List, items);
+        return CodeListing.Of(items, isIncomplete);
     }
 
     /// <summary>The question of <paramref name="http"/>, or null once it is refused.</summary>

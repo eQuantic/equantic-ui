@@ -15,7 +15,7 @@ internal sealed record CodeReply(CodeReplyKind Kind = CodeReplyKind.Answered)
     public CodeListing? List { get; init; }
 
     /// <summary>The entry, with what the list left out.</summary>
-    public CodeCompletionItem? Entry { get; init; }
+    public CodeListedEntry? Entry { get; init; }
 
     /// <summary>What a name is.</summary>
     public CodeHover? Hover { get; init; }

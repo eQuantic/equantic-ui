@@ -41,6 +41,16 @@ test('a word lists what the project has, and an entry taken is written with what
   expect(told.length).toBeGreaterThan(1);
 });
 
+test('an entry that writes more than its name writes the whole of it', async ({ page }) => {
+  await program(page);
+
+  await page.keyboard.type('class Disc { override ToS');
+  await expect(page.getByRole('option', { name: /^ToString\b/ })).toBeVisible();
+  await page.keyboard.press('Enter');
+
+  await expect(page.locator('.eq-code-surface').nth(1)).toContainText('base.ToString()');
+});
+
 test('a call says what it takes, and a name leads to the file beside that declares it', async ({ page }) => {
   await program(page);
 

@@ -29,7 +29,7 @@
 
 ## 5. Documentation
 
-- [ ] 5.1 The wiki's page of the package in the five languages, and Security, under the release's mark
+- [x] 5.1 The wiki's page of the package in the five languages, and Security, under the release's mark
 - [x] 5.2 The code page of the dashboard sample asks its server
-- [ ] 5.3 `docs/CODE-EDITOR-PLAN.md`, `docs/PRIOR-ART.md`, the ledger
+- [x] 5.3 `docs/CODE-EDITOR-PLAN.md`, `docs/PRIOR-ART.md`, the ledger
 - [x] 5.4 The company site searched

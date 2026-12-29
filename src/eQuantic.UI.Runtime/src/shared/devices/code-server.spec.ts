@@ -14,6 +14,7 @@ import { CodeHover } from '../components/CodeHover';
 import { CodeLanguages } from '../components/CodeLanguages';
 import { CodePosition } from '../components/CodePosition';
 import { CodeRange } from '../components/CodeRange';
+import { CodeSnippet } from '../components/CodeSnippet';
 import { WebCodeServer } from './code-server';
 
 type Asked = { url: string; init: RequestInit; question: Record<string, unknown> };
@@ -142,13 +143,17 @@ describe('ICodeServer on the web', () => {
     };
     answer = (question) =>
       question.ask === 'entry'
-        ? reply({ entry: { ...shape, label: 'Load', documentation: 'What it does.' } })
+        ? reply({
+            entry: {
+              item: { ...shape, label: 'Load', documentation: 'What it does.' },
+              snippet: 'Load($1);$0',
+            },
+          })
         : reply({
             list: {
-              number: 7,
               labels: ['Save', 'Load'],
               shape: [0, 0],
-              shapes: [shape],
+              shapes: [{ item: shape, snippet: 'Any($0)' }],
               isIncomplete: true,
             },
           });
@@ -171,11 +176,21 @@ describe('ICodeServer on the web', () => {
     expect(list.items[0]).toBeInstanceOf(CodeCompletionItem);
     expect(asked[1].question).toMatchObject({
       ask: 'completion',
+      list: 1,
       trigger: 'character',
       language: 'C#',
     });
-    expect(asked[2].question).toMatchObject({ ask: 'entry', list: 7, entry: 1, text: null });
+    expect(asked[2].question).toMatchObject({
+      ask: 'entry',
+      list: 1,
+      entry: 1,
+      text: null,
+    });
     expect(resolved.documentation).toBe('What it does.');
+    // What each writes is a snippet again, whose stops an editor walks: the words of one are all that crosses.
+    expect(list.items[0].snippet).toEqual(CodeSnippet.parse('Any($0)'));
+    expect(resolved.snippet).toBeInstanceOf(CodeSnippet);
+    expect(resolved.snippet).toEqual(CodeSnippet.parse('Load($1);$0'));
   });
 
   it('aborts the request when the next key cancels the question, and says it as .NET does', async () => {

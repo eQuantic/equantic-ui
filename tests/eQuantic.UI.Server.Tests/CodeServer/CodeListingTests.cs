@@ -17,11 +17,12 @@ public class CodeListingTests
         [
             Item("Save", "void", " ("), Item("SaveAs", "void", " ("), Item("SaveAsync", "Task", " ("), Item("Saved", "void", ";"),
             Item("Saves", "void", " (") with { CommitCharacters = null }, Item("SaveAll", "void", " (") with { SortText = "0" },
+            Item("SaveIn", "void", " (") with { Snippet = CodeSnippet.Parse("In($1)") }, Item("SaveTo", "void", " (") with { Snippet = CodeSnippet.Parse("In($1)") },
         ];
 
-        var listing = CodeListing.Of(1, items, isIncomplete: false);
+        var listing = CodeListing.Of(items, isIncomplete: false);
 
-        listing.Shape.Should().Equal(0, 0, 1, 2, 3, 4);
+        listing.Shape.Should().Equal(0, 0, 1, 2, 3, 4, 5, 5);
         listing.Whole().Items.Should().BeEquivalentTo(items, options => options.WithStrictOrdering());
     }
 

@@ -33,7 +33,8 @@ internal sealed record CodeQuestion(string Served, string Path, Guid Editor, Cod
     /// <summary>Which of a name's definitions.</summary>
     public CodeDefinitionKind Definition { get; init; }
 
-    /// <summary>The list an entry is of, by the number it came with.</summary>
+    /// <summary>The number of the list asked for, or of the one an entry is of. The page gives it, as it gives a text's: each instance of
+    /// a server would count its own, and answer an entry from another list of that number.</summary>
     public int List { get; init; }
 
     /// <summary>The entry's place in it.</summary>

@@ -16,6 +16,10 @@ internal sealed class HttpCodeLine(HttpClient client) : ICodeServerLine
     /// <summary>Where the next question goes. A test that restarts the server points it at the new one.</summary>
     public HttpClient Client { get; set; } = client;
 
+    /// <summary>Where the next questions go, one each, before <see cref="Client"/> is asked again: a balancer's choice, which a page does
+    /// not see.</summary>
+    public Queue<HttpClient> Turns { get; } = new();
+
     /// <summary>Who is signed in.</summary>
     public string? User { get; set; }
 
@@ -47,7 +51,7 @@ internal sealed class HttpCodeLine(HttpClient client) : ICodeServerLine
         if (User is not null) request.Headers.Add("X-User", User);
         try
         {
-            using var response = await Client.SendAsync(request, cancellation);
+            using var response = await (Turns.TryDequeue(out var turn) ? turn : Client).SendAsync(request, cancellation);
             var answer = await response.Content.ReadAsByteArrayAsync(cancellation);
             LastAnswer = answer.Length;
             if (response.StatusCode == HttpStatusCode.OK) return JsonSerializer.Deserialize<CodeReply>(answer, EqJson.Options)!;

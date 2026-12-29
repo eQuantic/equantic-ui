@@ -1,9 +1,13 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Net.Sockets;
 using System.Text;
+using System.Text.Json;
 using eQuantic.UI.Code;
 using eQuantic.UI.Server.Json;
 using FluentAssertions;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
 using Xunit;
@@ -131,6 +135,27 @@ public class CodeServerTests
         // The longest text there may be, in the characters that take the most.
         (await AskAsync(app, Hovering(new string('漢', 1000)))).Status.Should().Be(HttpStatusCode.OK);
         (await AskAsync(app, Hovering(new string('a', 1001)))).Status.Should().Be(HttpStatusCode.RequestEntityTooLarge);
+    }
+
+    [Fact]
+    public async Task ALongText_IsReadWhereTheAppsOwnBodiesAreShort()
+    {
+        await using var app = await CodeServerApp.StartAsync(code => code
+            .Serve("pad", _ => new HoveringProvider(), rule => rule.AllowAnonymous())
+            .ConfigureEndpoints(endpoint => endpoint.WithMetadata(new RequestSizeLimitAttribute(1000))));
+
+        (await AskAsync(app, Hovering(new string('a', 100_000)))).Status.Should().Be(HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public void ATextTheQuestionsAreToldFrom_IsKept_HoweverManyCameAfter()
+    {
+        var kept = new KeptCodeEditor(new CodeEditorKey(null, "pad", "", Editor));
+        kept.TextOf(new CodeTextAsked(1, 0, new CodeLinesChange(0, 1, ["a"]), 1, 1), out _);
+
+        for (var revision = 2; revision < 4 * ServedCode.Kept; revision++)
+            kept.TextOf(new CodeTextAsked(revision, 1, new CodeLinesChange(0, 1, ["ab"]), 1, 2), out _)!.Text.Should()
+                .Be("ab", "a page whose keys leave their questions goes on telling from the one that was answered");
     }
 
     [Fact]
@@ -287,6 +312,26 @@ public class CodeServerTests
 
         await Task.WhenAll(first, third, fourth).WaitAsync(TimeSpan.FromMinutes(1));
         lock (order) order.Should().Equal("0", "2", "2");
+    }
+
+    [Fact]
+    public async Task AnAnswerABrowserReadsSlowly_KeepsNobodyWaiting()
+    {
+        // Longer than what the server and the connection hold of an answer that is not read.
+        var says = new string('a', 32 * 1024 * 1024);
+        await using var app = await CodeServerApp.ServingAsync(editor => new HoveringProvider { Says = editor.Path == "slow" ? says : null }, null,
+            ("MaxConcurrentQuestions", "1"));
+        using var slow = new TcpClient { ReceiveBufferSize = 4096 };
+        await slow.ConnectAsync(IPAddress.Loopback, app.Client.BaseAddress!.Port);
+        var body = JsonSerializer.SerializeToUtf8Bytes(Hovering("a") with { Path = "slow" }, EqJson.Options);
+        await slow.GetStream().WriteAsync(Encoding.ASCII.GetBytes(
+            $"POST {CodeServerEndpoint.Path} HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nContent-Length: {body.Length}\r\n\r\n"));
+        await slow.GetStream().WriteAsync(body);
+        await slow.GetStream().ReadExactlyAsync(new byte[1]).AsTask().WaitAsync(TimeSpan.FromMinutes(1));
+
+        var (status, _) = await AskAsync(app, Hovering("b", Guid.NewGuid())).WaitAsync(TimeSpan.FromMinutes(1));
+
+        status.Should().Be(HttpStatusCode.OK, "the only turn there is ended with the answer, and not with its reading");
     }
 
     private static async Task WaitingAsync(CodeServerApp app, int count)

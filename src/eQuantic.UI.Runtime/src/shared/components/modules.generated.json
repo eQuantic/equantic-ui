@@ -180,6 +180,7 @@
     "CodeLineCells": "eQuantic.UI.Code",
     "CodeLineChange": "eQuantic.UI.Code",
     "CodeLinesChange": "eQuantic.UI.Code",
+    "CodeListedEntry": "eQuantic.UI.Code",
     "CodeListing": "eQuantic.UI.Code",
     "CodeLocation": "eQuantic.UI.Code",
     "CodeNarrowing$at": "eQuantic.UI.Code",

@@ -6,12 +6,15 @@ namespace eQuantic.UI.Server.Tests.CodeServer;
 internal sealed class HoveringProvider : ICodeHoverProvider, ICodeSignatureProvider, ICodeDefinitionProvider, ICodeReferenceProvider,
     ICodeSymbolProvider, ICodeFoldProvider
 {
+    /// <summary>What a name is said to be, or null for the line it is on.</summary>
+    public string? Says { get; init; }
+
     public IReadOnlyList<char> SignatureTriggerCharacters => ['('];
 
     public IReadOnlyList<char> SignatureRetriggerCharacters => [','];
 
     public Task<CodeHover?> HoverAsync(CodeDocument document, CodePosition position, CancellationToken cancellation) =>
-        Task.FromResult<CodeHover?>(new CodeHover(document.WordAt(position), document.Line(position.Line)));
+        Task.FromResult<CodeHover?>(new CodeHover(document.WordAt(position), Says ?? document.Line(position.Line)));
 
     public Task<CodeSignatureHelp?> SignatureHelpAsync(CodeDocument document, CodePosition position, CodeSignatureContext context,
         CancellationToken cancellation) =>

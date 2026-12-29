@@ -65,6 +65,10 @@ is none, and the person SHALL see no failure.
 - **WHEN** the questions of one editor reach two instances in turn
 - **THEN** each is answered from the text as it stands
 
+#### Scenario: Each instance lost what the other was told from
+- **WHEN** a text is lost, told from what the first instance has, and lost by the second
+- **THEN** it is told whole, and the question is answered
+
 ### Requirement: The next key ends the question before it
 
 A question the editor cancels SHALL be cancelled on the server, and the token the provider was handed SHALL say so.
@@ -77,7 +81,8 @@ A question the editor cancels SHALL be cancelled on the server, and the token th
 
 A list SHALL be matched against the word by the engine's own match before it crosses, and at most `MaxItems` entries SHALL cross. A
 list that was cut SHALL be incomplete, and one that was not SHALL be what the provider said it is. An entry resolved SHALL be the one
-the provider listed.
+the provider listed, with every stop of what it writes, and one whose list the server no longer has SHALL resolve to itself, unless
+what it writes is only known once it is resolved: then resolving it SHALL fail, and nothing is written.
 
 #### Scenario: The first letter of a word
 - **WHEN** one letter matches more entries than `MaxItems`
@@ -91,11 +96,23 @@ the provider listed.
 - **WHEN** an entry of a list that was cut is selected
 - **THEN** its documentation is the one the provider gives for that entry
 
+#### Scenario: An entry asked of another instance
+- **WHEN** an entry is selected and the question reaches an instance that answered other lists of that editor
+- **THEN** nothing of another entry is shown or written
+
+#### Scenario: An override
+- **WHEN** a member to override is accepted
+- **THEN** the method is written whole, with the caret at the place the provider gives
+
 ### Requirement: What an editor may cost is bounded
 
 `Eq:CodeServer` SHALL bound the editors kept, how long one rests before it is let go of, the length of a text, the entries of a list,
 the time of a question and the questions answered at once, each with a default, and a value the server cannot run with SHALL stop
-the app from starting.
+the app from starting. A question SHALL count among the ones answered at once until it is answered, and no longer.
+
+#### Scenario: A browser that reads slowly
+- **WHEN** an answer is written to a connection nobody reads
+- **THEN** the questions of other editors are answered meanwhile
 
 #### Scenario: One editor more
 - **WHEN** an editor asks and `MaxEditors` are kept

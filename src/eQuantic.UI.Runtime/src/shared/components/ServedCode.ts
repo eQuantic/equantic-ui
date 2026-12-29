@@ -25,6 +25,7 @@ export class ServedCode {
         this._texts = [];
         this._lists = [];
         this._revision = 0;
+        this._listed = 0;
         this._held = 0;
         this._serves = null;
         this._isRefused = false;
@@ -44,6 +45,7 @@ export class ServedCode {
     _texts!: ServedText[];
     _lists!: ServedList[];
     _revision!: number;
+    _listed!: number;
     _held!: number;
     _serves!: CodeServes | null;
     _isRefused!: boolean;
@@ -64,13 +66,16 @@ export class ServedCode {
     }
 
     async completeAsync(document: CodeDocument, position: CodePosition, context: CodeCompletionContext, cancellation: CancellationToken) {
-        let question = $eq.withPatch(this.asking('completion'), { position: position, trigger: context.trigger, character: context.character, language: context.language.name });
+        let number = null;
+        $eq.lockGate(this._gate);
+        number = this._listed = this._listed + 1 | 0;
+        let question = $eq.withPatch(this.asking('completion'), { list: number, position: position, trigger: context.trigger, character: context.character, language: context.language.name });
         let listing = ((await this.askAsync(question, document, cancellation))?.list ?? null);
         if (listing == null) return CodeCompletionList.empty;
         let list = listing.whole();
         $eq.lockGate(this._gate);
         {
-            $eq.collections.listAdd(this._lists, new ServedList(listing.number, list.items));
+            $eq.collections.listAdd(this._lists, new ServedList(number, list.items));
             if (this._lists.length > ServedCode.kept) $eq.collections.listRemoveAt(this._lists, 0);
         }
         return list;
@@ -89,8 +94,10 @@ export class ServedCode {
                 }
             }
         }
-        if (!isListed) return item;
-        return (await this.askAsync(question, null, cancellation))?.entry ?? item;
+        let entry: any; 
+        if (isListed && (($0) => (($0 != null && ($0.entry != null)) && (entry = $0.entry, true)))(await this.askAsync(question, null, cancellation))) return entry.whole();
+        if (item.writtenOnceResolved) throw $eq.exceptions.create(['System.InvalidOperationException', 'System.SystemException', 'System.Exception'], `The code server no longer has the list '${item.label}' was in.`);
+        return item;
     }
 
     async hoverAsync(document: CodeDocument, position: CodePosition, cancellation: CancellationToken) {
@@ -134,12 +141,8 @@ export class ServedCode {
         if (this._isRefused) throw this.refusal();
         if (!(document == null) && document.length >= this._tooLong) return null;
         let text = document == null ? null : this.numbered(document);
-        let reply = await this._line.askAsync(this.stated(question, text), cancellation);
-        if (reply.kind === 'lost' && !(text == null)) {
-            $eq.lockGate(this._gate);
-            this._held = reply.holds;
-            reply = await this._line.askAsync(this.stated(question, text), cancellation);
-        }
+        let reply = await this._line.askAsync(this.stated(question, text, this._held), cancellation);
+        for (let again = 0; again < 2 && reply.kind === 'lost' && !(text == null); again = again + 1 | 0) reply = await this._line.askAsync(this.stated(question, text, again === 0 ? reply.holds : 0), cancellation);
         this.learn(reply);
         switch (reply.kind) {
             case 'answered':
@@ -153,7 +156,7 @@ export class ServedCode {
             case 'busy':
                 throw $eq.exceptions.create(['System.InvalidOperationException', 'System.SystemException', 'System.Exception'], 'The code server had no room for the question. Eq:CodeServer:MaxConcurrentQuestions and MaxEditors are its limits.');
             default:
-                throw $eq.exceptions.create(['System.InvalidOperationException', 'System.SystemException', 'System.Exception'], 'The code server lost the text of the question twice.');
+                throw $eq.exceptions.create(['System.InvalidOperationException', 'System.SystemException', 'System.Exception'], 'The code server lost the text of the question, told whole.');
         }
     }
 
@@ -185,7 +188,7 @@ export class ServedCode {
         }
     }
 
-    stated(question: CodeQuestion, text: ServedText | null) {
+    stated(question: CodeQuestion, text: ServedText | null, held: number) {
         let introduce = this._serves == null;
         if (text == null) return $eq.withPatch(question, { introduce: introduce });
         $eq.lockGate(this._gate);
@@ -193,7 +196,7 @@ export class ServedCode {
             let since = 0;
             let from = CodeDocument.empty;
             for (const each of $eq.collections.listWalk(this._texts)) {
-                if (each.revision !== this._held) continue;
+                if (each.revision !== held) continue;
                 since = each.revision;
                 from = each.document;
             }

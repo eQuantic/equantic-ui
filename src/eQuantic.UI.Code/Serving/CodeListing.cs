@@ -6,13 +6,12 @@ namespace eQuantic.UI.Code;
 /// A list as it crosses: the labels, and once each what the entries have beside one, their shapes. Hundreds of entries share a few of
 /// them, a kind with the characters that accept it, and a list is sent while a person types.
 /// </summary>
-/// <param name="Number">What the list is known by when one of its entries is asked about.</param>
 /// <param name="Labels">The entries' labels, in the list's order.</param>
 /// <param name="Shape">For each entry, which of the shapes is its own.</param>
 /// <param name="Shapes">The entries that differ in more than their label, without it.</param>
 /// <param name="IsIncomplete">Whether the next letter asks again.</param>
-internal sealed record CodeListing(int Number, IReadOnlyList<string> Labels, IReadOnlyList<int> Shape,
-    IReadOnlyList<CodeCompletionItem> Shapes, bool IsIncomplete)
+internal sealed record CodeListing(IReadOnlyList<string> Labels, IReadOnlyList<int> Shape, IReadOnlyList<CodeListedEntry> Shapes,
+    bool IsIncomplete)
 {
     /// <summary>
     /// The entries of <paramref name="list"/> the word that ends at <paramref name="position"/> matches, in the list's order. Past
@@ -50,18 +49,18 @@ internal sealed record CodeListing(int Number, IReadOnlyList<string> Labels, IRe
         return (matched.Select(each => list.Items[each.At]).ToList(), list.IsIncomplete || isCut);
     }
 
-    /// <summary><paramref name="items"/> as they cross, known by <paramref name="number"/>.</summary>
+    /// <summary><paramref name="items"/> as they cross.</summary>
     [ServerOnly]
-    internal static CodeListing Of(int number, IReadOnlyList<CodeCompletionItem> items, bool isIncomplete)
+    internal static CodeListing Of(IReadOnlyList<CodeCompletionItem> items, bool isIncomplete)
     {
-        var shapes = new List<CodeCompletionItem>();
+        var shapes = new List<CodeListedEntry>();
         var shape = new List<int>();
         // The characters are compared by what they are: a provider makes a list of them for each entry.
-        var known = new Dictionary<(CodeCompletionItem Item, string? Accepting), int>();
+        var known = new Dictionary<(CodeListedEntry Entry, string? Accepting), int>();
         foreach (var item in items)
         {
-            var bare = item with { Label = "", SortText = item.SortText == item.Label ? null : item.SortText };
-            var key = (bare with { CommitCharacters = null }, bare.CommitCharacters is null ? null : string.Concat(bare.CommitCharacters));
+            var bare = CodeListedEntry.Of(item with { Label = "", SortText = item.SortText == item.Label ? null : item.SortText });
+            var key = (bare with { Item = bare.Item with { CommitCharacters = null } }, item.CommitCharacters is null ? null : string.Concat(item.CommitCharacters));
             if (!known.TryGetValue(key, out var at))
             {
                 at = shapes.Count;
@@ -70,14 +69,14 @@ internal sealed record CodeListing(int Number, IReadOnlyList<string> Labels, IRe
             }
             shape.Add(at);
         }
-        return new CodeListing(number, items.Select(item => item.Label).ToList(), shape, shapes, isIncomplete);
+        return new CodeListing(items.Select(item => item.Label).ToList(), shape, shapes, isIncomplete);
     }
 
     /// <summary>The list as its provider made it.</summary>
     internal CodeCompletionList Whole()
     {
         var items = new List<CodeCompletionItem>();
-        for (var i = 0; i < Labels.Count; i++) items.Add(Shapes[Shape[i]] with { Label = Labels[i] });
+        for (var i = 0; i < Labels.Count; i++) items.Add(Shapes[Shape[i]].Whole() with { Label = Labels[i] });
         return new CodeCompletionList(items, IsIncomplete);
     }
 }

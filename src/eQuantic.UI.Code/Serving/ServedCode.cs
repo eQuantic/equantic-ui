@@ -25,6 +25,8 @@ internal sealed class ServedCode : IServedCode
     private readonly List<ServedText> _texts = [];
     private readonly List<ServedList> _lists = [];
     private int _revision;
+    /// <summary>How many lists were asked for.</summary>
+    private int _listed;
     /// <summary>The newest text the server is known to have.</summary>
     private int _held;
     private CodeServes? _serves;
@@ -54,16 +56,18 @@ internal sealed class ServedCode : IServedCode
     public async Task<CodeCompletionList> CompleteAsync(CodeDocument document, CodePosition position, CodeCompletionContext context,
         CancellationToken cancellation)
     {
+        int number;
+        lock (_gate) number = ++_listed;
         var question = Asking(CodeAsk.Completion) with
         {
-            Position = position, Trigger = context.Trigger, Character = context.Character, Language = context.Language.Name,
+            List = number, Position = position, Trigger = context.Trigger, Character = context.Character, Language = context.Language.Name,
         };
         var listing = (await AskAsync(question, document, cancellation))?.List;
         if (listing is null) return CodeCompletionList.Empty;
         var list = listing.Whole();
         lock (_gate)
         {
-            _lists.Add(new ServedList(listing.Number, list.Items));
+            _lists.Add(new ServedList(number, list.Items));
             if (_lists.Count > Kept) _lists.RemoveAt(0);
         }
         return list;
@@ -86,8 +90,11 @@ internal sealed class ServedCode : IServedCode
                 }
             }
         }
-        if (!isListed) return item;
-        return (await AskAsync(question, null, cancellation))?.Entry ?? item;
+        if (isListed && await AskAsync(question, null, cancellation) is { Entry: { } entry }) return entry.Whole();
+        // The list is no longer kept, here or there, so what the entry is stays unsaid. One whose text is only known once it is resolved
+        // has nothing to write but its label, which is no code.
+        if (item.WrittenOnceResolved) throw new InvalidOperationException($"The code server no longer has the list '{item.Label}' was in.");
+        return item;
     }
 
     /// <inheritdoc />
@@ -144,13 +151,11 @@ internal sealed class ServedCode : IServedCode
         if (document is not null && document.Length >= _tooLong) return null;
 
         var text = document is null ? null : Numbered(document);
-        var reply = await _line.AskAsync(Stated(question, text), cancellation);
-        if (reply.Kind == CodeReplyKind.Lost && text is not null)
-        {
-            // Where it says it stands, even when that is behind: what it has is what the next question is told from.
-            lock (_gate) _held = reply.Holds;
-            reply = await _line.AskAsync(Stated(question, text), cancellation);
-        }
+        var reply = await _line.AskAsync(Stated(question, text, _held), cancellation);
+        // Told from where it says it stands, even when that is behind. When that is lost too, another instance answered, and the whole
+        // text is what any of them can be told.
+        for (var again = 0; again < 2 && reply.Kind == CodeReplyKind.Lost && text is not null; again++)
+            reply = await _line.AskAsync(Stated(question, text, again == 0 ? reply.Holds : 0), cancellation);
         Learn(reply);
         switch (reply.Kind)
         {
@@ -165,7 +170,7 @@ internal sealed class ServedCode : IServedCode
             case CodeReplyKind.Busy:
                 throw new InvalidOperationException("The code server had no room for the question. Eq:CodeServer:MaxConcurrentQuestions and MaxEditors are its limits.");
             default:
-                throw new InvalidOperationException("The code server lost the text of the question twice.");
+                throw new InvalidOperationException("The code server lost the text of the question, told whole.");
         }
     }
 
@@ -203,9 +208,9 @@ internal sealed class ServedCode : IServedCode
         }
     }
 
-    /// <summary><paramref name="question"/> with what differs between <paramref name="text"/> and the text the server has, or the empty
-    /// text when it has none that is still here.</summary>
-    private CodeQuestion Stated(CodeQuestion question, ServedText? text)
+    /// <summary><paramref name="question"/> with what differs between <paramref name="text"/> and the one numbered <paramref name="held"/>,
+    /// which the server has, or the empty text when that is not here.</summary>
+    private CodeQuestion Stated(CodeQuestion question, ServedText? text, int held)
     {
         var introduce = _serves is null;
         if (text is null) return question with { Introduce = introduce };
@@ -215,7 +220,7 @@ internal sealed class ServedCode : IServedCode
             var from = CodeDocument.Empty;
             foreach (var each in _texts)
             {
-                if (each.Revision != _held) continue;
+                if (each.Revision != held) continue;
                 since = each.Revision;
                 from = each.Document;
             }
