@@ -63,8 +63,7 @@ public static partial class Gallery
             grid.Add(new Positioned(new Box(new BoxStyle
             {
                 Height = carried.Length / 30f * WeekHalfHour,
-                BorderWidth = 2,
-                BorderColor = theme.FocusRing,
+                Border = new Border(2, theme.FocusRing),
                 CornerRadius = new CornerRadii(Radius.Sm),
             }), top: landing.Position.Y, end: 2, start: 2));
         foreach (var e in state.WeekEvents.Where(e => e.Day == day))
@@ -77,8 +76,7 @@ public static partial class Gallery
         {
             Width = SizeValue.Fill,
             Background = closed ? theme.SurfaceSubtle : theme.Surface,
-            BorderWidth = 1,
-            BorderColor = theme.Border,
+            Border = new Border(1, theme.Border),
             CornerRadius = new CornerRadii(Radius.Sm),
         },
         DropZone(grid, day, drop => mutate(() => DropEvent(state, drop)), group: "week",

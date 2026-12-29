@@ -213,6 +213,73 @@ only when the page asked to hear it.
 - **WHEN** an entry that selects on focus is pressed while it holds the focus, the focus leaves, and Tab brings it back
 - **THEN** the entry selects all its text
 
+### Requirement: An entry takes its ink, its type and its caret from the box it is in
+
+A `TextEntry` that states no role SHALL be drawn in the foreground and the type the nearest box around it hands
+down, as a `Text` is, and in `TypeRole.BodyL` when none is handed down. Its caret SHALL be drawn in the
+`ContentStyle.Caret` handed down, and in the colour it had when none is. A state's diff that changes the foreground
+or the type SHALL change the entry's as it changes a text's.
+
+#### Scenario: An entry in a part
+
+- **WHEN** a `TextEntry("Ada")` sits in a box with `Foreground = ink` and
+  `Content = new ContentStyle { Type = new TypeStyle(16f, 24f, FontWeight.Regular), Caret = accent }`
+- **THEN** both targets draw "Ada" in `ink` at 16 on 24, and the caret in `accent`
+
+#### Scenario: An entry that states its role
+
+- **WHEN** the entry is `TextEntry("Ada", role: TypeRole.BodyM)` in the same box
+- **THEN** it is drawn in `BodyM`
+
+### Requirement: A field of the catalog says its ink and its type
+
+A component of the catalog that draws an entry on a surface of its own SHALL state the ink of that surface and the role
+of the entry, so the text typed in it is drawn in the theme's `TextPrimary` and at the field's own size wherever the app
+puts the component, on the web and on Photon.
+
+#### Scenario: A field in a section of another ink and another type
+
+- **WHEN** a `TextInput`, a `SearchField`, a field built on one of them, a node being renamed in a `TreeView`, or the
+  find bar or the go-to of a `CodeEditor` sits in a box with a `Foreground` and a `Content.Type` of its own
+- **THEN** the text typed in it is drawn as it is outside that box, in `TextPrimary` and in the field's role
+
+### Requirement: A field may draw its entry's placeholder itself
+
+A `TextEntry` whose `DrawsPlaceholder` is false SHALL draw no placeholder and SHALL still announce its `Placeholder`
+to assistive technology as its placeholder, on the web and on Photon.
+
+#### Scenario: A placeholder drawn as a part
+
+- **WHEN** a field holds `TextEntry("", placeholder: "name@example.com", drawsPlaceholder: false)` and draws the same
+  words in a box of its own over the entry
+- **THEN** the words are drawn once, and the entry's accessible placeholder is "name@example.com" on both targets
+
+### Requirement: A field says its placeholder beside its name
+
+A field with a label SHALL be named by the label and SHALL say its placeholder as a placeholder, in its platform's own
+property. A field with no label SHALL be named by its placeholder, and the words SHALL be said once.
+
+#### Scenario: A labelled field with a placeholder
+
+- **WHEN** a Photon field is `TextEntry("", label: "Email", placeholder: "name@example.com")`
+- **THEN** its node is named "Email" and carries "name@example.com" as its placeholder
+
+#### Scenario: A field with no label
+
+- **WHEN** a Photon field is `TextEntry("", placeholder: "Search")`
+- **THEN** its node is named "Search" and carries no placeholder
+
+### Requirement: An entry may be read and not changed
+
+A `TextEntry` whose `ReadOnly` is true SHALL keep its text selectable and reachable by the keyboard, SHALL refuse
+every edit, and SHALL say it is read-only to assistive technology on the web, on Windows and on Android. macOS and
+iOS have no property for it.
+
+#### Scenario: Typing into a read-only entry
+
+- **WHEN** a person focuses `TextEntry("Ada", readOnly: true)`, selects its text and types a letter
+- **THEN** the text is selected, the entry still holds "Ada", and its handler is not called
+
 ### Requirement: A text field takes its focus from a node
 
 `TextInput`, `FormInput`, `NumberInput`, `MoneyInput`, `DatePicker` and `SearchField` SHALL take a `focusNode` and an
@@ -237,3 +304,46 @@ the focus: a `Focus` around it does.
 
 - **WHEN** that field is enabled and `RequestFocus()` is called on its node
 - **THEN** the field has the keyboard
+
+### Requirement: A described field takes its lines
+
+`TextInput` and `FormInput` SHALL take `lines`, 1 by default, and hand it to their entry. With more than one, the field's box
+SHALL be as tall as a field of one line of the same size and the lines after its first, whatever it holds and whether or not it
+has the focus, and what goes past its lines SHALL scroll. Its first line SHALL stand at the height a field of one line has its
+text, and `leading`, `prefix`, `suffix` and `trailing` SHALL each be centred on it. A field of one line SHALL be written as it
+was before it could take several. On the web Enter SHALL write a line in a field of several.
+
+#### Scenario: A message of four lines
+
+- **WHEN** `TextInput(message, SetMessage, "Message", lines: 4)` is drawn beside a field of one line of the same size
+- **THEN** its box is three lines of its text taller, on the web and on Photon
+
+#### Scenario: What stands beside the text
+
+- **WHEN** a field of four lines has a leading glyph, a prefix and a trailing button
+- **THEN** the middle of each is the middle of the first line, which is where the middle of a field of one line is
+
+#### Scenario: Typing past its lines
+
+- **WHEN** nine lines are typed, with Enter between them, in a field of four in a browser
+- **THEN** it holds the nine, its box has not moved nor grown, and its last line is in view
+
+### Requirement: A field of several lines is refused where it cannot be drawn
+
+`TextInput` SHALL throw when it is made with fewer than one line, and when it is made with several and `obscure`, since no target
+hides what is typed in several.
+
+#### Scenario: A password of two lines
+
+- **WHEN** `TextInput(password, SetPassword, "Password", obscure: true, lines: 2)` is made
+- **THEN** it throws an `ArgumentException` that names `lines` and says why
+
+### Requirement: The server's page keeps the first line break of a text
+
+The server's HTML of a `textarea` or a `pre` whose content starts with a line break SHALL hold one more, the one a parser drops,
+so that what the page shows before any script runs is what the node holds.
+
+#### Scenario: A reply above a quotation
+
+- **WHEN** a field of three lines holds an empty line and then the quoted text, and the page is read with no script
+- **THEN** the field's value starts with the empty line

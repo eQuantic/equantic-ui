@@ -117,14 +117,13 @@ public sealed class Slider : StatelessComponent
             Height = thumbSize,
             Background = slot?.ThumbFill ?? theme.Surface,
             CornerRadius = new CornerRadii(theme.Shape(ShapeScale.Full)),
-            BorderWidth = slot?.SliderThumbBorder ?? ThumbBorder,
+            Border = new Border(slot?.SliderThumbBorder ?? ThumbBorder, slot?.SliderThumbBorderColor ?? theme.Border),
             // The BORDER token, not the accent. This hairline is the ELEVATION contract's — "dark
             // E1-E2 also require a 1dp border", IAppTheme.Elevation — and its job is to separate a
             // raised surface from the one behind it, which a Primary-blue ring does not do. The
             // variant already reads: it is the filled half of the track. A tinted ring made the
             // knob a second readout of the same fact and the Switch, whose knob is the same
             // surface at the same elevation, carries none.
-            BorderColor = slot?.SliderThumbBorderColor ?? theme.Border,
             Elevation = slot?.SliderThumbElevation ?? 2,
             Transition = TransitionSpec.Of(StyleChannels.Colors, Motion.Press),
         });

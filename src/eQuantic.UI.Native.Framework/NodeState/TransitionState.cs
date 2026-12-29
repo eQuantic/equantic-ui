@@ -25,9 +25,9 @@ internal sealed class TransitionState
     /// green, blue and alpha).</summary>
     private readonly Dictionary<(TrackKey Key, int Component), Track> _tracks = new();
 
-    /// <summary>How many custom shadows the box drew the last frame it was drawn, or null the first
+    /// <summary>How many shadows of each kind the box drew the last frame it was drawn, or null the first
     /// time (see <see cref="TransitionClock.ShadowsDrawn"/>).</summary>
-    public int? ShadowsDrawn;
+    public (int Outer, int Inner)? ShadowsDrawn;
 
     /// <summary>
     /// The value of a track this frame under <paramref name="motion"/>: the target the first time

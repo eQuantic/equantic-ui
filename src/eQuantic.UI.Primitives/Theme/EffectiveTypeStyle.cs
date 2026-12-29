@@ -72,14 +72,18 @@ public static class EffectiveTypeStyle
     }
 
     /// <summary>
-    /// The style a <see cref="TextEntry"/> is set in: its role, cut by <paramref name="theme"/>, and the
-    /// face of <paramref name="faces"/>, the theme in effect where the field stands, when the role named
+    /// The style a <see cref="TextEntry"/> is set in: the type it names or the one <paramref name="around"/> it
+    /// hands down (<see cref="TextEntry.Under"/>), cut by <paramref name="theme"/>, and the face of
+    /// <paramref name="faces"/>, the theme in effect where the field stands, when the role named
     /// none. The field's twin of <see cref="Resolve(Text, IAppTheme, IAppTheme, ContentStyle)"/>: four
     /// places measured, drew and hit-tested a field's text from the role alone, so a theme's text face
     /// would have reached every label and missed the field a person types into.
     /// </summary>
-    public static TypeStyle Resolve(this TextEntry entry, IAppTheme theme, IAppTheme faces) =>
-        theme.Type(entry.Role).WithThemeFace(faces);
+    public static TypeStyle Resolve(this TextEntry entry, IAppTheme theme, IAppTheme faces, ContentStyle? around)
+    {
+        var look = entry.Under(around);
+        return (look.StyleOverride ?? theme.Type(look.Role)).WithThemeFace(faces);
+    }
 
     /// <summary>
     /// The style a RUN inside a paragraph is set in: the paragraph's, plus what the run said, plus

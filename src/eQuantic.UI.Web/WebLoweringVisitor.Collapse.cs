@@ -13,6 +13,8 @@ internal sealed partial class WebLoweringVisitor
     /// </summary>
     private CollapsedLook? CollapsedLookOf(in BoxStyle style)
     {
+        // A collapsed border blends colours alone, so its widths and lines are the box's own (#712).
+        style.RequireCollapsedBorder();
         if (style.Collapsed is not { IsEmpty: false } collapsed) return null;
         var shown = new List<StyleDiff>(3);
         if (!_inDisabledControl && _simulated.HasFlag(SimulatedState.Hovered) && style.Hover is { IsEmpty: false } hover)

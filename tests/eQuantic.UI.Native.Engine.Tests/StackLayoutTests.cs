@@ -195,7 +195,7 @@ public class StackLayoutTests
         var day = new Stack { Width = SizeValue.Fill, Height = SizeValue.Fixed(320) };
         day.Add(new Positioned(new Primitives.Box(new BoxStyle { Height = 1, Background = new ColorToken(Color.Black) }),
             top: 40, start: 0, end: 0));
-        day.Add(new Positioned(new Primitives.Box(new BoxStyle { Height = 60, BorderWidth = 2, BorderColor = new ColorToken(Color.Black) }),
+        day.Add(new Positioned(new Primitives.Box(new BoxStyle { Height = 60, Border = new Border(2, new ColorToken(Color.Black)), }),
             top: 80, start: 2, end: 2));
 
         var laid = Layout(day, 128, 400);

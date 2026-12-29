@@ -464,9 +464,10 @@ function pathNow(record: LoweredRecord): string {
 /**
  * Whether `record` was lowered with what the walk holds now. The path is read by the nodes that write ids of their own,
  * which never stand, so a component is the same wherever it moved among its siblings. What is not asked cannot differ: the
- * axis, being in a control and in which sort of one come from the kind of the nodes above, which is the same while the
- * position is (a global key that carries a component to other nodes builds it), and only nodes that never stand read the
- * arms around. The section around it is asked: every colour is written by the name it has there (#2310), whether or not a
+ * axis, being in a control, in which sort of one and in how many come from the kind of the nodes above, which is the same
+ * while the position is (a global key that carries a component to other nodes builds it), and only nodes that never stand
+ * read the arms around. Whether a text inherits its type is asked: a box above says it by its style, not by its kind
+ * (#3010). The section around it is asked: every colour is written by the name it has there (#2310), whether or not a
  * build read the theme. A component that built the node it had built before stands under a new configuration, so what
  * `decorate` writes of that one is asked too.
  */
@@ -478,6 +479,7 @@ function loweredWith(record: LoweredRecord, node: VisualNodeValue, context: Lowe
     was.ambients.simulatedState === walkState.simulatedState &&
     was.ambients.inDisabledControl === walkState.inDisabledControl &&
     was.ambients.inEnabledControl === walkState.inEnabledControl &&
+    was.ambients.typeInherited === walkState.typeInherited &&
     was.ambients.inSlot === standsInSlot() &&
     !was.context.underForeground === !context.underForeground &&
     sameSection(was.ambients.section, sectionInEffect())
@@ -555,6 +557,8 @@ interface WalkAmbients {
   readonly inControl: boolean;
   readonly inEnabledControl: boolean;
   readonly inControlNode: boolean;
+  readonly controlDepth: number;
+  readonly typeInherited: boolean;
   readonly enclosingGates: readonly string[];
   readonly section: Section;
   /** Whether it stands in a `Flexible`'s slot (slot.ts). */
@@ -581,6 +585,11 @@ interface WalkState {
   inEnabledControl: boolean;
   /** True while the nearest control is a `Control`, a control of several nodes (C# `_inControlNode`, #2602). */
   inControlNode: boolean;
+  /** How many `Control`s stand above the node being lowered, pressables not counted (C# `_controlDepth`, #3010). */
+  controlDepth: number;
+  /** True under a box whose states change the type it hands down, which a text that states none inherits (C#
+   * `_typeInherited`, #3010). */
+  typeInherited: boolean;
   /**
    * The gates around the subtree being lowered, outermost first — empty outside every AdaptiveNode
    * arm. Ambient for the reason InFlow is: a Shortcut can sit any number of components below the arm
@@ -596,6 +605,8 @@ export const walkState: WalkState = {
   inControl: false,
   inEnabledControl: false,
   inControlNode: false,
+  controlDepth: 0,
+  typeInherited: false,
   enclosingGates: [],
 };
 
@@ -604,11 +615,12 @@ function inputsOf(context: LoweringContext, horizontalAxis: boolean | null, path
 }
 
 function walkAmbients(): WalkAmbients {
-  const { placing, simulatedState, inDisabledControl, inControl, inEnabledControl, inControlNode, enclosingGates } =
-    walkState;
+  const { placing, simulatedState, inDisabledControl, inControl, inEnabledControl, inControlNode, controlDepth,
+    typeInherited, enclosingGates } = walkState;
   const inSlot = standsInSlot();
   const section = sectionInEffect();
-  return { placing, simulatedState, inDisabledControl, inControl, inEnabledControl, inControlNode, enclosingGates, inSlot, section };
+  return { placing, simulatedState, inDisabledControl, inControl, inEnabledControl, inControlNode, controlDepth,
+    typeInherited, enclosingGates, inSlot, section };
 }
 
 function setWalkAmbients(ambients: WalkAmbients): void {
@@ -618,6 +630,8 @@ function setWalkAmbients(ambients: WalkAmbients): void {
   walkState.inControl = ambients.inControl;
   walkState.inEnabledControl = ambients.inEnabledControl;
   walkState.inControlNode = ambients.inControlNode;
+  walkState.controlDepth = ambients.controlDepth;
+  walkState.typeInherited = ambients.typeInherited;
   walkState.enclosingGates = ambients.enclosingGates;
   setSection(ambients.section);
 }

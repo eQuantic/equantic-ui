@@ -15,7 +15,7 @@ export function CodeGoToView$build(context: BuildContext, editor: CodeEditorCont
     let theme = context.theme;
     let places = CodeGoToView$lists(goTo.mode);
     let listed = (goTo.mode === 'symbol' || places) && $eq.collections.count(goTo.entries) > 0;
-    let field = new Focus(new TextEntry(goTo.query, typed, places ? CodeGoToView$title(goTo, $eq.collections.count(goTo.places)) : SdkStrings.goTo, places ? SdkStrings.filterPlaces : SdkStrings.goToStart, false, false, null, false, accept), goTo.focusNode, false, (focused: boolean) => {
+    let field = new Focus(new TextEntry(goTo.query, typed, places ? CodeGoToView$title(goTo, $eq.collections.count(goTo.places)) : SdkStrings.goTo, places ? SdkStrings.filterPlaces : SdkStrings.goToStart, false, false, null, false, accept, 'text', null, 'bodyL'), goTo.focusNode, false, (focused: boolean) => {
         if (!focused) dismiss();
     });
     let panel = listed ? CodeGoToView$list(theme, metrics, goTo, width, top, pick) : CodeGoToView$said(theme, metrics, CodeGoToView$saying(editor));

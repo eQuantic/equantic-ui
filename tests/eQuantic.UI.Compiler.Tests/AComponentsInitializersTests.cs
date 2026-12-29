@@ -51,7 +51,7 @@ public sealed class AComponentsInitializersTests
     {
         var twin = Twin("Counter", $"public sealed class Counter : StatefulComponent {{ private int _count = 3; private readonly System.Collections.Generic.List<int> _items = new(); {Build} }}");
 
-        twin.Should().Contain("_count: number = 3;").And.NotContain("constructor(");
+        twin.Should().Contain("_count: number = 3;").And.NotContain("this._count").And.NotContain("this._items");
     }
 
     [Fact]
