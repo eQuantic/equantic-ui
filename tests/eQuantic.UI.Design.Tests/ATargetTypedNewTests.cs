@@ -161,6 +161,13 @@ public sealed class ATargetTypedNewTests : IDisposable
             public sealed class Meter(float level) : Base(level);
 
             public sealed class Gauge(float level) : Base(level);
+
+            public sealed class Duo(Meter? one = null, Base? two = null) : Base(0);
+        }
+
+        namespace Odd.Narrow
+        {
+            public sealed class Base(float level) : Odd.Base(level);
         }
         """;
 
@@ -327,6 +334,7 @@ public sealed class ATargetTypedNewTests : IDisposable
     [InlineData("App", "global::Odd.Meter", "new(0.4f)", "new global::Odd.Meter(0.4f)", "Odd.Meter")]
     [InlineData("App", "Meter", "new(0.4f)", "new Meter(0.4f)", "App.Meter")]
     [InlineData("App", "Cell<string?>", "new(4)", "new Cell<string?>(4)", "App.Cell<string?>")]
+    [InlineData("App", "global::Odd.Cell<string?>", "new(4)", "new global::Odd.Cell<string?>(4)", "Odd.Cell<string?>")]
     [InlineData("App", "Holder.Inner", "new(4)", "new Holder.Inner(4)", "App.Holder.Inner")]
     public void MovedIntoAnotherList_ItsTypeIsNamedAsTheFileReadsIt(string space, string type, string moved, string written, string component)
     {
@@ -386,6 +394,11 @@ public sealed class ATargetTypedNewTests : IDisposable
                 {
                     public override VisualNode Build(ComponentContext context) => Text($"{level}", TypeRole.BodyM);
                 }
+
+                public sealed class Cell<T>(int number) : StatelessComponent
+                {
+                    public override VisualNode Build(ComponentContext context) => Text($"{number}", TypeRole.BodyM);
+                }
             }
             """;
         Errors(text).Should().BeEmpty();
@@ -413,6 +426,9 @@ public sealed class ATargetTypedNewTests : IDisposable
         Refused(wide, "new Odd.Base(0.9f)", "a Odd.Base, into a Odd.Meter", text => _session.MoveAcross(_probe, text, OriginOf(text, "new Odd.Base(0.7f)"), OriginOf(text, "Row(gap: 5"), 0));
         Refused(wide, "new Odd.Base(0.9f)", "a Odd.Base, into a Odd.Meter", text => _session.MoveAcross(_probe, text, OriginOf(text, "new Odd.Base(0.7f)"), OriginOf(text, "new Keyed(gap: 7"), 0));
 
+        var called = narrow.Replace("new Odd.Meter(0.8f), new(0.9f)", "new Odd.Narrow.Base(0.8f), new(0.9f)");
+        Refused(called, "new Odd.Narrow.Base(0.9f)", "a Odd.Narrow.Base, into a Odd.Base", text => _session.InsertChild(_probe, text, OriginOf(text, "Inferred(gap: 6"), 0, "new Odd.Base(1f)"));
+
         var paired = narrow.Replace("Row(gap: 5, children: [])", "Pair(first: new Odd.Base(0.1f), second: new(0.2f))");
         Refused(paired, "new Odd.Base(0.2f)", "a Odd.Base, into a Odd.Meter", text => _session.SetProperty(_probe, text, OriginOf(text, "Pair(first"), "first", "new Odd.Meter(0.3f)"));
     }
@@ -433,19 +449,22 @@ public sealed class ATargetTypedNewTests : IDisposable
     }
 
     /// <summary>An edit beside a <c>new(…)</c> that leaves it the component it was is applied, wherever in the file it stands and
-    /// whatever its generic is of.</summary>
+    /// whatever its generic is of. One the edit itself writes over is the edit's to change.</summary>
     [Fact]
     public void AnEditBesideIt_ThatLeavesItsType_IsApplied()
     {
         var text = Lists.Replace("new Odd.Meter(0.9f)", "new(0.9f)").Replace("new Odd.Meter(0.5f)", "new(0.5f)")
             .Replace("Row(gap: 5, children: [])", "Like(sample: 1, cell: new(3))");
         Errors(text).Should().BeEmpty();
+        var over = text.Replace("sample: 1", "sample: new Odd.Duo(one: new(0.3f))");
+        Errors(over).Should().BeEmpty();
 
         foreach (var edit in new[]
                  {
                      _session.InsertChild(_probe, text, OriginOf(text, "Inferred(gap: 6"), 0, "new Odd.Meter(1f)"),
                      _session.RemoveChild(_probe, text, OriginOf(text, "new Odd.Meter(0.4f)")),
                      _session.SetProperty(_probe, text, OriginOf(text, "Like(sample"), "sample", "\"one\""),
+                     _session.SetProperty(_probe, over, OriginOf(over, "Like(sample"), "sample", "new Odd.Duo(two: new(0.3f))"),
                  })
             edit.Applied.Should().BeTrue(edit.Reason);
     }
