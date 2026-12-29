@@ -1,4 +1,5 @@
 using eQuantic.UI.Native.Components;
+using eQuantic.UI.Material;
 using eQuantic.UI.Native.Engine;
 using eQuantic.UI.Primitives;
 using FluentAssertions;
@@ -138,7 +139,7 @@ public class S6PaintTransitionTests
 
         swatch.Change(() => swatch.Elevation = 3);
         Frame(host, 1000);
-        var target = Theme.Elevation(3);
+        var target = Theme.Elevation(3).Single();
         var mid = Frame(host, 1050).First(c => c.Kind == DrawCommandKind.ShadowRRect);
         mid.StrokeWidth.Should().BeInRange(0.01f, target.Blur - 0.01f, "the shadow is growing, not swapped in (blur rides StrokeWidth)");
 
@@ -151,6 +152,72 @@ public class S6PaintTransitionTests
         fading.Paint.Color.A.Should().BeInRange(1, (byte)(target.Color.Resolve(ThemeMode.Light, ContrastLevel.Standard).A - 1),
             "the alpha interpolates toward transparent, the way box-shadow: none does in CSS");
         Frame(host, 2100).Should().NotContain(c => c.Kind == DrawCommandKind.ShadowRRect, "gone once settled");
+    }
+
+    /// <summary>A hover from level 1 to level 3 under Material, whose level is two layers: each layer is halfway between
+    /// its two values, by kind and then by position (#2482).</summary>
+    [Fact]
+    public void AHoverBetweenTwoLevels_GlidesEachLayerBetweenItsTwoValues()
+    {
+        var card = new Pressable(new Box(new BoxStyle
+        {
+            Width = 100,
+            Height = 40,
+            Background = Red,
+            Elevation = 1,
+            Hover = new StyleDiff { Elevation = 3 },
+            Transition = new TransitionSpec(StyleChannels.Shadow, DurationMs: 100),
+        }), () => { });
+        var host = new PhotonHost(card, MaterialTheme.Instance, TestSettings.Light, 200, 100);
+        host.RenderFrame(new DisplayListBuilder(), 0);
+        host.PointerMove(50, 20);
+        Frame(host, 1000);
+
+        var mid = Frame(host, 1050).Where(c => c.Kind == DrawCommandKind.ShadowRRect)
+            .Select(c => c.Shadow!.Value).ToList();
+
+        var (rest, hovered) = (MaterialTheme.Instance.Elevation(1), MaterialTheme.Instance.Elevation(3));
+        mid.Should().HaveCount(2, "one command a layer, the first of the list painted last");
+        // The key layer first: its blur alone moves, 2 to 3.
+        mid[0].Blur.Should().BeInRange(rest[1].Blur + 0.01f, hovered[1].Blur - 0.01f);
+        mid[0].Offset.Y.Should().Be(rest[1].OffsetY);
+        mid[1].Offset.Y.Should().BeInRange(rest[0].OffsetY + 0.01f, hovered[0].OffsetY - 0.01f);
+        mid[1].Blur.Should().BeInRange(rest[0].Blur + 0.01f, hovered[0].Blur - 0.01f);
+        mid[1].Spread.Should().BeInRange(rest[0].Spread + 0.01f, hovered[0].Spread - 0.01f);
+    }
+
+    /// <summary>A state that adds an outer layer to a box with an inner one: the layer it adds grows from nothing, the
+    /// others stay as they are, by kind and then by position (#2482).</summary>
+    [Fact]
+    public void AStateThatAddsAnOuterLayer_GrowsIt_AndLeavesTheOthers()
+    {
+        var first = new ShadowSpec(0, 2, 4, 0, Red);
+        var second = new ShadowSpec(0, 0, 0, 8, Blue);
+        var inner = new ShadowSpec(0, 1, 0, 0, Blue) { Inner = true };
+        var card = new Pressable(new Box(new BoxStyle
+        {
+            Width = 100,
+            Height = 40,
+            Background = Red,
+            Shadows = [first, inner],
+            Hover = new StyleDiff { Shadows = [first, second, inner] },
+            Transition = new TransitionSpec(StyleChannels.Shadow, DurationMs: 100),
+        }), () => { });
+        var host = new PhotonHost(card, Theme, TestSettings.Light, 200, 100);
+        host.RenderFrame(new DisplayListBuilder(), 0);
+        host.PointerMove(50, 20);
+        Frame(host, 1000);
+
+        var mid = Frame(host, 1050).Where(c => c.Kind == DrawCommandKind.ShadowRRect)
+            .Select(c => (Cast: c.Shadow!.Value, c.Paint.Color)).ToList();
+
+        // Outer under the fill, last to first, then the inner one.
+        mid.Select(m => m.Cast.Inner).Should().Equal(false, false, true);
+        mid[0].Cast.Spread.Should().BeInRange(0.01f, second.Spread - 0.01f, "the added layer is growing");
+        mid[0].Color.A.Should().BeInRange((byte)1, (byte)254);
+        mid[1].Cast.Blur.Should().Be(first.Blur);
+        mid[1].Cast.Offset.Y.Should().Be(first.OffsetY);
+        mid[2].Cast.Offset.Y.Should().Be(inner.OffsetY);
     }
 
     [Fact]
