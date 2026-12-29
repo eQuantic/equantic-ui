@@ -126,7 +126,7 @@ internal sealed class BrowserCode
         var types = new HashSet<INamedTypeSymbol>(SymbolEqualityComparer.Default);
         var waiting = new Queue<ITypeSymbol>(members.Select(member => member.TypeHeld())
             .Concat(chain.Types.SelectMany(type => type.InstanceConstructors).SelectMany(made => made.Parameters).Select(parameter => parameter.Type))
-            .Concat(members.OfType<IMethodSymbol>().Where(PlainClassModule.IsServerAction).Select(action => action.ReturnType))
+            .Concat(members.OfType<IMethodSymbol>().Where(ServerActionMark.IsOn).Select(action => action.ReturnType))
             .OfType<ITypeSymbol>());
         while (waiting.TryDequeue(out var held))
             foreach (var type in OwnState.ReachedBy(held))
@@ -159,11 +159,14 @@ internal sealed class BrowserCode
     private static IEnumerable<ISymbol> MembersOf(INamedTypeSymbol type) =>
         (type.TypeKind == TypeKind.Interface ? type.AllInterfaces.Prepend(type) : OwnState.ChainOf(type))
         .SelectMany(at => at.OriginalDefinition.GetMembers())
-        // A class has the code of an interface's default member it writes none for.
+        // A class has the code of an interface's default member it writes none for, one that answers another interface's
+        // member (`void IDisposable.Dispose() { … }`) included.
         .Concat(type.TypeKind == TypeKind.Interface ? [] : type.AllInterfaces.SelectMany(face => face.GetMembers())
-            .Where(member => member is { IsAbstract: false, IsStatic: false }
-                && SymbolEqualityComparer.Default.Equals(type.FindImplementationForInterfaceMember(member), member))
-            .Select(member => member.OriginalDefinition))
+            .Where(contract => !contract.IsStatic)
+            .Select(type.FindImplementationForInterfaceMember)
+            .Where(member => member is { IsAbstract: false, ContainingType.TypeKind: TypeKind.Interface })
+            .Select(member => member!.OriginalDefinition)
+            .Distinct<ISymbol>(SymbolEqualityComparer.Default))
         .Where(member => member is IMethodSymbol { MethodKind: not (MethodKind.Constructor or MethodKind.StaticConstructor), AssociatedSymbol: null }
             or IPropertySymbol or IEventSymbol && !member.IsStatic);
 
@@ -172,7 +175,8 @@ internal sealed class BrowserCode
 
     private bool IsReached(ISymbol member, INamedTypeSymbol type, out bool isRead)
     {
-        for (var at = member; at is not null; at = at.Overridden())
+        // What C# writes for a record overrides `object`'s in every one of them, so an `object` asked for its text names none.
+        for (var at = member; at is not null && !(member.IsImplicitlyDeclared && at.ContainingType.SpecialType == SpecialType.System_Object); at = at.Overridden())
             if (_reached.TryGetValue(at.OriginalDefinition, out isRead)) return true;
         foreach (var contract in type.AllInterfaces.SelectMany(face => face.GetMembers()))
             if (_reached.TryGetValue(contract.OriginalDefinition, out isRead)
@@ -182,7 +186,8 @@ internal sealed class BrowserCode
         {
             // Written into a text, compared, or a dictionary's key: no name in the source says so.
             IMethodSymbol { Name: nameof(ToString), Parameters.Length: 0 } => OwnState.ChainOf(type).Any(at => _asText.Contains(at.OriginalDefinition)),
-            IMethodSymbol { Name: nameof(Equals) or nameof(GetHashCode) or nameof(IComparable.CompareTo) } =>
+            // One that answers the interface alone (`bool IEquatable<Order>.Equals(Order? other)`) is named by it too.
+            IMethodSymbol method when method.Name[(method.Name.LastIndexOf('.') + 1)..] is nameof(Equals) or nameof(GetHashCode) or nameof(IComparable.CompareTo) =>
                 OwnState.ChainOf(type).Any(at => _compared.Contains(at.OriginalDefinition)),
             _ => false,
         };
@@ -251,7 +256,7 @@ internal sealed class BrowserCode
 
     /// <summary>Whether the browser never runs the body: a <c>[ServerOnly]</c> member's, a Server Action's, a prefetch's.</summary>
     public static bool IsTheServers(ISymbol member) =>
-        PlainClassModule.IsServerOnly(member) || PlainClassModule.IsServerAction(member)
+        PlainClassModule.IsServerOnly(member) || ServerActionMark.IsOn(member)
         || member is IMethodSymbol method && ServerWrites.IsPrefetch(method);
 
     /// <summary>What of a declaration runs when it is reached: a type's own is what its primary constructor starts.</summary>
@@ -290,6 +295,7 @@ internal sealed class BrowserCode
                 or PostfixUnaryExpressionSyntax or CastExpressionSyntax or AssignmentExpressionSyntax:
                 if (model.GetSymbolInfo(node).Symbol is { } used and (IPropertySymbol or IMethodSymbol { MethodKind: not MethodKind.BuiltinOperator }))
                     Reach(used, isRead: false);
+                if (node is BinaryExpressionSyntax two && ComparesTwoRecords(two, model) is { } record) Compare(record);
                 break;
             case ForEachVariableStatementSyntax items when model.GetDeconstructionInfo(items).Method is { } deconstruct:
                 Reach(deconstruct, isRead: false);
@@ -303,10 +309,22 @@ internal sealed class BrowserCode
         if (node is CommonForEachStatementSyntax loop && model.GetForEachStatementInfo(loop).GetEnumeratorMethod is { } enumerator)
             Reach(enumerator, isRead: false);
 
+        // A `using` disposes what it holds, and no name says so.
+        if (DisposedBy(node, model) is INamedTypeSymbol owned)
+            foreach (var face in owned.AllInterfaces.Where(face => face.ToDisplayString() is "System.IDisposable" or "System.IAsyncDisposable")) Takes(owned, face);
+
         if (node is ElementAccessExpressionSyntax element && IsAssigned(element)) Fill(model.GetTypeInfo(element.Expression).Type);
         if (node is ExpressionSyntax expression) Converted(expression, model);
         if (Tested(node, model) is INamedTypeSymbol type) _tested.Add(type.OriginalDefinition);
     }
+
+    private static ITypeSymbol? DisposedBy(SyntaxNode node, SemanticModel model) => node switch
+    {
+        UsingStatementSyntax { Expression: { } held } => model.GetTypeInfo(held).Type,
+        UsingStatementSyntax { Declaration.Type: { } type } => model.GetTypeInfo(type).Type,
+        LocalDeclarationStatementSyntax { UsingKeyword.RawKind: not 0 } local => model.GetTypeInfo(local.Declaration.Type).Type,
+        _ => null,
+    };
 
     /// <summary>The type <paramref name="node"/> asks a value to be of: a pattern's, a <c>case</c>'s, an <c>is</c>'s and an
     /// <c>as</c>'s, and one a base is taken for, by a cast or by a loop that names the type of its items.</summary>
@@ -367,15 +385,34 @@ internal sealed class BrowserCode
         if (HeldChanges.ChangesACollection(method.Name)) Fill(method.ContainingType);
         var held = method.TypeArguments.Concat(method.ContainingType?.TypeArguments ?? []);
         if (method.ContainingType?.SpecialType == SpecialType.System_String)
-            foreach (var type in held) _asText.Add(type.OriginalDefinition);
+            foreach (var type in held) Write(type);
         if (method.Name is "Contains" or "IndexOf" or "LastIndexOf" or "Remove" or "Equals" or "SequenceEqual" or "Distinct" or "Union"
                 or "Except" or "Intersect" or "GroupBy" or "ToLookup" or "ToDictionary" or "ToHashSet" or "Join" or "CountBy"
                 or "Sort" or "Order" or "OrderDescending" or "OrderBy" or "OrderByDescending" or "ThenBy" or "ThenByDescending"
-                or "Min" or "Max" or "BinarySearch" or "Compare")
-            foreach (var type in held) Compare(type);
+                or "Min" or "Max" or "MinBy" or "MaxBy" or "DistinctBy" or "UnionBy" or "ExceptBy" or "IntersectBy" or "BinarySearch" or "Compare")
+            foreach (var type in ComparedBy(method, held)) Compare(type);
     }
 
-    private void Compare(ITypeSymbol type) => _compared.Add(type.OriginalDefinition);
+    /// <summary>What a call of .NET's compares of what it holds: the keys where it takes a way to one
+    /// (<c>_lines.OrderBy(line => line.Name)</c>, <c>_lines.Max(line => line.Price)</c>), nothing where it is handed the
+    /// comparison itself, and the items otherwise.</summary>
+    private static IEnumerable<ITypeSymbol> ComparedBy(IMethodSymbol method, IEnumerable<ITypeSymbol> held)
+    {
+        if (method.Parameters.Any(parameter => parameter.Type.Name == nameof(Comparison<object>))) return [];
+        var key = method.TypeParameters.FirstOrDefault(parameter => parameter.Name == "TKey")
+            ?? (method.Name is "Min" or "Max" ? method.TypeParameters.FirstOrDefault(parameter => parameter.Name == "TResult") : null);
+        return key is null ? held : [method.TypeArguments[key.Ordinal]];
+    }
+
+    /// <summary>The record whose <c>==</c> or <c>!=</c>, which C# writes and no name says, compares two values. A test for null
+    /// compares none.</summary>
+    private static INamedTypeSymbol? ComparesTwoRecords(BinaryExpressionSyntax two, SemanticModel model) =>
+        model.GetSymbolInfo(two).Symbol is IMethodSymbol { MethodKind: MethodKind.UserDefinedOperator, IsImplicitlyDeclared: true, ContainingType: { IsRecord: true } record }
+        && !two.Left.IsKind(SyntaxKind.NullLiteralExpression) && !two.Right.IsKind(SyntaxKind.NullLiteralExpression) ? record : null;
+
+    private void Compare(ITypeSymbol type) => _compared.UnionWith(OwnState.PartsOf(type).Select(part => part.OriginalDefinition));
+
+    private void Write(ITypeSymbol type) => _asText.UnionWith(OwnState.PartsOf(type).Select(part => part.OriginalDefinition));
 
     private void Fill(ITypeSymbol? collection)
     {
@@ -430,13 +467,17 @@ internal sealed class BrowserCode
             || expression.Parent is BinaryExpressionSyntax { RawKind: (int)SyntaxKind.AddExpression } sum
                 && model.GetTypeInfo(sum).Type?.SpecialType == SpecialType.System_String;
         if (isText && model.GetTypeInfo(expression).Type is INamedTypeSymbol { SpecialType: SpecialType.None } written)
-            _asText.Add(written.OriginalDefinition);
+        {
+            Write(written);
+            if (written.AllInterfaces.FirstOrDefault(face => face.ToDisplayString() == "System.IFormattable") is { } formatted) Takes(written, formatted);
+        }
+
         if (expression.Parent is ArgumentSyntax { Parent.Parent: { } call }
             && model.GetTypeInfo(expression) is { Type: INamedTypeSymbol { SpecialType: SpecialType.None } boxed, ConvertedType.SpecialType: SpecialType.System_Object }
             && model.GetSymbolInfo(call).Symbol is IMethodSymbol { Name: not (nameof(ReferenceEquals) or nameof(ArgumentNullException.ThrowIfNull)) } taking
             && !taking.OriginalDefinition.Locations.Any(location => location.IsInSource))
         {
-            _asText.Add(boxed.OriginalDefinition);
+            Write(boxed);
             Compare(boxed);
         }
 

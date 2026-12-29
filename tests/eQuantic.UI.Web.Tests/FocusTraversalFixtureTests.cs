@@ -133,6 +133,8 @@ public class FocusTraversalFixtureTests
             else if (step.TryGetProperty("add", out var add)) Add(_probes[add.GetString()!], step);
             else if (step.TryGetProperty("remove", out var remove)) _probes[remove.GetString()!].Remove(step.GetProperty("handler").GetString()!);
             else if (step.TryGetProperty("knob", out var knob)) Knob(_nodes[knob.GetString()!], step);
+            else if (step.TryGetProperty("suspend", out _)) Manager.Suspend();
+            else if (step.TryGetProperty("resume", out _)) Manager.Resume();
             else throw new InvalidOperationException($"A step the runner does not know: {step}");
         }
 
@@ -161,9 +163,9 @@ public class FocusTraversalFixtureTests
         /// <summary>A frame: the stops with the nodes each stands under, as the realizer's build would write them.</summary>
         private void Attach(JsonElement frame)
         {
-            var autofocus = frame.TryGetProperty("autofocus", out var asking)
-                ? asking.EnumerateArray().Select(n => n.GetString()!).ToHashSet()
-                : [];
+            var autofocus = Names(frame, "autofocus");
+            var takesText = Names(frame, "takesText");
+            var skipped = Names(frame, "skipped");
             var stops = new List<TraversalStop>();
             foreach (var stop in frame.GetProperty("stops").EnumerateArray())
             {
@@ -171,7 +173,7 @@ public class FocusTraversalFixtureTests
                 var chain = parts.Skip(1)
                     .Select(node => new FocusAttachment(_nodes[node], _probes[node].OnFocusChange, autofocus.Contains(node)))
                     .ToList();
-                stops.Add(new TraversalStop(SpotNamed(parts[0]), chain));
+                stops.Add(new TraversalStop(SpotNamed(parts[0]), chain, takesText.Contains(parts[0]), skipped.Contains(parts[0])));
             }
             if (frame.TryGetProperty("boxes", out var boxes))
             {
@@ -184,6 +186,10 @@ public class FocusTraversalFixtureTests
             }
             Manager.Attach(stops, frame.TryGetProperty("layers", out var layers) ? layers.EnumerateArray().Select(LayerOf).ToList() : null);
         }
+
+        /// <summary>The names a frame lists under <paramref name="key"/>, none when it says nothing of them.</summary>
+        private static HashSet<string> Names(JsonElement frame, string key) =>
+            frame.TryGetProperty(key, out var names) ? names.EnumerateArray().Select(n => n.GetString()!).ToHashSet() : [];
 
         /// <summary>A modal, open layer: its scope, where it is itself when it says so, and whether the window hides it.</summary>
         private ModalLayer LayerOf(JsonElement layer)

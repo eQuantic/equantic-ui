@@ -3,7 +3,7 @@
 <div data-eq-unmeasured="" dir="ltr" class="eq-box eq-5ew4ww eq-akjizx">
 <div class="eq-box eq-11yg588 eq-19dgm5h eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp" data-eq-shortcut="f7 shift+f7 alt+f5 alt+shift+f5">
 <div class="eq-box eq-19dgm5h eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
-<div class="eq-168ghzj eq-5ew4ww">
+<div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
 <span class="eq-type-label eq-115fhry eq-1566de eq-16x7aca eq-epaxs4 eq-mbtjfn eq-swcwi">
 </span>
 </div>
@@ -13,7 +13,7 @@
 <div class="eq-box eq-17a2pwz eq-1su9m49 eq-1xtjgfe eq-bo3n4y">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
 <div class="eq-box eq-6mv1cu">
-<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-ink eq-16x7aca eq-19vml7g eq-1or4gpz" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="m12 8-6 6 1.41 1.41L12 10.83l4.59 4.58L18 14z">
 </path>
 </svg>
@@ -25,7 +25,7 @@
 <div class="eq-box eq-17a2pwz eq-1su9m49 eq-1xtjgfe eq-bo3n4y">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
 <div class="eq-box eq-6mv1cu">
-<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-ink eq-16x7aca eq-19vml7g eq-1or4gpz" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="m16.59 8.59-4.59 4.58-4.59-4.58L6 10l6 6 6-6z">
 </path>
 </svg>
@@ -43,7 +43,7 @@
 </div>
 <div class="eq-box eq-12ve49g eq-1o1uad7 eq-5ew4ww eq-akjizx eq-mbtjfn">
 <div class="eq-box eq-11yg588 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
-<div class="eq-168ghzj eq-5ew4ww">
+<div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
 <div class="eq-box eq-1uhnwvg eq-1w1wt6p eq-5ew4ww eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-11yg588 eq-1tab6xc eq-aexooi eq-bo3n4y eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div aria-hidden="true" class="eq-94p0gr eq-bo3n4y">
@@ -54,10 +54,16 @@
 </div>
 </div>
 </div>
-<div class="eq-168ghzj eq-5ew4ww">
+<div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
 <div class="eq-18plna0 eq-1gudvpj eq-1jjc6f6 eq-372o7v eq-5ew4ww eq-akjizx eq-g7fowl eq-iwaszp eq-jzi5e5">
 <div dir="ltr" class="eq-code-surface eq-1566de eq-1eviv88 eq-1o3sr2w eq-a486u3 eq-g7fowl eq-gzfd3n eq-olitnf">
 <div dir="ltr" aria-hidden="true" class="eq-box eq-10z2v8p eq-1ayg6m8 eq-bo3n4y">
+<div class="eq-1avhl7d eq-1eviv88 eq-akjizx">
+<div class="eq-layer eq-19zfii6 eq-1jjc6f6 eq-1pwthtl eq-1w1wt6p eq-5ew4ww eq-akjizx eq-m92pvu eq-mc2xdp">
+<div class="eq-1avhl7d eq-1eviv88 eq-akjizx">
+</div>
+</div>
+<div class="eq-layer eq-19zfii6 eq-1jjc6f6 eq-1p2uoqo eq-1w1wt6p eq-5ew4ww eq-akjizx eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-5ew4ww eq-akjizx eq-q6da9m">
 <div class="eq-box eq-11yg588 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-15y68qx eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
@@ -70,9 +76,11 @@
 </div>
 </div>
 </div>
+</div>
+</div>
 <div class="eq-code-caret" style="position:absolute;left:12px;top:12px;width:2px;height:18px;background-color:light-dark(#171b21, #f2f4f7);pointer-events:none;">
 </div>
-<textarea class="eq-code-input" style="left:12px;top:12px;height:18px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" aria-label="Original">
+<textarea class="eq-code-input" style="left:12px;top:12px;height:18px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" data-eq-focus="node" aria-label="Original">
 </textarea>
 <span class="eq-desc" hidden="">
 </span>
@@ -83,7 +91,7 @@
 </div>
 <div class="eq-box eq-1h3pxaa eq-bo3n4y eq-yjvyu6">
 </div>
-<div class="eq-168ghzj eq-5ew4ww">
+<div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
 <div class="eq-box eq-1uhnwvg eq-1w1wt6p eq-5ew4ww eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-11yg588 eq-1tab6xc eq-aexooi eq-bo3n4y eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div aria-hidden="true" class="eq-94p0gr eq-bo3n4y">
@@ -94,10 +102,16 @@
 </div>
 </div>
 </div>
-<div class="eq-168ghzj eq-5ew4ww">
+<div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
 <div class="eq-18plna0 eq-1gudvpj eq-1jjc6f6 eq-372o7v eq-5ew4ww eq-akjizx eq-g7fowl eq-iwaszp eq-jzi5e5">
 <div dir="ltr" class="eq-code-surface eq-1566de eq-1eviv88 eq-1o3sr2w eq-a486u3 eq-g7fowl eq-gzfd3n eq-olitnf">
 <div dir="ltr" aria-hidden="true" class="eq-box eq-10z2v8p eq-1ayg6m8 eq-bo3n4y">
+<div class="eq-1avhl7d eq-1eviv88 eq-akjizx">
+<div class="eq-layer eq-19zfii6 eq-1jjc6f6 eq-1pwthtl eq-1w1wt6p eq-5ew4ww eq-akjizx eq-m92pvu eq-mc2xdp">
+<div class="eq-1avhl7d eq-1eviv88 eq-akjizx">
+</div>
+</div>
+<div class="eq-layer eq-19zfii6 eq-1jjc6f6 eq-1p2uoqo eq-1w1wt6p eq-5ew4ww eq-akjizx eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-5ew4ww eq-akjizx eq-q6da9m">
 <div class="eq-box eq-11yg588 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-15y68qx eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
@@ -110,9 +124,11 @@
 </div>
 </div>
 </div>
+</div>
+</div>
 <div class="eq-code-caret" style="position:absolute;left:12px;top:12px;width:2px;height:18px;background-color:light-dark(#171b21, #f2f4f7);pointer-events:none;">
 </div>
-<textarea class="eq-code-input" style="left:12px;top:12px;height:18px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" aria-label="Modified">
+<textarea class="eq-code-input" style="left:12px;top:12px;height:18px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" data-eq-focus="node" aria-label="Modified">
 </textarea>
 <span class="eq-desc" hidden="">
 </span>
@@ -130,6 +146,7 @@
 .eq-115fhry{color:var(--eq-color-text-secondary, light-dark(#4b5563, #c7d1dc))}
 .eq-11yg588{align-items:stretch}
 .eq-12ve49g{background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
+.eq-14287bi{grid-template-rows:minmax(0, 1fr)}
 .eq-1566de{white-space:pre}
 .eq-15y68qx{height:18px}
 .eq-168ghzj{flex:1 1 0%}
@@ -139,8 +156,11 @@
 .eq-18plna0{max-width:100%}
 .eq-19dgm5h{gap:8px}
 .eq-19vml7g{width:16px}
+.eq-19zfii6{grid-area:1 / 1}
+.eq-1avhl7d{display:grid}
 .eq-1ayg6m8{isolation:isolate}
 .eq-1duowdl{justify-content:safe flex-end}
+.eq-1e4k1c{grid-template-columns:100%}
 .eq-1eviv88{position:relative}
 .eq-1gudvpj{min-height:0}
 .eq-1h3pxaa{width:1px}
@@ -150,6 +170,8 @@
 .eq-1o3sr2w{cursor:text}
 .eq-1or4gpz{height:16px}
 .eq-1p0bb5o{padding-block:0}
+.eq-1p2uoqo{z-index:2}
+.eq-1pwthtl{z-index:1}
 .eq-1rghpwu{color:var(--eq-color-success-base, light-dark(#3b7a22, #89c562))}
 .eq-1s3y8t{padding-inline:0 12px}
 .eq-1su9m49{height:32px}
@@ -250,12 +272,14 @@ CodeDiff 0 0 480x82
                               CodeBlock 26 40 30.76x42
                                 Directionality 26 40 30.76x42
                                   Box 26 40 30.76x42
-                                    Box 26 40 30.76x42
-                                      Column 26 52 30.76x18
-                                        Row 26 52 30.76x18
-                                          Box 26 53 27.9x16
-                                            Row 38 53 3.9x16
-                                              Text 38 53 3.9x16 1 line(s)
+                                    Stack 26 40 30.76x42
+                                      Stack 26 40 30.76x0
+                                      Box 26 40 30.76x42
+                                        Column 26 52 30.76x18
+                                          Row 26 52 30.76x18
+                                            Box 26 53 27.9x16
+                                              Row 38 53 3.9x16
+                                                Text 38 53 3.9x16 1 line(s)
                     Box 239.5 40 1x42
                     Flexible 240.5 40 239.5x42
                       Row 240.5 40 239.5x42
@@ -269,19 +293,21 @@ CodeDiff 0 0 480x82
                               CodeBlock 266.5 40 30.76x42
                                 Directionality 266.5 40 30.76x42
                                   Box 266.5 40 30.76x42
-                                    Box 266.5 40 30.76x42
-                                      Column 266.5 52 30.76x18
-                                        Row 266.5 52 30.76x18
-                                          Box 266.5 53 27.9x16
-                                            Row 278.5 53 3.9x16
-                                              Text 278.5 53 3.9x16 1 line(s)
+                                    Stack 266.5 40 30.76x42
+                                      Stack 266.5 40 30.76x0
+                                      Box 266.5 40 30.76x42
+                                        Column 266.5 52 30.76x18
+                                          Row 266.5 52 30.76x18
+                                            Box 266.5 53 27.9x16
+                                              Row 278.5 53 3.9x16
+                                                Text 278.5 53 3.9x16 1 line(s)
 
 ## Small · Compact
 ### web
 <div data-eq-unmeasured="" dir="ltr" class="eq-box eq-5ew4ww eq-akjizx">
 <div class="eq-box eq-11yg588 eq-19dgm5h eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp" data-eq-shortcut="f7 shift+f7 alt+f5 alt+shift+f5">
 <div class="eq-box eq-19dgm5h eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
-<div class="eq-168ghzj eq-5ew4ww">
+<div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
 <span class="eq-type-label eq-115fhry eq-1566de eq-16x7aca eq-epaxs4 eq-mbtjfn eq-swcwi">
 </span>
 </div>
@@ -291,7 +317,7 @@ CodeDiff 0 0 480x82
 <div class="eq-box eq-11kg7e8 eq-17a2pwz eq-1amv73n eq-bo3n4y">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
 <div class="eq-box eq-6mv1cu">
-<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-ink eq-16x7aca eq-19vml7g eq-1or4gpz" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="m12 8-6 6 1.41 1.41L12 10.83l4.59 4.58L18 14z">
 </path>
 </svg>
@@ -303,7 +329,7 @@ CodeDiff 0 0 480x82
 <div class="eq-box eq-11kg7e8 eq-17a2pwz eq-1amv73n eq-bo3n4y">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
 <div class="eq-box eq-6mv1cu">
-<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-ink eq-16x7aca eq-19vml7g eq-1or4gpz" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="m16.59 8.59-4.59 4.58-4.59-4.58L6 10l6 6 6-6z">
 </path>
 </svg>
@@ -321,7 +347,7 @@ CodeDiff 0 0 480x82
 </div>
 <div class="eq-box eq-12ve49g eq-1o1uad7 eq-5ew4ww eq-akjizx eq-mbtjfn">
 <div class="eq-box eq-11yg588 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
-<div class="eq-168ghzj eq-5ew4ww">
+<div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
 <div class="eq-box eq-1uhnwvg eq-1w1wt6p eq-5ew4ww eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-11yg588 eq-1tab6xc eq-aexooi eq-bo3n4y eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div aria-hidden="true" class="eq-94p0gr eq-bo3n4y">
@@ -332,10 +358,16 @@ CodeDiff 0 0 480x82
 </div>
 </div>
 </div>
-<div class="eq-168ghzj eq-5ew4ww">
+<div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
 <div class="eq-18plna0 eq-1gudvpj eq-1jjc6f6 eq-372o7v eq-5ew4ww eq-akjizx eq-g7fowl eq-iwaszp eq-jzi5e5">
 <div dir="ltr" class="eq-code-surface eq-1566de eq-1eviv88 eq-1o3sr2w eq-a486u3 eq-g7fowl eq-gzfd3n eq-olitnf">
 <div dir="ltr" aria-hidden="true" class="eq-box eq-10z2v8p eq-1ayg6m8 eq-bo3n4y">
+<div class="eq-1avhl7d eq-1eviv88 eq-akjizx">
+<div class="eq-layer eq-19zfii6 eq-1jjc6f6 eq-1pwthtl eq-1w1wt6p eq-5ew4ww eq-akjizx eq-m92pvu eq-mc2xdp">
+<div class="eq-1avhl7d eq-1eviv88 eq-akjizx">
+</div>
+</div>
+<div class="eq-layer eq-19zfii6 eq-1jjc6f6 eq-1p2uoqo eq-1w1wt6p eq-5ew4ww eq-akjizx eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-5ew4ww eq-akjizx eq-q6da9m">
 <div class="eq-box eq-11yg588 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp eq-u2glnw">
@@ -348,9 +380,11 @@ CodeDiff 0 0 480x82
 </div>
 </div>
 </div>
+</div>
+</div>
 <div class="eq-code-caret" style="position:absolute;left:12px;top:12px;width:2px;height:17px;background-color:light-dark(#171b21, #f2f4f7);pointer-events:none;">
 </div>
-<textarea class="eq-code-input" style="left:12px;top:12px;height:17px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" aria-label="Original">
+<textarea class="eq-code-input" style="left:12px;top:12px;height:17px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" data-eq-focus="node" aria-label="Original">
 </textarea>
 <span class="eq-desc" hidden="">
 </span>
@@ -361,7 +395,7 @@ CodeDiff 0 0 480x82
 </div>
 <div class="eq-box eq-1h3pxaa eq-bo3n4y eq-yjvyu6">
 </div>
-<div class="eq-168ghzj eq-5ew4ww">
+<div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
 <div class="eq-box eq-1uhnwvg eq-1w1wt6p eq-5ew4ww eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-11yg588 eq-1tab6xc eq-aexooi eq-bo3n4y eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div aria-hidden="true" class="eq-94p0gr eq-bo3n4y">
@@ -372,10 +406,16 @@ CodeDiff 0 0 480x82
 </div>
 </div>
 </div>
-<div class="eq-168ghzj eq-5ew4ww">
+<div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
 <div class="eq-18plna0 eq-1gudvpj eq-1jjc6f6 eq-372o7v eq-5ew4ww eq-akjizx eq-g7fowl eq-iwaszp eq-jzi5e5">
 <div dir="ltr" class="eq-code-surface eq-1566de eq-1eviv88 eq-1o3sr2w eq-a486u3 eq-g7fowl eq-gzfd3n eq-olitnf">
 <div dir="ltr" aria-hidden="true" class="eq-box eq-10z2v8p eq-1ayg6m8 eq-bo3n4y">
+<div class="eq-1avhl7d eq-1eviv88 eq-akjizx">
+<div class="eq-layer eq-19zfii6 eq-1jjc6f6 eq-1pwthtl eq-1w1wt6p eq-5ew4ww eq-akjizx eq-m92pvu eq-mc2xdp">
+<div class="eq-1avhl7d eq-1eviv88 eq-akjizx">
+</div>
+</div>
+<div class="eq-layer eq-19zfii6 eq-1jjc6f6 eq-1p2uoqo eq-1w1wt6p eq-5ew4ww eq-akjizx eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-5ew4ww eq-akjizx eq-q6da9m">
 <div class="eq-box eq-11yg588 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp eq-u2glnw">
@@ -388,9 +428,11 @@ CodeDiff 0 0 480x82
 </div>
 </div>
 </div>
+</div>
+</div>
 <div class="eq-code-caret" style="position:absolute;left:12px;top:12px;width:2px;height:17px;background-color:light-dark(#171b21, #f2f4f7);pointer-events:none;">
 </div>
-<textarea class="eq-code-input" style="left:12px;top:12px;height:17px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" aria-label="Modified">
+<textarea class="eq-code-input" style="left:12px;top:12px;height:17px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" data-eq-focus="node" aria-label="Modified">
 </textarea>
 <span class="eq-desc" hidden="">
 </span>
@@ -409,6 +451,7 @@ CodeDiff 0 0 480x82
 .eq-11kg7e8{height:26px}
 .eq-11yg588{align-items:stretch}
 .eq-12ve49g{background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
+.eq-14287bi{grid-template-rows:minmax(0, 1fr)}
 .eq-1566de{white-space:pre}
 .eq-168ghzj{flex:1 1 0%}
 .eq-16x7aca{display:block}
@@ -417,9 +460,12 @@ CodeDiff 0 0 480x82
 .eq-18plna0{max-width:100%}
 .eq-19dgm5h{gap:8px}
 .eq-19vml7g{width:16px}
+.eq-19zfii6{grid-area:1 / 1}
 .eq-1amv73n{width:26px}
+.eq-1avhl7d{display:grid}
 .eq-1ayg6m8{isolation:isolate}
 .eq-1duowdl{justify-content:safe flex-end}
+.eq-1e4k1c{grid-template-columns:100%}
 .eq-1eviv88{position:relative}
 .eq-1gudvpj{min-height:0}
 .eq-1h3pxaa{width:1px}
@@ -429,6 +475,8 @@ CodeDiff 0 0 480x82
 .eq-1o3sr2w{cursor:text}
 .eq-1or4gpz{height:16px}
 .eq-1p0bb5o{padding-block:0}
+.eq-1p2uoqo{z-index:2}
+.eq-1pwthtl{z-index:1}
 .eq-1rghpwu{color:var(--eq-color-success-base, light-dark(#3b7a22, #89c562))}
 .eq-1s3y8t{padding-inline:0 12px}
 .eq-1tab6xc{width:12px}
@@ -529,12 +577,14 @@ CodeDiff 0 0 480x75
                               CodeBlock 24 34 29.98x41
                                 Directionality 24 34 29.98x41
                                   Box 24 34 29.98x41
-                                    Box 24 34 29.98x41
-                                      Column 24 46 29.98x17
-                                        Row 24 46 29.98x17
-                                          Box 24 47.25 27.45x14.5
-                                            Row 36 47.25 3.45x14.5
-                                              Text 36 47.25 3.45x14.5 1 line(s)
+                                    Stack 24 34 29.98x41
+                                      Stack 24 34 29.98x0
+                                      Box 24 34 29.98x41
+                                        Column 24 46 29.98x17
+                                          Row 24 46 29.98x17
+                                            Box 24 47.25 27.45x14.5
+                                              Row 36 47.25 3.45x14.5
+                                                Text 36 47.25 3.45x14.5 1 line(s)
                     Box 239.5 34 1x41
                     Flexible 240.5 34 239.5x41
                       Row 240.5 34 239.5x41
@@ -548,19 +598,21 @@ CodeDiff 0 0 480x75
                               CodeBlock 264.5 34 29.98x41
                                 Directionality 264.5 34 29.98x41
                                   Box 264.5 34 29.98x41
-                                    Box 264.5 34 29.98x41
-                                      Column 264.5 46 29.98x17
-                                        Row 264.5 46 29.98x17
-                                          Box 264.5 47.25 27.45x14.5
-                                            Row 276.5 47.25 3.45x14.5
-                                              Text 276.5 47.25 3.45x14.5 1 line(s)
+                                    Stack 264.5 34 29.98x41
+                                      Stack 264.5 34 29.98x0
+                                      Box 264.5 34 29.98x41
+                                        Column 264.5 46 29.98x17
+                                          Row 264.5 46 29.98x17
+                                            Box 264.5 47.25 27.45x14.5
+                                              Row 276.5 47.25 3.45x14.5
+                                                Text 276.5 47.25 3.45x14.5 1 line(s)
 
 ## Medium · Comfortable
 ### web
 <div data-eq-unmeasured="" dir="ltr" class="eq-box eq-5ew4ww eq-akjizx">
 <div class="eq-box eq-11yg588 eq-19dgm5h eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp" data-eq-shortcut="f7 shift+f7 alt+f5 alt+shift+f5">
 <div class="eq-box eq-19dgm5h eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
-<div class="eq-168ghzj eq-5ew4ww">
+<div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
 <span class="eq-type-label eq-115fhry eq-1566de eq-16x7aca eq-epaxs4 eq-mbtjfn eq-swcwi">
 </span>
 </div>
@@ -570,7 +622,7 @@ CodeDiff 0 0 480x75
 <div class="eq-box eq-17a2pwz eq-1su9m49 eq-1xtjgfe eq-bo3n4y">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
 <div class="eq-box eq-6mv1cu">
-<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-ink eq-16x7aca eq-19vml7g eq-1or4gpz" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="m12 8-6 6 1.41 1.41L12 10.83l4.59 4.58L18 14z">
 </path>
 </svg>
@@ -582,7 +634,7 @@ CodeDiff 0 0 480x75
 <div class="eq-box eq-17a2pwz eq-1su9m49 eq-1xtjgfe eq-bo3n4y">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
 <div class="eq-box eq-6mv1cu">
-<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-ink eq-16x7aca eq-19vml7g eq-1or4gpz" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="m16.59 8.59-4.59 4.58-4.59-4.58L6 10l6 6 6-6z">
 </path>
 </svg>
@@ -600,7 +652,7 @@ CodeDiff 0 0 480x75
 </div>
 <div class="eq-box eq-12ve49g eq-1o1uad7 eq-5ew4ww eq-akjizx eq-mbtjfn">
 <div class="eq-box eq-11yg588 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
-<div class="eq-168ghzj eq-5ew4ww">
+<div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
 <div class="eq-box eq-1uhnwvg eq-1w1wt6p eq-5ew4ww eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-11yg588 eq-1tab6xc eq-aexooi eq-bo3n4y eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div aria-hidden="true" class="eq-94p0gr eq-bo3n4y">
@@ -611,10 +663,16 @@ CodeDiff 0 0 480x75
 </div>
 </div>
 </div>
-<div class="eq-168ghzj eq-5ew4ww">
+<div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
 <div class="eq-18plna0 eq-1gudvpj eq-1jjc6f6 eq-372o7v eq-5ew4ww eq-akjizx eq-g7fowl eq-iwaszp eq-jzi5e5">
 <div dir="ltr" class="eq-code-surface eq-1566de eq-1eviv88 eq-1o3sr2w eq-a486u3 eq-g7fowl eq-gzfd3n eq-olitnf">
 <div dir="ltr" aria-hidden="true" class="eq-box eq-10z2v8p eq-1ayg6m8 eq-bo3n4y">
+<div class="eq-1avhl7d eq-1eviv88 eq-akjizx">
+<div class="eq-layer eq-19zfii6 eq-1jjc6f6 eq-1pwthtl eq-1w1wt6p eq-5ew4ww eq-akjizx eq-m92pvu eq-mc2xdp">
+<div class="eq-1avhl7d eq-1eviv88 eq-akjizx">
+</div>
+</div>
+<div class="eq-layer eq-19zfii6 eq-1jjc6f6 eq-1p2uoqo eq-1w1wt6p eq-5ew4ww eq-akjizx eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-5ew4ww eq-akjizx eq-q6da9m">
 <div class="eq-box eq-11yg588 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-iuiqgs eq-kngwsg eq-m92pvu eq-mc2xdp">
@@ -627,9 +685,11 @@ CodeDiff 0 0 480x75
 </div>
 </div>
 </div>
+</div>
+</div>
 <div class="eq-code-caret" style="position:absolute;left:12px;top:12px;width:2px;height:22px;background-color:light-dark(#171b21, #f2f4f7);pointer-events:none;">
 </div>
-<textarea class="eq-code-input" style="left:12px;top:12px;height:22px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" aria-label="Original">
+<textarea class="eq-code-input" style="left:12px;top:12px;height:22px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" data-eq-focus="node" aria-label="Original">
 </textarea>
 <span class="eq-desc" hidden="">
 </span>
@@ -640,7 +700,7 @@ CodeDiff 0 0 480x75
 </div>
 <div class="eq-box eq-1h3pxaa eq-bo3n4y eq-yjvyu6">
 </div>
-<div class="eq-168ghzj eq-5ew4ww">
+<div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
 <div class="eq-box eq-1uhnwvg eq-1w1wt6p eq-5ew4ww eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-11yg588 eq-1tab6xc eq-aexooi eq-bo3n4y eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div aria-hidden="true" class="eq-94p0gr eq-bo3n4y">
@@ -651,10 +711,16 @@ CodeDiff 0 0 480x75
 </div>
 </div>
 </div>
-<div class="eq-168ghzj eq-5ew4ww">
+<div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
 <div class="eq-18plna0 eq-1gudvpj eq-1jjc6f6 eq-372o7v eq-5ew4ww eq-akjizx eq-g7fowl eq-iwaszp eq-jzi5e5">
 <div dir="ltr" class="eq-code-surface eq-1566de eq-1eviv88 eq-1o3sr2w eq-a486u3 eq-g7fowl eq-gzfd3n eq-olitnf">
 <div dir="ltr" aria-hidden="true" class="eq-box eq-10z2v8p eq-1ayg6m8 eq-bo3n4y">
+<div class="eq-1avhl7d eq-1eviv88 eq-akjizx">
+<div class="eq-layer eq-19zfii6 eq-1jjc6f6 eq-1pwthtl eq-1w1wt6p eq-5ew4ww eq-akjizx eq-m92pvu eq-mc2xdp">
+<div class="eq-1avhl7d eq-1eviv88 eq-akjizx">
+</div>
+</div>
+<div class="eq-layer eq-19zfii6 eq-1jjc6f6 eq-1p2uoqo eq-1w1wt6p eq-5ew4ww eq-akjizx eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-5ew4ww eq-akjizx eq-q6da9m">
 <div class="eq-box eq-11yg588 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-iuiqgs eq-kngwsg eq-m92pvu eq-mc2xdp">
@@ -667,9 +733,11 @@ CodeDiff 0 0 480x75
 </div>
 </div>
 </div>
+</div>
+</div>
 <div class="eq-code-caret" style="position:absolute;left:12px;top:12px;width:2px;height:22px;background-color:light-dark(#171b21, #f2f4f7);pointer-events:none;">
 </div>
-<textarea class="eq-code-input" style="left:12px;top:12px;height:22px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" aria-label="Modified">
+<textarea class="eq-code-input" style="left:12px;top:12px;height:22px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" data-eq-focus="node" aria-label="Modified">
 </textarea>
 <span class="eq-desc" hidden="">
 </span>
@@ -687,6 +755,7 @@ CodeDiff 0 0 480x75
 .eq-115fhry{color:var(--eq-color-text-secondary, light-dark(#4b5563, #c7d1dc))}
 .eq-11yg588{align-items:stretch}
 .eq-12ve49g{background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
+.eq-14287bi{grid-template-rows:minmax(0, 1fr)}
 .eq-1566de{white-space:pre}
 .eq-1623s8h{line-height:1.266667}
 .eq-168ghzj{flex:1 1 0%}
@@ -696,8 +765,11 @@ CodeDiff 0 0 480x75
 .eq-18plna0{max-width:100%}
 .eq-19dgm5h{gap:8px}
 .eq-19vml7g{width:16px}
+.eq-19zfii6{grid-area:1 / 1}
+.eq-1avhl7d{display:grid}
 .eq-1ayg6m8{isolation:isolate}
 .eq-1duowdl{justify-content:safe flex-end}
+.eq-1e4k1c{grid-template-columns:100%}
 .eq-1eviv88{position:relative}
 .eq-1gudvpj{min-height:0}
 .eq-1h3pxaa{width:1px}
@@ -707,6 +779,8 @@ CodeDiff 0 0 480x75
 .eq-1o3sr2w{cursor:text}
 .eq-1or4gpz{height:16px}
 .eq-1p0bb5o{padding-block:0}
+.eq-1p2uoqo{z-index:2}
+.eq-1pwthtl{z-index:1}
 .eq-1rghpwu{color:var(--eq-color-success-base, light-dark(#3b7a22, #89c562))}
 .eq-1s3y8t{padding-inline:0 12px}
 .eq-1su9m49{height:32px}
@@ -809,12 +883,14 @@ CodeDiff 0 0 480x86
                               CodeBlock 28 40 31.8x46
                                 Directionality 28 40 31.8x46
                                   Box 28 40 31.8x46
-                                    Box 28 40 31.8x46
-                                      Column 28 52 31.8x22
-                                        Row 28 52 31.8x22
-                                          Box 28 53.5 28.5x19
-                                            Row 40 53.5 4.5x19
-                                              Text 40 53.5 4.5x19 1 line(s)
+                                    Stack 28 40 31.8x46
+                                      Stack 28 40 31.8x0
+                                      Box 28 40 31.8x46
+                                        Column 28 52 31.8x22
+                                          Row 28 52 31.8x22
+                                            Box 28 53.5 28.5x19
+                                              Row 40 53.5 4.5x19
+                                                Text 40 53.5 4.5x19 1 line(s)
                     Box 239.5 40 1x46
                     Flexible 240.5 40 239.5x46
                       Row 240.5 40 239.5x46
@@ -828,19 +904,21 @@ CodeDiff 0 0 480x86
                               CodeBlock 268.5 40 31.8x46
                                 Directionality 268.5 40 31.8x46
                                   Box 268.5 40 31.8x46
-                                    Box 268.5 40 31.8x46
-                                      Column 268.5 52 31.8x22
-                                        Row 268.5 52 31.8x22
-                                          Box 268.5 53.5 28.5x19
-                                            Row 280.5 53.5 4.5x19
-                                              Text 280.5 53.5 4.5x19 1 line(s)
+                                    Stack 268.5 40 31.8x46
+                                      Stack 268.5 40 31.8x0
+                                      Box 268.5 40 31.8x46
+                                        Column 268.5 52 31.8x22
+                                          Row 268.5 52 31.8x22
+                                            Box 268.5 53.5 28.5x19
+                                              Row 280.5 53.5 4.5x19
+                                                Text 280.5 53.5 4.5x19 1 line(s)
 
 ## Medium · Compact
 ### web
 <div data-eq-unmeasured="" dir="ltr" class="eq-box eq-5ew4ww eq-akjizx">
 <div class="eq-box eq-11yg588 eq-19dgm5h eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp" data-eq-shortcut="f7 shift+f7 alt+f5 alt+shift+f5">
 <div class="eq-box eq-19dgm5h eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
-<div class="eq-168ghzj eq-5ew4ww">
+<div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
 <span class="eq-type-label eq-115fhry eq-1566de eq-16x7aca eq-epaxs4 eq-mbtjfn eq-swcwi">
 </span>
 </div>
@@ -850,7 +928,7 @@ CodeDiff 0 0 480x86
 <div class="eq-box eq-11kg7e8 eq-17a2pwz eq-1amv73n eq-bo3n4y">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
 <div class="eq-box eq-6mv1cu">
-<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-ink eq-16x7aca eq-19vml7g eq-1or4gpz" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="m12 8-6 6 1.41 1.41L12 10.83l4.59 4.58L18 14z">
 </path>
 </svg>
@@ -862,7 +940,7 @@ CodeDiff 0 0 480x86
 <div class="eq-box eq-11kg7e8 eq-17a2pwz eq-1amv73n eq-bo3n4y">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
 <div class="eq-box eq-6mv1cu">
-<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-ink eq-16x7aca eq-19vml7g eq-1or4gpz" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="m16.59 8.59-4.59 4.58-4.59-4.58L6 10l6 6 6-6z">
 </path>
 </svg>
@@ -880,7 +958,7 @@ CodeDiff 0 0 480x86
 </div>
 <div class="eq-box eq-12ve49g eq-1o1uad7 eq-5ew4ww eq-akjizx eq-mbtjfn">
 <div class="eq-box eq-11yg588 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
-<div class="eq-168ghzj eq-5ew4ww">
+<div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
 <div class="eq-box eq-1uhnwvg eq-1w1wt6p eq-5ew4ww eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-11yg588 eq-1tab6xc eq-aexooi eq-bo3n4y eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div aria-hidden="true" class="eq-94p0gr eq-bo3n4y">
@@ -891,10 +969,16 @@ CodeDiff 0 0 480x86
 </div>
 </div>
 </div>
-<div class="eq-168ghzj eq-5ew4ww">
+<div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
 <div class="eq-18plna0 eq-1gudvpj eq-1jjc6f6 eq-372o7v eq-5ew4ww eq-akjizx eq-g7fowl eq-iwaszp eq-jzi5e5">
 <div dir="ltr" class="eq-code-surface eq-1566de eq-1eviv88 eq-1o3sr2w eq-a486u3 eq-g7fowl eq-gzfd3n eq-olitnf">
 <div dir="ltr" aria-hidden="true" class="eq-box eq-10z2v8p eq-1ayg6m8 eq-bo3n4y">
+<div class="eq-1avhl7d eq-1eviv88 eq-akjizx">
+<div class="eq-layer eq-19zfii6 eq-1jjc6f6 eq-1pwthtl eq-1w1wt6p eq-5ew4ww eq-akjizx eq-m92pvu eq-mc2xdp">
+<div class="eq-1avhl7d eq-1eviv88 eq-akjizx">
+</div>
+</div>
+<div class="eq-layer eq-19zfii6 eq-1jjc6f6 eq-1p2uoqo eq-1w1wt6p eq-5ew4ww eq-akjizx eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-5ew4ww eq-akjizx eq-q6da9m">
 <div class="eq-box eq-11yg588 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-15y68qx eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
@@ -907,9 +991,11 @@ CodeDiff 0 0 480x86
 </div>
 </div>
 </div>
+</div>
+</div>
 <div class="eq-code-caret" style="position:absolute;left:12px;top:12px;width:2px;height:18px;background-color:light-dark(#171b21, #f2f4f7);pointer-events:none;">
 </div>
-<textarea class="eq-code-input" style="left:12px;top:12px;height:18px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" aria-label="Original">
+<textarea class="eq-code-input" style="left:12px;top:12px;height:18px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" data-eq-focus="node" aria-label="Original">
 </textarea>
 <span class="eq-desc" hidden="">
 </span>
@@ -920,7 +1006,7 @@ CodeDiff 0 0 480x86
 </div>
 <div class="eq-box eq-1h3pxaa eq-bo3n4y eq-yjvyu6">
 </div>
-<div class="eq-168ghzj eq-5ew4ww">
+<div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
 <div class="eq-box eq-1uhnwvg eq-1w1wt6p eq-5ew4ww eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-11yg588 eq-1tab6xc eq-aexooi eq-bo3n4y eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div aria-hidden="true" class="eq-94p0gr eq-bo3n4y">
@@ -931,10 +1017,16 @@ CodeDiff 0 0 480x86
 </div>
 </div>
 </div>
-<div class="eq-168ghzj eq-5ew4ww">
+<div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
 <div class="eq-18plna0 eq-1gudvpj eq-1jjc6f6 eq-372o7v eq-5ew4ww eq-akjizx eq-g7fowl eq-iwaszp eq-jzi5e5">
 <div dir="ltr" class="eq-code-surface eq-1566de eq-1eviv88 eq-1o3sr2w eq-a486u3 eq-g7fowl eq-gzfd3n eq-olitnf">
 <div dir="ltr" aria-hidden="true" class="eq-box eq-10z2v8p eq-1ayg6m8 eq-bo3n4y">
+<div class="eq-1avhl7d eq-1eviv88 eq-akjizx">
+<div class="eq-layer eq-19zfii6 eq-1jjc6f6 eq-1pwthtl eq-1w1wt6p eq-5ew4ww eq-akjizx eq-m92pvu eq-mc2xdp">
+<div class="eq-1avhl7d eq-1eviv88 eq-akjizx">
+</div>
+</div>
+<div class="eq-layer eq-19zfii6 eq-1jjc6f6 eq-1p2uoqo eq-1w1wt6p eq-5ew4ww eq-akjizx eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-5ew4ww eq-akjizx eq-q6da9m">
 <div class="eq-box eq-11yg588 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-15y68qx eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
@@ -947,9 +1039,11 @@ CodeDiff 0 0 480x86
 </div>
 </div>
 </div>
+</div>
+</div>
 <div class="eq-code-caret" style="position:absolute;left:12px;top:12px;width:2px;height:18px;background-color:light-dark(#171b21, #f2f4f7);pointer-events:none;">
 </div>
-<textarea class="eq-code-input" style="left:12px;top:12px;height:18px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" aria-label="Modified">
+<textarea class="eq-code-input" style="left:12px;top:12px;height:18px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" data-eq-focus="node" aria-label="Modified">
 </textarea>
 <span class="eq-desc" hidden="">
 </span>
@@ -968,6 +1062,7 @@ CodeDiff 0 0 480x86
 .eq-11kg7e8{height:26px}
 .eq-11yg588{align-items:stretch}
 .eq-12ve49g{background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
+.eq-14287bi{grid-template-rows:minmax(0, 1fr)}
 .eq-1566de{white-space:pre}
 .eq-15y68qx{height:18px}
 .eq-168ghzj{flex:1 1 0%}
@@ -977,9 +1072,12 @@ CodeDiff 0 0 480x86
 .eq-18plna0{max-width:100%}
 .eq-19dgm5h{gap:8px}
 .eq-19vml7g{width:16px}
+.eq-19zfii6{grid-area:1 / 1}
 .eq-1amv73n{width:26px}
+.eq-1avhl7d{display:grid}
 .eq-1ayg6m8{isolation:isolate}
 .eq-1duowdl{justify-content:safe flex-end}
+.eq-1e4k1c{grid-template-columns:100%}
 .eq-1eviv88{position:relative}
 .eq-1gudvpj{min-height:0}
 .eq-1h3pxaa{width:1px}
@@ -989,6 +1087,8 @@ CodeDiff 0 0 480x86
 .eq-1o3sr2w{cursor:text}
 .eq-1or4gpz{height:16px}
 .eq-1p0bb5o{padding-block:0}
+.eq-1p2uoqo{z-index:2}
+.eq-1pwthtl{z-index:1}
 .eq-1rghpwu{color:var(--eq-color-success-base, light-dark(#3b7a22, #89c562))}
 .eq-1s3y8t{padding-inline:0 12px}
 .eq-1tab6xc{width:12px}
@@ -1090,12 +1190,14 @@ CodeDiff 0 0 480x76
                               CodeBlock 26 34 30.76x42
                                 Directionality 26 34 30.76x42
                                   Box 26 34 30.76x42
-                                    Box 26 34 30.76x42
-                                      Column 26 46 30.76x18
-                                        Row 26 46 30.76x18
-                                          Box 26 47 27.9x16
-                                            Row 38 47 3.9x16
-                                              Text 38 47 3.9x16 1 line(s)
+                                    Stack 26 34 30.76x42
+                                      Stack 26 34 30.76x0
+                                      Box 26 34 30.76x42
+                                        Column 26 46 30.76x18
+                                          Row 26 46 30.76x18
+                                            Box 26 47 27.9x16
+                                              Row 38 47 3.9x16
+                                                Text 38 47 3.9x16 1 line(s)
                     Box 239.5 34 1x42
                     Flexible 240.5 34 239.5x42
                       Row 240.5 34 239.5x42
@@ -1109,19 +1211,21 @@ CodeDiff 0 0 480x76
                               CodeBlock 266.5 34 30.76x42
                                 Directionality 266.5 34 30.76x42
                                   Box 266.5 34 30.76x42
-                                    Box 266.5 34 30.76x42
-                                      Column 266.5 46 30.76x18
-                                        Row 266.5 46 30.76x18
-                                          Box 266.5 47 27.9x16
-                                            Row 278.5 47 3.9x16
-                                              Text 278.5 47 3.9x16 1 line(s)
+                                    Stack 266.5 34 30.76x42
+                                      Stack 266.5 34 30.76x0
+                                      Box 266.5 34 30.76x42
+                                        Column 266.5 46 30.76x18
+                                          Row 266.5 46 30.76x18
+                                            Box 266.5 47 27.9x16
+                                              Row 278.5 47 3.9x16
+                                                Text 278.5 47 3.9x16 1 line(s)
 
 ## Large · Comfortable
 ### web
 <div data-eq-unmeasured="" dir="ltr" class="eq-box eq-5ew4ww eq-akjizx">
 <div class="eq-box eq-11yg588 eq-19dgm5h eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp" data-eq-shortcut="f7 shift+f7 alt+f5 alt+shift+f5">
 <div class="eq-box eq-19dgm5h eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
-<div class="eq-168ghzj eq-5ew4ww">
+<div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
 <span class="eq-type-label eq-115fhry eq-1566de eq-16x7aca eq-epaxs4 eq-mbtjfn eq-swcwi">
 </span>
 </div>
@@ -1131,7 +1235,7 @@ CodeDiff 0 0 480x76
 <div class="eq-box eq-17a2pwz eq-1su9m49 eq-1xtjgfe eq-bo3n4y">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
 <div class="eq-box eq-6mv1cu">
-<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-ink eq-16x7aca eq-19vml7g eq-1or4gpz" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="m12 8-6 6 1.41 1.41L12 10.83l4.59 4.58L18 14z">
 </path>
 </svg>
@@ -1143,7 +1247,7 @@ CodeDiff 0 0 480x76
 <div class="eq-box eq-17a2pwz eq-1su9m49 eq-1xtjgfe eq-bo3n4y">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
 <div class="eq-box eq-6mv1cu">
-<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-ink eq-16x7aca eq-19vml7g eq-1or4gpz" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="m16.59 8.59-4.59 4.58-4.59-4.58L6 10l6 6 6-6z">
 </path>
 </svg>
@@ -1161,7 +1265,7 @@ CodeDiff 0 0 480x76
 </div>
 <div class="eq-box eq-12ve49g eq-1o1uad7 eq-5ew4ww eq-akjizx eq-mbtjfn">
 <div class="eq-box eq-11yg588 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
-<div class="eq-168ghzj eq-5ew4ww">
+<div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
 <div class="eq-box eq-1uhnwvg eq-1w1wt6p eq-5ew4ww eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-11yg588 eq-1tab6xc eq-aexooi eq-bo3n4y eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div aria-hidden="true" class="eq-94p0gr eq-bo3n4y">
@@ -1172,10 +1276,16 @@ CodeDiff 0 0 480x76
 </div>
 </div>
 </div>
-<div class="eq-168ghzj eq-5ew4ww">
+<div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
 <div class="eq-18plna0 eq-1gudvpj eq-1jjc6f6 eq-372o7v eq-5ew4ww eq-akjizx eq-g7fowl eq-iwaszp eq-jzi5e5">
 <div dir="ltr" class="eq-code-surface eq-1566de eq-1eviv88 eq-1o3sr2w eq-a486u3 eq-g7fowl eq-gzfd3n eq-olitnf">
 <div dir="ltr" aria-hidden="true" class="eq-box eq-10z2v8p eq-1ayg6m8 eq-bo3n4y">
+<div class="eq-1avhl7d eq-1eviv88 eq-akjizx">
+<div class="eq-layer eq-19zfii6 eq-1jjc6f6 eq-1pwthtl eq-1w1wt6p eq-5ew4ww eq-akjizx eq-m92pvu eq-mc2xdp">
+<div class="eq-1avhl7d eq-1eviv88 eq-akjizx">
+</div>
+</div>
+<div class="eq-layer eq-19zfii6 eq-1jjc6f6 eq-1p2uoqo eq-1w1wt6p eq-5ew4ww eq-akjizx eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-5ew4ww eq-akjizx eq-q6da9m">
 <div class="eq-box eq-11yg588 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-1dj6liv eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
@@ -1188,9 +1298,11 @@ CodeDiff 0 0 480x76
 </div>
 </div>
 </div>
+</div>
+</div>
 <div class="eq-code-caret" style="position:absolute;left:12px;top:12px;width:2px;height:23px;background-color:light-dark(#171b21, #f2f4f7);pointer-events:none;">
 </div>
-<textarea class="eq-code-input" style="left:12px;top:12px;height:23px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" aria-label="Original">
+<textarea class="eq-code-input" style="left:12px;top:12px;height:23px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" data-eq-focus="node" aria-label="Original">
 </textarea>
 <span class="eq-desc" hidden="">
 </span>
@@ -1201,7 +1313,7 @@ CodeDiff 0 0 480x76
 </div>
 <div class="eq-box eq-1h3pxaa eq-bo3n4y eq-yjvyu6">
 </div>
-<div class="eq-168ghzj eq-5ew4ww">
+<div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
 <div class="eq-box eq-1uhnwvg eq-1w1wt6p eq-5ew4ww eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-11yg588 eq-1tab6xc eq-aexooi eq-bo3n4y eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div aria-hidden="true" class="eq-94p0gr eq-bo3n4y">
@@ -1212,10 +1324,16 @@ CodeDiff 0 0 480x76
 </div>
 </div>
 </div>
-<div class="eq-168ghzj eq-5ew4ww">
+<div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
 <div class="eq-18plna0 eq-1gudvpj eq-1jjc6f6 eq-372o7v eq-5ew4ww eq-akjizx eq-g7fowl eq-iwaszp eq-jzi5e5">
 <div dir="ltr" class="eq-code-surface eq-1566de eq-1eviv88 eq-1o3sr2w eq-a486u3 eq-g7fowl eq-gzfd3n eq-olitnf">
 <div dir="ltr" aria-hidden="true" class="eq-box eq-10z2v8p eq-1ayg6m8 eq-bo3n4y">
+<div class="eq-1avhl7d eq-1eviv88 eq-akjizx">
+<div class="eq-layer eq-19zfii6 eq-1jjc6f6 eq-1pwthtl eq-1w1wt6p eq-5ew4ww eq-akjizx eq-m92pvu eq-mc2xdp">
+<div class="eq-1avhl7d eq-1eviv88 eq-akjizx">
+</div>
+</div>
+<div class="eq-layer eq-19zfii6 eq-1jjc6f6 eq-1p2uoqo eq-1w1wt6p eq-5ew4ww eq-akjizx eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-5ew4ww eq-akjizx eq-q6da9m">
 <div class="eq-box eq-11yg588 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-1dj6liv eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
@@ -1228,9 +1346,11 @@ CodeDiff 0 0 480x76
 </div>
 </div>
 </div>
+</div>
+</div>
 <div class="eq-code-caret" style="position:absolute;left:12px;top:12px;width:2px;height:23px;background-color:light-dark(#171b21, #f2f4f7);pointer-events:none;">
 </div>
-<textarea class="eq-code-input" style="left:12px;top:12px;height:23px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" aria-label="Modified">
+<textarea class="eq-code-input" style="left:12px;top:12px;height:23px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" data-eq-focus="node" aria-label="Modified">
 </textarea>
 <span class="eq-desc" hidden="">
 </span>
@@ -1249,6 +1369,7 @@ CodeDiff 0 0 480x76
 .eq-11yg588{align-items:stretch}
 .eq-12ve49g{background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 .eq-13gvqvo{font-size:clamp(8px, calc(1 * var(--eq-rem)), 20.8px)}
+.eq-14287bi{grid-template-rows:minmax(0, 1fr)}
 .eq-1566de{white-space:pre}
 .eq-168ghzj{flex:1 1 0%}
 .eq-16x7aca{display:block}
@@ -1257,9 +1378,12 @@ CodeDiff 0 0 480x76
 .eq-18plna0{max-width:100%}
 .eq-19dgm5h{gap:8px}
 .eq-19vml7g{width:16px}
+.eq-19zfii6{grid-area:1 / 1}
+.eq-1avhl7d{display:grid}
 .eq-1ayg6m8{isolation:isolate}
 .eq-1dj6liv{height:23px}
 .eq-1duowdl{justify-content:safe flex-end}
+.eq-1e4k1c{grid-template-columns:100%}
 .eq-1eviv88{position:relative}
 .eq-1gudvpj{min-height:0}
 .eq-1h3pxaa{width:1px}
@@ -1270,6 +1394,8 @@ CodeDiff 0 0 480x76
 .eq-1o3sr2w{cursor:text}
 .eq-1or4gpz{height:16px}
 .eq-1p0bb5o{padding-block:0}
+.eq-1p2uoqo{z-index:2}
+.eq-1pwthtl{z-index:1}
 .eq-1rghpwu{color:var(--eq-color-success-base, light-dark(#3b7a22, #89c562))}
 .eq-1s3y8t{padding-inline:0 12px}
 .eq-1su9m49{height:32px}
@@ -1370,12 +1496,14 @@ CodeDiff 0 0 480x87
                               CodeBlock 29 40 32.32x47
                                 Directionality 29 40 32.32x47
                                   Box 29 40 32.32x47
-                                    Box 29 40 32.32x47
-                                      Column 29 52 32.32x23
-                                        Row 29 52 32.32x23
-                                          Box 29 53.5 28.8x20
-                                            Row 41 53.5 4.8x20
-                                              Text 41 53.5 4.8x20 1 line(s)
+                                    Stack 29 40 32.32x47
+                                      Stack 29 40 32.32x0
+                                      Box 29 40 32.32x47
+                                        Column 29 52 32.32x23
+                                          Row 29 52 32.32x23
+                                            Box 29 53.5 28.8x20
+                                              Row 41 53.5 4.8x20
+                                                Text 41 53.5 4.8x20 1 line(s)
                     Box 239.5 40 1x47
                     Flexible 240.5 40 239.5x47
                       Row 240.5 40 239.5x47
@@ -1389,19 +1517,21 @@ CodeDiff 0 0 480x87
                               CodeBlock 269.5 40 32.32x47
                                 Directionality 269.5 40 32.32x47
                                   Box 269.5 40 32.32x47
-                                    Box 269.5 40 32.32x47
-                                      Column 269.5 52 32.32x23
-                                        Row 269.5 52 32.32x23
-                                          Box 269.5 53.5 28.8x20
-                                            Row 281.5 53.5 4.8x20
-                                              Text 281.5 53.5 4.8x20 1 line(s)
+                                    Stack 269.5 40 32.32x47
+                                      Stack 269.5 40 32.32x0
+                                      Box 269.5 40 32.32x47
+                                        Column 269.5 52 32.32x23
+                                          Row 269.5 52 32.32x23
+                                            Box 269.5 53.5 28.8x20
+                                              Row 281.5 53.5 4.8x20
+                                                Text 281.5 53.5 4.8x20 1 line(s)
 
 ## Large · Compact
 ### web
 <div data-eq-unmeasured="" dir="ltr" class="eq-box eq-5ew4ww eq-akjizx">
 <div class="eq-box eq-11yg588 eq-19dgm5h eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp" data-eq-shortcut="f7 shift+f7 alt+f5 alt+shift+f5">
 <div class="eq-box eq-19dgm5h eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
-<div class="eq-168ghzj eq-5ew4ww">
+<div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
 <span class="eq-type-label eq-115fhry eq-1566de eq-16x7aca eq-epaxs4 eq-mbtjfn eq-swcwi">
 </span>
 </div>
@@ -1411,7 +1541,7 @@ CodeDiff 0 0 480x87
 <div class="eq-box eq-11kg7e8 eq-17a2pwz eq-1amv73n eq-bo3n4y">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
 <div class="eq-box eq-6mv1cu">
-<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-ink eq-16x7aca eq-19vml7g eq-1or4gpz" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="m12 8-6 6 1.41 1.41L12 10.83l4.59 4.58L18 14z">
 </path>
 </svg>
@@ -1423,7 +1553,7 @@ CodeDiff 0 0 480x87
 <div class="eq-box eq-11kg7e8 eq-17a2pwz eq-1amv73n eq-bo3n4y">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
 <div class="eq-box eq-6mv1cu">
-<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-ink eq-16x7aca eq-19vml7g eq-1or4gpz" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="m16.59 8.59-4.59 4.58-4.59-4.58L6 10l6 6 6-6z">
 </path>
 </svg>
@@ -1441,7 +1571,7 @@ CodeDiff 0 0 480x87
 </div>
 <div class="eq-box eq-12ve49g eq-1o1uad7 eq-5ew4ww eq-akjizx eq-mbtjfn">
 <div class="eq-box eq-11yg588 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
-<div class="eq-168ghzj eq-5ew4ww">
+<div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
 <div class="eq-box eq-1uhnwvg eq-1w1wt6p eq-5ew4ww eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-11yg588 eq-1tab6xc eq-aexooi eq-bo3n4y eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div aria-hidden="true" class="eq-94p0gr eq-bo3n4y">
@@ -1452,10 +1582,16 @@ CodeDiff 0 0 480x87
 </div>
 </div>
 </div>
-<div class="eq-168ghzj eq-5ew4ww">
+<div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
 <div class="eq-18plna0 eq-1gudvpj eq-1jjc6f6 eq-372o7v eq-5ew4ww eq-akjizx eq-g7fowl eq-iwaszp eq-jzi5e5">
 <div dir="ltr" class="eq-code-surface eq-1566de eq-1eviv88 eq-1o3sr2w eq-a486u3 eq-g7fowl eq-gzfd3n eq-olitnf">
 <div dir="ltr" aria-hidden="true" class="eq-box eq-10z2v8p eq-1ayg6m8 eq-bo3n4y">
+<div class="eq-1avhl7d eq-1eviv88 eq-akjizx">
+<div class="eq-layer eq-19zfii6 eq-1jjc6f6 eq-1pwthtl eq-1w1wt6p eq-5ew4ww eq-akjizx eq-m92pvu eq-mc2xdp">
+<div class="eq-1avhl7d eq-1eviv88 eq-akjizx">
+</div>
+</div>
+<div class="eq-layer eq-19zfii6 eq-1jjc6f6 eq-1p2uoqo eq-1w1wt6p eq-5ew4ww eq-akjizx eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-5ew4ww eq-akjizx eq-q6da9m">
 <div class="eq-box eq-11yg588 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-13vgh9p eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
@@ -1468,9 +1604,11 @@ CodeDiff 0 0 480x87
 </div>
 </div>
 </div>
+</div>
+</div>
 <div class="eq-code-caret" style="position:absolute;left:12px;top:12px;width:2px;height:21px;background-color:light-dark(#171b21, #f2f4f7);pointer-events:none;">
 </div>
-<textarea class="eq-code-input" style="left:12px;top:12px;height:21px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" aria-label="Original">
+<textarea class="eq-code-input" style="left:12px;top:12px;height:21px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" data-eq-focus="node" aria-label="Original">
 </textarea>
 <span class="eq-desc" hidden="">
 </span>
@@ -1481,7 +1619,7 @@ CodeDiff 0 0 480x87
 </div>
 <div class="eq-box eq-1h3pxaa eq-bo3n4y eq-yjvyu6">
 </div>
-<div class="eq-168ghzj eq-5ew4ww">
+<div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
 <div class="eq-box eq-1uhnwvg eq-1w1wt6p eq-5ew4ww eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-11yg588 eq-1tab6xc eq-aexooi eq-bo3n4y eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div aria-hidden="true" class="eq-94p0gr eq-bo3n4y">
@@ -1492,10 +1630,16 @@ CodeDiff 0 0 480x87
 </div>
 </div>
 </div>
-<div class="eq-168ghzj eq-5ew4ww">
+<div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
 <div class="eq-18plna0 eq-1gudvpj eq-1jjc6f6 eq-372o7v eq-5ew4ww eq-akjizx eq-g7fowl eq-iwaszp eq-jzi5e5">
 <div dir="ltr" class="eq-code-surface eq-1566de eq-1eviv88 eq-1o3sr2w eq-a486u3 eq-g7fowl eq-gzfd3n eq-olitnf">
 <div dir="ltr" aria-hidden="true" class="eq-box eq-10z2v8p eq-1ayg6m8 eq-bo3n4y">
+<div class="eq-1avhl7d eq-1eviv88 eq-akjizx">
+<div class="eq-layer eq-19zfii6 eq-1jjc6f6 eq-1pwthtl eq-1w1wt6p eq-5ew4ww eq-akjizx eq-m92pvu eq-mc2xdp">
+<div class="eq-1avhl7d eq-1eviv88 eq-akjizx">
+</div>
+</div>
+<div class="eq-layer eq-19zfii6 eq-1jjc6f6 eq-1p2uoqo eq-1w1wt6p eq-5ew4ww eq-akjizx eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-5ew4ww eq-akjizx eq-q6da9m">
 <div class="eq-box eq-11yg588 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-13vgh9p eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
@@ -1508,9 +1652,11 @@ CodeDiff 0 0 480x87
 </div>
 </div>
 </div>
+</div>
+</div>
 <div class="eq-code-caret" style="position:absolute;left:12px;top:12px;width:2px;height:21px;background-color:light-dark(#171b21, #f2f4f7);pointer-events:none;">
 </div>
-<textarea class="eq-code-input" style="left:12px;top:12px;height:21px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" aria-label="Modified">
+<textarea class="eq-code-input" style="left:12px;top:12px;height:21px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" data-eq-focus="node" aria-label="Modified">
 </textarea>
 <span class="eq-desc" hidden="">
 </span>
@@ -1530,6 +1676,7 @@ CodeDiff 0 0 480x87
 .eq-11yg588{align-items:stretch}
 .eq-12ve49g{background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 .eq-13vgh9p{height:21px}
+.eq-14287bi{grid-template-rows:minmax(0, 1fr)}
 .eq-1566de{white-space:pre}
 .eq-168ghzj{flex:1 1 0%}
 .eq-16x7aca{display:block}
@@ -1538,9 +1685,12 @@ CodeDiff 0 0 480x87
 .eq-18plna0{max-width:100%}
 .eq-19dgm5h{gap:8px}
 .eq-19vml7g{width:16px}
+.eq-19zfii6{grid-area:1 / 1}
 .eq-1amv73n{width:26px}
+.eq-1avhl7d{display:grid}
 .eq-1ayg6m8{isolation:isolate}
 .eq-1duowdl{justify-content:safe flex-end}
+.eq-1e4k1c{grid-template-columns:100%}
 .eq-1eviv88{position:relative}
 .eq-1gudvpj{min-height:0}
 .eq-1h3pxaa{width:1px}
@@ -1550,6 +1700,8 @@ CodeDiff 0 0 480x87
 .eq-1o3sr2w{cursor:text}
 .eq-1or4gpz{height:16px}
 .eq-1p0bb5o{padding-block:0}
+.eq-1p2uoqo{z-index:2}
+.eq-1pwthtl{z-index:1}
 .eq-1rghpwu{color:var(--eq-color-success-base, light-dark(#3b7a22, #89c562))}
 .eq-1s3y8t{padding-inline:0 12px}
 .eq-1tab6xc{width:12px}
@@ -1651,12 +1803,14 @@ CodeDiff 0 0 480x79
                               CodeBlock 28 34 31.54x45
                                 Directionality 28 34 31.54x45
                                   Box 28 34 31.54x45
-                                    Box 28 34 31.54x45
-                                      Column 28 46 31.54x21
-                                        Row 28 46 31.54x21
-                                          Box 28 47.5 28.35x18
-                                            Row 40 47.5 4.35x18
-                                              Text 40 47.5 4.35x18 1 line(s)
+                                    Stack 28 34 31.54x45
+                                      Stack 28 34 31.54x0
+                                      Box 28 34 31.54x45
+                                        Column 28 46 31.54x21
+                                          Row 28 46 31.54x21
+                                            Box 28 47.5 28.35x18
+                                              Row 40 47.5 4.35x18
+                                                Text 40 47.5 4.35x18 1 line(s)
                     Box 239.5 34 1x45
                     Flexible 240.5 34 239.5x45
                       Row 240.5 34 239.5x45
@@ -1670,19 +1824,21 @@ CodeDiff 0 0 480x79
                               CodeBlock 268.5 34 31.54x45
                                 Directionality 268.5 34 31.54x45
                                   Box 268.5 34 31.54x45
-                                    Box 268.5 34 31.54x45
-                                      Column 268.5 46 31.54x21
-                                        Row 268.5 46 31.54x21
-                                          Box 268.5 47.5 28.35x18
-                                            Row 280.5 47.5 4.35x18
-                                              Text 280.5 47.5 4.35x18 1 line(s)
+                                    Stack 268.5 34 31.54x45
+                                      Stack 268.5 34 31.54x0
+                                      Box 268.5 34 31.54x45
+                                        Column 268.5 46 31.54x21
+                                          Row 268.5 46 31.54x21
+                                            Box 268.5 47.5 28.35x18
+                                              Row 280.5 47.5 4.35x18
+                                                Text 280.5 47.5 4.35x18 1 line(s)
 
 ## XLarge · Comfortable
 ### web
 <div data-eq-unmeasured="" dir="ltr" class="eq-box eq-5ew4ww eq-akjizx">
 <div class="eq-box eq-11yg588 eq-19dgm5h eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp" data-eq-shortcut="f7 shift+f7 alt+f5 alt+shift+f5">
 <div class="eq-box eq-19dgm5h eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
-<div class="eq-168ghzj eq-5ew4ww">
+<div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
 <span class="eq-type-label eq-115fhry eq-1566de eq-16x7aca eq-epaxs4 eq-mbtjfn eq-swcwi">
 </span>
 </div>
@@ -1692,7 +1848,7 @@ CodeDiff 0 0 480x79
 <div class="eq-box eq-17a2pwz eq-1su9m49 eq-1xtjgfe eq-bo3n4y">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
 <div class="eq-box eq-6mv1cu">
-<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-ink eq-16x7aca eq-19vml7g eq-1or4gpz" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="m12 8-6 6 1.41 1.41L12 10.83l4.59 4.58L18 14z">
 </path>
 </svg>
@@ -1704,7 +1860,7 @@ CodeDiff 0 0 480x79
 <div class="eq-box eq-17a2pwz eq-1su9m49 eq-1xtjgfe eq-bo3n4y">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
 <div class="eq-box eq-6mv1cu">
-<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-ink eq-16x7aca eq-19vml7g eq-1or4gpz" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="m16.59 8.59-4.59 4.58-4.59-4.58L6 10l6 6 6-6z">
 </path>
 </svg>
@@ -1722,7 +1878,7 @@ CodeDiff 0 0 480x79
 </div>
 <div class="eq-box eq-12ve49g eq-1o1uad7 eq-5ew4ww eq-akjizx eq-mbtjfn">
 <div class="eq-box eq-11yg588 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
-<div class="eq-168ghzj eq-5ew4ww">
+<div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
 <div class="eq-box eq-1uhnwvg eq-1w1wt6p eq-5ew4ww eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-11yg588 eq-1tab6xc eq-aexooi eq-bo3n4y eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div aria-hidden="true" class="eq-94p0gr eq-bo3n4y">
@@ -1733,10 +1889,16 @@ CodeDiff 0 0 480x79
 </div>
 </div>
 </div>
-<div class="eq-168ghzj eq-5ew4ww">
+<div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
 <div class="eq-18plna0 eq-1gudvpj eq-1jjc6f6 eq-372o7v eq-5ew4ww eq-akjizx eq-g7fowl eq-iwaszp eq-jzi5e5">
 <div dir="ltr" class="eq-code-surface eq-1566de eq-1eviv88 eq-1o3sr2w eq-a486u3 eq-g7fowl eq-gzfd3n eq-olitnf">
 <div dir="ltr" aria-hidden="true" class="eq-box eq-10z2v8p eq-1ayg6m8 eq-bo3n4y">
+<div class="eq-1avhl7d eq-1eviv88 eq-akjizx">
+<div class="eq-layer eq-19zfii6 eq-1jjc6f6 eq-1pwthtl eq-1w1wt6p eq-5ew4ww eq-akjizx eq-m92pvu eq-mc2xdp">
+<div class="eq-1avhl7d eq-1eviv88 eq-akjizx">
+</div>
+</div>
+<div class="eq-layer eq-19zfii6 eq-1jjc6f6 eq-1p2uoqo eq-1w1wt6p eq-5ew4ww eq-akjizx eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-5ew4ww eq-akjizx eq-q6da9m">
 <div class="eq-box eq-11yg588 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp eq-rwnvja">
@@ -1749,9 +1911,11 @@ CodeDiff 0 0 480x79
 </div>
 </div>
 </div>
+</div>
+</div>
 <div class="eq-code-caret" style="position:absolute;left:12px;top:12px;width:2px;height:24px;background-color:light-dark(#171b21, #f2f4f7);pointer-events:none;">
 </div>
-<textarea class="eq-code-input" style="left:12px;top:12px;height:24px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" aria-label="Original">
+<textarea class="eq-code-input" style="left:12px;top:12px;height:24px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" data-eq-focus="node" aria-label="Original">
 </textarea>
 <span class="eq-desc" hidden="">
 </span>
@@ -1762,7 +1926,7 @@ CodeDiff 0 0 480x79
 </div>
 <div class="eq-box eq-1h3pxaa eq-bo3n4y eq-yjvyu6">
 </div>
-<div class="eq-168ghzj eq-5ew4ww">
+<div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
 <div class="eq-box eq-1uhnwvg eq-1w1wt6p eq-5ew4ww eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-11yg588 eq-1tab6xc eq-aexooi eq-bo3n4y eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div aria-hidden="true" class="eq-94p0gr eq-bo3n4y">
@@ -1773,10 +1937,16 @@ CodeDiff 0 0 480x79
 </div>
 </div>
 </div>
-<div class="eq-168ghzj eq-5ew4ww">
+<div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
 <div class="eq-18plna0 eq-1gudvpj eq-1jjc6f6 eq-372o7v eq-5ew4ww eq-akjizx eq-g7fowl eq-iwaszp eq-jzi5e5">
 <div dir="ltr" class="eq-code-surface eq-1566de eq-1eviv88 eq-1o3sr2w eq-a486u3 eq-g7fowl eq-gzfd3n eq-olitnf">
 <div dir="ltr" aria-hidden="true" class="eq-box eq-10z2v8p eq-1ayg6m8 eq-bo3n4y">
+<div class="eq-1avhl7d eq-1eviv88 eq-akjizx">
+<div class="eq-layer eq-19zfii6 eq-1jjc6f6 eq-1pwthtl eq-1w1wt6p eq-5ew4ww eq-akjizx eq-m92pvu eq-mc2xdp">
+<div class="eq-1avhl7d eq-1eviv88 eq-akjizx">
+</div>
+</div>
+<div class="eq-layer eq-19zfii6 eq-1jjc6f6 eq-1p2uoqo eq-1w1wt6p eq-5ew4ww eq-akjizx eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-5ew4ww eq-akjizx eq-q6da9m">
 <div class="eq-box eq-11yg588 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp eq-rwnvja">
@@ -1789,9 +1959,11 @@ CodeDiff 0 0 480x79
 </div>
 </div>
 </div>
+</div>
+</div>
 <div class="eq-code-caret" style="position:absolute;left:12px;top:12px;width:2px;height:24px;background-color:light-dark(#171b21, #f2f4f7);pointer-events:none;">
 </div>
-<textarea class="eq-code-input" style="left:12px;top:12px;height:24px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" aria-label="Modified">
+<textarea class="eq-code-input" style="left:12px;top:12px;height:24px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" data-eq-focus="node" aria-label="Modified">
 </textarea>
 <span class="eq-desc" hidden="">
 </span>
@@ -1809,6 +1981,7 @@ CodeDiff 0 0 480x79
 .eq-115fhry{color:var(--eq-color-text-secondary, light-dark(#4b5563, #c7d1dc))}
 .eq-11yg588{align-items:stretch}
 .eq-12ve49g{background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
+.eq-14287bi{grid-template-rows:minmax(0, 1fr)}
 .eq-1566de{white-space:pre}
 .eq-168ghzj{flex:1 1 0%}
 .eq-16x7aca{display:block}
@@ -1818,8 +1991,11 @@ CodeDiff 0 0 480x79
 .eq-19dgm5h{gap:8px}
 .eq-19nqnx4{line-height:1.235295}
 .eq-19vml7g{width:16px}
+.eq-19zfii6{grid-area:1 / 1}
+.eq-1avhl7d{display:grid}
 .eq-1ayg6m8{isolation:isolate}
 .eq-1duowdl{justify-content:safe flex-end}
+.eq-1e4k1c{grid-template-columns:100%}
 .eq-1eviv88{position:relative}
 .eq-1gudvpj{min-height:0}
 .eq-1h3pxaa{width:1px}
@@ -1829,6 +2005,8 @@ CodeDiff 0 0 480x79
 .eq-1o3sr2w{cursor:text}
 .eq-1or4gpz{height:16px}
 .eq-1p0bb5o{padding-block:0}
+.eq-1p2uoqo{z-index:2}
+.eq-1pwthtl{z-index:1}
 .eq-1rghpwu{color:var(--eq-color-success-base, light-dark(#3b7a22, #89c562))}
 .eq-1s3y8t{padding-inline:0 12px}
 .eq-1su9m49{height:32px}
@@ -1931,12 +2109,14 @@ CodeDiff 0 0 480x88
                               CodeBlock 30 40 32.84x48
                                 Directionality 30 40 32.84x48
                                   Box 30 40 32.84x48
-                                    Box 30 40 32.84x48
-                                      Column 30 52 32.84x24
-                                        Row 30 52 32.84x24
-                                          Box 30 53.5 29.1x21
-                                            Row 42 53.5 5.1x21
-                                              Text 42 53.5 5.1x21 1 line(s)
+                                    Stack 30 40 32.84x48
+                                      Stack 30 40 32.84x0
+                                      Box 30 40 32.84x48
+                                        Column 30 52 32.84x24
+                                          Row 30 52 32.84x24
+                                            Box 30 53.5 29.1x21
+                                              Row 42 53.5 5.1x21
+                                                Text 42 53.5 5.1x21 1 line(s)
                     Box 239.5 40 1x48
                     Flexible 240.5 40 239.5x48
                       Row 240.5 40 239.5x48
@@ -1950,19 +2130,21 @@ CodeDiff 0 0 480x88
                               CodeBlock 270.5 40 32.84x48
                                 Directionality 270.5 40 32.84x48
                                   Box 270.5 40 32.84x48
-                                    Box 270.5 40 32.84x48
-                                      Column 270.5 52 32.84x24
-                                        Row 270.5 52 32.84x24
-                                          Box 270.5 53.5 29.1x21
-                                            Row 282.5 53.5 5.1x21
-                                              Text 282.5 53.5 5.1x21 1 line(s)
+                                    Stack 270.5 40 32.84x48
+                                      Stack 270.5 40 32.84x0
+                                      Box 270.5 40 32.84x48
+                                        Column 270.5 52 32.84x24
+                                          Row 270.5 52 32.84x24
+                                            Box 270.5 53.5 29.1x21
+                                              Row 282.5 53.5 5.1x21
+                                                Text 282.5 53.5 5.1x21 1 line(s)
 
 ## XLarge · Compact
 ### web
 <div data-eq-unmeasured="" dir="ltr" class="eq-box eq-5ew4ww eq-akjizx">
 <div class="eq-box eq-11yg588 eq-19dgm5h eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp" data-eq-shortcut="f7 shift+f7 alt+f5 alt+shift+f5">
 <div class="eq-box eq-19dgm5h eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
-<div class="eq-168ghzj eq-5ew4ww">
+<div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
 <span class="eq-type-label eq-115fhry eq-1566de eq-16x7aca eq-epaxs4 eq-mbtjfn eq-swcwi">
 </span>
 </div>
@@ -1972,7 +2154,7 @@ CodeDiff 0 0 480x88
 <div class="eq-box eq-11kg7e8 eq-17a2pwz eq-1amv73n eq-bo3n4y">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
 <div class="eq-box eq-6mv1cu">
-<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-ink eq-16x7aca eq-19vml7g eq-1or4gpz" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="m12 8-6 6 1.41 1.41L12 10.83l4.59 4.58L18 14z">
 </path>
 </svg>
@@ -1984,7 +2166,7 @@ CodeDiff 0 0 480x88
 <div class="eq-box eq-11kg7e8 eq-17a2pwz eq-1amv73n eq-bo3n4y">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
 <div class="eq-box eq-6mv1cu">
-<svg class="eq-16x7aca eq-19vml7g eq-1or4gpz" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-ink eq-16x7aca eq-19vml7g eq-1or4gpz" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="m16.59 8.59-4.59 4.58-4.59-4.58L6 10l6 6 6-6z">
 </path>
 </svg>
@@ -2002,7 +2184,7 @@ CodeDiff 0 0 480x88
 </div>
 <div class="eq-box eq-12ve49g eq-1o1uad7 eq-5ew4ww eq-akjizx eq-mbtjfn">
 <div class="eq-box eq-11yg588 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
-<div class="eq-168ghzj eq-5ew4ww">
+<div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
 <div class="eq-box eq-1uhnwvg eq-1w1wt6p eq-5ew4ww eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-11yg588 eq-1tab6xc eq-aexooi eq-bo3n4y eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div aria-hidden="true" class="eq-94p0gr eq-bo3n4y">
@@ -2013,10 +2195,16 @@ CodeDiff 0 0 480x88
 </div>
 </div>
 </div>
-<div class="eq-168ghzj eq-5ew4ww">
+<div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
 <div class="eq-18plna0 eq-1gudvpj eq-1jjc6f6 eq-372o7v eq-5ew4ww eq-akjizx eq-g7fowl eq-iwaszp eq-jzi5e5">
 <div dir="ltr" class="eq-code-surface eq-1566de eq-1eviv88 eq-1o3sr2w eq-a486u3 eq-g7fowl eq-gzfd3n eq-olitnf">
 <div dir="ltr" aria-hidden="true" class="eq-box eq-10z2v8p eq-1ayg6m8 eq-bo3n4y">
+<div class="eq-1avhl7d eq-1eviv88 eq-akjizx">
+<div class="eq-layer eq-19zfii6 eq-1jjc6f6 eq-1pwthtl eq-1w1wt6p eq-5ew4ww eq-akjizx eq-m92pvu eq-mc2xdp">
+<div class="eq-1avhl7d eq-1eviv88 eq-akjizx">
+</div>
+</div>
+<div class="eq-layer eq-19zfii6 eq-1jjc6f6 eq-1p2uoqo eq-1w1wt6p eq-5ew4ww eq-akjizx eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-5ew4ww eq-akjizx eq-q6da9m">
 <div class="eq-box eq-11yg588 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-iuiqgs eq-kngwsg eq-m92pvu eq-mc2xdp">
@@ -2029,9 +2217,11 @@ CodeDiff 0 0 480x88
 </div>
 </div>
 </div>
+</div>
+</div>
 <div class="eq-code-caret" style="position:absolute;left:12px;top:12px;width:2px;height:22px;background-color:light-dark(#171b21, #f2f4f7);pointer-events:none;">
 </div>
-<textarea class="eq-code-input" style="left:12px;top:12px;height:22px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" aria-label="Original">
+<textarea class="eq-code-input" style="left:12px;top:12px;height:22px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" data-eq-focus="node" aria-label="Original">
 </textarea>
 <span class="eq-desc" hidden="">
 </span>
@@ -2042,7 +2232,7 @@ CodeDiff 0 0 480x88
 </div>
 <div class="eq-box eq-1h3pxaa eq-bo3n4y eq-yjvyu6">
 </div>
-<div class="eq-168ghzj eq-5ew4ww">
+<div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
 <div class="eq-box eq-1uhnwvg eq-1w1wt6p eq-5ew4ww eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-11yg588 eq-1tab6xc eq-aexooi eq-bo3n4y eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div aria-hidden="true" class="eq-94p0gr eq-bo3n4y">
@@ -2053,10 +2243,16 @@ CodeDiff 0 0 480x88
 </div>
 </div>
 </div>
-<div class="eq-168ghzj eq-5ew4ww">
+<div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
 <div class="eq-18plna0 eq-1gudvpj eq-1jjc6f6 eq-372o7v eq-5ew4ww eq-akjizx eq-g7fowl eq-iwaszp eq-jzi5e5">
 <div dir="ltr" class="eq-code-surface eq-1566de eq-1eviv88 eq-1o3sr2w eq-a486u3 eq-g7fowl eq-gzfd3n eq-olitnf">
 <div dir="ltr" aria-hidden="true" class="eq-box eq-10z2v8p eq-1ayg6m8 eq-bo3n4y">
+<div class="eq-1avhl7d eq-1eviv88 eq-akjizx">
+<div class="eq-layer eq-19zfii6 eq-1jjc6f6 eq-1pwthtl eq-1w1wt6p eq-5ew4ww eq-akjizx eq-m92pvu eq-mc2xdp">
+<div class="eq-1avhl7d eq-1eviv88 eq-akjizx">
+</div>
+</div>
+<div class="eq-layer eq-19zfii6 eq-1jjc6f6 eq-1p2uoqo eq-1w1wt6p eq-5ew4ww eq-akjizx eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-5ew4ww eq-akjizx eq-q6da9m">
 <div class="eq-box eq-11yg588 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-iuiqgs eq-kngwsg eq-m92pvu eq-mc2xdp">
@@ -2069,9 +2265,11 @@ CodeDiff 0 0 480x88
 </div>
 </div>
 </div>
+</div>
+</div>
 <div class="eq-code-caret" style="position:absolute;left:12px;top:12px;width:2px;height:22px;background-color:light-dark(#171b21, #f2f4f7);pointer-events:none;">
 </div>
-<textarea class="eq-code-input" style="left:12px;top:12px;height:22px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" aria-label="Modified">
+<textarea class="eq-code-input" style="left:12px;top:12px;height:22px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" data-eq-focus="node" aria-label="Modified">
 </textarea>
 <span class="eq-desc" hidden="">
 </span>
@@ -2090,6 +2288,7 @@ CodeDiff 0 0 480x88
 .eq-11kg7e8{height:26px}
 .eq-11yg588{align-items:stretch}
 .eq-12ve49g{background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
+.eq-14287bi{grid-template-rows:minmax(0, 1fr)}
 .eq-1566de{white-space:pre}
 .eq-168ghzj{flex:1 1 0%}
 .eq-16x7aca{display:block}
@@ -2098,9 +2297,12 @@ CodeDiff 0 0 480x88
 .eq-18plna0{max-width:100%}
 .eq-19dgm5h{gap:8px}
 .eq-19vml7g{width:16px}
+.eq-19zfii6{grid-area:1 / 1}
 .eq-1amv73n{width:26px}
+.eq-1avhl7d{display:grid}
 .eq-1ayg6m8{isolation:isolate}
 .eq-1duowdl{justify-content:safe flex-end}
+.eq-1e4k1c{grid-template-columns:100%}
 .eq-1eviv88{position:relative}
 .eq-1gudvpj{min-height:0}
 .eq-1h3pxaa{width:1px}
@@ -2111,6 +2313,8 @@ CodeDiff 0 0 480x88
 .eq-1oq239q{line-height:1.258065}
 .eq-1or4gpz{height:16px}
 .eq-1p0bb5o{padding-block:0}
+.eq-1p2uoqo{z-index:2}
+.eq-1pwthtl{z-index:1}
 .eq-1rghpwu{color:var(--eq-color-success-base, light-dark(#3b7a22, #89c562))}
 .eq-1s3y8t{padding-inline:0 12px}
 .eq-1tab6xc{width:12px}
@@ -2212,12 +2416,14 @@ CodeDiff 0 0 480x80
                               CodeBlock 29 34 32.06x46
                                 Directionality 29 34 32.06x46
                                   Box 29 34 32.06x46
-                                    Box 29 34 32.06x46
-                                      Column 29 46 32.06x22
-                                        Row 29 46 32.06x22
-                                          Box 29 47.25 28.65x19.5
-                                            Row 41 47.25 4.65x19.5
-                                              Text 41 47.25 4.65x19.5 1 line(s)
+                                    Stack 29 34 32.06x46
+                                      Stack 29 34 32.06x0
+                                      Box 29 34 32.06x46
+                                        Column 29 46 32.06x22
+                                          Row 29 46 32.06x22
+                                            Box 29 47.25 28.65x19.5
+                                              Row 41 47.25 4.65x19.5
+                                                Text 41 47.25 4.65x19.5 1 line(s)
                     Box 239.5 34 1x46
                     Flexible 240.5 34 239.5x46
                       Row 240.5 34 239.5x46
@@ -2231,10 +2437,12 @@ CodeDiff 0 0 480x80
                               CodeBlock 269.5 34 32.06x46
                                 Directionality 269.5 34 32.06x46
                                   Box 269.5 34 32.06x46
-                                    Box 269.5 34 32.06x46
-                                      Column 269.5 46 32.06x22
-                                        Row 269.5 46 32.06x22
-                                          Box 269.5 47.25 28.65x19.5
-                                            Row 281.5 47.25 4.65x19.5
-                                              Text 281.5 47.25 4.65x19.5 1 line(s)
+                                    Stack 269.5 34 32.06x46
+                                      Stack 269.5 34 32.06x0
+                                      Box 269.5 34 32.06x46
+                                        Column 269.5 46 32.06x22
+                                          Row 269.5 46 32.06x22
+                                            Box 269.5 47.25 28.65x19.5
+                                              Row 281.5 47.25 4.65x19.5
+                                                Text 281.5 47.25 4.65x19.5 1 line(s)
 

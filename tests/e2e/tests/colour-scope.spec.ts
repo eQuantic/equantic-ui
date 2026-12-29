@@ -1,5 +1,11 @@
 import { test, expect, type Page } from '@playwright/test';
 
+// On the hydration site: /colours, sections of a theme of their own beside the page's and one inside another.
+// Firefox too: a variable that holds `currentcolor` and `::selection` in a scope are each engine's own answer.
+
+// A Linux runner has no pointer, and Firefox then answers `hover: none`: 6 is a fine pointer that hovers.
+test.use({ launchOptions: { firefoxUserPrefs: { 'ui.primaryPointerCapabilities': 6, 'ui.allPointerCapabilities': 6 } } });
+
 /**
  * The colours of a section, read by a real browser (#2310, #2311). The page (`/colours`, `tests/HydrationSite`) holds a
  * section in a theme with an ink, a hint, a selection and a scrollbar of its own, a section nested in it that goes back to

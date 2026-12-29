@@ -100,8 +100,8 @@ internal sealed partial class WebLoweringVisitor(
     private static (string? Text, string? Mono) FacesOf(IAppTheme theme) =>
         (FaceName.Usable(theme.TextFamily?.Name), FaceName.Usable(theme.MonoFamily?.Name));
 
-    /// <summary>True while a DISABLED control's subtree is lowered: its boxes write no focus and no
-    /// press, pictured or real, so neither a picture nor a control around it reaches them (#508).</summary>
+    /// <summary>True while the nearest control is DISABLED: its boxes write no hover, focus or press,
+    /// pictured or real, so neither a picture nor a control around it reaches them (#508, #2602).</summary>
     private bool _inDisabledControl;
 
     /// <summary>True while the subtree of an enabled control is lowered under a <see cref="Simulated"/>
@@ -110,8 +110,12 @@ internal sealed partial class WebLoweringVisitor(
     private bool _inControl;
 
     /// <summary>True while the nearest control around the box being lowered is ENABLED: its hover is
-    /// then the control's (#614). A disabled control's boxes keep their own, as before.</summary>
+    /// then the control's (#614).</summary>
     private bool _inEnabledControl;
+
+    /// <summary>True while the nearest control is a <see cref="Control"/>, a control of several nodes: its boxes
+    /// write the node families (#2602).</summary>
+    private bool _inControlNode;
 
     /// <summary>The look the boxes above the node being lowered state, each laid over the one around it
     /// (<see cref="BoxStyle.Content"/>, <see cref="ContentStyle.Merge"/>, #1577): what a <see cref="Text"/>
@@ -172,7 +176,7 @@ internal sealed partial class WebLoweringVisitor(
             if (node is not UiComponent) _placing = null;
         }
         var mark = _naming.Begin();
-        var lowered = Decorate(node, node.Accept(this, horizontalAxis));
+        var lowered = InSlot(node, () => Decorate(node, node.Accept(this, horizontalAxis)));
         if (lowered is not null) Settle(node, lowered, mark);
         return lowered;
     }
@@ -225,6 +229,18 @@ internal sealed partial class WebLoweringVisitor(
     }
 
     /// <summary>
+    /// Writes <paramref name="node"/>'s key on <paramref name="element"/>, where the browser's reconciler matches it
+    /// among its siblings (TS twin: <c>carryKey</c>). A container that lowers a child inside an element of its own writes
+    /// the CHILD's key on that element with it, never the key it finds on what the child lowered to: a component's build
+    /// may key its own root, and that key names it to nobody outside, repeats in every instance, and changes when the
+    /// component is lowered alone (#2566).
+    /// </summary>
+    private static void CarryKey(VisualNode node, HtmlElement element)
+    {
+        if (node.Key is { Length: > 0 } key) element.Key = key;
+    }
+
+    /// <summary>
     /// What the funnel writes on the element a node lowered to. A method of its own, apart from the
     /// dispatch, for the one place that builds a node's element without dispatching the node: a
     /// container placing an AdaptiveNode's arms itself (<see cref="Place"/>), whose wrapper is still
@@ -238,7 +254,7 @@ internal sealed partial class WebLoweringVisitor(
         // from the third position to the first is a MOVED row, not a rewritten one. Written in the
         // funnel because it belongs to every node; SSR emits no attribute for it, so the DOM is
         // unchanged and the twin in lowering/walk.ts writes exactly the same field.
-        if (lowered is not null && node.Key is { Length: > 0 } key) lowered.Key = key;
+        if (lowered is not null) CarryKey(node, lowered);
 
         // The one funnel every node passes through, which is where a property that belongs to ALL
         // of them has to be written — an in-page link may point at any node, not at a chosen few.
@@ -365,7 +381,7 @@ internal sealed partial class WebLoweringVisitor(
 
     public HtmlElement? Visit(Spinner spinner, bool? horizontalAxis) => LowerSpinner(spinner);
 
-    public HtmlElement? Visit(Primitives.Image image, bool? horizontalAxis) => LowerImage(image);
+    public HtmlElement? Visit(Primitives.Image image, bool? horizontalAxis) => LowerImage(image, horizontalAxis);
 
     public HtmlElement? Visit(CameraPreview camera, bool? horizontalAxis) => LowerCameraPreview(camera);
 
@@ -406,6 +422,8 @@ internal sealed partial class WebLoweringVisitor(
 
     public HtmlElement? Visit(Group group, bool? horizontalAxis) => LowerGroup(group);
 
+    public HtmlElement? Visit(Control control, bool? horizontalAxis) => LowerControl(control, horizontalAxis);
+
     public HtmlElement? Visit(MergeSemantics merge, bool? horizontalAxis) => LowerMergeSemantics(merge);
 
     public HtmlElement? Visit(ExcludeSemantics exclude, bool? horizontalAxis) => LowerExcludeSemantics(exclude);
@@ -433,6 +451,8 @@ internal sealed partial class WebLoweringVisitor(
     public HtmlElement? Visit(LoopMotion motion, bool? horizontalAxis) => LowerLoopMotion(motion);
 
     public HtmlElement? Visit(InView inView, bool? horizontalAxis) => LowerInView(inView, horizontalAxis);
+
+    public HtmlElement? Visit(Measured measured, bool? horizontalAxis) => LowerMeasured(measured);
 
     public HtmlElement? Visit(InFlow inFlow, bool? horizontalAxis) => LowerInFlow(inFlow, horizontalAxis);
 
@@ -724,6 +744,8 @@ internal sealed partial class WebLoweringVisitor(
             table.Height.Kind is not (SizeKind.Fixed or SizeKind.WindowMinus)),
         // A drawing at its parent's width fills across; its height follows from its aspect.
         Drawing drawing => (drawing.Width.Kind == SizeKind.Fill, false),
+        // An image fills each axis it was given a fill on; the other follows from its aspect.
+        Primitives.Image image => (image.Width.Kind == SizeKind.Fill, image.Height.Kind == SizeKind.Fill),
         // A builder's box fills on both axes, whatever it built inside it.
         LayoutBuilder => (true, true),
         // A custom layout takes its room as a builder does.
@@ -731,6 +753,8 @@ internal sealed partial class WebLoweringVisitor(
         // A value that moves draws no box of its own and takes the size of what it built, as Photon lays it out:
         // it asks for the fill of the child it appears with.
         AnimatedBuilder animated => Fills(animated.Builder(animated.ArrivalValue)),
+        // As tall as its content whatever holds it, so it fills no height (#2590).
+        Pinned pinned => (Fills(pinned.Child).Width, false),
         // Every wrapper the vocabulary calls layout-transparent, by its one rule rather than a list.
         // A wrapper missing from a list does not fail — it answers (false, false), which reads as
         // "the child does not fill" and is indistinguishable from the truth until a child actually

@@ -202,7 +202,10 @@ const TILED: Record<string, (tint?: ColorToken) => unknown> = {
       new Pinned(
         box(
           {
-            background: Brush.layered(Object.assign(new SolidBrush(photonTheme.surface), { clipTo: 'content' }), tile(tint)),
+            background: Brush.layered([
+              Object.assign(new SolidBrush(photonTheme.surface), { clipTo: 'content' }),
+              tile(tint),
+            ]),
             collapsed: fillOf(Brush.solid(PLUM)) as never,
           },
           plain(),

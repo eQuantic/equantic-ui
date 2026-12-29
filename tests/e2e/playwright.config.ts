@@ -1,22 +1,27 @@
-import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
+import { specsSaying } from './support/specs';
 
 // Another port when a second checkout runs its own server beside this one's: `E2E_PORT=5210 npm test`.
 const port = process.env.E2E_PORT ?? '5200';
 
-const config = defineConfig({
+export default defineConfig({
   testDir: './tests',
-  // These read pages of the hydration site, not the dashboard: playwright.space.config.ts runs them (#2448, #2310,
-  // #2922, #3013, #2967).
-  testIgnore: /(space-scope|colour-scope|held-objects|customer-search|own-capability)\.spec\.ts/,
-  fullyParallel: false, // Run tests sequentially for better control
+  // A run empties its folder as it starts, so each configuration has one: a shared one kept the last run's traces alone.
+  outputDir: './test-results/dashboard',
+  // A spec that says it needs another server is run by that server's configuration (support/specs.ts).
+  testIgnore: specsSaying('On the hydration site', 'On a server of its own'),
+  // The files run side by side and the cases of one file in order. Every case reads the one server below, in a context of its own,
+  // so nothing they do meets but the machine's time: four files at once take a runner of four cores 9 minutes, and one at a time 20
+  // (#286). A laptop is left one at a time.
+  fullyParallel: false,
+  workers: process.env.CI ? 4 : 1,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
-  workers: 1, // Single worker to avoid port conflicts
   reporter: [
     ['list'],
-    ['html', { open: 'never' }]
+    ['html', { open: 'never' }],
+    // Names a case that failed, and one that passed only when run again, on the run's own page.
+    ...(process.env.CI ? [['github'] as ['github']] : []),
   ],
   use: {
     baseURL: `http://localhost:${port}`,
@@ -25,21 +30,18 @@ const config = defineConfig({
     video: 'retain-on-failure',
   },
   projects: [
-    {
-      name: 'chromium',
-      use: { ...devices['Desktop Chrome'] },
-    },
-    // The azulejo's comparison with the goldens is Firefox's (CI holds Chrome to them with a script), and its mask
-    // held in a page's state is proved in both engines (#1938). The field guide's collapsing bar rests on three CSS claims
-    // the layout engines decide (a negative sticky top, sticky inside sticky, a calc() as a color-mix percentage), so the
-    // numbers it reads are Firefox's as well (#1558).
-    // The grid sliver's flexible tracks in a scroller of a fractional width are each engine's own rounding, so whether
-    // the last tile stays inside the edge is asked of Firefox too (#2066). What Tab stops at is asked of both (#2124),
-    // and so is whether a layer that opens with a motion takes the focus: each computes its own transitions (#2913).
+    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
     {
       name: 'firefox',
-      testMatch: /(azulejo|brushes|field-guide-collapse|sliver-grid|tab-stops|layer-motion)\.spec\.ts/,
-      use: { ...devices['Desktop Firefox'] },
+      testMatch: specsSaying('Firefox too'),
+      // A headless Firefox on a runner with no mouse reports no pointer that hovers, so no rule under
+      // `@media (hover: hover)` applies in it. A desktop has one: fine and hovering (Gecko's bits 2 and 4).
+      use: {
+        ...devices['Desktop Firefox'],
+        launchOptions: {
+          firefoxUserPrefs: { 'ui.primaryPointerCapabilities': 6, 'ui.allPointerCapabilities': 6 },
+        },
+      },
     },
   ],
   webServer: {
@@ -59,12 +61,3 @@ const config = defineConfig({
     stderr: 'pipe',
   },
 });
-
-// Firefox is asked the specs its project names, and every one that says so itself, on a line of its own that starts with
-// `// Firefox too:` and gives the reason: a list here is one line that every change with such a spec would edit.
-const firefox = config.projects!.find((project) => project.name === 'firefox')!;
-const saysSo = readdirSync(join(__dirname, 'tests')).filter((name) =>
-  /^\/\/ Firefox too: \S/m.test(readFileSync(join(__dirname, 'tests', name), 'utf8')));
-firefox.testMatch = [firefox.testMatch as RegExp, ...saysSo.map((name) => `**/${name}`)];
-
-export default config;

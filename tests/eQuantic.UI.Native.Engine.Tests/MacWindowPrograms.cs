@@ -15,6 +15,8 @@ public static class MacWindowPrograms
             [MacLifecycleWindowHost.Flag, ..] => MacLifecycleWindowHost.Run(args),
             [MacSettingsWindowHost.Flag, ..] => MacSettingsWindowHost.Run(args),
             [MacKeyPressHost.Flag, .. var press] => MacKeyPressHost.Run(press),
+            [MacCodeKeyPressHost.Flag, .. var press] => MacCodeKeyPressHost.Run(press),
+            [MacClassesHost.Flag] => MacClassesHost.Run(),
             _ => 0,
         };
     }

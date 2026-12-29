@@ -416,7 +416,8 @@ public class FactoryAuthoringTests
         """;
 
     /// <summary>
-    /// `params` is a REST parameter. Emitted as a plain one it bound only the FIRST argument —
+    /// `params` is the array it is, and a call packs its elements. Emitted as a plain parameter with nothing packed, it bound
+    /// only the FIRST argument —
     /// `Count("a", "b")` answered 1 — and was undefined when none were passed, so the first read of
     /// `.length` threw. It looked correct only when the caller passed an array whole.
     /// </summary>
