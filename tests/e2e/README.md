@@ -84,6 +84,15 @@ column that draws one word:
 1. **As the server drew it**, with scripts off, the canvas is what `elementFromPoint` finds.
 2. **A press reaches it once the page has hydrated**, in the canvas's own points.
 
+### `fields.spec.ts`
+
+The `/fields` screen's fields (#815), in Chromium and Firefox:
+
+1. **Cura's label**, drawn from a theme alone, is 16px on 22px, bold, in the page's text colour, in light and dark.
+2. **Material's filled field** is 56px tall and 280px wide at least, squared at the bottom and filled; a press on its
+   room under the entry focuses the entry, and the label rises to 12px in the primary colour.
+3. **Material's outlined field** focused raises its label in the primary colour.
+
 ### `production-page.spec.ts`
 
 A page in Production asks for no rebuild and downloads no dev loop (#240). `hot-reload-code.spec.ts` holds that the same path is

@@ -119,6 +119,8 @@
     <!-- What a Flexible gives its child (#2590): the cases the browser measures on the dashboard's /shares are the ones
          AFlexiblesChildFillsItsShareTests lays out, against one table. -->
     <Compile Include="..\..\samples\DefaultUIDashboard\Screens\SharesScreen.cs" Link="Samples\SharesScreen.cs" />
+    <!-- Cura's field, read from Photon's frame (#815). -->
+    <Compile Include="..\..\samples\DefaultUIDashboard\Screens\FieldsScreen.cs" Link="Samples\FieldsScreen.cs" />
   </ItemGroup>
 
   <ItemGroup>

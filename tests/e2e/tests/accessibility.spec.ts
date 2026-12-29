@@ -55,6 +55,7 @@ const known: Record<string, Record<string, string>> = {
   '/focus': layout,
   '/focus/fields': layout,
   '/focus/layers': layout,
+  '/fields': layout,
   '/form': layout,
   '/frames': layout,
   '/frames/inside': layout,

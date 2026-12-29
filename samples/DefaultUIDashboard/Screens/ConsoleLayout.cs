@@ -51,6 +51,8 @@ public sealed class ConsoleLayout(VisualNode body) : StatefulComponent
         // Declared screens that the nav never listed: reachable only by typing the address, which
         // is the same defect as advertising a route that 404s, pointing the other way.
         new(Icons.Check, "Forms", "/form"),
+        // Every field, placement, state and kind, under the SDK's theme, Material's or Cura's (#815).
+        new(Icons.Check, "Fields", "/fields"),
         new(Icons.Search, "Localization", "/i18n"),
         new(Icons.Table, "Charts", "/charts"),
         // A page with no state of its own, hosting a component that has a clock: the shape whose
