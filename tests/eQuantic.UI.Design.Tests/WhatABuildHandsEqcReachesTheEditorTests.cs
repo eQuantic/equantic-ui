@@ -194,7 +194,7 @@ public sealed class WhatABuildHandsEqcReachesTheEditorTests
         }
 
         HandedSources.Compile(app.Folder, Path.GetDirectoryName(app.RefsFile), [app.File], File.ReadAllLines(app.RefsFile),
-            reference => MetadataReference.CreateFromFile(reference), Ask, Ask);
+            TestReferences.Of, Ask, Ask);
 
         app.Listed.CountBy(path => path).Where(path => asked.Count(one => one == path.Key) < path.Value).Should().BeEmpty();
     }

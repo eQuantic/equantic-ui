@@ -73,7 +73,7 @@ internal sealed class BuiltApp : IDisposable
             var file = Path.Combine(_root, at);
             Directory.CreateDirectory(Path.GetDirectoryName(file)!);
             var emitted = CSharpCompilation.Create(Path.GetFileNameWithoutExtension(at), [CSharpSyntaxTree.ParseText("global using System.Linq;"), .. sources.Select(source => CSharpSyntaxTree.ParseText(System.IO.File.ReadAllText(source)))],
-                platform.Select(reference => MetadataReference.CreateFromFile(reference)), new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary)).Emit(file);
+                platform.Select(TestReferences.Of), new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary)).Emit(file);
             return emitted.Success ? file : throw new InvalidOperationException(string.Join('\n', emitted.Diagnostics));
         }
 
