@@ -66,11 +66,27 @@ public sealed class WhatABuildHandsEqcReachesTheEditorTests
     public void AComponentOfALibrary_SaysItsFileWhereItIsTheDevelopers(string node, string drawn, string file, bool says)
     {
         using var app = new BuiltApp();
+        var session = Opened(app);
 
-        var compiled = Opened(app).Compile(app.File, BuiltApp.PageOf(node));
+        var compiled = session.Compile(app.File, BuiltApp.PageOf(node));
 
         compiled.Js.Should().Contain(drawn).And.Contain("Home.cs|9:");
         compiled.Js.Contains(file + "|", StringComparison.Ordinal).Should().Be(says);
+        session.Compile(app.File, BuiltApp.PageOf(node)).Js.Should().Be(compiled.Js, "the next page says its places too");
+    }
+
+    /// <summary>An icon pack beside the app's own source, which a build of it writes no list of: its project is above the assembly
+    /// the app references.</summary>
+    [Fact]
+    public void ANativeAppsPackBesideItsSource_IsRead()
+    {
+        using var app = new BuiltApp(web: false);
+        app.TakesItsPackFromAProject();
+
+        var compiled = Opened(app).Compile(app.File, BuiltApp.PageOf(Icon));
+
+        compiled.Marks.Should().BeEmpty();
+        compiled.Js.Should().Contain("M1 1H23V23H1Z");
     }
 
     /// <summary>Until its source is found, what is missing is said where the page names it.</summary>
@@ -182,6 +198,7 @@ public sealed class WhatABuildHandsEqcReachesTheEditorTests
     [InlineData("new Text(Money.Of(3))", "function Money$sign(")]
     [InlineData("new Text(Shop.Tax.Of(3))", "function Shop$Tax$of(")]
     [InlineData("new Text(new Cart.Item(2).Says())", "class Cart$Item ")]
+    [InlineData("new Text(new Item().Says())", "class Item ")]
     [InlineData("new Text(Step0.Of(3))", "function Step11$of(")]
     public void APage_HoldsWhatItReachesInAnotherFile(string node, string held)
     {
@@ -189,6 +206,7 @@ public sealed class WhatABuildHandsEqcReachesTheEditorTests
         app.Write("app/Money.cs", "public static class Money { public static string Of(int n) => Sign(n) + n; private static string Sign(int n) => n < 0 ? \"-\" : \"+\"; }");
         app.Write("app/Shop.cs", "public static class Shop { public static class Tax { public static string Of(int n) => \"tax\"; } }");
         app.Write("app/Cart.cs", "public sealed class Cart { public sealed record Item(int N) { public string Says() => \"an item\"; } }");
+        app.Write("app/Item.cs", "public sealed class Item { public string Says() => \"one of the shop\"; }");
         for (var step = 0; step < 12; step++)
             app.Write($"app/Step{step}.cs", $"public static class Step{step} {{ public static string Of(int n) => {(step == 11 ? "\"end\"" : $"Step{step + 1}.Of(n)")}; }}");
 

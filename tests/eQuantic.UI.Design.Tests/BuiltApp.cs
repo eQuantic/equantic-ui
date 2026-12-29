@@ -135,6 +135,17 @@ internal sealed class BuiltApp : IDisposable
     /// <summary>The reference list as a build writes it once the app references <paramref name="assembly"/> no more.</summary>
     public void NoLongerReferences(string assembly) => System.IO.File.WriteAllLines(RefsFile, _references.Where(reference => reference != assembly));
 
+    /// <summary>The reference list as a build writes it where the pack is a project of the same source tree, and no package.</summary>
+    public void TakesItsPackFromAProject()
+    {
+        Write("icons/Acme.Icons.csproj", "<Project />");
+        Write("icons/EqIconPack.marker", "");
+        Write("icons/AcmeIcons.cs", System.IO.File.ReadAllText(PackSource));
+        var built = Write("icons/bin/Debug/net10.0/Acme.Icons.dll", "");
+        System.IO.File.Copy(PackAssembly, built, overwrite: true);
+        System.IO.File.WriteAllLines(RefsFile, _references.Select(reference => reference == PackAssembly ? built : reference));
+    }
+
     /// <summary>Writes a file of the folder the app and what it references are in, and answers its path.</summary>
     public string Write(string at, string text)
     {
