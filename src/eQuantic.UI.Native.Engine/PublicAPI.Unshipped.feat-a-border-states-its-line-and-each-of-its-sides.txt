@@ -1,0 +1,39 @@
+#nullable enable
+[EQX0001]eQuantic.UI.Native.Engine.BorderEdge
+[EQX0001]eQuantic.UI.Native.Engine.BorderEdge.BorderEdge() -> void
+[EQX0001]eQuantic.UI.Native.Engine.BorderEdge.BorderEdge(float Width, eQuantic.UI.Primitives.Color Color, eQuantic.UI.Primitives.BorderLine Line = eQuantic.UI.Primitives.BorderLine.Solid) -> void
+[EQX0001]eQuantic.UI.Native.Engine.BorderEdge.Deconstruct(out float Width, out eQuantic.UI.Primitives.Color Color, out eQuantic.UI.Primitives.BorderLine Line) -> void
+[EQX0001]eQuantic.UI.Native.Engine.BorderEdge.Equals(eQuantic.UI.Native.Engine.BorderEdge other) -> bool
+[EQX0001]override eQuantic.UI.Native.Engine.BorderEdge.GetHashCode() -> int
+[EQX0001]static eQuantic.UI.Native.Engine.BorderEdge.operator !=(eQuantic.UI.Native.Engine.BorderEdge left, eQuantic.UI.Native.Engine.BorderEdge right) -> bool
+[EQX0001]static eQuantic.UI.Native.Engine.BorderEdge.operator ==(eQuantic.UI.Native.Engine.BorderEdge left, eQuantic.UI.Native.Engine.BorderEdge right) -> bool
+~[EQX0001]override eQuantic.UI.Native.Engine.BorderEdge.Equals(object obj) -> bool
+~[EQX0001]override eQuantic.UI.Native.Engine.BorderEdge.ToString() -> string
+[EQX0001]eQuantic.UI.Native.Engine.BorderEdge.Width.get -> float
+[EQX0001]eQuantic.UI.Native.Engine.BorderEdge.Width.init -> void
+[EQX0001]eQuantic.UI.Native.Engine.BorderEdge.Color.get -> eQuantic.UI.Primitives.Color
+[EQX0001]eQuantic.UI.Native.Engine.BorderEdge.Color.init -> void
+[EQX0001]eQuantic.UI.Native.Engine.BorderEdge.Line.get -> eQuantic.UI.Primitives.BorderLine
+[EQX0001]eQuantic.UI.Native.Engine.BorderEdge.Line.init -> void
+[EQX0001]eQuantic.UI.Native.Engine.BorderStroke.PaintedOver.get -> eQuantic.UI.Primitives.EdgeInsets
+[EQX0001]eQuantic.UI.Native.Engine.BorderStroke.PaintedOver.init -> void
+[EQX0001]eQuantic.UI.Native.Engine.BorderStroke
+[EQX0001]eQuantic.UI.Native.Engine.BorderStroke.BorderStroke() -> void
+[EQX0001]eQuantic.UI.Native.Engine.BorderStroke.BorderStroke(eQuantic.UI.Primitives.EdgeInsets Widths, eQuantic.UI.Primitives.BorderSides Painted, eQuantic.UI.Primitives.BorderLine Line, eQuantic.UI.Primitives.EdgeInsets PaintedOver) -> void
+[EQX0001]eQuantic.UI.Native.Engine.BorderStroke.Deconstruct(out eQuantic.UI.Primitives.EdgeInsets Widths, out eQuantic.UI.Primitives.BorderSides Painted, out eQuantic.UI.Primitives.BorderLine Line, out eQuantic.UI.Primitives.EdgeInsets PaintedOver) -> void
+[EQX0001]eQuantic.UI.Native.Engine.BorderStroke.Equals(eQuantic.UI.Native.Engine.BorderStroke other) -> bool
+[EQX0001]override eQuantic.UI.Native.Engine.BorderStroke.GetHashCode() -> int
+[EQX0001]static eQuantic.UI.Native.Engine.BorderStroke.operator !=(eQuantic.UI.Native.Engine.BorderStroke left, eQuantic.UI.Native.Engine.BorderStroke right) -> bool
+[EQX0001]static eQuantic.UI.Native.Engine.BorderStroke.operator ==(eQuantic.UI.Native.Engine.BorderStroke left, eQuantic.UI.Native.Engine.BorderStroke right) -> bool
+~[EQX0001]override eQuantic.UI.Native.Engine.BorderStroke.Equals(object obj) -> bool
+~[EQX0001]override eQuantic.UI.Native.Engine.BorderStroke.ToString() -> string
+[EQX0001]eQuantic.UI.Native.Engine.BorderStroke.Widths.get -> eQuantic.UI.Primitives.EdgeInsets
+[EQX0001]eQuantic.UI.Native.Engine.BorderStroke.Widths.init -> void
+[EQX0001]eQuantic.UI.Native.Engine.BorderStroke.Painted.get -> eQuantic.UI.Primitives.BorderSides
+[EQX0001]eQuantic.UI.Native.Engine.BorderStroke.Painted.init -> void
+[EQX0001]eQuantic.UI.Native.Engine.BorderStroke.Line.get -> eQuantic.UI.Primitives.BorderLine
+[EQX0001]eQuantic.UI.Native.Engine.BorderStroke.Line.init -> void
+[EQX0001]eQuantic.UI.Native.Engine.DrawCommand.Border.get -> eQuantic.UI.Native.Engine.BorderStroke?
+[EQX0001]eQuantic.UI.Native.Engine.DrawCommandKind.Border = 10 -> eQuantic.UI.Native.Engine.DrawCommandKind
+[EQX0001]eQuantic.UI.Native.Engine.DisplayListBuilder.Border(in eQuantic.UI.Primitives.RRect outer, in eQuantic.UI.Native.Engine.BorderEdge left, in eQuantic.UI.Native.Engine.BorderEdge top, in eQuantic.UI.Native.Engine.BorderEdge right, in eQuantic.UI.Native.Engine.BorderEdge bottom) -> void
+[EQX0001]static eQuantic.UI.Native.Engine.Sdf.Border(eQuantic.UI.Primitives.Point p, eQuantic.UI.Primitives.Size halfSize, eQuantic.UI.Primitives.CornerRadii radii, in eQuantic.UI.Native.Engine.BorderStroke stroke, float deviceScale) -> float

@@ -16,6 +16,7 @@ import type { HeroPlaceholder } from './components/HeroPlaceholder';
 import type { HeroShuttle } from './components/HeroShuttle';
 import type { PickedFile } from './picked-file';
 import type { Brush, Gradient, OpacityGradient } from './vocabulary';
+import type { Border } from './value-types';
 /**
  * The SHARED abstract vocabulary on the client (docs/SHARED-COMPONENTS-PLAN.md) — the JS shapes of
  * `eQuantic.UI.Primitives` nodes as the transpiler emits them (camelCase properties, enums as
@@ -351,6 +352,7 @@ export interface GridNode {
 
 /** The C# `ContentStyle` (#1577): the look a box hands the text and icons inside it. */
 export interface ContentStyleValue {
+  caret?: ColorTokenValue | null;
   role?: TypeRoleValue | null;
   type?: TypeStyleValue | null;
   maxLines?: number | null;
@@ -374,10 +376,8 @@ export interface BoxStyleValue {
   /** C# `BoxStyle.Content` (#1577): what a text and an icon that name none take from this box. */
   content?: ContentStyleValue | null;
   cornerRadius?: CornerRadiiValue;
-  borderWidth?: number;
-  borderColor?: ColorTokenValue;
-  /** Which edges the border draws on — the C# `BorderSides` flags as their numeric value. */
-  borderSides?: number;
+  /** C# `BoxStyle.Border` (#712): four sides, where it sits and whether it is drawn over the box. */
+  border?: Border;
   /** Elevation level 0-5 (§05) — resolved through the active theme's ShadowSpec. */
   elevation?: number;
   /** Clip children to the rrect (native PushClip / CSS overflow:hidden) — loop-motion container. */
@@ -386,12 +386,8 @@ export interface BoxStyleValue {
   opacity?: number | null;
   /** Spec S3 frosted glass: backdrop blur radius in logical px (CSS backdrop-filter / native pass split). */
   backdropBlur?: number;
-  /** Custom shadow (glow/halo — full spec, composes with elevation). */
-  shadow?: ShadowSpecValue | null;
-  /** Composed custom shadows in paint order (ring + projected glow pairs). */
+  /** The box's own shadows, the first on top, inner and outer (C# `BoxStyle.Shadows`, #2482). */
   shadows?: ShadowSpecValue[] | null;
-  /** The 1px inner top highlight (glossy buttons) — an inset box-shadow entry. */
-  insetHighlight?: ColorTokenValue | null;
   /** Element blur (blur-3xl glow washes): this box's own pixels — CSS filter: blur(). */
   blur?: number;
   /** Spec S1 static transform, center-anchored, paint-only (CSS transform twin). */
@@ -408,6 +404,8 @@ export interface BoxStyleValue {
   pressed?: StyleDiffValue | null;
   /** Style diff while the nearest pinned header around the box is scrolled (C# `BoxStyle.Scrolled`, #1769). */
   scrolled?: StyleDiffValue | null;
+  /** Style diff while the control holds text (C# `BoxStyle.Populated`, #3010). */
+  populated?: StyleDiffValue | null;
   /** Style diff the box blends into as the nearest collapsing header collapses (C# `BoxStyle.Collapsed`, #1558). */
   collapsed?: StyleDiffValue | null;
   /** CSS cursor mirror — the C# PointerCursor member name in camelCase ('crosshair', 'colResize'). */
@@ -416,19 +414,20 @@ export interface BoxStyleValue {
 
 /** Wire shape of the C# `StyleDiff` — only set members override the base. */
 export interface StyleDiffValue {
+  type?: TypeStyleValue | null;
   /** Replaces the base's whole fill while active. */
   background?: Brush | ColorTokenValue | null;
   /** C# `StyleDiff.Foreground` (#614). */
   foreground?: ColorTokenValue | null;
-  borderColor?: ColorTokenValue | null;
-  borderWidth?: number | null;
+  /** The border while active, replacing the base's (C# `StyleDiff.Border`, #712). */
+  border?: Border | null;
   elevation?: number | null;
   opacity?: number | null;
   /** Backdrop blur radius while active (the scrolled header's frosted veil). */
   backdropBlur?: number | null;
   /** The transform while active, replacing the base's (C# `StyleDiff.Transform`). */
   transform?: TransformValue | null;
-  /** The custom shadows while active, replacing the base's `shadow` and `shadows`. */
+  /** The box's own shadows while active, replacing the base's `shadows` (C# `StyleDiff.Shadows`). */
   shadows?: ShadowSpecValue[] | null;
   /** The box's corners while active, replacing the base's (C# `StyleDiff.CornerRadius`, #2569). */
   cornerRadius?: CornerRadiiValue | null;
@@ -438,12 +437,15 @@ export interface StyleDiffValue {
   height?: number | null;
 }
 
-/** Wire shape of the C# `ShadowSpec` (offsetY, blur, spread, color). */
+/** Wire shape of the C# `ShadowSpec`. */
 export interface ShadowSpecValue {
+  offsetX: number;
   offsetY: number;
   blur: number;
   spread: number;
   color: ColorTokenValue;
+  /** Inside the padding box, CSS `inset`. */
+  inner?: boolean;
 }
 
 /** Wire shape of the C# `Transform2D`: components applied translate → rotate → scale. */
@@ -981,7 +983,11 @@ export interface TextEntryNode extends VisualNodeValue {
   kind?: TextEntryKindValue;
   /** The rule every edit passes through before it lands (C# `Formatter`, #1966); null takes edits as made. */
   formatter?: ITextInputFormatter | null;
-  role: string;
+  role?: TypeRoleValue | null;
+  /** False where the field draws the placeholder itself (C# `TextEntry.DrawsPlaceholder`, #3010). */
+  drawsPlaceholder?: boolean;
+  /** Read and not changed (C# `TextEntry.ReadOnly`, #3010). */
+  readOnly?: boolean;
   /** Selects all of the text whenever the entry takes the keyboard, by autofocus or Tab; a press
    * inside it still puts the caret where it pressed. */
   selectOnFocus?: boolean;
@@ -1201,6 +1207,7 @@ export type { LiveRegionUrgencyValue } from './enums.generated';
 
 /** One control of several nodes (C# twin: Control): the boxes inside it follow its states. */
 export interface ControlNode extends VisualNodeValue {
+  populated?: boolean | null;
   nodeKind: 'control';
   child: VisualNodeValue;
   disabled?: boolean;

@@ -140,8 +140,6 @@ public class HandoffSdkCoverageTests
     private static readonly Dictionary<string, string> NotTokenTypes = new(StringComparer.Ordinal)
     {
         ["Density"] = "the enum that selects a rung; every rung it selects is published through Sizing",
-        ["ShadowSpec"] = "the shape of an elevation's shadow; the values are elevation.*, which "
-            + "HandoffTokenPinTests compares",
         ["MotionSpec"] = "the shape of a motion role; the roles are Motion's, which are published",
     };
 

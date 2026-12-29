@@ -1,0 +1,33 @@
+#nullable enable
+*REMOVED*[EQX0001]static eQuantic.UI.Native.Engine.Sdf.ShadowCoverage(float deviceDistance, float deviceBlur) -> float
+*REMOVED*[EQX0001]eQuantic.UI.Native.Engine.DisplayListBuilder.ShadowRRect(in eQuantic.UI.Primitives.RRect shape, float offsetY, float blur, float spread, eQuantic.UI.Primitives.Color color) -> void
+[EQX0001]eQuantic.UI.Native.Engine.DrawCommand.Shadow.get -> eQuantic.UI.Native.Engine.ShadowCast?
+[EQX0001]eQuantic.UI.Native.Engine.DisplayListBuilder.ShadowRRect(in eQuantic.UI.Primitives.RRect box, float offsetX, float offsetY, float blur, float spread, eQuantic.UI.Primitives.Color color, bool inner = false, float covered = 0) -> void
+[EQX0001]static eQuantic.UI.Native.Engine.Sdf.Erf(float x) -> float
+[EQX0001]static eQuantic.UI.Native.Engine.Sdf.ShadowShape(in eQuantic.UI.Primitives.RRect box, eQuantic.UI.Primitives.Point offset, float spread, bool inner) -> eQuantic.UI.Primitives.RRect
+[EQX0001]const eQuantic.UI.Native.Engine.Sdf.ShadowRows = 8 -> int
+[EQX0001]const eQuantic.UI.Native.Engine.Sdf.PixelSigma = 0.28867513 -> float
+[EQX0001]static eQuantic.UI.Native.Engine.Sdf.ShadowCoverage(eQuantic.UI.Primitives.Point p, eQuantic.UI.Primitives.Size halfSize, eQuantic.UI.Primitives.CornerRadii radii, float blur, float deviceScale) -> float
+[EQX0001]eQuantic.UI.Native.Engine.ShadowCast.Shape.get -> eQuantic.UI.Primitives.RRect
+[EQX0001]eQuantic.UI.Native.Engine.ShadowCast.Shape.init -> void
+[EQX0001]eQuantic.UI.Native.Engine.ShadowCast
+[EQX0001]eQuantic.UI.Native.Engine.ShadowCast.Deconstruct(out eQuantic.UI.Primitives.Point Offset, out float Blur, out float Spread, out bool Inner, out eQuantic.UI.Primitives.RRect Shape, out float Covered) -> void
+[EQX0001]eQuantic.UI.Native.Engine.ShadowCast.Equals(eQuantic.UI.Native.Engine.ShadowCast other) -> bool
+[EQX0001]eQuantic.UI.Native.Engine.ShadowCast.ShadowCast() -> void
+[EQX0001]eQuantic.UI.Native.Engine.ShadowCast.ShadowCast(eQuantic.UI.Primitives.Point Offset, float Blur, float Spread, bool Inner, eQuantic.UI.Primitives.RRect Shape, float Covered) -> void
+[EQX0001]override eQuantic.UI.Native.Engine.ShadowCast.GetHashCode() -> int
+[EQX0001]static eQuantic.UI.Native.Engine.ShadowCast.operator !=(eQuantic.UI.Native.Engine.ShadowCast left, eQuantic.UI.Native.Engine.ShadowCast right) -> bool
+[EQX0001]static eQuantic.UI.Native.Engine.ShadowCast.operator ==(eQuantic.UI.Native.Engine.ShadowCast left, eQuantic.UI.Native.Engine.ShadowCast right) -> bool
+~[EQX0001]override eQuantic.UI.Native.Engine.ShadowCast.Equals(object obj) -> bool
+~[EQX0001]override eQuantic.UI.Native.Engine.ShadowCast.ToString() -> string
+[EQX0001]eQuantic.UI.Native.Engine.ShadowCast.Offset.get -> eQuantic.UI.Primitives.Point
+[EQX0001]eQuantic.UI.Native.Engine.ShadowCast.Offset.init -> void
+[EQX0001]eQuantic.UI.Native.Engine.ShadowCast.Blur.get -> float
+[EQX0001]eQuantic.UI.Native.Engine.ShadowCast.Blur.init -> void
+[EQX0001]eQuantic.UI.Native.Engine.ShadowCast.Spread.get -> float
+[EQX0001]eQuantic.UI.Native.Engine.ShadowCast.Spread.init -> void
+[EQX0001]eQuantic.UI.Native.Engine.ShadowCast.Inner.get -> bool
+[EQX0001]eQuantic.UI.Native.Engine.ShadowCast.Inner.init -> void
+[EQX0001]eQuantic.UI.Native.Engine.ShadowCast.Covered.get -> float
+[EQX0001]eQuantic.UI.Native.Engine.ShadowCast.Covered.init -> void
+[EQX0001]static eQuantic.UI.Native.Engine.Sdf.OuterCut(float inside, float covered) -> float

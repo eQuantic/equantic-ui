@@ -10,6 +10,7 @@ import type { ColorValue, CurveValue } from './nodes';
 import { DataPalette, DivergingScale, StatusScale } from './data-palette';
 import { MotionSpec } from './primitive-values';
 import { hashesByValue } from '../utils/hash';
+import { refusedValue } from '../utils/guards';
 import { ButtonTheme, badgeTheme, buttonTheme, calendarTheme, cardTheme, chipTheme, controlsTheme, iconButtonTheme, inputTheme, listTheme, markdownTheme, menuTheme, modalTheme, navigationTheme, noticeTheme, progressTheme, segmentedTheme, selectionControlsTheme, tableTheme } from './theme-slots';
 
 const c = (r: number, g: number, b: number, a: number): ColorValue => ({ r, g, b, a });
@@ -95,7 +96,9 @@ export const Sizing = {
       case 'small': return 24;
       case 'medium': return 32;
       case 'large': return 40;
-      default: return 56;
+      case 'xLarge': return 56;
+      case 'xSmall': return 20;
+      default: throw refusedValue('size', size, 'A size the control ladder has no rung for.', String);
     }
   },
   avatarInitials(size: string): number {
@@ -103,7 +106,9 @@ export const Sizing = {
       case 'small': return 10;
       case 'medium': return 13;
       case 'large': return 16;
-      default: return 22;
+      case 'xLarge': return 22;
+      case 'xSmall': return 9;
+      default: throw refusedValue('size', size, 'A size the control ladder has no rung for.', String);
     }
   },
   gap(size: string): number {
@@ -111,7 +116,9 @@ export const Sizing = {
       case 'small': return 6;
       case 'medium': return 8;
       case 'large': return 8;
-      default: return 10;
+      case 'xLarge': return 10;
+      case 'xSmall': return 4;
+      default: throw refusedValue('size', size, 'A size the control ladder has no rung for.', String);
     }
   },
   height(size: string, density = 'comfortable'): number {
@@ -120,14 +127,18 @@ export const Sizing = {
         case 'small': return 26;
         case 'medium': return 32;
         case 'large': return 40;
-        default: return 48;
+        case 'xLarge': return 48;
+        case 'xSmall': return 20;
+        default: throw refusedValue('size', size, 'A size the control ladder has no rung for.', String);
       }
     }
     switch (size) {
       case 'small': return 32;
       case 'medium': return 40;
       case 'large': return 48;
-      default: return 56;
+      case 'xLarge': return 56;
+      case 'xSmall': return 24;
+      default: throw refusedValue('size', size, 'A size the control ladder has no rung for.', String);
     }
   },
   hitTarget(size: string, density = 'comfortable'): number {
@@ -136,14 +147,18 @@ export const Sizing = {
         case 'small': return 26;
         case 'medium': return 32;
         case 'large': return 40;
-        default: return 48;
+        case 'xLarge': return 48;
+        case 'xSmall': return 24;
+        default: throw refusedValue('size', size, 'A size the control ladder has no rung for.', String);
       }
     }
     switch (size) {
       case 'small': return 48;
       case 'medium': return 48;
       case 'large': return 48;
-      default: return 56;
+      case 'xLarge': return 56;
+      case 'xSmall': return 48;
+      default: throw refusedValue('size', size, 'A size the control ladder has no rung for.', String);
     }
   },
   icon(size: string): number {
@@ -151,7 +166,9 @@ export const Sizing = {
       case 'small': return 16;
       case 'medium': return 20;
       case 'large': return 20;
-      default: return 24;
+      case 'xLarge': return 24;
+      case 'xSmall': return 16;
+      default: throw refusedValue('size', size, 'A size the control ladder has no rung for.', String);
     }
   },
   labelSize(size: string, density = 'comfortable'): number {
@@ -160,14 +177,18 @@ export const Sizing = {
         case 'small': return 11.5;
         case 'medium': return 13;
         case 'large': return 14.5;
-        default: return 15.5;
+        case 'xLarge': return 15.5;
+        case 'xSmall': return 11;
+        default: throw refusedValue('size', size, 'A size the control ladder has no rung for.', String);
       }
     }
     switch (size) {
       case 'small': return 13;
       case 'medium': return 15;
       case 'large': return 16;
-      default: return 17;
+      case 'xLarge': return 17;
+      case 'xSmall': return 12;
+      default: throw refusedValue('size', size, 'A size the control ladder has no rung for.', String);
     }
   },
   paddingX(size: string, density = 'comfortable'): number {
@@ -176,14 +197,18 @@ export const Sizing = {
         case 'small': return 8;
         case 'medium': return 12;
         case 'large': return 16;
-        default: return 20;
+        case 'xLarge': return 20;
+        case 'xSmall': return 6;
+        default: throw refusedValue('size', size, 'A size the control ladder has no rung for.', String);
       }
     }
     switch (size) {
       case 'small': return 12;
       case 'medium': return 16;
       case 'large': return 20;
-      default: return 24;
+      case 'xLarge': return 24;
+      case 'xSmall': return 8;
+      default: throw refusedValue('size', size, 'A size the control ladder has no rung for.', String);
     }
   },
   radius(size: string): number {
@@ -191,7 +216,9 @@ export const Sizing = {
       case 'small': return 10;
       case 'medium': return 10;
       case 'large': return 10;
-      default: return 14;
+      case 'xLarge': return 14;
+      case 'xSmall': return 6;
+      default: throw refusedValue('size', size, 'A size the control ladder has no rung for.', String);
     }
   },
   radioDot(density = 'comfortable'): number {
@@ -302,13 +329,13 @@ const typeScale: Record<string, TypeStyle> = {
   overline: new TypeStyle(10, 14, 'extraBold', 1, TypeScaling.linear(0.6, 1.4)),
 };
 
-const elevations: ShadowSpec[] = [
-  new ShadowSpec(0, 0, 0, t(c(0, 0, 0, 0), c(0, 0, 0, 0))),
-  new ShadowSpec(1, 3, 0, t(c(15, 23, 32, 26), c(0, 0, 0, 115))),
-  new ShadowSpec(2, 8, 0, t(c(15, 23, 32, 31), c(0, 0, 0, 122))),
-  new ShadowSpec(6, 16, -2, t(c(15, 23, 32, 41), c(0, 0, 0, 133))),
-  new ShadowSpec(12, 28, -4, t(c(15, 23, 32, 51), c(0, 0, 0, 143))),
-  new ShadowSpec(20, 44, -6, t(c(15, 23, 32, 66), c(0, 0, 0, 158))),
+const elevations: ShadowSpec[][] = [
+  [],
+  [new ShadowSpec(0, 1, 3, 0, t(c(15, 23, 32, 26), c(0, 0, 0, 115)))],
+  [new ShadowSpec(0, 2, 8, 0, t(c(15, 23, 32, 31), c(0, 0, 0, 122)))],
+  [new ShadowSpec(0, 6, 16, -2, t(c(15, 23, 32, 41), c(0, 0, 0, 133)))],
+  [new ShadowSpec(0, 12, 28, -4, t(c(15, 23, 32, 51), c(0, 0, 0, 143)))],
+  [new ShadowSpec(0, 20, 44, -6, t(c(15, 23, 32, 66), c(0, 0, 0, 158)))],
 ];
 
 const shapeScale: Record<string, number> = {
@@ -355,7 +382,7 @@ const defaultData = new DataPalette(
 DataPalette.default = defaultData;
 
 /** C# `ButtonTheme.Default`: what a theme that states no recipe is drawn by. Defined before the theme, whose slot is it. */
-ButtonTheme.defineDefault(buttonTheme({"minWidth":64,"container":{"all":{"foreground":{"role":"onBase"},"role":"label","type":[13,16,"semiBold",0.1,[1,1.3]]},"primary":{"background":{"role":"base"},"hover":{"background":{"role":"hover"}},"pressed":{"background":{"role":"pressed"}}},"secondary":{"background":{"role":"base"},"hover":{"background":{"role":"hover"}},"pressed":{"background":{"role":"pressed"}}},"destructive":{"background":{"role":"base"},"hover":{"background":{"role":"hover"}},"pressed":{"background":{"role":"pressed"}}},"outline":{"borderColor":{"role":"borderStrong"},"borderWidth":1,"hover":{"background":{"role":"surfaceSubtle"}},"pressed":{"background":{"role":"surfaceSubtle"}}},"ghost":{"hover":{"background":{"role":"surfaceSubtle"}},"pressed":{"background":{"role":"surfaceSubtle"}}},"link":{"padding":[6,0,6,0]},"success":{"background":{"role":"base"},"hover":{"background":{"role":"hover"}},"pressed":{"background":{"role":"pressed"}}},"warning":{"background":{"role":"base"},"hover":{"background":{"role":"hover"}},"pressed":{"background":{"role":"pressed"}}},"info":{"background":{"role":"base"},"hover":{"background":{"role":"hover"}},"pressed":{"background":{"role":"pressed"}}},"tertiary":{"background":{"role":"base"},"hover":{"background":{"role":"hover"}},"pressed":{"background":{"role":"pressed"}}}}}));
+ButtonTheme.defineDefault(buttonTheme({"controls":{"container":{"small":{"shape":"medium","role":"label","type":[13,16,"semiBold",0.1,[1,1.3]],"iconSize":16},"medium":{"shape":"medium","role":"label","type":[15,19,"semiBold",0.1,[1,1.3]],"iconSize":20},"large":{"shape":"medium","role":"label","type":[16,20,"semiBold",0.1,[1,1.3]],"iconSize":20},"xLarge":{"shape":"large","role":"label","type":[17,21,"semiBold",0.1,[1,1.3]],"iconSize":24},"xSmall":{"shape":"small","role":"label","type":[12,15,"semiBold",0.1,[1,1.3]],"iconSize":16}},"compactContainer":{"small":{"type":[11.5,14.5,"semiBold",0.1,[1,1.3]]},"medium":{"type":[13,16,"semiBold",0.1,[1,1.3]]},"large":{"type":[14.5,18,"semiBold",0.1,[1,1.3]]},"xLarge":{"type":[15.5,19.5,"semiBold",0.1,[1,1.3]]},"xSmall":{"type":[11,14,"semiBold",0.1,[1,1.3]]}}},"minWidth":64,"container":{"all":{"foreground":{"role":"onBase"}},"primary":{"background":{"role":"base"},"hover":{"background":{"role":"hover"}},"pressed":{"background":{"role":"pressed"}}},"secondary":{"background":{"role":"base"},"hover":{"background":{"role":"hover"}},"pressed":{"background":{"role":"pressed"}}},"destructive":{"background":{"role":"base"},"hover":{"background":{"role":"hover"}},"pressed":{"background":{"role":"pressed"}}},"outline":{"border":{"sides":[[1,{"role":"borderStrong"},"solid"],[1,{"role":"borderStrong"},"solid"],[1,{"role":"borderStrong"},"solid"],[1,{"role":"borderStrong"},"solid"]],"align":"inside","overlay":false},"hover":{"background":{"role":"surfaceSubtle"}},"pressed":{"background":{"role":"surfaceSubtle"}}},"ghost":{"hover":{"background":{"role":"surfaceSubtle"}},"pressed":{"background":{"role":"surfaceSubtle"}}},"link":{"padding":[6,0,6,0]},"success":{"background":{"role":"base"},"hover":{"background":{"role":"hover"}},"pressed":{"background":{"role":"pressed"}}},"warning":{"background":{"role":"base"},"hover":{"background":{"role":"hover"}},"pressed":{"background":{"role":"pressed"}}},"info":{"background":{"role":"base"},"hover":{"background":{"role":"hover"}},"pressed":{"background":{"role":"pressed"}}},"tertiary":{"background":{"role":"base"},"hover":{"background":{"role":"hover"}},"pressed":{"background":{"role":"pressed"}}}}}));
 
 export const photonTheme: AppTheme = {
   background: t(c(245, 246, 248, 255), c(12, 15, 19, 255)),
@@ -380,7 +407,7 @@ export const photonTheme: AppTheme = {
   disabledOpacity: 0.38,
   spacing: SpaceScale.default,
   motionRoles: MotionRoles.default,
-  controls: controlsTheme({"height":{"comfortable":{"small":32,"medium":40,"large":48,"xLarge":56},"compact":{"small":26,"medium":32,"large":40,"xLarge":48}},"paddingX":{"comfortable":{"small":12,"medium":16,"large":20,"xLarge":24},"compact":{"small":8,"medium":12,"large":16,"xLarge":20}},"labelSize":{"comfortable":{"small":13,"medium":15,"large":16,"xLarge":17},"compact":{"small":11.5,"medium":13,"large":14.5,"xLarge":15.5}},"gap":{"small":6,"medium":8,"large":8,"xLarge":10},"icon":{"small":16,"medium":20,"large":20,"xLarge":24},"radius":{"small":10,"medium":10,"large":10,"xLarge":14}}),
+  controls: controlsTheme({"height":{"comfortable":{"small":32,"medium":40,"large":48,"xLarge":56,"xSmall":24},"compact":{"small":26,"medium":32,"large":40,"xLarge":48,"xSmall":20}},"paddingX":{"comfortable":{"small":12,"medium":16,"large":20,"xLarge":24,"xSmall":8},"compact":{"small":8,"medium":12,"large":16,"xLarge":20,"xSmall":6}},"gap":{"small":6,"medium":8,"large":8,"xLarge":10,"xSmall":4},"container":{"small":{"shape":"medium","type":[13,16,"semiBold",0.1,[1,2]],"iconSize":16},"medium":{"shape":"medium","type":[15,18.5,"semiBold",0.1,[1,2]],"iconSize":20},"large":{"shape":"medium","type":[16,19.5,"semiBold",0.1,[1,2]],"iconSize":20},"xLarge":{"shape":"large","type":[17,21,"semiBold",0.1,[1,2]],"iconSize":24},"xSmall":{"shape":"small","type":[12,15,"semiBold",0.1,[1,2]],"iconSize":16}},"compactContainer":{"small":{"type":[11.5,14,"semiBold",0.1,[1,2]]},"medium":{"type":[13,16,"semiBold",0.1,[1,2]]},"large":{"type":[14.5,18,"semiBold",0.1,[1,2]]},"xLarge":{"type":[15.5,19,"semiBold",0.1,[1,2]]},"xSmall":{"type":[11,13.5,"semiBold",0.1,[1,2]]}}}),
   button: ButtonTheme.default,
   modal: modalTheme({"dialogMaxWidth":480,"dialogShape":"extraLarge","dialogElevation":5,"dialogPadding":[20,20,20,20],"dialogGap":20,"dialogTextGap":8,"dialogActionGap":8,"dialogGutter":24,"bottomSheetShape":"extraLarge","bottomSheetElevation":4,"bottomSheetPadding":[20,12,20,24],"bottomSheetGap":12,"handleWidth":32,"handleHeight":4,"drawerElevation":3,"drawerPadding":[16,16,16,16]}),
   menu: menuTheme({"panelShape":"medium","panelBorderWidth":1,"panelElevation":2,"popoverPadding":[12,12,12,12],"menuMinWidth":180,"menuPadding":[0,4,0,4],"itemPadding":[12,0,12,0],"itemGap":8,"tooltipShape":"small","tooltipPadding":[8,4,8,4]}),
@@ -390,10 +417,10 @@ export const photonTheme: AppTheme = {
   navigation: navigationTheme({"tabHeight":48,"tabLabelSize":14,"tabLabelLineHeight":18,"tabLabelWeight":"semiBold","tabSelectedLabelWeight":"bold","tabLabelTracking":0.1,"indicatorThickness":3,"indicatorInset":16,"indicatorRadius":2,"pillRadius":999,"pillPressOpacity":0.4,"pillLabelGap":2,"barHeight":56,"barIconSize":24,"barPillWidth":56,"barPillHeight":26,"barLabelSize":11,"barLabelLineHeight":14,"barLabelWeight":"bold","barLabelTracking":0.1,"railWidth":80,"railPaddingY":12,"railGap":8,"railItemHeight":56,"railIconSize":20,"railPillWidth":52,"railPillHeight":30,"railSelectedLabelSize":12,"railSelectedLabelLineHeight":16,"railSelectedLabelWeight":"bold","railBorderWidth":1,"appBarHeight":56,"appBarPaddingX":4,"titleSize":20,"titleLineHeight":26,"titleWeight":"semiBold","titleInset":12,"titleGap":8,"scrolledElevation":2,"crumbGap":4,"separatorSize":16,"pageCellSize":30,"pageGap":3,"paginationGap":8,"pageRadius":6,"dotSize":6,"currentDotWidth":18,"dotGap":4,"dotRadius":999}),
   list: listTheme({"itemHeight":52,"twoLineItemHeight":68,"threeLineItemHeight":88,"itemPaddingX":16,"itemPaddingY":8,"itemGap":12,"textGap":2,"titleSize":15,"titleLineHeight":20,"titleWeight":"medium","dividerThickness":1,"dividerInset":16,"headerHeight":48,"sectionPaddingX":12,"sectionPaddingBottom":12,"headerGap":8,"chevronSize":16,"swipeActionWidth":96,"swipeActionGap":3,"swipeIconSize":20}),
   table: tableTheme({"cellPaddingX":12,"cellPaddingY":8,"columnGap":12,"rowMinHeight":44,"dataRowHeight":52,"selectionColumnWidth":44,"headerUppercase":true,"headerIconGap":4,"sortIconSize":16,"borderWidth":1}),
-  badge: badgeTheme({"ringWidth":2,"dotSize":8,"countHeight":16,"countPaddingX":4,"countLabelSize":10,"countLabelLineHeight":12,"countLabelWeight":"bold","avatarSize":{"small":24,"medium":32,"large":40,"xLarge":56},"avatarLabelSize":{"small":10,"medium":13,"large":16,"xLarge":22},"avatarLabelWeight":"semiBold","avatarGlyphSize":{"small":16,"medium":20,"large":24,"xLarge":32},"wellSize":64,"wellIconSize":32,"emptyPaddingX":16,"emptyPaddingY":48,"wellGap":16,"bodyGap":6,"actionsGap":20,"actionSpacing":8,"emptyTitleSize":20,"emptyTitleLineHeight":26,"emptyTitleWeight":"semiBold"}),
+  badge: badgeTheme({"ringWidth":2,"dotSize":8,"countHeight":16,"countPaddingX":4,"countLabelSize":10,"countLabelLineHeight":12,"countLabelWeight":"bold","avatarSize":{"small":24,"medium":32,"large":40,"xLarge":56,"xSmall":20},"avatarLabelSize":{"small":10,"medium":13,"large":16,"xLarge":22,"xSmall":9},"avatarLabelWeight":"semiBold","avatarGlyphSize":{"small":16,"medium":20,"large":24,"xLarge":32,"xSmall":16},"wellSize":64,"wellIconSize":32,"emptyPaddingX":16,"emptyPaddingY":48,"wellGap":16,"bodyGap":6,"actionsGap":20,"actionSpacing":8,"emptyTitleSize":20,"emptyTitleLineHeight":26,"emptyTitleWeight":"semiBold"}),
   calendar: calendarTheme({"cellSize":44,"weekdayHeight":28,"headerGap":4,"gap":8,"titleRole":"titleSmall","weekdayRole":"caption","dayRole":"bodyM","todayRingWidth":1.5,"panelRadius":10,"panelBorderWidth":1,"panelElevation":2,"panelPadding":12,"openerIconSize":20}),
   markdown: markdownTheme({"heading1":"heading","heading2":"title","heading3":"titleSmall","heading4":"label","body":"bodyM","blockGap":14,"codeLineNumbers":false,"codeInverse":false,"headingSpace":10,"subheadingSpace":6,"inlineCodeMaxSize":13.5,"quoteIndent":16,"quotePaddingY":2,"quoteRuleWidth":3,"listGap":8,"markerGap":10,"listIndent":20,"tableRadius":12,"tableBorderWidth":1,"tableCellPaddingX":14,"tableHeaderPaddingY":10,"tableCellPaddingY":11}),
-  iconButton: iconButtonTheme({"iconSize":{"small":16,"medium":20,"large":24,"xLarge":24},"radius":999,"outlineWidth":1,"tonalPressOpacity":0.24}),
+  iconButton: iconButtonTheme({"iconSize":{"small":16,"medium":20,"large":24,"xLarge":24,"xSmall":16},"radius":999,"outlineWidth":1,"tonalPressOpacity":0.24}),
   input: inputTheme({"paddingX":14,"pickerPaddingX":12,"gap":10,"pickerGap":8,"borderWidth":1,"focusBorderWidth":2,"radius":10,"searchRadius":999,"iconSize":20,"labelGap":6,"captionGap":5,"labelRole":"label","captionRole":"caption","panelElevation":2}),
   selectionControls: selectionControlsTheme({"box":{"comfortable":22,"compact":20},"borderWidth":2,"checkboxRadius":4,"radioDot":{"comfortable":10,"compact":9},"radioRowHeight":44,"labelGap":12,"switchWidth":{"comfortable":52,"compact":44},"switchHeight":{"comfortable":32,"compact":26},"switchThumb":{"comfortable":26,"compact":20},"switchInset":3,"switchThumbElevation":1,"sliderTrackHeight":4,"sliderThumbSize":24,"sliderThumbBorder":1,"sliderThumbElevation":2,"sliderMinWidth":120}),
   segmented: segmentedTheme({"inset":3,"thumbElevation":1,"borderWidth":1,"iconSize":20}),
@@ -404,7 +431,7 @@ export const photonTheme: AppTheme = {
   type(role: string): TypeStyle {
     return typeScale[role] ?? typeScale.bodyL;
   },
-  elevation(level: number): ShadowSpec {
+  elevation(level: number): ShadowSpec[] {
     return elevations[Math.max(0, Math.min(5, Math.trunc(level)))];
   },
   shape(scale: string): number {

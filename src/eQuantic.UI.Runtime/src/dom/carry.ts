@@ -20,7 +20,8 @@ import { SortPlacement$tiltRestMs } from '../shared/components/SortPlacement$til
 import { renderPending, scheduleRenderFlush } from '../core/render-scheduler';
 import { afterWrite, cancelAfterWrite } from '../shared/after-write';
 import { speak } from './spoken';
-import { num, tokenValue } from '../shared/css-values';
+import { num } from '../shared/css-values';
+import { shadowsValue } from '../shared/lowering/styles';
 import { getPhotonTheme } from '../shared/photon-context';
 import type { SortableTheme } from '../shared/theme-slots';
 import type { ClickGuards } from './click-guard';
@@ -32,12 +33,9 @@ import { keepSectionValues } from './section-values';
 import { keepOnTop } from './top-layer';
 import { reducedMotion } from '../utils/reduced-motion';
 
-/** The copy's shadow: the theme's for the look's elevation level, in the C# `TokenCss.Shadow` spelling. */
+/** The copy's shadow: the theme's for the look's elevation level, in the C# `TokenCss.Shadows` spelling. */
 function shadowOf(level: number): string {
-  const spec = getPhotonTheme().elevation(level);
-  return spec.blur === 0 && spec.offsetY === 0 && spec.spread === 0
-    ? 'none'
-    : `0 ${num(spec.offsetY)}px ${num(spec.blur)}px ${num(spec.spread)}px ${tokenValue(spec.color)}`;
+  return shadowsValue(getPhotonTheme().elevation(level));
 }
 
 /** The copy that follows the pointer, laid over the item where it stands, as the look says ({@link keepDimmed} dims

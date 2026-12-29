@@ -38,7 +38,7 @@ internal sealed class OverriddenTheme(IAppTheme inner, ControlsTheme? controls, 
     public TypeStyle Type(TypeRole role) => inner.Type(role);
     public FontFamily? MonoFamily => inner.MonoFamily;
     public FontFamily? TextFamily => inner.TextFamily;
-    public ShadowSpec Elevation(int level) => inner.Elevation(level);
+    public IReadOnlyList<ShadowSpec> Elevation(int level) => inner.Elevation(level);
     public float Shape(ShapeScale scale) => inner.Shape(scale);
     public float DisabledOpacity => inner.DisabledOpacity;
     public DataPalette Data => inner.Data;

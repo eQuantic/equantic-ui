@@ -48,8 +48,8 @@ public class FieldLinesHostTests
     private static (Rect Box, Rect Text, float Border, LayoutNode Node) Field(PhotonHost host, string title)
     {
         var field = Walk(host.LastFrame!.Root).Single(n => n.Source is TextInput { Title: Text { Content: var content } } && content == title);
-        var box = Walk(field).First(n => n.Source is Box { Style.BorderWidth: > 0 });
-        return (box.Bounds, Walk(box).Single(n => n.Source is TextEntry).Bounds, ((Box)box.Source).Style.BorderWidth, box);
+        var box = Walk(field).First(n => n.Source is Box { Style.Border.IsNone: false });
+        return (box.Bounds, Walk(box).Single(n => n.Source is TextEntry).Bounds, ((Box)box.Source).Style.Border.Top.Width, box);
     }
 
     /// <summary>How far below the top of <paramref name="box"/> the middle of <paramref name="beside"/> stands.</summary>

@@ -72,11 +72,18 @@ public class SpreadsheetValuesTests
         var x = left + Column / 2;
         var y = at.Y + sheet.Grid.HeaderHeight + cell.Row * Row + Row / 2;
         return Descendants(host.LastFrame!.Root)
-            .Where(node => node.Source is Box { Style.BorderWidth: 0.5f } && node.Bounds.X <= x && x < node.Bounds.Right && node.Bounds.Y <= y && y < node.Bounds.Bottom
+            .Where(node => node.Source is Box { Style.Border.Top.Width: 0.5f } && node.Bounds.X <= x && x < node.Bounds.Right && node.Bounds.Y <= y && y < node.Bounds.Bottom
                 && node.Bounds.Width <= Column + 1)
             .Select(node => (Box)node.Source!)
             .Last();
     }
+
+    /// <summary>The sides a cell's border draws.</summary>
+    private static BorderSides SidesOf(Border border) =>
+        (border.Start.IsNone ? BorderSides.None : BorderSides.Start)
+        | (border.Top.IsNone ? BorderSides.None : BorderSides.Top)
+        | (border.End.IsNone ? BorderSides.None : BorderSides.End)
+        | (border.Bottom.IsNone ? BorderSides.None : BorderSides.Bottom);
 
     [Fact]
     public void EachKind_StandsWhereExcelStandsIt()
@@ -119,12 +126,12 @@ public class SpreadsheetValuesTests
         var laidOut = Descendants(host.LastFrame!.Root).First(node => node.Children.Contains(slices[0])).Bounds;
         laidOut.Right.Should().BeApproximately(eLeft - Inset, 2f, "laid out to the run's end, inside its padding");
 
-        CellBox(host, sheet, new CellRef(1, 1)).Style.BorderSides.Should().Be(BorderSides.Top | BorderSides.Bottom | BorderSides.Start,
+        SidesOf(CellBox(host, sheet, new CellRef(1, 1)).Style.Border).Should().Be(BorderSides.Top | BorderSides.Bottom | BorderSides.Start,
             "no gridline at the end of the cell the text leaves");
-        CellBox(host, sheet, new CellRef(1, 2)).Style.BorderSides.Should().Be(BorderSides.Top | BorderSides.Bottom);
-        CellBox(host, sheet, new CellRef(1, 3)).Style.BorderSides.Should().Be(BorderSides.Top | BorderSides.Bottom | BorderSides.End,
+        SidesOf(CellBox(host, sheet, new CellRef(1, 2)).Style.Border).Should().Be(BorderSides.Top | BorderSides.Bottom);
+        SidesOf(CellBox(host, sheet, new CellRef(1, 3)).Style.Border).Should().Be(BorderSides.Top | BorderSides.Bottom | BorderSides.End,
             "the last cell it runs over keeps the gridline before the cell in use");
-        CellBox(host, sheet, new CellRef(2, 2)).Style.BorderSides.Should().Be(BorderSides.All, "a row it does not reach keeps every line");
+        SidesOf(CellBox(host, sheet, new CellRef(2, 2)).Style.Border).Should().Be(BorderSides.All, "a row it does not reach keeps every line");
         CellBox(host, sheet, new CellRef(1, 2)).Style.Background.Should().NotBeNull("every cell keeps its own ground");
         CellBox(host, sheet, new CellRef(1, 2)).Style.Clip.Should().BeTrue("and cuts its slice at its own edges");
         host.Semantics().Count(node => (node.Label ?? "").Contains("much wider than its column")).Should().Be(1,
@@ -151,7 +158,7 @@ public class SpreadsheetValuesTests
         var shown = Descendants(host.LastFrame!.Root).Where(node => node.Source is Text t && t.Content == longer).ToList();
         shown.Should().NotBeEmpty("a cell the text runs over draws it even when the text's own cell is not built");
         Descendants(host.LastFrame!.Root)
-            .Where(node => node.Source is Box { Style.BorderWidth: 0.5f } box && box.Style.Background == null)
+            .Where(node => node.Source is Box { Style.Border.Top.Width: 0.5f } box && box.Style.Background == null)
             .Should().BeEmpty("no cell is left without its ground");
     }
 
@@ -160,8 +167,8 @@ public class SpreadsheetValuesTests
     {
         var (host, sheet) = Open(document => document.SetCell(new CellRef(1, 1), "short"));
 
-        CellBox(host, sheet, new CellRef(1, 1)).Style.BorderSides.Should().Be(BorderSides.All);
-        CellBox(host, sheet, new CellRef(1, 2)).Style.BorderSides.Should().Be(BorderSides.All);
+        SidesOf(CellBox(host, sheet, new CellRef(1, 1)).Style.Border).Should().Be(BorderSides.All);
+        SidesOf(CellBox(host, sheet, new CellRef(1, 2)).Style.Border).Should().Be(BorderSides.All);
     }
 
     [Fact]

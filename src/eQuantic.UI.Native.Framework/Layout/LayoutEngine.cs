@@ -229,6 +229,20 @@ public sealed class LayoutNode
     }
 
     public VisualNode Source { get; private set; }
+
+    // What one kind of node alone keeps from the measure to the paint: a rich paragraph's pieces, or the look a box handed
+    // down. No node is both, and a host that recycles no frame allocates every node of each, so a field for each kind would
+    // be eight bytes in every node of the tree (SteadyMotion_AllocationsPerFrame_StayUnderTheCeiling).
+    private object? _kept;
+
+    /// <summary>The look a box whose states change the type handed down when it was measured (#3010), which the paint hands
+    /// down too, a type that is gliding included. Null where no state of the box's changes it.</summary>
+    internal ContentStyle? Handed
+    {
+        get => _kept as ContentStyle;
+        set => _kept = value;
+    }
+
     public Rect Bounds { get; internal set; }
 
     /// <summary>
@@ -349,7 +363,11 @@ public sealed class LayoutNode
     /// line, in reading order, positioned relative to this node's own box. Null for a plain
     /// paragraph, which is one piece by definition and needs no list to say so.
     /// </summary>
-    public IReadOnlyList<TextFragment>? TextRuns { get; internal set; }
+    public IReadOnlyList<TextFragment>? TextRuns
+    {
+        get => _kept as IReadOnlyList<TextFragment>;
+        internal set => _kept = value;
+    }
 
     /// <summary>Entrance progress (0..1) stamped at MEASURE time when <see cref="Source"/> is a
     /// <see cref="Presence"/>, which the emit pass reads. 1 = settled (no presence clock in the
@@ -421,12 +439,12 @@ public sealed class LayoutNode
         Parent = null;
         ReleaseChildren();
         Text = null;
-        TextRuns = null;
         Presence = 1f;
         DragOffset = 0f;
         ScrollRange = 0f;
         ScrollOffset = 0f;
         CollapseFraction = null;
+        _kept = null;
         Element = null;
         Drawn = null;
         _resting = null;

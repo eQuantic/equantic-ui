@@ -53,7 +53,7 @@ internal sealed class SubtreeFacesTheme(IAppTheme inner, FontFamily? text, FontF
     public float DisabledOpacity => inner.DisabledOpacity;
     public VariantColors Colors(Variant variant) => inner.Colors(variant);
     public TypeStyle Type(TypeRole role) => inner.Type(role);
-    public ShadowSpec Elevation(int level) => inner.Elevation(level);
+    public IReadOnlyList<ShadowSpec> Elevation(int level) => inner.Elevation(level);
     public float Shape(ShapeScale scale) => inner.Shape(scale);
 
     // The members the interface answers by default, forwarded too: the section is the app's theme in everything

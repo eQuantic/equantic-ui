@@ -15,6 +15,7 @@ public class SpaceVocabularyConformanceTests
 {
     /// <summary>An app's theme that states no scale, as the dashboard's <c>SheetGoldenTheme</c> does: its twin asks the default.</summary>
     internal const string Prelude = """
+        using System.Collections.Generic;
         using eQuantic.UI.Primitives;
 
         public sealed class Unstated(IAppTheme inner) : IAppTheme
@@ -35,7 +36,7 @@ public class SpaceVocabularyConformanceTests
             public float DisabledOpacity => inner.DisabledOpacity;
             public VariantColors Colors(Variant variant) => inner.Colors(variant);
             public TypeStyle Type(TypeRole role) => inner.Type(role);
-            public ShadowSpec Elevation(int level) => inner.Elevation(level);
+            public IReadOnlyList<ShadowSpec> Elevation(int level) => inner.Elevation(level);
             public float Shape(ShapeScale scale) => inner.Shape(scale);
         }
         """;

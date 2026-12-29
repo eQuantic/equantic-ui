@@ -1162,7 +1162,8 @@ public sealed partial class PhotonHost
         if (value.Length == 0 || localX <= 0) return 0;
         var measurer = _measurer ?? ApproximateTextMeasurer.Instance;
         // In the faces the field was measured and painted in, its nearest Theme's (#2300).
-        var style = entry.Resolve(_theme, field.Element.ThemeAbove() ?? _theme).AtWindow(this.Width, _settings.TypeScale);
+        var style = entry.Resolve(_theme, field.Element.ThemeAbove() ?? _theme, field.Around)
+            .AtWindow(this.Width, _settings.TypeScale);
 
         float Width(int count) => count <= 0 ? 0
             : measurer.Measure(Shown(entry, value[..count]), style, _settings.TypeScale, float.PositiveInfinity, 1)
@@ -1522,6 +1523,8 @@ public sealed partial class PhotonHost
             _marked = text;
             return EnterTyped(reached);
         }
+        // A read-only field takes no composition, as the web's readonly input opens none (#3010).
+        if (TextTarget is { ReadOnly: true } && text.Length > 0) return false;
         // A code surface composes IN its document: the model shows the marked text where it will
         // land, underlined, and a cancellation takes it back out. The host still tracks it, because
         // the platform's input client asks the host whether anything is marked.
@@ -1605,6 +1608,8 @@ public sealed partial class PhotonHost
         if (TextTarget is not { } entry || entry.Disabled) return false;
         value = value with { Text = value.Text ?? "" };
         if (entry.Lines <= 1 && value.Text.AsSpan().IndexOfAny('\r', '\n') >= 0) value = Flattened(value);
+        // A read-only field's selection moves and its text does not (#3010).
+        if (entry.ReadOnly && value.Text != FieldText.Of(_textAt, entry)) return false;
         var text = value.Text;
         var extent = Math.Clamp(value.SelectionExtent, 0, text.Length);
         var anchor = Math.Clamp(value.SelectionBase, 0, text.Length);
@@ -1672,7 +1677,8 @@ public sealed partial class PhotonHost
             if (!ReferenceEquals(fields[i].Element, _textAt)) continue;
             var bounds = fields[i].Bounds;
             var entry = fields[i].Entry;
-            var style = entry.Resolve(_theme, fields[i].Element.ThemeAbove() ?? _theme).AtWindow(this.Width, _settings.TypeScale);
+            var style = entry.Resolve(_theme, fields[i].Element.ThemeAbove() ?? _theme, fields[i].Around)
+                .AtWindow(this.Width, _settings.TypeScale);
             var text = TextOf(fields[i]);
             var caretInValue = Math.Min(CaretIndex, text.Length);
             var composed = _marked.Length > 0 ? text.Insert(caretInValue, _marked) : text;
@@ -1832,6 +1838,8 @@ public sealed partial class PhotonHost
 
     private void Commit(TextEntry entry, string value, int caret, bool clearAnchor = false)
     {
+        // A read-only field keeps its caret and its selection and refuses every edit (#3010).
+        if (entry.ReadOnly) return;
         Caret = caret;
         if (clearAnchor) _anchor = null;
         NeedsRender = true;

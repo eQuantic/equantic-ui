@@ -36,7 +36,7 @@ internal sealed partial class EmitVisitor
     // TextPrimary, empty shows the placeholder in the theme's Placeholder, the section's both. Caret/selection/IME land at M4.
     private void EmitTextEntry(TextEntry entry, EmitState s)
     {
-        EmitEntry(s.Node, entry, s.Theme, s.Section, s.Mode, s.Contrast, s.Builder, s.Input, s.Press, s.Motion);
+        EmitEntry(s.Node, entry, s.Content, s.Ink(null), s.Theme, s.Section, s.Mode, s.Contrast, s.Builder, s.Input, s.Press, s.Motion);
     }
 
     private void EmitCode(CodeSurface surface, EmitState s)
@@ -194,13 +194,14 @@ internal sealed partial class EmitVisitor
     /// what you typed is not a placeholder for a missing feature; it is a field nobody can use.
     /// </para>
     /// </summary>
-    private static void EmitEntry(LayoutNode node, TextEntry entry, IAppTheme theme, IAppTheme section, ThemeMode mode, ContrastLevel contrast,
+    private static void EmitEntry(LayoutNode node, TextEntry entry, ContentStyle? around, ColorToken ink, IAppTheme theme, IAppTheme section,
+        ThemeMode mode, ContrastLevel contrast,
         DisplayListBuilder builder, InputSink input, PressScope press, MotionScope motion)
     {
         // Clickable even when empty and even without a rasterizer: the region is where the caret
         // comes from, and an empty field is exactly the one you most need to click into.
         if (entry.Disabled) input.AddDisabled();
-        else input.Add(new TextRegion(node.Bounds, entry, PositionOf(node)));
+        else input.Add(new TextRegion(node.Bounds, entry, PositionOf(node), Around: around));
 
         var editing = press.TextAt is not null && ReferenceEquals(node.Element, press.TextAt);
         // What the field holds is what its position keeps: what was typed, until the page builds it
@@ -214,9 +215,12 @@ internal sealed partial class EmitVisitor
         var composed = marked.Length > 0 ? text.Insert(caretInValue, marked) : text;
         var value = entry.Obscure ? new string('•', composed.Length) : composed;
         var effectiveCaret = Math.Min(caretInValue + marked.Length, value.Length);
-        var shown = value.Length > 0 ? value : entry.Placeholder ?? "";
-        var token = value.Length > 0 ? section.TextPrimary : section.Placeholder;
-        var style = entry.Resolve(theme, section).AtWindow(motion.ViewportW, motion.TypeScale);
+        // A field that draws its own placeholder shows none here, and still says it (#3010).
+        var shown = value.Length > 0 ? value : entry.DrawsPlaceholder ? entry.Placeholder ?? "" : "";
+        var token = value.Length > 0 ? ink : section.Placeholder;
+        // The colour the box hands down for the caret and the composition's underline, else the text's (#3010).
+        var caret = around?.Caret ?? ink;
+        var style = entry.Resolve(theme, section, around).AtWindow(motion.ViewportW, motion.TypeScale);
 
         var advance = 0f;
         var shift = 0f;
@@ -226,7 +230,7 @@ internal sealed partial class EmitVisitor
             // No platform text service — headless tests, and any surface where glyphs are not
             // available yet. The soft bar is the same stand-in `Text` falls back to; the caret still
             // draws, because where it is remains the useful thing to see.
-            EmitEntryPlaceholder(node, text, section, mode, contrast, builder);
+            if (value.Length > 0 || entry.DrawsPlaceholder) EmitEntryPlaceholder(node, text, ink, section, mode, contrast, builder);
         }
         else if (shown.Length > 0)
         {
@@ -268,7 +272,7 @@ internal sealed partial class EmitVisitor
                 // Risen by the ink above the line box, as a Text's raster is, so the words stand on the line the caret stands on.
                 var rect = new Rect(node.Bounds.X - shift, node.Bounds.Y - glyphs.PadTop / drawn,
                     glyphs.Texture.Width / drawn, glyphs.Texture.Height / drawn);
-                var ink = token.Resolve(mode, contrast);
+                var glyphInk = token.Resolve(mode, contrast);
                 // The selection's band stands UNDER the glyphs, as a browser paints it: a theme may answer an opaque
                 // one, which would cover the text it marks.
                 var (selectedFrom, selectedTo) = editing && !entry.Disabled && press.SelectionEnd > press.SelectionStart
@@ -282,17 +286,17 @@ internal sealed partial class EmitVisitor
                 if (selectedTo > selectedFrom && section.OnSelection is { } onSelection)
                 {
                     // The same glyphs in three windows, so the selected ones are drawn once, in their own colour.
-                    GlyphsWithin(0, selectedFrom, ink);
+                    GlyphsWithin(0, selectedFrom, glyphInk);
                     GlyphsWithin(selectedFrom, selectedTo, onSelection.Resolve(mode, contrast));
-                    GlyphsWithin(selectedTo, node.Bounds.Width, ink);
+                    GlyphsWithin(selectedTo, node.Bounds.Width, glyphInk);
                 }
                 else if (shift > 0 || width > node.Bounds.Width)
                 {
-                    GlyphsWithin(0, node.Bounds.Width, ink);
+                    GlyphsWithin(0, node.Bounds.Width, glyphInk);
                 }
                 else
                 {
-                    builder.Glyphs(rect, ink, glyphs.Texture);
+                    builder.Glyphs(rect, glyphInk, glyphs.Texture);
                 }
 
                 // A window along the line, not across it: the ink above and below the line box stays.
@@ -322,7 +326,7 @@ internal sealed partial class EmitVisitor
                 builder.FillRRect(
                     new RRect(new Rect(node.Bounds.X + from, node.Bounds.Y + caretHeight - 2f, to - from, 1.5f),
                         new CornerRadii(0.75f)),
-                    Paint.Solid(section.TextPrimary.Resolve(mode, contrast)));
+                    Paint.Solid(caret.Resolve(mode, contrast)));
         }
 
         // The caret is drawn WITH the selection, not instead of it. The band says which characters
@@ -332,7 +336,7 @@ internal sealed partial class EmitVisitor
         builder.FillRRect(
             new RRect(new Rect(node.Bounds.X + advance - shift, node.Bounds.Y, CaretWidth, caretHeight),
                 new CornerRadii(0)),
-            Paint.Solid(section.TextPrimary.Resolve(mode, contrast)));
+            Paint.Solid(caret.Resolve(mode, contrast)));
 
         // Where the characters from `start` to `end` stand in the field, as far as it shows them.
         (float From, float To) Stretch(Framework.ITextRasterizer rasterizer, int start, int end) =>
@@ -340,11 +344,12 @@ internal sealed partial class EmitVisitor
                 MathF.Min(MeasureUpTo(rasterizer, value, end, style, motion) - shift, node.Bounds.Width));
     }
 
-    private static void EmitEntryPlaceholder(LayoutNode node, string text, IAppTheme section, ThemeMode mode, ContrastLevel contrast, DisplayListBuilder builder)
+    private static void EmitEntryPlaceholder(LayoutNode node, string text, ColorToken ink, IAppTheme section, ThemeMode mode,
+        ContrastLevel contrast, DisplayListBuilder builder)
     {
         if (node.Text is not { } measurement || measurement.Lines.Count == 0) return;
         var hasValue = text.Length > 0;
-        var token = hasValue ? section.TextPrimary : section.Placeholder;
+        var token = hasValue ? ink : section.Placeholder;
         var color = token.Resolve(mode, contrast).WithOpacity(0.30f);
         var line = measurement.Lines[0];
         if (line.Width <= 0) return;

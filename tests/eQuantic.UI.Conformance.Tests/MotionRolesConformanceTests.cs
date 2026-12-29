@@ -11,7 +11,7 @@ public class MotionRolesConformanceTests
 {
     /// <summary>The app's theme that states nothing, and the same one stating its flight in a member named as its type is.</summary>
     private static readonly string Prelude = SpaceVocabularyConformanceTests.Prelude + "\n"
-        + SpaceVocabularyConformanceTests.Prelude.Replace("using eQuantic.UI.Primitives;", "")
+        + SpaceVocabularyConformanceTests.Prelude.Replace("using eQuantic.UI.Primitives;", "").Replace("using System.Collections.Generic;", "")
             .Replace("class Unstated(IAppTheme inner) : IAppTheme\n{",
                 "class Slow(IAppTheme inner) : IAppTheme\n{\n    public MotionRoles MotionRoles => new() { Flight = new MotionSpec(500, Curve.Standard) };");
 

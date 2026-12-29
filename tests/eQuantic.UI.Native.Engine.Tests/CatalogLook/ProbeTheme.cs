@@ -42,7 +42,7 @@ internal class ProbeTheme : IAppTheme
     public VariantColors Colors(Variant variant) => Palette.Variant(variant);
     public ColorToken Code(CodeTokenKind kind) => Palette.Code(kind) ?? CodeInk.Of(this, kind);
     public TypeStyle Type(TypeRole role) => Basis.Type(role);
-    public ShadowSpec Elevation(int level) => Basis.Elevation(level);
+    public IReadOnlyList<ShadowSpec> Elevation(int level) => Basis.Elevation(level);
     public float Shape(ShapeScale scale) => Basis.Shape(scale);
     public SpaceScale Spacing => Basis.Spacing;
     public MotionRoles MotionRoles => Basis.MotionRoles;

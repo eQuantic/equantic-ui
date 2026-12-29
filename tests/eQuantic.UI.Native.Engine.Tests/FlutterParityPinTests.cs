@@ -396,6 +396,10 @@ public class FlutterParityPinTests
         ["DecorationImage"] = () => HasMember("BoxStyle", "Background") && Has("Brush") && Has("DrawingPattern") && Has("ImagePattern")
             && HasMember("ArtworkPattern", "Anchor") && HasMember("ArtworkPattern", "HorizontalRepeat")
             && HasMember("Pattern", "Attachment") && HasMember("DrawingPattern", "Opacity"),
+        ["boxShadow"] = () => HasMember("BoxStyle", "Shadows") && HasMember("ShadowSpec", "Inner")
+            && HasMember("ShadowSpec", "Spread") && HasMember("IAppTheme", "Elevation"),
+        ["Border"] = () => HasMember("BoxStyle", "Border") && HasMember("Border", "Align") && HasMember("Border", "Overlay")
+            && HasMember("BorderSide", "Line") && Has("BorderAlign") && Has("BorderLine"),
         ["ShaderMask"] = () => HasMember("OpacityMask", "Gradient") && Has("LinearOpacityGradient")
             && Has("RadialOpacityGradient") && Has("RadialExtent") && HasMember("OpacityStop", "Opacity"),
         ["WidgetStateProperty"] = () => HasMember("BoxStyle", "Hover") && HasMember("BoxStyle", "Focus")
@@ -540,6 +544,8 @@ public class FlutterParityPinTests
         ["MediaQuery.viewInsets"] = () => HasMember("PhotonHost", "ViewInsets"),
         ["TextField.keyboardType"] = () => HasMember("TextEntry", "Kind") && Has("TextEntryKind")
             && HasMember("TextEntryKind", "SignedNumber") && HasMember("TextEntryKind", "SignedDecimal"),
+        ["InputDecorator"] = () => HasMember("BoxStyle", "Populated") && HasMember("PartStyle", "Populated")
+            && HasMember("TextEntry", "ReadOnly") && HasMember("ContentStyle", "Caret") && HasMember("StyleDiff", "Type"),
         // DIFFERENT: one number for the height, refused where it hides what is typed, and no least and most (#2836).
         ["TextField.maxLines"] = () => HasMember("TextEntry", "Lines") && HasMember("TextInput", "Lines")
             && HasMember("FormInput", "Lines") && !HasMember("TextEntry", "MinLines"),

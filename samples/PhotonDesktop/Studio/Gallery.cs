@@ -292,8 +292,7 @@ public static partial class Gallery
         {
             Width = SizeValue.Fill,
             Background = theme.Surface,
-            BorderWidth = 1,
-            BorderColor = theme.Border,
+            Border = new Border(1, theme.Border),
             CornerRadius = new CornerRadii(Radius.Lg),
             Padding = EdgeInsets.All(Space.S5),
             Elevation = 1,
@@ -305,8 +304,9 @@ public static partial class Gallery
         foreach (var variant in Enum.GetValues<Variant>())
             variants.Add(new Button(variant.ToString(), variant));
 
-        var ladder = new Row(gap: Space.S3) { Width = SizeValue.Fill, Wrap = true };
-        foreach (var size in Enum.GetValues<SizeVariant>())
+        // The five sizes, smallest first: the extra small is the enum's last member.
+        var ladder = new Row(gap: Space.S3) { Width = SizeValue.Fill, Wrap = true, Cross = CrossAlign.Center };
+        foreach (var size in Enum.GetValues<SizeVariant>().OrderBy(size => Sizing.Height(size, density)))
             ladder.Add(new Button($"{size} {Sizing.Height(size, density):0}", Variant.Primary, size));
 
         var kinds = new Row(gap: Space.S3) { Width = SizeValue.Fill, Wrap = true, Cross = CrossAlign.Center };
@@ -325,8 +325,7 @@ public static partial class Gallery
         {
             Width = SizeValue.Fill,
             Background = theme.Surface,
-            BorderWidth = 1,
-            BorderColor = theme.Border,
+            Border = new Border(1, theme.Border),
             CornerRadius = new CornerRadii(Radius.Lg),
             Padding = EdgeInsets.All(Space.S4),
         }, matrix);
@@ -835,8 +834,7 @@ public static partial class Gallery
             Width = SizeValue.Fill,
             Height = SizeValue.Fill,
             Background = header ? theme.SurfaceSubtle : theme.Surface,
-            BorderColor = theme.Border,
-            BorderWidth = 0.5f,
+            Border = new Border(0.5f, theme.Border),
             Padding = EdgeInsets.All(6),
         }, new Text(label, TypeRole.Caption, header ? theme.TextMuted : theme.TextPrimary, maxLines: 1));
     }
@@ -954,8 +952,7 @@ public static partial class Gallery
         {
             Width = SizeValue.Fill,
             Background = theme.Surface,
-            BorderWidth = 1,
-            BorderColor = theme.Border,
+            Border = new Border(1, theme.Border),
             CornerRadius = new CornerRadii(Radius.Lg),
             Padding = EdgeInsets.All(padding),
         }, content));
