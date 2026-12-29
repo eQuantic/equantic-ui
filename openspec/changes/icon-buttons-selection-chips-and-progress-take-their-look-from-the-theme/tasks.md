@@ -50,24 +50,9 @@ framework's layout is a sign the design was left.
 
 ## 3. The icon button and the chip
 
-- [ ] 3.1 `IconButtonTheme`: `Container`, `Unselected`, `Selected` and `Default`; its seven loose members go.
-      `ControlsTheme.Selected`, in `Merge`, the bridge and the twin.
-- [ ] 3.2 `IconButton.Build`: the layers of #2570's D7 with the kind's table in the kind's place, then
-      `Unselected` or the two `Selected` looks where the button toggles. No `IconButtonKind.` member, no
-      `theme.Colors(` and no `?? ` fallback of a look is left in `IconButton.cs`.
-- [ ] 3.3 `ChipTheme`: the members of the design's D6 and `Default`; `Controls` and its thirteen loose members go.
-      `Chip.Build` reads its kind's looks, the selected ones laid over, and decides nothing by `ChipKind`.
-- [ ] 3.4 `PhotonTheme` answers both defaults. Regenerate the transpiled pins and the parity fixture; read the
-      diffs.
-- [ ] 3.5 `MaterialTheme`: the four icon buttons with their three looks and five sizes, `DefaultSize =
-      SizeVariant.Small`, `MaterialIconButtons.Narrow` and `.Wide`; the filter and input chips, the tag as the
-      suggestion chip, `MaterialChips.Assist` and `.Suggestion`. Its notes about 18dp icons go.
-- [ ] 3.6 Proof: the variant matrix's `Components.IconButton.txt` and `Components.Chip.txt` and their parity
-      entries are byte for byte what 1.1 kept, but for #2570's new cells; a test beside Material's recipes asserts
-      each number and role of the design's tables and fails on the tree as cut; goldens on the web and on Photon
-      of each icon button kind (plain, off, on, pressed, disabled) at the small and the large size, and of a filter
-      chip off, on and disabled, with an assertion beside each; the census lists no look of `IconButton` or `Chip`
-      but the fifteen kept rungs of D3.
+Delivered by `an-icon-button-and-a-chip-take-their-look-from-the-theme` (#2997), with what group 2 needed for them: 2.1,
+2.2 and 2.3. What is left of groups 1 and 2 belongs to the slices that read it: 1.2 and 1.3 and the `StateLayer` part to
+#2998, 2.4 (a `MotionSpec` leaf) to #2999, 2.5 (an empty `PartDiff`) to #2998, which is the first to state one.
 
 ## 4. The checkbox, the radio, the switch and the slider
 
