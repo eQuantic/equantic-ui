@@ -84,6 +84,11 @@ public class ContainsStrategy : IConversionStrategy
     /// a set when the call runs, which has no <c>includes</c>; the runtime asks the value what it is, and
     /// a set answers by its own equality, as .NET's <c>ICollection&lt;T&gt;.Contains</c> does. A string's
     /// own <c>Contains</c> is its <c>includes</c>.
+    /// <para>
+    /// A class of the app's that is an <c>ICollection&lt;T&gt;</c> is asked the <c>Contains</c> it writes, behind any interface it
+    /// is held as, and a null sequence is refused where LINQ is asked, by its name, and read where the collection is. It was
+    /// walked, and a null one held nothing (#3315).
+    /// </para>
     /// </summary>
     public string Convert(SyntaxNode node, ConversionContext context)
     {
@@ -102,13 +107,17 @@ public class ContainsStrategy : IConversionStrategy
         var equality = ElementEquality.Of(receiverType.GetEnumerableElementType(), node, context);
         // LINQ's Contains reads its source as every operator does (LinqSource): a dictionary as its
         // pairs, which the runtime's class enumerates and has no `includes` for. An array is itself.
-        var linq = context.SemanticHelper.GetSymbol(invocation) is IMethodSymbol bound && IsLinqContains(bound, context);
+        var method = context.SemanticHelper.GetSymbol(invocation) as IMethodSymbol;
+        var linq = method is not null && IsLinqContains(method, context);
+        // C# hands an array to the Contains of a span, and a null array is a span of nothing.
+        var spanned = method.IsOfSpans() && context.SemanticHelper.Knows(receiverExpression)
+            && !context.SemanticHelper.ProvedNotNull(receiverExpression.Bare());
         if (equality is null && IsArray(receiverType))
         {
             var source = linq
                 ? LinqSource.Text(receiverExpression, context)
                 : context.Converter.ConvertExpression(receiverExpression);
-            return $"{source}.includes({value})";
+            return spanned ? $"({source} ?? []).includes({value})" : $"{source}.includes({value})";
         }
 
         // Anything whose static type is a mere COLLECTION could be a set at run time, and a set has no
@@ -118,10 +127,11 @@ public class ContainsStrategy : IConversionStrategy
         // wraps the helper in its own null-answering arrow — nothing guarded reaches here in binding
         // shape.)
         context.UsedHelpers.Add(Eq.Import);
-        var receiver = context.Converter.ConvertExpression(receiverExpression);
+        var receiver = context.Converter.ConvertExpression(receiverExpression) + (spanned ? " ?? []" : "");
+        var asked = linq ? $"{Eq.Query}.contains" : Eq.Contains;
         return equality is null
-            ? $"{Eq.Contains}({receiver}, {value})"
-            : $"{Eq.Contains}({receiver}, {value}, {equality})";
+            ? $"{asked}({receiver}, {value})"
+            : $"{asked}({receiver}, {value}, {equality})";
     }
 
     /// <summary>Whether a call binds to LINQ's <c>Contains</c>, an extension <c>System.Linq</c> declares. A
@@ -131,13 +141,13 @@ public class ContainsStrategy : IConversionStrategy
     private static bool IsLinqContains(IMethodSymbol method, ConversionContext context) =>
         method.IsExtensionMethod && context.SemanticHelper.IsLinqExtension(method.ContainingType);
 
-    /// <summary>Whether a receiver is held as an array on this side whatever it holds: an array, or a
-    /// list or one of the faces only a list answers to. A face a set answers to as well is not.</summary>
+    /// <summary>Whether a receiver is held as an array on this side whatever it holds: an array or a list. A list's faces are not,
+    /// since a class of the app's may answer to one.</summary>
     private static bool IsArray(ITypeSymbol? type) =>
         type is IArrayTypeSymbol
         || (type is INamedTypeSymbol named && !type.HasOpenCollectionShape()
             && named.OriginalDefinition.ContainingNamespace?.ToDisplayString() == "System.Collections.Generic"
-            && named.OriginalDefinition.Name is "List" or "IList" or "IReadOnlyList");
+            && named.OriginalDefinition.Name == "List");
 
     public int Priority => 10;
 }

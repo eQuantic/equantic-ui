@@ -84,8 +84,20 @@ public class OpenCollectionShapeTests
     public void ASequence_IsAsOpenAsACollection()
     {
         TestHelper.ConvertExpression("sequence.Contains(\"a\")")
-            .Should().Be("$eq.collections.contains(this.sequence, 'a')");
+            .Should().Be("$eq.query.contains(this.sequence, 'a')");
     }
+
+    /// <summary>An array and a list pay nothing for a class of the app's that answers by its own <c>Contains</c> (#3315): a list's
+    /// face may be one, and a null array is a span of nothing.</summary>
+    [Theory]
+    [InlineData("int[] held = [1]; return held.Contains(1);", "return held.includes(1);")]
+    [InlineData("List<int> held = [1]; return held.Contains(1);", "return held.includes(1);")]
+    [InlineData("IList<int> held = new List<int>(); return held.Contains(1);", "return $eq.collections.contains(held, 1);")]
+    [InlineData("IReadOnlyList<int> held = new List<int>(); return held.Contains(1);", "return $eq.query.contains(held, 1);")]
+    [InlineData("int[]? held = null; return held!.Contains(1);", "return (held ?? []).includes(1);")]
+    [InlineData("return Enumerable.Contains(numbers, 1);", "return $eq.query.contains(this.numbers, 1);")]
+    public void WhatMayBeACollectionOfTheApps_IsAskedWhatItIs(string code, string expected) =>
+        TestHelper.ConvertCodeBlock(code).Should().Contain(expected);
 
     [Fact]
     public void ACollectionExpression_TakesItsShapeFromTheTARGET_NotFromTheBrackets()

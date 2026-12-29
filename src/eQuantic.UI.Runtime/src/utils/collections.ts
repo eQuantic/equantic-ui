@@ -16,6 +16,7 @@ import { refusedCapacity, refusedInt32, throwIfNegativeCount } from './guards';
 import { HashSet } from './hash-set';
 import { sameBy, sameItem, type KeyEquality } from './key-equality';
 import { ADD, answers } from './protocols';
+import { implementsInterface } from './runtime-types';
 import { BARE_COLLECTION, COLLECTION, collectionCount } from './slots';
 import { changed } from './list-version';
 import { refuseAChangeOf, refuseAResize } from './view';
@@ -590,29 +591,37 @@ export function linkedListNode<T>(value: T): LinkedListNode<T> {
 }
 
 /**
- * Membership, as `ICollection<T>.Contains` and LINQ's `Contains` answer it, for a collection whose
- * RUNTIME shape the transpiler could not know. A C# API that takes `IReadOnlyCollection<T>` is handed
+ * Membership, as `ICollection<T>.Contains` answers it, and LINQ's once its source is no null (`query.ts`), for a collection
+ * whose RUNTIME shape the transpiler could not know. A C# API that takes `IReadOnlyCollection<T>` is handed
  * a `HashSet` as readily as a `List`, and those are a set and an array here — one answers `has`, the
  * other `includes`, and asking the wrong one returns `undefined` rather than failing. That is a
  * selection that never highlights and a filter that never matches, with nothing in the console to say
- * so. A set answers by its own equality, as .NET's `ICollection<T>.Contains` does; anything else is
- * walked by the element type's ({@link KeyEquality}, which eqc says), so a NaN, a record and a tuple
- * are found as `EqualityComparer<T>.Default` finds them (#425).
+ * so. A set answers by its own equality, as .NET's `ICollection<T>.Contains` does, and so does a class of the app's that is
+ * an `ICollection<T>`, by the `Contains` it writes (#3315); anything else is walked by the element type's ({@link KeyEquality},
+ * which eqc says), so a NaN, a record and a tuple are found as `EqualityComparer<T>.Default` finds them (#425). A null one is
+ * read, which C# calls a NullReferenceException.
  */
 export function contains(collection: unknown, value: unknown, equality: KeyEquality = false): boolean {
-  if (collection == null) return false;
   if (typeof collection === 'string') return collection.includes(value as string);
   if (collection instanceof HashSet || collection instanceof Set || collection instanceof Map) {
     return collection.has(value as never);
   }
   if (Array.isArray(collection) && equality === false) return collection.includes(value);
+  // One of the app's, and the runtime's sorted set and linked list, whose own order or equality finds it.
+  if (answersContains(collection)) return collection.contains(value);
   // Anything else iterable — a list compared by its element type, a generated sequence, a
-  // dictionary's keys view, the runtime's sorted set, queue, stack and linked list.
+  // dictionary's keys view, the runtime's queue and stack.
   if (typeof (collection as Iterable<unknown>)[Symbol.iterator] === 'function') {
     const same = sameBy(equality);
     for (const item of collection as Iterable<unknown>) if (same(item, value)) return true;
   }
   return false;
+}
+
+/** Whether a value is an `ICollection<T>` that finds an element itself. The runtime's dictionaries, collections of their pairs, are
+ * walked. */
+function answersContains(collection: unknown): collection is { contains(value: unknown): boolean } {
+  return implementsInterface(collection, COLLECTION) && typeof (collection as { contains?: unknown }).contains === 'function';
 }
 
 /** What a dictionary is here: the runtime's `Dictionary` or sorted map, or a `Map`, keyed by the pair's key. */

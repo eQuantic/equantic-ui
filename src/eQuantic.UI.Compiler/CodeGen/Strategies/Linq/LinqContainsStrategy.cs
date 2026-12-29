@@ -27,7 +27,7 @@ internal sealed class LinqContainsStrategy : IExpressionIrStrategy
         && context.SemanticHelper.GetSymbol(invocation) is IMethodSymbol { Name: "Contains" } method
         && (context.SemanticHelper.IsLinqExtension(method.ContainingType) && method.IsExtensionMethod
             ? method.MethodKind == MethodKind.Ordinary || Comparer(method) is not null
-            : IsOfSpans(method) && method.MethodKind == MethodKind.ReducedExtension && Comparer(method) is { } comparer
+            : method.IsOfSpans() && method.MethodKind == MethodKind.ReducedExtension && Comparer(method) is { } comparer
                 && ParameterTemplate.Filling(invocation, method, comparer.Ordinal) is not null);
 
     public JsExpr ConvertIr(SyntaxNode node, ConversionContext context)
@@ -47,10 +47,19 @@ internal sealed class LinqContainsStrategy : IExpressionIrStrategy
             comparer = asked;
         }
 
-        var equality = ElementEquality.Of(method.TypeArguments[0], invocation, context) ?? "false";
         context.UsedHelpers.Add(Eq.Import);
+        // With no comparer to be handed, the source answers by its own Contains where it is a collection.
+        if (Comparer(method) is null)
+        {
+            var own = ElementEquality.Of(method.TypeArguments[0], invocation, context) is { } by ? $", {by}" : "";
+            return ParameterTemplate.Call($"{Eq.Query}.contains({{0}}, {{1}}{own})", null, invocation, method, context, argument =>
+                ParameterTemplate.Filling(invocation, method, 0) == argument ? LinqSource.Lazy(argument.Expression, context)
+                : context.Converter.ConvertIr(argument.Expression));
+        }
+
+        var equality = ElementEquality.Of(method.TypeArguments[0], invocation, context) ?? "false";
         // A null array is a span of nothing, where LINQ refuses a null source by its name.
-        var source = IsOfSpans(method) ? "({0} ?? [])" : "{0}";
+        var source = method.IsOfSpans() ? "({0} ?? [])" : "{0}";
         var sought = $"{Eq.EqualTo}({{1}}, {(written is null ? "null" : "{2}")}, {equality})";
         return ParameterTemplate.Call($"{Eq.Query}.any({source}, {sought})", called is null ? null : LinqSource.Lazy(called, context),
             invocation, method, context, argument =>
@@ -60,7 +69,4 @@ internal sealed class LinqContainsStrategy : IExpressionIrStrategy
     }
 
     private static IParameterSymbol? Comparer(IMethodSymbol method) => method.Parameters.FirstOrDefault(parameter => parameter.Type.IsEqualityComparer());
-
-    private static bool IsOfSpans(IMethodSymbol method) =>
-        method.ContainingType is { Name: nameof(MemoryExtensions), ContainingNamespace: { Name: "System", ContainingNamespace.IsGlobalNamespace: true } };
 }

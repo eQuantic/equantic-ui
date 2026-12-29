@@ -3,6 +3,7 @@ import { sortedDictionary, sortedList, sortedSet } from './sorted';
 import { dictionary } from './dictionary';
 import { pair } from './tuples';
 import { hashSet, hashSetOf } from './hash-set';
+import { contains as queryContains } from './query';
 import { COLLECTION } from './slots';
 import {
   Queue,
@@ -15,6 +16,7 @@ import {
   remove,
   add,
   clear,
+  contains,
   count,
   item,
   setItem,
@@ -524,5 +526,46 @@ describe("the members .NET's queue, stack and linked list have beyond the basics
     const kept = l.first!;
     l.clear();
     expect([kept.list, kept.next]).toEqual([null, null]);
+  });
+});
+
+// A collection's own answer, whatever face it is held as (#3315).
+describe('contains', () => {
+  class Bag {
+    static readonly $interfaces = [COLLECTION];
+    walked = 0;
+    contains(value: number): boolean {
+      return value === 42;
+    }
+    *[Symbol.iterator]() {
+      this.walked++;
+      yield 1;
+    }
+  }
+  class Shelf {
+    contains(value: number): boolean {
+      return value === 42;
+    }
+    *[Symbol.iterator]() {
+      yield 1;
+    }
+  }
+
+  it('asks a collection of the app’s, and walks a class that is none', () => {
+    const bag = new Bag();
+    expect([contains(bag, 42), contains(bag, 1), queryContains(bag, 42), bag.walked]).toEqual([true, false, true, 0]);
+    expect([contains(new Shelf(), 42), contains(new Shelf(), 1)]).toEqual([false, true]);
+  });
+
+  it('finds in a sorted set by its order, and in a dictionary by its pairs', () => {
+    const byRank = sortedSet<{ rank: number }>([{ rank: 1 }], (a, b) => a.rank - b.rank);
+    expect([contains(byRank, { rank: 1 }), contains(byRank, { rank: 2 })]).toEqual([true, false]);
+    expect(contains(dictionary([['a', 1]]), pair('a', 1), true)).toBe(true);
+    expect(contains(sortedDictionary([['a', 1]]), pair('a', 2), true)).toBe(false);
+  });
+
+  it('reads a null collection, and refuses a null source by its name', () => {
+    expect(() => contains(null, 1)).toThrow(TypeError);
+    expect(() => queryContains(null, 1)).toThrow("Value cannot be null. (Parameter 'source')");
   });
 });

@@ -655,4 +655,8 @@ public static class TypeSymbolExtensions
     public static bool IsHostOnly(this INamedTypeSymbol type) =>
         type.GetAttributes().Any(a => a.AttributeClass?.Name == "ServerOnlyAttribute")
         && !type.Locations.Any(location => location.IsInSource);
+
+    /// <summary>Whether a method is an extension of a span, which C# binds an array's call to since C# 14.</summary>
+    internal static bool IsOfSpans(this IMethodSymbol? method) =>
+        method?.ContainingType is { Name: nameof(MemoryExtensions), ContainingNamespace: { Name: "System", ContainingNamespace.IsGlobalNamespace: true } };
 }
