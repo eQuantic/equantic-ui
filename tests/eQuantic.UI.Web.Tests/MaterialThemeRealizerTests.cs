@@ -28,8 +28,9 @@ public class MaterialThemeRealizerTests
             $"background-color: {TokenCss.Value(Material.Colors(Variant.Primary).Base)}");
         box.Attributes["style"].Should().Contain("light-dark(#6750a4, #d0bcff)");
         // M3's common button is fully rounded, with 24dp of padding: Material's Button slot (#1241),
-        // where the theme's medium shape (12dp) was all a theme could say before.
-        box.Attributes["style"].Should().Contain("border-radius: 999px");
+        // where the theme's medium shape (12dp) was all a theme could say before. A press changes its
+        // corners (#2569), so the pill is written as half the 40px height, which the glide starts from.
+        box.Attributes["style"].Should().Contain("border-radius: 20px");
         box.Attributes["style"].Should().Contain("padding: 0 24px 0 24px");
     }
 
@@ -75,6 +76,6 @@ public class MaterialThemeRealizerTests
         var materialButton = Render(new Button("X"), Material).Children[0];
 
         photonButton.Attributes["style"].Should().Contain("border-radius: 10px"); // Photon medium
-        materialButton.Attributes["style"].Should().Contain("border-radius: 999px"); // M3's button slot: full
+        materialButton.Attributes["style"].Should().Contain("border-radius: 20px"); // M3's button slot: full, half the 40px height
     }
 }

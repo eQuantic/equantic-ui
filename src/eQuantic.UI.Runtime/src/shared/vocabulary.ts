@@ -44,6 +44,7 @@ import {
   singleText,
   throwIfNull,
 } from '../utils/guards';
+import { requireStatedSize } from './stated-size';
 import type {
   BoxStyleValue,
   ColorTokenValue,
@@ -182,6 +183,12 @@ export class StyleDiff implements Settled {
   transform?: StyleDiffValue['transform'];
   /** The custom shadows while active, replacing the base's (C# `StyleDiff.Shadows`). */
   shadows?: StyleDiffValue['shadows'];
+  /** The box's corners while active (C# `StyleDiff.CornerRadius`, #2569). */
+  cornerRadius?: StyleDiffValue['cornerRadius'];
+  /** The box's width while active, about its centre (C# `StyleDiff.Width`, #2569). */
+  width?: StyleDiffValue['width'];
+  /** The box's height while active (C# `StyleDiff.Height`, #2569). */
+  height?: StyleDiffValue['height'];
 
   constructor(config?: StyleDiffValue) {
     if (config) initialize(this, config);
@@ -195,6 +202,11 @@ export class StyleDiff implements Settled {
   /** Whether the state changes nothing (C# `StyleDiff.IsEmpty`): every member is null. */
   get isEmpty(): boolean {
     return Object.values(this).every((member) => member == null);
+  }
+
+  /** C# `StyleDiff.RequireStatedSize` (`stated-size.ts`). */
+  static requireStatedSize(style: BoxStyle): boolean {
+    return requireStatedSize(style as unknown as BoxStyleValue);
   }
 }
 
@@ -348,6 +360,13 @@ export class BoxStyle implements Settled {
       throw invalidArgument(
         "A collapsed look cannot set BorderWidth: a border's width moves layout, and a collapse moves only paint.",
         'Collapsed',
+      );
+    }
+    if (this.collapsed?.width != null || this.collapsed?.height != null) {
+      throw exception(
+        'System.ArgumentException',
+        `A collapsed look cannot set ${this.collapsed.width != null ? 'Width' : 'Height'}: ` +
+          "a state's size lays the box's content out again, and a collapse moves only paint. (Parameter 'Collapsed')",
       );
     }
   }
@@ -2559,6 +2578,23 @@ export class LiveRegion extends VisualNode {
   constructor(child: VisualNode, config?: SingleChildNodeConfig & { urgency?: LiveRegionUrgencyValue; label?: string }) {
     super();
     this.child = child;
+    if (config) Object.assign(this, config);
+  }
+}
+
+/**
+ * Mirror of the C# `Control` node: one control of several nodes, whose boxes follow its states (#2602). It draws
+ * nothing and adds no geometry.
+ */
+export class Control extends VisualNode {
+  readonly nodeKind = 'control';
+  child: VisualNode;
+  disabled = false;
+
+  constructor(child: VisualNode, disabled: boolean = false, config?: EqConfig) {
+    super();
+    this.child = child;
+    this.disabled = disabled;
     if (config) Object.assign(this, config);
   }
 }

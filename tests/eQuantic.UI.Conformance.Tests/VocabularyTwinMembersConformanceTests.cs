@@ -99,6 +99,7 @@ public class VocabularyTwinMembersConformanceTests
     [InlineData("string none = null; ImageSource s = none; var i = new Image(\"a.png\", 10, 10, darkSource: none); return (s is null) + \"|\" + (i.DarkSource is null) + \"|\" + (new Image(\"a.png\", 10, 10, darkSource: \"b.png\").DarkSource == \"b.png\");")]
     [InlineData("return new SafeArea(new Text(\"a\")).Extra.Resolve(SpaceScale.Default).Horizontal;")]
     [InlineData("return new ShadowSpec(1, 0, 0, default).Color.Light.A;")]
+    [InlineData("var s = new BoxStyle { Width = 12, Height = 8, Pressed = new StyleDiff { Width = 16 } }; return StyleDiff.RequireStatedSize(s) + \"|\" + StyleDiff.RequireStatedSize(new BoxStyle());")]
     [InlineData("var s = new BoxStyle { Width = 12, MaxHeight = 4 }; return s.Width.Kind + \"|\" + s.Width.Value + \"|\" + s.Height.Kind;")]
     public void AMemberTheTwinLacked_AnswersAsInDotNet(string statements)
     {

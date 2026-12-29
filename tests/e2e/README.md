@@ -165,6 +165,22 @@ each case asks first that the runtime adopted the page and that it left no error
 
 `HydrationAssertTests` serves four of these pages on a pull request's own run, with no real focus and no layout.
 
+### `control-states.spec.ts`
+
+What a control's state reaches (#2569, #2602), on the dashboard's `/control-states`, in Chromium and in Firefox: a control of
+several nodes is a host that generates no box, a sized state is a slot around one, and each engine matches and glides them itself.
+
+1. **A pressed handle grows about its own centre, gliding, and moves nothing around it.**
+2. **A switch turned on glides its handle to the new size**, from code and out of a press.
+3. **The handle and its siblings stand where Photon draws them.**
+4. **A full corner glides to a small one as it is drawn.**
+5. **The ring of a surface a state sizes is drawn round the box in its slot.**
+6. **A part follows the control it is part of**: hovered with it and focused with it.
+7. **A disabled control shows no state.**
+8. **A press or a focus in a disabled control inside a field is not the field's.**
+
+Each case that reads a glide stops the transitions half way and reads them there, so no clock decides what it sees.
+
 ### `customer-search.spec.ts`
 
 A page that cancels the token it handed a Server Action (#3013), read on the hydration site's `/customer-search` and run with
