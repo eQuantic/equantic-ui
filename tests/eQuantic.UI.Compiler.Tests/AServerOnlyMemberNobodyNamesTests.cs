@@ -67,7 +67,7 @@ public class AServerOnlyMemberNobodyNamesTests
 
         var told = Told(asked.Marked, asked.Cases, inAProject);
 
-        var missed = asked.Cases.Where((_, i) => told[i].Count(line => line.Contains("EQ2010") && line.Contains(asked.Name)) != 1)
+        var missed = asked.Cases.Where((one, i) => told[i].Count(line => line.Contains("EQ2010") && line.Contains(asked.Name)) != 1 || one.Unanswered is null && told[i].Count > 1)
             .Select(one => $"{one.Name}: {string.Join(" && ", told[Array.IndexOf(asked.Cases, one)])}");
         string.Join("\n", missed).Should().BeEmpty($"each reaches {asked.Name}, and says so once");
     }
@@ -123,7 +123,7 @@ public class AServerOnlyMemberNobodyNamesTests
     [Fact]
     public void ATypeThatOrdersAnotherToo_IsAskedItsOwn()
     {
-        var told = Told("public class C(int start) : IComparable<C>, IComparable<int> { public int N = start; public int CompareTo(C? other) => N.CompareTo(other?.N ?? 0); [ServerOnly] int IComparable<int>.CompareTo(int other) => 0; }",
+        var told = Told("public class C(int start) : IComparable<int>, IComparable<C> { public int N = start; public int CompareTo(C? other) => N.CompareTo(other?.N ?? 0); [ServerOnly] int IComparable<int>.CompareTo(int other) => 0; }",
             [new("Sort", "var all = new List<C> { new C(2), new C(1) }; all.Sort(); return all[0].N;")], inAProject: false);
 
         told[0].Should().BeEmpty();
@@ -152,6 +152,14 @@ public class AServerOnlyMemberNobodyNamesTests
         ErrorsOf($"public record B(int N); public record Root(int N) : B(N) {{ {marked} }} public record J(int N) : B(N) {{ public virtual bool Equals(J? other) => base.Equals(other); public override int GetHashCode() => N; }}",
             [new("one", "return new J(1).N;")], inAProject: false).Should().BeEmpty();
     }
+
+    /// <summary>The mark of a member goes with every override of it, so the one a value answers with is the one named, and not each above it.</summary>
+    [Fact]
+    public void AnHeirThatWritesTheMemberAgain_IsTheOneNamed() =>
+        Told("public abstract class Doc { public virtual string Say() => \"doc\"; } public class Page : Doc { [ServerOnly] public override string Say() => \"page\"; } public interface ITag; "
+                + "public class Open : Page, ITag { public override string Say() => \"open\"; }",
+                [new("a type parameter only the heir answers", "static string Of<T>(T t) where T : Doc, ITag => t.Say(); return Of(new Open());")], inAProject: false)[0]
+            .Should().ContainSingle().Which.Should().Contain("may reach 'Held.Open.Say', kept on the server by the [ServerOnly] of 'Held.Page.Say', which");
 
     /// <summary>What a Server Action answers is made of what the wire carried, an array whatever sequence it is typed as, so
     /// no enumerator of the app's walks it.</summary>
@@ -215,6 +223,7 @@ public class AServerOnlyMemberNobodyNamesTests
     private static List<string>[] Told(string types, MembersNobodyNames.Case[] cases, bool inAProject)
     {
         var errors = ErrorsOf(types, cases, inAProject);
+        errors.Should().NotContain(line => line.Contains("Cases.cs(1,"), "each is told at the case that makes the call");
         return cases.Select((_, i) => errors.Where(line => Regex.Match(line, @"Cases\.cs\((\d+),") is { Success: true } at
             && int.Parse(at.Groups[1].Value, CultureInfo.InvariantCulture) == i + 3).ToList()).ToArray();
     }

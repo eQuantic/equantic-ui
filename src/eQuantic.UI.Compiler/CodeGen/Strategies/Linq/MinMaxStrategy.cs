@@ -83,7 +83,8 @@ public class MinMaxStrategy : IConversionStrategy
         if (parameters.Any(parameter => parameter.Type.Name == "IComparer"))
             return context.Unhandled(invocation, "LINQ Max/Min with a comparer");
         if (OrderingOf(method.ReturnType) is not var (ordering, nullable))
-            return context.Unhandled(invocation, $"LINQ Max/Min over {method.ReturnType.ToDisplayString()}");
+            return ValueOrdering.RefusesKept(method.ReturnType, invocation, context) ? "undefined"
+                : context.Unhandled(invocation, $"LINQ Max/Min over {method.ReturnType.ToDisplayString()}");
 
         context.UsedHelpers.Add(Eq.Import);
         var how = $"{ordering}, {(nullable ? "true" : "false")}";

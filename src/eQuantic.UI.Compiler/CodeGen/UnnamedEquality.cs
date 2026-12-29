@@ -13,10 +13,10 @@ internal static class UnnamedEquality
 {
     /// <summary>
     /// Refuses, at <paramref name="at"/>, a comparison of values of <paramref name="compared"/> that runs an <c>Equals</c> which stays on
-    /// the server, and answers whether it did. A tuple is asked of each of its elements. With <paramref name="ofAnyValue"/>, a value typed
-    /// <c>object</c>, or by a type parameter constrained to nothing, is asked for each type it may be.
+    /// the server, and answers whether it did. A tuple is asked of each of its elements. A type's <c>IEquatable&lt;T&gt;</c> is asked first
+    /// where <paramref name="equatable"/>, as the default comparer does. With <paramref name="ofAnyValue"/>, a value typed <c>object</c>, or
+    /// by a type parameter constrained to nothing, is asked for each type it may be.
     /// </summary>
-    /// <param name="equatable">Whether the comparison asks a type's <c>IEquatable&lt;T&gt;</c> first, as the default comparer does.</param>
     internal static bool Refuses(ITypeSymbol? compared, bool equatable, SyntaxNode at, ConversionContext context, bool ofAnyValue = false)
     {
         var value = compared.UnwrapNullable() ?? compared;
@@ -59,9 +59,9 @@ internal static class UnnamedEquality
 
     /// <summary>
     /// The type whose values a call of .NET's finds by their default equality, or null for a call that finds none so: what a queue, a
-    /// stack, a linked list and a collection are searched for, what a set takes and a dictionary's key, and what the two guards over
-    /// equality compare. A sorted collection finds by order (<see cref="ValueOrdering.OrderedBy"/>), and a collection is built with what its
-    /// own strategy asks.
+    /// stack and a linked list are searched for, what a set takes and a dictionary's key, and what the two guards over equality compare. A
+    /// sorted collection finds by order (<see cref="ValueOrdering.OrderedBy"/>), and what a list finds, and a set is built with, its own
+    /// strategy asks.
     /// </summary>
     internal static ITypeSymbol? ComparedBy(ISymbol called)
     {
@@ -78,7 +78,6 @@ internal static class UnnamedEquality
                 or "System.Collections.Generic.Dictionary`2" or "System.Collections.Generic.IDictionary`2" or "System.Collections.Generic.IReadOnlyDictionary`2"
                 when Takes(called, kind.TypeParameters[0]):
             case "System.Collections.Generic.Queue`1" or "System.Collections.Generic.Stack`1" or "System.Collections.Generic.LinkedList`1"
-                or "System.Collections.Generic.ICollection`1" or "System.Collections.Generic.IList`1"
                 when called.Name is "Contains" or "Find" or "FindLast" or "IndexOf" or "Remove" && Takes(called, kind.TypeParameters[0]):
                 return home.TypeArguments[0];
             default:

@@ -3,6 +3,7 @@ using System.Linq;
 using Microsoft.CodeAnalysis;
 using eQuantic.UI.Compiler.Services;
 using eQuantic.UI.Compiler.CodeGen.Extensions;
+using eQuantic.UI.Compiler.CodeGen.Strategies.Linq;
 
 namespace eQuantic.UI.Compiler.CodeGen.Strategies;
 
@@ -51,14 +52,25 @@ internal static class ValueOrdering
     /// </summary>
     internal static string? OfACollection(ITypeSymbol type, SyntaxNode at, ConversionContext context)
     {
-        foreach (var part in PartsOf(type))
-            if (ComparesWith(part).FirstOrDefault(method => method.IsHostOnly()) is { } kept && !CarriesCompareTo(part))
-                kept.ReportIfHostOnly(at, context, part);
+        RefusesKept(type, at, context);
         return OfACollection(type);
     }
 
+    /// <summary>
+    /// Refuses, at <paramref name="at"/>, an order that asks a <c>CompareTo</c> which stays on the server, and answers whether it does: the
+    /// type has an order, which the browser holds no part of. A query's own call is told at its clause (<see cref="UnnamedCalls"/>).
+    /// </summary>
+    internal static bool RefusesKept(ITypeSymbol type, SyntaxNode at, ConversionContext context)
+    {
+        var asked = PartsOf(type).Where(part => !CarriesCompareTo(part))
+            .Select(part => (Part: part, Kept: ComparesWith(part).FirstOrDefault(method => method.IsHostOnly()))).Where(one => one.Kept is not null).ToList();
+        if (!QueryExpressionStrategy.IsAClause(at))
+            foreach (var (part, kept) in asked) kept!.ReportIfHostOnly(at, context, part);
+        return asked.Count > 0;
+    }
+
     /// <summary>The type, or the types of the items of a tuple, each of which orders as its own does.</summary>
-    private static IEnumerable<ITypeSymbol> PartsOf(ITypeSymbol type) =>
+    internal static IEnumerable<ITypeSymbol> PartsOf(ITypeSymbol type) =>
         (type.UnwrapNullable() ?? type) is var value && value is INamedTypeSymbol { IsTupleType: true } tuple
             ? tuple.TupleElements.SelectMany(item => PartsOf(item.Type)) : [value];
 

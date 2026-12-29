@@ -93,6 +93,7 @@ internal static class SortOrders
         if (element is not null && !ValueOrdering.MayCompare(element))
             return $"{Eq.SortOrder}({ValueOrdering.Throwing(element)}, 'comparer')";
         if (!report) return $"{Eq.SortOrder}(null)";
+        if (element is not null && ValueOrdering.RefusesKept(element, at, context)) return null;
         if (byKey && element is ITypeParameterSymbol)
             context.Report(at, ConversionSeverity.Error, "EQ1004",
                 $"This orders by a key of type '{element.Name}', and the browser cannot say how the type it stands for orders: an enum is "
