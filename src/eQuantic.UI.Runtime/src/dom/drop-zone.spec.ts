@@ -20,7 +20,8 @@ import {
 } from '../shared/vocabulary';
 import { DragItem, DropZone } from '../shared/zone-nodes';
 import type { TextDirectionValue } from '../shared/enums.generated';
-import { Rect, Size, ZoneAnnouncements, type ZoneDrop } from '../shared/value-types';
+import { Sortable, SortableItem } from '../shared/sortable-nodes';
+import { Rect, Size, ZoneAnnouncements, type SortDrop, type ZoneDrop } from '../shared/value-types';
 import { SdkStrings } from '../shared/components/SdkStrings';
 import { SortPlacement$holdMs } from '../shared/components/SortPlacement$holdMs';
 import { ZonePlacement$furthest } from '../shared/components/ZonePlacement$furthest';
@@ -119,30 +120,34 @@ class Pager extends StatefulComponent {
   readonly heard: string[] = [];
   private day = 1;
 
+  constructor(private readonly list = false) {
+    super();
+  }
+
   turn(): void {
     this.setState(() => (this.day += 1));
   }
 
   build(): never {
+    const text = new Text('dentist') as never;
     const held = new Stack();
     held.add(
-      new Positioned(new DragItem(new Text('dentist') as never, 'dentist') as never, 48, null, null, 0) as never,
+      new Positioned((this.list ? new SortableItem(text, 'dentist') : new DragItem(text, 'dentist')) as never, 48, null, null, 0) as never,
     );
-    return new DropZone(
-      held as never,
-      `day${this.day}`,
-      (drop: ZoneDrop) => void this.heard.push(`dropped ${drop.to}`),
-      null,
-      {
-        group: 'week',
-        step: new Size(0, 24),
-        accepts: (drop: ZoneDrop) => {
-          this.heard.push(`asked ${drop.to}`);
-          return drop.to !== 'day2';
-        },
-        onHovered: (drop: ZoneDrop | null) =>
-          void this.heard.push(drop === null ? 'left' : `hovered ${drop.to}`),
+    const dropped = (drop: ZoneDrop | SortDrop) => void this.heard.push(`dropped ${drop.to}`);
+    const says = {
+      group: 'week',
+      accepts: (drop: ZoneDrop | SortDrop) => {
+        this.heard.push(`asked ${drop.to}`);
+        return drop.to !== 'day2';
       },
+      onHovered: (drop: ZoneDrop | SortDrop | null) => void this.heard.push(drop === null ? 'left' : `hovered ${drop.to}`),
+    };
+    const id = `day${this.day}`;
+    return (
+      this.list
+        ? Object.assign(new Sortable(held as never, id, dropped), says)
+        : new DropZone(held as never, id, dropped, null, { ...says, step: new Size(0, 24) })
     ) as never;
   }
 }
@@ -165,16 +170,16 @@ function give(element: Element, box: Drawn): void {
     }) as DOMRect;
 }
 
-/** Each zone a column 100 wide from the reading start, each block 48 tall at 48 down its zone, as wide as its zone. */
+/** Each zone, or list, a column 100 wide from the reading start, each block 48 tall at 48 down its zone, as wide as its zone. */
 function mount(component: StatefulComponent, rtl = false): HTMLElement {
   const container = document.createElement('div');
   document.body.appendChild(container);
   component.mount(container);
-  const zones = Array.from(container.querySelectorAll('[data-eq-zone]'));
+  const zones = Array.from(container.querySelectorAll('[data-eq-zone], [data-eq-sort]'));
   zones.forEach((zone, column) => {
     const left = rtl ? (zones.length - 1 - column) * 100 : column * 100;
     give(zone, { left, top: 0, width: 100, height: 480 });
-    for (const block of Array.from(zone.querySelectorAll('[data-eq-zone-item]')))
+    for (const block of Array.from(zone.querySelectorAll('[data-eq-zone-item], [data-eq-sort-item]')))
       give(block, { left, top: 48, width: 100, height: 48 });
   });
   // Innermost first, as the browser answers.
@@ -455,16 +460,19 @@ describe('items carried over a zone', () => {
   });
 
   it.each([
-    [1, ['asked day2', 'left']],
-    [2, ['asked day3', 'hovered day3', 'left', 'dropped day3']],
-  ])('asks the guard of a zone given another id where it stands, after %i turns', async (turns, expected) => {
-    const pager = new Pager();
+    [false, 1, ['asked day2', 'left']],
+    [false, 2, ['asked day3', 'hovered day3', 'left', 'dropped day3']],
+    [true, 1, ['asked day2', 'left']],
+    [true, 2, ['asked day3', 'hovered day3', 'left', 'dropped day3']],
+  ])('asks the guard of a zone or a list (%s) given another id where it stands, after %i turns', async (list, turns, expected) => {
+    const pager = new Pager(list);
     const container = mount(pager);
-    pointer(block(container, 'dentist'), 'pointerdown', 10, 66);
+    const mark = list ? 'data-eq-sort' : 'data-eq-zone';
+    pointer(container.querySelector(`[${mark}-item="dentist"]`)!, 'pointerdown', 10, 66);
     pointer(document, 'pointermove', 10, 200);
     pager.heard.length = 0;
     for (let turn = 0; turn < turns; turn++) pager.turn();
-    await vi.waitFor(() => expect(container.querySelector(`[data-eq-zone-id="day${turns + 1}"]`)).not.toBeNull());
+    await vi.waitFor(() => expect(container.querySelector(`[${mark}-id="day${turns + 1}"]`)).not.toBeNull());
 
     pointer(document, 'pointermove', 11, 201);
     pointer(document, 'pointerup', 11, 201);

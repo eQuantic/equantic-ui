@@ -169,8 +169,8 @@ function onPointerDown(down: PointerEvent): void {
   const from = source.getAttribute('data-eq-sort-id') ?? '';
 
   // The guard is asked once per place and depth asked for, not once per move: a tree's walks its subtree. A place is
-  // its list, its index and item inside, the items around it (rows that open above shift what an index means) and the
-  // depth asked for.
+  // its list, which an app may give another id in place, its index and item inside, the items around it (rows that open
+  // above shift what an index means) and the depth asked for.
   let asked: { list: HTMLElement; key: string; drop: SortDrop | null } | null = null;
   const ownDepth = depthOf(item);
 
@@ -199,7 +199,7 @@ function onPointerDown(down: PointerEvent): void {
         const others = othersOf(list, item);
         const [index, into] = spotIn(list, others, pointer.x, pointer.y);
         const around = [others[index - 1], others[index]].map((at) => at?.getAttribute('data-eq-sort-item') ?? '');
-        const key = JSON.stringify([index, into, wants, ...around]);
+        const key = JSON.stringify([list.getAttribute('data-eq-sort-id'), index, into, wants, ...around]);
         if (!(asked && asked.list === list && asked.key === key))
           asked = { list, key, drop: firstAccepted(list, placesAt(list, id, from, others, index, into, wants)) };
         return asked.drop ? { holder: list, drop: asked.drop } : null;

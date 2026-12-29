@@ -12,7 +12,7 @@ import { hydration } from '../support/pages';
 type Holder = 'zone' | 'list' | 'files';
 type Over =
   | 'nothing' | 'a box' | 'words' | 'a box that draws nothing' | 'a button that draws nothing' | 'an anchored panel' | 'a holder of another group'
-  | 'an opaque listener' | 'its own box' | 'its own panel';
+  | 'an opaque listener' | 'its own box' | 'its own panel' | 'its own fixed header';
 
 async function mount(page: Page, holder: Holder, over: Over): Promise<void> {
   await page.goto('/');
@@ -51,10 +51,13 @@ async function mount(page: Page, holder: Holder, over: Over): Promise<void> {
         const card = new v.Pressable(filled(100, 48), () => undefined);
         const item = kind === 'zone' ? new v.DragItem(card, 'dentist') : kind === 'list' ? new v.SortableItem(card, 'dentist') : card;
         held.add(new v.Positioned(item, 0, null, null, 0));
-        if (on.startsWith('its own')) held.add(lower(overs[on]()));
+        if (on === 'its own fixed header') held.add(Object.assign(new v.Pinned(filled(200, 40)), { float: true }));
+        else if (on.startsWith('its own')) held.add(lower(overs[on]()));
         const all = new v.Stack('topStart', { width: 400, height: 400 });
         all.add(holding(held, 'page', 'week'));
         if (overs[on] && !on.startsWith('its own')) all.add(lower(overs[on]()));
+        // A card of the page's own at the window's corner, 80 above the holder, which the header lies over.
+        if (on === 'its own fixed header') all.add(new v.Positioned(filled(200, 100), -80, null, null, -300));
         return all;
       }
     }
@@ -250,7 +253,17 @@ test('is not kept from it by the tooltip of the item, nor by those it passes ove
   for (let y = Math.round(at.y); y >= 210; y -= 5) {
     await page.mouse.move(350, y);
     await page.waitForTimeout(12);
-  }
+  
+  // The header is drawn at the window's top, and lies outside the holder's box, over a card written after it.
+  for (const [where, y, takes] of [['its own fixed header takes the drop for it', 20, true], ['the card under its own fixed header does not', 70, false]] as const)
+    test(`${where} (${holder})`, async ({ page }) => {
+      await mount(page, holder, 'its own fixed header');
+
+      await carry(page, holder, 100 - 300, y - 80);
+
+      expect((await heard(page)).filter((word) => word.startsWith('page took'))).toEqual(takes ? ['page took dentist'] : []);
+    });
+}
   expect(await said(page, 'week')).not.toContain('week left');
   await page.mouse.up();
 
