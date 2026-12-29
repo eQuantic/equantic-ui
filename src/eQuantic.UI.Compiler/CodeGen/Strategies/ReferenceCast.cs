@@ -11,7 +11,8 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies;
 /// <c>InvalidCastException</c>, and null passes. The twin wrote the value alone, so the C# after the cast went on with a value
 /// of a type C# had promised it was not.
 /// <para>
-/// It asks what <c>x is T</c> asks (<see cref="PatternConverter.TypeTest"/>), so the two never disagree. Where nothing the
+/// It asks what <c>x is T</c> asks (<see cref="PatternConverter.TypeTest"/>), and lets through what the
+/// browser cannot tell: an object with no class of its own, to which <c>x is T</c> says no. Where nothing the
 /// browser holds says a value is of the type, an interface with no twin, a class of .NET's the runtime has nothing of or a type
 /// parameter, the value passes as it did: the C# tested nothing, so there is nothing to refuse the build for.
 /// </para>

@@ -12,10 +12,12 @@ and left a reference type out.
 
 ## What Changes
 
-- **An explicit conversion to a reference type is checked where C# runs it**, with .NET's exception and its words. A null
+- **An explicit conversion to a reference type is checked where C# runs it**, with .NET's exception. A null
   passes. It is one rule, in the one table of conversions, so it holds wherever C# makes that conversion: the cast an app
   writes, a `foreach` that names the type of its items, and `Cast<T>()`.
-- **It asks what `x is T` asks**, so the two never disagree.
+- **It asks what `x is T` asks**, and lets through what the browser cannot tell, where `x is T` says no.
+- **The refusal's words name both types**, the held one by its JavaScript class where it is an app's: a twin says no .NET
+  name of its own yet (#2985).
 - **What the browser cannot tell apart passes, as it did**: an interface of .NET's or one with type arguments, a class of
   .NET's the runtime has nothing of, a type parameter, the elements of a list and of an array. So does an object with no class
   of its own, which is what a value the server wrote as `object` arrives as.

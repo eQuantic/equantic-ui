@@ -14,6 +14,9 @@ import { heldType } from './unboxing';
  *
  * An object of no class passes as it did: what the server wrote of a value held as `object` arrives as its members alone,
  * and nothing in it says which class it was.
+ *
+ * An object of an app's class says no .NET name yet, so the refusal names its JavaScript class, `Cat` for .NET's `App.Cat`,
+ * and an array as `Array` (#2985).
  */
 export function castTo<T>(value: unknown, is: (value: unknown) => boolean, name: string): T {
   if (value == null || is(value) || (isPlainValue(value) && !Array.isArray(value))) return value as T;
