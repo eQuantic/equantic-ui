@@ -38,6 +38,7 @@
         <Compile Include="../Shared/TwinName.cs" Link="Shared/TwinName.cs" />
         <!-- The types a Server Action takes, which the server reads an argument by. -->
         <Compile Include="../Shared/ActionTypes.cs" Link="Shared/ActionTypes.cs" />
+        <Compile Include="../Shared/HeldPositions.cs" Link="Shared/HeldPositions.cs" />
         <Compile Include="../Shared/JsNames.cs" Link="Shared/JsNames.cs" />
         <!-- Which members of a component its parent hands it (#2677): eqc writes them on the twin, and the hydration
              manifest says the same to what draws the component on .NET (#2726). -->

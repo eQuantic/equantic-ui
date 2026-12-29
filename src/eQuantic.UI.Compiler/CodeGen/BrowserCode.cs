@@ -41,13 +41,25 @@ internal sealed class BrowserCode
     private readonly HashSet<ISymbol> _set = new(SymbolEqualityComparer.Default);
     private readonly HashSet<ISymbol> _filled = new(SymbolEqualityComparer.Default);
     private readonly Queue<ISymbol> _waiting = new();
+    /// <summary>The types of what the component puts where nothing says what it is, and those the code takes such a value for (#3165).</summary>
+    private readonly HashSet<ITypeSymbol> _put;
+    private readonly HashSet<ITypeSymbol> _takenFor = new(SymbolEqualityComparer.Default);
 
     /// <param name="chain">The component and its app-declared bases.</param>
     /// <param name="compilation">The compilation the component is declared in.</param>
     /// <param name="outside">Reads whether what a property works out depends on more than its object.</param>
-    public BrowserCode(ComponentChain chain, Compilation compilation, OutsideReads outside)
+    /// <param name="put">The types of what the component holds as an <c>object</c> that crosses (<see cref="HeldTypes.PutIn"/>). Its text and
+    /// whether it is another are asked with no name of its type.</param>
+    public BrowserCode(ComponentChain chain, Compilation compilation, OutsideReads outside, IEnumerable<ITypeSymbol> put)
     {
         (_compilation, _outside) = (compilation, outside);
+        _put = new(put, SymbolEqualityComparer.Default);
+        foreach (var type in _put)
+        {
+            Write(type);
+            Compare(type);
+        }
+
         foreach (var member in chain.Types.SelectMany(type => type.GetMembers()))
             if (member is IMethodSymbol { MethodKind: not (MethodKind.Constructor or MethodKind.StaticConstructor) } or IPropertySymbol
                 && (member.DeclaredAccessibility != Accessibility.Private || member.Name.Contains('.')))
@@ -67,6 +79,8 @@ internal sealed class BrowserCode
     /// </summary>
     public bool Runs(INamedTypeSymbol type)
     {
+        // What is held as an `object` is asked what it is by code that names it nowhere, so it is made on its twin.
+        if (_put.Contains(type)) return true;
         if (OwnState.ChainOf(type).Any(at => _tested.Contains(at.OriginalDefinition)
             || at.GetMembers().OfType<IFieldSymbol>().Any(field => !field.IsImplicitlyDeclared && !WireMember.IsWritten(field) && Reads(field)))) return true;
         var shown = OwnState.Shown(type).ToDictionary(property => property.Name, StringComparer.Ordinal);
@@ -106,6 +120,9 @@ internal sealed class BrowserCode
         OwnState.ChainOf(held).Any(at => _set.Contains(at.OriginalDefinition))
         || OwnState.Shown(held).SelectMany(property => OwnState.ItemsOf(property.Type)).Any(item => _filled.Contains(item.OriginalDefinition)));
 
+    /// <summary>The types the code takes a value for where nothing says what it is (<see cref="HeldTypes.TakenFor"/>).</summary>
+    public IReadOnlyCollection<ITypeSymbol> TakenFor => _takenFor;
+
     /// <summary>Whether any of it reads <paramref name="member"/>, a member of the component.</summary>
     public bool Reads(ISymbol member) => _reads.ContainsKey(member.OriginalDefinition);
 
@@ -127,6 +144,7 @@ internal sealed class BrowserCode
         var waiting = new Queue<ITypeSymbol>(members.Select(member => member.TypeHeld())
             .Concat(chain.Types.SelectMany(type => type.InstanceConstructors).SelectMany(made => made.Parameters).Select(parameter => parameter.Type))
             .Concat(members.OfType<IMethodSymbol>().Where(ServerActionMark.IsOn).Select(action => action.ReturnType))
+            .Concat(_put).Concat(_put.Count > 0 ? _takenFor : [])
             .OfType<ITypeSymbol>());
         while (waiting.TryDequeue(out var held))
             foreach (var type in OwnState.ReachedBy(held))
@@ -316,6 +334,7 @@ internal sealed class BrowserCode
         if (node is ElementAccessExpressionSyntax element && IsAssigned(element)) Fill(model.GetTypeInfo(element.Expression).Type);
         if (node is ExpressionSyntax expression) Converted(expression, model);
         if (Tested(node, model) is INamedTypeSymbol type) _tested.Add(type.OriginalDefinition);
+        if (HeldTypes.TakenFor(node, model) is { } taken) _takenFor.Add(taken);
     }
 
     private static ITypeSymbol? DisposedBy(SyntaxNode node, SemanticModel model) => node switch

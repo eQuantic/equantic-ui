@@ -36,6 +36,8 @@ internal sealed class HeldObjects
     private readonly ComponentChain _chain;
     private readonly Action<SyntaxNode, ConversionSeverity, string> _report;
     private readonly Lazy<BrowserCode> _browser;
+    /// <summary>The types of what the component holds as an <c>object</c>, where one crosses.</summary>
+    private readonly Lazy<IReadOnlyCollection<ITypeSymbol>> _put;
     private readonly Lazy<ServerWrites> _server;
     /// <summary>What the component's constructors do, and what the code both sides run does.</summary>
     private readonly Lazy<MemberWrites> _starts;
@@ -58,7 +60,8 @@ internal sealed class HeldObjects
         _made = new MadeInPlace(compilation);
         _report = report;
         _chain = component.Chain(compilation);
-        _browser = new(() => new BrowserCode(_chain, compilation, _outside));
+        _browser = new(() => new BrowserCode(_chain, compilation, _outside, _put.Value));
+        _put = new(() => HeldTypes.CrossesTo(_chain) ? HeldTypes.PutIn(_chain, compilation) : []);
         _server = new(() => new ServerWrites(_chain));
         // A primary constructor's declaration is the whole type, and it has no body of its own.
         _starts = new(() => WorkOf(_chain.Types.SelectMany(type => type.InstanceConstructors)
@@ -80,6 +83,24 @@ internal sealed class HeldObjects
     /// <summary>Whether the browser runs the code of a class, or asks which of those that derive from it a value is, so
     /// one of it is made on its twin.</summary>
     public bool Runs(INamedTypeSymbol type) => _browser.Value.Runs(type) || AsksWhich(type) is not null;
+
+    /// <summary>The types this component's module says how to build where it holds a value as an <c>object</c> (#3165).</summary>
+    public HeldTypes Types() => new(_put.Value.Concat(_browser.Value.TakenFor), _compilation);
+
+    /// <summary>
+    /// Refuses what the prefetch puts in a member that says nothing of it (<c>object? _held</c>) where the browser could not have it: a
+    /// value nothing there stands for, and an object that keeps to itself what the browser reads, as one held by its own type is refused.
+    /// </summary>
+    public void RefuseWhatIsPut(Action<SyntaxNode, string> report)
+    {
+        if (_put.Value.Count == 0) return;
+        foreach (var work in _server.Value.Work.Where(work => work.Replaces && HeldTypes.IsHeld(work.Member.TypeHeld())))
+        {
+            if (work.At is not AssignmentExpressionSyntax { Right: { } value } || _compilation.ModelOf(value.SyntaxTree)?.GetTypeInfo(value).Type is not { } given) continue;
+            if (HeldTypes.Refuses(given, _compilation)) report(value, given.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat));
+            else Crosses(work.Member, given);
+        }
+    }
 
     private ISymbol? AsksWhich(INamedTypeSymbol type) => _browser.Value.AsksWhich(type, Below(type));
 

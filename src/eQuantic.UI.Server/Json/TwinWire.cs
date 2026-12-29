@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
@@ -50,18 +51,39 @@ internal sealed class TwinWire
 
     private readonly IReadOnlyDictionary<(string Assembly, string Type), IReadOnlySet<string>> _twins;
     private readonly ConcurrentDictionary<Type, Crossing> _crossings = new();
-    private readonly JsonSerializerOptions _lean;
+    private readonly ConditionalWeakTable<HeldNames, Contracts> _contracts = new();
 
-    private TwinWire(IReadOnlyDictionary<(string Assembly, string Type), IReadOnlySet<string>> twins)
+    private TwinWire(IReadOnlyDictionary<(string Assembly, string Type), IReadOnlySet<string>> twins) => _twins = twins;
+
+    /// <summary>
+    /// The two contracts a component's values are written by, which differ in what a held value may be named
+    /// (<see cref="HeldValueConverter"/>): every member, or less what its twin derives.
+    /// </summary>
+    private sealed class Contracts
     {
-        _twins = twins;
-        _lean = new JsonSerializerOptions(EqJson.Options)
+        public JsonSerializerOptions Whole { get; }
+
+        public JsonSerializerOptions Lean { get; }
+
+        public HeldValueConverter Held { get; }
+
+        public Contracts(TwinWire wire, HeldNames names)
         {
             // Over the resolver the wire has, whose modifiers may hide a member of the app's: with one of its own, the
             // lean contract sent it.
-            TypeInfoResolver = (EqJson.Options.TypeInfoResolver ?? new DefaultJsonTypeInfoResolver()).WithAddedModifier(Trim),
-        };
+            var resolver = EqJson.Options.TypeInfoResolver ?? new DefaultJsonTypeInfoResolver();
+            Held = new HeldValueConverter(names, type => wire.CrossingOf(type) == Crossing.Rebuilt ? Lean! : Whole!);
+            Whole = new JsonSerializerOptions(EqJson.Options) { TypeInfoResolver = resolver.WithAddedModifier(LeaveUndescribed) };
+            Whole.Converters.Insert(0, Held);
+            Whole.Converters.Insert(0, new UndescribedConverter());
+            Lean = new JsonSerializerOptions(Whole)
+            {
+                TypeInfoResolver = resolver.WithAddedModifier(LeaveUndescribed).WithAddedModifier(type => wire.Trim(type, Whole)),
+            };
+        }
     }
+
+    private Contracts By(HeldNames? names) => _contracts.GetValue(names ?? HeldNames.None, named => new Contracts(this, named));
 
     /// <summary>How a value of a type reaches the browser.</summary>
     private enum Crossing
@@ -80,23 +102,158 @@ internal sealed class TwinWire
     public static TwinWire Of(IFileProvider? files) => Written.In(files);
 
     /// <summary>The options a value is written with where the browser revives a <paramref name="declared"/> and the server
-    /// writes one, by the type it declares: a Server Action's result, a topic's payload.</summary>
-    public JsonSerializerOptions For(Type declared) => CrossingOf(declared) == Crossing.Rebuilt ? _lean : EqJson.Options;
+    /// writes one, by the type it declares: a Server Action's result, a topic's payload, a record of a theme's.</summary>
+    /// <param name="declared">The type it is declared as.</param>
+    /// <param name="names">The types the reader's code can build where a value is held as an <c>object</c>: .NET's own scalars alone
+    /// where no component is known to read it.</param>
+    public JsonSerializerOptions For(Type declared, HeldNames? names = null) => CrossingOf(declared) switch
+    {
+        Crossing.Alike => EqJson.Options,
+        Crossing.Rebuilt => By(names).Lean,
+        _ => By(names).Whole,
+    };
 
     /// <summary>
     /// <paramref name="value"/> as a page's state holds it in a member declared <paramref name="declared"/>: itself, or, where
     /// the browser rebuilds it, what writes it with what its twin derives left out. A page's state is written by the type
     /// each value is and rebuilt by the type its member declares, so a value that is not what the member says, a
     /// <c>Circle</c> held as a <c>Shape</c>, crosses whole: the twin the browser builds it on derives nothing of the circle's.
+    /// <para>
+    /// One held as an <c>object</c>, itself or in a list, a dictionary or a tuple of them, is written by what the member declares:
+    /// a <c>List&lt;Row&gt;</c> in an <c>IEnumerable&lt;object&gt;</c> is read there as objects, each with what it is beside it.
+    /// </para>
     /// </summary>
-    public object Held(Type declared, object value) =>
-        CrossingOf(declared) == Crossing.Rebuilt && HoldsTheSame(declared, value.GetType())
-            ? new RebuiltValue(value, _lean)
-            : value;
+    /// <param name="declared">The type the member is declared as.</param>
+    /// <param name="value">What it holds.</param>
+    /// <param name="names">The types the component's code can build where a value is held as an <c>object</c>.</param>
+    /// <param name="open">The type its definition declares it as, where that names a type parameter of its own.</param>
+    public object Held(Type declared, object value, HeldNames names, Type? open = null)
+    {
+        if (open is not null) return new WrittenValue((writer, held) => Erased(writer, held, open, declared, By(names)), value);
+        if (CrossingOf(declared) == Crossing.Alike) return value;
+        var contracts = By(names);
+        var type = WrittenAs(declared, value);
+        return By(type, value, CrossingOf(declared) == Crossing.Rebuilt && HoldsTheSame(declared, type) ? contracts.Lean : contracts.Whole);
+    }
+
+    /// <summary><paramref name="value"/> as a page's state holds it where the browser reads it out of a server value's projection:
+    /// every member of it, which a projection describes with no twin (<see cref="Rendering.HydrationProjection"/>).</summary>
+    /// <param name="declared">The type the member read is declared as.</param>
+    /// <param name="value">What it holds.</param>
+    /// <param name="names">The types the component's code can build where a value is held as an <c>object</c>.</param>
+    public object Read(Type declared, object value, HeldNames names) =>
+        CrossingOf(declared) == Crossing.Alike ? value : By(WrittenAs(declared, value), value, By(names).Whole);
+
+    private static WrittenValue By(Type type, object value, JsonSerializerOptions contract) =>
+        new((writer, held) => JsonSerializer.Serialize(writer, held, type, contract), value);
+
+    /// <summary>The type a value is written as: its own, or the declared one where that says nothing of what it holds.</summary>
+    private static Type WrittenAs(Type declared, object value) => SaysNothing(declared, 0) ? declared : value.GetType();
+
+    /// <summary>Whether a value of this type is, or holds in a list, a dictionary or a tuple, one its type says nothing of.</summary>
+    private static bool SaysNothing(Type type, int depth)
+    {
+        if (depth > Deepest) return false;
+        if (HeldPositions.Holds(Definition(type).FullName)) return true;
+        if (IsScalar(type)) return false;
+        if (Entries(type) is var (key, value)) return SaysNothing(key, depth + 1) || SaysNothing(value, depth + 1);
+        if (EqJson.Positions(type) is { } places) return places.Any(place => SaysNothing(place.Type, depth + 1));
+        return IsSequence(type) && (HoldsObjects(type) || Element(type) is { } element && SaysNothing(element, depth + 1));
+    }
+
+    private static Type Definition(Type type) => type.IsGenericType ? type.GetGenericTypeDefinition() : type;
+
+    /// <summary>Whether a type enumerates and says nothing of what: an <c>IEnumerable</c>, an <c>ArrayList</c>.</summary>
+    private static bool HoldsObjects(Type type) => IsSequence(type) && !typeof(System.Collections.IDictionary).IsAssignableFrom(type)
+        && !type.GetInterfaces().Append(type).Any(face => face.IsGenericType && face.GetGenericTypeDefinition() == typeof(IEnumerable<>));
+
+    /// <summary>
+    /// A value of a generic component's, by the type its definition declares: a <c>T</c> is a held value wherever a list, a
+    /// dictionary or a tuple holds it, and a member that names <c>T</c> inside another type is written as the type it closes to.
+    /// </summary>
+    private static void Erased(Utf8JsonWriter writer, object? value, Type open, Type closed, Contracts contracts)
+    {
+        if (value is null)
+        {
+            writer.WriteNullValue();
+        }
+        else if (open.IsGenericParameter || Nullable.GetUnderlyingType(open) is { IsGenericParameter: true })
+        {
+            contracts.Held.Write(writer, value, isErased: true);
+        }
+        else if (!open.ContainsGenericParameters)
+        {
+            JsonSerializer.Serialize(writer, value, closed, contracts.Whole);
+        }
+        else if (Entries(open) is not null && Entries(closed) is not null || EqJson.Positions(open) is not null)
+        {
+            var isDictionary = Entries(open) is not null;
+            writer.WriteStartArray();
+            foreach (var part in isDictionary ? ((System.Collections.IEnumerable)value).Cast<object>() : [value])
+            {
+                if (isDictionary) writer.WriteStartArray();
+                var (opens, closes) = isDictionary ? (open.GetGenericArguments(), closed.GetGenericArguments())
+                    : ([.. EqJson.Positions(open)!.Select(place => place.Type)], [.. EqJson.Positions(closed)!.Select(place => place.Type)]);
+                foreach (var (held, at) in EqJson.PlacedIn(part).Select((held, at) => (held, at)))
+                    Erased(writer, held, opens[at], closes[at], contracts);
+                if (isDictionary) writer.WriteEndArray();
+            }
+            writer.WriteEndArray();
+        }
+        else if (IsSequence(open) && Element(closed) is { } element && OpenElement(open) is { } openElement)
+        {
+            writer.WriteStartArray();
+            foreach (var item in (System.Collections.IEnumerable)value) Erased(writer, item, openElement, element, contracts);
+            writer.WriteEndArray();
+        }
+        else
+        {
+            JsonSerializer.Serialize(writer, value, closed, contracts.Whole);
+        }
+    }
+
+    private static Type? OpenElement(Type open) => open.IsArray
+        ? open.GetArrayRank() == 1 ? open.GetElementType() : null
+        : open.GetInterfaces().Append(open).FirstOrDefault(face => face.IsGenericType && face.GetGenericTypeDefinition() == typeof(IEnumerable<>))?.GetGenericArguments()[0];
+
+    /// <summary>
+    /// What eqc says nothing of is the data it always was: the members of one of .NET's own types, and one <c>[JsonInclude]</c> adds.
+    /// Each reader of a held value is told of it, and one that is not told would show what stands beside the value.
+    /// </summary>
+    private static void LeaveUndescribed(JsonTypeInfo type)
+    {
+        if (type.Kind != JsonTypeInfoKind.Object || Nullable.GetUnderlyingType(type.Type) is not null || IsAnonymous(type.Type)) return;
+        foreach (var property in type.Properties)
+            if (property.Get is not null && (IsOfThePlatform(type.Type) || !IsDescribed(property)))
+                property.CustomConverter ??= WholeConverter(property.PropertyType, EqJson.Options);
+    }
+
+    private static bool IsAnonymous(Type type) => type.Namespace is null && type.Name.Contains("AnonymousType", StringComparison.Ordinal);
+
+    private static bool IsOfThePlatform(Type type) =>
+        type.Namespace is { } space && (space is "System" or "Microsoft" || space.StartsWith("System.", StringComparison.Ordinal)
+            || space.StartsWith("Microsoft.", StringComparison.Ordinal));
+
+    private static JsonConverter WholeConverter(Type type, JsonSerializerOptions contract) =>
+        (JsonConverter)Activator.CreateInstance(typeof(WholeConverter<>).MakeGenericType(type), contract)!;
+
+    /// <summary>A dictionary the browser has no class for is read as the data it is (<see cref="Dictionaries"/>), and so is what it
+    /// holds.</summary>
+    private sealed class UndescribedConverter : JsonConverterFactory
+    {
+        public override bool CanConvert(Type typeToConvert) => IsADictionary(typeToConvert) && Entries(typeToConvert) is null;
+
+        public override JsonConverter CreateConverter(Type typeToConvert, JsonSerializerOptions options) =>
+            WholeConverter(typeToConvert, EqJson.Options);
+
+        private static bool IsADictionary(Type type) => typeof(System.Collections.IDictionary).IsAssignableFrom(type)
+            || type.GetInterfaces().Append(type).Any(face => face.IsGenericType
+                && face.GetGenericTypeDefinition() is var definition && (definition == typeof(IDictionary<,>) || definition == typeof(IReadOnlyDictionary<,>)));
+    }
 
     /// <summary>What both contracts are told apart by, a type at a time: a listed type's derived members leave, and a
     /// member the browser does not rebuild is written by the wire as it is.</summary>
-    private void Trim(JsonTypeInfo type)
+    private void Trim(JsonTypeInfo type, JsonSerializerOptions whole)
     {
         // A nullable's own contract writes nothing: its value is written by the contract of the type it wraps.
         if (type.Kind != JsonTypeInfoKind.Object || Nullable.GetUnderlyingType(type.Type) is not null) return;
@@ -107,8 +264,7 @@ internal sealed class TwinWire
             var described = derived is not null && IsDescribed(property);
             if (described && derived!.Contains(((MemberInfo)property.AttributeProvider!).Name)) property.Get = null;
             else if (!described || CrossingOf(property.PropertyType) == Crossing.Whole)
-                property.CustomConverter ??= (JsonConverter)Activator.CreateInstance(
-                    typeof(WholeConverter<>).MakeGenericType(property.PropertyType))!;
+                property.CustomConverter ??= WholeConverter(property.PropertyType, whole);
         }
     }
 
@@ -218,7 +374,7 @@ internal sealed class TwinWire
 
     /// <summary>What the serializer writes of a type under the wire as it is, or null for one it refuses, which then fails as
     /// it did.</summary>
-    private static JsonTypeInfo? Contract(Type type)
+    internal static JsonTypeInfo? Contract(Type type)
     {
         // The state the options take on their first use, which asking for a contract does not bring them to.
         EqJson.Options.MakeReadOnly(populateMissingResolver: true);
@@ -245,27 +401,25 @@ internal sealed class TwinWire
         return new TwinWire(twins);
     }
 
-    /// <summary>A member written by the wire as it is, its own members and what they hold included.</summary>
-    private sealed class WholeConverter<T> : JsonConverter<T>
+    /// <summary>A member written by a contract that leaves nothing out, its own members and what they hold included.</summary>
+    private sealed class WholeConverter<T>(JsonSerializerOptions contract) : JsonConverter<T>
     {
         public override void Write(Utf8JsonWriter writer, T value, JsonSerializerOptions options) =>
-            JsonSerializer.Serialize(writer, value, EqJson.Options);
+            JsonSerializer.Serialize(writer, value, contract);
 
         public override T Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>
             throw new NotSupportedException("What a twin derives is left out of what the server writes, and nothing is read by it.");
     }
 
-    /// <summary>A value of a page's state that the browser rebuilds, with the contract it is written by, whoever writes the
-    /// state.</summary>
-    [JsonConverter(typeof(RebuiltValueConverter))]
-    private sealed record RebuiltValue(object Value, JsonSerializerOptions Contract);
+    /// <summary>A value of a page's state, with what writes it, whoever writes the state.</summary>
+    [JsonConverter(typeof(WrittenValueConverter))]
+    private sealed record WrittenValue(Action<Utf8JsonWriter, object> Write, object Value);
 
-    private sealed class RebuiltValueConverter : JsonConverter<RebuiltValue>
+    private sealed class WrittenValueConverter : JsonConverter<WrittenValue>
     {
-        public override void Write(Utf8JsonWriter writer, RebuiltValue value, JsonSerializerOptions options) =>
-            JsonSerializer.Serialize(writer, value.Value, value.Value.GetType(), value.Contract);
+        public override void Write(Utf8JsonWriter writer, WrittenValue value, JsonSerializerOptions options) => value.Write(writer, value.Value);
 
-        public override RebuiltValue Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>
+        public override WrittenValue Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>
             throw new NotSupportedException("A page's state is written by the server and never read back by it.");
     }
 }

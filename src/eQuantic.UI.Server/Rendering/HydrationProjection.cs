@@ -30,19 +30,21 @@ internal static class HydrationProjection
     /// <param name="value">The value the manifest's entry holds.</param>
     /// <param name="projection">The reads the browser makes of it.</param>
     /// <param name="declared">The type the entry's member is declared as, which the reads are bound against.</param>
+    /// <param name="written">What writes a value a read crosses whole, from the value and the type its member is declared as.</param>
     /// <param name="leftOut">Told of each read left out, with why: the read as the manifest writes it, and
     /// what its value holds that the browser's copy would not keep.</param>
-    public static object? Of(object? value, string projection, Type declared, Action<string, string>? leftOut = null)
+    public static object? Of(object? value, string projection, Type declared, Func<object, Type, object>? written = null,
+        Action<string, string>? leftOut = null)
     {
         if (value is null) return null;
         var projected = new ProjectedMembers();
         foreach (var read in projection.Split(',', StringSplitOptions.RemoveEmptyEntries))
-            Write(projected, value, declared, read, leftOut);
+            Write(projected, value, declared, read, written, leftOut);
         return projected;
     }
 
     private static void Write(ProjectedMembers into, object value, Type declared, string read,
-        Action<string, string>? leftOut)
+        Func<object, Type, object>? written, Action<string, string>? leftOut)
     {
         var presence = read.EndsWith('?');
         var segments = (presence ? read[..^1] : read).Split('.');
@@ -66,7 +68,7 @@ internal static class HydrationProjection
                     leftOut?.Invoke(read, foreign);
                     return;
                 }
-                target[name] = !presence ? next
+                target[name] = !presence ? next is null || written is null ? next : written(next, member.Type)
                     : next is null ? null
                     : target.TryGetValue(name, out var already) && already is ProjectedMembers ? already
                     : new ProjectedMembers();
