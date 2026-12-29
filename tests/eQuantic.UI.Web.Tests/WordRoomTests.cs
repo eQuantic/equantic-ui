@@ -72,7 +72,7 @@ public partial class WordRoomTests
                 HoldersOfAWord(WebRealizer.Lower(node, PhotonTheme.Instance, TypeScale.None, new StyleSink()).Render()).Any(TheAppsOwn))
             .Select(node => node.NodeKind)).Should().BeEmpty();
 
-        static bool TheAppsOwn(HtmlNode element) => !element.Attributes.GetValueOrDefault("class", "").Contains("eq-", StringComparison.Ordinal);
+        static bool TheAppsOwn(HtmlNode element) => !(element.Attributes.GetValueOrDefault("class") ?? "").Contains("eq-", StringComparison.Ordinal);
     }
 
     /// <summary>What may stand around <paramref name="word"/>.</summary>
