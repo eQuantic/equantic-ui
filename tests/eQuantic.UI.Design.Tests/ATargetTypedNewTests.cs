@@ -99,7 +99,7 @@ public sealed class ATargetTypedNewTests : IDisposable
             public sealed class Probe : StatefulComponent
             {
                 public override VisualNode Build(ComponentContext context) => Column(children: [
-                    new Of<Odd.Meter>(children: [
+                    new Of<Odd.Meter?>(children: [
                         new Odd.Meter(0.4f), // the first
                         new Odd.Meter(0.5f),
                     ]),
