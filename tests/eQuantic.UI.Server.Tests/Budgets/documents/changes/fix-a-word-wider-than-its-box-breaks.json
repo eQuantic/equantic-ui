@@ -1,18 +1,18 @@
 {
-  "deltaBytes": 2176,
+  "deltaBytes": 1955,
   "routes": {
-    "/": 2165,
-    "/charts": 2236,
-    "/code": 2239,
-    "/diff": 2361,
-    "/frames": 2186,
-    "/i18n": 2310,
-    "/layout": 2186,
-    "/markdown": 2259,
-    "/pictures": 2226,
-    "/shares": 2239,
-    "/sheet": 2310,
-    "/sheet-goldens": 2463
+    "/": 1944,
+    "/charts": 2015,
+    "/code": 2018,
+    "/diff": 2140,
+    "/frames": 1965,
+    "/i18n": 2089,
+    "/layout": 1965,
+    "/markdown": 2038,
+    "/pictures": 2005,
+    "/shares": 2018,
+    "/sheet": 2089,
+    "/sheet-goldens": 2242
   },
   "bought": "a word wider than its box breaks inside it, in one rule of the theme\u0027s sheet, a horizontal scroll view\u0027s content stands in a room as wide as it takes, one more element, and five rules of that sheet say how wide a picture that fills is there (#2912, #2938)"
 }
