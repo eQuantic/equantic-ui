@@ -34,6 +34,8 @@ export interface Surface {
   settle(): void;
   /** Lets go of what left the document with no pass to notice it, as an unmount takes a tree away. */
   release?(): void;
+  /** Whether one of its nodes inside `within` is written and still empty, or out of its size, until it is settled. */
+  owes?(within: Element): boolean;
 }
 
 const registered = new Map<SurfaceName, Surface>();
@@ -58,4 +60,13 @@ export function settleSurfaces(): void {
 /** Lets every surface the page loaded go of what left the document. */
 export function releaseSurfaces(): void {
   for (const name of SURFACES) registered.get(name)?.release?.();
+}
+
+/**
+ * Whether what `within` holds is not all there yet: a surface inside it is still to be drawn, so how far `within` scrolls
+ * is not known (#2854). A page that loaded no such surface asks nothing of the document.
+ */
+export function surfacesOwe(within: Element): boolean {
+  for (const surface of registered.values()) if (surface.owes?.(within)) return true;
+  return false;
 }

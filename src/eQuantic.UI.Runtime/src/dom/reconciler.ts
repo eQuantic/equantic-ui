@@ -10,6 +10,7 @@ import { plainBag } from '../utils/dictionary';
 
 /** Whether a bag holds `key` itself, never through its prototype. */
 const hasOwn = (bag: object, key: string): boolean => Object.prototype.hasOwnProperty.call(bag, key);
+import { keepScrolls, noteMoved } from './kept-scroll';
 import { keepSectionValues } from './section-values';
 import { claimedByShortcut } from './shortcuts';
 
@@ -117,9 +118,11 @@ const saysItself = (element: Element): boolean =>
  * (#2500). `insertBefore` takes a node out and puts it back, and the browser drops the focus of what it takes out
  * (measured in Chromium and in happy-dom), so a keyed item the person was in lost its focus when a rebuild reordered
  * its list. `moveBefore` moves the node whole where the browser has it; elsewhere the focus is given back to the
- * element that held it, without scrolling to it.
+ * element that held it, without scrolling to it. How far what is in it was scrolled is given back once the page is
+ * written (`kept-scroll.ts`).
  */
 function moveKept(parent: Node, node: Node, anchor: Node | null): void {
+  noteMoved();
   const movable = parent as Node & { moveBefore?: (node: Node, child: Node | null) => void };
   if (typeof movable.moveBefore === 'function' && node.isConnected && parent.isConnected) {
     try {
@@ -215,6 +218,7 @@ export class Reconciler {
     newNode: HtmlNode | null,
     index: number = 0,
   ): void {
+    keepScrolls();
     const currentElement = parentElement.childNodes[index] as HTMLElement | Text | null;
 
     // Case 1: No old node - create new element
@@ -316,6 +320,7 @@ export class Reconciler {
     written.append(...Array.from(heading.childNodes));
     this.cleanupEventListeners(heading);
     parentElement.replaceChild(written, heading);
+    noteMoved();
     (held === heading ? written : held)?.focus({ preventScroll: true });
     this.reconcileChildren(written, oldNode.children || [], newNode.children || []);
   }
@@ -918,6 +923,8 @@ export class Reconciler {
         node.removeAttribute('data-eq-trap');
         node.querySelectorAll('[data-eq-trap]').forEach((trap) => trap.removeAttribute('data-eq-trap'));
         document.body.appendChild(node);
+        // A dialog scrolled to its foot faded out from its top.
+        noteMoved();
 
         let pending = exits.length;
         const done = () => {
