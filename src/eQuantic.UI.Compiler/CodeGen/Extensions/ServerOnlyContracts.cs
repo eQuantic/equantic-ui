@@ -50,7 +50,8 @@ internal static class ServerOnlyContracts
     /// <summary>A member a call through a contract may reach, which no twin holds.</summary>
     /// <param name="Name">The member, by its type and its name.</param>
     /// <param name="WithItsType">Whether the type that declares it is what stays on the server, and not the member alone.</param>
-    internal readonly record struct Reached(string Name, bool WithItsType);
+    /// <param name="MarkedOn">What is marked, quoted, where it is not the member itself (<see cref="MarksOf"/>).</param>
+    internal readonly record struct Reached(string Name, bool WithItsType, string? MarkedOn = null);
 
     /// <summary>One way a contract is fulfilled on the server only: the member, and every type a receiver may be declared as
     /// and still hold a type that takes it, keyed by the open type's key.</summary>
@@ -98,7 +99,7 @@ internal static class ServerOnlyContracts
             if (Key(contract) is not { } key) return;
             if (!receivers.TryGetValue(type, out var through)) receivers[type] = through = Receivers(type);
             if (!fulfilled.TryGetValue(key, out var fulfilments)) fulfilled[key] = fulfilments = [];
-            fulfilments.Add(new Fulfilment(new Reached(NameOf(member), withItsType), through));
+            fulfilments.Add(new Fulfilment(new Reached(NameOf(member), withItsType, withItsType ? null : MarksOf(member)), through));
         }
 
         // What each overrides, up to the root, for the type that declares it: a receiver of a type below
@@ -127,7 +128,7 @@ internal static class ServerOnlyContracts
                         or MethodKind.Conversion or MethodKind.EventAdd or MethodKind.EventRemove or MethodKind.PropertyGet })
                     || type.FindImplementationForInterfaceMember(member)?.OriginalDefinition is not { } implementation)
                     continue;
-                if (implementation is IMethodSymbol method && methods.Contains(method)) Add(member, type, method);
+                if (implementation is IMethodSymbol method && ServerContract.RunOn(type, method) is { } run && methods.Contains(run)) Add(member, type, run);
                 // A static one is reached through a type parameter alone, which is refused for every interface's (EQ2018).
                 else if (!member.IsStatic && IsKeptWithItsType(implementation.ContainingType) && !IsCalledByTheBrowser(member.ContainingType))
                     Add(member, type, implementation, withItsType: true);
@@ -141,10 +142,10 @@ internal static class ServerOnlyContracts
     /// <summary>
     /// The methods, operators, conversions and event accessors of a compilation's source that no twin holds,
     /// found by the rule the emitters leave them out by: a project's every member is not bound to learn which
-    /// few they are, since the rule binds only a member that writes an attribute, is a partial method or can
-    /// implement an interface's, a public one or one that names the interface. An
+    /// few they are, since the rule binds only a member that writes an attribute, is partial or can be handed a
+    /// mark (<see cref="Parser.ComponentParser.MayBeHandedAMark"/>). An
     /// event's <c>[ServerOnly]</c> accessor fulfils the interface's accessor and overrides the base's as a
-    /// method does (#1512).
+    /// method does (#1512), and a field-like event has two, which C# writes (#3277).
     /// </summary>
     private static IEnumerable<IMethodSymbol> ServerOnlyMethods(Compilation compilation)
     {
@@ -154,8 +155,17 @@ internal static class ServerOnlyContracts
             foreach (var declaration in tree.GetRoot()
                          .DescendantNodes(node => node is CompilationUnitSyntax or BaseNamespaceDeclarationSyntax or TypeDeclarationSyntax
                              or EventDeclarationSyntax or AccessorListSyntax)
-                         .Where(node => node is BaseMethodDeclarationSyntax or AccessorDeclarationSyntax { Parent.Parent: EventDeclarationSyntax }))
+                         .Where(node => node is BaseMethodDeclarationSyntax or EventFieldDeclarationSyntax or AccessorDeclarationSyntax { Parent.Parent: EventDeclarationSyntax }))
             {
+                if (declaration is EventFieldDeclarationSyntax field)
+                {
+                    if (field.AttributeLists.Count == 0 && !Parser.ComponentParser.MayBeHandedAMark(field)) continue;
+                    foreach (var variable in field.Declaration.Variables)
+                        if (model.GetDeclaredSymbol(variable) is IEventSymbol { AddMethod: { } add, RemoveMethod: { } remove })
+                            foreach (var accessor in new[] { add, remove }.Where(ServerContract.Keeps))
+                                yield return accessor;
+                    continue;
+                }
                 if (!Parser.ComponentParser.StaysOnTheServer(declaration, inAComponent: false, model)) continue;
                 if (model.GetDeclaredSymbol(declaration) is IMethodSymbol method) yield return method;
             }
@@ -296,6 +306,22 @@ internal static class ServerOnlyContracts
         var definition = symbol.OriginalDefinition;
         return definition.GetDocumentationCommentId() is { } id ? $"{definition.ContainingAssembly?.Name}:{id}" : null;
     }
+
+    /// <summary>What keeps <paramref name="member"/> on the server, quoted, as a message says where to take the marks off: itself, and
+    /// each member that hands it one, by its event for an accessor's. Null where the only mark is its own, which a message
+    /// that names it says already.</summary>
+    internal static string? MarksOf(ISymbol member)
+    {
+        var handed = MarksHandedTo(member);
+        if (!ServerContract.IsMarked(member)) return handed;
+        var itself = $"'{NameOf((member as IMethodSymbol)?.AssociatedSymbol ?? member)}'";
+        return handed is not null ? $"{itself} and {handed}" : member is IMethodSymbol { AssociatedSymbol: IEventSymbol } ? itself : null;
+    }
+
+    /// <summary>The members that hand <paramref name="member"/> a mark, quoted, or null where none does.</summary>
+    internal static string? MarksHandedTo(ISymbol member) => ServerContract.MarksHandedTo(member) is { Count: > 0 } marks
+        ? string.Join(" and ", marks.Select(marked => $"'{NameOf(marked.AssociatedSymbol ?? marked)}'").Distinct())
+        : null;
 
     /// <summary>A member as a message names it: its type, and the name it has on its contract.</summary>
     internal static string NameOf(ISymbol member)

@@ -802,9 +802,11 @@ public class ComponentCompiler
             // A method declared twice under one name reaches the twin as one, and each emitter below
             // lost one of the two in its own way, in silence. So it is refused before any of them
             // runs (EQ1007).
-            // A server mark on an accessor means nothing either side can honour, so it is refused there too (EQ2019), and so
-            // is a [ServerAction] on a method the server registers no action for (EQ2025). Of a static class written as
-            // functions the last is asked of the one method each module holds, since a module no page reaches says nothing.
+            // A server mark on an accessor means nothing either side can honour, so it is refused there too (EQ2019), as a
+            // [ServerOnly] on what a component draws itself with, on a local function or on a lambda is, and one of a contract that
+            // another project's code answers. So is a [ServerAction] on a method the server registers no action for (EQ2025). Of a
+            // static class written as functions the last two are asked of the one method each module holds, since a module no
+            // page reaches says nothing.
             if (DeclarationOf(component) is { } declaration)
             {
                 var declarationModel = component.SyntaxTree is { } tree ? _semanticModelProvider.GetSemanticModel(tree) : null;
@@ -815,8 +817,12 @@ public class ComponentCompiler
                         isComponent: !component.IsRecordType && !component.IsPlainClass && !component.IsStaticHelper && !component.IsStaticFunction,
                         declarationModel));
                     refused.AddRange(Services.ServerMarksOnAccessors.Check(declaration, component.SourcePath, declarationModel));
+                    refused.AddRange(Services.ServerMarksOnEntryPoints.Check(declaration, component.SourcePath, declarationModel));
+                    refused.AddRange(Services.ServerContractsAnsweredElsewhere.Check(declaration, component.SourcePath, declarationModel));
                 }
-                refused.AddRange(Services.UnregisteredServerActions.Check(declaration, component.SourcePath, declarationModel, component.FunctionSyntax));
+                var methods = Services.CrossingMethods.Of(declaration, declarationModel, component.FunctionSyntax);
+                refused.AddRange(Services.ServerMarksInsideAMethod.Check(methods, component.SourcePath));
+                refused.AddRange(Services.UnregisteredServerActions.Check(declaration, methods, component.SourcePath, declarationModel, component.FunctionSyntax));
                 if (refused.Count > 0)
                 {
                     result.Success = false;

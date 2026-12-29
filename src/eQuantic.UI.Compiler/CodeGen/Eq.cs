@@ -183,6 +183,10 @@ public static class Eq
     public const string LinqMax = "$eq.linq.max";
     /// <summary>LINQ <c>Min</c>, by the ordering of the type it answers: a NaN wins.</summary>
     public const string LinqMin = "$eq.linq.min";
+    /// <summary><c>MaxBy</c>: the element of the greatest key, each key read once (<c>utils/linq.ts</c>).</summary>
+    public const string LinqMaxBy = "$eq.linq.maxBy";
+    /// <summary><c>MinBy</c>: the element of the least key, each key read once (<c>utils/linq.ts</c>).</summary>
+    public const string LinqMinBy = "$eq.linq.minBy";
     /// <summary>LINQ <c>ToDictionary</c> into the runtime's dictionary class, refusing a null key and a
     /// key twice.</summary>
     public const string LinqToDictionary = "$eq.linq.toDictionary";
