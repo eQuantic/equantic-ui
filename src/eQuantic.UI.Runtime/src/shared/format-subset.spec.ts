@@ -15,7 +15,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { INVARIANT_FORMAT, installCulture, type CultureFormat } from '../utils/culture';
-import { dateTime } from '../utils/datetime';
+import { dateTime, type DateTime } from '../utils/datetime';
 import { format, stringFormat } from '../utils/format';
 
 const fixture = readFileSync('src/shared/__fixtures__/format-subset.txt', 'utf8');
@@ -72,13 +72,12 @@ function parseFixture(): {
   return { facts, invariantFormat, cases, invariant };
 }
 
-/** The date arrives as LOCAL parts, exactly as the C# side wrote them — a fixture that crossed a
- * time zone would be pinning the machine, not the culture. */
-function localDate(iso: string): Date {
+/** The date by its own parts, exactly as the C# side wrote them, as the `DateTime` a page holds. */
+function dateOf(iso: string): DateTime {
   const [date, time] = iso.split('T');
   const [y, m, d] = date.split('-').map(Number);
   const [hh, mm, ss] = time.split(':').map(Number);
-  return new Date(y, m - 1, d, hh, mm, ss);
+  return dateTime.of(y, m, d, hh, mm, ss);
 }
 
 describe('D7 formatting subset (cross-pinned with FormatSubsetTests.cs)', () => {
@@ -95,7 +94,7 @@ describe('D7 formatting subset (cross-pinned with FormatSubsetTests.cs)', () => 
     expect(cases.length).toBeGreaterThan(100);
   });
 
-  it('the compat DateTime formats through the same culture path as a native Date', () => {
+  it('a DateTime formats in the culture in force', () => {
     // What `new DateTime(2026, 8, 13, 15, 45, 7)` transpiles to. It used to fall through to
     // String(value) — the invariant default — so the most naturally written date on a page was
     // the one that ignored the culture.
@@ -114,7 +113,7 @@ describe('D7 formatting subset (cross-pinned with FormatSubsetTests.cs)', () => 
 
       const mismatches: string[] = [];
       for (const testCase of cases.filter((c) => c.culture === culture)) {
-        const value = testCase.kind === 'date' ? localDate(testCase.value) : Number(testCase.value);
+        const value = testCase.kind === 'date' ? dateOf(testCase.value) : Number(testCase.value);
         // An EMPTY spec is `{0}` — the no-specifier placeholder — so it must go through the
         // composite formatter, which is where .NET's per-culture default lives.
         // Byte for byte: a no-break space is a different character from a space (#634).

@@ -10,25 +10,29 @@ import { exception } from '../../utils/exceptions';
 import { installDraggableController } from '../../dom/draggable';
 import { dropHandlers, installDropGuard } from '../../dom/file-drop';
 import { installContextController } from '../../dom/context-request';
+import { installDisabledPress } from '../../dom/disabled-press';
 import { installDragDismissController } from '../../dom/drag-dismiss';
-import type { LinearOpacityGradient, RadialExtent, RadialOpacityGradient } from '../vocabulary';
+import type { LinearOpacityGradient, RadialOpacityGradient } from '../vocabulary';
 import { declareInView } from '../in-view';
 import { controlLowered, otherLowered } from '../naming-parts';
 import type { ContextRequest } from '../value-types';
-import { atomicDeclaration, mergeAtomicDeclaration, replaceAtomicDeclaration } from '../style-atomizer';
-import type { AdjustableNode, ContextTargetNode, DragDismissNode, DraggableNode, DropTargetNode, GroupNode, HoverableNode, InFlowNode, InViewNode, LinkNode, LiveRegionNode, LoopMotionNode, NavigableMoveValue, NavigableNode, OpacityMaskNode, PresenceNode, PressableNode, ProgressNode, ShortcutNode, SimulatedNode, VisualNodeValue } from '../nodes';
+import { CONTROL_MARKER, DISABLED_CONTROL_MARKER, atomicDeclaration, mergeAtomicDeclaration, replaceAtomicDeclaration } from '../style-atomizer';
+import type { AdjustableNode, ContextTargetNode, ControlNode, DragDismissNode, DraggableNode, DropTargetNode, GroupNode, HoverableNode, InFlowNode, InViewNode, LinkNode, LiveRegionNode, LoopMotionNode, NavigableMoveValue, NavigableNode, OpacityMaskNode, PresenceNode, PressableNode, ProgressNode, ShortcutNode, SimulatedNode, VisualNodeValue } from '../nodes';
 import type { TextDirectionValue } from '../enums.generated';
 import { readsRightToLeft } from '../../dom/reading-direction';
+import { installPressKeys } from '../../dom/press-keys';
 import { declareShortcut, shortcutMark } from '../../dom/shortcuts';
 import { Motion } from '../design-system.generated';
+import { motionTime } from '../css-values';
 import { writtenDestination } from '../../utils/link-scheme';
 import { positionOf } from '../node-states';
-import { reachedInto } from '../lowered-records';
+import { reachedInto, writeByRule } from '../lowered-records';
 import type { LoweringContext, LoweringStrategy } from './registry';
-import { PRESSABLE_RESET, SIMULATED_FOCUSED, SIMULATED_HOVERED, SIMULATED_PRESSED, atomicAttrs, bezier, chordId, controlAtRoot, element, pct, prependClass, px, sizeValue, towardEnd } from './styles';
-import { liveInEnclosingArms, lowerNode, pathScope, walkState } from './walk';
+import { PRESSABLE_AROUND, PRESSABLE_RESET, SIMULATED_FOCUSED, atomicAttrs, bezier, chordId, controlAtRoot, element, gradientExtentName, gradientFraction, pct, prependClass, px, sizeValue, towardEnd } from './styles';
+import { carryKey, liveInEnclosingArms, lowerNode, pathScope, walkState } from './walk';
 import { containerSettle, semanticsHost } from './semantics';
 import { asksForAll, capsAt, drawsNoBox, fills, fixedSize, takesTheWidthItIsGiven } from './containers';
+import { keepTheKeyboard } from './focusables';
 
 /** Spec §06 mirror: enter motion — NO wrapper; the mount-playing animation class rides the lowered
  * child's own root (identical DOM to the C# SSR realizer, so hydration adopts it untouched). */
@@ -141,7 +145,7 @@ export function lowerDraggable(
     // --eq-inline and mirrors under rtl; the controller negates the finger's travel by the same
     // direction. A vertical rest is physical, as it always was (C# twin: TokenCss.TowardEnd).
     if (rest !== 0) mergeAtomicDeclaration(child, 'translate', horizontal ? towardEnd(offset) : `0 ${offset}`);
-    const glide = `translate ${Motion.baseMs}ms`;
+    const glide = `translate ${motionTime(Motion.baseMs)}`;
     const own = atomicDeclaration(child, 'transition');
     replaceAtomicDeclaration(child, 'transition', own ? `${own}, ${glide}` : glide);
   }
@@ -213,42 +217,14 @@ function opacityGradientCss(gradient: LinearOpacityGradient | RadialOpacityGradi
   const stops =
     resolved.length === 1
       ? `${stop(resolved[0].opacity, '0%')}, ${stop(resolved[0].opacity, '100%')}`
-      : resolved.map((s) => stop(s.opacity, gradientPercent(s.offset))).join(', ');
+      : resolved.map((s) => stop(s.opacity, gradientFraction(s.offset))).join(', ');
   switch (gradient.gradientKind) {
     case 'linear':
       return `linear-gradient(${num(gradient.angle)}deg, ${stops})`;
     case 'radial':
-      return `radial-gradient(${gradientExtent(gradient.extent)} at ${gradientPercent(gradient.center.x)} ${gradientPercent(gradient.center.y)}, ${stops})`;
+      return `radial-gradient(${gradientExtentName(gradient.extent)} at ${gradientFraction(gradient.center.x)} ${gradientFraction(gradient.center.y)}, ${stops})`;
     default:
       return assertNever(gradient, 'gradient kind');
-  }
-}
-
-/**
- * A fraction as a CSS percentage to four decimals, the float product the C# writes (`OpacityGradientCss.Percent`): the
- * double product of two floats is exact, and `num` narrows it to the float, one rounding, as C#'s `fraction * 100` is.
- */
-function gradientPercent(fraction: number): string {
-  return `${num(Math.fround(fraction) * 100)}%`;
-}
-
-/** The ellipse's size, as CSS names it (the C# `OpacityGradientCss.Extent`). */
-function gradientExtent(extent: RadialExtent): string {
-  switch (extent.kind) {
-    case 'fraction':
-      return `${gradientPercent(extent.x)} ${gradientPercent(extent.y)}`;
-    case 'dp':
-      return `${px(extent.x)} ${px(extent.y)}`;
-    case 'closestSide':
-      return 'closest-side';
-    case 'farthestSide':
-      return 'farthest-side';
-    case 'closestCorner':
-      return 'closest-corner';
-    case 'farthestCorner':
-      return 'farthest-corner';
-    default:
-      return assertNever(extent.kind, 'radial extent kind');
   }
 }
 
@@ -319,6 +295,55 @@ function liftThroughBoxlessWrappers(child: HtmlNode): void {
   }
 }
 
+/**
+ * C# twin: `EnterControl`. Enters a control, a pressable or a `Control`, and answers what puts the walk back.
+ * A disabled control shows no state, pictured or real (#508, #2602), up to an enabled control nested in it, and
+ * a control nested in another is masked under a picture of the outer one (#616).
+ */
+function enterControl(disabled: boolean, severalNodes: boolean): () => void {
+  const { simulatedState, inDisabledControl, inControl, inEnabledControl, inControlNode } = walkState;
+  if (disabled || inControl) walkState.simulatedState = 0;
+  walkState.inDisabledControl = disabled;
+  walkState.inControl = true;
+  walkState.inEnabledControl = !disabled;
+  walkState.inControlNode = severalNodes;
+  return () => {
+    Object.assign(walkState, { simulatedState, inDisabledControl, inControl, inEnabledControl, inControlNode });
+  };
+}
+
+/**
+ * C# twin: `LowerControl`. One control of several nodes (#2602): a host that draws no box, carrying the class its
+ * boxes' rules select. A disabled one writes the same host with the class that only stops the control around it.
+ */
+export function lowerControl(
+  node: ControlNode,
+  context: LoweringContext,
+  horizontalAxis: boolean | null,
+  path: string,
+): HtmlNode {
+  const disabled = node.disabled === true;
+  const leave = enterControl(disabled, true);
+  let child: HtmlNode | null;
+  try {
+    child = lowerNode(node.child, context, horizontalAxis, path + '/0');
+  } finally {
+    leave();
+  }
+  const host = element('div', { display: 'contents' }, child ? [child] : []);
+  prependClass(host, disabled ? DISABLED_CONTROL_MARKER : CONTROL_MARKER);
+  return host;
+}
+
+/** Whether an element is a control as wide as what it holds, through what draws no box: a button, or a press that already
+ * hugs one. A button that asks for the whole width is not one: a press that hugged it would leave it no width to ask for.
+ * Each arm of an adaptive node has to be (C# twin: `IsControl`). */
+function isControl(node: HtmlNode): boolean {
+  if (node.tag === 'button') return atomicDeclaration(node, 'width') !== '100%';
+  if ((node.attributes['class'] ?? '').split(' ').includes(PRESSABLE_AROUND)) return true;
+  return drawsNoBox(node) && node.children.length > 0 && node.children.every(isControl);
+}
+
 export function lowerPressable(
   pressable: PressableNode,
   context: LoweringContext,
@@ -327,30 +352,14 @@ export function lowerPressable(
   const disabled = pressable.disabled === true;
   const fill = fills(pressable.child);
   const cap = capsAt(pressable.child);
-  // A disabled control shows no press and no focus, pictured or real (C# twin, #508): its subtree is
-  // lowered with the control's simulated states masked and its boxes writing no focus or press rule.
-  // A hover is the box's own and stays. A control nested in another one under a picture is masked
-  // the same way, as a real press or focus stops at it (C# twin, #616).
-  const outerSimulated = walkState.simulatedState;
-  const outerDisabled = walkState.inDisabledControl;
-  const outerInControl = walkState.inControl;
-  const outerInEnabledControl = walkState.inEnabledControl;
-  if (disabled) {
-    walkState.simulatedState &= ~(SIMULATED_PRESSED | SIMULATED_FOCUSED);
-    walkState.inDisabledControl = true;
-  } else if (walkState.inControl) walkState.simulatedState &= ~(SIMULATED_PRESSED | SIMULATED_FOCUSED | SIMULATED_HOVERED);
-  walkState.inControl = true;
-  walkState.inEnabledControl = !disabled;
+  const leave = enterControl(disabled, false);
   // What THIS control is pictured as: its ring below reads it (C# `pictured`).
   const pictured = walkState.simulatedState;
   let child: HtmlNode | null;
   try {
     child = lowerNode(pressable.child, context, null, path + '/0');
   } finally {
-    walkState.simulatedState = outerSimulated;
-    walkState.inDisabledControl = outerDisabled;
-    walkState.inControl = outerInControl;
-    walkState.inEnabledControl = outerInEnabledControl;
+    leave();
   }
 
   // HTML forbids a button inside a button (and an anchor inside an anchor): the parser closes the
@@ -362,11 +371,10 @@ export function lowerPressable(
   // A pressable whose content IS one control, a Menu around the icon button that opens it, is that control (C# twin,
   // #2319): the control keeps its role and its place in the Tab order and takes the pressable's name and state, and the
   // pressable keeps the press, which the control's own click reaches as it bubbles. A span that is a button holding a
-  // button is two controls nested, which axe calls nested-interactive and a reader meets as two stops for one thing.
+  // button is two controls nested, which axe calls nested-interactive and a reader meets as two stops for one thing. One
+  // that may not take the keyboard lends itself too: the control answers for the keyboard (#2646).
   const lent =
-    wrapping && child && (pressable.role ?? 'button') === 'button' && !disabled && pressable.canRequestFocus !== false
-      ? controlAtRoot(child)
-      : null;
+    wrapping && child && (pressable.role ?? 'button') === 'button' && !disabled ? controlAtRoot(child) : null;
   // A tree item is a div (#1529): ARIA in HTML refuses role="treeitem" on a button, and its keyboard
   // is the tree's (the C# twin decides the same).
   const treeItem = pressable.role === 'treeItem';
@@ -379,20 +387,24 @@ export function lowerPressable(
   // The user agent's button neutralized by the class every pressable carries, whose rule the theme's
   // stylesheet states once (C# ThemeStylesheet, #2283): padding, background, border, font, colour (#614),
   // alignment and pointer-events, the same on every control.
-  prependClass(node, PRESSABLE_RESET);
+  // A press around a control and nothing else hugs it, as a button hugs what it holds (#2763).
+  const around = wrapping && !treeItem && child != null && isControl(child);
+  prependClass(node, around ? `${PRESSABLE_RESET} ${PRESSABLE_AROUND}` : PRESSABLE_RESET);
 
   if (wrapping && !lent) {
     node.attributes['role'] = 'button';
     if (!disabled) node.attributes['tabindex'] = '0';
+    // The browser presses a `<button>` at Enter and Space, and no span.
+    installPressKeys();
   }
   // What a reader hears of the control: on the control the pressable lent itself to, or on the pressable.
   const said = lent ?? node;
   if (pressable.label) said.attributes['aria-label'] = pressable.label;
   // Disclosure stated, not merely painted — the C# realizer emits the same attribute.
-  if (pressable.expanded !== undefined && pressable.expanded !== null)
+  // A radio and an option have no such state in ARIA.
+  const role = lent ? lent.attributes['role'] : pressable.role;
+  if (pressable.expanded !== undefined && pressable.expanded !== null && role !== 'radio' && role !== 'option')
     said.attributes['aria-expanded'] = pressable.expanded ? 'true' : 'false';
-  // §10 initial focus — the marker the trap controller prefers (C# twin emits it identically).
-  if (pressable.initialFocus === true) said.attributes['data-eq-initial-focus'] = '';
   // Selection stated, not merely painted — a fill colour says nothing to a screen reader.
   if (pressable.role === 'radio') {
     // One choice of an exclusive set: the wrapping Adjustable is the one Tab stop, so the item
@@ -459,18 +471,25 @@ export function lowerPressable(
     // list of links), and only the current one carries the attribute — every destination
     // announcing "not current" is worse than silence.
     if (pressable.selected === true) node.attributes['aria-current'] = 'page';
-  } else if (pressable.selected !== undefined && pressable.selected !== null) {
+  } else if (pressable.selected !== undefined && pressable.selected !== null && (said.attributes['role'] ?? 'button') === 'button') {
+    // A button's word and no other role's: a checkbox the pressable lent itself to says what it is in aria-checked (#2803).
     said.attributes['aria-pressed'] = pressable.selected ? 'true' : 'false';
   }
-  if (disabled && !wrapping && !treeItem) node.attributes['disabled'] = '';
-  if (disabled && (wrapping || treeItem)) node.attributes['aria-disabled'] = 'true';
+  // A browser sends no mousedown from a disabled button, to it or to anything around it, and takes the keyboard from
+  // whatever has it all the same. So one that may not take the keyboard says it is disabled, as what is no button
+  // does, and its press is still cancelled (C# twin, #1122). Its click, which a browser would send, is stopped.
+  const saysDisabled = wrapping || treeItem || pressable.canRequestFocus === false;
+  if (disabled) node.attributes[saysDisabled ? 'aria-disabled' : 'disabled'] = saysDisabled ? 'true' : '';
+  if (disabled && saysDisabled && node.tag === 'button') installDisabledPress();
   if (!disabled && pressable.onPressed) node.events['click'] = pressable.onPressed as EventHandler;
   // A pressable that may not take the keyboard (Flutter's canRequestFocus): out of the Tab order, as
   // the C# realizer writes it, and its press cancelled before the browser moves the focus to it, so
-  // the code a person is typing into keeps the keyboard while they point. The click still comes.
+  // the code a person is typing into keeps the keyboard while they point. The click still comes. One that lent itself to
+  // its control has no place in that order to leave, and a press on that control is the control's (#2646). Any other, a
+  // menu's item, keeps every press inside it from moving the keyboard: its panel closes with what took it (#1812).
   if (pressable.canRequestFocus === false) {
-    node.attributes['tabindex'] = '-1';
-    node.events['mousedown'] = ((event: MouseEvent) => event.preventDefault()) as unknown as EventHandler;
+    if (!lent) node.attributes['tabindex'] = '-1';
+    node.events['mousedown'] = (lent ? keepTheKeyboard : (event: MouseEvent) => event.preventDefault()) as unknown as EventHandler;
   }
 
   // Interaction states (spec §01): mechanics live in the generated stylesheet — every enabled
@@ -480,8 +499,11 @@ export function lowerPressable(
   if (!disabled) {
     // eq-focused carries the ring :focus-visible draws (see the generated stylesheet), so a simulated
     // focus cannot drift from a real one. A simulated PRESS needs no marker: its boxes lay their
-    // Pressed diff inline.
-    prependClass(node, 'eq-pressable' + (pictured & SIMULATED_FOCUSED ? ' eq-focused' : ''));
+    // Pressed diff inline. A pressable that lent itself to its control is no stop of the keyboard's, so the
+    // picture rings the control, where a real focus lands (#2493, the C# twin).
+    const focused = (pictured & SIMULATED_FOCUSED) !== 0;
+    prependClass(node, 'eq-pressable' + (focused && !lent ? ' eq-focused' : ''));
+    if (focused && lent) prependClass(lent, 'eq-focused');
     if (child) liftThroughBoxlessWrappers(child);
   }
 
@@ -491,7 +513,7 @@ export function lowerPressable(
 
 /** Whether a lowered subtree already carries an interactive ELEMENT — see {@link lowerPressable}. */
 function wrapsAnInteractive(node: HtmlNode): boolean {
-  if (node.tag === 'button' || node.tag === 'a') return true;
+  if (FOCUSABLE_TAGS.has(node.tag)) return true;
   // A control that is not a button element and says it is one (C# twin): an input shape of a
   // drawing (#674), or a pressable that already yielded.
   if (node.attributes?.['role'] === 'button') return true;
@@ -534,7 +556,7 @@ export function lowerShortcut(
       child.attributes[FOCUS_SCOPE] = scope;
       live = () => focusWithin(scope) && (arms === undefined || arms());
     }
-    declareShortcut({ chord, handler: node.onPressed, live }, mark);
+    declareShortcut({ chord, handler: node.onPressed, live, convention: node.convention }, mark);
   }
   return child;
 }
@@ -793,6 +815,9 @@ export function lowerNavigable(node: NavigableNode, context: LoweringContext, pa
     const isHeader = node.hasHeaderRow === true && index === 0;
     if (lowered) {
       row.children.push(lowered);
+      // The wrapper is the sibling the reconciler matches, so it is the wrapper that carries the row's key: one level
+      // down, the key matched nothing, and a reorder rebuilt every row with the focus and the state in it (#2566).
+      carryKey(rows[index], row);
       if (isHeader) markColumnHeaders(lowered);
     }
     // The cells are IDENTIFIED — an aria-activedescendant pointing at an id nothing carries is a
@@ -803,20 +828,42 @@ export function lowerNavigable(node: NavigableNode, context: LoweringContext, pa
   return host;
 }
 
-/** Ids every cell of the composite's kind (a grid's gridcells, a tree's treeitems) of one row in
- * tree order — the C# twin numbers the same way. */
+/**
+ * Ids every cell of the composite's kind (a grid's gridcells, a tree's treeitems) of one row in
+ * tree order — the C# twin numbers the same way. Answers whether it wrote one at `node` or below.
+ *
+ * A component between the row and its cells was reached into: drawn alone, it would lose the ids and
+ * number no cell it gained. One that IS a cell has its id put back with the rest of its root, and one
+ * inside a cell holds nothing the composite wrote, so each still draws by itself.
+ *
+ * A grid or a tree inside it numbered its own cells, which its own active descendant names: the walk
+ * stops there (a date field's calendar, open in a cell).
+ */
 function numberCells(
   node: HtmlNode,
   role: 'gridcell' | 'treeitem',
   scope: string,
   row: number,
   counter: { next: number },
-): void {
-  if (node.attributes?.role === role) {
+  inCell = false,
+): boolean {
+  const cell = node.attributes?.role === role;
+  if (cell) {
     node.attributes['id'] = navigableCellId(scope, row, counter.next);
     counter.next++;
   }
-  for (const child of node.children ?? []) numberCells(child as HtmlNode, role, scope, row, counter);
+  let below = false;
+  const inside = isComposite(node) ? [] : (node.children ?? []);
+  for (const child of inside)
+    below = numberCells(child as HtmlNode, role, scope, row, counter, inCell || cell) || below;
+  if (below || !(inCell || cell)) reachedInto(node);
+  return below || cell;
+}
+
+/** Whether `node` is the host of a grid or a tree, a `Navigable`'s or a table view's (C# twin: IsComposite). */
+function isComposite(node: HtmlNode): boolean {
+  const role = node.attributes?.role;
+  return role === 'grid' || role === 'tree';
 }
 
 /** Whether an event's target is a text field (or inside one): what it receives is the field's, never the
@@ -842,6 +889,8 @@ function isTextSearch(event: KeyboardEvent): boolean {
  * is structural rather than a guess about what a header looks like.
  */
 function markColumnHeaders(rowContent: HtmlNode): void {
+  // Its children are written into, so the component whose root it is cannot be drawn without the grid.
+  reachedInto(rowContent);
   for (const child of rowContent.children ?? []) {
     const cell = child as HtmlNode;
     if (cell.attributes) cell.attributes['role'] = 'columnheader';
@@ -984,8 +1033,25 @@ export function lowerDropTarget(node: DropTargetNode, context: LoweringContext, 
   return host;
 }
 
-/** The elements that take the keyboard's focus of their own. */
-export const FOCUSABLE_TAGS = new Set(['button', 'a', 'input', 'select', 'textarea']);
+/** The elements that take the keyboard's focus of their own, which are the ones HTML lets no `<button>` hold: a pressable
+ * around one yields its element to it, by `wrapsAnInteractive`. */
+const FOCUSABLE_TAGS = new Set(['button', 'a', 'input', 'select', 'textarea']);
+
+/** An item the keyboard picks up from its focus is a Tab stop, unless what it marks already takes the focus or says its own. */
+export function writeTabStopWhereUnsaid(child: HtmlNode): void {
+  writeByRule(child, (root) => {
+    if (!FOCUSABLE_TAGS.has(root.tag)) root.attributes['tabindex'] ??= '0';
+  });
+}
+
+/** A named list or zone is a labelled group to a reader, unless what it marks already says what it is (a tree's host). */
+export function writeGroupWhereUnsaid(child: HtmlNode, label: string): void {
+  writeByRule(child, (root) => {
+    if (root.attributes['role'] !== undefined) return;
+    root.attributes['role'] = 'group';
+    root.attributes['aria-label'] ??= label;
+  });
+}
 
 /**
  * C# twin: `WebLoweringVisitor.Interaction.cs`, `LowerPressable`.
@@ -1042,6 +1108,13 @@ export const progressStrategy: LoweringStrategy<'progress'> = { lower: (node, co
 export const liveRegionStrategy: LoweringStrategy<'liveRegion'> = {
   lower: (node, context, _horizontalAxis, path) => lowerLiveRegion(node, context, path),
   settle: containerSettle,
+};
+
+/**
+ * C# twin: `WebLoweringVisitor.Interaction.cs`, `LowerGroup`.
+ */
+export const controlStrategy: LoweringStrategy<'control'> = {
+  lower: (node, context, horizontalAxis, path) => lowerControl(node, context, horizontalAxis, path),
 };
 
 /**

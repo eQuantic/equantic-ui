@@ -178,3 +178,221 @@ Neither SDK SHALL bring `eQuantic.UI.Design` into an app, as a package or as a p
 
 - **WHEN** eqc's build loop compiles an app and a library the app references
 - **THEN** no module it writes contains `$eq.origin`
+
+### Requirement: The property panel shows a content written as a string
+
+`inspect` SHALL answer a parameter or a settable member declared as a node as a property of type `string`, with what the
+file writes as its value, when the expression written for it has the type `string` itself and converts to the declared
+type. It SHALL leave the member out when what is written builds a node, when nothing is written for it, and when it holds
+a list of nodes. The rule SHALL be the same for an argument, for a member of an object initializer and for a member of a
+value the construction carries.
+
+#### Scenario: A button's label
+
+- **WHEN** a node written as `Button("Add")` is inspected
+- **THEN** its `child` is answered as an editable property of type `string` whose value is `"Add"`
+- **AND** `setProperty` with `"Create"` answers the edit that makes it `Button("Create")`
+
+#### Scenario: A content built as a node
+
+- **WHEN** a node written as `Button(Text("Add"))`, or with a choice between a string and a node, is inspected
+- **THEN** its `child` is not among the properties
+
+#### Scenario: A content nobody wrote
+
+- **WHEN** a node written as `Button("Add")`, whose `leading` is not written, is inspected
+- **THEN** `leading` is not among the properties
+
+### Requirement: An element of a list goes with the comments that describe it
+
+Every edit of a list, `[ … ]` or an initializer's `{ … }`, SHALL treat as part of an element the comments on the lines
+directly above it, a comment beside it on its line, and the comment that ends its line. A removal SHALL take them with the
+element, a move SHALL carry them, re-indented to where the element lands, and neither SHALL change a comment of another
+element. A comment SHALL stay where it is when a blank line sets it apart from the element, when it is above or at the end
+of a line that several elements share, and when it is on the opening bracket's line. A preprocessor directive SHALL never
+be taken or carried. An insertion SHALL go before the comments of the element it is put before, and after the comment that
+ends the line of the element it is put after. The origin a move answers SHALL name the element alone.
+
+#### Scenario: A removal between two commented elements
+
+- **WHEN** an element with a comment above it and one at the end of its line is removed from a list whose next element has
+  a comment above it
+- **THEN** both of its comments go with it
+- **AND** the next element keeps its own
+
+#### Scenario: A move to another list
+
+- **WHEN** a commented element is moved into the list of another container
+- **THEN** its comments are written with it, at the depth of that list
+- **AND** the origin answered covers the element and none of its comments
+
+#### Scenario: A comment set apart
+
+- **WHEN** an element is removed, and the comment above it is separated from it by a blank line
+- **THEN** the comment stays
+
+### Requirement: An edit of a list keeps the shape the file has
+
+A list written on one line SHALL stay on one line, unless the element put into it has a comment that needs a line of its
+own. A line break an edit writes SHALL be the one the file uses where the list is written.
+
+#### Scenario: A commented element joins a list written on one line
+
+- **WHEN** an element whose line ends with a `//` comment is moved into `[Text("a"), Text("b")]`
+- **THEN** it is written on a line of its own, and the list still compiles
+
+#### Scenario: A file whose lines end with a carriage return and a line feed
+
+- **WHEN** a node is inserted into a list of such a file
+- **THEN** the line it adds ends the same way
+
+### Requirement: A native frame compiles what the project's build generated
+
+The engine SHALL compile a native frame from the project's sources and from the files its generators wrote, the app's own
+factories among them. It SHALL leave out a file that holds an interceptor, so the call the app wrote runs, and SHALL accept the
+unsafe code a generator writes. No warning SHALL stop a frame, the one an `[Experimental]` API gives included: the project's
+build has answered for it.
+
+#### Scenario: A screen that calls a factory of the app's own
+
+- **WHEN** a Photon project has been built and a native frame is asked for of a screen that composes `SettingRow(…)`
+- **THEN** the frame is drawn
+
+#### Scenario: A project .NET writes interceptors for
+
+- **WHEN** the project's generated files hold one with `[InterceptsLocation]`, as .NET's configuration binder writes
+- **THEN** the frame is drawn, and the page's own call is the one that runs
+
+#### Scenario: A project that imports native functions
+
+- **WHEN** the project's generated files hold unsafe code, as `[LibraryImport]` writes
+- **THEN** the frame is drawn
+
+#### Scenario: A Photon app's own Program.cs
+
+- **WHEN** the project's `Program.cs` uses the native track's API, which is marked `[Experimental]` and whose warning the SDK
+  silences in the build
+- **THEN** a native frame of its screens is drawn
+
+### Requirement: A container the palette offers takes children at once
+
+The call the palette offers for a component SHALL write each list of components its factory takes, empty and by its name,
+whether the factory requires it or not. The lists SHALL be read from the factory's signature, for the framework's components
+and the app's own alike. A list of data, and a parameter that is not a list, SHALL be written only when the factory requires
+it. An edit SHALL still refuse to add a list to a call that was written without one, and say so.
+
+#### Scenario: A child goes into a container that was just added
+
+- **WHEN** the palette's entry for `Column` is inserted into a screen, and a child is inserted into it
+- **THEN** both edits are applied, and the file compiles
+
+#### Scenario: A component of the app's own takes a list
+
+- **WHEN** a component of the app takes `IReadOnlyList<VisualNode>? footer`, and the palette is asked for
+- **THEN** its entry writes `footer: []`
+
+#### Scenario: A component requires its list
+
+- **WHEN** a component's factory requires a list of components
+- **THEN** the palette offers it, with the list written empty
+
+#### Scenario: A callback answers a component
+
+- **WHEN** a factory takes an optional `Func<VisualNode>`
+- **THEN** the entry leaves it out
+
+#### Scenario: A person wrote the container without a list
+
+- **WHEN** a child is inserted into `Row(gap: Space.S2)`
+- **THEN** the edit is refused, and the reason says that the container was called without a children list
+
+### Requirement: A frame is heard when its process ends, within the time the host gives it
+
+The engine SHALL hear the process that draws a native frame when it ends, however busy the host's process is: reading what it
+writes and waiting for its end SHALL need no thread of the thread pool. `DesignEngineOptions.FrameDeadline` SHALL be how long
+that process has, from its start to its end, and SHALL be ten seconds unless the host says otherwise. A frame that is not drawn
+by then SHALL be refused with a reason that names the time it had, and its process SHALL be ended. A session given no time, a
+negative one, or more than a wait can hold SHALL NOT be built, so neither SHALL an engine: constructing or resolving one SHALL
+throw, naming the option.
+
+#### Scenario: A host whose threads are all taken
+
+- **WHEN** every thread of the host's pool is busy for longer than a frame has, and a native frame is asked for of a page
+  that is drawn at once
+- **THEN** the frame is answered as soon as its process ends
+
+#### Scenario: A page that never returns
+
+- **WHEN** a host gives a frame a second and a half, and a native frame is asked for of a page whose `Build()` never returns
+- **THEN** the answer is a refusal that says the frame did not finish within 1.5 seconds, and its process is ended
+
+#### Scenario: An engine with no time for a frame
+
+- **WHEN** a host sets `FrameDeadline` to zero, to `Timeout.InfiniteTimeSpan` or past what a wait can hold, and resolves the
+  engine
+- **THEN** the resolve throws, naming `FrameDeadline`
+
+### Requirement: A component is found in each form C# writes one
+
+The engine SHALL find the component a span names whether the file writes it as `new Type(…)`, as `new(…)` with the type said by
+where it goes, or as a call. `inspect` and every edit SHALL answer the second as they answer the first, for the component
+and for a value an argument of it carries. A span that names a component SHALL never answer with the one around it. A
+native frame's map SHALL hold the origin of a component written in any of the three.
+
+A `new(…)` moved to where C# reads another type SHALL take its own type with it, by the shortest name that C# reads there as
+that type, so it is the component it was. An edit that would leave a `new(…)` it did not write as another component SHALL be
+refused, and the reason SHALL name the type to write: one beside it, because of what a list infers its type from or which
+constructor a call then means, and one inside the element that is moved, where a call around it means another method in its
+new place. One that leaves it nothing to be SHALL be refused with the compiler's reason. A `new(…)` that C# read no type for,
+in a list that does not compile, was no component, so the edit that repairs the list SHALL be applied. A `new(…)` whose type has no name a stamp can write, a generic component over an
+anonymous type, SHALL be left out of a native frame's map, and the frame SHALL be drawn.
+
+#### Scenario: A field that says the type
+
+- **WHEN** a component holds `private readonly CodeEditor _editor = new("var total = 1;", "csharp") { Height = 120 };` and that
+  node is inspected
+- **THEN** the answer is a `CodeEditor`, with `Height` among its properties and `120` as its value
+- **AND** `setProperty` with `Height` and `160` answers the edit that writes it in the same braces
+
+#### Scenario: An argument whose parameter says the type
+
+- **WHEN** `Held(new(0.7f))` hands a `Meter` to a method, and the argument is inspected
+- **THEN** the answer is the `Meter`, and not what `Held` returns
+
+#### Scenario: A value an argument carries
+
+- **WHEN** a `Box` is written `new(style: new() { Padding = EdgeInsets.All(Space.S2) })`
+- **THEN** the members of `style` are answered as properties, and `setProperty` with `style.Background` adds it to those braces
+
+#### Scenario: A move into a list of another type
+
+- **WHEN** `new(0.4f)`, a `Meter` in a list of `Meter`, is moved into a `Row`'s children
+- **THEN** the row holds `new Meter(0.4f)`
+- **AND** the same move into a list of `Gauge`, which has a constructor of the same shape, is refused, as `new Meter(0.4f)` is
+
+#### Scenario: A name that is another component's there
+
+- **WHEN** a `new(0.4f)` of the global `Odd.Meter` is moved into a `Row` of a file in `namespace App`, which has an `App.Odd.Meter`
+  of its own
+- **THEN** the row holds `new global::Odd.Meter(0.4f)`
+
+#### Scenario: An edit beside one
+
+- **WHEN** a list with no type of its own holds `[new Meter(0.8f), new(0.9f)]`, and a `Base` that `Meter` derives from is put in it
+- **THEN** the edit is refused, since the `new(0.9f)` would build a `Base`, and the reason says to write `new Meter(…)` first
+
+#### Scenario: One inside what is moved
+
+- **WHEN** `Line(new(0.2f))`, whose `Line` takes a `Meter`, is moved into another component of the file, which has a `Line` of
+  its own that takes a `Gauge`
+- **THEN** the move is refused, and the reason says to write `new Meter(…)` first
+
+#### Scenario: A list that does not compile
+
+- **WHEN** a `Gauge` is taken out of `[new Meter(0.8f), new(0.9f), new Gauge(2f)]`, a list no one type is read for
+- **THEN** the edit is applied, and `new(0.9f)` is a `Meter`
+
+#### Scenario: A native frame
+
+- **WHEN** a native frame is asked for of a page that holds components written `new(…)`
+- **THEN** the frame is drawn, and each of them is on its map with the span of its own construction

@@ -4,12 +4,12 @@
  * (DesignSystemTsGeneratorTests pins this file byte-for-byte against the generator).
  */
 
-import { ColorToken, SpaceScale, ThemeValues, TypeStyle, VariantColors, codeTokenColor } from './value-types';
-import type { AppTheme, ShadowSpec } from './value-types';
+import { ColorToken, ShadowSpec, SpaceScale, ThemeValues, TypeScaling, TypeStyle, VariantColors, codeTokenColor } from './value-types';
+import type { AppTheme } from './value-types';
 import type { ColorValue, CurveValue } from './nodes';
 import { DataPalette, DivergingScale, StatusScale } from './data-palette';
 import { MotionSpec } from './primitive-values';
-import { badgeTheme, buttonTheme, calendarTheme, cardTheme, chipTheme, controlsTheme, iconButtonTheme, inputTheme, listTheme, markdownTheme, menuTheme, modalTheme, navigationTheme, noticeTheme, progressTheme, segmentedTheme, selectionControlsTheme, tableTheme } from './theme-slots';
+import { ButtonTheme, badgeTheme, buttonTheme, calendarTheme, cardTheme, chipTheme, controlsTheme, iconButtonTheme, inputTheme, listTheme, markdownTheme, menuTheme, modalTheme, navigationTheme, noticeTheme, progressTheme, segmentedTheme, selectionControlsTheme, tableTheme } from './theme-slots';
 
 const c = (r: number, g: number, b: number, a: number): ColorValue => ({ r, g, b, a });
 const t = (light: ColorValue, dark: ColorValue): ColorToken => new ColorToken(light, dark);
@@ -49,6 +49,7 @@ export const Touch = {
   minPointerTarget: 24,
   pressCancelSlop: 12,
   wheelLine: 16,
+  panZoomQuietMs: 150,
 } as const;
 
 export const Curve = {
@@ -67,6 +68,7 @@ export const Motion = {
   state: new MotionSpec(200, Curve.standard),
   enter: new MotionSpec(300, Curve.decelerate),
   exit: new MotionSpec(200, Curve.accelerate),
+  exitFor: (enterMs: number): number => (Math.imul(enterMs, 2) / 3) | 0,
 } as const;
 
 /** The control ladder — every control of a given size measures the same (spec A12). */
@@ -271,25 +273,25 @@ const variantColors: Record<string, VariantColors> = {
 };
 
 const typeScale: Record<string, TypeStyle> = {
-  display: new TypeStyle(34, 40, 'extraBold', -0.4, 1.15),
-  heading: new TypeStyle(28, 34, 'bold', -0.3, 1.15),
-  title: new TypeStyle(20, 26, 'semiBold', -0.2, 1.25),
-  bodyL: new TypeStyle(17, 24, 'regular', 0, 1.3),
-  bodyM: new TypeStyle(15, 20, 'regular', 0, 1.3),
-  label: new TypeStyle(13, 16, 'semiBold', 0.1, 1.3),
-  caption: new TypeStyle(12, 16, 'medium', 0.2, 1.3),
-  titleSmall: new TypeStyle(15, 20, 'bold', -0.1, 1.3),
-  labelSmall: new TypeStyle(11, 15, 'medium', 0.1, 1.3),
-  overline: new TypeStyle(10, 14, 'extraBold', 1, 1.2),
+  display: new TypeStyle(34, 40, 'extraBold', -0.4, TypeScaling.linear(0.3, 1.15)),
+  heading: new TypeStyle(28, 34, 'bold', -0.3, TypeScaling.linear(0.5, 1.4)),
+  title: new TypeStyle(20, 26, 'semiBold', -0.2, TypeScaling.linear(0.8, 1.6)),
+  bodyL: new TypeStyle(17, 24, 'regular', 0, TypeScaling.linear(1, 2)),
+  bodyM: new TypeStyle(15, 20, 'regular', 0, TypeScaling.linear(1, 2)),
+  label: new TypeStyle(13, 16, 'semiBold', 0.1, TypeScaling.linear(1, 2)),
+  caption: new TypeStyle(12, 16, 'medium', 0.2, TypeScaling.linear(1, 2)),
+  titleSmall: new TypeStyle(15, 20, 'bold', -0.1, TypeScaling.linear(0.8, 1.6)),
+  labelSmall: new TypeStyle(11, 15, 'medium', 0.1, TypeScaling.linear(1, 2)),
+  overline: new TypeStyle(10, 14, 'extraBold', 1, TypeScaling.linear(0.6, 1.4)),
 };
 
 const elevations: ShadowSpec[] = [
-  { offsetY: 0, blur: 0, spread: 0, color: t(c(0, 0, 0, 0), c(0, 0, 0, 0)) },
-  { offsetY: 1, blur: 3, spread: 0, color: t(c(15, 23, 32, 26), c(0, 0, 0, 115)) },
-  { offsetY: 2, blur: 8, spread: 0, color: t(c(15, 23, 32, 31), c(0, 0, 0, 122)) },
-  { offsetY: 6, blur: 16, spread: -2, color: t(c(15, 23, 32, 41), c(0, 0, 0, 133)) },
-  { offsetY: 12, blur: 28, spread: -4, color: t(c(15, 23, 32, 51), c(0, 0, 0, 143)) },
-  { offsetY: 20, blur: 44, spread: -6, color: t(c(15, 23, 32, 66), c(0, 0, 0, 158)) },
+  new ShadowSpec(0, 0, 0, t(c(0, 0, 0, 0), c(0, 0, 0, 0))),
+  new ShadowSpec(1, 3, 0, t(c(15, 23, 32, 26), c(0, 0, 0, 115))),
+  new ShadowSpec(2, 8, 0, t(c(15, 23, 32, 31), c(0, 0, 0, 122))),
+  new ShadowSpec(6, 16, -2, t(c(15, 23, 32, 41), c(0, 0, 0, 133))),
+  new ShadowSpec(12, 28, -4, t(c(15, 23, 32, 51), c(0, 0, 0, 143))),
+  new ShadowSpec(20, 44, -6, t(c(15, 23, 32, 66), c(0, 0, 0, 158))),
 ];
 
 const shapeScale: Record<string, number> = {
@@ -335,6 +337,9 @@ const defaultData = new DataPalette(
 );
 DataPalette.default = defaultData;
 
+/** C# `ButtonTheme.Default`: what a theme that states no recipe is drawn by. Defined before the theme, whose slot is it. */
+ButtonTheme.defineDefault(buttonTheme({"minWidth":64,"container":{"all":{"foreground":{"role":"onBase"},"role":"label","type":[13,16,"semiBold",0.1,[1,1.3]]},"primary":{"background":{"role":"base"},"hover":{"background":{"role":"hover"}},"pressed":{"background":{"role":"pressed"}}},"secondary":{"background":{"role":"base"},"hover":{"background":{"role":"hover"}},"pressed":{"background":{"role":"pressed"}}},"destructive":{"background":{"role":"base"},"hover":{"background":{"role":"hover"}},"pressed":{"background":{"role":"pressed"}}},"outline":{"borderColor":{"role":"borderStrong"},"borderWidth":1,"hover":{"background":{"role":"surfaceSubtle"}},"pressed":{"background":{"role":"surfaceSubtle"}}},"ghost":{"hover":{"background":{"role":"surfaceSubtle"}},"pressed":{"background":{"role":"surfaceSubtle"}}},"link":{"padding":[6,0,6,0]},"success":{"background":{"role":"base"},"hover":{"background":{"role":"hover"}},"pressed":{"background":{"role":"pressed"}}},"warning":{"background":{"role":"base"},"hover":{"background":{"role":"hover"}},"pressed":{"background":{"role":"pressed"}}},"info":{"background":{"role":"base"},"hover":{"background":{"role":"hover"}},"pressed":{"background":{"role":"pressed"}}},"tertiary":{"background":{"role":"base"},"hover":{"background":{"role":"hover"}},"pressed":{"background":{"role":"pressed"}}}}}));
+
 export const photonTheme: AppTheme = {
   background: t(c(245, 246, 248, 255), c(12, 15, 19, 255)),
   surface: t(c(255, 255, 255, 255), c(20, 24, 30, 255)),
@@ -358,7 +363,7 @@ export const photonTheme: AppTheme = {
   disabledOpacity: 0.38,
   spacing: SpaceScale.default,
   controls: controlsTheme({"height":{"comfortable":{"small":32,"medium":40,"large":48,"xLarge":56},"compact":{"small":26,"medium":32,"large":40,"xLarge":48}},"paddingX":{"comfortable":{"small":12,"medium":16,"large":20,"xLarge":24},"compact":{"small":8,"medium":12,"large":16,"xLarge":20}},"labelSize":{"comfortable":{"small":13,"medium":15,"large":16,"xLarge":17},"compact":{"small":11.5,"medium":13,"large":14.5,"xLarge":15.5}},"gap":{"small":6,"medium":8,"large":8,"xLarge":10},"icon":{"small":16,"medium":20,"large":20,"xLarge":24},"radius":{"small":10,"medium":10,"large":10,"xLarge":14}}),
-  button: buttonTheme({"minWidth":64,"labelWeight":"semiBold","labelTracking":0.1,"outlineWidth":1,"linkPaddingX":6}),
+  button: ButtonTheme.default,
   modal: modalTheme({"dialogMaxWidth":480,"dialogShape":"extraLarge","dialogElevation":5,"dialogPadding":[20,20,20,20],"dialogGap":20,"dialogTextGap":8,"dialogActionGap":8,"dialogGutter":24,"bottomSheetShape":"extraLarge","bottomSheetElevation":4,"bottomSheetPadding":[20,12,20,24],"bottomSheetGap":12,"handleWidth":32,"handleHeight":4,"drawerElevation":3,"drawerPadding":[16,16,16,16]}),
   menu: menuTheme({"panelShape":"medium","panelBorderWidth":1,"panelElevation":2,"popoverPadding":[12,12,12,12],"menuMinWidth":180,"menuPadding":[0,4,0,4],"itemPadding":[12,0,12,0],"itemGap":8,"tooltipShape":"small","tooltipPadding":[8,4,8,4]}),
   notice: noticeTheme({"toastShape":"full","toastElevation":3,"toastPadding":[16,12,16,12],"toastMaxWidth":480,"toastDot":8,"toastGap":12,"toastMargin":[16,24,16,24],"bannerShape":"large","bannerPadding":[14,12,14,12],"bannerIconGap":10,"bannerGap":4,"bannerTextSize":13,"bannerLineHeight":18,"bannerTitleWeight":"semiBold","bannerBodyWeight":"regular","consentShape":"large","consentElevation":2,"consentBorderWidth":1,"consentPadding":[16,16,16,16]}),
@@ -388,9 +393,17 @@ export const photonTheme: AppTheme = {
     return shapeScale[scale] ?? shapeScale.medium;
   },
   code(kind: string): ColorToken {
+    if (kind === 'function') return t(c(107, 63, 160, 255), c(196, 167, 245, 255)).withMore(c(85, 40, 138, 255), c(217, 196, 251, 255));
+    if (kind === 'parameter') return t(c(148, 48, 107, 255), c(240, 166, 203, 255)).withMore(c(122, 31, 84, 255), c(247, 195, 221, 255));
     return codeTokenColor(this, kind);
   },
 };
 
-/** The transpiled shape of `PhotonTheme.Instance` references. */
-export const PhotonTheme = { instance: photonTheme };
+export interface PhotonTheme extends AppTheme {}
+/** The default theme by its name in C#: `PhotonTheme.Instance`, and `new PhotonTheme()` for another of it. */
+export class PhotonTheme {
+  static readonly instance: AppTheme = Object.setPrototypeOf(photonTheme, PhotonTheme.prototype);
+  constructor() {
+    Object.assign(this, photonTheme);
+  }
+}

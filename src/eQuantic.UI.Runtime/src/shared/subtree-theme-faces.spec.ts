@@ -9,9 +9,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { StatefulComponent } from '../core/component';
 import { componentLowerings } from './lowered-records';
-import { atomicClass, declarationFor } from './style-atomizer';
+import { atomicClass, declarationFor, hashState } from './style-atomizer';
 import { photonTheme } from './design-system.generated';
-import { FontFamily, type AppTheme } from './value-types';
+import { FontFamily, TypeScale, type AppTheme } from './value-types';
 import { Column, Directionality, LoopMotion, Pressable, Text, Theme } from './vocabulary';
 import type { VisualNodeValue } from './nodes';
 
@@ -26,14 +26,14 @@ const VICTOR_MONO = '"Victor Mono", ui-monospace, \'SFMono-Regular\', Menlo, Con
 const MONO_FALLBACK = "ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace";
 
 /** The atomic class one face variable's declaration is drawn by, as both producers hash it. */
-const variable = (name: string, value: string) => atomicClass(declarationFor(name, value));
+const variable = (name: string, value: string) => atomicClass(hashState(declarationFor(name, value)), 0);
 
 /** Photon's theme with faces of its own: the section every case places. */
 function faced(text: string, mono = 'Victor Mono'): AppTheme {
   return {
     ...photonTheme,
-    textFamily: new FontFamily(text),
-    monoFamily: new FontFamily(mono),
+    textFamily: new FontFamily(text, []),
+    monoFamily: new FontFamily(mono, []),
   } as AppTheme;
 }
 
@@ -63,11 +63,7 @@ class Glider extends StatefulComponent {
   build(): VisualNodeValue {
     const press = new Pressable(
       new Text(`glide: ${this.count}`, 'label'),
-      () => this.setState(() => this.count++),
-      {
-        label: 'bump',
-      },
-    );
+      () => this.setState(() => this.count++), 'bump');
     return new LoopMotion(press, 'slideX', this.count / 10, 1, 1000) as unknown as VisualNodeValue;
   }
 }
@@ -79,11 +75,7 @@ class Rebrands extends StatefulComponent {
   build(): VisualNodeValue {
     const press = new Pressable(
       new Text('rebrand', 'label'),
-      () => this.setState(() => (this.pressed = true)),
-      {
-        label: 'bump',
-      },
-    );
+      () => this.setState(() => (this.pressed = true)), 'bump');
     return (this.pressed
       ? new Theme(faced('Newsreader'), press)
       : press) as unknown as VisualNodeValue;
@@ -97,11 +89,7 @@ class Unfences extends StatefulComponent {
   build(): VisualNodeValue {
     const press = new Pressable(
       new Text('unfence', 'label'),
-      () => this.setState(() => (this.pressed = true)),
-      {
-        label: 'bump',
-      },
-    );
+      () => this.setState(() => (this.pressed = true)), 'bump');
     return (this.pressed
       ? press
       : new Directionality('leftToRight', press)) as unknown as VisualNodeValue;
@@ -226,12 +214,11 @@ describe('a section keeps its faces through the renders the page makes', () => {
 
 /**
  * The design's open question on `Directionality` (#2300): its lowering decides `dir` from its child's
- * attributes and never says it read them, so a component under it whose own inner `Directionality` goes
- * is patched alone, and the outer direction is never written. Recorded as failing: Bug #2309 is the fix, and
- * the day it lands this case fails, and comes out as a plain `it`.
+ * attributes, so a component under it whose own inner `Directionality` goes is patched alone with the outer
+ * direction written on it (#2309). Every other thing an ancestor writes so is `ancestor-rules.spec.ts`.
  */
 describe('a direction keeps itself through the renders the page makes', () => {
-  it.fails(
+  it(
     'writes the outer direction on a child whose own direction went, as a whole lowering does (#2309)',
     async () => {
       const page = new Page(
@@ -282,14 +269,13 @@ describe('a family a section ships', () => {
     const vocabulary = await import('./vocabulary');
     const values = await import('./value-types');
     const { photonTheme: theme } = await import('./design-system.generated');
-    const shipped = new values.FontFamily(
-      'Fraunces',
+    const shipped = new values.FontFamily('Fraunces', [
       new values.FontFile('Acme.App', 'eQuantic.UI.Fonts/Fraunces.ttf', 400, 400),
-    );
+    ]);
     const section = {
       ...theme,
       textFamily: shipped,
-      monoFamily: new values.FontFamily('Victor Mono'),
+      monoFamily: new values.FontFamily('Victor Mono', []),
     } as AppTheme;
 
     lowerVisualNode(
@@ -339,8 +325,8 @@ describe('a section measures in its faces', () => {
     const { photonTheme: theme } = await import('./design-system.generated');
     const section = {
       ...theme,
-      textFamily: new values.FontFamily('Fraunces'),
-      monoFamily: new values.FontFamily('Victor Mono'),
+      textFamily: new values.FontFamily('Fraunces', []),
+      monoFamily: new values.FontFamily('Victor Mono', []),
     } as AppTheme;
 
     lowerVisualNode(new vocabulary.Theme(section, new CodeBlock('let x = 1;', 'csharp')) as never, {
@@ -362,7 +348,7 @@ describe('a section measures in its faces', () => {
     const { measurePhotonText, setPhotonTheme } = await import('./photon-context');
     const values = await import('./value-types');
     const { photonTheme: theme } = await import('./design-system.generated');
-    setPhotonTheme({ ...theme, monoFamily: new values.FontFamily('Probe Mono') } as AppTheme);
+    setPhotonTheme({ ...theme, monoFamily: new values.FontFamily('Probe Mono', []) } as AppTheme);
     // What the page's theme stylesheet declares for its code face on `:root`.
     document.documentElement.style.setProperty('--eq-font-mono', `"Probe Mono", ${MONO_FALLBACK}`);
     const plain = { ...theme, textFamily: undefined, monoFamily: undefined } as AppTheme;
@@ -370,7 +356,7 @@ describe('a section measures in its faces', () => {
     measurePhotonText(
       'let x = 1;',
       { size: 13, lineHeight: 20, weight: 'regular', tracking: 0, mono: true },
-      1,
+      TypeScale.none,
       plain,
     );
 
@@ -409,7 +395,7 @@ describe('a section measures in its faces', () => {
         : new List([new ListItem(code)], true, new slots.ListTheme({ itemHeight: 61 }));
     const drawn = new VisualNodeComponent(
       node as never,
-      theme(base, (name) => new values.FontFamily(name)),
+      theme(base, (name) => new values.FontFamily(name, [])),
     ).render();
     return { drawn, fonts, markup: JSON.stringify(drawn) };
   }
@@ -461,11 +447,11 @@ describe('a section measures in its faces', () => {
     const values = await import('./value-types');
     const { CodeBlock } = await import('./components/CodeBlock');
     const { photonTheme: theme } = await import('./design-system.generated');
-    const section = { ...theme, monoFamily: new values.FontFamily('Victor Mono') } as AppTheme;
+    const section = { ...theme, monoFamily: new values.FontFamily('Victor Mono', []) } as AppTheme;
     const asked: unknown[][] = [];
     const owner = {
       theme,
-      typeScale: 1,
+      typeScale: TypeScale.none,
       density: 'comfortable',
       measureText: (...args: unknown[]) => {
         asked.push(args);

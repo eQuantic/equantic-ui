@@ -36,12 +36,10 @@ public class GridSemanticsTests
     }
 
     private static VisualNode Cell(string day, bool selected) =>
-        new Pressable(new Text(day), () => { })
-        {
-            Role = PressableRole.GridCell,
-            Selected = selected,
-            Label = $"July {day}",
-        };
+        new Pressable(new Text(day), () => { },
+            role: PressableRole.GridCell,
+            selected: selected,
+            label: $"July {day}");
 
     private static Navigable Month(Action<NavigableMove>? onMove = null, string label = "July 2026") =>
         new(
@@ -49,12 +47,8 @@ public class GridSemanticsTests
             [
                 Row(new Text("S"), new Text("M"), new Text("T")),
                 Row(Cell("1", false), Cell("2", true), Cell("3", false)),
-            ])
-        {
-            Label = label,
-            HasHeaderRow = true,
-            ActiveCell = (1, 1),
-        };
+            ],
+            label, hasHeaderRow: true, activeCell: (1, 1));
 
     [Fact]
     public void TheHostIsTheOneTabStop_AndCarriesTheGridIdentity()
@@ -71,6 +65,22 @@ public class GridSemanticsTests
         // focus at all, and the attribute alone cannot tell you the difference.
         Walk(host).Where(node => node.Attributes.GetValueOrDefault("id") == active)
             .Should().ContainSingle().Which.Attributes["role"].Should().Be("gridcell");
+    }
+
+    /// <summary>A date field in a cell of an app's own grid: the calendar's days are the calendar's (#2706).</summary>
+    [Fact]
+    public void AGridOpenInACell_KeepsItsOwnIds_AndTheCellsAroundItKeepTheirCount()
+    {
+        var holding = new Pressable(Month(), () => { }, "Due", role: PressableRole.GridCell);
+        var page = Render(new Navigable(_ => { }, [Row(Cell("first", false), holding, Cell("last", false))], "Tasks", activeCell: (0, 2)));
+
+        var grids = Walk(page).Where(node => node.Attributes.GetValueOrDefault("role") == "grid").ToList();
+        grids.Select(grid => Walk(grid)
+                .Where(node => node.Attributes.GetValueOrDefault("id") == grid.Attributes["aria-activedescendant"])
+                .Select(node => node.Attributes["aria-label"]).Should().ContainSingle().Subject)
+            .Should().Equal("July last", "July 2");
+        Walk(page).Select(node => node.Attributes.GetValueOrDefault("id")).Where(id => id is not null)
+            .Should().HaveCount(6).And.OnlyHaveUniqueItems();
     }
 
     [Fact]

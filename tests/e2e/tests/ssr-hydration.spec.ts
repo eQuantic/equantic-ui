@@ -1,4 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
+import { settled } from '../support/pages';
+import { parsable } from '../support/markup';
 
 /**
  * Write-once smoke suite against samples/DefaultUIDashboard — the THREE product guarantees
@@ -47,7 +49,7 @@ async function heldFingerprint(page: Page, html: string): Promise<string[]> {
       if (classes) out.push(classes.split(/\s+/).filter(Boolean).sort().join(' '));
     }
     return out;
-  }, html);
+  }, parsable(html));
 }
 
 /**
@@ -60,7 +62,7 @@ async function heldFingerprint(page: Page, html: string): Promise<string[]> {
  */
 async function settleDensity(page: Page): Promise<void> {
   await page.goto('/');
-  await page.waitForLoadState('networkidle');
+  await settled(page);
   await expect
     .poll(async () => (await page.context().cookies()).some((cookie) => cookie.name === 'eq-density'))
     .toBe(true);
@@ -86,7 +88,7 @@ test.describe('Write-once SSR + hydration', () => {
 
     await page.goto('/');
     await page.waitForSelector('#app[data-ssr="true"]');
-    await page.waitForLoadState('networkidle');
+    await settled(page);
 
     const csrClasses = await page.evaluate(() => {
       const out: string[] = [];
@@ -119,7 +121,7 @@ test.describe('Write-once SSR + hydration', () => {
     // component changed underneath it, and an explicit `role="radio"` overrides the implicit button
     // role — so the locator matched nothing and the suite had been failing here ever since.
     await page.goto('/');
-    await page.waitForLoadState('networkidle');
+    await settled(page);
 
     const sevenDays = page.getByRole('radio', { name: '7d', exact: true }).first();
     const ninetyDays = page.getByRole('radio', { name: '90d', exact: true }).first();
@@ -150,7 +152,7 @@ test.describe('Write-once SSR + hydration', () => {
     expect(ssrHtml).toContain('Count: 0');
 
     await page.goto('/declarative');
-    await page.waitForLoadState('networkidle');
+    await settled(page);
 
     const csrClasses = await page.evaluate(() => {
       const out: string[] = [];
@@ -190,7 +192,7 @@ test.describe('Write-once SSR + hydration', () => {
     expect(new Set(ssrIds).size).toBe(ssrIds.length);
 
     await page.goto('/sheet');
-    await page.waitForLoadState('networkidle');
+    await settled(page);
     await expect(page.getByRole('grid', { name: 'Spreadsheet' })).toBeVisible();
     const ids = await page.evaluate(() =>
       [...document.querySelectorAll('[id^="eq-tcell-"]')].map((element) => element.id),
@@ -207,7 +209,7 @@ test.describe('Write-once SSR + hydration', () => {
     // to a route with no page is a legitimate SERVER round-trip (the 404 needs a real status), so
     // pointing this test at one would assert the opposite of what it is named for.
     await page.goto('/');
-    await page.waitForLoadState('networkidle');
+    await settled(page);
 
     // A full document reload would wipe this marker; SPA navigation keeps it.
     await page.evaluate(() => {
@@ -237,7 +239,7 @@ test.describe('Write-once SSR + hydration', () => {
     expect(response.status()).toBe(404);
 
     await page.goto('/no-such-screen');
-    await page.waitForLoadState('networkidle');
+    await settled(page);
     await expect(page.getByText('This console has no such screen.').first()).toBeVisible();
   });
 });

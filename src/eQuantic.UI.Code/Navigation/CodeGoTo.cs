@@ -80,6 +80,15 @@ public sealed class CodeGoTo
         editor.SelectionChanged += _ => Moved();
     }
 
+    /// <summary>
+    /// Whether the host draws the field, and says when nothing was found (<see cref="NotFound"/>). The ready-made
+    /// <c>CodeEditor</c> does both, and an app that draws them itself over a controller says so too. Off, as in a diff's
+    /// sides and in a cell being edited, no key opens a field nobody would see, and the chord goes on to the app or the
+    /// browser. Several places answered then are not listed: the first the caret does not stand in is gone to, and F4
+    /// walks the others.
+    /// </summary>
+    public bool HasField { get; set; }
+
     /// <summary>Whether the field shows.</summary>
     public bool IsOpen => _open;
 
@@ -121,7 +130,9 @@ public sealed class CodeGoTo
     /// -1 with none.</summary>
     public int PlaceIndex => _placeAt;
 
-    /// <summary>That nothing was found where the person last asked, for the editor to say at the caret, or null.</summary>
+    /// <summary>That nothing was found where the person last asked, for the editor to say at the caret, or null. Always
+    /// null where the host draws no field (<see cref="HasField"/>), since Escape would be spent on what nobody
+    /// reads.</summary>
     public CodeGoToNotFound? NotFound => _notFound;
 
     /// <summary>The index of the selected entry in <see cref="Entries"/>, or -1 with none.</summary>
@@ -137,6 +148,10 @@ public sealed class CodeGoTo
     /// <summary>How many entries a page holds, which PageUp and PageDown move by: the rows the list shows,
     /// which the editor that draws it sets.</summary>
     public int PageSize { get; set; } = 10;
+
+    /// <summary>The focus of the field that shows the session, which the view that draws it hangs on the field (#1900):
+    /// opening it asks for the keyboard.</summary>
+    public FocusNode FocusNode { get; } = new();
 
     /// <summary>Raised whenever what the field shows changes: it opened or closed, the text was read again,
     /// an answer came, another entry was selected.</summary>
@@ -157,18 +172,16 @@ public sealed class CodeGoTo
         Read(mode switch { CodeGoToMode.Line => ":", CodeGoToMode.Symbol => "@", _ => "" }, opening: true);
     }
 
-    /// <summary>Shows the field, unless it shows already, keeping the view it opens over to give back.</summary>
+    /// <summary>Shows the field, unless it shows already, keeping the view it opens over to give back, and asks for the
+    /// keyboard for it: from the code, where somebody is typing, so no <c>autofocus</c> would take it.</summary>
     private void Begin()
     {
+        FocusNode.RequestFocus();
         if (_open) return;
         _open = true;
         _view = _editor.View;
-        _editor.Completion.Dismiss();
-        _editor.Hover.Dismiss();
-        _editor.SignatureHelp.Dismiss();
+        _editor.LeaveCode();
         Unsay();
-        // A composition in flight goes with the keyboard: its text is not the code's yet.
-        if (_editor.Composition is not null) _editor.SetComposition("");
     }
 
     /// <summary>Whether <paramref name="mode"/> lists places, which the text filters and does not choose.</summary>
@@ -219,7 +232,7 @@ public sealed class CodeGoTo
             End();
             _placeAt = index;
             GoToPlace(_places[index], view);
-            _editor.RequestFocus();
+            _editor.FocusNode.RequestFocus();
             Changed?.Invoke();
             return true;
         }
@@ -230,7 +243,7 @@ public sealed class CodeGoTo
         End();
         _editor.JumpList.Jump(() => _editor.Selection = new CodeRange(to));
         _editor.RevealInCenter(to);
-        _editor.RequestFocus();
+        _editor.FocusNode.RequestFocus();
         Changed?.Invoke();
         return true;
     }
@@ -242,7 +255,7 @@ public sealed class CodeGoTo
         if (!_open) return false;
         End();
         _editor.ScrollTo(_view);
-        _editor.RequestFocus();
+        _editor.FocusNode.RequestFocus();
         Changed?.Invoke();
         return true;
     }
@@ -419,7 +432,8 @@ public sealed class CodeGoTo
         if (ParseInt(parts[0].Trim()) is not { } typed) return;
         var count = _editor.Document.LineCount;
         var line = (int)Math.Min(Math.Max(1, typed >= 0 ? typed : count + 1 + typed), count);
-        var cells = _editor.CellsOf(line - 1);
+        // The columns a person counts are the text's.
+        var cells = _editor.CellsOf(line - 1).WithoutHints;
         var columns = cells.Width + 1;
         if (parts.Count < 2 || ParseInt(parts[1].Trim()) is not { } column)
         {
@@ -649,7 +663,8 @@ public sealed class CodeGoTo
     /// <summary>
     /// Goes where what stands at the caret is defined, declared, typed or implemented, as
     /// <paramref name="kind"/> asks (F12, ⌘F12), when the definition providers answer: one place is gone to, several
-    /// are listed (<see cref="CodeGoToMode.Definitions"/>), and none is said (<see cref="NotFound"/>). When the caret
+    /// are listed (<see cref="CodeGoToMode.Definitions"/>) where there is a field to list them
+    /// (<see cref="HasField"/>), and none is said (<see cref="NotFound"/>). When the caret
     /// already stands in the only place answered, its references are found instead, VS Code's alternative command,
     /// for every kind but an implementation. Answers false, and asks nothing, with no provider.
     /// </summary>
@@ -733,10 +748,8 @@ public sealed class CodeGoTo
     {
         if (places.Count == 0)
         {
-            if (muted) return;
-            var word = _editor.Definitions.WordUnder(at) ?? (at.Column > 0
-                ? _editor.Definitions.WordUnder(at with { Column = at.Column - 1 })
-                : null);
+            if (muted || !HasField) return;
+            var word = _editor.Document.NameAt(at);
             _notFound = new CodeGoToNotFound(mode, kind, at, word is { } found ? _editor.Document.TextIn(found) : "");
             Changed?.Invoke();
             return;
@@ -746,8 +759,7 @@ public sealed class CodeGoTo
             var only = places[0];
             // Already at the only definition: its references instead (alternativeDefinitionCommand), which an
             // implementation has none of (alternativeImplementationCommand is empty).
-            var here = only.Document is null && only.Range.Start <= at && at <= only.Range.End;
-            if (here && mode == CodeGoToMode.Definitions && kind != CodeDefinitionKind.Implementation
+            if (Holds(only, at) && mode == CodeGoToMode.Definitions && kind != CodeDefinitionKind.Implementation
                 && _editor.References.Providers.Count > 0)
             {
                 RequestPlaces(CodeGoToMode.References, kind, muted);
@@ -758,7 +770,29 @@ public sealed class CodeGoTo
             Changed?.Invoke();
             return;
         }
-        OpenPlaces(mode, kind, places, at);
+        if (HasField)
+        {
+            OpenPlaces(mode, kind, places, at);
+            return;
+        }
+        _places.Clear();
+        _places.AddRange(places);
+        _placeAt = FirstElsewhere(at);
+        GoToPlace(_places[_placeAt], null);
+        Changed?.Invoke();
+    }
+
+    /// <summary>Whether <paramref name="at"/> stands in <paramref name="place"/>, in the editor's document.</summary>
+    private static bool Holds(CodeLocation place, CodePosition at) =>
+        place.Document is null && place.Range.Start <= at && at <= place.Range.End;
+
+    /// <summary>The first of the places that <paramref name="at"/> does not stand in: the references of a name start with
+    /// its declaration, and going to where the caret already is shows nothing. With no other, the first.</summary>
+    private int FirstElsewhere(CodePosition at)
+    {
+        for (var i = 0; i < _places.Count; i++)
+            if (!Holds(_places[i], at)) return i;
+        return 0;
     }
 
     /// <summary>Lists <paramref name="places"/> in the field, the one nearest <paramref name="at"/> selected and
@@ -891,8 +925,11 @@ public sealed class CodeGoTo
         Unsay();
         if (_places.Count == 0) return;
         foreach (var edit in change.Edits)
+        {
+            var shift = new CodeShift(edit);
             for (var i = 0; i < _places.Count; i++)
-                if (_places[i].Document is null) _places[i] = _places[i] with { Range = edit.Carry(_places[i].Range) };
+                if (_places[i].Document is null) _places[i] = _places[i] with { Range = shift.Carry(_places[i].Range) };
+        }
         if (!_open || !Lists(_mode)) return;
         // The rows follow their places, and the one selected stays selected.
         _keepPlace = _selected >= 0 ? _entryPlaces[_selected] : -1;

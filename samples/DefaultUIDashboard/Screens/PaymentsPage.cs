@@ -204,7 +204,10 @@ public sealed class PaymentsPage : StatefulComponent
     private VisualNode HeaderStacked(IAppTheme theme)
     {
         var controls = new Row(gap: Space.S3) { Width = SizeValue.Fill, Cross = CrossAlign.Center };
-        controls.Add(new Flexible(RangeControl(), 1));
+        // The share pushes the export to the end, and the row in it keeps the control as wide as its options (#2590).
+        var range = new Row();
+        range.Add(RangeControl());
+        controls.Add(new Flexible(range, 1));
         controls.Add(ExportMenu());
 
         var column = new Column(gap: Space.S3) { Width = SizeValue.Fill };
@@ -224,11 +227,9 @@ public sealed class PaymentsPage : StatefulComponent
 
     private VisualNode RangeControl() =>
         new SegmentedControl(["7d", "30d", "90d"], (int)_range,
-            i => SetState(() => _range = (DateRange)i))
-        {
-            Size = SizeVariant.Small,
-            Stretch = false,
-        };
+            i => SetState(() => _range = (DateRange)i),
+            size: SizeVariant.Small,
+            stretch: false);
 
     private VisualNode ExportMenu() =>
         new Menu(
@@ -469,10 +470,11 @@ public sealed class PaymentsPage : StatefulComponent
     // ---- Table -----------------------------------------------------------------------------
 
     // The columns a person may reorder and, but for the customer's, which takes what the others leave,
-    // resize (#1538): the page keeps the order and the widths the table reports, as Space's list does.
+    // resize (#1538): the page keeps the order and the widths the table reports, as Space's list does. On a
+    // narrow window the customer's keeps the room of a whole name, and the table scrolls sideways (#2722).
     private readonly DataColumn[] _columns =
     [
-        new("Customer", GridTrack.Flex(), Sortable: true),
+        new("Customer", GridTrack.Flex(), Sortable: true, MinWidth: 200),
         new("Method", GridTrack.Fixed(120)),
         new("Date", GridTrack.Fixed(120), Sortable: true),
         new("Status", GridTrack.Fixed(120), Sortable: true),
@@ -634,10 +636,8 @@ public sealed class PaymentsPage : StatefulComponent
         var schedule = new Column(gap: 5) { Width = SizeValue.Fill };
         schedule.Add(new Text("Schedule", TypeRole.Caption, theme.TextSecondary, maxLines: 1));
         schedule.Add(new SegmentedControl(["Daily", "Weekly", "Manual"], _schedule,
-            i => SetState(() => _schedule = i))
-        {
-            Size = SizeVariant.Small,
-        });
+            i => SetState(() => _schedule = i),
+            size: SizeVariant.Small));
 
         var minimum = new Column(gap: 5) { Width = SizeValue.Fill };
         minimum.Add(new Text("Minimum", TypeRole.Caption, theme.TextSecondary, maxLines: 1));
@@ -653,18 +653,16 @@ public sealed class PaymentsPage : StatefulComponent
 
         var actions = new Row(gap: Space.S2) { Width = SizeValue.Fill, Main = MainAlign.End };
         var dirty = (_schedule, _receipts, _account) != _savedPayout;
-        actions.Add(new Button("Cancel", Variant.Ghost, SizeVariant.Small)
+        actions.Add(new Button("Cancel", Variant.Ghost, SizeVariant.Small, disabled: !dirty)
         {
-            Disabled = !dirty,
             OnPressed = () => SetState(() =>
             {
                 (_schedule, _receipts, _account) = _savedPayout;
                 _payoutNotice = null;
             }),
         });
-        actions.Add(new Button("Save changes", Variant.Primary, SizeVariant.Small)
+        actions.Add(new Button("Save changes", Variant.Primary, SizeVariant.Small, disabled: !dirty)
         {
-            Disabled = !dirty,
             OnPressed = () => SetState(() =>
             {
                 _savedPayout = (_schedule, _receipts, _account);

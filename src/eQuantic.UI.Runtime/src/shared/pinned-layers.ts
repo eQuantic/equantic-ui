@@ -14,12 +14,8 @@
  * written, as the anchor offset and the scrolled state are, and not counted by the lowering.
  *
  * What is written is the COUNT, an attribute and the property the theme's sheet subtracts it by, and never a
- * `z-index`: an element the reconciler reuses may carry one of the app's own. The sheet also puts a header
- * back over the others while a layer written inside it is open (a dialog, a menu, a tooltip). A header is a
- * stacking context, so its layer goes no higher than the header does, and a tooltip opens with no pass at all.
- *
- * A section made a stacking context of its own would say the order in one declaration, and would trap every
- * overlay written inside the section under the bar: an overlay is lowered where it stands.
+ * `z-index`: an element the reconciler reuses may carry one of the app's own. What opens inside a header (a
+ * dialog, a menu, a tooltip) is over every one of them, drawn in the browser's top layer (`dom/top-layer.ts`).
  */
 
 import { PINNED_MARKER, UNDER_MARKER } from './markers';

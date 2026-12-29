@@ -106,6 +106,13 @@ public sealed class CodeBlock : StatelessComponent
     public int? WidestLine { get; init; }
 
     /// <summary>
+    /// Where a line of the document lands on the grid, when whoever composes the block keeps it (an editor does:
+    /// <c>CodeEditorController.CellsOf</c>, with what a language service says inside the line, #1124). Null, the default,
+    /// has the block map each line it draws.
+    /// </summary>
+    public Func<int, CodeLineCells>? LineCells { get; init; }
+
+    /// <summary>
     /// The rows the lines are drawn on, when a row is not simply a line (docs/CODE-EDITOR-PLAN.md, the
     /// shape, §9): the padding that keeps two sides of a diff level, the lines a change removed drawn
     /// between the lines that replaced them, a run of unchanged lines folded into one row. Null, the
@@ -174,7 +181,7 @@ public sealed class CodeBlock : StatelessComponent
     /// Where the viewport currently sits, and how tall it is. Given both, only the lines you can SEE
     /// are built, and the rest of the document's height is a spacer — which is the difference between
     /// a file that opens and a file that hangs the frame. Zero height = build everything, which is
-    /// right for a snippet and for the first frame, before layout has told anyone how tall it is.
+    /// right for a snippet, all of it on screen.
     /// </summary>
     public float ViewportOffset { get; init; }
     public float ViewportHeight { get; init; }
@@ -235,14 +242,17 @@ public sealed class CodeBlock : StatelessComponent
     public static CodeMetrics MetricsFor(ComponentContext context, SizeVariant size,
         bool showLineNumbers, int lastLineNumber)
     {
+        // Grows with the person's text size up to 1.3, as every other control's type does. The row grows with it: the
+        // gutter, the caret, the selection and the folds all read the one number, the code's own line box times 1.15, at
+        // the text size the frame states, which is what the text is drawn at (on the web, the browser's own).
         var style = TypeStyle.OfSize(ControlMetrics.LabelSize(context, size),
-            FontWeight.Regular) with { Mono = true };
+            FontWeight.Regular, 0f, TypeScaling.Linear(1, 1.3f)) with { Mono = true };
         // The gutter is as wide as its widest number — measured, not guessed, because a file with
         // 1000 lines needs a column a file with 10 does not.
         var gutter = showLineNumbers
             ? MathF.Ceiling(context.MeasureText(lastLineNumber.ToString() + "0", style)) + Space.S3
             : 0;
-        return new CodeMetrics(style, MathF.Round(style.LineHeight * 1.15f),
+        return new CodeMetrics(style, MathF.Round(style.ScaledLineHeight(context.TypeScale) * 1.15f),
             context.MonoAdvance(style), gutter);
     }
 
@@ -255,6 +265,8 @@ public sealed class CodeBlock : StatelessComponent
         // file. One measurement, one grid, whatever the two contexts happen to say.
         var metrics = OwnMetrics(context);
         var lineHeight = metrics.LineHeight;
+        _measure = context.MeasureText;
+        _spacesLetters = null;
 
         var ink = Inverse ? CodeInk : theme.TextPrimary;
         var surface = Inverse ? CodeSlab : theme.SurfaceSubtle;
@@ -281,7 +293,7 @@ public sealed class CodeBlock : StatelessComponent
         else
         {
             for (var index = 0; index < Document.LineCount; index++)
-                widest = Math.Max(widest, CodeLineCells.WidthOf(Document.Line(index), TabSize));
+                widest = Math.Max(widest, LineCells is { } kept ? kept(index).Width : CodeLineCells.WidthOf(Document.Line(index), TabSize));
             // The lines drawn from another document are code on these rows too.
             if (FillerDocument is { } fillers)
             {
@@ -295,7 +307,7 @@ public sealed class CodeBlock : StatelessComponent
         foreach (var header in FoldedLines)
         {
             if (header < 0 || header >= Document.LineCount || FoldAt(header) is not { } fold) continue;
-            var cells = CodeLineCells.WidthOf(Document.Line(header), TabSize) + CodeLineCells.WidthOf(MarkerOf(fold), TabSize);
+            var cells = CellsOf(header).Width + CodeLineCells.WidthOf(MarkerOf(fold), TabSize);
             codeWidth = MathF.Max(codeWidth, WidthFor(cells * metrics.ColumnWidth + MarkerRoom, metrics));
         }
 
@@ -305,7 +317,7 @@ public sealed class CodeBlock : StatelessComponent
         var lines = new Column(gap: 0) { Width = SizeValue.Fill };
         if (first > 0) lines.Add(Spacer.Fixed(first * lineHeight));
         for (var row = first; row <= last; row++)
-            lines.Add(RowView(RowAt(row), highlighter, fillerHighlighter, metrics, ink, theme));
+            lines.Add(RowView(row, highlighter, fillerHighlighter, metrics, ink, theme));
         if (last < RowCount - 1)
             lines.Add(Spacer.Fixed((RowCount - 1 - last) * lineHeight));
 
@@ -360,7 +372,11 @@ public sealed class CodeBlock : StatelessComponent
             }
         }
         AddMarks(marks, OutlinePass, metrics, theme, first, last, firstLine, lastLine, width);
-        if (marks.Children.Count > 0)
+        // The layer stands for as long as the block can be marked, and not only while a mark is in the window: taken out
+        // with the last one, it gave the lines another parent, and a browser made every one of them again as the caret's
+        // line left the view and as it came back (#3114).
+        if (!Standalone || ActiveLines.Count > 0 || SelectionBands.Count > 0 || Decorations.Count > 0
+            || FillerDecorations.Count > 0)
         {
             var layered = new Stack { Width = SizeValue.Fill };
             layered.Add(marks);
@@ -492,14 +508,16 @@ public sealed class CodeBlock : StatelessComponent
         column.Add(Spacer.Fixed(Space.S3));
         if (first > 0) column.Add(Spacer.Fixed(first * lineHeight));
         for (var row = first; row <= last; row++)
-            column.Add(GutterCell(RowAt(row), numberOf, metrics, theme));
+            column.Add(GutterCell(row, numberOf, metrics, theme));
         if (last < RowCount - 1)
             column.Add(Spacer.Fixed((RowCount - 1 - last) * lineHeight));
         return column;
     }
 
-    private VisualNode GutterCell(CodeRow shown, Func<CodeRow, string?>? numberOf, CodeMetrics metrics, IAppTheme theme)
+    private VisualNode GutterCell(int row, Func<CodeRow, string?>? numberOf, CodeMetrics metrics, IAppTheme theme)
     {
+        var shown = RowAt(row);
+        var key = KeyOf(row);
         var isLine = shown.Kind == CodeRowKind.Line;
         var index = shown.Line;
         var label = numberOf is { } number ? number(shown) : isLine ? (FirstLineNumber + index).ToString() : null;
@@ -546,13 +564,13 @@ public sealed class CodeBlock : StatelessComponent
             Background = !isLine ? FillerColor
                 : ActiveLines.Contains(index) ? (Inverse ? CodeSlabActive : theme.Colors(Variant.Primary).Subtle)
                 : null,
-        }, numbers);
+        }, numbers) { Key = key };
 
         // The slot stands whenever the block can fold, regions or none, so the numbers never move as they come
         // and go.
         if (Folds.Count == 0 && OnFoldPressed is null)
             return isLine && OnGutterPressed is { } pressed
-                ? new Pressable(cell, () => pressed(index)) { Label = SdkStrings.LineNumbered(FirstLineNumber + index) }
+                ? new Pressable(cell, () => pressed(index), label: SdkStrings.LineNumbered(FirstLineNumber + index)) { Key = key }
                 : cell;
 
         // With regions, the chevron stands beside the number in a slot of its own, never inside the number's own
@@ -569,7 +587,8 @@ public sealed class CodeBlock : StatelessComponent
             Height = SizeValue.Fill,
         }, numbers);
         if (isLine && OnGutterPressed is { } press)
-            numbered = new Pressable(numbered, () => press(index)) { Label = SdkStrings.LineNumbered(FirstLineNumber + index) };
+            numbered = new Pressable(numbered, () => press(index),
+                label: SdkStrings.LineNumbered(FirstLineNumber + index));
         slot.Add(numbered);
         slot.Add(FoldChevron(isLine ? FoldAt(index) : null, metrics, theme));
         return new Box(new BoxStyle
@@ -579,7 +598,7 @@ public sealed class CodeBlock : StatelessComponent
             Background = !isLine ? FillerColor
                 : ActiveLines.Contains(index) ? (Inverse ? CodeSlabActive : theme.Colors(Variant.Primary).Subtle)
                 : null,
-        }, slot);
+        }, slot) { Key = key };
     }
 
     /// <summary>The region whose header is <paramref name="line"/>, or null. Asked for every row drawn, so the
@@ -627,35 +646,42 @@ public sealed class CodeBlock : StatelessComponent
             Inverse ? CodeInkMuted : theme.TextMuted));
         VisualNode box = slot;
         return OnFoldPressed is { } pressed
-            ? new Pressable(box, () => pressed(fold.StartLine))
-            {
-                Label = folded ? SdkStrings.UnfoldLines(from, to) : SdkStrings.FoldLines(from, to),
-                Expanded = !folded,
+            ? new Pressable(box, () => pressed(fold.StartLine),
+                label: folded ? SdkStrings.UnfoldLines(from, to) : SdkStrings.FoldLines(from, to),
+                expanded: !folded,
                 // The keyboard stays with the code, as a press on VS Code's chevrons leaves it in the editor: a
                 // press that took it left ⌘K ⌘J and every other key of the editor reaching a button.
-                CanRequestFocus = false,
-            }
+                canRequestFocus: false)
             : box;
     }
 
+    /// <summary>
+    /// What names <paramref name="row"/> among the rows drawn, in the code and in the gutter. A window that moves keeps
+    /// the rows it still holds, and draws only the ones that come into it: matched by position, every row in view took
+    /// the text of another at each step of a scroll (#3114).
+    /// </summary>
+    private static string KeyOf(int row) => row.ToString();
+
     /// <summary>What one row draws: a line of the document, a line of the other one, a label, a folded
     /// run, or nothing.</summary>
-    private VisualNode RowView(CodeRow shown, CodeHighlighter highlighter, CodeHighlighter? fillerHighlighter,
+    private VisualNode RowView(int row, CodeHighlighter highlighter, CodeHighlighter? fillerHighlighter,
         CodeMetrics metrics, ColorToken ink, IAppTheme theme)
     {
+        var shown = RowAt(row);
+        var key = KeyOf(row);
         if (shown.Kind == CodeRowKind.Line)
-            return LineRow(Document, highlighter, CellsOf(shown.Line), shown.Line, metrics, ink, theme, selectable: true);
-        if (shown.Kind == CodeRowKind.Placeholder) return PlaceholderRow(shown, metrics, theme);
+            return LineRow(Document, highlighter, CellsOf(shown.Line), shown.Line, metrics, ink, theme, selectable: true, key);
+        if (shown.Kind == CodeRowKind.Placeholder) return PlaceholderRow(shown, metrics, theme, key);
         if (shown.SourceLine >= 0 && FillerDocument is { } fillers && fillerHighlighter is { } colours
             && shown.SourceLine < fillers.LineCount)
             return LineRow(fillers, colours, FillerCellsOf(shown.SourceLine), shown.SourceLine, metrics, ink, theme,
-                selectable: false);
-        return FillerRow(shown, metrics, theme);
+                selectable: false, key);
+        return FillerRow(shown, metrics, theme, key);
     }
 
     /// <summary>A row that belongs to no line: padding, or what a label says is not there. Its wash is
     /// its own, since nothing is marked under it.</summary>
-    private VisualNode FillerRow(CodeRow shown, CodeMetrics metrics, IAppTheme theme)
+    private VisualNode FillerRow(CodeRow shown, CodeMetrics metrics, IAppTheme theme, string key)
     {
         var row = new Row(gap: 0) { Width = SizeValue.Fill, Height = metrics.LineHeight, Cross = CrossAlign.Center };
         if (shown.Label is { } label)
@@ -665,11 +691,11 @@ public sealed class CodeBlock : StatelessComponent
             Width = SizeValue.Fill,
             Height = metrics.LineHeight,
             Background = FillerColor,
-        }, row);
+        }, row) { Key = key };
     }
 
     /// <summary>A folded run, as one row that says what it hides and opens on a press.</summary>
-    private VisualNode PlaceholderRow(CodeRow shown, CodeMetrics metrics, IAppTheme theme)
+    private VisualNode PlaceholderRow(CodeRow shown, CodeMetrics metrics, IAppTheme theme, string key)
     {
         // What it hides, in words, when the view that folded it said nothing: the row is a control,
         // and it was named with a mark that assistive tech cannot announce (a bare "⋯").
@@ -682,9 +708,9 @@ public sealed class CodeBlock : StatelessComponent
             Width = SizeValue.Fill,
             Height = metrics.LineHeight,
             Background = FillerColor,
-        }, row);
+        }, row) { Key = key };
         return OnPlaceholderPressed is { } pressed
-            ? new Pressable(box, () => pressed(shown.Line)) { Label = label }
+            ? new Pressable(box, () => pressed(shown.Line), label: label) { Key = key }
             : box;
     }
 
@@ -709,13 +735,11 @@ public sealed class CodeBlock : StatelessComponent
         }, Muted(MarkerOf(fold), metrics, theme)));
         VisualNode marker = spaced;
         return OnFoldPressed is { } pressed
-            ? new Pressable(marker, () => pressed(fold.StartLine))
-            {
-                Label = SdkStrings.UnfoldLines(FirstLineNumber + fold.StartLine, FirstLineNumber + fold.EndLine),
-                Expanded = false,
+            ? new Pressable(marker, () => pressed(fold.StartLine),
+                label: SdkStrings.UnfoldLines(FirstLineNumber + fold.StartLine, FirstLineNumber + fold.EndLine),
+                expanded: false,
                 // As the chevron: the keyboard stays with the code.
-                CanRequestFocus = false,
-            }
+                canRequestFocus: false)
             : marker;
     }
 
@@ -736,12 +760,11 @@ public sealed class CodeBlock : StatelessComponent
         metrics.ContentLeft + text + metrics.ColumnWidth + metrics.ContentLeft;
 
     private VisualNode LineRow(CodeDocument document, CodeHighlighter highlighter, CodeLineCells cells, int index,
-        CodeMetrics metrics, ColorToken ink, IAppTheme theme, bool selectable)
+        CodeMetrics metrics, ColorToken ink, IAppTheme theme, bool selectable, string key)
     {
         var style = metrics.Style;
         var lineHeight = metrics.LineHeight;
-        var columnWidth = metrics.ColumnWidth;
-        var row = new Row(gap: 0) { Width = SizeValue.Fill, Height = lineHeight, Cross = CrossAlign.Center };
+        var row = new Row(gap: 0) { Key = key, Width = SizeValue.Fill, Height = lineHeight, Cross = CrossAlign.Center };
 
         // No numbers here: the gutter is a sibling of this whole column now (see Gutter), so a row
         // is CODE, and column zero is where the row begins.
@@ -760,13 +783,16 @@ public sealed class CodeBlock : StatelessComponent
             // drawn twice and none past the end of its line.
             var start = Math.Clamp(token.Start, at, text.Length);
             var end = Math.Clamp(token.End, start, text.Length);
-            if (start > at) AddSpans(code, cells, at, start, ink, style, columnWidth, inkAt, inks);
-            AddSpans(code, cells, start, end, Inverse ? InverseCode(token.Kind, theme) : theme.Code(token.Kind),
-                style, columnWidth, inkAt, inks);
+            if (start > at) AddStretch(code, cells, at, start, ink, metrics, theme, inkAt, inks);
+            AddStretch(code, cells, start, end, Inverse ? InverseCode(token.Kind, theme) : theme.Code(token.Kind),
+                metrics, theme, inkAt, inks);
             at = end;
         }
         if (at < text.Length)
-            AddSpans(code, cells, at, text.Length, ink, style, columnWidth, inkAt, inks);
+            AddStretch(code, cells, at, text.Length, ink, metrics, theme, inkAt, inks);
+        var past = selectable ? InkPast(index, text.Length, theme) : null;
+        foreach (var hint in cells.Hints)
+            if (hint.Position.Column >= text.Length) code.Add(HintView(hint, metrics, theme, past));
         // An empty line still needs its height, and a space is the cheapest way to say so.
         if (text.Length == 0) code.Add(Run(" ", ink, style));
         // A folded header says so after its text, as VS Code's inline marker does, and opens on a press (#1119).
@@ -787,6 +813,7 @@ public sealed class CodeBlock : StatelessComponent
 
     private CodeLineCells CellsOf(int line)
     {
+        if (LineCells is { } kept) return kept(line);
         if (_cells.TryGetValue(line, out var cells)) return cells;
         cells = new CodeLineCells(Document.Line(line), TabSize);
         _cells[line] = cells;
@@ -825,8 +852,8 @@ public sealed class CodeBlock : StatelessComponent
     /// <summary>
     /// The first and last line to BUILD, of <paramref name="lineCount"/> lines scrolled
     /// <paramref name="offset"/> into a viewport <paramref name="viewportHeight"/> tall. With no
-    /// viewport reported yet the answer is "all of them", which is right for a snippet and for the
-    /// first frame — the window narrows as soon as layout has said how tall the box turned out to be.
+    /// viewport the answer is "all of them", which is right for a snippet. A component that scrolls its code
+    /// always has one, measured or taken for (<see cref="ViewportOf"/>).
     /// An editor asks it too, for the only lines it measures anything on: the selection's bands and
     /// the matches in view.
     /// </summary>
@@ -840,6 +867,28 @@ public sealed class CodeBlock : StatelessComponent
         var first = Math.Max(0, (int)MathF.Floor(offset / lineHeight) - margin);
         var visible = (int)MathF.Ceiling(viewportHeight / lineHeight) + margin * 2;
         return (first, Math.Min(lineCount - 1, first + visible));
+    }
+
+    /// <summary>
+    /// The tallest a viewport is taken for before layout has said how tall it is, in dp: a screen of 8K at its own size,
+    /// taller than one of 4K stood on its side. What is built for it is what nobody sees, a frame's worth, and a window
+    /// taller still has the rest a frame later.
+    /// </summary>
+    internal const float TallestViewport = 4320;
+
+    /// <summary>
+    /// How tall to take a viewport for: as layout <paramref name="measured"/> it, and before it has, on the first frame and
+    /// in the page a server writes, as tall as it can turn out to be, which is what its component states of it, a fixed
+    /// <paramref name="height"/> or a <paramref name="maxHeight"/>, and never over <see cref="TallestViewport"/>. The first
+    /// frame built the whole file, and one of 20,000 lines took seconds to open (#2808).
+    /// </summary>
+    internal static float ViewportOf(float measured, SizeValue height, float maxHeight)
+    {
+        if (measured > 0) return measured;
+        var tallest = TallestViewport;
+        if (height.Kind == SizeKind.Fixed) tallest = MathF.Min(tallest, height.Value);
+        if (maxHeight > 0) tallest = MathF.Min(tallest, maxHeight);
+        return MathF.Max(1, tallest);
     }
 
     /// <summary>The passes of the mark layer, bottom first: a changed line's wash, then the washes of
@@ -950,12 +999,15 @@ public sealed class CodeBlock : StatelessComponent
             if (to <= from && !point) continue;
 
             // Through the line's CELLS, the way the engine places its caret: a match after a tab
-            // or across a wide character is drawn where the characters are.
+            // or across a wide character is drawn where the characters are, and what a language service says
+            // at either end of it is no part of it (#1124). Past the line's end a problem is where the caret is.
             var cells = cellsOf(line);
-            var left = metrics.ContentLeft + cells.CellOf(from) * metrics.ColumnWidth;
+            var ended = from >= document.Line(line).Length;
+            var at = point && ended ? cells.CellOf(from) : cells.StartOf(from);
+            var left = metrics.ContentLeft + at * metrics.ColumnWidth;
             var width = point
-                ? metrics.ColumnWidth * Math.Max(1, cells.CellOf(Math.Min(from + 1, document.Line(line).Length)) - cells.CellOf(from))
-                : (cells.CellOf(to) - cells.CellOf(from)) * metrics.ColumnWidth;
+                ? metrics.ColumnWidth * Math.Max(1, ended ? 0 : cells.EndOf(from + 1) - at)
+                : (cells.EndOf(to) - at) * metrics.ColumnWidth;
             // A mark of no width draws nothing: the server, which has no font, measures every column
             // as 0 and draws this block again in the browser anyway, and a range of characters that
             // take no cell (a combining mark) has nowhere to be drawn. A wave refused one (#1367).
@@ -1042,12 +1094,16 @@ public sealed class CodeBlock : StatelessComponent
 
     /// <summary>
     /// The columns from <paramref name="from"/> up to <paramref name="to"/>, drawn on the cells the
-    /// engine counts (<see cref="CodeLineCells"/>): a tab as the spaces up to its stop, and a wide
-    /// element in a box two cells wide, so a fallback font's advance cannot move the rest of the line
-    /// off the grid the caret is placed on. Everything else goes out as one run. An element split by
-    /// a token boundary is drawn with the span it BEGINS in.
+    /// engine counts (<see cref="CodeLineCells"/>): a tab as the spaces up to its stop, and what takes more than
+    /// one cell an element in a box as wide as its cells (<see cref="AddWide"/>), so a fallback font's advance cannot
+    /// move the rest of the line off the grid the caret is placed on. Everything else goes out as one run. An element split
+    /// by a token boundary is drawn with the span it BEGINS in.
+    /// <para>
+    /// With no column measured, as on a server, there is no grid to hold anything to, and a wide element goes in the run
+    /// too: its box would be 0 wide, and nothing in it would show until the page measured.
+    /// </para>
     /// </summary>
-    private static void AddSpan(Row code, CodeLineCells cells, int from, int to, ColorToken color,
+    private void AddSpan(Row code, CodeLineCells cells, int from, int to, ColorToken color,
         TypeStyle style, float columnWidth)
     {
         if (to <= from) return;
@@ -1062,16 +1118,129 @@ public sealed class CodeBlock : StatelessComponent
             {
                 for (var space = 0; space < element.Width; space++) run += " ";
             }
-            else if (element.Width == 2)
+            else if (element.Width > 1 && columnWidth > 0)
             {
                 if (run.Length > 0) code.Add(Run(run, color, style));
                 run = "";
-                code.Add(new Box(new BoxStyle { Width = 2 * columnWidth }, Run(text, color, style)));
+                i = AddWide(code, cells, i, to, color, style, columnWidth);
             }
             else run += text;
         }
         if (run.Length > 0) code.Add(Run(run, color, style));
     }
+
+    /// <summary>
+    /// Draws the element at <paramref name="index"/>, which takes more than one cell, and the letters after it that can go
+    /// with it, and answers with the last one drawn.
+    /// <para>
+    /// Letters of two cells go as ONE text (<see cref="AddSpaced"/>). A box and a text for each was three nodes a character,
+    /// laid out and painted at every frame, and a page of Chinese scrolled at a fifth of the speed of one in Latin letters
+    /// (#2932). One space suits letters of one advance, and a line of Japanese may take its kanji from one font and its kana
+    /// from another, so letters that do not fit as one text go as one for each stretch of an advance. What still does not
+    /// stand on its cells keeps a box an element, and so does every letter on a target that spaces none, where nothing is
+    /// measured to find that out again.
+    /// </para>
+    /// </summary>
+    private int AddWide(Row code, CodeLineCells cells, int index, int to, ColorToken color, TypeStyle style, float columnWidth)
+    {
+        var last = index;
+        if (IsWideLetter(cells, index) && SpacesLetters(style))
+        {
+            while (last + 1 < cells.Count && last - index + 1 < MostWideLetters && cells.ElementAt(last + 1).Start < to
+                && IsWideLetter(cells, last + 1)) last++;
+        }
+        if (last == index)
+        {
+            AddBoxed(code, cells, index, color, style, columnWidth);
+            return last;
+        }
+        if (AddSpaced(code, cells, index, last, color, style, columnWidth)) return last;
+
+        var from = index;
+        var advance = _measure!(TextOf(cells, index), style);
+        for (var i = index + 1; i <= last + 1; i++)
+        {
+            var next = i > last ? -1 : _measure!(TextOf(cells, i), style);
+            if (next == advance) continue;
+            // All of one advance is the text that was measured already.
+            if ((from == index && i > last) || !AddSpaced(code, cells, from, i - 1, color, style, columnWidth))
+                for (var each = from; each < i; each++) AddBoxed(code, cells, each, color, style, columnWidth);
+            from = i;
+            advance = next;
+        }
+        return last;
+    }
+
+    /// <summary>
+    /// Draws the letters from <paramref name="from"/> to <paramref name="last"/> as one text, with the space between them that
+    /// puts each on its cells, in a box as wide as all of them. The text is measured as it will be drawn, and where that is
+    /// not the cells it stands on nothing is drawn, and the answer is false.
+    /// </summary>
+    private bool AddSpaced(Row code, CodeLineCells cells, int from, int last, ColorToken color, TypeStyle style, float columnWidth)
+    {
+        if (last == from) return false;
+        var start = cells.ElementAt(from).Start;
+        var letters = cells.Text.Substring(start, cells.ElementAt(last).End - start);
+        var width = 2 * letters.Length * columnWidth;
+        var spaced = style with { Tracking = SpaceBetween(letters, width, style) };
+        if (MathF.Abs(_measure!(letters, spaced) - width) > letters.Length * SpaceStep + 0.1f) return false;
+        code.Add(new Box(new BoxStyle { Width = width }, Run(letters, color, spaced)));
+        return true;
+    }
+
+    /// <summary>Draws the element at <paramref name="index"/> in a box as wide as its cells.</summary>
+    private static void AddBoxed(Row code, CodeLineCells cells, int index, ColorToken color, TypeStyle style, float columnWidth) =>
+        code.Add(new Box(new BoxStyle { Width = cells.ElementAt(index).Width * columnWidth }, Run(TextOf(cells, index), color, style)));
+
+    /// <summary>The text of the element at <paramref name="index"/>.</summary>
+    private static string TextOf(CodeLineCells cells, int index)
+    {
+        var element = cells.ElementAt(index);
+        return cells.Text.Substring(element.Start, element.End - element.Start);
+    }
+
+    /// <summary>
+    /// The space after each of <paramref name="letters"/> that spreads them over <paramref name="width"/>, by the advance of
+    /// the first one. It is a whole number of the hundredths a page writes, and rounded DOWN, so that the text is never a
+    /// hair wider than its box, where its end would be cut.
+    /// </summary>
+    private float SpaceBetween(string letters, float width, TypeStyle style)
+    {
+        var advance = _measure!(letters.Substring(0, 1), style);
+        return MathF.Floor(((width - SpaceStep) / letters.Length - advance) / SpaceStep) * SpaceStep;
+    }
+
+    /// <summary>Whether the element at <paramref name="index"/> is one letter that takes two cells: an ideograph, a kana or a
+    /// Hangul syllable, whose advance does not depend on its neighbours. A browser sets wide PUNCTUATION closer by what is
+    /// beside it, and an emoji is drawn from another font.</summary>
+    private static bool IsWideLetter(CodeLineCells cells, int index)
+    {
+        var element = cells.ElementAt(index);
+        return element.Width == 2 && element.End - element.Start == 1 && char.IsLetter(cells.Text[element.Start]);
+    }
+
+    /// <summary>The finest space a page is written with, in dp.</summary>
+    private const float SpaceStep = 0.01f;
+
+    /// <summary>The most letters one text of <see cref="AddWide"/> holds. Each can stand off its cells by a
+    /// <see cref="SpaceStep"/> more than the one before it, and the next text starts on its cells again.</summary>
+    private const int MostWideLetters = 32;
+
+    /// <summary>The measurer of the context this block builds in.</summary>
+    private Func<string, TypeStyle, float>? _measure;
+
+    /// <summary>
+    /// Whether this target puts a text's <see cref="TypeStyle.Tracking"/> between its letters, asked of its measurer once a
+    /// build. Where it does not, no text can be spaced onto its cells, and asking that of every run measured each letter of a
+    /// view at every build, for the boxes it draws anyway (review of #2932).
+    /// </summary>
+    private bool SpacesLetters(TypeStyle style)
+    {
+        _spacesLetters ??= _measure!("00", style with { Tracking = style.Tracking + 1 }) > _measure!("00", style);
+        return _spacesLetters.Value;
+    }
+
+    private bool? _spacesLetters;
 
     /// <summary>
     /// The stretches of <paramref name="line"/> the selections cover, each from the column it starts at to
@@ -1093,7 +1262,20 @@ public sealed class CodeBlock : StatelessComponent
             if (line < start.Line || line > end.Line) continue;
             stretches.Add((line == start.Line ? start.Column : 0, line == end.Line ? end.Column : length));
         }
-        return (stretches, Inverse ? new ColorToken(on.Dark, on.Dark) : on);
+        return (stretches, SelectedInk(on));
+    }
+
+    private ColorToken SelectedInk(ColorToken on) => Inverse ? new ColorToken(on.Dark, on.Dark) : on;
+
+    /// <summary>The ink of what is said past the last character of <paramref name="line"/>, when a selection that covers that
+    /// character goes on to the next line, so its band lies under it too; null when none does or the theme recolours
+    /// nothing.</summary>
+    private ColorToken? InkPast(int line, int length, IAppTheme theme)
+    {
+        if (length == 0 || theme.OnSelection is not { } on) return null;
+        foreach (var selection in Selections)
+            if (selection.Start < new CodePosition(line, length) && selection.End.Line > line) return SelectedInk(on);
+        return null;
     }
 
     /// <summary>
@@ -1134,7 +1316,7 @@ public sealed class CodeBlock : StatelessComponent
 
     /// <summary><see cref="AddSpan"/> for [<paramref name="from"/>, <paramref name="to"/>), each run of characters
     /// <paramref name="inkAt"/> gives one ink drawn in it, and the rest in <paramref name="color"/>.</summary>
-    private static void AddSpans(Row code, CodeLineCells cells, int from, int to, ColorToken color, TypeStyle style,
+    private void AddSpans(Row code, CodeLineCells cells, int from, int to, ColorToken color, TypeStyle style,
         float columnWidth, int[]? inkAt, List<ColorToken> inks)
     {
         if (inkAt is null)
@@ -1152,6 +1334,54 @@ public sealed class CodeBlock : StatelessComponent
             at = end;
         }
     }
+
+    /// <summary>The columns from <paramref name="from"/> up to <paramref name="to"/> in <paramref name="color"/>, and what a
+    /// language service says inside them, each before the character it stands at (#1124).</summary>
+    private void AddStretch(Row code, CodeLineCells cells, int from, int to, ColorToken color, CodeMetrics metrics,
+        IAppTheme theme, int[]? inkAt, List<ColorToken> inks)
+    {
+        var at = from;
+        foreach (var hint in cells.Hints)
+        {
+            var column = hint.Position.Column;
+            if (column < from || column >= to) continue;
+            if (column > at) AddSpans(code, cells, at, column, color, metrics.Style, metrics.ColumnWidth, inkAt, inks);
+            // Between two characters the selection covers it is covered too, and written as they are.
+            var ink = inkAt is not null && column > 0 && inkAt[column - 1] == inkAt[column] ? inkAt[column] : 0;
+            code.Add(HintView(hint, metrics, theme, ink == 0 ? null : inks[ink]));
+            at = column;
+        }
+        AddSpans(code, cells, at, to, color, metrics.Style, metrics.ColumnWidth, inkAt, inks);
+    }
+
+    /// <summary>
+    /// What a language service says inside a line, on the cells the engine counts for it: its label a little smaller than
+    /// the code and in the quiet ink, on a wash of its own, which is how it reads as nobody's text. A mark that covers it
+    /// gives it <paramref name="ink"/>.
+    /// </summary>
+    private VisualNode HintView(CodeInlayHint hint, CodeMetrics metrics, IAppTheme theme, ColorToken? ink)
+    {
+        var quiet = Inverse ? CodeInkMuted : theme.TextSecondary;
+        var style = metrics.Style with { Size = metrics.Style.Size * CodeInlayHint.TextScale };
+        var label = new Row(gap: 0) { Height = SizeValue.Fill, Cross = CrossAlign.Center, Main = MainAlign.Center };
+        label.Add(Run(hint.Label, ink ?? quiet, style));
+        return new Box(new BoxStyle
+        {
+            Width = hint.Cells * metrics.ColumnWidth,
+            Height = SizeValue.Fill,
+            Padding = new EdgeInsets(hint.SpaceBefore ? metrics.ColumnWidth : 0, 0, hint.SpaceAfter ? metrics.ColumnWidth : 0, 0),
+        }, new Box(new BoxStyle
+        {
+            Width = SizeValue.Fill,
+            Height = SizeValue.Fill,
+            Background = quiet.WithOpacity(HintWash),
+            CornerRadius = new CornerRadii(theme.Shape(ShapeScale.Small)),
+        }, label));
+    }
+
+    /// <summary>How much of the quiet ink a hint's wash is. The ink is read over it, so it is as light as it can be
+    /// seen.</summary>
+    private const float HintWash = 0.08f;
 
     private static VisualNode Run(string content, ColorToken color, TypeStyle style) =>
         new Text(content, TypeRole.LabelSmall, color, maxLines: 1)
@@ -1210,6 +1440,18 @@ public sealed class CodeBlock : StatelessComponent
     /// the dark slab its DARK half is used in both modes (see <see cref="InverseCode"/>).</summary>
     public static ColorToken SelectionFor(bool inverse, IAppTheme theme) =>
         inverse ? new ColorToken(theme.Selection.Dark, theme.Selection.Dark) : theme.Selection;
+
+    /// <summary>The wash under a place of the name at the caret (#1121): a neutral one where it is read or only stands,
+    /// and the accent's where it is written. Each is as light as it can be seen, since names are read through it: at
+    /// 12% and 9% of the SDK's own theme a type's ink keeps 4.5 to 1 on the slab and on the caret's line. The dark
+    /// slab takes the dark half in both modes, as the selection does.</summary>
+    internal static ColorToken OccurrenceFor(bool inverse, IAppTheme theme, CodeOccurrenceKind kind)
+    {
+        var wash = kind == CodeOccurrenceKind.Write
+            ? theme.Colors(Variant.Primary).Base.WithOpacity(0.09f)
+            : theme.TextMuted.WithOpacity(0.12f);
+        return inverse ? new ColorToken(wash.Dark, wash.Dark) : wash;
+    }
 
     /// <summary>The slab under the code — asked for by the same editor that asks for the ink, for
     /// the same reason: when the block is bare content the frame is built outside it, and a frame

@@ -165,6 +165,8 @@ and a layer that is not realized in a frame (an overlay closed with motion, a pa
 longer hovered) SHALL unmount what it holds. A frame whose realizer drew only parts of the tree
 (`BuildOwner.DrewOnly`) SHALL judge only the layers inside those parts: a layer outside them SHALL keep
 what it holds, and a frame whose realizer says nothing SHALL have drawn the whole tree.
+A frame SHALL end at `BuildOwner.EndFrame`: what is shown after it, with no build of the tree between, SHALL belong to
+the next one.
 `BuildOwner.WaitsForALayer` SHALL answer whether a marked position waits for its layer to be shown.
 
 #### Scenario: A menu closes
@@ -195,6 +197,12 @@ what it holds, and a frame whose realizer says nothing SHALL have drawn the whol
 - **WHEN** a Photon host draws two frames after a `SetState` outside an open overlay and an open
   anchored panel, then one after a `SetState` inside the overlay
 - **THEN** neither layer's component unmounts, and the one inside the overlay builds in the third frame
+
+#### Scenario: A part drawn again with no build
+
+- **WHEN** a component's part of the tree is drawn again after a frame ended, with no build, showing its open overlay, and
+  then once more without showing it
+- **THEN** what the overlay holds stays after the first, and unmounts at the end of the second
 
 ### Requirement: A position keeps its node's state
 
@@ -556,6 +564,7 @@ build that the value's change caused.
 A component built through an element SHALL build with a context of its position. It SHALL read the
 frame's theme, density, type scale and request for less motion from its owner, and a frame that
 hands a different one SHALL build again the components that read a value of the frame and no other.
+It SHALL read the app's mode and the route from the same frame, each with readers of its own.
 It SHALL answer `InFlow` from whether an `InFlow` is above its position. A context made with no
 position SHALL answer `DependOn` and `Find` with null.
 
@@ -576,6 +585,12 @@ position SHALL answer `DependOn` and `Find` with null.
 
 - **WHEN** one component stands under an `InFlow` and another beside it
 - **THEN** the first answers true, the second false, and no ambient channel is armed
+
+#### Scenario: The app's mode changes
+
+- **WHEN** a frame hands the other mode
+- **THEN** the component that read `AppMode` builds again, a stateful one hears `OnDependenciesChanged` first, and a
+  component that read the theme, the density, the type scale, less motion or the route does not build
 
 ### Requirement: A component navigates the host of its tree
 
@@ -639,18 +654,19 @@ what a frame builds and in which order, and what mounts and unmounts.
 
 The server SHALL draw a write-once page through a structural `MarkupHost` it keeps for the request,
 each prefetch round a frame of that one tree, and a client navigation's discovery of it SHALL run
-the same rounds through the same kind of host, keeping each component's wire form as it loads. After a frame, `ServerDataRounds` SHALL name the
-components to ask: each that loads data, that the frame reached and that was not asked, in the order
-the frame named them, save a stateless one below another asked in the same round, which SHALL wait for
-the next. A component that loaded SHALL have its positions marked, and only those subtrees SHALL build
-in the next frame, with the instance that loaded. A bound of five rounds SHALL count a round that
-reached a position, or a component holding none, that no round before it had; past it the page SHALL
-be drawn with what it has, its markup and payload agreeing. The markup SHALL be byte for byte what
-drawing the tree once per round wrote, and the hydration payload SHALL name each component by its
+the same rounds through the same kind of host. A component that loads data SHALL NOT be built before it has
+loaded: a frame that reaches one SHALL name it at its position and draw nothing there. After a frame,
+`ServerDataRounds` SHALL ask each component that loads data, that the frame reached and that was not asked,
+one at a time and in the order the frame named them, and SHALL have their positions, and only those, build in the
+next frame, with the instance that loaded. So a component that loads SHALL be built once, from its data, and one the
+tree leaves out SHALL be neither asked nor built. A round is a frame that reached a component to ask, and a bound of ten
+SHALL stop before the tenth asks: what still waits SHALL then be built with its defaults, in one more frame, its
+markup and payload agreeing. The markup SHALL be byte for byte what drawing the tree with its data from the start
+writes, and the hydration payload SHALL name each component by its
 position (`r{tree}/{type}@{slots}`) and carry every component that loads data or holds a value from the
-container, read off the instances that drew. An escape-hatch page SHALL draw each write-once bridge
+container, read off the instances that drew, or off those of a navigation's last round, which draws nothing. An escape-hatch page SHALL draw each write-once bridge
 through a structural host of its own, drawn once, putting back before a fresh instance builds what an
-earlier round loaded at its position.
+earlier round loaded at its position, and leaving one that loads data unbuilt until there is something to put back.
 
 #### Scenario: A round draws the instance that loaded
 
@@ -667,8 +683,55 @@ earlier round loaded at its position.
 #### Scenario: A chain deeper than the bound
 
 - **WHEN** each component of a chain exists only once the one above it has loaded, twelve deep
-- **THEN** the page is drawn after five rounds, and every link the payload says loaded reads loaded in
-  the markup
+- **THEN** the page is drawn with nine links loaded and the tenth at its defaults, and the payload says the same of each
+
+#### Scenario: A page that keeps a node built from its data
+
+- **WHEN** a page loads a file and keeps the editor it builds from it, `_editor ??= new CodeEditor(_text)`, and a browser asks for the
+  page
+- **THEN** the served HTML shows the file, and the page hydrates with it
+
+#### Scenario: A page that loads is built once
+
+- **WHEN** a page that loads its own data is requested, or a navigation asks for its data
+- **THEN** its prefetch runs first and it is built once
+
+#### Scenario: A layout that loads
+
+- **WHEN** the app's layout loads data too, and keeps a node it builds from it
+- **THEN** the layout is asked and built, then the page is, each built once, and both travel
+
+#### Scenario: A page its layout leaves out
+
+- **WHEN** the app's layout draws a sign-in form in place of a page that loads data and says its title, its description and its status
+  from it
+- **THEN** the page is neither asked nor built, and the title, the description and the status are the ones it says with nothing loaded
+
+#### Scenario: A component the page composes
+
+- **WHEN** a page loads how many cards it composes, and each card loads its title and keeps the text it builds from it
+- **THEN** each card is asked after the frame that reached it, and is built once, from its title
+
+#### Scenario: A component in any holder
+
+- **WHEN** a component that loads stands in any node of the vocabulary that takes a node
+- **THEN** the page the rounds end with is the one drawn with its data from the start
+
+#### Scenario: A component an animated builder answers
+
+- **WHEN** an `AnimatedBuilder` answers a new stateless component that loads, each time it is asked
+- **THEN** the builder is asked once while the rounds run, the component is asked once, and the page draws it with its data
+
+#### Scenario: A stateful section handed what its page loads
+
+- **WHEN** a page whose prefetch loads `675617` builds a stateful section that loads nothing, handing it
+  the loaded value through its constructor, and the server renders the page
+- **THEN** the served HTML shows `Section: 675617`, not the page's default
+
+#### Scenario: A stateful loader under a page that loads
+
+- **WHEN** a page that loads composes a stateful component that loads too
+- **THEN** each is asked once, and the component draws what it loaded
 
 ### Requirement: A render's channels are handed to it
 
@@ -807,7 +870,10 @@ SHALL leave the tree with it. This covers a scroll view's applied offset, its la
 last reported viewport and its observer; a table viewport's last report; an `InView`'s observer and last
 report; a filling canvas's observer; and a code surface's last revealed version. A node that takes a
 position another node held SHALL start with its own state, even when the reconciler draws it on the
-other node's DOM element. A node that keeps its position across a render SHALL keep its state.
+other node's DOM element. A node that keeps its position across a render SHALL keep its state. A heading whose level
+changes is written as another element, and SHALL keep what it holds: the elements in it move into the new one and are
+updated there, as in a heading that kept its level. So the focus a person had in it stays where it was, without
+scrolling to it, and a modal layer opened from an element in it gives the focus back to that element.
 
 #### Scenario: A scroll view at another's place on the same DOM element
 
@@ -830,6 +896,19 @@ other node's DOM element. A node that keeps its position across a render SHALL k
 
 - **WHEN** a scroll view that reports its viewport leaves the tree
 - **THEN** the observer watching its element is disconnected
+
+#### Scenario: A title goes one level under with the focus in it
+
+- **WHEN** the focus is on a link in the title of an open item, and the list beside it takes a title, so the open item's
+  goes from an `h1` to an `h2`
+- **THEN** the link in the `h2` is the element it was and has the focus, and nothing scrolled
+- **AND** a title with another key is another title, which takes no focus
+
+#### Scenario: A dialog opened from a title that goes one level under
+
+- **WHEN** a dialog opens while the focus is on a link in the open item's title, the list loads its title and its rows
+  behind it, and the dialog closes
+- **THEN** the link has the focus again, and not the row now at its place
 
 #### Scenario: A code surface at another's place
 
@@ -871,9 +950,12 @@ In the browser, a render that only the page's element owners asked for (a nested
 SHALL lower only the components that built, each with what it was lowered with and with what its parents did
 to its root done again, and SHALL patch only the DOM those components drew. The DOM it leaves SHALL be the DOM
 a whole-page lowering leaves. A component whose lowering a parent read or walked into SHALL be lowered with the
-nearest component above it that nothing reached into, and the page SHALL lower whole when none is left. The
-shortcuts the components lowered declared SHALL replace the ones they declared before, and every other
-binding SHALL stay.
+nearest component above it that nothing reached into, and the page SHALL lower whole when none is left, or when a
+component lowered alone leaves another label or another control to be named to what stands above it. What a
+parent writes on the component's root by a rule that reads that root alone (only where it says nothing itself, or
+in the place of what it says) SHALL be decided again on the new root, in its place among what the other parents did,
+and SHALL NOT take the component out of what is lowered alone. The shortcuts the components lowered declared SHALL replace the ones they declared before,
+and every other binding SHALL stay.
 
 #### Scenario: One component changes its state
 
@@ -902,6 +984,41 @@ binding SHALL stay.
 - **WHEN** a page declares a shortcut beside a counter, and the counter changes its state
 - **THEN** one component is lowered and the shortcut is still live
 
+#### Scenario: A field that appears beside a label
+
+- **WHEN** a component beside a label changes its state and draws a text field for the first time
+- **THEN** the field is named by the label
+
+#### Scenario: The component's own direction goes inside a section
+
+- **WHEN** a component inside `Directionality(RightToLeft, …)` whose root said `dir="ltr"` changes its state and says no
+  direction any more
+- **THEN** one component is lowered, its element says `dir="rtl"`, and the DOM is the DOM a whole lowering leaves
+
+#### Scenario: The component gains a direction of its own inside a section
+
+- **WHEN** a component inside `Directionality(RightToLeft, …)` that said no direction changes its state and reads left to
+  right in a subtree of its own at its root
+- **THEN** one component is lowered, and its element says `dir="ltr"`
+
+#### Scenario: A sorted item stops being a button
+
+- **WHEN** a component that is the child of a `SortableItem` or of a `DragItem` changes its state, and its root goes from a
+  pressable to a row
+- **THEN** one component is lowered, and its element is a Tab stop and takes the pointer, with no class that lets the
+  pointer through
+
+#### Scenario: A sorted item that is bookmarked
+
+- **WHEN** a component that is the child of a `SortableItem` with a `Bookmark` changes its state
+- **THEN** one component is lowered, and the DOM is the DOM a whole lowering leaves, the order of its classes included
+
+#### Scenario: What a named list holds says its own role
+
+- **WHEN** a component that is the child of a `Sortable` or of a `DropZone` with a label changes its state, and its root
+  gains a role, or loses the one it had
+- **THEN** one component is lowered, and its element carries its own role, or is the group the label names
+
 ### Requirement: A tree's error boundary is its own
 
 Each tree SHALL build through an error boundary of its own, and its owner SHALL be made from it. The
@@ -920,31 +1037,6 @@ with the app's report and read its tally beside its frame summary.
 
 - **WHEN** a write-once bridge inside an escape-hatch page contains a failure while the server renders it
 - **THEN** it is reported through the request's boundary, as a failure in a write-once page is
-
-### Requirement: While the server loads a page's data, only what loads keeps its instance
-
-While `ServerDataRounds` runs, a position SHALL keep the stateful instance it holds when its parent's
-build hands it a fresh one only if that instance loads data (`IServerPrefetch`); any other stateful
-instance SHALL give the position to the fresh one, which leaves the old instance's position and enters
-the new one's as a first build does. `BuildOwner.KeepsInstance` SHALL say which instances a position
-keeps; the rounds SHALL arm it and put back what it held when they end, and a tree drawn for a person
-SHALL leave it null, which keeps every instance.
-
-#### Scenario: A stateful section handed what its page loads
-
-- **WHEN** a page whose prefetch loads `675617` builds a stateful section that loads nothing, handing it
-  the loaded value through its constructor, and the server renders the page
-- **THEN** the served HTML shows `Section: 675617`, not the page's default
-
-#### Scenario: A stateful loader under a page that loads
-
-- **WHEN** a page that loads composes a stateful component that loads too
-- **THEN** each is asked once, and the component draws what it loaded
-
-#### Scenario: Once the page has loaded
-
-- **WHEN** the tester pumps a page through its rounds and then pumps the page again with a fresh instance
-- **THEN** the stateful section keeps its instance, and nothing mounts or unmounts
 
 ### Requirement: A global key carries its position across parents
 
@@ -1022,3 +1114,90 @@ already run eight renders.
 - **WHEN** a component asks for another build in a microtask after each of its renders
 - **THEN** the task runs more than one render and at most eight, and the rest wait for animation frames, each frame
   running at most eight
+
+### Requirement: A key that comes back as another element is replaced once, at its new place
+
+When a rebuild lowers a keyed child of the web to an element of another tag, the browser SHALL replace that child's
+element once, and the parent SHALL hold exactly the new list's children, in the new list's order, whatever else the
+rebuild moved, inserted or removed. Every other keyed child SHALL keep its element.
+
+#### Scenario: The list reorders in the same rebuild
+
+- **WHEN** a parent of spans keyed A, B, C, D and E is rebuilt as A, C, B, D, E, with C now a `section`
+- **THEN** it holds a span, a section, a span, a span and a span, and A, B, D and E are the elements they were
+
+#### Scenario: An item is inserted before the key
+
+- **WHEN** a parent of spans keyed A, C and E is rebuilt as a `b` keyed N, a `section` keyed C and an `i` keyed M
+- **THEN** it holds the `b`, the `section` and the `i`, in that order
+
+### Requirement: Siblings that repeat a key are matched one to one
+
+When siblings of the web share a key, a rebuild SHALL match each old one to one new one at most, SHALL remove each old
+one left without a new one, and SHALL insert each new one left without an old one, so the parent SHALL hold exactly the
+new list's children, in the new list's order. The children the two lists begin with alike, and then those they end with
+alike, SHALL be matched by place. Of the rest, those that share a key SHALL be matched in order: the first old one to the
+first new one, the second to the second, and so on.
+
+#### Scenario: Two siblings of one key move together
+
+- **WHEN** a parent of children keyed T, T and A is rebuilt as A, T, T
+- **THEN** it holds three children, the A it had and then the two T's it had, in the order they had
+
+#### Scenario: One of two siblings of one key goes
+
+- **WHEN** a parent of children keyed T, T and A is rebuilt as B, T, C
+- **THEN** it holds three children, and the T is the first of the two it had
+
+#### Scenario: One of two siblings of one key goes, before what both lists end with
+
+- **WHEN** a parent of children keyed T, T and A is rebuilt as B, T, A
+- **THEN** it holds three children, the A it had and before it the T that stood before it
+
+### Requirement: A keyed child of a container that wraps it keeps its element across a reorder
+
+Where the web lowers each child of a container inside an element of the container's own, a layer of a `Stack` in its cell
+and a `LayoutId` of a custom layout in its wrapper, that element SHALL carry the child's key, on the server and in the
+browser alike, so a rebuild that reorders the keyed children SHALL keep each child's element. A `LayoutId`'s wrapper SHALL
+carry its bookmark too. The key SHALL be the one the child the container was handed carries: a key that a component's
+build gives its own root SHALL stay on that root alone.
+
+#### Scenario: A layer that keys its own root
+
+- **WHEN** a stack's layer is a component of no key whose build returns a node keyed `c`
+- **THEN** the layer's cell carries no key, and the element of that node carries `c`
+
+#### Scenario: The layers of a stack rotate
+
+- **WHEN** a stack of three keyed layers is rebuilt with its layers rotated
+- **THEN** each layer is the element it was, in the layers' new order
+
+#### Scenario: The children of a custom layout rotate
+
+- **WHEN** a `CustomMultiChildLayout` of three keyed `LayoutId`s is rebuilt with its children rotated
+- **THEN** each child is the element it was, in the children's new order
+
+### Requirement: What leaves its section in the browser keeps what the section says
+
+The browser draws two things outside the place they stand in, under the document's body: a layer that plays its exit,
+and the copy of a carried item. Each SHALL keep what the sections above its place say until it is gone: the reading
+direction, as the `dir` attribute, so a glyph turned by the direction and a shift across follow it too, the faces, the
+ink and the steps of the spacing scale. They SHALL be read before the layer leaves its place.
+
+#### Scenario: A dialog closes inside a section that reads right to left
+
+- **WHEN** a dialog inside `Directionality(RightToLeft, …)`, on a page that reads left to right, closes and plays its exit
+- **THEN** the layer that plays it says `dir="rtl"`, and it is drawn in the section's faces, ink and spacing until it is
+  removed
+
+#### Scenario: An item is carried inside a section that reads right to left
+
+- **WHEN** an item of a sortable list inside `Directionality(RightToLeft, …)` is picked up by a pointer
+- **THEN** the copy that follows the pointer says `dir="rtl"`, and a glyph in it that turns with the direction points as
+  it did in the item
+
+#### Scenario: An item is carried inside markup that leaves its direction to the browser
+
+- **WHEN** an item inside an `HtmlElement` whose `Dir` is `auto`, and whose text reads right to left, is picked up by a
+  pointer
+- **THEN** the copy that follows the pointer is laid out right to left

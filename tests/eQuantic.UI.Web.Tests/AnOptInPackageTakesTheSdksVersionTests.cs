@@ -310,12 +310,12 @@ public class AnOptInPackageTakesTheSdksVersionTests : IDisposable
     /// <summary>The ids the web SDK brings and reads the path of a package of, and one written with its version.</summary>
     public static TheoryData<string, string, bool, bool> AnIdTheSdkBrings => new()
     {
-        { "eQuantic.UI.Charts", "", false, false },
-        { "eQuantic.UI.Charts", "", true, true },
+        { "eQuantic.UI.Components", "", false, false },
+        { "eQuantic.UI.Components", "", true, true },
         { "eQuantic.UI.Components", SdkConsumer.PackageVersion, false, false },
         { "eQuantic.UI.Components", SdkConsumer.PackageVersion, true, true },
         { "eQuantic.UI.Server", "", false, false },
-        { "eQuantic.UI.Spreadsheets", "", true, true },
+        { "eQuantic.UI.Server", "", true, true },
     };
 
     [Theory, MemberData(nameof(AnIdTheSdkBrings))]
@@ -323,8 +323,7 @@ public class AnOptInPackageTakesTheSdksVersionTests : IDisposable
     {
         // The SDK's own reference is implicitly defined, and .NET's SDK removes such an item when the project writes the
         // same id (NETSDK1023), taking its GeneratePathProperty with it: the app's item is filled with the version, the
-        // Pkg… property is never generated, and the SDK's targets that read it fail with "not found" or leave the
-        // package's sources out of the compile in silence.
+        // Pkg… property is never generated, and the SDK's targets that read it fail with "not found".
         var property = "Pkg" + id.Replace('.', '_');
         var attribute = version.Length > 0 ? $""" Version="{version}" """ : " ";
         var restored = Restore("eQuantic.UI.Sdk", $"""<PackageReference Include="{id}"{attribute}/>""", staticGraph,

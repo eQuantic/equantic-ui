@@ -14,12 +14,13 @@ internal sealed partial class EmitVisitor
     // engine gains texture upload (M4) - the documented placeholder pattern.
     private void EmitImageNode(Image image, EmitState s)
     {
-        EmitImage(s.Node, image, s.Theme, s.Mode, s.Contrast, s.Builder, s.Motion);
+        EmitImage(s.Node, image, s.Section, s.Mode, s.Contrast, s.Builder, s.Motion);
+        PlaceRing(s, image.CornerRadius);
     }
 
     private void EmitCamera(CameraPreview camera, EmitState s)
     {
-        EmitCameraPreview(s.Node, camera, s.Theme, s.Mode, s.Contrast, s.Builder, s.Motion);
+        EmitCameraPreview(s.Node, camera, s.Section, s.Mode, s.Contrast, s.Builder, s.Motion);
     }
 
     // Spec A10, W4 fence: a tinted disc at 30% alpha stands in for the glyph until the atlas
@@ -27,18 +28,12 @@ internal sealed partial class EmitVisitor
     private void EmitIcon(Icon icon, EmitState s)
     {
         // W4: REAL glyph when the platform service is present — one A8 raster per
-        // (glyph, size, scale), drawn as a tinted Texture command. No service → the
+        // (glyph, pixels), drawn as a tinted Texture command. No service → the
         // documented 30% disc placeholder (tests, headless).
-        // At the size it was measured at: its own, else the one the boxes above it state (#1577).
-        var side = icon.SizeUnder(s.Content);
+        // In the box layout gave it, which is as wide as the size it was measured at (#1577).
         if (s.Motion.IconRasterizer is { } icons
-            && (s.Motion.IconCache ?? IconRasterCache.Shared)
-                .Get(icons, icon.Glyph, side, side, s.Motion.RenderScale) is { } raster)
-        {
-            var tint = s.Ink(icon.Color).Resolve(s.Mode, s.Contrast);
-            s.Builder.Texture(s.Node.Bounds, tint, raster);
+            && EmitCurve(icons, icon.Glyph, Paint.Solid(s.Ink(icon.Color).Resolve(s.Mode, s.Contrast)), CurveOf(s), s))
             return;
-        }
         var placeholder = s.Ink(icon.Color).Resolve(s.Mode, s.Contrast).WithOpacity(0.30f);
         s.Builder.FillRRect(
             new RRect(s.Node.Bounds, new CornerRadii(s.Node.Bounds.Width / 2)),
@@ -48,21 +43,28 @@ internal sealed partial class EmitVisitor
     private void EmitVector(Vector vector, EmitState s)
     {
         // The vector rides the SAME rasterizer as an icon — one tinted A8 raster per
-        // (glyph, box, scale), the box being whatever aspect the author asked for. No
+        // (glyph, pixels), the box being whatever aspect the author asked for. No
         // service → the icon placeholder disc, same contract.
         if (s.Motion.IconRasterizer is { } vectorIcons
-            && (s.Motion.IconCache ?? IconRasterCache.Shared)
-                .Get(vectorIcons, vector.Glyph, vector.Size, vector.Height, s.Motion.RenderScale)
-                is { } vectorRaster)
-        {
-            var vectorTint = s.Ink(vector.Color).Resolve(s.Mode, s.Contrast);
-            s.Builder.Texture(s.Node.Bounds, vectorTint, vectorRaster);
+            && EmitCurve(vectorIcons, vector.Glyph, Paint.Solid(s.Ink(vector.Color).Resolve(s.Mode, s.Contrast)), CurveOf(s), s))
             return;
-        }
         var vectorPlaceholder = s.Ink(vector.Color).Resolve(s.Mode, s.Contrast).WithOpacity(0.30f);
         s.Builder.FillRRect(
             new RRect(s.Node.Bounds, new CornerRadii(s.Node.Bounds.Width / 2)),
             Paint.Solid(vectorPlaceholder));
+    }
+
+    /// <summary>The device pixels the node's box covers under the transform around it, where its curves are rasterized.</summary>
+    private static CurveRaster CurveOf(EmitState s) =>
+        CurveRaster.Of(s.Builder, s.Node.Bounds, s.Motion.RenderScale, DrawnScale(s.Builder, s.Motion));
+
+    /// <summary>Draws <paramref name="glyph"/>'s coverage on the pixels of <paramref name="curve"/>, in
+    /// <paramref name="paint"/>; false when the rasterizer made none.</summary>
+    private static bool EmitCurve(IIconRasterizer rasterizer, IconGlyph glyph, in Paint paint, in CurveRaster curve, EmitState s)
+    {
+        if ((s.Motion.IconCache ?? IconRasterCache.Shared).Get(rasterizer, glyph, curve.Pixels) is not { } raster) return false;
+        s.Builder.Texture(curve.Quad, paint, raster);
+        return true;
     }
 
     // Artwork: the same rasterizer an icon rides, ONCE PER SHAPE, each drawn in its own
@@ -79,16 +81,19 @@ internal sealed partial class EmitVisitor
         {
             // No platform service (tests, headless): the documented placeholder, one box
             // rather than one per shape — it stands for the artwork, not for its parts.
-            var box = (drawing.Tint ?? s.Theme.TextPrimary).Resolve(s.Mode, s.Contrast).WithOpacity(0.30f);
+            var box = s.Ink(drawing.Tint).Resolve(s.Mode, s.Contrast).WithOpacity(0.30f);
             s.Builder.FillRRect(new RRect(s.Node.Bounds, new CornerRadii(0)), Paint.Solid(box));
             return;
         }
 
-        var cache = s.Motion.IconCache ?? IconRasterCache.Shared;
-        var inherited = (drawing.Tint ?? s.Theme.TextPrimary).Resolve(s.Mode, s.Contrast);
+        var curve = CurveOf(s);
+        var inherited = s.Ink(drawing.Tint).Resolve(s.Mode, s.Contrast);
         // The laid-out box, not the node's own numbers: a filling drawing learns its size there.
         var paints = new ArtworkPaint(drawing.Artwork, s.Node.Bounds);
         var shapes = drawing.Artwork.Shapes;
+        // Past a frame's budget the shapes are drawn from the rasters they have with no scale around them, magnified.
+        if (curve.Scaled && BytesOf(drawing.Artwork, curve, s.Node.Bounds) > PatternTileCache.BudgetBytes)
+            curve = CurveRaster.AtScale(s.Node.Bounds, s.Motion.RenderScale, s.Motion.RenderScale);
         for (var i = 0; i < shapes.Count; i++)
         {
             var shape = shapes[i];
@@ -108,7 +113,7 @@ internal sealed partial class EmitVisitor
             // around a concelho's box would cross its neighbours.
             if (id != 0 && s.Press.FocusedId == id)
                 EmitShape(shape with { StrokeWidth = FocusRingOnTheGrid(drawing.Artwork, s.Node.Bounds), Opacity = 1 },
-                    IconGlyphStyle.Stroke, VectorPaint.Solid(s.Theme.FocusRing.Resolve(s.Mode, s.Contrast)));
+                    IconGlyphStyle.Stroke, VectorPaint.Solid(s.Section.FocusRing.Resolve(s.Mode, s.Contrast)));
         }
 
         void EmitShape(VectorShape shape, IconGlyphStyle style, VectorPaint paint)
@@ -116,11 +121,36 @@ internal sealed partial class EmitVisitor
             // The shape's own fill rule travels with its path, as the web's fill-rule does (#1210).
             var glyph = new IconGlyph("", shape.Path, style, drawing.Artwork.ViewBox,
                 shape.StrokeWidth, shape.EvenOdd);
-            // The laid-out box, not the node's own numbers: a filling drawing learns its size there.
-            if (cache.Get(drawingIcons, glyph, s.Node.Bounds.Width, s.Node.Bounds.Height,
-                    s.Motion.RenderScale) is not { } raster) return;
-            s.Builder.Texture(s.Node.Bounds, paints.For(shape, paint, inherited), raster);
+            // At another size than its own, a shape's raster is the part of the artwork the shape reaches.
+            var part = curve.Scaled ? curve.Cut(ReachOf(drawing.Artwork, shape, style, s.Node.Bounds)) : curve;
+            if (part is { } drawn) EmitCurve(drawingIcons, glyph, paints.For(shape, paint, inherited), drawn, s);
         }
+    }
+
+    /// <summary>What a shape can paint in <paramref name="box"/>: its path's hull, and half the stroke around it, whose
+    /// joins and caps are round.</summary>
+    private static Rect ReachOf(VectorDrawing artwork, VectorShape shape, IconGlyphStyle style, Rect box)
+    {
+        var hull = ShapeHit.BoundsOf(artwork, shape, box);
+        if (style != IconGlyphStyle.Stroke) return hull;
+        var x = artwork.Width > 0 ? shape.StrokeWidth / 2 * box.Width / artwork.Width : 0;
+        var y = artwork.Height > 0 ? shape.StrokeWidth / 2 * box.Height / artwork.Height : 0;
+        return Rect.FromLTRB(hull.Left - x, hull.Top - y, hull.Right + x, hull.Bottom + y);
+    }
+
+    /// <summary>The bytes of coverage a frame asks for to draw every shape of <paramref name="artwork"/> on
+    /// <paramref name="curve"/>.</summary>
+    private static long BytesOf(VectorDrawing artwork, in CurveRaster curve, Rect box)
+    {
+        var bytes = 0L;
+        foreach (var shape in artwork.Shapes)
+        {
+            if (shape.Fill.Paints) bytes += Bytes(curve.Cut(ReachOf(artwork, shape, IconGlyphStyle.Fill, box)));
+            if (shape.Stroke.Paints) bytes += Bytes(curve.Cut(ReachOf(artwork, shape, IconGlyphStyle.Stroke, box)));
+        }
+        return bytes;
+
+        static long Bytes(CurveRaster? part) => part is { } raster ? (long)raster.Pixels.Width * raster.Pixels.Height : 0;
     }
 
     /// <summary>
@@ -145,7 +175,7 @@ internal sealed partial class EmitVisitor
             var bounds = ShapeHit.BoundsOf(drawing.Artwork, shape, s.Node.Bounds);
             // A shape keeps no slop beyond its path: grown to a finger's minimum, a small concelho's
             // target would take its neighbours' presses. Its box is the region, and its path decides.
-            var control = new Pressable(drawing, shape.OnPressed) { Label = shape.Label, Selected = shape.Selected };
+            var control = new Pressable(drawing, shape.OnPressed, label: shape.Label, selected: shape.Selected);
             s.Input.Add(new HitRegion(bounds, bounds, control, at)
             {
                 Id = ids[i],
@@ -159,7 +189,8 @@ internal sealed partial class EmitVisitor
     /// stroke from its border, and its opacity, which is all <see cref="VectorShape.Hover"/> takes.</summary>
     private static VectorShape Hovered(VectorShape shape, StyleDiff hover, EmitState s) => shape with
     {
-        Fill = hover.Background is { } fill ? VectorPaint.Solid(fill.Resolve(s.Mode, s.Contrast)) : shape.Fill,
+        // A shape's fill is one colour: a hover with another kind of fill is refused where the vector is built.
+        Fill = hover.Background is SolidBrush fill ? VectorPaint.Solid(fill.Color.Resolve(s.Mode, s.Contrast)) : shape.Fill,
         Stroke = hover.BorderColor is { } stroke ? VectorPaint.Solid(stroke.Resolve(s.Mode, s.Contrast)) : shape.Stroke,
         StrokeWidth = hover.BorderWidth ?? shape.StrokeWidth,
         Opacity = hover.Opacity ?? shape.Opacity,
@@ -212,9 +243,9 @@ internal sealed partial class EmitVisitor
     {
         // The artwork of the window's mode, as a token's colour resolves (#1945): DarkSource in dark mode, where
         // one image cannot serve both, and Source otherwise, as the web shows one of the pair by the palette's
-        // mode and PatternPainter picks an ImagePattern's. Read every frame, so a mode switched with the window
+        // mode and BrushPainter picks an ImagePattern's. Read every frame, so a mode switched with the window
         // open draws the other; the decode cache keys each artwork by its own source.
-        var source = mode == ThemeMode.Dark && image.DarkSource is { Length: > 0 } dark ? dark : image.Source;
+        var source = mode == ThemeMode.Dark && image.DarkSource?.Location is { Length: > 0 } dark ? dark : image.Source.Location;
         var data = motion.Decoded(source);
         if (data is null)
         {
@@ -321,7 +352,7 @@ internal sealed partial class EmitVisitor
         DisplayListBuilder builder, MotionScope motion)
     {
         motion.Active = true;
-        var phase = motion.TimeMs % Spinner.RevolutionMs / Spinner.RevolutionMs;
+        var phase = (float)(motion.TimeMs % Spinner.RevolutionMs) / Spinner.RevolutionMs;
         var tint = ink.Resolve(mode, contrast);
 
         var scale = node.Bounds.Width / 16f;

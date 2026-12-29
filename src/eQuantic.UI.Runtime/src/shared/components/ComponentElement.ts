@@ -6,6 +6,7 @@ export class ComponentElement extends Element {
     constructor(component: UiComponent) {
         const $$frameReaderIndex: number = -1;
         const $$routeReaderIndex: number = -1;
+        const $$appModeReaderIndex: number = -1;
         super(component);
         this._child = null;
         this._context = null;
@@ -16,6 +17,7 @@ export class ComponentElement extends Element {
         this.dependenciesChanged = false;
         this.frameReaderIndex = $$frameReaderIndex;
         this.routeReaderIndex = $$routeReaderIndex;
+        this.appModeReaderIndex = $$appModeReaderIndex;
         this.component = component;
     }
 
@@ -28,6 +30,7 @@ export class ComponentElement extends Element {
     dependenciesChanged!: boolean;
     frameReaderIndex!: number;
     routeReaderIndex!: number;
+    appModeReaderIndex!: number;
 
     get context(): BuildContext {
         return this._context ?? (this._context = new ComponentContext(this));
@@ -82,21 +85,13 @@ export class ComponentElement extends Element {
             this.configuration = configuration;
             let next = (configuration as UiComponent);
             let retained: any; 
-            if ((($0) => ($0 instanceof StatefulComponent && (retained = $0, true)))(this.component) && !(retained === next)) {
-                let keeps: any; 
-                if (!((keeps = this.owner.keepsInstance) != null) || keeps(retained)) retained.adoptConfig(next); else this.take(retained, next);
+            if ((($0) => ($0 instanceof StatefulComponent && (retained = $0, true)))(this.component)) {
+                if (!(retained === next)) retained.adoptConfig(next);
             } else {
                 this.component = next;
             }
         }
         this.rebuild(force);
-    }
-
-    take(retained: StatefulComponent, next: UiComponent) {
-        if (this.owner.live && retained.leavePosition(this)) this.owner.queueUnmount(retained);
-        this.component = next;
-        let stateful: any; 
-        if (this.owner.live && (next instanceof StatefulComponent && (stateful = next, true)) && stateful.enterPosition(this)) this.owner.queueMount(this);
     }
 
     rebuild(force: boolean) {
@@ -148,6 +143,7 @@ export class ComponentElement extends Element {
     onDeactivated() {
         this.owner.forgetFrameReader(this);
         this.owner.forgetRouteReader(this);
+        this.owner.forgetAppModeReader(this);
         if (!(this._dependencies == null)) {
             for (const dependency of this._dependencies) dependency.removeDependent(this);
             this._dependencies = null;

@@ -38,6 +38,10 @@ public sealed class BuildOwner
     // each knowing its index here, so one that leaves is taken out in one step.
     private readonly List<ComponentElement> _frameReaders = new();
     private readonly List<ComponentElement> _routeReaders = new();
+
+    /// <summary>The positions that read the app's mode, apart from the theme's readers, which are nearly every
+    /// component there is (#2613).</summary>
+    private readonly List<ComponentElement> _appModeReaders = new();
     private ComponentContext? _context;
     private int _building;
     // Whether the build phase of a frame is running, and which dirty position it is building: a value a
@@ -114,7 +118,7 @@ public sealed class BuildOwner
     /// <summary>The tree's root position, once it has been built.</summary>
     public Element? Root { get; private set; }
 
-    /// <summary>Which frame this is: counted by <see cref="Build"/>.</summary>
+    /// <summary>Which frame this is: counted by <see cref="Build"/> and by <see cref="EndFrame"/>.</summary>
     internal int Frame { get; private set; }
 
     /// <summary>Whether this frame rebuilds every component rather than the dirty ones: a deferred
@@ -191,21 +195,6 @@ public sealed class BuildOwner
     /// the host navigates nowhere, and a request is dropped.
     /// </summary>
     public Action<string>? NavigationRequested { get; set; }
-
-    /// <summary>
-    /// Which stateful instances a position KEEPS when its parent's build hands it a fresh one: every one
-    /// when null, which is what a tree drawn for a person always answers, and otherwise only those this
-    /// answers true for, while every other one gives the position to the fresh instance.
-    /// <para>
-    /// The server's data rounds answer it while they run (<c>ServerDataRounds</c>): only a component that
-    /// loads data keeps its instance, since what it loaded is the page's data, and every other one takes
-    /// what its parent hands it now. A section the page built before its prefetch ran was handed the
-    /// values the page had then, and kept them: the page drew its own loaded text beside a section of
-    /// empty labels, and nothing in the build said why (#1776). Between rounds nothing has happened to an
-    /// instance that loads nothing, so the fresh one is the one the browser builds from the same data.
-    /// </para>
-    /// </summary>
-    public Func<StatefulComponent, bool>? KeepsInstance { get; set; }
 
     /// <summary>The table a list's keyed members are claimed through (see <see cref="NodeElement"/>),
     /// one for the whole tree because the claiming never runs inside another.</summary>
@@ -366,6 +355,8 @@ public sealed class BuildOwner
             // The route is read apart: a navigation within one page type builds what read the route, and
             // not every reader of the theme.
             if (previous is not null && !ReferenceEquals(previous.Route, context.Route)) MarkRouteReaders();
+            // So is the app's mode: a color resolves where it is painted, so only what shows the mode builds.
+            if (previous is not null && previous.AppMode != context.AppMode) MarkAppModeReaders();
 
             if (Root is null || !CanUpdate(Root.Configuration, root))
             {
@@ -453,6 +444,36 @@ public sealed class BuildOwner
         foreach (var reader in _routeReaders) reader.DependencyChanged();
     }
 
+    /// <summary>A position read the app's mode, and builds again when it changes.</summary>
+    internal void ReadAppMode(ComponentElement reader)
+    {
+        if (reader.AppModeReaderIndex >= 0) return;
+        reader.AppModeReaderIndex = _appModeReaders.Count;
+        _appModeReaders.Add(reader);
+    }
+
+    /// <summary>A position that read the app's mode left the tree: the last reader takes its place.</summary>
+    internal void ForgetAppModeReader(ComponentElement reader)
+    {
+        var index = reader.AppModeReaderIndex;
+        if (index < 0) return;
+        var last = _appModeReaders[_appModeReaders.Count - 1];
+        _appModeReaders[index] = last;
+        last.AppModeReaderIndex = index;
+        _appModeReaders.RemoveAt(_appModeReaders.Count - 1);
+        reader.AppModeReaderIndex = -1;
+    }
+
+    /// <summary>
+    /// Every position that read the app's mode builds again. A frame that hands another mode does it by
+    /// itself; the browser, which paints a mode with no frame, asks for one this way, and a tree where nothing
+    /// reads the mode asks for none (#2613).
+    /// </summary>
+    internal void MarkAppModeReaders()
+    {
+        foreach (var reader in _appModeReaders) reader.DependencyChanged();
+    }
+
     /// <summary>
     /// Says this frame's realizer drew only <paramref name="parts"/> of the tree, and none of it when the
     /// list is empty: the web's patch render, which lowers again only the components that built and
@@ -507,6 +528,9 @@ public sealed class BuildOwner
             holder.SweepDeferred(Frame);
         }
 
+        // What is shown from here on is another frame's: a part of the tree drawn again between two builds of the
+        // whole of it, an animated builder's own frame on the web, sweeps the layers it did not show (#2751).
+        Frame++;
         RebuildingAll = false;
 
         // What waited for a layer that was not shown left the tree with it. Anything else still

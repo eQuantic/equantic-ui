@@ -54,7 +54,8 @@ public class DropZoneHostTests
                         Width = DayWidth,
                         Height = 48,
                         Background = context.Theme.Colors(Variant.Primary).Base,
-                    }), () => Pressed.Add(name)) { Label = name }, id), top: top, start: 0));
+                    }), () => Pressed.Add(name),
+                        label: name), id), top: top, start: 0));
                 }
                 var guard = Guard;
                 var zone = day;
@@ -139,6 +140,28 @@ public class DropZoneHostTests
         });
         week.Pressed.Should().BeEmpty("a press that carried the event does not press it");
         week.Hovered[^1].Should().Be(("mon", (ZoneDrop?)null), "the zone it lands in hears it left as it drops");
+    }
+
+    /// <summary>One event is carried at a time (#3223): a pen that presses another while the mouse carries one presses it,
+    /// and the mouse's goes on to where it is dropped.</summary>
+    [Fact]
+    public void ASecondPointer_CarriesNothingWhileAnotherCarriesAnEvent()
+    {
+        var week = new Week();
+        week.Events["lunch"] = ("tue", 144);
+        var (host, _) = Open(week);
+        var lunch = EventAt(host, "lunch");
+
+        Carry(host, [(10, 66)], release: false);
+        host.PressDown(lunch.X + 10, lunch.Y + 12, kind: PointerKind.Stylus, pointer: 12);
+        host.PointerMove(lunch.X + 10, lunch.Y + 40, PointerKind.Stylus, pointer: 12);
+        host.PressUp(lunch.X + 10, lunch.Y + 40, PointerKind.Stylus, pointer: 12);
+        var monday = ZoneAt(host, "mon");
+        host.PointerMove(monday.X + 10, monday.Y + 110);
+        host.PressUp(monday.X + 10, monday.Y + 110);
+
+        week.Dropped.Should().ContainSingle().Which.Item.Should().Be("dentist");
+        week.Pressed.Should().Equal("lunch");
     }
 
     [Fact]

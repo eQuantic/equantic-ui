@@ -47,6 +47,11 @@ public sealed class ComponentElement : Element
     /// frame's other values so a navigation builds only them; -1 for one that did not read it.</summary>
     internal int RouteReaderIndex { get; set; } = -1;
 
+    /// <summary>Where this position stands among those that read the app's mode, apart from the frame's
+    /// other values: nearly every component reads the theme, and a change of the mode builds only what shows
+    /// it (#2613); -1 for one that did not read it.</summary>
+    internal int AppModeReaderIndex { get; set; } = -1;
+
     /// <summary>
     /// What this position builds with: ONE context for as long as the position lives, a view of where it
     /// stands (docs/ELEMENT-TREE-PLAN.md, 3.3). It reads the frame's theme, density and type scale from
@@ -122,12 +127,10 @@ public sealed class ComponentElement : Element
             Configuration = configuration;
             var next = (UiComponent)configuration;
             // The retained instance stays and LEARNS the new configuration; a stateless one is
-            // replaced, since nothing about it outlives the build that made it, and so is a stateful
-            // one its owner does not keep (BuildOwner.KeepsInstance).
-            if (Component is StatefulComponent retained && !ReferenceEquals(retained, next))
+            // replaced, since nothing about it outlives the build that made it.
+            if (Component is StatefulComponent retained)
             {
-                if (Owner.KeepsInstance is not { } keeps || keeps(retained)) retained.AdoptConfig(next);
-                else Take(retained, next);
+                if (!ReferenceEquals(retained, next)) retained.AdoptConfig(next);
             }
             else
             {
@@ -136,18 +139,6 @@ public sealed class ComponentElement : Element
         }
 
         Rebuild(force);
-    }
-
-    /// <summary>
-    /// The fresh instance takes this position from the one it held: the old one leaves it, as a
-    /// position that leaves the tree lets it go, and the new one enters it, as a first build does, so a
-    /// live tree unmounts the one and mounts the other.
-    /// </summary>
-    private void Take(StatefulComponent retained, UiComponent next)
-    {
-        if (Owner.Live && retained.LeavePosition(this)) Owner.QueueUnmount(retained);
-        Component = next;
-        if (Owner.Live && next is StatefulComponent stateful && stateful.EnterPosition(this)) Owner.QueueMount(this);
     }
 
     /// <summary>
@@ -227,6 +218,7 @@ public sealed class ComponentElement : Element
     {
         Owner.ForgetFrameReader(this);
         Owner.ForgetRouteReader(this);
+        Owner.ForgetAppModeReader(this);
         if (_dependencies is not null)
         {
             foreach (var dependency in _dependencies) dependency.RemoveDependent(this);

@@ -1,0 +1,4 @@
+#nullable enable
+*REMOVED*[EQX0001]eQuantic.UI.Native.Components.PhotonHost.PointerMove(float x, float y, eQuantic.UI.Primitives.PointerKind kind = eQuantic.UI.Primitives.PointerKind.Mouse, eQuantic.UI.Primitives.KeyModifiers modifiers = eQuantic.UI.Primitives.KeyModifiers.None, double? timeMs = null) -> void
+*REMOVED*[EQX0001]eQuantic.UI.Native.Components.PhotonHost.PressDown(float x, float y, int clickCount = 1, eQuantic.UI.Primitives.KeyModifiers modifiers = eQuantic.UI.Primitives.KeyModifiers.None, eQuantic.UI.Primitives.PointerKind kind = eQuantic.UI.Primitives.PointerKind.Mouse, double? timeMs = null) -> bool
+*REMOVED*[EQX0001]eQuantic.UI.Native.Components.PhotonHost.PressUp(float x, float y, eQuantic.UI.Primitives.PointerKind kind = eQuantic.UI.Primitives.PointerKind.Mouse, double? timeMs = null) -> bool

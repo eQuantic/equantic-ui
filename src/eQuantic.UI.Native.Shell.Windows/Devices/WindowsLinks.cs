@@ -12,14 +12,14 @@ namespace eQuantic.UI.Native.Shell.Windows;
 /// one every call site has to guard.
 /// </para>
 /// </summary>
-internal sealed unsafe class WindowsLinks : SystemLinks
+internal sealed unsafe partial class WindowsLinks : SystemLinks
 {
     private const uint ASSOCF_IS_PROTOCOL = 0x00001000;
     private const uint ASSOCSTR_COMMAND = 1;
     private const uint ASSOCSTR_APPID = 21;
 
-    [DllImport("shlwapi.dll", EntryPoint = "AssocQueryStringW", CharSet = CharSet.Unicode)]
-    private static extern int AssocQueryString(uint flags, uint kind, string association, string? extra,
+    [LibraryImport("shlwapi.dll", EntryPoint = "AssocQueryStringW", StringMarshalling = StringMarshalling.Utf16)]
+    private static partial int AssocQueryString(uint flags, uint kind, string association, string? extra,
         char* buffer, uint* size);
 
     /// <inheritdoc />

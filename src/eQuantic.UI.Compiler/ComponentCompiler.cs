@@ -5,6 +5,7 @@ using eQuantic.UI.Compiler.Models;
 using eQuantic.UI.Compiler.Services;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace eQuantic.UI.Compiler;
 
@@ -65,6 +66,21 @@ public class ComponentCompiler
     /// library is written, since it is what the manifest is built from.
     /// </summary>
     public RuntimeModules? RuntimeModules { get; set; }
+
+    /// <summary>
+    /// What a browser can do, by the interface a component asks for it by (#2340): the class eqc writes into each place that
+    /// resolves one. The manifest's, unless a host says otherwise: the SDK's own library is written with no manifest, since
+    /// it is what the manifest is built from, and hands the list the manifest is written with.
+    /// </summary>
+    public IReadOnlyDictionary<string, string> Capabilities
+    {
+        get => _capabilities ?? RuntimeModules?.Capabilities ?? NoCapabilities;
+        set => _capabilities = value;
+    }
+
+    private IReadOnlyDictionary<string, string>? _capabilities;
+
+    private static readonly IReadOnlyDictionary<string, string> NoCapabilities = new Dictionary<string, string>();
 
     private string MapSourceRoot() =>
         SourceRoot is { Length: > 0 } root && SourceMapDirectory is { Length: > 0 } maps
@@ -161,12 +177,6 @@ public class ComponentCompiler
     /// drains this into wwwroot/_equantic/strings/{culture}.json after the last file.</summary>
     public IReadOnlyCollection<AggregatedResource> ResourceUses => _resourceUses.Values;
 
-    /// <summary>Every resource class the parse SAW, used or not (id → Designer path). The CLI
-    /// needs both halves: reachable USES decide what an app's own resx contributes (D3 — unused
-    /// keys never ship), while a LIBRARY's resource class has no reachable use here at all (its
-    /// readers are already transpiled into runtime.js) and contributes whole (D14).</summary>
-    public IReadOnlyDictionary<string, string> DiscoveredResources => _parser.DiscoveredResources;
-
     public ComponentCompiler()
     {
         // The provider must exist BEFORE the parser receives it — the old order handed the parser a
@@ -193,6 +203,10 @@ public class ComponentCompiler
         _semanticModelProvider.SetProjectCompilation(projectCompilation);
     }
 
+    /// <summary>How many compilations this compiler had to make for one file that no compilation of the build holds as it
+    /// is: see <see cref="Services.SemanticModelProvider.CompilationsMade"/>.</summary>
+    internal int CompilationsMade => _semanticModelProvider.CompilationsMade;
+
     /// <summary>
     /// Overrides the symbol regime the project compilation implies (see
     /// <see cref="ConversionContext.SymbolsAreAuthoritative"/>). By default a project compilation
@@ -203,49 +217,6 @@ public class ComponentCompiler
     /// is structurally incomplete, and "unbound" carries no signal.
     /// </summary>
     public bool? SymbolsAreAuthoritative { get; set; }
-
-    /// <summary>
-    /// The per-file version of the same demotion, detected rather than declared: an SDK app build
-    /// feeds the component LIBRARY's own sources through eqc while the library's dll sits among
-    /// the references, so every type in such a file exists TWICE — and a file whose own types are
-    /// duplicated can never fully bind (its statics resolve ambiguously; `Spacer.Fixed` inside
-    /// ListView.cs stops binding). For that file, "unbound" carries no signal, so it keeps the
-    /// heuristics. An APP's files are in no referenced dll, stay un-shadowed, and keep the full
-    /// EQ2006 protection.
-    /// </summary>
-    private static bool FileIsSelfShadowed(SemanticModel? model, SyntaxTree? tree)
-    {
-        if (model is null || tree is null) return false;
-
-        foreach (var declaration in tree.GetRoot().DescendantNodes()
-                     .OfType<Microsoft.CodeAnalysis.CSharp.Syntax.BaseTypeDeclarationSyntax>())
-        {
-            // Top-level types only: a nested type's metadata name needs its parent chain, and the
-            // parent being shadowed already answers the question.
-            if (declaration.Parent is Microsoft.CodeAnalysis.CSharp.Syntax.BaseTypeDeclarationSyntax)
-                continue;
-            if (model.GetDeclaredSymbol(declaration) is not INamedTypeSymbol declared)
-                continue;
-
-            var ns = declared.ContainingNamespace;
-            var fullName = ns is { IsGlobalNamespace: false }
-                ? ns.ToDisplayString() + "." + declared.MetadataName
-                : declared.MetadataName;
-            // Compilation.GetTypeByMetadataName cannot answer this — it PREFERS source, so the
-            // duplicate hides behind it. Ask each referenced assembly directly: the file's own
-            // type existing in a reference is the duplicate world, whatever name lookup prefers.
-            foreach (var reference in model.Compilation.References)
-            {
-                if (model.Compilation.GetAssemblyOrModuleSymbol(reference) is IAssemblySymbol assembly
-                    && assembly.GetTypeByMetadataName(fullName) is not null)
-                {
-                    return true;
-                }
-            }
-        }
-
-        return false;
-    }
 
     /// <summary>
     /// Clears the project compilation, reverting to minimal compilation mode.
@@ -278,7 +249,6 @@ public class ComponentCompiler
     internal void SetResourceIds(ResourceCatalogIds ids)
     {
         _resourceIds = ids;
-        _parser.ResourceIds = ids;
         _tsEmitter.ResourceIds = ids;
     }
 
@@ -323,29 +293,22 @@ public class ComponentCompiler
     {
         using var reads = Services.SourceReads.Begin();
         var uses = new List<Services.ResourceUse>();
-        var discovered = new List<KeyValuePair<string, string>>();
         _usesSeen = uses;
-        _parser.DiscoveriesSeen = discovered;
         try
         {
             var results = compile().ToList();
             return new Services.FileCompile(Path.GetFullPath(filePath), results,
-                reads.Files.Select(Path.GetFullPath).ToHashSet(StringComparer.Ordinal), uses, discovered);
+                reads.Files.Select(Path.GetFullPath).ToHashSet(StringComparer.Ordinal), uses);
         }
         finally
         {
             _usesSeen = null;
-            _parser.DiscoveriesSeen = null;
         }
     }
 
     /// <summary>What a file compiled by an earlier build handed the catalogs, handed over again, in the
     /// place a compile of it would have.</summary>
-    internal void Replay(Services.FileCompile compiled)
-    {
-        CollectResourceUses(compiled.Uses);
-        foreach (var (id, designer) in compiled.Discovered) _parser.Discover(id, designer);
-    }
+    internal void Replay(Services.FileCompile compiled) => CollectResourceUses(compiled.Uses);
 
     /// <summary>
     /// The module of ONE type of a referenced project, from a file that declares it, and of no other
@@ -447,13 +410,17 @@ public class ComponentCompiler
             // emitting a stub that resolves to nothing.
             if (component.IsAbstract && component.ServerActions.Count > 0)
             {
+                var position = component.ServerActions[0].SyntaxNode is MethodDeclarationSyntax first
+                    ? first.Identifier.GetLocation().GetLineSpan().StartLinePosition : default;
                 result.Success = false;
                 result.Errors.Add(new CompilationError
                 {
                     Code = "EQ2012",
                     SourcePath = component.SourcePath,
-                    Message = $"'{component.Name}' is abstract and declares "
-                        + $"{component.ServerActions.Count} [ServerAction] "
+                    Line = position.Line + 1,
+                    Column = position.Character + 1,
+                    Message = $"'{component.Name}' is abstract and carries "
+                        + $"{component.ServerActions.Count} [ServerAction], marked on the method or on the one it overrides "
                         + $"({string.Join(", ", component.ServerActions.Select(a => a.MethodName))}). "
                         + "The server registers an action under the name of the CONCRETE component "
                         + "that carries it and skips abstract types, so a stub emitted here would "
@@ -486,6 +453,60 @@ public class ComponentCompiler
                 });
             }
 
+            // An answer carries the action's result alone, a value, so what an action leaves in a ref or an out parameter has
+            // no way back to the page, nor has the place a result returned by reference is kept in, and the server refuses such
+            // a call (#3027). An in or a ref readonly parameter is only read, so its value is sent as any other.
+            foreach (var action in component.ServerActions)
+            {
+                foreach (var parameter in action.Parameters.Select(p => p.Node).OfType<ParameterSyntax>().Where(GivesBack))
+                    RefuseAReference(parameter, $"'{Named(action)}' is a [ServerAction] that takes '{Written(parameter)}'. "
+                        + "An answer carries the action's result alone, so what the action leaves in that parameter never reaches "
+                        + "the page, and the server refuses the call. Answer a value that holds both, a record or a tuple, or take "
+                        + "the parameter by value where the action only reads it.");
+                foreach (var parameter in action.Parameters.Select(p => p.Node).OfType<ParameterSyntax>().Where(p => !GivesBack(p)))
+                    if (TypeOf(parameter) is { } type && ActionParameters.Refused(type) is { } refused)
+                        Refuse("EQ2023", parameter, $"'{Named(action)}' is a [ServerAction] that takes '{Written(parameter)}', and "
+                            + (SymbolEqualityComparer.Default.Equals(refused, type)
+                                ? "the server refuses an argument of that type, so no page could call it. "
+                                : $"the server refuses an argument that holds a '{Shown(refused)}', so no page could call it. ")
+                            + (ActionParameters.IsAnUpload(refused)
+                                ? "An uploaded file is bound to its owner where it is a parameter of its own: take an 'UploadedFile'."
+                                : ActionParameters.SaysNoClass(refused)
+                                    ? $"'{Shown(refused)}' says no class to build, and a page sends the name of none: take a class that is not "
+                                        + "abstract, a record or a struct."
+                                    : "Take the app's own class, record, struct or enum, or a type of .NET's that crosses whole: a bool, a char, "
+                                        + "an integer from sbyte to ulong, a float, a double, a decimal, text, a date, a time, a Guid, a Uri, or an "
+                                        + "array, a list, a set, a queue, a dictionary or a tuple of them."));
+                if (action.SyntaxNode?.ReturnType is RefTypeSyntax reference)
+                    RefuseAReference(reference, $"'{Named(action)}' is a [ServerAction] that answers '{OnOneLine(reference)}'. "
+                        + "An answer carries a value, never the place it is kept in. Answer the value itself.");
+            }
+
+            // By the model of the file the parameter is written in: a partial action's halves may be in two.
+            ITypeSymbol? TypeOf(ParameterSyntax parameter) =>
+                parameter.Type is { } written ? _semanticModelProvider.GetSemanticModel(written.SyntaxTree).GetTypeInfo(written).Type : null;
+
+            static string Shown(ITypeSymbol type) => type.ToDisplayString(SymbolDisplayFormat.CSharpShortErrorMessageFormat);
+
+            // The component by its C# name: a nested one's twin is named `Outer$Inner`.
+            string Named(ServerActionInfo action) => $"{component.Name.Replace('$', '.')}.{action.MethodName}";
+
+            void RefuseAReference(SyntaxNode at, string message) => Refuse("EQ2022", at, message);
+
+            void Refuse(string code, SyntaxNode at, string message)
+            {
+                var span = at.GetLocation().GetLineSpan();
+                result.Success = false;
+                result.Errors.Add(new CompilationError
+                {
+                    Code = code,
+                    SourcePath = string.IsNullOrEmpty(span.Path) ? component.SourcePath : span.Path,
+                    Line = span.StartLinePosition.Line + 1,
+                    Column = span.StartLinePosition.Character + 1,
+                    Message = message,
+                });
+            }
+
             yield return result;
         }
     }
@@ -496,6 +517,21 @@ public class ComponentCompiler
 
     /// <summary>Whether <paramref name="seconds"/> is a wait the stub can hand the browser: 0 (the default) up to <see cref="LongestServerActionTimeout"/>.</summary>
     private static bool Honoured(int? seconds) => seconds is >= 0 and <= LongestServerActionTimeout;
+
+    /// <summary>Whether <paramref name="parameter"/> gives a value back to its caller: an <c>out</c> or a <c>ref</c> one, and
+    /// no <c>ref readonly</c>, which is only read.</summary>
+    private static bool GivesBack(ParameterSyntax parameter) =>
+        parameter.Modifiers.Any(SyntaxKind.OutKeyword)
+        || parameter.Modifiers.Any(SyntaxKind.RefKeyword) && !parameter.Modifiers.Any(SyntaxKind.ReadOnlyKeyword);
+
+    /// <summary>A parameter as a message names it: how it is passed, its type and its name, on one line, with none of its
+    /// attributes and no default.</summary>
+    private static string Written(ParameterSyntax parameter) =>
+        OnOneLine(parameter.WithAttributeLists(default).WithDefault(null));
+
+    /// <summary>A piece of the app's C# on one line, with none of the comments written in it.</summary>
+    private static string OnOneLine(SyntaxNode node) =>
+        node.ReplaceTrivia(node.DescendantTrivia(), (_, _) => SyntaxFactory.Space).NormalizeWhitespace(eol: " ").ToString().Trim();
     
     /// <summary>
     /// Compile from source code
@@ -533,8 +569,7 @@ public class ComponentCompiler
     /// </summary>
     public IReadOnlyList<CompilationError> GetLanguageErrors(string sourceCode, string sourcePath = "")
     {
-        var tree = CSharpSyntaxTree.ParseText(sourceCode, _semanticModelProvider.OptionsFor(sourcePath), path: sourcePath);
-        return _semanticModelProvider.GetLanguageDiagnostics(tree)
+        return _semanticModelProvider.GetLanguageDiagnostics(_semanticModelProvider.TreeOf(sourcePath, sourceCode))
             .Select(diagnostic =>
             {
                 var position = diagnostic.Location.GetLineSpan().StartLinePosition;
@@ -611,16 +646,36 @@ public class ComponentCompiler
         // would answer for a use this one's writers left unrecorded (#830).
         _tsEmitter.WrittenTwins.Clear();
         var result = CompileModule(component, referenced);
+        if (!result.Success) SayWhatKeepsItOnTheServer(component, result);
         // Read here and nowhere else: the emitter's records are cleared by the next module's compile.
         var written = result.Written ?? _tsEmitter.WrittenTwins;
         result.Written = null;
         if (result.Success)
         {
+            result.Base = written.Base;
             result.ReferencedTypes = referenced.ImportedBy(result.TypeScript, written);
+            if (_referencedModules is { } projects && projects.ProjectOf(component.SourcePath) is not null)
+                result.TypesOfTheApp = written.DeclaredOutside(file => projects.ProjectOf(file) is not null);
             result.ImportsOnTheWalk = ReferencedNames.OnTheWalk(result.TypeScript, written);
             result.WrittenUnimported = written.Unimported(ReferencedNames.CodeOf(result.TypeScript), result.TypeScript);
         }
         return result;
+    }
+
+    /// <summary>
+    /// An error in the class the app registers for a capability of the SDK's says why the class is compiled for the browser and
+    /// what leaves it on the server (#2967): the line that registers it is in <c>Program.cs</c>, and the class may have run on
+    /// the server alone for as long as the app has existed.
+    /// </summary>
+    private void SayWhatKeepsItOnTheServer(ComponentDefinition component, CompilationResult result)
+    {
+        if (_services.Capabilities.IsEmpty || component.SyntaxTree is null || DeclarationOf(component) is not { } declaration
+            || _semanticModelProvider.GetSemanticModel(component.SyntaxTree).GetDeclaredSymbol(declaration) is not INamedTypeSymbol self
+            || _services.Capabilities.AnswersFor(self) is not { } capability)
+            return;
+        foreach (var error in result.Errors)
+            error.Message += $" The app registers {self.Name} for {capability}, so it answers in the browser too. "
+                + CapabilityRegistrations.KeepsOnTheServer(self.Name);
     }
 
     /// <summary>
@@ -647,8 +702,10 @@ public class ComponentCompiler
         SemanticModel model)
     {
         // A function module is written from its member alone, and names what that member names.
-        var declarations = new List<SyntaxNode> { component.FunctionSyntax ?? declaration };
-        if (!component.IsStaticFunction && model.GetDeclaredSymbol(declaration) is INamedTypeSymbol self)
+        var declarations = component.FunctionSyntax is { } function
+            ? new List<SyntaxNode> { function }
+            : component.IsStaticHelper ? InterfaceStatics.Written(declaration).ToList() : [declaration];
+        if (!component.IsStaticFunction && !component.IsStaticHelper && model.GetDeclaredSymbol(declaration) is INamedTypeSymbol self)
             declarations.AddRange(DefaultInterfaceMembers.Of(self, model.Compilation)
                 .Select(inherited => inherited.Declaration).OfType<SyntaxNode>());
         var asComponent = !component.IsRecordType && !component.IsPlainClass && !component.IsStaticHelper && !component.IsStaticFunction && !component.IsUnionType
@@ -671,8 +728,8 @@ public class ComponentCompiler
         if (component.SyntaxTree is null || DeclarationOf(component) is not { } declaration) return [];
         var model = _semanticModelProvider.GetSemanticModel(component.SyntaxTree);
         // Asked of the project's compilation, which lives as long as the build: the model's own is made
-        // for this file alone (SemanticModelProvider replaces its tree), and a cache keyed on it would
-        // answer the question again for every module.
+        // for this file alone where the build does not hold its text (an editor's buffer), and one made
+        // for a file of a referenced project sees nothing of the app.
         if (!(_semanticModelProvider.ProjectCompilation ?? model.Compilation).DeclaresATypeNamedLikeTheRuntimes()) return [];
 
         var line = declaration.Identifier.GetLocation().GetLineSpan().StartLinePosition;
@@ -706,16 +763,11 @@ public class ComponentCompiler
             // Regime for every emit below: a host that handed over the project's compilation
             // promised completeness, so unbindable calls are errors; the minimal fallback resolves
             // almost nothing by construction, so heuristics stay legal there. A host may override
-            // (see the property) — the library-self-transpile pipeline must — and a file whose own
-            // types are duplicated by a reference demotes itself (see FileIsSelfShadowed).
+            // (see the property), as the library-self-transpile pipeline must.
             var authoritative = SymbolsAreAuthoritative ?? _semanticModelProvider.HasProjectCompilation;
-            if (authoritative && component.SyntaxTree != null
-                && FileIsSelfShadowed(_semanticModelProvider.GetSemanticModel(component.SyntaxTree), component.SyntaxTree))
-            {
-                authoritative = false;
-            }
             _tsEmitter.SymbolsAreAuthoritative = authoritative;
             _tsEmitter.RuntimeModules = RuntimeModules;
+            _tsEmitter.Capabilities = Capabilities;
             // Whether the module rule read each class's chain off its symbol, which is what makes an
             // exception class a module: asked of the provider itself, never of the regime above, which a
             // host may demote while it holds the compilation. The compilation itself is the view a
@@ -750,14 +802,27 @@ public class ComponentCompiler
             // A method declared twice under one name reaches the twin as one, and each emitter below
             // lost one of the two in its own way, in silence. So it is refused before any of them
             // runs (EQ1007).
-            // A server mark on an accessor means nothing either side can honour, so it is refused there too (EQ2019).
-            if (DeclarationOf(component) is { } declaration && (!component.IsStaticFunction || component.ChecksItsClass))
+            // A server mark on an accessor means nothing either side can honour, so it is refused there too (EQ2019), as a
+            // [ServerOnly] on what a component draws itself with, on a local function or on a lambda is, and one of a contract that
+            // another project's code answers. So is a [ServerAction] on a method the server registers no action for (EQ2025). Of a
+            // static class written as functions the last two are asked of the one method each module holds, since a module no
+            // page reaches says nothing.
+            if (DeclarationOf(component) is { } declaration)
             {
                 var declarationModel = component.SyntaxTree is { } tree ? _semanticModelProvider.GetSemanticModel(tree) : null;
-                var refused = Services.OverloadedMethods.Check(declaration, component.SourcePath,
-                    isComponent: !component.IsRecordType && !component.IsPlainClass && !component.IsStaticHelper && !component.IsStaticFunction,
-                    declarationModel);
-                refused.AddRange(Services.ServerMarksOnAccessors.Check(declaration, component.SourcePath, declarationModel));
+                var refused = new List<CompilationError>();
+                if (!component.IsStaticFunction || component.ChecksItsClass)
+                {
+                    refused.AddRange(Services.OverloadedMethods.Check(declaration, component.SourcePath,
+                        isComponent: !component.IsRecordType && !component.IsPlainClass && !component.IsStaticHelper && !component.IsStaticFunction,
+                        declarationModel));
+                    refused.AddRange(Services.ServerMarksOnAccessors.Check(declaration, component.SourcePath, declarationModel));
+                    refused.AddRange(Services.ServerMarksOnEntryPoints.Check(declaration, component.SourcePath, declarationModel));
+                    refused.AddRange(Services.ServerContractsAnsweredElsewhere.Check(declaration, component.SourcePath, declarationModel));
+                }
+                var methods = Services.CrossingMethods.Of(declaration, declarationModel, component.FunctionSyntax);
+                refused.AddRange(Services.ServerMarksInsideAMethod.Check(methods, component.SourcePath));
+                refused.AddRange(Services.UnregisteredServerActions.Check(declaration, methods, component.SourcePath, declarationModel, component.FunctionSyntax));
                 if (refused.Count > 0)
                 {
                     result.Success = false;
@@ -775,6 +840,7 @@ public class ComponentCompiler
                     ProjectCompilation = _semanticModelProvider.ProjectCompilation,
                     ResourceIds = _resourceIds,
                     AppServices = _services,
+                    Capabilities = Capabilities,
                 };
                 SemanticModel? recordModel = null;
                 if (component.SyntaxTree != null)
@@ -793,6 +859,8 @@ public class ComponentCompiler
                 result.TypeScript = new RecordTypeEmitter(recordConverter, modules) { Referenced = referenced, RuntimeModules = RuntimeModules }
                     .EmitModule(component.ValueTypeSyntax, TypeAnnotations);
                 result.Written = recordConverter.WrittenTwins;
+                if (recordModel?.GetDeclaredSymbol(component.ValueTypeSyntax) is INamedTypeSymbol recordType)
+                    result.Twin = TwinDerivation.Of(recordType);
                 CollectResourceUses(recordConverter.ResourceUses, result);
                 result.Success = true;
                 CollectDiagnostics(result, component.SourcePath, recordConverter.Diagnostics);
@@ -836,9 +904,9 @@ public class ComponentCompiler
                 return result;
             }
 
-            // Static utility class — emit as its own module of static members.
+            // Static utility class, or an interface's statics (#2655) — emit as its own module of static members.
             if (component.IsStaticHelper &&
-                component.ValueTypeSyntax is Microsoft.CodeAnalysis.CSharp.Syntax.ClassDeclarationSyntax staticClass)
+                component.ValueTypeSyntax is Microsoft.CodeAnalysis.CSharp.Syntax.TypeDeclarationSyntax staticClass)
             {
                 var sm = component.SyntaxTree != null ? _semanticModelProvider.GetSemanticModel(component.SyntaxTree) : null;
                 result.TypeScript = _tsEmitter.EmitStaticHelperModule(staticClass, sm);
@@ -885,6 +953,11 @@ public class ComponentCompiler
             // Collect transpilation diagnostics (unconverted or impossible constructs). Errors fail
             // the build; warnings are surfaced but do not. Replaces silent verbatim fallbacks.
             CollectDiagnostics(result, component.SourcePath, _tsEmitter.GetLastDiagnostics());
+
+            // What a base of another project carries, which the server has from here alone, and what its code would lose
+            // on the way, which the source generator could not read (#2958).
+            result.Described = _tsEmitter.LastManifest?.Described;
+            result.Errors.AddRange(_tsEmitter.LastManifest?.Broken ?? []);
 
             CollectResourceUses(_tsEmitter.GetLastResourceUses(), result);
 
@@ -1061,9 +1134,21 @@ public class CompilationResult
     /// </summary>
     public IReadOnlyList<string> WrittenUnimported { get; set; } = [];
 
+    /// <summary>
+    /// The module of the class this one's class extends, when a build writes one: null for a class with no base in the
+    /// browser and for one over a class of the runtime's. An <c>extends</c> reads its base as the module is evaluated, where
+    /// every other name a module writes is read when its code runs, so this is what the order of evaluation has to answer for
+    /// (<see cref="Services.ModuleFiles"/>, #2915).
+    /// </summary>
+    public string? Base { get; set; }
+
     /// <summary>Each twin a record's writers wrote, by its symbol (#830), handed from the record's own converter to the
     /// compile that reads it, which clears it: a module read after it holds none.</summary>
     internal CodeGen.WrittenTwins? Written { get; set; }
+
+    /// <summary>What the server needs to know of a record's or a struct's twin to write a value of it (#2357), and null for
+    /// every other module: the browser rebuilds no value of a class.</summary>
+    internal Services.TwinDerivation? Twin { get; set; }
 
     /// <summary>An interface's twin (#1878), whose only use is a constraint's type: a barrel re-exports it with
     /// <c>export type</c>, so no value of it is reachable from the runtime's entry and the bundle carries none of it.</summary>
@@ -1076,9 +1161,18 @@ public class CompilationResult
     /// it: what the build compiles next, since a referenced project's type is a module only when a
     /// written module imports it (#624).</summary>
     internal IReadOnlyList<Services.ReferencedType> ReferencedTypes { get; set; } = [];
+
+    /// <summary>The names of the app's own types a referenced project's module writes, which its code cannot say: the class the
+    /// app registers for a service or a capability the module asks for (#2967). Empty for a module of the app's.</summary>
+    internal IReadOnlyList<string> TypesOfTheApp { get; set; } = [];
+
     /// <summary>The catalogue strings this module reads, as <c>id/key</c> (#1782): what a page that reaches it
     /// ships, and what a catalogue holds of the app's own resx.</summary>
     internal SortedSet<string> StringKeys { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>What eqc says the component carries to the browser that its assembly does not (#2958), or null where the
+    /// assembly says it all.</summary>
+    internal CodeGen.DescribedComponent? Described { get; set; }
 
     public List<CompilationError> Errors { get; set; } = new();
     public List<CompilationError> Warnings { get; set; } = new();
@@ -1096,4 +1190,8 @@ public class CompilationError
 
     /// <summary>Stable diagnostic id (e.g. <c>EQ2001</c>), or empty for legacy errors.</summary>
     public string Code { get; set; } = string.Empty;
+
+    /// <summary>What is wrong, where several components can meet it: one mistake in a base is each derived component's, and
+    /// the build says it once (#2958). Null for an error that is its own component's.</summary>
+    internal string? Mistake { get; init; }
 }

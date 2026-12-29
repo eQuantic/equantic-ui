@@ -42,11 +42,17 @@ internal sealed class StyleStage
     /// <summary>The value a path goes below when the stage leaves it null, by type.</summary>
     private static readonly Dictionary<Type, object> Seeds = new()
     {
-        [typeof(LinearGradient)] = new LinearGradient(Wash, Tide, GradientDirection.ToBottom) { Via = Rule.WithOpacity(0.5f), ViaPosition = 0.4f },
-        [typeof(RadialGradient)] = new RadialGradient(Wash, Tide, 0.3f, 0.4f, 60, 40),
+        [typeof(SolidBrush)] = Brush.Solid(Wash),
+        [typeof(LinearGradient)] = Brush.Linear(GradientDirection.ToBottom,
+            Wash, new GradientStop(Rule.WithOpacity(0.5f), 0.4f), Tide),
+        [typeof(RadialGradient)] = Brush.Radial(new Point(0.3f, 0.4f), RadialExtent.Dp(60, 40), Wash, Tide),
+        [typeof(LayeredBrush)] = Brush.Layered(Fill, Brush.Linear(GradientDirection.ToBottom, Wash, Tide)),
         [typeof(StyleDiff)] = new StyleDiff(),
+        // A state's corners, unlike the box's own, and round enough at the top that a header half collapsed, which has
+        // scrolled the box's top 32 off, still shows them (#2569).
+        [typeof(CornerRadii)] = new CornerRadii(40, 44, 6, 3),
         [typeof(ContentStyle)] = new ContentStyle(),
-        [typeof(TypeStyle)] = new TypeStyle(15, 20, FontWeight.Medium, 0.25f, 1.2f),
+        [typeof(TypeStyle)] = new TypeStyle(15, 20, FontWeight.Medium, 0.25f, TypeScaling.Linear(1, 1.2f)),
         // Five percent of a window a few hundred dp wide falls between its floor and its ceiling, so each of the three moves it.
         [typeof(FluidSize)] = new FluidSize(4, 5, 20),
         [typeof(TransitionSpec)] = new TransitionSpec(StyleChannels.Colors, 120),
@@ -90,8 +96,10 @@ internal sealed class StyleStage
     {
         NodeRecipe.Of(typeof(Text), "A staged text, long enough to wrap"),
         NodeRecipe.Of(typeof(Icon), Square),
-        // Zoomed past its fit, so the picture is cropped on both axes and a focal point moves it on either.
-        NodeRecipe.Of(typeof(Image), "https://img.example/photo.png", 64f, 40f).With("zoom", 1.5f),
+        // Zoomed past its fit, so the picture is cropped on both axes and a focal point moves it on either. A width
+        // alone, so the aspect decides the height and a declared one is drawn (#682).
+        NodeRecipe.Of(typeof(Image), new ImageSource("https://img.example/photo.png", 64, 40))
+            .With("width", (SizeValue)64f).With("zoom", 1.5f),
         NodeRecipe.Of(typeof(Vector), Square, 24f),
         NodeRecipe.Of(typeof(Drawing), Art, SizeValue.Fixed(48)),
         NodeRecipe.Of(typeof(Spinner)),
@@ -125,7 +133,8 @@ internal sealed class StyleStage
             var last = i == path.Steps.Count - 1;
             if (last && !step.Each) break;
             var prefix = path.Steps.Take(i + 1).ToList();
-            var held = stage.Get(path.Root, prefix);
+            // For a step into a list, what is held is the LIST: the element the path reaches is looked for in it below.
+            var held = stage.Get(path.Root, step.Each ? [.. path.Steps.Take(i), step with { Each = false, Kind = null }] : prefix);
             if (step.Each)
             {
                 var items = held is System.Collections.IEnumerable list ? list.Cast<object?>().ToList() : [];
@@ -142,7 +151,12 @@ internal sealed class StyleStage
             else if (held is null)
                 stage = stage.Set(path.Root, prefix, SeedOf(step.Reached, path), each: false);
         }
-        return stage;
+        // A state's size needs both of the box's sides stated (#2569), so it is asked of a box that states its height too;
+        // every other member is asked of one whose height hugs what it holds.
+        return path.Steps.Any(step => step.Owner == typeof(StyleDiff)
+                && step.Member is nameof(StyleDiff.Width) or nameof(StyleDiff.Height))
+            ? new StyleStage(stage._box with { Height = 150 }, stage._nodes)
+            : stage;
     }
 
     /// <summary>The stage with <paramref name="path"/>'s member at <paramref name="value"/>.</summary>
@@ -261,6 +275,8 @@ internal sealed class StyleStage
                 : value is null ? null : Member(value, step.Member).GetValue(value);
             if (value is null) return null;
             if (step.Each) value = ElementIn((System.Collections.IEnumerable)value, step);
+            // A member that holds another kind of its closed set holds nothing a path of this one can reach.
+            else if (step.Kind is not null && !step.Kind.IsInstanceOfType(value)) return null;
         }
         return value;
     }

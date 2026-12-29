@@ -1,7 +1,12 @@
 import { test, expect, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { hydration } from '../support/pages';
+import { mounted, settled } from '../support/pages';
+
+// Firefox too: a negative sticky top, sticky inside sticky and a calc() as a color-mix percentage are each engine's to lay out (#1558).
+
+/** The page's own scroll view, which stands in the layout's: every scroll view carries the marker. */
+const VIEW = '[data-eq-scroll] [data-eq-scroll]';
 
 /**
  * The field guide's collapsing bar and pinned section headers, measured in a real browser (#1558, tasks 4.3, 5.5 and 5.6),
@@ -83,13 +88,12 @@ function watch(page: Page): string[] {
 
 async function open(page: Page): Promise<void> {
   await page.goto('/field-guide');
-  await hydration(page);
-  await page.waitForLoadState('networkidle');
+  await settled(page);
 }
 
 /** Scrolls the guide's own view, the surface the bar and the headers pin to. */
 async function scrollTo(page: Page, offset: number): Promise<void> {
-  await page.locator('[data-eq-scroll]').evaluate((view, top) => {
+  await page.locator(VIEW).evaluate((view, top) => {
     view.scrollTop = top;
   }, offset);
 }
@@ -122,7 +126,7 @@ async function measure(page: Page, row: { offset: number; fraction: number }, he
  * heading, and the background the box the bar's stack draws first.
  */
 function read(page: Page): Promise<Reading> {
-  return page.locator('[data-eq-scroll]').evaluate((view): Reading => {
+  return page.locator(VIEW).evaluate((view): Reading => {
     const viewRect = view.getBoundingClientRect();
     const rect = (element: Element): Rect => {
       const box = element.getBoundingClientRect();
@@ -132,8 +136,9 @@ function read(page: Page): Promise<Reading> {
     const toolbar = bar.querySelector('[data-eq-pinned]')!;
     const barBox = bar.firstElementChild!;
     // The bar's box holds a stack: the background's wrapper and the column of the toolbar and the title. The wrapper holds the
-    // box that states the background's collapsed look, which is the one that fades and moves.
-    const background = barBox.firstElementChild!.firstElementChild!.firstElementChild!;
+    // box that cuts the background at the bar's edges, and that one the box that states the background's collapsed look,
+    // which is the one that fades and moves.
+    const background = barBox.firstElementChild!.firstElementChild!.firstElementChild!.firstElementChild!;
     const title = bar.querySelector('h1')!.parentElement!;
     // The chain is the tree `SliverAppBar.Build` writes, and nothing the realizer marks: a change of that tree must fail here,
     // naming the chain, and not read the toolbar's column or the title's box as the background.
@@ -219,7 +224,7 @@ test.describe('the field guide, measured in the browser', () => {
     const pushed = table.pushedOff;
     await measure(page, { offset: pushed.offset, fraction: 1 }, [pushed.header.family, pushed.next.family]);
     const y = (pushed.header.top + table.toolbarHeight) / 2;
-    const topmost = await page.locator('[data-eq-scroll]').evaluate((view, at) => {
+    const topmost = await page.locator(VIEW).evaluate((view, at) => {
       const box = view.getBoundingClientRect();
       const toolbar = view.querySelector('[data-eq-collapse] [data-eq-pinned]')!;
       const header = Array.from(view.querySelectorAll('h2')).find((h) => h.textContent === at.family)!.closest('[data-eq-pinned]')!;
@@ -238,41 +243,45 @@ test.describe('the field guide, measured in the browser', () => {
     expect(problems).toEqual([]);
   });
 
-  test('a layer open inside a pushed section header is over the toolbar, and the toolbar is back once it closes', async ({ page }) => {
+  test('a menu open inside a pushed section header is over the toolbar, and its header stays under it', async ({ page }) => {
     const problems = watch(page);
     await open(page);
     const pushed = table.pushedOff;
     await measure(page, { offset: pushed.offset, fraction: 1 }, [pushed.header.family, pushed.next.family]);
 
-    // The layers are written by hand, with the classes the lowering gives a dialog's layer and a menu that opens upward:
-    // what is read is the sheet's rule, which a tooltip opens by with no pass of the runtime. A header is a stacking
-    // context, so a layer inside one that is under the bar was under it too.
-    const topmost = await page.locator('[data-eq-scroll]').evaluate((view, family) => {
-      const box = view.getBoundingClientRect();
-      const bar = view.querySelector('[data-eq-collapse]')!;
+    // Written by hand, with the classes the lowering gives a menu that opens upward, and placed as the runtime places
+    // every open panel when the window changes size: in the browser's top layer (#2806). A header is a stacking context,
+    // so in the page a menu written inside one that is under the bar would be under it too.
+    await page.locator(VIEW).evaluate((view, family) => {
       const header = Array.from(view.querySelectorAll('h2')).find((h) => h.textContent === family)!.closest('[data-eq-pinned]')!;
-      const at = (x: number, y: number) => document.elementFromPoint(box.left + x, box.top + y);
-      const read = (markup: string, x: number, y: number) => {
-        const host = document.createElement('div');
-        host.innerHTML = markup;
-        header.appendChild(host);
-        const layer = host.querySelector<HTMLElement>('[data-layer]')!;
-        // The page's policy takes no inline style from markup, and a menu is the size of its content.
-        if (layer.closest('.eq-anchor-panel')) Object.assign(layer.style, { width: '80px', height: '60px' });
-        const over = layer.contains(at(x, y));
-        host.remove();
-        return { over, barAfter: bar.contains(at(x, y)) };
-      };
-      // A box, as a layer's content is: it takes the pointer, which the layer itself inherits from the rows above it.
-      const content = '<div class="eq-box" data-layer></div>';
-      return {
-        dialog: read(`<div class="eq-overlay">${content}</div>`, view.clientWidth / 2, 28),
-        menu: read(`<div class="eq-anchorhost"><div class="eq-anchor-panel eq-anchor-t-start">${content}</div></div>`, 40, 44),
-      };
+      const host = document.createElement('div');
+      host.id = 'pushed-menu';
+      host.className = 'eq-anchorhost eq-box';
+      host.innerHTML = '<div class="eq-box" data-control></div><div class="eq-anchor-panel eq-anchor-t-start"><div class="eq-box" data-layer></div></div>';
+      Object.assign(host.querySelector<HTMLElement>('[data-control]')!.style, { width: '80px', height: '16px' });
+      Object.assign(host.querySelector<HTMLElement>('[data-layer]')!.style, { width: '80px', height: '60px' });
+      header.appendChild(host);
+      window.dispatchEvent(new Event('resize'));
     }, pushed.header.family);
 
-    expect(topmost.dialog).toEqual({ over: true, barAfter: true });
-    expect(topmost.menu).toEqual({ over: true, barAfter: true });
+    // Read where the pushed header stands in the bar's band: beside the menu, the bar is over the header.
+    const read = () => page.locator(VIEW).evaluate((view, at) => {
+      const box = view.getBoundingClientRect();
+      const bar = view.querySelector('[data-eq-collapse]')!;
+      const layer = document.querySelector('#pushed-menu [data-layer]')!.getBoundingClientRect();
+      const y = box.top + at;
+      const on = (x: number) => {
+        const hit = document.elementFromPoint(x, y);
+        if (hit?.closest('#pushed-menu [data-layer]')) return 'the menu';
+        return bar.contains(hit) ? 'the bar' : hit?.outerHTML.slice(0, 80);
+      };
+      return {
+        inTheMenu: layer.top < y && y < layer.bottom,
+        onTheMenu: on(layer.left + 40),
+        besideIt: on(box.left + view.clientWidth * 0.9),
+      };
+    }, (pushed.header.top + table.toolbarHeight) / 2);
+    await expect.poll(read).toEqual({ inTheMenu: true, onTheMenu: 'the menu', besideIt: 'the bar' });
     expect(problems).toEqual([]);
   });
 
@@ -282,17 +291,19 @@ test.describe('the field guide, measured in the browser', () => {
     const pushed = table.pushedOff;
     await measure(page, { offset: pushed.offset, fraction: 1 }, [pushed.header.family, pushed.next.family]);
 
-    // Written by hand, as the layers above, with the classes the lowering gives a tooltip that opens upward: at rest its
-    // panel carries the atomic class that hides it, read here off a tooltip's own rule and not spelled again.
-    const point = await page.locator('[data-eq-scroll]').evaluate((view, family) => {
+    // Written by hand, as the menu above, with the classes the lowering gives a tooltip that opens upward: at rest its
+    // panel carries an atomic class that hides it, written here as a class of no more weight.
+    const point = await page.locator(VIEW).evaluate((view, family) => {
       const header = Array.from(view.querySelectorAll('h2')).find((h) => h.textContent === family)!.closest('[data-eq-pinned]')!;
-      const hidden = Array.from(document.styleSheets).flatMap((sheet) => Array.from(sheet.cssRules))
-        .map((rule) => /:has\(\.eq-overlay:not\(\.([\w-]+)\)/.exec(rule.cssText)?.[1]).find((name) => name)!;
       const host = document.createElement('div');
       host.id = 'pushed-tooltip';
       host.className = 'eq-anchorhost eq-hoverreveal eq-box';
-      host.innerHTML = `<button class="eq-box" data-control></button><div class="eq-anchor-panel eq-anchor-t-start ${hidden}"><div class="eq-box" data-layer></div></div>`;
+      host.innerHTML = `<button class="eq-box" data-control></button><div class="eq-anchor-panel eq-anchor-t-start" data-panel><div class="eq-box" data-layer></div></div>`;
       const control = host.querySelector<HTMLElement>('[data-control]')!;
+      host.querySelector<HTMLElement>('[data-panel]')!.classList.add('hidden-at-rest');
+      const sheet = new CSSStyleSheet();
+      sheet.replaceSync('.hidden-at-rest { visibility: hidden }');
+      document.adoptedStyleSheets.push(sheet);
       Object.assign(control.style, { width: '80px', height: '16px' });
       Object.assign(host.querySelector<HTMLElement>('[data-layer]')!.style, { width: '80px', height: '60px' });
       header.appendChild(host);
@@ -314,7 +325,7 @@ test.describe('the field guide, measured in the browser', () => {
     await control.evaluate((element: HTMLElement) => element.focus({ preventScroll: true }));
     await expect.poll(topmost, 'shown').toBe('the tooltip');
     await page.keyboard.press('Escape');
-    // The control keeps the focus, so the header would stay over the bar for a tooltip nobody sees.
+    // The control keeps the focus, and the bar is what a reader sees there all the same.
     await expect.poll(topmost, 'dismissed').toBe('the bar');
     await expect(control).toBeFocused();
     expect(problems).toEqual([]);
@@ -367,8 +378,13 @@ test.describe('the flexible space\'s background, by CollapseMode', () => {
    * What it reads is the browser's layout of what the runtime lowered. The parallax mount is the control: it must read what the
    * real screen reads, or the harness would be measuring itself.
    */
-  async function mounted(page: Page, mode: 'pin' | 'parallax' | 'none'): Promise<{ barTop: number; backgroundTop: number; opacity: number }> {
-    await page.evaluate(
+  async function probed(
+    page: Page,
+    mode: 'pin' | 'parallax' | 'none',
+    row: { offset: number; fraction: number } = table.offsets.at(-1)!,
+  ): Promise<{ barTop: number; backgroundTop: number; opacity: number; barTakes: number[] }> {
+    await mounted(
+      page,
       async ({ mode, offset }) => {
         const runtime = await import('@equantic/runtime');
         const { CustomScrollView } = await import('@equantic/runtime/CustomScrollView.js');
@@ -403,26 +419,52 @@ test.describe('the flexible space\'s background, by CollapseMode', () => {
         await new Promise((resolve) => setTimeout(resolve, 300));
         (host.querySelector('[data-eq-scroll]') as HTMLElement).scrollTop = offset;
       },
-      { mode, offset: table.offsets.at(-1)!.offset },
+      { mode, offset: row.offset },
     );
     const probe = page.locator('#collapse-mode-probe');
     const bar = probe.locator('[data-eq-collapse]');
     await expect
       .poll(() => bar.evaluate((element) => Number((element as HTMLElement).style.getPropertyValue('--eq-collapse'))), {
-        message: `the fraction of the ${mode} bar, fully scrolled`,
+        message: `the fraction of the ${mode} bar, scrolled to ${row.offset}`,
       })
-      .toBeCloseTo(1, 3);
+      .toBeCloseTo(row.fraction, 3);
     return probe.locator('[data-eq-scroll]').evaluate((view) => {
       const viewTop = view.getBoundingClientRect().top;
       const bar = view.querySelector('[data-eq-collapse]')!;
-      // The bar's box, its stack, the stack's first child (the background's wrapper) and the box that states the look.
-      const background = bar.firstElementChild!.firstElementChild!.firstElementChild!.firstElementChild!;
+      // The bar's box, its stack, the stack's first child (the background's wrapper), the box that cuts it at the bar's edges
+      // and the box that states the look.
+      const background = bar.firstElementChild!.firstElementChild!.firstElementChild!.firstElementChild!.firstElementChild!;
       if (background.querySelector('h1, [data-eq-pinned]')) throw new Error('the bar\'s first box is not the background: the bar\'s tree is not the one this chain reads');
+      // The points down the view whose press would be the bar's, the background's among them.
+      const { left, height } = view.getBoundingClientRect();
+      const barTakes: number[] = [];
+      for (let y = 1; y < height; y += 2) if (bar.contains(document.elementFromPoint(left + 400, viewTop + y))) barTakes.push(y);
       return {
         barTop: bar.getBoundingClientRect().top - viewTop,
         backgroundTop: background.getBoundingClientRect().top - viewTop,
         opacity: Number(getComputedStyle(background).opacity),
+        barTakes,
       };
+    });
+  }
+
+  for (const mode of ['pin', 'parallax', 'none'] as const) {
+    test(`a row under the bar takes its press while a ${mode} background moves behind it`, async ({ page }) => {
+      const problems = watch(page);
+      await open(page);
+
+      // Halfway through the collapse the background is half transparent, and past it nothing of it shows: at neither may the
+      // bar take a press under its own end.
+      for (const row of [table.offsets.find((each) => each.fraction === 0.5)!, table.offsets.at(-1)!]) {
+        const drawn = await probed(page, mode, row);
+        expect(drawn.barTop, `the bar's top, scrolled to ${row.offset}`).toBeCloseTo(row.barTop, 1);
+        expect(drawn.barTakes.length, 'the bar takes the presses inside it').toBeGreaterThan(20);
+        expect(Math.max(...drawn.barTakes), `the last point the bar takes, scrolled to ${row.offset}`).toBeLessThan(
+          drawn.barTop + table.barHeight,
+        );
+        await page.locator('#collapse-mode-probe').evaluate((host) => host.remove());
+      }
+      expect(problems).toEqual([]);
     });
   }
 
@@ -435,7 +477,7 @@ test.describe('the flexible space\'s background, by CollapseMode', () => {
     expect(real.backgroundTop, 'the sample draws parallax').toBeCloseTo(table.collapsedBackgroundTop.parallax, 1);
 
     for (const mode of ['pin', 'parallax', 'none'] as const) {
-      const drawn = await mounted(page, mode);
+      const drawn = await probed(page, mode);
       expect(drawn.barTop, `the ${mode} bar is collapsed and stuck at -C`).toBeCloseTo(-table.collapseExtent, 1);
       expect(drawn.backgroundTop, `the ${mode} background's drawn top, from the viewport's start`).toBeCloseTo(
         table.collapsedBackgroundTop[mode],

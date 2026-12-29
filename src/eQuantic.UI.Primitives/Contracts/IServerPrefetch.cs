@@ -12,12 +12,12 @@ namespace eQuantic.UI.Primitives;
 /// HTML and only a browser showed the loss. The traversal below is what makes the sentence true.
 /// </para>
 /// <para>
-/// HOW IT REACHES YOU: the drawing is the discovery — it names every component it expands — and the
-/// prefetches it found are then awaited ONE AT A TIME, because they are all handed the request's
-/// service provider and a scoped dependency (an EF DbContext, the ordinary case) is not safe for two
-/// of them at once. The drawing runs again with the values restored, and repeats while it keeps
-/// finding components it has not asked: a page that loads a list and then composes one component per
-/// row creates prefetchers that did not exist when the first round looked.
+/// HOW IT REACHES YOU: the drawing is the discovery — it names every component it reaches — and one that
+/// loads data is NOT BUILT until it has loaded (#3117). What the drawing found is awaited ONE AT A TIME, because
+/// they are all handed the request's service provider and a scoped dependency (an EF DbContext, the ordinary case)
+/// is not safe for two of them at once. The next drawing builds each of those for the first time, from its data, and
+/// asks what that build reached: a page that loads a list and then composes one component per row creates prefetchers
+/// that did not exist when the first drawing looked. So each is built once, from the outside in.
 /// </para>
 /// <para>
 /// The payload names each component by where it stands, the tree, its type and the slots from the
@@ -26,16 +26,19 @@ namespace eQuantic.UI.Primitives;
 /// somehow differs between the two sides leaves a component with its DEFAULTS rather than another
 /// component's data: the type in the key has to match before anything is written, and it is the
 /// type's full name, so two components called <c>Row</c> from different namespaces are two types.
-/// A component the
-/// DATA replaced — your page loads, and composes a different row at the same position — is
-/// recognised as a different component and asked for its own data rather than handed the previous
-/// one's, as long as what distinguishes the two is a field this can compare: a string, a number, an
-/// enum, any value type. Two rows told apart only by an object you pass them cannot be distinguished
-/// here, so give such a component something comparable if its position is data-driven.
 /// </para>
 /// <para>
-/// The implementation is SERVER-ONLY: mark it <c>[ServerOnly]</c> so the transpiler omits it from
-/// the client bundle, and it may use the whole server surface (HttpClient, EF, the request's
+/// WHAT WAS LOADED STAYS WITH ITS COMPONENT. The place names the data while the browser's first tree is
+/// still the server's. From then on the element that took it keeps it, so in a list the page changes give
+/// each component that loads a <see cref="VisualNode.Key"/>: the key moves the data with the component.
+/// Without one, a stateless component is known by its arguments, and one the server never drew shows what
+/// its place holds beside them. With one it has only its defaults, since the browser cannot run its
+/// prefetch. A value the parent hands is always the parent's (#2677). A test that draws a page through
+/// <c>ComponentTester</c> keeps the data by the same rule (#2726).
+/// </para>
+/// <para>
+/// The implementation is SERVER-ONLY, and the contract says it: the transpiler omits it from
+/// the client bundle with no attribute of the component's own, and it may use the whole server surface (HttpClient, EF, the request's
 /// services). Store results in ordinary FIELDS — those are what the hydration payload carries, by
 /// field name within the component's entry, into the identical fields of the transpiled twin. A
 /// field declared on a BASE class travels too, private ones included.
@@ -46,7 +49,6 @@ namespace eQuantic.UI.Primitives;
 /// {
 ///     private PackageStats _stats = PackageStats.Empty;
 ///
-///     [ServerOnly]
 ///     public async Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken)
 ///         => _stats = await services.GetRequiredService&lt;IPackageStats&gt;().LoadAsync(cancellationToken);
 ///
@@ -55,12 +57,17 @@ namespace eQuantic.UI.Primitives;
 /// </code>
 /// </example>
 /// <para>
-/// A STATEFUL SECTION IS DRAWN WITH WHAT ITS PAGE LOADED. The example's <c>HeroSection</c> may be a
-/// <see cref="StatefulComponent"/>: the page is built before its prefetch runs and again after it, and
-/// while the server loads a page's data a position keeps only a component that loads data itself
-/// (<see cref="BuildOwner.KeepsInstance"/>), so the section is built again with <c>_stats</c> as loaded,
-/// the instance the browser builds from the same data. It kept the first one, with
-/// <c>PackageStats.Empty</c>, and the served page showed that (#1776).
+/// <c>Build</c> RUNS WITH THE DATA. What a component makes in its first build and keeps is made from what it loaded: an
+/// editor kept in a field, <c>_editor ??= new CodeEditor(_text, "python")</c>, opens over the file, and the example's
+/// <c>HeroSection</c> is handed <c>_stats</c> as loaded, whether or not it holds state.
+/// </para>
+/// <para>
+/// NOTHING OF ITS <c>Build</c> HAS RUN WHEN A PREFETCH DOES, so a prefetch reads no field <c>Build</c> fills. One that loads by
+/// the route resolves it from the request's services, <c>services.GetRequiredService&lt;RouteValues&gt;().Param("slug")</c>.
+/// </para>
+/// <para>
+/// ONLY WHAT IS PLACED IS ASKED. Where the app's layout draws a sign-in form in place of the page, the page is neither
+/// asked nor built, and nothing it would have loaded reaches the browser.
 /// </para>
 /// <para>
 /// EVERY FIELD IS PUBLIC. The payload is written into the served HTML, so a value a prefetch stores
@@ -81,6 +88,12 @@ namespace eQuantic.UI.Primitives;
 /// skipping every interface would delete state rather than protect anything.
 /// </para>
 /// <para>
+/// Neither does an OBJECT EACH SIDE MAKES for itself: a node, the navigator, a form's or an editor's controller, or
+/// another object of the SDK that works with what it keeps to itself. The browser starts with the one its own code makes,
+/// so filling one in here fails the build (EQ2117): keep what was loaded in a field of its own, and hand it over in
+/// <c>Build</c> (#2771).
+/// </para>
+/// <para>
 /// Everything else that CAN be written travels, including a <c>string</c> nobody meant to publish.
 /// A null, a delegate, and a value that fails to serialize are left out — but read that as what it
 /// is, a robustness rule so one field cannot empty the payload. It is NOT a protection: never rely
@@ -91,8 +104,11 @@ namespace eQuantic.UI.Primitives;
 /// its data before constructing the tree (the same data, an explicit call).
 /// </para>
 /// </summary>
+[NotAService]
 public interface IServerPrefetch
 {
-    /// <summary>Loads this component's server data. Runs once per request, before the first build.</summary>
+    /// <summary>Loads this component's server data. Runs once per request, on the server alone, before the component's first
+    /// build: nothing of it reaches the browser.</summary>
+    [ServerOnly]
     Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken);
 }

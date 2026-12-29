@@ -37,7 +37,6 @@ internal sealed class ElementFrame
     private readonly Dictionary<(VisualNode Node, ComponentElement? Within), ComponentElement> _components =
         new(PlacementComparer.Instance);
 
-    private readonly int _tree;
     private readonly int _keyDepth;
 
     /// <summary>The component position whose build is being lowered: where <see cref="At"/> looks for a
@@ -51,10 +50,13 @@ internal sealed class ElementFrame
     /// browser builds this tree from (<see cref="MarkupHost.ForPage"/>).</param>
     internal ElementFrame(Element root, int tree = 0, int keyDepth = 0)
     {
-        _tree = tree;
+        Tree = tree;
         _keyDepth = keyDepth;
         Index(root, within: null);
     }
+
+    /// <summary>Which tree of the render this is, in the order the render draws them.</summary>
+    internal int Tree { get; }
 
     /// <summary>
     /// The key the server names <paramref name="position"/>'s data by, and the browser hands it back by
@@ -63,7 +65,7 @@ internal sealed class ElementFrame
     /// adaptive node a window resolves. Above the depth the browser builds the tree from stands the page
     /// itself, which the browser builds by itself and names <c>Type#0</c>, and so does this.
     /// </summary>
-    internal string KeyOf(ComponentElement position) => KeyAt(position, _tree, _keyDepth);
+    internal string KeyOf(ComponentElement position) => KeyAt(position, Tree, _keyDepth);
 
     /// <summary>The key of <paramref name="position"/> in tree <paramref name="tree"/>, measured from
     /// <paramref name="keyDepth"/>: what <see cref="KeyOf"/> answers, for a host that names a position
@@ -139,15 +141,35 @@ internal sealed class ElementFrame
     /// lowers the layer: one kept mounted while closed, for its motion, is shown too.
     /// </summary>
     /// <returns>The same layer, now with a position for every component in it.</returns>
-    internal VisualNode Show(VisualNode holder, VisualNode layer)
-    {
-        if (!_positions.TryGetValue(holder, out var element) || element is not NodeElement position)
-            throw new InvalidOperationException(
-                $"A {holder.GetType().Name}'s layer was lowered that this frame has no position for.");
+    internal VisualNode Show(VisualNode holder, VisualNode layer) => Show(HolderOf(holder), layer);
 
+    /// <summary>
+    /// Shows in <paramref name="node"/>'s position the child its builder answers for the value the node appears at. The
+    /// builder is asked once for each node a build hands the position, as it is on Photon and in the browser, so a frame
+    /// that built nothing above draws the child of the frame before: a component that loaded in it is the one drawn.
+    /// </summary>
+    internal VisualNode ShowBuilt(AnimatedBuilder node)
+    {
+        var position = HolderOf(node);
+        if (position.State is not AnimatedChild kept || !ReferenceEquals(kept.Node, node))
+            position.State = kept = new AnimatedChild(node, node.Builder(node.ArrivalValue));
+        return Show(position, kept.Child);
+    }
+
+    /// <summary>What <paramref name="Node"/>'s builder answered, kept on its position.</summary>
+    private sealed record AnimatedChild(AnimatedBuilder Node, VisualNode Child);
+
+    private VisualNode Show(NodeElement position, VisualNode layer)
+    {
         Index(position.ShowDeferred(layer), ComponentAbove(position));
         return layer;
     }
+
+    private NodeElement HolderOf(VisualNode holder) =>
+        _positions.TryGetValue(holder, out var element) && element is NodeElement position
+            ? position
+            : throw new InvalidOperationException(
+                $"A {holder.GetType().Name}'s layer was lowered that this frame has no position for.");
 
     /// <summary>The nearest component position above <paramref name="element"/>, or null at the root:
     /// the one whose build a layer shown in it stands in.</summary>

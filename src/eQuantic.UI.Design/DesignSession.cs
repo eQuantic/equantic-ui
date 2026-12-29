@@ -1,5 +1,5 @@
 using System.Diagnostics;
-using System.Text;
+using System.Globalization;
 using System.Text.RegularExpressions;
 using eQuantic.UI.Compiler;
 using eQuantic.UI.Compiler.CodeGen;
@@ -36,7 +36,8 @@ public sealed class DesignSession
     /// name; the sources may be left out, and a session with none offers only what the engine itself knows.
     /// </summary>
     /// <exception cref="InvalidOperationException">
-    /// The options give neither <see cref="DesignEngineOptions.Roots"/> nor <see cref="DesignEngineOptions.AllowAnyPath"/>.
+    /// The options give neither <see cref="DesignEngineOptions.Roots"/> nor <see cref="DesignEngineOptions.AllowAnyPath"/>,
+    /// or a <see cref="DesignEngineOptions.FrameDeadline"/> no frame can be held to.
     /// </exception>
     public DesignSession(
         IOptions<DesignEngineOptions> options,
@@ -46,6 +47,11 @@ public sealed class DesignSession
         ArgumentNullException.ThrowIfNull(options);
         _options = options.Value;
         _access = new PathAccess(_options);
+        // The most one of .NET's waits takes: past it the first frame would throw, where this can say why.
+        if (_options.FrameDeadline <= TimeSpan.Zero || _options.FrameDeadline.TotalMilliseconds > int.MaxValue)
+            throw new InvalidOperationException(
+                $"DesignEngineOptions.FrameDeadline is {_options.FrameDeadline}: a native frame is given more than no time, and at most " +
+                $"{TimeSpan.FromMilliseconds(int.MaxValue).Days} days.");
         _paletteSources = paletteSources?.ToArray() ?? [];
         _propertyOptions = propertyOptions?.ToArray() ?? [];
     }
@@ -61,9 +67,6 @@ public sealed class DesignSession
 
     /// <summary>The project's compilation with the unsaved buffers applied, or null before <c>initialize</c>.</summary>
     public Compilation? Compilation => _current;
-
-    /// <summary>How long a page has to produce a frame.</summary>
-    private static readonly TimeSpan RendererDeadline = TimeSpan.FromSeconds(10);
 
     // DesignMode: every node construction is stamped with the C# span that built it, which is the
     // identity click-to-select runs on. Nothing else in the product turns this on.
@@ -132,6 +135,19 @@ public sealed class DesignSession
     private string ReadAsOpen(string path) =>
         _open.TryGetValue(Path.GetFullPath(path), out var text) ? text : File.ReadAllText(path);
 
+    /// <summary>The C# a build of the project generated: what is in the folder the request names, and what the Photon SDK
+    /// writes beside it on Android, where the first is the Java bindings' and nothing else is safe in it (#2762). The
+    /// request names one folder, the compiler's own, whatever the project builds for.</summary>
+    private IEnumerable<string> GeneratedSources(string projectDir, string generatedDir)
+    {
+        var files = ProjectCompilationHelper.GetCompilerGeneratedFiles(projectDir, generatedDir);
+        var build = Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(Path.GetFullPath(generatedDir)));
+        if (build is null) return files;
+        // Beside a folder that is the root itself is outside the root, and no part of the session.
+        var own = Path.Combine(build, "equantic", "generated");
+        return _access.Allows(own) ? files.Concat(ProjectCompilationHelper.GetCompilerGeneratedFiles(projectDir, own)) : files;
+    }
+
     /// <summary>
     /// Builds the compilation the whole session runs on. Measured at ~200 ms for a real project
     /// (71 files, 316 references), paid once at activation rather than on the first keystroke.
@@ -173,7 +189,7 @@ public sealed class DesignSession
             : ProjectCompilationHelper.GetGeneratedGlobalUsingsFiles(projectDir));
         sources.AddRange(string.IsNullOrEmpty(generatedDir)
             ? ProjectCompilationHelper.GetCompilerGeneratedFiles(projectDir)
-            : ProjectCompilationHelper.GetCompilerGeneratedFiles(projectDir, generatedDir));
+            : GeneratedSources(projectDir, generatedDir));
 
         var references = ReadReferences(refsFile);
 
@@ -192,8 +208,8 @@ public sealed class DesignSession
             ? Path.GetFileNameWithoutExtension(csproj)
             : "DesignAssembly";
 
-        var compilation = WithDocumentation(ProjectCompilationHelper.CreateCompilationFromSources(
-            sources, references, assemblyName: assemblyName, addStandardReferences: false));
+        var compilation = WithoutInterceptors(WithDocumentation(ProjectCompilationHelper.CreateCompilationFromSources(
+            sources, references, assemblyName: assemblyName, addStandardReferences: false)));
 
         // Taken together, now that nothing can refuse the project: one that fails to open leaves the session on the one
         // it had. What belonged to the last project goes, its unsaved buffers among it.
@@ -239,6 +255,26 @@ public sealed class DesignSession
     /// </summary>
     public string Theme() => eQuantic.UI.Web.ThemeBridge.SerializeJson(eQuantic.UI.Material.MaterialTheme.Instance,
         record => System.Text.Json.JsonSerializer.Serialize(record, record.GetType(), eQuantic.UI.Server.Json.EqJson.Options));
+
+    /// <summary>
+    /// Leaves out the files that take the place of calls in the app's own files: .NET's configuration binder writes one
+    /// for <c>Configuration.Get&lt;T&gt;()</c>, and the request delegate generator another. An interceptor names the call
+    /// it replaces by the content of the file the call is in, so it answers for the build that wrote it and for no
+    /// buffer edited since, and a compilation that holds one emits only where the project has allowed its namespace.
+    /// The calls stay the ones the app wrote, which is what each of them means.
+    /// </summary>
+    private static Compilation WithoutInterceptors(Compilation compilation) =>
+        compilation.RemoveSyntaxTrees(compilation.SyntaxTrees.Where(tree => tree.GetRoot().DescendantNodes()
+            .OfType<AttributeSyntax>().Any(attribute => attribute.Parent?.Parent is MethodDeclarationSyntax
+                && LastName(attribute.Name) is "InterceptsLocation" or "InterceptsLocationAttribute")));
+
+    private static string LastName(NameSyntax name) => name switch
+    {
+        QualifiedNameSyntax qualified => qualified.Right.Identifier.ValueText,
+        AliasQualifiedNameSyntax aliased => aliased.Name.Identifier.ValueText,
+        SimpleNameSyntax simple => simple.Identifier.ValueText,
+        _ => "",
+    };
 
     /// <summary>
     /// Re-attaches each reference's XML documentation, so the inspector can describe a framework
@@ -430,14 +466,9 @@ public sealed class DesignSession
         // itself. Both end at the same component — the difference is only what may be reached.
         var isFactory = construction is InvocationExpressionSyntax;
         var component = isFactory ? symbol.ReturnType : symbol.ContainingType;
-        var initializer = (construction as ObjectCreationExpressionSyntax)?.Initializer;
+        var initializer = (construction as BaseObjectCreationExpressionSyntax)?.Initializer;
 
-        var arguments = construction switch
-        {
-            ObjectCreationExpressionSyntax creation => creation.ArgumentList?.Arguments,
-            InvocationExpressionSyntax invocation => invocation.ArgumentList.Arguments,
-            _ => null,
-        };
+        var arguments = Construction.ArgumentsOf(construction);
 
         var properties = new List<NodeProperty>();
         var covered = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -449,19 +480,19 @@ public sealed class DesignSession
             // A child is STRUCTURE, not a value. Offering `child` as a text box invites editing a
             // whole subtree as a string, which is the one edit most likely to destroy something —
             // and the tree is navigated on the canvas, by clicking into it, not typed here.
-            if (IsStructural(parameter.Type)) continue;
-
             var written = arguments is null ? null : ArgumentFor(arguments.Value, parameter, i);
+            if (EditedAs(parameter.Type, written?.Expression, model) is not { } edited) continue;
+
             properties.Add(new NodeProperty(
                 parameter.Name,
-                parameter.Type.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat),
+                edited.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat),
                 written is null ? "unset" : "argument",
                 written?.Expression.ToString(),
                 true,
                 null,
-                OptionsFor(new PropertyContext(parameter.Name, parameter.Type, construction, written?.Expression, model)),
-                ParameterSummary(parameter),
-                MembersOf(written?.Expression as ObjectCreationExpressionSyntax, model)));
+                OptionsFor(new PropertyContext(parameter.Name, edited, construction, written?.Expression, model)),
+                ParameterSummary(parameter, component),
+                MembersOf(written?.Expression as BaseObjectCreationExpressionSyntax, model)));
         }
 
         // Settable members the constructor did not already cover, INHERITED ONES INCLUDED: a Row's
@@ -476,11 +507,11 @@ public sealed class DesignSession
             // property would be the inspector inviting someone to edit its own scaffolding.
             if (property.Name is "Origin" or "OriginLabel") continue;
             if (!covered.Add(property.Name)) continue;
-            if (IsStructural(property.Type)) continue;
 
             var written = initializer?.Expressions
                 .OfType<AssignmentExpressionSyntax>()
                 .FirstOrDefault(a => a.Left.ToString() == property.Name);
+            if (EditedAs(property.Type, written?.Right, model) is not { } edited) continue;
 
             // A `new X(…)` can always be given an initializer — the braces are how that form is
             // spelled, so adding them rewrites nothing. A FACTORY call cannot, and says why.
@@ -488,14 +519,14 @@ public sealed class DesignSession
 
             properties.Add(new NodeProperty(
                 property.Name,
-                property.Type.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat),
+                edited.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat),
                 written is null ? "unset" : "initializer",
                 written?.Right.ToString(),
                 reachable,
                 reachable
                     ? null
                     : "Set through an object initializer, which this factory call does not have. Rewriting it into `new` form is a change to how the file is authored, so it is not done for you.",
-                OptionsFor(new PropertyContext(property.Name, property.Type, construction, written?.Right, model)),
+                OptionsFor(new PropertyContext(property.Name, edited, construction, written?.Right, model)),
                 Summary(property)));
         }
 
@@ -553,12 +584,7 @@ public sealed class DesignSession
         if (model.GetSymbolInfo(construction).Symbol is not IMethodSymbol symbol)
             return EditResult.Refused("The compiler cannot resolve that construction.");
 
-        var arguments = construction switch
-        {
-            ObjectCreationExpressionSyntax creation => creation.ArgumentList?.Arguments,
-            InvocationExpressionSyntax invocation => invocation.ArgumentList.Arguments,
-            _ => null,
-        };
+        var arguments = Construction.ArgumentsOf(construction);
 
         // `style.Padding` — a member of the value an argument carries. See SetNested.
         if (property.Split('.') is [var argumentName, var member])
@@ -581,7 +607,7 @@ public sealed class DesignSession
         }
 
         // 2. A member already in an object initializer.
-        var initializer = (construction as ObjectCreationExpressionSyntax)?.Initializer;
+        var initializer = (construction as BaseObjectCreationExpressionSyntax)?.Initializer;
         if (initializer?.Expressions.OfType<AssignmentExpressionSyntax>()
                 .FirstOrDefault(a => a.Left.ToString() == property) is { } assignment)
         {
@@ -592,12 +618,7 @@ public sealed class DesignSession
         //    `children:` so the tree stays last, which is how every screen in the repo is written.
         if (parameterIndex >= 0)
         {
-            var argumentList = construction switch
-            {
-                ObjectCreationExpressionSyntax creation => (BaseArgumentListSyntax?)creation.ArgumentList,
-                InvocationExpressionSyntax invocation => invocation.ArgumentList,
-                _ => null,
-            };
+            var argumentList = Construction.ListOf(construction);
 
             var addition = $"{property}: {value}";
 
@@ -623,7 +644,7 @@ public sealed class DesignSession
             // braces. This tool creates that shape itself the moment it sets one property, so the very
             // next edit on the same node hit it.
             return existing.Count == 0
-                ? Insert(source, CloseParenOrBracket(argumentList), addition, text, path, construction, origin)
+                ? Insert(source, argumentList.CloseParenToken.SpanStart, addition, text, path, construction, origin)
                 : Insert(source, existing[^1].Span.End, ", " + addition, text, path, construction, origin);
         }
 
@@ -632,7 +653,7 @@ public sealed class DesignSession
         // Without this, only the FIRST property of a `new` node could be set: the branch below adds
         // the braces, and every later one fell through to a refusal that also called it a factory
         // call. Setting two things on the same node is the ordinary case, not the edge one.
-        if (construction is ObjectCreationExpressionSyntax open && open.Initializer is not null
+        if (construction is BaseObjectCreationExpressionSyntax open && open.Initializer is not null
             && Settable(symbol.ContainingType, property))
         {
             var last = open.Initializer.Expressions.LastOrDefault();
@@ -649,10 +670,10 @@ public sealed class DesignSession
         // braces are how it is spelled, and adding them refuses nothing and rewrites nothing. Without
         // this, every property of every `new Box(…)` on the screen answered "not from here", which is
         // most of the properties on most of the screens in this repo.
-        if (construction is ObjectCreationExpressionSyntax bare && bare.Initializer is null
+        if (construction is BaseObjectCreationExpressionSyntax bare && bare.Initializer is null
             && Settable(symbol.ContainingType, property))
         {
-            return Insert(source, bare.ArgumentList?.Span.End ?? bare.Type.Span.End,
+            return Insert(source, Construction.InitializerPosition(bare),
                 $" {{ {property} = {value} }}", text, path, construction, origin);
         }
 
@@ -694,14 +715,13 @@ public sealed class DesignSession
         }
         if (index < 0) return EditResult.Refused($"'{argumentName}' is not a parameter of {symbol.Name}.");
 
-        if (ArgumentFor(list, symbol.Parameters[index], index)?.Expression is not ObjectCreationExpressionSyntax written)
+        if (ArgumentFor(list, symbol.Parameters[index], index)?.Expression is not BaseObjectCreationExpressionSyntax written)
             return EditResult.Refused($"'{argumentName}' is not written as a value this panel can edit in place.");
 
         // Written as `new BoxStyle()` with nothing in it — the braces are part of that same form.
         if (written.Initializer is null)
         {
-            var at = written.ArgumentList?.Span.End ?? written.Type.Span.End;
-            return Insert(source, at, $" {{ {member} = {value} }}", text, path, construction, origin);
+            return Insert(source, Construction.InitializerPosition(written), $" {{ {member} = {value} }}", text, path, construction, origin);
         }
 
         var assignment = written.Initializer.Expressions
@@ -721,13 +741,12 @@ public sealed class DesignSession
     private EditResult Replace(
         SourceText source, Microsoft.CodeAnalysis.Text.TextSpan span, string value, string text, string path,
         SyntaxNode? node = null, string? origin = null) =>
-        Guarded(source, span, value, text, path, Moved(source, span, value, node, origin));
+        Guarded(source, [new(span, value)], text, path, Moved(source, span, value, node, origin));
 
     private EditResult Insert(
         SourceText source, int position, string value, string text, string path,
         SyntaxNode? node = null, string? origin = null) =>
-        Guarded(source, new Microsoft.CodeAnalysis.Text.TextSpan(position, 0), value, text, path,
-            Moved(source, new Microsoft.CodeAnalysis.Text.TextSpan(position, 0), value, node, origin));
+        Replace(source, new Microsoft.CodeAnalysis.Text.TextSpan(position, 0), value, text, path, node, origin);
 
     /// <summary>
     /// Where the edited node ENDS UP when the edit happens INSIDE it.
@@ -757,12 +776,15 @@ public sealed class DesignSession
     /// The edit, checked before it is offered: the whole file is re-parsed with the change applied,
     /// and if that introduces a C# error the file did not already have, the edit is refused instead
     /// of returned. A panel that writes a broken file and lets the preview report it has still
-    /// broken the file.
+    /// broken the file. So is one that leaves a <c>new(…)</c> it did not write as another type (<see cref="Turned"/>).
     /// </summary>
     private EditResult Guarded(
-        SourceText source, Microsoft.CodeAnalysis.Text.TextSpan span, string value, string text, string path,
-        string? movedTo = null)
+        SourceText source, IReadOnlyList<TextChange> changes, string text, string path, string? movedTo = null,
+        (TextSpan Element, TextSpan Landed)? carried = null)
     {
+        var change = Joined(source, changes);
+        var after = source.WithChanges(change);
+
         // Compared as a MULTISET of (code, message), never by count and never by position: an edit
         // shifts every line after it, and a file that already had an error would otherwise have that
         // error reported back as though this edit had caused it.
@@ -770,7 +792,7 @@ public sealed class DesignSession
             .GroupBy(e => (e.Code, e.Message))
             .ToDictionary(g => g.Key, g => g.Count());
 
-        var introduced = _compiler.GetLanguageErrors(source.Replace(span, value).ToString(), path)
+        var introduced = _compiler.GetLanguageErrors(after.ToString(), path)
             .GroupBy(e => (e.Code, e.Message))
             .Select(g => (g.Key, Added: g.Count() - (before.TryGetValue(g.Key, out var had) ? had : 0), First: g.First()))
             .FirstOrDefault(entry => entry.Added > 0);
@@ -780,10 +802,64 @@ public sealed class DesignSession
             return EditResult.Refused($"That would not compile: {error.Code} {error.Message}.");
         }
 
-        var start = source.Lines.GetLinePosition(span.Start);
-        var end = source.Lines.GetLinePosition(span.End);
-        return new EditResult(true, null, start.Line, start.Character, end.Line, end.Character, value, movedTo);
+        if (Turned(path, source, after, changes, carried) is { } turned) return EditResult.Refused(turned);
+
+        var start = source.Lines.GetLinePosition(change.Span.Start);
+        var end = source.Lines.GetLinePosition(change.Span.End);
+        return new EditResult(true, null, start.Line, start.Character, end.Line, end.Character, change.NewText!, movedTo);
     }
+
+    /// <summary>
+    /// Why an edit is refused that compiles and leaves a <c>new(…)</c> it did not write as another component, or null.
+    /// <para>
+    /// What a list infers its type from is everything it holds, and which constructor a call means is every argument of it, so
+    /// an element that comes or goes can turn the <c>new(…)</c> beside it into another component, with nothing said (#3259).
+    /// So can a move, one inside the element it carries, where a call around it means another method in its new place.
+    /// The same generic of another argument is the same component, and follows what the edit wrote. One C# reads no type
+    /// for, in a list that does not compile, was no component, so the edit that repairs the list is not asked about it.
+    /// </para>
+    /// </summary>
+    private string? Turned(
+        string path, SourceText source, SourceText after, IReadOnlyList<TextChange> changes, (TextSpan Element, TextSpan Landed)? carried)
+    {
+        var before = Bind(path, source);
+        var kept = Written(before).Where(node => !changes.Any(change => change.Span.Contains(node.SpanStart))).ToArray();
+        var inside = Inside(before, carried?.Element).ToArray();
+        if (kept.Length + inside.Length == 0) return null;
+
+        var now = Bind(path, after);
+        var root = now.SyntaxTree.GetRoot();
+        foreach (var (node, left) in kept.Select(node => (node, root.FindToken(After(node.SpanStart)).Parent as ImplicitObjectCreationExpressionSyntax))
+                     .Concat(inside.Zip(Inside(now, carried?.Landed), (node, left) => (node, (ImplicitObjectCreationExpressionSyntax?)left))))
+        {
+            if (left is null || ReadType(before, node) is not { } was || ReadType(now, left) is not { } other) continue;
+            if (!was.IsVisualNode() || SameType(was.OriginalDefinition, other.OriginalDefinition)) continue;
+
+            var (name, next) = (Construction.NameOf(was, before, node.SpanStart) ?? was.Name, Construction.NameOf(other, now, left.SpanStart) ?? other.Name);
+            return $"That would turn {Shortened(node.ToString())}, which is a {name}, into a {next}. Write its type first: new {name}(…).";
+        }
+
+        return null;
+
+        int After(int start) =>
+            start + changes.Where(change => change.Span.End <= start).Sum(change => change.NewText!.Length - change.Span.Length);
+
+        static IEnumerable<ImplicitObjectCreationExpressionSyntax> Written(SemanticModel page) =>
+            page.SyntaxTree.GetRoot().DescendantNodes().OfType<ImplicitObjectCreationExpressionSyntax>();
+
+        // The one the element itself is was read in its new place already, and named there where C# reads another.
+        static IEnumerable<ImplicitObjectCreationExpressionSyntax> Inside(SemanticModel page, TextSpan? element) =>
+            element is { } span ? Written(page).Where(node => span.Contains(node.Span) && node.SpanStart != span.Start) : [];
+    }
+
+    /// <summary>The type C# reads for a construction, or null where it reads none, which it answers with an error type.</summary>
+    private static ITypeSymbol? ReadType(SemanticModel model, SyntaxNode construction) =>
+        model.GetTypeInfo(construction).Type is { TypeKind: not TypeKind.Error } type ? type : null;
+
+    /// <summary>Whether two documents' types are one. Each has a compilation of its own, and a type of the app's is a symbol of
+    /// each, so they are compared by what they are called in full.</summary>
+    private static bool SameType(ITypeSymbol one, ITypeSymbol other) =>
+        one.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) == other.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
 
     /// <summary>
     /// ONE Photon frame of the page in <paramref name="path"/>, rendered by a child process.
@@ -814,11 +890,9 @@ public sealed class DesignSession
         foreach (var declaration in tree.GetRoot().DescendantNodes().OfType<ClassDeclarationSyntax>())
         {
             if (model.GetDeclaredSymbol(declaration) is not { IsAbstract: false } symbol) continue;
-            for (var baseType = symbol.BaseType; baseType is not null; baseType = baseType.BaseType)
-            {
-                if (baseType.Name == "VisualNode") { page = symbol; break; }
-            }
-            if (page is not null) break;
+            if (!symbol.BaseType.IsVisualNode()) continue;
+            page = symbol;
+            break;
         }
 
         // The user's own, as .NET makes one: the project compiled into it is nobody else's to read.
@@ -853,6 +927,13 @@ public sealed class DesignSession
                     && unit.Members.Any(member => member is GlobalStatementSyntax)))
                 compilation = compilation.WithOptions(compilation.Options.WithOutputKind(OutputKind.ConsoleApplication));
 
+            // What a project allows itself is its build's to say, and the build has said it: the unsafe code a generator
+            // writes, [LibraryImport]'s above all, and the warnings it silences. An [Experimental] API is one of those, a
+            // warning that stops a compilation until the project says it means to, and every Photon app's Program.cs uses
+            // one, which its SDK says for it. No warning stops a frame, so none is asked for.
+            compilation = compilation.WithOptions(
+                ((CSharpCompilationOptions)compilation.Options).WithAllowUnsafe(true).WithWarningLevel(0));
+
             var assemblyPath = Path.Combine(work, "page.dll");
             var emitted = compilation.Emit(assemblyPath);
             if (!emitted.Success)
@@ -879,13 +960,13 @@ public sealed class DesignSession
             using var child = Process.Start(PhotonRendererProcess.Start(
                 renderer, assemblyPath, fullName, pngPath, width, height, density, _refsFile))!;
 
-            // The whole reason this is a process: the user's Build() may never return, and ten
-            // seconds of nothing is an answer — "your page hung", said to the panel, with the host
-            // still alive behind it.
+            // The whole reason this is a process: the user's Build() may never return, and nothing by the
+            // deadline is an answer — "your page hung", said to the panel, with the host still alive
+            // behind it.
             (bool Ended, string Output, string Error) run = default;
             try
             {
-                run = ChildOutput.Read(child, RendererDeadline);
+                run = ChildOutput.Read(child, _options.FrameDeadline);
             }
             finally
             {
@@ -894,7 +975,7 @@ public sealed class DesignSession
             if (!run.Ended)
             {
                 return NativeFrameResult.Refused(
-                    $"`dotnet {Path.GetFileName(renderer)} --type {fullName}` did not finish within {RendererDeadline.TotalSeconds:F0} seconds: its Build() may not be returning.");
+                    $"`dotnet {Path.GetFileName(renderer)} --type {fullName}` did not finish within {_options.FrameDeadline.TotalSeconds.ToString("0.###", CultureInfo.InvariantCulture)} seconds: its Build() may not be returning.");
             }
 
             if (child.ExitCode != 0 || !File.Exists(pngPath))
@@ -953,10 +1034,17 @@ public sealed class DesignSession
         var parts = origin.Split('|');
         if (parts.Length != 3 || !SamePath(parts[0], path)) return null;
 
-        var tree = CSharpSyntaxTree.ParseText(text, Compiler.Services.ParseDefaults.Options, path: path);
-        var source = tree.GetText();
+        var source = SourceText.From(text);
+        var model = Bind(path, source);
 
-        return (tree, source, Find(tree, source, origin), Swap(_current!, tree).GetSemanticModel(tree));
+        return (model.SyntaxTree, source, Find(model.SyntaxTree, source, origin), model);
+    }
+
+    /// <summary>What C# makes of a document, among the project's own and the buffers the editor holds.</summary>
+    private SemanticModel Bind(string path, SourceText text)
+    {
+        var tree = CSharpSyntaxTree.ParseText(text, Compiler.Services.ParseDefaults.Options, path: path);
+        return Swap(_current!, tree).GetSemanticModel(tree);
     }
 
     /// <summary>
@@ -989,7 +1077,7 @@ public sealed class DesignSession
         return tree.GetRoot()
             .FindNode(TextSpan.FromBounds(start, end), getInnermostNodeForTie: true)
             .AncestorsAndSelf()
-            .FirstOrDefault(n => n is ObjectCreationExpressionSyntax or InvocationExpressionSyntax);
+            .FirstOrDefault(Construction.Is);
     }
 
     /// <summary>Where a node sits among its parent's declarative children, and how many there are —
@@ -1092,63 +1180,15 @@ public sealed class DesignSession
         return Reorder(source, list, from, to, text, path, origin);
     }
 
-    /// <summary>
-    /// Rewrites the stretch of the list the move disturbs, keeping every SLOT where it is.
-    /// <para>
-    /// The elements between the two positions shift by one and the moved one takes the far end. What
-    /// separates them — the comma, the newline, the indentation — is read back from its position and
-    /// written to the same position, so the list keeps the shape the author gave it.
-    /// </para>
-    /// <para>
-    /// The imperfection this leaves is worth naming: a comment written ABOVE a child stays with the
-    /// position rather than travelling with the child. The alternative — rebuilding the list from its
-    /// element texts — loses the comment entirely, which is the worse of the two wrongs.
-    /// </para>
-    /// </summary>
+    /// <summary>Moves an element within its list, as <see cref="WrittenList.Reordered"/> writes it, and says where the
+    /// node landed: an origin the caller was holding now names the sibling it was swapped with.</summary>
     private EditResult Reorder(
         SourceText source, CollectionExpressionSyntax list, int from, int to, string text, string path,
         string origin)
     {
-        var first = Math.Min(from, to);
-        var last = Math.Max(from, to);
-
-        var order = new List<int>();
-        if (from < to)
-        {
-            for (var i = first + 1; i <= last; i++) order.Add(i);
-            order.Add(from);
-        }
-        else
-        {
-            order.Add(from);
-            for (var i = first; i < last; i++) order.Add(i);
-        }
-
-        var rewritten = new StringBuilder();
-        var moved = 0;
-        for (var slot = 0; slot < order.Count; slot++)
-        {
-            if (order[slot] == from) moved = rewritten.Length;
-            rewritten.Append(source.ToString(list.Elements[order[slot]].Span));
-            if (slot + 1 < order.Count)
-            {
-                rewritten.Append(source.ToString(TextSpan.FromBounds(
-                    list.Elements[first + slot].Span.End,
-                    list.Elements[first + slot + 1].SpanStart)));
-            }
-        }
-
-        var span = TextSpan.FromBounds(list.Elements[first].SpanStart, list.Elements[last].Span.End);
-
-        // Where the node lands, read off the text this edit produces. Everything after the edit shifts,
-        // but the moved node is INSIDE the replaced region, so its new offset is the region's start
-        // plus how far into the rewrite it sits.
-        var after = source.Replace(span, rewritten.ToString());
-        var landed = TextSpan.FromBounds(
-            span.Start + moved,
-            span.Start + moved + list.Elements[from].Span.Length);
-
-        return Guarded(source, span, rewritten.ToString(), text, path, Where(after, landed, origin));
+        var (change, offset) = new WrittenList(source, list).Reordered(from, to);
+        var landed = new TextSpan(change.Span.Start + offset, list.Elements[from].Span.Length);
+        return Guarded(source, [change], text, path, Where(source.WithChanges(change), landed, origin));
     }
 
     /// <summary>An origin string for a span, keeping the SPELLING of the path the caller sent — the
@@ -1173,10 +1213,10 @@ public sealed class DesignSession
     /// that this simply does not have.
     /// </para>
     /// <para>
-    /// The moved text is re-indented to its new depth. It is otherwise carried across verbatim — which
-    /// is what makes the compile guard the real fence here: a node written against a local of the
-    /// method it came from stops compiling in its new home, and the refusal quotes the compiler rather
-    /// than inventing a rule.
+    /// The moved text, its comments included, is re-indented to its new depth, and a <c>new(…)</c> names its type where the
+    /// list it joins says another. It is otherwise carried across verbatim — which is what makes the compile guard the real fence here: a node written
+    /// against a local of the method it came from stops compiling in its new home, and the refusal
+    /// quotes the compiler rather than inventing a rule.
     /// </para>
     /// </summary>
     public EditResult MoveAcross(string path, string text, string origin, string target, int index)
@@ -1210,12 +1250,7 @@ public sealed class DesignSession
         if (model.GetSymbolInfo(container).Symbol is not IMethodSymbol symbol)
             return EditResult.Refused("The compiler cannot resolve that container.");
 
-        var arguments = container switch
-        {
-            ObjectCreationExpressionSyntax creation => creation.ArgumentList?.Arguments,
-            InvocationExpressionSyntax invocation => invocation.ArgumentList.Arguments,
-            _ => null,
-        };
+        var arguments = Construction.ArgumentsOf(container);
 
         if (ChildrenList(symbol, arguments) is not { } into)
         {
@@ -1231,120 +1266,48 @@ public sealed class DesignSession
         if (element.Span.Contains(container.Span))
             return EditResult.Refused("A node cannot be moved inside itself.");
 
+        var (leaving, joining) = (new WrittenList(source, from), new WrittenList(source, into));
+        var moved = leaving.Take(from.Elements.IndexOf(element), joining, index);
+        var (changes, after, landed) = Placed(moved);
+
+        // The list a `new(…)` leaves is what said its type. Where C# reads another in its new place, or none, the text names it.
+        if (construction is ImplicitObjectCreationExpressionSyntax && ReadType(model, construction) is { } type
+            && !(Bind(path, after) is var there && there.SyntaxTree.GetRoot().FindToken(landed.Start).Parent is { } read
+                 && ReadType(there, read) is { } reads && SameType(type, reads)))
+        {
+            if (Construction.NameOf(type, model, into.SpanStart) is not { } name)
+                return EditResult.Refused("That element's type is said by the list it is in, and has no name where it would go.");
+
+            (changes, after, landed) = Placed(moved with { Node = Construction.Naming(moved.Node, name) });
+        }
+
+        return Guarded(source, changes, text, path, Where(after, landed, origin), (element.Span, landed));
+
         // The re-indented text is what actually gets WRITTEN, so it is what the landed span has to be
         // measured against. Measuring the original overshoots by exactly the indentation the move
         // removed, and an origin that overshoots resolves to the smallest node containing it — the
         // new parent. The panel would then edit the container the node was just dropped into.
-        var snippet = Reindented(
-            source, element, source.ToString(element.Span),
-            Indentation(source, element.SpanStart), ListIndentation(source, into));
-        var removal = Removal(from.Elements, element);
-        var (at, addition, offset) = Addition(source, into, index, snippet);
-
-        if (removal.Contains(at) && at != removal.Start)
-            return EditResult.Refused("That list is inside the node being moved.");
-
-        // One contiguous region covering both ends, rewritten. The text between them is reproduced
-        // exactly — this is a single replacement for the editor's sake, not a rewrite of what it spans.
-        var changes = new[] { new TextChange(removal, ""), new TextChange(new TextSpan(at, 0), addition) };
-        var after = source.WithChanges(changes);
-
-        var region = TextSpan.FromBounds(Math.Min(removal.Start, at), Math.Max(removal.End, at));
-        var shifted = TextSpan.FromBounds(region.Start, region.End + addition.Length - removal.Length);
-
-        return Guarded(
-            source, region, after.ToString(shifted), text, path,
-            Where(after, new TextSpan(
-                (at < removal.Start ? at : at - removal.Length) + offset, snippet.Length), origin));
-    }
-
-    /// <summary>The span a child occupies INCLUDING one separator — the comma after it, or the comma
-    /// before it when it is last. Shared by remove and by move, which take the same bite.</summary>
-    private static TextSpan Removal<T>(SeparatedSyntaxList<T> list, T element) where T : SyntaxNode
-    {
-        var index = list.IndexOf(element);
-        var separators = list.GetSeparators().ToArray();
-
-        if (index + 1 < list.Count)
-            return TextSpan.FromBounds(element.SpanStart, list[index + 1].SpanStart);
-
-        // The last of several: back to the comma before it, so none is left orphaned.
-        if (index > 0) return TextSpan.FromBounds(separators[index - 1].SpanStart, element.Span.End);
-
-        // The ONLY one, and every list in this repo is written with a trailing comma — so taking the
-        // element alone leaves `[ , ]`, which does not parse. Taking the comma too leaves `[ ]`.
-        return TextSpan.FromBounds(
-            element.SpanStart, separators.Length > 0 ? separators[0].Span.End : element.Span.End);
+        (TextChange[] Changes, SourceText After, TextSpan Landed) Placed(WrittenElement written)
+        {
+            var (addition, offset) = joining.With(index, written);
+            var both = leaving.Without(from.Elements.IndexOf(element)).Append(addition).ToArray();
+            var start = addition.Span.Start + offset + both
+                .Where(other => other.Span.End <= addition.Span.Start && other != addition)
+                .Sum(other => other.NewText!.Length - other.Span.Length);
+            return (both, source.WithChanges(Joined(source, both)), new TextSpan(start, written.Node.Length));
+        }
     }
 
     /// <summary>
-    /// Where a new element goes in a list and the text that puts it there, with the offset of the
-    /// element itself inside that text — which is what says where the node LANDED once it is written.
+    /// Several changes as ONE replacement covering them all, with what stands between them reproduced exactly: one span is
+    /// one <c>WorkspaceEdit</c>, and so one Ctrl+Z.
     /// </summary>
-    private static (int At, string Text, int Offset) Addition(
-        SourceText source, CollectionExpressionSyntax list, int index, string snippet)
+    private static TextChange Joined(SourceText source, IReadOnlyList<TextChange> changes)
     {
-        var elements = list.Elements;
-        if (elements.Count == 0) return (list.OpenBracketToken.Span.End, snippet, 0);
-
-        var position = Math.Clamp(index, 0, elements.Count);
-
-        // A list written on ONE line stays on one line. `columns: [Flex(), Fixed(120)]` is how a Grid
-        // is written and how it reads, and breaking it across lines to add a track would reformat the
-        // author's file to make room for a tool.
-        if (source.Lines.GetLinePosition(list.SpanStart).Line == source.Lines.GetLinePosition(list.Span.End).Line)
-        {
-            return position == elements.Count
-                ? (elements[^1].Span.End, $", {snippet}", 2)
-                : (elements[position].SpanStart, $"{snippet}, ", 0);
-        }
-
-        var indent = Indentation(source, elements[Math.Min(position, elements.Count - 1)].SpanStart);
-        return position == elements.Count
-            ? (elements[^1].Span.End, $",\n{indent}{snippet}", 2 + indent.Length)
-            : (elements[position].SpanStart, $"{snippet},\n{indent}", 0);
-    }
-
-    /// <summary>The indentation the children of a list are written at — its first element's, or the
-    /// line the list opens on when it has none.</summary>
-    private static string ListIndentation(SourceText source, CollectionExpressionSyntax list) =>
-        Indentation(source, list.Elements.Count == 0 ? list.SpanStart : list.Elements[0].SpanStart);
-
-    /// <summary>
-    /// The same text at a new depth. The first line carries no indentation of its own — a span starts
-    /// at the token — so only the continuation lines are re-based, and only where they actually begin
-    /// with the depth they came from. Anything deeper keeps its own nesting, which is the whole point
-    /// of moving the prefix rather than trimming each line.
-    /// </summary>
-    private static string Reindented(
-        SourceText source, SyntaxNode element, string moved, string was, string now)
-    {
-        if (was == now || was.Length == 0) return moved;
-
-        // A line that BEGINS inside a token spanning a line break is not layout. The leading
-        // whitespace of a verbatim or raw string literal is part of what the component renders, and
-        // re-basing it changes the text on the screen — invisibly, because the file still compiles
-        // and the compile guard has nothing to object to.
-        var literals = element.DescendantTokens()
-            .Where(token => token.Text.Contains('\n'))
-            .Select(token => token.Span)
-            .ToArray();
-
-        var original = moved.Split('\n');
-        var lines = (string[])original.Clone();
-        var offset = element.SpanStart;
-
-        for (var i = 0; i < original.Length; i++)
-        {
-            var inside = literals.Any(span => span.Start < offset && offset < span.End);
-            if (i > 0 && !inside && original[i].StartsWith(was, StringComparison.Ordinal))
-                lines[i] = now + original[i][was.Length..];
-
-            // Advanced by the ORIGINAL line, which is what the spans above are measured against.
-            offset += original[i].Length + 1;
-        }
-
-        return string.Join('\n', lines);
+        var ordered = changes.OrderBy(change => change.Span.Start).ToArray();
+        var region = TextSpan.FromBounds(ordered[0].Span.Start, ordered[^1].Span.End);
+        var length = region.Length + ordered.Sum(change => change.NewText!.Length - change.Span.Length);
+        return new TextChange(region, source.WithChanges(ordered).ToString(new TextSpan(region.Start, length)));
     }
 
     /// <summary>
@@ -1375,20 +1338,17 @@ public sealed class DesignSession
                 "This node is not an element of a [ … ] list, so there is nowhere to put a copy of it.");
         }
 
-        var copy = source.ToString(element.Span);
-        var (at, addition, offset) = Addition(
-            source, list, list.Elements.IndexOf(element) + 1, copy);
-
-        var after = source.Replace(new TextSpan(at, 0), addition);
+        var copy = new WrittenElement(source.ToString(element.Span));
+        var (change, offset) = new WrittenList(source, list).With(list.Elements.IndexOf(element) + 1, copy);
         return Guarded(
-            source, new TextSpan(at, 0), addition, text, path,
-            Where(after, new TextSpan(at + offset, copy.Length), origin));
+            source, [change], text, path,
+            Where(source.WithChanges(change), new TextSpan(change.Span.Start + offset, copy.Node.Length), origin));
     }
 
     /// <summary>
     /// Removes a node from its parent's children.
     /// <para>
-    /// The element goes and so does ONE separator — the comma after it, or the comma before it when
+    /// The element goes with its comments and ONE separator — the comma after it, or the comma before it when
     /// it is the last. Taking the element alone leaves a stray comma; taking both leaves a hole.
     /// </para>
     /// </summary>
@@ -1407,9 +1367,8 @@ public sealed class DesignSession
             return EditResult.Refused("This node is not an element of a [ … ] list, so there is nothing to remove it from.");
         }
 
-        // Up to the NEXT element when there is one, so the line and its indentation go together;
-        // back to the previous separator when this is the last, so no comma is orphaned.
-        return Guarded(source, Removal(list.Elements, element), "", text, path);   // the node itself GOES
+        // The node itself GOES, so there is no origin to answer with.
+        return Guarded(source, new WrittenList(source, list).Without(list.Elements.IndexOf(element)), text, path);
     }
 
     /// <summary>
@@ -1432,12 +1391,7 @@ public sealed class DesignSession
         if (model.GetSymbolInfo(construction).Symbol is not IMethodSymbol symbol)
             return EditResult.Refused("The compiler cannot resolve that construction.");
 
-        var arguments = construction switch
-        {
-            ObjectCreationExpressionSyntax creation => creation.ArgumentList?.Arguments,
-            InvocationExpressionSyntax invocation => invocation.ArgumentList.Arguments,
-            _ => null,
-        };
+        var arguments = Construction.ArgumentsOf(construction);
 
         if (ListArgument(symbol, arguments, list) is not { } written)
             return EditResult.Refused($"This {symbol.Name} has no `{list}: [ … ]` written on it.");
@@ -1445,8 +1399,8 @@ public sealed class DesignSession
         if (index < 0 || index >= written.Elements.Count)
             return EditResult.Refused($"`{list}` has {written.Elements.Count} entries, so there is no {index}.");
 
-        var bite = Removal(written.Elements, written.Elements[index]);
-        return Guarded(source, bite, "", text, path, Moved(source, bite, "", construction, origin));
+        var change = Joined(source, new WrittenList(source, written).Without(index));
+        return Replace(source, change.Span, change.NewText!, text, path, construction, origin);
     }
 
     /// <summary>
@@ -1513,12 +1467,24 @@ public sealed class DesignSession
             .ToArray();
     }
 
-    /// <summary>The smallest call of a factory that compiles, or null when one cannot be written.</summary>
+    /// <summary>
+    /// The smallest call of a factory that compiles, or null when one cannot be written. A list of components is
+    /// written empty even where the call could leave it out: a container is added to be filled, and an edit goes
+    /// into a list the file writes (<see cref="ListArgument"/>), never into one it does not.
+    /// </summary>
     private static string? Snippet(IMethodSymbol factory, string? call = null)
     {
         var arguments = new List<string>();
         foreach (var parameter in factory.Parameters)
         {
+            if (ElementOf(parameter.Type).IsVisualNode() && TakesACollectionExpression(parameter.Type))
+            {
+                // A symbol's name has no `@`, which a parameter called by a keyword is written with.
+                var name = SyntaxFacts.GetKeywordKind(parameter.Name) == SyntaxKind.None ? parameter.Name : "@" + parameter.Name;
+                arguments.Add($"{name}: []");
+                continue;
+            }
+
             if (parameter.HasExplicitDefaultValue || parameter.IsParams) continue;
 
             // A constructor's own Name is ".ctor", so a value takes its type's name. A factory is
@@ -1535,6 +1501,36 @@ public sealed class DesignSession
 
         return $"{call ?? factory.Name}({string.Join(", ", arguments)})";
     }
+
+    /// <summary>What a list's elements are: an array's, or those of a type with one type argument.</summary>
+    private static ITypeSymbol? ElementOf(ITypeSymbol? type) => type switch
+    {
+        IArrayTypeSymbol array => array.ElementType,
+        INamedTypeSymbol { TypeArguments: [var single] } => single,
+        _ => null,
+    };
+
+    /// <summary>
+    /// Whether <c>[]</c> can be written for a type of one element type. A callback that answers a component has one
+    /// too (<c>Func&lt;VisualNode&gt;</c>), so the type itself is asked: an array, an interface a list is read
+    /// through, or a collection C# can create and add to.
+    /// </summary>
+    private static bool TakesACollectionExpression(ITypeSymbol type) => type switch
+    {
+        IArrayTypeSymbol array => array.Rank == 1,
+        INamedTypeSymbol { TypeKind: TypeKind.Interface } face => face.OriginalDefinition.SpecialType is
+            SpecialType.System_Collections_Generic_IEnumerable_T
+            or SpecialType.System_Collections_Generic_IReadOnlyCollection_T
+            or SpecialType.System_Collections_Generic_IReadOnlyList_T
+            or SpecialType.System_Collections_Generic_ICollection_T
+            or SpecialType.System_Collections_Generic_IList_T,
+        INamedTypeSymbol { IsAbstract: false } collection =>
+            collection.InstanceConstructors.Any(constructor =>
+                constructor is { DeclaredAccessibility: Accessibility.Public, Parameters.IsEmpty: true })
+            && collection.AllInterfaces.Any(face =>
+                face.OriginalDefinition.SpecialType == SpecialType.System_Collections_Generic_ICollection_T),
+        _ => false,
+    };
 
     /// <summary>
     /// A literal for a required parameter. Deliberately narrow: a type this cannot write is a
@@ -1603,12 +1599,7 @@ public sealed class DesignSession
         if (model.GetSymbolInfo(construction).Symbol is not IMethodSymbol symbol)
             return EditResult.Refused("The compiler cannot resolve that container.");
 
-        var arguments = construction switch
-        {
-            ObjectCreationExpressionSyntax creation => creation.ArgumentList?.Arguments,
-            InvocationExpressionSyntax invocation => invocation.ArgumentList.Arguments,
-            _ => null,
-        };
+        var arguments = Construction.ArgumentsOf(construction);
 
         var named = list ?? "children";
         if (ListArgument(symbol, arguments, named) is not { } children)
@@ -1620,8 +1611,8 @@ public sealed class DesignSession
 
         // Indented like the element it lands beside, so the new line reads as one the author wrote
         // rather than one a tool dropped in.
-        var (at, addition, _) = Addition(source, children, index, snippet);
-        return Insert(source, at, addition, text, path, construction, origin);
+        var (change, _) = new WrittenList(source, children).With(index, new WrittenElement(snippet));
+        return Replace(source, change.Span, change.NewText!, text, path, construction, origin);
     }
 
     /// <summary>What a named list's elements are, when the caller named one and it resolves.</summary>
@@ -1631,13 +1622,7 @@ public sealed class DesignSession
         if (Locate(path, text, origin) is not var (_, _, construction, model) || construction is null) return null;
         if (model.GetSymbolInfo(construction).Symbol is not IMethodSymbol symbol) return null;
 
-        var parameter = symbol.Parameters.FirstOrDefault(p => p.Name == list);
-        return parameter?.Type switch
-        {
-            IArrayTypeSymbol array => array.ElementType,
-            INamedTypeSymbol { TypeArguments: [var single] } => single,
-            _ => null,
-        };
+        return ElementOf(symbol.Parameters.FirstOrDefault(p => p.Name == list)?.Type);
     }
 
     /// <summary>
@@ -1748,7 +1733,7 @@ public sealed class DesignSession
     /// <summary>The construction a node's own list belongs to — its parent in the tree as WRITTEN.</summary>
     private static SyntaxNode? EnclosingConstruction(SyntaxNode construction) =>
         construction.Parent is ExpressionElementSyntax { Parent: CollectionExpressionSyntax list }
-            ? list.Ancestors().FirstOrDefault(n => n is ObjectCreationExpressionSyntax or InvocationExpressionSyntax)
+            ? list.Ancestors().FirstOrDefault(Construction.Is)
             : null;
 
     /// <summary>One line, and not a long one: this is a label in a panel, not the source of record.</summary>
@@ -1756,14 +1741,6 @@ public sealed class DesignSession
     {
         var single = string.Join(' ', text.Split('\n').Select(line => line.Trim()));
         return single.Length <= 60 ? single : single[..57] + "…";
-    }
-
-    /// <summary>The whitespace at the start of the line a position sits on.</summary>
-    private static string Indentation(SourceText source, int position)
-    {
-        var line = source.Lines.GetLineFromPosition(position);
-        var textOfLine = source.ToString(line.Span);
-        return textOfLine[..(textOfLine.Length - textOfLine.TrimStart().Length)];
     }
 
     /// <summary>
@@ -1810,13 +1787,7 @@ public sealed class DesignSession
         {
             if (ListArgument(symbol, arguments, parameter.Name) is not { } list) continue;
 
-            var element = parameter.Type switch
-            {
-                IArrayTypeSymbol array => array.ElementType,
-                INamedTypeSymbol { TypeArguments: [var single] } => single,
-                _ => null,
-            };
-            if (element is null) continue;
+            if (ElementOf(parameter.Type) is not { } element) continue;
 
             var visual = element.IsVisualNode();
             found.Add(new NodeList(
@@ -1866,7 +1837,7 @@ public sealed class DesignSession
     /// rather than as text, they get the same editor and the same refusals as any other property.
     /// </para>
     /// </summary>
-    private NodeProperty[]? MembersOf(ObjectCreationExpressionSyntax? creation, SemanticModel model)
+    private NodeProperty[]? MembersOf(BaseObjectCreationExpressionSyntax? creation, SemanticModel model)
     {
         if (creation is null) return null;
         if (model.GetTypeInfo(creation).Type is not INamedTypeSymbol type) return null;
@@ -1880,21 +1851,22 @@ public sealed class DesignSession
 
         foreach (var member in Inherited(type).OfType<IPropertySymbol>())
         {
-            if (!Writable(member) || IsStructural(member.Type)) continue;
+            if (!Writable(member)) continue;
             if (!seen.Add(member.Name)) continue;
 
             var assignment = creation.Initializer?.Expressions
                 .OfType<AssignmentExpressionSyntax>()
                 .FirstOrDefault(a => a.Left.ToString() == member.Name);
+            if (EditedAs(member.Type, assignment?.Right, model) is not { } edited) continue;
 
             members.Add(new NodeProperty(
                 member.Name,
-                member.Type.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat),
+                edited.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat),
                 assignment is null ? "unset" : "initializer",
                 assignment?.Right.ToString(),
                 reachable,
                 null,
-                OptionsFor(new PropertyContext(member.Name, member.Type, creation, assignment?.Right, model)),
+                OptionsFor(new PropertyContext(member.Name, edited, creation, assignment?.Right, model)),
                 Summary(member)));
         }
 
@@ -1923,12 +1895,7 @@ public sealed class DesignSession
         if (model.GetSymbolInfo(construction).Symbol is not IMethodSymbol symbol)
             return EditResult.Refused("The compiler cannot resolve that construction.");
 
-        var arguments = construction switch
-        {
-            ObjectCreationExpressionSyntax creation => creation.ArgumentList?.Arguments,
-            InvocationExpressionSyntax invocation => invocation.ArgumentList.Arguments,
-            _ => null,
-        };
+        var arguments = Construction.ArgumentsOf(construction);
         if (arguments is not { } list) return EditResult.Refused("That construction takes no arguments.");
 
         var index = -1;
@@ -1938,7 +1905,7 @@ public sealed class DesignSession
         }
         if (index < 0) return EditResult.Refused($"'{argumentName}' is not a parameter of {symbol.Name}.");
 
-        if (ArgumentFor(list, symbol.Parameters[index], index)?.Expression is not ObjectCreationExpressionSyntax written
+        if (ArgumentFor(list, symbol.Parameters[index], index)?.Expression is not BaseObjectCreationExpressionSyntax written
             || written.Initializer is null)
         {
             return EditResult.Refused($"'{argumentName}' is not written as a value with members to unset.");
@@ -1949,14 +1916,10 @@ public sealed class DesignSession
             .FirstOrDefault(a => a.Left.ToString() == member);
         if (assignment is null) return EditResult.Refused($"'{member}' is not set here.");
 
-        var bite = Removal(written.Initializer.Expressions, (ExpressionSyntax)assignment);
-        return Guarded(source, bite, "", text, path, Moved(source, bite, "", construction, origin));
+        var change = Joined(
+            source, new WrittenList(source, written.Initializer).Without(written.Initializer.Expressions.IndexOf(assignment)));
+        return Replace(source, change.Span, change.NewText!, text, path, construction, origin);
     }
-
-    /// <summary>Where an argument goes when the list is empty: just inside the closing token, which
-    /// an argument list spells with a paren and an indexer's with a bracket.</summary>
-    private static int CloseParenOrBracket(BaseArgumentListSyntax list) =>
-        list is ArgumentListSyntax parens ? parens.CloseParenToken.SpanStart : list.Span.End - 1;
 
     /// <summary>Whether a name is a member this tool may write into an object initializer: settable,
     /// and settable from OUTSIDE the type — a private setter is not an offer.</summary>
@@ -1999,6 +1962,27 @@ public sealed class DesignSession
         var firstNamed = arguments.IndexOf(a => a.NameColon is not null);
         var positional = firstNamed < 0 ? arguments.Count : firstNamed;
         return position < positional ? arguments[position] : null;
+    }
+
+    /// <summary>
+    /// The type a panel edits a member as, or null when what it holds is TREE, which is never typed.
+    /// <para>
+    /// A content is declared as a node, and most of them are written as a string: a button's label, a dialog's title.
+    /// The string is a value there, which C# converts to a node, so what is WRITTEN decides and not the declared type
+    /// alone (#2623). Its own type is asked, before the conversion: a call that builds a node, or a choice between a
+    /// string and a node, has none, and stays on the canvas. So does a content nobody wrote, since nothing says whether
+    /// the author would put a word or a subtree there.
+    /// </para>
+    /// </summary>
+    private static ITypeSymbol? EditedAs(ITypeSymbol declared, ExpressionSyntax? written, SemanticModel model)
+    {
+        if (!IsStructural(declared)) return declared;
+        if (written is null || model.GetTypeInfo(written).Type is not { SpecialType: SpecialType.System_String } text)
+            return null;
+
+        return model.Compilation.ClassifyConversion(text, declared).IsImplicit
+            ? text.WithNullableAnnotation(NullableAnnotation.None)
+            : null;
     }
 
     /// <summary>
@@ -2097,9 +2081,19 @@ public sealed class DesignSession
     /// <c>&lt;param name="gap"&gt;</c> — asking the parameter symbol for its own XML returns nothing,
     /// so the first version of this showed a constructor's summary against every one of its
     /// parameters, or more often nothing at all.
+    /// <para>
+    /// A component writes a knob's prose once, on the PROPERTY the parameter sets, so a parameter its method says
+    /// nothing about is described by the property of its name on <paramref name="component"/>. Without it a knob lost
+    /// its description the day it moved from an initializer to an argument (#2143).
+    /// </para>
     /// </summary>
-    private static string? ParameterSummary(IParameterSymbol parameter) =>
-        Prose(parameter.ContainingSymbol?.GetDocumentationCommentXml(), $"param name=\"{parameter.Name}\"", "param");
+    private static string? ParameterSummary(IParameterSymbol parameter, ITypeSymbol component) =>
+        Prose(parameter.ContainingSymbol?.GetDocumentationCommentXml(), $"param name=\"{parameter.Name}\"", "param")
+        ?? (Inherited(component).OfType<IPropertySymbol>().FirstOrDefault(property =>
+                property.DeclaredAccessibility == Accessibility.Public
+                && string.Equals(property.Name, parameter.Name, StringComparison.OrdinalIgnoreCase)) is { } property
+            ? Summary(property)
+            : null);
 
     private static string? Prose(string? xml, string open, string? close = null)
     {
@@ -2206,7 +2200,9 @@ public sealed class DesignSession
     private string Bundle(IReadOnlyList<CompilationResult> modules, CompilationResult component)
     {
         var runtimeImports = new SortedSet<string>(StringComparer.Ordinal);
-        var bodies = new List<string>();
+        var bodies = new Dictionary<string, string>(StringComparer.Ordinal);
+        var bases = new Dictionary<string, string?>(StringComparer.Ordinal);
+        var taken = new List<string>();
         var emitted = new HashSet<string>(StringComparer.Ordinal);
 
         void Take(CompilationResult module, int depth)
@@ -2238,7 +2234,9 @@ public sealed class DesignSession
                 body.Add(line);
             }
 
-            bodies.Add(string.Join("\n", body).Trim());
+            taken.Add(module.ComponentName);
+            bodies[module.ComponentName] = string.Join("\n", body).Trim();
+            bases[module.ComponentName] = module.Base;
         }
 
         foreach (var module in modules.Where(m => !ReferenceEquals(m, component))) Take(module, 0);
@@ -2247,7 +2245,9 @@ public sealed class DesignSession
         var header = runtimeImports.Count > 0
             ? $"import {{ {string.Join(", ", runtimeImports)} }} from \"@equantic/runtime\";\n\n"
             : "";
-        return header + string.Join("\n\n", bodies) + "\n";
+        // A base whose own code makes a class that extends it was reached first and took that class ahead of itself, so what a
+        // class extends is put before it, as the app's build puts it (#2915).
+        return header + string.Join("\n\n", ModuleFiles.BasesFirst(taken, name => bases[name]).Select(name => bodies[name])) + "\n";
     }
 
     private const int MaxDependencyDepth = 8;

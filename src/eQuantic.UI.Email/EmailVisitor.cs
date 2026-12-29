@@ -40,7 +40,7 @@ internal sealed class EmailVisitor(ComponentContext context, StringBuilder html)
     /// <inheritdoc/>
     private protected override EmailWalk Under(IAppTheme theme) =>
         new EmailVisitor(new ComponentContext(theme, context.TypeScale, context.Density,
-            route: context.Route, inFlow: context.InFlow, reducedMotion: context.ReducedMotion), html) { _content = _content };
+            route: context.Route, inFlow: context.InFlow, reducedMotion: context.ReducedMotion, appMode: context.AppMode), html) { _content = _content };
 
     /// <summary>
     /// A Column is a table with one row per child. Its gap — which no email engine implements as a
@@ -169,8 +169,12 @@ internal sealed class EmailVisitor(ComponentContext context, StringBuilder html)
     {
         var cell = new StringBuilder("vertical-align: top");
 
-        if (node.Style.Background is { } background)
-            cell.Append($"; background-color: {Literal(background, context.Theme)}");
+        if (node.Style.Background is { } fill)
+        {
+            var (color, image) = fill.Accept(new EmailFill(context.Theme), default(Nothing));
+            if (color is not null) cell.Append($"; background-color: {color}");
+            if (image is not null) cell.Append($"; background-image: {image}");
+        }
         // Start/End resolve as left/right: an email body is LTR unless the document says otherwise,
         // and direction-aware layout is beyond what this medium can promise.
         if (node.Style.Padding is { } padding)
@@ -234,22 +238,46 @@ internal sealed class EmailVisitor(ComponentContext context, StringBuilder html)
     /// the asset must be served at the box's aspect ratio, or it will distort exactly as Stretch
     /// promises to.
     /// </para>
+    /// <para>A size the image leaves out is derived and written; a fill or the window is refused (<see cref="EmailBox"/>).</para>
     /// </summary>
     public override Nothing Visit(Image node, Nothing state)
     {
-        RequireAbsolute(node.Source, "An image in an email", allowMailto: false);
+        RequireAbsolute(node.Source.Location, "An image in an email", allowMailto: false);
+        var (width, height) = EmailBox(node);
 
         // One mode, decided once: colors take the theme's light leg, artwork takes the light source.
-        html.Append($"<img src=\"{EscapeAttribute(node.Source)}\" width=\"{(int)node.Width}\" ");
+        html.Append($"<img src=\"{EscapeAttribute(node.Source.Location)}\" width=\"{(int)width}\" ");
         if (node.Fit != ImageFit.Contain)
-            html.Append($"height=\"{(int)node.Height}\" ");
+            html.Append($"height=\"{(int)height}\" ");
         html.Append($"alt=\"{EscapeAttribute(node.Label)}\" ")
-            .Append($"style=\"display: block; border: 0; width: {Px(node.Width)}; ")
-            .Append(node.Fit == ImageFit.Contain ? "height: auto" : $"height: {Px(node.Height)}");
+            .Append($"style=\"display: block; border: 0; width: {Px(width)}; ")
+            .Append(node.Fit == ImageFit.Contain ? "height: auto" : $"height: {Px(height)}");
         if (node.CornerRadius != CornerRadii.Zero)
             html.Append("; border-radius: ").Append(Radius(node.CornerRadius));
         html.Append("\">");
         return state;
+    }
+
+    /// <summary>
+    /// The box of an image in pixels (#682): the sizes it gives, and a size it leaves out derived from the other and its
+    /// aspect by the vocabulary's rule, rounded to a whole pixel, which Word's engine reads from the attributes. A fill
+    /// or the window has no pixel to write: a percentage on an image is measured against the file in Outlook on Windows,
+    /// and no client's engine is asked for an aspect.
+    /// </summary>
+    private static (float Width, float Height) EmailBox(Image image)
+    {
+        if (image.Width.Kind is SizeKind.Fill or SizeKind.WindowMinus
+            || image.Height.Kind is SizeKind.Fill or SizeKind.WindowMinus)
+            throw new NotSupportedException(
+                $"The image \"{image.Source.Location}\" takes its size from the room around it, and an email sizes an "
+                + "image in pixels: a percentage is measured against the file in Outlook on Windows. Give it a width in dp.");
+        return (image.Width.Kind, image.Height.Kind) switch
+        {
+            (SizeKind.Fixed, SizeKind.Fixed) => (image.Width.Value, image.Height.Value),
+            (SizeKind.Fixed, _) => (image.Width.Value, MathF.Round(image.HeightAt(image.Width.Value))),
+            (_, SizeKind.Fixed) => (MathF.Round(image.WidthAt(image.Height.Value)), image.Height.Value),
+            _ => (MathF.Round(image.Source.Width), MathF.Round(image.HeightAt(image.Source.Width))),
+        };
     }
 
     /// <summary>

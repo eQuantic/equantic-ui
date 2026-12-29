@@ -9,7 +9,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { StatefulComponent } from '../core/component';
 import { Column, Pressable, Row, Text } from './vocabulary';
+import { AnimatedBuilder } from './animated-builder-node';
 import { LayoutBuilder } from './layout-builder-node';
+import { Curve, MotionSpec } from './runtime-exports';
 import type { BoxConstraints } from './value-types';
 import type { Element as Position } from './components/Element';
 import { commitLayoutBuilders, declareLayoutBuilder } from './layout-builders';
@@ -89,11 +91,7 @@ class Counter extends StatefulComponent {
   build(): VisualNodeValue {
     return new Pressable(
       new Text(`${this.label}: ${this.count}`, 'label'),
-      () => this.setState(() => this.count++),
-      {
-        label: `bump ${this.label}`,
-      },
-    ) as unknown as VisualNodeValue;
+      () => this.setState(() => this.count++), `bump ${this.label}`) as unknown as VisualNodeValue;
   }
 }
 
@@ -174,6 +172,46 @@ describe('a LayoutBuilder in the browser', () => {
 
     expect(told[told.length - 1]!.maxWidth).toBe(360);
     expect(builderBox(container).textContent).toContain('stacked');
+  });
+
+  it('builds another child when the room narrows after a frame of the value around it drew it again', async () => {
+    // The frames run when the test says, so the one that draws the box again always comes before the room narrows.
+    const asked: Array<(now: number) => void> = [];
+    let clock = 0;
+    vi.stubGlobal('requestAnimationFrame', (run: (now: number) => void) => asked.push(run));
+    vi.spyOn(performance, 'now').mockImplementation(() => clock);
+    const tick = async (now: number) => {
+      clock = now;
+      for (const run of asked.splice(0)) run(now);
+      await settled();
+    };
+    const settled = async () => {
+      for (let turn = 0; turn < 5; turn++) await Promise.resolve();
+    };
+    const drawn: number[] = [];
+    class Moving extends StatefulComponent {
+      build(): VisualNodeValue {
+        const inside = (value: number) => {
+          drawn.push(value);
+          return new LayoutBuilder((room) => new Text(room.maxWidth >= 480 ? 'wide' : 'narrow', 'label') as never);
+        };
+        return new AnimatedBuilder(1, inside as never, new MotionSpec(200, Curve.standard), 0, 'none', null) as never;
+      }
+    }
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    new Moving().mount(container);
+    await settled();
+    await tick(0);
+    await tick(100);
+    expect(drawn[drawn.length - 1]).toBeGreaterThan(0);
+    expect(builderBox(container).textContent).toContain('wide');
+
+    roomWidth = 360;
+    for (const resized of observers) resized();
+    await settled();
+
+    expect(builderBox(container).textContent).toContain('narrow');
   });
 
   it('is told zero for an axis its parent decides at zero, which Photon tells it too', async () => {

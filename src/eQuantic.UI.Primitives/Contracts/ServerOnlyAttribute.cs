@@ -22,6 +22,9 @@ namespace eQuantic.UI.Primitives;
 /// ignores it, because a component always ships. And a class the client's code instantiates or
 /// calls must not carry it, for the same reason as the method: no module is written for it, so the
 /// build refuses every reference client code makes to it (EQ2010), a class derived from it included.
+/// Its constants are the exception, as C# has it: one that client code or a Server Action's default
+/// names is written as its value, so a secret is never a <c>const</c>. Nor is it the default value of a
+/// parameter, which C# copies to the caller, nor the name of an enum's member.
 /// </para>
 /// <para>
 /// On a STRUCT it says the same, and the compiler calls the whole rule the HOST-ONLY fence — which
@@ -29,6 +32,19 @@ namespace eQuantic.UI.Primitives;
 /// consumes (<c>Matrix2D</c>, <c>RRect</c>) is host-only in exactly this sense: eqc routes the
 /// namespace to the runtime by NAMESPACE, so naming one from a page compiles, emits an import, and
 /// dies at hydration. Marking it moves that to the build.
+/// </para>
+/// <para>
+/// On an INTERFACE's method it says the same of every method that implements it: a contract the server
+/// calls (<c>IHandleMetadata.ConfigureMetadata</c>, <c>IServerPrefetch.PrefetchAsync</c>) says it once, and a page
+/// that fulfils it writes no attribute of its own. A class's method says it so to what overrides it, and an
+/// event's accessors (<c>[method: ServerOnly] event Action Saved;</c>) to those that answer them. It says so for the types
+/// that take the interface alone, and where the method that answers one is another project's, which knows nothing of it, the
+/// build refuses the type that takes it (EQ2019).
+/// </para>
+/// <para>
+/// On a LOCAL FUNCTION or a LAMBDA, which C# takes it on, the build refuses it (EQ2019): the code around one crosses
+/// and runs it, so there is no method to leave out. Its code goes into a method marked so. A component's <c>Build</c> is
+/// refused with it (EQ2019), marked or answering a marked one: the browser draws the component with it.
 /// </para>
 /// <para>
 /// On an OPERATOR it fences the operator alone, which is a shape worth stating because the failure

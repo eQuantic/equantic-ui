@@ -14,7 +14,11 @@ namespace eQuantic.Console;
 /// and a radial menu. Both run in Photon's layout pass and, transpiled, right after the browser's.
 /// </para>
 /// <para>
-/// Last, motion: a ring that moves to its progress (#1559), and a live dot and a typing line that loop (#713).
+/// The pictures that take the width their layout gives them (#682) have a page of their own, reached from here.
+/// </para>
+/// <para>
+/// Last, motion: a ring that moves to its progress (#1559), a meter whose canvas fills its room (#2751), and a live dot
+/// and a typing line that loop (#713).
 /// </para>
 /// </summary>
 [Page("/layout", Title = "Layout — eQuantic Console")]
@@ -32,8 +36,13 @@ public sealed class LayoutScreen : StatelessComponent
             children: [.. Actions.Select((action, i) => LayoutId(i, Tile(context, action, 48)))])),
         Text("A ring whose sweep moves to its progress", TypeRole.Heading),
         SweepRing(),
+        Text("A meter as wide as its room", TypeRole.Heading),
+        SweepMeter(),
         Text("A dot that pulses, and dots that type in turn", TypeRole.Heading),
         LiveIndicators(),
+        Text("Pictures sized by their layout", TypeRole.Heading),
+        Link("/pictures", Text("Open the pictures: a photograph that takes the width it is given", TypeRole.Label),
+            label: "Open the pictures"),
     ]);
 
     /// <summary>The masonry's tiles, each a height of its own.</summary>

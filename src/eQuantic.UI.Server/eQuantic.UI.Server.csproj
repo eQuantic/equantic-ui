@@ -84,9 +84,9 @@
        family so far), built by eqc in ONE bun build with splitting, so what two of them share is a chunk of its own and a
        module has one copy and one state. eqc writes the set into wwwroot/runtime/, composes every map down to the C# the
        SDK's twins come from, and writes runtime.modules.json from what the bundler exported: the manifest the SDK hands
-       eqc to import by, and the hash the server serves the set under. Every local is renamed short, and every class and
-       function keeps its name (keep-names): a component's identity and the hydration registry read `name`, and a stack
-       trace a developer reads names the runtime's functions (#2195). After the references are built, since eqc is one of
+       eqc to import by, and the hash the server serves the set under. Every name is short, a class's and a function's too
+       (#2195), so nothing the runtime decides reads one: a type says what it is itself, and the map names what a stack
+       trace points at (#3065). After the references are built, since eqc is one of
        them; an IDE's design-time build builds none, embeds nothing and writes no set. -->
   <Target Name="BundleRuntime" BeforeTargets="BeforeBuild" DependsOnTargets="ResolveEmbeddedBun" Condition="'$(DesignTimeBuild)' != 'true'">
     <Message Text="Bundling eQuantic UI Runtime..." Importance="high" />
@@ -125,12 +125,20 @@
       <_EqRuntimeSetArgument Include="scratch" Option="--scratch" Value="$(MSBuildProjectDirectory)/../eQuantic.UI.Runtime/obj/runtime-set" />
       <_EqRuntimeSetArgument Include="names" Option="--names-from" Value="$(MSBuildThisFileDirectory).." />
       <_EqRuntimeSetArgument Include="twin maps" Option="--twin-maps" Value="$(_EqTwinMaps)" />
+      <!-- Each module compressed once, at the best level of each encoding a browser takes (#2338). Under obj, and not beside
+           the set: the set's folder is what the package ships as files and what is copied beside an app's modules, and
+           neither has a use for them. -->
+      <_EqRuntimeSetArgument Include="compressed" Option="--compressed" Value="$(MSBuildProjectDirectory)/obj/runtime-compressed" />
     </ItemGroup>
     <RunProgram Program="dotnet" Arguments="@(_EqRuntimeSetArgument)" WorkingDirectory="$(MSBuildProjectDirectory)" />
     <ItemGroup>
       <_EqRuntimeSetResource Include="wwwroot/runtime/**/*" Exclude="wwwroot/runtime/runtime.meta.json" />
       <EmbeddedResource Include="@(_EqRuntimeSetResource)"
         LogicalName="eQuantic.UI.Server.runtime/$([System.String]::new('%(_EqRuntimeSetResource.RecursiveDir)').Replace('\','/'))%(_EqRuntimeSetResource.Filename)%(_EqRuntimeSetResource.Extension)" />
+      <!-- eQuantic.UI.Server.runtime.br/<module> and eQuantic.UI.Server.runtime.gzip/<module>: the folder is the encoding. -->
+      <_EqCompressedRuntimeResource Include="obj/runtime-compressed/**/*" />
+      <EmbeddedResource Include="@(_EqCompressedRuntimeResource)"
+        LogicalName="eQuantic.UI.Server.runtime.$([System.String]::new('%(_EqCompressedRuntimeResource.RecursiveDir)').Replace('\','/'))%(_EqCompressedRuntimeResource.Filename)%(_EqCompressedRuntimeResource.Extension)" />
     </ItemGroup>
   </Target>
 
@@ -146,6 +154,9 @@
          of the hydration manifest under it, so the twin adopts it into the member that reads it. -->
     <Compile Include="../Shared/TwinName.cs" Link="Shared/TwinName.cs" />
     <Compile Include="../Shared/JsNames.cs" Link="Shared/JsNames.cs" />
+    <Compile Include="../Shared/RuntimeAssemblyNames.cs" Link="Shared/RuntimeAssemblyNames.cs" />
+    <!-- The types a Server Action takes, which eqc refuses an action's parameter by. -->
+    <Compile Include="../Shared/ActionTypes.cs" Link="Shared/ActionTypes.cs" />
   </ItemGroup>
 
 </Project>

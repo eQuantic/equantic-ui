@@ -32,7 +32,7 @@ public class VectorCatalogTests
                 File.WriteAllText(path, svg);
             }
             Directory.CreateDirectory(assets);
-            var count = VectorCatalog.Write(assets, output, "Sample.App");
+            var count = VectorCatalog.Write(assets, output, "Sample.App", TextWriter.Null);
             return (File.Exists(output) ? File.ReadAllText(output) : "", count);
         }
         finally
@@ -89,6 +89,18 @@ public class VectorCatalogTests
     /// A file this subset cannot carry is SKIPPED, not emitted empty: a member that draws nothing
     /// is a compile-time promise the screen does not keep. The others still generate.
     /// </summary>
+    /// <summary>Both catalogs name by one rule (#682), so a folder that says the catalog's own name is not said twice, and a
+    /// drawing named as the class itself has no member, which would not compile.</summary>
+    [Fact]
+    public void AFolderNamedAsTheCatalog_IsNotSaidTwice_AndNoMemberTakesTheClasssName()
+    {
+        var (source, count) = Generate(("vectors/mark.svg", Mark), ("vectors.svg", Mark));
+
+        count.Should().Be(1);
+        source.Should().Contain("public static readonly VectorDrawing Mark").And.NotContain("VectorsMark")
+            .And.NotContain("VectorDrawing Vectors =");
+    }
+
     [Fact]
     public void AFileTheSubsetCannotCarryIsLeftOut()
     {
@@ -133,7 +145,7 @@ public class VectorCatalogTests
         {
             var mark = Path.Combine(assets, "mark.svg");
             File.WriteAllText(mark, Mark);
-            VectorCatalog.Write(assets, output, "Sample.App").Should().Be(1);
+            VectorCatalog.Write(assets, output, "Sample.App", TextWriter.Null).Should().Be(1);
             File.Exists(output).Should().BeTrue();
 
             var folder = assets;
@@ -141,8 +153,78 @@ public class VectorCatalogTests
             else if (how == "left with no shape") File.WriteAllText(mark, """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"/>""");
             else folder = Path.Combine(assets, "an assets folder taken out");
 
-            VectorCatalog.Write(folder, output, "Sample.App").Should().Be(0);
+            VectorCatalog.Write(folder, output, "Sample.App", TextWriter.Null).Should().Be(0);
             File.Exists(output).Should().BeFalse("a catalog of drawings the app no longer has is not compiled into it");
+        }
+        finally
+        {
+            Directory.Delete(assets, recursive: true);
+        }
+    }
+
+    /// <summary>A name the catalog cannot write inside the comment or the literal it goes in: the file gets no
+    /// member, the build says so on one line, and the class holds the other drawings and nothing else.</summary>
+    [SkippableTheory]
+    [InlineData("mark\nmore.svg")]
+    [InlineData("mark\rmore.svg")]
+    [InlineData("mark\u0085more.svg")]
+    [InlineData("mark\u2028more.svg")]
+    [InlineData("mark\u2029more.svg")]
+    [InlineData("mark\ttab.svg")]
+    [InlineData("back\\slash.svg")]
+    [InlineData("folder\u2028name/mark.svg")]
+    public void AFileWhoseNameCannotBeWritten_IsLeftOutAndSaid(string name)
+    {
+        var assets = Directory.CreateTempSubdirectory("eq-vectors-").FullName;
+        var output = Path.Combine(assets, "obj", "Vectors.g.cs");
+        var log = new StringWriter();
+        try
+        {
+            WrittenNames.OnDisk(assets, "good.svg", System.Text.Encoding.UTF8.GetBytes(Mark));
+            WrittenNames.OnDisk(assets, name, System.Text.Encoding.UTF8.GetBytes(Mark));
+
+            var count = VectorCatalog.Write(assets, output, "Sample.App", log);
+
+            WrittenNames.MembersOf(File.ReadAllText(output), "Vectors").Should().Equal("Good");
+            count.Should().Be(1);
+            WrittenNames.OneLine(log);
+        }
+        finally
+        {
+            Directory.Delete(assets, recursive: true);
+        }
+    }
+
+    /// <summary>What a name holds is text of the comment it is written in, not markup of it.</summary>
+    [SkippableFact]
+    public void ANameThatReadsAsMarkup_IsWrittenAsText()
+    {
+        Skip.If(OperatingSystem.IsWindows(), "a Windows file name holds no angle bracket");
+        var (source, _) = Generate(("a<b>&c.svg", Mark));
+
+        source.Should().Contain("<c>a&lt;b&gt;&amp;c.svg</c>");
+    }
+
+    /// <summary>A name the class keeps, its own and each of object's: a member of it would hide one, or not compile.</summary>
+    [Fact]
+    public void ADrawingNamedLikeAMemberEveryClassHas_GetsNoMember()
+    {
+        var assets = Directory.CreateTempSubdirectory("eq-vectors-").FullName;
+        var output = Path.Combine(assets, "obj", "Vectors.g.cs");
+        var log = new StringWriter();
+        try
+        {
+            foreach (var name in new[] { "good.svg", "equals.svg", "to-string.svg", "get-type.svg", "vectors.svg" })
+                File.WriteAllText(Path.Combine(assets, name), Mark);
+
+            var count = VectorCatalog.Write(assets, output, "Sample.App", log);
+
+            WrittenNames.MembersOf(File.ReadAllText(output), "Vectors").Should().Equal("Good");
+            count.Should().Be(1);
+            log.ToString().Should().Contain("equals.svg would be 'Equals', a name the class keeps")
+                .And.Contain("to-string.svg would be 'ToString', a name the class keeps")
+                .And.Contain("get-type.svg would be 'GetType', a name the class keeps")
+                .And.Contain("vectors.svg would be 'Vectors', a name the class keeps");
         }
         finally
         {

@@ -44,6 +44,7 @@ export {
   Progress,
   LiveRegion,
   Group,
+  Control,
   MergeSemantics,
   ExcludeSemantics,
   Semantics,
@@ -57,7 +58,6 @@ export {
   OpacityMask,
   LinearGradient,
   TextEntry,
-  Overlay,
   Presence,
   DragDismiss,
   Link,
@@ -81,7 +81,6 @@ export {
   AdaptiveNode,
   LayoutId,
   Vector,
-  CanvasPointer,
   Drawing,
   VectorDrawing,
   VectorGradient,
@@ -111,6 +110,9 @@ export {
   FontFamily,
   FontFile,
   ThemeValues,
+  TypeScale,
+  TypeScaling,
+  TypeStop,
   TypeStyle,
   VariantColors,
 } from './value-types';
@@ -125,6 +127,12 @@ export {
   DensityLadder,
   ControlsTheme,
   ButtonTheme,
+  ColorRoleExtensions,
+  PartDiff,
+  PartStyle,
+  ThemeBrush,
+  ThemeColor,
+  VariantStyles,
   AppThemeExtensions,
   DensityPair,
   IconButtonTheme,
@@ -148,8 +156,8 @@ export {
 // Primitives types route to @equantic/runtime implicitly, so a page reading its route needs this
 // name to resolve here or it dies at hydration on an unresolvable import.
 export { RouteValues } from './route-values';
-// Same promise, same failure shape: a page writing BoxStyle.Transform / .Pattern / .Glow names
-// these, and eqc routes every Primitives name here.
+// Same promise, same failure shape: a page writing BoxStyle.Transform or one of these values names
+// it, and eqc routes every Primitives name here.
 export {
   BoxConstraints,
   ContextRequest,
@@ -177,6 +185,8 @@ export {
 } from './value-types';
 // A page placing a WebFrame names this to say WHICH form its content is; same implicit promise.
 export { WebContent } from './value-types';
+// A page naming a picture by its size (C# `ImageSource`), as a generated catalog's members do (#682).
+export { ImageSource } from './value-types';
 export {
   ArtworkPattern,
   Directionality,
@@ -197,6 +207,12 @@ export {
   Simulated,
   Theme,
   TileLength,
+  Brush,
+  Gradient,
+  GradientLine,
+  GradientStop,
+  LayeredBrush,
+  SolidBrush,
 } from './vocabulary';
 export { VisualNodeExtensions } from './visual-node-extensions';
 // The Primitives VALUE types a page can name — same implicit promise, see primitive-values.ts.
@@ -219,8 +235,6 @@ export {
 } from './primitive-values';
 // A file a person chose, which a page names in the handler a picker or a drop area calls.
 export { PickedFile } from './picked-file';
-// A file on its way to the server, which a page names when it holds one to show its progress.
-export { Upload } from './upload';
 export {
   Radius,
   IconSize,
@@ -253,7 +267,13 @@ export { CultureCalendar } from './culture-calendar';
 // The vocabulary's interface defaults (#414): a twin that relies on one delegates to it by the
 // interface's name, and an embedded twin imports from this aggregator, not from index (found in review,
 // #418). export-parity.spec.ts holds every one of them here.
-export { IAppTheme, ICodeCompletionProvider, ICodeLanguage, ICodeSignatureProvider } from './interface-defaults';
+export {
+  IAppTheme,
+  ICodeActionProvider,
+  ICodeCompletionProvider,
+  ICodeLanguage,
+  ICodeSignatureProvider,
+} from './interface-defaults';
 
 // The shared component LIBRARY is not here (#2196). Its twins are the modules of the runtime's set, each imported from its
 // file by a twin that needs it and by a page from the entry of the manifest that names it; a hand-written module of the core
@@ -288,17 +308,3 @@ import { registerValidationRefusal } from '../core/server-actions';
 registerValidationRefusal(
   (title, errors) => new ServerValidationException(title, errors.map(([path, message]) => new FieldError(path, message))),
 );
-
-// ---- Device capabilities ---------------------------------------------------------------------
-// A capability is a service on both sides: C# takes it through a constructor, and here it is
-// registered under the interface's own name so a transpiled page resolves the same thing.
-export { WebPhotoLibrary } from './devices/photo-library';
-export { registerDeviceCapabilities } from './devices/register';
-// The process's dispatcher, null where there is one thread: a twin that asks for it runs at once.
-export { UiDispatcher } from './devices/ui-dispatcher';
-// The twin of the C# relay every target reports its lifecycle through (#1566).
-export { AppLifecycleRelay } from './devices/app-lifecycle';
-export type { PickedImage } from './devices/photo-library';
-
-// The bases an app's custom layout delegate extends (#1556).
-export { MultiChildLayoutDelegate, SingleChildLayoutDelegate } from './layout-delegates';

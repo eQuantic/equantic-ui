@@ -10,6 +10,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\eQuantic.UI.Primitives\eQuantic.UI.Primitives.csproj" />
+    <Compile Include="../Shared/AxisLine.cs" Link="Shared/AxisLine.cs" />
   </ItemGroup>
 
 
@@ -21,5 +22,10 @@
          writer (ThemeBridge.SlotJson), so the two producers of a theme the browser reads agree. -->
     <InternalsVisibleTo Include="eQuantic.UI.Web.Build" />
   </ItemGroup>
+
+    <ItemGroup>
+        <!-- The radii of a box whose states change its corners: one rule for both realizers (#2569). -->
+        <Compile Include="../Shared/StateCorners.cs" Link="Shared/StateCorners.cs" />
+    </ItemGroup>
 
 </Project>

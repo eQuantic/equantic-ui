@@ -1,0 +1,3 @@
+#nullable enable
+*REMOVED*[EQX0001]eQuantic.UI.Native.Components.PhotonHost.KeyBeforeText(string! key, eQuantic.UI.Primitives.KeyModifiers modifiers) -> bool
+[EQX0001]eQuantic.UI.Native.Components.PhotonHost.KeyBeforeText(string! key, eQuantic.UI.Primitives.KeyModifiers modifiers, string? unmodified = null) -> bool

@@ -51,6 +51,14 @@ public sealed class ComponentExpansionScope
     public IReadOnlyDictionary<string, LoadedComponentState> Restore { get; init; }
         = new Dictionary<string, LoadedComponentState>(StringComparer.Ordinal);
 
+    /// <summary>
+    /// Whether a component that loads data is left unbuilt until what it loaded is put back (<see cref="Restore"/>): the
+    /// round names it, and it draws nothing. What a build makes without its data it may keep, and what it kept would come
+    /// back with what it loaded (#3117). False in the one drawing past the bound, where one that was never asked draws its
+    /// defaults.
+    /// </summary>
+    public bool LoadsFirst { get; init; }
+
     /// <summary>Every component reached this round, in expansion order.</summary>
     public IReadOnlyDictionary<string, UiComponent> Expanded => _expanded;
 
@@ -104,25 +112,27 @@ public sealed class ComponentExpansionScope
     /// a tree drawn anew each round (an escape-hatch page's bridge) builds new instances, and the values
     /// a prefetch loaded live on the old ones.
     /// </summary>
-    public void PutBack(UiComponent component, string key)
+    /// <returns>Whether <paramref name="component"/> holds now what was loaded under <paramref name="key"/>.</returns>
+    internal bool PutBack(UiComponent component, string key)
     {
-        if (!Restore.TryGetValue(key, out var loaded)) return;
+        if (!Restore.TryGetValue(key, out var loaded)) return false;
 
         // THE VERY INSTANCE that loaded: it already holds what it loaded, and writing the values back
         // would undo anything it has done since. Recognising it by reference is also what stops it
         // being read as a replacement below: its fields no longer match how it was built, because its
         // own prefetch changed them.
-        if (ReferenceEquals(loaded.Loaded, component)) return;
+        if (ReferenceEquals(loaded.Loaded, component)) return true;
 
         // A DIFFERENT COMPONENT ON THE SAME KEY. What loaded belongs to the one that is gone, so
         // none of it is written here; the caller asks this one for its own data instead.
         if (!IsAsBuilt(loaded.AsBuilt, component))
         {
             _replaced.Add(key);
-            return;
+            return false;
         }
 
         Apply(component, loaded.Fields);
+        return true;
     }
 
     /// <summary>
@@ -170,12 +180,13 @@ public sealed class ComponentExpansionScope
     }
 
     /// <summary>
-    /// Where the field walk stops: the base a component inherits FROM rather than one it is. Both
-    /// are named rather than inferred from an assembly, because a component the framework ships
+    /// Where the field walk stops: the base a component inherits FROM rather than one it is. Each
+    /// is named rather than inferred from an assembly, because a component the framework ships
     /// (a shared component, a chart) declares state of its own that has to travel like anyone's.
     /// </summary>
     private static bool IsFrameworkBase(Type type) =>
-        type == typeof(object) || type == typeof(UiComponent) || type == typeof(HtmlElement);
+        type == typeof(object) || type == typeof(UiComponent) || type == typeof(StatefulComponent)
+        || type == typeof(StatelessComponent) || type == typeof(HtmlElement);
 
     /// <summary>
     /// Whether two values of this field can be compared here at all. A value type or a string can:

@@ -3,10 +3,9 @@
   The SDK's OWN user-facing strings (I18N-PLAN D14/W8) — the neutral culture.
 
   Everything a built-in component says or announces lives here and nowhere else, so a 100%
-  Portuguese app never announces "Checked" to VoiceOver. The file sits BESIDE the Designer at the
-  package's tools/source root on purpose: the app's build resolves a resource class's variants by
-  walking from its Designer path, so this layout is what makes the SDK's keys join every app's
-  culture catalogs without the app authoring anything.
+  Portuguese app never announces "Checked" to VoiceOver. The package carries this file and its
+  cultures' under tools/strings, which the SDK hands to the app's build (#2758): that is what makes
+  these keys join every app's culture catalogs without the app authoring anything.
 -->
 <root>
   <data name="Dismiss" xml:space="preserve">
@@ -32,6 +31,30 @@
   </data>
   <data name="CloseFind" xml:space="preserve">
     <value>Close find bar</value>
+  </data>
+  <data name="MatchCase" xml:space="preserve">
+    <value>Match case</value>
+  </data>
+  <data name="WholeWord" xml:space="preserve">
+    <value>Whole word</value>
+  </data>
+  <data name="UseRegex" xml:space="preserve">
+    <value>Regular expression</value>
+  </data>
+  <data name="ToggleReplace" xml:space="preserve">
+    <value>Show or hide the replacement</value>
+  </data>
+  <data name="Replace" xml:space="preserve">
+    <value>Replace</value>
+  </data>
+  <data name="ReplaceAll" xml:space="preserve">
+    <value>Replace all</value>
+  </data>
+  <data name="NoMatches" xml:space="preserve">
+    <value>No results</value>
+  </data>
+  <data name="MatchPosition" xml:space="preserve">
+    <value>{0} of {1}</value>
   </data>
   <data name="CopyCode" xml:space="preserve">
     <value>Copy code</value>
@@ -288,6 +311,18 @@
   </data>
   <data name="NoReferences" xml:space="preserve">
     <value>No references found</value>
+  </data>
+  <data name="NewName" xml:space="preserve">
+    <value>New name</value>
+  </data>
+  <data name="CannotRename" xml:space="preserve">
+    <value>This cannot be renamed</value>
+  </data>
+  <data name="ShowCodeActions" xml:space="preserve">
+    <value>Show code actions</value>
+  </data>
+  <data name="NoCodeActions" xml:space="preserve">
+    <value>No code actions available</value>
   </data>
   <data name="FoldLines" xml:space="preserve">
     <value>Fold lines {0} to {1}</value>

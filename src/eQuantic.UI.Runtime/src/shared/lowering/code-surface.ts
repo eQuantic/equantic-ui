@@ -6,18 +6,19 @@ import type { EventHandler, HtmlNode } from '../../core/types';
 import { untabbable } from './focusables';
 import { CodeSurfaceClipboard } from '../code-surface-clipboard';
 import { tokenValue } from '../css-values';
-import { MOUNTED_HOOK } from '../../dom/reconciler';
-import { getPhotonTheme } from '../photon-context';
+import { pointIn } from '../../dom/point-in';
 import { hashDeclaration, mergeAtomicDeclaration } from '../style-atomizer';
 import type { CodeSurfaceModelLike, CodeSurfaceNode } from '../nodes';
 import type { KeyboardConventionValue } from '../enums.generated';
+import type { Point } from '../value-types';
 import { DISPOSABLE, nodeStateFor, positionOf, type NodeState } from '../node-states';
 import { type LoweringContext, type LoweringStrategy, registerLowering } from './registry';
-import { cssCursor, element, prependClass, px } from './styles';
+import { cssCursor, element, prependClass } from './styles';
 import { lowerNode } from './walk';
-import { textLeaf } from './text';
+import { textLeaves } from './text';
 import { lowerOffers } from './offers';
-import { doorModifiers, focusSurface, focusedVersions, keyboardConvention, mark, openTextDoor, readAfterRender } from './text-door';
+import { keyboardConvention } from '../../dom/keyboard';
+import { doorModifiers, mark, openTextDoor, readAfterRender, textDoor } from './text-door';
 
 /**
  * The editable code surface. The child renders the lines and every mark under them — the active
@@ -93,9 +94,8 @@ export function lowerCodeSurface(node: CodeSurfaceNode, context: LoweringContext
   }
 
   // The caret, on top of everything the child drew. Its ink comes from the NODE — an editor on an
-  // inverse slab writes with an ink of its own, and the page theme's would vanish into the slab.
-  const theme = getPhotonTheme();
-  const caretInk = tokenValue(node.caretColor ?? theme.textPrimary);
+  // inverse slab writes with an ink of its own, and the theme's would vanish into the slab.
+  const caretInk = tokenValue(node.caretColor ?? context.textPrimary);
   for (const caret of model.carets) {
     surface.children.push(
       mark(caret.x, caret.y, caret.width, caret.height, 'eq-code-caret', caretInk, 0),
@@ -105,38 +105,15 @@ export function lowerCodeSurface(node: CodeSurfaceNode, context: LoweringContext
   // THE INPUT, at the primary caret: an input method opens its candidate window where the text
   // will land, and a phone raises its keyboard for it.
   const primary = model.carets[0];
-  const input: HtmlNode = {
-    tag: 'textarea',
-    attributes: {
-      class: 'eq-code-input',
-      style: primary
-        ? `left:${px(primary.x)};top:${px(primary.y)};height:${px(primary.height)};`
-        : 'left:0;top:0;',
-      autocomplete: 'off',
-      autocorrect: 'off',
-      autocapitalize: 'off',
-      spellcheck: 'false',
-      'aria-multiline': 'true',
-    },
-    events: {},
-    children: [],
-  };
-  if (node.label) input.attributes['aria-label'] = node.label;
-  if (node.autofocus) {
-    input.attributes['autofocus'] = '';
-    // A textarea mounted after the page loaded never gets the browser's parse-time autofocus.
-    input.events[MOUNTED_HOOK] = ((element: HTMLElement) =>
-      element.focus({ preventScroll: true })) as unknown as EventHandler;
-  }
-  // Keyed, so it is always the same element whatever stands around it: matched by place among the
-  // carets before it and the notes after, a press that added carets while a note appeared matched it
-  // with a new caret's mark, and the input made anew in its place left the keyboard on the page (#1012).
-  input.key = `${id}/input`;
   // The door holds what a reader hears the surface hold (#1333): the field and its text are one thing.
   // Written as the textarea's content, as the server writes it; the live value and the selection are
   // kept in step with the model after each render (readAfterRender).
   const reading = model.reading;
-  if (reading.text.length > 0) input.children = [textLeaf(reading.text)];
+  const input = textDoor(primary, node.label, reading.text);
+  // Keyed, so it is always the same element whatever stands around it: matched by place among the
+  // carets before it and the notes after, a press that added carets while a note appeared matched it
+  // with a new caret's mark, and the input made anew in its place left the keyboard on the page (#1012).
+  input.key = `${id}/input`;
   // Invalid, and why (#1078, C# twin: LowerCodeSurface): a state, and the description a text entry's twin
   // gives, hidden, named by the door's aria-describedby and present from the first paint, so a description
   // that appears changes attributes rather than the surface's shape. The component that shows the words
@@ -149,7 +126,7 @@ export function lowerCodeSurface(node: CodeSurfaceNode, context: LoweringContext
   if (node.description) {
     const descriptionId = `eq-desc-${hashDeclaration(node.description)}`;
     description.attributes['id'] = descriptionId;
-    description.children.push(textLeaf(node.description));
+    description.children.push(...textLeaves(node.description));
     input.attributes['aria-describedby'] = descriptionId;
   }
   surface.children.push(input, description);
@@ -166,15 +143,6 @@ export function lowerCodeSurface(node: CodeSurfaceNode, context: LoweringContext
   const revealed = state.revealed;
   state.revealed = model.revealVersion;
   if (revealed !== undefined && revealed !== model.revealVersion) revealCaret(id);
-
-  // The model ASKED for the keyboard (C# twin: PhotonHost.AdoptFocusRequests): an IDE after a file
-  // opens, the editor's own find bar as it closes. Remembered per model and counted from 0, so a
-  // request made before the surface was first drawn is honoured when it is, and one already honoured
-  // is not honoured again when the surface is drawn once more.
-  if ((focusedVersions.get(model) ?? 0) !== model.focusVersion) {
-    focusedVersions.set(model, model.focusVersion);
-    focusSurface(id);
-  }
 
   readAfterRender('data-eq-code', id, model, reading);
 
@@ -195,10 +163,7 @@ export function lowerCodeSurface(node: CodeSurfaceNode, context: LoweringContext
   // The pointer's whole life goes to the model: the press, every move while it is held — which is
   // what draws a selection — and the release. CAPTURED on the press, so a drag that leaves the
   // surface keeps reporting until the button comes up, the way a selection drag does everywhere.
-  const local = (event: MouseEvent) => {
-    const box = (event.currentTarget as HTMLElement).getBoundingClientRect();
-    return { x: event.clientX - box.left, y: event.clientY - box.top };
-  };
+  const local = (event: MouseEvent) => pointIn(event.currentTarget as HTMLElement, event.clientX, event.clientY);
   // The keyboard goes to the surface's input, WITHOUT the scroll `focus()` does by default: the
   // surface is taller than its viewport, so the browser scrolled the page to bring its top into
   // view on every press — measured: 78px on the first click of a double click, which put the second
@@ -339,14 +304,13 @@ type CodeRest = {
 let resting: CodeRest | null = null;
 
 /** Where `rest` falls on its surface now, or null when the surface is gone. */
-function restingAt(rest: CodeRest): { x: number; y: number } | null {
+function restingAt(rest: CodeRest): Point | null {
   const element = rest.element.isConnected === false
     ? (typeof document === 'undefined' ? null : (document.querySelector(`[data-eq-code="${rest.id}"]`) as HTMLElement | null))
     : rest.element;
   if (!element) return null;
   rest.element = element;
-  const box = element.getBoundingClientRect();
-  return { x: rest.clientX - box.left, y: rest.clientY - box.top };
+  return pointIn(element, rest.clientX, rest.clientY);
 }
 
 let watchingModifiers = false;

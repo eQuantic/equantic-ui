@@ -31,14 +31,15 @@ internal sealed class PhotonAccessibility : AccessibilityNodeProvider
 
     private readonly View _view;
     private readonly AccessibilityManager? _manager;
-    private readonly Func<IReadOnlyList<SemanticNode>> _semantics;
+    private readonly SemanticsSnapshot _screen;
     private readonly Func<int, bool> _activate;
     private readonly Func<int, int, bool> _adjust;
 
+    /// <summary>The id of the node that holds the keyboard, which is the one a person types into.</summary>
+    private readonly Func<int?> _keyboard;
+
     /// <summary>What a live region holds now, by its node's id, which its node reads to TalkBack.</summary>
     private readonly Func<int, string?> _liveText;
-
-    private IReadOnlyList<SemanticNode> _tree = [];
 
     private int _focused = Host;
     private int _hovered = Host;
@@ -47,14 +48,16 @@ internal sealed class PhotonAccessibility : AccessibilityNodeProvider
         Func<IReadOnlyList<SemanticNode>> semantics,
         Func<int, bool> activate,
         Func<int, int, bool> adjust,
+        Func<int?> keyboard,
         Func<int, string?> liveText)
     {
         _view = view;
         _manager = view.Context?.GetSystemService(global::Android.Content.Context.AccessibilityService)
             as AccessibilityManager;
-        _semantics = semantics;
+        _screen = new SemanticsSnapshot(semantics);
         _activate = activate;
         _adjust = adjust;
+        _keyboard = keyboard;
         _liveText = liveText;
     }
 
@@ -65,14 +68,13 @@ internal sealed class PhotonAccessibility : AccessibilityNodeProvider
     /// </summary>
     internal void FrameRendered(IReadOnlyList<LiveAnnouncement> said)
     {
-        if (_manager?.IsEnabled != true) return;
-        var tree = _semantics();
-        if (!Same(_tree, tree))
+        var heard = _manager?.IsEnabled == true;
+        var before = _screen.Drawn(heard);
+        if (!heard) return;
+        if (before is not null)
         {
-            var before = _tree;
-            _tree = tree;
             _view.SendAccessibilityEvent(EventTypes.WindowContentChanged);
-            TellFields(before, tree);
+            TellFields(before, _screen.Current);
         }
         for (var i = 0; i < said.Count; i++) Announce(said[i]);
     }
@@ -82,47 +84,47 @@ internal sealed class PhotonAccessibility : AccessibilityNodeProvider
     /// which is what TalkBack speaks from: the characters typed or deleted (<see cref="EventTypes.ViewTextChanged"/>,
     /// with where the change starts and how much went and came), and where the caret or the selection moved
     /// (<see cref="EventTypes.ViewTextSelectionChanged"/>, with its two ends and the text's length), from which it reads
-    /// the character, word or line the caret moved over. A field is followed by its node's id; a screen that holds
-    /// other fields than the last one did tells nothing.
+    /// the character, word or line the caret moved over. Which fields and what of them is <see cref="FieldReading.Told"/>'s
+    /// to say, over the whole of a code field's text and not over the lines around its caret, which are other lines after
+    /// every move (#2262).
     /// </summary>
     private void TellFields(IReadOnlyList<SemanticNode> before, IReadOnlyList<SemanticNode> now)
     {
-        if (before.Count == 0) return;
-        var was = new Dictionary<int, SemanticNode>(before.Count);
-        foreach (var node in before) was[node.Id] = node;
-        for (var index = 0; index < now.Count; index++)
+        foreach (var (index, change) in FieldReading.Told(before, now, _keyboard(), FieldReading.AndroidLimit))
         {
             var node = now[index];
-            if (!TypedInto(node) || node.Value is not { } value || !was.TryGetValue(node.Id, out var old)) continue;
-            // A code field's value is a window of lines that slides as the caret moves between them: only an edit at
-            // the caret is told as one.
-            if (old.Value is { } oldValue
-                && FieldEdits.Edited(oldValue, value, node.Selection?.Focus, node.Role == SemanticRole.CodeField)
-                    is (var from, var removed, var added))
+            if (change.Edit is { } edit)
                 SendVirtual(index, EventTypes.ViewTextChanged, told =>
                 {
-                    told.BeforeText = oldValue;
-                    told.FromIndex = from;
-                    told.RemovedCount = removed;
-                    told.AddedCount = added;
-                    told.Text?.Add(new Java.Lang.String(value));
+                    told.BeforeText = edit.Before;
+                    told.FromIndex = edit.From;
+                    told.RemovedCount = edit.Removed;
+                    told.AddedCount = edit.Added;
+                    told.Text?.Add(new Java.Lang.String(change.Text));
                     told.Password = node.Obscured;
                 });
-            if (node.Selection is { } selection && selection != old.Selection)
-                SendVirtual(index, EventTypes.ViewTextSelectionChanged, told =>
-                {
-                    told.FromIndex = selection.Anchor;
-                    told.ToIndex = selection.Focus;
-                    told.ItemCount = value.Length;
-                    told.Text?.Add(new Java.Lang.String(value));
-                    told.Password = node.Obscured;
-                });
+            // The text around the caret is another part of a text longer than a reader is handed: where the caret stood
+            // is told again, counted in this part, over a text that holds nothing to read at that place.
+            if (change.Carried is { } carried)
+                SendSelection(index, carried, NothingToRead, change.Text.Length, node.Obscured);
+            if (change.Selection is { } selection)
+                SendSelection(index, selection, change.Heard ?? change.Text, change.Text.Length, node.Obscured);
         }
     }
 
-    /// <summary>A field a person types into: a text field, an editable combobox and a code field.</summary>
-    private static bool TypedInto(SemanticNode node) =>
-        node.Role is SemanticRole.TextField or SemanticRole.EditableComboBox or SemanticRole.CodeField;
+    /// <summary>The text of an event that only says where the caret is counted now: TalkBack speaks what the caret moved over
+    /// out of the event's own text, and remembers the place whether or not the text reaches it.</summary>
+    private const string NothingToRead = " ";
+
+    private void SendSelection(int index, TextSelection selection, string text, int length, bool obscured) =>
+        SendVirtual(index, EventTypes.ViewTextSelectionChanged, told =>
+        {
+            told.FromIndex = selection.Anchor;
+            told.ToIndex = selection.Focus;
+            told.ItemCount = length;
+            told.Text?.Add(new Java.Lang.String(text));
+            told.Password = obscured;
+        });
 
     /// <summary>
     /// What a live region just said, the way Android keeps after deprecating announcement events (#1081),
@@ -134,8 +136,9 @@ internal sealed class PhotonAccessibility : AccessibilityNodeProvider
     {
         if (announcement.Text.Length == 0) return;
         var index = -1;
-        for (var i = 0; i < _tree.Count; i++)
-            if (_tree[i].Id == announcement.Id) index = i;
+        var tree = _screen.Current;
+        for (var i = 0; i < tree.Count; i++)
+            if (tree[i].Id == announcement.Id) index = i;
         if (index < 0 || _view.Parent is not { } parent) return;
         if (Event(EventTypes.WindowContentChanged) is not { } changed) return;
         changed.ContentChangeTypes = ContentChangeTypes.Text;
@@ -155,11 +158,11 @@ internal sealed class PhotonAccessibility : AccessibilityNodeProvider
             _view.OnInitializeAccessibilityNodeInfo(host);
             // The children are declared even before a frame filled the snapshot: an empty screen
             // and an unasked one look the same from here, and the render loop fills it either way.
-            for (var index = 0; index < Tree().Count; index++) host.AddChild(_view, index);
+            for (var index = 0; index < _screen.Current.Count; index++) host.AddChild(_view, index);
             return host;
         }
 
-        var tree = Tree();
+        var tree = _screen.Current;
         if (virtualViewId < 0 || virtualViewId >= tree.Count) return null;
         var node = tree[virtualViewId];
         // The constructors arrived in API 30, and 33 obsoleted the Obtain factories older systems still need.
@@ -178,33 +181,50 @@ internal sealed class PhotonAccessibility : AccessibilityNodeProvider
         info.VisibleToUser = true;
 
         // A field's TEXT is what it holds and its HINT is what it is for; everything else says what
-        // it is through the description. Setting both on one node would silence the text — the
-        // description wins, and a screen reader would read the label instead of the answer.
+        // it is through the description. A field with both would lose its text, since the description
+        // wins, and a screen reader would read the label instead of the answer.
         //
         // What DESCRIBES it (#1920), a field's helper or error or how to sort the item it stands in (#1596), is read
         // after the name: a text field's rides its hint, after the label it already carries, since Android gives a hint
         // to a node text is typed into, and any other node's rides its tooltip, which TalkBack reads after the node and
         // which Android has from API 28. Below 28 only a text field carries what describes it.
         var described = string.IsNullOrEmpty(node.Description) ? null : node.Description;
-        var typedInto = TypedInto(node);
+        var typedInto = FieldReading.TypedInto(node);
         // A field that holds nothing yet (a sheet's surface before it has anything to say) still says what describes it.
         var named = !typedInto || described is null ? node.Label
             : node.Label.Length == 0 ? described : $"{node.Label}, {described}";
-        if (node.Value is { } value)
+        var (part, stands) = FieldReading.PartOf(node, FieldReading.AndroidLimit);
+        if (typedInto && node.Value is not null)
         {
-            info.Text = value;
+            info.Text = part.Text;
             info.HintText = named;
+        }
+        else if (node.Value is { Length: > 0 } value)
+        {
+            // A slider or a select nobody types into (#2892): its name is the description, which a reader speaks in place of
+            // the text, and its value is its state, which it speaks beside it. Android has the state from API 30, and below
+            // it the description says both.
+            info.Text = value;
+            if (OperatingSystem.IsAndroidVersionAtLeast(30))
+            {
+                info.ContentDescription = named;
+                info.StateDescription = value;
+            }
+            else
+            {
+                info.ContentDescription = named.Length == 0 ? value : $"{named}, {value}";
+            }
+        }
+        else
+        {
+            info.ContentDescription = named;
         }
         // A password's field (#2256): TalkBack names it so, and speaks what is typed only where the user's settings say.
         if (node.Obscured) info.Password = true;
         // A field is edited, and where its caret stands is said (#2180): TalkBack reads the caret from the selection,
         // and moves it by character, word and line only in a field that says it is editable.
         if (typedInto && !node.Disabled) info.Editable = true;
-        if (node.Selection is { } caret) info.SetTextSelection(caret.Anchor, caret.Focus);
-        else
-        {
-            info.ContentDescription = named;
-        }
+        if (stands is { } caret) info.SetTextSelection(caret.Anchor, caret.Focus);
         if (!typedInto && OperatingSystem.IsAndroidVersionAtLeast(28)) info.TooltipText = described;
 
         // A LIVE REGION is read when its content changes, wherever the user is (#1081): marked live with its
@@ -332,7 +352,7 @@ internal sealed class PhotonAccessibility : AccessibilityNodeProvider
     public override bool PerformAction(int virtualViewId, global::Android.Views.Accessibility.Action action,
         Bundle? arguments)
     {
-        var tree = Tree();
+        var tree = _screen.Current;
         if (virtualViewId < 0 || virtualViewId >= tree.Count) return false;
         var id = tree[virtualViewId].Id;
 
@@ -404,7 +424,7 @@ internal sealed class PhotonAccessibility : AccessibilityNodeProvider
     /// one drawn (a dialog over a page) wins, exactly as it does for a finger.</summary>
     private int HitTest(float x, float y)
     {
-        var tree = Tree();
+        var tree = _screen.Current;
         var density = Density();
         for (var index = tree.Count - 1; index >= 0; index--)
         {
@@ -419,7 +439,7 @@ internal sealed class PhotonAccessibility : AccessibilityNodeProvider
     private void SendVirtual(int virtualViewId, EventTypes type, Action<AccessibilityEvent>? fill = null)
     {
         if (_manager?.IsEnabled != true || _view.Parent is not { } parent) return;
-        var tree = Tree();
+        var tree = _screen.Current;
         if (virtualViewId < 0 || virtualViewId >= tree.Count) return;
         var node = tree[virtualViewId];
 
@@ -437,9 +457,6 @@ internal sealed class PhotonAccessibility : AccessibilityNodeProvider
         ? new AccessibilityEvent { EventType = type }
         : AccessibilityEvent.Obtain(type);
 
-    /// <summary>The snapshot the queries answer from, filled on first use when no frame has yet.</summary>
-    private IReadOnlyList<SemanticNode> Tree() => _tree.Count > 0 ? _tree : _tree = _semantics();
-
     private float Density() => _view.Resources?.DisplayMetrics?.Density ?? 1f;
 
     private AndroidRect ScreenBounds(SemanticNode node)
@@ -452,15 +469,5 @@ internal sealed class PhotonAccessibility : AccessibilityNodeProvider
             origin[1] + (int)(node.Bounds.Top * density),
             origin[0] + (int)(node.Bounds.Right * density),
             origin[1] + (int)(node.Bounds.Bottom * density));
-    }
-
-    /// <summary>Two trees are the same when every node is — the record struct's own equality, which
-    /// covers role, id, bounds, label, value and state.</summary>
-    private static bool Same(IReadOnlyList<SemanticNode> a, IReadOnlyList<SemanticNode> b)
-    {
-        if (a.Count != b.Count) return false;
-        for (var index = 0; index < a.Count; index++)
-            if (!a[index].Equals(b[index])) return false;
-        return true;
     }
 }

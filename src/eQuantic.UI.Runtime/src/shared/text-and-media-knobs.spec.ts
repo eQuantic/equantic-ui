@@ -4,8 +4,8 @@ import { UI$badge } from './components/UI$badge';
 import { UI$image } from './components/UI$image';
 import { UI$pageIndicator } from './components/UI$pageIndicator';
 import { UI$text } from './components/UI$text';
-import { LinearGradient, TransitionSpec } from './vocabulary';
-import { CornerRadii, Point } from './value-types';
+import { Brush, GradientLine, GradientStop, TransitionSpec } from './vocabulary';
+import { ColorToken, CornerRadii, ImageSource, Point, SizeValue } from './value-types';
 
 /**
  * Every knob of a text, an image, a badge, an avatar and a page indicator is a constructor argument the factory
@@ -16,7 +16,8 @@ import { CornerRadii, Point } from './value-types';
 describe('text, media and status take every knob through their factory', () => {
   it("a text's five knobs reach the node, each from its own argument", () => {
     const runs = [{ content: 'Read ', color: null, mono: false }];
-    const gradient = new LinearGradient('#204060' as never, '#f0e0d0' as never);
+    const ink = (r: number) => new GradientStop(new ColorToken({ r, g: 0x40, b: 0x60, a: 255 }));
+    const gradient = Brush.linear(new GradientLine(), [ink(0x20), ink(0xf0)]);
     const transition = new TransitionSpec(1, 120);
     const text = UI$text('x', null, null, null, null, false, false, null, 0, true, false, runs as never, gradient, transition);
 
@@ -34,14 +35,14 @@ describe('text, media and status take every knob through their factory', () => {
   it("an image's four knobs reach the node, and an image left alone is framed at its centre and its fit", () => {
     const radius = new CornerRadii(6, 6, 6, 6);
     const focal = new Point(0.2, 0.8);
-    const image = UI$image('a.png', 40, 30, 'cover', '', 'a-dark.png', radius, focal, 2);
+    const image = UI$image(new ImageSource('a.png'), SizeValue.fixed(40), SizeValue.fixed(30), 'cover', '', new ImageSource('a-dark.png'), radius, focal, 2);
 
-    expect(image.darkSource).toBe('a-dark.png');
+    expect(image.darkSource?.location).toBe('a-dark.png');
     expect(image.cornerRadius).toBe(radius);
     expect(image.focalPoint).toBe(focal);
     expect(image.zoom).toBe(2);
 
-    const plain = UI$image('a.png', 40, 30);
+    const plain = UI$image(new ImageSource('a.png'), SizeValue.fixed(40), SizeValue.fixed(30));
     expect(plain.darkSource).toBeNull();
     expect(plain.focalPoint).toEqual({ x: 0.5, y: 0.5 });
     expect(plain.zoom).toBe(1);
@@ -55,8 +56,8 @@ describe('text, media and status take every knob through their factory', () => {
     const ring = UI$badge(3, 99, 'destructive', null, false, false, true);
     expect([ring.neutral, ring.dot, ring.ring]).toEqual([false, false, true]);
 
-    const avatar = UI$avatar(null, 'medium', 'Ana', null, 'ana.jpg', 'online');
-    expect(avatar.imageSource).toBe('ana.jpg');
+    const avatar = UI$avatar(null, 'medium', 'Ana', null, new ImageSource('ana.jpg'), 'online');
+    expect(avatar.imageSource?.location).toBe('ana.jpg');
     expect(avatar.status).toBe('online');
 
     expect(UI$pageIndicator(3, 0, null, null, 'secondary').variant).toBe('secondary');

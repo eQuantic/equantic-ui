@@ -1,4 +1,4 @@
-import { $eq, Box, BoxStyle, BuildContext, Column, ContentStyle, EdgeInsets, Grid, GridTrack, SizeValue, StatelessComponent, StyleDiff, TableTheme, Text, VisualNode } from "../runtime-exports";
+import { $eq, Box, BoxStyle, BuildContext, Column, ContentStyle, EdgeInsets, Grid, GridTrack, Row, SizeValue, StatelessComponent, StyleDiff, TableTheme, Text, VisualNode } from "../runtime-exports";
 import { Divider } from "./Divider";
 
 export class Table extends StatelessComponent {
@@ -11,11 +11,6 @@ export class Table extends StatelessComponent {
 
     constructor(columns?: any, rows?: any, headerBuilder: any = null, cellBuilder: any = null, style: any = null, props?: any) {
         super();
-        if (columns !== undefined) this.columns = columns;
-        if (rows !== undefined) this.rows = rows;
-        if (headerBuilder !== undefined) this.headerBuilder = headerBuilder;
-        if (cellBuilder !== undefined) this.cellBuilder = cellBuilder;
-        if (style !== undefined) this.style = style;
         this.columns = columns;
         this.rows = rows;
         this.headerBuilder = headerBuilder;
@@ -46,10 +41,16 @@ export class Table extends StatelessComponent {
                 let cell: any; 
                 row.add((cell = this.cellBuilder) != null ? new Box(new BoxStyle({ content: new ContentStyle({ role: 'bodyM', maxLines: 1 }) }), cell(r, c)) : new Text(c < $eq.collections.count(cells) ? $eq.collections.item(cells, c) : '', 'bodyM', null, 1));
             }
-            table.add(new Box(new BoxStyle({ width: SizeValue.fill, minHeight: slot?.rowMinHeight ?? 44, padding: padding, hover: new StyleDiff({ background: slot?.hoverFill ?? theme.surfaceSubtle }) }), row));
+            table.add(new Box(new BoxStyle({ width: SizeValue.fill, minHeight: slot?.rowMinHeight ?? 44, padding: padding, hover: new StyleDiff({ background: slot?.hoverFill ?? theme.surfaceSubtle }) }), Table.middle(row)));
             if (r < ($eq.collections.count(this.rows) - 1 | 0)) table.add(new Divider());
         }
         return table;
+    }
+
+    static middle(cells: Grid) {
+        let line = new Row(0, 'start', 'center', false, null, null, { width: SizeValue.fill, height: SizeValue.fill, cross: 'center' });
+        line.add(cells);
+        return line;
     }
 }
 

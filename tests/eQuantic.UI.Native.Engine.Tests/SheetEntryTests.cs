@@ -228,7 +228,7 @@ public class SheetEntryTests
             CultureInfo.CurrentCulture = culture;
             var sheet = Sheet();
             var moment = new DateTime(2026, 10, 25, 15, 45, 0);
-            sheet.Now = () => moment;
+            sheet.Document.Now = () => moment;
             var (date, time) = convention == KeyboardConvention.Apple
                 ? (KeyModifiers.Control, KeyModifiers.Command)
                 : (KeyModifiers.Command, KeyModifiers.Command | KeyModifiers.Shift);
@@ -670,10 +670,11 @@ public class SheetEntryTests
     {
         var sheet = Sheet();
         ISheetSurfaceModel model = sheet;
+        var keyboard = TestKeyboard.On(sheet.FocusNode);
         Type(sheet, "ab");
         model.SetComposition("x");
 
-        model.FocusChanged(false);
+        keyboard.Leaves();
 
         sheet.Editing.Should().BeTrue();
         Text(sheet).Should().Be("ab");
@@ -733,10 +734,11 @@ public class SheetEntryTests
     public void ComingBack_TakesTabBack()
     {
         var sheet = Sheet();
-        ISheetSurfaceModel model = sheet;
+        var keyboard = TestKeyboard.On(sheet.FocusNode);
 
         Key(sheet, "Escape");
-        model.FocusChanged(true);
+        keyboard.Leaves();
+        keyboard.MovesTo(sheet.FocusNode);
 
         Key(sheet, "Tab").Should().BeTrue();
     }

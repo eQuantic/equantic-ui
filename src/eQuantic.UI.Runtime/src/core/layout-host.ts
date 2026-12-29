@@ -26,6 +26,7 @@ import type { HydrationResult } from '../dom/reconciler';
 import { ElementRoots, enterPass, exitPass, lowerRoot } from '../shared/element-roots';
 import { renderComponentFailure } from '../shared/component-boundary';
 import { StatelessComponent, UiComponent } from './component';
+import { componentName } from './component-identity';
 import { scheduleRenderFlush } from './render-scheduler';
 
 /**
@@ -49,8 +50,11 @@ export class PageSlot extends StatelessComponent {
   }
 }
 
-/** A layout's class: a component whose one constructor parameter is the page. */
-export type LayoutClass = new (body: VisualNodeValue) => UiComponent;
+/**
+ * A layout's class: a component a constructor of which takes the page alone. Its twin has one constructor, the widest, and
+ * says how the page is handed to it (`$aroundPage`, which eqc writes) where that one takes a service first.
+ */
+export type LayoutClass = (new (body: VisualNodeValue) => UiComponent) & { $aroundPage?(page: VisualNodeValue): UiComponent };
 
 export class LayoutHost {
   private readonly renderManager = new RenderManager();
@@ -67,7 +71,11 @@ export class LayoutHost {
 
   constructor(Layout: LayoutClass, page: UiComponent) {
     this.slot = new PageSlot(page);
-    this.layout = new Layout(this.slot as unknown as VisualNodeValue);
+    const body = this.slot as unknown as VisualNodeValue;
+    // Its own alone: one that extends another layout is not built by its base's.
+    this.layout = Object.prototype.hasOwnProperty.call(Layout, '$aroundPage')
+      ? Layout.$aroundPage!(body)
+      : new Layout(body);
   }
 
   /** The page the slot shows. */
@@ -108,7 +116,7 @@ export class LayoutHost {
     } catch (error) {
       // The document has no parent to contain it, as a page root has none.
       this.roots.remember(undefined);
-      return renderComponentFailure(this.layout.constructor.name, error);
+      return renderComponentFailure(componentName(this.layout), error);
     } finally {
       exitPass();
     }
@@ -150,6 +158,12 @@ export class LayoutHost {
   disposeQuietly(): void {
     this.mounted = false;
     this.roots.unmountAll();
+  }
+
+  /** The app's mode changed (#2613): the components that read it build, the layout and the page among them, for
+   *  each has a position here. */
+  _appModeChanged(): void {
+    this.roots.appModeChanged();
   }
 
   /**

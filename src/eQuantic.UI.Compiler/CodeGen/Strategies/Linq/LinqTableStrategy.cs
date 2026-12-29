@@ -234,13 +234,14 @@ public class LinqTableStrategy : IExpressionIrStrategy
     private static (string? Template, string? Refusal)? ToDictionary(InvocationExpressionSyntax invocation, int selectors,
         ConversionContext context)
     {
-        if (context.SemanticHelper.GetSymbol(invocation) is not IMethodSymbol { TypeArguments: [_, var key, ..] })
+        if (context.SemanticHelper.GetSymbol(invocation) is not IMethodSymbol { TypeArguments: [_, var key, ..] } method)
             return null;
         var holes = selectors == 2 ? "{1}, {2}" : "{1}";
-        var byValue = ElementEquality.Of(key, invocation, context) is { } equality
-            ? selectors == 2 ? $", {equality}" : $", null, {equality}"
-            : "";
-        return ($"{Eq.LinqToDictionary}({{0}}, {holes}{byValue})", null);
+        var equality = ElementEquality.Of(key, invocation, context);
+        // What a constructed dictionary of the type is told of its key's text (StringConversion.PairParts).
+        var parts = StringConversion.PairParts(method.ReturnType, context) is { } written ? JsExprWriter.Write(written) : null;
+        var rest = equality is null && parts is null ? "" : $"{(selectors == 2 ? "" : ", null")}, {equality ?? "false"}";
+        return ($"{Eq.LinqToDictionary}({{0}}, {holes}{rest}{(parts is null ? "" : $", {parts}")})", null);
     }
 
     private static bool IsToDictionaryWithAComparer(string name, int argCount) => name == "ToDictionary" && argCount == 3;
@@ -324,9 +325,6 @@ public class LinqTableStrategy : IExpressionIrStrategy
         ("Aggregate", 1) => "{0}.reduce({1})",
         ("SelectMany", 1) => "{0}.flatMap({1})",
         ("SelectMany", 0) => "{0}.flatMap(($x) => $x)",
-        // A key wins by comparing the SELECTED value; reduce keeps the first of equals, as .NET does.
-        ("MaxBy", 1) => "{0}.reduce(($a, $b) => (({1})($b) > ({1})($a) ? $b : $a))",
-        ("MinBy", 1) => "{0}.reduce(($a, $b) => (({1})($b) < ({1})($a) ? $b : $a))",
         ("ToDictionary", 2) => $"{Eq.LinqToDictionary}({{0}}, {{1}}, {{2}})",
         ("ToDictionary", 1) => $"{Eq.LinqToDictionary}({{0}}, {{1}})",
         // Partitioning by predicate: neither has an array method, so each is a loop that stops.
@@ -361,9 +359,6 @@ public class LinqTableStrategy : IExpressionIrStrategy
         // the WHOLE array — computing the start explicitly sidesteps both.
         ("SkipLast", 1) => "{0}.slice(0, Math.max(0, {0}.length - {1}))",
         ("TakeLast", 1) => "({1} > 0 ? {0}.slice(Math.max(0, {0}.length - {1})) : [])",
-        // Ordinal comparator, ascending/descending — the standing culture policy.
-        ("Order", 0) => "[...{0}].sort(($a, $b) => $a < $b ? -1 : $a > $b ? 1 : 0)",
-        ("OrderDescending", 0) => "[...{0}].sort(($a, $b) => $a < $b ? 1 : $a > $b ? -1 : 0)",
         // The *By set operators: distinct-by-key semantics, second operand is the KEY sequence for
         // ExceptBy/IntersectBy and the same-shaped sequence for UnionBy.
         ("ExceptBy", 2) =>

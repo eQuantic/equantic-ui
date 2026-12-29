@@ -8,7 +8,7 @@ The same app in three execution models, measured in the open:
 
 The obvious question about eQuantic.UI is what its model buys against Blazor. That question deserves numbers anyone can rerun, not a pitch. They live here, beside the code they measure, so each release can measure them again.
 
-> **Status: the first run is published** ([`results/20261212-193053-62f1faf7`](results/20261212-193053-62f1faf7/), on `main` at 62f1faf7f, 16 rounds on a GitHub-hosted runner). The fairness rules below were committed before any measurement ran, on purpose. Results land in `results/` with raw JSON, and `REPORT.md` and `REPORT.json` are written from the latest one by the harness's report writer, never by hand, with every figure where Blazor wins.
+> **Status: the first run is published** ([`results/20261212-193053-62f1faf7`](results/20261212-193053-62f1faf7/), on `main` at 62f1faf7f, 16 rounds on a GitHub-hosted runner). The fairness rules below were committed before any measurement ran, on purpose. Results land in `results/` with raw JSON, and `REPORT.md` and `REPORT.json` are written from the latest one by the harness's report writer, never by hand, with every figure where Blazor wins. In that run every page of the WebAssembly app still linked a stylesheet it does not have, and was answered 404. The link is gone, so the next run measures the app without it.
 
 ## The app
 
@@ -42,7 +42,7 @@ No implementation uses a third-party component library. All three use the system
 
 ## Fairness rules
 
-1. Same app, same data, same selectors, same gestures. A difference in behaviour is a benchmark bug, and it is fixed before anything is measured. The harness checks that the three behave alike before each run.
+1. Same app, same data, same selectors, same gestures. A difference in behaviour is a benchmark bug, and it is fixed before anything is measured. The harness checks that the three behave alike before each run. Each gesture is read once the page waits for no answer of its server, over HTTP or over a circuit, and has stopped changing. A call that is never answered fails the run by name, not as a difference, and so does a request of an app's page that is answered with an error, or a WebSocket that never opens. The run's `parity.json` keeps what each browser said meanwhile.
 2. Official templates and production defaults. Blazor is the Blazor Web App template of the pinned .NET SDK, with prerendering on, as it ships; eQuantic.UI is `dotnet new equantic-app`. Any optimization is written down and applied to all three by the same criterion.
 3. Non-default variants are separate, labelled runs, never mixed into the main one: standalone Blazor WebAssembly, WebAssembly with AOT, the Auto render mode, manual bundle tuning.
 4. Always the total page: everything the browser downloads until the page is interactive.
@@ -71,8 +71,31 @@ No implementation uses a third-party component library. All three use the system
 It needs the .NET SDK `global.json` pins, `cloc` (for the lines of code) and the browser the harness installs itself. It
 commits nothing: the run's raw JSON, its `ENVIRONMENT.md`, `REPORT.md`, `REPORT.json` and the README's benchmark section are files in
 the working tree for a person to read before committing them. The harness's tests (`dotnet test
-benchmarks/harness/BenchBoard.Harness.Tests`) include the report writer's: a sample result must fill every placeholder
+benchmarks/harness/BenchBoard.Harness.Tests`) drive the parity check over pages of their own, in the browser the harness
+installs, and include the report writer's: a sample result must fill every placeholder
 and leave none behind, and the committed `REPORT.md` and `REPORT.json` must be the writer's own output.
+
+## The arithmetic of a game
+
+[`arithmetic/`](arithmetic/README.md) measures something else, with a script of its own: what a vehicle's physics and an
+engine's sound cost in C# compiled to JavaScript, beside .NET and the same code written by hand. It compares no
+framework, and it is no part of the runs or of the report above.
+
+## How a run is published
+
+The [Benchmarks workflow](../.github/workflows/benchmarks.yml) runs by hand and on each release tag. When a full run ends with
+its parity held, the workflow opens a pull request with the run's folder and the report, `REPORT.json` and README section the
+harness wrote from it, and nothing else. A person reads the numbers and merges it: nothing reaches `main` without that. A quick
+run never opens one, nor does a run that failed its parity check or stopped halfway. Every run's artifact holds what it
+wrote, with the servers' logs, which are never committed.
+
+- The pull request goes into the branch that was measured, and into `main` when a release tag was.
+- A run that started before the latest published one joins the history, and the report stays the latest run's.
+- GitHub holds the checks of a pull request a workflow opened until a person with write access selects **Approve workflows to
+  run** on its page.
+
+[`publish-run.sh`](publish-run.sh) is what the workflow calls, and `./benchmarks/publish-run.sh --self-test` proves it over a
+repository of its own, as CI does.
 
 ## `REPORT.json`
 
@@ -119,13 +142,15 @@ benchmarks/
     shared-data/          the deterministic data generator and its seed
   harness/                the measurement, its scenarios and network profiles, and the report writer
   infra/                  the HTTP/2 reverse proxy shared by the three apps
+  arithmetic/             a game's arithmetic in .NET, transpiled and by hand, with a script of its own
   results/                one folder per published run: raw JSON and its report
   REPORT.md               the latest run, and the history
   REPORT.json             the latest run's figures, for a program to read
   run.sh                  build, serve, measure, report
+  publish-run.sh          the pull request that publishes a run, for the workflow
   benchmarks.sln          the benchmark's own solution
 ```
 
-This folder has its own solution and its own workflow. It is not part of the repository's main build, so a pull request's CI does not pay for the measurement, which runs by hand and on each release tag. The harness's tests are the exception: CI's `benchmark-harness` job runs them whenever a change touches `benchmarks/`, the root `README.md`, `global.json` or the CI workflow, so a hand edit to `REPORT.md`, `REPORT.json` or the README's section fails the pull request.
+This folder has its own solution and its own workflow. It is not part of the repository's main build, so a pull request's CI does not pay for the measurement, which runs by hand and on each release tag. The harness's tests are the exception: CI's `benchmark-harness` job runs them whenever a change touches `benchmarks/`, the root `README.md`, `global.json`, the benchmark's workflow or the CI workflow, so a hand edit to `REPORT.md`, `REPORT.json` or the README's section fails the pull request.
 
 MIT licensed, as eQuantic.UI is.

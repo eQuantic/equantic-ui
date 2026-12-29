@@ -28,7 +28,7 @@
  */
 import { checksItsReference, equals, SELF } from './equals';
 import { valueTwinOf } from './hash';
-import { isAnonymous, isReference } from './marks';
+import { heldIn, isAnonymous, isReference } from './marks';
 
 /** A comparison two values are found equal by. */
 export type Equality = (a: unknown, b: unknown) => boolean;
@@ -99,52 +99,28 @@ function contractsOf(value: unknown): Record<string, string> | undefined {
   return map !== null && typeof map === 'object' ? (map as Record<string, string>) : undefined;
 }
 
-/** What the browser holds a value of each primitive type as. */
-const HELD_AS: Readonly<Record<string, string>> = {
-  string: 'string',
-  char: 'string',
-  bool: 'boolean',
-  long: 'bigint',
-  ulong: 'bigint',
-  nint: 'bigint',
-  nuint: 'bigint',
-  sbyte: 'number',
-  byte: 'number',
-  short: 'number',
-  ushort: 'number',
-  int: 'number',
-  uint: 'number',
-  float: 'number',
-  double: 'number',
-};
-
-/** The runtime's class for a type C# names by a keyword and the browser holds as an object. */
-const HELD_IN: Readonly<Record<string, string>> = { decimal: 'Decimal', object: 'Object' };
-
 /**
- * Whether a value may be of the type a contract's key names after its `|`, as far as what the browser holds
- * says: a primitive by its kind, so the first of two number types answers, and anything else by the name of
- * its class or of one it derives from, a `decimal` by the runtime's `Decimal`.
+ * The contract of `face` (`System.IEquatable<T>|`) that generic code asks of a value, whose type argument is erased: the
+ * only one its class answers, or, of several, the one over the type `other` is, by the tests eqc writes on the class
+ * (`static $equatableBy`), the narrower first. The class says it, never the name of `other`'s, which the served set does
+ * not keep (#3065). Its own (`|@`) is the answer where no test takes `other`, a null included, which says nothing of its type.
  */
-function isOfContract(contract: string, value: unknown): boolean {
-  if (value === null || value === undefined) return false;
-  const type = contract.slice(contract.indexOf('|') + 1);
-  if (typeof value !== 'object') return HELD_AS[type] === typeof value;
-  const name = HELD_IN[type] ?? type.slice(type.lastIndexOf('.') + 1);
-  for (let at = Object.getPrototypeOf(value); at !== null; at = Object.getPrototypeOf(at)) {
-    if ((at as { constructor?: { name?: string } }).constructor?.name === name) return true;
-  }
-  return false;
+function contractFor(value: unknown, named: Record<string, string>, face: string, other: unknown): string | undefined {
+  const own = `${face}@`;
+  const tests = (value as { constructor: { $equatableBy?: Record<string, (value: unknown) => boolean> } }).constructor.$equatableBy;
+  const tested = tests === undefined ? [] : Object.keys(tests).filter((contract) => contract.startsWith(face));
+  if (tested.length > 0) return (other == null ? undefined : tested.find((contract) => tests![contract](other))) ?? own;
+  if (named[own] !== undefined) return own;
+  const answered = Object.keys(named).filter((contract) => contract.startsWith(face));
+  return answered.length === 1 ? answered[0] : undefined;
 }
 
 /**
  * The method a value's twin answers an interface's typed `Equals` with, found by the CONTRACT a call binds
  * (`System.IEquatable<T>|int`, `App.IProbe|App.IProbe`): its class's `static $equatable` maps each
  * such contract to the method, which holds a name of its own on the twin, since the twin's `equals` is
- * `Equals(object)`'s. A contract over a type parameter (`|*`, generic code, whose type argument is erased)
- * takes the class's own `IEquatable<T>` (`|@`), the one contract of that interface it answers, or, among several
- * over other types, the one whose type `other` is ({@link isOfContract}, #962). A class with no such contract is
- * answered by `Equals(object)`, as a null `other` is, which says nothing of its type. Undefined for a value
+ * `Equals(object)`'s. A contract over a type parameter (`|*`, generic code) is one of those the class answers
+ * ({@link contractFor}, #962), and a class with no such contract is answered by `Equals(object)`. Undefined for a value
  * that answers none: a number, a string, a record's synthesized one, any value of .NET's own types.
  */
 function contractMethod(value: unknown, key: string, other?: unknown): ((other: unknown) => unknown) | undefined {
@@ -152,13 +128,8 @@ function contractMethod(value: unknown, key: string, other?: unknown): ((other: 
   if (named === undefined) return undefined;
   let name = named[key];
   if (name === undefined && key.endsWith('|*')) {
-    const face = key.slice(0, -1);
-    name = named[`${face}@`];
-    if (name === undefined) {
-      const answered = Object.keys(named).filter((contract) => contract.startsWith(face));
-      const chosen = answered.length === 1 ? answered[0] : answered.find((contract) => isOfContract(contract, other));
-      if (chosen !== undefined) name = named[chosen];
-    }
+    const chosen = contractFor(value, named, key.slice(0, -1), other);
+    if (chosen !== undefined) name = named[chosen];
   }
   const method = name === undefined ? undefined : (value as Record<string, unknown>)[name];
   return typeof method === 'function' ? (method as (other: unknown) => unknown) : undefined;
@@ -179,10 +150,11 @@ function dispatch(key: string, a: unknown, b: unknown): boolean {
  * An interface's typed `Equals` called, or made a delegate of, through the contract the call binds:
  * `IEquatable<int> c = new C(); c.Equals(1)` asks C's `Equals(int)`, whatever else C answers. The method
  * decides what a null argument means and runs on it, side effects included, as the call does in .NET
- * (Copilot's third review of #947); the receiver's null is the caller's (`$eq.equalsInstance`).
+ * (Copilot's third review of #947); the receiver's null is the caller's (`$eq.equalsInstance`). A float held as
+ * `IEquatable<float>` is boxed and the argument, typed by the contract, is not, so the box gives what it holds (#2499).
  */
 export function equatableCall(key: string): Equality {
-  return generated(`c:${key}`, () => (a, b) => dispatch(key, a, b));
+  return generated(`c:${key}`, () => (a, b) => dispatch(key, heldIn(a), b));
 }
 
 /**

@@ -8,10 +8,10 @@ namespace eQuantic.UI.Native.Components;
 /// and the host's own gestures the press armed (<see cref="BuiltInGesture"/>), in hit order, the innermost first;
 /// the arena is the vocabulary's <see cref="GestureRouter"/>, the same code the browser runs transpiled.
 /// <para>
-/// Every built-in keeps the arming it had and asks for the pointer when it arms (<see cref="AskFor"/>); among
-/// themselves they resolve exactly as before, because the first to arm still clears the others as it always did and
-/// a built-in that loses to another built-in drops nothing more. Only a recognizer's win takes the pointer from them:
-/// each drops what it armed, the scroll view's pan included, and the release presses nothing.
+/// Every built-in keeps the arming it had and takes the press when it arms (<see cref="TakePress"/>): the others end
+/// there, and it asks for the pointer (<see cref="AskFor"/>), so one that then loses to it in the arena has nothing left to
+/// drop. A recognizer's win takes the pointer from them too: each drops what it armed, the scroll view's pan included, and
+/// the release presses nothing.
 /// </para>
 /// </summary>
 public sealed partial class PhotonHost
@@ -23,25 +23,6 @@ public sealed partial class PhotonHost
     /// the box the detector was last drawn in, which its recognizers hear the pointer in.</summary>
     private readonly Dictionary<Element, (IReadOnlyList<GestureRecognizer> Recognizers, Rect Bounds)> _detectors =
         new(ReferenceEqualityComparer.Instance);
-
-    /// <summary>The host's own gestures in the current pointer's arena. A member of an earlier arena is not here,
-    /// and what it hears changes nothing.</summary>
-    private readonly List<BuiltInGesture> _gestures = [];
-
-    /// <summary>Whether one of the host's own gestures took the current pointer, or is taking it: the others then
-    /// lose it as they always did, with nothing more dropped.</summary>
-    private bool _builtInWins;
-
-    /// <summary>Whether a recognizer took the current pointer from the host's gestures: what they armed is gone, and
-    /// the release presses nothing and follows no link.</summary>
-    private bool _gestureTaken;
-
-    /// <summary>Where the pointer the router follows was last, which its cancel is reported at.</summary>
-    private Point _routedAt;
-
-    /// <summary>Whether the router is taking the pointer away from every member, which drops nothing the host's own
-    /// cancel does not drop itself.</summary>
-    private bool _cancelling;
 
     /// <summary>
     /// After a frame is realized: every detector it drew keeps its recognizers by its position, each handed what this
@@ -78,24 +59,23 @@ public sealed partial class PhotonHost
     /// whether a recognizer joined.
     /// </summary>
     private bool OpenArena(Point point, PointerKind kind, PointerButtons buttons, KeyModifiers modifiers, double timeMs,
-        bool recognizersOnly)
+        StylusReading stylus, bool recognizersOnly)
     {
-        _gestures.Clear();
-        _builtInWins = false;
-        _gestureTaken = false;
+        _press.Gestures.Clear();
+        _press.BuiltInWins = false;
+        _press.GestureTaken = false;
         if (!recognizersOnly) JoinBuiltIns(kind);
         var detectors = DetectorsAt(point);
-        if (detectors.Count == 0 && _gestures.Count == 0) return false;
+        if (detectors.Count == 0 && _press.Gestures.Count == 0) return false;
 
-        var order = new List<(Element? At, IGestureArenaMember Member)>(_gestures.Count + detectors.Count);
-        foreach (var gesture in _gestures) order.Add((gesture.At, gesture));
+        var order = new List<(Element? At, IGestureArenaMember Member)>(_press.Gestures.Count + detectors.Count);
+        foreach (var gesture in _press.Gestures) order.Add((gesture.At, gesture));
         if (detectors.Count > 0) PlaceDetectors(order, detectors);
 
         var members = new List<IGestureArenaMember>(order.Count);
         foreach (var (_, member) in order) members.Add(member);
-        var down = new PointerEvent(PointerPhase.Down, point, Point.Zero, kind, buttons, modifiers, TheOnePointer,
-            Point.Zero, timeMs);
-        _routedAt = point;
+        var down = Heard(PointerPhase.Down, point, Point.Zero, kind, buttons, modifiers, timeMs, stylus);
+        _press.RoutedAt = point;
         var entries = _router.Down(down, members, InBoxOf(down));
 
         var joined = false;
@@ -105,7 +85,7 @@ public sealed partial class PhotonHost
             else if (entries[i] is not null) joined = true;
         }
         // A press on a table's scrollbar is the scroll's from the start.
-        if (_tablePress is { Active: true }) AskFor(BuiltInGestureKind.TablePan);
+        if (_press.Table is { Active: true }) AskFor(BuiltInGestureKind.TablePan);
         // A recognizer's deadline counts from the next frame, which the press asks for.
         if (joined) NeedsRender = true;
         return joined;
@@ -116,28 +96,29 @@ public sealed partial class PhotonHost
     /// them (<see cref="PlaceDetectors"/>), which reads this order.</summary>
     private void JoinBuiltIns(PointerKind kind)
     {
-        if (_pressed is not null && _pressedAt is { } pressedAt) Join(BuiltInGestureKind.Press, pressedAt, kind);
-        if (_drag is { } drag) Join(BuiltInGestureKind.Drag, drag.Element, kind);
-        if (_sort is { ByKeyboard: false } sort) Join(BuiltInGestureKind.Sort, sort.Item, kind);
-        else if (_zone is { ByKeyboard: false } zone) Join(BuiltInGestureKind.Sort, zone.Item, kind);
-        if (_contextHold is { } hold) Join(BuiltInGestureKind.ContextHold, hold.Target, kind);
-        if (_tablePress is { } table) Join(BuiltInGestureKind.TablePan, table.Element, kind);
+        if (_press.Control is not null && _press.ControlAt is { } pressedAt) Join(BuiltInGestureKind.Press, pressedAt, kind);
+        else if (_press.Link is { } link) Join(BuiltInGestureKind.Press, link.At, kind);
+        if (_press.Drag is { } drag) Join(BuiltInGestureKind.Drag, drag.Element, kind);
+        if (_sort is { } sort && ReferenceEquals(sort.Press, _press)) Join(BuiltInGestureKind.Sort, sort.Item, kind);
+        else if (_zone is { } zone && ReferenceEquals(zone.Press, _press)) Join(BuiltInGestureKind.Sort, zone.Item, kind);
+        if (_press.ContextHold is { } hold) Join(BuiltInGestureKind.ContextHold, hold.Target, kind);
+        if (_press.Table is { } table) Join(BuiltInGestureKind.TablePan, table.Element, kind);
         // A pan armed under a table's candidate pan is the table's: it moves by what the table passes on (PassOn).
-        else if (_pan is { } pan) Join(BuiltInGestureKind.Pan, pan.Element, kind);
+        else if (_press.Pan is { } pan) Join(BuiltInGestureKind.Pan, pan.Element, kind);
     }
 
     /// <summary>A gesture of the host's joins before the first one already joined whose node holds its node, which
     /// keeps the list innermost first: one inside it is already before that one.</summary>
     private void Join(BuiltInGestureKind kind, Element at, PointerKind pointer)
     {
-        var place = _gestures.Count;
-        for (var i = 0; i < _gestures.Count; i++)
+        var place = _press.Gestures.Count;
+        for (var i = 0; i < _press.Gestures.Count; i++)
         {
-            if (_gestures[i].At is not { } other || ReferenceEquals(other, at) || !Encloses(other, at)) continue;
+            if (_press.Gestures[i].At is not { } other || ReferenceEquals(other, at) || !Encloses(other, at)) continue;
             place = i;
             break;
         }
-        _gestures.Insert(place, new BuiltInGesture(kind, at, pointer, Lost));
+        _press.Gestures.Insert(place, new BuiltInGesture(kind, at, _press, pointer, Lost));
     }
 
     /// <summary>
@@ -159,7 +140,8 @@ public sealed partial class PhotonHost
     /// <summary>
     /// Places each detector's recognizers among the host's gestures in hit order: before every gesture of a node
     /// around the detector, after every gesture of a node inside it, and between nodes that do not hold each other,
-    /// the one painted later first. A node painted before the frame's first listener or detector lies under it.
+    /// the one painted later first. A node the frame recorded nothing of, painted before its first listener, detector or
+    /// control, lies under it.
     /// </summary>
     private void PlaceDetectors(List<(Element? At, IGestureArenaMember Member)> order,
         List<(Element At, int Paint, IReadOnlyList<GestureRecognizer> Recognizers)> detectors)
@@ -205,18 +187,18 @@ public sealed partial class PhotonHost
     /// <summary>A move, an up or a cancel of the pointer reaches the recognizers tracking it, before the host's own
     /// gestures hear it: an up then sweeps the arena, and a cancel takes the pointer from every member.</summary>
     private void Route(PointerPhase phase, Point point, Point delta, PointerKind kind, PointerButtons buttons,
-        KeyModifiers modifiers, double timeMs)
+        KeyModifiers modifiers, double timeMs, StylusReading stylus)
     {
-        var ev = new PointerEvent(phase, point, delta, kind, buttons, modifiers, TheOnePointer, Point.Zero, timeMs);
-        _routedAt = point;
-        _cancelling = phase == PointerPhase.Cancel;
+        var ev = Heard(phase, point, delta, kind, buttons, modifiers, timeMs, stylus);
+        _press.RoutedAt = point;
+        _press.Cancelling = phase == PointerPhase.Cancel;
         try
         {
             _router.Route(ev, InBoxOf(ev));
         }
         finally
         {
-            _cancelling = false;
+            _press.Cancelling = false;
         }
         // A deadline a recognizer asked for while it heard this event counts from the next frame, which an idle shell
         // gives only when asked: until a tick stamps it, it has no time to be due at.
@@ -227,62 +209,66 @@ public sealed partial class PhotonHost
     /// loses it, a recognizer that was waiting included.</summary>
     private void AskFor(BuiltInGestureKind kind)
     {
-        foreach (var gesture in _gestures)
+        foreach (var gesture in _press.Gestures)
         {
             if (gesture.Kind != kind || gesture.Lost || gesture.Entry is not { } entry) continue;
-            _builtInWins = true;
+            _press.BuiltInWins = true;
             entry.Resolve(GestureDisposition.Accepted);
             return;
         }
     }
 
     /// <summary>
-    /// A host's gesture lost the pointer. To another of the host's gestures it drops nothing more: the one that armed
-    /// cleared what it always cleared. To a recognizer it drops what it armed, and the release presses nothing.
+    /// A host's gesture lost the pointer. To another of the host's gestures it drops nothing more: the one that took the
+    /// press ended it (<see cref="TakePress"/>). To a recognizer it drops what it armed, and the release presses nothing.
     /// </summary>
     private void Lost(BuiltInGesture gesture)
     {
-        if (!_gestures.Contains(gesture) || _builtInWins || _cancelling) return;
-        foreach (var other in _gestures)
+        // Its own pointer's, whichever one's event or deadline decided it: a recognizer of two fingers takes both at once.
+        using var turn = Follow(gesture.Press);
+        if (!_press.Gestures.Contains(gesture) || _press.BuiltInWins || _press.Cancelling) return;
+        foreach (var other in _press.Gestures)
             if (other.Won) return;
-        _gestureTaken = true;
+        _press.GestureTaken = true;
         NeedsRender = true;
         switch (gesture.Kind)
         {
             case BuiltInGestureKind.Press:
-                _pressed = null;
-                _pressedAt = null;
+                _press.Control = null;
+                _press.ControlAt = null;
+                _press.Link = null;
+                HoldControl(null);
                 break;
             case BuiltInGestureKind.Drag:
-                _drag = null;
+                _press.Drag = null;
                 break;
             case BuiltInGestureKind.Sort:
-                if (_sort is { Active: false, ByKeyboard: false }) _sort = null;
-                if (_zone is { Active: false, ByKeyboard: false }) _zone = null;
+                if (_sort is { Active: false } sort && ReferenceEquals(sort.Press, _press)) _sort = null;
+                if (_zone is { Active: false } zone && ReferenceEquals(zone.Press, _press)) _zone = null;
                 break;
             case BuiltInGestureKind.ContextHold:
-                _contextHold = null;
+                _press.ContextHold = null;
                 break;
             case BuiltInGestureKind.TablePan:
-                if (_tablePress is { Active: false } table)
+                if (_press.Table is { Active: false } table)
                 {
-                    _tablePress = null;
+                    _press.Table = null;
                     table.Viewport.Scroll.Pointer(PointerPhase.Cancel, Point.Zero, gesture.Pointer, _lastTimeMs);
                 }
                 break;
             case BuiltInGestureKind.Pan:
-                _pan = null;
-                _panBeside = null;
+                _press.Pan = null;
+                _press.PanBeside = null;
                 break;
         }
     }
 
     /// <summary>Before a frame: the recognizers' deadlines due by <paramref name="timeMs"/> pass, on the frame
     /// clock, and one asked for since the last frame starts counting from this one.</summary>
-    private void TickGestures(float timeMs) => _router.Tick(timeMs);
+    private void TickGestures(double timeMs) => _router.Tick(timeMs);
 
     /// <summary>When the next recognizer's deadline is due, for a frame then even if nothing else asks for one.</summary>
-    private float? GestureDueMs() => _router.NextDeadlineMs is { } due ? (float)due : null;
+    private double? GestureDueMs() => _router.NextDeadlineMs;
 
     /// <summary>
     /// A shell's secondary click, or a Control-click a target answered: a pointer that goes down and up at once, which
@@ -291,7 +277,7 @@ public sealed partial class PhotonHost
     /// </summary>
     private void OfferClick(Point point, PointerKind kind, PointerButtons buttons, KeyModifiers modifiers, double timeMs)
     {
-        OpenArena(point, kind, buttons, modifiers, timeMs, recognizersOnly: true);
-        Route(PointerPhase.Up, point, Point.Zero, kind, PointerButtons.None, modifiers, timeMs);
+        OpenArena(point, kind, buttons, modifiers, timeMs, default, recognizersOnly: true);
+        Route(PointerPhase.Up, point, Point.Zero, kind, PointerButtons.None, modifiers, timeMs, default);
     }
 }

@@ -50,6 +50,7 @@ namespace eQuantic.UI.Primitives;
 /// build. That is also why this interface can be exhaustive at all.
 /// </para>
 /// </summary>
+[NotAService]
 public interface IVisualNodeVisitor<in TState, out TResult>
 {
     /// <summary>An app's own component — the one node kind this interface cannot enumerate, and the
@@ -112,6 +113,10 @@ public interface IVisualNodeVisitor<in TState, out TResult>
 
     TResult Visit(InView node, TState state);
 
+    /// <summary>A child whose laid-out size is reported (#2067): the realizer shows the child where it stands and
+    /// tells the node its size once it is laid out and again whenever it changes.</summary>
+    TResult Visit(Measured node, TState state);
+
     /// <summary>A child built for the room the node has: the realizer runs the builder, in its layout
     /// pass or right after it, and shows what it answers in the node's one slot.</summary>
     TResult Visit(LayoutBuilder node, TState state);
@@ -143,6 +148,10 @@ public interface IVisualNodeVisitor<in TState, out TResult>
     TResult Visit(LiveRegion node, TState state);
 
     TResult Visit(Group node, TState state);
+
+    /// <summary>One control of several nodes (#2602): the boxes inside it follow its states. It draws nothing and
+    /// adds no geometry.</summary>
+    TResult Visit(Control node, TState state);
 
     TResult Visit(MergeSemantics node, TState state);
 

@@ -8,7 +8,8 @@ namespace eQuantic.UI.Web;
 /// reads a detector's host (<see cref="LowerRawGestureDetector"/>). The host is marked <c>data-eq-focus</c>, whose value
 /// says which of the two it is, and the driver asks it for its node, its <c>onFocusChange</c> and its autofocus through
 /// the <c>eq-focus</c> event. The server declares the event and answers nothing: the node is the client's. The client
-/// twins are <c>lowerFocus</c> and <c>lowerFocusScope</c>.
+/// twins are <c>lowerFocus</c> and <c>lowerFocusScope</c>. A code surface and a sheet mark the input they take the
+/// keyboard through the same way (#1900), for the node their model holds.
 /// </summary>
 internal sealed partial class WebLoweringVisitor
 {
@@ -21,99 +22,63 @@ internal sealed partial class WebLoweringVisitor
     /// <summary>
     /// A <see cref="Focus"/>: its host, made a stop of its own (<c>tabindex="0"</c>) when the child lowered to nothing the
     /// keyboard can reach, as Flutter's <c>Focus</c> around no focusable is a focusable of its own and Photon records a
-    /// stop for its box. A node that may not take the focus makes no stop, which a press would focus in the browser.
+    /// stop for its box. Around a control nobody can use now it is none: Tab goes past it as past the control. A node that
+    /// may not take the focus makes no stop, which a press would focus in the browser.
     /// What decides it is what the client's lowering reads too, so the markup written here is the markup it hydrates.
+    /// <para>
+    /// One that asks for the focus as it appears writes <c>autofocus</c> on a text field when that is its first stop
+    /// (#1900): the browser focuses it as it parses the page, before any script, and what is typed meanwhile is not lost.
+    /// </para>
     /// </summary>
     private HtmlElement LowerFocus(Focus focus)
     {
-        var host = FocusHost(focus.Child, FocusMark);
-        var child = Lower(focus.Child, horizontalAxis: null, LoweringPath.Child);
-        if (child is not null) host.Children.Add(child);
+        var (host, child) = FocusHost(focus.Child, FocusMark);
         var mayTakeFocus = focus.CanRequestFocus ?? focus.FocusNode?.CanRequestFocus ?? true;
-        if ((child is null || !TakesFocus(child.Render())) && mayTakeFocus) host.TabIndex = 0;
+        if (focus.Autofocus && mayTakeFocus && child is not null) Focusables.AutofocusText(child);
+        if (mayTakeFocus && (child?.Render() is not { } drawn || !(Focusables.Holds(drawn) || Focusables.HoldsDisabled(drawn))))
+            host.TabIndex = 0;
         return host;
     }
 
     /// <summary>A <see cref="FocusScope"/>: its host, which is never a stop (the stops under it stand under its scope).</summary>
-    private HtmlElement LowerFocusScope(FocusScope scope)
-    {
-        var host = FocusHost(scope.Child, FocusScopeMark);
-        if (Lower(scope.Child, horizontalAxis: null, LoweringPath.Child) is { } child)
-            host.Children.Add(child);
-        return host;
-    }
+    private HtmlElement LowerFocusScope(FocusScope scope) => FocusHost(scope.Child, FocusScopeMark).Host;
 
-    /// <summary>The same layout-transparent div every wrapper of a subtree lowers to, carrying the child's width
-    /// contract, marked for the driver.</summary>
-    private RealizedElement FocusHost(VisualNode child, string mark)
+    /// <summary>
+    /// The same layout-transparent div every wrapper of a subtree lowers to, marked for the driver, around what the child
+    /// lowered to. It carries the child's width contract as the child is written, and as it was drawn: what a component
+    /// fills is known only once it has built, and most of what an app gives a focus to is one (a field, a picker, #1900).
+    /// </summary>
+    private (RealizedElement Host, HtmlElement? Child) FocusHost(VisualNode node, string mark)
     {
-        var fills = Fills(child);
-        var cap = CapsAt(child);
+        var fills = Fills(node);
+        var style = new HtmlStyle
+        {
+            Width = fills.Width ? "100%" : null,
+            MaxWidth = Size(CapsAt(node)),
+            Height = fills.Height ? "100%" : null,
+        };
         var element = new RealizedElement("div")
         {
-            Style = new HtmlStyle
-            {
-                Width = fills.Width ? "100%" : null,
-                MaxWidth = Size(cap),
-                Height = fills.Height ? "100%" : null,
-            },
+            Style = style,
             RawAttributes = new Dictionary<string, string> { ["data-eq-focus"] = mark },
         };
         element.CustomEvents["eq-focus"] = ClientDispatches;
-        return element;
-    }
-
-    /// <summary>
-    /// Whether a lowered subtree holds an element the keyboard reaches by Tab of its own: the HTML standard's focusable
-    /// areas the SDK can write, read from the element and its attributes, which is what the browser decides by. The
-    /// TypeScript twin (<c>takesFocus</c>) reads the same node shape by the same rule.
-    /// </summary>
-    private static bool TakesFocus(HtmlNode node)
-    {
-        if (TakesFocusItself(node)) return true;
-        foreach (var child in node.Children)
-            if (TakesFocus(child)) return true;
-        return false;
-    }
-
-    private static bool TakesFocusItself(HtmlNode node)
-    {
-        string? Attribute(string name) => node.Attributes.TryGetValue(name, out var value) ? value : null;
-        bool Has(string name) => node.Attributes.TryGetValue(name, out var value) && value is not null;
-
-        if (Attribute("tabindex") is { } tabIndex)
-            return HtmlInteger(tabIndex) is not { } index || index >= 0;
-        if (Attribute("contenteditable") is { } editable && editable != "false") return true;
-        return node.Tag switch
+        var child = Lower(node, horizontalAxis: null, LoweringPath.Child);
+        if (child is not null)
         {
-            "a" or "area" => Has("href"),
-            "button" or "select" or "textarea" => !Has("disabled"),
-            "input" => !Has("disabled") && Attribute("type") != "hidden",
-            "iframe" or "summary" => true,
-            "audio" or "video" => Has("controls"),
-            _ => false,
-        };
-    }
-
-    /// <summary>
-    /// The integer an attribute's value holds, read by the HTML standard's rules for parsing integers, as the browser
-    /// reads a <c>tabindex</c> and the TypeScript twin's <c>parseInt</c> does: leading whitespace skipped, an optional
-    /// sign, the digits, and whatever follows them ignored (<c>"-1x"</c> is -1). Null when no digit begins it.
-    /// </summary>
-    internal static long? HtmlInteger(string value)
-    {
-        var at = 0;
-        while (at < value.Length && value[at] is ' ' or '\t' or '\n' or '\f' or '\r') at++;
-        var negative = false;
-        if (at < value.Length && value[at] is '-' or '+')
-        {
-            negative = value[at] == '-';
-            at++;
+            TakeAllItAsksFor(style, child);
+            // A field's shell is as tall as its container and centres the field in it by its class (.eq-field), so its host
+            // hands it that height and keeps the field's own as its least. A field does not FILL for that: one in a corner
+            // of a stack stands in its corner (Fills).
+            if (IsAFieldsShell(child)) style.Height = "100%";
+            element.Children.Add(child);
         }
-        if (at >= value.Length || !char.IsAsciiDigit(value[at])) return null;
-        long result = 0;
-        for (; at < value.Length && char.IsAsciiDigit(value[at]); at++)
-            result = Math.Min(result * 10 + (value[at] - '0'), int.MaxValue + 1L);
-        return negative ? -result : result;
+        return (element, child);
     }
+
+    /// <summary>Whether what a child lowered to is a field's shell, read through the elements that draw no box. The
+    /// TypeScript twin is <c>isAFieldsShell</c>.</summary>
+    private static bool IsAFieldsShell(HtmlElement element) => DrawsNoBox(element)
+        ? element.Children.OfType<HtmlElement>().ToList() is [var only] && IsAFieldsShell(only)
+        : element.ClassName?.Split(' ').Contains(FieldShell) == true;
 }

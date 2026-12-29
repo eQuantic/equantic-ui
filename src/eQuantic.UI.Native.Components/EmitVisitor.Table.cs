@@ -82,11 +82,14 @@ internal sealed partial class EmitVisitor
         var input = mark ? s.Input.Under(new Rect(band.X, band.Y, 0, 0)).WithoutFocusStops() : s.Input.Under(band);
         var outerSurface = s.Press.Surface;
         s.Press.Surface = Intersect(outerSurface, band);
+        // What is held on an axis does not move under the band, and nothing does on an axis the grid fits.
+        var inside = s.UnderClip(band, default, across: (which & 1) == 0 && viewport.Scroll.TrackOf(ScrollAxis.Horizontal) is not null,
+            down: (which & 2) == 0 && viewport.Scroll.TrackOf(ScrollAxis.Vertical) is not null);
         foreach (var child in s.Node)
         {
             if (child.Source is not TableViewCell cell || cell.Mark != mark) continue;
             if (BandOf(cell, viewport) != which) continue;
-            Emit(s with { Node = child, Input = input });
+            Emit(inside with { Node = child, Input = input });
         }
         s.Press.Surface = outerSurface;
         s.Builder.PopClip();
@@ -100,12 +103,12 @@ internal sealed partial class EmitVisitor
         return pinnedRow && pinnedColumn ? 3 : pinnedRow ? 2 : pinnedColumn ? 1 : 0;
     }
 
-    /// <summary>A track and its thumb on each axis the grid overflows, in the theme's
+    /// <summary>A track and its thumb on each axis the grid overflows, in the section's
     /// <see cref="IAppTheme.ScrollbarTrack"/> and <see cref="IAppTheme.ScrollbarThumb"/>.</summary>
     private static void EmitScrollbars(ITableScrollModel scroll, EmitState s, Rect bounds)
     {
-        var track = s.Theme.ScrollbarTrack.Resolve(s.Mode, s.Contrast);
-        var thumb = s.Theme.ScrollbarThumb.Resolve(s.Mode, s.Contrast);
+        var track = s.Section.ScrollbarTrack.Resolve(s.Mode, s.Contrast);
+        var thumb = s.Section.ScrollbarThumb.Resolve(s.Mode, s.Contrast);
         foreach (var axis in (ReadOnlySpan<ScrollAxis>)[ScrollAxis.Vertical, ScrollAxis.Horizontal])
         {
             if (scroll.TrackOf(axis) is not { } strip || scroll.ThumbOf(axis) is not { } knob) continue;

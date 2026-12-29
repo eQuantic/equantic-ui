@@ -37,6 +37,19 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- The facts an iPhone's manifest leaves out, as the generator and eqicon compile them: neither shows it to
+         this assembly, and a case that wrote the keys again would hold a list of its own. -->
+    <Compile Include="..\..\src\Shared\PhoneFactRule.cs" Link="Shared\PhoneFactRule.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Where Android's view is in its window, and what a screen reader is told the screen holds. The shell builds for
+         Android alone, and these files of it ask nothing of Android, so they are tested on any machine. -->
+    <Compile Include="..\..\src\eQuantic.UI.Native.Shell.Android\ViewInWindow.cs" Link="Shell\ViewInWindow.cs" />
+    <Compile Include="..\..\src\eQuantic.UI.Native.Shell.Android\SemanticsSnapshot.cs" Link="Shell\SemanticsSnapshot.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\src\eQuantic.UI.Native.Engine\eQuantic.UI.Native.Engine.csproj" />
     <!-- The build tool, so the entitlements manifest is tested against a REAL assembly: this
          test assembly declares the attributes and the reader reads them back off its own PE file. -->
@@ -101,11 +114,18 @@
     <!-- The dashboard's Focus screen (#1897), compiled in rather than copied: the screen the browser runs transpiled is
          the screen FocusNodeHostTests drives through the Photon host, with the same keys. -->
     <Compile Include="..\..\samples\DefaultUIDashboard\Screens\FocusScreen.cs" Link="Samples\FocusScreen.cs" />
+    <!-- And its screen of fields, an editor and a sheet held by their nodes (#1900), as FieldFocusHostTests drives it. -->
+    <Compile Include="..\..\samples\DefaultUIDashboard\Screens\FieldFocusScreen.cs" Link="Samples\FieldFocusScreen.cs" />
+    <!-- Its layers with a motion (#2913), for LayerMotionHostTests. -->
+    <Compile Include="..\..\samples\DefaultUIDashboard\Screens\LayerFocusScreen.cs" Link="Samples\LayerFocusScreen.cs" />
     <!-- The sheet's formula scenes (#989, 7.2), written once in the dashboard: the page the browser opens builds them from
          these files, and SpreadsheetGoldenTests draws the same ones through the Reference backend into the goldens the
          browser is held to. Compiled in rather than copied, as the two above are. -->
     <Compile Include="..\..\samples\DefaultUIDashboard\Screens\SheetGoldens.cs" Link="Samples\SheetGoldens.cs" />
     <Compile Include="..\..\samples\DefaultUIDashboard\Screens\SheetGoldenTheme.cs" Link="Samples\SheetGoldenTheme.cs" />
+    <!-- What a Flexible gives its child (#2590): the cases the browser measures on the dashboard's /shares are the ones
+         AFlexiblesChildFillsItsShareTests lays out, against one table. -->
+    <Compile Include="..\..\samples\DefaultUIDashboard\Screens\SharesScreen.cs" Link="Samples\SharesScreen.cs" />
   </ItemGroup>
 
   <ItemGroup>
@@ -116,9 +136,13 @@
          build that leaves nothing holding its output (#971). -->
     <Compile Include="..\Shared\ChildProcess.cs" Link="Shared\ChildProcess.cs" />
     <Compile Include="..\Shared\ResxAccessors.cs" Link="Shared\ResxAccessors.cs" />
+    <!-- The keyboard of a model no realizer draws, moved by a focus manager as a realizer moves it (#1900). -->
+    <Compile Include="..\Shared\TestKeyboard.cs" Link="Shared\TestKeyboard.cs" />
     <Compile Include="..\Shared\SheetSlotTheme.cs" Link="Shared\SheetSlotTheme.cs" />
+    <Compile Include="..\Shared\RecolouredSurfaces.cs" Link="Shared\RecolouredSurfaces.cs" />
     <!-- A section that names its own faces (#2300), the one theme every subtree-face case places. -->
     <Compile Include="..\Shared\SubtreeFacesTheme.cs" Link="Shared\SubtreeFacesTheme.cs" />
+    <Compile Include="..\Shared\RecolouredTheme.cs" Link="Shared\RecolouredTheme.cs" />
     <!-- Every style member reaches every realizer (#2527): the enumeration, the samples, the stage, the baseline and
          the suite each realizer's project runs over its own output. -->
     <Compile Include="..\Shared\StyleStep.cs" Link="Shared\StyleStep.cs" />

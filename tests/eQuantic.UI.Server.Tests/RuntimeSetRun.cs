@@ -7,11 +7,12 @@ namespace eQuantic.UI.Server.Tests;
 internal static class RuntimeSetRun
 {
     /// <summary>The program and the arguments of a run writing into <paramref name="served"/> from
-    /// <paramref name="scratch"/>, with the eqc and the bun the Server's build used.</summary>
-    public static IReadOnlyList<string> Arguments(string served, string scratch)
+    /// <paramref name="scratch"/>, with the eqc and the bun the Server's build used, or <paramref name="bun"/> in its
+    /// place.</summary>
+    public static IReadOnlyList<string> Arguments(string served, string scratch, string? bun = null)
     {
         var root = Repository.Root();
-        var bun = EmbeddedBun.Program(root);
+        bun ??= EmbeddedBun.Program(root);
         bun.Should().NotBeNull("the SDK ships a bun for this machine, which bundles the set");
         var eqc = new[] { "Debug", "Release" }
             .Select(configuration => Path.Combine(root, "src", "eQuantic.Build", "bin", configuration, "net10.0", "eqc.dll"))

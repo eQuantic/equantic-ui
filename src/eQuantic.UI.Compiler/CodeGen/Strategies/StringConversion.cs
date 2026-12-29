@@ -1,6 +1,7 @@
 using System.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Microsoft.CodeAnalysis.Operations;
 using eQuantic.UI.Compiler.CodeGen.Ir;
 
 namespace eQuantic.UI.Compiler.CodeGen.Strategies;
@@ -41,8 +42,42 @@ public static class StringConversion
         // An integer constant that is not negative is its digits in every culture.
         if (IsNonNegativeIntegerConstant(operand, context)) return converted;
 
-        return Of(type, converted, context);
+        return OfRead(operand, type, converted, context);
     }
+
+    /// <summary>
+    /// What a <c>+=</c> of text leaves in its target: what the target held as the text C# would make of it, then
+    /// what is added, which arrives as text already (<see cref="ValueFlow"/>). Null where the target holds a text
+    /// for certain, which JavaScript's own <c>+=</c> adds to as C#'s does, and where the compound adds no text at all. A null
+    /// target crossed as it was, so <c>s += "a"</c> left <c>nulla</c> and <c>n += 1</c> the number 1 (#2665).
+    /// </summary>
+    internal static Func<JsExpr, JsExpr, JsExpr>? Appending(AssignmentExpressionSyntax assignment, ConversionContext context)
+    {
+        if (context.SemanticHelper.GetOperation(assignment) is not ICompoundAssignmentOperation compound || !AddsText(compound)) return null;
+        if (context.SemanticHelper.GetType(assignment.Left) is not { } type) return null;
+        var probe = JsExpr.Identifier("$v");
+        return ReferenceEquals(OfRead(assignment.Left, type, probe, context), probe) ? null
+            : (current, value) => JsExpr.Binary(OfRead(assignment.Left, type, current, context), "+", value);
+    }
+
+    /// <summary>Whether a compound assignment is C#'s own concatenation, over a text or over an <c>object</c> a text is added to.</summary>
+    internal static bool AddsText(ICompoundAssignmentOperation compound) =>
+        compound is { OperatorKind: BinaryOperatorKind.Add, OperatorMethod: null,
+            Type.SpecialType: SpecialType.System_String or SpecialType.System_Object };
+
+    /// <summary>A value read from <paramref name="read"/> as text: a text that may be null in spite of what C#'s flow says of
+    /// it (<see cref="TextNullness"/>) reads as itself or as nothing.</summary>
+    private static JsExpr OfRead(ExpressionSyntax read, ITypeSymbol type, JsExpr converted, ConversionContext context) =>
+        type.SpecialType == SpecialType.System_String && TextNullness.Outlives(read, context)
+            ? OrNothing(converted)
+            : Of(type, converted, context);
+
+    /// <summary>What a user-defined conversion to a text answers, as the text C# adds: its operator may answer null, and a
+    /// nullable value that holds none is converted to one.</summary>
+    internal static JsExpr OfConverted(IMethodSymbol conversion, ITypeSymbol? from, JsExpr converted) =>
+        conversion.ReturnType.NullableAnnotation == NullableAnnotation.NotAnnotated && !from.IsNullableValue() ? converted : OrNothing(converted);
+
+    private static JsExpr OrNothing(JsExpr text) => JsExpr.Binary(text, "??", JsExpr.Literal("''"));
 
     /// <summary>
     /// A value of <paramref name="type"/> as the string C# would make of it, the type alone deciding:
@@ -62,7 +97,7 @@ public static class StringConversion
         if (type.SpecialType == SpecialType.System_String)
             return type.NullableAnnotation == NullableAnnotation.NotAnnotated
                 ? converted
-                : JsExpr.Binary(converted, "??", JsExpr.Literal("''"));
+                : OrNothing(converted);
 
         var real = type.UnwrapNullable() ?? type;
 
@@ -115,7 +150,7 @@ public static class StringConversion
             return TupleText(tuple, converted, Eq.TupleText, context);
         if (real is INamedTypeSymbol { IsAnonymousType: true } anonymous)
             return AnonymousText(anonymous, converted, Eq.RecordText, context);
-        if (IsPair(real)) return PartsText(((INamedTypeSymbol)real).TypeArguments, converted, Eq.PairText, context);
+        if (BoundaryShape.IsPair(real)) return PartsText(((INamedTypeSymbol)real).TypeArguments, converted, Eq.PairText, context);
 
         // A value the browser holds as DATA (`[TwinIsData]`, `Color`) is a plain object, whose own
         // string is `[object Object]`. It reads as the record text .NET writes, from the members
@@ -233,12 +268,6 @@ public static class StringConversion
     internal static JsExpr TupleText(INamedTypeSymbol tuple, JsExpr value, string helper, ConversionContext context) =>
         PartsText(tuple.TupleElements.Select(element => element.Type), value, helper, context);
 
-    /// <summary>Whether a type is <c>KeyValuePair&lt;TKey, TValue&gt;</c>, an array here, whose text is
-    /// <c>[key, value]</c> with each half as its type writes it (#905).</summary>
-    private static bool IsPair(ITypeSymbol? type) =>
-        type is INamedTypeSymbol { Name: "KeyValuePair", TypeArguments.Length: 2 } pair
-        && pair.ContainingNamespace?.ToDisplayString() == "System.Collections.Generic";
-
     /// <summary>The runtime's text of a value of several parts, handed what the type of each says.</summary>
     private static JsExpr PartsText(IEnumerable<ITypeSymbol> parts, JsExpr value, string helper, ConversionContext context)
     {
@@ -293,6 +322,29 @@ public static class StringConversion
     }
 
     /// <summary>
+    /// What a dictionary of <paramref name="type"/> is told of the text of its key (the runtime's
+    /// <c>PairParts</c>), and a <c>SortedDictionary</c> of its value after it, which .NET writes in the words
+    /// they refuse a key with: <c>Key: Red</c> and <c>Key: (1, 2)</c>, where the value alone wrote an enum's key
+    /// and JavaScript's <c>1,2</c>. Each half as a pair's own text takes it (<see cref="Printed"/>), but for a
+    /// number: an integer, the common key, says nothing, and a double says so, whose zero keeps its sign.
+    /// Null where neither half says anything.
+    /// </summary>
+    internal static JsExpr? PairParts(ITypeSymbol? type, ConversionContext context)
+    {
+        if (type is not INamedTypeSymbol { TypeArguments: [var key, var value] }) return null;
+        var halves = new[] { Half(key), type.DictionaryFactory() == Eq.SortedDictionary ? Half(value) : null };
+        var said = System.Array.FindLastIndex(halves, half => half is not null) + 1;
+        return said == 0 ? null : JsExpr.Array(halves.Take(said).Select(half => half ?? JsExpr.Literal("null")).ToList());
+
+        JsExpr? Half(ITypeSymbol half) => FormatKind.Of(half) switch
+        {
+            null or "single" => Printed(half, context),
+            "double" => JsExpr.Literal("'double'"),
+            _ => null,
+        };
+    }
+
+    /// <summary>
     /// Whether a value of the type reaches a formatter as its TEXT: one whose type writes its text
     /// (<see cref="OwnText"/>), an enum's excepted, which formats itself: a value tuple, an anonymous object,
     /// a value the browser holds as data (<c>[TwinIsData]</c>, <c>Color</c>, <c>Curve</c>) and a type whose
@@ -323,7 +375,7 @@ public static class StringConversion
         if (type is INamedTypeSymbol { IsTupleType: true } tuple) return TupleText(tuple, held, Eq.TupleTextGroup, context);
         if (type is INamedTypeSymbol { IsAnonymousType: true } anonymous)
             return AnonymousText(anonymous, held, Eq.RecordTextGroup, context);
-        if (IsPair(type)) return PartsText(((INamedTypeSymbol)type).TypeArguments, held, Eq.PairTextGroup, context);
+        if (BoundaryShape.IsPair(type)) return PartsText(((INamedTypeSymbol)type).TypeArguments, held, Eq.PairTextGroup, context);
         if (type is INamedTypeSymbol data && data.TwinIsData()) return RecordText(data, held, Eq.RecordTextGroup, context);
         if (OwnText(type, JsExpr.Identifier("$v"), context) is { } own)
         {

@@ -8,6 +8,7 @@ namespace eQuantic.UI.Primitives;
 /// the faces, the selection, the placeholder and the scrollbars), so an app writes no CSS for any of
 /// them.
 /// </summary>
+[NotAService]
 public interface IAppTheme
 {
     // Surfaces & structure
@@ -35,8 +36,8 @@ public interface IAppTheme
     // the value the SDK drew with before it was the theme's, so a theme that sets none draws as it did.
 
     /// <summary>
-    /// The wash behind selected text: the document's selection on the web, and the code editor's on
-    /// every target. Defaults to <see cref="FocusRing"/> at 28%, translucent so the text keeps its
+    /// The wash behind selected text: the document's selection on the web, and a field's and the code
+    /// editor's on every target. Defaults to <see cref="FocusRing"/> at 28%, translucent so the text keeps its
     /// colour through it.
     /// </summary>
     ColorToken Selection => FocusRing.WithOpacity(0.28f);
@@ -248,21 +249,7 @@ public interface IAppTheme
     /// accent, and the punctuation that only separates stays quieter than the code it separates.
     /// </para>
     /// </summary>
-    ColorToken Code(CodeTokenKind kind) => kind switch
-    {
-        CodeTokenKind.Keyword => Colors(Variant.Primary).Base,
-        CodeTokenKind.Type => Colors(Variant.Info).Base,
-        CodeTokenKind.String => Colors(Variant.Success).Base,
-        CodeTokenKind.Number => Colors(Variant.Warning).Base,
-        CodeTokenKind.Comment => TextMuted,
-        CodeTokenKind.Function => Colors(Variant.Tertiary).Base,
-        CodeTokenKind.Attribute => Colors(Variant.Warning).OnSubtle,
-        CodeTokenKind.Property => Colors(Variant.Info).OnSubtle,
-        CodeTokenKind.Constant => Colors(Variant.Destructive).Base,
-        CodeTokenKind.Operator => TextSecondary,
-        CodeTokenKind.Punctuation => TextSecondary,
-        _ => TextPrimary,
-    };
+    ColorToken Code(CodeTokenKind kind) => CodeInk.Of(this, kind);
 
     /// <summary>
     /// The IconButton's slot (<see cref="IconButtonTheme"/>), NULL by default, which an icon button reads

@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using eQuantic.UI.Primitives;
 using eQuantic.UI.Server.Json;
 using eQuantic.UI.Tests;
@@ -24,6 +26,13 @@ public class EqJsonTests
         public decimal Price { get; set; }
     }
 
+    private sealed class ConditionalPayload
+    {
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Text { get; set; } = "none";
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int Count { get; set; } = 1;
+        [JsonIgnore] public string Hidden { get; set; } = "a";
+    }
+
     private sealed class TemporalPayload
     {
         public DateTime When { get; set; }
@@ -39,6 +48,17 @@ public class EqJsonTests
         json.Should().Contain("\"uBig\":\"18446744073709551615\"");
         // 32-bit stays a bare number — only 64-bit needs the string protocol.
         json.Should().Contain("\"small\":42");
+    }
+
+    /// <summary>
+    /// A member an attribute leaves out by its value is written: the browser gives what arrived to an object its own
+    /// constructor made, which kept the text the constructor gave where the server's held a null (#2922).
+    /// </summary>
+    [Fact]
+    public void AMemberLeftOutByItsValue_IsWritten()
+    {
+        JsonSerializer.Serialize(new ConditionalPayload { Text = null, Count = 0 }, EqJson.Options).Should().Be("""{"text":null,"count":0}""");
+        JsonSerializer.Serialize(new ConditionalPayload(), EqJson.Options).Should().Be("""{"text":"none","count":1}""");
     }
 
     [Fact]
@@ -190,7 +210,7 @@ public class EqJsonTests
     /// <summary>
     /// A closed vocabulary hierarchy carries the KIND it is as data (#1938), since the wire carries no type: the
     /// page's state is written by the value's runtime type, as <c>SerializeState</c> writes it, and the browser reads
-    /// <c>gradientKind</c> and <c>patternKind</c> to rebuild the kind that was sent (the twin's <c>$kindOf</c>). The
+    /// <c>gradientKind</c> and <c>brushKind</c> to rebuild the kind that was sent (the twin's <c>$kindOf</c>). The
     /// literal is the one <c>opacity-gradient-hydration.spec.ts</c> hydrates.
     /// </summary>
     [Fact]
@@ -205,7 +225,145 @@ public class EqJsonTests
         JsonSerializer.Serialize(linear, EqJson.Options).Should().Contain("\"gradientKind\":\"linear\"");
         JsonSerializer.Serialize(radial, EqJson.Options).Should().Contain("\"gradientKind\":\"radial\"")
             .And.Contain("\"extent\":{\"kind\":\"closestSide\"");
-        JsonSerializer.Serialize(grid, EqJson.Options).Should().Contain("\"patternKind\":\"grid\"");
+        JsonSerializer.Serialize(grid, EqJson.Options).Should().Contain("\"brushKind\":\"grid\"");
+    }
+
+    /// <summary>
+    /// A fill is declared as a <c>Brush</c>, and crosses as the kind it holds (#2528): written as the base, a gradient
+    /// arrived with no stop. A colour laid where every colour is crosses as the token alone, the bytes a fill wrote
+    /// when it was a colour; one laid or clipped elsewhere says so beside it, and both read back.
+    /// </summary>
+    [Fact]
+    public void AFill_CrossesAsTheKindItHolds_AndAColourAsItsToken()
+    {
+        var black = new eQuantic.UI.Primitives.ColorToken(eQuantic.UI.Primitives.Color.FromRgb(0x10, 0x14, 0x18));
+        var grid = new eQuantic.UI.Primitives.GridPattern(12, black);
+        foreach (var (fill, kind) in new (eQuantic.UI.Primitives.Brush Fill, string Kind)[]
+                 {
+                     (eQuantic.UI.Primitives.Brush.Linear(eQuantic.UI.Primitives.GradientDirection.ToBottom, black, black), "linear"),
+                     (eQuantic.UI.Primitives.Brush.Radial(black, black), "radial"),
+                     (grid, "grid"),
+                     (new eQuantic.UI.Primitives.ImagePattern("img/linen.png", 120), "image"),
+                     (eQuantic.UI.Primitives.Brush.Layered(black, grid), "layered"),
+                 })
+            JsonSerializer.Serialize(fill, EqJson.Options).Should().Contain($"\"brushKind\":\"{kind}\"", $"{kind}");
+
+        var token = JsonSerializer.Serialize(black, EqJson.Options);
+        JsonSerializer.Serialize<eQuantic.UI.Primitives.Brush>(black, EqJson.Options).Should().Be(token);
+        JsonSerializer.Serialize(eQuantic.UI.Primitives.Brush.Layered(black), EqJson.Options)
+            .Should().Contain($"\"layers\":[{token}]", "a colour among layers is its token too");
+
+        var clipped = new eQuantic.UI.Primitives.SolidBrush(black) { ClipTo = eQuantic.UI.Primitives.BoxArea.Padding };
+        var written = JsonSerializer.Serialize<eQuantic.UI.Primitives.Brush>(clipped, EqJson.Options);
+        written.Should().Contain("\"brushKind\":\"solid\"").And.Contain("\"clipTo\":\"padding\"");
+        JsonSerializer.Deserialize<eQuantic.UI.Primitives.SolidBrush>(written, EqJson.Options).Should().Be(clipped);
+        JsonSerializer.Deserialize<eQuantic.UI.Primitives.SolidBrush>(token, EqJson.Options)
+            .Should().Be(new eQuantic.UI.Primitives.SolidBrush(black));
+    }
+
+    private static readonly ColorToken Ink = new(Color.FromRgb(0x10, 0x14, 0x18));
+    private static readonly ColorToken Paper = new(Color.FromRgb(0xF4, 0xF1, 0xEA));
+
+    /// <summary>One fill of every kind, with what a kind builds through a factory: an angle, a line between two points, an
+    /// ellipse in dp, a tile's side as a fraction, and layers whose areas differ.</summary>
+    private static readonly Dictionary<string, Brush> Fills = new()
+    {
+        ["a colour"] = Ink,
+        ["a clipped colour"] = new SolidBrush(Ink) { ClipTo = BoxArea.Padding },
+        ["a gradient at an angle"] = Brush.Linear(GradientLine.Angle(30), Ink, new GradientStop(Paper, 0.4f)),
+        ["a gradient between two points"] = Brush.Linear(GradientLine.Between(new Point(0, 0), new Point(1, 0.5f)), Ink, Paper),
+        ["a radial gradient"] = Brush.Radial(new Point(0.2f, 0.8f), RadialExtent.Dp(40, 20), Ink, Paper) with { ClipTo = BoxArea.Content },
+        ["a grid"] = new GridPattern(12, Ink, 2) { Area = BoxArea.Content },
+        ["a drawing"] = new DrawingPattern(new VectorDrawing(0, 0, 8, 8, [new VectorShape("M0 0h8v8z", VectorPaint.Inherit)]),
+            TileLength.Fraction(0.5f), tint: Paper) { Opacity = 0.5f, HorizontalRepeat = TileRepeat.Once },
+        ["an image"] = new ImagePattern("img/linen.png", 120) { Anchor = new Point(1, 0), Offset = new Point(4, -4) },
+        ["layers"] = Brush.Layered(Ink, new GridPattern(8, Paper), Brush.Linear(GradientDirection.ToTop, Ink, Paper)),
+        ["layers clipped together"] = Brush.Layered(Ink, new GridPattern(8, Paper)) with { ClipTo = BoxArea.Padding },
+    };
+
+    public static IEnumerable<object[]> FillRows() => Fills.Keys.Select(name => new object[] { name });
+
+    /// <summary>
+    /// What a Server Action is handed reads back as it was written (#2528), every kind of fill in a style, through the
+    /// options the endpoint reads arguments with. Compared as the wire writes both, so a member read as its default shows.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(FillRows))]
+    public void AFill_AServerActionIsHanded_ReadsBackAsItWasWritten(string name)
+    {
+        var written = JsonSerializer.Serialize(new BoxStyle { Background = Fills[name] }, EqJson.Options);
+
+        var read = JsonSerializer.Deserialize<BoxStyle>(written, ServerActionsEndpoint.ArgumentOptions);
+
+        JsonSerializer.Serialize(read, EqJson.Options).Should().Be(written);
+    }
+
+    [Fact]
+    public void EveryKindOfFill_IsReadBackByARow()
+    {
+        Fills.Values.Select(fill => fill.GetType()).Should().Contain(
+            typeof(Brush).Assembly.GetExportedTypes().Where(type => !type.IsAbstract && type.IsSubclassOf(typeof(Brush))),
+            "a kind with no row is one no test says the server can read");
+    }
+
+    /// <summary>What a fill derives is not data: its colours and a gradient's resolved stops stay off the wire.</summary>
+    [Fact]
+    public void WhatAFillDerives_IsNotWritten()
+    {
+        foreach (var (name, fill) in Fills)
+            JsonSerializer.Serialize(fill, EqJson.Options).Should().NotContain("\"colors\"", name)
+                .And.NotContain("\"resolved\"", name);
+    }
+
+    [Theory]
+    [InlineData("""{"brushKind":"linear","line":{"kind":"angle","degrees":1e9},"stops":[{"color":{"light":{"r":0,"g":0,"b":0,"a":255}}}]}""")]
+    [InlineData("""{"brushKind":"layered","layers":[]}""")]
+    [InlineData("""{"brushKind":"grid","cell":0,"color":{"light":{"r":0,"g":0,"b":0,"a":255}}}""")]
+    [InlineData("""{"brushKind":"image","source":"/tile.png"}""")]
+    public void AFillItsTypeRefuses_IsAMalformedArgument(string json)
+    {
+        using var argument = JsonDocument.Parse(json);
+        var read = () => ServerActionsEndpoint.ReadArgument(argument.RootElement, typeof(Brush));
+
+        read.Should().Throw<JsonException>("the endpoint answers 400 for one, and 500 for anything else");
+    }
+
+    /// <summary>A number its type does not hold is what the caller sent, alone or in a collection: its parser throws an
+    /// <c>OverflowException</c>, which was answered as the action's failure.</summary>
+    [Theory]
+    [InlineData("\"99999999999999999999\"", typeof(long))]
+    [InlineData("\"-1\"", typeof(ulong))]
+    [InlineData("\"79228162514264337593543950336\"", typeof(decimal))]
+    [InlineData("[\"99999999999999999999\"]", typeof(Queue<long>))]
+    public void ANumberOutOfRange_IsAMalformedArgument(string json, Type type)
+    {
+        using var argument = JsonDocument.Parse(json);
+        var read = () => ServerActionsEndpoint.ReadArgument(argument.RootElement, type);
+
+        read.Should().Throw<JsonException>("the endpoint answers 400 for one, and 500 for anything else");
+    }
+
+    /// <summary>
+    /// A fill is declared by any base of its closed set, as a text's gradient is (#2528): each one reads the kinds that
+    /// are its own and refuses the rest. Only the root was read, so a member declared a <c>Gradient</c> could be sent
+    /// and never received.
+    /// </summary>
+    [Fact]
+    public void EveryBaseOfTheClosedSet_ReadsItsOwnKinds_AndRefusesTheRest()
+    {
+        var bases = typeof(Brush).Assembly.GetExportedTypes()
+            .Where(type => type.IsAbstract && typeof(Brush).IsAssignableFrom(type)).ToList();
+        bases.Should().Contain(new[] { typeof(Brush), typeof(Gradient), typeof(Pattern), typeof(ArtworkPattern) });
+
+        foreach (var declared in bases)
+            foreach (var (name, fill) in Fills)
+            {
+                var argument = JsonSerializer.SerializeToElement<Brush>(fill, EqJson.Options);
+                var read = () => ServerActionsEndpoint.ReadArgument(argument, declared);
+                if (declared.IsInstanceOfType(fill))
+                    JsonSerializer.Serialize((Brush)read()!, EqJson.Options).Should().Be(argument.GetRawText(), $"{name} as a {declared.Name}");
+                else read.Should().Throw<JsonException>($"{name} is no {declared.Name}");
+            }
     }
 
     public static IEnumerable<object[]> TokenShapeRows() => TokenShapes.Rows();
@@ -245,5 +403,37 @@ public class EqJsonTests
         token.MediumDark.Should().Be(c);
         token.MoreLight.Should().Be(a, "More answers the Medium pair, whose light leg is the Standard one");
         token.MoreDark.Should().Be(c);
+    }
+
+    /// <summary>
+    /// What a value of the SDK's works out from its own members is not on the wire: its twin works it out (#2891). A
+    /// member it was built with stays, and so does the one that says which of a closed hierarchy's kinds it is.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(ValuesThatWorkSomethingOut))]
+    public void WhatAValueOfTheVocabularyWorksOut_IsNotWritten(object value, string[] written)
+    {
+        using var json = JsonDocument.Parse(JsonSerializer.Serialize(value, value.GetType(), EqJson.Options));
+
+        json.RootElement.EnumerateObject().Select(member => member.Name).Should().BeEquivalentTo(written);
+    }
+
+    public static TheoryData<object, string[]> ValuesThatWorkSomethingOut => new()
+    {
+        { VectorPaint.Solid(Color.Black), ["kind", "color", "gradient"] },
+        { new VectorDrawing(0, 0, 8, 4, []), ["minX", "minY", "width", "height", "shapes"] },
+        { new EdgeInsets(1, 2, 3, 4), ["start", "top", "end", "bottom"] },
+        { new Rect(1, 2, 3, 4), ["x", "y", "width", "height"] },
+        { new CornerRadii(1, 2, 3, 4), ["topLeft", "topRight", "bottomRight", "bottomLeft"] },
+    };
+
+    /// <summary>A type of the app's writes what System.Text.Json writes: a page may read a member eqc wrote as data.</summary>
+    [Fact]
+    public void WhatATypeOfTheAppsWorksOut_IsWritten() =>
+        JsonSerializer.Serialize(new Line(2, 3), EqJson.Options).Should().Contain("\"total\":6");
+
+    private sealed record Line(int Count, int Price)
+    {
+        public int Total => Count * Price;
     }
 }

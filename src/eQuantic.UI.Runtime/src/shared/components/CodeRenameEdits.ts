@@ -1,0 +1,5 @@
+import { $eq } from "../runtime-exports";
+import { CodeDocumentEdit } from "./CodeDocumentEdit";
+import { CodeTextEdit } from "./CodeTextEdit";
+
+export class CodeRenameEdits { declare documents: CodeDocumentEdit[]; declare refusal: string | null; constructor(documents: any = null) {this.documents = documents;this.refusal = null;} equals(o: unknown) { return o instanceof CodeRenameEdits && o.constructor === this.constructor && $eq.collections.sameItem(this.documents, o.documents) && $eq.equals(this.refusal, o.refusal); } with(patch: any): CodeRenameEdits { return $eq.withPatch(this, patch); } static $record = true; getHashCode(): number { return $eq.hash.combine(this.documents, this.refusal); } static get $hydration() { return { documents: [CodeDocumentEdit] }; } static here(edits: CodeTextEdit[]) {return new CodeRenameEdits([new CodeDocumentEdit(edits)]);} static refused(reason: string) {let $n0: CodeRenameEdits; return ($n0 = new CodeRenameEdits([]), $n0.refusal = reason, $n0);} toString() { return $eq.text.record(this, 'CodeRenameEdits', ['Documents', 'Refusal']); } }

@@ -22,7 +22,7 @@ internal static class UploadEndpoints
     public static IEndpointRouteBuilder MapUploads(this IEndpointRouteBuilder endpoints)
     {
         endpoints.MapTus(Path, context =>
-            Task.FromResult(context.RequestServices.GetRequiredService<UploadProtocol>().Configuration)).AllowAnonymous();
+            Task.FromResult(context.RequestServices.GetRequiredService<UploadProtocol>().Configuration)).AllowAnonymous().RunInTheServedCulture();
         return endpoints;
     }
 }

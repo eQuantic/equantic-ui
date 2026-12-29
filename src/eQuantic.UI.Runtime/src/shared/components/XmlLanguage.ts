@@ -31,12 +31,12 @@ export class XmlLanguage {
         }
         while (i < line.length) {
             let c = line[i];
-            if ($eq.text.isWhiteSpace(c)) {
+            if (XmlLanguage.isXmlWhiteSpace(c)) {
                 i = i + 1 | 0;
                 continue;
             }
             if (c === '<') {
-                if ($eq.text.startsWith(line.slice(i), '<!--', 'ordinal')) {
+                if ((i + 3 | 0) < line.length && line[i + 1 | 0] === '!' && line[i + 2 | 0] === '-' && line[i + 3 | 0] === '-') {
                     let close = $eq.text.indexOf(line, '-->', i, 'ordinal');
                     if (close < 0) {
                         $eq.collections.listAdd(into, new CodeToken(i, line.length - i | 0, 'comment'));
@@ -77,8 +77,12 @@ export class XmlLanguage {
         return XmlLanguage.normal;
     }
 
+    static isXmlWhiteSpace(c: string) {
+        return (((c === ' ' || c === '\t') || c === '\n') || c === '\r');
+    }
+
     static nextNonSpace(line: string, from: number) {
-        for (let i = from; i < line.length; i = i + 1 | 0) if (!$eq.text.isWhiteSpace(line[i])) return line[i];
+        for (let i = from; i < line.length; i = i + 1 | 0) if (!XmlLanguage.isXmlWhiteSpace(line[i])) return line[i];
         return '\u0000';
     }
 

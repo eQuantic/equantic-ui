@@ -15,8 +15,8 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies;
 /// where it is written), and the defaults of the optional parameters left out after them, each with
 /// the parameter it binds and how (an argument, a default, or the elements C# packs into a params
 /// parameter's array). So every argument lands in its parameter's place, every argument is evaluated
-/// in the order it is written, and a collection handed whole to a params parameter is spread, named
-/// or not, while an element packed into one is passed as it is.
+/// in the order it is written, a collection handed whole to a params parameter is passed as it is, named
+/// or not, and the elements a call lists for one are packed into its array.
 /// <para>
 /// Each path wrote its own placement and each lost a case: <c>: base("square", Color: "red")</c>
 /// went to <c>super('square', 'red')</c>, handing Sides the color; a base clause took every bare name
@@ -28,7 +28,7 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies;
 internal sealed class BoundArguments
 {
     /// <summary>One argument in its parameter's place: the written argument it is (an index into
-    /// <see cref="Written"/>), spread where it is a collection handed whole to a params parameter, or
+    /// <see cref="Written"/>), spread where it is a collection handed whole to a params parameter of .NET's own, or
     /// none (<c>-1</c>) for an optional parameter the call leaves out, whose twin takes its own
     /// default for the undefined it is handed.</summary>
     public readonly record struct Slot(int Written, bool Spread);
@@ -58,7 +58,8 @@ internal sealed class BoundArguments
 
     /// <summary>The params parameters that are the array they are on the twin (<see cref="TakesAnArray"/>), by
     /// ordinal: the elements a call lists go to it packed into one array, and a collection handed whole goes as
-    /// it is, where a rest parameter takes the elements one by one and the collection spread.</summary>
+    /// it is. A params parameter of .NET's own is none of them: the function that answers for it takes the elements one by
+    /// one, and the collection spread.</summary>
     private readonly IReadOnlySet<int> _packs;
 
     /// <summary>What each parameter takes, in parameter order: its argument, the elements packed into a
@@ -123,7 +124,8 @@ internal sealed class BoundArguments
                     if (argument.Value.Syntax is not ExpressionSyntax value) return null;
                     sources.Add(value);
                     written.Add(convert(value));
-                    // A collection handed whole to a params parameter is spread into the twin's rest parameter.
+                    // A collection handed whole to a params parameter of .NET's own is spread into the arguments of the
+                    // function that answers for it.
                     placed[parameter.Ordinal] = [new Slot(written.Count - 1, parameter.IsParams)];
                     break;
                 default:
@@ -151,37 +153,177 @@ internal sealed class BoundArguments
     };
 
     /// <summary>
-    /// Whether <paramref name="argument"/> hands a collection WHOLE to a params parameter, which the rest
-    /// parameter on the other side receives spread, where an element a call lists is passed as it is.
+    /// Whether <paramref name="argument"/> hands a collection WHOLE to a params parameter of .NET's own, whose function
+    /// takes it spread, where an element a call lists is passed as it is.
     /// The bound tree tells the two forms apart, and only it can: an array of ints handed to
     /// <c>params object[]</c> is ONE element, and a list handed to <c>params IReadOnlyList&lt;int&gt;</c>
     /// is the collection itself. Read from the argument's type, the array was spread into two elements
     /// and the list, not being an array, arrived as one (Copilot's second review of #1062).
     /// </summary>
     private static bool IsHandedWhole(ArgumentSyntax argument, ConversionContext context) =>
-        context.SemanticHelper.GetOperation(argument) is IArgumentOperation
+        (context.SemanticHelper.GetOperation(argument) as IArgumentOperation ?? OfItsCall(argument, context)) is
         {
             ArgumentKind: ArgumentKind.Explicit, Parameter: { IsParams: true } parameter,
         } && !TakesAnArray(parameter);
 
+    /// <summary>The argument as its call binds it, for one the model answers nothing of by itself: <c>files!</c>, whose
+    /// operation is the array's.</summary>
+    private static IArgumentOperation? OfItsCall(ArgumentSyntax argument, ConversionContext context)
+    {
+        if (argument.Parent?.Parent is not ExpressionSyntax call) return null;
+        var bound = context.SemanticHelper.GetOperation(call) switch
+        {
+            IInvocationOperation invocation => invocation.Arguments,
+            IObjectCreationOperation creation => creation.Arguments,
+            _ => [],
+        };
+        return bound.FirstOrDefault(each => argument.Span.Contains(each.Syntax.Span));
+    }
+
     /// <summary>
-    /// Whether a params parameter is the array it is in C#, on a twin a build writes, this one's or a referenced
-    /// project's, which reaches it as metadata: a call that lists its elements packs them, and an array handed whole is
-    /// passed as it is, so it meets no argument cap and the callee holds the caller's array (#1159). A constructor's
-    /// too, whose overloads count it as the one argument it is (#1192). A parameter of the SDK's own stays a rest
-    /// parameter, which a hand-written twin may spell.
+    /// Whether a params parameter is the array it is in C#, on the twin of a type of the app's, of a referenced
+    /// project's, which reaches the build as metadata, or of the SDK's own, written by a build or by hand: a call that
+    /// lists its elements packs them, and an array handed whole is passed as it is, so it meets no argument cap, the
+    /// callee holds the caller's array (#1159, #1192), and null handed whole is null there, which a rest parameter can
+    /// never be (#2852). A type of .NET's own answers for its calls in the strategy that translates them.
     /// </summary>
     internal static bool TakesAnArray(IParameterSymbol parameter) =>
         parameter is { IsParams: true, ContainingSymbol: IMethodSymbol { ContainingType: { } type } }
-        && !type.IsFramework() && !BoundaryShape.IsPlatform(type);
+        && !BoundaryShape.IsPlatform(type);
 
-    /// <summary>Whether a method's parameter a build of <paramref name="compilation"/> writes is a rest parameter: a
-    /// params one that does not <see cref="TakesAnArray"/>. The method is that build's own, and a component's arrives
-    /// here as rewritten syntax no model binds, so it is the build that is asked. With no compilation, no call
-    /// packs anything either.</summary>
+    /// <summary>Whether a method's parameter is written as a rest parameter: a params one a compile with no model
+    /// reads, where no call packs anything either. Every other is the array it is (<see cref="TakesAnArray"/>).</summary>
     internal static bool IsRest(ParameterSyntax parameter, Compilation? compilation) =>
-        parameter.Modifiers.Any(SyntaxKind.ParamsKeyword)
-        && (compilation?.Assembly is not { } assembly || assembly.IsSdk());
+        parameter.Modifiers.Any(SyntaxKind.ParamsKeyword) && compilation is null;
+
+    /// <summary>
+    /// What C# hands for the optional parameters a call leaves out, by ordinal, where that is not what the method that
+    /// runs would take by itself; null for every other parameter (#3059). C# fills an omitted argument WHERE THE CALL IS
+    /// WRITTEN, with the default the member the call is bound to declares, and a twin's method fills the
+    /// <c>undefined</c> it is handed with its own. The two are one where the method that runs is the one the call names.
+    /// They are two where the call runs what it finds (<see cref="RunsWhatItFinds"/>): an <c>IStep s = new Step()</c>
+    /// whose <c>Go(int by = 2)</c> answers <c>IStep.Go(int by = 1)</c> ran with 2 where .NET hands 1, and one that
+    /// declares no default ran with <c>undefined</c>. So they are for a partial method, whose twin is written from the
+    /// half that implements it and whose default is the other half's, and for a caller-info parameter, which C# fills
+    /// with the caller's name, line or text. Every other call hands nothing, as it did, and so does one of a method of
+    /// .NET's, whose translation takes the arguments the call writes.
+    /// </summary>
+    internal static JsExpr?[] HandedForOmitted(InvocationExpressionSyntax call, IMethodSymbol? method, ConversionContext context)
+    {
+        var handed = new JsExpr?[method?.Parameters.Length ?? 0];
+        if (method is null || handed.Length == 0 || BoundaryShape.IsPlatform(method.ContainingType)
+            || context.SemanticHelper.GetOperation(call) is not IInvocationOperation bound)
+            return handed;
+        // A reduced extension's receiver is an argument of the method the bound tree calls, and none of the call's.
+        var receiver = bound.TargetMethod.Parameters.Length - handed.Length;
+        // Asked of the definition: a generic one, one of a generic class, or an extension called on its receiver, is constructed
+        // here, and names no other half.
+        var every = (method.ReducedFrom ?? method).OriginalDefinition.PartialImplementationPart is not null || RunsWhatItFinds(call, method);
+        foreach (var argument in bound.Arguments)
+            if (argument is { ArgumentKind: ArgumentKind.DefaultValue, Parameter: { } parameter } && parameter.Ordinal >= receiver
+                && (every || !IsItsParametersOwn(argument)))
+                handed[parameter.Ordinal - receiver] = IsAnOpenZero(argument)
+                    ? JsExpr.Identifier("undefined")
+                    : VariableReference.Given(parameter, LeftOut(argument, context));
+        return handed;
+    }
+
+    /// <summary>A call's arguments in parameter order, with what C# hands for the ones it leaves out after the last it
+    /// gives (<paramref name="handed"/>, <see cref="HandedForOmitted"/>). One before the last of those that hands nothing
+    /// is <c>undefined</c>, which its method's own default takes, and so is a value the browser has no zero of, which is
+    /// left out at the end.</summary>
+    internal static List<JsExpr> Completed(List<JsExpr> arguments, JsExpr?[] handed)
+    {
+        static bool IsNothing(JsExpr? value) => value is null || JsExprWriter.Write(value) == "undefined";
+        var last = Array.FindLastIndex(handed, value => !IsNothing(value));
+        return last < arguments.Count
+            ? arguments
+            : [.. arguments, .. handed[arguments.Count..(last + 1)].Select(value => value ?? JsExpr.Identifier("undefined"))];
+    }
+
+    /// <summary>
+    /// Whether <paramref name="call"/> runs whatever method it finds, rather than the one <paramref name="method"/>
+    /// names: a member of an interface, a virtual, an abstract or an overriding one that a derived type may override,
+    /// and a delegate. The SDK's own interfaces are asked too, since an app may answer one with a service of its own. Not
+    /// a call through <c>base</c>, which runs the base's own.
+    /// </summary>
+    private static bool RunsWhatItFinds(InvocationExpressionSyntax call, IMethodSymbol method) =>
+        method.MethodKind == MethodKind.DelegateInvoke
+        || method is { IsStatic: false, ContainingType: { } type }
+            && (type.TypeKind == TypeKind.Interface
+                || (method.IsVirtual || method.IsAbstract || method is { IsOverride: true, IsSealed: false }) && !type.IsSealed)
+            && call.Expression is not MemberAccessExpressionSyntax { Expression: BaseExpressionSyntax };
+
+    /// <summary>Whether what C# hands for an omitted argument is the default its parameter declares, which a caller-info
+    /// parameter's is not where the caller is known.</summary>
+    private static bool IsItsParametersOwn(IArgumentOperation omitted) =>
+        Constant(omitted) is not { } handed
+        || !omitted.Parameter!.HasExplicitDefaultValue
+        || Equals(handed.Value, omitted.Parameter.ExplicitDefaultValue);
+
+    /// <summary>
+    /// The constant C# hands for an omitted argument and the type it is a constant of, or null where it hands none: the
+    /// value itself, or what stands under its conversion to a nullable or to <c>object</c>, which is a constant of neither
+    /// (<c>int? by = 3</c>, <c>[CallerLineNumber] int? line = null</c>). A parameter C# fills with the path of the
+    /// caller's file is handed the default it declares (<see cref="IsTheSourcesPath"/>).
+    /// </summary>
+    private static (object? Value, ITypeSymbol Type)? Constant(IArgumentOperation omitted)
+    {
+        var parameter = omitted.Parameter!;
+        if (IsTheSourcesPath(parameter) && parameter.HasExplicitDefaultValue) return (parameter.ExplicitDefaultValue, parameter.Type);
+        var value = omitted.Value;
+        while (!value.ConstantValue.HasValue && value is IConversionOperation { IsImplicit: true } converted) value = converted.Operand;
+        if (!value.ConstantValue.HasValue) return null;
+        // The number a line is, in the nullable's own width: a long is a BigInt here, and a decimal the runtime's.
+        var type = parameter.Type.UnwrapNullable() is { SpecialType: not SpecialType.System_Object } held ? held : value.Type ?? parameter.Type;
+        var constant = value.ConstantValue.Value;
+        return (type.SpecialType switch
+        {
+            SpecialType.System_Int64 when constant is int line => (long)line,
+            SpecialType.System_Decimal when constant is int line => (decimal)line,
+            _ => constant,
+        }, type);
+    }
+
+    /// <summary>
+    /// Whether <paramref name="parameter"/> is one C# fills with the path of the caller's file, which stays its own
+    /// default in the browser: the path is the build machine's, the developer's folders and name in it, and what a page
+    /// serves is public. It would also make a bundle differ from one machine to the next.
+    /// </summary>
+    private static bool IsTheSourcesPath(IParameterSymbol parameter) =>
+        parameter.GetAttributes().Any(attribute => attribute.AttributeClass is
+            { Name: nameof(System.Runtime.CompilerServices.CallerFilePathAttribute) } named && BoundaryShape.IsPlatform(named));
+
+    /// <summary>
+    /// What C# hands for an argument a call leaves out: the constant the bound tree passes for it (its parameter's
+    /// default, or what a caller-info attribute supplies, <see cref="Constant"/>), or the type's zero for a
+    /// <c>default</c> that is no constant, a struct's.
+    /// </summary>
+    internal static JsExpr LeftOut(IArgumentOperation omitted, ConversionContext context) =>
+        Constant(omitted) is { } handed && ConstantLiteral.Write(handed.Value, handed.Type, context) is { } literal
+            ? JsExpr.Literal(literal)
+            : JsExpr.Opaque(DefaultValue.Of(omitted.Parameter!.Type, context));
+
+    /// <summary>
+    /// Whether an omitted argument is a zero that only a closed type says: a type parameter's that may be a value's, or a
+    /// struct's or a tuple's with one inside. <c>IBox&lt;T&gt; b; b.Put()</c> over <c>Put(T v = default)</c> in a generic
+    /// body handed null, and a <c>Pair&lt;T&gt;</c> with null in it, over the <c>0n</c> the running method wrote for the
+    /// type it closed. The browser carries no type arguments, so the call leaves it to that method. What that cannot tell
+    /// is a method that closes the type as a reference's and declares a default other than null, which C# never hands.
+    /// </summary>
+    private static bool IsAnOpenZero(IArgumentOperation omitted) =>
+        omitted.Value is IDefaultValueOperation { ConstantValue.HasValue: false, Type: { } type } && IsOpenZero(type);
+
+    private static bool IsOpenZero(ITypeSymbol type)
+    {
+        if (type is ITypeParameterSymbol parameter) return !parameter.IsReferenceType;
+        // A reference's zero is null whatever it holds, and so is a nullable's.
+        if (type is not INamedTypeSymbol { IsValueType: true } || type.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T)
+            return false;
+        for (var at = (INamedTypeSymbol)type; at is not null; at = at.ContainingType)
+            if (at.TypeArguments.Any(IsOpenZero)) return true;
+        return false;
+    }
 
     /// <summary>
     /// A call's arguments in parameter order, with the elements a call lists for a params parameter that
@@ -199,10 +341,9 @@ internal sealed class BoundArguments
         if (method?.Parameters is not [.., { IsParams: true } last] || !TakesAnArray(last) || bound.IsDefault
             || !bound.Any(argument => argument.ArgumentKind is ArgumentKind.ParamArray or ArgumentKind.ParamCollection))
             return arguments;
-        var before = last.Ordinal - method.Parameters.Take(last.Ordinal).Count(parameter => parameter.RefKind == RefKind.Out);
         // An optional parameter a call left out before it takes its default.
-        var missing = Enumerable.Repeat<JsExpr>(JsExpr.Identifier("undefined"), Math.Max(0, before - arguments.Count));
-        return [.. arguments.Take(before), .. missing, JsExpr.Array(arguments.Skip(before).ToList())];
+        var missing = Enumerable.Repeat<JsExpr>(JsExpr.Identifier("undefined"), Math.Max(0, last.Ordinal - arguments.Count));
+        return [.. arguments.Take(last.Ordinal), .. missing, JsExpr.Array(arguments.Skip(last.Ordinal).ToList())];
     }
 
     /// <summary>
@@ -231,7 +372,7 @@ internal sealed class BoundArguments
     /// written. Null where a parameter takes nothing. A place kept one argument, so the elements a call
     /// lists past the parameter count were dropped: <c>new FontFamily(Name: "Brand", regular, italic)</c>
     /// lost its italic file in the browser (Copilot's third review of #1062). By the index, and never a list
-    /// of what was converted: a call that converts no <c>out</c> argument paired the argument after one with
+    /// of what was converted: a call that converted no <c>out</c> argument paired the argument after one with
     /// the value of the next (#1071).
     /// </summary>
     public static IReadOnlyList<int>?[] InPlaces(SeparatedSyntaxList<ArgumentSyntax> arguments, IMethodSymbol method)
@@ -266,11 +407,9 @@ internal sealed class BoundArguments
     /// <param name="written">Each written argument converted, by its index in the list written.</param>
     /// <param name="slots">What the call passes, in parameter order: the index of the written argument a slot
     /// holds, or -1 with the slot's own value (a default).</param>
-    /// <param name="taken">The by-reference arguments whose place the call took before it, which each written
-    /// argument reads through (an element counted from the end, #1190).</param>
     /// <param name="context">Where the temporaries are declared.</param>
     public static List<JsExpr> PassedAsWritten(SeparatedSyntaxList<ArgumentSyntax> arguments, IReadOnlyList<JsExpr> written,
-        IReadOnlyList<(int Written, JsExpr? Own)> slots, IReadOnlySet<ArgumentSyntax> taken, ConversionContext context)
+        IReadOnlyList<(int Written, JsExpr? Own)> slots, ConversionContext context)
     {
         JsExpr Placed(int at, Func<int, JsExpr> read) => slots[at].Written is var index and >= 0 ? read(index) : slots[at].Own!;
         static JsExpr Value(JsExpr part) => part is JsSpread spread ? spread.Operand : part;
@@ -284,13 +423,13 @@ internal sealed class BoundArguments
         // incremented i twice.
         bool Fixed(int index) => arguments[index].Expression is AnonymousFunctionExpressionSyntax
             || RunsNothing(arguments[index], context);
-        // A reference (`ref`, `in`) is read by the callee, after every argument ran, so one whose place runs
-        // nothing (a variable, a field of this) is read where it is passed, never held: held where it is
-        // written, `Pair(b: ref i, a: ++i)` passed the i from before the increment. One whose place the call
-        // took before it is read through what took it, which runs nothing more.
-        bool AtTheCall(int index) => arguments[index].RefKindKeyword.Kind() is SyntaxKind.RefKeyword or SyntaxKind.InKeyword
-            && (taken.Contains(arguments[index])
-                || arguments[index].Expression is IdentifierNameSyntax or MemberAccessExpressionSyntax { Expression: ThisExpressionSyntax });
+        // What is handed by reference is read by the callee, after every argument ran, so one whose place runs nothing (a
+        // variable, a field of this, one the call declares) is passed where it stands, never held: held where it is
+        // written, `Pair(b: in i, a: ++i)` passed the i from before the increment.
+        bool AtTheCall(int index) =>
+            arguments[index].RefKindKeyword.Kind() is SyntaxKind.RefKeyword or SyntaxKind.OutKeyword or SyntaxKind.InKeyword
+            && arguments[index].Expression is IdentifierNameSyntax or DeclarationExpressionSyntax
+                or MemberAccessExpressionSyntax { Expression: ThisExpressionSyntax };
         bool Runs(int index) => !Fixed(index) && !AtTheCall(index) && Value(written[index]) is not JsIdentifier;
         var order = slots.Where(slot => slot.Written >= 0 && !Fixed(slot.Written)).Select(slot => slot.Written).ToList();
         var lastRun = order.Where(Runs).DefaultIfEmpty(-1).Max();
@@ -298,8 +437,8 @@ internal sealed class BoundArguments
             return slots.Select((_, at) => Placed(at, index => written[index])).ToList();
 
         // What is passed is read where it stands, after every temporary was assigned, so a temporary holds
-        // what runs and a name written before what runs. An argument no slot passes (an `out` one, a
-        // dependency the twin resolves itself) is not run here, as it never was.
+        // what runs and a name written before what runs. An argument no slot passes (one the twin's
+        // constructor has no place for) is not run here, as it never was.
         var holds = order.Where(index => !AtTheCall(index) && (Runs(index) || index < lastRun)).ToHashSet();
         var temporaries = new string?[written.Count];
         var assignments = new List<JsExpr>();
@@ -367,39 +506,69 @@ internal sealed class BoundArguments
         {
             if (places[ordinal] is not { } supplied)
             {
-                slots.Add((-1, missing(ordinal)));
+                // A call that lists no element packs none: C# hands an empty array.
+                slots.Add((-1, ordinal == packed ? JsExpr.Array([]) : missing(ordinal)));
                 continue;
             }
             if (ordinal == packed) (start, count) = (slots.Count, supplied.Count);
             slots.AddRange(supplied.Select(index => (index, (JsExpr?)null)));
         }
-        var passed = PassedAsWritten(arguments, written, slots, ImmutableHashSet<ArgumentSyntax>.Empty, context);
+        var passed = PassedAsWritten(arguments, written, slots, context);
         return start < 0 ? passed
             : [.. passed.Take(start), JsExpr.Array(passed.Skip(start).Take(count).ToList()), .. passed.Skip(start + count)];
     }
 
     /// <summary>A call's written argument converted as its parameter takes it, where the call is read
-    /// from its syntax: spread where it hands a collection whole to a params parameter
-    /// (<see cref="IsHandedWhole"/>), and as it is otherwise.</summary>
+    /// from its syntax: spread where it hands a collection whole to a params parameter of .NET's own
+    /// (<see cref="IsHandedWhole"/>), a reference where it hands a variable
+    /// (<see cref="VariableReference"/>), and as it is otherwise.</summary>
     public static JsExpr Convert(ArgumentSyntax argument, ConversionContext context)
     {
-        var value = context.Converter.ConvertIr(argument.Expression);
+        var value = VariableReference.Argument(argument.Expression, context);
         return IsHandedWhole(argument, context) ? JsExpr.Spread(value) : value;
     }
 
     /// <summary>The arguments in parameter order, each the written argument it is, or what
     /// <paramref name="read"/> answers for it (a temporary it was evaluated into), spread where it
-    /// is handed whole to a rest parameter, the elements a call lists for a params parameter that is an
-    /// array packed into one, and <c>undefined</c> for an optional parameter left out.</summary>
+    /// is handed whole to a params parameter of .NET's own, the elements a call lists for any other packed into its
+    /// array, and <c>undefined</c> for an optional parameter left out.</summary>
     public IReadOnlyList<JsExpr> InParameterOrder(Func<int, JsExpr>? read = null) =>
         Laid(written => Read(written, read), elements => JsExpr.Array(elements.ToList()), value => JsExpr.Spread(value),
             JsExpr.Identifier("undefined"));
 
     /// <summary>
+    /// The constructor of its base's that <paramref name="type"/> calls where it writes no <c>: base(…)</c>, as C# picks it:
+    /// one whose every parameter may be left out, and one with no params parameter before one with. Null where there is none.
+    /// </summary>
+    internal static IMethodSymbol? ImplicitBase(INamedTypeSymbol? type) =>
+        type?.BaseType?.InstanceConstructors
+            .Where(constructor => MayCall(type, constructor) && constructor.Parameters.All(parameter => parameter.IsOptional || parameter.IsParams))
+            .OrderBy(constructor => constructor.Parameters.Any(parameter => parameter.IsParams))
+            .ThenBy(constructor => constructor.Parameters.Length)
+            .FirstOrDefault();
+
+    /// <summary>Whether the code of <paramref name="type"/> may call <paramref name="constructor"/>, as the compilation that
+    /// holds it answers: a private one where it is nested in the base, and an internal one of its own assembly or of one that opens itself
+    /// to it.</summary>
+    private static bool MayCall(INamedTypeSymbol type, IMethodSymbol constructor) =>
+        (type.ContainingAssembly as ISourceAssemblySymbol)?.Compilation.IsSymbolAccessibleWithin(constructor, type) == true;
+
+    /// <summary>
+    /// What an implicit call hands <see cref="ImplicitBase"/>: the empty array C# packs for its params parameter, after an
+    /// <c>undefined</c> for each optional one, whose twin takes its own default, and nothing where it has no such parameter.
+    /// What a component's base that takes a service is handed is <see cref="ServicePlaces"/>' (#2852).
+    /// </summary>
+    internal static IReadOnlyList<JsExpr> ToImplicitBase(INamedTypeSymbol? type)
+    {
+        if (ImplicitBase(type) is not { Parameters: [.., { IsParams: true } last] } called || !TakesAnArray(last)) return [];
+        return [.. called.Parameters.Where(parameter => !parameter.IsParams).Select(_ => (JsExpr)JsExpr.Identifier("undefined")), JsExpr.Array([])];
+    }
+
+    /// <summary>
     /// The arguments in parameter order, as <paramref name="value"/> writes a written one: each in its place, a
-    /// rest parameter's elements one by one and a collection handed whole to it through <paramref name="spread"/>,
-    /// a params parameter that is an array its elements through <paramref name="packed"/> and a collection handed
-    /// whole as it is, and <paramref name="missing"/> for an optional parameter left out before one that is not.
+    /// params parameter's elements through <paramref name="packed"/> and a collection handed whole to it as it is, one of
+    /// .NET's own its elements one by one and the collection through <paramref name="spread"/>, and
+    /// <paramref name="missing"/> for an optional parameter left out before one that is not.
     /// </summary>
     private List<T> Laid<T>(Func<int, T> value, Func<IEnumerable<T>, T> packed, Func<T, T> spread, T missing)
     {

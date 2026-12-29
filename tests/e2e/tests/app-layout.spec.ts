@@ -1,4 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
+import { settled } from '../support/pages';
+import { parsable } from '../support/markup';
 
 /**
  * The dashboard declares its frame once, as the app's layout (`UseLayout<ConsoleLayout>()` in its
@@ -27,7 +29,7 @@ const compact = { width: 390, height: 844 };
  */
 async function settleDensity(page: Page): Promise<void> {
   await page.goto('/');
-  await page.waitForLoadState('networkidle');
+  await settled(page);
   await expect
     .poll(async () => (await page.context().cookies()).some((cookie) => cookie.name === 'eq-density'))
     .toBe(true);
@@ -38,7 +40,7 @@ test.describe('An app layout', () => {
     await page.setViewportSize(compact);
     await settleDensity(page);
     await page.goto('/charts');
-    await page.waitForLoadState('networkidle');
+    await settled(page);
 
     // A closed drawer is an empty box: no dialog until the layout's trigger opens it.
     const drawer = page.getByRole('dialog');
@@ -106,7 +108,7 @@ test.describe('An app layout', () => {
         breadcrumbBeforePage: before(crumb),
         current: [...app.querySelectorAll('a[aria-current="page"]')].map((link) => link.getAttribute('href')),
       };
-    }, html);
+    }, parsable(html));
 
     expect(frame, 'the served document has the SSR root').not.toBeNull();
     expect(frame!.heading, 'the page\'s content is in the SSR root').toBe(true);
@@ -122,7 +124,7 @@ test.describe('An app layout', () => {
     await page.route('**/_equantic/ConsoleLayout.js*', (route) => route.fulfill({ status: 404, body: '' }));
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/charts');
-    await page.waitForLoadState('networkidle');
+    await settled(page);
 
     // A first load keeps what the server rendered, the page inside its frame: it loses only interactivity.
     await expect(page.getByText('Revenue by quarter')).toBeVisible();

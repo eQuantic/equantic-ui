@@ -82,7 +82,7 @@ public class S8ShortcutRealizerTests
         // nav overlap the logo on tablets.
         var sink = new StyleSink();
         var element = WebRealizer.Lower(
-            new AdaptiveNode(Marker(), null, Marker()) { ExpandedFrom = 1024 }, Theme, 1f, sink);
+            new AdaptiveNode(Marker(), null, Marker()) { ExpandedFrom = 1024 }, Theme, TypeScale.None, sink);
 
         ((HtmlElement)element.Children[0]).ClassName.Should().Be("eq-vc1024");
         ((HtmlElement)element.Children[1]).ClassName.Should().Be("eq-vx1024");
@@ -102,9 +102,10 @@ public class S8ShortcutRealizerTests
     [Fact]
     public void Autofocus_MarksTheEntry()
     {
-        // The entry lowers inside the stable .eq-field shell — the attribute rides the input.
-        var element = Lower(new TextEntry("", autofocus: true, placeholder: "Search…"));
-        element.Children[0].Attributes.Should().ContainKey("autofocus");
+        // The entry lowers inside the stable .eq-field shell, inside the Focus's host: the attribute rides the input.
+        var host = Lower(new Focus(new TextEntry("", placeholder: "Search…"), autofocus: true));
+        host.Attributes.Should().ContainKey("data-eq-focus").And.NotContainKey("autofocus");
+        host.Children[0].Children[0].Attributes.Should().ContainKey("autofocus");
     }
 
     [Fact]

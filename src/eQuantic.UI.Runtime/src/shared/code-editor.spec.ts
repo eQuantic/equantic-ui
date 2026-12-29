@@ -17,7 +17,7 @@ import { setPhotonTheme } from './photon-context';
 import { effectiveStyle } from './style-atomizer';
 import { Positioned, Text, type VisualNode } from './vocabulary';
 import { CodeSurface } from './code-surface-node';
-import { Point, Size, SizeValue } from './value-types';
+import { Point, Size, SizeValue, TypeScale } from './value-types';
 import { CodeEditorController } from './components/CodeEditorController';
 import { CodeGrid } from './components/CodeGrid';
 import { CodePosition } from './components/CodePosition';
@@ -28,7 +28,7 @@ import { CodeLocation } from './components/CodeLocation';
 import type { HtmlNode } from '../core/types';
 import { Reconciler } from '../dom/reconciler';
 import { activeShortcuts, resetShortcuts } from '../dom/shortcuts';
-import { commitFocusTraps, resetFocusTraps } from '../dom/focus-trap';
+import { commitFocus } from '../dom/focus-commit';
 import { installFocusManager, resetFocusManager } from '../dom/focus-manager';
 import { rendersOfOnePage } from './test-positions';
 
@@ -47,7 +47,7 @@ function surfaceFor(code: string) {
   });
   const lowered = lowerVisualNode(node as never, {
     textPrimary: photonTheme.textPrimary,
-    componentContext: { theme: photonTheme, typeScale: 1 },
+    componentContext: { theme: photonTheme, typeScale: TypeScale.none },
   });
   return { editor, lowered, changed: () => changes };
 }
@@ -125,7 +125,7 @@ describe('code surface (web)', () => {
     expect(editor.document.text).toBe('n = n + counter;');
     const node = lowerVisualNode(new CodeSurface(new Text('', 'labelSmall'), editor) as never, {
       textPrimary: photonTheme.textPrimary,
-      componentContext: { theme: photonTheme, typeScale: 1 },
+      componentContext: { theme: photonTheme, typeScale: TypeScale.none },
     });
     expect(node.children.filter((c) => c.attributes['class'] === 'eq-code-caret').length).toBe(2);
   });
@@ -141,7 +141,7 @@ describe('code surface (web)', () => {
       render(() =>
         lowerVisualNode(new CodeSurface(new Text('', 'labelSmall'), editor, { notes }) as never, {
           textPrimary: photonTheme.textPrimary,
-          componentContext: { theme: photonTheme, typeScale: 1 },
+          componentContext: { theme: photonTheme, typeScale: TypeScale.none },
         }),
       );
     const parent = document.createElement('div');
@@ -180,12 +180,31 @@ describe('code surface (web)', () => {
     expect(lowered.attributes['tabindex']).toBeUndefined();
   });
 
+  it('hears the key Option changed the character of, after the character it typed (#2629)', () => {
+    vi.stubGlobal('navigator', { platform: 'MacIntel' });
+    try {
+      const { editor, lowered } = surfaceFor('var x = 1;');
+      const heard: (string | null | undefined)[][] = [];
+      vi.spyOn(editor, 'handleKey').mockImplementation((key, _modifiers, _convention, _clipboard, unmodified) => {
+        heard.push([key, unmodified]);
+        return true;
+      });
+
+      const bracket = { key: '“', code: 'BracketLeft', keyCode: 219, altKey: true, metaKey: true };
+      expect(fire(lowered, 'keydown', bracket)).toBe(true);
+
+      expect(heard).toEqual([['“', '[']]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('keeps its input at the caret, so a candidate window opens where the text goes', () => {
     const { editor, lowered } = surfaceFor('one\ntwo');
     editor.selection = new CodeRange(new CodePosition(1, 2));
     const redrawn = lowerVisualNode(
       new CodeSurface(new Text('', 'labelSmall'), editor) as never,
-      { textPrimary: photonTheme.textPrimary, componentContext: { theme: photonTheme, typeScale: 1 } },
+      { textPrimary: photonTheme.textPrimary, componentContext: { theme: photonTheme, typeScale: TypeScale.none } },
     );
 
     expect(inputOf(redrawn).attributes['style']).toContain(`left:${12 + 2 * COLUMN}px`);
@@ -200,7 +219,7 @@ describe('code surface (web)', () => {
     editor.selection = new CodeRange(new CodePosition(1, 2));
     const node = lowerVisualNode(
       new CodeSurface(new Text('', 'labelSmall'), editor) as never,
-      { textPrimary: photonTheme.textPrimary, componentContext: { theme: photonTheme, typeScale: 1 } },
+      { textPrimary: photonTheme.textPrimary, componentContext: { theme: photonTheme, typeScale: TypeScale.none } },
     );
 
     const caret = node.children.find((c) => c.attributes['class'] === 'eq-code-caret')!;
@@ -235,7 +254,7 @@ describe('code surface (web)', () => {
       new CodeSurface(new Text('', 'labelSmall'), redrawn.editor) as never,
       {
         textPrimary: photonTheme.textPrimary,
-        componentContext: { theme: photonTheme, typeScale: 1 },
+        componentContext: { theme: photonTheme, typeScale: TypeScale.none },
       },
     );
 
@@ -266,7 +285,7 @@ describe('code surface (web)', () => {
     editor.selectAll();
     const node = lowerVisualNode(
       new CodeSurface(new Text('', 'labelSmall'), editor) as never,
-      { textPrimary: photonTheme.textPrimary, componentContext: { theme: photonTheme, typeScale: 1 } },
+      { textPrimary: photonTheme.textPrimary, componentContext: { theme: photonTheme, typeScale: TypeScale.none } },
     );
 
     expect(node.children.some((c) => c.attributes['class'] === 'eq-code-selection')).toBe(false);
@@ -428,6 +447,20 @@ describe('code surface composition (an input method, through the same model)', (
 
     press(lowered, 'z', { meta: true });
     expect(editor.document.text).toBe('a');
+  });
+
+  it('is cancelled as the keyboard leaves, and a commit the browser reports after that types nothing', () => {
+    const { editor, lowered } = surfaceFor('a');
+    editor.selection = new CodeRange(new CodePosition(0, 1));
+    fire(lowered, 'compositionupdate', { data: 'ka' });
+
+    // The node the model holds hears it (#1900), and the door closes the composition on its side.
+    editor.keyboardLeft();
+    fire(lowered, 'blur', {});
+    fire(lowered, 'compositionend', { data: 'か' });
+
+    expect(editor.document.text).toBe('a');
+    expect(editor.composition).toBeNull();
   });
 
   it('leaves the document as it was when the composition is cancelled', () => {
@@ -831,7 +864,7 @@ describe('code surface pointer (the SAME model the native host drives)', () => {
     });
     const lowered = lowerVisualNode(new CodeSurface(new Text('', 'labelSmall'), model) as never, {
       textPrimary: photonTheme.textPrimary,
-      componentContext: { theme: photonTheme, typeScale: 1 },
+      componentContext: { theme: photonTheme, typeScale: TypeScale.none },
     });
     const button = { tag: 'button' };
     const event = {
@@ -903,7 +936,7 @@ describe('the pointer across renders, and over what is drawn on the code (#2217)
     return { editor, model, phases };
   }
 
-  const context = { textPrimary: photonTheme.textPrimary, componentContext: { theme: photonTheme, typeScale: 1 } };
+  const context = { textPrimary: photonTheme.textPrimary, componentContext: { theme: photonTheme, typeScale: TypeScale.none } };
 
   it('a finger presses once, across the render its press causes and the mousedown that follows its release', () => {
     const { model, phases } = watched('one two three');
@@ -1118,6 +1151,46 @@ describe('the tokenizers, running in the browser', () => {
     expect((next as { kind: string }[])[0].kind).toBe('comment');
   });
 
+  // Every lexer asked char.IsWhiteSpace, which is C#'s set and wider than JSON's, XML's and Python's
+  // (#3035). CodeTokenizerTests asks the C# side the same, over every UTF-16 code unit.
+  const cSharpWhiteSpace =
+    '0009 000A 000B 000C 000D 0020 0085 00A0 1680 2000 2001 2002 2003 2004 2005 2006 2007 2008 2009 200A 2028 2029 202F 205F 3000';
+  it.each([
+    ['json', '0009 000A 000D 0020'],
+    ['xml', '0009 000A 000D 0020'],
+    ['python', '0009 000A 000C 000D 0020'],
+    ['csharp', cSharpWhiteSpace],
+    ['typescript', cSharpWhiteSpace],
+  ])('skip the white space %s has, and nothing else', (name, expected) => {
+    const language = CodeLanguages.for(name);
+    const skipped: string[] = [];
+    for (let unit = 0; unit <= 0xffff; unit++) {
+      const tokens: { start: number; end: number }[] = [];
+      language.tokenize('1' + String.fromCharCode(unit) + '2', 0, tokens as never);
+      if (!tokens.some((t) => t.start <= 1 && t.end > 1))
+        skipped.push(unit.toString(16).toUpperCase().padStart(4, '0'));
+    }
+
+    expect(skipped.join(' ')).toBe(expected);
+  });
+
+  it.each([
+    ['json', '"name"', ':', 'property', 'string'],
+    ['xml', 'name', '=', 'property', 'plain'],
+    ['python', 'name', '(', 'function', 'plain'],
+    ['csharp', 'name', '(', 'function', 'function'],
+  ])('read a name in %s past its own white space alone', (name, word, follower, own, other) => {
+    const kindOf = (between: string) => {
+      const tokens: { kind: string }[] = [];
+      CodeLanguages.for(name).tokenize(word + between + follower, 0, tokens as never);
+      return tokens[0].kind;
+    };
+
+    expect(kindOf(' \t')).toBe(own);
+    expect(kindOf('\u00A0')).toBe(other);
+    expect(kindOf('\u0085')).toBe(other);
+  });
+
   it('normalise whatever line endings were pasted', () => {
     expect(CodeDocument.fromText('a\r\nb\rc\nd').lines).toEqual(['a', 'b', 'c', 'd']);
   });
@@ -1143,6 +1216,7 @@ describe('code editor (the component, end to end)', () => {
     const editor = new CodeEditor('var x = 1;', 'csharp');
     const context = {
       theme,
+      typeScale: TypeScale.none,
       density: 'comfortable',
       measureText: (text: string) => text.length * 7,
       monoAdvance: () => 7,
@@ -1170,6 +1244,7 @@ describe('the block draws the cells the engine counts', () => {
     setPhotonTheme(theme);
     const context = {
       theme,
+      typeScale: TypeScale.none,
       density: 'comfortable',
       measureText: (text: string) => text.length * 7,
       monoAdvance: () => 7,
@@ -1219,6 +1294,7 @@ describe('a plain-text block', () => {
     setPhotonTheme(theme);
     const context = {
       theme,
+      typeScale: TypeScale.none,
       density: 'comfortable',
       measureText: (text: string) => text.length * 7,
       monoAdvance: () => 7,
@@ -1315,7 +1391,7 @@ describe('the marks are painted, not merely placed', () => {
       }) as never,
       {
         textPrimary: photonTheme.textPrimary,
-        componentContext: { theme: photonTheme, typeScale: 1 },
+        componentContext: { theme: photonTheme, typeScale: TypeScale.none },
       },
     );
   };
@@ -1380,6 +1456,7 @@ describe('the component draws the selection, under the text', () => {
     const component = new CodeEditor('one\ntwo\nthree', 'csharp');
     const context = {
       theme,
+      typeScale: TypeScale.none,
       density: 'comfortable',
       measureText: (text: string) => text.length * 7,
       monoAdvance: () => 7,
@@ -1391,8 +1468,8 @@ describe('the component draws the selection, under the text', () => {
     // 255 × 0.28 = 71.4 → 71: the band only has to be SEEN, the text is drawn over it.
     const bands: unknown[] = [];
     walk(tree, context, (n) => {
-      const style = n.style as { background?: { light?: { a?: number } } } | undefined;
-      if (style?.background?.light?.a === 71) bands.push(n);
+      const style = n.style as { background?: { color?: { light?: { a?: number } } } } | undefined;
+      if (style?.background?.color?.light?.a === 71) bands.push(n);
     });
     expect(bands).toHaveLength(3);
     setPhotonTheme(photonTheme);
@@ -1410,6 +1487,7 @@ describe('the component draws the selection, under the text', () => {
     const component = new CodeEditor('one two', 'csharp');
     const context = {
       theme,
+      typeScale: TypeScale.none,
       density: 'comfortable',
       measureText: (text: string) => text.length * 7,
       monoAdvance: () => 7,
@@ -1441,6 +1519,7 @@ describe('the component draws the selection, under the text', () => {
     component.editor.selection = new CodeRange(new CodePosition(0, 4), new CodePosition(0, 7));
     const context = {
       theme,
+      typeScale: TypeScale.none,
       density: 'comfortable',
       measureText: (text: string) => text.length * 7,
       monoAdvance: () => 7,
@@ -1509,61 +1588,65 @@ describe('a value the engine builds with no arguments is its zeros, as C# builds
 });
 
 /**
- * The app asks for the keyboard through the MODEL (C# twin: PhotonHost.AdoptFocusRequests): an IDE
- * after a file opens, the editor's own find bar as it closes. Remembered per model and counted from
- * 0, so a request made before the surface was first drawn is honoured when it is, and one already
- * honoured is not honoured again when the surface is drawn once more.
+ * The app asks for the keyboard through the MODEL's node (#1900): an IDE after a file opens, the editor's own find bar as it
+ * closes. A request made before the surface was first drawn is honoured when it is, and one already honoured is not
+ * honoured again when the surface is drawn once more.
  */
 describe('the app asks for the keyboard', () => {
-  const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-  const lower = (editor: CodeEditorController) =>
-    lowerVisualNode(new CodeSurface(new Text('', 'labelSmall'), editor) as never, {
+  const lower = (editor: CodeEditorController, onChanged: (() => void) | null = null) =>
+    lowerVisualNode(new CodeSurface(new Text('', 'labelSmall'), editor, { onChanged }) as never, {
       textPrimary: photonTheme.textPrimary,
-      componentContext: { theme: photonTheme, typeScale: 1 },
+      componentContext: { theme: photonTheme, typeScale: TypeScale.none },
     });
+  let parent: HTMLElement;
+  let other: HTMLElement;
 
-  it('gives the surface the keyboard after the render, once per request', async () => {
+  beforeEach(() => {
+    resetFocusManager();
+    parent = document.body.appendChild(document.createElement('div'));
+    other = document.body.appendChild(document.createElement('button'));
+  });
+
+  afterEach(() => {
+    parent.remove();
+    other.remove();
+    resetFocusManager();
+  });
+
+  it('gives the surface the keyboard as the pass that draws it ends, once per request', () => {
     const editor = new CodeEditorController('x', CodeLanguages.for('csharp'));
-    editor.requestFocus();
-    const parent = document.createElement('div');
-    document.body.appendChild(parent);
+    editor.focusNode.requestFocus();
     const reconciler = new Reconciler();
     const first = lower(editor);
     reconciler.reconcile(parent, null, first);
+    commitFocus();
+    expect(document.activeElement).toBe(parent.querySelector('textarea'));
 
-    await wait(80);
-    expect(document.activeElement?.tagName).toBe('TEXTAREA');
-
-    (document.activeElement as HTMLElement).blur();
+    // The user, or the page, moves on, and another pass draws the surface again.
+    other.focus();
     reconciler.reconcile(parent, first, lower(editor), 0);
-    await wait(80);
-    expect(document.activeElement?.tagName).not.toBe('TEXTAREA');
-    parent.remove();
+    commitFocus();
+    expect(document.activeElement, 'a request already honoured is not honoured again').toBe(other);
+
+    editor.focusNode.requestFocus();
+    commitFocus();
+    expect(document.activeElement, 'and another one is').toBe(parent.querySelector('textarea'));
   });
 
-  it('gives it once, and never takes it back from a control focused since', () => {
-    vi.useFakeTimers({ toFake: ['setTimeout', 'requestAnimationFrame'] });
-    const parent = document.createElement('div');
-    const other = document.createElement('input');
-    try {
-      const editor = new CodeEditorController('x', CodeLanguages.for('csharp'));
-      editor.requestFocus();
-      document.body.append(parent, other);
-      new Reconciler().reconcile(parent, null, lower(editor));
+  it("tells the model's node when the keyboard comes and goes, whoever moved it, and has the surface drawn again", () => {
+    const editor = new CodeEditorController('x', CodeLanguages.for('csharp'));
+    let drawn = 0;
+    new Reconciler().reconcile(parent, null, lower(editor, () => drawn++));
+    commitFocus();
+    expect(editor.focusNode.hasFocus).toBe(false);
 
-      vi.advanceTimersToNextFrame();
-      vi.advanceTimersToNextFrame();
-      expect(document.activeElement?.tagName).toBe('TEXTAREA');
+    parent.querySelector('textarea')!.focus();
+    expect(editor.focusNode.hasFocus, 'a press or Tab puts it there').toBe(true);
+    expect(drawn, 'the selection is drawn by whether the keyboard is here').toBe(1);
 
-      // The user, or the page, moves on before the timeout that backs the frames up has run.
-      other.focus();
-      vi.advanceTimersByTime(100);
-      expect(document.activeElement).toBe(other);
-    } finally {
-      vi.useRealTimers();
-      parent.remove();
-      other.remove();
-    }
+    other.focus();
+    expect(editor.focusNode.hasFocus).toBe(false);
+    expect(drawn).toBe(2);
   });
 });
 
@@ -1582,6 +1665,7 @@ describe('the find bar', () => {
     setPhotonTheme(theme);
     const context = {
       theme,
+      typeScale: TypeScale.none,
       textPrimary: theme.textPrimary,
       density: 'comfortable',
       measureText: (text: string) => text.length * 7,
@@ -1615,13 +1699,14 @@ describe('the find bar', () => {
     setPhotonTheme(theme);
     const context = {
       theme,
+      typeScale: TypeScale.none,
       textPrimary: theme.textPrimary,
       density: 'comfortable',
       measureText: (text: string) => text.length * 7,
       monoAdvance: () => 7,
     };
     const editors = [new CodeEditor('var first = 1;', 'csharp'), new CodeEditor('var second = 2;', 'csharp')];
-    const open = () => editors.map((editor) => (editor as unknown as { _findOpen: boolean })._findOpen);
+    const open = () => editors.map((editor) => editor.editor.find.isOpen);
     let dialogClosed = 0;
     // One tree in ONE pass, as a page renders: each editor's scope is named by its own path, and a
     // component inside an editor joins the pass instead of committing the bindings declared before it.
@@ -1687,14 +1772,13 @@ describe('a code editor at either end of a dialog', () => {
   const lowerEditor = (editor: CodeEditorController) =>
     lowerVisualNode(new CodeSurface(new Text('', 'labelSmall'), editor) as never, {
       textPrimary: photonTheme.textPrimary,
-      componentContext: { theme: photonTheme, typeScale: 1 },
+      componentContext: { theme: photonTheme, typeScale: TypeScale.none },
     });
 
   // The trap is the page's: a layer left marked would pull the focus into itself in every test that
   // runs after these, the completion list's included.
   afterEach(() => {
     document.body.innerHTML = '';
-    resetFocusTraps();
     resetFocusManager();
   });
 
@@ -1702,7 +1786,6 @@ describe('a code editor at either end of a dialog', () => {
    * the editor's input holding the focus. */
   function inDialog(code: string, editorFirst: boolean) {
     document.body.innerHTML = '';
-    resetFocusTraps();
     // The layer's Tab walk is the focus manager's closed-loop scope (#1897): its driver takes the Tab the trap took.
     resetFocusManager();
     installFocusManager();
@@ -1719,7 +1802,7 @@ describe('a code editor at either end of a dialog', () => {
     else layer.append(button, host);
     document.body.appendChild(layer);
     new Reconciler().reconcile(host, null, lowerEditor(editor));
-    commitFocusTraps();
+    commitFocus();
     const input = host.querySelector('textarea')!;
     input.focus();
     return { editor, input, button };
@@ -1785,7 +1868,7 @@ describe('a code editor in a dialog, with its completion list open', () => {
       theme,
       textPrimary: theme.textPrimary,
       density: 'comfortable',
-      typeScale: 1,
+      typeScale: TypeScale.none,
       measureText: (text: string) => text.length * 7,
       monoAdvance: () => 7,
     };
@@ -1862,8 +1945,8 @@ function nodesWhere(node: HtmlNode, test: (candidate: HtmlNode) => boolean): Htm
 describe('the completion list', () => {
   /** An editor holding `code` and nineteen empty lines under it (room for a page of rows under
    * its second line), completing from the document's words, with `typed` typed on the second line
-   * as a browser types it: a `beforeinput` per character on the input. */
-  async function typedInto(code: string, typed: string) {
+   * as a browser types it: a `beforeinput` per character on the input. `provider` answers in place of the words. */
+  async function typedInto(code: string, typed: string, provider?: unknown) {
     const { materializeTheme } = await import('./theme-bridge');
     const photonData = (await import('./theme-bridge.photon.json')).default;
     const { CodeEditor } = await import('./components/CodeEditor');
@@ -1874,12 +1957,12 @@ describe('the completion list', () => {
       theme,
       textPrimary: theme.textPrimary,
       density: 'comfortable',
-      typeScale: 1,
+      typeScale: TypeScale.none,
       measureText: (text: string) => text.length * 7,
       monoAdvance: () => 7,
     };
     const component = new CodeEditor(code + '\n'.repeat(19), 'csharp');
-    component.completions = [new CodeWordCompletionProvider()];
+    component.completions = [(provider as never) ?? new CodeWordCompletionProvider()];
     const lower = () => lowerVisualNode(component.build(context as never) as never, context as never);
     const editor = component.editor;
     editor.selection = new CodeRange(new CodePosition(1, 0));
@@ -1968,6 +2051,44 @@ describe('the completion list', () => {
     }
   });
 
+  /** What an entry writes may be its provider's to say once it is selected (#2933): Enter before that waits for it, and the
+   * app hears the edit though the key returned long before. */
+  it('writes an entry accepted before it is resolved once it is, and the app hears it', async () => {
+    const { CodeCompletionItem } = await import('./components/CodeCompletionItem');
+    const { CodeCompletionList } = await import('./components/CodeCompletionList');
+    const item = new CodeCompletionItem('ToString()', 'method').with({ filterText: 'ToString', writtenOnceResolved: true });
+    let answer!: (resolved: unknown) => void;
+    const resolved = new Promise((resolve) => (answer = resolve));
+    const { component, editor, lower } = await typedInto('', 'To', {
+      triggerCharacters: [],
+      completeAsync: async () => new CodeCompletionList([item]),
+      resolveAsync: () => resolved,
+    });
+    const heard: string[] = [];
+    (component as unknown as Record<string, unknown>).onChanged = (text: string) => heard.push(text.trim());
+
+    (inputIn(lower()).events['keydown'] as unknown as (event: unknown) => void)({
+      key: 'Enter',
+      shiftKey: false,
+      altKey: false,
+      metaKey: false,
+      ctrlKey: false,
+      isComposing: false,
+      keyCode: 0,
+      target: { value: '' },
+      preventDefault: () => {},
+    });
+    expect(editor.document.line(1), 'neither the name nor a line').toBe('To');
+    heard.length = 0;
+
+    answer(item.with({ insertText: 'ToString() => base' }));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(editor.document.line(1)).toBe('ToString() => base');
+    expect(heard).toEqual(['ToString() => base']);
+    expect(editor.completion.isOpen).toBe(false);
+  });
+
   it('a press on the list that no row takes stays the list’s, and moves no caret', async () => {
     const { editor, lower } = await typedInto('var Column = 1; var ColorToken = 2;', 'Co');
 
@@ -2022,7 +2143,7 @@ describe('a press under the code', () => {
       theme,
       textPrimary: theme.textPrimary,
       density: 'comfortable',
-      typeScale: 1,
+      typeScale: TypeScale.none,
       measureText: (text: string) => text.length * 7,
       monoAdvance: () => 7,
     };
@@ -2064,7 +2185,7 @@ describe('a press under the code', () => {
       theme,
       textPrimary: theme.textPrimary,
       density: 'comfortable',
-      typeScale: 1,
+      typeScale: TypeScale.none,
       measureText: (text: string) => text.length * 7,
       monoAdvance: () => 7,
     };
@@ -2105,7 +2226,7 @@ describe('the problems and the card', () => {
       theme,
       textPrimary: theme.textPrimary,
       density: 'comfortable',
-      typeScale: 1,
+      typeScale: TypeScale.none,
       measureText: (text: string) => text.length * 7,
       monoAdvance: () => 7,
     };
@@ -2334,7 +2455,7 @@ describe('the problems and the card', () => {
     });
     const lowered = lowerVisualNode(surface as never, {
       textPrimary: photonTheme.textPrimary,
-      componentContext: { theme: photonTheme, typeScale: 1 },
+      componentContext: { theme: photonTheme, typeScale: TypeScale.none },
     } as never);
     const holding = (text: string) => (node: HtmlNode) => node.textContent === text;
 
@@ -2364,7 +2485,7 @@ describe('the panel over a call', () => {
       theme,
       textPrimary: theme.textPrimary,
       density: 'comfortable',
-      typeScale: 1,
+      typeScale: TypeScale.none,
       measureText: (text: string) => text.length * 7,
       monoAdvance: () => 7,
     };
@@ -2387,8 +2508,8 @@ describe('the panel over a call', () => {
     gap.documentation = 'The space between two children.';
     signature.parameters = [gap, new CodeSignatureParameter('MainAlign main')];
     return {
-      triggerCharacters: ['('],
-      retriggerCharacters: [','],
+      signatureTriggerCharacters: ['('],
+      signatureRetriggerCharacters: [','],
       signatureHelpAsync: (document: CodeDocument, position: CodePosition) => {
         const line = document.line(position.line);
         const open = line.lastIndexOf('(', position.column - 1);
@@ -2475,7 +2596,7 @@ describe('the keys an app binds', () => {
       theme,
       textPrimary: theme.textPrimary,
       density: 'comfortable',
-      typeScale: 1,
+      typeScale: TypeScale.none,
       measureText: (text: string) => text.length * 7,
       monoAdvance: () => 7,
     };
@@ -2520,7 +2641,7 @@ describe('the keys an app binds', () => {
       theme,
       textPrimary: theme.textPrimary,
       density: 'comfortable',
-      typeScale: 1,
+      typeScale: TypeScale.none,
       measureText: (text: string) => text.length * 7,
       monoAdvance: () => 7,
     };
@@ -2742,7 +2863,7 @@ describe('a reader hears the field and its text as one thing', () => {
     render(() =>
       lowerVisualNode(new CodeSurface(new Text('', 'labelSmall'), editor) as never, {
         textPrimary: photonTheme.textPrimary,
-        componentContext: { theme: photonTheme, typeScale: 1 },
+        componentContext: { theme: photonTheme, typeScale: TypeScale.none },
       }),
     );
 
@@ -2853,7 +2974,7 @@ describe('a code surface says it is invalid, and why', () => {
     render(() =>
       lowerVisualNode(new CodeSurface(new Text('B0', 'labelSmall'), editor, { label: 'Name box', ...config }) as never, {
         textPrimary: photonTheme.textPrimary,
-        componentContext: { theme: photonTheme, typeScale: 1 },
+        componentContext: { theme: photonTheme, typeScale: TypeScale.none },
       }),
     );
 

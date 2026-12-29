@@ -39,8 +39,8 @@ public class CodeFoldingTests : IDisposable
     }
 
     private static bool Press(CodeEditorController editor, string key, KeyModifiers modifiers = KeyModifiers.None,
-        KeyboardConvention convention = KeyboardConvention.Apple) =>
-        editor.HandleKey(key, modifiers, convention, null);
+        KeyboardConvention convention = KeyboardConvention.Apple, string? unmodified = null) =>
+        editor.HandleKey(key, modifiers, convention, null, unmodified);
 
     private static IEnumerable<int> Hidden(CodeEditorController editor) =>
         Enumerable.Range(0, editor.Document.LineCount).Where(editor.Folding.IsHidden);
@@ -62,32 +62,6 @@ public class CodeFoldingTests : IDisposable
 
         public Task<IReadOnlyList<CodeFold>> FoldsAsync(CodeDocument document, CancellationToken cancellation) =>
             Answer.Task;
-    }
-
-    /// <summary>A UI thread that is never the caller's, as a Photon host's is to a timer: everything is posted, and
-    /// runs when drained.</summary>
-    private sealed class QueueDispatcher : IUiDispatcher
-    {
-        private readonly Queue<Action> _queue = new();
-        public bool IsOnUiThread => false;
-
-        public void Post(Action work)
-        {
-            lock (_queue) _queue.Enqueue(work);
-        }
-
-        public void Drain()
-        {
-            while (true)
-            {
-                Action? work;
-                lock (_queue)
-                {
-                    if (!_queue.TryDequeue(out work)) return;
-                }
-                work();
-            }
-        }
     }
 
     private sealed class Throwing : ICodeFoldProvider
@@ -299,10 +273,14 @@ public class CodeFoldingTests : IDisposable
     {
         var editor = Editor(caretLine: 4);
 
-        Press(editor, "“", Alt | Command).Should().BeTrue();
+        // The quotation marks a US keyboard types there, with the keys they stand on.
+        Press(editor, "“", Alt | Command, unmodified: "[").Should().BeTrue();
         Hidden(editor).Should().Equal(4);
-        Press(editor, "‘", Alt | Command).Should().BeTrue();
+        Press(editor, "‘", Alt | Command, unmodified: "]").Should().BeTrue();
         Hidden(editor).Should().BeEmpty();
+        // And a German one's, which types the brackets with ⌥ on its 5 and its 6.
+        Press(editor, "[", Alt | Command, unmodified: "5").Should().BeTrue();
+        Hidden(editor).Should().Equal(4);
     }
 
     // ---- what is worked on ------------------------------------------------------------------------------

@@ -26,7 +26,7 @@ public class HeaderScrolledRealizerTests
     private static (HtmlElement Header, string Css) InAHeader(VisualNode child, StyleDiff? headerOwn = null)
     {
         var sink = new StyleSink();
-        var header = WebRealizer.Lower(new Pinned(child) { ScrolledStyle = headerOwn }, Theme, 1f, sink);
+        var header = WebRealizer.Lower(new Pinned(child) { ScrolledStyle = headerOwn }, Theme, TypeScale.None, sink);
         return (header, sink.Css);
     }
 
@@ -180,6 +180,25 @@ public class HeaderScrolledRealizerTests
         css.Should().NotContain(TokenCss.Value(Solid(0x02)), "the scrolled fill is under the hover");
         RuleWriting(css, box, "opacity:0.5").Selector.Should().StartWith(UnderAScrolledHeader,
             "what the hover does not set is the scroll's");
+    }
+
+    /// <summary>
+    /// A disabled control shows no state, so a hover pictured inside one is laid over nothing: the box is in its scrolled look, as
+    /// it is in its resting one at rest.
+    /// </summary>
+    [Fact]
+    public void AHoverPicturedInADisabledControl_IsNotLaidOverTheScroll()
+    {
+        var (_, css) = InAHeader(new Pressable(new Simulated(SimulatedState.Hovered, new Box(new BoxStyle
+        {
+            Width = 80, Height = 32,
+            Background = Solid(0x01),
+            Scrolled = new StyleDiff { Background = Solid(0x02) },
+            Hover = new StyleDiff { Background = Solid(0x03) },
+        })), () => { }, disabled: true));
+
+        css.Should().Contain(TokenCss.Value(Solid(0x02)), "the scrolled fill");
+        css.Should().NotContain(TokenCss.Value(Solid(0x03)), "the hover's");
     }
 
     private static IEnumerable<HtmlElement> Walk(HtmlElement element) =>

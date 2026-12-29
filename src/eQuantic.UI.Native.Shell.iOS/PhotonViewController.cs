@@ -71,6 +71,10 @@ public sealed class PhotonViewController : UIViewController
     /// what it contains is named on the self-test's summary line.</summary>
     public ComponentBoundary Boundary { get; init; } = new();
 
+    /// <summary>The app's hand on the light and dark switch, attached once the host exists; null for a screen no app
+    /// switches (#2614).</summary>
+    public eQuantic.UI.Native.Hosting.PhotonThemeController? ThemeController { get; init; }
+
     public PhotonViewController(NativeHandle handle) : base(handle) =>
         throw new NotSupportedException("PhotonViewController is built in code, not from a storyboard.");
 
@@ -87,7 +91,8 @@ public sealed class PhotonViewController : UIViewController
     /// <summary>Stops after this many presents, when positive. Zero runs until the app closes.</summary>
     public int MaxFrames { get; init; }
 
-    public override void LoadView() => View = new PhotonView();
+    // UIKit hands a view one finger unless it asks for them all (#3223).
+    public override void LoadView() => View = new PhotonView { MultipleTouchEnabled = true };
 
     public override void ViewDidLoad()
     {
@@ -107,8 +112,7 @@ public sealed class PhotonViewController : UIViewController
 
         // The platform's locale, copied onto .NET before the first realize (I18N-PLAN D5/W6) —
         // NSLocale carries the D13 pair natively. The statics-only write: PhotonApp.Run does not
-        // carry services, so the controller instance (repaint-on-switch) joins when it does, the
-        // same fence the theme controller lives behind on this shell.
+        // carry services, so the culture's controller (repaint-on-switch) joins when it does.
         var (uiCulture, formatCulture) = AppleLocale.Resolve();
         eQuantic.UI.Native.Hosting.PhotonCultureController.ApplyToProcess(uiCulture, formatCulture);
 
@@ -139,8 +143,10 @@ public sealed class PhotonViewController : UIViewController
         _keyboard = new PhotonKeyboard(view, _host);
 
         // Each fresh read of the system goes through the follower, which keeps what the app chose: a mode it
-        // fixed is never replaced by the system's.
-        _follower = new SystemSettingsFollower(_host, system, followsMode: _forcedMode is null);
+        // fixed or switched to is never replaced by the system's.
+        _follower = new SystemSettingsFollower(_host, system, chosen: _forcedMode);
+        // Before the first frame, so one the app applied while it started is what that frame draws in.
+        ThemeController?.Attach(_follower.Choose);
         // The settings the first frame draws at, read from the unified log by the simulator's check (#499).
         PhotonLog.Write($"[photon] settings at start: {_host.Settings}");
 
@@ -230,50 +236,76 @@ public sealed class PhotonViewController : UIViewController
                 ? ContrastLevel.More
                 : ContrastLevel.Standard,
             ReducedMotion = UIAccessibility.IsReduceMotionEnabled,
-            TypeScale = TypeScale(traits),
+            TypeScale = TypeScale.OfPlatform(BodyRatio(traits), PlatformTypeSize(traits)),
         };
     }
 
     /// <summary>
     /// The factor body text grows by at the person's text size: Body's size at the screen's traits over its
-    /// size at the default text size, both asked of the platform. iOS has no factor of its own, only a size
-    /// per text style at each of its twelve content size categories, so no table of them is written here.
+    /// size at the default text size, both asked of the platform and divided in single precision, so that
+    /// <c>14f / 17</c>, written in a table of stops, is the bits this reports. iOS has no factor of its own,
+    /// only a size per text style at each of its twelve content size categories, so no table of them is written here.
     /// </summary>
-    private static float TypeScale(UITraitCollection traits) =>
-        (float)(UIFont.GetPreferredFontForTextStyle(UIFontTextStyle.Body, traits).PointSize
-            / UIFont.GetPreferredFontForTextStyle(UIFontTextStyle.Body,
-                UITraitCollection.Create(UIContentSizeCategory.Large)).PointSize);
+    private static float BodyRatio(UITraitCollection traits) =>
+        (float)UIFont.GetPreferredFontForTextStyle(UIFontTextStyle.Body, traits).PointSize
+        / (float)UIFont.GetPreferredFontForTextStyle(UIFontTextStyle.Body,
+            UITraitCollection.Create(UIContentSizeCategory.Large)).PointSize;
+
+    /// <summary>
+    /// The function the type scale carries for a screen's traits: the size <c>UIFontMetrics.default</c> scales a
+    /// value to at them. It is not Body's ratio (17 becomes 48 at the largest accessibility size, where Body is 53,
+    /// measured on a simulator at each of the twelve content sizes: design.md, D4), which is why the shell hands both.
+    /// Kept for the traits it was made for, so two reads at the same text size hold the same delegate and their
+    /// settings are equal.
+    /// </summary>
+    private Func<float, float> PlatformTypeSize(UITraitCollection traits)
+    {
+        if (_typeSizeFunction is { } kept && _typeSizeCategory == traits.PreferredContentSizeCategory) return kept;
+        _typeSizeCategory = traits.PreferredContentSizeCategory;
+        return _typeSizeFunction = size => (float)UIFontMetrics.DefaultMetrics.GetScaledValue(size, traits);
+    }
+
+    private string? _typeSizeCategory;
+    private Func<float, float>? _typeSizeFunction;
 
     // ---- Touches --------------------------------------------------------------------------------
 
-    // ONE finger owns the interaction. A second landing mid-gesture would otherwise jump the
-    // pointer between two positions the host has no way to tell apart — and a drag that teleports
-    // is worse than a second finger that does nothing.
-    private UITouch? _tracking;
+    /// <summary>A touch the view follows: the pointer the host knows it by, what it is, read when it lands and kept for the
+    /// whole gesture, and whether it asked for a menu, whose moves and release are the menu's (#1531).</summary>
+    private readonly record struct Followed(int Pointer, PointerKind Kind, bool Secondary);
 
-    /// <summary>What the tracked touch is, read when it lands and kept for the whole gesture.</summary>
-    private PointerKind _kind = PointerKind.Touch;
+    // Every finger is a pointer of its own (#3223). UIKit keeps one UITouch for each from its down to its lift, and it is
+    // what tells them apart: it is never retained, so it is known here by its handle.
+    private readonly Dictionary<NativeHandle, Followed> _touches = [];
+
+    /// <summary>The last pointer named. 1 is the host's name for a mouse.</summary>
+    private int _lastPointer = 1;
 
     public override void TouchesBegan(NSSet touches, UIEvent? evt)
     {
-        if (_tracking is not null || _host is null) return;
-        if (touches.AnyObject is not UITouch touch) return;
-        _tracking = touch;
-        _kind = KindOf(touch);
-        var point = touch.LocationInView(View);
-        // A pointer's secondary click asks for the menu of what it lands on (#1531), and the rest of its gesture
-        // is the menu's, not a press's. A finger's long press is the host's to count.
-        if (_kind == PointerKind.Mouse && evt is not null && (evt.ButtonMask & UIEventButtonMask.Secondary) != 0)
+        if (_host is null) return;
+        foreach (var touch in Each(touches))
         {
-            _secondaryHeld = true;
-            _host.ContextRequest((float)point.X, (float)point.Y, _kind);
-            return;
+            var kind = KindOf(touch);
+            var point = touch.LocationInView(View);
+            // A pointer's secondary click asks for the menu of what it lands on (#1531), and the rest of its gesture
+            // is the menu's, not a press's. A finger's long press is the host's to count.
+            var secondary = kind == PointerKind.Mouse && evt is not null
+                && (evt.ButtonMask & UIEventButtonMask.Secondary) != 0;
+            var pointer = kind == PointerKind.Mouse ? 1 : NextPointer();
+            _touches[touch.Handle] = new Followed(pointer, kind, secondary);
+            if (secondary) _host.ContextRequest((float)point.X, (float)point.Y, kind, pointer: pointer);
+            else _host.PressDown((float)point.X, (float)point.Y, kind: kind, pointer: pointer);
         }
-        _host.PressDown((float)point.X, (float)point.Y, kind: _kind);
     }
 
-    /// <summary>A pointer's secondary click is down: its moves and its release are the menu's (#1531).</summary>
-    private bool _secondaryHeld;
+    private int NextPointer() => _lastPointer = _lastPointer == int.MaxValue ? 2 : _lastPointer + 1;
+
+    private static IEnumerable<UITouch> Each(NSSet touches)
+    {
+        foreach (var each in touches)
+            if (each is UITouch touch) yield return touch;
+    }
 
     /// <summary>
     /// A finger, the Pencil, or the pointer of a trackpad or a mouse on an iPad, which arrives as a touch
@@ -289,49 +321,39 @@ public sealed class PhotonViewController : UIViewController
 
     public override void TouchesMoved(NSSet touches, UIEvent? evt)
     {
-        if (Tracked(touches) is not { } point || _host is null || _secondaryHeld) return;
-        _host.PointerMove((float)point.X, (float)point.Y, _kind);
+        if (_host is null) return;
+        foreach (var touch in Each(touches))
+        {
+            if (!_touches.TryGetValue(touch.Handle, out var followed) || followed.Secondary) continue;
+            var point = touch.LocationInView(View);
+            _host.PointerMove((float)point.X, (float)point.Y, followed.Kind, pointer: followed.Pointer);
+        }
     }
 
     public override void TouchesEnded(NSSet touches, UIEvent? evt)
     {
-        if (Tracked(touches) is not { } point || _host is null) return;
-        _tracking = null;
-        if (_secondaryHeld)
+        if (_host is null) return;
+        foreach (var touch in Each(touches))
         {
-            _secondaryHeld = false;
-            return;
+            if (!_touches.Remove(touch.Handle, out var followed) || followed.Secondary) continue;
+            var point = touch.LocationInView(View);
+            _host.PressUp((float)point.X, (float)point.Y, followed.Kind, pointer: followed.Pointer);
         }
-        _host.PressUp((float)point.X, (float)point.Y, _kind);
     }
 
     /// <summary>
-    /// The system took the touch away — a scroll view claimed it, a call arrived, the app went to
+    /// The system took the touches away — a scroll view claimed them, a call arrived, the app went to
     /// the background. Nothing was decided, so nothing is reported and every surface returns to
     /// where its caller last put it.
     /// </summary>
     public override void TouchesCancelled(NSSet touches, UIEvent? evt)
     {
-        if (Tracked(touches) is null || _host is null) return;
-        _tracking = null;
-        if (_secondaryHeld)
+        if (_host is null) return;
+        foreach (var touch in Each(touches))
         {
-            _secondaryHeld = false;
-            return;
+            if (!_touches.Remove(touch.Handle, out var followed) || followed.Secondary) continue;
+            _host.PointerCancel(followed.Kind, pointer: followed.Pointer);
         }
-        _host.PointerCancel(_kind);
-    }
-
-    /// <summary>The position of the finger we are tracking, or null when this set is not about it.</summary>
-    private CGPoint? Tracked(NSSet touches)
-    {
-        if (_tracking is null) return null;
-        foreach (var candidate in touches)
-        {
-            if (!ReferenceEquals(candidate, _tracking)) continue;
-            return _tracking.LocationInView(View);
-        }
-        return null;
     }
 
     // ---- The clock ------------------------------------------------------------------------------
@@ -342,7 +364,7 @@ public sealed class PhotonViewController : UIViewController
 
         var forced = MaxFrames > 0;
         if (_startedAt == 0) _startedAt = _clock!.Timestamp;
-        var nowMs = (float)((_clock!.Timestamp - _startedAt) * 1000);
+        var nowMs = (_clock!.Timestamp - _startedAt) * 1000;
         // Dirty, forced, DUE (the caret's next blink transition), or posted work waiting
         // (PhotonHost.WantsFrame). The vsync tick itself keeps firing either way; what it skips is
         // the render and the present.

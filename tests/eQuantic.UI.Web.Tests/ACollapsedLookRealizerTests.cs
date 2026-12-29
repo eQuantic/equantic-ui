@@ -32,7 +32,7 @@ public class ACollapsedLookRealizerTests
     private static (HtmlElement Box, string Css) InACollapsingHeader(VisualNode child)
     {
         var sink = new StyleSink();
-        var header = WebRealizer.Lower(new Pinned(child) { CollapseExtent = 144 }, Theme, 1f, sink);
+        var header = WebRealizer.Lower(new Pinned(child) { CollapseExtent = 144 }, Theme, TypeScale.None, sink);
         return (header.Children.OfType<HtmlElement>().First(), sink.Css);
     }
 
@@ -97,6 +97,25 @@ public class ACollapsedLookRealizerTests
                 BorderWidth = 1, BorderColor = Solid(1), Collapsed = new StyleDiff { BorderColor = Solid(2) },
             }),
             $"border-color:{Mix(2, Css(1))}");
+    }
+
+    /// <summary>A resting colour clipped otherwise than the layer above it is written as an image of its own, so the blend
+    /// is painted by that image, under the layers, as Photon blends that colour (#2528). Written as a
+    /// <c>background-color</c>, the image would cover it.</summary>
+    [Fact]
+    public void AColourWrittenAsTheBottomImage_BlendsInThatImage()
+    {
+        var lowered = Lowered(new BoxStyle
+        {
+            Background = Brush.Layered(new SolidBrush(Solid(0x10)) { ClipTo = BoxArea.Padding }, new GridPattern(8, Solid(0x30))),
+            Collapsed = new StyleDiff { Background = Solid(0x90) },
+        });
+        var line = Css(0x30);
+        var blend = Mix(0x90, Css(0x10));
+
+        Writes(lowered, $"background-image:linear-gradient(to right, {line} 1px, transparent 1px), "
+            + $"linear-gradient(to bottom, {line} 1px, transparent 1px), linear-gradient({blend}, {blend})");
+        Written(lowered, "background-color").Should().BeEmpty("the colour under the images would be covered");
     }
 
     [Fact]
@@ -283,11 +302,28 @@ public class ACollapsedLookRealizerTests
             Width = 80, Height = 32,
             Collapsed = new StyleDiff { Opacity = 0, Background = Solid(2) },
             Hover = new StyleDiff { Opacity = 0.75f },
-        }))) { CollapseExtent = 144 }, Theme, 1f, sink);
+        }))) { CollapseExtent = 144 }, Theme, TypeScale.None, sink);
         var box = (HtmlElement)header.Children[0];
 
         Written((box, sink.Css), "opacity").Should().ContainSingle("the resting rule the hover is written into")
             .Which.Should().Be("opacity:0.75");
         Written((box, sink.Css), "background-color").Should().ContainSingle().Which.Should().Contain("color-mix");
+    }
+
+    /// <summary>A disabled control shows no state, so a hover pictured inside one takes no member from the collapse.</summary>
+    [Fact]
+    public void AHoverPicturedInADisabledControl_TakesNoMemberFromTheCollapse()
+    {
+        var sink = new StyleSink();
+        var header = WebRealizer.Lower(new Pinned(new Control(new Simulated(SimulatedState.Hovered, new Primitives.Box(new BoxStyle
+        {
+            Width = 80, Height = 32,
+            Collapsed = new StyleDiff { Opacity = 0 },
+            Hover = new StyleDiff { Opacity = 0.75f },
+        })), disabled: true)) { CollapseExtent = 144 }, Theme, TypeScale.None, sink);
+        var box = (HtmlElement)header.Children[0].Children[0];
+
+        Written((box, sink.Css), "opacity").Should().ContainSingle("the collapse's rule")
+            .Which.Should().Be("opacity:calc(1 + -1 * var(--eq-collapse, 0))");
     }
 }

@@ -44,6 +44,38 @@ describe('twinJson', () => {
     expect(JSON.parse(JSON.stringify(new Derived()))).toEqual({ count: 2, kind: 'derived' });
   });
 
+  it("writes the property once where an override keeps a store beside its base's", () => {
+    class Kept extends Base {
+      declare $kind$Kept: string;
+      constructor() {
+        super();
+        this.$kind$Kept = 'kept';
+      }
+      override get kind(): string {
+        return this.$kind$Kept;
+      }
+      override set kind(value: string) {
+        this.$kind$Kept = value;
+      }
+    }
+
+    expect(JSON.parse(JSON.stringify(new Kept()))).toEqual({ count: 2, kind: 'kept' });
+  });
+
+  it("writes an override's store whose type is named like a global, `Math` in C# and `Math$` here", () => {
+    class Named {
+      declare $kind$Math$: string;
+      constructor() {
+        this.$kind$Math$ = 'math';
+      }
+      get kind(): string {
+        return this.$kind$Math$;
+      }
+    }
+
+    expect(twinJson(new Named())).toEqual({ kind: 'math' });
+  });
+
   it('copies a $ key that names no member of the value as it is', () => {
     expect(twinJson({ $loose: 1, other: 2 })).toEqual({ $loose: 1, other: 2 });
   });

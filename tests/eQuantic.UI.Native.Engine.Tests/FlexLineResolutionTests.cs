@@ -221,7 +221,7 @@ public class FlexLineResolutionTests
     {
         public int Count { get; private set; }
 
-        public TextMeasurement Measure(string text, TypeStyle style, float typeScale, float maxWidth, int maxLines)
+        public TextMeasurement Measure(string text, TypeStyle style, TypeScale typeScale, float maxWidth, int maxLines)
         {
             Count++;
             return ApproximateTextMeasurer.Instance.Measure(text, style, typeScale, maxWidth, maxLines);
@@ -419,7 +419,7 @@ public class FlexLineResolutionTests
     public void AStretchingRow_DoesNotStretchAWebFrame_WhichMeasuresAsNothing()
     {
         var row = new Row(gap: 0, cross: CrossAlign.Stretch) { Width = 400, Height = 100 };
-        row.Add(new WebFrame(WebContent.Document("<p>x</p>"), "frame") { Width = 40, Height = 20 });
+        row.Add(new WebFrame(WebContent.Document("<p>x</p>"), "frame", width: 40, height: 20));
 
         Layout(row, 400, 100).Children[0].Bounds.Height.Should().Be(0);
     }

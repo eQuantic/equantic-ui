@@ -9,6 +9,9 @@
 
 import type { ColorTokenValue, ColorValue } from './nodes';
 
+/** The length 16dp of type becomes at the person's text size, which every size a style sets is a function of (C# `TokenCss.RemVariable`). */
+export const REM_VARIABLE = '--eq-rem';
+
 /**
  * A float as C#'s `ToString("0.##")`, with as many `#` as `places`, writes it, which the server's
  * `TokenCss` does and an atomic class is named from: its seven significant digits, a tie among them going
@@ -19,13 +22,34 @@ import type { ColorTokenValue, ColorValue } from './nodes';
  */
 export function floatText(value: number, places: number): string {
   if (!Number.isFinite(value)) return String(value);
+  if (Number.isInteger(value) && !Object.is(value, -0) && Math.abs(value) < 1e7)
+    return String(value);
+  let texts = written[places];
+  if (texts === undefined || texts.size === TEXTS_KEPT) texts = written[places] = new Map();
+  const known = texts.get(value);
+  if (known !== undefined) return known;
+  const text = workedOut(value, places);
+  texts.set(value, text);
+  return text;
+}
+
+/**
+ * The texts worked out, by how many places they were asked with. A page writes the same few sizes at every render,
+ * and each cost its rounding again: a third of a key in a long line of code (#3116). An animation asks for values that
+ * never come back, so what is kept starts over once it is this many. A zero is kept only as the negative one, the
+ * other being whole.
+ */
+const written: Map<number, string>[] = [];
+const TEXTS_KEPT = 4096;
+
+/** The text of a value that is not a whole number .NET writes as it is, rounded as {@link floatText} says. */
+function workedOut(value: number, places: number): string {
   const negative = value < 0 || Object.is(value, -0);
-  if (Number.isInteger(value) && !Object.is(value, -0) && Math.abs(value) < 1e7) return String(value);
   // Thirty digits past the first say whether what follows the seventh is exactly a half.
   const [mantissa, exponent] = Math.abs(value).toExponential(30).split('e');
-  const written = mantissa.replace('.', '');
-  const rest = written.slice(7);
-  let digits = BigInt(written.slice(0, 7));
+  const significand = mantissa.replace('.', '');
+  const rest = significand.slice(7);
+  let digits = BigInt(significand.slice(0, 7));
   if (rest === '5'.padEnd(rest.length, '0') ? digits % 2n === 1n : rest > '5') digits += 1n;
   const shift = Number(exponent) - 6 + places;
   const scale = 10n ** BigInt(Math.abs(shift));
@@ -35,9 +59,20 @@ export function floatText(value: number, places: number): string {
   return `${negative ? '-' : ''}${text.slice(0, -places)}${fraction === '' ? '' : `.${fraction}`}`;
 }
 
+/** dp → px, 1:1 on the web, two decimals — mirrors C# `TokenCss.Px`; a zero is written without a unit. */
+export function px(dp: number): string {
+  if (dp === 0) return '0';
+  return `${floatText(Math.fround(dp), 2)}px`;
+}
+
 /** Bare invariant number — mirrors C# `TokenCss.Number` ("0.####"). */
 export function num(value: number): string {
   return floatText(Math.fround(value), 4);
+}
+
+/** The time a transition takes, or waits before it starts, and none under Reduce Motion (#2673): the C# `TokenCss.MotionTime` twin. */
+export function motionTime(ms: number): string {
+  return `calc(${num(ms)}ms * var(--eq-motion, 1))`;
 }
 
 /** `#rrggbb`, or `#rrggbbaa` when the colour is translucent — the C# `TokenCss.Hex` twin. */

@@ -61,6 +61,22 @@ public sealed class VectorCatalogSdkTests : IDisposable
             .Should().Contain(Path.GetFullPath(catalog), "the catalog is compiled into the app, so `Vectors.BrandMark` resolves");
     }
 
+    /// <summary>A project's name may hold what no namespace does: the catalog takes it as an identifier, as the resx
+    /// step does.</summary>
+    [Theory]
+    [InlineData("eQuantic.UI.Sdk", "my-app", "my_app")]
+    [InlineData("eQuantic.UI.Sdk.Native", "my-app", "my_app")]
+    [InlineData("eQuantic.UI.Sdk", "shop.2-go", "shop._2_go")]
+    public void TheCatalogsNamespace_IsTheRootNamespaceAsAnIdentifier(string sdk, string name, string @namespace)
+    {
+        Svg("Brand/mark.svg", Mark);
+
+        VectorStepOf(sdk, name, []);
+
+        File.ReadAllText(Path.Combine(_dir, "obj", "Debug", "net10.0", "generated", "eQuantic.UI.Vectors", "Vectors.g.cs"))
+            .Should().Contain($"global using {@namespace};").And.Contain($"namespace {@namespace};");
+    }
+
     /// <summary>
     /// The app's last SVG deleted between two builds: the catalog goes with it, and is compiled no more, so
     /// a screen that still names <c>Vectors.BrandMark</c> fails to compile, on Photon too, where no prune of
@@ -113,15 +129,79 @@ public sealed class VectorCatalogSdkTests : IDisposable
             .Should().Contain(Path.GetFullPath(catalog), "the skipped target's Compile still holds the catalog");
     }
 
-    /// <summary>The SDK's vector target on the consumer in the test's folder, with this build's eqicon and tasks.</summary>
-    private string VectorStep(string sdk)
+    /// <summary>A drawing replaced by one older than the catalog, as a copy that keeps the file's time is, is read again:
+    /// the record the catalog is made from holds each file's time.</summary>
+    [Theory]
+    [InlineData("eQuantic.UI.Sdk")]
+    [InlineData("eQuantic.UI.Sdk.Native")]
+    public void ADrawingReplacedByAnOlderOne_WritesTheCatalogAgain(string sdk)
     {
-        var project = Consumer(sdk, "net10.0");
+        Svg("Brand/mark.svg", Mark);
+        var catalog = Path.Combine(_dir, "obj", "Debug", "net10.0", "generated", "eQuantic.UI.Vectors", "Vectors.g.cs");
+        VectorStep(sdk);
+        var before = File.ReadAllText(catalog);
+
+        Svg("Brand/mark.svg", Mark.Replace("r=\"8\"", "r=\"9\""));
+        File.SetLastWriteTimeUtc(Path.Combine(_dir, "Assets", "Brand", "mark.svg"), DateTime.UtcNow.AddDays(-30));
+        VectorStep(sdk);
+
+        File.ReadAllText(catalog).Should().NotBe(before, "the drawing is another one");
+    }
+
+    /// <summary>
+    /// The catalog is written again when the app takes another version of the SDK (#2762). A package's eqicon.dll has the
+    /// time it was packed at, so a catalog the app built after that day, with the SDK it had, was newer than every input,
+    /// and stayed as the older SDK wrote it.
+    /// </summary>
+    [Theory]
+    [InlineData("eQuantic.UI.Sdk")]
+    [InlineData("eQuantic.UI.Sdk.Native")]
+    public void AnotherVersionOfTheSdk_WritesTheCatalogAgain(string sdk)
+    {
+        Svg("Brand/mark.svg", Mark);
+        var catalog = Path.Combine(_dir, "obj", "Debug", "net10.0", "generated", "eQuantic.UI.Vectors", "Vectors.g.cs");
+        VectorStep(sdk, "-p:_EqSdkVersion=1.0.0");
+        File.WriteAllText(catalog, "// what the older SDK wrote");
+        VectorStep(sdk, "-p:_EqSdkVersion=1.0.0");
+        File.ReadAllText(catalog).Should().StartWith("// what", "nothing the catalog is made from changed, so this test is about the version alone");
+
+        VectorStep(sdk, "-p:_EqSdkVersion=1.0.1");
+
+        File.ReadAllText(catalog).Should().Contain("VectorDrawing BrandMark", "the SDK the app has now writes its own catalog");
+    }
+
+    /// <summary>What the build says it wrote is what `dotnet clean` removes, and a catalog left behind is compiled by the
+    /// next build of an app that has it.</summary>
+    [Theory]
+    [InlineData("eQuantic.UI.Sdk")]
+    [InlineData("eQuantic.UI.Sdk.Native")]
+    public void TheCatalog_IsOneOfTheFilesTheBuildWrote(string sdk)
+    {
+        Svg("Brand/mark.svg", Mark);
+
+        foreach (var build in new[] { "that writes it", "that skips it" })
+        {
+            var output = VectorStep(sdk, "-getItem:FileWrites");
+
+            using var json = JsonDocument.Parse(output[output.IndexOf('{')..]);
+            json.RootElement.GetProperty("Items").GetProperty("FileWrites").EnumerateArray()
+                .Select(item => item.GetProperty("Filename").GetString())
+                .Should().Contain("Vectors.g", $"a clean after a build {build} removes the catalog");
+        }
+    }
+
+    /// <summary>The SDK's vector target on the consumer in the test's folder, with this build's eqicon and tasks.</summary>
+    private string VectorStep(string sdk, params string[] more) => VectorStepOf(sdk, "Acme.Probe", more);
+
+    private string VectorStepOf(string sdk, string name, string[] more)
+    {
+        var project = Consumer(sdk, "net10.0", name);
         var tools = AppContext.BaseDirectory;
         var (exit, output, error) = ChildProcess.Dotnet(
         [
             "msbuild", project, "-nologo", "-t:EqVectors", "-getItem:Compile",
             $"-p:_EqIconToolDir={tools}", $"-p:_EqTasksAssembly={Path.Combine(tools, "eQuantic.UI.Sdk.Tasks.dll")}",
+            .. more,
         ], Deadline, RepoRoot());
         exit.Should().Be(0, output + error);
         return output;
@@ -163,10 +243,10 @@ public sealed class VectorCatalogSdkTests : IDisposable
     }
 
     /// <summary>A consumer of <paramref name="sdk"/> in the test's folder, for <paramref name="targetFramework"/>.</summary>
-    private string Consumer(string sdk, string targetFramework)
+    private string Consumer(string sdk, string targetFramework, string name = "Acme.Probe")
     {
         var sdkDir = Path.Combine(RepoRoot(), "src", sdk, "Sdk");
-        var project = Path.Combine(_dir, "Acme.Probe.csproj");
+        var project = Path.Combine(_dir, $"{name}.csproj");
         File.WriteAllText(project, $"""
             <Project>
                 <Import Project="{Path.Combine(sdkDir, "Sdk.props")}" />

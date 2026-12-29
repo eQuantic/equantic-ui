@@ -252,3 +252,114 @@ folded header's marker SHALL count as part of its line.
 
 - **WHEN** the widest line is a folded region's header, with its marker after its text
 - **THEN** the text and the marker are drawn whole, and the code scrolls to the marker's end
+
+### Requirement: An editor's controller holds its focus node
+
+`CodeEditorController.FocusNode` SHALL be the node of the surface that draws it: `RequestFocus()` on it SHALL put the
+keyboard in the code, on the next frame that draws the editor when none has yet, and it SHALL answer and tell whether the
+editor has it. An editor that loses the keyboard SHALL close its completion list, its hover card and its signature hint,
+and end its typing run. `CodeEditor` with `autofocus` SHALL take the keyboard when it appears, as a field does.
+
+#### Scenario: A file opens
+
+- **WHEN** a press opens a file and calls `RequestFocus()` on the node of a controller no frame has drawn, and `x` is
+  typed
+- **THEN** `x` is in the editor's document, on the web and on Photon
+
+#### Scenario: The keyboard leaves
+
+- **WHEN** an editor shows its completion list and a field beside it is pressed
+- **THEN** the list is closed, and the controller's node answers `HasFocus` false
+
+### Requirement: The find field and the go-to field take the keyboard from the code
+
+The find field and the go-to field SHALL take the keyboard when their chord is pressed in the code, and closing them SHALL
+give it back to the code. The find chord SHALL give the keyboard to a find bar that is open already.
+
+#### Scenario: Find
+
+- **WHEN** ⌘F is pressed in an editor and `two` typed, on the web and on Photon
+- **THEN** the find field holds `two`, and Escape gives the keyboard back to the code
+
+#### Scenario: Find again from the code
+
+- **WHEN** the find bar is open, the code is pressed, and ⌘F is pressed
+- **THEN** the find field has the keyboard
+
+### Requirement: A surface the walk reached takes what is typed on Photon
+
+On Photon, Tab SHALL land on a code surface or a sheet with its focus ring and the next Tab SHALL go on. Any key the
+surface's model claims, but Tab and Escape, and any text SHALL enter it and be taken by it: a space, a character its
+layout writes with Option or AltGr, and what the platform's input method composes included. The text of a chord is none.
+Enter SHALL enter it and write nothing.
+
+#### Scenario: Tab through an editor
+
+- **WHEN** an editor stands between two buttons and Tab is pressed twice from the first
+- **THEN** the second button has the focus and the document is as it was
+
+#### Scenario: Typing where Tab landed
+
+- **WHEN** Tab lands on an editor and `x` is typed
+- **THEN** `x` is in the document, and the next Tab is the editor's
+
+#### Scenario: A space, an at sign and an accent where Tab landed
+
+- **WHEN** Tab lands on an editor and the first thing typed is a space, `@` written with Option on a Mac or with AltGr on
+  Windows, or `á` composed from a dead key
+- **THEN** it is in the document, and what is typed next goes after it
+
+### Requirement: A long file opens on the lines a view can show
+
+A `CodeEditor` that scrolls its code SHALL build, on every frame, a number of lines that does not grow with the file. Before
+its view is measured, on its first frame and in the page a server writes, it SHALL take the view for as tall as it can turn
+out to be: its fixed `Height` or its `MaxHeight`, and never over 4,320 dp. The first frame SHALL leave no line of the view
+blank in a window up to that height. An editor as tall as its code SHALL build all of it.
+
+#### Scenario: Twenty thousand lines
+
+- **WHEN** an editor that fills an 800 by 600 window opens a file of 20,000 lines
+- **THEN** its first frame builds as many lines as that of a file of 1,000, and the lines at the top of the file are drawn
+
+#### Scenario: A tall window
+
+- **WHEN** the window is 4,000 dp tall
+- **THEN** the first frame has a line everywhere the measured one has
+
+#### Scenario: A view mounted again
+
+- **WHEN** an editor that was asked to show line 5,000 grows with its code and then scrolls it again
+- **THEN** the first frame of its new view, which stands at that line, holds the lines there
+
+#### Scenario: A file kept under a tab
+
+- **WHEN** a person scrolls an editor the app keeps, the app shows another tab in its place, and then the editor again
+- **THEN** its new view stands at the top, or where the editor was last asked to go, and its first frame holds the lines there
+
+#### Scenario: A pane closed to no height
+
+- **WHEN** the pane an editor fills is closed to a height of zero after its person scrolled away from the line it was asked to
+  show
+- **THEN** no frame is asked for while the pane stays closed, and the editor stands where the person left it when it opens
+
+#### Scenario: The page a server writes
+
+- **WHEN** a server renders a page with that editor
+- **THEN** its HTML holds the first lines of the file and not the 20,000
+
+### Requirement: A line that stays in view keeps what is drawn for it
+
+On the web, a scroll of a `CodeEditor` that scrolls its code SHALL make the elements of the lines that come into the lines it builds,
+and SHALL leave the elements of every line that stays in them as they are, in the code and in the gutter, whether or not a mark, a
+caret or a selection is among them.
+
+#### Scenario: A notch of the wheel
+
+- **WHEN** an editor of 2,000 lines, scrolled to line 500, is scrolled by three lines more
+- **THEN** the lines still in view and their numbers are the elements they were, and the lines that came into view are the only
+  ones written
+
+#### Scenario: The caret's line leaves the view
+
+- **WHEN** a person scrolls until the line of the caret is not among the lines built, and then back
+- **THEN** the lines in view through both are the elements they were

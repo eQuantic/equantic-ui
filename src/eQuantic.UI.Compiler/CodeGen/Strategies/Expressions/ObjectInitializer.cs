@@ -130,12 +130,17 @@ internal static class ObjectInitializer
                         break;
 
                     // `Name = { … }`: the initializer applied to what the member holds, read again for
-                    // each element, as C# reads it.
+                    // each element, as C# reads it. A value it holds is written into, so it is given its own first.
                     case AssignmentExpressionSyntax { Left: IdentifierNameSyntax name, Right: InitializerExpressionSyntax nested }:
-                        Collect(JsExpr.Member(target, Member(name, context)), context.SemanticHelper.GetType(name), nested);
+                        Ask(name, targetType);
+                        var held = JsExpr.Member(target, Member(name, context));
+                        var heldType = context.SemanticHelper.GetType(name);
+                        if (ValueCopies.IsMutableValue(heldType) && nested.Expressions.Count > 0) _elements.Add(ValueCopies.Owned(heldType!, held));
+                        Collect(held, heldType, nested);
                         break;
 
                     case AssignmentExpressionSyntax { Left: IdentifierNameSyntax name } assignment:
+                        Ask(name, targetType);
                         _elements.Add(JsExpr.Binary(JsExpr.Member(target, Member(name, context)), "=", Part(assignment.Right)));
                         break;
 
@@ -153,6 +158,10 @@ internal static class ObjectInitializer
                 }
             }
         }
+
+        /// <summary>Refuses a member no twin holds, one the target takes from an interface that stays on the server (#3190).</summary>
+        private void Ask(IdentifierNameSyntax name, ITypeSymbol? targetType) =>
+            context.SemanticHelper.GetSymbol(name)?.ReportIfFulfilledOnTheServer(name, context, targetType);
 
         /// <summary>
         /// One element added to the collection a member holds, as every call to the <c>Add</c> the bound
@@ -178,9 +187,11 @@ internal static class ObjectInitializer
                     ? targetType is null ? null : add.ReduceExtensionMethod(targetType)
                     : add;
                 if (extension is null) return null;
-                return InvocationStrategy.Extension(extension, extension.Name, receiver, [.. arguments.Select(Part)], element, context);
+                return InvocationStrategy.Extension(extension, extension.Name, VariableReference.Given(VariableReference.ReceiverOf(extension), receiver),
+                    VariableReference.Given(extension, arguments.Select(Part)), element, context);
             }
 
+            add?.ReportIfHostOnly(element, context, targetType);
             var declaring = add?.ContainingType;
             if (add is null ? targetType.IsDictionary() : declaring.IsDictionary())
                 return arguments.Count == 2 ? Types.DictionaryStrategy.Add(receiver, Part(arguments[0]), Part(arguments[1])) : null;
@@ -193,18 +204,19 @@ internal static class ObjectInitializer
                 return Primitives.ListMethodStrategy.Add(add, receiver, [.. arguments.Select(Part)], context);
 
             if (declaring is not null && TwinCarries(declaring))
-                return JsExpr.Call(JsExpr.Member(receiver, TwinMethodName.Of(add!)), [.. arguments.Select(Part)]);
+                return JsExpr.Call(JsExpr.Member(receiver, TwinMethodName.Of(add!)), VariableReference.Given(add, arguments.Select(Part)));
             return null;
         }
 
         /// <summary>An entry written by its key: a Place over the object, a dictionary's through
         /// <c>$eq.mapSet</c>, as every write to an entry goes, and an indexer the type declares through
         /// the twin's <c>setItem</c>, its receiver, its keys and its value in the order C# evaluates
-        /// them; or an array's slot, or a list's, which is an array on this side.</summary>
+        /// them, and an element of an array or a list through the runtime, which refuses a position it has not
+        /// (#2886); or, where no model can be asked, the slot of what the type says is either.</summary>
         private JsExpr? Entry(JsExpr receiver, ITypeSymbol? targetType, ImplicitElementAccessSyntax key, ExpressionSyntax value)
         {
             if (value is InitializerExpressionSyntax) return null;
-            if (Place.Of(key, receiver, context) is { } place)
+            if (Place.Written(key, receiver, context) is { } place)
                 return place.Write(Part(value));
             var slot = key.ArgumentList.Arguments.Count == 1 && (targetType is IArrayTypeSymbol || IsList(targetType));
             return slot ? JsExpr.Binary(JsExpr.Index(receiver, Part(key.ArgumentList.Arguments[0].Expression)), "=", Part(value)) : null;

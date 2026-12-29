@@ -94,7 +94,7 @@ public class WikiClaimsCompile
     [Fact]
     public void AFluidSize_Compiles()
     {
-        var display = TypeStyle.OfSize(40, FontWeight.Bold).WithFluidSize(34, 4.2f, 54);
+        var display = TypeStyle.OfSize(40, FontWeight.Bold, 0f, TypeScaling.Platform).WithFluidSize(34, 4.2f, 54);
         _ = Text("Escolha o seu distrito.", styleOverride: display, headingLevel: 1);
     }
 
@@ -294,6 +294,80 @@ public class WikiClaimsCompile
         Assert.Throws<ArgumentOutOfRangeException>(() => new SliverGrid(-1, new SliverGridDelegateWithFixedCrossAxisCount(3), _ => Text("x")));
     }
 
+    private sealed record Note(string Title, string Body);
+
+    /// <summary>Lists and data, "A sliver of your own that holds several" (#2067): one of two shown, each at a place of its
+    /// own.</summary>
+    private sealed class Either(bool first, Sliver one, Sliver other) : Sliver
+    {
+        private Sliver Shown => first ? one : other;
+        private int Index => first ? 0 : 1;
+
+        public override SliverGeometry Layout(SliverConstraints constraints, SliverContext context) =>
+            Shown.Layout(constraints, context.At(Index, Shown));
+
+        public override VisualNode Build(SliverConstraints constraints, SliverContext context) =>
+            Shown.Build(constraints, context.At(Index, Shown));
+    }
+
+    /// <summary>Layout, "Knowing how big something was laid out" and "Holding what is read while something above it grows"
+    /// (#2067): the page's two components, as it writes them.</summary>
+    private sealed class MeasuredClaims(Note article, IReadOnlyList<string> older, IReadOnlyList<string> recent) : StatefulComponent
+    {
+        private bool _long;
+        private float _above;
+
+        public override VisualNode Build(ComponentContext context) => Column(children: [Article(), Chat()]);
+
+        private VisualNode Article() =>
+            Column(gap: Space.S2, children:
+            [
+                Text(_long ? "A long read" : "A short read", TypeRole.Label),
+                Measured(Text(article.Body), size => SetState(() => _long = size.Height > 1200)),
+            ]);
+
+        private VisualNode Chat() =>
+            ScrollView(
+                Column(children:
+                [
+                    Measured(Column(children: [.. older.Select(Bubble)]), size => SetState(() => _above = size.Height)),
+                    Column(children: [.. recent.Select(Bubble)]),
+                ]),
+                height: SizeValue.Fill,
+                offsetCorrection: _above);
+
+        private static VisualNode Bubble(string message) => Text(message);
+    }
+
+    /// <summary>Lists and data, "SliverToBoxAdapter", and Layout, "Measured" (#2067): the page's examples, and a box never
+    /// measured, which counts nothing.</summary>
+    [Fact]
+    public void TheBoxSliverAndMeasured_Compile()
+    {
+        IReadOnlyList<string> waypoints = ["Shelter"];
+        IReadOnlyList<string> sightings = ["Heron"];
+        var note = new Note("Note from the ridge", "Fog until nine");
+        VisualNode WaypointRow(string name) => Text(name);
+        VisualNode SightingRow(string name) => Text(name);
+
+        _ = CustomScrollView(
+            slivers:
+            [
+                new SliverList(count: waypoints.Count, itemBuilder: i => WaypointRow(waypoints[i]), itemExtent: 56),
+                new SliverToBoxAdapter(Column(gap: Space.S3, children: [Text(note.Title, TypeRole.Title), Text(note.Body)])),
+                new SliverList(count: sightings.Count, itemBuilder: i => SightingRow(sightings[i]), itemExtent: 40),
+            ],
+            width: SizeValue.Fill,
+            height: SizeValue.Fill);
+
+        var context = new SliverContext(PhotonTheme.Instance);
+        var constraints = new SliverConstraints(0, 0, 600, 850, 600, 250, CrossAxisExtent: 400);
+        var either = new Either(first: true, new SliverToBoxAdapter(Text("One")), new SliverToBoxAdapter(Text("Other")));
+        Assert.Equal(0f, either.Layout(constraints, context).ScrollExtent);
+        _ = either.Build(constraints, context);
+        _ = new MeasuredClaims(note, older: [], recent: ["Hello"]);
+    }
+
     /// <summary>Upgrading, "ScrollView.OnViewportChanged reports the viewport's Size" and "SliverConstraints takes
     /// CrossAxisExtent" (#2066): the handler reads an extent of the size, and the constraints take the extent last.</summary>
     [Fact]
@@ -332,7 +406,7 @@ public class WikiClaimsCompile
         };
 
         Assert.Throws<ArgumentException>(() => new BoxStyle { Collapsed = new StyleDiff { BorderWidth = 1 } });
-        Assert.Throws<ArgumentException>(() => new BoxStyle { Collapsed = new StyleDiff { Gradient = default(LinearGradient) } });
+        Assert.Throws<ArgumentException>(() => new BoxStyle { Collapsed = new StyleDiff { Background = Brush.Linear(GradientDirection.ToRight, default(ColorToken), default(ColorToken)) } });
         Assert.Throws<ArgumentOutOfRangeException>(() => new Pinned(cover) { CollapseExtent = -1 });
     }
 
@@ -343,6 +417,18 @@ public class WikiClaimsCompile
     {
         _ = Pinned(AppBar(Text("Inbox")));                                  // was new AppBar("Inbox") { Scrolled = scrolled }
         _ = new SliverAppBar(title: Text("Inbox"), pinned: true);
+    }
+
+    /// <summary>Components, "One title names the screen" (#2675): the level a list-detail starts at, and the one a bar
+    /// beside the bar that names the screen takes.</summary>
+    [Fact]
+    public void TheLevelOfABarsTitle_Compiles()
+    {
+        string? subject = null;
+        _ = ListDetail(() => Text("The list"), () => Text("The message"), listTitle: () => "Inbox", title: () => subject, headingLevel: 2);
+        _ = AppBar("Message", headingLevel: 2);
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => AppBar("Message", headingLevel: 7));
     }
 
     // Components, "Talking to the framed page" (#2078): an editor that frames the site it edits hears
@@ -487,7 +573,7 @@ public class WikiClaimsCompile
         };
 
         // The claims added for preview.15–18.
-        _ = new TextRun("Build()", Mono: true) { StyleOverride = TypeStyle.OfSize(13.5f, FontWeight.Regular) };
+        _ = new TextRun("Build()", Mono: true) { StyleOverride = TypeStyle.OfSize(13.5f, FontWeight.Regular, 0f, TypeScaling.Platform) };
         _ = Simulated(SimulatedState.Hovered | SimulatedState.Pressed, Text("x", TypeRole.BodyM));
         _ = InFlow(Text("x", TypeRole.BodyM));
         _ = InView(Text("Heading", TypeRole.Heading), visible => { _ = visible; });
@@ -839,17 +925,11 @@ public class WikiClaimsCompile
         /// <summary>The vocabulary under it, for a composite of an app's own.</summary>
         public static VisualNode OwnComposite() =>
             new Navigable(_ => { }, [
-                new Pressable(Text("src", TypeRole.BodyM), () => { })
-                {
-                    Role = PressableRole.TreeItem,
-                    Expanded = false,
-                    TreePlace = new TreePlace(Level: 1, PositionInSet: 1, SizeOfSet: 1),
-                },
-            ])
-            {
-                Role = NavigableRole.Tree,
-                OnTextSearch = _ => { },
-            };
+                new Pressable(Text("src", TypeRole.BodyM), () => { },
+                    role: PressableRole.TreeItem,
+                    expanded: false,
+                    treePlace: new TreePlace(Level: 1, PositionInSet: 1, SizeOfSet: 1)),
+            ], role: NavigableRole.Tree, onTextSearch: _ => { });
     }
 
     /// <summary>
@@ -1145,7 +1225,7 @@ public class WikiClaimsCompile
     private static VisualNode OwnStylesAndOptionBuilder(bool accepted, Action onChanged, IReadOnlyList<string> plans,
         IReadOnlyList<string> prices, int selected, Action<int> onPicked, bool on, float value, Action<float> onSlid) =>
         Column(children: [
-            Button("Delete", Variant.Outline, style: new ButtonTheme { OutlineWidth = 2, MinWidth = 120 }),
+            Button("Delete", Variant.Outline, style: new ButtonTheme { Container = new() { Outline = new() { BorderWidth = 2 } }, MinWidth = 120 }),
             Checkbox(accepted, onChanged, "I agree",
                 style: new SelectionControlsTheme { Box = new DensityPair { Comfortable = 24 } }),
             RadioGroup(plans, selected, onPicked,

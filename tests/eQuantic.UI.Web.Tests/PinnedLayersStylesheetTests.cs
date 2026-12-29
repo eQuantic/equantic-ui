@@ -17,20 +17,4 @@ public class PinnedLayersStylesheetTests
     [Fact]
     public void AHeaderUnderOthers_IsThatMuchLower_AndNeverAsLowAsWhatElevationLifts() =>
         Css.Should().Contain("[data-eq-pinned][data-eq-under] { z-index: max(10, calc(100 - var(--eq-under))); }");
-
-    /// <summary>The class a closed layer hides itself by is the lowering's own, read off a menu that stays mounted: spelled
-    /// another way, a closed menu would hold its header over the bar for good.</summary>
-    [Fact]
-    public void AHeaderWithAnOpenLayer_IsOverTheOthers_AndAClosedOneIsNotOpen()
-    {
-        var sink = new StyleSink();
-        WebRealizer.Lower(new Anchored(new Text("Sort", TypeRole.Label), new Text("By name", TypeRole.Label),
-            motion: new TransitionSpec(StyleChannels.Opacity, 200)), PhotonTheme.Instance, styles: sink);
-        var hidden = StyleAtomizer.AtomicClass("visibility:hidden");
-        sink.Css.Should().Contain($".{hidden}{{visibility:hidden}}");
-
-        Css.Should().Contain($"[data-eq-pinned][data-eq-under]:has(.eq-overlay:not(.{hidden}), .eq-anchor-panel:not(.{hidden}), "
-            + ".eq-hoverreveal:not(.eq-reveal-suppressed):hover, "
-            + ".eq-hoverreveal:not(.eq-reveal-suppressed) :focus-visible) { z-index: 109; }");
-    }
 }

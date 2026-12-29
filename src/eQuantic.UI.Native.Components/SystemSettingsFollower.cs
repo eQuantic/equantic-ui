@@ -3,11 +3,14 @@ using eQuantic.UI.Primitives;
 namespace eQuantic.UI.Native.Components;
 
 /// <summary>
-/// What a shell hands each fresh read of its system's settings (#499). It keeps the read before, and
-/// lays over the host's <see cref="PhotonHost.Settings"/> only the members whose value IN THE SYSTEM
-/// changed since then, so what the app chose survives a change it did not make: a mode the app
-/// switched to through <see cref="IThemeController"/> stays when the person changes their text size,
-/// and a mode the app fixed (<c>PhotonOptions.Mode</c>) is never replaced by the system's.
+/// What a shell hands each fresh read of its system's settings (#499), and where the app's choice of a mode is
+/// kept (#2613). It lays over the host's <see cref="PhotonHost.Settings"/> only the members whose value IN THE
+/// SYSTEM changed since the read before.
+/// <para>
+/// The mode has one rule: the app's choice while it has one, and the system's otherwise. The choice starts as the
+/// mode the app fixed (<c>PhotonOptions.Mode</c>), <see cref="Choose"/> replaces it or ends it, and nothing the
+/// system does touches it. It is .NET MAUI's rule too, answered in one place there as here.
+/// </para>
 /// <para>
 /// Assigning the read whole would undo the app's mode on the next notification of any setting.
 /// The rule is platform-neutral, so it is proved on every machine, and a shell's own code is two
@@ -21,26 +24,35 @@ namespace eQuantic.UI.Native.Components;
 public sealed class SystemSettingsFollower
 {
     private readonly PhotonHost _host;
-    private readonly bool _followsMode;
     private SystemSettings _system;
+    private ThemeMode? _chosen;
 
     /// <param name="host">The host whose settings follow the system.</param>
     /// <param name="system">The read of the system the host was built from, before the app's mode was
     /// laid over it.</param>
-    /// <param name="followsMode">Whether the host's mode follows the system's: false when the app fixed
-    /// one.</param>
-    public SystemSettingsFollower(PhotonHost host, SystemSettings system, bool followsMode)
+    /// <param name="chosen">The mode the app starts with, or null when it follows the system's.</param>
+    public SystemSettingsFollower(PhotonHost host, SystemSettings system, ThemeMode? chosen)
     {
         ArgumentNullException.ThrowIfNull(host);
         ArgumentNullException.ThrowIfNull(system);
         _host = host;
         _system = system;
-        _followsMode = followsMode;
+        _chosen = chosen;
+    }
+
+    /// <summary>
+    /// What the app chose through <see cref="IThemeController"/>: the host draws in <paramref name="mode"/> from the
+    /// next frame until the app chooses again, or in the system's mode when it is null.
+    /// </summary>
+    public void Choose(ThemeMode? mode)
+    {
+        _chosen = mode;
+        _host.Settings = _host.Settings with { Mode = mode ?? _system.Mode };
     }
 
     /// <summary>
     /// A fresh read of the system: each member that changed since the read before reaches the host, the
-    /// mode only when the host follows it, and every other member of the host's settings is kept.
+    /// mode only while the app chose none, and every other member of the host's settings is kept.
     /// </summary>
     public void Follow(SystemSettings read)
     {
@@ -49,7 +61,7 @@ public sealed class SystemSettingsFollower
         _system = read;
         _host.Settings = held with
         {
-            Mode = _followsMode && read.Mode != before.Mode ? read.Mode : held.Mode,
+            Mode = _chosen ?? read.Mode,
             Contrast = read.Contrast != before.Contrast ? read.Contrast : held.Contrast,
             ReducedMotion = read.ReducedMotion != before.ReducedMotion ? read.ReducedMotion : held.ReducedMotion,
             TypeScale = read.TypeScale != before.TypeScale ? read.TypeScale : held.TypeScale,

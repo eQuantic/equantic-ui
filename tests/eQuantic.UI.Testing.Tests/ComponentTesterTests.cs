@@ -67,6 +67,27 @@ public class ComponentTesterTests
         moving.Html.Should().Contain("reduced motion: False");
     }
 
+    /// <summary>Writes the mode its context answers for the app (#2613).</summary>
+    private sealed class Mode : StatelessComponent
+    {
+        public override VisualNode Build(ComponentContext context) => Text($"mode: {context.AppMode}");
+    }
+
+    [Fact]
+    public void TheModeATestNames_IsTheOneAComponentReads()
+    {
+        using (var dark = new ComponentTester(mode: ThemeMode.Dark))
+        {
+            dark.Pump(new Mode());
+            dark.Mode.Should().Be(ThemeMode.Dark);
+            dark.Html.Should().Contain("mode: Dark");
+        }
+
+        using var light = new ComponentTester();
+        light.Pump(new Mode());
+        light.Html.Should().Contain("mode: Light");
+    }
+
     /// <summary>Says which theme it was built with, so the test can see the one it named reached the
     /// build rather than the default.</summary>
     private sealed class ThemeName : StatelessComponent
@@ -204,7 +225,7 @@ public class ComponentTesterTests
     public void ADisabledControl_CannotBeTapped()
     {
         using var tester = new ComponentTester();
-        tester.Pump(new Components.Button("Save", onPressed: () => { }) { Disabled = true });
+        tester.Pump(new Components.Button("Save", onPressed: () => { }, disabled: true));
 
         var tap = () => tester.Tap("Save");
 
@@ -314,6 +335,36 @@ public class ComponentTesterTests
         });
     }
 
+    /// <summary>A button that toggles, a filter chip, and one that toggles nothing.</summary>
+    private sealed class Filters : StatefulComponent
+    {
+        private bool _income = true;
+
+        public override VisualNode Build(ComponentContext context) => Row(children:
+        [
+            Pressable(Text("Income"), () => SetState(() => _income = !_income), selected: _income),
+            Button("Apply", onPressed: () => { }),
+        ]);
+    }
+
+    [Fact]
+    public void AButtonThatToggles_SaysWhetherItIsSelected_AndOneThatTogglesNothingSaysNeither()
+    {
+        using var tester = new ComponentTester();
+        tester.Pump(new Filters());
+
+        tester.Find(SemanticRole.Button, "Income").Selected.Should().BeTrue();
+        tester.Find("Income").ToString().Should().Contain("selected").And.NotContain("not selected");
+
+        tester.Tap("Income");
+        tester.Pump();
+
+        tester.Find(SemanticRole.Button, "Income").Selected.Should().BeFalse();
+        tester.Find("Income").ToString().Should().Contain("not selected");
+        tester.Find("Apply").Selected.Should().BeNull("a button that toggles nothing has no state to say");
+        tester.Find("Apply").ToString().Should().NotContain("selected");
+    }
+
     [Theory]
     [InlineData(1280f, "Desk", "Phone")]
     [InlineData(400f, "Phone", "Desk")]
@@ -367,6 +418,28 @@ public class ComponentTesterTests
         await tester.PumpPageAsync(new Page(() => new Stats()));
 
         tester.Find("Title stats").Role.Should().Be(SemanticRole.StaticText);
+    }
+
+    private sealed class CountingPage : StatefulComponent
+    {
+        private int _count;
+
+        public override VisualNode Build(ComponentContext context) =>
+            Column(children: [Button($"Tapped {_count}", onPressed: () => SetState(() => _count++)), new Stats()]);
+    }
+
+    [Fact]
+    public async Task AStatelessComponentThatLoads_KeepsWhatItLoaded_WhenItsPageBuildsAgain()
+    {
+        // The page hands the position a fresh instance after the tap, as it does in the browser, which puts back
+        // what the server loaded (#2726). LoadedDataTests holds whose the data is when the page changes.
+        using var tester = new ComponentTester(services: Services());
+        await tester.PumpPageAsync(new CountingPage());
+
+        tester.Tap("Tapped 0");
+        tester.Pump();
+
+        tester.Semantics.Select(stop => stop.Name).Should().Equal("Tapped 1", "Title stats");
     }
 
     private sealed class Item(string id) : StatelessComponent, IServerPrefetch
@@ -427,16 +500,24 @@ public class ComponentTesterTests
             Column(children: [Text("Name " + _name), new Greeting(_name, lifecycle)]);
     }
 
-    [Fact]
-    public async Task AStatefulSectionHandedWhatItsPageLoads_IsDrawnWithIt()
+    /// <summary>A page that loads nothing and draws nothing of its own around what it composes.</summary>
+    private sealed class PageAround(Func<VisualNode> body) : StatelessComponent
     {
-        // The page is built before its prefetch runs, and the section with it, holding the page's empty
-        // name. A position keeps a stateful instance, so the section kept that one, and the page drew
-        // "Name Title ana" beside "Hello " (#1776): the server's markup and the state the browser hydrates.
+        public override VisualNode Build(ComponentContext context) => Column(children: [body()]);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AStatefulSectionHandedWhatWasLoaded_IsDrawnWithIt(bool composed)
+    {
+        // A position keeps a stateful instance, so a section made before what holds it had loaded kept the empty
+        // name, and the page drew "Name Title ana" beside "Hello " (#1776): the server's markup and the state the
+        // browser hydrates. What loads is built once it has loaded (#3117), and its section made once.
         var lifecycle = new List<string>();
         using var tester = new ComponentTester(services: Services());
 
-        await tester.PumpPageAsync(new GreetingPage(lifecycle));
+        await tester.PumpPageAsync(composed ? new PageAround(() => new GreetingPage(lifecycle)) : new GreetingPage(lifecycle));
 
         tester.Semantics.Select(stop => stop.Name).Should().Equal("Name Title ana", "Hello Title ana");
         tester.Html.Should().Contain("Hello Title ana");
@@ -493,7 +574,7 @@ public class ComponentTesterTests
         }
     }
 
-    /// <summary>A page that loads AND builds a stateless component that loads too.</summary>
+    /// <summary>A component that loads AND builds a stateless component that loads too.</summary>
     private sealed class LoadingPage : StatelessComponent, IServerPrefetch
     {
         private string _heading = "";
@@ -508,14 +589,13 @@ public class ComponentTesterTests
     [Fact]
     public async Task AComponentBelowAnotherThatLoads_IsAskedOnce()
     {
-        // Both ask in the first round. The page's position builds again once it has loaded, and that
-        // build hands the stateless component's position a fresh instance: asked in the same round,
-        // the old one's load is thrown away and the fresh one asked again. The server asks each once.
+        // The inner one is made by the outer one's build, which runs once the outer one has loaded: it is reached
+        // then, and asked then. Built before that, it would be made twice, and what the first loaded thrown away.
         var catalog = new CountingCatalog();
         using var tester = new ComponentTester(
             services: new ServiceCollection().AddSingleton<ICatalog>(catalog).BuildServiceProvider());
 
-        await tester.PumpPageAsync(new LoadingPage());
+        await tester.PumpPageAsync(new PageAround(() => new LoadingPage()));
 
         tester.Semantics.Select(stop => stop.Name).Should().Equal("a", "Title stats");
         catalog.Asked.Should().Equal("ids", "stats");
@@ -548,17 +628,50 @@ public class ComponentTesterTests
     [Fact]
     public async Task AStatefulComponentThatLoads_KeepsWhatItLoaded_ThroughItsLoadingParentsBuild()
     {
-        // While the rounds run, a stateful component that loads nothing takes what its parent hands it
-        // (#1776), and one that loads keeps its instance: what it loaded is the page's data. Handed the
-        // fresh one, it would be asked again, and a page would load twice what it draws once.
+        // The parent is built once, from its data, so the component below it is made once and asked once: a page
+        // loads once what it draws once.
         var catalog = new CountingCatalog();
         using var tester = new ComponentTester(
             services: new ServiceCollection().AddSingleton<ICatalog>(catalog).BuildServiceProvider());
 
-        await tester.PumpPageAsync(new PageOverStatefulStats());
+        await tester.PumpPageAsync(new PageAround(() => new PageOverStatefulStats()));
 
         tester.Semantics.Select(stop => stop.Name).Should().Equal("a", "Title stats");
         catalog.Asked.Should().Equal("ids", "stats");
+    }
+
+    /// <summary>A component that keeps the node it builds from what it loads, and counts its builds.</summary>
+    private sealed class KeptPage : StatefulComponent, IServerPrefetch
+    {
+        private string _title = "";
+        private VisualNode? _kept;
+
+        public int Builds { get; private set; }
+
+        [ServerOnly]
+        public async Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken) =>
+            _title = await services.GetRequiredService<ICatalog>().TitleAsync("kept");
+
+        public override VisualNode Build(ComponentContext context)
+        {
+            Builds++;
+            return _kept ??= Text("Shows " + _title);
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task WhatLoads_IsBuiltOnce_FromItsData(bool composed)
+    {
+        // Asked before it is built, a page or a component one composes has the data in what it keeps of its first build (#3117).
+        var page = new KeptPage();
+        using var tester = new ComponentTester(services: Services());
+
+        await tester.PumpPageAsync(composed ? new PageAround(() => page) : page);
+
+        tester.Semantics.Select(stop => stop.Name).Should().Equal("Shows Title kept");
+        page.Builds.Should().Be(1);
     }
 
     private sealed class Chain(int depth) : StatelessComponent, IServerPrefetch
@@ -584,7 +697,7 @@ public class ComponentTesterTests
         var pump = () => tester.PumpPageAsync(new Chain(0));
 
         (await pump.Should().ThrowAsync<InvalidOperationException>())
-            .Which.Message.Should().Contain("still asks for data after 5 rounds").And.Contain(nameof(Chain));
+            .Which.Message.Should().Contain("still asks for data after 10 rounds").And.Contain(nameof(Chain));
     }
 
     // ---- what a screen reader reads, as the browser builds its tree (#339) ------------------------

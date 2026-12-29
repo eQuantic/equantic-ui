@@ -10,20 +10,26 @@ namespace eQuantic.UI.Native.Engine.Tests;
 
 /// <summary>
 /// The program <see cref="MacSettingsWindowTests"/> starts (#1382): a REAL Photon window on the Mac, on this process's
-/// main thread, over a component that records each build's <c>context.ReducedMotion</c>. Once the window has drawn, it
-/// makes one change the way the system would announce it, and writes what the window held before and after, a line
-/// each, for the test to read back:
+/// main thread, over a component that records each build's <c>context.ReducedMotion</c> beside one that records each
+/// build's <c>context.AppMode</c>, as a switch does. Once the window has drawn, it makes one change the way the system
+/// would announce it, and writes what the window held before and after, a line each, for the test to read back:
 /// <list type="bullet">
 /// <item><see cref="Follows"/> and <see cref="Fixed"/> assign the application's appearance the other of aqua and dark
 /// aqua than the one it opened in, which AppKit tells the window's content view about, as it does when the person
 /// switches the system's. <see cref="Fixed"/> fixes the mode the window opened in, so the change is one the frame must
-/// refuse whatever mode the Mac is in. The window reads the system for real.</item>
+/// refuse whatever mode the Mac is in. <see cref="Chosen"/> applies that mode through the app's switch instead,
+/// before the window exists, <see cref="HandedBack"/> fixes it and then applies null, and <see cref="Twice"/> turns the
+/// appearance to the other and back, writing what the window held in between. The window reads the mode for
+/// real.</item>
 /// <item><see cref="Workspace"/> and <see cref="DefaultCentre"/> replace the window's read to answer less motion, since
 /// no process can switch Reduce Motion, and post <c>NSWorkspaceAccessibilityDisplayOptionsDidChangeNotification</c>
 /// with the shared workspace as its object, on the workspace's notification center, where the system posts it, or on
 /// the default one. They post on the main thread, as the system does: AppKit's own observer lays the menu bar out
 /// again on the thread that posts, and ends the process on another one.</item>
 /// </list>
+/// The Mac the test runs on is a system of its own, and announces its display options when it pleases: a runner's did
+/// inside the two seconds this waits. So the contrast and the motion the window reads are this program's in every
+/// scenario, and each line counts what the workspace's centre delivered, heard by an observer beside the window's.
 /// <see cref="AnotherThread"/> opens no window: the observer alone, on a notification center of its own, where the
 /// same notification can be posted from a thread that is not the main one.
 /// </summary>
@@ -39,6 +45,15 @@ public static class MacSettingsWindowHost
     /// <summary>The app fixed the mode the Mac is in, and the app's appearance turns to the other.</summary>
     public const string Fixed = "fixed";
 
+    /// <summary>The app applied the mode the Mac is in through its switch, and the app's appearance turns to the other.</summary>
+    public const string Chosen = "chosen";
+
+    /// <summary>The app fixed the mode the Mac is in and then applied null, and the app's appearance turns to the other.</summary>
+    public const string HandedBack = "handed-back";
+
+    /// <summary>The window follows the system's mode, and the app's appearance turns to the other and back.</summary>
+    public const string Twice = "twice";
+
     /// <summary>The read answers less motion, and the notification is posted on the workspace's centre.</summary>
     public const string Workspace = "workspace";
 
@@ -48,13 +63,13 @@ public static class MacSettingsWindowHost
     /// <summary>The observer with no window, on a centre of its own, and the notification posted from another thread.</summary>
     public const string AnotherThread = "another-thread";
 
-    /// <summary>A screen that reads the person's request for less motion, and records each build's answer.</summary>
-    private sealed class MotionReader : StatelessComponent
+    /// <summary>What a component read on each of its builds.</summary>
+    private sealed class Reads<T>
     {
         private readonly Lock _gate = new();
-        private readonly List<bool> _builds = [];
+        private readonly List<T> _builds = [];
 
-        public bool[] Builds
+        public T[] Builds
         {
             get
             {
@@ -62,11 +77,37 @@ public static class MacSettingsWindowHost
             }
         }
 
+        public void Add(T read)
+        {
+            lock (_gate) _builds.Add(read);
+        }
+    }
+
+    /// <summary>A part that reads the person's request for less motion.</summary>
+    private sealed class MotionReader(Reads<bool> reads) : StatelessComponent
+    {
         public override VisualNode Build(ComponentContext context)
         {
-            lock (_gate) _builds.Add(context.ReducedMotion);
-            return new Box(new BoxStyle { Width = 320, Height = 240 });
+            reads.Add(context.ReducedMotion);
+            return new Box(new BoxStyle { Width = 320, Height = 120 });
         }
+    }
+
+    /// <summary>A part that shows the mode the app draws in, as a light and dark switch does.</summary>
+    private sealed class ModeReader(Reads<ThemeMode> reads) : StatelessComponent
+    {
+        public override VisualNode Build(ComponentContext context)
+        {
+            reads.Add(context.AppMode);
+            return new Box(new BoxStyle { Width = 320, Height = 120 });
+        }
+    }
+
+    /// <summary>The window's tree: the two readers, and nothing of the frame read by the screen itself.</summary>
+    private sealed class Screen(Reads<bool> motion, Reads<ThemeMode> modes) : StatelessComponent
+    {
+        public override VisualNode Build(ComponentContext context) =>
+            new Column { new MotionReader(motion), new ModeReader(modes) };
     }
 
     private static IntPtr Application() => Send(objc_getClass("NSApplication"), Sel("sharedApplication"));
@@ -74,7 +115,9 @@ public static class MacSettingsWindowHost
     private static IntPtr Appearance(string name) =>
         Send(objc_getClass("NSAppearance"), Sel("appearanceNamed:"), AppKitNotifications.Symbol(name));
 
-    private static IntPtr SharedWorkspace() => Send(objc_getClass("NSWorkspace"), Sel("sharedWorkspace"));
+    /// <summary>The shared workspace, through the class lookup that loads AppKit: asked for before anything opened a window,
+    /// a plain lookup answers nil, and an observer on a nil centre hears nothing without a word.</summary>
+    private static IntPtr SharedWorkspace() => Send(AppKit.Class("NSWorkspace"), Sel("sharedWorkspace"));
 
     private static bool OnTheMainThread() => SendBool(objc_getClass("NSThread"), Sel("isMainThread"));
 
@@ -116,9 +159,11 @@ public static class MacSettingsWindowHost
 
         // The mode the window opens in, which is the Mac's: the change turns the app's own appearance to the other.
         var start = MacSystemSettings.Read().Mode;
-        var other = start == ThemeMode.Dark ? "NSAppearanceNameAqua" : "NSAppearanceNameDarkAqua";
+        const string aqua = "NSAppearanceNameAqua", darkAqua = "NSAppearanceNameDarkAqua";
+        var (opened, other) = start == ThemeMode.Dark ? (darkAqua, aqua) : (aqua, darkAqua);
 
-        var reader = new MotionReader();
+        var motion = new Reads<bool>();
+        var modes = new Reads<ThemeMode>();
         var themeSwitch = new PhotonThemeController();
         var window = new PhotonWindow(title, 320, 240);
         var lessMotion = false;
@@ -126,18 +171,21 @@ public static class MacSettingsWindowHost
         window.ReadSettings = () =>
         {
             Interlocked.Increment(ref reads);
-            var system = MacSystemSettings.Read();
-            return scenario is Workspace or DefaultCentre ? system with { ReducedMotion = Volatile.Read(ref lessMotion) } : system;
+            return MacSystemSettings.Read() with { Contrast = ContrastLevel.Standard, ReducedMotion = Volatile.Read(ref lessMotion) };
         };
+        var announced = 0;
+        using var workspace = new MacNotificationObservers(Send(SharedWorkspace(), Sel("notificationCenter")), "the workspace's announcements");
+        workspace.Observe("NSWorkspaceAccessibilityDisplayOptionsDidChangeNotification", SharedWorkspace(),
+            () => Interlocked.Increment(ref announced), Send(objc_getClass("NSOperationQueue"), Sel("mainQueue")));
 
         void Write(string when) => System.Console.WriteLine(
-            $"{when}: settings={window.Settings} | switch={themeSwitch.Mode} | frames={window.FramesPresented} | builds={string.Join(",", reader.Builds)} | reads={Volatile.Read(ref reads)}");
+            $"{when}: settings={window.Settings} | modes={string.Join(",", modes.Builds)} | frames={window.FramesPresented} | builds={string.Join(",", motion.Builds)} | reads={Volatile.Read(ref reads)} | announced={Volatile.Read(ref announced)}");
 
         void Change()
         {
             switch (scenario)
             {
-                case Follows or Fixed:
+                case Follows or Fixed or Chosen or HandedBack or Twice:
                     SendVoid(Application(), Sel("setAppearance:"), Appearance(other));
                     break;
                 case Workspace or DefaultCentre:
@@ -169,6 +217,15 @@ public static class MacSettingsWindowHost
                 Change();
             });
             await Task.Delay(TimeSpan.FromSeconds(2));
+            if (scenario == Twice)
+            {
+                MacLifecycleWindowHost.Next(() =>
+                {
+                    Write("between");
+                    SendVoid(Application(), Sel("setAppearance:"), Appearance(opened));
+                });
+                await Task.Delay(TimeSpan.FromSeconds(2));
+            }
             MacLifecycleWindowHost.Next(() =>
             {
                 Write("after");
@@ -176,7 +233,12 @@ public static class MacSettingsWindowHost
             });
         });
 
-        window.Run(reader, PhotonTheme.Instance, scenario == Fixed ? start : null, themeController: themeSwitch);
+        // Applied before the window exists, as an app's own startup applies it.
+        if (scenario == Chosen) themeSwitch.Apply(start);
+        if (scenario == HandedBack) themeSwitch.Apply(null);
+
+        window.Run(new Screen(motion, modes), PhotonTheme.Instance, scenario is Fixed or HandedBack ? start : null,
+            themeController: themeSwitch);
         System.Console.WriteLine("done");
         return 0;
     }

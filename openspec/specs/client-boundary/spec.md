@@ -227,7 +227,7 @@ its type names. Each site SHALL be told once, never also as a member with no tra
 A type of source, the app's or a referenced project's, for which the build writes no module because it
 or a class it derives from is marked `[ServerOnly]` or is an attribute, or because it is declared inside
 such a type, SHALL fail the build with EQ2010 at every site where client code writes its name: a call, a
-static read, a name qualified by its namespace, `using static`, a method group, a construction, an
+static read, a name qualified by its namespace, a name with its type arguments, `using static`, a method group, a construction, an
 operator, an extension's home, a type test, an `as`, a struct's zero, a local's annotation, a member's
 annotation in a class or a record, and a Server Action's answer or parameter. Each site SHALL be told
 once. A position the module writes as nothing SHALL be free: a component's field or parameter, which is
@@ -237,7 +237,8 @@ does not write, and a dictionary's key or value type, which a stub annotates `an
 dictionary. An instance member of such a type read off a value,
 which no twin holds, SHALL fail the build with EQ2010 at the read, naming the member, unless the value's
 expression holds a refusal already. A component SHALL cross whatever it is marked, where it is not
-declared inside a type that never crosses.
+declared inside a type that never crosses, except one marked `[ServerOnly]` over a class the browser has nothing of, which no
+module could extend.
 
 #### Scenario: The app's own server-only class
 
@@ -248,6 +249,11 @@ declared inside a type that never crosses.
 
 - **WHEN** a page names the app's `[ServerOnly]` types through `App.Model.Vault.Key()`, `Vault.Name`, `new Ledger()`, `Ledger.Open()`, `Key()` under `using static`, `Func<string> f = Vault.Key`, `"x".Sealed()` over a `[ServerOnly]` extension class, `new Secret("x")` of a `[ServerOnly]` record, `new Savings()` over a `[ServerOnly]` base, `o is Ledger`, `o as Ledger`, `default(Amount)` of a `[ServerOnly]` struct, a field of that struct, a local `Ledger? held`, `@nameof(Vault.Key())` of a method named `nameof`, or a Server Action that answers or takes a `Secret`
 - **THEN** each fails the build with one EQ2010 at the page, in the app as in a referenced project
+
+#### Scenario: A server-only generic class
+
+- **WHEN** a page shows `Book<int>.Title()` of the app's `[ServerOnly] public class Book<T>`, by its name, its namespace or a using alias of `Book<int>`
+- **THEN** the build fails with one EQ2010 at the page, where `Book<int>.Title()` built and named a class nothing wrote
 
 #### Scenario: An attribute class
 
@@ -454,8 +460,12 @@ type can be SHALL build.
 eqc SHALL fail the build with EQ2019 where the accessor is declared, naming the type, the member and the
 accessor, for `[ServerAction]` on any accessor, of an event, a property or an indexer, in any type it
 writes; and for `[ServerOnly]` on an accessor of a property or an indexer. The mark SHALL be read from
-the accessor's symbol, so an alias marks it too. `[ServerOnly]` on an event's `add` or `remove` SHALL keep
-the accessor on the server, as before, and SHALL NOT be refused.
+the accessor's symbol, so an alias marks it too, and on either half of a partial property.
+`[ServerOnly]` on an event's `add` or `remove` SHALL keep the accessor on the server, as before, and SHALL
+NOT be refused. An accessor of an extension block's member is asked as one of the type that holds the block, and an
+interface's SHALL be refused, once, where a type that crosses takes the interface, whether it takes the default or writes the
+member itself. The mark of a compiled package's interface is in no source, so it SHALL be refused at the accessor the app writes, and
+the message SHALL say to implement the interface in a `[ServerOnly]` class, since the mark is not the app's to take off.
 
 #### Scenario: A Server Action on an accessor
 
@@ -472,7 +482,349 @@ the accessor on the server, as before, and SHALL NOT be refused.
 - **THEN** the build fails with EQ2019 at the declaring file, naming the member, where the getter crossed into
   the twin with its body
 
+#### Scenario: A mark on the half of an interface's static that defines it
+
+- **WHEN** `partial interface IVault` declares `static partial string Secret { [ServerOnly] get; }` and
+  `static partial string Secret { get => "kept on the server"; }`, and client code reads `IVault.Secret`
+- **THEN** the build fails with EQ2019 at the declaring file, naming `Secret`, and so does a `[ServerAction]` there
+
+#### Scenario: A mark on an extension's or an interface's accessor
+
+- **WHEN** a static class declares `extension(int n) { public string Kept { [ServerAction] get => "kept on the server"; } }`
+  and client code reads `1.Kept`, or an interface declares `string Label { [ServerAction] get; }` and two classes that cross
+  write `Label`
+- **THEN** the build fails with EQ2019 at the accessor, once, where the getter's body crossed, and so it does for `[ServerOnly]`
+
 #### Scenario: A server-only event accessor
 
 - **WHEN** an event's `remove` is `[ServerOnly]` and client code subscribes with `+=`
 - **THEN** the build succeeds, and no twin holds the `remove`'s body
+
+### Requirement: A host-only type of the SDK is refused where client code names it
+
+A type of an assembly of the SDK's marked `[ServerOnly]`, which the runtime has no twin of, and a type declared inside
+one, SHALL fail the build with EQ2010 at the site where client code names it: a static read, a call, a construction, and a
+type test of any form or an `as` that narrows to it. A test for a type whose value the browser holds as its data alone, a
+`Color` or a `FrameTick`, over a value held as anything else SHALL fail the build with EQ2004, for no value says it is one.
+A member such a type declares and a type that crosses inherits SHALL be
+read off a value of the one that crosses, and a test for a type the runtime has SHALL be that type's, whatever its base is.
+A member of a type that crosses, marked `[ServerOnly]` itself or, for a property, on its accessors, SHALL be refused the
+same way.
+
+#### Scenario: A test for a base the runtime has no class of
+
+- **WHEN** a page writes `node is FlexNode`, `node as SingleChildNode` or a switch arm over either
+- **THEN** the build fails with EQ2010 naming it, where the page built and stopped in the browser at a class nothing
+  defines, and `node is Row` builds
+
+#### Scenario: What only a host uses
+
+- **WHEN** a page constructs `new OpenUrlPolicy()`, tests `o is SystemSettings` or calls `SvgDocument.Parse(text)`
+- **THEN** the build fails with EQ2010 naming the type
+
+#### Scenario: A type inside a host-only one
+
+- **WHEN** a page constructs `new ComponentBoundary.Expansion()`
+- **THEN** the build fails with EQ2010 naming it
+
+#### Scenario: What a host-only base declares
+
+- **WHEN** a page reads `pressable.Child`, which `SingleChildNode` declares
+- **THEN** the build succeeds, and the browser reads the child
+
+#### Scenario: What arms a component's services
+
+- **WHEN** a page calls `CapabilityScope.Require<IClock>("Page")` or `CapabilityScope.With<IClock>(clock)`, or reads
+  `CapabilityScope.Current`
+- **THEN** the build fails with EQ2010 naming the member, and `CapabilityScope.Resolve<IClock>()` builds and asks the
+  browser's registry
+
+#### Scenario: A component with a service, composed by its factory
+
+- **WHEN** a screen writes `Ticker("r")` for `class Ticker(IClock clock, string text)`, or for one that takes `IClock?`
+- **THEN** the build succeeds, and the twin is given the text, with `undefined` in the clock's place, which it asks the container for
+  itself: the scope's call in the factory is asked for no translation
+
+#### Scenario: The zero of one
+
+- **WHEN** a page writes `default(VectorSegment)` or `new VectorSegment[2]`
+- **THEN** the build fails with EQ2010 naming the type, where each was written `undefined`
+
+### Requirement: A method only the server calls stays on the server by its contract
+
+A method that implements an interface's method marked `[ServerOnly]`, implicitly or explicitly, for the type that declares
+it or for one of the same project that inherits it, or as an interface's default, or overrides one that does, or has a body
+that one that does overrides, or overrides a class's method so marked, SHALL stay
+out of the twin as if it were marked itself, in a component and in any class that crosses, and client code that names it
+SHALL fail the build with EQ2010. A method is one in every form C# writes it: a static one, an operator, a conversion and an
+event's `add` and `remove`, those of a field-like event included. What an interface asks SHALL be asked of each type that takes it,
+wherever the base it overrides was read from: an override in a type that takes no such interface SHALL cross, whatever another heir of
+the same base takes. Where a type that crosses takes the interface and a method of another project answers it, with nothing said there,
+eqc SHALL fail the build with EQ2019 at that type, since that project's module holds the method: once for the types derived from
+it, once for an event, and at the half of a partial type that takes the interface. The message SHALL say what can be written, which for
+the method the browser draws a component with is to take the mark off the contract. A message that refuses a call SHALL name every
+member that marks what it reaches. The contract SHALL be read alike from the app's own source, from a referenced project's and from a
+compiled package, and the source generator SHALL take the method for server code. One marked `[ServerAction]` SHALL be the action it
+says it is. `IHandleMetadata.ConfigureMetadata`, `IRequireAssets.ConfigureAssets`,
+`IComponentAssetProvider.ConfigureAssets` and `IServerPrefetch.PrefetchAsync` SHALL be marked so, and `SeoBuilder` and
+`AssetBuilder` SHALL be host-only types.
+
+#### Scenario: A page that states its metadata
+
+- **WHEN** a page implements `IHandleMetadata` with `public void ConfigureMetadata(SeoBuilder seo) => seo.Title("a");`, with
+  a block or an expression, and carries no mark
+- **THEN** the build succeeds, the server writes the title, and the page's module holds no `configureMetadata`
+
+#### Scenario: A base that does not name the contract
+
+- **WHEN** `abstract class SeoPage` writes `public void ConfigureMetadata(SeoBuilder seo)` and `class A : SeoPage,
+  IHandleMetadata` is the page, or an interface over `IHandleMetadata` implements it by default for the page
+- **THEN** the build succeeds, and no module holds the method
+
+#### Scenario: A base whose method every page overrides
+
+- **WHEN** `abstract class SeoPage : StatelessComponent` writes `public virtual void ConfigureMetadata(SeoBuilder seo)` with
+  a body, and the page that names `IHandleMetadata` overrides it and calls `base.ConfigureMetadata(seo)`
+- **THEN** the build succeeds, and no module holds either
+
+#### Scenario: An override beside the one that fulfils it
+
+- **WHEN** `Report : Line, IReport` fulfils a `[ServerOnly]` `IReport.Text` by its override of the abstract `Line.Text`, and
+  a page calls `new Plain().Text()`, another override of it
+- **THEN** the build succeeds, and `Plain`'s module holds its method
+
+#### Scenario: A method of the page's that takes the builder
+
+- **WHEN** a page declares `static void Share(SeoBuilder seo) => seo.Title("a");`
+- **THEN** the build fails with EQ2010, and succeeds once the method is `[ServerOnly]`
+
+#### Scenario: An event the server alone subscribes to
+
+- **WHEN** an interface declares `[method: ServerOnly] event Action On;`, in the app, in a referenced project or in a compiled
+  package, and a class that crosses writes `public event Action On { add => _ = "kept"; remove => _ = "kept"; }`
+- **THEN** the class's module holds neither accessor, and a client's `s.On += a` fails the build with EQ2010, whose message says to
+  take the mark off the interface's `On`
+
+#### Scenario: The heirs of one base
+
+- **WHEN** `abstract class Line` declares `abstract string Text();`, in the app or in a referenced project, `abstract class Mid : Line,
+  IReport` takes a `[ServerOnly]` `IReport.Text`, and `Report : Mid` and `Plain : Line` override it
+- **THEN** no module holds `Report`'s method, `Plain`'s holds its own, a page that calls `new Plain().Text()` builds, and one that calls
+  `new Report().Text()` fails with EQ2010, whose message names `IReport.Text`
+
+#### Scenario: A contract another project answers
+
+- **WHEN** a referenced project's `Shelf` writes `public void Of()`, and a class of the app that crosses is `Store : Shelf, IStore`, over
+  a `[ServerOnly]` `IStore.Of`
+- **THEN** the build fails with one EQ2019 at `Store`, which names both methods and that project, and succeeds once `Shelf.Of` is marked
+  there or `Store` answers `IStore.Of` itself
+
+#### Scenario: An event an interface answers by default
+
+- **WHEN** a derived interface writes `event Action IStore.On { add => Help(); remove => Help(); }` for one so marked, with a private
+  `Help`, and a class that crosses takes it
+- **THEN** the build succeeds, and the class's module holds neither the accessors nor `Help`
+
+#### Scenario: A server value only a kept accessor reads
+
+- **WHEN** a page's accessor so kept reads `options.ApiKey`, and nothing else of the page reads `options`
+- **THEN** the page's data does not carry it
+
+#### Scenario: A static member an interface asks for
+
+- **WHEN** an interface declares `[ServerOnly] static abstract string Of();`, or an operator or a conversion so marked, and a class
+  that crosses implements it
+- **THEN** the class's module holds no such member, and client code that calls it fails the build with EQ2010
+
+#### Scenario: An override of a marked method
+
+- **WHEN** a class declares `[ServerOnly] protected virtual void Of() { }`, and one that crosses overrides it with no mark
+- **THEN** the build succeeds, and neither module holds the method, where the override's body crossed
+
+### Requirement: A class over one of .NET's own is refused, unless the base gives it nothing
+
+A class of the app's, or of a referenced project's, that derives from a class of .NET's the runtime has no twin of SHALL fail
+the build at every site where client code names it, as one over a package's class does: with the code of the API where the base
+is one only a server has, and with EQ2004 elsewhere, naming the base and the class and saying to keep a value of the base in a
+member. A class nothing of the browser's names SHALL build. An exception SHALL extend the runtime's own. Where the base gives
+its heir nothing, no member of an instance, no interface and only constructors that take nothing, the twin SHALL have no base.
+The class SHALL then be what one with no base is: it says its own full name as text, and what a record or a server value holds of
+it crosses with its members.
+Which classes are which SHALL be read from the runtime and from the class, never from a list of names.
+
+#### Scenario: A list
+
+- **WHEN** a page shows `new Held().Kept` of `class Held : List<int>`
+- **THEN** the build fails with one EQ2004 at the page, naming `List<int>` and `Held`, where eqc said nothing and the bundler could
+  not resolve `./List`
+
+#### Scenario: A stream
+
+- **WHEN** a page shows `new Held().Kept` of `class Held : MemoryStream`
+- **THEN** the build fails with one EQ2112 at the page, naming `MemoryStream`
+
+#### Scenario: What an event carries
+
+- **WHEN** a page raises an `EventHandler<RowPicked>` with `new RowPicked(3)` of `class RowPicked : EventArgs`
+- **THEN** the build succeeds, and the handler reads the row .NET's does
+
+#### Scenario: A class only the server uses
+
+- **WHEN** a page keeps a `Journal : MemoryStream` and reads it in its Server Action alone
+- **THEN** the build succeeds, and the page's module names no `Journal`
+
+#### Scenario: Every class of .NET's
+
+- **WHEN** a class derives from each public class of .NET's that is not sealed and has a constructor an heir reaches, and a page names
+  each
+- **THEN** each fails the build at the line that names it, or its module imports only modules the build writes
+
+### Requirement: The code of a type that stays on the server is in no module
+
+A type the build writes no module for, because it or a class it derives from is marked `[ServerOnly]` or is an
+attribute, or because it is declared inside such a type, SHALL have none of its code in any module, whichever type
+that crosses takes a member of it. A default that an interface declared inside such a type gives, a method, a
+property, an indexer or an event, its own or one of another interface's it implements, SHALL be no member of the twin
+of a class, a record, a struct, a component or a nested type that takes it, directly, through an interface that
+crosses or in a project the app references, nor SHALL a helper such a default calls. The type that takes it SHALL
+cross without the member, and a member that type declares itself SHALL cross.
+
+A component and a static class declared inside a type that crosses SHALL be kept by the same question, asked of the type and not
+of the word on one declaration: marked through an alias, on another declaration, in the same file or in another, or on a class it
+derives from, one has no module, and client code that names it SHALL fail the build with EQ2010.
+
+Client code that uses such a member SHALL fail the build with EQ2010 where it is written, naming the member, when the
+receiver can be a type that takes it: a call, a method group, a read or a write of a property or an indexer, the count, the
+indexer and the slice that `^` and a range call, a property pattern, an entry of an initializer over what a member holds, a
+subscription and a deconstruction. A sealed member of such an interface, which no type that takes it can hold, SHALL be
+refused the same way.
+
+A contract of the SDK's, and one of .NET's to walk a sequence, to compare, to order, to dispose and to write a text
+(`System.Collections`, `System.Collections.Generic`, `IDisposable`, `IAsyncDisposable`, `IEquatable<T>`, `IComparable` and
+`IFormattable`), is one the browser calls for itself, with no name in the code that says so. Any other of .NET's
+(`IProgress<T>`, `ICloneable`) is called where the code says so, and SHALL be asked there, as a contract of the app's is. A type that has a member of such a contract only from an
+interface that stays SHALL be refused with EQ2010 once, naming the contract and the interface: a plain class where client code
+names it or the browser makes it again on what the server sent, at the member that holds it or the type a Server Action returns,
+and a record, a struct or a component, whose value the browser rebuilds or draws with its class where no code names
+it, where it is declared, at the interface that brings the contract. The code beside it SHALL be asked nothing: a walk, a disposal, an order or a text over an array, a list, what LINQ makes or the contract
+itself SHALL build, whichever types take the interface. The non-generic walk of a type that has the generic one SHALL be no
+such member, since the browser asks nobody for it.
+
+A glyph and a resource text a class that stays declares SHALL be refused where client code names them, the text SHALL be in no
+catalog the browser reads, and a constant SHALL be read as its value. So SHALL the default value of a parameter, which C# copies to the
+caller, and an enum, which is names and numbers and holds no code, SHALL cross. A plain class that derives from a class
+declared inside a type that stays SHALL be refused with EQ2010 where client code names it, where the browser makes it again and
+where client code calls a method of that base or reads a field of it off a value, a property being what the server sent, and a record where it is declared.
+
+#### Scenario: Every way a body reaches a module, against every way a type is kept
+
+- **WHEN** a class, a static class, a struct, a record, a generic class or a component is marked `[ServerOnly]`, by its name, through an alias, on another declaration of the partial type, on a class it derives from or on a type around it, or is an attribute class, and it declares interfaces with defaults, classes, records, structs, static classes, exceptions and components, and types outside it take the defaults
+- **THEN** the build succeeds, every type outside crosses, and no module holds any of the code, in the app as in a referenced project, while the same types with nothing marked have all of it in modules
+
+#### Scenario: Client code uses what a type took
+
+- **WHEN** `[ServerOnly] public class Vault { public interface IA { string Go() => "s"; } }`, `public interface IB : Vault.IA { }` and `public class T : IB { }`, and a page writes `((IB)t).Go()`, `t?.Go()`, the group `t.Go` or a call through a type parameter constrained to `IB`, or the member is a property, an indexer, an event or a `Deconstruct` and the page uses that
+- **THEN** each fails the build with one EQ2010 on the page's line naming `Vault.IA`'s member, in the app as in a referenced project, and so do `t[^1]`, `t[1..]` and `new Holder { B = { Go = "x" } }` where the count, the slice, the indexer or `Go` is the kept interface's
+
+#### Scenario: A contract that crosses, answered by a kept interface
+
+- **WHEN** `Vault.IA : IRoot` implements `IRoot.Go()` by default, `T : Vault.IA`, and a page calls `Go()` on an `IRoot`, or a default of `IRoot` that `T` takes calls it
+- **THEN** the build fails with EQ2010 naming both `IRoot.Go` and `Vault.IA.Go`, at the page or at the default of `IRoot`
+
+#### Scenario: A contract the browser calls for itself
+
+- **WHEN** `Vault.IA : IDisposable` implements `IDisposable.Dispose()` by default, `class T : Vault.IA`, and a page makes a `T` in a `using`, hands it to a method that takes an `IDisposable` or only constructs it, or `Vault.IA` does it for the walk of `IEnumerable<int>`, for `IComparable<T>`, `IComparer<int>`, `IEquatable<T>` or `IFormattable`, or for an `IClock` of the SDK's
+- **THEN** the build fails with one EQ2010, on the page's line that names `T`, naming the contract's member and `Vault.IA`, and for `record T : Vault.IA`, a `struct`, a `record struct` or a component at `Vault.IA` in its declaration, one the page only receives from a Server Action included
+- **AND** it builds where `T` declares the member itself, and where only a Server Action makes a `T`
+
+#### Scenario: The code beside a contract that stays
+
+- **WHEN** classes take from kept interfaces the walk of a sequence, the `Dispose()` of an enumerator and the text of a value, and a page that names none of them walks an `int[]`, a list, a set or `numbers.Where(…)`, sorts a list, disposes an `IDisposable` or writes an `IFormattable` in a text
+- **THEN** the build succeeds
+
+#### Scenario: What a type answers by itself
+
+- **WHEN** `T : IB` declares its own `Go()`, or the page's code runs in a Server Action or in a `[ServerOnly]` member, or only writes `nameof(t.Go)`
+- **THEN** the build succeeds
+
+#### Scenario: A glyph and a constant of a class that stays
+
+- **WHEN** a page shows `Icon(Vault.G)` where `[ServerOnly] class Vault` declares the glyph `G`, or `Text(Vault.Name)` of a `const string`
+- **THEN** the glyph fails the build with one EQ2010 at the page and is in no module, and the constant is read as its value, and so is the default value of a parameter a kept interface's method declares
+
+#### Scenario: A resource class that stays
+
+- **WHEN** a page reads `Strings.Key`, alone or as the template of `string.Format`, of a resource class marked `[ServerOnly]`
+- **THEN** the build fails with one EQ2010 at the page, and no catalog holds the text
+
+#### Scenario: A class over a base that stays
+
+- **WHEN** a page constructs `T : Vault.Base`, or a class derived from `T`, where `[ServerOnly] class Vault` declares `Base`
+- **THEN** the build fails with one EQ2010 at the page naming `Vault.Base`, and a Server Action that constructs it builds, while `record T(int C) : Vault.Base` fails it where the record is declared, with or without arguments for the base
+- **AND** a page that reads `t.Go()` of `Vault.Base` off a parameter fails it there, and one that reads a member `T` declares, or a property of the base, builds
+
+#### Scenario: A component inside a type that crosses
+
+- **WHEN** a class, a static class, a record, an interface, a component or a type inside another declares a component marked `[ServerOnly]` by its name, through an alias, on another declaration of it or on a class it derives from
+- **THEN** no module holds its code, and a page that constructs it fails the build with one EQ2010, while the same component with nothing marked has a module
+
+#### Scenario: A class the browser makes again
+
+- **WHEN** a component's `PrefetchAsync` loads a `T : Vault.IA` into a member, or a Server Action returns it, alone or in a list, and the code the browser runs calls a method of `T`
+- **THEN** the build fails with one EQ2010 at the member's type, or at the type the action returns, and it builds where the page reads only what the server sent of it
+
+#### Scenario: A contract the browser never calls for itself
+
+- **WHEN** `Vault.IA : IProgress<int>` implements `Report` by default and `T : Vault.IA` is a class or a record
+- **THEN** a page that makes a `T` builds, and one that calls `Report` on an `IProgress<int>` fails with one EQ2010 naming `Vault.IA.Report`
+
+### Requirement: A server-only mark on a part of a method is refused where it is written
+
+eqc SHALL fail the build with EQ2019 at a `[ServerOnly]` on a local function or a lambda of code that crosses to the browser, once,
+and the message SHALL say to move the code into a `[ServerOnly]` method. One inside code that stays on the server SHALL NOT be
+refused, nor one in code no module holds: the default an interface writes for a member the type writes itself, and a destructor. No
+place C# takes the attribute SHALL be passed over but one: the code it stands on is in no module, or the build fails. The one is a
+component's class, where the mark means nothing, since a component always ships.
+
+#### Scenario: A local function
+
+- **WHEN** a class that crosses writes `public string Label() { [ServerOnly] static string Of() => Prices.Read(); return Of(); }`
+- **THEN** the build fails with EQ2019 at the mark, where the function's body was in the browser's module
+
+#### Scenario: A lambda
+
+- **WHEN** a component's `Build` holds `var of = [ServerOnly] () => "kept";`
+- **THEN** the build fails with EQ2019 at the mark
+
+#### Scenario: One in server code
+
+- **WHEN** a `[ServerOnly]` method or a Server Action holds such a local function
+- **THEN** the build succeeds
+
+#### Scenario: One in a default the type writes over
+
+- **WHEN** an interface writes `string N() { [ServerOnly] static string Of() => "kept"; return Of(); }` and a class that crosses writes its own `N`
+- **THEN** the build succeeds, and no module holds the function
+
+### Requirement: What a component draws itself with is refused the server-only mark
+
+eqc SHALL fail the build with EQ2019, at the method's name, for the `Build` of a component and the `Render` of an element that is
+marked `[ServerOnly]`, or that answers an interface's or a base class's method so marked, and the message SHALL say which member
+carries the mark. One mark SHALL be told once, and the heirs of a base component that marks its own SHALL NOT be told again. A
+method called `Build` that is not the one the component draws with, an overload, one that hides the base's or an interface's written
+explicitly, SHALL stay on the server as any other does, and the component SHALL draw with the `Build` it declares or inherits.
+
+#### Scenario: A marked method that is only called Build
+
+- **WHEN** `Report : Card`, over a `Card` whose `Build` draws it, writes `[ServerOnly] public string Build(int year) => Ledger.Read(year);`
+- **THEN** the build succeeds, `Report`'s module holds no `build` of its own, and the browser draws it with `Card`'s
+
+#### Scenario: A marked Build
+
+- **WHEN** a component writes `[ServerOnly] public override VisualNode Build(ComponentContext context) => Text("kept");`
+- **THEN** the build fails with EQ2019 at `Build`, where the body was in the component's module
+
+#### Scenario: A Build an interface marks
+
+- **WHEN** an interface declares `[ServerOnly] VisualNode Build(ComponentContext context);` and a component implements it with its own `Build`
+- **THEN** the build fails with EQ2019 at the component's `Build`, and the message names the interface's method

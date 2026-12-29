@@ -28,7 +28,7 @@ public class ASourceLibraryIsHandedToEqcTests
             new XElement("IntermediateOutputPath", "obj/"),
             new XElement("EqOutputPath", "wwwroot/_equantic/"),
             new XElement("ProjectAssetsFile", "$(MSBuildProjectDirectory)/obj/project.assets.json"),
-            // The standard components, where a package puts them: the target stops where they are not.
+            // The component library's strings, where its package puts them: the target stops where they are not.
             new XElement("PkgeQuantic_UI_Components", "$(MSBuildProjectDirectory)/components"),
             // And the runtime's set, which the target hands eqc the manifest of (#2196).
             new XElement("PkgeQuantic_UI_Server", "$(MSBuildProjectDirectory)/server"),
@@ -67,7 +67,7 @@ public class ASourceLibraryIsHandedToEqcTests
             Touch(Path.Combine(reference, "tools", "source", Marker));
             // A package with no marker, and a framework's reference assembly: neither is a source library.
             Touch(Path.Combine(plain, "lib", "net10.0", "Plain.dll"));
-            Directory.CreateDirectory(Path.Combine(directory, "components", "tools", "source"));
+            Directory.CreateDirectory(Path.Combine(directory, "components", "tools", "strings"));
             Directory.CreateDirectory(Path.Combine(directory, "server", "tools", "runtime"));
             File.WriteAllText(Path.Combine(directory, "server", "tools", "runtime", "runtime.modules.json"), "{}");
 
@@ -115,7 +115,7 @@ public class ASourceLibraryIsHandedToEqcTests
             var common = Csproj(Path.Combine(directory, "libraries"), "Common");
             Touch(Path.Combine(sdk, "eQuantic.UI.Sheet.Formulas", Marker));
             Touch(Path.Combine(sdk, "eQuantic.UI.Lucide", "EqIconPack.marker"));
-            Directory.CreateDirectory(Path.Combine(directory, "components", "tools", "source"));
+            Directory.CreateDirectory(Path.Combine(directory, "components", "tools", "strings"));
             Directory.CreateDirectory(Path.Combine(directory, "server", "tools", "runtime"));
             File.WriteAllText(Path.Combine(directory, "server", "tools", "runtime", "runtime.modules.json"), "{}");
 

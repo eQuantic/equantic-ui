@@ -51,7 +51,8 @@ public class SortableHostTests
                             Width = SizeValue.Fill,
                             Height = CardHeight,
                             Background = context.Theme.Surface,
-                        }), () => Pressed.Add(name)) { Label = name },
+                        }), () => Pressed.Add(name),
+                            label: name),
                         card));
                 }
                 VisualNode body = new Box(new BoxStyle { Width = ColumnWidth, MinHeight = 200 }, column);
@@ -141,6 +142,26 @@ public class SortableHostTests
         board.Pressed.Should().BeEmpty("a press that carried a card does not press it");
         host.RenderFrame(new DisplayListBuilder(), 64);
         board.Columns[1].Should().Equal("b1", "a1", "b2");
+    }
+
+    /// <summary>One card is carried at a time (#3223): a pen that presses another while the mouse carries one presses it,
+    /// and the mouse's goes on to where it is dropped.</summary>
+    [Fact]
+    public void ASecondPointer_CarriesNothingWhileAnotherCarriesACard()
+    {
+        var (host, board) = Open();
+        var (a1, a3, b2) = (CardAt(host, "a1"), CardAt(host, "a3"), CardAt(host, "b2"));
+
+        host.PressDown(a1.X, a1.Y);
+        host.PointerMove(a1.X + 10, a1.Y);
+        host.PressDown(a3.X, a3.Y, kind: PointerKind.Stylus, pointer: 12);
+        host.PointerMove(a3.X + 10, a3.Y, PointerKind.Stylus, pointer: 12);
+        host.PressUp(a3.X + 10, a3.Y, PointerKind.Stylus, pointer: 12);
+        host.PointerMove(b2.X, b2.Y - CardHeight / 2 - 2);
+        host.PressUp(b2.X, b2.Y - CardHeight / 2 - 2);
+
+        board.Dropped.Should().Equal(new SortDrop("a1", "todo", "doing", 1));
+        board.Pressed.Should().Equal("a3");
     }
 
     [Fact]
@@ -583,7 +604,8 @@ public class SortableHostTests
         public void Rename(string id) => SetState(() => _docs = id);
 
         private static SortableItem Item(string name, int depth) =>
-            new(new Pressable(new Box(new BoxStyle { Width = SizeValue.Fill, Height = CardHeight }), () => { }) { Label = name },
+            new(new Pressable(new Box(new BoxStyle { Width = SizeValue.Fill, Height = CardHeight }), () => { },
+                label: name),
                 name) { Depth = depth };
 
         public override VisualNode Build(ComponentContext context)

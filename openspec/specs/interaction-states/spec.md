@@ -11,7 +11,7 @@ a hover, a focus and the states that follow them mean the same thing on every ta
 ### Requirement: A hover applies every member of its diff on every target
 
 While a box is hovered, every member its `Hover` diff sets SHALL apply, on the web and on Photon:
-background, border colour and width, elevation, opacity, gradient, backdrop blur, transform and
+background, border colour and width, elevation, opacity, backdrop blur, transform and
 custom shadows. A member the diff leaves unset SHALL keep the base value.
 
 #### Scenario: A hover that lifts a box
@@ -45,14 +45,53 @@ one keeps the others.
 
 ### Requirement: A state's background layers compose the way the base's do
 
-While a state sets a gradient, the box's background SHALL be the state's gradient over the base's
-glow and grid pattern, with one size per layer, as the base writes them.
+While a state sets `Background`, the box's fill SHALL be the state's brush and nothing of the base's, on both
+targets. The web SHALL write, under the state, `background-color` and every background list the state's brush
+has, one entry per layer as the base writes them. A state's brush with no image layer SHALL write
+`background-image: none` when the box's fill at rest, or another of its states', has an image layer, and SHALL write
+no `background-image` when none has, so that a box whose fills are all solids writes none; a clip is written and
+replaced the same way. A fill that changes from a solid to a solid SHALL glide when the box's transition covers
+colours, as it did, and any other change of fill SHALL apply at once on both targets, with one limit on the web: CSS
+takes a transition from the style arrived at, so a box that can show a fill that is not a `SolidBrush` (a gradient,
+a pattern or layers, layers of solids alone included), at rest or in a state, SHALL apply every change of fill at once there, a solid to a solid included, and a re-render from such a fill
+to a solid, which the new style alone decides, still fades the colour under it on the web.
 
 #### Scenario: A hover gradient over a patterned box
 
-- **WHEN** a box with a grid pattern declares `Hover = new StyleDiff { Gradient = … }`
-- **THEN** the web's `:hover` writes the gradient and the pattern as `background-image`, and `auto`
-  and the pattern's size as `background-size`
+- **WHEN** a box whose fill is a grid over a colour declares `Hover = new StyleDiff { Background =
+  Brush.Layered(colour, grid, sheen) }`, `sheen` a linear gradient
+- **THEN** the web's `:hover` writes the gradient and the grid as `background-image`, and `auto` and the grid's
+  size as `background-size`
+
+#### Scenario: A hover of one colour over a gradient
+
+- **WHEN** a box whose fill is a gradient declares `Hover = new StyleDiff { Background = theme.Surface }` and is
+  hovered
+- **THEN** the web's `:hover` writes the colour and `background-image: none`, Photon draws the colour alone, and
+  neither draws the gradient
+
+#### Scenario: A box of solids alone
+
+- **WHEN** a box filled with a colour declares a hover, a focus and a press of other colours
+- **THEN** the web writes each state's `background-color` and no `background-image`
+
+#### Scenario: An image in one state, cleared by another
+
+- **WHEN** a box filled with a colour declares a hover of a gradient and a press of a colour
+- **THEN** the press writes `background-image: none`, so the pressed box shows the colour alone while the pointer is
+  over it
+
+#### Scenario: A box that can show a gradient
+
+- **WHEN** a box with `Transition` over colours, filled with a colour, declares a hover of another colour and a press
+  of a gradient
+- **THEN** the web leaves `background-color` out of its transition, so the hover applies at once, where Photon
+  glides it
+
+#### Scenario: A gradient that becomes another
+
+- **WHEN** a box with `Transition` over colours hovers from one gradient to another
+- **THEN** both targets draw the second from the first frame of the hover
 
 ### Requirement: A shadow with no geometry is not drawn
 
@@ -115,7 +154,8 @@ SHALL leave the control around it unpressed. A disabled control SHALL show no pr
 
 #### Scenario: A picture of a row around a control
 
-- **WHEN** that row is drawn inside `Simulated(SimulatedState.Pressed | SimulatedState.Focused, …)`
+- **WHEN** that row, with a text beside the control, is drawn inside
+  `Simulated(SimulatedState.Pressed | SimulatedState.Focused, …)`
 - **THEN** both targets picture the row pressed and focused, ring included, and the control in it
   neither pressed nor focused, keeping its real press and focus rules on the web
 
@@ -238,9 +278,10 @@ pressed background SHALL keep their own fill while pressed.
 
 ### Requirement: A hover inside a control is the control's
 
-A box inside an enabled `Pressable` SHALL apply its `Hover` diff while that control is hovered, on the
-web and on Photon, wherever the pointer is over the control, and a box of a control nested in it SHALL
-react to its own control. A box outside every control SHALL apply its `Hover` diff while it is itself
+A box inside an enabled control, a `Pressable` or a `Control`, SHALL apply its `Hover` diff while that control is
+hovered, on the web and on Photon, wherever the pointer is over the control, and a box of a control nested in it
+SHALL react to its own control. A box inside a disabled control SHALL NOT apply its `Hover` diff, up to an
+enabled control nested in it. A box outside every control SHALL apply its `Hover` diff while it is itself
 hovered.
 
 #### Scenario: An arrow that nudges when its button is hovered
@@ -255,6 +296,19 @@ hovered.
 - **WHEN** a hovered row holds a nested control whose box declares a `Hover` diff, and the pointer is
   over the row outside the nested control
 - **THEN** neither target applies the nested control's `Hover` diff
+
+#### Scenario: An icon that lights apart from its label
+
+- **WHEN** a `Pressable` over a box with `Foreground = grey` and `Hover = new StyleDiff { Foreground = dark }`
+  holds a `Text` and, in a box with `Hover = new StyleDiff { Foreground = brand }`, an `Icon`, and the pointer is
+  over the text
+- **THEN** both targets draw the text in `dark` and the icon in `brand`, and with the state read from the icon's
+  own box the icon would be `dark`
+
+#### Scenario: A box inside a disabled control
+
+- **WHEN** a disabled `Pressable` holds a box that declares a `Hover` diff and the pointer is over that box
+- **THEN** neither target applies it, and the web writes it no hover rule
 
 ### Requirement: A foreground descends to the text and icons that name none
 
@@ -435,10 +489,367 @@ control's press, member by member, on both targets, whatever order the rules rea
 
 ### Requirement: A collapsed look interpolates or is refused
 
-`BoxStyle.Collapsed` SHALL refuse, where it is written, a diff that sets `Gradient` or `BorderWidth`, naming the
-member: a gradient does not interpolate, and a border width moves layout.
+`BoxStyle.Collapsed` SHALL refuse, where it is written, a diff whose `Background` is not one plain colour (a solid
+brush laid and clipped at the border box) or that sets `BorderWidth`, naming the member: only a colour blends between
+two looks, where a fill is laid or clipped does not, and a border width moves layout.
 
 #### Scenario: A gradient in a collapsed look
 
-- **WHEN** a `BoxStyle` is written with `Collapsed = new StyleDiff { Gradient = … }`
-- **THEN** the construction throws an `ArgumentException` naming `Gradient`
+- **WHEN** a `BoxStyle` is written with `Collapsed = new StyleDiff { Background = Brush.Linear(…) }`
+- **THEN** the construction throws an `ArgumentException` naming `Background`
+
+#### Scenario: A colour clipped to the padding box in a collapsed look
+
+- **WHEN** a `BoxStyle` is written with `Collapsed = new StyleDiff { Background = new SolidBrush(theme.Surface) {
+  ClipTo = BoxArea.Padding } }`
+- **THEN** the construction throws an `ArgumentException` naming `Background`
+
+#### Scenario: A colour in a collapsed look
+
+- **WHEN** a `BoxStyle` is written with `Collapsed = new StyleDiff { Background = theme.Surface }`
+- **THEN** it is built, and the fill blends toward that colour as the header collapses
+
+### Requirement: A pictured focus rings the control a focus reaches
+
+A focus pictured by `Simulated(SimulatedState.Focused, …)` SHALL ring the control a real focus lands on. For a pressable whose content is one control, and which lends itself to it, that is the control. For every other pressable it is the pressable itself, one that holds a control among other things included. The server and the browser SHALL write the same tree.
+
+#### Scenario: A menu around the button that opens it
+
+- **WHEN** a `Menu` around an `IconButton` is drawn inside `Simulated(SimulatedState.Focused, …)`
+- **THEN** the ring is the button's, on the web and on Photon, and the element around it has none
+
+#### Scenario: A pressable row that holds a button
+
+- **WHEN** a pressable row of a text and a button is drawn inside the same picture
+- **THEN** the ring is the row's
+
+### Requirement: A state changes a box's corners
+
+A `StyleDiff` MAY state `CornerRadius`. While the state is active the box SHALL be drawn with those corners in
+place of its own, on the web and on Photon, in its fill, its border, its shadows and its clip, in every family a
+diff is read in: a hover, a control's focus and press, a header's scroll and a header's collapse, which SHALL
+blend each corner by the header's fraction. A diff that states none SHALL keep the box's corners.
+
+#### Scenario: A button that squares its corners when pressed
+
+- **WHEN** a `Pressable` over a box 40 high with `CornerRadius = new(999)` and
+  `Pressed = new StyleDiff { CornerRadius = new(8) }` is pressed
+- **THEN** the web writes `border-radius: 8px` under the pressed family's selector for the box's class, and
+  Photon draws the box, its border and its shadow with corners of 8
+
+#### Scenario: A pictured press
+
+- **WHEN** the same control is drawn inside `Simulated(SimulatedState.Pressed, …)`
+- **THEN** both targets draw the corners of 8 with nothing held
+
+### Requirement: A state changes a box's own size about its centre
+
+A `StyleDiff` MAY state `Width` and `Height`, each a number. While the state is active the box's own rectangle
+SHALL have that size about the centre of the rectangle layout gave it, what the box holds SHALL be laid out in
+the new rectangle, and nothing outside the box SHALL move: its parent SHALL measure and place it at its resting
+size, on the web and on Photon. A `Transform` in the same diff SHALL apply to the resized rectangle about the same
+centre.
+
+#### Scenario: A handle that grows while its switch is pressed
+
+- **WHEN** a box 52 by 32 holds, 8 from its top and its start, a box with `Width = 16`, `Height = 16` and
+  `Pressed = new StyleDiff { Width = 28, Height = 28 }`, which holds a centred 8 by 8 box, all inside a
+  `Pressable` that is pressed
+- **THEN** on both targets the handle is drawn 28 by 28 from 2,2 to 30,30 in the track, its centre at 16,16
+  where it rested, the 8 by 8 box is centred in it, and the track keeps its rectangle
+
+#### Scenario: Siblings in a row
+
+- **WHEN** a row of a 40 wide box, a 16 by 16 box that states `Hover = new StyleDiff { Width = 28, Height = 28 }`
+  and a 40 wide box, with a gap of 8, is hovered on the middle box
+- **THEN** on both targets the first and the third box and the row keep every coordinate, and the middle box is
+  drawn 28 by 28 about its resting centre
+
+#### Scenario: A thumb that widens from the edge it rests against
+
+- **WHEN** a 27 by 27 box states `Pressed = new StyleDiff { Width = 34, Transform = Transform2D.Translate(3.5f, 0) }`
+  and its control is pressed
+- **THEN** both targets draw it 34 wide with its start edge where it rested
+
+### Requirement: A state's size replaces a size the box states
+
+The web realizer, the runtime's twin and Photon SHALL refuse a box whose state sets `Width` or `Height` while the box does not state both its own
+`Width` and its own `Height` as fixed numbers, with the vocabulary's own message naming the member.
+`BoxStyle.Collapsed` SHALL refuse, where it is written, a diff that sets `Width` or `Height`. The email realizer
+draws no state and asks nothing of one.
+
+#### Scenario: A state's width on a box that hugs
+
+- **WHEN** a box with no `Width` and `Hover = new StyleDiff { Width = 28 }` is realized on the web, by the
+  runtime's twin or on Photon
+- **THEN** each fails with the same message, which names `Width` and says to state both of the box's sides
+
+#### Scenario: A state's width on a box that states its width alone
+
+- **WHEN** a box with `Width = 16`, no `Height` and `Hover = new StyleDiff { Width = 28 }` is realized on the
+  web, by the runtime's twin or on Photon
+- **THEN** each fails with that message: a wider box could wrap its content again and grow taller, which would
+  move what is around it
+
+#### Scenario: A size in a collapsed look
+
+- **WHEN** a `BoxStyle` is written with `Collapsed = new StyleDiff { Height = 20 }`
+- **THEN** the construction throws an `ArgumentException` naming `Height`
+
+### Requirement: A state's corners and size glide on the geometry channel
+
+A box whose `Transition` names `StyleChannels.Size` SHALL glide its corners and a state's size between two looks
+under that transition, on the web and on Photon, a glide reversed mid-flight starting from what is drawn. Each
+corner of a box that states its width or its height, and whose states or collapsed look name corners, SHALL be
+interpolated as it is drawn, on both targets; any other box's corners are interpolated as written and held where
+each target draws them. Photon holds a corner to half the shorter side of the rectangle it draws. The web writes
+each look's corners held to half the shorter side the box can have while that look is in force: on each axis the
+look's own size, or the resting one where it names none, and every size a state in force with it lays, a state over
+it in the cascade always and a state under it only where the look names no size on that axis. The resting corners
+are held to the resting size. A box whose transition does not name the channel SHALL change both at once. While a
+size glides, nothing outside the box SHALL move.
+
+A resting size that changes SHALL glide under the same transition, and SHALL add up with what a state's size adds
+to it or takes from it: the web glides the resting size on the room the box stands in and writes a state's size as
+what it adds over that room, as Photon glides the two on a track each.
+
+#### Scenario: A full corner half way to a small one
+
+- **WHEN** a box 40 high with `CornerRadius = new(999)`, `Pressed = new StyleDiff { CornerRadius = new(8) }` and a
+  linear transition of 100 ms over `StyleChannels.Size` has been pressed for 50 ms
+- **THEN** both targets draw corners of 14, the web having written the resting corner as 20px
+
+#### Scenario: A corner under a press while a hover sizes the box
+
+- **WHEN** a box of 16 by 16 states `Hover = new StyleDiff { Width = 28, Height = 28 }` and
+  `Pressed = new StyleDiff { CornerRadius = new(999) }`, and is pressed under the pointer
+- **THEN** both targets draw it 28 by 28 with corners of 14, the web having written `border-radius: 14px` under the
+  pressed family
+
+#### Scenario: A resting size that changes out of a press
+
+- **WHEN** the handle of 16 that is 28 when pressed is released as the screen builds it resting at 24, under a
+  transition over `StyleChannels.Size`
+- **THEN** both targets glide it from 28 to 24 without passing under 24, Photon drawing 26 half way through a
+  linear one
+
+#### Scenario: A handle half way
+
+- **WHEN** the handle of 16 that is 28 when pressed has been pressed for half of a linear transition over
+  `StyleChannels.Size`
+- **THEN** both targets draw it 22 by 22 about its resting centre, and its siblings have not moved
+
+#### Scenario: A box that names no geometry
+
+- **WHEN** the same handle states `Transition = TransitionSpec.Colors()` and is pressed
+- **THEN** the next frame draws it 28 by 28
+
+### Requirement: Less motion draws a state's shape and size at once
+
+While the person has asked for less motion, a state's corners and size SHALL be drawn at once, whatever the box's
+transition names. Photon's clock SHALL snap them. On the web the SDK's one rule for less motion, under which every
+transition it writes takes no time (#2673), SHALL cover them, and this change SHALL write no rule of its own.
+
+#### Scenario: A pressed handle under less motion
+
+- **WHEN** the handle with a transition over `StyleChannels.All` is pressed while the setting is on
+- **THEN** Photon's next frame draws it 28 by 28, and the web writes the box's transition as it writes any other,
+  with no less-motion rule of this change's own
+
+### Requirement: A control of several nodes is one control
+
+A `Control` SHALL draw nothing, take no focus and add no geometry, and every realizer SHALL realize it. While it
+is enabled, every box whose nearest control it is SHALL apply its `Hover` diff while the pointer is over anything
+the control holds, its `Focus` diff while a stop the control holds has the focus that stop shows, and its
+`Pressed` diff while a press is held on anything the control holds, on the web and on Photon, in the order
+pressed over focus over hover. On the web each SHALL be a rule selecting on the control's host, with no handler
+and the same markup before and after hydration. A `Simulated` node SHALL picture a `Control` as it pictures a
+`Pressable`.
+
+A pointer or a press SHALL be on what it lands on, the frontmost thing under the point that draws or answers: what a
+dialog, or a sibling stacked over a control, draws there takes both from the control, and neither is on a control
+where it draws nothing. The control a press is in SHALL be the nearest one around what the press lands on. What a
+control holds in a layer of its own, an `Overlay`, the panel of an `Anchored` or a floating `Pinned`, SHALL be a
+part of it, wherever it is drawn.
+
+#### Scenario: Two fingers on two controls
+
+- **WHEN** two fingers go down on Photon, each on a part of a `Control` of its own, and the first lifts
+- **THEN** both controls' parts are drawn pressed while both are down, and the second's alone after the first lifts
+
+#### Scenario: A label that follows its field's focus
+
+- **WHEN** a `Control` holds a box with `Focus = new StyleDiff { Foreground = accent }` over a `Text`, beside a
+  `TextEntry`, and the entry takes the focus by a press or by the keyboard
+- **THEN** both targets draw the text in `accent`, the web through a rule on the control's host, and nothing is
+  built again
+
+#### Scenario: A box that follows its field's hover
+
+- **WHEN** the pointer is over the text of that field
+- **THEN** a box in the same `Control` that declares a `Hover` border is drawn with it on both targets
+
+#### Scenario: The pointer between two parts
+
+- **WHEN** the pointer is in the gap a `Column` leaves between the field's label and its entry, where nothing is drawn
+- **THEN** neither target draws that border
+
+#### Scenario: A panel of a disabled field
+
+- **WHEN** a `Control` with `disabled: true` holds an `Overlay` whose box declares a `Hover` diff, and the pointer is
+  over that box
+- **THEN** neither target applies the diff
+
+#### Scenario: A pictured field
+
+- **WHEN** the field is drawn inside `Simulated(SimulatedState.Focused, …)`
+- **THEN** both targets draw the text in `accent` with nothing focused
+
+#### Scenario: A dialog over a field
+
+- **WHEN** a modal `Overlay` covers a field in a `Control` and is pressed, on a button of its own or on its scrim
+- **THEN** neither target draws the field pressed
+
+#### Scenario: A pressable stacked over a field
+
+- **WHEN** a `Stack` holds the field and, over it, a painted `Pressable`, which is pressed
+- **THEN** neither target draws the field pressed
+
+### Requirement: A box follows the nearest control, and a control stops at a control of its own
+
+A box SHALL take its states from the nearest `Pressable` or `Control` around it. A `Pressable` inside a `Control`
+SHALL be a part of it: its focus and its press SHALL be the control's too. A `Control` nested in a `Control` SHALL
+be a control of its own, enabled or disabled: its focus and its press SHALL NOT be the outer control's, and a
+disabled one lends no state while it stops them. A hover SHALL reach every control around the pointer. A `Pressable` nested in a `Pressable` SHALL stay two controls.
+
+#### Scenario: A button inside a field
+
+- **WHEN** a `Control` holds a label box with a `Focus` diff, a `TextEntry` and a `Pressable` whose box declares a
+  `Focus` diff of its own, and the pressable takes keyboard focus
+- **THEN** both targets apply the pressable's box's diff and the label's
+
+#### Scenario: A control of its own inside a field
+
+- **WHEN** the same pressable is wrapped in a `Control` of its own and takes keyboard focus
+- **THEN** both targets apply the pressable's box's diff and not the label's; with the focus on the entry, the
+  label's and not the pressable's box's
+
+#### Scenario: A track pressed around a thumb
+
+- **WHEN** a `Control` holds two pressables and, beside them, a box with a `Pressed` diff, and one of the
+  pressables is pressed
+- **THEN** both targets apply the box's `Pressed` diff
+
+#### Scenario: A disabled control inside a field
+
+- **WHEN** a field's `Control` holds a disabled `Control` with a part and a `TextEntry` in it, and the part is
+  pressed or the entry focused
+- **THEN** neither target applies the `Pressed` or the `Focus` diff of the field's own boxes
+
+### Requirement: A disabled control shows none of its states
+
+No box inside a disabled `Control` or a disabled `Pressable` SHALL apply a `Hover`, a `Focus` or a `Pressed` diff,
+real or pictured, up to an enabled control nested in it, on the web and on Photon.
+
+#### Scenario: A disabled field
+
+- **WHEN** a `Control` with `disabled: true` holds a box with a `Hover` border and the pointer is over it, or the
+  control is drawn inside `Simulated(SimulatedState.Hovered | SimulatedState.Focused, …)`
+- **THEN** neither target draws the border, and the web writes the box no state rule
+
+#### Scenario: A state pictured inside a disabled control
+
+- **WHEN** a disabled `Control` or `Pressable` holds a `Simulated(SimulatedState.Hovered, …)` around a box with a `Hover`
+  fill, at rest, in a scrolled header with a `Scrolled` fill, or in a collapsing one with a `Collapsed` fill
+- **THEN** neither target draws the hover's fill: the box is drawn at rest, in its scrolled look and in its collapsed one
+
+### Requirement: A control with no room around it is ringed inside
+
+A focused control that what clips it, a box, a scroll view or the window, cuts on two opposite sides SHALL have its focus
+ring drawn inside, on the web and on Photon: the focus colour on the edge of what the clips leave of it, then Surface,
+over what the control holds, with the rounder of the control's corner and the clip's. In a browser a list that scrolls
+what it holds SHALL have the focus colour's line alone, and a box whose own styles say how its focus looks SHALL keep what
+they say. A side is cut when less than the ring's 4dp, less the half unit that layout rounds, stands between the control and
+the clip. On an axis its content scrolls, a scroll view SHALL cut nothing, and neither SHALL what clips the scroll view.
+The ring SHALL be under a pinned header the control is scrolled beneath, and SHALL make nothing around the control scroll.
+Every other control SHALL keep its ring outside. A pictured focus and a run of
+text that links SHALL keep it outside.
+
+#### Scenario: A picture that fills a card opens a page
+
+- **WHEN** a `Pressable` or a `Link` that holds an image fills a box that clips with a corner of 16, and Tab reaches it
+- **THEN** the whole ring is seen, over the image, inside the control and with that corner
+
+#### Scenario: A row of a list
+
+- **WHEN** a row goes from one side of a scrolling list to the other, and Tab reaches it
+- **THEN** its ring is inside the row, whole, wherever the list stands
+
+#### Scenario: A row with a tooltip, half under a pinned header
+
+- **WHEN** a row that holds a tooltip has the focus and the list scrolls it half under its pinned header
+- **THEN** the header covers the part of the ring that is under it
+
+#### Scenario: An item that clips itself and has a border
+
+- **WHEN** an item sorted by the keyboard is a box that clips, with a border of 2, as wide as the window
+- **THEN** both lines of its ring are seen, inside the border
+
+#### Scenario: A list that fills the window
+
+- **WHEN** a list that scrolls fills the window or a card, and a row of it from one side to the other is half scrolled out
+- **THEN** the row's ring is the one it had in view, inside, around the whole row
+
+#### Scenario: A menu that opens in the control
+
+- **WHEN** a tree from one side of the window to the other has the focus, and one of its rows opens a menu
+- **THEN** the menu is over what the page draws below the tree, and a press outside closes it
+
+#### Scenario: A table in a card
+
+- **WHEN** a table fills a card that clips with a corner of 16, and Tab reaches the table
+- **THEN** the whole ring is seen, inside the card and with that corner
+
+#### Scenario: A control in an open panel
+
+- **WHEN** a panel opens from a control in a card that clips, and Tab, or the panel as it opens, puts the focus on a control in it
+  that is as wide as the card
+- **THEN** its ring is outside it, since nothing around the panel's anchor cuts a panel, and it is inside only where the panel's own
+  box, cut to the room the window has, leaves it none
+
+#### Scenario: A button in the corner of a card
+
+- **WHEN** a button stands at the top left of a card that clips and leaves room at its right and below
+- **THEN** its ring is outside it, on the sides the card leaves
+
+#### Scenario: A control with room
+
+- **WHEN** a control has 4dp or more on each side
+- **THEN** its ring is the one it had, outside it
+
+### Requirement: A focus ring is around the control that has the focus
+
+The focus ring SHALL be drawn around the control that has the focus, around all of it: a row is rung whole, on the web and
+on Photon, whatever its first part is and whatever else it holds, with the corners of the box, the row or the image that
+fills it. No other control's box SHALL take it. A control moved by a transform SHALL have it where the control is drawn. A
+code surface and a sheet surface SHALL draw none, since the caret and the active cell say where the focus is.
+
+#### Scenario: A pressable around a text
+
+- **WHEN** a `Pressable` around a text stands above a card, and Tab reaches it
+- **THEN** the ring is around the text, on the web and on Photon, and the card has none
+
+#### Scenario: A row that holds a button
+
+- **WHEN** Tab reaches a `Pressable` around a row of a text and a button
+- **THEN** the ring is around the row, on the web and on Photon, and not around the button
+
+#### Scenario: A picture that follows the theme's mode
+
+- **WHEN** Tab reaches a `Pressable` around an image that has a dark source
+- **THEN** the ring is around the image, in a browser too, where that image is in a wrapper that draws no box
+
+#### Scenario: A row of tabs
+
+- **WHEN** Tab reaches a row of tabs whose third tab is chosen
+- **THEN** the ring is around the row, on the web and on Photon, and not around its first tab

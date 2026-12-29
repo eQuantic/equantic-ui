@@ -104,6 +104,27 @@ public class ServerValueProjectionTests
     private static string Projected(string component, string member, string kind, string projection) =>
         $"[assembly: {Attribute}(\"Shop.{component}\", \"Shop.{component}\", \"{member}\", {Kind}.{kind}, Projection = \"{projection}\")]";
 
+    /// <summary>Two pages lose a server value each in one method they share: each is told, since mending one leaves the
+    /// other.</summary>
+    [Fact]
+    public void OnePlaceThatLosesTwoServerValues_IsToldOfBoth()
+    {
+        static string Page(string name, string given, string type) => $$"""
+
+            [Page("/{{given}}")]
+            public sealed class {{name}}({{type}} {{given}}) : StatelessComponent
+            {
+                public override VisualNode Build(ComponentContext context) => new Text(Say.One({{given}}), TypeRole.BodyM);
+            }
+            """;
+        var generated = Run("public static class Say { public static string One(object given) => \"\" + given; }"
+            + Page("AboutPage", "options", "SiteOptions") + Page("AccountPage", "identity", "SiteIdentity"));
+
+        generated.Escapes.Should().HaveCount(2);
+        generated.Escapes.Select(escape => escape.GetMessage()).Should()
+            .ContainSingle(message => message.Contains("'options'")).And.ContainSingle(message => message.Contains("'identity'"));
+    }
+
     [Fact]
     public void ANullTest_CrossesOnlyWhetherItIsNull()
     {
@@ -265,16 +286,19 @@ public class ServerValueProjectionTests
             .Should().Contain("GC.KeepAlive(identity)").And.Contain("whose source the build does not have");
     }
 
-    [Fact]
-    public void AValueUsedOnlyOnTheServer_BuildsClean_AndNothingOfItCrosses()
+    // The contract says it is the server's, so the page need not (#2552).
+    [Theory]
+    [InlineData("[ServerOnly]")]
+    [InlineData("")]
+    public void AValueUsedOnlyOnTheServer_BuildsClean_AndNothingOfItCrosses(string mark)
     {
-        var generated = Run("""
+        var generated = Run($$"""
             [Page("/catalog")]
             public sealed class CatalogPage(ProductRepository repository) : StatelessComponent, IServerPrefetch
             {
                 private string _first = "";
 
-                [ServerOnly]
+                {{mark}}
                 public Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken)
                 {
                     _first = repository.Find(1);
@@ -288,6 +312,111 @@ public class ServerValueProjectionTests
         generated.Errors.Should().BeEmpty();
         generated.Reported.Should().BeEmpty();
         generated.Manifest.Should().Contain("\"_first\"").And.NotContain("\"repository\"");
+    }
+
+    /// <summary>What an action reads runs on the server, and an override of a marked method is one, since the mark is
+    /// inherited (#2817), as a <c>[ServerOnly]</c> one is (#3277): read as the browser's, the value crossed for a body no
+    /// browser runs.</summary>
+    [Theory]
+    [InlineData("[ServerOnly] public virtual", "public override", false)]
+    [InlineData("[ServerOnly] public virtual", "[ServerAction] public override", false)]
+    [InlineData("[ServerAction] public virtual", "public override", false)]
+    [InlineData("[ServerAction] public virtual", "[ServerAction] public override", false)]
+    [InlineData("public virtual", "[ServerAction] public override", false)]
+    [InlineData("public virtual", "public override", true)]
+    public void AValueOnlyAnActionReads_DoesNotCross(string declared, string overridden, bool crosses)
+    {
+        var generated = Run($$"""
+            public class Stored : StatefulComponent
+            {
+                {{declared}} string Title() => "";
+                public override VisualNode Build(ComponentContext context) => new Text("s", TypeRole.BodyM);
+            }
+
+            [Page("/about")]
+            public sealed class AboutPage(SiteOptions options) : Stored
+            {
+                {{overridden}} string Title() => options.Title;
+            }
+            """);
+
+        generated.Errors.Should().BeEmpty();
+        generated.Reported.Should().BeEmpty();
+        generated.Manifest.Contains("\"options\"").Should().Be(crosses);
+    }
+
+    /// <summary>An event's accessor stays on the server where it is marked, or answers one an interface or a base marks (#3277),
+    /// and what it reads crossed all the same. One that crosses beside it reads what it says.</summary>
+    [Theory]
+    [InlineData("public interface IStored { [method: ServerOnly] event Action On; } public class Stored : StatelessComponent, IStored", "public virtual event Action On { add { } remove { } }", "public override event Action On", "", "")]
+    [InlineData("public interface IStored { [method: ServerOnly] event Action On; } public class Stored : StatelessComponent", "", "event Action IStored.On", "", "", ", IStored")]
+    [InlineData("public abstract class Stored : StatelessComponent", "[method: ServerOnly] public abstract event Action On;", "public override event Action On", "", "")]
+    [InlineData("public class Stored : StatelessComponent", "", "public event Action On", "[ServerOnly] ", "")]
+    [InlineData("public class Stored : StatelessComponent", "", "public event Action On", " ", "ApiKey,Title")]
+    [InlineData("public interface IStored { event Action On { [ServerOnly] add { } remove { } } } public class Stored : StatelessComponent", "", "public event Action On", "", "ApiKey", ", IStored")]
+    public void AValueOnlyAKeptAccessorReads_DoesNotCross(string stored, string declared, string on, string mark, string projection, string also = "")
+    {
+        var generated = Run($$"""
+            {{stored}}
+            {
+                {{declared}}
+                public override VisualNode Build(ComponentContext context) => new Text("s", TypeRole.BodyM);
+            }
+
+            [ServerOnly]
+            public static class Vault { public static string Keep(object given) => ""; }
+
+            [Page("/about")]
+            public sealed class AboutPage(SiteOptions options) : Stored{{also}}
+            {
+                {{on}} { {{mark}}add => _ = options.Title{{(projection.Length == 0 ? " + Vault.Keep(options)" : "")}}; {{mark}}remove => _ = options.ApiKey; }
+            }
+            """);
+
+        generated.Errors.Should().BeEmpty();
+        generated.Reported.Should().BeEmpty();
+        if (projection.Length == 0) generated.Manifest.Should().NotContain("\"options\"");
+        else generated.Manifest.Should().Contain($"Projection = \"{projection}\"");
+    }
+
+    /// <summary>What an interface asks is asked of each type that takes it, whatever base they share and wherever that was compiled: the
+    /// page that takes a marked one reads the value on the server, and the one beside it in the browser (#3277). Read from the base's
+    /// method, the first sent the value for nothing, or the second went without it.</summary>
+    [Theory]
+    [InlineData("public abstract class Line : StatelessComponent { public abstract void Of(); }", "public abstract class Mid : Line, IStored;", "Mid", false)]
+    [InlineData("public abstract class Line : StatelessComponent { public virtual void Of() { } }", "public abstract class Mid : Line, IStored;", "Mid", false)]
+    [InlineData("public abstract class Line : StatelessComponent { public abstract void Of(); }", "public abstract class Mid : Line, IStored;", "Line", true)]
+    [InlineData("public abstract class Line : StatelessComponent { public virtual void Of() { } }", "public abstract class Mid : Line, IStored;", "Line", true)]
+    [InlineData("public abstract class Line : StatelessComponent { public abstract event Action On; }", "public abstract class Mid : Line, IStored;", "Mid", false)]
+    [InlineData("public abstract class Line : StatelessComponent { public virtual event Action On { add { } remove { } } }", "public abstract class Mid : Line, IStored;", "Line", true)]
+    public void AValueReadForAContract_IsReadForTheTypesThatTakeIt(string line, string mid, string shell, bool crosses)
+    {
+        var onAnEvent = line.Contains(" event ");
+        var page = $$"""
+            public interface IStored { {{(onAnEvent ? "[method: ServerOnly] event Action On;" : "[ServerOnly] void Of();")}} }
+            {{mid}}
+
+            [Page("/about")]
+            public sealed class AboutPage(SiteOptions options) : {{shell}}
+            {
+                {{(onAnEvent ? "public override event Action On { add => _ = options.Title; remove { } }" : "public override void Of() => _ = options.Title;")}}
+                public override VisualNode Build(ComponentContext context) => new Text("s", TypeRole.BodyM);
+            }
+            """;
+        var library = CSharpCompilation.Create("Lines", [CSharpSyntaxTree.ParseText($"using System; using eQuantic.UI.Primitives; namespace Shop; {line}")],
+            ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator).Where(path => path.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
+                .Append(typeof(eQuantic.UI.Primitives.VisualNode).Assembly.Location).Distinct().Select(path => (MetadataReference)TestReferences.Of(path)),
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+        using var image = new MemoryStream();
+        library.Emit(image).Success.Should().BeTrue();
+
+        // Watched, the other project's symbols are source, of a compilation that is not the app's (as under dotnet watch).
+        foreach (var generated in new[] { Run($"{line}\n{page}"), Run(page, referenced: MetadataReference.CreateFromImage(image.ToArray())), Run(page, referenced: library.ToMetadataReference()) })
+        {
+            generated.Errors.Should().BeEmpty();
+            generated.Reported.Should().BeEmpty();
+            generated.Manifest.Contains("\"options\"").Should().Be(crosses);
+        }
     }
 
     [Fact]
@@ -885,6 +1014,26 @@ public class ServerValueProjectionTests
         generated.Manifest.Should().BeEmpty();
     }
 
+    /// <summary>The route extension as the Server declares it, which this compilation does not reference, called the way an
+    /// app's Program does.</summary>
+    private static string Routing(string page) => $$"""
+        using Shop;
+
+        namespace eQuantic.UI.Server;
+
+        public sealed class Endpoints { }
+
+        public static class UIExtensions
+        {
+            public static Endpoints MapPage<TPage>(this Endpoints endpoints, string route) => endpoints;
+        }
+
+        public static class Routes
+        {
+            public static void Map(Endpoints endpoints) => endpoints.MapPage<{{page}}>("/account");
+        }
+        """;
+
     [Fact]
     public void APageRoutedWithMapPage_IsAPageToo()
     {
@@ -895,29 +1044,38 @@ public class ServerValueProjectionTests
                     new Text(identity is null ? "sign in" : "account", TypeRole.BodyM);
             }
 
-            """,
-            // The route extension as the Server declares it, which this compilation does not reference,
-            // called the way an app's Program does.
-            """
-            using Shop;
-
-            namespace eQuantic.UI.Server;
-
-            public sealed class Endpoints { }
-
-            public static class UIExtensions
-            {
-                public static Endpoints MapPage<TPage>(this Endpoints endpoints, string route) => endpoints;
-            }
-
-            public static class Routes
-            {
-                public static void Map(Endpoints endpoints) => endpoints.MapPage<AccountView>("/account");
-            }
-            """);
+            """, Routing("AccountView"));
 
         generated.Errors.Should().BeEmpty();
         generated.Manifest.Should().Contain(Projected("AccountView", "identity", "CapturedParameter", ""));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AServiceTheBrowserNeverReads_IsNoArgumentOfAPageRoutedWithMapPage(bool isRouted)
+    {
+        // A component's parent hands it the same options, and its twin holds them.
+        var generated = Run("""
+            public sealed class AccountView(SiteOptions options) : StatelessComponent, IServerPrefetch
+            {
+                private string _title = "";
+
+                [ServerOnly]
+                public Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken)
+                {
+                    _title = options.Title;
+                    return Task.CompletedTask;
+                }
+
+                public override VisualNode Build(ComponentContext context) => new Text(_title, TypeRole.BodyM);
+            }
+
+            """, Routing(isRouted ? "AccountView" : "SiteOptions"));
+
+        generated.Errors.Should().BeEmpty();
+        generated.Manifest.Contains("HandedMember(\"Shop.AccountView\", \"Shop.AccountView\", \"options\")")
+            .Should().Be(!isRouted);
     }
 
     /// <summary>
@@ -955,6 +1113,15 @@ public class ServerValueProjectionTests
             public override VisualNode Build(ComponentContext context) => new Text(Shell.Labels.Of(options), TypeRole.BodyM);
         }
         """, "whose source the build does not have")]
+    [InlineData("a loading row on another project's base, which declares one of its arguments", """
+        public sealed class PriceRow(string market) : Shell.Listed, IServerPrefetch
+        {
+            private int _price;
+            public System.Threading.Tasks.Task PrefetchAsync(System.IServiceProvider services, System.Threading.CancellationToken cancellationToken)
+            { _price = (market + Symbol).Length; return System.Threading.Tasks.Task.CompletedTask; }
+            public override VisualNode Build(ComponentContext context) => new Text(market + Symbol + _price, TypeRole.BodyM);
+        }
+        """, "HandedMember(\"Shop.PriceRow\", \"Shop.PriceRow\", \"market\")")]
     public void AWorkspace_ReadsTheAppTheBuildReads(string name, string page, string built)
     {
         // Under dotnet watch every edit ran the generator in a workspace, where the referenced project's
@@ -973,6 +1140,11 @@ public class ServerValueProjectionTests
             public static class Labels
             {
                 public static string Of(object value) => value.ToString() ?? "";
+            }
+
+            public abstract class Listed : StatelessComponent
+            {
+                public string Symbol { get; init; } = "";
             }
             """);
 

@@ -4,8 +4,8 @@ The plan of feature [#2451](https://github.com/eQuantic/equantic-ui/issues/2451)
 [#1035](https://github.com/eQuantic/equantic-ui/issues/1035), written on 2026-12-19 against the tree
 this branch was cut from (`70ac89f83`, the branch of #2450's plan). The epic's frame is
 [README.md](README.md), and the plan before this one is
-[#2450's](2450-the-theme-holds-every-value-a-design-system-varies.md). Nothing here is implemented
-yet: section 6 is the order the slices land in.
+[#2450's](2450-the-theme-holds-every-value-a-design-system-varies.md). Section 6 is the order the
+slices land in, and slice 19 (#2602) is implemented, with #2452's slice 3.
 
 Every claim about the tree names the file or the command that shows it. Every claim about a design
 system, a framework, a platform or a browser names the page it was read on, in section 9, with the
@@ -231,6 +231,15 @@ Metal, Vulkan and the browser's WebGPU. `docs/FLUTTER-PARITY.md` records why the
 `FragmentProgram`: "a consumer shader would have to exist twice and match". Written once in C#, it
 exists once.
 
+**P14. A part is drawn for its control's state, and a control is a scope (#2602).** Added on
+2026-12-22, with #2452's slice 3. Since #1391 a box inside an enabled `Pressable` takes that
+control's hover, focus and press, on both targets. What was missing is every other control: one made
+of several nodes (a field, a slider) says it is one with the `Control` node, and the boxes whose
+nearest control it is take its states; a `Pressable` inside it is a part of it, a `Control` nested in
+it a control of its own; a disabled control shows none of its states, its hover included; and a
+slot states a part beside the container (`ButtonTheme.Icon`). Selected and disabled stay conditions,
+laid over when the part is built (#2568).
+
 ## 3. Where the SDK keeps a language from its author's values, and the change that closes each
 
 Each row is a limit of ours, never of a target.
@@ -257,6 +266,8 @@ Each row is a limit of ours, never of a target.
 | H18 | The window's own material cannot be asked for | Fluent 2's mica; macOS's blending behind the window | the backdrop brush, read by the shells (P4) | 16 |
 | H19 | A material of the app's own has no door, and Photon's shaders reach no browser | #1049 | the shader brush (P13) | 17, 18 |
 | H20 | Read, not driven: a box's shadows are written to the web in the list's order, where CSS paints the first on top, and Photon draws them in the list's order, the first underneath | `ShadowList` in `WebLoweringVisitor.Containers.cs`; the `foreach` in `EmitVisitor.Chrome.cs` | one order, the author's (the first on top), on both. Slice 2's first task is the test that shows it | 2 |
+| H21 | Only a `Pressable` is a control, and a slot states one part of a button | `TextInput.cs` keeps `_focused` and rebuilds on focus; Fluent's input wrapper (`:hover`, `:focus-within`) and its `subtle` button's icon; Material Web's `.selected:not(.disabled):active .handle` | the `Control` node and `ButtonTheme.Icon` (P14) | 19 |
+| H22 | A box glides every channel on one motion | Compose: a state layer in 15 ms, a button's shape on a spring of 1.0 and 1600, a handle on one of 0.9 and 1400 | a box's transition states a motion per channel | #2728 |
 
 ## 4. The surface that moves
 
@@ -267,7 +278,7 @@ lines; this is the whole feature's.
 |---|---|---|---|
 | 1 | nothing public: tests, a fixture and three baselines | nothing | none |
 | 2 | `ShadowSpec.OffsetX`, `.Inner`; `IAppTheme.Elevation` answers `IReadOnlyList<ShadowSpec>` | `ShadowSpec`'s four-value constructor; `BoxStyle.Shadow`; `BoxStyle.InsetHighlight` | `new ShadowSpec(4, 12, 0, c)` is `new ShadowSpec(0, 4, 12, 0, c)`; `Shadow = s` is `Shadows = [s]`; `InsetHighlight = c` is `Shadows = [new ShadowSpec(0, 1, 0, 0, c) { Inner = true }]`; a theme's `Elevation` returns a list |
-| 3 | `Brush` and its kinds, `IBrushVisitor`, `GradientStop`; `BoxStyle.Background` and `StyleDiff.Background` take a brush | `BoxStyle.Gradient`, `.Glow`, `.Patterns`; `StyleDiff.Gradient`; `LinearGradient`'s `Via`; `IPatternVisitor` | `Gradient = g` is `Background = Brush.Layers(colour, g)`, or `g` alone when there was no colour under it; a colour is written as before |
+| 3 | `Brush` and its kinds, `IBrushVisitor`, `GradientStop`; `BoxStyle.Background` and `StyleDiff.Background` take a brush | `BoxStyle.Gradient`, `.Glow`, `.Patterns`; `StyleDiff.Gradient`; `LinearGradient`'s `Via`; `IPatternVisitor` | `Gradient = g` is `Background = Brush.Layered(colour, g)`, or `g` alone when there was no colour under it; a colour is written as before |
 | 4 | `FrostedBrush`; `SystemSettings.ReducedTransparency` | `BoxStyle.BackdropBlur`, `StyleDiff.BackdropBlur` | `BackdropBlur = 12` over a translucent `Background` is `Background = Brush.Frosted(12, tint, opaque)` |
 | 5 | `TextDecoration`, `TextLines`, `TextLineStyle`; `TypeStyle.Decoration`, `TextRun.Decoration`, `ContentStyle.Decoration`, `StyleDiff.Decoration`, `Text`'s parameter | nothing | none |
 | 6 | `TextWrap`; `TypeStyle.Wrap`, `ContentStyle.Wrap`, `Text`'s parameter | nothing | none |
@@ -355,8 +366,9 @@ the orchestrator to set against what the board delivered before.
 | 16 | A window takes its platform's backdrop material | User Story | 8 | #2535, under #1041 | 4 |
 | 17 | A brush of the app's own is a shader written in C#, drawn by every Photon backend | User Story | 13 | #2536, under #1049 | 3 |
 | 18 | The same shader is drawn by the browser, with its stated fallback where there is no WebGPU | User Story | 8 | #2537, under #1049 | 17 |
+| 19 | A part takes its look for its control's state, and a control of several nodes is one control | User Story | 8 | #2602, under #2451 | #2568, #2569 (`docs/design-systems/2452-…`, slices 2 and 3) |
 
-147 points by this estimate, beside #1947 and #1948 as they are filed. #498 is closed as delivered
+155 points by this estimate, beside #1947 and #1948 as they are filed. #498 is closed as delivered
 by #614. #1041 and #1049 stay parent Features, as #1040 did in #2450, and #203 closes when slices 7,
 8, 9 and 11 have.
 
@@ -381,6 +393,15 @@ gradient of five stops on an angle is drawn alike on both targets, its stops mix
 `box-paint` spec already requires of two; layers paint in the author's order; the three patterns
 are kinds of the one set; and the baseline of slice 1 loses the third stop.
 
+Slice 3 as built (#2528, `openspec` change `a-fill-is-a-brush`): the closed set is a solid, linear and radial
+gradients of any number of stops, the three patterns and layers of them, and a theme's part look states it as a
+`ThemeBrush`. A conic turn, a repeating or mirrored gradient, a mix in another space and a stop's midpoint are
+#2611's. The change's design lists the other gaps it found, each a slice of its own: a blend mode per layer, a
+brush that glides to another of its shape (until then only a solid glides, and on the web not in a box that can
+show another kind of fill), a focal point, a line that follows the reading direction, a gradient's own transform,
+a mesh, a region of an image as the tile, a radius on the shortest side, a brush as ink, a border or a shadow
+painted with a brush, and a mask's line. An email's `Area` and `ClipTo` wait on #2556.
+
 **Slice 4** closes H5, H6 and #2450's G13. Done when Windows' acrylic recipe and Apple's regular
 material are each written as a frosted brush from the author's numbers; every shell states the
 setting and follows it; the page follows the media feature; under the setting both targets draw
@@ -403,7 +424,10 @@ Fluent's input is drawn from its source on both targets, and falei.pt's two dash
 **Slice 8** closes H10. Its first task draws SwiftUI's continuous corner beside the superellipse at
 several exponents and settles the one both targets share.
 
-**Slices 9 and 10** are #1037 and #682 as written.
+**Slices 9 and 10** are #1037 and #682 as written. Slice 10 is delivered (#682): `Image` takes a `SizeValue` on each
+axis and an `aspectRatio`, its source is an `ImageSource` (a location with the size its file states), the web SDK writes
+the pictures under `wwwroot` into a typed catalog, `Images`, each size read from the file's header, and a box nothing can
+know is a build error (EQ3109) or an exception that names the source.
 
 **Slice 11** closes H13 and Track S's last fence. A distance that steps by class is a case of
 #2448's `Space` beside the one #2450's M4 adds, in the room #2467 left for it.

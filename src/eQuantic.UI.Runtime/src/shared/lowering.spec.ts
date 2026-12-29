@@ -208,9 +208,9 @@ describe('lowering — cross-pinned with the C# WebRealizer', () => {
 
     const style = effectiveStyle(lowerVisualNode(text, ctx));
     expect(style).not.toContain('color:');
-    expect(style).toContain('font-size: 15px');
+    expect(style).toContain('font-size: calc(0.9375 * var(--eq-rem))');
     expect(style).toContain('font-weight: 600');
-    expect(style).toContain('letter-spacing: 0.1px');
+    expect(style).toContain('letter-spacing: 0.006667em');
   });
 
   it('Text slants when the node asks for it', () => {
@@ -251,10 +251,29 @@ describe('lowering — cross-pinned with the C# WebRealizer', () => {
 
     const runs = lowerVisualNode(text, ctx).children;
     expect(effectiveStyle(runs[1])).toContain('font-style: italic');
-    expect(effectiveStyle(runs[3])).toContain('font-size: 13.5px');
+    expect(effectiveStyle(runs[3])).toContain('font-size: clamp(6.75px, calc(0.84375 * var(--eq-rem)), 27px)');
     // An unemphasised run states nothing: a declaration nobody asked for is a class nobody shares.
     expect(effectiveStyle(runs[0])).not.toContain('font-style');
     expect(effectiveStyle(runs[0])).not.toContain('font-size');
+  });
+
+  /** #2825 (C# twin: InlineLinkTests): the paragraph inherits the `none` of a row or a column that paints nothing. */
+  it('a run that links takes the pointer, and one that links nowhere takes none', () => {
+    const text: VisualNodeValue = {
+      nodeKind: 'text',
+      content: '',
+      role: 'bodyM',
+      maxLines: 0,
+      spans: [
+        { content: 'Read the ' },
+        { content: 'terms', destination: '/terms' },
+        { content: ', not ' },
+        { content: 'this', destination: 'javascript:alert(1)' },
+      ],
+    } as VisualNodeValue;
+
+    const runs = lowerVisualNode(text, ctx).children;
+    expect(runs.map((run) => effectiveStyle(run).includes('pointer-events: auto'))).toEqual([false, true, false, false]);
   });
 
   it('Pressable lowers to a neutralized button wiring onPressed to click', () => {
@@ -309,6 +328,70 @@ describe('lowering — cross-pinned with the C# WebRealizer', () => {
     const taking = lowerVisualNode({ ...pressable, canRequestFocus: undefined } as VisualNodeValue, ctx);
     expect(taking.attributes['tabindex']).toBeUndefined();
     expect(taking.events['mousedown']).toBeUndefined();
+  });
+
+  it('Pressable disabled that may not take the keyboard says so and still cancels its press (#1122)', () => {
+    // A browser sends no mousedown from a disabled button, and takes the keyboard from the code all the same.
+    const node = lowerVisualNode(
+      {
+        nodeKind: 'pressable',
+        child: { nodeKind: 'text', content: 'X', role: 'label', maxLines: 1 },
+        onPressed: () => {},
+        disabled: true,
+        canRequestFocus: false,
+      } as VisualNodeValue,
+      ctx,
+    );
+    expect(node.attributes['aria-disabled']).toBe('true');
+    expect(node.attributes['disabled']).toBeUndefined();
+    expect(node.events['click']).toBeUndefined();
+    let prevented = false;
+    (node.events['mousedown'] as unknown as (event: unknown) => void)({
+      preventDefault: () => (prevented = true),
+    });
+    expect(prevented).toBe(true);
+  });
+
+  /** C# twin and Photon: APressableThatLentItselfIsOneStopTests. */
+  it('Pressable that may not take the keyboard is the button it holds, and a press on that button is the button\'s (#2646)', () => {
+    const words = (content: string) => ({ nodeKind: 'text', content, role: 'label', maxLines: 1 });
+    const button = { nodeKind: 'pressable', child: words('Help'), onPressed: () => {}, label: 'Help' };
+    const node = lowerVisualNode(
+      { nodeKind: 'pressable', child: button, onPressed: () => {}, canRequestFocus: false } as VisualNodeValue,
+      ctx,
+    );
+    expect([node.tag, node.attributes['role'], node.attributes['tabindex']]).toEqual(['span', undefined, undefined]);
+    expect([node.children[0].tag, node.children[0].attributes['tabindex']]).toEqual(['button', undefined]);
+
+    const wrapper = document.createElement('span');
+    const inside = document.createElement('button');
+    const text = document.createElement('b');
+    wrapper.append(inside);
+    inside.append(text);
+    wrapper.addEventListener('mousedown', node.events['mousedown'] as unknown as EventListener);
+    const keeps = (on: Element) => !on.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+    expect([keeps(wrapper), keeps(inside), keeps(text)], 'the wrapper keeps the keyboard where it is, the button takes it')
+      .toEqual([true, false, false]);
+  });
+
+  /** A menu's row is no such pair: the keyboard stays on the trigger, whatever the press lands on in the row (#1812). */
+  it('Pressable that may not take the keyboard and is not its content keeps every press inside from moving it (#2646)', () => {
+    const words = (content: string) => ({ nodeKind: 'text', content, role: 'label', maxLines: 1 });
+    const pin = { nodeKind: 'pressable', child: words('Pin'), onPressed: () => {}, label: 'Pin' };
+    const row = { nodeKind: 'row', gap: 0, children: [words('Report'), pin] };
+    for (const item of [{ child: pin, role: 'menuItem' }, { child: row, role: 'menuItem' }, { child: row }]) {
+      const node = lowerVisualNode(
+        { nodeKind: 'pressable', onPressed: () => {}, canRequestFocus: false, ...item } as unknown as VisualNodeValue,
+        ctx,
+      );
+      expect(node.attributes['tabindex']).toBe('-1');
+      const element = document.createElement('span');
+      const inside = document.createElement('button');
+      element.append(inside);
+      element.addEventListener('mousedown', node.events['mousedown'] as unknown as EventListener);
+      const moves = inside.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+      expect(moves, 'the browser would focus the button, and the menu closes with it').toBe(false);
+    }
   });
 
   it('Pressable disabled swallows the handler and sets the attribute', () => {

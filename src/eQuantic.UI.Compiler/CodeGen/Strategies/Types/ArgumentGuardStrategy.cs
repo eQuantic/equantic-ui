@@ -19,9 +19,10 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies.Types;
 /// What the browser cannot see is handed over: the parameter's name, which C# fills from the caller's
 /// argument text where the call leaves it out (<c>CallerArgumentExpression</c>) and the bound tree
 /// carries as the default argument's constant; the type's default equality (<see cref="ElementEquality"/>)
-/// or its ordering (<see cref="ValueOrdering"/>); and how a value of the type is written in the current
-/// culture (<see cref="StringConversion"/>), an arrow the guard calls only to throw. The arguments are
-/// passed in parameter order through a template over the written ones, so one named out of order is
+/// or its ordering (<see cref="ValueOrdering"/>); how a value of the type is written in the current
+/// culture (<see cref="StringConversion"/>); and what one is as the <c>object</c> <c>ActualValue</c> holds, where
+/// that is not the value itself (<see cref="Boxing.AsObject"/>, #3051). The last two are arrows the guard calls only
+/// to throw. The arguments are passed in parameter order through a template over the written ones, so one named out of order is
 /// still evaluated where it is written.
 /// </para>
 /// </summary>
@@ -97,6 +98,7 @@ internal sealed class ArgumentGuardStrategy : IExpressionIrStrategy
             if (check == Check.Equality) handed.Add(JsExpr.Opaque(ElementEquality.Comparer(type)));
             if (check == Check.Order) handed.Add(JsExpr.Opaque(ValueOrdering.Of(type)!));
             handed.Add(JsExpr.Arrow(Shown, StringConversion.Of(type, JsExpr.Identifier(Shown), context)));
+            if (Boxing.AsObject(type, JsExpr.Identifier(Shown), context) is { } held) handed.Add(JsExpr.Arrow(Shown, held));
         }
         else if (method.Parameters[0].Type is IPointerTypeSymbol)
         {
@@ -145,8 +147,7 @@ internal sealed class ArgumentGuardStrategy : IExpressionIrStrategy
     /// Why the browser cannot answer a guard over <paramref name="type"/>, or null where it can: a sign guard
     /// reads a number, a long, a decimal and a char, and no other <c>INumberBase</c> the browser holds
     /// (<c>Int128</c>, <c>Half</c>, <c>BigInteger</c>, <c>nint</c>); an ordering guard needs the order .NET's
-    /// comparer gives the type, which the browser cannot reproduce for every type (a <c>Guid</c>, a
-    /// <c>CompareTo</c> written as an explicit interface member, a type parameter).
+    /// comparer gives the type, which the browser cannot reproduce for every type (a <c>Half</c>, a type parameter).
     /// </summary>
     private static string? Unheld(ITypeSymbol type, Check check) => check switch
     {

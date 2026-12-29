@@ -152,11 +152,9 @@ internal static class ExplicitImplementations
         && reached.Locations.Any(location => location.IsInSource)
         && !StaysOnTheServer(reached);
 
-    /// <summary>Whether a member is kept on the server, out of every twin: marked <c>[ServerOnly]</c> itself or
-    /// through what it overrides, the attribute bound or, in a compilation without its reference (the
-    /// playground's), by the name it is written with.</summary>
-    internal static bool StaysOnTheServer(ISymbol member) =>
-        member.IsHostOnly() || member.GetAttributes().Any(attribute => attribute.AttributeClass?.Name is "ServerOnly");
+    /// <summary>Whether a member is kept on the server, out of every twin: marked <c>[ServerOnly]</c> itself, or handed the
+    /// mark by what it overrides or implements.</summary>
+    internal static bool StaysOnTheServer(ISymbol member) => member.IsHostOnly();
 
     /// <summary>Whether <paramref name="reached"/> holds <paramref name="name"/> on its type's twin, beside an
     /// explicit implementation <paramref name="type"/> writes or not.</summary>
@@ -228,7 +226,7 @@ internal static class ExplicitImplementations
         // A component's server action runs its body on the server, and the browser calls its stub, and a
         // member kept on the server is in no twin, its call refused where it is written (EQ2010): neither
         // body hands anything off in the browser (Copilot's third review of #1139).
-        if (Services.PlainClassModule.IsServerAction(member)) return null;
+        if (ServerActionMark.IsOn(member)) return null;
         if (StaysOnTheServer(member)) return null;
         // An async body completes its own task, whatever the task it calls: `async Task IFoo.Run() { Run(); }`
         // completes where the call it drops may throw.
@@ -330,18 +328,17 @@ internal static class ExplicitImplementations
 
     /// <summary>Whether <paramref name="call"/> passes each of <paramref name="member"/>'s parameters, and
     /// only them, in the place of the parameter it binds, as written and by the same kind of reference,
-    /// and its type parameters, in order.</summary>
+    /// and its type parameters, in order. Two defaults that differ are no matter: a call through the interface
+    /// hands the interface's own (<see cref="Strategies.BoundArguments.Completed"/>, #3059), so the method it hands
+    /// off to is handed every argument. A params parameter holds the array it is handed, as a plain one does, so an array
+    /// handed between the two is one hand-off (#2852).</summary>
     private static bool PassesThrough(ISymbol member, IInvocationOperation call, Reading reading)
     {
         var parameters = Parameters(member);
         var typeParameters = member is IMethodSymbol method ? method.TypeParameters : [];
         if (call.Arguments.Length != parameters.Length) return false;
-        // Read exactly, the type arguments pass through too, and a `ref` or an `out` is no hand-off: its
-        // results come back in an object whose fields are named after the parameters of the method that
-        // wrote it, which the call through the interface reads by the interface's names.
-        if (reading.Exact
-            && (!call.TargetMethod.TypeArguments.SequenceEqual<ITypeSymbol>(typeParameters, SymbolEqualityComparer.Default)
-                || parameters.Any(parameter => parameter.RefKind is RefKind.Ref or RefKind.Out)))
+        // Read exactly, the type arguments pass through too.
+        if (reading.Exact && !call.TargetMethod.TypeArguments.SequenceEqual<ITypeSymbol>(typeParameters, SymbolEqualityComparer.Default))
             return false;
         foreach (var argument in call.Arguments)
         {
@@ -349,9 +346,7 @@ internal static class ExplicitImplementations
                 || Unconverted(argument.Value, reading) is not IParameterReferenceOperation { Parameter: var passed }
                 || !SymbolEqualityComparer.Default.Equals(passed, parameters[bound.Ordinal])
                 || passed.RefKind != bound.RefKind
-                // A params parameter is a rest parameter on the twin, which takes an array passed to it as
-                // one element: an array handed to one, or a params array to a plain one, is no hand-off.
-                || reading.Exact && (passed.IsParams != bound.IsParams || !Kept(passed.Type, bound.Type, reading)))
+                || reading.Exact && !Kept(passed.Type, bound.Type, reading))
                 return false;
         }
         return true;

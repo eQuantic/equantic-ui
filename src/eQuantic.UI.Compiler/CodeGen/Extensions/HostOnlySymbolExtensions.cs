@@ -72,34 +72,13 @@ namespace eQuantic.UI.Compiler.CodeGen.Extensions;
 internal static class HostOnlySymbolExtensions
 {
     /// <summary>
-    /// Carries <c>[ServerOnly]</c> itself — a type, a single member, or something it OVERRIDES.
-    /// <para>
-    /// The override walk is not a convenience. A call resolves to the symbol on the RECEIVER's
-    /// type, so `node.Accept(…)` on a `Text` binds to `Text.Accept` and never sees the attribute on
-    /// `VisualNode.Accept` — the fence would have to be repeated on all 39 implementations, and the
-    /// fortieth would forget. One declaration, and the overrides inherit it.
-    /// </para>
+    /// Whether <paramref name="symbol"/> stays on the server: a type marked <c>[ServerOnly]</c>, or a member that is, by its own
+    /// mark or by one it is handed (<see cref="ServerContract.Keeps"/>). A library says it of a property on the property's
+    /// accessors, the only place C# takes the mark; one of source is refused where it is declared (EQ2019).
     /// </summary>
-    internal static bool IsHostOnly(this ISymbol symbol)
-    {
-        for (var current = symbol; current is not null; current = Overridden(current))
-            if (current.GetAttributes().Any(a => a.AttributeClass?.Name == "ServerOnlyAttribute"))
-                return true;
-        return false;
-
-        // ORIGINAL DEFINITION first. At a call site a generic method is the CONSTRUCTED symbol
-        // (`Accept<int, int>`), and a constructed method overrides nothing — `OverriddenMethod` is
-        // null there, so the walk stopped at the first step and the fence passed. Measured: with a
-        // `VisualNode` receiver it reported, with a `Text` receiver it did not, and the only
-        // difference is which symbol the call binds to.
-        static ISymbol? Overridden(ISymbol symbol) => symbol.OriginalDefinition switch
-        {
-            IMethodSymbol method => method.OverriddenMethod,
-            IPropertySymbol property => property.OverriddenProperty,
-            IEventSymbol @event => @event.OverriddenEvent,
-            _ => null,
-        };
-    }
+    internal static bool IsHostOnly(this ISymbol symbol) => ServerContract.Keeps(symbol)
+        || symbol is IPropertySymbol property && !property.Locations.Any(location => location.IsInSource)
+            && (property.GetMethod is { } getter && ServerContract.IsMarked(getter) || property.SetMethod is { } setter && ServerContract.IsMarked(setter));
 
     /// <summary>
     /// Reports and returns true when <paramref name="symbol"/> may not be named from client code: it
@@ -137,7 +116,7 @@ internal static class HostOnlySymbolExtensions
         // client code names it, this compilation's own included: a twin leaves such a method out,
         // so a call to it from the component's own Build was written as a call to a member the twin
         // does not have, with no diagnostic (found in review of #827).
-        if (symbol.IsHostOnly()) return Report(declaring, symbol.Name, node, context);
+        if (symbol.IsHostOnly()) return Report(declaring, symbol.Name, node, context, ServerOnlyContracts.MarksOf(symbol));
         // A contract such a member fulfils: the call binds to a member that carries no attribute, and
         // may reach, in the browser, the one the twin leaves out (#816).
         if (symbol.ReportIfFulfilledOnTheServer(node, context, through)) return true;
@@ -202,17 +181,18 @@ internal static class HostOnlySymbolExtensions
     /// which that type's twin leaves out (<see cref="ServerOnlyContracts"/>). The call is made on
     /// <paramref name="through"/> where it has a receiver, and on the type its code is declared in where
     /// it is bare. A call of <c>base</c> dispatches to nothing: it runs the base's own method, which the
-    /// base's twin holds.
+    /// base's twin holds. A read or a write of a property or an indexer is asked too: a type that crosses may take one
+    /// from an interface that stays on the server (#3190).
     /// </summary>
-    private static bool ReportIfFulfilledOnTheServer(this ISymbol symbol, SyntaxNode node, ConversionContext context,
+    internal static bool ReportIfFulfilledOnTheServer(this ISymbol symbol, SyntaxNode node, ConversionContext context,
         ITypeSymbol? through)
     {
-        if (symbol is not IMethodSymbol contract || CallsTheBase(node)) return false;
+        if (symbol is not (IMethodSymbol or IPropertySymbol) || CallsTheBase(node)) return false;
         if ((context.ProjectCompilation ?? context.SemanticModel?.Compilation) is not { } build) return false;
-        var methods = ServerOnlyContracts.FulfilledOnTheServer(contract, () => through ?? TypeOfThis(node, context), build);
-        if (methods.Count == 0) return false;
-        return Refuse(node, "EQ2010",
-            FulfilledOnTheServerMessage($"{contract.ContainingType.ToDisplayString()}.{contract.Name}", methods), context);
+        var members = ServerOnlyContracts.FulfilledOnTheServer(symbol, () => through ?? TypeOfThis(node, context), build);
+        if (members.Count == 0) return false;
+        return Refuse(WhereWritten(node, context), "EQ2010",
+            FulfilledOnTheServerMessage(ServerOnlyContracts.NameOf(symbol), ServerOnlyContracts.NameOf(symbol.OriginalDefinition), members), context);
     }
 
     /// <summary>
@@ -225,7 +205,8 @@ internal static class HostOnlySymbolExtensions
     /// every type of source the kept-out rule's (Copilot's review of #944).
     /// <para>
     /// A member reached through a type that crosses is free, as one a host-only base declares is
-    /// (<see cref="ReachedThroughAClientVisibleType"/>), and so is one whose receiver holds a refusal
+    /// (<see cref="ReachedThroughAClientVisibleType"/>), unless that type derives from the class that stays, which no module can
+    /// (<see cref="TwinBase.RefusalOf"/>, #3190): what the wire carries is there all the same, and the rest is nowhere. So is one whose receiver holds a refusal
     /// already: <c>new Ledger().Total</c> is told once, at the construction. A static member is reached
     /// through the type's name, which the kept-out rule refuses, and an extension member is no member of
     /// the type.
@@ -235,10 +216,15 @@ internal static class HostOnlySymbolExtensions
         ConversionContext context, ITypeSymbol? through)
     {
         if (symbol.IsStatic || symbol.ExtensionBlockHome() is not null || !declaring.IsKeptOut()) return false;
+        var isOverOneThatStays = false;
         if (through is INamedTypeSymbol receiverType && receiverType.Locations.Any(location => location.IsInSource)
             && !receiverType.IsKeptOut())
-            return false;
+        {
+            isOverOneThatStays = declaring.TypeKind == TypeKind.Class && !WireMember.IsWritten(symbol) && TwinBase.RefusalOf(receiverType) is not null;
+            if (!isOverOneThatStays) return false;
+        }
         if (ReceiverOf(node) is { } receiver && context.RefusedWithin(receiver)) return false;
+        if (isOverOneThatStays) context.RefusedTwins.Add(((INamedTypeSymbol)through!).TwinReference());
         return Refuse(node, "EQ2010", KeptOutMessage($"{declaring.ToDisplayString()}.{symbol.Name}"), context);
     }
 
@@ -258,8 +244,9 @@ internal static class HostOnlySymbolExtensions
 
     /// <summary>
     /// Reports and returns true when a subscription, <c>+=</c> or <c>-=</c>, calls an event's accessor that
-    /// stays on the server (#1445): marked <c>[ServerOnly]</c>, as <see cref="Parser.ComponentParser.StaysOnTheServer"/>
-    /// says for the twins that leave it out. C# calls the accessor for the code without naming it, as it calls
+    /// stays on the server (#1445), as <see cref="Parser.ComponentParser.StaysOnTheServer"/> says for the twins that leave it
+    /// out. It is asked of the accessor's symbol, since a field-like event writes none, <c>[method: ServerOnly]</c> marks both, and
+    /// a compiled package has no source to read (#3277). C# calls the accessor for the code without naming it, as it calls
     /// <c>Dispose</c> in a <c>using</c>, and the subscription would call a method the browser does not have. A
     /// subscription bound to an interface's event, or to one that can be overridden, may reach such an accessor
     /// of a type its receiver can be, as a call through a contract may reach a <c>[ServerOnly]</c> method, and is
@@ -269,15 +256,19 @@ internal static class HostOnlySymbolExtensions
     {
         if (accessor.AssociatedSymbol is not IEventSymbol handled) return false;
         var written = WhereWritten(node, context);
-        if (accessor.OriginalDefinition.ReadDeclarations().Select(reference => reference.GetSyntax())
-                .Any(declaration => Parser.ComponentParser.StaysOnTheServer(declaration, inAComponent: false, context.SemanticModel)))
+        if (ServerContract.Keeps(accessor))
         {
             var verb = accessor.MethodKind == MethodKind.EventAdd ? "add" : "remove";
             return Refuse(written, "EQ2010",
                 $"'{accessor.ContainingType.ToDisplayString()}.{handled.Name}' is subscribed from client code, and its '{verb}' accessor "
                 + "stays on the server ([ServerOnly]), which no module holds: the subscription would call a member the browser "
                 + "does not have. Subscribe from server code, a [ServerAction] or a [ServerOnly] member, or take the mark off "
-                + "the accessor so it crosses.", context);
+                + (ServerContract.IsMarked(accessor), ServerOnlyContracts.MarksHandedTo(accessor)) switch
+                {
+                    (true, null) => "the accessor",
+                    (true, var handed) => $"the accessor and {handed}, which it answers,",
+                    (_, var handed) => $"{handed}, which it answers,",
+                } + " so it crosses.", context);
         }
         // Through a contract: the receiver the subscription is made on, and none through `base`, which runs the
         // base's own accessor.
@@ -318,21 +309,28 @@ internal static class HostOnlySymbolExtensions
             : null;
     }
 
-    /// <summary>What EQ2010 says of a call through a contract a <c>[ServerOnly]</c> method fulfils: the
-    /// method, and why a call through the contract cannot reach it.</summary>
-    private static string FulfilledOnTheServerMessage(string contract, IReadOnlyList<string> methods)
+    /// <summary>What EQ2010 says of a call through a contract a member that stays on the server fulfils: the
+    /// member, and why a call through the contract cannot reach it.</summary>
+    private static string FulfilledOnTheServerMessage(string contract, string open, IReadOnlyList<ServerOnlyContracts.Reached> members)
     {
-        var named = string.Join(" and ", methods.Select(method => $"'{method}'"));
-        return $"'{contract}' may reach {named}, marked [ServerOnly], which no module holds: a call through "
-            + "the contract would reach a member the browser does not have. Call it from server code, a "
-            + $"[ServerAction] or a [ServerOnly] member, or take [ServerOnly] off {named} so it crosses.";
+        var named = string.Join(" and ", members.Select(member => $"'{member.Name}'"));
+        if (members.Any(member => member.WithItsType))
+            return (members.All(member => member.Name == open) ? $"'{contract}' is" : $"'{contract}' may reach {named},")
+                + " declared in a type that stays on the server, and no module holds it, the one of a type that takes it included: "
+                + "client code would reach a member the browser does not have. Use it from server code, a [ServerAction] or a "
+                + "[ServerOnly] member, or declare it in the type that crosses.";
+        var marks = string.Join(" and ", members.Select(member => member.MarkedOn ?? $"'{member.Name}'").Distinct());
+        return $"'{contract}' may reach {named}, {(members.Any(member => member.MarkedOn is not null) ? $"kept on the server by the [ServerOnly] of {marks}" : "marked [ServerOnly]")}, "
+            + "which no module holds: a call through the contract would reach a member the browser does not have. Call it from server "
+            + $"code, a [ServerAction] or a [ServerOnly] member, or take [ServerOnly] off {marks} so it crosses.";
     }
 
     /// <summary>
-    /// The TYPE named on its own — a construction, where there is no member to ask about. Same
-    /// rule, same message, through the same function: the branch that reported it inline for one
-    /// release is how two pieces come to answer the same question each in its own words. A type of
-    /// source is the kept-out rule's, which the construction asks first (<see cref="ReportIfKeptOut"/>).
+    /// The TYPE named on its own — a construction or a type test, where there is no member to ask about.
+    /// Same rule, same message, through the same function: the branch that reported it inline for one
+    /// release is how two pieces come to answer the same question each in its own words. A type
+    /// declared inside a host-only one is host-only with it. A type of source is the kept-out rule's,
+    /// which both sites ask first (<see cref="ReportIfKeptOut"/>).
     /// </summary>
     internal static bool ReportIfHostOnlyType(this ITypeSymbol? type, SyntaxNode node, ConversionContext context)
     {
@@ -340,8 +338,9 @@ internal static class HostOnlySymbolExtensions
         node = WhereWritten(node, context);
         if (named.ReportIfServerPlatform(node, context)) return true;
         if (named.Locations.Any(location => location.IsInSource)) return false;
-        if (!named.IsHostOnly()) return false;
-        return Report(named, node, context);
+        for (var at = named; at is not null; at = at.ContainingType)
+            if (at.IsHostOnly()) return Report(named, node, context);
+        return false;
     }
 
     private static bool Report(INamedTypeSymbol declaring, SyntaxNode node, ConversionContext context) =>
@@ -363,36 +362,54 @@ internal static class HostOnlySymbolExtensions
     /// parser writes a module for every one of those, as <c>[ServerOnly]</c>'s own doc says, so a
     /// page that places it names a twin that exists.
     /// </para>
+    /// <para>
+    /// A class over one the browser has nothing of is refused here too, a package's with EQ2004: its module could not load
+    /// (<see cref="TwinBase.RefusalOf"/>, #2958). One's own module may name it, or another like it: whatever loads that
+    /// module names a class that is refused already. What the site knows to do about it, <paramref name="remedy"/>, is said
+    /// after the reason.
+    /// </para>
     /// </summary>
-    internal static bool ReportIfKeptOut(this INamedTypeSymbol type, SyntaxNode node, ConversionContext context)
+    internal static bool ReportIfKeptOut(this INamedTypeSymbol type, SyntaxNode node, ConversionContext context, string remedy = "")
     {
         if (!type.Locations.Any(location => location.IsInSource)) return false;
-        if (!type.IsKeptOut()) return false;
-        Refuse(WhereWritten(node, context), "EQ2010", KeptOutMessage(type.ToDisplayString()), context);
+        if (type.IsKeptOut()) Refuse(WhereWritten(node, context), "EQ2010", KeptOutMessage(type.ToDisplayString()) + remedy, context);
+        else if (TwinBase.RefusalOf(type) is var (code, message) && !IsInOneNothingLoads(node, context))
+            Refuse(WhereWritten(node, context), code, message + remedy, context);
+        else return false;
         context.RefusedTwins.Add(type.TwinReference());
         return true;
+    }
+
+    /// <summary>Whether <paramref name="node"/> is written in a class <see cref="TwinBase.RefusalOf"/> refuses, whose module nothing may load: the type
+    /// that declares it, and not one around that, since a nested type is a module of its own.</summary>
+    private static bool IsInOneNothingLoads(SyntaxNode node, ConversionContext context)
+    {
+        var declaration = context.SemanticHelper.Original(node).AncestorsAndSelf().OfType<TypeDeclarationSyntax>().FirstOrDefault();
+        return declaration is not null && context.SemanticModel is { } model && model.SyntaxTree == declaration.SyntaxTree
+            && model.GetDeclaredSymbol(declaration) is INamedTypeSymbol declaring && TwinBase.RefusalOf(declaring) is not null;
     }
 
     /// <summary>
     /// Whether the build writes no module for <paramref name="type"/>, a type of source: it, or a class
     /// it derives from, is marked <c>[ServerOnly]</c> or is an attribute, or it is declared inside a type
     /// that is (<see cref="Services.PlainClassModule.NeverCrosses"/>). A component declared at the top of
-    /// its file crosses whatever it is marked. The rule a fence asks where client code names the type,
+    /// its file crosses whatever it is marked, except one no module could be written for
+    /// (<see cref="TwinBase.KeepsOnTheServer"/>). The rule a fence asks where client code names the type,
     /// and the one that says which types' <c>[ServerOnly]</c> methods a call can reach
     /// (<see cref="ServerOnlyContracts"/>).
     /// </summary>
     internal static bool IsKeptOut(this INamedTypeSymbol type) =>
-        !(type.ContainingType is null && type.IsUiComponent()) && Services.PlainClassModule.NeverCrosses(type);
+        !(type.ContainingType is null && type.IsUiComponent() && !TwinBase.KeepsOnTheServer(type)) && Services.PlainClassModule.NeverCrosses(type);
 
     /// <summary>What EQ2010 says of a type of source the build writes no twin for (#584, #823): where
     /// a fence names it, and where a module's import net does.</summary>
     internal static string KeptOutMessage(string named) =>
         $"'{named}' never reaches the browser: it, or a type it is declared in, is [ServerOnly] "
         + "or an attribute, which the build writes no module for. "
-        + "Use it from server code — a [ServerAction] or a [ServerOnly] class — never from a component's Build.";
+        + "Use it from server code — a [ServerAction], a [ServerOnly] method or class — never from a component's Build.";
 
     private static bool Report(
-        INamedTypeSymbol declaring, string? member, SyntaxNode node, ConversionContext context)
+        INamedTypeSymbol declaring, string? member, SyntaxNode node, ConversionContext context, string? markedOn = null)
     {
         var named = member is null
             ? declaring.ToDisplayString()
@@ -403,7 +420,7 @@ internal static class HostOnlySymbolExtensions
         // this is a DECISION, and a reader who follows EQ2004's remedy here writes code nobody
         // wants. One code meaning two unrelated things is how EQ2101 went wrong, and the
         // diagnostics baseline asked the question directly when this gained a reporting site.
-        return Refuse(node, "EQ2010", Message(named), context);
+        return Refuse(node, "EQ2010", Message(named, markedOn), context);
     }
 
     /// <summary>
@@ -412,9 +429,11 @@ internal static class HostOnlySymbolExtensions
     /// the message is what the three share rather than the function. The alternative was a second
     /// text, which is how two pieces come to answer one question each in its own words.
     /// </summary>
-    internal static string Message(string named) =>
-        $"'{named}' is HOST ONLY ([ServerOnly]) and the "
+    /// <param name="named">The type or the member.</param>
+    /// <param name="markedOn">What carries the mark, quoted, where it is not that itself.</param>
+    internal static string Message(string named, string? markedOn = null) =>
+        $"'{named}' is HOST ONLY ([ServerOnly]{(markedOn is null ? "" : $" on {markedOn}")}) and the "
         + "runtime ships no twin for it, so a client component naming it would fail at hydration "
-        + "rather than here. Call it from server code — a [ServerAction], a [ServerOnly] class, "
+        + "rather than here. Call it from server code — a [ServerAction], a [ServerOnly] method or class, "
         + "or the realizer — never from a component's Build.";
 }

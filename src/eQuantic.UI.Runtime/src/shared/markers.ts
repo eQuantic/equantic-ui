@@ -35,7 +35,7 @@ export const COLLAPSE_MARKER = 'data-eq-collapse';
 
 /**
  * Set by the runtime on a pinned header that stands under others, with how many (C# `StyleSink.UnderMarker`, #2337).
- * The theme's sheet puts the header that much lower, and back over the others while a layer written inside it is open.
+ * The theme's sheet puts the header that much lower.
  */
 export const UNDER_MARKER = 'data-eq-under';
 
@@ -44,3 +44,14 @@ export const UNDER_MARKER = 'data-eq-under';
  * for, so a later request renders at it from its first byte (C# `DensityCookie.Name`, #623).
  */
 export const DENSITY_COOKIE = 'eq-density';
+
+/** The class of the element a section's colours are declared on (C# `WebLoweringVisitor.ColorScope`, #2310, #2311): written
+ * by the lowering, and read where a copy leaves the section (`dom/section-values.ts`). */
+export const COLOR_SCOPE = 'eq-color-scope';
+
+/** The custom property a STATE's foreground sets beside its `color`, on a box with none at rest, for a section below to
+ * read (C# `WebLoweringVisitor.InkVariable`): no walk knows whether the box is hovered, and the cascade does. */
+export const INK_VARIABLE = '--eq-ink';
+
+/** Its value (C# `InheritedInk`): `color: currentcolor` is `color: inherit`, the box's colour as it is, mid transition too. */
+export const INHERITED_INK = 'currentcolor';

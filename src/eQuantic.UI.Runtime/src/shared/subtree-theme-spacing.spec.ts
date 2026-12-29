@@ -8,8 +8,7 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { atomicClass, declarationFor } from './style-atomizer';
-import { photonTheme } from './design-system.generated';
+import { atomicClass, declarationFor, hashState } from './style-atomizer';
 import { FontFamily, SpaceScale, type AppTheme } from './value-types';
 import { SPACE_STEPS, spaceVariable } from './space-steps';
 import { px } from './lowering/styles';
@@ -17,12 +16,15 @@ import type { HtmlNode } from '../core/types';
 
 const onGrid = (unit: number): AppTheme =>
   ({ ...photonTheme, spacing: SpaceScale.onGrid(unit) }) as AppTheme;
-const SIX = onGrid(6);
-const EIGHT = onGrid(8);
+/** The app's theme and its two other grids, of the modules a case loads (`loaded`): a colour equals one of its own class, so a
+ * theme of an earlier load would be a section of other colours. */
+let photonTheme: AppTheme;
+let SIX: AppTheme;
+let EIGHT: AppTheme;
 
 /** The atomic class one space variable's declaration is drawn by under `scale`, as both producers hash it. */
 const variable = (rung: (typeof SPACE_STEPS)[number], scale: SpaceScale) =>
-  atomicClass(declarationFor(spaceVariable(rung), px(scale.of(rung))));
+  atomicClass(hashState(declarationFor(spaceVariable(rung), px(scale.of(rung)))), 0);
 
 const scopeOf = (scale: SpaceScale) => [
   'eq-space-scope',
@@ -37,6 +39,9 @@ type Lower = (node: unknown) => HtmlNode;
 /** The modules the lowering needs, loaded as the bundle loads them: the lowering builds through the engine the barrel registers. */
 async function loaded() {
   await import('./runtime-exports');
+  ({ photonTheme } = await import('./design-system.generated'));
+  SIX = onGrid(6);
+  EIGHT = onGrid(8);
   const { lowerVisualNode } = await import('./lowering');
   const vocabulary = await import('./vocabulary');
   const lower: Lower = (node) =>
@@ -145,8 +150,8 @@ describe('a section on another grid scopes its spacing', () => {
     const { lower, vocabulary, section } = await loaded();
     const both = {
       ...SIX,
-      textFamily: new FontFamily('Fraunces'),
-      monoFamily: new FontFamily('Victor Mono'),
+      textFamily: new FontFamily('Fraunces', []),
+      monoFamily: new FontFamily('Victor Mono', []),
     } as AppTheme;
 
     const scoped = lower(new vocabulary.Theme(both, section()));

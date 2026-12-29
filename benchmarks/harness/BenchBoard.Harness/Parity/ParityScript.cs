@@ -11,7 +11,7 @@ public sealed class ParityScript
 {
     private static ParityStep Loaded() => new("loaded", _ => Task.CompletedTask);
 
-    public IReadOnlyList<ParitySegment> Segments { get; } =
+    public IReadOnlyList<ParitySegment> Segments { get; init; } =
     [
         new("items", Route.Items,
         [

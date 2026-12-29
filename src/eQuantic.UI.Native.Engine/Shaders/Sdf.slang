@@ -14,7 +14,7 @@ struct DrawUniforms
     float4 colorA;    // sRGB 0..1 straight alpha (solid / gradient start)
     float4 colorB;    // sRGB 0..1 straight alpha (gradient end)
     float4 gradient;  // start.x, start.y, end.x, end.y (LOCAL space)
-    float4 flags;     // x: 0 fill | 1 stroke | 2 shadow · y: 0 solid | 1 linear gradient · z: 1 = clipped · w: 1 = premultiplied stops
+    float4 flags;     // x: 0 fill | 1 stroke | 2 shadow · y: 0 solid | 1 linear | 2 radial | 3 linear table | 4 radial table · z: 1 = clipped · w: 1 = premultiplied stops
     float4 clipRect;  // DEVICE-space clip: center.x, center.y, halfSize.w, halfSize.h
     float4 clipRadii; // tl, tr, br, bl
 };
@@ -79,6 +79,41 @@ float4 gradientColor(float4 from, float4 to, float t, float premultiplied)
     if (premultiplied < 0.5) return lerp(from, to, t);
     float4 mixed = lerp(float4(from.rgb * from.a, from.a), float4(to.rgb * to.a, to.a), t);
     return mixed.a > 0.0 ? float4(mixed.rgb / mixed.a, mixed.a) : float4(0.0, 0.0, 0.0, 0.0);
+}
+
+// ColorStops over the stop texture (#2528): five blocks of rows (offset, red, green, blue, alpha), read by Load texel by
+// texel and NEVER filtered, in the colour slot, which coverage leaves free. colorA: the texels a row (x), the rows a
+// block (y) and the cells (z).
+float stopValue(int index, int block)
+{
+    int width = int(u.colorA.x);
+    return colorTexture.Load(int3(index % width, block * int(u.colorA.y) + index / width, 0)).x;
+}
+
+float4 stopColor(int index)
+{
+    return float4(stopValue(index, 1), stopValue(index, 2), stopValue(index, 3), stopValue(index, 4));
+}
+
+// ColorStops.SpanAt then Paint.ColorAt's mix: the colour at a position along the gradient, the stop found by a binary
+// search for the first offset past it, the first colour before the first stop and the last one past the last.
+float4 tableColor(float t)
+{
+    int count = int(u.colorA.z);
+    if (t != t) return stopColor(count - 1);
+    int low = 0;
+    int high = count;
+    while (low < high)
+    {
+        int middle = (low + high) / 2;
+        if (stopValue(middle, 0) <= t) low = middle + 1; else high = middle;
+    }
+    int at = low - 1;
+    if (at < 0) return stopColor(0);
+    if (at == count - 1) return stopColor(count - 1);
+    float from = stopValue(at, 0);
+    float to = stopValue(at + 1, 0);
+    return gradientColor(stopColor(at), stopColor(at + 1), clamp((t - from) / (to - from), 0.0, 1.0), u.flags.w);
 }
 
 // Sdf.RoundedRect — quadrant radius select (y grows down), q = |p| − (half − r).
@@ -196,9 +231,22 @@ float4 sdf_fragment(float4 position: SV_Position) : SV_Target
     }
 
     // Paint.ColorAt — gradients mix their stops in sRGB space, straight or premultiplied (flags.w).
-    // flags.y: 0 solid · 1 linear (axis in `gradient`) · 2 RADIAL (center.xy + radii.zw, same slots).
+    // flags.y: 0 solid · 1 linear (axis in `gradient`) · 2 RADIAL (center.xy + radii.zw, same slots) · 3 and 4 the
+    // same two with their stops in a texture (tableColor), their position not held to 0..1.
     float4 srgb = u.colorA;
-    if (u.flags.y > 1.5)
+    if (u.flags.y > 3.5)
+    {
+        float dx = u.gradient.z <= 0.0 ? 0.0 : (local.x - u.gradient.x) / u.gradient.z;
+        float dy = u.gradient.w <= 0.0 ? 0.0 : (local.y - u.gradient.y) / u.gradient.w;
+        srgb = tableColor(sqrt(dx * dx + dy * dy));
+    }
+    else if (u.flags.y > 2.5)
+    {
+        float2 axis = u.gradient.zw - u.gradient.xy;
+        float len2 = dot(axis, axis);
+        srgb = tableColor(len2 <= 0.0 ? 0.0 : dot(local - u.gradient.xy, axis) / len2);
+    }
+    else if (u.flags.y > 1.5)
     {
         // Elliptical radial: normalizing by each radius maps the ellipse to a unit circle.
         float dx = u.gradient.z <= 0.0 ? 0.0 : (local.x - u.gradient.x) / u.gradient.z;
@@ -247,7 +295,19 @@ float4 textured_fragment(float4 position: SV_Position) : SV_Target
     // path draws. The interpolation is the SAME sRGB-space mix Paint.ColorAt performs, so a run
     // over glyph coverage, a run over artwork and a run over an rrect fill cannot disagree.
     float4 srgb = u.colorA;
-    if (u.flags.y > 1.5)
+    if (u.flags.y > 3.5)
+    {
+        float dx = u.radii.z <= 0.0 ? 0.0 : (local.x - u.radii.x) / u.radii.z;
+        float dy = u.radii.w <= 0.0 ? 0.0 : (local.y - u.radii.y) / u.radii.w;
+        srgb = tableColor(sqrt(dx * dx + dy * dy));
+    }
+    else if (u.flags.y > 2.5)
+    {
+        float2 axis = u.radii.zw - u.radii.xy;
+        float len2 = dot(axis, axis);
+        srgb = tableColor(len2 <= 0.0 ? 0.0 : dot(local - u.radii.xy, axis) / len2);
+    }
+    else if (u.flags.y > 1.5)
     {
         // radii.xy = centre, radii.zw = the (x, y) radii — normalized elliptical distance.
         float dx = u.radii.z <= 0.0 ? 0.0 : (local.x - u.radii.x) / u.radii.z;

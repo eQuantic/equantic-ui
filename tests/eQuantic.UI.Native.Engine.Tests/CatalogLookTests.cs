@@ -92,7 +92,9 @@ public class CatalogLookTests(ITestOutputHelper output)
     /// census's own reflection, twice: by walking every public property of the record types (a property that is neither a record
     /// nor settable would be skipped by the census and is a failure here by name), and through the theme's JSON
     /// (<c>ThemeBridge.SerializeJson</c>), where every leaf the moved theme writes must be written another way than the probe
-    /// theme writes it, and every leaf the probe theme writes must be among them. A list of colours is compared by its elements.
+    /// theme writes it, and every leaf the probe theme writes must be among them. A slot that is its record's own default is
+    /// written as a marker and not leaf by leaf (#2568), so there the moved theme must write the slot out, and its leaves are
+    /// held by value alone. A list of colours is compared by its elements.
     /// </summary>
     [Fact]
     public void EveryLeafOfEverySlot_IsMovedToAValueThatDiffersFromTheProbeThemes()
@@ -136,7 +138,12 @@ public class CatalogLookTests(ITestOutputHelper output)
         {
             var moved = Leaves(census.Moved(rank));
             foreach (var (path, value) in probe)
-                if (!moved.TryGetValue(path, out var now)) wrong.Add($"{path} at rank {rank}: written by the probe theme and not by the moved one");
+                if (slots.Any(slot => slot.Name == path))
+                {
+                    if (!moved.Keys.Any(leaf => leaf.StartsWith(path + ".", StringComparison.Ordinal)))
+                        wrong.Add($"{path} at rank {rank}: a marker in the probe theme, and not written out by the moved one");
+                }
+                else if (!moved.TryGetValue(path, out var now)) wrong.Add($"{path} at rank {rank}: written by the probe theme and not by the moved one");
                 else if (now == value) wrong.Add($"{path} at rank {rank}: {value}");
         }
         foreach (var line in wrong) output.WriteLine(line);
@@ -243,6 +250,24 @@ public class CatalogLookTests(ITestOutputHelper output)
         left.Intersect(photonAnswers).Should().BeEmpty("Photon answers these itself, so the probe must forward them");
     }
 
+    /// <summary>A switch of a control the catalog builds its own way is thrown although its property only reads: an icon button is
+    /// drawn selected and disabled, as it was while an initializer set both (#2143).</summary>
+    [Fact]
+    public void AnOverriddenControl_IsDrawnWithEachSwitchItsConstructorTakes()
+    {
+        var census = Catalog.Value.Census;
+        VisualNode Drawn(string switched)
+        {
+            var form = census.Forms.Single(form => form.Control.Type == typeof(IconButton) && form.Name == $"plain {switched} flipped");
+            return form.Build(ControlMatrix.CellsOf(form.Control).First());
+        }
+
+        var selected = Drawn("Selected").Should().BeOfType<IconButton>().Subject;
+        (selected.Selected, selected.Disabled, selected.Label).Should().Be((true, false, "x"));
+        var disabled = Drawn("Disabled").Should().BeOfType<IconButton>().Subject;
+        (disabled.Selected, disabled.Disabled, disabled.Label).Should().Be((false, true, "x"));
+    }
+
     // ---- the census's own components -------------------------------------------------------------
 
     private static readonly Type[] ProbeTypes =
@@ -250,7 +275,7 @@ public class CatalogLookTests(ITestOutputHelper output)
         typeof(WritesBesideItsSlot), typeof(ReadsItsSlot), typeof(ShowsWhatItIsHanded), typeof(LeavesAMemberUnread),
         typeof(BuildsAnother), typeof(ReadsInOneVariantOnly), typeof(WritesAFoundationColour), typeof(ClampsItsSlot), typeof(RefusesMostSizes),
         typeof(ChangesShapeWithItsSlot), typeof(ReadsFromTheSecondItem), typeof(PlacesByItsData), typeof(RefusesItsFilledForm),
-        typeof(RefusesEverySize), typeof(WritesZeros),
+        typeof(RefusesEverySize), typeof(WritesZeros), typeof(WrapsWithItsSlot), typeof(ReadsAtAnIntegersDefault),
     ];
 
     private static readonly LookProbeSlot StatedByTheProbeTheme = new() { Gap = 8, Clamped = 5, IconSize = 24 };
@@ -323,7 +348,7 @@ public class CatalogLookTests(ITestOutputHelper output)
     }
 
     /// <summary>
-    /// A value a component refuses (an icon is on a whitelist of four sizes) is no verdict on any look: the census finds the one
+    /// A value a component refuses (an icon it draws at four sizes alone) is no verdict on any look: the census finds the one
     /// member whose value it was and drops that value for it alone, so the icon's colour beside it is still asked, the member it
     /// refused is not called dead, and no other member loses a value.
     /// </summary>
@@ -437,6 +462,17 @@ public class CatalogLookTests(ITestOutputHelper output)
         Probe.Value.Dead.Select(dead => dead.Leaf).Should().NotContain("LookProbeSlot.SeparatorColor");
     }
 
+    /// <summary>A member a component reads only while an integer it may go without is at its default, beside something to show, is no
+    /// dead member: a row of two lines whose filled form asks for three. (A/B: without the form that puts the optional integers back,
+    /// <c>LookProbeSlot.OneLinePadding</c> is named dead.)</summary>
+    [Fact]
+    public void AMemberReadOnlyAtAnOptionalIntegersDefault_IsNotDead()
+    {
+        Probe.Value.Census.Forms.Select(form => form.Label).Should().Contain(label =>
+            label.Contains(nameof(ReadsAtAnIntegersDefault)) && label.EndsWith("[filled, its optional integers at rest]"));
+        Probe.Value.Dead.Select(dead => dead.Leaf).Should().NotContain("LookProbeSlot.OneLinePadding");
+    }
+
     /// <summary>
     /// What the data decides is layout: the bars are sized by their values and drawn at an opacity of their own, and the census names
     /// the opacity, a look, and not the size, which another data set changes. (A/B: without the twin, <c>PlacesByItsData  Box.Height  10</c>
@@ -460,6 +496,16 @@ public class CatalogLookTests(ITestOutputHelper output)
     {
         Probe.Value.Unmoved.Where(entry => entry.StartsWith("ChangesShapeWithItsSlot  ", StringComparison.Ordinal))
             .Should().Contain(["ChangesShapeWithItsSlot  Box.Opacity  0.5", "ChangesShapeWithItsSlot  Box.Opacity  0.7"]);
+    }
+
+    /// <summary>A slot that draws a node in a box of its own leaves the node the same node: what the slot sets on it is
+    /// moved by the slot (a button's spinner, in the box of its icon's look, #2602). (A/B: aligning a node with nothing when the
+    /// other tree holds it in a box of its own lists the height as a look no slot moves.)</summary>
+    [Fact]
+    public void ASlotThatWrapsANode_StillMovesWhatItSetsOnIt()
+    {
+        Probe.Value.Unmoved.Where(entry => entry.StartsWith("WrapsWithItsSlot  ", StringComparison.Ordinal))
+            .Should().NotContain(entry => entry.Contains("Box.Height"), "the height is the slot's gap, in a box or not");
     }
 
     // ---- the baseline files ----------------------------------------------------------------------

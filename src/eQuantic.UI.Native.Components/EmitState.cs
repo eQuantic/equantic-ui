@@ -42,7 +42,7 @@ internal readonly record struct EmitState(
 {
     /// <summary>The foreground of the nearest box above that states one, resolved for its state: what
     /// a text, an icon or a vector with no colour of its own is drawn in (#614), Flutter's
-    /// <c>DefaultTextStyle</c> and <c>IconTheme</c>. Null = none stated, the theme's TextPrimary.</summary>
+    /// <c>DefaultTextStyle</c> and <c>IconTheme</c>. Null = none stated, the TextPrimary of <see cref="Section"/>.</summary>
     public ColorToken? Foreground { get; init; }
 
     /// <summary>The look the boxes above state, each laid over the one around it
@@ -62,19 +62,47 @@ internal readonly record struct EmitState(
     public bool UnderTransform { get; init; }
 
     /// <summary>
-    /// The theme whose faces are in effect where the node stands (#2300): the nearest <see cref="Primitives.Theme"/>
-    /// above it, set by that node for its subtree, and the host's (<see cref="Theme"/>) where none is. A text, a run
-    /// or a field that names no face is painted in this theme's, while its role is cut by the host's. The measure
-    /// pass carried the same theme down the same tree, so a text is painted in the face it was measured in.
+    /// The theme of the section the node stands in: the nearest <see cref="Primitives.Theme"/> above it, set by that
+    /// node for its subtree, and the host's (<see cref="Theme"/>) where none is. What the realizer picks for itself comes
+    /// from it: the face a text, a run or a field that names none is painted in (#2300), which the measure pass measured it
+    /// in, and every colour no component named (#2310, #2311), the ink, the focus ring, a field's text, caret, selection and
+    /// placeholder, a surface's carets, a pattern's tint and a table's scrollbars. A role is still cut by the host's (#2585),
+    /// and so is an elevation's shadow (#2482), as on the web.
     /// </summary>
-    public IAppTheme Faces
+    public IAppTheme Section
     {
-        get => _faces ?? Theme;
-        init => _faces = value;
+        get => _section ?? Theme;
+        init => _section = value;
     }
 
-    private readonly IAppTheme? _faces;
+    private readonly IAppTheme? _section;
 
-    /// <summary>What a node that names <paramref name="own"/> (or no colour) is drawn in.</summary>
-    public ColorToken Ink(ColorToken? own) => own ?? Foreground ?? Theme.TextPrimary;
+    /// <summary>The focus ring of the control whose subtree is being drawn; null while no focused control's is.</summary>
+    public PendingRing? Ring { get; init; }
+
+    /// <summary>The clip around what is being drawn, or null where the window is the only one: whether the focused control
+    /// has room for its ring (#2807). A frame with no focus keeps none.</summary>
+    public ClipRoom? Room { get; init; }
+
+    /// <summary>The clip around what is being drawn, the window's at the root.</summary>
+    public ClipRoom RoomHere() =>
+        Room ?? new ClipRoom(Press.Window, default, ScrollsAcross: false, ScrollsDown: false, Under: null, Around: null);
+
+    /// <summary>
+    /// What a clip at <paramref name="bounds"/> is to the focus rings: what is drawn under it. A control it holds has the
+    /// room the clip leaves (a frame with no focus asks nothing). And the ring of a control around it is drawn by nothing it
+    /// holds: a scroll view whose list is as large as itself had its ring drawn by the list, under the scroll view's own
+    /// clip, which cut all of it.
+    /// </summary>
+    public EmitState UnderClip(Rect bounds, CornerRadii radii, bool across = false, bool down = false) => this with
+    {
+        Ring = null,
+        Room = Press.Focused is not null || Press.FocusedId != 0
+            ? new ClipRoom(bounds, radii, across, down, Input.Transform, RoomHere())
+            : null,
+    };
+
+    /// <summary>What a node that names <paramref name="own"/> (or no colour) is drawn in: its own, the foreground stated
+    /// above it, inside its section or outside it, and the section's ink where none is.</summary>
+    public ColorToken Ink(ColorToken? own) => own ?? Foreground ?? Section.TextPrimary;
 }

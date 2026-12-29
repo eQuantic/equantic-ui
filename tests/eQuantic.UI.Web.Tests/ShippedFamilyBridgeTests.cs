@@ -62,10 +62,10 @@ public class ShippedFamilyBridgeTests
     {
         var ts = DesignSystemTsGenerator.Generate(new ShippedTheme(PhotonTheme.Instance, Brand, BrandMono));
 
-        ts.Should().Contain("import { ColorToken, FontFamily, FontFile, SpaceScale, ThemeValues, TypeStyle, VariantColors, codeTokenColor } from './value-types';")
-            .And.Contain("textFamily: new FontFamily('Brand Sans', new FontFile(\"Acme.App\", \"eQuantic.UI.Fonts/Brand.ttf\", 200, 800, false), "
-                + "new FontFile(\"Acme.App\", \"eQuantic.UI.Fonts/Brand-Italic.ttf\", 200, 800, true)),")
-            .And.Contain("monoFamily: new FontFamily('Brand Mono', new FontFile(\"Acme.App\", \"eQuantic.UI.Fonts/BrandMono.ttf\", 400, 400, false)),");
+        ts.Should().Contain("import { ColorToken, FontFamily, FontFile, ShadowSpec, SpaceScale, ThemeValues, TypeScaling, TypeStyle, VariantColors, codeTokenColor } from './value-types';")
+            .And.Contain("textFamily: new FontFamily('Brand Sans', [new FontFile(\"Acme.App\", \"eQuantic.UI.Fonts/Brand.ttf\", 200, 800, false), "
+                + "new FontFile(\"Acme.App\", \"eQuantic.UI.Fonts/Brand-Italic.ttf\", 200, 800, true)]),")
+            .And.Contain("monoFamily: new FontFamily('Brand Mono', [new FontFile(\"Acme.App\", \"eQuantic.UI.Fonts/BrandMono.ttf\", 400, 400, false)]),");
     }
 
     /// <summary>Photon's theme with a text face, a code face and a heading set in the text face.</summary>

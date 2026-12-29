@@ -15,11 +15,13 @@ import { StatefulComponent } from '../core/component';
 import { getRootServiceProvider } from '../core/service-provider';
 import { WebFrameTicker } from './devices/frame-ticker';
 import { AnimatedBuilder } from './animated-builder-node';
-import { Curve, Column, MotionSpec, Text } from './runtime-exports';
+import { Box, Curve, Column, Flexible, Group, MotionSpec, Row, Text } from './runtime-exports';
 import type { AnimationRepeatValue } from './enums.generated';
 import type { VisualNodeValue } from './nodes';
+import { effectiveStyle } from './style-atomizer';
 import { browserAnswering, settledUnder, type StubbedMotionQuery } from '../utils/test-reduced-motion';
 import { settleReducedMotion } from '../utils/reduced-motion';
+import { thrownType } from '../utils/test-thrown-type';
 
 /** The standard curve's eased value at one half: bisection on the Bezier (0.2, 0, 0, 1), in Python. */
 const STANDARD_AT_HALF = 0.8778336048;
@@ -235,6 +237,106 @@ describe('an AnimatedBuilder in the browser', () => {
     expect(queue).toHaveLength(0);
   });
 
+  describe('in a share (#2590)', () => {
+    // Each case in a task of its own, as a gesture is: one task runs a few renders, and the next waits for a frame.
+    afterEach(() => new Promise<void>((resolve) => setTimeout(resolve)));
+
+    const fixed = { width: { kind: 'fixed', value: 60 }, height: { kind: 'fixed', value: 24 } };
+
+    /** A row of shares, each holding what `make` answers for a value that goes from 0 to 1. */
+    class Shares extends StatefulComponent {
+      builds = 0;
+
+      constructor(private readonly made: Array<(moving: (child: (value: number) => unknown) => unknown) => unknown>) {
+        super();
+      }
+
+      build(): VisualNodeValue {
+        this.builds++;
+        const moving = (child: (value: number) => unknown) =>
+          new AnimatedBuilder(1, child as never, new MotionSpec(200, Curve.standard), 0, 'none', null);
+        const row = new Row(0);
+        for (const make of this.made) row.add(new Flexible(make(moving) as never) as never);
+        return row as unknown as VisualNodeValue;
+      }
+    }
+
+    const styleOf = (container: HTMLElement, label: string) =>
+      effectiveStyle({
+        attributes: { class: container.querySelector(`[aria-label="${label}"]`)!.className },
+      } as never);
+    const group = (label: string, size: object) => new Group(new Box(size as never) as never, { label });
+
+    it('draws a frame as the page drew it, whatever moves in the share beside it', () => {
+      const container = mount(
+        new Shares([
+          (moving) => moving(() => group('fills', {})),
+          (moving) => moving(() => group('keeps', fixed)),
+        ]) as never,
+      );
+      const drawn = styleOf(container, 'keeps');
+      expect(drawn).toContain('justify-self: start');
+
+      frame(0);
+      frame(100);
+      expect(styleOf(container, 'keeps')).toBe(drawn);
+    });
+
+    it.each([
+      ['starts', {}, fixed],
+      ['stops', fixed, {}],
+    ])('sizes what wraps the value again when a frame %s stating a size, and builds nothing', async (_, before, after) => {
+      const page = new Shares([
+        (moving) =>
+          new Group(moving((value) => new Box((value > 0.5 ? after : before) as never)) as never, { label: 'around' }),
+      ]);
+      const container = mount(page as never);
+      const keeps = (size: object) => (size === fixed ? expect(styleOf(container, 'around')) : expect(styleOf(container, 'around')).not);
+      keeps(before).toContain('justify-self: start');
+
+      frame(0);
+      frame(100);
+      await endOfTask();
+      keeps(after).toContain('justify-self: start');
+      expect(page.builds).toBe(1);
+    });
+
+    it('builds nothing for a frame that sizes the wrapper itself, or whose wrapper keeps its size', async () => {
+      const page = new Shares([
+        (moving) => moving((value) => group('within', value > 0.5 ? fixed : {})),
+        (moving) => new Group(moving(() => new Box(fixed as never)) as never, { label: 'around' }),
+      ]);
+      const container = mount(page as never);
+
+      frame(0);
+      frame(100);
+      await endOfTask();
+      expect(styleOf(container, 'within')).toContain('justify-self: start');
+      expect(styleOf(container, 'around')).toContain('justify-self: start');
+      expect(page.builds).toBe(1);
+    });
+
+    // The value inside is drawn again by the one around it, in a frame, where no render says whose page it is on.
+    const timed = (ms: number, child: (value: number) => unknown) =>
+      new AnimatedBuilder(1, child as never, new MotionSpec(ms, LINEAR), 0, 'none', null);
+    const late = () => timed(400, (value) => new Box((value > 0.9 ? fixed : {}) as never));
+    const around = (child: unknown) => new Group(child as never, { label: 'around' });
+
+    it.each([
+      ['inside', () => timed(100, () => around(late()))],
+      ['outside', () => around(timed(100, late))],
+    ])('sizes a wrapper %s a value that holds another, when the inner one starts stating a size', async (_, make) => {
+      const page = new Shares([make]);
+      const container = mount(page as never);
+      expect(styleOf(container, 'around')).not.toContain('justify-self: start');
+
+      for (const now of [0, 50, 100, 200, 300, 400, 500]) frame(now);
+      await endOfTask();
+      expect(styleOf(container, 'around')).toContain('justify-self: start');
+      expect(page.builds).toBe(1);
+    });
+  });
+
   it('changes the DOM it drew in place: the wrapper and the sibling stay the same elements', () => {
     const container = mount(new Page(1, { from: 0 }));
     const wrapper = wrapperOf(container);
@@ -304,7 +406,7 @@ describe('an AnimatedBuilder in the browser', () => {
 
   describe('with a repeat', () => {
     it('is refused without a from, which a repeat starts each run at (C# twin)', () => {
-      expect(() => new AnimatedBuilder(1, () => new Text('a', 'label'), null, null, 'reverse')).toThrow(RangeError);
+      expect(thrownType(() => new AnimatedBuilder(1, () => new Text('a', 'label'), null, null, 'reverse'))).toBe('System.ArgumentException');
     });
 
     it('hands the same value at 50 and 150 ms when it restarts', () => {

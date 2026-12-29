@@ -5,6 +5,7 @@ using System.Text.Json.Nodes;
 using eQuantic.UI.Compiler.CodeGen;
 using eQuantic.UI.Material;
 using eQuantic.UI.Primitives;
+using eQuantic.UI.Web.Build;
 using eQuantic.UI.Server.Json;
 using FluentAssertions;
 using Microsoft.CodeAnalysis;
@@ -48,12 +49,42 @@ public class ThemeBridgeTests
     [Fact]
     public void AFluidRole_CrossesItsSizeLineBoxAndTrackingWhole()
     {
-        var style = new TypeStyle(79.49431f, 60.49904f, FontWeight.Bold, -1.234567f, 1.3f).WithFluidSize(10, 4.2f, 17.662743f);
+        var style = new TypeStyle(79.49431f, 60.49904f, FontWeight.Bold, -1.234567f, TypeScaling.Linear(1, 1.3f)).WithFluidSize(10, 4.2f, 17.662743f);
         var theme = new NamedFaceTests.RoleTheme(PhotonTheme.Instance, TypeRole.Display, style);
 
         var json = ThemeBridge.SerializeJson(theme);
 
         json.Should().Contain($"\"display\":[{style.Size.ToString("R", System.Globalization.CultureInfo.InvariantCulture)},{style.LineHeight.ToString("R", System.Globalization.CultureInfo.InvariantCulture)},");
+    }
+
+    /// <summary>
+    /// A style that does not follow the window crosses whole too (#343): every growing style divides its size, line box and
+    /// tracking in the browser, and the twin's constructor compares a table's stop at 1 with the style's own size, so four
+    /// decimals of 40/3 refused the table and the page threw as it booted.
+    /// </summary>
+    [Fact]
+    public void AGrowingRole_CrossesItsNumbersWhole_AndATableTheBrowserAccepts()
+    {
+        const float size = 40f / 3, line = 52f / 3, tracking = -1f / 3;
+        var table = TypeScaling.Stops(new TypeStop(1, size, line), new TypeStop(2, 24, 30));
+        var theme = new NamedFaceTests.RoleTheme(PhotonTheme.Instance, TypeRole.Display,
+            new TypeStyle(size, line, FontWeight.Bold, tracking, table));
+
+        ThemeBridge.SerializeJson(theme).Should()
+            .Contain("\"display\":[13.333333,17.333334,\"bold\",-0.33333334,[[1,13.333333,17.333334],[2,24,30]]]");
+        DesignSystemTsGenerator.Generate(theme).Should()
+            .Contain("display: new TypeStyle(13.333333, 17.333334, 'bold', -0.33333334, "
+                + "TypeScaling.stops([new TypeStop(1, 13.333333015441895, 17.33333396911621), new TypeStop(2, 24, 30)])),");
+    }
+
+    /// <summary>A fluid size's floor, share and ceiling cross whole as well: the browser divides each of them (#343).</summary>
+    [Fact]
+    public void AFluidRole_CrossesItsClampWhole()
+    {
+        var theme = new NamedFaceTests.RoleTheme(PhotonTheme.Instance, TypeRole.Display,
+            new TypeStyle(100f / 3, 40, FontWeight.Bold, 0, TypeScaling.Platform).WithFluidSize(40f / 3, 10f / 3, 100f / 3));
+
+        ThemeBridge.SerializeJson(theme).Should().Contain(",null,[13.333333,3.3333333,33.333332]]");
     }
 
     /// <summary>Every member of the theme reaches the browser: a theme that overrides <c>Code</c> coloured a
@@ -159,11 +190,29 @@ public class ThemeBridgeTests
     public sealed record CuraType
     {
         public TypeStyle Lead { get; init; } =
-            new TypeStyle(21, 30, FontWeight.SemiBold, 0.2f, 1.3f, Italic: true,
+            new TypeStyle(21, 30, FontWeight.SemiBold, 0.2f, TypeScaling.Linear(1, 1.3f), Italic: true,
                     Family: new FontFamily("Fraunces", new FontFile("Cura.App", "eQuantic.UI.Fonts/Fraunces-Italic.ttf", 300, 700, Italic: true)))
                 .WithFluidSize(18, 2.5f, 24);
 
+        /// <summary>A style that grows by a table, whose numbers are no double's: a quotient, and sizes in tenths.</summary>
+        public TypeStyle Caption { get; init; } = new(13.6f, 16.4f, FontWeight.Regular, 0,
+            TypeScaling.Stops(new TypeStop(14f / 17, 11.2f, 14.1f), new TypeStop(1, 13.6f, 16.4f), new TypeStop(53f / 17, 43.3f, 50.2f)));
+
         public string Motto { get; init; } = "</script><script>alert(1)</script>";
+    }
+
+    /// <summary>
+    /// An app's looks: a part look whose colours are a literal laid over a role, a state layer of one role over another, and
+    /// a role at a third, the three shapes a colour has when it holds another (#2568's review).
+    /// </summary>
+    public sealed record CuraLooks
+    {
+        public PartStyle Ink { get; init; } = new()
+        {
+            Foreground = ((ThemeColor)new CuraInks().Forest).Over(ColorRole.Base),
+            Hover = new PartDiff { Background = ColorRole.OnBase.WithOpacity(0.08f).Over(ColorRole.Base) },
+            Pressed = new PartDiff { Background = ColorRole.Pressed.WithOpacity(1f / 3f) },
+        };
     }
 
     /// <summary>A slot record that holds a type style, which no slot of the vocabulary does yet.</summary>
@@ -297,8 +346,12 @@ public class ThemeBridgeTests
                     ["files"] = new JsonArray([.. type.Lead.Family.Files.Select(file => (JsonNode)$"{file.Assembly}/{file.Resource}/{file.MinWeight}/{file.MaxWeight}/{file.Italic}")]),
                     ["fluid"] = new JsonArray(type.Lead.Fluid!.Value.Min, type.Lead.Fluid.Value.PercentOfWindow, type.Lead.Fluid.Value.Max),
                 },
+                ["caption"] = new JsonArray([.. type.Caption.Scaling.Table!.Select(stop => (JsonNode)new JsonArray(stop.Scale, stop.Size, stop.LineHeight))]),
                 ["motto"] = type.Motto,
             },
+            // A part look held by a theme's own record (#2568's review): what the bridge writes, the hydration eqc writes into the
+            // twin, and what .NET holds, which the browser's revival is read against.
+            ["looks"] = Looks(),
             // A slot that holds the same style, as the slot writer writes it (design.md decision 8): the browser reads
             // a slot's type style as a role's, its face, slant and fluid size included.
             ["slot"] = JsonNode.Parse(ThemeBridge.SlotJson(new LeadSlot(type.Lead))),
@@ -315,6 +368,33 @@ public class ThemeBridgeTests
         File.Exists(path).Should().BeTrue($"the runtime's spec reads {path} — run once with EQ_UPDATE_THEME_JSON=1");
         File.ReadAllText(path).Should().Be(written,
             "theme-values.fixture.json must be regenerated (EQ_UPDATE_THEME_JSON=1) whenever the bridge or the records change");
+    }
+
+    private static JsonObject Looks()
+    {
+        var theme = PhotonTheme.Instance.With(values: [new CuraLooks()]);
+        using var json = JsonDocument.Parse(ThemeBridge.SerializeJson(theme, Record));
+        var ink = new CuraLooks().Ink;
+        static JsonNode Leg(Color c) => new JsonArray(c.R, c.G, c.B, c.A);
+        static JsonArray Resolved(ColorToken? token) => token is { } t
+            ? new JsonArray(Leg(t.Light), Leg(t.Dark), Leg(t.MoreLight), Leg(t.MoreDark), Leg(t.MediumLight), Leg(t.MediumDark))
+            : new JsonArray();
+        return new JsonObject
+        {
+            ["values"] = JsonNode.Parse(json.RootElement.GetProperty("values").GetRawText()),
+            ["twin"] = Twin(typeof(CuraLooks)),
+            ["expected"] = new JsonObject
+            {
+                ["foregroundToken"] = Legs(ink.Foreground!.Value.Token!.Value),
+                ["foregroundUnder"] = "base",
+                ["hoverRole"] = "onBase",
+                ["hoverOpacity"] = (double)ink.Hover!.Background!.Value.Colors[0].Opacity,
+                ["hoverUnder"] = "base",
+                ["pressedOpacity"] = (double)ink.Pressed!.Background!.Value.Colors[0].Opacity,
+                ["hoverResolved"] = Resolved(((SolidBrush)ink.Hover.Background.Value.Resolve(PhotonTheme.Instance)!).Color),
+                ["foregroundResolved"] = Resolved(ink.Foreground.Value.Resolve(PhotonTheme.Instance)),
+            },
+        };
     }
 
     /// <summary>What a token answers, each leg as the browser holds a colour: its four legs, the More ones the Standard

@@ -1,4 +1,3 @@
-
 namespace eQuantic.UI.Primitives;
 
 /// <summary>
@@ -15,7 +14,12 @@ public static class Radius
     public const float Full = 999; // pills, avatars, FAB (engine-clamped)
 }
 
-/// <summary>Canonical icon sizes (spec §07) — glyphs via the text atlas; icons do NOT scale with Dynamic Type.</summary>
+/// <summary>
+/// The four icon sizes of Photon's design system (spec §07), which <see cref="PhotonTheme"/> states as its values and a
+/// component falls back to where no theme states one. They are no limit of the vocabulary: an icon is drawn at any
+/// finite size above zero, in dp, and another design language states its own (Material's 18 and 40). Icons do NOT scale
+/// with Dynamic Type.
+/// </summary>
 public static class IconSize
 {
     /// <summary>Step 1 of 4 — inline with text.</summary>
@@ -27,6 +31,17 @@ public static class IconSize
     public const float Md = 24;
     /// <summary>Step 4 of 4 — feature-sized.</summary>
     public const float Lg = 32;
+
+    /// <summary>
+    /// Refuses what is no size (#2571): zero, a negative number, <see cref="float.NaN"/> and infinity, whose raster has
+    /// no end. The one rule of an <see cref="Icon"/>, a <see cref="Spinner"/> and a box's <see cref="ContentStyle.IconSize"/>,
+    /// which the runtime's twins refuse with the same exception (<c>requireIconSize</c>).
+    /// </summary>
+    internal static void Require(float size, string parameter)
+    {
+        if (!float.IsFinite(size) || size <= 0)
+            throw new ArgumentOutOfRangeException(parameter, size, "An icon's size is a finite number of dp above zero.");
+    }
 }
 
 /// <summary>
@@ -199,12 +214,20 @@ public static class Touch
     public const float WheelLine = 16;
 
     /// <summary>
+    /// How long a trackpad's gesture goes on with nothing coming of it, where the platform does not say when the fingers
+    /// lift (#1662): a browser, and Windows before 11 24H2. Longer than the gap between two events of a slow swipe, and
+    /// short enough that a gesture made after another is one of its own.
+    /// </summary>
+    public const int PanZoomQuietMs = 150;
+
+    /// <summary>
     /// How far a wheel event moves the content, in dp. A trackpad reports PRECISE deltas already in
     /// points and passes straight through; a wheel reports LINES, and each is
     /// <see cref="WheelLine"/>. Taking a line count for points is why a page moved a few pixels per
     /// notch — the rule lives here, where it can be stated and tested, rather than inside a shell's
     /// event interop where nobody can see it.
     /// </summary>
+    [ServerOnly]
     public static float WheelTravel(float delta, bool precise) =>
         precise ? delta : delta * WheelLine;
 }

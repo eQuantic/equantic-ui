@@ -109,14 +109,19 @@ public static class TestHelper
                 }}
             }}
 
-            // Comparable types of the app's own: by a CompareTo it wrote, which the twin carries
-            // under that name, and by an explicit interface member, which it has no name to call by.
+            // Comparable types of the app's own: by a CompareTo it wrote, and by one written as an explicit
+            // member of the interface. The twin carries either under that name.
             public record Grade(int Value) : IComparable<Grade> {{
                 public int CompareTo(Grade other) => Value - other.Value;
             }}
 
             public class Rank : IComparable<Rank> {{
                 int IComparable<Rank>.CompareTo(Rank other) => 0;
+            }}
+
+            // One whose CompareTo stays on the server, which its twin has not.
+            public class Vaulted : IComparable<Vaulted> {{
+                [eQuantic.UI.Primitives.ServerOnly] int IComparable<Vaulted>.CompareTo(Vaulted other) => 0;
             }}");
             
         var compilation = CSharpCompilation.Create("TestAssembly", new[] { tree }, 
@@ -124,6 +129,7 @@ public static class TestHelper
                 TestReferences.Of(typeof(object).Assembly.Location),
                 TestReferences.Of(typeof(Enumerable).Assembly.Location),
                 TestReferences.Of(typeof(Console).Assembly.Location),
+                TestReferences.Of(typeof(eQuantic.UI.Primitives.ServerOnlyAttribute).Assembly.Location),
                 TestReferences.Of(typeof(List<>).Assembly.Location), // Collections
                 TestReferences.Of(Assembly.Load("System.Runtime").Location), // Core Runtime
                 // Where System.Linq's metadata says Dictionary<,> lives: without it, no ToDictionary
@@ -165,6 +171,13 @@ public static class TestHelper
     /// </para>
     /// </summary>
     public static string ConvertCodeBlock(string code, bool typeAnnotations = false)
+        => ConvertCodeBlockCore(code, typeAnnotations).Js;
+
+    /// <summary>What the build reports for a code block, the statements <see cref="ConvertCodeBlock"/> converts.</summary>
+    public static IReadOnlyList<ConversionDiagnostic> DiagnosticsForBlock(string code)
+        => ConvertCodeBlockCore(code, false).Diagnostics;
+
+    private static (string Js, IReadOnlyList<ConversionDiagnostic> Diagnostics) ConvertCodeBlockCore(string code, bool typeAnnotations)
     {
         var converter = new CSharpToJsConverter { SymbolsAreAuthoritative = true };
         converter.EmitTypeAnnotations(typeAnnotations);
@@ -273,7 +286,7 @@ public static class TestHelper
 
         var methodBody = method.Body;
         if (methodBody == null || methodBody.Statements.Count == 0)
-            return string.Empty;
+            return (string.Empty, converter.Diagnostics);
 
         // Convert all statements in the block
         var results = new List<string>();
@@ -294,6 +307,6 @@ public static class TestHelper
             }
         }
 
-        return string.Join("\n", results);
+        return (string.Join("\n", results), converter.Diagnostics);
     }
 }

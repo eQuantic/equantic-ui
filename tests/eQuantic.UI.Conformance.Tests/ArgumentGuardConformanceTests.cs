@@ -76,6 +76,7 @@ public class ArgumentGuardConformanceTests
     [InlineData("return Run(() => ArgumentOutOfRangeException.ThrowIfGreaterThan(\"b\", \"a\", \"v\")) + \"/\" + Run(() => ArgumentOutOfRangeException.ThrowIfGreaterThan(\"a\", \"B\", \"v\"));")]
     [InlineData("return Run(() => ArgumentOutOfRangeException.ThrowIfGreaterThan('b', 'a', \"v\")) + \"/\" + Run(() => ArgumentOutOfRangeException.ThrowIfGreaterThan(true, false, \"v\"));")]
     [InlineData("return Run(() => ArgumentOutOfRangeException.ThrowIfGreaterThan(2.5m, 1m, \"v\"));")]
+    [InlineData("var less = new Guid(\"00000001-0000-0000-0000-000000000000\"); var more = new Guid(\"0000000a-0000-0000-0000-000000000000\"); return Run(() => ArgumentOutOfRangeException.ThrowIfGreaterThan(more, less, \"v\")) + \"/\" + Run(() => ArgumentOutOfRangeException.ThrowIfGreaterThan(less, more, \"v\"));")]
     [InlineData("return Run(() => ArgumentOutOfRangeException.ThrowIfGreaterThan(new DateTime(2024, 1, 2), new DateTime(2024, 1, 1), \"v\"));")]
     [InlineData("return Run(() => ArgumentOutOfRangeException.ThrowIfGreaterThan(TimeSpan.FromSeconds(1.5), TimeSpan.Zero, \"v\"));")]
     [InlineData("return Run(() => ArgumentOutOfRangeException.ThrowIfGreaterThan(new Rank(2), new Rank(1), \"v\")) + \"/\" + Run(() => ArgumentOutOfRangeException.ThrowIfLessThan(new Rank(2), new Rank(1), \"v\"));")]
@@ -98,6 +99,57 @@ public class ArgumentGuardConformanceTests
     {
         Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
         ConformanceRunner.AssertStatementsSameAsDotNet(Run + statements, Records);
+    }
+
+    /// <summary>
+    /// What <c>ActualValue</c>, an <c>object</c>, holds of a value .NET boxes inside the guard (#3051): a <c>float</c> with its
+    /// own digits and its type, an enum's member with its name. It was the bare value the browser
+    /// holds, so -0.1f was told as <c>-0.10000000149011612</c>, was no <c>float</c> to a type test, and could not be cast to one.
+    /// </summary>
+    [SkippableTheory]
+    [InlineData("ArgumentOutOfRangeException.ThrowIfNegative(-0.1f, \"v\");")]
+    [InlineData("ArgumentOutOfRangeException.ThrowIfNegativeOrZero(-0.1f, \"v\");")]
+    [InlineData("ArgumentOutOfRangeException.ThrowIfZero(0f, \"v\");")]
+    [InlineData("ArgumentOutOfRangeException.ThrowIfEqual(0.1f, 0.1f, \"v\");")]
+    [InlineData("ArgumentOutOfRangeException.ThrowIfNotEqual(0.1f, 0.2f, \"v\");")]
+    [InlineData("ArgumentOutOfRangeException.ThrowIfGreaterThan(0.2f, 0.1f, \"v\");")]
+    [InlineData("ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(0.1f, 0.1f, \"v\");")]
+    [InlineData("ArgumentOutOfRangeException.ThrowIfLessThan(0.1f, 0.2f, \"v\");")]
+    [InlineData("ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(0.1f, 0.1f, \"v\");")]
+    [InlineData("float? n = 0.1f; ArgumentOutOfRangeException.ThrowIfEqual(n, 0.1f, \"v\");")]
+    [InlineData("float? n = null; ArgumentOutOfRangeException.ThrowIfEqual(n, null, \"v\");")]
+    [InlineData("ArgumentOutOfRangeException.ThrowIfEqual(Tone.Warm, Tone.Warm, \"v\");")]
+    [InlineData("Tone? n = Tone.Cool; ArgumentOutOfRangeException.ThrowIfNotEqual(n, Tone.Warm, \"v\");")]
+    [InlineData("ArgumentOutOfRangeException.ThrowIfNegative(-0.1, \"v\");")]
+    [InlineData("ArgumentOutOfRangeException.ThrowIfNegative(-3, \"v\");")]
+    public void WhatAGuardRefuses_IsHeldAsTheObjectDotNetHolds(string check)
+    {
+        Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
+        ConformanceRunner.AssertStatementsSameAsDotNet($$"""
+            try { {{check}} return "pass"; }
+            catch (ArgumentOutOfRangeException e)
+            {
+                var held = e.ActualValue;
+                return (held == null ? "null" : held.ToString()) + "|" + (held is float) + "|" + (held is Tone) + "|" + (held is float f ? f + 1f : 0f)
+                    + "|" + object.Equals(held, 0.1f) + "|" + object.Equals(held, Tone.Warm) + "|" + object.Equals(held, new List<int> { 1 });
+            }
+            """, "public enum Tone { Warm, Cool }");
+    }
+
+    /// <summary>A list a guard refuses is held as the object it is: equal to itself and to no other list of the same items (#3051).</summary>
+    [SkippableFact]
+    public void AListAGuardRefuses_IsHeldByReference()
+    {
+        Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
+        ConformanceRunner.AssertStatementsSameAsDotNet("""
+            var l = new List<int> { 1 };
+            try { ArgumentOutOfRangeException.ThrowIfEqual(l, l, "v"); return "pass"; }
+            catch (ArgumentOutOfRangeException e)
+            {
+                object same = l;
+                return object.Equals(e.ActualValue, same) + "|" + object.ReferenceEquals(e.ActualValue, l) + "|" + object.Equals(e.ActualValue, new List<int> { 1 });
+            }
+            """);
     }
 
     /// <summary>The values in a guard's message are written in the current culture, as <c>string.Format</c>
@@ -139,7 +191,7 @@ public class ArgumentGuardConformanceTests
     /// <summary>A guard over a type the browser does not hold as a number whose sign it reads, or whose order
     /// it cannot reproduce, is refused by the build, never translated by a guess.</summary>
     [SkippableTheory]
-    [InlineData("var g = Guid.NewGuid(); ArgumentOutOfRangeException.ThrowIfGreaterThan(g, g, \"v\"); return \"\";")]
+    [InlineData("Half h = (Half)1; ArgumentOutOfRangeException.ThrowIfGreaterThan(h, h, \"v\"); return \"\";")]
     [InlineData("nint n = 1; ArgumentOutOfRangeException.ThrowIfNegative(n, \"v\"); return \"\";")]
     public void AGuardTheBrowserCannotAnswer_IsRefused(string statements)
     {

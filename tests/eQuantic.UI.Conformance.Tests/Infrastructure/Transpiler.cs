@@ -65,6 +65,9 @@ public static class Transpiler
         TestReferences.Of(typeof(eQuantic.UI.Primitives.VisualNode).Assembly.Location),
         // The mask engine, which the SDK hands every app and puts in scope: a case reaches it the same way.
         TestReferences.Of(typeof(eQuantic.UI.Masking.MaskFormatter).Assembly.Location),
+        // The editor's and the spreadsheet's engines, whose methods an app calls: their twins are the runtime's (#2561).
+        TestReferences.Of(typeof(eQuantic.UI.Code.CodeDocument).Assembly.Location),
+        TestReferences.Of(typeof(eQuantic.UI.Sheet.SheetReference).Assembly.Location),
         // The component library, which the SDK hands every app: a case that says `using eQuantic.UI.Components;`
         // builds a component whose twin eqc transpiled into the runtime (#2425).
         TestReferences.Of(typeof(eQuantic.UI.Components.Card).Assembly.Location),

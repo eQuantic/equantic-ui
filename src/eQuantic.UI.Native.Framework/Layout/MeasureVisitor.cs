@@ -171,10 +171,22 @@ internal sealed partial class MeasureVisitor : IVisualNodeVisitor<MeasureState, 
 
     // Spec S7: a Pinned is measured in flow, like the wrapper it is; where it is DRAWN is decided after
     // the scroll view's measure (PinSticky), once the offset is known. A floating one is fixed chrome, out
-    // of the flow (MeasureFloating).
-    public LayoutNode Visit(Pinned node, MeasureState s) => node.Float
-        ? MeasureFloating(node, _ctx, s.At)
-        : MeasureWrapper(node, node.Child, s.Constraints, _ctx, s.At);
+    // of the flow (MeasureFloating). One in flow is as tall as its content whatever holds it, the web's
+    // `height: fit-content`: it travels inside its parent, and one as tall as its parent has nowhere to go (#2590).
+    public LayoutNode Visit(Pinned node, MeasureState s)
+    {
+        // A header's scrolled look states no size of its own, the base under it being no box, so one in it is refused.
+        if (node.ScrolledStyle is { } diff) StyleDiff.RequireStatedSize(Pinned.ScrolledBase with { Scrolled = diff });
+        var states = _ctx.States;
+        var outer = states?.InScrolledHeader ?? false;
+        if (states is not null) states.InScrolledHeader = states.SurfaceScrolled;
+        var measured = node.Float
+            ? MeasureFloating(node, _ctx, s.At)
+            : MeasureWrapper(node, node.Child,
+                s.Constraints with { Height = s.Constraints.Height.Released().DecidedByContent(true) }, _ctx, s.At);
+        if (states is not null) states.InScrolledHeader = outer;
+        return measured;
+    }
 
     /// <summary>
     /// A floating <see cref="Pinned"/>, the web's <c>position: fixed; left: 0; right: 0</c>: its child is laid out
@@ -217,14 +229,27 @@ internal sealed partial class MeasureVisitor : IVisualNodeVisitor<MeasureState, 
 
     public LayoutNode Visit(TextEntry node, MeasureState s) => MeasureTextEntry(node, s.Constraints.MaxWidth, _ctx, s.At);
 
-    // Images are an explicitly sized slot - layout can't infer extent from undecoded sources (A11).
-    public LayoutNode Visit(Image node, MeasureState s) =>
-        _ctx.Node(node, new Rect(0, 0, node.Width, node.Height));
+    // An image's box follows from its two sizes and its aspect (#682), never from the decoded picture: layout
+    // asks no loader. A size given resolves as a canvas's does, and the rest is derived, a fill with nothing to
+    // fill as an axis left out; with neither, the source's own size.
+    public LayoutNode Visit(Image node, MeasureState s)
+    {
+        var width = ResolveSelf(node.Width, s.Constraints.MaxWidth, float.NaN, _ctx.WindowWidth, s.Constraints.Width.Indeterminate);
+        var height = ResolveSelf(node.Height, s.Constraints.MaxHeight, float.NaN, _ctx.WindowHeight, s.Constraints.Height.Indeterminate);
+        var box = (float.IsNaN(width), float.IsNaN(height)) switch
+        {
+            (false, false) => (width, height),
+            (false, true) => (width, node.HeightAt(width)),
+            (true, false) => (node.WidthAt(height), height),
+            _ => (node.Source.Width, node.HeightAt(node.Source.Width)),
+        };
+        return _ctx.Node(node, new Rect(0, 0, box.Item1, box.Item2));
+    }
 
     public LayoutNode Visit(CameraPreview node, MeasureState s) =>
         _ctx.Node(node, new Rect(0, 0, node.Width, node.Height));
 
-    // Icons are a fixed square em-box (§07 whitelist) and ignore Dynamic Type (spec A10).
+    // Icons are a fixed square em-box and ignore Dynamic Type (spec A10).
     // An icon that names no size takes the one the boxes above it state (#1577).
     public LayoutNode Visit(Icon node, MeasureState s)
     {
@@ -248,7 +273,7 @@ internal sealed partial class MeasureVisitor : IVisualNodeVisitor<MeasureState, 
         return _ctx.Node(node, new Rect(0, 0, width, node.HeightAt(width)));
     }
 
-    // The Spinner shares the icon em-box contract (spec B15: sizes = the §07 whitelist).
+    // The Spinner shares the icon em-box contract (spec B15).
     public LayoutNode Visit(Spinner node, MeasureState s) => _ctx.Node(node, new Rect(0, 0, node.Size, node.Size));
 
     // A canvas takes the box its SizeValue asks for — Fill by default, because a visualization wants
@@ -261,8 +286,15 @@ internal sealed partial class MeasureVisitor : IVisualNodeVisitor<MeasureState, 
     // The INLINE-BLOCK barrier (CSS twin): a button, a link and an input are not block-level — a
     // BLOCK container does not stretch them (they hug), while a FLEX stretch reaches through
     // (align-items: stretch stretches any item, buttons included).
-    public LayoutNode Visit(Pressable node, MeasureState s) =>
-        MeasureWrapper(node, node.Child, s.Constraints.Inline(), _ctx, s.At);
+    public LayoutNode Visit(Pressable node, MeasureState s)
+    {
+        if (_ctx.States is not { } states) return MeasureWrapper(node, node.Child, s.Constraints.Inline(), _ctx, s.At);
+        // The control's states reach the boxes under it here as they do in the paint, for one that changes size (#2569).
+        var before = states.Enter(s.At, node);
+        var measured = MeasureWrapper(node, node.Child, s.Constraints.Inline(), _ctx, s.At);
+        states.Leave(before);
+        return measured;
+    }
 
     // Transparent to layout: the surface adds a caret and a selection, never a box. What it OFFERS at
     // its caret (Options) stands at its origin, in the surface's coordinates, at the size it asks for,
@@ -345,8 +377,25 @@ internal sealed partial class MeasureVisitor : IVisualNodeVisitor<MeasureState, 
         MeasureWrapper(node, node.Child, s.Constraints, _ctx, s.At);
 
     // A simulated state changes only what is DRAWN, so it takes no space of its own.
-    public LayoutNode Visit(Simulated node, MeasureState s) =>
-        MeasureWrapper(node, node.Child, s.Constraints, _ctx, s.At);
+    public LayoutNode Visit(Simulated node, MeasureState s)
+    {
+        if (_ctx.States is not { } states) return MeasureWrapper(node, node.Child, s.Constraints, _ctx, s.At);
+        var before = states.Picture(node.State);
+        var measured = MeasureWrapper(node, node.Child, s.Constraints, _ctx, s.At);
+        states.Leave(before);
+        return measured;
+    }
+
+    // One control of several nodes takes no space of its own, and lends what it holds its states while it is measured
+    // (#2602), since a state can size a box.
+    public LayoutNode Visit(Control node, MeasureState s)
+    {
+        if (_ctx.States is not { } states) return MeasureWrapper(node, node.Child, s.Constraints, _ctx, s.At);
+        var before = states.Enter(s.At, node);
+        var measured = MeasureWrapper(node, node.Child, s.Constraints, _ctx, s.At);
+        states.Leave(before);
+        return measured;
+    }
 
     // A mask changes only what is DRAWN, so it takes no space of its own (#1938).
     public LayoutNode Visit(OpacityMask node, MeasureState s) =>
@@ -354,6 +403,11 @@ internal sealed partial class MeasureVisitor : IVisualNodeVisitor<MeasureState, 
 
     // Reports presence; it neither takes space nor draws.
     public LayoutNode Visit(InView node, MeasureState s) =>
+        MeasureWrapper(node, node.Child, s.Constraints, _ctx, s.At);
+
+    // Reports its child's size (#2067), from the frame that is drawn and not from here: a node can be measured more
+    // than once in a frame, and only the last measure is the size it has.
+    public LayoutNode Visit(Measured node, MeasureState s) =>
         MeasureWrapper(node, node.Child, s.Constraints, _ctx, s.At);
 
     // The intent has to be armed while the child BUILDS — by layout time the tree already has the

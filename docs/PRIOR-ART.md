@@ -175,6 +175,18 @@ The element tree that persists between builds, and what lets a build skip a subt
   [`text_input.dart`](https://github.com/flutter/flutter/blob/master/packages/flutter/lib/src/services/text_input.dart),
   [`autofill.dart`](https://github.com/flutter/flutter/blob/master/packages/flutter/lib/src/widgets/autofill.dart).
 
+### A code editor and what it knows of a language
+
+None of the three has a code editor. The ones read for ours are these, and [CODE-EDITOR-PLAN.md](CODE-EDITOR-PLAN.md) says what each
+part took from them.
+
+- VS Code: [`editor/contrib`](https://github.com/microsoft/vscode/tree/main/src/vs/editor/contrib), a folder for each thing the
+  editor does, such as [`suggest`](https://github.com/microsoft/vscode/tree/main/src/vs/editor/contrib/suggest).
+- C#: Roslyn's [`CompletionService.cs`](https://github.com/dotnet/roslyn/blob/main/src/Features/Core/Portable/Completion/CompletionService.cs),
+  its own [language server](https://github.com/dotnet/roslyn/tree/main/src/LanguageServer/Protocol), and
+  [OmniSharp](https://github.com/OmniSharp/omnisharp-roslyn), which asks the public services alone.
+- Dart: [DartPad](https://github.com/dart-lang/dart-pad), over the [analysis server](https://github.com/dart-lang/sdk/tree/main/pkg/analysis_server).
+
 ### Theming and a component's own style
 
 - Flutter: [`theme_data.dart`](https://github.com/flutter/flutter/blob/master/packages/flutter/lib/src/material/theme_data.dart),
@@ -184,6 +196,22 @@ The element tree that persists between builds, and what lets a build skip a subt
   docs: [themes](https://docs.flutter.dev/cookbook/design/themes).
 - MAUI: [`VisualStateManager.cs`](https://github.com/dotnet/maui/blob/main/src/Controls/src/Core/VisualStateManager.cs),
   [`AppThemeBinding.cs`](https://github.com/dotnet/maui/blob/main/src/Controls/src/Core/AppThemeBinding.cs).
+
+### Images
+
+- Flutter: [`image.dart`](https://github.com/flutter/flutter/blob/master/packages/flutter/lib/src/rendering/image.dart)
+  (`RenderImage._sizeForConstraints`: the smallest size the constraints allow until the picture is decoded);
+  docs: [`Image`](https://api.flutter.dev/flutter/widgets/Image-class.html),
+  [`AspectRatio`](https://api.flutter.dev/flutter/widgets/AspectRatio-class.html),
+  [`FittedBox`](https://api.flutter.dev/flutter/widgets/FittedBox-class.html),
+  [`ResizeImage`](https://api.flutter.dev/flutter/painting/ResizeImage-class.html).
+- MAUI: [`ImageHandler.Android.cs`](https://github.com/dotnet/maui/blob/main/src/Core/src/Handlers/Image/ImageHandler.Android.cs),
+  [`ImageHandler.iOS.cs`](https://github.com/dotnet/maui/blob/main/src/Core/src/Handlers/Image/ImageHandler.iOS.cs)
+  (the measure waits for the file); docs: [`Image`](https://learn.microsoft.com/en-us/dotnet/maui/user-interface/controls/image).
+- Blazor: [`Image.cs`](https://github.com/dotnet/aspnetcore/blob/main/src/Components/Media/src/Image.cs), an `<img>` whose
+  sizes are the app's HTML and CSS.
+- A build that reads a picture's size: [Next.js `Image`](https://nextjs.org/docs/app/api-reference/components/image),
+  [Astro images](https://docs.astro.build/en/guides/images/).
 
 ### Forms and validation
 

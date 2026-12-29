@@ -68,6 +68,16 @@ public class MarkerParityTests
             "the realizer writes what scrolled-pinned.ts queries to publish the collapse");
     }
 
+    /// <summary>What a section writes its colours by (#2310): the marker, which the runtime finds a moved copy's section by,
+    /// and the variable a state's foreground hands its ink through, with its value.</summary>
+    [Fact]
+    public void ASectionsColourNames_AreTheOnesTheRuntimeWritesAndReads()
+    {
+        MarkerFromTypeScript("COLOR_SCOPE").Should().Be(WebLoweringVisitor.ColorScope);
+        MarkerFromTypeScript("INK_VARIABLE").Should().Be(WebLoweringVisitor.InkVariable);
+        MarkerFromTypeScript("INHERITED_INK").Should().Be(WebLoweringVisitor.InheritedInk);
+    }
+
     /// <summary>A box's collapsed rule selects on the marker the header carries (#1558), under any collapsing header.</summary>
     [Fact]
     public void ABoxsCollapsedRule_ReadsTheMarkerTheRuntimeReads()

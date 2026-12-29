@@ -12,20 +12,25 @@
  */
 
 import {
+  addPair,
   collectionModifiedAfterInstantiation,
   containsValue,
   keyText,
   mutatingAView,
   pair,
   pairsOf,
+  pairsWritten,
   requireKey,
   type KeyEquality,
   type Pair,
+  type PairParts,
 } from './dictionary';
 import { comparerOf, type Ordering } from './ordering';
 import { identityHash } from './hash';
 import { exception } from './exceptions';
-import { introSort } from './sort';
+import { throwIfNegativeCount } from './guards';
+import { ADD, RESTORE } from './protocols';
+import { compareFailed, introSort } from './sort';
 import {
   addIfNotPresent,
   breadthFirst,
@@ -43,14 +48,6 @@ import { liveView } from './view';
 /** `ArgumentNullException`'s words for a parameter. */
 function argumentNull(parameter: string): Error {
   return exception('System.ArgumentNullException', `Value cannot be null. (Parameter '${parameter}')`);
-}
-
-/** `ArgumentOutOfRangeException.ThrowIfNegative`'s words. */
-function negative(parameter: string, value: number): Error {
-  return exception(
-    'System.ArgumentOutOfRangeException',
-    `${parameter} ('${value}') must be a non-negative value. (Parameter '${parameter}')\nActual value was ${value}.`,
-  );
 }
 
 /** A sequence as C# enumerates it: a string by its chars (UTF-16 code units), anything else as it is. */
@@ -246,8 +243,8 @@ export class SortedSet<T> implements Iterable<T> {
    *  at most `count` of them, after .NET's checks in .NET's order. */
   copyTo(array: T[] | null, index = 0, count: number = this.count): void {
     if (array == null) throw argumentNull('array');
-    if (index < 0) throw negative('index', index);
-    if (count < 0) throw negative('count', count);
+    throwIfNegativeCount(index, 'index');
+    throwIfNegativeCount(count, 'count');
     if (count > array.length - index) {
       throw exception(
         'System.ArgumentException',
@@ -310,6 +307,12 @@ export class SortedSet<T> implements Iterable<T> {
     set.tree.root = constructFromSorted(items, 0, distinct - 1, null);
     set.tree.count = distinct;
     return set;
+  }
+
+  /** The set, each of the elements added in turn: what C# writes for a collection expression. */
+  including(elements: Iterable<T>): this {
+    for (const element of elements) this.add(element);
+    return this;
   }
 
   /**
@@ -611,6 +614,7 @@ export class SortedMap<K, V> implements Iterable<Pair<K, V>> {
     /** Which of .NET's two it stands for, whose refusals of a key already there are worded apart, and
      * which hydration carries across (`DictionarySpec.sorted`). */
     readonly kind: 'dictionary' | 'list' = 'dictionary',
+    readonly parts?: PairParts,
   ) {
     this.compare = compare;
     // Added, as a constructor and a collection initializer add: a key already there is refused (#440).
@@ -627,8 +631,15 @@ export class SortedMap<K, V> implements Iterable<Pair<K, V>> {
   add(key: K, value: V): this {
     if (this.has(key)) {
       if (this.kind === 'dictionary') this.version++;
-      const named = this.kind === 'list' ? `${keyText(key)} (Parameter 'key')` : `[${keyText(key)}, ${value == null ? '' : keyText(value)}]`;
-      throw exception('System.ArgumentException', `An item with the same key has already been added. Key: ${named}`);
+      const written = keyText(key, this.parts?.[0]);
+      const named =
+        this.kind === 'list'
+          ? `${written} (Parameter 'key')`
+          : `[${written}, ${keyText(value, this.parts?.[1])}]`;
+      throw exception(
+        'System.ArgumentException',
+        `An item with the same key has already been added. Key: ${named}`,
+      );
     }
     return this.set(key, value);
   }
@@ -638,9 +649,18 @@ export class SortedMap<K, V> implements Iterable<Pair<K, V>> {
   }
 
   /** Index of `key`, or the bitwise-complement insertion point (`~i`) when absent. A null key is
-   * refused, as .NET's sorted dictionaries refuse one. */
+   * refused, as .NET's sorted dictionaries refuse one. A `SortedList` searches an array, and what a comparison throws
+   * there is wrapped as `Array.BinarySearch` wraps it. */
   private indexOf(key: K): number {
     requireKey(key);
+    try {
+      return this.search(key);
+    } catch (error) {
+      throw this.kind === 'list' ? compareFailed(error) : error;
+    }
+  }
+
+  private search(key: K): number {
     let lo = 0;
     let hi = this.entries.length - 1;
     while (lo <= hi) {
@@ -766,28 +786,45 @@ export class SortedMap<K, V> implements Iterable<Pair<K, V>> {
   toJSON(): [K | string, V][] {
     return pairsOf(this.entries);
   }
+
+  /** From what the server writes for one, in the keys' own order, for a field the compiler gave no spec, as a dictionary's is. */
+  [RESTORE](incoming: unknown): unknown {
+    const pairs = pairsWritten<K, V>(incoming);
+    return pairs === null ? incoming : new SortedMap<K, V>(pairs, undefined, this.kind, this.parts);
+  }
+
+  [ADD](item: unknown): void {
+    addPair(this, item);
+  }
 }
 
 /**
- * `new SortedDictionary<K, V>(…)`: the pairs it copies, in the order `compare` says. A null dictionary
- * is refused by the parameter the compiler names (`dictionary`), as {@link sortedSet} refuses its
- * collection (#726).
+ * What a sorted dictionary or list is built from: the pairs it copies, the order of its keys, the parameter
+ * the source binds to, which the compiler names where the construction wrote one, and how a refusal writes a
+ * pair ({@link PairParts}).
  */
-export function sortedDictionary<K, V>(
+type SortedSource<K, V> = [
   initial?: Iterable<readonly [K, V]> | null,
   compare?: ((a: K, b: K) => number) | Ordering,
   dictionary?: string,
+  parts?: PairParts,
+];
+
+/** A null source is refused by the parameter the compiler names, as {@link sortedSet} refuses its collection (#726). */
+function sortedMap<K, V>(
+  kind: 'dictionary' | 'list',
+  [initial, compare, dictionary, parts]: SortedSource<K, V>,
 ): SortedMap<K, V> {
   if (dictionary !== undefined && initial == null) throw argumentNull(dictionary);
-  return new SortedMap<K, V>(initial ?? undefined, orderOf(compare));
+  return new SortedMap<K, V>(initial ?? undefined, orderOf(compare), kind, parts);
+}
+
+/** `new SortedDictionary<K, V>(…)`: the pairs it copies, in the order its comparison says. */
+export function sortedDictionary<K, V>(...source: SortedSource<K, V>): SortedMap<K, V> {
+  return sortedMap('dictionary', source);
 }
 
 /** `SortedList<TKey, TValue>` — same observable (key-sorted) behavior as `SortedDictionary` here. */
-export function sortedList<K, V>(
-  initial?: Iterable<readonly [K, V]> | null,
-  compare?: ((a: K, b: K) => number) | Ordering,
-  dictionary?: string,
-): SortedMap<K, V> {
-  if (dictionary !== undefined && initial == null) throw argumentNull(dictionary);
-  return new SortedMap<K, V>(initial ?? undefined, orderOf(compare), 'list');
+export function sortedList<K, V>(...source: SortedSource<K, V>): SortedMap<K, V> {
+  return sortedMap('list', source);
 }

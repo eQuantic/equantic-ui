@@ -1,3 +1,4 @@
+import { TypeScale } from './value-types';
 /**
  * Spinner (spec B15) + the B14 value transition on the client — byte-for-byte cross-pins with the
  * C# SpinnerRealizerTests, plus the transpiled stateful ProgressBar end to end: forward changes
@@ -20,7 +21,7 @@ setPhotonTheme(photonTheme);
 const lower = (node: unknown) =>
   lowerVisualNode(node as never, {
     textPrimary: photonTheme.textPrimary,
-    componentContext: { theme: photonTheme, typeScale: 1 },
+    componentContext: { theme: photonTheme, typeScale: TypeScale.none },
   });
 
 /**
@@ -53,7 +54,7 @@ describe('spinner lowering (C# cross-pin)', () => {
     const node = lower(new Spinner(24, photonTheme.colors('primary').base));
 
     expect(node.tag).toBe('svg');
-    expect(node.attributes['class']).toMatch(/^eq-spinner(?: |$)/);
+    expect(node.attributes['class']).toMatch(/^eq-ink eq-spinner(?: |$)/);
     expect(node.attributes['viewBox']).toBe('0 0 16 16');
     expect(node.attributes['fill']).toBe('currentColor');
     expect(node.attributes['aria-hidden']).toBe('true');

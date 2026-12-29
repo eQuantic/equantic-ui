@@ -1,3 +1,4 @@
+using eQuantic.UI.Compiler.CodeGen;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 
@@ -68,7 +69,7 @@ public sealed class AppBuild
         _bundler = bundler;
         _output = output ?? Console.Out;
         _errors = errors ?? Console.Error;
-        _primarySourceDir = options.SourceDirectories[0];
+        _primarySourceDir = options.SourceDirectory;
         _intermediateDir = Path.Combine(_primarySourceDir, "obj", "eQuantic", "ts");
         _compiler = new ComponentCompiler
         {
@@ -310,23 +311,13 @@ public sealed class AppBuild
 
     private void ResolveDependencies(Compilation? projectCompilation)
     {
-        // Initialize dependency resolver by scanning component directories. It is handed the compilation the
+        // Initialize dependency resolver by scanning the app's folder. It is handed the compilation the
         // compiler's model is built from: it asks it for each type's symbol, as the parser does, so who imports
         // a module and who writes it read one answer (#423). Without it the resolver judges a library's base,
         // and an interface, by its name.
         var dependencyResolver = new ComponentDependencyResolver(projectCompilation);
-        var componentDirectories = new List<string>(_options.SourceDirectories);
-
-        // Also scan standard component library locations relative to build tool
-        var buildDir = AppContext.BaseDirectory;
-        var standardComponentsPath = Path.GetFullPath(Path.Combine(buildDir, "..", "..", "..", "..", "eQuantic.UI.Web.Components"));
-        if (Directory.Exists(standardComponentsPath))
-        {
-            componentDirectories.Add(standardComponentsPath);
-        }
-
         dependencyResolver.GeneratedDirectory = _options.GeneratedDirectory;
-        dependencyResolver.ScanSourceDirectories(componentDirectories, _appSources);
+        dependencyResolver.ScanSourceDirectories([_primarySourceDir], _appSources);
         _compiler.SetDependencyResolver(dependencyResolver);
     }
 
@@ -461,7 +452,9 @@ public sealed class AppBuild
     /// Every file the project's compilation is built from: what the C# compiler compiled where the SDK
     /// handed it (#1401), the project's own sources, global usings and source generators' output
     /// otherwise, and the reference-only sources. Each build reads them again, so a file a save added or
-    /// removed is seen.
+    /// removed is seen. Each is named by its full path, as the walk that compiles them names it
+    /// (<see cref="ProjectCompilationHelper.GetCompilationUnits"/>), so a file has one name in a build and
+    /// its module is compiled with the tree the compilation holds (#2729).
     /// </summary>
     private List<string> CollectSourceFiles(TextWriter narration)
     {
@@ -536,13 +529,13 @@ public sealed class AppBuild
             if (refSourceCount > 0)
                 narration.WriteLine($"   Including {refSourceCount} reference-source file(s) for constant inlining");
         }
-        return allSourceFiles;
+        return allSourceFiles.ConvertAll(Path.GetFullPath);
     }
 
     /// <summary>
     /// The projects the build compiles from source, of those the SDK listed. One whose directory is
-    /// already read another way is left out, whatever the list says: the app's own, a library the
-    /// build transpiles whole, or a pack whose sources joined the app's compilation. Its types would
+    /// already read another way is left out, whatever the list says: the app's own, or a pack whose
+    /// sources joined the app's compilation. Its types would
     /// be declared twice, and a name declared twice binds to neither.
     /// </summary>
     /// <summary>Which project references which, read from the assets file the SDK hands with the
@@ -553,7 +546,7 @@ public sealed class AppBuild
 
     private IReadOnlyList<ReferencedProject> ReferencedProjects()
     {
-        var alreadyRead = _options.SourceDirectories.Select(Normalize).ToHashSet(StringComparer.Ordinal);
+        var alreadyRead = new HashSet<string>(StringComparer.Ordinal) { Normalize(_primarySourceDir) };
         if (!string.IsNullOrEmpty(_options.ReferenceSourcesFile) && File.Exists(_options.ReferenceSourcesFile))
             foreach (var directory in File.ReadAllLines(_options.ReferenceSourcesFile).Select(line => line.Trim()))
                 if (directory.Length > 0) alreadyRead.Add(Normalize(directory));
@@ -613,6 +606,11 @@ public sealed class AppBuild
     /// already on disk (#1279). The edit-to-view measurement holds a save to it (#1909).</summary>
     public int ModulesWritten { get; private set; }
 
+    /// <summary>How many compilations this build made to bind ONE file that none of its own holds as it is: none,
+    /// since a build compiles the files its compilations were read from, the app's and each referenced project's.
+    /// One a module, as it was, has each module bind again every body the others bound (#2729).</summary>
+    public int CompilationsMade => _compiler.CompilationsMade;
+
     /// <summary>How many files the last bundle wrote, and their bytes (<see cref="ModuleBundler.Written"/>).</summary>
     public int BundleWritten { get; private set; }
 
@@ -632,10 +630,13 @@ public sealed class AppBuild
         ReferencedTypesCompiled = 0;
         BundleWritten = 0;
         BundleWrittenBytes = 0;
-        var sourceDirs = _options.SourceDirectories;
         var outputDir = _options.OutputDirectory;
         var bunPath = _options.BunPath;
         var hasBun = !string.IsNullOrEmpty(bunPath) && File.Exists(bunPath);
+        // bun runs in the project's folder, where the build has always run it, so a chunk keeps its name wherever eqc itself
+        // runs. It starts when it is first asked something, so a build that stops before that starts none.
+        using var ofThisBuild = _bundler is null && hasBun ? new ModuleBundler(bunPath!, _primarySourceDir) : null;
+        var bundler = _bundler ?? ofThisBuild;
         try
         {
             var hasErrors = false;
@@ -656,6 +657,8 @@ public sealed class AppBuild
             var written = new EmittedTwins();
             // Each module written, by its name, for the strings each page reads through them (#1782).
             var writtenModules = new Dictionary<string, CompilationResult>(StringComparer.Ordinal);
+            // The same, in the order the build came to them, which is the order their files are written in.
+            var modules = new List<CompilationResult>();
             var pageEntries = new List<string>();
             var entryPoints = new List<string>();
 
@@ -674,8 +677,7 @@ public sealed class AppBuild
             // GetFiles filtered by the SHAPE of the path — obj/ and bin/ skipped "unless the path
             // contains /generated/" — so a Release build transpiled obj/Debug's factory surface too.
             var compileUnits = ProjectCompilationHelper
-                .GetCompilationUnits(sourceDirs, _options.GeneratedDirectory, _appSources?.OwnFiles)
-                .GroupBy(unit => unit.Directory);
+                .GetCompilationUnits(_primarySourceDir, _options.GeneratedDirectory, _appSources?.OwnFiles);
 
             // What the written modules import of the projects the app references, still to be
             // compiled: each type's name with a file that declares it.
@@ -695,8 +697,12 @@ public sealed class AppBuild
                 if (_referenced?.ProjectOf(declaration.File) is not null) reached.Enqueue(declaration);
             }
 
-            // One module from one compiled type: its warnings, its name's claim, its file and map,
-            // and whether the bundle starts from it. `claimedAs` is what makes two claims of a name
+            // The mistakes told already: every component that stands on a base meets the ones in it, and each is one thing to
+            // mend (#2958).
+            var toldMistakes = new HashSet<string>(StringComparer.Ordinal);
+
+            // One module from one compiled type: its warnings, its name's claim, and whether the bundle
+            // starts from it. `claimedAs` is what makes two claims of a name
             // ONE type, and `describe` reads a file back for the message of a clash.
             void Write(CompilationResult result, string file, bool isEntryCandidate, string claimedAs,
                 Func<string, string> describe)
@@ -713,12 +719,11 @@ public sealed class AppBuild
                     hasErrors = true;
                     foreach (var error in result.Errors)
                     {
+                        if (error.Mistake is { } mistake && !toldMistakes.Add(mistake)) continue;
                         _errors.WriteLine(FormatDiagnostic(error, "error"));
                     }
                     return;
                 }
-
-                var tsPath = Path.Combine(_intermediateDir, $"{result.ComponentName}.ts");
 
                 // A twin is named for its TYPE, not its namespace, so two types with one
                 // name write the same file and the second wins. Nothing said so: C# is
@@ -743,21 +748,13 @@ public sealed class AppBuild
                     _errors.WriteLine($"{file}(1,1): warning EQ1006: {message}");
                     return;
                 }
-                // The same module already on disk: writing it again would rewrite its map
+                // The same module, already taken: taking it again would write its map
                 // with one pointing at a different C# file.
                 if (claim == TwinClaim.Repeat) return;
                 writtenModules[result.ComponentName] = result;
+                modules.Add(result);
                 if (result.IsPage || layoutModules.Contains((result.Namespace, result.ComponentName)))
                     pageEntries.Add(result.ComponentName);
-
-                // Written only when its text changed (#1279): a save that changes one screen writes that
-                // screen's module and leaves the others, and their times, as they were.
-                var hasMap = !string.IsNullOrEmpty(result.SourceMap);
-                if (OutputFile.Write(tsPath, hasMap
-                    ? result.TypeScript + $"\n//# sourceMappingURL={result.ComponentName}.ts.map"
-                    : result.TypeScript))
-                    ModulesWritten++;
-                if (hasMap) OutputFile.Write(tsPath + ".map", result.SourceMap!);
 
                 // A PAGE is always an entry point, wherever its file sits: the server loads
                 // it by name, so a page that is only transpiled is a 404 the build never
@@ -765,7 +762,7 @@ public sealed class AppBuild
                 // as well — a project laid out the conventional way keeps every module it had before.
                 if (result.IsPage || isEntryCandidate || layoutModules.Contains((result.Namespace, result.ComponentName)))
                 {
-                    entryPoints.Add(tsPath);
+                    entryPoints.Add(Path.Combine(_intermediateDir, $"{result.ComponentName}.ts"));
                 }
 
                 foreach (var type in result.ReferencedTypes) reached.Enqueue(type);
@@ -776,42 +773,36 @@ public sealed class AppBuild
             // The app's own modules, written once the walk from the roots says which the browser reaches
             // (AppModules, #1779): what no page reaches is server code, whatever it is marked.
             var appModules = new AppModules();
-            foreach (var group in compileUnits)
+            foreach (var (file, isGenerated) in compileUnits)
             {
-                var dir = group.Key;
-
-                foreach (var (_, file, isGenerated) in group)
+                // Try to compile - parser will return empty if not a component
+                // This removes restrictions on naming, inheritance patterns, aliases, etc.
+                // A file the save changed nothing of is taken as the build before compiled it, and
+                // hands the catalogs what its compile handed them (#1281).
+                units++;
+                var path = Path.GetFullPath(file);
+                if (_reusable.TryGetValue(path, out var fileCompile))
                 {
-                    // Try to compile - parser will return empty if not a component
-                    // This removes restrictions on naming, inheritance patterns, aliases, etc.
-                    // A file the save changed nothing of is taken as the build before compiled it, and
-                    // hands the catalogs what its compile handed them (#1281).
-                    units++;
-                    var path = Path.GetFullPath(file);
-                    if (_reusable.TryGetValue(path, out var fileCompile))
-                    {
-                        _compiler.Replay(fileCompile);
-                    }
-                    else
-                    {
-                        fileCompile = _compiler.CompileRecorded(file);
-                        compiledFiles.Add(file);
-                    }
-                    _fileCompiles[path] = fileCompile;
-                    var results = fileCompile.Results;
+                    _compiler.Replay(fileCompile);
+                }
+                else
+                {
+                    fileCompile = _compiler.CompileRecorded(file);
+                    compiledFiles.Add(file);
+                }
+                _fileCompiles[path] = fileCompile;
 
-                    var relativePath = Path.GetRelativePath(dir, file);
-                    var isEntryCandidate = !isGenerated && dir == sourceDirs[0]
-                        && (relativePath.StartsWith("Pages")
-                            || !relativePath.Contains(Path.DirectorySeparatorChar));
+                var relativePath = Path.GetRelativePath(_primarySourceDir, file);
+                var isEntryCandidate = !isGenerated
+                    && (relativePath.StartsWith("Pages")
+                        || !relativePath.Contains(Path.DirectorySeparatorChar));
 
-                    foreach (var result in results)
-                    {
-                        var identity = string.IsNullOrEmpty(result.Namespace)
-                            ? result.ComponentName
-                            : $"{result.Namespace}.{result.ComponentName}";
-                        appModules.Add(result, file, isEntryCandidate, identity, path => Path.GetRelativePath(dir, path));
-                    }
+                foreach (var result in fileCompile.Results)
+                {
+                    var identity = string.IsNullOrEmpty(result.Namespace)
+                        ? result.ComponentName
+                        : $"{result.Namespace}.{result.ComponentName}";
+                    appModules.Add(result, file, isEntryCandidate, identity, path => Path.GetRelativePath(_primarySourceDir, path));
                 }
             }
 
@@ -850,15 +841,51 @@ public sealed class AppBuild
                     // of one simple name in two namespaces of one file. One name for two types is
                     // the collision, never one type declared twice.
                     Write(result, type.File, isEntryCandidate: false, $"{project.AssemblyName}:{type.Identity}", Describe);
+                    foreach (var module in appModules.ReachedFrom(result))
+                        Write(module.Result, module.File, module.IsEntryCandidate, module.Identity, module.Describe);
                 }
+            }
+
+            // Every module is known now, and which of them import each other: a class and the base it extends that do are
+            // written so that the base is evaluated first (ModuleFiles, #2915). A build that has an error writes the modules
+            // that compiled, as it always did, and stops after.
+            foreach (var module in ModuleFiles.Of(modules, bundler))
+            {
+                // Written only when its text changed (#1279): a save that changes one screen writes that
+                // screen's module and leaves the others, and their times, as they were.
+                var path = Path.Combine(_intermediateDir, module.Name + ".ts");
+                var map = path + ".map";
+                if (OutputFile.Write(path, module.SourceMap is null
+                    ? module.Text
+                    : module.Text + $"\n//# sourceMappingURL={module.Name}.ts.map"))
+                    ModulesWritten++;
+                if (module.SourceMap is not null) OutputFile.Write(map, module.SourceMap);
+                // One of an earlier build's, when the file held what another holds now: it says where a text that is gone came from.
+                else if (File.Exists(map)) File.Delete(map);
             }
 
             if (hasErrors) return true;
 
-            StringCatalogs.Write(_compiler, outputDir, _primarySourceDir,
-                file => _referenced?.ProjectOf(file) is not null, _output, _errors,
+            // The component library's own strings, handed as files: with none where the SDK said they are, every
+            // page would show the library's text by its key.
+            var libraryStrings = _options.LibraryStringsDirectory is { Length: > 0 } strings
+                ? ResxFiles.NeutralIn(strings)
+                : new Dictionary<string, string>();
+            if (libraryStrings.Count == 0 && _options.LibraryStringsDirectory is { Length: > 0 } empty)
+            {
+                _errors.WriteLine($"{empty}(1,1): error EQ0001: Compilation crash: the component library's strings are not there: no .resx");
+                return true;
+            }
+
+            StringCatalogs.Write(_compiler, outputDir, libraryStrings, _output, _errors,
                 writtenModules.Values.SelectMany(module => module.StringKeys).ToHashSet(StringComparer.Ordinal),
                 PageStrings.Of(writtenModules, pageEntries));
+
+            // What the written components carry that their assemblies do not say, which the server reads as it renders
+            // (#2958). One the build before wrote is written again with nothing, or the server would read it still.
+            var described = writtenModules.Values.Select(module => module.Described).OfType<DescribedComponent>().ToList();
+            var hydration = Path.Combine(outputDir, HydrationFile.FileName);
+            if (described.Count > 0 || File.Exists(hydration)) OutputFile.Write(hydration, HydrationFile.Write(described));
 
             if (!hasBun && entryPoints.Count > 0)
             {
@@ -872,21 +899,9 @@ public sealed class AppBuild
             if (hasBun && entryPoints.Count > 0)
             {
                 // Bundling and the map composition are the library's (ModuleBundler), so the test that
-                // proves a thrown error's frame leads back to its C# line runs exactly this. bun runs
-                // in the project's folder, where the build has always run it, so a chunk keeps its
-                // name wherever eqc itself runs.
+                // proves a thrown error's frame leads back to its C# line runs exactly this.
                 var bundling = System.Diagnostics.Stopwatch.StartNew();
-                var bundler = _bundler ?? new ModuleBundler(bunPath!, _primarySourceDir);
-                string? bunError;
-                try
-                {
-                    bunError = bundler.Bundle(entryPoints, outputDir, _intermediateDir, _options.SourceMaps,
-                        _errors.WriteLine);
-                }
-                finally
-                {
-                    if (_bundler is null) bundler.Dispose();
-                }
+                var bunError = bundler!.Bundle(entryPoints, outputDir, _intermediateDir, _options.SourceMaps, _errors.WriteLine);
                 BundleElapsed = bundling.Elapsed;
                 BundleWritten = bundler.Written;
                 BundleWrittenBytes = bundler.WrittenBytes;
@@ -901,6 +916,9 @@ public sealed class AppBuild
                 // its text changed, as a module is, so a save that moves no import leaves it as it was.
                 OutputFile.Write(Path.Combine(outputDir, PageModuleGraph.FileName),
                     new PageModuleGraph(bundler.Graph, _compiler.RuntimeModules, pageEntries).Write());
+                // What each twin of this bundle computes, which the server leaves out of a value the browser rebuilds (#2357).
+                OutputFile.Write(Path.Combine(outputDir, DerivedMembersFile.FileName),
+                    DerivedMembersFile.Write(writtenModules.Values.Select(module => module.Twin).OfType<TwinDerivation>()));
             }
 
             _output.WriteLine($"✅ Built at {DateTime.Now:HH:mm:ss}");

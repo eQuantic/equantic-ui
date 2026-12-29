@@ -20,6 +20,13 @@ internal sealed partial class WebLoweringVisitor
     internal const string PressableReset = "eq-press";
 
     /// <summary>
+    /// The class of a press that holds one control and nothing else, one no wider than its content, whose rule makes the
+    /// press as wide as that control (#2763):
+    /// the TypeScript twin writes the same name (<c>PRESSABLE_AROUND</c>).
+    /// </summary>
+    internal const string PressableAround = "eq-press-around";
+
+    /// <summary>
     /// Draws the subtree in the given states. The web cannot force <c>:hover</c> or
     /// <c>:focus-visible</c> from CSS — nothing can, which is the point of the pseudo-class — so
     /// the diffs those rules carry are folded into the BASE style instead. What the reader sees is
@@ -57,7 +64,7 @@ internal sealed partial class WebLoweringVisitor
         if (_frame is not null || _context.InFlow) return Lower(inFlow.Child, horizontalAxis, LoweringPath.Child);
         var outer = _context;
         _context = new ComponentContext(outer.Theme, outer.TypeScale, outer.Density, _measurer.Measure, outer.Route, inFlow: true,
-            reducedMotion: outer.ReducedMotion);
+            reducedMotion: outer.ReducedMotion, appMode: outer.AppMode);
         try
         {
             return Lower(inFlow.Child, horizontalAxis, LoweringPath.Child);
@@ -93,6 +100,29 @@ internal sealed partial class WebLoweringVisitor
         return wrapper;
     }
     /// <summary>
+    /// A child whose size the runtime reports (#2067): a div that passes the child's fill and cap through, as a
+    /// Hoverable's does, and is no target of the pointer. It draws a box, unlike an InView's wrapper, because a child
+    /// may draw none or be inline, and the browser reports no size for either. The marker the runtime finds it by is
+    /// the client's alone: the server has no layout to report, so hydration is an attribute diff.
+    /// </summary>
+    private HtmlElement LowerMeasured(Measured measured)
+    {
+        var fills = Fills(measured.Child);
+        var element = new RealizedElement("div")
+        {
+            Style = new HtmlStyle
+            {
+                Width = fills.Width ? "100%" : null,
+                MaxWidth = Size(CapsAt(measured.Child)),
+                Height = fills.Height ? "100%" : null,
+            },
+        };
+        if (Lower(measured.Child, horizontalAxis: null, LoweringPath.Child) is { } child)
+            element.Children.Add(child);
+        return element;
+    }
+
+    /// <summary>
     /// A value that moves (#1559): a wrapper that draws no box around the child built for the value the node appears
     /// at, which the runtime keeps in step with the value by lowering the builder's answer again on each frame and
     /// reconciling it under this element. The wrapper is always written, even around nothing, so a child that comes
@@ -101,8 +131,7 @@ internal sealed partial class WebLoweringVisitor
     /// </summary>
     private HtmlElement LowerAnimated(AnimatedBuilder node, bool? horizontalAxis)
     {
-        var built = node.Builder(node.ArrivalValue);
-        var shown = _frame?.Show(node, built) ?? built;
+        var shown = _frame?.ShowBuilt(node) ?? node.Builder(node.ArrivalValue);
         var wrapper = new RealizedElement("div") { Style = new HtmlStyle { Display = Display.Contents } };
         if (Lower(shown, horizontalAxis, LoweringPath.Child) is { } child) wrapper.Children.Add(child);
         return wrapper;
@@ -386,6 +415,8 @@ internal sealed partial class WebLoweringVisitor
             if (Lower(navigable.Rows[index], null, LoweringPath.Item(index)) is { } lowered)
             {
                 row.Children.Add(lowered);
+                // The wrapper is the sibling the browser's reconciler matches, so it carries the row's key (#2566).
+                CarryKey(navigable.Rows[index], row);
                 if (navigable.HasHeaderRow && index == 0) MarkColumnHeaders(lowered);
             }
             // The cells are IDENTIFIED — an aria-activedescendant pointing at an id nothing
@@ -399,7 +430,8 @@ internal sealed partial class WebLoweringVisitor
 
     /// <summary>Walks one lowered row and ids every cell of the composite's kind (a grid's gridcells, a
     /// tree's treeitems) in tree order — the id the host's aria-activedescendant points at, built the
-    /// same way by the TS twin.</summary>
+    /// same way by the TS twin. A grid or a tree inside it numbered its own cells, which its own active
+    /// descendant names: the walk stops there (a date field's calendar, open in a cell).</summary>
     private void NumberCells(HtmlElement element, string role, string scope, int row, ref int item)
     {
         if (element.Role == role)
@@ -407,10 +439,16 @@ internal sealed partial class WebLoweringVisitor
             element.Id = NavigableCellId(scope, row, item);
             item++;
         }
+        if (IsComposite(element)) return;
         foreach (var child in element.Children)
             if (child is HtmlElement childElement)
                 NumberCells(childElement, role, scope, row, ref item);
     }
+
+    /// <summary>Whether <paramref name="element"/> is the host of a grid or a tree, a <c>Navigable</c>'s or a
+    /// table view's (TS twin: <c>isComposite</c>).</summary>
+    private static bool IsComposite(HtmlElement element) =>
+        (element.Role ?? (element as RealizedElement)?.RawAttributes?.GetValueOrDefault("role")) is "grid" or "tree";
 
     /// <summary>Whether a key press is a character a composite searches with (TS twin:
     /// <c>isTextSearch</c>): one printable character, no modifier but Shift, and never Space, which is a
@@ -555,8 +593,11 @@ internal sealed partial class WebLoweringVisitor
         Progress progress => CapsAt(progress.Child),
         LiveRegion live => CapsAt(live.Child),
         Group group => CapsAt(group.Child),
+        Control control => CapsAt(control.Child),
         MergeSemantics merge => CapsAt(merge.Child),
         ExcludeSemantics exclude => CapsAt(exclude.Child),
+        LabelPart part => CapsAt(part.Child),
+        DescriptionPart part => CapsAt(part.Child),
         Semantics part => CapsAt(part.Child),
         Flexible flexible => CapsAt(flexible.Child),
         LoopMotion motion => CapsAt(motion.Child),
@@ -568,12 +609,18 @@ internal sealed partial class WebLoweringVisitor
         OpacityMask opacityMask => CapsAt(opacityMask.Child),
         InFlow inFlow => CapsAt(inFlow.Child),
         InView inView => CapsAt(inView.Child),
+        Measured measured => CapsAt(measured.Child),
         // A value that moves draws no box of its own: the cap is its child's, as the TypeScript `capsAt` walks it.
         AnimatedBuilder animated => CapsAt(animated.Builder(animated.ArrivalValue)),
         // A value for a subtree draws nothing of its own, as the TypeScript `capsAt` walks it.
         InheritedComponent inherited => CapsAt(inherited.Child),
         _ => SizeValue.Hug,
     };
+
+    /// <summary>The accessible name <paramref name="label"/> gives, or null: an empty label names nothing, and an empty
+    /// <c>aria-label</c> in the page would be a name the browser's side does not write.</summary>
+    private static string? Name(string? label) => string.IsNullOrEmpty(label) ? null : label;
+
     /// <summary>
     /// Whether a lowered subtree already carries an interactive ELEMENT, in which case a Pressable
     /// around it must not become a second one. HTML forbids a button inside a button (and an anchor
@@ -582,8 +629,8 @@ internal sealed partial class WebLoweringVisitor
     /// whole subtree.
     /// <para>
     /// FORM CONTROLS count for the same reason, and it is not a style preference: the content model
-    /// forbids interactive content inside a <c>button</c>, and a browser handed
-    /// <c>button &gt; input</c> resolves it by taking the typing away.
+    /// forbids interactive content inside a <c>button</c>, and Chromium presses the button at every
+    /// space typed in a field it holds (#2819).
     /// </para>
     /// </summary>
     private bool WrapsAnInteractive(IComponent node) =>
@@ -610,13 +657,24 @@ internal sealed partial class WebLoweringVisitor
         {
             if (at.Tag is "button" || YieldedPressable(at))
                 return at.Disabled == true || at.AriaDisabled == true ? null : at;
-            if (at.Tag is "a" || !string.IsNullOrEmpty(at.InnerHtml) || at.Role is not null || at.AriaLabel is not null
-                || at.AriaLabelledBy is not null || at.Children.Count != 1)
+            // A group, a live region or a set of radios says its role and its name in the attributes it writes verbatim.
+            if (at.Tag is "a" || !string.IsNullOrEmpty(at.InnerHtml) || at.AriaLabelledBy is not null || at.Children.Count != 1
+                || MergedReading.Attribute(at, "role") is not null || MergedReading.Attribute(at, "aria-label") is not null
+                || MergedReading.Attribute(at, "aria-labelledby") is not null)
                 return null;
             at = at.Children[0] as RealizedElement;
         }
         return null;
     }
+
+    /// <summary>Whether an element is a control as wide as what it holds, through what draws no box: a button, or a press that
+    /// already hugs one. A button that asks for the whole width is not one: a press that hugged it would leave it no width to
+    /// ask for. Each arm of an <see cref="AdaptiveNode"/> has to be (TS twin: <c>isControl</c>).</summary>
+    private static bool IsControl(HtmlElement element) =>
+        (element is RealizedElement { Tag: "button" } && element.Style?.Width != "100%")
+        || (element.ClassName ?? "").Split(' ').Contains(PressableAround)
+        || (DrawsNoBox(element) && element.Children.Count > 0
+            && element.Children.All(inner => inner is HtmlElement held && IsControl(held)));
 
     /// <summary>The span a pressable lowers to when it yields to a control inside it, whatever role it states but a tree
     /// item's (TS twin: <c>yieldedPressable</c>, #2319).</summary>
@@ -624,30 +682,58 @@ internal sealed partial class WebLoweringVisitor
         element is { Tag: "span", Role: { } role } && role != "treeitem"
         && (element.ClassName ?? "").Split(' ').Contains(PressableReset);
 
+    /// <summary>
+    /// Enters a control, a <see cref="Pressable"/> or a <see cref="Control"/>, and answers what to put back on
+    /// leaving it. A disabled control shows no state, pictured or real (#508, #2602): its boxes write none, up to
+    /// an enabled control nested in it. A control nested in another is masked under a picture of the outer one,
+    /// as a real press or focus of the outer stops at it (#616).
+    /// </summary>
+    private (SimulatedState, bool, bool, bool, bool) EnterControl(bool disabled, bool severalNodes)
+    {
+        var outer = (_simulated, _inDisabledControl, _inControl, _inEnabledControl, _inControlNode);
+        if (disabled || _inControl) _simulated = SimulatedState.None;
+        _inDisabledControl = disabled;
+        _inControl = true;
+        _inEnabledControl = !disabled;
+        _inControlNode = severalNodes;
+        return outer;
+    }
+
+    private void LeaveControl((SimulatedState, bool, bool, bool, bool) outer) =>
+        (_simulated, _inDisabledControl, _inControl, _inEnabledControl, _inControlNode) = outer;
+
+    /// <summary>
+    /// One control of several nodes (#2602): a host that draws no box, carrying the class its boxes' rules select.
+    /// A disabled one writes the same host with no class, so its tree has the same shape. The TypeScript twin is
+    /// <c>lowerControl</c>.
+    /// </summary>
+    private HtmlElement LowerControl(Control control, bool? horizontalAxis)
+    {
+        var outer = EnterControl(control.Disabled, severalNodes: true);
+        HtmlElement? child;
+        try
+        {
+            child = Lower(control.Child, horizontalAxis, LoweringPath.Child);
+        }
+        finally
+        {
+            LeaveControl(outer);
+        }
+
+        var host = new RealizedElement("div")
+        {
+            ClassName = control.Disabled ? StyleSink.DisabledControlMarker : StyleSink.ControlMarker,
+            Style = new HtmlStyle { Display = Display.Contents },
+        };
+        if (child is not null) host.Children.Add(child);
+        return host;
+    }
+
     private HtmlElement LowerPressable(Pressable pressable)
     {
         var fills = Fills(pressable.Child);
         var cap = CapsAt(pressable.Child);
-        // A disabled control shows no press and no focus, pictured or real (#508): its subtree is
-        // lowered with the CONTROL's simulated states masked and its boxes writing no focus or press
-        // rule, so neither a picture nor an enabled control around it reaches them. A hover is the
-        // box's own state and stays. A control NESTED in another one under a picture is masked the
-        // same way: the picture is the outer control's, and a real press or focus of it stops at the
-        // inner control too (#616, the state selectors).
-        var outerSimulated = _simulated;
-        var outerDisabled = _inDisabledControl;
-        var outerInControl = _inControl;
-        var outerInEnabledControl = _inEnabledControl;
-        if (pressable.Disabled)
-        {
-            _simulated &= ~(SimulatedState.Pressed | SimulatedState.Focused);
-            _inDisabledControl = true;
-        }
-        else if (_inControl)
-            // The hover too, since #614 made it the control's: a picture of the row is the row's.
-            _simulated &= ~(SimulatedState.Pressed | SimulatedState.Focused | SimulatedState.Hovered);
-        _inControl = true;
-        _inEnabledControl = !pressable.Disabled;
+        var outer = EnterControl(pressable.Disabled, severalNodes: false);
         // What THIS control is pictured as: its ring below reads it, so a nested control under a
         // picture of the one around it draws no ring either.
         var pictured = _simulated;
@@ -658,10 +744,7 @@ internal sealed partial class WebLoweringVisitor
         }
         finally
         {
-            _simulated = outerSimulated;
-            _inDisabledControl = outerDisabled;
-            _inControl = outerInControl;
-            _inEnabledControl = outerInEnabledControl;
+            LeaveControl(outer);
         }
 
         // A Pressable AROUND a control — a Menu making its trigger open the panel — is ordinary
@@ -671,13 +754,18 @@ internal sealed partial class WebLoweringVisitor
         // A pressable whose content IS one control, a Menu around the icon button that opens it, is that control (TS twin,
         // #2319): the control keeps its role and its place in the Tab order and takes the pressable's name and state, and
         // the pressable keeps the press, which the control's own click reaches as it bubbles. A span that is a button
-        // holding a button is two controls nested, which axe calls nested-interactive and a reader meets as two stops.
-        var lent = wrapping && pressable.Role == PressableRole.Button && !pressable.Disabled && pressable.CanRequestFocus
+        // holding a button is two controls nested, which axe calls nested-interactive and a reader meets as two stops. One
+        // that may not take the keyboard lends itself too: the control answers for the keyboard (#2646).
+        var lent = wrapping && pressable.Role == PressableRole.Button && !pressable.Disabled
             ? ControlAtRoot(child!)
             : null;
         // A tree item is a div (#1529): ARIA in HTML refuses role="treeitem" on a button, and its
         // keyboard is the tree's, so nothing a button would add is missed.
         var treeItem = pressable.Role == PressableRole.TreeItem;
+        // A browser sends no mousedown from a disabled button, to it or to anything around it, and takes the keyboard
+        // from whatever has it all the same. So one that may not take the keyboard says it is disabled, as what is no
+        // button does, and its press is still cancelled (TS twin: lowerPressable, #1122).
+        var saysDisabled = wrapping || treeItem || !pressable.CanRequestFocus;
         var element = new RealizedElement(treeItem ? "div" : wrapping ? "span" : "button")
         {
             // The UA button's chrome neutralized, so the child carries ALL visuals (as native), by the
@@ -693,13 +781,15 @@ internal sealed partial class WebLoweringVisitor
                 MaxWidth = Size(cap),
                 Height = fills.Height ? "100%" : null,
             },
-            Disabled = pressable.Disabled && !wrapping && !treeItem ? true : null,
+            Disabled = pressable.Disabled && !saysDisabled ? true : null,
+            AriaDisabled = pressable.Disabled && saysDisabled ? true : null,
             // What a reader hears of the control, on the control the pressable lent itself to when it did (below).
-            AriaLabel = lent is null ? pressable.Label : null,
+            AriaLabel = lent is null ? Name(pressable.Label) : null,
             // Selection stated, not merely painted — a fill colour says nothing to a screen reader.
             AriaPressed = lent is null && pressable.Selected is { } selected ? (selected ? "true" : "false") : null,
             // Disclosure stated the same way: a rotated chevron is paint, aria-expanded is the answer.
-            AriaExpanded = lent is null ? pressable.Expanded : null,
+            // A radio and an option have no such state in ARIA.
+            AriaExpanded = lent is null && pressable.Role is not (PressableRole.Radio or PressableRole.Option) ? pressable.Expanded : null,
             OnClick = pressable.Disabled ? null : pressable.OnPressed,
         };
 
@@ -711,34 +801,31 @@ internal sealed partial class WebLoweringVisitor
         {
             // eq-focused carries the ring :focus-visible draws — see TokenCss. It is added, not
             // substituted, so a simulated control still behaves like the control it is picturing. A
-            // simulated PRESS needs no marker: its boxes lay their Pressed diff inline.
-            element.ClassName = "eq-pressable"
-                + (pictured.HasFlag(SimulatedState.Focused) ? " eq-focused" : "") + " " + PressableReset;
+            // simulated PRESS needs no marker: its boxes lay their Pressed diff inline. A pressable that lent
+            // itself to its control is no stop of the keyboard's, so the picture rings the control, where a real
+            // focus lands (#2493).
+            var focused = pictured.HasFlag(SimulatedState.Focused);
+            element.ClassName = "eq-pressable" + (focused && lent is null ? " eq-focused" : "") + " " + PressableReset;
+            if (focused && lent is not null) lent.ClassName = $"eq-focused {lent.ClassName}";
             if (child is not null) LiftThroughBoxlessWrappers(child);
         }
+        // A press around a control and nothing else hugs it, as a button hugs what it holds (#2763).
+        if (wrapping && !treeItem && IsControl(child!)) element.ClassName += " " + PressableAround;
 
-        // §10 initial focus: the marker the trap controller prefers over the first focusable —
-        // static, identical on both producers, so hydration compares equal.
         if (lent is not null)
         {
-            // A label with no words names nothing, and the control keeps its own (the TS twin's truthiness).
-            if (pressable.Label is { Length: > 0 } label) lent.AriaLabel = label;
-            if (pressable.Selected is { } pressed) lent.AriaPressed = pressed ? "true" : "false";
-            if (pressable.Expanded is { } expanded) lent.AriaExpanded = expanded;
-        }
-        if (pressable.InitialFocus)
-        {
-            var marked = lent ?? element;
-            marked.RawAttributes ??= new Dictionary<string, string>();
-            marked.RawAttributes["data-eq-initial-focus"] = "";
+            // With no words of the pressable's, the control keeps its own name.
+            lent.AriaLabel = Name(pressable.Label) ?? lent.AriaLabel;
+            // A button's word and no other role's: a checkbox says what it is in aria-checked (#2803).
+            if (pressable.Selected is { } pressed && lent.Role is null or "button") lent.AriaPressed = pressed ? "true" : "false";
+            if (pressable.Expanded is { } expanded && lent.Role is not ("radio" or "option")) lent.AriaExpanded = expanded;
         }
 
         // A span that acts as a button says so, and takes the keyboard the same way, unless it lent itself to its control.
         if (wrapping && lent is null)
         {
             element.Role = "button";
-            if (pressable.Disabled) element.AriaDisabled = true;
-            else element.TabIndex = 0;
+            if (!pressable.Disabled) element.TabIndex = 0;
         }
 
         // One choice of an exclusive set (role: radio): the wrapping Adjustable is the one Tab
@@ -799,7 +886,6 @@ internal sealed partial class WebLoweringVisitor
             element.AriaSelected = pressable.Selected;
             element.AriaPressed = null;
             element.TabIndex = -1;
-            if (pressable.Disabled) element.AriaDisabled = true;
             // A press keeps the keyboard on the TREE (#1530): the host is the one stop, and the element
             // aria-activedescendant has to be read from, so a press must not move the focus to the item.
             // The runtime cancels the item's own focus and focuses the tree; the server never dispatches
@@ -839,12 +925,13 @@ internal sealed partial class WebLoweringVisitor
         }
 
         // A pressable that may not take the keyboard (Flutter's canRequestFocus) leaves the Tab
-        // order. The press's own focus move is cancelled by the runtime's mousedown, which the server
-        // never dispatches and declares all the same, so the parity net notices the client losing
+        // order, unless it lent itself to its control, whose place it is. The press's own focus move is
+        // cancelled by the runtime's mousedown, which lets a press on that control through, and which the
+        // server never dispatches and declares all the same, so the parity net notices the client losing
         // it. TS twin: lowerPressable.
         if (!pressable.CanRequestFocus)
         {
-            element.TabIndex = -1;
+            if (lent is null) element.TabIndex = -1;
             element.OnMouseDown = static _ => { };
         }
 
@@ -915,7 +1002,7 @@ internal sealed partial class WebLoweringVisitor
                 PointerEvents = "auto",
                 Height = fills.Height ? "100%" : null,
             },
-            AriaLabel = link.Label,
+            AriaLabel = Name(link.Label),
             // A destination whose scheme an href never carries is no href (#1286).
             RawAttributes = destination is null ? new Dictionary<string, string>() : new Dictionary<string, string> { ["href"] = destination },
         };
@@ -1044,7 +1131,7 @@ internal sealed partial class WebLoweringVisitor
             // surface glides to its rest from wherever the finger left it. JOINED to the box's own
             // list, since an element keeps one `transition` as well, and the glide used to replace
             // the box's colour fade.
-            var glide = $"translate {Motion.BaseMs}ms";
+            var glide = $"translate {TokenCss.MotionTime(Motion.BaseMs)}";
             child.Style.Transition = child.Style.Transition is { Length: > 0 } own ? $"{own}, {glide}" : glide;
         }
 
@@ -1151,6 +1238,10 @@ internal sealed partial class WebLoweringVisitor
         return element;
     }
 
+    /// <summary>What a browser says of two fingers that pinch a trackpad: a wheel with the Control key, and Safari's own
+    /// events.</summary>
+    private static readonly string[] PinchEvents = ["wheel", "gesturestart", "gesturechange"];
+
     /// <summary>
     /// What hears the raw pointer over a subtree (<see cref="Listener"/>, #1562): the same layout-transparent div
     /// as a context target, marked with its behaviour for the runtime's pointer controller
@@ -1180,6 +1271,13 @@ internal sealed partial class WebLoweringVisitor
         // A drag that went down on it holds the pointer (#1664): the runtime's pointer controller asks the browser's
         // lock on it.
         if (listener.HoldsPointer) element.RawAttributes["data-eq-holds-pointer"] = "true";
+        // It hears a trackpad's gesture (#1662): the runtime tells it a swipe as that and not as a scroll, and on these
+        // events of the browser's it keeps a pinch over the listener from zooming the page.
+        if (listener.HearsPanZoom)
+        {
+            element.RawAttributes["data-eq-pan-zoom"] = "true";
+            foreach (var pinched in PinchEvents) element.CustomEvents[pinched] = ClientDispatches;
+        }
         element.CustomEvents["eq-pointer"] = ClientDispatches;
         if (Lower(listener.Child, horizontalAxis: null, LoweringPath.Child) is { } child)
             element.Children.Add(child);

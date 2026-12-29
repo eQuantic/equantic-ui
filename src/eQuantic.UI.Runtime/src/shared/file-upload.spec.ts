@@ -17,7 +17,7 @@ import { installCulture } from '../utils/culture';
 const nextFrame = () =>
   new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
 
-const models = new UploadPolicy('models', [new FileFilter('3D models', 'stl', 'obj')], 250n * 1024n * 1024n);
+const models = new UploadPolicy('models', [new FileFilter('3D models', ['stl', 'obj'])], 250n * 1024n * 1024n);
 
 const file = (name: string, size: number) =>
   PickedFile.fromFile(new File([new Uint8Array(size)], name, { type: 'model/stl' }));
@@ -157,7 +157,7 @@ describe('FileUpload', () => {
   });
 
   it('names a size refused in the unit its hint uses', async () => {
-    const small = new UploadPolicy('small', [new FileFilter('3D models', 'stl')], 25n * 1024n * 1024n);
+    const small = new UploadPolicy('small', [new FileFilter('3D models', ['stl'])], 25n * 1024n * 1024n);
     const container = await mount(
       new FileUpload(small, () => {}),
       new Picker([file('bracket.stl', 25 * 1024 * 1024 + 1)]),
@@ -208,7 +208,8 @@ describe('FileUpload', () => {
   });
 
   it('draws the same area, disabled, where there is nothing to send with', async () => {
-    const container = await mount(new FileUpload(models, () => {}), new Picker([]), null);
+    // A browser with nothing to send with answers so itself: the page always has one to ask (#2340).
+    const container = await mount(new FileUpload(models, () => {}), new Picker([]), new HeldUploads(false));
 
     expect(container.textContent).toContain('Drop files here, or choose them');
     expect(choose(container).disabled).toBe(true);

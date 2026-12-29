@@ -24,15 +24,18 @@ internal abstract class CarryGesture(Element item, Element source)
     public PointerKind Kind { get; init; }
     public Point Start { get; init; }
 
+    /// <summary>The pointer that pressed it, whose moves and release are its own; null when the keyboard carries it.</summary>
+    public PointerPress? Press { get; init; }
+
     /// <summary>Whether the keyboard carries it rather than a pointer.</summary>
-    public bool ByKeyboard { get; init; }
+    public bool ByKeyboard => Press is null;
 
     /// <summary>What a reader hears the item called, in each step a keyboard's carry says (#1564).</summary>
     public string Name { get; init; } = "";
 
     /// <summary>The frame time a finger's press was first seen at, which its hold is counted from: a press
     /// carries no time of its own, so the frame it asks for stamps it.</summary>
-    public float? PressedAtMs { get; set; }
+    public double? PressedAtMs { get; set; }
 
     /// <summary>Whether it was picked up: a candidate that never arms leaves the press to press.</summary>
     public bool Active { get; set; }
@@ -45,15 +48,15 @@ internal abstract class CarryGesture(Element item, Element source)
 
     /// <summary>Where the pointer was across, and the frame time, when the lean was last measured.</summary>
     public float TiltFromX { get; set; }
-    public float TiltFromMs { get; set; }
+    public double TiltFromMs { get; set; }
 
     /// <summary>The frame time the pointer last moved at: a copy left still that long stands up again.</summary>
-    public float MovedAtMs { get; set; }
+    public double MovedAtMs { get; set; }
 
     /// <summary>The lean the pointer's speed asks for, and the lean drawn, which eases toward it.</summary>
     public float Lean { get; set; }
     public float Angle { get; set; }
 
     /// <summary>The frame time the copy's lean and the scroll under it last advanced at.</summary>
-    public float? TickedAtMs { get; set; }
+    public double? TickedAtMs { get; set; }
 }

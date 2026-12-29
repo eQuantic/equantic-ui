@@ -454,7 +454,7 @@ answers.
 source's element: an `int` and a `long` in a checked context whatever the context of the call, so the addition
 that leaves the type's range throws .NET's `OverflowException` however the elements after it would bring the
 total back, a `float` in a double rounded once, a `decimal` as a decimal, and a nullable over its values alone,
-0 when it has none. A sum of reals SHALL be written as an inline reduce that adds with `+`, with nothing checked.
+0 when it has none. A variable the selector declares, in a pattern or as an `out var`, SHALL be each call's own. A sum of reals SHALL be written as an inline reduce that adds with `+`, with nothing checked.
 
 #### Scenario: A total past an int
 
@@ -475,3 +475,159 @@ total back, a `float` in a double rounded once, a `decimal` as a decimal, and a 
 
 - **WHEN** browser-side code computes `new long?[] { 1L, null, 2L }.Sum()` and `new decimal?[] { 1.5m, null, 2m }.Sum()`
 - **THEN** they are 3 and 3.5, as in .NET, where the browser threw a TypeError
+
+#### Scenario: A selector that declares a variable
+
+- **WHEN** browser-side code computes `new[] { "1", "x", "3" }.Sum(s => int.TryParse(s, out var n) ? n : 100)`
+- **THEN** it is 104, as in .NET, where the browser threw
+
+### Requirement: OfType keeps what is accepts, and Cast reads an element as a cast does
+
+`source.OfType<T>()` SHALL keep exactly the elements `x is T` accepts, asked through the same type test, and SHALL hand
+each one on as a `T`: a member of an enum or a float held in a box SHALL leave it. Where the source's element type says
+the answer, it SHALL be the answer: a value type is no other type than its own, and a type C# converts to `T` in no way
+holds none. A source that is a sequence of two types SHALL answer nothing, since .NET walks its enumerator of `object`.
+An element type or a `T` that names a type parameter SHALL answer nothing: the element SHALL be asked, and a
+`T` that is one SHALL be refused with EQ2016. `source.Cast<T>()` SHALL hand each
+element on as `(T)(object)x` reads it, and SHALL refuse one that cast refuses. `OfType` of an enum or a float over a
+sequence that names no element type SHALL fail the build, since nothing says whether its elements are boxed, and so
+SHALL `OfType` of a type the browser has no test for over elements whose type does not answer.
+`Enum.GetValues(typeof(Tone))` SHALL be read as a sequence of boxed members. Over an array of an integer or of an enum,
+that one included, `OfType` and `Cast` of an integer of the same width, signed or not, or of an enum over one, SHALL hand
+every element on, as .NET does, and `OfType` of one over an interface, which may hold an array or a list, SHALL fail the
+build. So SHALL `OfType` where each element is itself an array, or an interface an array implements, and `T` is one of
+such another number, at any depth. A source that is null SHALL be refused by the call of `OfType`, whatever the types.
+
+#### Scenario: A long among ints
+
+- **WHEN** browser-side code runs `OfType<long>()` over `new object[] { 1L, 2, "x", 3L }`
+- **THEN** it keeps `1` and `3`, as in .NET; it kept `2`
+
+#### Scenario: An exception
+
+- **WHEN** browser-side code runs `OfType<InvalidOperationException>()` over an `object[]` that holds one, an `ArgumentException` and a string
+- **THEN** it keeps the one, as in .NET; it threw a ReferenceError
+
+#### Scenario: A member leaves its box
+
+- **WHEN** browser-side code runs `OfType<Tone>().First() == Tone.Cool` and `Cast<Tone>().First() == Tone.Cool` over `new object[] { Tone.Cool }`
+- **THEN** both are true, as in .NET
+
+#### Scenario: A list of ints holds no double
+
+- **WHEN** browser-side code runs `OfType<double>()` over a `List<int>`
+- **THEN** it is empty, as in .NET
+
+#### Scenario: The numbers of an enum
+
+- **WHEN** browser-side code writes `string.Join(",", Enum.GetValues<Tone>().Cast<int>())`, or the same over `Enum.GetValues(typeof(Tone))`
+- **THEN** it is `0,1`, as in .NET; it was `warm,cool`
+
+#### Scenario: A sequence with no element type
+
+- **WHEN** browser-side code runs `OfType<Tone>()` over a `System.Collections.IEnumerable`
+- **THEN** the build fails with EQ1004
+
+#### Scenario: A type with no test
+
+- **WHEN** browser-side code runs `OfType<Guid>()` over an `object[]`
+- **THEN** the build fails with EQ1004
+
+#### Scenario: An array of an enum
+
+- **WHEN** browser-side code runs `OfType<int>()` over a `Tone[]` and over a `List<Tone>`
+- **THEN** the first keeps every member as its number and the second none, as in .NET
+
+#### Scenario: An array of ints
+
+- **WHEN** browser-side code runs `OfType<Tone>()` over `new[] { 1, 0 }` and `OfType<uint>()` over `new[] { -1 }`
+- **THEN** the first keeps `Cool` and `Warm` and the second `4294967295`, as in .NET
+
+#### Scenario: Arrays asked for as sequences of another number
+
+- **WHEN** browser-side code runs `OfType<IEnumerable<uint>>()` over a `List<int[]>`, or `OfType<uint[][]>()` over a `List<int[][]>`
+- **THEN** the build fails with EQ1004, since .NET keeps every array and the browser may hold the numbers another way
+
+#### Scenario: A sequence of two types
+
+- **WHEN** browser-side code runs `OfType<Group>()` over `match.Groups`, a sequence of groups and of pairs of a name and a group
+- **THEN** it keeps every group, as in .NET, whichever of the two the assembly names first
+
+#### Scenario: A null array
+
+- **WHEN** browser-side code calls `OfType<int>()` or `OfType<Perm>()` on an `int[]` that is null
+- **THEN** the call throws an ArgumentNullException, as in .NET, before anything is walked
+
+#### Scenario: Texts asked for as chars
+
+- **WHEN** browser-side code runs `OfType<char>()` over a `List<string>` that holds `"a"`
+- **THEN** it is empty, as in .NET
+
+#### Scenario: Elements of a type parameter
+
+- **WHEN** a generic method runs `items.OfType<int>()` over an `IEnumerable<T>` handed two ints
+- **THEN** it keeps both, as in .NET, and `OfType<T>()` over a `List<int>` fails the build with EQ2016
+
+### Requirement: An ordering reads each key once, in .NET's order
+
+`OrderBy`, `OrderByDescending`, `ThenBy`, `ThenByDescending`, `Order` and `OrderDescending`, and a query's `orderby`, SHALL
+read each key once an element, every element's first key before any element's second, when the ordering is walked, over
+the source as it is then. The order SHALL be stable. `First` and `Last` of an ordering SHALL read only what .NET reads to
+find them, `Count()` no key, and `Any()` no key where the source says how many it holds. What `Skip` and `Take` leave of an
+ordering SHALL count and find its first as .NET does. `MinBy` and `MaxBy` SHALL read each key once, in the source's order.
+
+#### Scenario: Two keys
+
+- **WHEN** `new[] { 3, 1, 2 }.OrderBy(a).ThenBy(b)` is walked and each selector logs what it reads
+- **THEN** the log is `a3 a1 a2 b3 b1 b2`
+
+#### Scenario: The first of an ordering
+
+- **WHEN** `First()` is asked of it
+- **THEN** the log is `a3 b3 a1 b1 a2`: the second key of an element whose first is not the least is not read
+
+### Requirement: A key orders as its type does, or by the comparer handed
+
+The key of an ordering, of a `MinBy` and of a `MaxBy` SHALL compare by its type's order, the one `Max` and a sorted
+collection take: text in the current culture, a decimal and a date by value, an enum by its members' values, a NaN before
+every number, null first, a tuple by its items in turn, and a type of the app's by the `CompareTo` it wrote. A comparer
+handed to the call SHALL be the one that compares, and null SHALL stand for the default. A key .NET cannot compare SHALL
+throw once two different ones are compared, a list held as itself, as an `object` or as an interface included, and one
+object beside itself or a null SHALL be answered, as .NET answers both before it asks either; a struct is boxed at each
+comparison, and SHALL throw beside itself too. A key whose type has no faithful order in
+the browser SHALL fail the build with EQ1004, and so SHALL a `MinBy` or a `MaxBy` over a type parameter that says neither
+`class` nor `struct`, whose answer for no element the browser cannot tell. A key held as `object`, as an `Enum`, as an
+interface or as a class with no order of its own SHALL compare by what its value shows it is, a tuple's items included: an
+object SHALL be asked only where its class is an `IComparable`, an `IComparable<T>` alone or a method of that name being
+none, and where the first of two is not one the second SHALL be asked and its answer turned round. A char held so, and an
+enum's member inside a tuple held so, are texts in the browser and SHALL compare as such.
+
+#### Scenario: Names
+
+- **WHEN** `new[] { "b", "B", "a", "C" }.Order()` is joined
+- **THEN** it is `a,b,B,C`, where by code unit it is `B,C,a,b`
+
+#### Scenario: An enum
+
+- **WHEN** rows are ordered by an enum declared `Low, High, Average`
+- **THEN** `High` comes before `Average`
+
+#### Scenario: One object at every row
+
+- **WHEN** rows are ordered by a class with no order of its own, which each of them holds one instance of, and then by a number
+- **THEN** they come in the order of the number, and nothing throws
+
+#### Scenario: A comparer
+
+- **WHEN** `new[] { 1, 2, 3 }.OrderBy(x => x, Comparer<int>.Create((a, b) => b - a))` is joined
+- **THEN** it is `3,2,1`
+
+### Requirement: An ordering is a value that ThenBy refines
+
+An ordering held in a local, a field or a parameter SHALL keep the keys it was ordered by: a `ThenBy` of it SHALL refine
+that ordering, and SHALL leave the one held as it was.
+
+#### Scenario: One held in a local
+
+- **WHEN** `var held = rows.OrderBy(r => r.N % 2);` over 1 to 4, and `held.ThenByDescending(r => r.N)` is walked
+- **THEN** the rows are `4,2,3,1`, and `held` is still `2,4,1,3`

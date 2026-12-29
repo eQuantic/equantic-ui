@@ -85,6 +85,9 @@ public sealed class ConsoleLayout(VisualNode body) : StatefulComponent
         // A list and then a wall of plates in one scroll view, the wall building only the rows in view and counting its
         // columns from the width it has: written once for this page and the Studio's gallery (#2066).
         new(Icons.Table, "Specimen wall", "/specimen-wall"),
+        // Two lists with a note between them that opens and closes, in one scroll view: nobody says how tall the note is,
+        // and the list after it is built from what it measured (#2067).
+        new(Icons.Menu, "Trail log", "/trail-log"),
     ];
 
     /// <summary>Whether the compact drawer is up. The layout's, so a navigation keeps it.</summary>
@@ -113,7 +116,9 @@ public sealed class ConsoleLayout(VisualNode body) : StatefulComponent
     public override VisualNode Build(ComponentContext context)
     {
         var theme = context.Theme;
-        var (title, lit) = Destination(Navigator.Of(context).Location);
+        var location = Navigator.Of(context).Location;
+        var (title, lit) = Destination(location);
+        var item = ItemAt(location);
         IReadOnlyList<Crumb> crumbs = [new Crumb("Workspace", "/"), new Crumb(title)];
 
         // One gutter at every width: the handoff's 20. Padding is a property of the box that holds
@@ -125,7 +130,7 @@ public sealed class ConsoleLayout(VisualNode body) : StatefulComponent
             {
                 Width = SizeValue.Fill,
                 Padding = EdgeInsets.All(Space.S5),
-            }, body)), 1),
+            }, item is null ? body : Column(gap: Space.S4, children: [StockBar(item, key: item), body]))), 1),
         ]);
 
         return Box(new BoxStyle
@@ -144,7 +149,7 @@ public sealed class ConsoleLayout(VisualNode body) : StatefulComponent
     /// What the breadcrumb calls the page at <paramref name="location"/>, and the destination it
     /// lights. A destination of the sidebar is its own. The screens the sidebar does not list are
     /// reached from another one, and the passkeys and the recovery codes light the identity they
-    /// belong to, as the desk and the azulejo light the colours that lead to them, the formula scenes light the spreadsheet they draw, and the framed page lights the frames that show it; the scrolled header is the browser suite's page, which no destination leads to. A path no screen declares is the not-found page's, so a screen added to the app is
+    /// belong to, as the desk and the azulejo light the colours that lead to them, an item of the stock lights the server data its bar is, the formula scenes light the spreadsheet they draw, the framed page lights the frames that show it, the fields and the layers light the focus they are about, and the pictures light the layout screen that links to them; the scrolled header is the browser suite's page, which no destination leads to. A path no screen declares is the not-found page's, so a screen added to the app is
     /// added to the sidebar or here.
     /// </summary>
     private static (string Title, string Lit) Destination(string location)
@@ -162,11 +167,27 @@ public sealed class ConsoleLayout(VisualNode body) : StatefulComponent
             "/desk" => ("Desk", "/colors"),
             "/azulejo" => ("Azulejo", "/colors"),
             "/sheet-goldens" => ("Sheet goldens", "/sheet"),
+            "/shares" => ("Shares", "/layout"),
             "/header" => ("Scrolled header", ""),
+            "/brushes" => ("Brushes", ""),
+            "/control-states" => ("Control states", ""),
             "/frames/inside" => ("Framed", "/frames"),
-            _ => ("Not found", ""),
+            "/focus/fields" or "/focus/layers" => ("Focus", "/focus"),
+            "/pictures" => ("Pictures", "/layout"),
+            _ => ItemAt(location) is null ? ("Not found", "") : ("Stock", "/server-data"),
         };
     }
+
+    /// <summary>
+    /// The item a page of the stock is about, or null on every other page. By the whole address of each item the
+    /// sample has: what follows <c>/stock/</c> may be an address no screen declares, or one the browser escapes.
+    /// </summary>
+    private static string? ItemAt(string location) => location switch
+    {
+        "/stock/bolts" => "bolts",
+        "/stock/nuts" => "nuts",
+        _ => null,
+    };
 
     /// <summary>
     /// The nav's slot: one nav, two homes. Wide, it is docked beside the page. Narrow, it rides a

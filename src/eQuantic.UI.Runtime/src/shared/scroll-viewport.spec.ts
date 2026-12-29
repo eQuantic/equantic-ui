@@ -13,7 +13,7 @@ import { photonTheme } from './design-system.generated';
 import { effectiveStyle } from './style-atomizer';
 import type { HtmlNode } from '../core/types';
 import { positionsOf, rendersOfOnePage } from './test-positions';
-import { AdaptiveNode, Text } from './vocabulary';
+import { AdaptiveNode, Pinned, Text } from './vocabulary';
 
 function context(): LoweringContext {
   return { textPrimary: photonTheme.textPrimary } as LoweringContext;
@@ -51,6 +51,60 @@ describe('ScrollView web out-channels', () => {
     handler({ target: el } as unknown as Event);
 
     expect(seen).toEqual([240]);
+  });
+
+  /** A scroller for what was lowered, with a box as tall as `clientHeight`. */
+  const scrollerOf = (lowered: unknown, clientHeight: number): HTMLElement => {
+    const el = document.createElement('div');
+    el.setAttribute('data-eq-scroll', (lowered as HtmlNode).attributes['data-eq-scroll']!);
+    Object.defineProperty(el, 'clientHeight', { value: clientHeight, configurable: true });
+    document.body.append(el);
+    return el;
+  };
+
+  it('says where the view stands as it comes on screen, once', () => {
+    const render = keptRenders();
+    const seen: number[] = [];
+    const node = () => scrollNode({ onScrolled: (o) => seen.push(o) });
+    scrollerOf(render(node()), 400);
+    commitScrollViewports();
+    expect(seen).toEqual([0]);
+
+    render(node());
+    commitScrollViewports();
+    expect(seen).toEqual([0]);
+  });
+
+  it('says where a reader had scrolled the view before the code of its page came', () => {
+    const seen: number[] = [];
+    const lowered = keptRenders()(scrollNode({ onScrolled: (o) => seen.push(o) }));
+    scrollerOf(lowered, 400).scrollTop = 3000;
+    commitScrollViewports();
+    expect(seen).toEqual([3000]);
+  });
+
+  it('says where a request took a view just mounted, and not where it was before', () => {
+    const seen: number[] = [];
+    const lowered = keptRenders()(
+      scrollNode({ onScrolled: (o) => seen.push(o), request: { version: 1, offset: 900 } as never }),
+    );
+    scrollerOf(lowered, 400);
+    commitScrollViewports();
+    expect(seen).toEqual([900]);
+  });
+
+  it('says nothing for a view with no box, and speaks once it has one', () => {
+    const render = keptRenders();
+    const seen: number[] = [];
+    const node = () => scrollNode({ onScrolled: (o) => seen.push(o) });
+    const el = scrollerOf(render(node()), 0);
+    commitScrollViewports();
+    expect(seen).toEqual([]);
+
+    Object.defineProperty(el, 'clientHeight', { value: 400, configurable: true });
+    render(node());
+    commitScrollViewports();
+    expect(seen).toEqual([0]);
   });
 
   it('reports the measured viewport after the pass, only when it changes', () => {
@@ -319,7 +373,7 @@ describe('ScrollView web out-channels', () => {
       const mine = document.createElement('div');
       mine.setAttribute(
         'data-eq-scroll',
-        declareScrollViewport(another, { horizontal: false, onViewportChanged: () => {} }),
+        declareScrollViewport(another, { horizontal: false, onViewportChanged: () => {} })!,
       );
       Object.defineProperty(mine, 'clientHeight', { value: 300, configurable: true });
       document.body.append(mine);
@@ -447,12 +501,13 @@ describe('ScrollView web out-channels', () => {
     const declare = (request?: { version: number; offset: number }) =>
       (render(scrollNode({ request })) as { attributes: Record<string, string> })
         .attributes['data-eq-scroll'];
-    // A view with nothing asked of it carries no marker.
-    expect(declare()).toBeUndefined();
-
     const el = document.createElement('div');
-    el.setAttribute('data-eq-scroll', declare({ version: 1, offset: 900 }));
+    el.setAttribute('data-eq-scroll', declare());
     document.body.append(el);
+    commitScrollViewports();
+    expect(el.scrollTop).toBe(0);
+
+    declare({ version: 1, offset: 900 });
     commitScrollViewports();
     expect(el.scrollTop).toBe(900);
 
@@ -468,10 +523,340 @@ describe('ScrollView web out-channels', () => {
     expect(el.scrollTop).toBe(60);
   });
 
-  it('a plain scroll view declares nothing and carries no marker', () => {
+  // The offset is where a view starts, and a view drawn at 0 has started there (#2641). It asked for nothing until it was
+  // built with an offset, which was taken for its first and moved it.
+  it.each([
+    ['nobody scrolled', 0],
+    ['the reader scrolled', 300],
+  ])('stays where it stands when a view drawn at 0 that %s is built again with an offset', (_, standing) => {
+    const render = keptRenders();
+    const el = document.createElement('div');
+    document.body.append(el);
+    const pass = (node: Partial<ScrollViewNode>) => {
+      el.setAttribute('data-eq-scroll', render(scrollNode(node)).attributes['data-eq-scroll']!);
+      commitScrollViewports();
+    };
+    pass({});
+    el.scrollTop = standing;
+
+    pass({ offset: 500 });
+    expect(el.scrollTop).toBe(standing);
+    pass({ offset: 500, request: { version: 1, offset: 200 } });
+    expect(el.scrollTop, 'a request moves it, as it moves any view').toBe(200);
+  });
+
+  it('starts again at its own offset when it turns to the other axis, and shows no scroll of the one it left', () => {
+    const render = keptRenders();
+    const el = document.createElement('div');
+    document.body.append(el);
+    const standing = (node: Partial<ScrollViewNode>) => {
+      el.setAttribute('data-eq-scroll', render(scrollNode(node)).attributes['data-eq-scroll']!);
+      commitScrollViewports();
+      return [el.scrollLeft, el.scrollTop];
+    };
+    const request = { version: 1, offset: 200 } as ScrollViewNode['request'];
+    expect(standing({ offset: 80 })).toEqual([0, 80]);
+    expect(standing({ offset: 80, request })).toEqual([0, 200]);
+
+    // The request it honoured is honoured, on this axis as on the other.
+    expect(standing({ axis: 'horizontal', offset: 40, request })).toEqual([40, 0]);
+    expect(standing({ axis: 'horizontal', offset: 500, request })).toEqual([40, 0]);
+    expect(standing({ axis: 'vertical', request })).toEqual([0, 0]);
+  });
+
+  it('marks every scroll view, one that asks for nothing too, for its position to adopt its element', () => {
     const lowered = lowerVisualNode(scrollNode({}), context());
     const attrs = (lowered as { attributes: Record<string, string> }).attributes;
-    expect(attrs['data-eq-scroll']).toBeUndefined();
+    expect(attrs['data-eq-scroll']).toBeDefined();
+  });
+
+  it('tells a view that asks for its viewport again what it is, though it is what it was', () => {
+    const render = keptRenders();
+    const el = document.createElement('div');
+    Object.defineProperty(el, 'clientHeight', { value: 400, configurable: true });
+    document.body.append(el);
+    const seen: number[] = [];
+    const onViewportChanged = (viewport: { height: number }) => void seen.push(viewport.height);
+    for (const node of [{ onViewportChanged }, {}, { onViewportChanged }]) {
+      el.setAttribute('data-eq-scroll', render(scrollNode(node)).attributes['data-eq-scroll']!);
+      commitScrollViewports();
+    }
+    expect(seen).toEqual([400, 400]);
+  });
+});
+
+/**
+ * A correction of the offset (C# `ScrollView.OffsetCorrection`, Flutter's `scrollOffsetCorrection`): a running total
+ * whose changes the view moves by. happy-dom holds whatever a scroller is told, so the whole pixels a browser holds
+ * are a setter that rounds; that a browser paints nothing between a resize and the corrected offset is the e2e's to
+ * prove (task 6.3).
+ */
+describe('a scroll view takes a correction of its offset', () => {
+  beforeEach(() => {
+    document.body.innerHTML = '';
+  });
+
+  /** One scroll view rendered again and again, each pass writing its marker on the element, as the reconciler does. */
+  function page(standing = 1000) {
+    const render = keptRenders();
+    const view = scroller(standing);
+    const write = (correction: number | null, overrides: Partial<ScrollViewNode> = {}, into: HTMLElement = view) => {
+      const lowered = render(scrollNode({ offsetCorrection: correction, ...overrides }));
+      const id = lowered.attributes['data-eq-scroll'];
+      if (id === undefined) into.removeAttribute('data-eq-scroll');
+      else into.setAttribute('data-eq-scroll', id);
+      commitScrollViewports();
+    };
+    return { view, write };
+  }
+
+  /** An element 400 tall scrolled to `standing`, holding whole pixels as chromium's and firefox's scrollers do. */
+  function scroller(standing: number): HTMLElement {
+    const view = document.createElement('div');
+    Object.defineProperty(view, 'clientHeight', { get: () => 400, configurable: true });
+    Object.defineProperty(view, 'scrollHeight', { get: () => 100_000, configurable: true });
+    let top = standing;
+    Object.defineProperty(view, 'scrollTop', {
+      get: () => top,
+      set: (value: number) => {
+        top = Math.round(value);
+      },
+      configurable: true,
+    });
+    document.body.append(view);
+    return view;
+  }
+
+  /** Gives a scroller an end, which holds it as a browser's does, and which `is` brings nearer. */
+  function endsAt(view: HTMLElement, standing: number, end: number): { is(next: number): void } {
+    let top = standing;
+    let last = end;
+    Object.defineProperty(view, 'scrollTop', {
+      get: () => top,
+      set: (value: number) => {
+        top = Math.max(0, Math.min(last, Math.round(value)));
+      },
+      configurable: true,
+    });
+    Object.defineProperty(view, 'scrollHeight', { get: () => last + 400, configurable: true });
+    return {
+      is(next: number) {
+        last = next;
+        top = Math.min(top, last);
+      },
+    };
+  }
+
+  it('moves by each change of the total, once', () => {
+    const { view, write } = page();
+    write(0);
+    expect(view.scrollTop).toBe(1000);
+
+    write(200);
+    expect(view.scrollTop).toBe(1200);
+
+    // The reader scrolled; the same total built again moves nothing.
+    view.scrollTop = 1300;
+    write(200);
+    expect(view.scrollTop).toBe(1300);
+
+    write(150);
+    expect(view.scrollTop).toBe(1250);
+  });
+
+  it('moves nothing for the value it is first drawn with', () => {
+    const { view, write } = page();
+    write(200);
+    expect(view.scrollTop).toBe(1000);
+
+    write(250);
+    expect(view.scrollTop).toBe(1050);
+  });
+
+  it('takes none while it states no total, and starts at the first one it states', () => {
+    const { view, write } = page();
+    write(null);
+    expect(view.scrollTop).toBe(1000);
+
+    write(200);
+    expect(view.scrollTop).toBe(1000);
+
+    write(250);
+    expect(view.scrollTop).toBe(1050);
+  });
+
+  it('owes the change between two builds that pass before the first commit', () => {
+    const render = keptRenders();
+    const view = scroller(1000);
+    render(scrollNode({ offsetCorrection: 0 }));
+    const lowered = render(scrollNode({ offsetCorrection: 200 }));
+    view.setAttribute('data-eq-scroll', lowered.attributes['data-eq-scroll']!);
+    commitScrollViewports();
+
+    expect(view.scrollTop).toBe(1200);
+  });
+
+  it('owes that change on an element another view gives up as well, and none of the other view\'s', () => {
+    const { view, write } = page();
+    write(0);
+    write(500);
+    expect(view.scrollTop).toBe(1500);
+
+    const render = keptRenders();
+    render(scrollNode({ offsetCorrection: 0, offset: 300 }));
+    const lowered = render(scrollNode({ offsetCorrection: 200, offset: 300 }));
+    view.setAttribute('data-eq-scroll', lowered.attributes['data-eq-scroll']!);
+    commitScrollViewports();
+
+    expect(view.scrollTop).toBe(500);
+  });
+
+  it('moves back when the total returns to nothing', () => {
+    const { view, write } = page();
+    write(0);
+    write(200);
+    write(0);
+
+    expect(view.scrollTop).toBe(1000);
+  });
+
+  it('keeps what the scroller took and not what was asked, so ten steps of 0.4 move it by 4', () => {
+    const { view, write } = page();
+    write(0);
+    for (let step = 1; step <= 10; step++) write(Math.fround(step * 0.4));
+
+    expect(view.scrollTop).toBe(1004);
+  });
+
+  it('goes before a request, which wins', () => {
+    const { view, write } = page();
+    write(0);
+
+    write(80, { request: { version: 1, offset: 300 } });
+    expect(view.scrollTop).toBe(300);
+
+    write(90, { request: { version: 1, offset: 300 } });
+    expect(view.scrollTop).toBe(310);
+  });
+
+  // The content has moved by the time an end refuses a correction, and the reader may have scrolled since: kept, what was
+  // refused would move the page again under the next box that resizes (Flutter corrects, then clamps, and owes nothing).
+  it.each([
+    ['the end', 2800, 50, 2800, 2300, 60, 2310],
+    ['the start', 100, -200, 0, 500, -190, 510],
+  ])('what %s refused of a change is let go, and the next one moves the view by itself', (_, standing, refused, left, read, next, to) => {
+    const { view, write } = page(standing);
+    endsAt(view, standing, 2800);
+    write(0);
+    write(refused);
+    expect(view.scrollTop).toBe(left);
+
+    view.scrollTop = read;
+    view.dispatchEvent(new Event('scroll'));
+    write(next);
+
+    expect(view.scrollTop).toBe(to);
+  });
+
+  it.each([
+    [2750, 200, 2550],
+    [2800, 200, 2600],
+    // 100 more went below the view, so the place it would go back to is past the end.
+    [2750, 100, 2600],
+  ])('from %i, cut by an end that came nearer, a shrink of %i leads to %i', (standing, shrunk, to) => {
+    const { view, write } = page(standing);
+    const end = endsAt(view, standing, 2800);
+    write(0);
+
+    // The box shrank: the browser pulls the scroller back at layout, and its scroll event comes a frame later.
+    end.is(2600);
+    expect(view.scrollTop).toBe(2600);
+    write(-shrunk);
+    expect(view.scrollTop).toBe(to);
+
+    write(-shrunk - 50);
+    expect(view.scrollTop).toBe(to - 50);
+  });
+
+  it('a cut the view has been heard after is where it stands', () => {
+    const { view, write } = page(2800);
+    const end = endsAt(view, 2800, 2800);
+    write(0);
+    end.is(2600);
+    view.dispatchEvent(new Event('scroll'));
+
+    write(-100);
+    expect(view.scrollTop).toBe(2500);
+  });
+
+  // The position keeps where the view stands and the total it was moved by (#2641), as Photon's does, so the element it is
+  // drawn in changes neither.
+  it('an element newly adopted shows the view where it stood, moved by what changed since', () => {
+    const { view, write } = page();
+    write(0);
+    write(200);
+    view.remove();
+    const next = scroller(0);
+
+    write(230, {}, next);
+    expect(next.scrollTop).toBe(1230);
+
+    write(250, {}, next);
+    expect(next.scrollTop).toBe(1250);
+  });
+
+  /** A view at 2750 of 2800 points, drawn again in an element whose content ends at 2600. */
+  function replacedByAShorterOne() {
+    const { view, write } = page(2750);
+    endsAt(view, 2750, 2800);
+    write(0);
+    view.remove();
+    const next = scroller(0);
+    endsAt(next, 0, 2600);
+    write(0, {}, next);
+    expect(next.scrollTop).toBe(2600);
+    return { next, write };
+  }
+
+  // A window that crosses a threshold draws the view in another arm, where its boxes are shorter: the arm's end pulls the
+  // view back as it adopts the element, and the boxes say how much they shrank in the same frame.
+  it('a shorter element that replaces the view\'s own cuts it as content that shrank does', () => {
+    const { next, write } = replacedByAShorterOne();
+
+    write(-200, {}, next);
+    expect(next.scrollTop).toBe(2550);
+  });
+
+  it('a view heard in the shorter element stands where that one ends', () => {
+    const { next, write } = replacedByAShorterOne();
+    next.dispatchEvent(new Event('scroll'));
+
+    write(-100, {}, next);
+    expect(next.scrollTop).toBe(2500);
+  });
+
+  it('a view that turns counts from the total it turns with', () => {
+    const { view, write } = page();
+    write(0);
+    write(200);
+    expect(view.scrollTop).toBe(1200);
+
+    write(500, { axis: 'horizontal', offset: 40 });
+    expect([view.scrollLeft, view.scrollTop]).toEqual([40, 0]);
+
+    write(560, { axis: 'horizontal', offset: 40 });
+    expect(view.scrollLeft).toBe(100);
+  });
+
+  it('a view opened past the end of what it holds owes nothing to its first correction', () => {
+    const { write } = page();
+    const view = scroller(0);
+    endsAt(view, 0, 100);
+    write(0, { offset: 300 }, view);
+    expect(view.scrollTop).toBe(100);
+
+    write(-20, { offset: 300 }, view);
+    expect(view.scrollTop).toBe(80);
   });
 });
 
@@ -525,6 +910,21 @@ describe('a scroll view that fills its viewport', () => {
     ) as HtmlNode;
     const child = effectiveStyle(lowered.children[0]);
     expect(child).toContain('height: 100vh');
+    expect(child).not.toContain('flex-grow');
+  });
+
+  it('leaves a pinned child as tall as its content, as Photon does (#2590)', () => {
+    const lowered = lowerVisualNode(
+      scrollNode({
+        child: new Pinned(box({ height: { kind: 'fill', value: 0 } })) as never,
+        height: { kind: 'fixed', value: 100 },
+        fillViewport: true,
+      }),
+      context(),
+    ) as HtmlNode;
+    const child = effectiveStyle(lowered.children[0]);
+    expect(child).toContain('height: fit-content');
+    expect(child).toContain('flex-shrink: 0');
     expect(child).not.toContain('flex-grow');
   });
 

@@ -27,6 +27,8 @@ const OWNERS: Record<string, () => Promise<unknown>> = {
   'shared/focus-nodes': () => import('./focus-nodes'),
   'shared/layout-builder-node': () => import('./layout-builder-node'),
   'shared/listener-node': () => import('./listener-node'),
+  'shared/measured-node': () => import('./measured-node'),
+  'shared/overlay-nodes': () => import('./overlay-nodes'),
   'shared/raw-gesture-detector-node': () => import('./raw-gesture-detector-node'),
   'shared/sheet-surface-node': () => import('./sheet-surface-node'),
   'shared/sortable-nodes': () => import('./sortable-nodes'),
@@ -126,8 +128,18 @@ function sources(directory: string): string[] {
   });
 }
 
+/** What `importsOf` answered for each module: the owners' test asks for every module's imports once per lowering, and
+ * reading the tree again each time took it past vitest's 5 seconds on a busy machine. */
+const read = new Map<string, readonly string[]>();
+
 /** The modules a module imports at run time: a type-only import is erased, and `import x from './x'` and `import './x'` both load it. */
-function importsOf(path: string): string[] {
+function importsOf(path: string): readonly string[] {
+  let found = read.get(path);
+  if (!found) read.set(path, (found = readImports(path)));
+  return found;
+}
+
+function readImports(path: string): string[] {
   const text = readFileSync(join(SRC, path), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
   const found: string[] = [];
   const statement = /^(?:import|export)\s+(type\s+)?(?:([^'";]*?)\s+from\s+)?'(\.[^']*)'/gm;
@@ -167,7 +179,7 @@ describe('the core lowering reaches no deferred lowering', () => {
   }
 
   it('finds the deferred lowerings, by the kinds they register', () => {
-    expect(registrars.length).toBe(14);
+    expect(registrars.length).toBe(16);
     expect(registrars.flatMap(registeredBy).sort()).toEqual(deferred.map(({ kind }) => kind).sort());
   });
 
@@ -182,8 +194,10 @@ describe('the core lowering reaches no deferred lowering', () => {
   });
 
   it('gives each one exactly its owner for importer, and the owner registers what the table says', () => {
+    // Each file is read once, not once for each registrar.
+    const imports = new Map(ALL.map((path) => [path, importsOf(path)]));
     for (const path of registrars) {
-      const importers = ALL.filter((candidate) => importsOf(candidate).includes(path));
+      const importers = ALL.filter((candidate) => imports.get(candidate)!.includes(path));
       const kinds = registeredBy(path);
       const owners = new Set(kinds.map((kind) => `${deferred.find((entry) => entry.kind === kind)?.owner}.ts`));
       expect(owners.size, `${path} registers kinds of different owners: ${kinds.join(', ')}`).toBe(1);

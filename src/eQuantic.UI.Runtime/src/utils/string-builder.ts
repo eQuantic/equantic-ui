@@ -33,7 +33,8 @@
  */
 
 import { exception } from './exceptions';
-import { INDEX_AND_LENGTH, INDEX_AT_MOST_LENGTH, outOfRange, requireNonNegative } from './string-statics';
+import { int32Text, refusedInt32, throwIfNegativeCount } from './guards';
+import { INDEX_AND_LENGTH, INDEX_AT_MOST_LENGTH, outOfRange } from './string-statics';
 
 const DEFAULT_CAPACITY = 16;
 const MAX_CHUNK = 8000;
@@ -103,8 +104,8 @@ interface Matches {
  * .NET refuses it, its count of zero and a null value with an empty range being nothing (null).
  */
 function ranged(value: string | null, startIndex: number, count: number): string | null {
-  requireNonNegative('startIndex', startIndex);
-  requireNonNegative('count', count);
+  throwIfNegativeCount(startIndex, 'startIndex');
+  throwIfNegativeCount(count, 'count');
   if (value === null) {
     if (startIndex === 0 && count === 0) return null;
     throw nullValue('value');
@@ -137,7 +138,7 @@ export class StringBuilder {
 
   /** `Length = value`: the text cut there, or filled with `\0` up to it, as .NET's setter does. */
   set length(value: number) {
-    requireNonNegative('value', value);
+    throwIfNegativeCount(value, 'value');
     if (value > this.max) throw outOfRange('value', 'capacity was less than the current size.');
     const delta = value - this.value.length;
     if (delta > 0) {
@@ -156,7 +157,7 @@ export class StringBuilder {
 
   /** `Capacity = value`: the last chunk's array resized, refused below the length or past the maximum. */
   set capacity(value: number) {
-    requireNonNegative('value', value);
+    throwIfNegativeCount(value, 'value');
     if (value > this.max) throw outOfRange('value', 'Capacity exceeds maximum capacity.');
     if (value < this.value.length) throw outOfRange('value', 'capacity was less than the current size.');
     const last = this.chunks[this.chunks.length - 1];
@@ -170,7 +171,7 @@ export class StringBuilder {
 
   /** `EnsureCapacity(capacity)`: the capacity, raised to `capacity` where it is less. */
   ensureCapacity(capacity: number): number {
-    requireNonNegative('capacity', capacity);
+    throwIfNegativeCount(capacity, 'capacity');
     if (this.capacity < capacity) this.capacity = capacity;
     return this.capacity;
   }
@@ -205,8 +206,8 @@ export class StringBuilder {
   /** `CopyTo(sourceIndex, char[] destination, destinationIndex, count)`, refused as .NET refuses it. */
   copyTo(sourceIndex: number, destination: string[] | null, destinationIndex: number, count: number): void {
     if (destination == null) throw nullValue('destination');
-    requireNonNegative('count', count);
-    requireNonNegative('destinationIndex', destinationIndex);
+    throwIfNegativeCount(count, 'count');
+    throwIfNegativeCount(destinationIndex, 'destinationIndex');
     // The destination's room first: .NET's char[] overload checks it before the span overload it
     // hands the rest to checks the source.
     if (destinationIndex > destination.length - count) {
@@ -230,7 +231,7 @@ export class StringBuilder {
   append(value: unknown, startOrCount?: number, count?: number): StringBuilder {
     if (startOrCount === undefined) return this.appendText(stringify(value), 'valueCount');
     if (count === undefined) {
-      requireNonNegative('repeatCount', startOrCount);
+      throwIfNegativeCount(startOrCount, 'repeatCount');
       return this.appendRepeated(stringify(value), startOrCount, 'repeatCount');
     }
     const text = ranged(value == null ? null : String(value), startOrCount, count);
@@ -265,8 +266,8 @@ export class StringBuilder {
     if (startIndex === undefined || charCount === undefined) {
       return value == null ? this : this.appendText(charsOf(value), 'valueCount');
     }
-    requireNonNegative('startIndex', startIndex);
-    requireNonNegative('charCount', charCount);
+    throwIfNegativeCount(startIndex, 'startIndex');
+    throwIfNegativeCount(charCount, 'charCount');
     if (value == null) {
       if (startIndex === 0 && charCount === 0) return this;
       throw nullValue('value');
@@ -295,7 +296,7 @@ export class StringBuilder {
 
   /** `Insert(index, value)`, and `Insert(index, string, count)`, which inserts it `count` times. */
   insert(index: number, value: unknown, count?: number): StringBuilder {
-    if (count !== undefined) requireNonNegative('count', count);
+    if (count !== undefined) throwIfNegativeCount(count, 'count');
     this.requireIndex(index);
     const text = stringify(value);
     if (count === undefined) return this.insertText(index, text);
@@ -321,16 +322,16 @@ export class StringBuilder {
       if (startIndex === 0 && charCount === 0) return this;
       throw nullValue('value');
     }
-    requireNonNegative('startIndex', startIndex);
-    requireNonNegative('charCount', charCount);
+    throwIfNegativeCount(startIndex, 'startIndex');
+    throwIfNegativeCount(charCount, 'charCount');
     if (startIndex > value.length - charCount) throw outOfRange('startIndex', INDEX_AT_MOST_LENGTH);
     return this.insertText(index, charsOf(value, startIndex, charCount));
   }
 
   /** `Remove(startIndex, length)`, its length checked first as .NET checks it; all of it is `Length = 0`. */
   remove(startIndex: number, length: number): StringBuilder {
-    requireNonNegative('length', length);
-    requireNonNegative('startIndex', startIndex);
+    throwIfNegativeCount(length, 'length');
+    throwIfNegativeCount(startIndex, 'startIndex');
     if (length > this.value.length - startIndex) throw outOfRange('length', INDEX_AT_MOST_LENGTH);
     if (startIndex === 0 && length === this.value.length) {
       this.length = 0;
@@ -397,11 +398,11 @@ export class StringBuilder {
   /** `ToString()`, and `ToString(startIndex, length)`, the characters of that range. */
   toString(startIndex?: number, length?: number): string {
     if (startIndex === undefined || length === undefined) return this.value;
-    requireNonNegative('startIndex', startIndex);
+    throwIfNegativeCount(startIndex, 'startIndex');
     if (startIndex > this.value.length) {
       throw outOfRange('startIndex', 'startIndex cannot be larger than length of string.');
     }
-    requireNonNegative('length', length);
+    throwIfNegativeCount(length, 'length');
     if (startIndex > this.value.length - length) {
       throw outOfRange('length', 'Index and length must refer to a location within the string.');
     }
@@ -568,26 +569,26 @@ export function stringBuilder(
 ): StringBuilder {
   if (typeof first === 'number') {
     if (second === undefined) {
-      requireNonNegative('capacity', first);
+      throwIfNegativeCount(first, 'capacity');
       return new StringBuilder('', first);
     }
     // .NET's order: the capacity against the maximum, then the maximum, then the capacity's sign.
     if (first > second) throw outOfRange('capacity', 'Capacity exceeds maximum capacity.');
     if (second < 1) {
-      throw outOfRange('maxCapacity', `maxCapacity ('${second}') must be a non-negative and non-zero value.`, second);
+      throw refusedInt32('maxCapacity', second, `maxCapacity ('${int32Text(second)}') must be a non-negative and non-zero value.`);
     }
-    requireNonNegative('capacity', first);
+    throwIfNegativeCount(first, 'capacity');
     return new StringBuilder('', first, second);
   }
   const text = first ?? '';
   if (third !== undefined && fourth !== undefined) {
     const startIndex = second ?? 0;
-    requireNonNegative('capacity', fourth);
-    requireNonNegative('length', third);
-    requireNonNegative('startIndex', startIndex);
+    throwIfNegativeCount(fourth, 'capacity');
+    throwIfNegativeCount(third, 'length');
+    throwIfNegativeCount(startIndex, 'startIndex');
     if (startIndex > text.length - third) throw outOfRange('length', INDEX_AND_LENGTH);
     return new StringBuilder(text.slice(startIndex, startIndex + third), fourth);
   }
-  if (second !== undefined) requireNonNegative('capacity', second);
+  if (second !== undefined) throwIfNegativeCount(second, 'capacity');
   return new StringBuilder(text, second ?? 0);
 }

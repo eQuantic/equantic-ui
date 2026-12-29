@@ -168,7 +168,9 @@ at start, naming both.
 ### Requirement: The Server Action endpoint keeps to its contract
 
 The endpoint SHALL refuse with 415 a body that is not JSON, SHALL read every body through the cap
-`Eq:ServerActions:MaxRequestBodySize` sets and refuse one past it with 413, SHALL answer a refusal
+`Eq:ServerActions:MaxRequestBodySize` sets and refuse one past it with 413, SHALL answer a body the
+server could not read whole with the status the server gives it, its log saying what the server found
+wrong with it and never that it was past the limit, SHALL answer a refusal
 without the requirements it failed or the id it was given, SHALL log the caller's id without its line
 breaks, SHALL answer malformed arguments with 400, SHALL refuse an `UploadedFile` anywhere but an action's
 own parameter, and SHALL write a result as the type the action declares.
@@ -182,6 +184,21 @@ own parameter, and SHALL write a result as the type the action declares.
 
 - **WHEN** an action declared to return `Summary` returns a `Detail` with a `Secret`
 - **THEN** the response carries the summary's fields and not the secret
+
+#### Scenario: A body cut short
+
+- **WHEN** a request announces 251 bytes, sends 35 and closes the connection
+- **THEN** it is answered 400, and the log says that the body ended before the 251 bytes it announced
+
+#### Scenario: A body that comes too slowly
+
+- **WHEN** a request announces 251 bytes and stops sending until the server gives up waiting
+- **THEN** it is answered 408, and the log says that it came too slowly
+
+#### Scenario: A body past the limit that announces no length
+
+- **WHEN** a chunked request sends more than the limit
+- **THEN** it is answered 413, and the log names the limit
 
 ### Requirement: A Server Action states how long the browser waits for it
 
@@ -299,3 +316,342 @@ unknown route is.
 - **WHEN** an app registers a scoped authorization service whose dependency reads the request in its constructor, or
   can only be disposed asynchronously
 - **THEN** the app starts, since `MapUI` builds no authorization service, and a posted action runs
+
+### Requirement: A Server Action takes and answers a rectangular array
+
+A Server Action SHALL take a rectangular array as a parameter and answer one, each as its lengths beside its elements.
+A payload whose lengths are not the parameter's rank, are not lengths .NET can create, or do not count the elements sent
+SHALL be refused as one that cannot be read, before an array of the size it names is created.
+
+#### Scenario: An action that turns a grid
+
+- **WHEN** a page calls an action that takes an `int[,]` and answers it with its rows and columns exchanged
+- **THEN** the action reads the elements at their places, and the page's code reads the answer as an `int[,]`
+
+#### Scenario: Lengths that do not count what was sent
+
+- **WHEN** a request sends `{"lengths":[2147483647,2147483647],"items":[]}` for an `int[,]`
+- **THEN** it is refused as a payload that cannot be read, and no array is created
+
+### Requirement: A Server Action's cancellation token is the request's
+
+An action's parameter of type `CancellationToken`, nullable or not and wherever it stands in the signature, SHALL be
+handed the request's token, `HttpContext.RequestAborted`, and SHALL never be read from the request. The stub SHALL
+take the token as C# does, SHALL leave it out of the arguments it sends, and cancelling the one a caller passes SHALL
+end the request and throw at the caller's `await` an `OperationCanceledException` that carries it. A token cancelled
+before the call SHALL send nothing. A call that ends with a cancellation, or with a read or a write of a closed
+connection, once its request is gone SHALL be logged as no failure, whether the action or its authorization was running.
+The cancellation SHALL leave the endpoint, as any endpoint's does, so where the app gives its requests a time of their own,
+with `UseRequestTimeouts` or with a middleware it wrote, whose end cancels the same token, that middleware answers the
+caller.
+
+#### Scenario: A page that passes none
+
+- **WHEN** a page calls `Find("tea")` over `Task<string> Find(string word, CancellationToken cancellationToken = default)`
+- **THEN** the request's arguments are `["tea"]`, and the action runs with a token that can be cancelled
+
+#### Scenario: A token before another parameter
+
+- **WHEN** an action declares `First(CancellationToken cancellationToken, string word)` and is posted `["tea"]`
+- **THEN** `word` is `tea`
+
+#### Scenario: The page cancels
+
+- **WHEN** a page cancels the source whose token it passed, while the action works
+- **THEN** the request ends, the page's `await` throws an `OperationCanceledException` whose token is that one, and the
+  token the action holds is cancelled
+
+#### Scenario: Beside a stated timeout
+
+- **WHEN** an action states `TimeoutSeconds = 120` and takes a token
+- **THEN** its stub hands both, and a wait that runs out first still says the action timed out
+
+#### Scenario: The action stops because its caller left
+
+- **WHEN** a request is aborted and its action throws an `OperationCanceledException`
+- **THEN** nothing is logged at warning or above
+
+#### Scenario: The caller leaves while the call is authorized
+
+- **WHEN** a request is aborted while the app's authorization waits on its token
+- **THEN** nothing is logged at warning or above, and the action does not run
+
+#### Scenario: The action gives up with its caller waiting
+
+- **WHEN** an action throws an `OperationCanceledException` and its request is not aborted
+- **THEN** the answer is 500, and the failure is logged as an error
+
+#### Scenario: The request runs out of the app's own time
+
+- **WHEN** an app calls `UseRequestTimeouts` with a policy of 200 ms and an action works for longer, with a token or
+  without one
+- **THEN** the answer is 504, as an endpoint of ASP.NET Core's own gives, and no failure is logged
+
+### Requirement: A Server Action's optional parameter keeps its default
+
+The stub SHALL write each parameter with the default C# gives it, a partial method's being the one its definition states,
+so a call that leaves the parameter out sends the default. A request that holds fewer arguments than the action takes
+SHALL have the default of each one it lacks, no elements for a `params` array, and SHALL be refused with 400, the action
+not run, where one of those has none.
+
+#### Scenario: An argument left out
+
+- **WHEN** a page calls `Find("tea")` over `Find(string word, int page = 1, string? sort = "name")`
+- **THEN** the request's arguments are `["tea", 1, "name"]`
+
+#### Scenario: A partial action
+
+- **WHEN** an action's definition states `int page = 1`, the half with its body states none, and a page leaves it out
+- **THEN** the request's arguments hold 1 for it
+
+#### Scenario: A default that is a constant of the server's
+
+- **WHEN** an action states `int least = Least`, a constant of a `[ServerOnly]` class it reads under `using static`
+- **THEN** the page builds, and a call that leaves it out sends the constant's value
+
+#### Scenario: A request without its arguments
+
+- **WHEN** `Delete(int id)` is posted `[]`
+- **THEN** the answer is 400 and the action does not run
+
+### Requirement: A Server Action gives nothing back by reference
+
+An answer carries the action's result alone, so a Server Action with a `ref` or an `out` parameter SHALL fail the build with EQ2022, at
+the parameter, naming the component, the action and the parameter, and saying to answer a value that holds both. One error SHALL be
+reported for each such parameter. An action that answers by reference (`ref` or `ref readonly`) SHALL fail the same way, at its return
+type. A component declared inside another SHALL be charged with its own actions, and the outer one with none of them. An `in` or a `ref readonly` parameter, which the action only reads, SHALL build and SHALL be sent as
+its value, a `CancellationToken` being the request's as it is by value. A `[ServerOnly]` method SHALL keep every shape C# has.
+
+#### Scenario: An out parameter
+
+- **WHEN** a component declares `[ServerAction] public Task<bool> TryFind(string word, out string label)`
+- **THEN** the build fails with EQ2022 at `out string label`
+
+#### Scenario: A token by reference
+
+- **WHEN** an action declares `ref CancellationToken stop`
+- **THEN** the build fails with EQ2022 at that parameter, where the stub kept the token in the browser and the server refused the call
+
+#### Scenario: A result by reference
+
+- **WHEN** an action declares `public ref int Count()`
+- **THEN** the build fails with EQ2022 at `ref int`
+
+#### Scenario: An action of a component inside another
+
+- **WHEN** a component declares a nested component whose action takes `out string label`
+- **THEN** the error names the nested component, and the outer one builds with its own actions
+
+#### Scenario: A parameter that is only read
+
+- **WHEN** an action declares `in int count`, or `ref readonly int count`
+- **THEN** it builds, and its stub sends the count
+
+#### Scenario: A method that stays on the server
+
+- **WHEN** a `[ServerOnly]` method of the component declares `out string label`
+- **THEN** it builds, and nothing of it crosses
+
+### Requirement: A Server Action takes and answers a tuple and a pair
+
+A Server Action SHALL take a value tuple or a `KeyValuePair` as a parameter, alone or in a collection, where it may take each type they hold,
+and SHALL answer one. An array that has not the tuple's items, or a value that is no array, SHALL be refused as one that cannot be read. A
+tuple that holds a type an action may not take SHALL be refused as that type is.
+
+#### Scenario: An action that takes and answers them
+
+- **WHEN** a page calls `Traded((string Word, long ID) asked, List<KeyValuePair<string, decimal>> offers)`, which answers a
+  `(long Total, KeyValuePair<string, decimal> Best)`
+- **THEN** the action reads each item as its type, and the page reads `Total` as a long and `Best.Value` as a decimal
+
+#### Scenario: An array of another length
+
+- **WHEN** a request sends `[1]` for an `(int, string)`
+- **THEN** it is refused as a payload that cannot be read
+
+### Requirement: A Server Action takes what crosses whole, and the build says what does not
+
+A Server Action SHALL take a parameter of the app's own class, record, struct or enum, of each type of .NET's own that crosses whole from the
+browser to the server and back, and of an array, a collection, a tuple or a pair of them. The types of .NET's own SHALL be one list, which the
+endpoint reads before it reads an argument and the build reads where the action is declared. A parameter the server would refuse for its
+type SHALL fail the build with EQ2023, at the parameter, naming the type it holds where that is what is refused. Whose a type is SHALL be
+its assembly's to say and never its namespace's, in the build as on the server: the app's own types are taken whatever their namespace. A type
+of .NET's base library SHALL be taken by the list alone, whatever the app opted in, and one the list does not hold SHALL fail the build,
+whichever reference assembly the app compiles against names it. A type of a package, or of any other assembly of .NET's
+(`System.Collections.Immutable`, `System.ObjectModel`, `System.Text.Json`), SHALL build, and be refused by the server unless the app opted its
+assembly in. A generic collection, whoever declares it, SHALL be taken only where each type it is made of is, and a dictionary of .NET's that the
+wire writes and never reads, an `ImmutableDictionary` or a `ConcurrentDictionary`, SHALL be refused by both, its assembly opted in or not. An
+interface of the app's, a pointer, a `ref struct` and an abstract class with no converter of its own SHALL fail the build: `[JsonDerivedType]`
+reads one by a discriminator, and a page writes none. What the members of a class of the app's are is not asked. A `byte[]` is the one type of the list a page's own value of which is still refused
+(#2848). An argument that is no value of its type, a number out of its range among them, SHALL be refused as a payload that cannot be read.
+
+#### Scenario: A date, a set and a queue
+
+- **WHEN** a page calls `Taken(DateOnly day, HashSet<DateOnly> off, Queue<long> waiting)`
+- **THEN** the action is handed the values the page built, and what it answers of them is what C# declares
+
+#### Scenario: A type the server refuses
+
+- **WHEN** a component declares `[ServerAction] Task Note(StringBuilder text)`
+- **THEN** the build fails with EQ2023 at `StringBuilder text`
+
+#### Scenario: A type held by another
+
+- **WHEN** a component declares `[ServerAction] Task Ask((string Word, Range Part) asked)`
+- **THEN** the build fails with EQ2023 at that parameter, and the message names `Range`
+
+#### Scenario: An upload inside another value
+
+- **WHEN** a component declares `[ServerAction] Task Keep(List<UploadedFile> scans)`
+- **THEN** the build fails with EQ2023, and says to take the file as a parameter of its own
+
+#### Scenario: A type of a package
+
+- **WHEN** an action takes a type of a package and the app calls `AllowServerActionTypesFrom` with its assembly
+- **THEN** it builds and is called, and without that call the server refuses it
+
+#### Scenario: A type of the base library an app opted in
+
+- **WHEN** an app calls `AllowServerActionTypesFrom(typeof(object).Assembly)` and a request reaches an action that takes a `StringBuilder`
+- **THEN** the server refuses the argument, as with no assembly opted in
+
+#### Scenario: A type of the base library the reference assemblies name elsewhere
+
+- **WHEN** an action takes a `Vector2`, which an app compiles from `System.Numerics.Vectors`, or an `ImmutableList<int>`
+- **THEN** the first fails the build with EQ2023, and the second builds and is taken once the app opts its assembly in
+
+#### Scenario: An abstract class
+
+- **WHEN** an action takes an abstract class of the app's, with `[JsonDerivedType]` or without
+- **THEN** the build fails with EQ2023, and one with a `[JsonConverter]`, or an attribute the app derives from it, builds
+
+#### Scenario: A collection of an assembly the app opted in
+
+- **WHEN** an app opts in the assembly of `ImmutableList<T>`, and actions take an `ImmutableList<int>` and an `ImmutableList<object>`
+- **THEN** the first builds and is called, and the second fails the build with EQ2023 and is refused by the server, naming `object`
+
+#### Scenario: An app's type in a namespace of .NET's
+
+- **WHEN** an app declares `record Basket(string Name)` in `Microsoft.Contoso.Shop` and an action takes one
+- **THEN** it builds and is called
+
+#### Scenario: A number out of range
+
+- **WHEN** a request sends `["99999999999999999999"]` for a `long`
+- **THEN** it is answered 400, where it was answered as the action's failure, and so is a `SortedList` whose keys have no order
+
+#### Scenario: A later .NET
+
+- **WHEN** a version of .NET brings a type System.Text.Json reads as one value or as a collection
+- **THEN** the suite fails until the type is on the list, with a case that shows it crosses, or is listed with the reason it is not
+
+### Requirement: A stack keeps its top across the wire
+
+A `Stack<T>` an action takes or answers, alone, in another collection or as a member of an app's type, SHALL have on the server the order the page
+gave it, and in the page the order the server gave it. System.Text.Json writes one from its top and pushes what it reads, which turned it over.
+
+#### Scenario: A stack inside a record
+
+- **WHEN** a page calls an action that takes `record Undo(Stack<string> Steps)` with `ccc` on top, and the action pops it and answers the record
+- **THEN** the action pops `ccc`, and the page reads the one under it at the top of what it is answered
+
+### Requirement: A mark the server registers no action for fails the build
+
+The server registers an action for a component's public instance method alone. A `[ServerAction]` on anything else that
+the browser would be given SHALL fail the build with EQ2025, once, at the mark, wherever C# takes one: a method of a type
+that is no component, an interface's method whichever type takes it, a component's method that is not public, is static or
+implements an interface explicitly, an operator, a conversion, a finalizer, a local function or a lambda. The message
+SHALL name the type and the method and say what to write instead. A static class that crosses as functions SHALL be asked
+of each method the browser is given, wherever it stands in the class. A mark in code the browser is given nothing of SHALL
+say nothing: a type or a static method no page reaches, a `[ServerOnly]` type or method, and what a `[ServerOnly]` method or
+an action holds. The mark is the framework's attribute, which no other SHALL derive from. Where a compiled package's interface
+marks a method, the app's body that runs for a type that crosses, an heir's override included, SHALL be refused at that body,
+unless it is an action itself or stays on the server, and a member the app leaves abstract SHALL say nothing. A component is
+a type over the framework's `UiComponent`, whatever the app names its own classes, and one declared `file` SHALL be refused
+an action, one it inherits the mark of by an override included, since the server knows it by the name C# writes for it.
+
+#### Scenario: A class that is no component
+
+- **WHEN** a page calls `new Store().Of()`, and `Store` is a class whose `Of` is marked `[ServerAction]`
+- **THEN** the build fails with EQ2025 at the mark, naming `Store.Of()`, where the body was written into the page's code
+
+#### Scenario: An interface's method
+
+- **WHEN** an interface marks a method, with a body or without one, and a component or a class the page uses implements it
+- **THEN** the build fails with EQ2025 at the interface's mark, once however many types take it
+
+#### Scenario: An interface of a compiled package
+
+- **WHEN** a package with no sources marks an interface's method, and a class or a component of the app implements it with a
+  method of its own that carries no mark
+- **THEN** the build fails with EQ2025 at the app's method, and builds once that method is a component's public `[ServerAction]`
+  or is marked `[ServerOnly]`
+
+#### Scenario: A base that leaves a package's method to its heirs
+
+- **WHEN** `abstract class Shelf : StatelessComponent, IStore` declares `public abstract Task<string> Of(int n)` for the package's
+  method, and `Store : Shelf` overrides it
+- **THEN** the build succeeds where the override is a `[ServerAction]`, and fails with EQ2025 at the override where it carries no
+  mark, whatever `Shelf` marks its own with
+
+#### Scenario: An override in a file's own component
+
+- **WHEN** `file class Store : Shelf` overrides a method `Shelf` marks `[ServerAction]`
+- **THEN** the build fails with EQ2025 at the override, where its stub called a name the server does not have
+
+#### Scenario: A component's method nobody can call
+
+- **WHEN** a component marks a `private`, `protected`, `internal` or `static` method, or an explicit implementation
+- **THEN** the build fails with EQ2025 at the mark, where the page held a call the server had no action for
+
+#### Scenario: Code inside a method
+
+- **WHEN** a local function or a lambda is marked, of a component or of any type
+- **THEN** the build fails with EQ2025 at the mark, naming the method it is in and saying to move the code into an action,
+  since `[ServerOnly]` keeps neither on the server
+
+#### Scenario: One method of a static class
+
+- **WHEN** a static class with no state declares a constant or a method before a marked one, and a page calls the marked one
+- **THEN** the build fails with EQ2025 at the mark, and where the page calls the other alone it succeeds
+
+#### Scenario: An override that answers another type
+
+- **WHEN** a component overrides a marked `Task Of(int n)` with `override Task<string> Of(int n)`, marked or not
+- **THEN** the build fails with EQ2025 at the override, naming both and the type to return, where .NET keeps the two
+  apart and the server would answer the page with what the base's declares
+
+#### Scenario: What the server registers
+
+- **WHEN** a mark stands on a public instance method of a component, nested, internal or generic
+- **THEN** the build succeeds, and the stub calls the id the server registers
+
+#### Scenario: Code no page is given
+
+- **WHEN** a marked method is on a type no page reaches, or on one that is `[ServerOnly]`, or the mark stands in the body of
+  a `[ServerOnly]` method or of an action
+- **THEN** the build says nothing
+
+### Requirement: The build and the server read one mark
+
+A method that overrides a marked one SHALL be a Server Action of its own type, since the attribute is inherited: its body
+SHALL never cross, and its stub SHALL call the id the server registers it under, with the name and the wait its base
+states where it states none. An action's `Name` SHALL be read as the constant C# reads, and written into the stub as that text, whatever it holds. What an action's body reads
+SHALL NOT be written into the page for the browser.
+
+#### Scenario: An override that says nothing
+
+- **WHEN** a component overrides a method its base marks `[ServerAction(Name = "Kept", TimeoutSeconds = 40)]`
+- **THEN** its twin invokes `<the component>/Kept` with `{ timeoutMs: 40000 }`, and nothing of its body crosses, where
+  the body was written as client code
+
+#### Scenario: A name that is a constant
+
+- **WHEN** an action states `Name = Names.Stored`, where `const string Stored = "Kept"`
+- **THEN** the stub invokes `<the component>/Kept`, where it called an action named by the expression, and an apostrophe or a
+  line break in the name is the name's
+
+#### Scenario: A service an override reads
+
+- **WHEN** a page's override of a marked method reads a service its constructor takes, and nothing else of the page does
+- **THEN** nothing of the service is written into the page

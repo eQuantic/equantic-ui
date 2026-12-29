@@ -278,6 +278,53 @@ public class EmailMediaTests
         html.Should().Contain("display: block");
     }
 
+    /// <summary>A size left out follows from the other and the aspect, written in pixels (#682): Word's engine asks
+    /// no file for an aspect, so the message states both.</summary>
+    [Fact]
+    public void ALogoAtAWidth_WritesTheHeightItsAspectGives()
+    {
+        var html = Html(new Image(new ImageSource("https://example.com/logo.png", 264, 70), width: 132, label: "Example"));
+
+        html.Should().Contain("width=\"132\" height=\"35\"")
+            .And.Contain("style=\"display: block; border: 0; width: 132px; height: 35px\">");
+    }
+
+    [Theory]
+    [InlineData(100f, "height=\"27\"", "height: 27px")]
+    public void ADerivedSize_IsAWholePixel(float width, string attribute, string style)
+    {
+        var html = Html(new Image(new ImageSource("https://example.com/logo.png", 264, 70), width: width));
+
+        html.Should().Contain(attribute).And.Contain(style);
+    }
+
+    [Fact]
+    public void AHeightAlone_AndNeitherSize_AreDerivedToo()
+    {
+        var logo = new ImageSource("https://example.com/logo.png", 264, 70);
+
+        Html(new Image(logo, height: 35)).Should().Contain("width=\"132\" height=\"35\"");
+        Html(new Image(logo)).Should().Contain("width=\"264\" height=\"70\"");
+    }
+
+    [Fact]
+    public void AFillOrTheWindow_IsRefused_NamingTheSource()
+    {
+        var hero = new ImageSource("https://example.com/hero.jpg", 1200, 600);
+
+        foreach (var image in new[]
+        {
+            new Image(hero, SizeValue.Fill),
+            new Image(hero, 600, SizeValue.Fill),
+            new Image(hero, SizeValue.WindowMinus(10)),
+        })
+        {
+            var act = () => Html(image);
+            act.Should().Throw<NotSupportedException>()
+                .WithMessage("*https://example.com/hero.jpg*").And.Message.Should().Contain("width in dp");
+        }
+    }
+
     [Fact]
     public void ARelativeOrDataImageIsAnErrorNotABrokenPicture()
     {
@@ -371,10 +418,20 @@ public class EmailReviewFindingsTests
         act.Should().Throw<NotSupportedException>();
     }
 
+    /// <summary>A message has no person's text size to read (#343): each style is written at its own size in px, and no
+    /// <c>var(--eq-rem)</c> reaches a mail client that would not know it.</summary>
+    [Fact]
+    public void ABodyText_IsWrittenAtItsOwnSizeInPx_WhateverItsScalingIs()
+    {
+        var html = Html(new Text("x", TypeRole.BodyL));
+
+        html.Should().Contain("font-size: 17px").And.NotContain("var(").And.NotContain("calc(").And.NotContain("clamp(");
+    }
+
     [Fact]
     public void FractionalSizesSurviveInvariantly()
     {
-        var html = Html(new Text("x", styleOverride: new TypeStyle(13.5f, 20, FontWeight.Regular, 0.25f, 1f)));
+        var html = Html(new Text("x", styleOverride: new TypeStyle(13.5f, 20, FontWeight.Regular, 0.25f, TypeScaling.Linear(1, 1f))));
 
         // (int) truncation turned 13.5 into 13 — and a pt-PT machine would print 13,5, which CSS
         // cannot read. Invariant, fraction-preserving.
@@ -511,7 +568,7 @@ public class EmailSecondWaveTests
     public void ARunsSizeOverrideIsItsOwn()
     {
         var text = new Text("",
-            spans: [new TextRun("code") { Mono = true, StyleOverride = new TypeStyle(13.5f, 20, FontWeight.Regular, 0, 1f) }]);
+            spans: [new TextRun("code") { Mono = true, StyleOverride = new TypeStyle(13.5f, 20, FontWeight.Regular, 0, TypeScaling.Linear(1, 1f)) }]);
 
         Html(text).Should().Contain("font-size: 13.5px");
     }
@@ -558,7 +615,8 @@ public class EmailSecondWaveTests
     public void ALinkLabelNamesTheAnchor()
     {
         var link = new Link("https://example.com/x",
-            new Image("https://cdn.example.com/logo.png", 10, 10)) { Label = "Open the dashboard" };
+            new Image("https://cdn.example.com/logo.png", 10, 10),
+            label: "Open the dashboard");
 
         Html(link).Should().Contain("aria-label=\"Open the dashboard\"");
     }
@@ -629,7 +687,7 @@ public class EmailThirdWaveTests
     public void GradientInkIsFencedNotApproximated()
     {
         var act = () => Html(new Text("Hero", TypeRole.Heading,
-            gradient: new LinearGradient(Theme.Colors(Variant.Primary).Base, Theme.Colors(Variant.Info).Base)));
+            gradient: Brush.Linear(GradientDirection.ToRight, Theme.Colors(Variant.Primary).Base, Theme.Colors(Variant.Info).Base)));
 
         // A solid stand-in would be a different ink nobody chose.
         act.Should().Throw<NotSupportedException>().WithMessage("*Gradient*");
@@ -688,7 +746,8 @@ public class EmailRendererThirdWaveTests
     public void AnIconOnlyLinkFallsBackToItsLabelInPlainText()
     {
         var link = new Link("https://example.com/dash",
-            new Image("https://cdn.example.com/gear.png", 16, 16)) { Label = "Open the dashboard" };
+            new Image("https://cdn.example.com/gear.png", 16, 16),
+            label: "Open the dashboard");
 
         var message = EmailRenderer.Render(link, Theme);
 

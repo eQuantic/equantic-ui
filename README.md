@@ -290,8 +290,8 @@ heavyweights authored once:
   selection, in-cell editing, a fill handle with directional pour, ⌘D and ⌘R, a TSV clipboard that
   round-trips with Excel, drag resize, and sparse undo and redo.
 - **Code editor**, on an engine of its own (`eQuantic.UI.Code`): a line-based document, incremental
-  highlighting for C#, TypeScript/JavaScript, Python, JSON and XML (and any language an app
-  registers), find, bracket matching and virtualization.
+  highlighting for C#, TypeScript/JavaScript, Java, Kotlin, Go, Rust, C, C++, Swift, PHP, Python,
+  JSON and XML (and any language an app registers), find, bracket matching and virtualization.
 - **Forms** with one validation model on the server, the browser and native: DataAnnotations,
   bridged, and `[FormModel]` generating the plumbing.
 - **Charts**: a write-once `BarChart`, themed and accessible on both targets, plus Chart.js and
@@ -402,11 +402,11 @@ where Blazor wins, it is in the table.
 <!-- eq:bench-summary -->
 |  | Total bytes to interactive on `/` (cold) | Time to the first working click on `/` | First paint (FCP) on `/` |
 |---|---|---|---|
-| eQuantic.UI | 326.7 KB | 2,243 ms | 300 ms |
-| Blazor Server | 148.8 KB | 1,736 ms | 392 ms |
-| Blazor WebAssembly | 2,209.7 KB | 14,415 ms | 396 ms |
+| eQuantic.UI | 181.8 KB | 1,854 ms | 340 ms |
+| Blazor Server | 148.9 KB | 1,767 ms | 396 ms |
+| Blazor WebAssembly | 2,209.7 KB | 15,038 ms | 392 ms |
 
-Cold load on a weak 4G (1.6 Mbps down, 750 Kbps up, 150 ms RTT and a 4x slower CPU), over HTTP/2 behind one proxy, median of the counted rounds. Run 20261212-193053-62f1faf7, commit 62f1faf7f320adebfe61d569d54235bd5e36f57c.
+Cold load on a weak 4G (1.6 Mbps down, 750 Kbps up, 150 ms RTT and a 4x slower CPU), over HTTP/2 behind one proxy, median of the counted rounds. Run 20261226-195513-d1c773b2, commit d1c773b2cb97320d2e21d090efb03dd9a6ce29c6.
 The method, every figure and the raw data are in [benchmarks/REPORT.md](benchmarks/REPORT.md); the fairness rules are in [benchmarks/README.md](benchmarks/README.md).
 <!-- /eq:bench-summary -->
 

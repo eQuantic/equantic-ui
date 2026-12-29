@@ -3,6 +3,7 @@ import {
   format,
   stringFormat,
   stringFormatInvariant,
+  stringFormatArray,
   asNumber,
   recordText,
   recordTextGroup,
@@ -12,6 +13,7 @@ import {
   pairTextGroup,
 } from './format';
 import { INVARIANT_FORMAT, installCulture, type CultureFormat } from './culture';
+import { Decimal } from './decimal';
 
 /** pt-BR as .NET 10 writes it on ICU, as far as these specs read it: its separators, digits and
  * patterns, its currency, its symbols and its short date and long time patterns. */
@@ -66,7 +68,7 @@ describe('format (existing tests)', () => {
   });
 
   it('should format date with yyyy-MM-dd', () => {
-    const date = new Date(2024, 0, 15); // Jan 15, 2024
+    const date = dateTime.of(2024, 1, 15);
     const result = format(date, 'yyyy-MM-dd');
     expect(result).toBe('2024-01-15');
   });
@@ -119,6 +121,18 @@ describe('a number in .NET notation, a float with its own digits (#378)', () => 
   it('aligns a null as the empty text it writes', () => {
     expect(format(null, null, 4)).toBe('    ');
     expect(format(undefined, null, -3)).toBe('   ');
+  });
+});
+
+describe('stringFormatArray (string.Format over an array handed whole)', () => {
+  it('should read the values from the array, in the culture it is told', () => {
+    expect(stringFormatArray('{1}-{0}', ['a', 'b'])).toBe('b-a');
+    expect(stringFormatArray('{0:F2}', [1234.5], true)).toBe('1234.50');
+  });
+
+  it('should refuse a null array by its name, after a null template', () => {
+    expect(() => stringFormatArray('{0}', null)).toThrow("Value cannot be null. (Parameter 'args')");
+    expect(() => stringFormatArray(null as unknown as string, null)).toThrow("Value cannot be null. (Parameter 'format')");
   });
 });
 
@@ -185,7 +199,7 @@ describe('an invariant conversion ignores the culture reading it', () => {
 
   it('writes the invariant date patterns', () => {
     reading();
-    const date = new Date(2026, 8, 24, 10, 30, 15);
+    const date = dateTime.of(2026, 9, 24, 10, 30, 15);
     expect(stringFormat('{0:d}', date)).toBe('24/09/2026');
     expect(stringFormatInvariant('{0:G}', date)).toBe('09/24/2026 10:30:15');
     expect(format(date, 'd', undefined, true)).toBe('09/24/2026');
@@ -235,8 +249,8 @@ describe('a date with no culture in force', () => {
       asked.push(locale);
       return new DateTimeFormat(locale, options);
     } as unknown as typeof Intl.DateTimeFormat);
-    expect(format(new Date(2026, 8, 24, 22, 5), 'D')).toBe('Thursday, 24 September 2026');
-    expect(format(new Date(2026, 8, 24, 22, 5), 'ddd, MMM d h:mm tt g')).toBe(
+    expect(format(dateTime.of(2026, 9, 24, 22, 5, 0), 'D')).toBe('Thursday, 24 September 2026');
+    expect(format(dateTime.of(2026, 9, 24, 22, 5, 0), 'ddd, MMM d h:mm tt g')).toBe(
       'Thu, Sep 24 10:05 PM A.D.',
     );
     expect(asked).toEqual([]);
@@ -439,6 +453,8 @@ describe('a value’s own text, in the culture in force', () => {
     expect(format(-5n, null)).toBe('−5');
     expect(format(1e-5, null, 8)).toBe('   1E−05');
     expect(stringFormat('{0}|{1}', -1.5, -2)).toBe('−1,5|−2');
+    // A decimal answers for itself, and keeps its scale.
+    expect(format(Decimal.from('-2.50'), null)).toBe('−2,50');
   });
 
   it('writes the invariant text in an invariant conversion, whoever is reading', () => {

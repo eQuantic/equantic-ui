@@ -10,12 +10,19 @@ namespace eQuantic.UI.Code;
 /// <list type="bullet">
 /// <item>a tab runs to the next stop, a multiple of the indent width;</item>
 /// <item>an East Asian wide or fullwidth character, and an emoji, takes two cells;</item>
+/// <item>Hangul takes two for each block it is drawn as, a whole syllable or a letter that joins none;</item>
 /// <item>a text element (an extended grapheme cluster, UAX #29) is never split: its marks, joiners,
 /// modifiers and the second half of a surrogate pair take no cell of their own, and no caret stops
 /// inside it.</item>
 /// </list>
+/// What a language service says inside the line (<see cref="CodeInlayHint"/>, #1124) takes cells and no column: it stands
+/// between two elements, the text after it is drawn that much further, and no caret stops in it. So a boundary has a cell
+/// where the text before it ends (<see cref="EndOf"/>), one where the text after it begins (<see cref="StartOf"/>), and one
+/// the caret stands at (<see cref="CellOf"/>). With no hint there the three are one.
+/// <para>
 /// The engine places carets and selections through this, the block draws the cells it names, and a
 /// click is its inverse, so the three agree (defect 12 of <c>docs/CODE-EDITOR-PLAN.md</c>).
+/// </para>
 /// </summary>
 public sealed class CodeLineCells
 {
@@ -25,24 +32,47 @@ public sealed class CodeLineCells
     /// <summary>The cell each element begins at, and the line's width last.</summary>
     private readonly int[] _cells;
 
-    public CodeLineCells(string text, int tabSize)
+    /// <summary>The cell the text before each element ends at: <see cref="_cells"/> itself with no hint.</summary>
+    private readonly int[] _ends;
+
+    /// <summary>The cell a caret before each element stands at: <see cref="_cells"/> itself with no hint.</summary>
+    private readonly int[] _carets;
+
+    /// <summary>Maps <paramref name="text"/>, with the <paramref name="hints"/> that stand in it, in the order of their
+    /// columns.</summary>
+    public CodeLineCells(string text, int tabSize, IReadOnlyList<CodeInlayHint>? hints = null)
     {
         Text = text;
         TabSize = Math.Max(1, tabSize);
+        Hints = hints ?? [];
         var starts = StringInfo.ParseCombiningCharacters(text);
+        var hinted = Hints.Count > 0;
         _columns = new int[starts.Length + 1];
         _cells = new int[starts.Length + 1];
+        _ends = hinted ? new int[starts.Length + 1] : _cells;
+        _carets = hinted ? new int[starts.Length + 1] : _cells;
+        // The text's own cells, which its tab stops are counted in, and the ones the hints so far took.
         var cell = 0;
-        for (var i = 0; i < starts.Length; i++)
+        var said = 0;
+        var next = 0;
+        for (var i = 0; i <= starts.Length; i++)
         {
-            var start = starts[i];
-            var end = i + 1 < starts.Length ? starts[i + 1] : text.Length;
+            var start = i < starts.Length ? starts[i] : text.Length;
             _columns[i] = start;
-            _cells[i] = cell;
-            cell += ElementWidth(text, start, end, cell);
+            _ends[i] = cell + said;
+            _carets[i] = cell + said;
+            // One at a column inside an element stands after it.
+            while (next < Hints.Count && Hints[next].Position.Column <= start)
+            {
+                said += Hints[next].Cells;
+                if (Hints[next].IsAboutWhatFollows(start > 0 ? text[start - 1] : ' ', start < text.Length ? text[start] : ' '))
+                    _carets[i] = cell + said;
+                next++;
+            }
+            _cells[i] = cell + said;
+            if (i < starts.Length)
+                cell += ElementWidth(text, start, i + 1 < starts.Length ? starts[i + 1] : text.Length, cell);
         }
-        _columns[starts.Length] = text.Length;
-        _cells[starts.Length] = cell;
     }
 
     /// <summary>The line this maps.</summary>
@@ -51,7 +81,13 @@ public sealed class CodeLineCells
     /// <summary>How many cells apart the tab stops are.</summary>
     public int TabSize { get; }
 
-    /// <summary>How many cells the whole line takes.</summary>
+    /// <summary>What stands in the line that is no text of it, in the order of the columns.</summary>
+    public IReadOnlyList<CodeInlayHint> Hints { get; }
+
+    /// <summary>The same line with no hint in it: what an indent and a column a person types are counted on.</summary>
+    public CodeLineCells WithoutHints => Hints.Count == 0 ? this : new CodeLineCells(Text, TabSize);
+
+    /// <summary>How many cells the whole line takes, its hints among them.</summary>
     public int Width => _cells[_cells.Length - 1];
 
     /// <summary>How many text elements the line has.</summary>
@@ -59,23 +95,34 @@ public sealed class CodeLineCells
 
     /// <summary>The element at <paramref name="index"/>, its columns and its cells.</summary>
     public CodeCell ElementAt(int index) =>
-        new(_columns[index], _columns[index + 1], _cells[index], _cells[index + 1] - _cells[index]);
+        new(_columns[index], _columns[index + 1], _cells[index], _ends[index + 1] - _cells[index]);
 
     /// <summary>
     /// The cell a caret before <paramref name="column"/> sits at. A column inside an element, which
-    /// no caret should hold, counts as the element's start, and past the end is the line's width.
+    /// no caret should hold, counts as the element's start, and past the end is the line's end. Where hints stand, the caret
+    /// is by the text they are about: after the last one about the text that follows, and before them all when none is.
     /// </summary>
-    public int CellOf(int column)
+    public int CellOf(int column) => At(_carets, column);
+
+    /// <summary>The cell the character at <paramref name="column"/> begins at, past any hint before it: where a stretch of
+    /// the line that starts there starts to be drawn.</summary>
+    public int StartOf(int column) => At(_cells, column);
+
+    /// <summary>The cell the character before <paramref name="column"/> ends at, short of any hint after it: where a stretch
+    /// of the line that ends there stops being drawn.</summary>
+    public int EndOf(int column) => At(_ends, column);
+
+    private int At(int[] cells, int column)
     {
-        if (column <= 0) return 0;
-        if (column >= Text.Length) return Width;
-        return _cells[IndexOf(column)];
+        if (column >= Text.Length) return cells[cells.Length - 1];
+        return cells[column <= 0 ? 0 : IndexOf(column)];
     }
 
     /// <summary>
     /// The column nearest to <paramref name="cell"/>, always on an element's boundary: a point in
     /// the left half of an element lands before it, in the right half after it, so a click on a tab
-    /// or a wide character goes to the nearer of its two sides. Past the end, the end.
+    /// or a wide character goes to the nearer of its two sides. A point on a hint lands on the hint's
+    /// own column. Past the end, the end.
     /// </summary>
     public int ColumnAt(float cell)
     {
@@ -83,14 +130,15 @@ public sealed class CodeLineCells
         for (var i = 0; i < Count; i++)
         {
             var from = _cells[i];
-            var to = _cells[i + 1];
+            var to = _ends[i + 1];
+            if (cell < from) return _columns[i];
             if (cell < to) return cell - from <= (to - from) / 2f ? _columns[i] : _columns[i + 1];
         }
         return Text.Length;
     }
 
     /// <summary>
-    /// The column of the text element drawn on <paramref name="cell"/>, or -1 past the line's last cell:
+    /// The column of the text element drawn on <paramref name="cell"/>, or -1 on a hint and past the line's last cell:
     /// what a pointer resting there is over. A click asks the nearer side of an element instead
     /// (<see cref="ColumnAt"/>), because a caret goes between characters and a hover is about one.
     /// </summary>
@@ -98,7 +146,7 @@ public sealed class CodeLineCells
     {
         if (cell < 0) return -1;
         for (var i = 0; i < Count; i++)
-            if (cell < _cells[i + 1]) return _columns[i];
+            if (cell < _ends[i + 1]) return cell < _cells[i] ? -1 : _columns[i];
         return -1;
     }
 
@@ -178,6 +226,7 @@ public sealed class CodeLineCells
             var category = CharUnicodeInfo.GetUnicodeCategory(codePoint);
             if (category is UnicodeCategory.NonSpacingMark or UnicodeCategory.EnclosingMark) return 0;
         }
+        if (IsHangul(codePoint)) return 2 * HangulBlocks(text, start, end);
         if (IsWide(codePoint)) return 2;
         for (var i = start + 1; i < end; i++)
         {
@@ -188,6 +237,43 @@ public sealed class CodeLineCells
         }
         if (codePoint >= 0x1F1E6 && codePoint <= 0x1F1FF && end - start >= 4) return 2;   // a flag
         return IsZeroWidth(codePoint) ? 0 : 1;
+    }
+
+    /// <summary>Whether a character is Hangul an element is built of: a syllable, or one of its conjoining letters.</summary>
+    private static bool IsHangul(int codePoint) =>
+        IsLeading(codePoint) || IsVowel(codePoint) || IsFinal(codePoint) || IsSyllable(codePoint);
+
+    private static bool IsLeading(int codePoint) => codePoint is (>= 0x1100 and <= 0x115F) or (>= 0xA960 and <= 0xA97C);
+
+    private static bool IsVowel(int codePoint) => codePoint is (>= 0x1160 and <= 0x11A7) or (>= 0xD7B0 and <= 0xD7C6);
+
+    private static bool IsFinal(int codePoint) => codePoint is (>= 0x11A8 and <= 0x11FF) or (>= 0xD7CB and <= 0xD7FB);
+
+    private static bool IsSyllable(int codePoint) => codePoint is >= 0xAC00 and <= 0xD7A3;
+
+    /// <summary>
+    /// How many blocks the Hangul from <paramref name="start"/> to <paramref name="end"/> is drawn as. Unicode makes one
+    /// element of every run of conjoining letters, and a font joins only a syllable's: one consonant, one vowel after it and
+    /// one final after that. Each letter that joins no syllable is drawn alone, as wide as a syllable: between 1 and 1.82
+    /// cells of the face on macOS, Windows and Linux, in Chromium and in Firefox (#860), so each block takes two. The vowel
+    /// filler (U+1160) is drawn as nothing, and one with no consonant before it is no block.
+    /// </summary>
+    private static int HangulBlocks(string text, int start, int end)
+    {
+        var blocks = 0;
+        var takesVowel = false;
+        var takesFinal = false;
+        for (var i = start; i < end; i++)
+        {
+            var c = (int)text[i];
+            if (!IsHangul(c)) continue;   // a mark on it, or a joiner
+            var joinsAsVowel = takesVowel && IsVowel(c);
+            var joinsAsFinal = takesFinal && IsFinal(c);
+            if (!joinsAsVowel && !joinsAsFinal && c != 0x1160) blocks++;
+            takesVowel = IsLeading(c);
+            takesFinal = joinsAsVowel || (IsSyllable(c) && (c - 0xAC00) % 28 == 0);
+        }
+        return blocks;
     }
 
     /// <summary>
@@ -238,9 +324,8 @@ public sealed class CodeLineCells
     /// byte-order mark, the soft hyphen, the Hangul vowel filler, and the format characters that are
     /// drawn only as part of what follows them. Compared with the same oracle as
     /// <see cref="IsWide"/>, which parts from this in one place: it counts every Hangul vowel and
-    /// final as no cell. That is what one takes after its consonant, where it is part of the
-    /// consonant's element and this is never asked. One that BEGINS an element has no consonant to
-    /// join and a font draws it standing alone, so it is not here.
+    /// final as no cell. That is what one takes after its consonant, and Hangul is counted by its
+    /// blocks before this is asked.
     /// </summary>
     public static bool IsZeroWidth(int codePoint) =>
         codePoint is

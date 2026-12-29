@@ -29,7 +29,7 @@ public sealed class TransitionClock
 
     /// <summary>The flex-weight form (spec B14): glides over the base motion on the standard curve
     /// when <paramref name="animate"/>, snaps otherwise.</summary>
-    public float Resolve(Element? at, TrackKey track, float target, float timeMs, bool animate,
+    public float Resolve(Element? at, TrackKey track, float target, double timeMs, bool animate,
         bool reducedMotion) =>
         Resolve(at, track, target, timeMs, animate ? Default : null, reducedMotion);
 
@@ -40,7 +40,7 @@ public sealed class TransitionClock
     /// Motion.Press)</c> moves in 100 ms on the standard curve, and the one beside it that said
     /// nothing snaps, exactly as the same two boxes do in a browser.
     /// </summary>
-    public float Resolve(Element? at, TrackKey track, float target, float timeMs, TransitionSpec? spec,
+    public float Resolve(Element? at, TrackKey track, float target, double timeMs, TransitionSpec? spec,
         bool reducedMotion) =>
         Resolve(at, track, 0, target, timeMs, spec, reducedMotion);
 
@@ -57,7 +57,7 @@ public sealed class TransitionClock
     /// sRGB bytes, which is what CSS does for <c>transition: background-color</c>: not perceptually
     /// perfect, and exactly what the web realizer's output does, so the two targets agree.
     /// </summary>
-    public Color ResolveColor(Element? at, TrackKey track, Color target, float timeMs, TransitionSpec? spec,
+    public Color ResolveColor(Element? at, TrackKey track, Color target, double timeMs, TransitionSpec? spec,
         bool reducedMotion)
     {
         if (spec is null || reducedMotion)
@@ -104,7 +104,7 @@ public sealed class TransitionClock
             Byte(state.Target(track, 3) ?? 0));
     }
 
-    private float Resolve(Element? at, TrackKey track, int component, float target, float timeMs,
+    private float Resolve(Element? at, TrackKey track, int component, float target, double timeMs,
         TransitionSpec? spec, bool reducedMotion)
     {
         if (spec is not { } motion || reducedMotion || motion.DurationMs <= 0)

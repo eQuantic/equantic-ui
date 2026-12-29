@@ -1,0 +1,33 @@
+{
+  "about": "What the trail log (samples/DefaultUIDashboard/Screens/TrailLog.cs, #2067) builds with its note closed and open, at the scroll offsets named, written ONCE. The browser reads it in tests/e2e/tests/sliver-to-box-adapter.spec.ts, in chromium and in firefox; Photon reads it in tests/eQuantic.UI.Native.Engine.Tests/TheTrailLogTableTests.cs, over the same file the dashboard compiles. A width is the room inside the scroller. The sample states no height for the note to the scroll view, which measures it: 120 points closed and 280 open. The waypoints are 336 points, so the sightings start at 336 and the note's height. The view is 480 tall with an overscan of 250: at an offset o the sightings are handed a scroll offset of max(0, o - start), and are built from that offset less 250 to that offset plus 730 less what of it stands before them. A sighting's index is the number its label carries, counted from 0. The photographs after them are 30 rows of 4 at a stride of 115, less the last gap: 3440.",
+  "width": 590,
+  "viewHeight": 480,
+  "waypointsExtent": 336,
+  "sightingCount": 300,
+  "sightingExtent": 40,
+  "photosExtent": 3440,
+  "notes": [
+    {
+      "open": false,
+      "noteExtent": 120,
+      "contentExtent": 15896,
+      "offsets": [
+        { "offset": 0, "firstBuilt": 0, "lastBuilt": 6 },
+        { "offset": 300, "firstBuilt": 0, "lastBuilt": 14 },
+        { "offset": 2000, "firstBuilt": 32, "lastBuilt": 56 },
+        { "offset": 12000, "firstBuilt": 282, "lastBuilt": 299 }
+      ]
+    },
+    {
+      "open": true,
+      "noteExtent": 280,
+      "contentExtent": 16056,
+      "offsets": [
+        { "offset": 0, "firstBuilt": 0, "lastBuilt": 2 },
+        { "offset": 300, "firstBuilt": 0, "lastBuilt": 10 },
+        { "offset": 2000, "firstBuilt": 28, "lastBuilt": 52 },
+        { "offset": 12000, "firstBuilt": 278, "lastBuilt": 299 }
+      ]
+    }
+  ]
+}

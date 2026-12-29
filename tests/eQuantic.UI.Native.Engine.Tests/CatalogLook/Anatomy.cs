@@ -51,12 +51,14 @@ internal sealed class Anatomy
         new(null, "Min", "behaviour: the bound a drag moves to"),
         new(null, "Max", "behaviour: the bound a drag moves to"),
         new(null, "RestOffset", "behaviour: where a drag comes to rest"),
+        new(null, "OffsetCorrection", "behaviour: how far a scroll view moves so what is being read stays in place"),
         new(null, "MediumFrom", "anatomy: the width an adaptive node changes arm at"),
         new(null, "ExpandedFrom", "anatomy: the width an adaptive node changes arm at"),
         new(null, "Lines", "anatomy: how many lines a field shows"),
         new(null, "Obscure", "behaviour: whether a field hides what is typed"),
         new(null, "Disabled", "behaviour: whether a node takes input"),
         new(null, "Autofocus", "behaviour: whether a field takes the focus"),
+        new(null, "SelectOnFocus", "behaviour: whether a field selects its text as it takes the focus"),
         new(null, "Invalid", "behaviour: whether a field is in error"),
     ];
 

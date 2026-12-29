@@ -139,7 +139,14 @@ A `SortedSet`, a `SortedDictionary` and a `SortedList` built in the browser SHAL
 elements or keys as .NET's `Comparer<T>.Default` orders the element type: a number by its value, a
 double with its NaN first and equal to another NaN, a string in the current culture, an enum by its
 value, and a decimal, a date and a type of the app's own that implements `IComparable` by its
-`CompareTo`. A `StringComparer.Ordinal` handed to a sorted set SHALL order by code unit.
+`CompareTo`, one written as an explicit member of the interface included. A type of the SDK's that compares SHALL
+order by its twin's `CompareTo`. One held as `object` or as an interface SHALL order by what each value is, and one
+held as an interface that is `IComparable` of itself by the order the interface asks. A collection made over a type
+whose `CompareTo` is marked `[ServerOnly]` SHALL fail the build with EQ2010 where it is made. One of a class or a struct .NET cannot compare, a type that is
+`IComparable<T>` of another type alone among them, SHALL throw once two of its values are compared, as
+.NET's does, a `SortedList` in the `InvalidOperationException` it wraps the first in. A collection expression
+SHALL add its elements in turn, so of two equal ones the first stays. A `StringComparer.Ordinal` handed to
+a sorted set SHALL order by code unit.
 
 #### Scenario: Strings in the culture
 
@@ -162,6 +169,27 @@ value, and a decimal, a date and a type of the app's own that implements `ICompa
 - **WHEN** browser-side code builds `new SortedSet<string>(StringComparer.Ordinal)` and adds `b`, `B`,
   `a` and `A`
 - **THEN** it enumerates `A`, `B`, `a`, `b`, as in .NET
+
+#### Scenario: A CompareTo written as an explicit member
+
+- **WHEN** browser-side code adds three values, 3, 1 and 2, to a `SortedSet` of a type that writes
+  `int IComparable<T>.CompareTo(T? other)`
+- **THEN** it holds the three and enumerates 1, 2 and 3, as in .NET
+
+#### Scenario: A type that does not compare
+
+- **WHEN** browser-side code adds a second value to a `SortedSet` of a record that is no `IComparable`
+- **THEN** it throws .NET's `ArgumentException`, `At least one object must implement IComparable.`
+
+#### Scenario: A type that compares with another one
+
+- **WHEN** browser-side code adds a second `Celsius` to a `SortedSet<Celsius>`, where `Celsius` is `IComparable<Kelvin>` alone
+- **THEN** it throws the same `ArgumentException`, and its `CompareTo` is not called with a `Celsius`
+
+#### Scenario: Two equal elements of a collection expression
+
+- **WHEN** browser-side code writes `SortedSet<decimal> set = [1.00m, 2m, 1.0m]` and joins it
+- **THEN** the answer is `1.00,2`, as in .NET
 
 ### Requirement: A queue and a stack find a member by its value
 
@@ -1240,8 +1268,12 @@ an interface's included, and whatever its name, `Count` included, read qualified
 like any other type, read or called through `using static`, called qualified, or taken as a method group, and a construction of
 such a type, SHALL fail the build with EQ2004 naming the member or the type and the assembly it comes
 from, and what is read or called from one SHALL be refused with it, told once at its root. A value of
-such a type SHALL keep reading its members by name, as the data the server sends, and a constant and an
-enum's member SHALL be their values.
+such a type SHALL keep reading its members by name, as the data the server sends, a type test of a value held as the type
+already SHALL ask whether it is null, and a constant and an
+enum's member SHALL be their values. A type test that narrows to such a type SHALL be refused with EQ2004, except to an enum
+of the SDK's own, which the browser holds in a box that names it. The SDK's own packages SHALL be asked as any other is: a type of one
+is the runtime's when its assembly is one the runtime carries or when the type says the runtime provides
+it, never because of the assembly's name.
 
 #### Scenario: A static through an alias named like a platform type
 
@@ -1282,6 +1314,55 @@ enum's member SHALL be their values.
 
 - **WHEN** a page reads `Status.Answer`, a constant, `Level.High`, an enum's member, or `nameof(Gauge)`
 - **THEN** the build succeeds and the module holds their values
+
+#### Scenario: A package of the SDK's the runtime has nothing of
+
+- **WHEN** a page constructs `new Player("a")`, reads `Player.Version`, tests `o is Player` or calls the
+  extension `node.Played()`, where they are of the package `eQuantic.UI.Something`, which carries no
+  sources and declares no twin
+- **THEN** the build fails with EQ2004 naming the member or the type and `eQuantic.UI.Something`, where
+  the page built and its module named a class nothing defines
+
+#### Scenario: A class of the app's over a package's
+
+- **WHEN** a page is declared `class Mine : Player`, where `Player` is of the package `eQuantic.UI.Something`
+- **THEN** the build fails with EQ2004 at the base list, naming `Player` and the package, where the module extended a class
+  nothing defines
+- **AND** marked `[ServerOnly]` it builds and has no module, and a page that constructs it fails with EQ2010
+
+#### Scenario: A type test the browser can answer
+
+- **WHEN** a page tests `o is Display d` over an `object` that may hold `Display.Grid`, a text or null, `upload is StoredUpload u` over
+  a `StoredUpload?`, or `o is HtmlStyle`, `o is DynamicElement`, `o is HtmlElement` or `o is ClassBuilder` over an `object`
+- **THEN** each answers what .NET answers
+
+#### Scenario: A type test the browser cannot answer
+
+- **WHEN** a page tests `o is HtmlNode`, `o is RenderContext` or `o is StoredUpload` over an `object`
+- **THEN** the build fails with EQ2004 naming the type, where the first two were true for any value
+
+#### Scenario: An element that draws its children
+
+- **WHEN** a class over `HtmlElement` answers a node whose children are `Children.Select(child => child.Render())`
+- **THEN** the build succeeds, and the browser's element answers the nodes .NET's does
+
+#### Scenario: A type the runtime has the shape of alone
+
+- **WHEN** a Server Action answers an `HtmlNode`, a record holds one, a page constructs one by its target's type,
+  `HtmlNode node = new() { Tag = "li" }`, or hands `HtmlNode.Text` over as a delegate
+- **THEN** each is the plain object the runtime reads, and no module names `HtmlNode` or `RenderContext` as a value, which
+  the runtime exports neither of
+
+#### Scenario: A web type the runtime has
+
+- **WHEN** a page constructs a `DynamicElement`, an `HtmlStyle` or a class that derives from `HtmlElement`,
+  reads `HtmlNode.Text("a")`, or writes `ClassBuilder.Create().Add("a").Build()`
+- **THEN** the build succeeds, and each is the runtime's
+
+#### Scenario: Every class an app can see
+
+- **WHEN** a page's code names any public class or struct of any contract assembly that packs no sources
+- **THEN** the runtime's set exports it, or the build refuses the line that names it
 
 ### Requirement: A construction of a class the browser has no twin of fails the build
 
@@ -1722,7 +1803,7 @@ A `T[]` converted to `ICollection<T>` or `IList<T>` SHALL refuse `Add`, `Remove`
 
 ### Requirement: A params parameter is the array it is
 
-A `params` parameter of a method, a local function, a delegate or a constructor on a twin the build writes SHALL be one array: a call that lists its elements packs them, none being an empty array, and an array handed whole SHALL be passed as it is, the callee holding the caller's array, with no limit on its length. A constructor's overloads SHALL count it as one argument, always passed.
+A `params` parameter of a method, a local function, a delegate or a constructor SHALL be one array on every twin, the ones a build writes and the ones the runtime writes by hand: a call that lists its elements packs them, none being an empty array, and an array handed whole SHALL be passed as it is, the callee holding the caller's array, with no limit on its length. A null handed whole SHALL be null there, a literal or a variable that holds one. A constructor's overloads SHALL count it as one argument, always passed.
 
 #### Scenario: A large array
 
@@ -1743,6 +1824,35 @@ A `params` parameter of a method, a local function, a delegate or a constructor 
 
 - **WHEN** a class declares `Chained(params int[] xs)` and `Chained(string s, int n) : this(1, 2, n)`
 - **THEN** the build completes, `new Chained("s", 7)` holds three elements and `new Chained(5, 6)` two, as in .NET; the build refused it with EQ1009
+
+#### Scenario: A null handed whole
+
+- **WHEN** a page calls `ThemeValues.Of(null)`, and `int Count(params string[] xs) => xs is null ? -1 : xs.Length` with a variable that holds null
+- **THEN** the first throws `ArgumentNullException` naming `records` and the second answers -1, as in .NET; JavaScript refused to spread the null, before the method ran
+
+#### Scenario: A twin the runtime writes by hand
+
+- **WHEN** a page builds `new FileFilter("Images", kept)` over an array it holds, and writes `kept[0]` after it
+- **THEN** the filter's `Extensions` is the page's array, as in .NET; it was a copy
+
+#### Scenario: A list class of the app's own handed whole to a type of the SDK's
+
+- **WHEN** a page hands an instance of its own `class Held<T> : IReadOnlyList<T>` to `TypeScaling.Stops`, `TypeStyle.WithStops`, `FontFamily` or `theme.With(values: …)`
+- **THEN** the table, the family's faces and the theme's records are the ones it holds, as in .NET: the twin walks it, since it has no length and no index in the browser
+
+### Requirement: A null handed to .NET's own params parameter is refused by its name
+
+`string.Concat`, `string.Format`, `string.Join` and `StringBuilder.AppendFormat` SHALL refuse a null array or sequence with `ArgumentNullException`, by the parameter's name and in .NET's words, a null template of `Format` before a null array. `string.Concat` of one argument SHALL follow the overload C# binds: a value handed as `object` is its text, a null one no text, and a sequence's values are each written as `string.Join` writes them.
+
+#### Scenario: A null array
+
+- **WHEN** a page runs `string.Concat(none)` over a null `string[]`, and `string.Format("a{0}", none)` over a null `object[]`
+- **THEN** each throws `ArgumentNullException`, naming `values` and `args`, as in .NET; both threw JavaScript's TypeError
+
+#### Scenario: One value handed to Concat
+
+- **WHEN** `string.Concat(o)` runs over an `object` that holds null, 5 or true, and `string.Concat(new[] { true, false })`
+- **THEN** they answer an empty text, `5`, `True` and `TrueFalse`, as in .NET
 
 ### Requirement: A primitive's Equals answers by its own type
 
@@ -1866,6 +1976,28 @@ byte that starts no well-formed UTF-8 character left as written, and a null text
 
 - **WHEN** browser-side code computes `Uri.EscapeUriString("http://x/a b?q=[1]")`
 - **THEN** it is `http://x/a%20b?q=[1]`, as in .NET
+
+### Requirement: The shared random source crosses
+
+`Random.Shared.NextDouble()` and `Random.Shared.Next()`, `Next(max)` and `Next(min, max)` SHALL answer a number of the
+range .NET documents, from the browser's own source, inside the key of an ordering, of a `MinBy` and of a `MaxBy`
+included. A `Random` built by its constructor SHALL stay refused (EQ2004): its sequence is .NET's.
+
+#### Scenario: A number from zero up to one
+
+- **WHEN** a component reads `Random.Shared.NextDouble()` a thousand times on both targets
+- **THEN** every answer is at least 0 and below 1, and not all are equal
+
+#### Scenario: A draw inside an ordering's key
+
+- **WHEN** a component writes `items.OrderBy(_ => Random.Shared.Next())`, or the same under `using static System.Random`, over three items
+  six thousand times
+- **THEN** it builds, and each of the six orders comes out about a thousand times, as in .NET
+
+#### Scenario: A draw inside the key of the least
+
+- **WHEN** a component writes `items.MinBy(_ => Random.Shared.Next())`
+- **THEN** it builds, and each item has an even chance, as in .NET
 
 ### Requirement: A signed integer's magnitude refuses its MinValue
 
@@ -1996,3 +2128,157 @@ derived from them. A write to it SHALL fail the build with EQ2004.
 
 - **WHEN** a component assigns `CultureInfo.CurrentCulture.TextInfo.ListSeparator`
 - **THEN** the build fails with EQ2004
+
+### Requirement: The class builder's functions are the runtime's
+
+`ClassBuilderExtensions.JoinClasses` and `ClassBuilderExtensions.WhenClass` SHALL be written as the runtime's
+functions of the same name, each argument in its parameter's place, the classes a call lists packed into one array and an
+array handed whole passed as it is, with a `!` as without one. A null array handed to `JoinClasses` SHALL be refused with
+`ArgumentNullException`, naming `source`, as in .NET. A null array handed to `ClassBuilder.When` SHALL add nothing where
+the condition does not hold, as in .NET.
+
+#### Scenario: Classes joined in a page
+
+- **WHEN** a page writes `ClassBuilderExtensions.JoinClasses("a", "b")` or hands it one array
+- **THEN** the module calls `$eq.css.joinClasses` with one array, where it called a member of
+  `$eq.css.classBuilderExtensions`, which the runtime does not have
+
+#### Scenario: Classes that may be none
+
+- **WHEN** a page writes `ClassBuilder.Create("a").When(extra is not null, extra).Build()` and `extra` is null
+- **THEN** it answers `a`
+
+### Requirement: A rectangular array's members answer as .NET's
+
+`Length`, `Rank`, `GetLength`, `GetLowerBound` and `GetUpperBound` of a rectangular array SHALL answer as .NET's, and
+`foreach`, LINQ and a spread SHALL walk its elements row after row, the last dimension fastest. `Array.Clear` of the
+whole array SHALL leave each element its type's default. Two arrays SHALL be equal by reference. Every other static of
+`Array` over one SHALL fail the build with EQ2004, and so SHALL `Array.Clear` of a value whose type is `Array` itself.
+
+#### Scenario: Its lengths
+
+- **WHEN** `new int[2, 3].Length` and `new int[2, 3].GetLength(1)`
+- **THEN** they answer 6 and 3, where `Length` answered the rows
+
+#### Scenario: A walk
+
+- **WHEN** `foreach (var v in g)` over `{ { 1, 2, 3 }, { 4, 5, 6 } }`
+- **THEN** it hands 1 to 6 in order, where it handed two rows
+
+#### Scenario: A static with no form
+
+- **WHEN** a component writes `Array.Copy(g, h, 2)` or `Array.Clear(g, 0, 1)` over rectangular arrays
+- **THEN** the build fails with EQ2004 naming the call
+
+#### Scenario: A value typed Array
+
+- **WHEN** `Array a = g; Array.Clear(a);` over a rectangular `g`
+- **THEN** the build fails with EQ2004 naming the call, where it threw in the browser
+
+### Requirement: Array.Clear and Array.Resize answer as .NET's
+
+`Array.Clear` over an array of one dimension SHALL leave it as long as it was and each element, or each of the range, its
+type's default, a struct's each its own. A null array and a range outside the array SHALL be refused as .NET refuses them,
+with nothing cleared. `Array.Resize` SHALL assign the variable, the field or the element it is handed another array of the
+new size, with what fits of the one it held and the type's default for the rest, and SHALL leave the one it held as it was;
+an array of that size already SHALL stay the variable's, and a null one SHALL be a new array. A field of a struct or an item
+of a tuple SHALL be assigned in the place it is handed alone, so another variable that holds the same value keeps the
+array it had. Over a type parameter's
+array the default is the one `default(T)` is written as, null.
+
+#### Scenario: A whole array cleared
+
+- **WHEN** `Array.Clear(a)` runs over `{ 1, 2, 3 }`
+- **THEN** `a` holds `0,0,0`, as in .NET; it held nothing
+
+#### Scenario: A range past the end
+
+- **WHEN** `Array.Clear(a, 1, 2)` runs over `{ 1, 2 }`
+- **THEN** it throws `IndexOutOfRangeException` and `a` holds `1,2`, as in .NET
+
+#### Scenario: An array another name holds
+
+- **WHEN** `var b = a; Array.Resize(ref a, 3); a[0] = 9;` runs over `{ 1, 2 }`
+- **THEN** `b` holds `1,2` and `a` holds `9,2,0`, as in .NET; both held `9,2` and a hole
+
+#### Scenario: A field of a value another name holds
+
+- **WHEN** `var b = pens[1]; Array.Resize(ref pens[1].Items, 3);` runs over structs whose `Items` is null
+- **THEN** `pens[1].Items` has 3 elements and `b.Items` is null still, as in .NET
+
+### Requirement: A whole power and a scale by a power of two are rounded once
+
+`Math.Pow` by a whole exponent from 3 to 1000 SHALL be worked out to within 2^-96 of itself and rounded once on every
+engine, which is the double nearest the power, and so SHALL its `double`, `float` and `MathF` spellings and `Exp10`, a
+single rounding that double to a single. A power by -0.5 SHALL be the double nearest one over the root, on every engine. A
+power by another exponent SHALL be the engine's, whose library answers as .NET's does. A base of 1 under any exponent, and
+of -1 under an infinite one, SHALL answer 1. `Math.ScaleB`, and
+its `double`, `float` and `MathF` spellings, SHALL answer x times 2 to the n as .NET does, also where 2 to the n alone is
+past what a double holds, rounding once where the answer is below the smallest normal double, as a whole power SHALL be.
+`Math.FusedMultiplyAdd`, its `double` spelling and `double.Lerp`, written over it, SHALL round their sum once, whatever
+double the operands are.
+
+#### Scenario: A whole power on an iPhone
+
+- **WHEN** `Math.Pow(Math.PI, 12)` runs in Safari's engine
+- **THEN** it answers `924269.1815233737`, as in .NET; it was `924269.1815233739`
+
+#### Scenario: One over a root
+
+- **WHEN** `Math.Pow(2, -0.5)` runs in the engine of Safari or of Firefox
+- **THEN** it answers `0.7071067811865476`, as in .NET; it was `0.7071067811865475`
+
+#### Scenario: A power of ten
+
+- **WHEN** `Math.Pow(10, n)` runs for every n from 0 to 308
+- **THEN** each one is the double its digits write
+
+#### Scenario: One, to a power that is no number
+
+- **WHEN** `Math.Pow(1, double.NaN)` runs
+- **THEN** it answers 1, as in .NET; it was `NaN`
+
+#### Scenario: A scale past what its power of two holds
+
+- **WHEN** `Math.ScaleB(5E-324, 1074)` and `Math.ScaleB(0, 2000)` run
+- **THEN** they answer 1 and 0, as in .NET; they were `Infinity` and `NaN`
+
+#### Scenario: A power below the smallest normal double
+
+- **WHEN** `Math.Pow(0.119, 336)` runs, whose answer holds 43 digits of the 53
+- **THEN** it is the double nearest the power, `2.4197975233333E-311`; rounded to 53 digits and then to those it holds, it was the next one
+
+#### Scenario: A multiply-add near the largest double
+
+- **WHEN** `Math.FusedMultiplyAdd(1E301, 1, 0)`, `double.Lerp(1E301, 2E301, 0.5)` and `Math.FusedMultiplyAdd(1.5E308, 1.5, -1E308)` run
+- **THEN** they answer `1E+301`, `1.5E+301` and `1.25E+308`, as in .NET; the first two were `NaN` and the third `Infinity`
+
+#### Scenario: A multiply-add beside a middle
+
+- **WHEN** `Math.FusedMultiplyAdd(a, b, 9007199254740994)` runs over 1 plus and 1 less 2 to the -30, whose product is just under 1
+- **THEN** it answers `9007199254740994`; it was `9007199254740996`
+
+### Requirement: The JavaScript a .NET member becomes names only what the served runtime has
+
+Every member of the runtime's `$eq` namespace that eqc writes for a .NET member SHALL exist in the runtime the
+server serves. A .NET member whose twin the runtime does not carry SHALL be refused at the build, never written as
+a call to the name its twin would have. The BCL audit SHALL resolve each path against the served runtime, and SHALL
+fail naming the .NET member and the path where one resolves to nothing, whether its record is being compared or
+regenerated.
+
+#### Scenario: A strategy claims a member the twin does not carry
+
+- **WHEN** the date strategy claims `DateTime.FromOADate` and the runtime's date factory has no `fromOADate`
+- **THEN** the audit fails naming `DateTime.FromOADate(Double)` and `$eq.time.dateTime.fromOADate`, and
+  regenerating its record fails the same way and writes nothing, where the record said `eq`
+
+#### Scenario: A member named as a function's own
+
+- **WHEN** a path ends in a name every JavaScript function answers, such as `$eq.time.dateTime.length`, and the
+  runtime declares no member of that name
+- **THEN** the path resolves to nothing
+
+#### Scenario: A helper no probe reaches
+
+- **WHEN** the compiler declares the path of a helper the served runtime does not have
+- **THEN** the conformance suite fails naming the path

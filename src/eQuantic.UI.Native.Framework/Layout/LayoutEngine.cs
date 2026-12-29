@@ -35,6 +35,10 @@ public sealed class LayoutContext
     /// layouts) allocates fresh. The ownership story lives on <see cref="LayoutNodePool"/>.</summary>
     public LayoutNodePool? Pool { get; init; }
 
+    /// <summary>Which states a box is drawn in (#2569), for a box whose state changes its size: the realizer's, one per
+    /// layer, the one the paint reads. Null (a test, a tool) measures every box at rest.</summary>
+    public ControlStates? States { get; set; }
+
     // The single factory every laid-out node passes through.
     /// <summary>
     /// The measurement pass for this context, made once and kept.
@@ -94,24 +98,27 @@ public sealed class LayoutContext
 
     /// <param name="theme">The theme of the frame.</param>
     /// <param name="measurer">The text measurer the layout measures with.</param>
-    /// <param name="typeScale">The factor the person's text grows by.</param>
+    /// <param name="typeScale">The person's text size as the platform states it; null is <see cref="Primitives.TypeScale.None"/>.</param>
     /// <param name="density">How tight the target wants its controls.</param>
     /// <param name="reducedMotion">Whether the person asked for less motion. Taken HERE, beside the type
     /// scale, because the frame's <see cref="Components"/> context is made here: a value an initializer
     /// set would arrive after the context the components read it from (#499).</param>
-    public LayoutContext(IAppTheme theme, ITextMeasurer measurer, float typeScale = 1f,
-        Density density = Density.Comfortable, bool reducedMotion = false)
+    /// <param name="appMode">The mode the frame draws in, which a component that shows it reads (#2613). The layout
+    /// itself is free of it.</param>
+    public LayoutContext(IAppTheme theme, ITextMeasurer measurer, TypeScale? typeScale = null,
+        Density density = Density.Comfortable, bool reducedMotion = false, ThemeMode appMode = ThemeMode.Light)
     {
         Theme = theme;
         Measurer = measurer;
-        TypeScale = typeScale;
+        var scale = typeScale ?? Primitives.TypeScale.None;
+        TypeScale = scale;
         Density = density;
         ReducedMotion = reducedMotion;
         // The measurer the layout already holds, handed to components as a SEAM — a code editor
         // maps a click to a column with it, and nothing else in the tree pays for it.
-        Components = new ComponentContext(theme, typeScale, density,
-            (text, style) => measurer.Measure(text, style, typeScale, float.PositiveInfinity, 1).Width,
-            reducedMotion: reducedMotion);
+        Components = new ComponentContext(theme, scale, density,
+            (text, style) => measurer.Measure(text, style, scale, float.PositiveInfinity, 1).Width,
+            reducedMotion: reducedMotion, appMode: appMode);
     }
 
     /// <summary>How tight this target's controls are (see <see cref="Primitives.Density"/>).</summary>
@@ -158,7 +165,7 @@ public sealed class LayoutContext
     public DragClock? Drags { get; init; }
 
     /// <summary>The frame clock the transitions resolve against (same clock as loop motion).</summary>
-    public float TimeMs { get; init; }
+    public double TimeMs { get; init; }
 
     /// <summary>Reduce Motion: transitions snap statically (spec §06 parity with loop motion), and a
     /// component reads it as <see cref="ComponentContext.ReducedMotion"/>.</summary>
@@ -171,7 +178,7 @@ public sealed class LayoutContext
     /// </summary>
     public Action<string>? Log { get; init; }
     public ITextMeasurer Measurer { get; }
-    public float TypeScale { get; }
+    public TypeScale TypeScale { get; }
 
     /// <summary>The mode-free context handed to <see cref="UiComponent.Build"/> during expansion.</summary>
     public ComponentContext Components { get; }
@@ -238,6 +245,20 @@ public sealed class LayoutNode
         if (dx == 0 && dy == 0) return;
         Bounds = Bounds with { X = Bounds.X + dx, Y = Bounds.Y + dy };
         foreach (var child in _children) child.Offset(dx, dy);
+    }
+
+    /// <summary>
+    /// Shows what this laid-out node holds through <paramref name="viewport"/>, scrolled by <paramref name="offset"/> of
+    /// <paramref name="range"/>: the node takes the viewport's bounds, and everything under it moves up by the offset. The
+    /// realizer's place to cut an anchored panel to the room it has in the window (#2696), which it knows only once the
+    /// panel is laid out. Laid out again as a scroll view, the panel would lose the height it decided for itself, and what
+    /// it holds would lose its place in the element tree, and its state with it.
+    /// </summary>
+    public void ShowThrough(Rect viewport, float range, float offset)
+    {
+        Bounds = viewport;
+        ScrollRange = range;
+        foreach (var child in _children) child.Offset(0, -offset);
     }
 
     /// <summary>
@@ -308,8 +329,14 @@ public sealed class LayoutNode
     /// <summary>How far a <see cref="ScrollView"/>'s content scrolls, from the measure that made this
     /// node: zero when it fits. The paint walk registers the view's region with it, so the region
     /// carries the range of the measure the tree KEEPS, which is this node's: a scroller measured
-    /// again (a wrapping line that resolved, a Flexible's ceiling) is a second node.</summary>
+    /// again (a wrapping line that resolved, a Flexible's ceiling) is a second node. An anchored panel cut to the room
+    /// the window has for it carries one too (<see cref="ShowThrough"/>).</summary>
     public float ScrollRange { get; internal set; }
+
+    /// <summary>Where a <see cref="ScrollView"/> stands in this node, within <see cref="ScrollRange"/> and counted from the
+    /// reading start: what its content was placed by, and what the paint walk writes back on the view's position, which a
+    /// measure never does, since the frame may keep another one.</summary>
+    public float ScrollOffset { get; internal set; }
 
     /// <summary>
     /// How far the <see cref="Pinned"/> header this node is has collapsed, <c>clamp((Offset - top) / CollapseExtent, 0, 1)</c>
@@ -330,6 +357,26 @@ public sealed class LayoutNode
     /// </summary>
     public Element? Element { get; internal set; }
 
+    /// <summary>The size a state gives this box (#2569), or null where no state changes it: the layout measured the node at
+    /// its resting size, which is what took its place among the others, and its rectangle becomes this one about the
+    /// resting rectangle's centre once every ancestor is placed.</summary>
+    internal Size? Drawn { get; set; }
+
+    /// <summary>The rectangle layout gave this node, which is what it takes among the others: its <see cref="Bounds"/>, but
+    /// for a box a state resizes, whose bounds are the ones it is drawn in.</summary>
+    internal Rect Resting => _resting ?? Bounds;
+
+    private Rect? _resting;
+
+    /// <summary>Draws the box in a rectangle of <paramref name="size"/> about the centre of the one layout gave it.</summary>
+    internal void DrawAt(Size size)
+    {
+        var resting = Bounds;
+        _resting = resting;
+        Bounds = new Rect(resting.X + (resting.Width - size.Width) / 2, resting.Y + (resting.Height - size.Height) / 2,
+            size.Width, size.Height);
+    }
+
     /// <summary>Back to factory state for the POOL: every field a layout pass stamps, cleared —
     /// the child list is kept (emptied), which is the allocation the pool exists to save.</summary>
     internal void Reset(VisualNode source)
@@ -343,8 +390,11 @@ public sealed class LayoutNode
         Presence = 1f;
         DragOffset = 0f;
         ScrollRange = 0f;
+        ScrollOffset = 0f;
         CollapseFraction = null;
         Element = null;
+        Drawn = null;
+        _resting = null;
     }
 }
 
@@ -454,6 +504,9 @@ public static class LayoutEngine
         node.Bounds = node.Source is Pinned { Float: true } floating && node.Children.Count == 1
             ? new Rect(0, floating.Offset, windowWidth, node.Children[0].Bounds.Height)
             : node.Bounds with { X = node.Bounds.X + originX, Y = node.Bounds.Y + originY };
+        // A state's size (#2569): the rectangle of that size about the centre of the one layout gave the box, which its
+        // parent and its siblings were measured around. Its content was measured in it, and stands from its corner.
+        if (node.Drawn is { } drawn) node.DrawAt(drawn);
         foreach (var child in node)
             Absolutize(child, node.Bounds.X, node.Bounds.Y, windowWidth);
     }

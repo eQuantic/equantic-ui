@@ -85,18 +85,18 @@ internal sealed class DictionaryStrategy : IExpressionIrStrategy
     /// built as a constructed one is.
     /// </summary>
     internal static JsExpr Seeded(ITypeSymbol type, InitializerExpressionSyntax initializer, ConversionContext context) =>
-        Initialized(Empty(type, null, context), initializer, context);
+        Initialized(Empty(type, null, initializer, context), initializer, context);
 
     /// <summary>
     /// The empty dictionary a collection expression builds (<c>Dictionary&lt;string, int&gt; ids = []</c>),
     /// constructed as <c>new()</c> constructs it, with the capacity its <c>with(…)</c> hands the
     /// constructor, which a sorted one drops as its construction does. It went out as an array (#1144).
     /// </summary>
-    internal static JsExpr Empty(ITypeSymbol type, JsExpr? capacity, ConversionContext context)
+    internal static JsExpr Empty(ITypeSymbol type, JsExpr? capacity, SyntaxNode at, ConversionContext context)
     {
         context.UsedHelpers.Add(Eq.Import);
         var factory = type.DictionaryFactory()!;
-        return Factory(factory, type, factory == Eq.Dictionary ? capacity : null, context);
+        return Factory(factory, type, factory == Eq.Dictionary ? capacity : null, context, OrderingOf(factory, type, at, context));
     }
 
     /// <summary>
@@ -173,6 +173,7 @@ internal sealed class DictionaryStrategy : IExpressionIrStrategy
         context.UsedHelpers.Add(Eq.Import);
         JsExpr? source = null;
         string? ordering = null;
+        var asks = false;
         // The parameter a copied dictionary or collection binds to, which the factory refuses a null
         // one by (#726). A capacity has none: it is never null.
         string? copied = null;
@@ -193,7 +194,8 @@ internal sealed class DictionaryStrategy : IExpressionIrStrategy
                 if (parameter?.SpecialType == SpecialType.System_Int32 && factory != Eq.Dictionary) continue;
                 if (parameter.IsCollectionComparer())
                 {
-                    if (key is not null) ordering = argument.Value.OrderingAskedFor(key);
+                    asks = true;
+                    if (key is not null) ordering = argument.Value.OrderingAskedFor(key, context);
                     continue;
                 }
                 source = context.Converter.ConvertIr((ExpressionSyntax)argument.Value.Syntax);
@@ -222,29 +224,40 @@ internal sealed class DictionaryStrategy : IExpressionIrStrategy
 
         if (factory == Eq.Dictionary && type is INamedTypeSymbol { TypeArguments: [var found, _] })
             ElementEquality.Refuses(found, true, creation, context);
+        if (!asks) ordering = OrderingOf(factory, type, creation, context);
         return Initialized(Factory(factory, type, source, context, ordering, copied), creation.Initializer, context);
     }
+
+    /// <summary>The ordering a sorted dictionary made at <paramref name="at"/> with no comparer keeps its keys in; null for one that is not sorted.</summary>
+    private static string? OrderingOf(string factory, ITypeSymbol? type, SyntaxNode at, ConversionContext context) =>
+        factory != Eq.Dictionary && type is INamedTypeSymbol { TypeArguments: [var key, _] } ? ValueOrdering.OfACollection(key, at, context) : null;
 
     /// <summary><c>factory(seed)</c>, and <c>factory(seed, equality)</c> when the keys are not found by
     /// identity (<see cref="ElementEquality"/>), or <c>factory(seed, ordering)</c> for a sorted one, whose
     /// keys keep their type's order (<see cref="ValueOrdering"/>) rather than the one <c>&lt;</c> gives,
-    /// or the order its comparer asked for (<paramref name="asked"/>). A seed the construction copies
+    /// or in the order its comparer asked for (<paramref name="ordering"/>). A seed the construction copies
     /// is followed by the name of the parameter it binds to (<paramref name="copied"/>), by which the
-    /// factory refuses a null one, as .NET does (#726).</summary>
+    /// factory refuses a null one, as .NET does (#726). Last, how its key is written where only its type
+    /// says it (<see cref="StringConversion.PairParts"/>), an enum's name or a tuple's text.</summary>
     private static JsExpr Factory(string factory, ITypeSymbol? type, JsExpr? seed, ConversionContext context,
-        string? asked = null, string? copied = null)
+        string? ordering = null, string? copied = null)
     {
         var arguments = new List<JsExpr>();
         var key = type is INamedTypeSymbol { TypeArguments: [var keyType, _] } ? keyType : null;
         var second = key is null ? null
-            : factory == Eq.Dictionary ? ElementEquality.Of(key)
-            : asked ?? ValueOrdering.Of(key);
+            : factory == Eq.Dictionary ? ElementEquality.Of(key) : ordering;
         var named = seed is not null && copied is not null;
         if (seed is not null) arguments.Add(seed);
         else if (second is not null) arguments.Add(JsExpr.Literal("null"));
         if (second is not null) arguments.Add(JsExpr.Literal(second));
         else if (named) arguments.Add(JsExpr.Literal("undefined"));
         if (named) arguments.Add(JsExpr.Literal($"'{copied}'"));
+        if (StringConversion.PairParts(type, context) is { } parts)
+        {
+            if (arguments.Count == 0) arguments.Add(JsExpr.Literal("null"));
+            while (arguments.Count < 3) arguments.Add(JsExpr.Literal("undefined"));
+            arguments.Add(parts);
+        }
         // Its key's and value's types, so a read from a local dictionary lands in a typed variable (#1866).
         return JsExpr.Call(JsExpr.Identifier(factory + TsNamedType.TypeArguments(type, context)), arguments);
     }

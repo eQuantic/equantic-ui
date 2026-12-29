@@ -35,6 +35,10 @@ public class EveryProgramTheSdksStartTests
     private static XElement Properties(params (string Name, string Value)[] properties) =>
         new("PropertyGroup", properties.Select(property => new XElement(property.Name, property.Value)));
 
+    /// <summary>The native SDK's own file that settles the app's id, as its <c>Sdk.targets</c> imports it.</summary>
+    private static XElement AppId() => new("Import", new XAttribute("Project",
+        Path.Combine(RepoRoot(), "src", "eQuantic.UI.Sdk.Native", "Sdk", "EqAppId.targets")));
+
     private static XElement StandIn(string target) => new("Target", new XAttribute("Name", target));
 
     /// <summary>A probe folder under <see cref="Odd"/>, the recorders, and the PATH that finds them first.</summary>
@@ -92,6 +96,8 @@ public class EveryProgramTheSdksStartTests
         environment["XDG_CACHE_HOME"] = Path.Combine(home, ".cache");
         Directory.CreateDirectory(Path.Combine(directory, "Assets $a"));
         File.WriteAllText(Path.Combine(directory, "Assets $a", "mark.svg"), "<svg/>");
+        Directory.CreateDirectory(Path.Combine(directory, "wwwroot", "img $i"));
+        File.WriteAllText(Path.Combine(directory, "wwwroot", "img $i", "hero.png"), "");
         try
         {
             var probe = Path.Combine(directory, "probe.proj");
@@ -104,7 +110,7 @@ public class EveryProgramTheSdksStartTests
                     ("BaseIntermediateOutputPath", "$(MSBuildProjectDirectory)/obj/"),
                     ("IntermediateOutputPath", "obj/"),
                     ("EqOutputPath", "wwwroot/_equantic/"),
-                    ("_EqcSourceDirs", "$(MSBuildProjectDirectory)"),
+                    ("_EqcLibraryStringsDir", "$(MSBuildProjectDirectory)"),
                     ("_EqcRefsFile", "$(MSBuildProjectDirectory)/obj/equantic.refs.txt"),
                     ("AssemblyName", "Cash$Flow`Back`"),
                     ("EqSourceMaps", "full"),
@@ -114,9 +120,13 @@ public class EveryProgramTheSdksStartTests
                     ("EqAssetsDir", "$(MSBuildProjectDirectory)/Assets $a"),
                     ("EqVectorsFile", "Vectors.g.cs"),
                     ("EqVectorsNamespace", "App.Vectors"),
+                    ("_EqImagesFile", "Images.g.cs"),
+                    ("EqImagesNamespace", "App.Images"),
                     ("EqAppIconSource", "$(MSBuildProjectDirectory)/icon `i`.png"),
                     ("ApplicationTitle", Title)),
                 new XElement("ItemGroup",
+                    // As the web SDK lists it: a picture outside the project's content is not published, and has no member.
+                    new XElement("Content", new XAttribute("Include", "wwwroot/**")),
                     new XElement("BunPackage", new XAttribute("Include", "dayjs"), new XAttribute("Version", "1.11.13")),
                     new XElement("BunPackage", new XAttribute("Include", "@scope/odd"), new XAttribute("Version", "2.0.0")),
                     // The app's usings, which reach its icon (#1240): one plain, one static, one aliased.
@@ -132,6 +142,8 @@ public class EveryProgramTheSdksStartTests
                 Target(shipped, "InstallBunPackages"),
                 Target(shipped, "_EqVectorInputs"),
                 Target(shipped, "EqVectors"),
+                Target(shipped, "_EqImageInputs"),
+                Target(shipped, "EqImages"),
                 Target(shipped, "_EqAppIconInputs"),
                 Target(shipped, "EqWebAppIcon"),
                 Target(shipped, "_EqCompilerArguments"),
@@ -149,6 +161,9 @@ public class EveryProgramTheSdksStartTests
                 Call(Bun, "add", "@scope/odd@2.0.0"),
                 Call("dotnet", directory + "/tools $x/eqicon.dll", "vectors", "--assets", directory + "/Assets $a",
                     "--out", directory + "/Vectors.g.cs", "--namespace", "App.Vectors"),
+                Call("dotnet", directory + "/tools $x/eqicon.dll", "images", "--web-root", directory + "/wwwroot",
+                    "--base", "/", "--unpublished", directory + "/obj/equantic.images.unpublished.txt",
+                    "--out", directory + "/Images.g.cs", "--namespace", "App.Images"),
                 Call("dotnet", directory + "/tools $x/eqc.dll", "@" + directory + "/obj/equantic.eqc.rsp"),
             ]);
             output.Should().Contain("@ v1.2.3-4-gabcdef12", "what git answers is read back, as Exec read it");
@@ -183,7 +198,7 @@ public class EveryProgramTheSdksStartTests
                         ("EqEnableCompilation", "true"),
                         ("IntermediateOutputPath", obj),
                         ("EqOutputPath", "wwwroot/_equantic/"),
-                        ("_EqcSourceDirs", "$(MSBuildProjectDirectory)"),
+                        ("_EqcLibraryStringsDir", "$(MSBuildProjectDirectory)"),
                         ("_EqcRefsFile", "$(MSBuildProjectDirectory)/obj/equantic.refs.txt"),
                         ("EqSourceMaps", "none"),
                         ("EqcCliPath", "$(MSBuildProjectDirectory)/tools/eqc.dll")),
@@ -340,6 +355,7 @@ public class EveryProgramTheSdksStartTests
                     ("EqNotaryTeamId", "T"),
                     ("EqNotaryPassword", password),
                     ("EqPackageFormat", "Dmg")),
+                AppId(),
                 UsingTasks(shipped),
                 Target(shipped, "_EqVectorInputs"),
                 Target(shipped, "EqVectors"),
@@ -460,16 +476,18 @@ public class EveryProgramTheSdksStartTests
                     ("_EqSourceTree", "false"),
                     ("_EqTasksAssembly", typeof(RunProgram).Assembly.Location),
                     ("TargetFramework", "net10.0-ios"),
-                    ("ApplicationId", "com.acme.cash-flow"),
+                    ("EqBundleId", "com.acme.cash-flow"),
                     ("EqAppIconSource", "$(MSBuildProjectDirectory)/icon `i`.png"),
                     ("_EqIconToolDir", "$(MSBuildProjectDirectory)/tools $x/"),
                     ("_EqIconSetDir", "$(MSBuildProjectDirectory)/obj/eQuantic/Assets.xcassets"),
                     ("_EqAssetsGenerated", "$(MSBuildProjectDirectory)/generated $g"),
-                    ("_EqCapabilityPlist", "$(MSBuildProjectDirectory)/obj/eQuantic/Capabilities.plist")),
+                    ("_EqCapabilityPlist", "$(MSBuildProjectDirectory)/obj/eQuantic/Capabilities.plist"),
+                    ("_EqFactsPlist", "$(MSBuildProjectDirectory)/obj/eQuantic/Facts.plist")),
                 new XElement("ItemGroup", new XElement("IntermediateAssembly", new XAttribute("Include", "obj/Cash$Flow.dll"))),
                 new XElement("ItemGroup", buckets.Select(bucket => new XElement("AndroidResource",
                     new XAttribute("Include", $"$(_EqAssetsGenerated)/android/res/mipmap-{bucket}/ic_launcher.png"),
                     new XElement("_EqAppIcon", "true")))),
+                AppId(),
                 UsingTasks(shipped),
                 Target(shipped, "_EqVectorInputs"),
                 Target(shipped, "EqVectors"),
@@ -490,11 +508,63 @@ public class EveryProgramTheSdksStartTests
             var icon = directory + "/icon `i`.png";
             Calls(record).Should().Equal([
                 Call("dotnet", tool, "capabilities", "--assembly", "obj/Cash$Flow.dll",
-                    "--plist", directory + "/obj/eQuantic/Capabilities.plist", "--id", "com.acme.cash-flow"),
+                    "--plist", directory + "/obj/eQuantic/Capabilities.plist",
+                    "--facts", directory + "/obj/eQuantic/Facts.plist", "--id", "com.acme.cash-flow"),
                 Call("dotnet", tool, "--source", icon, "--out", directory + "/obj/eQuantic/Assets.xcassets"),
                 Call("dotnet", tool, "--source", icon, "--android", directory + "/generated $g/android/res"),
                 Call("dotnet", tool, "--source", icon, "--android", directory + "/generated $g/android/res"),
             ], "the iOS asset catalog, the Android resources, and every platform's while restoring");
+        }
+        finally
+        {
+            Clean(directory);
+        }
+    }
+
+    /// <summary>
+    /// The lists of an iPhone's manifest that the app declares in C# and its own Info.plist holds too (#2658): the
+    /// manifest Apple compiled is written as text, and eqicon joins the two from it. On a Mac, the one machine an
+    /// iPhone app is packaged on.
+    /// </summary>
+    [UnixFact]
+    public void TheNativeSdk_HandsTheIconToolWhatAPhonesListsAreJoinedFrom()
+    {
+        var shipped = Shipped("eQuantic.UI.Sdk.Native");
+        var (directory, environment, record) = Prepare("Phone", "dotnet", "plutil");
+        var compiled = Path.Combine(directory, "obj $o", "AppManifest.plist");
+        try
+        {
+            new XDocument(new XElement("Project",
+                Properties(
+                    ("_EqPlatform", "ios"),
+                    ("_EqTasksAssembly", typeof(RunProgram).Assembly.Location),
+                    ("_EqIconToolDir", "$(MSBuildProjectDirectory)/tools $x/"),
+                    ("_EqCapabilityPlist", "$(MSBuildProjectDirectory)/obj/eQuantic/Capabilities.plist"),
+                    ("_TemporaryAppManifest", "$(MSBuildProjectDirectory)/obj $o/AppManifest.plist"),
+                    ("_EqCompiledManifestText", "$(MSBuildProjectDirectory)/obj $o/AppManifest.xml"),
+                    ("_EqListsPlist", "$(MSBuildProjectDirectory)/obj $o/Lists.plist")),
+                UsingTasks(shipped),
+                Target(shipped, "EqJoinManifestLists"))).Save(Path.Combine(directory, "probe.proj"));
+            void Join() => Dotnet(directory, environment, "msbuild", "probe.proj", "-nologo", "-v:m", "-t:EqJoinManifestLists");
+
+            Join();
+            File.Exists(record).Should().BeFalse("a build of several runtimes reaches this where Apple compiled no manifest");
+            Directory.CreateDirectory(Path.GetDirectoryName(compiled)!);
+            File.WriteAllText(compiled, "");
+            Join();
+
+            if (!OperatingSystem.IsMacOS())
+            {
+                File.Exists(record).Should().BeFalse("no iPhone app is packaged here, and plutil is a Mac's");
+                return;
+            }
+            var text = directory + "/obj $o/AppManifest.xml";
+            Calls(record).Should().Equal(
+                Call("plutil", "-convert", "xml1", "-o", text, compiled),
+                Call("dotnet", directory + "/tools $x/eqicon.dll", "lists", "--compiled", text,
+                    "--declared", directory + "/obj/eQuantic/Capabilities.plist",
+                    "--declared", directory + "/PhotonDefaults.plist",
+                    "--plist", directory + "/obj $o/Lists.plist"));
         }
         finally
         {

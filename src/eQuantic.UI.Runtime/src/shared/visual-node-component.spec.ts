@@ -3,12 +3,14 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { Card } from './components/Card';
 import { TextInput } from './components/TextInput';
 import { photonTheme } from './design-system.generated';
-import { getPhotonTheme, setPhotonDensity, setPhotonTheme } from './photon-context';
-import { ColorToken } from './value-types';
+import { getAmbientTypeScale, getPhotonTheme, setPhotonDensity, setPhotonTheme } from './photon-context';
+import { ColorToken, TypeScale } from './value-types';
 import { Text, TextEntry } from './vocabulary';
 import type { HtmlElement, HtmlNode } from '../core/types';
 import { VisualNodeComponent } from './visual-node-component';
 import { Checkbox } from './components/Checkbox';
+import { StatelessComponent } from '../core/component';
+import type { ComponentContext } from './photon-context';
 
 /** Every declaration the node and its descendants take, for a probe that sits below the bridge's root. */
 const stylesBelow = (node: HtmlNode): string =>
@@ -28,6 +30,53 @@ function heights(node: HtmlNode): string[] {
 function allStyles(node: HtmlNode): string[] {
   return [effectiveStyle(node), ...node.children.flatMap(allStyles)];
 }
+
+describe('a bridge at a text size its host stated (#343)', () => {
+  // C# `MarkupHost.ScopeTypeScale` wrote `--eq-rem` on the root on the server: the client's render keeps it, or the text
+  // shrinks back to the browser's own size when the page hydrates.
+  it('writes the length 16dp of type becomes on its root, 16 times the factor, as the server did', () => {
+    const node = new VisualNodeComponent(new Text('body'), undefined, TypeScale.proportional(1.3)).render();
+
+    expect(effectiveStyle(node)).toContain('--eq-rem: 20.8px');
+  });
+
+  it('writes nothing at the platform default, or when none is stated: the theme declares 1rem', () => {
+    expect(effectiveStyle(new VisualNodeComponent(new Text('body'), undefined, TypeScale.none).render())).not.toContain('--eq-rem');
+    expect(effectiveStyle(new VisualNodeComponent(new Text('body')).render())).not.toContain('--eq-rem');
+  });
+
+  /** Draws the scale its context answers, as a component that computes a row's height from it does. */
+  class ScaleReader extends StatelessComponent {
+    build(context: ComponentContext) {
+      return new Text(`built at ${context.typeScale.factor}`) as never;
+    }
+  }
+  const builtAt = (theme: typeof photonTheme | undefined, scale: TypeScale | undefined) =>
+    JSON.stringify(new VisualNodeComponent(new ScaleReader() as never, theme, scale).render());
+
+  // The server builds the tree at the stated size whether the host stated a theme or not. The client took it only with a
+  // theme, so its rows were computed at the page's size under text drawn at the bridge's.
+  it.each([
+    ['with no theme', undefined],
+    ['with a theme', photonTheme],
+  ])('builds its components at that size %s, and hands the ambient one back', (_, theme) => {
+    const before = getAmbientTypeScale();
+
+    expect(builtAt(theme, TypeScale.proportional(1.25))).toContain('built at 1.25');
+    expect(getAmbientTypeScale()).toBe(before);
+  });
+
+  // A stated factor of 1 writes no size on the root, so its text is drawn at the one around it, and so are its rows.
+  it.each([
+    ['with no theme', undefined],
+    ['with a theme', photonTheme],
+  ])('builds at the size around it when it states a factor of 1, %s', (_, theme) => {
+    setPhotonTheme(photonTheme, TypeScale.proportional(1.5));
+
+    expect(builtAt(theme, TypeScale.none)).toContain('built at 1.5');
+    expect(builtAt(theme, undefined)).toContain('built at 1.5');
+  });
+});
 
 describe('VisualNodeComponent (the Core⇄Shared client bridge)', () => {
   it('renders an abstract subtree with the ambient theme — the SSR adapter parity pair', () => {
