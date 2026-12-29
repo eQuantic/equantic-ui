@@ -6,8 +6,8 @@ using eQuantic.UI.Compiler.Services;
 namespace eQuantic.UI.Compiler.CodeGen.Strategies;
 
 /// <summary>
-/// The type parameters whose values generic code compares with each other, by <c>IComparable&lt;T&gt;.CompareTo</c> (#3290), and the
-/// types that may stand for one.
+/// The type parameters whose values generic code compares with each other, by <c>IComparable&lt;T&gt;.CompareTo</c> (#3290) or in a
+/// sorted collection it makes of them (#3314), and the types that may stand for one.
 /// <para>
 /// JavaScript is handed no type argument, so the runtime orders two such values by what each shows it is (<c>comparedTo</c>,
 /// <c>utils/ordering.ts</c>): a number, a text, a date, an object by its own <c>compareTo</c>. A <c>char</c> and a <c>Guid</c> are
@@ -22,10 +22,10 @@ internal static class ComparedParameters
     internal static bool IsCompareTo(IMethodSymbol method) =>
         method is { Name: nameof(IComparable.CompareTo), ContainingType: { MetadataName: "IComparable`1", ContainingNamespace: { Name: nameof(System), ContainingNamespace.IsGlobalNamespace: true } } };
 
-    /// <summary>How generic code compares the values of a type parameter: as they are, or as items of a tuple, which .NET orders each by
-    /// its type's default comparer, an enum's member and a null among them.</summary>
+    /// <summary>How generic code compares the values of a type parameter: by the contract of the value, as items of a tuple, which .NET
+    /// orders each by its type's default comparer, an enum's member and a null among them, or by that comparer as they are.</summary>
     [Flags]
-    private enum How { Never = 0, Alone = 1, InATuple = 2 }
+    private enum How { Never = 0, Alone = 1, InATuple = 2, ByDefault = 4 }
 
     /// <summary>
     /// Refuses what <paramref name="expression"/> closes over a type whose order nothing says inside the generic code that compares it.
@@ -71,21 +71,25 @@ internal static class ComparedParameters
             if (IsOrdered(argument)) continue;
             var how = Compared(parameter, code, compilation, []);
             // One that is no IComparable of itself is compared by nobody alone: a cast to it throws and a test for it says no, on both sides.
-            if (!how.HasFlag(How.InATuple) && !(how.HasFlag(How.Alone) && ComparesItself(argument))) continue;
+            var isCompared = how.HasFlag(How.InATuple) || how.HasFlag(How.Alone) && ComparesItself(argument);
+            if (!isCompared && !(how.HasFlag(How.ByDefault) && !IsAskedWhatItIs(argument))) continue;
             return $"'{closed.ToDisplayString(SymbolDisplayFormat.CSharpShortErrorMessageFormat)}' compares two '{argument.ToDisplayString()}' through its type parameter "
                 + $"'{parameter.Name}', and the browser carries no type arguments at run time: nothing there tells {Held(argument)}. "
-                + $"Take a 'Comparison<{parameter.Name}>' beside the values and call that, or hand it a type of your own that writes its CompareTo.";
+                + (isCompared
+                    ? $"Take a 'Comparison<{parameter.Name}>' beside the values and call that, or hand it a type of your own that writes its CompareTo."
+                    : $"Keep the values in a 'List<{parameter.Name}>' and sort it by a 'Comparison<{parameter.Name}>' taken beside them, or hand it a type of your own that writes its CompareTo.");
         }
 
         return null;
     }
 
     /// <summary>Why a value of the type is not known for what it is.</summary>
-    private static string Held(ITypeSymbol argument) => argument switch
+    private static string Held(ITypeSymbol argument) => (argument.UnwrapNullable() ?? argument) switch
     {
         { SpecialType: SpecialType.System_Char } => "a char, held as a text, from a string, which orders in the current culture",
         INamedTypeSymbol { IsTupleType: true } => "what each of its items is",
-        _ when argument.IsNamed("System.Guid") => "a Guid, held as its text, from a string, which orders in the current culture",
+        { TypeKind: TypeKind.Enum } => "an enum's member, held as its name, from a string, whose order is no order of its values",
+        var value when value.IsNamed("System.Guid") => "a Guid, held as its text, from a string, which orders in the current culture",
         _ => $"how a '{argument.ToDisplayString()}' orders",
     };
 
@@ -95,9 +99,12 @@ internal static class ComparedParameters
         var value = type.UnwrapNullable() ?? type;
         if (value is ITypeParameterSymbol) return true;
         if (value is INamedTypeSymbol { IsTupleType: true } tuple) return tuple.TupleElements.All(item => IsOrdered(item.Type));
-        return value.TypeKind != TypeKind.Enum && !IsAText(value)
+        return (value.TypeKind != TypeKind.Enum || value.IsFlagsEnum()) && !IsAText(value)
             && ValueOrdering.OfAKey(value) is "'value'" or "'real'" or "'text'" or "'comparable'";
     }
+
+    /// <summary>Whether .NET's default comparer asks each value of the type what it is, or throws for two of them, which the browser does too.</summary>
+    private static bool IsAskedWhatItIs(ITypeSymbol type) => ValueOrdering.OfACollection(type) is "'boxed'" or "'reference'" or "'uncomparable'";
 
     /// <summary>Whether the browser holds the value as a text that orders by its code units, not in the culture.</summary>
     internal static bool IsAText(ITypeSymbol type) => type.SpecialType == SpecialType.System_Char || type.IsNamed("System.Guid");
@@ -136,8 +143,8 @@ internal static class ComparedParameters
     }
 
     /// <summary>
-    /// How <paramref name="code"/> compares two values of <paramref name="parameter"/>, itself or in generic code it hands the parameter
-    /// on to. A call of a member that another may answer is what each of those answers with: one nothing writes compares nothing.
+    /// How <paramref name="code"/> compares two values of <paramref name="parameter"/>, itself, in a sorted collection it makes of them or
+    /// in generic code it hands the parameter on to. A call of a member that another may answer is what each of those answers with: one nothing writes compares nothing.
     /// </summary>
     /// <remarks><paramref name="asked"/> is every question asked on the way here, one that comes back to where it began being no answer of
     /// its own. Nothing is kept for the next: only a type with no order is asked about, and the files read are noted with each answer.</remarks>
@@ -163,6 +170,7 @@ internal static class ComparedParameters
     private static How Compared(SyntaxNode node, SemanticModel model, ITypeParameterSymbol parameter, Compilation compilation,
         List<(ITypeParameterSymbol, ISymbol)> asked)
     {
+        if (KeptInOrder(node, model) is { } kept) return HeldIn(kept, parameter) is How.Alone ? How.ByDefault : HeldIn(kept, parameter);
         if (!NamesAMember(node) || model.GetSymbolInfo(node).Symbol is not { } used) return How.Never;
         // A type hands its arguments on where it is made, which names its constructor, and in a base list.
         if (used is INamedTypeSymbol && node.Parent is not (BaseTypeSyntax or QualifiedNameSyntax { Parent: BaseTypeSyntax })) return How.Never;
@@ -179,6 +187,15 @@ internal static class ComparedParameters
         }
 
         return how;
+    }
+
+    /// <summary>The type of what a sorted collection made here keeps in order, by its default comparer: any other is refused where the
+    /// collection is made (EQ2007). Null for any other node.</summary>
+    private static ITypeSymbol? KeptInOrder(SyntaxNode node, SemanticModel model)
+    {
+        if (node is not (BaseObjectCreationExpressionSyntax or CollectionExpressionSyntax)) return null;
+        return model.GetOperation(node)?.Type is INamedTypeSymbol { OriginalDefinition.MetadataName: "SortedSet`1" or "SortedDictionary`2" or "SortedList`2" } made
+            && made.ContainingNamespace.ToDisplayString() == "System.Collections.Generic" ? made.TypeArguments[0] : null;
     }
 
     /// <summary>The members of the source that may answer a call of <paramref name="member"/>, each with the type parameter that stands

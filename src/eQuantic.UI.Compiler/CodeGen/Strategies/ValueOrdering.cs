@@ -39,7 +39,8 @@ internal static class ValueOrdering
     /// The ordering a sorted collection keeps its elements or its keys in: a key's own, and for a type .NET's default
     /// comparer cannot order the one that throws once two of them are compared, as .NET's does (<see cref="Throwing"/>), one
     /// inside a tuple included. With none named, the collection compared them by <c>&lt;</c>, which finds any two objects equal,
-    /// and kept the first alone. Null for a type parameter, which nothing here says the type of, and for a type of .NET's whose
+    /// and kept the first alone. A type parameter's values order by what each shows it is (<c>'shown'</c>, #3314), and one closed over
+    /// a type nothing shows is refused where it is closed (<see cref="ComparedParameters"/>). Null for a type of .NET's whose
     /// values the browser holds as numbers or texts of its own (a <c>Half</c>), which <c>&lt;</c> orders.
     /// </summary>
     internal static string? OfACollection(ITypeSymbol type) => Of(type, isAKey: true, isHeld: true);
@@ -123,6 +124,7 @@ internal static class ValueOrdering
         if (isAKey && (value.SpecialType is SpecialType.System_Object or SpecialType.System_ValueType or SpecialType.System_Enum
                 || value.TypeKind is TypeKind.Interface or TypeKind.Dynamic))
             return Boxing.IsCollection(value) ? "'reference'" : "'boxed'";
+        if (isHeld && value is ITypeParameterSymbol) return "'shown'";
         return value.SpecialType switch
         {
             SpecialType.System_Double or SpecialType.System_Single => "'real'",
@@ -133,7 +135,7 @@ internal static class ValueOrdering
                 or SpecialType.System_Boolean => "'value'",
             SpecialType.System_String => "'text'",
             _ when CarriesCompareTo(value) => "'comparable'",
-            _ when isHeld && value.TypeKind != TypeKind.TypeParameter && !(MayCompare(value) && BoundaryShape.IsPlatform(value)) => Throwing(value),
+            _ when isHeld && !(MayCompare(value) && BoundaryShape.IsPlatform(value)) => Throwing(value),
             _ => null,
         };
     }

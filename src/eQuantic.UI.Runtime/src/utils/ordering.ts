@@ -14,6 +14,8 @@
  *    boxed so too, and anything else by its kind, a text in the current culture;
  *  - `reference` — a key held as a type no tuple has, a class or an interface of a collection: the same, but an
  *    array there is a list, which has no order;
+ *  - `shown` — a value of a type parameter, by what it shows it is (`comparedTo`): the compiler refuses the
+ *    generic code closed over a type whose value shows it wrong, a char, a Guid or an enum;
  *  - `uncomparable` — a struct .NET cannot compare, which throws for a value beside itself too;
  *  - a list of orderings — a tuple, an array here, by each item in turn, as `ValueTuple.CompareTo` does;
  *  - an enum's values by name ({@link EnumOrder}) — a member crosses as its camelCase name, and
@@ -33,7 +35,7 @@ import { isTuple } from './tuples';
 import { heldType } from './unboxing';
 import { isFixedSize } from './view';
 
-export type Ordering = 'value' | 'real' | 'text' | 'comparable' | 'boxed' | 'reference' | 'uncomparable' | EnumOrder | readonly Ordering[];
+export type Ordering = 'value' | 'real' | 'text' | 'comparable' | 'boxed' | 'reference' | 'shown' | 'uncomparable' | EnumOrder | readonly Ordering[];
 
 /**
  * A non-flags enum's members, by the camelCase name a value crosses as, and the value .NET orders it
@@ -86,6 +88,8 @@ export function comparerOf(ordering: Ordering): (a: unknown, b: unknown) => numb
       return byBox;
     case 'reference':
       return byReference;
+    case 'shown':
+      return byShown;
     case 'uncomparable':
       return uncomparable;
     default:
@@ -195,21 +199,21 @@ export function comparedTo(value: unknown, other: unknown, order?: 'value'): num
   return order === undefined ? byItself(value, other) : byValue(value, other);
 }
 
-/** `ValueTuple<…>.CompareTo` of one of its own type: each item in turn by the default comparer of its type, a null first. One that is
- * no object of .NET's says its order as it does alone, and a type that does not compare throws once two of its values meet. */
+/** `ValueTuple<…>.CompareTo` of one of its own type: each item in turn by the default comparer of its type. */
 function byItsItems(tuple: readonly unknown[], other: readonly unknown[]): number {
   for (let at = 0; at < tuple.length; at++) {
-    const [a, b] = [tuple[at], other[at]];
-    if (a == null && b == null) continue;
-    if (a == null || b == null) return a == null ? -1 : 1;
-    if (typeof a === 'object' && !(a instanceof Boxed) && !isTuple(a) && typeof (a as Partial<Comparable>).compareTo !== 'function') {
-      if (a === b) continue;
-      return uncomparable(a, b);
-    }
-    const order = comparedTo(a, b);
+    const order = byShown(tuple[at], other[at]);
     if (order !== 0) return order;
   }
   return 0;
+}
+
+/** `Comparer<T>.Default` of a `T` nothing names: a null first, and then what the value shows it is. One that is no object of .NET's
+ * says its order as it does alone, and a type that does not compare throws once two of its values meet. */
+function byShown(a: unknown, b: unknown): number {
+  if (a == null || b == null) return a == null ? (b == null ? 0 : -1) : 1;
+  const compares = typeof a !== 'object' || a instanceof Boxed || isTuple(a) || typeof (a as Partial<Comparable>).compareTo === 'function';
+  return compares ? comparedTo(a, b) : byReference(a, b);
 }
 
 /** `a.CompareTo(object)`, which refuses a value of another type. */
