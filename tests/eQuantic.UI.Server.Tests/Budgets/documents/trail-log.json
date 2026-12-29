@@ -1,10 +1,11 @@
 {
   "route": "/trail-log",
-  "bytes": 87543,
+  "bytes": 88419,
   "holds": [
     "feat-a-box-is-a-sliver-measured-where-it-stands",
     "feat-a-field-takes-its-focus-from-a-node",
     "feat-a-fill-is-a-brush",
+    "feat-a-state-reaches-every-part-of-its-control",
     "feat-an-image-takes-the-width-it-is-given",
     "feat-the-code-editor-colours-by-meaning",
     "feat-the-code-editor-highlights-and-renames",
