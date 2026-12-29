@@ -515,13 +515,31 @@ public sealed class CodeBlock : StatelessComponent
         return column;
     }
 
+    /// <summary>What stands beside <paramref name="row"/>, kept while it says the same (<see cref="Memo"/>): a key typed in
+    /// one line draws that line's row and no other, whatever is in view.</summary>
     private VisualNode GutterCell(int row, Func<CodeRow, string?>? numberOf, CodeMetrics metrics, IAppTheme theme)
     {
         var shown = RowAt(row);
-        var key = KeyOf(row);
+        var isLine = shown.Kind == CodeRowKind.Line;
+        var label = numberOf is { } number ? number(shown) : isLine ? (FirstLineNumber + shown.Line).ToString() : null;
+        var mark = isLine ? MarkerFor(shown.Line) : null;
+        var active = isLine && ActiveLines.Contains(shown.Line);
+        // The slot stands whenever the block can fold, regions or none, so the numbers never move as they come
+        // and go.
+        var slots = Folds.Count > 0 || OnFoldPressed is not null;
+        var fold = isLine ? FoldAt(shown.Line) : null;
+        var folded = fold is not null && IsFolded(shown.Line);
+        return new Memo(
+            (shown, label, mark, (active, slots), (fold, folded, fold is null ? null : OnFoldPressed),
+                isLine ? OnGutterPressed : null, (metrics, Inverse, FirstLineNumber, FillerColor)),
+            () => GutterCellAt(shown, label, mark, active, slots, fold, metrics, theme)) { Key = KeyOf(row) };
+    }
+
+    private VisualNode GutterCellAt(CodeRow shown, string? label, CodeGutterMarker? marker, bool active, bool slots,
+        CodeFold? fold, CodeMetrics metrics, IAppTheme theme)
+    {
         var isLine = shown.Kind == CodeRowKind.Line;
         var index = shown.Line;
-        var label = numberOf is { } number ? number(shown) : isLine ? (FirstLineNumber + index).ToString() : null;
         var numbers = new Row(gap: Space.S1)
         {
             Width = SizeValue.Fill,
@@ -529,7 +547,7 @@ public sealed class CodeBlock : StatelessComponent
             Main = MainAlign.End,
             Cross = CrossAlign.Center,
         };
-        if (isLine && MarkerFor(index) is { } mark)
+        if (marker is { } mark)
         {
             numbers.Add(new Box(new BoxStyle
             {
@@ -563,15 +581,13 @@ public sealed class CodeBlock : StatelessComponent
             Padding = new EdgeInsets(0, 0, Space.S3, 0),
             // A row that shows no line carries the wash its code does, so the stripe crosses both.
             Background = !isLine ? FillerColor
-                : ActiveLines.Contains(index) ? (Inverse ? CodeSlabActive : theme.Colors(Variant.Primary).Subtle)
+                : active ? (Inverse ? CodeSlabActive : theme.Colors(Variant.Primary).Subtle)
                 : null,
-        }, numbers) { Key = key };
+        }, numbers);
 
-        // The slot stands whenever the block can fold, regions or none, so the numbers never move as they come
-        // and go.
-        if (Folds.Count == 0 && OnFoldPressed is null)
+        if (!slots)
             return isLine && OnGutterPressed is { } pressed
-                ? new Pressable(cell, () => pressed(index), label: SdkStrings.LineNumbered(FirstLineNumber + index)) { Key = key }
+                ? new Pressable(cell, () => pressed(index), label: SdkStrings.LineNumbered(FirstLineNumber + index))
                 : cell;
 
         // With regions, the chevron stands beside the number in a slot of its own, never inside the number's own
@@ -591,15 +607,15 @@ public sealed class CodeBlock : StatelessComponent
             numbered = new Pressable(numbered, () => press(index),
                 label: SdkStrings.LineNumbered(FirstLineNumber + index));
         slot.Add(numbered);
-        slot.Add(FoldChevron(isLine ? FoldAt(index) : null, metrics, theme));
+        slot.Add(FoldChevron(fold, metrics, theme));
         return new Box(new BoxStyle
         {
             Width = SizeValue.Fixed(metrics.GutterWidth),
             Height = SizeValue.Fixed(metrics.LineHeight),
             Background = !isLine ? FillerColor
-                : ActiveLines.Contains(index) ? (Inverse ? CodeSlabActive : theme.Colors(Variant.Primary).Subtle)
+                : active ? (Inverse ? CodeSlabActive : theme.Colors(Variant.Primary).Subtle)
                 : null,
-        }, slot) { Key = key };
+        }, slot);
     }
 
     /// <summary>The region whose header is <paramref name="line"/>, or null. Asked for every row drawn, so the
@@ -671,12 +687,11 @@ public sealed class CodeBlock : StatelessComponent
         var shown = RowAt(row);
         var key = KeyOf(row);
         if (shown.Kind == CodeRowKind.Line)
-            return LineRow(Document, highlighter, CellsOf(shown.Line), shown.Line, metrics, ink, theme, selectable: true, key);
+            return LineRow(Document, highlighter, shown.Line, metrics, ink, theme, selectable: true, key);
         if (shown.Kind == CodeRowKind.Placeholder) return PlaceholderRow(shown, metrics, theme, key);
         if (shown.SourceLine >= 0 && FillerDocument is { } fillers && fillerHighlighter is { } colours
             && shown.SourceLine < fillers.LineCount)
-            return LineRow(fillers, colours, FillerCellsOf(shown.SourceLine), shown.SourceLine, metrics, ink, theme,
-                selectable: false, key);
+            return LineRow(fillers, colours, shown.SourceLine, metrics, ink, theme, selectable: false, key);
         return FillerRow(shown, metrics, theme, key);
     }
 
@@ -760,22 +775,39 @@ public sealed class CodeBlock : StatelessComponent
     private static float WidthFor(float text, CodeMetrics metrics) =>
         metrics.ContentLeft + text + metrics.ColumnWidth + metrics.ContentLeft;
 
-    private VisualNode LineRow(CodeDocument document, CodeHighlighter highlighter, CodeLineCells cells, int index,
-        CodeMetrics metrics, ColorToken ink, IAppTheme theme, bool selectable, string key)
+    /// <summary>A line's row, kept while it says the same (<see cref="Memo"/>), as <see cref="GutterCell"/> is: the text, the
+    /// tokens the highlighter holds for it, what is drawn over their colours, what a language service says inside it, and the
+    /// marker of a folded header.</summary>
+    private VisualNode LineRow(CodeDocument document, CodeHighlighter highlighter, int index, CodeMetrics metrics,
+        ColorToken ink, IAppTheme theme, bool selectable, string key)
     {
-        var style = metrics.Style;
-        var lineHeight = metrics.LineHeight;
-        var row = new Row(gap: 0) { Key = key, Width = SizeValue.Fill, Height = lineHeight, Cross = CrossAlign.Center };
-
-        // No numbers here: the gutter is a sibling of this whole column now (see Gutter), so a row
-        // is CODE, and column zero is where the row begins.
-        var code = new Row(gap: 0) { Height = SizeValue.Fill, Cross = CrossAlign.Center };
         var text = document.Line(index);
         var tokens = highlighter.TokensFor(document, index);
         // What each character is drawn in over its token's colour: a mark's own ink, a diff's changed word (#2435), and
         // over it the ink selected text takes, since the band under it may be opaque and glyphs in their usual colour
         // would vanish into it. Only the block's own lines are selected; a diff's filler lines are the other side's.
         var (inkAt, inks) = InksOn(selectable ? Decorations : FillerDecorations, selectable, index, text.Length, ink, theme);
+        var fold = selectable && IsFolded(index) ? FoldAt(index) : null;
+        // What a language service says inside it (#1124), which only whoever keeps the lines' cells hands: none is null.
+        var hints = selectable && LineCells is { } kept && kept(index).Hints is { Count: > 0 } said ? said : null;
+        var past = hints is null ? null : InkPast(index, text.Length, theme);
+        return new Memo(
+            (text, tokens, (inkAt, inkAt is null ? null : inks), (fold, fold is null ? null : OnFoldPressed, FirstLineNumber),
+                (hints, past), (metrics, ink, Inverse, TabSize)),
+            () => LineRowAt(text, tokens, selectable ? CellsOf(index) : FillerCellsOf(index), metrics, ink, theme, inkAt,
+                inks, past, fold)) { Key = key };
+    }
+
+    private VisualNode LineRowAt(string text, IReadOnlyList<CodeToken> tokens, CodeLineCells cells, CodeMetrics metrics,
+        ColorToken ink, IAppTheme theme, int[]? inkAt, List<ColorToken> inks, ColorToken? past, CodeFold? fold)
+    {
+        var style = metrics.Style;
+        var lineHeight = metrics.LineHeight;
+        var row = new Row(gap: 0) { Width = SizeValue.Fill, Height = lineHeight, Cross = CrossAlign.Center };
+
+        // No numbers here: the gutter is a sibling of this whole column now (see Gutter), so a row
+        // is CODE, and column zero is where the row begins.
+        var code = new Row(gap: 0) { Height = SizeValue.Fill, Cross = CrossAlign.Center };
         var at = 0;
         foreach (var token in tokens)
         {
@@ -791,13 +823,12 @@ public sealed class CodeBlock : StatelessComponent
         }
         if (at < text.Length)
             AddStretch(code, cells, at, text.Length, ink, metrics, theme, inkAt, inks);
-        var past = selectable ? InkPast(index, text.Length, theme) : null;
         foreach (var hint in cells.Hints)
             if (hint.Position.Column >= text.Length) code.Add(HintView(hint, metrics, theme, past));
         // An empty line still needs its height, and a space is the cheapest way to say so.
         if (text.Length == 0) code.Add(Run(" ", ink, style));
         // A folded header says so after its text, as VS Code's inline marker does, and opens on a press (#1119).
-        if (selectable && IsFolded(index) && FoldAt(index) is { } fold) code.Add(FoldMarker(fold, metrics, theme));
+        if (fold is { } hidden) code.Add(FoldMarker(hidden, metrics, theme));
 
         row.Add(new Box(new BoxStyle { Padding = EdgeInsets.Symmetric(metrics.ContentLeft, 0) }, code));
 

@@ -503,6 +503,11 @@ public static class UI
     public static LayoutBuilder LayoutBuilder(Func<BoxConstraints, VisualNode> builder, string? key = null) =>
         new LayoutBuilder(builder) { Key = key };
 
+    /// <summary>A part drawn again only when <paramref name="value"/>, everything it is drawn from, is another one:
+    /// <paramref name="builder"/> draws it, and what it answered is kept meanwhile (#2288).</summary>
+    public static Memo Memo(object? value, Func<VisualNode> builder, string? key = null) =>
+        new Memo(value, builder) { Key = key };
+
     /// <summary>A child built from a value that moves to <paramref name="value"/> (#1559): <paramref name="builder"/>
     /// is handed the value at each frame, on the curve and duration of <paramref name="motion"/>, from
     /// <paramref name="from"/> when the node appears.</summary>

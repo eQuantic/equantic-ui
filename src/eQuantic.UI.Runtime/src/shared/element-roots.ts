@@ -28,7 +28,7 @@ import { setPassInvalidator } from './pass-invalidator';
 import { settleAfterWrite } from './settle-after-write';
 
 /** What a page asked of its next render: nothing, only what its owners marked, or a build of itself. */
-type Wanted = 'nothing' | 'marked' | 'build';
+type Wanted = 'nothing' | 'marked' | 'own' | 'build';
 
 export class ElementRoots {
   /** The owner of each root slot, by the order this page's render reaches them. */
@@ -36,6 +36,8 @@ export class ElementRoots {
   private slotCount = 0;
   private wanted: Wanted = 'nothing';
   private reuse = false;
+  /** Whether the next render builds every position (`takeRebuildAll`). */
+  private all = true;
   /** What the page's own build returned last, which a render its owners asked for lowers again. */
   private lastBuilt: { readonly tree: unknown } | null = null;
   /** The positions the next render lowers again with what stands above them, though nothing there built. */
@@ -116,6 +118,14 @@ export class ElementRoots {
     return this.asked.filter((position) => position.isActive);
   }
 
+  /**
+   * The page's own state changed: the page builds, and of what it holds, each component it made anew or whose position is
+   * marked. One it hands back as it was is not built again, as the engine has it on every target.
+   */
+  requestOwnBuild(): void {
+    if (this.wanted !== 'build') this.wanted = 'own';
+  }
+
   /** Something other than an owner asked for the render (the page's own state, a theme, a face). */
   requestPageBuild(): void {
     this.wanted = 'build';
@@ -128,6 +138,7 @@ export class ElementRoots {
    */
   beginScheduledRender(): void {
     this.reuse = this.wanted === 'marked' && this.lastBuilt !== null;
+    this.all = this.wanted === 'build' || this.lastBuilt === null;
     this.wanted = 'nothing';
   }
 
@@ -140,6 +151,13 @@ export class ElementRoots {
    *  a page of one root alone, since a bridge's root is found only by walking the page (#1455). */
   get rootCount(): number {
     return this.slots.length;
+  }
+
+  /** Whether this render builds every position, whatever built it or not. A render nothing scheduled does. */
+  takeRebuildAll(): boolean {
+    const all = this.all;
+    this.all = true;
+    return all;
   }
 
   /** Whether this render lowers the page's last tree again. Any render not scheduled builds the page. */
