@@ -67,7 +67,7 @@ internal static class ValueOrdering
             case "System.Array" when called.Name is "Sort" or "BinarySearch" && method!.IsGenericMethod && !TakesAComparison(method):
                 return method.TypeArguments[0];
             case "System.Collections.Generic.SortedSet`1" or "System.Collections.Generic.SortedDictionary`2" or "System.Collections.Generic.SortedList`2"
-                when method?.MethodKind == MethodKind.Constructor || TakesTheKey(called, home):
+                when method?.MethodKind == MethodKind.Constructor || ElementEquality.Takes(called, home.OriginalDefinition.TypeParameters[0]):
                 return home.TypeArguments[0];
         }
         if (method is null) return null;
@@ -78,11 +78,6 @@ internal static class ValueOrdering
     }
 
     private static bool TakesAComparison(IMethodSymbol method) => method.Parameters.Any(parameter => parameter.Type.TypeKind == TypeKind.Delegate);
-
-    /// <summary>Whether a sorted collection's member is asked by a key, which it finds by order.</summary>
-    private static bool TakesTheKey(ISymbol called, INamedTypeSymbol home) =>
-        (called switch { IMethodSymbol method => method.OriginalDefinition.Parameters, IPropertySymbol property => property.OriginalDefinition.Parameters, _ => [] })
-        .Any(parameter => SymbolEqualityComparer.Default.Equals(parameter.Type, home.OriginalDefinition.TypeParameters[0]));
 
     /// <summary>
     /// An enum orders by its value, as .NET's comparer orders it. A flags enum is that value already

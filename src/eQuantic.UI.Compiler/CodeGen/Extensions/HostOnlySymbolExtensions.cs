@@ -443,7 +443,7 @@ internal static class HostOnlySymbolExtensions
     /// <param name="markedOn">What carries the mark, quoted, where it is not that itself.</param>
     internal static string Message(string named, string? markedOn = null) =>
         $"'{named}' is HOST ONLY ([ServerOnly]{(markedOn is null ? "" : $" on {markedOn}")}) and the "
-        + "runtime ships no twin for it, so a client component naming it would fail at hydration "
-        + "rather than here. Call it from server code — a [ServerAction], a [ServerOnly] method or class, "
+        + "runtime ships no twin for it, so client code that names it, or runs it without a name, would fail in the "
+        + "browser rather than here. Call it from server code — a [ServerAction], a [ServerOnly] method or class, "
         + "or the realizer — never from a component's Build.";
 }

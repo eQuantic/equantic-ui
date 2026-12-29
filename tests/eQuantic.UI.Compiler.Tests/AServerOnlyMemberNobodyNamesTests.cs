@@ -105,6 +105,20 @@ public class AServerOnlyMemberNobodyNamesTests
         string.Join("\n", told.SelectMany(lines => lines)).Should().BeEmpty();
     }
 
+    /// <summary>A sort over a base type asks the <c>IComparable</c> of what it holds: an <c>IComparable&lt;T&gt;</c> of an heir over
+    /// itself alone is never asked there, and is over a list of the heir.</summary>
+    [Fact]
+    public void AnHeirThatTakesTheOrderTwice_IsAskedTheOneOfTheTypeThatIsSorted()
+    {
+        var told = Told("public class P(int start) { public int N = start; } public class Twice(int start) : P(start), IComparable, IComparable<Twice> { "
+            + "public int CompareTo(object? other) => N.CompareTo(((P)other!).N); [ServerOnly] public int CompareTo(Twice? other) => 0; }",
+            [new("the base", "var all = new List<P> { new Twice(2), new Twice(1) }; all.Sort(); return all[0].N;"),
+             new("the heir", "var all = new List<Twice> { new Twice(2), new Twice(1) }; all.Sort(); return all[0].N;")], inAProject: false);
+
+        told[0].Should().BeEmpty();
+        told[1].Should().ContainSingle().Which.Should().Contain("EQ2010").And.Contain("Twice.CompareTo'");
+    }
+
     /// <summary>
     /// What the runtime asks of every value it holds is refused where the type declares it, once, however the page comes by the
     /// value: one it makes, one a Server Action answers and one the server hands it with the page. A value of a type no page comes by
