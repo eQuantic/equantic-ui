@@ -7,6 +7,11 @@ where it goes, or as a call. `inspect` and every edit SHALL answer the second as
 and for a value an argument of it carries. A span that names a component SHALL never answer with the one around it. A
 native frame's map SHALL hold the origin of a component written in any of the three.
 
+A `new(…)` moved into a list that says another type SHALL take its own type with it, written as the file names it there, so
+it is the component it was. An edit that takes out what said a list's type, and leaves a `new(…)` nothing to be, SHALL be
+refused with the compiler's reason. A `new(…)` whose type has no name a stamp can write, a generic component over an
+anonymous type, SHALL be left out of a native frame's map, and the frame SHALL be drawn.
+
 #### Scenario: A field that says the type
 
 - **WHEN** a component holds `private readonly CodeEditor _editor = new("var total = 1;", "csharp") { Height = 120 };` and that
@@ -23,6 +28,12 @@ native frame's map SHALL hold the origin of a component written in any of the th
 
 - **WHEN** a `Box` is written `new(style: new() { Padding = EdgeInsets.All(Space.S2) })`
 - **THEN** the members of `style` are answered as properties, and `setProperty` with `style.Background` adds it to those braces
+
+#### Scenario: A move into a list of another type
+
+- **WHEN** `new(0.4f)`, a `Meter` in a list of `Meter`, is moved into a `Row`'s children
+- **THEN** the row holds `new Meter(0.4f)`
+- **AND** the same move into a list of `Gauge`, which has a constructor of the same shape, is refused, as `new Meter(0.4f)` is
 
 #### Scenario: A native frame
 

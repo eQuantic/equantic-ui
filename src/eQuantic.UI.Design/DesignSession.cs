@@ -1153,8 +1153,8 @@ public sealed class DesignSession
     /// that this simply does not have.
     /// </para>
     /// <para>
-    /// The moved text, its comments included, is re-indented to its new depth. It is otherwise carried
-    /// across verbatim — which is what makes the compile guard the real fence here: a node written
+    /// The moved text, its comments included, is re-indented to its new depth, and a <c>new(…)</c> names its type where the
+    /// list it joins says another. It is otherwise carried across verbatim — which is what makes the compile guard the real fence here: a node written
     /// against a local of the method it came from stops compiling in its new home, and the refusal
     /// quotes the compiler rather than inventing a rule.
     /// </para>
@@ -1208,6 +1208,11 @@ public sealed class DesignSession
 
         var (leaving, joining) = (new WrittenList(source, from), new WrittenList(source, into));
         var moved = leaving.Take(from.Elements.IndexOf(element), joining, index);
+        // The list a `new(…)` leaves is what said its type. One that says another would build another component, so there the
+        // text names it.
+        if (construction is ImplicitObjectCreationExpressionSyntax && model.GetTypeInfo(construction).Type is { } type
+            && !SymbolEqualityComparer.Default.Equals(type, ElementOf(model.GetTypeInfo(into).ConvertedType)))
+            moved = moved with { Node = Construction.Naming(moved.Node, type, model, into.SpanStart) };
         var (addition, offset) = joining.With(index, moved);
         var changes = leaving.Without(from.Elements.IndexOf(element)).Append(addition).ToArray();
         var change = Joined(source, changes);

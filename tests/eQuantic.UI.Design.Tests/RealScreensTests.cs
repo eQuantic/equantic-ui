@@ -2,6 +2,9 @@ using System.Reflection;
 using System.Text.RegularExpressions;
 using eQuantic.UI.Design;
 using FluentAssertions;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace eQuantic.UI.Design.Tests;
 
@@ -66,6 +69,7 @@ public class RealScreensTests
 
         var disagreements = new List<string>();
         var nothing = new List<string>();
+        var unread = new List<string>();
         var checkedNodes = 0;
         var screensWithNodes = 0;
 
@@ -86,6 +90,17 @@ public class RealScreensTests
                 .ToArray();
 
             if (stamps.Length > 0) screensWithNodes++;
+
+            // The host answers for a file when ONE of its types compiles, so a page that fails beside a record is asked for by
+            // name: every class that builds a tree has a node of its own lines among the stamps.
+            unread.AddRange(CSharpSyntaxTree.ParseText(text, new CSharpParseOptions(LanguageVersion.Preview)).GetRoot().DescendantNodes()
+                .OfType<ClassDeclarationSyntax>()
+                .Where(type => type.Members.OfType<MethodDeclarationSyntax>().Any(method =>
+                    method.Identifier.Text == "Build" && method.Modifiers.Any(SyntaxKind.OverrideKeyword)))
+                .Where(type => type.GetLocation().GetLineSpan() is var lines && !stamps.Any(stamp =>
+                    int.Parse(stamp.Origin.Split('|')[1].Split(':')[0]) is var line
+                    && line >= lines.StartLinePosition.Line && line <= lines.EndLinePosition.Line))
+                .Select(type => $"{Path.GetFileName(screen)} {type.Identifier.Text}"));
 
             foreach (var (origin, label) in stamps)
             {
@@ -118,6 +133,7 @@ public class RealScreensTests
         }
 
         nothing.Should().BeEquivalentTo(CompiledToNothing.Keys, "a screen the host cannot compile is one the sweep does not read");
+        unread.Should().BeEmpty("a component whose module was not built has no node to ask about");
         checkedNodes.Should().BeGreaterThan(200,
             "the sweep is only worth having if it covers the real screens, not a handful of nodes");
         screensWithNodes.Should().BeGreaterThan(4);

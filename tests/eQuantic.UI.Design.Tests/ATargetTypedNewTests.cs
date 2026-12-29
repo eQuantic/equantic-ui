@@ -85,6 +85,65 @@ public sealed class ATargetTypedNewTests : IDisposable
         }
         """;
 
+    /// <summary>Lists that say four types, one of them the type of what stands in the first, and one that takes its type from
+    /// what it holds.</summary>
+    private const string Lists = """
+        using System.Collections.Generic;
+        using eQuantic.UI.Primitives;
+        using static eQuantic.UI.Components.UI;
+        using StatefulComponent = eQuantic.UI.Primitives.StatefulComponent;
+
+        namespace App
+        {
+            [Page("/lists")]
+            public sealed class Probe : StatefulComponent
+            {
+                public override VisualNode Build(ComponentContext context) => Column(children: [
+                    new Of<Odd.Meter>(children: [
+                        new Odd.Meter(0.4f), // the first
+                        new Odd.Meter(0.5f),
+                    ]),
+                    new Of<Odd.Meter>(gap: 1, children: []),
+                    new Of<Odd.Meter?>(gap: 2, children: []),
+                    new Of<Odd.Base>(gap: 3, children: [new Odd.Base(0.6f)]),
+                    new Of<Odd.Gauge>(gap: 4, children: [new Odd.Gauge(0.7f)]),
+                    Row(gap: 5, children: []),
+                    Inferred(gap: 6, children: [new Odd.Meter(0.8f), new Odd.Meter(0.9f)]),
+                ]);
+
+                private static VisualNode Inferred<T>(float gap, IReadOnlyList<T> children) where T : VisualNode => new Of<T>(gap, children);
+            }
+
+            public sealed class Of<T> : StatelessComponent where T : VisualNode?
+            {
+                private readonly IReadOnlyList<T> _children;
+                private readonly float _gap;
+
+                public Of(float gap = 0, IReadOnlyList<T>? children = null)
+                {
+                    _gap = gap;
+                    _children = children ?? [];
+                }
+
+                public override VisualNode Build(ComponentContext context) => Column(gap: _gap, children: [.. _children]);
+            }
+        }
+
+        namespace Odd
+        {
+            public class Base(float level) : StatelessComponent
+            {
+                public float Level { get; } = level;
+
+                public override VisualNode Build(ComponentContext context) => Text($"{Level}", TypeRole.BodyM);
+            }
+
+            public sealed class Meter(float level) : Base(level);
+
+            public sealed class Gauge(float level) : Base(level);
+        }
+        """;
+
     private static readonly string[] Types = ["Meters", "Meter", "BoxStyle", "Box", "Row", "Column"];
 
     private readonly string _directory = Path.Combine(Path.GetTempPath(), "eq-implicit-" + Guid.NewGuid().ToString("N"));
@@ -115,10 +174,10 @@ public sealed class ATargetTypedNewTests : IDisposable
     {
         var at = text.IndexOf(fragment, StringComparison.Ordinal);
         at.Should().BeGreaterThanOrEqualTo(0, $"the page should contain '{fragment}'");
-        var start = at + fragment.IndexOf("new", StringComparison.Ordinal);
+        var start = at + Math.Max(0, fragment.IndexOf("new", StringComparison.Ordinal));
         var tree = Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree.ParseText(text);
-        var written = tree.GetRoot().DescendantNodes()
-            .OfType<Microsoft.CodeAnalysis.CSharp.Syntax.BaseObjectCreationExpressionSyntax>().First(node => node.SpanStart == start);
+        var written = tree.GetRoot().DescendantNodes().First(node => node.SpanStart == start
+            && node is (Microsoft.CodeAnalysis.CSharp.Syntax.BaseObjectCreationExpressionSyntax or Microsoft.CodeAnalysis.CSharp.Syntax.InvocationExpressionSyntax));
         var span = written.GetLocation().GetLineSpan();
         return $"{_probe}|{span.StartLinePosition.Line}:{span.StartLinePosition.Character}|{span.EndLinePosition.Line}:{span.EndLinePosition.Character}";
     }
@@ -203,6 +262,45 @@ public sealed class ATargetTypedNewTests : IDisposable
         TheSameEdit("new Meter(0.5f, quiet: true)", (text, origin) => _session.RemoveChild(_probe, text, origin));
     }
 
+    /// <summary>Moved into another list, it is the component it was. A list that says its type takes it as it is written, and one
+    /// that says another gets the type with it, by the name the file reads there: a base's, a layout's, or, refused as one
+    /// that names its type is, a list it does not belong in.</summary>
+    [Theory]
+    [InlineData("new Of<Odd.Meter>(gap: 1", true, "new(0.4f)")]
+    [InlineData("new Of<Odd.Meter?>(gap: 2", true, "new(0.4f)")]
+    [InlineData("new Of<Odd.Base>(gap: 3", true, "new Odd.Meter(0.4f)")]
+    [InlineData("new Of<Odd.Gauge>(gap: 4", false, "")]
+    [InlineData("Row(gap: 5", true, "new Odd.Meter(0.4f)")]
+    public void MovedIntoAnotherList_ItKeepsItsType(string into, bool taken, string written)
+    {
+        const string Moved = "new Odd.Meter(0.4f)";
+        var left = Lists.Replace("new Odd.Meter(", "new(");
+
+        var named = _session.MoveAcross(_probe, Lists, OriginOf(Lists, Moved), OriginOf(Lists, into), 0);
+        var edit = _session.MoveAcross(_probe, left, OriginOf(left, "new(0.4f)"), OriginOf(left, into), 0);
+
+        named.Applied.Should().Be(taken, named.Reason);
+        edit.Applied.Should().Be(taken, edit.Reason);
+        if (!taken) return;
+        var after = Apply(left, edit);
+        after.Replace(Moved, "new(0.4f)").Should().Be(Apply(Lists, named).Replace("new Odd.Meter(", "new("), "the rest of the page is the same");
+        after[after.IndexOf(into, StringComparison.Ordinal)..].Should().Contain(written);
+        _session.Inspect(_probe, after, edit.Origin!)!.Component.Should().Be("Meter");
+    }
+
+    /// <summary>A list that takes its type from what it holds has none once the last element that says one leaves: the edit is
+    /// refused, with the compiler's own reason, and the page stays as it was.</summary>
+    [Fact]
+    public void TheOnlyElementThatSaysItsListsType_IsNotTakenOut()
+    {
+        var text = Lists.Replace("new Odd.Meter(0.9f)", "new(0.9f)");
+
+        var edit = _session.RemoveChild(_probe, text, OriginOf(text, "new Odd.Meter(0.8f)"));
+
+        edit.Applied.Should().BeFalse();
+        edit.Reason.Should().Contain("CS0411");
+    }
+
     /// <summary>The edit of the page that names its types, and the one of the page that leaves them out: the two documents they
     /// leave still differ in that word alone.</summary>
     private void TheSameEdit(string fragment, Func<string, string, EditResult> asked)
@@ -227,5 +325,64 @@ public sealed class ATargetTypedNewTests : IDisposable
         frame.Success.Should().BeTrue(frame.Reason);
         foreach (var fragment in new[] { "page = new(", "box = new(", "_meter = new(0.1f)", "Made() => new(0.2f)", "new(0.5f, quiet: true)" })
             frame.Nodes.Should().Contain(node => node.Origin == OriginOf(text, fragment), $"'{fragment}' built it");
+    }
+
+    /// <summary>A stamp says the type, and one with no name to say is left alone: the frame is drawn, and the component around
+    /// it answers. So is an app's own class that has the vocabulary's word for its name and is no component.</summary>
+    [Fact]
+    public void ANativeFrame_IsDrawn_WhereATypeHasNoName()
+    {
+        const string Page = """
+            using System.Collections.Generic;
+            using System.Linq;
+            using eQuantic.UI.Primitives;
+            using static eQuantic.UI.Components.UI;
+
+            [Page("/unnamed")]
+            public sealed class Probe : eQuantic.UI.Primitives.StatefulComponent
+            {
+                public override VisualNode Build(ComponentContext context)
+                {
+                    Odd.VisualNode other = new();
+                    return Column(gap: other.Gap, children: [.. new[] { new { A = 1 } }.Select(row => Like(row, new(row.A))), Shadowed<string>.Made<int>()]);
+                }
+
+                private static Cell<T> Like<T>(T sample, Cell<T> cell) => cell;
+            }
+
+            public static class Shadowed<T>
+            {
+                private static readonly Cell<T> Held = new(7);
+
+                private static Cell<T> Of() => Held;
+
+            #pragma warning disable CS0693
+                public static VisualNode Made<T>()
+                {
+                    var cell = Of();
+                    cell = new(8);
+                    return Column(children: [Held, cell]);
+                }
+            #pragma warning restore CS0693
+            }
+
+            public sealed class Cell<T>(int number) : eQuantic.UI.Primitives.StatelessComponent
+            {
+                public override VisualNode Build(ComponentContext context) => Text($"{number}", TypeRole.BodyM);
+            }
+
+            namespace Odd
+            {
+                public sealed class VisualNode
+                {
+                    public float Gap => 3;
+                }
+            }
+            """;
+
+        var frame = _session.RenderNative(_probe, Page, 390, 844, "comfortable");
+
+        frame.Success.Should().BeTrue(frame.Reason);
+        frame.Nodes.Should().Contain(node => node.Origin == OriginOf(Page, "= new(7)")).And.NotContain(node => node.Origin == OriginOf(Page, "= new(8)"));
     }
 }

@@ -4,7 +4,8 @@
 
 - **A component written `new(…)` opens its own properties.** One whose type is said by the field, the variable or the
   parameter it goes to was drawn, and a click on it emptied the panel, or opened the component around it. It is inspected
-  and edited as `new Type(…)` is now, on the page and on a Photon frame.
+  and edited as `new Type(…)` is now, on the page and on a Photon frame. Moved into a list of another type, it is written
+  with its own.
 - **A button's label is in the inspector.** A content the file writes as a string, a label or a title, is a text box in
   the panel like any other string. It was left out, because its parameter takes any component. A string
   with an escape only C# has, `\'` or `\U0001F600`, is edited as the C# it is, where it used to empty the panel.

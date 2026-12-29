@@ -29,10 +29,12 @@ sample's Debug build and returned where there was none. CI tests in Release, so 
 
 - **The engine knows a construction in one place**, in the three forms C# writes one, and every operation asks it: what is
   inspected, the properties and the members of a value an argument carries, and each edit.
-- **A native frame stamps `new(…)`**, with the type the call around it no longer says.
+- **A native frame stamps `new(…)`**, with the type the call around it no longer says. One whose type has no name is left
+  unstamped, and the frame is drawn.
+- **A move writes the type** where the list a `new(…)` joins says another one than the list it leaves.
 - **The sweep of the real screens reads them on every machine**: the project of the tests builds the sample first, in its own
   configuration, and a sample that is not there fails. A file the host compiles to nothing is listed by name with its
-  reason, three today, and one more fails.
+  reason, three today, and one more fails, as does a component whose module was not built beside another type of its file.
 
 ## Impact
 

@@ -24,6 +24,10 @@ internal static class Construction
     /// <summary>What it is given, or null where it writes no list.</summary>
     public static SeparatedSyntaxList<ArgumentSyntax>? ArgumentsOf(SyntaxNode construction) => ListOf(construction)?.Arguments;
 
+    /// <summary>The text of a <c>new(…)</c> with its type written, as the file names it at <paramref name="position"/>.</summary>
+    public static string Naming(string written, ITypeSymbol type, SemanticModel model, int position) =>
+        $"new {type.WithNullableAnnotation(NullableAnnotation.NotAnnotated).ToMinimalDisplayString(model, position)}{written["new".Length..]}";
+
     /// <summary>Where the initializer a creation does not have yet goes: after its arguments, or after the type of one
     /// that writes none. Only <c>new Type { … }</c> writes none, since <c>new</c> alone names nothing.</summary>
     public static int InitializerPosition(BaseObjectCreationExpressionSyntax creation) =>
