@@ -48,7 +48,7 @@ export class Table extends StatelessComponent {
     }
 
     static item(content: VisualNode) {
-        return content instanceof Text ? content : new Box(new BoxStyle(), content);
+        return (content instanceof Text && content.gradient == null && !((content.maxLines != null && content.maxLines > 1))) ? content : new Box(new BoxStyle(), content);
     }
 
     static middle(cells: Grid) {
