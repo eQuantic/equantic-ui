@@ -186,7 +186,8 @@ internal sealed partial class EmitVisitor
 
     /// <summary>The focused control's subtree is drawn. One no box fills, a text, an image or a row of them, has its ring
     /// around what it holds all the same, as the web's is on the control's child (#2830), and one with no room outside has
-    /// it over that, moved as the box it goes in was.</summary>
+    /// it over that, moved as the box it goes in was, in the colours of the section the control stands in: the web draws
+    /// that one on the control too.</summary>
     private static void EndRing(in EmitState s, PendingRing ring)
     {
         if (!ring.Placed) PlaceRing(s, ring, default);
@@ -201,20 +202,20 @@ internal sealed partial class EmitVisitor
         var (bounds, radii) = inside;
         // The middle of a line two wide: of a sliver thinner than that, its own middle.
         var least = MathF.Min(bounds.Width, bounds.Height);
-        StrokeRing(s, bounds.Inflate(-MathF.Min(1, least / 2)), Grown(radii, -1), s.Theme.FocusRing);
+        StrokeRing(s, bounds.Inflate(-MathF.Min(1, least / 2)), Grown(radii, -1), s.Section.FocusRing);
         // What is left of a sliver has no middle for the second line.
-        if (least > 6) StrokeRing(s, bounds.Inflate(-3), Grown(radii, -3), s.Theme.Surface);
+        if (least > 6) StrokeRing(s, bounds.Inflate(-3), Grown(radii, -3), s.Section.Surface);
         if (moved) s.Builder.Pop();
     }
 
     /// <summary>
     /// The focus ring of spec §01, from ONE place: 2dp of Surface then 2dp of FocusRing outside the
-    /// control, each following its radius.
+    /// control, in the colours of the section it stands in, each following its radius.
     /// </summary>
     private static void FocusRing(in EmitState s, Rect bounds, CornerRadii radii)
     {
-        StrokeRing(s, bounds.Inflate(1), Grown(radii, 1), s.Theme.Surface);
-        StrokeRing(s, bounds.Inflate(3), Grown(radii, 3), s.Theme.FocusRing);
+        StrokeRing(s, bounds.Inflate(1), Grown(radii, 1), s.Section.Surface);
+        StrokeRing(s, bounds.Inflate(3), Grown(radii, 3), s.Section.FocusRing);
     }
 
     private static void StrokeRing(in EmitState s, Rect bounds, CornerRadii radii, ColorToken color) =>

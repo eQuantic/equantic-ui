@@ -175,6 +175,7 @@ public sealed class ConsoleLayout(VisualNode body) : StatefulComponent
             "/control-states" => ("Control states", ""),
             "/frames/inside" => ("Framed", "/frames"),
             "/focus/fields" or "/focus/layers" => ("Focus", "/focus"),
+            "/form/lines" => ("Forms", "/form"),
             "/pictures" => ("Pictures", "/layout"),
             _ => ItemAt(location) is null ? ("Not found", "") : ("Stock", "/server-data"),
         };

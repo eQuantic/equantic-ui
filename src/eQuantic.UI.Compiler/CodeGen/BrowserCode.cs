@@ -390,19 +390,38 @@ internal sealed class BrowserCode
                 or "Except" or "Intersect" or "GroupBy" or "ToLookup" or "ToDictionary" or "ToHashSet" or "Join" or "CountBy"
                 or "Sort" or "Order" or "OrderDescending" or "OrderBy" or "OrderByDescending" or "ThenBy" or "ThenByDescending"
                 or "Min" or "Max" or "MinBy" or "MaxBy" or "DistinctBy" or "UnionBy" or "ExceptBy" or "IntersectBy" or "BinarySearch" or "Compare")
-            foreach (var type in ComparedBy(method, held)) Compare(type);
+            foreach (var type in ComparedBy(method, held, name, model)) Compare(type);
     }
 
     /// <summary>What a call of .NET's compares of what it holds: the keys where it takes a way to one
     /// (<c>_lines.OrderBy(line => line.Name)</c>, <c>_lines.Max(line => line.Price)</c>), nothing where it is handed the
     /// comparison itself, and the items otherwise.</summary>
-    private static IEnumerable<ITypeSymbol> ComparedBy(IMethodSymbol method, IEnumerable<ITypeSymbol> held)
+    private static IEnumerable<ITypeSymbol> ComparedBy(IMethodSymbol method, IEnumerable<ITypeSymbol> held, SimpleNameSyntax name, SemanticModel model)
     {
         if (method.Parameters.Any(parameter => parameter.Type.Name == nameof(Comparison<object>))) return [];
         var key = method.TypeParameters.FirstOrDefault(parameter => parameter.Name == "TKey")
             ?? (method.Name is "Min" or "Max" ? method.TypeParameters.FirstOrDefault(parameter => parameter.Name == "TResult") : null);
-        return key is null ? held : [method.TypeArguments[key.Ordinal]];
+        return key is null ? held : [method.TypeArguments[key.Ordinal], .. KeysOf(name, model)];
     }
+
+    /// <summary>What a selector's keys are before they are held as an <c>object</c> or an interface, which says of none of them
+    /// what it compares: <c>line =&gt; (object)line.Weight</c>.</summary>
+    private static IEnumerable<ITypeSymbol> KeysOf(SimpleNameSyntax name, SemanticModel model)
+    {
+        var call = name.FirstAncestorOrSelf<InvocationExpressionSyntax>();
+        var keys = call?.ArgumentList.Arguments.Select(argument => argument.Expression).OfType<LambdaExpressionSyntax>().FirstOrDefault()?.Body switch
+        {
+            ExpressionSyntax key => [key],
+            BlockSyntax block => block.DescendantNodes(node => node is not AnonymousFunctionExpressionSyntax and not LocalFunctionStatementSyntax)
+                .OfType<ReturnStatementSyntax>().Select(answer => answer.Expression).OfType<ExpressionSyntax>(),
+            _ => Enumerable.Empty<ExpressionSyntax>(),
+        };
+        return keys.SelectMany(key => key.DescendantNodesAndSelf(Shows)).OfType<ExpressionSyntax>().Select(key => model.GetTypeInfo(key).Type).OfType<ITypeSymbol>();
+    }
+
+    /// <summary>Whether what <paramref name="key"/> is made of may be the key itself, or an item of it.</summary>
+    private static bool Shows(SyntaxNode key) => key is ParenthesizedExpressionSyntax or CastExpressionSyntax or ConditionalExpressionSyntax
+        or TupleExpressionSyntax or ArgumentSyntax or PostfixUnaryExpressionSyntax or BinaryExpressionSyntax { RawKind: (int)SyntaxKind.CoalesceExpression or (int)SyntaxKind.AsExpression };
 
     /// <summary>The record whose <c>==</c> or <c>!=</c>, which C# writes and no name says, compares two values. A test for null
     /// compares none.</summary>
