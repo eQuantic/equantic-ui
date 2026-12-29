@@ -316,6 +316,15 @@ describe('PartStyle: a look laid over a box, and over another look', () => {
     expect(box.elevation).toBe(0);
     expect(box.foreground).toEqual(photonTheme.colors('primary').onBase);
 
+    // Every member the condition can state is drawn, over the look at rest and over a populated one (C# twin).
+    const stated = { cornerRadius: new CornerRadii(5), width: 10, height: 12, role: 'caption' as const };
+    const populated = { cornerRadius: new CornerRadii(9), width: 20, height: 24, role: 'bodyL' as const };
+    const both = new PartStyle({ role: 'label', disabled: new PartDiff(stated), populated: new PartDiff(populated) });
+    const drawn = both.applyTo(anatomy as never, photonTheme, 'primary', true) as BoxStyle;
+    expect((drawn.content as { role?: unknown }).role).toBe('caption');
+    expect(drawn.populated).toEqual(new PartDiff(stated).resolve(photonTheme));
+    expect((both.applyTo(anatomy as never, photonTheme) as BoxStyle).populated).toEqual(new PartDiff(populated).resolve(photonTheme));
+
     const quiet = new PartStyle({ foreground: ThemeColor.fromColorRole('onBase'), disabled: new PartDiff({ foreground: ThemeColor.fromColorRole('textMuted') }) });
     const quietBox = quiet.applyTo(anatomy as never, photonTheme, 'primary', true) as BoxStyle;
     expect(quietBox.background ?? null).toBeNull();

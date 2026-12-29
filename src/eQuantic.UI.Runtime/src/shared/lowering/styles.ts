@@ -503,7 +503,7 @@ export function typeEntries(type: TypeStyleValue): StyleEntries {
     'line-height': lineHeight(type),
     'font-weight': String(cssFontWeight(type.weight)),
     'letter-spacing': letterSpacing(type),
-    // A face or a slant the type names; one it leaves unnamed stays the box's (C# twin).
+    // A face or a slant the type names; one it leaves unnamed stays what it is under the state (C# twin).
     ...(isWellFormedFace(type.family?.name)
       ? { 'font-family': faceStack(type.family!.name, type.mono === true) }
       : type.mono === true

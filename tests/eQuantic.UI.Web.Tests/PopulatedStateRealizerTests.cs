@@ -164,6 +164,25 @@ public class PopulatedStateRealizerTests
     }
 
     [Fact]
+    public void AStatesTypeThatNamesNoFace_WritesNone_SoTheOneUnderItStays()
+    {
+        var (root, css) = Lowered(new Control(new Box(new BoxStyle
+        {
+            Content = new ContentStyle { Type = new TypeStyle(16f, 24f, FontWeight.Regular, 0f, TypeScaling.Fixed) },
+            Populated = new StyleDiff
+            {
+                Type = new TypeStyle(12f, 16f, FontWeight.Regular, 0f, TypeScaling.Fixed, Italic: true, Family: new FontFamily("Brand")),
+            },
+            Focus = new StyleDiff { Type = new TypeStyle(13f, 16f, FontWeight.Regular, 0f, TypeScaling.Fixed) },
+        }, new Text("Email"))));
+        var box = Child(root);
+
+        foreach (var property in new[] { "font-family:", "font-style:" })
+            css.Split('}').Where(rule => rule.Contains("{" + property) && Classes(box).Any(cls => rule.Contains("." + cls)))
+                .Should().ContainSingle(property).Which.Should().Contain(":placeholder-shown", "the populated state's alone names it");
+    }
+
+    [Fact]
     public void ACollapsedLook_CannotChangeTheType()
     {
         var collapsed = () => new BoxStyle
@@ -172,6 +191,18 @@ public class PopulatedStateRealizerTests
         };
 
         collapsed.Should().Throw<ArgumentException>().WithParameterName("Collapsed");
+    }
+
+    /// <summary>A header hands no type down, so one in its scrolled style would change no text on either target.</summary>
+    [Fact]
+    public void AHeadersScrolledStyle_CannotChangeTheType()
+    {
+        var header = () => new Pinned(new Text("a"))
+        {
+            ScrolledStyle = new StyleDiff { Type = new TypeStyle(12f, 16f, FontWeight.Medium, 0f, TypeScaling.Fixed) },
+        };
+
+        header.Should().Throw<ArgumentException>().WithParameterName("ScrolledStyle");
     }
 
     [Fact]

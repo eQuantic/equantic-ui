@@ -31,7 +31,7 @@ import {
 import { hydrate, type HydratableConstructor, type HydrationSpec } from '../utils/hydrate';
 import { equals } from '../utils/equals';
 import { exception } from '../utils/exceptions';
-import { invalidArgument, refusedValue } from '../utils/guards';
+import { invalidArgument, refusedValue, throwIfNull } from '../utils/guards';
 import { initialize, type Settled } from '../utils/initializer';
 import { FourSides, sameSide } from './border-sides';
 import type { BorderAlignValue, BorderLineValue } from './enums.generated';
@@ -513,7 +513,9 @@ export class ThemeBrush {
   static readonly $zero = (): ThemeBrush => new ThemeBrush();
 
   /** C# `ThemeBrush.Of(shape, colors)`: the shape, painted with these colours. */
-  static of(shape: Brush, ...colors: ThemeColor[]): ThemeBrush {
+  static of(shape: Brush, colors: readonly ThemeColor[]): ThemeBrush {
+    throwIfNull(shape, 'shape');
+    throwIfNull(colors, 'colors');
     if (colors.length !== shape.colors.length) {
       throw invalidArgument(`This brush paints with ${shape.colors.length} colour(s), and ${colors.length} were given.`, 'colors');
     }
@@ -863,6 +865,10 @@ export class PartStyle implements Settled {
     if (populated === null) return null;
     const stated = this.disabled;
     if (stated !== null) {
+      const cornersOf = (diff: PartDiff) => diff.cornerRadius !== null || diff.shape !== null;
+      const typeOf = (diff: PartDiff) => diff.role !== null || diff.type !== null;
+      const { cornerRadius, shape } = cornersOf(populated) && cornersOf(stated) ? stated : populated;
+      const { role, type } = typeOf(populated) && typeOf(stated) ? stated : populated;
       return new PartDiff({
         ...populated,
         background: populated.background === null ? null : (stated.background ?? populated.background),
@@ -871,6 +877,12 @@ export class PartStyle implements Settled {
         elevation: populated.elevation === null ? null : (stated.elevation ?? populated.elevation),
         opacity: populated.opacity === null ? null : (stated.opacity ?? populated.opacity),
         shadows: populated.shadows === null ? null : (stated.shadows ?? populated.shadows),
+        cornerRadius,
+        shape,
+        width: populated.width === null ? null : (stated.width ?? populated.width),
+        height: populated.height === null ? null : (stated.height ?? populated.height),
+        role,
+        type,
       });
     }
     const dim = theme.disabledOpacity;
@@ -896,7 +908,7 @@ export class PartStyle implements Settled {
 
   /** C# `ApplyTo`: the box with the look laid over it; a member the look leaves null keeps the box's. */
   applyTo(box: Partial<BoxStyle>, theme: AppTheme, variant: VariantValue = 'primary', disabled = false): BoxStyle {
-    let { background, foreground, border, elevation, opacity, shadows, cornerRadius, shape, width, height } = this;
+    let { background, foreground, border, elevation, opacity, shadows, cornerRadius, shape, width, height, role, type } = this;
     if (disabled) {
       const dimmed = this.disabled;
       if (dimmed !== null) {
@@ -910,6 +922,8 @@ export class PartStyle implements Settled {
         if (dimmed.cornerRadius !== null || dimmed.shape !== null) ({ cornerRadius, shape } = dimmed);
         if (dimmed.width !== null) width = SizeValue.fixed(dimmed.width);
         if (dimmed.height !== null) height = SizeValue.fixed(dimmed.height);
+        // A style rides the role it was written for, as `merge` has it.
+        if (dimmed.role !== null || dimmed.type !== null) [role, type] = [dimmed.role ?? role, dimmed.type];
       } else {
         const dim = theme.disabledOpacity;
         background = background?.withOpacity(dim) ?? null;
@@ -920,11 +934,11 @@ export class PartStyle implements Settled {
 
     const corners = cornerRadius ?? (shape !== null ? new CornerRadii(theme.shape(shape)) : (box.cornerRadius as CornerRadii));
     const content =
-      this.role === null && this.type === null && this.iconSize === null && this.caret === null
+      role === null && type === null && this.iconSize === null && this.caret === null
         ? (box.content as ContentStyleValue | null | undefined)
         : ContentStyle.merge(box.content as ContentStyleValue | null | undefined, new ContentStyle({
-            role: this.role,
-            type: this.type,
+            role,
+            type,
             iconSize: this.iconSize,
             caret: this.caret?.resolve(theme, variant),
           }));
@@ -1703,7 +1717,7 @@ export function typeScaling(data: ScalingData): TypeScaling {
   if (data === 0) return TypeScaling.platform;
   if (Array.isArray(data[0]))
     return TypeScaling.stops(
-      ...(data as readonly (readonly [number, number, number])[]).map(([scale, size, lineHeight]) => new TypeStop(scale, size, lineHeight)),
+      (data as readonly (readonly [number, number, number])[]).map(([scale, size, lineHeight]) => new TypeStop(scale, size, lineHeight)),
     );
   const [growth, ceiling] = data as readonly [number, number | null];
   return TypeScaling.linear(growth, ceiling);
@@ -1714,11 +1728,11 @@ export function typeScaling(data: ScalingData): TypeScaling {
  * component reads after hydration is the one it read on the server, its files and its equality too.
  */
 export function fontFamily(data: FontFamilyData): FontFamily {
-  if (typeof data === 'string') return new FontFamily(data);
+  if (typeof data === 'string') return new FontFamily(data, []);
   const [name, ...files] = data;
   return new FontFamily(
     name,
-    ...files.map(([assembly, resource, minWeight, maxWeight, italic]) => new FontFile(assembly, resource, minWeight, maxWeight, italic)),
+    files.map(([assembly, resource, minWeight, maxWeight, italic]) => new FontFile(assembly, resource, minWeight, maxWeight, italic)),
   );
 }
 
@@ -1923,7 +1937,7 @@ export function slotPartStyle(data: unknown): PartStyle | null {
   });
 }
 
-/** A table of part looks, one per variant, as the bridge wrote it. */
+/** A table of part looks, one per size, as the bridge wrote it. */
 export function slotSizeStyles(data: unknown): SizeStyles | null {
   if (!data) return null;
   const d = data as SlotData;
@@ -1937,6 +1951,7 @@ export function slotSizeStyles(data: unknown): SizeStyles | null {
   });
 }
 
+/** A table of part looks, one per variant, as the bridge wrote it. */
 export function slotVariantStyles(data: unknown): VariantStyles | null {
   if (!data) return null;
   const d = data as SlotData;
@@ -2297,14 +2312,15 @@ export class AppThemeExtensions {
       ['sortable', sortable],
     ]);
     const merged = new Map<PropertyKey, unknown>();
-    // The records it is given laid over the theme's, each replacing the one of its class, once (C# OverriddenTheme.Values).
+    // The records it is given laid over the theme's, each replacing the one of its class, once (C# OverriddenTheme.Values,
+    // whose `[.. values]` walks a list class of the app's own as this does).
     let laid: ThemeValues | undefined;
     return new Proxy(theme, {
       get(target, key) {
         // A scale is one grid and no slot to merge: the one given replaces the theme's whole.
         if (key === 'spacing') return spacing ?? (Reflect.get(target, key, target) as SpaceScale | undefined) ?? SpaceScale.default;
         if (key === 'values' && values !== null) {
-          laid ??= (Reflect.get(target, key, target) as ThemeValues).with(...values);
+          laid ??= (Reflect.get(target, key, target) as ThemeValues).with([...values]);
           return laid;
         }
         if (given.has(key)) {

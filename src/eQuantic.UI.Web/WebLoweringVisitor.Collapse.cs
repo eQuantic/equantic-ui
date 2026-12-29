@@ -17,7 +17,8 @@ internal sealed partial class WebLoweringVisitor
         style.RequireCollapsedBorder();
         if (style.Collapsed is not { IsEmpty: false } collapsed) return null;
         var shown = new List<StyleDiff>(3);
-        if (_simulated.HasFlag(SimulatedState.Hovered) && style.Hover is { IsEmpty: false } hover) shown.Add(hover);
+        if (!_inDisabledControl && _simulated.HasFlag(SimulatedState.Hovered) && style.Hover is { IsEmpty: false } hover)
+            shown.Add(hover);
         if (!_inDisabledControl && _simulated.HasFlag(SimulatedState.Focused) && style.Focus is { IsEmpty: false } focus)
             shown.Add(focus);
         if (!_inDisabledControl && _simulated.HasFlag(SimulatedState.Pressed) && style.Pressed is { IsEmpty: false } pressed)

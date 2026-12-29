@@ -29,11 +29,12 @@ EQ2015 eQuantic.UI.Compiler/CodeGen/Strategies/InterfaceTests.cs
 EQ2016 eQuantic.UI.Compiler/CodeGen/PatternConverter.cs
 EQ2017 eQuantic.UI.Compiler/ComponentCompiler.cs
 EQ2018 eQuantic.UI.Compiler/CodeGen/ClosedStatics.cs
-EQ2019 eQuantic.UI.Compiler/Services/ServerMarksOnAccessors.cs
+EQ2019 eQuantic.UI.Compiler/Services/ServerContractsAnsweredElsewhere.cs eQuantic.UI.Compiler/Services/ServerMarksInsideAMethod.cs eQuantic.UI.Compiler/Services/ServerMarksOnAccessors.cs eQuantic.UI.Compiler/Services/ServerMarksOnEntryPoints.cs
 EQ2020 eQuantic.UI.Compiler/CodeGen/Strategies/Invocation/ThemeValueReadStrategy.cs
 EQ2021 eQuantic.UI.Compiler/CodeGen/TypeScriptEmitter.cs
 EQ2022 eQuantic.UI.Compiler/ComponentCompiler.cs
 EQ2023 eQuantic.UI.Compiler/ComponentCompiler.cs
+EQ2025 eQuantic.UI.Compiler/Services/UnregisteredServerActions.cs
 EQ2100 eQuantic.UI.Compiler/CodeGen/Strategies/Primitives/StringStaticStrategy.cs
 EQ2101 eQuantic.UI.Compiler/CodeGen/Strategies/Primitives/StringStaticStrategy.cs
 EQ2102 eQuantic.UI.Compiler/CodeGen/Extensions/ServerPlatform.cs
