@@ -669,7 +669,8 @@ public static class ThemeStylesheet
         const string radius = "min(var(--eq-cut-x), anchor-size(--eq-cut-box height) / 2)";
         const string first = $"calc(max({radius}, var(--eq-cut-s)) - var(--eq-cut-o))";
         const string last = $"calc(max({radius}, var(--eq-cut-e)) - var(--eq-cut-o))";
-        const string length = "var(--eq-cut-p) * (anchor-size(--eq-cut width) + 2 * var(--eq-cut-pad))";
+        // A calc of its own: Chromium, subtracting a product that holds anchor-size, negated only the first term of its sum.
+        const string length = "calc(var(--eq-cut-p) * (anchor-size(--eq-cut width) + 2 * var(--eq-cut-pad)))";
         const string from = "calc(anchor(--eq-cut start) - var(--eq-cut-pad))";
         const string to = $"calc(anchor(--eq-cut start) - var(--eq-cut-pad) + {length})";
 
