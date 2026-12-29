@@ -60,8 +60,14 @@ CodeEditor  Box.Background  #1B222B  #2576
 CodeEditor  Box.Background  Colors(Primary).Subtle  #2576
 CodeEditor  Box.Background  Surface  #2576
 CodeEditor  Box.Background  SurfaceSubtle  #2576
-CodeEditor  Box.BorderColor  Border  #2576
-CodeEditor  Box.BorderWidth  1  #2576
+CodeEditor  Box.Border.Bottom.Color  Border  #2576
+CodeEditor  Box.Border.End.Color  Border  #2576
+CodeEditor  Box.Border.Start.Color  Border  #2576
+CodeEditor  Box.Border.Top.Color  Border  #2576
+CodeEditor  Box.Border.Bottom.Width  1  #2576
+CodeEditor  Box.Border.End.Width  1  #2576
+CodeEditor  Box.Border.Start.Width  1  #2576
+CodeEditor  Box.Border.Top.Width  1  #2576
 CodeEditor  Box.CornerRadius.BottomLeft  10  #2576
 CodeEditor  Box.CornerRadius.BottomRight  10  #2576
 CodeEditor  Box.CornerRadius.TopLeft  10  #2576

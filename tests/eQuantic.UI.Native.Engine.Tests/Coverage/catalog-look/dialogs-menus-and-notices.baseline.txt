@@ -81,7 +81,10 @@ BottomSheet  Box.CornerRadius.TopRight  999  #2575
 ContextMenu  Anchored.Gap  4  #2575
 ContextMenu  Box.Background  Surface  #2575
 ContextMenu  Box.Background  SurfaceSubtle  #2575
-ContextMenu  Box.BorderColor  Border  #2575
+ContextMenu  Box.Border.Bottom.Color  Border  #2575
+ContextMenu  Box.Border.End.Color  Border  #2575
+ContextMenu  Box.Border.Start.Color  Border  #2575
+ContextMenu  Box.Border.Top.Color  Border  #2575
 ContextMenu  Box.Foreground  TextPrimary  #2575
 ContextMenu  Box.Hover.Background  SurfaceSubtle  #2575
 ContextMenu  Text.Color  TextPrimary  #2575
@@ -104,7 +107,10 @@ EmptyState  Box.CornerRadius.TopRight  999  #2575
 Menu  Anchored.Gap  4  #2575
 Menu  Box.Background  Surface  #2575
 Menu  Box.Background  SurfaceSubtle  #2575
-Menu  Box.BorderColor  Border  #2575
+Menu  Box.Border.Bottom.Color  Border  #2575
+Menu  Box.Border.End.Color  Border  #2575
+Menu  Box.Border.Start.Color  Border  #2575
+Menu  Box.Border.Top.Color  Border  #2575
 Menu  Box.Foreground  TextPrimary  #2575
 Menu  Box.Hover.Background  SurfaceSubtle  #2575
 Menu  Text.Color  TextPrimary  #2575
@@ -115,7 +121,10 @@ NoticeTheme.ConsentPadding  moves nothing  #2575: read by CookieConsent.cs, in n
 NoticeTheme.ConsentShape  moves nothing  #2575: read by CookieConsent.cs, in no cell the census draws
 Popover  Anchored.Gap  4  #2575
 Popover  Box.Background  Surface  #2575
-Popover  Box.BorderColor  Border  #2575
+Popover  Box.Border.Bottom.Color  Border  #2575
+Popover  Box.Border.End.Color  Border  #2575
+Popover  Box.Border.Start.Color  Border  #2575
+Popover  Box.Border.Top.Color  Border  #2575
 Toast  Box.Background  Colors(Destructive).Base  #2575
 Toast  Box.Background  Colors(Info).Base  #2575
 Toast  Box.Background  Colors(Primary).Base  #2575
