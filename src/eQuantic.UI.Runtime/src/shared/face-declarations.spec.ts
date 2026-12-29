@@ -85,11 +85,7 @@ describe('the faces of a family a page names', () => {
   const settled = () => new Promise((resolve) => setTimeout(resolve, 0));
 
   const probe = (name: string) =>
-    new FontFamily(
-      name,
-      new FontFile('Acme.App', 'eQuantic.UI.Fonts/Probe Sans.ttf', 200, 800),
-      new FontFile('Acme.App', 'eQuantic.UI.Fonts/Probe-Italic.otf', 400, 400, true),
-    );
+    new FontFamily(name, [new FontFile('Acme.App', 'eQuantic.UI.Fonts/Probe Sans.ttf', 200, 800), new FontFile('Acme.App', 'eQuantic.UI.Fonts/Probe-Italic.otf', 400, 400, true)]);
 
   /** A style element as the server writes the page's faces in its head. */
   const serverDeclares = (name: string) => {
@@ -114,13 +110,29 @@ describe('the faces of a family a page names', () => {
     ]);
   });
 
+  /** A list class of the app's own, as eqc writes one: it is walked, and has no length and no index (#2852). */
+  it('declares the files of a family that was handed a list class of the app', async () => {
+    const { declareFamily } = await import('./face-declarations');
+    const files = probe('Probe L').files;
+    const list = { count: files.length, item: (index: number) => files[index], [Symbol.iterator]: () => files[Symbol.iterator]() };
+
+    declareFamily(new FontFamily('Probe L', list as unknown as FontFile[]));
+    declareFamily(new FontFamily('Probe M', { count: 0, *[Symbol.iterator]() {} } as unknown as FontFile[]));
+    await settled();
+
+    expect(declaredRules()).toEqual([
+      ['Probe L', 'url("/_equantic/fonts/Acme.App/eQuantic.UI.Fonts/Probe%20Sans.ttf") format("truetype")'],
+      ['Probe L', 'url("/_equantic/fonts/Acme.App/eQuantic.UI.Fonts/Probe-Italic.otf") format("opentype")'],
+    ]);
+  });
+
   /** The family is a CSS string, as in the server's rules: `new FontFace` reads its family argument as a
    * CSS name in one engine and as the name itself in another, so `Roboto+Mono` was two families. */
   it('writes the family as a CSS string, so a name such as Roboto+Mono is the one the server declares', async () => {
     const { declareFamily } = await import('./face-declarations');
     const inserted = vi.spyOn(CSSStyleSheet.prototype, 'insertRule');
 
-    declareFamily(new FontFamily('Roboto+Mono', new FontFile('Acme.App', 'eQuantic.UI.Fonts/RobotoMono.ttf', 400, 400)));
+    declareFamily(new FontFamily('Roboto+Mono', [new FontFile('Acme.App', 'eQuantic.UI.Fonts/RobotoMono.ttf', 400, 400)]));
     await settled();
 
     expect(inserted.mock.calls[0][0]).toContain('font-family: "Roboto+Mono";');
@@ -309,7 +321,7 @@ describe('the faces of a family a page names', () => {
     const rebuild = vi.fn();
 
     setPassInvalidator(rebuild);
-    measurePhotonText('Handgloves', { size: 17, lineHeight: 22, weight: 'regular', tracking: 0, family: new FontFamily('Brand Sans') });
+    measurePhotonText('Handgloves', { size: 17, lineHeight: 22, weight: 'regular', tracking: 0, family: new FontFamily('Brand Sans', []) });
     setPassInvalidator(null);
     fonts.fail({ family: 'Brand Sans', style: 'italic', weight: '400', status: 'error' });
 
@@ -332,7 +344,7 @@ describe('the faces of a family a page names', () => {
     const rebuild = vi.fn();
 
     setPassInvalidator(rebuild);
-    measurePhotonText('Handgloves', { size: 17, lineHeight: 22, weight: 'regular', tracking: 0, family: new FontFamily('Nowhere Sans') });
+    measurePhotonText('Handgloves', { size: 17, lineHeight: 22, weight: 'regular', tracking: 0, family: new FontFamily('Nowhere Sans', []) });
     setPassInvalidator(null);
     fonts.fail({ family: 'Probe Theme', style: 'italic', weight: '400', status: 'error' });
 
@@ -342,7 +354,7 @@ describe('the faces of a family a page names', () => {
   it('declares nothing for a family that ships no file', async () => {
     const { declareFamily } = await import('./face-declarations');
 
-    declareFamily(new FontFamily('Georgia'));
+    declareFamily(new FontFamily('Georgia', []));
 
     expect(declaredRules()).toEqual([]);
   });
