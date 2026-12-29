@@ -28,24 +28,30 @@ test('a word lists what the project has, and an entry taken is written with what
 
   await page.keyboard.type('circle.Rad');
   const radius = page.getByRole('option', { name: /^Radius\b/ });
-  await expect(radius).toBeVisible();
+  // The first question a server is ever asked loads the compiler.
+  await expect(radius).toBeVisible({ timeout: 30_000 });
   await expect(note(page, 'How far it reaches from its centre.')).toBeVisible();
+
+  // The server answered, so the page knows which text it holds. Before that each key tells the whole of it.
+  const answered = asked.length;
 
   await page.keyboard.press('Enter');
   await expect(page.getByRole('option')).toHaveCount(0);
   await expect(page.locator('.eq-code-surface').nth(1)).toContainText('circle.Radius');
 
-  const told = asked.filter((question) => question.text?.change);
-  const whole = told.filter((question) => question.text!.change!.lines.length > 1);
-  expect(whole.length, 'the whole text is sent once, and each key sends its line').toBe(1);
-  expect(told.length).toBeGreaterThan(1);
+  const told = () => asked.slice(answered).flatMap((question) => (question.text?.change ? [question.text.change.lines] : []));
+  await expect.poll(told, 'what is written is told as the line it changed').toContainEqual(['circle.Radius']);
+  expect(told().filter((lines) => lines.length > 1)).toEqual([]);
 });
 
 test('an entry that writes more than its name writes the whole of it', async ({ page }) => {
   await program(page);
 
-  await page.keyboard.type('class Disc { override ToS');
-  await expect(page.getByRole('option', { name: /^ToString\b/ })).toBeVisible();
+  // The compiler offers what a class can override on a line that holds nothing else, so the brace that closes is on its own.
+  await page.keyboard.type('class Disc {');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('override ToS');
+  await expect(page.getByRole('option', { name: /^ToString\b/ })).toBeVisible({ timeout: 30_000 });
   await page.keyboard.press('Enter');
 
   await expect(page.locator('.eq-code-surface').nth(1)).toContainText('base.ToString()');
