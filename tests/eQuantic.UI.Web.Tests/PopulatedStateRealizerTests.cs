@@ -164,7 +164,7 @@ public class PopulatedStateRealizerTests
 
         Says(TokenCss.ClipMargin(PhotonTheme.Instance.Type(TypeRole.BodyL)), new ContentStyle { Role = TypeRole.BodyL });
         // A line tighter than the role's.
-        Says("0.0875em", new ContentStyle { Type = new TypeStyle(16f, 18f, FontWeight.Regular, 0f) });
+        Says("0.0875em", new ContentStyle { Type = new TypeStyle(16f, 18f, FontWeight.Regular, 0f, TypeScaling.Fixed) });
     }
 
     [Fact]
