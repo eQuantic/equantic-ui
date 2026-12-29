@@ -309,7 +309,7 @@ function wordsOf(list: HTMLElement | null): SortAnnouncements | null {
 
 /** A step's words with its holes filled, by the rule written once (C# twin: `SortWords.Fill`, which Photon runs). */
 function fill(text: string, ...holes: (string | number)[]): string {
-  return SortWords$fill(text, ...holes.map(String));
+  return SortWords$fill(text, holes.map(String));
 }
 
 /** The focused control of an item says how to sort it: its description names the keys, in its list's words. */

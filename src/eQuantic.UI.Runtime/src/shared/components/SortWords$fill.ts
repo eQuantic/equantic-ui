@@ -1,7 +1,7 @@
 import { $eq } from "../runtime-exports";
 import { SortWords$holeBetween } from "./SortWords$holeBetween";
 
-export function SortWords$fill(text: string, ...holes: string[]) {
+export function SortWords$fill(text: string, holes: string[]) {
     let filled = $eq.text.stringBuilder(text.length);
     let at = 0;
     while (at < text.length) {
