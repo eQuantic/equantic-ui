@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Text.RegularExpressions;
 using eQuantic.UI.Design;
 using FluentAssertions;
@@ -20,31 +21,34 @@ namespace eQuantic.UI.Design.Tests;
 /// </summary>
 public class RealScreensTests
 {
-    private static string? RepoRoot()
+    /// <summary>
+    /// The sample as the build of this project leaves it, in the configuration this project was built in: its csproj
+    /// builds the sample first. The sweep used to look for a Debug build and pass where there was none, so on CI, which
+    /// tests in Release, it passed having read no screen, and a screen the host could not answer for reached main (#3259).
+    /// </summary>
+    private static (string Dir, string Refs, string Generated) Sample()
     {
         var here = new DirectoryInfo(AppContext.BaseDirectory);
         while (here is not null && !Directory.Exists(Path.Combine(here.FullName, "src", "eQuantic.UI.Runtime")))
             here = here.Parent;
-        return here?.FullName;
+        here.Should().NotBeNull("the tests run inside the repository");
+
+        var configuration = typeof(RealScreensTests).Assembly.GetCustomAttribute<AssemblyConfigurationAttribute>()!.Configuration;
+        var dir = Path.Combine(here!.FullName, "samples", "DefaultUIDashboard");
+        var built = Path.Combine(dir, "obj", configuration, "net10.0");
+        var refs = Path.Combine(built, "equantic.refs.txt");
+        File.Exists(refs).Should().BeTrue($"the build of this project builds the sample, which writes {refs}");
+        return (dir, refs, Path.Combine(built, "generated"));
     }
 
-    /// <summary>
-    /// The sample as an ordinary build leaves it. Absent on a fresh clone, so this returns rather
-    /// than fails — but it means the sweep only bites where the sample has been built, which is the
-    /// machine of whoever is working on the host. Saying so here beats a green tick that checked
-    /// nothing.
-    /// </summary>
-    private static (string Dir, string Refs, string Generated)? Sample()
+    /// <summary>The files of the sample the host compiles to nothing, each with why. A new one fails the sweep, since none of its
+    /// nodes would be asked about, and so does one that compiles again and is still listed.</summary>
+    private static readonly Dictionary<string, string> CompiledToNothing = new()
     {
-        var root = RepoRoot();
-        if (root is null) return null;
-
-        var dir = Path.Combine(root, "samples", "DefaultUIDashboard");
-        var refs = Path.Combine(dir, "obj", "Debug", "net10.0", "equantic.refs.txt");
-        return File.Exists(refs) && new FileInfo(refs).Length > 0
-            ? (dir, refs, Path.Combine(dir, "obj", "Debug", "net10.0", "generated"))
-            : null;
-    }
+        ["SampleRepository.cs"] = "[ServerOnly], so no module holds it",
+        ["FilesScreen.cs"] = "names an icon of a pack, whose sources the host is not handed",
+        ["SheetGoldens.cs"] = "names a type of a source library, whose sources the host is not handed",
+    };
 
     /// <summary>`path|line:col|line:col`, then the label the compiler stamped beside it.</summary>
     private static readonly Regex Stamp = new(@"""([^""]+\|\d+:\d+\|\d+:\d+)"", ""([^""]+)""", RegexOptions.Compiled);
@@ -52,7 +56,7 @@ public class RealScreensTests
     [Fact]
     public void EveryNodeOfEveryScreen_ResolvesToTheComponentThatWasStamped()
     {
-        if (Sample() is not var (dir, refs, generated)) return;
+        var (dir, refs, generated) = Sample();
 
         var session = Sessions.AnyPath();
         session.Initialize(dir, refs, generated);
@@ -61,6 +65,7 @@ public class RealScreensTests
         screens.Should().NotBeEmpty();
 
         var disagreements = new List<string>();
+        var nothing = new List<string>();
         var checkedNodes = 0;
         var screensWithNodes = 0;
 
@@ -68,7 +73,11 @@ public class RealScreensTests
         {
             var text = File.ReadAllText(screen);
             var compiled = session.Compile(screen, text);
-            if (!compiled.Success) continue;
+            if (!compiled.Success)
+            {
+                nothing.Add(Path.GetFileName(screen));
+                continue;
+            }
 
             var stamps = Stamp.Matches(compiled.Js)
                 .Select(m => (Origin: m.Groups[1].Value, Label: m.Groups[2].Value))
@@ -108,6 +117,7 @@ public class RealScreensTests
             }
         }
 
+        nothing.Should().BeEquivalentTo(CompiledToNothing.Keys, "a screen the host cannot compile is one the sweep does not read");
         checkedNodes.Should().BeGreaterThan(200,
             "the sweep is only worth having if it covers the real screens, not a handful of nodes");
         screensWithNodes.Should().BeGreaterThan(4);

@@ -19,6 +19,10 @@ namespace eQuantic.UI.Design;
 /// Spans are taken from the ORIGINAL nodes before any rewriting moves them, and the rewritten call
 /// is parsed from text: positions inside the new tree mean nothing and are never read.
 /// </para>
+/// <para>
+/// A <c>new(…)</c> takes its type from where it stands, which the stamp's argument no longer says, so the call says it:
+/// <c>Stamp&lt;global::App.Card&gt;(new(…), …)</c>.
+/// </para>
 /// </summary>
 internal sealed class OriginRewriter : CSharpSyntaxRewriter
 {
@@ -46,6 +50,14 @@ internal sealed class OriginRewriter : CSharpSyntaxRewriter
             : visited;
     }
 
+    public override SyntaxNode? VisitImplicitObjectCreationExpression(ImplicitObjectCreationExpressionSyntax node)
+    {
+        var visited = base.VisitImplicitObjectCreationExpression(node);
+        return visited is ExpressionSyntax expression && _model.GetTypeInfo(node).Type is { } type && IsNode(type)
+            ? Stamp(expression, node, type)
+            : visited;
+    }
+
     public override SyntaxNode? VisitInvocationExpression(InvocationExpressionSyntax node)
     {
         var visited = base.VisitInvocationExpression(node);
@@ -67,14 +79,15 @@ internal sealed class OriginRewriter : CSharpSyntaxRewriter
         return false;
     }
 
-    private ExpressionSyntax Stamp(ExpressionSyntax rewritten, SyntaxNode original)
+    private ExpressionSyntax Stamp(ExpressionSyntax rewritten, SyntaxNode original, ITypeSymbol? said = null)
     {
         var span = original.GetLocation().GetLineSpan();
         var origin = $"{_path}|{span.StartLinePosition.Line}:{span.StartLinePosition.Character}"
                      + $"|{span.EndLinePosition.Line}:{span.EndLinePosition.Character}";
 
         return SyntaxFactory.InvocationExpression(
-            SyntaxFactory.ParseExpression("global::eQuantic.UI.Primitives.VisualNode.DesignOrigin.Stamp"),
+            SyntaxFactory.ParseExpression("global::eQuantic.UI.Primitives.VisualNode.DesignOrigin.Stamp"
+                + (said is null ? "" : $"<{said.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)}>")),
             SyntaxFactory.ArgumentList(SyntaxFactory.SeparatedList(new[]
             {
                 SyntaxFactory.Argument(rewritten),

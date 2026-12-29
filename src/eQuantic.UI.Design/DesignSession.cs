@@ -466,14 +466,9 @@ public sealed class DesignSession
         // itself. Both end at the same component — the difference is only what may be reached.
         var isFactory = construction is InvocationExpressionSyntax;
         var component = isFactory ? symbol.ReturnType : symbol.ContainingType;
-        var initializer = (construction as ObjectCreationExpressionSyntax)?.Initializer;
+        var initializer = (construction as BaseObjectCreationExpressionSyntax)?.Initializer;
 
-        var arguments = construction switch
-        {
-            ObjectCreationExpressionSyntax creation => creation.ArgumentList?.Arguments,
-            InvocationExpressionSyntax invocation => invocation.ArgumentList.Arguments,
-            _ => null,
-        };
+        var arguments = Construction.ArgumentsOf(construction);
 
         var properties = new List<NodeProperty>();
         var covered = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -497,7 +492,7 @@ public sealed class DesignSession
                 null,
                 OptionsFor(new PropertyContext(parameter.Name, edited, construction, written?.Expression, model)),
                 ParameterSummary(parameter, component),
-                MembersOf(written?.Expression as ObjectCreationExpressionSyntax, model)));
+                MembersOf(written?.Expression as BaseObjectCreationExpressionSyntax, model)));
         }
 
         // Settable members the constructor did not already cover, INHERITED ONES INCLUDED: a Row's
@@ -589,12 +584,7 @@ public sealed class DesignSession
         if (model.GetSymbolInfo(construction).Symbol is not IMethodSymbol symbol)
             return EditResult.Refused("The compiler cannot resolve that construction.");
 
-        var arguments = construction switch
-        {
-            ObjectCreationExpressionSyntax creation => creation.ArgumentList?.Arguments,
-            InvocationExpressionSyntax invocation => invocation.ArgumentList.Arguments,
-            _ => null,
-        };
+        var arguments = Construction.ArgumentsOf(construction);
 
         // `style.Padding` — a member of the value an argument carries. See SetNested.
         if (property.Split('.') is [var argumentName, var member])
@@ -617,7 +607,7 @@ public sealed class DesignSession
         }
 
         // 2. A member already in an object initializer.
-        var initializer = (construction as ObjectCreationExpressionSyntax)?.Initializer;
+        var initializer = (construction as BaseObjectCreationExpressionSyntax)?.Initializer;
         if (initializer?.Expressions.OfType<AssignmentExpressionSyntax>()
                 .FirstOrDefault(a => a.Left.ToString() == property) is { } assignment)
         {
@@ -628,12 +618,7 @@ public sealed class DesignSession
         //    `children:` so the tree stays last, which is how every screen in the repo is written.
         if (parameterIndex >= 0)
         {
-            var argumentList = construction switch
-            {
-                ObjectCreationExpressionSyntax creation => (BaseArgumentListSyntax?)creation.ArgumentList,
-                InvocationExpressionSyntax invocation => invocation.ArgumentList,
-                _ => null,
-            };
+            var argumentList = Construction.ListOf(construction);
 
             var addition = $"{property}: {value}";
 
@@ -659,7 +644,7 @@ public sealed class DesignSession
             // braces. This tool creates that shape itself the moment it sets one property, so the very
             // next edit on the same node hit it.
             return existing.Count == 0
-                ? Insert(source, CloseParenOrBracket(argumentList), addition, text, path, construction, origin)
+                ? Insert(source, argumentList.CloseParenToken.SpanStart, addition, text, path, construction, origin)
                 : Insert(source, existing[^1].Span.End, ", " + addition, text, path, construction, origin);
         }
 
@@ -668,7 +653,7 @@ public sealed class DesignSession
         // Without this, only the FIRST property of a `new` node could be set: the branch below adds
         // the braces, and every later one fell through to a refusal that also called it a factory
         // call. Setting two things on the same node is the ordinary case, not the edge one.
-        if (construction is ObjectCreationExpressionSyntax open && open.Initializer is not null
+        if (construction is BaseObjectCreationExpressionSyntax open && open.Initializer is not null
             && Settable(symbol.ContainingType, property))
         {
             var last = open.Initializer.Expressions.LastOrDefault();
@@ -685,10 +670,10 @@ public sealed class DesignSession
         // braces are how it is spelled, and adding them refuses nothing and rewrites nothing. Without
         // this, every property of every `new Box(…)` on the screen answered "not from here", which is
         // most of the properties on most of the screens in this repo.
-        if (construction is ObjectCreationExpressionSyntax bare && bare.Initializer is null
+        if (construction is BaseObjectCreationExpressionSyntax bare && bare.Initializer is null
             && Settable(symbol.ContainingType, property))
         {
-            return Insert(source, bare.ArgumentList?.Span.End ?? bare.Type.Span.End,
+            return Insert(source, Construction.InitializerPosition(bare),
                 $" {{ {property} = {value} }}", text, path, construction, origin);
         }
 
@@ -730,14 +715,13 @@ public sealed class DesignSession
         }
         if (index < 0) return EditResult.Refused($"'{argumentName}' is not a parameter of {symbol.Name}.");
 
-        if (ArgumentFor(list, symbol.Parameters[index], index)?.Expression is not ObjectCreationExpressionSyntax written)
+        if (ArgumentFor(list, symbol.Parameters[index], index)?.Expression is not BaseObjectCreationExpressionSyntax written)
             return EditResult.Refused($"'{argumentName}' is not written as a value this panel can edit in place.");
 
         // Written as `new BoxStyle()` with nothing in it — the braces are part of that same form.
         if (written.Initializer is null)
         {
-            var at = written.ArgumentList?.Span.End ?? written.Type.Span.End;
-            return Insert(source, at, $" {{ {member} = {value} }}", text, path, construction, origin);
+            return Insert(source, Construction.InitializerPosition(written), $" {{ {member} = {value} }}", text, path, construction, origin);
         }
 
         var assignment = written.Initializer.Expressions
@@ -1032,7 +1016,7 @@ public sealed class DesignSession
         return tree.GetRoot()
             .FindNode(TextSpan.FromBounds(start, end), getInnermostNodeForTie: true)
             .AncestorsAndSelf()
-            .FirstOrDefault(n => n is ObjectCreationExpressionSyntax or InvocationExpressionSyntax);
+            .FirstOrDefault(Construction.Is);
     }
 
     /// <summary>Where a node sits among its parent's declarative children, and how many there are —
@@ -1206,12 +1190,7 @@ public sealed class DesignSession
         if (model.GetSymbolInfo(container).Symbol is not IMethodSymbol symbol)
             return EditResult.Refused("The compiler cannot resolve that container.");
 
-        var arguments = container switch
-        {
-            ObjectCreationExpressionSyntax creation => creation.ArgumentList?.Arguments,
-            InvocationExpressionSyntax invocation => invocation.ArgumentList.Arguments,
-            _ => null,
-        };
+        var arguments = Construction.ArgumentsOf(container);
 
         if (ChildrenList(symbol, arguments) is not { } into)
         {
@@ -1341,12 +1320,7 @@ public sealed class DesignSession
         if (model.GetSymbolInfo(construction).Symbol is not IMethodSymbol symbol)
             return EditResult.Refused("The compiler cannot resolve that construction.");
 
-        var arguments = construction switch
-        {
-            ObjectCreationExpressionSyntax creation => creation.ArgumentList?.Arguments,
-            InvocationExpressionSyntax invocation => invocation.ArgumentList.Arguments,
-            _ => null,
-        };
+        var arguments = Construction.ArgumentsOf(construction);
 
         if (ListArgument(symbol, arguments, list) is not { } written)
             return EditResult.Refused($"This {symbol.Name} has no `{list}: [ … ]` written on it.");
@@ -1554,12 +1528,7 @@ public sealed class DesignSession
         if (model.GetSymbolInfo(construction).Symbol is not IMethodSymbol symbol)
             return EditResult.Refused("The compiler cannot resolve that container.");
 
-        var arguments = construction switch
-        {
-            ObjectCreationExpressionSyntax creation => creation.ArgumentList?.Arguments,
-            InvocationExpressionSyntax invocation => invocation.ArgumentList.Arguments,
-            _ => null,
-        };
+        var arguments = Construction.ArgumentsOf(construction);
 
         var named = list ?? "children";
         if (ListArgument(symbol, arguments, named) is not { } children)
@@ -1693,7 +1662,7 @@ public sealed class DesignSession
     /// <summary>The construction a node's own list belongs to — its parent in the tree as WRITTEN.</summary>
     private static SyntaxNode? EnclosingConstruction(SyntaxNode construction) =>
         construction.Parent is ExpressionElementSyntax { Parent: CollectionExpressionSyntax list }
-            ? list.Ancestors().FirstOrDefault(n => n is ObjectCreationExpressionSyntax or InvocationExpressionSyntax)
+            ? list.Ancestors().FirstOrDefault(Construction.Is)
             : null;
 
     /// <summary>One line, and not a long one: this is a label in a panel, not the source of record.</summary>
@@ -1797,7 +1766,7 @@ public sealed class DesignSession
     /// rather than as text, they get the same editor and the same refusals as any other property.
     /// </para>
     /// </summary>
-    private NodeProperty[]? MembersOf(ObjectCreationExpressionSyntax? creation, SemanticModel model)
+    private NodeProperty[]? MembersOf(BaseObjectCreationExpressionSyntax? creation, SemanticModel model)
     {
         if (creation is null) return null;
         if (model.GetTypeInfo(creation).Type is not INamedTypeSymbol type) return null;
@@ -1855,12 +1824,7 @@ public sealed class DesignSession
         if (model.GetSymbolInfo(construction).Symbol is not IMethodSymbol symbol)
             return EditResult.Refused("The compiler cannot resolve that construction.");
 
-        var arguments = construction switch
-        {
-            ObjectCreationExpressionSyntax creation => creation.ArgumentList?.Arguments,
-            InvocationExpressionSyntax invocation => invocation.ArgumentList.Arguments,
-            _ => null,
-        };
+        var arguments = Construction.ArgumentsOf(construction);
         if (arguments is not { } list) return EditResult.Refused("That construction takes no arguments.");
 
         var index = -1;
@@ -1870,7 +1834,7 @@ public sealed class DesignSession
         }
         if (index < 0) return EditResult.Refused($"'{argumentName}' is not a parameter of {symbol.Name}.");
 
-        if (ArgumentFor(list, symbol.Parameters[index], index)?.Expression is not ObjectCreationExpressionSyntax written
+        if (ArgumentFor(list, symbol.Parameters[index], index)?.Expression is not BaseObjectCreationExpressionSyntax written
             || written.Initializer is null)
         {
             return EditResult.Refused($"'{argumentName}' is not written as a value with members to unset.");
@@ -1885,11 +1849,6 @@ public sealed class DesignSession
             source, new WrittenList(source, written.Initializer).Without(written.Initializer.Expressions.IndexOf(assignment)));
         return Replace(source, change.Span, change.NewText!, text, path, construction, origin);
     }
-
-    /// <summary>Where an argument goes when the list is empty: just inside the closing token, which
-    /// an argument list spells with a paren and an indexer's with a bracket.</summary>
-    private static int CloseParenOrBracket(BaseArgumentListSyntax list) =>
-        list is ArgumentListSyntax parens ? parens.CloseParenToken.SpanStart : list.Span.End - 1;
 
     /// <summary>Whether a name is a member this tool may write into an object initializer: settable,
     /// and settable from OUTSIDE the type — a private setter is not an offer.</summary>
