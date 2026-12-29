@@ -47,6 +47,15 @@ function declared(element: Element, name: string): string {
   return '';
 }
 
+/** What a property that asks for others answers, as a browser computes it: nothing for one there and empty, its fallback for one
+ * that is not there. */
+function asked(element: Element, value: string): string {
+  const above: string[] = [];
+  for (let at: Element | null = element; at; at = at.parentElement) above.push(at.getAttribute('style') ?? '');
+  return value.replace(/var\((--[\w-]+), ?(\w+)\)/g, (_, name: string, fallback: string) =>
+    above.some((style) => style.includes(`${name}: ;`)) ? '' : fallback);
+}
+
 beforeEach(() => {
   vi.spyOn(window, 'getComputedStyle').mockImplementation(
     (element: Element) =>
@@ -55,7 +64,7 @@ beforeEach(() => {
         color: declared(element, 'color'),
         // As a browser does: `dir="auto"` reads right to left here, whose text these cases do not write.
         direction: /^(rtl|auto)$/.test(element.closest('[dir]')?.getAttribute('dir') ?? '') ? 'rtl' : 'ltr',
-        getPropertyValue: (name: string) => declared(element, name),
+        getPropertyValue: (name: string) => asked(element, declared(element, name)),
       }) as unknown as CSSStyleDeclaration,
   );
 });
@@ -79,6 +88,19 @@ describe('what leaves its section', () => {
     const { host } = mounted(section(el('div', { id: 'item' })));
 
     keepsTheSection(lift(host.querySelector<HTMLElement>('#item')!, sortableTheme({}), []));
+  });
+
+  it('the copy of a carried item breaks the words its item breaks, and no other (#2930)', () => {
+    const { host } = mounted(el('div', { style: '--eq-line: ; --eq-hugs: ; color: red' }, el('div', { id: 'item' })));
+    const item = host.querySelector<HTMLElement>('#item')!;
+
+    // What it writes, since happy-dom keeps no property that is empty.
+    const written = vi.spyOn(CSSStyleDeclaration.prototype, 'setProperty');
+
+    lift(item, sortableTheme({}), []);
+
+    expect(written.mock.calls.filter(([, value]) => value === ' ').map(([name]) => name)).toEqual(['--eq-line', '--eq-hugs']);
+    expect(item.hasAttribute('style')).toBe(false);
   });
 
   it('a section that reads left to right inside a page that does not is kept too', () => {

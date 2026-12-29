@@ -22,6 +22,7 @@ import { declareScrollViewport, scrollOffsetOf } from '../scroll-viewports';
 import { ContentStyle } from '../content-style';
 import { NO_COLOR } from '../value-types';
 import { LAYOUT_BOX, STATE_SLOT } from '../layout-box';
+import { CORNER, ROOM } from '../word-room';
 import { positionOf } from '../node-states';
 import { reachedInto } from '../lowered-records';
 import type { LoweringContext, LoweringStrategy } from './registry';
@@ -289,6 +290,10 @@ function lowerResolvedLayer(
       (has(positioned.start, positioned.startFraction) && has(positioned.end, positioned.endFraction) && !filling.width) ||
       (has(positioned.top, positioned.topFraction) && has(positioned.bottom, positioned.bottomFraction) && !filling.height);
     const shifted = shift(positioned.shiftX ?? 0, positioned.shiftY ?? 0);
+    const start = edge(positioned.start, positioned.startFraction) ?? (spanX ? '0' : undefined);
+    const end = edge(positioned.end, positioned.endFraction) ?? (spanX ? '0' : undefined);
+    // The box has the room the stack has where it has the whole of the stack (C# twin, #2930).
+    const room = start && end ? ROOM : (start ?? end ?? '0') === '0' ? CORNER : null;
     const anchor = element(
       'div',
       {
@@ -298,9 +303,9 @@ function lowerResolvedLayer(
         // A point, a fraction of the stack, or both (C# TokenCss.Edge twin).
         top: edge(positioned.top, positioned.topFraction) ?? (spanY ? '0' : undefined),
         // The start and the end from the side the text starts and ends on, so they mirror (C# twin, #1568).
-        'inset-inline-end': edge(positioned.end, positioned.endFraction) ?? (spanX ? '0' : undefined),
+        'inset-inline-end': end,
         bottom: edge(positioned.bottom, positioned.bottomFraction) ?? (spanY ? '0' : undefined),
-        'inset-inline-start': edge(positioned.start, positioned.startFraction) ?? (spanX ? '0' : undefined),
+        'inset-inline-start': start,
         transform: stretched ? undefined : shifted,
       },
       [
@@ -308,7 +313,7 @@ function lowerResolvedLayer(
           ? element('div', { width: filling.width ? undefined : 'fit-content', transform: shifted }, [lowered])
           : lowered,
       ],
-      LAYER,
+      room ? `${LAYER} ${room}` : LAYER,
     );
     // The ANCHOR is the Positioned's element, so it carries what the funnel writes on every node's
     // element: its key, its bookmark and its origin (C# twin, #940).
@@ -316,6 +321,8 @@ function lowerResolvedLayer(
   }
   const lowered = asComponent(lowerNode(child, context, null, path));
   if (!lowered) return null;
+  // The cell is a line, where a fixed size does not shrink. One that is only a height is of no width to keep (C# twin, #2930).
+  if (statesOnlyItsHeight(child)) replaceAtomicDeclaration(lowered, 'flex-shrink', '1');
   const caps = cappedByTheStack(child);
   // The cell IS the stack's available space (native MeasureStack contract): stretched to the grid
   // cell, aligning its child via flex — Fill children cover, hug children anchor.
@@ -389,6 +396,16 @@ export function fixedSize(node: VisualNodeValue): { width: boolean; height: bool
     default:
       return child ? fixedSize(child) : { width: false, height: false };
   }
+}
+
+/** Whether a layer says how tall it is and is as wide as what it holds, seen through what takes its child's size (C# `StatesOnlyItsHeight`). */
+function statesOnlyItsHeight(node: VisualNodeValue): boolean {
+  const { nodeKind, child, style } = node as VisualNodeValue & { child?: VisualNodeValue | null; style?: object };
+  if (['box', 'row', 'column', 'stack', 'grid'].includes(nodeKind)) {
+    const size = (nodeKind === 'box' ? style : node) as { width?: { kind?: string }; height?: { kind?: string } } | undefined;
+    return (size?.width?.kind ?? 'hug') === 'hug' && size?.height?.kind === 'fixed';
+  }
+  return !!child && !['overlay', 'positioned', 'tableViewCell', 'scrollView'].includes(nodeKind) && statesOnlyItsHeight(child);
 }
 
 /**
@@ -1460,6 +1477,8 @@ export function lowerPinned(node: PinnedNode, context: LoweringContext, path: st
     // Spec S6 (C# twin): the scrolled swap GLIDES instead of flipping in one frame.
     transition: node.transition ? transitionValue(node.transition) : undefined,
   });
+  // Fixed to both edges of the window, it has the whole of it (C# twin, #2930).
+  if (float) prependClass(wrapper, ROOM);
 
   // SCROLL-LINKED diff (C# twin, #506): every member of it, through the builder a box's states
   // use, over the header's own base. The variant applies while the runtime marks the header

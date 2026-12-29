@@ -13,6 +13,7 @@ import type { AppTheme, ColorToken } from './value-types';
 import { getPhotonTheme } from './photon-context';
 import { COLLAPSE_MARKER, PINNED_MARKER, SCROLLED_MARKER } from './markers';
 import { createStyleElement } from '../utils/page-nonce';
+import { wordRoomAfter } from './word-room';
 import type { HtmlNode } from '../core/types';
 import { reachedInto, writeByRule } from './lowered-records';
 import { FONT_FAMILY_VARIABLE, FONT_MONO_VARIABLE } from './face-stacks';
@@ -242,8 +243,8 @@ export class NameProbes {
  * `HandWrittenClasses`): owned before a page names anything, so an atomic declaration offered one takes its next name.
  */
 export const HAND_WRITTEN_CLASSES: readonly string[] = [
-  'eq-box', 'eq-desc', 'eq-entry', 'eq-field', 'eq-ink', 'eq-layer', 'eq-lift', 'eq-link', 'eq-loop', 'eq-press', 'eq-shape',
-  'eq-slot',
+  'eq-box', 'eq-corner', 'eq-desc', 'eq-entry', 'eq-field', 'eq-ink', 'eq-layer', 'eq-lift', 'eq-link', 'eq-loop', 'eq-press',
+  'eq-room', 'eq-shape', 'eq-slot',
 ];
 
 /** Every name that is taken: the ones written by hand, the served rules' and the ones this registry inserted, gates included. */
@@ -355,12 +356,13 @@ function own(key: string, family: string | null, declaration: string): string {
 
 /**
  * A hashed rule's text, the ONE writer both the insert and the ownership check use — the exact C# `StyleSink.Css` of
- * one rule: at rest `.name{declaration}`, under a scroll `.name[data-eq-scrolled]{declaration}`, and under a state its
- * {@link stateSelector}, a hover inside `@media (hover: hover)` (§10). `family` is `null` at rest and `scrolled` for a
- * pinned header's own rule, which is not {@link HEADER_SCROLLED}, a box's rule under such a header.
+ * one rule: at rest `.name{declaration}` and what the declaration says of the words in it ({@link wordRoomAfter}), under
+ * a scroll `.name[data-eq-scrolled]{declaration}`, and under a state its {@link stateSelector}, a hover inside
+ * `@media (hover: hover)` (§10). `family` is `null` at rest and `scrolled` for a pinned header's own rule, which is not
+ * {@link HEADER_SCROLLED}, a box's rule under such a header.
  */
 export function atomicRuleText(className: string, family: string | null, declaration: string): string {
-  if (family === null) return `.${className}{${declaration}}`;
+  if (family === null) return `.${className}{${declaration}${wordRoomAfter(declaration)}}`;
   if (family === SCROLLED) return `.${className}[${SCROLLED_MARKER}]{${declaration}}`;
   const rule = `${stateSelector(family, className)}{${declaration}}`;
   // §10: hover never fires on touch, and a touch browser's tap leaves a STICKY emulated :hover behind, so the family

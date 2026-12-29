@@ -135,9 +135,16 @@ internal sealed partial class WebLoweringVisitor
             var stretched = (positioned.AnchorsStart && positioned.AnchorsEnd && !fillsWidth)
                 || (positioned.AnchorsTop && positioned.AnchorsBottom && !fillsHeight);
             var shift = TokenCss.Shift(positioned.ShiftX, positioned.ShiftY);
+            var start = TokenCss.Edge(positioned.Start, positioned.StartFraction) ?? (spanX ? "0" : null);
+            var end = TokenCss.Edge(positioned.End, positioned.EndFraction) ?? (spanX ? "0" : null);
+            // Out of the flow a box has what is left of the stack past its edge, and a word of its own is not broken for that:
+            // a label near the far edge, or on a stack as wide as the icon it marks, runs past it. Where the box has the whole
+            // of the stack, it has the room the stack has (WordRoom, #2930).
+            var room = start is not null && end is not null ? WordRoom.RoomClass
+                : (start ?? end ?? "0") == "0" ? WordRoom.CornerClass : null;
             var anchor = new RealizedElement("div")
             {
-                ClassName = Layer,
+                ClassName = room is null ? Layer : $"{Layer} {room}",
                 Style = new HtmlStyle
                 {
                     Position = Position.Absolute,
@@ -145,9 +152,9 @@ internal sealed partial class WebLoweringVisitor
                     // block, so a percentage is of ITS box, as on Photon.
                     Top = TokenCss.Edge(positioned.Top, positioned.TopFraction) ?? (spanY ? "0" : null),
                     // The start and the end from the side the text starts and ends on, so they mirror (#1568).
-                    InsetInlineEnd = TokenCss.Edge(positioned.End, positioned.EndFraction) ?? (spanX ? "0" : null),
+                    InsetInlineEnd = end,
                     Bottom = TokenCss.Edge(positioned.Bottom, positioned.BottomFraction) ?? (spanY ? "0" : null),
-                    InsetInlineStart = TokenCss.Edge(positioned.Start, positioned.StartFraction) ?? (spanX ? "0" : null),
+                    InsetInlineStart = start,
                     Transform = stretched ? null : shift,
                     // Spec S7: explicit stacking WINS; otherwise the child's own depth.
                     ZIndex = (positioned.Layer != 0 ? positioned.Layer : depth).ToString(),
@@ -179,6 +186,9 @@ internal sealed partial class WebLoweringVisitor
         var content = Decorate(raw, child, Lower(child, horizontalAxis: null));
         if (content is null) return null;
         if (unmeasured) MarkUnmeasured(content);
+        // The cell is a line, and in a line a fixed size does not shrink (Rigid). One that is only a height is of no width to
+        // keep: a layer as wide as its words then ran out of the stack on both sides, and Photon hands it the stack's width.
+        if (StatesOnlyItsHeight(child)) (content.Style ??= new HtmlStyle()).FlexShrink = "1";
         var (capsWidth, capsHeight) = CappedByTheStack(child);
         // The cell IS the stack's available space (the native MeasureStack contract): it stretches
         // to the single grid cell and aligns its child via flex — so a Fill child covers the stack
@@ -243,6 +253,23 @@ internal sealed partial class WebLoweringVisitor
         SingleChildNode wrapper when wrapper.IsLayoutTransparent() => FixedSize(wrapper.Child),
         _ => (false, false),
     };
+
+    /// <summary>Whether a layer says how tall it is and is as wide as what it holds, seen through what takes its child's size
+    /// (TS twin: <c>statesOnlyItsHeight</c>).</summary>
+    private static bool StatesOnlyItsHeight(VisualNode node)
+    {
+        return node switch
+        {
+            Box box => Only(box.Style.Width, box.Style.Height),
+            FlexNode flex => Only(flex.Width, flex.Height),
+            Stack stack => Only(stack.Width, stack.Height),
+            Grid grid => Only(grid.Width, grid.Height),
+            SingleChildNode wrapper when wrapper.IsLayoutTransparent() => StatesOnlyItsHeight(wrapper.Child),
+            _ => false,
+        };
+
+        static bool Only(SizeValue width, SizeValue height) => width.Kind == SizeKind.Hug && height.Kind == SizeKind.Fixed;
+    }
 
     /// <summary>
     /// A node a stack expanded itself from a component <paramref name="raw"/>, decorated as the funnel
@@ -701,6 +728,8 @@ internal sealed partial class WebLoweringVisitor
         var collapses = !pinned.Float && pinned.CollapseExtent > 0;
         var element = new RealizedElement("div")
         {
+            // Fixed to both edges of the window, it has the whole of it (WordRoom, #2930).
+            ClassName = pinned.Float ? WordRoom.RoomClass : null,
             Style = new HtmlStyle
             {
                 // FLOATING chrome (the fixed header) paints above the page and takes no layout

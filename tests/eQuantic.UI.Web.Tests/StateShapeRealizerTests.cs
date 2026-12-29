@@ -39,7 +39,7 @@ public class StateShapeRealizerTests
     /// <summary>The declarations the element's atomic classes write under the family whose selector holds
     /// <paramref name="family"/>, or at rest where it is null.</summary>
     private static string Written(HtmlElement element, string css, string? family) => string.Join("; ",
-        Classes(element).SelectMany(cls => Regex.Matches(css, $@"(?:^|[{{}}])([^{{}}@]*\.{Regex.Escape(cls)}(?![\w-])[^{{}}]*)\{{([^{{}}]*)\}}"))
+        Classes(element).SelectMany(cls => Regex.Matches(css, $@"(?:^|[{{}}])([^{{}}@]*\.{Regex.Escape(cls)}(?![\w-])[^{{}}]*)\{{([^{{}};]*)[;}}]"))
             .Where(rule => family is not null
                 ? rule.Groups[1].Value.Contains(family, StringComparison.Ordinal)
                 : rule.Groups[1].Value.Trim().StartsWith('.') && !rule.Groups[1].Value.Contains(':'))

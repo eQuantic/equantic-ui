@@ -317,6 +317,32 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
       GradientStop.fromColorToken(to),
     );
   const still = (node: unknown) => ({ node, presses: [] });
+  // The C# WordsInContainers.
+  const wordsInContainers = () => {
+    const padded = () => new Box(new BoxStyle({ padding: EdgeInsets.all(8) }), new Text('Datenschutz'));
+    const node = new Column(0, 'start', 'start');
+    node.add(padded());
+    node.add(new Pressable(padded(), () => {}));
+    node.add(line(false, padded(), new Flexible(padded()), new Box(new BoxStyle({ width: 120 }), padded())));
+    node.add(line(true, padded(), padded()));
+    node.add(
+      new Stack()
+        .with(padded())
+        .with(new Positioned(padded(), null, 0, null, 0))
+        .with(new Positioned(padded(), 0, 0))
+        .with(new Positioned(padded(), 0, 8)),
+    );
+    node.add(new Pinned(padded(), 0, { float: true }));
+    // A layer that says its height alone gives its width up to the stack, and one that says a width keeps it.
+    node.add(
+      new Stack('center')
+        .with(new Box(new BoxStyle({ height: 40 }), new Text('Datenschutz')))
+        .with(new Pressable(new Row(0, 'start', 'center', false, null, null, { height: SizeValue.fixed(40) }), () => {}))
+        .with(new Box(new BoxStyle({ width: 40, height: 40 })))
+        .with(new Box(new BoxStyle({ width: SizeValue.fill, height: 40 }))),
+    );
+    return node;
+  };
   // The C# CollapsedBoxes: a collapsing header over a box that names every member a collapsed look can, over a resting
   // look of its own and a transition that must leave the named members out, and a fill with a hover.
   const collapsedBoxes = (simulated: boolean) => {
@@ -511,6 +537,7 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
       ),
     ),
     'button-in-column': still(column(8, new Button(VisualNode.fromString('A')), new Button(VisualNode.fromString('B'), 'outline'))),
+    'words-in-containers': still(wordsInContainers()),
     'capped-scroller': still(
       new Box(
         new BoxStyle({ width: SizeValue.fill, maxHeight: 120 }),

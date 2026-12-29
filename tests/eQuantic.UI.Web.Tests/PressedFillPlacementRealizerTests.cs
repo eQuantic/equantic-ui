@@ -73,7 +73,7 @@ public class PressedFillPlacementRealizerTests
         Classes(node).Any(cls => Regex.IsMatch(css,
             (pressed ? @"\.eq-pressable\.eq-pressable:active:not\(:where\(:has\(\.eq-pressable:active\)\)\) " : @"(?:^|\})")
             + $@"\.{Regex.Escape(cls)}" + (pressed ? @"(?::not\([^{}]*\))?" : "")
-            + $@"\{{{declaration}\}}"));
+            + $@"\{{{declaration}[;}}]"));
 
     /// <summary>A colour declaration, through the theme's custom property when the token is named.</summary>
     private static string Colour(string property, ColorToken token) =>
