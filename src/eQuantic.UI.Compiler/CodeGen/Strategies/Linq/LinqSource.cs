@@ -55,6 +55,13 @@ internal static class LinqSource
         return converted;
     }
 
+    /// <summary>The source of a <c>Cast</c> or an <c>OfType</c>, which C# asks of a sequence that may say nothing of what it holds: walked
+    /// then as a <c>foreach</c> walks it, each element an <c>object</c> in its box (#3169).</summary>
+    internal static JsExpr Untyped(ExpressionSyntax source, ConversionContext context) =>
+        Boxing.SaysNoItem(context.SemanticHelper.GetType(source))
+            ? Statements.ForEachStatementStrategy.Enumerable(Lazy(source, context), context.SemanticHelper.GetType(source)!, context)
+            : Lazy(source, context);
+
     /// <summary>An argument of an operator the runtime walks: a sequence as it is (<see cref="Lazy"/>), and
     /// any other argument as <see cref="Argument"/> converts it.</summary>
     internal static JsExpr LazyArgument(ArgumentSyntax argument, InvocationExpressionSyntax invocation, ConversionContext context) =>

@@ -1277,21 +1277,28 @@ an array SHALL be checked before the call, as .NET checks it.
 
 ### Requirement: A value held as object keeps the type its answers depend on
 
-An enum member and a float boxed into `object`, `ValueType`, `Enum` or an interface SHALL keep their .NET type in the
-browser: their `Equals`, `GetHashCode` and `ToString`, a type pattern, a constant pattern, a `switch` over the boxed
+An enum member, a float and a char boxed into `object`, `ValueType`, `Enum` or an interface SHALL keep their .NET type in the
+browser, alone and as an item of a tuple or a pair boxed with them: their `Equals`, `GetHashCode` and `ToString`, a type pattern, a constant pattern, a `switch` over the boxed
 value, an unboxing cast, `Convert` and the `Enum` statics that take an `object` SHALL answer as .NET's do, and JSON
 SHALL write the value as it was written before it was boxed. `HasFlag` and `CompareTo` on a member held as `Enum`, and
 `HasFlag` with a flag held as `Enum`, SHALL answer as .NET's do, a value of another enum refused with .NET's
-ArgumentException, and so SHALL `CompareTo` of a member or a float handed a boxed value. What a pattern binds, tests and
-relates after it has narrowed a boxed value to an enum or a float SHALL be the value out of its box, and an order by a
-boxed key SHALL be by its number. A spread SHALL convert each element to the collection's element type, a static that
+ArgumentException, and so SHALL `CompareTo` of a member, a float or a char handed a boxed value or a value of another type. What
+a pattern binds, tests and relates after it has narrowed a boxed value to an enum, a float or a char SHALL be the value out of its
+box, and an order by a boxed key SHALL be by its type's own: a member by its number, a char by its code. A type test of a tuple or
+a pair over a value held as `object` SHALL ask how many items it has and what each is, and one of an item nothing in the browser
+tells SHALL fail the build with EQ2004, naming the item. A spread SHALL convert each element to the collection's element type, a static that
 starts as a constant SHALL be boxed as any other value is, and so SHALL the receiver of an extension over `Enum`,
 `object` or an interface called through `?.`. A value held as `ValueType` or `Enum` SHALL equal a string or another
 reference type's value, which the type of the argument says it is, only where an `Equals(object)` the app wrote for its
-struct says so. `IComparable.CompareTo` SHALL be refused by the build, since a char and a string of one character are one
-text in the browser and .NET orders them apart. A `List<T>` and a `T[]` held as `object` SHALL compare and hash by
+struct says so. `IComparable.CompareTo` SHALL be refused by the build. A char boxed only to be written into a text SHALL be written
+as it is, with no box made. A `List<T>` and a `T[]` held as `object` SHALL compare and hash by
 reference, and a value tuple by its elements. An anonymous object SHALL never equal a value of another type that
-has the same members.
+has the same members. The value of a `??` SHALL be converted as C# converts it, boxed where the result is an `object`. A
+sequence of members, floats, chars or tuples of them converted to a face that says nothing of what it holds (`IEnumerable`, `IList`,
+`ICollection`, `Array`, `object`) SHALL hand over each element in its box to a `foreach`, a `Cast<object>`, an `OfType<object>` and an
+`Array.IndexOf`, and out of it where the loop or the `Cast` names its type. A cast to a type parameter SHALL give the value out of
+the box it is in, whatever its type. An `Equals` the app wrote for an interface's type SHALL be handed the value as the interface declares it,
+in no box.
 
 #### Scenario: A boxed member is not a string of its name
 
@@ -1357,6 +1364,56 @@ has the same members.
 
 - **WHEN** browser-side code runs `e.HasFlag(Perm.Write)`, `e.CompareTo(Perm.None)` and `e.HasFlag(Tone.Cool)` over `Enum e = Perm.Read | Perm.Write;`
 - **THEN** the first answers true, the second a positive number, and the third throws an ArgumentException naming both enums, as in .NET; the build refused all three
+
+#### Scenario: A char held as an object
+
+- **WHEN** browser-side code asks `o is char`, `o is string`, `o.Equals("a")` and `o as string` over `object o = 'a';`
+- **THEN** they answer true, false, false and null, as in .NET; they answered true, true and true, and the text
+
+#### Scenario: What no box says
+
+- **WHEN** browser-side code asks `Any('a') is char` of `object Any<T>(T value) => value`, or `o is char` over `dynamic d = 'a'; object o = d;`
+- **THEN** both answer false where .NET answers true: a type parameter's value and a `dynamic` go into an `object` with no type
+
+#### Scenario: A cast to a text
+
+- **WHEN** browser-side code runs `(string)o` over `object o = 'a';` and over `object o = 1;`, inside a `try` that catches the InvalidCastException
+- **THEN** each throws, as in .NET, and `(string)o` over a text or a null gives it; the first gave the text and the second the number
+
+#### Scenario: A spread of a sequence of anything
+
+- **WHEN** browser-side code runs `List<object?> all = [.. letters];` over `IEnumerable letters = new List<char> { 'a' };` and asks `all[0] is char`
+- **THEN** the answer is true, as in .NET
+
+#### Scenario: A tuple held as an object
+
+- **WHEN** browser-side code asks `o is (int, char)`, `o is (int, string)` and `(((int, char))o).Item2` over `object o = (1, 'x');`
+- **THEN** they answer true, false and `x`, as in .NET; the first two answered true for any value
+
+#### Scenario: A cast to a type parameter
+
+- **WHEN** browser-side code runs `Get<char>(bag, "sep") == ','` over `T Get<T>(Dictionary<string, object> bag, string key) => (T)bag[key]`
+- **THEN** it answers true for a bag that holds `','`, as in .NET, and `Get<List<object>>` gives the very list the bag holds, each object in it in its box
+
+#### Scenario: A list walked as a sequence of anything
+
+- **WHEN** browser-side code runs `foreach (object? x in all)` over `IEnumerable all = new List<char> { 'a' };` and asks `x is char`
+- **THEN** it answers true, as in .NET, and `foreach (char c in all)` gives the char
+
+#### Scenario: A typed Equals of the app's
+
+- **WHEN** browser-side code runs `v.Equals('a')` over `IEquatable<char> v = new Vowel();`, whose `Equals(char)` compares the char with `'a'`
+- **THEN** it answers true, as in .NET: the method is handed a char
+
+#### Scenario: The value of a null-coalescing
+
+- **WHEN** browser-side code asks `(letter ?? (object)"none") is char` over `char? letter = 'a';`
+- **THEN** it answers true, as in .NET
+
+#### Scenario: A tuple as a key
+
+- **WHEN** browser-side code adds `(1, 'x')` and `(1, "x")` to a `HashSet<object>`
+- **THEN** it holds two, as in .NET; it held one
 
 ### Requirement: An int and a long wrap in the default context as .NET wraps them
 
@@ -1441,8 +1498,11 @@ for a `decimal`, a value that is not a decimal; for a `char`, a value that is no
 `bool`, a value that is not a boolean; for an enum, a value that is not of its underlying type; and for a struct
 or a record struct of the app's, a value that is not an instance of it. A nullable target SHALL let null
 through and check a value as its underlying type is checked, and a target that is not nullable SHALL refuse
-null with a NullReferenceException. A value the browser holds alike for two types SHALL pass: an int and a
-double of one value are one number, and a char and a string of one character one string.
+null with a NullReferenceException. A target that is a tuple or a pair SHALL refuse a value of another number of items or with an
+item of another type, and give the items out of their boxes; an item in no box, from generic code or a server, SHALL pass where the same
+value alone does. A value the browser holds alike for two types SHALL pass: an int and a
+double of one value are one number. A char that no code of the page boxed, one a server sent in an `object`, arrives as a text of one
+character, and SHALL pass as a char too.
 
 #### Scenario: An unboxing named before an argument written after it
 
