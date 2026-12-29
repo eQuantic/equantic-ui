@@ -16,8 +16,8 @@ internal static class SynchronousActionContracts
 {
     /// <summary>The refusals of <paramref name="type"/>: of the actions it declares, by each contract they answer, and of one it
     /// inherits, by an interface it is the first of its line to take. Each is told at the action, which is the one thing to mend
-    /// however many types take the interface, and at <paramref name="type"/> where the action is in no source here. None where <paramref name="model"/> does not hold its
-    /// tree, as for <see cref="ServerMarksOnAccessors.Check"/>.</summary>
+    /// however many types take the interface, and at <paramref name="type"/> where the action is in no source here. None where
+    /// <paramref name="model"/> does not hold its tree, as for <see cref="ServerMarksOnAccessors.Check"/>.</summary>
     public static IEnumerable<CompilationError> Check(TypeDeclarationSyntax type, string sourcePath, SemanticModel? model)
     {
         if (model is null || model.SyntaxTree != type.SyntaxTree || model.GetDeclaredSymbol(type) is not INamedTypeSymbol { TypeKind: TypeKind.Class } self) yield break;

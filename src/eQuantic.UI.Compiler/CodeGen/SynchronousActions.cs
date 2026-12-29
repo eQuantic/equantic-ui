@@ -85,9 +85,18 @@ internal static class SynchronousActions
         ICoalesceOperation either when either.WhenNull == value => IsRead(either),
         ISwitchExpressionArmOperation arm when arm.Value == value => IsRead(arm.Parent!),
         IArgumentOperation argument => !IsOfTask(argument, "FromResult"),
-        IReturnOperation { Parent: IBlockOperation { Parent: IAnonymousFunctionOperation function } } => !IsRunAsATask(function.Parent),
+        IReturnOperation returned => !IsRunAsATask(FunctionOf(returned)?.Parent),
         _ => true,
     };
+
+    /// <summary>The lambda <paramref name="returned"/> answers for, however deep in its body it stands, and none where that is a
+    /// method or a local function.</summary>
+    private static IAnonymousFunctionOperation? FunctionOf(IReturnOperation returned)
+    {
+        for (var at = returned.Parent; at is not null and not ILocalFunctionOperation; at = at.Parent)
+            if (at is IAnonymousFunctionOperation function) return function;
+        return null;
+    }
 
     /// <summary>Whether <paramref name="made"/> is the delegate <c>Task.Run</c> is handed, whose answer is the task's.</summary>
     private static bool IsRunAsATask(IOperation? made) => made is IDelegateCreationOperation { Parent: IArgumentOperation argument } && IsOfTask(argument, "Run");
