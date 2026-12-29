@@ -4,7 +4,7 @@
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-16wciwa eq-18qb60o eq-1skipv9 eq-1v36sgz eq-bbdhpy eq-bo3n4y eq-buzl2q eq-cl6mtg eq-o3zy0z eq-1qs3tmj eq-63n0ai">
 <div class="eq-box eq-18mx06j eq-19dgm5h eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1fk3e4g eq-1i8ai6f eq-1kc94rn eq-1xqhk2i eq-epaxs4 eq-mbtjfn">Filled</span>
+<span class="eq-type-label eq-ellipsis eq-1566de eq-16x7aca eq-1fk3e4g eq-1i8ai6f eq-1kc94rn eq-1xqhk2i">Filled</span>
 </div>
 </div>
 </button>
@@ -13,7 +13,7 @@
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-1225tw7 eq-147q6db eq-16wciwa eq-18qb60o eq-1skipv9 eq-bbdhpy eq-bo3n4y eq-cl6mtg eq-o3zy0z eq-17q317z eq-1qs3tmj">
 <div class="eq-box eq-18mx06j eq-19dgm5h eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1fk3e4g eq-1i8ai6f eq-1kc94rn eq-1xqhk2i eq-epaxs4 eq-mbtjfn">Tonal</span>
+<span class="eq-type-label eq-ellipsis eq-1566de eq-16x7aca eq-1fk3e4g eq-1i8ai6f eq-1kc94rn eq-1xqhk2i">Tonal</span>
 </div>
 </div>
 </button>
@@ -22,7 +22,7 @@
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-16wciwa eq-18qb60o eq-1dem4lm eq-1o6atz3 eq-1skipv9 eq-bbdhpy eq-bo3n4y eq-cgeu3m eq-cl6mtg eq-15sneyq">
 <div class="eq-box eq-18mx06j eq-19dgm5h eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1fk3e4g eq-1i8ai6f eq-1kc94rn eq-1xqhk2i eq-epaxs4 eq-mbtjfn">Outlined</span>
+<span class="eq-type-label eq-ellipsis eq-1566de eq-16x7aca eq-1fk3e4g eq-1i8ai6f eq-1kc94rn eq-1xqhk2i">Outlined</span>
 </div>
 </div>
 </button>
@@ -31,7 +31,7 @@
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-11k5ifr eq-16wciwa eq-1de53bh eq-1skipv9 eq-bbdhpy eq-bo3n4y eq-cl6mtg eq-hw1jqi eq-fg2mov">
 <div class="eq-box eq-18mx06j eq-19dgm5h eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1fk3e4g eq-1i8ai6f eq-1kc94rn eq-1xqhk2i eq-epaxs4 eq-mbtjfn">Text</span>
+<span class="eq-type-label eq-ellipsis eq-1566de eq-16x7aca eq-1fk3e4g eq-1i8ai6f eq-1kc94rn eq-1xqhk2i">Text</span>
 </div>
 </div>
 </button>
@@ -40,7 +40,7 @@
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-16wciwa eq-18qb60o eq-1cgn7ej eq-1de53bh eq-1eviv88 eq-1pwthtl eq-1skipv9 eq-bbdhpy eq-bo3n4y eq-cl6mtg eq-u3g5tl eq-ae9x6r eq-lh8lht">
 <div class="eq-box eq-18mx06j eq-19dgm5h eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1fk3e4g eq-1i8ai6f eq-1kc94rn eq-1xqhk2i eq-epaxs4 eq-mbtjfn">Elevated</span>
+<span class="eq-type-label eq-ellipsis eq-1566de eq-16x7aca eq-1fk3e4g eq-1i8ai6f eq-1kc94rn eq-1xqhk2i">Elevated</span>
 </div>
 </div>
 </button>
@@ -87,14 +87,12 @@
 .eq-buzl2q{background-color:light-dark(#7662ad, #c1acf1)}
 .eq-cgeu3m{color:var(--eq-color-text-secondary, light-dark(#49454f, #cac4d0))}
 .eq-cl6mtg{height:40px}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-pressable:focus-visible .eq-fg2mov:not(:where(.eq-pressable:focus-visible .eq-pressable .eq-fg2mov)){background-color:light-dark(#6750a41a, #d0bcff1a)}
 .eq-hw1jqi{padding:0 12px 0 12px}
 .eq-kngwsg{pointer-events:none}
 .eq-pressable:focus-visible .eq-lh8lht:not(:where(.eq-pressable:focus-visible .eq-pressable .eq-lh8lht)){background-color:light-dark(#e8e1f1, #2f2b37)}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-mc2xdp{justify-content:flex-start}
 .eq-o3zy0z{box-shadow:var(--eq-ring, 0 0 #0000)}
 .eq-u3g5tl{background-color:light-dark(#e8e1f1, #2f2b37)}

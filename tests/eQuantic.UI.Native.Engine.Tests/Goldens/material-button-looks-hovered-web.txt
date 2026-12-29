@@ -4,7 +4,7 @@
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-16wciwa eq-18qb60o eq-1cgn7ej eq-1skipv9 eq-1v36sgz eq-1xa95tn eq-bo3n4y eq-cl6mtg eq-z5ug94 eq-1qs3tmj eq-63n0ai eq-96rhxd eq-cyu48s eq-r5j44s">
 <div class="eq-box eq-18mx06j eq-19dgm5h eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1fk3e4g eq-1i8ai6f eq-1kc94rn eq-1xqhk2i eq-epaxs4 eq-mbtjfn">Filled</span>
+<span class="eq-type-label eq-ellipsis eq-1566de eq-16x7aca eq-1fk3e4g eq-1i8ai6f eq-1kc94rn eq-1xqhk2i">Filled</span>
 </div>
 </div>
 </button>
@@ -13,7 +13,7 @@
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-147q6db eq-16wciwa eq-18qb60o eq-1cgn7ej eq-1dsis68 eq-1skipv9 eq-bo3n4y eq-cl6mtg eq-z5ug94 eq-17q317z eq-19mfa3x eq-1qs3tmj eq-96rhxd eq-cyu48s">
 <div class="eq-box eq-18mx06j eq-19dgm5h eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1fk3e4g eq-1i8ai6f eq-1kc94rn eq-1xqhk2i eq-epaxs4 eq-mbtjfn">Tonal</span>
+<span class="eq-type-label eq-ellipsis eq-1566de eq-16x7aca eq-1fk3e4g eq-1i8ai6f eq-1kc94rn eq-1xqhk2i">Tonal</span>
 </div>
 </div>
 </button>
@@ -22,7 +22,7 @@
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-16wciwa eq-18qb60o eq-1o6atz3 eq-1skipv9 eq-bo3n4y eq-cgeu3m eq-cl6mtg eq-kxq7ao eq-z5ug94 eq-12s08g4 eq-15sneyq eq-cyu48s">
 <div class="eq-box eq-18mx06j eq-19dgm5h eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1fk3e4g eq-1i8ai6f eq-1kc94rn eq-1xqhk2i eq-epaxs4 eq-mbtjfn">Outlined</span>
+<span class="eq-type-label eq-ellipsis eq-1566de eq-16x7aca eq-1fk3e4g eq-1i8ai6f eq-1kc94rn eq-1xqhk2i">Outlined</span>
 </div>
 </div>
 </button>
@@ -31,7 +31,7 @@
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-12mqujd eq-16wciwa eq-1de53bh eq-1skipv9 eq-bo3n4y eq-cl6mtg eq-hw1jqi eq-z5ug94 eq-axobad eq-cyu48s eq-fg2mov">
 <div class="eq-box eq-18mx06j eq-19dgm5h eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1fk3e4g eq-1i8ai6f eq-1kc94rn eq-1xqhk2i eq-epaxs4 eq-mbtjfn">Text</span>
+<span class="eq-type-label eq-ellipsis eq-1566de eq-16x7aca eq-1fk3e4g eq-1i8ai6f eq-1kc94rn eq-1xqhk2i">Text</span>
 </div>
 </div>
 </button>
@@ -40,7 +40,7 @@
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-16wciwa eq-18qb60o eq-1de53bh eq-1eviv88 eq-1pwthtl eq-1skipv9 eq-1sy2cp4 eq-bo3n4y eq-cl6mtg eq-tyx18q eq-z5ug94 eq-1jtcxnv eq-ae9x6r eq-cyu48s eq-lh8lht eq-lqbhct">
 <div class="eq-box eq-18mx06j eq-19dgm5h eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1fk3e4g eq-1i8ai6f eq-1kc94rn eq-1xqhk2i eq-epaxs4 eq-mbtjfn">Elevated</span>
+<span class="eq-type-label eq-ellipsis eq-1566de eq-16x7aca eq-1fk3e4g eq-1i8ai6f eq-1kc94rn eq-1xqhk2i">Elevated</span>
 </div>
 </div>
 </button>
@@ -92,7 +92,6 @@
 .eq-cgeu3m{color:var(--eq-color-text-secondary, light-dark(#49454f, #cac4d0))}
 .eq-cl6mtg{height:40px}
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-cyu48s:not(:where(.eq-pressable:not(:active) .eq-cyu48s)){border-radius:8px}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-pressable:focus-visible .eq-fg2mov:not(:where(.eq-pressable:focus-visible .eq-pressable .eq-fg2mov)){background-color:light-dark(#6750a41a, #d0bcff1a)}
 .eq-hw1jqi{padding:0 12px 0 12px}
@@ -101,7 +100,6 @@
 .eq-pressable:focus-visible .eq-lh8lht:not(:where(.eq-pressable:focus-visible .eq-pressable .eq-lh8lht)){background-color:light-dark(#e8e1f1, #2f2b37)}
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-lqbhct:not(:where(.eq-pressable:not(:active) .eq-lqbhct)){box-shadow:var(--eq-ring, 0 0 #0000), 0 1px 3px 0 light-dark(#00000026, #0000005c)}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-mc2xdp{justify-content:flex-start}
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-r5j44s:not(:where(.eq-pressable:not(:active) .eq-r5j44s)){background-color:light-dark(#7662ad, #c1acf1)}
 .eq-tyx18q{background-color:light-dark(#ece5f3, #2b2831)}

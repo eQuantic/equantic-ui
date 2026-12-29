@@ -4,7 +4,7 @@
 <span aria-describedby="eq-tip-1y7mkjr" class="eq-type-bodyl eq-16x7aca">x</span>
 <div id="eq-tip-1y7mkjr" role="tooltip" class="eq-anchor-panel eq-anchor-t-center eq-12ue1rl eq-low5pc">
 <div class="eq-box eq-18tlusk eq-60rbl8 eq-71rsfd eq-k0ph0b">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-epaxs4 eq-mbtjfn">x</span>
+<span class="eq-type-caption eq-ellipsis eq-1566de eq-16x7aca">x</span>
 </div>
 </div>
 </div>
@@ -15,10 +15,8 @@
 .eq-18tlusk{border-radius:6px}
 .eq-60rbl8{padding:4px 8px 4px 8px}
 .eq-71rsfd{background-color:var(--eq-color-text-primary, light-dark(#171b21, #f2f4f7))}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-k0ph0b{color:var(--eq-color-text-inverse, light-dark(#ffffff, #171b21))}
 .eq-low5pc{padding-bottom:4px}
-.eq-mbtjfn{overflow:hidden}
 ### semantics
 StaticText "x"
 ### photon
@@ -32,7 +30,7 @@ Tooltip 0 0 480x24
 <span aria-describedby="eq-tip-1y7mkjr" class="eq-type-bodyl eq-16x7aca">x</span>
 <div id="eq-tip-1y7mkjr" role="tooltip" class="eq-anchor-panel eq-anchor-t-center eq-12ue1rl eq-low5pc">
 <div class="eq-box eq-18tlusk eq-60rbl8 eq-71rsfd eq-k0ph0b">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-epaxs4 eq-mbtjfn">x</span>
+<span class="eq-type-caption eq-ellipsis eq-1566de eq-16x7aca">x</span>
 </div>
 </div>
 </div>
@@ -43,10 +41,8 @@ Tooltip 0 0 480x24
 .eq-18tlusk{border-radius:6px}
 .eq-60rbl8{padding:4px 8px 4px 8px}
 .eq-71rsfd{background-color:var(--eq-color-text-primary, light-dark(#171b21, #f2f4f7))}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-k0ph0b{color:var(--eq-color-text-inverse, light-dark(#ffffff, #171b21))}
 .eq-low5pc{padding-bottom:4px}
-.eq-mbtjfn{overflow:hidden}
 ### semantics
 StaticText "x"
 ### photon

@@ -13,7 +13,7 @@
 </svg>
 </div>
 <div class="eq-box eq-1dakdsg">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-epaxs4 eq-mbtjfn">x</span>
+<span class="eq-type-caption eq-ellipsis eq-1566de eq-16x7aca">x</span>
 </div>
 </div>
 </div>
@@ -51,7 +51,6 @@
 .eq-aexooi{flex-direction:column}
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-g7fowl{pointer-events:auto}
 .eq-i95eb9{width:20px}
@@ -95,7 +94,7 @@ SwipeableRow 0 0 480x24
 </svg>
 </div>
 <div class="eq-box eq-1dakdsg">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-epaxs4 eq-mbtjfn">x</span>
+<span class="eq-type-caption eq-ellipsis eq-1566de eq-16x7aca">x</span>
 </div>
 </div>
 </div>
@@ -133,7 +132,6 @@ SwipeableRow 0 0 480x24
 .eq-aexooi{flex-direction:column}
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-g7fowl{pointer-events:auto}
 .eq-i95eb9{width:20px}
@@ -177,7 +175,7 @@ SwipeableRow 0 0 480x24
 </svg>
 </div>
 <div class="eq-box eq-nzrmhs">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-epaxs4 eq-mbtjfn">x</span>
+<span class="eq-type-caption eq-ellipsis eq-1566de eq-16x7aca">x</span>
 </div>
 </div>
 </div>
@@ -213,7 +211,6 @@ SwipeableRow 0 0 480x24
 .eq-aexooi{flex-direction:column}
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-g7fowl{pointer-events:auto}
 .eq-i95eb9{width:20px}
@@ -259,7 +256,7 @@ SwipeableRow 0 0 480x24
 </svg>
 </div>
 <div class="eq-box eq-nzrmhs">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-epaxs4 eq-mbtjfn">x</span>
+<span class="eq-type-caption eq-ellipsis eq-1566de eq-16x7aca">x</span>
 </div>
 </div>
 </div>
@@ -295,7 +292,6 @@ SwipeableRow 0 0 480x24
 .eq-aexooi{flex-direction:column}
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-g7fowl{pointer-events:auto}
 .eq-i95eb9{width:20px}
@@ -341,7 +337,7 @@ SwipeableRow 0 0 480x24
 </svg>
 </div>
 <div class="eq-box eq-r94c75">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-epaxs4 eq-mbtjfn">x</span>
+<span class="eq-type-caption eq-ellipsis eq-1566de eq-16x7aca">x</span>
 </div>
 </div>
 </div>
@@ -378,7 +374,6 @@ SwipeableRow 0 0 480x24
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
 .eq-d0pl63{background-color:var(--eq-color-destructive-base, light-dark(#b42318, #ff958c))}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-g7fowl{pointer-events:auto}
 .eq-i95eb9{width:20px}
@@ -423,7 +418,7 @@ SwipeableRow 0 0 480x24
 </svg>
 </div>
 <div class="eq-box eq-r94c75">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-epaxs4 eq-mbtjfn">x</span>
+<span class="eq-type-caption eq-ellipsis eq-1566de eq-16x7aca">x</span>
 </div>
 </div>
 </div>
@@ -460,7 +455,6 @@ SwipeableRow 0 0 480x24
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
 .eq-d0pl63{background-color:var(--eq-color-destructive-base, light-dark(#b42318, #ff958c))}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-g7fowl{pointer-events:auto}
 .eq-i95eb9{width:20px}
@@ -505,7 +499,7 @@ SwipeableRow 0 0 480x24
 </svg>
 </div>
 <div class="eq-box eq-7gvrt4">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-epaxs4 eq-mbtjfn">x</span>
+<span class="eq-type-caption eq-ellipsis eq-1566de eq-16x7aca">x</span>
 </div>
 </div>
 </div>
@@ -543,7 +537,6 @@ SwipeableRow 0 0 480x24
 .eq-aexooi{flex-direction:column}
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-g7fowl{pointer-events:auto}
 .eq-i95eb9{width:20px}
@@ -587,7 +580,7 @@ SwipeableRow 0 0 480x24
 </svg>
 </div>
 <div class="eq-box eq-7gvrt4">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-epaxs4 eq-mbtjfn">x</span>
+<span class="eq-type-caption eq-ellipsis eq-1566de eq-16x7aca">x</span>
 </div>
 </div>
 </div>
@@ -625,7 +618,6 @@ SwipeableRow 0 0 480x24
 .eq-aexooi{flex-direction:column}
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-g7fowl{pointer-events:auto}
 .eq-i95eb9{width:20px}
@@ -669,7 +661,7 @@ SwipeableRow 0 0 480x24
 </svg>
 </div>
 <div class="eq-box eq-7gvrt4">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-epaxs4 eq-mbtjfn">x</span>
+<span class="eq-type-caption eq-ellipsis eq-1566de eq-16x7aca">x</span>
 </div>
 </div>
 </div>
@@ -707,7 +699,6 @@ SwipeableRow 0 0 480x24
 .eq-aexooi{flex-direction:column}
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-g7fowl{pointer-events:auto}
 .eq-i95eb9{width:20px}
@@ -751,7 +742,7 @@ SwipeableRow 0 0 480x24
 </svg>
 </div>
 <div class="eq-box eq-7gvrt4">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-epaxs4 eq-mbtjfn">x</span>
+<span class="eq-type-caption eq-ellipsis eq-1566de eq-16x7aca">x</span>
 </div>
 </div>
 </div>
@@ -789,7 +780,6 @@ SwipeableRow 0 0 480x24
 .eq-aexooi{flex-direction:column}
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-g7fowl{pointer-events:auto}
 .eq-i95eb9{width:20px}
@@ -833,7 +823,7 @@ SwipeableRow 0 0 480x24
 </svg>
 </div>
 <div class="eq-box eq-i29sta">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-epaxs4 eq-mbtjfn">x</span>
+<span class="eq-type-caption eq-ellipsis eq-1566de eq-16x7aca">x</span>
 </div>
 </div>
 </div>
@@ -870,7 +860,6 @@ SwipeableRow 0 0 480x24
 .eq-aexooi{flex-direction:column}
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-g7fowl{pointer-events:auto}
 .eq-i29sta{color:var(--eq-color-focus, light-dark(#0050a0, #81baf3))}
@@ -915,7 +904,7 @@ SwipeableRow 0 0 480x24
 </svg>
 </div>
 <div class="eq-box eq-i29sta">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-epaxs4 eq-mbtjfn">x</span>
+<span class="eq-type-caption eq-ellipsis eq-1566de eq-16x7aca">x</span>
 </div>
 </div>
 </div>
@@ -952,7 +941,6 @@ SwipeableRow 0 0 480x24
 .eq-aexooi{flex-direction:column}
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-g7fowl{pointer-events:auto}
 .eq-i29sta{color:var(--eq-color-focus, light-dark(#0050a0, #81baf3))}
@@ -997,7 +985,7 @@ SwipeableRow 0 0 480x24
 </svg>
 </div>
 <div class="eq-box eq-r1c0xf">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-epaxs4 eq-mbtjfn">x</span>
+<span class="eq-type-caption eq-ellipsis eq-1566de eq-16x7aca">x</span>
 </div>
 </div>
 </div>
@@ -1034,7 +1022,6 @@ SwipeableRow 0 0 480x24
 .eq-aexooi{flex-direction:column}
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-g7fowl{pointer-events:auto}
 .eq-i95eb9{width:20px}
@@ -1079,7 +1066,7 @@ SwipeableRow 0 0 480x24
 </svg>
 </div>
 <div class="eq-box eq-r1c0xf">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-epaxs4 eq-mbtjfn">x</span>
+<span class="eq-type-caption eq-ellipsis eq-1566de eq-16x7aca">x</span>
 </div>
 </div>
 </div>
@@ -1116,7 +1103,6 @@ SwipeableRow 0 0 480x24
 .eq-aexooi{flex-direction:column}
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-g7fowl{pointer-events:auto}
 .eq-i95eb9{width:20px}
@@ -1161,7 +1147,7 @@ SwipeableRow 0 0 480x24
 </svg>
 </div>
 <div class="eq-box eq-1tsjeg9">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-epaxs4 eq-mbtjfn">x</span>
+<span class="eq-type-caption eq-ellipsis eq-1566de eq-16x7aca">x</span>
 </div>
 </div>
 </div>
@@ -1198,7 +1184,6 @@ SwipeableRow 0 0 480x24
 .eq-aexooi{flex-direction:column}
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-g7fowl{pointer-events:auto}
 .eq-i95eb9{width:20px}
@@ -1243,7 +1228,7 @@ SwipeableRow 0 0 480x24
 </svg>
 </div>
 <div class="eq-box eq-1tsjeg9">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-epaxs4 eq-mbtjfn">x</span>
+<span class="eq-type-caption eq-ellipsis eq-1566de eq-16x7aca">x</span>
 </div>
 </div>
 </div>
@@ -1280,7 +1265,6 @@ SwipeableRow 0 0 480x24
 .eq-aexooi{flex-direction:column}
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-g7fowl{pointer-events:auto}
 .eq-i95eb9{width:20px}
@@ -1325,7 +1309,7 @@ SwipeableRow 0 0 480x24
 </svg>
 </div>
 <div class="eq-box eq-19p6vwl">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-epaxs4 eq-mbtjfn">x</span>
+<span class="eq-type-caption eq-ellipsis eq-1566de eq-16x7aca">x</span>
 </div>
 </div>
 </div>
@@ -1363,7 +1347,6 @@ SwipeableRow 0 0 480x24
 .eq-aexooi{flex-direction:column}
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-g7fowl{pointer-events:auto}
 .eq-i95eb9{width:20px}
@@ -1407,7 +1390,7 @@ SwipeableRow 0 0 480x24
 </svg>
 </div>
 <div class="eq-box eq-19p6vwl">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-epaxs4 eq-mbtjfn">x</span>
+<span class="eq-type-caption eq-ellipsis eq-1566de eq-16x7aca">x</span>
 </div>
 </div>
 </div>
@@ -1445,7 +1428,6 @@ SwipeableRow 0 0 480x24
 .eq-aexooi{flex-direction:column}
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-g7fowl{pointer-events:auto}
 .eq-i95eb9{width:20px}
@@ -1489,7 +1471,7 @@ SwipeableRow 0 0 480x24
 </svg>
 </div>
 <div class="eq-box eq-19p6vwl">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-epaxs4 eq-mbtjfn">x</span>
+<span class="eq-type-caption eq-ellipsis eq-1566de eq-16x7aca">x</span>
 </div>
 </div>
 </div>
@@ -1527,7 +1509,6 @@ SwipeableRow 0 0 480x24
 .eq-aexooi{flex-direction:column}
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-g7fowl{pointer-events:auto}
 .eq-i95eb9{width:20px}
@@ -1571,7 +1552,7 @@ SwipeableRow 0 0 480x24
 </svg>
 </div>
 <div class="eq-box eq-19p6vwl">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-epaxs4 eq-mbtjfn">x</span>
+<span class="eq-type-caption eq-ellipsis eq-1566de eq-16x7aca">x</span>
 </div>
 </div>
 </div>
@@ -1609,7 +1590,6 @@ SwipeableRow 0 0 480x24
 .eq-aexooi{flex-direction:column}
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-g7fowl{pointer-events:auto}
 .eq-i95eb9{width:20px}

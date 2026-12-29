@@ -10,7 +10,7 @@
 </path>
 </svg>
 </div>
-<span class="eq-type-label eq-1566de eq-1623s8h eq-16x7aca eq-1hwu9wq eq-epaxs4 eq-mbtjfn eq-qgp9o0 eq-y9mhin">Subtle</span>
+<span class="eq-type-label eq-ellipsis eq-1566de eq-1623s8h eq-16x7aca eq-1hwu9wq eq-qgp9o0 eq-y9mhin">Subtle</span>
 </div>
 </div>
 </button>
@@ -38,13 +38,11 @@
 .eq-b42slj{color:#115ea3}
 .eq-bo3n4y{flex-shrink:0}
 .eq-cl6mtg{height:40px}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-i95eb9{width:20px}
 .eq-kk1wl5{color:#242424}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-mc2xdp{justify-content:flex-start}
 .eq-qgp9o0{font-size:clamp(7.5px, calc(0.9375 * var(--eq-rem)), 19.5px)}
 .eq-wdy1qh{background-color:#e0e0e0}

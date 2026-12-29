@@ -8,7 +8,7 @@
 <div class="eq-box eq-130wtt4 eq-17a2pwz eq-1j8jaid eq-1k117pa eq-bo3n4y">
 </div>
 <div class="eq-box eq-k0ph0b">
-<span class="eq-type-bodym eq-12qw9lh eq-h7owsy eq-mbtjfn eq-xkrzsg">x</span>
+<span class="eq-type-bodym eq-clamp eq-12qw9lh">x</span>
 </div>
 </div>
 </div>
@@ -38,14 +38,11 @@
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
 .eq-ewlixa{align-items:center}
-.eq-h7owsy{display:-webkit-box}
 .eq-jmomvs{padding:12px 16px 12px 16px}
 .eq-k0ph0b{color:var(--eq-color-text-inverse, light-dark(#ffffff, #171b21))}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-mc2xdp{justify-content:flex-start}
-.eq-xkrzsg{-webkit-box-orient:vertical}
 ### semantics
 Group ""
 StaticText "x"
@@ -72,7 +69,7 @@ Column 0 0 480x800
 <div class="eq-box eq-130wtt4 eq-17a2pwz eq-1j8jaid eq-1k117pa eq-bo3n4y">
 </div>
 <div class="eq-box eq-k0ph0b">
-<span class="eq-type-bodym eq-12qw9lh eq-h7owsy eq-mbtjfn eq-xkrzsg">x</span>
+<span class="eq-type-bodym eq-clamp eq-12qw9lh">x</span>
 </div>
 </div>
 </div>
@@ -102,14 +99,11 @@ Column 0 0 480x800
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
 .eq-ewlixa{align-items:center}
-.eq-h7owsy{display:-webkit-box}
 .eq-jmomvs{padding:12px 16px 12px 16px}
 .eq-k0ph0b{color:var(--eq-color-text-inverse, light-dark(#ffffff, #171b21))}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-mc2xdp{justify-content:flex-start}
-.eq-xkrzsg{-webkit-box-orient:vertical}
 ### semantics
 Group ""
 StaticText "x"
@@ -136,7 +130,7 @@ Column 0 0 480x800
 <div class="eq-box eq-130wtt4 eq-17a2pwz eq-1j8jaid eq-bo3n4y eq-ymfs57">
 </div>
 <div class="eq-box eq-k0ph0b">
-<span class="eq-type-bodym eq-12qw9lh eq-h7owsy eq-mbtjfn eq-xkrzsg">x</span>
+<span class="eq-type-bodym eq-clamp eq-12qw9lh">x</span>
 </div>
 </div>
 </div>
@@ -165,14 +159,11 @@ Column 0 0 480x800
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
 .eq-ewlixa{align-items:center}
-.eq-h7owsy{display:-webkit-box}
 .eq-jmomvs{padding:12px 16px 12px 16px}
 .eq-k0ph0b{color:var(--eq-color-text-inverse, light-dark(#ffffff, #171b21))}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-mc2xdp{justify-content:flex-start}
-.eq-xkrzsg{-webkit-box-orient:vertical}
 .eq-ymfs57{background-color:var(--eq-color-secondary-base, light-dark(#e9edf2, #242c36))}
 ### semantics
 Group ""
@@ -200,7 +191,7 @@ Column 0 0 480x800
 <div class="eq-box eq-130wtt4 eq-17a2pwz eq-1j8jaid eq-bo3n4y eq-ymfs57">
 </div>
 <div class="eq-box eq-k0ph0b">
-<span class="eq-type-bodym eq-12qw9lh eq-h7owsy eq-mbtjfn eq-xkrzsg">x</span>
+<span class="eq-type-bodym eq-clamp eq-12qw9lh">x</span>
 </div>
 </div>
 </div>
@@ -229,14 +220,11 @@ Column 0 0 480x800
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
 .eq-ewlixa{align-items:center}
-.eq-h7owsy{display:-webkit-box}
 .eq-jmomvs{padding:12px 16px 12px 16px}
 .eq-k0ph0b{color:var(--eq-color-text-inverse, light-dark(#ffffff, #171b21))}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-mc2xdp{justify-content:flex-start}
-.eq-xkrzsg{-webkit-box-orient:vertical}
 .eq-ymfs57{background-color:var(--eq-color-secondary-base, light-dark(#e9edf2, #242c36))}
 ### semantics
 Group ""
@@ -264,7 +252,7 @@ Column 0 0 480x800
 <div class="eq-box eq-130wtt4 eq-17a2pwz eq-1j8jaid eq-bo3n4y eq-d0pl63">
 </div>
 <div class="eq-box eq-k0ph0b">
-<span class="eq-type-bodym eq-12qw9lh eq-h7owsy eq-mbtjfn eq-xkrzsg">x</span>
+<span class="eq-type-bodym eq-clamp eq-12qw9lh">x</span>
 </div>
 </div>
 </div>
@@ -294,14 +282,11 @@ Column 0 0 480x800
 .eq-bo3n4y{flex-shrink:0}
 .eq-d0pl63{background-color:var(--eq-color-destructive-base, light-dark(#b42318, #ff958c))}
 .eq-ewlixa{align-items:center}
-.eq-h7owsy{display:-webkit-box}
 .eq-jmomvs{padding:12px 16px 12px 16px}
 .eq-k0ph0b{color:var(--eq-color-text-inverse, light-dark(#ffffff, #171b21))}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-mc2xdp{justify-content:flex-start}
-.eq-xkrzsg{-webkit-box-orient:vertical}
 ### semantics
 Group ""
 StaticText "x"
@@ -328,7 +313,7 @@ Column 0 0 480x800
 <div class="eq-box eq-130wtt4 eq-17a2pwz eq-1j8jaid eq-bo3n4y eq-d0pl63">
 </div>
 <div class="eq-box eq-k0ph0b">
-<span class="eq-type-bodym eq-12qw9lh eq-h7owsy eq-mbtjfn eq-xkrzsg">x</span>
+<span class="eq-type-bodym eq-clamp eq-12qw9lh">x</span>
 </div>
 </div>
 </div>
@@ -358,14 +343,11 @@ Column 0 0 480x800
 .eq-bo3n4y{flex-shrink:0}
 .eq-d0pl63{background-color:var(--eq-color-destructive-base, light-dark(#b42318, #ff958c))}
 .eq-ewlixa{align-items:center}
-.eq-h7owsy{display:-webkit-box}
 .eq-jmomvs{padding:12px 16px 12px 16px}
 .eq-k0ph0b{color:var(--eq-color-text-inverse, light-dark(#ffffff, #171b21))}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-mc2xdp{justify-content:flex-start}
-.eq-xkrzsg{-webkit-box-orient:vertical}
 ### semantics
 Group ""
 StaticText "x"
@@ -392,7 +374,7 @@ Column 0 0 480x800
 <div class="eq-box eq-130wtt4 eq-15b7nbg eq-17a2pwz eq-1j8jaid eq-bo3n4y">
 </div>
 <div class="eq-box eq-k0ph0b">
-<span class="eq-type-bodym eq-12qw9lh eq-h7owsy eq-mbtjfn eq-xkrzsg">x</span>
+<span class="eq-type-bodym eq-clamp eq-12qw9lh">x</span>
 </div>
 </div>
 </div>
@@ -422,14 +404,11 @@ Column 0 0 480x800
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
 .eq-ewlixa{align-items:center}
-.eq-h7owsy{display:-webkit-box}
 .eq-jmomvs{padding:12px 16px 12px 16px}
 .eq-k0ph0b{color:var(--eq-color-text-inverse, light-dark(#ffffff, #171b21))}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-mc2xdp{justify-content:flex-start}
-.eq-xkrzsg{-webkit-box-orient:vertical}
 ### semantics
 Group ""
 StaticText "x"
@@ -456,7 +435,7 @@ Column 0 0 480x800
 <div class="eq-box eq-130wtt4 eq-15b7nbg eq-17a2pwz eq-1j8jaid eq-bo3n4y">
 </div>
 <div class="eq-box eq-k0ph0b">
-<span class="eq-type-bodym eq-12qw9lh eq-h7owsy eq-mbtjfn eq-xkrzsg">x</span>
+<span class="eq-type-bodym eq-clamp eq-12qw9lh">x</span>
 </div>
 </div>
 </div>
@@ -486,14 +465,11 @@ Column 0 0 480x800
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
 .eq-ewlixa{align-items:center}
-.eq-h7owsy{display:-webkit-box}
 .eq-jmomvs{padding:12px 16px 12px 16px}
 .eq-k0ph0b{color:var(--eq-color-text-inverse, light-dark(#ffffff, #171b21))}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-mc2xdp{justify-content:flex-start}
-.eq-xkrzsg{-webkit-box-orient:vertical}
 ### semantics
 Group ""
 StaticText "x"
@@ -520,7 +496,7 @@ Column 0 0 480x800
 <div class="eq-box eq-130wtt4 eq-15b7nbg eq-17a2pwz eq-1j8jaid eq-bo3n4y">
 </div>
 <div class="eq-box eq-k0ph0b">
-<span class="eq-type-bodym eq-12qw9lh eq-h7owsy eq-mbtjfn eq-xkrzsg">x</span>
+<span class="eq-type-bodym eq-clamp eq-12qw9lh">x</span>
 </div>
 </div>
 </div>
@@ -550,14 +526,11 @@ Column 0 0 480x800
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
 .eq-ewlixa{align-items:center}
-.eq-h7owsy{display:-webkit-box}
 .eq-jmomvs{padding:12px 16px 12px 16px}
 .eq-k0ph0b{color:var(--eq-color-text-inverse, light-dark(#ffffff, #171b21))}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-mc2xdp{justify-content:flex-start}
-.eq-xkrzsg{-webkit-box-orient:vertical}
 ### semantics
 Group ""
 StaticText "x"
@@ -584,7 +557,7 @@ Column 0 0 480x800
 <div class="eq-box eq-130wtt4 eq-15b7nbg eq-17a2pwz eq-1j8jaid eq-bo3n4y">
 </div>
 <div class="eq-box eq-k0ph0b">
-<span class="eq-type-bodym eq-12qw9lh eq-h7owsy eq-mbtjfn eq-xkrzsg">x</span>
+<span class="eq-type-bodym eq-clamp eq-12qw9lh">x</span>
 </div>
 </div>
 </div>
@@ -614,14 +587,11 @@ Column 0 0 480x800
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
 .eq-ewlixa{align-items:center}
-.eq-h7owsy{display:-webkit-box}
 .eq-jmomvs{padding:12px 16px 12px 16px}
 .eq-k0ph0b{color:var(--eq-color-text-inverse, light-dark(#ffffff, #171b21))}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-mc2xdp{justify-content:flex-start}
-.eq-xkrzsg{-webkit-box-orient:vertical}
 ### semantics
 Group ""
 StaticText "x"
@@ -648,7 +618,7 @@ Column 0 0 480x800
 <div class="eq-box eq-130wtt4 eq-17a2pwz eq-1fh5had eq-1j8jaid eq-bo3n4y">
 </div>
 <div class="eq-box eq-k0ph0b">
-<span class="eq-type-bodym eq-12qw9lh eq-h7owsy eq-mbtjfn eq-xkrzsg">x</span>
+<span class="eq-type-bodym eq-clamp eq-12qw9lh">x</span>
 </div>
 </div>
 </div>
@@ -678,14 +648,11 @@ Column 0 0 480x800
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
 .eq-ewlixa{align-items:center}
-.eq-h7owsy{display:-webkit-box}
 .eq-jmomvs{padding:12px 16px 12px 16px}
 .eq-k0ph0b{color:var(--eq-color-text-inverse, light-dark(#ffffff, #171b21))}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-mc2xdp{justify-content:flex-start}
-.eq-xkrzsg{-webkit-box-orient:vertical}
 ### semantics
 Group ""
 StaticText "x"
@@ -712,7 +679,7 @@ Column 0 0 480x800
 <div class="eq-box eq-130wtt4 eq-17a2pwz eq-1fh5had eq-1j8jaid eq-bo3n4y">
 </div>
 <div class="eq-box eq-k0ph0b">
-<span class="eq-type-bodym eq-12qw9lh eq-h7owsy eq-mbtjfn eq-xkrzsg">x</span>
+<span class="eq-type-bodym eq-clamp eq-12qw9lh">x</span>
 </div>
 </div>
 </div>
@@ -742,14 +709,11 @@ Column 0 0 480x800
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
 .eq-ewlixa{align-items:center}
-.eq-h7owsy{display:-webkit-box}
 .eq-jmomvs{padding:12px 16px 12px 16px}
 .eq-k0ph0b{color:var(--eq-color-text-inverse, light-dark(#ffffff, #171b21))}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-mc2xdp{justify-content:flex-start}
-.eq-xkrzsg{-webkit-box-orient:vertical}
 ### semantics
 Group ""
 StaticText "x"
@@ -776,7 +740,7 @@ Column 0 0 480x800
 <div class="eq-box eq-130wtt4 eq-17a2pwz eq-1j8jaid eq-32r373 eq-bo3n4y">
 </div>
 <div class="eq-box eq-k0ph0b">
-<span class="eq-type-bodym eq-12qw9lh eq-h7owsy eq-mbtjfn eq-xkrzsg">x</span>
+<span class="eq-type-bodym eq-clamp eq-12qw9lh">x</span>
 </div>
 </div>
 </div>
@@ -806,14 +770,11 @@ Column 0 0 480x800
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
 .eq-ewlixa{align-items:center}
-.eq-h7owsy{display:-webkit-box}
 .eq-jmomvs{padding:12px 16px 12px 16px}
 .eq-k0ph0b{color:var(--eq-color-text-inverse, light-dark(#ffffff, #171b21))}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-mc2xdp{justify-content:flex-start}
-.eq-xkrzsg{-webkit-box-orient:vertical}
 ### semantics
 Group ""
 StaticText "x"
@@ -840,7 +801,7 @@ Column 0 0 480x800
 <div class="eq-box eq-130wtt4 eq-17a2pwz eq-1j8jaid eq-32r373 eq-bo3n4y">
 </div>
 <div class="eq-box eq-k0ph0b">
-<span class="eq-type-bodym eq-12qw9lh eq-h7owsy eq-mbtjfn eq-xkrzsg">x</span>
+<span class="eq-type-bodym eq-clamp eq-12qw9lh">x</span>
 </div>
 </div>
 </div>
@@ -870,14 +831,11 @@ Column 0 0 480x800
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
 .eq-ewlixa{align-items:center}
-.eq-h7owsy{display:-webkit-box}
 .eq-jmomvs{padding:12px 16px 12px 16px}
 .eq-k0ph0b{color:var(--eq-color-text-inverse, light-dark(#ffffff, #171b21))}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-mc2xdp{justify-content:flex-start}
-.eq-xkrzsg{-webkit-box-orient:vertical}
 ### semantics
 Group ""
 StaticText "x"
@@ -904,7 +862,7 @@ Column 0 0 480x800
 <div class="eq-box eq-130wtt4 eq-17a2pwz eq-1j8jaid eq-bo3n4y eq-sws4m">
 </div>
 <div class="eq-box eq-k0ph0b">
-<span class="eq-type-bodym eq-12qw9lh eq-h7owsy eq-mbtjfn eq-xkrzsg">x</span>
+<span class="eq-type-bodym eq-clamp eq-12qw9lh">x</span>
 </div>
 </div>
 </div>
@@ -933,15 +891,12 @@ Column 0 0 480x800
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
 .eq-ewlixa{align-items:center}
-.eq-h7owsy{display:-webkit-box}
 .eq-jmomvs{padding:12px 16px 12px 16px}
 .eq-k0ph0b{color:var(--eq-color-text-inverse, light-dark(#ffffff, #171b21))}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-mc2xdp{justify-content:flex-start}
 .eq-sws4m{background-color:var(--eq-color-warning-base, light-dark(#8a5a00, #e8b04b))}
-.eq-xkrzsg{-webkit-box-orient:vertical}
 ### semantics
 Group ""
 StaticText "x"
@@ -968,7 +923,7 @@ Column 0 0 480x800
 <div class="eq-box eq-130wtt4 eq-17a2pwz eq-1j8jaid eq-bo3n4y eq-sws4m">
 </div>
 <div class="eq-box eq-k0ph0b">
-<span class="eq-type-bodym eq-12qw9lh eq-h7owsy eq-mbtjfn eq-xkrzsg">x</span>
+<span class="eq-type-bodym eq-clamp eq-12qw9lh">x</span>
 </div>
 </div>
 </div>
@@ -997,15 +952,12 @@ Column 0 0 480x800
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
 .eq-ewlixa{align-items:center}
-.eq-h7owsy{display:-webkit-box}
 .eq-jmomvs{padding:12px 16px 12px 16px}
 .eq-k0ph0b{color:var(--eq-color-text-inverse, light-dark(#ffffff, #171b21))}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-mc2xdp{justify-content:flex-start}
 .eq-sws4m{background-color:var(--eq-color-warning-base, light-dark(#8a5a00, #e8b04b))}
-.eq-xkrzsg{-webkit-box-orient:vertical}
 ### semantics
 Group ""
 StaticText "x"
@@ -1032,7 +984,7 @@ Column 0 0 480x800
 <div class="eq-box eq-130wtt4 eq-17a2pwz eq-17wyma7 eq-1j8jaid eq-bo3n4y">
 </div>
 <div class="eq-box eq-k0ph0b">
-<span class="eq-type-bodym eq-12qw9lh eq-h7owsy eq-mbtjfn eq-xkrzsg">x</span>
+<span class="eq-type-bodym eq-clamp eq-12qw9lh">x</span>
 </div>
 </div>
 </div>
@@ -1062,14 +1014,11 @@ Column 0 0 480x800
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
 .eq-ewlixa{align-items:center}
-.eq-h7owsy{display:-webkit-box}
 .eq-jmomvs{padding:12px 16px 12px 16px}
 .eq-k0ph0b{color:var(--eq-color-text-inverse, light-dark(#ffffff, #171b21))}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-mc2xdp{justify-content:flex-start}
-.eq-xkrzsg{-webkit-box-orient:vertical}
 ### semantics
 Group ""
 StaticText "x"
@@ -1096,7 +1045,7 @@ Column 0 0 480x800
 <div class="eq-box eq-130wtt4 eq-17a2pwz eq-17wyma7 eq-1j8jaid eq-bo3n4y">
 </div>
 <div class="eq-box eq-k0ph0b">
-<span class="eq-type-bodym eq-12qw9lh eq-h7owsy eq-mbtjfn eq-xkrzsg">x</span>
+<span class="eq-type-bodym eq-clamp eq-12qw9lh">x</span>
 </div>
 </div>
 </div>
@@ -1126,14 +1075,11 @@ Column 0 0 480x800
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
 .eq-ewlixa{align-items:center}
-.eq-h7owsy{display:-webkit-box}
 .eq-jmomvs{padding:12px 16px 12px 16px}
 .eq-k0ph0b{color:var(--eq-color-text-inverse, light-dark(#ffffff, #171b21))}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-mc2xdp{justify-content:flex-start}
-.eq-xkrzsg{-webkit-box-orient:vertical}
 ### semantics
 Group ""
 StaticText "x"
@@ -1160,7 +1106,7 @@ Column 0 0 480x800
 <div class="eq-box eq-130wtt4 eq-17a2pwz eq-17wyma7 eq-1j8jaid eq-bo3n4y">
 </div>
 <div class="eq-box eq-k0ph0b">
-<span class="eq-type-bodym eq-12qw9lh eq-h7owsy eq-mbtjfn eq-xkrzsg">x</span>
+<span class="eq-type-bodym eq-clamp eq-12qw9lh">x</span>
 </div>
 </div>
 </div>
@@ -1190,14 +1136,11 @@ Column 0 0 480x800
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
 .eq-ewlixa{align-items:center}
-.eq-h7owsy{display:-webkit-box}
 .eq-jmomvs{padding:12px 16px 12px 16px}
 .eq-k0ph0b{color:var(--eq-color-text-inverse, light-dark(#ffffff, #171b21))}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-mc2xdp{justify-content:flex-start}
-.eq-xkrzsg{-webkit-box-orient:vertical}
 ### semantics
 Group ""
 StaticText "x"
@@ -1224,7 +1167,7 @@ Column 0 0 480x800
 <div class="eq-box eq-130wtt4 eq-17a2pwz eq-17wyma7 eq-1j8jaid eq-bo3n4y">
 </div>
 <div class="eq-box eq-k0ph0b">
-<span class="eq-type-bodym eq-12qw9lh eq-h7owsy eq-mbtjfn eq-xkrzsg">x</span>
+<span class="eq-type-bodym eq-clamp eq-12qw9lh">x</span>
 </div>
 </div>
 </div>
@@ -1254,14 +1197,11 @@ Column 0 0 480x800
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
 .eq-ewlixa{align-items:center}
-.eq-h7owsy{display:-webkit-box}
 .eq-jmomvs{padding:12px 16px 12px 16px}
 .eq-k0ph0b{color:var(--eq-color-text-inverse, light-dark(#ffffff, #171b21))}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-mc2xdp{justify-content:flex-start}
-.eq-xkrzsg{-webkit-box-orient:vertical}
 ### semantics
 Group ""
 StaticText "x"

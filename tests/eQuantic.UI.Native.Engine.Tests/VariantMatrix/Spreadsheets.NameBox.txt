@@ -6,7 +6,7 @@
 <div dir="ltr" class="eq-code-surface eq-1566de eq-1eviv88 eq-1o3sr2w eq-a486u3 eq-g7fowl eq-gzfd3n eq-olitnf">
 <div aria-hidden="true" class="eq-box eq-1ayg6m8 eq-2s6r7n eq-bo3n4y eq-r2od8e">
 <div class="eq-box eq-1jjc6f6 eq-1yd0ncc">
-<span class="eq-type-bodym eq-1566de eq-16x7aca eq-7gvrt4 eq-epaxs4 eq-mbtjfn">A1</span>
+<span class="eq-type-bodym eq-ellipsis eq-1566de eq-16x7aca eq-7gvrt4">A1</span>
 </div>
 </div>
 <textarea class="eq-code-input" style="left:0;top:0;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" data-eq-focus="node" aria-label="Name box">A1</textarea>
@@ -45,7 +45,6 @@
 .eq-a486u3{-webkit-user-select:none}
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-g7fowl{pointer-events:auto}
 .eq-gzfd3n{user-select:none}
 .eq-iwaszp{overflow-y:hidden}
@@ -81,7 +80,7 @@ Stack 0 0 480x800
 <div dir="ltr" class="eq-code-surface eq-1566de eq-1eviv88 eq-1o3sr2w eq-a486u3 eq-g7fowl eq-gzfd3n eq-olitnf">
 <div aria-hidden="true" class="eq-box eq-1ayg6m8 eq-2s6r7n eq-bo3n4y eq-r2od8e">
 <div class="eq-box eq-1jjc6f6 eq-1yd0ncc">
-<span class="eq-type-bodym eq-1566de eq-16x7aca eq-7gvrt4 eq-epaxs4 eq-mbtjfn">A1</span>
+<span class="eq-type-bodym eq-ellipsis eq-1566de eq-16x7aca eq-7gvrt4">A1</span>
 </div>
 </div>
 <textarea class="eq-code-input" style="left:0;top:0;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" data-eq-focus="node" aria-label="Name box">A1</textarea>
@@ -120,7 +119,6 @@ Stack 0 0 480x800
 .eq-a486u3{-webkit-user-select:none}
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-g7fowl{pointer-events:auto}
 .eq-gzfd3n{user-select:none}
 .eq-iwaszp{overflow-y:hidden}

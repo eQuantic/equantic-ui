@@ -13,7 +13,7 @@
 </svg>
 </div>
 </div>
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-17jb6qs eq-1hwu9wq eq-1mo1hrr eq-b3agns eq-epaxs4 eq-lgp7n6 eq-mbtjfn">Profile</span>
+<span class="eq-type-caption eq-ellipsis eq-1566de eq-16x7aca eq-17jb6qs eq-1hwu9wq eq-1mo1hrr eq-b3agns eq-lgp7n6">Profile</span>
 </div>
 </button>
 </div>
@@ -28,7 +28,7 @@
 </svg>
 </div>
 </div>
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-17jb6qs eq-1h2zrd3 eq-1hwu9wq eq-1mo1hrr eq-b3agns eq-epaxs4 eq-mbtjfn">Search</span>
+<span class="eq-type-caption eq-ellipsis eq-1566de eq-16x7aca eq-17jb6qs eq-1h2zrd3 eq-1hwu9wq eq-1mo1hrr eq-b3agns">Search</span>
 </div>
 </button>
 </div>
@@ -43,7 +43,7 @@
 </svg>
 </div>
 </div>
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-17jb6qs eq-1hwu9wq eq-1mo1hrr eq-b3agns eq-epaxs4 eq-lgp7n6 eq-mbtjfn">Saved</span>
+<span class="eq-type-caption eq-ellipsis eq-1566de eq-16x7aca eq-17jb6qs eq-1hwu9wq eq-1mo1hrr eq-b3agns eq-lgp7n6">Saved</span>
 </div>
 </button>
 </div>
@@ -76,12 +76,10 @@
 .eq-b3agns{line-height:1.272728}
 .eq-bo3n4y{flex-shrink:0}
 .eq-cjx69j{gap:2px}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-kngwsg{pointer-events:none}
 .eq-lgp7n6{color:var(--eq-color-text-muted, light-dark(#5f6b7a, #acb7c5))}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-mc2xdp{justify-content:flex-start}
 .eq-p7ntc{background-color:var(--eq-color-primary-subtle, light-dark(#e8f1fa, #0f2740))}
 .eq-rwnvja{height:24px}
@@ -131,7 +129,7 @@ BottomNavigation 0 0 480x56
 </svg>
 </div>
 </div>
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-17jb6qs eq-1hwu9wq eq-1mo1hrr eq-b3agns eq-epaxs4 eq-lgp7n6 eq-mbtjfn">Profile</span>
+<span class="eq-type-caption eq-ellipsis eq-1566de eq-16x7aca eq-17jb6qs eq-1hwu9wq eq-1mo1hrr eq-b3agns eq-lgp7n6">Profile</span>
 </div>
 </button>
 </div>
@@ -146,7 +144,7 @@ BottomNavigation 0 0 480x56
 </svg>
 </div>
 </div>
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-17jb6qs eq-1h2zrd3 eq-1hwu9wq eq-1mo1hrr eq-b3agns eq-epaxs4 eq-mbtjfn">Search</span>
+<span class="eq-type-caption eq-ellipsis eq-1566de eq-16x7aca eq-17jb6qs eq-1h2zrd3 eq-1hwu9wq eq-1mo1hrr eq-b3agns">Search</span>
 </div>
 </button>
 </div>
@@ -161,7 +159,7 @@ BottomNavigation 0 0 480x56
 </svg>
 </div>
 </div>
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-17jb6qs eq-1hwu9wq eq-1mo1hrr eq-b3agns eq-epaxs4 eq-lgp7n6 eq-mbtjfn">Saved</span>
+<span class="eq-type-caption eq-ellipsis eq-1566de eq-16x7aca eq-17jb6qs eq-1hwu9wq eq-1mo1hrr eq-b3agns eq-lgp7n6">Saved</span>
 </div>
 </button>
 </div>
@@ -194,12 +192,10 @@ BottomNavigation 0 0 480x56
 .eq-b3agns{line-height:1.272728}
 .eq-bo3n4y{flex-shrink:0}
 .eq-cjx69j{gap:2px}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-kngwsg{pointer-events:none}
 .eq-lgp7n6{color:var(--eq-color-text-muted, light-dark(#5f6b7a, #acb7c5))}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-mc2xdp{justify-content:flex-start}
 .eq-p7ntc{background-color:var(--eq-color-primary-subtle, light-dark(#e8f1fa, #0f2740))}
 .eq-rwnvja{height:24px}

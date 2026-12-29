@@ -13,7 +13,7 @@
 </svg>
 </div>
 <div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
-<span class="eq-type-bodym eq-1566de eq-16x7aca eq-7gvrt4 eq-epaxs4 eq-mbtjfn">src</span>
+<span class="eq-type-bodym eq-ellipsis eq-1566de eq-16x7aca eq-7gvrt4">src</span>
 </div>
 </div>
 </div>
@@ -24,7 +24,7 @@
 <div class="eq-box eq-96qelu eq-bo3n4y eq-i95eb9 eq-kngwsg">
 </div>
 <div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
-<span class="eq-type-bodym eq-1566de eq-16x7aca eq-7gvrt4 eq-epaxs4 eq-mbtjfn">App.cs</span>
+<span class="eq-type-bodym eq-ellipsis eq-1566de eq-16x7aca eq-7gvrt4">App.cs</span>
 </div>
 </div>
 </div>
@@ -35,7 +35,7 @@
 <div class="eq-box eq-96qelu eq-bo3n4y eq-i95eb9 eq-kngwsg">
 </div>
 <div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
-<span class="eq-type-bodym eq-1566de eq-16x7aca eq-7gvrt4 eq-epaxs4 eq-mbtjfn">Ui.cs</span>
+<span class="eq-type-bodym eq-ellipsis eq-1566de eq-16x7aca eq-7gvrt4">Ui.cs</span>
 </div>
 </div>
 </div>
@@ -50,7 +50,7 @@
 </svg>
 </div>
 <div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
-<span class="eq-type-bodym eq-1566de eq-16x7aca eq-7gvrt4 eq-epaxs4 eq-mbtjfn">docs</span>
+<span class="eq-type-bodym eq-ellipsis eq-1566de eq-16x7aca eq-7gvrt4">docs</span>
 </div>
 </div>
 </div>
@@ -80,13 +80,11 @@
 .eq-akjizx{width:100%}
 .eq-bbkmfx{scale:var(--eq-inline, 1) 1}
 .eq-bo3n4y{flex-shrink:0}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-i95eb9{width:20px}
 .eq-kngwsg{pointer-events:none}
 .eq-m7pi4h{gap:4px}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-mc2xdp{justify-content:flex-start}
 .eq-mxt4wl{border:2px solid #00000000}
 .eq-p7ntc{background-color:var(--eq-color-primary-subtle, light-dark(#e8f1fa, #0f2740))}
@@ -151,7 +149,7 @@ TreeView 0 0 480x128
 </svg>
 </div>
 <div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
-<span class="eq-type-bodym eq-1566de eq-16x7aca eq-7gvrt4 eq-epaxs4 eq-mbtjfn">src</span>
+<span class="eq-type-bodym eq-ellipsis eq-1566de eq-16x7aca eq-7gvrt4">src</span>
 </div>
 </div>
 </div>
@@ -162,7 +160,7 @@ TreeView 0 0 480x128
 <div class="eq-box eq-96qelu eq-bo3n4y eq-i95eb9 eq-kngwsg">
 </div>
 <div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
-<span class="eq-type-bodym eq-1566de eq-16x7aca eq-7gvrt4 eq-epaxs4 eq-mbtjfn">App.cs</span>
+<span class="eq-type-bodym eq-ellipsis eq-1566de eq-16x7aca eq-7gvrt4">App.cs</span>
 </div>
 </div>
 </div>
@@ -173,7 +171,7 @@ TreeView 0 0 480x128
 <div class="eq-box eq-96qelu eq-bo3n4y eq-i95eb9 eq-kngwsg">
 </div>
 <div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
-<span class="eq-type-bodym eq-1566de eq-16x7aca eq-7gvrt4 eq-epaxs4 eq-mbtjfn">Ui.cs</span>
+<span class="eq-type-bodym eq-ellipsis eq-1566de eq-16x7aca eq-7gvrt4">Ui.cs</span>
 </div>
 </div>
 </div>
@@ -188,7 +186,7 @@ TreeView 0 0 480x128
 </svg>
 </div>
 <div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
-<span class="eq-type-bodym eq-1566de eq-16x7aca eq-7gvrt4 eq-epaxs4 eq-mbtjfn">docs</span>
+<span class="eq-type-bodym eq-ellipsis eq-1566de eq-16x7aca eq-7gvrt4">docs</span>
 </div>
 </div>
 </div>
@@ -218,13 +216,11 @@ TreeView 0 0 480x128
 .eq-akjizx{width:100%}
 .eq-bbkmfx{scale:var(--eq-inline, 1) 1}
 .eq-bo3n4y{flex-shrink:0}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-i95eb9{width:20px}
 .eq-kngwsg{pointer-events:none}
 .eq-m7pi4h{gap:4px}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-mc2xdp{justify-content:flex-start}
 .eq-mxt4wl{border:2px solid #00000000}
 .eq-p7ntc{background-color:var(--eq-color-primary-subtle, light-dark(#e8f1fa, #0f2740))}

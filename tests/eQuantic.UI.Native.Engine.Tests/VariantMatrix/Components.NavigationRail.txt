@@ -13,7 +13,7 @@
 </svg>
 </div>
 </div>
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-17jb6qs eq-1h2zrd3 eq-23vlpp eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-pldgql">Profile</span>
+<span class="eq-type-caption eq-ellipsis eq-1566de eq-16x7aca eq-17jb6qs eq-1h2zrd3 eq-23vlpp eq-pbx3g3 eq-pldgql">Profile</span>
 </div>
 </button>
 <button aria-label="Search" class="eq-pressable eq-press eq-akjizx">
@@ -26,7 +26,7 @@
 </svg>
 </div>
 </div>
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-epaxs4 eq-lgp7n6 eq-mbtjfn">Search</span>
+<span class="eq-type-caption eq-ellipsis eq-1566de eq-16x7aca eq-lgp7n6">Search</span>
 </div>
 </button>
 <button aria-label="Saved" class="eq-pressable eq-press eq-akjizx">
@@ -39,7 +39,7 @@
 </svg>
 </div>
 </div>
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-epaxs4 eq-lgp7n6 eq-mbtjfn">Saved</span>
+<span class="eq-type-caption eq-ellipsis eq-1566de eq-16x7aca eq-lgp7n6">Saved</span>
 </div>
 </button>
 </div>
@@ -73,13 +73,11 @@
 .eq-bo3n4y{flex-shrink:0}
 .eq-cjx69j{gap:2px}
 .eq-e3wn64{width:52px}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-i95eb9{width:20px}
 .eq-kngwsg{pointer-events:none}
 .eq-lgp7n6{color:var(--eq-color-text-muted, light-dark(#5f6b7a, #acb7c5))}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-mc2xdp{justify-content:flex-start}
 .eq-p7ntc{background-color:var(--eq-color-primary-subtle, light-dark(#e8f1fa, #0f2740))}
 .eq-pbx3g3{letter-spacing:0}
@@ -128,7 +126,7 @@ NavigationRail 0 0 80x800
 </svg>
 </div>
 </div>
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-17jb6qs eq-1h2zrd3 eq-23vlpp eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-pldgql">Profile</span>
+<span class="eq-type-caption eq-ellipsis eq-1566de eq-16x7aca eq-17jb6qs eq-1h2zrd3 eq-23vlpp eq-pbx3g3 eq-pldgql">Profile</span>
 </div>
 </button>
 <button aria-label="Search" class="eq-pressable eq-press eq-akjizx">
@@ -141,7 +139,7 @@ NavigationRail 0 0 80x800
 </svg>
 </div>
 </div>
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-epaxs4 eq-lgp7n6 eq-mbtjfn">Search</span>
+<span class="eq-type-caption eq-ellipsis eq-1566de eq-16x7aca eq-lgp7n6">Search</span>
 </div>
 </button>
 <button aria-label="Saved" class="eq-pressable eq-press eq-akjizx">
@@ -154,7 +152,7 @@ NavigationRail 0 0 80x800
 </svg>
 </div>
 </div>
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-epaxs4 eq-lgp7n6 eq-mbtjfn">Saved</span>
+<span class="eq-type-caption eq-ellipsis eq-1566de eq-16x7aca eq-lgp7n6">Saved</span>
 </div>
 </button>
 </div>
@@ -188,13 +186,11 @@ NavigationRail 0 0 80x800
 .eq-bo3n4y{flex-shrink:0}
 .eq-cjx69j{gap:2px}
 .eq-e3wn64{width:52px}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-i95eb9{width:20px}
 .eq-kngwsg{pointer-events:none}
 .eq-lgp7n6{color:var(--eq-color-text-muted, light-dark(#5f6b7a, #acb7c5))}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-mc2xdp{justify-content:flex-start}
 .eq-p7ntc{background-color:var(--eq-color-primary-subtle, light-dark(#e8f1fa, #0f2740))}
 .eq-pbx3g3{letter-spacing:0}

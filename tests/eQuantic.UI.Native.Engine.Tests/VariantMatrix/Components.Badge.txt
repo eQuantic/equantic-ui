@@ -2,7 +2,7 @@
 ### web
 <div class="eq-box eq-17a2pwz eq-17gcljg eq-1k117pa eq-1or4gpz eq-bo3n4y eq-guk3hb">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-17jb6qs eq-1dakdsg eq-1gwwq2x eq-d6y5s4 eq-epaxs4 eq-mbtjfn eq-pbx3g3">0</span>
+<span class="eq-type-caption eq-ellipsis eq-1566de eq-16x7aca eq-17jb6qs eq-1dakdsg eq-1gwwq2x eq-d6y5s4 eq-pbx3g3">0</span>
 </div>
 </div>
 ### css
@@ -23,12 +23,10 @@
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
 .eq-d6y5s4{line-height:1.2}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-guk3hb{min-width:16px}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-pbx3g3{letter-spacing:0}
 ### semantics
 StaticText "0"
@@ -42,7 +40,7 @@ Badge 0 0 480x16
 ### web
 <div class="eq-box eq-17a2pwz eq-17gcljg eq-1k117pa eq-1or4gpz eq-bo3n4y eq-guk3hb">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-17jb6qs eq-1dakdsg eq-1gwwq2x eq-d6y5s4 eq-epaxs4 eq-mbtjfn eq-pbx3g3">0</span>
+<span class="eq-type-caption eq-ellipsis eq-1566de eq-16x7aca eq-17jb6qs eq-1dakdsg eq-1gwwq2x eq-d6y5s4 eq-pbx3g3">0</span>
 </div>
 </div>
 ### css
@@ -63,12 +61,10 @@ Badge 0 0 480x16
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
 .eq-d6y5s4{line-height:1.2}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-guk3hb{min-width:16px}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-pbx3g3{letter-spacing:0}
 ### semantics
 StaticText "0"
@@ -82,7 +78,7 @@ Badge 0 0 480x16
 ### web
 <div class="eq-box eq-17a2pwz eq-17gcljg eq-1or4gpz eq-bo3n4y eq-guk3hb eq-ymfs57">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-17jb6qs eq-1gwwq2x eq-d6y5s4 eq-epaxs4 eq-mbtjfn eq-nzrmhs eq-pbx3g3">0</span>
+<span class="eq-type-caption eq-ellipsis eq-1566de eq-16x7aca eq-17jb6qs eq-1gwwq2x eq-d6y5s4 eq-nzrmhs eq-pbx3g3">0</span>
 </div>
 </div>
 ### css
@@ -101,12 +97,10 @@ Badge 0 0 480x16
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
 .eq-d6y5s4{line-height:1.2}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-guk3hb{min-width:16px}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-nzrmhs{color:var(--eq-color-secondary-on, light-dark(#3a4350, #d7dde5))}
 .eq-pbx3g3{letter-spacing:0}
 .eq-ymfs57{background-color:var(--eq-color-secondary-base, light-dark(#e9edf2, #242c36))}
@@ -122,7 +116,7 @@ Badge 0 0 480x16
 ### web
 <div class="eq-box eq-17a2pwz eq-17gcljg eq-1or4gpz eq-bo3n4y eq-guk3hb eq-ymfs57">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-17jb6qs eq-1gwwq2x eq-d6y5s4 eq-epaxs4 eq-mbtjfn eq-nzrmhs eq-pbx3g3">0</span>
+<span class="eq-type-caption eq-ellipsis eq-1566de eq-16x7aca eq-17jb6qs eq-1gwwq2x eq-d6y5s4 eq-nzrmhs eq-pbx3g3">0</span>
 </div>
 </div>
 ### css
@@ -141,12 +135,10 @@ Badge 0 0 480x16
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
 .eq-d6y5s4{line-height:1.2}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-guk3hb{min-width:16px}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-nzrmhs{color:var(--eq-color-secondary-on, light-dark(#3a4350, #d7dde5))}
 .eq-pbx3g3{letter-spacing:0}
 .eq-ymfs57{background-color:var(--eq-color-secondary-base, light-dark(#e9edf2, #242c36))}
@@ -162,7 +154,7 @@ Badge 0 0 480x16
 ### web
 <div class="eq-box eq-17a2pwz eq-17gcljg eq-1or4gpz eq-bo3n4y eq-d0pl63 eq-guk3hb">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-17jb6qs eq-1gwwq2x eq-d6y5s4 eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-r94c75">0</span>
+<span class="eq-type-caption eq-ellipsis eq-1566de eq-16x7aca eq-17jb6qs eq-1gwwq2x eq-d6y5s4 eq-pbx3g3 eq-r94c75">0</span>
 </div>
 </div>
 ### css
@@ -182,12 +174,10 @@ Badge 0 0 480x16
 .eq-bo3n4y{flex-shrink:0}
 .eq-d0pl63{background-color:var(--eq-color-destructive-base, light-dark(#b42318, #ff958c))}
 .eq-d6y5s4{line-height:1.2}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-guk3hb{min-width:16px}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-pbx3g3{letter-spacing:0}
 .eq-r94c75{color:var(--eq-color-destructive-on, light-dark(#ffffff, #3b0704))}
 ### semantics
@@ -202,7 +192,7 @@ Badge 0 0 480x16
 ### web
 <div class="eq-box eq-17a2pwz eq-17gcljg eq-1or4gpz eq-bo3n4y eq-d0pl63 eq-guk3hb">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-17jb6qs eq-1gwwq2x eq-d6y5s4 eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-r94c75">0</span>
+<span class="eq-type-caption eq-ellipsis eq-1566de eq-16x7aca eq-17jb6qs eq-1gwwq2x eq-d6y5s4 eq-pbx3g3 eq-r94c75">0</span>
 </div>
 </div>
 ### css
@@ -222,12 +212,10 @@ Badge 0 0 480x16
 .eq-bo3n4y{flex-shrink:0}
 .eq-d0pl63{background-color:var(--eq-color-destructive-base, light-dark(#b42318, #ff958c))}
 .eq-d6y5s4{line-height:1.2}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-guk3hb{min-width:16px}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-pbx3g3{letter-spacing:0}
 .eq-r94c75{color:var(--eq-color-destructive-on, light-dark(#ffffff, #3b0704))}
 ### semantics
@@ -242,7 +230,7 @@ Badge 0 0 480x16
 ### web
 <div class="eq-box eq-15b7nbg eq-17a2pwz eq-17gcljg eq-1or4gpz eq-bo3n4y eq-guk3hb">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-17jb6qs eq-1gwwq2x eq-7gvrt4 eq-d6y5s4 eq-epaxs4 eq-mbtjfn eq-pbx3g3">0</span>
+<span class="eq-type-caption eq-ellipsis eq-1566de eq-16x7aca eq-17jb6qs eq-1gwwq2x eq-7gvrt4 eq-d6y5s4 eq-pbx3g3">0</span>
 </div>
 </div>
 ### css
@@ -263,12 +251,10 @@ Badge 0 0 480x16
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
 .eq-d6y5s4{line-height:1.2}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-guk3hb{min-width:16px}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-pbx3g3{letter-spacing:0}
 ### semantics
 StaticText "0"
@@ -282,7 +268,7 @@ Badge 0 0 480x16
 ### web
 <div class="eq-box eq-15b7nbg eq-17a2pwz eq-17gcljg eq-1or4gpz eq-bo3n4y eq-guk3hb">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-17jb6qs eq-1gwwq2x eq-7gvrt4 eq-d6y5s4 eq-epaxs4 eq-mbtjfn eq-pbx3g3">0</span>
+<span class="eq-type-caption eq-ellipsis eq-1566de eq-16x7aca eq-17jb6qs eq-1gwwq2x eq-7gvrt4 eq-d6y5s4 eq-pbx3g3">0</span>
 </div>
 </div>
 ### css
@@ -303,12 +289,10 @@ Badge 0 0 480x16
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
 .eq-d6y5s4{line-height:1.2}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-guk3hb{min-width:16px}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-pbx3g3{letter-spacing:0}
 ### semantics
 StaticText "0"
@@ -322,7 +306,7 @@ Badge 0 0 480x16
 ### web
 <div class="eq-box eq-15b7nbg eq-17a2pwz eq-17gcljg eq-1or4gpz eq-bo3n4y eq-guk3hb">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-17jb6qs eq-1gwwq2x eq-7gvrt4 eq-d6y5s4 eq-epaxs4 eq-mbtjfn eq-pbx3g3">0</span>
+<span class="eq-type-caption eq-ellipsis eq-1566de eq-16x7aca eq-17jb6qs eq-1gwwq2x eq-7gvrt4 eq-d6y5s4 eq-pbx3g3">0</span>
 </div>
 </div>
 ### css
@@ -343,12 +327,10 @@ Badge 0 0 480x16
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
 .eq-d6y5s4{line-height:1.2}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-guk3hb{min-width:16px}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-pbx3g3{letter-spacing:0}
 ### semantics
 StaticText "0"
@@ -362,7 +344,7 @@ Badge 0 0 480x16
 ### web
 <div class="eq-box eq-15b7nbg eq-17a2pwz eq-17gcljg eq-1or4gpz eq-bo3n4y eq-guk3hb">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-17jb6qs eq-1gwwq2x eq-7gvrt4 eq-d6y5s4 eq-epaxs4 eq-mbtjfn eq-pbx3g3">0</span>
+<span class="eq-type-caption eq-ellipsis eq-1566de eq-16x7aca eq-17jb6qs eq-1gwwq2x eq-7gvrt4 eq-d6y5s4 eq-pbx3g3">0</span>
 </div>
 </div>
 ### css
@@ -383,12 +365,10 @@ Badge 0 0 480x16
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
 .eq-d6y5s4{line-height:1.2}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-guk3hb{min-width:16px}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-pbx3g3{letter-spacing:0}
 ### semantics
 StaticText "0"
@@ -402,7 +382,7 @@ Badge 0 0 480x16
 ### web
 <div class="eq-box eq-17a2pwz eq-17gcljg eq-1fh5had eq-1or4gpz eq-bo3n4y eq-guk3hb">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-17jb6qs eq-1gwwq2x eq-d6y5s4 eq-epaxs4 eq-i29sta eq-mbtjfn eq-pbx3g3">0</span>
+<span class="eq-type-caption eq-ellipsis eq-1566de eq-16x7aca eq-17jb6qs eq-1gwwq2x eq-d6y5s4 eq-i29sta eq-pbx3g3">0</span>
 </div>
 </div>
 ### css
@@ -422,13 +402,11 @@ Badge 0 0 480x16
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
 .eq-d6y5s4{line-height:1.2}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-guk3hb{min-width:16px}
 .eq-i29sta{color:var(--eq-color-focus, light-dark(#0050a0, #81baf3))}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-pbx3g3{letter-spacing:0}
 ### semantics
 StaticText "0"
@@ -442,7 +420,7 @@ Badge 0 0 480x16
 ### web
 <div class="eq-box eq-17a2pwz eq-17gcljg eq-1fh5had eq-1or4gpz eq-bo3n4y eq-guk3hb">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-17jb6qs eq-1gwwq2x eq-d6y5s4 eq-epaxs4 eq-i29sta eq-mbtjfn eq-pbx3g3">0</span>
+<span class="eq-type-caption eq-ellipsis eq-1566de eq-16x7aca eq-17jb6qs eq-1gwwq2x eq-d6y5s4 eq-i29sta eq-pbx3g3">0</span>
 </div>
 </div>
 ### css
@@ -462,13 +440,11 @@ Badge 0 0 480x16
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
 .eq-d6y5s4{line-height:1.2}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-guk3hb{min-width:16px}
 .eq-i29sta{color:var(--eq-color-focus, light-dark(#0050a0, #81baf3))}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-pbx3g3{letter-spacing:0}
 ### semantics
 StaticText "0"
@@ -482,7 +458,7 @@ Badge 0 0 480x16
 ### web
 <div class="eq-box eq-17a2pwz eq-17gcljg eq-1or4gpz eq-32r373 eq-bo3n4y eq-guk3hb">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-17jb6qs eq-1gwwq2x eq-d6y5s4 eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-r1c0xf">0</span>
+<span class="eq-type-caption eq-ellipsis eq-1566de eq-16x7aca eq-17jb6qs eq-1gwwq2x eq-d6y5s4 eq-pbx3g3 eq-r1c0xf">0</span>
 </div>
 </div>
 ### css
@@ -502,12 +478,10 @@ Badge 0 0 480x16
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
 .eq-d6y5s4{line-height:1.2}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-guk3hb{min-width:16px}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-pbx3g3{letter-spacing:0}
 .eq-r1c0xf{color:var(--eq-color-success-on, light-dark(#ffffff, #12290a))}
 ### semantics
@@ -522,7 +496,7 @@ Badge 0 0 480x16
 ### web
 <div class="eq-box eq-17a2pwz eq-17gcljg eq-1or4gpz eq-32r373 eq-bo3n4y eq-guk3hb">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-17jb6qs eq-1gwwq2x eq-d6y5s4 eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-r1c0xf">0</span>
+<span class="eq-type-caption eq-ellipsis eq-1566de eq-16x7aca eq-17jb6qs eq-1gwwq2x eq-d6y5s4 eq-pbx3g3 eq-r1c0xf">0</span>
 </div>
 </div>
 ### css
@@ -542,12 +516,10 @@ Badge 0 0 480x16
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
 .eq-d6y5s4{line-height:1.2}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-guk3hb{min-width:16px}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-pbx3g3{letter-spacing:0}
 .eq-r1c0xf{color:var(--eq-color-success-on, light-dark(#ffffff, #12290a))}
 ### semantics
@@ -562,7 +534,7 @@ Badge 0 0 480x16
 ### web
 <div class="eq-box eq-17a2pwz eq-17gcljg eq-1or4gpz eq-bo3n4y eq-guk3hb eq-sws4m">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-17jb6qs eq-1gwwq2x eq-1tsjeg9 eq-d6y5s4 eq-epaxs4 eq-mbtjfn eq-pbx3g3">0</span>
+<span class="eq-type-caption eq-ellipsis eq-1566de eq-16x7aca eq-17jb6qs eq-1gwwq2x eq-1tsjeg9 eq-d6y5s4 eq-pbx3g3">0</span>
 </div>
 </div>
 ### css
@@ -582,12 +554,10 @@ Badge 0 0 480x16
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
 .eq-d6y5s4{line-height:1.2}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-guk3hb{min-width:16px}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-pbx3g3{letter-spacing:0}
 .eq-sws4m{background-color:var(--eq-color-warning-base, light-dark(#8a5a00, #e8b04b))}
 ### semantics
@@ -602,7 +572,7 @@ Badge 0 0 480x16
 ### web
 <div class="eq-box eq-17a2pwz eq-17gcljg eq-1or4gpz eq-bo3n4y eq-guk3hb eq-sws4m">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-17jb6qs eq-1gwwq2x eq-1tsjeg9 eq-d6y5s4 eq-epaxs4 eq-mbtjfn eq-pbx3g3">0</span>
+<span class="eq-type-caption eq-ellipsis eq-1566de eq-16x7aca eq-17jb6qs eq-1gwwq2x eq-1tsjeg9 eq-d6y5s4 eq-pbx3g3">0</span>
 </div>
 </div>
 ### css
@@ -622,12 +592,10 @@ Badge 0 0 480x16
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
 .eq-d6y5s4{line-height:1.2}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-guk3hb{min-width:16px}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-pbx3g3{letter-spacing:0}
 .eq-sws4m{background-color:var(--eq-color-warning-base, light-dark(#8a5a00, #e8b04b))}
 ### semantics
@@ -642,7 +610,7 @@ Badge 0 0 480x16
 ### web
 <div class="eq-box eq-17a2pwz eq-17gcljg eq-17wyma7 eq-1or4gpz eq-bo3n4y eq-guk3hb">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-17jb6qs eq-19p6vwl eq-1gwwq2x eq-d6y5s4 eq-epaxs4 eq-mbtjfn eq-pbx3g3">0</span>
+<span class="eq-type-caption eq-ellipsis eq-1566de eq-16x7aca eq-17jb6qs eq-19p6vwl eq-1gwwq2x eq-d6y5s4 eq-pbx3g3">0</span>
 </div>
 </div>
 ### css
@@ -663,12 +631,10 @@ Badge 0 0 480x16
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
 .eq-d6y5s4{line-height:1.2}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-guk3hb{min-width:16px}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-pbx3g3{letter-spacing:0}
 ### semantics
 StaticText "0"
@@ -682,7 +648,7 @@ Badge 0 0 480x16
 ### web
 <div class="eq-box eq-17a2pwz eq-17gcljg eq-17wyma7 eq-1or4gpz eq-bo3n4y eq-guk3hb">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-17jb6qs eq-19p6vwl eq-1gwwq2x eq-d6y5s4 eq-epaxs4 eq-mbtjfn eq-pbx3g3">0</span>
+<span class="eq-type-caption eq-ellipsis eq-1566de eq-16x7aca eq-17jb6qs eq-19p6vwl eq-1gwwq2x eq-d6y5s4 eq-pbx3g3">0</span>
 </div>
 </div>
 ### css
@@ -703,12 +669,10 @@ Badge 0 0 480x16
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
 .eq-d6y5s4{line-height:1.2}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-guk3hb{min-width:16px}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-pbx3g3{letter-spacing:0}
 ### semantics
 StaticText "0"
@@ -722,7 +686,7 @@ Badge 0 0 480x16
 ### web
 <div class="eq-box eq-17a2pwz eq-17gcljg eq-17wyma7 eq-1or4gpz eq-bo3n4y eq-guk3hb">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-17jb6qs eq-19p6vwl eq-1gwwq2x eq-d6y5s4 eq-epaxs4 eq-mbtjfn eq-pbx3g3">0</span>
+<span class="eq-type-caption eq-ellipsis eq-1566de eq-16x7aca eq-17jb6qs eq-19p6vwl eq-1gwwq2x eq-d6y5s4 eq-pbx3g3">0</span>
 </div>
 </div>
 ### css
@@ -743,12 +707,10 @@ Badge 0 0 480x16
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
 .eq-d6y5s4{line-height:1.2}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-guk3hb{min-width:16px}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-pbx3g3{letter-spacing:0}
 ### semantics
 StaticText "0"
@@ -762,7 +724,7 @@ Badge 0 0 480x16
 ### web
 <div class="eq-box eq-17a2pwz eq-17gcljg eq-17wyma7 eq-1or4gpz eq-bo3n4y eq-guk3hb">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-17jb6qs eq-19p6vwl eq-1gwwq2x eq-d6y5s4 eq-epaxs4 eq-mbtjfn eq-pbx3g3">0</span>
+<span class="eq-type-caption eq-ellipsis eq-1566de eq-16x7aca eq-17jb6qs eq-19p6vwl eq-1gwwq2x eq-d6y5s4 eq-pbx3g3">0</span>
 </div>
 </div>
 ### css
@@ -783,12 +745,10 @@ Badge 0 0 480x16
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
 .eq-d6y5s4{line-height:1.2}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-guk3hb{min-width:16px}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-pbx3g3{letter-spacing:0}
 ### semantics
 StaticText "0"

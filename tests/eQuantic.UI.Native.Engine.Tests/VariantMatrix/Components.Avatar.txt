@@ -3,7 +3,7 @@
 <div class="eq-box eq-10z2v8p eq-17a2pwz eq-1cwdjxy eq-bo3n4y eq-rwnvja">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
 <div class="eq-box eq-1w5c292 eq-qc8ts">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-1gwwq2x eq-epaxs4 eq-mbtjfn eq-nattw eq-pbx3g3 eq-y9mhin">x</span>
+<span class="eq-type-caption eq-ellipsis eq-1566de eq-16x7aca eq-1gwwq2x eq-nattw eq-pbx3g3 eq-y9mhin">x</span>
 </div>
 </div>
 </div>
@@ -22,11 +22,9 @@
 .eq-5ew4ww{min-width:0}
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-nattw{line-height:1}
 .eq-pbx3g3{letter-spacing:0}
 .eq-qc8ts{max-width:24px}
@@ -46,7 +44,7 @@ Avatar 0 0 24x24
 <div class="eq-box eq-10z2v8p eq-17a2pwz eq-1cwdjxy eq-bo3n4y eq-rwnvja">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
 <div class="eq-box eq-1w5c292 eq-qc8ts">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-1gwwq2x eq-epaxs4 eq-mbtjfn eq-nattw eq-pbx3g3 eq-y9mhin">x</span>
+<span class="eq-type-caption eq-ellipsis eq-1566de eq-16x7aca eq-1gwwq2x eq-nattw eq-pbx3g3 eq-y9mhin">x</span>
 </div>
 </div>
 </div>
@@ -65,11 +63,9 @@ Avatar 0 0 24x24
 .eq-5ew4ww{min-width:0}
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-nattw{line-height:1}
 .eq-pbx3g3{letter-spacing:0}
 .eq-qc8ts{max-width:24px}
@@ -89,7 +85,7 @@ Avatar 0 0 24x24
 <div class="eq-box eq-17a2pwz eq-1cwdjxy eq-1su9m49 eq-1xtjgfe eq-bo3n4y">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
 <div class="eq-box eq-1w5c292 eq-sfukn">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-1xashoc eq-epaxs4 eq-mbtjfn eq-nattw eq-pbx3g3 eq-y9mhin">x</span>
+<span class="eq-type-caption eq-ellipsis eq-1566de eq-16x7aca eq-1xashoc eq-nattw eq-pbx3g3 eq-y9mhin">x</span>
 </div>
 </div>
 </div>
@@ -109,11 +105,9 @@ Avatar 0 0 24x24
 .eq-5ew4ww{min-width:0}
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-nattw{line-height:1}
 .eq-pbx3g3{letter-spacing:0}
 .eq-sfukn{max-width:32px}
@@ -132,7 +126,7 @@ Avatar 0 0 32x32
 <div class="eq-box eq-17a2pwz eq-1cwdjxy eq-1su9m49 eq-1xtjgfe eq-bo3n4y">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
 <div class="eq-box eq-1w5c292 eq-sfukn">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-1xashoc eq-epaxs4 eq-mbtjfn eq-nattw eq-pbx3g3 eq-y9mhin">x</span>
+<span class="eq-type-caption eq-ellipsis eq-1566de eq-16x7aca eq-1xashoc eq-nattw eq-pbx3g3 eq-y9mhin">x</span>
 </div>
 </div>
 </div>
@@ -152,11 +146,9 @@ Avatar 0 0 32x32
 .eq-5ew4ww{min-width:0}
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-nattw{line-height:1}
 .eq-pbx3g3{letter-spacing:0}
 .eq-sfukn{max-width:32px}
@@ -175,7 +167,7 @@ Avatar 0 0 32x32
 <div class="eq-box eq-17a2pwz eq-1cwdjxy eq-1xrfuoj eq-bo3n4y eq-cl6mtg">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
 <div class="eq-box eq-119ty6i eq-1w5c292">
-<span class="eq-type-caption eq-13gvqvo eq-1566de eq-16x7aca eq-epaxs4 eq-mbtjfn eq-nattw eq-pbx3g3 eq-y9mhin">x</span>
+<span class="eq-type-caption eq-ellipsis eq-13gvqvo eq-1566de eq-16x7aca eq-nattw eq-pbx3g3 eq-y9mhin">x</span>
 </div>
 </div>
 </div>
@@ -196,11 +188,9 @@ Avatar 0 0 32x32
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
 .eq-cl6mtg{height:40px}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-nattw{line-height:1}
 .eq-pbx3g3{letter-spacing:0}
 .eq-y9mhin{font-weight:600}
@@ -218,7 +208,7 @@ Avatar 0 0 40x40
 <div class="eq-box eq-17a2pwz eq-1cwdjxy eq-1xrfuoj eq-bo3n4y eq-cl6mtg">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
 <div class="eq-box eq-119ty6i eq-1w5c292">
-<span class="eq-type-caption eq-13gvqvo eq-1566de eq-16x7aca eq-epaxs4 eq-mbtjfn eq-nattw eq-pbx3g3 eq-y9mhin">x</span>
+<span class="eq-type-caption eq-ellipsis eq-13gvqvo eq-1566de eq-16x7aca eq-nattw eq-pbx3g3 eq-y9mhin">x</span>
 </div>
 </div>
 </div>
@@ -239,11 +229,9 @@ Avatar 0 0 40x40
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
 .eq-cl6mtg{height:40px}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-nattw{line-height:1}
 .eq-pbx3g3{letter-spacing:0}
 .eq-y9mhin{font-weight:600}
@@ -261,7 +249,7 @@ Avatar 0 0 40x40
 <div class="eq-box eq-17a2pwz eq-1cwdjxy eq-1fdhaeb eq-bo3n4y eq-xil8w0">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
 <div class="eq-box eq-1w5c292 eq-e9adwd">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-1bla39x eq-epaxs4 eq-mbtjfn eq-nattw eq-pbx3g3 eq-y9mhin">x</span>
+<span class="eq-type-caption eq-ellipsis eq-1566de eq-16x7aca eq-1bla39x eq-nattw eq-pbx3g3 eq-y9mhin">x</span>
 </div>
 </div>
 </div>
@@ -281,11 +269,9 @@ Avatar 0 0 40x40
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
 .eq-e9adwd{max-width:56px}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-nattw{line-height:1}
 .eq-pbx3g3{letter-spacing:0}
 .eq-xil8w0{width:56px}
@@ -304,7 +290,7 @@ Avatar 0 0 56x56
 <div class="eq-box eq-17a2pwz eq-1cwdjxy eq-1fdhaeb eq-bo3n4y eq-xil8w0">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
 <div class="eq-box eq-1w5c292 eq-e9adwd">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-1bla39x eq-epaxs4 eq-mbtjfn eq-nattw eq-pbx3g3 eq-y9mhin">x</span>
+<span class="eq-type-caption eq-ellipsis eq-1566de eq-16x7aca eq-1bla39x eq-nattw eq-pbx3g3 eq-y9mhin">x</span>
 </div>
 </div>
 </div>
@@ -324,11 +310,9 @@ Avatar 0 0 56x56
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
 .eq-e9adwd{max-width:56px}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-nattw{line-height:1}
 .eq-pbx3g3{letter-spacing:0}
 .eq-xil8w0{width:56px}

@@ -14,7 +14,7 @@
 </button>
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1runc8h">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1txto41 eq-5augbd eq-7gvrt4 eq-epaxs4 eq-kgirxi eq-m9fsu5 eq-mbtjfn eq-y9mhin">0</span>
+<span class="eq-type-label eq-ellipsis eq-1566de eq-16x7aca eq-1hwu9wq eq-1txto41 eq-5augbd eq-7gvrt4 eq-kgirxi eq-m9fsu5 eq-y9mhin">0</span>
 </div>
 </div>
 <button aria-label="Increase" class="eq-pressable eq-press eq-1jjc6f6">
@@ -50,14 +50,12 @@
 .eq-96qelu{height:20px}
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-i95eb9{width:20px}
 .eq-kgirxi{font-size:clamp(6.5px, calc(0.8125 * var(--eq-rem)), 26px)}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-m9fsu5{line-height:1.23077}
-.eq-mbtjfn{overflow:hidden}
 .eq-mc2xdp{justify-content:flex-start}
 .eq-y9mhin{font-weight:600}
 ### semantics
@@ -96,7 +94,7 @@ Stepper 0 0 480x32
 </button>
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-pkz4eg">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1a4mfyx eq-1hwu9wq eq-1ik1hxq eq-1txto41 eq-5augbd eq-7gvrt4 eq-epaxs4 eq-mbtjfn eq-y9mhin">0</span>
+<span class="eq-type-label eq-ellipsis eq-1566de eq-16x7aca eq-1a4mfyx eq-1hwu9wq eq-1ik1hxq eq-1txto41 eq-5augbd eq-7gvrt4 eq-y9mhin">0</span>
 </div>
 </div>
 <button aria-label="Increase" class="eq-pressable eq-press eq-1jjc6f6">
@@ -133,12 +131,10 @@ Stepper 0 0 480x32
 .eq-96qelu{height:20px}
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-i95eb9{width:20px}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-mc2xdp{justify-content:flex-start}
 .eq-pkz4eg{min-width:26px}
 .eq-y9mhin{font-weight:600}
@@ -178,7 +174,7 @@ Stepper 0 0 480x26
 </button>
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-ca9a4c">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1ixqpwc eq-1txto41 eq-5augbd eq-7gvrt4 eq-epaxs4 eq-mbtjfn eq-oefkc4 eq-y9mhin">0</span>
+<span class="eq-type-label eq-ellipsis eq-1566de eq-16x7aca eq-1hwu9wq eq-1ixqpwc eq-1txto41 eq-5augbd eq-7gvrt4 eq-oefkc4 eq-y9mhin">0</span>
 </div>
 </div>
 <button aria-label="Increase" class="eq-pressable eq-press eq-1jjc6f6">
@@ -215,12 +211,10 @@ Stepper 0 0 480x26
 .eq-bo3n4y{flex-shrink:0}
 .eq-ca9a4c{min-width:40px}
 .eq-cl6mtg{height:40px}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-i95eb9{width:20px}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-mc2xdp{justify-content:flex-start}
 .eq-oefkc4{font-size:clamp(7.5px, calc(0.9375 * var(--eq-rem)), 30px)}
 .eq-y9mhin{font-weight:600}
@@ -260,7 +254,7 @@ Stepper 0 0 480x40
 </button>
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1runc8h">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1txto41 eq-5augbd eq-7gvrt4 eq-epaxs4 eq-kgirxi eq-m9fsu5 eq-mbtjfn eq-y9mhin">0</span>
+<span class="eq-type-label eq-ellipsis eq-1566de eq-16x7aca eq-1hwu9wq eq-1txto41 eq-5augbd eq-7gvrt4 eq-kgirxi eq-m9fsu5 eq-y9mhin">0</span>
 </div>
 </div>
 <button aria-label="Increase" class="eq-pressable eq-press eq-1jjc6f6">
@@ -296,14 +290,12 @@ Stepper 0 0 480x40
 .eq-96qelu{height:20px}
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-i95eb9{width:20px}
 .eq-kgirxi{font-size:clamp(6.5px, calc(0.8125 * var(--eq-rem)), 26px)}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-m9fsu5{line-height:1.23077}
-.eq-mbtjfn{overflow:hidden}
 .eq-mc2xdp{justify-content:flex-start}
 .eq-y9mhin{font-weight:600}
 ### semantics
@@ -342,7 +334,7 @@ Stepper 0 0 480x32
 </button>
 <div class="eq-box eq-1gudvpj eq-1i5vnh0 eq-1jjc6f6">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1txto41 eq-5augbd eq-7gvrt4 eq-epaxs4 eq-khymax eq-ldkz1j eq-mbtjfn eq-y9mhin">0</span>
+<span class="eq-type-label eq-ellipsis eq-1566de eq-16x7aca eq-1hwu9wq eq-1txto41 eq-5augbd eq-7gvrt4 eq-khymax eq-ldkz1j eq-y9mhin">0</span>
 </div>
 </div>
 <button aria-label="Increase" class="eq-pressable eq-press eq-1jjc6f6">
@@ -377,14 +369,12 @@ Stepper 0 0 480x32
 .eq-96qelu{height:20px}
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-i95eb9{width:20px}
 .eq-khymax{line-height:1.21875}
 .eq-kngwsg{pointer-events:none}
 .eq-ldkz1j{font-size:clamp(8px, calc(1 * var(--eq-rem)), 32px)}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-mc2xdp{justify-content:flex-start}
 .eq-ra6ajf{width:48px}
 .eq-y9mhin{font-weight:600}
@@ -424,7 +414,7 @@ Stepper 0 0 480x48
 </button>
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-ca9a4c">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1txto41 eq-5augbd eq-6de5go eq-7gvrt4 eq-epaxs4 eq-mbtjfn eq-o3uj1o eq-y9mhin">0</span>
+<span class="eq-type-label eq-ellipsis eq-1566de eq-16x7aca eq-1hwu9wq eq-1txto41 eq-5augbd eq-6de5go eq-7gvrt4 eq-o3uj1o eq-y9mhin">0</span>
 </div>
 </div>
 <button aria-label="Increase" class="eq-pressable eq-press eq-1jjc6f6">
@@ -461,12 +451,10 @@ Stepper 0 0 480x48
 .eq-bo3n4y{flex-shrink:0}
 .eq-ca9a4c{min-width:40px}
 .eq-cl6mtg{height:40px}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-i95eb9{width:20px}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-mc2xdp{justify-content:flex-start}
 .eq-o3uj1o{font-size:clamp(7.25px, calc(0.90625 * var(--eq-rem)), 29px)}
 .eq-y9mhin{font-weight:600}
@@ -506,7 +494,7 @@ Stepper 0 0 480x40
 </button>
 <div class="eq-box eq-1egwqwr eq-1gudvpj eq-1jjc6f6">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-19nqnx4 eq-1hwu9wq eq-1txto41 eq-1vh8ks1 eq-5augbd eq-7gvrt4 eq-epaxs4 eq-mbtjfn eq-y9mhin">0</span>
+<span class="eq-type-label eq-ellipsis eq-1566de eq-16x7aca eq-19nqnx4 eq-1hwu9wq eq-1txto41 eq-1vh8ks1 eq-5augbd eq-7gvrt4 eq-y9mhin">0</span>
 </div>
 </div>
 <button aria-label="Increase" class="eq-pressable eq-press eq-1jjc6f6">
@@ -543,12 +531,10 @@ Stepper 0 0 480x40
 .eq-96qelu{height:20px}
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-i95eb9{width:20px}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-mc2xdp{justify-content:flex-start}
 .eq-xil8w0{width:56px}
 .eq-y9mhin{font-weight:600}
@@ -588,7 +574,7 @@ Stepper 0 0 480x56
 </button>
 <div class="eq-box eq-1gudvpj eq-1i5vnh0 eq-1jjc6f6">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1afcl1y eq-1hwu9wq eq-1txto41 eq-5augbd eq-7gvrt4 eq-epaxs4 eq-hdov2f eq-mbtjfn eq-y9mhin">0</span>
+<span class="eq-type-label eq-ellipsis eq-1566de eq-16x7aca eq-1afcl1y eq-1hwu9wq eq-1txto41 eq-5augbd eq-7gvrt4 eq-hdov2f eq-y9mhin">0</span>
 </div>
 </div>
 <button aria-label="Increase" class="eq-pressable eq-press eq-1jjc6f6">
@@ -624,13 +610,11 @@ Stepper 0 0 480x56
 .eq-96qelu{height:20px}
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-hdov2f{font-size:clamp(7.75px, calc(0.96875 * var(--eq-rem)), 31px)}
 .eq-i95eb9{width:20px}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-mc2xdp{justify-content:flex-start}
 .eq-ra6ajf{width:48px}
 .eq-y9mhin{font-weight:600}

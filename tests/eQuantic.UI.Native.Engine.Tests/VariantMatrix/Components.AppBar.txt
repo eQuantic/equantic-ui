@@ -5,7 +5,7 @@
 <div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
 <div class="eq-box eq-1mkosml eq-1p0bb5o">
 <h1 class="eq-18plna0 eq-1jixn86" aria-labelledby="eq-merge-pg72tx-0">
-<span class="eq-type-title eq-1566de eq-16x7aca eq-d6hkzo eq-dgxrh3 eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-y9mhin" id="eq-merge-pg72tx-0" aria-hidden="true">x</span>
+<span class="eq-type-title eq-ellipsis eq-1566de eq-16x7aca eq-d6hkzo eq-dgxrh3 eq-pbx3g3 eq-y9mhin" id="eq-merge-pg72tx-0" aria-hidden="true">x</span>
 </h1>
 </div>
 </div>
@@ -33,11 +33,9 @@
 .eq-bo3n4y{flex-shrink:0}
 .eq-d6hkzo{font-size:clamp(10px, calc(1.25 * var(--eq-rem)), 26px)}
 .eq-dgxrh3{line-height:1.3}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-mc2xdp{justify-content:flex-start}
 .eq-pbx3g3{letter-spacing:0}
 html :where([data-eq-scrolled]) .eq-pl2z4c:not(:where([data-eq-scrolled] [data-eq-pinned]:not([data-eq-scrolled]) .eq-pl2z4c)){box-shadow:var(--eq-ring, 0 0 #0000), 0 2px 8px 0 light-dark(#0f17201f, #0000007a)}
@@ -61,7 +59,7 @@ AppBar 0 0 480x56
 <div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
 <div class="eq-box eq-1mkosml eq-1p0bb5o">
 <h1 class="eq-18plna0 eq-1jixn86" aria-labelledby="eq-merge-pg72tx-0">
-<span class="eq-type-title eq-1566de eq-16x7aca eq-d6hkzo eq-dgxrh3 eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-y9mhin" id="eq-merge-pg72tx-0" aria-hidden="true">x</span>
+<span class="eq-type-title eq-ellipsis eq-1566de eq-16x7aca eq-d6hkzo eq-dgxrh3 eq-pbx3g3 eq-y9mhin" id="eq-merge-pg72tx-0" aria-hidden="true">x</span>
 </h1>
 </div>
 </div>
@@ -89,11 +87,9 @@ AppBar 0 0 480x56
 .eq-bo3n4y{flex-shrink:0}
 .eq-d6hkzo{font-size:clamp(10px, calc(1.25 * var(--eq-rem)), 26px)}
 .eq-dgxrh3{line-height:1.3}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-mc2xdp{justify-content:flex-start}
 .eq-pbx3g3{letter-spacing:0}
 html :where([data-eq-scrolled]) .eq-pl2z4c:not(:where([data-eq-scrolled] [data-eq-pinned]:not([data-eq-scrolled]) .eq-pl2z4c)){box-shadow:var(--eq-ring, 0 0 #0000), 0 2px 8px 0 light-dark(#0f17201f, #0000007a)}
