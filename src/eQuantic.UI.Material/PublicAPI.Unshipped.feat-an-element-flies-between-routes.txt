@@ -1,0 +1,2 @@
+#nullable enable
+eQuantic.UI.Material.MaterialTheme.MotionRoles.get -> eQuantic.UI.Primitives.MotionRoles!
