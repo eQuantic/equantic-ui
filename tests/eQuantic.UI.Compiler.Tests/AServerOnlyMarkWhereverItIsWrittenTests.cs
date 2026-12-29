@@ -181,6 +181,40 @@ public sealed class AServerOnlyMarkWhereverItIsWrittenTests
         string.Join("\n", built.Modules.Select(module => built.Module(module))).Should().Contain("crosses").And.NotContain("kept");
     }
 
+    /// <summary>A local function and a lambda are refused in every body a module is written from, once each, at the mark, and a page
+    /// reads the message to know where the code goes.</summary>
+    [Theory]
+    [InlineData("public class Store { public string N { get { [ServerOnly] static string Of() => \"kept\"; return Of(); } } }", "new Store().N")]
+    [InlineData("public class Store { private readonly Func<string> _of = [ServerOnly] () => \"kept\"; public string N() => _of(); }", "new Store().N()")]
+    [InlineData("public class Store { public Store() { [ServerOnly] static string Of() => \"kept\"; _ = Of(); } }", "new Store()")]
+    [InlineData("public class Store { public string N() { string At() { [ServerOnly] static string Of() => \"kept\"; return Of(); } return At(); } }", "new Store().N()")]
+    [InlineData("public static class Store { public static string N() { [ServerOnly] static string Of() => \"kept\"; return Of(); } }", "Store.N()")]
+    [InlineData("public interface IStore { string N() { [ServerOnly] static string Of() => \"kept\"; return Of(); } } public class Store : IStore; public class Shelf : IStore;", "(IStore)(1 > 0 ? new Store() : new Shelf())")]
+    [InlineData("", "((Func<string>)([ServerOnly] () => \"kept\"))()")]
+    public void AMarkOnAPartOfAMethod_IsRefusedOnce(string source, string use)
+    {
+        using var solution = App(source, $"public object Go() => {use};");
+
+        var told = Told(solution.Build()).Should().ContainSingle().Subject;
+
+        told.Should().Contain("error EQ2019").And.Contain("Move the code into a [ServerOnly] method");
+        told.Should().Contain(source.Length == 0 ? "Home.cs(3," : "Store.cs(2,");
+    }
+
+    /// <summary>In code that stays on the server the mark says what is so already.</summary>
+    [Fact]
+    public void AMarkInsideServerCode_IsNotRead()
+    {
+        const string Of = "[ServerOnly] static string Of() => \"kept\";";
+        using var solution = App($"public class Store {{ [ServerOnly] public string N() {{ {Of} return Of(); }} }}",
+            $"[ServerAction] public async System.Threading.Tasks.Task<string> Load() {{ {Of} await System.Threading.Tasks.Task.Yield(); return Of(); }} public object Go() => new Store();");
+
+        var built = solution.Build();
+
+        built.Failed.Should().BeFalse(built.Errors);
+        string.Join("\n", built.Modules.Select(module => built.Module(module))).Should().NotContain("kept");
+    }
+
     private static string AnswerOf(string source, string use)
     {
         using var solution = App(source, $"public object Go() => {use};");

@@ -1,0 +1,9 @@
+- **2026-12-29 · A `[ServerOnly]` mark holds wherever C# takes it, or the build refuses it there**: a Bug under #3142
+  ([#3277](https://github.com/eQuantic/equantic-ui/issues/3277)). The mark was honoured on a type and on a type's own member. On
+  a local function and on a lambda, which C# takes it on, nothing was said and the body crossed: the code around one runs it in
+  the browser, so EQ2019 refuses it at the mark. An interface's marked method was handed to what implements it, and its event's
+  accessors, its static methods, its operators and its conversions were not. Writing the forms out found one more: the override
+  of a class's marked method was refused where it was called and written into its module all the same. Four parts of the compiler
+  and the source generator each asked the mark their own way, and each had been told of other forms; `ServerContract.Keeps` is
+  the one answer now. `AServerOnlyMarkWhereverItIsWrittenTests` takes the places from C#'s own syntax and the attribute's own
+  usage, so a place C# starts to take fails it until it has an answer (`client-boundary`).

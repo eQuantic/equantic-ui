@@ -36,7 +36,12 @@ namespace eQuantic.UI.Primitives;
 /// <para>
 /// On an INTERFACE's method it says the same of every method that implements it: a contract the server
 /// calls (<c>IHandleMetadata.ConfigureMetadata</c>, <c>IServerPrefetch.PrefetchAsync</c>) says it once, and a page
-/// that fulfils it writes no attribute of its own.
+/// that fulfils it writes no attribute of its own. A class's method says it so to what overrides it, and an
+/// event's accessors (<c>[method: ServerOnly] event Action Saved;</c>) to those that answer them.
+/// </para>
+/// <para>
+/// On a LOCAL FUNCTION or a LAMBDA, which C# takes it on, the build refuses it (EQ2019): the code around one crosses
+/// and runs it, so there is no method to leave out. Its code goes into a method marked so.
 /// </para>
 /// <para>
 /// On an OPERATOR it fences the operator alone, which is a shape worth stating because the failure

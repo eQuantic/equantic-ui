@@ -554,9 +554,11 @@ same way.
 
 A method that implements an interface's method marked `[ServerOnly]`, implicitly or explicitly, for the type that declares
 it or for one of the same project that inherits it, or as an interface's default, or overrides one that does, or has a body
-that one that does overrides, SHALL stay
+that one that does overrides, or overrides a class's method so marked, SHALL stay
 out of the twin as if it were marked itself, in a component and in any class that crosses, and client code that names it
-SHALL fail the build with EQ2010. One marked `[ServerAction]` SHALL be the action it says it is. `IHandleMetadata.ConfigureMetadata`, `IRequireAssets.ConfigureAssets`,
+SHALL fail the build with EQ2010. A method is one in every form C# writes it: a static one, an operator, a conversion and an
+event's `add` and `remove`, those of a field-like event included. The contract SHALL be read alike from the app's own source, from a
+referenced project's and from a compiled package, and the source generator SHALL take the method for server code. One marked `[ServerAction]` SHALL be the action it says it is. `IHandleMetadata.ConfigureMetadata`, `IRequireAssets.ConfigureAssets`,
 `IComponentAssetProvider.ConfigureAssets` and `IServerPrefetch.PrefetchAsync` SHALL be marked so, and `SeoBuilder` and
 `AssetBuilder` SHALL be host-only types.
 
@@ -588,6 +590,23 @@ SHALL fail the build with EQ2010. One marked `[ServerAction]` SHALL be the actio
 
 - **WHEN** a page declares `static void Share(SeoBuilder seo) => seo.Title("a");`
 - **THEN** the build fails with EQ2010, and succeeds once the method is `[ServerOnly]`
+
+#### Scenario: An event the server alone subscribes to
+
+- **WHEN** an interface declares `[method: ServerOnly] event Action On;`, in the app, in a referenced project or in a compiled
+  package, and a class that crosses writes `public event Action On { add => _ = "kept"; remove => _ = "kept"; }`
+- **THEN** the class's module holds neither accessor, and a client's `s.On += a` fails the build with EQ2010
+
+#### Scenario: A static member an interface asks for
+
+- **WHEN** an interface declares `[ServerOnly] static abstract string Of();`, or an operator or a conversion so marked, and a class
+  that crosses implements it
+- **THEN** the class's module holds no such member, and client code that calls it fails the build with EQ2010
+
+#### Scenario: An override of a marked method
+
+- **WHEN** a class declares `[ServerOnly] protected virtual void Of() { }`, and one that crosses overrides it with no mark
+- **THEN** the build succeeds, and neither module holds the method, where the override's body crossed
 
 ### Requirement: A class over one of .NET's own is refused, unless the base gives it nothing
 
@@ -725,3 +744,24 @@ where client code calls a method of that base or reads a field of it off a value
 
 - **WHEN** `Vault.IA : IProgress<int>` implements `Report` by default and `T : Vault.IA` is a class or a record
 - **THEN** a page that makes a `T` builds, and one that calls `Report` on an `IProgress<int>` fails with one EQ2010 naming `Vault.IA.Report`
+
+### Requirement: A server-only mark on a part of a method is refused where it is written
+
+eqc SHALL fail the build with EQ2019 at a `[ServerOnly]` on a local function or a lambda of code that crosses to the browser, once,
+and the message SHALL say to move the code into a `[ServerOnly]` method. One inside code that stays on the server SHALL NOT be
+refused. No place C# takes the attribute SHALL be passed over: the code it stands on is in no module, or the build fails.
+
+#### Scenario: A local function
+
+- **WHEN** a class that crosses writes `public string Label() { [ServerOnly] static string Of() => Prices.Read(); return Of(); }`
+- **THEN** the build fails with EQ2019 at the mark, where the function's body was in the browser's module
+
+#### Scenario: A lambda
+
+- **WHEN** a component's `Build` holds `var of = [ServerOnly] () => "kept";`
+- **THEN** the build fails with EQ2019 at the mark
+
+#### Scenario: One in server code
+
+- **WHEN** a `[ServerOnly]` method or a Server Action holds such a local function
+- **THEN** the build succeeds
