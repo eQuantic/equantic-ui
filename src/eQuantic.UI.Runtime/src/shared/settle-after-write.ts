@@ -19,6 +19,7 @@ import { installFocusRing } from '../dom/focus-ring';
 import { installHoverRevealSuppression } from '../dom/hover-reveal';
 import { afterWrite } from './after-write';
 import { scheduleInViewCommit } from './in-view';
+import { schedulePinnedLayers } from './pinned-layers';
 import { scheduleScrollViewportCommit } from './scroll-viewports';
 import { scheduleScrolledSync } from './scrolled-pinned';
 import { scheduleAnchorOffset } from './sticky-offset';
@@ -69,4 +70,7 @@ export function settleAfterWrite(writer: 'render' | 'frame'): void {
   // A pinned header mounted this pass is set from its surface once the pass is WRITTEN, so one on a
   // page that is already scrolled is scrolled from its first frame (#506).
   scheduleScrolledSync();
+  // And each pinned header takes its layer among the others: one inside a section is under the one the
+  // section scrolls under (#2337).
+  schedulePinnedLayers();
 }
