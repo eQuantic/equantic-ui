@@ -85,7 +85,6 @@ src/eQuantic.UI.Runtime/src/shared/element-frame.ts  src/eQuantic.UI.Runtime/src
 src/eQuantic.UI.Runtime/src/shared/frame-channels.ts  src/eQuantic.UI.Runtime/src/shared/in-view.ts  1  not looked at yet
 src/eQuantic.UI.Runtime/src/shared/frame-channels.ts  src/eQuantic.UI.Runtime/src/shared/scroll-viewports.ts  1  not looked at yet
 src/eQuantic.UI.Runtime/src/shared/in-view.ts  src/eQuantic.UI.Runtime/src/shared/scroll-viewports.ts  2  not looked at yet
-src/eQuantic.UI.Runtime/src/shared/listener-node.ts  src/eQuantic.UI.Runtime/src/shared/vocabulary.ts  1  not looked at yet
 src/eQuantic.UI.Runtime/src/shared/lowering/code-surface.ts  src/eQuantic.UI.Runtime/src/shared/lowering/text.ts  1  not looked at yet
 src/eQuantic.UI.Runtime/src/shared/lowering/containers.ts  src/eQuantic.UI.Runtime/src/shared/lowering/containers.ts  3  not looked at yet
 src/eQuantic.UI.Runtime/src/shared/lowering/interaction.ts  src/eQuantic.UI.Runtime/src/shared/lowering/interaction.ts  9  not looked at yet
@@ -103,7 +102,7 @@ src/eQuantic.UI.Runtime/src/shared/style-atomizer.ts  src/eQuantic.UI.Runtime/sr
 src/eQuantic.UI.Runtime/src/shared/theme-slots.ts  src/eQuantic.UI.Runtime/src/shared/theme-slots.ts  14  not looked at yet
 src/eQuantic.UI.Runtime/src/shared/value-types.ts  src/eQuantic.UI.Runtime/src/shared/value-types.ts  3  not looked at yet
 src/eQuantic.UI.Runtime/src/shared/vocabulary.ts  src/eQuantic.UI.Runtime/src/shared/vocabulary.ts  11  not looked at yet
-src/eQuantic.UI.Runtime/src/utils/class-builder.ts  src/eQuantic.UI.Runtime/src/utils/style-builder.ts  10  not looked at yet
+src/eQuantic.UI.Runtime/src/utils/class-builder.ts  src/eQuantic.UI.Runtime/src/utils/style-builder.ts  3  not looked at yet
 src/eQuantic.UI.Runtime/src/utils/collections.ts  src/eQuantic.UI.Runtime/src/utils/collections.ts  20  not looked at yet
 src/eQuantic.UI.Runtime/src/utils/convert-encoding.ts  src/eQuantic.UI.Runtime/src/utils/convert-encoding.ts  2  not looked at yet
 src/eQuantic.UI.Runtime/src/utils/date-reading.ts  src/eQuantic.UI.Runtime/src/utils/date-reading.ts  1  not looked at yet

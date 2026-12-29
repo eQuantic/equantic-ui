@@ -9,8 +9,8 @@
  * for it. What stands around the builder keeps what it did to the subtree (`drawn-subtree.ts`), what the subtree
  * declares is settled once it is written (`settle-after-write.ts`), its chords replace the ones it had, and its
  * components mount and leave. When what stands around has to decide again, a field that appears beside its label, a
- * chord with no place in the list yet, the frame hands itself to the page, which lowers what is above with the builder
- * and builds nothing.
+ * chord with no place in the list yet, a size that comes or goes in a `Flexible`'s share, the frame hands itself to the
+ * page, which lowers what is above with the builder and builds nothing.
  *
  * The frames come only while there is something to draw: a run that moves, a value the page has not drawn yet,
  * or a run that owes its end. The ticker's loop stops with its last subscriber, and a page with no moving value
@@ -218,6 +218,7 @@ export class AnimatedBuilderState implements NodeState {
   ): boolean {
     return (
       next.leaves === record.leaves &&
+      !next.outgrew &&
       partialCommitIsExact(declaredBy) &&
       (this.subtree?.carryTo(next.node) ?? false)
     );

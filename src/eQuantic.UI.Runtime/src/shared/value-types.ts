@@ -12,6 +12,8 @@ import { exception } from '../utils/exceptions';
 import { heldType } from '../utils/unboxing';
 import type { Settled } from '../utils/initializer';
 import { invalidArgument, refused, refusedSingle, singleText, throwIfNull } from '../utils/guards';
+import type { StylusReading } from './components/StylusReading';
+import type { PanZoomReading } from './components/PanZoomReading';
 import type { SpaceStepValue } from './enums.generated';
 import type { ColorValue, SizeKindValue, TypeStyleValue } from './nodes';
 import type { TypeScalingKindValue } from './enums.generated';
@@ -38,6 +40,7 @@ import type {
   SortableTheme,
   TableTheme,
 } from './theme-slots';
+import { equals } from '../utils/equals';
 import { hashCombine, hashesByValue } from '../utils/hash';
 import { hydrate, type HydratableConstructor } from '../utils/hydrate';
 import {
@@ -786,6 +789,10 @@ export class PointerEvent {
   readonly scrollDelta: Point;
   /** When the platform saw it, in milliseconds on a monotonic clock (#1563): the DOM event's `timeStamp`. */
   readonly timeMs: number;
+  /** What a pen reads of itself (#1669): nothing of a mouse or a finger. */
+  readonly stylus: StylusReading;
+  /** What two fingers on a trackpad did since their gesture began (#1662): nothing on every other phase. */
+  readonly panZoom: PanZoomReading;
 
   constructor(
     phase: PointerPhaseValue,
@@ -797,6 +804,8 @@ export class PointerEvent {
     pointer: number,
     scrollDelta: Point,
     timeMs: number,
+    stylus: StylusReading,
+    panZoom: PanZoomReading,
   ) {
     this.phase = phase;
     this.position = position;
@@ -807,6 +816,8 @@ export class PointerEvent {
     this.pointer = pointer;
     this.scrollDelta = scrollDelta;
     this.timeMs = timeMs;
+    this.stylus = stylus;
+    this.panZoom = panZoom;
   }
 }
 
@@ -1141,16 +1152,22 @@ export class FontFile {
 /**
  * C# `FontFamily` twin: a family by name, and the files that ship it. The browser sets text in it by
  * its NAME, which is all a page needs: a family with files was declared by the server, and one with
- * none is the platform's. `params` in C#, so the files are a rest parameter, as eqc passes them.
+ * none is the platform's.
  */
 export class FontFamily {
-  readonly files: readonly FontFile[];
-
   constructor(
     readonly name: string,
-    ...files: FontFile[]
-  ) {
-    this.files = files;
+    readonly files: readonly FontFile[],
+  ) {}
+
+  /** The same name with the same files, as C# compares them, whichever list holds them: one of a class of the app's own is walked. */
+  equals(other: unknown): boolean {
+    return other instanceof FontFamily && other.name === this.name && equals([...this.files], [...other.files]);
+  }
+
+  /** The name and how many files, as C# hashes them, so families that `equals` finds equal hash alike. */
+  getHashCode(): number {
+    return hashCombine(this.name, [...this.files].length);
   }
 
   toString(): string {
@@ -1217,12 +1234,14 @@ export class TypeScaling {
     return new TypeScaling('linear', f(growth), ceiling === null || ceiling === Number.POSITIVE_INFINITY ? null : f(ceiling), null);
   }
 
-  /** A size and a line box at each of a table's factors (C# `TypeScaling.Stops`, a `params` list). */
-  static stops(...stops: TypeStop[]): TypeScaling {
-    if (!stops || stops.length === 0) throw invalidArgument('A table of stops needs at least one stop.', 'stops');
+  /** A size and a line box at each of a table's factors (C# `TypeScaling.Stops`). */
+  static stops(stops: readonly TypeStop[]): TypeScaling {
+    // The table keeps a copy, as the C# does, made first: a list class of the app's own is walked, and has no length or place here.
+    const table = stops ? [...stops] : [];
+    if (table.length === 0) throw invalidArgument('A table of stops needs at least one stop.', 'stops');
     let stated = false;
-    for (let i = 0; i < stops.length; i++) {
-      const stop = stops[i];
+    for (let i = 0; i < table.length; i++) {
+      const stop = table[i];
       if (!(Number.isFinite(stop.scale) && stop.scale > 0))
         throw invalidArgument(`Stop ${i} states a factor that is not a finite number above 0.`, 'stops');
       if (!(Number.isFinite(stop.size) && stop.size > 0))
@@ -1230,7 +1249,7 @@ export class TypeScaling {
       if (!(Number.isFinite(stop.lineHeight) && stop.lineHeight > 0))
         throw invalidArgument(`Stop ${i} states a line height that is not a finite number above 0.`, 'stops');
       if (i > 0) {
-        const before = stops[i - 1];
+        const before = table[i - 1];
         if (!(stop.scale > before.scale))
           throw invalidArgument(`The factors of the stops must strictly ascend, and stop ${i} does not.`, 'stops');
         if (stop.size < before.size)
@@ -1241,7 +1260,7 @@ export class TypeScaling {
       if (stop.scale === 1) stated = true;
     }
     if (!stated) throw invalidArgument('The table states no size at a factor of 1.', 'stops');
-    return new TypeScaling('stops', 0, null, stops.slice());
+    return new TypeScaling('stops', 0, null, table);
   }
 
   equals(other: unknown): boolean {
@@ -1364,7 +1383,7 @@ export class TypeStyle implements TypeStyleValue, Settled {
         previous = new TypeStop(stop.scale, stopSize, stopLine);
         table.push(previous);
       }
-      scaling = TypeScaling.stops(...table);
+      scaling = TypeScaling.stops(table);
     }
     return new TypeStyle(
       size,
@@ -1385,8 +1404,8 @@ export class TypeStyle implements TypeStyleValue, Settled {
    * The same style with the size and the line box of its table's stop at a factor of 1, whose stops are
    * the ones given — the C# twin of `TypeStyle.WithStops`.
    */
-  withStops(...stops: TypeStop[]): TypeStyle {
-    const scaling = TypeScaling.stops(...stops);
+  withStops(stops: readonly TypeStop[]): TypeStyle {
+    const scaling = TypeScaling.stops(stops);
     const own = scaling.table!.find((stop) => stop.scale === 1)!;
     return new TypeStyle(own.size, own.lineHeight, this.weight, this.tracking, scaling, this.mono, this.italic, this.family);
   }
@@ -1591,8 +1610,8 @@ export class ThemeValues {
   /** C# `ThemeValues.None`: the set with no record. */
   static readonly none: ThemeValues = new ThemeValues([]);
 
-  /** C# `ThemeValues.Of`: `params` there, so the records are a rest parameter, as eqc passes them. */
-  static of(...records: object[]): ThemeValues {
+  /** C# `ThemeValues.Of`. */
+  static of(records: readonly object[]): ThemeValues {
     refuse(records);
     return records.length === 0 ? ThemeValues.none : new ThemeValues(records.map((record) => ({ record })));
   }
@@ -1632,7 +1651,7 @@ export class ThemeValues {
    * C# `With`: this set with `records` laid over it, each replacing the record of its class where that one stood, a
    * record of a class it does not hold added after the rest. A set never changes: this answers a new one.
    */
-  with(...records: object[]): ThemeValues {
+  with(records: readonly object[]): ThemeValues {
     refuse(records);
     if (records.length === 0) return this;
     const laid = [...this.entries];
@@ -1672,6 +1691,7 @@ function shortName(name: string): string {
 
 /** C# `ThemeValues`' refusals, in its words: a null, a value that is no record, and two records of one class. */
 function refuse(records: readonly unknown[]): void {
+  if (records == null) throw exception('System.ArgumentNullException', "Value cannot be null. (Parameter 'records')");
   const seen = new Set<unknown>();
   records.forEach((record, i) => {
     if (record == null)

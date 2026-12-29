@@ -144,7 +144,7 @@ import {
   replace,
   startsWith,
 } from './utils/string-search';
-import { asNumber, format, stringFormat, stringFormatInvariant } from './utils/format';
+import { asNumber, format, stringFormat, stringFormatArray, stringFormatInvariant } from './utils/format';
 import {
   aligned,
   pairText,
@@ -561,6 +561,7 @@ export const $eq = {
     group: textGroup,
     stringFormat,
     stringFormatInvariant,
+    stringFormatArray,
     /** A number boxed with its .NET type for `string.Format`, whose arguments are objects. */
     asNumber,
     stringBuilder,

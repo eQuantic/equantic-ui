@@ -410,13 +410,17 @@ public class ComponentCompiler
             // emitting a stub that resolves to nothing.
             if (component.IsAbstract && component.ServerActions.Count > 0)
             {
+                var position = component.ServerActions[0].SyntaxNode is MethodDeclarationSyntax first
+                    ? first.Identifier.GetLocation().GetLineSpan().StartLinePosition : default;
                 result.Success = false;
                 result.Errors.Add(new CompilationError
                 {
                     Code = "EQ2012",
                     SourcePath = component.SourcePath,
-                    Message = $"'{component.Name}' is abstract and declares "
-                        + $"{component.ServerActions.Count} [ServerAction] "
+                    Line = position.Line + 1,
+                    Column = position.Character + 1,
+                    Message = $"'{component.Name}' is abstract and carries "
+                        + $"{component.ServerActions.Count} [ServerAction], marked on the method or on the one it overrides "
                         + $"({string.Join(", ", component.ServerActions.Select(a => a.MethodName))}). "
                         + "The server registers an action under the name of the CONCRETE component "
                         + "that carries it and skips abstract types, so a stub emitted here would "
@@ -459,21 +463,43 @@ public class ComponentCompiler
                         + "An answer carries the action's result alone, so what the action leaves in that parameter never reaches "
                         + "the page, and the server refuses the call. Answer a value that holds both, a record or a tuple, or take "
                         + "the parameter by value where the action only reads it.");
+                foreach (var parameter in action.Parameters.Select(p => p.Node).OfType<ParameterSyntax>().Where(p => !GivesBack(p)))
+                    if (TypeOf(parameter) is { } type && ActionParameters.Refused(type) is { } refused)
+                        Refuse("EQ2023", parameter, $"'{Named(action)}' is a [ServerAction] that takes '{Written(parameter)}', and "
+                            + (SymbolEqualityComparer.Default.Equals(refused, type)
+                                ? "the server refuses an argument of that type, so no page could call it. "
+                                : $"the server refuses an argument that holds a '{Shown(refused)}', so no page could call it. ")
+                            + (ActionParameters.IsAnUpload(refused)
+                                ? "An uploaded file is bound to its owner where it is a parameter of its own: take an 'UploadedFile'."
+                                : ActionParameters.SaysNoClass(refused)
+                                    ? $"'{Shown(refused)}' says no class to build, and a page sends the name of none: take a class that is not "
+                                        + "abstract, a record or a struct."
+                                    : "Take the app's own class, record, struct or enum, or a type of .NET's that crosses whole: a bool, a char, "
+                                        + "an integer from sbyte to ulong, a float, a double, a decimal, text, a date, a time, a Guid, a Uri, or an "
+                                        + "array, a list, a set, a queue, a dictionary or a tuple of them."));
                 if (action.SyntaxNode?.ReturnType is RefTypeSyntax reference)
                     RefuseAReference(reference, $"'{Named(action)}' is a [ServerAction] that answers '{OnOneLine(reference)}'. "
                         + "An answer carries a value, never the place it is kept in. Answer the value itself.");
             }
 
+            // By the model of the file the parameter is written in: a partial action's halves may be in two.
+            ITypeSymbol? TypeOf(ParameterSyntax parameter) =>
+                parameter.Type is { } written ? _semanticModelProvider.GetSemanticModel(written.SyntaxTree).GetTypeInfo(written).Type : null;
+
+            static string Shown(ITypeSymbol type) => type.ToDisplayString(SymbolDisplayFormat.CSharpShortErrorMessageFormat);
+
             // The component by its C# name: a nested one's twin is named `Outer$Inner`.
             string Named(ServerActionInfo action) => $"{component.Name.Replace('$', '.')}.{action.MethodName}";
 
-            void RefuseAReference(SyntaxNode at, string message)
+            void RefuseAReference(SyntaxNode at, string message) => Refuse("EQ2022", at, message);
+
+            void Refuse(string code, SyntaxNode at, string message)
             {
                 var span = at.GetLocation().GetLineSpan();
                 result.Success = false;
                 result.Errors.Add(new CompilationError
                 {
-                    Code = "EQ2022",
+                    Code = code,
                     SourcePath = string.IsNullOrEmpty(span.Path) ? component.SourcePath : span.Path,
                     Line = span.StartLinePosition.Line + 1,
                     Column = span.StartLinePosition.Character + 1,
@@ -776,14 +802,21 @@ public class ComponentCompiler
             // A method declared twice under one name reaches the twin as one, and each emitter below
             // lost one of the two in its own way, in silence. So it is refused before any of them
             // runs (EQ1007).
-            // A server mark on an accessor means nothing either side can honour, so it is refused there too (EQ2019).
-            if (DeclarationOf(component) is { } declaration && (!component.IsStaticFunction || component.ChecksItsClass))
+            // A server mark on an accessor means nothing either side can honour, so it is refused there too (EQ2019), and so
+            // is a [ServerAction] on a method the server registers no action for (EQ2025). Of a static class written as
+            // functions the last is asked of the one method each module holds, since a module no page reaches says nothing.
+            if (DeclarationOf(component) is { } declaration)
             {
                 var declarationModel = component.SyntaxTree is { } tree ? _semanticModelProvider.GetSemanticModel(tree) : null;
-                var refused = Services.OverloadedMethods.Check(declaration, component.SourcePath,
-                    isComponent: !component.IsRecordType && !component.IsPlainClass && !component.IsStaticHelper && !component.IsStaticFunction,
-                    declarationModel);
-                refused.AddRange(Services.ServerMarksOnAccessors.Check(declaration, component.SourcePath, declarationModel));
+                var refused = new List<CompilationError>();
+                if (!component.IsStaticFunction || component.ChecksItsClass)
+                {
+                    refused.AddRange(Services.OverloadedMethods.Check(declaration, component.SourcePath,
+                        isComponent: !component.IsRecordType && !component.IsPlainClass && !component.IsStaticHelper && !component.IsStaticFunction,
+                        declarationModel));
+                    refused.AddRange(Services.ServerMarksOnAccessors.Check(declaration, component.SourcePath, declarationModel));
+                }
+                refused.AddRange(Services.UnregisteredServerActions.Check(declaration, component.SourcePath, declarationModel, component.FunctionSyntax));
                 if (refused.Count > 0)
                 {
                     result.Success = false;

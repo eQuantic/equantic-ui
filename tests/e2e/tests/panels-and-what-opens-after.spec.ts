@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { hydration, nextFrames, open } from '../support/pages';
+import { hydration, mounted, nextFrames, open } from '../support/pages';
 
 /**
  * An open panel among what opens, closes, scrolls and renders while it is open (#2806): a dialog or a toast opened after it is
@@ -19,7 +19,7 @@ type Scene = 'page' | 'raised' | 'closes' | 'nested' | 'long' | 'message' | 'fol
 async function mount(page: Page, scene: Scene): Promise<void> {
   await open(page, '/');
   await hydration(page);
-  await page.evaluate(async (scene) => {
+  await mounted(page, async (scene) => {
     const load = (name: string) => import(`@equantic/runtime/${name}.js`);
     const { StatefulComponent, Text, SizeValue, Column, Row, Box, BoxStyle, ScrollView, Anchored, AdaptiveNode, EdgeInsets, TransitionSpec, getPhotonTheme } =
       (await import('@equantic/runtime')) as Record<string, any>;
@@ -325,7 +325,9 @@ for (const [scene, what, holder, opens, closes] of [
     }), holder);
     await page.getByText(closes).click();
     const frames = await seen;
-    expect(frames.length, 'the layer fades out').toBeGreaterThan(2);
+    // How far it is seen to fade and not in how many frames: a loaded machine draws two of them, and one on the way says whether
+    // the menu went with it.
+    expect(Math.min(...frames.map(([layer]) => layer)), 'the layer is seen fading out').toBeLessThan(0.9);
     for (const [layer, menu] of frames) expect(Math.abs(layer - menu), `the frames: ${JSON.stringify(frames)}`).toBeLessThan(0.05);
   });
 

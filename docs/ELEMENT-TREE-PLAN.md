@@ -369,6 +369,16 @@ one, its `All` included: the button's own style (its variant's member, then its 
 same two), then `ButtonTheme.Default` (the same two). A recipe that names a `Role` and no `Type` takes the role's
 weight and tracking and the size of the button's ladder, and `BorderColor = ThemeColor.None` erases the outline.
 
+**A state's shape and size, and the control a part follows (#2569, #2602).** A state's diff states the box's
+corners (`StyleDiff.CornerRadius`) and the box's own width and height, on a box that states both of its sides as
+numbers. A part's look mirrors them (`PartDiff.CornerRadius`, `.Shape`, `.Width`, `.Height`) and states the size a
+state replaces (`PartStyle.Width`, `.Height`). The box is resized about its centre, what it holds is laid out in it,
+nothing around it moves, and both glide on the geometry channel (`StyleChannels.Size`). A box takes its hover, its
+focus and its press from the nearest control around it, a `Pressable` or a `Control`, the node by which a control of
+several nodes (a field, a slider) says it is one; a disabled control's boxes show no state. A part with a look of its
+own is a member of the slot beside the container (`ButtonTheme.Icon`), drawn in a box of its own. What a control IS
+(selected, disabled, in error) stays a look laid over when the part is built.
+
 **The order.** A component resolves each value, and the first that answers wins:
 
 1. the instance's own argument, where the component has one;
@@ -743,8 +753,8 @@ E1 to E4 change no public signature an app calls; E5 and E6 add to it.
   after, and whether the `LayoutNode` pool still earns its place once nodes are updated in place.
 - **Allocation per request** on the server, before and after (E4).
 - **The served runtime's size**, which its budget fails (E3).
-- **Hydration on a real browser.** `tests/e2e` proves it today but no CI job runs it (#286); E3
-  runs it by hand before and after, and says so in its pull request.
+- **Hydration on a real browser.** `tests/e2e` proves it, in the merge queue's `browser` job (#286); E3
+  asks for that job on its branch before and after, and says so in its pull request.
 
 ---
 
