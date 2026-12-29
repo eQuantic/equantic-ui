@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { box } from './box';
 import { Decimal } from './decimal';
 import { is } from './exceptions';
 import { maxBy, minBy } from './linq';
@@ -168,7 +169,29 @@ describe('the comparer of an ordering', () => {
     expect(compare([9, 'b'], [10, 'a'])).toBeLessThan(0);
     expect(compare([9, 'a'], [9, 'B'])).toBeLessThan(0);
     expect(compare([9, null], [9, 'a'])).toBeLessThan(0);
-    expect(() => compare([9], [9, 'a'])).toThrow(/appropriate arity/);
+    expect(() => compare([9], [9, 'a'])).toThrow(
+      "Argument must be of type System.ValueTuple`1[System.Int32]. (Parameter 'other')",
+    );
+  });
+
+  it('orders a boxed char by its code, alone and in a tuple, and refuses a text beside it', () => {
+    const compare = comparerOf('boxed') as (a: unknown, b: unknown) => number;
+    const char = (value: string) => box(value, 'System.Char');
+    expect(compare(char('a'), char('B'))).toBeGreaterThan(0);
+    expect(compare('a', 'B')).toBeLessThan(0);
+    expect(compare([1, char('a')], [1, char('B')])).toBeGreaterThan(0);
+    expect(() => compare(char('a'), 'a')).toThrow('Object must be of type Char.');
+    expect(() => compare('a', char('a'))).toThrow('Object must be of type String.');
+    expect(() => compare([1, char('a')], [1, 'a'])).toThrow(
+      "Argument must be of type System.ValueTuple`2[System.Int32,System.Char]. (Parameter 'other')",
+    );
+  });
+
+  it('orders two tuples by the first items that differ, whatever type the objects after them are', () => {
+    const compare = comparerOf('boxed') as (a: unknown, b: unknown) => number;
+    expect(compare([1, 'x'], [2, 5])).toBeLessThan(0);
+    expect(compare([2, [1, 2]], [1, [1, 2, 3]])).toBeGreaterThan(0);
+    expect(() => compare([1, 'x'], [1, 5])).toThrow('Argument must be of type');
   });
 
   it('answers for one object beside itself and for a null, and throws for a list, which is no tuple', () => {

@@ -136,8 +136,8 @@ public class ConvertStrategy : IExpressionIrStrategy
     /// <summary>
     /// The type whose rule converts a value: the overload C# bound, or what the value holds where C# boxed
     /// it for the <c>object</c> overload and its type is still in sight, an enum, held as its key and no
-    /// number, and a <c>Nullable</c>'s value. Only those two: anything else boxed has no overload of its own
-    /// to tell it from an <c>object</c>.
+    /// number, and a <c>Nullable</c>'s value. Only those two: anything else boxed is asked what it holds when the
+    /// call runs, a float and a char by the box each is in.
     /// </summary>
     private static ITypeSymbol? Source(InvocationExpressionSyntax invocation, ExpressionSyntax value, ConversionContext context)
     {
@@ -550,9 +550,8 @@ public class ConvertStrategy : IExpressionIrStrategy
     /// reads it, in the culture the call names (<see cref="NamedCulture.ReadsInvariant"/>),
     /// except that a null one is <c>MinValue</c>; an object is read by what it holds when the call runs,
     /// so is a call no model binds; a date is itself; and a value of any other type has no conversion to
-    /// a date, which .NET throws after evaluating it. A char held in an object is read as a text of one
-    /// character, since a boxed value does not carry its type (#552). Every overload was
-    /// <c>String(value)</c>, so the call answered the text of its argument, and a page that read its year
+    /// a date, which .NET throws after evaluating it, a char held in an object included, whose box says it is
+    /// one (#3169). Every overload was <c>String(value)</c>, so the call answered the text of its argument, and a page that read its year
     /// read <c>undefined</c>.
     /// </summary>
     private static JsExpr ToDateTime(InvocationExpressionSyntax invocation, ExpressionSyntax value, ExpressionSyntax? provider,

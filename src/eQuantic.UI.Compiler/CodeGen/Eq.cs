@@ -603,8 +603,8 @@ public static class Eq
     /// which refuses a change of its size from then on, as .NET's array does.</summary>
     public const string FixedSize = "$eq.collections.fixedSize";
 
-    /// <summary>A boxing conversion of an enum member or a float into <c>object</c>, <c>ValueType</c>, <c>Enum</c> or an
-    /// interface, the box carrying the type its answers depend on (#552, #768, #954, #2499).</summary>
+    /// <summary>A boxing conversion of an enum member, a float or a char into <c>object</c>, <c>ValueType</c>, <c>Enum</c> or an
+    /// interface, the box carrying the type its answers depend on (#552, #768, #954, #2499, #3169).</summary>
     public const string Box = "$eq.box";
 
     /// <summary>An unboxing to a primitive value type, which refuses a box of another type and a value that cannot be
@@ -615,7 +615,29 @@ public static class Eq
     /// twin (#2488).</summary>
     public const string UnboxTo = "$eq.unboxTo";
 
-    /// <summary><c>o is Tone</c> and <c>o is float</c> over a value held as <c>object</c>.</summary>
+    /// <summary>An unboxing to a value tuple or a pair, by the test of its items' types, each out of its box (#3169).</summary>
+    public const string UnboxTuple = "$eq.unboxTuple";
+
+    /// <summary>Whether an item of a tuple that is unboxed may be one of the type named, by its box where it has one (#3169).</summary>
+    public const string IsItemOf = "$eq.isItemOf";
+
+    /// <summary>A value out of the box it may be in, for a cast to a type parameter, which JavaScript does not hand the type to (#3169).</summary>
+    public const string UnboxAny = "$eq.unboxAny";
+
+    /// <summary>A sequence converted to a face that says nothing of what it holds, which keeps the box each element is handed over in
+    /// (#3169).</summary>
+    public const string BoxingItems = "$eq.boxingItems";
+
+    /// <summary>A tuple or a pair on its way into an <c>object</c>, with the places of the items that went into a box with it (#3169).</summary>
+    public const string BoxedAt = "$eq.boxedAt";
+
+    /// <summary>Whether a value held as <c>object</c> is a value tuple of so many items (#3169).</summary>
+    public const string IsTuple = "$eq.isTuple";
+
+    /// <summary>Whether a value held as <c>object</c> is a <c>KeyValuePair</c> (#3169).</summary>
+    public const string IsPair = "$eq.isPair";
+
+    /// <summary><c>o is Tone</c>, <c>o is float</c> and <c>o is char</c> over a value held as <c>object</c>.</summary>
     public const string IsBox = "$eq.isBox";
 
     /// <summary>A list or an array converted to <c>object</c> or an interface, compared and hashed by its
@@ -695,6 +717,12 @@ public static class Eq
     /// <summary>A list face's indexer write, an array's subscript or a twin's <c>setItem</c>, which answers
     /// the value written, as C#'s assignment does (#586).</summary>
     public const string ListSetItem = "$eq.collections.setItem";
+
+    /// <summary>The indexer read of an <c>IList</c>, whose element is an <c>object</c>, in its box where the list holds what is boxed (#3169).</summary>
+    public const string ListItemOfAny = "$eq.collections.itemOfAny";
+
+    /// <summary>The indexer write of an <c>IList</c>, which leaves in the list what it holds: a char in a list of chars, in no box (#3169).</summary>
+    public const string ListSetItemOfAny = "$eq.collections.setItemOfAny";
 
     /// <summary><c>new List&lt;T&gt;(collection)</c>: the array of what the collection enumerates, a string's
     /// UTF-16 chars, and a null collection refused by its name, as .NET refuses it (#726).</summary>

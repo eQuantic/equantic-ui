@@ -4,6 +4,7 @@ import { identityHash } from './hash';
 import { sameBy, type KeyEquality } from './key-equality';
 import { ADD, RESTORE } from './protocols';
 import { BARE_COLLECTION, COLLECTION, collectionCount, getPrime, SlotTable } from './slots';
+import { pair } from './tuples';
 import { liveView } from './view';
 // The pairs carry a long key as the BigInt it is, which JSON.stringify writes through the `toJSON`
 // this module installs: without it, a dictionary keyed by a long could not be written at all.
@@ -27,11 +28,6 @@ export type Pair<K, V> = [K, V] & { readonly key: K; readonly value: V };
  * what the type of each half says that the value here cannot ({@link Printed}), as a pair's own text takes it.
  */
 export type PairParts = readonly (Printed | null)[];
-
-/** A pair of both shapes. */
-export function pair<K, V>(key: K, value: V): Pair<K, V> {
-  return Object.assign([key, value] as [K, V], { key, value });
-}
 
 /**
  * .NET's `Dictionary<TKey, TValue>`, the class every C# `Dictionary`, `IDictionary` and

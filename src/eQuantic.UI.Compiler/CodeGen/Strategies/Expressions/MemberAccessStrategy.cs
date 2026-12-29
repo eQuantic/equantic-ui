@@ -249,18 +249,22 @@ public class MemberAccessStrategy : IExpressionIrStrategy
             var held = data.IsAnonymousType || type.IsNullableValue()
                 ? JsExpr.Call(JsExpr.Identifier(Eq.Receiver), receiver)
                 : receiver;
-            return data.TwinIsData() || ElementEquality.OwnEquals(data) is not { } comparison
+            // The delegate of Equals(object) is called with a tuple in its boxes, so the one it is made over goes into its own.
+            var boxed = Boxing.IsBoxed(data) && Types.StructuralEqualsStrategy.IsObjectEquals(method);
+            if (boxed) held = Boxing.Box(data, held, context);
+            return data.TwinIsData() || ElementEquality.OwnEquals(data, boxed) is not { } comparison
                 ? JsExpr.Call(JsExpr.Identifier(Eq.EqualsGroup), held)
                 : JsExpr.Call(JsExpr.Identifier(Eq.EqualsGroup), held, JsExpr.Opaque(comparison));
         }
-        if (type.UnwrapNullable() is INamedTypeSymbol { TypeKind: TypeKind.Enum })
+        if (Boxing.Carries(type) && Types.StructuralEqualsStrategy.IsObjectEquals(method))
         {
             // A Nullable enum's group is Nullable's Equals, its value's, and an empty one boxes to null,
             // which .NET refuses to make the delegate of, as GetHashCode's group refuses it. Bound to the
-            // value, the group named an `equals` no string has, and threw where it was made.
+            // value, the group named an `equals` no string has, and threw where it was made. The delegate is called with a
+            // member, a float or a char in its box, so the value it is made over goes into its own (#3169).
             context.UsedHelpers.Add(Eq.Import);
-            return JsExpr.Call(JsExpr.Identifier(Eq.EqualsGroup),
-                type.IsNullableValue() ? JsExpr.Call(JsExpr.Identifier(Eq.Receiver), receiver) : receiver);
+            return JsExpr.Call(JsExpr.Identifier(Eq.EqualsGroup), Boxing.Box(type,
+                type.IsNullableValue() ? JsExpr.Call(JsExpr.Identifier(Eq.Receiver), receiver) : receiver, context));
         }
         // The group of object's Equals(object) on a receiver whose type says nothing of the value: an
         // interface's own Equals is that member's group, as its call is (Copilot's second review of #947).

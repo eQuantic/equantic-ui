@@ -35,6 +35,17 @@ public class NullCoalescingStrategy : IExpressionIrStrategy
                 isChecked: false, context);
             return JsExpr.Template($"({{0}} != null ? {JsExprWriter.WriteIn(converted, JsPrecedence.Assignment)} : {{1}})", left, right);
         }
+        // `letter ?? (object)"none"`, `count ?? 5L`: so does C#'s own conversion of it, a boxing, a list's mark or a wider number, which
+        // the bound tree holds there too (#3169).
+        if (context.SemanticHelper.GetOperation(binary) is ICoalesceOperation { Value.Type: { } held, Type: { } result }
+            && held.UnwrapNullable() is { } from && !SymbolEqualityComparer.Default.Equals(from, result.UnwrapNullable())
+            && context.SemanticModel?.Compilation is CSharpCompilation compilation)
+        {
+            var there = JsExpr.Callish("{0}");
+            var applied = ValueFlow.Apply(compilation.ClassifyConversion(from, result), from, result, null, null, there, context);
+            if (!ReferenceEquals(applied, there))
+                return JsExpr.Template($"({{0}} != null ? {JsExprWriter.WriteIn(applied, JsPrecedence.Assignment)} : {{1}})", left, right);
+        }
         return JsExpr.Binary(left, "??", right);
     }
 

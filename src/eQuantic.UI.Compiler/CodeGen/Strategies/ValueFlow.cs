@@ -153,8 +153,10 @@ public static class ValueFlow
             return translated;
 
         // A boxing a call's own lowering reads through, by the value's type (Boxing.ReadThrough), is left to it,
-        // and so is a list that only passes through object's statics, which compare it by its type.
-        if (conversion.GetConversion().IsBoxing && Boxing.ReadThrough(conversion)) return translated;
+        // and so is a list, or a tuple that holds one and nothing else a box carries, that only passes through object's statics,
+        // which compare it by its type.
+        if (conversion.GetConversion().IsBoxing && (Boxing.ReadThrough(conversion) || Boxing.IsPrinted(conversion)
+                || !Boxing.IsBoxed(conversion.Operand.Type) && Boxing.PassesThrough(conversion))) return translated;
         if (conversion.GetConversion().IsReference && Boxing.PassesThrough(conversion)) return translated;
 
         return Apply(conversion.GetConversion(), conversion.Operand.Type, conversion.Type,
@@ -183,12 +185,18 @@ public static class ValueFlow
         if (convertedConstant is not null && Constant(convertedConstant, to) is { } folded)
             return folded;
 
-        // A VALUE HELD AS OBJECT keeps the type the browser cannot read from it (Boxing): an enum member and a float
-        // are boxed with it, an unboxing asks the box, and a list or an array is marked as compared by reference
-        // (#552, #768, #954).
-        if (kind.IsBoxing && Boxing.Carries(from) && Boxing.IsABox(to)) return Boxing.Box(from!, translated, context);
-        if (kind.IsUnboxing && Boxing.Unbox(to, translated, context) is { } unboxed) return unboxed;
-        if (kind.IsReference && Boxing.IsMarked(from, to)) return Boxing.Mark(translated, context);
+        // A VALUE HELD AS OBJECT keeps the type the browser cannot read from it (Boxing): an enum member, a float and a
+        // char are boxed with it, alone and inside a tuple, an unboxing asks the box, a list or an array is marked as
+        // compared by reference, and a sequence of what is boxed keeps the box its elements go into (#552, #768, #954, #3169).
+        if (kind.IsBoxing && Boxing.ChangesWhenBoxed(from) && Boxing.IsABox(to)) return Boxing.Box(from!, translated, context);
+        if (kind.IsUnboxing && Boxing.Unbox(to, translated, context, from) is { } unboxed) return unboxed;
+        if (kind is { IsReference: true, IsExplicit: true } && to?.SpecialType == SpecialType.System_String && Boxing.IsABox(from))
+            return Boxing.AText(translated, context);
+        if (kind.IsReference && (Boxing.IsMarked(from, to) || Boxing.ItemNoLongerSaid(from, to) is not null))
+        {
+            var sequence = Boxing.IsMarked(from, to) ? Boxing.Mark(translated, context) : translated;
+            return Boxing.ItemNoLongerSaid(from, to) is { } item ? Boxing.BoxingItems(item, sequence, context) : sequence;
+        }
 
         // A cast of a floating constant the COMPILER folded is the compiler's value, which is no run-time
         // conversion's: `unchecked((int)1e12)` is 0 where the same cast of a variable saturates (#1015).
