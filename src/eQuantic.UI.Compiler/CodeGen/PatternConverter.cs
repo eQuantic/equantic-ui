@@ -282,6 +282,7 @@ public static class PatternConverter
     private static string BuildList(ListPatternSyntax list, string access, ConversionContext context)
     {
         var (before, after, sliceIndex) = SliceShape(list);
+        if (sliceIndex >= 0) UnnamedCalls.Fence((SlicePatternSyntax)list.Patterns[sliceIndex], context);
         var checks = new List<string>
         {
             $"Array.isArray({access})",

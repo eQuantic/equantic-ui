@@ -701,6 +701,8 @@ public class CSharpToJsConverter
                 result = ValueFlow.Settle(expression, result, _context);
                 // A write of a mutable struct or tuple copies the value first, as C# copies it (#560).
                 result = ValueCopies.Settle(expression, result, write, _context);
+                // What the expression runs with no name in its text, a strategy's own fence having been asked first (#3278).
+                UnnamedCalls.Fence(expression, _context);
             }
             finally
             {

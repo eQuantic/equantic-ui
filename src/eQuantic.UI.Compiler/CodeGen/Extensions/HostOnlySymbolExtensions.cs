@@ -112,14 +112,7 @@ internal static class HostOnlySymbolExtensions
         var declaring = symbol.ContainingType;
         if (declaring is null) return false;
         node = WhereWritten(node, context);
-        // The MEMBER first, whoever declares it. A member marked [ServerOnly] is refused where
-        // client code names it, this compilation's own included: a twin leaves such a method out,
-        // so a call to it from the component's own Build was written as a call to a member the twin
-        // does not have, with no diagnostic (found in review of #827).
-        if (symbol.IsHostOnly()) return Report(declaring, symbol.Name, node, context);
-        // A contract such a member fulfils: the call binds to a member that carries no attribute, and
-        // may reach, in the browser, the one the twin leaves out (#816).
-        if (symbol.ReportIfFulfilledOnTheServer(node, context, through)) return true;
+        if (symbol.ReportIfLeftOnTheServer(node, context, through)) return true;
         // What .NET keeps on the host, whatever the call goes through (#816).
         if (declaring.ReportIfServerPlatform(node, context)) return true;
         if (symbol.ReportIfExceptionWithNoModule(declaring, node, context)) return true;
@@ -132,6 +125,23 @@ internal static class HostOnlySymbolExtensions
         if (!declaring.IsHostOnly()) return false;
         if (ReachedThroughAClientVisibleType(through)) return false;
         return Report(declaring, symbol.Name, node, context);
+    }
+
+    /// <summary>
+    /// Reports and returns true when <paramref name="symbol"/> is a member that stays on the server, or one a call through it
+    /// may reach: what a fence asks of the MEMBER alone, whoever declares it, and all that is asked of a call the code does
+    /// not name (<see cref="UnnamedCalls"/>).
+    /// </summary>
+    internal static bool ReportIfLeftOnTheServer(this ISymbol symbol, SyntaxNode node, ConversionContext context, ITypeSymbol? through)
+    {
+        if (symbol.ContainingType is not { } declaring) return false;
+        // A member marked [ServerOnly] is refused where client code names it, this compilation's own included: a twin leaves
+        // such a method out, so a call to it from the component's own Build was written as a call to a member the twin does
+        // not have, with no diagnostic (found in review of #827).
+        if (symbol.IsHostOnly()) return Report(declaring, symbol.Name, WhereWritten(node, context), context);
+        // A contract such a member fulfils: the call binds to a member that carries no attribute, and may reach, in the
+        // browser, the one the twin leaves out (#816).
+        return symbol.ReportIfFulfilledOnTheServer(node, context, through);
     }
 
     /// <summary>

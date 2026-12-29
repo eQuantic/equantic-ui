@@ -175,6 +175,11 @@ public class SemanticHelper
             : null;
     }
 
+    /// <summary>What an <c>await</c> binds to: the <c>GetAwaiter</c>, an extension's included, and the awaiter's
+    /// members, which the bound tree does not say. Original-aware and guarded.</summary>
+    internal AwaitExpressionInfo? AwaitInfo(ExpressionSyntax expression) =>
+        Original(expression) is AwaitExpressionSyntax awaited && Knows(awaited) ? ModelOf(awaited).GetAwaitExpressionInfo(awaited) : null;
+
     /// <summary>What a deconstruction binds to: the <c>Deconstruct</c> each level calls (none for a
     /// tuple's), and each part's own below it. For an assignment or a declaration
     /// (<c>(a, b) = p</c>, <c>var (a, b) = p</c>) and a deconstructing <c>foreach</c>; null for

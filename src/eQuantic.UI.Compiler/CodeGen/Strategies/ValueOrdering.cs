@@ -42,6 +42,49 @@ internal static class ValueOrdering
     }
 
     /// <summary>
+    /// The type whose values a call of .NET's orders, by its default comparer or by one it is handed, or null for a call that
+    /// orders none: a sort, a search, a <c>Max</c> and the operators that order by a key, a sorted collection made or asked by
+    /// its key, a tuple's <c>CompareTo</c>, whose parts are ordered in turn, and a method that takes only a type that is
+    /// comparable (<c>ArgumentOutOfRangeException.ThrowIfGreaterThan</c>).
+    /// </summary>
+    internal static ITypeSymbol? OrderedBy(ISymbol called)
+    {
+        if (called.ContainingType is not { } home || called.Locations.Any(location => location.IsInSource)) return null;
+        var method = called as IMethodSymbol;
+        var name = $"{home.ContainingNamespace?.ToDisplayString()}.{home.MetadataName}";
+        switch (name)
+        {
+            case "System.Linq.Enumerable":
+                return called.Name switch
+                {
+                    "Order" or "OrderDescending" => method!.TypeArguments[0],
+                    "OrderBy" or "OrderByDescending" or "ThenBy" or "ThenByDescending" or "MaxBy" or "MinBy" => method!.TypeArguments[1],
+                    "Max" or "Min" => method!.ReturnType,
+                    _ => null,
+                };
+            case "System.Collections.Generic.List`1" when called.Name is "Sort" or "BinarySearch" && !TakesAComparison(method!):
+                return home.TypeArguments[0];
+            case "System.Array" when called.Name is "Sort" or "BinarySearch" && method!.IsGenericMethod && !TakesAComparison(method):
+                return method.TypeArguments[0];
+            case "System.Collections.Generic.SortedSet`1" or "System.Collections.Generic.SortedDictionary`2" or "System.Collections.Generic.SortedList`2"
+                when method?.MethodKind == MethodKind.Constructor || TakesTheKey(called, home):
+                return home.TypeArguments[0];
+        }
+        if (method is null) return null;
+        if (home.IsTupleType && called.Name == nameof(IComparable.CompareTo)) return home;
+        var ordered = method.OriginalDefinition.TypeParameters.FirstOrDefault(parameter => parameter.ConstraintTypes.Any(constraint =>
+            constraint is INamedTypeSymbol { MetadataName: "IComparable`1", ContainingNamespace.Name: "System" }));
+        return ordered is null ? null : method.TypeArguments[ordered.Ordinal];
+    }
+
+    private static bool TakesAComparison(IMethodSymbol method) => method.Parameters.Any(parameter => parameter.Type.TypeKind == TypeKind.Delegate);
+
+    /// <summary>Whether a sorted collection's member is asked by a key, which it finds by order.</summary>
+    private static bool TakesTheKey(ISymbol called, INamedTypeSymbol home) =>
+        (called switch { IMethodSymbol method => method.OriginalDefinition.Parameters, IPropertySymbol property => property.OriginalDefinition.Parameters, _ => [] })
+        .Any(parameter => SymbolEqualityComparer.Default.Equals(parameter.Type, home.OriginalDefinition.TypeParameters[0]));
+
+    /// <summary>
     /// An enum orders by its value, as .NET's comparer orders it. A flags enum is that value already
     /// in the browser, so it orders as a number. Any other crosses as its member's camelCase name,
     /// which ordered alphabetically, so its members are written out with their values.
