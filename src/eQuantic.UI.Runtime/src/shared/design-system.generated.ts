@@ -100,7 +100,7 @@ export const Sizing = {
       case 'medium': return new Distance('none', 8);
       case 'large': return new Distance('none', 8);
       case 'xLarge': return new Distance('none', 10);
-      case 'xSmall': return 4;
+      case 'xSmall': return new Distance('none', 4);
       default: throw refusedValue('size', size, 'A size the control ladder has no rung for.', String);
     }
   },
@@ -181,7 +181,7 @@ export const Sizing = {
         case 'medium': return new Distance('none', 12);
         case 'large': return new Distance('none', 16);
         case 'xLarge': return new Distance('none', 20);
-        case 'xSmall': return 6;
+        case 'xSmall': return new Distance('none', 6);
         default: throw refusedValue('size', size, 'A size the control ladder has no rung for.', String);
       }
     }
@@ -190,7 +190,7 @@ export const Sizing = {
       case 'medium': return new Distance('none', 16);
       case 'large': return new Distance('none', 20);
       case 'xLarge': return new Distance('none', 24);
-      case 'xSmall': return 8;
+      case 'xSmall': return new Distance('none', 8);
       default: throw refusedValue('size', size, 'A size the control ladder has no rung for.', String);
     }
   },

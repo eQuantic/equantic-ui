@@ -953,11 +953,13 @@ export type SpaceMembers = [
 
 export type SpaceDensityLadderMembers = [
     MayRead<SpaceDensityLadder, 'comfortable' | 'compact'>,
+    Calls<SpaceDensityLadder, 'of'>,
     Calls<typeof SpaceDensityLadder, 'merge'>,
 ];
 
 export type SpaceLadderMembers = [
-    MayRead<SpaceLadder, 'large' | 'medium' | 'small' | 'xLarge'>,
+    MayRead<SpaceLadder, 'large' | 'medium' | 'small' | 'xLarge' | 'xSmall'>,
+    Calls<SpaceLadder, 'of'>,
     Calls<typeof SpaceLadder, 'merge'>,
 ];
 

@@ -175,3 +175,7 @@ eQuantic.UI.Primitives.TableTheme.ColumnGap.get -> eQuantic.UI.Primitives.Space?
 eQuantic.UI.Primitives.TableTheme.HeaderIconGap.get -> eQuantic.UI.Primitives.Space?
 static eQuantic.UI.Primitives.Sizing.PaddingX(eQuantic.UI.Primitives.SizeVariant size, eQuantic.UI.Primitives.Density density = eQuantic.UI.Primitives.Density.Comfortable) -> eQuantic.UI.Primitives.Space
 static eQuantic.UI.Primitives.Sizing.Gap(eQuantic.UI.Primitives.SizeVariant size) -> eQuantic.UI.Primitives.Space
+eQuantic.UI.Primitives.SpaceDensityLadder.Of(eQuantic.UI.Primitives.SizeVariant size, eQuantic.UI.Primitives.Density density) -> eQuantic.UI.Primitives.Space?
+eQuantic.UI.Primitives.SpaceLadder.XSmall.get -> eQuantic.UI.Primitives.Space?
+eQuantic.UI.Primitives.SpaceLadder.XSmall.init -> void
+eQuantic.UI.Primitives.SpaceLadder.Of(eQuantic.UI.Primitives.SizeVariant size) -> eQuantic.UI.Primitives.Space?
