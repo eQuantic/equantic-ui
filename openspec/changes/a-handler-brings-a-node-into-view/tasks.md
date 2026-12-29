@@ -12,6 +12,7 @@
 - [x] 2.2 The walk: every scroller around the node and the page, what is pinned over it, and the reading direction
 - [x] 2.3 The ask after the write, after the focus, and at once when no render is on its way
 - [x] 2.4 Reduced motion
+- [x] 2.6 The glide goes on when a correction moves the view under it
 - [ ] 2.5 A page of the hydration site and its cases in Chromium, Firefox and WebKit, which fail without the change
 
 ## 3. Photon (over #2721)

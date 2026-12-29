@@ -8,6 +8,7 @@ import { RevealRequest } from '../shared/components/RevealRequest';
 import type { ScrollAlignmentValue } from '../shared/enums.generated';
 import { KEY_MARKER, wordOf } from '../shared/key-marks';
 import { forgetReducedMotion, settleReducedMotion } from '../utils/reduced-motion';
+import type { GlidingView } from './glide';
 import { bringIntoView } from './reveal';
 
 interface Laid {
@@ -385,6 +386,33 @@ describe('two nodes asked for in one turn', () => {
       { view: document.documentElement, to: { left: 0, top: 1200, behavior: 'instant' } },
     ]);
     expect(stayed).toEqual([]);
+  });
+
+  it('glide a scroll view over what changes its size inside it, until one is there at once', () => {
+    const [row, last] = [new GlobalKey(), new GlobalKey()];
+    const panel = lay(document.body, {
+      style: SCROLLS_DOWN,
+      box: [0, 100, 1000, 300],
+      content: [1000, 3000],
+    });
+    panel.setAttribute('data-eq-scroll', '1');
+    lay(panel, { box: [0, 900, 1000, 50], key: row });
+    lay(panel, { box: [0, 1500, 1000, 50], key: last });
+
+    ask(row, 'start');
+    (panel as GlidingView).__eqGlide!.goOn(80, false);
+    expect(
+      went.filter(({ view }) => view === panel).map(({ to }) => [to.top, to.behavior]),
+    ).toEqual([
+      [800, 'smooth'],
+      [880, 'smooth'],
+    ]);
+    expect(
+      (document.documentElement as GlidingView).__eqGlide,
+      'no correction moves the page',
+    ).toBeUndefined();
+    ask(last, 'start', 'nearest', false);
+    expect((panel as GlidingView).__eqGlide).toBeUndefined();
   });
 
   it('glide where the second moves nothing, though it asks to be there at once', () => {

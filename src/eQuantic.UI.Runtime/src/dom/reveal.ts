@@ -18,6 +18,7 @@ import { KEY_MARKER, wordOf } from '../shared/key-marks';
 import { PINNED_MARKER } from '../shared/markers';
 import { reducedMotion } from '../utils/reduced-motion';
 import { scaleOf } from './box-edges';
+import { glide, type GlidingView } from './glide';
 import type { ModelledView, ScrollSurface } from './modelled-view';
 
 /** The edges of a box, in the window's coordinates. */
@@ -52,11 +53,18 @@ export function bringIntoView(requests: readonly RevealRequest[]): void {
       break;
     }
   }
-  for (const { surface, left, top, animated } of places.values()) {
+  for (const [element, { surface, left, top, animated }] of places) {
     const moves = left !== surface.scrollLeft || top !== surface.scrollTop;
+    const glides = moves && animated && !reducedMotion();
+    const view = element as GlidingView;
+    // Only a scroll view is moved by what changes its size inside it.
+    if (glides && view.hasAttribute('data-eq-scroll')) {
+      glide(view, { left, top });
+      continue;
+    }
+    view.__eqGlide?.end();
     // Sent there though it stands there, and then at once: an earlier turn's glide would carry the node away.
-    const behavior = moves && animated && !reducedMotion() ? 'smooth' : 'instant';
-    surface.scrollTo({ left, top, behavior });
+    surface.scrollTo({ left, top, behavior: glides ? 'smooth' : 'instant' });
   }
 }
 

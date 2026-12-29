@@ -4,10 +4,10 @@ import { hydration, open } from '../support/pages';
 /**
  * A handler brings a node into view (#676): the page, every scroll view around the node, and what is pinned over each one.
  * Only a browser lays the boxes out, scrolls them and glides. The page is the hydration site's `/in-view`, whose bar floats
- * 56 over it and whose panel pins a header of 40, `/in-view/filled`, where a view fills the window, and `/in-view/held`,
- * where a header, a table and a scaled list hold the nodes.
+ * 56 over it and whose panel pins a header of 40, `/in-view/filled`, where a view fills the window, `/in-view/held`,
+ * where a header, a table and a scaled list hold the nodes, and `/in-view/grown`, where what is above the node grows.
  */
-// On the hydration site: /in-view, /in-view/filled and /in-view/held, whose nodes stand under bars, in strips and in a table.
+// On the hydration site: /in-view, /in-view/filled, /in-view/held and /in-view/grown, whose nodes stand under bars, in strips and in a table.
 // Firefox too: each engine rounds where a scroll ends and runs a glide in its own way (#676).
 
 const BAR = 56;
@@ -175,6 +175,29 @@ test('it glides, and goes there at once when the call says so', async ({ page })
   expect(await places('Row'), 'the places the page stood at on the way').toBeGreaterThan(3);
   await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
   expect(await places('Row at once'), 'where it was, and where it is').toBe(2);
+});
+
+test('it goes on to its node though what is above it grows on the way, twice', async ({ page }) => {
+  await visit(page, '/in-view/grown');
+  // Pressed from the page, in the frames of the glide: a driver's own click takes longer than the glide does.
+  const stood = await page.evaluate(async () => {
+    const button = (name: string) => [...document.querySelectorAll('button')].find((one) => one.textContent === name)!;
+    const view = document.querySelector('[data-eq-scroll]')!;
+    const past = async (offset: number) => {
+      for (let frame = 0; frame < 300 && view.scrollTop <= offset; frame++) await new Promise(requestAnimationFrame);
+      return view.scrollTop;
+    };
+    button('Row').click();
+    const first = await past(20);
+    button('Grow').click();
+    const second = await past(first + 100);
+    button('Grow').click();
+    return second;
+  });
+  expect(stood, 'the glide was on its way at both').toBeLessThan(2000);
+  await lands(async () => (await box(page, 'Row 40')).top - (await viewOf(page, 'Row 40')).top, 0);
+  await page.waitForTimeout(300);
+  expect(await page.locator('[data-eq-scroll]').evaluate((view) => Math.round(view.scrollTop))).toBe(100 + 2 * 80 + 40 * 50);
 });
 
 test('a person who asked for less motion sees no glide', async ({ page }) => {

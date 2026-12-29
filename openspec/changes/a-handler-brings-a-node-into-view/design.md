@@ -88,6 +88,10 @@ node's edges, the room's, and the alignment. The realizers measure, move, and ca
 
 - The browser glides with its own (`behavior: 'smooth'`), which the wheel and the finger interrupt. The runtime reads
   the person's setting and asks for a jump under it, rather than leave that to each browser.
+- **A correction does not end it.** A box above the offset that changes its size moves the view (`OffsetCorrection`), and any move of a
+  view ends the browser's own glide: the page stopped short of the node. The runtime sends that glide on, to where the node is by then,
+  as Photon's clock already did. It lets go of it once the view arrived, or a person or the app took it elsewhere (`glide.ts`). Flutter's
+  goes on too, to the offset it was sent to, so there the node is missed by what grew.
 - Photon glides as its wheel does, on the same clock (`ScrollClock`), which jumps under Reduce Motion already. The notches of a wheel add
   up to one target, and an ask's target is not one of them: the first notch after it takes the view where it stands, as in the browser.
   A table's own scroll follows the same rule on both targets.

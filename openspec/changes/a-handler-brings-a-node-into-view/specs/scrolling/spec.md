@@ -102,7 +102,14 @@ after the focus has moved.
 ### Requirement: A node brought into view glides, unless motion is reduced
 
 The move SHALL glide, and a person's own scrolling or a later ask SHALL interrupt it, one whose node is in view included. It SHALL go there at once when the person asked for less motion or the
-call says `animated: false`.
+call says `animated: false`. When what stands before the view's offset changes its size on the way, the glide SHALL go on to the
+node, where it stands by then.
+
+#### Scenario: What is above the node grows on the way
+
+- **WHEN** a scroll view that takes a correction of its offset glides from its start to a row 2100 points down, and what is above
+  the row grows by 80 on the way
+- **THEN** the glide goes on and comes to rest with the row at the view's start, at 2180, on the web and on Photon
 
 #### Scenario: A wheel during the glide
 

@@ -464,6 +464,27 @@ public class ANodeBroughtIntoViewTests
         Drawn(host.LastFrame!, key).Y.Should().BeApproximately(stood + 40, 1);
     }
 
+    /// <summary>What stands above the view's offset grows on the way, and the view says so: the glide ends at the node, where
+    /// it is by then.</summary>
+    [Fact]
+    public void AGlide_GoesOnToItsNode_ThoughWhatIsAboveItGrew()
+    {
+        var key = new GlobalKey();
+        var page = new Page(more => new ScrollView(Lines(Sized(more ? 1080 : 1000), Sized(40, key), Sized(900)))
+        {
+            Width = SizeValue.Fill, Height = SizeValue.Fill, OffsetCorrection = more ? 80 : 0,
+        });
+        var host = Mount(page, smooth: true);
+        key.EnsureVisible(ScrollAlignment.Start);
+        Pass(host, 16, 80);
+        Drawn(host.LastFrame!, key).Y.Should().BeInRange(1, 999, "the glide had begun and had not ended");
+
+        page.Show();
+        Pass(host, 80, 2000);
+
+        Drawn(host.LastFrame!, key).Y.Should().BeApproximately(0, 0.01f);
+    }
+
     /// <summary>A grid of 100 rows and 20 columns of 40 by 100, one of each pinned, every cell of it built, with a key on
     /// the cell at (<paramref name="row"/>, <paramref name="column"/>).</summary>
     private static TableViewport Grid(GlobalKey key, int row, int column, TableScroll scroll, float height)
