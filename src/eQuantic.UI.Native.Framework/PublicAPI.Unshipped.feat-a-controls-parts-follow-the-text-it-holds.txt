@@ -1,5 +1,4 @@
 #nullable enable
-[EQX0001]eQuantic.UI.Native.Framework.ActiveStates.Type.get -> eQuantic.UI.Primitives.TypeStyle?
 [EQX0001]eQuantic.UI.Native.Framework.ActiveStates.ActiveStates(eQuantic.UI.Primitives.StyleDiff? Scrolled, eQuantic.UI.Primitives.StyleDiff? Populated, eQuantic.UI.Primitives.StyleDiff? Hover, eQuantic.UI.Primitives.StyleDiff? Focus, eQuantic.UI.Primitives.StyleDiff? Pressed) -> void
 [EQX0001]eQuantic.UI.Native.Framework.ActiveStates.Deconstruct(out eQuantic.UI.Primitives.StyleDiff? Scrolled, out eQuantic.UI.Primitives.StyleDiff? Populated, out eQuantic.UI.Primitives.StyleDiff? Hover, out eQuantic.UI.Primitives.StyleDiff? Focus, out eQuantic.UI.Primitives.StyleDiff? Pressed) -> void
 [EQX0001]eQuantic.UI.Native.Framework.ActiveStates.Populated.get -> eQuantic.UI.Primitives.StyleDiff?

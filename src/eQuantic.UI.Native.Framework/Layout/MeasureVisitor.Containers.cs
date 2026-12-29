@@ -128,8 +128,8 @@ internal sealed partial class MeasureVisitor
             // A scroller stops at the far anchor whatever it says of its height, since what it holds is what
             // runs past it.
             var sized = SizedAs(anchored.Child, anchoredAt?.ChildAt(0), ctx);
-            var hugsW = DeclaredSizeKind(sized, horizontal: true) != SizeKind.Fill && !room.BlockWidth;
-            var hugsH = sized is not ScrollView && DeclaredSizeKind(sized, horizontal: false) != SizeKind.Fill;
+            var hugsW = DeclaredSize.KindOf(sized, horizontal: true) != SizeKind.Fill && !room.BlockWidth;
+            var hugsH = sized is not ScrollView && DeclaredSize.KindOf(sized, horizontal: false) != SizeKind.Fill;
             measuredChildren[stackIndex] = Measure(
                 stack.Children[stackIndex],
                 constraints.ForChild(room.Width, room.SpansHeight && hugsH ? childMaxH : room.Height)
@@ -267,7 +267,8 @@ internal sealed partial class MeasureVisitor
         // (#2641). Read here and written by the paint walk (ScrollClock.Settle), off the node the tree KEEPS: a measure of a
         // frame may be a provisional one (a Flexible's ceiling, a line not wrapped yet, the two rooms a LayoutBuilder is
         // measured in), and one that wrote the axis, the offset or the request it stood by left the next one, and the next
-        // frame, a view that had turned, or a request spent on the wrong end.
+        // frame, a view that had turned, or a request spent on the wrong end. What the content before the offset grew by
+        // since the last total (ScrollView.OffsetCorrection, #2067) is read the same way.
         // A tree measured with no elements keeps nothing, so its view stands at its own offset.
         var offset = Math.Clamp(NodeStates.For<ScrollState>(at)?.Standing(scroll) ?? ScrollState.Asked(scroll.Offset), 0, maxOffset);
         result.ScrollRange = maxOffset;
@@ -499,15 +500,7 @@ internal sealed partial class MeasureVisitor
     private ContentStyle WithStateType(ContentStyle? handed, in BoxStyle style, VisualNode source, Element? at, LayoutContext ctx)
     {
         var rest = handed?.Type ?? ctx.Theme.Type(handed?.Role ?? TypeRole.BodyL);
-        var target = ctx.States?.Of(style, source, at).Type is { } state
-            ? rest with
-            {
-                Size = state.Size, LineHeight = state.LineHeight, Weight = state.Weight, Tracking = state.Tracking,
-                Scaling = state.Scaling, Fluid = state.Fluid,
-                // A face or a slant the state names; one it leaves unnamed stays the box's, as on the web.
-                Family = state.Family ?? rest.Family, Mono = state.Mono || rest.Mono, Italic = state.Italic || rest.Italic,
-            }
-            : rest;
+        var target = ctx.States?.Of(style, source, at).TypeOver(rest) ?? rest;
         if (ctx.Transitions is { } clock && TransitionClock.Only(style.Transition, StyleChannels.Size) is { } spec)
         {
             float Glided(GlideChannel channel, float value) => clock.Resolve(at, channel, value, ctx.TimeMs, spec, ctx.ReducedMotion);
@@ -804,6 +797,8 @@ internal sealed partial class MeasureVisitor
         LayoutBuilder => (true, true),
         // A custom layout takes its room as a builder does.
         CustomMultiChildLayout or CustomSingleChildLayout => (true, true),
+        // As tall as its content whatever holds it, so it fills no height (#2590).
+        Pinned pinned => (FillsOf(pinned.Child).Width, false),
         SingleChildNode wrapper when wrapper.IsLayoutTransparent() => FillsOf(wrapper.Child),
         _ => (false, false),
     };
@@ -910,7 +905,7 @@ internal sealed partial class MeasureVisitor
             for (var k = c; k < c + span; k++) cellW += widths[k];
             var child = Measure(node, constraints.ForChild(cellW, maxH), ctx, children.At(i));
             // A Fill-width child pins to the cell (the realizer paints the full extent).
-            if (DeclaredSizeKind(SizedBy(child).Source, horizontal: true) == SizeKind.Fill)
+            if (DeclaredSize.KindOf(SizedBy(child).Source, horizontal: true) == SizeKind.Fill)
                 child.Bounds = child.Bounds with { Width = cellW };
             laid[i] = child;
             rowHeights[r] = MathF.Max(rowHeights[r], child.Bounds.Height);

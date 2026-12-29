@@ -8,6 +8,7 @@ import type { AnimatedBuilderValue } from '../nodes';
 import { openRecord } from '../lowered-records';
 import { nodeStateFor, positionOf } from '../node-states';
 import { type LoweringContext, type LoweringStrategy, registerLowering } from './registry';
+import { drawnInSlot } from './slot';
 import { element } from './styles';
 import { frameOf, lowerAgain, lowerNode, showLayer, standAt } from './walk';
 
@@ -36,9 +37,10 @@ export function lowerAnimatedBuilder(
   wrapper.attributes[ANIMATED_BUILDER_MARK] = String(position.id);
   const stand = standAt(context, horizontalAxis, path);
   const record = openRecord()!;
+  const drawn = drawnInSlot();
   state.drew(wrapper, value, {
     record,
-    lower: (built, frame) => lowerAgain(stand, record, frame, built, path + '/0'),
+    lower: (built, frame) => lowerAgain(stand, record, drawn, frame, built, path + '/0'),
     fromAbove: () => stand.roots?.lowerFromAbove(position) ?? false,
     awaitsPage: () => stand.roots?.awaitsRender(position) ?? false,
   });

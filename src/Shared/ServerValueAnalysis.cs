@@ -771,7 +771,7 @@ internal sealed class ServerValueAnalysis
     private static bool RunsOnTheServer(ISymbol? symbol) =>
         symbol is not null
         && (ServerContract.IsMarked(symbol)
-            || symbol.GetAttributes().Any(a => a.AttributeClass?.Name is "ServerActionAttribute" or "ServerAction")
+            || ServerActionMark.IsOn(symbol)
             || symbol is IMethodSymbol method && ServerContract.IsFulfilledBy(method));
 
     /// <summary>Whether a statement runs while its object constructs: in a constructor or an initializer, not in a function it creates.</summary>

@@ -120,6 +120,15 @@ public class ExplicitImplementationTests
             """, "run", 1, false
         },
         {
+            "an explicit one handing its array on to a params parameter, the array it is on both (#2852)", """
+            public class Counted : ICount
+            {
+                public int Run(params int[] xs) => xs.Length;
+                int ICount.Run(int[] xs) => Run(xs);
+            }
+            """, "run", 1, false
+        },
+        {
             "an explicit one whose default differs from the method's it hands on to (#3059)", """
             public interface IStep { string Run(int by = 1); }
             public class Step : IStep { public string Run(int by = 2) => "" + by; string IStep.Run(int by) => Run(by); }
@@ -157,8 +166,7 @@ public class ExplicitImplementationTests
     /// <summary>
     /// An array handed between a params parameter and a plain one is a hand-off in an app, whose twins hold a params
     /// parameter as the array it is (#1159): one member answers through both interfaces, where the build failed with
-    /// EQ1007 (#3059). A file compiled alone, as these tests compile, is held to the SDK's own twins, where one is a rest
-    /// parameter (<see cref="Kept"/>).
+    /// EQ1007 (#3059).
     /// </summary>
     [Theory]
     [InlineData("int ICounts.Run(params int[] xs) => ((IPlain)this).Run(xs); int IPlain.Run(int[] xs) => xs.Length;")]
@@ -417,15 +425,6 @@ public class ExplicitImplementationTests
                 string IBar.Run() => "client";
             }
             """, "Split", "return 'client';"
-        },
-        {
-            "a hand-off of an array to a params parameter of the SDK's own twins, a rest parameter there", """
-            public class Counted : ICount
-            {
-                public int Run(params int[] xs) => xs.Length;
-                int ICount.Run(int[] xs) => Run(xs);
-            }
-            """, "Counted", "run$1("
         },
         {
             "an async body, which completes its own task", """

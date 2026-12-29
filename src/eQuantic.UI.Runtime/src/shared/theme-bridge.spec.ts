@@ -507,7 +507,7 @@ describe("theme bridge: a theme's own values revive to their twins", () => {
   // stop that crossed as the doubles of the wire's text equals neither, and the scaling no longer equals the one it is.
   it('a type style that grows by a table revives with every number of it the single .NET holds', () => {
     const { caption } = AppThemeExtensions.value(cura(), typeName, Type) as { caption: TypeStyle };
-    const built = TypeScaling.stops(...fixture.expected.caption.map(([scale, size, lineHeight]) => new TypeStop(scale, size, lineHeight)));
+    const built = TypeScaling.stops(fixture.expected.caption.map(([scale, size, lineHeight]) => new TypeStop(scale, size, lineHeight)));
 
     expect(caption.scaling.table).toHaveLength(3);
     for (const [i, stop] of caption.scaling.table!.entries()) {

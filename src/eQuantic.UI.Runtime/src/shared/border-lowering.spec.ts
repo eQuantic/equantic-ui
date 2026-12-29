@@ -58,6 +58,18 @@ const cases: Record<string, unknown> = {
     border: withPatch(new Border(1, edge), { overlay: true }),
     hover: { border: new Border(0, edge) },
   },
+  'states-of-both-kinds': {
+    padding: all(4),
+    border: new Border(1, edge),
+    populated: { border: withPatch(new Border(2, strong), { overlay: true }) },
+    focus: { border: new Border(2, ring) },
+    pressed: { border: new Border(0, edge) },
+  },
+  'a-state-draws-the-only-border': {
+    padding: all(4),
+    populated: { border: new Border(2, strong) },
+    hover: { border: withPatch(new Border(2, strong), { align: 'outside' }) },
+  },
   'outline-glides': {
     border: withPatch(new Border(1, edge), { overlay: true }),
     transition: { channels: StyleChannels.colors, durationMs: 200 },

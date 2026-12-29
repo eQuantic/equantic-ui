@@ -6,6 +6,10 @@ namespace eQuantic.UI.Primitives;
 /// let go at the end of its parent. Vertical scrolling, CSS <c>position: sticky; top</c> on the web and the
 /// layout's own pin on Photon, which draws it where the web does at every scroll offset. A <see cref="Float"/>
 /// header is fixed chrome instead, out of the flow.
+/// <para>
+/// It is as tall as its child whatever holds it: a rail in a <see cref="Flexible"/>'s share, or in a row that stretches,
+/// travels inside the height it was given instead of filling it (#2590).
+/// </para>
 /// </summary>
 public sealed class Pinned : SingleChildNode
 {
@@ -70,7 +74,17 @@ public sealed class Pinned : SingleChildNode
     /// <see cref="ScrolledThreshold"/>. That surface is the nearest <see cref="ScrollView"/> around
     /// the header, or the page when it is in none. <c>null</c> = none.
     /// </summary>
-    public StyleDiff? ScrolledStyle { get; init; }
+    /// <exception cref="ArgumentException">A diff that sets <see cref="StyleDiff.Type"/>: a header hands no type down, so
+    /// it would change no text. A box inside the header states it in its own <see cref="BoxStyle.Scrolled"/>.</exception>
+    public StyleDiff? ScrolledStyle
+    {
+        get;
+        init => field = value?.Type is null
+            ? value
+            : throw new ArgumentException(
+                "A header's scrolled style cannot set Type: a header hands no type down. "
+                + "A box inside it sets one in its own Scrolled look.", nameof(ScrolledStyle));
+    }
 
     /// <summary>How far, in dp, a header's surface scrolls before <see cref="ScrolledStyle"/> applies.</summary>
     public const float ScrolledThreshold = 8;
