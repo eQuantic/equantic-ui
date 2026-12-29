@@ -5,6 +5,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Operations;
+using eQuantic.UI.Compiler.CodeGen.Extensions;
 using eQuantic.UI.Compiler.Services;
 
 namespace eQuantic.UI.Compiler.CodeGen.Strategies;
@@ -19,6 +20,11 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies;
 /// replaces, a variable no nested function shares, what a method answers. Everything else is what it was DECLARED to be. A
 /// declaration that says a value is never null is believed too, an array's element apart: what an app hands on from one
 /// through a member declared <c>string</c> is not followed.
+/// </para>
+/// <para>
+/// A declaration that says nothing is one written where annotations are off: in a project that sets no <c>Nullable</c>, or under
+/// <c>#nullable disable</c>. Code that has them on reads what it answers as never null, so that the compiler warns of nothing there,
+/// and a text such a member leaves null was written as one (#3321).
 /// </para>
 /// </summary>
 internal static class TextNullness
@@ -47,16 +53,21 @@ internal static class TextNullness
         // `s[^1]`, over a span and over a list, whose elements are what they were declared.
         IImplicitIndexerReferenceOperation fromTheEnd =>
             IsASpan(fromTheEnd.Instance.Type) || fromTheEnd.IndexerSymbol is IPropertySymbol { Type: var held } && IsNullable(held),
-        IFieldReferenceOperation { Field: { IsConst: false } field } => IsNullable(field.Type) && !Stays(read) || SaysNull(field),
-        IPropertyReferenceOperation { Property: var property } => IsNullable(property.Type) && !Stays(read) || SaysNull(property),
+        IFieldReferenceOperation { Field: { IsConst: false } field } => SaysNothing(field.Type) || IsNullable(field.Type) && !Stays(read) || SaysNull(field),
+        IPropertyReferenceOperation { Property: var property } => SaysNothing(property.Type) || IsNullable(property.Type) && !Stays(read) || SaysNull(property),
+        IInvocationOperation { TargetMethod: var method } => SaysNothing(method.ReturnType),
+        IAwaitOperation { Operation.Type: INamedTypeSymbol { TypeArguments: [var answered] } } => SaysNothing(answered),
         ILocalReferenceOperation { Local: var local } => asked.Add(local) && Holds(local, read, asked, context),
-        IParameterReferenceOperation { Parameter: var parameter } =>
-            IsAPrimaryConstructors(parameter, read) ? IsNullable(parameter.Type) : asked.Add(parameter) && Holds(parameter, read, asked, context),
+        IParameterReferenceOperation { Parameter: var parameter } => SaysNothing(parameter.Type)
+            || (IsAPrimaryConstructors(parameter, read) ? IsNullable(parameter.Type) : asked.Add(parameter) && Holds(parameter, read, asked, context)),
         _ => false,
     };
 
     /// <summary>Whether <paramref name="type"/> is declared to hold a null, or does not say: code with nullable off.</summary>
     private static bool IsNullable(ITypeSymbol type) => type.NullableAnnotation != NullableAnnotation.NotAnnotated;
+
+    /// <summary>Whether <paramref name="type"/> is one of code that has annotations off, which says of no text whether it may be null.</summary>
+    private static bool SaysNothing(ITypeSymbol? type) => type is { IsReferenceType: true, NullableAnnotation: NullableAnnotation.None };
 
     /// <summary>A member that may answer a null its type does not say: <c>[AllowNull] string Name</c>, <c>[MaybeNull]</c>.</summary>
     private static bool SaysNull(ISymbol member) =>
@@ -127,8 +138,8 @@ internal static class TextNullness
         return Writes.GetValue(member, Read);
     }
 
-    /// <summary>What is written to a variable: a value, an element of an array or a span whatever holds it, or something with
-    /// no value of its own to read. The first value a pattern or an <c>out</c> gives (<c>o is Person p</c>, <c>out var p</c>)
+    /// <summary>What is written to a variable: a value, an element of an array or a span whatever holds it, as is a value whose
+    /// type says nothing of a null, or something with no value of its own to read. The first value a pattern or an <c>out</c> gives (<c>o is Person p</c>, <c>out var p</c>)
     /// is what flow says of it, and is counted so that a write after it is known to be a second one.</summary>
     private readonly record struct Write(IOperation? Value, bool IsAnElement = false, bool TakesNoNull = false);
 
@@ -150,7 +161,7 @@ internal static class TextNullness
                     break;
                 // An element of any other collection is what its type says, and nothing writes the variable again.
                 case IForEachLoopOperation { LoopControlVariable: IVariableDeclaratorOperation { Symbol: var each }, Collection: var over }
-                    when IsAnArrayOfItsOwn(Unconverted(over)):
+                    when Unconverted(over) is var held && (IsAnArrayOfItsOwn(held) || SaysNothing(held.Type?.GetEnumerableElementType())):
                     Add(each, new Write(null, IsAnElement: true));
                     break;
                 case ISimpleAssignmentOperation { Target: var target, Value: var value } when Variable(target) is { } assigned:
@@ -169,8 +180,8 @@ internal static class TextNullness
                 case IPatternOperation pattern when Named(pattern) is { } matched:
                     Add(matched, new Write(null, TakesNoNull: true));
                     break;
-                case IArgumentOperation { Value: IDeclarationExpressionOperation { Expression: ILocalReferenceOperation { Local: var made } } }:
-                    Add(made, new Write(null, TakesNoNull: true));
+                case IArgumentOperation { Value: IDeclarationExpressionOperation { Expression: ILocalReferenceOperation { Local: var made } }, Parameter: var given }:
+                    Add(made, SaysNothing(given?.Type) ? new Write(null, IsAnElement: true) : new Write(null, TakesNoNull: true));
                     break;
                 // `Clear(ref s)`: a write with no value of its own to read.
                 case IArgumentOperation { Parameter.RefKind: RefKind.Ref or RefKind.Out, Value: var handed } when Variable(handed) is { } lent:
@@ -188,14 +199,19 @@ internal static class TextNullness
         }
 
         // `(first, n) = (parts[0], 1)`: each variable takes its own part, and one of a value no tuple spells out takes no value to read.
-        void Take(IOperation target, IOperation? value)
+        // What its type says nothing of is a null it may hold.
+        void Take(IOperation target, IOperation? value, bool mayBeNull = false)
         {
             while (target is IDeclarationExpressionOperation declares) target = declares.Expression;
             if (value is not null) value = Unconverted(value);
             if (target is ITupleOperation places)
+            {
+                var held = (value?.Type as INamedTypeSymbol)?.TupleElements;
                 for (var i = 0; i < places.Elements.Length; i++)
-                    Take(places.Elements[i], value is ITupleOperation { Elements: var parts } && parts.Length == places.Elements.Length ? parts[i] : null);
-            else if (Variable(target) is { } taken) Add(taken, new Write(value));
+                    Take(places.Elements[i], value is ITupleOperation { Elements: var parts } && parts.Length == places.Elements.Length ? parts[i] : null,
+                        held is { IsDefault: false } types && types.Length == places.Elements.Length && SaysNothing(types[i].Type));
+            }
+            else if (Variable(target) is { } taken) Add(taken, new Write(value, IsAnElement: value is null && mayBeNull));
         }
     }
 

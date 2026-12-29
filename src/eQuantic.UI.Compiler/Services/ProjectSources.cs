@@ -1,23 +1,27 @@
+using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 
 namespace eQuantic.UI.Compiler.Services;
 
 /// <summary>
-/// What the C# compiler compiled for one project: its evaluated <c>Compile</c> items and the symbols its
-/// <c>DefineConstants</c> defined (#828). eqc walked a project's directory and parsed every file with no
-/// symbol, so a file the project removed became a module, a file it linked from outside was never read,
-/// and <c>#if DEBUG</c> took the branch neither configuration builds. The SDK hands eqc what MSBuild
+/// What the C# compiler compiled for one project: its evaluated <c>Compile</c> items, the symbols its
+/// <c>DefineConstants</c> defined (#828) and its <c>Nullable</c> setting (#3321). eqc walked a project's directory
+/// and parsed every file with no symbol, so a file the project removed became a module, a file it linked from
+/// outside was never read, and <c>#if DEBUG</c> took the branch neither configuration builds. It read every
+/// project with nullable annotations on too, so a text of a project that leaves them off counted as one that is
+/// never null, and a null one printed <c>null</c> where .NET prints nothing. The SDK hands eqc what MSBuild
 /// evaluated instead, for the app and for each project it references, and the one rule reads both.
 /// </summary>
 internal sealed class ProjectSources
 {
     private ProjectSources(string projectFile, IReadOnlyList<string> files, IReadOnlyList<string> ownFiles,
-        IReadOnlyList<string> symbols)
+        IReadOnlyList<string> symbols, NullableContextOptions nullable)
     {
         ProjectFile = projectFile;
         Files = files;
         OwnFiles = ownFiles;
         Symbols = symbols;
+        Nullable = nullable;
         ParseOptions = ParseDefaults.Options.WithPreprocessorSymbols(symbols);
         _files = new HashSet<string>(files, StringComparer.Ordinal);
     }
@@ -40,6 +44,11 @@ internal sealed class ProjectSources
     /// <summary>The preprocessor symbols the project defined (<c>DEBUG</c>, <c>NET10_0_OR_GREATER</c>…).</summary>
     public IReadOnlyList<string> Symbols { get; }
 
+    /// <summary>The project's <c>Nullable</c> setting: whether a reference type written with no <c>?</c> says it
+    /// holds no null, which it does only where annotations are on. A file's own <c>#nullable</c> wins over it, and
+    /// Roslyn reads that one by itself.</summary>
+    public NullableContextOptions Nullable { get; }
+
     /// <summary>What a file of the project is parsed with: eqc's language version and the project's symbols.</summary>
     public CSharpParseOptions ParseOptions { get; }
 
@@ -51,6 +60,17 @@ internal sealed class ProjectSources
     public static IReadOnlyList<string> SymbolsOf(string? defineConstants) =>
         (defineConstants ?? "").Split([';', ','], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Distinct(StringComparer.Ordinal).ToList();
+
+    /// <summary>The context a <c>Nullable</c> value sets, in any case, as csc reads it: a project that sets none has
+    /// it off. Null for a value csc refuses, whose project did not compile.</summary>
+    public static NullableContextOptions? NullableOf(string value) => value.Trim().ToLowerInvariant() switch
+    {
+        "" or "disable" => NullableContextOptions.Disable,
+        "enable" => NullableContextOptions.Enable,
+        "annotations" => NullableContextOptions.Annotations,
+        "warnings" => NullableContextOptions.Warnings,
+        _ => null,
+    };
 
     /// <summary>The file a package of write-once C# carries at the root of its <c>tools/source</c>, which is
     /// the package's own statement that its sources reach the browser, and what its compiler compiled: the
@@ -71,6 +91,9 @@ internal sealed class ProjectSources
     /// <summary>The line after a header: the project's <c>DefineConstants</c>, as it evaluates them.</summary>
     internal const string SymbolsHeader = "symbols: ";
 
+    /// <summary>The line after the symbols: the project's <c>Nullable</c>, as it evaluates it.</summary>
+    internal const string NullableHeader = "nullable: ";
+
     /// <summary>What opens the line of a file the project compiles that is not its own source: one its build
     /// generated under <c>obj</c>, or one a package hands it.</summary>
     internal const string CompiledOnly = "compiled: ";
@@ -78,12 +101,12 @@ internal sealed class ProjectSources
     /// <summary>
     /// The sections a <c>--sources</c> file holds, as the SDK writes it: for the app and for each project it
     /// references, a header naming the project file (<c>app: </c> or <c>project: </c>), then its symbols
-    /// (<c>symbols: </c> and the <c>DefineConstants</c>, a line kept even when they are empty), then the full
-    /// path of each C# file it compiled, one a line, after <c>compiled: </c> where it is not the project's own
-    /// source. A file handed that does not hold is never read as fewer projects: it throws, and the build
-    /// stops on it (EQ0001), as a projects list does. A listed file that is not on disk is passed over: a
-    /// target that writes it before the C# compiler runs has not run when the compile target is run alone, as
-    /// hot reload runs it.
+    /// (<c>symbols: </c> and the <c>DefineConstants</c>) and its nullable context (<c>nullable: </c> and the
+    /// <c>Nullable</c>), each a line kept even when it is empty, then the full path of each C# file it compiled,
+    /// one a line, after <c>compiled: </c> where it is not the project's own source. A file handed that does not
+    /// hold is never read as fewer projects: it throws, and the build stops on it (EQ0001), as a projects list
+    /// does. A listed file that is not on disk is passed over: a target that writes it before the C# compiler
+    /// runs has not run when the compile target is run alone, as hot reload runs it.
     /// </summary>
     /// <returns>The app's sources, and the referenced projects' by their project files' full paths.</returns>
     public static (ProjectSources? App, IReadOnlyDictionary<string, ProjectSources> Projects) ReadAll(string? sourcesFile)
@@ -106,11 +129,13 @@ internal sealed class ProjectSources
             if (at + 1 >= lines.Length || !lines[at + 1].StartsWith(SymbolsHeader, StringComparison.Ordinal))
                 throw new InvalidDataException($"line {at + 2} is not the symbols of '{projectFile}'");
             var symbols = SymbolsOf(lines[at + 1][SymbolsHeader.Length..]);
+            var nullable = ReadNullable(lines.ElementAtOrDefault(at + 2),
+                $"line {at + 3} is not the nullable context of '{projectFile}'");
 
             var files = new List<string>();
             var listed = new HashSet<string>(StringComparer.Ordinal);
             var own = new List<string>();
-            for (at += 2; at < lines.Length && !lines[at].StartsWith(AppHeader, StringComparison.Ordinal)
+            for (at += 3; at < lines.Length && !lines[at].StartsWith(AppHeader, StringComparison.Ordinal)
                     && !lines[at].StartsWith(ProjectHeader, StringComparison.Ordinal); at++)
             {
                 if (lines[at].Length == 0) continue;
@@ -121,7 +146,7 @@ internal sealed class ProjectSources
                 if (!compiledOnly) own.Add(file);
             }
 
-            var sources = new ProjectSources(projectFile, files, own, symbols);
+            var sources = new ProjectSources(projectFile, files, own, symbols, nullable);
             if (isApp)
             {
                 if (app is not null) throw new InvalidDataException($"the list of sources names two apps: '{sourcesFile}'");
@@ -132,12 +157,21 @@ internal sealed class ProjectSources
         return (app, projects);
     }
 
+    /// <summary>The context a <c>nullable: </c> line says; a line that is none, or whose value csc refuses, throws
+    /// <paramref name="refusal"/>. Read as a setting that was not made, a project that turns annotations on would be
+    /// compiled as one that leaves them off.</summary>
+    private static NullableContextOptions ReadNullable(string? line, string refusal) =>
+        line?.StartsWith(NullableHeader.TrimEnd(), StringComparison.Ordinal) == true
+        && NullableOf(line[NullableHeader.TrimEnd().Length..]) is { } nullable
+            ? nullable
+            : throw new InvalidDataException(refusal);
+
     /// <summary>
     /// What a package's <paramref name="marker"/> says its compiler compiled: the same lines a section of a
     /// sources file holds, with no header, and each file's path from the marker's own directory, written with
-    /// <c>/</c> on every system: <c>symbols: </c> and the <c>DefineConstants</c>, then a file a line, after
-    /// <c>compiled: </c> where it is not the package's own source (a global using its build generated).
-    /// The package is read as its compiler read it (#828, #1003). A marker that does not hold that shape, or
+    /// <c>/</c> on every system: <c>symbols: </c> and the <c>DefineConstants</c>, <c>nullable: </c> and the
+    /// <c>Nullable</c>, then a file a line, after <c>compiled: </c> where it is not the package's own source (a
+    /// global using its build generated). The package is read as its compiler read it (#828, #1003). A marker that does not hold that shape, or
     /// that names a file the package does not carry, throws, and the build stops on it (EQ0001): the package
     /// would otherwise be compiled from fewer files than it was written in, and fail on a name nothing declares.
     /// </summary>
@@ -148,10 +182,13 @@ internal sealed class ProjectSources
         if (lines.Count == 0 || !lines[0].StartsWith(SymbolsHeader, StringComparison.Ordinal))
             throw new InvalidDataException($"the marker '{marker}' does not start with the package's symbols ('{SymbolsHeader}')");
 
+        var nullable = ReadNullable(lines.ElementAtOrDefault(1),
+            $"the marker '{marker}' does not say the package's nullable context after its symbols ('{NullableHeader}'): pack it with this SDK");
+
         var files = new List<string>();
         var own = new List<string>();
         var listed = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var line in lines.Skip(1))
+        foreach (var line in lines.Skip(2))
         {
             var compiledOnly = line.StartsWith(CompiledOnly, StringComparison.Ordinal);
             var relative = compiledOnly ? line[CompiledOnly.Length..] : line;
@@ -165,6 +202,6 @@ internal sealed class ProjectSources
             files.Add(file);
             if (!compiledOnly) own.Add(file);
         }
-        return new ProjectSources(Path.GetFullPath(marker), files, own, SymbolsOf(lines[0][SymbolsHeader.Length..]));
+        return new ProjectSources(Path.GetFullPath(marker), files, own, SymbolsOf(lines[0][SymbolsHeader.Length..]), nullable);
     }
 }

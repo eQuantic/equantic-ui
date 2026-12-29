@@ -659,7 +659,7 @@
              A PACKAGE OF WRITE-ONCE C# is the third kind, and is kept (#2207). It declares itself as an icon
              pack does, with a marker at the root of its tools/source, EqSourceLibrary.marker: its own
              statement that its C# reaches the browser, and what its compiler compiled (the Compile items and
-             the DefineConstants, written by its pack). The marker stands in the list for the project file a
+             the DefineConstants and the Nullable, written by its pack). The marker stands in the list for the project file a
              package has none of. Beside the source tree, one of the SDK's own projects whose directory holds
              that marker is kept too, where every other project under the root is left to the runtime: the
              package is compiled with the app, and the runtime is the same with it and without it. -->
@@ -688,7 +688,8 @@
 
         <!--
             WHAT THE C# COMPILER COMPILED (#828, #1003): for the app and for each project above, its
-            Compile items and its DefineConstants, the implicit ones of the target framework among them.
+            Compile items, its DefineConstants, the implicit ones of the target framework among them, and its
+            Nullable (#3321).
             eqc walked each directory and parsed with no symbol: a file a project removes became a module,
             a file it links from outside its directory was never read, `#if DEBUG` took the branch neither
             configuration builds, and a Release build after a Debug one read both configurations' global
@@ -714,6 +715,7 @@
             <_EqcAppCompiledOnly Include="@(_EqcAppCompile)" Exclude="@(_EqcAppOwn)" />
             <_EqcSourcesLine Include="app" Value="app: $(MSBuildProjectFullPath)" />
             <_EqcSourcesLine Include="app-symbols" Value="symbols: $(DefineConstants)" />
+            <_EqcSourcesLine Include="app-nullable" Value="nullable: $(Nullable)" />
             <_EqcSourcesLine Include="@(_EqcAppOwn)">
                 <Value>%(_EqcAppOwn.FullPath)</Value>
             </_EqcSourcesLine>

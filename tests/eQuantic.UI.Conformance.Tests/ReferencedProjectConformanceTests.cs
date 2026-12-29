@@ -1,5 +1,3 @@
-using System.Runtime.Loader;
-using System.Text.Json;
 using eQuantic.UI.Compiler.Tests.ReferencedProjects;
 using eQuantic.UI.Conformance.Tests.Infrastructure;
 using FluentAssertions;
@@ -84,11 +82,7 @@ public class ReferencedProjectConformanceTests
         var built = solution.Build(bun: bun);
         built.Failed.Should().BeFalse($"the solution builds and bundles:\n{built.Errors}");
 
-        var expected = InDotNet(solution);
-        var actual = InTheBrowsersEngine(bun, solution, built);
-
-        actual.Should().Equal(expected, "every case answers in JavaScript as it answers in .NET. The module of the cases:\n"
-            + built.Module("Cases"));
+        CasesOfASolution.AssertSameAsDotNet(bun, solution, built, Names, "Domain", "Common");
     }
 
     [SkippableFact]
@@ -103,54 +97,5 @@ public class ReferencedProjectConformanceTests
 
         built.Failed.Should().BeTrue("a type read from an assembly has no module to call");
         built.Modules.Should().NotContain(["Cursor", "Money", "Palette", "Receipt"]);
-    }
-
-    /// <summary>The cases called on the assemblies MSBuild would have built, in a context of their
-    /// own and in the invariant culture the other side prints in.</summary>
-    private static string[] InDotNet(Solution solution)
-    {
-        var context = new AssemblyLoadContext("ReferencedProjectConformance", isCollectible: true);
-        var culture = System.Globalization.CultureInfo.CurrentCulture;
-        try
-        {
-            System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.InvariantCulture;
-            foreach (var library in new[] { "Domain", "Common" })
-                context.LoadFromStream(new MemoryStream(File.ReadAllBytes(solution.AssemblyOf(library))));
-            var cases = context.LoadFromStream(new MemoryStream(File.ReadAllBytes(solution.AssemblyOf("App"))))
-                .GetType("App.Cases")!;
-            return Names.Select(name => (string)cases.GetMethod(name)!.Invoke(null, null)!).ToArray();
-        }
-        finally
-        {
-            System.Globalization.CultureInfo.CurrentCulture = culture;
-            context.Unload();
-        }
-    }
-
-    /// <summary>The same cases called on the bundle the build wrote, by bun.</summary>
-    private static string[] InTheBrowsersEngine(string bun, Solution solution, Built built)
-    {
-        // The runtime a module imports by its bare name, resolved the way a page's import map does.
-        var shim = Path.Combine(solution.Root, "node_modules", "@equantic", "runtime");
-        Directory.CreateDirectory(shim);
-        File.WriteAllText(Path.Combine(shim, "package.json"), """{ "name": "@equantic/runtime", "type": "module", "main": "index.js" }""");
-        File.WriteAllText(Path.Combine(shim, "index.js"), $"export * from '{ConformanceRunner.RuntimeJsUrl()}';\n");
-
-        // Each case is a function of its own module, an entry point of the bundle (#2196).
-        var functions = Names.Select(name => $"Cases${char.ToLowerInvariant(name[0])}{name[1..]}").ToList();
-        var imports = string.Concat(functions.Select(function =>
-        {
-            var bundle = Path.Combine(built.OutputDirectory, function + ".js");
-            File.Exists(bundle).Should().BeTrue($"the cases are entry points of the bundle. Written: {string.Join(", ", Directory.GetFiles(built.OutputDirectory).Select(Path.GetFileName))}");
-            return $"import {{ {function} }} from '{new Uri(bundle).AbsoluteUri}';\n";
-        }));
-        var driver = Path.Combine(solution.Root, "run.mjs");
-        File.WriteAllText(driver,
-            imports
-            + "const answer = (read) => { try { return String(read()); } catch (e) { return 'threw: ' + e; } };\n"
-            + $"console.log(JSON.stringify([{string.Join(", ", functions.Select(function => $"answer(() => {function}())"))}]));\n");
-        var (code, stdout, stderr) = JsExecutor.RunProcess(bun, ["run", driver], 30000);
-        code.Should().Be(0, $"the bundle loads and runs:\n{stderr}\n{stdout}");
-        return JsonSerializer.Deserialize<string[]>(stdout.Trim())!;
     }
 }

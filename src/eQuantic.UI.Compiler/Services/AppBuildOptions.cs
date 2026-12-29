@@ -49,9 +49,9 @@ public sealed class AppBuildOptions
 
     /// <summary>
     /// What the C# compiler compiled, as the SDK writes it from what MSBuild evaluated: for the app and for
-    /// each project it references, its <c>Compile</c> items and its <c>DefineConstants</c>
-    /// (<see cref="ProjectSources.ReadAll"/>, #828). Null walks each project's directory and parses with no
-    /// symbol, which a host with no MSBuild behind it (a test, a design tool) still does.
+    /// each project it references, its <c>Compile</c> items, its <c>DefineConstants</c> and its <c>Nullable</c>
+    /// (<see cref="ProjectSources.ReadAll"/>, #828, #3321). Null walks each project's directory and parses with no
+    /// symbol and with annotations on, which a host with no MSBuild behind it (a test, a design tool) still does.
     /// </summary>
     public string? SourcesFile { get; init; }
 
@@ -181,8 +181,8 @@ public sealed class AppBuildOptions
             // references which, the order the projects are compiled in (#887).
             ProjectAssetsFile = Value("--project-assets")?.Trim(),
             // --sources <file>: what csc compiled for the app and each project it references, their
-            // Compile items and their DefineConstants (#828), so eqc reads the files and the #if branches
-            // the build did, not every file under a directory with no symbol defined.
+            // Compile items, their DefineConstants and their Nullable (#828, #3321), so eqc reads the files,
+            // the #if branches and the annotations the build did, not every file under a directory with no symbol defined.
             SourcesFile = Value("--sources")?.Trim(),
             // --assembly-name <name>: the app's assembly name as its project evaluates it, which a
             // project file may set apart from its own name, and which a referenced project's
