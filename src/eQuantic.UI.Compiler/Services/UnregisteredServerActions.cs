@@ -3,6 +3,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using eQuantic.UI.Compiler.CodeGen;
 using eQuantic.UI.Compiler.CodeGen.Extensions;
+using eQuantic.UI.Compiler.Parser;
 
 namespace eQuantic.UI.Compiler.Services;
 
@@ -45,7 +46,7 @@ internal static class UnregisteredServerActions
         return marks.DistinctBy(mark => mark.Written)
             .Where(mark => !IsAnswered(mark.Method))
             .Select(mark => Refusal(Message(mark.Method), mark.Written, sourcePath))
-            .Concat(Overrides(type, self, model).Concat(SecondsOfAName(self)).Select(told => Refusal(told.Message, told.Name, sourcePath)))
+            .Concat(Overrides(type, self, model).Concat(SecondsOfAName(self, model)).Select(told => Refusal(told.Message, told.Name, sourcePath)))
             .Concat(function is null && type is not InterfaceDeclarationSyntax ? OfPackages(self, sourcePath) : []);
     }
 
@@ -87,7 +88,7 @@ internal static class UnregisteredServerActions
     /// <summary>The actions <paramref name="type"/> declares under a name an action before it holds, its own or one it inherits:
     /// the server lists what .NET shows of a component, a method hidden by <c>new</c> included, and keeps one method a name.
     /// Two of one C# name and other parameters are one member of the twin, which EQ1007 tells.</summary>
-    private static IEnumerable<(string Message, SyntaxToken Name)> SecondsOfAName(INamedTypeSymbol type)
+    private static IEnumerable<(string Message, SyntaxToken Name)> SecondsOfAName(INamedTypeSymbol type, SemanticModel model)
     {
         if (type.IsAbstract || !HasActions(type)) yield break;
         var line = new Stack<INamedTypeSymbol>();
@@ -102,8 +103,7 @@ internal static class UnregisteredServerActions
                     yield return (MessageOfASecond(named.Key, second, first), written.Identifier);
         }
 
-        static string NameOf(IMethodSymbol action) =>
-            ServerActionMark.Of(action)!.NamedArguments.FirstOrDefault(stated => stated.Key == "Name").Value.Value as string ?? action.Name;
+        string NameOf(IMethodSymbol action) => ComponentParser.Stated(ServerActionMark.Of(action)!, "Name", model) as string ?? action.Name;
     }
 
     /// <summary>Whether <paramref name="method"/> hides <paramref name="above"/>, by what C# hides one by: its name and its

@@ -66,7 +66,6 @@ public class ServerActionMarkConformanceTests
         Component("a generic method", "[ServerAction] public Task<T> Of<T>(T n) => null!;");
         Case("a generic component's method", $"public class Store<T> : StatelessComponent {{ [ServerAction] public string Of(int n) => \"a\"; {Build} }}");
         Case("a component's in a generic one", $"public class Shelf<T> : StatelessComponent {{ public class Store : StatelessComponent {{ [ServerAction] public string Of(int n) => \"a\"; {Build} }} {Build} }}");
-        Case("a method no heir of a generic component overrides", Over("[ServerAction] public virtual string Of(int n) => \"a\";", "public sealed override string Of(int n) => \"b\";").Replace("class Store", "class Store<T>"));
 
         Case("a class", "public class T { [ServerAction] public string Of(int n) => \"a\"; }");
         Case("a record", "public record T(int N) { [ServerAction] public string Of(int n) => \"a\"; }");

@@ -466,7 +466,7 @@ public class ComponentParser
     /// <summary>
     /// What the mark of <paramref name="method"/> states as <paramref name="name"/>: the argument, where the mark is
     /// the method's own, and its value, which is what C# reads: <c>2 * 60</c>, or a <c>const</c>, of any type C# converts to the
-    /// property's (#3279), and what a compiled package's mark states, which has no argument to read. Where C# binds no such
+    /// property's (#3279), and what a mark of another project states, whose constants this model does not hold. Where C# binds no such
     /// attribute, a constant is read by the model and a literal as it is written. A value nothing
     /// can read is null beside its argument: the compiler refuses a wait so (EQ2017), and a name so is the method's, which
     /// only a source compiled without the file that declares the constant meets. A mark the method
@@ -477,10 +477,19 @@ public class ComponentParser
         var symbol = SymbolOf(method, model);
         var mark = symbol is null ? null : ServerActionMark.Of(symbol);
         var written = symbol is null ? MarkByName(method) : mark?.ReadApplication()?.GetSyntax() as AttributeSyntax;
-        var argument = written?.ArgumentList?.Arguments.FirstOrDefault(stated => stated.NameEquals?.Name.ValueText() == name);
+        var argument = ArgumentOf(written, name);
         return (symbol is null || ServerActionMark.WrittenOn(symbol) is not null ? argument : null,
-            mark?.NamedArguments.FirstOrDefault(stated => stated.Key == name).Value.Value ?? (argument is null ? null : ConstantOf(argument.Expression, model)));
+            mark is not null ? Stated(mark, name, model) : argument is null ? null : ConstantOf(argument.Expression, model));
     }
+
+    private static AttributeArgumentSyntax? ArgumentOf(AttributeSyntax? mark, string name) =>
+        mark?.ArgumentList?.Arguments.FirstOrDefault(stated => stated.NameEquals?.Name.ValueText() == name);
+
+    /// <summary>What <paramref name="mark"/> states as its <paramref name="name"/>, or null: the value C# binds, or, where it binds
+    /// no such attribute, the constant written.</summary>
+    internal static object? Stated(AttributeData mark, string name, SemanticModel? model) =>
+        mark.NamedArguments.FirstOrDefault(stated => stated.Key == name).Value.Value
+        ?? (ArgumentOf(mark.ReadApplication()?.GetSyntax() as AttributeSyntax, name) is { } argument ? ConstantOf(argument.Expression, model) : null);
 
     /// <summary>The value of a constant expression, where a model holds its tree, or a literal's as it is written.</summary>
     private static object? ConstantOf(ExpressionSyntax expression, SemanticModel? model)

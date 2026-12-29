@@ -1,6 +1,7 @@
 using System.Reflection;
 using System.Runtime.Loader;
 using eQuantic.UI.Compiler.Tests.ReferencedProjects;
+using eQuantic.UI.Conformance.Tests.Infrastructure;
 using FluentAssertions;
 using Xunit;
 

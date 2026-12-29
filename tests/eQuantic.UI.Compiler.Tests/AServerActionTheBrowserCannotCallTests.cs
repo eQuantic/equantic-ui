@@ -113,6 +113,7 @@ public sealed class AServerActionTheBrowserCannotCallTests
         var built = solution.Build();
 
         built.Errors.Should().NotContain("error EQ");
+        built.Errors.Should().NotContain("error EQ");
         built.Module("Shelf").Should().Contain("async of$1()").And.Contain($".invoke('App.Screens.Shelf/{id}', [])").And.NotContain("async of()");
         built.Module("Low").Should().Contain("async of()");
         built.Module("Home").Should().Contain("await shelf.of$1();").And.Contain("await shelf.of();");
@@ -133,6 +134,47 @@ public sealed class AServerActionTheBrowserCannotCallTests
         built.Module("Home").Should().Contain("async of(n: { v: number } = { v: 5 }, token: { v: CancellationToken } = { v: $eq.cancellation.none })")
             .And.Contain(".invoke('App.Screens.Home/Of', [n.v], { cancellationTokens: [token.v] })")
             .And.Contain("await s.of({ get v() { return x; } }, ").And.Contain("await this.of({ get v() { return x; } }");
+    }
+
+    /// <summary>A wait is a constant of any type C# converts to <c>int</c>. One that is no <c>int</c> was passed over, and the call
+    /// kept the runtime's 30 seconds.</summary>
+    [Theory]
+    [InlineData("short", "120", 120000)]
+    [InlineData("ushort", "120", 120000)]
+    [InlineData("byte", "120", 120000)]
+    [InlineData("sbyte", "120", 120000)]
+    [InlineData("char", "'x'", 120000)]
+    [InlineData("int", "2 * 60", 120000)]
+    [InlineData("short", "601", null)]
+    [InlineData("sbyte", "-1", null)]
+    public void AWait_IsAConstantOfAnyTypeThatIsAnInt(string type, string value, int? milliseconds)
+    {
+        using var solution = new Solution().App("App", files: ("Screens/Home.cs",
+            $"{Head}\nnamespace App.Screens;\n" + Page($"private const {type} Wait = {value}; [ServerAction(TimeoutSeconds = Wait)] public Task<int> Of() => null!;").Replace("@", Build)));
+
+        var built = solution.Build();
+
+        if (milliseconds is null) built.Errors.Split('\n').Where(line => line.Contains("error EQ")).Should().ContainSingle().Which.Should().Contain("EQ2017");
+        else
+        {
+            built.Errors.Should().NotContain("error EQ");
+            built.Module("Home").Should().Contain($".invoke('App.Screens.Home/Of', [], {{ timeoutMs: {milliseconds} }})");
+        }
+    }
+
+    /// <summary>What an action of another project states, an override of it inherits, by the value C# bound there.</summary>
+    [Fact]
+    public void AWaitOfAnotherProjectsAction_IsTheOneOfItsOverride()
+    {
+        using var solution = new Solution()
+            .Library("Pack", files: ("Low.cs", $"{Head}\nnamespace Pack;\npublic class Low : StatelessComponent {{ private const short Wait = 90; [ServerAction(Name = \"Kept\", TimeoutSeconds = Wait)] public virtual Task<int> Of() => null!; {Build} }}"))
+            .App("App", references: ["Pack"], files: ("Screens/Home.cs", $"{Head}\nnamespace App.Screens;\n"
+                + $"public class Shelf : Pack.Low {{ public override Task<int> Of() => null!; }}\n{Page("public object Go() => new Shelf().Of();").Replace("@", Build)}"));
+
+        var built = solution.Build();
+
+        built.Errors.Should().NotContain("error EQ");
+        built.Module("Shelf").Should().Contain(".invoke('App.Screens.Shelf/Kept', [], { timeoutMs: 90000 })");
     }
 
     private static string Page(string members) => $"public class Home : StatefulComponent {{ {members} @ }}";
