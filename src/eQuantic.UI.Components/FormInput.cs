@@ -25,7 +25,7 @@ public sealed class FormInput : StatelessComponent
         string? placeholder = null, VisualNode? helper = null, VisualNode? leading = null,
         SizeVariant? size = null, TextEntryKind kind = TextEntryKind.Text,
         string? prefix = null, string? suffix = null, InputTheme? style = null, string? semanticLabel = null,
-        FocusNode? focusNode = null, bool autofocus = false, ITextInputFormatter? formatter = null)
+        FocusNode? focusNode = null, bool autofocus = false, ITextInputFormatter? formatter = null, int lines = 1)
     {
         Form = form;
         Name = name;
@@ -42,6 +42,7 @@ public sealed class FormInput : StatelessComponent
         FocusNode = focusNode;
         Autofocus = autofocus;
         Formatter = formatter;
+        Lines = lines;
     }
 
     public FormController Form { get; init; }
@@ -91,6 +92,9 @@ public sealed class FormInput : StatelessComponent
 
     /// <summary>Whether the field takes the keyboard when it first appears: <see cref="TextInput.Autofocus"/>.</summary>
     public bool Autofocus { get; }
+
+    /// <summary>How many lines of text the field shows, a message's or a note's: <see cref="TextInput.Lines"/>.</summary>
+    public int Lines { get; }
     public bool Disabled { get; init; }
 
     public override VisualNode Build(ComponentContext context)
@@ -109,7 +113,8 @@ public sealed class FormInput : StatelessComponent
             autofocus: Autofocus,
             obscure: Obscure,
             focusNode: FocusNode,
-            formatter: Formatter);
+            formatter: Formatter,
+            lines: Lines);
         // Leaving the field is what reveals its error. Arriving is not: a form that turned red
         // as your caret entered the box would be shouting before you had a chance to type.
         return new Focus(input,

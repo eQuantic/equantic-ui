@@ -1,7 +1,7 @@
 # eqc BCL surface audit — the coverage DENOMINATOR, one verdict per probed member.
 # native = a strategy mapped it to plain JS · eq = routed through a $eq compat helper the runtime has
 # fenced:EQxxxx = refused with that diagnostic · invalid-probe = the probe itself doesn't compile
-# totals: eq=387 · fenced=122 · invalid-probe=6 · native=576
+# totals: eq=389 · fenced=121 · invalid-probe=6 · native=575
 fenced:EQ2004  Array.MaxLength
 native         Boolean.CompareTo(Boolean)
 native         Boolean.CompareTo(Object)
@@ -461,10 +461,10 @@ eq             Enumerable.LongCount/0
 eq             Enumerable.LongCount/1
 eq             Enumerable.Max/0
 eq             Enumerable.Max/1
-native         Enumerable.MaxBy/1
+eq             Enumerable.MaxBy/1
 eq             Enumerable.Min/0
 eq             Enumerable.Min/1
-native         Enumerable.MinBy/1
+eq             Enumerable.MinBy/1
 invalid-probe  Enumerable.OfType/0
 eq             Enumerable.Order/0
 eq             Enumerable.OrderBy/1
@@ -515,7 +515,7 @@ native         GroupCollection.Keys
 fenced:EQ1004  GroupCollection.SyncRoot
 native         GroupCollection.Values
 fenced:EQ1004  Guid.AllBitsSet
-fenced:EQ2004  Guid.CompareTo(Guid)
+native         Guid.CompareTo(Guid)
 fenced:EQ2004  Guid.CompareTo(Object)
 fenced:EQ1004  Guid.CreateVersion7()
 native         Guid.Empty
