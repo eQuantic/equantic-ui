@@ -59,9 +59,7 @@ internal static class SequenceOfDotNet
     {
         var method = call.TargetMethod;
         if (IsInSource(method)) return method is { IsIterator: true, IsVirtual: false, IsOverride: false };
-        return UnnamedCalls.HandsItsSourceOn(method)
-            ? (call.Instance ?? call.Arguments.FirstOrDefault()?.Value) is { } source && Is(source, context)
-            : IsOfDotNet(method, method.OriginalDefinition.ReturnType, context);
+        return IsOfDotNet(method, method.OriginalDefinition.ReturnType, context);
     }
 
     /// <summary>Whether a member declared to answer a sequence is .NET's and runs no code of the app's: one of an interface does where a type of

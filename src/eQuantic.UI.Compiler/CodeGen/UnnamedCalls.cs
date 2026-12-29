@@ -139,14 +139,14 @@ internal static class UnnamedCalls
     {
         if (equality is { Name: nameof(Equals), Parameters: [{ Type: var other }] } && (other.SpecialType == SpecialType.System_Object || IsARecordOf(other, equality.ContainingType))
             && held.Type.TypesItSays().Any(said => said.IsRecord) && !Told(at, context))
-            UnnamedEquality.Refuses(held is IInstanceReferenceOperation { Syntax: BaseExpressionSyntax } ? equality.ContainingType : held.Type, equatable: true, at, context);
+            UnnamedEquality.Refuses(held.Type, equatable: true, at, context);
     }
 
     /// <summary>Whether <paramref name="other"/> is the record <paramref name="type"/>, or one it derives from.</summary>
     private static bool IsARecordOf(ITypeSymbol other, INamedTypeSymbol type)
     {
         for (var at = type; at is { IsRecord: true }; at = at.BaseType)
-            if (SymbolEqualityComparer.Default.Equals(other.UnwrapNullable(), at)) return true;
+            if (SymbolEqualityComparer.Default.Equals(other, at)) return true;
         return false;
     }
 
@@ -220,15 +220,7 @@ internal static class UnnamedCalls
     /// <summary>The indexers a value is written through, which find the place as a read does.</summary>
     private static void Places(IOperation target, ConversionContext context)
     {
-        switch (Given(target))
-        {
-            case ITupleOperation parts:
-                foreach (var part in parts.Elements) Places(part, context);
-                break;
-            case IPropertyReferenceOperation { Property.IsIndexer: true } place:
-                Finds(place.Property, place.Arguments, place.Syntax, context);
-                break;
-        }
+        if (Given(target) is IPropertyReferenceOperation { Property.IsIndexer: true } place) Finds(place.Property, place.Arguments, place.Syntax, context);
     }
 
     /// <summary>The <c>CompareTo</c>, or the comparer's <c>Compare</c>, that <paramref name="called"/> orders by. A sorted

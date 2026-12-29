@@ -3,7 +3,6 @@ using System.Linq;
 using Microsoft.CodeAnalysis;
 using eQuantic.UI.Compiler.Services;
 using eQuantic.UI.Compiler.CodeGen.Extensions;
-using eQuantic.UI.Compiler.CodeGen.Strategies.Linq;
 
 namespace eQuantic.UI.Compiler.CodeGen.Strategies;
 
@@ -62,10 +61,8 @@ internal static class ValueOrdering
     /// </summary>
     internal static bool RefusesKept(ITypeSymbol type, SyntaxNode at, ConversionContext context)
     {
-        var asked = PartsOf(type).Where(part => !CarriesCompareTo(part))
-            .Select(part => (Part: part, Kept: ComparesWith(part).FirstOrDefault())).Where(one => one.Kept?.IsHostOnly() == true).ToList();
-        if (!QueryExpressionStrategy.IsAClause(at))
-            foreach (var (part, kept) in asked) kept!.ReportIfHostOnly(at, context, part);
+        var asked = PartsOf(type).Select(part => (Part: part, Kept: ComparesWith(part).FirstOrDefault())).Where(one => one.Kept?.IsHostOnly() == true).ToList();
+        foreach (var (part, kept) in asked) kept!.ReportIfHostOnly(at, context, part);
         return asked.Count > 0;
     }
 
@@ -213,8 +210,8 @@ internal static class ValueOrdering
             || type.IsNamed("System.TimeSpan") || type.IsNamed("System.DateOnly")
             || type.IsNamed("System.TimeOnly") || type.IsNamed("System.DateTimeOffset"))
             return true;
-        return ComparesWith(type).FirstOrDefault() is { } asked && !asked.IsHostOnly()
-            && (asked.Locations.Any(location => location.IsInSource) || asked.ContainingType.HasARuntimeTwin());
+        return ComparesWith(type).Any(method => !method.IsHostOnly()
+            && (method.Locations.Any(location => location.IsInSource) || method.ContainingType.HasARuntimeTwin()));
     }
 
     /// <summary>
@@ -227,8 +224,6 @@ internal static class ValueOrdering
     {
         for (var at = type; at is not null; at = at.BaseType)
             foreach (var taken in at.Interfaces.SelectMany(face => face.AllInterfaces.Prepend(face)).OrderBy(HowFar)) yield return taken;
-        // A type parameter declares none, and takes what it is constrained to.
-        foreach (var taken in type.AllInterfaces) yield return taken;
 
         int HowFar(INamedTypeSymbol taken) => taken.TypeArguments is [var over] && SymbolEqualityComparer.Default.Equals(over, ordered) ? 0 : 1;
     }
