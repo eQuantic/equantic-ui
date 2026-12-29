@@ -26,11 +26,12 @@ internal static class InterfaceTests
     /// <summary>
     /// The array a twin's <c>static $interfaces</c> holds: the name .NET gives each interface of
     /// <paramref name="type"/> a test can ask for, its bases' included, and its own and its bases' where another type tells
-    /// a value by it (<see cref="TypesAskedByName"/>), or null when it has none.
+    /// a value by it (<see cref="TypesAskedByName"/>), or null when it has none. <c>IComparable</c> is among them, which no
+    /// test can ask for and .NET's default comparer asks each object it is handed for.
     /// </summary>
     public static JsExpr? DeclaredBy(INamedTypeSymbol type)
     {
-        var names = type.AllInterfaces.Where(Testable).Select(ExceptionTypes.NameOf).Concat(TypesAskedByName.DeclaredBy(type)).Distinct().OrderBy(name => name, StringComparer.Ordinal).ToList();
+        var names = type.AllInterfaces.Where(face => Testable(face) || IsComparable(face)).Select(ExceptionTypes.NameOf).Concat(TypesAskedByName.DeclaredBy(type)).Distinct().OrderBy(name => name, StringComparer.Ordinal).ToList();
         return names.Count == 0 ? null : JsExpr.Array(names.Select(name => JsExpr.Literal(JsStringLiteral.Quote(name))).ToList());
     }
 
@@ -80,7 +81,12 @@ internal static class InterfaceTests
     }
 
     /// <summary>Whether <paramref name="contract"/> is <c>System.IDisposable</c>.</summary>
-    private static bool IsDisposable(INamedTypeSymbol contract) =>
-        contract is { Name: "IDisposable", Arity: 0, ContainingType: null }
+    private static bool IsDisposable(INamedTypeSymbol contract) => IsOfSystem(contract, nameof(IDisposable));
+
+    /// <summary>Whether <paramref name="contract"/> is <c>System.IComparable</c>, the one with no type argument.</summary>
+    private static bool IsComparable(INamedTypeSymbol contract) => IsOfSystem(contract, nameof(IComparable));
+
+    private static bool IsOfSystem(INamedTypeSymbol contract, string name) =>
+        contract is { Arity: 0, ContainingType: null } && contract.Name == name
         && contract.ContainingNamespace is { Name: "System", ContainingNamespace.IsGlobalNamespace: true };
 }

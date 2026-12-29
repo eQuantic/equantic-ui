@@ -73,11 +73,15 @@ public sealed class CodeHistory
     /// </summary>
     private static List<CodePosition>? Ends(CodeStep step)
     {
+        // Each edit's text is read once, and not again for every edit made before it: at a hundred carets a key read them
+        // five thousand times (#3325).
+        var shifts = new List<CodeShift>();
+        foreach (var edit in step.Edits) shifts.Add(new CodeShift(edit));
         var ends = new List<CodePosition>();
-        for (var k = 0; k < step.Edits.Count; k++)
+        for (var k = 0; k < shifts.Count; k++)
         {
-            var end = new CodeRange(step.Edits[k].InsertedRange.End);
-            for (var later = k + 1; later < step.Edits.Count; later++) end = step.Edits[later].Carry(end);
+            var end = new CodeRange(shifts[k].End);
+            for (var later = k + 1; later < shifts.Count; later++) end = shifts[later].Carry(end);
             if (k > 0 && end.End >= ends[k - 1]) return null;
             ends.Add(end.End);
         }
