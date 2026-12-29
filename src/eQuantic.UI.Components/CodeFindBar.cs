@@ -100,7 +100,7 @@ internal static class CodeFindBar
         BorderColor = theme.Border,
         CornerRadius = new CornerRadii(theme.Shape(ShapeScale.Medium)),
         Padding = EdgeInsets.Symmetric(Space.S2, Space.S1),
-        Shadow = theme.Elevation(2),
+        Elevation = 2,
     }, child);
 
     /// <summary>

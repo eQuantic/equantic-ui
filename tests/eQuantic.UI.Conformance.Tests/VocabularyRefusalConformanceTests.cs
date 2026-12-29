@@ -71,6 +71,12 @@ public class VocabularyRefusalConformanceTests
     [InlineData("new Flexible(new Text(\"a\")) { Shrink = -2 }")]
     [InlineData("new Spacer(0)")]
     [InlineData("new Spacer { Flex = -3 }")]
+    // ---- the shadows of a box, and of a state ----
+    [InlineData("new BoxStyle { Shadows = [new ShadowSpec(0, 1, -0.5f, 0, default)] }")]
+    [InlineData("new BoxStyle { Shadows = [new ShadowSpec(0, 1, 2, 0, default), new ShadowSpec(0, 1, float.NaN, 0, default)] }")]
+    [InlineData("new BoxStyle { Shadows = [new ShadowSpec(0, 1, 0, -4, default) { Inner = true }] }")]
+    [InlineData("new StyleDiff { Shadows = [new ShadowSpec(0, 1, -2, 0, default)] }")]
+    [InlineData("new StyleDiff { Shadows = [] }")]
     // ---- drawings ----
     [InlineData("new Drawing(VectorDrawing.Empty, 0)")]
     [InlineData("new Drawing(VectorDrawing.Empty, SizeValue.Hug)")]

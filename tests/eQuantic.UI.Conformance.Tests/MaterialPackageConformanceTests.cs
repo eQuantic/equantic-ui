@@ -27,6 +27,8 @@ public class MaterialPackageConformanceTests
         { "a red seed's roles", "return MaterialProbe.Roles(MaterialTheme.FromSeed(Color.FromRgb(0xB3, 0x26, 0x1E)));" },
         { "a seeded theme's vocabulary colours", "return MaterialProbe.Colours(MaterialTheme.FromSeed(Color.FromRgb(0x00, 0x50, 0xA0)));" },
         { "its shape, type and slot", "return MaterialProbe.Scales(MaterialTheme.FromSeed(Color.FromRgb(0x00, 0x50, 0xA0)));" },
+        // Each level's list of shadows (#2482), two layers a level.
+        { "its elevation, level by level", "return MaterialProbe.Elevations(MaterialTheme.Instance);" },
         // The buttons' recipes (#2568): every kind, at rest and disabled, resolved by the browser's twin of a part look from the
         // package's own transpiled recipes, against what .NET resolves.
         { "its buttons, kind by kind and state by state", "return MaterialProbe.Buttons(MaterialTheme.FromSeed(Color.FromRgb(0x00, 0x50, 0xA0)));" },
@@ -150,6 +152,16 @@ public class MaterialPackageConformanceTests
                 {
                     var lines = new List<string>();
             {{buttonReads}}
+                    return string.Join("\n", lines);
+                }
+
+                public static string Elevations(MaterialTheme theme)
+                {
+                    var lines = new List<string>();
+                    for (var level = 0; level <= 5; level++)
+                        foreach (var shadow in theme.Elevation(level))
+                            lines.Add(level + " " + shadow.OffsetX + " " + shadow.OffsetY + " " + shadow.Blur + " " + shadow.Spread
+                                + " " + shadow.Inner + " " + T(shadow.Color));
                     return string.Join("\n", lines);
                 }
 

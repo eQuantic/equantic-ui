@@ -17,6 +17,7 @@ import {
   FluidSize,
   FontFamily,
   FontFile,
+  ShadowSpec,
   SizeValue,
   SpaceScale,
   ThemeValues,
@@ -496,6 +497,68 @@ export class ThemeBrush {
 const isPlainSolid = (brush: Brush): boolean =>
   brush.brushKind === 'solid' && brush.area === 'border' && brush.clipTo === 'border';
 
+/**
+ * C# `ThemeShadow` (#2482): a shadow a part of a component states, its colour a `ThemeColor` resolved where a component
+ * builds.
+ */
+export class ThemeShadow {
+  readonly offsetX: number;
+  readonly offsetY: number;
+  readonly blur: number;
+  readonly spread: number;
+  readonly color: ThemeColor;
+  /** C# `Inner`, set by an initializer or a `with`. */
+  readonly inner: boolean = false;
+
+  constructor(offsetX = 0, offsetY = 0, blur = 0, spread = 0, color: ThemeColor = new ThemeColor()) {
+    this.offsetX = offsetX;
+    this.offsetY = offsetY;
+    this.blur = blur;
+    this.spread = spread;
+    this.color = color;
+  }
+
+  static readonly $hydration: Readonly<Record<string, HydrationSpec>> = { color: ThemeColor };
+
+  static readonly $zero = (): ThemeShadow => new ThemeShadow();
+
+  /** C# `implicit operator ThemeShadow(ShadowSpec)`: a literal. */
+  static fromShadowSpec(shadow: ShadowSpec): ThemeShadow {
+    const { offsetX, offsetY, blur, spread, color, inner } = shadow;
+    return Object.assign(new ThemeShadow(offsetX, offsetY, blur, spread, ThemeColor.fromColorToken(color)), { inner });
+  }
+
+  /** C# `Resolve(theme, variant)`: the shadow under the theme, null when its colour resolves to none. */
+  resolve(theme: AppTheme, variant: VariantValue = 'primary'): ShadowSpec | null {
+    const color = this.color.resolve(theme, variant);
+    return color === null
+      ? null
+      : Object.assign(new ShadowSpec(this.offsetX, this.offsetY, this.blur, this.spread, color), { inner: this.inner });
+  }
+
+  /** Value equality, as the record struct's in C#. */
+  equals(other: ThemeShadow | null | undefined): boolean {
+    return (
+      other != null &&
+      this.offsetX === other.offsetX &&
+      this.offsetY === other.offsetY &&
+      this.blur === other.blur &&
+      this.spread === other.spread &&
+      this.inner === other.inner &&
+      this.color.equals(other.color)
+    );
+  }
+}
+
+/** A list of part shadows resolved (C# `ThemeShadow.Resolve`): a shadow whose colour is none left out, the order kept,
+ * undefined for no list. */
+const resolvedShadows = (
+  shadows: readonly ThemeShadow[] | null,
+  theme: AppTheme,
+  variant: VariantValue,
+): ShadowSpec[] | undefined =>
+  shadows?.flatMap((shadow) => shadow.resolve(theme, variant) ?? []);
+
 /** C# `PartDiff`: what a state, or the disabled condition, lays over a part's look. */
 export class PartDiff {
   background: ThemeBrush | null = null;
@@ -504,6 +567,7 @@ export class PartDiff {
   borderWidth: number | null = null;
   elevation: number | null = null;
   opacity: number | null = null;
+  shadows: readonly ThemeShadow[] | null = null;
   cornerRadius: CornerRadii | null = null;
   shape: ShapeScaleValue | null = null;
   width: number | null = null;
@@ -532,6 +596,7 @@ export class PartDiff {
       borderWidth: this.borderWidth ?? undefined,
       elevation: this.elevation ?? undefined,
       opacity: this.opacity ?? undefined,
+      shadows: resolvedShadows(this.shadows, theme, variant),
       cornerRadius: this.cornerRadius ?? (this.shape !== null ? new CornerRadii(theme.shape(this.shape)) : undefined),
       width: this.width ?? undefined,
       height: this.height ?? undefined,
@@ -569,6 +634,7 @@ export class PartStyle implements Settled {
   height: SizeValue | null = null;
   elevation: number | null = null;
   opacity: number | null = null;
+  shadows: readonly ThemeShadow[] | null = null;
   role: TypeRoleValue | null = null;
   type: TypeStyleValue | null = null;
   iconSize: number | null = null;
@@ -613,7 +679,8 @@ export class PartStyle implements Settled {
 
   /** C# `ApplyTo`: the box with the look laid over it; a member the look leaves null keeps the box's. */
   applyTo(box: Partial<BoxStyle>, theme: AppTheme, variant: VariantValue = 'primary', disabled = false): BoxStyle {
-    let { background, foreground, borderColor, borderWidth, elevation, opacity, cornerRadius, shape, width, height } = this;
+    let { background, foreground, borderColor, borderWidth, elevation, opacity, shadows, cornerRadius, shape, width, height } =
+      this;
     if (disabled) {
       const dimmed = this.disabled;
       if (dimmed !== null) {
@@ -623,6 +690,7 @@ export class PartStyle implements Settled {
         borderWidth = dimmed.borderWidth ?? borderWidth;
         elevation = dimmed.elevation ?? elevation;
         opacity = dimmed.opacity ?? opacity;
+        shadows = dimmed.shadows ?? shadows;
         // The condition's corners, of its own or a step, replace the look's, whichever way the look states them.
         if (dimmed.cornerRadius !== null || dimmed.shape !== null) ({ cornerRadius, shape } = dimmed);
         if (dimmed.width !== null) width = SizeValue.fixed(dimmed.width);
@@ -663,6 +731,7 @@ export class PartStyle implements Settled {
       height: height ?? box.height,
       elevation: elevation ?? box.elevation,
       opacity: opacity ?? box.opacity,
+      shadows: resolvedShadows(shadows, theme, variant) ?? box.shadows,
       content,
       transition: this.transition ?? box.transition,
       hover: state(this.hover, box.hover),
@@ -1337,6 +1406,7 @@ hashesByValue(ControlsTheme);
 hashesByValue(ButtonTheme);
 hashesByValue(ThemeColor);
 hashesByValue(ThemeBrush);
+hashesByValue(ThemeShadow);
 hashesByValue(PartDiff);
 hashesByValue(PartStyle);
 hashesByValue(VariantStyles);
@@ -1554,6 +1624,15 @@ export function slotThemeBrush(data: unknown): ThemeBrush | null {
   return ThemeBrush.fromThemeColor(slotThemeColor(data)!);
 }
 
+/** A part look's shadows as the bridge wrote them, each `[x, y, blur, spread, colour, inner]`. */
+export function slotThemeShadows(data: unknown): ThemeShadow[] | null {
+  if (!Array.isArray(data)) return null;
+  return data.map((entry) => {
+    const [offsetX, offsetY, blur, spread, color, inner] = entry as [number, number, number, number, unknown, boolean];
+    return Object.assign(new ThemeShadow(offsetX, offsetY, blur, spread, slotThemeColor(color)!), { inner });
+  });
+}
+
 /** A state's diff as the bridge wrote it. */
 export function slotPartDiff(data: unknown): PartDiff | null {
   if (!data) return null;
@@ -1565,6 +1644,7 @@ export function slotPartDiff(data: unknown): PartDiff | null {
     borderWidth: slotValue<number>(d.borderWidth),
     elevation: slotValue<number>(d.elevation),
     opacity: slotValue<number>(d.opacity),
+    shadows: slotThemeShadows(d.shadows),
     cornerRadius: slotCorners(d.cornerRadius),
     shape: slotValue<ShapeScaleValue>(d.shape),
     width: slotValue<number>(d.width),
@@ -1588,6 +1668,7 @@ export function slotPartStyle(data: unknown): PartStyle | null {
     height: slotSize(d.height),
     elevation: slotValue<number>(d.elevation),
     opacity: slotValue<number>(d.opacity),
+    shadows: slotThemeShadows(d.shadows),
     role: slotValue<TypeRoleValue>(d.role),
     type: slotType(d.type),
     iconSize: slotValue<number>(d.iconSize),

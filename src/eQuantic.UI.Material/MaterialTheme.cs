@@ -461,17 +461,36 @@ public sealed class MaterialTheme : IAppTheme
     };
 
     // ---- Elevation — the M3 levels (seed-independent) --------------------------------------------
-    public ShadowSpec Elevation(int level) => level switch
-    {
-        <= 0 => new ShadowSpec(0, 0, 0, new ColorToken(Color.Transparent)),
-        1 => new ShadowSpec(1, 3, 0, Shadow(0.15f, 0.36f)),
-        2 => new ShadowSpec(2, 6, 0, Shadow(0.16f, 0.40f)),
-        3 => new ShadowSpec(4, 8, 0, Shadow(0.18f, 0.44f)),
-        4 => new ShadowSpec(6, 10, 0, Shadow(0.20f, 0.48f)),
-        _ => new ShadowSpec(8, 12, 0, Shadow(0.22f, 0.52f)),
-    };
+    // Material Web's elevation, the values Google publishes for a target with no light of its own
+    // (material-web, elevation/internal/_elevation.scss, read 2026-12-24): a KEY shadow at 0.3, its
+    // ::before, and an AMBIENT one at 0.15 that also spreads, its ::after, painted after and so on top:
+    //
+    //   level   key (0.3)        ambient (0.15)
+    //     1     0px 1px 2px 0px  0px 1px 3px 1px
+    //     2     0px 1px 2px 0px  0px 2px 6px 2px
+    //     3     0px 1px 3px 0px  0px 4px 8px 3px
+    //     4     0px 2px 3px 0px  0px 6px 10px 4px
+    //     5     0px 4px 4px 0px  0px 8px 12px 6px
+    //
+    // Both in the shadow role (md.sys.color.shadow), which is black in the light scheme and in the dark one.
+    private static readonly ColorToken Ambient = Shadow(0.15f);
+    private static readonly ColorToken Key = Shadow(0.3f);
 
-    private static ColorToken Shadow(float lightAlpha, float darkAlpha) => new(
-        Color.FromRgba(0, 0, 0, (byte)MathF.Round(lightAlpha * 255)),
-        Color.FromRgba(0, 0, 0, (byte)MathF.Round(darkAlpha * 255)));
+    private static readonly IReadOnlyList<ShadowSpec>[] Elevations =
+    [
+        [],
+        [new ShadowSpec(0, 1, 3, 1, Ambient), new ShadowSpec(0, 1, 2, 0, Key)],
+        [new ShadowSpec(0, 2, 6, 2, Ambient), new ShadowSpec(0, 1, 2, 0, Key)],
+        [new ShadowSpec(0, 4, 8, 3, Ambient), new ShadowSpec(0, 1, 3, 0, Key)],
+        [new ShadowSpec(0, 6, 10, 4, Ambient), new ShadowSpec(0, 2, 3, 0, Key)],
+        [new ShadowSpec(0, 8, 12, 6, Ambient), new ShadowSpec(0, 4, 4, 0, Key)],
+    ];
+
+    public IReadOnlyList<ShadowSpec> Elevation(int level) => Elevations[Math.Clamp(level, 0, Elevations.Length - 1)];
+
+    private static ColorToken Shadow(float alpha)
+    {
+        var black = Color.FromRgba(0, 0, 0, (byte)MathF.Round(alpha * 255));
+        return new ColorToken(black, black);
+    }
 }

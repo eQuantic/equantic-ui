@@ -232,15 +232,6 @@ public static class Touch
         precise ? delta : delta * WheelLine;
 }
 
-/// <summary>
-/// One analytic rrect shadow (spec §05): <c>ShadowSpec(OffsetY, Blur, Spread, Color)</c>. Exactly one
-/// shadow per node — stacked shadows are a spec violation. Level 0 is "none + border".
-/// </summary>
-public readonly record struct ShadowSpec(float OffsetY, float Blur, float Spread, ColorToken Color)
-{
-    public bool IsNone => Blur == 0 && OffsetY == 0 && Spread == 0;
-}
-
 /// <summary>Easing curves (spec §06): cubic-bézier control points and nothing else. The spring is a
 /// separate type, <see cref="SpringSpec"/>, which nothing consumes yet.
 /// <para>

@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { withPatch } from '../eq';
 import { photonTheme } from './design-system.generated';
 import { Color, ColorToken, CornerRadii, EdgeInsets, TypeScaling } from './value-types';
 import {
@@ -11,6 +12,7 @@ import {
   PartStyle,
   SizeLadder,
   ThemeColor,
+  ThemeShadow,
   VariantStyles,
   mergeSlot,
   sheetTheme,
@@ -20,7 +22,7 @@ import {
   wireToken,
 } from './theme-slots';
 import type { SolidBrush } from './vocabulary';
-import { BoxStyle, StyleDiff } from './vocabulary';
+import { BoxStyle, ShadowSpec, StyleDiff } from './vocabulary';
 import { hydrate } from '../utils/hydrate';
 
 // The twin of the C# slot records' Merge and of AppThemeExtensions.With: a slot given to With is laid over
@@ -421,5 +423,37 @@ describe("a colour on the wire keeps every pair it was written with, in whatever
     const sheet = sheetTheme({ headerBackground: wire, references: [wire] }) as unknown as Record<string, unknown>;
     expect(written(sheet.headerBackground as ColorToken)).toEqual(expected);
     expect(written((sheet.references as ColorToken[])[0])).toEqual(expected);
+  });
+});
+
+// The twin of a part's shadows (#2482): each read from the theme in every state, one whose colour is none left out,
+// and a list laid over another replacing it whole.
+describe('theme slots: a shadow that names a role is read from the theme', () => {
+  const ringed = new PartStyle({
+    shadows: [new ThemeShadow(0, 1, 2, 0, ThemeColor.fromColorRole('border'))],
+    hover: new PartDiff({ shadows: [withPatch(new ThemeShadow(0, 0, 0, 2, ThemeColor.fromColorRole('focusRing')), { inner: true })] }),
+  });
+
+  it('resolves each state from the theme in hand', () => {
+    const box = ringed.applyTo(new BoxStyle(), photonTheme);
+
+    expect(box.shadows).toEqual([new ShadowSpec(0, 1, 2, 0, photonTheme.border)]);
+    expect(box.hover?.shadows).toEqual([withPatch(new ShadowSpec(0, 0, 0, 2, photonTheme.focusRing), { inner: true })]);
+  });
+
+  it('keeps the box\'s list when the look states none, and replaces it whole when it does', () => {
+    const own = [new ShadowSpec(0, 2, 4, 0, photonTheme.textPrimary)];
+    const boxed = new BoxStyle({ shadows: own });
+
+    expect(new PartStyle().applyTo(boxed, photonTheme).shadows).toBe(own);
+    expect(new PartStyle({ shadows: [] }).applyTo(boxed, photonTheme).shadows).toEqual([]);
+    expect(ringed.applyTo(boxed, photonTheme).shadows).toHaveLength(1);
+  });
+
+  it('refuses a blur below zero where a box or a diff is written', () => {
+    const negative = [new ShadowSpec(0, 2, -1, 0, photonTheme.textPrimary)];
+
+    expect(() => new BoxStyle({ shadows: negative })).toThrow("A shadow's blur is zero or more. (Parameter 'Shadows')");
+    expect(() => new StyleDiff({ shadows: negative })).toThrow("A shadow's blur is zero or more. (Parameter 'Shadows')");
   });
 });

@@ -270,7 +270,7 @@ public static class ThemeStylesheet
         // Elevation (§05) — one class per level.
         for (var level = 0; level <= 5; level++)
         {
-            css.Line($".eq-elevation-{level} {{ box-shadow: {TokenCss.Shadow(theme.Elevation(level))}; }}");
+            css.Line($".eq-elevation-{level} {{ box-shadow: {TokenCss.Shadows(theme.Elevation(level))}; }}");
         }
 
         // Interaction mechanics (spec §01; feedback at Fast motion). A pressed fill is no mechanic of

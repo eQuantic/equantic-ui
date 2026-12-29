@@ -50,6 +50,9 @@ public sealed class DeskScreen : StatelessComponent
             // No destination of the sidebar leads there, so this is the way in, by navigation.
             Link("/azulejo", Text("Open the azulejo: a tiled field that fades", TypeRole.Label, theme.TextPrimary),
                 label: "Open the azulejo"),
+            // And the design languages' shadows (#2482), by the same way.
+            Link("/shadows", Text("Open the shadows: each design language's lists", TypeRole.Label, theme.TextPrimary),
+                label: "Open the shadows"),
         ]);
     }
 

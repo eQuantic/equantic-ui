@@ -2,7 +2,7 @@ namespace eQuantic.UI.Primitives;
 
 /// <summary>
 /// The whole look of one part of a component, at rest and in each state, as one value (#2568): its padding, fill, ink,
-/// outline, shape, size, elevation, opacity, the type and the icon size of what it holds, its transition, and what a hover, a
+/// outline, shape, size, elevation, opacity, shadows, the type and the icon size of what it holds, its transition, and what a hover, a
 /// focus, a press and the disabled condition change, each of those four a <see cref="PartDiff"/>. Every member is optional:
 /// a member left null is the next step of the slot order, <see cref="Merge"/> lays one look over another member by member,
 /// and <see cref="ApplyTo"/> lays a look over the box a component built.
@@ -56,6 +56,10 @@ public sealed record PartStyle
 
     /// <summary>The part's opacity.</summary>
     public float? Opacity { get; init; }
+
+    /// <summary>The part's own shadows by role, the first on top (<see cref="BoxStyle.Shadows"/>). A look that states a
+    /// list replaces the one beneath it whole, an empty one with no shadow.</summary>
+    public IReadOnlyList<ThemeShadow>? Shadows { get; init; }
 
     /// <summary>The role a <see cref="Text"/> inside the part that names none is set in.</summary>
     public TypeRole? Role { get; init; }
@@ -113,6 +117,7 @@ public sealed record PartStyle
             Height = over.Height ?? under.Height,
             Elevation = over.Elevation ?? under.Elevation,
             Opacity = over.Opacity ?? under.Opacity,
+            Shadows = over.Shadows ?? under.Shadows,
             Role = over.Role ?? under.Role,
             // A style rides the role it was written for: a look that names a role without a style must not inherit a
             // style cut for the role under it.
@@ -146,6 +151,7 @@ public sealed record PartStyle
         var borderWidth = BorderWidth;
         var elevation = Elevation;
         var opacity = Opacity;
+        var shadows = Shadows;
         var cornerRadius = CornerRadius;
         var shape = Shape;
         var width = Width;
@@ -160,6 +166,7 @@ public sealed record PartStyle
                 borderWidth = dimmed.BorderWidth ?? borderWidth;
                 elevation = dimmed.Elevation ?? elevation;
                 opacity = dimmed.Opacity ?? opacity;
+                shadows = dimmed.Shadows ?? shadows;
                 // The condition's corners, of its own or a step, replace the look's, whichever way the look states them.
                 if (dimmed.CornerRadius is not null || dimmed.Shape is not null)
                     (cornerRadius, shape) = (dimmed.CornerRadius, dimmed.Shape);
@@ -194,6 +201,7 @@ public sealed record PartStyle
             Height = height ?? box.Height,
             Elevation = elevation ?? box.Elevation,
             Opacity = opacity ?? box.Opacity,
+            Shadows = ThemeShadow.Resolve(shadows, theme, variant) ?? box.Shadows,
             Content = content,
             Transition = Transition ?? box.Transition,
             Hover = disabled ? box.Hover : Applied(Hover, box.Hover, theme, variant),

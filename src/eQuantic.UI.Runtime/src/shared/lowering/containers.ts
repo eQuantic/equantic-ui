@@ -484,7 +484,7 @@ export function lowerBox(box: BoxNode, context: LoweringContext, path: string, e
     'border-radius': corners && !isZeroRadii(corners) ? radiusValue(corners) : undefined,
     // Depth (elevation), the custom shadows and the inset highlight compose as one list — the C#
     // twin's ShadowList, in its order.
-    'box-shadow': shadowList(style.elevation ?? 0, style.shadow, style.shadows, style.insetHighlight),
+    'box-shadow': shadowList(style),
     // The shorthand for a full border; per-side widths when the box draws only some edges —
     // a section rule, an accent bar, a table cell sharing its neighbour's line (C# twin).
     border:

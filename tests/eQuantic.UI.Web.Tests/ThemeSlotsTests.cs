@@ -206,6 +206,10 @@ public class ThemeSlotsTests
                 _ when type == typeof(CornerRadii) => new CornerRadii(seed, seed + 1, seed + 2, seed + 3),
                 _ when type == typeof(SizeValue) => SizeValue.Fixed(10f * seed),
                 _ when type == typeof(TransitionSpec) => TransitionSpec.Colors(100f * seed),
+                _ when type == typeof(IReadOnlyList<ThemeShadow>) => new List<ThemeShadow>
+                {
+                    new(seed, seed + 1, seed + 2, seed + 3, (ThemeColor)Enum.GetValues<ColorRole>()[seed - 1]),
+                },
                 _ when IsRecord(type) => Populated(type, seed),
                 _ => throw new NotSupportedException($"{record.Name}.{property.Name} is a {type.Name}, which this test cannot set"),
             };
@@ -338,7 +342,7 @@ public class ThemeSlotsTests
         public float DisabledOpacity => inner.DisabledOpacity;
         public VariantColors Colors(Variant variant) => inner.Colors(variant);
         public TypeStyle Type(TypeRole role) => inner.Type(role);
-        public ShadowSpec Elevation(int level) => inner.Elevation(level);
+        public IReadOnlyList<ShadowSpec> Elevation(int level) => inner.Elevation(level);
         public float Shape(ShapeScale scale) => inner.Shape(scale);
     }
 
@@ -732,7 +736,7 @@ public class ThemeSlotsTests
         public float DisabledOpacity => inner.DisabledOpacity;
         public VariantColors Colors(Variant variant) => inner.Colors(variant);
         public TypeStyle Type(TypeRole role) => inner.Type(role);
-        public ShadowSpec Elevation(int level) => inner.Elevation(level);
+        public IReadOnlyList<ShadowSpec> Elevation(int level) => inner.Elevation(level);
         public float Shape(ShapeScale scale) => inner.Shape(scale);
     }
 
@@ -756,7 +760,7 @@ public class ThemeSlotsTests
         public float DisabledOpacity => inner.DisabledOpacity;
         public VariantColors Colors(Variant variant) => variant == Variant.Primary ? primary : inner.Colors(variant);
         public TypeStyle Type(TypeRole role) => inner.Type(role);
-        public ShadowSpec Elevation(int level) => inner.Elevation(level);
+        public IReadOnlyList<ShadowSpec> Elevation(int level) => inner.Elevation(level);
         public float Shape(ShapeScale scale) => inner.Shape(scale);
     }
 
@@ -814,7 +818,7 @@ public class ThemeSlotsTests
         public float DisabledOpacity => inner.DisabledOpacity;
         public VariantColors Colors(Variant variant) => inner.Colors(variant);
         public TypeStyle Type(TypeRole role) => inner.Type(role);
-        public ShadowSpec Elevation(int level) => inner.Elevation(level);
+        public IReadOnlyList<ShadowSpec> Elevation(int level) => inner.Elevation(level);
         public float Shape(ShapeScale scale) => inner.Shape(scale);
     }
 }

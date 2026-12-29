@@ -56,7 +56,7 @@ internal sealed class StyleStage
         // Five percent of a window a few hundred dp wide falls between its floor and its ceiling, so each of the three moves it.
         [typeof(FluidSize)] = new FluidSize(4, 5, 20),
         [typeof(TransitionSpec)] = new TransitionSpec(StyleChannels.Colors, 120),
-        [typeof(ShadowSpec)] = new ShadowSpec(2, 6, 1, Rule),
+        [typeof(ShadowSpec)] = new ShadowSpec(0, 2, 6, 1, Rule),
         [typeof(Transform2D)] = Transform2D.Translate(0),
         [typeof(Point)] = new Point(0.25f, 0.5f),
         [typeof(GridPattern)] = new GridPattern(12, Rule),

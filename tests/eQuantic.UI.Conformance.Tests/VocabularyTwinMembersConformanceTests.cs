@@ -39,7 +39,8 @@ public class VocabularyTwinMembersConformanceTests
     [InlineData("var c = new CornerRadii(8, 0.3f, 2, 1).Deflate(0.1f); return c.TopLeft + \"|\" + c.TopRight + \"|\" + c.BottomRight + \"|\" + c.BottomLeft;")]
     [InlineData("return new CornerRadii(4).Deflate(6).IsZero;")]
     // ---- a shadow, and what a state changes ----
-    [InlineData("return new ShadowSpec(0, 0, 0, default).IsNone + \"|\" + new ShadowSpec(1, 0, 0, default).IsNone;")]
+    [InlineData("return new ShadowSpec(0, 0, 0, 0, default).IsNone + \"|\" + new ShadowSpec(1, 0, 0, 0, default).IsNone + \"|\" + new ShadowSpec(0, 0, 0, 0, default) { Inner = true }.IsNone;")]
+    [InlineData("var s = new ShadowSpec(0, 1, 2, 0, default) { Inner = true }; return s.Inner + \"|\" + (s with { Inner = false }).Inner + \"|\" + s.OffsetY + \"|\" + s.IsNone;")]
     [InlineData("return new StyleDiff().IsEmpty + \"|\" + new StyleDiff { Opacity = 0 }.IsEmpty + \"|\" + new StyleDiff { BorderWidth = 1 }.IsEmpty;")]
     // ---- a run of text ----
     [InlineData("return new TextRun(\"a\").Destination ?? \"none\";")]
@@ -98,7 +99,7 @@ public class VocabularyTwinMembersConformanceTests
     [InlineData("ImageSource s = \"a.png\"; return s.Width + \"|\" + s.Aspect + \"|\" + s.Location;")]
     [InlineData("string none = null; ImageSource s = none; var i = new Image(\"a.png\", 10, 10, darkSource: none); return (s is null) + \"|\" + (i.DarkSource is null) + \"|\" + (new Image(\"a.png\", 10, 10, darkSource: \"b.png\").DarkSource == \"b.png\");")]
     [InlineData("return new SafeArea(new Text(\"a\")).Extra.Horizontal;")]
-    [InlineData("return new ShadowSpec(1, 0, 0, default).Color.Light.A;")]
+    [InlineData("return new ShadowSpec(1, 0, 0, 0, default).Color.Light.A;")]
     [InlineData("var s = new BoxStyle { Width = 12, Height = 8, Pressed = new StyleDiff { Width = 16 } }; return StyleDiff.RequireStatedSize(s) + \"|\" + StyleDiff.RequireStatedSize(new BoxStyle());")]
     [InlineData("var s = new BoxStyle { Width = 12, MaxHeight = 4 }; return s.Width.Kind + \"|\" + s.Width.Value + \"|\" + s.Height.Kind;")]
     public void AMemberTheTwinLacked_AnswersAsInDotNet(string statements)

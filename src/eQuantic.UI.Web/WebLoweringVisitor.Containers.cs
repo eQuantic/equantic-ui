@@ -1063,9 +1063,8 @@ internal sealed partial class WebLoweringVisitor
                 // own inheritance is DefaultTextStyle's, so it is one declaration here.
                 Color = style.Foreground is { } fg ? TokenCss.Value(fg) : null,
                 BorderRadius = corners.IsZero ? null : TokenCss.Radius(corners),
-                // Depth (Elevation), the CUSTOM shadow and the inset highlight compose as one
-                // box-shadow list — the design stacks glows on elevated glossy cards.
-                BoxShadow = ShadowList(style.Elevation, style.Shadow, style.Shadows, style.InsetHighlight),
+                // The box's own shadows over its elevation's, as one box-shadow list (#2482).
+                BoxShadow = ShadowList(style),
                 // The shorthand for a full border (one declaration, one atomic class); per-side
                 // widths when the box draws only some edges — a section rule, an accent bar, a
                 // table cell sharing its neighbour's line.
@@ -1381,52 +1380,38 @@ internal sealed partial class WebLoweringVisitor
         sides.HasFlag(side) ? TokenCss.Px(width) : "0";
 
     /// <summary>
-    /// The ONE box-shadow list of a box, in the order the base has always written it: the elevation's
-    /// shadow, the custom shadow, the custom list, then the inset highlight (null when none). A shadow
-    /// with no geometry draws nothing and is left out, as the elevation's always was: written, it was
-    /// a <c>none</c> inside a list, which CSS rejects with the whole declaration. The TypeScript twin
-    /// is <c>shadowList</c>, and the two must write the same string, because the class a declaration
-    /// hashes to is how hydration recognises the server's markup.
+    /// The ONE box-shadow list of a box (#2482): the focus ring's slot, then the outer layers and the inner ones, each the
+    /// box's own before its elevation's (null when it has none). A shadow with nothing to draw is left out. The TypeScript
+    /// twin is <c>shadowList</c>, and the two must write the same string, because the class a declaration hashes to is how
+    /// hydration recognises the server's markup.
     /// </summary>
-    private string? ShadowList(int elevation, ShadowSpec? shadow, IReadOnlyList<ShadowSpec>? shadows, ColorToken? inset)
+    private string? ShadowList(in BoxStyle style)
     {
         // Most boxes have no shadow at all, and every box asks.
-        if (elevation <= 0 && shadow is null && shadows is not { Count: > 0 } && inset is null) return null;
-        var parts = new List<string>();
-        if (elevation > 0 && _context.Theme.Elevation(elevation) is { IsNone: false } depth)
-            parts.Add(TokenCss.Shadow(depth));
-        if (shadow is { IsNone: false } one) parts.Add(TokenCss.Shadow(one));
-        if (shadows is not null)
-            foreach (var entry in shadows)
-                if (!entry.IsNone) parts.Add(TokenCss.Shadow(entry));
-        if (inset is { } highlight) parts.Add($"inset 0 1px 0 {TokenCss.Value(highlight)}");
+        if (style.Elevation <= 0 && style.Shadows is not { Count: > 0 }) return null;
+        var layers = ShadowLayer.Of(_context.Theme, style.Elevation, style.Shadows);
         // The focus ring's slot leads the list, so a focused control draws the ring beside its own
         // shadows rather than instead of them (#508).
-        return parts.Count == 0 ? null : $"{TokenCss.RingSlot}, {string.Join(", ", parts)}";
+        return layers.Count == 0 ? null : ShadowSlots.Of(_context.Theme, style).Css(layers);
     }
 
-    /// <summary>Whether the box draws a border, under which CSS starts a gradient laid in the padding box again.</summary>
-    private static bool DrawsBorder(in BoxStyle style) => style.BorderWidth > 0 && style.BorderSides != BorderSides.None;
-
     /// <summary>
-    /// The box-shadow list while a state is active, or null when the state changes no shadow and the
+    /// The box's shadow list while a state is active, or null when the state changes no shadow and the
     /// base's list stands (#504). CSS replaces <c>box-shadow</c> whole, so a state that changes one
     /// part writes every part again: a hover that only raised the elevation used to write the
-    /// elevation's shadow alone and took the glow and the inset highlight away under the pointer.
-    /// The state's custom shadows replace BOTH of the base's (<c>Shadow</c> and <c>Shadows</c>).
-    /// When the state leaves nothing to draw it writes the focus ring's slot alone, which is how a
-    /// hover drops a shadow and keeps the ring (#508).
+    /// elevation's shadow alone and took the glow away under the pointer. The state's own shadows
+    /// replace the base's. When the state leaves nothing to draw it writes the focus ring's slot alone,
+    /// which is how a hover drops a shadow and keeps the ring (#508).
     /// </summary>
     private string? StateShadowList(in BoxStyle style, StyleDiff diff)
     {
         if (diff.Elevation is null && diff.Shadows is null) return null;
-        var elevation = diff.Elevation ?? style.Elevation;
-        var list = diff.Shadows is { } replaced
-            ? ShadowList(elevation, null, replaced, style.InsetHighlight)
-            : ShadowList(elevation, style.Shadow, style.Shadows, style.InsetHighlight);
-        // Nothing left to draw is the ring's slot alone: no shadow, and still the ring when focused.
-        return list ?? TokenCss.RingSlot;
+        var layers = ShadowLayer.Of(_context.Theme, diff.Elevation ?? style.Elevation, diff.Shadows ?? style.Shadows);
+        return ShadowSlots.Of(_context.Theme, style).Css(layers);
     }
+
+    /// <summary>Whether the box draws a border, under which CSS starts a gradient laid in the padding box again.</summary>
+    private static bool DrawsBorder(in BoxStyle style) => style.BorderWidth > 0 && style.BorderSides != BorderSides.None;
 
     /// <summary>
     /// The declarations a state's diff carries, over the base it changes — ONE builder for the

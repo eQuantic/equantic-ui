@@ -179,7 +179,7 @@ export class StyleDiff implements Settled {
   backdropBlur?: StyleDiffValue['backdropBlur'];
   /** The transform while active, replacing the base's (C# `StyleDiff.Transform`). */
   transform?: StyleDiffValue['transform'];
-  /** The custom shadows while active, replacing the base's (C# `StyleDiff.Shadows`). */
+  /** The box's own shadows while active, replacing the base's (C# `StyleDiff.Shadows`). */
   shadows?: StyleDiffValue['shadows'];
   /** The box's corners while active (C# `StyleDiff.CornerRadius`, #2569). */
   cornerRadius?: StyleDiffValue['cornerRadius'];
@@ -192,9 +192,11 @@ export class StyleDiff implements Settled {
     if (config) initialize(this, config);
   }
 
-  /** A bare token passed through C#'s conversion is the solid C# made, and a tile sized by neither is refused. */
+  /** A bare token passed through C#'s conversion is the solid C# made, and a tile sized by neither is refused, as
+   * a shadow no target could draw is. */
   $settle(): void {
     if (this.background !== undefined) this.background = sized(Brush.from(this.background));
+    drawable(this.shadows as ShadowSpec[] | null | undefined);
   }
 
   /** Whether the state changes nothing (C# `StyleDiff.IsEmpty`): every member is null. */
@@ -314,10 +316,8 @@ export class BoxStyle implements Settled {
   aspectRatio = 0;
   /** Spec S3 frosted glass (0 = none). */
   backdropBlur = 0;
-  /** Custom shadow (glow/halo — full spec; null = none), composed list, and the glossy inner highlight. */
-  shadow?: ShadowSpec | null;
+  /** The box's own shadows, the first on top (C# `BoxStyle.Shadows`, #2482); null = none. */
   shadows: ShadowSpec[] | null = null;
-  insetHighlight?: ColorTokenValue | null;
   /** Element blur (this box's own pixels). */
   blur = 0;
   /** Spec S6: animates changes to the covered channels (null = snap). */
@@ -346,6 +346,7 @@ export class BoxStyle implements Settled {
     this.maxHeight = SizeValue.from(this.maxHeight);
     // A bare token passed through C#'s conversion is the solid C# made, and a tile sized by neither is refused.
     if (this.background !== undefined) this.background = sized(Brush.from(this.background));
+    drawable(this.shadows);
     // The C# `Collapsed` init accessor's refusals: only one plain colour interpolates, and a border width moves layout.
     const collapsed = this.collapsed?.background;
     if (collapsed != null && !(collapsed.brushKind === 'solid' && collapsed.area === 'border' && collapsed.clipTo === 'border')) {
@@ -1933,6 +1934,17 @@ function sized<T extends Brush | null | undefined>(brush: T): T {
     throw exception('System.ArgumentOutOfRangeException', UNSIZED_TILE, { paramName: 'Fit', actualValue: brush });
   }
   return brush;
+}
+
+/** A list of shadows about to be kept (C# `ShadowSpec.Drawable`): a blur below zero, or one that is not a number, is
+ * refused where the list enters a box or a state's diff. */
+function drawable<T extends readonly ShadowSpec[] | null | undefined>(shadows: T): T {
+  for (const shadow of shadows ?? []) {
+    if (!(shadow.blur >= 0)) {
+      throw refused('Shadows', "A shadow's blur is zero or more.");
+    }
+  }
+  return shadows;
 }
 
 /**

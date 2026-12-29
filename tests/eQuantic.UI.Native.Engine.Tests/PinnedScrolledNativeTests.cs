@@ -87,7 +87,7 @@ public class PinnedScrolledNativeTests
     [Fact]
     public void EveryMemberOfTheDiff_Draws()
     {
-        var glow = new ShadowSpec(0, 12, 0, Hairline);
+        var glow = new ShadowSpec(0, 0, 12, 0, Hairline);
         var frame = Frame(Page(Header(new StyleDiff
         {
             Background = Veil,

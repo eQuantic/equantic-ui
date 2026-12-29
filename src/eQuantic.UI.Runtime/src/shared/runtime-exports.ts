@@ -132,6 +132,7 @@ export {
   PartStyle,
   ThemeBrush,
   ThemeColor,
+  ThemeShadow,
   VariantStyles,
   AppThemeExtensions,
   DensityPair,

@@ -206,10 +206,26 @@ public static class TokenCss
     /// </summary>
     internal const string RingSlot = "var(--eq-ring, 0 0 #0000)";
 
-    /// <summary>An elevation level as a box-shadow value (offset/blur/spread + light-dark color).</summary>
+    /// <summary>
+    /// <see cref="RingSlot"/> as wide as the ring it holds, two shadows, for a box with an inner shadow: CSS does not
+    /// interpolate two lists whose kinds differ at one position, so a ring that grew the slot from one layer to two would
+    /// move every inner layer of the list and make the change jump (#2482). The TypeScript twin is <c>WIDE_RING_SLOT</c>.
+    /// </summary>
+    internal const string WideRingSlot = "var(--eq-ring, 0 0 #0000, 0 0 #0000)";
+
+    /// <summary>One shadow as a box-shadow value: offsets, blur, spread and light-dark colour, <c>inset</c> first for an
+    /// inner one, and <c>none</c> for a shadow with nothing to draw.</summary>
     public static string Shadow(ShadowSpec spec) => spec.IsNone
         ? "none"
-        : $"0 {Px(spec.OffsetY)} {Px(spec.Blur)} {Px(spec.Spread)} {Value(spec.Color)}";
+        : $"{(spec.Inner ? "inset " : "")}{Px(spec.OffsetX)} {Px(spec.OffsetY)} {Px(spec.Blur)} {Px(spec.Spread)} {Value(spec.Color)}";
+
+    /// <summary>A list of shadows as a box-shadow value, the first on top, a shadow with nothing to draw left out, and
+    /// <c>none</c> for a list with none.</summary>
+    internal static string Shadows(IReadOnlyList<ShadowSpec> shadows)
+    {
+        var layers = string.Join(", ", shadows.Where(spec => !spec.IsNone).Select(Shadow));
+        return layers.Length > 0 ? layers : "none";
+    }
 
     /// <summary>A fraction as a CSS percentage (loop-motion endpoints: -0.35 → "-35%").</summary>
     public static string Percent(float fraction) =>

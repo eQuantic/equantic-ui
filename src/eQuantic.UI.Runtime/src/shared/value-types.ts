@@ -1563,17 +1563,22 @@ export class VariantColors {
   }
 }
 
-/** One analytic rrect shadow (spec §05): the C# `ShadowSpec` record struct. */
+/** One shadow of a box as its author states it (#2482): the C# `ShadowSpec` record struct. */
 export class ShadowSpec {
+  /** Whether the shadow is inside the box rather than cast outside it (C# `Inner`, set by an initializer or a `with`). */
+  readonly inner: boolean = false;
+
   constructor(
+    readonly offsetX = 0,
     readonly offsetY = 0,
     readonly blur = 0,
     readonly spread = 0,
     readonly color: ColorToken = NO_COLOR,
   ) {}
 
+  /** Whether it has no offset, no blur and no spread, so there is nothing to draw. */
   get isNone(): boolean {
-    return this.blur === 0 && this.offsetY === 0 && this.spread === 0;
+    return this.offsetX === 0 && this.offsetY === 0 && this.blur === 0 && this.spread === 0;
   }
 }
 
@@ -1794,7 +1799,7 @@ export interface AppTheme {
   textFamily?: FontFamily;
   colors(variant: string): VariantColors;
   type(role: string): TypeStyle;
-  elevation(level: number): ShadowSpec;
+  elevation(level: number): ShadowSpec[];
   shape(scale: string): number;
   /** Syntax ink for one code token kind (C# `IAppTheme.Code`). */
   code(kind: string): ColorToken;

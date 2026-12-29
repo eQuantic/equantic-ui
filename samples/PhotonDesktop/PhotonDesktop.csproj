@@ -25,6 +25,8 @@
         <!-- Cura's azulejo (#1938), written once: the dashboard transpiles this file for its /azulejo page and this
              app compiles the same file, so both targets draw one tree. MSBuild's own way to compile a file twice. -->
         <Compile Include="../DefaultUIDashboard/Screens/Azulejo.cs" Link="Studio/Azulejo.cs" />
+        <!-- The design languages' shadow lists (#2482), written once the same way: the dashboard serves them at /shadows. -->
+        <Compile Include="../DefaultUIDashboard/Screens/ShadowScenes.cs" Link="Studio/ShadowScenes.cs" />
         <!-- A progress ring of the sample's own (#1559), written once the same way. -->
         <Compile Include="../DefaultUIDashboard/Screens/SweepRing.cs" Link="Studio/SweepRing.cs" />
         <!-- A live dot and a typing line (#713), written once the same way. -->

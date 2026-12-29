@@ -366,12 +366,8 @@ export interface BoxStyleValue {
   opacity?: number | null;
   /** Spec S3 frosted glass: backdrop blur radius in logical px (CSS backdrop-filter / native pass split). */
   backdropBlur?: number;
-  /** Custom shadow (glow/halo — full spec, composes with elevation). */
-  shadow?: ShadowSpecValue | null;
-  /** Composed custom shadows in paint order (ring + projected glow pairs). */
+  /** The box's own shadows, the first on top, inner and outer (C# `BoxStyle.Shadows`, #2482). */
   shadows?: ShadowSpecValue[] | null;
-  /** The 1px inner top highlight (glossy buttons) — an inset box-shadow entry. */
-  insetHighlight?: ColorTokenValue | null;
   /** Element blur (blur-3xl glow washes): this box's own pixels — CSS filter: blur(). */
   blur?: number;
   /** Spec S1 static transform, center-anchored, paint-only (CSS transform twin). */
@@ -408,7 +404,7 @@ export interface StyleDiffValue {
   backdropBlur?: number | null;
   /** The transform while active, replacing the base's (C# `StyleDiff.Transform`). */
   transform?: TransformValue | null;
-  /** The custom shadows while active, replacing the base's `shadow` and `shadows`. */
+  /** The box's own shadows while active, replacing the base's `shadows` (C# `StyleDiff.Shadows`). */
   shadows?: ShadowSpecValue[] | null;
   /** The box's corners while active, replacing the base's (C# `StyleDiff.CornerRadius`, #2569). */
   cornerRadius?: CornerRadiiValue | null;
@@ -418,12 +414,15 @@ export interface StyleDiffValue {
   height?: number | null;
 }
 
-/** Wire shape of the C# `ShadowSpec` (offsetY, blur, spread, color). */
+/** Wire shape of the C# `ShadowSpec`. */
 export interface ShadowSpecValue {
+  offsetX: number;
   offsetY: number;
   blur: number;
   spread: number;
   color: ColorTokenValue;
+  /** Inside the padding box, CSS `inset`. */
+  inner?: boolean;
 }
 
 /** Wire shape of the C# `Transform2D`: components applied translate → rotate → scale. */
