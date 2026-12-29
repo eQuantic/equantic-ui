@@ -1,3 +1,11 @@
+/** The edges of a box, in the window's coordinates. */
+export interface Edges {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
 /** The scale the boxes around an element draw it at, which its width says, or its height for one that differs down. */
 export function scaleOf(
   element: HTMLElement,

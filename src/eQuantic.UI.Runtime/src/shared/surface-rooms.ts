@@ -12,7 +12,7 @@
  * surface, placed in its own view.
  */
 
-import { cutEdgeOf, scaleOf } from '../dom/box-edges';
+import { cutEdgeOf, type Edges, scaleOf } from '../dom/box-edges';
 import { lowerNotesBut, raiseNotes } from '../dom/raised-notes';
 import { isInTopLayer } from '../dom/top-layer';
 import { PanelPlacement$inset } from './components/PanelPlacement$inset';
@@ -57,13 +57,6 @@ export function releaseDetachedSurfaceRooms(): void {
     if (!document.querySelector(selector)) asked.delete(selector);
   if (asked.size === 0) lowerNotesBut(new Set());
   hearWhatMoves();
-}
-
-interface Edges {
-  left: number;
-  top: number;
-  right: number;
-  bottom: number;
 }
 
 const within = (a: Edges, b: Edges): Edges => ({

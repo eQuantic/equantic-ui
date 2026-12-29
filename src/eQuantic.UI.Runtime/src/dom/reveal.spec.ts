@@ -483,7 +483,8 @@ describe('a scroll view a node is shown in', () => {
       content: [1000, 3000],
     });
     lay(view, { box: [0, 900, 1000, 50], key: row });
-    view.scrollTo = (to?: ScrollToOptions | number) => void (view.scrollTop = (to as ScrollToOptions).top!);
+    view.scrollTo = (to?: ScrollToOptions | number) =>
+      void (view.scrollTop = (to as ScrollToOptions).top!);
     return view;
   }
 
@@ -493,9 +494,15 @@ describe('a scroll view a node is shown in', () => {
     const row = new GlobalKey();
     const view = panel(row);
     let [top, end] = [0, 1000];
-    Object.defineProperty(view, 'scrollTop', { get: () => top, set: (to: number) => (top = Math.min(to, end)) });
+    Object.defineProperty(view, 'scrollTop', {
+      get: () => top,
+      set: (to: number) => (top = Math.min(to, end)),
+    });
     const [position] = positionsOf(new Text('a view', 'bodyM'));
-    view.setAttribute('data-eq-scroll', declareScrollViewport(position, { horizontal: false, offset: 2000 }));
+    view.setAttribute(
+      'data-eq-scroll',
+      declareScrollViewport(position, { horizontal: false, offset: 2000 }),
+    );
     commitScrollViewports();
     expect(top, 'as far as it goes for now').toBe(1000);
 

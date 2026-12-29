@@ -18,18 +18,10 @@ import { KEY_MARKER, wordOf } from '../shared/key-marks';
 import { PINNED_MARKER } from '../shared/markers';
 import type { AdoptedScrollElement } from '../shared/scroll-viewports';
 import { reducedMotion } from '../utils/reduced-motion';
-import { scaleOf } from './box-edges';
+import { type Edges, scaleOf } from './box-edges';
 import { glide } from './glide';
 import { noteScrolled } from './kept-scroll';
 import type { ModelledView, ScrollSurface } from './modelled-view';
-
-/** The edges of a box, in the window's coordinates. */
-interface Edges {
-  left: number;
-  top: number;
-  right: number;
-  bottom: number;
-}
 
 /** Where the asks of one turn leave a view, and whether the last of them to move it glides. */
 interface Place {
@@ -335,7 +327,8 @@ function boxOfSticky(header: Element): Element | null {
   let view = header.parentElement;
   while (view !== null && !isPage(view)) {
     const { overflowX, overflowY } = getComputedStyle(view);
-    if ([overflowX, overflowY].some((overflow) => scrolls(overflow) || overflow === 'hidden')) break;
+    if ([overflowX, overflowY].some((overflow) => scrolls(overflow) || overflow === 'hidden'))
+      break;
     view = view.parentElement;
   }
   return view === null || isPage(view) ? document.scrollingElement : view;
