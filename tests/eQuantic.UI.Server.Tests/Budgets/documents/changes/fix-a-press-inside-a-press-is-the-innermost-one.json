@@ -1,0 +1,20 @@
+{
+  "deltaBytes": 109,
+  "routes": {
+    "/": 199,
+    "/404": 154,
+    "/control-states": 289,
+    "/declarative": 199,
+    "/focus": 154,
+    "/focus/fields": 199,
+    "/focus/layers": 199,
+    "/form": 154,
+    "/frames": 154,
+    "/frames/inside": 154,
+    "/gestures": 154,
+    "/layout": 154,
+    "/server-data": 154,
+    "/shares": 199
+  },
+  "bought": "#2747: a press is the innermost control\u0027s under it, a control inside a link keeps it from being followed, and a pressable around one link runs before the link is followed"
+}
