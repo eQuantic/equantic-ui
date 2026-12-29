@@ -74,10 +74,10 @@ export class Select extends StatefulComponent {
             for (const option of $eq.collections.sequenceWalk(group.options)) rows.add(this.optionRow(theme, option, (($old) => (index = $old + 1 | 0, $old))(index), gap, paddingX, rowHeight));
         }
         let panel = new Box(new BoxStyle({ background: theme.surface, cornerRadius: corners, border: new Border(borderWidth, slot.panelBorderColor ?? theme.border), elevation: slot.panelElevation ?? 2, padding: EdgeInsets.symmetric(0, 4), clip: true }), list);
-        let select: VisualNode = new Field(hasValue ? new Text($eq.collections.item(choices, this.selectedIndex)) : this.hint ?? new Text(SdkStrings.selectHint), title, null, null, null, new Icon(IconGlyph.fromIcons('chevronDown')), null, null, null, null, hasValue, this.disabled, false, this.titleHidden, 'medium', style, !named, false, (surface: VisualNode) => {
+        let select: VisualNode = new Field(hasValue ? new Text($eq.collections.item(choices, this.selectedIndex)) : this.hint ?? new Text(SdkStrings.selectHint), title, null, null, null, new Icon(IconGlyph.fromIcons('chevronDown')), null, null, null, null, hasValue, this.disabled, false, this.titleHidden, 'medium', this.style, !named, false, (surface: VisualNode) => {
             let $n4: any; let $n5: any; let $n6: any; let $n7: any; let $n8: any; 
             return new Anchored(new Pressable(($n4 = surface, $n5 = this.disabled ? null : $eq.delegates.bound(this, this.toggle), $n6 = this.disabled, $n7 = this._open && !this.disabled, $n8 = named ? this.semanticLabel : null, $n4), $n5, $n8, null, $n6, $n7), panel, 'bottomStart', null, 4, this._open && !this.disabled, () => this.setState(() => this._open = false), true, false, 'listbox', this._open && $eq.collections.count(this._choices) > 0 ? this._highlight : -1);
-        }, { childIsHint: !hasValue });
+        }, { slotKind: (fields: InputTheme) => fields.picker, childIsHint: !hasValue });
         let live = this._open && !this.disabled && $eq.collections.count(choices) > 0;
         select = new Shortcut(select, KeyChord.arrowDown, () => this.setState(() => this._highlight = Math.min($eq.collections.count(choices) - 1 | 0, this._highlight + 1 | 0)), false, live);
         select = new Shortcut(select, KeyChord.arrowUp, () => this.setState(() => this._highlight = Math.max(0, this._highlight - 1 | 0)), false, live);

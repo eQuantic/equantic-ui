@@ -8,6 +8,7 @@ export class Field extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.Field';
     _childIsHint: boolean = false;
     _trailingDressed: boolean = false;
+    _slotKind: ((value: InputTheme) => InputTheme | null) | null = null;
     declare child: VisualNode;
     declare title: any;
     declare helper: any;
@@ -44,6 +45,14 @@ export class Field extends StatelessComponent {
         this._trailingDressed = value;
     }
 
+    get slotKind() {
+        return this._slotKind;
+    }
+
+    set slotKind(value) {
+        this._slotKind = value;
+    }
+
     constructor(child?: any, title: any = null, helper: any = null, error: any = null, leading: any = null, trailing: any = null, prefix: any = null, suffix: any = null, placeholder: any = null, counter: any = null, populated: any = null, disabled: any = false, readOnly: any = false, titleHidden: any = false, size: any = null, style: any = null, titleNames: any = true, multiline: any = false, containerBuilder: any = null, props?: any) {
         super();
         if (this.disabled === undefined) this.disabled = false;
@@ -75,25 +84,29 @@ export class Field extends StatelessComponent {
 
     build(context: BuildContext) {
         let theme = context.theme;
-        let slot = InputTheme.merge(InputTheme.merge(InputTheme.default, theme.input), this.style)!;
+        let kind: any; let themed: any; let own: any; 
+        let layers = (kind = this.slotKind) != null ? [InputTheme.default, theme.input, kind(InputTheme.default), (themed = theme.input) != null ? kind(themed) : null, this.style, (own = this.style) != null ? kind(own) : null] : [InputTheme.default, theme.input, this.style];
+        let slot = InputTheme.default;
+        for (const layer of layers) slot = InputTheme.merge(slot, layer)!;
         let size: $SizeVariantValue = this.size ?? ControlMetrics$defaultSize(context, 'large', slot.controls);
         if ((size === 'small' || size === 'xSmall')) size = 'medium';
         let error = TextInput.drawn(this.error);
-        let parts = slot.rest ?? new FieldParts();
-        if (this.readOnly) parts = FieldParts.merge(parts, slot.readOnly)!;
-        if (!(error == null)) parts = FieldParts.merge(parts, slot.error)!;
+        let parts = Field.layered(context, size, layers, (layer: InputTheme) => layer.rest, true);
+        if (this.readOnly) parts = FieldParts.merge(parts, Field.layered(context, size, layers, (layer: InputTheme) => layer.readOnly, false))!;
+        if (!(error == null)) parts = FieldParts.merge(parts, Field.layered(context, size, layers, (layer: InputTheme) => layer.error, false))!;
         let placement: $LabelPlacementValue = slot.labelPlacement ?? 'above';
         let title = this.titleHidden ? null : TextInput.drawn(this.title);
         let moves = !(title == null) && placement !== 'above';
         let rests = moves && slot.labelAlwaysRaised !== true;
-        let container = ControlMetrics$laid(context, size, slot.controls, parts.container) ?? new PartStyle();
+        let container = parts.container ?? new PartStyle();
         let padding = container.padding ?? EdgeInsets.zero;
         let unlabelled: any; 
         if (!moves && placement !== 'above' && (unlabelled = slot.unlabelledPadding) != null) padding = unlabelled;
         let several: any; 
         if (this.multiline && (several = slot.multilinePadding) != null) padding = several;
-        let gap = slot.gap ?? 10;
-        let height = ControlMetrics$height(context, size, slot.controls);
+        let gap = Field.gapOf(size, layers) ?? 10;
+        let box = container.applyTo(new BoxStyle({ width: SizeValue.fill, height: ControlMetrics$height(context, size, slot.controls) }), theme, 'primary', this.disabled);
+        let height = box.height.kind === 'fixed' ? box.height.value : ControlMetrics$height(context, size, slot.controls);
         let floor = placement !== 'above' || this.multiline;
         let row = new Row(gap, 'start', 'center', false, null, null, { height: floor ? SizeValue.hug : SizeValue.fill, cross: 'center' });
         let leading: any; 
@@ -129,21 +142,62 @@ export class Field extends StatelessComponent {
         }
         let trailing: any; 
         if ((trailing = this.trailing) != null) row.add(this.trailingDressed ? trailing : this.dressed(theme, parts.trailing, trailing));
-        let column = new Column(0, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
+        let column = new Column(0, 'start', 'stretch', false, null, null, { width: box.width });
         if (!(title == null) && placement === 'above') {
             let label = parts.label ?? new PartStyle();
             let populated: any; 
             if ((populated = label.populated) != null) label = new PartStyle({ ...label, populated: new PartDiff({ ...populated, role: null, type: null }) });
-            let style = new BoxStyle({ ...this.look(theme, label), padding: new EdgeInsets(0, 0, 0, slot.labelGap ?? 0) });
-            let drawn = new Box(style, title);
+            let drawn = new Box(Field.spaced(this.look(theme, label), 0, slot.labelGap ?? 0), title);
             column.add(this.titleNames ? new LabelPart(drawn) : drawn);
         }
-        let surface = this.surface(theme, parts, container, height, floor, padding, placement, rests, moves, row);
+        let surface = this.surface(theme, parts, box, floor, height, padding, placement, rests, moves, row);
         let wrap: any; 
         column.add((wrap = this.containerBuilder) != null ? wrap(surface) : surface);
         let below: any; 
         if ((below = this.supporting(theme, slot, parts, error)) != null) column.add(below);
         return new Control(column, this.disabled, this.populated);
+    }
+
+    static layered(context: BuildContext, size: $SizeVariantValue, layers: (InputTheme | null)[], set: (value: InputTheme) => FieldParts | null, sized: boolean) {
+        let parts = new FieldParts();
+        for (const layer of layers) {
+            if (layer == null) continue;
+            let beneath = (parts.container?.padding ?? null);
+            parts = FieldParts.merge(parts, set(layer))!;
+            if (sized) parts = Field.sized(context, size, parts, layer, beneath);
+            let wide: any; let outlined: any; 
+            if ((wide = (layer.controls?.outlineWidth?.of(size) ?? null)) != null && (outlined = parts.container) != null) parts = new FieldParts({ ...parts, container: outlined.withOutlineWidth(wide) });
+        }
+        return parts;
+    }
+
+    static sized(context: BuildContext, size: $SizeVariantValue, parts: FieldParts, layer: InputTheme, beneath: any) {
+        let look = ControlMetrics$laid(context, size, layer.controls, null);
+        let container = PartStyle.merge(parts.container, look);
+        let side: any; 
+        if ((side = (layer.controls?.paddingX?.of(size, context.density) ?? null)) != null && ((container?.padding ?? null) == null || $eq.equals(container.padding, beneath))) {
+            let stated = container?.padding ?? EdgeInsets.zero;
+            container = PartStyle.merge(container, new PartStyle({ padding: new EdgeInsets(side, stated.top, side, stated.bottom) }));
+        }
+        parts = new FieldParts({ ...parts, container: container });
+        if (look == null) return parts;
+        let words = new PartStyle({ role: look.role, type: look.type, populated: Field.lettered(look.populated), disabled: Field.lettered(look.disabled) });
+        let glyphs = new PartStyle({ iconSize: look.iconSize });
+        return new FieldParts({ ...parts, input: PartStyle.merge(parts.input, words), placeholder: PartStyle.merge(parts.placeholder, words), prefix: PartStyle.merge(parts.prefix, words), suffix: PartStyle.merge(parts.suffix, words), leading: PartStyle.merge(parts.leading, glyphs), trailing: PartStyle.merge(parts.trailing, glyphs) });
+    }
+
+    static lettered(state: any) {
+        return state == null || state.role == null && state.type == null ? null : new PartDiff({ role: state.role, type: state.type });
+    }
+
+    static gapOf(size: $SizeVariantValue, layers: (InputTheme | null)[]) {
+        let gap: number | null = null;
+        for (const layer of layers) {
+            if (layer == null) continue;
+            let own: any; 
+            gap = (own = layer.gap) != null && own !== gap ? own : layer.controls?.gap?.of(size) ?? gap;
+        }
+        return gap;
     }
 
     held(height: number, padding: EdgeInsets) {
@@ -192,8 +246,8 @@ export class Field extends StatelessComponent {
             line.add(new Positioned(named, 0, 0, null, 0));
             return new Positioned(new Box(travel, line), cutout ? -padding.top : 0, 0, null, -past);
         }
-        let $n1: any; let $n2: any; let $n3: any; let $n4: any; 
-        return new Positioned(($n1 = new Box(new BoxStyle({ ...travel, height: SizeValue.fill }), named), $n2 = cutout ? -padding.top : 0, $n3 = -past, $n4 = cutout ? -padding.bottom : Math.fround(padding.top - padding.bottom), $n1), $n2, 0, $n4, $n3);
+        let $n8: any; let $n9: any; let $n10: any; let $n11: any; 
+        return new Positioned(($n8 = new Box(new BoxStyle({ ...travel, height: SizeValue.fill }), named), $n9 = cutout ? -padding.top : 0, $n10 = -past, $n11 = cutout ? -padding.bottom : Math.fround(padding.top - padding.bottom), $n8), $n9, 0, $n11, $n10);
     }
 
     raisedLine(theme: any, label: PartStyle) {
@@ -201,17 +255,17 @@ export class Field extends StatelessComponent {
         return new Box(this.look(theme, raised), new Text('\u00A0', null, null, null, null, false, false, null, 0, false, true));
     }
 
-    surface(theme: any, parts: FieldParts, container: PartStyle, height: number, floor: boolean, padding: EdgeInsets, placement: $LabelPlacementValue, rests: boolean, moves: boolean, row: Row) {
-        let style = new BoxStyle({ ...this.look(theme, container), width: SizeValue.fill, padding: padding });
-        style = floor ? new BoxStyle({ ...style, minHeight: height }) : new BoxStyle({ ...style, height: height });
+    surface(theme: any, parts: FieldParts, box: BoxStyle, floor: boolean, height: number, padding: EdgeInsets, placement: $LabelPlacementValue, rests: boolean, moves: boolean, row: Row) {
+        let style = new BoxStyle({ ...box, width: SizeValue.fill, padding: padding });
+        if (floor) style = new BoxStyle({ ...style, height: SizeValue.hug, minHeight: height });
         if (moves && placement === 'cutout') style = Field.cutOut(style, rests);
         let content: VisualNode = row;
         let indicator: any; 
         if ((indicator = parts.indicator) != null && !indicator.statesNothing()) {
             let line = new BoxStyle({ ...this.look(theme, indicator), width: SizeValue.fill, height: SizeValue.fill });
             let under = new Stack('topStart', { width: SizeValue.fill, height: SizeValue.fill });
-            let $n7: any; let $n8: any; let $n9: any; let $n10: any; let $n11: any; 
-            under.add(new Positioned(($n7 = new Box(line), $n8 = -padding.top, $n9 = -padding.start, $n10 = -padding.end, $n11 = -padding.bottom, $n7), $n8, $n10, $n11, $n9));
+            let $n14: any; let $n15: any; let $n16: any; let $n17: any; let $n18: any; 
+            under.add(new Positioned(($n14 = new Box(line), $n15 = -padding.top, $n16 = -padding.start, $n17 = -padding.end, $n18 = -padding.bottom, $n14), $n15, $n17, $n18, $n16));
             under.add(row);
             content = under;
         }
@@ -221,13 +275,13 @@ export class Field extends StatelessComponent {
     supporting(theme: any, slot: InputTheme, parts: FieldParts, error: any) {
         let text = error ?? this.helper;
         if (text == null && this.counter == null) return null;
-        let top = new EdgeInsets(0, slot.supportingGap ?? 0, 0, 0);
-        let described: VisualNode | null = text == null ? null : new DescriptionPart(new LiveRegion(new Box(new BoxStyle({ ...Field.oneLine(this.look(theme, parts.supporting)), padding: top }), text)));
+        let top = slot.supportingGap ?? 0;
+        let described: VisualNode | null = text == null ? null : new DescriptionPart(new LiveRegion(new Box(Field.oneLine(Field.spaced(this.look(theme, parts.supporting), top)), text)));
         let counter: any; 
         if (!((counter = this.counter) != null)) return described;
         let line = new Row(slot.gap ?? 10, 'start', 'center', false, null, null, { width: SizeValue.fill, cross: 'start' });
         line.add(new Flexible(described ?? new Spacer(), 1));
-        line.add(new Box(new BoxStyle({ ...Field.oneLine(this.look(theme, parts.counter)), padding: top }), counter));
+        line.add(new Box(Field.oneLine(Field.spaced(this.look(theme, parts.counter), top)), counter));
         return line;
     }
 
@@ -242,6 +296,11 @@ export class Field extends StatelessComponent {
     affix(theme: any, part: any, content: VisualNode, rests: boolean) {
         let style = Field.oneLine(this.look(theme, part));
         return new Box(rests ? Field.hiddenAtRest(style) : style, content);
+    }
+
+    static spaced(style: BoxStyle, top: number = 0, bottom: number = 0) {
+        let own = style.padding;
+        return new BoxStyle({ ...style, padding: new EdgeInsets(own.start, Math.fround(own.top + top), own.end, Math.fround(own.bottom + bottom)) });
     }
 
     static oneLine(style: BoxStyle) {

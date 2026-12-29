@@ -74,10 +74,10 @@ export class TimePicker extends StatefulComponent {
         }
         let panel = new Box(new BoxStyle({ background: theme.surface, cornerRadius: corners, border: new Border(borderWidth, look.panelBorderColor ?? theme.border), elevation: look.panelElevation ?? 2, padding: EdgeInsets.symmetric(0, 4), height: SizeValue.fixed(TimePicker.panelHeight), clip: true }), new ScrollView(list));
         let value: any; 
-        let picker: VisualNode = new Field(new Text((value = this.selected) != null ? TimePicker.format(value) : SdkStrings.chooseTime), title, null, null, new Icon(IconGlyph.fromIcons('clock')), new Icon(IconGlyph.fromIcons('chevronDown')), null, null, null, null, !(this.selected == null), this.disabled, false, false, 'medium', style, !named, false, (surface: VisualNode) => {
+        let picker: VisualNode = new Field(new Text((value = this.selected) != null ? TimePicker.format(value) : SdkStrings.chooseTime), title, null, null, new Icon(IconGlyph.fromIcons('clock')), new Icon(IconGlyph.fromIcons('chevronDown')), null, null, null, null, !(this.selected == null), this.disabled, false, false, 'medium', this.style, !named, false, (surface: VisualNode) => {
             let $n4: any; let $n5: any; let $n6: any; let $n7: any; let $n8: any; 
             return new Anchored(new Pressable(($n4 = surface, $n5 = this.disabled ? null : $eq.delegates.bound(this, this.toggle), $n6 = this.disabled, $n7 = named ? this.semanticLabel : title == null ? SdkStrings.chooseTime : null, $n8 = this._open && !this.disabled, $n4), $n5, $n7, null, $n6, $n8), panel, 'bottomStart', null, 4, open, $eq.delegates.bound(this, this.close), true, false, 'listbox', open ? highlight : -1);
-        }, { childIsHint: this.selected == null });
+        }, { slotKind: (fields: InputTheme) => fields.picker, childIsHint: this.selected == null });
         let moving = open && highlight >= 0;
         picker = new Shortcut(picker, KeyChord.escape, $eq.delegates.bound(this, this.close), false, open);
         picker = new Shortcut(picker, KeyChord.arrowDown, () => this.setState(() => this._highlight = Math.min($eq.collections.count(times) - 1 | 0, highlight + 1 | 0)), false, moving);
