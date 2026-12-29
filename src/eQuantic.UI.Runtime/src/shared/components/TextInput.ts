@@ -93,7 +93,7 @@ export class TextInput extends StatefulComponent {
         let entry = new TextEntry(this.value, this.onChanged == null ? null : (value: string) => {
             this.value = value;
             this.onChanged?.(value);
-        }, named ? this.accessibleName(this.semanticLabel!) : null, this.placeholder, this.disabled, this.obscure, null, hasError, null, this.kind, this.formatter);
+        }, named ? this.accessibleName(this.semanticLabel!) : null, this.placeholder, this.disabled, this.obscure, null, hasError, null, this.kind, this.formatter, 'bodyL');
         row.add(new Flexible(new Focus(entry, this.focusNode, this.autofocus, (focused: boolean) => this.setState(() => this._focused = focused), !this.disabled), 1));
         let suffix: any; 
         if ((($0) => (($0 != null && $0.length > 0) && (suffix = $0, true)))(this.suffix)) row.add(TextInput.affix(suffix, theme));
@@ -101,7 +101,7 @@ export class TextInput extends StatefulComponent {
         if ((trailing = this.trailing) != null) {
             row.add(trailing);
         }
-        let container = new Box(new BoxStyle({ width: SizeValue.fill, height: height, background: this.disabled ? slot?.disabledFill ?? theme.surfaceSubtle : slot?.fill ?? theme.surface, cornerRadius: new CornerRadii(slot?.radius ?? theme.shape('medium')), border: new Border(borderWidth, borderColor), padding: EdgeInsets.symmetric(paddingX, 0) }), row);
+        let container = new Box(new BoxStyle({ width: SizeValue.fill, height: height, background: this.disabled ? slot?.disabledFill ?? theme.surfaceSubtle : slot?.fill ?? theme.surface, foreground: theme.textPrimary, cornerRadius: new CornerRadii(slot?.radius ?? theme.shape('medium')), border: new Border(borderWidth, borderColor), padding: EdgeInsets.symmetric(paddingX, 0) }), row);
         let column = new Column(0, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
         if (!(title == null) && !this.titleHidden) {
             let drawn = new Box(new BoxStyle({ foreground: theme.textSecondary, content: new ContentStyle({ role: slot?.labelRole ?? 'label' }), padding: new EdgeInsets(0, 0, 0, slot?.labelGap ?? 6) }), title);
