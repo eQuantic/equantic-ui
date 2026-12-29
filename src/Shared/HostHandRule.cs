@@ -134,15 +134,11 @@ internal static class HostHandRule
                 if (member.IsStatic || member.DeclaredAccessibility != Accessibility.Public) continue;
                 if (member is IEventSymbol) return false;
                 if (member is IMethodSymbol { MethodKind: MethodKind.Ordinary, IsOverride: false } method
-                    && !IsServerOnly(method) && (method.ReturnsVoid || method.Parameters.Length > 0))
+                    && !ServerContract.Keeps(method) && (method.ReturnsVoid || method.Parameters.Length > 0))
                     return false;
             }
         return true;
     }
-
-    /// <summary>Whether a member says it stays on the server, with <c>[ServerOnly]</c>.</summary>
-    public static bool IsServerOnly(ISymbol member) =>
-        member.GetAttributes().Any(attribute => attribute.AttributeClass?.Name is "ServerOnlyAttribute" or "ServerOnly");
 
     /// <summary>
     /// Whether what it answers is enough to make another: it is made with nothing and filled in through a public

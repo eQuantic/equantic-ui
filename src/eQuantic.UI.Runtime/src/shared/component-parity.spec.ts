@@ -92,6 +92,7 @@ import { CustomMultiChildLayout } from './custom-layout-nodes';
 import { Focus, FocusScope } from './focus-nodes';
 import { MultiChildLayoutDelegate } from './layout-delegates';
 import { Listener } from './listener-node';
+import { Measured } from './measured-node';
 import { RawGestureDetector } from './raw-gesture-detector-node';
 import { Sortable, SortableItem } from './sortable-nodes';
 import { TableViewCell } from './table-nodes';
@@ -839,6 +840,19 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
           new Image('/light.png', 40, 40, 'cover', 'logo', '/dark.png'),
           () => {},
         ),
+      ),
+    ),
+    // A node that reports its child's size (#2067): a div that passes the child's fill and cap through, under a
+    // control too, its marker the client's alone, and a stack reads through it to a layer that paints nothing.
+    measured: still(
+      column(
+        8,
+        new Measured(
+          new Box(new BoxStyle({ width: SizeValue.fill, maxWidth: SizeValue.from(320), height: 40 })),
+          () => {},
+        ),
+        new Pressable(new Measured(liftCard(), () => {}), () => {}),
+        new Stack().with(liftCard()).with(new Measured(new Box(), () => {})),
       ),
     ),
     // A value that moves (#1559): the child built for the value the node appears at, in a wrapper that draws no
@@ -2009,7 +2023,7 @@ function canonical(node: HtmlNode): unknown {
     // has no room to measure. An animated builder's wrapper is a ninth (#1559): a frame finds the wrapper by it
     // to draw the child again, and the server draws once. A custom layout's box is a tenth (#1556): the commit finds
     // it by the key to run the app's delegate, which the server never runs.
-    if (key === 'data-eq-scroll' || key === 'data-eq-inview' || key === 'data-eq-table' || key === 'data-eq-cell'
+    if (key === 'data-eq-scroll' || key === 'data-eq-inview' || key === 'data-eq-measured' || key === 'data-eq-table' || key === 'data-eq-cell'
       || key === 'data-eq-sheet' || key === 'data-eq-code' || key === 'data-eq-glide'
       || key === 'data-eq-focus-scope' || key === 'data-eq-layout-builder' || key === 'data-eq-animated-builder'
       || key === 'data-eq-custom-layout')

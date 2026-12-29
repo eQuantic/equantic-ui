@@ -269,7 +269,8 @@ internal sealed partial class MeasureVisitor
         // (#2641). Read here and written by the paint walk (ScrollClock.Settle), off the node the tree KEEPS: a measure of a
         // frame may be a provisional one (a Flexible's ceiling, a line not wrapped yet, the two rooms a LayoutBuilder is
         // measured in), and one that wrote the axis, the offset or the request it stood by left the next one, and the next
-        // frame, a view that had turned, or a request spent on the wrong end.
+        // frame, a view that had turned, or a request spent on the wrong end. What the content before the offset grew by
+        // since the last total (ScrollView.OffsetCorrection, #2067) is read the same way.
         // A tree measured with no elements keeps nothing, so its view stands at its own offset.
         var offset = Math.Clamp(NodeStates.For<ScrollState>(at)?.Standing(scroll) ?? ScrollState.Asked(scroll.Offset), 0, maxOffset);
         result.ScrollRange = maxOffset;
