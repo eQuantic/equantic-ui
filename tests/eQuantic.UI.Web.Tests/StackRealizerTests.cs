@@ -38,7 +38,7 @@ public class StackRealizerTests
     public void TheElementsAroundALayer_AreNoTarget_AndWhatItHoldsStillIs()
     {
         var empty = () => new Primitives.Box(new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fill });
-        var painted = () => new Primitives.Box(new BoxStyle { Width = 40, Height = 40, BorderWidth = 1 });
+        var painted = () => new Primitives.Box(new BoxStyle { Width = 40, Height = 40, Border = new Border(1, default) });
         var mask = new LinearOpacityGradient(90, [new(0, 1), new(1, 0)]);
         var stack = new Stack();
         stack.Add(painted());

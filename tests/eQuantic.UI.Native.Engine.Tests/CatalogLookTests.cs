@@ -275,7 +275,7 @@ public class CatalogLookTests(ITestOutputHelper output)
         typeof(WritesBesideItsSlot), typeof(ReadsItsSlot), typeof(ShowsWhatItIsHanded), typeof(LeavesAMemberUnread),
         typeof(BuildsAnother), typeof(ReadsInOneVariantOnly), typeof(WritesAFoundationColour), typeof(ClampsItsSlot), typeof(RefusesMostSizes),
         typeof(ChangesShapeWithItsSlot), typeof(ReadsFromTheSecondItem), typeof(PlacesByItsData), typeof(RefusesItsFilledForm),
-        typeof(RefusesEverySize), typeof(WritesZeros), typeof(WrapsWithItsSlot), typeof(ReadsAtAnIntegersDefault),
+        typeof(RefusesEverySize), typeof(WritesZeros), typeof(WrapsWithItsSlot), typeof(ReadsAtAnIntegersDefault), typeof(ReadsOneRung),
     ];
 
     private static readonly LookProbeSlot StatedByTheProbeTheme = new() { Gap = 8, Clamped = 5, IconSize = 24 };
@@ -315,7 +315,7 @@ public class CatalogLookTests(ITestOutputHelper output)
         var entries = Probe.Value.Unmoved;
         entries.Where(entry => entry.StartsWith("BuildsAnother  ", StringComparison.Ordinal)).Should().BeEmpty(
             "the border and the role are the inner component's, which draws them wherever it is placed");
-        entries.Should().Contain("WritesBesideItsSlot  Box.BorderWidth  1");
+        entries.Should().Contain("WritesBesideItsSlot  Box.Border.Top.Width  1");
     }
 
     /// <summary>A colour of the foundation read directly is named by its role, a state's diff is read, and a fill, an alignment, a
@@ -391,8 +391,51 @@ public class CatalogLookTests(ITestOutputHelper output)
     [Fact]
     public void AMemberNoComponentReads_IsNamed_AndOneReadInOneVariantAloneIsNot()
     {
-        Probe.Value.Dead.Select(dead => dead.Leaf).Should().BeEquivalentTo(["LookProbeSlot.Dead"],
-            "TitleRole, Gap, Clamped and the outline's width are each read by a component of the probe");
+        Probe.Value.Dead.Select(dead => dead.Leaf).Where(leaf => leaf.Count(character => character == '.') == 1)
+            .Should().BeEquivalentTo(["LookProbeSlot.Dead"], "TitleRole, Gap, Clamped and the outline's width are each read by a component of the probe");
+    }
+
+    /// <summary>
+    /// A table none of whose leaves moves anything is ONE name, its path: the highest such record below the slot, so a table dead
+    /// whole is not named by its sides, and a side dead whole beside one that is read is. A leaf that moves breaks the name of
+    /// every record above it, and the others of those records are named one by one. (A/B: naming by the leaf names the ten rungs of
+    /// the unread table; naming by the record that holds the leaf names its two sides.)
+    /// </summary>
+    [Fact]
+    public void ATableDeadWhole_IsOneName_AndALeafThatMovesBreaksIt()
+    {
+        Names(Probe.Value.Dead).Select(dead => dead.Name).Should().BeEquivalentTo(
+        [
+            "LookProbeSlot.Dead", "LookProbeSlot.Unread", "LookProbeSlot.Rungs.Compact",
+            "LookProbeSlot.Rungs.Comfortable.Medium", "LookProbeSlot.Rungs.Comfortable.Large",
+            "LookProbeSlot.Rungs.Comfortable.XLarge", "LookProbeSlot.Rungs.Comfortable.XSmall",
+        ]);
+    }
+
+    /// <summary>
+    /// A baseline says a table is dead ONCE: a line for a leaf beside its table's is a line the census does not find, and so is a
+    /// table's line when one of its leaves moves, whose other leaves are then asked for one by one.
+    /// </summary>
+    [Fact]
+    public void ALineForALeafBesideItsTable_AndATableWithALeafThatMoves_AreRefused()
+    {
+        var root = Scratch(out var customization, out var looks);
+        try
+        {
+            File.WriteAllText(Path.Combine(customization, "a.baseline.txt"), "# owns: A\n");
+            File.WriteAllText(Path.Combine(looks, "a.baseline.txt"),
+                "LookProbeSlot.Unread  moves nothing  #1\nLookProbeSlot.Unread.Compact.Small  moves nothing  #1\nLookProbeSlot.Rungs  moves nothing  #1\n");
+            var named = Names(Probe.Value.Dead).ToDictionary(dead => $"{dead.Name}  moves nothing", _ => (string?)"a.baseline.txt");
+
+            var failures = new LookBaselines(customization, looks).Check(named, [], update: false, []);
+
+            failures.Single(pair => pair.Key.Contains("no longer finds")).Value.Should().BeEquivalentTo(
+                "a.baseline.txt:2  LookProbeSlot.Unread.Compact.Small  moves nothing", "a.baseline.txt:3  LookProbeSlot.Rungs  moves nothing");
+            failures.Single(pair => pair.Key.Contains("no line of its family's baseline")).Value
+                .Should().Contain("a.baseline.txt: LookProbeSlot.Rungs.Compact  moves nothing  <reason>")
+                .And.Contain("a.baseline.txt: LookProbeSlot.Rungs.Comfortable.Large  moves nothing  <reason>");
+        }
+        finally { Directory.Delete(root, true); }
     }
 
     // ---- the baseline ----------------------------------------------------------------------------
@@ -608,7 +651,7 @@ public class CatalogLookTests(ITestOutputHelper output)
         }
         foreach (var entry in found.Unmoved) Own(entry, entry[..entry.IndexOf("  ", StringComparison.Ordinal)]);
         foreach (var type in found.Census.Silent) Own($"{type.Name}  draws no look", type.Name);
-        foreach (var (slot, leaf) in found.Dead) named[$"{leaf}  moves nothing"] = SlotOwner(slot, found.Census, families, owners, unowned);
+        foreach (var (slot, name) in Names(found.Dead)) named[$"{name}  moves nothing"] = SlotOwner(slot, found.Census, families, owners, unowned);
 
         var failures = baselines.Check(named, unowned, Environment.GetEnvironmentVariable(UpdateVariable) == "1", blind);
         foreach (var (why, lines) in failures)
@@ -617,6 +660,11 @@ public class CatalogLookTests(ITestOutputHelper output)
             lines.Should().BeEmpty(why);
         }
     }
+
+    /// <summary>What the census names of its dead leaves: each slot's own naming of them (<see cref="ThemeSlot.Named"/>).</summary>
+    private static IEnumerable<(ThemeSlot Slot, string Name)> Names(IReadOnlyList<(ThemeSlot Slot, string Leaf)> dead) =>
+        dead.GroupBy(found => found.Slot).SelectMany(slot =>
+            slot.Key.Named(slot.Select(found => found.Leaf).ToHashSet(StringComparer.Ordinal)).Select(name => (slot.Key, name)));
 
     /// <summary>The family that owns a slot record: the one that declares it with <c># slots:</c>, or the one most of the components
     /// whose <c>Style</c> it is belong to.</summary>

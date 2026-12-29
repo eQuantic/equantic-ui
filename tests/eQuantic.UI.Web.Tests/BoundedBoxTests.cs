@@ -125,7 +125,7 @@ public class BoundedBoxTests
     [Fact]
     public void AnArmThatDoesNotFill_IsLaidOutAsInAColumn_UnderACap()
     {
-        var capped = new BoxStyle { MaxHeight = 120, Padding = EdgeInsets.All(8), BorderWidth = 1 };
+        var capped = new BoxStyle { MaxHeight = 120, Padding = EdgeInsets.All(8), Border = new Border(1, PhotonTheme.Instance.Border) };
 
         BesideOneThatFills(capped, Control()).JustifySelf.Should().BeNull("a column stretches it");
         BesideOneThatFills(capped, new Box(new BoxStyle { Height = SizeValue.WindowMinus(0) })).MaxHeight.Should().Be("100%");

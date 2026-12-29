@@ -142,10 +142,9 @@ public sealed class Chip : StatelessComponent
             Padding = EdgeInsets.Symmetric(slot?.PaddingX ?? Space.S3, 0),
             Background = fill,
             CornerRadius = new CornerRadii(slot?.Radius ?? theme.Shape(ShapeScale.Full)),
-            BorderWidth = Kind == ChipKind.Filter
-                ? Selected ? slot?.SelectedBorderWidth ?? 1f : slot?.OutlineWidth ?? 1f
-                : 0f,
-            BorderColor = Selected ? primary.Base : slot?.OutlineColor ?? theme.BorderStrong,
+            Border = new Border(
+                Kind == ChipKind.Filter ? Selected ? slot?.SelectedBorderWidth ?? 1f : slot?.OutlineWidth ?? 1f : 0f,
+                Selected ? primary.Base : slot?.OutlineColor ?? theme.BorderStrong),
             Foreground = textColor,
             Content = look,
             Hover = hoverFill is null ? null : new StyleDiff { Background = hoverFill },

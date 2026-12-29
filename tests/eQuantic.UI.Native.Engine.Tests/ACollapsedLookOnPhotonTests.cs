@@ -253,7 +253,7 @@ public class ACollapsedLookOnPhotonTests
         var colour = new SolidBrush(new ColorToken(Color.FromRgb(0, 100, 200))) { ClipTo = BoxArea.Padding };
         var box = new Box(new BoxStyle
         {
-            Width = 80, Height = 32, BorderWidth = 4, BorderColor = Black,
+            Width = 80, Height = 32, Border = new Border(4, Black),
             Background = layered ? Brush.Layered(colour, new GridPattern(8, White)) : colour,
             Collapsed = new StyleDiff { Background = new ColorToken(Color.FromRgb(200, 100, 0)) },
         });
@@ -268,7 +268,7 @@ public class ACollapsedLookOnPhotonTests
     {
         var box = new Box(new BoxStyle
         {
-            Width = 80, Height = 32, BorderWidth = 4, BorderColor = Black,
+            Width = 80, Height = 32, Border = new Border(4, Black),
             Background = Brush.Linear(GradientDirection.ToRight, Black, White) with { ClipTo = BoxArea.Padding },
             Collapsed = new StyleDiff { Background = White },
         });
@@ -285,31 +285,25 @@ public class ACollapsedLookOnPhotonTests
     {
         var box = new Box(new BoxStyle
         {
-            Width = 80, Height = 32, BorderWidth = 1, BorderColor = Black,
-            Collapsed = new StyleDiff { BorderColor = White },
+            Width = 80, Height = 32, Border = new Border(1, Black),
+            Collapsed = new StyleDiff { Border = new Border(1, White) },
         });
 
         var frame = Frame(Page(Header(box), 72));
 
-        frame.Should().Contain(c => c.Kind == DrawCommandKind.StrokeRRect && c.Paint.Color == Color.FromRgb(128, 128, 128));
+        frame.Should().Contain(c => c.Kind == DrawCommandKind.Border && c.Paint.Color == Color.FromRgb(128, 128, 128));
     }
 
-    /// <summary>A box that draws no border of its own has only the text's colour to blend from: the web's
-    /// <c>currentcolor</c>. Here a hover gives it the width the diff cannot.</summary>
+    /// <summary>A collapsed look's border blends colours alone, so a box with no border of its own has nothing to blend,
+    /// and the look that gives it one is refused where it is blended (#712).</summary>
     [Fact]
-    public void ABorderTheBoxDoesNotDraw_BlendsFromTheForegroundItInherits()
+    public void ACollapsedBorderOnABoxWithNone_IsRefusedWhereItIsBlended()
     {
-        var box = new Simulated(SimulatedState.Hovered, new Box(new BoxStyle
-        {
-            Width = 80, Height = 32,
-            Hover = new StyleDiff { BorderWidth = 2 },
-            Collapsed = new StyleDiff { BorderColor = White },
-        }));
-        var inherited = new Box(new BoxStyle { Foreground = Black }, box);
+        var box = new Box(new BoxStyle { Width = 80, Height = 32, Collapsed = new StyleDiff { Border = new Border(2, White) } });
 
-        var frame = Frame(Page(Header(inherited), 72));
+        var render = () => Frame(Page(Header(box), 72));
 
-        frame.Should().Contain(c => c.Kind == DrawCommandKind.StrokeRRect && c.Paint.Color == Color.FromRgb(128, 128, 128));
+        render.Should().Throw<ArgumentException>().Which.ParamName.Should().Be("Border");
     }
 
     /// <summary>No foreground of its own is the one the box inherits: the text inside paints the blend of the two.</summary>
@@ -394,13 +388,12 @@ public class ACollapsedLookOnPhotonTests
     [Fact]
     public void AShadowThatAppears_GrowsFromNothing_ByTheFraction()
     {
-        var blended = Shadows(Frame(Page(Header(WithShadows(null, [new ShadowSpec(4, 8, 2, Shade(200))])), 72)));
-        var declared = Shadows(Frame(Page(Header(WithShadows([new ShadowSpec(2, 4, 1, Shade(100))], null)), 72)));
+        var blended = Shadows(Frame(Page(Header(WithShadows(null, [new ShadowSpec(0, 4, 8, 2, Shade(200))])), 72)));
+        var declared = Shadows(Frame(Page(Header(WithShadows([new ShadowSpec(0, 2, 4, 1, Shade(100))], null)), 72)));
 
         blended.Should().ContainSingle();
         declared.Should().ContainSingle();
-        blended[0].Shape.Should().Be(declared[0].Shape);
-        blended[0].StrokeWidth.Should().Be(declared[0].StrokeWidth, "the blur: 8 by a half");
+        blended[0].Shadow.Should().Be(declared[0].Shadow, "offset, blur and spread by a half");
         blended[0].Paint.Color.Should().Be(declared[0].Paint.Color);
     }
 
@@ -408,26 +401,95 @@ public class ACollapsedLookOnPhotonTests
     public void AShadowList_IsPairedByPosition_AndTheShorterIsPaddedWithNothing()
     {
         // As ACollapsedLookRealizerTests.AShadowList_IsPaddedAsCssPadsIt: the first pair travels, the second appears.
-        var resting = new[] { new ShadowSpec(2, 4, 0, Shade(100)) };
-        var collapsed = new[] { new ShadowSpec(4, 8, 0, Shade(200)), new ShadowSpec(2, 4, 2, Shade(100)) };
+        var resting = new[] { new ShadowSpec(0, 2, 4, 0, Shade(100)) };
+        var collapsed = new[] { new ShadowSpec(0, 4, 8, 0, Shade(200)), new ShadowSpec(0, 2, 4, 2, Shade(100)) };
 
         var drawn = Shadows(Frame(Page(Header(WithShadows(resting, collapsed)), 72)));
         var expected = Shadows(Frame(Page(Header(WithShadows(
-            [new ShadowSpec(3, 6, 0, Shade(150)), new ShadowSpec(1, 2, 1, Shade(50))], null)), 72)));
+            [new ShadowSpec(0, 3, 6, 0, Shade(150)), new ShadowSpec(0, 1, 2, 1, Shade(50))], null)), 72)));
 
-        drawn.Select(c => (c.Shape, c.StrokeWidth, c.Paint.Color))
-            .Should().Equal(expected.Select(c => (c.Shape, c.StrokeWidth, c.Paint.Color)));
+        drawn.Select(c => (c.Shadow, c.Paint.Color))
+            .Should().Equal(expected.Select(c => (c.Shadow, c.Paint.Color)));
+    }
+
+    /// <summary>As ACollapsedLookRealizerTests.ListsOfMixedKinds_ArePairedByKind_WhereverEachShadowStands: the outer shadow
+    /// travels to the collapsed list's outer one and the inner one to its inner one, wherever each stands in its list.</summary>
+    [Fact]
+    public void ListsOfMixedKinds_ArePairedByKind_WhereverEachShadowStands()
+    {
+        var resting = new[]
+        {
+            new ShadowSpec(0, 2, 4, 0, Shade(100)),
+            new ShadowSpec(0, 1, 2, 0, Shade(80)) { Inner = true },
+        };
+        var collapsed = new[]
+        {
+            new ShadowSpec(0, 3, 6, 2, Shade(200)) { Inner = true },
+            new ShadowSpec(0, 4, 8, 0, Shade(200)),
+        };
+
+        var drawn = Shadows(Frame(Page(Header(WithShadows(resting, collapsed)), 72)));
+        var expected = Shadows(Frame(Page(Header(WithShadows(
+            [new ShadowSpec(0, 3, 6, 0, Shade(150)), new ShadowSpec(0, 2, 4, 1, Shade(140)) { Inner = true }], null)), 72)));
+
+        drawn.Should().HaveCount(2, "one outer shadow and one inner one, halfway");
+        drawn.Select(c => (c.Shadow, c.Paint.Color))
+            .Should().Equal(expected.Select(c => (c.Shadow, c.Paint.Color)));
+    }
+
+    /// <summary>As ACollapsedLookRealizerTests.AnOuterShadowTheCollapsedLookAdds_GrowsFromNothing_BesideTheInnerOne: the
+    /// lists differ in how many of each kind they hold, so pairing them by position would travel an inner shadow to an outer
+    /// one.</summary>
+    [Fact]
+    public void AnOuterShadowTheCollapsedLookAdds_GrowsFromNothing_BesideTheInnerOne()
+    {
+        var resting = new[] { new ShadowSpec(0, 1, 2, 0, Shade(80)) { Inner = true } };
+        var collapsed = new[]
+        {
+            new ShadowSpec(0, 4, 8, 0, Shade(200)),
+            new ShadowSpec(0, 3, 6, 2, Shade(200)) { Inner = true },
+        };
+
+        var drawn = Shadows(Frame(Page(Header(WithShadows(resting, collapsed)), 72)));
+        var expected = Shadows(Frame(Page(Header(WithShadows(
+            [new ShadowSpec(0, 2, 4, 0, Shade(100)), new ShadowSpec(0, 2, 4, 1, Shade(140)) { Inner = true }], null)), 72)));
+
+        drawn.Should().HaveCount(2, "the outer one at half its size, and the inner one halfway");
+        drawn.Select(c => (c.Shadow, c.Paint.Color))
+            .Should().Equal(expected.Select(c => (c.Shadow, c.Paint.Color)));
+    }
+
+    /// <summary>The elevation and the shadows are one declaration on the web, so a state that sets either has the box's own
+    /// other one, and not the blend. A control that holds text stays populated under a header as it collapses (#3010).</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AShadowThePopulatedStateSets_IsLaidOverTheBoxsOwn_NotOverTheBlend(bool byElevation)
+    {
+        var own = new[] { new ShadowSpec(0, 2, 4, 0, Shade(100)) };
+        var populated = byElevation ? new StyleDiff { Elevation = 3 } : new StyleDiff { Shadows = [new ShadowSpec(0, 6, 9, 0, Shade(60))] };
+        VisualNode Part(StyleDiff? collapsed) => new eQuantic.UI.Primitives.Control(new Box(new BoxStyle
+        {
+            Width = 80, Height = 32, Elevation = 1, Shadows = own, Collapsed = collapsed, Populated = populated,
+        }), populated: true);
+
+        var drawn = Shadows(Frame(Page(Header(Part(new StyleDiff { Elevation = 2, Shadows = [] })), 72)));
+        var expected = Shadows(Frame(Page(Header(Part(null)), 72)));
+
+        expected.Should().HaveCountGreaterThan(1);
+        drawn.Select(c => (c.Shadow, c.Paint.Color))
+            .Should().Equal(expected.Select(c => (c.Shadow, c.Paint.Color)));
     }
 
     [Fact]
     public void AShadowThatGoes_FadesToNothing()
     {
-        var drawn = Shadows(Frame(Page(Header(WithShadows([new ShadowSpec(2, 4, 0, Shade(100))], [])), 72)));
-        var expected = Shadows(Frame(Page(Header(WithShadows([new ShadowSpec(1, 2, 0, Shade(50))], null)), 72)));
+        var drawn = Shadows(Frame(Page(Header(WithShadows([new ShadowSpec(0, 2, 4, 0, Shade(100))], [])), 72)));
+        var expected = Shadows(Frame(Page(Header(WithShadows([new ShadowSpec(0, 1, 2, 0, Shade(50))], null)), 72)));
 
-        drawn.Select(c => (c.Shape, c.StrokeWidth, c.Paint.Color))
-            .Should().Equal(expected.Select(c => (c.Shape, c.StrokeWidth, c.Paint.Color)));
-        Shadows(Frame(Page(Header(WithShadows([new ShadowSpec(2, 4, 0, Shade(100))], [])), 144)))
+        drawn.Select(c => (c.Shadow, c.Paint.Color))
+            .Should().Equal(expected.Select(c => (c.Shadow, c.Paint.Color)));
+        Shadows(Frame(Page(Header(WithShadows([new ShadowSpec(0, 2, 4, 0, Shade(100))], [])), 144)))
             .Should().BeEmpty("a shadow of no size is not drawn");
     }
 
@@ -435,7 +497,7 @@ public class ACollapsedLookOnPhotonTests
     public void AnElevation_BlendsAsItsShadow_FromTheOneTheBoxHas()
     {
         var box = new Box(new BoxStyle { Width = 80, Height = 32, Collapsed = new StyleDiff { Elevation = 2 } });
-        var spec = Theme.Elevation(2);
+        var spec = Theme.Elevation(2).Single();
 
         var drawn = Shadows(Frame(Page(Header(box), 72))).Should().ContainSingle().Subject;
 
@@ -452,13 +514,13 @@ public class ACollapsedLookOnPhotonTests
         {
             Width = 80, Height = 32,
             Hover = new StyleDiff { Elevation = 1 },
-            Collapsed = new StyleDiff { Shadows = [new ShadowSpec(4, 8, 0, Shade(200))] },
+            Collapsed = new StyleDiff { Shadows = [new ShadowSpec(0, 4, 8, 0, Shade(200))] },
         }));
 
         var drawn = Shadows(Frame(Page(Header(box), 72)));
 
         drawn.Should().ContainSingle("the hover's elevation, and no half-grown glow beside it")
-            .Which.StrokeWidth.Should().Be(Theme.Elevation(1).Blur);
+            .Which.StrokeWidth.Should().Be(Theme.Elevation(1).Single().Blur);
     }
 
     // ---- the transition --------------------------------------------------------------------------
