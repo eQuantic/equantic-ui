@@ -95,7 +95,7 @@ public sealed class AServerActionTheBrowserCannotCallTests
         var built = solution.Build();
 
         built.Errors.Should().NotContain("error EQ", name);
-        System.Text.RegularExpressions.Regex.Replace(built.Module("Home"), @"\s+", " ").Should().Contain(written, name);
+        System.Text.RegularExpressions.Regex.Replace(built.Module("Home")!, @"\s+", " ").Should().Contain(written, name);
     }
 
     /// <summary>An action that hides a method of its base is its own, called by the name its class has it under, whether the
