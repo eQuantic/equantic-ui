@@ -4,7 +4,7 @@ import type { HtmlNode } from '../core/types';
 import { effectiveStyle, HEADER_COLLAPSED, stateSelector, stateStyle } from './style-atomizer';
 import { Border, Color, ColorToken, StyleChannels, Transform2D } from './value-types';
 import {
-  Box, BoxStyle, Brush, GridPattern, Pinned, Pressable, ShadowSpec, Simulated, SolidBrush, StyleDiff, TransitionSpec,
+  Box, BoxStyle, Brush, Control, GridPattern, Pinned, Pressable, ShadowSpec, Simulated, SolidBrush, StyleDiff, TransitionSpec,
 } from './vocabulary';
 
 /**
@@ -227,6 +227,15 @@ describe('a box blends into its collapsed look as its header collapses', () => {
 
     expect(effectiveStyle(surface)).toContain('opacity: 0.75');
     expect(stateStyle(surface, HEADER_COLLAPSED)).toBe(`background-color: ${mix(2, 'transparent')}`);
+  });
+
+  // A disabled control shows no state, so a hover pictured inside one takes no member from the collapse (C# twin).
+  it('leaves nothing to a hover pictured in a disabled control', () => {
+    const box = new Box(new BoxStyle({ collapsed: new StyleDiff({ opacity: 0 }), hover: new StyleDiff({ opacity: 0.75 }) }));
+    const header = new Pinned(new Control(new Simulated(1, box), true), 0, { collapseExtent: 144 }).render();
+    const control = header.children[0] as HtmlNode;
+
+    expect(stateStyle(control.children[0] as HtmlNode, HEADER_COLLAPSED)).toBe(`opacity: calc(1 + -1 * ${F})`);
   });
 
   it("is a control's own box too: the control's states beat it", () => {

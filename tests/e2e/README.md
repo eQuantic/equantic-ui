@@ -190,7 +190,8 @@ several nodes is a host that generates no box, a sized state is a slot around on
 9. **A label follows whether its field holds text**, gliding, and follows it back (#3010), and hover and focus lie over that look.
    With scripts off, a field the server sends a value in is drawn that way.
 
-Each case that reads a glide stops the transitions half way and reads them there, so no clock decides what it sees.
+Each case that reads a glide makes it last a minute before the change, stops it half way and reads it there, then ends it, so
+neither the clock nor a slow machine decides what the case sees. An element that declares no glide is given none, and the case fails.
 
 ### `customer-search.spec.ts`
 
