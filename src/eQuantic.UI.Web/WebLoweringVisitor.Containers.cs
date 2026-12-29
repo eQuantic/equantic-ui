@@ -845,7 +845,7 @@ internal sealed partial class WebLoweringVisitor
     /// under the line's stretch. So does a <see cref="Pinned"/>'s height, its content's (#2590); a WIDTH of the content's is
     /// a wrapper's, whose child may fill. Its own flex-shrink is replaced, never joined. Through a wrapper that draws no
     /// box, the items are the first descendants that draw one (#1158). In a room of its own (<paramref name="inRoom"/>) the
-    /// room is what grows, and all but a width of the content's own is stretched to it.
+    /// room is what grows, and all but a stated width is stretched to it.
     /// </summary>
     private static HtmlElement? FillsViewport(HtmlElement? lowered, bool horizontal, bool inRoom)
     {

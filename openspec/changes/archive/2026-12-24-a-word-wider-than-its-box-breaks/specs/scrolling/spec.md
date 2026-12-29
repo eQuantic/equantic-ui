@@ -16,7 +16,9 @@ scroll for it. On the web it SHALL be so in a view that does not fill its viewpo
 takes its own width from what holds it: a box, a control the picture fills, a child that a column stretches, a layer of a
 stack placed by its two edges, a cell of a grid whose columns all share or state their width, and a column itself, whichever
 way it places its children. A control around a card that holds the picture takes its width so where a view that fills its
-viewport, a column that stretches, a `Flexible` or such a cell gives it one. In a row the picture takes, on its own as in a `Flexible`, what stands beside it leaves of the view, which is
+viewport, a column that stretches, a `Flexible` or such a cell gives it one. What draws no box of its own between the two, an
+adaptive child, a control of several nodes, a place watched for or what an animation builds, SHALL change none of this, however
+many of them there are. In a row the picture takes, on its own as in a `Flexible`, what stands beside it leaves of the view, which is
 nothing where that fills it. Anywhere else such a picture SHALL keep on the web the width the browser gives one, an image the
 width of its file, so it is seen, and the view SHALL scroll to its end: in a card of a row, whether the row stretches it or
 not, in a card a column starts, centres or ends, in a card in a control that nothing gives a width, in a layer that hugs, in a
@@ -65,6 +67,12 @@ SHALL make the content as wide as what they hold takes together, and on the web 
 - **WHEN** a horizontal scroll view 200 wide holds a control around a box with a picture that fills it, in a column that
   stretches, in a `Flexible` or in a grid's `Flex(1)` column, on the web
 - **THEN** the control and the picture are 200 wide, and the view has nothing to scroll
+
+#### Scenario: A card in an adaptive child, in a sideways view
+
+- **WHEN** a horizontal scroll view 200 wide holds an adaptive child, whose arm holds a watched control of several nodes around a box
+  with a picture that fills it, alone, in a column that stretches or in a `Flexible`, on the web
+- **THEN** the box and the picture are 200 wide, and the view has nothing to scroll
 
 #### Scenario: A picture in a grid, in a sideways view
 
