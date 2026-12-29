@@ -21,7 +21,7 @@ Both are what a person sees before the app does anything, and both looked right 
 
 - The build writes an adaptive icon, `mipmap-anydpi-v26/ic_launcher.xml`, and the artwork it names in the five densities, in place of the five plain pictures. The artwork takes the middle 72 of its 108, and goes on around it in the colour its edge ends in, since a launcher may move the drawing under its shape.
 - An app with an adaptive icon of its own in `Resources` keeps it.
-- The Android shell tells the system to draw what the bars hold dark over an app in light mode, and light over one in dark mode, whenever the mode changes and only where the app is under the bar.
+- The Android shell tells the system to draw what the bars hold dark over an app in light mode, and light over one in dark mode, whenever the mode changes and only where the app is under the bar. It gives the window the app's ground too: from Android 15 the system lays that ground under the navigation's buttons, and draws them dark over a light one whatever the app says, and the theme's is light in both modes.
 
 There is no cut of its own for the icons a wallpaper colours. That one is drawn from its transparency alone, and no artwork says what of it is the mark: `AppIconUse.Small` may be transparent around a full plate, whose silhouette is a blank square. From Android 16 QPR 2 the system makes one for an app that has none.
 

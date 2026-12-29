@@ -23,7 +23,8 @@ public sealed class AndroidIconsTests : IDisposable
     [Fact]
     public void TheArtworkFillsWhatTheLauncherShows()
     {
-        var artwork = Quarters();
+        // No part of a gradient is the whole of it made smaller, as the middle of four quarters is.
+        var artwork = Gradient();
         AndroidIcons.Write(_dir, Source, artwork);
 
         foreach (var (bucket, size) in Buckets)
@@ -81,6 +82,19 @@ public sealed class AndroidIconsTests : IDisposable
 
         Directory.GetFiles(_dir, "*", SearchOption.AllDirectories).Should().BeEquivalentTo(AndroidIcons.Files(_dir),
             "an icon the tool finds in date is one whose every file is there");
+    }
+
+    /// <summary>An artwork no two pixels far apart of which are alike: it goes from one corner's colour to the others'.</summary>
+    private static byte[] Gradient()
+    {
+        var pixels = new byte[Source * Source * 4];
+        for (var y = 0; y < Source; y++)
+            for (var x = 0; x < Source; x++)
+            {
+                var i = (y * Source + x) * 4;
+                (pixels[i], pixels[i + 1], pixels[i + 2], pixels[i + 3]) = ((byte)(x / 4), (byte)(y / 4), 0, 255);
+            }
+        return pixels;
     }
 
     private static readonly (byte, byte, byte, byte) Red = (200, 0, 0, 255), Green = (0, 200, 0, 255),
