@@ -69,7 +69,7 @@ public class ServerActionParametersTests
         "async run(stop: CancellationToken = $eq.cancellation.none, new$: CancellationToken = $eq.cancellation.none) {",
         "invoke('Search/Run', [], { cancellationTokens: [stop, new$] })")]
     [InlineData("Task Run(string word, in CancellationToken stop) => Task.CompletedTask;",
-        "async run(word: string, stop: CancellationToken) {", "invoke('Search/Run', [word], { cancellationTokens: [stop] })")]
+        "async run(word: string, stop: { v: CancellationToken }) {", "invoke('Search/Run', [word], { cancellationTokens: [stop.v] })")]
     [InlineData("Task Run(CancellationToken stop, string word, params string[] tags) => Task.CompletedTask;",
         "async run(stop: CancellationToken, word: string, ",
         "invoke('Search/Run', [word, tags], { cancellationTokens: [stop] })")]
@@ -221,13 +221,14 @@ public class ServerActionParametersTests
         Assert.Equal(["out int first", "ref int second"], search.Errors.Where(error => error.Code == "EQ2022").Select(error => error.Message.Split('\'')[3]));
     }
 
-    /// <summary>One that is only read gives nothing back, so its value is sent as any other.</summary>
+    /// <summary>One that is only read gives nothing back, so its value is sent as any other. The stub holds a reference to it, as
+    /// every other method does: a call through an interface does not say whose method it runs (#3279).</summary>
     [Theory]
-    [InlineData("Task Run(in int count) => Task.CompletedTask;", "async run(count: number) {", "invoke('Search/Run', [count])")]
-    [InlineData("Task Run(ref readonly int count) => Task.CompletedTask;", "async run(count: number) {", "invoke('Search/Run', [count])")]
+    [InlineData("Task Run(in int count) => Task.CompletedTask;", "async run(count: { v: number }) {", "invoke('Search/Run', [count.v])")]
+    [InlineData("Task Run(ref readonly int count) => Task.CompletedTask;", "async run(count: { v: number }) {", "invoke('Search/Run', [count.v])")]
     [InlineData("Task Run(string word, ref readonly CancellationToken stop) => Task.CompletedTask;",
-        "async run(word: string, stop: CancellationToken) {", "invoke('Search/Run', [word], { cancellationTokens: [stop] })")]
-    public void AParameterThatIsOnlyRead_IsReadAsItsValue(string action, string signature, string invoke)
+        "async run(word: string, stop: { v: CancellationToken }) {", "invoke('Search/Run', [word], { cancellationTokens: [stop.v] })")]
+    public void AParameterThatIsOnlyRead_SendsItsValue(string action, string signature, string invoke)
     {
         var stub = Stub(action);
 

@@ -22,10 +22,11 @@ internal static class SynchronousActions
     /// <summary>Whether <paramref name="method"/> is an action that answers when it returns. One that answers a <c>Task</c> or a
     /// <c>ValueTask</c> is awaited by the code that calls it, and a mark on a method the server registers nothing for is told
     /// there (<see cref="UnregisteredServerActions"/>), unless a compiled package's interface holds it, whose every answer is an
-    /// action or stays on the server.</summary>
+    /// action or stays on the server. An answer whose type C# does not find is an error of C#'s, and says nothing here.</summary>
     internal static bool Is(IMethodSymbol method) => ServerActionMark.Of(method) is { } mark
         && (UnregisteredServerActions.IsRegistered(method) || method.ContainingType.TypeKind == TypeKind.Interface && mark.ReadApplication() is null)
-        && !(method.ReturnType is INamedTypeSymbol { Name: "Task" or "ValueTask" } task && task.ContainingNamespace.ToDisplayString() == "System.Threading.Tasks");
+        && !(method.ReturnType is IErrorTypeSymbol
+            || method.ReturnType is INamedTypeSymbol { Name: "Task" or "ValueTask" } task && task.ContainingNamespace.ToDisplayString() == "System.Threading.Tasks");
 
     /// <summary><paramref name="written"/>, the twin of <paramref name="expression"/>, waited for where it calls such an action.</summary>
     internal static JsExpr Awaited(ExpressionSyntax expression, JsExpr written, ConversionContext context)
