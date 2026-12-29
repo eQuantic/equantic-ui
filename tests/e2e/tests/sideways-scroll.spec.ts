@@ -293,6 +293,7 @@ test('and a picture is seen in every container there: as wide as the view in wha
     const [{ Canvas }, { AnimatedBuilder }] = await Promise.all(['canvas-node', 'animated-builder-node'].map(part));
     const canvas = () => new Canvas(() => {}, undefined, SizeValue.fixed(40));
     const box = (style: object = {}) => new Box(new BoxStyle(style), canvas());
+    const placed = (align: string) => Object.assign(box(), { alignSelf: align });
     const into = (made: any, ...children: any[]) => {
       for (const child of children) made.add(child);
       return made;
@@ -339,7 +340,8 @@ test('and a picture is seen in every container there: as wide as the view in wha
         'a card behind four elements that draw no box': () => deep(box),
         'a control behind four, in a column that stretches': () => column('stretch', deep(card)),
         'a control behind four, in the share of a row': () => into(new Row(), new Flexible(deep(card))),
-        'a box in a column that is stretched there': () => column('center', Object.assign(box(), { alignSelf: 'stretch' })),
+        'a box in a column that is stretched there': () => column('center', placed('stretch')),
+        'a card in an arm that is stretched there': () => column('center', arm(() => placed('stretch'))),
       },
       hugs: {
         'cards of a row': () => into(new Row(8), box({ padding: EdgeInsets.all(8) }), box({ padding: EdgeInsets.all(8) })),
@@ -353,11 +355,16 @@ test('and a picture is seen in every container there: as wide as the view in wha
         'a card behind four elements that draw no box, in a row': () => into(new Row(), deep(box)),
         'a card behind four, in a column that starts': () => column('start', deep(box)),
         'a control behind four, in a box': () => new Box(new BoxStyle({}), deep(card)),
-        'a card in an arm, at the end of a column that stretches': () => column('stretch', arm(() => Object.assign(box(), { alignSelf: 'end' }))),
+        'a card in an arm, at the start of a column that stretches': () => column('stretch', arm(() => placed('start'))),
+        'a card in an arm, in the middle of one': () => column('stretch', arm(() => placed('center'))),
+        'a card in an arm, at the end of one': () => column('stretch', arm(() => placed('end'))),
         'a control in a share of no weight': () => into(new Row(), new Flexible(card(), 0)),
         'a control over a column as tall as a box lets it be': () =>
           new Box(new BoxStyle({ maxHeight: SizeValue.fixed(100) }),
             new Pressable(into(new Column(0, 'start', 'stretch', false, null, null, { height: SizeValue.fill }), new Pressable(canvas(), nothing)), nothing)),
+        'a card in such a column': () =>
+          new Box(new BoxStyle({ maxHeight: SizeValue.fixed(100) }),
+            new Pressable(into(new Column(0, 'start', 'stretch', false, null, null, { height: SizeValue.fill }), box()), nothing)),
         'a layer that hugs': () => stack(box()),
         'a layer at one edge': () => stack(new Positioned(box(), 0, null, null, 0)),
         'a grid column as wide as what it holds': () => into(new Grid([GridTrack.auto]), canvas()),
@@ -376,7 +383,7 @@ test('and a picture is seen in every container there: as wide as the view in wha
         'a stack at the end of a column that stretches': () => column('stretch', Object.assign(into(new Stack(), canvas()), { alignSelf: 'end' })),
         'a run over the two': () => grid([GridTrack.auto, GridTrack.flex(1)], Object.assign(new AnimatedBuilder(1, canvas, null, 0), { gridSpan: 2 })),
       },
-      control: { 'a control around a card': card },
+      control: { 'a control around a card': card, 'a control around an adaptive child': () => new Pressable(arm(canvas), nothing) },
       shares: {
         'two grid columns': () => grid([GridTrack.flex(1), GridTrack.flex(1)], canvas(), new Pressable(canvas(), nothing)),
         'columns as many as fit': () => grid([GridTrack.autoFill(80)], canvas(), canvas()),
@@ -401,11 +408,21 @@ test('and a picture is seen in every container there: as wide as the view in wha
           document.body.appendChild(host);
           new Probe().mount(host);
           const view = [...host.querySelectorAll<HTMLElement>('*')].find((element) => getComputedStyle(element).overflowX === 'auto')!;
-          // An arm the page does not show has no width to read, and any other picture has to have one.
-          const shown = [...view.querySelectorAll('svg')].filter((picture) => picture.checkVisibility()).map((picture) => picture.getBoundingClientRect());
-          const left = view.getBoundingClientRect().left;
-          const past = Math.max(...shown.map((picture) => picture.right - left)) - view.scrollWidth;
-          (seen[kind] ??= {})[`${name}${fillViewport ? ', filled' : ''}`] = [kind === 'hugs' ? past : view.scrollWidth - view.clientWidth, ...shown.map((picture) => picture.width)];
+          const read = (as: string) => {
+            // An arm the page does not show has no width to read, and any other picture has to have one.
+            const shown = [...view.querySelectorAll('svg')].filter((picture) => picture.checkVisibility()).map((picture) => picture.getBoundingClientRect());
+            const left = view.getBoundingClientRect().left;
+            const past = Math.max(...shown.map((picture) => picture.right - left)) - view.scrollWidth;
+            (seen[kind] ??= {})[`${name}${fillViewport ? ', filled' : ''}${as}`] = [kind === 'hugs' ? past : view.scrollWidth - view.clientWidth, ...shown.map((picture) => picture.width)];
+          };
+          read('');
+          // A page as the server writes it says by a gate's class, and not by the declaration, that an arm's element draws no box.
+          const boxless = [...view.querySelectorAll<HTMLElement>('div')].filter((element) => getComputedStyle(element).display === 'contents');
+          for (const element of boxless) {
+            element.className = 'eq-vc-served';
+            element.style.display = 'contents';
+          }
+          if (boxless.length > 0) read(', behind gates');
           host.remove();
         }
     return seen;
@@ -413,7 +430,7 @@ test('and a picture is seen in every container there: as wide as the view in wha
 
   for (const [name, of] of Object.entries(seen['fills']!)) expect(of, name).toEqual([0, 200]);
   // A view that fills its viewport stretches a control over it, and one that does not leaves it as wide as what it holds.
-  expect(seen['control']).toEqual({ 'a control around a card': [100, 300], 'a control around a card, filled': [0, 200] });
+  for (const [name, of] of Object.entries(seen['control']!)) expect(of, name).toEqual(name.includes(', filled') ? [0, 200] : [100, 300]);
   for (const [name, [scrolls, ...widths]] of Object.entries(seen['shares']!)) {
     expect(scrolls, name).toBe(0);
     expect(widths.length, name).toBeGreaterThan(0);
