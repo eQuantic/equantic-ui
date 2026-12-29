@@ -12,7 +12,7 @@ import type { Element as Position } from '../components/Element';
 import { noteThreshold } from '../adaptive-window';
 import { beginParts, boundaryLowered, containerLowered, controlLowered, otherLowered } from '../naming-parts';
 import { CONTROL_FOCUS, CONTROL_HOVER, CONTROL_PRESSED, HEADER_COLLAPSED, HEADER_SCROLLED, NODE_FOCUS, NODE_HOVER, NODE_PRESSED, atomicDeclaration, atomizeScrolled, ensureAdaptiveGate, gateCompactUntil, gateExpandedFrom, gateMediumFrom, hashDeclaration, isAdaptiveGate, mergeAtomicDeclaration, replaceAtomicDeclaration } from '../style-atomizer';
-import type { AdaptiveNodeValue, AdjustableNode, AnchoredNode, AnimatedBuilderValue, BoxNode, BoxStyleValue, CodeSurfaceNode, ContextTargetNode, ControlNode, DragDismissNode, DragItemNode, DraggableNode, DrawingNode, DropTargetNode, DropZoneNode, ExcludeSemanticsNode, FlexNodeValue, FlexibleNode, FocusWrapperNode, GridNode, GroupNode, HoverableNode, ImageNode, InFlowNode, InViewNode, InheritedNode, LabelPartNode, LayoutIdValue, LinkNode, ListenerNode, LiveRegionNode, LoopMotionNode, MergeSemanticsNode, OpacityMaskNode, PinnedNode, PositionedNode, PresenceNode, PressableNode, ProgressNode, RawGestureDetectorNode, SafeAreaNode, ScrollViewNode, SheetSurfaceNode, ShortcutNode, SimulatedNode, SizeValueValue, SortableItemNode, SortableNode, SpacerNode, StackNode, StyleDiffValue, TableViewportNode, VisualNodeValue } from '../nodes';
+import type { AdaptiveNodeValue, AdjustableNode, AnchoredNode, AnimatedBuilderValue, BoxNode, BoxStyleValue, CodeSurfaceNode, ContextTargetNode, ControlNode, DragDismissNode, DragItemNode, DraggableNode, DrawingNode, DropTargetNode, DropZoneNode, ExcludeSemanticsNode, FlexNodeValue, FlexibleNode, FocusWrapperNode, GridNode, GroupNode, HoverableNode, ImageNode, InFlowNode, InViewNode, InheritedNode, LabelPartNode, LayoutIdValue, LinkNode, ListenerNode, LiveRegionNode, LoopMotionNode, MeasuredNode, MergeSemanticsNode, OpacityMaskNode, PinnedNode, PositionedNode, PresenceNode, PressableNode, ProgressNode, RawGestureDetectorNode, SafeAreaNode, ScrollViewNode, SheetSurfaceNode, ShortcutNode, SimulatedNode, SizeValueValue, SortableItemNode, SortableNode, SpacerNode, StackNode, StyleDiffValue, TableViewportNode, VisualNodeValue } from '../nodes';
 import { declareShortcut } from '../../dom/shortcuts';
 import { requireStatedSize } from '../stated-size';
 import { StateCorners } from '../state-corners';
@@ -172,6 +172,7 @@ export function lowerScrollView(
     request: node.request ?? undefined,
     onScrolled: node.onScrolled ?? undefined,
     onViewportChanged: node.onViewportChanged ?? undefined,
+    correction: node.offsetCorrection ?? undefined,
   });
   return view;
 }
@@ -614,7 +615,7 @@ export function lowerBox(box: BoxNode, context: LoweringContext, path: string, e
   // so the state it pictures is laid over the scroll, in the order a real one wins (C# twin).
   if (style.scrolled) {
     let scrolled: StyleDiffValue = style.scrolled;
-    if (style.hover && walkState.simulatedState & SIMULATED_HOVERED) scrolled = laidOver(scrolled, style.hover);
+    if (hover && walkState.simulatedState & SIMULATED_HOVERED) scrolled = laidOver(scrolled, hover);
     if (focus && walkState.simulatedState & SIMULATED_FOCUSED) scrolled = laidOver(scrolled, focus);
     if (pressed && walkState.simulatedState & SIMULATED_PRESSED) scrolled = laidOver(scrolled, pressed);
     appendDiff(result, HEADER_SCROLLED, scrolled, style);
@@ -625,7 +626,7 @@ export function lowerBox(box: BoxNode, context: LoweringContext, path: string, e
   // is written into the resting declarations, which the collapse outweighs, so a member one of them sets is the state's.
   if (style.collapsed) {
     const shown: StyleDiffValue[] = [];
-    if (style.hover && walkState.simulatedState & SIMULATED_HOVERED) shown.push(style.hover);
+    if (hover && walkState.simulatedState & SIMULATED_HOVERED) shown.push(hover);
     if (focus && walkState.simulatedState & SIMULATED_FOCUSED) shown.push(focus);
     if (pressed && walkState.simulatedState & SIMULATED_PRESSED) shown.push(pressed);
     appendEntries(result, HEADER_COLLAPSED, collapsedDeclarations(style, style.collapsed, shown));
@@ -1001,6 +1002,8 @@ export function fills(node: VisualNodeValue): { width: boolean; height: boolean 
       return fills((node as unknown as InheritedNode).child);
     case 'inView':
       return fills((node as InViewNode).child);
+    case 'measured':
+      return fills((node as MeasuredNode).child);
     case 'flexible':
       return fills((node as FlexibleNode).child);
     case 'loopMotion':
