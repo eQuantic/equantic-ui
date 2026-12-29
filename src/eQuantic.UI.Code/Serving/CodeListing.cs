@@ -38,15 +38,19 @@ internal sealed record CodeListing(IReadOnlyList<string> Labels, IReadOnlyList<i
         var isCut = matched.Count > most;
         if (isCut)
         {
-            matched.Sort((a, b) =>
-            {
-                var ranked = CodeCompletionRank.Compare(a.Score, a.Key, list.Items[a.At].Label, b.Score, b.Key, list.Items[b.At].Label);
-                return ranked != 0 ? ranked : a.At - b.At;
-            });
+            matched.Sort((a, b) => Ranked(list, a, b));
             matched = [.. matched.Take(most), .. matched.Skip(most).Where(each => list.Items[each.At].Preselect)];
             matched.Sort((a, b) => a.At - b.At);
         }
         return (matched.Select(each => list.Items[each.At]).ToList(), list.IsIncomplete || isCut);
+    }
+
+    /// <summary>Which of two entries the editor shows first, and the provider's order between two it ranks alike.</summary>
+    [ServerOnly]
+    private static int Ranked(CodeCompletionList list, (int At, int Score, string Key) a, (int At, int Score, string Key) b)
+    {
+        var ranked = CodeCompletionRank.Compare(a.Score, a.Key, list.Items[a.At].Label, b.Score, b.Key, list.Items[b.At].Label);
+        return ranked != 0 ? ranked : a.At - b.At;
     }
 
     /// <summary><paramref name="items"/> as they cross.</summary>
