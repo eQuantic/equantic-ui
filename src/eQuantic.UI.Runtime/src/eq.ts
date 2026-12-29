@@ -313,6 +313,7 @@ import { anonymousObject, asReference, boxingItems } from './utils/marks';
 import { itemOfAny, setItemOfAny } from './utils/list-of-any';
 import { boxedAt, isPair, isTuple, pair, unboxAny } from './utils/tuples';
 import { lockGate, newObject } from './utils/net-object';
+import { comparedTo } from './utils/ordering';
 import { provideService, resolveService } from './utils/services';
 import { StyleBuilder } from './utils/style-builder';
 import { ClassBuilder, joinClasses, whenClass } from './utils/class-builder';
@@ -722,6 +723,8 @@ export const $eq = {
     order,
     stringOrder,
     comparerOrder,
+    /** `IComparable<T>.CompareTo`, by what the value is (#3290). */
+    comparedTo,
     listSort,
     listSortBy,
     arraySort,

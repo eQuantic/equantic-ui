@@ -353,6 +353,7 @@ public class RecordTypeEmitter
         TwinOwnMembers.RefuseKeptOnTheServer(type, ModelFor(type), _converter);
         TwinBase.RefuseOneWithNoTwin(type, ModelFor(type), _converter);
         DefaultText.RefuseANameNotHeld(type, ModelFor(type), _converter);
+        ComparedParameters.RefuseAnUnorderedBase(type, ModelFor(type), _converter);
         var members = type.ValueMembers(ModelFor(type));
         var (baseName, clause) = BaseInfo(type);
 

@@ -718,6 +718,7 @@ public class TypeScriptEmitter
             TwinOwnMembers.RefuseKeptOnTheServer(componentClass, semanticModel, _converter);
             TwinBase.RefuseOneWithNoTwin(componentClass, semanticModel, _converter);
             DefaultText.RefuseANameNotHeld(componentClass, semanticModel, _converter);
+            ComparedParameters.RefuseAnUnorderedBase(componentClass, semanticModel, _converter);
         }
 
         // Note: We'll emit imports AFTER generating component code
@@ -3571,6 +3572,7 @@ public class TypeScriptEmitter
         TwinOwnMembers.RefuseKeptOnTheServer(cls, semanticModel, _converter);
         TwinBase.RefuseOneWithNoTwin(cls, semanticModel, _converter);
         DefaultText.RefuseANameNotHeld(cls, semanticModel, _converter);
+        ComparedParameters.RefuseAnUnorderedBase(cls, semanticModel, _converter);
 
         // The BASE class travels. Dropping it is how `CSharpLanguage : CurlyBraceLanguage` came out
         // as an empty class that answered "tokenize is not a function" — from very far away from the
