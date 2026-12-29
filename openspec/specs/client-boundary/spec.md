@@ -833,9 +833,9 @@ explicitly, SHALL stay on the server as any other does, and the component SHALL 
 
 eqc SHALL fail the build with EQ2010, naming the member, at each expression of code that crosses which runs a `[ServerOnly]` member
 without naming it: the `Equals` that `==` and `!=` run over two records, record structs, their nullables and the elements of two
-tuples, that `object.Equals` runs, and that a collection of .NET's finds a value by, a dictionary's key included. A comparison is asked
-of the type compared, for its own `Equals` and for the one it inherits, and is not asked of the values that type holds. A comparison
-with a `null` written there runs none. The `GetAwaiter` of an `await`, an extension's included, and the `GetResult` and `OnCompleted` of what
+tuples, that `object.Equals` runs, and that a queue, a stack, a linked list, a set and a dictionary's key are found by. A comparison is
+asked of the type compared, for its own `Equals` and for the one it inherits, and is not asked of the values that type holds (#3328). A
+comparison with a `null` written there runs none. The `GetAwaiter` of an `await`, an extension's included, and the `GetResult` and `OnCompleted` of what
 it answers. The `Slice` a range and a list pattern's `..` take a part through, unless the pattern discards it. The `Add` each element of an initializer is given to. The `Append` an interpolation runs on the handler it is written into. And what .NET's own code runs on a value it is handed: the
 `GetEnumerator` of a sequence, the `CompareTo` or the comparer's `Compare` of what is ordered, and the
 `IFormattable.ToString` of what is formatted. It SHALL be told once for each expression. An expression that runs no such member SHALL

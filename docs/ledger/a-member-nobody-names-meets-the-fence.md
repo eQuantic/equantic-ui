@@ -5,4 +5,4 @@
   threw, or compared and ordered without the member. Each construct known before had a fence of its own, which is how these were
   missed. `UnnamedCalls` asks C#'s bound tree at every expression, whichever strategy writes it. One table, `MembersNobodyNames`,
   holds the cases twice: refused with the mark, and run without it in the browser's JavaScript and in .NET (`client-boundary`).
-  A comparison is asked of the type compared, and the parts of a record in a pull request of their own.
+  A comparison is asked of the type compared, and the parts of a record in a pull request of their own (#3328).
