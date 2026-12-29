@@ -49,6 +49,28 @@ export function itemBoxOf(value: unknown): ItemBox | undefined {
   return typeof value === 'object' && value !== null ? boxes.get(value) : undefined;
 }
 
+/**
+ * The name .NET gives an object of a generic type, `Shop.Box`1[System.Int32]`, which its class here says without the arguments. It is
+ * given where they are known: where the object is printed, and where it goes into a type that says less of it (#3313).
+ */
+const names = new WeakMap<object, string>();
+
+/** An object of a generic type, which keeps the first name it is given: the type it was made of. */
+export function named<T>(value: T, name: string): T {
+  if (typeof value === 'object' && value !== null && !names.has(value)) names.set(value, name);
+  return value;
+}
+
+/** What an object of a generic type answers its `ToString` with. */
+export function nameOf(value: object): string {
+  return names.get(value) ?? '[object Object]';
+}
+
+/** The text of an object printed where its type arguments are known, a null one's as nothing. */
+export function namedText(value: unknown, name: string): string {
+  return value === null || value === undefined ? '' : String(named(value, name));
+}
+
 /** An anonymous object where eqc makes or copies one. */
 export function anonymousObject<T extends object>(value: T): T {
   anonymous.add(value);

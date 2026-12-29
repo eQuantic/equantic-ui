@@ -314,7 +314,7 @@ import {
   unboxTuple,
   values as enumValues,
 } from './utils/box';
-import { anonymousObject, asReference, boxingItems } from './utils/marks';
+import { anonymousObject, asReference, boxingItems, nameOf, named, namedText } from './utils/marks';
 import { itemOfAny, setItemOfAny } from './utils/list-of-any';
 import { boxedAt, isPair, isTuple, pair, unboxAny } from './utils/tuples';
 import { lockGate, newObject } from './utils/net-object';
@@ -416,6 +416,9 @@ export const $eq = {
   boxedAt,
   /** A list or an array converted to `object` or an interface, compared and hashed by its identity from then on (#954). */
   reference: asReference,
+  /** An object of a generic type on its way into one that says less of it, which keeps its name, and what its `ToString` answers (#3313). */
+  named,
+  nameOf,
   /** An anonymous object, never equal to a value held as data of the same members (#742). */
   anonymous: anonymousObject,
   /** A rewritten resx accessor (Track L D2): resolves against the installed culture catalog at
@@ -586,6 +589,7 @@ export const $eq = {
     format,
     record: recordText,
     recordGroup: recordTextGroup,
+    named: namedText,
     /** A value tuple's text, `(1, a)`, and its `ToString` method group. */
     tuple: tupleText,
     tupleGroup: tupleTextGroup,

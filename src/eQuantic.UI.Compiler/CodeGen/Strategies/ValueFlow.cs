@@ -198,6 +198,11 @@ public static class ValueFlow
             return Boxing.ItemNoLongerSaid(from, to) is { } item ? Boxing.BoxingItems(item, sequence, context) : sequence;
         }
 
+        // An object of a generic type that says no text of its own keeps its name where the type it goes into no longer
+        // says the arguments, for what prints it there (#3313).
+        if ((kind.IsReference || kind.IsBoxing) && DefaultText.NameKept(from, to) is { } kept && !DefaultText.IsOnlyWalked(at))
+            return DefaultText.Keeping(kept, from!, translated, context);
+
         // A null array, or a null text, is a segment or a span of NOTHING in .NET, and no array at all here, whose length nothing reads.
         // What converts an element of something else says no operation, and may be one.
         if (HoldsNothingForANull(from, to) && !IsMadeHere(at))

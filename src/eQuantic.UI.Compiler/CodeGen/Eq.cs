@@ -255,6 +255,10 @@ public static class Eq
     /// its own (an enum's member name, a type's name): a delegate writing the function handed second of the
     /// value it was made with.</summary>
     public const string TextGroup = "$eq.text.group";
+
+    /// <summary>The text of an object of a generic type that says none of its own: the name of its type, with the arguments
+    /// known where it is printed, and the empty string for a null one (#3313).</summary>
+    public const string NamedText = "$eq.text.named";
     public const string StringFormat = "$eq.text.stringFormat";
     /// <summary><c>string.Compare</c> by a <c>StringComparison</c>: a null first, a culture comparison
     /// by the platform's collator, an ordinal one answering .NET's difference.</summary>
@@ -650,6 +654,13 @@ public static class Eq
     /// <summary>A list or an array converted to <c>object</c> or an interface, compared and hashed by its
     /// identity from then on (#954).</summary>
     public const string Reference = "$eq.reference";
+
+    /// <summary>An object of a generic type converted to a base, an interface or <c>object</c>, which keeps the name .NET writes for
+    /// it, its type arguments included (#3313).</summary>
+    public const string Named = "$eq.named";
+
+    /// <summary>What an object of a generic type answers its <c>ToString</c> with: the name it was given (<see cref="Named"/>).</summary>
+    public const string NameOf = "$eq.nameOf";
 
     /// <summary>An anonymous object, never equal to a value held as data of the same members (#742).</summary>
     public const string Anonymous = "$eq.anonymous";
