@@ -11,7 +11,7 @@ import { SheetController } from './components/SheetController';
 import { CodeSurface } from './code-surface-node';
 import { SheetSurface } from './sheet-surface-node';
 import { Point, Size } from './value-types';
-import { Box, BoxStyle, Column, Control, StyleDiff, Text, TextEntry, type VisualChild } from './vocabulary';
+import { Box, BoxStyle, Column, Control, Simulated, StyleDiff, Text, TextEntry, type VisualChild } from './vocabulary';
 import { getPhotonTheme } from './photon-context';
 
 /**
@@ -56,7 +56,19 @@ describe('a populated control', () => {
     expect(stateStyle(at(nested, 0), NODE_POPULATED + 2)).toBe('opacity: 0.5');
   });
 
+  it('lays a hover pictured in it over the populated diff, unless the control is disabled', () => {
+    const drawn = (disabled: boolean) => {
+      const box = new Box(Object.assign(label(), { hover: new StyleDiff({ opacity: 0.75 }) }));
+      return stateStyle(at(new Control(new Simulated(1, box), disabled).render(), 0), NODE_POPULATED + 1);
+    };
+    expect(drawn(false)).toBe('opacity: 0.75');
+    expect(drawn(true)).toBe('opacity: 0.5');
+  });
+
   it('gives every entry in a control a placeholder, and an entry the ink around it', () => {
+    // An empty one is none to a browser.
+    const [empty] = inputs(new Control(new TextEntry('', null, null, '')).render());
+    expect(empty.attributes['placeholder']).toBe(' ');
     const [entry] = inputs(new Control(new TextEntry('')).render());
     expect(entry.attributes['placeholder']).toBe(' ');
     expect(effectiveStyle(entry)).toContain('color: inherit');

@@ -224,8 +224,10 @@ public class PopulatedStateNativeTests
         host.KeyDown("a", KeyModifiers.Command);
         host.TextInput("x");
         host.KeyDown("Backspace");
+        Frame(host);
 
         heard.Should().BeEmpty();
+        host.Semantics().Single(stop => stop.Role == SemanticRole.TextField).Value.Should().Be("Ada");
     }
 
     // One box for each state that lies over the populated look, each with that state's fill.

@@ -499,6 +499,12 @@ describe('theme slots: a shadow that names a role is read from the theme', () =>
     expect(box.hover?.shadows).toEqual([withPatch(new ShadowSpec(0, 0, 0, 2, photonTheme.focusRing), { inner: true })]);
   });
 
+  it('leaves out one whose colour is none', () => {
+    const none = new PartStyle({ shadows: [new ThemeShadow(0, 1, 2, 0, ThemeColor.none), ...ringed.shadows!] });
+
+    expect(none.applyTo(new BoxStyle(), photonTheme).shadows).toEqual([new ShadowSpec(0, 1, 2, 0, photonTheme.border)]);
+  });
+
   it('keeps the box\'s list when the look states none, and replaces it whole when it does', () => {
     const own = [new ShadowSpec(0, 2, 4, 0, photonTheme.textPrimary)];
     const boxed = new BoxStyle({ shadows: own });

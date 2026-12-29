@@ -40,6 +40,8 @@ public class BorderLoweringTests
         ("overlaid", new() { Padding = EdgeInsets.All(4), Border = new Border(2, Strong) { Overlay = true } }),
         ("centred", new() { Padding = EdgeInsets.All(4), Border = new Border(2, Strong) { Align = BorderAlign.Center } }),
         ("outside", new() { Padding = EdgeInsets.All(4), Border = new Border(2, Strong) { Align = BorderAlign.Outside } }),
+        ("overlaid-centred", new() { Border = new Border(2, Strong) { Overlay = true, Align = BorderAlign.Center } }),
+        ("overlaid-outside", new() { Border = new Border(2, Strong) { Overlay = true, Align = BorderAlign.Outside } }),
         ("state-takes-padding", new() { Padding = EdgeInsets.All(4), Border = new Border(1, Edge), Hover = new StyleDiff { Border = new Border(3, Strong) } }),
         ("state-no-room", new() { Hover = new StyleDiff { Border = new Border(2, Strong) } }),
         ("state-no-room-one-side", new() { Hover = new StyleDiff { Border = Border.Only(BorderSides.Bottom, 6, Strong) } }),
@@ -86,7 +88,8 @@ public class BorderLoweringTests
             foreach (Match rule in Regex.Matches(sink.Css, $@"([^{{}}]*\.{Regex.Escape(cls)}(?![\w-])[^{{}}]*)\{{([^{{}}]*)\}}"))
             {
                 var selector = rule.Groups[1].Value;
-                var family = selector.Contains("[data-eq-scrolled]") ? "scrolled " : selector.Contains(":active") ? "pressed " : selector.Contains(":focus") ? "focus "
+                var family = selector.Contains("[data-eq-scrolled]") ? "scrolled "
+                    : selector.Contains(".eq-populated") ? "populated " : selector.Contains(":active") ? "pressed " : selector.Contains(":focus") ? "focus "
                     : selector.Contains(":hover") ? "hover " : "";
                 written.Add(family + rule.Groups[2].Value);
             }
@@ -126,6 +129,9 @@ public class BorderLoweringTests
         Writes("centred", $"outline:2px solid {S}", "outline-offset:-1px", "padding:5px 5px 5px 5px");
         Writes("outside", $"outline:2px solid {S}", "outline-offset:0", "padding:4px 4px 4px 4px");
         WritesNo("overlaid", "border");
+        // Where it sits is the alignment's to say, over the box or not, as Photon draws it.
+        Writes("overlaid-centred", $"outline:2px solid {S}", "outline-offset:-1px");
+        Writes("overlaid-outside", $"outline:2px solid {S}", "outline-offset:0");
     }
 
     [Fact]
