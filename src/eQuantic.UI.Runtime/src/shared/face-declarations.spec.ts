@@ -126,6 +126,22 @@ describe('the faces of a family a page names', () => {
     ]);
   });
 
+  /** A family is marked as seen once it has a file: one whose list was empty is asked again (#2852). */
+  it('declares a family whose list was filled after it was first drawn', async () => {
+    const { declareFamily } = await import('./face-declarations');
+    const files: FontFile[] = [];
+    const family = new FontFamily('Probe N', files);
+
+    declareFamily(family);
+    files.push(probe('Probe N').files[0]);
+    declareFamily(family);
+    await settled();
+
+    expect(declaredRules()).toEqual([
+      ['Probe N', 'url("/_equantic/fonts/Acme.App/eQuantic.UI.Fonts/Probe%20Sans.ttf") format("truetype")'],
+    ]);
+  });
+
   /** The family is a CSS string, as in the server's rules: `new FontFace` reads its family argument as a
    * CSS name in one engine and as the name itself in another, so `Roboto+Mono` was two families. */
   it('writes the family as a CSS string, so a name such as Roboto+Mono is the one the server declares', async () => {

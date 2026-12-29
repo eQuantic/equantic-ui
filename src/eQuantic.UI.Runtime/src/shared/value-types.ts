@@ -40,6 +40,7 @@ import type {
   SortableTheme,
   TableTheme,
 } from './theme-slots';
+import { equals } from '../utils/equals';
 import { hashCombine, hashesByValue } from '../utils/hash';
 import { hydrate, type HydratableConstructor } from '../utils/hydrate';
 import {
@@ -1158,6 +1159,16 @@ export class FontFamily {
     readonly name: string,
     readonly files: readonly FontFile[],
   ) {}
+
+  /** The same name with the same files, as C# compares them, whichever list holds them: one of a class of the app's own is walked. */
+  equals(other: unknown): boolean {
+    return other instanceof FontFamily && other.name === this.name && equals([...this.files], [...other.files]);
+  }
+
+  /** The name and how many files, as C# hashes them, so families that `equals` finds equal hash alike. */
+  getHashCode(): number {
+    return hashCombine(this.name, [...this.files].length);
+  }
 
   toString(): string {
     return this.name;

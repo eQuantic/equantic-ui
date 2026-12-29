@@ -53,10 +53,12 @@ const dependents = new Map<string, { pages: Set<WeakRef<() => void>>; known: Wea
  */
 export function declareFamily(family: FontFamily | undefined): void {
   if (!family || seen.has(family)) return;
-  seen.add(family);
-  // The family holds the list it was handed, which may be a class of the app's own: walked, never asked for a length.
+  // The family holds the list it was handed, which may be a class of the app's own: walked, never asked for a length. One with
+  // no file is not marked as seen, since its page may fill the list.
   const files = [...family.files];
-  if (files.length === 0 || !watchFaces()) return;
+  if (files.length === 0) return;
+  seen.add(family);
+  if (!watchFaces()) return;
   const key = JSON.stringify([
     family.name,
     files.map((file) => [file.assembly, file.resource, file.minWeight, file.maxWeight, file.italic]),

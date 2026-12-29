@@ -7,7 +7,8 @@ namespace eQuantic.UI.Web.Tests;
 /// eqc hands every <c>params</c> parameter of the SDK's the array it is in C# (#2852), so a hand-written twin takes one. A twin
 /// written with JavaScript's rest parameter, the form such a parameter had before, is handed the array as its first value, and
 /// nothing says so: <c>Brush.Linear(line, from, to)</c> would be a gradient of one stop, whose colour is an array. So no member
-/// of the runtime's classes and no function it exports takes a rest parameter.
+/// of a class and no exported function of the modules that hold twins (<c>core</c>, <c>dom</c>, <c>router</c>, <c>shared</c> and the
+/// class builder) takes a rest parameter.
 /// </summary>
 public partial class AParamsParameterOfATwinIsAnArrayTests
 {
