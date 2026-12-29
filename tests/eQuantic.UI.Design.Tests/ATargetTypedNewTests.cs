@@ -85,8 +85,8 @@ public sealed class ATargetTypedNewTests : IDisposable
         }
         """;
 
-    /// <summary>Lists that say four types, one of them the type of what stands in the first, and one that takes its type from
-    /// what it holds.</summary>
+    /// <summary>Lists that say four types, one of them the type of what stands in the first, one that takes its type from what it
+    /// holds, one whose type argument is not what it holds, and one read from a span.</summary>
     private const string Lists = """
         using System.Collections.Generic;
         using eQuantic.UI.Primitives;
@@ -109,9 +109,29 @@ public sealed class ATargetTypedNewTests : IDisposable
                     new Of<Odd.Gauge>(gap: 4, children: [new Odd.Gauge(0.7f)]),
                     Row(gap: 5, children: []),
                     Inferred(gap: 6, children: [new Odd.Meter(0.8f), new Odd.Meter(0.9f)]),
+                    new Keyed(gap: 7, children: []),
+                    Spanned(gap: 8, children: []),
                 ]);
 
                 private static VisualNode Inferred<T>(float gap, IReadOnlyList<T> children) where T : VisualNode => new Of<T>(gap, children);
+
+                private static VisualNode Spanned(float gap, System.ReadOnlySpan<Odd.Meter> children) => new Of<Odd.Meter>(gap, children.ToArray());
+
+                private static VisualNode Pair<T>(T first, T second) where T : VisualNode => new Of<T>(0, [first, second]);
+
+                private static VisualNode Like<T>(T sample, Cell<T> cell) => cell;
+            }
+
+            public sealed class Cell<T>(int number) : StatelessComponent
+            {
+                public override VisualNode Build(ComponentContext context) => Text($"{number}", TypeRole.BodyM);
+            }
+
+            public sealed class By<TKey> : List<Odd.Base>;
+
+            public sealed class Keyed(float gap = 0, By<Odd.Meter>? children = null) : StatelessComponent
+            {
+                public override VisualNode Build(ComponentContext context) => Column(gap: gap, children: [.. children ?? []]);
             }
 
             public sealed class Of<T> : StatelessComponent where T : VisualNode?
@@ -263,43 +283,179 @@ public sealed class ATargetTypedNewTests : IDisposable
     }
 
     /// <summary>Moved into another list, it is the component it was. A list that says its type takes it as it is written, and one
-    /// that says another gets the type with it, by the name the file reads there: a base's, a layout's, or, refused as one
-    /// that names its type is, a list it does not belong in.</summary>
+    /// that says another gets the type with it, by the name the file reads there: a base's, a layout's, one whose type argument
+    /// is not what it holds, or, refused as one that names its type is, a list it does not belong in.</summary>
     [Theory]
-    [InlineData("new Of<Odd.Meter>(gap: 1", true, "new(0.4f)")]
-    [InlineData("new Of<Odd.Meter?>(gap: 2", true, "new(0.4f)")]
-    [InlineData("new Of<Odd.Base>(gap: 3", true, "new Odd.Meter(0.4f)")]
-    [InlineData("new Of<Odd.Gauge>(gap: 4", false, "")]
-    [InlineData("Row(gap: 5", true, "new Odd.Meter(0.4f)")]
-    public void MovedIntoAnotherList_ItKeepsItsType(string into, bool taken, string written)
+    [InlineData("new Of<Odd.Meter>(gap: 1", "new(0.4f)")]
+    [InlineData("new Of<Odd.Meter?>(gap: 2", "new(0.4f)")]
+    [InlineData("new Of<Odd.Base>(gap: 3", "new Odd.Meter(0.4f)")]
+    [InlineData("new Of<Odd.Gauge>(gap: 4", null)]
+    [InlineData("Row(gap: 5", "new Odd.Meter(0.4f)")]
+    [InlineData("Inferred(gap: 6", "new(0.4f)")]
+    [InlineData("new Keyed(gap: 7", "new Odd.Meter(0.4f)")]
+    [InlineData("Spanned(gap: 8", "new(0.4f)")]
+    public void MovedIntoAnotherList_ItKeepsItsType(string into, string? written)
     {
         const string Moved = "new Odd.Meter(0.4f)";
-        var left = Lists.Replace("new Odd.Meter(", "new(");
+        var left = Lists.Replace(Moved, "new(0.4f)");
+        Errors(left).Should().BeEmpty();
 
         var named = _session.MoveAcross(_probe, Lists, OriginOf(Lists, Moved), OriginOf(Lists, into), 0);
         var edit = _session.MoveAcross(_probe, left, OriginOf(left, "new(0.4f)"), OriginOf(left, into), 0);
 
-        named.Applied.Should().Be(taken, named.Reason);
-        edit.Applied.Should().Be(taken, edit.Reason);
-        if (!taken) return;
+        edit.Applied.Should().Be(written is not null, edit.Reason);
+        named.Applied.Should().Be(edit.Applied, named.Reason);
+        if (written is null)
+        {
+            edit.Reason.Should().Contain("'Odd.Meter' to 'Odd.Gauge'").And.Be(named.Reason);
+            return;
+        }
+
         var after = Apply(left, edit);
-        after.Replace(Moved, "new(0.4f)").Should().Be(Apply(Lists, named).Replace("new Odd.Meter(", "new("), "the rest of the page is the same");
+        after.Replace(Moved, "new(0.4f)").Should().Be(Apply(Lists, named).Replace(Moved, "new(0.4f)"), "the rest of the page is the same");
         after[after.IndexOf(into, StringComparison.Ordinal)..].Should().Contain(written);
-        _session.Inspect(_probe, after, edit.Origin!)!.Component.Should().Be("Meter");
+        TypeAt(after, edit.Origin!).Should().Be("Odd.Meter");
     }
 
-    /// <summary>A list that takes its type from what it holds has none once the last element that says one leaves: the edit is
-    /// refused, with the compiler's own reason, and the page stays as it was.</summary>
-    [Fact]
-    public void TheOnlyElementThatSaysItsListsType_IsNotTakenOut()
+    /// <summary>The type goes with it by a name that C# reads as that type and no other: a component's own where a factory has it
+    /// too, one of the vocabulary's where a namespace of the app's holds the word that begins its own, and the whole one where a
+    /// shorter is another component's.</summary>
+    [Theory]
+    [InlineData("App", "Box", "new(child: null)", "new Box(child: null)", "eQuantic.UI.Primitives.Box")]
+    [InlineData("Contoso.eQuantic.Pages", "Box", "new(child: null)", "new Box(child: null)", "eQuantic.UI.Primitives.Box")]
+    [InlineData("App", "Badge", "new(count: 4)", "new Badge(count: 4)", "eQuantic.UI.Components.Badge")]
+    [InlineData("App", "global::Odd.Meter", "new(0.4f)", "new global::Odd.Meter(0.4f)", "Odd.Meter")]
+    [InlineData("App", "Meter", "new(0.4f)", "new Meter(0.4f)", "App.Meter")]
+    [InlineData("App", "Cell<string?>", "new(4)", "new Cell<string?>(4)", "App.Cell<string?>")]
+    [InlineData("App", "Holder.Inner", "new(4)", "new Holder.Inner(4)", "App.Holder.Inner")]
+    public void MovedIntoAnotherList_ItsTypeIsNamedAsTheFileReadsIt(string space, string type, string moved, string written, string component)
     {
-        var text = Lists.Replace("new Odd.Meter(0.9f)", "new(0.9f)");
+        var text = $$"""
+            using System.Collections.Generic;
+            using eQuantic.UI.Components;
+            using eQuantic.UI.Primitives;
+            using static eQuantic.UI.Components.UI;
+            using StatefulComponent = eQuantic.UI.Primitives.StatefulComponent;
 
-        var edit = _session.RemoveChild(_probe, text, OriginOf(text, "new Odd.Meter(0.8f)"));
+            namespace {{space}}
+            {
+                [Page("/names")]
+                public sealed class Probe : StatefulComponent
+                {
+                    public override VisualNode Build(ComponentContext context) => Column(children: [
+                        new Of<{{type}}>(children: [{{moved}}]),
+                        Row(gap: 5, children: []),
+                    ]);
+                }
+
+                public sealed class Of<T>(IReadOnlyList<T>? children = null) : StatelessComponent where T : VisualNode
+                {
+                    public override VisualNode Build(ComponentContext context) => Column(children: [.. children ?? []]);
+                }
+
+                public sealed class Meter(float level) : StatelessComponent
+                {
+                    public override VisualNode Build(ComponentContext context) => Text($"{level}", TypeRole.BodyM);
+                }
+
+                public sealed class Cell<T>(int number) : StatelessComponent
+                {
+                    public override VisualNode Build(ComponentContext context) => Text($"{number}", TypeRole.BodyM);
+                }
+
+                public sealed class Holder
+                {
+                    public sealed class Inner(int number) : StatelessComponent
+                    {
+                        public override VisualNode Build(ComponentContext context) => Text($"{number}", TypeRole.BodyM);
+                    }
+                }
+            }
+
+            namespace {{space}}.Odd
+            {
+                public sealed class Meter(float other) : StatelessComponent
+                {
+                    public override VisualNode Build(ComponentContext context) => Text($"{other}", TypeRole.BodyM);
+                }
+            }
+
+            namespace Odd
+            {
+                public sealed class Meter(float level) : StatelessComponent
+                {
+                    public override VisualNode Build(ComponentContext context) => Text($"{level}", TypeRole.BodyM);
+                }
+            }
+            """;
+        Errors(text).Should().BeEmpty();
+
+        var edit = _session.MoveAcross(_probe, text, OriginOf(text, moved), OriginOf(text, "Row(gap: 5"), 0);
+
+        edit.Applied.Should().BeTrue(edit.Reason);
+        var after = Apply(text, edit);
+        after.Should().Contain($"Row(gap: 5, children: [{written}])");
+        TypeAt(after, edit.Origin!).Should().Be(component);
+    }
+
+    /// <summary>What a list infers its type from is all it holds, and what a constructor is chosen by is all it is given, so an
+    /// edit beside a <c>new(…)</c> can make it another component. Each one that would is refused, by the name to write.</summary>
+    [Fact]
+    public void AnEditBesideIt_ThatWouldMakeItAnotherComponent_IsRefused()
+    {
+        var narrow = Lists.Replace("new Odd.Meter(0.9f)", "new(0.9f)");
+        Refused(narrow, "new Odd.Meter(0.9f)", "a Odd.Meter, into a Odd.Base", text => _session.MoveAcross(_probe, text, OriginOf(text, "new Odd.Base(0.6f)"), OriginOf(text, "Inferred(gap: 6"), 0));
+        Refused(narrow, "new Odd.Meter(0.9f)", "a Odd.Meter, into a Odd.Base", text => _session.InsertChild(_probe, text, OriginOf(text, "Inferred(gap: 6"), 0, "new Odd.Base(1f)"));
+
+        var wide = narrow.Replace("[new Odd.Meter(0.8f), ", "[new Odd.Base(0.7f), new Odd.Meter(0.8f), ");
+        Refused(wide, "new Odd.Base(0.9f)", "a Odd.Base, into a Odd.Meter", text => _session.RemoveChild(_probe, text, OriginOf(text, "new Odd.Base(0.7f)")));
+        Refused(wide, "new Odd.Base(0.9f)", "a Odd.Base, into a Odd.Meter", text => _session.RemoveAt(_probe, text, OriginOf(text, "Inferred(gap: 6"), "children", 0));
+        Refused(wide, "new Odd.Base(0.9f)", "a Odd.Base, into a Odd.Meter", text => _session.MoveAcross(_probe, text, OriginOf(text, "new Odd.Base(0.7f)"), OriginOf(text, "Row(gap: 5"), 0));
+        Refused(wide, "new Odd.Base(0.9f)", "a Odd.Base, into a Odd.Meter", text => _session.MoveAcross(_probe, text, OriginOf(text, "new Odd.Base(0.7f)"), OriginOf(text, "new Keyed(gap: 7"), 0));
+
+        var paired = narrow.Replace("Row(gap: 5, children: [])", "Pair(first: new Odd.Base(0.1f), second: new(0.2f))");
+        Refused(paired, "new Odd.Base(0.2f)", "a Odd.Base, into a Odd.Meter", text => _session.SetProperty(_probe, text, OriginOf(text, "Pair(first"), "first", "new Odd.Meter(0.3f)"));
+    }
+
+    /// <summary>The page is one a person can have, the edit is refused for what it would do to the <c>new(…)</c>, and the same
+    /// edit of the page that names the type is applied.</summary>
+    private void Refused(string text, string named, string turned, Func<string, EditResult> asked)
+    {
+        Errors(text).Should().BeEmpty();
+        var left = named.Replace(named[..named.IndexOf('(')], "new");
+        text.Should().Contain(left);
+
+        var edit = asked(text);
 
         edit.Applied.Should().BeFalse();
-        edit.Reason.Should().Contain("CS0411");
+        edit.Reason.Should().Contain(turned).And.Contain(named[..(named.IndexOf('(') + 1)]);
+        asked(text.Replace(left, named)).Applied.Should().BeTrue("the type is written");
     }
+
+    /// <summary>An edit beside a <c>new(…)</c> that leaves it the component it was is applied, wherever in the file it stands and
+    /// whatever its generic is of.</summary>
+    [Fact]
+    public void AnEditBesideIt_ThatLeavesItsType_IsApplied()
+    {
+        var text = Lists.Replace("new Odd.Meter(0.9f)", "new(0.9f)").Replace("new Odd.Meter(0.5f)", "new(0.5f)")
+            .Replace("Row(gap: 5, children: [])", "Like(sample: 1, cell: new(3))");
+        Errors(text).Should().BeEmpty();
+
+        foreach (var edit in new[]
+                 {
+                     _session.InsertChild(_probe, text, OriginOf(text, "Inferred(gap: 6"), 0, "new Odd.Meter(1f)"),
+                     _session.RemoveChild(_probe, text, OriginOf(text, "new Odd.Meter(0.4f)")),
+                     _session.SetProperty(_probe, text, OriginOf(text, "Like(sample"), "sample", "\"one\""),
+                 })
+            edit.Applied.Should().BeTrue(edit.Reason);
+    }
+
+    private string TypeAt(string text, string origin) => _session.Open(_probe, text, origin) is { Construction: { } written } document
+        ? Microsoft.CodeAnalysis.ModelExtensions.GetTypeInfo(document.Model, written).Type!.ToDisplayString()
+        : throw new Xunit.Sdk.XunitException("the host resolved nothing there");
+
+    private IEnumerable<string> Errors(string text) =>
+        _session.Diagnose(_probe, text).Where(mark => mark.IsError).Select(mark => $"{mark.Code} {mark.Message}");
 
     /// <summary>The edit of the page that names its types, and the one of the page that leaves them out: the two documents they
     /// leave still differ in that word alone.</summary>
@@ -328,7 +484,8 @@ public sealed class ATargetTypedNewTests : IDisposable
     }
 
     /// <summary>A stamp says the type, and one with no name to say is left alone: the frame is drawn, and the component around
-    /// it answers. So is an app's own class that has the vocabulary's word for its name and is no component.</summary>
+    /// it answers. So is an app's own class that has the vocabulary's word for its name and is no component, whatever namespace it
+    /// is in: it is no page either.</summary>
     [Fact]
     public void ANativeFrame_IsDrawn_WhereATypeHasNoName()
     {
@@ -338,12 +495,14 @@ public sealed class ATargetTypedNewTests : IDisposable
             using eQuantic.UI.Primitives;
             using static eQuantic.UI.Components.UI;
 
+            public sealed class Leaf : Acme.eQuantic.UI.Primitives.VisualNode;
+
             [Page("/unnamed")]
             public sealed class Probe : eQuantic.UI.Primitives.StatefulComponent
             {
                 public override VisualNode Build(ComponentContext context)
                 {
-                    Odd.VisualNode other = new();
+                    Acme.eQuantic.UI.Primitives.VisualNode other = new();
                     return Column(gap: other.Gap, children: [.. new[] { new { A = 1 } }.Select(row => Like(row, new(row.A))), Shadowed<string>.Made<int>()]);
                 }
 
@@ -371,9 +530,9 @@ public sealed class ATargetTypedNewTests : IDisposable
                 public override VisualNode Build(ComponentContext context) => Text($"{number}", TypeRole.BodyM);
             }
 
-            namespace Odd
+            namespace Acme.eQuantic.UI.Primitives
             {
-                public sealed class VisualNode
+                public class VisualNode
                 {
                     public float Gap => 3;
                 }

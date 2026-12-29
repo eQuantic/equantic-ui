@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Text.RegularExpressions;
+using eQuantic.UI.Compiler.CodeGen;
 using eQuantic.UI.Design;
 using FluentAssertions;
 using Microsoft.CodeAnalysis;
@@ -91,16 +92,16 @@ public class RealScreensTests
 
             if (stamps.Length > 0) screensWithNodes++;
 
-            // The host answers for a file when ONE of its types compiles, so a page that fails beside a record is asked for by
-            // name: every class that builds a tree has a node of its own lines among the stamps.
-            unread.AddRange(CSharpSyntaxTree.ParseText(text, new CSharpParseOptions(LanguageVersion.Preview)).GetRoot().DescendantNodes()
-                .OfType<ClassDeclarationSyntax>()
-                .Where(type => type.Members.OfType<MethodDeclarationSyntax>().Any(method =>
-                    method.Identifier.Text == "Build" && method.Modifiers.Any(SyntaxKind.OverrideKeyword)))
-                .Where(type => type.GetLocation().GetLineSpan() is var lines && !stamps.Any(stamp =>
-                    int.Parse(stamp.Origin.Split('|')[1].Split(':')[0]) is var line
-                    && line >= lines.StartLinePosition.Line && line <= lines.EndLinePosition.Line))
-                .Select(type => $"{Path.GetFileName(screen)} {type.Identifier.Text}"));
+            // The host answers for a file when ONE of its types compiles, so what it answered with is held to the whole of it:
+            // every node the file constructs is among the stamps, whatever the type around it is.
+            var stamped = stamps.Select(stamp => stamp.Origin).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var model = session.Open(screen, text, $"{screen}|0:0|0:1")!.Model;
+            unread.AddRange(model.SyntaxTree.GetRoot().DescendantNodes().OfType<ExpressionSyntax>()
+                .Where(node => node is BaseObjectCreationExpressionSyntax or InvocationExpressionSyntax
+                    && model.GetTypeInfo(node).Type.IsVisualNode())
+                .Select(node => node.GetLocation().GetLineSpan().Span)
+                .Select(span => $"{screen}|{span.Start.Line}:{span.Start.Character}|{span.End.Line}:{span.End.Character}")
+                .Where(origin => !stamped.Contains(origin)));
 
             foreach (var (origin, label) in stamps)
             {
@@ -133,7 +134,7 @@ public class RealScreensTests
         }
 
         nothing.Should().BeEquivalentTo(CompiledToNothing.Keys, "a screen the host cannot compile is one the sweep does not read");
-        unread.Should().BeEmpty("a component whose module was not built has no node to ask about");
+        unread.Should().BeEmpty("a node of a module that was not built is one the sweep does not ask about");
         checkedNodes.Should().BeGreaterThan(200,
             "the sweep is only worth having if it covers the real screens, not a handful of nodes");
         screensWithNodes.Should().BeGreaterThan(4);

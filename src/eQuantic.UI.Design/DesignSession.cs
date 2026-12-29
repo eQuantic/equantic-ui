@@ -741,13 +741,12 @@ public sealed class DesignSession
     private EditResult Replace(
         SourceText source, Microsoft.CodeAnalysis.Text.TextSpan span, string value, string text, string path,
         SyntaxNode? node = null, string? origin = null) =>
-        Guarded(source, span, value, text, path, Moved(source, span, value, node, origin));
+        Guarded(source, [new(span, value)], text, path, Moved(source, span, value, node, origin));
 
     private EditResult Insert(
         SourceText source, int position, string value, string text, string path,
         SyntaxNode? node = null, string? origin = null) =>
-        Guarded(source, new Microsoft.CodeAnalysis.Text.TextSpan(position, 0), value, text, path,
-            Moved(source, new Microsoft.CodeAnalysis.Text.TextSpan(position, 0), value, node, origin));
+        Replace(source, new Microsoft.CodeAnalysis.Text.TextSpan(position, 0), value, text, path, node, origin);
 
     /// <summary>
     /// Where the edited node ENDS UP when the edit happens INSIDE it.
@@ -777,12 +776,14 @@ public sealed class DesignSession
     /// The edit, checked before it is offered: the whole file is re-parsed with the change applied,
     /// and if that introduces a C# error the file did not already have, the edit is refused instead
     /// of returned. A panel that writes a broken file and lets the preview report it has still
-    /// broken the file.
+    /// broken the file. So is one that leaves a <c>new(…)</c> it did not write as another type (<see cref="Turned"/>).
     /// </summary>
     private EditResult Guarded(
-        SourceText source, Microsoft.CodeAnalysis.Text.TextSpan span, string value, string text, string path,
-        string? movedTo = null)
+        SourceText source, IReadOnlyList<TextChange> changes, string text, string path, string? movedTo = null)
     {
+        var change = Joined(source, changes);
+        var after = source.WithChanges(change);
+
         // Compared as a MULTISET of (code, message), never by count and never by position: an edit
         // shifts every line after it, and a file that already had an error would otherwise have that
         // error reported back as though this edit had caused it.
@@ -790,7 +791,7 @@ public sealed class DesignSession
             .GroupBy(e => (e.Code, e.Message))
             .ToDictionary(g => g.Key, g => g.Count());
 
-        var introduced = _compiler.GetLanguageErrors(source.Replace(span, value).ToString(), path)
+        var introduced = _compiler.GetLanguageErrors(after.ToString(), path)
             .GroupBy(e => (e.Code, e.Message))
             .Select(g => (g.Key, Added: g.Count() - (before.TryGetValue(g.Key, out var had) ? had : 0), First: g.First()))
             .FirstOrDefault(entry => entry.Added > 0);
@@ -800,10 +801,49 @@ public sealed class DesignSession
             return EditResult.Refused($"That would not compile: {error.Code} {error.Message}.");
         }
 
-        var start = source.Lines.GetLinePosition(span.Start);
-        var end = source.Lines.GetLinePosition(span.End);
-        return new EditResult(true, null, start.Line, start.Character, end.Line, end.Character, value, movedTo);
+        if (Turned(path, source, after, changes) is { } turned) return EditResult.Refused(turned);
+
+        var start = source.Lines.GetLinePosition(change.Span.Start);
+        var end = source.Lines.GetLinePosition(change.Span.End);
+        return new EditResult(true, null, start.Line, start.Character, end.Line, end.Character, change.NewText!, movedTo);
     }
+
+    /// <summary>
+    /// Why an edit is refused that compiles and leaves a <c>new(…)</c> written around it as another type, or null.
+    /// <para>
+    /// What a list infers its type from is everything it holds, and which constructor a call means is every argument of it, so
+    /// an element that comes or goes can turn the <c>new(…)</c> beside it into another component, with nothing said (#3259).
+    /// The same generic of another argument is the same component, and follows what the edit wrote.
+    /// </para>
+    /// </summary>
+    private string? Turned(string path, SourceText source, SourceText after, IReadOnlyList<TextChange> changes)
+    {
+        var before = Bind(path, source);
+        var kept = before.SyntaxTree.GetRoot().DescendantNodes().OfType<ImplicitObjectCreationExpressionSyntax>()
+            .Where(node => !changes.Any(change => change.Span.Contains(node.SpanStart)))
+            .ToArray();
+        if (kept.Length == 0) return null;
+
+        var now = Bind(path, after);
+        foreach (var node in kept)
+        {
+            var start = node.SpanStart + changes.Where(change => change.Span.End <= node.SpanStart)
+                .Sum(change => change.NewText!.Length - change.Span.Length);
+            if (now.SyntaxTree.GetRoot().FindToken(start).Parent is not ImplicitObjectCreationExpressionSyntax left) continue;
+            if (before.GetTypeInfo(node).Type is not { } was || now.GetTypeInfo(left).Type is not { } other) continue;
+            if (SameType(was.OriginalDefinition, other.OriginalDefinition)) continue;
+
+            var (name, next) = (Construction.NameOf(was, before, node.SpanStart) ?? was.Name, Construction.NameOf(other, now, start) ?? other.Name);
+            return $"That would turn {Shortened(node.ToString())}, which is a {name}, into a {next}. Write its type first: new {name}(…).";
+        }
+
+        return null;
+    }
+
+    /// <summary>Whether two documents' types are one. Each has a compilation of its own, and a type of the app's is a symbol of
+    /// each, so they are compared by what they are called in full.</summary>
+    private static bool SameType(ITypeSymbol one, ITypeSymbol other) =>
+        one.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) == other.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
 
     /// <summary>
     /// ONE Photon frame of the page in <paramref name="path"/>, rendered by a child process.
@@ -834,11 +874,9 @@ public sealed class DesignSession
         foreach (var declaration in tree.GetRoot().DescendantNodes().OfType<ClassDeclarationSyntax>())
         {
             if (model.GetDeclaredSymbol(declaration) is not { IsAbstract: false } symbol) continue;
-            for (var baseType = symbol.BaseType; baseType is not null; baseType = baseType.BaseType)
-            {
-                if (baseType.Name == "VisualNode") { page = symbol; break; }
-            }
-            if (page is not null) break;
+            if (!symbol.BaseType.IsVisualNode()) continue;
+            page = symbol;
+            break;
         }
 
         // The user's own, as .NET makes one: the project compiled into it is nobody else's to read.
@@ -980,10 +1018,17 @@ public sealed class DesignSession
         var parts = origin.Split('|');
         if (parts.Length != 3 || !SamePath(parts[0], path)) return null;
 
-        var tree = CSharpSyntaxTree.ParseText(text, Compiler.Services.ParseDefaults.Options, path: path);
-        var source = tree.GetText();
+        var source = SourceText.From(text);
+        var model = Bind(path, source);
 
-        return (tree, source, Find(tree, source, origin), Swap(_current!, tree).GetSemanticModel(tree));
+        return (model.SyntaxTree, source, Find(model.SyntaxTree, source, origin), model);
+    }
+
+    /// <summary>What C# makes of a document, among the project's own and the buffers the editor holds.</summary>
+    private SemanticModel Bind(string path, SourceText text)
+    {
+        var tree = CSharpSyntaxTree.ParseText(text, Compiler.Services.ParseDefaults.Options, path: path);
+        return Swap(_current!, tree).GetSemanticModel(tree);
     }
 
     /// <summary>
@@ -1127,8 +1172,7 @@ public sealed class DesignSession
     {
         var (change, offset) = new WrittenList(source, list).Reordered(from, to);
         var landed = new TextSpan(change.Span.Start + offset, list.Elements[from].Span.Length);
-        return Guarded(
-            source, change.Span, change.NewText!, text, path, Where(source.WithChanges(change), landed, origin));
+        return Guarded(source, [change], text, path, Where(source.WithChanges(change), landed, origin));
     }
 
     /// <summary>An origin string for a span, keeping the SPELLING of the path the caller sent — the
@@ -1208,27 +1252,34 @@ public sealed class DesignSession
 
         var (leaving, joining) = (new WrittenList(source, from), new WrittenList(source, into));
         var moved = leaving.Take(from.Elements.IndexOf(element), joining, index);
-        // The list a `new(…)` leaves is what said its type. One that says another would build another component, so there the
-        // text names it.
+        var (changes, after, landed) = Placed(moved);
+
+        // The list a `new(…)` leaves is what said its type. Where C# reads another in its new place, or none, the text names it.
         if (construction is ImplicitObjectCreationExpressionSyntax && model.GetTypeInfo(construction).Type is { } type
-            && !SymbolEqualityComparer.Default.Equals(type, ElementOf(model.GetTypeInfo(into).ConvertedType)))
-            moved = moved with { Node = Construction.Naming(moved.Node, type, model, into.SpanStart) };
-        var (addition, offset) = joining.With(index, moved);
-        var changes = leaving.Without(from.Elements.IndexOf(element)).Append(addition).ToArray();
-        var change = Joined(source, changes);
+            && !(Bind(path, after) is var there && there.SyntaxTree.GetRoot().FindToken(landed.Start).Parent is { } read
+                 && there.GetTypeInfo(read).Type is { } reads && SameType(type, reads)))
+        {
+            if (Construction.NameOf(type, model, into.SpanStart) is not { } name)
+                return EditResult.Refused("That element's type is said by the list it is in, and has no name where it would go.");
+
+            (changes, after, landed) = Placed(moved with { Node = Construction.Naming(moved.Node, name) });
+        }
+
+        return Guarded(source, changes, text, path, Where(after, landed, origin));
 
         // The re-indented text is what actually gets WRITTEN, so it is what the landed span has to be
         // measured against. Measuring the original overshoots by exactly the indentation the move
         // removed, and an origin that overshoots resolves to the smallest node containing it — the
         // new parent. The panel would then edit the container the node was just dropped into.
-        var landed = new TextSpan(
-            addition.Span.Start + offset + changes
+        (TextChange[] Changes, SourceText After, TextSpan Landed) Placed(WrittenElement written)
+        {
+            var (addition, offset) = joining.With(index, written);
+            var both = leaving.Without(from.Elements.IndexOf(element)).Append(addition).ToArray();
+            var start = addition.Span.Start + offset + both
                 .Where(other => other.Span.End <= addition.Span.Start && other != addition)
-                .Sum(other => other.NewText!.Length - other.Span.Length),
-            moved.Node.Length);
-
-        return Guarded(
-            source, change.Span, change.NewText!, text, path, Where(source.WithChanges(change), landed, origin));
+                .Sum(other => other.NewText!.Length - other.Span.Length);
+            return (both, source.WithChanges(Joined(source, both)), new TextSpan(start, written.Node.Length));
+        }
     }
 
     /// <summary>
@@ -1274,7 +1325,7 @@ public sealed class DesignSession
         var copy = new WrittenElement(source.ToString(element.Span));
         var (change, offset) = new WrittenList(source, list).With(list.Elements.IndexOf(element) + 1, copy);
         return Guarded(
-            source, change.Span, change.NewText!, text, path,
+            source, [change], text, path,
             Where(source.WithChanges(change), new TextSpan(change.Span.Start + offset, copy.Node.Length), origin));
     }
 
@@ -1301,8 +1352,7 @@ public sealed class DesignSession
         }
 
         // The node itself GOES, so there is no origin to answer with.
-        var change = Joined(source, new WrittenList(source, list).Without(list.Elements.IndexOf(element)));
-        return Guarded(source, change.Span, change.NewText!, text, path);
+        return Guarded(source, new WrittenList(source, list).Without(list.Elements.IndexOf(element)), text, path);
     }
 
     /// <summary>

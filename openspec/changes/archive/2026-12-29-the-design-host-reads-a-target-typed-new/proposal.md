@@ -31,14 +31,21 @@ sample's Debug build and returned where there was none. CI tests in Release, so 
   inspected, the properties and the members of a value an argument carries, and each edit.
 - **A native frame stamps `new(…)`**, with the type the call around it no longer says. One whose type has no name is left
   unstamped, and the frame is drawn.
-- **A move writes the type** where the list a `new(…)` joins says another one than the list it leaves.
+- **A move writes the type** where C# reads another in the place a `new(…)` goes to. The name is the shortest that C# reads
+  there as that type: a shorter one can be another component's, and Roslyn's own minimal name is the whole namespace for every
+  component that has a factory of its name in scope, which is every one of the vocabulary's.
+- **An edit that would leave a `new(…)` beside it as another component is refused**, with the type to write. A list that takes its
+  type from what it holds is every element's to change.
+- **A node is what derives from the vocabulary's `VisualNode`**, asked in one place, eqc's. A class of the app's with that name
+  was one too, and eqc built it as a node, without its initializer.
 - **The sweep of the real screens reads them on every machine**: the project of the tests builds the sample first, in its own
   configuration, and a sample that is not there fails. A file the host compiles to nothing is listed by name with its
-  reason, three today, and one more fails, as does a component whose module was not built beside another type of its file.
+  reason, three today, and one more fails, as does a node of any other file that was not stamped.
 
 ## Impact
 
 - `src/eQuantic.UI.Design/Construction.cs`, asked by `DesignSession.cs`; `OriginRewriter.cs`.
+- `TypeSymbolExtensions.IsVisualNode` in `src/eQuantic.UI.Compiler`, which the host asks too.
 - `tests/eQuantic.UI.Design.Tests`: `RealScreensTests`, and its project's reference to `samples/DefaultUIDashboard`.
 - No message of the protocol changes, and no app writes anything new.
 - `openspec/specs/design-engine`
