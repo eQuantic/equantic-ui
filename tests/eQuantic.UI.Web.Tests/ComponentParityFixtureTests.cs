@@ -25,6 +25,8 @@ namespace eQuantic.UI.Web.Tests;
 /// </summary>
 public class ComponentParityFixtureTests
 {
+    private static ImageSource Photograph => new("/photo.jpg", 1200, 900);
+
     private static readonly IAppTheme Theme = PhotonTheme.Instance;
 
     /// <summary>A camera with a feed, which the web reaches by its id alone.</summary>
@@ -71,6 +73,32 @@ public class ComponentParityFixtureTests
         ("capped-scroller", new Box(new BoxStyle { Width = SizeValue.Fill, MaxHeight = 120 },
             new ScrollView(Stack(Space.S2, new Text("one", TypeRole.BodyM, Theme.TextPrimary),
                 new Text("two", TypeRole.BodyM, Theme.TextPrimary)))), NoPresses),
+        // A box that states a least height and what fills it (#3108): the grid the box becomes is read off what the child lowered
+        // to, before the box's states, whose classes come after its own; a control in one keeps its width; and a cap reaches what
+        // fills a box that fills the capped one.
+        ("least-height-filled", new Box(new BoxStyle { Width = SizeValue.Fill, MinHeight = 60,
+            Hover = new StyleDiff { Background = Theme.SurfaceSubtle } }, Filling(new Text("one", TypeRole.BodyM, Theme.TextPrimary))), NoPresses),
+        ("least-height-control", new Box(new BoxStyle { MinHeight = 60 },
+            new Pressable(new Box(new BoxStyle { Width = 40, Height = SizeValue.Fill }), () => { }, "Press")), NoPresses),
+        ("least-height-arms", new Box(new BoxStyle { MinHeight = 60 }, new AdaptiveNode(
+            Filling(new Text("one", TypeRole.BodyM, Theme.TextPrimary)), new Row(gap: 0) { Height = SizeValue.Fill },
+            new Link("/one", new Box(new BoxStyle { Width = 40, Height = SizeValue.Fill })))), NoPresses),
+        ("least-height-arms-that-hug", new Box(new BoxStyle { MinHeight = 60, MaxHeight = 120 }, new AdaptiveNode(
+            new Row(gap: 0), new Box(new BoxStyle { Clip = true }, new Text("one", TypeRole.BodyM, Theme.TextPrimary)),
+            Filling(new Text("one", TypeRole.BodyM, Theme.TextPrimary)))), NoPresses),
+        ("capped-arms", new Box(new BoxStyle { MaxHeight = 120, Padding = EdgeInsets.All(8), BorderWidth = 1 }, new AdaptiveNode(
+            new Pressable(new Text("one", TypeRole.BodyM, Theme.TextPrimary), () => { }, "Press"),
+            new Box(new BoxStyle { Clip = true, MaxHeight = 300 }, new Text("one", TypeRole.BodyM, Theme.TextPrimary)),
+            Filling(new Text("one", TypeRole.BodyM, Theme.TextPrimary)))), NoPresses),
+        ("capped-arms-of-the-window", new Box(new BoxStyle { MaxHeight = SizeValue.WindowMinus(88) }, new AdaptiveNode(
+            new Box(new BoxStyle { Height = SizeValue.WindowMinus(0) }), new Overlay(new Text("Saved", TypeRole.BodyM, Theme.TextPrimary)),
+            Filling(new Text("one", TypeRole.BodyM, Theme.TextPrimary)))), NoPresses),
+        ("filling-box-arms", new Box(new BoxStyle { Height = SizeValue.Fill, MinHeight = 60 }, new AdaptiveNode(
+            new Link("/one", new Text("one", TypeRole.BodyM, Theme.TextPrimary)),
+            new Box(new BoxStyle { Clip = true }, new Text("one", TypeRole.BodyM, Theme.TextPrimary)),
+            Filling(new Text("one", TypeRole.BodyM, Theme.TextPrimary)))), NoPresses),
+        ("capped-box-that-is-filled", new Box(new BoxStyle { MaxHeight = 120 }, new Box(new BoxStyle { Height = SizeValue.Fill },
+            new ScrollView(new Text("one", TypeRole.BodyM, Theme.TextPrimary)))), NoPresses),
         // Content that FILLS its viewport (#1143), sideways inside a vertical one as a bounded code editor
         // nests them: each scroller is a flex line on its axis and its child grows and never shrinks. The
         // inner child is rigid, so its own `flex-shrink: 0` must stay one declaration on both sides.
@@ -171,6 +199,9 @@ public class ComponentParityFixtureTests
         ("listener-translucent", new Listener(new Box(new BoxStyle { Height = 40 })) { Behavior = HitTestBehavior.Translucent }, NoPresses),
         // A listener that holds the pointer for a drag carries the mark the pointer controller reads (#1664).
         ("listener-holds", new Listener(new Box(new BoxStyle { Height = 40 })) { HoldsPointer = true }, NoPresses),
+        // One that hears a trackpad's gesture carries the mark the controller tells it by, and the browser's own events
+        // that would zoom the page (#1662).
+        ("listener-pan-zoom", new Listener(new Box(new BoxStyle { Height = 40 })) { OnPointerPanZoomUpdate = _ => { } }, NoPresses),
         // Gestures of the app's own (#1563): the same transparent div, its child's box being its box, on both producers.
         ("raw-gesture-detector", new RawGestureDetector(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 40 }), []), NoPresses),
         // The focus of a subtree (#1897): a transparent div marked for the focus manager's driver, with the event it is
@@ -268,6 +299,29 @@ public class ComponentParityFixtureTests
             new Pressable(new AdaptiveNode(LiftCard(), medium: LiftCard()), () => { }),
             new Pressable(new Image("/light.png", 40, 40, label: "logo", darkSource: "/dark.png"), () => { })),
             NoPresses),
+        // A node that reports its child's size (#2067): a div that passes the child's fill and cap through, under a
+        // control too, its marker the client's alone, and a stack reads through it to a layer that paints nothing.
+        ("measured", Stack(Space.S2,
+            new Measured(new Box(new BoxStyle { Width = SizeValue.Fill, MaxWidth = 320, Height = 40 }), _ => { }),
+            new Pressable(new Measured(LiftCard(), _ => { }), () => { }),
+            MeasuredLayer()),
+            NoPresses),
+        // An image's box, written before its file arrives (#682), row by row of the table, with a dark pair, a zoomed
+        // filling picture, and a control around a filling one, which stretches with it.
+        ("image-two-numbers", new Image("/a.png", 320, 200), NoPresses),
+        ("image-width-alone", new Image(new ImageSource("/portrait.jpg", 1080, 1447), 540), NoPresses),
+        ("image-height-alone", new Image(new ImageSource("/logo.svg", 132, 35), height: 28), NoPresses),
+        ("image-neither", new Image(new ImageSource("/a.png", 240, 160)), NoPresses),
+        ("image-filling", new Image(Photograph, SizeValue.Fill, aspectRatio: 4f / 5), NoPresses),
+        ("image-fill-height-alone", new Image(Photograph, height: SizeValue.Fill), NoPresses),
+        ("image-window-width", new Image(Photograph, SizeValue.WindowMinus(200), aspectRatio: 4f / 5), NoPresses),
+        ("image-fill-and-number", new Image(Photograph, SizeValue.Fill, 200), NoPresses),
+        ("image-fill-both-no-aspect", new Image("/a.png", SizeValue.Fill, SizeValue.Fill), NoPresses),
+        ("image-zoomed-filling", new Image(Photograph, SizeValue.Fill, cornerRadius: new CornerRadii(24),
+            focalPoint: new Point(0.3f, 0.7f), zoom: 1.5f, aspectRatio: 4f / 5), NoPresses),
+        ("image-dark-pair-filling", new Image(Photograph, SizeValue.Fill, label: "Chart",
+            darkSource: new ImageSource("/photo-dark.jpg", 1200, 900)), NoPresses),
+        ("image-filling-in-a-control", new Pressable(new Image(Photograph, SizeValue.Fill), () => { }), NoPresses),
         // A value that moves (#1559): the child built for the value the node appears at, in a wrapper that
         // draws no box, and a control around it reads the fill and the cap of what it built.
         ("animated-builder", new AnimatedBuilder(1,
@@ -320,6 +374,29 @@ public class ComponentParityFixtureTests
             new Text("after", TypeRole.BodyM, Theme.TextPrimary),
             new Primitives.Theme(Theme.With(spacing: SpaceScale.OnGrid(6)), new Text("again", TypeRole.BodyM, Theme.TextPrimary)))),
             NoPresses),
+        // A section of other colours (#2310, #2311): the marker, one class with every colour of its theme, and its ink where no
+        // foreground is in effect. A literal in it is read back through ITS colours, a box's foreground above it wins, a
+        // foreground only a hover says reaches it through the cascade, and of two sections on one element the nearest is
+        // written. The page's theme inside another writes its colours back, and one of the same colours writes nothing.
+        ("theme-colours-differ", new Primitives.Theme(BrandColours, ColouredLines()), NoPresses),
+        ("theme-colours-equal", new Primitives.Theme(Theme.With(list: new ListTheme { ItemHeight = 61 }), ColouredLines()), NoPresses),
+        ("theme-colours-nested", new Primitives.Theme(BrandColours, new Primitives.Theme(StatedColours, new Text("Pricing"))), NoPresses),
+        ("theme-colours-nested-apart", new Primitives.Theme(StatedColours, Stack(Space.S2,
+            new Primitives.Theme(Theme, ColouredLines()), new Text("after"),
+            new Primitives.Theme(StatedColours, new Text("again")))), NoPresses),
+        ("theme-colours-under-a-foreground", new Box(new BoxStyle { Foreground = Theme.LinkColor },
+            new Primitives.Theme(BrandColours, new Text("Pricing"))), NoPresses),
+        ("theme-colours-under-a-hover", new Box(new BoxStyle { Hover = new StyleDiff { Foreground = Theme.LinkColor } },
+            new Primitives.Theme(BrandColours, new Pressable(new Text("Pricing"), () => { }))), NoPresses),
+        // A state a picture shows is the box's foreground at rest, and one a disabled control never enters is no foreground.
+        ("theme-colours-under-a-pictured-hover", new Simulated(SimulatedState.Hovered,
+            new Box(new BoxStyle { Hover = new StyleDiff { Foreground = Theme.LinkColor } },
+                new Primitives.Theme(BrandColours, new Text("Pricing")))), NoPresses),
+        ("theme-colours-in-a-disabled-control-pictured-pressed", new Pressable(new Simulated(SimulatedState.Hovered | SimulatedState.Pressed,
+            new Box(new BoxStyle { Hover = new StyleDiff { Foreground = Theme.LinkColor }, Pressed = new StyleDiff { Foreground = Theme.LinkColor } },
+                new Primitives.Theme(BrandColours, new Text("Pricing")))), () => { }, disabled: true), NoPresses),
+        ("theme-colours-on-a-collapsing-header", new Pinned(new Primitives.Theme(BrandColours, new Box(
+            new BoxStyle { Collapsed = new StyleDiff { Foreground = Theme.LinkColor } }, new Text("Pricing")))) { CollapseExtent = 144 }, NoPresses),
         // A child centred by a start at half the stack and a shift of half itself back: the shift moves
         // toward the end through the token sheet's --eq-inline, so it stays centred in both directions.
         ("shifted-centre", ShiftedCentre(), NoPresses),
@@ -452,6 +529,10 @@ public class ComponentParityFixtureTests
             kind: TextEntryKind.Email, prefix: "to", suffix: "@work"), NoPresses),
         // A field that takes text: its input is declared on the server, so the twin must wire it (#1985).
         ("text-input-typed", new TextInput("value", _ => { }, "Label", helper: "Typed into"), NoPresses),
+        // A field of several lines (#2836), with something on every side of its text: a leading glyph, both affixes and a
+        // trailing node, each in a cell beside the first line.
+        ("text-input-lines", new TextInput("one\ntwo", _ => { }, "Message", helper: "Typed into", leading: new Icon(Icons.Mail),
+            prefix: "to", suffix: "all", trailing: new Icon(Icons.Info), lines: 4), NoPresses),
         ("money-input", new MoneyInput(123450, null, "Price", Currency.Euro, helper: "VAT included"), NoPresses),
         ("number-input", new NumberInput(3, null, "Lead time", "days", 1, 30, helper: "Working days"), NoPresses),
         ("radio-group", new RadioGroup(["a", "b"], 0), NoPresses),
@@ -622,6 +703,20 @@ public class ComponentParityFixtureTests
             new(new Icon(new IconGlyph("pack", "M1 1h3v3H1z")), "Pack"),
             new(new Icon(Icons.Mail, color: Theme.TextPrimary), "Mail"),
         ], 0), NoPresses),
+        // The element each row of a grid is lowered inside carries the row's key, and none where the row has none: the key
+        // the build of a row that is a component gives its own root stays on that root (#2566).
+        ("navigable-keyed-rows", new Navigable(_ => { },
+                [GridRow(null, "Name"), GridRow("a", "Ada"), GridRow("b", "Bo"), new Building(GridRow("c", "Cy"))],
+                "People", hasHeaderRow: true), NoPresses),
+        // So does the cell a stack lowers a layer in, and the wrapper a custom layout lowers a LayoutId in (#2566).
+        ("stack-keyed-layers", Stacked(
+            new Text("Under", TypeRole.BodyM, Theme.TextPrimary) { Key = "a" },
+            new Text("Between", TypeRole.BodyM, Theme.TextPrimary),
+            new Positioned(new Text("Over", TypeRole.BodyM, Theme.TextPrimary), top: 0) { Key = "b" },
+            new Building(new Text("Built", TypeRole.BodyM, Theme.TextPrimary) { Key = "c" })), NoPresses),
+        ("custom-layout-keyed-children", Placed(
+            new LayoutId("first", new Text("First", TypeRole.BodyM, Theme.TextPrimary)) { Key = "a" },
+            new LayoutId("second", new Text("Second", TypeRole.BodyM, Theme.TextPrimary))), NoPresses),
         ("exclude-a-subtree", Line(false,
             new ExcludeSemantics(new Text("Decoration", TypeRole.BodyM, Theme.TextPrimary)),
             new Text("Shown", TypeRole.BodyM, Theme.TextPrimary)), NoPresses),
@@ -952,6 +1047,14 @@ public class ComponentParityFixtureTests
     /// <summary>The card of the pressable-through-wrappers case.</summary>
     private static Box LiftCard() => new(new BoxStyle { Width = 40, Height = 40, Background = Theme.Surface });
 
+    private static Primitives.Stack MeasuredLayer()
+    {
+        var stack = new Primitives.Stack();
+        stack.Add(LiftCard());
+        stack.Add(new Measured(new Box(), _ => { }));
+        return stack;
+    }
+
     /// <summary>The stack of #671: a slab, and an AdaptiveNode whose wide arm is a Positioned in the
     /// slab's top end corner.</summary>
     private static Primitives.Stack AdaptiveCorner()
@@ -1104,6 +1207,8 @@ public class ComponentParityFixtureTests
         // A bridge on another grid than the document's carries the space scope on its root (#2448).
         ("bridge-spacing-differ", FacedLines(), Theme.With(spacing: SpaceScale.OnGrid(6)), null),
         ("bridge-spacing-equal", FacedLines(), Theme.With(spacing: SpaceScale.OnGrid(4)), null),
+        // And one of other colours the colour scope (#2310).
+        ("bridge-colours-differ", ColouredLines(), BrandColours, null),
         ("bridge-styled-list", new List([new ListItem("Inbox")], style: new ListTheme { ItemHeight = 61 }),
             new SubtreeFacesTheme(Theme, text: null, SubtreeFacesTheme.VictorMono), null),
         // A bridge with no theme of its own, in a document whose text face is not Photon's, holding a section with
@@ -1123,6 +1228,20 @@ public class ComponentParityFixtureTests
             return new VisualNodeComponent(node, theme).Render();
     }
 
+    /// <summary>The section the colour cases place: Photon's theme with an ink that is the page's background and a background of
+    /// its own (TS twin: <c>brandColours</c>).</summary>
+    private static readonly IAppTheme BrandColours = RecolouredTheme.Of(Theme,
+        (nameof(IAppTheme.TextPrimary), Theme.Background), (nameof(IAppTheme.Background), Theme.LinkColor));
+
+    /// <summary>One that states what Photon's leaves unsaid too, its scrollbars and the text a selection covers.</summary>
+    private static readonly IAppTheme StatedColours = RecolouredTheme.Of(Theme,
+        (nameof(IAppTheme.TextPrimary), Theme.LinkColor), (nameof(IAppTheme.OnSelection), Theme.TextInverse),
+        (nameof(IAppTheme.ScrollbarThumb), Theme.LinkColor));
+
+    /// <summary>What a section's colours reach: a text that names none, a fill that is the page's background, and a field.</summary>
+    private static VisualNode ColouredLines() => Stack(Space.S2, new Text("Pricing"),
+        new Box(new BoxStyle { Background = Theme.Background }, new Text("literal")), new TextEntry("typed", null, "Field"));
+
     /// <summary>The text and the code of the face cases: a column of a paragraph and a line of code.</summary>
     private static VisualNode FacedLines() => Stack(Space.S2, new Text("Pricing", TypeRole.BodyM, Theme.TextPrimary),
         new Text("let x = 1;", TypeRole.BodyM, Theme.TextPrimary, mono: true));
@@ -1134,10 +1253,48 @@ public class ComponentParityFixtureTests
         return column;
     }
 
+    private static Row Filling(VisualNode child)
+    {
+        var row = new Row(gap: 0) { Width = SizeValue.Fill, Height = SizeValue.Fill };
+        row.Add(child);
+        return row;
+    }
+
     private static VisualNode Line(bool wrap, params VisualNode[] children)
     {
         var row = new Row(gap: 0) { Wrap = wrap };
         foreach (var child in children) row.Add(child);
+        return row;
+    }
+
+    private static Stack Stacked(params VisualNode[] layers)
+    {
+        var stack = new Stack();
+        foreach (var layer in layers) stack.Add(layer);
+        return stack;
+    }
+
+    /// <summary>The children in the wrappers a custom layout writes: the server never runs its delegate.</summary>
+    private static CustomMultiChildLayout Placed(params LayoutId[] children)
+    {
+        var layout = new CustomMultiChildLayout(new Unplaced());
+        foreach (var child in children) layout.Add(child);
+        return layout;
+    }
+
+    private sealed class Unplaced : MultiChildLayoutDelegate;
+
+    /// <summary>A component of no key that builds <paramref name="root"/>, which may carry one.</summary>
+    private sealed class Building(VisualNode root) : StatelessComponent
+    {
+        public override VisualNode Build(ComponentContext context) => root;
+    }
+
+    /// <summary>A row of one cell, under <paramref name="key"/>.</summary>
+    private static Row GridRow(string? key, string cell)
+    {
+        var row = new Row(gap: 0) { Key = key };
+        row.Add(new Pressable(new Text(cell, TypeRole.BodyM, Theme.TextPrimary), () => { }, cell, role: PressableRole.GridCell));
         return row;
     }
 

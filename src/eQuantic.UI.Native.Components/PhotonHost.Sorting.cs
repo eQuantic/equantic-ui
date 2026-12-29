@@ -58,6 +58,7 @@ public sealed partial class PhotonHost
     /// </summary>
     private void PressSort(Point point, PointerKind kind)
     {
+        if (_sort is { Press: not null }) return;
         _sort = null;
         if (_lastFrame is not { SortRegions: { Count: > 0 } regions } || OverField(point)) return;
         for (var i = regions.Count - 1; i >= 0; i--)
@@ -67,6 +68,7 @@ public sealed partial class PhotonHost
             if (!item.Enabled || list < 0 || regions[list].Node is not Sortable { Enabled: true } sortable) return;
             _sort = new SortGesture(regions[i].Element, item, regions[list].Element, sortable)
             {
+                Press = _press,
                 Kind = kind,
                 Start = point,
                 Pointer = point,
@@ -82,7 +84,7 @@ public sealed partial class PhotonHost
     /// ends.</summary>
     private bool MoveSort(Point point)
     {
-        if (_sort is not { ByKeyboard: false } sort) return false;
+        if (_sort is not { } sort || !ReferenceEquals(sort.Press, _press)) return false;
         if (!sort.Active)
         {
             var travel = MathF.Sqrt((point.X - sort.Start.X) * (point.X - sort.Start.X)
@@ -107,7 +109,7 @@ public sealed partial class PhotonHost
     /// leaves the press to press.</summary>
     private bool ReleaseSort()
     {
-        if (_sort is not { ByKeyboard: false } sort) return false;
+        if (_sort is not { } sort || !ReferenceEquals(sort.Press, _press)) return false;
         _sort = null;
         if (!sort.Active) return false;
         var landed = sort.Landing;
@@ -120,7 +122,7 @@ public sealed partial class PhotonHost
     /// <summary>The system took the pointer: the item goes back.</summary>
     private void CancelPointerSort()
     {
-        if (_sort is not { ByKeyboard: false } sort) return;
+        if (_sort is not { } sort || !ReferenceEquals(sort.Press, _press)) return;
         _sort = null;
         if (sort.Active) EndLift(sort);
     }
@@ -395,7 +397,8 @@ public sealed partial class PhotonHost
     /// </summary>
     private bool TickSort(double timeMs)
     {
-        if (_sort is not { ByKeyboard: false } sort) return false;
+        if (_sort is not { Press: { } press } sort) return false;
+        using var turn = Follow(press);
         if (!sort.Active)
         {
             if (sort.Kind != PointerKind.Touch) return false;
@@ -548,7 +551,6 @@ public sealed partial class PhotonHost
             if (!item.Enabled || list < 0 || regions[list].Node is not Sortable { Enabled: true } sortable) return false;
             var sort = new SortGesture(at, item, regions[list].Element, sortable)
             {
-                ByKeyboard = true,
                 Name = NameOf(item.Name, regions[i].Layout),
             };
             if (!LiftSort(sort)) return false;

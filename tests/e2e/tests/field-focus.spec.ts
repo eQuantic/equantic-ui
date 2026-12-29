@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { hydration } from '../support/pages';
+import { settled } from '../support/pages';
 
 /**
  * The focus of what takes text, moved from code (#1900): the dashboard's `/focus/fields` screen, whose fields, editor and sheet
@@ -16,7 +16,7 @@ const ROUTE = '/focus/fields';
 async function open(page: Page): Promise<void> {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(ROUTE);
-  await hydration(page);
+  await settled(page);
 }
 
 const keyboardLine = (page: Page) => page.getByRole('group', { name: 'Keyboard', exact: true });

@@ -211,6 +211,8 @@ internal sealed partial class WebLoweringVisitor
             },
         };
         cell.Children.Add(content);
+        // The cell is the sibling a reorder of the layers matches, so it carries the layer's key (TS twin, #2566).
+        CarryKey(raw, cell);
         return cell;
     }
 
@@ -285,7 +287,7 @@ internal sealed partial class WebLoweringVisitor
         RealizedElement? hoverPanel = null;
         if (anchored is { DescribesAnchor: true, OpenOnHover: true })
         {
-            hoverPanel = BuildAnchorPanel(anchored);
+            hoverPanel = OutsideTheSlot(() => BuildAnchorPanel(anchored));
             var words = WordsOf(hoverPanel);
             describedBy = words.Length > 0
                 ? $"eq-tip-{StyleAtomizer.Hash(words)}"
@@ -363,7 +365,7 @@ internal sealed partial class WebLoweringVisitor
 
         if (anchored.OpenOnHover)
         {
-            hoverPanel ??= BuildAnchorPanel(anchored);
+            hoverPanel ??= OutsideTheSlot(() => BuildAnchorPanel(anchored));
             if (describedBy is not null)
             {
                 hoverPanel.Role = "tooltip";
@@ -383,7 +385,8 @@ internal sealed partial class WebLoweringVisitor
         // both the dismissal and the page veil.
         var scrimBox = new Box((anchored.ScrimStyle ?? default) with { Width = SizeValue.Fill, Height = SizeValue.Fill });
         if (anchored.OnDismiss is { } dismiss
-            && Lower(new Pressable(scrimBox, dismiss, label: "Dismiss"), horizontalAxis: null, LoweringPath.Scrim) is { } scrim)
+            && OutsideTheSlot(() => Lower(
+                new Pressable(scrimBox, dismiss, label: "Dismiss"), horizontalAxis: null, LoweringPath.Scrim)) is { } scrim)
         {
             scrim.ClassName = string.IsNullOrEmpty(scrim.ClassName)
                 ? "eq-anchor-scrim" : $"{scrim.ClassName} eq-anchor-scrim";
@@ -404,7 +407,7 @@ internal sealed partial class WebLoweringVisitor
             host.Children.Add(scrim);
         }
 
-        var openPanel = BuildAnchorPanel(anchored);
+        var openPanel = OutsideTheSlot(() => BuildAnchorPanel(anchored));
         if (panelId is not null)
         {
             openPanel.Role = anchored.PanelRole switch
@@ -463,6 +466,7 @@ internal sealed partial class WebLoweringVisitor
         FlexNode flex => string.Concat(flex.Children.Select(TextContentOf)),
         Pressable pressable => TextContentOf(pressable.Child),
         Group group => TextContentOf(group.Child),
+        Control control => TextContentOf(control.Child),
         MergeSemantics merge => TextContentOf(merge.Child),
         ExcludeSemantics exclude => TextContentOf(exclude.Child),
         Semantics part => TextContentOf(part.Child),
@@ -705,6 +709,9 @@ internal sealed partial class WebLoweringVisitor
                 Top = TokenCss.Px(collapses ? pinned.Offset - pinned.CollapseExtent : pinned.Offset),
                 Left = pinned.Float ? "0" : null,
                 Right = pinned.Float ? "0" : null,
+                // As tall as its content, whatever holds it: a sticky box travels inside its parent, and one stretched to
+                // its parent's height, by a Flexible's slot or a row that stretches, has nowhere to go (#2590).
+                Height = pinned.Float ? null : "fit-content",
                 // CHROME, above anything the CONTENT can reach. Plain pinned used to sit at 1, one
                 // step above nothing, which is a number competing with other numbers: a raised card
                 // (elevation carries 1–5 now) or a deep enough stack cell would out-stack the pinned
@@ -724,9 +731,13 @@ internal sealed partial class WebLoweringVisitor
         // Elevation, the one a developer reaches for first (Flutter's `scrolledUnderElevation`), a
         // Gradient, a Transform and the Shadows did nothing. Each declaration lands in the scrolled
         // variant, which applies while the runtime marks the header scrolled.
+        // A header's chrome is no box and states no size, so a scrolled style that sets one is refused (#2569).
+        StyleDiff.RequireStatedSize(Pinned.ScrolledBase with { Scrolled = pinned.ScrolledStyle });
         if (pinned.ScrolledStyle is { IsEmpty: false } scrolled)
         {
             element.ScrolledDeclarations.AddRange(DiffDeclarations(scrolled, Pinned.ScrolledBase));
+            // The header says no foreground at rest, so a section under it reads the scrolled one from the cascade.
+            if (scrolled.Foreground is not null) element.ScrolledDeclarations.Add((InkVariable, InheritedInk));
             // And a header that paints is in the way of what scrolls under it, where the stack it is a layer of is not (#2865).
             if (Paints(scrolled)) element.ScrolledDeclarations.Add(("pointer-events", "auto"));
         }
@@ -809,7 +820,8 @@ internal sealed partial class WebLoweringVisitor
     /// An item of a scroller's line that fills its viewport (TS twin: <c>fillsViewport</c>): it never shrinks
     /// under its content, and it grows to the viewport on the scroll axis unless it states a length there, a
     /// fixed size or the window's (<c>px</c>, <c>100vh</c> or <c>calc</c>), which stands, as it does on Photon and across
-    /// under the line's stretch. Its own flex-shrink is replaced, never joined. Through a wrapper that draws no
+    /// under the line's stretch. So does a <see cref="Pinned"/>'s height, its content's (#2590); a WIDTH of the content's is
+    /// a wrapper's, whose child may fill. Its own flex-shrink is replaced, never joined. Through a wrapper that draws no
     /// box, the items are the first descendants that draw one (#1158).
     /// </summary>
     private static HtmlElement? FillsViewport(HtmlElement? lowered, bool horizontal)
@@ -824,7 +836,8 @@ internal sealed partial class WebLoweringVisitor
         lowered.Style ??= new HtmlStyle();
         var own = (horizontal ? lowered.Style.Width : lowered.Style.Height)?.Trim();
         if (own is null || !(own.EndsWith("px", StringComparison.Ordinal) || own.EndsWith("vh", StringComparison.Ordinal)
-                || own.EndsWith("vw", StringComparison.Ordinal) || own.StartsWith("calc(", StringComparison.Ordinal)))
+                || own.EndsWith("vw", StringComparison.Ordinal) || own.StartsWith("calc(", StringComparison.Ordinal)
+                || (!horizontal && own == "fit-content")))
             lowered.Style.FlexGrow = "1";
         lowered.Style.FlexShrink = "0";
         return lowered;
@@ -991,7 +1004,9 @@ internal sealed partial class WebLoweringVisitor
             },
         };
         wrapper.Children.Add(box);
-        return wrapper;
+        // The wrapper is the LayoutId's element, which nothing dispatches, so it carries what every node's element
+        // does: its key, which a reorder of the children matches, its bookmark and its origin (TS twin, #2566).
+        return Decorate(child, wrapper);
     }
 
     /// <summary>
@@ -1011,6 +1026,9 @@ internal sealed partial class WebLoweringVisitor
     private HtmlElement LowerBox(Box box)
     {
         var style = box.Style;
+        // A state's size needs both of the box's own (#2569): the box then stands in a slot of its resting size.
+        var sized = StyleDiff.RequireStatedSize(style);
+        var corners = new StateCorners(style).Resting;
         var collapsed = CollapsedLookOf(style);
         var element = new RealizedElement("div")
         {
@@ -1021,15 +1039,15 @@ internal sealed partial class WebLoweringVisitor
             Style = new HtmlStyle
             {
                 // A CAP with no decided height bounds the child, as the layout engine does: as a
-                // flex column, a child that may shrink (a scroller, a Fill box, both `min-height:
-                // 0`) takes the capped height and scrolls, and any other child keeps the content
-                // height a block gave it. As a block, a scroller's `height: 100%` resolved against
-                // no height at all, it grew with its content inside a box that clipped it, and
-                // nothing scrolled (defect 4 of docs/CODE-EDITOR-PLAN.md).
+                // flex column, a child that may shrink takes the capped height, and any other keeps the
+                // content height a block gave it. A child that asks for all the height is laid out by
+                // LayOutAFillingChild instead, once it is lowered.
                 Display = CapsItsChild(box) ? Display.Flex : null,
                 FlexDirection = CapsItsChild(box) ? FlexDirection.Column : null,
-                Width = Size(style.Width),
-                Height = Size(style.Height, vertical: true),
+                // A box in a slot takes the slot's size at rest, so whatever the parent does to the slot it does to the
+                // box, and a state's rule states its own (#2569).
+                Width = sized ? "100%" : Size(style.Width),
+                Height = sized ? "100%" : Size(style.Height, vertical: true),
                 FlexShrink = Rigid(style.Width, style.Height),
                 // FILL is a CEILING: a flex/grid item's automatic minimum size overrides width,
                 // so a Fill box grew past its parent to fit its longest content. An explicit
@@ -1041,8 +1059,10 @@ internal sealed partial class WebLoweringVisitor
                 // The caps go through the same axis-aware translation as the sizes: Hug is
                 // unbounded (null), a number is dp, and the window kind becomes a `calc` the
                 // browser resolves per window.
-                MaxWidth = Size(style.MaxWidth),
-                MaxHeight = Size(style.MaxHeight, vertical: true),
+                // In a slot, a Fill cap is the slot's to hold: here it would be a share of the resting size, and hold a
+                // state's size to it.
+                MaxWidth = sized && style.MaxWidth.Kind == SizeKind.Fill ? null : Size(style.MaxWidth),
+                MaxHeight = sized && style.MaxHeight.Kind == SizeKind.Fill ? null : Size(style.MaxHeight, vertical: true),
                 // Physical when the start and the end are equal, logical when they differ, so it mirrors (#1568).
                 Padding = TokenCss.Padding(style.Padding),
                 PaddingBlock = TokenCss.PaddingBlock(style.Padding),
@@ -1050,7 +1070,7 @@ internal sealed partial class WebLoweringVisitor
                 // The foreground the text and icons inside inherit when they name none (#614): CSS's
                 // own inheritance is DefaultTextStyle's, so it is one declaration here.
                 Color = style.Foreground is { } fg ? TokenCss.Value(fg) : null,
-                BorderRadius = style.CornerRadius.IsZero ? null : TokenCss.Radius(style.CornerRadius),
+                BorderRadius = corners.IsZero ? null : TokenCss.Radius(corners),
                 // Depth (Elevation), the CUSTOM shadow and the inset highlight compose as one
                 // box-shadow list — the design stacks glows on elevated glossy cards.
                 BoxShadow = ShadowList(style.Elevation, style.Shadow, style.Shadows, style.InsetHighlight),
@@ -1104,7 +1124,7 @@ internal sealed partial class WebLoweringVisitor
         };
         // The fill: its bottom colour as background-color and the layers over it as background images, the
         // first on top as CSS composes them (#1937, #2528).
-        new BackgroundLayers(style.Background, _context.Theme, DrawsBorder(style)).WriteInto(element.Style!);
+        new BackgroundLayers(style.Background, _section, DrawsBorder(style)).WriteInto(element.Style!);
 
         // ELEVATION DECIDES WHAT IS ON TOP, not just how deep the shadow is.
         //
@@ -1128,12 +1148,14 @@ internal sealed partial class WebLoweringVisitor
         // element are decided by stylesheet insertion order — which depends on what the rest of
         // the page happened to emit first.
         var simulated = _simulated;
-        if (box.Style.Hover is { IsEmpty: false } hover)
+        if (box.Style.Hover is { IsEmpty: false } hover && !_inDisabledControl)
         {
-            // Inside an enabled control the hover is the control's, as the focus and the press are
-            // (#614); outside every control, and inside a disabled one, it is the box's own.
+            // Inside a control the hover is the control's, as the focus and the press are (#614); outside every
+            // control it is the box's own. A disabled control shows none (#2602).
             if (simulated.HasFlag(SimulatedState.Hovered)) ApplyDiff(element.Style, hover, box.Style);
-            else AppendDiff(element, _inEnabledControl ? StyleSink.ControlHover : ":hover", hover, box.Style);
+            else AppendDiff(element,
+                _inControlNode ? StyleSink.NodeHover : _inEnabledControl ? StyleSink.ControlHover : ":hover",
+                hover, box.Style);
         }
         // Focus and press are the CONTROL's states, so they go to the families that select every box
         // inside the control (#508), and they are laid over the base in the handoff's order: a
@@ -1141,12 +1163,12 @@ internal sealed partial class WebLoweringVisitor
         if (box.Style.Focus is { IsEmpty: false } focus && !_inDisabledControl)
         {
             if (simulated.HasFlag(SimulatedState.Focused)) ApplyDiff(element.Style, focus, box.Style);
-            else AppendDiff(element, StyleSink.ControlFocus, focus, box.Style);
+            else AppendDiff(element, _inControlNode ? StyleSink.NodeFocus : StyleSink.ControlFocus, focus, box.Style);
         }
         if (box.Style.Pressed is { IsEmpty: false } pressed && !_inDisabledControl)
         {
             if (simulated.HasFlag(SimulatedState.Pressed)) ApplyDiff(element.Style, pressed, box.Style);
-            else AppendDiff(element, StyleSink.ControlPressed, pressed, box.Style);
+            else AppendDiff(element, _inControlNode ? StyleSink.NodePressed : StyleSink.ControlPressed, pressed, box.Style);
         }
         // The HEADER's scroll (#1769): the nearest pinned header around the box decides, whoever
         // lowers it, so it is a rule on the header's attribute and never a flag of this walk, which a
@@ -1156,7 +1178,7 @@ internal sealed partial class WebLoweringVisitor
             // A SIMULATED state was written into the resting declarations above, which the scrolled
             // rule outweighs, so the state it pictures is laid over the scroll here, in the order a
             // real one wins, as Photon lays it.
-            if (simulated.HasFlag(SimulatedState.Hovered) && box.Style.Hover is { IsEmpty: false } shownHover)
+            if (!_inDisabledControl && simulated.HasFlag(SimulatedState.Hovered) && box.Style.Hover is { IsEmpty: false } shownHover)
                 headerScrolled = LaidOver(headerScrolled, shownHover);
             if (!_inDisabledControl && simulated.HasFlag(SimulatedState.Focused) && box.Style.Focus is { IsEmpty: false } shownFocus)
                 headerScrolled = LaidOver(headerScrolled, shownFocus);
@@ -1169,9 +1191,16 @@ internal sealed partial class WebLoweringVisitor
         if (collapsed is not null)
             foreach (var (property, value) in collapsed.Declarations())
                 element.PseudoDeclarations.Add((StyleSink.HeaderCollapsed, property, value));
+        // A foreground only a state says reaches a section below through the cascade (InkVariable).
+        var says = element.Style!.Color is not null;
+        if (!says)
+            element.PseudoDeclarations.AddRange([.. element.PseudoDeclarations.Where(state => state.Prop == "color")
+                .Select(state => (state.Pseudo, InkVariable, InheritedInk))]);
 
-        if (box.Child is not null && LowerUnderItsLook(box) is { } child)
+        if (box.Child is not null && LowerUnderItsLook(box, says) is { } child)
         {
+            if (BoundsItsHeight(style) && AnArmFillsTheHeight(child))
+                LayOutAFillingChild(element.Style, child, CapsItsChild(box) ? RoomUnderItsCap(style) : null);
             // A box with a DECIDED height hands that height to an auto-sized container child — the
             // native twin of this is the block stretch the layout engine applies on both axes. CSS
             // gives it for free on the width (a div's child div is full-width) and nothing on the
@@ -1187,15 +1216,49 @@ internal sealed partial class WebLoweringVisitor
             }
             element.Children.Add(child);
         }
-        return element;
+        return sized ? Slot(element, style) : element;
     }
 
-    /// <summary>The box's child, lowered with the box's look laid over the look around it (#1577), and
-    /// the look around it back after, whatever the child's lowering did.</summary>
-    private HtmlElement? LowerUnderItsLook(Box box)
+    /// <summary>The class of the room a box a state resizes stands in (<see cref="Slot"/>). Its rules, and the control's
+    /// rules that reach the box through it, are the theme stylesheet's. The TypeScript twin is <c>STATE_SLOT</c>.</summary>
+    internal const string StateSlot = "eq-slot";
+
+    /// <summary>
+    /// The room a box a state resizes takes in its parent (#2569): a slot of the box's resting size, which takes its place in
+    /// layout and whatever a parent sets on its child, holding the box centred on it, so a state's size moves nothing around
+    /// it. The box keeps its classes, its states and its children. The TypeScript twin is <c>sizedSlot</c>.
+    /// </summary>
+    private RealizedElement Slot(HtmlElement box, BoxStyle style)
+    {
+        var slot = new RealizedElement("div")
+        {
+            ClassName = StateSlot,
+            Style = new HtmlStyle
+            {
+                Width = Size(style.Width),
+                Height = Size(style.Height, vertical: true),
+                FlexShrink = Rigid(style.Width, style.Height),
+                MinWidth = style.MinWidth > 0 ? TokenCss.Px(style.MinWidth) : null,
+                MinHeight = style.MinHeight > 0 ? TokenCss.Px(style.MinHeight) : null,
+                MaxWidth = Size(style.MaxWidth),
+                MaxHeight = Size(style.MaxHeight, vertical: true),
+                // A resting size that changes glides here, where it is: the box fills the slot and follows.
+                Transition = style.Transition is { } glide ? TokenCss.SizeTransition(glide) : null,
+            },
+        };
+        slot.Children.Add(box);
+        return slot;
+    }
+
+    /// <summary>The box's child, lowered with the box's look laid over the look around it (#1577) and under its
+    /// foreground when it says one at rest (<paramref name="saysForeground"/>), and what was around the box back after,
+    /// whatever the child's lowering did.</summary>
+    private HtmlElement? LowerUnderItsLook(Box box, bool saysForeground)
     {
         var around = _content;
+        var underForeground = _underForeground;
         _content = ContentStyle.Merge(around, box.Style.Content);
+        _underForeground |= saysForeground;
         try
         {
             return Lower(box.Child!, horizontalAxis: null, LoweringPath.Child);
@@ -1203,7 +1266,83 @@ internal sealed partial class WebLoweringVisitor
         finally
         {
             _content = around;
+            _underForeground = underForeground;
         }
+    }
+
+    /// <summary>Whether a box bounds its height without stating it: a least or a greatest height, on a box that hugs or
+    /// that fills what may state none (TS twin: <c>boundsItsHeight</c>).</summary>
+    private static bool BoundsItsHeight(in BoxStyle style) =>
+        style.Height.Kind is SizeKind.Hug or SizeKind.Fill
+        && (style.MinHeight > 0 || style.MaxHeight.Kind != SizeKind.Hug);
+
+    /// <summary>
+    /// Whether a box's child fills its height, or an arm of the adaptive node it is does. A page is sent with every arm and
+    /// shows one, which the box cannot know, so one that fills is enough for the box to share its height, and each of the
+    /// others keeps its own (<see cref="KeepItsOwnSize"/>). Where every arm had to fill, the one shown stood at the top until
+    /// the browser held it alone. TS twin: <c>anArmFillsTheHeight</c>.
+    /// </summary>
+    private static bool AnArmFillsTheHeight(HtmlElement element) =>
+        DrawsNoBox(element)
+            ? element.Children.OfType<HtmlElement>().Any(AnArmFillsTheHeight)
+            : element.Style?.Height == "100%";
+
+    /// <summary>
+    /// Lays out the child that fills a box whose height is only bounded (<see cref="BoundsItsHeight"/>), as the layout
+    /// engine does: the child is as tall as the box, its least height included, and never taller than its greatest. CSS
+    /// reads neither as a height, so the child's <c>height: 100%</c> was of none and it stood at the top, as tall as what
+    /// it held (#3108). One row that shares the box's height is one, and it is a height to everything further down that
+    /// fills too, where a flex item's is not: a scroller in a box that fills a capped box grew with its content, was cut,
+    /// and scrolled nothing. The column is the box's width, as a block's is. TS twin: <c>CELL</c>.
+    /// </summary>
+    private static void LayOutAFillingChild(HtmlStyle style, HtmlElement child, string? room)
+    {
+        MakeCell(style);
+        style.FlexDirection = null;
+        KeepItsOwnSize(child, room);
+    }
+
+    /// <summary>
+    /// Gives an item of the grid the size the box gives it when it holds it alone, as the browser does once the page has
+    /// hydrated. What fills is laid out by this grid then too, and it stretches over the column, where a block leaves a
+    /// button as wide as what it holds, and a link, which is a block, as wide as the box. What does not fill is laid out by
+    /// a block, or by the column a capped box is (<paramref name="room"/> says the height that box leaves it, and is null
+    /// for any other): it is as tall as what it holds, and a column stretches it over its width and shrinks what states a
+    /// height or cuts what it holds. A layer is held to the window, so none of this is said to it. Said by each element that
+    /// draws a box, so each arm of an adaptive node answers for its own size. TS twin: <c>keepItsOwnSize</c>.
+    /// </summary>
+    private static void KeepItsOwnSize(HtmlElement element, string? room)
+    {
+        if (DrawsNoBox(element))
+        {
+            foreach (var inner in element.Children.OfType<HtmlElement>()) KeepItsOwnSize(inner, room);
+            return;
+        }
+        if (StandsOutOfTheFlow(element)) return;
+        var style = element.Style ??= new HtmlStyle();
+        var inAColumn = room is not null && style.Height != "100%";
+        if (!inAColumn && style.Width is null && !TakesTheWidthItIsGiven(element) && element is not RealizedElement { Tag: "a" })
+            style.JustifySelf = "start";
+        if (style.Height is null) style.AlignSelf = "start";
+        if (inAColumn && style.FlexShrink is null && (style.Height ?? style.Overflow) is not null)
+            style.MaxHeight = style.MaxHeight is { } own ? $"min({own}, {room})" : "100%";
+    }
+
+    /// <summary>Whether an element is held to the window or to a corner instead of taking a place among its siblings: an
+    /// overlay's layer, whose class says so, or what states its position. TS twin: <c>standsOutOfTheFlow</c>.</summary>
+    private static bool StandsOutOfTheFlow(HtmlElement element) =>
+        element.Style?.Position is Position.Fixed or Position.Absolute
+        || (element.ClassName ?? "").Split(' ').Contains("eq-overlay");
+
+    /// <summary>The height a capped box leaves what it holds, as a term of a CSS sum: its cap, less the padding and the border
+    /// it draws inside it. A share of the box around it is the row's own height. TS twin: <c>roomUnderItsCap</c>.</summary>
+    private string RoomUnderItsCap(BoxStyle style)
+    {
+        var edges = style.Padding.Top + style.Padding.Bottom
+            + (style.BorderSides.HasFlag(BorderSides.Top) ? style.BorderWidth : 0)
+            + (style.BorderSides.HasFlag(BorderSides.Bottom) ? style.BorderWidth : 0);
+        var cap = Size(style.MaxHeight, vertical: true)!;
+        return edges > 0 && style.MaxHeight.Kind != SizeKind.Fill ? $"{cap} - {TokenCss.Px(edges)}" : cap;
     }
 
     /// <summary>Whether this box bounds its child by a cap alone: a height cap, no decided height,
@@ -1344,13 +1483,13 @@ internal sealed partial class WebLoweringVisitor
         {
             var bordered = DrawsBorder(style) || diff.BorderWidth > 0;
             Brush?[] fills = [style.Background, .. StateFills(style)];
-            var others = fills.Select(other => new BackgroundLayers(other, _context.Theme, bordered)).ToList();
-            declarations.AddRange(new BackgroundLayers(fill, _context.Theme, bordered, variants).Replacing(others));
+            var others = fills.Select(other => new BackgroundLayers(other, _section, bordered)).ToList();
+            declarations.AddRange(new BackgroundLayers(fill, _section, bordered, variants).Replacing(others));
         }
         // A border only the state draws: the resting gradient runs under it, as under one the box always has. CSS starts
         // it again inside a border unless its origin says otherwise, which a box with no border at rest does not say.
         else if (diff.BorderWidth > 0 && !DrawsBorder(style)
-            && new BackgroundLayers(style.Background, _context.Theme, bordered: true).Origins is { } origins)
+            && new BackgroundLayers(style.Background, _section, bordered: true).Origins is { } origins)
             declarations.Add(("background-origin", origins));
         if (diff.BackdropBlur is { } blur)
         {
@@ -1360,8 +1499,22 @@ internal sealed partial class WebLoweringVisitor
         }
         // An identity transform is "none": it is how a state undoes the base's transform.
         if (diff.Transform is { } transform) declarations.Add(("transform", TokenCss.Transform(transform) ?? "none"));
+        if (new StateCorners(style).Of(diff) is { } corners) declarations.Add(("border-radius", TokenCss.Radius(corners)));
+        // The box's own rectangle, centred in its slot (#2569).
+        if (diff.Width is { } width) declarations.Add(("width", OverItsSlot(width, style.Width.Value)));
+        if (diff.Height is { } height) declarations.Add(("height", OverItsSlot(height, style.Height.Value)));
         return declarations;
     }
+
+    /// <summary>
+    /// A state's side, written as what it adds to the resting one over the slot the box fills (#2569). The resting size
+    /// glides on the slot and the state's on the box, so the two add up, as Photon's two tracks do; a length here glided
+    /// toward a 100% that was gliding too, and fell under both ends on the way. The twin is <c>overItsSlot</c>.
+    /// </summary>
+    private static string OverItsSlot(float side, float resting) =>
+        side == resting ? "100%"
+        : side > resting ? $"calc(100% + {TokenCss.Px(side - resting)})"
+        : $"calc(100% - {TokenCss.Px(resting - side)})";
 
     /// <summary>
     /// The same members, written over the BASE style — what a simulated state does. They are
@@ -1403,6 +1556,9 @@ internal sealed partial class WebLoweringVisitor
                 case "backdrop-filter": style.BackdropFilter = value; break;
                 case "-webkit-backdrop-filter": break;
                 case "transform": style.Transform = value; break;
+                case "border-radius": style.BorderRadius = value; break;
+                case "width": style.Width = value; break;
+                case "height": style.Height = value; break;
                 default: throw new InvalidOperationException($"A state declaration with no HtmlStyle property: {property}.");
             }
         }
@@ -1424,6 +1580,9 @@ internal sealed partial class WebLoweringVisitor
         BackdropBlur = over.BackdropBlur ?? under.BackdropBlur,
         Transform = over.Transform ?? under.Transform,
         Shadows = over.Shadows ?? under.Shadows,
+        CornerRadius = over.CornerRadius ?? under.CornerRadius,
+        Width = over.Width ?? under.Width,
+        Height = over.Height ?? under.Height,
     };
 
     /// <summary>Spec S5: a StyleDiff's set members as pseudo-state declarations (base values keep).</summary>
@@ -1500,7 +1659,7 @@ internal sealed partial class WebLoweringVisitor
                 BorderRadius = flex.CornerRadius.IsZero ? null : TokenCss.Radius(flex.CornerRadius),
             },
         };
-        new BackgroundLayers(flex.Background, _context.Theme, bordered: false).WriteInto(element.Style!);
+        new BackgroundLayers(flex.Background, _section, bordered: false).WriteInto(element.Style!);
 
         Func<VisualNode, HtmlElement?> item = child => LowerFlexItem(child, horizontal);
         for (var index = 0; index < flex.Children.Count; index++)
@@ -1605,7 +1764,7 @@ internal sealed partial class WebLoweringVisitor
     /// positions built.
     /// </summary>
     private HtmlElement? Arm(VisualNode arm, Func<VisualNode, HtmlElement?> place, int index) =>
-        At(LoweringPath.Item(index), () => place(arm));
+        At(LoweringPath.Item(index), () => LowerArm(() => place(arm)));
 
     /// <summary>Spec S4: CSS Grid — tracks as "px | minmax(min, Nfr) | auto" or one auto-fill repeat, the gap pair, spans
     /// per child.</summary>
@@ -1704,6 +1863,11 @@ internal sealed partial class WebLoweringVisitor
         // A ZERO weight takes no share (#680): it keeps its basis, and without one it starts from
         // its content, `auto`. `0%` would size an item that never grows at nothing, where Photon
         // measures the child, as Flutter lets an inflexible child determine its own size.
+        //
+        // The item is a grid of ONE cell, the slot (#2590): a child without a size of its own is stretched to the cell on
+        // both axes and a fixed one keeps its size, as Photon's slot lays them. A block gave its child the width and left
+        // it as tall as its content, and a button or a text hugged on both axes. WebLoweringVisitor.Slot.cs carries the
+        // slot through the wrappers around the child.
         var basis = flexible.Basis > 0 ? TokenCss.Px(flexible.Basis)
             : flexible.Flex == 0 ? "auto"
             : "0%";
@@ -1721,7 +1885,8 @@ internal sealed partial class WebLoweringVisitor
                 MinHeight = horizontalAxis is false ? "0" : null,
             },
         };
-        if (Lower(flexible.Child, horizontalAxis, LoweringPath.Child) is { } child)
+        MakeCell(element.Style);
+        if (LowerSlotted(flexible.Child, horizontalAxis) is { } child)
             element.Children.Add(child);
         return element;
     }

@@ -38,18 +38,23 @@ internal sealed class CollapsedLook
     private readonly StyleDiff _collapsed;
     private readonly IReadOnlyList<StyleDiff> _shown;
     private readonly IAppTheme _theme;
+    private readonly IAppTheme _section;
 
     /// <param name="resting">The box's own style, whose values the blend starts from.</param>
     /// <param name="collapsed">The look the box blends into.</param>
     /// <param name="shown">The diffs of the states a picture shows (a simulated hover, focus, press): a member one of
     /// them sets is left to it, and the box's elevation and shadows, one declaration, leave together.</param>
     /// <param name="theme">The theme whose elevations the box's shadow reads.</param>
-    internal CollapsedLook(in BoxStyle resting, StyleDiff collapsed, IReadOnlyList<StyleDiff> shown, IAppTheme theme)
+    /// <param name="section">The theme of the section the box stands in, whose ink a drawing tile of the fill is drawn
+    /// in (#2310).</param>
+    internal CollapsedLook(in BoxStyle resting, StyleDiff collapsed, IReadOnlyList<StyleDiff> shown, IAppTheme theme,
+        IAppTheme section)
     {
         _resting = resting;
         _collapsed = collapsed;
         _shown = shown;
         _theme = theme;
+        _section = section;
     }
 
     /// <summary>The CSS properties the look writes, which the box's own transition leaves out so each frame's value
@@ -66,9 +71,21 @@ internal sealed class CollapsedLook
             if (_collapsed.Opacity is not null) properties.Add("opacity");
             if (_collapsed.BackdropBlur is not null) properties.Add("backdrop-filter");
             if (_collapsed.Transform is not null) properties.Add("transform");
+            if (_collapsed.CornerRadius is not null) properties.Add("border-radius");
             return properties;
         }
     }
+
+    /// <summary>
+    /// <paramref name="color"/>, the colour a look of this kind wrote, starting from <paramref name="ink"/> where it started
+    /// from the one the box inherits. A section's own root says its ink at rest (#2310), and there <c>currentcolor</c> is
+    /// the colour from outside the section, at every fraction of the header (TS twin: <c>collapsedFrom</c>).
+    /// </summary>
+    internal static string From(string color, string ink) =>
+        color.EndsWith(Inherited, StringComparison.Ordinal) ? $"{color[..^Inherited.Length]}, {ink})" : color;
+
+    /// <summary>How a blend that starts from the inherited colour ends.</summary>
+    private const string Inherited = ", currentcolor)";
 
     /// <summary>The declarations, in the order a state's diff writes its own (<c>DiffDeclarations</c>).</summary>
     internal IEnumerable<(string Property, string Value)> Declarations()
@@ -78,7 +95,7 @@ internal sealed class CollapsedLook
         if (_collapsed.Background is SolidBrush background && !Shown(s => s.Background is not null))
         {
             var to = TokenCss.Value(background.Color);
-            yield return new BackgroundLayers(_resting.Background, _theme, bordered: false)
+            yield return new BackgroundLayers(_resting.Background, _section, bordered: false)
                 .Blending(from => Mix(to, from));
         }
         // No foreground of its own is the one the box inherits, which only `currentcolor` can name.
@@ -106,6 +123,24 @@ internal sealed class CollapsedLook
         }
         if (_collapsed.Transform is { } transform && !Shown(s => s.Transform is not null))
             yield return ("transform", TransformBlend(_resting.Transform ?? Transform2D.Scale(1), transform));
+        if (_collapsed.CornerRadius is not null && !Shown(s => s.CornerRadius is not null))
+        {
+            var corners = new StateCorners(_resting);
+            yield return ("border-radius", CornerBlend(corners.Resting, corners.Of(_collapsed)!.Value));
+        }
+    }
+
+    /// <summary>Each corner on its way from the box's own to the collapsed one, one value where the four travel alike, in
+    /// CSS's order (#2569).</summary>
+    private static string CornerBlend(CornerRadii from, CornerRadii to)
+    {
+        var topLeft = Blend(from.TopLeft, to.TopLeft, "px", TokenCss.Px);
+        var topRight = Blend(from.TopRight, to.TopRight, "px", TokenCss.Px);
+        var bottomRight = Blend(from.BottomRight, to.BottomRight, "px", TokenCss.Px);
+        var bottomLeft = Blend(from.BottomLeft, to.BottomLeft, "px", TokenCss.Px);
+        return topLeft == topRight && topRight == bottomRight && bottomRight == bottomLeft
+            ? topLeft
+            : $"{topLeft} {topRight} {bottomRight} {bottomLeft}";
     }
 
     private bool Shown(Func<StyleDiff, bool> sets) => _shown.Any(sets);

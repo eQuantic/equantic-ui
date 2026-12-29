@@ -410,6 +410,12 @@ export interface StyleDiffValue {
   transform?: TransformValue | null;
   /** The custom shadows while active, replacing the base's `shadow` and `shadows`. */
   shadows?: ShadowSpecValue[] | null;
+  /** The box's corners while active, replacing the base's (C# `StyleDiff.CornerRadius`, #2569). */
+  cornerRadius?: CornerRadiiValue | null;
+  /** The box's width while active, about its centre (C# `StyleDiff.Width`, #2569). */
+  width?: number | null;
+  /** The box's height while active (C# `StyleDiff.Height`, #2569). */
+  height?: number | null;
 }
 
 /** Wire shape of the C# `ShadowSpec` (offsetY, blur, spread, color). */
@@ -575,6 +581,11 @@ export interface ListenerNode extends VisualNodeValue {
   onPointerCancel?: ((event: PointerEvent) => void) | null;
   onPointerHover?: ((event: PointerEvent) => void) | null;
   onPointerScroll?: ((event: PointerEvent) => void) | null;
+  onPointerPanZoomStart?: ((event: PointerEvent) => void) | null;
+  onPointerPanZoomUpdate?: ((event: PointerEvent) => void) | null;
+  onPointerPanZoomEnd?: ((event: PointerEvent) => void) | null;
+  /** Whether it has any of the three: a trackpad's movement is then told as a gesture, and not as a scroll too (#1662). */
+  hearsPanZoom?: boolean;
   behavior?: HitTestBehaviorValue;
   /** Whether a mouse drag that went down on the listener holds the pointer until its end (#1664). */
   holdsPointer?: boolean;
@@ -756,6 +767,13 @@ export interface InFlowNode extends VisualNodeValue {
 export interface InheritedNode extends VisualNodeValue {
   nodeKind: 'inherited';
   child: VisualNodeValue;
+}
+
+/** Wire shape of the C# `Measured`: reports the size its child was laid out at, the first included. */
+export interface MeasuredNode extends VisualNodeValue {
+  nodeKind: 'measured';
+  child: VisualNodeValue;
+  onChanged?: (size: Size) => void;
 }
 
 /** Wire shape of the C# `InView` — reports when its child comes on screen, and when it leaves. */
@@ -969,6 +987,9 @@ export interface ScrollViewNode extends VisualNodeValue {
   onViewportChanged?: ((viewport: { width: number; height: number }) => void) | null;
   /** The content is never smaller than the viewport (C# `ScrollView.FillViewport`). */
   fillViewport?: boolean;
+  /** What the content before the offset has grown by, as a running total whose changes the view moves by
+   * (C# `ScrollView.OffsetCorrection`), or null for a view that takes none. */
+  offsetCorrection?: number | null;
 }
 
 /** One axis of a table (the C# `TableSpans`): how many, how far each reaches, where each starts. */
@@ -1157,6 +1178,13 @@ export interface LiveRegionNode extends VisualNodeValue {
 }
 
 export type { LiveRegionUrgencyValue } from './enums.generated';
+
+/** One control of several nodes (C# twin: Control): the boxes inside it follow its states. */
+export interface ControlNode extends VisualNodeValue {
+  nodeKind: 'control';
+  child: VisualNodeValue;
+  disabled?: boolean;
+}
 
 /** A labelled group (C# twin: Group) — a reader names it by its label and then walks into it. */
 export interface GroupNode extends VisualNodeValue {
@@ -1368,11 +1396,18 @@ export interface FrameMessageValue {
 
 export interface ImageNode extends VisualNodeValue {
   nodeKind: 'image';
-  source: string;
+  source: ImageSourceValue;
   /** The DARK-mode artwork (C# `Image.DarkSource`); null = one image serves both. */
-  darkSource?: string | null;
-  width: number;
-  height: number;
+  darkSource?: ImageSourceValue | null;
+  /** C# `Image.Width` and `Height`: dp, a fill, the window less an inset, or the hug of an axis left out (#682). */
+  width: SizeValueValue;
+  height: SizeValueValue;
+  /** C# `Image.AspectRatio`: width over height, 0 when the source's own decides. */
+  aspectRatio?: number;
+  /** C# `Image.Aspect`, `HeightAt` and `WidthAt`, which the lowering derives a size left out by. */
+  readonly aspect: number;
+  heightAt(width: number): number;
+  widthAt(height: number): number;
   /** ImageFit as camelCase member string ('contain' | 'cover' | 'stretch'). */
   fit: string;
   label: string;
@@ -1382,6 +1417,13 @@ export interface ImageNode extends VisualNodeValue {
   focalPoint?: Point | null;
   /** C# `Image.Zoom`: how much closer than its fit, around the focal point; 1 when absent. */
   zoom?: number;
+}
+
+/** Wire shape of the C# `ImageSource`: where a picture is, and the size its file states (0 when not known). */
+export interface ImageSourceValue {
+  location: string;
+  width: number;
+  height: number;
 }
 
 /** Wire shape of the C# `IconGlyph`: target-neutral path data (any pack or the curated set). */

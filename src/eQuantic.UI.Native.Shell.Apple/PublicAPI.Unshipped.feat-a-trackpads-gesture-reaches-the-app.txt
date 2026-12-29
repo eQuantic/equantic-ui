@@ -1,0 +1,2 @@
+#nullable enable
+[EQX0001]static extern eQuantic.UI.Native.Shell.Apple.ObjC.SendFloat(nint receiver, nint selector) -> float

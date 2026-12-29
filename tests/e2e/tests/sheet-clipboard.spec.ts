@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { hydration } from '../support/pages';
+import { settled } from '../support/pages';
 
 /**
  * What a sheet's copy puts on the browser's own clipboard, and what a paste takes from it (#2269).
@@ -28,7 +28,7 @@ test.describe("The dashboard's sheet and the clipboard", () => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto('/sheet');
-    await hydration(page);
+    await settled(page);
     await door(page).focus();
     await page.evaluate(() => navigator.clipboard.writeText('before'));
   });

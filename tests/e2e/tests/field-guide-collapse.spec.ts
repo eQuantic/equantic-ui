@@ -1,7 +1,9 @@
 import { test, expect, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { hydration } from '../support/pages';
+import { mounted, settled } from '../support/pages';
+
+// Firefox too: a negative sticky top, sticky inside sticky and a calc() as a color-mix percentage are each engine's to lay out (#1558).
 
 /** The page's own scroll view, which stands in the layout's: every scroll view carries the marker. */
 const VIEW = '[data-eq-scroll] [data-eq-scroll]';
@@ -86,7 +88,7 @@ function watch(page: Page): string[] {
 
 async function open(page: Page): Promise<void> {
   await page.goto('/field-guide');
-  await hydration(page);
+  await settled(page);
 }
 
 /** Scrolls the guide's own view, the surface the bar and the headers pin to. */
@@ -260,12 +262,13 @@ test.describe('the flexible space\'s background, by CollapseMode', () => {
    * What it reads is the browser's layout of what the runtime lowered. The parallax mount is the control: it must read what the
    * real screen reads, or the harness would be measuring itself.
    */
-  async function mounted(
+  async function probed(
     page: Page,
     mode: 'pin' | 'parallax' | 'none',
     row: { offset: number; fraction: number } = table.offsets.at(-1)!,
   ): Promise<{ barTop: number; backgroundTop: number; opacity: number; barTakes: number[] }> {
-    await page.evaluate(
+    await mounted(
+      page,
       async ({ mode, offset }) => {
         const runtime = await import('@equantic/runtime');
         const { CustomScrollView } = await import('@equantic/runtime/CustomScrollView.js');
@@ -337,7 +340,7 @@ test.describe('the flexible space\'s background, by CollapseMode', () => {
       // Halfway through the collapse the background is half transparent, and past it nothing of it shows: at neither may the
       // bar take a press under its own end.
       for (const row of [table.offsets.find((each) => each.fraction === 0.5)!, table.offsets.at(-1)!]) {
-        const drawn = await mounted(page, mode, row);
+        const drawn = await probed(page, mode, row);
         expect(drawn.barTop, `the bar's top, scrolled to ${row.offset}`).toBeCloseTo(row.barTop, 1);
         expect(drawn.barTakes.length, 'the bar takes the presses inside it').toBeGreaterThan(20);
         expect(Math.max(...drawn.barTakes), `the last point the bar takes, scrolled to ${row.offset}`).toBeLessThan(
@@ -358,7 +361,7 @@ test.describe('the flexible space\'s background, by CollapseMode', () => {
     expect(real.backgroundTop, 'the sample draws parallax').toBeCloseTo(table.collapsedBackgroundTop.parallax, 1);
 
     for (const mode of ['pin', 'parallax', 'none'] as const) {
-      const drawn = await mounted(page, mode);
+      const drawn = await probed(page, mode);
       expect(drawn.barTop, `the ${mode} bar is collapsed and stuck at -C`).toBeCloseTo(-table.collapseExtent, 1);
       expect(drawn.backgroundTop, `the ${mode} background's drawn top, from the viewport's start`).toBeCloseTo(
         table.collapsedBackgroundTop[mode],

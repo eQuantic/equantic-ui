@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { hydration, nextFrames, open } from '../support/pages';
+import { hydration, mounted, nextFrames, open, settled } from '../support/pages';
 
 /**
  * A control that fills a box that clips shows its focus ring (#2807), in the dashboard's own page, with its stylesheet and
@@ -39,7 +39,7 @@ const CONTROLS: Record<string, (content: string) => string> = {
 /** Puts `control` in a box of 300 by 200 at (100, 100) with `style`, over the page, and Tab on it. */
 async function focus(page: Page, control: string, style: string): Promise<void> {
   await page.goto('/gestures');
-  await hydration(page);
+  await settled(page);
   await page.evaluate(
     ([html, css, focusColour, surfaceColour]) => {
       document.documentElement.style.setProperty('--eq-color-focus', focusColour);
@@ -243,7 +243,7 @@ for (const asks of [false, true])
   test(`A control as wide as the box that clips its panel's anchor has its ring outside, over the page${asks ? ', given the focus as the panel opens' : ''}`, async ({ page }) => {
     await open(page, '/');
     await hydration(page);
-    await page.evaluate(async (asks) => {
+    await mounted(page, async (asks) => {
       const { StatefulComponent, Text, SizeValue, Column, Box, BoxStyle, Pressable, Anchored, getPhotonTheme } =
         (await import('@equantic/runtime')) as Record<string, any>;
       const { Focus, FocusScope } = (await import(`@equantic/runtime/${'focus-nodes'}.js`)) as Record<string, any>;

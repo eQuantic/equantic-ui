@@ -20,6 +20,7 @@
 
 import { describe, expect, it } from 'vitest';
 import * as vocabulary from './vocabulary';
+import { ImageSource } from './value-types';
 import * as cameraPreviewNode from './camera-preview-node';
 import * as canvasNode from './canvas-node';
 import * as codeSurfaceNode from './code-surface-node';
@@ -27,6 +28,7 @@ import * as customLayoutNodes from './custom-layout-nodes';
 import * as focusNodes from './focus-nodes';
 import * as layoutBuilderNode from './layout-builder-node';
 import * as listenerNode from './listener-node';
+import * as measuredNode from './measured-node';
 import * as rawGestureDetectorNode from './raw-gesture-detector-node';
 import * as sheetSurfaceNode from './sheet-surface-node';
 import * as sortableNodes from './sortable-nodes';
@@ -42,12 +44,16 @@ function construct(Klass: new (...args: unknown[]) => unknown, arity: number, pr
 
 /**
  * How many parameters the constructor declares. `Function.length` stops at the first default, so
- * the source is read for the real count — the config always rides the LAST slot.
+ * the source is read for the real count — the config always rides the LAST slot. A class that declares no
+ * constructor takes the one it inherits, so the count is read from the nearest class above that declares one.
  */
 function declaredArity(Klass: { toString(): string }): number {
   const source = Klass.toString();
   const open = source.indexOf('constructor(');
-  if (open === -1) return 0;
+  if (open === -1) {
+    const base = Object.getPrototypeOf(Klass) as { toString(): string } | null;
+    return base && /^class/.test(String(base)) ? declaredArity(base) : 0;
+  }
   let depth = 1;
   let i = open + 'constructor('.length;
   const start = i;
@@ -122,6 +128,8 @@ const leaf = new vocabulary.Text('a');
  * initializer runs, so `undefined` cannot reach its config. The probe still rides the last slot.
  */
 const requiredArguments: Record<string, unknown[]> = {
+  // An image refuses a box it cannot lay out before its file arrives (#682): a source that states its size.
+  Image: [new ImageSource('a', 1, 1), undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined],
   // A node refuses no mask, before any initializer runs (#1938).
   OpacityMask: [
     new vocabulary.LinearOpacityGradient(90, [new vocabulary.OpacityStop(0, 1)]),
@@ -151,6 +159,7 @@ const deferredOwners = {
   ...focusNodes,
   ...layoutBuilderNode,
   ...listenerNode,
+  ...measuredNode,
   ...rawGestureDetectorNode,
   ...sheetSurfaceNode,
   ...sortableNodes,

@@ -1,5 +1,5 @@
 import { test, expect, type CDPSession, type Page } from '@playwright/test';
-import { hydration } from '../support/pages';
+import { settled } from '../support/pages';
 
 /**
  * A gesture of the app's own (#1563), on the dashboard's `/gestures` screen: cards in a scrolling list, each inside a
@@ -25,7 +25,7 @@ async function open(page: Page): Promise<string[]> {
   page.on('pageerror', (error) => errors.push(error.message));
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/gestures');
-  await hydration(page);
+  await settled(page);
   await expect(page.getByRole('group', { name: 'Cards', exact: true })).toBeVisible();
   // Watched from the window, after every listener of the document ran: whether the runtime prevented each move.
   await page.evaluate(() => {
