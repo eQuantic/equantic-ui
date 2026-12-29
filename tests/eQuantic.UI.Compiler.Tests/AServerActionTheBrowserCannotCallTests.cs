@@ -74,6 +74,7 @@ public sealed class AServerActionTheBrowserCannotCallTests
     [InlineData("an abstract one", "public abstract class Low : StatelessComponent { public abstract string Of(); } public class Shelf : Low { [ServerAction] public override string ¦Of() => \"a\"; @ }", "'Shelf.Of()'*'Low.Of()', which it overrides*")]
     [InlineData("one of .NET's", "public class Shelf : StatelessComponent { [ServerAction] public override string ¦ToString() => \"a\"; @ }", "'Shelf.ToString()'*'object.ToString()', which it overrides, would read a promise. Give the action a name of its own.")]
     [InlineData("one of .NET's interfaces", "public class Shelf : StatelessComponent, IComparable<Shelf> { [ServerAction] public int ¦CompareTo(Shelf? other) => 1; @ }", "'Shelf.CompareTo(Shelf?)'*'IComparable<Shelf>.CompareTo(Shelf?)'*")]
+    [InlineData("two interfaces, told once", "public interface IStore { string Of(); } public interface IOther { string Of(); } public class Shelf : StatelessComponent, IStore, IOther { [ServerAction] public string ¦Of() => \"a\"; @ }", "'Shelf.Of()'*'IStore.Of()'*")]
     [InlineData("a partial type's two halves", "public interface IStore { string Of(); } public partial class Shelf : StatelessComponent { @ }", "'Shelf.Of()'*'IStore.Of()'*", "public partial class Shelf : IStore { [ServerAction] public string ¦Of() => \"a\"; }")]
     public void AnActionThatAnswersAContractWithNoTask_IsRefusedAtIt(string name, string types, string says, string other = "") => Refused($"{types} {Page("")}", "EQ2026", says, name, other);
 
