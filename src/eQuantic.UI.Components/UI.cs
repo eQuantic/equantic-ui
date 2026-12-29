@@ -401,6 +401,14 @@ public static class UI
         new Group(child) { Label = label, Key = key };
 
     /// <summary>
+    /// One control of several nodes: the boxes inside <paramref name="child"/> follow its hover, its focus and its
+    /// press, as a field's label and line follow the field. It draws nothing and adds no geometry. Disabled, no box
+    /// inside it applies a state.
+    /// </summary>
+    public static Control Control(VisualNode child, bool disabled = false, string? key = null) =>
+        new(child, disabled) { Key = key };
+
+    /// <summary>
     /// A subtree a reader hears as ONE stop, what its stops say joined in reading order. When a control is
     /// among them the stop is that control, named by the whole of <paramref name="child"/>: a row that draws
     /// a switch beside its label is heard as the switch. With none, it is a group named by what it says.
@@ -1104,7 +1112,9 @@ public static class UI
     /// box hiding the listeners behind it, or anywhere in its box letting them hear too. It only listens: what is
     /// inside still presses and scrolls. With <paramref name="holdsPointer"/>, a mouse drag that went down on it holds
     /// the pointer until its end, so it never stops at the screen's edge: the cursor hides, the moves keep coming and
-    /// each one's <see cref="PointerEvent.Delta"/> says how far it went.
+    /// each one's <see cref="PointerEvent.Delta"/> says how far it went. Two fingers on a trackpad are a gesture that
+    /// carries, scales and turns (<paramref name="onPointerPanZoomUpdate"/>), and a listener that hears none of it hears
+    /// them scroll.
     /// </summary>
     public static Listener Listener(VisualNode child,
         Action<PointerEvent>? onPointerDown = null,
@@ -1113,6 +1123,9 @@ public static class UI
         Action<PointerEvent>? onPointerCancel = null,
         Action<PointerEvent>? onPointerHover = null,
         Action<PointerEvent>? onPointerScroll = null,
+        Action<PointerEvent>? onPointerPanZoomStart = null,
+        Action<PointerEvent>? onPointerPanZoomUpdate = null,
+        Action<PointerEvent>? onPointerPanZoomEnd = null,
         HitTestBehavior behavior = HitTestBehavior.DeferToChild,
         bool holdsPointer = false, string? key = null) =>
         new Listener(child)
@@ -1123,6 +1136,9 @@ public static class UI
             OnPointerCancel = onPointerCancel,
             OnPointerHover = onPointerHover,
             OnPointerScroll = onPointerScroll,
+            OnPointerPanZoomStart = onPointerPanZoomStart,
+            OnPointerPanZoomUpdate = onPointerPanZoomUpdate,
+            OnPointerPanZoomEnd = onPointerPanZoomEnd,
             Behavior = behavior,
             HoldsPointer = holdsPointer, Key = key,
         };

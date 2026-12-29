@@ -27,6 +27,9 @@ import type { DraggableNode, ScrollViewNode } from './nodes';
 import { commitScrollViewports } from './scroll-viewports';
 import { photonTheme } from './design-system.generated';
 import { CanvasPointer } from './canvas-pointer';
+import { filled, listener, placeAt, under, wheelEvent, type Heard } from '../dom/listener-stage';
+import { stylusOf } from '../dom/stylus';
+import { installWheelListener, resetWheelListener } from '../dom/wheel-listener';
 import { BoxConstraints, Point, Rect, Size } from './value-types';
 import { SortableTheme } from './theme-slots';
 import { Text } from './vocabulary';
@@ -376,5 +379,54 @@ describe('the runtime hands C# a single wherever C# says float', () => {
     expect(pointer.y).toBe(Math.fround(0.2));
     expect(pointer.angleFrom(Math.fround(0.3), Math.fround(0.7))).toBe(-1.9513027667999268);
     expect(pointer.distanceFrom(Math.fround(0.3), Math.fround(0.7))).toBe(0.5385165214538574);
+  });
+
+  // What a pen reads (#1669): the browser gives its pressure as a double and its lean along two axes, and C# holds
+  // all four parts in singles. The angles are .NET's `StylusReading.FromAxes(0.1f, 30, 0, 90)`.
+  it('StylusReading', () => {
+    const reading = stylusOf({ pointerType: 'pen', pressure: 0.1, tiltX: 30, tiltY: 0, twist: 90 });
+
+    expect(reading.pressure).toBe(0.10000000149011612);
+    expect(reading.tilt).toBe(Math.fround(Math.PI / 6));
+    expect(reading.azimuth).toBe(0);
+    expect(reading.twist).toBe(Math.fround(Math.PI / 2));
+    expect(reading.twist).not.toBe(Math.PI / 2);
+  });
+
+  // What two fingers on a trackpad did (#1662): the browser says a swipe's travel, a pinch's exponent and Safari's
+  // scale and degrees as doubles, and C# holds the pan, the scale and the turn in singles.
+  it('PanZoomReading', () => {
+    const heard: Heard[] = [];
+    const child = filled();
+    const element = listener('L', 'defer', heard, child);
+    element.setAttribute('data-eq-pan-zoom', 'true');
+    document.body.appendChild(element);
+    placeAt(element, 0, 0);
+    under(child, element);
+    const last = () => heard[heard.length - 1].event.panZoom;
+    installWheelListener();
+    try {
+      child.dispatchEvent(wheelEvent({ dx: RAW, dy: RAW, wx: -RAW, wy: -RAW }));
+      expect([last().pan.x, last().pan.y, last().panDelta.y]).toEqual([-SINGLE, -SINGLE, -SINGLE]);
+      // .NET's `0.1f + 0.6f`. Adding the double 0.6 to the single answers the single below it.
+      child.dispatchEvent(wheelEvent({ dy: 0.6, wy: -0.6 }));
+      expect(last().pan.y).toBe(-0.7000000476837158);
+
+      child.dispatchEvent(wheelEvent({ dy: -100 * Math.log(1.1), wy: 120, ctrl: true }));
+      expect(last().scale).toBe(Math.fround(Math.exp(Math.log(1.1))));
+      expect(last().scale).not.toBe(1.1);
+
+      resetWheelListener();
+      installWheelListener();
+      for (const [type, rotation] of [['gesturestart', 0], ['gesturechange', 30]] as const) {
+        const event = new MouseEvent(type, { bubbles: true, clientX: 50, clientY: 20 });
+        child.dispatchEvent(Object.assign(event, { scale: 1, rotation }));
+      }
+      expect(last().rotation).toBe(Math.fround(Math.PI / 6));
+      expect(last().rotation).not.toBe(Math.PI / 6);
+    } finally {
+      resetWheelListener();
+      element.remove();
+    }
   });
 });

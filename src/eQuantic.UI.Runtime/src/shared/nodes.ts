@@ -410,6 +410,12 @@ export interface StyleDiffValue {
   transform?: TransformValue | null;
   /** The custom shadows while active, replacing the base's `shadow` and `shadows`. */
   shadows?: ShadowSpecValue[] | null;
+  /** The box's corners while active, replacing the base's (C# `StyleDiff.CornerRadius`, #2569). */
+  cornerRadius?: CornerRadiiValue | null;
+  /** The box's width while active, about its centre (C# `StyleDiff.Width`, #2569). */
+  width?: number | null;
+  /** The box's height while active (C# `StyleDiff.Height`, #2569). */
+  height?: number | null;
 }
 
 /** Wire shape of the C# `ShadowSpec` (offsetY, blur, spread, color). */
@@ -575,6 +581,11 @@ export interface ListenerNode extends VisualNodeValue {
   onPointerCancel?: ((event: PointerEvent) => void) | null;
   onPointerHover?: ((event: PointerEvent) => void) | null;
   onPointerScroll?: ((event: PointerEvent) => void) | null;
+  onPointerPanZoomStart?: ((event: PointerEvent) => void) | null;
+  onPointerPanZoomUpdate?: ((event: PointerEvent) => void) | null;
+  onPointerPanZoomEnd?: ((event: PointerEvent) => void) | null;
+  /** Whether it has any of the three: a trackpad's movement is then told as a gesture, and not as a scroll too (#1662). */
+  hearsPanZoom?: boolean;
   behavior?: HitTestBehaviorValue;
   /** Whether a mouse drag that went down on the listener holds the pointer until its end (#1664). */
   holdsPointer?: boolean;
@@ -1157,6 +1168,13 @@ export interface LiveRegionNode extends VisualNodeValue {
 }
 
 export type { LiveRegionUrgencyValue } from './enums.generated';
+
+/** One control of several nodes (C# twin: Control): the boxes inside it follow its states. */
+export interface ControlNode extends VisualNodeValue {
+  nodeKind: 'control';
+  child: VisualNodeValue;
+  disabled?: boolean;
+}
 
 /** A labelled group (C# twin: Group) — a reader names it by its label and then walks into it. */
 export interface GroupNode extends VisualNodeValue {
