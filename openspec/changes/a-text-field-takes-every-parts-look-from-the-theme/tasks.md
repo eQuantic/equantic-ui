@@ -15,9 +15,6 @@ are one pull request, group 3 a second, and groups 4 to 10 the third, each leavi
       `ThemeBridgeTests`' and `ThemeSlotsTests`' pins, and `inputs-and-pickers.baseline.txt`. Keep the outputs.
 - [ ] 1.4 A `TextInput` at twice the text size, on both targets: whether its text is cut by the fixed height.
 - [ ] 1.6 Whether `Transform2D.Translate`'s x follows the reading direction, on both targets.
-- [ ] 1.7 Photon's frame for a border drawn less an interval, against #712's band: 480 controls, as #712 measured.
-- [ ] 1.8 The gap on the web, two ways, in Chrome and Firefox: three pieces with the label in the middle one, and a
-      `fieldset` with a `legend`; each at rest, open, mid glide, right to left, with a radius of 4 and of 28.
 - [ ] 1.9 Read `openspec/specs/catalog-customization`'s rule for a part's reach, and measure on both targets what a
       `LabelPart` inside a container beside a trailing button names.
 - [x] 1.10 The owner's answers to `design.md`, Open 1 to 7, written there.
@@ -31,14 +28,7 @@ with tasks 1.2, 1.3 and 1.5.
 
 ## 3. A border leaves a gap for a child that sits on it
 
-- [ ] 3.1 `Border.Cutout`; the node `BorderCutout`, its `NodeKind` appended; `IVisualNodeVisitor.Visit(BorderCutout, …)`
-      on every realizer, the email walk drawing its child. The refusal of a cutout with no marked child.
-- [ ] 3.2 The web, by the technique 1.8 chose, with its twin; a state's border opening the gap by a rule.
-- [ ] 3.3 Photon: the band less an interval, on Metal, Vulkan and the Reference backend; the gap's length gliding on
-      the geometry channel.
-- [ ] 3.4 Proof: one golden both targets are compared with: the box of the spec's first scenario on a gradient, a
-      pixel asserted inside the gap, 3 inside each end and 1 outside, left to right and right to left;
-      `StyleCoverageTests` for `Border.Cutout`; the frames of an opening gap never shorter than the one before.
+Delivered by #3011 (`openspec/changes/a-border-leaves-a-gap-for-a-child-that-sits-on-it`), with tasks 1.7 and 1.8.
 
 ## 4. The slot
 
