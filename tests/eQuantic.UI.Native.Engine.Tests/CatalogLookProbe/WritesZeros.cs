@@ -19,6 +19,6 @@ internal sealed class WritesZeros : StatelessComponent
     {
         var theme = context.Theme;
         var slot = Style ?? theme.Values.Get<LookProbeSlot>();
-        return new Box(new BoxStyle { Opacity = 0f, BorderWidth = 0f, Padding = EdgeInsets.All(slot?.Gap ?? 8) }, new Text(Title));
+        return new Box(new BoxStyle { Opacity = 0f, Border = new Border(0f, default), Padding = EdgeInsets.All(slot?.Gap ?? 8) }, new Text(Title));
     }
 }

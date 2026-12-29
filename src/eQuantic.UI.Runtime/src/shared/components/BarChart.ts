@@ -1,4 +1,4 @@
-import { $eq, Box, BoxStyle, BuildContext, Column, CornerRadii, EdgeInsets, Flexible, GridTrack, Point, Positioned, Pressable, Rect, Row, SizeValue, Stack, StatefulComponent, Text, UiComponent, VisualNode } from "../runtime-exports";
+import { $eq, Border, Box, BoxStyle, BuildContext, Column, CornerRadii, EdgeInsets, Flexible, GridTrack, Point, Positioned, Pressable, Rect, Row, SizeValue, Stack, StatefulComponent, Text, UiComponent, VisualNode } from "../runtime-exports";
 import { BarChartLayout$hitTest } from "./BarChartLayout$hitTest";
 import { BarChartLayout$solve } from "./BarChartLayout$solve";
 import { BarChartLayout$tickOffset } from "./BarChartLayout$tickOffset";
@@ -282,7 +282,7 @@ export class BarChart extends StatefulComponent {
         line.add(new Text(this._values.label(series.at(bar.category)), 'label', theme.textPrimary, 1, null, false, true));
         line.add(new Text(series.name, 'caption', theme.textSecondary, 1));
         card.add(line);
-        let box = new Box(new BoxStyle({ background: theme.surface, borderWidth: 1, borderColor: theme.border, cornerRadius: new CornerRadii(theme.shape('small')), padding: EdgeInsets.symmetric(8, 4) }), card);
+        let box = new Box(new BoxStyle({ background: theme.surface, border: new Border(1, theme.border), cornerRadius: new CornerRadii(theme.shape('small')), padding: EdgeInsets.symmetric(8, 4) }), card);
         let left = this._pointerX < Math.fround(geometry.width / 2);
         let above = this._pointerY < Math.fround(geometry.height / 2);
         return new Positioned(box, above ? Math.fround(this._pointerY + 12) : null, left ? null : Math.fround(Math.fround(geometry.width - this._pointerX) + 12), above ? null : Math.fround(Math.fround(geometry.height - this._pointerY) + 12), left ? Math.fround(this._pointerX + 12) : null);

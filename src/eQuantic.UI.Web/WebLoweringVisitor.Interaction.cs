@@ -688,19 +688,20 @@ internal sealed partial class WebLoweringVisitor
     /// an enabled control nested in it. A control nested in another is masked under a picture of the outer one,
     /// as a real press or focus of the outer stops at it (#616).
     /// </summary>
-    private (SimulatedState, bool, bool, bool, bool) EnterControl(bool disabled, bool severalNodes)
+    private (SimulatedState, bool, bool, bool, bool, int) EnterControl(bool disabled, bool severalNodes)
     {
-        var outer = (_simulated, _inDisabledControl, _inControl, _inEnabledControl, _inControlNode);
+        var outer = (_simulated, _inDisabledControl, _inControl, _inEnabledControl, _inControlNode, _controlDepth);
         if (disabled || _inControl) _simulated = SimulatedState.None;
         _inDisabledControl = disabled;
         _inControl = true;
         _inEnabledControl = !disabled;
         _inControlNode = severalNodes;
+        if (severalNodes) _controlDepth++;
         return outer;
     }
 
-    private void LeaveControl((SimulatedState, bool, bool, bool, bool) outer) =>
-        (_simulated, _inDisabledControl, _inControl, _inEnabledControl, _inControlNode) = outer;
+    private void LeaveControl((SimulatedState, bool, bool, bool, bool, int) outer) =>
+        (_simulated, _inDisabledControl, _inControl, _inEnabledControl, _inControlNode, _controlDepth) = outer;
 
     /// <summary>
     /// One control of several nodes (#2602): a host that draws no box, carrying the class its boxes' rules select.
@@ -710,6 +711,7 @@ internal sealed partial class WebLoweringVisitor
     private HtmlElement LowerControl(Control control, bool? horizontalAxis)
     {
         var outer = EnterControl(control.Disabled, severalNodes: true);
+        var depth = _controlDepth;
         HtmlElement? child;
         try
         {
@@ -722,7 +724,7 @@ internal sealed partial class WebLoweringVisitor
 
         var host = new RealizedElement("div")
         {
-            ClassName = control.Disabled ? StyleSink.DisabledControlMarker : StyleSink.ControlMarker,
+            ClassName = StyleSink.ControlClasses(control.Disabled, depth, control.Populated),
             Style = new HtmlStyle { Display = Display.Contents },
         };
         if (child is not null) host.Children.Add(child);

@@ -8,4 +8,4 @@
 - [x] 1.6 `ALongFilesPageTests`: what the page a server writes holds
 - [x] 1.7 `code-long-line.spec.ts`: in a browser, the caret stands beside the text at the end of the line
 - [ ] 1.8 The served runtime's delta, the ledger and the wiki
-- [ ] 1.9 The editor's page of the benchmark, measured again
+- [x] 1.9 The editor's page of the benchmark, measured again: a key in the line of 9,900 characters from 55.8 ms to 21.0, where CodeMirror took 15.7 and 19.1 in the same runs
