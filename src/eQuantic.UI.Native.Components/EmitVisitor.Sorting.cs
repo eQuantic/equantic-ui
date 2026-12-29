@@ -65,24 +65,26 @@ internal sealed partial class EmitVisitor
         var shadows = BoxShadows.Of(s.Theme, 0, lift.CopyShadows, s.Mode, s.Contrast);
         shadows.Paint(copy, lifted, inner: false);
         shadows.Paint(copy, lifted, inner: true);
-        var still = s with
-        {
-            Input = new InputSink(new FrameRegions()),
-            // A picture nobody touches: no press, no focus, no pointer.
-            Press = new PressScope(new FrameInput { Density = s.Press.Density, Window = s.Press.Window }) { Surface = s.Press.Surface },
-            Motion = s.Motion.Still(),
-            Builder = copy,
-            Overlays = [],
-            // The copy is drawn again wherever the pointer carries it: a moved picture (#1937).
-            UnderTransform = true,
-            Ring = null,
-            Room = null,
-        };
-        foreach (var child in s.Node)
-            Emit(still with { Node = child });
+        EmitStill(s, s.Press.Look, copy);
         copy.Pop();
         lift.Copy = copy.PictureFrom(0);
         lift.Center = transform.Transform(new Point(bounds.X + bounds.Width / 2, bounds.Y + bounds.Height / 2));
+    }
+
+    /// <summary>
+    /// What stands under a node drawn once more into <paramref name="copy"/>, at rest: with nothing that remembers,
+    /// and nothing the frame would take for the node itself. What a carried item's copy and a Hero's picture (#1561)
+    /// are drawn by.
+    /// </summary>
+    /// <param name="s">The node, as its walk drew it.</param>
+    /// <param name="look">The states its place lent it then.</param>
+    /// <param name="copy">What it is drawn into.</param>
+    private void EmitStill(EmitState s, in PlaceLook look, DisplayListBuilder copy)
+    {
+        var still = s.Apart(copy);
+        still.Press.Look = look.Untouched();
+        foreach (var child in s.Node)
+            Emit(still with { Node = child });
     }
 
     /// <summary>The corners the item's shadow follows: those of the first box down its first children, the

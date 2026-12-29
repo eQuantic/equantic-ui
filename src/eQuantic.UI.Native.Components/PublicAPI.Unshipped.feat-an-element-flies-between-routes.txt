@@ -1,0 +1,4 @@
+#nullable enable
+[EQX0001]eQuantic.UI.Native.Components.HeroClock
+[EQX0001]eQuantic.UI.Native.Components.HeroClock.HeroClock(eQuantic.UI.Primitives.ComponentBoundary! boundary) -> void
+[EQX0001]eQuantic.UI.Native.Components.HeroClock.AnyActive.get -> bool

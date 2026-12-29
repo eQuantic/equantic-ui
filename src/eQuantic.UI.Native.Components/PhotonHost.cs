@@ -43,6 +43,7 @@ public sealed partial class PhotonHost
         Height = height;
         _measurer = measurer;
         _owner = Boundary.Owner();
+        _heroes = new HeroClock(Boundary);
 
         // ONCE, for the whole tree: a SetState marks its position in the owner, and the owner asks
         // for the frame. Nothing subscribes per instance, so nothing can subscribe twice (#935: the
@@ -432,7 +433,7 @@ public sealed partial class PhotonHost
             hoveredAt: _hoverAt, hoveredPart: _hoveredPart,
             nodePool: RecycleFrames ? _nodePool : null,
             windowControlsInsets: WindowControlsInsets, sizedLike: previousFrame, discarded: TakeDiscarded(),
-            rebuildAll: rebuildAll, log: Log, surfaceChanged: _surfaceChanged, lift: _lift);
+            rebuildAll: rebuildAll, log: Log, surfaceChanged: _surfaceChanged, lift: _lift, heroes: _heroes);
         // Every detector this build drew keeps its recognizers, handed what the build wrote (#1563).
         KeepDetectors();
         // The carried item's copy goes over everything the frame drew, as the web's lies over the page.
@@ -587,6 +588,7 @@ public sealed partial class PhotonHost
     public static Action<string>? DefaultLog { get; set; }
     private readonly PresenceClock _presences = new();
     private readonly DragClock _drags = new();
+    private readonly HeroClock _heroes;
 
     /// <summary>The clock of the last rendered frame — glide-backs anchor to it on release.</summary>
     private double _lastTimeMs;
@@ -4254,5 +4256,9 @@ public sealed partial class PhotonHost
     /// the live one did.
     /// </para>
     /// </summary>
-    public void Unmount() => _owner.UnmountAll();
+    public void Unmount()
+    {
+        _owner.UnmountAll();
+        _heroes.Clear();
+    }
 }

@@ -444,7 +444,9 @@ public static class PhotonRealizer
         Action<Action?>? surfaceChanged = null,
         // How far the host draws the screen above where it is laid out, for a field to clear the keyboard: the part
         // of the layout in sight starts there.
-        float lift = 0)
+        float lift = 0,
+        // The host's flights (#1561): a Hero of a tree realized without them is its child, in place.
+        HeroClock? heroes = null)
     {
         ArgumentNullException.ThrowIfNull(settings);
         var (mode, contrast, reducedMotion, typeScale) =
@@ -466,6 +468,7 @@ public static class PhotonRealizer
         transitions?.BeginFrame();
         presences?.BeginFrame(timeMs);
         drags?.BeginFrame();
+        heroes?.BeginFrame(reducedMotion, timeMs);
         // The BASE layer is the page's body: an auto-sized root stretches to the real containing
         // block — the window — the way a CSS block does, and ONLY in width: block height hugs
         // (pages grow downward; a full-height page asks for Height = Fill). Overlay layers below
@@ -509,6 +512,7 @@ public static class PhotonRealizer
         {
             Presences = presences,
             Transitions = transitions,
+            Heroes = heroes,
             ViewportW = viewportWidth,
             ViewportH = viewportHeight,
             InSight = new Rect(0, lift, viewportWidth, viewportHeight),
@@ -615,6 +619,9 @@ public static class PhotonRealizer
         // in this frame fades from this frame, not from the next.
         builds.EndFrame();
 
+        // The commit is whole: every Hero that leaves has left, and every one that arrives is drawn (#1561).
+        heroes?.Commit(builder, context, motion, timeMs);
+
         // Mid-flight exits replay here, ABOVE everything (departed layers were topmost), as pixels
         // only — no hit regions, input passes through immediately.
         if (presences != null)
@@ -633,8 +640,10 @@ public static class PhotonRealizer
                 builder.PopLayer();
             }
         }
+        // What flies goes over all of it, the layers and what is leaving included.
+        heroes?.DrawFlights(builder, context, timeMs);
         return new RealizeResult(layout, regions.Hits,
-            motion.Active || transitions is { AnyActive: true } || presences is { AnyActive: true }
+            motion.Active || heroes is { AnyActive: true } || transitions is { AnyActive: true } || presences is { AnyActive: true }
                 || drags is { AnyActive: true },
             regions.Hovers, regions.Scrolls, regions.Drags, regions.Links, regions.Shortcuts,
             regions.Texts, regions.Stops, regions.Codes, overlayRoots,

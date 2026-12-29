@@ -12,4 +12,4 @@ namespace eQuantic.UI.Native.Components;
 /// <param name="Place">Where on the device the surface's walk stood.</param>
 /// <param name="Document">Where the surface stands among the focus stops, the shortcuts and the live regions, which
 /// follow the document and not the paint, kept true until the pass comes to it.</param>
-internal sealed record SurfaceOffers(EmitState State, DrawPlace Place, OfferPlace Document);
+internal sealed record SurfaceOffers(EmitState State, DrawingPlace Place, OfferPlace Document);

@@ -24,9 +24,9 @@ import { num } from '../shared/css-values';
 import { shadowsValue } from '../shared/lowering/styles';
 import { getPhotonTheme } from '../shared/photon-context';
 import type { SortableTheme } from '../shared/theme-slots';
-import { hangCopied } from './anchor-panels';
 import type { ClickGuards } from './click-guard';
 import { FIELD } from './field';
+import { pictureOf, settle } from './picture';
 import { followPointer, pointerDownDelegate } from './pointer-gesture';
 import { holdShortcuts } from './shortcuts';
 import { keepSectionValues } from './section-values';
@@ -39,18 +39,10 @@ function shadowOf(level: number): string {
 }
 
 /** The copy that follows the pointer, laid over the item where it stands, as the look says ({@link keepDimmed} dims
- * the item under it). The copy keeps none of the `marks` that make an item or its container findable: a zone's item
- * (#2117) is lifted with its own. */
-export function lift(item: HTMLElement, look: SortableTheme, marks: readonly string[]): HTMLElement {
+ * the item under it). It is a picture of the item, so nothing in it is a list or an item of its own. */
+export function lift(item: HTMLElement, look: SortableTheme): HTMLElement {
   const box = item.getBoundingClientRect();
-  const copy = item.cloneNode(true) as HTMLElement;
-  // A copy is a picture: no id answers twice, and nothing in it is a list or an item of its own.
-  for (const element of [copy, ...Array.from(copy.querySelectorAll<HTMLElement>('*'))]) {
-    element.removeAttribute('id');
-    for (const mark of marks) element.removeAttribute(mark);
-  }
-  hangCopied(item, copy);
-  copy.setAttribute('aria-hidden', 'true');
+  const copy = pictureOf(item);
   // Nothing in it is under the pointer, its words included, which say they are (the theme's sheet): what is behind the
   // copy is what a wheel turns and what the item is let go over.
   copy.setAttribute('inert', '');
@@ -74,6 +66,7 @@ export function lift(item: HTMLElement, look: SortableTheme, marks: readonly str
   item.ownerDocument.body.appendChild(copy);
   // Over the panel it is carried from too, which the browser draws over every z-index (#2806).
   keepOnTop(copy);
+  settle(copy);
   return copy;
 }
 
@@ -310,8 +303,6 @@ export interface PointerCarryRules<Drop> {
   /** The mark every item carries, its id as the value, and the one it carries while it is dimmed. */
   itemMark: string;
   liftedMark: string;
-  /** The marks a copy of the item drops, so nothing in it is a holder or an item of its own. */
-  marks: readonly string[];
   /** One carry, one look. */
   look: SortableTheme;
   /** Where the item would land with the pointer there, offered to the holder's guard; null where it lands nowhere. */
@@ -404,7 +395,7 @@ export function carryByPointer<Drop>(
           : (ev) => Math.hypot(ev.clientX - down.clientX, ev.clientY - down.clientY) > SortPlacement$pickUpTravel,
       holdMs: down.pointerType === 'touch' ? SortPlacement$holdMs : undefined,
       armed: () => {
-        copy = lift(item, rules.look, rules.marks);
+        copy = lift(item, rules.look);
         undim = keepDimmed(item, rules.itemMark, rules.liftedMark, rules.look);
         releaseShortcuts = holdShortcuts();
         host.addEventListener('keydown', escape, true);
