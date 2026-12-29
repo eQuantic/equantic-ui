@@ -2993,7 +2993,7 @@ public sealed partial class PhotonHost
                     && (region.Axis == nearest.Axis || !IsUnder(nearest.Element, region.Element))) continue;
                 var space = TransformedAt(scrollRegions, i)?.Inverse;
                 var pan = new ScrollPan(region.Element, region.Axis, region.MaxOffset, 0,
-                    ScrollOffsetOf(region.Element), 0, _lastTimeMs, 0, false, space);
+                    ScrollOffsetOf(region.Element), 0, _lastTimeMs, 0, false, space, ScrollClock.CorrectedOf(region.Element));
                 pan = pan with { Start = AlongPan(pan, x, y) };
                 if (_press.Pan is null)
                 {
