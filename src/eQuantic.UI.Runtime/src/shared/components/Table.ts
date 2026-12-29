@@ -61,7 +61,7 @@ export class Table extends StatelessComponent {
             header.add((heading = this.headerBuilder) != null ? new Box(new BoxStyle({ foreground: headerColor, content: new ContentStyle({ role: 'label', maxLines: 1 }) }), heading(c)) : new Text($eq.collections.item(this.columns, c), 'label', headerColor, 1));
         }
         let table = new Column(0, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
-        table.add(new Box(new BoxStyle({ width: SizeValue.fill, padding: Table.cellPadding(slot), borderWidth: 0 }), header));
+        table.add(new Box(new BoxStyle({ width: SizeValue.fill, padding: Table.cellPadding(slot) }), header));
         table.add(Table.hairline);
         for (let r = 0; r < $eq.collections.count(this.rows); r = r + 1 | 0) {
             let at = r;

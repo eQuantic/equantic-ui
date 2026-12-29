@@ -48,6 +48,7 @@ public static class DesignSystemTsGenerator
         var fallbacks = ThemeBridge.Defaults().Select(fallback => fallback.GetType()).ToList();
         var builders = ThemeBridge.Slots(theme).Select(slot => Camel(slot.Slot.GetType().Name))
             .Concat(fallbacks.Select(record => Camel(record.Name))).Distinct().ToList();
+        ts.AppendLine("import { refusedValue } from '../utils/guards';");
         var imports = builders.Concat(fallbacks.Select(record => record.Name)).ToList();
         if (imports.Count > 0)
             ts.AppendLine($"import {{ {string.Join(", ", imports.Order(StringComparer.Ordinal))} }} from './theme-slots';");
@@ -202,10 +203,10 @@ public static class DesignSystemTsGenerator
         {
             object?[] args = method.GetParameters().Length == 2 ? [size, density] : [size];
             var value = Num((float)method.Invoke(null, args)!);
-            ts.AppendLine(size == SizeVariant.XLarge
-                ? $"{indent}  default: return {value};"
-                : $"{indent}  case '{Camel(size.ToString())}': return {value};");
+            ts.AppendLine($"{indent}  case '{Camel(size.ToString())}': return {value};");
         }
+        // The C# switch refuses a value that is no size, and so does this one.
+        ts.AppendLine($"{indent}  default: throw refusedValue('size', size, 'A size the control ladder has no rung for.', String);");
         ts.AppendLine($"{indent}}}");
     }
 
@@ -264,12 +265,15 @@ public static class DesignSystemTsGenerator
     private static void AppendElevations(CodeWriter ts, IAppTheme theme)
     {
         ts.AppendLine();
-        ts.AppendLine("const elevations: ShadowSpec[] = [");
+        ts.AppendLine("const elevations: ShadowSpec[][] = [");
         for (var level = 0; level <= 5; level++)
         {
-            var spec = theme.Elevation(level);
-            ts.AppendLine(
-                $"  new ShadowSpec({Num(spec.OffsetY)}, {Num(spec.Blur)}, {Num(spec.Spread)}, {Token(spec.Color)}),");
+            var shadows = theme.Elevation(level).Select(spec =>
+            {
+                var shadow = $"new ShadowSpec({Num(spec.OffsetX)}, {Num(spec.OffsetY)}, {Num(spec.Blur)}, {Num(spec.Spread)}, {Token(spec.Color)})";
+                return spec.Inner ? $"Object.assign({shadow}, {{ inner: true }})" : shadow;
+            });
+            ts.AppendLine($"  [{string.Join(", ", shadows)}],");
         }
         ts.AppendLine("];");
     }
@@ -345,7 +349,7 @@ public static class DesignSystemTsGenerator
         ts.AppendLine("  type(role: string): TypeStyle {");
         ts.AppendLine($"    return typeScale[role] ?? typeScale.{Camel(nameof(TypeRole.BodyL))};");
         ts.AppendLine("  },");
-        ts.AppendLine("  elevation(level: number): ShadowSpec {");
+        ts.AppendLine("  elevation(level: number): ShadowSpec[] {");
         ts.AppendLine("    return elevations[Math.max(0, Math.min(5, Math.trunc(level)))];");
         ts.AppendLine("  },");
         ts.AppendLine("  shape(scale: string): number {");

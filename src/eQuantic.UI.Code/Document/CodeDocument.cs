@@ -39,29 +39,28 @@ public sealed class CodeDocument
     public static CodeDocument FromText(string text)
     {
         var lines = new List<string>();
-        var current = new StringBuilder();
-        for (var i = 0; i < text.Length; i++)
+        var from = 0;
+        for (var at = BreakIn(text, from); at < text.Length; at = BreakIn(text, from))
         {
-            var c = text[i];
-            if (c == '\r')
-            {
-                // CRLF is one break, not two — a lone CR is one too (old Mac files still exist).
-                if (i + 1 < text.Length && text[i + 1] == '\n') i++;
-                lines.Add(current.ToString());
-                current.Clear();
-                continue;
-            }
-            if (c == '\n')
-            {
-                lines.Add(current.ToString());
-                current.Clear();
-                continue;
-            }
-            current.Append(c);
+            lines.Add(text[from..at]);
+            from = PastBreak(text, at);
         }
-        lines.Add(current.ToString());
+        lines.Add(text[from..]);
         return new CodeDocument(lines);
     }
+
+    /// <summary>Where the first line break of <paramref name="text"/> at or after <paramref name="from"/> is, or the
+    /// text's length when it has none.</summary>
+    internal static int BreakIn(string text, int from)
+    {
+        while (from < text.Length && text[from] != '\n' && text[from] != '\r') from++;
+        return from;
+    }
+
+    /// <summary>Where the line after the break at <paramref name="at"/> starts. CRLF is one break, not two, and a lone CR is
+    /// one too (old Mac files still exist).</summary>
+    internal static int PastBreak(string text, int at) =>
+        text[at] == '\r' && at + 1 < text.Length && text[at + 1] == '\n' ? at + 2 : at + 1;
 
     public IReadOnlyList<string> Lines => _lines;
     public int LineCount => _lines.Count;

@@ -99,7 +99,6 @@ public sealed class Table : StatelessComponent
         {
             Width = SizeValue.Fill,
             Padding = CellPadding(slot),
-            BorderWidth = 0,
         }, header));
         table.Add(Hairline);
 

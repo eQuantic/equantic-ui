@@ -151,8 +151,7 @@ public sealed class DatePicker : StatefulComponent
         {
             Background = slot?.PanelFill ?? theme.Surface,
             CornerRadius = new CornerRadii(slot?.PanelRadius ?? theme.Shape(ShapeScale.Medium)),
-            BorderWidth = slot?.PanelBorderWidth ?? 1,
-            BorderColor = slot?.PanelBorderColor ?? theme.Border,
+            Border = new Border(slot?.PanelBorderWidth ?? 1, slot?.PanelBorderColor ?? theme.Border),
             Elevation = slot?.PanelElevation ?? 2,
             Padding = EdgeInsets.All(slot?.PanelPadding ?? Space.S3),
         }, new Calendar(Selected, Pick, Min, Max, CalendarStyle, FirstDayOfWeek));

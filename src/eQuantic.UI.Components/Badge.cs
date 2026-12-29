@@ -79,8 +79,7 @@ public sealed class Badge : StatelessComponent
                 Height = dot,
                 Background = fill,
                 CornerRadius = new CornerRadii(theme.Shape(ShapeScale.Full)),
-                BorderWidth = ring,
-                BorderColor = ringColor,
+                Border = new Border(ring, ringColor),
             });
         }
 
@@ -101,8 +100,7 @@ public sealed class Badge : StatelessComponent
             Padding = EdgeInsets.Symmetric(slot?.CountPaddingX ?? Space.S1, 0),
             Background = fill,
             CornerRadius = new CornerRadii(theme.Shape(ShapeScale.Full)),
-            BorderWidth = ring,
-            BorderColor = ringColor,
+            Border = new Border(ring, ringColor),
         }, content);
     }
 }

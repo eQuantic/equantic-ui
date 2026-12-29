@@ -44,8 +44,7 @@ public sealed class BrushesScreen : StatelessComponent
             Scene("scene-border", 200, 60, new BoxStyle
             {
                 Background = Brush.Linear(GradientDirection.ToRight, black, white),
-                BorderWidth = 20,
-                BorderColor = new ColorToken(Color.Transparent),
+                Border = new Border(20, new ColorToken(Color.Transparent)),
             }),
             KeptBrushes(),
         ]));

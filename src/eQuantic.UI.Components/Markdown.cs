@@ -107,9 +107,8 @@ public sealed class Markdown : StatelessComponent
                 {
                     Width = SizeValue.Fill,
                     Padding = new EdgeInsets(style.QuoteIndent ?? 16, style.QuotePaddingY ?? 2, 0, style.QuotePaddingY ?? 2),
-                    BorderColor = style.QuoteRuleColor ?? theme.BorderStrong,
-                    BorderWidth = style.QuoteRuleWidth ?? 3,
-                    BorderSides = BorderSides.Start,
+                    Border = Border.Only(BorderSides.Start, style.QuoteRuleWidth ?? 3,
+                        style.QuoteRuleColor ?? theme.BorderStrong),
                 }, Paragraph(block.Runs, theme, style));
 
             case MarkdownBlockKind.Table:
@@ -197,8 +196,7 @@ public sealed class Markdown : StatelessComponent
         {
             Width = SizeValue.Fill,
             CornerRadius = new CornerRadii(style.TableRadius ?? 12),
-            BorderColor = style.TableBorderColor ?? theme.Border,
-            BorderWidth = style.TableBorderWidth ?? 1,
+            Border = new Border(style.TableBorderWidth ?? 1, style.TableBorderColor ?? theme.Border),
             Clip = true,
         }, rows);
     }

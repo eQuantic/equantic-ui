@@ -62,8 +62,7 @@ public sealed class Card : StatelessComponent
             Padding = Padding,
             Background = background,
             CornerRadius = new CornerRadii(theme.Shape(slot?.Shape ?? ShapeScale.Large)),
-            BorderWidth = borderWidth,
-            BorderColor = borderColor,
+            Border = new Border(borderWidth, borderColor),
             Elevation = Kind == CardKind.Elevated ? slot?.Elevation ?? 1 : 0,
         }, Child);
     }
