@@ -341,6 +341,8 @@ public class FlutterParityPinTests
         // anywhere in the surface, and a second copy is the defect this row exists to have ended.
         ["Rect"] = () => new[] { typeof(Rect), typeof(Point), typeof(Size) }
             .All(t => t.Assembly == typeof(VisualNode).Assembly),
+        // One node, tight on both axes: a second one, or a fit to choose, would be Flutter's answer and not this row's.
+        ["Expanded"] = () => Has("Flexible") && !Has("Expanded") && !HasMember("Flexible", "Fit"),
         // A node of the vocabulary whose child is what its builder answers for the author's value, and the
         // box that applies a value an author holds.
         ["LayoutBuilder"] = () => typeof(LayoutBuilder).Assembly == typeof(VisualNode).Assembly

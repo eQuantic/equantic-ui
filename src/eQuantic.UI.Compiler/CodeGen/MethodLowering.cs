@@ -372,10 +372,11 @@ internal sealed class MethodLowering
     /// plain-JavaScript mode.</summary>
     public string Param(string name, string type) => TypeAnnotations ? $"{name}: {type}" : name;
 
-    /// <summary>A parameter with its default, or a rest parameter.</summary>
+    /// <summary>A parameter with its default, or, in a compile with no model, a rest parameter (BoundArguments.IsRest).</summary>
     public string ParamWithDefault(string name, string type, string? convertedDefault,
         bool rest = false) =>
-        // `params xs` is a REST parameter. Emitted as a plain one it bound only the FIRST argument
+        // `params xs` with no model is a REST parameter, as no call packs its elements there. Emitted as a plain one it
+        // bound only the FIRST argument
         // (`Count("a", "b")` answered 1) and was undefined when none were passed, which threw on
         // the first read of `.length`.
         rest ? $"...{Param(name, type)}"
