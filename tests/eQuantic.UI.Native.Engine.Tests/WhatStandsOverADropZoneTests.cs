@@ -681,31 +681,66 @@ public class WhatStandsOverADropZoneTests
         host.ScrollOffsetOf(host.LastFrame!.ScrollRegions[0].Element!).Should().Be(0, "level with its edge is not over it");
     }
 
-    /// <summary>A holder of 600 in a scroll view 200 high that takes nothing, with an item at its top whose own panel is open
-    /// down to the view's foot: the panel is of the item, so the view is still what the person holds it over.</summary>
-    [Theory]
-    [InlineData(Holder.Zone)]
-    [InlineData(Holder.List)]
-    public void TheItemsOwnPanel_DoesNotStopTheScroll_WhereTheHolderRefuses(Holder holder)
+    public enum Where { InItsOwnView, OverAnother, BesideTheTaker, OverAPageItsTrayIsIn }
+
+    /// <summary>An item with something of its own open over a view 200 high that scrolls 600, down to the view's foot: a panel
+    /// anchored to it, or a layer over the page. The item lies in the view, beside it, or in a tray which scrolls inside it;
+    /// and what may take it fills the view, or its first 60 alone.</summary>
+    private static VisualNode Opened(Holder holder, Where where, bool layer)
     {
-        var card = new Anchored(new Box(new BoxStyle { Width = 100, Height = 48, Background = PhotonTheme.Instance.Surface }),
-            new Box(new BoxStyle { Width = 200, Height = 150, Background = PhotonTheme.Instance.Surface }),
-            AnchorPlacement.BottomStart, gap: 0, open: true);
-        var held = new Stack { Width = 200, Height = 600 };
-        held.Add(new Positioned(holder == Holder.Zone ? new DragItem(card, "dentist") : new SortableItem(card, "dentist"), top: 0, start: 0));
-        VisualNode list = holder == Holder.Zone
-            ? new DropZone(held, "own", _ => { }) { Accepts = _ => false }
-            : new Sortable(held, "own", _ => { }) { Accepts = _ => false };
-        var page = new Stack { Width = 400, Height = 400 };
-        page.Add(new Positioned(new Box(new BoxStyle { Width = 200, Height = 200 }, new ScrollView(list)), top: 0, start: 0));
-        var host = Settled(page);
+        VisualNode Painted(float width, float height) =>
+            new Box(new BoxStyle { Width = width, Height = height, Background = PhotonTheme.Instance.Surface });
+        VisualNode Holding(VisualNode child, string id) => holder == Holder.Zone
+            ? new DropZone(child, id, _ => { }) { Group = "week", Accepts = _ => false }
+            : new Sortable(child, id, _ => { }) { Group = "week", Accepts = _ => false };
+        VisualNode View(float width, float height, VisualNode child) =>
+            new Box(new BoxStyle { Width = width, Height = height }, new ScrollView(child));
 
-        host.PressDown(10, 10);
-        host.PointerMove(20, 20);
-        host.PointerMove(60, 190);
-        for (var frame = 2; frame < 12; frame++) host.RenderFrame(new DisplayListBuilder(), frame * 16);
+        VisualNode card = new Anchored(Painted(100, 48), Painted(400, 150), AnchorPlacement.BottomStart, gap: 0, open: true);
+        if (layer)
+        {
+            var over = new Stack { Width = 400, Height = 400 };
+            over.Add(new Positioned(Painted(400, 150), top: 48, start: 0));
+            card = new Column { Painted(100, 48), new Overlay(over, modal: false) };
+        }
+        VisualNode item = holder == Holder.Zone ? new DragItem(card, "dentist") : new SortableItem(card, "dentist");
+        var tray = new Stack { Width = where == Where.InItsOwnView ? 400 : 100, Height = where == Where.OverAPageItsTrayIsIn ? 300 : 600 };
+        tray.Add(new Positioned(item, top: 0, start: 0));
+        var from = Holding(tray, "from");
+        if (where == Where.InItsOwnView) return new Column { View(400, 200, from) };
 
-        host.ScrollOffsetOf(host.LastFrame!.ScrollRegions[0].Element!).Should().BeGreaterThan(0);
+        var taker = Holding(new Stack { Width = 200, Height = where == Where.BesideTheTaker ? 60 : 600 }, "tall");
+        if (where == Where.OverAPageItsTrayIsIn)
+            return new Column { View(400, 200, new Row(cross: CrossAlign.Start) { View(100, 100, from), taker }) };
+        var column = new Column { taker, new Box(new BoxStyle { Width = 200, Height = 600 }) };
+        return new Row(cross: CrossAlign.Start) { from, View(200, 200, column) };
+    }
+
+    /// <summary>What the item itself has open is of the item, so the view behind it is still what the person holds it over,
+    /// though what is in the view refuses the item.</summary>
+    [Theory]
+    [InlineData(Where.InItsOwnView, false)]
+    [InlineData(Where.InItsOwnView, true)]
+    [InlineData(Where.OverAnother, false)]
+    [InlineData(Where.OverAnother, true)]
+    [InlineData(Where.BesideTheTaker, false)]
+    [InlineData(Where.BesideTheTaker, true)]
+    [InlineData(Where.OverAPageItsTrayIsIn, false)]
+    [InlineData(Where.OverAPageItsTrayIsIn, true)]
+    public void WhatTheItemHasOpen_DoesNotStopTheScroll_WhereTheHolderRefuses(Where where, bool layer)
+    {
+        foreach (var holder in new[] { Holder.Zone, Holder.List })
+        {
+            var host = Settled(Opened(holder, where, layer));
+
+            host.PressDown(10, 10);
+            host.PointerMove(20, 20);
+            host.PointerMove(250, 190);
+            for (var frame = 2; frame < 12; frame++) host.RenderFrame(new DisplayListBuilder(), frame * 16);
+
+            var view = host.LastFrame!.ScrollRegions.Single(region => region.Bounds.Height == 200);
+            host.ScrollOffsetOf(view.Element!).Should().BeGreaterThan(0, "a {0} refuses it", holder);
+        }
     }
 
     /// <summary>A holder of 600 in a scroll view 200 high, with the item at its top, over a bar the page draws under the
