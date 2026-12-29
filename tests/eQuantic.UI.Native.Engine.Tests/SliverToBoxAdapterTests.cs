@@ -36,8 +36,8 @@ public class SliverToBoxAdapterTests
         ContentExtent(host).Should().BeApproximately(2800, 0.01f);
     }
 
-    /// <summary>What a server renders: the view's build before anything is laid out, against the viewport guess of 800
-    /// points. The box counts 0, so the second list's items are the ones in reach were it at 500.</summary>
+    /// <summary>What a server renders: the view's build before anything is laid out, against the 400 points of height it
+    /// states. The box counts 0, so the second list's items are the ones in reach were it at 500.</summary>
     [Fact]
     public void BeforeAnythingIsMeasured_TheBoxIsWholeAndTheListAfterItIsWindowedAsIfItWereNotThere()
     {
@@ -48,7 +48,7 @@ public class SliverToBoxAdapterTests
         var content = (Column)served.Child;
         var box = content.Children[1].Should().BeOfType<Measured>().Subject;
         Texts(box.Child).Should().Equal("Banner");
-        Texts(content.Children[2]).Should().Equal(Enumerable.Range(0, 28).Select(i => $"Item {i}"));
+        Texts(content.Children[2]).Should().Equal(Enumerable.Range(0, 8).Select(i => $"Item {i}"));
     }
 
     [Fact]

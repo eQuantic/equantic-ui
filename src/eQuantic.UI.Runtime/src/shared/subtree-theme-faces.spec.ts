@@ -47,9 +47,9 @@ class Page extends StatefulComponent {
     return this.tree();
   }
 
-  /** The page's own state changes: it builds and lowers whole. */
+  /** Something no build is told of changes (a theme, a language): the page builds and lowers whole. */
   rebuild(): void {
-    this.setState(() => {});
+    this._scheduleRender();
   }
 }
 
@@ -183,8 +183,8 @@ describe('a section keeps its faces through the renders the page makes', () => {
 
     expect(
       lowered,
-      'the section read what its child lowered to, so the page lowered whole, its other component too',
-    ).toBe(2);
+      'the section read what its child lowered to, so the page lowered whole, where its other component stood',
+    ).toBe(1);
     expect(patched).toBe(whole);
     const classes = scopeClasses(container);
     expect(classes.filter((name) => name === 'eq-face-scope')).toHaveLength(1);
@@ -202,8 +202,8 @@ describe('a section keeps its faces through the renders the page makes', () => {
 
     expect(
       lowered,
-      'both components that share the root were reached, so the page lowered whole',
-    ).toBe(3);
+      'both components that share the root were reached, so the page lowered whole, where the one beside them stood',
+    ).toBe(2);
     expect(patched).toBe(whole);
     const classes = scopeClasses(container);
     expect(classes.filter((name) => name === 'eq-face-scope')).toHaveLength(1);
@@ -508,7 +508,7 @@ describe("a carried item's copy keeps its section's faces", () => {
         : real(element),
     );
 
-    const copy = lift(item, {} as never, []);
+    const copy = lift(item, {} as never);
 
     expect(copy.parentElement, 'the copy stands outside the section').toBe(document.body);
     expect(copy.style.getPropertyValue('--eq-font-family')).toBe(FRAUNCES);

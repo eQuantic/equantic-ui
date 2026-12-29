@@ -7,6 +7,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using eQuantic.UI.Compiler.CodeGen.Extensions;
 using eQuantic.UI.Compiler.CodeGen.Ir;
 using eQuantic.UI.Compiler.CodeGen.Strategies;
+using eQuantic.UI.Compiler.CodeGen.Strategies.Types;
 using eQuantic.UI.Compiler.Services;
 
 namespace eQuantic.UI.Compiler.CodeGen;
@@ -213,6 +214,11 @@ public class RecordTypeEmitter
         // the scan above routes by namespace and never buckets one, and a record's method that takes a
         // culture's NumberFormatInfo annotated a name it never imported (#1765).
         runtimeProvided.UnionWith(TypeScriptEmitter.RuntimeValueTypes);
+        // A match and a group of .NET's regular expressions are annotated with the runtime's class for each, whose name no C# spells
+        // (#2937).
+        if (body.Contains(RegexStrategy.Twin, StringComparison.Ordinal))
+            runtimeProvided.UnionWith(type.DescendantNodes().OfType<TypeSyntax>()
+                .Select(named => RegexStrategy.TwinOf(ModelFor(named)?.GetTypeInfo(named).Type)).OfType<string>());
         // A vocabulary enum member is annotated with its UNION, a name that exists only in the
         // emitted TypeScript — the scanner above walks C# syntax and could never have seen it.
         TypeScriptEmitter.SeedEnumUnions(body, ModelFor(type)?.Compilation, runtimeProvided);

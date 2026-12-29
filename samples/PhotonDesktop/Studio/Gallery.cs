@@ -34,6 +34,7 @@ public enum GallerySection
     FieldGuide = 18,
     SpecimenWall = 19,
     TrailLog = 20,
+    SharedElements = 21,
 }
 
 /// <summary>
@@ -75,6 +76,7 @@ public static partial class Gallery
         GallerySection.FieldGuide => "Field guide",
         GallerySection.SpecimenWall => "Specimen wall",
         GallerySection.TrailLog => "Trail log",
+        GallerySection.SharedElements => "Shared elements",
         _ => "Device",
     };
 
@@ -90,7 +92,7 @@ public static partial class Gallery
         GallerySection.Navigation => "Navigation",
         GallerySection.Feedback or GallerySection.Overlays => "Feedback",
         GallerySection.Layout or GallerySection.FieldGuide or GallerySection.SpecimenWall
-            or GallerySection.TrailLog => "Layout",
+            or GallerySection.TrailLog or GallerySection.SharedElements => "Layout",
         _ => "Device",   // Language belongs here too: what the MACHINE says, taken as a service.
     };
 
@@ -144,6 +146,8 @@ public static partial class Gallery
             "A list and then a wall of six hundred plates that builds only the rows in view, its columns counted from a maximum width: one file, the web's /specimen-wall too.",
         GallerySection.TrailLog =>
             "A note between two lists, measured where it stands: open it and the list after it makes room, one file, the web's /trail-log too.",
+        GallerySection.SharedElements =>
+            "Two screens that show the same picture, and the picture flying between them.",
         _ => "What the DEVICE can do, taken through a constructor like any other dependency.",
     };
 
@@ -169,6 +173,7 @@ public static partial class Gallery
         GallerySection.FieldGuide => Icons.Menu,
         GallerySection.SpecimenWall => Icons.Table,
         GallerySection.TrailLog => Icons.Menu,
+        GallerySection.SharedElements => Icons.Heart,
         _ => Icons.Person,
     };
 
@@ -195,6 +200,7 @@ public static partial class Gallery
         GallerySection.FieldGuide => 2,
         GallerySection.SpecimenWall => 2,
         GallerySection.TrailLog => 2,
+        GallerySection.SharedElements => 1,
         _ => 6,
     };
 
@@ -222,6 +228,7 @@ public static partial class Gallery
         GallerySection.FieldGuide => FieldGuideSection(theme),
         GallerySection.SpecimenWall => SpecimenWallSection(theme),
         GallerySection.TrailLog => TrailLogSection(theme),
+        GallerySection.SharedElements => TileworkSection(theme),
         _ => Device(theme, state, mutate),
     };
 

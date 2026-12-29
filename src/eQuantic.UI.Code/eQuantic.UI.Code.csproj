@@ -17,4 +17,12 @@
     <ProjectReference Include="..\eQuantic.UI.Primitives\eQuantic.UI.Primitives.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- A code server's questions and answers are declared here once, for the page that asks and the server that answers, and
+         are nobody's contract but theirs (#2937). The C# service reads the change between two texts as they do. -->
+    <InternalsVisibleTo Include="eQuantic.UI.Server" />
+    <InternalsVisibleTo Include="eQuantic.UI.Server.Tests" />
+    <InternalsVisibleTo Include="eQuantic.UI.Code.CSharp" />
+  </ItemGroup>
+
 </Project>

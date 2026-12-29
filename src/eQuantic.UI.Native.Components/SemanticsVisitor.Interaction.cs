@@ -430,6 +430,12 @@ internal sealed partial class SemanticsVisitor
             laidOut);
 
     /// <inheritdoc cref="Wraps"/>
+    public bool Visit(Hero node, LayoutNode laidOut) => Wraps;
+
+    /// <summary>A picture in flight says nothing: the Hero it is of is on the page, and is what is heard (#1561).</summary>
+    public bool Visit(HeroPicture node, LayoutNode laidOut) => PureLayout;
+
+    /// <inheritdoc cref="Wraps"/>
     public bool Visit(InFlow node, LayoutNode laidOut) => Wraps;
 
     /// <inheritdoc cref="Wraps"/>

@@ -126,7 +126,7 @@ public class CodeEditorSignatureTests : IDisposable
         var frame = Type(host, " Column(");
 
         editor.Editor.SignatureHelp.IsOpen.Should().BeTrue();
-        var note = frame.CodeRegions.Single().Notes.Should().ContainSingle("the panel is the surface's note").Subject;
+        var note = frame.Notes().Should().ContainSingle("the panel is the surface's note").Subject;
         var caret = OnScreen(frame, editor, editor.Editor.Caret);
         note.Bottom.Should().BeApproximately(caret.Y, 0.5f, "the panel ends at the top of the caret's line");
         note.X.Should().BeApproximately(caret.X, 0.5f, "and starts at the caret");
@@ -143,7 +143,7 @@ public class CodeEditorSignatureTests : IDisposable
 
         var frame = Type(host, " Column(");
 
-        var note = frame.CodeRegions.Single().Notes!.Single();
+        var note = frame.Notes()!.Single();
         var caret = OnScreen(frame, editor, editor.Editor.Caret);
         note.Y.Should().BeApproximately(caret.Y + caret.Height, 0.5f, "with no room above, under the line");
     }
@@ -187,10 +187,9 @@ public class CodeEditorSignatureTests : IDisposable
         var frame = Type(host, "na");
 
         editor.Editor.Completion.IsOpen.Should().BeTrue("a word typed opens the list");
-        var region = frame.CodeRegions.Single();
         var caret = OnScreen(frame, editor, editor.Editor.Caret);
-        region.Offered!.Value.Y.Should().BeGreaterThanOrEqualTo(caret.Y + caret.Height - 0.5f, "the list stands under the line");
-        region.Notes.Should().ContainSingle().Which.Bottom.Should().BeApproximately(caret.Y, 0.5f,
+        frame.Offered()!.Value.Y.Should().BeGreaterThanOrEqualTo(caret.Y + caret.Height - 0.5f, "the list stands under the line");
+        frame.Notes().Should().ContainSingle().Which.Bottom.Should().BeApproximately(caret.Y, 0.5f,
             "and the panel over it");
     }
 

@@ -17,15 +17,21 @@ namespace eQuantic.UI.Components;
 /// </summary>
 public sealed class Table : StatelessComponent
 {
+    /// <summary>The line between two rows: the one instance at every place of every table, so a table that builds again
+    /// builds none of its lines, as a constant widget is one in Flutter.</summary>
+    private static readonly Divider Hairline = new();
+
     public Table(IReadOnlyList<string> columns, IReadOnlyList<IReadOnlyList<string>> rows,
         Func<int, VisualNode>? headerBuilder = null, Func<int, int, VisualNode>? cellBuilder = null,
-        TableTheme? style = null)
+        TableTheme? style = null, Func<int, string>? rowKey = null, Func<int, object?>? rowValue = null)
     {
         Columns = columns;
         Rows = rows;
         HeaderBuilder = headerBuilder;
         CellBuilder = cellBuilder;
         Style = style;
+        RowKey = rowKey;
+        RowValue = rowValue;
     }
 
     /// <summary>The columns' names, drawn as their headings when no <see cref="HeaderBuilder"/> is given.</summary>
@@ -55,6 +61,20 @@ public sealed class Table : StatelessComponent
     /// </summary>
     public TableTheme? Style { get; init; }
 
+    /// <summary>
+    /// What a row is known by, from its index in <see cref="Rows"/>: rows in another order are the same rows moved, with
+    /// what each holds (the keyboard, a field's caret, a component's state). Null knows a row by its place.
+    /// </summary>
+    public Func<int, string>? RowKey { get; init; }
+
+    /// <summary>
+    /// Everything a row is drawn from, from its index in <see cref="Rows"/>: the row is kept as it was drawn while the
+    /// value is equal to the one before (<see cref="Memo"/>), so a table of a thousand rows where one changed draws one.
+    /// What <see cref="CellBuilder"/> reads and the value does not say is not seen to change, the index included. Null
+    /// draws every row each time the table builds.
+    /// </summary>
+    public Func<int, object?>? RowValue { get; init; }
+
     public override VisualNode Build(ComponentContext context)
     {
         var theme = context.Theme;
@@ -62,7 +82,6 @@ public sealed class Table : StatelessComponent
         // The table's own style over the theme's Table slot (§3.10).
         var slot = TableTheme.Merge(theme.Table, Style);
         var gap = slot?.ColumnGap ?? Space.S3;
-        var padding = EdgeInsets.Symmetric(slot?.CellPaddingX ?? Space.S3, slot?.CellPaddingY ?? Space.S2);
 
         var header = new Grid(tracks, gap: gap) { Width = SizeValue.Fill };
         var headerColor = slot?.TableHeaderColor ?? theme.TextSecondary;
@@ -77,36 +96,50 @@ public sealed class Table : StatelessComponent
         table.Add(new Box(new BoxStyle
         {
             Width = SizeValue.Fill,
-            Padding = padding,
+            Padding = CellPadding(slot),
             Foreground = headerColor,
             Content = new ContentStyle { Role = TypeRole.Label, MaxLines = 1 },
         }, header));
-        table.Add(new Divider());
+        table.Add(Hairline);
 
         for (var r = 0; r < Rows.Count; r++)
         {
-            var row = new Grid(tracks, gap: gap) { Width = SizeValue.Fill };
-            var cells = Rows[r];
-            for (var c = 0; c < Columns.Count; c++)
-            {
-                row.Add(CellBuilder is { } cell
-                    ? Item(cell(r, c))
-                    : new Text(c < cells.Count ? cells[c] : string.Empty, TypeRole.BodyM, maxLines: 1));
-            }
-
-            table.Add(new Box(new BoxStyle
-            {
-                Width = SizeValue.Fill,
-                MinHeight = slot?.RowMinHeight ?? 44,
-                Padding = padding,
-                Hover = new StyleDiff { Background = slot?.HoverFill ?? theme.SurfaceSubtle },
-                Content = new ContentStyle { Role = TypeRole.BodyM, MaxLines = 1 },
-            }, Middle(row)));
-            if (r < Rows.Count - 1) table.Add(new Divider());
+            var at = r;
+            var key = RowKey?.Invoke(at);
+            table.Add(RowValue is { } value
+                ? new Memo((value(at), Columns.Count, Style), () => RowAt(at, null, theme, slot)) { Key = key }
+                : RowAt(at, key, theme, slot));
+            if (r < Rows.Count - 1) table.Add(Hairline);
         }
 
         return table;
     }
+
+    /// <summary>The row at <paramref name="r"/>: its cells on the header's tracks, in the row's height, padding and hover.</summary>
+    private Box RowAt(int r, string? key, IAppTheme theme, TableTheme? slot)
+    {
+        var row = new Grid(GridTrack.Repeat(Columns.Count, GridTrack.Flex()), gap: slot?.ColumnGap ?? Space.S3)
+            { Width = SizeValue.Fill };
+        var cells = Rows[r];
+        for (var c = 0; c < Columns.Count; c++)
+        {
+            row.Add(CellBuilder is { } cell
+                ? Item(cell(r, c))
+                : new Text(c < cells.Count ? cells[c] : string.Empty, TypeRole.BodyM, maxLines: 1));
+        }
+
+        return new Box(new BoxStyle
+        {
+            Width = SizeValue.Fill,
+            MinHeight = slot?.RowMinHeight ?? 44,
+            Padding = CellPadding(slot),
+            Hover = new StyleDiff { Background = slot?.HoverFill ?? theme.SurfaceSubtle },
+            Content = new ContentStyle { Role = TypeRole.BodyM, MaxLines = 1 },
+        }, Middle(row)) { Key = key };
+    }
+
+    private static EdgeInsets CellPadding(TableTheme? slot) =>
+        EdgeInsets.Symmetric(slot?.CellPaddingX ?? Space.S3, slot?.CellPaddingY ?? Space.S2);
 
     /// <summary>What a builder returns, as an item of a grid. A grid stretches its item across the column and down to
     /// the tallest cell of the row. A line of text draws the same stretched, so it is the item. Anything else is held by a

@@ -445,10 +445,11 @@ describe('what a page hands a component that loads', () => {
   it('shows on the page what the component adds to it', async () => {
     const Watch = over('declared', StatefulComponent);
     const symbols = ['acme'];
+    // Kept by the page, so a build of the page hands back the same one, which builds again when its own state changes.
     let watch: InstanceType<typeof Watch> | undefined;
     win.__INITIAL_STATE__ = loaded(['acme']);
     const { shows, draw } = page(() => [(watch ??= new Watch(symbols)), text(symbols.join('+'))]);
-    (watch!.value as string[]).push('beta');
+    (watch as unknown as { setState(change: () => void): void }).setState(() => (watch!.value as string[]).push('beta'));
     await draw();
 
     expect(shows()).toBe('Loaded: ["acme","beta"];acme+beta');

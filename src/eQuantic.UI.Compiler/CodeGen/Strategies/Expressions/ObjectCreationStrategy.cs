@@ -120,7 +120,7 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
         // C# 13's `System.Threading.Lock` — single-threaded JS drops the lock STATEMENT's
         // semantics already (the body just runs); the gate object itself is inert, and emitting
         // `new Lock()` named a class no browser has.
-        if (context.SemanticHelper.GetType(node)?.ToDisplayString() == "System.Threading.Lock")
+        if (context.SemanticHelper.GetType(node).IsLock())
             return JsExpr.Object([]);
 
         // `new object()` — a value with nothing but its identity, the gate a `lock` takes or a

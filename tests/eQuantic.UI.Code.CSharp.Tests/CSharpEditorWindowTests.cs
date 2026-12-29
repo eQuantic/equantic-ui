@@ -39,7 +39,7 @@ public sealed class CSharpEditorWindowTests : IDisposable
         string? Selected()
         {
             host.RenderFrame(new DisplayListBuilder());
-            return host.Semantics().Where(node => node.Role == SemanticRole.Option).Select(node => node.Label).SingleOrDefault();
+            return host.Semantics().Where(node => node.Role == SemanticRole.Option && node.Selected == true).Select(node => node.Label).SingleOrDefault();
         }
         void Type(string typed)
         {

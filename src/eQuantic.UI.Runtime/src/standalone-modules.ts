@@ -28,6 +28,7 @@ export const CAPABILITIES = {
   IBiometrics: ['shared/devices/biometrics', 'WebBiometrics'],
   ICamera: ['shared/devices/camera', 'WebCamera'],
   IClock: ['shared/devices/clock', 'WebClock'],
+  ICodeServer: ['shared/devices/code-server', 'WebCodeServer'],
   IConsent: ['shared/devices/consent', 'WebConsent'],
   ICultureController: ['shared/devices/culture-controller', 'WebCultureController'],
   IFilePicker: ['shared/devices/file-picker', 'WebFilePicker'],

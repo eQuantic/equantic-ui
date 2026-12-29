@@ -6,24 +6,16 @@ namespace eQuantic.UI.Code.CSharp;
 internal static class DocumentChange
 {
     /// <summary>
-    /// <paramref name="text"/>, which is <paramref name="before"/>'s, made <paramref name="after"/>'s by one change: the lines
-    /// between the first that differs and the last. Two documents an edit apart share the lines it left alone, so finding them
-    /// compares references, and Roslyn parses again what is near the change and nothing else.
+    /// <paramref name="text"/>, which is <paramref name="before"/>'s, made <paramref name="after"/>'s by one change (<see cref="CodeLinesChange"/>), so
+    /// Roslyn parses again what is near it and nothing else.
     /// </summary>
     public static SourceText Apply(SourceText text, CodeDocument before, CodeDocument after)
     {
         if (ReferenceEquals(before, after)) return text;
-        var (was, now) = (before.Lines, after.Lines);
-        // One line at least is replaced on each side, so the break between two lines is never half of the change.
-        var most = Math.Min(was.Count, now.Count) - 1;
-        var first = 0;
-        while (first < most && was[first] == now[first]) first++;
-        var last = 0;
-        while (last < most - first && was[was.Count - 1 - last] == now[now.Count - 1 - last]) last++;
-
-        var end = was.Count - 1 - last;
-        var span = TextSpan.FromBounds(before.OffsetOf(new CodePosition(first, 0)), before.OffsetOf(new CodePosition(end, was[end].Length)));
-        return text.WithChanges(new TextChange(span, string.Join("\n", now.Skip(first).Take(now.Count - last - first))));
+        var change = CodeLinesChange.Between(before, after);
+        var end = change.From + change.Removed - 1;
+        var span = TextSpan.FromBounds(before.OffsetOf(new CodePosition(change.From, 0)), before.OffsetOf(new CodePosition(end, before.Line(end).Length)));
+        return text.WithChanges(new TextChange(span, string.Join("\n", change.Lines)));
     }
 
     /// <summary>The place in <paramref name="document"/> of <paramref name="span"/>, a stretch of its text.</summary>
