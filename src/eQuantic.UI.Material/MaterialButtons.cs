@@ -36,6 +36,12 @@ public static class MaterialButtons
     // OutlineVariant is Border, SurfaceContainerLow is Surface, and a variant's container and the ink on it are its Subtle
     // and OnSubtle.
 
+    // A pressed button's shape (#2569): PressedContainerShape, CornerSmall for the 32 and the 40 high (ButtonSmallTokens,
+    // ButtonXSmallTokens), which is the theme's Small step. The corner glides to it beside the state layer's colour.
+    internal const ShapeScale PressedShape = ShapeScale.Small;
+
+    internal static TransitionSpec Morph { get; } = TransitionSpec.Of(StyleChannels.Colors | StyleChannels.Size, Motion.Press);
+
     /// <summary>
     /// A container's look: the container <paramref name="container"/>, the ink <paramref name="ink"/> on it, and the
     /// state layer of the ink over it that a hover, a focus and a press draw, at the elevations the token file states for each
@@ -61,6 +67,16 @@ public static class MaterialButtons
 
     private static PartDiff Layer(ThemeColor ink, ThemeColor container, float opacity, int elevation) =>
         new() { Background = ink.WithOpacity(opacity).Over(container), Elevation = elevation };
+
+    /// <summary>
+    /// What a button's icon states apart from its label: disabled, <c>OnSurface</c> at 0.38 (<c>DisabledIconColor</c>,
+    /// <c>DisabledIconOpacity</c>) where the label is <c>OnSurfaceVariant</c> at 0.38. Every other state of the five
+    /// token files gives the icon the label's colour, which it takes from the container.
+    /// </summary>
+    internal static PartStyle Icon { get; } = new()
+    {
+        Disabled = new PartDiff { Foreground = ColorRole.TextPrimary.WithOpacity(DisabledLabel) },
+    };
 
     /// <summary>Filled: <c>Primary</c> under <c>OnPrimary</c>, level 0 at rest, 1 hovered, 0 focused and pressed.</summary>
     internal static PartStyle Filled { get; } = Contained(ColorRole.Base, ColorRole.OnBase, 0, 1, 0, 0);
@@ -112,12 +128,19 @@ public static class MaterialButtons
     /// </summary>
     public static ButtonTheme Elevated { get; } = new()
     {
+        Icon = new VariantStyles { All = Icon },
         Container = VariantStyles.Every(Contained(ColorRole.Surface, ThemeColor.Of(ColorRole.Base, Variant.Primary), 1, 2, 1, 1) with
         {
             // Material's 24dp, which the text kinds' 12 must not leak into: a look cannot un-state a member.
             Padding = EdgeInsets.Symmetric(24, 0),
             BorderWidth = 0,
             BorderColor = ThemeColor.None,
+            // Its own, so it takes its pressed shape under any theme it is laid over.
+            Transition = Morph,
+            Pressed = Layer(ThemeColor.Of(ColorRole.Base, Variant.Primary), ColorRole.Surface, Pressed, 1) with
+            {
+                Shape = PressedShape,
+            },
             Disabled = new PartDiff
             {
                 Background = ColorRole.TextPrimary.WithOpacity(DisabledContainer),
