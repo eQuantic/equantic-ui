@@ -596,6 +596,8 @@ internal sealed partial class WebLoweringVisitor
         Control control => CapsAt(control.Child),
         MergeSemantics merge => CapsAt(merge.Child),
         ExcludeSemantics exclude => CapsAt(exclude.Child),
+        LabelPart part => CapsAt(part.Child),
+        DescriptionPart part => CapsAt(part.Child),
         Semantics part => CapsAt(part.Child),
         Flexible flexible => CapsAt(flexible.Child),
         LoopMotion motion => CapsAt(motion.Child),
