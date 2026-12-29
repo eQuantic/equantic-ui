@@ -6,9 +6,10 @@ Closes #3275, a Bug under #3142.
 
 A component that declares no constructor lost, in the browser, everything its caller assigned to it. `new Step { GlobalKey = _step }`
 and `Step(key: "a")` cross as `new Step({ … })`, the configuration object a twin's constructor applies last, and this twin was
-written with no constructor: JavaScript's own handed the object to `StatelessComponent`, which takes nothing, and nothing said
-so. A list of such components matched its items by position, so the state of one moved to another when the list changed order,
-a `GlobalKey` kept nothing, and a bookmark was no target for a link, on a page the server had drawn right.
+written with no constructor: JavaScript's own handed the object up to the runtime's root component, which assigned it, and the
+classes below that one then started their fields over it, the key at null among them. Nothing said so. A list of such components
+matched its items by position, so the state of one moved to another when the list changed order, a `GlobalKey` kept nothing, and
+a bookmark was no target for a link, on a page the server had drawn right.
 
 The emitter wrote the constructor where there were parameters to take, members to start or a body to run. What it left out is
 the third thing a constructor of a twin is for: taking what the caller assigns.

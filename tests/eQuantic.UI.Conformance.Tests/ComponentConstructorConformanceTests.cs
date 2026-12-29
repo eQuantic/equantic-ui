@@ -84,6 +84,12 @@ public class ComponentConstructorConformanceTests
             public string Says() => Key + "|" + Level + "|" + _turns;
             public override VisualNode Build(ComponentContext context) => new Text(Says(), TypeRole.BodyM);
         }
+        public abstract class Frame : StatelessComponent { }
+        public class Panel : Frame
+        {
+            public override VisualNode Build(ComponentContext context) => new Text("panel", TypeRole.BodyM);
+        }
+        public sealed class Side : Panel { }
         public static class AppUI
         {
             public static Rule Rule(string? key = null) => new Rule() { Key = key };
@@ -118,6 +124,9 @@ public class ComponentConstructorConformanceTests
         ("and what its factory hands it (#3275)", "return AppUI.Rule(\"k\").Key + (AppUI.Rule().Key == null);"),
         ("one with fields alone keeps the one its initializer assigns (#3275)",
             "return new Knob { Key = \"k\", Level = 3 }.Says() + \"/\" + new Knob().Says();"),
+        ("one over a base of the app's that declares nothing either, abstract or not (#3275)",
+            "var panel = new Panel { Key = \"k\", Bookmark = \"b\" }; var side = new Side { Key = \"s\", GridSpan = 2 }; "
+            + "return panel.Key + panel.Bookmark + side.Key + side.GridSpan + (new Side().Key == null);"),
         ("a method ending in params", "return Sums.Of(\"m\") + \"/\" + Sums.Of(\"m\", 5, 1, 2);"),
     ];
 
