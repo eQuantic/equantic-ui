@@ -247,8 +247,22 @@ export const HAND_WRITTEN_CLASSES: readonly string[] = [
   'eq-room', 'eq-shape', 'eq-slot',
 ];
 
-/** Every name that is taken: the ones written by hand, the served rules' and the ones this registry inserted, gates included. */
-const known = new Set(HAND_WRITTEN_CLASSES);
+/**
+ * The declarations the theme's stylesheet selects an element by (the C# `SelectedDeclarations`): each owns the name its hash
+ * proposes before a page names anything, so a rule of the stylesheet finds what says it and nothing else.
+ */
+export const SELECTED_DECLARATIONS: readonly string[] = [
+  'align-items:center', 'align-items:flex-end', 'align-items:flex-start', 'align-self:center', 'align-self:flex-end',
+  'align-self:flex-start', 'align-self:stretch', 'display:contents', 'display:flex', 'display:grid', 'display:inline-block',
+  'flex-direction:column', 'justify-self:start', 'max-width:100%', 'min-width:0', 'position:absolute', 'position:fixed',
+  'width:100%', 'width:fit-content',
+];
+const selected = new Map(SELECTED_DECLARATIONS.map((declaration) => [declaration, atomicClass(hashState(declaration), 0)]));
+/** The names owned before a page names anything. */
+const OWNED = [...HAND_WRITTEN_CLASSES, ...selected.values()];
+
+/** Every name that is taken: the ones owned from the start, the served rules' and the ones this registry inserted, gates included. */
+const known = new Set(OWNED);
 /**
  * class → the OWNER of the name: the declaration the name was minted for, after its family (`prop:value` at rest, the
  * family, `\u0001` and the declaration under a state or a scroll) — the lookup behind {@link effectiveStyle}, and the
@@ -346,7 +360,7 @@ function own(key: string, family: string | null, declaration: string): string {
   if (given !== undefined) return given;
   let className = served.get(inStyleElement(atomicRuleText('', family, declaration)));
   if (className === undefined) {
-    className = probes.take(hashState(key), atomicClass, known);
+    className = selected.get(owner) ?? probes.take(hashState(key), atomicClass, known);
     insertRule(className, family, declaration);
   }
   names.set(owner, className);
@@ -411,7 +425,7 @@ function atomizedUnder(vars: VarEntry[]): Map<string, Map<string, string>> {
 export function resetAtomizerForTests(): void {
   atomizedByTheme = new WeakMap();
   known.clear();
-  for (const name of HAND_WRITTEN_CLASSES) known.add(name);
+  for (const name of OWNED) known.add(name);
   ruleTexts.clear();
   names.clear();
   served.clear();
