@@ -161,14 +161,15 @@ public static class TypeSymbolExtensions
     /// <para>
     /// Broader than <see cref="IsUiComponent"/> deliberately. That one asks "is this a component
     /// class", which a <c>Column</c> is not; origin stamping has to cover the vocabulary too, or a
-    /// click on a layout container finds nothing to select.
+    /// click on a layout container finds nothing to select. The vocabulary's own <c>VisualNode</c>, and not a class of the
+    /// app's that has its name: that one is the plain class it is.
     /// </para>
     /// </summary>
     public static bool IsVisualNode(this ITypeSymbol? type)
     {
         for (var t = type; t != null; t = t.BaseType)
         {
-            if (t.Name == "VisualNode") return true;
+            if (t.Name == "VisualNode" && t.ContainingNamespace?.ToDisplayString() == "eQuantic.UI.Primitives") return true;
         }
         return false;
     }
@@ -203,6 +204,31 @@ public static class TypeSymbolExtensions
             return named.TypeArguments[0];
         }
         return type;
+    }
+
+    /// <summary>
+    /// The types a declaration says its value is of: its own, through a <c>Nullable&lt;T&gt;</c>, and for a type parameter each one it
+    /// is constrained to. None for <c>object</c>, for <c>ValueType</c> and for a parameter constrained to nothing, any of which may hold
+    /// whatever there is.
+    /// </summary>
+    internal static IReadOnlyList<INamedTypeSymbol> TypesItSays(this ITypeSymbol? type)
+    {
+        var said = new List<INamedTypeSymbol>();
+        var asked = new HashSet<ITypeParameterSymbol>(SymbolEqualityComparer.Default);
+        void Say(ITypeSymbol? one)
+        {
+            switch (one.UnwrapNullable())
+            {
+                case INamedTypeSymbol { TypeKind: not TypeKind.Error, SpecialType: not (SpecialType.System_Object or SpecialType.System_ValueType) } named:
+                    said.Add(named);
+                    break;
+                case ITypeParameterSymbol parameter when asked.Add(parameter):
+                    foreach (var constraint in parameter.ConstraintTypes) Say(constraint);
+                    break;
+            }
+        }
+        Say(type);
+        return said;
     }
 
     /// <summary>Full-name match (e.g. <c>"System.DateTime"</c>), transparently unwrapping <c>Nullable&lt;T&gt;</c>.

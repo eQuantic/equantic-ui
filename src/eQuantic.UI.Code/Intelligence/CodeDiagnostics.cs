@@ -122,6 +122,7 @@ public sealed class CodeDiagnostics
     /// </summary>
     internal void Carry(CodeEdit edit)
     {
+        if (_reported.Count == 0 && _answered.Count == 0 && _items.Count == 0) return;
         var shift = new CodeShift(edit);
         _reported = Carried(_reported, shift);
         for (var i = 0; i < _answered.Count; i++)

@@ -340,24 +340,12 @@ internal static class ElementEquality
             _ => null,
         };
         if (parts is not null) return parts.Select(part => Refuses(part, true, at, context, visited)).ToList().Contains(true);
-        var reached = EqualitiesReached(value, equatable, context).ToList();
-        if (reached.Any(member => member.ReportIfHostOnly(at, context, value))) return true;
-        // One the app wrote compares what its body says, which is asked where it is written.
+        if (EqualitiesReached(value, equatable, context).Any(member => member.ReportIfHostOnly(at, context, value))) return true;
+        // A record's synthesized Equals, and a struct's that none overrides, compare each member the same way.
         return value is INamedTypeSymbol { IsValueType: true } or INamedTypeSymbol { IsRecord: true }
-            && !reached.Any(member => !member.IsImplicitlyDeclared && member.Locations.Any(location => location.IsInSource))
-            && RefusesAPart((INamedTypeSymbol)value, at, context, visited);
-    }
-
-    /// <summary>The parts a record's synthesized <c>Equals</c>, and a struct's that none overrides, compare: each member, and
-    /// what a record takes from its base by the base's own <c>Equals</c>, called as <c>base.Equals</c> is, whatever a value of
-    /// the base may be (#3278).</summary>
-    private static bool RefusesAPart(INamedTypeSymbol type, SyntaxNode at, ConversionContext context, HashSet<ITypeSymbol> visited)
-    {
-        if (!type.Locations.Any(location => location.IsInSource)) return false;
-        if (type.GetMembers().OfType<IFieldSymbol>().Where(field => !field.IsStatic)
-            .Select(field => Refuses(field.Type, true, at, context, visited)).ToList().Contains(true)) return true;
-        if (type.BaseType is not { IsRecord: true } over) return false;
-        return SelfMethod(over) is { } written ? written.IsHostOnly() && written.ReportIfHostOnly(at, context, over) : RefusesAPart(over, at, context, visited);
+            && value.Locations.Any(location => location.IsInSource)
+            && value.GetMembers().OfType<IFieldSymbol>().Where(field => !field.IsStatic)
+                .Select(field => Refuses(field.Type, true, at, context, visited)).ToList().Contains(true);
     }
 
     /// <summary>The runtime's <c>KeyEquality</c> for a comparison a call makes, as <see cref="Of(ITypeSymbol?)"/>

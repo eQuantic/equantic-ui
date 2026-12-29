@@ -94,6 +94,7 @@ internal sealed class ArgumentGuardStrategy : IExpressionIrStrategy
         if (check != Check.Argument)
         {
             var type = method.TypeArguments[0];
+            if (check == Check.Order && ValueOrdering.RefusesKept(type, invocation, context)) return JsExpr.Opaque("undefined");
             if (Unheld(type, check) is { } reason) return Refused(invocation, method, reason, context);
             if (check == Check.Equality) handed.Add(JsExpr.Opaque(ElementEquality.Comparer(type)));
             if (check == Check.Order) handed.Add(JsExpr.Opaque(ValueOrdering.Of(type)!));
@@ -147,8 +148,7 @@ internal sealed class ArgumentGuardStrategy : IExpressionIrStrategy
     /// Why the browser cannot answer a guard over <paramref name="type"/>, or null where it can: a sign guard
     /// reads a number, a long, a decimal and a char, and no other <c>INumberBase</c> the browser holds
     /// (<c>Int128</c>, <c>Half</c>, <c>BigInteger</c>, <c>nint</c>); an ordering guard needs the order .NET's
-    /// comparer gives the type, which the browser cannot reproduce for every type (a <c>Guid</c>, a
-    /// <c>CompareTo</c> written as an explicit interface member, a type parameter).
+    /// comparer gives the type, which the browser cannot reproduce for every type (a <c>Half</c>, a type parameter).
     /// </summary>
     private static string? Unheld(ITypeSymbol type, Check check) => check switch
     {

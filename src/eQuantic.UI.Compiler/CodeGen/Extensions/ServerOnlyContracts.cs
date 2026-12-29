@@ -20,8 +20,14 @@ namespace eQuantic.UI.Compiler.CodeGen.Extensions;
 /// dispatches at or below that override, and a call made on a sibling of the method's type, through
 /// it or bare inside it, never reaches the method at all: compared by the root of the chain alone,
 /// <c>new Plain().Name()</c> and <c>new Mute().Name()</c> were refused beside a <c>Derived</c> that
-/// keeps its own <c>Name</c> on the server. A receiver whose type is not known (a type parameter) may
-/// be any of them.
+/// keeps its own <c>Name</c> on the server. A receiver whose type is not known (a type parameter
+/// constrained to nothing) may be any of them.
+/// </para>
+/// <para>
+/// The <c>Equals</c> C# writes for a record asks the one the record keeps, or its base's, so it fulfils <c>object</c>'s contract
+/// where a value says that it may be that record (#3278): through its base record, an interface it takes, a type parameter
+/// constrained to one. A value typed <c>object</c> says of none that it may be there, and refusing it would refuse each
+/// comparison of two of them for one record nobody put there.
 /// </para>
 /// <para>
 /// A default of an interface that is declared inside a type kept out is fulfilled on the server too, for every type that
@@ -54,8 +60,9 @@ internal static class ServerOnlyContracts
     internal readonly record struct Reached(string Name, bool WithItsType, string? MarkedOn = null);
 
     /// <summary>One way a contract is fulfilled on the server only: the member, and every type a receiver may be declared as
-    /// and still hold a type that takes it, keyed by the open type's key.</summary>
-    private sealed record Fulfilment(Reached Member, IReadOnlyDictionary<string, IReadOnlyList<INamedTypeSymbol>> Receivers);
+    /// and still hold a type that takes it, keyed by the open type's key. The equality C# writes is reached only by a receiver whose
+    /// type says it may hold such a type (<paramref name="WhereSaid"/>).</summary>
+    private sealed record Fulfilment(Reached Member, IReadOnlyDictionary<string, IReadOnlyList<INamedTypeSymbol>> Receivers, bool WhereSaid);
 
     /// <summary>Each build's contracts, by the member's key.</summary>
     private static readonly ConditionalWeakTable<Compilation, IReadOnlyDictionary<string, IReadOnlyList<Fulfilment>>> Read = new();
@@ -79,11 +86,17 @@ internal static class ServerOnlyContracts
         if (contract is { IsVirtual: false, IsAbstract: false, IsOverride: false })
             return !contract.IsStatic && contract is not (IMethodSymbol { ExplicitInterfaceImplementations.Length: > 0 } or IPropertySymbol { ExplicitInterfaceImplementations.Length: > 0 })
                 && IsKeptWithItsType(contract.ContainingType) ? [new Reached(NameOf(contract), WithItsType: true)] : [];
-        if (Key(contract) is not { } key || !Read.GetValue(build, Of).TryGetValue(key, out var fulfilments)) return [];
-        var named = receiver().UnwrapNullable() as INamedTypeSymbol;
-        var open = named is { TypeKind: not TypeKind.Error } ? Key(named) : null;
-        return fulfilments.Where(fulfilment => open is null || CanHold(fulfilment.Receivers, open, named!))
-            .Select(fulfilment => fulfilment.Member).Distinct().OrderBy(member => member.Name, StringComparer.Ordinal).ToList();
+        return Key(contract) is { } key && Read.GetValue(build, Of).TryGetValue(key, out var fulfilments)
+            ? Reachable(receiver(), fulfilments).ToList()
+            : [];
+    }
+
+    /// <summary>The members of <paramref name="fulfilments"/> a value declared as <paramref name="receiver"/> may answer with.</summary>
+    private static IEnumerable<Reached> Reachable(ITypeSymbol? receiver, IReadOnlyList<Fulfilment> fulfilments)
+    {
+        var said = receiver.TypesItSays().Select(type => (Type: type, Open: Key(type))).Where(type => type.Open is not null).ToList();
+        return fulfilments.Where(fulfilment => (said.Count > 0 || !fulfilment.WhereSaid) && said.All(type => CanHold(fulfilment.Receivers, type.Open!, type.Type)))
+            .Select(fulfilment => fulfilment.Member).Distinct().OrderBy(member => member.Name, StringComparer.Ordinal);
     }
 
     private static IReadOnlyDictionary<string, IReadOnlyList<Fulfilment>> Of(Compilation build)
@@ -94,22 +107,28 @@ internal static class ServerOnlyContracts
         var receivers = new Dictionary<INamedTypeSymbol, IReadOnlyDictionary<string, IReadOnlyList<INamedTypeSymbol>>>(
             SymbolEqualityComparer.Default);
 
-        void Add(ISymbol contract, INamedTypeSymbol type, ISymbol member, bool withItsType = false)
+        void Add(ISymbol contract, INamedTypeSymbol type, ISymbol member, bool withItsType = false) =>
+            Fulfils(contract, type, new Reached(NameOf(member), withItsType, withItsType ? null : MarksOf(member)));
+
+        void Fulfils(ISymbol contract, INamedTypeSymbol type, Reached member, bool whereSaid = false)
         {
             if (Key(contract) is not { } key) return;
             if (!receivers.TryGetValue(type, out var through)) receivers[type] = through = Receivers(type);
             if (!fulfilled.TryGetValue(key, out var fulfilments)) fulfilled[key] = fulfilments = [];
-            fulfilments.Add(new Fulfilment(new Reached(NameOf(member), withItsType, withItsType ? null : MarksOf(member)), through));
+            fulfilments.Add(new Fulfilment(member, through, whereSaid));
         }
 
-        // What each overrides, up to the root, for the type that declares it: a receiver of a type below
-        // it binds a call to the method itself, or to an override below it. A type kept out takes no
-        // part, and none derived from it crosses.
-        foreach (var method in serverOnly.Where(method => !method.ContainingType.IsKeptOut()))
-            foreach (var answering in AskedBy(method).Prepend(method))
-                for (var overridden = answering.OverriddenMethod; overridden is not null;
-                     overridden = overridden.OriginalDefinition.OverriddenMethod)
-                    Add(overridden, method.ContainingType, method);
+        // What each overrides, up to the root, for the type that declares it and for each that inherits it: a receiver of a type below
+        // it binds a call to the method itself, or to an override below it, and one of a type parameter may ask for an interface that only
+        // an heir takes. A type kept out takes no part, and none derived from it crosses.
+        var overriding = serverOnly.Where(method => method.OverriddenMethod is not null).ToLookup(method => method.ContainingType.OriginalDefinition, SymbolEqualityComparer.Default);
+        void Overrides(INamedTypeSymbol type)
+        {
+            for (var at = type; at is not null; at = at.BaseType)
+                foreach (var method in overriding[at.OriginalDefinition].Where(method => SymbolEqualityComparer.Default.Equals(ServerContract.RunOn(type, method), method)))
+                    for (var overridden = method.OverriddenMethod; overridden is not null; overridden = overridden.OriginalDefinition.OverriddenMethod)
+                        Add(overridden, type, method);
+        }
 
         // What it implements, for each type that crosses and takes it: the type that declares it, and a
         // type derived from that one that implements an interface through it. And what an interface kept out
@@ -123,11 +142,14 @@ internal static class ServerOnlyContracts
             if (type.TypeKind == TypeKind.Interface || !Takes(type, declaring) && !type.AllInterfaces.Any(IsKeptWithItsType)
                 || type.IsKeptOut())
                 continue;
+            Overrides(type);
+            if (type.IsRecord && UnnamedEquality.WrittenFor(type) is { } equality && methods.Contains(equality.OriginalDefinition))
+                foreach (var asked in EqualitiesOf(type)) Fulfils(asked, type, new Reached(NameOf(equality), WithItsType: false, MarksOf(equality)), whereSaid: true);
             foreach (var member in type.AllInterfaces.SelectMany(@interface => @interface.GetMembers()))
             {
                 if (member is not (IPropertySymbol or IMethodSymbol { MethodKind: MethodKind.Ordinary or MethodKind.UserDefinedOperator
                         or MethodKind.Conversion or MethodKind.EventAdd or MethodKind.EventRemove or MethodKind.PropertyGet })
-                    || type.FindImplementationForInterfaceMember(member)?.OriginalDefinition is not { } implementation)
+                    || (IterableTwin.GenericAnswer(type, member) ?? type.FindImplementationForInterfaceMember(member))?.OriginalDefinition is not { } implementation)
                     continue;
                 if (implementation is IMethodSymbol method && ServerContract.RunOn(type, method) is { } run && methods.Contains(run)) Add(member, type, run);
                 // A static one is reached through a type parameter alone, which is refused for every interface's (EQ2018).
@@ -140,12 +162,18 @@ internal static class ServerOnlyContracts
             StringComparer.Ordinal);
     }
 
-    /// <summary>The overrides C# writes for a record whose own typed <c>Equals</c> is <paramref name="method"/>, each of which asks
-    /// it: the one of <c>object</c>'s, and the one of its base record's (#3278).</summary>
-    private static IEnumerable<IMethodSymbol> AskedBy(IMethodSymbol method) =>
-        method.ContainingType is { IsRecord: true } record && SymbolEqualityComparer.Default.Equals(Strategies.ElementEquality.SelfMethod(record), method)
-            ? record.GetMembers(nameof(Equals)).OfType<IMethodSymbol>().Where(written => written is { IsImplicitlyDeclared: true, IsOverride: true })
-            : [];
+    /// <summary>What a call may bind to and run the <c>Equals</c> C# writes for the record <paramref name="type"/>, which asks its own
+    /// typed one, or its base's (#3278): <c>object</c>'s and its base records', each up to the root, and an
+    /// <c>IEquatable&lt;T&gt;</c>'s that C# answers too.</summary>
+    private static IEnumerable<ISymbol> EqualitiesOf(INamedTypeSymbol type)
+    {
+        foreach (var written in type.GetMembers(nameof(Equals)).OfType<IMethodSymbol>().Where(written => written is { IsImplicitlyDeclared: true, IsOverride: true }))
+            for (var overridden = written.OverriddenMethod; overridden is not null; overridden = overridden.OriginalDefinition.OverriddenMethod)
+                yield return overridden;
+        foreach (var asked in type.AllInterfaces.SelectMany(face => face.GetMembers(nameof(Equals))).OfType<IMethodSymbol>()
+                     .Where(asked => Strategies.ElementEquality.IsEquatableEquals(asked) && type.FindImplementationForInterfaceMember(asked) is { IsImplicitlyDeclared: true }))
+            yield return asked;
+    }
 
     /// <summary>
     /// The methods, operators, conversions and event accessors of a compilation's source that no twin holds,
