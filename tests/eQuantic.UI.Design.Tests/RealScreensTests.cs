@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using eQuantic.UI.Compiler.CodeGen;
 using eQuantic.UI.Design;
@@ -57,6 +58,10 @@ public class RealScreensTests
     /// <summary>`path|line:col|line:col`, then the label the compiler stamped beside it.</summary>
     private static readonly Regex Stamp = new(@"""([^""]+\|\d+:\d+\|\d+:\d+)"", ""([^""]+)""", RegexOptions.Compiled);
 
+    /// <summary>A stamp's text as a value: the module writes a path as a string literal, so on Windows each of its backslashes
+    /// is two, and no stamp there was the screen's until the sweep read it as the module does (#3259).</summary>
+    private static string AsTheModuleHoldsIt(string written) => JsonSerializer.Deserialize<string>($"\"{written}\"")!;
+
     [Fact]
     public void EveryNodeOfEveryScreen_ResolvesToTheComponentThatWasStamped()
     {
@@ -85,7 +90,7 @@ public class RealScreensTests
             }
 
             var stamps = Stamp.Matches(compiled.Js)
-                .Select(m => (Origin: m.Groups[1].Value, Label: m.Groups[2].Value))
+                .Select(m => (Origin: AsTheModuleHoldsIt(m.Groups[1].Value), Label: m.Groups[2].Value))
                 .Where(s => s.Origin.StartsWith(screen, StringComparison.OrdinalIgnoreCase))
                 .DistinctBy(s => s.Origin)
                 .ToArray();
@@ -134,7 +139,8 @@ public class RealScreensTests
         }
 
         nothing.Should().BeEquivalentTo(CompiledToNothing.Keys, "a screen the host cannot compile is one the sweep does not read");
-        unread.Should().BeEmpty("a node of a module that was not built is one the sweep does not ask about");
+        unread.Should().BeEmpty("a node of a module that was not built is one the sweep does not ask about, as {0} here, the first at\n{1}",
+            unread.Count, string.Join("\n", unread.Take(25)));
         checkedNodes.Should().BeGreaterThan(200,
             "the sweep is only worth having if it covers the real screens, not a handful of nodes");
         screensWithNodes.Should().BeGreaterThan(4);
