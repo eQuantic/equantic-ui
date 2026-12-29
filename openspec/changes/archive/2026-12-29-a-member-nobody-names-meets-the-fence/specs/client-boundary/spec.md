@@ -4,7 +4,8 @@
 
 eqc SHALL fail the build with EQ2010, naming the member, at each expression of code that crosses which runs a `[ServerOnly]` member
 without naming it: the `Equals` that `==` and `!=` run over two records, record structs, their nullables and the elements of two
-tuples, and that `object.Equals` runs. The `GetAwaiter` of an `await`, an extension's included. The `Slice` a range and a list pattern's `..`
+tuples, that `object.Equals` runs, and that the `Equals` C# writes for a record runs, for a value typed `object` or its base record, and for a
+record derived from the one that marks it. The `GetAwaiter` of an `await`, an extension's included. The `Slice` a range and a list pattern's `..`
 take a part through. The `Append` an interpolation runs on the handler it is written into. And what .NET's own code runs on a value it is handed: the
 `GetEnumerator` of a sequence, the `CompareTo` or the comparer's `Compare` of what is ordered, and the
 `IFormattable.ToString` of what is formatted. It SHALL be told once for each expression. An expression that runs no such member SHALL
@@ -35,3 +36,8 @@ be. One typed `object`, or by a type parameter that does not say it takes the co
 
 - **WHEN** a class marks its `ToString(string?, IFormatProvider?)`, and a generic method of the app writes `$"{value}"` over its own `T`
 - **THEN** the method builds, and `$"{amount}"` over the class itself is refused
+
+#### Scenario: A comparison that reads no marked member
+
+- **WHEN** a record writes an `Equals` of its own that reads neither its base's nor a member whose `Equals` is marked
+- **THEN** `a == b` over two of it builds, and answers as .NET does

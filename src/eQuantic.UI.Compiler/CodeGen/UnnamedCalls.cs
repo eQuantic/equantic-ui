@@ -10,8 +10,8 @@ namespace eQuantic.UI.Compiler.CodeGen;
 /// The members an expression runs that its text does not name, asked of the bound tree where every expression is
 /// converted (<see cref="CSharpToJsConverter.ConvertIr"/>), whichever strategy wrote it (#3278). C# calls <c>Equals</c> for
 /// <c>a == b</c> over two records, <c>GetAwaiter</c> for an <c>await</c> and <c>Slice</c> for a range, and .NET's own code
-/// calls <c>GetEnumerator</c> on a sequence handed to it, <c>CompareTo</c> on what it orders and <c>ToString</c> on what it
-/// writes. A twin leaves a <c>[ServerOnly]</c> member out, so each of those reached a member the browser does not have, and
+/// calls <c>GetEnumerator</c> on a sequence handed to it, <c>CompareTo</c> on what it orders and <c>IFormattable</c>'s
+/// <c>ToString</c> on what it formats. A twin leaves a <c>[ServerOnly]</c> member out, so each of those reached a member the browser does not have, and
 /// the build, which asked only the names it read, said nothing: a sort threw, and a comparison answered by the members the
 /// server's own <c>Equals</c> never reads. The refusal is EQ2010 at the expression that makes the call, with the member named.
 /// <para>
@@ -29,7 +29,7 @@ internal static class UnnamedCalls
     internal static void Fence(ExpressionSyntax expression, ConversionContext context)
     {
         if (context.SemanticHelper.GetOperation(expression) is not { } operation) return;
-        IntoText(operation, expression, context);
+        InAHole(operation, expression, context);
         switch (operation)
         {
             case IInvocationOperation call:
@@ -93,7 +93,7 @@ internal static class UnnamedCalls
     }
 
     /// <summary>What code the build does not write does with what it is handed: it walks a sequence, orders values, and
-    /// writes them as text. A method of the app's own does it in a body this asks in its turn.</summary>
+    /// formats them. A method of the app's own does it in a body this asks in its turn.</summary>
     private static void Hands(IMethodSymbol called, IReadOnlyList<IArgumentOperation> arguments, SyntaxNode at, ConversionContext context)
     {
         if (called.Locations.Any(location => location.IsInSource)) return;
@@ -101,7 +101,7 @@ internal static class UnnamedCalls
             foreach (var argument in arguments.Where(argument => IsSequence(argument.Parameter?.OriginalDefinition.Type)))
                 Walks(Given(argument.Value), context);
         Orders(called, arguments, at, context);
-        foreach (var (value, isFormatted) in TextOf(called, arguments)) AsText(value.Type, isFormatted, value.Syntax, context);
+        foreach (var value in FormattedBy(called, arguments)) Formats(value.Type, value.Syntax, context);
     }
 
     /// <summary>Whether <paramref name="called"/> answers the sequence it is handed, or one over it, and walks nothing.</summary>
@@ -174,52 +174,34 @@ internal static class UnnamedCalls
         if (!Told(at, context)) ElementEquality.Refuses(type, equatable, at, context);
     }
 
-    /// <summary>A value a concatenation or an interpolation writes as text.</summary>
-    private static void IntoText(IOperation value, SyntaxNode at, ConversionContext context)
+    /// <summary>A value an interpolation formats: a hole of a text, or of a handler of .NET's.</summary>
+    private static void InAHole(IOperation value, SyntaxNode at, ConversionContext context)
     {
         var parent = value.Parent;
         if (parent is IConversionOperation { IsImplicit: true, OperatorMethod: null } boxing) (value, parent) = (boxing, boxing.Parent);
-        var isFormatted = parent switch
-        {
-            IBinaryOperation { OperatorKind: BinaryOperatorKind.Add, OperatorMethod: null, Type.SpecialType: SpecialType.System_String } => false,
-            ICompoundAssignmentOperation added when StringConversion.AddsText(added) && ReferenceEquals(added.Value, value) => false,
-            IInterpolationOperation hole when ReferenceEquals(hole.Expression, value) => true,
-            IArgumentOperation { Parent: IInvocationOperation { Parent: IInterpolatedStringAppendOperation, Instance.Type: { } handler } call } argument
-                when ReferenceEquals(call.Arguments[0], argument) && !handler.Locations.Any(location => location.IsInSource) => true,
-            _ => (bool?)null,
-        };
-        if (isFormatted is { } formatted) AsText(Given(value).Type, formatted, at, context);
+        if (parent is IInterpolationOperation hole && ReferenceEquals(hole.Expression, value)
+            || parent is IArgumentOperation { Parent: IInvocationOperation { Parent: IInterpolatedStringAppendOperation, Instance.Type: { } handler } call }
+                && ReferenceEquals(call.Arguments[0], parent) && !handler.Locations.Any(location => location.IsInSource))
+            Formats(Given(value).Type, at, context);
     }
 
-    /// <summary>The values .NET writes as text in <paramref name="called"/>, and whether it formats them, asking an
-    /// <c>IFormattable</c> before <c>ToString()</c>.</summary>
-    private static IEnumerable<(IOperation Value, bool IsFormatted)> TextOf(IMethodSymbol called, IReadOnlyList<IArgumentOperation> arguments)
-    {
-        bool? isFormatted = (called.ContainingType?.ToDisplayString(), called.Name) switch
-        {
-            ("string", nameof(string.Format)) or ("System.Text.StringBuilder", "AppendFormat") or ("System.Convert", nameof(Convert.ToString)) => true,
-            ("string", nameof(string.Concat) or nameof(string.Join)) or ("System.Text.StringBuilder", "Append" or "AppendJoin" or "Insert") => false,
-            _ => null,
-        };
-        if (isFormatted is not { } formatted) yield break;
-        foreach (var value in arguments.SelectMany(argument => argument.Value is IArrayCreationOperation { IsImplicit: true, Initializer: { } given }
-                     ? given.ElementValues
-                     : argument.Value is ICollectionExpressionOperation { IsImplicit: true } spread ? spread.Elements : [argument.Value]))
-            yield return (Given(value), formatted);
-    }
+    /// <summary>The values .NET formats in <paramref name="called"/>.</summary>
+    private static IEnumerable<IOperation> FormattedBy(IMethodSymbol called, IReadOnlyList<IArgumentOperation> arguments) =>
+        (called.ContainingType?.ToDisplayString(), called.Name) is ("string", nameof(string.Format)) or ("System.Text.StringBuilder", "AppendFormat") or ("System.Convert", nameof(Convert.ToString))
+            ? arguments.SelectMany(argument => argument.Value switch
+            {
+                IArrayCreationOperation { IsImplicit: true, Initializer: { } given } => given.ElementValues,
+                ICollectionExpressionOperation { IsImplicit: true } spread => spread.Elements,
+                var value => [value],
+            }).Select(Given)
+            : [];
 
-    private static void AsText(ITypeSymbol? type, bool isFormatted, SyntaxNode at, ConversionContext context)
+    /// <summary>Asks the <c>IFormattable</c> a format asks first. The <c>ToString()</c> every other text asks is refused where a type
+    /// leaves its own on the server (<see cref="TwinOwnMembers.RefuseKeptOnTheServer"/>).</summary>
+    private static void Formats(ITypeSymbol? type, SyntaxNode at, ConversionContext context)
     {
         var value = type.UnwrapNullable() ?? type;
-        if (value is null) return;
-        if (isFormatted && ContractOf(value, "System.IFormattable", nameof(ToString), context) is { } format && Runs(format, at, value, context)) return;
-        for (var declaring = value; declaring is not null; declaring = declaring.BaseType)
-            if (declaring.GetMembers(nameof(ToString)).OfType<IMethodSymbol>().FirstOrDefault(method => method is { IsStatic: false, Parameters.Length: 0 }) is { } text)
-            {
-                // Object's is asked where a type declares the override (TwinOwnMembers), as in a call.
-                if (declaring.SpecialType != SpecialType.System_Object) Runs(text, at, value, context);
-                return;
-            }
+        if (ContractOf(value, "System.IFormattable", nameof(ToString), context) is { } format) Runs(format, at, value, context);
     }
 
     /// <summary>What an interpolation runs on the handler it is written into: an <c>Append</c> for each of its parts.</summary>

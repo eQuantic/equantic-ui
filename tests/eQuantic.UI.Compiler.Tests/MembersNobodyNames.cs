@@ -41,6 +41,8 @@ internal static class MembersNobodyNames
             new("a tuple's !=", "return (new R(1), 1) != (new R(11), 1);"),
             new("a record of it", "return new Holder(new R(1)) == new Holder(new R(11));"),
             new("Contains", "return new List<R> { new R(1) }.Contains(new R(11));"),
+            new("Equals of a value typed object", "object one = new R(1); return one.Equals(new R(11));"),
+            new("Contains of values typed object", "return new List<object> { new R(1) }.Contains(new R(11));"),
         ]),
         new("R.Equals", "public record struct R(int N) { @public bool Equals(R other) => N % 10 == other.N % 10; public override int GetHashCode() => N % 10; }",
         [
@@ -49,9 +51,17 @@ internal static class MembersNobodyNames
             new("Nullable.Equals", "return Nullable.Equals<R>(new R(1), new R(11));"),
             new("a nullable's Equals", "R? a = new R(1); return a.Equals(new R(11));"),
         ]),
-        new("B.Equals", "public record B(int N) { @public virtual bool Equals(B? other) => other is not null && N % 10 == other.N % 10; public override int GetHashCode() => N % 10; } public record K(int N, int M) : B(N);",
+        new("B.Equals", "public record B(int N) { @public virtual bool Equals(B? other) => other is not null && N % 10 == other.N % 10; public override int GetHashCode() => N % 10; } public record K(int N, int M) : B(N); public record Holder(K One);",
         [
             new("== through the base", "B a = new B(1); B b = new B(11); return a == b;"),
+            new("== of a record derived from it", "return new K(1, 1) == new K(11, 1);"),
+            new("Equals of a record derived from it", "return new K(1, 1).Equals(new K(11, 1));"),
+            new("a record of one derived from it", "return new Holder(new K(1, 1)) == new Holder(new K(11, 1));"),
+        ]),
+        new("K.Equals", "public record B(int N); public sealed record K(int N) : B(N) { @public bool Equals(K? other) => other is not null && N % 10 == other.N % 10; public override int GetHashCode() => N % 10; }",
+        [
+            new("== of the derived record", "return new K(1) == new K(11);"),
+            new("== through its base", "B one = new K(1); return one == new K(11);"),
         ]),
         new("D.Dispose", "public class D(int start) : IDisposable { public int N = start; @public void Dispose() => Log.All += \"d\" + N; } public static class Log { public static string All = \"\"; }",
         [
@@ -152,9 +162,16 @@ internal static class MembersNobodyNames
     /// <summary>What reaches no marked member: the build says nothing of it beside <see cref="OthersMarked"/>, and it answers as .NET
     /// does.</summary>
     internal static readonly Family Beside = new("beside",
-        "public class C(int start) : IComparable<C> { public int N = start; @public int CompareTo(C? other) => 0; } public record Q(int N); public class Plain { public int N; } "
-        + "public class E : IDisposable { public int Ends; public void Dispose() => Ends++; } public static class Say { public static string It<T>(T value) => $\"{value}\"; }",
+        "public class Bag : IEnumerable<int> { public int N = 2; @public IEnumerator<int> GetEnumerator() { yield return 1; yield return N; } IEnumerator IEnumerable.GetEnumerator() => GetEnumerator(); } "
+        + "public class C(int start) : IComparable<C> { public int N = start; @public int CompareTo(C? other) => 0; } public class ByN : IComparer<C> { public int Compare(C? a, C? b) => a!.N - b!.N; } public record Q(int N); public record B(int N) { @public virtual bool Equals(B? other) => other is not null; public override int GetHashCode() => 1; } "
+        + "public record J(int N, int M) : B(N) { public virtual bool Equals(J? other) => other is not null && M == other.M; public override int GetHashCode() => M; } public record Parcel(B One, int Size) { public virtual bool Equals(Parcel? other) => other is not null && Size == other.Size; public override int GetHashCode() => Size; } public class Plain { public int N; } "
+        + "public class E : IDisposable { public int Ends; public void Dispose() => Ends++; } public static class Say { public static string It<T>(T value) => $\"{value}\"; public static int Kept(IEnumerable<int>? all) => all is null ? 0 : 1; }",
         [
+            new("a method of the app's that walks nothing", "return Say.Kept(new Bag());"),
+            new("a list it is put in", "var all = new List<Bag>(); all.Add(new Bag()); return all.Count;"),
+            new("Sort by a comparer", "var all = new List<C> { new C(2), new C(1) }; all.Sort(new ByN()); return all[0].N;"),
+            new("== null", "B? one = new B(1); return one == null;"),
+            new("!= null", "B? one = null; return null != one;"),
             new("string.Join of a list", "return string.Join(\",\", new List<int> { 1, 2 });"),
             new("string.Join of texts", "IEnumerable<string> all = new[] { \"a\" }; return string.Join(\",\", all);"),
             new("new List of an array", "return new List<int>(new[] { 1, 2 }).Count;"),
@@ -163,6 +180,8 @@ internal static class MembersNobodyNames
             new("OrderBy a member", "return new[] { new C(2), new C(1) }.OrderBy(c => c.N).First().N;"),
             new("Sort by a comparison", "var all = new List<C> { new C(2), new C(1) }; all.Sort((a, b) => a.N - b.N); return all[0].N;"),
             new("== of another record", "return new Q(1) == new Q(1);"),
+            new("== of a record that writes its own over a marked one", "return new J(1, 2) == new J(2, 2);"),
+            new("== of a record whose own reads no marked part", "return new Parcel(new B(1), 2) == new Parcel(new B(2), 2);"),
             new("== of two references", "return new Plain() == new Plain();"),
             new("== of numbers", "return 1 == 2;"),
             new("== of tuples", "return (1, \"a\") == (1, \"a\");"),
@@ -178,8 +197,7 @@ internal static class MembersNobodyNames
 
     /// <summary>One of each member marked, which nothing of <see cref="Beside"/> can hold.</summary>
     internal const string OthersMarked =
-        "public class Bag : IEnumerable<int> { public int N = 2; [ServerOnly] public IEnumerator<int> GetEnumerator() { yield return 1; yield return N; } IEnumerator IEnumerable.GetEnumerator() => GetEnumerator(); } "
-        + "public record R(int N) { [ServerOnly] public virtual bool Equals(R? other) => other is not null; public override int GetHashCode() => 1; } "
+        "public record R(int N) { [ServerOnly] public virtual bool Equals(R? other) => other is not null; public override int GetHashCode() => 1; } "
         + "public class D : IDisposable { [ServerOnly] public void Dispose() { } } public class A { [ServerOnly] public TaskAwaiter<int> GetAwaiter() => Task.FromResult(5).GetAwaiter(); } "
         + "public class F : IFormattable { [ServerOnly] public string ToString(string? format, IFormatProvider? provider) => \"f\"; } ";
 }

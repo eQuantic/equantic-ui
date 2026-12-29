@@ -105,9 +105,10 @@ internal static class ServerOnlyContracts
         // it binds a call to the method itself, or to an override below it. A type kept out takes no
         // part, and none derived from it crosses.
         foreach (var method in serverOnly.Where(method => !method.ContainingType.IsKeptOut()))
-            for (var overridden = method.OverriddenMethod; overridden is not null;
-                 overridden = overridden.OriginalDefinition.OverriddenMethod)
-                Add(overridden, method.ContainingType, method);
+            foreach (var answering in AskedBy(method).Prepend(method))
+                for (var overridden = answering.OverriddenMethod; overridden is not null;
+                     overridden = overridden.OriginalDefinition.OverriddenMethod)
+                    Add(overridden, method.ContainingType, method);
 
         // What it implements, for each type that crosses and takes it: the type that declares it, and a
         // type derived from that one that implements an interface through it. And what an interface kept out
@@ -137,6 +138,13 @@ internal static class ServerOnlyContracts
         return fulfilled.ToDictionary(entry => entry.Key, entry => (IReadOnlyList<Fulfilment>)entry.Value,
             StringComparer.Ordinal);
     }
+
+    /// <summary>The overrides C# writes for a record whose own typed <c>Equals</c> is <paramref name="method"/>, each of which asks
+    /// it: the one of <c>object</c>'s, and the one of its base record's (#3278).</summary>
+    private static IEnumerable<IMethodSymbol> AskedBy(IMethodSymbol method) =>
+        method.ContainingType is { IsRecord: true } record && SymbolEqualityComparer.Default.Equals(Strategies.ElementEquality.SelfMethod(record), method)
+            ? record.GetMembers(nameof(Equals)).OfType<IMethodSymbol>().Where(written => written is { IsImplicitlyDeclared: true, IsOverride: true })
+            : [];
 
     /// <summary>
     /// The methods, operators, conversions and event accessors of a compilation's source that no twin holds,

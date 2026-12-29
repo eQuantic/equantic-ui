@@ -26,6 +26,39 @@ public class AServerOnlyMemberNobodyNamesTests
         }
     }
 
+    /// <summary>What the runtime asks of a value it holds, by the member marked and what the page writes to read it.</summary>
+    private static readonly (string Member, string Named, string Read)[] OfAnyValue =
+    [
+        ("[ServerOnly] public override string ToString() => \"t\" + N;", "T.ToString'", "t.ToString()"),
+        ("[ServerOnly] public override string ToString() => \"t\" + N;", "T.ToString'", "$\"{t}\""),
+        ("[ServerOnly] public override string ToString() => \"t\" + N;", "T.ToString'", "\"\" + t"),
+        ("[ServerOnly] public override string ToString() => \"t\" + N;", "T.ToString'", "string.Format(\"{0}\", t)"),
+        ("[ServerOnly] public override string ToString() => \"t\" + N;", "T.ToString'", "Convert.ToString(t)!"),
+        ("[ServerOnly] public override int GetHashCode() => N;", "T.GetHashCode'", "\"\" + t.GetHashCode()"),
+        ("public int Deep { [ServerOnly] get => N * 2; }", "EQ2019", "\"\" + t.Deep"),
+    ];
+
+    /// <summary>How a page comes by a value: it makes one, a Server Action answers it, or the server hands it with the page.</summary>
+    private static readonly string[] Sources =
+    [
+        "private T One = new() { N = 1 };",
+        "private T One = null!; [ServerAction] public Task<T> Load() => Task.FromResult(new T { N = 1 }); private async Task Go() => One = await Load();",
+        "public T One { get; private set; } = null!; public Task PrefetchAsync(IServiceProvider services, CancellationToken token) { One = new T { N = 1 }; return Task.CompletedTask; }",
+        "private List<T> _all = []; private T One => _all[0]; public Task PrefetchAsync(IServiceProvider services, CancellationToken token) { _all = [new T { N = 1 }]; return Task.CompletedTask; }",
+    ];
+
+    public static TheoryData<int, int, bool> AskedOfAnyValue
+    {
+        get
+        {
+            var all = new TheoryData<int, int, bool>();
+            for (var asked = 0; asked < OfAnyValue.Length; asked++)
+                // A class of data alone the server hands over is no class in the browser: its property arrives computed, and no accessor runs.
+                for (var from = 0; from < (OfAnyValue[asked].Named == "EQ2019" ? 1 : Sources.Length); from++) { all.Add(asked, from, false); all.Add(asked, from, true); }
+            return all;
+        }
+    }
+
     [Theory]
     [MemberData(nameof(Families))]
     public void ACallNobodyNames_IsRefusedWhereItIsMade(int family, bool inAProject)
@@ -47,6 +80,39 @@ public class AServerOnlyMemberNobodyNamesTests
         var told = Told(MembersNobodyNames.OthersMarked + MembersNobodyNames.Beside.Marked, MembersNobodyNames.Beside.Cases, inAProject);
 
         string.Join("\n", told.SelectMany((lines, i) => lines.Select(line => $"{MembersNobodyNames.Beside.Cases[i].Name}: {line}"))).Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// What the runtime asks of every value it holds is refused where the type declares it, once, however the page comes by the
+    /// value: one it makes, one a Server Action answers and one the server hands it with the page. A value of a type no page comes by
+    /// is in no browser, and nothing is told of it.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(AskedOfAnyValue))]
+    public void WhatTheRuntimeAsksOfAnyValue_IsRefusedWhereItIsDeclared(int asked, int source, bool inAProject)
+    {
+        var (member, named, read) = OfAnyValue[asked];
+        var from = Sources[source];
+        var held = ("Model/T.cs", $"using eQuantic.UI.Primitives;\nnamespace Held;\npublic class T {{ public int N {{ get; set; }}\n{member}\n}}");
+        var page = ("Screens/Home.cs", $$"""
+            using System; using System.Collections.Generic; using System.Threading; using System.Threading.Tasks; using eQuantic.UI.Primitives; using static eQuantic.UI.Components.UI; using Held;
+            namespace App.Screens;
+            [Page("/")]
+            public sealed class Home : StatefulComponent{{(from.Contains("PrefetchAsync") ? ", IServerPrefetch" : "")}}
+            {
+                {{from}}
+                private string Say() { var t = One; return {{read}}; }
+                public override VisualNode Build(ComponentContext context) => Text(Say(), TypeRole.BodyM);
+            }
+            """);
+        using var solution = inAProject
+            ? new Solution().Library("Pack", files: held).App("App", references: ["Pack"], files: page)
+            : new Solution().App("App", files: [held, page]);
+
+        var errors = solution.Build().Errors.Split('\n').Where(line => line.Contains("error EQ")).ToList();
+
+        errors.Should().NotBeEmpty().And.OnlyContain(line => line.Contains(named), "the member is what is told");
+        errors.Select(line => line.Split('(')[0]).Should().OnlyHaveUniqueItems("a call that names the member is told where it is written, and the mark where it stands");
     }
 
     /// <summary>What the build says of each case, each written on a line of its own.</summary>

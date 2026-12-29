@@ -21,26 +21,18 @@ internal static class TwinOwnMembers
     /// type that crosses (EQ2010). No twin holds it, and its callers are the runtime as much as the code:
     /// a value going into text or a comparison never asks the type, so the fence on a call does not meet
     /// them, and the browser printed the type's name, or compared by reference, where .NET runs the
-    /// override (#943). The typed <c>Equals</c> a record writes is one of them: its <c>Equals(object)</c>, which C# writes and
-    /// every comparison through <c>object</c>, a base or a collection asks, is a call to it (#3278).
+    /// override (#943).
     /// </summary>
     internal static void RefuseKeptOnTheServer(TypeDeclarationSyntax type, SemanticModel? model, CSharpToJsConverter converter)
     {
         foreach (var method in type.Members.OfType<MethodDeclarationSyntax>())
-            if ((RuntimeCallsItself.Any(name => Overrides(method, name, model)) || AnswersForTheRecord(method, model))
+            if (RuntimeCallsItself.Any(name => Overrides(method, name, model))
                 && Parser.ComponentParser.StaysOnTheServer(method, inAComponent: false, model))
                 converter.Report(method, ConversionSeverity.Error, "EQ2010",
                     $"'{type.Identifier.ValueText}.{method.Identifier.ValueText}' is [ServerOnly], and '{type.Identifier.ValueText}' crosses to the browser, "
                     + "where the runtime calls this member on its own for text and for equality, and no twin holds it. "
                     + "Write the member so it crosses, or mark the type [ServerOnly].");
     }
-
-    /// <summary>Whether <paramref name="method"/> is the <c>Equals</c> a record writes over its own type, which the ones C#
-    /// writes for it ask.</summary>
-    private static bool AnswersForTheRecord(MethodDeclarationSyntax method, SemanticModel? model) =>
-        method.Parent is RecordDeclarationSyntax && method.Identifier.ValueText == nameof(Equals) && model?.SyntaxTree == method.SyntaxTree
-        && model.GetDeclaredSymbol(method) is IMethodSymbol { ContainingType: { } record } written
-        && SymbolEqualityComparer.Default.Equals(Strategies.ElementEquality.SelfMethod(record), written);
 
     /// <summary>The members of <c>object</c> the runtime calls without the code asking the type.</summary>
     private static readonly string[] RuntimeCallsItself = [nameof(ToString), nameof(Equals), nameof(GetHashCode)];
