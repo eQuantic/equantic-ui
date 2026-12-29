@@ -105,6 +105,17 @@ public class SizeLookupRefusalTests
             "a look with no border has none at any size");
     }
 
+    /// <summary>A width no border can have is refused by every look, the ones that state no border included.</summary>
+    [Theory]
+    [InlineData(-1f)]
+    [InlineData(float.NaN)]
+    public void AnOutlineWidthNoBorderCanHave_IsRefused(float width)
+    {
+        var plain = () => new PartStyle().WithOutlineWidth(width);
+
+        plain.Should().Throw<ArgumentOutOfRangeException>().WithParameterName("Width");
+    }
+
     /// <summary>A state added to a look is widened with it: the populated one was not, once both had landed (#3010).</summary>
     [Fact]
     public void AnOutlineWidth_ReachesTheBorderOfEveryState()
