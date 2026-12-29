@@ -122,6 +122,126 @@ describe('the anchor offset comes from the sticky, not from a constant', () => {
 });
 
 /**
+ * What a bookmark keeps room for is what would lie OVER it. A side bar pinned beside the content is chrome too, as tall as
+ * the window, and counted as a header it kept a whole window of room above every bookmark: a page opened at one stayed at
+ * its start, and a link to one moved nothing.
+ */
+describe('chrome beside a bookmark covers nothing of it', () => {
+  const placed =
+    (left: number, right: number, top: number, bottom: number): (() => DOMRect) =>
+    () =>
+      ({
+        left,
+        right,
+        top,
+        bottom,
+        width: right - left,
+        height: bottom - top,
+        x: left,
+        y: top,
+      }) as DOMRect;
+
+  /** Chrome pinned at the top of the window, over the columns from `left` to `right`. */
+  const pinned = (left: number, right: number, height: number): HTMLElement => {
+    const element = document.createElement('div');
+    element.setAttribute(PINNED_MARKER, '1');
+    element.getBoundingClientRect = placed(left, right, 0, height);
+    document.body.appendChild(element);
+    return element;
+  };
+
+  /** A bookmark as the lowering writes one, from `left` to `right`, far down the page. */
+  const bookmark = (
+    left: number,
+    right: number,
+    into: HTMLElement = document.body,
+  ): HTMLElement => {
+    const lowered = lowerVisualNode(
+      { nodeKind: 'box', style: {}, bookmark: 'far' } as unknown as VisualNodeValue,
+      { textPrimary: photonTheme.textPrimary },
+    );
+    const element = document.createElement('div');
+    for (const [name, value] of Object.entries(lowered?.attributes ?? {}))
+      if (typeof value === 'string') element.setAttribute(name, value);
+    element.getBoundingClientRect = placed(left, right, 2000, 2400);
+    into.appendChild(element);
+    return element;
+  };
+
+  beforeEach(() => {
+    document.body.innerHTML = '';
+    document.documentElement.style.removeProperty('--eq-anchor-offset');
+  });
+
+  afterEach(() => {
+    document.body.innerHTML = '';
+    document.documentElement.style.removeProperty('--eq-anchor-offset');
+  });
+
+  const room = (): string => {
+    publishAnchorOffset();
+    return document.documentElement.style.getPropertyValue('--eq-anchor-offset');
+  };
+
+  it('a side bar at the start of the content', () => {
+    pinned(0, 231, 720);
+    bookmark(231, 1000);
+    expect(room()).toBe('0px');
+  });
+
+  it('a side bar at its end', () => {
+    pinned(800, 1000, 720);
+    bookmark(0, 800);
+    expect(room()).toBe('0px');
+  });
+
+  it('a header over the content, beside a side bar, is all that counts', () => {
+    pinned(0, 231, 720);
+    pinned(231, 1000, 56);
+    bookmark(231, 1000);
+    expect(room()).toBe('56px');
+  });
+
+  it('a header over the whole window counts for a bookmark in any column of it', () => {
+    pinned(0, 1000, 56);
+    bookmark(231, 1000);
+    expect(room()).toBe('56px');
+  });
+
+  it('a bookmark with no width, at the very start of a header, is under it', () => {
+    pinned(0, 1000, 56);
+    bookmark(0, 0);
+    expect(room()).toBe('56px');
+  });
+
+  it('a bookmark inside the chrome travels with it, and is covered by the rest', () => {
+    const rail = pinned(0, 231, 720);
+    bookmark(0, 231, rail);
+    bookmark(231, 1000);
+    expect(room()).toBe('0px');
+  });
+
+  it('a bookmark in a strip scrolled past the edge of the window comes under the header with it', () => {
+    pinned(0, window.innerWidth, 56);
+    bookmark(window.innerWidth + 200, window.innerWidth + 400);
+    expect(room()).toBe('56px');
+  });
+
+  it('and so does one on the next page of a pager, which starts at the very edge', () => {
+    pinned(0, window.innerWidth, 56);
+    bookmark(window.innerWidth, window.innerWidth * 2);
+    expect(room()).toBe('56px');
+  });
+
+  it('a bookmark the page does not draw says nothing of its column', () => {
+    pinned(0, 1000, 56);
+    const hidden = bookmark(0, 0);
+    hidden.getBoundingClientRect = placed(0, 0, 0, 0);
+    expect(room()).toBe('56px');
+  });
+});
+
+/**
  * A header that COLLAPSES covers what is left of it once it has collapsed, not its full height (#1558): a bookmark
  * scrolls to the viewport's start, which collapses the header on the way, so the room it keeps is the collapsed
  * extent (`height - collapse`). Measured at rest it would keep the whole 200dp of a bar that only ever shows 56.
