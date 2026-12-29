@@ -284,7 +284,7 @@ public class CatalogLookTests(ITestOutputHelper output)
         typeof(WritesBesideItsSlot), typeof(ReadsItsSlot), typeof(ShowsWhatItIsHanded), typeof(LeavesAMemberUnread),
         typeof(BuildsAnother), typeof(ReadsInOneVariantOnly), typeof(WritesAFoundationColour), typeof(ClampsItsSlot), typeof(RefusesMostSizes),
         typeof(ChangesShapeWithItsSlot), typeof(ReadsFromTheSecondItem), typeof(PlacesByItsData), typeof(RefusesItsFilledForm),
-        typeof(RefusesEverySize), typeof(WritesZeros), typeof(WrapsWithItsSlot), typeof(ReadsAtAnIntegersDefault), typeof(ReadsOneRung),
+        typeof(RefusesEverySize), typeof(WritesZeros), typeof(WrapsWithItsSlot), typeof(ReadsAtAnIntegersDefault), typeof(ReadsOneRung), typeof(TakesOneFromAnother),
     ];
 
     private static readonly LookProbeSlot StatedByTheProbeTheme = new() { Gap = 8, Clamped = 5, IconSize = 24 };
@@ -446,6 +446,14 @@ public class CatalogLookTests(ITestOutputHelper output)
         }
         finally { Directory.Delete(root, true); }
     }
+
+    /// <summary>
+    /// Two members that undo each other when they move together are both read, and neither is dead: the census moves many at
+    /// once, and asks again in groups that part every two of them. (A/B: without the second asking both are named.)
+    /// </summary>
+    [Fact]
+    public void TwoMembersThatUndoEachOther_AreNotDead() =>
+        Probe.Value.Dead.Select(dead => dead.Leaf).Should().NotContain(["LookProbeSlot.Added", "LookProbeSlot.TakenOff"]);
 
     // ---- the baseline ----------------------------------------------------------------------------
 

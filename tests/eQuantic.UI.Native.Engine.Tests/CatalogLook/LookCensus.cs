@@ -264,47 +264,97 @@ internal sealed class LookCensus
     public IReadOnlyList<(ThemeSlot Slot, string Leaf)> MovesNothing()
     {
         var dead = new List<(ThemeSlot, string)>();
-        var probes = new Dictionary<string, string>(StringComparer.Ordinal);
+        var drawn = new Dictionary<string, List<DrawnCell>>(StringComparer.Ordinal);
+        List<DrawnCell> Drawn(ControlForm form)
+        {
+            if (drawn.TryGetValue(form.Label, out var held)) return held;
+            return drawn[form.Label] = [.. CellsOf(form).Select(cell => new DrawnCell(form, cell, Fingerprint(form, cell, _probe, out _) ?? ""))
+                .Where(cell => cell.Print.Length > 0)];
+        }
         foreach (var slot in _slots)
         {
             var styled = StyledBy(slot).Select(control => control.Type).ToHashSet();
             // A record no component names as its style (the control ladder's is every sized control, the spreadsheet's and the
             // sortable's are read from the theme) is asked of every component there is: "moves nothing" must be true of all of them.
-            var forms = styled.Count == 0 ? _forms.ToList() : _forms.Where(form => styled.Contains(form.Control.Type)).ToList();
-            foreach (var leaf in slot.Leaves)
-                if (Changes(slot, leaf, forms, probes) is { } verdict && !verdict) dead.Add((slot, leaf.Path));
+            var forms = styled.Count == 0 ? _forms : _forms.Where(form => styled.Contains(form.Control.Type));
+            dead.AddRange(DeadOf(slot, [.. forms.SelectMany(Drawn)]).Select(leaf => (slot, leaf.Path)));
         }
         return dead;
     }
 
-    /// <summary>True when a second value changes a built tree, false when every one that could be drawn changes none, and null when
-    /// none of them could be drawn (a refusal is no verdict, so the member is listed as unmeasured, and never as dead).</summary>
-    private bool? Changes(ThemeSlot slot, SlotLeaf leaf, IReadOnlyList<ControlForm> forms, Dictionary<string, string> probes)
+    /// <summary>A cell of a form, and the print of what the probe theme draws in it.</summary>
+    private sealed record DrawnCell(ControlForm Form, Cell Cell, string Print);
+
+    /// <summary>
+    /// The leaves of a slot no second value of which changes any of <paramref name="cells"/>, one every value of which was refused
+    /// left out: a refusal is no verdict, so it is listed as unmeasured, and never as dead.
+    /// <para>
+    /// A cell is asked about every leaf still open AT ONCE, and a group that changes it is halved until each leaf that does is alone,
+    /// which is then asked no more. So a cell costs one tree where nothing new reaches it, and not one for each leaf: the fields' slot has
+    /// sixteen thousand (#815). Two leaves moved together can undo each other, so the ones left are asked again in groups that part
+    /// every two of them: for each bit of a leaf's place, the leaves that have it, and then the ones that do not.
+    /// </para>
+    /// </summary>
+    private IReadOnlyList<SlotLeaf> DeadOf(ThemeSlot slot, IReadOnlyList<DrawnCell> cells)
     {
         var stated = slot.StatedBy(_probe);
-        var candidates = _candidates[leaf.Path];
-        var drawn = 0;
-        for (var index = 0; index < candidates.Count; index++)
+        var open = slot.Leaves.ToHashSet();
+        var refused = new HashSet<(SlotLeaf Leaf, int Index)>();
+        var ranks = slot.Leaves.Select(leaf => _candidates[leaf.Path].Count).DefaultIfEmpty(0).Max();
+
+        MovedTheme With(IEnumerable<SlotLeaf> group, int index) =>
+            new([(slot, slot.Moved(stated, group.ToHashSet().Contains, (leaf, _) => _candidates[leaf.Path][index]))], _values);
+
+        void Halve(IReadOnlyList<SlotLeaf> group, int index, DrawnCell at)
         {
-            var moved = new MovedTheme([(slot, slot.Moved(stated, other => other == leaf, (_, _) => candidates[index]))], _values);
-            var refused = false;
-            foreach (var form in forms)
+            foreach (var half in new[] { group.Take(group.Count / 2).ToList(), group.Skip(group.Count / 2).ToList() })
             {
-                foreach (var cell in CellsOf(form))
-                {
-                    var key = $"{form.Label}|{cell}";
-                    if (!probes.TryGetValue(key, out var before)) probes[key] = before = Fingerprint(form, cell, _probe, out _) ?? "";
-                    if (before.Length == 0) continue;
-                    var after = Fingerprint(form, cell, moved, out _);
-                    if (after is null) { refused = true; continue; }
-                    if (after != before) return true;
-                }
+                if (half.Count == 0) continue;
+                var print = Fingerprint(at.Form, at.Cell, With(half, index), out _);
+                if (print == at.Print) continue;
+                if (half.Count > 1) Halve(half, index, at);
+                else if (print is null) refused.Add((half[0], index));
+                else open.Remove(half[0]);
             }
-            if (!refused) drawn++;
         }
-        if (drawn > 0) return false;
-        UnmeasuredLeaves.Add($"{leaf.Path}: every one of its {candidates.Count} second values was refused by a component it styles");
-        return null;
+
+        void Ask(IEnumerable<SlotLeaf> asked, int index)
+        {
+            bool Asked(SlotLeaf leaf) => open.Contains(leaf) && index < _candidates[leaf.Path].Count && !refused.Contains((leaf, index));
+            var group = asked.Where(Asked).ToList();
+            MovedTheme? moved = null;
+            foreach (var at in cells)
+            {
+                if (group.Count == 0) return;
+                if (Fingerprint(at.Form, at.Cell, moved ??= With(group, index), out _) == at.Print) continue;
+                // A group of one is halved into itself and nothing.
+                Halve(group, index, at);
+                if (group.RemoveAll(leaf => !Asked(leaf)) > 0) moved = null;
+            }
+        }
+
+        for (var index = 0; index < ranks; index++) Ask(slot.Leaves, index);
+        var left = slot.Leaves.Where(open.Contains).ToList();
+        for (var bit = 1; bit == 1 || bit < left.Count; bit <<= 1)
+            foreach (var side in new[] { 0, bit })
+                for (var index = 0; index < ranks; index++)
+                    Ask(left.Where((_, place) => (place & bit) == side), index);
+
+        // A value one cell refuses may change another, and is asked alone: it would refuse the group it is in.
+        foreach (var (leaf, index) in refused.ToList())
+        {
+            var moved = With([leaf], index);
+            if (open.Contains(leaf) && cells.Any(at => Fingerprint(at.Form, at.Cell, moved, out _) is { } print && print != at.Print)) open.Remove(leaf);
+        }
+
+        var dead = new List<SlotLeaf>();
+        foreach (var leaf in slot.Leaves.Where(open.Contains))
+        {
+            var values = _candidates[leaf.Path].Count;
+            if (Enumerable.Range(0, values).Any(index => !refused.Contains((leaf, index)))) dead.Add(leaf);
+            else UnmeasuredLeaves.Add($"{leaf.Path}: every one of its {values} second values was refused by a component it styles");
+        }
+        return dead;
     }
 
     private static string? Fingerprint(ControlForm form, Cell cell, IAppTheme theme, out string? why)

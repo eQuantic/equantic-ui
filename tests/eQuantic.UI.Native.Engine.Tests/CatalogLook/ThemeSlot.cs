@@ -55,7 +55,7 @@ internal sealed class ThemeSlot(string name, Type record, PropertyInfo? property
         type.GetProperties().Where(member => member.SetMethod is { IsPublic: true }).OrderBy(member => member.MetadataToken);
 
     private IReadOnlyList<SlotLeaf>? _leaves;
-    private Dictionary<string, SlotLeaf>? _byPath;
+    private readonly Dictionary<string, (int From, int To)> _places = new(StringComparer.Ordinal);
 
     /// <summary>Every leaf of the record.</summary>
     public IReadOnlyList<SlotLeaf> Leaves => _leaves ??= Collect();
@@ -70,8 +70,10 @@ internal sealed class ThemeSlot(string name, Type record, PropertyInfo? property
                 var next = new List<PropertyInfo>([.. chain, member]);
                 var core = Nullable.GetUnderlyingType(member.PropertyType) ?? member.PropertyType;
                 if (core == record && chain.Any(step => step.PropertyType == record)) continue;
+                var from = leaves.Count;
                 if (IsRecord(core)) Walk(core, $"{path}.{member.Name}", next);
                 else leaves.Add(new SlotLeaf(this, $"{path}.{member.Name}", next));
+                _places[$"{path}.{member.Name}"] = (from, leaves.Count);
             }
         }
         Walk(record, record.Name, []);
@@ -104,7 +106,10 @@ internal sealed class ThemeSlot(string name, Type record, PropertyInfo? property
     /// </summary>
     public object Moved(object? stated, Func<SlotLeaf, bool> moves, Func<SlotLeaf, object?, object?> pick)
     {
-        var leaves = _byPath ??= Leaves.ToDictionary(leaf => leaf.Path, StringComparer.Ordinal);
+        // How many leaves before each one move: a record's are side by side, so it is made again only when one of its own does.
+        var before = new int[Leaves.Count + 1];
+        for (var place = 0; place < Leaves.Count; place++) before[place + 1] = before[place] + (moves(Leaves[place]) ? 1 : 0);
+        bool Moves(string path) => _places.TryGetValue(path, out var at) && before[at.To] > before[at.From];
         object Build(Type type, object? from, string path)
         {
             var made = Activator.CreateInstance(type)!;
@@ -115,12 +120,10 @@ internal sealed class ThemeSlot(string name, Type record, PropertyInfo? property
                 var here = $"{path}.{member.Name}";
                 if (IsRecord(core))
                 {
-                    var below = leaves.Keys.Any(leaf => leaf.StartsWith(here + ".", StringComparison.Ordinal) && moves(leaves[leaf]));
-                    member.SetValue(made, below ? Build(core, held, here) : held);
+                    member.SetValue(made, Moves(here) ? Build(core, held, here) : held);
                     continue;
                 }
-                var leaf = leaves[here];
-                member.SetValue(made, moves(leaf) ? pick(leaf, held) ?? held : held);
+                member.SetValue(made, Moves(here) ? pick(Leaves[_places[here].From], held) ?? held : held);
             }
             return made;
         }
