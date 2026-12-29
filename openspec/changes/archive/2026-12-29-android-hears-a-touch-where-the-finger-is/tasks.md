@@ -14,6 +14,6 @@
 
 ## 4. The proof
 
-- [ ] 4.1 On an Android 14 emulator, a tap on a field, one on a button, a mouse's click, two fingers at once and a tap with the phone on its side each reach what is under them, and the first title stands right below the status bar. Each fails on `main`.
-- [ ] 4.2 On an Android 15 emulator, the same walk passes. On `main` it fails at one step, the tap where the reader says a button is with the phone on its side.
+- [x] 4.1 On an Android 14 emulator, a tap on a field, one on a button, a mouse's click, two fingers at once and a tap with the phone on its side each reach what is under them, and the first title stands right below the status bar. Each fails on `main`.
+- [x] 4.2 On an Android 15 emulator, the same walk passes. On `main` it fails at one step, the tap where the reader says a button is with the phone on its side.
 - [x] 4.3 The ledger's entries. The wiki and the company site say nothing of a touch's place or of an Android version.
