@@ -47,6 +47,12 @@ public class NumberTextInTheCultureConformanceTests
             + "sb.Append(d).Append('|').Append(i).Append('|').Append(f).Append('|').Append(none).Append(true).Insert(0, i); "
             + "return sb.ToString() + \"|\" + Convert.ToString(d) + \"|\" + Convert.ToString(i) + \"|\" "
             + "+ Convert.ToString(f) + \"|\" + Convert.ToString(d, System.Globalization.CultureInfo.InvariantCulture);",
+        // A conditional or a switch whose arms share no type is the object it is handed as.
+        "var yes = true; var one = 1; var sb = new System.Text.StringBuilder().Append(yes ? true : \"n/a\").Append(yes ? -1.5 : \"n/a\"); "
+            + "return sb.ToString() + \"|\" + Convert.ToString(yes ? -1.5 : \"n/a\") + \"|\" "
+            + "+ Convert.ToString(yes ? -1.5 : \"n/a\", System.Globalization.CultureInfo.InvariantCulture) + \"|\" "
+            + "+ Convert.ToString(one switch { 1 => -1.5, _ => \"n/a\" }, System.Globalization.CultureInfo.InvariantCulture) + \"|\" "
+            + "+ (yes ? -1.5 : \"n/a\") + \"|\" + $\"{(yes ? -1.5 : \"n/a\")}|{(yes ? null : \"n/a\")}\";",
         // The value a builder's call binds BY NAME is the same value, and an Insert written out of its
         // parameters' order evaluates its arguments in the order they are written. An interpolated
         // string handed to Append builds StringBuilder's own handler, whose holes are the same holes.

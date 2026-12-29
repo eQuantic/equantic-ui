@@ -222,25 +222,80 @@ export function stringFormatInvariant(template: string, ...args: unknown[]): str
   return stringFormatArray(template, args, true);
 }
 
+const UNCLOSED = 'Format item ends prematurely.';
+
+/** What .NET says of a composite format it cannot read, where it stopped reading. */
+const malformed = (at: number, reason: string): Error =>
+  exception(
+    'System.FormatException',
+    `Input string was not in a correct format. Failure to parse near offset ${at}. ${reason}`,
+  );
+
+const isDigit = (c: string): boolean => c >= '0' && c <= '9';
+
 /** `string.Format(template, args)` over an array handed whole, a null one refused by its name (#2852), in the
- * invariant culture where `invariant` says so. */
+ * invariant culture where `invariant` says so. The template is read as .NET reads it, once and left to right:
+ * `{{` and `}}` are braces, and a hole is `{index,width:specifier}`, with spaces after the comma and after either
+ * number (#3312). One it cannot read throws where the page runs it and not at the build, a constant one included,
+ * since it is the FormatException the C# throws, which the page may catch as it does. */
 export function stringFormatArray(template: string, args: readonly unknown[] | null, invariant = false): string {
   if (invariant) return inInvariantCulture(() => stringFormatArray(template, args));
   // A null template is .NET's ArgumentNullException, by its parameter's name: read through null, it
   // was a NullReferenceException.
   if (template == null) throw exception('System.ArgumentNullException', "Value cannot be null. (Parameter 'format')");
   if (args == null) throw exception('System.ArgumentNullException', "Value cannot be null. (Parameter 'args')");
-  return template.replace(
-    /\{\{|\}\}|\{(\d+)(?:,(-?\d+))?(?::([^}]*))?\}/g,
-    (m, idx, width, spec) => {
-      if (m === '{{') return '{';
-      if (m === '}}') return '}';
-      // A placeholder past the values is .NET's FormatException, where it was written as nothing.
-      if (Number(idx) >= args.length) throw exception('System.FormatException', FORMAT_INDEX);
-      const v = args[Number(idx)];
-      // `{0,5}` aligns what the placeholder writes; it was left in the text as written.
-      const alignment = width != null ? Number(width) : undefined;
-      return format(v, spec ?? null, alignment);
-    },
-  );
+  let text = '';
+  let at = 0;
+  const next = (): string => {
+    if (++at >= template.length) throw malformed(at, UNCLOSED);
+    return template[at];
+  };
+  for (;;) {
+    const from = at;
+    while (at < template.length && template[at] !== '{' && template[at] !== '}') at++;
+    text += template.slice(from, at);
+    if (at === template.length) return text;
+    const brace = template[at];
+    let c = next();
+    if (c === brace) {
+      text += c;
+      at++;
+      continue;
+    }
+    if (brace === '}') throw malformed(at, 'Unexpected closing brace without a corresponding opening brace.');
+    // A number, and the spaces .NET lets stand after one.
+    const read = (): number => {
+      if (!isDigit(c)) throw malformed(at, 'Expected an ASCII digit.');
+      let n = 0;
+      do {
+        n = n * 10 + Number(c);
+        c = next();
+      } while (isDigit(c) && n < 1_000_000);
+      while (c === ' ') c = next();
+      return n;
+    };
+    const index = read();
+    let width = 0;
+    let spec: string | null = null;
+    if (c === ',') {
+      do c = next();
+      while (c === ' ');
+      const left = c === '-';
+      if (left) c = next();
+      width = left ? -read() : read();
+    }
+    if (c === ':') {
+      const start = at + 1;
+      do {
+        c = next();
+        if (c === '{') throw malformed(at, UNCLOSED);
+      } while (c !== '}');
+      spec = template.slice(start, at);
+    }
+    if (c !== '}') throw malformed(at, UNCLOSED);
+    at++;
+    // A hole past the values is refused once it is read whole, and what stands before it has been formatted.
+    if (index >= args.length) throw exception('System.FormatException', FORMAT_INDEX);
+    text += format(args[index], spec, width);
+  }
 }

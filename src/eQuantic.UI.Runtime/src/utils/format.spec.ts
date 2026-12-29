@@ -136,6 +136,20 @@ describe('stringFormatArray (string.Format over an array handed whole)', () => {
   });
 });
 
+describe('stringFormat, as .NET reads its format', () => {
+  it('takes the spaces .NET lets stand in a hole', () => {
+    expect(stringFormat('[{0, -5}][{0,5 }][{0 }][{0 , 5 :F1}]', 1)).toBe('[1    ][    1][1][  1.0]');
+  });
+
+  it('says where it stopped reading one it cannot', () => {
+    const at = (offset: number, reason: string) =>
+      `Input string was not in a correct format. Failure to parse near offset ${offset}. ${reason}`;
+    expect(() => stringFormat('{0', 1)).toThrow(at(2, 'Format item ends prematurely.'));
+    expect(() => stringFormat('{ 0}', 1)).toThrow(at(1, 'Expected an ASCII digit.'));
+    expect(() => stringFormat('}a', 1)).toThrow(at(1, 'Unexpected closing brace without a corresponding opening brace.'));
+  });
+});
+
 describe('stringFormat, as .NET writes its placeholders', () => {
   it('writes a number with no specifier in .NET notation, and a bool as True/False', () => {
     expect(stringFormatInvariant('{0}|{1}|{2}', 1e21, true, false)).toBe('1E+21|True|False');
