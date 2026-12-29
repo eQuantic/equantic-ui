@@ -28,7 +28,7 @@ import { writtenDestination } from '../../utils/link-scheme';
 import { positionOf } from '../node-states';
 import { reachedInto, writeByRule } from '../lowered-records';
 import type { LoweringContext, LoweringStrategy } from './registry';
-import { PRESSABLE_AROUND, PRESSABLE_RESET, SIMULATED_FOCUSED, atomicAttrs, bezier, chordId, controlAtRoot, element, gradientExtentName, gradientFraction, pct, prependClass, px, sizeValue, towardEnd } from './styles';
+import { PRESSABLE_AROUND, PRESSABLE_RESET, SIMULATED_FOCUSED, STAND_IN, atomicAttrs, bezier, chordId, controlAtRoot, element, gradientExtentName, gradientFraction, pct, prependClass, px, sizeValue, towardEnd } from './styles';
 import { carryKey, liveInEnclosingArms, lowerNode, pathScope, walkState } from './walk';
 import { containerSettle, semanticsHost } from './semantics';
 import { asksForAll, capsAt, drawsNoBox, fills, fixedSize, takesTheWidthItIsGiven } from './containers';
@@ -759,7 +759,7 @@ function navigableMove(event: KeyboardEvent, direction: TextDirectionValue): Nav
  * the tool for Esc-dismiss and ⌘K.
  */
 export function lowerNavigable(node: NavigableNode, context: LoweringContext, path: string): HtmlNode {
-  const host = element('div', {});
+  const host = element('div', {}, [], STAND_IN);
   // A TREE's rows are its visible items, and a tree must not hold rows (#1529): they are lowered as
   // they are, and numbered by the same walk under the same id scheme (the C# twin does the same).
   const tree = node.role === 'tree';

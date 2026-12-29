@@ -59,6 +59,7 @@ internal sealed partial class WebLoweringVisitor
         };
         var element = new RealizedElement("div")
         {
+            ClassName = StandIn,
             Style = style,
             RawAttributes = new Dictionary<string, string> { ["data-eq-focus"] = mark },
         };

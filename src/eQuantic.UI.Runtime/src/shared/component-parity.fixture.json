@@ -1086,6 +1086,286 @@
               ]
             }
           ]
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "eq-1avhl7d eq-1eviv88"
+          },
+          "events": [],
+          "children": [
+            {
+              "tag": "div",
+              "attrs": {
+                "class": "eq-19zfii6 eq-1jjc6f6 eq-1pwthtl eq-6gdbvu eq-akjizx eq-ewlixa eq-layer eq-m92pvu"
+              },
+              "events": [],
+              "children": [
+                {
+                  "tag": "div",
+                  "attrs": {
+                    "class": "eq-bo3n4y eq-box eq-cl6mtg",
+                    "dir": "ltr"
+                  },
+                  "events": [],
+                  "children": [
+                    {
+                      "tag": "span",
+                      "attrs": {
+                        "class": "eq-16x7aca eq-type-bodyl"
+                      },
+                      "events": [],
+                      "children": [
+                        {
+                          "tag": "#text",
+                          "text": "Datenschutz",
+                          "attrs": {},
+                          "events": [],
+                          "children": []
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "tag": "div",
+              "attrs": {
+                "class": "eq-19zfii6 eq-1jjc6f6 eq-1p2uoqo eq-6gdbvu eq-akjizx eq-ewlixa eq-layer eq-m92pvu"
+              },
+              "events": [],
+              "children": [
+                {
+                  "tag": "div",
+                  "attrs": {
+                    "class": "eq-1ogof62 eq-1wthrco eq-1xlbso6 eq-room eq-v1xd7u eq-z6eb5z",
+                    "data-eq-pinned": "1"
+                  },
+                  "events": [],
+                  "children": [
+                    {
+                      "tag": "div",
+                      "attrs": {
+                        "class": "eq-bo3n4y eq-box eq-cl6mtg"
+                      },
+                      "events": [],
+                      "children": [
+                        {
+                          "tag": "span",
+                          "attrs": {
+                            "class": "eq-16x7aca eq-type-bodyl"
+                          },
+                          "events": [],
+                          "children": [
+                            {
+                              "tag": "#text",
+                              "text": "Datenschutz",
+                              "attrs": {},
+                              "events": [],
+                              "children": []
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "tag": "div",
+              "attrs": {
+                "class": "eq-19zfii6 eq-1jjc6f6 eq-1pcuafn eq-6gdbvu eq-akjizx eq-ewlixa eq-layer eq-m92pvu"
+              },
+              "events": [],
+              "children": [
+                {
+                  "tag": "button",
+                  "attrs": {
+                    "class": "eq-press eq-pressable"
+                  },
+                  "events": [
+                    "click"
+                  ],
+                  "children": [
+                    {
+                      "tag": "div",
+                      "attrs": {
+                        "class": "eq-bo3n4y eq-box eq-cl6mtg"
+                      },
+                      "events": [],
+                      "children": [
+                        {
+                          "tag": "span",
+                          "attrs": {
+                            "class": "eq-16x7aca eq-type-bodyl"
+                          },
+                          "events": [],
+                          "children": [
+                            {
+                              "tag": "#text",
+                              "text": "Datenschutz",
+                              "attrs": {},
+                              "events": [],
+                              "children": []
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "eq-stand-in",
+            "data-eq-focus": "node",
+            "tabindex": "0"
+          },
+          "events": [
+            "eq-focus"
+          ],
+          "children": [
+            {
+              "tag": "div",
+              "attrs": {
+                "class": "eq-1dkbzcc eq-box"
+              },
+              "events": [],
+              "children": [
+                {
+                  "tag": "span",
+                  "attrs": {
+                    "class": "eq-16x7aca eq-type-bodyl"
+                  },
+                  "events": [],
+                  "children": [
+                    {
+                      "tag": "#text",
+                      "text": "Datenschutz",
+                      "attrs": {},
+                      "events": [],
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "eq-stand-in",
+            "data-eq-focus": "scope"
+          },
+          "events": [
+            "eq-focus"
+          ],
+          "children": [
+            {
+              "tag": "div",
+              "attrs": {
+                "class": "eq-1dkbzcc eq-box"
+              },
+              "events": [],
+              "children": [
+                {
+                  "tag": "span",
+                  "attrs": {
+                    "class": "eq-16x7aca eq-type-bodyl"
+                  },
+                  "events": [],
+                  "children": [
+                    {
+                      "tag": "#text",
+                      "text": "Datenschutz",
+                      "attrs": {},
+                      "events": [],
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "eq-stand-in"
+          },
+          "events": [],
+          "children": [
+            {
+              "tag": "div",
+              "attrs": {
+                "class": "eq-1dkbzcc eq-box"
+              },
+              "events": [],
+              "children": [
+                {
+                  "tag": "span",
+                  "attrs": {
+                    "class": "eq-16x7aca eq-type-bodyl"
+                  },
+                  "events": [],
+                  "children": [
+                    {
+                      "tag": "#text",
+                      "text": "Datenschutz",
+                      "attrs": {},
+                      "events": [],
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "eq-stand-in",
+            "role": "tree",
+            "tabindex": "0"
+          },
+          "events": [
+            "keydown"
+          ],
+          "children": [
+            {
+              "tag": "div",
+              "attrs": {
+                "class": "eq-1dkbzcc eq-box"
+              },
+              "events": [],
+              "children": [
+                {
+                  "tag": "span",
+                  "attrs": {
+                    "class": "eq-16x7aca eq-type-bodyl"
+                  },
+                  "events": [],
+                  "children": [
+                    {
+                      "tag": "#text",
+                      "text": "Datenschutz",
+                      "attrs": {},
+                      "events": [],
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
         }
       ]
     }
@@ -2448,7 +2728,7 @@
     {
       "tag": "div",
       "attrs": {
-        "class": "eq-5ew4ww eq-akjizx",
+        "class": "eq-5ew4ww eq-akjizx eq-stand-in",
         "data-eq-focus": "node",
         "tabindex": "0"
       },
@@ -2471,6 +2751,7 @@
     {
       "tag": "div",
       "attrs": {
+        "class": "eq-stand-in",
         "data-eq-focus": "node"
       },
       "events": [
@@ -2503,7 +2784,7 @@
     {
       "tag": "div",
       "attrs": {
-        "class": "eq-1jjc6f6",
+        "class": "eq-1jjc6f6 eq-stand-in",
         "data-eq-focus": "node"
       },
       "events": [
@@ -2547,7 +2828,7 @@
     {
       "tag": "div",
       "attrs": {
-        "class": "eq-1jjc6f6",
+        "class": "eq-1jjc6f6 eq-stand-in",
         "data-eq-focus": "node"
       },
       "events": [
@@ -2590,7 +2871,7 @@
     {
       "tag": "div",
       "attrs": {
-        "class": "eq-1jjc6f6",
+        "class": "eq-1jjc6f6 eq-stand-in",
         "data-eq-focus": "node"
       },
       "events": [
@@ -2634,6 +2915,7 @@
     {
       "tag": "div",
       "attrs": {
+        "class": "eq-stand-in",
         "data-eq-focus": "node"
       },
       "events": [
@@ -2665,6 +2947,7 @@
     {
       "tag": "div",
       "attrs": {
+        "class": "eq-stand-in",
         "data-eq-focus": "node"
       },
       "events": [
@@ -2703,7 +2986,7 @@
     {
       "tag": "div",
       "attrs": {
-        "class": "eq-5ew4ww eq-akjizx",
+        "class": "eq-5ew4ww eq-akjizx eq-stand-in",
         "data-eq-focus": "scope"
       },
       "events": [
@@ -2725,7 +3008,7 @@
     {
       "tag": "div",
       "attrs": {
-        "class": "eq-5ew4ww eq-akjizx",
+        "class": "eq-5ew4ww eq-akjizx eq-stand-in",
         "data-eq-focus": "node"
       },
       "events": [
@@ -3262,7 +3545,7 @@
         {
           "tag": "div",
           "attrs": {
-            "class": "eq-akjizx eq-iahvxx"
+            "class": "eq-akjizx eq-iahvxx eq-stand-in"
           },
           "events": [],
           "children": [
@@ -3287,7 +3570,9 @@
           "children": [
             {
               "tag": "div",
-              "attrs": {},
+              "attrs": {
+                "class": "eq-stand-in"
+              },
               "events": [],
               "children": [
                 {
@@ -3335,7 +3620,9 @@
               "children": [
                 {
                   "tag": "div",
-                  "attrs": {},
+                  "attrs": {
+                    "class": "eq-stand-in"
+                  },
                   "events": [],
                   "children": [
                     {
@@ -7414,7 +7701,7 @@
                             {
                               "tag": "div",
                               "attrs": {
-                                "class": "eq-14287bi eq-1avhl7d eq-1e4k1c eq-1jjc6f6",
+                                "class": "eq-14287bi eq-1avhl7d eq-1e4k1c eq-1jjc6f6 eq-stand-in",
                                 "data-eq-focus": "node"
                               },
                               "events": [
@@ -8569,7 +8856,7 @@
                 {
                   "tag": "div",
                   "attrs": {
-                    "class": "eq-14287bi eq-1avhl7d eq-1e4k1c eq-1jjc6f6",
+                    "class": "eq-14287bi eq-1avhl7d eq-1e4k1c eq-1jjc6f6 eq-stand-in",
                     "data-eq-focus": "node"
                   },
                   "events": [
@@ -8732,7 +9019,7 @@
                     {
                       "tag": "div",
                       "attrs": {
-                        "class": "eq-14287bi eq-1avhl7d eq-1e4k1c eq-1jjc6f6",
+                        "class": "eq-14287bi eq-1avhl7d eq-1e4k1c eq-1jjc6f6 eq-stand-in",
                         "data-eq-focus": "node"
                       },
                       "events": [
@@ -8902,7 +9189,7 @@
                     {
                       "tag": "div",
                       "attrs": {
-                        "class": "eq-14287bi eq-1avhl7d eq-1e4k1c eq-1jjc6f6",
+                        "class": "eq-14287bi eq-1avhl7d eq-1e4k1c eq-1jjc6f6 eq-stand-in",
                         "data-eq-focus": "node"
                       },
                       "events": [
@@ -9085,7 +9372,7 @@
                     {
                       "tag": "div",
                       "attrs": {
-                        "class": "eq-14287bi eq-1avhl7d eq-1e4k1c eq-1jjc6f6",
+                        "class": "eq-14287bi eq-1avhl7d eq-1e4k1c eq-1jjc6f6 eq-stand-in",
                         "data-eq-focus": "node"
                       },
                       "events": [
@@ -9186,7 +9473,7 @@
     {
       "tag": "div",
       "attrs": {
-        "class": "eq-5ew4ww eq-akjizx",
+        "class": "eq-5ew4ww eq-akjizx eq-stand-in",
         "data-eq-focus": "node"
       },
       "events": [
@@ -9275,7 +9562,7 @@
                         {
                           "tag": "div",
                           "attrs": {
-                            "class": "eq-14287bi eq-1avhl7d eq-1e4k1c eq-1jjc6f6",
+                            "class": "eq-14287bi eq-1avhl7d eq-1e4k1c eq-1jjc6f6 eq-stand-in",
                             "data-eq-focus": "node"
                           },
                           "events": [
@@ -9380,7 +9667,7 @@
     {
       "tag": "div",
       "attrs": {
-        "class": "eq-5ew4ww eq-akjizx",
+        "class": "eq-5ew4ww eq-akjizx eq-stand-in",
         "data-eq-focus": "node"
       },
       "events": [
@@ -9453,7 +9740,7 @@
                         {
                           "tag": "div",
                           "attrs": {
-                            "class": "eq-14287bi eq-1avhl7d eq-1e4k1c eq-1jjc6f6",
+                            "class": "eq-14287bi eq-1avhl7d eq-1e4k1c eq-1jjc6f6 eq-stand-in",
                             "data-eq-focus": "node"
                           },
                           "events": [
@@ -10706,6 +10993,7 @@
                                 {
                                   "tag": "div",
                                   "attrs": {
+                                    "class": "eq-stand-in",
                                     "data-eq-focus": "node"
                                   },
                                   "events": [
@@ -49472,6 +49760,7 @@
               "tag": "div",
               "attrs": {
                 "aria-label": "July 2026",
+                "class": "eq-stand-in",
                 "role": "grid",
                 "tabindex": "0"
               },
@@ -51671,6 +51960,7 @@
               "tag": "div",
               "attrs": {
                 "aria-label": "July 2026",
+                "class": "eq-stand-in",
                 "role": "grid",
                 "tabindex": "0"
               },
@@ -57575,6 +57865,7 @@
       "tag": "div",
       "attrs": {
         "aria-label": "People",
+        "class": "eq-stand-in",
         "role": "grid",
         "tabindex": "0"
       },
@@ -59225,6 +59516,7 @@
         {
           "tag": "div",
           "attrs": {
+            "class": "eq-stand-in",
             "data-eq-focus": "node"
           },
           "events": [
@@ -59235,6 +59527,7 @@
               "tag": "div",
               "attrs": {
                 "aria-label": "Files",
+                "class": "eq-stand-in",
                 "role": "tree",
                 "tabindex": "0"
               },
@@ -59424,6 +59717,7 @@
         {
           "tag": "div",
           "attrs": {
+            "class": "eq-stand-in",
             "data-eq-focus": "node",
             "data-eq-shortcut": "enter"
           },
@@ -59436,6 +59730,7 @@
               "attrs": {
                 "aria-activedescendant": "eq-cell-2auxxe-0-0",
                 "aria-label": "Files",
+                "class": "eq-stand-in",
                 "role": "tree",
                 "tabindex": "0"
               },
@@ -59769,6 +60064,7 @@
         {
           "tag": "div",
           "attrs": {
+            "class": "eq-stand-in",
             "data-eq-focus": "node",
             "data-eq-shortcut": "enter"
           },
@@ -59781,6 +60077,7 @@
               "attrs": {
                 "aria-activedescendant": "eq-cell-2auxxe-1-0",
                 "aria-label": "Files",
+                "class": "eq-stand-in",
                 "role": "tree",
                 "tabindex": "0"
               },
@@ -60116,6 +60413,7 @@
         {
           "tag": "div",
           "attrs": {
+            "class": "eq-stand-in",
             "data-eq-focus": "node"
           },
           "events": [
@@ -60126,6 +60424,7 @@
               "tag": "div",
               "attrs": {
                 "aria-label": "Files",
+                "class": "eq-stand-in",
                 "data-eq-sort": "",
                 "data-eq-sort-axis": "y",
                 "data-eq-sort-id": "tree",
@@ -60572,6 +60871,7 @@
           "tag": "div",
           "attrs": {
             "aria-label": "July 2026",
+            "class": "eq-stand-in",
             "role": "grid",
             "tabindex": "0"
           },
@@ -62773,6 +63073,7 @@
           "tag": "div",
           "attrs": {
             "aria-label": "July 2026",
+            "class": "eq-stand-in",
             "role": "grid",
             "tabindex": "0"
           },
@@ -64654,6 +64955,7 @@
           "tag": "div",
           "attrs": {
             "aria-label": "July 2026",
+            "class": "eq-stand-in",
             "role": "grid",
             "tabindex": "0"
           },
@@ -66854,6 +67156,7 @@
           "attrs": {
             "aria-activedescendant": "eq-cell-18mek71-1-0",
             "aria-label": "July 2026",
+            "class": "eq-stand-in",
             "role": "grid",
             "tabindex": "0"
           },
@@ -69908,7 +70211,7 @@
             {
               "tag": "div",
               "attrs": {
-                "class": "eq-1jjc6f6",
+                "class": "eq-1jjc6f6 eq-stand-in",
                 "data-eq-focus": "node"
               },
               "events": [

@@ -96,6 +96,19 @@ public class AWordWiderThanItsContainerTests
         root.Children[0].Bounds.Width.Should().Be(516);
     }
 
+    /// <summary>A mark that the alignment of its stack places has the width of the stack, an icon's too.</summary>
+    [Fact]
+    public void AMarkThatItsStackAligns_BreaksAtTheStack()
+    {
+        var mark = new Box(new BoxStyle { Padding = EdgeInsets.All(2) }, new Text("99+", TypeRole.BodyM));
+        var root = LayoutEngine.Layout(Starting(Over(new Stack(Alignment.TopEnd) { Width = 24, Height = 24 }, Block(24), mark)), Room, 800,
+            new LayoutContext(PhotonTheme.Instance, ApproximateTextMeasurer.Instance));
+
+        var drawn = Within(root).Single(node => node.Text is not null);
+        drawn.Text!.Lines.Should().HaveCount(2);
+        drawn.Bounds.Width.Should().BeLessThanOrEqualTo(20);
+    }
+
     /// <summary>A column as wide as what it holds keeps a word whole, with no room for all of them too.</summary>
     [Fact]
     public void AColumnAsWideAsItsWord_KeepsItWhole()

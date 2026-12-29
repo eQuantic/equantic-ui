@@ -29,7 +29,7 @@ way down.
 |---|---|
 | a row, to its items | each hugs, and each with another beside it stands in a line |
 | `flex-wrap: wrap`, to its items | the line the row itself stands in: an item too wide has a line of its own |
-| the shares of a row, `min-width: 0` | they hug where the row does, and stand in a line where it does |
+| the shares of a row, `min-width: 0`, and what fills with a least width of its own (`eq-fill-least`) | they hug where the row does, and stand in a line where it does |
 | a grid with an `auto` column, to its items | they hug, in a line |
 | `align-items`, and `align-self` over it | the items hug, or are as their column is where it stretches them |
 | a stack, to the layers in its one cell | they hug |
@@ -64,7 +64,9 @@ already took the faces and the spacing of their section with them, and take thes
 ### An app's own markup keeps what it had
 
 An element of `HtmlElement` may be a line, a table or a column of any width, and its style is the app's to write. An element with
-no class of ours is a line that hugs, so a text in it is drawn as its words ask, as before.
+no class of ours is a line that hugs, so a text in it is drawn as its words ask, as before. What the SDK writes around a child
+with nothing to say of how it is drawn, for a `Focus`, a `FocusScope`, a `Measured` and a `Navigable`, had no class either, so it
+has one that says whose it is (`eq-stand-in`), and a test asks every wrapper of the vocabulary for one.
 
 ### Written once, by the class the declaration has
 
@@ -95,13 +97,26 @@ line's items, a share, a width in pixels.
 
 - A box that says no more than how wide it may be (`MaxWidth`), or a width of the window, inside a line: the line takes from it, so
   a word in it is whole.
-- A share with no width left breaks a short word, as a text alone in one did. In equal parts that are texts or boxes, which a row
-  makes as wide as their mean, the longer word breaks as it did. A `Stack` in each keeps it whole.
+- In equal parts that are texts or boxes, which a row makes as wide as their mean, the longer word breaks as it did. A `Stack` in
+  each keeps it whole.
 - A long word runs out of a share when another node stands between it and the row, an `InView`, an `AnimatedBuilder` or an arm of an
   `AdaptiveNode`: the row then holds no share, and asks what stands in it how narrow it can be.
 - On Photon a badge on a stack that says its width breaks at what is left of it. On the web it runs past, a long word in the corner of
   a card of a width in pixels with it.
 - Inside a view that scrolls both ways a word breaks at the view's width, as on Photon, where it scrolled sideways on the web.
+
+## What a word did not do, and Photon does
+
+Measured on Photon, each of these is drawn there as it is here now. On the web a text alone did it already, and what stood in a
+container ran past instead, over what stood beside it.
+
+- A share with no width left breaks a short word a letter to a line: a sentence that is no share takes the whole row, and leaves it
+  nothing.
+- A mark that the alignment of its stack puts in its corner has the width of the stack and no more, so "99+" on an icon of 24 takes
+  two lines. One in a `Positioned` runs past.
+- A stack in a grid's track of a width in pixels says no width of its own, so a mark in its corner breaks at the track.
+- A box that closes by its width, a drawer that clips what it holds, breaks its words as it narrows, and is taller meanwhile. What
+  must keep its height says it, or says the width of what it holds.
 
 ## Risks
 

@@ -8,7 +8,7 @@ import type { MeasuredNode } from '../nodes';
 import { positionOf } from '../node-states';
 import { capsAt, fills } from './containers';
 import { type LoweringContext, type LoweringStrategy, registerLowering } from './registry';
-import { element, sizeValue } from './styles';
+import { STAND_IN, element, sizeValue } from './styles';
 import { lowerNode } from './walk';
 
 /**
@@ -23,7 +23,7 @@ export function lowerMeasured(node: MeasuredNode, context: LoweringContext, path
     width: fill.width ? '100%' : undefined,
     'max-width': sizeValue(cap),
     height: fill.height ? '100%' : undefined,
-  });
+  }, [], STAND_IN);
   host.attributes['data-eq-measured'] = declareMeasured(positionOf(context.frame, node), node.onChanged ?? null);
   const child = lowerNode(node.child, context, null, path + '/0');
   if (child) host.children.push(child);

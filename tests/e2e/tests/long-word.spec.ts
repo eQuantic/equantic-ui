@@ -93,11 +93,12 @@ test('and a padded box as wide as its words stops at the column it stands in, as
 });
 
 type Scene = 'stretched' | 'start' | 'heading' | 'linked' | 'clamped' | 'line' | 'row' | 'beside' | 'fits' | 'words' | 'cell' | 'scrolled' | 'scrolledShare'
-  | (typeof CONTAINERS)[number] | (typeof WHOLE)[number] | (typeof WIDE)[number][0] | (typeof STILL)[number][0] | 'panel' | 'cornerPanel' | 'pinned' | 'covering' | 'carried';
+  | 'aligned' | (typeof CONTAINERS)[number] | (typeof WHOLE)[number] | (typeof WIDE)[number][0] | (typeof STILL)[number][0] | 'panel' | 'cornerPanel' | 'pinned' | 'covering' | 'carried';
 
 /** Containers as wide as what they hold, each in a column of 342 that starts its children, or in what that line says. */
 const CONTAINERS = ['column', 'padded', 'pressed', 'stacked', 'centred', 'placed', 'alone', 'wrapped', 'share', 'fixed', 'track',
-  'window', 'pressedShare', 'stackedShare', 'wrappedShare', 'filledShare', 'stretchedShare', 'pressedRow', 'tall', 'tallRow', 'tallAtTheEnd'] as const;
+  'window', 'pressedShare', 'stackedShare', 'wrappedShare', 'filledShare', 'leastShare', 'stretchedShare', 'pressedRow', 'tall', 'tallRow', 'tallAtTheEnd',
+  'focused', 'focusedScope', 'measured', 'navigated'] as const;
 
 /** Where a width is asked of the words, or a box has little of its stack left: a short word stays on its line. */
 const WHOLE = ['words', 'badges', 'auto', 'autos', 'nested', 'nestedFill', 'nestedBox', 'nestedWrap', 'cells', 'mark', 'markStart', 'edge',
@@ -112,9 +113,9 @@ const WIDE = [['wide', 516], ['wideStack', 500], ['widePlaced', 516], ['wideItem
 
 async function mount(page: Page, scene: Scene): Promise<void> {
   await mounted(page, async ([scene, word]) => {
-    const { StatelessComponent, Text, TextRun, SizeValue, Column, Row, Box, BoxStyle, Flexible, EdgeInsets, Pressable, Stack, Positioned, Grid, GridTrack, ScrollView, Anchored, Image, Pinned } =
+    const { StatelessComponent, Text, TextRun, SizeValue, Column, Row, Box, BoxStyle, Flexible, EdgeInsets, Pressable, Stack, Positioned, Grid, GridTrack, ScrollView, Anchored, Image, Pinned, Navigable } =
       (await import('@equantic/runtime')) as Record<string, any>;
-    const [{ DataTable }, { DataColumn }, { DataRow }, { Overlay }, { Sortable, SortableItem }] = await Promise.all(['DataTable', 'DataColumn', 'DataRow', 'overlay-nodes', 'sortable-nodes'].map(
+    const [{ DataTable }, { DataColumn }, { DataRow }, { Overlay }, { Sortable, SortableItem }, { Focus, FocusScope }, { Measured }] = await Promise.all(['DataTable', 'DataColumn', 'DataRow', 'overlay-nodes', 'sortable-nodes', 'focus-nodes', 'measured-node'].map(
       async (name) => (await import(`@equantic/runtime/${name}.js`)) as Record<string, any>));
     const text = (words: string, more: object = {}) => Object.assign(new Text(words, 'display'), more);
     const into = (made: any, ...children: any[]) => {
@@ -167,8 +168,15 @@ async function mount(page: Page, scene: Scene): Promise<void> {
       stackedShare: () => into(new Row(), block(40), new Flexible(hugging(into(new Stack('center'), padded(text(word)))))),
       wrappedShare: () => into(new Row(), block(40), new Flexible(into(new Row(8, 'start', 'start', true), padded(text(word)), block(40)))),
       filledShare: () => column('start', new Box(new BoxStyle({ width: SizeValue.fill }), into(new Row(), block(40), new Flexible(hugging(padded(text(word))))))),
+      // A share that says the least it may be is a share.
+      leastShare: () => into(new Row(), block(40), new Box(new BoxStyle({ width: SizeValue.fill, minWidth: 60 }), hugging(padded(text(word))))),
       stretchedShare: () => column('start', Object.assign(into(new Row(), block(40), new Flexible(hugging(padded(text(word))))), { alignSelf: 'stretch' })),
       pressedRow: () => column('stretch', new Pressable(into(new Row(), block(40), new Flexible(hugging(padded(text(word))))))),
+      // What stands around a child and says nothing of how it is drawn.
+      focused: () => column('start', new Focus(padded(text(word))), block(20)),
+      focusedScope: () => column('start', new FocusScope(padded(text(word))), block(20)),
+      measured: () => column('start', new Measured(padded(text(word)), () => undefined), block(20)),
+      navigated: () => column('start', new Navigable(() => undefined, [padded(text(word))], '', 'tree'), block(20)),
       // A line inside a line: what is short in the outer one is taken from all that stands in it.
       nested: () => into(new Row(8), text(sentence), into(new Row(8), block(16), new Flexible(text('Total')))),
       nestedFill: () => into(new Row(), text(sentence), into(new Column(), new Box(new BoxStyle({ width: SizeValue.fill, padding: EdgeInsets.all(8) }), text('Total')))),
@@ -180,6 +188,8 @@ async function mount(page: Page, scene: Scene): Promise<void> {
       mark: () => column('start', into(new Stack(), block(24), new Positioned(padded(text('Beta')), -4, -8, null, null))),
       markStart: () => column('start', into(new Stack(), block(24), new Positioned(text('Settings'), 26, null, null, 0))),
       edge: () => into(across(), new Positioned(padded(text('December')), 0, null, null, 300)),
+      // A mark its stack aligns, which no Positioned holds.
+      aligned: () => column('start', into(new Stack('topEnd', { width: 24, height: 24 }), block(24), new Box(new BoxStyle({ padding: EdgeInsets.all(2) }), new Text('99+', 'bodyM')))),
       // The corner of a stack of a width in pixels, which may be the icon's.
       corner: () => column('start', into(new Stack('topStart', { width: 24, height: 24 }), new Positioned(padded(text('99+')), 0, 0))),
       cornerBeside: () => into(new Row(), into(new Stack('topStart', { width: 40, height: 40 }), new Positioned(text('Beta'), 0, null, null, 0)), text(sentence)),
@@ -333,6 +343,16 @@ test('a short word is whole where its room is asked of the words, and where a bo
     expect(words.length, `${scene}: it holds a word`).toBeGreaterThan(0);
     for (const word of words) expect(word, scene).toMatch(/ 1$/);
   }
+});
+
+test('a mark that its stack aligns breaks at the width of the stack, as on Photon (#2930)', async ({ page }) => {
+  await open(page, '/');
+  await hydration(page);
+  await mount(page, 'aligned');
+  const mark = await drawn(page, TEXT);
+  expect(mark.lines).toBe(2);
+  expect(mark.past, 'inside its text').toBeLessThan(1);
+  expect(mark.width, 'inside the stack').toBeLessThanOrEqual(20);
 });
 
 test('the copy of a carried item breaks no word its item keeps whole (#2930)', async ({ page }) => {

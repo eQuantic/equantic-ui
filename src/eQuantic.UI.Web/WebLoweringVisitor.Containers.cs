@@ -1824,6 +1824,10 @@ internal sealed partial class WebLoweringVisitor
     /// (TS twin: <c>OWN_WIDTH</c>).</summary>
     internal const string OwnWidth = "eq-own-width";
 
+    /// <summary>The class of an element that stands around what it holds and says nothing of how it is drawn, by which it is the
+    /// SDK's and not markup of the app's own, whose words are drawn as they ask (#2930). TS twin: <c>STAND_IN</c>.</summary>
+    internal const string StandIn = "eq-stand-in";
+
     /// <summary>Spec S4: CSS Grid — tracks as "px | minmax(min, Nfr) | auto" or one auto-fill repeat, the gap pair, spans
     /// per child.</summary>
     private HtmlElement LowerGrid(Grid grid)

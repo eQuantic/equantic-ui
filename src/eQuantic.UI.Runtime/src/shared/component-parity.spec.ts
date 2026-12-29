@@ -341,6 +341,19 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
         .with(new Box(new BoxStyle({ width: 40, height: 40 })))
         .with(new Box(new BoxStyle({ width: SizeValue.fill, height: 40 }))),
     );
+    // What does not take its child's size speaks for itself, and so does a component with a child of its own.
+    const tall = () => new Box(new BoxStyle({ height: 40 }), new Text('Datenschutz'));
+    node.add(
+      new Stack('center')
+        .with(new Directionality('leftToRight', tall()))
+        .with(new Pinned(tall(), 0, { float: true }))
+        .with(new Pressable(new Holding(tall()), () => {})),
+    );
+    // What stands around a child and says nothing of how it is drawn.
+    node.add(new Focus(padded()));
+    node.add(new FocusScope(padded()));
+    node.add(new Measured(padded(), () => {}));
+    node.add(new Navigable(() => {}, [padded()], '', 'tree'));
     return node;
   };
   // The C# CollapsedBoxes: a collapsing header over a box that names every member a collapsed look can, over a resting
@@ -1768,6 +1781,17 @@ class Building extends StatelessComponent {
 
   build(): never {
     return this.root as never;
+  }
+}
+
+/** A component that builds the child it was handed (the C# `Holding`). */
+class Holding extends StatelessComponent {
+  constructor(readonly child: unknown) {
+    super();
+  }
+
+  build(): never {
+    return this.child as never;
   }
 }
 

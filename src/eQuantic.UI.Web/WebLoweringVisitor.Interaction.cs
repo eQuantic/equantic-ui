@@ -110,6 +110,7 @@ internal sealed partial class WebLoweringVisitor
         var fills = Fills(measured.Child);
         var element = new RealizedElement("div")
         {
+            ClassName = StandIn,
             Style = new HtmlStyle
             {
                 Width = fills.Width ? "100%" : null,
@@ -366,6 +367,7 @@ internal sealed partial class WebLoweringVisitor
         var tree = navigable.Role == NavigableRole.Tree;
         var element = new RealizedElement("div")
         {
+            ClassName = StandIn,
             RawAttributes = new Dictionary<string, string>
             {
                 ["role"] = tree ? "tree" : "grid",

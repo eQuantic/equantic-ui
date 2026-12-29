@@ -1,5 +1,7 @@
 using System.Text.RegularExpressions;
+using eQuantic.UI.Code;
 using eQuantic.UI.Primitives;
+using eQuantic.UI.Sheet;
 using FluentAssertions;
 
 namespace eQuantic.UI.Web.Tests;
@@ -55,6 +57,51 @@ public partial class WordRoomTests
         AClass().Matches(WordRoom.Rules()).Select(match => match.Value).Distinct()
             .Should().BeEquivalentTo(Writers.Keys.Select(declaration => $"eq-{StyleAtomizer.Hash(declaration)}"));
 
+    /// <summary>
+    /// An element with none of the SDK's classes is taken for markup of the app's own, which may be a line, and a word in it is
+    /// whole. So an element the SDK writes says whose it is, one that says nothing else of how it is drawn among them: what
+    /// stands around a word is every wrapper the vocabulary has, and a container of each kind.
+    /// </summary>
+    [Fact]
+    public void EveryElementTheSdkWritesAroundAWord_HasAClassOfItsOwn()
+    {
+        var declared = typeof(SingleChildNode).Assembly.GetTypes().Where(type => type.IsSubclassOf(typeof(SingleChildNode)) && !type.IsAbstract);
+        Around(new Text("a word")).OfType<SingleChildNode>().Select(node => node.GetType()).Should().BeEquivalentTo(declared, "each wrapper is asked");
+
+        string.Join(", ", Around(new Text("a word")).Where(node =>
+                HoldersOfAWord(WebRealizer.Lower(node, PhotonTheme.Instance, TypeScale.None, new StyleSink()).Render()).Any(TheAppsOwn))
+            .Select(node => node.NodeKind)).Should().BeEmpty();
+
+        static bool TheAppsOwn(HtmlNode element) => !element.Attributes.GetValueOrDefault("class", "").Contains("eq-", StringComparison.Ordinal);
+    }
+
+    /// <summary>What may stand around <paramref name="word"/>.</summary>
+    private static IEnumerable<VisualNode> Around(VisualNode word) =>
+    [
+        new Adjustable(word, _ => { }), new Progress(word), new CodeSurface(word, new CodeEditorController()), new Control(word),
+        new DragDismiss(word), new Draggable(word), new DropTarget(word, _ => { }), new ContextTarget(word, _ => { }), new Listener(word),
+        new RawGestureDetector(word, []), new Focus(word), new FocusScope(word), new Sortable(word, "list", _ => { }), new SortableItem(word, "item"),
+        new DropZone(word, "zone", _ => { }), new DragItem(word, "item"), new Flexible(word), new Hoverable(word, _ => { }), new InFlow(word),
+        new InView(word, _ => { }), new Measured(word, _ => { }), new LayoutId("x", word), new CustomSingleChildLayout(new PlacedAtOrigin(), word),
+        new Link("#", word), new LiveRegion(word), new eQuantic.UI.Primitives.Group(word), new MergeSemantics(word), new ExcludeSemantics(word), new LabelPart(word),
+        new DescriptionPart(word), new Semantics(word) { Label = "x" }, new LoopMotion(word, LoopEffect.SlideX, 0, 1, 100),
+        new OpacityMask(new LinearOpacityGradient(90, [new(0, 1), new(1, 0)]), word), new Overlay(word), new Pinned(word),
+        new Positioned(word, top: 0), new Presence(word), new Pressable(word), new SafeArea(word), new ScrollView(word),
+        new SheetSurface(word, new SheetController()), new Shortcut(word, new KeyChord("a"), () => { }), new Simulated(new SimulatedState(), word),
+        new TableViewCell(0, 0, word),
+        new Box(new BoxStyle(), word), In(new Row(), word), In(new Column(), word), In(new Stack(), word),
+        new Navigable(_ => { }, [In(new Row(), word)]), new Navigable(_ => { }, [word], role: NavigableRole.Tree), new AnimatedBuilder(1, _ => word), new Anchored(word, new Text("a panel")),
+        new Directionality(TextDirection.RightToLeft, word), new Theme(PhotonTheme.Instance, word),
+    ];
+
+    /// <summary>The elements that hold the word, down to its text.</summary>
+    private static IEnumerable<HtmlNode> HoldersOfAWord(HtmlNode element) =>
+        element.Children.FirstOrDefault(Says) is { } next && element.Tag is not null ? HoldersOfAWord(next).Prepend(element) : [];
+
+    private static bool Says(HtmlNode element) => element.TextContent == "a word" || element.Children.Any(Says);
+
+    private sealed class PlacedAtOrigin : SingleChildLayoutDelegate;
+
     private static IEnumerable<VisualNode> ThatAligns(CrossAlign cross) =>
         [In(new Column(), new Column { AlignSelf = cross }), In(new Column(), new Row { AlignSelf = cross })];
 
@@ -73,6 +120,6 @@ public partial class WordRoomTests
     private static IEnumerable<string> ClassesOf(HtmlNode node) =>
         (node.Attributes.GetValueOrDefault("class") ?? "").Split(' ').Concat(node.Children.SelectMany(ClassesOf));
 
-    [GeneratedRegex(@"(?<=\.)eq-[a-z0-9]+")]
+    [GeneratedRegex(@"(?<=\.)eq-[a-z0-9]+(?![a-z0-9-])")]
     private static partial Regex AClass();
 }

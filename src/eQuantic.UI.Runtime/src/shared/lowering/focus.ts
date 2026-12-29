@@ -9,7 +9,7 @@ import { FocusAttachment } from '../components/FocusAttachment';
 import type { FocusScopeValueNode, FocusValueNode, VisualNodeValue } from '../nodes';
 import { nodeStateFor, positionOf } from '../node-states';
 import { type LoweringContext, type LoweringStrategy, registerLowering } from './registry';
-import { element, sizeValue } from './styles';
+import { STAND_IN, element, sizeValue } from './styles';
 import { lowerNode } from './walk';
 import { capsAt, drawsNoBox, fills, takeAllItAsksFor } from './containers';
 import { answerFocus } from './focus-answer';
@@ -71,7 +71,7 @@ function focusHost(child: VisualNodeValue, mark: 'node' | 'scope'): HtmlNode {
     width: fill.width ? '100%' : undefined,
     'max-width': sizeValue(cap),
     height: fill.height ? '100%' : undefined,
-  });
+  }, [], STAND_IN);
   host.attributes['data-eq-focus'] = mark;
   return host;
 }

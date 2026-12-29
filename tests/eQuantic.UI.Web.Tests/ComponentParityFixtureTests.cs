@@ -1228,6 +1228,18 @@ public class ComponentParityFixtureTests
         tall.Add(new Box(new BoxStyle { Width = 40, Height = 40 }));
         tall.Add(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 40 }));
         column.Add(tall);
+        // What does not take its child's size speaks for itself, and so does a component with a child of its own.
+        VisualNode Tall() => new Box(new BoxStyle { Height = 40 }, new Text("Datenschutz"));
+        var spoken = new Stack(Alignment.Center);
+        spoken.Add(new Directionality(TextDirection.LeftToRight, Tall()));
+        spoken.Add(new Pinned(Tall()) { Float = true });
+        spoken.Add(new Pressable(new Holding(Tall()), () => { }));
+        column.Add(spoken);
+        // What stands around a child and says nothing of how it is drawn.
+        column.Add(new Focus(Padded()));
+        column.Add(new FocusScope(Padded()));
+        column.Add(new Measured(Padded(), _ => { }));
+        column.Add(new Navigable(_ => { }, [Padded()], role: NavigableRole.Tree));
         return column;
     }
 
@@ -1273,6 +1285,14 @@ public class ComponentParityFixtureTests
     private sealed class Building(VisualNode root) : StatelessComponent
     {
         public override VisualNode Build(ComponentContext context) => root;
+    }
+
+    /// <summary>A component that builds the child it was handed.</summary>
+    private sealed class Holding(VisualNode child) : StatelessComponent
+    {
+        public VisualNode Child { get; } = child;
+
+        public override VisualNode Build(ComponentContext context) => Child;
     }
 
     /// <summary>A row of one cell, under <paramref name="key"/>.</summary>

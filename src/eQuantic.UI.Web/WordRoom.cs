@@ -54,8 +54,8 @@ internal static partial class WordRoom
     /// </summary>
     public static string Rules()
     {
-        // The shares of a row are the items whose minimum is nothing, a Flexible and what fills.
-        var (row, share) = (Of("flex-direction:row"), Of("min-width:0"));
+        // The shares of a row are the items whose minimum is nothing, a Flexible and what fills, and what fills with a minimum of its own.
+        var (row, share) = (Of("flex-direction:row"), $":is({Of("min-width:0")},.{WebLoweringVisitor.FillsLeast})");
         return string.Concat(
             $":where({Of("align-items:flex-start", "align-items:center", "align-items:flex-end", "grid-area:1 / 1")})>*{{{Hugs}: }}",
             $":where({Of("align-items:stretch")})>:not(x){{{Hugs}:inherit}}",

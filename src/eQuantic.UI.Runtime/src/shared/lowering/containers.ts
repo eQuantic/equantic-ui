@@ -27,7 +27,7 @@ import { positionOf } from '../node-states';
 import { reachedInto } from '../lowered-records';
 import type { LoweringContext, LoweringStrategy } from './registry';
 import { BORDER_ALL, FILLS_LEAST, OWN_WIDTH, SIDEWAYS_ROOM, SIMULATED_FOCUSED, SIMULATED_HOVERED, SIMULATED_PRESSED, appendAtomic, appendDiff, appendEntries, applyDiff, asSize, atomicAttrs, backgroundEntries, borderWidthEntries, chordId, comboboxOf, cssCursor, diffEntries, drawsBorder, edge, element, isZeroRadii, laidOver, lentControlOf, motionTransition, paddingEntries, partialBorder, prependClass, px, radiusValue, rigid, shadowList, shift, sidesAreAll, sizeTransition, sizeValue, solidColor, stateFills, textControlOf, transformValue, transitionValue, type StyleEntries } from './styles';
-import { CELL, lowerArm, lowerSlotted, outsideTheSlot, standsInForItsWidth } from './slot';
+import { CELL, isLayoutTransparent, lowerArm, lowerSlotted, outsideTheSlot, standsInForItsWidth } from './slot';
 import { buildsItsOwnNode, carryKey, decorate, frameOf, liveInEnclosingArms, lowerNode, pathScope, showLayer, walkState, type PlaceRule } from './walk';
 
 /** The C# `Anchored.MotionLiftDp` twin — the open/close nudge toward the anchor. */
@@ -389,13 +389,8 @@ export function fixedSize(node: VisualNodeValue): { width: boolean; height: bool
     case 'row':
     case 'column':
       return { width: width?.kind === 'fixed', height: height?.kind === 'fixed' };
-    case 'overlay':
-    case 'positioned':
-    case 'tableViewCell':
-    case 'scrollView':
-      return { width: false, height: false };
     default:
-      return child ? fixedSize(child) : { width: false, height: false };
+      return child && isLayoutTransparent(node) ? fixedSize(child) : { width: false, height: false };
   }
 }
 
@@ -406,7 +401,7 @@ function statesOnlyItsHeight(node: VisualNodeValue): boolean {
     const size = (nodeKind === 'box' ? style : node) as { width?: { kind?: string }; height?: { kind?: string } } | undefined;
     return (size?.width?.kind ?? 'hug') === 'hug' && size?.height?.kind === 'fixed';
   }
-  return !!child && !['overlay', 'positioned', 'tableViewCell', 'scrollView'].includes(nodeKind) && statesOnlyItsHeight(child);
+  return !!child && isLayoutTransparent(node) && statesOnlyItsHeight(child);
 }
 
 /**
@@ -426,13 +421,8 @@ function holdsAScroller(node: VisualNodeValue): boolean {
     case 'row':
     case 'column':
       return (children ?? []).some(holdsAScroller);
-    // A wrapper with geometry of its own: the C# `IsLayoutTransparent` exceptions.
-    case 'overlay':
-    case 'positioned':
-    case 'tableViewCell':
-      return false;
     default:
-      return child ? holdsAScroller(child) : false;
+      return child && (nodeKind === 'box' || isLayoutTransparent(node)) ? holdsAScroller(child) : false;
   }
 }
 

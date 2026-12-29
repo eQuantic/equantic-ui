@@ -34,6 +34,17 @@ carried, and of a layer that leaves, SHALL break the words the item breaks and n
   alignment, or stands in a box as wide as the window less an inset
 - **THEN** the word is broken inside that share
 
+#### Scenario: A share that says the least it may be
+
+- **WHEN** a row 342 wide holds a block of 40 and a box that fills its width, is 60 wide at least and holds a padded box with that word
+- **THEN** on the web the word is broken inside that share, and nothing passes the row
+
+#### Scenario: What stands around a child and says nothing of how it is drawn
+
+- **WHEN** a padded box with that word stands in a `Focus`, a `FocusScope`, a `Measured` or a `Navigable`, in a column 342 wide that
+  starts its children
+- **THEN** the word is broken inside it
+
 #### Scenario: Equal parts of a row as wide as what it holds
 
 - **WHEN** a row with "OK" and "Settings", each in a `Stack` in a `Flexible`, stands in a column that starts its children, beside a text in
@@ -67,6 +78,11 @@ carried, and of a layer that leaves, SHALL break the words the item breaks and n
 - **WHEN** a `Stack` as wide as the icon of 24 it holds has a `Positioned` with "Beta", or a stack 342 wide has one 300 from its
   start with "December", or one 24 wide has "99+" in its corner
 - **THEN** on the web the word is on one line, and runs past the stack
+
+#### Scenario: A mark put on an icon by its stack's alignment
+
+- **WHEN** a `Stack` 24 wide, aligned at its top end, holds "99+" in a padded box that no `Positioned` holds
+- **THEN** the word is broken at the width of the stack, on the web as on Photon
 
 #### Scenario: A carried item
 

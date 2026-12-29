@@ -1059,6 +1059,10 @@ export const SIDEWAYS_ROOM = 'eq-own-room';
  * C# twin is `WebLoweringVisitor.OwnWidth`. */
 export const OWN_WIDTH = 'eq-own-width';
 
+/** The class of an element that stands around what it holds and says nothing of how it is drawn, by which it is the SDK's and
+ * not markup of the app's own (#2930); the C# twin is `WebLoweringVisitor.StandIn`. */
+export const STAND_IN = 'eq-stand-in';
+
 /** The class every pressable carries, enabled or not, whose rule in the theme's stylesheet neutralizes the
  * user agent's button (#2283); the C# twin is `WebLoweringVisitor.PressableReset`. */
 export const PRESSABLE_RESET = 'eq-press';
