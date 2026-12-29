@@ -654,7 +654,7 @@ Stepper 0 0 480x48
 </button>
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-fx6sji">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-144urod eq-1566de eq-16x7aca eq-1hwu9wq eq-1kc94rn eq-1txto41 eq-5augbd eq-7gvrt4 eq-epaxs4 eq-mbtjfn eq-y9mhin">0</span>
+<span class="eq-type-label eq-ellipsis eq-144urod eq-1566de eq-16x7aca eq-1hwu9wq eq-1kc94rn eq-1txto41 eq-5augbd eq-7gvrt4 eq-y9mhin">0</span>
 </div>
 </div>
 <button aria-label="Increase" class="eq-pressable eq-press eq-1jjc6f6">
@@ -690,13 +690,11 @@ Stepper 0 0 480x48
 .eq-96qelu{height:20px}
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-fx6sji{min-width:24px}
 .eq-i95eb9{width:20px}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-mc2xdp{justify-content:flex-start}
 .eq-rwnvja{height:24px}
 .eq-y9mhin{font-weight:600}
@@ -736,7 +734,7 @@ Stepper 0 0 480x24
 </button>
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1w8ddl6">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1lx5fzt eq-1txto41 eq-5augbd eq-7gvrt4 eq-epaxs4 eq-mbtjfn eq-u5au8x eq-y9mhin">0</span>
+<span class="eq-type-label eq-ellipsis eq-1566de eq-16x7aca eq-1hwu9wq eq-1lx5fzt eq-1txto41 eq-5augbd eq-7gvrt4 eq-u5au8x eq-y9mhin">0</span>
 </div>
 </div>
 <button aria-label="Increase" class="eq-pressable eq-press eq-1jjc6f6">
@@ -771,12 +769,10 @@ Stepper 0 0 480x24
 .eq-96qelu{height:20px}
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-i95eb9{width:20px}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-mc2xdp{justify-content:flex-start}
 .eq-u5au8x{font-size:clamp(5.5px, calc(0.6875 * var(--eq-rem)), 22px)}
 .eq-y9mhin{font-weight:600}
@@ -816,7 +812,7 @@ Stepper 0 0 480x20
 </button>
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-ca9a4c">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1ixqpwc eq-1txto41 eq-5augbd eq-7gvrt4 eq-epaxs4 eq-mbtjfn eq-oefkc4 eq-y9mhin">0</span>
+<span class="eq-type-label eq-ellipsis eq-1566de eq-16x7aca eq-1hwu9wq eq-1ixqpwc eq-1txto41 eq-5augbd eq-7gvrt4 eq-oefkc4 eq-y9mhin">0</span>
 </div>
 </div>
 <button aria-label="Increase" class="eq-pressable eq-press eq-1jjc6f6">
@@ -853,12 +849,10 @@ Stepper 0 0 480x20
 .eq-bo3n4y{flex-shrink:0}
 .eq-ca9a4c{min-width:40px}
 .eq-cl6mtg{height:40px}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-i95eb9{width:20px}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-mc2xdp{justify-content:flex-start}
 .eq-oefkc4{font-size:clamp(7.5px, calc(0.9375 * var(--eq-rem)), 30px)}
 .eq-y9mhin{font-weight:600}
@@ -898,7 +892,7 @@ Stepper 0 0 480x40
 </button>
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1runc8h">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1txto41 eq-5augbd eq-7gvrt4 eq-epaxs4 eq-kgirxi eq-m9fsu5 eq-mbtjfn eq-y9mhin">0</span>
+<span class="eq-type-label eq-ellipsis eq-1566de eq-16x7aca eq-1hwu9wq eq-1txto41 eq-5augbd eq-7gvrt4 eq-kgirxi eq-m9fsu5 eq-y9mhin">0</span>
 </div>
 </div>
 <button aria-label="Increase" class="eq-pressable eq-press eq-1jjc6f6">
@@ -934,14 +928,12 @@ Stepper 0 0 480x40
 .eq-96qelu{height:20px}
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-i95eb9{width:20px}
 .eq-kgirxi{font-size:clamp(6.5px, calc(0.8125 * var(--eq-rem)), 26px)}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-m9fsu5{line-height:1.23077}
-.eq-mbtjfn{overflow:hidden}
 .eq-mc2xdp{justify-content:flex-start}
 .eq-y9mhin{font-weight:600}
 ### semantics

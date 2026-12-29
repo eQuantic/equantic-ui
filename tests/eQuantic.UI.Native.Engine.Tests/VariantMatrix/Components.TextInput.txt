@@ -467,7 +467,7 @@ TextInput 0 0 480x69
 <div id="eq-desc-18mek71" class="eq-1jixn86">
 <div class="eq-1jixn86" role="status" aria-live="polite" aria-atomic="true">
 <div class="eq-box eq-1h7x8t7 eq-lgp7n6">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-epaxs4 eq-mbtjfn">
+<span class="eq-type-caption eq-ellipsis eq-1566de eq-16x7aca">
 </span>
 </div>
 </div>
@@ -500,14 +500,12 @@ TextInput 0 0 480x69
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
 .eq-byqqyj{background:none}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-g7fowl{pointer-events:auto}
 .eq-hebsiu{padding:0 14px 0 14px}
 .eq-kngwsg{pointer-events:none}
 .eq-lgp7n6{color:var(--eq-color-text-muted, light-dark(#5f6b7a, #acb7c5))}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-mc2xdp{justify-content:flex-start}
 ### semantics
 TextField "" (value "x")
@@ -544,7 +542,7 @@ TextInput 0 0 480x69
 <div id="eq-desc-18mek71" class="eq-1jixn86">
 <div class="eq-1jixn86" role="status" aria-live="polite" aria-atomic="true">
 <div class="eq-box eq-1h7x8t7 eq-lgp7n6">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-epaxs4 eq-mbtjfn">
+<span class="eq-type-caption eq-ellipsis eq-1566de eq-16x7aca">
 </span>
 </div>
 </div>
@@ -577,14 +575,12 @@ TextInput 0 0 480x69
 .eq-bo3n4y{flex-shrink:0}
 .eq-byqqyj{background:none}
 .eq-cl6mtg{height:40px}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-g7fowl{pointer-events:auto}
 .eq-hebsiu{padding:0 14px 0 14px}
 .eq-kngwsg{pointer-events:none}
 .eq-lgp7n6{color:var(--eq-color-text-muted, light-dark(#5f6b7a, #acb7c5))}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-mc2xdp{justify-content:flex-start}
 ### semantics
 TextField "" (value "x")

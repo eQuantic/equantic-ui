@@ -496,7 +496,7 @@ MoneyInput 0 0 480x69
 <div class="eq-box eq-11yg588 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-12kbhu0 eq-15qobfw eq-1o1uad7 eq-5ew4ww eq-5hocaj eq-7gvrt4 eq-akjizx eq-bo3n4y eq-hebsiu">
 <div class="eq-box eq-196dx6e eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
-<span class="eq-type-bodyl eq-1566de eq-16x7aca eq-epaxs4 eq-lgp7n6 eq-mbtjfn">x</span>
+<span class="eq-type-bodyl eq-ellipsis eq-1566de eq-16x7aca eq-lgp7n6">x</span>
 <div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
 <div class="eq-14287bi eq-1avhl7d eq-1e4k1c eq-1jjc6f6" data-eq-focus="node">
 <div class="eq-field">
@@ -511,7 +511,7 @@ MoneyInput 0 0 480x69
 <div id="eq-desc-qxbm3u" class="eq-1jixn86">
 <div class="eq-1jixn86" role="status" aria-live="polite" aria-atomic="true">
 <div class="eq-box eq-1h7x8t7 eq-lgp7n6">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-epaxs4 eq-mbtjfn">
+<span class="eq-type-caption eq-ellipsis eq-1566de eq-16x7aca">
 </span>
 </div>
 </div>
@@ -545,14 +545,12 @@ MoneyInput 0 0 480x69
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
 .eq-byqqyj{background:none}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-g7fowl{pointer-events:auto}
 .eq-hebsiu{padding:0 14px 0 14px}
 .eq-kngwsg{pointer-events:none}
 .eq-lgp7n6{color:var(--eq-color-text-muted, light-dark(#5f6b7a, #acb7c5))}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-mc2xdp{justify-content:flex-start}
 ### semantics
 StaticText "x"
@@ -580,7 +578,7 @@ MoneyInput 0 0 480x69
 <div class="eq-box eq-11yg588 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-12kbhu0 eq-1o1uad7 eq-5ew4ww eq-5hocaj eq-7gvrt4 eq-akjizx eq-bo3n4y eq-cl6mtg eq-hebsiu">
 <div class="eq-box eq-196dx6e eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
-<span class="eq-type-bodyl eq-1566de eq-16x7aca eq-epaxs4 eq-lgp7n6 eq-mbtjfn">x</span>
+<span class="eq-type-bodyl eq-ellipsis eq-1566de eq-16x7aca eq-lgp7n6">x</span>
 <div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
 <div class="eq-14287bi eq-1avhl7d eq-1e4k1c eq-1jjc6f6" data-eq-focus="node">
 <div class="eq-field">
@@ -595,7 +593,7 @@ MoneyInput 0 0 480x69
 <div id="eq-desc-qxbm3u" class="eq-1jixn86">
 <div class="eq-1jixn86" role="status" aria-live="polite" aria-atomic="true">
 <div class="eq-box eq-1h7x8t7 eq-lgp7n6">
-<span class="eq-type-caption eq-1566de eq-16x7aca eq-epaxs4 eq-mbtjfn">
+<span class="eq-type-caption eq-ellipsis eq-1566de eq-16x7aca">
 </span>
 </div>
 </div>
@@ -629,14 +627,12 @@ MoneyInput 0 0 480x69
 .eq-bo3n4y{flex-shrink:0}
 .eq-byqqyj{background:none}
 .eq-cl6mtg{height:40px}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-g7fowl{pointer-events:auto}
 .eq-hebsiu{padding:0 14px 0 14px}
 .eq-kngwsg{pointer-events:none}
 .eq-lgp7n6{color:var(--eq-color-text-muted, light-dark(#5f6b7a, #acb7c5))}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-mc2xdp{justify-content:flex-start}
 ### semantics
 StaticText "x"

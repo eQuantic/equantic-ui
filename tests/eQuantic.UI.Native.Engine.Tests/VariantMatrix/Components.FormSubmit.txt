@@ -355,7 +355,7 @@ FormSubmit 0 0 64x48
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-18tlusk eq-1dakdsg eq-1k117pa eq-1vzw3dm eq-1yf2q3w eq-bo3n4y eq-rwnvja eq-1mlc16r eq-r1g8kw">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m7pi4h eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1kc94rn eq-epaxs4 eq-mbtjfn eq-pldgql eq-y9mhin">x</span>
+<span class="eq-type-label eq-ellipsis eq-1566de eq-16x7aca eq-1hwu9wq eq-1kc94rn eq-pldgql eq-y9mhin">x</span>
 </div>
 </div>
 </button>
@@ -376,12 +376,10 @@ FormSubmit 0 0 64x48
 .eq-1vzw3dm{min-width:64px}
 .eq-1yf2q3w{padding:0 8px 0 8px}
 .eq-bo3n4y{flex-shrink:0}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-kngwsg{pointer-events:none}
 .eq-m7pi4h{gap:4px}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-pldgql{font-size:clamp(6px, calc(0.75 * var(--eq-rem)), 15.6px)}
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-r1g8kw:not(:where(.eq-pressable:not(:active) .eq-r1g8kw)){background-color:var(--eq-color-primary-pressed, light-dark(#00427f, #9bcdff))}
 .eq-rwnvja{height:24px}
@@ -401,7 +399,7 @@ FormSubmit 0 0 64x24
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-18tlusk eq-1dakdsg eq-1k117pa eq-1vzw3dm eq-30o80s eq-96qelu eq-bo3n4y eq-1mlc16r eq-r1g8kw">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m7pi4h eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1mo1hrr eq-b3agns eq-epaxs4 eq-mbtjfn eq-y9mhin">x</span>
+<span class="eq-type-label eq-ellipsis eq-1566de eq-16x7aca eq-1hwu9wq eq-1mo1hrr eq-b3agns eq-y9mhin">x</span>
 </div>
 </div>
 </button>
@@ -424,12 +422,10 @@ FormSubmit 0 0 64x24
 .eq-96qelu{height:20px}
 .eq-b3agns{line-height:1.272728}
 .eq-bo3n4y{flex-shrink:0}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-kngwsg{pointer-events:none}
 .eq-m7pi4h{gap:4px}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-r1g8kw:not(:where(.eq-pressable:not(:active) .eq-r1g8kw)){background-color:var(--eq-color-primary-pressed, light-dark(#00427f, #9bcdff))}
 .eq-y9mhin{font-weight:600}
 ### semantics
@@ -447,7 +443,7 @@ FormSubmit 0 0 64x20
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-1dakdsg eq-1k117pa eq-1o1uad7 eq-1vzw3dm eq-bo3n4y eq-cl6mtg eq-xhcqoy eq-1mlc16r eq-r1g8kw">
 <div class="eq-box eq-18mx06j eq-19dgm5h eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-1623s8h eq-16x7aca eq-1hwu9wq eq-epaxs4 eq-mbtjfn eq-qgp9o0 eq-y9mhin">x</span>
+<span class="eq-type-label eq-ellipsis eq-1566de eq-1623s8h eq-16x7aca eq-1hwu9wq eq-qgp9o0 eq-y9mhin">x</span>
 </div>
 </div>
 </button>
@@ -469,11 +465,9 @@ FormSubmit 0 0 64x20
 .eq-1vzw3dm{min-width:64px}
 .eq-bo3n4y{flex-shrink:0}
 .eq-cl6mtg{height:40px}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-qgp9o0{font-size:clamp(7.5px, calc(0.9375 * var(--eq-rem)), 19.5px)}
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-r1g8kw:not(:where(.eq-pressable:not(:active) .eq-r1g8kw)){background-color:var(--eq-color-primary-pressed, light-dark(#00427f, #9bcdff))}
 .eq-xhcqoy{padding:0 16px 0 16px}
@@ -493,7 +487,7 @@ FormSubmit 0 0 64x40
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-1dakdsg eq-1k117pa eq-1o1uad7 eq-1su9m49 eq-1vzw3dm eq-bo3n4y eq-hw1jqi eq-1mlc16r eq-r1g8kw">
 <div class="eq-box eq-18mx06j eq-19dgm5h eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1xashoc eq-epaxs4 eq-m9fsu5 eq-mbtjfn eq-y9mhin">x</span>
+<span class="eq-type-label eq-ellipsis eq-1566de eq-16x7aca eq-1hwu9wq eq-1xashoc eq-m9fsu5 eq-y9mhin">x</span>
 </div>
 </div>
 </button>
@@ -515,13 +509,11 @@ FormSubmit 0 0 64x40
 .eq-1vzw3dm{min-width:64px}
 .eq-1xashoc{font-size:clamp(6.5px, calc(0.8125 * var(--eq-rem)), 16.9px)}
 .eq-bo3n4y{flex-shrink:0}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-hw1jqi{padding:0 12px 0 12px}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-m9fsu5{line-height:1.23077}
-.eq-mbtjfn{overflow:hidden}
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-r1g8kw:not(:where(.eq-pressable:not(:active) .eq-r1g8kw)){background-color:var(--eq-color-primary-pressed, light-dark(#00427f, #9bcdff))}
 .eq-y9mhin{font-weight:600}
 ### semantics
@@ -891,7 +883,7 @@ FormSubmit 0 0 64x48
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-18tlusk eq-1vzw3dm eq-1yf2q3w eq-bo3n4y eq-nzrmhs eq-rwnvja eq-ymfs57 eq-14pw683 eq-iinzcj">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m7pi4h eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1kc94rn eq-epaxs4 eq-mbtjfn eq-pldgql eq-y9mhin">x</span>
+<span class="eq-type-label eq-ellipsis eq-1566de eq-16x7aca eq-1hwu9wq eq-1kc94rn eq-pldgql eq-y9mhin">x</span>
 </div>
 </div>
 </button>
@@ -910,13 +902,11 @@ FormSubmit 0 0 64x48
 .eq-1vzw3dm{min-width:64px}
 .eq-1yf2q3w{padding:0 8px 0 8px}
 .eq-bo3n4y{flex-shrink:0}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-iinzcj:not(:where(.eq-pressable:not(:active) .eq-iinzcj)){background-color:var(--eq-color-secondary-pressed, light-dark(#dce2ea, #2e3844))}
 .eq-kngwsg{pointer-events:none}
 .eq-m7pi4h{gap:4px}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-nzrmhs{color:var(--eq-color-secondary-on, light-dark(#3a4350, #d7dde5))}
 .eq-pldgql{font-size:clamp(6px, calc(0.75 * var(--eq-rem)), 15.6px)}
 .eq-rwnvja{height:24px}
@@ -937,7 +927,7 @@ FormSubmit 0 0 64x24
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-18tlusk eq-1vzw3dm eq-30o80s eq-96qelu eq-bo3n4y eq-nzrmhs eq-ymfs57 eq-14pw683 eq-iinzcj">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m7pi4h eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1mo1hrr eq-b3agns eq-epaxs4 eq-mbtjfn eq-y9mhin">x</span>
+<span class="eq-type-label eq-ellipsis eq-1566de eq-16x7aca eq-1hwu9wq eq-1mo1hrr eq-b3agns eq-y9mhin">x</span>
 </div>
 </div>
 </button>
@@ -958,13 +948,11 @@ FormSubmit 0 0 64x24
 .eq-96qelu{height:20px}
 .eq-b3agns{line-height:1.272728}
 .eq-bo3n4y{flex-shrink:0}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-iinzcj:not(:where(.eq-pressable:not(:active) .eq-iinzcj)){background-color:var(--eq-color-secondary-pressed, light-dark(#dce2ea, #2e3844))}
 .eq-kngwsg{pointer-events:none}
 .eq-m7pi4h{gap:4px}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-nzrmhs{color:var(--eq-color-secondary-on, light-dark(#3a4350, #d7dde5))}
 .eq-y9mhin{font-weight:600}
 .eq-ymfs57{background-color:var(--eq-color-secondary-base, light-dark(#e9edf2, #242c36))}
@@ -983,7 +971,7 @@ FormSubmit 0 0 64x20
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-1o1uad7 eq-1vzw3dm eq-bo3n4y eq-cl6mtg eq-nzrmhs eq-xhcqoy eq-ymfs57 eq-14pw683 eq-iinzcj">
 <div class="eq-box eq-18mx06j eq-19dgm5h eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-1623s8h eq-16x7aca eq-1hwu9wq eq-epaxs4 eq-mbtjfn eq-qgp9o0 eq-y9mhin">x</span>
+<span class="eq-type-label eq-ellipsis eq-1566de eq-1623s8h eq-16x7aca eq-1hwu9wq eq-qgp9o0 eq-y9mhin">x</span>
 </div>
 </div>
 </button>
@@ -1003,12 +991,10 @@ FormSubmit 0 0 64x20
 .eq-1vzw3dm{min-width:64px}
 .eq-bo3n4y{flex-shrink:0}
 .eq-cl6mtg{height:40px}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-iinzcj:not(:where(.eq-pressable:not(:active) .eq-iinzcj)){background-color:var(--eq-color-secondary-pressed, light-dark(#dce2ea, #2e3844))}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-nzrmhs{color:var(--eq-color-secondary-on, light-dark(#3a4350, #d7dde5))}
 .eq-qgp9o0{font-size:clamp(7.5px, calc(0.9375 * var(--eq-rem)), 19.5px)}
 .eq-xhcqoy{padding:0 16px 0 16px}
@@ -1029,7 +1015,7 @@ FormSubmit 0 0 64x40
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-1o1uad7 eq-1su9m49 eq-1vzw3dm eq-bo3n4y eq-hw1jqi eq-nzrmhs eq-ymfs57 eq-14pw683 eq-iinzcj">
 <div class="eq-box eq-18mx06j eq-19dgm5h eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1xashoc eq-epaxs4 eq-m9fsu5 eq-mbtjfn eq-y9mhin">x</span>
+<span class="eq-type-label eq-ellipsis eq-1566de eq-16x7aca eq-1hwu9wq eq-1xashoc eq-m9fsu5 eq-y9mhin">x</span>
 </div>
 </div>
 </button>
@@ -1049,14 +1035,12 @@ FormSubmit 0 0 64x40
 .eq-1vzw3dm{min-width:64px}
 .eq-1xashoc{font-size:clamp(6.5px, calc(0.8125 * var(--eq-rem)), 16.9px)}
 .eq-bo3n4y{flex-shrink:0}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-hw1jqi{padding:0 12px 0 12px}
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-iinzcj:not(:where(.eq-pressable:not(:active) .eq-iinzcj)){background-color:var(--eq-color-secondary-pressed, light-dark(#dce2ea, #2e3844))}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-m9fsu5{line-height:1.23077}
-.eq-mbtjfn{overflow:hidden}
 .eq-nzrmhs{color:var(--eq-color-secondary-on, light-dark(#3a4350, #d7dde5))}
 .eq-y9mhin{font-weight:600}
 .eq-ymfs57{background-color:var(--eq-color-secondary-base, light-dark(#e9edf2, #242c36))}
@@ -1427,7 +1411,7 @@ FormSubmit 0 0 64x48
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-18tlusk eq-1vzw3dm eq-1yf2q3w eq-bo3n4y eq-d0pl63 eq-r94c75 eq-rwnvja eq-exbzmz eq-htvfjr">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m7pi4h eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1kc94rn eq-epaxs4 eq-mbtjfn eq-pldgql eq-y9mhin">x</span>
+<span class="eq-type-label eq-ellipsis eq-1566de eq-16x7aca eq-1hwu9wq eq-1kc94rn eq-pldgql eq-y9mhin">x</span>
 </div>
 </div>
 </button>
@@ -1445,7 +1429,6 @@ FormSubmit 0 0 64x48
 .eq-1yf2q3w{padding:0 8px 0 8px}
 .eq-bo3n4y{flex-shrink:0}
 .eq-d0pl63{background-color:var(--eq-color-destructive-base, light-dark(#b42318, #ff958c))}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-exbzmz:not(:where(.eq-pressable:not(:active) .eq-exbzmz)){background-color:var(--eq-color-destructive-pressed, light-dark(#8f1d1d, #fec0bb))}
 @media (hover: hover){:where(.eq-pressable:hover) .eq-htvfjr.eq-htvfjr:not(:where(.eq-pressable:not(:hover) .eq-htvfjr)){background-color:var(--eq-color-destructive-hover, light-dark(#a2201b, #ffaba4))}
@@ -1453,7 +1436,6 @@ FormSubmit 0 0 64x48
 .eq-kngwsg{pointer-events:none}
 .eq-m7pi4h{gap:4px}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-pldgql{font-size:clamp(6px, calc(0.75 * var(--eq-rem)), 15.6px)}
 .eq-r94c75{color:var(--eq-color-destructive-on, light-dark(#ffffff, #3b0704))}
 .eq-rwnvja{height:24px}
@@ -1473,7 +1455,7 @@ FormSubmit 0 0 64x24
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-18tlusk eq-1vzw3dm eq-30o80s eq-96qelu eq-bo3n4y eq-d0pl63 eq-r94c75 eq-exbzmz eq-htvfjr">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m7pi4h eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1mo1hrr eq-b3agns eq-epaxs4 eq-mbtjfn eq-y9mhin">x</span>
+<span class="eq-type-label eq-ellipsis eq-1566de eq-16x7aca eq-1hwu9wq eq-1mo1hrr eq-b3agns eq-y9mhin">x</span>
 </div>
 </div>
 </button>
@@ -1493,7 +1475,6 @@ FormSubmit 0 0 64x24
 .eq-b3agns{line-height:1.272728}
 .eq-bo3n4y{flex-shrink:0}
 .eq-d0pl63{background-color:var(--eq-color-destructive-base, light-dark(#b42318, #ff958c))}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-exbzmz:not(:where(.eq-pressable:not(:active) .eq-exbzmz)){background-color:var(--eq-color-destructive-pressed, light-dark(#8f1d1d, #fec0bb))}
 @media (hover: hover){:where(.eq-pressable:hover) .eq-htvfjr.eq-htvfjr:not(:where(.eq-pressable:not(:hover) .eq-htvfjr)){background-color:var(--eq-color-destructive-hover, light-dark(#a2201b, #ffaba4))}
@@ -1501,7 +1482,6 @@ FormSubmit 0 0 64x24
 .eq-kngwsg{pointer-events:none}
 .eq-m7pi4h{gap:4px}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-r94c75{color:var(--eq-color-destructive-on, light-dark(#ffffff, #3b0704))}
 .eq-y9mhin{font-weight:600}
 ### semantics
@@ -1519,7 +1499,7 @@ FormSubmit 0 0 64x20
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-1o1uad7 eq-1vzw3dm eq-bo3n4y eq-cl6mtg eq-d0pl63 eq-r94c75 eq-xhcqoy eq-exbzmz eq-htvfjr">
 <div class="eq-box eq-18mx06j eq-19dgm5h eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-1623s8h eq-16x7aca eq-1hwu9wq eq-epaxs4 eq-mbtjfn eq-qgp9o0 eq-y9mhin">x</span>
+<span class="eq-type-label eq-ellipsis eq-1566de eq-1623s8h eq-16x7aca eq-1hwu9wq eq-qgp9o0 eq-y9mhin">x</span>
 </div>
 </div>
 </button>
@@ -1538,14 +1518,12 @@ FormSubmit 0 0 64x20
 .eq-bo3n4y{flex-shrink:0}
 .eq-cl6mtg{height:40px}
 .eq-d0pl63{background-color:var(--eq-color-destructive-base, light-dark(#b42318, #ff958c))}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-exbzmz:not(:where(.eq-pressable:not(:active) .eq-exbzmz)){background-color:var(--eq-color-destructive-pressed, light-dark(#8f1d1d, #fec0bb))}
 @media (hover: hover){:where(.eq-pressable:hover) .eq-htvfjr.eq-htvfjr:not(:where(.eq-pressable:not(:hover) .eq-htvfjr)){background-color:var(--eq-color-destructive-hover, light-dark(#a2201b, #ffaba4))}
 }
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-qgp9o0{font-size:clamp(7.5px, calc(0.9375 * var(--eq-rem)), 19.5px)}
 .eq-r94c75{color:var(--eq-color-destructive-on, light-dark(#ffffff, #3b0704))}
 .eq-xhcqoy{padding:0 16px 0 16px}
@@ -1565,7 +1543,7 @@ FormSubmit 0 0 64x40
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-1o1uad7 eq-1su9m49 eq-1vzw3dm eq-bo3n4y eq-d0pl63 eq-hw1jqi eq-r94c75 eq-exbzmz eq-htvfjr">
 <div class="eq-box eq-18mx06j eq-19dgm5h eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1xashoc eq-epaxs4 eq-m9fsu5 eq-mbtjfn eq-y9mhin">x</span>
+<span class="eq-type-label eq-ellipsis eq-1566de eq-16x7aca eq-1hwu9wq eq-1xashoc eq-m9fsu5 eq-y9mhin">x</span>
 </div>
 </div>
 </button>
@@ -1584,7 +1562,6 @@ FormSubmit 0 0 64x40
 .eq-1xashoc{font-size:clamp(6.5px, calc(0.8125 * var(--eq-rem)), 16.9px)}
 .eq-bo3n4y{flex-shrink:0}
 .eq-d0pl63{background-color:var(--eq-color-destructive-base, light-dark(#b42318, #ff958c))}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-exbzmz:not(:where(.eq-pressable:not(:active) .eq-exbzmz)){background-color:var(--eq-color-destructive-pressed, light-dark(#8f1d1d, #fec0bb))}
 @media (hover: hover){:where(.eq-pressable:hover) .eq-htvfjr.eq-htvfjr:not(:where(.eq-pressable:not(:hover) .eq-htvfjr)){background-color:var(--eq-color-destructive-hover, light-dark(#a2201b, #ffaba4))}
@@ -1593,7 +1570,6 @@ FormSubmit 0 0 64x40
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-m9fsu5{line-height:1.23077}
-.eq-mbtjfn{overflow:hidden}
 .eq-r94c75{color:var(--eq-color-destructive-on, light-dark(#ffffff, #3b0704))}
 .eq-y9mhin{font-weight:600}
 ### semantics
@@ -1963,7 +1939,7 @@ FormSubmit 0 0 64x48
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-12kbhu0 eq-18tlusk eq-1vzw3dm eq-1yf2q3w eq-7gvrt4 eq-bo3n4y eq-rwnvja eq-a51p1u eq-teoc5m">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m7pi4h eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1kc94rn eq-epaxs4 eq-mbtjfn eq-pldgql eq-y9mhin">x</span>
+<span class="eq-type-label eq-ellipsis eq-1566de eq-16x7aca eq-1hwu9wq eq-1kc94rn eq-pldgql eq-y9mhin">x</span>
 </div>
 </div>
 </button>
@@ -1983,12 +1959,10 @@ FormSubmit 0 0 64x48
 .eq-7gvrt4{color:var(--eq-color-text-primary, light-dark(#171b21, #f2f4f7))}
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-a51p1u:not(:where(.eq-pressable:not(:active) .eq-a51p1u)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 .eq-bo3n4y{flex-shrink:0}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-kngwsg{pointer-events:none}
 .eq-m7pi4h{gap:4px}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-pldgql{font-size:clamp(6px, calc(0.75 * var(--eq-rem)), 15.6px)}
 .eq-rwnvja{height:24px}
 @media (hover: hover){:where(.eq-pressable:hover) .eq-teoc5m.eq-teoc5m:not(:where(.eq-pressable:not(:hover) .eq-teoc5m)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
@@ -2009,7 +1983,7 @@ FormSubmit 0 0 64x24
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-12kbhu0 eq-18tlusk eq-1vzw3dm eq-30o80s eq-7gvrt4 eq-96qelu eq-bo3n4y eq-a51p1u eq-teoc5m">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m7pi4h eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1mo1hrr eq-b3agns eq-epaxs4 eq-mbtjfn eq-y9mhin">x</span>
+<span class="eq-type-label eq-ellipsis eq-1566de eq-16x7aca eq-1hwu9wq eq-1mo1hrr eq-b3agns eq-y9mhin">x</span>
 </div>
 </div>
 </button>
@@ -2031,12 +2005,10 @@ FormSubmit 0 0 64x24
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-a51p1u:not(:where(.eq-pressable:not(:active) .eq-a51p1u)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 .eq-b3agns{line-height:1.272728}
 .eq-bo3n4y{flex-shrink:0}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-kngwsg{pointer-events:none}
 .eq-m7pi4h{gap:4px}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 @media (hover: hover){:where(.eq-pressable:hover) .eq-teoc5m.eq-teoc5m:not(:where(.eq-pressable:not(:hover) .eq-teoc5m)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 }
 .eq-y9mhin{font-weight:600}
@@ -2055,7 +2027,7 @@ FormSubmit 0 0 64x20
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-12kbhu0 eq-1o1uad7 eq-1vzw3dm eq-7gvrt4 eq-bo3n4y eq-cl6mtg eq-xhcqoy eq-a51p1u eq-teoc5m">
 <div class="eq-box eq-18mx06j eq-19dgm5h eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-1623s8h eq-16x7aca eq-1hwu9wq eq-epaxs4 eq-mbtjfn eq-qgp9o0 eq-y9mhin">x</span>
+<span class="eq-type-label eq-ellipsis eq-1566de eq-1623s8h eq-16x7aca eq-1hwu9wq eq-qgp9o0 eq-y9mhin">x</span>
 </div>
 </div>
 </button>
@@ -2076,11 +2048,9 @@ FormSubmit 0 0 64x20
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-a51p1u:not(:where(.eq-pressable:not(:active) .eq-a51p1u)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 .eq-bo3n4y{flex-shrink:0}
 .eq-cl6mtg{height:40px}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-qgp9o0{font-size:clamp(7.5px, calc(0.9375 * var(--eq-rem)), 19.5px)}
 @media (hover: hover){:where(.eq-pressable:hover) .eq-teoc5m.eq-teoc5m:not(:where(.eq-pressable:not(:hover) .eq-teoc5m)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 }
@@ -2101,7 +2071,7 @@ FormSubmit 0 0 64x40
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-12kbhu0 eq-1o1uad7 eq-1su9m49 eq-1vzw3dm eq-7gvrt4 eq-bo3n4y eq-hw1jqi eq-a51p1u eq-teoc5m">
 <div class="eq-box eq-18mx06j eq-19dgm5h eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1xashoc eq-epaxs4 eq-m9fsu5 eq-mbtjfn eq-y9mhin">x</span>
+<span class="eq-type-label eq-ellipsis eq-1566de eq-16x7aca eq-1hwu9wq eq-1xashoc eq-m9fsu5 eq-y9mhin">x</span>
 </div>
 </div>
 </button>
@@ -2122,13 +2092,11 @@ FormSubmit 0 0 64x40
 .eq-7gvrt4{color:var(--eq-color-text-primary, light-dark(#171b21, #f2f4f7))}
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-a51p1u:not(:where(.eq-pressable:not(:active) .eq-a51p1u)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 .eq-bo3n4y{flex-shrink:0}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-hw1jqi{padding:0 12px 0 12px}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-m9fsu5{line-height:1.23077}
-.eq-mbtjfn{overflow:hidden}
 @media (hover: hover){:where(.eq-pressable:hover) .eq-teoc5m.eq-teoc5m:not(:where(.eq-pressable:not(:hover) .eq-teoc5m)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 }
 .eq-y9mhin{font-weight:600}
@@ -2491,7 +2459,7 @@ FormSubmit 0 0 64x48
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-18tlusk eq-1vzw3dm eq-1yf2q3w eq-7gvrt4 eq-bo3n4y eq-rwnvja eq-a51p1u eq-teoc5m">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m7pi4h eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1kc94rn eq-epaxs4 eq-mbtjfn eq-pldgql eq-y9mhin">x</span>
+<span class="eq-type-label eq-ellipsis eq-1566de eq-16x7aca eq-1hwu9wq eq-1kc94rn eq-pldgql eq-y9mhin">x</span>
 </div>
 </div>
 </button>
@@ -2510,12 +2478,10 @@ FormSubmit 0 0 64x48
 .eq-7gvrt4{color:var(--eq-color-text-primary, light-dark(#171b21, #f2f4f7))}
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-a51p1u:not(:where(.eq-pressable:not(:active) .eq-a51p1u)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 .eq-bo3n4y{flex-shrink:0}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-kngwsg{pointer-events:none}
 .eq-m7pi4h{gap:4px}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-pldgql{font-size:clamp(6px, calc(0.75 * var(--eq-rem)), 15.6px)}
 .eq-rwnvja{height:24px}
 @media (hover: hover){:where(.eq-pressable:hover) .eq-teoc5m.eq-teoc5m:not(:where(.eq-pressable:not(:hover) .eq-teoc5m)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
@@ -2536,7 +2502,7 @@ FormSubmit 0 0 64x24
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-18tlusk eq-1vzw3dm eq-30o80s eq-7gvrt4 eq-96qelu eq-bo3n4y eq-a51p1u eq-teoc5m">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m7pi4h eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1mo1hrr eq-b3agns eq-epaxs4 eq-mbtjfn eq-y9mhin">x</span>
+<span class="eq-type-label eq-ellipsis eq-1566de eq-16x7aca eq-1hwu9wq eq-1mo1hrr eq-b3agns eq-y9mhin">x</span>
 </div>
 </div>
 </button>
@@ -2557,12 +2523,10 @@ FormSubmit 0 0 64x24
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-a51p1u:not(:where(.eq-pressable:not(:active) .eq-a51p1u)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 .eq-b3agns{line-height:1.272728}
 .eq-bo3n4y{flex-shrink:0}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-kngwsg{pointer-events:none}
 .eq-m7pi4h{gap:4px}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 @media (hover: hover){:where(.eq-pressable:hover) .eq-teoc5m.eq-teoc5m:not(:where(.eq-pressable:not(:hover) .eq-teoc5m)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 }
 .eq-y9mhin{font-weight:600}
@@ -2581,7 +2545,7 @@ FormSubmit 0 0 64x20
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-1o1uad7 eq-1vzw3dm eq-7gvrt4 eq-bo3n4y eq-cl6mtg eq-xhcqoy eq-a51p1u eq-teoc5m">
 <div class="eq-box eq-18mx06j eq-19dgm5h eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-1623s8h eq-16x7aca eq-1hwu9wq eq-epaxs4 eq-mbtjfn eq-qgp9o0 eq-y9mhin">x</span>
+<span class="eq-type-label eq-ellipsis eq-1566de eq-1623s8h eq-16x7aca eq-1hwu9wq eq-qgp9o0 eq-y9mhin">x</span>
 </div>
 </div>
 </button>
@@ -2601,11 +2565,9 @@ FormSubmit 0 0 64x20
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-a51p1u:not(:where(.eq-pressable:not(:active) .eq-a51p1u)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 .eq-bo3n4y{flex-shrink:0}
 .eq-cl6mtg{height:40px}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-qgp9o0{font-size:clamp(7.5px, calc(0.9375 * var(--eq-rem)), 19.5px)}
 @media (hover: hover){:where(.eq-pressable:hover) .eq-teoc5m.eq-teoc5m:not(:where(.eq-pressable:not(:hover) .eq-teoc5m)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 }
@@ -2626,7 +2588,7 @@ FormSubmit 0 0 64x40
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-1o1uad7 eq-1su9m49 eq-1vzw3dm eq-7gvrt4 eq-bo3n4y eq-hw1jqi eq-a51p1u eq-teoc5m">
 <div class="eq-box eq-18mx06j eq-19dgm5h eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1xashoc eq-epaxs4 eq-m9fsu5 eq-mbtjfn eq-y9mhin">x</span>
+<span class="eq-type-label eq-ellipsis eq-1566de eq-16x7aca eq-1hwu9wq eq-1xashoc eq-m9fsu5 eq-y9mhin">x</span>
 </div>
 </div>
 </button>
@@ -2646,13 +2608,11 @@ FormSubmit 0 0 64x40
 .eq-7gvrt4{color:var(--eq-color-text-primary, light-dark(#171b21, #f2f4f7))}
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-a51p1u:not(:where(.eq-pressable:not(:active) .eq-a51p1u)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 .eq-bo3n4y{flex-shrink:0}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-hw1jqi{padding:0 12px 0 12px}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-m9fsu5{line-height:1.23077}
-.eq-mbtjfn{overflow:hidden}
 @media (hover: hover){:where(.eq-pressable:hover) .eq-teoc5m.eq-teoc5m:not(:where(.eq-pressable:not(:hover) .eq-teoc5m)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 }
 .eq-y9mhin{font-weight:600}
@@ -2991,7 +2951,7 @@ FormSubmit 0 0 64x48
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-18tlusk eq-1vzw3dm eq-30o80s eq-bo3n4y eq-i29sta eq-rwnvja">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m7pi4h eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1kc94rn eq-epaxs4 eq-mbtjfn eq-pldgql eq-y9mhin">x</span>
+<span class="eq-type-label eq-ellipsis eq-1566de eq-16x7aca eq-1hwu9wq eq-1kc94rn eq-pldgql eq-y9mhin">x</span>
 </div>
 </div>
 </button>
@@ -3008,13 +2968,11 @@ FormSubmit 0 0 64x48
 .eq-1vzw3dm{min-width:64px}
 .eq-30o80s{padding:0 6px 0 6px}
 .eq-bo3n4y{flex-shrink:0}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-i29sta{color:var(--eq-color-focus, light-dark(#0050a0, #81baf3))}
 .eq-kngwsg{pointer-events:none}
 .eq-m7pi4h{gap:4px}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-pldgql{font-size:clamp(6px, calc(0.75 * var(--eq-rem)), 15.6px)}
 .eq-rwnvja{height:24px}
 .eq-y9mhin{font-weight:600}
@@ -3033,7 +2991,7 @@ FormSubmit 0 0 64x24
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-18tlusk eq-1vzw3dm eq-30o80s eq-96qelu eq-bo3n4y eq-i29sta">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m7pi4h eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1mo1hrr eq-b3agns eq-epaxs4 eq-mbtjfn eq-y9mhin">x</span>
+<span class="eq-type-label eq-ellipsis eq-1566de eq-16x7aca eq-1hwu9wq eq-1mo1hrr eq-b3agns eq-y9mhin">x</span>
 </div>
 </div>
 </button>
@@ -3052,13 +3010,11 @@ FormSubmit 0 0 64x24
 .eq-96qelu{height:20px}
 .eq-b3agns{line-height:1.272728}
 .eq-bo3n4y{flex-shrink:0}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-i29sta{color:var(--eq-color-focus, light-dark(#0050a0, #81baf3))}
 .eq-kngwsg{pointer-events:none}
 .eq-m7pi4h{gap:4px}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-y9mhin{font-weight:600}
 ### semantics
 Button "x"
@@ -3075,7 +3031,7 @@ FormSubmit 0 0 64x20
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-1o1uad7 eq-1vzw3dm eq-30o80s eq-bo3n4y eq-cl6mtg eq-i29sta">
 <div class="eq-box eq-18mx06j eq-19dgm5h eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-1623s8h eq-16x7aca eq-1hwu9wq eq-epaxs4 eq-mbtjfn eq-qgp9o0 eq-y9mhin">x</span>
+<span class="eq-type-label eq-ellipsis eq-1566de eq-1623s8h eq-16x7aca eq-1hwu9wq eq-qgp9o0 eq-y9mhin">x</span>
 </div>
 </div>
 </button>
@@ -3094,12 +3050,10 @@ FormSubmit 0 0 64x20
 .eq-30o80s{padding:0 6px 0 6px}
 .eq-bo3n4y{flex-shrink:0}
 .eq-cl6mtg{height:40px}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-i29sta{color:var(--eq-color-focus, light-dark(#0050a0, #81baf3))}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-qgp9o0{font-size:clamp(7.5px, calc(0.9375 * var(--eq-rem)), 19.5px)}
 .eq-y9mhin{font-weight:600}
 ### semantics
@@ -3117,7 +3071,7 @@ FormSubmit 0 0 64x40
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-1o1uad7 eq-1su9m49 eq-1vzw3dm eq-30o80s eq-bo3n4y eq-i29sta">
 <div class="eq-box eq-18mx06j eq-19dgm5h eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1xashoc eq-epaxs4 eq-m9fsu5 eq-mbtjfn eq-y9mhin">x</span>
+<span class="eq-type-label eq-ellipsis eq-1566de eq-16x7aca eq-1hwu9wq eq-1xashoc eq-m9fsu5 eq-y9mhin">x</span>
 </div>
 </div>
 </button>
@@ -3136,13 +3090,11 @@ FormSubmit 0 0 64x40
 .eq-1xashoc{font-size:clamp(6.5px, calc(0.8125 * var(--eq-rem)), 16.9px)}
 .eq-30o80s{padding:0 6px 0 6px}
 .eq-bo3n4y{flex-shrink:0}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-i29sta{color:var(--eq-color-focus, light-dark(#0050a0, #81baf3))}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-m9fsu5{line-height:1.23077}
-.eq-mbtjfn{overflow:hidden}
 .eq-y9mhin{font-weight:600}
 ### semantics
 Button "x"
@@ -3511,7 +3463,7 @@ FormSubmit 0 0 64x48
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-18tlusk eq-1vzw3dm eq-1yf2q3w eq-32r373 eq-bo3n4y eq-r1c0xf eq-rwnvja eq-1l6gvdn eq-a0zn9g">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m7pi4h eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1kc94rn eq-epaxs4 eq-mbtjfn eq-pldgql eq-y9mhin">x</span>
+<span class="eq-type-label eq-ellipsis eq-1566de eq-16x7aca eq-1hwu9wq eq-1kc94rn eq-pldgql eq-y9mhin">x</span>
 </div>
 </div>
 </button>
@@ -3532,12 +3484,10 @@ FormSubmit 0 0 64x48
 .eq-32r373{background-color:var(--eq-color-success-base, light-dark(#3b7a22, #89c562))}
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-a0zn9g:not(:where(.eq-pressable:not(:active) .eq-a0zn9g)){background-color:var(--eq-color-success-pressed, light-dark(#2c5e17, #9fd279))}
 .eq-bo3n4y{flex-shrink:0}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-kngwsg{pointer-events:none}
 .eq-m7pi4h{gap:4px}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-pldgql{font-size:clamp(6px, calc(0.75 * var(--eq-rem)), 15.6px)}
 .eq-r1c0xf{color:var(--eq-color-success-on, light-dark(#ffffff, #12290a))}
 .eq-rwnvja{height:24px}
@@ -3557,7 +3507,7 @@ FormSubmit 0 0 64x24
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-18tlusk eq-1vzw3dm eq-30o80s eq-32r373 eq-96qelu eq-bo3n4y eq-r1c0xf eq-1l6gvdn eq-a0zn9g">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m7pi4h eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1mo1hrr eq-b3agns eq-epaxs4 eq-mbtjfn eq-y9mhin">x</span>
+<span class="eq-type-label eq-ellipsis eq-1566de eq-16x7aca eq-1hwu9wq eq-1mo1hrr eq-b3agns eq-y9mhin">x</span>
 </div>
 </div>
 </button>
@@ -3580,12 +3530,10 @@ FormSubmit 0 0 64x24
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-a0zn9g:not(:where(.eq-pressable:not(:active) .eq-a0zn9g)){background-color:var(--eq-color-success-pressed, light-dark(#2c5e17, #9fd279))}
 .eq-b3agns{line-height:1.272728}
 .eq-bo3n4y{flex-shrink:0}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-kngwsg{pointer-events:none}
 .eq-m7pi4h{gap:4px}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-r1c0xf{color:var(--eq-color-success-on, light-dark(#ffffff, #12290a))}
 .eq-y9mhin{font-weight:600}
 ### semantics
@@ -3603,7 +3551,7 @@ FormSubmit 0 0 64x20
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-1o1uad7 eq-1vzw3dm eq-32r373 eq-bo3n4y eq-cl6mtg eq-r1c0xf eq-xhcqoy eq-1l6gvdn eq-a0zn9g">
 <div class="eq-box eq-18mx06j eq-19dgm5h eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-1623s8h eq-16x7aca eq-1hwu9wq eq-epaxs4 eq-mbtjfn eq-qgp9o0 eq-y9mhin">x</span>
+<span class="eq-type-label eq-ellipsis eq-1566de eq-1623s8h eq-16x7aca eq-1hwu9wq eq-qgp9o0 eq-y9mhin">x</span>
 </div>
 </div>
 </button>
@@ -3625,11 +3573,9 @@ FormSubmit 0 0 64x20
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-a0zn9g:not(:where(.eq-pressable:not(:active) .eq-a0zn9g)){background-color:var(--eq-color-success-pressed, light-dark(#2c5e17, #9fd279))}
 .eq-bo3n4y{flex-shrink:0}
 .eq-cl6mtg{height:40px}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-qgp9o0{font-size:clamp(7.5px, calc(0.9375 * var(--eq-rem)), 19.5px)}
 .eq-r1c0xf{color:var(--eq-color-success-on, light-dark(#ffffff, #12290a))}
 .eq-xhcqoy{padding:0 16px 0 16px}
@@ -3649,7 +3595,7 @@ FormSubmit 0 0 64x40
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-1o1uad7 eq-1su9m49 eq-1vzw3dm eq-32r373 eq-bo3n4y eq-hw1jqi eq-r1c0xf eq-1l6gvdn eq-a0zn9g">
 <div class="eq-box eq-18mx06j eq-19dgm5h eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1xashoc eq-epaxs4 eq-m9fsu5 eq-mbtjfn eq-y9mhin">x</span>
+<span class="eq-type-label eq-ellipsis eq-1566de eq-16x7aca eq-1hwu9wq eq-1xashoc eq-m9fsu5 eq-y9mhin">x</span>
 </div>
 </div>
 </button>
@@ -3671,13 +3617,11 @@ FormSubmit 0 0 64x40
 .eq-32r373{background-color:var(--eq-color-success-base, light-dark(#3b7a22, #89c562))}
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-a0zn9g:not(:where(.eq-pressable:not(:active) .eq-a0zn9g)){background-color:var(--eq-color-success-pressed, light-dark(#2c5e17, #9fd279))}
 .eq-bo3n4y{flex-shrink:0}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-hw1jqi{padding:0 12px 0 12px}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-m9fsu5{line-height:1.23077}
-.eq-mbtjfn{overflow:hidden}
 .eq-r1c0xf{color:var(--eq-color-success-on, light-dark(#ffffff, #12290a))}
 .eq-y9mhin{font-weight:600}
 ### semantics
@@ -4047,7 +3991,7 @@ FormSubmit 0 0 64x48
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-18tlusk eq-1tsjeg9 eq-1vzw3dm eq-1yf2q3w eq-bo3n4y eq-rwnvja eq-sws4m eq-16s8lzy eq-18nlty2">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m7pi4h eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1kc94rn eq-epaxs4 eq-mbtjfn eq-pldgql eq-y9mhin">x</span>
+<span class="eq-type-label eq-ellipsis eq-1566de eq-16x7aca eq-1hwu9wq eq-1kc94rn eq-pldgql eq-y9mhin">x</span>
 </div>
 </div>
 </button>
@@ -4068,12 +4012,10 @@ FormSubmit 0 0 64x48
 .eq-1vzw3dm{min-width:64px}
 .eq-1yf2q3w{padding:0 8px 0 8px}
 .eq-bo3n4y{flex-shrink:0}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-kngwsg{pointer-events:none}
 .eq-m7pi4h{gap:4px}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-pldgql{font-size:clamp(6px, calc(0.75 * var(--eq-rem)), 15.6px)}
 .eq-rwnvja{height:24px}
 .eq-sws4m{background-color:var(--eq-color-warning-base, light-dark(#8a5a00, #e8b04b))}
@@ -4093,7 +4035,7 @@ FormSubmit 0 0 64x24
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-18tlusk eq-1tsjeg9 eq-1vzw3dm eq-30o80s eq-96qelu eq-bo3n4y eq-sws4m eq-16s8lzy eq-18nlty2">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m7pi4h eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1mo1hrr eq-b3agns eq-epaxs4 eq-mbtjfn eq-y9mhin">x</span>
+<span class="eq-type-label eq-ellipsis eq-1566de eq-16x7aca eq-1hwu9wq eq-1mo1hrr eq-b3agns eq-y9mhin">x</span>
 </div>
 </div>
 </button>
@@ -4116,12 +4058,10 @@ FormSubmit 0 0 64x24
 .eq-96qelu{height:20px}
 .eq-b3agns{line-height:1.272728}
 .eq-bo3n4y{flex-shrink:0}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-kngwsg{pointer-events:none}
 .eq-m7pi4h{gap:4px}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-sws4m{background-color:var(--eq-color-warning-base, light-dark(#8a5a00, #e8b04b))}
 .eq-y9mhin{font-weight:600}
 ### semantics
@@ -4139,7 +4079,7 @@ FormSubmit 0 0 64x20
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-1o1uad7 eq-1tsjeg9 eq-1vzw3dm eq-bo3n4y eq-cl6mtg eq-sws4m eq-xhcqoy eq-16s8lzy eq-18nlty2">
 <div class="eq-box eq-18mx06j eq-19dgm5h eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-1623s8h eq-16x7aca eq-1hwu9wq eq-epaxs4 eq-mbtjfn eq-qgp9o0 eq-y9mhin">x</span>
+<span class="eq-type-label eq-ellipsis eq-1566de eq-1623s8h eq-16x7aca eq-1hwu9wq eq-qgp9o0 eq-y9mhin">x</span>
 </div>
 </div>
 </button>
@@ -4161,11 +4101,9 @@ FormSubmit 0 0 64x20
 .eq-1vzw3dm{min-width:64px}
 .eq-bo3n4y{flex-shrink:0}
 .eq-cl6mtg{height:40px}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-qgp9o0{font-size:clamp(7.5px, calc(0.9375 * var(--eq-rem)), 19.5px)}
 .eq-sws4m{background-color:var(--eq-color-warning-base, light-dark(#8a5a00, #e8b04b))}
 .eq-xhcqoy{padding:0 16px 0 16px}
@@ -4185,7 +4123,7 @@ FormSubmit 0 0 64x40
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-1o1uad7 eq-1su9m49 eq-1tsjeg9 eq-1vzw3dm eq-bo3n4y eq-hw1jqi eq-sws4m eq-16s8lzy eq-18nlty2">
 <div class="eq-box eq-18mx06j eq-19dgm5h eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1xashoc eq-epaxs4 eq-m9fsu5 eq-mbtjfn eq-y9mhin">x</span>
+<span class="eq-type-label eq-ellipsis eq-1566de eq-16x7aca eq-1hwu9wq eq-1xashoc eq-m9fsu5 eq-y9mhin">x</span>
 </div>
 </div>
 </button>
@@ -4207,13 +4145,11 @@ FormSubmit 0 0 64x40
 .eq-1vzw3dm{min-width:64px}
 .eq-1xashoc{font-size:clamp(6.5px, calc(0.8125 * var(--eq-rem)), 16.9px)}
 .eq-bo3n4y{flex-shrink:0}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-hw1jqi{padding:0 12px 0 12px}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-m9fsu5{line-height:1.23077}
-.eq-mbtjfn{overflow:hidden}
 .eq-sws4m{background-color:var(--eq-color-warning-base, light-dark(#8a5a00, #e8b04b))}
 .eq-y9mhin{font-weight:600}
 ### semantics
@@ -4583,7 +4519,7 @@ FormSubmit 0 0 64x48
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-17wyma7 eq-18tlusk eq-19p6vwl eq-1vzw3dm eq-1yf2q3w eq-bo3n4y eq-rwnvja eq-1gyb634 eq-v2sn1m">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m7pi4h eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1kc94rn eq-epaxs4 eq-mbtjfn eq-pldgql eq-y9mhin">x</span>
+<span class="eq-type-label eq-ellipsis eq-1566de eq-16x7aca eq-1hwu9wq eq-1kc94rn eq-pldgql eq-y9mhin">x</span>
 </div>
 </div>
 </button>
@@ -4604,12 +4540,10 @@ FormSubmit 0 0 64x48
 .eq-1vzw3dm{min-width:64px}
 .eq-1yf2q3w{padding:0 8px 0 8px}
 .eq-bo3n4y{flex-shrink:0}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-kngwsg{pointer-events:none}
 .eq-m7pi4h{gap:4px}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-pldgql{font-size:clamp(6px, calc(0.75 * var(--eq-rem)), 15.6px)}
 .eq-rwnvja{height:24px}
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-v2sn1m:not(:where(.eq-pressable:not(:active) .eq-v2sn1m)){background-color:var(--eq-color-info-pressed, light-dark(#0a5468, #6fd1e7))}
@@ -4629,7 +4563,7 @@ FormSubmit 0 0 64x24
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-17wyma7 eq-18tlusk eq-19p6vwl eq-1vzw3dm eq-30o80s eq-96qelu eq-bo3n4y eq-1gyb634 eq-v2sn1m">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m7pi4h eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1mo1hrr eq-b3agns eq-epaxs4 eq-mbtjfn eq-y9mhin">x</span>
+<span class="eq-type-label eq-ellipsis eq-1566de eq-16x7aca eq-1hwu9wq eq-1mo1hrr eq-b3agns eq-y9mhin">x</span>
 </div>
 </div>
 </button>
@@ -4652,12 +4586,10 @@ FormSubmit 0 0 64x24
 .eq-96qelu{height:20px}
 .eq-b3agns{line-height:1.272728}
 .eq-bo3n4y{flex-shrink:0}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-kngwsg{pointer-events:none}
 .eq-m7pi4h{gap:4px}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-v2sn1m:not(:where(.eq-pressable:not(:active) .eq-v2sn1m)){background-color:var(--eq-color-info-pressed, light-dark(#0a5468, #6fd1e7))}
 .eq-y9mhin{font-weight:600}
 ### semantics
@@ -4675,7 +4607,7 @@ FormSubmit 0 0 64x20
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-17wyma7 eq-19p6vwl eq-1o1uad7 eq-1vzw3dm eq-bo3n4y eq-cl6mtg eq-xhcqoy eq-1gyb634 eq-v2sn1m">
 <div class="eq-box eq-18mx06j eq-19dgm5h eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-1623s8h eq-16x7aca eq-1hwu9wq eq-epaxs4 eq-mbtjfn eq-qgp9o0 eq-y9mhin">x</span>
+<span class="eq-type-label eq-ellipsis eq-1566de eq-1623s8h eq-16x7aca eq-1hwu9wq eq-qgp9o0 eq-y9mhin">x</span>
 </div>
 </div>
 </button>
@@ -4697,11 +4629,9 @@ FormSubmit 0 0 64x20
 .eq-1vzw3dm{min-width:64px}
 .eq-bo3n4y{flex-shrink:0}
 .eq-cl6mtg{height:40px}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-qgp9o0{font-size:clamp(7.5px, calc(0.9375 * var(--eq-rem)), 19.5px)}
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-v2sn1m:not(:where(.eq-pressable:not(:active) .eq-v2sn1m)){background-color:var(--eq-color-info-pressed, light-dark(#0a5468, #6fd1e7))}
 .eq-xhcqoy{padding:0 16px 0 16px}
@@ -4721,7 +4651,7 @@ FormSubmit 0 0 64x40
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-17wyma7 eq-19p6vwl eq-1o1uad7 eq-1su9m49 eq-1vzw3dm eq-bo3n4y eq-hw1jqi eq-1gyb634 eq-v2sn1m">
 <div class="eq-box eq-18mx06j eq-19dgm5h eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1xashoc eq-epaxs4 eq-m9fsu5 eq-mbtjfn eq-y9mhin">x</span>
+<span class="eq-type-label eq-ellipsis eq-1566de eq-16x7aca eq-1hwu9wq eq-1xashoc eq-m9fsu5 eq-y9mhin">x</span>
 </div>
 </div>
 </button>
@@ -4743,13 +4673,11 @@ FormSubmit 0 0 64x40
 .eq-1vzw3dm{min-width:64px}
 .eq-1xashoc{font-size:clamp(6.5px, calc(0.8125 * var(--eq-rem)), 16.9px)}
 .eq-bo3n4y{flex-shrink:0}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-hw1jqi{padding:0 12px 0 12px}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-m9fsu5{line-height:1.23077}
-.eq-mbtjfn{overflow:hidden}
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-v2sn1m:not(:where(.eq-pressable:not(:active) .eq-v2sn1m)){background-color:var(--eq-color-info-pressed, light-dark(#0a5468, #6fd1e7))}
 .eq-y9mhin{font-weight:600}
 ### semantics
@@ -5119,7 +5047,7 @@ FormSubmit 0 0 64x48
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-17wyma7 eq-18tlusk eq-19p6vwl eq-1vzw3dm eq-1yf2q3w eq-bo3n4y eq-rwnvja eq-1gyb634 eq-v2sn1m">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m7pi4h eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1kc94rn eq-epaxs4 eq-mbtjfn eq-pldgql eq-y9mhin">x</span>
+<span class="eq-type-label eq-ellipsis eq-1566de eq-16x7aca eq-1hwu9wq eq-1kc94rn eq-pldgql eq-y9mhin">x</span>
 </div>
 </div>
 </button>
@@ -5140,12 +5068,10 @@ FormSubmit 0 0 64x48
 .eq-1vzw3dm{min-width:64px}
 .eq-1yf2q3w{padding:0 8px 0 8px}
 .eq-bo3n4y{flex-shrink:0}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-kngwsg{pointer-events:none}
 .eq-m7pi4h{gap:4px}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-pldgql{font-size:clamp(6px, calc(0.75 * var(--eq-rem)), 15.6px)}
 .eq-rwnvja{height:24px}
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-v2sn1m:not(:where(.eq-pressable:not(:active) .eq-v2sn1m)){background-color:var(--eq-color-info-pressed, light-dark(#0a5468, #6fd1e7))}
@@ -5165,7 +5091,7 @@ FormSubmit 0 0 64x24
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-17wyma7 eq-18tlusk eq-19p6vwl eq-1vzw3dm eq-30o80s eq-96qelu eq-bo3n4y eq-1gyb634 eq-v2sn1m">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m7pi4h eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1mo1hrr eq-b3agns eq-epaxs4 eq-mbtjfn eq-y9mhin">x</span>
+<span class="eq-type-label eq-ellipsis eq-1566de eq-16x7aca eq-1hwu9wq eq-1mo1hrr eq-b3agns eq-y9mhin">x</span>
 </div>
 </div>
 </button>
@@ -5188,12 +5114,10 @@ FormSubmit 0 0 64x24
 .eq-96qelu{height:20px}
 .eq-b3agns{line-height:1.272728}
 .eq-bo3n4y{flex-shrink:0}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-kngwsg{pointer-events:none}
 .eq-m7pi4h{gap:4px}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-v2sn1m:not(:where(.eq-pressable:not(:active) .eq-v2sn1m)){background-color:var(--eq-color-info-pressed, light-dark(#0a5468, #6fd1e7))}
 .eq-y9mhin{font-weight:600}
 ### semantics
@@ -5211,7 +5135,7 @@ FormSubmit 0 0 64x20
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-17wyma7 eq-19p6vwl eq-1o1uad7 eq-1vzw3dm eq-bo3n4y eq-cl6mtg eq-xhcqoy eq-1gyb634 eq-v2sn1m">
 <div class="eq-box eq-18mx06j eq-19dgm5h eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-1623s8h eq-16x7aca eq-1hwu9wq eq-epaxs4 eq-mbtjfn eq-qgp9o0 eq-y9mhin">x</span>
+<span class="eq-type-label eq-ellipsis eq-1566de eq-1623s8h eq-16x7aca eq-1hwu9wq eq-qgp9o0 eq-y9mhin">x</span>
 </div>
 </div>
 </button>
@@ -5233,11 +5157,9 @@ FormSubmit 0 0 64x20
 .eq-1vzw3dm{min-width:64px}
 .eq-bo3n4y{flex-shrink:0}
 .eq-cl6mtg{height:40px}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-qgp9o0{font-size:clamp(7.5px, calc(0.9375 * var(--eq-rem)), 19.5px)}
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-v2sn1m:not(:where(.eq-pressable:not(:active) .eq-v2sn1m)){background-color:var(--eq-color-info-pressed, light-dark(#0a5468, #6fd1e7))}
 .eq-xhcqoy{padding:0 16px 0 16px}
@@ -5257,7 +5179,7 @@ FormSubmit 0 0 64x40
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-17wyma7 eq-19p6vwl eq-1o1uad7 eq-1su9m49 eq-1vzw3dm eq-bo3n4y eq-hw1jqi eq-1gyb634 eq-v2sn1m">
 <div class="eq-box eq-18mx06j eq-19dgm5h eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1xashoc eq-epaxs4 eq-m9fsu5 eq-mbtjfn eq-y9mhin">x</span>
+<span class="eq-type-label eq-ellipsis eq-1566de eq-16x7aca eq-1hwu9wq eq-1xashoc eq-m9fsu5 eq-y9mhin">x</span>
 </div>
 </div>
 </button>
@@ -5279,13 +5201,11 @@ FormSubmit 0 0 64x40
 .eq-1vzw3dm{min-width:64px}
 .eq-1xashoc{font-size:clamp(6.5px, calc(0.8125 * var(--eq-rem)), 16.9px)}
 .eq-bo3n4y{flex-shrink:0}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-hw1jqi{padding:0 12px 0 12px}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-m9fsu5{line-height:1.23077}
-.eq-mbtjfn{overflow:hidden}
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-v2sn1m:not(:where(.eq-pressable:not(:active) .eq-v2sn1m)){background-color:var(--eq-color-info-pressed, light-dark(#0a5468, #6fd1e7))}
 .eq-y9mhin{font-weight:600}
 ### semantics
