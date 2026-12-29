@@ -24,7 +24,7 @@ internal readonly struct StateBorders
         var insets = false;
         var sides = false;
         var outlined = _resting.IsOutline;
-        foreach (var diff in (ReadOnlySpan<StyleDiff?>)[style.Hover, style.Focus, style.Pressed, style.Scrolled])
+        foreach (var diff in (ReadOnlySpan<StyleDiff?>)[style.Hover, style.Focus, style.Pressed, style.Scrolled, style.Populated])
         {
             if (diff?.Border is not { } border) continue;
             outlined |= new CssBorder(border).IsOutline;
@@ -52,7 +52,8 @@ internal readonly struct StateBorders
 
     /// <summary>Whether a state of the box states a border, without which no state draws one with a shadow.</summary>
     internal static bool StatesABorder(in BoxStyle style) =>
-        (style.Hover?.Border ?? style.Focus?.Border ?? style.Pressed?.Border ?? style.Scrolled?.Border) is not null;
+        (style.Hover?.Border ?? style.Focus?.Border ?? style.Pressed?.Border ?? style.Scrolled?.Border
+            ?? style.Populated?.Border) is not null;
 
     /// <summary>Whether the box draws a border with an outline at rest or in a state.</summary>
     internal bool HasOutline { get; }

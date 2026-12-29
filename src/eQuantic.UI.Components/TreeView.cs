@@ -608,6 +608,7 @@ public sealed class TreeView : StatefulComponent
         {
             Width = SizeValue.Fill,
             Background = theme.Surface,
+            Foreground = theme.TextPrimary,
             Border = new Border(1, theme.Colors(Variant.Primary).Base),
             CornerRadius = new CornerRadii(theme.Shape(ShapeScale.Small)),
             Padding = EdgeInsets.Symmetric(Space.S1, 0),

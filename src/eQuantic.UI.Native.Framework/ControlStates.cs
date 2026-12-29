@@ -17,6 +17,12 @@ public class ControlStates
     /// <summary>What the host tracks for the frame.</summary>
     internal FrameInput Frame { get; }
 
+    /// <summary>True while the subtree of a POPULATED <see cref="Primitives.Control"/> is walked: one that says so
+    /// (<see cref="Primitives.Control.Populated"/>), or one that says nothing and holds an entry with text, in no control
+    /// nested in it (#3010). Its boxes show their <c>Populated</c> diff. A <see cref="Pressable"/> inside is part of
+    /// it.</summary>
+    public bool InPopulatedControl { get; private set; }
+
     /// <summary>The states this subtree is being DRAWN as, set by a <see cref="Primitives.Simulated"/> node
     /// (<see cref="Picture"/>). Not part of the host's tracking: nothing was pressed, the picture just says it was.</summary>
     public SimulatedState Simulated { get; private set; }
@@ -117,6 +123,8 @@ public class ControlStates
         InFocusedControl = !disabled && (node is Control ? at is not null && HoldsFocus(at) : IsFocused(at, node));
         // The hover is the control's too (#614): its own place in the host's hover chain.
         ControlHovered = !disabled && IsHovered(at, node);
+        // Whether its entries hold text, a disabled control's too: its theme dims what it shows (#3010).
+        if (node is Control several) InPopulatedControl = several.Populated ?? (at is not null && HoldsText(at));
         return before;
     }
 
@@ -140,6 +148,7 @@ public class ControlStates
         ControlHovered = before.ControlHovered;
         InControl = before.InControl;
         InDisabledControl = before.InDisabledControl;
+        InPopulatedControl = before.InPopulatedControl;
     }
 
     /// <summary>
@@ -153,6 +162,7 @@ public class ControlStates
     /// <param name="at">The box's position, what the host's hover chain names.</param>
     public ActiveStates Of(in BoxStyle style, VisualNode box, Element? at) => new(
         InScrolledHeader && style.Scrolled is { IsEmpty: false } scrolled ? scrolled : null,
+        InPopulatedControl && style.Populated is { IsEmpty: false } populated ? populated : null,
         style.Hover is { IsEmpty: false } hover
             && ((ControlHovered ?? IsHovered(at, box)) || (Simulated & SimulatedState.Hovered) != 0) ? hover : null,
         style.Focus is { IsEmpty: false } focus && !InDisabledControl
@@ -173,7 +183,23 @@ public class ControlStates
         return held;
     }
 
+    // Whether an entry inside this control's position, and in no control nested in it, shows text (#3010): what its position
+    // keeps, or what the platform composes in the one under edit and has not committed yet, which the field shows, as a
+    // browser's `:placeholder-shown` is false during a composition.
+    private bool HoldsText(Element control)
+    {
+        var held = false;
+        control.VisitChildren(child =>
+        {
+            if (held || child.Configuration is Control) return;
+            held = child.Configuration is TextEntry entry
+                ? FieldText.Of(child, entry).Length > 0 || (Frame.MarkedText.Length > 0 && ReferenceEquals(child, Frame.TextAt))
+                : HoldsText(child);
+        });
+        return held;
+    }
+
     /// <summary>What stands here, which a layer painted later is drawn in (<see cref="Leave"/>).</summary>
     internal ControlScope Scope =>
-        new(Simulated, InPressedControl, InFocusedControl, ControlHovered, InControl, InDisabledControl);
+        new(Simulated, InPressedControl, InFocusedControl, ControlHovered, InControl, InDisabledControl, InPopulatedControl);
 }

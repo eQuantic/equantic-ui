@@ -396,6 +396,8 @@ internal sealed partial class EmitVisitor
             if (style.Transition is { } transition)
                 style = style with { Transition = transition with { Channels = transition.Channels & ~CollapsedLook.Follows(collapsed) } };
         }
+        // The control holding text (#3010), over the scroll and the collapse and under every other state.
+        if (states.Populated is { } populated) style = Lay(style, populated, corners);
         if (states.Hover is { } hover) style = Lay(style, hover, corners);
         if (states.Focus is { } focus) style = Lay(style, focus, corners);
         if (states.Pressed is { } pressed) style = Lay(style, pressed, corners);

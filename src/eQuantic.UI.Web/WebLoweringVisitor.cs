@@ -115,6 +115,15 @@ internal sealed partial class WebLoweringVisitor(
     /// write the node families (#2602).</summary>
     private bool _inControlNode;
 
+    /// <summary>How many <see cref="Primitives.Control"/>s stand above the node being lowered, pressables not counted:
+    /// which control's populated diff a box follows (#3010, <see cref="StyleSink.PopulatedControl"/>). Zero is outside
+    /// every one, where the diff never applies.</summary>
+    private int _controlDepth;
+
+    /// <summary>True under a box whose states change the type it hands down (<see cref="BoxStyle.Content"/>, #3010): a
+    /// text or an entry that states no type of its own inherits it, so a state's rule on the box reaches it.</summary>
+    private bool _typeInherited;
+
     /// <summary>The look the boxes above the node being lowered state, each laid over the one around it
     /// (<see cref="BoxStyle.Content"/>, <see cref="ContentStyle.Merge"/>, #1577): what a <see cref="Text"/>
     /// or an <see cref="Icon"/> that names none of its own is lowered in. Set around a box's child

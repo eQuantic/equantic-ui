@@ -761,8 +761,33 @@ export const CONTROL_MARKER = 'eq-control';
  */
 export const DISABLED_CONTROL_MARKER = 'eq-control-disabled';
 
-/** A `Control`'s host, enabled or not: where the control around it stops (C# `AnyControl`). */
+/** The family of a box's `populated` diff, written with its control's depth (C# `StyleSink.NodePopulated`, #3010). */
+export const NODE_POPULATED = 'node-populated-';
+
+/** The class of a control that says it is populated (C# `StyleSink.PopulatedMarker`). */
+export const POPULATED_MARKER = 'eq-populated';
+
+/** The class of a control that says it is not populated, whatever its entries hold (C# `UnpopulatedMarker`). */
+export const UNPOPULATED_MARKER = 'eq-unpopulated';
+
+/** An entry that shows a value: no placeholder shown, or the browser filled it in (C# `ShownValue`). */
+const SHOWN_VALUE = '.eq-entry:is(:not(:placeholder-shown), :autofill)';
 const ANY_CONTROL = `:is(.${CONTROL_MARKER}, .${DISABLED_CONTROL_MARKER})`;
+
+/** The classes of a `Control`'s host (C# `StyleSink.ControlClasses`). */
+export function controlClasses(disabled: boolean, depth: number, populated: boolean | null | undefined): string {
+  let classes = disabled ? DISABLED_CONTROL_MARKER : CONTROL_MARKER;
+  if (depth > 1) classes += ` ${CONTROL_MARKER}-${depth}`;
+  if (populated != null) classes += populated ? ` ${POPULATED_MARKER}` : ` ${UNPOPULATED_MARKER}`;
+  return classes;
+}
+
+/** The control at `depth` that is populated (C# `StyleSink.PopulatedControl`, which says why). */
+function populatedControl(depth: number): string {
+  const host = depth === 1 ? ANY_CONTROL : `.${CONTROL_MARKER}-${depth}`;
+  const deeper = Array<string>(depth + 1).fill(ANY_CONTROL).join(' ');
+  return `${host}:is(.${POPULATED_MARKER}, :not(.${UNPOPULATED_MARKER}):has(${SHOWN_VALUE}:not(${deeper} *)))`;
+}
 
 const FOCUSED_NODE = `.${CONTROL_MARKER}:has(:focus-visible):not(:has(${ANY_CONTROL} :focus-visible))`;
 const PRESSED_NODE = `.${CONTROL_MARKER}:active:not(:has(${ANY_CONTROL}:active))`;
@@ -790,6 +815,9 @@ export const HEADER_COLLAPSED = 'header-collapsed';
  * header's: exact for a header nested in another, as the C# twin says (#1769).
  */
 export function stateSelector(family: string, className: string): string {
+  // (0,1,3), over the header's scroll and collapse and under the control's hover, focus and press (C# twin, #3010).
+  if (family.startsWith(NODE_POPULATED))
+    return `html body :where(${populatedControl(Number(family.slice(NODE_POPULATED.length)))}) .${className}:not(eq-none)`;
   // (0,2,0), the weight of the box's own :hover it stands for (C# twin, #614).
   if (family === CONTROL_HOVER)
     return (

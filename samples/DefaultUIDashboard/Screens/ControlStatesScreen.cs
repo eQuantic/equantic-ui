@@ -22,6 +22,8 @@ public sealed class ControlStatesScreen : StatefulComponent
     private bool _on;
     private bool _locked;
     private string _email = "";
+    private string _name = "";
+    private string _city = "Lisbon";
 
     public override VisualNode Build(ComponentContext context)
     {
@@ -50,6 +52,9 @@ public sealed class ControlStatesScreen : StatefulComponent
                 Button("Extra large", size: SizeVariant.XLarge, onPressed: () => { }),
             ]),
             Field(theme, primary),
+            // A label that follows whether its field holds text (#3010), one empty and one the server sends a value in.
+            Floating(theme, primary, "Name", _name, value => SetState(() => _name = value)),
+            Floating(theme, primary, "City", _city, value => SetState(() => _city = value)),
             Simulated(SimulatedState.Focused, Field(theme, primary)),
             Button(_locked ? "Unlock the field" : "Lock the field", Variant.Outline,
                 onPressed: () => SetState(() => _locked = !_locked)),
@@ -96,6 +101,32 @@ public sealed class ControlStatesScreen : StatefulComponent
             Pressed = new StyleDiff { CornerRadius = new CornerRadii(8) },
         }, Row(cross: CrossAlign.Center, height: SizeValue.Fill, children: [Text(label, TypeRole.Label)])),
             onPressed: () => { });
+
+    /// <summary>A field whose label is set as the text goes while it is empty, and small and in the accent once it holds
+    /// text, gliding from one to the other. Nothing of the app's watches the entry.</summary>
+    private static VisualNode Floating(IAppTheme theme, VariantColors primary, string label, string value,
+        Action<string> changed) =>
+        Control(Box(new BoxStyle
+        {
+            Width = 320,
+            Padding = EdgeInsets.Symmetric(Space.S3, Space.S2),
+            Border = new Border(1, theme.Border),
+            CornerRadius = new CornerRadii(Radius.Md),
+            // A field that holds text has a line of its own, which the hover and the focus still lie over.
+            Populated = new StyleDiff { Border = new Border(1, theme.BorderStrong) },
+            Hover = new StyleDiff { Border = new Border(1, theme.TextPrimary) },
+            Focus = new StyleDiff { Border = new Border(1, primary.Base) },
+        }, Column(children:
+        [
+            Box(new BoxStyle
+            {
+                Foreground = theme.TextSecondary,
+                Content = new ContentStyle { Role = TypeRole.BodyL },
+                Transition = new TransitionSpec(StyleChannels.Colors | StyleChannels.Size, Motion.BaseMs),
+                Populated = new StyleDiff { Type = theme.Type(TypeRole.Caption), Foreground = primary.Base },
+            }, Text(label)),
+            TextEntry(value, changed, label: label),
+        ])));
 
     /// <summary>A field of several nodes: its label, its box and its line follow the field.</summary>
     private VisualNode Field(IAppTheme theme, VariantColors primary) =>

@@ -156,10 +156,10 @@ public static class UI
     public static TextEntry TextEntry(string value, Action<string>? onChanged = null, string? label = null,
         string? placeholder = null, bool disabled = false, bool obscure = false, string? description = null,
         bool invalid = false, Action? onSubmit = null, TextEntryKind kind = TextEntryKind.Text,
-        ITextInputFormatter? formatter = null, TypeRole role = TypeRole.BodyL, bool selectOnFocus = false, int lines = 1,
-        string? key = null) =>
+        ITextInputFormatter? formatter = null, TypeRole? role = null, bool selectOnFocus = false, int lines = 1,
+        bool drawsPlaceholder = true, bool readOnly = false, string? key = null) =>
         new TextEntry(value, onChanged, label, placeholder, disabled, obscure, description, invalid, onSubmit,
-            kind, formatter, role, selectOnFocus, lines) { Key = key };
+            kind, formatter, role, selectOnFocus, lines, drawsPlaceholder, readOnly) { Key = key };
 
     /// <summary>Press surface with the §08 hit contract; the child owns all visuals. The optional
     /// tail is the SEMANTIC surface a standalone button needs — the accessible name, the
@@ -402,11 +402,12 @@ public static class UI
 
     /// <summary>
     /// One control of several nodes: the boxes inside <paramref name="child"/> follow its hover, its focus and its
-    /// press, as a field's label and line follow the field. It draws nothing and adds no geometry. Disabled, no box
-    /// inside it applies a state.
+    /// press, as a field's label and line follow the field, and its populated state: whether an entry it holds has
+    /// text, or what <paramref name="populated"/> says. It draws nothing and adds no geometry. Disabled, no box inside
+    /// it applies a hover, a focus or a press.
     /// </summary>
-    public static Control Control(VisualNode child, bool disabled = false, string? key = null) =>
-        new(child, disabled) { Key = key };
+    public static Control Control(VisualNode child, bool disabled = false, bool? populated = null, string? key = null) =>
+        new(child, disabled, populated) { Key = key };
 
     /// <summary>
     /// A subtree a reader hears as ONE stop, what its stops say joined in reading order. When a control is

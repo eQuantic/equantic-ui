@@ -86,10 +86,26 @@ public sealed record StyleDiff
     /// the base (#2569).</summary>
     public float? Height { get; init; }
 
+    /// <summary>
+    /// The type while active, REPLACING the type the box hands down to the text and the entry inside it that state none
+    /// of their own (<see cref="ContentStyle.Type"/>, or its role's): a field's label that shrinks as it rises. A text
+    /// that names its own role keeps it. It glides with the geometry, <see cref="StyleChannels.Size"/>: the size, the
+    /// line height and the tracking interpolate, and the weight is drawn at the nearest the face has. A face or a slant
+    /// it names is drawn too, at once, and one it leaves unnamed stays the box's. <c>null</c> = keep the base
+    /// (#3010).
+    /// </summary>
+    public TypeStyle? Type { get; init; }
+
     public bool IsEmpty =>
         Background is null && Foreground is null && Border is null
         && Elevation is null && Opacity is null && BackdropBlur is null
-        && Transform is null && Shadows is null && CornerRadius is null && Width is null && Height is null;
+        && Transform is null && Shadows is null && CornerRadius is null && Width is null && Height is null && Type is null;
+
+    /// <summary>Whether a state of <paramref name="style"/> changes the type the box hands down (<see cref="Type"/>,
+    /// #3010), so the box says its resting type and a text that states none follows it. Every realizer asks it.</summary>
+    public static bool ChangesType(BoxStyle style) =>
+        (style.Hover?.Type ?? style.Focus?.Type ?? style.Pressed?.Type ?? style.Scrolled?.Type ?? style.Populated?.Type)
+            is not null;
 
     /// <summary>
     /// Refuses a box whose state sets <see cref="Width"/> or <see cref="Height"/> while the box does not state both of its
@@ -102,7 +118,7 @@ public sealed record StyleDiff
     public static bool RequireStatedSize(BoxStyle style)
     {
         var member = SizeMember(style.Hover) ?? SizeMember(style.Focus) ?? SizeMember(style.Pressed)
-            ?? SizeMember(style.Scrolled);
+            ?? SizeMember(style.Scrolled) ?? SizeMember(style.Populated);
         if (member is null) return false;
         if (style.Width.Kind == SizeKind.Fixed && style.Height.Kind == SizeKind.Fixed) return true;
         throw new InvalidOperationException(

@@ -48,6 +48,7 @@ internal static class CodeGoToView
             // A list of places is named by what it lists, and its text only filters it.
             label: places ? Title(goTo, goTo.Places.Count) : SdkStrings.GoTo,
             placeholder: places ? SdkStrings.FilterPlaces : SdkStrings.GoToStart,
+            role: TypeRole.BodyL,
             onSubmit: accept),
             focusNode: goTo.FocusNode,
             onFocusChange: focused =>

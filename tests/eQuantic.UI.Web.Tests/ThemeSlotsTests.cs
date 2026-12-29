@@ -442,7 +442,7 @@ public class ThemeSlotsTests
                 {
                     // The first of three rules that are more than member by member: a type rides the role it was written for, so a look
                     // that names a role drops the type under it (ContentStyle.Merge, #1577).
-                    if (record == typeof(PartStyle) && member.Name == nameof(PartStyle.Role) && other.Name == nameof(PartStyle.Type)) continue;
+                    if ((record == typeof(PartStyle) || record == typeof(PartDiff)) && member.Name == "Role" && other.Name == "Type") continue;
                     // Corners stated outright ride the step of the scale the same way: a look, or a state's diff (#2569), that names
                     // a step drops the corners under it.
                     if ((record == typeof(PartStyle) || record == typeof(PartDiff))

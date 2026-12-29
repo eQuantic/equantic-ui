@@ -262,7 +262,8 @@ public sealed class TextInput : StatefulComponent
             obscure: Obscure,
             invalid: hasError,
             kind: Kind,
-            formatter: Formatter);
+            formatter: Formatter,
+            role: TypeRole.BodyL);
         // The entry's focus is the node's (#1900). What the node may do is written at every build, as Flutter's TextField
         // writes it: a disabled entry is no control, and a Focus around no control is a stop of its own.
         row.Add(new Flexible(new Focus(entry, FocusNode, Autofocus,
@@ -279,6 +280,9 @@ public sealed class TextInput : StatefulComponent
             Width = SizeValue.Fill,
             Height = height,
             Background = Disabled ? (slot?.DisabledFill ?? theme.SurfaceSubtle) : (slot?.Fill ?? theme.Surface),
+            // The entry takes the ink and the type of the box it is in, so a field says both: the app may put it in a
+            // section of another ink.
+            Foreground = theme.TextPrimary,
             CornerRadius = new CornerRadii(slot?.Radius ?? theme.Shape(ShapeScale.Medium)),
             Border = new Border(borderWidth, borderColor),
             Padding = EdgeInsets.Symmetric(paddingX, 0),

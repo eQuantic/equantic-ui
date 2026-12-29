@@ -947,6 +947,9 @@ internal sealed partial class WebLoweringVisitor
             && collapsed?.Properties.Contains("outline-color") != true
             ? TokenCss.OutlineColorTransition(glide)
             : null;
+        // The type a state changes glides with the geometry (#3010), where the spec names it.
+        if (style.Transition is { } glided && StyleDiff.ChangesType(style))
+            outline = Joined(outline, TokenCss.TypeTransition(glided));
         if (!layered && collapsed is null)
             return style.Transition is { } whole ? Joined(TokenCss.Transition(whole), outline) : null;
 
@@ -962,7 +965,8 @@ internal sealed partial class WebLoweringVisitor
 
     /// <summary>The fill each state of a box states, or null where it states none.</summary>
     private static Brush?[] StateFills(in BoxStyle style) =>
-        [style.Hover?.Background, style.Focus?.Background, style.Pressed?.Background, style.Scrolled?.Background];
+        [style.Hover?.Background, style.Focus?.Background, style.Pressed?.Background, style.Scrolled?.Background,
+            style.Populated?.Background];
 
     /// <summary>Whether a fill is nothing or one colour, which a <c>background-color</c> alone draws.</summary>
     private static bool IsOneColor(Brush? fill) => fill is null or SolidBrush;
@@ -1112,6 +1116,9 @@ internal sealed partial class WebLoweringVisitor
         foreach (var (property, value) in border.Declarations())
             Declare(element.Style!, property, value);
         DeclareBorderSlot(element.Style!, style);
+        // The colour of the caret of an entry inside, which CSS hands down (#3010).
+        if (style.Content?.Caret is { } caret) element.Style!.CaretColor = TokenCss.Value(caret);
+        if (StyleDiff.ChangesType(style)) StateRestingType(element, style);
 
         // ELEVATION DECIDES WHAT IS ON TOP, not just how deep the shadow is.
         //
@@ -1157,9 +1164,24 @@ internal sealed partial class WebLoweringVisitor
             if (simulated.HasFlag(SimulatedState.Pressed)) ApplyDiff(element.Style, pressed, box.Style);
             else AppendDiff(element, _inControlNode ? StyleSink.NodePressed : StyleSink.ControlPressed, pressed, box.Style);
         }
+        // The control's POPULATED state (#3010), under the states above and over the scroll and the collapse: a rule on
+        // the control, never a flag of this walk, so the server's page of a field with a value is populated before any
+        // script runs. Outside every Control it never applies. A SIMULATED state was written into the resting
+        // declarations, which this rule outweighs, so it is laid over the diff here, as over the scroll's below.
+        if (box.Style.Populated is { IsEmpty: false } populated && _controlDepth > 0)
+        {
+            if (simulated.HasFlag(SimulatedState.Hovered) && box.Style.Hover is { IsEmpty: false } overHover)
+                populated = LaidOver(populated, overHover);
+            if (!_inDisabledControl && simulated.HasFlag(SimulatedState.Focused) && box.Style.Focus is { IsEmpty: false } overFocus)
+                populated = LaidOver(populated, overFocus);
+            if (!_inDisabledControl && simulated.HasFlag(SimulatedState.Pressed) && box.Style.Pressed is { IsEmpty: false } overPress)
+                populated = LaidOver(populated, overPress);
+            AppendDiff(element, StyleSink.NodePopulated + _controlDepth.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                populated, box.Style);
+        }
         // The HEADER's scroll (#1769): the nearest pinned header around the box decides, whoever
         // lowers it, so it is a rule on the header's attribute and never a flag of this walk, which a
-        // component boundary would hide. Its weight puts it under the three above.
+        // component boundary would hide. Its weight puts it under every state above.
         if (box.Style.Scrolled is { IsEmpty: false } headerScrolled)
         {
             // A SIMULATED state was written into the resting declarations above, which the scrolled
@@ -1237,7 +1259,10 @@ internal sealed partial class WebLoweringVisitor
     private HtmlElement? LowerUnderItsLook(Box box)
     {
         var around = _content;
+        var inherited = _typeInherited;
         _content = ContentStyle.Merge(around, box.Style.Content);
+        if (StyleDiff.ChangesType(box.Style)) _typeInherited = true;
+        else if (box.Style.Content is { Role: not null } or { Type: not null }) _typeInherited = false;
         try
         {
             return Lower(box.Child!, horizontalAxis: null, LoweringPath.Child);
@@ -1245,6 +1270,7 @@ internal sealed partial class WebLoweringVisitor
         finally
         {
             _content = around;
+            _typeInherited = inherited;
         }
     }
 
@@ -1405,6 +1431,8 @@ internal sealed partial class WebLoweringVisitor
     {
         var declarations = new List<(string, string)>();
         if (diff.Foreground is { } fg) declarations.Add(("color", TokenCss.Value(fg)));
+        // The type the box hands down while the state is active (#3010): the texts under it inherit it.
+        if (diff.Type is { } type) declarations.AddRange(TypeDeclarations(type));
         // The state's border in place of the box's, in the room the resting one keeps (#712, StateBorders).
         var borders = new StateBorders(style);
         var stateWidths = diff.Border is { } stated ? borders.WidthsUnder(stated) : (EdgeInsets?)null;
@@ -1444,6 +1472,38 @@ internal sealed partial class WebLoweringVisitor
         return declarations;
     }
 
+    /// <summary>The declarations a type is, on a box whose states change the one it hands down (#3010): its size, line box,
+    /// weight and tracking, and a face or a slant where it names one, else the box's stand. The TypeScript twin is
+    /// <c>typeEntries</c>.</summary>
+    private static IEnumerable<(string Property, string Value)> TypeDeclarations(TypeStyle type)
+    {
+        yield return ("font-size", TokenCss.FontSize(type));
+        yield return ("line-height", TokenCss.LineHeight(type));
+        yield return ("font-weight", ((int)type.Weight).ToString(System.Globalization.CultureInfo.InvariantCulture));
+        yield return ("letter-spacing", TokenCss.LetterSpacing(type));
+        if (FaceName.Usable(type.Family?.Name) is { } face) yield return ("font-family", TokenCss.Face(face, type.Mono));
+        else if (type.Mono) yield return ("font-family", TokenCss.MonoStack);
+        if (type.Italic) yield return ("font-style", "italic");
+    }
+
+    /// <summary>
+    /// What a box whose states change the type it hands down says it hands down at rest (#3010): the type of its look, as
+    /// declarations, else the class of its role, which carries the face, so the texts under it inherit one and a state's
+    /// rule reaches them. A box inside another such box that states no type of its own inherits it, and says nothing. The
+    /// TypeScript twin is <c>stateRestingType</c>.
+    /// </summary>
+    private void StateRestingType(RealizedElement element, in BoxStyle style)
+    {
+        if (_typeInherited && style.Content is not ({ Role: not null } or { Type: not null })) return;
+        var handed = ContentStyle.Merge(_content, style.Content);
+        if (handed?.Type is { } type)
+        {
+            foreach (var (property, value) in TypeDeclarations(type)) Declare(element.Style!, property, value);
+            return;
+        }
+        element.ClassName += $" eq-type-{(handed?.Role ?? TypeRole.BodyL).ToString().ToLowerInvariant()}";
+    }
+
     /// <summary>
     /// A state's side, written as what it adds to the resting one over the slot the box fills (#2569). The resting size
     /// glides on the slot and the state's on the box, so the two add up, as Photon's two tracks do; a length here glided
@@ -1473,6 +1533,12 @@ internal sealed partial class WebLoweringVisitor
         {
             case "background-color": style.BackgroundColor = value; break;
             case "color": style.Color = value; break;
+            case "font-size": style.FontSize = value; break;
+            case "line-height": style.LineHeight = value; break;
+            case "font-weight": style.FontWeight = value; break;
+            case "letter-spacing": style.LetterSpacing = value; break;
+            case "font-family": style.FontFamily = value; break;
+            case "font-style": style.FontStyle = value; break;
             case "border": style.Border = value; break;
             case "border-block-style": style.BorderBlockStyle = value; break;
             case "border-inline-style": style.BorderInlineStyle = value; break;
@@ -1533,6 +1599,7 @@ internal sealed partial class WebLoweringVisitor
         CornerRadius = over.CornerRadius ?? under.CornerRadius,
         Width = over.Width ?? under.Width,
         Height = over.Height ?? under.Height,
+        Type = over.Type ?? under.Type,
     };
 
     /// <summary>Spec S5: a StyleDiff's set members as pseudo-state declarations (base values keep).</summary>
@@ -1551,6 +1618,7 @@ internal sealed partial class WebLoweringVisitor
         StyleSink.ControlFocus => "f",
         StyleSink.ControlPressed => "a",
         StyleSink.HeaderScrolled => "c",
+        _ when pseudo.StartsWith(StyleSink.NodePopulated, StringComparison.Ordinal) => "p",
         _ => "h",
     };
     private HtmlElement LowerFlex(FlexNode flex)

@@ -475,14 +475,56 @@ internal sealed partial class MeasureVisitor
     {
         var around = _content;
         _content = ContentStyle.Merge(around, style.Content);
+        var typed = StyleDiff.ChangesType(style);
+        if (typed) _content = WithStateType(_content, style, source, at, ctx);
+        var handed = _content;
         try
         {
-            return MeasureBoxUnderItsLook(source, style, content, constraints, ctx, at);
+            var measured = MeasureBoxUnderItsLook(source, style, content, constraints, ctx, at);
+            // What the paint hands down is what was measured, a type that is gliding included.
+            if (typed) measured.Handed = handed;
+            return measured;
         }
         finally
         {
             _content = around;
         }
+    }
+
+    /// <summary>
+    /// The look a box whose states change the type hands down (#3010): the type of the last state in force, else the one
+    /// it rests in, with the face it rests in, gliding where the box's transition names the geometry. A text that states
+    /// its own role or style is unaffected, as it takes none of the look's.
+    /// </summary>
+    private ContentStyle WithStateType(ContentStyle? handed, in BoxStyle style, VisualNode source, Element? at, LayoutContext ctx)
+    {
+        var rest = handed?.Type ?? ctx.Theme.Type(handed?.Role ?? TypeRole.BodyL);
+        var target = ctx.States?.Of(style, source, at).Type is { } state
+            ? rest with
+            {
+                Size = state.Size, LineHeight = state.LineHeight, Weight = state.Weight, Tracking = state.Tracking,
+                Scaling = state.Scaling, Fluid = state.Fluid,
+                // A face or a slant the state names; one it leaves unnamed stays the box's, as on the web.
+                Family = state.Family ?? rest.Family, Mono = state.Mono || rest.Mono, Italic = state.Italic || rest.Italic,
+            }
+            : rest;
+        if (ctx.Transitions is { } clock && TransitionClock.Only(style.Transition, StyleChannels.Size) is { } spec)
+        {
+            float Glided(GlideChannel channel, float value) => clock.Resolve(at, channel, value, ctx.TimeMs, spec, ctx.ReducedMotion);
+            var size = Glided(GlideChannel.TypeSize, target.Size);
+            var line = Glided(GlideChannel.TypeLineHeight, target.LineHeight);
+            var tracking = Glided(GlideChannel.TypeTracking, target.Tracking);
+            var weight = (FontWeight)(int)MathF.Round(Glided(GlideChannel.TypeWeight, (int)target.Weight));
+            // Settled, the style is the target itself; on the way it has a size of its own, which no table of stops states.
+            if (size != target.Size || line != target.LineHeight || tracking != target.Tracking || weight != target.Weight)
+                target = target with
+                {
+                    Scaling = size != target.Size ? TypeScaling.Fixed : target.Scaling,
+                    Fluid = size != target.Size ? null : target.Fluid,
+                    Size = size, LineHeight = line, Tracking = tracking, Weight = weight,
+                };
+        }
+        return (handed ?? new ContentStyle()) with { Type = target };
     }
 
     private LayoutNode MeasureBoxUnderItsLook(VisualNode source, BoxStyle style, VisualNode? content,
