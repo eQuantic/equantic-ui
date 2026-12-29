@@ -149,12 +149,12 @@ public class UnaryExpressionStrategy : IExpressionIrStrategy
             JsExpr.Binary(current, delta, JsExpr.Literal(number.IsLong() ? "1n" : "1"));
 
         // A user-defined step goes through the static its twin carries, for a type the source
-        // declares; a framework type's (Int128, Half) keeps the rules below, which have none for it,
-        // and a host-only one stops here.
+        // declares; a framework type's (Int128, Half) and a host-only one stop here.
         if (context.SemanticHelper.GetOperation(node) is Microsoft.CodeAnalysis.Operations.IIncrementOrDecrementOperation
             { OperatorMethod: { } method } increment)
         {
-            if (method.ReportIfHostOnly(node, context)) return JsExpr.Callish("undefined");
+            if (method.ReportIfHostOnly(node, context) || TranslatedOperators.ReportIfUntranslated(method, node, context))
+                return JsExpr.Callish("undefined");
             if (UserDefinedOperators.IsInSource(method))
             {
                 // C# 14's instance `void operator ++()` steps the value in place, which no twin carries yet.
@@ -174,6 +174,10 @@ public class UnaryExpressionStrategy : IExpressionIrStrategy
             && StepRule(nullableEnum, delta, node, context) is { } enumRule)
             return Stepped(current => NullableLift.Unary(current, enumRule, context));
         if (StepRule(type, delta, node, context) is { } typed) return Stepped(typed);
+        // `price++` over a type with no step of its own that converts to a number and back has none here either, and JavaScript's
+        // wrote NaN over the object.
+        if (type is INamedTypeSymbol { TypeKind: TypeKind.Struct or TypeKind.Class or TypeKind.Interface } && !NullableLift.IsNumber(type))
+            return TranslatedOperators.ThroughConversions(node, operandSyntax, delta, null, context);
         if (place is null) return null;
         if (NullableLift.IsNumber(type)) return Stepped(current => Plain(type, current));
         return JsExpr.Callish(context.Unhandled(node, "step"));
