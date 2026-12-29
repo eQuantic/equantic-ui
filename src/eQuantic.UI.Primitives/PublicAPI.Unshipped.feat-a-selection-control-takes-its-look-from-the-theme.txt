@@ -1,0 +1,208 @@
+#nullable enable
+*REMOVED*eQuantic.UI.Primitives.SelectionControlsTheme.BorderColor.get -> eQuantic.UI.Primitives.ColorToken?
+*REMOVED*eQuantic.UI.Primitives.SelectionControlsTheme.BorderColor.init -> void
+*REMOVED*eQuantic.UI.Primitives.SelectionControlsTheme.BorderWidth.get -> float?
+*REMOVED*eQuantic.UI.Primitives.SelectionControlsTheme.BorderWidth.init -> void
+*REMOVED*eQuantic.UI.Primitives.SelectionControlsTheme.Box.get -> eQuantic.UI.Primitives.DensityPair?
+*REMOVED*eQuantic.UI.Primitives.SelectionControlsTheme.Box.init -> void
+*REMOVED*eQuantic.UI.Primitives.SelectionControlsTheme.CheckboxRadius.get -> float?
+*REMOVED*eQuantic.UI.Primitives.SelectionControlsTheme.CheckboxRadius.init -> void
+*REMOVED*eQuantic.UI.Primitives.SelectionControlsTheme.LabelGap.get -> float?
+*REMOVED*eQuantic.UI.Primitives.SelectionControlsTheme.LabelGap.init -> void
+*REMOVED*eQuantic.UI.Primitives.SelectionControlsTheme.RadioDot.get -> eQuantic.UI.Primitives.DensityPair?
+*REMOVED*eQuantic.UI.Primitives.SelectionControlsTheme.RadioDot.init -> void
+*REMOVED*eQuantic.UI.Primitives.SelectionControlsTheme.RadioRowHeight.get -> float?
+*REMOVED*eQuantic.UI.Primitives.SelectionControlsTheme.RadioRowHeight.init -> void
+*REMOVED*eQuantic.UI.Primitives.SelectionControlsTheme.RadioSize.get -> eQuantic.UI.Primitives.DensityPair?
+*REMOVED*eQuantic.UI.Primitives.SelectionControlsTheme.RadioSize.init -> void
+*REMOVED*eQuantic.UI.Primitives.SelectionControlsTheme.SliderMinWidth.get -> float?
+*REMOVED*eQuantic.UI.Primitives.SelectionControlsTheme.SliderMinWidth.init -> void
+*REMOVED*eQuantic.UI.Primitives.SelectionControlsTheme.SliderRestTrack.get -> eQuantic.UI.Primitives.ColorToken?
+*REMOVED*eQuantic.UI.Primitives.SelectionControlsTheme.SliderRestTrack.init -> void
+*REMOVED*eQuantic.UI.Primitives.SelectionControlsTheme.SliderThumbBorder.get -> float?
+*REMOVED*eQuantic.UI.Primitives.SelectionControlsTheme.SliderThumbBorder.init -> void
+*REMOVED*eQuantic.UI.Primitives.SelectionControlsTheme.SliderThumbBorderColor.get -> eQuantic.UI.Primitives.ColorToken?
+*REMOVED*eQuantic.UI.Primitives.SelectionControlsTheme.SliderThumbBorderColor.init -> void
+*REMOVED*eQuantic.UI.Primitives.SelectionControlsTheme.SliderThumbElevation.get -> int?
+*REMOVED*eQuantic.UI.Primitives.SelectionControlsTheme.SliderThumbElevation.init -> void
+*REMOVED*eQuantic.UI.Primitives.SelectionControlsTheme.SliderThumbSize.get -> float?
+*REMOVED*eQuantic.UI.Primitives.SelectionControlsTheme.SliderThumbSize.init -> void
+*REMOVED*eQuantic.UI.Primitives.SelectionControlsTheme.SliderTrackHeight.get -> float?
+*REMOVED*eQuantic.UI.Primitives.SelectionControlsTheme.SliderTrackHeight.init -> void
+*REMOVED*eQuantic.UI.Primitives.SelectionControlsTheme.SwitchHeight.get -> eQuantic.UI.Primitives.DensityPair?
+*REMOVED*eQuantic.UI.Primitives.SelectionControlsTheme.SwitchHeight.init -> void
+*REMOVED*eQuantic.UI.Primitives.SelectionControlsTheme.SwitchInset.get -> float?
+*REMOVED*eQuantic.UI.Primitives.SelectionControlsTheme.SwitchInset.init -> void
+*REMOVED*eQuantic.UI.Primitives.SelectionControlsTheme.SwitchOffTrack.get -> eQuantic.UI.Primitives.ColorToken?
+*REMOVED*eQuantic.UI.Primitives.SelectionControlsTheme.SwitchOffTrack.init -> void
+*REMOVED*eQuantic.UI.Primitives.SelectionControlsTheme.SwitchThumb.get -> eQuantic.UI.Primitives.DensityPair?
+*REMOVED*eQuantic.UI.Primitives.SelectionControlsTheme.SwitchThumb.init -> void
+*REMOVED*eQuantic.UI.Primitives.SelectionControlsTheme.SwitchThumbElevation.get -> int?
+*REMOVED*eQuantic.UI.Primitives.SelectionControlsTheme.SwitchThumbElevation.init -> void
+*REMOVED*eQuantic.UI.Primitives.SelectionControlsTheme.SwitchWidth.get -> eQuantic.UI.Primitives.DensityPair?
+*REMOVED*eQuantic.UI.Primitives.SelectionControlsTheme.SwitchWidth.init -> void
+*REMOVED*eQuantic.UI.Primitives.SelectionControlsTheme.ThumbFill.get -> eQuantic.UI.Primitives.ColorToken?
+*REMOVED*eQuantic.UI.Primitives.SelectionControlsTheme.ThumbFill.init -> void
+*REMOVED*override eQuantic.UI.Primitives.DensityPair.Equals(object? obj) -> bool
+*REMOVED*override eQuantic.UI.Primitives.DensityPair.GetHashCode() -> int
+*REMOVED*override eQuantic.UI.Primitives.DensityPair.ToString() -> string!
+*REMOVED*static eQuantic.UI.Primitives.DensityPair.Merge(eQuantic.UI.Primitives.DensityPair? under, eQuantic.UI.Primitives.DensityPair? over) -> eQuantic.UI.Primitives.DensityPair?
+*REMOVED*static eQuantic.UI.Primitives.DensityPair.operator !=(eQuantic.UI.Primitives.DensityPair? left, eQuantic.UI.Primitives.DensityPair? right) -> bool
+*REMOVED*static eQuantic.UI.Primitives.DensityPair.operator ==(eQuantic.UI.Primitives.DensityPair? left, eQuantic.UI.Primitives.DensityPair? right) -> bool
+*REMOVED*eQuantic.UI.Primitives.DensityPair
+*REMOVED*eQuantic.UI.Primitives.DensityPair.<Clone>$() -> eQuantic.UI.Primitives.DensityPair!
+*REMOVED*eQuantic.UI.Primitives.DensityPair.Comfortable.get -> float?
+*REMOVED*eQuantic.UI.Primitives.DensityPair.Comfortable.init -> void
+*REMOVED*eQuantic.UI.Primitives.DensityPair.Compact.get -> float?
+*REMOVED*eQuantic.UI.Primitives.DensityPair.Compact.init -> void
+*REMOVED*eQuantic.UI.Primitives.DensityPair.DensityPair() -> void
+*REMOVED*eQuantic.UI.Primitives.DensityPair.Equals(eQuantic.UI.Primitives.DensityPair? other) -> bool
+eQuantic.UI.Primitives.CheckboxParts.Box.get -> eQuantic.UI.Primitives.PartStyle?
+eQuantic.UI.Primitives.CheckboxParts.Box.init -> void
+eQuantic.UI.Primitives.CheckboxParts.Mark.get -> eQuantic.UI.Primitives.PartStyle?
+eQuantic.UI.Primitives.CheckboxParts.Mark.init -> void
+eQuantic.UI.Primitives.CheckboxParts.Label.get -> eQuantic.UI.Primitives.PartStyle?
+eQuantic.UI.Primitives.CheckboxParts.Label.init -> void
+eQuantic.UI.Primitives.CheckboxParts.StateLayer.get -> eQuantic.UI.Primitives.PartStyle?
+eQuantic.UI.Primitives.CheckboxParts.StateLayer.init -> void
+static eQuantic.UI.Primitives.CheckboxParts.Merge(eQuantic.UI.Primitives.CheckboxParts? under, eQuantic.UI.Primitives.CheckboxParts? over) -> eQuantic.UI.Primitives.CheckboxParts?
+eQuantic.UI.Primitives.CheckboxParts
+eQuantic.UI.Primitives.CheckboxParts.<Clone>$() -> eQuantic.UI.Primitives.CheckboxParts!
+eQuantic.UI.Primitives.CheckboxParts.CheckboxParts() -> void
+eQuantic.UI.Primitives.CheckboxParts.Equals(eQuantic.UI.Primitives.CheckboxParts? other) -> bool
+override eQuantic.UI.Primitives.CheckboxParts.Equals(object? obj) -> bool
+override eQuantic.UI.Primitives.CheckboxParts.GetHashCode() -> int
+override eQuantic.UI.Primitives.CheckboxParts.ToString() -> string!
+static eQuantic.UI.Primitives.CheckboxParts.operator !=(eQuantic.UI.Primitives.CheckboxParts? left, eQuantic.UI.Primitives.CheckboxParts? right) -> bool
+static eQuantic.UI.Primitives.CheckboxParts.operator ==(eQuantic.UI.Primitives.CheckboxParts? left, eQuantic.UI.Primitives.CheckboxParts? right) -> bool
+eQuantic.UI.Primitives.CheckboxTheme.Rest.get -> eQuantic.UI.Primitives.CheckboxParts?
+eQuantic.UI.Primitives.CheckboxTheme.Rest.init -> void
+eQuantic.UI.Primitives.CheckboxTheme.Compact.get -> eQuantic.UI.Primitives.CheckboxParts?
+eQuantic.UI.Primitives.CheckboxTheme.Compact.init -> void
+eQuantic.UI.Primitives.CheckboxTheme.Selected.get -> eQuantic.UI.Primitives.CheckboxParts?
+eQuantic.UI.Primitives.CheckboxTheme.Selected.init -> void
+eQuantic.UI.Primitives.CheckboxTheme.Mixed.get -> eQuantic.UI.Primitives.CheckboxParts?
+eQuantic.UI.Primitives.CheckboxTheme.Mixed.init -> void
+eQuantic.UI.Primitives.CheckboxTheme.Error.get -> eQuantic.UI.Primitives.CheckboxParts?
+eQuantic.UI.Primitives.CheckboxTheme.Error.init -> void
+eQuantic.UI.Primitives.CheckboxTheme.SelectedError.get -> eQuantic.UI.Primitives.CheckboxParts?
+eQuantic.UI.Primitives.CheckboxTheme.SelectedError.init -> void
+eQuantic.UI.Primitives.CheckboxTheme.Gap.get -> float?
+eQuantic.UI.Primitives.CheckboxTheme.Gap.init -> void
+static eQuantic.UI.Primitives.CheckboxTheme.Merge(eQuantic.UI.Primitives.CheckboxTheme? under, eQuantic.UI.Primitives.CheckboxTheme? over) -> eQuantic.UI.Primitives.CheckboxTheme?
+eQuantic.UI.Primitives.CheckboxTheme
+eQuantic.UI.Primitives.CheckboxTheme.<Clone>$() -> eQuantic.UI.Primitives.CheckboxTheme!
+eQuantic.UI.Primitives.CheckboxTheme.CheckboxTheme() -> void
+eQuantic.UI.Primitives.CheckboxTheme.Equals(eQuantic.UI.Primitives.CheckboxTheme? other) -> bool
+override eQuantic.UI.Primitives.CheckboxTheme.Equals(object? obj) -> bool
+override eQuantic.UI.Primitives.CheckboxTheme.GetHashCode() -> int
+override eQuantic.UI.Primitives.CheckboxTheme.ToString() -> string!
+static eQuantic.UI.Primitives.CheckboxTheme.operator !=(eQuantic.UI.Primitives.CheckboxTheme? left, eQuantic.UI.Primitives.CheckboxTheme? right) -> bool
+static eQuantic.UI.Primitives.CheckboxTheme.operator ==(eQuantic.UI.Primitives.CheckboxTheme? left, eQuantic.UI.Primitives.CheckboxTheme? right) -> bool
+eQuantic.UI.Primitives.RadioParts.Ring.get -> eQuantic.UI.Primitives.PartStyle?
+eQuantic.UI.Primitives.RadioParts.Ring.init -> void
+eQuantic.UI.Primitives.RadioParts.Dot.get -> eQuantic.UI.Primitives.PartStyle?
+eQuantic.UI.Primitives.RadioParts.Dot.init -> void
+eQuantic.UI.Primitives.RadioParts.Label.get -> eQuantic.UI.Primitives.PartStyle?
+eQuantic.UI.Primitives.RadioParts.Label.init -> void
+eQuantic.UI.Primitives.RadioParts.StateLayer.get -> eQuantic.UI.Primitives.PartStyle?
+eQuantic.UI.Primitives.RadioParts.StateLayer.init -> void
+eQuantic.UI.Primitives.RadioParts.Title.get -> eQuantic.UI.Primitives.PartStyle?
+eQuantic.UI.Primitives.RadioParts.Title.init -> void
+static eQuantic.UI.Primitives.RadioParts.Merge(eQuantic.UI.Primitives.RadioParts? under, eQuantic.UI.Primitives.RadioParts? over) -> eQuantic.UI.Primitives.RadioParts?
+eQuantic.UI.Primitives.RadioParts
+eQuantic.UI.Primitives.RadioParts.<Clone>$() -> eQuantic.UI.Primitives.RadioParts!
+eQuantic.UI.Primitives.RadioParts.Equals(eQuantic.UI.Primitives.RadioParts? other) -> bool
+eQuantic.UI.Primitives.RadioParts.RadioParts() -> void
+override eQuantic.UI.Primitives.RadioParts.Equals(object? obj) -> bool
+override eQuantic.UI.Primitives.RadioParts.GetHashCode() -> int
+override eQuantic.UI.Primitives.RadioParts.ToString() -> string!
+static eQuantic.UI.Primitives.RadioParts.operator !=(eQuantic.UI.Primitives.RadioParts? left, eQuantic.UI.Primitives.RadioParts? right) -> bool
+static eQuantic.UI.Primitives.RadioParts.operator ==(eQuantic.UI.Primitives.RadioParts? left, eQuantic.UI.Primitives.RadioParts? right) -> bool
+eQuantic.UI.Primitives.RadioTheme.Rest.get -> eQuantic.UI.Primitives.RadioParts?
+eQuantic.UI.Primitives.RadioTheme.Rest.init -> void
+eQuantic.UI.Primitives.RadioTheme.Compact.get -> eQuantic.UI.Primitives.RadioParts?
+eQuantic.UI.Primitives.RadioTheme.Compact.init -> void
+eQuantic.UI.Primitives.RadioTheme.Selected.get -> eQuantic.UI.Primitives.RadioParts?
+eQuantic.UI.Primitives.RadioTheme.Selected.init -> void
+eQuantic.UI.Primitives.RadioTheme.Gap.get -> float?
+eQuantic.UI.Primitives.RadioTheme.Gap.init -> void
+eQuantic.UI.Primitives.RadioTheme.RowHeight.get -> float?
+eQuantic.UI.Primitives.RadioTheme.RowHeight.init -> void
+eQuantic.UI.Primitives.RadioTheme.OptionGap.get -> float?
+eQuantic.UI.Primitives.RadioTheme.OptionGap.init -> void
+static eQuantic.UI.Primitives.RadioTheme.Merge(eQuantic.UI.Primitives.RadioTheme? under, eQuantic.UI.Primitives.RadioTheme? over) -> eQuantic.UI.Primitives.RadioTheme?
+eQuantic.UI.Primitives.RadioTheme
+eQuantic.UI.Primitives.RadioTheme.<Clone>$() -> eQuantic.UI.Primitives.RadioTheme!
+eQuantic.UI.Primitives.RadioTheme.Equals(eQuantic.UI.Primitives.RadioTheme? other) -> bool
+eQuantic.UI.Primitives.RadioTheme.RadioTheme() -> void
+override eQuantic.UI.Primitives.RadioTheme.Equals(object? obj) -> bool
+override eQuantic.UI.Primitives.RadioTheme.GetHashCode() -> int
+override eQuantic.UI.Primitives.RadioTheme.ToString() -> string!
+static eQuantic.UI.Primitives.RadioTheme.operator !=(eQuantic.UI.Primitives.RadioTheme? left, eQuantic.UI.Primitives.RadioTheme? right) -> bool
+static eQuantic.UI.Primitives.RadioTheme.operator ==(eQuantic.UI.Primitives.RadioTheme? left, eQuantic.UI.Primitives.RadioTheme? right) -> bool
+eQuantic.UI.Primitives.SelectionControlsTheme.Checkbox.get -> eQuantic.UI.Primitives.CheckboxTheme?
+eQuantic.UI.Primitives.SelectionControlsTheme.Checkbox.init -> void
+eQuantic.UI.Primitives.SelectionControlsTheme.Radio.get -> eQuantic.UI.Primitives.RadioTheme?
+eQuantic.UI.Primitives.SelectionControlsTheme.Radio.init -> void
+eQuantic.UI.Primitives.SelectionControlsTheme.Switch.get -> eQuantic.UI.Primitives.SwitchTheme?
+eQuantic.UI.Primitives.SelectionControlsTheme.Switch.init -> void
+eQuantic.UI.Primitives.SelectionControlsTheme.Slider.get -> eQuantic.UI.Primitives.SliderTheme?
+eQuantic.UI.Primitives.SelectionControlsTheme.Slider.init -> void
+static eQuantic.UI.Primitives.SelectionControlsTheme.Default.get -> eQuantic.UI.Primitives.SelectionControlsTheme!
+eQuantic.UI.Primitives.SliderTheme.Container.get -> eQuantic.UI.Primitives.PartStyle?
+eQuantic.UI.Primitives.SliderTheme.Container.init -> void
+eQuantic.UI.Primitives.SliderTheme.ActiveTrack.get -> eQuantic.UI.Primitives.PartStyle?
+eQuantic.UI.Primitives.SliderTheme.ActiveTrack.init -> void
+eQuantic.UI.Primitives.SliderTheme.InactiveTrack.get -> eQuantic.UI.Primitives.PartStyle?
+eQuantic.UI.Primitives.SliderTheme.InactiveTrack.init -> void
+eQuantic.UI.Primitives.SliderTheme.Handle.get -> eQuantic.UI.Primitives.PartStyle?
+eQuantic.UI.Primitives.SliderTheme.Handle.init -> void
+eQuantic.UI.Primitives.SliderTheme.Stop.get -> eQuantic.UI.Primitives.PartStyle?
+eQuantic.UI.Primitives.SliderTheme.Stop.init -> void
+eQuantic.UI.Primitives.SliderTheme.HandleGap.get -> float?
+eQuantic.UI.Primitives.SliderTheme.HandleGap.init -> void
+eQuantic.UI.Primitives.SliderTheme.MinWidth.get -> float?
+eQuantic.UI.Primitives.SliderTheme.MinWidth.init -> void
+static eQuantic.UI.Primitives.SliderTheme.Merge(eQuantic.UI.Primitives.SliderTheme? under, eQuantic.UI.Primitives.SliderTheme? over) -> eQuantic.UI.Primitives.SliderTheme?
+eQuantic.UI.Primitives.SliderTheme
+eQuantic.UI.Primitives.SliderTheme.<Clone>$() -> eQuantic.UI.Primitives.SliderTheme!
+eQuantic.UI.Primitives.SliderTheme.Equals(eQuantic.UI.Primitives.SliderTheme? other) -> bool
+eQuantic.UI.Primitives.SliderTheme.SliderTheme() -> void
+override eQuantic.UI.Primitives.SliderTheme.Equals(object? obj) -> bool
+override eQuantic.UI.Primitives.SliderTheme.GetHashCode() -> int
+override eQuantic.UI.Primitives.SliderTheme.ToString() -> string!
+static eQuantic.UI.Primitives.SliderTheme.operator !=(eQuantic.UI.Primitives.SliderTheme? left, eQuantic.UI.Primitives.SliderTheme? right) -> bool
+static eQuantic.UI.Primitives.SliderTheme.operator ==(eQuantic.UI.Primitives.SliderTheme? left, eQuantic.UI.Primitives.SliderTheme? right) -> bool
+eQuantic.UI.Primitives.SwitchParts.Track.get -> eQuantic.UI.Primitives.PartStyle?
+eQuantic.UI.Primitives.SwitchParts.Track.init -> void
+eQuantic.UI.Primitives.SwitchParts.Handle.get -> eQuantic.UI.Primitives.PartStyle?
+eQuantic.UI.Primitives.SwitchParts.Handle.init -> void
+eQuantic.UI.Primitives.SwitchParts.StateLayer.get -> eQuantic.UI.Primitives.PartStyle?
+eQuantic.UI.Primitives.SwitchParts.StateLayer.init -> void
+static eQuantic.UI.Primitives.SwitchParts.Merge(eQuantic.UI.Primitives.SwitchParts? under, eQuantic.UI.Primitives.SwitchParts? over) -> eQuantic.UI.Primitives.SwitchParts?
+eQuantic.UI.Primitives.SwitchParts
+eQuantic.UI.Primitives.SwitchParts.<Clone>$() -> eQuantic.UI.Primitives.SwitchParts!
+eQuantic.UI.Primitives.SwitchParts.Equals(eQuantic.UI.Primitives.SwitchParts? other) -> bool
+eQuantic.UI.Primitives.SwitchParts.SwitchParts() -> void
+override eQuantic.UI.Primitives.SwitchParts.Equals(object? obj) -> bool
+override eQuantic.UI.Primitives.SwitchParts.GetHashCode() -> int
+override eQuantic.UI.Primitives.SwitchParts.ToString() -> string!
+static eQuantic.UI.Primitives.SwitchParts.operator !=(eQuantic.UI.Primitives.SwitchParts? left, eQuantic.UI.Primitives.SwitchParts? right) -> bool
+static eQuantic.UI.Primitives.SwitchParts.operator ==(eQuantic.UI.Primitives.SwitchParts? left, eQuantic.UI.Primitives.SwitchParts? right) -> bool
+eQuantic.UI.Primitives.SwitchTheme.Rest.get -> eQuantic.UI.Primitives.SwitchParts?
+eQuantic.UI.Primitives.SwitchTheme.Rest.init -> void
+eQuantic.UI.Primitives.SwitchTheme.Compact.get -> eQuantic.UI.Primitives.SwitchParts?
+eQuantic.UI.Primitives.SwitchTheme.Compact.init -> void
+eQuantic.UI.Primitives.SwitchTheme.Selected.get -> eQuantic.UI.Primitives.SwitchParts?
+eQuantic.UI.Primitives.SwitchTheme.Selected.init -> void
+static eQuantic.UI.Primitives.SwitchTheme.Merge(eQuantic.UI.Primitives.SwitchTheme? under, eQuantic.UI.Primitives.SwitchTheme? over) -> eQuantic.UI.Primitives.SwitchTheme?
+eQuantic.UI.Primitives.SwitchTheme
+eQuantic.UI.Primitives.SwitchTheme.<Clone>$() -> eQuantic.UI.Primitives.SwitchTheme!
+eQuantic.UI.Primitives.SwitchTheme.Equals(eQuantic.UI.Primitives.SwitchTheme? other) -> bool
+eQuantic.UI.Primitives.SwitchTheme.SwitchTheme() -> void
+override eQuantic.UI.Primitives.SwitchTheme.Equals(object? obj) -> bool
+override eQuantic.UI.Primitives.SwitchTheme.GetHashCode() -> int
+override eQuantic.UI.Primitives.SwitchTheme.ToString() -> string!
+static eQuantic.UI.Primitives.SwitchTheme.operator !=(eQuantic.UI.Primitives.SwitchTheme? left, eQuantic.UI.Primitives.SwitchTheme? right) -> bool
+static eQuantic.UI.Primitives.SwitchTheme.operator ==(eQuantic.UI.Primitives.SwitchTheme? left, eQuantic.UI.Primitives.SwitchTheme? right) -> bool

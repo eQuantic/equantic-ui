@@ -43,7 +43,6 @@ src/eQuantic.UI.Components/Banner.cs  src/eQuantic.UI.Components/Banner.cs  1  n
 src/eQuantic.UI.Components/BottomNavigation.cs  src/eQuantic.UI.Components/NavigationRail.cs  8  not looked at yet
 src/eQuantic.UI.Components/BottomNavigation.cs  src/eQuantic.UI.Components/Tabs.cs  1  not looked at yet
 src/eQuantic.UI.Components/BottomSheet.cs  src/eQuantic.UI.Components/Dialog.cs  4  not looked at yet
-src/eQuantic.UI.Components/Checkbox.cs  src/eQuantic.UI.Components/RadioGroup.cs  1  not looked at yet
 src/eQuantic.UI.Components/CodeCompletionView.cs  src/eQuantic.UI.Components/CodeGoToView.cs  2  not looked at yet
 src/eQuantic.UI.Components/CodeDiff.cs  src/eQuantic.UI.Components/CodeDiff.cs  2  not looked at yet
 src/eQuantic.UI.Components/CodeDiff.cs  src/eQuantic.UI.Components/CodeEditor.cs  7  not looked at yet
@@ -61,7 +60,6 @@ src/eQuantic.UI.Components/Pagination.cs  src/eQuantic.UI.Components/SwipeableRo
 src/eQuantic.UI.Components/Popover.cs  src/eQuantic.UI.Components/Tooltip.cs  1  not looked at yet
 src/eQuantic.UI.Components/Select.cs  src/eQuantic.UI.Components/TextInput.cs  3  not looked at yet
 src/eQuantic.UI.Components/Select.cs  src/eQuantic.UI.Components/TimePicker.cs  19  not looked at yet
-src/eQuantic.UI.Components/Slider.cs  src/eQuantic.UI.Components/Switch.cs  1  not looked at yet
 src/eQuantic.UI.Components/SparseTableSpans.cs  src/eQuantic.UI.Sheet/Document/SheetSpans.cs  12  not looked at yet
 src/eQuantic.UI.Components/Stepper.cs  src/eQuantic.UI.Components/SwipeableRow.cs  1  not looked at yet
 src/eQuantic.UI.Components/TextInput.cs  src/eQuantic.UI.Components/TimePicker.cs  2  not looked at yet
