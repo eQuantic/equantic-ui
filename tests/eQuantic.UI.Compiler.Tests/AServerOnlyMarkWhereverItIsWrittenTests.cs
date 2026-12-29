@@ -117,6 +117,8 @@ public sealed class AServerOnlyMarkWhereverItIsWrittenTests
     [InlineData("public interface IStore { [ServerOnly] static abstract string Of(); }", "public class Store : IStore { static string IStore.Of() => \"kept\"; }", null)]
     [InlineData("public interface IStore<T> where T : IStore<T> { [ServerOnly] static abstract string operator +(T a, int b); }", "public class Store : IStore<Store> { public static string operator +(Store a, int b) => \"kept\"; }", "_ = s + 1")]
     [InlineData("public interface IStore<T> where T : IStore<T> { [ServerOnly] static abstract explicit operator string(T a); }", "public class Store : IStore<Store> { public static explicit operator string(Store a) => \"kept\"; }", "_ = (string)s")]
+    [InlineData("public interface IStore<T> where T : IStore<T> { [ServerOnly] static abstract string operator +(T a, int b); }", "public class Store : IStore<Store> { static string IStore<Store>.operator +(Store a, int b) => \"kept\"; }", null)]
+    [InlineData("public interface IStore<T> where T : IStore<T> { [ServerOnly] static abstract explicit operator string(T a); }", "public class Store : IStore<Store> { static explicit IStore<Store>.operator string(Store a) => \"kept\"; }", null)]
     [InlineData("public interface IStore { [method: ServerOnly] event Action On; }", "public class Store : IStore { public event Action On { add => _ = \"kept\"; remove => _ = \"kept\"; } }", "s.On += () => { }")]
     [InlineData("public interface IStore { [method: ServerOnly] event Action On; }", "public class Store : IStore { public event Action On { add => _ = \"kept\"; remove => _ = \"kept\"; } }", "((IStore)s).On -= null")]
     [InlineData("public interface IStore { [method: ServerOnly] event Action On; }", "public record Store : IStore { event Action IStore.On { add => _ = \"kept\"; remove => _ = \"kept\"; } }", "((IStore)s).On += () => { }")]
@@ -124,6 +126,8 @@ public sealed class AServerOnlyMarkWhereverItIsWrittenTests
     [InlineData("public interface IStore { [method: ServerOnly] event Action On; }", "public interface ITwo : IStore { event Action IStore.On { add => _ = \"kept\"; remove => _ = \"kept\"; } } public class Store : ITwo;", "((IStore)s).On += () => { }")]
     [InlineData("public interface IStore { event Action On { [ServerOnly] add { } remove { } } }", "public class Store : IStore { public event Action On { add => _ = \"kept\"; remove { } } }", "s.On += () => { }")]
     [InlineData("public interface IStore { event Action On; }", "public class Store : IStore { [method: ServerOnly] public event Action? On; public void Go() => On?.Invoke(); }", "((IStore)s).On += () => { }")]
+    [InlineData("public interface IStore { [method: ServerOnly] event Action On; } public interface IOther { event Action On; }", "public class Store : IStore, IOther { public event Action? On; public void Go() => On?.Invoke(); }", "((IOther)s).On += () => { }")]
+    [InlineData("public interface IStore { [ServerOnly] void Of(); } public interface IOther { void Of(); }", "public class Store : IStore, IOther { public void Of() => _ = \"kept\"; }", "((IOther)s).Of()")]
     [InlineData("public abstract class IStore { [ServerOnly] public abstract void Of(); }", "public class Store : IStore { public override void Of() => _ = \"kept\"; }", "s.Of()")]
     [InlineData("public abstract class IStore { [ServerOnly] protected virtual void Of() { } }", "public class Store : IStore { protected override void Of() => _ = \"kept\"; }", null)]
     [InlineData("public abstract class IStore { [ServerOnly] public virtual void Of() { } }", "public class Shelf : IStore { public override void Of() { } } public class Store : Shelf { public sealed override void Of() => _ = \"kept\"; }", "s.Of()")]
@@ -163,6 +167,22 @@ public sealed class AServerOnlyMarkWhereverItIsWrittenTests
             }
         }
         string.Join("\n", said).Should().BeEmpty();
+    }
+
+    /// <summary>The two halves of a partial method are one, so the half that has the body is kept by the mark on the other, whatever
+    /// the method's access. A partial event's half with no accessors takes no mark: C# ignores <c>[method: ServerOnly]</c> there
+    /// (CS0657).</summary>
+    [Theory]
+    [InlineData("[ServerOnly] private partial string Of();", "private partial string Of() => \"kept\";")]
+    [InlineData("[ServerOnly] partial void Of();", "partial void Of() => _ = \"kept\";")]
+    public void AMarkOnOneHalfOfAPartialMethod_KeepsTheOther(string marked, string written)
+    {
+        using var solution = App($"public partial class Store {{ {marked} public int N => 1; {written} }}", "public object Go() => new Store().N;");
+
+        var built = solution.Build();
+
+        built.Failed.Should().BeFalse(built.Errors);
+        string.Join("\n", built.Modules.Select(module => built.Module(module))).Should().Contain("class Store").And.NotContain("kept");
     }
 
     /// <summary>What says itself what it is keeps saying it: an action that answers a marked method is an action, and a method
