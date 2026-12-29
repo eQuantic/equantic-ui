@@ -49,7 +49,16 @@ internal sealed class PhotonSurfaceView : SurfaceView
     /// the frame that lays out around them.</summary>
     internal System.Action? InsetsChanged { get; set; }
 
+    /// <summary>Called with every touch of the view, and answers whether the app took it. The view
+    /// hears them rather than the activity: an event Android hands a view is measured from that view's
+    /// corner, which is the corner the host draws from, and one it hands the activity from the window's
+    /// (#3304).</summary>
+    internal Func<MotionEvent, bool>? Touched { get; set; }
+
     public override AccessibilityNodeProvider? AccessibilityNodeProvider => Semantics;
+
+    public override bool OnTouchEvent(MotionEvent? e) =>
+        (e is not null && Touched?.Invoke(e) == true) || base.OnTouchEvent(e);
 
     /// <summary>A finger exploring the screen asks what is under it; the bridge answers by naming a
     /// virtual child. Unhandled hovers fall through, so nothing changes when TalkBack is off.</summary>

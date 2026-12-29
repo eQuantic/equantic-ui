@@ -43,6 +43,12 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Where Android's view is in its window. The shell builds for Android alone, and this file of it asks nothing of
+         Android, so its arithmetic is tested on any machine. -->
+    <Compile Include="..\..\src\eQuantic.UI.Native.Shell.Android\ViewInWindow.cs" Link="Shell\ViewInWindow.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\src\eQuantic.UI.Native.Engine\eQuantic.UI.Native.Engine.csproj" />
     <!-- The build tool, so the entitlements manifest is tested against a REAL assembly: this
          test assembly declares the attributes and the reader reads them back off its own PE file. -->
