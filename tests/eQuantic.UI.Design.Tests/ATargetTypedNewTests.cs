@@ -473,6 +473,21 @@ public sealed class ATargetTypedNewTests : IDisposable
         Apply(text, home).Should().Contain(Lines);
     }
 
+    /// <summary>Each of them is compared with itself, whatever else the page holds and whether the one that is moved is named on
+    /// its way.</summary>
+    [Fact]
+    public void OnesInsideOneThatIsNamed_AreWhatTheyWere()
+    {
+        var text = Lists.Replace("Row(gap: 5, children: [])", "new Of<Odd.Duo>(gap: 5, children: [new(one: new(0.1f), two: new(0.2f))])")
+            .Replace("new Odd.Meter(0.9f)", "new(0.9f)");
+        Errors(text).Should().BeEmpty();
+
+        var edit = _session.MoveAcross(_probe, text, OriginOf(text, "new(one:"), OriginOf(text, "new Keyed(gap: 7"), 0);
+
+        edit.Applied.Should().BeTrue(edit.Reason);
+        Apply(text, edit).Should().Contain("new Keyed(gap: 7, children: [new Odd.Duo(one: new(0.1f), two: new(0.2f))])");
+    }
+
     /// <summary>In a list C# reads no type for, a <c>new(…)</c> is no component yet, so the edit that repairs the list is not
     /// refused for what it makes of it, and one taken out of the list goes as it is written.</summary>
     [Fact]
