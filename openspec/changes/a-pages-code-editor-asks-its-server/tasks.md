@@ -2,8 +2,8 @@
 
 ## 1. The project for each editor
 
-- [ ] 1.1 `CSharpProject.Fork()`: the references, the settings and the files as they stand, and nothing typed since on either side
-- [ ] 1.2 The check: what a fork costs in memory, held by a test that counts and not by a clock; a file edited in one and asked in the other
+- [x] 1.1 `CSharpProject.Fork()`: the references, the settings and the files as they stand, and nothing typed since on either side
+- [x] 1.2 The check: what a fork costs in memory, held by a test that counts and not by a clock; a file edited in one and asked in the other
 
 ## 2. The server
 
@@ -15,10 +15,10 @@
 
 ## 3. The page
 
-- [ ] 3.1 `ICodeServer` and `IServedCode` in the engine, their module in the runtime, loaded by a page that asks for them
-- [ ] 3.2 The question: the revision, the lines that differ, the lost text, the refusal said once
-- [ ] 3.3 The answers revived as the engine's types, a range as a `CodeRange` and an entry as a `CodeCompletionItem`
-- [ ] 3.4 The two tables of kinds held to each other
+- [ ] 3.1 `ICodeServer` and `IServedCode` in the engine, and the page's half behind them, written once: the revision, the lines that differ, the lost text, the refusal said once
+- [ ] 3.2 The questions and the answers, one declaration for both ends, each written and read back on both
+- [ ] 3.3 The browser's line to the server, a module a page loads when it asks for the capability
+- [ ] 3.4 The page's half over the server's in one process, with no browser
 - [ ] 3.5 The check: a browser over a real server types a word, takes an entry with its documentation, and is told a signature
 
 ## 4. The budget

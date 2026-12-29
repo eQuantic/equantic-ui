@@ -17,8 +17,17 @@ the editor is let go of. An app that does not call `UseCodeServer` SHALL map no 
 - **THEN** the list has the members of that type
 
 #### Scenario: A provider with one contract
-- **WHEN** the object served completes and does not explain, and the page asks what a name is
-- **THEN** the answer is nothing, and it is no failure
+- **WHEN** the object served completes and does not explain, and the pointer rests on a name
+- **THEN** no note opens, nothing is asked, and it is no failure
+
+#### Scenario: The first character typed
+- **WHEN** a page has opened a name whose provider opens its list on a dot, and the first character typed is a dot
+- **THEN** the list opens
+
+#### Scenario: Two files of one project
+- **WHEN** an app serves `project.File(editor.Path)` of a project it keeps for the person, and two editors of a page are opened on
+  two paths
+- **THEN** each is answered with what the other was last asked with
 
 #### Scenario: A name nobody serves
 - **WHEN** a page opens a name the app does not serve
@@ -94,4 +103,4 @@ the app from starting.
 
 #### Scenario: A text past the limit
 - **WHEN** a text is longer than `MaxDocumentLength`
-- **THEN** the question is refused before the text is read whole, and nothing of it is kept
+- **THEN** the question is refused, nothing of it is kept, and the page asks nothing more until its text is shorter

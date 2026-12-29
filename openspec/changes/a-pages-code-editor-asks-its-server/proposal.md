@@ -45,10 +45,10 @@ the server keeps for each editor and for how long, and who may ask.
 
 - **`eQuantic.UI.Server`**: `UIOptions.UseCodeServer`, `CodeServerBuilder`, `CodeServerRule`, `CodeServerEditor`,
   `CodeServerOptions` (`Eq:CodeServer`). An app that does not call it maps no endpoint.
-- **`eQuantic.UI.Code`**: `ICodeServer` and `IServedCode`, the contracts a page writes against.
+- **`eQuantic.UI.Code`**: `ICodeServer` and `IServedCode`, the contracts a page writes against, and the page's half behind them.
 - **`eQuantic.UI.Code.CSharp`**: `CSharpProject.Fork()`.
-- **The runtime**: the browser's answer to `ICodeServer`, a module a page loads only when it asks for the capability. The core
-  stays as it is.
+- **The runtime**: the browser's line to the server, and the twins of the page's half, modules a page loads only when it asks for
+  the capability. The core stays as it is.
 - eqc, the web realizer, the Photon shells, the SDKs and the templates do not change. On Photon the capability is absent, and an
   app hands its editor the `CSharpFile` itself.
 - Developer surface: the section `Eq:CodeServer`.

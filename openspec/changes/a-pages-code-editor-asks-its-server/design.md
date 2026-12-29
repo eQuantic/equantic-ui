@@ -38,11 +38,12 @@ Over `eQuantic.UI.Code.CSharp` as it stands, .NET 10, a Mac with other builds ru
 
 | What a server keeps, after one question each | Memory |
 |---|---|
-| Ten projects with one file | 173 MB |
-| One project with ten files | 15.5 MB |
+| Ten projects with one file | 175 MB |
+| One project with ten files | 15.6 MB |
+| Ten forks of one project | 4.8 MB |
 
 The references are what weighs. A project for each person is not affordable, and one for all of them would let each read what the
-others type.
+others type. A fork is, and its first question took 20 to 30 ms.
 
 ## Decisions
 
@@ -72,10 +73,25 @@ second letter usually settles it.
 not in it, and resolving sends the two. The server keeps the list of the last question. An entry of a list it let go of resolves to
 itself, with no documentation, which the contract allows.
 
+**The page's half is written once, in the engine.** What numbers the texts, finds the lines that differ, asks again from a text the
+server holds and remembers which list an entry came from is C# in `eQuantic.UI.Code`, transpiled as the rest of the engine is. What
+is written for the browser alone is the line: one method that posts a question and hands back an answer. The questions and the
+answers are declared once, in that C#, and both ends read and write them from it, so neither can be changed without the other. It
+also lets the whole of it be proved in one process, the page's half against the server's, and an app on a phone, where Roslyn does
+not run, needs a line of its own and nothing more.
+
 **One object, asked through the contracts it has.** `Serve` takes `Func<CodeServerEditor, object>`. The endpoint asks it as
-`ICodeCompletionProvider`, `ICodeHoverProvider` and the others, and an object without a contract has nothing to say to that
-question. `IServedCode` in the page has them all. A table of kinds, one entry for each contract, is the only place either side lists
-them, and a test holds the two tables to each other and to the contracts `CSharpFile` has.
+`ICodeCompletionProvider`, `ICodeHoverProvider` and the others, and an object with none of them is the app's mistake, said when it is
+opened. `IServedCode` in the page has them all.
+
+**Opening asks what the object answers.** An editor must know the characters that open a list before the first of them is typed, and
+the provider that knows is on the server. So opening sends one small question, which makes the object, starts its reading and
+answers the characters and the contracts it has. A contract it lacks is never asked for. A page that opens an editor nobody types
+in costs the server a fork for as long as `IdleTimeout`.
+
+**A path beside the name.** `Open("pad", "Shapes.cs")` hands the server a name of the page's own, for an app whose person edits
+several files of one project: it keeps the project for that person and answers `project.File(editor.Path)`. It is what a browser
+sent, and says so where it is declared. `CSharpProject` reads nothing from the disk by it.
 
 **A project for each editor, that costs its own files.** `CSharpProject.Fork()` starts from the immutable solution the other holds:
 the references, the settings and the files as they stand. What is typed in one is in no other. `Serve` calls the app's function once
@@ -90,9 +106,10 @@ the server's events does, and saying neither throws at startup. The request is r
 check a server action has.
 
 **What it may cost is bounded, with a default for each.** `Eq:CodeServer`: `MaxEditors` (200, the longest idle let go of first),
-`IdleTimeout` (five minutes), `MaxDocumentLength` (1,000,000 characters, 413 past it), `MaxItems` (50), `QuestionTimeout` (ten
-seconds) and `MaxConcurrentQuestions` (twice the processors, 429 past it, which the page takes for no answer). A rate for each
-client is .NET's own limiter, through `ConfigureEndpoints`, as for the server's events.
+`IdleTimeout` (five minutes), `MaxDocumentLength` (1,000,000 characters, 413 past it), `MaxItems` (200), `QuestionTimeout` (ten
+seconds) and `MaxConcurrentQuestions` (twice the processors). Past the last, questions wait in .NET's own `ConcurrencyLimiter`, the newest
+first, and one the queue has no room for is answered 503, which the page takes for no answer. A rate for each client is .NET's own
+limiter too, through `ConfigureEndpoints`, as for the server's events.
 
 **Refused is said once.** A 401, a 403 or a 404 stops the page from asking until it is loaded again, and reaches the session's
 `Failed` and the console once. A person who types would otherwise refuse themselves at every key.
@@ -103,8 +120,7 @@ words.
 
 ## What it does not do
 
-- It sends nothing before the first question. Opening is free, and a page that opens an editor nobody types in costs the server
-  nothing.
+- Nothing tells the server that an editor closed. A page that goes away can seldom say so, and the rest is what lets go.
 - It runs no code of the text. Roslyn's services read it, and no analyzer or source generator of the project runs.
 
 ## Risks
