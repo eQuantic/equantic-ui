@@ -30,8 +30,7 @@ public class QuerySyntaxTests
     [InlineData(
         Numbers + "var q = from n in numbers select n;",
         Numbers + "var q = numbers.Select(n => n);")]
-    // A whole orderby run — each ordering with its own direction — is one OrderBy/ThenBy chain,
-    // which the ordering strategy collapses into a single composite stable sort.
+    // A whole orderby run, each ordering with its own direction, is one OrderBy/ThenBy chain.
     [InlineData(
         "var q = from s in list1 orderby s.Length descending, s select s;",
         "var q = list1.OrderByDescending(s => s.Length).ThenBy(s => s);")]
