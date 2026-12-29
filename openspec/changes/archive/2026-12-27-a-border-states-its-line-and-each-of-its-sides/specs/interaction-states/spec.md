@@ -51,7 +51,9 @@ shadows. A member the diff leaves unset SHALL keep the base value.
 ### Requirement: A state's border is drawn in place of the box's
 
 While a state is active, the `Border` its diff sets SHALL be drawn in place of the box's, every side of it, on the
-web as on Photon, in the room the box's resting border keeps. A diff that sets none SHALL keep the box's.
+web as on Photon, in the room the box's resting border keeps. A diff that sets none SHALL keep the box's. The border
+drawn, and the place of the content, SHALL be the same whichever state under it is active too, whether either border is
+drawn inside, on or outside the edge, or draws nothing.
 
 #### Scenario: A hover that recolours one side's neighbours
 
@@ -71,6 +73,12 @@ web as on Photon, in the room the box's resting border keeps. A diff that sets n
 - **WHEN** a box with `Border = new Border(1, outline) { Overlay = true }` declares
   `Focus = new StyleDiff { Border = new Border(3, primary) { Overlay = true } }` and its control takes focus
 - **THEN** both targets draw 3 units of `primary` inside its edge, and its content does not move
+
+#### Scenario: A border inside the edge over a state's that is laid over it
+
+- **WHEN** a box with `Populated = new StyleDiff { Border = new Border(2, a) { Overlay = true } }` and
+  `Focus = new StyleDiff { Border = new Border(2, b) }` is populated, and its control takes focus
+- **THEN** both targets draw 2 units of `b` and nothing of `a`
 
 #### Scenario: A focus ring on a box with no room, under a press that raises it
 

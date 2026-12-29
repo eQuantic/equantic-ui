@@ -57,7 +57,7 @@ public class ASegmentedControlInTheBrowserTests
     private static string? Chrome() => HeadlessChrome.Path;
 
     [SkippableFact]
-    public void FiveFiltersOnAPhone_UnderWrap_AreWhole_OnTwoLines_InTheSameTrack()
+    public void FiveFiltersOnAPhone_UnderWrap_AreWhole_OnMoreThanOneLine_InTheSameTrack()
     {
         Skip.If(Chrome() is null, "No Chrome on this host.");
 
@@ -65,9 +65,11 @@ public class ASegmentedControlInTheBrowserTests
         var drawn = Draw(Chrome()!, Wrapping, new SegmentedControl(Filters, 0, _ => { }, size: SizeVariant.Small));
 
         drawn.Segments.Should().OnlyContain(segment => !segment.Cut);
-        drawn.Segments.GroupBy(segment => segment.Y).Select(line => line.Count()).Should().Equal(3, 2);
-        drawn.TrackHeight.Should().BeApproximately(2 * drawn.Segments[0].Height + 6, 0.1f);
-        foreach (var line in drawn.Segments.GroupBy(segment => segment.Y))
+        // How many a line holds is the host's font: three and two on a Mac, two, two and one on the Linux runner.
+        var lines = drawn.Segments.GroupBy(segment => segment.Y).ToList();
+        lines.Should().HaveCountGreaterThan(1);
+        drawn.TrackHeight.Should().BeApproximately(lines.Count * drawn.Segments[0].Height + 6, 0.1f);
+        foreach (var line in lines)
         {
             line.First().X.Should().BeApproximately(3, 0.1f);
             (line.Last().X + line.Last().Width).Should().BeApproximately(387, 0.1f);

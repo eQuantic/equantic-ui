@@ -424,7 +424,7 @@ public class EqJsonTests
         { new VectorDrawing(0, 0, 8, 4, []), ["minX", "minY", "width", "height", "shapes"] },
         { new EdgeInsets(1, 2, 3, 4), ["start", "top", "end", "bottom"] },
         { new Rect(1, 2, 3, 4), ["x", "y", "width", "height"] },
-        { new CornerRadii(1, 2, 3, 4), ["topLeft", "topRight", "bottomRight", "bottomLeft"] },
+        { new CornerRadii(1, 2, 3, 4), ["topStart", "topEnd", "bottomEnd", "bottomStart"] },
     };
 
     /// <summary>A type of the app's writes what System.Text.Json writes: a page may read a member eqc wrote as data.</summary>

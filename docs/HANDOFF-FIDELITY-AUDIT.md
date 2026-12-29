@@ -788,9 +788,9 @@ the pill's 40 down.
 
   ```
   Stepper.cs  var row = new Row(gap: 0) { Height = SizeValue.Fill, Cross = CrossAlign.Center };
-  Stepper.cs  row.Add(Arm(theme, button, Icons.Minus, height, canDecrement,
+  Stepper.cs  row.Add(Arm(theme, button, Icons.Minus, glyph, height, canDecrement,
   Stepper.cs  row.Add(new Box(recolours ? drawn : drawn with { Foreground = null, Content = null }, reading));
-  Stepper.cs  row.Add(Arm(theme, button, Icons.Plus, height, canIncrement,
+  Stepper.cs  row.Add(Arm(theme, button, Icons.Plus, glyph, height, canIncrement,
   ```
 
 ### C8 Stepper · missing-feature · **unverified**
@@ -802,7 +802,7 @@ the pill's 40 down.
 
   ```
   Stepper.cs  return new Pressable(box, enabled ? onPressed : null, disabled: !enabled, label: label);
-  Stepper.cs  row.Add(Arm(theme, button, Icons.Minus, height, canDecrement,
+  Stepper.cs  row.Add(Arm(theme, button, Icons.Minus, glyph, height, canDecrement,
   ```
 
 ### C8 Stepper · semantics · **unverified**
@@ -2377,7 +2377,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Stepper.cs  centered.Add(new Icon(glyph, drawn.Content?.IconSize ?? IconSize.Dense, recolours ? null : drawn.Foreground));
+  Stepper.cs  centered.Add(new Icon(icon, glyph, recolours ? null : drawn.Foreground));
   Tokens.cs  public const float Dense = 20;
   ```
 

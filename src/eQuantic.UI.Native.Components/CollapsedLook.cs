@@ -27,6 +27,7 @@ internal readonly struct CollapsedLook
     private readonly BoxStyle _resting;
     private readonly StyleDiff _collapsed;
     private readonly float _fraction;
+    private readonly StyleDiff? _populated;
     private readonly StyleDiff? _hover;
     private readonly StyleDiff? _focus;
     private readonly StyleDiff? _pressed;
@@ -38,6 +39,7 @@ internal readonly struct CollapsedLook
     /// <param name="resting">The box's own style, whose values the blend starts from.</param>
     /// <param name="collapsed">The look the box blends into.</param>
     /// <param name="fraction">How far its nearest collapsing header has collapsed, 0 to 1.</param>
+    /// <param name="populated">The box's populated diff while it is in force, else null.</param>
     /// <param name="hover">The box's hover diff while it is in force, else null.</param>
     /// <param name="focus">The box's focus diff while it is in force, else null.</param>
     /// <param name="pressed">The box's press diff while it is in force, else null.</param>
@@ -45,14 +47,15 @@ internal readonly struct CollapsedLook
     /// <param name="theme">The theme whose elevations the box's shadow reads.</param>
     /// <param name="mode">The mode its colours resolve in.</param>
     /// <param name="contrast">The contrast its colours resolve at.</param>
-    internal CollapsedLook(in BoxStyle resting, StyleDiff collapsed, float fraction, StyleDiff? hover, StyleDiff? focus,
-        StyleDiff? pressed, ColorToken inherited, IAppTheme theme, ThemeMode mode, ContrastLevel contrast)
+    internal CollapsedLook(in BoxStyle resting, StyleDiff collapsed, float fraction, StyleDiff? populated, StyleDiff? hover,
+        StyleDiff? focus, StyleDiff? pressed, ColorToken inherited, IAppTheme theme, ThemeMode mode, ContrastLevel contrast)
     {
         // A collapsed look's border keeps the box's widths, lines, alignment and overlay, refused otherwise (#712).
         resting.RequireCollapsedBorder();
         _resting = resting;
         _collapsed = collapsed;
         _fraction = fraction;
+        _populated = populated;
         _hover = hover;
         _focus = focus;
         _pressed = pressed;
@@ -119,7 +122,8 @@ internal readonly struct CollapsedLook
         to.IsNone ? to : to with { Color = Mix(to.Color, from.Color) };
 
     private bool Taken(Func<StyleDiff, bool> sets) =>
-        _hover is { } hover && sets(hover) || _focus is { } focus && sets(focus) || _pressed is { } pressed && sets(pressed);
+        _populated is { } populated && sets(populated) || _hover is { } hover && sets(hover)
+        || _focus is { } focus && sets(focus) || _pressed is { } pressed && sets(pressed);
 
     private float Blend(float from, float to) => from == to ? to : from + (to - from) * _fraction;
 

@@ -238,6 +238,9 @@ Its `Border` is the whole border it states, a hairline along the bottom edge as
 `Border.Only(BorderSides.Bottom, 1, line)`, and the header draws none when it states none. The surface SHALL be
 the nearest ScrollView around the header, or the page when there is none.
 
+A header hands no type down, so a `ScrolledStyle` that sets `Type` SHALL be refused: a box inside the header sets it in its
+own `Scrolled` look.
+
 #### Scenario: The member a developer reaches for first
 
 - **WHEN** a header's `ScrolledStyle` sets `Elevation = 2`, and the page scrolls past 8px
@@ -255,10 +258,17 @@ the nearest ScrollView around the header, or the page when there is none.
 - **WHEN** the surface is at 8 and then at 9
 - **THEN** the header is not scrolled at 8 and is at 9, on both targets
 
+#### Scenario: A type no text would take
+
+- **WHEN** a header is built with `ScrolledStyle = new StyleDiff { Type = type }`
+- **THEN** building it throws, naming the box's `Scrolled` look, on both targets
+
 ### Requirement: A state's border is drawn in place of the box's
 
 While a state is active, the `Border` its diff sets SHALL be drawn in place of the box's, every side of it, on the
-web as on Photon, in the room the box's resting border keeps. A diff that sets none SHALL keep the box's.
+web as on Photon, in the room the box's resting border keeps. A diff that sets none SHALL keep the box's. The border
+drawn, and the place of the content, SHALL be the same whichever state under it is active too, whether either border is
+drawn inside, on or outside the edge, or draws nothing.
 
 #### Scenario: A hover that recolours one side's neighbours
 
@@ -278,6 +288,12 @@ web as on Photon, in the room the box's resting border keeps. A diff that sets n
 - **WHEN** a box with `Border = new Border(1, outline) { Overlay = true }` declares
   `Focus = new StyleDiff { Border = new Border(3, primary) { Overlay = true } }` and its control takes focus
 - **THEN** both targets draw 3 units of `primary` inside its edge, and its content does not move
+
+#### Scenario: A border inside the edge over a state's that is laid over it
+
+- **WHEN** a box with `Populated = new StyleDiff { Border = new Border(2, a) { Overlay = true } }` and
+  `Focus = new StyleDiff { Border = new Border(2, b) }` is populated, and its control takes focus
+- **THEN** both targets draw 2 units of `b` and nothing of `a`
 
 #### Scenario: A focus ring on a box with no room, under a press that raises it
 
@@ -831,6 +847,12 @@ real or pictured, up to an enabled control nested in it, on the web and on Photo
   control is drawn inside `Simulated(SimulatedState.Hovered | SimulatedState.Focused, …)`
 - **THEN** neither target draws the border, and the web writes the box no state rule
 
+#### Scenario: A state pictured inside a disabled control
+
+- **WHEN** a disabled `Control` or `Pressable` holds a `Simulated(SimulatedState.Hovered, …)` around a box with a `Hover`
+  fill, at rest, in a scrolled header with a `Scrolled` fill, or in a collapsing one with a `Collapsed` fill
+- **THEN** neither target draws the hover's fill: the box is drawn at rest, in its scrolled look and in its collapsed one
+
 ### Requirement: A control with no room around it is ringed inside
 
 A focused control that what clips it, a box, a scroll view or the window, cuts on two opposite sides SHALL have its focus
@@ -962,13 +984,20 @@ entry's text from one frame to the next, with nothing built again. A disabled co
 
 When more than one diff applies to a box, they SHALL be laid member by member in this order, the later over the
 earlier, on both targets: the box's own style, its scrolled diff, its collapsed look, its `Populated` diff, its
-`Hover` diff, its `Focus` diff, its `Pressed` diff.
+`Hover` diff, its `Focus` diff, its `Pressed` diff. The elevation and the shadows are one member of the collapsed look:
+where a diff over it sets either, the box SHALL be drawn with that one and its own other one, and not with the blend's.
 
 #### Scenario: A populated and focused box
 
 - **WHEN** a box declares `Populated` and `Focus` diffs that each set `Foreground`, and its control is populated and
   focused
 - **THEN** the box's text is drawn in the focus diff's colour on both targets
+
+#### Scenario: A populated box that raises its shadow under a collapsing header
+
+- **WHEN** a box with an elevation of 1 and a shadow of its own declares a `Collapsed` diff that changes both and
+  `Populated = new StyleDiff { Elevation = 3 }`, its control is populated and its header is half collapsed
+- **THEN** both targets draw the elevation of 3 and the box's own shadow
 
 #### Scenario: A populated box under a scrolled header
 
@@ -982,6 +1011,9 @@ earlier, on both targets: the box's own style, its scrolled diff, its collapsed 
 inside it that state none of their own, on the web and on Photon. It SHALL glide on the geometry channel under the
 box's transition: the size, the line height and the tracking interpolate, and the text is set at each frame in the
 interpolated style. Under less motion it SHALL be drawn at once.
+
+A state's type that names neither a family nor the code face SHALL leave the face as it is under that state, and one that
+is not italic the slant: the one of a state under it that is active too, else the box's.
 
 #### Scenario: A label that shrinks under focus
 
@@ -1000,6 +1032,12 @@ interpolated style. Under less motion it SHALL be drawn at once.
 
 - **WHEN** the text inside the box is `Text("x", TypeRole.Caption)`
 - **THEN** the state does not change it
+
+#### Scenario: Two states, one that names a face
+
+- **WHEN** a box's `Populated` type names a family and is italic, its `Focus` type names neither, and its control holds text
+  and the focus
+- **THEN** the text is set at the focus's size in the populated type's family, italic, on both targets
 
 ### Requirement: A state states the motion into it
 

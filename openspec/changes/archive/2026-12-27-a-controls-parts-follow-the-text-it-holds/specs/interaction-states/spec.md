@@ -40,13 +40,20 @@ entry's text from one frame to the next, with nothing built again. A disabled co
 
 When more than one diff applies to a box, they SHALL be laid member by member in this order, the later over the
 earlier, on both targets: the box's own style, its scrolled diff, its collapsed look, its `Populated` diff, its
-`Hover` diff, its `Focus` diff, its `Pressed` diff.
+`Hover` diff, its `Focus` diff, its `Pressed` diff. The elevation and the shadows are one member of the collapsed look:
+where a diff over it sets either, the box SHALL be drawn with that one and its own other one, and not with the blend's.
 
 #### Scenario: A populated and focused box
 
 - **WHEN** a box declares `Populated` and `Focus` diffs that each set `Foreground`, and its control is populated and
   focused
 - **THEN** the box's text is drawn in the focus diff's colour on both targets
+
+#### Scenario: A populated box that raises its shadow under a collapsing header
+
+- **WHEN** a box with an elevation of 1 and a shadow of its own declares a `Collapsed` diff that changes both and
+  `Populated = new StyleDiff { Elevation = 3 }`, its control is populated and its header is half collapsed
+- **THEN** both targets draw the elevation of 3 and the box's own shadow
 
 #### Scenario: A populated box under a scrolled header
 
@@ -60,6 +67,9 @@ earlier, on both targets: the box's own style, its scrolled diff, its collapsed 
 inside it that state none of their own, on the web and on Photon. It SHALL glide on the geometry channel under the
 box's transition: the size, the line height and the tracking interpolate, and the text is set at each frame in the
 interpolated style. Under less motion it SHALL be drawn at once.
+
+A state's type that names neither a family nor the code face SHALL leave the face as it is under that state, and one that
+is not italic the slant: the one of a state under it that is active too, else the box's.
 
 #### Scenario: A label that shrinks under focus
 
@@ -78,3 +88,44 @@ interpolated style. Under less motion it SHALL be drawn at once.
 
 - **WHEN** the text inside the box is `Text("x", TypeRole.Caption)`
 - **THEN** the state does not change it
+
+#### Scenario: Two states, one that names a face
+
+- **WHEN** a box's `Populated` type names a family and is italic, its `Focus` type names neither, and its control holds text
+  and the focus
+- **THEN** the text is set at the focus's size in the populated type's family, italic, on both targets
+
+## MODIFIED Requirements
+
+### Requirement: A pinned header's scrolled style applies every member on every target
+
+While the surface a `Pinned` header pins to has scrolled past `Pinned.ScrolledThreshold` (8dp), every
+member of its `ScrolledStyle` SHALL apply, on the web and on Photon, under the header's own `Transition`.
+Its `Border` is the whole border it states, a hairline along the bottom edge as
+`Border.Only(BorderSides.Bottom, 1, line)`, and the header draws none when it states none. The surface SHALL be
+the nearest ScrollView around the header, or the page when there is none.
+
+A header hands no type down, so a `ScrolledStyle` that sets `Type` SHALL be refused: a box inside the header sets it in its
+own `Scrolled` look.
+
+#### Scenario: The member a developer reaches for first
+
+- **WHEN** a header's `ScrolledStyle` sets `Elevation = 2`, and the page scrolls past 8px
+- **THEN** the web writes the elevation's shadow under the header's `[data-eq-scrolled]` rule, and
+  Photon draws it while the scroll view is past 8dp
+
+#### Scenario: A header in a scrolling panel
+
+- **WHEN** a header pinned inside a ScrollView panel is on a page that scrolls, and only the page has
+  scrolled
+- **THEN** the header is not scrolled; when the panel scrolls past the threshold, it is
+
+#### Scenario: The threshold
+
+- **WHEN** the surface is at 8 and then at 9
+- **THEN** the header is not scrolled at 8 and is at 9, on both targets
+
+#### Scenario: A type no text would take
+
+- **WHEN** a header is built with `ScrolledStyle = new StyleDiff { Type = type }`
+- **THEN** building it throws, naming the box's `Scrolled` look, on both targets

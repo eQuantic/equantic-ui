@@ -29,6 +29,7 @@ import type { CuratedIcons, IconGlyph } from './icon-glyph';
 import type { LayoutBuilder } from './layout-builder-node';
 import type { MultiChildLayoutDelegate, SingleChildLayoutDelegate } from './layout-delegates';
 import type { Listener } from './listener-node';
+import type { Measured } from './measured-node';
 import type { Curve, Motion } from './motion.generated';
 import type { Overlay } from './overlay-nodes';
 import type { ComponentContext } from './photon-context';
@@ -626,6 +627,12 @@ export type MarkdownThemeMembers = [
     Calls<typeof MarkdownTheme, 'merge'>,
 ];
 
+export type MeasuredMembers = [
+    Reads<Measured, 'child' | 'gridSpan' | 'nodeKind'>,
+    MayRead<Measured, 'alignSelf' | 'bookmark' | 'globalKey' | 'key'>,
+    Holds<Measured, 'onChanged'>,
+];
+
 export type MenuThemeMembers = [
     MayRead<MenuTheme, 'itemGap' | 'itemPadding' | 'menuMinWidth' | 'menuPadding' | 'panelBorderWidth' | 'panelElevation' | 'panelShape' | 'popoverPadding' | 'tooltipFill' | 'tooltipPadding' | 'tooltipShape' | 'tooltipText'>,
     Calls<typeof MenuTheme, 'merge'>,
@@ -854,7 +861,7 @@ export type ScrollRequestMembers = [
 
 export type ScrollViewMembers = [
     Reads<ScrollView, 'axis' | 'child' | 'fillViewport' | 'gridSpan' | 'height' | 'nodeKind' | 'offset' | 'width'>,
-    MayRead<ScrollView, 'alignSelf' | 'bookmark' | 'globalKey' | 'key' | 'request'>,
+    MayRead<ScrollView, 'alignSelf' | 'bookmark' | 'globalKey' | 'key' | 'offsetCorrection' | 'request'>,
     MayHold<ScrollView, 'onScrolled' | 'onViewportChanged'>,
 ];
 

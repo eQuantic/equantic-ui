@@ -38,7 +38,7 @@ export function TsvCodec$written(document: SheetDocument, range: SheetRange, hel
             col = held[at].col;
         }
         $eq.collections.listAdd(parts, '\t'.repeat(right - col | 0));
-        $eq.collections.listAdd(lines, [...parts].join(''));
+        $eq.collections.listAdd(lines, $eq.text.join('', parts));
     }
     let written = $eq.text.join('\n', lines);
     let shorter = bottom < range.bottomRow || right < range.rightCol;

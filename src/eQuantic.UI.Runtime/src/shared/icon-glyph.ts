@@ -2,6 +2,7 @@
  * C# `IconGlyph` and `CuratedIcons`, a module of their own: a theme's slot carries a glyph (#814), and the slot readers
  * are loaded by the design system while the vocabulary is still loading, so a glyph may import nothing of it.
  */
+import { hashesByValue } from '../utils/hash';
 import { iconPaths, iconsMatchingTextDirection } from './icons.generated';
 
 /**
@@ -52,3 +53,5 @@ export class IconGlyph {
     return CuratedIcons.resolve(glyph);
   }
 }
+
+hashesByValue(IconGlyph);
