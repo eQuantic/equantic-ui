@@ -171,8 +171,15 @@ public class ListStrategyTests
             .Should().Be("$eq.collections.listSort(this.numbers, $eq.collections.order('value', 'comparable'))");
         // A class that is not comparable sorts as .NET's: it throws once two elements are compared.
         TestHelper.ConvertExpression("list.Sort()")
-            .Should().Be("$eq.collections.listSort(this.list, $eq.collections.order(null))");
+            .Should().Be("$eq.collections.listSort(this.list, $eq.collections.order('reference', 'comparer'))");
     }
+
+    /// <summary>A number .NET compares and the browser holds as another's is refused, and so is a Nullable of one, which compares as it does.</summary>
+    [Theory]
+    [InlineData("new List<Half>().Sort()")]
+    [InlineData("new List<Half?>().Sort()")]
+    public void Sort_OverATypeWithNoOrderHere_IsRefused(string sort) =>
+        TestHelper.DiagnosticsFor(sort).Should().Contain(told => told.Code == "EQ1004");
 
     [Fact]
     public void Sort_WithComparison_SortsAsDotNet()
