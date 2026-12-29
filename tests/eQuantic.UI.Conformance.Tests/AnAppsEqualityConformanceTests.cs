@@ -22,6 +22,13 @@ public class AnAppsEqualityConformanceTests
         public class Asks { public override bool Equals(object o) { Counted.Calls++; return base.Equals(o); } public override int GetHashCode() => 1; }
         public class Below : Counted { public override bool Equals(object o) => base.Equals(o); public override int GetHashCode() => 1; }
         public record AsksRecord(int V) { public virtual bool Equals(AsksRecord o) => o != null && V == o.V; public override int GetHashCode() => V; }
+        public record Lower(int A);
+        public record Upper(int A, int B) : Lower(A)
+        {
+            public bool Same(object o) => base.Equals(o);
+            public bool SameBase(Lower o) => base.Equals(o);
+            public bool Handed(object o) { Func<object, bool> same = base.Equals; return same(o); }
+        }
         public record Holder(Counted C);
         public struct Box { public Counted C; public Box(Counted c) { C = c; } }
         public record struct Wrap(Typed T);
@@ -145,6 +152,9 @@ public class AnAppsEqualityConformanceTests
     [InlineData("var l = new Labelled(1); return Gen.Same(l, \"label\") + \"|\" + Gen.Same(l, \"x\") + \"|\" + Gen.Same(l, new Labelled(1)) + \"|\" + Gen.Same(l, new Labelled(2));")]
     // An override that asks its base, which must not ask the override again.
     [InlineData("var a = new Asks(); var b = new Asks(); return a.Equals(a) + \"|\" + a.Equals(b) + \"|\" + new List<Asks> { a }.Contains(a) + \"|\" + Counted.Calls;")]
+    [InlineData("var a = new Upper(1, 2); return a.Same(new Upper(1, 2)) + \"|\" + a.Same(new Upper(1, 3)) + \"|\" + a.Same(new Lower(1)) + \"|\" + a.Same(null);")]
+    [InlineData("var a = new Upper(1, 2); return a.SameBase(new Upper(1, 2)) + \"|\" + a.SameBase(new Upper(1, 3)) + \"|\" + a.SameBase(new Upper(2, 2)) + \"|\" + a.SameBase(new Lower(1));")]
+    [InlineData("var a = new Upper(1, 2); return a.Handed(new Upper(1, 2)) + \"|\" + a.Handed(new Upper(1, 3));")]
     [InlineData("var a = new AsksRecord(1); var b = new AsksRecord(1); return a.Equals(a) + \"|\" + a.Equals(b) + \"|\" + a.Equals(new AsksRecord(2));")]
     [InlineData("var a = new Below(); return a.Equals(a) + \"|\" + a.Equals(new Below()) + \"|\" + Counted.Calls;")]
     public void AnEqualsOfTheApps_IsAskedAsDotNetAsksIt(string statements) =>
