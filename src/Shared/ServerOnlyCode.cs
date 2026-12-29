@@ -52,7 +52,7 @@ internal sealed class ServerOnlyCode
     }
 
     private bool RunsOnlyOnTheServer(IMethodSymbol method) =>
-        HostHandRule.IsServerOnly(method)
+        ServerContract.Keeps(method)
         || _component.AllInterfaces.FirstOrDefault(contract => contract.ToDisplayString() == PrefetchInterface) is { } prefetch
             && prefetch.GetMembers().Any(member =>
                 _component.FindImplementationForInterfaceMember(member) is IMethodSymbol implementation && Answering(implementation).Contains(method, SymbolEqualityComparer.Default));

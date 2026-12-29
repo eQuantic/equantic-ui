@@ -16,6 +16,8 @@
   "outline-over-a-border": "eq-box eq-1aoicmy eq-1kxrqu2 eq-41memt eq-y9kd8z",
   "outside": "eq-box eq-1ntemht eq-vbgyzw eq-ync4er",
   "overlaid": "eq-box eq-vbgyzw eq-ync4er eq-z251y0",
+  "overlaid-centred": "eq-box eq-1k32sqx eq-ync4er",
+  "overlaid-outside": "eq-box eq-1ntemht eq-ync4er",
   "pinned-scrolled": "eq-16r7fqf eq-1xlbso6 eq-1yhij0h eq-26zue0 eq-2jl817 eq-x79fcf eq-1esdl1l eq-1rb2mrr",
   "sides-alike": "eq-box eq-1aoicmy",
   "start-apart-from-end": "eq-box eq-19ajv26 eq-1wwwkk6 eq-1yl2dxn eq-58vsw7 eq-jwgnx8",

@@ -34,7 +34,7 @@ namespace eQuantic.UI.Web.Tests;
 /// </summary>
 public class VariantSwitchTests
 {
-    /// <summary>The members of <see cref="Variant"/> the source refers to, outside a parameter's default, as the compiler
+    /// <summary>The members of <typeparamref name="TEnum"/> the source refers to, outside a parameter's default, as the compiler
     /// binds them.</summary>
     private static List<string> Decisions<TEnum>(string source)
         where TEnum : struct, Enum
