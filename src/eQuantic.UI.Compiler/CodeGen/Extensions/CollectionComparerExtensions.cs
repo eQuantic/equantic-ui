@@ -1,6 +1,7 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Operations;
+using eQuantic.UI.Compiler.CodeGen.Ir;
 
 namespace eQuantic.UI.Compiler.CodeGen.Extensions;
 
@@ -113,6 +114,42 @@ public static class CollectionComparerExtensions
             $"A sort, a search or an ordering handed '{comparer.Syntax}' has no JavaScript translation: the comparers that cross "
             + "are the element type's default, a StringComparer's six, Comparer<T>.Create, and a comparer the app writes. "
             + "Pass one of those, or a Comparison<T> where the call takes one.");
+        return null;
+    }
+
+    /// <summary>
+    /// The equality an <c>IEqualityComparer&lt;T&gt;</c> handed to an operator that keeps nothing asks for, as the comparer the
+    /// runtime calls (<c>utils/list.ts</c>): null for one that asks for the element type's default, which the operator has beside
+    /// it; a <c>StringComparer</c>'s comparison for one of its six; the function an <c>EqualityComparer&lt;T&gt;.Create</c> is given;
+    /// and any other value as the comparer its twin is, a null one at run time being the default, as .NET takes it. Null after
+    /// reporting EQ2007 for a comparer of the platform no twin carries.
+    /// </summary>
+    internal static JsExpr? EqualityAskedFor(this IOperation comparer, string what, ConversionContext context)
+    {
+        if (AsksForTheDefault(comparer)) return JsExpr.Literal("null");
+        var value = comparer;
+        while (value is IConversionOperation conversion) value = conversion.Operand;
+        switch (value)
+        {
+            case IPropertyReferenceOperation { Property: { IsStatic: true, Name: var name, ContainingType: var home } }
+                when home.ToDisplayString() == "System.StringComparer" && StringComparisonOf(name) is { } comparison:
+                context.UsedHelpers.Add(Eq.Import);
+                return JsExpr.Call(JsExpr.Identifier(Eq.StringEquality), JsExpr.Literal(JsStringLiteral.Quote(comparison)));
+            case IInvocationOperation { TargetMethod: { Name: "Create", IsStatic: true, ContainingType: var home }, Syntax: InvocationExpressionSyntax syntax } create
+                when IsNamed(home, "EqualityComparer`1"):
+                context.UsedHelpers.Add(Eq.Import);
+                return Strategies.ParameterTemplate.Call(
+                    create.Arguments.Any(argument => argument is { Parameter.Ordinal: 1, ArgumentKind: not ArgumentKind.DefaultValue })
+                        ? $"{Eq.CreatedEquality}({{0}}, {{1}})"
+                        : $"{Eq.CreatedEquality}({{0}})",
+                    null, syntax, create.TargetMethod, context);
+        }
+        if (value.Type is { } type && (type.Locations.Any(location => location.IsInSource) || type.TypeKind == TypeKind.Interface))
+            return context.Converter.ConvertIr((ExpressionSyntax)comparer.Syntax);
+        context.Report(comparer.Syntax, ConversionSeverity.Error, "EQ2007",
+            $"'{what}' handed '{comparer.Syntax}' has no JavaScript translation: the comparers that cross are the element type's "
+            + "default, a StringComparer's six, EqualityComparer<T>.Create, and a comparer the app writes. "
+            + "Write the test yourself with Any, or hand one of those.");
         return null;
     }
 

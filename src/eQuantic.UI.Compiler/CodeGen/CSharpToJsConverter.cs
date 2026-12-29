@@ -397,6 +397,7 @@ public class CSharpToJsConverter
         _strategyRegistry.Register<OrderByStrategy>();
         _strategyRegistry.Register<DistinctStrategy>();
         _strategyRegistry.Register<ContainsStrategy>();
+        _strategyRegistry.Register<LinqContainsStrategy>();
         _strategyRegistry.Register<SumStrategy>();
         _strategyRegistry.Register<AverageStrategy>();
         _strategyRegistry.Register<MinMaxStrategy>();

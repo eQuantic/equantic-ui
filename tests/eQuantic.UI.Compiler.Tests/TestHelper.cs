@@ -218,6 +218,12 @@ public static class TestHelper
                 public OrderStatus Status {{ get; set; }}
             }}
 
+            public class Loose : IEqualityComparer<string>, IComparer<string> {{
+                public bool Equals(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
+                public int GetHashCode(string text) => 1;
+                public int Compare(string a, string b) => string.Compare(a, b, StringComparison.OrdinalIgnoreCase);
+            }}
+
             public class TestClass {{
                 public int x {{ get; set; }}
                 public int y {{ get; set; }}
