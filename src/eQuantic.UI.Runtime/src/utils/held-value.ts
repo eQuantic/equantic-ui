@@ -35,8 +35,6 @@ export type HeldType = (value: unknown) => unknown;
 const scalars: Readonly<Record<string, HydrationTag>> = {
   'System.Int64': 'long',
   'System.UInt64': 'long',
-  'System.IntPtr': 'long',
-  'System.UIntPtr': 'long',
   'System.Decimal': 'decimal',
   'System.DateTime': 'dateTime',
   'System.DateTimeOffset': 'dateTimeOffset',
@@ -75,7 +73,9 @@ export function heldValue(incoming: unknown): unknown {
     }
     case MEMBERS: {
       const members = Object.entries(value as Record<string, unknown>);
-      return anonymousObject(Object.fromEntries(members.map(([key, member]) => [key, heldValue(member)])));
+      const made = anonymousObject(Object.fromEntries(members.map(([key, member]) => [key, heldValue(member)])));
+      read.add(made);
+      return made;
     }
     // A float, a char and a double no JSON number is: NaN and the infinities arrive as their text.
     case SINGLE:

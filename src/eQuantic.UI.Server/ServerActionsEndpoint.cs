@@ -339,7 +339,7 @@ internal sealed class ServerActionsEndpoint
             // beyond 2^53 survive into the client BigInt-backed `long` runtime. The result is written as
             // the type the action declares: written as its runtime type, an entity returned where a
             // summary was declared sent every field it has (#1291).
-            await WriteResultAsync(context, result, DeclaredResultType(descriptor.Method), descriptor.Method.DeclaringType);
+            await WriteResultAsync(context, result, descriptor.Method);
         }
         catch (UploadNotBoundException ex)
         {
@@ -409,23 +409,25 @@ internal sealed class ServerActionsEndpoint
             : returned;
     }
 
-    /// <summary>The answer <c>{ success, result }</c>, the result serialized once, as <paramref name="declared"/>, without
-    /// what the browser's twin of it computes (<see cref="Json.TwinWire"/>).</summary>
+    /// <summary>The answer <c>{ success, result }</c>, the result serialized once, as the type <paramref name="action"/> declares,
+    /// without what the browser's twin of it computes (<see cref="Json.TwinWire"/>).</summary>
     /// <param name="context">The request.</param>
     /// <param name="result">What the action answered.</param>
-    /// <param name="declared">The type it says it answers.</param>
-    /// <param name="component">The component that declares it, whose code reads the answer.</param>
-    private static async Task WriteResultAsync(HttpContext context, object? result, Type? declared, Type? component)
+    /// <param name="action">The action, whose component's code reads the answer.</param>
+    private static async Task WriteResultAsync(HttpContext context, object? result, MethodInfo action)
     {
+        var component = action.DeclaringType;
+        // One a component inherits of a generic base is read by the base's own code, one for every type it is closed over.
+        var open = component is { IsGenericType: true }
+            && DeclaredResultType((MethodInfo)component.GetGenericTypeDefinition().GetMemberWithSameMetadataDefinitionAs(action)) is { ContainsGenericParameters: true } said ? said : null;
         var buffer = new System.Buffers.ArrayBufferWriter<byte>();
         await using (var writer = new Utf8JsonWriter(buffer, new JsonWriterOptions { Encoder = Json.EqJson.Options.Encoder }))
         {
             writer.WriteStartObject();
             writer.WriteBoolean("success", true);
             writer.WritePropertyName("result");
-            if (result is null || declared is null) writer.WriteNullValue();
-            else JsonSerializer.Serialize(writer, result, declared,
-                Json.TwinWire.Of(WebRoot(context)).For(declared, Json.HeldTypes.Of(WebRoot(context)).In(component)));
+            if (result is null || DeclaredResultType(action) is not { } declared) writer.WriteNullValue();
+            else Json.TwinWire.Of(WebRoot(context)).Answer(writer, result, declared, Json.HeldTypes.Of(WebRoot(context)).In(component), open);
             writer.WriteEndObject();
         }
         context.Response.ContentType = "application/json; charset=utf-8";

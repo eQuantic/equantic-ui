@@ -114,7 +114,7 @@ internal sealed class HeldValueConverter(HeldNames names, Func<Type, JsonSeriali
                 break;
             default:
                 throw new InvalidOperationException($"A {type} is held as an object, and no code of the page names that type, so the browser "
-                    + "could not tell what it is. Hold it in a member of its own type, cast it to its type where the page reads it, or keep its text.");
+                    + "could not tell what it is. Declare it by its own type, cast it to its type where the page reads it, or keep its text.");
         }
         writer.WriteEndObject();
 

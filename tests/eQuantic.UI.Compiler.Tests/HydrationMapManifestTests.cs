@@ -247,8 +247,8 @@ public class HydrationMapManifestTests
     [Fact]
     public void AMemberOfAGenericComponentsOwnParameter_NamesNoTwin()
     {
-        // One class answers for every closing, so its map cannot say what a T is, and the browser reads the value as the
-        // JSON it arrived as. The server writes such a member whole for that reason (HydratedValue.IsErased, #2357).
+        // One class answers for every closing, so its map cannot say what a T is: the server says it beside each value
+        // (HydratedValue.Open, #3165).
         var twin = GeneratedTwin("""
             using System;
             using System.Collections.Generic;
@@ -273,7 +273,7 @@ public class HydrationMapManifestTests
             }
             """, "Feed");
 
-        Assert.Contains("return { _best: 'declared', _own: Row, _rows: 'declared' };", twin);
+        Assert.Contains("return { _best: 'held', _own: Row, _rows: ['held'] };", twin);
     }
 
     [Fact]

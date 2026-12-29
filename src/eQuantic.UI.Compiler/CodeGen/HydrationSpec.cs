@@ -303,7 +303,7 @@ public static class HydrationSpec
                 if (!shown.Any(known => known.Key == member.Key)) shown.Add(member);
         var nothing = shown.Where(member => member.IsAlone || hasStores && IsACollectionThatRuns(member.Type, referenced)).Select(member => member.Key).ToHashSet(StringComparer.Ordinal);
         var members = MemberMap(shown
-            .Where(member => !nothing.Contains(member.Key))
+            .Where(member => !nothing.Contains(member.Key) && !member.IsTheApps)
             .Select(member => (member.Key, Spec: Of(member.Store?.Type ?? member.Type, referenced, visiting)))
             .Where(member => member.Spec is not null)
             .Select(member => $"{member.Key}: {member.Spec}").ToList());
@@ -320,12 +320,14 @@ public static class HydrationSpec
         var closed = Strategies.Expressions.ObjectCreationStrategy.ClosureOf(named) is { } typeArguments ? $", closed: '{typeArguments}'" : "";
         return $"{{ of: {named.TwinTypeName()}, own: true{with}, members: {members}{given}{closed} }}";
 
-        IEnumerable<(string Key, ITypeSymbol Type, (string Slot, ITypeSymbol Type)? Store, bool IsAlone)> ShownBy(INamedTypeSymbol type)
+        IEnumerable<(string Key, ITypeSymbol Type, (string Slot, ITypeSymbol Type)? Store, bool IsAlone, bool IsTheApps)> ShownBy(INamedTypeSymbol type)
         {
             var alone = runs ? ClassTwin.AnsweredAlone(type) : [];
             return OwnState.Shown(type).Select(property => (Key: property.Name.ToCamelCase(), property.Type, Store: hasStores ? ClassTwin.StoreOf(property) : null, Property: property))
-                .Select(member => (member.Key, member.Type, member.Store, IsAlone: member.Store is null && alone.Contains(member.Property, SymbolEqualityComparer.Default)))
-                .Concat(OwnState.ShownFields(type).Select(field => (Key: field.Name.ToCamelCase(), field.Type, Store: hasStores ? ClassTwin.StoreOf(field) : null, IsAlone: false)));
+                .Select(member => (member.Key, member.Type, member.Store, IsAlone: member.Store is null && alone.Contains(member.Property, SymbolEqualityComparer.Default),
+                    IsTheApps: IsTheApps(member.Property, member.Type)))
+                .Concat(OwnState.ShownFields(type).Select(field => (Key: field.Name.ToCamelCase(), field.Type, Store: hasStores ? ClassTwin.StoreOf(field) : null, IsAlone: false,
+                    IsTheApps: IsTheApps(field, field.Type))));
         }
     }
 
@@ -590,11 +592,15 @@ public static class HydrationSpec
         named.GetMembers().Where(m => m is { DeclaredAccessibility: Accessibility.Public, IsStatic: false })
             .Select(m => m switch
             {
-                IPropertySymbol { IsIndexer: false } property when property.IsStored(builtAs) => (property.Name, property.Type),
-                IFieldSymbol { IsImplicitlyDeclared: false } field => (field.Name, field.Type),
+                IPropertySymbol { IsIndexer: false } property when property.IsStored(builtAs) && !IsTheApps(property, property.Type) => (property.Name, property.Type),
+                IFieldSymbol { IsImplicitlyDeclared: false } field when !IsTheApps(field, field.Type) => (field.Name, field.Type),
                 _ => default((string, ITypeSymbol)?),
             })
             .OfType<(string, ITypeSymbol)>();
+
+    /// <summary>Whether a <c>[JsonConverter]</c> on <paramref name="member"/> writes what its type says nothing of: the data the app
+    /// says it is, in which the server writes the type of nothing (#3165).</summary>
+    private static bool IsTheApps(ISymbol member, ITypeSymbol type) => member.GetAttributes().Any(ActionParameters.IsAConverter) && HeldTypes.Reaches(type);
 
     /// <summary>
     /// The member map for a record/struct twin — <c>{ id: 'long', price: Money }</c> with the twin's camelCased member

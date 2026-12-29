@@ -20,8 +20,9 @@ namespace eQuantic.UI.Server.Json;
 /// </para>
 /// <para>
 /// THE POSITION DECIDES, NOT THE TYPE. The browser rebuilds a value by the type its position declares: a <c>Row</c> in a
-/// <c>List&lt;Row&gt;</c> field is rebuilt, and the same <c>Row</c> under <c>object</c> or in a package's type is read as the
-/// JSON it arrived as, where a member left out is a member lost. Nor does this say what a plain class does with what it is
+/// <c>List&lt;Row&gt;</c> field is rebuilt, and the same <c>Row</c> in a package's type is read as the JSON it arrived as, where a
+/// member left out is a member lost. One that says nothing of what it holds, an <c>object</c>, is rebuilt by the type the server writes
+/// beside the value (<see cref="HeldValueConverter"/>). Nor does this say what a plain class does with what it is
 /// given. So the lean contract is entered by a declared type (<see cref="For"/>, <see cref="Held"/>) and left at the first
 /// member that is not a value rebuilt on its twin, which is written by <see cref="EqJson.Options"/>, whatever it holds. A shape nobody thought of here is whole, never cut.
 /// </para>
@@ -61,6 +62,8 @@ internal sealed class TwinWire
     /// </summary>
     private sealed class Contracts
     {
+        private readonly ConcurrentDictionary<(Type Open, Type Closed), JsonSerializerOptions> _erased = new();
+
         public JsonSerializerOptions Whole { get; }
 
         public JsonSerializerOptions Lean { get; }
@@ -81,6 +84,19 @@ internal sealed class TwinWire
                 TypeInfoResolver = resolver.WithAddedModifier(LeaveUndescribed).WithAddedModifier(type => wire.Trim(type, Whole)),
             };
         }
+
+        /// <summary>The whole contract of a <paramref name="closed"/> that a generic component declares as <paramref name="open"/>: what
+        /// its members declare as a type parameter is a held value there too, the <c>Item</c> of a <c>PageOf&lt;T&gt;</c>.</summary>
+        public JsonSerializerOptions Erased(Type open, Type closed) => _erased.GetOrAdd((open, closed), one => new JsonSerializerOptions(Whole)
+        {
+            TypeInfoResolver = Whole.TypeInfoResolver!.WithAddedModifier(type =>
+            {
+                if (type.Type != one.Closed || type.Kind != JsonTypeInfoKind.Object) return;
+                foreach (var property in type.Properties)
+                    if (property is { Get: not null, CustomConverter: null, AttributeProvider: MemberInfo member } && OpenTypeOf(member, one.Open) is { } held)
+                        property.CustomConverter = (JsonConverter)Activator.CreateInstance(typeof(ErasedConverter<>).MakeGenericType(property.PropertyType), held, this)!;
+            }),
+        });
     }
 
     private Contracts By(HeldNames? names) => _contracts.GetValue(names ?? HeldNames.None, named => new Contracts(this, named));
@@ -113,6 +129,18 @@ internal sealed class TwinWire
         _ => By(names).Whole,
     };
 
+    /// <summary>Writes what a Server Action answered, as <paramref name="declared"/>.</summary>
+    /// <param name="writer">Where it goes.</param>
+    /// <param name="answer">The answer.</param>
+    /// <param name="declared">The type the action says it answers.</param>
+    /// <param name="names">The types the code of the action's component can build.</param>
+    /// <param name="open">The type the definition of a generic component says, where that names a type parameter of its own.</param>
+    public void Answer(Utf8JsonWriter writer, object answer, Type declared, HeldNames names, Type? open)
+    {
+        if (open is not null) Erased(writer, answer, open, declared, By(names));
+        else JsonSerializer.Serialize(writer, answer, declared, For(declared, names));
+    }
+
     /// <summary>
     /// <paramref name="value"/> as a page's state holds it in a member declared <paramref name="declared"/>: itself, or, where
     /// the browser rebuilds it, what writes it with what its twin derives left out. A page's state is written by the type
@@ -129,7 +157,7 @@ internal sealed class TwinWire
     /// <param name="open">The type its definition declares it as, where that names a type parameter of its own.</param>
     public object Held(Type declared, object value, HeldNames names, Type? open = null)
     {
-        if (open is not null) return new WrittenValue((writer, held) => Erased(writer, held, open, declared, By(names)), value);
+        if (open is not null) return Erased(value, open, declared, names);
         if (CrossingOf(declared) == Crossing.Alike) return value;
         var contracts = By(names);
         var type = WrittenAs(declared, value);
@@ -141,8 +169,10 @@ internal sealed class TwinWire
     /// <param name="declared">The type the member read is declared as.</param>
     /// <param name="value">What it holds.</param>
     /// <param name="names">The types the component's code can build where a value is held as an <c>object</c>.</param>
-    public object Read(Type declared, object value, HeldNames names) =>
-        CrossingOf(declared) == Crossing.Alike ? value : By(WrittenAs(declared, value), value, By(names).Whole);
+    /// <param name="open">The type the member's definition says, where that names a type parameter of the component's.</param>
+    public object Read(Type declared, object value, HeldNames names, Type? open = null) =>
+        open is not null ? Erased(value, open, declared, names)
+        : CrossingOf(declared) == Crossing.Alike ? value : By(WrittenAs(declared, value), value, By(names).Whole);
 
     private static WrittenValue By(Type type, object value, JsonSerializerOptions contract) =>
         new((writer, held) => JsonSerializer.Serialize(writer, held, type, contract), value);
@@ -167,9 +197,17 @@ internal sealed class TwinWire
     private static bool HoldsObjects(Type type) => IsSequence(type) && !typeof(System.Collections.IDictionary).IsAssignableFrom(type)
         && !type.GetInterfaces().Append(type).Any(face => face.IsGenericType && face.GetGenericTypeDefinition() == typeof(IEnumerable<>));
 
+    /// <summary>A value of a page's state is written as the type it is, which may show more than the one declared.</summary>
+    private WrittenValue Erased(object value, Type open, Type declared, HeldNames names)
+    {
+        var closed = open.IsGenericParameter || Entries(open) is not null || EqJson.Positions(open) is not null || IsSequence(open)
+            || Nullable.GetUnderlyingType(open) is not null ? declared : value.GetType();
+        return new((writer, held) => Erased(writer, held, open, closed, By(names)), value);
+    }
+
     /// <summary>
     /// A value of a generic component's, by the type its definition declares: a <c>T</c> is a held value wherever a list, a
-    /// dictionary or a tuple holds it, and a member that names <c>T</c> inside another type is written as the type it closes to.
+    /// dictionary, a tuple or a member of an object holds it.
     /// </summary>
     private static void Erased(Utf8JsonWriter writer, object? value, Type open, Type closed, Contracts contracts)
     {
@@ -208,7 +246,29 @@ internal sealed class TwinWire
         }
         else
         {
-            JsonSerializer.Serialize(writer, value, closed, contracts.Whole);
+            JsonSerializer.Serialize(writer, value, closed, contracts.Erased(Nullable.GetUnderlyingType(open) ?? open, Nullable.GetUnderlyingType(closed) ?? closed));
+        }
+    }
+
+    /// <summary>
+    /// The type <paramref name="open"/> declares <paramref name="member"/> as, a member of a type that closes it, where that names a
+    /// type parameter, and null where it names none. One <paramref name="open"/> does not declare, a member a class adds to it, is
+    /// asked of the definition of the class that does.
+    /// </summary>
+    internal static Type? OpenTypeOf(MemberInfo member, Type open)
+    {
+        const BindingFlags own = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
+        IEnumerable<Type> chain = open.IsInterface ? open.GetInterfaces().Prepend(open)
+            : open.IsGenericParameter ? open.GetGenericParameterConstraints().SelectMany(Chain) : Chain(open);
+        var declared = chain.SelectMany(type => type.GetMember(member.Name, MemberTypes.Property | MemberTypes.Field, own)).FirstOrDefault()
+            ?? (member.DeclaringType is { IsGenericType: true } closed ? closed.GetGenericTypeDefinition().GetMemberWithSameMetadataDefinitionAs(member) : null);
+        var type = declared switch { PropertyInfo property => property.PropertyType, FieldInfo field => field.FieldType, _ => null };
+        return type is { ContainsGenericParameters: true } ? type : null;
+
+        static IEnumerable<Type> Chain(Type of)
+        {
+            for (var type = of; type is not null; type = type.BaseType) yield return type;
+            foreach (var face in of.IsInterface ? of.GetInterfaces() : []) yield return face;
         }
     }
 
@@ -219,13 +279,25 @@ internal sealed class TwinWire
     /// <summary>
     /// What eqc says nothing of is the data it always was: the members of one of .NET's own types, and one <c>[JsonInclude]</c> adds.
     /// Each reader of a held value is told of it, and one that is not told would show what stands beside the value.
+    /// <para>
+    /// So is what a converter of the app's writes of a member, where a <c>[JsonConverter]</c> on it says so to eqc too. One given to the
+    /// options in code is seen by the server alone: the browser would look in what it wrote for the types of the values, and find
+    /// whatever a visitor typed.
+    /// </para>
     /// </summary>
     private static void LeaveUndescribed(JsonTypeInfo type)
     {
         if (type.Kind != JsonTypeInfoKind.Object || Nullable.GetUnderlyingType(type.Type) is not null || IsAnonymous(type.Type)) return;
         foreach (var property in type.Properties)
-            if (property.Get is not null && (IsOfThePlatform(type.Type) || !IsDescribed(property)))
-                property.CustomConverter ??= WholeOf(property.PropertyType, EqJson.Options);
+        {
+            if (property.Get is not { } read) continue;
+            if (IsOfThePlatform(type.Type) || !IsDescribed(property)) property.CustomConverter ??= WholeOf(property.PropertyType, EqJson.Options);
+            else if (property.CustomConverter is not null && SaysNothing(property.PropertyType, 0)
+                && property.AttributeProvider?.IsDefined(typeof(JsonConverterAttribute), inherit: true) != true)
+                property.Get = value => read(value) is null ? null : throw new InvalidOperationException(
+                    $"{type.Type}.{((MemberInfo)property.AttributeProvider!).Name} holds a value its type says nothing of, and a converter given to "
+                    + "the JSON options in code writes it, which the build does not see. Put a [JsonConverter] on the member.");
+        }
     }
 
     private static bool IsAnonymous(Type type) => type.Namespace is null && type.Name.Contains("AnonymousType", StringComparison.Ordinal);
@@ -409,6 +481,15 @@ internal sealed class TwinWire
 
         public override T Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>
             throw new NotSupportedException("What a twin derives is left out of what the server writes, and nothing is read by it.");
+    }
+
+    /// <summary>A member of an object a generic component holds, whose definition declares it as <paramref name="open"/>.</summary>
+    private sealed class ErasedConverter<T>(Type open, Contracts contracts) : JsonConverter<T>
+    {
+        public override void Write(Utf8JsonWriter writer, T value, JsonSerializerOptions options) => Erased(writer, value, open, typeof(T), contracts);
+
+        public override T Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>
+            throw new NotSupportedException("What a generic component holds goes from the server to the browser alone, and is never read here.");
     }
 
     /// <summary>A value of a page's state, with what writes it, whoever writes the state.</summary>

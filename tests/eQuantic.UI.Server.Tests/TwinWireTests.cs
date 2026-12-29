@@ -145,6 +145,11 @@ public sealed class TwinWireTests : IDisposable
     private const string Lean = """{"qty":2,"price":3}""";
     private const string Full = """{"qty":2,"price":3,"total":6}""";
 
+    /// <summary>The row where nothing says it is one, by the name the component's code has of it.</summary>
+    private const string Marked = $$"""{"$held":"eQuantic.UI.Server.Tests.TwinWireTests+Row","value":{{Lean}}}""";
+
+    private static readonly HeldNames Rows = new([typeof(Row).ToString()]);
+
     private static readonly Row One = new(2, 3);
 
     private readonly string _webRoot = Directory.CreateTempSubdirectory("eq-twin-wire-").FullName;
@@ -193,13 +198,13 @@ public sealed class TwinWireTests : IDisposable
         Of("array").Should().Be($"[{Lean}]");
         Of("set").Should().Be($"[{Lean}]");
         Of("keyed").Should().Be($"[[{Lean},[{Lean}]]]");
-        Of("anything").Should().Be(Full, "the browser reads what an object holds as JSON");
+        Of("anything").Should().Be(Marked, "the type of what an object holds is said beside it, and its twin computes the total");
         Of("plain").Should().Be($$"""{"row":{{Full}}}""", "a class's value is a plain object there, and what it holds with it");
         Of("pair").Should().Be($"""["a",{Lean}]""");
         Of("placed").Should().Be($"[1,{Lean}]");
-        Of("loose").Should().Be($"[{Full},{Full}]", "one item the browser reads as JSON has the whole tuple written so, as a dictionary's value has");
-        Of("things").Should().Be($"[{Full}]");
-        Of("named").Should().Be($"""[["a",{Full}]]""");
+        Of("loose").Should().Be($"[{Full},{Marked}]", "one item nothing says the type of has the whole tuple written whole, as a dictionary's value has");
+        Of("things").Should().Be($"[{Marked}]");
+        Of("named").Should().Be($"""[["a",{Marked}]]""");
         Of("inside").Should().Be(Full, "eqc describes no member the serializer only writes because it is told to");
         Of("renamed").Should().Be(Lean, "a name for JSON of the app's own is no name on the wire, so the browser finds the member by its own");
         written.RootElement.EnumerateObject().Select(member => member.Name).Should().NotContain(["other", "sum", "computed"], "the twin computes it, whatever JSON calls it");
@@ -218,7 +223,7 @@ public sealed class TwinWireTests : IDisposable
         Held(typeof(IReadOnlyList<Row>), new List<Row> { One }).Should().Be($"[{Lean}]", "whatever class holds the rows");
         Held(typeof(IReadOnlyDictionary<string, Row>), new Dictionary<string, Row> { ["a"] = One }).Should().Be($"""[["a",{Lean}]]""");
         Held(typeof(Cell?), new Cell(0)).Should().Be("""{"at":0}""");
-        Held(typeof(object), One).Should().Be(Full);
+        Held(typeof(object), One).Should().Be(Marked);
         Held(typeof(PlainBox), new PlainBox { Row = One }).Should().Be($$"""{"row":{{Full}}}""");
     }
 
@@ -291,13 +296,13 @@ public sealed class TwinWireTests : IDisposable
     private string Declared<T>(T value)
     {
         DerivedMembersFile.Write(_webRoot, Twins);
-        return JsonSerializer.Serialize(value, TwinWire.Of(_files).For(typeof(T)));
+        return JsonSerializer.Serialize(value, TwinWire.Of(_files).For(typeof(T), Rows));
     }
 
     /// <summary>What a page's state writes of a member declared <paramref name="declared"/>.</summary>
     private string Held(Type declared, object value)
     {
         DerivedMembersFile.Write(_webRoot, Twins);
-        return JsonSerializer.Serialize(TwinWire.Of(_files).Held(declared, value, HeldNames.None), EqJson.Options);
+        return JsonSerializer.Serialize(TwinWire.Of(_files).Held(declared, value, Rows), EqJson.Options);
     }
 }

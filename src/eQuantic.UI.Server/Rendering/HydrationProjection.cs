@@ -25,26 +25,28 @@ internal static class HydrationProjection
     private const BindingFlags Declared =
         BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
 
-    private static readonly ConcurrentDictionary<(Type Type, string Member), (Func<object, object?> Read, Type Type)?> Members = new();
+    private static readonly ConcurrentDictionary<(Type Type, string Member), (Func<object, object?> Read, Type Type, MemberInfo Info)?> Members = new();
 
     /// <param name="value">The value the manifest's entry holds.</param>
     /// <param name="projection">The reads the browser makes of it.</param>
     /// <param name="declared">The type the entry's member is declared as, which the reads are bound against.</param>
-    /// <param name="written">What writes a value a read crosses whole, from the value and the type its member is declared as.</param>
+    /// <param name="open">The type the component's definition declares it as, where that names a type parameter of its own.</param>
+    /// <param name="written">What writes a value a read crosses whole, from the value, the type its member is declared as, and the one
+    /// its definition declares it as where that names a type parameter.</param>
     /// <param name="leftOut">Told of each read left out, with why: the read as the manifest writes it, and
     /// what its value holds that the browser's copy would not keep.</param>
-    public static object? Of(object? value, string projection, Type declared, Func<object, Type, object>? written = null,
+    public static object? Of(object? value, string projection, Type declared, Type? open = null, Func<object, Type, Type?, object>? written = null,
         Action<string, string>? leftOut = null)
     {
         if (value is null) return null;
         var projected = new ProjectedMembers();
         foreach (var read in projection.Split(',', StringSplitOptions.RemoveEmptyEntries))
-            Write(projected, value, declared, read, written, leftOut);
+            Write(projected, value, declared, open, read, written, leftOut);
         return projected;
     }
 
-    private static void Write(ProjectedMembers into, object value, Type declared, string read,
-        Func<object, Type, object>? written, Action<string, string>? leftOut)
+    private static void Write(ProjectedMembers into, object value, Type declared, Type? open, string read,
+        Func<object, Type, Type?, object>? written, Action<string, string>? leftOut)
     {
         var presence = read.EndsWith('?');
         var segments = (presence ? read[..^1] : read).Split('.');
@@ -58,6 +60,7 @@ internal static class HydrationProjection
                 $"{type.FullName} has no member '{segments[i]}', which the hydration manifest reads. Rebuild "
                 + "the assembly so its manifest is written again.");
             var next = member.Read(current);
+            open = open is null ? null : Json.TwinWire.OpenTypeOf(member.Info, open);
 
             if (i == segments.Length - 1)
             {
@@ -68,7 +71,7 @@ internal static class HydrationProjection
                     leftOut?.Invoke(read, foreign);
                     return;
                 }
-                target[name] = !presence ? next is null || written is null ? next : written(next, member.Type)
+                target[name] = !presence ? next is null || written is null ? next : written(next, member.Type, open)
                     : next is null ? null
                     : target.TryGetValue(name, out var already) && already is ProjectedMembers ? already
                     : new ProjectedMembers();
@@ -95,16 +98,16 @@ internal static class HydrationProjection
     /// asked, so a member a derived type hides with <c>new</c> is not the one read, while a virtual one
     /// still answers with its override, and an interface's member with its implementation.
     /// </summary>
-    private static (Func<object, object?> Read, Type Type)? Member(Type declared, string member) =>
+    private static (Func<object, object?> Read, Type Type, MemberInfo Info)? Member(Type declared, string member) =>
         Members.GetOrAdd((declared, member), static key =>
         {
             foreach (var type in Bound(key.Type))
             {
                 if (type.GetProperty(key.Member, Declared) is { CanRead: true } property
                     && property.GetIndexParameters().Length == 0)
-                    return (property.GetValue, property.PropertyType);
+                    return (property.GetValue, property.PropertyType, property);
                 if (type.GetField(key.Member, Declared) is { } field)
-                    return (field.GetValue, field.FieldType);
+                    return (field.GetValue, field.FieldType, field);
             }
             return null;
         });

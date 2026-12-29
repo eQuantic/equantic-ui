@@ -66,6 +66,8 @@ describe('a value the server held as an object', () => {
     const bag = hydrate([['$held', 'System.Int64'], ['value', mark('', [typed])]], { dict: 'held' }) as Dictionary<string, unknown>;
     expect([bag.get('$held'), bag.get('value')]).toEqual(['System.Int64', [typed]]);
     expect(hydrate({ $held: 'System.Int64', value: '1' }, { members: {} } as HydrationSpec)).toEqual(typed);
+    const members = hydrate(mark('{}', { $held: 'System.Int64', value: '1' }), 'held');
+    expect([hydrate(members, 'held'), { ...(members as object) }]).toEqual([members, typed]);
   });
 
   it('is found by its value once it is built', () => {

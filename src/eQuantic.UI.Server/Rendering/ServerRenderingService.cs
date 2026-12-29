@@ -913,8 +913,8 @@ internal class ServerRenderingService : IServerRenderingService
                 {
                     try
                     {
-                        stateDict[hydrated.Name] = HydrationProjection.Of(value, projection, hydrated.Declared,
-                            (read, declared) => twins.Read(declared, read, names),
+                        stateDict[hydrated.Name] = HydrationProjection.Of(value, projection, hydrated.Declared, hydrated.Open,
+                            (read, declared, open) => twins.Read(declared, read, names, open),
                             (read, foreign) =>
                             {
                                 if (_reportedServices.TryAdd((type, $"{hydrated.Name}.{read}"), 0))
