@@ -23,15 +23,15 @@ public enum ButtonLook
 /// as text) and what Photon's reference backend paints (a PNG), the two goldens of #2568's proof, and the reads the
 /// assertions beside them are made from: a button's fill as the web writes it and as Photon composites it.
 /// </summary>
-/// <remarks>A sheet of buttons of one height reads it from <c>Row</c>; a sheet of buttons of several sizes states its
+/// <remarks>The first <c>anchored</c> controls are found by name, all of them where it is not stated.
+/// A sheet of buttons of one height reads it from <c>Row</c>; a sheet of buttons of several sizes states its
 /// canvas, <paramref name="width"/> by <paramref name="height"/>, and each row hugs its button.</remarks>
 internal sealed class ButtonSheet(IAppTheme theme, IReadOnlyList<(string Name, Func<bool, VisualNode> Make)> kinds, ButtonLook look,
-    float width = 220, float? height = null)
+    float width = 220, float? height = null, float gap = 8, ThemeMode mode = ThemeMode.Light, int? anchored = null)
 {
     private const float Row = 44;
-    private const float Gap = 8;
 
-    private float Height => height ?? 2 * Gap + kinds.Count * Row;
+    private float Height => height ?? 2 * gap + kinds.Count * Row;
 
     /// <summary>One control of the sheet: the component in the state the sheet is drawn in. A state is simulated around a
     /// component, so the control sees it as a real pointer, focus or press would show it; disabled is the component's.</summary>
@@ -46,10 +46,10 @@ internal sealed class ButtonSheet(IAppTheme theme, IReadOnlyList<(string Name, F
 
     private VisualNode Page()
     {
-        var column = new Column(gap: Gap) { Padding = EdgeInsets.All(Gap), Width = SizeValue.Fill };
+        var column = new Column(gap: gap) { Padding = EdgeInsets.All(gap), Width = SizeValue.Fill };
         for (var i = 0; i < kinds.Count; i++)
         {
-            var row = new Row { Height = height is null ? Row - Gap : SizeValue.Hug, Cross = CrossAlign.Center };
+            var row = new Row { Height = height is null ? Row - gap : SizeValue.Hug, Cross = CrossAlign.Center };
             row.Add(Cell(i));
             column.Add(row);
         }
@@ -77,14 +77,14 @@ internal sealed class ButtonSheet(IAppTheme theme, IReadOnlyList<(string Name, F
         return tester.Css;
     }
 
-    /// <summary>What Photon's reference backend paints for the sheet, in the light mode: its width, its height and its
+    /// <summary>What Photon's reference backend paints for the sheet, in its mode: its width, its height and its
     /// pixels.</summary>
     public SheetPixels Photon()
     {
-        var tester = new PhotonTester(theme, width: width, height: Height);
+        var tester = new PhotonTester(theme, width: width, height: Height, mode: mode);
         tester.Pump(Page());
         var pixels = tester.ReadPixelsSrgb();
-        var anchors = kinds.Select(kind => tester.Find(kind.Name).Bounds).ToList();
+        var anchors = kinds.Take(anchored ?? kinds.Count).Select(kind => tester.Find(kind.Name).Bounds).ToList();
         tester.Dispose();
         return new SheetPixels((int)MathF.Ceiling(width), (int)MathF.Ceiling(Height), pixels, anchors);
     }

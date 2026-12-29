@@ -152,7 +152,8 @@ public sealed class Avatar : StatelessComponent
             Border = new Border(slot?.RingWidth ?? 2f, slot?.RingColor ?? theme.Surface),
         });
 
-        var stack = new Stack();
+        // The face's size, which the dot is anchored in: a line that stretches the avatar widens a stack with none.
+        var stack = new Stack { Width = side, Height = side };
         stack.Add(face);
         stack.Add(new Positioned(dot, bottom: 0, end: 0));
         return stack;

@@ -123,13 +123,18 @@ public class CatalogLookTests(ITestOutputHelper output)
 
         // 2. Moved, by the theme's own JSON.
         var wrong = new List<string>();
+        // A leaf's value is compared whole, as the census moves it: a border's alignment or a colour's role is part of
+        // one value, which differs when any of it does.
+        static string Camel(string name) => char.ToLowerInvariant(name[0]) + name[1..];
+        var whole = slots.SelectMany(slot => slot.Leaves.Select(leaf =>
+            string.Join(".", leaf.Chain.Select(member => Camel(member.Name)).Prepend(slot.Name)))).ToHashSet(StringComparer.Ordinal);
         Dictionary<string, string> Leaves(IAppTheme theme)
         {
             using var json = System.Text.Json.JsonDocument.Parse(eQuantic.UI.Web.ThemeBridge.SerializeJson(theme));
             var found = new Dictionary<string, string>(StringComparer.Ordinal);
             foreach (var slot in slots)
-                if (json.RootElement.TryGetProperty(char.ToLowerInvariant(slot.Name[0]) + slot.Name[1..], out var written))
-                    Flatten(slot.Name, written, found);
+                if (json.RootElement.TryGetProperty(Camel(slot.Name), out var written))
+                    Flatten(slot.Name, written, found, whole);
             return found;
         }
         var probe = Leaves(census.Probe);
@@ -164,10 +169,11 @@ public class CatalogLookTests(ITestOutputHelper output)
         SlotLeaf.SameValue(new[] { new ColorToken(Color.Black) }, new[] { new ColorToken(Color.White) }).Should().BeFalse();
     }
 
-    private static void Flatten(string path, System.Text.Json.JsonElement element, Dictionary<string, string> into)
+    private static void Flatten(string path, System.Text.Json.JsonElement element, Dictionary<string, string> into,
+        IReadOnlySet<string> whole)
     {
-        if (element.ValueKind == System.Text.Json.JsonValueKind.Object)
-            foreach (var member in element.EnumerateObject()) Flatten($"{path}.{member.Name}", member.Value, into);
+        if (element.ValueKind == System.Text.Json.JsonValueKind.Object && !whole.Contains(path))
+            foreach (var member in element.EnumerateObject()) Flatten($"{path}.{member.Name}", member.Value, into, whole);
         else into[path] = element.GetRawText();
     }
 

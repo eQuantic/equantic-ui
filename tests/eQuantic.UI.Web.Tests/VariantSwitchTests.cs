@@ -27,6 +27,10 @@ namespace eQuantic.UI.Web.Tests;
 /// no kind but its default, and the chip names a kind only where the kind is behaviour (which one is pressed, which leads
 /// with a check, which has a remove glyph).
 /// </para>
+/// <para>
+/// So are the checkbox, the radio group, the switch and the slider (#2998), and what they share: none reads a colour of
+/// the theme.
+/// </para>
 /// </summary>
 public class VariantSwitchTests
 {
@@ -90,6 +94,19 @@ public class VariantSwitchTests
         Decisions<Variant>(Source("Chip.cs")).Should().BeEmpty(
             "a chip decides nothing by its variant; its default is the constructor's parameter");
         ThemeColourReads(Source("Chip.cs")).Should().BeEmpty("a chip writes no colour of the theme");
+    }
+
+    [Theory]
+    [InlineData("Checkbox.cs")]
+    [InlineData("RadioGroup.cs")]
+    [InlineData("Switch.cs")]
+    [InlineData("Slider.cs")]
+    [InlineData("SelectionParts.cs")]
+    public void ASelectionControl_WritesNoColourOfTheTheme(string component)
+    {
+        ThemeColourReads(Source(component)).Should().BeEmpty($"each part of {component} takes its look from the slot");
+        Decisions<Variant>(Source(component)).Should().OnlyContain(named => named == "Variant.Primary",
+            "it names the variant its parts' roles resolve in, or its own default, and decides nothing by one");
     }
 
     /// <summary>The colours of the theme the source reads, as the compiler binds them: a member of
