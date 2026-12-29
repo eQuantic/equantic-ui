@@ -3,16 +3,18 @@
  * state diffs and the background layers, in the C# `HtmlStyle.ToCssString` property order. It imports no family.
  */
 
+import { StateCorners } from '../state-corners';
 import { assertNever } from '../../utils/assert-never';
 import type { HtmlNode } from '../../core/types';
 import { floatText, hex, motionTime, num, px, tokenValue } from '../css-values';
 import { cssUrl, dataUrlText, drawingInherits, svgDataUrl, tileArtwork } from '../tile-artwork';
-import { getPhotonTheme } from '../photon-context';
+import { getPhotonTheme, sectionInEffect } from '../photon-context';
 import type { Brush, DrawingPattern, GradientLine, GradientStop, GridPattern, ImagePattern, LayeredBrush, LinearGradient, RadialExtent, RadialGradient, SolidBrush } from '../vocabulary';
 import { NO_COLOR, Space, StyleChannels } from '../value-types';
 import { CONTROL_FOCUS, CONTROL_PRESSED, HEADER_SCROLLED, atomizeEntries, atomizePseudo } from '../style-atomizer';
 import type { BoxStyleValue, ColorTokenValue, ColorValue, CornerRadiiValue, CurveValue, EdgeInsetsValue, KeyChordValue, ShadowSpecValue, SizeValueValue, StyleDiffValue, TileLengthValue, TransformValue, TransitionSpecValue, VectorDrawingValue } from '../nodes';
 import type { BoxAreaValue, TileRepeatValue } from '../enums.generated';
+import { INHERITED_INK, INK_VARIABLE } from '../markers';
 import { spaceVariable } from '../space-steps';
 import { Curve, Motion } from '../design-system.generated';
 
@@ -252,13 +254,34 @@ export function transitionValue(spec: TransitionSpecValue, left?: ReadonlySet<st
   if (channels & StyleChannels.transform) properties.push('transform');
   if (channels & StyleChannels.shadow) properties.push('box-shadow');
   if (channels & StyleChannels.filters) properties.push('filter', 'backdrop-filter');
-  if (channels & StyleChannels.size) properties.push('width', 'height', 'max-width', 'max-height');
+  // The corners are geometry too (C# twin, #2569).
+  if (channels & StyleChannels.size) properties.push('width', 'height', 'max-width', 'max-height', 'border-radius');
   // Without `left`'s properties (C# `TransitionExcept`): the members a box's collapsed look writes follow the scroll
   // exactly, so they stay out of its transition or each frame's value would glide behind the finger (#1558).
   return properties
     .filter((property) => !left?.has(property))
     .map((property) => `${property} ${timing}`)
     .join(', ');
+}
+
+/**
+ * The list for the sizes alone, or undefined where the spec does not name Size: what the slot of a box a state resizes
+ * glides (#2569), which draws no corner and no colour (C# `SizeTransition`).
+ */
+export function sizeTransition(spec: TransitionSpecValue): string | undefined {
+  return (spec.channels ?? 0) & StyleChannels.size
+    ? transitionValue({ ...spec, channels: StyleChannels.size }, new Set(['border-radius']))
+    : undefined;
+}
+
+/**
+ * A state's side, written as what it adds to the resting one over the slot the box fills (#2569). The resting size
+ * glides on the slot and the state's on the box, so the two add up, as Photon's two tracks do; a length here glided
+ * toward a 100% that was gliding too, and fell under both ends on the way (C# `OverItsSlot`).
+ */
+function overItsSlot(side: number, resting: number): string {
+  if (side === resting) return '100%';
+  return side > resting ? `calc(100% + ${px(side - resting)})` : `calc(100% - ${px(resting - side)})`;
 }
 
 /** The C# MotionTransition twin: the transition list of a layer kept mounted while closed. `visibility` rides it on the
@@ -389,14 +412,9 @@ export function laidOver(under: StyleDiffValue, over: StyleDiffValue): StyleDiff
   return laid as StyleDiffValue;
 }
 
-/** Spec S5 mirror of the C# AppendDiff — identical declaration strings, pseudo-hashed classes. */
-export function appendDiff(node: HtmlNode, pseudo: string, diff: StyleDiffValue, style: BoxStyleValue): void {
-  appendEntries(node, pseudo, diffEntries(diff, style, variantsOf(pseudo)));
-}
-
 /** The letter of the custom properties a state's varying image reads (C# `VariantsOf`): one per state, since two
  * states can apply at once. */
-function variantsOf(pseudo: string): string {
+export function variantsOf(pseudo: string): string {
   switch (pseudo) {
     case CONTROL_FOCUS:
       return 'f';
@@ -409,13 +427,22 @@ function variantsOf(pseudo: string): string {
   }
 }
 
-/** The declarations of a family, as the classes it hashes them to, after the element's own. */
-export function appendEntries(node: HtmlNode, pseudo: string, entries: Record<string, string | undefined>): void {
-  const classes = atomizePseudo(pseudo, entries);
+/**
+ * The declarations of a family, as the classes it hashes them to, after the element's own (C# `AppendDiff`, spec S5).
+ * `inks` where the element says no colour at rest: a foreground among them is then handed to a section below through the
+ * cascade ({@link handsItsInk}).
+ */
+export function appendEntries(node: HtmlNode, pseudo: string, entries: Record<string, string | undefined>, inks = false): void {
+  const classes = atomizePseudo(pseudo, inks ? handsItsInk(entries) : entries);
   if (classes) {
     const existing = node.attributes['class'];
     node.attributes['class'] = existing ? `${existing} ${classes}` : classes;
   }
+}
+
+/** `entries`, and beside a foreground among them the variable a section below reads it by (C# `InkVariable`, #2310). */
+export function handsItsInk(entries: Record<string, string | undefined>): Record<string, string | undefined> {
+  return entries['color'] === undefined ? entries : { ...entries, [INK_VARIABLE]: INHERITED_INK };
 }
 
 /** The C# `DiffDeclarations`: the declarations a state's diff carries over the base it changes, in
@@ -458,6 +485,11 @@ export function diffEntries(diff: StyleDiffValue, style: BoxStyleValue, variants
   }
   // An identity transform is "none": it is how a state undoes the base's transform.
   if (diff.transform) entries['transform'] = transformValue(diff.transform) ?? 'none';
+  const corners = new StateCorners(style).of(diff);
+  if (corners) entries['border-radius'] = radiusValue(corners);
+  // The box's own rectangle, centred in its slot (#2569): a state's side needs both of the box's stated (C# twin).
+  if (diff.width != null) entries['width'] = overItsSlot(diff.width, style.width!.value);
+  if (diff.height != null) entries['height'] = overItsSlot(diff.height, style.height!.value);
   return entries;
 }
 
@@ -780,7 +812,7 @@ function brushLayers(
       }));
     }
     case 'drawing': {
-      const tint = brush.tint ?? getPhotonTheme().textPrimary;
+      const tint = brush.tint ?? sectionInEffect().colors.textPrimary;
       const inherits = drawingInherits(brush.artwork as unknown as VectorDrawingValue);
       const opacity = brush.opacity ?? 1;
       const documents = new Map<string, string>();
