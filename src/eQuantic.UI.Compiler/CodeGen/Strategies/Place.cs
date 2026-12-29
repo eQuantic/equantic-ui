@@ -56,6 +56,10 @@ internal sealed class Place
         /// receiver, whichever list the face holds.</summary>
         Face,
 
+        /// <summary>The indexer of an <c>IList</c>, which says nothing of what it holds: through the runtime's <c>itemOfAny</c> and
+        /// <c>setItemOfAny</c>, an element an <c>object</c> on its way out and what the list holds on its way in (#3169).</summary>
+        FaceOfAny,
+
         /// <summary>An array's or a string's counted from the end, through JavaScript's own subscript,
         /// which is what each of them is on this side.</summary>
         Subscript,
@@ -357,6 +361,7 @@ internal sealed class Place
     {
         Kind.Entry => DictionaryEntry.Read("{0}", keys[0]),
         Kind.Face => $"{Eq.ListItem}({string.Join(", ", keys.Prepend("{0}"))})",
+        Kind.FaceOfAny => $"{Eq.ListItemOfAny}({string.Join(", ", keys.Prepend("{0}"))})",
         Kind.Subscript or Kind.ListElement or Kind.ArrayElement => $"{{0}}[{keys[0]}]",
         Kind.Store => $"{{0}}.{_names.Get}",
         Kind.Field => _names.Get,
@@ -367,6 +372,7 @@ internal sealed class Place
     {
         Kind.Entry => DictionaryEntry.Write("{0}", keys[0], value),
         Kind.Face => $"{Eq.ListSetItem}({string.Join(", ", keys.Prepend("{0}").Append(value))})",
+        Kind.FaceOfAny => $"{Eq.ListSetItemOfAny}({string.Join(", ", keys.Prepend("{0}").Append(value))})",
         Kind.Subscript => $"({{0}}[{keys[0]}] = {value})",
         Kind.ListElement => $"{Eq.ListSet}({{0}}, {keys[0]}, {value})",
         Kind.ArrayElement => $"{Eq.ArraySet}({{0}}, {keys[0]}, {value})",
@@ -468,7 +474,7 @@ internal sealed class Place
         // A list face counts whichever list it holds through the runtime, an array's length and a twin's
         // count alike (#586); a twin's own indexer counts by the member the bound tree names.
         var kind = KindOf((IPropertySymbol)index.IndexerSymbol, context);
-        var counted = kind == Kind.Face ? $"{Eq.Count}({{0}})" : $"{{0}}.{count.Name.ToCamelCase()}";
+        var counted = kind is Kind.Face or Kind.FaceOfAny ? $"{Eq.Count}({{0}})" : $"{{0}}.{count.Name.ToCamelCase()}";
         return CountedBack(kind, receiver, context.Converter.ConvertIr(hat.Operand), counted,
             Indexer.NamesOf((IPropertySymbol)index.IndexerSymbol), access, context);
     }
@@ -517,7 +523,7 @@ internal sealed class Place
     {
         if (!Indexer.IsListFace(indexer)) return Kind.Indexer;
         context.UsedHelpers.Add(Eq.Import);
-        return Kind.Face;
+        return Boxing.SaysNoItem(indexer.ContainingType) ? Kind.FaceOfAny : Kind.Face;
     }
 
     /// <summary>An indexer's place, unless it takes more parts than a template holds, which is refused

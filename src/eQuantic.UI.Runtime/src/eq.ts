@@ -191,7 +191,7 @@ import {
   setAdd,
   zip,
 } from './utils/collections';
-import { dictionary, pair } from './utils/dictionary';
+import { dictionary } from './utils/dictionary';
 import { rectangular, rectangularOf } from './utils/rectangular-array';
 import { hashSet, hashSetOf } from './utils/hash-set';
 import {
@@ -299,14 +299,18 @@ import {
   compareTo as enumCompareTo,
   hasFlag as enumHasFlag,
   isBoxOf,
+  isItemOf,
   isDefined as enumIsDefined,
   name as enumName,
   unbox,
   unboxEnum as enumUnbox,
   unboxTo,
+  unboxTuple,
   values as enumValues,
 } from './utils/box';
-import { anonymousObject, asReference } from './utils/marks';
+import { anonymousObject, asReference, boxingItems } from './utils/marks';
+import { itemOfAny, setItemOfAny } from './utils/list-of-any';
+import { boxedAt, isPair, isTuple, pair, unboxAny } from './utils/tuples';
 import { lockGate, newObject } from './utils/net-object';
 import { provideService, resolveService } from './utils/services';
 import { StyleBuilder } from './utils/style-builder';
@@ -383,14 +387,26 @@ export const or = (left: boolean, right: boolean): boolean => left || right;
 export const and = (left: boolean, right: boolean): boolean => left && right;
 
 export const $eq = {
-  /** A boxing conversion of an enum member or a float into `object`, `Enum` or an interface, which carries its type (#552, #768, #954, #2499). */
+  /** A boxing conversion of an enum member, a float or a char into `object`, `Enum` or an interface, which carries its type (#552, #768, #954, #2499, #3169). */
   box,
   /** An unboxing to a primitive value type, which refuses a box of another type and a value that cannot be one. */
   unbox,
   /** An unboxing to a struct or a record struct of the app's, which refuses anything but an instance of its twin (#2488). */
   unboxTo,
-  /** `o is Tone` and `o is float` over a value held as `object`. */
+  /** An unboxing to a value tuple or a pair, by the test of its items' types, each out of its box (#3169). */
+  unboxTuple,
+  /** Whether an item of a tuple that is unboxed may be one of the type named, by its box where it has one (#3169). */
+  isItemOf,
+  /** A value out of the box it may be in, for a reader that does not know its type: `(T)o` (#3169). */
+  unboxAny,
+  /** `o is Tone`, `o is float` and `o is char` over a value held as `object`. */
   isBox: isBoxOf,
+  /** Whether a value held as `object` is a value tuple of so many items, and whether it is a `KeyValuePair` (#3169). */
+  isTuple,
+  isPair,
+  /** A sequence converted to a face that says nothing of what it holds, which keeps the box each element is handed over in (#3169). */
+  boxingItems,
+  boxedAt,
   /** A list or an array converted to `object` or an interface, compared and hashed by its identity from then on (#954). */
   reference: asReference,
   /** An anonymous object, never equal to a value held as data of the same members (#742). */
@@ -650,6 +666,8 @@ export const $eq = {
     /** A list face's indexer, read and written, for an array and a twin alike (#586). */
     item: listItem,
     setItem: listSetItem,
+    itemOfAny,
+    setItemOfAny,
     sameItem,
     pairComparer,
     /** `new HashSet<T>(…)`, and a set an initializer or a collection expression builds. */

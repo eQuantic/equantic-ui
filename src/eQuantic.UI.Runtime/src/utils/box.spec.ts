@@ -1,10 +1,31 @@
 import { describe, expect, it } from 'vitest';
-import { box, Boxed, compareTo, hasFlag, isBoxOf, isDefined, name, SINGLE, unbox, unboxed, unboxEnum, unboxTo, values } from './box';
+import {
+  box,
+  Boxed,
+  CHAR,
+  compareTo,
+  hasFlag,
+  isBoxOf,
+  isDefined,
+  isItemOf,
+  name,
+  SINGLE,
+  unbox,
+  unboxed,
+  unboxEnum,
+  unboxTo,
+  unboxTuple,
+  values,
+} from './box';
 import { Decimal, decConvert } from './decimal';
 import { equals, equalsInstance } from './equals';
 import { format } from './format';
 import { hash } from './hash';
 import { equatableCall, sameGeneric, sameKey } from './key-equality';
+import { enumerable } from './linq';
+import { itemOfAny, setItemOfAny } from './list-of-any';
+import { asReference as reference, boxingItems, itemBoxOf } from './marks';
+import { boxedAt, isPair, isTuple, pair, unboxAny } from './tuples';
 
 /** The shapes the compiler writes for `enum Tone { Warm, Cool }`, `enum Other { Small }` and a flags enum. */
 const tone = { names: ['Warm', 'Cool'], keys: ['warm', 'cool'], values: [0, 1], flags: false, digits: 8 };
@@ -186,5 +207,133 @@ describe('a member held as Enum', () => {
     expect(equalsInstance(box(0.5, SINGLE), 0.5, typed)).toBe(true);
     expect(equalsInstance(box(0.5, SINGLE), 0.25, typed)).toBe(false);
     expect(sameGeneric(box('cool', 'Tone', tone), 'cool')).toBe(false);
+  });
+});
+
+describe('a char and a tuple held as an object', () => {
+  const char = (value: string) => box(value, CHAR) as Boxed;
+
+  it('is a char and not its text', () => {
+    expect(char('a').equals(char('a'))).toBe(true);
+    expect(char('a').equals('a')).toBe(false);
+    expect(isBoxOf(char('a'), CHAR)).toBe(true);
+    expect(isBoxOf('a', CHAR)).toBe(false);
+    expect(`${char('a')}|${JSON.stringify([char('a')])}|${char('a').getHashCode() === hash('a')}`).toBe('a|["a"]|true');
+  });
+
+  it('unboxes to a char alone, and a text that is one passes as it did', () => {
+    expect(unbox(char('a'), CHAR)).toBe('a');
+    expect(unbox('a', CHAR)).toBe('a');
+    expect(() => unbox('ab', CHAR)).toThrow("Unable to cast object of type 'System.String' to type 'System.Char'.");
+    expect(() => unbox(char('a'), 'System.Int32')).toThrow("Unable to cast object of type 'System.Char' to type 'System.Int32'.");
+  });
+
+  it('compares by its code, and refuses a value of another type', () => {
+    expect(compareTo(char('a'), char('B'))).toBe(31);
+    expect(compareTo(char('a'), null)).toBe(1);
+    expect(() => compareTo(char('a'), 'a')).toThrow('Object must be of type Char.');
+  });
+
+  it('tells a tuple from a list, an array and a pair', () => {
+    expect(isTuple([1, 'a'])).toBe(true);
+    expect(isTuple([1, 'a'], 3)).toBe(false);
+    expect(isTuple(reference([1, 2]), 2)).toBe(false);
+    expect(isTuple(pair('k', 1), 2)).toBe(false);
+    expect(isPair(pair('k', 1))).toBe(true);
+    expect(isPair(['k', 1])).toBe(false);
+  });
+
+  it('unboxes a tuple item by item, and refuses one of other types', () => {
+    const test = (held: unknown) => isTuple(held, 2) && isBoxOf(held[1], CHAR);
+    const read = (held: unknown) => [(held as unknown[])[0], ((held as unknown[])[1] as Boxed).value];
+    const name = 'System.ValueTuple`2[System.Int32,System.Char]';
+    expect(unboxTuple([1, char('x')], test, name, false, read)).toEqual([1, 'x']);
+    expect(unboxTuple(null, test, name, true, read)).toBeNull();
+    expect(() => unboxTuple(null, test, name)).toThrow('Object reference not set to an instance of an object.');
+    expect(() => unboxTuple([1, 'x'], test, name)).toThrow(
+      `Unable to cast object of type 'System.ValueTuple\`2[System.Int32,System.String]' to type '${name}'.`,
+    );
+  });
+
+  it('takes an item in no box where the value alone would be taken, and its box at its word', () => {
+    expect([char('x'), 'x', 'xy', 1].map((item) => isItemOf(item, CHAR))).toEqual([true, true, false, false]);
+    expect([box(0.5, SINGLE), 0.5, 'a', char('a')].map((item) => isItemOf(item, SINGLE))).toEqual([true, true, false, false]);
+    const cool = box('cool', 'Tone', tone);
+    expect([cool, 'cool', 'none', 1, box('small', 'Other', other), null].map((item) => isItemOf(item, 'Tone', tone))).toEqual([
+      true,
+      true,
+      false,
+      true,
+      false,
+      false,
+    ]);
+  });
+
+  it('is asked by a cast to string whether it is a text', () => {
+    expect(unbox('a', 'System.String', true)).toBe('a');
+    expect(unbox(null, 'System.String', true)).toBeNull();
+    for (const [value, type] of [[char('a'), CHAR], [box('cool', 'Tone', tone), 'Tone'], [1, 'System.Int32']] as const)
+      expect(() => unbox(value, 'System.String', true)).toThrow(`Unable to cast object of type '${type}' to type 'System.String'.`);
+  });
+
+  it('leaves its box for a reader that knows no type, and a list keeps the boxes in it', () => {
+    expect([char('a'), box('cool', 'Tone', tone), 'text', 3, null, undefined].map(unboxAny)).toEqual(['a', 'cool', 'text', 3, null, undefined]);
+    expect(unboxAny(boxedAt([1, char('x')], 1))).toEqual([1, 'x']);
+    const held = unboxAny(boxedAt(pair('k', char('x')), 1));
+    expect(isPair(held)).toBe(true);
+    expect(held.value).toBe('x');
+    const list = [char('a'), box('cool', 'Tone', tone)];
+    expect(unboxAny(list)).toBe(list);
+    expect(unboxAny(reference(list))).toBe(list);
+    expect(unboxAny(boxedAt([char('x'), list], 0))[1]).toBe(list);
+    const nested = unboxAny(boxedAt([boxedAt([1, char('x')], 1), boxedAt(pair('k', boxedAt([char('y'), list], 0)), 1)], 0, 1));
+    expect(nested[0]).toEqual([1, 'x']);
+    expect(isPair(nested[1])).toBe(true);
+    expect(nested[1].value).toEqual(['y', list]);
+  });
+
+  it('leaves in its box an item of a tuple that was an object before the tuple was boxed', () => {
+    const back = unboxAny(boxedAt([char('a'), char('b')], 1));
+    expect(back[0]).toBeInstanceOf(Boxed);
+    expect(back[1]).toBe('b');
+    const plain = [1, char('a')];
+    expect(unboxAny(plain)).toBe(plain);
+  });
+
+  it('a sequence that went into a face with no type hands over each element in its box, each time it is walked', () => {
+    const chars = ['a', 'b'];
+    const inItsBox = (item: unknown) => char(item as string);
+    expect(itemBoxOf(chars)).toBeUndefined();
+    expect(boxingItems(chars, inItsBox)).toBe(chars);
+    const walked = enumerable(chars, true) as Iterable<unknown>;
+    for (let time = 0; time < 2; time++) expect([...walked].map((item) => isBoxOf(item, CHAR))).toEqual([true, true]);
+    expect([...(enumerable(chars) as Iterable<unknown>)]).toEqual(['a', 'b']);
+    expect(isBoxOf(itemOfAny(chars, 1), CHAR)).toBe(true);
+    expect(setItemOfAny(chars, 1, char('c'))).toBeInstanceOf(Boxed);
+    expect(chars).toEqual(['a', 'c']);
+    const objects = [char('a'), 'a'];
+    expect(isBoxOf(itemOfAny(objects, 0), CHAR)).toBe(true);
+    setItemOfAny(objects, 1, char('b'));
+    expect(objects[1]).toBeInstanceOf(Boxed);
+    expect(boxingItems(null, inItsBox)).toBeNull();
+    expect(boxingItems('ab', inItsBox)).toBe('ab');
+  });
+
+  it('hands a typed Equals of the app the value as it is, and compares a tuple out of its boxes', () => {
+    const asked: unknown[] = [];
+    class First {
+      static $equatable = { 'System.IEquatable<T>|(int, char)': 'equalsTyped' };
+      equalsTyped(other: unknown): boolean {
+        asked.push(other);
+        return true;
+      }
+    }
+    const typed = equatableCall('System.IEquatable<T>|(int, char)');
+    expect(typed(new First(), [1, 'a'])).toBe(true);
+    expect(asked).toEqual([[1, 'a']]);
+    expect(typed(boxedAt([1, char('a')], 1), [1, 'a'])).toBe(true);
+    expect(typed([1, 'a'], [1, 'a'])).toBe(true);
+    expect(typed(boxedAt([1, char('a')], 1), [1, 'b'])).toBe(false);
+    expect(equatableCall('System.IEquatable<T>|char')(char('a'), 'a')).toBe(true);
   });
 });

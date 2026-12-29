@@ -204,7 +204,7 @@ public static class PatternConverter
     /// <summary>
     /// How the value at <paramref name="access"/> is read once <paramref name="pattern"/> has matched it, which is what a
     /// designation binds, a subpattern reads and the right side of an <c>and</c> is asked: C# types it as the type the
-    /// pattern narrowed it to, so a member or a float is out of its box by then (<see cref="Strategies.Boxing.Read"/>).
+    /// pattern narrowed it to, so a member, a float or a char is out of its box by then (<see cref="Strategies.Boxing.Read"/>).
     /// <c>c is Tone { } t</c> bound the box, and <c>c is Tone and Tone.Cool</c> compared it with a key (#2499).
     /// </summary>
     private static string Matched(PatternSyntax pattern, string access, ConversionContext context)
@@ -214,7 +214,8 @@ public static class PatternConverter
         var read = Strategies.Boxing.Read(input, narrowed, access, context);
         // A value matched as an interface or an object is boxed, a copy of its own that every pattern of the operation asks.
         if ((input.UnwrapNullable() ?? input) is var held && Strategies.ValueCopies.IsMutableValue(held) && narrowed.IsReferenceType)
-            return context.MatchParts.Copy(access, narrowed, JsExprWriter.Write(Strategies.ValueCopies.Copy(held, JsExpr.Opaque(access))));
+            return context.MatchParts.Copy(access, narrowed, Strategies.Boxing.ChangesWhenBoxed(held) ? read
+                : JsExprWriter.Write(Strategies.ValueCopies.Copy(held, JsExpr.Opaque(access))));
         // The value a box or a nullable holds is out of it here, and a copy of it by then.
         return SymbolEqualityComparer.Default.Equals(input, narrowed) ? read : Own(read, narrowed, matched, context);
     }
@@ -254,6 +255,15 @@ public static class PatternConverter
         // stronger test exists, so this is never weaker than before.
         if (recursive.Type is { } patternType)
             checks.Add(TypeCheck(patternType, access, context));
+        // `o is (int n, char c)` over an object asks for an ITuple of that many items, each held as an object (#3169). The
+        // bound tree names that interface where another positional pattern has the Deconstruct it calls.
+        else if (recursive.PositionalPatternClause is { } asked
+            && context.SemanticHelper.GetOperation(recursive) is IRecursivePatternOperation { DeconstructSymbol: not IMethodSymbol, InputType: var over }
+            && Strategies.Boxing.IsABox(over))
+        {
+            context.UsedHelpers.Add(Eq.Import);
+            checks.Add($"{Eq.IsTuple}({access}, {asked.Subpatterns.Count})");
+        }
         else if (recursive.PropertyPatternClause != null || recursive.PositionalPatternClause != null)
             checks.Add($"{access} != null");
         access = Matched(recursive, access, context);
@@ -454,8 +464,8 @@ public static class PatternConverter
         // A type the platform represents by a value of its own, read off the SYMBOL: the spelling
         // missed `Int32` and `System.Int64`, and asked a long, which is a BigInt here, whether it was
         // a number, so `o is long` was false for every long.
-        // An enum or a float tested over a value held as object is asked of its box (Boxing): its key was a string
-        // and its number a double, so `o is Tone` was any value and `o is string` a member (#552, #954). A package's
+        // An enum, a float or a char tested over a value held as object is asked of its box (Boxing): its key was a string,
+        // its number a double and a char a text, so `o is Tone` was any value and `o is string` a member (#552, #954, #3169). A package's
         // enum is not: the package's fence below refuses its test (EQ2004), as it refuses every other type of a
         // package, since a value of it the server hands over arrives with no box to ask. One of the SDK's own is written
         // in a box as an app's is, wherever it is declared.
@@ -465,8 +475,21 @@ public static class PatternConverter
         // over a `StoredUpload?`. The browser answers that of any type, one it has nothing of included.
         var held = type is not null && IsHeldAs(input, type);
         if (!ofAPackage)
+        {
             if (Strategies.Boxing.TestsABox(typeSyntax, input, context))
                 return Strategies.Boxing.IsBox(context.SemanticHelper.GetType(typeSyntax)!, access, context);
+            // A tuple or a pair is an array, so one held as object is asked how many items it has and what each is.
+            if (Strategies.Boxing.IsABox(input) && Strategies.Boxing.ItemsOf(type) is not null)
+            {
+                var items = Strategies.Boxing.TestOf(type!, access, context, out var untold);
+                if (untold is null) return $"({items})";
+                context.Report(typeSyntax, ConversionSeverity.Error, "EQ2004",
+                    $"A type test of '{typeSyntax}' over a value held as '{input!.ToDisplayString()}' has no JavaScript translation: the browser "
+                    + $"holds nothing that says an item of it is a '{untold.ToDisplayString()}'. Keep the value in a member of its own type, or "
+                    + "in a class, a record or a struct of your own, and test that.");
+                return "false";
+            }
+        }
         if (type is INamedTypeSymbol known && ScalarCheck(known, access, context) is { } scalar)
             return scalar;
         switch ((typeSyntax is NullableTypeSyntax nullable ? nullable.ElementType : typeSyntax).ValueText())
@@ -599,7 +622,8 @@ public static class PatternConverter
     /// <summary>
     /// The test that <paramref name="access"/> is a <paramref name="type"/> no syntax names, the type an interface's typed
     /// <c>Equals</c> is over, or null where nothing the browser holds says a value is one: an enum's member, a package's type,
-    /// one whose value is its data alone. It asks what <c>x is T</c> asks and refuses nothing, since the C# tested nothing.
+    /// one whose value is its data alone. It asks what <c>x is T</c> asks and refuses nothing, since the C# tested nothing. The value is
+    /// one generic code hands over, so an item of a tuple is in no box and is asked what it is without one (#3169).
     /// <paramref name="byName"/> asks a class for the name its twin declares, with no import (<see cref="TypesAskedByName"/>).
     /// </summary>
     internal static string? TypeTest(ITypeSymbol type, string access, ConversionContext context, bool byName = false)
@@ -612,6 +636,8 @@ public static class PatternConverter
                 return $"Array.isArray({access})";
             case INamedTypeSymbol { TypeKind: TypeKind.Interface } contract:
                 return InterfaceTests.TestOf(contract, access, context);
+            case INamedTypeSymbol items when Strategies.Boxing.ItemsOf(items) is not null:
+                return Strategies.Boxing.TestOf(items, access, context, out var untold, unboxing: true) is var told && untold is null ? $"({told})" : null;
             case INamedTypeSymbol { TypeKind: TypeKind.Class or TypeKind.Struct } named:
                 if (ScalarCheck(named, access, context) is { } scalar) return scalar;
                 if (ExceptionTypes.Is(named)) return ExceptionTypes.Test(access, named, context);
@@ -643,7 +669,7 @@ public static class PatternConverter
                 return $"{Eq.Equals}({access}, {constant})";
             }
         }
-        // A member or a float compared with a value held as object is a box compared with a box (Boxing).
+        // A member, a float or a char compared with a value held as object is a box compared with a box (Boxing).
         if (Strategies.Boxing.BoxedConstant(value) is not null)
         {
             context.UsedHelpers.Add(Eq.Import);
