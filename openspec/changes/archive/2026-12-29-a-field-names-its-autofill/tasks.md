@@ -14,7 +14,7 @@
 - [x] 3.1 The session tells the keyboard what the field asks for, and starts it over when that changes
 - [x] 3.2 iOS: a content type for each, and nil for none
 - [x] 3.3 `AutofillSession`, and Android's virtual structure over it
-- [ ] 3.4 On the emulator: a service is told of the fields, fills the form and is asked to save. On the simulator: the keyboard
+- [x] 3.4 On the emulator: a service is told of the fields, fills the form and is asked to save. On the simulator: the keyboard
   opens with the field's content type, and a field that asks for nothing after one that did is offered nothing
 
 - [x] 3.5 A line being edited is asked for with no width, which an x64 Android drew as three dots
