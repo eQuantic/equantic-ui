@@ -1,3 +1,4 @@
+using eQuantic.UI.Code;
 using eQuantic.UI.Primitives;
 
 namespace eQuantic.UI.Server;
@@ -199,6 +200,39 @@ internal static class AbsentCapabilities
         public AppLifecycleState Current => AppLifecycleState.Resumed;
 
         public IDisposable Subscribe(Action<AppLifecycleState> onChanged) => NoSubscription.Instance;
+    }
+
+    /// <summary>Nobody types in a page while the server draws it, so an editor opened here has nothing to answer and asks
+    /// nothing of the endpoint this same server maps (#2937).</summary>
+    internal sealed class CodeServer : ICodeServer
+    {
+        public IServedCode Open(string name, string path = "") => Unasked.Instance;
+
+        private sealed class Unasked : IServedCode
+        {
+            internal static readonly Unasked Instance = new();
+
+            public Task<CodeCompletionList> CompleteAsync(CodeDocument document, CodePosition position,
+                CodeCompletionContext context, CancellationToken cancellation) => Task.FromResult(CodeCompletionList.Empty);
+
+            public Task<CodeHover?> HoverAsync(CodeDocument document, CodePosition position, CancellationToken cancellation) =>
+                Task.FromResult<CodeHover?>(null);
+
+            public Task<CodeSignatureHelp?> SignatureHelpAsync(CodeDocument document, CodePosition position,
+                CodeSignatureContext context, CancellationToken cancellation) => Task.FromResult<CodeSignatureHelp?>(null);
+
+            public Task<IReadOnlyList<CodeLocation>> DefinitionsAsync(CodeDocument document, CodePosition position,
+                CodeDefinitionKind kind, CancellationToken cancellation) => Task.FromResult<IReadOnlyList<CodeLocation>>([]);
+
+            public Task<IReadOnlyList<CodeLocation>> ReferencesAsync(CodeDocument document, CodePosition position,
+                CancellationToken cancellation) => Task.FromResult<IReadOnlyList<CodeLocation>>([]);
+
+            public Task<IReadOnlyList<CodeSymbol>> SymbolsAsync(CodeDocument document, CancellationToken cancellation) =>
+                Task.FromResult<IReadOnlyList<CodeSymbol>>([]);
+
+            public Task<IReadOnlyList<CodeFold>> FoldsAsync(CodeDocument document, CancellationToken cancellation) =>
+                Task.FromResult<IReadOnlyList<CodeFold>>([]);
+        }
     }
 
     /// <summary>

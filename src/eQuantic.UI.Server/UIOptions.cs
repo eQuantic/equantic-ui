@@ -502,6 +502,30 @@ public class UIOptions
         return this;
     }
 
+    /// <summary>
+    /// Lets the code editors of the app's pages ask its server for what a browser cannot know, a list of a project's members, what a
+    /// name is, where it is declared: <c>ui.UseCodeServer(code =&gt; code.Serve("pad", editor =&gt; project.Fork().File("Program.cs"),
+    /// rule =&gt; rule.RequireAuthorization()))</c>. A component opens the name with <see cref="eQuantic.UI.Code.ICodeServer"/>. What it
+    /// may cost is read from <c>Eq:CodeServer</c>.
+    /// </summary>
+    public UIOptions UseCodeServer(Action<CodeServerBuilder> configure)
+    {
+        ArgumentNullException.ThrowIfNull(configure);
+        // One builder however many times this is called, as for the server events.
+        if (CodeServer is null)
+        {
+            CodeServer = new CodeServerBuilder();
+            RegisterServices(CodeServer.Register);
+            var code = CodeServer;
+            RegisterEndpoints(endpoints => CodeServerEndpoint.Map(endpoints, code.EndpointConventions));
+        }
+        configure(CodeServer);
+        return this;
+    }
+
+    /// <summary>The code server the app configured, or null when it called no <see cref="UseCodeServer"/>.</summary>
+    internal CodeServerBuilder? CodeServer { get; private set; }
+
     /// <summary>The uploads the app configured, or null when it called no <see cref="UseUploads"/>.</summary>
     internal UploadsBuilder? Uploads { get; private set; }
 

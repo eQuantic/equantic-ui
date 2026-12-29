@@ -7,18 +7,18 @@
 
 ## 2. The server
 
-- [ ] 2.1 `UseCodeServer`, `Serve`, the rule and its refusal at startup, `Eq:CodeServer` and its validator
-- [ ] 2.2 The endpoint: the origin, the body's cap, who may ask, the kinds, the cancellation, the time and the count of questions
-- [ ] 2.3 The editors kept: the revisions, the edit applied, the text that was lost, the owner, the bound and the rest
-- [ ] 2.4 The list cut by the word, and an entry resolved by its place
-- [ ] 2.5 The check: each refusal and each limit over a real Kestrel, a question cancelled by its page seen cancelled by the provider
+- [x] 2.1 `UseCodeServer`, `Serve`, the rule and its refusal at startup, `Eq:CodeServer` and its validator
+- [x] 2.2 The endpoint: the origin, the body's cap, who may ask, the kinds, the cancellation, the time and the count of questions
+- [x] 2.3 The editors kept: the revisions, the edit applied, the text that was lost, the owner, the bound and the rest
+- [x] 2.4 The list cut by the word, and an entry resolved by its place
+- [x] 2.5 The check: each refusal and each limit over a real Kestrel, a question cancelled by its page seen cancelled by the provider
 
 ## 3. The page
 
-- [ ] 3.1 `ICodeServer` and `IServedCode` in the engine, and the page's half behind them, written once: the revision, the lines that differ, the lost text, the refusal said once
+- [x] 3.1 `ICodeServer` and `IServedCode` in the engine, and the page's half behind them, written once: the revision, the lines that differ, the lost text, the refusal said once
 - [ ] 3.2 The questions and the answers, one declaration for both ends, each written and read back on both
 - [ ] 3.3 The browser's line to the server, a module a page loads when it asks for the capability
-- [ ] 3.4 The page's half over the server's in one process, with no browser
+- [x] 3.4 The page's half over the server's in one process, with no browser
 - [ ] 3.5 The check: a browser over a real server types a word, takes an entry with its documentation, and is told a signature
 
 ## 4. The budget

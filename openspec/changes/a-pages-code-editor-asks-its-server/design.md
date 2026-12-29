@@ -59,8 +59,9 @@ is about, the last one the server is known to hold, and the lines that differ be
 signature) each say the same edit and the second finds it done. Lines are shared between documents, so a revision kept costs its
 edit.
 
-**A server that lost the text says so, once.** It answers 409 with the last revision it holds, or none, and the page asks again from
-there. An instance restarted, an editor let go of after a rest, and a second instance behind a balancer are the same case, and none
+**A server that lost the text says so, once.** It answers that the text is lost, with the last revision it holds, or none, and the
+page asks again from there. That is an answer like another, a 200: an error of HTTP's would be a red line in the browser's console
+each time a server starts again. An instance restarted, an editor let go of after a rest, and a second instance behind a balancer are the same case, and none
 of them is an error a person sees. The page says how many lines and characters the text has, and a result that differs is a lost
 text too: a wrong place is worse than a second question.
 
@@ -70,8 +71,9 @@ nothing. More matched: it is incomplete, and the editor asks again at the next l
 second letter usually settles it.
 
 **An entry is known by its place in a list.** The page keeps which list and which index each entry came from, beside the entry and
-not in it, and resolving sends the two. The server keeps the list of the last question. An entry of a list it let go of resolves to
-itself, with no documentation, which the contract allows.
+not in it, and resolving sends the two. The server keeps the last eight lists of an editor, since a newer question may have been answered
+between a list and the entry selected in it. An entry of a list it let go of resolves to itself, with no documentation, which the
+contract allows.
 
 **The page's half is written once, in the engine.** What numbers the texts, finds the lines that differ, asks again from a text the
 server holds and remembers which list an entry came from is C# in `eQuantic.UI.Code`, transpiled as the rest of the engine is. What
@@ -114,9 +116,10 @@ limiter too, through `ConfigureEndpoints`, as for the server's events.
 **Refused is said once.** A 401, a 403 or a 404 stops the page from asking until it is loaded again, and reaches the session's
 `Failed` and the console once. A person who types would otherwise refuse themselves at every key.
 
-**The capability, and not a class to build.** `ICodeServer` comes from the context, as `IUploads` and `IServerEvents` do. It is null
-where there is no server to ask, on Photon and while the server renders, and an editor with no provider still completes from its
-words.
+**The capability, and not a class to build.** A page takes `ICodeServer` in its constructor, as it takes `IUploads` or
+`IServerEvents`, and keeps what it opened in a field that is never null, so what it writes has no case for the server. While the
+server draws the page the capability is the absent one: what it opens answers nothing and asks nothing. On Photon there is no server
+to ask, and an app hands its editor the provider itself.
 
 ## What it does not do
 

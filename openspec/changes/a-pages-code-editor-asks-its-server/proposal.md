@@ -24,10 +24,11 @@ the server keeps for each editor and for how long, and who may ask.
           .Serve("pad", editor => project.Fork().File("Program.cs"), rule => rule.RequireAuthorization())));
   ```
 
-- **In the page**, a component asks its context for the server and hands what it opens to its editor:
+- **In the page**, a component takes the server in its constructor and hands what it opens to its editor:
 
   ```csharp
-  _csharp ??= context.GetService<ICodeServer>()?.Open("pad");
+  private readonly IServedCode _csharp;
+  public ScriptPage(ICodeServer server) => _csharp = server.Open("pad");
 
   new CodeEditor(text, "csharp") { Completions = [_csharp], HoverProviders = [_csharp], SignatureProviders = [_csharp] }
   ```
