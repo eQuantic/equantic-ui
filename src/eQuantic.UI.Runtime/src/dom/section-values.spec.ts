@@ -124,6 +124,24 @@ describe('what leaves its section', () => {
     }
   });
 
+  it('keeps the look of the control it stood in while that one holds text, at its depth, and no touch of it', () => {
+    const item = () => el('div', { id: 'item' });
+    const classesOf = (tree: HtmlNode): string[] => {
+      document.body.replaceChildren();
+      return [...lift(mounted(tree).host.querySelector<HTMLElement>('#item')!, sortableTheme({})).classList];
+    };
+    // This DOM answers no `:placeholder-shown`: that an empty entry leaves its control empty is the browser's to say.
+    const entry = el('input', { class: 'eq-entry', value: 'Ada' });
+
+    expect(classesOf(el('div', { class: 'eq-control eq-populated' }, item()))).toEqual(['eq-control-disabled', 'eq-populated']);
+    expect(classesOf(el('div', { class: 'eq-control' }, item(), entry))).toEqual(['eq-control-disabled', 'eq-populated']);
+    expect(classesOf(el('div', { class: 'eq-control eq-unpopulated' }, item(), entry))).toEqual([]);
+    const nested = (outer: string, inner: string) =>
+      el('div', { class: `eq-control ${outer}` }, el('div', { class: `eq-control eq-control-2 ${inner}` }, item()));
+    expect(classesOf(nested('eq-unpopulated', 'eq-populated'))).toEqual(['eq-control-disabled', 'eq-control-2', 'eq-populated']);
+    expect(classesOf(nested('eq-populated', 'eq-unpopulated')), 'the nearest control is the one it stood in').toEqual([]);
+  });
+
   it('takes no colour scope where no section has one', () => {
     const { host } = mounted(section(el('div', { id: 'item' })));
 

@@ -23,13 +23,14 @@ internal sealed partial class EmitVisitor
         heroes.Drew(hero, node, s, place);
     }
 
-    /// <summary>What a Hero's child looks like where <paramref name="s"/> drew it, at rest and outside every clip around
-    /// it: the picture a flight is drawn with.</summary>
-    internal HeroDrawing PictureOf(EmitState s, in Matrix2D transform)
+    /// <summary>What <paramref name="hero"/>'s child looks like where its last frame drew it, at rest and outside every clip
+    /// around it: the picture a flight is drawn with.</summary>
+    internal HeroDrawing PictureOf(HeroState hero)
     {
+        var (s, transform) = (hero.Drawn, hero.Place.Transform);
         var picture = new DisplayListBuilder();
         picture.PushTransform(transform);
-        EmitStill(s, picture);
+        EmitStill(s, hero.Look, picture);
         picture.Pop();
         return new HeroDrawing(picture.PictureFrom(0), transform.TransformBounds(s.Node.Bounds));
     }

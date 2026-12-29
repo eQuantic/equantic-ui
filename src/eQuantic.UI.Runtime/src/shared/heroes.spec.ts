@@ -18,7 +18,7 @@ import { settledUnder, type StubbedMotionQuery } from '../utils/test-reduced-mot
 import { AnimatedBuilder } from './animated-builder-node';
 import { Canvas } from './canvas-node';
 import { FlightPath } from './components/FlightPath';
-import { Theme } from './vocabulary';
+import { Control, StyleDiff, Theme } from './vocabulary';
 import { photonTheme } from './design-system.generated';
 import { WebFrameTicker } from './devices/frame-ticker';
 import { Hero } from './hero-node';
@@ -948,6 +948,28 @@ describe('what an app draws of a Hero’s flight', () => {
       scopes(container),
       'the section, and the placeholder that stands beside the Hero',
     ).toEqual([true, true]);
+  });
+
+  it('flies as populated as its control is, which its element stands inside, and draws no answer so', async () => {
+    const full = new BoxStyle({ populated: new StyleDiff({ opacity: 0.5 }) });
+    const field = (shuttle: ((at: HeroShuttle) => VisualNode) | null = null) =>
+      new Hero(
+        'photo-7',
+        new Control(new Box(full, new Text('header', 'label')), false, true),
+        FLIGHT,
+        null,
+        shuttle,
+      );
+    const { page } = await mounted(listOf(hero('item')));
+    await page.show(detailOf(field()));
+    expect(layer()!.querySelector('.eq-populated')!.textContent).toBe('header');
+    frame(200);
+
+    await page.show(listOf(hero('item')));
+    frame(400);
+    await page.show(detailOf(field(() => new Text('answered', 'label'))));
+    expect(layer()!.textContent).toBe('answered');
+    expect(layer()!.querySelector('.eq-populated')).toBeNull();
   });
 
   it('hands the shuttle’s builder how far the flight is and the size of the box in flight', async () => {

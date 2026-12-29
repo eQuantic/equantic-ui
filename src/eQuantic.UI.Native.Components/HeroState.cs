@@ -22,6 +22,9 @@ internal sealed class HeroState : IDisposable
     /// of a Hero that has just left can still be taken from it.</summary>
     public EmitState Drawn { get; set; }
 
+    /// <summary>The states its place lent it as that frame drew it: <see cref="Drawn"/>'s scope has walked on since.</summary>
+    public PlaceLook Look { get; set; }
+
     /// <summary>The Hero's box in the window, as the last frame drew it.</summary>
     public Rect Box { get; set; }
 

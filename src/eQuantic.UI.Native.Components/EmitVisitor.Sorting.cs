@@ -65,7 +65,7 @@ internal sealed partial class EmitVisitor
         var shadows = BoxShadows.Of(s.Theme, 0, lift.CopyShadows, s.Mode, s.Contrast);
         shadows.Paint(copy, lifted, inner: false);
         shadows.Paint(copy, lifted, inner: true);
-        EmitStill(s, copy);
+        EmitStill(s, s.Press.Look, copy);
         copy.Pop();
         lift.Copy = copy.PictureFrom(0);
         lift.Center = transform.Transform(new Point(bounds.X + bounds.Width / 2, bounds.Y + bounds.Height / 2));
@@ -76,9 +76,13 @@ internal sealed partial class EmitVisitor
     /// and nothing the frame would take for the node itself. What a carried item's copy and a Hero's picture (#1561)
     /// are drawn by.
     /// </summary>
-    private void EmitStill(EmitState s, DisplayListBuilder copy)
+    /// <param name="s">The node, as its walk drew it.</param>
+    /// <param name="look">The states its place lent it then.</param>
+    /// <param name="copy">What it is drawn into.</param>
+    private void EmitStill(EmitState s, in PlaceLook look, DisplayListBuilder copy)
     {
         var still = s.Apart(copy);
+        still.Press.Look = look.Untouched();
         foreach (var child in s.Node)
             Emit(still with { Node = child });
     }

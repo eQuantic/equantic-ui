@@ -129,8 +129,8 @@ its departures and arrivals, by these rules, on Photon and in the browser alike:
 During a flight, the arriving Hero SHALL keep its box, its semantics and its input, and SHALL draw nothing at its
 place unless its `placeholder` stands there. The default shuttle SHALL be the arriving Hero's drawing taken when the
 flight starts, scaled uniformly to cover the in-flight box, centred and clipped to it. That drawing SHALL be the one the page shows: a transform of the Hero's child, or of
-what the Hero stands in, SHALL be applied to it once, and it SHALL keep the look its place gave it, a scrolled or
-collapsed header's included. A child that draws no box of its own SHALL be hidden and pictured by what it holds. Where a
+what the Hero stands in, SHALL be applied to it once, and it SHALL keep the look its place gave it, that of
+a scrolled or collapsed header and that of a control that holds text included. A child that draws no box of its own SHALL be hidden and pictured by what it holds. Where a
 target cannot copy what the child runs (a frame, a video), its picture SHALL be the empty room it takes, and SHALL start
 nothing. Every shuttle SHALL be drawn above the page and above every overlay layer the page shows, and SHALL take no pointer and be hidden from assistive
 technology. A layer that plays its exit SHALL be drawn without the Hero that flies out of it, and a frame whose in-flight
@@ -153,6 +153,12 @@ box is empty SHALL draw no shuttle.
 - **WHEN** the arriving Hero's child is laid out at 400 × 240 under a scale of 0.5, its own or a parent's, and a flight
   to it is drawn on its last frame before landing
 - **THEN** the picture is drawn at 200 × 120, as the child is once it has landed
+
+#### Scenario: A field that holds text
+
+- **WHEN** the arriving Hero holds, or stands in, a `Control` whose entry shows text, a box of it states a `Populated`
+  border, and a flight to it is drawn
+- **THEN** the picture is drawn with that border, as the field at its place is
 
 #### Scenario: A child that draws no box
 

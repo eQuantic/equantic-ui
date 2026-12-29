@@ -4,6 +4,8 @@ using eQuantic.UI.Native.Components;
 using eQuantic.UI.Primitives;
 using FluentAssertions;
 using Xunit;
+// The test project has a record of its own named Control (the control matrix's).
+using ControlNode = eQuantic.UI.Primitives.Control;
 
 namespace eQuantic.UI.Native.Engine.Tests;
 
@@ -288,6 +290,36 @@ public class HeroPhotonTests
 
         Where(Frame(host, 16), Picture).Should().Equal(at);
         host.NeedsRender.Should().BeFalse();
+    }
+
+    [Fact]
+    public void APicture_KeepsTheLookOfTheControlAndTheHeaderAroundTheHero()
+    {
+        // A look its surroundings give a box is the box's as it stands: a picture taken without it would jump as it lands.
+        Hero Shows(StyleDiff? populated = null, StyleDiff? scrolled = null, StyleDiff? collapsed = null) =>
+            new("photo-7", new Box(new BoxStyle
+            {
+                Width = 400, Height = 240, Background = Cover,
+                Populated = populated, Scrolled = scrolled, Collapsed = collapsed,
+            }), TwoHundred);
+        Color Flown(Func<VisualNode> detail)
+        {
+            var (host, _) = Fly(detail);
+            var frame = Frame(host, 1000);
+            return frame.Single(c => c.Kind == DrawCommandKind.FillRRect && c.Shape.Rect is { Width: 400, Height: 240 }).Paint.Color;
+        }
+        VisualNode Under(Pinned header) => new ScrollView(new Column(gap: 0)
+        {
+            header,
+            new Box(new BoxStyle { Width = 400, Height = 2000 }),
+        }) { Height = 600, Offset = 100 };
+        var shown = new StyleDiff { Background = Picture };
+
+        var look = Picture.Resolve(ThemeMode.Light, ContrastLevel.Standard);
+        Flown(() => At(Header, Shows(populated: shown))).Should().NotBe(look, "no control is around it");
+        Flown(() => new ControlNode(At(Header, Shows(populated: shown)), populated: true)).Should().Be(look, "its control holds text");
+        Flown(() => Under(new Pinned(Shows(scrolled: shown)))).Should().Be(look, "the page is scrolled under it");
+        Flown(() => Under(new Pinned(Shows(collapsed: shown)) { CollapseExtent = 100 })).Should().Be(look, "its header has collapsed");
     }
 
     [Fact]

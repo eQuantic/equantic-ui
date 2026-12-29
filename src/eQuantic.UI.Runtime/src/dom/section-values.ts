@@ -12,7 +12,7 @@ import {
   SCROLLED_MARKER,
 } from '../shared/markers';
 import { COLLAPSE_VARIABLE } from '../shared/scrolled-pinned';
-import { colorBlockOf, SUBTREE_VARIABLES } from '../shared/style-atomizer';
+import { colorBlockOf, populatedAround, SUBTREE_VARIABLES } from '../shared/style-atomizer';
 import { readsRightToLeft } from './reading-direction';
 
 /** The marks of the runtime's that the page's rules read: a scrolled header, and one that collapses. */
@@ -44,9 +44,13 @@ const INHERITED: readonly string[] = [
 /** What {@link wear} gives an element: styles, the attributes the page's rules read, and classes. */
 export type Inherited = readonly (readonly [name: string, value: string])[];
 
-/** What `element` inherits where it stands, its own styles over what is around it. */
+/**
+ * What `element` inherits where it stands, its own styles over what is around it, and the look of the control it stands
+ * in while that one holds text (#3010), which is the control's alone: what is drawn beside `element` is in no control.
+ */
 export function inheritedBy(element: Element): Inherited {
-  return inheritedFrom(element, element);
+  const populated = populatedAround(element).map((name) => ['class', name] as const);
+  return [...inheritedFrom(element, element), ...populated];
 }
 
 /** What stands beside `element` inherits there: what is around it hands down, before any style of its own. */

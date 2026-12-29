@@ -54,6 +54,7 @@ public sealed class HeroClock
         }
         hero.Node = node;
         hero.Drawn = s;
+        hero.Look = s.Press.Look;
         hero.Box = s.Input.Locate(s.Node.Bounds).Bounds;
         hero.Place = place;
         hero.End = s.Builder.CommandCount;

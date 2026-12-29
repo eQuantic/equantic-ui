@@ -28,11 +28,11 @@ internal sealed class HeroShow : IDisposable
         _flight = flight;
         To = to;
         if (flight.Fades) return;
-        _to = EmitVisitor.Shared.PictureOf(to.Drawn, to.Place.Transform);
+        _to = EmitVisitor.Shared.PictureOf(to);
         if (flight.Shuttle is not null)
         {
             // The frame before this one drew it, and its tree is alive until this frame ends.
-            _from = EmitVisitor.Shared.PictureOf(from.Drawn, from.Place.Transform);
+            _from = EmitVisitor.Shared.PictureOf(from);
             _shuttle = new HeroAnswer(boundary);
         }
         if (to.Node.Placeholder is { } placeholder)
