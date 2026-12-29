@@ -1,18 +1,17 @@
 {
-  "deltaBytes": 1955,
+  "deltaBytes": 1519,
   "routes": {
-    "/": 1944,
-    "/charts": 2015,
-    "/code": 2018,
-    "/diff": 2140,
-    "/frames": 1965,
-    "/i18n": 2089,
-    "/layout": 1965,
-    "/markdown": 2038,
-    "/pictures": 2005,
-    "/shares": 2018,
-    "/sheet": 2089,
-    "/sheet-goldens": 2242
+    "/": 1508,
+    "/charts": 1579,
+    "/code": 1628,
+    "/diff": 1704,
+    "/frames": 1529,
+    "/i18n": 1653,
+    "/layout": 1529,
+    "/markdown": 1602,
+    "/pictures": 1569,
+    "/sheet": 1653,
+    "/sheet-goldens": 1806
   },
-  "bought": "a word wider than its box breaks inside it, in one rule of the theme\u0027s sheet, a horizontal scroll view\u0027s content stands in a room as wide as it takes, one more element, the rules of that sheet say how wide a picture that fills is there, and the declarations they select by own their names (#2912, #2938)"
+  "bought": "a word wider than its box breaks inside it, in one rule of the theme\u0027s sheet, a horizontal scroll view\u0027s content stands in a room as wide as it takes, one more element, and five rules of that sheet say how wide a picture that fills is there (#2912, #2938)"
 }

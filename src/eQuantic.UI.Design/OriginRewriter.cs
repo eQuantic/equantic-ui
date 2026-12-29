@@ -1,3 +1,4 @@
+using eQuantic.UI.Compiler.CodeGen;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -18,6 +19,11 @@ namespace eQuantic.UI.Design;
 /// <para>
 /// Spans are taken from the ORIGINAL nodes before any rewriting moves them, and the rewritten call
 /// is parsed from text: positions inside the new tree mean nothing and are never read.
+/// </para>
+/// <para>
+/// A <c>new(…)</c> takes its type from where it stands, which the stamp's argument no longer says, so the call says it:
+/// <c>Stamp&lt;Card&gt;(new(…), …)</c>. One whose type has no name there, an anonymous type's row in a generic
+/// component, is left as it is written: it loses its origin, and the frame is drawn.
 /// </para>
 /// </summary>
 internal sealed class OriginRewriter : CSharpSyntaxRewriter
@@ -41,8 +47,17 @@ internal sealed class OriginRewriter : CSharpSyntaxRewriter
     public override SyntaxNode? VisitObjectCreationExpression(ObjectCreationExpressionSyntax node)
     {
         var visited = base.VisitObjectCreationExpression(node);
-        return visited is ExpressionSyntax expression && IsNode(_model.GetTypeInfo(node).Type)
+        return visited is ExpressionSyntax expression && _model.GetTypeInfo(node).Type.IsVisualNode()
             ? Stamp(expression, node)
+            : visited;
+    }
+
+    public override SyntaxNode? VisitImplicitObjectCreationExpression(ImplicitObjectCreationExpressionSyntax node)
+    {
+        var visited = base.VisitImplicitObjectCreationExpression(node);
+        return visited is ExpressionSyntax expression && _model.GetTypeInfo(node).Type is { } type && type.IsVisualNode()
+               && Construction.NameOf(type, _model, node.SpanStart) is { } name
+            ? Stamp(expression, node, $"<{name}>")
             : visited;
     }
 
@@ -51,30 +66,19 @@ internal sealed class OriginRewriter : CSharpSyntaxRewriter
         var visited = base.VisitInvocationExpression(node);
         return visited is ExpressionSyntax expression
                && _model.GetSymbolInfo(node).Symbol is IMethodSymbol method
-               && IsNode(method.ReturnType)
+               && method.ReturnType.IsVisualNode()
             ? Stamp(expression, node)
             : visited;
     }
 
-    /// <summary>By name up the base chain, the same answer <c>RenderNative</c> gives for "is this a
-    /// component" — symbol identity would be stricter and wrong across the ref/impl divide.</summary>
-    private static bool IsNode(ITypeSymbol? type)
-    {
-        for (var current = type; current is not null; current = current.BaseType)
-        {
-            if (current.Name == "VisualNode") return true;
-        }
-        return false;
-    }
-
-    private ExpressionSyntax Stamp(ExpressionSyntax rewritten, SyntaxNode original)
+    private ExpressionSyntax Stamp(ExpressionSyntax rewritten, SyntaxNode original, string typed = "")
     {
         var span = original.GetLocation().GetLineSpan();
         var origin = $"{_path}|{span.StartLinePosition.Line}:{span.StartLinePosition.Character}"
                      + $"|{span.EndLinePosition.Line}:{span.EndLinePosition.Character}";
 
         return SyntaxFactory.InvocationExpression(
-            SyntaxFactory.ParseExpression("global::eQuantic.UI.Primitives.VisualNode.DesignOrigin.Stamp"),
+            SyntaxFactory.ParseExpression("global::eQuantic.UI.Primitives.VisualNode.DesignOrigin.Stamp" + typed),
             SyntaxFactory.ArgumentList(SyntaxFactory.SeparatedList(new[]
             {
                 SyntaxFactory.Argument(rewritten),
