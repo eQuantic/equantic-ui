@@ -238,7 +238,7 @@ internal static class IterableTwin
     public static void FenceForEach(CommonForEachStatementSyntax statement, ITypeSymbol? collection,
         ConversionContext context)
     {
-        var isDotNets = context.SemanticHelper.GetOperation(statement.Expression) is { } value && SequenceOfDotNet.Is(value);
+        var isDotNets = SequenceOfDotNet.Is(statement.Expression, context);
         if (context.SemanticHelper.ForEachInfo(statement) is not { GetEnumeratorMethod: { } bound } info)
         {
             FenceEnumeration(collection, statement.Expression, context);
@@ -277,7 +277,7 @@ internal static class IterableTwin
     {
         // What a clause of a query answers is asked at the clause (UnnamedCalls): the call it is rewritten to stands in no file.
         if (QueryExpressionStrategy.IsAClause(at)) return;
-        if (at is ExpressionSyntax written && context.SemanticHelper.GetOperation(written) is { } value && SequenceOfDotNet.Is(value)) return;
+        if (at is ExpressionSyntax written && SequenceOfDotNet.Is(written, context)) return;
         var before = context.Diagnostics.Count;
         foreach (var said in sequence.TypesItSays())
         {

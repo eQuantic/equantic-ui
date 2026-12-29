@@ -1,4 +1,6 @@
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Operations;
 
 namespace eQuantic.UI.Compiler.CodeGen;
@@ -13,6 +15,15 @@ namespace eQuantic.UI.Compiler.CodeGen;
 /// </summary>
 internal static class SequenceOfDotNet
 {
+    /// <summary>The same of a sequence as it is <paramref name="written"/>: C# gives an operation to what stands in parentheses or
+    /// under a <c>!</c>, and none to those.</summary>
+    internal static bool Is(ExpressionSyntax written, ConversionContext context) => written switch
+    {
+        ParenthesizedExpressionSyntax held => Is(held.Expression, context),
+        PostfixUnaryExpressionSyntax { RawKind: (int)SyntaxKind.SuppressNullableWarningExpression } sure => Is(sure.Operand, context),
+        _ => context.SemanticHelper.GetOperation(written) is { } value && Is(value),
+    };
+
     internal static bool Is(IOperation sequence)
     {
         var value = UnnamedCalls.Given(sequence);
