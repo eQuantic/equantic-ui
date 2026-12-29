@@ -128,9 +128,9 @@ public class S5StateNativeTests
         var box = new Box(new BoxStyle
         {
             Width = 40, Height = 40, Background = Fill,
-            Shadows = [new ShadowSpec(0, 24, 0, Glow)],
+            Shadows = [new ShadowSpec(0, 0, 24, 0, Glow)],
             Transition = new TransitionSpec(StyleChannels.Shadow, 100),
-            Hover = new StyleDiff { Shadows = [new ShadowSpec(0, 48, 0, Glow)] },
+            Hover = new StyleDiff { Shadows = [new ShadowSpec(0, 0, 48, 0, Glow)] },
         });
         var host = new PhotonHost(box, PhotonTheme.Instance, TestSettings.Light, 40, 40);
         List<float> BlursAt(float timeMs)
@@ -155,9 +155,9 @@ public class S5StateNativeTests
         var box = new Box(new BoxStyle
         {
             Width = 40, Height = 40, Background = Fill,
-            Shadows = [new ShadowSpec(0, 24, 0, Glow)],
+            Shadows = [new ShadowSpec(0, 0, 24, 0, Glow)],
             Transition = new TransitionSpec(StyleChannels.Shadow, 100),
-            Hover = new StyleDiff { Shadows = [new ShadowSpec(0, 24, 0, Glow), new ShadowSpec(4, 40, 0, Glow)] },
+            Hover = new StyleDiff { Shadows = [new ShadowSpec(0, 0, 24, 0, Glow), new ShadowSpec(0, 4, 40, 0, Glow)] },
         });
         var host = new PhotonHost(box, PhotonTheme.Instance, TestSettings.Light, 40, 40);
         List<float> BlursAt(float timeMs)
@@ -167,16 +167,18 @@ public class S5StateNativeTests
             return ShadowBlurs(builder.Build());
         }
 
+        // The frame draws a list from its last to its first, so the first is on top.
         BlursAt(0).Should().Equal(24);
         host.SetHovered(box);
         BlursAt(1000).Should().Equal([24], "the new shadow starts from nothing, which draws nothing");
         var growing = BlursAt(1050);
         growing.Should().HaveCount(2, "halfway, the new shadow is on its way in");
-        growing[1].Should().BeInRange(0.01f, 39.99f);
-        BlursAt(1100).Should().Equal([24, 40]);
+        growing[0].Should().BeInRange(0.01f, 39.99f);
+        growing[1].Should().Be(24);
+        BlursAt(1100).Should().Equal([40, 24]);
 
         host.SetHovered(null);
-        BlursAt(2000).Should().Equal([24, 40], "the glide out starts from what is drawn");
+        BlursAt(2000).Should().Equal([40, 24], "the glide out starts from what is drawn");
         BlursAt(2050).Should().HaveCount(2, "halfway, the shadow the list lost is still on its way out");
         BlursAt(2100).Should().Equal([24], "gone once it has glided out");
     }
@@ -190,9 +192,9 @@ public class S5StateNativeTests
         var box = new Box(new BoxStyle
         {
             Width = 40, Height = 40, Background = Fill,
-            Shadows = [new ShadowSpec(0, 0, 0, Glow), new ShadowSpec(0, 4, 0, Glow)],
+            Shadows = [new ShadowSpec(0, 0, 0, 0, Glow), new ShadowSpec(0, 0, 4, 0, Glow)],
             Transition = new TransitionSpec(StyleChannels.Shadow, 100),
-            Hover = new StyleDiff { Shadows = [new ShadowSpec(0, 8, 0, Glow)] },
+            Hover = new StyleDiff { Shadows = [new ShadowSpec(0, 0, 8, 0, Glow)] },
         });
         var host = new PhotonHost(box, PhotonTheme.Instance, TestSettings.Light, 40, 40);
         List<float> BlursAt(float timeMs)
@@ -233,28 +235,28 @@ public class S5StateNativeTests
         {
             Width = 40, Height = 40, Background = Fill,
             Elevation = 1,
-            Shadow = new ShadowSpec(0, 24, 0, Glow),
+            Shadows = [new ShadowSpec(0, 0, 24, 0, Glow)],
             Hover = new StyleDiff { Elevation = 3 },
         }));
 
-        ShadowBlurs(rest).Should().Equal(PhotonTheme.Instance.Elevation(1).Blur, 24);
-        ShadowBlurs(hovered).Should().Equal(PhotonTheme.Instance.Elevation(3).Blur, 24);
+        ShadowBlurs(rest).Should().Equal(Level(1), 24);
+        ShadowBlurs(hovered).Should().Equal(Level(3), 24);
     }
 
     [Fact]
-    public void AHoversShadows_ReplaceTheBasesCustomShadows()
+    public void AHoversShadows_ReplaceTheBasesOwnWhole()
     {
         var (rest, hovered) = RestAndHovered(new Box(new BoxStyle
         {
             Width = 40, Height = 40, Background = Fill,
             Elevation = 1,
-            Shadow = new ShadowSpec(0, 24, 0, Glow),
-            Shadows = [new ShadowSpec(2, 4, 0, Glow)],
-            Hover = new StyleDiff { Shadows = [new ShadowSpec(4, 32, 2, Glow)] },
+            Shadows = [new ShadowSpec(0, 0, 24, 0, Glow), new ShadowSpec(0, 2, 4, 0, Glow)],
+            Hover = new StyleDiff { Shadows = [new ShadowSpec(0, 4, 32, 2, Glow)] },
         }));
 
-        ShadowBlurs(rest).Should().Equal(PhotonTheme.Instance.Elevation(1).Blur, 24, 4);
-        ShadowBlurs(hovered).Should().Equal(PhotonTheme.Instance.Elevation(1).Blur, 32);
+        // Painted from the last to the first: the level under the box's own, its second under its first.
+        ShadowBlurs(rest).Should().Equal(Level(1), 4, 24);
+        ShadowBlurs(hovered).Should().Equal(Level(1), 32);
     }
 
     [Fact]
@@ -305,12 +307,14 @@ public class S5StateNativeTests
         var (rest, _) = RestAndHovered(new Box(new BoxStyle
         {
             Width = 40, Height = 40, Background = Fill,
-            Shadow = new ShadowSpec(0, 0, 0, Glow),
-            Shadows = [new ShadowSpec(0, 0, 0, Glow), new ShadowSpec(2, 4, 0, Glow)],
+            Shadows = [new ShadowSpec(0, 0, 0, 0, Glow), new ShadowSpec(0, 2, 4, 0, Glow)],
         }));
 
         ShadowBlurs(rest).Should().Equal(4);
     }
+
+    /// <summary>The blur of Photon's level, which casts one shadow.</summary>
+    private static float Level(int level) => PhotonTheme.Instance.Elevation(level).Single().Blur;
 
     private static List<Color> FillColors(DisplayList list)
     {

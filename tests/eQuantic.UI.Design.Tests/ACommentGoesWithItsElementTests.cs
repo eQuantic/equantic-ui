@@ -774,8 +774,8 @@ public sealed class ACommentGoesWithItsElementTests : IClassFixture<ACommentGoes
             {
                 // Room to breathe.
                 Padding = EdgeInsets.All(Space.S4), // the card's own step
-                // One line around it.
-                BorderWidth = 1,
+                // Lifted a step.
+                Elevation = 1,
             }, Text("a")),
         ]
         """,
@@ -783,8 +783,8 @@ public sealed class ACommentGoesWithItsElementTests : IClassFixture<ACommentGoes
         [
             Box(new BoxStyle
             {
-                // One line around it.
-                BorderWidth = 1,
+                // Lifted a step.
+                Elevation = 1,
             }, Text("a")),
         ]
         """,

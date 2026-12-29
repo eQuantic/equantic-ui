@@ -22,7 +22,7 @@ import type {
   TextNode,
   VisualNodeValue,
 } from './nodes';
-import { TypeScaling, type AppTheme } from './value-types';
+import { Border, TypeScaling, type AppTheme, type ColorToken } from './value-types';
 
 /**
  * Whether a DEVELOPER is watching. The boot stamps `window.__EQ_DEV__`, the same flag the hot
@@ -146,8 +146,7 @@ export function describeComponentFailure(
       width: { kind: 'fill', value: 0 },
       padding: { start: 14, top: 12, end: 14, bottom: 12 },
       background: tint.subtle as ColorTokenValue,
-      borderWidth: 1,
-      borderColor: tint.base as ColorTokenValue,
+      border: new Border(1, tint.base as ColorToken),
       cornerRadius: {
         topLeft: theme.shape('large'),
         topRight: theme.shape('large'),

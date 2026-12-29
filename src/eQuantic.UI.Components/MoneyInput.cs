@@ -36,7 +36,7 @@ public sealed class MoneyInput : StatefulComponent
 
     public MoneyInput(long? amount, Action<long?>? onChanged, VisualNode? title, Currency currency,
         long? min = null, long? max = null, string? placeholder = null, VisualNode? helper = null,
-        VisualNode? error = null, SizeVariant size = SizeVariant.Large, InputTheme? style = null,
+        VisualNode? error = null, SizeVariant? size = null, InputTheme? style = null,
         string? semanticLabel = null, bool disabled = false, FocusNode? focusNode = null, bool autofocus = false)
     {
         Amount = amount;
@@ -50,7 +50,7 @@ public sealed class MoneyInput : StatefulComponent
         Placeholder = placeholder;
         Helper = helper;
         Error = error;
-        Size = TextInput.SizeOf(size);
+        Size = TextInput.FieldSize(size);
         Style = style;
         _entry = new NumberEntry(Read, Write, Expected, Name, focusNode, autofocus);
     }
@@ -89,7 +89,9 @@ public sealed class MoneyInput : StatefulComponent
     /// <summary>The app's own error (a required amount left empty), shown instead of the field's.</summary>
     public VisualNode? Error { get; private set; }
 
-    public SizeVariant Size { get; private set; }
+    /// <summary>The field's size, or null for the theme's (<see cref="ControlsTheme.DefaultSize"/>), and
+    /// <see cref="SizeVariant.Large"/> where no theme states one. A field has no rung under the medium (spec B9).</summary>
+    public SizeVariant? Size { get; private set; }
 
     /// <summary>The field's own look, handed to the <see cref="TextInput"/> it draws, which lays it over the
     /// theme's <see cref="IAppTheme.Input"/> slot.</summary>

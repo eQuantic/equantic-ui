@@ -11,7 +11,8 @@ import type { BoxStyleValue, StyleDiffValue } from './nodes';
  * a state of the box states one.
  */
 export function requireStatedSize(style: BoxStyleValue): boolean {
-  const member = sizeMember(style.hover) ?? sizeMember(style.focus) ?? sizeMember(style.pressed) ?? sizeMember(style.scrolled);
+  const member = sizeMember(style.hover) ?? sizeMember(style.focus) ?? sizeMember(style.pressed) ?? sizeMember(style.scrolled)
+    ?? sizeMember(style.populated);
   if (member === null) return false;
   if (style.width?.kind === 'fixed' && style.height?.kind === 'fixed') return true;
   throw exception(
