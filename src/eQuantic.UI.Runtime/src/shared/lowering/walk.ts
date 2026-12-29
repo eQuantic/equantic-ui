@@ -18,7 +18,8 @@ import type { Element as Position } from '../components/Element';
 import { liveOwner as makeLiveOwner, structuralOwner as makeStructuralOwner } from '../element-engine';
 import { adaptiveWindowWidth, documentHoldsEveryArm } from '../adaptive-window';
 import type { VisualNode } from '../vocabulary';
-import { ambientLoweringContext, getPhotonTheme, photonComponentContext } from '../photon-context';
+import { ambientLoweringContext, faceNames, getPhotonTheme, photonComponentContext, sameFaces, sectionInEffect, setSection, spaceScaleOf, type Section } from '../photon-context';
+import { sameColors } from '../theme-colors';
 import { beginParts, controlsLeft, inPartsWalk, leaveAgain, leftOpen, otherLowered } from '../naming-parts';
 import { passInvalidator, setPassInvalidator } from '../pass-invalidator';
 import { adaptiveGateOpen, atomizeEntries, hashDeclaration } from '../style-atomizer';
@@ -464,8 +465,9 @@ function pathNow(record: LoweredRecord): string {
  * Whether `record` was lowered with what the walk holds now. The path is read by the nodes that write ids of their own,
  * which never stand, so a component is the same wherever it moved among its siblings. What is not asked cannot differ: the
  * axis, being in a control and in which sort of one come from the kind of the nodes above, which is the same while the
- * position is (a global key that carries a component to other nodes builds it), and only nodes that never stand read the theme over a part of the
- * page and the arms around. A component that built the node it had built before stands under a new configuration, so what
+ * position is (a global key that carries a component to other nodes builds it), and only nodes that never stand read the
+ * arms around. The section around it is asked: every colour is written by the name it has there (#2310), whether or not a
+ * build read the theme. A component that built the node it had built before stands under a new configuration, so what
  * `decorate` writes of that one is asked too.
  */
 function loweredWith(record: LoweredRecord, node: VisualNodeValue, context: LoweringContext): boolean {
@@ -476,7 +478,22 @@ function loweredWith(record: LoweredRecord, node: VisualNodeValue, context: Lowe
     was.ambients.simulatedState === walkState.simulatedState &&
     was.ambients.inDisabledControl === walkState.inDisabledControl &&
     was.ambients.inEnabledControl === walkState.inEnabledControl &&
-    was.ambients.inSlot === standsInSlot()
+    was.ambients.inSlot === standsInSlot() &&
+    !was.context.underForeground === !context.underForeground &&
+    sameSection(was.ambients.section, sectionInEffect())
+  );
+}
+
+/**
+ * Whether two sections say the same to what is lowered in them: the colours, the faces and the spacing, which is all a
+ * `Theme` scopes. A list that makes a theme anew for each row at every build has the same section every time.
+ */
+function sameSection(a: Section, b: Section): boolean {
+  if (a.theme === b.theme && a.colors === b.colors) return true;
+  return (
+    sameFaces(faceNames(a.theme), faceNames(b.theme)) &&
+    spaceScaleOf(a.theme).equals(spaceScaleOf(b.theme)) &&
+    sameColors(a.colors, b.colors)
   );
 }
 
@@ -539,6 +556,7 @@ interface WalkAmbients {
   readonly inEnabledControl: boolean;
   readonly inControlNode: boolean;
   readonly enclosingGates: readonly string[];
+  readonly section: Section;
   /** Whether it stands in a `Flexible`'s slot (slot.ts). */
   readonly inSlot: boolean;
 }
@@ -547,7 +565,8 @@ interface WalkAmbients {
  * Everything the walk carries down to what it lowers, in ONE object: a parent sets a field around its
  * children and puts it back after (a module `let` could not be assigned from another module, and the
  * strategies of one family are not in the module of the walk). `walkAmbients`/`setWalkAmbients` read and
- * write every one of them, since a component re-lowered on its own stands where it stood.
+ * write every one of them, and the section it stands in (`photon-context.ts`), since a component re-lowered on its own
+ * stands where it stood.
  */
 interface WalkState {
   /** The rule of the container a component stands in, while it builds (C# `_placing`). */
@@ -588,7 +607,8 @@ function walkAmbients(): WalkAmbients {
   const { placing, simulatedState, inDisabledControl, inControl, inEnabledControl, inControlNode, enclosingGates } =
     walkState;
   const inSlot = standsInSlot();
-  return { placing, simulatedState, inDisabledControl, inControl, inEnabledControl, inControlNode, enclosingGates, inSlot };
+  const section = sectionInEffect();
+  return { placing, simulatedState, inDisabledControl, inControl, inEnabledControl, inControlNode, enclosingGates, inSlot, section };
 }
 
 function setWalkAmbients(ambients: WalkAmbients): void {
@@ -599,6 +619,7 @@ function setWalkAmbients(ambients: WalkAmbients): void {
   walkState.inEnabledControl = ambients.inEnabledControl;
   walkState.inControlNode = ambients.inControlNode;
   walkState.enclosingGates = ambients.enclosingGates;
+  setSection(ambients.section);
 }
 
 /**

@@ -52,12 +52,16 @@ const dependents = new Map<string, { pages: Set<WeakRef<() => void>>; known: Wea
  * was there measure again.
  */
 export function declareFamily(family: FontFamily | undefined): void {
-  if (!family || family.files.length === 0 || seen.has(family)) return;
+  if (!family || seen.has(family)) return;
+  // The family holds the list it was handed, which may be a class of the app's own: walked, never asked for a length. One with
+  // no file is not marked as seen, since its page may fill the list.
+  const files = [...family.files];
+  if (files.length === 0) return;
   seen.add(family);
   if (!watchFaces()) return;
   const key = JSON.stringify([
     family.name,
-    family.files.map((file) => [file.assembly, file.resource, file.minWeight, file.maxWeight, file.italic]),
+    files.map((file) => [file.assembly, file.resource, file.minWeight, file.maxWeight, file.italic]),
   ]);
   if (declared.has(key) || withdrawn.has(family.name)) return;
   declared.add(key);
@@ -65,7 +69,7 @@ export function declareFamily(family: FontFamily | undefined): void {
   const declare = (): void => {
     const sheet = withdrawn.has(family.name) || documentHas(family.name) ? null : facesSheet();
     if (!sheet) return;
-    for (const file of family.files) sheet.insertRule(faceRule(family.name, file), sheet.cssRules.length);
+    for (const file of files) sheet.insertRule(faceRule(family.name, file), sheet.cssRules.length);
     rebuildDependents(family.name);
   };
   if (typeof fetch !== 'function') {
@@ -73,7 +77,7 @@ export function declareFamily(family: FontFamily | undefined): void {
     return;
   }
   void Promise.all(
-    family.files.map((file) =>
+    files.map((file) =>
       fetch(fileUrl(file), { method: 'HEAD' }).then(
         // Read to its end, empty as a HEAD's is: Chromium cancels a request whose answer is left unread
         // and reports it aborted, on a page that never left (#2385). The status settles it either way.
@@ -85,7 +89,7 @@ export function declareFamily(family: FontFamily | undefined): void {
       ),
     ),
   ).then((present) => {
-    const missing = family.files.find((_, index) => !present[index]);
+    const missing = files.find((_, index) => !present[index]);
     if (!missing) {
       declare();
       return;

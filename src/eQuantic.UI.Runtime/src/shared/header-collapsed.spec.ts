@@ -53,8 +53,9 @@ describe('a box blends into its collapsed look as its header collapses', () => {
       `background-color: ${mix(2, 'transparent')}`,
     );
     // No foreground of its own is the one it inherits, which only `currentcolor` can name.
+    // It hands that colour to a section below through the cascade, as every state's foreground does (#2310).
     expect(collapsed(new BoxStyle({ collapsed: new StyleDiff({ foreground: solid(3) }) }))).toBe(
-      `color: ${mix(3, 'currentcolor')}`,
+      `--eq-ink: currentcolor; color: ${mix(3, 'currentcolor')}`,
     );
     expect(
       collapsed(
@@ -67,7 +68,7 @@ describe('a box blends into its collapsed look as its header collapses', () => {
   // that image, under the layers; the C# `AColourWrittenAsTheBottomImage_BlendsInThatImage` pins the same literal.
   it('blends a colour written as the bottom image in that image', () => {
     const style = new BoxStyle({
-      background: Brush.layered(withPatch(new SolidBrush(solid(0x10)), { clipTo: 'padding' }), new GridPattern(8, solid(0x30))),
+      background: Brush.layered([withPatch(new SolidBrush(solid(0x10)), { clipTo: 'padding' }), new GridPattern(8, solid(0x30))]),
       collapsed: new StyleDiff({ background: solid(0x90) }),
     });
     const line = css(0x30);

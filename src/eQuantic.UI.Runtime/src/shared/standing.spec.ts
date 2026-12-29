@@ -15,13 +15,22 @@ import { SheetController } from './components/SheetController';
 import { photonTheme } from './design-system.generated';
 import type { VisualNodeValue } from './nodes';
 import { effectiveStyle } from './style-atomizer';
-import { FontFamily, ImageSource, SizeValue, type AppTheme } from './value-types';
+import {
+  Color,
+  ColorToken,
+  FontFamily,
+  ImageSource,
+  SizeValue,
+  SpaceScale,
+  type AppTheme,
+} from './value-types';
 import { ContentStyle } from './content-style';
 import {
   AdaptiveNode,
   Anchored,
   Box,
   BoxStyle,
+  Brush,
   Column,
   Control,
   Flexible,
@@ -137,6 +146,23 @@ class Resizing extends StatefulComponent {
 
   build(): VisualNodeValue {
     return new Box(new BoxStyle(this.size as never)) as unknown as VisualNodeValue;
+  }
+}
+
+/** A text, until it is told to draw something else. */
+class Showing extends StatefulComponent {
+  private shown = false;
+
+  constructor(private readonly other: () => unknown) {
+    super();
+  }
+
+  show(): void {
+    this.setState(() => (this.shown = true));
+  }
+
+  build(): VisualNodeValue {
+    return (this.shown ? column(this.other()) : column(text('nothing yet'))) as VisualNodeValue;
   }
 }
 
@@ -525,6 +551,76 @@ describe('a component nothing built in since it was lowered', () => {
       expect(activeShortcuts()).toHaveLength(shortcuts);
     },
   );
+});
+
+const PLUM = new ColorToken(Color.fromRgb(90, 20, 80), Color.fromRgb(240, 200, 235));
+
+describe('a component in a section whose theme changed, which it never read', () => {
+  const IVORY = new ColorToken(Color.fromRgb(250, 240, 220), Color.fromRgb(30, 20, 10));
+  const themed = (changes: object) => ({ ...photonTheme, ...changes }) as AppTheme;
+  const filled = (words: string) =>
+    new Box(Object.assign(new BoxStyle(), { background: Brush.solid(PLUM) }), text(words) as never);
+  const classes = (element: Element) => [...element.classList];
+
+  it.each<[string, object, object]>([
+    ['colours', { background: PLUM }, { background: IVORY }],
+    ['colours, back to the ones of the page', { background: PLUM }, {}],
+  ])('is lowered again where the section has other %s', async (_, first, then) => {
+    let theme = themed(first);
+    const line = new Line('words', (self) => filled(self.words));
+    const { page, container } = mount(() => column(new Theme(theme, column(line) as never)));
+    const box = () => container.firstElementChild!.firstElementChild!.firstElementChild!;
+    const before = classes(box());
+    theme = themed(then);
+
+    expect(await changed(page, container)).toBe(1);
+    expect(line.builds, 'nothing it reads changed until every position was asked for').toBe(2);
+    expect(classes(box()), 'its colour is another name in the page').not.toEqual(before);
+  });
+
+  it('stands where the section has the same colours, faces and spacing, in a theme made anew', async () => {
+    const line = new Line('words', (self) => filled(self.words));
+    const { page, container } = mount(() =>
+      column(new Theme(themed({ background: PLUM }), column(line) as never)),
+    );
+
+    expect(await changed(page, container)).toBe(0);
+  });
+
+  it.each<[string, () => object, () => object]>([
+    ['faces', () => ({ textFamily: new FontFamily('Fraunces', []) }), () => ({})],
+    ['spacing', () => ({ spacing: SpaceScale.onGrid(8) }), () => ({})],
+  ])('shows a section of its own, alone, by the %s around it now', async (_, first, then) => {
+    let around = themed(first());
+    const inner = new Showing(() => new Theme(themed(first()), column(text('inside')) as never));
+    const { page, container } = mount(() => column(new Theme(around, column(inner) as never)));
+    around = themed(then());
+    await page.change();
+    inner.show();
+    await nextFrame();
+    const drawn = [container.innerHTML, markup(page)];
+    await page.whole();
+
+    expect(drawn).toEqual([container.innerHTML, markup(page)]);
+  });
+
+  it('shows a section of its own, alone, by the foreground around it now', async () => {
+    let foreground: ColorToken | null = null;
+    const inner = new Showing(
+      () => new Theme(themed({ textPrimary: PLUM }), column(text('inside')) as never),
+    );
+    const { page, container } = mount(() =>
+      column(new Box(Object.assign(new BoxStyle(), { foreground }), column(inner) as never)),
+    );
+    foreground = IVORY;
+    await page.change();
+    inner.show();
+    await nextFrame();
+    const drawn = [container.innerHTML, markup(page)];
+    await page.whole();
+
+    expect(drawn).toEqual([container.innerHTML, markup(page)]);
+  });
 });
 
 describe('what an ancestor writes inside a component that stood', () => {
@@ -917,7 +1013,9 @@ describe('a component that stands in the share of a line', () => {
 
   it('is lowered with the group once it builds, whatever renders it stood in before', async () => {
     const resizing = new Resizing();
-    const { page, container } = mount(() => share(new Group(resizing as never, { label: 'group' })));
+    const { page, container } = mount(() =>
+      share(new Group(resizing as never, { label: 'group' })),
+    );
     const group = container.querySelector('[role="group"]');
     // No render of every position between the two, which would lower it and mark it read.
     expect(await page.change()).toBe(0);
@@ -985,7 +1083,13 @@ describe('a page whose rows change by chance', () => {
             () => line.presses++,
           ),
         (line) => new Line(`${line.words} alone`),
-        (line) => new Box(new BoxStyle({ width: 60, height: 24 } as never), text(line.words) as never),
+        (line) =>
+          new Box(
+            Object.assign(new BoxStyle(), { background: Brush.solid(PLUM) }),
+            text(line.words) as never,
+          ),
+        (line) =>
+          new Box(new BoxStyle({ width: 60, height: 24 } as never), text(line.words) as never),
         (line) =>
           new Control(
             row(
@@ -1007,9 +1111,12 @@ describe('a page whose rows change by chance', () => {
         (child) => row(new Flexible(new Pressable(child as never, () => {}, 'share') as never)),
         (child) =>
           new Theme(
-            { ...photonTheme, textFamily: new FontFamily('Fraunces') } as AppTheme,
+            { ...photonTheme, textFamily: new FontFamily('Fraunces', []) } as AppTheme,
             child as never,
           ),
+        (child) => new Theme({ ...photonTheme, textPrimary: PLUM } as AppTheme, child as never),
+        (child) => new Theme({ ...photonTheme, background: PLUM } as AppTheme, child as never),
+        (child) => new Box(Object.assign(new BoxStyle(), { foreground: PLUM }), child as never),
         (child) =>
           new Anchored(
             child as never,
