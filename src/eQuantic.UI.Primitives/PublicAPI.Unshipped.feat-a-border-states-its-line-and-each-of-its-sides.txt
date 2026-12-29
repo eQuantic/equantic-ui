@@ -22,7 +22,6 @@ eQuantic.UI.Primitives.Border.Overlay.get -> bool
 eQuantic.UI.Primitives.Border.Overlay.init -> void
 eQuantic.UI.Primitives.Border.IsUniform.get -> bool
 eQuantic.UI.Primitives.Border.IsNone.get -> bool
-eQuantic.UI.Primitives.Border.Room.get -> eQuantic.UI.Primitives.EdgeInsets
 eQuantic.UI.Primitives.Border.WithColor(eQuantic.UI.Primitives.ColorToken color) -> eQuantic.UI.Primitives.Border
 eQuantic.UI.Primitives.Border.Deconstruct(out eQuantic.UI.Primitives.BorderSide start, out eQuantic.UI.Primitives.BorderSide top, out eQuantic.UI.Primitives.BorderSide end, out eQuantic.UI.Primitives.BorderSide bottom) -> void
 eQuantic.UI.Primitives.Border

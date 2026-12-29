@@ -946,7 +946,7 @@ internal sealed partial class WebLoweringVisitor
     /// state sets the fill, it says so all the same, because the first child of a pressable glides <c>background-color</c>
     /// by the theme's sheet. The twin is <c>boxTransition</c> in lowering/containers.ts.
     /// </summary>
-    private static string? BoxTransition(in BoxStyle style, CollapsedLook? collapsed)
+    private string? BoxTransition(in BoxStyle style, CollapsedLook? collapsed)
     {
         var states = StateFills(style);
         var layered = !IsOneColor(style.Background) || states.Any(fill => !IsOneColor(fill));
@@ -1467,14 +1467,14 @@ internal sealed partial class WebLoweringVisitor
         // list it writes, the base's included, is written again for the state's layers (#2528).
         if (diff.Background is { } fill)
         {
-            var bordered = DrawsBorder(style) || (stateWidths is { } widths && widths != EdgeInsets.Zero);
+            var bordered = DrawsBorder(style) || (stateWidths is { } widths && widths != default(ResolvedInsets));
             Brush?[] fills = [style.Background, .. StateFills(style)];
             var others = fills.Select(other => new BackgroundLayers(other, _section, bordered)).ToList();
             declarations.AddRange(new BackgroundLayers(fill, _section, bordered, variants).Replacing(others));
         }
         // A border only the state draws: the resting gradient runs under it, as under one the box always has. CSS starts
         // it again inside a border unless its origin says otherwise, which a box with no border at rest does not say.
-        else if (stateWidths is { } only && only != EdgeInsets.Zero && !DrawsBorder(style)
+        else if (stateWidths is { } only && only != default(ResolvedInsets) && !DrawsBorder(style)
             && new BackgroundLayers(style.Background, _section, bordered: true).Origins is { } origins)
             declarations.Add(("background-origin", origins));
         if (diff.BackdropBlur is { } blur)
