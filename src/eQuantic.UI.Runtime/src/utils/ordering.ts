@@ -179,6 +179,39 @@ function isComparable(value: unknown): boolean {
   return typeOf(value) !== undefined || implementsInterface(value, 'System.IComparable');
 }
 
+/**
+ * `IComparable<T>.CompareTo(T)`, through the interface or a type parameter held to it (#3290): the value compares itself, with one of
+ * its own type. A box asks its type, and what it is compared with is not in one, as C# hands a `T`. `order` says how a text compares
+ * that is no string's, a `Guid`'s.
+ */
+export function comparedTo(value: unknown, other: unknown, order?: 'value'): number {
+  if (value == null) throw exception('System.NullReferenceException', 'Object reference not set to an instance of an object.');
+  if (value instanceof Boxed) {
+    return compareBoxed(value, other == null || other instanceof Boxed ? other : new Boxed(other, value.type, value.shape));
+  }
+  if (isTuple(value)) return byItsItems(value, other as readonly unknown[]);
+  if (typeof value === 'object') return (value as Comparable).compareTo(other);
+  if (other == null) return 1;
+  return order === undefined ? byItself(value, other) : byValue(value, other);
+}
+
+/** `ValueTuple<…>.CompareTo` of one of its own type: each item in turn by the default comparer of its type, a null first. One that is
+ * no object of .NET's says its order as it does alone, and a type that does not compare throws once two of its values meet. */
+function byItsItems(tuple: readonly unknown[], other: readonly unknown[]): number {
+  for (let at = 0; at < tuple.length; at++) {
+    const [a, b] = [tuple[at], other[at]];
+    if (a == null && b == null) continue;
+    if (a == null || b == null) return a == null ? -1 : 1;
+    if (typeof a === 'object' && !(a instanceof Boxed) && !isTuple(a) && typeof (a as Partial<Comparable>).compareTo !== 'function') {
+      if (a === b) continue;
+      return uncomparable(a, b);
+    }
+    const order = comparedTo(a, b);
+    if (order !== 0) return order;
+  }
+  return 0;
+}
+
 /** `a.CompareTo(object)`, which refuses a value of another type. */
 function byItself(a: unknown, b: unknown): number {
   if (a instanceof Boxed) return compareBoxed(a, b);
