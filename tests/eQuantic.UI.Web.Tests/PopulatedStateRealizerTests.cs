@@ -89,10 +89,25 @@ public class PopulatedStateRealizerTests
             .Which.Should().Contain(".eq-control-2:is(.eq-populated");
     }
 
-    [Fact]
-    public void EveryEntryInAControl_WritesAPlaceholder_ASpaceWhereItHasNone()
+    /// <summary>A disabled control shows no state, so a hover pictured inside one is laid over nothing (#3296).</summary>
+    [Theory]
+    [InlineData(false, "opacity:0.75")]
+    [InlineData(true, "opacity:0.5")]
+    public void AHoverPicturedInAControl_IsLaidOverThePopulatedLook_UnlessItIsDisabled(bool disabled, string drawn)
     {
-        var (root, _) = Lowered(new Control(new TextEntry("")));
+        var label = new Box(Label() with { Hover = new StyleDiff { Opacity = 0.75f } });
+        var (root, css) = Lowered(new Control(new Simulated(SimulatedState.Hovered, label), disabled: disabled));
+
+        Rules(Child(root), css, drawn).Should().Contain(rule => rule.Contains(":placeholder-shown"));
+    }
+
+    /// <summary>An empty placeholder is none to a browser: an empty entry that wrote one would read as populated.</summary>
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    public void EveryEntryInAControl_WritesAPlaceholder_ASpaceWhereItHasNone(string? none)
+    {
+        var (root, _) = Lowered(new Control(new TextEntry("", placeholder: none)));
 
         Input(root).Render().Attributes["placeholder"].Should().Be(" ");
     }

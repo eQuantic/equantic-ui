@@ -105,7 +105,7 @@ public static partial class Gallery
     public static string BlurbOf(GallerySection section) => section switch
     {
         GallerySection.Buttons =>
-            "Nine variants across four sizes, all measured by the same control ladder.",
+            "Ten variants across five sizes, all measured by the same control ladder.",
         GallerySection.Inputs =>
             "Text, choice and range entry — every field states its label, helper and error.",
         GallerySection.Selection =>

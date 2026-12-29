@@ -896,6 +896,7 @@ export class PartStyle implements Settled {
 
   /** C# `WithOutlineWidth(width)`: the look with its border, and each state's, drawn that wide. */
   withOutlineWidth(width: number): PartStyle {
+    new BorderSide(width);
     return Object.assign(new PartStyle(), this, {
       border: this.border?.withWidth(width) ?? null,
       hover: widened(this.hover, width),

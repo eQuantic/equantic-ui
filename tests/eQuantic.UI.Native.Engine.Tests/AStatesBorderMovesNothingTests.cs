@@ -24,20 +24,22 @@ public class AStatesBorderMovesNothingTests
         }, new Box(new BoxStyle { Width = 10, Height = 10, Background = Ink }));
         var host = new PhotonHost(new Column(gap: 0) { box }, PhotonTheme.Instance, TestSettings.Light, 100, 100);
 
-        var rest = Content(host);
+        var (rest, resting) = Drawn(host);
         host.PointerMove(5, 5);
-        var hovered = Content(host);
+        var (hovered, widened) = Drawn(host);
 
+        (resting, widened).Should().Be((1f, 3f), "the hover is drawn, its border three wide");
         (hovered.X, hovered.Y).Should().Be((rest.X, rest.Y), "the border a state widens takes no room of its own");
     }
 
-    private static Rect Content(PhotonHost host)
+    /// <summary>Where the content is drawn, and how wide the border around it is.</summary>
+    private static (Rect Content, float Border) Drawn(PhotonHost host)
     {
         var builder = new DisplayListBuilder();
         host.RenderFrame(builder);
         var ink = Ink.Resolve(ThemeMode.Light, ContrastLevel.Standard);
-        foreach (var command in builder.Build().Commands)
-            if (command.Kind == DrawCommandKind.FillRRect && command.Paint.Color == ink) return command.Shape.Rect;
-        throw new InvalidOperationException("the content drew no fill");
+        var commands = builder.Build().Commands.ToArray();
+        return (commands.Single(command => command.Kind == DrawCommandKind.FillRRect && command.Paint.Color == ink).Shape.Rect,
+            commands.Single(command => command.Kind == DrawCommandKind.Border).Border!.Value.Widths.Start);
     }
 }
