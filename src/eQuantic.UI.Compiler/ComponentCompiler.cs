@@ -242,11 +242,11 @@ public class ComponentCompiler
     /// Hands over what the projects the app references declare, so a type of one that a module names
     /// by symbol is imported as a sibling module, and the module says which it imported.
     /// </summary>
-    internal void SetReferencedModules(ReferencedModules modules) => _referencedModules = modules;
+    internal void SetReferencedModules(ReferencedModules? modules) => _referencedModules = modules;
 
     /// <summary>The catalogue ids of the build, decided once over the app and every project it
     /// references: see <see cref="ResourceCatalogIds"/>.</summary>
-    internal void SetResourceIds(ResourceCatalogIds ids)
+    internal void SetResourceIds(ResourceCatalogIds? ids)
     {
         _resourceIds = ids;
         _tsEmitter.ResourceIds = ids;

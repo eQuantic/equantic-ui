@@ -46,6 +46,7 @@ public sealed class EveryComponentAFrameMakesIsOnItsMapTests : IDisposable
             private static ref VisualNode Slot() => ref _slot;
             private static T Of<T>() where T : VisualNode, new() => new T();
             private static T From<T, TBase>() where T : TBase, new() where TBase : Made => new T();
+            private static T Any<T>() where T : new() => new T();
             private static VisualNode? Nothing() => null;
 
             public override VisualNode Build(ComponentContext context)
@@ -59,6 +60,7 @@ public sealed class EveryComponentAFrameMakesIsOnItsMapTests : IDisposable
         public sealed class Holder
         {
             public Func<Made> Make { get; } = Activator.CreateInstance<Made>;
+            public List<Func<Made>> Makers { get; } = [Activator.CreateInstance<Made>];
             public Holder Next => this;
             public VisualNode? Kept { get; set; }
             public Made Header(out int height) { height = 8; return Activator.CreateInstance<Made>(); }
@@ -85,6 +87,7 @@ public sealed class EveryComponentAFrameMakesIsOnItsMapTests : IDisposable
     [InlineData("page.Add(_held?.Next?.Make()!);", ".Make()")]
     [InlineData("page.Add(_held?.Next!.Make()!);", ".Next!.Make()")]
     [InlineData("page.Add(_makers?[0]()!);", "[0]()")]
+    [InlineData("page.Add(_held?.Makers[0]()!);", ".Makers[0]()")]
     [InlineData("page.Add(_makers?[0].Invoke()!);", "[0].Invoke()")]
     [InlineData("page.Add(_makers?[0]?.Invoke()!);", ".Invoke()")]
     [InlineData("page.Add(_none?.Make() ?? new Made());", "new Made()")]
@@ -115,6 +118,7 @@ public sealed class EveryComponentAFrameMakesIsOnItsMapTests : IDisposable
     /// <summary>What has no one place to say is drawn all the same.</summary>
     [Theory]
     [InlineData("page.Add(_held?[0]!);")]
+    [InlineData("page.Add(Any<Made>());")]
     [InlineData("page.Add(Slot()); Slot() = new Made();")]
     [InlineData("if (_held?.Header(out var height) is { } header) page.Add(new Box(new BoxStyle { Width = SizeValue.Fixed(height) }, header));")]
     [InlineData("int height; if (_held?.Header(out height) is { } header) page.Add(new Box(new BoxStyle { Width = SizeValue.Fixed(height) }, header));")]

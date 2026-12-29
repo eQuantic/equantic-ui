@@ -20,6 +20,9 @@ internal sealed class ReferencedProject
         (AssemblyName, FriendAssemblies) = Describe(assemblyPath);
     }
 
+    /// <summary>A package that carries its sources, by the <paramref name="marker"/> that says so.</summary>
+    internal static ReferencedProject OfPackage(string assembly, string marker) => new(assembly, marker, ProjectSources.ReadMarker(marker));
+
     /// <summary>The assembly the app's reference list holds for the project.</summary>
     public string AssemblyPath { get; }
 
@@ -74,8 +77,10 @@ internal sealed class ReferencedProject
     /// <param name="sources">What each project compiled, by its project file's full path
     /// (<see cref="ProjectSources.ReadAll"/>); null or empty reads each project's directory. Handed, it
     /// answers for every project the list holds, and one it does not answer for stops the build.</param>
+    /// <param name="takes">Whether a listed project is read, by its assembly and its project file, asked before anything asks the
+    /// disk for either; null reads each.</param>
     public static IReadOnlyList<ReferencedProject> ReadList(string? projectsFile,
-        IReadOnlyDictionary<string, ProjectSources>? sources = null)
+        IReadOnlyDictionary<string, ProjectSources>? sources = null, Func<string, string, bool>? takes = null)
     {
         if (string.IsNullOrEmpty(projectsFile)) return [];
         if (!File.Exists(projectsFile))
@@ -102,6 +107,7 @@ internal sealed class ReferencedProject
         {
             var (assembly, number) = lines[at];
             var (projectFile, projectNumber) = lines[at + 1];
+            if (takes?.Invoke(assembly, projectFile) == false) continue;
             if (!File.Exists(assembly))
                 throw new FileNotFoundException($"the assembly line {number} lists is not there: '{assembly}'", assembly);
             if (Path.GetDirectoryName(Path.GetFullPath(projectFile)) is not { Length: > 0 } directory
@@ -117,7 +123,7 @@ internal sealed class ReferencedProject
                 throw new InvalidDataException($"the list of sources says nothing of the project line {projectNumber} lists: '{fullProjectFile}'");
             projects.Add(new ReferencedProject(assembly, fullProjectFile, compiled));
         }
-        if (projects.Count == 0)
+        if (projects.Count == 0 && takes is null)
             throw new InvalidDataException($"the list of projects holds no project: '{projectsFile}'");
         return projects;
     }

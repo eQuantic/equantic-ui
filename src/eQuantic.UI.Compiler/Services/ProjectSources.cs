@@ -85,8 +85,11 @@ internal sealed class ProjectSources
     /// target that writes it before the C# compiler runs has not run when the compile target is run alone, as
     /// hot reload runs it.
     /// </summary>
+    /// <param name="sourcesFile">The list.</param>
+    /// <param name="mayRead">Whether a listed file may be read, asked before anything asks the disk for it or makes its path
+    /// absolute; null reads each.</param>
     /// <returns>The app's sources, and the referenced projects' by their project files' full paths.</returns>
-    public static (ProjectSources? App, IReadOnlyDictionary<string, ProjectSources> Projects) ReadAll(string? sourcesFile)
+    public static (ProjectSources? App, IReadOnlyDictionary<string, ProjectSources> Projects) ReadAll(string? sourcesFile, Func<string, bool>? mayRead = null)
     {
         var projects = new Dictionary<string, ProjectSources>(StringComparer.Ordinal);
         if (string.IsNullOrEmpty(sourcesFile)) return (null, projects);
@@ -102,7 +105,8 @@ internal sealed class ProjectSources
             var isApp = header.StartsWith(AppHeader, StringComparison.Ordinal);
             if (!isApp && !header.StartsWith(ProjectHeader, StringComparison.Ordinal))
                 throw new InvalidDataException($"line {at + 1} opens no project's sources: '{header}'");
-            var projectFile = Path.GetFullPath(header[(isApp ? AppHeader : ProjectHeader).Length..]);
+            var projectFile = header[(isApp ? AppHeader : ProjectHeader).Length..];
+            if (mayRead?.Invoke(projectFile) != false) projectFile = Path.GetFullPath(projectFile);
             if (at + 1 >= lines.Length || !lines[at + 1].StartsWith(SymbolsHeader, StringComparison.Ordinal))
                 throw new InvalidDataException($"line {at + 2} is not the symbols of '{projectFile}'");
             var symbols = SymbolsOf(lines[at + 1][SymbolsHeader.Length..]);
@@ -115,7 +119,9 @@ internal sealed class ProjectSources
             {
                 if (lines[at].Length == 0) continue;
                 var compiledOnly = lines[at].StartsWith(CompiledOnly, StringComparison.Ordinal);
-                var file = Path.GetFullPath(compiledOnly ? lines[at][CompiledOnly.Length..] : lines[at]);
+                var written = compiledOnly ? lines[at][CompiledOnly.Length..] : lines[at];
+                if (mayRead?.Invoke(written) == false) continue;
+                var file = Path.GetFullPath(written);
                 if (!File.Exists(file) || !listed.Add(file)) continue;
                 files.Add(file);
                 if (!compiledOnly) own.Add(file);
@@ -155,8 +161,9 @@ internal sealed class ProjectSources
         {
             var compiledOnly = line.StartsWith(CompiledOnly, StringComparison.Ordinal);
             var relative = compiledOnly ? line[CompiledOnly.Length..] : line;
-            var file = Path.GetFullPath(Path.Combine(directory, relative.Replace('/', Path.DirectorySeparatorChar)));
-            // A path that leaves the package's own directory is a marker written by hand to read a file of the machine.
+            // A path that leaves the package's own directory is a marker written by hand to read a file of the machine. One that
+            // starts at a root is refused by its spelling: to make a network's absolute can ask the network for it.
+            var file = Path.IsPathRooted(relative) ? "" : Path.GetFullPath(Path.Combine(directory, relative.Replace('/', Path.DirectorySeparatorChar)));
             if (!file.StartsWith(directory + Path.DirectorySeparatorChar, StringComparison.Ordinal))
                 throw new InvalidDataException($"the marker '{marker}' names a file outside its package: '{relative}'");
             if (!File.Exists(file))

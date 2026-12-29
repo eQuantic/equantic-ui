@@ -1,0 +1,148 @@
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+
+namespace eQuantic.UI.Design.Tests;
+
+/// <summary>
+/// An app on disk with an icon pack, a library that carries its sources and a class library of its solution, each referenced
+/// as the assembly MSBuild resolves, beside the lists a build of the app writes for eqc in the folder of its reference list.
+/// </summary>
+internal sealed class BuiltApp : IDisposable
+{
+    public const string Page = """
+        using eQuantic.UI.Primitives;
+        using StatefulComponent = eQuantic.UI.Primitives.StatefulComponent;
+
+        [Page("/")]
+        public sealed class Home : StatefulComponent
+        {
+            public override VisualNode Build(ComponentContext context)
+            {
+                var page = new Column();
+                page.Add(WHAT);
+                return page;
+            }
+        }
+        """;
+
+    private readonly string _root = Directory.CreateTempSubdirectory("eq-built-").FullName;
+    private readonly List<string> _references;
+
+    /// <param name="web">Whether the app is a web app, whose build runs eqc. A native app's runs none and writes the reference
+    /// list alone.</param>
+    public BuiltApp(bool web = true)
+    {
+        var platform = System.IO.File.ReadAllLines(AppReferences.WriteTo(_root));
+        Write("app/App.csproj", "<Project />");
+        Write("app/Home.cs", Page);
+        Write("lib/Common.csproj", "<Project />");
+        PackSource = Write("packages/acme.icons/1.0.0/tools/source/AcmeIcons.cs", """
+            namespace Acme.Icons;
+            public static class AcmeIcons
+            {
+                public static eQuantic.UI.Primitives.IconGlyph Anchor => new("anchor", "M1 1H23V23H1Z");
+            }
+            """);
+        Write("packages/acme.icons/1.0.0/tools/source/EqIconPack.marker", "");
+        PackageSource = Write("packages/acme.crates/1.0.0/tools/source/Crate.cs", """
+            namespace Acme.Crates;
+            public sealed class Crate { public string Says() => "a crate"; }
+            public sealed class Shelf : eQuantic.UI.Primitives.StatelessComponent
+            {
+                public override eQuantic.UI.Primitives.VisualNode Build(eQuantic.UI.Primitives.ComponentContext context) => new eQuantic.UI.Primitives.Text("a shelf");
+            }
+            """);
+        Write("packages/acme.crates/1.0.0/tools/source/EqSourceLibrary.marker", "symbols: \nCrate.cs\n");
+        LibrarySource = Write("lib/Greeting.cs", """
+            namespace Common;
+            public sealed class Greeting { public string Says() => "a greeting"; }
+            public sealed class Banner : eQuantic.UI.Primitives.StatelessComponent
+            {
+                public override eQuantic.UI.Primitives.VisualNode Build(eQuantic.UI.Primitives.ComponentContext context) => new eQuantic.UI.Primitives.Text("a banner");
+            }
+            """);
+
+        string AssemblyOf(string at, string source)
+        {
+            var file = Path.Combine(_root, at);
+            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+            var emitted = CSharpCompilation.Create(Path.GetFileNameWithoutExtension(at), [CSharpSyntaxTree.ParseText(System.IO.File.ReadAllText(source))],
+                platform.Select(reference => MetadataReference.CreateFromFile(reference)), new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary)).Emit(file);
+            return emitted.Success ? file : throw new InvalidOperationException(string.Join('\n', emitted.Diagnostics));
+        }
+
+        PackAssembly = AssemblyOf("packages/acme.icons/1.0.0/lib/net10.0/Acme.Icons.dll", PackSource);
+        PackageAssembly = AssemblyOf("packages/acme.crates/1.0.0/lib/net10.0/Acme.Crates.dll", PackageSource);
+        LibraryAssembly = AssemblyOf("lib/obj/Debug/net10.0/ref/Common.dll", LibrarySource);
+        _references = [.. platform, PackAssembly, PackageAssembly, LibraryAssembly];
+
+        var graph = new
+        {
+            project = new { restore = new { projectPath = Path.Combine(Folder, "App.csproj") } },
+            packageFolders = new Dictionary<string, object> { [Path.Combine(_root, "packages")] = new() },
+            libraries = new Dictionary<string, object>
+            {
+                ["Acme.Crates/1.0.0"] = new { type = "package", path = "acme.crates/1.0.0" },
+                ["Common/1.0.0"] = new { type = "project", path = "../lib/Common.csproj", msbuildProject = "../lib/Common.csproj" },
+            },
+            targets = new Dictionary<string, object>
+            {
+                ["net10.0"] = new Dictionary<string, object> { ["Acme.Crates/1.0.0"] = new { type = "package" }, ["Common/1.0.0"] = new { type = "project" } },
+            },
+        };
+        var assets = Write("app/obj/project.assets.json", System.Text.Json.JsonSerializer.Serialize(graph));
+        RefsFile = Write("app/obj/Debug/net10.0/equantic.refs.txt", string.Join('\n', _references));
+        Listed = [assets, Path.Combine(Folder, "App.csproj"), Path.Combine(_root, "packages"), "acme.crates/1.0.0", "../lib/Common.csproj"];
+        if (!web) return;
+
+        var marker = Path.Combine(Path.GetDirectoryName(PackageSource)!, "EqSourceLibrary.marker");
+        var project = Path.Combine(_root, "lib", "Common.csproj");
+        var projects = Write("app/obj/Debug/net10.0/equantic.projects.txt", string.Join('\n', PackageAssembly, marker, LibraryAssembly, project));
+        var sources = Write("app/obj/Debug/net10.0/equantic.sources.txt",
+            $"app: {Path.Combine(Folder, "App.csproj")}\nsymbols: \n{File}\nproject: {project}\nsymbols: \ncompiled: {PackSource}\n{LibrarySource}\n");
+        var packs = Write("app/obj/Debug/net10.0/equantic.ref-sources.txt", Path.GetDirectoryName(PackSource)!);
+        Write("app/obj/Debug/net10.0/equantic.eqc.rsp", string.Join('\n', Folder, Path.Combine(Folder, "wwwroot"), "--refs", RefsFile,
+            "--projects", projects, "--project-assets", assets, "--assembly-name", "Acme.App", "--sources", sources, "--ref-sources", packs));
+        Listed = [.. Listed, projects, sources, packs, project, Path.Combine(Folder, "App.csproj"), File, project, PackSource, LibrarySource, Path.GetDirectoryName(PackSource)!];
+    }
+
+    /// <summary>The app's folder.</summary>
+    public string Folder => Path.Combine(_root, "app");
+
+    /// <summary>The page.</summary>
+    public string File => Path.Combine(Folder, "Home.cs");
+
+    public string RefsFile { get; }
+
+    public string PackSource { get; }
+
+    public string PackAssembly { get; }
+
+    public string PackageSource { get; }
+
+    public string PackageAssembly { get; }
+
+    public string LibrarySource { get; }
+
+    public string LibraryAssembly { get; }
+
+    /// <summary>Each path the lists hold, one a place it is written.</summary>
+    public IReadOnlyList<string> Listed { get; }
+
+    /// <summary>The page with <paramref name="node"/> in it.</summary>
+    public static string PageOf(string node) => Page.Replace("WHAT", node, StringComparison.Ordinal);
+
+    /// <summary>The reference list as a build writes it once the app references <paramref name="assembly"/> no more.</summary>
+    public void NoLongerReferences(string assembly) => System.IO.File.WriteAllLines(RefsFile, _references.Where(reference => reference != assembly));
+
+    /// <summary>Writes a file of the folder the app and what it references are in, and answers its path.</summary>
+    public string Write(string at, string text)
+    {
+        var file = Path.Combine([_root, .. at.Split('/')]);
+        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+        System.IO.File.WriteAllText(file, text);
+        return file;
+    }
+
+    public void Dispose() => Directory.Delete(_root, recursive: true);
+}

@@ -59,8 +59,12 @@ internal sealed class ProjectGraph
     /// hold that shape, throws, and the build stops on it (EQ0001): read as no reference at all, the
     /// graph would build every library without the projects it reads.
     /// </summary>
-    public static ProjectGraph Read(string assetsFile)
+    /// <param name="assetsFile">The assets file.</param>
+    /// <param name="mayName">Whether a path the file holds may be made absolute and looked for, asked before either; a library at one
+    /// that may not is no node of the graph. Null takes each.</param>
+    public static ProjectGraph Read(string assetsFile, Func<string, bool>? mayName = null)
     {
+        bool Named(string? path) => path is not null && mayName?.Invoke(path) != false;
         if (!File.Exists(assetsFile))
             throw new FileNotFoundException($"the restore graph is not there: '{assetsFile}'", assetsFile);
         try
@@ -69,12 +73,13 @@ internal sealed class ProjectGraph
             var root = document.RootElement;
             var appProject = root.GetProperty("project").GetProperty("restore").GetProperty("projectPath").GetString()
                 ?? throw new InvalidDataException("it names no project");
+            if (!Named(appProject)) throw new InvalidDataException("it names a project that may not be read");
             var appDirectory = Path.GetDirectoryName(Path.GetFullPath(appProject))!;
 
             // Library keys are "name/version", and a dependency names a library by its name alone.
             var projects = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             var folders = root.TryGetProperty("packageFolders", out var packageFolders)
-                ? packageFolders.EnumerateObject().Select(folder => folder.Name).ToList()
+                ? packageFolders.EnumerateObject().Select(folder => folder.Name).Where(Named).ToList()
                 : [];
             foreach (var library in root.GetProperty("libraries").EnumerateObject())
             {
@@ -83,13 +88,13 @@ internal sealed class ProjectGraph
                 {
                     // A package that carries its sources is a node of its own, named by its marker, which stands for
                     // the project file it has none of: the libraries it depends on are its references.
-                    if (library.Value.TryGetProperty("path", out var where) && MarkerOf(folders, where.GetString()) is { } marker)
+                    if (library.Value.TryGetProperty("path", out var where) && Named(where.GetString()) && MarkerOf(folders, where.GetString()) is { } marker)
                         projects[NameOf(library.Name)] = marker;
                     continue;
                 }
                 if (type.GetString() != "project") continue;
                 var path = library.Value.TryGetProperty("msbuildProject", out var project) ? project : library.Value.GetProperty("path");
-                projects[NameOf(library.Name)] = Path.GetFullPath(Path.Combine(appDirectory, path.GetString()!));
+                if (Named(path.GetString())) projects[NameOf(library.Name)] = Path.GetFullPath(Path.Combine(appDirectory, path.GetString()!));
             }
 
             var paths = PathsWhere(Path.GetFullPath(assetsFile));

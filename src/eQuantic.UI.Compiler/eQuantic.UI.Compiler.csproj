@@ -5,6 +5,9 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- The visual editor compiles an app with the sources a build of it hands eqc (its HandedSources, #3308), by the reading
+         the build does: which projects, in which order, and what each compiled. -->
+    <InternalsVisibleTo Include="eQuantic.UI.Design" />
   </ItemGroup>
 
   <ItemGroup>

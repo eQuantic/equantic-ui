@@ -81,6 +81,10 @@ public sealed class DesignSession
     /// resolves its dependencies from exactly this list.</summary>
     private string? _refsFile;
 
+    /// <summary>What the project was compiled with beside its own C#, and the assemblies its build named.</summary>
+    private HandedSources? _handed;
+    private IReadOnlyList<string> _references = [];
+
     /// <summary>Emitted JS per dependency FILE, keyed by path and invalidated by write time — a page's
     /// neighbours do not change while you are typing in the page.</summary>
     private readonly Dictionary<string, (DateTime Stamp, List<CompilationResult> Modules)> _dependencies = new(StringComparer.OrdinalIgnoreCase);
@@ -110,8 +114,10 @@ public sealed class DesignSession
         foreach (var buffer in given)
             if (!_access.Allows(buffer.Path)) throw PathAccess.Refusal("buffers", buffer.Path);
 
+        // A file of a project the app references is compiled apart, as it was saved: taken into the app's own compilation, its
+        // types would be declared twice.
         var next = given
-            .Where(b => !string.IsNullOrEmpty(b.Path))
+            .Where(b => !string.IsNullOrEmpty(b.Path) && _handed?.ProjectOf(b.Path) is null)
             .ToDictionary(b => Path.GetFullPath(b.Path), b => b.Text, StringComparer.OrdinalIgnoreCase);
 
         if (next.Count == _open.Count && next.All(entry => _open.TryGetValue(entry.Key, out var had) && had == entry.Value))
@@ -204,17 +210,22 @@ public sealed class DesignSession
                 + "Build the project once (dotnet build) so the SDK writes equantic.refs.txt, then reopen the preview.");
         }
 
-        var assemblyName = Directory.GetFiles(projectDir, "*.csproj", SearchOption.TopDirectoryOnly) is [var csproj, ..]
-            ? Path.GetFileNameWithoutExtension(csproj)
-            : "DesignAssembly";
-
-        var compilation = WithoutInterceptors(WithDocumentation(ProjectCompilationHelper.CreateCompilationFromSources(
-            sources, references, assemblyName: assemblyName, addStandardReferences: false)));
+        // The icon packs, the source libraries and the projects a build hands the compiler beside the app's own C# (#3308).
+        var handed = HandedSources.Compile(projectDir, pinned, sources, references, Documented, _access.Allows, _access.AllowsReference);
+        var compilation = WithoutInterceptors(handed.Compilation);
+        // A pack's sources stand beside its assembly, and C# warns at every use of a type it finds in both.
+        compilation = compilation.WithOptions(((CSharpCompilationOptions)compilation.Options)
+            .WithSpecificDiagnosticOptions([new("CS0436", ReportDiagnostic.Suppress)]));
 
         // Taken together, now that nothing can refuse the project: one that fails to open leaves the session on the one
         // it had. What belonged to the last project goes, its unsaved buffers among it.
         _projectDir = projectDir;
         _refsFile = refsFile;
+        _handed = handed;
+        _references = references;
+        var apart = handed.Projects.Count > 0;
+        _compiler.SetReferencedModules(apart ? new ReferencedModules(handed.Projects, projectDir) : null);
+        _compiler.SetResourceIds(apart ? new ResourceCatalogIds(compilation) : null);
         _compiler.RuntimeModules = modules;
         _open.Clear();
         _dependencies.Clear();
@@ -223,10 +234,11 @@ public sealed class DesignSession
         _compiler.SetProjectCompilation(_current);
 
         _declaringFile.Clear();
-        foreach (var tree in _compilation.SyntaxTrees)
+        // The app's own first, so a name it shares with a project it references is its own.
+        foreach (var tree in handed.Projects.Values.Prepend(_compilation).SelectMany(compiled => compiled.SyntaxTrees))
         {
-            if (string.IsNullOrEmpty(tree.FilePath)) continue;
-            foreach (var declaration in tree.GetRoot().DescendantNodes().OfType<BaseTypeDeclarationSyntax>())
+            if (string.IsNullOrEmpty(tree.FilePath) || handed.PackFiles.Contains(tree.FilePath)) continue;
+            foreach (var declaration in tree.GetRoot().DescendantNodes(node => node is not BaseTypeDeclarationSyntax).OfType<BaseTypeDeclarationSyntax>())
             {
                 // First declaration wins: a partial type spread over several files is compiled from
                 // whichever one holds it, and eqc emits one module per type either way.
@@ -235,7 +247,7 @@ public sealed class DesignSession
         }
 
         watch.Stop();
-        return new InitializeResult(assemblyName, sources.Count, references.Count, (int)watch.ElapsedMilliseconds);
+        return new InitializeResult(compilation.AssemblyName!, sources.Count, references.Count, (int)watch.ElapsedMilliseconds);
     }
 
     /// <summary>
@@ -277,7 +289,7 @@ public sealed class DesignSession
     };
 
     /// <summary>
-    /// Re-attaches each reference's XML documentation, so the inspector can describe a framework
+    /// Reads an assembly with its XML documentation, so the inspector can describe a framework
     /// component and not only the developer's own.
     /// <para>
     /// It has to be done by hand because MSBuild hands eqc REF ASSEMBLIES — <c>obj/…/ref/X.dll</c> —
@@ -287,12 +299,8 @@ public sealed class DesignSession
     /// itself enough.
     /// </para>
     /// </summary>
-    private static Compilation WithDocumentation(Compilation compilation) =>
-        compilation.WithReferences(compilation.References.Select(reference =>
-            reference is PortableExecutableReference { FilePath: { Length: > 0 } file } portable
-            && DocumentationBeside(file) is { } xml
-                ? MetadataReference.CreateFromFile(file, portable.Properties, XmlDocumentationProvider.CreateFromFile(xml))
-                : reference));
+    private static MetadataReference Documented(string assembly) =>
+        MetadataReference.CreateFromFile(assembly, documentation: DocumentationBeside(assembly) is { } xml ? XmlDocumentationProvider.CreateFromFile(xml) : null);
 
     private static string? DocumentationBeside(string assemblyPath)
     {
@@ -922,6 +930,12 @@ public sealed class DesignSession
                 if (root != candidate.GetRoot()) rewritten.Add((candidate, candidate.WithRootAndOptions(root, candidate.Options)));
             }
             foreach (var (oldTree, newTree) in rewritten) compilation = compilation.ReplaceSyntaxTree(oldTree, newTree);
+
+            // The renderer loads the packs and the projects from the assemblies the app references, so the page is compiled
+            // against those, and holds none of their source.
+            if (_handed is { } handed && (handed.PackFiles.Count > 0 || handed.Projects.Count > 0))
+                compilation = compilation.RemoveSyntaxTrees(compilation.SyntaxTrees.Where(candidate => handed.PackFiles.Contains(candidate.FilePath)))
+                    .WithReferences(ProjectCompilationHelper.LoadReferences(_references, addStandardReferences: false));
 
             // A Program.cs of top-level statements, which is what the web template writes, compiles into a program and
             // never into a library. The renderer loads the page out of it and runs no entry point.
@@ -2156,19 +2170,18 @@ public sealed class DesignSession
         if (languageErrors.Count > 0)
         {
             watch.Stop();
-            var marks = languageErrors
-                .OrderBy(e => e.Line).ThenBy(e => e.Column)
-                .Take(MaxReportedErrors)
-                // CompilationError is 1-based and span-less; the editor's own model is 0-based, and
-                // one character is the least that can be drawn.
-                .Select(e => new DesignMark(e.Line - 1, e.Column - 1, e.Line - 1, e.Column, e.Message, e.Code, true))
-                .ToArray();
-            return new CompileResult(false, "", "", marks, (int)watch.ElapsedMilliseconds);
+            return new CompileResult(false, "", "", Marks(languageErrors), (int)watch.ElapsedMilliseconds);
         }
 
-        var modules = _compiler.CompileSource(text, path)
-            .Where(r => r.Success && r.TypeScript.Length > 0)
-            .ToList();
+        var results = _compiler.CompileSource(text, path).ToList();
+        // What the build refuses of the file is what is wrong with it: a type of a library the editor was handed no source of,
+        // an API the browser has none of. Its page read as no component at all.
+        if (results.SelectMany(result => result.Success ? [] : result.Errors).ToList() is { Count: > 0 } refused)
+        {
+            watch.Stop();
+            return new CompileResult(false, "", "", Marks(refused), (int)watch.ElapsedMilliseconds);
+        }
+        var modules = results.Where(r => r.TypeScript.Length > 0).ToList();
 
         if (modules.Count == 0)
         {
@@ -2186,10 +2199,22 @@ public sealed class DesignSession
             ?? modules.LastOrDefault(r => r.TypeScript.Contains(" extends "))
             ?? modules[^1];
 
-        var js = Bundle(modules, component);
+        var unreachable = new List<DesignMark>();
+        var js = Bundle(modules, component, unreachable);
         watch.Stop();
+        if (unreachable.Count > 0) return new CompileResult(false, "", "", [.. unreachable.Take(MaxReportedErrors)], (int)watch.ElapsedMilliseconds);
         return new CompileResult(true, js, component.ComponentName, [], (int)watch.ElapsedMilliseconds);
     }
+
+    /// <summary>The first of <paramref name="errors"/>, in the order of the file. An error is 1-based and span-less where the
+    /// editor's own model is 0-based, and one character is the least that can be drawn; one that names no place is at the file's
+    /// start.</summary>
+    private static DesignMark[] Marks(IEnumerable<Compiler.CompilationError> errors) => errors
+        .Select(error => (Line: Math.Max(error.Line, 1), Column: Math.Max(error.Column, 1), error.Message, error.Code))
+        .OrderBy(error => error.Line).ThenBy(error => error.Column)
+        .Take(MaxReportedErrors)
+        .Select(error => new DesignMark(error.Line - 1, error.Column - 1, error.Line - 1, error.Column, error.Message, error.Code, true))
+        .ToArray();
 
     /// <summary>One broken token cascades into dozens of CS errors; past the first few they are
     /// noise, and the gutter cannot draw them anyway.</summary>
@@ -2208,7 +2233,11 @@ public sealed class DesignSession
     /// component last, because a class must be declared before the line that constructs it —
     /// <c>class</c> does not hoist the way <c>function</c> does.
     /// </summary>
-    private string Bundle(IReadOnlyList<CompilationResult> modules, CompilationResult component)
+    /// <param name="modules">Those of the file being shown.</param>
+    /// <param name="component">The one to mount.</param>
+    /// <param name="unreachable">What the build refuses of a type these reach in another file, said at the start of this one, as
+    /// the page would stop at a name nothing defines.</param>
+    private string Bundle(IReadOnlyList<CompilationResult> modules, CompilationResult component, List<DesignMark> unreachable)
     {
         var runtimeImports = new SortedSet<string>(StringComparer.Ordinal);
         var bodies = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -2216,7 +2245,7 @@ public sealed class DesignSession
         var taken = new List<string>();
         var emitted = new HashSet<string>(StringComparer.Ordinal);
 
-        void Take(CompilationResult module, int depth)
+        void Take(CompilationResult module)
         {
             if (!emitted.Add(module.ComponentName)) return;
 
@@ -2234,11 +2263,19 @@ public sealed class DesignSession
 
                 if (LocalImport.Match(trimmed) is { Success: true } local)
                 {
-                    // Depth-capped rather than cycle-checked alone: a component graph that points
-                    // back at the page is legal C#, and the preview must not hang on it.
-                    if (depth < MaxDependencyDepth)
-                        foreach (var sibling in ResolveDependency(local.Groups[2].Value))
-                            Take(sibling, depth + 1);
+                    // A component graph that points back at the page is legal C#, and each module is taken once. One of the
+                    // file being shown is as its text is now, never as the file on the disk is.
+                    var name = local.Groups[2].Value;
+                    if (emitted.Contains(name)) continue;
+                    if (modules.FirstOrDefault(own => own.ComponentName == name) is { } shown)
+                    {
+                        Take(shown);
+                        continue;
+                    }
+                    var (file, found) = ResolveDependency(name);
+                    foreach (var error in found.Where(result => !result.Success && IsOf(name, result.ComponentName)).SelectMany(result => result.Errors))
+                        unreachable.Add(new DesignMark(0, 0, 0, 1, $"{Path.GetFileName(file)}({error.Line},{error.Column}): {error.Message}", error.Code, true));
+                    foreach (var sibling in found.Where(result => result.Success && result.TypeScript.Length > 0)) Take(sibling);
                     continue;
                 }
 
@@ -2250,8 +2287,8 @@ public sealed class DesignSession
             bases[module.ComponentName] = module.Base;
         }
 
-        foreach (var module in modules.Where(m => !ReferenceEquals(m, component))) Take(module, 0);
-        Take(component, 0);
+        foreach (var module in modules.Where(m => !ReferenceEquals(m, component))) Take(module);
+        Take(component);
 
         var header = runtimeImports.Count > 0
             ? $"import {{ {string.Join(", ", runtimeImports)} }} from \"@equantic/runtime\";\n\n"
@@ -2261,10 +2298,12 @@ public sealed class DesignSession
         return header + string.Join("\n\n", ModuleFiles.BasesFirst(taken, name => bases[name]).Select(name => bodies[name])) + "\n";
     }
 
-    private const int MaxDependencyDepth = 8;
+    /// <summary>Whether <paramref name="module"/> is the twin of the type named <paramref name="type"/> or of what that type
+    /// holds: a nested type's and a function's are <c>Owner$Name</c>, and a name JavaScript keeps for itself ends in one.</summary>
+    private static bool IsOf(string module, string type) => module == type || module.StartsWith(type + "$", StringComparison.Ordinal);
 
     /// <summary>
-    /// The project file that declares a module the page imported, compiled WHOLE.
+    /// The project file that declares a module the page imported, compiled WHOLE, with what the build refuses of it.
     /// <para>
     /// Whole, not just the type that was named: one C# file yields one module per TYPE, and a helper
     /// class almost always sits beside the records it hands back. Taking only the imported name
@@ -2276,26 +2315,42 @@ public sealed class DesignSession
     /// was last saved — which is also what the running app would be using.
     /// </para>
     /// </summary>
-    private List<CompilationResult> ResolveDependency(string moduleName)
+    private (string File, List<CompilationResult> Results) ResolveDependency(string moduleName)
     {
         // Asked of the COMPILATION, not of the filesystem. Matching a file NAME was wrong twice over:
         // a file may declare a type called something else, and a source generator's output is called
         // `SignUpForm.g.cs` and lives under obj/ — which the old search excluded on purpose, to avoid
         // build artifacts. Generated types are part of the program csc compiled, so a page that calls
         // one has to find it here or fail at runtime with "X is not defined".
-        if (!_declaringFile.TryGetValue(moduleName, out var file)) return [];
+        // A static class of functions is a module a function, and a nested type is one of its own: the file is the outer type's.
+        var owner = moduleName;
+        string? file;
+        while (!_declaringFile.TryGetValue(owner, out file))
+        {
+            if (owner.LastIndexOf('$') is not (> 0 and var end)) return ("", []);
+            owner = owner[..end];
+        }
 
         // An OPEN file is never cached by write time: its text changes without the file being touched,
         // which is exactly the case the cache would answer wrongly and never notice.
         var open = _open.TryGetValue(Path.GetFullPath(file), out var buffer);
         var stamp = File.GetLastWriteTimeUtc(file);
-        if (!open && _dependencies.TryGetValue(file, out var cached) && cached.Stamp == stamp) return cached.Modules;
+        if (!open && _dependencies.TryGetValue(file, out var cached) && cached.Stamp == stamp) return (file, cached.Modules);
 
-        var modules = _compiler.CompileSource(open ? buffer! : File.ReadAllText(file), file)
-            .Where(r => r.Success && r.TypeScript.Length > 0)
-            .ToList();
+        // What a package's component draws is its author's, as what the framework's draws is: it carries no origin, so a click on it
+        // chooses what the app made. A project of the solution is the developer's own, and its nodes say their file.
+        _compiler.DesignMode = _handed?.IsAPackages(file) != true;
+        List<CompilationResult> modules;
+        try
+        {
+            modules = _compiler.CompileSource(open ? buffer! : File.ReadAllText(file), file).ToList();
+        }
+        finally
+        {
+            _compiler.DesignMode = true;
+        }
 
         if (!open) _dependencies[file] = (stamp, modules);
-        return modules;
+        return (file, modules);
     }
 }

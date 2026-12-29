@@ -51,8 +51,6 @@ public class RealScreensTests
     private static readonly Dictionary<string, string> CompiledToNothing = new()
     {
         ["SampleRepository.cs"] = "[ServerOnly], so no module holds it",
-        ["FilesScreen.cs"] = "names an icon of a pack, whose sources the host is not handed",
-        ["SheetGoldens.cs"] = "names a type of a source library, whose sources the host is not handed",
     };
 
     /// <summary>`path|line:col|line:col`, then the label the compiler stamped beside it.</summary>
