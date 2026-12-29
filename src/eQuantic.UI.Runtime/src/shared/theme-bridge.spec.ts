@@ -4,6 +4,7 @@ import { photonTheme } from './design-system.generated';
 import type { SizeVariantValue } from './enums.generated';
 import * as valueTypes from './value-types';
 import * as themeSlots from './theme-slots';
+import * as transitionSpec from './transition-spec';
 import * as vocabulary from './vocabulary';
 import { ColorToken, FontFile, ThemeValues, TypeScaling, TypeStop, TypeStyle, type AppTheme } from './value-types';
 import type { HydratableConstructor } from '../utils/hydrate';
@@ -409,7 +410,7 @@ interface TwinEntry {
  * read (group 3 of the change) is not exercised here: the read is called as eqc will call it, with the twin passed.
  */
 function twinOf(entry: TwinEntry): HydratableConstructor {
-  const exports = { ...vocabulary, ...valueTypes, ...themeSlots } as unknown as Record<string, unknown>;
+  const exports = { ...vocabulary, ...transitionSpec, ...valueTypes, ...themeSlots } as unknown as Record<string, unknown>;
   for (const name of entry.runtime) expect(exports[name], `the runtime exports no ${name}`).toBeDefined();
   const spec = new Function(...entry.runtime, `return (${entry.hydration});`)(...entry.runtime.map((name) => exports[name]));
   const holder = { [entry.name]: class { static get $hydration() { return spec; } } };

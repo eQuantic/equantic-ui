@@ -6,7 +6,8 @@ import { UI$overlay } from './components/UI$overlay';
 import { UI$popover } from './components/UI$popover';
 import { UI$tooltip } from './components/UI$tooltip';
 import { Button } from './components/Button';
-import { BoxStyle, Text, TransitionSpec, VisualNode } from './vocabulary';
+import { BoxStyle, Text, VisualNode } from './vocabulary';
+import { TransitionSpec } from './transition-spec';
 import { Point } from './value-types';
 
 /**

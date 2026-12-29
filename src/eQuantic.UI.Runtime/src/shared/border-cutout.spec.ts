@@ -6,6 +6,8 @@ import type { HtmlNode } from '../core/types';
 import type { VisualNodeValue } from './nodes';
 import { withPatch } from '../eq';
 import { Border, BorderSide, CornerRadii, StyleChannels } from './value-types';
+import { StyleDiff } from './vocabulary';
+import { TransitionSpec } from './transition-spec';
 import { effectiveStyle, stateStyle, CONTROL_FOCUS, CONTROL_PRESSED, HEADER_COLLAPSED } from './style-atomizer';
 
 const ctx: LoweringContext = { textPrimary: photonTheme.textPrimary };
@@ -53,6 +55,13 @@ const edge = photonTheme.border;
 const strong = photonTheme.borderStrong;
 const marked = (style: unknown) => lower({ nodeKind: 'box', style, child: mark });
 const written = (style: string): string[] => style.split('; ').filter((declaration) => !!declaration);
+
+/** What the pieces of a cut border glide: each property with its timing. */
+const glided = (style: unknown): [property: string, timing: string][] =>
+  written(effectiveStyle(marked(style)))
+    .filter((declaration) => declaration.startsWith('--eq-cut-glide: '))
+    .flatMap((declaration) => declaration.slice('--eq-cut-glide: '.length).split(/, (?=border-)/))
+    .map((entry) => [entry.slice(0, entry.indexOf(' ')), entry.slice(entry.indexOf(' ') + 1)]);
 
 /** What the box of a cut border declares, at rest and in its states (C# twin: `ABorderCutoutLoweringTests`). */
 describe('the declarations of a cut-out box', () => {
@@ -132,10 +141,28 @@ describe('the declarations of a cut-out box', () => {
     expect(collapsed).toContain('--eq-cut-r: calc(calc(4px + 4px * var(--eq-collapse, 0)) + var(--eq-cut-o))');
     expect(collapsed).not.toMatch(/(^|; )(border|outline)-color:/);
     // And the pieces leave out of their transition what the box's collapse moves, as the box itself does.
-    expect(written(effectiveStyle(box))).toContain('--eq-cut-glide: border-width');
-    const colours = marked({ ...field, collapsed: { border: withPatch(new Border(1, strong), { overlay: true, cutout: true }) } });
-    expect(written(effectiveStyle(colours))).toContain('--eq-cut-glide: border-width, border-radius');
+    const moving = { ...field, transition: new TransitionSpec(StyleChannels.all, 100) };
+    const line = withPatch(new Border(1, strong), { overlay: true, cutout: true });
+    expect(glided(moving).map(([property]) => property)).toEqual(['border-color', 'border-width', 'border-radius']);
+    expect(glided({ ...moving, collapsed: { border: line } }).map(([property]) => property)).toEqual(['border-width', 'border-radius']);
+    expect(glided({ ...moving, collapsed: { border: line, cornerRadius: new CornerRadii(8) } }).map(([property]) => property))
+      .toEqual(['border-width']);
+    // A box that states no motion says nothing of it, and the sheet's `none` stands.
     expect(effectiveStyle(marked(field))).not.toContain('--eq-cut-glide');
+  });
+
+  it('times each part of the line by its own channel', () => {
+    const line = glided({
+      ...field,
+      transition: new TransitionSpec(StyleChannels.colors, 15).and(new TransitionSpec(StyleChannels.corners, 400)),
+      hover: new StyleDiff({ transition: new TransitionSpec(StyleChannels.colors, 45) }),
+    });
+
+    // The colour on the variable a hover writes again, the corners on their own time, and the width on none.
+    expect(line).toEqual([
+      ['border-color', 'var(--eq-glide-colors)'],
+      ['border-radius', expect.stringMatching(/^calc\(400ms/)],
+    ]);
   });
 });
 

@@ -108,9 +108,40 @@ public class MaterialButtonsTests
         {
             var box = Built(variant);
             box.Pressed!.CornerRadius.Should().Be(new CornerRadii(8), $"{variant}: PressedContainerShape is CornerSmall");
-            box.Transition!.Value.Channels.Should().HaveFlag(StyleChannels.Size, $"{variant}: a corner glides with the geometry");
+            box.Transition!.Value.MotionOf(StyleChannels.Corners).Should().NotBeNull($"{variant}: a corner glides");
         }
         Built(Variant.Primary, MaterialButtons.Elevated).Pressed!.CornerRadius.Should().Be(new CornerRadii(8));
+    }
+
+    // Compose's Ripple.kt and internal/Elevation.kt (androidx-main, tokens VERSION 41.1.19), entry by entry.
+    [Fact]
+    public void EachChannelOfAButton_MovesAsComposeMovesIt()
+    {
+        var linear = new Curve(0, 0, 1, 1);
+        foreach (var variant in Enum.GetValues<Variant>())
+        {
+            var box = Drawn(variant);
+            var rest = box.Transition!.Value;
+            rest.MotionOf(StyleChannels.Colors).Should().Be(new TransitionSpec(StyleChannels.Colors, 15) { Easing = linear },
+                $"{variant}: a state layer comes and goes over DefaultTweenSpec, 15 ms linear");
+            rest.MotionOf(StyleChannels.Shadow).Should().Be(
+                new TransitionSpec(StyleChannels.Shadow, 120) { Easing = new Curve(0.4f, 0, 0.6f, 1) },
+                $"{variant}: a shadow goes back over HoveredOutgoingSpec");
+            rest.MotionOf(StyleChannels.Corners).Should().Be(TransitionSpec.Of(StyleChannels.Corners, Motion.Press),
+                $"{variant}: the shape keeps what it had, until a spring can be said (#2465, #341)");
+
+            box.Focus!.Transition!.Value.MotionOf(StyleChannels.Colors).Should().Be(
+                new TransitionSpec(StyleChannels.Colors, 45) { Easing = linear }, $"{variant}: a focus comes over FocusTweenSpec");
+
+            var disabled = Drawn(variant, disabled: true).Transition!.Value;
+            foreach (var channel in (StyleChannels[])[StyleChannels.Colors, StyleChannels.Shadow, StyleChannels.Corners])
+                disabled.MotionOf(channel)!.Value.DurationMs.Should().Be(0, $"{variant}: a button is disabled at once");
+        }
+
+        var incoming = new TransitionSpec(StyleChannels.Shadow, 120) { Easing = new Curve(0.4f, 0, 0.2f, 1) };
+        foreach (var box in (BoxStyle[])[Drawn(Variant.Primary), Drawn(Variant.Secondary),
+                     Drawn(Variant.Primary, style: MaterialButtons.Elevated)])
+            box.Hover!.Transition!.Value.MotionOf(StyleChannels.Shadow).Should().Be(incoming, "DefaultIncomingSpec");
     }
 
     [Fact]

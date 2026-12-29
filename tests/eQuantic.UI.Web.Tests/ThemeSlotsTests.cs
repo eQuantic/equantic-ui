@@ -437,7 +437,15 @@ public class ThemeSlotsTests
                 var named = member.GetValue(Populated(record, 2));
                 member.SetValue(over, named);
                 var merged = merge.Invoke(null, [under, over])!;
-                if (!Equals(member.GetValue(merged), named)) wrong.Add($"{record.Name}.{member.Name}: the override's value does not win");
+                // A transition is laid over by channel and never replaced (#2728), here and in the looks that hold one.
+                var type = Nullable.GetUnderlyingType(member.PropertyType) ?? member.PropertyType;
+                var expected = type == typeof(TransitionSpec)
+                    ? TransitionSpec.Merge((TransitionSpec?)member.GetValue(under), (TransitionSpec?)named)
+                    : IsRecord(type)
+                        ? type.GetMethod("Merge", BindingFlags.Public | BindingFlags.Static, [type, type])?
+                            .Invoke(null, [member.GetValue(under), named]) ?? named
+                        : named;
+                if (!Equals(member.GetValue(merged), expected)) wrong.Add($"{record.Name}.{member.Name}: the override's value does not win");
                 foreach (var other in SlotMembers(record).Where(other => other != member))
                 {
                     // The first of three rules that are more than member by member: a type rides the role it was written for, so a look

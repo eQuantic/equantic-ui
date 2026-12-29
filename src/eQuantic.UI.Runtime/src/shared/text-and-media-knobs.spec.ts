@@ -4,7 +4,8 @@ import { UI$badge } from './components/UI$badge';
 import { UI$image } from './components/UI$image';
 import { UI$pageIndicator } from './components/UI$pageIndicator';
 import { UI$text } from './components/UI$text';
-import { Brush, GradientLine, GradientStop, TransitionSpec } from './vocabulary';
+import { Brush, GradientLine, GradientStop } from './vocabulary';
+import { TransitionSpec } from './transition-spec';
 import { ColorToken, CornerRadii, ImageSource, Point, SizeValue } from './value-types';
 
 /**

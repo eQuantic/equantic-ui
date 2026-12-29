@@ -571,7 +571,7 @@ public class HostHandTests
         [
             "eQuantic.UI.Primitives.ThemeBrush._colors", "eQuantic.UI.Primitives.ThemeBrush._opacity",
             "eQuantic.UI.Primitives.ThemeColor._node", "eQuantic.UI.Primitives.TileLength._given",
-            "eQuantic.UI.Primitives.WebContent._value",
+            "eQuantic.UI.Primitives.TransitionSpec._others", "eQuantic.UI.Primitives.WebContent._value",
         ]),
         ("a formula's function is the code that computes it, which no wire carries, so each side makes its own catalogue",
         [

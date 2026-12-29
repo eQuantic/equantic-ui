@@ -4,8 +4,19 @@ import type { HtmlNode } from '../core/types';
 import { effectiveStyle, HEADER_COLLAPSED, stateSelector, stateStyle } from './style-atomizer';
 import { Border, Color, ColorToken, StyleChannels, Transform2D } from './value-types';
 import {
-  Box, BoxStyle, Brush, Control, GridPattern, Pinned, Pressable, ShadowSpec, Simulated, SolidBrush, StyleDiff, TransitionSpec,
+  Box,
+  BoxStyle,
+  Brush,
+  Control,
+  GridPattern,
+  Pinned,
+  Pressable,
+  ShadowSpec,
+  Simulated,
+  SolidBrush,
+  StyleDiff,
 } from './vocabulary';
+import { TransitionSpec } from './transition-spec';
 
 /**
  * A box's `collapsed` diff on the client lowering (C# `BoxStyle.Collapsed`, #1558): each member it names is written

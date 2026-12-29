@@ -96,10 +96,19 @@ public sealed record StyleDiff
     /// </summary>
     public TypeStyle? Type { get; init; }
 
+    /// <summary>
+    /// How a change glides INTO this state, and while it holds (#3012): its entries laid over the box's own
+    /// <see cref="BoxStyle.Transition"/> channel by channel, so a channel it names takes this motion and every other keeps
+    /// the box's. The way back to rest glides on the box's own, as CSS and Compose take the motion of the look arrived at.
+    /// <c>null</c> = the box's.
+    /// </summary>
+    public TransitionSpec? Transition { get; init; }
+
     public bool IsEmpty =>
         Background is null && Foreground is null && Border is null
         && Elevation is null && Opacity is null && BackdropBlur is null
-        && Transform is null && Shadows is null && CornerRadius is null && Width is null && Height is null && Type is null;
+        && Transform is null && Shadows is null && CornerRadius is null && Width is null && Height is null && Type is null
+        && Transition is null;
 
     /// <summary>Whether a state of <paramref name="style"/> changes the type the box hands down (<see cref="Type"/>,
     /// #3010), so the box says its resting type and a text that states none follows it. Every realizer asks it.</summary>
