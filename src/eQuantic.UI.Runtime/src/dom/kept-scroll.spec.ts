@@ -116,10 +116,11 @@ for (const [browser, moves] of [['insertBefore, as Safari has', false], ['a move
       scroll('d-view', 0, 240);
       const to = vi.spyOn(at('d-view'), 'scrollTo');
       reconciler.reconcile(document.body, shown, list('abcde'));
-      at('d-view').scrollTop = 10;
+      // At its start, as one the browser forgot is: only what moved tells the two apart.
+      at('d-view').scrollTop = 0;
       giveScrollsBack();
       expect(to).not.toHaveBeenCalled();
-      expect(at('d-view').scrollTop).toBe(10);
+      expect(at('d-view').scrollTop).toBe(0);
     });
 
     it('leaves a scroller the browser gives its own offset back to, as an arm of the page is shown', () => {
@@ -220,8 +221,14 @@ describe('a write no pass settles', () => {
     reconciler.reconcile(document.body, list('abc'), list('abcd'));
     await Promise.resolve();
     scroll('c-view', 0, 40);
+    const insert = proto.insertBefore;
+    vi.spyOn(proto, 'insertBefore').mockImplementation(function (this: Element, node: Node, child: Node | null) {
+      forget(node);
+      return insert.call(this, node, child);
+    });
     reconciler.reconcile(document.body, list('abcd'), list('dcab'));
     giveScrollsBack();
+    vi.restoreAllMocks();
     expect(at('c-view').scrollTop).toBe(40);
   });
 });

@@ -37,6 +37,7 @@
  * its own. Photon measures every frame and needed neither.
  */
 
+import { placePanelsIn } from '../dom/anchor-panels';
 import { afterWrite } from './after-write';
 import type { Element as Position } from './components/Element';
 import { DISPOSABLE, nodeStateFor, type NodeState } from './node-states';
@@ -280,9 +281,15 @@ function scrollTo(view: HTMLElement, horizontal: boolean, offset: number): void 
 /** The scroll views that could not stand where they were asked to, what they hold not being all there. */
 const owing = new Set<ScrollViewportState>();
 
-/** Asks again for where each view is owed to stand. One that left the page is not scrolled, and goes with its position. */
+/** Asks again for where each view is owed to stand. One that left the page is not scrolled, and goes with its position. The
+ * panels open in one that moved were placed just before, by where their anchors stood, and are placed again. */
 function payOwed(): void {
-  for (const state of [...owing]) if (state.view?.isConnected && state.owed !== null) state.moveTo(state.owed);
+  for (const state of [...owing]) {
+    const { view, owed, standing } = state;
+    if (!view?.isConnected || owed === null) continue;
+    state.moveTo(owed);
+    if (state.standing !== standing) placePanelsIn(view);
+  }
 }
 
 /**
@@ -313,7 +320,8 @@ function correctOffset(state: ScrollViewportState, view: HTMLElement, declaratio
     state.owed ?? scrollOffsetOf(view, declaration.horizontal) + cutOf(state, view, declaration.horizontal);
   const to = from + total - state.correctionTaken;
   state.moveTo(Math.max(0, to));
-  const rest = to - state.standing;
+  // One still on its way is owed the fraction with the rest of where it goes.
+  const rest = to - (state.owed ?? state.standing);
   // Under one pixel is the scroller's rounding. More is what an end refused.
   state.correctionTaken = Math.abs(rest) < 1 ? total - rest : total;
 }
