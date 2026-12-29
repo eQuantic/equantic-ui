@@ -173,7 +173,7 @@ public sealed class DrivenEditor : IAsyncDisposable
 
     /// <summary>
     /// Takes the text a distance up with the wheel and answers the frames from the first that moved to the last. An editor
-    /// may go further than another for one turn of the wheel, so a short turn there and back first says how far this one
+    /// may go further than another for one turn of the wheel, so short turns there and back first say how far this one
     /// goes, and the turn that is watched takes the three over the same lines, as fast.
     /// </summary>
     public async Task<IReadOnlyList<ScrollFrame>> ScrollAsync(int distance, int pixelsPerSecond)
@@ -187,16 +187,26 @@ public sealed class DrivenEditor : IAsyncDisposable
             await page.EvaluateAsync("limit => window.__bbEditor.still(limit)", (int)_limits.Gesture.TotalMilliseconds);
         }
 
-        var from = await PositionAsync();
-        await Wheel(Trial, pixelsPerSecond);
-        var perPixel = (await PositionAsync() - from) / Trial;
-        if (perPixel <= 0) throw new InvalidOperationException("The wheel turned and no line moved.");
-        await Wheel(-Trial, pixelsPerSecond);
         // An editor that moves its own text rounds each event of the wheel, so it comes back to within a line and not to the pixel.
         var height = (await ViewAsync()).LineHeight;
-        var back = await PositionAsync();
-        if (Math.Abs(back - from) > height)
-            throw new InvalidOperationException($"The wheel turned back and the text did not: it was at {from:0} and is at {back:0}.");
+        async Task<double> PerPixelAsync(double pixels, double speed)
+        {
+            var from = await PositionAsync();
+            await Wheel(pixels, speed);
+            var went = (await PositionAsync() - from) / Math.Round(pixels);
+            if (went <= 0) throw new InvalidOperationException("The wheel turned and no line moved.");
+            await Wheel(-pixels, speed);
+            var back = await PositionAsync();
+            if (Math.Abs(back - from) > height)
+                throw new InvalidOperationException($"The wheel turned back and the text did not: it was at {from:0} and is at {back:0}.");
+            return went;
+        }
+
+        // The second turn goes as fast as the watched one will. What an editor rounds, it rounds once an event, so the
+        // slower the wheel the more of the way is rounding: Monaco, which rounds up, ended ten lines of 706 short of the others
+        // on what a turn at another speed had said of it.
+        var perPixel = await PerPixelAsync(Trial, pixelsPerSecond);
+        perPixel = await PerPixelAsync(Trial / perPixel, pixelsPerSecond / perPixel);
 
         await UntilItRestsAsync();
         await page.EvaluateAsync("height => { window.__bbEditor.startScroll(height); }", height);

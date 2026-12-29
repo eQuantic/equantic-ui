@@ -58,13 +58,16 @@ public sealed class AnEditorIsWatchedTests(TestEditors editors) : IClassFixture<
         Assert.True(late.Holes > late.FrameMs.Count / 4, $"{late.Holes} of {late.FrameMs.Count}");
     }
 
-    [Fact]
-    public async Task TheWheelTakesAnEditorThatGoesFurtherToTheSamePlace()
+    [Theory]
+    [InlineData("fast-wheel")]
+    [InlineData("rounded-wheel")]
+    public async Task TheWheelTakesAnEditorThatGoesAnotherWayToTheSamePlace(string name)
     {
         var right = await ScrolledToAsync("right");
-        var fast = await ScrolledToAsync("fast-wheel");
+        var other = await ScrolledToAsync(name);
 
-        Assert.InRange(fast, right - ScrollScenario.Tolerance, right + ScrollScenario.Tolerance);
+        // Half of what a run allows: the runs of one editor differ among themselves too.
+        Assert.InRange(other, right - ScrollScenario.Tolerance / 2, right + ScrollScenario.Tolerance / 2);
     }
 
     [Fact]

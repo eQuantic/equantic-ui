@@ -70,6 +70,14 @@ host.addEventListener('keydown', (event) => {
 if (wrong === 'fast-wheel') {
   host.addEventListener('wheel', (event) => { event.preventDefault(); host.scrollTop += event.deltaY * 1.25; }, { passive: false });
 }
+// Monaco's own arithmetic: 50 pixels for each 120 of the wheel, and each event rounded up.
+if (wrong === 'rounded-wheel') {
+  host.addEventListener('wheel', (event) => {
+    event.preventDefault();
+    const goes = event.deltaY * 50 / 120;
+    host.scrollTop += goes < 0 ? Math.floor(goes) : Math.ceil(goes);
+  }, { passive: false });
+}
 
 const middle = () => Math.floor(lines.length / 2);
 const act = {
