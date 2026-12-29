@@ -176,6 +176,7 @@
     "CodeLineAdvances": "eQuantic.UI.Code",
     "CodeLineCells": "eQuantic.UI.Code",
     "CodeLineChange": "eQuantic.UI.Code",
+    "CodeLineText": "CodeLineText",
     "CodeLocation": "eQuantic.UI.Code",
     "CodeNarrowing$at": "eQuantic.UI.Code",
     "CodeNarrowing$blanks": "eQuantic.UI.Code",

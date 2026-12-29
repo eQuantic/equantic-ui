@@ -287,11 +287,12 @@ public class CodeEditorSurfaceTests
 
         var caret = commands.Last(c => c.Kind == DrawCommandKind.FillRRect
             && MathF.Abs(c.Shape.Rect.Width - 2f) < 0.01f);
-        var glyph = commands.Single(c => c.Kind == DrawCommandKind.Texture
-            && MathF.Abs(c.Shape.Rect.Width - surface.Grid().Cell.Width) < 0.01f);
+        // The tab's spaces and the x are one text, so the x is its last cell.
+        var line = commands.Single(c => c.Kind == DrawCommandKind.Texture
+            && MathF.Abs(c.Shape.Rect.Width - 5 * surface.Grid().Cell.Width) < 0.01f);
         caret.Shape.Rect.X.Should().BeApproximately(
             bounds.X + surface.Grid().Origin.X + 4 * surface.Grid().Cell.Width, 0.01f, "the tab runs to its stop");
-        glyph.Shape.Rect.X.Should().BeApproximately(caret.Shape.Rect.X, 0.01f,
+        (line.Shape.Rect.Right - surface.Grid().Cell.Width).Should().BeApproximately(caret.Shape.Rect.X, 0.01f,
             "and the x is drawn where the caret before it stands");
     }
 

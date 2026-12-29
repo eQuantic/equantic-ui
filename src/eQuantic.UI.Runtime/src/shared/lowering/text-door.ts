@@ -197,7 +197,7 @@ export function openTextDoor(
  * the selection exists only on the live element. Moving it is what makes a reader say the line the caret
  * moved to, the way a native field's caret does.
  * <p>
- * After the render, as revealCaret runs, and by the surface's id, never by a captured element. Never while an input
+ * After the render, on the frame after next, and by the surface's id, never by a captured element. Never while an input
  * method composes: moving the selection under it would cancel the composition.
  * </p>
  * <p>

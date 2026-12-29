@@ -69,6 +69,12 @@ public class CodeInlayHintsViewTests : IDisposable
     private static LayoutNode RunOf(LayoutNode root, string text) =>
         All(root).Single(node => node.Source is Text { Mono: true } run && run.Content == text);
 
+    /// <summary>Where a word of the code is drawn: the line is one text between two hints, laid out word by word (#3157).</summary>
+    private static float XOf(LayoutNode root, string word) =>
+        All(root).Where(node => node.Source is Text { Mono: true })
+            .SelectMany(line => (line.TextRuns ?? []).Select(run => (run.Content, X: line.Bounds.X + run.X)))
+            .First(run => run.Content == word).X;
+
     /// <summary>Every run of the line is where the engine says its first character is, in the surface's own space.</summary>
     [Fact]
     public void TheCodeAfterAHint_IsDrawnWhereTheEngineSaysItIs_AndTheHintOnItsOwnCells()
@@ -77,18 +83,18 @@ public class CodeInlayHintsViewTests : IDisposable
         var root = Drawn(Host(editor));
         var cells = editor.Editor.CellsOf(0);
         var cell = editor.Editor.Grid.Cell.Width;
-        var left = RunOf(root, "var").Bounds.X;
+        var left = XOf(root, "var");
 
         cells.Hints.Should().HaveCount(2);
-        RunOf(root, "1").Bounds.X.Should().BeApproximately(left + cells.StartOf(16) * cell, 0.01f);
-        RunOf(root, "Add").Bounds.X.Should().BeApproximately(left + cells.StartOf(12) * cell, 0.01f);
+        XOf(root, "1").Should().BeApproximately(left + cells.StartOf(16) * cell, 0.01f);
+        XOf(root, "Add").Should().BeApproximately(left + cells.StartOf(12) * cell, 0.01f);
         foreach (var (hint, column) in new[] { (Total, 9), (Amount, 16) })
         {
             var label = RunOf(root, hint.Label);
             label.Bounds.X.Should().BeGreaterThan(left + cells.EndOf(column) * cell);
             (label.Bounds.X + label.Bounds.Width).Should().BeLessThan(left + cells.StartOf(column) * cell);
             label.Text!.Lines.Should().NotContain(line => line.Ellipsized, "its cells hold it whole");
-            ((Text)label.Source).StyleOverride!.Value.Size.Should().BeLessThan(((Text)RunOf(root, "1").Source).StyleOverride!.Value.Size);
+            ((Text)label.Source).StyleOverride!.Value.Size.Should().BeLessThan(((Text)RunOf(root, "1);").Source).StyleOverride!.Value.Size);
         }
         editor.Editor.CaretRect(new CodePosition(0, 16)).X.Should().BeApproximately(editor.Editor.Grid.Origin.X + cells.StartOf(16) * cell, 0.01f);
     }
@@ -103,6 +109,46 @@ public class CodeInlayHintsViewTests : IDisposable
         var label = RunOf(root, hint.Label);
         label.Text!.Lines.Should().NotContain(line => line.Ellipsized);
         view.ScrollRange.Should().BeGreaterThanOrEqualTo(label.Bounds.X + label.Bounds.Width - (view.Bounds.X + view.Bounds.Width));
+    }
+
+    /// <summary>
+    /// A line longer than any view is drawn in part (#3144), and what is said before the part in view takes the room it takes
+    /// when the line is drawn whole, wherever the part begins: in a word, or right at a hint.
+    /// </summary>
+    [Fact]
+    public void AVeryLongLine_DrawsTheHintsInView_OnTheirCells()
+    {
+        const int word = 8;
+        var text = string.Concat(Enumerable.Range(0, 400).Select(i => $"w{i:D6} "));
+        var hints = Enumerable.Range(0, 400).Select(i => new CodeInlayHint(new CodePosition(0, i * word), $"n{i}:")).ToArray();
+        var editor = new CodeEditor(text) { ShowLineNumbers = false, Height = SizeValue.Fill, InlayHintProviders = [new Service(hints)] };
+        editor.Editor.InlayHints.Delay = editor.Editor.InlayHints.ViewDelay = TimeSpan.Zero;
+        var host = Host(editor);
+        Drawn(host);
+        var cells = editor.Editor.CellsOf(0);
+        var cell = editor.Editor.Grid.Cell.Width;
+        cells.Hints.Should().HaveCount(400);
+
+        var beganAtAHint = 0;
+        for (var slid = 0; slid < 24; slid++)
+        {
+            var root = Drawn(host);
+            var origin = Space.S3 - All(root).Single(node => node.Source is ScrollView { Axis: ScrollAxis.Horizontal }).ScrollOffset;
+            var drawn = All(root).Where(node => node.Source is Text { Mono: true }).Select(node => (((Text)node.Source).Content, node.Bounds)).ToList();
+            drawn.Count.Should().BeInRange(10, 80, "a view and its margins, and not the 800 parts of the line");
+            if (slid > 0 && drawn[0].Content.StartsWith('n')) beganAtAHint++;
+
+            foreach (var (content, bounds) in drawn.Where(part => part.Content.StartsWith('w') && part.Content.TrimEnd().Length == word - 1))
+                bounds.X.Should().BeApproximately(origin + cells.StartOf(word * int.Parse(content.AsSpan(1))) * cell, 0.1f, "{0} stands on its cell", content);
+            foreach (var (content, bounds) in drawn.Where(part => part.Content.StartsWith('n')))
+            {
+                var column = word * int.Parse(content.AsSpan(1, content.Length - 2));
+                bounds.X.Should().BeGreaterThan(origin + cells.EndOf(column) * cell - 0.1f, "{0} is after the word before it", content);
+                (bounds.X + bounds.Width).Should().BeLessThan(origin + cells.StartOf(column) * cell + 0.1f, "{0} is before its own", content);
+            }
+            host.ScrollBy(100, 100, 64 * cell, 0).Should().BeTrue();
+        }
+        beganAtAHint.Should().BePositive("a part that begins at a hint is the case a count of the cells before it gets wrong");
     }
 
     /// <summary>An editor of an app's own hands the lines' cells, and the block is as wide as they are.</summary>
@@ -152,8 +198,8 @@ public class CodeInlayHintsViewTests : IDisposable
         var root = Drawn(Host(editor));
 
         var label = RunOf(root, "the end");
-        label.Bounds.X.Should().BeInRange(RunOf(root, "var").Bounds.X, RunOf(root, "var").Bounds.X + editor.Editor.Grid.Cell.Width);
-        label.Bounds.Y.Should().BeGreaterThan(RunOf(root, "var").Bounds.Y);
+        label.Bounds.X.Should().BeInRange(XOf(root, "var"), XOf(root, "var") + editor.Editor.Grid.Cell.Width);
+        label.Bounds.Y.Should().BeGreaterThan(RunOf(root, "var x = 1;").Bounds.Y);
     }
 
     [Fact]
@@ -167,7 +213,7 @@ public class CodeInlayHintsViewTests : IDisposable
         var root = Drawn(Host(editor));
         var cells = editor.Editor.CellsOf(0);
         var cell = editor.Editor.Grid.Cell.Width;
-        var left = RunOf(root, "var").Bounds.X;
+        var left = XOf(root, "var");
 
         // The brackets the caret stands by, each boxed, and a hint right after the first.
         var boxes = All(root).Where(node => node.Source is Box { Style.BorderWidth: 1 }).OrderBy(node => node.Bounds.X).ToList();

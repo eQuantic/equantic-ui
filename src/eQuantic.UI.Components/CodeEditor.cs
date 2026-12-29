@@ -917,6 +917,8 @@ public sealed class CodeEditor : StatefulComponent
         // A viewport mounted now goes to the last place the editor was asked to show before it says where it
         // stands, so its first window is there: at the top, the frame a person sees had no line in it (#2808).
         else if (!_viewportStands && editor.VerticalScroll is { } asked) _offset = asked.Offset;
+        // And across, for the columns of a long line in view (#3144).
+        if (_viewportWidth <= 0 && editor.HorizontalScroll is { } across) _scrollX = across.Offset;
         // The lines this build draws, and the only ones anything is measured on: the selection's
         // bands and the matches are asked for between these two, not over the whole file.
         // Counted in ROWS: a folded region's lines have none (#1119), as a diff's hidden runs have one.
@@ -963,6 +965,7 @@ public sealed class CodeEditor : StatefulComponent
             ViewportOffset = _offset,
             ViewportHeight = viewportHeight,
             ViewportWidth = _viewportWidth,
+            ViewportLeft = _scrollX,
             // Every caret's line is washed, and the selections are drawn under the text — the pieces of
             // state the read-only block cannot know about. All are the ENGINE's measurements, on the grid
             // handed to it above, and only for the lines the window builds.
@@ -1031,14 +1034,15 @@ public sealed class CodeEditor : StatefulComponent
                 if (MathF.Abs(viewport.Width - _viewportWidth) < 1) return;
                 SetState(() => _viewportWidth = viewport.Width);
             },
-            // How far it slid, which only what stands at a place in the code reads, the completion list, the card, the
-            // panel, the rename's field and the light bulb: a rebuild while one shows, and otherwise a number kept for
-            // when one opens.
+            // How far it slid, which what stands at a place in the code reads, the completion list, the card, the panel, the
+            // rename's field and the light bulb, and a long line for the columns it draws: a rebuild while one shows, or as
+            // other columns come into view, and otherwise a number kept for when one opens.
             OnScrolled = offset =>
             {
                 if (MathF.Abs(offset - _scrollX) < 1) return;
                 if (editor.Completion.IsOpen || editor.Hover.IsOpen || editor.SignatureHelp.IsOpen || editor.Rename.IsOpen
-                    || editor.Actions.IsOffering || editor.Actions.IsOpen)
+                    || editor.Actions.IsOffering || editor.Actions.IsOpen
+                    || CodeBlock.ShowsOtherColumns(editor.WidestLine, _scrollX, offset, metrics.ColumnWidth))
                     SetState(() => _scrollX = offset);
                 else _scrollX = offset;
                 ReportView(editor, windowed);

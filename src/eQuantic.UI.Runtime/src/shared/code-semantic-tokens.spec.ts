@@ -81,10 +81,10 @@ class Page {
     this.draw();
   }
 
-  /** The style of the run that writes `word`. */
+  /** The style of the run that writes `word`, a space beside it included: a space shows no colour. */
   ink(word: string): string {
     const run = [...this.parent.querySelectorAll<HTMLElement>('span')].find(
-      (span) => span.children.length === 0 && span.textContent === word,
+      (span) => span.children.length === 0 && span.textContent?.trim() === word,
     );
     expect(run, `a run of its own writes ${word}`).toBeDefined();
     return `${run!.className}|${run!.getAttribute('style') ?? ''}`;

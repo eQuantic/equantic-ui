@@ -107,6 +107,67 @@ public class CodeLongLineTests
         Runs(root).Should().Contain(run => ((Text)run.Source).Content == placeholder);
     }
 
+    /// <summary>A line of 9,000 characters whose words say where they stand, with a tab in every thirty of them.</summary>
+    private static readonly string VeryLong = string.Concat(Enumerable.Range(0, 300).Select(i => $"value{i:D4} = compute({i:D4});\t\t\t"));
+
+    /// <summary>
+    /// Of a line longer than any view the editor draws the columns in view, with a margin on either side, as it draws the
+    /// rows (#3144): a key in a line of 10,000 characters built every run of it. Each stands on its cell, and the view
+    /// scrolls as far as it did.
+    /// </summary>
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1_000)]
+    [InlineData(20_000)]
+    [InlineData(1_000_000)]
+    public void AVeryLongLine_DrawsTheColumnsInView_OnTheirCells(float across)
+    {
+        const float width = 700;
+        var host = new PhotonHost(new CodeEditor("var x = 1;\n" + VeryLong, "csharp") { Height = SizeValue.Fill, ShowLineNumbers = false },
+            PhotonTheme.Instance, TestSettings.Light, width, 300, new Monospaced())
+        {
+            TextRasterizer = new FixedWidthRasterizer(),
+            Density = Density.Compact,
+            SmoothScroll = false,
+        };
+        LayoutNode Frame() => host.RenderFrame(new DisplayListBuilder()).Root;
+        LayoutNode View(LayoutNode root) => All(root).Single(node => node.Source is ScrollView { Axis: ScrollAxis.Horizontal });
+        Frame();
+        var range = View(Frame()).ScrollRange;
+        var cells = new CodeLineCells(VeryLong, CodeLanguages.CSharp.Rules.IndentWidth);
+        range.Should().BeGreaterThanOrEqualTo(cells.Width * Monospaced.Advance - width, "the code is as wide as its line");
+
+        if (across > 0) host.ScrollBy(100, 100, across, 0).Should().BeTrue();
+        Frame();
+        var root = Frame();
+        View(root).ScrollOffset.Should().Be(MathF.Min(across, range), "the view is where it was slid to");
+
+        // Where the line's first cell stands on the surface: before it, once the view has slid.
+        var origin = Space.S3 - View(root).ScrollOffset;
+        // The line is one text, drawn word by word.
+        var line = Runs(root).Where(run => run.Bounds.Y > Runs(root).Min(first => first.Bounds.Y)).Should().ContainSingle().Subject;
+        var words = line.TextRuns!.Where(word => word.Content != " ")
+            .Select(word => (word.Content, X: line.Bounds.X + word.X, Right: line.Bounds.X + word.X + word.Width)).ToList();
+        words.Count.Should().BeInRange(20, 160, "a view of 87 columns and its margins, and not the 2,100 words of the line");
+        // A view cuts a word in two where it starts, and a piece of one stands in many places of the line.
+        foreach (var word in words.Skip(1).Where(word => word.Content.StartsWith("value", StringComparison.Ordinal)))
+        {
+            var column = VeryLong.IndexOf(word.Content, StringComparison.Ordinal);
+            word.X.Should().BeApproximately(origin + cells.CellOf(column) * Monospaced.Advance, 0.5f, "a word stands on its cell");
+        }
+
+        words.Min(word => word.X).Should().BeLessThanOrEqualTo(MathF.Max(0, origin) + 0.5f, "nothing in view is missing at its start");
+        words.Max(word => word.Right).Should().BeGreaterThanOrEqualTo(
+            MathF.Min(width, origin + cells.Width * Monospaced.Advance) - 3 * 4 * Monospaced.Advance, "nor at its end, tabs aside");
+        View(root).ScrollRange.Should().Be(range, "the code is as wide as it was");
+    }
+
+    /// <summary>A block an app draws by itself keeps its lines whole: the browser's selection and its find read the page.</summary>
+    [Fact]
+    public void AVeryLongLine_OfABlockByItself_IsDrawnWhole() =>
+        ((Text)Runs(Settled(new CodeBlock(VeryLong, "csharp") { ShowLineNumbers = false }, new Monospaced())).Should().ContainSingle()
+            .Subject.Source).Content.Should().StartWith("value0000 = ").And.Contain("value0299 = compute(0299);");
+
     /// <summary>The same with the face a Mac sets code in, whose runs do not add up to a whole count of cells to
     /// the last bit.</summary>
     [MacFact]

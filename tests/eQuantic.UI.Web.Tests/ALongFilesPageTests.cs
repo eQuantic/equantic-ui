@@ -41,6 +41,26 @@ public class ALongFilesPageTests
         many.Should().BeInRange(20, most);
     }
 
+    /// <summary>The runs a page draws for one line of <paramref name="words"/> words.</summary>
+    private static int Runs(Func<string, VisualNode> page, int words)
+    {
+        static int Count(HtmlNode node) => node.Tag == "textarea" ? 0 : (string.IsNullOrEmpty(node.TextContent) ? 0 : 1) + node.Children.Sum(Count);
+        var line = string.Concat(Enumerable.Range(0, words).Select(i => $"compute(a, {i:D4}); "));
+        return Count(WebRealizer.Lower(page(line), PhotonTheme.Instance, TypeScale.None, new StyleSink()).Render());
+    }
+
+    /// <summary>A minified file is one line: what the page holds of it is what the widest view shows (#3144).</summary>
+    [Fact]
+    public void ALongLinesPage_HoldsTheColumnsAViewCanShow()
+    {
+        static VisualNode Editor(string line) => new CodeEditor(line, "csharp");
+        var (few, many) = (Runs(Editor, 500), Runs(Editor, 5_000));
+
+        many.Should().Be(few, "what a page holds of a line does not grow with it");
+        many.Should().BeInRange(100, 800);
+        Runs(line => new CodeBlock(line, "csharp"), 500).Should().BeGreaterThan(3 * few, "a block by itself is a page to read, whole");
+    }
+
     [Fact]
     public void AnEditorAsTallAsItsCode_IsWrittenWhole() => Written("hug", 1_000).Should().Be(1_000);
 }

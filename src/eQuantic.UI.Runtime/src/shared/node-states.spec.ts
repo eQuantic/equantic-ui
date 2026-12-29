@@ -393,6 +393,10 @@ describe('a code surface keeps its identity and its reveal on its position', () 
       exitPass();
     }
   };
+  /** The microtasks after a pass's write, with no frame and no timer: the clock of these specs never moves by itself. */
+  const written = async () => {
+    for (let turn = 0; turn < 5; turn++) await Promise.resolve();
+  };
   /** The caret the reveal scrolls into view, found as the reveal finds it: by the surface's id. */
   const aCaretFor = (id: string) => {
     const host = document.createElement('div');
@@ -423,7 +427,7 @@ describe('a code surface keeps its identity and its reveal on its position', () 
     expect(lower(surface('b', editor), roots).attributes['data-eq-code']).not.toBe(id);
   });
 
-  it('reveals a caret the model moved on the position that drew it, and none on one that took its place', () => {
+  it('reveals a caret the model moved on the position that drew it, and none on one that took its place', async () => {
     const roots = new ElementRoots(null);
     const editor = anEditor();
     const id = lower(surface('a', editor), roots).attributes['data-eq-code']!;
@@ -432,7 +436,7 @@ describe('a code surface keeps its identity and its reveal on its position', () 
     editor.select(new CodeRange(new CodePosition(2, 1)), false);
     lower(surface('a', editor), roots);
     const keptCaret = aCaretFor(id);
-    vi.advanceTimersByTime(100);
+    await written();
     expect(keptCaret).toHaveBeenCalled();
 
     // Replaced: a surface takes the first one's place over another model whose caret has moved as
@@ -442,7 +446,7 @@ describe('a code surface keeps its identity and its reveal on its position', () 
     other.select(new CodeRange(new CodePosition(2, 2)), false);
     const replacedId = lower(surface('b', other), roots).attributes['data-eq-code']!;
     const replacedCaret = aCaretFor(replacedId);
-    vi.advanceTimersByTime(100);
+    await written();
 
     expect(replacedId).not.toBe(id);
     expect(replacedCaret).not.toHaveBeenCalled();

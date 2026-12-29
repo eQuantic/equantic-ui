@@ -3,6 +3,7 @@
  */
 
 import type { EventHandler, HtmlNode } from '../../core/types';
+import { afterWrite } from '../after-write';
 import { untabbable } from './focusables';
 import { CodeSurfaceClipboard } from '../code-surface-clipboard';
 import { tokenValue } from '../css-values';
@@ -383,42 +384,20 @@ function surfaceClipboardOf(model: object): CodeSurfaceClipboard {
  * the caret exactly where the arithmetic put it — outside the visible rectangle. You kept typing
  * into a place you could not see, and the only way back was the scrollbar.
  *
- * After the render, not during it: the key mutates the controller, the app re-renders, and only then
- * is there a caret element at the new position to scroll to. `nearest` on both axes scrolls the
- * least that works — an editor already fully in view does not drag the page with it.
+ * As soon as the pass that moved the caret is WRITTEN (`after-write.ts`), and after the scroll views it asked to move,
+ * whose own commit was queued by then, so the frame that follows the key shows the lines it went to. It waited for the
+ * frame after next, and a jump to the end of a file left the old lines, with no caret, on the screen until then. `nearest`
+ * on both axes scrolls the least that works: an editor already fully in view does not drag the page with it.
+ *
+ * By ID, never by a captured element: the render replaces the surface the key's handler ran on, and scrollIntoView on a
+ * detached caret succeeds in silence.
  */
 function revealCaret(id: string): void {
-  // Scrolling is a courtesy; a keystroke is not. An environment that cannot schedule skips it.
-  if (typeof document === 'undefined') return;
-
-  const reveal = () => {
-    // Checked again, HERE. The whole point of this callback is that it runs later, and later is
-    // long enough for the document to be gone — a test environment torn down between files, a
-    // frame delivered after teardown. A deferred callback that assumes its world outlived it
-    // throws where nothing can catch it: two unhandled ReferenceErrors, in CI only.
-    if (typeof document === 'undefined') return;
-    // By ID, never by a captured element. The keystroke rebuilds the tree, so the surface the
-    // handler ran on is a corpse by the time this runs — and scrollIntoView on a detached caret
-    // succeeds silently, which is how this looked implemented and did nothing.
+  const reveal = (): void => {
     const caret = document.querySelector(`[data-eq-code="${id}"] .eq-code-caret`);
     caret?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   };
-
-  // AFTER the render. A keystroke's render runs at the end of its task, but a render it asks for in
-  // turn waits for the next animation frame (core/render-scheduler.ts), so a microtask (or this
-  // frame's callback) could look for a caret that has not moved yet, find the old one, and
-  // correctly decide it is already on screen. The frame after next is the first one where the
-  // caret is surely where the keystroke put it.
-  //
-  // BOTH routes, for the reason the render scheduler keeps both for a render that waits for a
-  // frame: a hidden or throttled tab stops delivering frames, and that render still happens on the
-  // timeout backstop. Scheduling only
-  // on a frame is how this was written first, and in a tab that never painted it simply never ran.
-  // Revealing twice is free — the second call finds the caret already on screen.
-  if (typeof requestAnimationFrame === 'function') {
-    requestAnimationFrame(() => requestAnimationFrame(reveal));
-  }
-  if (typeof setTimeout === 'function') setTimeout(reveal, 48);
+  afterWrite(() => afterWrite(reveal));
 }
 
 /**

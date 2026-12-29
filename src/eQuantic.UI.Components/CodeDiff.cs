@@ -45,6 +45,8 @@ public sealed class CodeDiff : StatefulComponent
     private float _viewport;
     private float _originalWidth;
     private float _modifiedWidth;
+    private float _originalLeft;
+    private float _modifiedLeft;
 
     public CodeDiff(string original = "", string modified = "", string? language = null)
     {
@@ -124,6 +126,16 @@ public sealed class CodeDiff : StatefulComponent
 
     private bool ShowsInline => _inlineChosen ? _inlineChoice : Inline;
 
+    /// <summary>Follows one side as it slides across, and draws it again as other columns of a long line come into view,
+    /// as an editor is (#3144).</summary>
+    private void SlideTo(bool ofOriginal, float offset, int widest, float columnWidth)
+    {
+        var from = ofOriginal ? _originalLeft : _modifiedLeft;
+        if (ofOriginal) _originalLeft = offset;
+        else _modifiedLeft = offset;
+        if (CodeBlock.ShowsOtherColumns(widest, from, offset, columnWidth)) SetState(() => { });
+    }
+
     /// <summary>A diff an app keeps and shows again gets a new viewport, at the top: nothing is kept of where the one before
     /// it stood, as in a <see cref="CodeEditor"/> (#2808).</summary>
     protected override void OnUnmount()
@@ -132,6 +144,8 @@ public sealed class CodeDiff : StatefulComponent
         _viewport = 0;
         _originalWidth = 0;
         _modifiedWidth = 0;
+        _originalLeft = 0;
+        _modifiedLeft = 0;
     }
 
     public override void AdoptConfig(UiComponent next)
@@ -324,6 +338,7 @@ public sealed class CodeDiff : StatefulComponent
             ViewportOffset = _offset,
             ViewportHeight = viewportHeight,
             ViewportWidth = _modifiedWidth,
+            ViewportLeft = _modifiedLeft,
             SelectionBands = modified.SelectionBandsIn(modifiedLines.First, modifiedLines.Last),
             Selections = modified.SelectionsIn(modifiedLines.First, modifiedLines.Last),
             WidestLine = inline ? Math.Max(modified.WidestLine, original.WidestLine) : modified.WidestLine,
@@ -343,6 +358,7 @@ public sealed class CodeDiff : StatefulComponent
                 if (MathF.Abs(viewport.Width - _modifiedWidth) < 1) return;
                 SetState(() => _modifiedWidth = viewport.Width);
             },
+            OnScrolled = offset => SlideTo(false, offset, modifiedBlock.WidestLine ?? 0, metrics.ColumnWidth),
         };
 
         var body = new Row(gap: 0) { Width = SizeValue.Fill, Cross = CrossAlign.Stretch };
@@ -375,6 +391,7 @@ public sealed class CodeDiff : StatefulComponent
                 ViewportOffset = _offset,
                 ViewportHeight = viewportHeight,
                 ViewportWidth = _originalWidth,
+                ViewportLeft = _originalLeft,
                 SelectionBands = original.SelectionBandsIn(originalLines.First, originalLines.Last),
                 Selections = original.SelectionsIn(originalLines.First, originalLines.Last),
                 WidestLine = original.WidestLine,
@@ -394,6 +411,7 @@ public sealed class CodeDiff : StatefulComponent
                     if (MathF.Abs(viewport.Width - _originalWidth) < 1) return;
                     SetState(() => _originalWidth = viewport.Width);
                 },
+                OnScrolled = offset => SlideTo(true, offset, original.WidestLine, metrics.ColumnWidth),
             };
             var originalSide = new Row(gap: 0) { Width = SizeValue.Fill, Cross = CrossAlign.Start };
             originalSide.Add(originalBlock.Gutter(context,

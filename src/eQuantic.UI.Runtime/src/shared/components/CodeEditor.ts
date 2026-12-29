@@ -175,6 +175,8 @@ export class CodeEditor extends StatefulComponent {
         if (!windowed) {
             this.forgetViewport();
         } else { let asked: any; if (!this._viewportStands && (asked = editor.verticalScroll) != null) this._offset = asked.offset; }
+        let across: any; 
+        if (this._viewportWidth <= 0 && (across = editor.horizontalScroll) != null) this._scrollX = across.offset;
         let shown = editor.grid.rows;
         let rowCount = shown?.rowCount ?? editor.document.lineCount;
         let viewportHeight = windowed ? CodeBlock.viewportOf(this._viewport, this.height, this.maxHeight) : 0;
@@ -196,7 +198,7 @@ export class CodeEditor extends StatefulComponent {
             this.setState(() => this._viewportWidth = viewport.width);
         }, onScrolled: (offset: number) => {
             if (Math.abs(Math.fround(offset - this._scrollX)) < 1) return;
-            if (editor.completion.isOpen || editor.hover.isOpen || editor.signatureHelp.isOpen || editor.rename.isOpen || editor.actions.isOffering || editor.actions.isOpen) this.setState(() => this._scrollX = offset); else this._scrollX = offset;
+            if (editor.completion.isOpen || editor.hover.isOpen || editor.signatureHelp.isOpen || editor.rename.isOpen || editor.actions.isOffering || editor.actions.isOpen || CodeBlock.showsOtherColumns(editor.widestLine, this._scrollX, offset, metrics.columnWidth)) this.setState(() => this._scrollX = offset); else this._scrollX = offset;
             this.reportView(editor, windowed);
         }, request: editor.horizontalScroll });
         let row = new Row(0, 'start', 'center', false, null, null, { width: SizeValue.fill, cross: 'stretch' });

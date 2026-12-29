@@ -83,7 +83,8 @@ internal sealed partial class EmitVisitor
     /// <para>
     /// With NO service, the deterministic placeholder bars (tests, headless): one soft bar per
     /// measured line, 55% of the line box in the text color at 30% alpha, until the
-    /// HarfBuzz/FreeType stack lands. Unmistakably a placeholder, and it verifies layout geometry
+    /// HarfBuzz/FreeType stack lands. A rich paragraph is a bar for each stretch of one color, so a
+    /// golden says where its runs are and in what. Unmistakably a placeholder, and it verifies layout geometry
     /// in goldens — regenerating those when real glyphs arrive is by design.
     /// </para>
     /// <para>
@@ -165,6 +166,25 @@ internal sealed partial class EmitVisitor
         if (node.Text is not { } measurement) return;
         var color = ink.Resolve(mode, contrast).WithOpacity(0.30f);
         var barHeight = measurement.LineHeight * 0.55f;
+
+        if (node.TextRuns is { Count: > 0 } fragments)
+        {
+            for (var i = 0; i < fragments.Count;)
+            {
+                var last = i;
+                while (last + 1 < fragments.Count && fragments[last + 1].Line == fragments[i].Line
+                    && fragments[last + 1].Color == fragments[i].Color) last++;
+                var from = RichTextRuns.RectOf(node, align, fragments[i]);
+                var width = MathF.Min(RichTextRuns.RectOf(node, align, fragments[last]).Right, node.Bounds.Right) - from.X;
+                if (width > 0)
+                    builder.FillRRect(
+                        new RRect(new Rect(from.X, from.Y + (measurement.LineHeight - barHeight) / 2, width, barHeight),
+                            new CornerRadii(barHeight / 3)),
+                        Paint.Solid(fragments[i].Color is { } own ? own.Resolve(mode, contrast).WithOpacity(0.30f) : color));
+                i = last + 1;
+            }
+            return;
+        }
 
         for (var i = 0; i < measurement.Lines.Count; i++)
         {

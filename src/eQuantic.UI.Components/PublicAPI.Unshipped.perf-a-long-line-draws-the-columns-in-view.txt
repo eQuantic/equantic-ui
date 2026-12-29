@@ -1,0 +1,5 @@
+#nullable enable
+eQuantic.UI.Components.CodeBlock.CodeMetrics.GutterText.get -> string!
+eQuantic.UI.Components.CodeBlock.CodeMetrics.GutterText.init -> void
+eQuantic.UI.Components.CodeBlock.ViewportLeft.get -> float?
+eQuantic.UI.Components.CodeBlock.ViewportLeft.init -> void

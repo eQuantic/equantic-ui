@@ -36,6 +36,8 @@ export class CodeDiff extends StatefulComponent {
     _viewport: number = 0;
     _originalWidth: number = 0;
     _modifiedWidth: number = 0;
+    _originalLeft: number = 0;
+    _modifiedLeft: number = 0;
     declare original: string;
     declare modified: string;
     declare patch: any;
@@ -122,13 +124,13 @@ export class CodeDiff extends StatefulComponent {
         let filler = theme.border.withOpacity(Math.fround(0.35));
         let modifiedLines = layout.modified.linesIn(first, last);
         let fillerLines = inline ? layout.modified.sourceLinesIn(first, last) : [0, -1];
-        let modifiedBlock = new CodeBlock('', null, { document: modified.document, language: modified.highlighter.language, highlighter: modified.highlighter, rows: layout.modified, decorations: CodeDiff.marksOf(source, true, modifiedLines[0], modifiedLines[1], added.subtle, added.base.withOpacity(CodeDiff.wordAlpha), theme.textPrimary, modified.composition), fillerDocument: inline ? original.document : null, fillerHighlighter: inline ? original.highlighter : null, fillerDecorations: inline ? CodeDiff.marksOf(source, false, fillerLines[0], fillerLines[1], removed.subtle, removed.base.withOpacity(CodeDiff.wordAlpha), theme.textPrimary, null) : [], fillerColor: filler, onPlaceholderPressed: (line: number) => this.setState(() => this.openFoldOf(line, true)), standalone: false, size: this.size, inverse: this.inverse, metrics: metrics, viewportOffset: this._offset, viewportHeight: viewportHeight, viewportWidth: this._modifiedWidth, selectionBands: modified.selectionBandsIn(modifiedLines[0], modifiedLines[1]), selections: modified.selectionsIn(modifiedLines[0], modifiedLines[1]), widestLine: inline ? Math.max(modified.widestLine, original.widestLine) : modified.widestLine });
+        let modifiedBlock = new CodeBlock('', null, { document: modified.document, language: modified.highlighter.language, highlighter: modified.highlighter, rows: layout.modified, decorations: CodeDiff.marksOf(source, true, modifiedLines[0], modifiedLines[1], added.subtle, added.base.withOpacity(CodeDiff.wordAlpha), theme.textPrimary, modified.composition), fillerDocument: inline ? original.document : null, fillerHighlighter: inline ? original.highlighter : null, fillerDecorations: inline ? CodeDiff.marksOf(source, false, fillerLines[0], fillerLines[1], removed.subtle, removed.base.withOpacity(CodeDiff.wordAlpha), theme.textPrimary, null) : [], fillerColor: filler, onPlaceholderPressed: (line: number) => this.setState(() => this.openFoldOf(line, true)), standalone: false, size: this.size, inverse: this.inverse, metrics: metrics, viewportOffset: this._offset, viewportHeight: viewportHeight, viewportWidth: this._modifiedWidth, viewportLeft: this._modifiedLeft, selectionBands: modified.selectionBandsIn(modifiedLines[0], modifiedLines[1]), selections: modified.selectionsIn(modifiedLines[0], modifiedLines[1]), widestLine: inline ? Math.max(modified.widestLine, original.widestLine) : modified.widestLine });
         let ink = CodeBlock.inkFor(this.inverse, theme);
         let modifiedSurface: VisualNode = new CodeSurface(modifiedBlock, modified, { label: this.modifiedCaption ?? SdkStrings.diffModified, caretColor: ink, onChanged: () => this.setState(() => this.notify()) });
         let modifiedScroll = new ScrollView(modifiedSurface, 'horizontal', { width: SizeValue.fill, onViewportChanged: (viewport) => {
             if (Math.abs(Math.fround(viewport.width - this._modifiedWidth)) < 1) return;
             this.setState(() => this._modifiedWidth = viewport.width);
-        } });
+        }, onScrolled: (offset: number) => this.slideTo(false, offset, modifiedBlock.widestLine ?? 0, metrics.columnWidth) });
         let body = new Row(0, 'start', 'center', false, null, null, { width: SizeValue.fill, cross: 'stretch' });
         if (inline) {
             body.add(modifiedBlock.gutter(context, (row) => CodeDiff.originalNumberOf(source, row)));
@@ -136,12 +138,12 @@ export class CodeDiff extends StatefulComponent {
             body.add(new Flexible(modifiedScroll));
         } else {
             let originalLines = layout.original.linesIn(first, last);
-            let originalBlock = new CodeBlock('', null, { document: original.document, language: original.highlighter.language, highlighter: original.highlighter, rows: layout.original, decorations: CodeDiff.marksOf(source, false, originalLines[0], originalLines[1], removed.subtle, removed.base.withOpacity(CodeDiff.wordAlpha), theme.textPrimary, null), fillerColor: filler, onPlaceholderPressed: (line: number) => this.setState(() => this.openFoldOf(line, false)), standalone: false, size: this.size, inverse: this.inverse, metrics: metrics, viewportOffset: this._offset, viewportHeight: viewportHeight, viewportWidth: this._originalWidth, selectionBands: original.selectionBandsIn(originalLines[0], originalLines[1]), selections: original.selectionsIn(originalLines[0], originalLines[1]), widestLine: original.widestLine });
+            let originalBlock = new CodeBlock('', null, { document: original.document, language: original.highlighter.language, highlighter: original.highlighter, rows: layout.original, decorations: CodeDiff.marksOf(source, false, originalLines[0], originalLines[1], removed.subtle, removed.base.withOpacity(CodeDiff.wordAlpha), theme.textPrimary, null), fillerColor: filler, onPlaceholderPressed: (line: number) => this.setState(() => this.openFoldOf(line, false)), standalone: false, size: this.size, inverse: this.inverse, metrics: metrics, viewportOffset: this._offset, viewportHeight: viewportHeight, viewportWidth: this._originalWidth, viewportLeft: this._originalLeft, selectionBands: original.selectionBandsIn(originalLines[0], originalLines[1]), selections: original.selectionsIn(originalLines[0], originalLines[1]), widestLine: original.widestLine });
             let originalSurface: VisualNode = new CodeSurface(originalBlock, original, { label: this.originalCaption ?? SdkStrings.diffOriginal, caretColor: ink, onChanged: () => this.setState(() => {}) });
             let originalScroll = new ScrollView(originalSurface, 'horizontal', { width: SizeValue.fill, onViewportChanged: (viewport) => {
                 if (Math.abs(Math.fround(viewport.width - this._originalWidth)) < 1) return;
                 this.setState(() => this._originalWidth = viewport.width);
-            } });
+            }, onScrolled: (offset: number) => this.slideTo(true, offset, original.widestLine, metrics.columnWidth) });
             let originalSide = new Row(0, 'start', 'center', false, null, null, { width: SizeValue.fill, cross: 'start' });
             originalSide.add(originalBlock.gutter(context, (row) => row.kind === 'line' ? $eq.text.format(source.originalNumber(row.line), null, undefined, undefined, 'int32') : null));
             originalSide.add(new Flexible(originalScroll));
@@ -178,11 +180,19 @@ export class CodeDiff extends StatefulComponent {
         return new CodeDiff('', '', language, { patch: file });
     }
 
+    slideTo(ofOriginal: boolean, offset: number, widest: number, columnWidth: number) {
+        let from = ofOriginal ? this._originalLeft : this._modifiedLeft;
+        if (ofOriginal) this._originalLeft = offset; else this._modifiedLeft = offset;
+        if (CodeBlock.showsOtherColumns(widest, from, offset, columnWidth)) this.setState(() => {});
+    }
+
     onUnmount() {
         this._offset = 0;
         this._viewport = 0;
         this._originalWidth = 0;
         this._modifiedWidth = 0;
+        this._originalLeft = 0;
+        this._modifiedLeft = 0;
     }
 
     adoptConfig(next: UiComponent) {

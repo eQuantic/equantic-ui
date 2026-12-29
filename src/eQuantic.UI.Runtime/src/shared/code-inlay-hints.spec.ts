@@ -71,13 +71,16 @@ class Page {
     this.draw();
   }
 
-  /** The runs of code and the hints of the first line, in the order they are drawn. */
+  /** The runs of code and the hints of the first line, in the order they are drawn: a line is one text, whose uncoloured
+   * runs are its own words. */
   line(): string[] {
-    const runs = [...this.parent.querySelectorAll<HTMLElement>('span')].filter(
-      (span) => span.children.length === 0 && span.textContent,
-    );
-    const from = runs.findIndex((span) => span.textContent === 'var');
-    return runs.slice(from).map((span) => span.textContent!);
+    const walk = document.createTreeWalker(this.parent, NodeFilter.SHOW_TEXT);
+    const runs: string[] = [];
+    while (walk.nextNode()) {
+      const at = walk.currentNode;
+      if (!at.parentElement!.closest('textarea') && at.textContent) runs.push(at.textContent);
+    }
+    return runs.slice(runs.findIndex((run) => run.startsWith('var')));
   }
 }
 

@@ -1270,8 +1270,8 @@ describe('the block draws the cells the engine counts', () => {
     visit(block.build(context as never));
 
     const line = drawn.join('|');
-    // The tab begins after `a`, at cell 1, and runs to the stop at 4: three spaces.
-    expect(line).toContain('a|   |b');
+    // The tab begins after `a`, at cell 1, and runs to the stop at 4: three spaces, in the text of what is beside them.
+    expect(line).toContain('a   b|');
     // The ideograph sits in a box two cells (2 x 7) wide, and the text around it is not moved.
     expect(line).toContain('[14]|\u4E2D|c');
     setPhotonTheme(photonTheme);
@@ -1498,9 +1498,10 @@ describe('the component draws the selection, under the text', () => {
 
     const inMagenta: string[] = [];
     walk(tree, context, (n) => {
-      const color = n.color as { light?: { r?: number; g?: number; b?: number } } | null | undefined;
-      if (n instanceof Text && color?.light?.r === 255 && color.light.g === 0 && color.light.b === 255)
-        inMagenta.push((n as unknown as { content: string }).content);
+      if (!(n instanceof Text)) return;
+      const runs = (n.spans ?? [n]) as unknown as { content: string; color?: { light?: { r?: number; g?: number; b?: number } } | null }[];
+      for (const { content, color } of runs)
+        if (color?.light?.r === 255 && color.light.g === 0 && color.light.b === 255) inMagenta.push(content);
     });
     expect(inMagenta.join('')).toBe('two');
     setPhotonTheme(photonTheme);

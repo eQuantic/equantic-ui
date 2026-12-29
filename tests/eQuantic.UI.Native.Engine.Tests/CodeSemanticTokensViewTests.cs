@@ -33,21 +33,23 @@ public class CodeSemanticTokensViewTests : IDisposable
         }
     }
 
-    private static List<Text> Runs(PhotonHost host)
+    /// <summary>Every run the frame draws: a line of code is one text, whose words are its spans (#3157).</summary>
+    private static List<TextRun> Runs(PhotonHost host)
     {
         host.RenderFrame(new DisplayListBuilder());
         var frame = host.RenderFrame(new DisplayListBuilder());
-        var runs = new List<Text>();
+        var runs = new List<TextRun>();
         void Walk(Framework.LayoutNode node)
         {
-            if (node.Source is Text text) runs.Add(text);
+            if (node.Source is Text text) runs.AddRange(text.Spans ?? [new TextRun(text.Content, text.Color)]);
             foreach (var child in node.Children) Walk(child);
         }
         Walk(frame.Root);
         return runs;
     }
 
-    private static ColorToken? InkOf(PhotonHost host, string text) => Runs(host).Single(run => run.Content == text).Color;
+    /// <summary>The ink of the run that draws a word, which holds the space after it too (#3157).</summary>
+    private static ColorToken? InkOf(PhotonHost host, string text) => Runs(host).Single(run => run.Content.TrimEnd() == text).Color;
 
     private static PhotonHost Host(CodeEditor editor, IAppTheme theme) =>
         new(editor, theme, TestSettings.Light, 700, 300) { TextRasterizer = new FixedWidthRasterizer(), SmoothScroll = false };

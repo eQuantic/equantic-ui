@@ -106,7 +106,7 @@ public class CodeFoldingViewTests : IDisposable
     {
         // A CodeBlock with no editor's metrics derives its own, and the chevrons' column is added to it, not cut
         // from the numbers.
-        var context = new ComponentContext(PhotonTheme.Instance);
+        var context = new ComponentContext(PhotonTheme.Instance, measureText: (shown, _) => shown.Length * 8f);
         var plain = new CodeBlock(Source, "csharp");
         var folding = new CodeBlock(Source, "csharp") { Folds = [new CodeFold(1, 5)], OnFoldPressed = _ => { } };
 
