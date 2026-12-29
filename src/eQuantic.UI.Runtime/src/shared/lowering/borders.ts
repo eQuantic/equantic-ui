@@ -109,7 +109,7 @@ export class CssBorder {
     if (b.isNone) return {};
     const start = b.start;
     if (this.isOutline) {
-      const offset = b.overlay ? -start.width : b.align === 'center' ? f(-start.width / 2) : 0;
+      const offset = b.align === 'center' ? f(-start.width / 2) : b.align === 'outside' ? 0 : -start.width;
       return { outline: lineValue(start), 'outline-offset': px(offset) };
     }
     if (b.isUniform) return { border: lineValue(start) };

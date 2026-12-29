@@ -28,6 +28,8 @@ describe('a text entry takes every knob as an argument', () => {
       'bodyM',
       true,
       3,
+      false,
+      true,
     );
     expect(entry).toMatchObject({
       value: 'v',
@@ -41,6 +43,8 @@ describe('a text entry takes every knob as an argument', () => {
       role: 'bodyM',
       selectOnFocus: true,
       lines: 3,
+      drawsPlaceholder: false,
+      readOnly: true,
     });
     expect(entry.onChanged).toBe(changed);
     expect(entry.onSubmit).toBe(submit);
@@ -83,8 +87,11 @@ describe('a text entry takes every knob as an argument', () => {
       'bodyM',
       true,
       3,
+      false,
+      true,
     );
     expect(entry).toMatchObject({ label: 'Name', placeholder: 'Type', description: 'Required', kind: 'email', lines: 3 });
+    expect(entry).toMatchObject({ drawsPlaceholder: false, readOnly: true });
     expect(entry.selectOnFocus).toBe(true);
     expect(entry.onSubmit).toBe(submit);
     expect(entry.formatter).toBe(formatter);

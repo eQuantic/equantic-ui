@@ -607,7 +607,7 @@ export function lowerBox(box: BoxNode, context: LoweringContext, path: string, e
   // applies. A simulated state is laid over it, as over the header's scroll below.
   if (style.populated && walkState.controlDepth > 0) {
     let populated: StyleDiffValue = style.populated;
-    if (style.hover && walkState.simulatedState & SIMULATED_HOVERED) populated = laidOver(populated, style.hover);
+    if (hover && walkState.simulatedState & SIMULATED_HOVERED) populated = laidOver(populated, hover);
     if (focus && walkState.simulatedState & SIMULATED_FOCUSED) populated = laidOver(populated, focus);
     if (pressed && walkState.simulatedState & SIMULATED_PRESSED) populated = laidOver(populated, pressed);
     appendDiff(result, NODE_POPULATED + walkState.controlDepth, populated, style);

@@ -1193,7 +1193,7 @@ internal sealed partial class WebLoweringVisitor
         // declarations, which this rule outweighs, so it is laid over the diff here, as over the scroll's below.
         if (box.Style.Populated is { IsEmpty: false } populated && _controlDepth > 0)
         {
-            if (simulated.HasFlag(SimulatedState.Hovered) && box.Style.Hover is { IsEmpty: false } overHover)
+            if (!_inDisabledControl && simulated.HasFlag(SimulatedState.Hovered) && box.Style.Hover is { IsEmpty: false } overHover)
                 populated = LaidOver(populated, overHover);
             if (!_inDisabledControl && simulated.HasFlag(SimulatedState.Focused) && box.Style.Focus is { IsEmpty: false } overFocus)
                 populated = LaidOver(populated, overFocus);

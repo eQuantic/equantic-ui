@@ -68,8 +68,9 @@ internal sealed partial class WebLoweringVisitor
         if (multiline) element.InnerHtml = entry.Value;
         else WriteKind(element.RawAttributes, entry);
         // Inside a Control every entry writes a placeholder, a space where it has none: the rule of the control's
-        // populated diffs reads :placeholder-shown, which an entry with no placeholder never matches (#3010, measured).
-        if (entry.Placeholder is { } placeholder) element.RawAttributes["placeholder"] = placeholder;
+        // populated diffs reads :placeholder-shown, which an entry with no placeholder, or an empty one, never matches
+        // (#3010, measured).
+        if (entry.Placeholder is { Length: > 0 } placeholder) element.RawAttributes["placeholder"] = placeholder;
         else if (_controlDepth > 0) element.RawAttributes["placeholder"] = " ";
         if (entry.ReadOnly) element.RawAttributes["readonly"] = "";
         // The accessible NAME — a placeholder vanishes under text, so it never substitutes for one.
