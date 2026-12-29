@@ -168,8 +168,8 @@ included, whose closed type the copy in the class does not have in hand, for one
 `static virtual` member through a type parameter, and for one that uses a static of an interface the build writes no
 module for. A default that uses any other static of an interface
 SHALL be written, and call it on that interface's module, and so SHALL one that reads a constant of its
-generic interface, which is one value for every closed type. An operator JavaScript applies itself, a
-number's through `INumber<T>`, is no static a default uses. A default indexer SHALL be written into the twin as the class's own
+generic interface, which is one value for every closed type. An operator of a
+compiled interface, a number's through `INumber<T>`, SHALL be refused where the default applies it, with EQ2018. A default indexer SHALL be written into the twin as the class's own
 indexer is, and not refused.
 
 #### Scenario: A default uses a static member of its interface
@@ -321,7 +321,8 @@ set of statics per closed type, as a static generic class does, and so SHALL one
 type is its owner's; a static reached through a type argument known only at run time SHALL be refused with EQ2018. A
 generic interface's module SHALL carry its arity in its name (`IResult$1`), so that interfaces of one name and another
 arity are modules of their own. A `static abstract` or `static virtual` member, reached through a type parameter, by its
-name or by an operator the browser calls, SHALL be refused with EQ2018. An operator of a generic interface SHALL be called on the statics of the closed
+name or by an operator, an app's interface or one of .NET's (`a + b` where `T : INumber<T>`), SHALL be refused with EQ2018, but a
+comparison with a null, which asks whether there is a value. An operator of a generic interface SHALL be called on the statics of the closed
 type it is of, and a constant SHALL be read off the interface's class, one value for every closed type. A static field
 whose name is a case apart from another member's SHALL be held in a slot of its own, as a class's is. A static of an
 interface the build writes no module for SHALL be refused, by whatever name reaches it, an interface's that extends it
@@ -362,6 +363,12 @@ included.
   static T Make() => T.Zero; static T Twice(T a) => a + a; }` and a page calls `INum<Money>.Make()` or
   `INum<Money>.Twice(m)`
 - **THEN** the build fails with EQ2018, once, naming the member, where the page threw
+
+#### Scenario: A number's operator through a type parameter
+
+- **WHEN** `static T Sum<T>(T a, T b) where T : INumber<T> => a + b;` is called in browser-side code
+- **THEN** the build fails with EQ2018, naming the operator, where two decimals were joined as texts, `int.MaxValue` and 1 did not
+  wrap, and `5 / 2` over two ints was 2.5
 
 #### Scenario: A partial static in two halves
 
