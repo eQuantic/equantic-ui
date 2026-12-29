@@ -40,7 +40,7 @@ public sealed class EditorPage : StatefulComponent, IServerPrefetch
         var at = new CodePosition(line, editor.Document.Line(line).Length);
         editor.Selection = new CodeRange(at);
         editor.RevealInCenter(at);
-        editor.RequestFocus();
+        editor.FocusNode.RequestFocus();
     }
 
     private void Middle() => Go(Open().Editor.Document.LineCount / 2);
@@ -53,7 +53,7 @@ public sealed class EditorPage : StatefulComponent, IServerPrefetch
         editor.Selection = new CodeRange(new CodePosition(editor.Document.LineCount / 2, 0));
         for (var added = 1; added < 100; added++) editor.AddCursor(CodeDirection.Forward);
         editor.RevealInCenterIfOutsideView(editor.Caret);
-        editor.RequestFocus();
+        editor.FocusNode.RequestFocus();
     }
 
     private void Replace()
