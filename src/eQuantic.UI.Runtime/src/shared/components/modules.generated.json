@@ -621,6 +621,7 @@
     "UI$avatar": "Avatar",
     "UI$badge": "Badge",
     "UI$banner": "Banner",
+    "UI$borderCutout": "UI",
     "UI$bottomNavigation": "BottomNavigation",
     "UI$bottomSheet": "BottomSheet",
     "UI$box": "UI",
