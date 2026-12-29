@@ -5,6 +5,9 @@ feature #2452 of epic #1035. It lands before the 1.0 tag by the owner's decision
 members of four slot records, contract records. It lands after #2570 (`a-controls-size-states-its-whole-look`), whose
 ladder it reads, and after #712 and #2571.
 
+The icon button and the chip are delivered by `an-icon-button-and-a-chip-take-their-look-from-the-theme` (#2997), the
+checkbox, the radio, the switch and the slider by `a-selection-control-takes-its-look-from-the-theme` (#2998).
+
 ## Why
 
 `IconButton`, `Checkbox`, `RadioGroup`, `Switch`, `Slider`, `Chip`, `ProgressBar`, `PullToRefresh` and `Skeleton`
