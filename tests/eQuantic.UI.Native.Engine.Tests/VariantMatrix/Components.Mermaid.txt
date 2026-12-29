@@ -61,10 +61,11 @@ Mermaid 0 0 480x42
           Box 0 0 37.52x42
             Box 0 0 37.52x42
               Column 0 12 37.52x18
-                Row 0 12 37.52x18
-                  Box 0 13 30.76x16
-                    Row 12 13 6.76x16
-                      Text 12 13 6.76x16 1 line(s)
+                Memo 0 12 37.52x18
+                  Row 0 12 37.52x18
+                    Box 0 13 30.76x16
+                      Row 12 13 6.76x16
+                        Text 12 13 6.76x16 1 line(s)
 
 ## Compact
 ### web
@@ -129,8 +130,9 @@ Mermaid 0 0 480x41
           Box 0 0 35.96x41
             Box 0 0 35.96x41
               Column 0 12 35.96x17
-                Row 0 12 35.96x17
-                  Box 0 13.25 29.98x14.5
-                    Row 12 13.25 5.98x14.5
-                      Text 12 13.25 5.98x14.5 1 line(s)
+                Memo 0 12 35.96x17
+                  Row 0 12 35.96x17
+                    Box 0 13.25 29.98x14.5
+                      Row 12 13.25 5.98x14.5
+                        Text 12 13.25 5.98x14.5 1 line(s)
 

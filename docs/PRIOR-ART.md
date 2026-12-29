@@ -186,6 +186,9 @@ part took from them.
   its own [language server](https://github.com/dotnet/roslyn/tree/main/src/LanguageServer/Protocol), and
   [OmniSharp](https://github.com/OmniSharp/omnisharp-roslyn), which asks the public services alone.
 - Dart: [DartPad](https://github.com/dart-lang/dart-pad), over the [analysis server](https://github.com/dart-lang/sdk/tree/main/pkg/analysis_server).
+- A page that asks a server: [MirrorSharp](https://github.com/ashmind/mirrorsharp), the editor of SharpLab, over a socket for each editor, and
+  Blazor's [`CircuitOptions.cs`](https://github.com/dotnet/aspnetcore/blob/main/src/Components/Server/src/CircuitOptions.cs) for what a server
+  keeps of a page, and for how long.
 
 ### Theming and a component's own style
 

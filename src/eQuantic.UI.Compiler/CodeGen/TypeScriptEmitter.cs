@@ -2980,18 +2980,7 @@ public class TypeScriptEmitter
         // And inside an array, echoed or not, since the mapper keeps an array's element as C# spells it:
         // `CodeCommand[]` named an enum no module exports, and the runtime's tsc refused the twin (#1064).
         if (resolved is IArrayTypeSymbol || !echoed && resolved is INamedTypeSymbol { TypeArguments.Length: > 0 })
-        {
-            var inside = resolved is IArrayTypeSymbol array ? Nested(array.ElementType)
-                : ((INamedTypeSymbol)resolved).TypeArguments.SelectMany(Nested);
-            foreach (var argument in inside)
-            {
-                // An exception and a delegate are the same defect two kinds along (TsStandIn):
-                // `Action<Exception>` named an `Exception` no module defines.
-                if (TsStandIn.Inside(argument, _converter.UsedRuntimeTypes) is not { } crossesAs) continue;
-                mapped = System.Text.RegularExpressions.Regex.Replace(
-                    mapped, $@"\b{System.Text.RegularExpressions.Regex.Escape(argument.Name)}\b", crossesAs);
-            }
-        }
+            mapped = StandInsInside(mapped, resolved, _converter.UsedRuntimeTypes);
 
         // ...and at any depth: `IReadOnlyList<@class>` and `@class[]` mapped to `@class[]`, which
         // TypeScript cannot parse, and a parameter named like a global (`Math`) named the global.
@@ -3058,6 +3047,31 @@ public class TypeScriptEmitter
     {
         (nested.IsRuntimeProvided() ? _converter.UsedRuntimeTypes : _converter.UsedAppTypes).Add(twin);
         return twin;
+    }
+
+    /// <summary>
+    /// <paramref name="mapped"/> with each type inside <paramref name="resolved"/> (an array's element, a generic's arguments, to any
+    /// depth) whose C# name names nothing in TypeScript written as what it crosses as (<see cref="TsStandIn"/>). The one rule a
+    /// signature and a record's member both read: a record's <c>IReadOnlyList&lt;CodeAsk&gt;</c> was declared <c>CodeAsk[]</c>, a name no
+    /// module exports, where a class's was its union (#2937).
+    /// </summary>
+    internal static string StandInsInside(string mapped, ITypeSymbol? resolved, ISet<string>? imports = null)
+    {
+        var inside = resolved switch
+        {
+            IArrayTypeSymbol array => Nested(array.ElementType),
+            INamedTypeSymbol generic => generic.TypeArguments.SelectMany(Nested),
+            _ => [],
+        };
+        foreach (var argument in inside)
+        {
+            // An exception and a delegate are the same defect two kinds along (TsStandIn):
+            // `Action<Exception>` named an `Exception` no module defines.
+            if (TsStandIn.Inside(argument, imports) is not { } crossesAs) continue;
+            mapped = System.Text.RegularExpressions.Regex.Replace(
+                mapped, $@"\b{System.Text.RegularExpressions.Regex.Escape(argument.Name)}\b", crossesAs.Replace("$", "$$"));
+        }
+        return mapped;
     }
 
     /// <summary>

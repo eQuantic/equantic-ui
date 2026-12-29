@@ -6,8 +6,10 @@
 
 import type { EventHandler, HtmlNode } from '../../core/types';
 import type { PositionedNode, SurfaceOffers } from '../nodes';
+import { writesInto } from '../lowered-records';
 import type { LoweringContext } from './registry';
 import { spaceValue } from '../css-distances';
+import { sectionInEffect, spaceScaleOf } from '../photon-context';
 import { element, prependClass, px } from './styles';
 import { lowerNode } from './walk';
 import { numberItemRows } from './containers';
@@ -27,6 +29,10 @@ import { numberItemRows } from './containers';
  * takes the keyboard from the door. No `aria-expanded`: ARIA allows it on a combobox and not on the textbox a textarea
  * is, and the list it controls and the option it points at already say that one is showing.
  * </p>
+ * <p>
+ * Answers where each stands in the surface, in the order they are written, which is what draws them over the page
+ * (`surface-rooms.ts`).
+ * </p>
  */
 export function lowerOffers(
   offers: SurfaceOffers,
@@ -35,7 +41,10 @@ export function lowerOffers(
   context: LoweringContext,
   path: string,
   id: string,
-): void {
+): { x: number; y: number }[] {
+  const places: { x: number; y: number }[] = [];
+  // Where a note is raised is a number of dp, so a step of its place is read on the scale in effect here.
+  const scale = spaceScaleOf(sectionInEffect().theme);
   (offers.notes ?? []).forEach((note, at) => {
     const positioned = note as PositionedNode;
     const explained = lowerNode(positioned.child, context, null, `${path}/note/${at}`);
@@ -53,11 +62,12 @@ export function lowerOffers(
     prependClass(wrapper, 'eq-code-note');
     keepThePointer(wrapper);
     surface.children.push(wrapper);
+    places.push({ x: scale.resolve(positioned.start ?? 0), y: scale.resolve(positioned.top ?? 0) });
   });
 
-  if (!offers.options) return;
+  if (!offers.options) return places;
   const offered = lowerNode(offers.options, context, null, path + '/1');
-  if (!offered) return;
+  if (!offered) return places;
   const listId = `eq-options-${id}`;
   const origin = offers.optionsOrigin ?? { x: 0, y: 0 };
   const list = element(
@@ -70,6 +80,7 @@ export function lowerOffers(
   // A textbox does not name the list it controls, as a combobox would, so the list is named after its field (C# twin).
   const name = input.attributes['aria-label'];
   if (name) list.attributes['aria-label'] = name;
+  writesInto(list);
   numberItemRows(list, listId, { next: 0 });
   keepThePointer(list);
   input.attributes['aria-autocomplete'] = 'list';
@@ -77,6 +88,8 @@ export function lowerOffers(
   const highlighted = offers.highlightedOption ?? -1;
   if (highlighted >= 0) input.attributes['aria-activedescendant'] = `${listId}-${highlighted}`;
   surface.children.push(list);
+  places.push({ x: origin.x, y: origin.y });
+  return places;
 }
 
 /** A press, a move and a release over `owner` are its own: they stop there, and the press's `mousedown` moves no

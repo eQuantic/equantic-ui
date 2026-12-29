@@ -359,7 +359,7 @@ function selectAll(element: HTMLInputElement | HTMLTextAreaElement): void {
 /**
  * C# twin: `WebLoweringVisitor.Text.cs`, `LowerText`.
  */
-export const textStrategy: LoweringStrategy<'text'> = { lower: (node, context) => lowerText(node, context) };
+export const textStrategy: LoweringStrategy<'text'> = { stands: true, lower: (node, context) => lowerText(node, context) };
 
 /**
  * C# twin: `WebLoweringVisitor.Text.cs`, `LowerTextEntry`.

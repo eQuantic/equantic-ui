@@ -118,7 +118,9 @@ public sealed class GridPage : StatefulComponent, IServerPrefetch
                 new Text($"{_selected.Length} selected", TypeRole.BodyL, theme.TextSecondary) { Bookmark = "selected-count" },
             ]),
             new Table(Columns, sorted.Select(row => (IReadOnlyList<string>)[]).ToArray(),
-                headerBuilder: Heading, cellBuilder: Cell),
+                headerBuilder: Heading, cellBuilder: Cell, rowKey: index => $"{sorted[index].Id}",
+                rowValue: index => (sorted[index], _selected.Contains(sorted[index].Id),
+                    _editing == sorted[index].Id ? _draft : null)),
         ]));
     }
 }

@@ -449,6 +449,11 @@ public static class ThemeStylesheet
         css.Line(".eq-hoverreveal.eq-reveal-suppressed > .eq-anchor-panel { opacity: 0 !important; visibility: hidden !important; scale: 0 !important; "
             + "transition-timing-function: ease-out, ease-out, step-end !important; animation: none !important; }");
 
+        // A pinned header under others (#2337): the runtime counts them, and each puts it one step lower, never as low as
+        // what elevation lifts (1 to 5). What opens inside one (a dialog, a menu, a tooltip) is drawn in the browser's top
+        // layer (#2806), which no header is over, however low the one it was written in stands.
+        css.Line($"[{StyleSink.PinnedMarker}][{StyleSink.UnderMarker}] {{ z-index: max(10, calc({WebLoweringVisitor.PinnedLayer} - var({StyleSink.UnderVariable}))); }}");
+
         // Link mechanics: the anchor is pure semantics — the child owns every visual (the Pressable
         // contract). display:block keeps flex/stack sizing natural.
         css.Line(".eq-link { display: block; text-decoration: none; color: inherit; }");
