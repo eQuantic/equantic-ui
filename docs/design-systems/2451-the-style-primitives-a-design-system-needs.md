@@ -254,7 +254,7 @@ Each row is a limit of ours, never of a target.
 | H6 | Photon never draws `BoxStyle.Blur` | section 1 | Photon draws it through the pyramid `BackdropBlur` uses | 4 |
 | H7 | Text has no decoration, and a state cannot change one | #497; Fluent 2's link | `TextDecoration` on the run, the style, the look and the diff (P5) | 5 |
 | H8 | A paragraph cannot balance its lines | #496; the handoffs | `TextWrap` (P6) | 6 |
-| H9 | A border has one colour and one width for all its sides, and one line | Fluent 2's input; #712 | `Border` (P7) | 7 |
+| H9 | A border has one colour and one width for all its sides, and one line | Fluent 2's input; #712 | **Closed by #712.** `Border` (P7) | 7 |
 | H10 | A corner is circular | #346; SwiftUI's `continuous`; Compose's `CutCornerShape` | the corner profile in the SDF (P8) | 8 |
 | H11 | A clip scrolls on the web and cannot name an axis | #1037; section 7 | P9 | 9 |
 | H12 | An image cannot take the width it is given | #682; Cura's three rules | P10 | 10 |
