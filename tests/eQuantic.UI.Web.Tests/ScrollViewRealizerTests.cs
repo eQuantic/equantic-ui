@@ -100,6 +100,23 @@ public class ScrollViewRealizerTests
                 .And.Contain("flex-grow: 1").And.Contain("flex-shrink: 0");
     }
 
+    /// <summary>A box that fills and states its least width says so by its class, for whatever draws it stands between it and the
+    /// view: the theme's rule has it ask the room of a filled view for no more than it states, and a line in one is as long as it
+    /// is in a view that does not fill its viewport (#2938). CROSS-PIN with the TS twin.</summary>
+    [Theory]
+    [InlineData(true, 300, "eq-box eq-fill-least")]
+    [InlineData(true, 0, "eq-box")]
+    [InlineData(false, 300, "eq-box")]
+    public void ABoxThatFills_AndStatesItsLeastWidth_SaysSoByItsClass(bool fills, int least, string classes)
+    {
+        var box = new Primitives.Box(new BoxStyle { Width = fills ? SizeValue.Fill : SizeValue.Hug, MinWidth = least }, new Text("A row", TypeRole.BodyM));
+
+        Render(box).Attributes["class"].Should().Be(classes);
+        ThemeStylesheet.Generate(PhotonTheme.Instance).Should().Contain(":where(.eq-own-room) { --eq-fills: inline-size; --eq-least: none; }")
+            .And.MatchRegex(@":where\(\.eq-own-room\.eq-[a-z0-9]+\) \{ --eq-least: initial; \}")
+            .And.Contain(".eq-fill-least { contain: var(--eq-least, var(--eq-fills, none)); }");
+    }
+
     /// <summary>The room is as wide as what it holds, and a browser gives a picture or a frame that fills 300 pixels of its own:
     /// each carries the class the theme's rule finds inside a room, and one that states its width does not (#2938). CROSS-PIN with
     /// the TS twin.</summary>
@@ -111,7 +128,7 @@ public class ScrollViewRealizerTests
 
         Named(room).Should().Be("eq-own-room");
         Named(room.Children[0]).Should().Be(classes);
-        ThemeStylesheet.Generate(PhotonTheme.Instance).Should().Contain(":where(.eq-own-room) { --eq-fills: inline-size; }")
+        ThemeStylesheet.Generate(PhotonTheme.Instance).Should().Contain(":where(.eq-own-room) { --eq-fills: inline-size;")
             .And.Contain(".eq-fill-w { contain: var(--eq-fills, none); }");
     }
 

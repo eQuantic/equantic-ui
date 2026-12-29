@@ -644,6 +644,11 @@ public static class ThemeStylesheet
     /// no box inherits what was written on that one. <c>none</c> says it gives none, and without it the fallback,
     /// <c>inherit</c>, takes the width the holder has.
     /// </para>
+    /// <para>
+    /// A box that fills and states its least width is read so too, in a view that fills its viewport alone: it asks for what it
+    /// states and no more, so it is as wide as the wider of the two, as the box the view holds itself is, which has no room
+    /// around it. In a view that does not, a line in such a box is as long as it is (<c>--eq-least</c>).
+    /// </para>
     /// </summary>
     private static string APictureInASidewaysRoom { get; } = WriteAPictureInASidewaysRoom();
 
@@ -669,7 +674,8 @@ public static class ThemeStylesheet
         var share = $"{Of("min-width:0")}:not({Of("max-width:100%")})";
         string[] rules =
         [
-            $":where({room}) {{ --eq-fills: inline-size; }}",
+            $":where({room}) {{ --eq-fills: inline-size; --eq-least: none; }}",
+            $":where({room}{Of("display:grid")}) {{ --eq-least: initial; }}",
             $":where({room} *) {{ --eq-fills: initial; }}",
             $":where({room}, {room} :not({boxless})) > * {{ --eq-apart: none; --eq-apart-own: none; --eq-apart-control: none; }}",
             $"{giving} > * {{ --eq-apart: initial; }}",
@@ -682,6 +688,7 @@ public static class ThemeStylesheet
             $":where({room} :where({across}, {room}, {boxless}, {share})) {{ --eq-fills: inherit; }}",
             $":where({room} {own}) > :where(*), :where({room} {stretching}) > :where({aside}):where(:not({across})) {{ --eq-fills: initial; }}",
             $".{WebLoweringVisitor.FillsWidth} {{ contain: var(--eq-fills, none); }}",
+            $".{WebLoweringVisitor.FillsLeast} {{ contain: var(--eq-least, var(--eq-fills, none)); }}",
         ];
         return string.Join('\n', rules);
     }

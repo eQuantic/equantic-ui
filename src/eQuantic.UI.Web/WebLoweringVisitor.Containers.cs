@@ -801,7 +801,8 @@ internal sealed partial class WebLoweringVisitor
         // an adaptive child, whose gates are display:contents (TS twin: lowerScrollView).
         // A box that fills a sideways view and states the least it may be needs no room around it: it is as wide as the wider
         // of the two, which Photon knows before it measures it (#2722, MeasureScrollView's StatedWidth), and a room as wide as
-        // its content would unwrap every text of a table.
+        // its content would unwrap every text of a table. One that something else draws, a component or a wrapper, is not known
+        // here: it has the room, and the theme's stylesheet has it ask for no more than it states (FillsLeast).
         var ownRoom = scroll is { FillViewport: true, Child: Box { Style: { Width.Kind: SizeKind.Fill, MinWidth: > 0 } } };
         var inRoom = horizontal && !ownRoom;
         var child = scroll.FillViewport
@@ -1051,6 +1052,11 @@ internal sealed partial class WebLoweringVisitor
     /// holds speaks for itself. TS twin: <c>LAYER</c>.</summary>
     internal const string Layer = "eq-layer";
 
+    /// <summary>The class of a box that fills its width and states the least it may be: in the room of a sideways view that fills
+    /// its viewport it asks for no more than that, where the view gives its place a width, whatever draws the box (#2938).
+    /// TS twin: <c>FILLS_LEAST</c>.</summary>
+    internal const string FillsLeast = "eq-fill-least";
+
     private HtmlElement LowerBox(Box box)
     {
         var style = box.Style;
@@ -1063,7 +1069,7 @@ internal sealed partial class WebLoweringVisitor
             // Photon borders draw INSIDE the bounds, so border-box is the CSS-parity contract, and a box
             // that paints is a target: both are what every box declares, stated once by the class every
             // layout box carries (ThemeStylesheet, #2283) rather than as two atomic classes on each.
-            ClassName = LayoutBox,
+            ClassName = style.Width.Kind == SizeKind.Fill && style.MinWidth > 0 ? $"{LayoutBox} {FillsLeast}" : LayoutBox,
             Style = new HtmlStyle
             {
                 // A CAP with no decided height bounds the child, as the layout engine does: as a
