@@ -183,10 +183,10 @@ public class BugHuntFixesTests
     }
 
     [Fact]
-    public void ToString_WithoutArguments_UsesString()
+    public void ToString_WithoutArguments_WritesWhatAConcatenationDoes()
     {
         var result = TestHelper.ConvertExpression("Total.ToString()");
-        result.Should().Be("String(this.total)");
+        result.Should().Be("$eq.text.format(this.total, null)");
     }
 
     [Fact]

@@ -14,6 +14,7 @@ import {
   findIndex,
   findLast,
   findLastIndex,
+  charsWritten,
   getRange,
   indexOf,
   insert,
@@ -347,6 +348,9 @@ describe("List<T>'s Insert, RemoveAt, RemoveRange and GetRange, each position ch
     expect(fails(() => getRange([1, 2], 0, -1))).toBe("Non-negative number required. (Parameter 'count')");
     expect(fails(() => removeRange([1, 2], 1, 5))).toBe(offLen);
     expect(fails(() => getRange([1], 0, 5))).toBe(offLen);
+    expect(charsWritten(['a', 'b', 'c'], 1, 2)).toBe('bc');
+    expect(fails(() => charsWritten(['a'], 1, 2))).toBe(offLen);
+    expect(fails(() => charsWritten(null, 0, 1))).toBe("Value cannot be null. (Parameter 'buffer')");
   });
 
   it('hands a twin behind the face its own insert and removeAt, and refuses a null list first', () => {
