@@ -340,9 +340,11 @@ and for a value an argument of it carries. A span that names a component SHALL n
 native frame's map SHALL hold the origin of a component written in any of the three.
 
 A `new(…)` moved to where C# reads another type SHALL take its own type with it, by the shortest name that C# reads there as
-that type, so it is the component it was. An edit that would leave a `new(…)` beside it as another component, because of what
-a list infers its type from or which constructor a call then means, SHALL be refused, and the reason SHALL name the type to
-write. One that leaves it nothing to be SHALL be refused with the compiler's reason. A `new(…)` whose type has no name a stamp can write, a generic component over an
+that type, so it is the component it was. An edit that would leave a `new(…)` it did not write as another component SHALL be
+refused, and the reason SHALL name the type to write: one beside it, because of what a list infers its type from or which
+constructor a call then means, and one inside the element that is moved, where a call around it means another method in its
+new place. One that leaves it nothing to be SHALL be refused with the compiler's reason. A `new(…)` that C# read no type for,
+in a list that does not compile, was no component, so the edit that repairs the list SHALL be applied. A `new(…)` whose type has no name a stamp can write, a generic component over an
 anonymous type, SHALL be left out of a native frame's map, and the frame SHALL be drawn.
 
 #### Scenario: A field that says the type
@@ -378,6 +380,17 @@ anonymous type, SHALL be left out of a native frame's map, and the frame SHALL b
 
 - **WHEN** a list with no type of its own holds `[new Meter(0.8f), new(0.9f)]`, and a `Base` that `Meter` derives from is put in it
 - **THEN** the edit is refused, since the `new(0.9f)` would build a `Base`, and the reason says to write `new Meter(…)` first
+
+#### Scenario: One inside what is moved
+
+- **WHEN** `Line(new(0.2f))`, whose `Line` takes a `Meter`, is moved into another component of the file, which has a `Line` of
+  its own that takes a `Gauge`
+- **THEN** the move is refused, and the reason says to write `new Meter(…)` first
+
+#### Scenario: A list that does not compile
+
+- **WHEN** a `Gauge` is taken out of `[new Meter(0.8f), new(0.9f), new Gauge(2f)]`, a list no one type is read for
+- **THEN** the edit is applied, and `new(0.9f)` is a `Meter`
 
 #### Scenario: A native frame
 

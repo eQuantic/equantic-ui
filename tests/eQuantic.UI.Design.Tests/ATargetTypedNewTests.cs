@@ -420,6 +420,9 @@ public sealed class ATargetTypedNewTests : IDisposable
         Refused(narrow, "new Odd.Meter(0.9f)", "a Odd.Meter, into a Odd.Base", text => _session.MoveAcross(_probe, text, OriginOf(text, "new Odd.Base(0.6f)"), OriginOf(text, "Inferred(gap: 6"), 0));
         Refused(narrow, "new Odd.Meter(0.9f)", "a Odd.Meter, into a Odd.Base", text => _session.InsertChild(_probe, text, OriginOf(text, "Inferred(gap: 6"), 0, "new Odd.Base(1f)"));
 
+        var first = Lists.Replace("new Odd.Meter(0.8f)", "new(0.8f)");
+        Refused(first, "new Odd.Meter(0.8f)", "a Odd.Meter, into a Odd.Base", text => _session.InsertChild(_probe, text, OriginOf(text, "Inferred(gap: 6"), 0, "new Odd.Base(1f)"));
+
         var wide = narrow.Replace("[new Odd.Meter(0.8f), ", "[new Odd.Base(0.7f), new Odd.Meter(0.8f), ");
         Refused(wide, "new Odd.Base(0.9f)", "a Odd.Base, into a Odd.Meter", text => _session.RemoveChild(_probe, text, OriginOf(text, "new Odd.Base(0.7f)")));
         Refused(wide, "new Odd.Base(0.9f)", "a Odd.Base, into a Odd.Meter", text => _session.RemoveAt(_probe, text, OriginOf(text, "Inferred(gap: 6"), "children", 0));
@@ -431,6 +434,69 @@ public sealed class ATargetTypedNewTests : IDisposable
 
         var paired = narrow.Replace("Row(gap: 5, children: [])", "Pair(first: new Odd.Base(0.1f), second: new(0.2f))");
         Refused(paired, "new Odd.Base(0.2f)", "a Odd.Base, into a Odd.Meter", text => _session.SetProperty(_probe, text, OriginOf(text, "Pair(first"), "first", "new Odd.Meter(0.3f)"));
+    }
+
+    /// <summary>A move carries what the element holds, and a call in it can mean another method in the component it goes to, so
+    /// a <c>new(…)</c> handed to one is read there too. In the component it leaves, every call means what it meant.</summary>
+    [Fact]
+    public void OneInsideWhatIsMoved_IsReadInItsNewPlace()
+    {
+        const string Lines = "Row(gap: 10, children: [Held(new(0.1f)), Line(new(0.2f))])";
+        var text = Lists.Replace("Row(gap: 5, children: [])", $"Row(gap: 5, children: [{Lines}])")
+            .Replace("private static VisualNode Inferred<T>", """
+                private static VisualNode Held(Odd.Meter meter) => meter;
+
+                private static VisualNode Line(Odd.Meter meter) => meter;
+
+                private static VisualNode Inferred<T>
+                """)
+            .Replace("public sealed class Cell<T>", """
+                public sealed class Second : StatelessComponent
+                {
+                    public override VisualNode Build(ComponentContext context) => Row(gap: 9, children: []);
+
+                    private static VisualNode Held(Odd.Meter meter) => meter;
+
+                    private static VisualNode Line(Odd.Gauge gauge) => gauge;
+                }
+
+                public sealed class Cell<T>
+                """);
+        Errors(text).Should().BeEmpty();
+
+        var away = _session.MoveAcross(_probe, text, OriginOf(text, "Row(gap: 10"), OriginOf(text, "Row(gap: 9"), 0);
+        away.Applied.Should().BeFalse();
+        away.Reason.Should().Contain("turn new(0.2f), which is a Odd.Meter, into a Odd.Gauge").And.Contain("new Odd.Meter(");
+
+        var home = _session.MoveAcross(_probe, text, OriginOf(text, "Row(gap: 10"), OriginOf(text, "Column(children"), 0);
+        home.Applied.Should().BeTrue(home.Reason);
+        Apply(text, home).Should().Contain(Lines);
+    }
+
+    /// <summary>In a list C# reads no type for, a <c>new(…)</c> is no component yet, so the edit that repairs the list is not
+    /// refused for what it makes of it, and one taken out of the list goes as it is written.</summary>
+    [Fact]
+    public void AListThatDoesNotCompile_IsRepaired()
+    {
+        foreach (var wrong in new[] { "new Odd.Gauge(2f)", "new Odd.Meterr(2f)" })
+        {
+            var text = Lists.Replace("new Odd.Meter(0.9f)]", $"new(0.9f), {wrong}]");
+            Errors(text).Should().NotBeEmpty();
+
+            foreach (var edit in new[]
+                     {
+                         _session.RemoveChild(_probe, text, OriginOf(text, wrong)),
+                         _session.MoveAcross(_probe, text, OriginOf(text, wrong), OriginOf(text, "Row(gap: 5"), 0),
+                     })
+            {
+                edit.Applied.Should().BeTrue(edit.Reason);
+                Apply(text, edit).Should().Contain("[new Odd.Meter(0.8f), new(0.9f)]");
+            }
+
+            var taken = _session.MoveAcross(_probe, text, OriginOf(text, "new(0.9f)"), OriginOf(text, "new Of<Odd.Meter>(gap: 1"), 0);
+            taken.Applied.Should().BeTrue(taken.Reason);
+            TypeAt(Apply(text, taken), taken.Origin!).Should().Be("Odd.Meter");
+        }
     }
 
     /// <summary>The page is one a person can have, the edit is refused for what it would do to the <c>new(…)</c>, and the same
@@ -449,12 +515,15 @@ public sealed class ATargetTypedNewTests : IDisposable
     }
 
     /// <summary>An edit beside a <c>new(…)</c> that leaves it the component it was is applied, wherever in the file it stands and
-    /// whatever its generic is of. One the edit itself writes over is the edit's to change.</summary>
+    /// whatever its generic is of. One the edit itself writes over is the edit's to change, and a value's type follows what the
+    /// edit wrote, as it does where the value is read from a variable.</summary>
     [Fact]
     public void AnEditBesideIt_ThatLeavesItsType_IsApplied()
     {
         var text = Lists.Replace("new Odd.Meter(0.9f)", "new(0.9f)").Replace("new Odd.Meter(0.5f)", "new(0.5f)")
-            .Replace("Row(gap: 5, children: [])", "Like(sample: 1, cell: new(3))");
+            .Replace("Row(gap: 5, children: [])", "Like(sample: 1, cell: new(3)), Sized(of: new SizeF(1, 1), others: [new(2, 2)])")
+            .Replace("private static VisualNode Like<T>", "private static VisualNode Sized<T>(T of, IReadOnlyList<T> others) => Gap(others.Count);\n\n        private static VisualNode Like<T>")
+            .Replace("using System.Collections.Generic;", "using System.Collections.Generic;\nusing System.Drawing;");
         Errors(text).Should().BeEmpty();
         var over = text.Replace("sample: 1", "sample: new Odd.Duo(one: new(0.3f))");
         Errors(over).Should().BeEmpty();
@@ -464,6 +533,7 @@ public sealed class ATargetTypedNewTests : IDisposable
                      _session.InsertChild(_probe, text, OriginOf(text, "Inferred(gap: 6"), 0, "new Odd.Meter(1f)"),
                      _session.RemoveChild(_probe, text, OriginOf(text, "new Odd.Meter(0.4f)")),
                      _session.SetProperty(_probe, text, OriginOf(text, "Like(sample"), "sample", "\"one\""),
+                     _session.SetProperty(_probe, text, OriginOf(text, "Sized(of"), "of", "new PointF(1, 1)"),
                      _session.SetProperty(_probe, over, OriginOf(over, "Like(sample"), "sample", "new Odd.Duo(two: new(0.3f))"),
                  })
             edit.Applied.Should().BeTrue(edit.Reason);

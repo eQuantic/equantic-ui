@@ -779,7 +779,8 @@ public sealed class DesignSession
     /// broken the file. So is one that leaves a <c>new(…)</c> it did not write as another type (<see cref="Turned"/>).
     /// </summary>
     private EditResult Guarded(
-        SourceText source, IReadOnlyList<TextChange> changes, string text, string path, string? movedTo = null)
+        SourceText source, IReadOnlyList<TextChange> changes, string text, string path, string? movedTo = null,
+        (TextSpan Element, TextSpan Landed)? carried = null)
     {
         var change = Joined(source, changes);
         var after = source.WithChanges(change);
@@ -801,7 +802,7 @@ public sealed class DesignSession
             return EditResult.Refused($"That would not compile: {error.Code} {error.Message}.");
         }
 
-        if (Turned(path, source, after, changes) is { } turned) return EditResult.Refused(turned);
+        if (Turned(path, source, after, changes, carried) is { } turned) return EditResult.Refused(turned);
 
         var start = source.Lines.GetLinePosition(change.Span.Start);
         var end = source.Lines.GetLinePosition(change.Span.End);
@@ -809,36 +810,51 @@ public sealed class DesignSession
     }
 
     /// <summary>
-    /// Why an edit is refused that compiles and leaves a <c>new(…)</c> written around it as another type, or null.
+    /// Why an edit is refused that compiles and leaves a <c>new(…)</c> it did not write as another component, or null.
     /// <para>
     /// What a list infers its type from is everything it holds, and which constructor a call means is every argument of it, so
     /// an element that comes or goes can turn the <c>new(…)</c> beside it into another component, with nothing said (#3259).
-    /// The same generic of another argument is the same component, and follows what the edit wrote.
+    /// So can a move, one inside the element it carries, where a call around it means another method in its new place.
+    /// The same generic of another argument is the same component, and follows what the edit wrote. One C# reads no type
+    /// for, in a list that does not compile, was no component, so the edit that repairs the list is not asked about it.
     /// </para>
     /// </summary>
-    private string? Turned(string path, SourceText source, SourceText after, IReadOnlyList<TextChange> changes)
+    private string? Turned(
+        string path, SourceText source, SourceText after, IReadOnlyList<TextChange> changes, (TextSpan Element, TextSpan Landed)? carried)
     {
         var before = Bind(path, source);
-        var kept = before.SyntaxTree.GetRoot().DescendantNodes().OfType<ImplicitObjectCreationExpressionSyntax>()
-            .Where(node => !changes.Any(change => change.Span.Contains(node.SpanStart)))
-            .ToArray();
-        if (kept.Length == 0) return null;
+        var kept = Written(before).Where(node => !changes.Any(change => change.Span.Contains(node.SpanStart))).ToArray();
+        var inside = Inside(before, carried?.Element).ToArray();
+        if (kept.Length + inside.Length == 0) return null;
 
         var now = Bind(path, after);
-        foreach (var node in kept)
+        var root = now.SyntaxTree.GetRoot();
+        foreach (var (node, left) in kept.Select(node => (node, root.FindToken(After(node.SpanStart)).Parent as ImplicitObjectCreationExpressionSyntax))
+                     .Concat(inside.Zip(Inside(now, carried?.Landed), (node, left) => (node, (ImplicitObjectCreationExpressionSyntax?)left))))
         {
-            var start = node.SpanStart + changes.Where(change => change.Span.End <= node.SpanStart)
-                .Sum(change => change.NewText!.Length - change.Span.Length);
-            if (now.SyntaxTree.GetRoot().FindToken(start).Parent is not ImplicitObjectCreationExpressionSyntax left) continue;
-            if (before.GetTypeInfo(node).Type is not { } was || now.GetTypeInfo(left).Type is not { } other) continue;
-            if (SameType(was.OriginalDefinition, other.OriginalDefinition)) continue;
+            if (left is null || ReadType(before, node) is not { } was || ReadType(now, left) is not { } other) continue;
+            if (!was.IsVisualNode() || SameType(was.OriginalDefinition, other.OriginalDefinition)) continue;
 
-            var (name, next) = (Construction.NameOf(was, before, node.SpanStart) ?? was.Name, Construction.NameOf(other, now, start) ?? other.Name);
+            var (name, next) = (Construction.NameOf(was, before, node.SpanStart) ?? was.Name, Construction.NameOf(other, now, left.SpanStart) ?? other.Name);
             return $"That would turn {Shortened(node.ToString())}, which is a {name}, into a {next}. Write its type first: new {name}(…).";
         }
 
         return null;
+
+        int After(int start) =>
+            start + changes.Where(change => change.Span.End <= start).Sum(change => change.NewText!.Length - change.Span.Length);
+
+        static IEnumerable<ImplicitObjectCreationExpressionSyntax> Written(SemanticModel page) =>
+            page.SyntaxTree.GetRoot().DescendantNodes().OfType<ImplicitObjectCreationExpressionSyntax>();
+
+        // The one the element itself is was read in its new place already, and named there where C# reads another.
+        static IEnumerable<ImplicitObjectCreationExpressionSyntax> Inside(SemanticModel page, TextSpan? element) =>
+            element is { } span ? Written(page).Where(node => span.Contains(node.Span) && node.SpanStart != span.Start) : [];
     }
+
+    /// <summary>The type C# reads for a construction, or null where it reads none, which it answers with an error type.</summary>
+    private static ITypeSymbol? ReadType(SemanticModel model, SyntaxNode construction) =>
+        model.GetTypeInfo(construction).Type is { TypeKind: not TypeKind.Error } type ? type : null;
 
     /// <summary>Whether two documents' types are one. Each has a compilation of its own, and a type of the app's is a symbol of
     /// each, so they are compared by what they are called in full.</summary>
@@ -1255,9 +1271,9 @@ public sealed class DesignSession
         var (changes, after, landed) = Placed(moved);
 
         // The list a `new(…)` leaves is what said its type. Where C# reads another in its new place, or none, the text names it.
-        if (construction is ImplicitObjectCreationExpressionSyntax && model.GetTypeInfo(construction).Type is { } type
+        if (construction is ImplicitObjectCreationExpressionSyntax && ReadType(model, construction) is { } type
             && !(Bind(path, after) is var there && there.SyntaxTree.GetRoot().FindToken(landed.Start).Parent is { } read
-                 && there.GetTypeInfo(read).Type is { } reads && SameType(type, reads)))
+                 && ReadType(there, read) is { } reads && SameType(type, reads)))
         {
             if (Construction.NameOf(type, model, into.SpanStart) is not { } name)
                 return EditResult.Refused("That element's type is said by the list it is in, and has no name where it would go.");
@@ -1265,7 +1281,7 @@ public sealed class DesignSession
             (changes, after, landed) = Placed(moved with { Node = Construction.Naming(moved.Node, name) });
         }
 
-        return Guarded(source, changes, text, path, Where(after, landed, origin));
+        return Guarded(source, changes, text, path, Where(after, landed, origin), (element.Span, landed));
 
         // The re-indented text is what actually gets WRITTEN, so it is what the landed span has to be
         // measured against. Measuring the original overshoots by exactly the indentation the move

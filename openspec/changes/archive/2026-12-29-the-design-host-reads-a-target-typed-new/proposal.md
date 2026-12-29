@@ -35,7 +35,8 @@ sample's Debug build and returned where there was none. CI tests in Release, so 
   there as that type: a shorter one can be another component's, and Roslyn's own minimal name is the whole namespace for every
   component that has a factory of its name in scope, which is every one of the vocabulary's.
 - **An edit that would leave a `new(…)` beside it as another component is refused**, with the type to write. A list that takes its
-  type from what it holds is every element's to change.
+  type from what it holds is every element's to change, and a move can carry one into a component where the call around it means
+  another method. A list that does not compile has no type to keep, so the edit that repairs it is applied.
 - **A node is what derives from the vocabulary's `VisualNode`**, asked in one place, eqc's. A class of the app's with that name
   was one too, and eqc built it as a node, without its initializer.
 - **The sweep of the real screens reads them on every machine**: the project of the tests builds the sample first, in its own
