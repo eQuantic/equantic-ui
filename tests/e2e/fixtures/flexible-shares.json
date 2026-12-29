@@ -37,6 +37,10 @@
     "column: a box of a least height": ["0 40 240 120"],
     "row: a box of a least height": ["40 0 200 160"],
     "row: a pressable around a box of a least height": ["40 0 200 160"],
+    "row: a control": ["40 0 200 160"],
+    "row: a control around a fixed box": ["40 0 60 24"],
+    "row: a box whose press is larger": ["40 0 60 24"],
+    "row: a pressable around a box whose press is larger": ["40 0 60 24"],
     "panes": ["0 30 240 78", "0 108 240 52"]
   }
 }

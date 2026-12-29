@@ -33,6 +33,8 @@ public sealed class SharesScreen : StatelessComponent
         "column: a box, in a least height", "row: a box, in a least height", "row: a pressable, in a least height",
         "column: a fixed box, in a least height", "column: a box of a least height", "row: a box of a least height",
         "row: a pressable around a box of a least height",
+        "row: a control", "row: a control around a fixed box", "row: a box whose press is larger",
+        "row: a pressable around a box whose press is larger",
         "panes",
     ];
 
@@ -89,6 +91,10 @@ public sealed class SharesScreen : StatelessComponent
         "a stack at the centre" => Stack(Alignment.Center, children: [Painted(context)]),
         "a box of a least height" => Least(context),
         "a pressable around a box of a least height" => Pressable(Least(context), () => { }, label: "press"),
+        "a control" => Control(Painted(context)),
+        "a control around a fixed box" => Control(Painted(context, 60, 24)),
+        "a box whose press is larger" => Larger(context),
+        "a pressable around a box whose press is larger" => Pressable(Larger(context), () => { }, label: "press"),
         "a group" => Group(Painted(context), "group"),
         "a group around a fixed box" => Group(Painted(context, 60, 24), "group"),
         "a column of shares" => Column(children: [Flexible(Painted(context), 3), Flexible(Painted(context), 1)]),
@@ -121,6 +127,15 @@ public sealed class SharesScreen : StatelessComponent
     /// <summary>A box of a least height that its share is taller than, and a painted one that fills it.</summary>
     private static VisualNode Least(ComponentContext context) => Box(new BoxStyle { MinHeight = 60 },
         Box(new BoxStyle { Height = SizeValue.Fill, Background = context.Theme.TextPrimary }, Box(new BoxStyle { Width = 60, Height = 24 })));
+
+    /// <summary>A painted box that a press makes larger, so at rest it stands in a place of its own size (#2569).</summary>
+    private static VisualNode Larger(ComponentContext context) => Box(new BoxStyle
+    {
+        Width = 60,
+        Height = 24,
+        Background = context.Theme.TextPrimary,
+        Pressed = new StyleDiff { Width = 70, Height = 30 },
+    });
 
     /// <summary>A painted box, with the size a case states or none.</summary>
     private static VisualNode Painted(ComponentContext context, float? width = null, float? height = null) => Box(new BoxStyle
