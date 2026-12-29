@@ -1030,8 +1030,8 @@ public class TypeScriptEmitter
                     // without, `new Dial()` ran the static constructor never.
                     var startsOnConstruction = orderedStatics && TypeInitializer.HasStaticConstructor(component.ClassSyntax!);
                     // One that can be constructed has a constructor whatever it declares, since its caller can assign it a
-                    // key, a bookmark or a field, and this is what takes them: left to JavaScript's own, they went to a
-                    // base that takes nothing (#3275).
+                    // key, a bookmark or a field, and this is what assigns them last: left to JavaScript's own, the
+                    // runtime's root assigned them first, and every class below it then started its fields over them (#3275).
                     if (!component.IsAbstract
                         || ctorParams.Count > 0 || autoDefaults.Count > 0 || guardedStores.Count > 0 || started.Count > 0
                         || hasCtorBody || startsOnConstruction || takes || ctorDef?.IsPrimaryConstructor == true
