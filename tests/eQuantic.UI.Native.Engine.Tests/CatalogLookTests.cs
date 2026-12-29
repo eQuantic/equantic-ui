@@ -395,6 +395,26 @@ public class CatalogLookTests(ITestOutputHelper output)
             "TitleRole, Gap, Clamped and the outline's width are each read by a component of the probe");
     }
 
+    /// <summary>What the clock says is no look: a calendar rings another day once midnight passes, under the probe theme and under
+    /// every moved one. A form is compared with one drawn earlier, so the earlier one is drawn again before a member is said to have
+    /// moved it. (A/B: without that second drawing, every member asked after the day turned is said to move the form.)</summary>
+    [Fact]
+    public void ADayThatTurnsWhileTheCensusReads_IsNoMembersDoing()
+    {
+        var drawn = 0;
+        var slot = ThemeSlot.CarriedIn(typeof(LookProbeSlot));
+        var control = ControlMatrix.Of([typeof(LeavesAMemberUnread)]).Single() with
+        {
+            Override = () => new LeavesAMemberUnread(++drawn > 2 ? "Tuesday" : "Monday"),
+        };
+        var census = new LookCensus([control], [slot], StatedByTheProbeTheme);
+        drawn = 0;
+
+        census.MovesNothing().Select(dead => dead.Leaf).Should().BeEquivalentTo(
+            slot.Leaves.Select(leaf => leaf.Path).Where(path => path != "LookProbeSlot.Gap"), "the component reads its gap and nothing else");
+        drawn.Should().BeGreaterThan(2, "the day turned while the census was reading");
+    }
+
     // ---- the baseline ----------------------------------------------------------------------------
 
     /// <summary>A line is a key and its reason, the key being three fields, or two when the second says what is silent; and a
