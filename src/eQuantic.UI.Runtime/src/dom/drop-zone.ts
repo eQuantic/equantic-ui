@@ -268,7 +268,7 @@ function carryByKeyboard(item: HTMLElement, source: HTMLElement): void {
   const words = wordsOf(source);
   const announce = voiceOf(item);
   const say = (text: string | undefined, place: string): string =>
-    words && text ? SortWords$fill(text, name, place) : '';
+    words && text ? SortWords$fill(text, [name, place]) : '';
   const box = item.getBoundingClientRect();
   const size = new Size(box.width, box.height);
 

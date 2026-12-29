@@ -701,7 +701,7 @@ describe('SortWords$fill (#1564)', () => {
     ['{0} is {1}', ['{1}.txt', 'here'], '{1}.txt is here'],
     ['{}{0}{10}', ['a'], '{}a{10}'],
   ])('fills %j', (text, holes, expected) => {
-    expect(SortWords$fill(text, ...holes)).toBe(expected);
+    expect(SortWords$fill(text, holes)).toBe(expected);
   });
 });
 
