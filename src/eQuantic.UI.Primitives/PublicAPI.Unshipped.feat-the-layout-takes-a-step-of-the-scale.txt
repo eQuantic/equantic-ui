@@ -59,3 +59,4 @@ eQuantic.UI.Primitives.Spacer.FixedLength.get -> eQuantic.UI.Primitives.Space
 static eQuantic.UI.Primitives.EdgeInsets.All(eQuantic.UI.Primitives.Space value) -> eQuantic.UI.Primitives.EdgeInsets
 static eQuantic.UI.Primitives.EdgeInsets.Symmetric(eQuantic.UI.Primitives.Space horizontal, eQuantic.UI.Primitives.Space vertical) -> eQuantic.UI.Primitives.EdgeInsets
 static eQuantic.UI.Primitives.Spacer.Fixed(eQuantic.UI.Primitives.Space length, string? key = null) -> eQuantic.UI.Primitives.Spacer!
+eQuantic.UI.Primitives.Border.Room.get -> eQuantic.UI.Primitives.ResolvedInsets

@@ -38,7 +38,7 @@ public class TextBlockFlowTests
     [Fact]
     public void ATextInsideABox_IsABlock()
     {
-        var pill = new Box(new BoxStyle { Padding = EdgeInsets.Symmetric(6, 2), BorderWidth = 1, BorderColor = Theme.Border }, Label());
+        var pill = new Box(new BoxStyle { Padding = EdgeInsets.Symmetric(6, 2), Border = new Border(1, Theme.Border), }, Label());
 
         TextIn(pill).Attributes["style"].Should().Contain("display: block");
     }

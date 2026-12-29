@@ -615,13 +615,13 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/Drawer.cs`
 - **Handoff**: "Panel: min(320, 85% width) · Surface · E4"
-- **Code**: The panel paints elevation 3, not 4. These are distinct rungs of the §05 ladder — E3 is ShadowSpec(6, 16, -2, 0.16α) and E4 is ShadowSpec(12, 28, -4, 0.20α) — so the drawer sits visibly flatter than specified and lower than the BottomSheet (E4), which is the surface it is meant to match.
+- **Code**: The panel paints elevation 3, not 4. These are distinct rungs of the §05 ladder — E3 is ShadowSpec(0, 6, 16, -2, 0.16α) and E4 is ShadowSpec(0, 12, 28, -4, 0.20α) — so the drawer sits visibly flatter than specified and lower than the BottomSheet (E4), which is the surface it is meant to match.
 - **Evidence**:
 
   ```
   Drawer.cs  Elevation = slot?.DrawerElevation ?? 3,
-  PhotonTheme.cs  3 => new ShadowSpec(6, 16, -2, Shadow(0.16f, 0.52f)),
-          4 => new ShadowSpec(12, 28, -4, Shadow(0.20f, 0.56f)),
+  PhotonTheme.cs  [new ShadowSpec(0, 6, 16, -2, Shadow(0.16f, 0.52f))],
+          [new ShadowSpec(0, 12, 28, -4, Shadow(0.20f, 0.56f))],
   ```
 
 ### C5 Drawer · semantics · **unverified**
@@ -661,7 +661,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  SegmentedControl.cs  var height = ControlMetrics.Height(context, Size);
+  SegmentedControl.cs  var (slot, size, height, look) = ControlMetrics.Segmented(context, Size, Style);
   Tokens.cs  SizeVariant.Medium => density == Density.Compact ? 32 : 40,
   Tokens.cs  SizeVariant.Large => density == Density.Compact ? 40 : 48,
   ```
@@ -674,7 +674,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  SegmentedControl.cs  StyleOverride = theme.Type(TypeRole.Label).WithSize(Sizing.LabelSize(Size, context.Density)),
+  SegmentedControl.cs  var labelType = ControlMetrics.LabelType(context, look, size);
   Tokens.cs  SizeVariant.Medium => density == Density.Compact ? 13 : 15,
   ```
 
@@ -701,7 +701,7 @@ the pill's 40 down.
   ```
   Slider.cs  private const float ThumbSize = 24;
   Slider.cs  private const float ThumbBorder = 1;
-  Slider.cs              BorderWidth = slot?.SliderThumbBorder ?? ThumbBorder,
+  Slider.cs              Border = new Border(slot?.SliderThumbBorder ?? ThumbBorder, slot?.SliderThumbBorderColor ?? theme.Border),
   ```
 
 ### C7 Slider · metric · **CONFIRMED**
@@ -775,7 +775,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Stepper.cs  var height = ControlMetrics.Height(context, Size);
+  Stepper.cs  var (slot, size, height, look) = ControlMetrics.Segmented(context, Size, Style);
   Stepper.cs  var box = new Box(new BoxStyle { Width = height, Height = SizeValue.Fill }, centered);
   Stepper.cs  row.Add(new Box(new BoxStyle { MinWidth = height, Height = SizeValue.Fill }, reading));
   ```
@@ -2257,7 +2257,7 @@ the pill's 40 down.
 
   ```
   SegmentedControl.cs  var inset = slot?.Inset ?? 3f;                    // the track's lip around the thumb
-  SegmentedControl.cs  CornerRadius = new CornerRadii(trackRadius - inset),   // 10 - 3 = 7
+  SegmentedControl.cs  CornerRadius = trackCorners.Deflate(inset),
   ```
 
 ### C6 SegmentedControl · behaviour · **unverified**
@@ -2331,8 +2331,7 @@ the pill's 40 down.
 
   ```
   Slider.cs              Background = slot?.ThumbFill ?? theme.Surface,
-  Slider.cs              BorderWidth = slot?.SliderThumbBorder ?? ThumbBorder,
-  Slider.cs              BorderColor = slot?.SliderThumbBorderColor ?? theme.Border,
+  Slider.cs              Border = new Border(slot?.SliderThumbBorder ?? ThumbBorder, slot?.SliderThumbBorderColor ?? theme.Border),
   Slider.cs              Elevation = slot?.SliderThumbElevation ?? 2,
   ```
 
@@ -2612,9 +2611,9 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Select.cs  BorderColor = slot?.BorderColor ?? theme.BorderStrong,
+  Select.cs  Border = new Border(borderWidth, slot?.BorderColor ?? theme.BorderStrong),
               Opacity = Disabled ? theme.DisabledOpacity : null,
-              Hover = Disabled ? null : new StyleDiff { BorderColor = theme.Colors(Variant.Primary).Base },
+              Hover = Disabled ? null : new StyleDiff { Border = new Border(borderWidth, theme.Colors(Variant.Primary).Base) },
   ```
 
 ### C16 NavigationRail · missing-feature · **unverified**
@@ -3626,7 +3625,7 @@ the pill's 40 down.
   Select.cs  var height = ControlMetrics.Height(context, SizeVariant.Medium, slot?.Controls);
               Width = SizeValue.Fill,
               Padding = EdgeInsets.Symmetric(Space.S3, 0),
-  TextInput.cs  VisualNode? leading = null, SizeVariant size = SizeVariant.Large, VisualNode? trailing = null,
+  TextInput.cs  VisualNode? leading = null, SizeVariant? size = null, VisualNode? trailing = null,
   TextInput.cs  var paddingX = _focused ? restPadding - (focusBorder - restBorder) : restPadding;
   ```
 

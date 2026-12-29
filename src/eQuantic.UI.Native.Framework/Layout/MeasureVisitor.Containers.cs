@@ -449,22 +449,16 @@ internal sealed partial class MeasureVisitor
         (node.Source is Box box ? InsetsOf(box.Style, node.Padding) : node.Padding).Bottom;
 
     /// <summary>
-    /// What a box keeps between its edge and its child: its padding, and its border on every side the
-    /// border is drawn on. The web lowers a box <c>border-box</c>, and Flutter's <c>Container</c> insets
-    /// its child by its decoration's border too. Photon read the padding alone, so it laid the child
-    /// over the border and a hugging box came out two borders smaller than its web twin (#629).
+    /// What a box keeps between its edge and its child: its padding, and the room its resting border takes inside the
+    /// edge (<see cref="Border.Room"/>, #712). The web lowers a box <c>border-box</c>, and Flutter's <c>Container</c>
+    /// insets its child by its decoration's border too. Photon read the padding alone, so it laid the child over the
+    /// border and a hugging box came out two borders smaller than its web twin (#629).
     /// <paramref name="padding"/> is the style's own, resolved where the box stands (<see cref="LayoutNode.Padding"/>).
     /// </summary>
     internal static ResolvedInsets InsetsOf(BoxStyle style, ResolvedInsets padding)
     {
-        var border = style.BorderWidth;
-        if (border <= 0) return padding;
-        var sides = style.BorderSides;
-        return new ResolvedInsets(
-            padding.Start + ((sides & BorderSides.Start) != 0 ? border : 0),
-            padding.Top + ((sides & BorderSides.Top) != 0 ? border : 0),
-            padding.End + ((sides & BorderSides.End) != 0 ? border : 0),
-            padding.Bottom + ((sides & BorderSides.Bottom) != 0 ? border : 0));
+        var room = style.Border.Room;
+        return new ResolvedInsets(padding.Start + room.Start, padding.Top + room.Top, padding.End + room.End, padding.Bottom + room.Bottom);
     }
 
     /// <summary>
@@ -480,14 +474,48 @@ internal sealed partial class MeasureVisitor
     {
         var around = _content;
         _content = ContentStyle.Merge(around, style.Content);
+        var typed = StyleDiff.ChangesType(style);
+        if (typed) _content = WithStateType(_content, style, source, at, ctx);
+        var handed = _content;
         try
         {
-            return MeasureBoxUnderItsLook(source, style, content, constraints, ctx, at);
+            var measured = MeasureBoxUnderItsLook(source, style, content, constraints, ctx, at);
+            // What the paint hands down is what was measured, a type that is gliding included.
+            if (typed) measured.Handed = handed;
+            return measured;
         }
         finally
         {
             _content = around;
         }
+    }
+
+    /// <summary>
+    /// The look a box whose states change the type hands down (#3010): the type of the last state in force, else the one
+    /// it rests in, with the face it rests in, gliding where the box's transition names the geometry. A text that states
+    /// its own role or style is unaffected, as it takes none of the look's.
+    /// </summary>
+    private ContentStyle WithStateType(ContentStyle? handed, in BoxStyle style, VisualNode source, Element? at, LayoutContext ctx)
+    {
+        var rest = handed?.Type ?? ctx.Theme.Type(handed?.Role ?? TypeRole.BodyL);
+        var target = ctx.States?.Of(style, source, at).TypeOver(rest) ?? rest;
+        if (ctx.Transitions is { } clock && TransitionClock.Only(style.Transition, StyleChannels.Size) is { } spec)
+        {
+            float Glided(GlideChannel channel, float value) => clock.Resolve(at, channel, value, ctx.TimeMs, spec, ctx.ReducedMotion);
+            var size = Glided(GlideChannel.TypeSize, target.Size);
+            var line = Glided(GlideChannel.TypeLineHeight, target.LineHeight);
+            var tracking = Glided(GlideChannel.TypeTracking, target.Tracking);
+            var weight = (FontWeight)(int)MathF.Round(Glided(GlideChannel.TypeWeight, (int)target.Weight));
+            // Settled, the style is the target itself; on the way it has a size of its own, which no table of stops states.
+            if (size != target.Size || line != target.LineHeight || tracking != target.Tracking || weight != target.Weight)
+                target = target with
+                {
+                    Scaling = size != target.Size ? TypeScaling.Fixed : target.Scaling,
+                    Fluid = size != target.Size ? null : target.Fluid,
+                    Size = size, LineHeight = line, Tracking = tracking, Weight = weight,
+                };
+        }
+        return (handed ?? new ContentStyle()) with { Type = target };
     }
 
     private LayoutNode MeasureBoxUnderItsLook(VisualNode source, BoxStyle style, VisualNode? content,

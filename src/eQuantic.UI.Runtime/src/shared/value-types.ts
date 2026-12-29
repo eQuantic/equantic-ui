@@ -11,12 +11,13 @@ import { Boxed } from '../utils/box';
 import { exception } from '../utils/exceptions';
 import { heldType } from '../utils/unboxing';
 import type { Settled } from '../utils/initializer';
+import { FourSides, sameSide } from './border-sides';
 import { invalidArgument, refused, refusedSingle, singleText, throwIfNull } from '../utils/guards';
 import type { StylusReading } from './components/StylusReading';
 import type { PanZoomReading } from './components/PanZoomReading';
 import type { SpaceStepValue } from './enums.generated';
 import type { ColorValue, SizeKindValue, TypeStyleValue } from './nodes';
-import type { TypeScalingKindValue } from './enums.generated';
+import type { BorderLineValue, TypeScalingKindValue } from './enums.generated';
 import type { DataPalette } from './data-palette';
 import type { SheetTheme } from './sheet-theme';
 import type {
@@ -495,13 +496,19 @@ export class LayoutMetrics {
 }
 
 /** Mirror of the C# `ResolvedInsets`: an inset once the theme has said what its steps mean, with the sums a measure reads. */
+/** Mirror of the C# `ResolvedInsets`: four insets in dp, each held as the C# `float` holds it, and their sums. */
 export class ResolvedInsets {
-  constructor(
-    readonly start = 0,
-    readonly top = 0,
-    readonly end = 0,
-    readonly bottom = 0,
-  ) {}
+  readonly start: number;
+  readonly top: number;
+  readonly end: number;
+  readonly bottom: number;
+
+  constructor(start = 0, top = 0, end = 0, bottom = 0) {
+    this.start = f(start);
+    this.top = f(top);
+    this.end = f(end);
+    this.bottom = f(bottom);
+  }
 
   /** C#'s `ResolvedInsets.Horizontal`. */
   get horizontal(): number {
@@ -1586,17 +1593,94 @@ export class VariantColors {
   }
 }
 
-/** One analytic rrect shadow (spec §05): the C# `ShadowSpec` record struct. */
-export class ShadowSpec {
+/** One side of a border (#712): the C# `BorderSide` record struct. */
+export class BorderSide implements Settled {
   constructor(
+    readonly width = 0,
+    readonly color: ColorToken = NO_COLOR,
+    readonly line: BorderLineValue = 'solid',
+  ) {
+    this.$settle();
+  }
+
+  /** C# `default(BorderSide)`. */
+  static readonly $zero = (): BorderSide => new BorderSide();
+
+  /** C# `BorderSide.Width`'s init accessor: zero or more, held as the C# `float` holds it. */
+  $settle(): void {
+    if (!Number.isFinite(this.width) || this.width < 0) {
+      throw refusedSingle('Width', this.width, "A border's width is zero or more.");
+    }
+    (this as { width: number }).width = f(this.width);
+  }
+
+  /** Whether it has no width, so there is nothing to draw. */
+  get isNone(): boolean {
+    return this.width === 0;
+  }
+
+  /** C#'s record equality. */
+  equals(other: unknown): boolean {
+    return sameSide(this, other);
+  }
+}
+
+/**
+ * A box's border as its author states it (#712): the C# `Border` record struct, four sides, start, top, end and bottom,
+ * where it sits against the box's edge and whether it is drawn over the box.
+ */
+export class Border extends FourSides<BorderSide, ColorToken> {
+  static readonly $side = BorderSide;
+
+  /** C# `default(Border)`. */
+  static readonly $zero = (): Border => new Border();
+
+  /** C# `Border.Only(sides, width, color, line)`: `sides` alone, a number of the `BorderSides` flags. */
+  static only(sides: number, width: number, color: ColorToken, line: BorderLineValue = 'solid'): Border {
+    const side = width === 0 ? new BorderSide() : new BorderSide(width, color, line);
+    const none = new BorderSide();
+    // BorderSides: Top 1, End 2, Bottom 4, Start 8.
+    return new Border(
+      (sides & 8) !== 0 ? side : none,
+      (sides & 1) !== 0 ? side : none,
+      (sides & 2) !== 0 ? side : none,
+      (sides & 4) !== 0 ? side : none,
+    );
+  }
+
+  /** C# `Room`: the part of each side inside the box's edge, which the box keeps out of its content. */
+  get room(): ResolvedInsets {
+    const inside = this.overlay ? 0 : this.align === 'center' ? 0.5 : this.align === 'outside' ? 0 : 1;
+    return new ResolvedInsets(
+      Math.fround(this.start.width * inside),
+      Math.fround(this.top.width * inside),
+      Math.fround(this.end.width * inside),
+      Math.fround(this.bottom.width * inside),
+    );
+  }
+
+  /** C# `WithColor`: the same border in `color`, a side of no width left none. */
+  withColor(color: ColorToken): Border {
+    return this.mapped(Border, (side) => (side.isNone ? side : new BorderSide(side.width, color, side.line)));
+  }
+}
+
+/** One shadow of a box as its author states it (#2482): the C# `ShadowSpec` record struct. */
+export class ShadowSpec {
+  /** Whether the shadow is inside the box rather than cast outside it (C# `Inner`, set by an initializer or a `with`). */
+  readonly inner: boolean = false;
+
+  constructor(
+    readonly offsetX = 0,
     readonly offsetY = 0,
     readonly blur = 0,
     readonly spread = 0,
     readonly color: ColorToken = NO_COLOR,
   ) {}
 
+  /** Whether it has no offset, no blur and no spread, so there is nothing to draw. */
   get isNone(): boolean {
-    return this.blur === 0 && this.offsetY === 0 && this.spread === 0;
+    return this.offsetX === 0 && this.offsetY === 0 && this.blur === 0 && this.spread === 0;
   }
 }
 
@@ -1763,7 +1847,7 @@ export interface AppTheme {
   /** The spreadsheet's slot (C# `IAppTheme.Sheet`), absent or null for its own colours. */
   sheet?: SheetTheme | null;
   /** The control ladder (C# `IAppTheme.Controls`), absent or null for `Sizing`'s. */
-  controls?: ControlsTheme | null;
+  controls: ControlsTheme | null;
   /** The Button's slot (C# `IAppTheme.Button`), absent or null for its own defaults. */
   button?: ButtonTheme | null;
   /** The IconButton's slot (C# `IAppTheme.IconButton`), absent or null for its own defaults. */
@@ -1818,7 +1902,7 @@ export interface AppTheme {
   textFamily?: FontFamily;
   colors(variant: string): VariantColors;
   type(role: string): TypeStyle;
-  elevation(level: number): ShadowSpec;
+  elevation(level: number): ShadowSpec[];
   shape(scale: string): number;
   /** Syntax ink for one code token kind (C# `IAppTheme.Code`). */
   code(kind: string): ColorToken;
@@ -2226,6 +2310,8 @@ hashesByValue(
   WebContent,
   ImageSource,
   EdgeInsets,
+  Border,
+  BorderSide,
   Point,
   Size,
   Rect,

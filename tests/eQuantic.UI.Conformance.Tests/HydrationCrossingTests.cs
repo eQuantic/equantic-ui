@@ -330,6 +330,8 @@ public class HydrationCrossingTests(CrossingTwins twins) : IClassFixture<Crossin
     [InlineData("/crossing-crate", nameof(CrossingCratePage), "crate ada 9007199254740994")]
     [InlineData("/crossing-names", nameof(CrossingNamesPage),
         "article 9007199254740994 tea 5.0 t-1 | bin 9007199254740994 b2 | bill 9007199254740994 7 1.1 tea paid small | open 2 2 True | bare 3   | empty 6 0 False | values 4 1 5 | nodes 8")]
+    [InlineData("/crossing-node", nameof(CrossingNodePage),
+        "read True 200 -100 -100 200 -101 4000000000 66.66666666666667 0.5 k tea 6 True True True True k | An element of type 'Number' cannot be converted to a 'System.Byte'. | An element of type 'Number' cannot be converted to a 'System.Int32'. | An element of type 'Number' cannot be converted to a 'System.Int32'. | An element of type 'String' cannot be converted to a 'System.Int32'. | An element of type 'Number' cannot be converted to a 'System.String'. | An element of type 'True' cannot be converted to a 'System.Double'. | An element of type 'String' cannot be converted to a 'System.Char'. | The node must be of type 'JsonValue'. | The node must be of type 'JsonValue'.")]
     [InlineData("/crossing-places", nameof(CrossingPlacesPage),
         "named 9007199254740994 tea 5.0 True | nine 8 5.00 2027 | listed tea 0.2, cup 3.0 | pair a 9007199254740994 [a, 9007199254740993] | pairs 9007199254740994 9007199254740994 True | keyed far | maybe one 0.4 | placed 9007199254740994 b2 eur 5.00 | traded 2 none 1.0")]
     public async Task WhatAPageHoldsAndWorksWith_WorksInTheBrowserAsOnTheServer(string path, string page, string expected)

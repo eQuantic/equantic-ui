@@ -1,4 +1,4 @@
-import { $eq, Box, BoxStyle, Brush, BuildContext, Column, CornerRadii, EdgeInsets, Icon, IconGlyph, MenuTheme, Pressable, Row, SizeValue, Space, StyleDiff, Text, VisualNode } from "../runtime-exports";
+import { $eq, Border, Box, BoxStyle, Brush, BuildContext, Column, CornerRadii, EdgeInsets, Icon, IconGlyph, MenuTheme, Pressable, Row, SizeValue, Space, StyleDiff, Text, VisualNode } from "../runtime-exports";
 import { ControlMetrics$height } from "./ControlMetrics$height";
 import { MenuItem } from "./MenuItem";
 
@@ -21,6 +21,6 @@ export function MenuPanel$build(context: BuildContext, items: MenuItem[], open: 
         let $n0: any; let $n1: any; let $n2: any; let $n3: any; 
         list.add(new Pressable(($n0 = surface, $n1 = item.disabled ? null : () => choose(index), $n2 = item.disabled, $n3 = itemBuilder == null ? null : item.label, $n0), $n1, $n3, null, $n2, null, 'menuItem', false));
     }
-    return new Box(new BoxStyle({ minWidth: slot?.menuMinWidth ?? 180, background: theme.surface, cornerRadius: new CornerRadii(theme.shape(slot?.panelShape ?? 'medium')), borderWidth: slot?.panelBorderWidth ?? 1, borderColor: theme.border, elevation: slot?.panelElevation ?? 2, padding: slot?.menuPadding ?? EdgeInsets.symmetric(Space.fromFloat(0), Space.fromFloat(4)), clip: true }), list);
+    return new Box(new BoxStyle({ minWidth: slot?.menuMinWidth ?? 180, background: theme.surface, cornerRadius: new CornerRadii(theme.shape(slot?.panelShape ?? 'medium')), border: new Border(slot?.panelBorderWidth ?? 1, theme.border), elevation: slot?.panelElevation ?? 2, padding: slot?.menuPadding ?? EdgeInsets.symmetric(Space.fromFloat(0), Space.fromFloat(4)), clip: true }), list);
 }
 

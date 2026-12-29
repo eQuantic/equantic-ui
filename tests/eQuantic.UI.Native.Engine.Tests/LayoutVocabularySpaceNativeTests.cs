@@ -52,10 +52,10 @@ public class LayoutVocabularySpaceNativeTests
         ["Row.Padding of a wrapping line"] = (a, b) =>
             new Box(new BoxStyle { Width = 130 }, new Row(gap: 4, wrap: true, padding: new EdgeInsets(a, b, 3, a)) { Leaf(), Leaf(), Leaf(), Leaf() }),
         ["Column.Padding"] = (a, b) => new Column(padding: new EdgeInsets(b, a, a, 5)) { Leaf(), Leaf() },
-        ["BoxStyle.Padding"] = (a, b) => new Box(new BoxStyle { Padding = new EdgeInsets(a, b, 3, a), BorderWidth = 2, BorderColor = Ink, Background = Ink }, Leaf()),
+        ["BoxStyle.Padding"] = (a, b) => new Box(new BoxStyle { Padding = new EdgeInsets(a, b, 3, a), Border = new Border(2, Ink), Background = Ink }, Leaf()),
         ["BoxStyle.Padding under a pattern of its content"] = (a, b) => new Box(new BoxStyle
         {
-            Width = 160, Height = 120, Padding = new EdgeInsets(a, b, 3, a), BorderWidth = 2, BorderColor = Ink, CornerRadius = new CornerRadii(9),
+            Width = 160, Height = 120, Padding = new EdgeInsets(a, b, 3, a), Border = new Border(2, Ink), CornerRadius = new CornerRadii(9),
             Background = new DrawingPattern(Desk, 50) { Area = BoxArea.Content, ClipTo = BoxArea.Content },
         }),
         ["Grid"] = (a, b) => Cells(new Grid([GridTrack.Fixed(40), GridTrack.Flex(1)], gap: a, rowGap: b) { Padding = new EdgeInsets(b, a, 3, 5) },
@@ -83,7 +83,7 @@ public class LayoutVocabularySpaceNativeTests
         }) { Height = 100, Offset = 70 },
         ["Pinned.Offset over a box that ends it"] = (a, b) => new ScrollView(new Column
         {
-            new Box(new BoxStyle { Padding = new EdgeInsets(0, 0, 0, b), BorderWidth = 2, BorderColor = Ink },
+            new Box(new BoxStyle { Padding = new EdgeInsets(0, 0, 0, b), Border = new Border(2, Ink) },
                 new Column { new Pinned(Leaf(), a), Leaf(30, 80) }), Leaf(30, 400),
         }) { Height = 100, Offset = 70 },
         ["Pinned.Offset that collapses"] = (_, b) => new ScrollView(new Column

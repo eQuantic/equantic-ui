@@ -80,6 +80,15 @@ the scale is the one in effect it SHALL write nothing, so a page whose themes sh
   its subtree's own element, and the server's markup and the browser's are byte-identical, so hydration reports no
   mismatch
 
+#### Scenario: A state's border beside a padding that is a step
+
+- **WHEN** a box with a padding of `new Space(SpaceStep.S4, 1)` and a border of 1 declares
+  `Hover = new StyleDiff { Border = new Border(3, c) }`
+- **THEN** the hover's rule writes the padding as `calc(var(--eq-space-s4) - 2px)`, on the server and in the browser, and
+  the content does not move
+- **AND** a side wider than the padding and the resting border together, the step read on the scale of the section the box
+  is drawn in, has the rest of it drawn over the box as it has over a padding in dp
+
 ### Requirement: Photon resolves a step against the scale of the subtree it measures
 
 Photon SHALL resolve every step when it lays a node out, against the scale of the nearest theme above the node, and

@@ -116,10 +116,10 @@ public sealed class ValueMemberTests : IDisposable
     [Fact]
     public void SettingAMember_WritesItIntoTheInitializer()
     {
-        var edit = _session.SetProperty(_probe, Source, TheBox, "style.BorderWidth", "2");
+        var edit = _session.SetProperty(_probe, Source, TheBox, "style.Elevation", "2");
 
         edit.Applied.Should().BeTrue(edit.Reason);
-        Apply(Source, edit).Should().Contain("BorderWidth = 2");
+        Apply(Source, edit).Should().Contain("Elevation = 2");
     }
 
     [Fact]
@@ -272,7 +272,7 @@ public sealed class ValueMemberTests : IDisposable
     [Fact]
     public void UnsettingSomethingThatIsNotSet_IsRefusedRatherThanWritingNothing()
     {
-        var edit = _session.UnsetProperty(_probe, Source, TheBox, "style.BorderWidth");
+        var edit = _session.UnsetProperty(_probe, Source, TheBox, "style.Elevation");
 
         edit.Applied.Should().BeFalse();
         edit.Reason.Should().Contain("not set");

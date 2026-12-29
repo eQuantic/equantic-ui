@@ -1,4 +1,4 @@
-import { $eq, $VariantValue, BadgeTheme, Box, BoxStyle, BuildContext, CornerRadii, EdgeInsets, Positioned, Space, Stack, StatelessComponent, Text, TypeScaling, TypeStyle, VisualNode, VisualNodeExtensions } from "../runtime-exports";
+import { $eq, $VariantValue, BadgeTheme, Border, Box, BoxStyle, BuildContext, CornerRadii, EdgeInsets, Positioned, Space, Stack, StatelessComponent, Text, TypeScaling, TypeStyle, VisualNode, VisualNodeExtensions } from "../runtime-exports";
 
 export class Badge extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.Badge';
@@ -37,13 +37,13 @@ export class Badge extends StatelessComponent {
         let ringColor = slot?.ringColor ?? theme.surface;
         if (this.dot) {
             let dot = Math.fround((slot?.dotSize ?? 8) + Math.fround(ring * 2));
-            return new Box(new BoxStyle({ width: dot, height: dot, background: fill, cornerRadius: new CornerRadii(theme.shape('full')), borderWidth: ring, borderColor: ringColor }));
+            return new Box(new BoxStyle({ width: dot, height: dot, background: fill, cornerRadius: new CornerRadii(theme.shape('full')), border: new Border(ring, ringColor) }));
         }
         let label = this.count > this.max ? `${$eq.text.format(this.max, null, undefined, undefined, 'int32')}+` : `${$eq.text.format(this.count, null, undefined, undefined, 'int32')}`;
         let text = new Text(label, 'caption', textColor, 1, null, false, false, null, 0, false, false, null, null, null, { styleOverride: new TypeStyle(slot?.countLabelSize ?? 10, slot?.countLabelLineHeight ?? 12, slot?.countLabelWeight ?? 'bold', 0, TypeScaling.linear(1, Math.fround(1.3))) });
         let content = VisualNodeExtensions.centered(text);
         let height = Math.fround((slot?.countHeight ?? 16) + Math.fround(ring * 2));
-        return new Box(new BoxStyle({ height: height, minWidth: height, padding: EdgeInsets.symmetric(Space.fromFloat(slot?.countPaddingX ?? 4), Space.fromFloat(0)), background: fill, cornerRadius: new CornerRadii(theme.shape('full')), borderWidth: ring, borderColor: ringColor }), content);
+        return new Box(new BoxStyle({ height: height, minWidth: height, padding: EdgeInsets.symmetric(Space.fromFloat(slot?.countPaddingX ?? 4), Space.fromFloat(0)), background: fill, cornerRadius: new CornerRadii(theme.shape('full')), border: new Border(ring, ringColor) }), content);
     }
 
     static asDot(variant: $VariantValue = 'destructive', key: any = null) {

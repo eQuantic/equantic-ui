@@ -161,13 +161,15 @@ public static class TokenCss
     }
 
     /// <summary>
-    /// A distance less a fixed extent, as the offset a collapsing header pins at: px where the distance is a number of dp,
-    /// and <c>calc(var(--eq-space-s4) - 144px)</c> where it is a step, whose dp only the cascade knows. The TypeScript twin
-    /// is <c>spaceLess</c>.
+    /// A distance and a number of dp more, or less: the offset a collapsing header pins at, the padding that gives a
+    /// state's border its room. Px where the distance is a number of dp, and <c>calc(var(--eq-space-s4) - 144px)</c> where it
+    /// is a step, whose dp only the cascade knows. The TypeScript twin is <c>spaceShifted</c>.
     /// </summary>
-    internal static string SpaceLess(Space space, float extent) => space.IsLiteral || space.Value == 0
-        ? Px(space.Value - extent)
-        : $"calc({Space(space)} - {Px(extent)})";
+    internal static string SpaceShifted(Space space, float by)
+    {
+        if (space.IsLiteral || space.Value == 0) return Px(space.Value + by);
+        return by == 0 ? Space(space) : $"calc({Space(space)} {(by < 0 ? "-" : "+")} {Px(MathF.Abs(by))})";
+    }
 
     /// <summary>dp → px (1:1 on web; density is the platform's concern).</summary>
     public static string Px(float dp) => dp switch
@@ -189,22 +191,16 @@ public static class TokenCss
     /// <see cref="PaddingInline"/> write instead. The TS <c>paddingEntries</c> twin writes the same three.
     /// </summary>
     public static string? Padding(EdgeInsets insets) =>
-        insets == EdgeInsets.Zero || insets.Start != insets.End
-            ? null
-            : $"{Space(insets.Top)} {Space(insets.End)} {Space(insets.Bottom)} {Space(insets.Start)}";
+        insets == EdgeInsets.Zero ? null : CssPadding.Of(insets).Shorthand;
 
     /// <summary>A padding whose start and end differ, its top and bottom as <c>padding-block</c>; null otherwise.</summary>
-    public static string? PaddingBlock(EdgeInsets insets) =>
-        insets.Start == insets.End ? null : Pair(insets.Top, insets.Bottom);
+    public static string? PaddingBlock(EdgeInsets insets) => CssPadding.Of(insets).Block;
 
     /// <summary>A padding whose start and end differ, as <c>padding-inline</c>, which mirrors under <c>rtl</c>; null otherwise.</summary>
-    public static string? PaddingInline(EdgeInsets insets) =>
-        insets.Start == insets.End ? null : Pair(insets.Start, insets.End);
+    public static string? PaddingInline(EdgeInsets insets) => CssPadding.Of(insets).Inline;
 
     /// <summary>The two sides of one axis, as a logical shorthand writes them: one length when they are equal.</summary>
     internal static string Pair(string first, string second) => first == second ? first : $"{first} {second}";
-
-    private static string Pair(Space first, Space second) => Pair(Space(first), Space(second));
 
     /// <summary>
     /// The focus ring's place in a box's shadow list (#508). A transparent zero shadow until the
@@ -215,10 +211,37 @@ public static class TokenCss
     /// </summary>
     internal const string RingSlot = "var(--eq-ring, 0 0 #0000)";
 
-    /// <summary>An elevation level as a box-shadow value (offset/blur/spread + light-dark color).</summary>
+    /// <summary>
+    /// The custom property a box's states draw their inset sides in (#712): a position of its own in the box's shadow
+    /// list, which a state's border writes and a state's shadow does not, so a focus ring drawn there stays under a press
+    /// that raises the box. A box with the position declares it blank at rest. The TypeScript twin is
+    /// <c>BORDER_INSET_VARIABLE</c>.
+    /// </summary>
+    internal const string BorderInsetVariable = "--eq-border-inset";
+
+    /// <summary>The position in a box's shadow list the property is drawn in. The TypeScript twin is <c>BORDER_SLOT</c>.</summary>
+    internal const string BorderSlot = "var(" + BorderInsetVariable + ")";
+
+    /// <summary>
+    /// <see cref="RingSlot"/> as wide as the ring it holds, two shadows, for a box with an inner shadow: CSS does not
+    /// interpolate two lists whose kinds differ at one position, so a ring that grew the slot from one layer to two would
+    /// move every inner layer of the list and make the change jump (#2482). The TypeScript twin is <c>WIDE_RING_SLOT</c>.
+    /// </summary>
+    internal const string WideRingSlot = "var(--eq-ring, 0 0 #0000, 0 0 #0000)";
+
+    /// <summary>One shadow as a box-shadow value: offsets, blur, spread and light-dark colour, <c>inset</c> first for an
+    /// inner one, and <c>none</c> for a shadow with nothing to draw.</summary>
     public static string Shadow(ShadowSpec spec) => spec.IsNone
         ? "none"
-        : $"0 {Px(spec.OffsetY)} {Px(spec.Blur)} {Px(spec.Spread)} {Value(spec.Color)}";
+        : $"{(spec.Inner ? "inset " : "")}{Px(spec.OffsetX)} {Px(spec.OffsetY)} {Px(spec.Blur)} {Px(spec.Spread)} {Value(spec.Color)}";
+
+    /// <summary>A list of shadows as a box-shadow value, the first on top, a shadow with nothing to draw left out, and
+    /// <c>none</c> for a list with none.</summary>
+    internal static string Shadows(IReadOnlyList<ShadowSpec> shadows)
+    {
+        var layers = string.Join(", ", shadows.Where(spec => !spec.IsNone).Select(Shadow));
+        return layers.Length > 0 ? layers : "none";
+    }
 
     /// <summary>A fraction as a CSS percentage (loop-motion endpoints: -0.35 → "-35%").</summary>
     public static string Percent(float fraction) =>
@@ -362,6 +385,11 @@ public static class TokenCss
         return kept.Count == 0 ? null : string.Join(", ", kept);
     }
 
+    /// <summary>The <c>outline-color</c> entry beside <see cref="Transition"/>'s, or null where the spec does not name
+    /// <see cref="StyleChannels.Colors"/>: what a border drawn with an outline glides its colour by (#712).</summary>
+    internal static string? OutlineColorTransition(TransitionSpec spec) =>
+        spec.Channels.HasFlag(StyleChannels.Colors) ? $"outline-color {Timing(spec)}" : null;
+
     /// <summary>
     /// The list for the sizes alone, or null where the spec does not name <see cref="StyleChannels.Size"/>: what the slot
     /// of a box a state resizes glides (#2569), which draws no corner and no colour. The TypeScript twin is
@@ -370,6 +398,14 @@ public static class TokenCss
     internal static string? SizeTransition(TransitionSpec spec) =>
         spec.Channels.HasFlag(StyleChannels.Size)
             ? TransitionExcept(spec with { Channels = StyleChannels.Size }, Corners)
+            : null;
+
+    /// <summary>The type's four properties, or null where the spec does not name <see cref="StyleChannels.Size"/>: what a
+    /// box whose states change the type it hands down glides beside its sizes (#3010). The TypeScript twin is
+    /// <c>typeTransition</c>.</summary>
+    internal static string? TypeTransition(TransitionSpec spec) =>
+        spec.Channels.HasFlag(StyleChannels.Size)
+            ? string.Join(", ", new[] { "font-size", "line-height", "letter-spacing", "font-weight" }.Select(p => $"{p} {Timing(spec)}"))
             : null;
 
     private static readonly FrozenSet<string> Corners = FrozenSet.ToFrozenSet(["border-radius"], StringComparer.Ordinal);

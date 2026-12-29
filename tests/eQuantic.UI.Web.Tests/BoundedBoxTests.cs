@@ -125,7 +125,7 @@ public class BoundedBoxTests
     [Fact]
     public void AnArmThatDoesNotFill_IsLaidOutAsInAColumn_UnderACap()
     {
-        var capped = new BoxStyle { MaxHeight = 120, Padding = EdgeInsets.All(8), BorderWidth = 1 };
+        var capped = new BoxStyle { MaxHeight = 120, Padding = EdgeInsets.All(8), Border = new Border(1, PhotonTheme.Instance.Border) };
 
         BesideOneThatFills(capped, Control()).JustifySelf.Should().BeNull("a column stretches it");
         BesideOneThatFills(capped, new Box(new BoxStyle { Height = SizeValue.WindowMinus(0) })).MaxHeight.Should().Be("100%");
@@ -135,7 +135,7 @@ public class BoundedBoxTests
         BesideOneThatFills(new BoxStyle { MaxHeight = SizeValue.WindowMinus(88) }, Clipped(300)).MaxHeight.Should()
             .Be("min(300px, calc(100vh - 88px))");
 
-        var stepped = new BoxStyle { MaxHeight = 120, Padding = new EdgeInsets(0, new Space(SpaceStep.S2, 1), 0, 2 * new Space(SpaceStep.S4, 1)), BorderWidth = 1 };
+        var stepped = new BoxStyle { MaxHeight = 120, Padding = new EdgeInsets(0, new Space(SpaceStep.S2, 1), 0, 2 * new Space(SpaceStep.S4, 1)), Border = new Border(1, PhotonTheme.Instance.Border) };
         BesideOneThatFills(stepped, Clipped(300)).MaxHeight.Should().Be(
             "min(300px, 120px - 2px - var(--eq-space-s2) - calc(var(--eq-space-s4) * 2))", "only the cascade knows what a step is");
         BesideOneThatFills(stepped with { Padding = new EdgeInsets(0, 8, 0, new Space(SpaceStep.S4, 1)) }, Clipped(300)).MaxHeight.Should()

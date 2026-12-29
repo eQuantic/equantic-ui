@@ -1,0 +1,5 @@
+#nullable enable
+[EQX0001]eQuantic.UI.Native.Engine.BorderStroke.PaintedOver.get -> eQuantic.UI.Primitives.ResolvedInsets
+[EQX0001]eQuantic.UI.Native.Engine.BorderStroke.BorderStroke(eQuantic.UI.Primitives.ResolvedInsets Widths, eQuantic.UI.Primitives.BorderSides Painted, eQuantic.UI.Primitives.BorderLine Line, eQuantic.UI.Primitives.ResolvedInsets PaintedOver) -> void
+[EQX0001]eQuantic.UI.Native.Engine.BorderStroke.Deconstruct(out eQuantic.UI.Primitives.ResolvedInsets Widths, out eQuantic.UI.Primitives.BorderSides Painted, out eQuantic.UI.Primitives.BorderLine Line, out eQuantic.UI.Primitives.ResolvedInsets PaintedOver) -> void
+[EQX0001]eQuantic.UI.Native.Engine.BorderStroke.Widths.get -> eQuantic.UI.Primitives.ResolvedInsets
