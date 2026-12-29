@@ -25,7 +25,7 @@ import { LAYOUT_BOX, STATE_SLOT } from '../layout-box';
 import { positionOf } from '../node-states';
 import { reachedInto } from '../lowered-records';
 import type { LoweringContext, LoweringStrategy } from './registry';
-import { BORDER_ALL, SIMULATED_FOCUSED, SIMULATED_HOVERED, SIMULATED_PRESSED, appendAtomic, appendDiff, appendEntries, applyDiff, asSize, atomicAttrs, backgroundEntries, borderWidthEntries, chordId, comboboxOf, cssCursor, diffEntries, drawsBorder, edge, element, gapValue, isZeroRadii, laidOver, lentControlOf, motionTransition, paddingEntries, partialBorder, prependClass, px, radiusValue, rigid, shadowList, shift, sidesAreAll, sizeTransition, sizeValue, solidColor, spaceLess, spaceValue, stateFills, textControlOf, transformValue, transitionValue, type StyleEntries } from './styles';
+import { BORDER_ALL, SIMULATED_FOCUSED, SIMULATED_HOVERED, SIMULATED_PRESSED, appendAtomic, appendEntries, applyDiff, asSize, atomicAttrs, backgroundEntries, borderWidthEntries, chordId, comboboxOf, cssCursor, diffEntries, drawsBorder, edge, element, gapValue, handsItsInk, isZeroRadii, laidOver, lentControlOf, motionTransition, paddingEntries, partialBorder, prependClass, px, radiusValue, rigid, shadowList, shift, sidesAreAll, sizeTransition, sizeValue, solidColor, spaceLess, spaceValue, stateFills, textControlOf, transformValue, transitionValue, variantsOf, type StyleEntries } from './styles';
 import { CELL, lowerArm, lowerSlotted, outsideTheSlot, standsInForItsWidth } from './slot';
 import { buildsItsOwnNode, carryKey, decorate, frameOf, liveInEnclosingArms, lowerNode, pathScope, showLayer, walkState, type PlaceRule } from './walk';
 
@@ -441,9 +441,22 @@ const LAYER = 'eq-layer';
 
 export function lowerBox(box: BoxNode, context: LoweringContext, path: string, extra?: StyleEntries): HtmlNode {
   const style = box.style ?? ({} as BoxStyleValue);
-  // The child first, under this box's look laid over the one around it (C# twin, #1577): how the box lays
-  // it out is read off what it lowered to.
-  const inside = style.content ? { ...context, content: ContentStyle.merge(context.content, style.content) } : context;
+  // A box inside a disabled control shows none of its control's states (C# twin, #508, #2602).
+  const hover = walkState.inDisabledControl ? null : style.hover;
+  const focus = walkState.inDisabledControl ? null : style.focus;
+  const pressed = walkState.inDisabledControl ? null : style.pressed;
+  // A foreground at rest, its own or that of a state a picture shows, is what the box hands down. One only a state says
+  // reaches a section below through the cascade (C# twin, #2310).
+  const says = [
+    style,
+    walkState.simulatedState & SIMULATED_HOVERED ? hover : null,
+    walkState.simulatedState & SIMULATED_FOCUSED ? focus : null,
+    walkState.simulatedState & SIMULATED_PRESSED ? pressed : null,
+  ].some((look) => look?.foreground);
+  // The child first, under this box's look laid over the one around it (C# twin, #1577) and its foreground at rest: how
+  // the box lays it out is read off what it lowered to.
+  let inside = style.content ? { ...context, content: ContentStyle.merge(context.content, style.content) } : context;
+  if (says && !context.underForeground) inside = { ...inside, underForeground: true };
   const child = box.child ? lowerNode(box.child, inside, null, path + '/0') : null;
   // The C# `LayOutAFillingChild`: a box whose height is only bounded is a cell too, one row that shares it, which is a height
   // to the child that fills it and to what fills that one, where CSS reads neither bound as one (#3108).
@@ -547,10 +560,6 @@ export function lowerBox(box: BoxNode, context: LoweringContext, path: string, e
   // class for the same property instead would leave the winner to stylesheet insertion order —
   // every atomic class has equal specificity — and would emit a class set the C# side does not.
   // Hover, then the control's focus, then its press: the order a real one wins by specificity (C#).
-  // A box inside a disabled control shows none of its control's states (C# twin, #508, #2602).
-  const hover = walkState.inDisabledControl ? null : style.hover;
-  const focus = walkState.inDisabledControl ? null : style.focus;
-  const pressed = walkState.inDisabledControl ? null : style.pressed;
   if (hover && walkState.simulatedState & SIMULATED_HOVERED) applyDiff(entries, hover, style);
   if (focus && walkState.simulatedState & SIMULATED_FOCUSED) applyDiff(entries, focus, style);
   if (pressed && walkState.simulatedState & SIMULATED_PRESSED) applyDiff(entries, pressed, style);
@@ -561,15 +570,17 @@ export function lowerBox(box: BoxNode, context: LoweringContext, path: string, e
   // border-box and a target, by the class every layout box carries (C# twin, WebLoweringVisitor.LayoutBox, #2283).
   prependClass(result, LAYOUT_BOX);
 
+  const appendDiff = (family: string, diff: StyleDiffValue): void =>
+    appendEntries(result, family, diffEntries(diff, style, variantsOf(family)), !says);
   // Inside a control the hover is the control's (C# twin, #614); a control of several nodes has families of its
   // own for all three (#2602).
   const severalNodes = walkState.inControlNode;
   if (hover && !(walkState.simulatedState & SIMULATED_HOVERED))
-    appendDiff(result, severalNodes ? NODE_HOVER : walkState.inEnabledControl ? CONTROL_HOVER : ':hover', hover, style);
+    appendDiff(severalNodes ? NODE_HOVER : walkState.inEnabledControl ? CONTROL_HOVER : ':hover', hover);
   if (focus && !(walkState.simulatedState & SIMULATED_FOCUSED))
-    appendDiff(result, severalNodes ? NODE_FOCUS : CONTROL_FOCUS, focus, style);
+    appendDiff(severalNodes ? NODE_FOCUS : CONTROL_FOCUS, focus);
   if (pressed && !(walkState.simulatedState & SIMULATED_PRESSED))
-    appendDiff(result, severalNodes ? NODE_PRESSED : CONTROL_PRESSED, pressed, style);
+    appendDiff(severalNodes ? NODE_PRESSED : CONTROL_PRESSED, pressed);
   // The HEADER's scroll (C# twin, #1769): a rule on the nearest header's attribute, which the
   // controller sets, so a header with no scrolled style of its own is tracked as soon as a box asks.
   // A simulated state was written into the resting declarations, which the scrolled rule outweighs,
@@ -579,7 +590,7 @@ export function lowerBox(box: BoxNode, context: LoweringContext, path: string, e
     if (hover && walkState.simulatedState & SIMULATED_HOVERED) scrolled = laidOver(scrolled, hover);
     if (focus && walkState.simulatedState & SIMULATED_FOCUSED) scrolled = laidOver(scrolled, focus);
     if (pressed && walkState.simulatedState & SIMULATED_PRESSED) scrolled = laidOver(scrolled, pressed);
-    appendDiff(result, HEADER_SCROLLED, scrolled, style);
+    appendDiff(HEADER_SCROLLED, scrolled);
     installScrolledController();
   }
   // The HEADER's collapse (C# twin, #1558), over its scroll and under the states above: ordinary rules that blend the
@@ -590,7 +601,7 @@ export function lowerBox(box: BoxNode, context: LoweringContext, path: string, e
     if (hover && walkState.simulatedState & SIMULATED_HOVERED) shown.push(hover);
     if (focus && walkState.simulatedState & SIMULATED_FOCUSED) shown.push(focus);
     if (pressed && walkState.simulatedState & SIMULATED_PRESSED) shown.push(pressed);
-    appendEntries(result, HEADER_COLLAPSED, collapsedDeclarations(style, style.collapsed, shown));
+    appendEntries(result, HEADER_COLLAPSED, collapsedDeclarations(style, style.collapsed, shown), !says);
     installScrolledController();
   }
 
@@ -1447,7 +1458,7 @@ export function lowerPinned(node: PinnedNode, context: LoweringContext, path: st
     const entries = diffEntries(node.scrolledStyle, PINNED_BASE);
     // And a header that paints is in the way of what scrolls under it, where the stack it is a layer of is not (#2865).
     if (paints(node.scrolledStyle)) entries['pointer-events'] = 'auto';
-    const classes = atomizeScrolled(entries);
+    const classes = atomizeScrolled(handsItsInk(entries));
     if (classes) mergeScrolledClasses(wrapper, classes);
     installScrolledController();
   }

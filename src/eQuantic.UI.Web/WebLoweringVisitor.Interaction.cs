@@ -1353,7 +1353,7 @@ internal sealed partial class WebLoweringVisitor
         // A list whose items have depths (#1594): how far across the axis one depth is indented, which the controller
         // divides the pointer's travel across by, so it is the number of dp the scale in effect here gives it. A list
         // without depths writes none.
-        var indent = _spacing.Resolve(sortable.Indent);
+        var indent = _section.Spacing.Resolve(sortable.Indent);
         if (SortPlacement.HasDepths(indent)) child.RawAttributes["data-eq-sort-indent"] = TokenCss.Number(indent);
         if (!sortable.Enabled) child.RawAttributes["data-eq-sort-off"] = "1";
         // The words a reader hears while the keyboard sorts (#1564), which the controller reads from the list the
