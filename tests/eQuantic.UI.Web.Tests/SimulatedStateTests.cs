@@ -158,6 +158,7 @@ public class SimulatedStateTests
     private static object Sample(Type type) => (Nullable.GetUnderlyingType(type) ?? type) switch
     {
         var t when t == typeof(ColorToken) => Theme.FocusRing,
+        var t when t == typeof(Border) => new Border(2, Theme.FocusRing),
         var t when t == typeof(float) => 0.5f,
         var t when t == typeof(CornerRadii) => new CornerRadii(4, 8, 12, 16),
         var t when t == typeof(SizeValue) => SizeValue.Fixed(24),

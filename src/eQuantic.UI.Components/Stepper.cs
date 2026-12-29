@@ -98,8 +98,7 @@ public sealed class Stepper : StatelessComponent
             Height = height,
             Background = Disabled ? theme.SurfaceSubtle : theme.Surface,
             CornerRadius = new CornerRadii(ControlMetrics.Radius(context, Size, ladder)),
-            BorderWidth = slot?.BorderWidth ?? 1,
-            BorderColor = slot?.BorderColor ?? theme.BorderStrong,
+            Border = new Border(slot?.BorderWidth ?? 1, slot?.BorderColor ?? theme.BorderStrong),
             Opacity = Disabled ? theme.DisabledOpacity : 1f,
         }, row);
     }

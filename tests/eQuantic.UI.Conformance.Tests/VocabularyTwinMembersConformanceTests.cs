@@ -41,7 +41,7 @@ public class VocabularyTwinMembersConformanceTests
     // ---- a shadow, and what a state changes ----
     [InlineData("return new ShadowSpec(0, 0, 0, 0, default).IsNone + \"|\" + new ShadowSpec(1, 0, 0, 0, default).IsNone + \"|\" + new ShadowSpec(0, 0, 0, 0, default) { Inner = true }.IsNone;")]
     [InlineData("var s = new ShadowSpec(0, 1, 2, 0, default) { Inner = true }; return s.Inner + \"|\" + (s with { Inner = false }).Inner + \"|\" + s.OffsetY + \"|\" + s.IsNone;")]
-    [InlineData("return new StyleDiff().IsEmpty + \"|\" + new StyleDiff { Opacity = 0 }.IsEmpty + \"|\" + new StyleDiff { BorderWidth = 1 }.IsEmpty;")]
+    [InlineData("return new StyleDiff().IsEmpty + \"|\" + new StyleDiff { Opacity = 0 }.IsEmpty + \"|\" + new StyleDiff { Border = new Border(1, default) }.IsEmpty;")]
     // ---- a run of text ----
     [InlineData("return new TextRun(\"a\").Destination ?? \"none\";")]
     [InlineData("return new TextRun(\"a\") { Destination = \"/b\" }.Destination;")]
@@ -65,7 +65,6 @@ public class VocabularyTwinMembersConformanceTests
     // ---- a layer's edges and an ink nobody gave ----
     [InlineData("var p = new Positioned(new Text(\"a\"), start: 0); return p.AnchorsStart + \"|\" + p.AnchorsEnd + \"|\" + p.AnchorsTop + \"|\" + p.AnchorsBottom;")]
     [InlineData("var p = new Positioned(new Text(\"a\")) { EndFraction = 0.5f, BottomFraction = 0, TopFraction = 1 }; return p.AnchorsStart + \"|\" + p.AnchorsEnd + \"|\" + p.AnchorsTop + \"|\" + p.AnchorsBottom;")]
-    [InlineData("return Pinned.ScrolledBase.BorderSides == BorderSides.Bottom;")]
     // ---- a container's children, walked as the container ----
     [InlineData("var row = new Row { new Text(\"a\"), new Text(\"b\") }; var n = 0; foreach (var child in row) n++; return n;")]
     [InlineData("var grid = new Grid([GridTrack.Flex()]) { new Text(\"a\") }; var n = 0; foreach (var child in grid) n++; return n;")]
@@ -78,7 +77,7 @@ public class VocabularyTwinMembersConformanceTests
     [InlineData("return (double)new Drawing(new VectorDrawing(0, 0, 1, 3, []), 10).Aspect;")]
     // ---- what a member holds before anything sets it: C#'s default, never null ----
     [InlineData("return new Text(\"a\").GridSpan + new Row().GridSpan;")]
-    [InlineData("var s = new BoxStyle(); return s.Width.Kind + \"|\" + s.Height.Kind + \"|\" + (s.Width == SizeValue.Hug) + \"|\" + s.Cursor + \"|\" + s.BorderColor.Light.A + \"|\" + s.CornerRadius.IsZero;")]
+    [InlineData("var s = new BoxStyle(); return s.Width.Kind + \"|\" + s.Height.Kind + \"|\" + (s.Width == SizeValue.Hug) + \"|\" + s.Cursor + \"|\" + s.Border.Start.Color.Light.A + \"|\" + s.CornerRadius.IsZero;")]
     [InlineData("var r = new Row(); var c = new Column(); return r.Width.Kind + \"|\" + r.Height.Kind + \"|\" + c.Width.Kind + \"|\" + c.Height.Kind;")]
     [InlineData("var g = new Grid([GridTrack.Flex()]); var s = new Stack(); return g.Width.Kind + \"|\" + g.Height.Kind + \"|\" + s.Width.Kind + \"|\" + s.Height.Kind;")]
     [InlineData("var v = new ScrollView(new Text(\"a\")); return v.Width.Kind + \"|\" + v.Height.Kind + \"|\" + v.Offset;")]
@@ -100,6 +99,14 @@ public class VocabularyTwinMembersConformanceTests
     [InlineData("string none = null; ImageSource s = none; var i = new Image(\"a.png\", 10, 10, darkSource: none); return (s is null) + \"|\" + (i.DarkSource is null) + \"|\" + (new Image(\"a.png\", 10, 10, darkSource: \"b.png\").DarkSource == \"b.png\");")]
     [InlineData("return new SafeArea(new Text(\"a\")).Extra.Horizontal;")]
     [InlineData("return new ShadowSpec(1, 0, 0, 0, default).Color.Light.A;")]
+    // ---- a border and its sides (#712) ----
+    [InlineData("var b = new Border(2, default); return b.IsUniform + \"|\" + b.IsNone + \"|\" + b.Start.Width + \"|\" + b.Bottom.Line + \"|\" + b.Room.Start + \"|\" + b.Align + \"|\" + b.Overlay;")]
+    [InlineData("var b = Border.Only(BorderSides.Start | BorderSides.Bottom, 3, default, BorderLine.Dashed); return b.Start.Width + \"|\" + b.Top.Width + \"|\" + b.End.Width + \"|\" + b.Bottom.Width + \"|\" + b.IsUniform + \"|\" + b.Room.Bottom;")]
+    [InlineData("return new Border(2, default) { Align = BorderAlign.Center }.Room.Top + \"|\" + new Border(2, default) { Align = BorderAlign.Outside }.Room.Top + \"|\" + new Border(2, default) { Overlay = true }.Room.Top;")]
+    [InlineData("var b = new Border(default, new BorderSide(1, default), default, default).WithColor(PhotonTheme.Instance.Border); return b.Top.Color.Light.R + \"|\" + b.Start.Color.Light.A + \"|\" + b.Top.Width;")]
+    [InlineData("return new BorderSide(0, default).IsNone + \"|\" + new BorderSide(1, default).IsNone + \"|\" + new Border().IsNone + \"|\" + new Border().IsUniform;")]
+    [InlineData("var t = new ThemeBorder(1, ColorRole.BorderStrong) { Overlay = true }; var b = t.Resolve(PhotonTheme.Instance); return b.Overlay + \"|\" + b.Start.Width + \"|\" + b.Start.Color.Light.R + \"|\" + t.IsUniform + \"|\" + t.IsNone;")]
+    [InlineData("ThemeBorder t = new Border(3, PhotonTheme.Instance.Border, BorderLine.Dotted); return t.Start.Width + \"|\" + t.Top.Line + \"|\" + t.Resolve(PhotonTheme.Instance).Bottom.Color.Light.R;")]
     [InlineData("var s = new BoxStyle { Width = 12, Height = 8, Pressed = new StyleDiff { Width = 16 } }; return StyleDiff.RequireStatedSize(s) + \"|\" + StyleDiff.RequireStatedSize(new BoxStyle());")]
     [InlineData("var s = new BoxStyle { Width = 12, MaxHeight = 4 }; return s.Width.Kind + \"|\" + s.Width.Value + \"|\" + s.Height.Kind;")]
     public void AMemberTheTwinLacked_AnswersAsInDotNet(string statements)

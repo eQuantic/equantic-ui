@@ -61,7 +61,11 @@ internal sealed class CollapsedLook
             var properties = new HashSet<string>(StringComparer.Ordinal);
             if (_collapsed.Background is not null) properties.Add("background-color");
             if (_collapsed.Foreground is not null) properties.Add("color");
-            if (_collapsed.BorderColor is not null) properties.Add("border-color");
+            if (_collapsed.Border is not null)
+            {
+                properties.Add("border-color");
+                properties.Add("outline-color");
+            }
             if (_collapsed.Elevation is not null || _collapsed.Shadows is not null) properties.Add("box-shadow");
             if (_collapsed.Opacity is not null) properties.Add("opacity");
             if (_collapsed.BackdropBlur is not null) properties.Add("backdrop-filter");
@@ -86,10 +90,10 @@ internal sealed class CollapsedLook
         if (_collapsed.Foreground is { } foreground && !Shown(s => s.Foreground is not null))
             yield return ("color", Mix(TokenCss.Value(foreground),
                 _resting.Foreground is { } ink ? TokenCss.Value(ink) : "currentcolor"));
-        if (_collapsed.BorderColor is { } border && !Shown(s => s.BorderColor is not null))
-            // The border's colour is the one a box that draws a border says; one that draws none has only the text's.
-            yield return ("border-color", Mix(TokenCss.Value(border),
-                _resting.BorderWidth > 0 ? TokenCss.Value(_resting.BorderColor) : "currentcolor"));
+        // Only the colours of a border blend: its widths and lines are the box's own, or the box is refused (#712).
+        if (_collapsed.Border is { } border && !Shown(s => s.Border is not null))
+            foreach (var declaration in new CssBorder(_resting.Border).Blending(border, Mix))
+                yield return declaration;
         if ((_collapsed.Elevation is not null || _collapsed.Shadows is not null)
             && !Shown(s => s.Elevation is not null || s.Shadows is not null)
             && ShadowBlend() is { } shadows)
@@ -197,6 +201,8 @@ internal sealed class CollapsedLook
         var parts = new List<string> { slots.HasInner ? TokenCss.WideRingSlot : TokenCss.RingSlot };
         foreach (var inner in (ReadOnlySpan<bool>)[false, true])
         {
+            // The border's slot leads the inner layers, as in every list of the box.
+            if (inner && slots.BorderSlot) parts.Add(TokenCss.BorderSlot);
             var from = resting.Where(layer => layer.Inner == inner).ToList();
             var to = collapsed.Where(layer => layer.Inner == inner).ToList();
             // The outer layers of a box with an inner one are as many as the most of its lists, so the blend lines up

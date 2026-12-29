@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { withPatch } from '../eq';
 import { photonTheme } from './design-system.generated';
-import { Color, ColorToken, CornerRadii, EdgeInsets, TypeScaling } from './value-types';
+import { Border, Color, ColorToken, CornerRadii, EdgeInsets, NO_COLOR, TypeScaling } from './value-types';
 import {
   AppThemeExtensions,
   ButtonTheme,
@@ -17,6 +17,7 @@ import {
   mergeSlot,
   sheetTheme,
   slotThemeColor,
+  ThemeBorder,
   ThemeBrush,
   slotToken,
   wireToken,
@@ -27,12 +28,15 @@ import { hydrate } from '../utils/hydrate';
 
 // The twin of the C# slot records' Merge and of AppThemeExtensions.With: a slot given to With is laid over
 // the theme's own, member by member, so overriding one value keeps every other the design system set.
+/** A solid border of `width` in the theme's border role. */
+const line = (width: number): ThemeBorder => new ThemeBorder(width, ThemeColor.fromColorRole('border'));
+
 describe('theme slots: With lays a slot over the theme, member by member', () => {
   it('keeps every member the given slot leaves null', () => {
     const stated = AppThemeExtensions.with(
       photonTheme,
       null,
-      new ButtonTheme({ minWidth: 64, container: new VariantStyles({ outline: new PartStyle({ borderWidth: 2 }) }) }),
+      new ButtonTheme({ minWidth: 64, container: new VariantStyles({ outline: new PartStyle({ border: line(2) }) }) }),
     );
     const theme = AppThemeExtensions.with(stated, null, new ButtonTheme({ minWidth: 88 }));
 
@@ -197,19 +201,19 @@ describe('ThemeColor: a colour that crossed the wire is revived on its twin, how
 });
 
 describe('PartStyle: a look laid over a box, and over another look', () => {
-  const anatomy = new BoxStyle({ height: 44, borderWidth: 1 });
+  const anatomy = new BoxStyle({ height: 44, border: new Border(1, NO_COLOR) });
   const lightOf = (token: unknown) => light(token as ColorToken | null);
 
   it('sets what it states, keeps the rest and reads colours from the theme', () => {
     const box = new PartStyle({
-      borderWidth: 2,
+      border: line(2),
       elevation: 1,
       background: ThemeBrush.fromColorRole('surface'),
       hover: new PartDiff({ background: ThemeBrush.fromColorRole('surfaceSubtle') }),
     }).applyTo(anatomy as never, photonTheme) as BoxStyle;
 
     expect(box.height).toEqual(anatomy.height);
-    expect(box.borderWidth).toBe(2);
+    expect(box.border.start.width).toBe(2);
     expect(box.elevation).toBe(1);
     expect(colorOf(box.background)).toBe(photonTheme.surface);
     expect(box.hover).toBeInstanceOf(StyleDiff);
@@ -223,16 +227,12 @@ describe('PartStyle: a look laid over a box, and over another look', () => {
     expect((new PartStyle({ background: ThemeBrush.none }).applyTo(box as never, photonTheme) as BoxStyle).background).toBeNull();
   });
 
-  it('has no width for an outline stated as none, rest and disabled, and keeps a width stated alone', () => {
+  it('draws no border whose colour is none, rest and disabled, and keeps the box\'s own where it states none', () => {
     for (const disabled of [false, true]) {
-      const none = new PartStyle({ borderColor: ThemeColor.none, borderWidth: 2 }).applyTo(anatomy as never, photonTheme, 'primary', disabled) as BoxStyle;
-      const overTheBox = new PartStyle({ borderColor: ThemeColor.none }).applyTo(anatomy as never, photonTheme, 'primary', disabled) as BoxStyle;
-      expect(none.borderWidth).toBe(0);
-      expect(overTheBox.borderWidth).toBe(0);
-      expect((new PartStyle({ borderWidth: 2 }).applyTo(anatomy as never, photonTheme, 'primary', disabled) as BoxStyle).borderWidth).toBe(2);
-      expect(
-        (new PartStyle({ borderColor: ThemeColor.fromColorRole('borderStrong') }).applyTo(anatomy as never, photonTheme, 'primary', disabled) as BoxStyle).borderWidth,
-      ).toBe(1);
+      const applied = (look: PartStyle) => look.applyTo(anatomy as never, photonTheme, 'primary', disabled) as BoxStyle;
+      expect(applied(new PartStyle({ border: new ThemeBorder(2, ThemeColor.none) })).border.isNone).toBe(true);
+      expect(applied(new PartStyle({ border: line(2) })).border.start.width).toBe(2);
+      expect(applied(new PartStyle()).border.start.width).toBe(1);
     }
   });
 
@@ -264,7 +264,7 @@ describe('PartStyle: a look laid over a box, and over another look', () => {
     const stepped = PartStyle.merge(cornered, new PartStyle({ shape: 'full' }))!;
     expect(stepped.cornerRadius).toBeNull();
     expect(stepped.applyTo({} as never, photonTheme).cornerRadius).toEqual(new CornerRadii(photonTheme.shape('full')));
-    const kept = PartStyle.merge(cornered, new PartStyle({ borderWidth: 1 }))!;
+    const kept = PartStyle.merge(cornered, new PartStyle({ border: line(1) }))!;
     expect(kept.cornerRadius).toBe(cornered.cornerRadius);
     const both = PartStyle.merge(cornered, new PartStyle({ shape: 'full', cornerRadius: new CornerRadii(7) }))!;
     expect(both.cornerRadius).toEqual(new CornerRadii(7));
@@ -306,10 +306,10 @@ describe('PartStyle: a look laid over a box, and over another look', () => {
 
 describe('VariantStyles: a look per variant under one for all', () => {
   it('reads a variant\'s own member over `all`, never null, and puts a look in every variant with `every`', () => {
-    const table = new VariantStyles({ all: new PartStyle({ role: 'label', borderWidth: 1 }), outline: new PartStyle({ borderWidth: 2 }) });
-    expect(table.of('outline').borderWidth).toBe(2);
+    const table = new VariantStyles({ all: new PartStyle({ role: 'label', border: line(1) }), outline: new PartStyle({ border: line(2) }) });
+    expect(table.of('outline').border?.start.width).toBe(2);
     expect(table.of('outline').role).toBe('label');
-    expect(table.of('ghost').borderWidth).toBe(1);
+    expect(table.of('ghost').border?.start.width).toBe(1);
     expect(new VariantStyles().of('ghost')).toEqual(new PartStyle());
     const look = new PartStyle({ elevation: 4 });
     for (const variant of ['primary', 'tertiary', 'link'] as const) expect(VariantStyles.every(look).of(variant)).toBe(look);
@@ -318,7 +318,7 @@ describe('VariantStyles: a look per variant under one for all', () => {
   it('merges each part look over the one beneath, member by member', () => {
     const under = new VariantStyles({
       all: new PartStyle({ role: 'label' }),
-      outline: new PartStyle({ borderWidth: 1, hover: new PartDiff({ elevation: 1 }) }),
+      outline: new PartStyle({ border: line(1), hover: new PartDiff({ elevation: 1 }) }),
     });
     const over = new VariantStyles({
       outline: new PartStyle({ hover: new PartDiff({ elevation: 2, opacity: 0.5 }) }),
@@ -326,7 +326,7 @@ describe('VariantStyles: a look per variant under one for all', () => {
     });
     const merged = VariantStyles.merge(under, over)!;
     expect(merged.all).toEqual(under.all);
-    expect(merged.outline?.borderWidth).toBe(1);
+    expect(merged.outline?.border?.start.width).toBe(1);
     expect(merged.outline?.hover).toEqual(new PartDiff({ elevation: 2, opacity: 0.5 }));
     expect(merged.ghost?.elevation).toBe(3);
   });
@@ -334,20 +334,20 @@ describe('VariantStyles: a look per variant under one for all', () => {
 
 describe('VariantStyles.merge: the nearest layer wins whole (C# VariantStylesTests)', () => {
   const beneath = new VariantStyles({
-    all: new PartStyle({ background: ThemeBrush.fromColorRole('border'), borderWidth: 9 }),
+    all: new PartStyle({ background: ThemeBrush.fromColorRole('border'), border: line(9) }),
     primary: new PartStyle({ background: ThemeBrush.fromColorRole('base') }),
     link: new PartStyle({ padding: EdgeInsets.symmetric(6, 0) }),
-    outline: new PartStyle({ borderWidth: 1 }),
+    outline: new PartStyle({ border: line(1) }),
   });
 
   it('lets a member stated for every variant beat what the layer beneath states for one', () => {
     const over = new VariantStyles({
-      all: new PartStyle({ background: ThemeBrush.fromColorRole('surface'), padding: EdgeInsets.symmetric(12, 0), borderWidth: 3 }),
+      all: new PartStyle({ background: ThemeBrush.fromColorRole('surface'), padding: EdgeInsets.symmetric(12, 0), border: line(3) }),
     });
     const merged = VariantStyles.merge(beneath, over)!;
     expect(merged.of('primary').background?.equals(ThemeBrush.fromColorRole('surface'))).toBe(true);
     expect(merged.of('link').padding).toEqual(EdgeInsets.symmetric(12, 0));
-    expect(merged.of('outline').borderWidth).toBe(3);
+    expect(merged.of('outline').border?.start.width).toBe(3);
   });
 
   it('keeps a layer\'s own variant ahead of its all, and the layer beneath\'s own ahead of its all', () => {
@@ -366,7 +366,7 @@ describe('VariantStyles.merge: the nearest layer wins whole (C# VariantStylesTes
       all: new PartStyle({ background: ThemeBrush.fromColorRole('surface'), elevation: 2 }),
       link: new PartStyle({ elevation: 4 }),
     });
-    const near = new VariantStyles({ primary: new PartStyle({ padding: EdgeInsets.all(5) }), all: new PartStyle({ borderWidth: 2 }) });
+    const near = new VariantStyles({ primary: new PartStyle({ padding: EdgeInsets.all(5) }), all: new PartStyle({ border: line(2) }) });
     const merged = VariantStyles.merge(VariantStyles.merge(beneath, middle), near)!;
     const other = VariantStyles.merge(beneath, VariantStyles.merge(middle, near))!;
     for (const variant of ['primary', 'secondary', 'destructive', 'outline', 'ghost', 'link', 'success', 'warning', 'info', 'tertiary'] as const) {
@@ -380,7 +380,7 @@ describe('VariantStyles.merge: the nearest layer wins whole (C# VariantStylesTes
   it('reads one variant through two tables as the two merged read it', () => {
     const near = new VariantStyles({
       all: new PartStyle({ background: ThemeBrush.fromColorRole('surface'), hover: new PartDiff({ elevation: 2 }) }),
-      primary: new PartStyle({ borderWidth: 3 }),
+      primary: new PartStyle({ border: line(3) }),
       link: new PartStyle({ role: 'caption' }),
     });
     const tables = [null, beneath, near, new VariantStyles()];
@@ -397,7 +397,7 @@ describe('ButtonTheme.default: the SDK\'s own button, from the C# value', () => 
     const container = ButtonTheme.default.container!;
     expect(ButtonTheme.default.minWidth).toBe(64);
     expect(container.of('primary').background?.equals(ThemeBrush.fromColorRole('base'))).toBe(true);
-    expect(container.of('outline').borderWidth).toBe(1);
+    expect(container.of('outline').border?.start.width).toBe(1);
     expect(container.of('link').padding).toEqual(EdgeInsets.symmetric(6, 0));
     expect(container.of('primary').type?.weight).toBe('semiBold');
   });

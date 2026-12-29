@@ -11,7 +11,8 @@ namespace eQuantic.UI.Web;
 /// </summary>
 /// <param name="HasInner">Whether one of the box's lists has an inner layer.</param>
 /// <param name="Outer">The most outer layers one of the box's lists has; meaningful only where one has an inner layer.</param>
-internal readonly record struct ShadowSlots(bool HasInner, int Outer)
+/// <param name="BorderSlot">Whether the lists hold the position a state's inset border is drawn in (#712).</param>
+internal readonly record struct ShadowSlots(bool HasInner, int Outer, bool BorderSlot = false)
 {
     /// <summary>The slots of a box: what its own list and the lists its states and its collapsed look write in its place call
     /// for. The TypeScript twin is <c>slotsOf</c>.</summary>
@@ -21,6 +22,10 @@ internal readonly record struct ShadowSlots(bool HasInner, int Outer)
         foreach (var diff in (ReadOnlySpan<StyleDiff?>)[style.Hover, style.Focus, style.Pressed, style.Scrolled, style.Collapsed])
             if (diff is not null && (diff.Elevation is not null || diff.Shadows is not null))
                 slots = slots.With(ShadowLayer.Of(theme, diff.Elevation ?? style.Elevation, diff.Shadows ?? style.Shadows));
+        // A box whose states draw part of their border with an inset shadow holds the slot in every list, inner layers a
+        // custom property carries (#712).
+        if (StateBorders.StatesABorder(style) && new StateBorders(style).SlotLayers > 0)
+            slots = slots with { HasInner = true, BorderSlot = true };
         return slots;
     }
 
@@ -34,11 +39,11 @@ internal readonly record struct ShadowSlots(bool HasInner, int Outer)
             if (layer.Inner) inner = true;
             else outer++;
         }
-        return new ShadowSlots(HasInner || inner, Math.Max(Outer, outer));
+        return new ShadowSlots(HasInner || inner, Math.Max(Outer, outer), BorderSlot);
     }
 
     /// <summary>The list as CSS writes it: the focus ring's slot, the outer layers, the blank ones the box's other lists
-    /// call for, then the inner layers.</summary>
+    /// call for, the border's slot, then the inner layers.</summary>
     internal string Css(List<ShadowLayer> layers)
     {
         var parts = new List<string>(layers.Count + 2) { HasInner ? TokenCss.WideRingSlot : TokenCss.RingSlot };
@@ -46,6 +51,7 @@ internal readonly record struct ShadowSlots(bool HasInner, int Outer)
         for (; outer < layers.Count && !layers[outer].Inner; outer++) parts.Add(layers[outer].Css());
         if (HasInner)
             for (var blank = outer; blank < Outer; blank++) parts.Add(ShadowLayer.Blank(inner: false).Css());
+        if (BorderSlot) parts.Add(TokenCss.BorderSlot);
         for (var i = outer; i < layers.Count; i++) parts.Add(layers[i].Css());
         return string.Join(", ", parts);
     }

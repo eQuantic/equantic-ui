@@ -277,8 +277,7 @@ public static partial class Gallery
         {
             Width = SizeValue.Fill,
             Background = theme.Surface,
-            BorderWidth = 1,
-            BorderColor = theme.Border,
+            Border = new Border(1, theme.Border),
             CornerRadius = new CornerRadii(Radius.Lg),
             Padding = EdgeInsets.All(Space.S5),
             Elevation = 1,
@@ -310,8 +309,7 @@ public static partial class Gallery
         {
             Width = SizeValue.Fill,
             Background = theme.Surface,
-            BorderWidth = 1,
-            BorderColor = theme.Border,
+            Border = new Border(1, theme.Border),
             CornerRadius = new CornerRadii(Radius.Lg),
             Padding = EdgeInsets.All(Space.S4),
         }, matrix);
@@ -820,8 +818,7 @@ public static partial class Gallery
             Width = SizeValue.Fill,
             Height = SizeValue.Fill,
             Background = header ? theme.SurfaceSubtle : theme.Surface,
-            BorderColor = theme.Border,
-            BorderWidth = 0.5f,
+            Border = new Border(0.5f, theme.Border),
             Padding = EdgeInsets.All(6),
         }, new Text(label, TypeRole.Caption, header ? theme.TextMuted : theme.TextPrimary, maxLines: 1));
     }
@@ -939,8 +936,7 @@ public static partial class Gallery
         {
             Width = SizeValue.Fill,
             Background = theme.Surface,
-            BorderWidth = 1,
-            BorderColor = theme.Border,
+            Border = new Border(1, theme.Border),
             CornerRadius = new CornerRadii(Radius.Lg),
             Padding = EdgeInsets.All(padding),
         }, content));

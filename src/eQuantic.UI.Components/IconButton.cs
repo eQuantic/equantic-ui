@@ -152,8 +152,8 @@ public sealed class IconButton : StatelessComponent
             Height = side,
             Background = fill,
             CornerRadius = new CornerRadii(slot?.Radius ?? theme.Shape(ShapeScale.Full)),
-            BorderWidth = Kind == IconButtonKind.Outline ? slot?.OutlineWidth ?? 1f : 0f,
-            BorderColor = slot?.OutlineColor ?? theme.BorderStrong,
+            Border = new Border(Kind == IconButtonKind.Outline ? slot?.OutlineWidth ?? 1f : 0f,
+                slot?.OutlineColor ?? theme.BorderStrong),
             Hover = Disabled ? null : new StyleDiff { Background = hoverFill },
             Pressed = Disabled ? null : new StyleDiff { Background = pressedFill },
         }, content);

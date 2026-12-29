@@ -1,4 +1,4 @@
-import { TypeScale } from './value-types';
+import { Border, EdgeInsets, TypeScale } from './value-types';
 /**
  * Gradient + shimmer client half (animation slice 2) — byte-for-byte cross-pins with the C#
  * GradientShimmerRealizerTests: a box's gradient lowers to background-image linear-gradient with
@@ -403,7 +403,12 @@ describe('gradient + shimmer lowering (C# GradientShimmerRealizerTests cross-pin
   it('a border a state adds leaves the resting gradient in the border box', () => {
     const bordered = (background: Brush, borderWidth?: number): string =>
       stateStyle(
-        lower(new Box(new BoxStyle({ background, borderWidth, borderColor: photonTheme.border, hover: new StyleDiff({ borderWidth: 8 }) }))),
+        lower(new Box(new BoxStyle({
+          background,
+          padding: EdgeInsets.all(8),
+          border: borderWidth === undefined ? new Border() : new Border(borderWidth, photonTheme.border),
+          hover: new StyleDiff({ border: new Border(8, photonTheme.border) }),
+        }))),
         ':hover',
       );
     const gradient = linear('toRight', photonTheme.scrim, transparent);

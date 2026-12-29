@@ -203,6 +203,7 @@ public class ThemeSlotsTests
                 // A colour of a part look: a role, a different one for each seed, so a merge that keeps the wrong one shows.
                 _ when type == typeof(ThemeColor) => (ThemeColor)Enum.GetValues<ColorRole>()[seed - 1],
                 _ when type == typeof(ThemeBrush) => (ThemeBrush)Enum.GetValues<ColorRole>()[seed - 1],
+                _ when type == typeof(ThemeBorder) => new ThemeBorder(seed, Enum.GetValues<ColorRole>()[seed - 1]),
                 _ when type == typeof(CornerRadii) => new CornerRadii(seed, seed + 1, seed + 2, seed + 3),
                 _ when type == typeof(SizeValue) => SizeValue.Fixed(10f * seed),
                 _ when type == typeof(TransitionSpec) => TransitionSpec.Colors(100f * seed),

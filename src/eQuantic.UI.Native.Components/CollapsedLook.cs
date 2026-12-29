@@ -48,6 +48,8 @@ internal readonly struct CollapsedLook
     internal CollapsedLook(in BoxStyle resting, StyleDiff collapsed, float fraction, StyleDiff? hover, StyleDiff? focus,
         StyleDiff? pressed, ColorToken inherited, IAppTheme theme, ThemeMode mode, ContrastLevel contrast)
     {
+        // A collapsed look's border keeps the box's widths, lines, alignment and overlay, refused otherwise (#712).
+        resting.RequireCollapsedBorder();
         _resting = resting;
         _collapsed = collapsed;
         _fraction = fraction;
@@ -85,14 +87,8 @@ internal readonly struct CollapsedLook
             result = result with { Background = Collapse(background.Color, _resting.Background) };
         if (_collapsed.Foreground is { } foreground && !Taken(s => s.Foreground is not null))
             result = result with { Foreground = Mix(foreground, _resting.Foreground ?? _inherited) };
-        if (_collapsed.BorderColor is { } border && !Taken(s => s.BorderColor is not null))
-        {
-            // The border's colour is the one a box that draws a border says; one that draws none has only the colour it
-            // is drawn in, which is the state's, or the blended one, or the box's, or the one it inherits.
-            var ink = _pressed?.Foreground ?? _focus?.Foreground ?? _hover?.Foreground
-                ?? result.Foreground ?? _resting.Foreground ?? _inherited;
-            result = result with { BorderColor = Mix(border, _resting.BorderWidth > 0 ? _resting.BorderColor : ink) };
-        }
+        if (_collapsed.Border is { } border && !Taken(s => s.Border is not null))
+            result = result with { Border = Blend(_resting.Border, border) };
         if ((_collapsed.Elevation is not null || _collapsed.Shadows is not null)
             && !Taken(s => s.Elevation is not null || s.Shadows is not null))
             result = Shadows(result);
@@ -109,6 +105,18 @@ internal readonly struct CollapsedLook
         }
         return result;
     }
+
+    /// <summary>The border on its way to <paramref name="to"/>, side by side, the colours alone: the widths, the lines,
+    /// the alignment and the overlay are the box's, which a collapsed look's border keeps.</summary>
+    private Border Blend(in Border from, in Border to)
+    {
+        var blended = new Border(Blend(from.Start, to.Start), Blend(from.Top, to.Top), Blend(from.End, to.End),
+            Blend(from.Bottom, to.Bottom));
+        return blended with { Align = to.Align, Overlay = to.Overlay };
+    }
+
+    private BorderSide Blend(BorderSide from, BorderSide to) =>
+        to.IsNone ? to : to with { Color = Mix(to.Color, from.Color) };
 
     private bool Taken(Func<StyleDiff, bool> sets) =>
         _hover is { } hover && sets(hover) || _focus is { } focus && sets(focus) || _pressed is { } pressed && sets(pressed);

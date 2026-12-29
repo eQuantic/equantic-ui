@@ -356,8 +356,7 @@ public sealed class StudioShell : StatefulComponent
             Height = 44,
             Padding = EdgeInsets.Symmetric(Space.S3, 0),
             Background = theme.Surface,
-            BorderWidth = 1,
-            BorderColor = theme.Border,
+            Border = new Border(1, theme.Border),
         }, new SafeArea(row, SafeEdges.WindowControls));
     }
 
@@ -395,8 +394,7 @@ public sealed class StudioShell : StatefulComponent
             Height = 42,
             Padding = EdgeInsets.Symmetric(Space.S4, 0),
             Background = theme.Background,
-            BorderWidth = 1,
-            BorderColor = theme.Border,
+            Border = new Border(1, theme.Border),
         }, row);
     }
 
@@ -461,8 +459,7 @@ public sealed class StudioShell : StatefulComponent
             Height = SizeValue.Fill,
             Padding = EdgeInsets.All(Space.S3),
             Background = theme.SurfaceSubtle,
-            BorderWidth = 1,
-            BorderColor = theme.Border,
+            Border = new Border(1, theme.Border),
         }, column);
     }
 
@@ -480,8 +477,7 @@ public sealed class StudioShell : StatefulComponent
             Height = 30,
             Padding = EdgeInsets.Symmetric(Space.S2, 0),
             Background = theme.Surface,
-            BorderWidth = 1,
-            BorderColor = theme.Border,
+            Border = new Border(1, theme.Border),
             CornerRadius = new CornerRadii(Radius.Sm),
         }, row);
 
@@ -618,8 +614,7 @@ public sealed class StudioShell : StatefulComponent
             Height = 28,
             Padding = EdgeInsets.Symmetric(Space.S4, 0),
             Background = theme.Surface,
-            BorderWidth = 1,
-            BorderColor = theme.Border,
+            Border = new Border(1, theme.Border),
         }, row);
     }
 
@@ -701,8 +696,7 @@ public sealed class StudioShell : StatefulComponent
             Width = 252,
             Height = SizeValue.Fill,
             Background = theme.Surface,
-            BorderWidth = 1,
-            BorderColor = theme.Border,
+            Border = new Border(1, theme.Border),
         }, new ScrollView(column));
     }
 
@@ -818,8 +812,7 @@ public sealed class StudioShell : StatefulComponent
         {
             Width = SizeValue.Fill,
             Padding = EdgeInsets.All(Space.S3),
-            BorderWidth = 1,
-            BorderColor = theme.Border,
+            Border = new Border(1, theme.Border),
         }, child);
 
     private static VisualNode Eyebrow(string text, IAppTheme theme) =>

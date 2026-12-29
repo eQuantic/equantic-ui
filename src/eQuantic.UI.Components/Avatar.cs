@@ -147,8 +147,7 @@ public sealed class Avatar : StatelessComponent
             Height = dotSide,
             Background = dotFill,
             CornerRadius = new CornerRadii(theme.Shape(ShapeScale.Full)),
-            BorderWidth = slot?.RingWidth ?? 2f,
-            BorderColor = slot?.RingColor ?? theme.Surface,
+            Border = new Border(slot?.RingWidth ?? 2f, slot?.RingColor ?? theme.Surface),
         });
 
         var stack = new Stack();

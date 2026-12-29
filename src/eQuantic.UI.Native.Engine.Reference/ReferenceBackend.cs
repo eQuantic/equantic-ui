@@ -62,6 +62,7 @@ public sealed class ReferenceBackend : IRenderBackend
                 case DrawCommandKind.StrokeRRect:
                 case DrawCommandKind.ShadowRRect:
                 case DrawCommandKind.FillAnnularSector:
+                case DrawCommandKind.Border:
                     RasterizeRRect(target, command);
                     break;
                 case DrawCommandKind.Texture:
@@ -392,6 +393,7 @@ public sealed class ReferenceBackend : IRenderBackend
         var scale = transform.AverageScale();
         if (scale <= 0) return;
         var inv = inverse.Value;
+        var border = command.Border;
 
         Rows(y0, y1, py =>
         {
@@ -411,7 +413,9 @@ public sealed class ReferenceBackend : IRenderBackend
 
                 var coverage = cast is { } shadow
                     ? ShadowedCoverage(local, d * scale, shadow, scale)
-                    : Sdf.Coverage(d * scale);
+                    : border is { } stroke
+                        ? Sdf.Border(local - center, halfSize, shape.Radii, in stroke, scale)
+                        : Sdf.Coverage(d * scale);
                 if (coverage <= 0) continue;
 
                 // Clip: multiply by the clip rrect's own coverage (device space, scale 1) — the clip

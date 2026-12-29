@@ -21,7 +21,7 @@ public class WhatEachTargetDrawsOfAColourTests
     public void ABordersColour_BesideAWidthOfZero_IsDrawnByNeitherTarget()
     {
         var plain = new BoxStyle { Width = 60, Height = 30, Background = new ColorToken(Color.FromRgb(0x20, 0x80, 0x40)) };
-        var coloured = plain with { BorderColor = new ColorToken(Color.FromRgb(0xFF, 0x00, 0x00)), BorderWidth = 0 };
+        var coloured = plain with { Border = new Border(0, new ColorToken(Color.FromRgb(0xFF, 0x00, 0x00))), };
 
         string Web(BoxStyle style)
         {

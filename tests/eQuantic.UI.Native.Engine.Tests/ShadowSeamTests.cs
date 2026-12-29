@@ -19,6 +19,7 @@ public class ShadowSeamTests
     private const int Height = 68;
 
     private static readonly ColorToken Black = new(Color.Black);
+    private static readonly ColorToken Half = Black.WithOpacity(0.5f);
 
     private static readonly BoxStyle Box = new() { Width = 40, Height = 28, CornerRadius = new CornerRadii(12) };
 
@@ -54,7 +55,32 @@ public class ShadowSeamTests
         { "a colour at a half", Box with { Background = Black.WithOpacity(0.5f) }, 128 / 255.0 },
         { "no fill", Box, 0 },
         { "an opaque gradient", Box with { Background = Brush.Linear(GradientDirection.ToBottom, new GradientStop(Black, 0), new GradientStop(Black, 1)) }, 1 },
-        { "an opaque border and no fill", Box with { BorderWidth = 2, BorderColor = Black }, 1 },
+        { "an opaque border and no fill", Box with { Border = new Border(2, Black) }, 1 },
+        { "a border at a half and no fill", Box with { Border = new Border(2, Half) }, 128 / 255.0 },
+        { "an opaque border over the box", Box with { Border = new Border(2, Black) { Overlay = true } }, 1 },
+        { "an opaque fill clipped to the padding box of a border at a half",
+            Box with { Background = new SolidBrush(Black) { ClipTo = BoxArea.Padding }, Border = new Border(2, Half) }, 128 / 255.0 },
+        { "an opaque fill clipped to the padding box under an outline, which takes no room",
+            Box with
+            {
+                Background = new SolidBrush(Black) { ClipTo = BoxArea.Padding },
+                Border = new Border(2, Half) { Align = BorderAlign.Outside },
+            }, 1 },
+        { "a border at a half centred on the edge", Box with { Border = new Border(2, Half) { Align = BorderAlign.Center } }, 128 / 255.0 },
+    };
+
+    /// <summary>
+    /// Borders that leave part of the edge bare, or paint it at two alphas: the box answers with ONE number for its whole
+    /// edge, the least of what any side paints, so no pixel reads more than the page lets through where the side is bare
+    /// or faint, nor less than that number leaves where it is painted.
+    /// </summary>
+    public static TheoryData<string, BoxStyle, double, double> PartBorders() => new()
+    {
+        { "a side of none", Box with { Border = Border.Only(BorderSides.All & ~BorderSides.Bottom, 2, Black) }, 0, 1 },
+        { "a dashed border", Box with { Border = new Border(2, Black, BorderLine.Dashed) }, 0, 1 },
+        { "a dotted border", Box with { Border = new Border(2, Black, BorderLine.Dotted) }, 0, 1 },
+        { "one side at a half", Box with { Border = new Border(new(2, Black), new(2, Black), new(2, Black), new(2, Half)) }, 128 / 255.0, 1 },
+        { "the side at a half first", Box with { Border = new Border(new(2, Half), new(2, Black), new(2, Black), new(2, Black)) }, 128 / 255.0, 1 },
     };
 
     [Theory]
@@ -72,6 +98,24 @@ public class ShadowSeamTests
         {
             var covered = 1 - alone[i] / 255.0;
             ((double)drawn[i]).Should().BeApproximately(Met(covered, alpha), 2,
+                $"{what}, pixel ({i % (Width * Scale)}, {i / (Width * Scale)}) covered {covered:0.00} by the box");
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(PartBorders))]
+    public void ABorderThatLeavesPartOfTheEdge_CountsItsLeast(string what, BoxStyle box, double least, double most)
+    {
+        var alone = Draw(Box with { Background = Black });
+        var drawn = Draw(box with { Shadows = [new ShadowSpec(0, 0, 0, 6, Black)] });
+
+        foreach (var i in Enumerable.Range(0, alone.Length).Where(i => alone[i] is > 8 and < 247))
+        {
+            var covered = 1 - alone[i] / 255.0;
+            // The shadow a box that paints `least` of its edge leaves in the pixel, under a side that paints p of it here.
+            var shadow = (1 - covered) / (1 - covered * least);
+            double Reads(double p) => 255 * (1 - shadow) * (1 - covered * p);
+            ((double)drawn[i]).Should().BeInRange(Reads(most) - 3, Reads(least) + 3,
                 $"{what}, pixel ({i % (Width * Scale)}, {i / (Width * Scale)}) covered {covered:0.00} by the box");
         }
     }

@@ -89,6 +89,8 @@ const abstractBases = new Set([
 
 /** The values eqc builds from their arguments alone. One added here is one `VocabularyConfigShapeTests` agrees with. */
 const builtFromTheirArguments = new Set([
+  'Border',
+  'BorderSide',
   'CanvasPointer',
   'DrawingPattern',
   'GradientStop',

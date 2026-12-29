@@ -415,6 +415,9 @@ public static class ThemeBridge
             case IReadOnlyList<ThemeShadow> shadows:
                 ThemeShadowsJson(sb, shadows);
                 break;
+            case ThemeBorder border:
+                ThemeBorderJson(sb, border);
+                break;
             case CornerRadii corners:
                 sb.Append('[').Append(Num(corners.TopLeft)).Append(',').Append(Num(corners.TopRight)).Append(',')
                   .Append(Num(corners.BottomRight)).Append(',').Append(Num(corners.BottomLeft)).Append(']');
@@ -550,6 +553,23 @@ public static class ThemeBridge
             sb.Append(',').Append(shadow.Inner ? "true" : "false").Append(']');
         }
         sb.Append(']');
+    }
+
+    /// <summary>A part look's border (#712): its four sides, each <c>[width, colour, line]</c> with the colour as
+    /// <see cref="ThemeColorJson"/> writes a part's, where it sits and whether it is drawn over the box.
+    /// <c>theme-slots.ts</c> reads it (<c>slotThemeBorder</c>).</summary>
+    private static void ThemeBorderJson(StringBuilder sb, ThemeBorder border)
+    {
+        sb.Append("{\"sides\":[");
+        foreach (var side in (ReadOnlySpan<ThemeBorderSide>)[border.Start, border.Top, border.End, border.Bottom])
+        {
+            if (sb[^1] != '[') sb.Append(',');
+            sb.Append('[').Append(Num(side.Width)).Append(',');
+            ThemeColorJson(sb, side.Color);
+            sb.Append(",\"").Append(Camel(side.Line.ToString())).Append("\"]");
+        }
+        sb.Append("],\"align\":\"").Append(Camel(border.Align.ToString())).Append("\",\"overlay\":")
+          .Append(border.Overlay ? "true" : "false").Append('}');
     }
 
     private static void Comma(ref bool first, StringBuilder sb) => Comma(sb, ref first);

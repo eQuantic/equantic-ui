@@ -172,6 +172,339 @@ public static class Sdf
         inside >= 1 ? 0 : (1 - inside) / (1 - inside * covered);
 
     /// <summary>
+    /// The coverage of one command of a border (#712) at the point <paramref name="p"/>, relative to the centre of its outer
+    /// shape of half-size <paramref name="halfSize"/> and normalized radii <paramref name="radii"/>; everything is LOCAL but
+    /// <paramref name="deviceScale"/>. NORMATIVE:
+    /// <list type="bullet">
+    /// <item>the BAND is the outer shape less the one inside it (<see cref="InnerBorder"/>), its coverage the outer's less
+    /// the inner's, so a side of no width covers nothing;</item>
+    /// <item>two SIDES meet on the straight line from the outer shape's corner to the inner shape's corner, a pixel on it
+    /// shared between them by coverage; each side of the command takes its share, and its line's coverage along it
+    /// (<see cref="SideLine"/>), or the closed line's (<see cref="ClosedLine"/>) where four sides alike run around a
+    /// rounded box;</item>
+    /// <item>where a later command paints part of the pixel over this one with alpha <c>a</c>, this one's coverage is
+    /// divided by <c>1 - band * a * share</c>, so the two composite to exactly their mix.</item>
+    /// </list>
+    /// </summary>
+    public static float Border(Point p, Size halfSize, CornerRadii radii, in BorderStroke stroke, float deviceScale)
+    {
+        var outer = Coverage(RoundedRect(p, halfSize, radii) * deviceScale);
+        if (outer <= 0) return 0;
+        var widths = stroke.Widths;
+        var band = outer - Coverage(InnerBorder(p, halfSize, radii, widths) * deviceScale);
+        if (band <= 0) return 0;
+
+        var left = p.X < 0;
+        var top = p.Y < 0;
+        var u = halfSize.Width - MathF.Abs(p.X);
+        var v = halfSize.Height - MathF.Abs(p.Y);
+        var wx = left ? widths.Start : widths.End;
+        var wy = top ? widths.Top : widths.Bottom;
+        // The share of the horizontal side: 1 above the join line, 0 below it, its own coverage on it.
+        var horizontal = wy <= 0 ? 0f : wx <= 0 ? 1f
+            : Math.Clamp(0.5f + (u * wy - v * wx) / MathF.Sqrt(wx * wx + wy * wy) * deviceScale, 0f, 1f);
+        var vertical = 1f - horizontal;
+
+        var horizontalSide = top ? BorderSides.Top : BorderSides.Bottom;
+        var verticalSide = left ? BorderSides.Start : BorderSides.End;
+        var mine = 0f;
+        var closed = stroke.Line != BorderLine.Solid && stroke.Painted == BorderSides.All
+            && widths.Start == widths.Top && widths.End == widths.Top && widths.Bottom == widths.Top
+            && (radii.TopLeft > 0 || radii.TopRight > 0 || radii.BottomRight > 0 || radii.BottomLeft > 0);
+        if (closed)
+        {
+            mine = ClosedLine(p, halfSize, radii, widths.Top, stroke.Line, deviceScale);
+        }
+        else
+        {
+            if (horizontal > 0 && (stroke.Painted & horizontalSide) != 0)
+                mine += horizontal * (stroke.Line == BorderLine.Solid ? 1f
+                    : SideLine(p, halfSize, radii, widths, horizontal: true, stroke.Line, deviceScale));
+            if (vertical > 0 && (stroke.Painted & verticalSide) != 0)
+                mine += vertical * (stroke.Line == BorderLine.Solid ? 1f
+                    : SideLine(p, halfSize, radii, widths, horizontal: false, stroke.Line, deviceScale));
+        }
+        if (mine <= 0) return 0;
+
+        var over = horizontal * (top ? stroke.PaintedOver.Top : stroke.PaintedOver.Bottom)
+            + vertical * (left ? stroke.PaintedOver.Start : stroke.PaintedOver.End);
+        return Math.Clamp(band * mine / MathF.Max(1f - band * over, 0.0001f), 0f, 1f);
+    }
+
+    /// <summary>
+    /// The signed distance to the shape inside a border: the outer rectangle inset by each side's width, each corner's two
+    /// radii the outer one less the width beside it on that axis, floored at zero, a corner with either at zero square. A
+    /// corner of two radii is an ellipse's arc, its distance the first-order one, the implicit function over the length of
+    /// its gradient, exact for a circle. NORMATIVE.
+    /// </summary>
+    private static float InnerBorder(Point p, Size halfSize, CornerRadii radii, EdgeInsets widths)
+    {
+        var halfWidth = halfSize.Width - (widths.Start + widths.End) / 2;
+        var halfHeight = halfSize.Height - (widths.Top + widths.Bottom) / 2;
+        if (halfWidth <= 0 || halfHeight <= 0) return float.MaxValue;
+
+        var x = p.X - (widths.Start - widths.End) / 2;
+        var y = p.Y - (widths.Top - widths.Bottom) / 2;
+        var left = x < 0;
+        var top = y < 0;
+        var r = left ? (top ? radii.TopLeft : radii.BottomLeft) : (top ? radii.TopRight : radii.BottomRight);
+        var rx = MathF.Max(0, r - (left ? widths.Start : widths.End));
+        var ry = MathF.Max(0, r - (top ? widths.Top : widths.Bottom));
+        var qx = MathF.Abs(x) - (halfWidth - rx);
+        var qy = MathF.Abs(y) - (halfHeight - ry);
+        if (rx > 0 && ry > 0 && qx > 0 && qy > 0)
+        {
+            var k0 = MathF.Sqrt(qx / rx * (qx / rx) + qy / ry * (qy / ry));
+            var k1 = MathF.Sqrt(qx / (rx * rx) * (qx / (rx * rx)) + qy / (ry * ry) * (qy / (ry * ry)));
+            return k0 * (k0 - 1) / k1;
+        }
+
+        var mx = MathF.Abs(x) - halfWidth;
+        var my = MathF.Abs(y) - halfHeight;
+        var ox = MathF.Max(mx, 0);
+        var oy = MathF.Max(my, 0);
+        return MathF.Sqrt(ox * ox + oy * oy) + MathF.Min(MathF.Max(mx, my), 0);
+    }
+
+    /// <summary>
+    /// The coverage of a dashed or dotted side's line at <paramref name="p"/>: the side's own pattern along the middle of its
+    /// width, from one corner's join to the next, ending on whole dashes. A square corner's side runs the whole outer
+    /// length; a rounded one's runs around its arc, a circle whose radius is the outer one less a quarter of the two widths
+    /// that meet there, up to where the join line crosses it. NORMATIVE.
+    /// </summary>
+    private static float SideLine(Point p, Size halfSize, CornerRadii radii, EdgeInsets widths, bool horizontal,
+        BorderLine line, float deviceScale)
+    {
+        var left = p.X < 0;
+        var top = p.Y < 0;
+        var u = halfSize.Width - MathF.Abs(p.X);
+        var v = halfSize.Height - MathF.Abs(p.Y);
+        var width = horizontal ? (top ? widths.Top : widths.Bottom) : (left ? widths.Start : widths.End);
+        var beside = horizontal ? (left ? widths.Start : widths.End) : (top ? widths.Top : widths.Bottom);
+        var other = horizontal ? (left ? widths.End : widths.Start) : (top ? widths.Bottom : widths.Top);
+        var here = left ? (top ? radii.TopLeft : radii.BottomLeft) : (top ? radii.TopRight : radii.BottomRight);
+        var there = horizontal
+            ? (left ? (top ? radii.TopRight : radii.BottomRight) : (top ? radii.TopLeft : radii.BottomLeft))
+            : (top ? (left ? radii.BottomLeft : radii.BottomRight) : (left ? radii.TopLeft : radii.TopRight));
+        var span = horizontal ? 2 * halfSize.Width : 2 * halfSize.Height;
+        var along = horizontal ? u : v;
+        var across = horizontal ? v : u;
+
+        var near = CornerArc(here, width, beside);
+        var far = CornerArc(there, width, other);
+        var length = near.Length + MathF.Max(0, span - here - there) + far.Length;
+
+        float s;
+        float t;
+        if (here > 0 && along < here)
+        {
+            var phi = Math.Clamp(MathF.Atan2(MathF.Max(here - along, 0), here - across), 0f, near.Angle);
+            s = near.Radius * (near.Angle - phi);
+            t = MathF.Sqrt((here - along) * (here - along) + (here - across) * (here - across)) - near.Radius;
+        }
+        else
+        {
+            s = near.Length + (along - here);
+            t = across - width / 2;
+        }
+        // Measured from the near end of the quadrant's corner; the far half of a side measures it from the other end.
+        if (horizontal ? !left : !top) s = length - s;
+        return Pattern(Math.Clamp(s, 0f, length), t, length, width, line, closed: false, deviceScale);
+    }
+
+    /// <summary>A rounded corner's part of one side's line: the radius of the circle its centre line runs on, the angle from
+    /// the straight part's normal to the join, and the arc's length.</summary>
+    private static (float Radius, float Angle, float Length) CornerArc(float radius, float width, float beside)
+    {
+        if (radius <= 0) return (0, 0, 0);
+        var middle = MathF.Max(0, radius - (width + beside) / 4);
+        // The join runs from the corner to (beside, width) along and across this side: where it crosses the circle.
+        var a = beside * beside + width * width;
+        var b = -2 * radius * (beside + width);
+        var c = 2 * radius * radius - middle * middle;
+        var disc = b * b - 4 * a * c;
+        float angle;
+        if (a <= 0 || disc < 0)
+        {
+            angle = beside < width ? MathF.PI / 2 : 0;
+        }
+        else
+        {
+            var at = (-b - MathF.Sqrt(disc)) / (2 * a);
+            angle = Math.Clamp(MathF.Atan2(radius - at * beside, radius - at * width), 0f, MathF.PI / 2);
+        }
+        return (middle, angle, middle * angle);
+    }
+
+    /// <summary>
+    /// The coverage of the one closed line a border of four sides alike draws dashed or dotted around a rounded box, at
+    /// <paramref name="p"/>: along the middle of its width, each corner's radius the outer one less half the width, starting
+    /// at the end of the top left corner's arc and running clockwise, with as many dashes as gaps. NORMATIVE.
+    /// </summary>
+    private static float ClosedLine(Point p, Size halfSize, CornerRadii radii, float width, BorderLine line,
+        float deviceScale)
+    {
+        var halfWidth = halfSize.Width - width / 2;
+        var halfHeight = halfSize.Height - width / 2;
+        var tl = MathF.Max(0, radii.TopLeft - width / 2);
+        var tr = MathF.Max(0, radii.TopRight - width / 2);
+        var br = MathF.Max(0, radii.BottomRight - width / 2);
+        var bl = MathF.Max(0, radii.BottomLeft - width / 2);
+        const float quarter = MathF.PI / 2;
+        var topSide = MathF.Max(0, 2 * halfWidth - tl - tr);
+        var rightSide = MathF.Max(0, 2 * halfHeight - tr - br);
+        var bottomSide = MathF.Max(0, 2 * halfWidth - br - bl);
+        var leftSide = MathF.Max(0, 2 * halfHeight - bl - tl);
+        var rightStart = topSide + quarter * tr;
+        var bottomStart = rightStart + rightSide + quarter * br;
+        var leftStart = bottomStart + bottomSide + quarter * bl;
+        var length = leftStart + leftSide + quarter * tl;
+
+        var left = p.X < 0;
+        var top = p.Y < 0;
+        var r = left ? (top ? tl : bl) : (top ? tr : br);
+        var qx = MathF.Abs(p.X) - (halfWidth - r);
+        var qy = MathF.Abs(p.Y) - (halfHeight - r);
+
+        float s;
+        float t;
+        if (r > 0 && qx > 0 && qy > 0)
+        {
+            var phi = MathF.Atan2(qx, qy);
+            t = MathF.Sqrt(qx * qx + qy * qy) - r;
+            s = (left, top) switch
+            {
+                (true, true) => length - r * phi,
+                (false, true) => topSide + r * phi,
+                (false, false) => rightStart + rightSide + r * (quarter - phi),
+                _ => bottomStart + bottomSide + r * phi,
+            };
+        }
+        else if (MathF.Abs(p.Y) - halfHeight >= MathF.Abs(p.X) - halfWidth)
+        {
+            t = MathF.Abs(p.Y) - halfHeight;
+            s = top
+                ? Math.Clamp(p.X + halfWidth - tl, 0f, topSide)
+                : bottomStart + Math.Clamp(halfWidth - br - p.X, 0f, bottomSide);
+        }
+        else
+        {
+            t = MathF.Abs(p.X) - halfWidth;
+            s = left
+                ? leftStart + Math.Clamp(halfHeight - bl - p.Y, 0f, leftSide)
+                : rightStart + Math.Clamp(p.Y + halfHeight - tr, 0f, rightSide);
+        }
+        return Pattern(s, t, length, width, line, closed: true, deviceScale);
+    }
+
+    /// <summary>
+    /// The coverage of a dashed or dotted line at <paramref name="s"/> along its <paramref name="length"/> and
+    /// <paramref name="t"/> across it, as Blink draws one (<c>StyledStrokeData</c>): a dash of three widths and a gap of two
+    /// below 3 wide, of two and one from 3; a dot one width across, a gap one width, square up to 3 wide and round above.
+    /// Those widths are device pixels. The gaps give, to the count whose gap is nearest: an open line begins and ends on a
+    /// whole dash, is whole when no longer than two dashes and takes two scaled to fit when no longer than two and a gap; a
+    /// closed one has as many gaps as dashes. An open line of square dots is the exception: its gaps never give, so its
+    /// dots stay one width apart on the pixel grid and it takes what its length leaves at its ends
+    /// (<see cref="ThinDots"/>). NORMATIVE.
+    /// </summary>
+    private static float Pattern(float s, float t, float length, float width, BorderLine line, bool closed, float deviceScale)
+    {
+        var dotted = line == BorderLine.Dotted;
+        // The thresholds are the width's in device pixels, the pixels Blink paints and picks them in.
+        var pixels = width * deviceScale;
+        var dash = dotted ? width : pixels < 3 ? 3 * width : 2 * width;
+        var gap = dotted ? width : pixels < 3 ? 2 * width : width;
+        if (!(dash + gap > 0)) return 1;
+        // Up to 3 device pixels wide a dot is square, and one off the pixel grid reads grey.
+        var square = dotted && pixels <= 3;
+
+        if (closed)
+        {
+            var fewest = MathF.Floor(length / (dash + gap));
+            if (fewest < 1) return 1;
+            gap = NearestGap((length - fewest * dash) / fewest, (length - (fewest + 1) * dash) / (fewest + 1), gap);
+        }
+        else if (length <= 2 * dash)
+        {
+            return 1;
+        }
+        else if (length <= 2 * dash + gap)
+        {
+            var squeeze = length / (2 * dash + gap);
+            dash *= squeeze;
+            gap *= squeeze;
+        }
+        else if (!square)
+        {
+            var fewest = MathF.Floor((length + gap) / (dash + gap));
+            gap = NearestGap((length - fewest * dash) / (fewest - 1), (length - (fewest + 1) * dash) / fewest, gap);
+        }
+
+        var period = dash + gap;
+        float distance;
+        if (square && !closed && length > 3 * width)
+        {
+            distance = ThinDots(s, length, width, deviceScale);
+        }
+        else if (dotted && !square)
+        {
+            // A closed line's dots are centred from its start, as Blink strokes dashes of no length with round caps; an
+            // open one's from half a dot in, so it begins on a whole dot.
+            var first = closed ? 0 : dash / 2;
+            var nearest = MathF.Floor((s - first) / period + 0.5f);
+            if (!closed) nearest = Math.Clamp(nearest, 0f, MathF.Floor((length - dash) / period + 0.5f));
+            var along = s - (nearest * period + first);
+            distance = MathF.Sqrt(along * along + t * t) - width / 2;
+        }
+        else if (!closed && s <= dash)
+        {
+            distance = s - dash;
+        }
+        else if (!closed && s >= length - dash)
+        {
+            distance = length - dash - s;
+        }
+        else
+        {
+            var phase = s - MathF.Floor(s / period) * period;
+            distance = phase <= dash ? -MathF.Min(phase, dash - phase) : MathF.Min(phase - dash, period - phase);
+        }
+        return Coverage(distance * deviceScale);
+    }
+
+    /// <summary>
+    /// The signed distance along an open side of square dots to the nearest one, as Chromium 145 was measured to lay them:
+    /// a whole dot at each end, the ones between a period of two widths apart, and what the length leaves taken in device
+    /// pixels, up to one at the start's gap and two shared between both ends' gaps; where it would take three, both end
+    /// dots are a pixel longer. NORMATIVE.
+    /// </summary>
+    private static float ThinDots(float s, float length, float width, float deviceScale)
+    {
+        var period = 2 * width;
+        var left = length - width - MathF.Floor((length - width) / period) * period;
+        // A remainder of half a period or more is room taken back from the gaps, save 3 wide at its exact half.
+        var spare = (left < width || (left == width && width * deviceScale >= 3) ? left : left - period) * deviceScale;
+        var shift = MathF.Abs(spare) <= 1 ? MathF.Truncate(spare) : MathF.Floor(spare / 2);
+        var end = width + (spare >= 3 ? 1 : 0) / deviceScale;
+
+        var distance = MathF.Min(s - end, length - end - s);
+        var first = period + shift / deviceScale;
+        var last = MathF.Ceiling((length - period - first) / period) - 1;
+        if (last >= 0)
+        {
+            var nearest = Math.Clamp(MathF.Floor((s - first - width / 2) / period + 0.5f), 0f, last);
+            var dot = first + nearest * period;
+            distance = MathF.Min(distance, MathF.Max(dot - s, s - dot - width));
+        }
+        return distance;
+    }
+
+    /// <summary>Of the two gaps a whole number of dashes leaves, the one nearest the nominal gap, the fewer dashes' where
+    /// the other leaves none.</summary>
+    private static float NearestGap(float fewer, float more, float nominal) =>
+        more <= 0 || MathF.Abs(fewer - nominal) < MathF.Abs(more - nominal) ? fewer : more;
+
+    /// <summary>
     /// Anti-aliased coverage (0..1) from a DEVICE-space signed distance: full at ≤ −½px, zero at ≥ +½px,
     /// linear ramp across the pixel — the shader computes the same with <c>fwidth</c>-scaled distance.
     /// </summary>

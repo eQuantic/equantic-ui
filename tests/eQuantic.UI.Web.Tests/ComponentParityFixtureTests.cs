@@ -86,7 +86,7 @@ public class ComponentParityFixtureTests
         ("least-height-arms-that-hug", new Box(new BoxStyle { MinHeight = 60, MaxHeight = 120 }, new AdaptiveNode(
             new Row(gap: 0), new Box(new BoxStyle { Clip = true }, new Text("one", TypeRole.BodyM, Theme.TextPrimary)),
             Filling(new Text("one", TypeRole.BodyM, Theme.TextPrimary)))), NoPresses),
-        ("capped-arms", new Box(new BoxStyle { MaxHeight = 120, Padding = EdgeInsets.All(8), BorderWidth = 1 }, new AdaptiveNode(
+        ("capped-arms", new Box(new BoxStyle { MaxHeight = 120, Padding = EdgeInsets.All(8), Border = new Border(1, Theme.Border) }, new AdaptiveNode(
             new Pressable(new Text("one", TypeRole.BodyM, Theme.TextPrimary), () => { }, "Press"),
             new Box(new BoxStyle { Clip = true, MaxHeight = 300 }, new Text("one", TypeRole.BodyM, Theme.TextPrimary)),
             Filling(new Text("one", TypeRole.BodyM, Theme.TextPrimary)))), NoPresses),
@@ -249,14 +249,14 @@ public class ComponentParityFixtureTests
         ("anchored-at", new Anchored(new Box(new BoxStyle { Width = 200, Height = 40 }), new Box(new BoxStyle { Width = 120, Height = 80 }),
             at: new Point(120, 30),
             open: true), NoPresses),
-        // A pinned header's scrolled diff with every member (#506), through the builder a box's
-        // states use, over the header's base, whose border is its bottom edge.
+        // A pinned header's scrolled diff with every member (#506), through the builder a box's states use, over the
+        // header's base, which draws no border: its bottom line is drawn with an inset shadow (#712).
         ("pinned-scrolled", new Pinned(new Box(new BoxStyle { Height = 40 }))
         {
             ScrolledStyle = new StyleDiff
             {
                 Background = Brush.Layered(Theme.Surface, Brush.Linear(GradientDirection.ToRight, Theme.Surface, Theme.SurfaceSubtle)),
-                BorderWidth = 1, BorderColor = Theme.Border, Elevation = 2, Opacity = 0.9f, BackdropBlur = 24,
+                Border = Border.Only(BorderSides.Bottom, 1, Theme.Border), Elevation = 2, Opacity = 0.9f, BackdropBlur = 24,
                 Transform = Transform2D.Translate(0, -2), Shadows = [new ShadowSpec(0, 0, 12, 0, Theme.FocusRing)],
             },
             Transition = new TransitionSpec(StyleChannels.Colors),
@@ -284,13 +284,37 @@ public class ComponentParityFixtureTests
         // Simulated, a member the shown state sets is the state's, and the collapse leaves it be.
         ("header-collapsed-boxes", CollapsedBoxes(simulated: false), NoPresses),
         ("header-collapsed-boxes-simulated", CollapsedBoxes(simulated: true), NoPresses),
-        // The same builder writes a hover border along the edges the box draws, and a width alone
-        // in the base's colour, as Photon draws them (#506).
+        // A hover's border is drawn in place of the box's (#506, #712): a side wider than the padding and the resting
+        // border keeps the resting CSS width and draws the rest with an inset shadow, so the content stays.
         ("box-hover-border-edge", new Box(new BoxStyle
         {
-            Width = 40, Height = 40, BorderWidth = 1, BorderColor = Theme.Border, BorderSides = BorderSides.Bottom,
-            Hover = new StyleDiff { BorderWidth = 2 },
+            Width = 40, Height = 40, Border = Border.Only(BorderSides.Bottom, 1, Theme.Border),
+            Hover = new StyleDiff { Border = Border.Only(BorderSides.Bottom, 2, Theme.Border) },
         }), NoPresses),
+        // Where the padding holds the difference, the state writes CSS's border and takes it from the padding.
+        ("box-hover-border-padded", new Box(new BoxStyle
+        {
+            Width = 40, Height = 40, Padding = new EdgeInsets(8, 4, 8, 4), Border = new Border(1, Theme.Border),
+            Hover = new StyleDiff { Border = new Border(3, Theme.TextPrimary) },
+            Focus = new StyleDiff { Border = Border.Only(BorderSides.Start, 4, Theme.FocusRing, BorderLine.Dashed) },
+        }), NoPresses),
+        // A border over the box and one outside it take no room: an outline, which a state replaces or hides.
+        ("box-outline-border", new Column
+        {
+            new Box(new BoxStyle
+            {
+                Width = 40, Height = 40, Border = new Border(1, Theme.Border) { Overlay = true },
+                Transition = new TransitionSpec(StyleChannels.Colors),
+                Hover = new StyleDiff { Border = new Border(3, Theme.TextPrimary) { Overlay = true } },
+                Pressed = new StyleDiff { Border = new Border(2, Theme.FocusRing) },
+            }),
+            new Box(new BoxStyle
+            {
+                Width = 40, Height = 40, Padding = EdgeInsets.All(8),
+                Border = new Border(4, Theme.Border, BorderLine.Dotted) { Align = BorderAlign.Center },
+                Hover = new StyleDiff { Border = default(Border) },
+            }),
+        }, NoPresses),
         // A control around wrappers that draw no box (#622): both producers mark the first
         // descendants that draw one, through an InView, every arm of an Adaptive and both images
         // of a light and dark pair, so the hit slop's lift reaches them.
@@ -858,7 +882,7 @@ public class ComponentParityFixtureTests
                 Selected = true,
                 Hover = new StyleDiff
                 {
-                    Background = Theme.SurfaceSubtle, BorderColor = Theme.Border, BorderWidth = 2, Opacity = 0.9f,
+                    Background = Theme.SurfaceSubtle, Border = new Border(2, Theme.Border), Opacity = 0.9f,
                 },
             },
             new VectorShape("M100 0 L100 100 L0 100 Z", VectorPaint.Inherit) { Label = "Matosinhos", OnPressed = () => { } },
@@ -891,11 +915,12 @@ public class ComponentParityFixtureTests
                 Width = 96, Height = 96, Opacity = 0.8f, Background = Theme.Surface,
                 Transition = new TransitionSpec(StyleChannels.Colors | StyleChannels.Opacity | StyleChannels.Transform),
                 Shadows = [new ShadowSpec(0, 2, 4, 0, Theme.Border)],
+                Border = new Border(1, Theme.Border),
                 Scrolled = new StyleDiff { Opacity = 0.3f },
                 Collapsed = new StyleDiff
                 {
                     Opacity = 0, Background = Theme.SurfaceSubtle, Foreground = Theme.TextPrimary,
-                    BorderColor = Theme.Border, BackdropBlur = 12,
+                    Border = new Border(1, Theme.FocusRing), BackdropBlur = 12,
                     Transform = Transform2D.Translate(0, -8) with { RotationDegrees = 90, ScaleX = 0.5f, ScaleY = 0.5f },
                     Shadows = [new ShadowSpec(0, 4, 8, 0, Theme.FocusRing), new ShadowSpec(0, 1, 2, 3, Theme.Border)],
                 },
@@ -948,8 +973,7 @@ public class ComponentParityFixtureTests
     {
         Width = 320,
         Height = 200,
-        BorderWidth = 2,
-        BorderColor = Theme.Border,
+        Border = new Border(2, Theme.Border),
         Background = Brush.Layered(
             new GridPattern(24, Theme.Border, 2) { Area = BoxArea.Border, ClipTo = BoxArea.Padding, Attachment = TileAttachment.Window },
             new DrawingPattern(TileArt, TileLength.Fraction(0.25f), 40, new ColorToken(Color.FromRgb(0x33, 0x44, 0x55)))
@@ -993,7 +1017,7 @@ public class ComponentParityFixtureTests
         stack.Add(new Box(new BoxStyle
         {
             Width = 200, Height = 100, Padding = new EdgeInsets(24, 8, 8, 4),
-            BorderWidth = 2, BorderColor = Theme.Border, BorderSides = BorderSides.Start,
+            Border = Border.Only(BorderSides.Start, 2, Theme.Border),
         }, new Box(new BoxStyle { Width = 40, Height = 40, Padding = new EdgeInsets(8, 4, 8, 4) })));
         stack.Add(new Positioned(new Text("start", TypeRole.BodyM, Theme.TextPrimary), top: 8, start: 16));
         return stack;
@@ -1049,7 +1073,7 @@ public class ComponentParityFixtureTests
         Background = Theme.Surface,
         Elevation = 2,
         Hover = new StyleDiff { Elevation = 3 },
-        Focus = new StyleDiff { BorderColor = Theme.FocusRing, BorderWidth = 2, Opacity = 0.95f },
+        Focus = new StyleDiff { Border = new Border(2, Theme.FocusRing), Opacity = 0.95f },
         Pressed = new StyleDiff
         {
             Transform = Transform2D.Scale(0.985f), Elevation = 1, Background = Theme.SurfaceSubtle,
@@ -1151,7 +1175,7 @@ public class ComponentParityFixtureTests
         PinnedRows = 1,
         PinnedColumns = 1,
         Label = "grid",
-        Marks = [new TableViewCell(0, 0, new Box(new BoxStyle { BorderWidth = 2, BorderColor = Theme.FocusRing }),
+        Marks = [new TableViewCell(0, 0, new Box(new BoxStyle { Border = new Border(2, Theme.FocusRing) }),
             mark: true, rows: 2, columns: 2)],
     };
 

@@ -84,6 +84,10 @@ public static class MaterialButtons
     /// <summary>Filled tonal: <c>SecondaryContainer</c> under <c>OnSecondaryContainer</c>, at the filled button's levels.</summary>
     internal static PartStyle FilledTonal { get; } = Contained(ColorRole.Subtle, ColorRole.OnSubtle, 0, 1, 0, 0);
 
+    // ButtonSmallTokens.OutlinedOutlineWidth of OutlineVariant. Compose draws it over the container (Modifier.border),
+    // so it takes no room: the label sits where the other buttons' does (#712).
+    private static ThemeBorder Outline { get; } = new ThemeBorder(1, ColorRole.Border) { Overlay = true };
+
     /// <summary>
     /// Outlined: no container, a label of <c>OnSurfaceVariant</c> and a 1dp outline of <c>OutlineVariant</c>
     /// (<c>ButtonSmallTokens.OutlinedOutlineWidth</c>), with the label's colour at 0.08, 0.1 and 0.1 as the state layer.
@@ -92,15 +96,14 @@ public static class MaterialButtons
     internal static PartStyle Outlined { get; } = new()
     {
         Foreground = ColorRole.TextSecondary,
-        BorderWidth = 1,
-        BorderColor = ColorRole.Border,
+        Border = Outline,
         Hover = new PartDiff { Background = ColorRole.TextSecondary.WithOpacity(Hover) },
         Focus = new PartDiff { Background = ColorRole.TextSecondary.WithOpacity(Focus) },
         Pressed = new PartDiff { Background = ColorRole.TextSecondary.WithOpacity(Pressed) },
         Disabled = new PartDiff
         {
             Foreground = ColorRole.TextSecondary.WithOpacity(DisabledLabel),
-            BorderColor = ColorRole.Border,
+            Border = Outline,
         },
     };
 
@@ -133,8 +136,7 @@ public static class MaterialButtons
         {
             // Material's 24dp, which the text kinds' 12 must not leak into: a look cannot un-state a member.
             Padding = EdgeInsets.Symmetric(24, 0),
-            BorderWidth = 0,
-            BorderColor = ThemeColor.None,
+            Border = new ThemeBorder(0, ThemeColor.None),
             // Its own, so it takes its pressed shape under any theme it is laid over.
             Transition = Morph,
             Pressed = Layer(ThemeColor.Of(ColorRole.Base, Variant.Primary), ColorRole.Surface, Pressed, 1) with
@@ -145,7 +147,8 @@ public static class MaterialButtons
             {
                 Background = ColorRole.TextPrimary.WithOpacity(DisabledContainer),
                 Foreground = ColorRole.TextSecondary.WithOpacity(DisabledLabel),
-                BorderColor = ThemeColor.None,
+                // The outlined recipe's disabled state states its outline, so the elevated one states none.
+                Border = new ThemeBorder(0, ThemeColor.None),
                 Elevation = 0,
             },
         }),

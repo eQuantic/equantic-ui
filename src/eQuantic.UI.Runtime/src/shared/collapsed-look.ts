@@ -23,9 +23,11 @@
  */
 
 import { num, tokenValue } from './css-values';
+import { CssBorder, NO_BORDER } from './lowering/borders';
 import {
   blankLayer,
   blendedFill,
+  BORDER_SLOT,
   px,
   RING_SLOT,
   shadowLayers,
@@ -37,16 +39,16 @@ import {
 } from './lowering/styles';
 import type { BoxStyleValue, CornerRadiiValue, StyleDiffValue, TransformValue } from './nodes';
 import { StateCorners } from './state-corners';
-import { CornerRadii, NO_COLOR } from './value-types';
+import { CornerRadii } from './value-types';
 
 /** The header's published fraction; 0 where no collapsing header publishes one, which is the resting look. */
 const FRACTION = 'var(--eq-collapse, 0)';
 
-/** The members of a diff that interpolate and write a declaration. A gradient does not, and a border width moves layout. */
+/** The members of a diff that interpolate and write a declaration. A gradient does not, and of a border only the colours do. */
 interface Members {
   readonly background?: StyleDiffValue['background'];
   readonly foreground?: StyleDiffValue['foreground'];
-  readonly borderColor?: StyleDiffValue['borderColor'];
+  readonly border?: StyleDiffValue['border'];
   readonly elevation?: StyleDiffValue['elevation'];
   readonly shadows?: StyleDiffValue['shadows'];
   readonly opacity?: StyleDiffValue['opacity'];
@@ -60,7 +62,10 @@ export function collapsedProperties(collapsed: StyleDiffValue): Set<string> {
   const properties = new Set<string>();
   if (collapsed.background) properties.add('background-color');
   if (collapsed.foreground) properties.add('color');
-  if (collapsed.borderColor) properties.add('border-color');
+  if (collapsed.border) {
+    properties.add('border-color');
+    properties.add('outline-color');
+  }
   if (collapsed.elevation != null || collapsed.shadows != null) properties.add('box-shadow');
   if (collapsed.opacity != null) properties.add('opacity');
   if (collapsed.backdropBlur != null) properties.add('backdrop-filter');
@@ -84,7 +89,7 @@ export function collapsedDeclarations(
   const named: Members = {
     background: taken('background') ? undefined : collapsed.background,
     foreground: taken('foreground') ? undefined : collapsed.foreground,
-    borderColor: taken('borderColor') ? undefined : collapsed.borderColor,
+    border: taken('border') ? undefined : collapsed.border,
     elevation: shadowTaken ? undefined : collapsed.elevation,
     shadows: shadowTaken ? undefined : collapsed.shadows,
     opacity: taken('opacity') ? undefined : collapsed.opacity,
@@ -103,13 +108,8 @@ export function collapsedDeclarations(
   if (named.foreground) {
     entries['color'] = mix(tokenValue(named.foreground), style.foreground ? tokenValue(style.foreground) : 'currentcolor');
   }
-  if (named.borderColor) {
-    // The border's colour is the one a box that draws a border says; one that draws none has only the text's.
-    const resting = style.borderWidth && style.borderWidth > 0
-      ? tokenValue(style.borderColor ?? NO_COLOR)
-      : 'currentcolor';
-    entries['border-color'] = mix(tokenValue(named.borderColor), resting);
-  }
+  // Only the colours of a border blend: its widths and lines are the box's own, or the box is refused (#712).
+  if (named.border) Object.assign(entries, new CssBorder(style.border ?? NO_BORDER).blending(named.border, mix));
   if (named.elevation != null || named.shadows != null) {
     const list = shadowBlend(style, named);
     if (list !== undefined) entries['box-shadow'] = list;
@@ -239,6 +239,8 @@ function shadowBlend(style: BoxStyleValue, named: Members): string | undefined {
   const nothing = (like: ShadowLayer): ShadowLayer => blankLayer(like.inner);
   const parts: string[] = [slots.hasInner ? WIDE_RING_SLOT : RING_SLOT];
   for (const inner of [false, true]) {
+    // The border's slot leads the inner layers, as in every list of the box (C# twin).
+    if (inner && slots.borderSlot) parts.push(BORDER_SLOT);
     const from = resting.filter((layer) => layer.inner === inner);
     const to = collapsed.filter((layer) => layer.inner === inner);
     // The outer layers of a box with an inner one are as many as the most of its lists, so the blend lines up with the

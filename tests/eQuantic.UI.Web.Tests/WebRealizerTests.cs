@@ -29,8 +29,7 @@ public class WebRealizerTests
             Padding = EdgeInsets.Symmetric(16, 0),
             Background = Theme.Colors(Variant.Primary).Base,
             CornerRadius = new CornerRadii(Radius.Md),
-            BorderWidth = 1,
-            BorderColor = Theme.BorderStrong,
+            Border = new Border(1, Theme.BorderStrong),
         });
 
         var node = Render(box);
@@ -58,8 +57,7 @@ public class WebRealizerTests
             Padding = EdgeInsets.Symmetric(16, 0),
             Background = Theme.Colors(Variant.Primary).Base,
             CornerRadius = new CornerRadii(Radius.Md),
-            BorderWidth = 1,
-            BorderColor = Theme.BorderStrong,
+            Border = new Border(1, Theme.BorderStrong),
         });
 
         Render(box).Attributes["style"].Should().Be(

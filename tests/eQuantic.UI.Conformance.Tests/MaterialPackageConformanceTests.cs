@@ -144,8 +144,8 @@ public class MaterialPackageConformanceTests
                 private static string Look(string name, PartStyle look, IAppTheme theme, Variant variant, bool disabled)
                 {
                     var box = look.ApplyTo(new BoxStyle(), theme, variant, disabled);
-                    return name + " " + Fill(box.Background) + " | " + N(box.Foreground) + " | " + (box.BorderWidth > 0 ? T(box.BorderColor) : "-")
-                        + " | " + box.BorderWidth + " | " + box.Elevation + " | " + box.Padding.Start + " | " + Diff(box.Hover) + " | " + Diff(box.Focus) + " | " + Diff(box.Pressed);
+                    return name + " " + Fill(box.Background) + " | " + N(box.Foreground) + " | " + (!box.Border.IsNone ? T(box.Border.Start.Color) : "-")
+                        + " | " + box.Border.Start.Width + " | " + box.Elevation + " | " + box.Padding.Start + " | " + Diff(box.Hover) + " | " + Diff(box.Focus) + " | " + Diff(box.Pressed);
                 }
 
                 public static string Buttons(MaterialTheme theme)

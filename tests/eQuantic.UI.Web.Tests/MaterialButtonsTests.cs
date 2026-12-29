@@ -160,15 +160,16 @@ public class MaterialButtonsTests
         var box = Drawn(Variant.Outline);
 
         box.Background.Should().BeNull();
-        box.BorderWidth.Should().Be(1, "ButtonSmallTokens.OutlinedOutlineWidth");
-        box.BorderColor.Should().Be(M.Border, "OutlineVariant");
+        box.Border.Start.Width.Should().Be(1, "ButtonSmallTokens.OutlinedOutlineWidth");
+        box.Border.Start.Color.Should().Be(M.Border, "OutlineVariant");
+        box.Border.Overlay.Should().BeTrue("Compose's border takes no room");
         box.Foreground.Should().Be(M.TextSecondary, "OnSurfaceVariant");
         box.Hover!.Background.Should().Be(Brush.Solid(M.TextSecondary.WithOpacity(0.08f)), "the label's colour at the hover layer, over nothing");
 
         var disabled = Drawn(Variant.Outline, disabled: true);
         disabled.Background.Should().BeNull("an outlined button has no container to dim");
         disabled.Foreground.Should().Be(M.TextSecondary.WithOpacity(0.38f));
-        disabled.BorderColor.Should().Be(M.Border, "DisabledOutlineColor is OutlineVariant, at full strength");
+        disabled.Border.Start.Color.Should().Be(M.Border, "DisabledOutlineColor is OutlineVariant, at full strength");
     }
 
     [Theory]
@@ -179,7 +180,7 @@ public class MaterialButtonsTests
         var box = Drawn(variant);
 
         box.Background.Should().BeNull();
-        box.BorderWidth.Should().Be(0);
+        box.Border.IsNone.Should().BeTrue();
         box.Foreground.Should().Be(M.Colors(Variant.Primary).Base, "TextButtonTokens.LabelTextColor is Primary");
         box.Padding.Should().Be(EdgeInsets.Symmetric(12, 0), "ButtonDefaults.TextButtonContentPadding");
         box.Hover!.Background.Should().Be(Brush.Solid(M.Colors(Variant.Primary).Base.WithOpacity(0.08f)));

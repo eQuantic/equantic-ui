@@ -132,8 +132,8 @@ public sealed class FileUpload : StatefulComponent
             Width = SizeValue.Fill,
             Padding = EdgeInsets.All(Space.S6),
             Background = _over && enabled ? theme.Colors(Variant.Primary).Subtle : slot?.Fill ?? theme.SurfaceSubtle,
-            BorderWidth = _over && enabled ? 2 : slot?.BorderWidth ?? 1,
-            BorderColor = _over && enabled ? theme.Colors(Variant.Primary).Base : slot?.BorderColor ?? theme.BorderStrong,
+            Border = new Border(_over && enabled ? 2 : slot?.BorderWidth ?? 1,
+                _over && enabled ? theme.Colors(Variant.Primary).Base : slot?.BorderColor ?? theme.BorderStrong),
             CornerRadius = new CornerRadii(slot?.Radius ?? theme.Shape(ShapeScale.Large)),
             Opacity = enabled ? null : 0.6f,
         }, invitation);
@@ -192,8 +192,7 @@ public sealed class FileUpload : StatefulComponent
             Width = SizeValue.Fill,
             Padding = EdgeInsets.All(Space.S3),
             Background = theme.Surface,
-            BorderWidth = 1,
-            BorderColor = theme.Border,
+            Border = new Border(1, theme.Border),
             CornerRadius = new CornerRadii(theme.Shape(ShapeScale.Medium)),
         }, row);
     }
