@@ -1,5 +1,6 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using eQuantic.UI.Compiler.CodeGen.Extensions;
 using eQuantic.UI.Compiler.CodeGen.Ir;
 
 namespace eQuantic.UI.Compiler.CodeGen.Strategies.Primitives;
@@ -113,9 +114,13 @@ public class CompareToStrategy : IExpressionIrStrategy
     {
         var access = (MemberAccessExpressionSyntax)invocation.Expression;
         var type = context.SemanticHelper.GetType(access.Expression);
-        // Guid is deliberately ABSENT: Guid.CompareTo orders by the struct's COMPONENTS, which is
-        // not the string order a guid rides as here — a sort that disagrees across the seam is
-        // worse than a fence.
+        // A Guid rides as its lowercase text, whose digits stand in the order .NET compares its fields
+        // (ValueOrdering), so two of them take the ordered three-way. Handed an object, whose text may be
+        // no Guid's, the call stays refused.
+        if (type.IsNamed("System.Guid"))
+            return context.SemanticHelper.GetSymbol(invocation) is IMethodSymbol { Parameters: [{ Type: var other }] } && other.IsNamed("System.Guid")
+                ? SpecialType.System_Int64
+                : null;
         // An enum compares by its underlying value, its member's key looked up: a number, a 64-bit enum's a
         // BigInt, which takes the ordered three-way as a long does (#551). A flags enum kept the call, a
         // method no number has.
