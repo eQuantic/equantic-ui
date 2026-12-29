@@ -310,6 +310,18 @@ public class CSharpToJsConverter
         }
     }
 
+    /// <summary>
+    /// Refuses at <paramref name="at"/> a class the browser makes a value of the server's again on
+    /// (<c>{ of: Order, own: true }</c>), where its module cannot load or lacks what the browser asks of it
+    /// (<see cref="TwinBase.RefusalOf"/>): the spec names the class, and no expression does (#3190). Said once, and not
+    /// again where the code named the class.
+    /// </summary>
+    internal void RefuseOneMadeAgain(INamedTypeSymbol type, SyntaxNode at)
+    {
+        if (!RefusedTwins.Contains(type.TwinReference()))
+            ((INamedTypeSymbol)type.WithNullableAnnotation(NullableAnnotation.None)).ReportIfKeptOut(at, _context);
+    }
+
     /// <summary>A compile-time constant of <paramref name="type"/> as its JavaScript value, by the one
     /// writer of every constant's value (<see cref="ConstantLiteral"/>), the runtime import a decimal
     /// needs registered; null where the value has no spelling here. A constant held as a type it is boxed into is

@@ -26,7 +26,7 @@ public class PressedStateTests
     {
         var host = Host(out _);
         host.PressDown(40, 36).Should().BeTrue();
-        host.Pressed.Should().NotBeNull();
+        host.Pressed.Should().ContainSingle();
         host.NeedsRender.Should().BeTrue();
     }
 
@@ -46,7 +46,7 @@ public class PressedStateTests
         host.PressDown(40, 36);
         host.PressUp(150, 75).Should().BeFalse("releasing outside cancels");
         fired.Should().Be(1);
-        host.Pressed.Should().BeNull();
+        host.Pressed.Should().BeEmpty();
     }
 
     /// <summary>

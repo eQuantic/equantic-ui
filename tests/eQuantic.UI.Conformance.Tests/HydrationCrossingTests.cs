@@ -420,6 +420,51 @@ public class HydrationCrossingTests(CrossingTwins twins) : IClassFixture<Crossin
         drawn.Should().EndWith("traded 9007199254740997 b 5.00");
     }
 
+    /// <summary>What a page of <see cref="CrossingTakenPage"/> sends: one value of each type.</summary>
+    private const string Everything = """["2026-12-31","09:30:00",["2026-12-25"],[1,2,3],["9007199254740993","1"],["b","a"],[["a","0.1"],["b","2.50"]],["2027-02-28"],[[3,"c"],[1,"a"]],{"lengths":[2,3],"items":[1,2,3,4,5,6]},[4,2],["9007199254740993"],[["a","00:00:00"],["b","01:30:00"]]]""";
+
+    /// <summary>A date, a time and each collection the browser holds as a class of its own reach an action, and come back as
+    /// what C# declares: a page's call of one was refused for its type (#3166).</summary>
+    [Fact]
+    public async Task ADateATimeAndEachCollection_ReachAnActionAndComeBack()
+    {
+        var answer = await AnsweredAsync(typeof(CrossingTakenPage), nameof(CrossingTakenPage.Taken), Everything);
+        var (arguments, drawn) = twins.Asked(nameof(CrossingTakenPage), "take", answer);
+
+        arguments.Should().Be(Everything, "it is what the page's own call writes");
+        drawn.Should().Be("day 2027 10 | off True ranks 1,2,3 | waiting 9007199254740994 2 walk b | prices a 0.2,b 5.00 | days 3 names 3c,1a | grid 6 of 2"
+            + " | seats True some 9007199254740994 | places a 0,b 1.5 | home https://app.test/a%20b running 10.0.9");
+    }
+
+    /// <summary>A stack a record of the app's holds reaches an action with its top on top, and comes back so: the action popped
+    /// the first step the page had pushed (#3183).</summary>
+    [Fact]
+    public async Task AStackInsideARecord_ReachesAnActionTopFirst()
+    {
+        const string sent = """[{"steps":["ccc","bb","a"],"taken":[[9,8,7]]}]""";
+
+        var answer = await AnsweredAsync(typeof(CrossingUndoPage), nameof(CrossingUndoPage.Undo), sent);
+        var (arguments, drawn) = twins.Asked(nameof(CrossingUndoPage), "take", answer);
+
+        arguments.Should().Be(sent, "it is what the page's own call writes");
+        answer.Should().Be("""{"success":true,"result":{"steps":["bb","a"],"taken":[[8,7],[9,3]]}}""");
+        drawn.Should().Be("next bb of bb,a | taken 8,7;9,3");
+    }
+
+    /// <summary>A <c>Uri</c> and a <c>Version</c>, which a page builds none of, go back to an action as the server sent them (#3166).</summary>
+    [Fact]
+    public async Task AUriAndAVersionTheServerSent_AreSentBackWhole()
+    {
+        const string sent = """["https://app.test/a%20b","10.0.9",["https://app.test/a%20b"]]""";
+        var taken = await AnsweredAsync(typeof(CrossingTakenPage), nameof(CrossingTakenPage.Taken), Everything);
+        var kept = await AnsweredAsync(typeof(CrossingTakenPage), nameof(CrossingTakenPage.Kept), sent);
+
+        var (arguments, drawn) = twins.AskedInTurn(nameof(CrossingTakenPage), ("take", taken), ("keep", kept));
+
+        arguments[1].Should().Be(sent, "it is what the page's own call writes");
+        drawn.Should().EndWith("home https://app.test/a%20b running 10.0.9 kept app.test 9 1");
+    }
+
     /// <summary>
     /// The page served for a load, and what its twin draws on the payload of that load and on the state
     /// a navigation to it receives.
