@@ -661,7 +661,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  SegmentedControl.cs  var height = ControlMetrics.Height(context, Size);
+  SegmentedControl.cs  var (slot, size, height, look) = ControlMetrics.Segmented(context, Size, Style);
   Tokens.cs  SizeVariant.Medium => density == Density.Compact ? 32 : 40,
   Tokens.cs  SizeVariant.Large => density == Density.Compact ? 40 : 48,
   ```
@@ -674,7 +674,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  SegmentedControl.cs  StyleOverride = theme.Type(TypeRole.Label).WithSize(Sizing.LabelSize(Size, context.Density)),
+  SegmentedControl.cs  var labelType = ControlMetrics.LabelType(context, look, size);
   Tokens.cs  SizeVariant.Medium => density == Density.Compact ? 13 : 15,
   ```
 
@@ -775,7 +775,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Stepper.cs  var height = ControlMetrics.Height(context, Size);
+  Stepper.cs  var (slot, size, height, look) = ControlMetrics.Segmented(context, Size, Style);
   Stepper.cs  var box = new Box(new BoxStyle { Width = height, Height = SizeValue.Fill }, centered);
   Stepper.cs  row.Add(new Box(new BoxStyle { MinWidth = height, Height = SizeValue.Fill }, reading));
   ```
@@ -2257,7 +2257,7 @@ the pill's 40 down.
 
   ```
   SegmentedControl.cs  var inset = slot?.Inset ?? 3f;                    // the track's lip around the thumb
-  SegmentedControl.cs  CornerRadius = new CornerRadii(trackRadius - inset),   // 10 - 3 = 7
+  SegmentedControl.cs  CornerRadius = trackCorners.Deflate(inset),
   ```
 
 ### C6 SegmentedControl · behaviour · **unverified**
@@ -3625,7 +3625,7 @@ the pill's 40 down.
   Select.cs  var height = ControlMetrics.Height(context, SizeVariant.Medium, slot?.Controls);
               Width = SizeValue.Fill,
               Padding = EdgeInsets.Symmetric(Space.S3, 0),
-  TextInput.cs  VisualNode? leading = null, SizeVariant size = SizeVariant.Large, VisualNode? trailing = null,
+  TextInput.cs  VisualNode? leading = null, SizeVariant? size = null, VisualNode? trailing = null,
   TextInput.cs  var paddingX = _focused ? restPadding - (focusBorder - restBorder) : restPadding;
   ```
 
