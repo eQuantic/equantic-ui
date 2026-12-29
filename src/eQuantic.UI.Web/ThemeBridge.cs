@@ -392,6 +392,15 @@ public static class ThemeBridge
             case ThemeColor themeColor:
                 ThemeColorJson(sb, themeColor);
                 break;
+            // A part look's size (#2569): dp as a number, the two words by their names, the window less an inset as an object.
+            case SizeValue size:
+                sb.Append(size.Kind switch
+                {
+                    SizeKind.Fixed => Num(size.Value),
+                    SizeKind.WindowMinus => "{\"windowMinus\":" + Num(size.Value) + "}",
+                    _ => "\"" + Camel(size.Kind.ToString()) + "\"",
+                });
+                break;
             case ThemeBrush themeBrush:
                 ThemeBrushJson(sb, themeBrush, writeRecord);
                 break;

@@ -289,6 +289,15 @@ describe('PartStyle: a look laid over a box, and over another look', () => {
     expect(PartStyle.merge(recipe, new PartStyle({ role: 'caption' }))!.type).toBeNull();
   });
 
+  it('drops the corners under a state\'s diff that names a step of the shape scale', () => {
+    const under = new PartDiff({ cornerRadius: new CornerRadii(999), elevation: 1 });
+    const merged = PartDiff.merge(under, new PartDiff({ shape: 'small' }))!;
+    expect(merged.cornerRadius).toBeNull();
+    expect(merged.shape).toBe('small');
+    expect(merged.elevation).toBe(1);
+    expect(PartDiff.merge(under, new PartDiff({ elevation: 2 }))!.cornerRadius).toEqual(new CornerRadii(999));
+  });
+
   it('lets a nearer step of the scale win over corners stated beneath it', () => {
     const cornered = new PartStyle({ cornerRadius: new CornerRadii(4), shape: 'small' });
     const stepped = PartStyle.merge(cornered, new PartStyle({ shape: 'full' }))!;

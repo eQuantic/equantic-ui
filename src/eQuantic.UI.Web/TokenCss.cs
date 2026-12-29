@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using System.Globalization;
 using eQuantic.UI.Primitives;
 
@@ -355,6 +356,18 @@ public static class TokenCss
         return kept.Count == 0 ? null : string.Join(", ", kept);
     }
 
+    /// <summary>
+    /// The list for the sizes alone, or null where the spec does not name <see cref="StyleChannels.Size"/>: what the slot
+    /// of a box a state resizes glides (#2569), which draws no corner and no colour. The TypeScript twin is
+    /// <c>sizeTransition</c>.
+    /// </summary>
+    internal static string? SizeTransition(TransitionSpec spec) =>
+        spec.Channels.HasFlag(StyleChannels.Size)
+            ? TransitionExcept(spec with { Channels = StyleChannels.Size }, Corners)
+            : null;
+
+    private static readonly FrozenSet<string> Corners = FrozenSet.ToFrozenSet(["border-radius"], StringComparer.Ordinal);
+
     private static string Timing(TransitionSpec spec) =>
         $"{MotionTime(spec.DurationMs)} {Bezier(spec.Easing)}" + (spec.DelayMs > 0 ? $" {MotionTime(spec.DelayMs)}" : "");
 
@@ -395,6 +408,8 @@ public static class TokenCss
             yield return "height";
             yield return "max-width";
             yield return "max-height";
+            // The corners are geometry too (#2569).
+            yield return "border-radius";
         }
     }
 }
