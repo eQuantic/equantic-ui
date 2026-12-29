@@ -5,7 +5,7 @@ import { is } from './exceptions';
 import { maxBy, minBy } from './linq';
 import { order as sortOrder } from './list';
 import { asReference } from './marks';
-import { comparerOf, type Ordering } from './ordering';
+import { comparedTo, comparerOf, type Ordering } from './ordering';
 import { count, first, last, order, orderBy, skip, take, thenBy, where } from './query';
 import type { SortOrder } from './sort';
 
@@ -240,5 +240,54 @@ describe('the comparer of an ordering', () => {
       }
       expect(is(thrown, 'System.ArgumentException')).toBe(true);
     }
+  });
+});
+
+describe('CompareTo through IComparable<T> (#3290)', () => {
+  it('compares a value as its own type does, by what it is', () => {
+    expect(comparedTo(2, 10)).toBeLessThan(0);
+    expect(comparedTo('b', 'a')).toBeGreaterThan(0);
+    expect(comparedTo('a', 'B')).toBeLessThan(0);
+    expect(comparedTo(true, false)).toBeGreaterThan(0);
+    expect(comparedTo(Decimal.from('9.0'), Decimal.from('9'))).toBe(0);
+    expect(comparedTo([1, 'b'], [1, 'a'])).toBeGreaterThan(0);
+  });
+
+  it('compares a box by its type with a value that is in none', () => {
+    expect(comparedTo(box('b', 'c'), 'a')).toBeGreaterThan(0);
+    expect(comparedTo(box('b', 'c'), null)).toBe(1);
+  });
+
+  it("orders a Guid's text by its digits, and no other text", () => {
+    expect(comparedTo('a', 'B', 'value')).toBeGreaterThan(0);
+  });
+
+  it('orders each item of a tuple as its type does, where the value does not show it', () => {
+    expect(comparedTo([1, 'a'], [1, 'B'], [undefined, 'value'])).toBeGreaterThan(0);
+    expect(comparedTo(['average'], ['high'], [{ low: 0, high: 1, average: 2 }])).toBeGreaterThan(0);
+    expect(comparedTo([[2, 'a'], 1], [[2, 'B'], 1], [[undefined, 'value'], undefined])).toBeGreaterThan(0);
+    expect(comparedTo([null, 'a'], [null, 'B'], ['value', 'value'])).toBeGreaterThan(0);
+    // A char held as the interface is in a box, which says its type, and an object's comparer asks both what they are.
+    expect(comparedTo([box('a', 'c')], ['B'], ['value'])).toBeGreaterThan(0);
+    expect(comparedTo([box('a', 'c')], [box('B', 'c')], ['boxed'])).toBeGreaterThan(0);
+    expect(() => comparedTo([1], ['a'], ['boxed'])).toThrow('Object must be of type Int32.');
+    expect(() => comparedTo([{}], [{}], ['reference'])).toThrow('At least one object must implement IComparable.');
+  });
+
+  it("calls an app's CompareTo with what it is handed, a null included", () => {
+    const weight = { grams: 5, compareTo: (other: { grams: number } | null) => (other === null ? 7 : 5 - other.grams) };
+    expect(comparedTo(weight, { grams: 3 })).toBe(2);
+    expect(comparedTo(weight, null)).toBe(7);
+  });
+
+  it('puts a null below every value, and throws where it is the one that compares', () => {
+    expect(comparedTo(0, null)).toBe(1);
+    let thrown: unknown;
+    try {
+      comparedTo(null, 1);
+    } catch (error) {
+      thrown = error;
+    }
+    expect(is(thrown, 'System.NullReferenceException')).toBe(true);
   });
 });

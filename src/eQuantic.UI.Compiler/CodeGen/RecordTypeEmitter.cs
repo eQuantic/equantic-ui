@@ -353,6 +353,7 @@ public class RecordTypeEmitter
         TwinOwnMembers.RefuseKeptOnTheServer(type, ModelFor(type), _converter);
         TwinBase.RefuseOneWithNoTwin(type, ModelFor(type), _converter);
         DefaultText.RefuseANameNotHeld(type, ModelFor(type), _converter);
+        ComparedParameters.RefuseAnUnorderedBase(type, ModelFor(type), _converter);
         var members = type.ValueMembers(ModelFor(type));
         var (baseName, clause) = BaseInfo(type);
 
@@ -1082,10 +1083,12 @@ public class RecordTypeEmitter
     /// What a conversion is CALLED, from the symbol — the one place that decides it, so the emitted
     /// method and every call site cannot drift apart. Direction is symbol equality against the
     /// declaring type, and the other side's name uses the minimally-qualified display the call site
-    /// has always used.
+    /// has always used. A generic type's is named as it is declared, by its type parameter: a call reaches it closed over
+    /// a type, and asked for <c>fromInt</c> where the class has <c>fromT</c> (#3332).
     /// </summary>
     internal static string ConversionNameFor(IMethodSymbol conversion)
     {
+        conversion = conversion.OriginalDefinition;
         var toSelf = SymbolEqualityComparer.Default.Equals(
             conversion.ReturnType, conversion.ContainingType);
         var other = toSelf ? conversion.Parameters[0].Type : conversion.ReturnType;
