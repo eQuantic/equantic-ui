@@ -7,10 +7,12 @@ content SHALL be as wide as it takes on one line, whatever part of the view it s
 end, from the start as the reading direction has it. A width the content states, a fixed one or the window's, and the most it
 says it may be SHALL stand, and a box that fills a view that fills its viewport and states its least width SHALL be the wider
 of the two, as its own requirement says: on the web whatever draws it, a component, an adaptive child, a run or a wrapper that
-takes its size, and in a box or a column that fills the view too, and on Photon where the view holds it itself. Content
-narrower than the view fills it on both targets where the view fills its viewport. On the web it does without that too, and
-there a control as wide as its own content SHALL keep that width. Content of a view that does not fill its viewport SHALL keep
-its own height. A line, a column or a `Flexible` that holds the view itself SHALL be no wider for what the view holds.
+takes its size, and in what fills the view, and on Photon where the view holds it itself. Where the outermost of what the view
+holds takes its width from what is in it, a row, a column or a card that states none, and in a grid with an `Auto` column,
+such a box SHALL be as wide as it takes on one line, and what stands after it SHALL be after all it holds. Content narrower
+than the view fills it on both targets where the view fills its viewport. On the web it does without that too, and there a
+control as wide as its own content SHALL keep that width. Content of a view that does not fill its viewport SHALL keep its own
+height. A line, a column or a `Flexible` that holds the view itself SHALL be no wider for what the view holds.
 
 What fills has no width of its own to give the content: in a view that fills its viewport a `Canvas`, a `Drawing`, an `Image`
 or a `WebFrame` that fills SHALL be as wide as the view, or as what stands with it where that is wider, and the view SHALL not
@@ -99,3 +101,9 @@ SHALL make the content as wide as what they hold takes together, and on the web 
   around a text of sixty words, on the web
 - **THEN** the box is 400 wide, the text takes several lines, and there is nothing to scroll, and in a view 200 wide the box is
   300 wide and the view scrolls by 100
+
+#### Scenario: A least width in a row that takes its width from it
+
+- **WHEN** a view 400 wide that fills its viewport holds a row that states no width, over a component whose box fills its width
+  and states a `MinWidth` of 300 around content 900 wide, and a text after it, on the web
+- **THEN** the box is 900 wide, the text is after it, and the view scrolls to the end of the text

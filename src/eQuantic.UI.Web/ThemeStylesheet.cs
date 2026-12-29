@@ -645,9 +645,11 @@ public static class ThemeStylesheet
     /// <c>inherit</c>, takes the width the holder has.
     /// </para>
     /// <para>
-    /// A box that fills and states its least width is read so too, in a view that fills its viewport alone: it asks for what it
-    /// states and no more, so it is as wide as the wider of the two, as the box the view holds itself is, which has no room
-    /// around it. In a view that does not, a line in such a box is as long as it is (<c>--eq-least</c>).
+    /// A box that fills and states its least width is read so too, where what stands between it and a view that fills its
+    /// viewport has the view's width: it asks for what it states and no more, so it is as wide as the wider of the two, as the
+    /// box the view holds itself is, which has no room around it. In a view that does not fill its viewport, and where the
+    /// outermost element of the view takes its width from what it holds, a row or a card, a line in such a box is as long as it
+    /// is, and what stands after the box is after all of it (<c>--eq-least</c>).
     /// </para>
     /// </summary>
     private static string APictureInASidewaysRoom { get; } = WriteAPictureInASidewaysRoom();
@@ -665,6 +667,9 @@ public static class ThemeStylesheet
         var lines = $":where({room}{Of("display:grid")}, {room} :where({stretching}, .eq-anchorhost, {Of("display:grid")}))";
         // What gives each child its own width: a column that stretches its children, a block and a grid.
         var giving = $":where({room}, {room} :where({stretching}, :not({Of("display:flex")}, {boxless}, .eq-field, .eq-loading)))";
+        // What draws a box in a room. One that says neither that it is as wide as its place nor that it may be squeezed, as a
+        // scroller does, takes its width from what it holds, and where it is the outermost so does everything in it.
+        var drawn = $":where({room} :not({boxless}, {room}))";
         // What is as wide as what it holds wherever it stands, what is so in a block alone, and what an item of a column says
         // to be so there.
         var hugging = $"{Of("width:fit-content", "position:absolute", "position:fixed", "justify-self:start")}, .eq-overlay, .eq-anchor-panel";
@@ -674,8 +679,10 @@ public static class ThemeStylesheet
         var share = $"{Of("min-width:0")}:not({Of("max-width:100%")})";
         string[] rules =
         [
+            $"{drawn} > * {{ --eq-outermost: initial; }}",
             $":where({room}) {{ --eq-fills: inline-size; --eq-least: none; }}",
-            $":where({room}{Of("display:grid")}) {{ --eq-least: initial; }}",
+            $":where({room}{Of("display:grid")}) {{ --eq-least: initial; --eq-outermost: none; }}",
+            $"{drawn}:where(:not({across}, {Of("min-width:0")})) {{ --eq-least: var(--eq-outermost, inherit); }}",
             $":where({room} *) {{ --eq-fills: initial; }}",
             $":where({room}, {room} :not({boxless})) > * {{ --eq-apart: none; --eq-apart-own: none; --eq-apart-control: none; }}",
             $"{giving} > * {{ --eq-apart: initial; }}",
