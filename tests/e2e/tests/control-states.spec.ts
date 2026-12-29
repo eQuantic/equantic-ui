@@ -1,0 +1,281 @@
+import { test, expect, type Locator, type Page } from '@playwright/test';
+import { hydration, nextFrames, notAdopted, open } from '../support/pages';
+
+// Firefox too: a control of several nodes is a host that generates no box, and a sized state is a slot around one. What an engine
+// matches and glides there is its own (#2569, #2602).
+
+/**
+ * What a control's state reaches, driven in a browser on the sample's /control-states: a state's own size and corners
+ * (#2569), which no unit test can see glide, and a control of several nodes, whose parts follow it under a real pointer
+ * and a real keyboard (#2602).
+ */
+
+async function drawn(page: Page) {
+  await open(page, '/control-states');
+  expect(notAdopted('/control-states', await hydration(page))).toBeNull();
+  await nextFrames(page);
+}
+
+/** An element's rectangle on the page. */
+const rect = (element: Locator) => element.evaluate((node) => {
+  const { x, y, width, height } = node.getBoundingClientRect();
+  return { x, y, width, height, cx: x + width / 2, cy: y + height / 2 };
+});
+
+/** The element with its transitions stopped half way through, read while they stand there. */
+const halfWay = (element: Locator) => element.evaluate((node) => {
+  getComputedStyle(node).width;
+  const animations = node.getAnimations();
+  for (const animation of animations) {
+    animation.pause();
+    animation.currentTime = Number(animation.effect!.getComputedTiming().duration) / 2;
+  }
+  const box = node.getBoundingClientRect();
+  const read = {
+    moving: animations.length,
+    width: box.width,
+    cx: box.x + box.width / 2,
+    cy: box.y + box.height / 2,
+    radius: Number.parseFloat(getComputedStyle(node).borderTopLeftRadius),
+  };
+  for (const animation of animations) animation.play();
+  return read;
+});
+
+const style = (element: Locator, name: 'color' | 'borderTopColor' | 'borderTopLeftRadius' | 'boxShadow') =>
+  element.evaluate((node, property) => getComputedStyle(node)[property], name);
+
+test('a pressed handle grows about its own centre, gliding, and moves nothing around it', async ({ page }) => {
+  await drawn(page);
+  const control = page.getByRole('switch', { name: 'Sync' });
+  const slot = control.locator('.eq-slot');
+  const handle = slot.locator('> .eq-box');
+  const rest = await rect(handle);
+  const track = await rect(control);
+  const room = await rect(slot);
+  expect(rest.width).toBe(16);
+
+  await page.mouse.move(rest.cx, rest.cy);
+  await page.mouse.down();
+  const half = await halfWay(handle);
+  expect(half.moving).toBeGreaterThan(0);
+  expect(half.width).toBeGreaterThan(16);
+  expect(half.width).toBeLessThan(28);
+  // Within half a pixel: WebKit on Linux reads a gliding centre at 259.77 for 260, and one grown from a corner is 3 off.
+  expect(half.cx).toBeCloseTo(rest.cx, 0);
+  expect(half.cy).toBeCloseTo(rest.cy, 0);
+
+  await expect.poll(async () => (await rect(handle)).width).toBe(28);
+  const pressed = await rect(handle);
+  expect(pressed.cx).toBeCloseTo(rest.cx, 1);
+  expect(pressed.cy).toBeCloseTo(rest.cy, 1);
+  expect(await rect(control)).toEqual(track);
+  expect(await rect(slot)).toEqual(room);
+
+  await page.mouse.up();
+  const pictured = page.getByRole('switch', { name: 'Pictured pressed' }).locator('.eq-slot > .eq-box');
+  // The click turned it off too: its resting size glides on the slot and its pressed one on the handle, whose sum stays 28
+  // but for the fraction each engine lays a length out in.
+  expect((await rect(pictured)).width).toBeCloseTo(28, 1);
+});
+
+/** The handle's slot and the handle after a change of the resting size, their transitions stopped half way. */
+const resizingHalfWay = (control: Locator) => control.evaluate(async (node) => {
+  const slot = node.querySelector('.eq-slot')!;
+  const box = slot.firstElementChild!;
+  for (let frame = 0; frame < 10 && slot.getAnimations().length === 0; frame++) {
+    await new Promise((next) => requestAnimationFrame(next));
+  }
+  const animations = [...slot.getAnimations(), ...box.getAnimations()];
+  for (const animation of animations) {
+    animation.pause();
+    animation.currentTime = Number(animation.effect!.getComputedTiming().duration) / 2;
+  }
+  const read = { slot: slot.getBoundingClientRect().width, box: box.getBoundingClientRect().width };
+  for (const animation of animations) animation.play();
+  return read;
+});
+
+// The resting size glides on the slot (#2569), and the box in it with it: from code, where nothing is pressed, and out of
+// a press, where the box leaves the pressed size over a slot that is still growing, the two adding up as Photon's do.
+test('a switch turned on glides its handle to the new size, from code and out of a press', async ({ page }) => {
+  await drawn(page);
+  const control = page.getByRole('switch', { name: 'Sync' });
+  const handle = control.locator('.eq-slot > .eq-box');
+  const toggle = () => control.evaluate((node) => (node as HTMLElement).click());
+
+  await toggle();
+  const fromCode = await resizingHalfWay(control);
+  expect(fromCode.slot).toBeGreaterThan(16);
+  expect(fromCode.slot).toBeLessThan(24);
+  expect(fromCode.box).toBeCloseTo(fromCode.slot, 1);
+  await expect.poll(async () => (await rect(handle)).width).toBe(24);
+
+  await toggle();
+  await expect.poll(async () => (await rect(handle)).width).toBe(16);
+
+  const at = await rect(handle);
+  await page.mouse.move(at.cx, at.cy);
+  await page.mouse.down();
+  await expect.poll(async () => (await rect(handle)).width).toBe(28);
+  await page.mouse.up();
+  const released = await resizingHalfWay(control);
+  expect(released.slot).toBeGreaterThan(16);
+  expect(released.slot).toBeLessThan(24);
+  // The resting size the slot is at, and what is left of what the press added: never under the size it ends at.
+  expect(released.box).toBeCloseTo(28 - (released.slot - 16) / 2, 0);
+  await expect.poll(async () => (await rect(handle)).width).toBe(24);
+});
+
+// The cross-pin with Photon (#2569): the same numbers StateShapeNativeTests asserts on the same two switches.
+test('the handle and its siblings stand where Photon draws them', async ({ page }) => {
+  await drawn(page);
+  const first = page.getByRole('switch', { name: 'Sync' });
+  const second = page.getByRole('switch', { name: 'Pictured pressed' });
+  const track = first.locator('> .eq-box');
+  const origin = await rect(track);
+  const from = async (element: Locator) => {
+    const at = await rect(element);
+    return { x: at.x - origin.x, y: at.y - origin.y, width: at.width, height: at.height };
+  };
+  const handle = first.locator('.eq-slot > .eq-box');
+  const sibling = second.locator('> .eq-box');
+  const picture = second.locator('.eq-slot > .eq-box');
+
+  expect(await from(track)).toEqual({ x: 0, y: 0, width: 52, height: 32 });
+  expect(await from(handle)).toEqual({ x: 8, y: 8, width: 16, height: 16 });
+  expect(await from(sibling)).toEqual({ x: 68, y: 0, width: 52, height: 32 });
+  expect(await from(picture), 'pictured pressed').toEqual({ x: 70, y: 2, width: 28, height: 28 });
+
+  const at = await rect(handle);
+  await page.mouse.move(at.cx, at.cy);
+  await page.mouse.down();
+  await expect.poll(() => from(handle)).toEqual({ x: 2, y: 2, width: 28, height: 28 });
+  expect(await from(track)).toEqual({ x: 0, y: 0, width: 52, height: 32 });
+  expect(await from(sibling)).toEqual({ x: 68, y: 0, width: 52, height: 32 });
+  await page.mouse.up();
+});
+
+test('a full corner glides to a small one as it is drawn', async ({ page }) => {
+  await drawn(page);
+  const box = page.getByRole('button', { name: 'Morph', exact: true }).locator('> .eq-box');
+  expect(await style(box, 'borderTopLeftRadius')).toBe('20px');
+
+  const at = await rect(box);
+  await page.mouse.move(at.cx, at.cy);
+  await page.mouse.down();
+  const half = await halfWay(box);
+  expect(half.moving).toBeGreaterThan(0);
+  // A corner written 999 would still be past the box's half here: interpolated as drawn, it is between the two.
+  expect(half.radius).toBeGreaterThan(8);
+  expect(half.radius).toBeLessThan(20);
+  await expect.poll(() => style(box, 'borderTopLeftRadius')).toBe('8px');
+  await page.mouse.up();
+});
+
+test('the ring of a surface a state sizes is drawn round the box in its slot', async ({ page }) => {
+  await drawn(page);
+  // The sample has no control whose own surface a state sizes: the sheet's rules are asked of that markup itself.
+  await page.evaluate(() => {
+    const main = document.querySelector('.eq-pressable')!.parentElement!;
+    main.insertAdjacentHTML('afterbegin', '<button id="sized" class="eq-pressable" aria-label="Sized">'
+      + '<div class="eq-slot" style="width:40px;height:40px"><div class="eq-box" style="width:28px;height:28px"></div></div></button>');
+  });
+  const control = page.locator('#sized');
+  await control.focus();
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Tab');
+  await expect(control).toBeFocused();
+
+  await expect.poll(() => style(control.locator('.eq-slot > .eq-box'), 'boxShadow')).not.toBe('none');
+  expect(await style(control.locator('.eq-slot'), 'boxShadow')).toBe('none');
+});
+
+/** The first field of the screen: the box with the entry, and the box of the label above it. */
+async function field(page: Page) {
+  const entry = page.getByRole('textbox', { name: 'Email' }).first();
+  const box = page.locator('[data-field-box]');
+  await entry.evaluate((node) => {
+    let at = node.parentElement!;
+    while (getComputedStyle(at).borderTopWidth !== '1px') at = at.parentElement!;
+    at.setAttribute('data-field-box', '');
+  });
+  const label = page.getByText('Email', { exact: true }).first().locator('xpath=ancestor::div[contains(@class,"eq-box")][1]');
+  return { entry, box, label };
+}
+
+test('a part follows the control it is part of: hovered and focused with it', async ({ page }) => {
+  await drawn(page);
+  const { entry, box, label } = await field(page);
+  const border = await style(box, 'borderTopColor');
+  const ink = await style(label, 'color');
+
+  await label.hover();
+  await expect.poll(() => style(box, 'borderTopColor'), 'the pointer on the label hovers the field').not.toBe(border);
+  // The gap the column leaves between the label and the box draws nothing, so the pointer there is on neither.
+  const [above, below] = [await rect(label), await rect(box)];
+  const top = above.y + above.height;
+  expect(below.y).toBeGreaterThan(top);
+  await page.mouse.move(below.x + 4, (top + below.y) / 2);
+  await expect.poll(() => style(box, 'borderTopColor'), 'the pointer between the two hovers neither').toBe(border);
+  await page.mouse.move(0, 0);
+  await expect.poll(() => style(box, 'borderTopColor')).toBe(border);
+
+  await entry.focus();
+  await expect.poll(() => style(label, 'color'), 'the entry focused is the field focused').not.toBe(ink);
+  const focused = await style(label, 'color');
+
+  // A control of its own inside the field: its focus is not the field's.
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'Look up' }).first()).toBeFocused();
+  await expect.poll(() => style(label, 'color')).toBe(ink);
+
+  const pictured = page.getByText('Email', { exact: true }).nth(1).locator('xpath=ancestor::div[contains(@class,"eq-box")][1]');
+  expect(await style(pictured, 'color'), 'a pictured focus').toBe(focused);
+});
+
+test('a disabled control shows no state', async ({ page }) => {
+  await drawn(page);
+  await page.getByRole('button', { name: 'Lock the field' }).click();
+  await expect(page.getByRole('button', { name: 'Unlock the field' })).toBeVisible();
+  const { box, label } = await field(page);
+  const border = await style(box, 'borderTopColor');
+
+  await label.hover();
+  await nextFrames(page);
+  await page.waitForTimeout(300);
+
+  expect(await style(box, 'borderTopColor')).toBe(border);
+});
+
+// The control around a disabled one stops at it (#2602). The sample has no disabled control inside an enabled one, so the
+// host a lowering writes for one is put in the field, holding a part and an entry.
+test('a press or a focus in a disabled control inside a field is not the field\'s', async ({ page }) => {
+  await drawn(page);
+  const { box, label } = await field(page);
+  await box.evaluate((node) => node.firstElementChild!.insertAdjacentHTML('beforeend',
+    '<div class="eq-control-disabled" style="display:contents">'
+    + '<div id="locked-part" class="eq-box" style="width:16px;height:16px;flex-shrink:0"></div>'
+    + '<input id="locked-entry" aria-label="Locked" style="width:16px"></div>'));
+  const rest = await style(box, 'borderTopColor');
+  const ink = await style(label, 'color');
+
+  await label.hover();
+  await expect.poll(() => style(box, 'borderTopColor')).not.toBe(rest);
+  const hovered = await style(box, 'borderTopColor');
+  await page.mouse.down();
+  await expect.poll(() => style(box, 'borderTopColor'), 'a press on the field\'s own part').not.toBe(hovered);
+  await page.mouse.up();
+
+  await page.locator('#locked-part').hover();
+  await page.mouse.down();
+  await nextFrames(page);
+  expect(await style(box, 'borderTopColor'), 'a press in the disabled control').toBe(hovered);
+  await page.mouse.up();
+
+  await page.mouse.move(0, 0);
+  await page.locator('#locked-entry').focus();
+  await nextFrames(page);
+  expect(await style(label, 'color'), 'a focus in the disabled control').toBe(ink);
+});
