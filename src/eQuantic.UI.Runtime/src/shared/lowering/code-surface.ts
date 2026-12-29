@@ -99,7 +99,7 @@ export function lowerCodeSurface(node: CodeSurfaceNode, context: LoweringContext
   const caretInk = tokenValue(node.caretColor ?? context.textPrimary);
   for (const caret of model.carets) {
     surface.children.push(
-      mark(caret.x, caret.y, caret.width, caret.height, 'eq-code-caret', caretInk, 0),
+      mark(caret.x, caret.y, caret.width, caret.height, 'eq-code-caret', caretInk, 0, node.scrollPadding),
     );
   }
 
@@ -385,7 +385,8 @@ function surfaceClipboardOf(model: object): CodeSurfaceClipboard {
  * As soon as the pass that moved the caret is WRITTEN (`after-write.ts`), and after the scroll views it asked to move,
  * whose own commit was queued by then, so the frame that follows the key shows the lines it went to. It waited for the
  * frame after next, and a jump to the end of a file left the old lines, with no caret, on the screen until then. `nearest`
- * on both axes scrolls the least that works: an editor already fully in view does not drag the page with it.
+ * on both axes scrolls the least that works: an editor already fully in view does not drag the page with it. What the
+ * caret keeps around itself (`CodeSurface.ScrollPadding`) is its `scroll-margin`, which this honours.
  *
  * By ID, never by a captured element: the render replaces the surface the key's handler ran on, and scrollIntoView on a
  * detached caret succeeds in silence.

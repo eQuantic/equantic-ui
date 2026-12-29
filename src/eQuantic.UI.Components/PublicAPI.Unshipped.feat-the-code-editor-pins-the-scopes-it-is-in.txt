@@ -1,0 +1,4 @@
+#nullable enable
+eQuantic.UI.Components.CodeEditor.PinScopes.get -> bool
+eQuantic.UI.Components.CodeEditor.PinScopes.set -> void
+static eQuantic.UI.Components.UI.CodeSurface(eQuantic.UI.Primitives.VisualNode! child, eQuantic.UI.Primitives.ICodeSurfaceModel! model, System.Action? onChanged = null, string? label = null, string? description = null, bool invalid = false, eQuantic.UI.Primitives.VisualNode? options = null, eQuantic.UI.Primitives.Point optionsOrigin = default(eQuantic.UI.Primitives.Point), int highlightedOption = -1, System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.Positioned!>? notes = null, eQuantic.UI.Primitives.EdgeInsets scrollPadding = default(eQuantic.UI.Primitives.EdgeInsets), string? key = null) -> eQuantic.UI.Primitives.CodeSurface!

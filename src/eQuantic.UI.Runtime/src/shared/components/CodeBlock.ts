@@ -339,12 +339,7 @@ export class CodeBlock extends StatelessComponent {
         let press = isLine ? this.onGutterPressed : null;
         let beside = slots && (!(fold == null) || !(press == null));
         let numbers = new Row(4, 'end', 'center', false, null, beside ? null : new EdgeInsets(0, 0, slots ? Math.fround(12 + CodeBlock.foldSlot) : 12, 0), { width: !metrics.measured ? SizeValue.fill : SizeValue.fixed(beside ? Math.fround(Math.fround(metrics.gutterWidth - CodeBlock.foldSlot) - 12) : metrics.gutterWidth), height: SizeValue.fixed(metrics.lineHeight), background: beside ? null : wash });
-        let mark: any; 
-        if ((mark = marker) != null) {
-            numbers.add(new Box(new BoxStyle({ width: CodeBlock.markerSize, height: CodeBlock.markerSize, background: this.gutterColor(mark.kind, theme), cornerRadius: new CornerRadii(999) })));
-        }
-        let text: any; 
-        if ((text = label) != null) numbers.add(this.numberText(text, metrics, theme));
+        this.addNumber(numbers, label, marker, metrics, theme);
         let pressed: any; 
         let numbered = (pressed = press) != null ? new Pressable(numbers, () => pressed(index), SdkStrings.lineNumbered(this.firstLineNumber + index | 0)) : numbers;
         if (!beside) return numbered;
@@ -355,8 +350,33 @@ export class CodeBlock extends StatelessComponent {
         return cell;
     }
 
+    addNumber(numbers: Row, label: any, marker: any, metrics: CodeBlock$CodeMetrics, theme: any) {
+        let mark: any; 
+        if ((mark = marker) != null) {
+            numbers.add(new Box(new BoxStyle({ width: CodeBlock.markerSize, height: CodeBlock.markerSize, background: this.gutterColor(mark.kind, theme), cornerRadius: new CornerRadii(999) })));
+        }
+        let text: any; 
+        if ((text = label) != null) numbers.add(this.numberText(text, metrics, theme));
+    }
+
     numberText(number: string, metrics: CodeBlock$CodeMetrics, theme: any) {
         return new Text(number, 'labelSmall', this.inverse ? CodeBlock.codeInkMuted : theme.textMuted, 1, null, false, false, null, 0, false, false, null, null, null, { mono: true, tabular: true, styleOverride: $eq.withPatch(metrics.style, { weight: 'regular' }) });
+    }
+
+    pinnedLine(context: BuildContext, line: number, scrolled: number) {
+        let theme = context.theme;
+        let metrics = this.ownMetrics(context);
+        let row = new Row(0, 'start', 'center', false, null, null, { width: SizeValue.fill, height: metrics.lineHeight });
+        if (this.showLineNumbers) {
+            let slot = $eq.collections.count(this.folds) > 0 || !(this.onFoldPressed == null) ? CodeBlock.foldSlot : 0;
+            let numbers = new Row(4, 'end', 'center', false, null, new EdgeInsets(0, 0, Math.fround(slot + 12), 0), { width: SizeValue.fixed(metrics.gutterWidth), height: SizeValue.fixed(metrics.lineHeight) });
+            this.addNumber(numbers, $eq.text.format((this.firstLineNumber + line | 0), null, undefined, undefined, 'int32'), this.markerFor(line), metrics, theme);
+            row.add(numbers);
+        }
+        let text = new Stack('topStart', { width: SizeValue.fill, height: SizeValue.fixed(metrics.lineHeight) });
+        text.add(new Positioned(new Box(new BoxStyle({ width: SizeValue.fixed(CodeBlock.widthFor(Math.fround(Math.fround(this.cellsOf(line).width) * metrics.columnWidth), metrics)), height: SizeValue.fixed(metrics.lineHeight) }), this.lineRow(this.document, this.highlighter ?? new CodeHighlighter(this.language), line, metrics, CodeBlock.inkFor(this.inverse, theme), theme, false, null)), 0, null, null, -scrolled));
+        row.add(new Flexible(new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fixed(metrics.lineHeight), clip: true }), text)));
+        return new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fixed(metrics.lineHeight), background: CodeBlock.surfaceFor(this.inverse, theme) }), row);
     }
 
     foldAt(line: number) {
@@ -435,16 +455,17 @@ export class CodeBlock extends StatelessComponent {
         return Math.fround(Math.fround(Math.fround(metrics.contentLeft + text) + metrics.columnWidth) + metrics.contentLeft);
     }
 
-    lineRow(document: CodeDocument, highlighter: CodeHighlighter, index: number, metrics: CodeBlock$CodeMetrics, ink: ColorToken, theme: any, selectable: boolean, key: string) {
+    lineRow(document: CodeDocument, highlighter: CodeHighlighter, index: number, metrics: CodeBlock$CodeMetrics, ink: ColorToken, theme: any, selectable: boolean, key: any) {
         let text = document.line(index);
         let tokens = highlighter.tokensFor(document, index, this.colorBrackets);
         let [inkAt, inks] = this.inksOn(selectable ? this.decorations : this.fillerDecorations, selectable, index, text.length, ink, theme);
         let fold = selectable && this.isFolded(index) ? this.foldAt(index) : null;
+        let own = (document === this.document);
         let kept: any; let said: any; 
-        let hints = selectable && (kept = this.lineCells) != null && (($0) => (($0 != null && $eq.collections.count($0) > 0) && (said = $0, true)))(kept(index).hints) ? said : null;
-        let past = hints == null ? null : this.inkPast(index, text.length, theme);
-        let seen = text.length <= CodeBlock.longLine ? null : this.seenOf(selectable ? this.cellsOf(index) : this.fillerCellsOf(index), metrics);
-        return new Memo([...[text, tokens, [inkAt, inkAt == null ? null : inks], [fold, fold == null ? null : this.onFoldPressed, this.firstLineNumber], [hints, past], [metrics, ink, this.inverse, this.tabSize], seen]], () => this.lineRowAt(text, tokens, selectable ? this.cellsOf(index) : this.fillerCellsOf(index), seen, metrics, ink, theme, inkAt, inks, past, fold), { key: key });
+        let hints = own && (kept = this.lineCells) != null && (($0) => (($0 != null && $eq.collections.count($0) > 0) && (said = $0, true)))(kept(index).hints) ? said : null;
+        let past = hints == null || !selectable ? null : this.inkPast(index, text.length, theme);
+        let seen = text.length <= CodeBlock.longLine ? null : this.seenOf(own ? this.cellsOf(index) : this.fillerCellsOf(index), metrics);
+        return new Memo([...[text, tokens, [inkAt, inkAt == null ? null : inks], [fold, fold == null ? null : this.onFoldPressed, this.firstLineNumber], [hints, past], [metrics, ink, this.inverse, this.tabSize], seen]], () => this.lineRowAt(text, tokens, own ? this.cellsOf(index) : this.fillerCellsOf(index), seen, metrics, ink, theme, inkAt, inks, past, fold), { key: key });
     }
 
     lineRowAt(text: string, tokens: CodeToken[], cells: CodeLineCells, seen: any, metrics: CodeBlock$CodeMetrics, ink: ColorToken, theme: any, inkAt: any, inks: ColorToken[], past: any, fold: any) {
@@ -519,8 +540,11 @@ export class CodeBlock extends StatelessComponent {
     }
 
     guideAt(level: number, from: number, to: number, stronger: boolean, metrics: CodeBlock$CodeMetrics, theme: any) {
-        let ink = stronger ? theme.textMuted : theme.borderStrong;
-        return new Positioned(new Box(new BoxStyle({ width: 1, height: Math.fround(Math.fround(to - from | 0) * metrics.lineHeight), background: this.inverse ? new ColorToken(ink.dark, ink.dark) : ink })), Math.fround(metrics.contentTop + Math.fround(Math.fround(from) * metrics.lineHeight)), null, null, $eq.math.roundSingle(Math.fround(metrics.contentLeft + Math.fround(Math.fround(Math.imul((level - 1 | 0), this.tabSize)) * metrics.columnWidth))));
+        return new Positioned(new Box(new BoxStyle({ width: 1, height: Math.fround(Math.fround(to - from | 0) * metrics.lineHeight), background: this.onSurface(stronger ? theme.textMuted : theme.borderStrong) })), Math.fround(metrics.contentTop + Math.fround(Math.fround(from) * metrics.lineHeight)), null, null, $eq.math.roundSingle(Math.fround(metrics.contentLeft + Math.fround(Math.fround(Math.imul((level - 1 | 0), this.tabSize)) * metrics.columnWidth))));
+    }
+
+    onSurface(ink: ColorToken) {
+        return this.inverse ? new ColorToken(ink.dark, ink.dark) : ink;
     }
 
     rowAt(row: number) {

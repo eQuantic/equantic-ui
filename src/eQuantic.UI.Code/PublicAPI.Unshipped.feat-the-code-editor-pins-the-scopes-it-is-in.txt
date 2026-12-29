@@ -1,0 +1,28 @@
+#nullable enable
+eQuantic.UI.Code.CodeEditorController.PinnedScopes.get -> eQuantic.UI.Code.CodePinnedScopes!
+eQuantic.UI.Code.CodePinnedLine
+eQuantic.UI.Code.CodePinnedLine.CodePinnedLine() -> void
+eQuantic.UI.Code.CodePinnedLine.CodePinnedLine(int Line, float Top) -> void
+eQuantic.UI.Code.CodePinnedLine.Deconstruct(out int Line, out float Top) -> void
+eQuantic.UI.Code.CodePinnedLine.Equals(eQuantic.UI.Code.CodePinnedLine other) -> bool
+eQuantic.UI.Code.CodePinnedLine.Line.get -> int
+eQuantic.UI.Code.CodePinnedLine.Line.init -> void
+eQuantic.UI.Code.CodePinnedLine.Top.get -> float
+eQuantic.UI.Code.CodePinnedLine.Top.init -> void
+eQuantic.UI.Code.CodePinnedScopes
+eQuantic.UI.Code.CodePinnedScopes.Changed -> System.Action?
+eQuantic.UI.Code.CodePinnedScopes.Check() -> void
+eQuantic.UI.Code.CodePinnedScopes.Delay.get -> System.TimeSpan
+eQuantic.UI.Code.CodePinnedScopes.Delay.set -> void
+eQuantic.UI.Code.CodePinnedScopes.Enabled.get -> bool
+eQuantic.UI.Code.CodePinnedScopes.Enabled.set -> void
+eQuantic.UI.Code.CodePinnedScopes.GoTo(int line) -> bool
+eQuantic.UI.Code.CodePinnedScopes.HeightOver(int line) -> float
+eQuantic.UI.Code.CodePinnedScopes.Lines.get -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Code.CodePinnedLine>!
+eQuantic.UI.Code.CodePinnedScopes.Most.get -> int
+eQuantic.UI.Code.CodePinnedScopes.Most.set -> void
+override eQuantic.UI.Code.CodePinnedLine.GetHashCode() -> int
+static eQuantic.UI.Code.CodePinnedLine.operator !=(eQuantic.UI.Code.CodePinnedLine left, eQuantic.UI.Code.CodePinnedLine right) -> bool
+static eQuantic.UI.Code.CodePinnedLine.operator ==(eQuantic.UI.Code.CodePinnedLine left, eQuantic.UI.Code.CodePinnedLine right) -> bool
+~override eQuantic.UI.Code.CodePinnedLine.Equals(object obj) -> bool
+~override eQuantic.UI.Code.CodePinnedLine.ToString() -> string

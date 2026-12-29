@@ -242,8 +242,9 @@ internal sealed partial class WebLoweringVisitor
     }
 
     /// <summary>A caret the model answers, as an absolutely placed rectangle in the surface's coordinates —
-    /// the one mark a surface paints of its own (TS twin: <c>mark</c>).</summary>
-    private static RealizedElement CaretMark(Rect caret, string ink) =>
+    /// the one mark a surface paints of its own (TS twin: <c>mark</c>). The browser keeps <paramref name="room"/> around it
+    /// when it scrolls it into view (<see cref="CodeSurface.ScrollPadding"/>).</summary>
+    private static RealizedElement CaretMark(Rect caret, string ink, EdgeInsets room = default) =>
         new("div")
         {
             ClassName = "eq-code-caret",
@@ -251,7 +252,8 @@ internal sealed partial class WebLoweringVisitor
             {
                 ["style"] = $"position:absolute;left:{TokenCss.Px(caret.X)};top:{TokenCss.Px(caret.Y)};"
                     + $"width:{TokenCss.Px(caret.Width)};height:{TokenCss.Px(caret.Height)};"
-                    + $"background-color:{ink};pointer-events:none;",
+                    + $"background-color:{ink};pointer-events:none;"
+                    + (room == default ? "" : $"scroll-margin:{TokenCss.Px(room.Top)} {TokenCss.Px(room.End)} {TokenCss.Px(room.Bottom)} {TokenCss.Px(room.Start)};"),
             },
         };
 
@@ -326,7 +328,7 @@ internal sealed partial class WebLoweringVisitor
         var ink = TokenCss.Value(surface.CaretColor ?? _section.TextPrimary);
         var carets = surface.Model.Carets;
         foreach (var caret in carets)
-            element.Children.Add(CaretMark(caret, ink));
+            element.Children.Add(CaretMark(caret, ink, surface.ScrollPadding));
 
         // THE INPUT, at the primary caret, so an input method's window opens where the text lands.
         var input = new Dictionary<string, string>

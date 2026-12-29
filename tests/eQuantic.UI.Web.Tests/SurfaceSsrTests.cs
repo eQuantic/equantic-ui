@@ -84,6 +84,18 @@ public class SurfaceSsrTests
         html.Should().Contain("spellcheck=\"false\"");
     }
 
+    /// <summary>The room a surface asks around its caret (#1126) is the caret's own scroll margin, in the client's
+    /// spelling, and a surface that asks for none writes none.</summary>
+    [Fact]
+    public void TheRoomAroundItsCaret_IsTheCaretsScrollMargin()
+    {
+        var plain = Code("one\ntwo", new eQuantic.UI.Code.CodePosition(1, 2));
+        Render(plain).Should().NotContain("scroll-margin");
+
+        Render(new CodeSurface(plain.Child, plain.Model) { ScrollPadding = new EdgeInsets(1, 36, 2, 4.5f) })
+            .Should().Contain("pointer-events:none;scroll-margin:36px 2px 4.5px 1px;");
+    }
+
     /// <summary>
     /// The input holds what a reader hears the surface hold, the model's reading, and what the surface
     /// draws is out of the reading order (#1333): a reader heard an empty field and then the code as lines

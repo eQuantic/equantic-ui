@@ -1,4 +1,4 @@
-import { $eq, $SizeVariantValue, Box, BoxStyle, BuildContext, CornerRadii, Directionality, Flexible, KeyChord, Point, Positioned, Rect, Row, ScrollView, Shortcut, Size, SizeValue, Stack, StatefulComponent, UiComponent, VisualNode } from "../runtime-exports";
+import { $eq, $SizeVariantValue, Box, BoxStyle, BuildContext, Column, CornerRadii, Directionality, EdgeInsets, Flexible, KeyChord, Point, Positioned, Rect, Row, ScrollView, Shortcut, Size, SizeValue, Stack, StatefulComponent, UiComponent, VisualNode } from "../runtime-exports";
 import { CodeActionView } from "./CodeActionView";
 import { CodeBlock } from "./CodeBlock";
 import { CodeCompletion } from "./CodeCompletion";
@@ -18,6 +18,9 @@ import { CodeKeywordCompletionProvider } from "./CodeKeywordCompletionProvider";
 import { CodeLanguages } from "./CodeLanguages";
 import { CodeLocation } from "./CodeLocation";
 import { CodeOffers } from "./CodeOffers";
+import { CodePinnedLine } from "./CodePinnedLine";
+import { CodePinnedScopesView$build } from "./CodePinnedScopesView$build";
+import { CodePinnedScopesView$heightOf } from "./CodePinnedScopesView$heightOf";
 import { CodeRange } from "./CodeRange";
 import { CodeRenameField$build } from "./CodeRenameField$build";
 import { CodeWordCompletionProvider } from "./CodeWordCompletionProvider";
@@ -81,6 +84,7 @@ export class CodeEditor extends StatefulComponent {
     declare matchBrackets: boolean;
     declare colorBrackets: boolean;
     declare showIndentGuides: boolean;
+    declare pinScopes: boolean;
     declare search: any;
     declare onGutterPressed: ((int: number) => void) | null;
     declare completions: any;
@@ -157,6 +161,7 @@ export class CodeEditor extends StatefulComponent {
         if (this.matchBrackets === undefined) this.matchBrackets = true;
         if (this.colorBrackets === undefined) this.colorBrackets = true;
         if (this.showIndentGuides === undefined) this.showIndentGuides = true;
+        if (this.pinScopes === undefined) this.pinScopes = true;
         if (this.highlightOccurrences === undefined) this.highlightOccurrences = true;
         if (this.showInlayHints === undefined) this.showInlayHints = true;
         this.initialCode = code;
@@ -186,30 +191,36 @@ export class CodeEditor extends StatefulComponent {
         let viewportHeight = windowed ? CodeBlock.viewportOf(this._viewport, this.height, this.maxHeight) : 0;
         let [firstRow, lastRow] = CodeBlock.windowOf(rowCount, metrics.lineHeight, this._offset, viewportHeight);
         let [first, last] = shown?.linesIn(firstRow, lastRow) ?? [firstRow, lastRow];
+        this.reportView(editor, windowed);
+        let pinned = editor.pinnedScopes.lines;
         let matches = this.marked(editor);
-        let block = new CodeBlock('', null, { document: editor.document, language: highlighter.language, decorations: this.marks(editor, matches, first, last, context.theme), showLineNumbers: this.showLineNumbers, firstLineNumber: this.firstLineNumber, standalone: false, size: this.size, inverse: this.inverse, gutterMarkers: this.gutter(editor, first, last), onGutterPressed: this.onGutterPressed, rows: shown, folds: [...editor.folding.regionsIn(first, last), ...editor.folding.foldedRegions], foldedLines: CodeEditor.headersOf(editor.folding.foldedRegions), onFoldPressed: $eq.delegates.bound(this, this.toggleFold).bind(this), highlighter: highlighter, metrics: metrics, viewportOffset: this._offset, viewportHeight: viewportHeight, viewportWidth: this._viewportWidth, viewportLeft: this._scrollX, activeLines: editor.caretLinesIn(first, last), selectionBands: editor.selectionBandsIn(first, last), selections: editor.selectionsIn(first, last), widestLine: editor.widestLine, lineCells: (line: number) => editor.cellsOf(line), colorBrackets: this.colorBrackets, showIndentGuides: this.showIndentGuides, activeGuideLine: editor.caret.line, indentGuides: editor.indentGuides });
+        let block = new CodeBlock('', null, { document: editor.document, language: highlighter.language, decorations: this.marks(editor, matches, first, last, context.theme), showLineNumbers: this.showLineNumbers, firstLineNumber: this.firstLineNumber, standalone: false, size: this.size, inverse: this.inverse, gutterMarkers: this.gutter(editor, first, last, pinned), onGutterPressed: this.onGutterPressed, rows: shown, folds: [...editor.folding.regionsIn(first, last), ...editor.folding.foldedRegions], foldedLines: CodeEditor.headersOf(editor.folding.foldedRegions), onFoldPressed: $eq.delegates.bound(this, this.toggleFold).bind(this), highlighter: highlighter, metrics: metrics, viewportOffset: this._offset, viewportHeight: viewportHeight, viewportWidth: this._viewportWidth, viewportLeft: this._scrollX, activeLines: editor.caretLinesIn(first, last), selectionBands: editor.selectionBandsIn(first, last), selections: editor.selectionsIn(first, last), widestLine: editor.widestLine, lineCells: (line: number) => editor.cellsOf(line), colorBrackets: this.colorBrackets, showIndentGuides: this.showIndentGuides, activeGuideLine: editor.caret.line, indentGuides: editor.indentGuides });
         let codeHeight = Math.fround(Math.fround(2 * metrics.contentTop) + Math.fround(Math.fround(rowCount) * metrics.lineHeight));
         let surfaceHeight = bounded ? Math.max(codeHeight, this._viewport) : codeHeight;
         let viewTop = windowed ? this._offset : 0;
         let viewBottom = windowed && this._viewport > 0 ? Math.min(Math.fround(this._offset + this._viewport), surfaceHeight) : surfaceHeight;
-        this.reportView(editor, windowed);
-        let bulb = editor.actions.isOffering ? CodeActionView.bulbAt(editor, metrics, new Rect(this._scrollX, viewTop, this._viewportWidth, Math.fround(viewBottom - viewTop))) : null;
+        let clearTop = Math.fround(viewTop + CodePinnedScopesView$heightOf(pinned, metrics.lineHeight));
+        let bulb = editor.actions.isOffering ? CodeActionView.bulbAt(editor, metrics, new Rect(this._scrollX, clearTop, this._viewportWidth, Math.fround(viewBottom - clearTop))) : null;
         if (!editor.actions.isOpen) this._fromBulb = false;
-        let offers = this._offers.build(context, editor, metrics, viewTop, viewBottom, this._scrollX, this._viewportWidth, true, false, null, null, (index: number) => this.pick(editor, index), this._fromBulb ? bulb : null);
-        let surface: VisualNode = new CodeSurface(block, editor, { label: this.caption ?? SdkStrings.codeEditor, caretColor: CodeBlock.inkFor(this.inverse, context.theme), onChanged: () => this.setState(() => this.notify(editor)), options: offers[0], optionsOrigin: offers[1], highlightedOption: offers[2], notes: offers[3] });
+        let offers = this._offers.build(context, editor, metrics, clearTop, viewBottom, this._scrollX, this._viewportWidth, true, false, null, null, (index: number) => this.pick(editor, index), this._fromBulb ? bulb : null);
+        let surface: VisualNode = new CodeSurface(block, editor, { label: this.caption ?? SdkStrings.codeEditor, caretColor: CodeBlock.inkFor(this.inverse, context.theme), onChanged: () => this.setState(() => this.notify(editor)), options: offers[0], optionsOrigin: offers[1], highlightedOption: offers[2], notes: offers[3], scrollPadding: new EdgeInsets(0, editor.pinnedScopes.heightOver(editor.caret.line), 0, 0) });
         let viewport: VisualNode = new ScrollView(surface, 'horizontal', { width: SizeValue.fill, fillViewport: true, onViewportChanged: (viewport) => {
             if (Math.abs(Math.fround(viewport.width - this._viewportWidth)) < 1) return;
             this.setState(() => this._viewportWidth = viewport.width);
         }, onScrolled: (offset: number) => {
             if (Math.abs(Math.fround(offset - this._scrollX)) < 1) return;
-            if (editor.completion.isOpen || editor.hover.isOpen || editor.signatureHelp.isOpen || editor.rename.isOpen || editor.actions.isOffering || editor.actions.isOpen || CodeBlock.showsOtherColumns(editor.widestLine, this._scrollX, offset, metrics.columnWidth)) this.setState(() => this._scrollX = offset); else this._scrollX = offset;
+            if (editor.completion.isOpen || editor.hover.isOpen || editor.signatureHelp.isOpen || editor.rename.isOpen || editor.actions.isOffering || editor.actions.isOpen || $eq.collections.count(pinned) > 0 || CodeBlock.showsOtherColumns(editor.widestLine, this._scrollX, offset, metrics.columnWidth)) this.setState(() => this._scrollX = offset); else this._scrollX = offset;
             this.reportView(editor, windowed);
         }, request: editor.horizontalScroll });
-        let row = new Row(0, 'start', 'center', false, null, null, { width: SizeValue.fill, cross: 'stretch' });
+        let row = new Row(0, 'start', 'center', false, null, null, { width: SizeValue.fill, height: windowed ? SizeValue.fill : SizeValue.hug, cross: 'stretch' });
         if (this.showLineNumbers) row.add(block.gutter(context));
         row.add(new Flexible(new Focus(viewport, null, this.autofocus)));
         viewport = row;
         if (windowed) {
+            let scrolled = new Column(0, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
+            scrolled.add(CodePinnedScopesView$build(context, block, pinned, metrics.lineHeight, this._scrollX, (line: number) => this.act(() => editor.pinnedScopes.goTo(line))));
+            scrolled.add(row);
+            viewport = scrolled;
             viewport = new Box(new BoxStyle({ width: SizeValue.fill, height: bounded ? SizeValue.fill : SizeValue.hug, maxHeight: !bounded && this.maxHeight > 0 ? SizeValue.fixed(this.maxHeight) : SizeValue.hug }), new ScrollView(viewport, 'vertical', { width: SizeValue.fill, height: bounded ? SizeValue.fill : SizeValue.hug, fillViewport: true, onScrolled: (offset: number) => {
                 this._viewportStands = true;
                 if (Math.abs(Math.fround(offset - this._offset)) < 1) return;
@@ -300,6 +311,7 @@ export class CodeEditor extends StatefulComponent {
         editor.formatting.changed = $eq.delegates.combine(editor.formatting.changed, () => this.setState(() => this.notify(editor)));
         editor.semanticTokens.changed = $eq.delegates.combine(editor.semanticTokens.changed, () => this.setState(() => {}));
         editor.inlayHints.changed = $eq.delegates.combine(editor.inlayHints.changed, () => this.setState(() => {}));
+        editor.pinnedScopes.changed = $eq.delegates.combine(editor.pinnedScopes.changed, () => this.setState(() => {}));
         editor.pasted = $eq.delegates.combine(editor.pasted, () => this.setState(() => this.notify(editor)));
         editor.completion.acceptedLate = $eq.delegates.combine(editor.completion.acceptedLate, () => this.setState(() => this.notify(editor)));
         editor.openRequested = $eq.delegates.combine(editor.openRequested, $eq.delegates.bound(this, this.opened));
@@ -347,6 +359,7 @@ export class CodeEditor extends StatefulComponent {
             CodeEditor.takeOut(editor.symbols.providers, this._declarers, (at: number) => $eq.collections.listRemoveAt(editor.symbols.providers, at));
             this._declarers = [...this.symbolProviders];
             for (const provider of $eq.collections.listWalk(this._declarers)) $eq.collections.add(editor.symbols.providers, provider);
+            editor.pinnedScopes.check();
         }
         if (!CodeEditor.sameProviders(this.definitionProviders, this._definers)) {
             CodeEditor.takeOut(editor.definitions.providers, this._definers, (at: number) => $eq.collections.listRemoveAt(editor.definitions.providers, at));
@@ -395,6 +408,7 @@ export class CodeEditor extends StatefulComponent {
             editor.semanticTokens.check();
         }
         editor.inlayHints.enabled = this.showInlayHints && this._inTree;
+        editor.pinnedScopes.enabled = this.pinScopes;
         if (!CodeEditor.sameProviders(this.inlayHintProviders, this._annotators)) {
             CodeEditor.takeOut(editor.inlayHints.providers, this._annotators, (at: number) => $eq.collections.listRemoveAt(editor.inlayHints.providers, at));
             this._annotators = [...this.inlayHintProviders];
@@ -520,7 +534,7 @@ export class CodeEditor extends StatefulComponent {
         this.onSelectionChanged?.(editor.selection);
     }
 
-    gutter(editor: CodeEditorController, first: number, last: number) {
+    gutter(editor: CodeEditorController, first: number, last: number, pinned: CodePinnedLine[]) {
         let problems = editor.diagnostics.items;
         if ($eq.collections.count(problems) === 0) return this.gutterMarkers;
         let worst: any = $eq.collections.dictionary<number, number>();
@@ -528,7 +542,7 @@ export class CodeEditor extends StatefulComponent {
             let severity = (($0) => (({ 'hint': 0, 'information': 1, 'warning': 2, 'error': 3 } as Record<string, number>)[$0] ?? $0))(problem.severity);
             if (severity < 2) continue;
             let line = problem.range.start.line;
-            if (line < first || line > last) continue;
+            if ((line < first || line > last) && !$eq.query.any(pinned, (at) => at.line === line)) continue;
             let known: any; 
             if (!(worst.has(line) ? ((known = worst.get(line)), true) : ((known = 0), false)) || severity > known) $eq.mapSet(worst, line, severity);
         }
@@ -606,6 +620,7 @@ export class CodeEditor extends StatefulComponent {
         this.matchBrackets = fresh.matchBrackets;
         this.colorBrackets = fresh.colorBrackets;
         this.showIndentGuides = fresh.showIndentGuides;
+        this.pinScopes = fresh.pinScopes;
         this.search = fresh.search;
         this.onGutterPressed = fresh.onGutterPressed;
         this.completions = fresh.completions;

@@ -1,0 +1,3 @@
+#nullable enable
+eQuantic.UI.Primitives.CodeSurface.ScrollPadding.get -> eQuantic.UI.Primitives.EdgeInsets
+eQuantic.UI.Primitives.CodeSurface.ScrollPadding.init -> void

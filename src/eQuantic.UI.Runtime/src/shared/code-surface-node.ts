@@ -6,6 +6,7 @@
  */
 import { type EqConfig, type VisualChild } from './vocabulary';
 import { OfferingSurface } from './offering-surface';
+import { EdgeInsets } from './value-types';
 import './lowering/code-surface';
 
 /**
@@ -19,6 +20,8 @@ export class CodeSurface extends OfferingSurface {
   description: string | null = null;
   /** What the surface holds fails validation (C# `CodeSurface.Invalid`). */
   invalid = false;
+  /** The room kept around the caret when it is brought into view (C# `CodeSurface.ScrollPadding`). */
+  scrollPadding: EdgeInsets = new EdgeInsets();
 
   constructor(child: VisualChild, model: unknown, config?: EqConfig) {
     super(child, model);
