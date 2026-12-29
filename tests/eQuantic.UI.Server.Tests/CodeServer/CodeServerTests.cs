@@ -326,7 +326,10 @@ public class CodeServerTests
         await slow.GetStream().WriteAsync(Encoding.ASCII.GetBytes(
             $"POST {CodeServerEndpoint.Path} HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nContent-Length: {body.Length}\r\n\r\n"));
         await slow.GetStream().WriteAsync(body);
-        await slow.GetStream().ReadExactlyAsync(new byte[1]).AsTask().WaitAsync(TimeSpan.FromMinutes(1));
+        // Answered, and not refused, whose few bytes nobody has to read: the rest of the answer stays where it is.
+        var starts = new byte["HTTP/1.1 200".Length];
+        await slow.GetStream().ReadExactlyAsync(starts).AsTask().WaitAsync(TimeSpan.FromMinutes(1));
+        Encoding.ASCII.GetString(starts).Should().Be("HTTP/1.1 200");
 
         var (status, _) = await AskAsync(app, Hovering("b", Guid.NewGuid())).WaitAsync(TimeSpan.FromMinutes(1));
 

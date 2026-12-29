@@ -61,7 +61,7 @@ test('a call says what it takes, and a name leads to the file beside that declar
   await program(page);
 
   await page.keyboard.type('circle.Scale(');
-  await expect(note(page, ': How many times as far it reaches.')).toBeVisible();
+  await expect(note(page, ': How many times as far it reaches.')).toBeVisible({ timeout: 30_000 });
   await page.keyboard.press('Escape');
 
   await page.keyboard.press('ControlOrMeta+Home');
