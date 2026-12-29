@@ -20,8 +20,9 @@ call is reached: `d.Dispose()` through an `IDisposable` was one.
   writes it. One that stays on the server fails the build with EQ2010 at the expression, with the member named, once.
 - The same question is asked of what .NET's code does with a value it is handed: it walks a sequence, orders by a key or a comparer
   and formats a text.
-- A comparison is asked of the type compared, its own `Equals` and the one it inherits. The parts of a record are asked in a pull request of
-  their own.
+- A comparison is asked of the type compared, its own `Equals` and the one it inherits. The parts of a record are asked in a pull
+  request of their own.
+- An ordering is asked of the contract .NET looks up first, where a type and its base each take one.
 - A value typed as a base or an interface is asked for each type of the solution it may be. One typed `object`, or by a type
   parameter that says nothing of the contract, is not: any value may be there, and refusing it would refuse a generic method for a
   type it may never see.
