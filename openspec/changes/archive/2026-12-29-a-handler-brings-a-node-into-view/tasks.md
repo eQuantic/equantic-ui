@@ -24,8 +24,8 @@
 
 ## 4. What goes with it
 
-- [ ] 4.1 The served runtime's delta
+- [x] 4.1 The served runtime's delta
 - [x] 4.2 The wiki in its five languages, under the next release's mark
 - [x] 4.3 `docs/FLUTTER-PARITY.md`, and the ledger's entry
 - [x] 4.4 The company site searched for what it says of it
-- [ ] 4.5 The change archived
+- [x] 4.5 The change archived
