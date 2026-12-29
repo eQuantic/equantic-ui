@@ -26,7 +26,7 @@ import { CORNER, ROOM } from '../word-room';
 import { positionOf } from '../node-states';
 import { reachedInto } from '../lowered-records';
 import type { LoweringContext, LoweringStrategy } from './registry';
-import { BORDER_ALL, OWN_WIDTH, SIDEWAYS_ROOM, SIMULATED_FOCUSED, SIMULATED_HOVERED, SIMULATED_PRESSED, appendAtomic, appendDiff, appendEntries, applyDiff, asSize, atomicAttrs, backgroundEntries, borderWidthEntries, chordId, comboboxOf, cssCursor, diffEntries, drawsBorder, edge, element, isZeroRadii, laidOver, lentControlOf, motionTransition, paddingEntries, partialBorder, prependClass, px, radiusValue, rigid, shadowList, shift, sidesAreAll, sizeTransition, sizeValue, solidColor, stateFills, textControlOf, transformValue, transitionValue, type StyleEntries } from './styles';
+import { BORDER_ALL, FILLS_LEAST, OWN_WIDTH, SIDEWAYS_ROOM, SIMULATED_FOCUSED, SIMULATED_HOVERED, SIMULATED_PRESSED, appendAtomic, appendDiff, appendEntries, applyDiff, asSize, atomicAttrs, backgroundEntries, borderWidthEntries, chordId, comboboxOf, cssCursor, diffEntries, drawsBorder, edge, element, isZeroRadii, laidOver, lentControlOf, motionTransition, paddingEntries, partialBorder, prependClass, px, radiusValue, rigid, shadowList, shift, sidesAreAll, sizeTransition, sizeValue, solidColor, stateFills, textControlOf, transformValue, transitionValue, type StyleEntries } from './styles';
 import { CELL, lowerArm, lowerSlotted, outsideTheSlot, standsInForItsWidth } from './slot';
 import { buildsItsOwnNode, carryKey, decorate, frameOf, liveInEnclosingArms, lowerNode, pathScope, showLayer, walkState, type PlaceRule } from './walk';
 
@@ -89,7 +89,7 @@ export function lowerScrollView(
   // adaptive child, whose gates are `display: contents` (C# twin: Place).
   // A box that fills a sideways view and states the least it may be needs no room around it: it is as wide as the wider
   // of the two, which Photon knows before it measures it (#2722, C# twin), and a room as wide as its content would unwrap
-  // every text of a table.
+  // every text of a table. One that something else draws has the room and asks for no more than it states (FILLS_LEAST).
   const held = node.child.nodeKind === 'box' ? (node.child as BoxNode).style : undefined;
   const ownRoom = node.fillViewport && held?.width?.kind === 'fill' && (held.minWidth ?? 0) > 0;
   const inRoom = horizontal && !ownRoom;
@@ -598,7 +598,7 @@ export function lowerBox(box: BoxNode, context: LoweringContext, path: string, e
   if (extra) Object.assign(entries, extra);
   const result = element('div', entries);
   // border-box and a target, by the class every layout box carries (C# twin, WebLoweringVisitor.LayoutBox, #2283).
-  prependClass(result, LAYOUT_BOX);
+  prependClass(result, style.width?.kind === 'fill' && (style.minWidth ?? 0) > 0 ? `${LAYOUT_BOX} ${FILLS_LEAST}` : LAYOUT_BOX);
 
   // Inside a control the hover is the control's (C# twin, #614); a control of several nodes has families of its
   // own for all three (#2602).

@@ -1048,6 +1048,10 @@ export const INK = 'eq-ink';
  * room (#2938); the C# twin is `WebLoweringVisitor.FillsWidth`. */
 export const FILLS_WIDTH = 'eq-fill-w';
 
+/** The class of a box that fills its width and states the least it may be, which asks a filled sideways view's room for no
+ * more (#2938); the C# twin is `WebLoweringVisitor.FillsLeast`. */
+export const FILLS_LEAST = 'eq-fill-least';
+
 /** The class of the room a sideways view holds its content in (#2938); the C# twin is `WebLoweringVisitor.SidewaysRoom`. */
 export const SIDEWAYS_ROOM = 'eq-own-room';
 

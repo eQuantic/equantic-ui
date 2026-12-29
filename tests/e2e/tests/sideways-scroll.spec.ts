@@ -57,7 +57,7 @@ async function show(page: Page, scene: Scene, dir = 'ltr', fillViewport = false)
       switch: () => sideways(new Switch(true, pressed)),
       pressable: () => sideways(new Pressable(text('Save'), pressed)),
       loop: () => sideways(new LoopMotion(box({ width: SizeValue.fixed(80), height: SizeValue.fixed(20) }), 'fade', 0, 1, 1000)),
-      nested: () => into(new Row(), box({}, sideways(chips()))),
+      nested: () => into(new Row(), sideways(into(new Row(8), ...[1, 2, 3, 4, 5, 6, 7, 8].map((chip) => box({ width: SizeValue.fixed(70) }, text(`Chip ${chip}`)))))),
     };
     class Probe extends StatelessComponent {
       build() {
@@ -149,8 +149,8 @@ test('and what it holds keeps the width it states, fills the view, and widens no
   expect([again.scrolls, again.content], 'and so does content a run draws again').toEqual([0, 342]);
 
   const nested = await show(page, 'nested');
-  expect(nested.page, 'the page is no wider for what the view holds').toBe(342);
-  expect(nested.scrolls).toBeGreaterThan(100);
+  expect([nested.page, nested.view], 'the row is no wider for what the view holds').toEqual([342, 342]);
+  expect(nested.scrolls, 'eight chips of 70 and seven gaps').toBe(8 * 70 + 7 * 8 - 342);
 });
 
 test('and a control in it is as wide as its own content, unless the view is filled (#2938)', async ({ page }) => {
@@ -442,6 +442,75 @@ test('and a picture is seen in every container there: as wide as the view in wha
     expect(past, name).toBeLessThanOrEqual(1);
     expect(widths.length, name).toBeGreaterThan(0);
     for (const width of widths) expect(width, name).toBeGreaterThanOrEqual(150);
+  }
+});
+
+test('and a box that fills a filled view and states its least width is the wider of the two, whatever draws it (#2938)', async ({ page }) => {
+  await page.setViewportSize({ width: 600, height: 800 });
+  await open(page, '/');
+  await hydration(page);
+  const seen = await mounted(page, async () => {
+    const { StatelessComponent, SizeValue, Column, Row, Box, BoxStyle, ScrollView, AdaptiveNode, EdgeInsets, MergeSemantics, Pressable, Hoverable, InView, Text } =
+      (await import('@equantic/runtime')) as Record<string, any>;
+    const part = async (name: string) => (await import(`@equantic/runtime/${name}.js`)) as Record<string, any>;
+    const [{ AnimatedBuilder }, { Measured }] = await Promise.all(['animated-builder-node', 'measured-node'].map(part));
+    const nothing = () => {};
+    const words = () => new Text(Array.from({ length: 60 }, () => 'words').join(' '), 'bodyM');
+    const least = () => new Box(new BoxStyle({ width: SizeValue.fill, minWidth: 300 }), words());
+    const into = (made: any, child: any) => {
+      made.add(child);
+      return made;
+    };
+    class Drawn extends StatelessComponent {
+      constructor(readonly draw: () => any) {
+        super();
+      }
+      build() {
+        return this.draw();
+      }
+    }
+    const scenes: Record<string, () => any> = {
+      'the view': least,
+      'a component': () => new Drawn(least),
+      'a place watched for': () => new InView(least(), nothing),
+      'an arm': () => new AdaptiveNode(least(), null, least()),
+      'an arm a component draws': () => new Drawn(() => new AdaptiveNode(new Drawn(least), null, new Drawn(least))),
+      'a heading': () => new MergeSemantics(least(), 2),
+      'a child whose size is reported': () => new Measured(least(), nothing),
+      'a hoverable': () => new Hoverable(least(), nothing),
+      'a pressable': () => new Pressable(least(), nothing),
+      'a run': () => new AnimatedBuilder(1, least, null, 0),
+      'a column that fills': () => into(new Column(0, 'start', 'stretch', false, null, null, { width: SizeValue.fill }), least()),
+      'a card of a row': () => into(new Row(), new Box(new BoxStyle({ padding: EdgeInsets.all(8) }), least())),
+    };
+    const seen: Record<string, number[]> = {};
+    for (const [name, scene] of Object.entries(scenes))
+      for (const fillViewport of [true, false])
+        for (const width of [400, 200]) {
+          const host = document.createElement('div');
+          host.style.cssText = `position: absolute; left: 20px; top: 20px; width: ${width}px; height: 700px;`;
+          document.body.appendChild(host);
+          new Drawn(() => Object.assign(new ScrollView(scene(), 'horizontal'), { fillViewport })).mount(host);
+          const view = [...host.querySelectorAll<HTMLElement>('*')].find((element) => getComputedStyle(element).overflowX === 'auto')!;
+          const box = [...view.querySelectorAll<HTMLElement>('.eq-box')].find((element) => getComputedStyle(element).minWidth === '300px')!;
+          const text = [...view.querySelectorAll<HTMLElement>('[class*="eq-type-"]')].find((element) => element.checkVisibility())!;
+          const lines = Math.round(text.getBoundingClientRect().height / parseFloat(getComputedStyle(text).lineHeight));
+          seen[`${name}, ${width}${fillViewport ? '' : ', not filled'}`] = [Math.round(box.getBoundingClientRect().width), lines, view.scrollWidth - view.clientWidth];
+          host.remove();
+        }
+    return seen;
+  });
+
+  for (const [name, [wide, lines, scrolls]] of Object.entries(seen)) {
+    const room = name.includes(', 400') ? 400 : 200;
+    if (name.includes('not filled') || name.startsWith('a card')) {
+      // As wide as it takes on one line, in a view that does not fill its viewport and in what takes its width from the box.
+      expect(lines, name).toBe(1);
+      expect(wide, name).toBeGreaterThan(2000);
+    } else {
+      expect([wide, scrolls], name).toEqual([Math.max(room, 300), Math.max(room, 300) - room]);
+      expect(lines, name).toBeGreaterThan(3);
+    }
   }
 });
 
