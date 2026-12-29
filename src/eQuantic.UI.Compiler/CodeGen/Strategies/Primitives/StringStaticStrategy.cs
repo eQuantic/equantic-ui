@@ -187,10 +187,18 @@ public class StringStaticStrategy : IConversionStrategy
     /// invariantly, the current culture as a call with none does, and any other is EQ2108, the
     /// policy <c>ToString</c> has. A float value is boxed with its kind, as C# boxes it into the
     /// object it is passed as, so the formatter writes a float's own digits (#378).
+    /// <paramref name="noArray"/> is what a null params array stands for, where the method takes one: the
+    /// console's, which writes its holes as nothing. <c>string.Format</c> refuses it. <paramref name="isAppended"/> answers what a
+    /// builder's <c>appendFormat</c> is handed in place of the call: the template, its values in one array and whether the culture is
+    /// the invariant one.
     /// </summary>
     internal static string FormatCall(InvocationExpressionSyntax node, SeparatedSyntaxList<ArgumentSyntax> args,
-        ConversionContext context)
+        ConversionContext context, string? noArray = null, bool isAppended = false)
     {
+        // The call as a refusal names it: the console's and a builder's come here too.
+        string called = context.SemanticHelper.GetSymbol(node) is IMethodSymbol { ContainingType: var writer, Name: var name }
+            ? $"{(writer.SpecialType == SpecialType.System_String ? "string" : writer.Name)}.{name}"
+            : node.Expression.ToString();
         ExpressionSyntax? provider = null, template = null;
         // Each value with the slot it binds to, for the order the call PASSES them in, and every
         // argument in the order it was WRITTEN, which is the order C# evaluates them. A named
@@ -245,7 +253,7 @@ public class StringStaticStrategy : IConversionStrategy
                 handed = whole;
             }
             if (template is null || context.SemanticHelper.GetType(template) is not { SpecialType: SpecialType.System_String })
-                return context.Unhandled(node, "string.Format over a CompositeFormat");
+                return context.Unhandled(node, $"{called} over a CompositeFormat");
         }
         else
         {
@@ -257,7 +265,7 @@ public class StringStaticStrategy : IConversionStrategy
             // overload: taken for the template, a provider put `CultureInfo` in the browser, or had
             // `replace` called on it.
             if (args.Any(argument => argument.NameColon is not null))
-                return context.Unhandled(node, "string.Format with a named argument, which no model places");
+                return context.Unhandled(node, $"{called} with a named argument, which no model places");
             var first = args[0].Expression;
             var skip = 0;
             if (args.Count >= 2 && (NamedCulture.IsInvariant(first, context) || NamedCulture.IsCurrent(first, context)))
@@ -267,7 +275,7 @@ public class StringStaticStrategy : IConversionStrategy
             }
             else if (args.Count >= 2 && !HoldsText(first))
             {
-                return context.Unhandled(node, "string.Format whose first argument no model can place");
+                return context.Unhandled(node, $"{called} whose first argument no model can place");
             }
             template = args[skip].Expression;
             written.Add(template);
@@ -283,7 +291,7 @@ public class StringStaticStrategy : IConversionStrategy
             }
             else if (rest.Count == 1 && Bare(rest[0]) is ArrayCreationExpressionSyntax or ImplicitArrayCreationExpressionSyntax)
             {
-                return context.Unhandled(node, "string.Format over an array whose element type no model can say");
+                return context.Unhandled(node, $"{called} over an array whose element type no model can say");
             }
             else
             {
@@ -333,7 +341,7 @@ public class StringStaticStrategy : IConversionStrategy
                 ? text => $"{Eq.AsNumber}({text}, '{kind}')"
                 : null;
         string Passed((int Slot, ExpressionSyntax Value, bool Spread) value, string text) =>
-            handed ? text
+            handed ? noArray is null ? text : $"({text}) ?? {noArray}"
             : value.Spread
                 ? BoxOf(ElementTypeOf(context.SemanticHelper.GetType(value.Value))) is { } spreadBox
                     ? $"...Array.from({text}, ($value) => {spreadBox("$value")})"
@@ -348,9 +356,14 @@ public class StringStaticStrategy : IConversionStrategy
                     ? box(text)
                     : text;
 
-        string Call(IEnumerable<string> arguments) => handed
+        string Call(IEnumerable<string> arguments) => isAppended ? Appended([.. arguments]) : handed
             ? $"{Eq.StringFormatArray}({string.Join(", ", invariant ? arguments.Append("true") : arguments)})"
             : $"{(invariant ? Eq.StringFormatInvariant : Eq.StringFormat)}({string.Join(", ", arguments)})";
+
+        string Appended(List<string> arguments) => string.Join(", ", new[]
+        {
+            arguments[0], handed ? arguments[1] : $"[{string.Join(", ", arguments.Skip(1))}]", invariant ? "true" : null,
+        }.OfType<string>());
 
         // In the written order, the call is text as it always was. Out of it, the parts are the
         // arguments in the order C# evaluates them and the call names them where it passes them:
@@ -362,11 +375,12 @@ public class StringStaticStrategy : IConversionStrategy
             return Call(rest.Prepend(context.Converter.ConvertExpression(template)));
         }
         if (written.Count > 10)
-            return context.Unhandled(node, "string.Format whose named arguments reorder more than ten values");
+            return context.Unhandled(node, $"{called} whose named arguments reorder more than ten values");
         var parts = written.Select(argument => context.Converter.ConvertIr(argument)).ToList();
         string Hole(ExpressionSyntax argument) => "{" + written.IndexOf(argument) + "}";
         var holes = passed.Select(value => Passed(value, Hole(value.Value)));
-        return JsExprWriter.Write(JsExpr.Template(Call(holes.Prepend(Hole(template))), parts));
+        var call = Call(holes.Prepend(Hole(template)));
+        return isAppended ? $"...{JsExprWriter.Write(JsExpr.Template($"[{call}]", parts))}" : JsExprWriter.Write(JsExpr.Template(call, parts));
     }
 
     /// <summary>Whether the spelling alone proves an array written in place binds as the params

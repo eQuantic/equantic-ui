@@ -124,8 +124,8 @@ internal static class Boxing
                 || home.ToDisplayString() == "System.Linq.Enumerable"));
 
     /// <summary>Whether a boxing is of a char or a tuple a call of .NET's is handed to print, whose lowering writes it by its
-    /// type: <c>string.Format("{0}", c)</c> and its siblings. Nothing else reads the box, so none is made (#3169). The console is
-    /// handed any value as it is, or an enum's text, so none is made for it either.</summary>
+    /// type: <c>string.Format("{0}", c)</c> and its siblings. Nothing else reads the box, so none is made (#3169). The console
+    /// prints the text of any one value it is handed (#3280), so none is made for it either.</summary>
     internal static bool IsPrinted(IConversionOperation conversion)
     {
         if (!conversion.IsImplicit || conversion.Operand.Type?.UnwrapNullable() is not { } value) return false;
@@ -141,7 +141,8 @@ internal static class Boxing
             {
                 "string" => printed && method.Name is "Format" or "Concat" or "Join",
                 "System.Text.StringBuilder" => printed && method.Name is "Append" or "AppendFormat" or "AppendJoin" or "Insert",
-                "System.Console" => method.Name is "Write" or "WriteLine",
+                // One value alone is its text, and a format reads its values as string.Format does.
+                "System.Console" => method.Name is "Write" or "WriteLine" && (printed || method.Parameters.Length == 1),
                 _ => false,
             };
     }

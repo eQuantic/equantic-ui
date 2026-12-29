@@ -13,7 +13,8 @@ public class NullTextAppendedConformanceTests
     private const string Types = """
         using System; using System.Collections.Generic;
         #nullable disable
-        public class Old { public string Field; public string Add() { string s = null; s += 1; Field += "a"; return s + Field; } }
+        public class Old { public string Field; public string Add() { string s = null; s += 1; Field += "a"; return s + Field; }
+            public Old Next; public Version Of; public string Read() => "[" + Next + Of + $"{Next}{Of}" + "]"; public override string ToString() => "old"; }
         #nullable enable
         public class Bag
         {
@@ -116,6 +117,15 @@ public class NullTextAppendedConformanceTests
         public static class Given { public static (int? First, int Second) Of(int? n) => (n, 1); }
         """;
 
+    /// <summary>A value of a class is read as a text is: null where nothing filled an array's place, it is no text (#3280).</summary>
+    [SkippableTheory, InlineData(true), InlineData(false)]
+    public void AValueOfAClass_ThatIsNull_IsNoText(bool annotate) => Same(annotate,
+        ("added", "var none = new Person[1]; return \"a\" + none[0] + \"b\";"),
+        ("in a hole", "var none = new Person[1]; return $\"a{none[0]}b\";"),
+        ("appended", "var none = new Person[1]; var s = \"a\"; s += none[0]; return s;"),
+        ("through a variable", "var none = new Person[1]; var one = none[0]; return \"a\" + one + \"b\";"),
+        ("its own text", "var one = new Person[] { new(\"ana\") }; return \"a\" + one[0] + $\"b{one[0]}\";"));
+
     private static void Same(bool annotate, params (string Name, string Statements)[] cases) =>
         ModuleGraph.AssertSameAsDotNet(Types, annotate, cases);
 
@@ -124,6 +134,7 @@ public class NullTextAppendedConformanceTests
         ("a local", "string s = null; s += \"a\"; return s;"),
         ("a local annotated", "return new Bag().Annotated();"),
         ("in code that annotates nothing", "return new Old().Add();"),
+        ("a class read in code that annotates nothing", "return new Old().Read() + new Old { Next = new Old(), Of = new Version(1, 2) }.Read();"),
         ("a field", "var b = new Bag(); b.Field += \"a\"; return b.Field;"),
         ("a property", "var b = new Bag(); b.Prop += \"a\"; return b.Prop;"),
         ("a static", "Bag.Shared = null; Bag.Shared += \"a\"; return Bag.Shared;"),

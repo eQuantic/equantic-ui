@@ -24,7 +24,7 @@ public class LocalFunctionTests : StrategyTestBase
         Assert.Contains("const run = () => {", js);
         Assert.Contains("let x = 10;", js);
         Assert.Contains("const local = () => {", js);
-        Assert.Contains("console.log(x);", js);
+        Assert.Contains("console.log(String(x));", js);
         Assert.Contains("local();", js);
     }
 
