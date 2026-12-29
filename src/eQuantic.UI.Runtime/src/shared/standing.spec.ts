@@ -11,6 +11,7 @@ import type { HtmlNode } from '../core/types';
 import { activeShortcuts } from '../dom/shortcuts';
 import './sheet-surface-node';
 import { componentLowerings } from './lowered-records';
+import { GlobalKey } from './components/GlobalKey';
 import { SheetController } from './components/SheetController';
 import { photonTheme } from './design-system.generated';
 import { Hero } from './hero-node';
@@ -36,7 +37,6 @@ import {
   Column,
   Control,
   Flexible,
-  GlobalKey,
   Group,
   Image,
   LabelPart,
