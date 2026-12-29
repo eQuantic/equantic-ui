@@ -151,7 +151,7 @@ public class PopulatedStateRealizerTests
     [Fact]
     public void AClampedTextThatInheritsItsType_SaysHowFarItsInkGoes()
     {
-        string Margin(ContentStyle content)
+        void Says(string margin, ContentStyle content)
         {
             var (root, css) = Lowered(new Control(new Box(new BoxStyle
             {
@@ -159,11 +159,12 @@ public class PopulatedStateRealizerTests
             }, new Text("Email", maxLines: 2))));
             var text = Child(Child(root));
             Classes(text).Should().Contain(["eq-type-inherit", WebLoweringVisitor.Clamp]);
-            return Rules(text, css, "overflow-clip-margin:").Should().ContainSingle().Subject;
+            Rules(text, css, $"overflow-clip-margin:{margin}").Should().ContainSingle();
         }
 
-        Margin(new ContentStyle { Role = TypeRole.BodyL }).Should().Contain(TokenCss.ClipMargin(PhotonTheme.Instance.Type(TypeRole.BodyL)));
-        Margin(new ContentStyle { Type = new TypeStyle(16f, 18f, FontWeight.Regular, 0f) }).Should().Contain("0.0875em", "the line is tighter than the role's");
+        Says(TokenCss.ClipMargin(PhotonTheme.Instance.Type(TypeRole.BodyL)), new ContentStyle { Role = TypeRole.BodyL });
+        // A line tighter than the role's.
+        Says("0.0875em", new ContentStyle { Type = new TypeStyle(16f, 18f, FontWeight.Regular, 0f) });
     }
 
     [Fact]
