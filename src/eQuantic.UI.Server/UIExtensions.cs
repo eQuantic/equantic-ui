@@ -270,6 +270,7 @@ public static class UIExtensions
         services.TryAddSingleton<eQuantic.UI.Primitives.INetworkStatus, AbsentCapabilities.NetworkStatus>();
         services.TryAddSingleton<eQuantic.UI.Primitives.IAppLifecycle, AbsentCapabilities.AppLifecycle>();
         services.TryAddSingleton<eQuantic.UI.Primitives.IServerEvents, AbsentCapabilities.ServerEvents>();
+        services.TryAddSingleton<eQuantic.UI.Code.ICodeServer, AbsentCapabilities.CodeServer>();
         services.TryAddSingleton<eQuantic.UI.Primitives.IAnalytics, AbsentCapabilities.Analytics>();
         services.TryAddSingleton<eQuantic.UI.Primitives.IClock, AbsentCapabilities.Clock>();
         services.TryAddSingleton<eQuantic.UI.Primitives.IFrameHost, AbsentCapabilities.FrameHost>();

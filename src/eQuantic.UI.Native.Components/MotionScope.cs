@@ -26,6 +26,11 @@ internal sealed class MotionScope
     public float ViewportW { get; init; }
     public float ViewportH { get; init; }
 
+    /// <summary>The part of the layout the window shows: the whole viewport, moved down by how far the host draws the
+    /// screen above where it is laid out, for a field to clear the keyboard. What a surface offers and explains is placed
+    /// inside it (#1024).</summary>
+    public Rect InSight { get; init; }
+
     /// <summary>W4: the platform text service + per-host raster cache (null = placeholder bars).</summary>
     public Framework.ITextRasterizer? TextRasterizer { get; init; }
     public TextRasterCache? TextCache { get; init; }
@@ -58,12 +63,16 @@ internal sealed class MotionScope
     /// commands onto its position (the exit replay source). Null = no exit machinery (layout-only
     /// tests).</summary>
     public PresenceClock? Presences { get; init; }
+    /// <summary>The host's flights (#1561): the paint walk says where each <see cref="Hero"/> is drawn. Null draws every
+    /// Hero in place, as a tree drawn once and a picture are.</summary>
+    public HeroClock? Heroes { get; init; }
+
     /// <summary>Spec S6 at PAINT time: the same clock layout uses for flex weights, so a box's
     /// colours, opacity, transform and shadow glide under its own <c>Transition</c>.</summary>
     public TransitionClock? Transitions { get; init; }
 
     /// <summary>
-    /// This clock without the clocks that REMEMBER (presences and transitions), for a subtree drawn a second
+    /// This clock without the clocks that REMEMBER (presences, transitions and flights), for a subtree drawn a second
     /// time as a picture: a sortable item's copy (#1537). Its paint would otherwise become the subtree's
     /// exit snapshot, and its resting colours a transition the subtree glides toward and back every frame.
     /// </summary>

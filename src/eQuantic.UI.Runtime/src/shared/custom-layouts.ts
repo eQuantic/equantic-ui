@@ -201,5 +201,13 @@ export function commitCustomLayouts(): void {
   }
 }
 
+/** Whether a custom layout inside `within` is still to be laid out for the pass that lowered it: until it is, its box has the
+ * size of the pass before, or none. */
+const owesALayout = (within: Element): boolean =>
+  declared.size > 0 &&
+  Array.from(within.querySelectorAll('[data-eq-custom-layout]')).some((box) =>
+    declared.has(box.getAttribute('data-eq-custom-layout') ?? ''),
+  );
+
 // A custom layout's children are placed once the pass is written, by the app's delegate.
-registerSurface('customLayout', { settle: scheduleCustomLayoutCommit });
+registerSurface('customLayout', { settle: scheduleCustomLayoutCommit, owes: owesALayout });

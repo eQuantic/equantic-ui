@@ -186,6 +186,23 @@ public class SubtreeThemeColoursTests
         static Box Filled() => new(new BoxStyle { Width = 200, Height = 150 });
     }
 
+    /// <summary>What a surface explains is drawn after the page (#1024), and in the section the surface stands in all the same.</summary>
+    [Fact]
+    public void WhatASurfaceExplains_IsDrawnInTheInkOfItsSection()
+    {
+        var surfaces = new VisualNode[]
+        {
+            new CodeSurface(Empty(), new CodeEditorController("x")) { Notes = [Note()] },
+            new SheetSurface(Empty(), new SheetController(rows: 4, cols: 4)) { Notes = [Note()] },
+        };
+        foreach (var surface in surfaces)
+            Bars(Column(new Theme(Brand, surface), new Text("after"))).Should().Equal(
+                [Bar(App.TextPrimary), Bar(Ink)], $"{surface.NodeKind} explains over the page, in its section");
+
+        static Positioned Note() => new(new Text("note"), top: 160, start: 0);
+        static Box Empty() => new(new BoxStyle { Width = 200, Height = 150 });
+    }
+
     [Theory]
     [MemberData(nameof(Levels))]
     public void TheFocusRingAndItsGap_AreTheSections(ThemeMode mode, ContrastLevel contrast)

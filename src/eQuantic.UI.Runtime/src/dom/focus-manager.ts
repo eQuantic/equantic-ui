@@ -341,7 +341,8 @@ function readPage(): PageRead {
   noteChanges(observer.takeRecords());
   if (page?.arms.hold()) return page;
   const arms = new Arms();
-  const layers = Array.from(document.querySelectorAll(LAYER));
+  // One in a part of the page that is only drawn, a Hero's answer (#1561), takes nobody in.
+  const layers = Array.from(document.querySelectorAll(LAYER)).filter((layer) => layer.closest('[inert]') === null);
   page = { layers, stops: focusablesUnder(document, arms), marks: new Map(), arms };
   return page;
 }

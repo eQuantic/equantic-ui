@@ -356,7 +356,7 @@ internal sealed class OwnState(Compilation compilation)
 
     /// <summary>Whether a field holds something to lock on: a <c>Lock</c>, or an object with nothing in it, made for that. An
     /// <c>object</c> the class is given is a value like any other.</summary>
-    private bool IsALock(IFieldSymbol field) => field.IsReadOnly && (field.Type.ToDisplayString() == "System.Threading.Lock"
+    private bool IsALock(IFieldSymbol field) => field.IsReadOnly && (field.Type.IsLock()
         || field.Type.SpecialType == SpecialType.System_Object
             && MemberStarts.Of(field.OriginalDefinition, field.OriginalDefinition.ContainingType.InstanceConstructors, compilation).ToList() is { Count: > 0 } starts
             && starts.All(start => start is BaseObjectCreationExpressionSyntax
