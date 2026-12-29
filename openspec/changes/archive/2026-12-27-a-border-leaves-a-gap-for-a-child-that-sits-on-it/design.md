@@ -65,7 +65,7 @@ The line's widths, lines, colours, radius and place are custom properties of the
 a state's border is the four sides' as #712 draws it. The corners are written apart from the line, each radius as
 `calc(radius + var(--eq-cut-o))`: a state of the corners or the size alone writes no line property, and a radius
 follows how far the active border reaches outside. A collapsed look blends the two colour properties the pieces
-read, and the pieces leave out of their transition what the box leaves out of its own (`--eq-cut-glide`): without
+read, and the pieces leave out of their transition what the box leaves out of its own (`--eq-cut-glide`, their list): without
 that, measured in Chromium, the line's colour glided behind the scroll while a plain border's followed it.
 `--eq-cut-p`, registered as a number, is the gap's progress and glides with the transition. The rules are the shell's
 static sheet, so a box's classes hold the variables alone.

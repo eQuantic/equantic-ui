@@ -315,8 +315,8 @@ rule for a part's reach against a label inside the container, on both targets, b
 | G2 | A state cannot change a text's type | `StyleDiff.cs`; Compose's `lerp(bodyLarge, bodySmall, …)` | `StyleDiff.Type`, `PartDiff.Role` and `.Type` | #3010 |
 | G3 | A border cannot leave part of a side undrawn | `Border.cs`; Compose's `outlineCutout`, Flutter's `gapPadding` | `Border.Cutout`, `BorderCutout` | #3011 |
 | G4 | An entry's type is a role of ten, its caret and its placeholder the theme's one colour | `TextEntry.cs`, `ThemeStylesheet.cs` (`::placeholder`); `CaretColor = Primary`, `ErrorFocusCaretColor = Error` | #3010's D7 | #3010 |
-| G5 | A box glides every channel on one motion | Compose's label: travel on `FastSpatial`, colour on `FastEffects` | #2728, open | before group 8 |
-| G6 | A state cannot say the motion INTO it apart from the motion out | Compose's placeholder (in slow, out fast); Fluent's focus line (`durationNormal` in, `durationUltraFast` out) | `StyleDiff.Transition`: the motion while the state is entered, the box's own when it leaves | a new slice under #2451, proposed; before group 8 |
+| G5 | A box glides every channel on one motion | Compose's label: travel on `FastSpatial`, colour on `FastEffects` | #2728, closed | before group 8 |
+| G6 | A state cannot say the motion INTO it apart from the motion out | Compose's placeholder (in slow, out fast); Fluent's focus line (`durationNormal` in, `durationUltraFast` out) | `StyleDiff.Transition`: the motion while the state is entered, the box's own when it leaves | #3012, closed |
 | G7 | A flat hover colour is never drawn by Compose, and its focus width differs from its tokens | `TextFieldColors` has no hovered colour; `FocusedBorderThickness = 2.dp` against `FocusOutlineWidth = 3.0.dp` | none of ours: Open 2 | |
 
 ## Each target, and what holds it
