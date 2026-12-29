@@ -7,8 +7,7 @@
 
 import type { HtmlNode } from '../core/types';
 import { getReconciler } from '../dom/reconciler';
-import type { LoweringContext } from './lowering/registry';
-import { apartLowering, type ApartLowering } from './lowering/walk';
+import { apartLowering, type ApartLowering, type LoweringPlace } from './lowering/walk';
 import type { VisualNodeValue } from './nodes';
 import { settleAfterWrite } from './settle-after-write';
 
@@ -20,10 +19,10 @@ export class TreeApart {
   /** @param host The element the tree is written in, which holds nothing else. */
   constructor(
     private readonly host: HTMLElement,
-    context: LoweringContext,
+    place: LoweringPlace,
     path: string,
   ) {
-    this.lowering = apartLowering(context, path);
+    this.lowering = apartLowering(place, path);
     this.lowering.owner.buildRequested = () => {
       this.asked = true;
     };

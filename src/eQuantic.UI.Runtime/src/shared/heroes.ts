@@ -32,9 +32,10 @@ import { Picture, Placeholder, type Shuttle, shuttleOf, takeLayerDown } from './
 import type { Hero } from './hero-node';
 import { buildersWithNoRoom } from './layout-builders';
 import type { LoweringContext } from './lowering/registry';
+import type { LoweringPlace } from './lowering/walk';
 import { DISPOSABLE, type NodeState } from './node-states';
 import { frameTicker } from './page-ticker';
-import { getPhotonTheme } from './photon-context';
+import { sectionInEffect } from './photon-context';
 import type { MotionSpec } from './primitive-values';
 import { Rect } from './value-types';
 
@@ -58,8 +59,8 @@ export class HeroState implements NodeState {
   static readonly $interfaces = DISPOSABLE;
 
   node!: HeroNode;
-  /** What the Hero was lowered with, which what its builders answer is drawn under. */
-  context!: LoweringContext;
+  /** Where the Hero was lowered, which what its builders answer is drawn in. */
+  place!: LoweringPlace;
   within: HeroState[] = [];
   /** The owner of the tree it stands in. */
   owner!: BuildOwner;
@@ -73,12 +74,11 @@ export class HeroState implements NodeState {
   /** Takes a lowering of the node, and answers the mark its element is found by. */
   take(node: HeroNode, position: Position, context: LoweringContext): string {
     this.node = node;
-    this.context = { ...context, frame: undefined };
+    this.place = { context: { ...context, frame: undefined }, section: sectionInEffect() };
     this.id = String(position.id);
     this.owner = position.owner;
     this.within = heroesAround(position);
-    this.motion =
-      (node.motion as MotionSpec | null) ?? (context.faces ?? getPhotonTheme()).motionRoles.flight;
+    this.motion = (node.motion as MotionSpec | null) ?? this.place.section.theme.motionRoles.flight;
     this.offstage = context.offstage === true;
     if (this.offstage) this.leave();
     else {
@@ -324,9 +324,9 @@ class FlightView {
     const leaving = from.element();
     if (leaving?.closest('[data-eq-exiting]')) hold(boxed(leaving));
     const builder = flight.shuttle as unknown as HeroNode['shuttle'];
-    const { node, context } = this.to;
-    this.shuttle = shuttleOf(builder, pictures.get(from) ?? picture, picture, element, context);
-    this.placeholder = Placeholder.of(node, picture, element, context);
+    const { node, place } = this.to;
+    this.shuttle = shuttleOf(builder, pictures.get(from) ?? picture, picture, element, place);
+    this.placeholder = Placeholder.of(node, picture, element, place);
   }
 
   draw(now: number): void {

@@ -21,7 +21,7 @@ import { reportComponentFailure } from './component-boundary';
 import { HeroPlaceholder } from './components/HeroPlaceholder';
 import { HeroShuttle } from './components/HeroShuttle';
 import { HeroPicture } from './hero-node';
-import type { LoweringContext } from './lowering/registry';
+import type { LoweringPlace } from './lowering/walk';
 import type { HeroNode, VisualNodeValue } from './nodes';
 import { TreeApart } from './tree-apart';
 import { type Rect, Size } from './value-types';
@@ -181,7 +181,7 @@ class Answer {
   constructor(
     private readonly pictures: readonly Picture[],
     hero: Element,
-    context: LoweringContext,
+    place: LoweringPlace,
   ) {
     wear(this.room, inheritedBeside(hero));
     // One cell, which what the builder answers fills as it would fill a parent that states both its sizes.
@@ -189,7 +189,7 @@ class Answer {
       display: 'grid',
       gridTemplate: 'minmax(0, 1fr) / minmax(0, 1fr)',
     });
-    this.tree = new TreeApart(this.room, context, 'hero');
+    this.tree = new TreeApart(this.room, place, 'hero');
   }
 
   get isStale(): boolean {
@@ -279,9 +279,9 @@ class BuiltShuttle implements Shuttle {
     private readonly from: Picture,
     private readonly to: Picture,
     hero: Element,
-    context: LoweringContext,
+    place: LoweringPlace,
   ) {
-    this.answer = new Answer([from, to], hero, context);
+    this.answer = new Answer([from, to], hero, place);
     layer().appendChild(this.answer.room);
   }
 
@@ -317,10 +317,10 @@ export function shuttleOf(
   from: Picture,
   to: Picture,
   hero: Element,
-  context: LoweringContext,
+  place: LoweringPlace,
 ): Shuttle {
   return builder
-    ? new Contained(new BuiltShuttle(builder, from, to, hero, context), to)
+    ? new Contained(new BuiltShuttle(builder, from, to, hero, place), to)
     : new PictureShuttle(to);
 }
 
@@ -366,8 +366,8 @@ export class Placeholder {
   private y = 0;
   private cuts: HTMLElement | null = null;
 
-  private constructor(node: HeroNode, picture: Picture, hero: Element, context: LoweringContext) {
-    this.answer = new Answer([picture], hero, context);
+  private constructor(node: HeroNode, picture: Picture, hero: Element, place: LoweringPlace) {
+    this.answer = new Answer([picture], hero, place);
     this.answered = node.placeholder!(new HeroPlaceholder(picture.size, picture.node));
   }
 
@@ -379,11 +379,11 @@ export class Placeholder {
     node: HeroNode,
     picture: Picture,
     hero: Element,
-    context: LoweringContext,
+    place: LoweringPlace,
   ): Placeholder | null {
     if (!node.placeholder) return null;
     try {
-      return new Placeholder(node, picture, hero, context);
+      return new Placeholder(node, picture, hero, place);
     } catch (error) {
       reportComponentFailure('Hero', error);
       return null;

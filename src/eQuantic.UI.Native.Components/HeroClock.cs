@@ -134,7 +134,7 @@ public sealed class HeroClock
     private static HeroSide ArrivingSide(HeroState hero) =>
         new(hero.Node, hero.Position, hero.Box, MotionOf(hero), Around(hero.Position));
 
-    private static MotionSpec MotionOf(HeroState hero) => hero.Node.Motion ?? hero.Drawn.Faces.MotionRoles.Flight;
+    private static MotionSpec MotionOf(HeroState hero) => hero.Node.Motion ?? hero.Drawn.Section.MotionRoles.Flight;
 
     /// <summary>The positions of the Heroes a position is inside.</summary>
     private static List<object> Around(Element position)

@@ -27,7 +27,7 @@ internal sealed class HeroAnswer(ComponentBoundary boundary) : IDisposable
     public bool Draw(HeroBuilt built, Rect box, EmitState stands, LayoutContext layout, DisplayListBuilder builder,
         params ReadOnlySpan<HeroDrawing?> pictures)
     {
-        VisualNode root = ReferenceEquals(stands.Faces, stands.Theme) ? built : new Theme(stands.Faces, built);
+        VisualNode root = ReferenceEquals(stands.Section, stands.Theme) ? built : new Theme(stands.Section, built);
         var element = _owner.Build(root, layout.Components, layout.WindowWidth, rebuildAll: false);
         if (built.Threw) return false;
 

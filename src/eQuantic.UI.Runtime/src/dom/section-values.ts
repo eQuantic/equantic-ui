@@ -4,9 +4,15 @@
  * over the page (`shared/hero-drawing.ts`).
  */
 
-import { COLLAPSE_MARKER, PINNED_MARKER, SCROLLED_MARKER } from '../shared/markers';
+import {
+  COLLAPSE_MARKER,
+  COLOR_SCOPE,
+  INK_VARIABLE,
+  PINNED_MARKER,
+  SCROLLED_MARKER,
+} from '../shared/markers';
 import { COLLAPSE_VARIABLE } from '../shared/scrolled-pinned';
-import { SUBTREE_VARIABLES } from '../shared/style-atomizer';
+import { colorBlockOf, SUBTREE_VARIABLES } from '../shared/style-atomizer';
 import { readsRightToLeft } from './reading-direction';
 
 /** The marks of the runtime's that the page's rules read: a scrolled header, and one that collapses. */
@@ -16,9 +22,10 @@ export const LOOKS: readonly string[] = [SCROLLED_MARKER, COLLAPSE_MARKER];
 const AT_REST = `[${SCROLLED_MARKER}] [${PINNED_MARKER}]:not([${SCROLLED_MARKER}])`;
 
 /**
- * The styles: its text, its direction, the mode its colours resolve in, how far the header around it has collapsed, and the
- * variables a subtree declares on an element above and reads where it uses them: the faces (#2300) and the rungs of its
- * spacing (#2448), and the length type grows with (#343).
+ * The styles: its text, its direction, the mode its colours resolve in, how far the header around it has collapsed, the
+ * browser's scrollbars, and the variables a subtree declares on an element above and reads where it uses them: the faces
+ * (#2300) and the rungs of its spacing (#2448), the length type grows with (#343), and the variable a state's foreground is
+ * handed down by, which a section's text reads before its own ink (#2310).
  */
 const INHERITED: readonly string[] = [
   'font',
@@ -28,11 +35,13 @@ const INHERITED: readonly string[] = [
   'color',
   'direction',
   'color-scheme',
+  'scrollbar-color',
   COLLAPSE_VARIABLE,
+  INK_VARIABLE,
   ...SUBTREE_VARIABLES,
 ];
 
-/** What {@link wear} gives an element: styles, and the attributes the page's rules read. */
+/** What {@link wear} gives an element: styles, the attributes the page's rules read, and classes. */
 export type Inherited = readonly (readonly [name: string, value: string])[];
 
 /** What `element` inherits where it stands, its own styles over what is around it. */
@@ -49,6 +58,10 @@ export function inheritedBeside(element: Element): Inherited {
  * The direction is told twice. The `dir` attribute is the one the token sheet's `--eq-inline` follows, so a glyph turned
  * by the direction and a shift across stay as they were, and it says what the SDK reads (`readsRightToLeft`). The style is
  * the browser's own answer, which is another one where markup an app wrote by hand says `dir="auto"`.
+ *
+ * A section's COLOURS go as the class that declares them (#2310, #2311), the nearest section's, with the marker the
+ * selection's rule reads: sixty variables under one name, which follow the contrast by themselves, where computed values
+ * would stay at the level they were read at. The browser's scrollbars inherit as a computed pair, as the ink does.
  */
 function inheritedFrom(place: Element, element: Element): Inherited {
   const computed = getComputedStyle(place);
@@ -59,17 +72,21 @@ function inheritedFrom(place: Element, element: Element): Inherited {
   const looks = LOOKS.filter(
     (look) => under(`[${look}]`) && !(look === SCROLLED_MARKER && under(AT_REST)),
   );
+  const scope = place.closest(`.${COLOR_SCOPE}`);
+  const block = scope && colorBlockOf(scope);
   return [
     ...styles,
     ['dir', readsRightToLeft(place) ? 'rtl' : 'ltr'],
     ...looks.map((look) => [look, ''] as const),
+    ...(block ? [COLOR_SCOPE, block] : []).map((name) => ['class', name] as const),
   ];
 }
 
 /** Gives `moved` what {@link inheritedBy} read. */
 export function wear(moved: HTMLElement, inherited: Inherited): void {
   for (const [name, value] of inherited) {
-    if (name === 'dir' || LOOKS.includes(name)) moved.setAttribute(name, value);
+    if (name === 'class') moved.classList.add(value);
+    else if (name === 'dir' || LOOKS.includes(name)) moved.setAttribute(name, value);
     else moved.style.setProperty(name, value);
   }
 }

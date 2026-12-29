@@ -26,11 +26,15 @@ import { LayoutBuilder } from './layout-builder-node';
 import type { HeroPlaceholder } from './components/HeroPlaceholder';
 import type { HeroShuttle } from './components/HeroShuttle';
 import type { VisualNodeValue } from './nodes';
+import { COLOR_SCOPE } from './markers';
+import { blockClass } from './style-atomizer';
+import { colorsOf } from './theme-colors';
 import type { AppTheme } from './value-types';
 import { Overlay } from './overlay-nodes';
 import {
   Anchored,
   Box,
+  BoxStyle,
   Color,
   ColorToken,
   Column,
@@ -918,6 +922,32 @@ describe('what an app draws of a Hero’s flight', () => {
   beforeEach(() => {
     Kept.log = [];
     Kept.last = null;
+  });
+
+  it('flies in the colours of the section it arrives in, and what its builders answer is drawn in it', async () => {
+    const brand = { ...photonTheme, textPrimary: photonTheme.surface } as AppTheme;
+    const inBrand = (node: unknown) => new Theme(brand as never, node as never) as never;
+    const scopes = (root: Element) =>
+      Array.from(root.querySelectorAll(`.${COLOR_SCOPE}`)).map((scope) =>
+        scope.classList.contains(blockClass(colorsOf(brand).block)),
+      );
+    const { page, container } = await mounted(listOf(hero('item')));
+    await page.show(detailOf(inBrand(new Box(new BoxStyle(), hero('header') as never))));
+    expect(scopes(layer()!)).toEqual([true]);
+    frame(200);
+
+    // The section is in effect in the answer: one with the same colours in it says them no second time.
+    const answers = () => inBrand(new Text('answered', 'label'));
+    await page.show(listOf(hero('item')));
+    frame(400);
+    const built = drawnBy('header', { shuttle: answers, placeholder: answers });
+    await page.show(detailOf(inBrand(new Box(new BoxStyle(), built as never))));
+    expect(layer()!.textContent).toBe('answered');
+    expect(scopes(layer()!)).toEqual([true]);
+    expect(
+      scopes(container),
+      'the section, and the placeholder that stands beside the Hero',
+    ).toEqual([true, true]);
   });
 
   it('hands the shuttle’s builder how far the flight is and the size of the box in flight', async () => {

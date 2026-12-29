@@ -19,7 +19,7 @@ import type { Element as Position } from '../components/Element';
 import { liveOwner as makeLiveOwner, structuralOwner as makeStructuralOwner } from '../element-engine';
 import { adaptiveWindowWidth, documentHoldsEveryArm } from '../adaptive-window';
 import type { VisualNode } from '../vocabulary';
-import { ambientLoweringContext, getPhotonTheme, photonComponentContext } from '../photon-context';
+import { ambientLoweringContext, getPhotonTheme, photonComponentContext, sectionInEffect, setSection, type Section } from '../photon-context';
 import { beginParts, inPartsWalk, leftOpen, otherLowered } from '../naming-parts';
 import { passInvalidator, setPassInvalidator } from '../pass-invalidator';
 import { adaptiveGateOpen, atomizeEntries, hashDeclaration } from '../style-atomizer';
@@ -395,6 +395,12 @@ function walkUnder<T>(
   }
 }
 
+/** Where a tree the page does not hold is drawn: what is handed down there, and the section it stands in. */
+export interface LoweringPlace {
+  readonly context: LoweringContext;
+  readonly section: Section;
+}
+
 /** Builds and lowers a tree under one owner, each time it is called. */
 export interface ApartLowering {
   readonly owner: BuildOwner;
@@ -404,17 +410,17 @@ export interface ApartLowering {
 /**
  * The lowering of a tree the page does not hold (`tree-apart.ts`, #1561), under an owner of its own: its components keep
  * their state from one call to the next, mount and unmount as a page's do, and no render of the page reaches them. It is
- * lowered as the root of a tree is, with the theme and the look `context` has, and what in it asks its page to build asks
- * the owner.
+ * lowered as the root of a tree is, in the section and with the look `place` has, and what in it asks its page to build
+ * asks the owner.
  */
-export function apartLowering(context: LoweringContext, path: string): ApartLowering {
+export function apartLowering({ context, section }: LoweringPlace, path: string): ApartLowering {
   const owner = liveOwner();
   const page = { renderPage: () => owner.buildRequested?.(), roots: null };
   return {
     owner,
     lower: (node) => {
       const apart = { ...context, apart: true };
-      return walkUnder(apart, ROOT_AMBIENTS, page, () => {
+      return walkUnder(apart, { ...ROOT_AMBIENTS, section }, page, () => {
         const frame = new ElementFrame(buildTree(owner, node, context));
         const lowered = lowerNode(node, { ...apart, frame }, null, path);
         owner.endFrame();
@@ -500,6 +506,7 @@ interface WalkAmbients {
   readonly inEnabledControl: boolean;
   readonly inControlNode: boolean;
   readonly enclosingGates: readonly string[];
+  readonly section: Section;
   /** Whether it stands in a `Flexible`'s slot (slot.ts). */
   readonly inSlot: boolean;
 }
@@ -508,7 +515,8 @@ interface WalkAmbients {
  * Everything the walk carries down to what it lowers, in ONE object: a parent sets a field around its
  * children and puts it back after (a module `let` could not be assigned from another module, and the
  * strategies of one family are not in the module of the walk). `walkAmbients`/`setWalkAmbients` read and
- * write every one of them, since a component re-lowered on its own stands where it stood.
+ * write every one of them, and the section it stands in (`photon-context.ts`), since a component re-lowered on its own
+ * stands where it stood.
  */
 interface WalkState {
   /** The rule of the container a component stands in, while it builds (C# `_placing`). */
@@ -532,7 +540,7 @@ interface WalkState {
 }
 
 /** What the walk carries at the root of a tree, where nothing above has said anything. */
-const ROOT_AMBIENTS: WalkAmbients = {
+const ROOT_AMBIENTS: Omit<WalkAmbients, 'section'> = {
   placing: null,
   simulatedState: 0,
   inDisabledControl: false,
@@ -553,7 +561,8 @@ function walkAmbients(): WalkAmbients {
   const { placing, simulatedState, inDisabledControl, inControl, inEnabledControl, inControlNode, enclosingGates } =
     walkState;
   const inSlot = standsInSlot();
-  return { placing, simulatedState, inDisabledControl, inControl, inEnabledControl, inControlNode, enclosingGates, inSlot };
+  const section = sectionInEffect();
+  return { placing, simulatedState, inDisabledControl, inControl, inEnabledControl, inControlNode, enclosingGates, inSlot, section };
 }
 
 function setWalkAmbients(ambients: WalkAmbients): void {
@@ -564,6 +573,7 @@ function setWalkAmbients(ambients: WalkAmbients): void {
   walkState.inEnabledControl = ambients.inEnabledControl;
   walkState.inControlNode = ambients.inControlNode;
   walkState.enclosingGates = ambients.enclosingGates;
+  setSection(ambients.section);
 }
 
 /**
