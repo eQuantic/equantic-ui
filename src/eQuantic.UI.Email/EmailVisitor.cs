@@ -191,19 +191,20 @@ internal sealed class EmailVisitor(ComponentContext context, StringBuilder html)
         if (node.Style.CornerRadius is { } radius && radius != CornerRadii.Zero)
             cell.Append("; border-radius: ").Append(Radius(radius));
 
-        // The inside border, in the forms CSS can say inline. Start/End resolve as left/right, the
-        // same LTR promise the padding makes.
-        if (node.Style is { BorderWidth: > 0, BorderSides: not BorderSides.None } bordered)
+        // The border, side by side where the sides differ, in the forms CSS can say inline. Start/End resolve as
+        // left/right, the same LTR promise the padding makes. An alignment and an overlay have no inline form a mail
+        // client can be trusted with, so the border is written inside (#2556).
+        if (node.Style.Border is { IsNone: false } border)
         {
-            var line = $"{Px(bordered.BorderWidth)} solid {Literal(bordered.BorderColor, context.Theme)}";
-            if (bordered.BorderSides == BorderSides.All)
-                cell.Append($"; border: {line}");
+            string Line(BorderSide side) => $"{Px(side.Width)} {LineStyle(side.Line)} {Literal(side.Color, context.Theme)}";
+            if (border.IsUniform)
+                cell.Append($"; border: {Line(border.Start)}");
             else
             {
-                if (bordered.BorderSides.HasFlag(BorderSides.Top)) cell.Append($"; border-top: {line}");
-                if (bordered.BorderSides.HasFlag(BorderSides.End)) cell.Append($"; border-right: {line}");
-                if (bordered.BorderSides.HasFlag(BorderSides.Bottom)) cell.Append($"; border-bottom: {line}");
-                if (bordered.BorderSides.HasFlag(BorderSides.Start)) cell.Append($"; border-left: {line}");
+                if (!border.Top.IsNone) cell.Append($"; border-top: {Line(border.Top)}");
+                if (!border.End.IsNone) cell.Append($"; border-right: {Line(border.End)}");
+                if (!border.Bottom.IsNone) cell.Append($"; border-bottom: {Line(border.Bottom)}");
+                if (!border.Start.IsNone) cell.Append($"; border-left: {Line(border.Start)}");
             }
         }
 
@@ -226,6 +227,9 @@ internal sealed class EmailVisitor(ComponentContext context, StringBuilder html)
         html.Append("</td></tr></table>");
         return state;
     }
+
+    private static string LineStyle(BorderLine line) =>
+        line switch { BorderLine.Dashed => "dashed", BorderLine.Dotted => "dotted", _ => "solid" };
 
     /// <summary>
     /// An image by ABSOLUTE http(s) address, sized by ATTRIBUTES. The reader's client opens the

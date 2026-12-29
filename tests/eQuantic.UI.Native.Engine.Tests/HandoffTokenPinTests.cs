@@ -426,7 +426,8 @@ public class HandoffTokenPinTests
         foreach (var want in levels.EnumerateArray())
         {
             var level = want.GetProperty("level").GetInt32();
-            var spec = Theme.Elevation(level);
+            // Level 0 casts nothing, which the handoff states as zeros.
+            var spec = Theme.Elevation(level) is { Count: > 0 } list ? list.Single() : default;
             Value($"elevation[{level}].offsetY", spec.OffsetY, want.GetProperty("offsetY"));
             Value($"elevation[{level}].blur", spec.Blur, want.GetProperty("blur"));
             Value($"elevation[{level}].spread", spec.Spread, want.GetProperty("spread"));

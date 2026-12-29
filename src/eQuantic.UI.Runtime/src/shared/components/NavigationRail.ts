@@ -1,4 +1,4 @@
-import { $eq, $MainAlignValue, Box, BoxStyle, Brush, BuildContext, Column, ContentStyle, CornerRadii, EdgeInsets, NavigationTheme, Pressable, SizeValue, Space, StatelessComponent, StyleDiff, Text, TypeScaling, TypeStyle, VisualNode, VisualNodeExtensions } from "../runtime-exports";
+import { $eq, $MainAlignValue, Border, Box, BoxStyle, Brush, BuildContext, Column, ContentStyle, CornerRadii, EdgeInsets, NavigationTheme, Pressable, SizeValue, Space, StatelessComponent, StyleDiff, Text, TypeScaling, TypeStyle, VisualNode, VisualNodeExtensions } from "../runtime-exports";
 import { Badge } from "./Badge";
 import { NavItem } from "./NavItem";
 
@@ -61,7 +61,7 @@ export class NavigationRail extends StatelessComponent {
         let leading: any; 
         if ((leading = this.leading) != null) rail.add(leading);
         rail.add(destinations);
-        return new Box(new BoxStyle({ width: slot?.railWidth ?? 80, height: SizeValue.fill, padding: EdgeInsets.symmetric(Space.fromFloat(0), slot?.railPaddingY ?? Space.fromFloat(12)), background: slot?.background ?? theme.surface, borderWidth: slot?.railBorderWidth ?? 1, borderColor: slot?.railBorderColor ?? theme.border, borderSides: 2 }), rail);
+        return new Box(new BoxStyle({ width: slot?.railWidth ?? 80, height: SizeValue.fill, padding: EdgeInsets.symmetric(Space.fromFloat(0), slot?.railPaddingY ?? Space.fromFloat(12)), background: slot?.background ?? theme.surface, border: Border.only(2, slot?.railBorderWidth ?? 1, slot?.railBorderColor ?? theme.border) }), rail);
     }
 }
 

@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { materializeTheme, type ThemeData } from './theme-bridge';
 import { photonTheme } from './design-system.generated';
+import type { SizeVariantValue } from './enums.generated';
 import * as valueTypes from './value-types';
 import * as themeSlots from './theme-slots';
 import * as vocabulary from './vocabulary';
@@ -51,6 +52,20 @@ describe('theme bridge: materializeTheme ∘ ThemeBridge.SerializeJson === photo
     for (let level = 0; level <= 5; level++) {
       expect(theme.elevation(level)).toEqual(photonTheme.elevation(level));
     }
+  });
+
+  // A SizeStyles crosses member by member, and the browser reads the look of each size as C# states it (#2570).
+  it('reads the look of each size from the theme it was sent', () => {
+    const sizes: SizeVariantValue[] = ['xSmall', 'small', 'medium', 'large', 'xLarge'];
+
+    for (const size of sizes) {
+      expect(theme.controls?.container?.of(size)).toEqual(photonTheme.controls!.container!.of(size));
+      expect(theme.controls?.compactContainer?.of(size)).toEqual(
+        photonTheme.controls!.compactContainer!.of(size),
+      );
+    }
+    expect(theme.controls?.container?.of('xSmall').type?.size).toBe(12);
+    expect(theme.controls?.container?.of('xLarge').iconSize).toBe(24);
   });
 
   it('round-trips the shape scale', () => {
@@ -576,8 +591,8 @@ describe('theme bridge: a part look crosses, and the browser resolves it as the 
   it('reads the recipe the server wrote: a role, a role at an opacity over another, and a literal', () => {
     const primary = theme.button!.container!.of('primary');
     expect(primary.background?.colors[0].role).toBe('base');
-    expect(primary.borderColor?.role).toBe('borderStrong');
-    expect(primary.borderColor?.opacity).toBeCloseTo(0.5, 6);
+    expect(primary.border?.start.color.role).toBe('borderStrong');
+    expect(primary.border?.start.color.opacity).toBeCloseTo(0.5, 6);
     expect(primary.foreground?.token).toEqual(new ColorToken({ r: 0x12, g: 0xab, b: 0x34, a: 255 }, { r: 0x56, g: 0xcd, b: 0x78, a: 255 }));
     expect(primary.hover?.background?.colors[0].role).toBe('onBase');
     expect(primary.hover?.background?.colors[0].under?.role).toBe('base');
@@ -596,7 +611,7 @@ describe('theme bridge: a part look crosses, and the browser resolves it as the 
       const where = `${c.variant}${c.disabled ? ' disabled' : ''}`;
       expect(legs(solid(box.background)), `${where}: background`).toEqual(c.background);
       expect(legs(box.foreground as ColorToken | null), `${where}: foreground`).toEqual(c.foreground);
-      expect(legs((box.borderColor as ColorToken | undefined) ?? null), `${where}: border colour`).toEqual(c.borderColor);
+      expect(legs(box.border.isNone ? null : box.border.start.color), `${where}: border colour`).toEqual(c.borderColor);
       expect(legs(solid(box.hover?.background)), `${where}: hover`).toEqual(c.hoverBackground);
       expect(legs(solid(box.pressed?.background)), `${where}: pressed`).toEqual(c.pressedBackground);
     }
@@ -606,8 +621,8 @@ describe('theme bridge: a part look crosses, and the browser resolves it as the 
     const green = new ColorToken({ r: 0x12, g: 0xab, b: 0x34, a: 255 });
     const recoloured = { ...theme, borderStrong: green } as AppTheme;
     const outline = ButtonTheme.default.container!.of('outline');
-    expect((outline.applyTo({}, recoloured, 'outline') as BoxStyle).borderColor).toBe(green);
-    expect((outline.applyTo({}, theme, 'outline') as BoxStyle).borderColor).toBe(theme.borderStrong);
+    expect((outline.applyTo({}, recoloured, 'outline') as BoxStyle).border.start.color).toBe(green);
+    expect((outline.applyTo({}, theme, 'outline') as BoxStyle).border.start.color).toBe(theme.borderStrong);
   });
 });
 

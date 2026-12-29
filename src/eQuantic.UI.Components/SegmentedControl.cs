@@ -20,7 +20,7 @@ public sealed class SegmentedControl : StatelessComponent
     /// <summary>Every knob is a constructor argument, which the factory mirrors (#2143).</summary>
     public SegmentedControl(IReadOnlyList<string> segments, int selectedIndex,
         Action<int>? onChanged = null, SegmentedTheme? style = null, Func<int, VisualNode>? segmentBuilder = null,
-        bool stretch = true, SizeVariant size = SizeVariant.Medium, bool disabled = false)
+        bool stretch = true, SizeVariant? size = null, bool disabled = false)
     {
         Segments = segments;
         SelectedIndex = selectedIndex;
@@ -46,7 +46,9 @@ public sealed class SegmentedControl : StatelessComponent
     /// </summary>
     public Func<int, VisualNode>? SegmentBuilder { get; init; }
 
-    public SizeVariant Size { get; }
+    /// <summary>The control's size, or null for the theme's (<see cref="ControlsTheme.DefaultSize"/>), and
+    /// <see cref="SizeVariant.Medium"/> where no theme states one.</summary>
+    public SizeVariant? Size { get; }
     public bool Disabled { get; }
 
     /// <summary>Fills the available width; otherwise the control hugs its widest segment.</summary>
@@ -56,11 +58,11 @@ public sealed class SegmentedControl : StatelessComponent
     {
         var theme = context.Theme;
         // The instance's style over the theme's Segmented slot, then its control ladder, then the component's own (§3.10).
-        var slot = SegmentedTheme.Merge(theme.Segmented, Style);
-        var ladder = slot?.Controls;
-        var height = ControlMetrics.Height(context, Size, ladder);
+        // The segment's label and the track's corners are the size's look (#2570).
+        var (slot, size, height, look) = ControlMetrics.Segmented(context, Size, Style);
         var inset = theme.Spacing.Resolve(slot?.Inset ?? 3f);   // the track's lip around the thumb
-        var trackRadius = ControlMetrics.Radius(context, Size, ladder);
+        var trackCorners = ControlMetrics.Corners(context, look, size);
+        var labelType = ControlMetrics.LabelType(context, look, size);
 
         // A Hug track cannot distribute flex, so the inner row and the segments hug with it —
         // Fill inside Hug collapses to nothing, taking the whole control with it.
@@ -92,18 +94,18 @@ public sealed class SegmentedControl : StatelessComponent
                     selected ? theme.TextPrimary : theme.TextSecondary, maxLines: 1,
                     transition: TransitionSpec.Of(StyleChannels.Colors, Motion.Press))
                 {
-                    StyleOverride = theme.Type(TypeRole.Label).WithSize(ControlMetrics.LabelSize(context, Size, ladder)),
+                    StyleOverride = labelType,
                 });
 
             var segment = new Box(new BoxStyle
             {
                 Width = Stretch ? SizeValue.Fill : SizeValue.Hug,
                 Height = SizeValue.Fill,
-                Padding = Stretch ? default : EdgeInsets.Symmetric(ControlMetrics.PaddingX(context, Size, ladder), 0),
+                Padding = Stretch ? default : EdgeInsets.Symmetric(ControlMetrics.PaddingX(context, size, slot?.Controls), 0),
                 Background = selected ? slot?.ThumbFill ?? theme.Surface : null,
                 // The colour the segment's text takes, handed to a builder's content that names none.
                 Foreground = selected ? theme.TextPrimary : theme.TextSecondary,
-                CornerRadius = new CornerRadii(trackRadius - inset),
+                CornerRadius = trackCorners.Deflate(inset),
                 Elevation = selected ? slot?.ThumbElevation ?? 1 : 0,
                 Transition = TransitionSpec.Of(StyleChannels.Colors | StyleChannels.Shadow, Motion.Press),
             }, label);
@@ -123,9 +125,8 @@ public sealed class SegmentedControl : StatelessComponent
             Height = height,
             Padding = EdgeInsets.All(inset),
             Background = slot?.TrackFill ?? theme.SurfaceSubtle,
-            CornerRadius = new CornerRadii(trackRadius),
-            BorderWidth = slot?.TrackBorderWidth ?? 0f,
-            BorderColor = slot?.TrackBorderColor ?? theme.BorderStrong,
+            CornerRadius = trackCorners,
+            Border = new Border(slot?.TrackBorderWidth ?? 0f, slot?.TrackBorderColor ?? theme.BorderStrong),
             Opacity = Disabled ? theme.DisabledOpacity : 1f,
         }, row);
 

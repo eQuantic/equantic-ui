@@ -12,7 +12,8 @@ namespace eQuantic.UI.Material;
 ///   tonal palettes (the real M3 algorithm — CAM16 hue/chroma + CIE L* tone).</item>
 /// </list>
 /// Color comes from <see cref="MaterialColors"/>, and Material's roles under Material's names are published in
-/// <see cref="Values"/> (<see cref="MaterialColorRoles"/>); type/shape/elevation (seed-independent) live here.
+/// <see cref="Values"/> (<see cref="MaterialColorRoles"/>); type/shape/elevation (seed-independent) live here, the type
+/// scale under Material's names too (<see cref="MaterialTypeScale"/>).
 /// </summary>
 public sealed class MaterialTheme : IAppTheme
 {
@@ -21,8 +22,31 @@ public sealed class MaterialTheme : IAppTheme
     private MaterialTheme(MaterialColors colors)
     {
         _colors = colors;
-        Values = ThemeValues.Of(colors.Roles);
+        Values = ThemeValues.Of(colors.Roles, Scale);
     }
+
+    // Material's type scale (TypeScaleTokens, 41.1.19), seed-independent. Declared ahead of Instance, which reads it.
+    private static readonly MaterialTypeScale Scale = new()
+    {
+        DisplayLarge = Role(57, 64, FontWeight.Regular, -0.25f),
+        DisplayMedium = Role(45, 52, FontWeight.Regular, 0f),
+        DisplaySmall = Role(36, 44, FontWeight.Regular, 0f),
+        HeadlineLarge = Role(32, 40, FontWeight.Regular, 0f),
+        HeadlineMedium = Role(28, 36, FontWeight.Regular, 0f),
+        HeadlineSmall = Role(24, 32, FontWeight.Regular, 0f),
+        TitleLarge = Role(22, 28, FontWeight.Regular, 0f),
+        TitleMedium = Role(16, 24, FontWeight.Medium, 0.15f),
+        TitleSmall = Role(14, 20, FontWeight.Medium, 0.1f),
+        BodyLarge = Role(16, 24, FontWeight.Regular, 0.5f),
+        BodyMedium = Role(14, 20, FontWeight.Regular, 0.25f),
+        BodySmall = Role(12, 16, FontWeight.Regular, 0.4f),
+        LabelLarge = Role(14, 20, FontWeight.Medium, 0.1f),
+        LabelMedium = Role(12, 16, FontWeight.Medium, 0.5f),
+        LabelSmall = Role(11, 16, FontWeight.Medium, 0.5f),
+    };
+
+    private static TypeStyle Role(float size, float lineHeight, FontWeight weight, float tracking) =>
+        new(size, lineHeight, weight, tracking, TypeScaling.Platform);
 
     /// <summary>The fixed M3 baseline theme (seed #6750A4).</summary>
     public static readonly MaterialTheme Instance = new(MaterialColors.Baseline);
@@ -80,20 +104,20 @@ public sealed class MaterialTheme : IAppTheme
         };
     }
 
-    // ---- Type scale — the M3 type scale (seed-independent) ---------------------------------------
+    // ---- Type scale — the M3 type scale (seed-independent): the vocabulary's roles read Material's (Scale) ----
     public TypeStyle Type(TypeRole role) => role switch
     {
-        TypeRole.Display => new TypeStyle(45, 52, FontWeight.Regular, 0f, TypeScaling.Platform),   // display-medium
-        TypeRole.Heading => new TypeStyle(28, 36, FontWeight.Regular, 0f, TypeScaling.Platform),  // headline-medium
-        TypeRole.Title => new TypeStyle(22, 28, FontWeight.Regular, 0f, TypeScaling.Platform),     // title-large
-        TypeRole.BodyL => new TypeStyle(16, 24, FontWeight.Regular, 0.5f, TypeScaling.Platform),   // body-large
-        TypeRole.BodyM => new TypeStyle(14, 20, FontWeight.Regular, 0.25f, TypeScaling.Platform),  // body-medium
-        TypeRole.Label => new TypeStyle(14, 20, FontWeight.Medium, 0.1f, TypeScaling.Platform),    // label-large
-        TypeRole.Caption => new TypeStyle(12, 16, FontWeight.Regular, 0.4f, TypeScaling.Platform), // body-small
-        TypeRole.TitleSmall => new TypeStyle(14, 20, FontWeight.Medium, 0.1f, TypeScaling.Platform),  // title-small
-        TypeRole.LabelSmall => new TypeStyle(11, 16, FontWeight.Medium, 0.5f, TypeScaling.Platform),  // label-small
-        TypeRole.Overline => new TypeStyle(10, 14, FontWeight.Medium, 1.5f, TypeScaling.Platform),    // M2 overline
-        _ => new TypeStyle(14, 20, FontWeight.Regular, 0.25f, TypeScaling.Platform),
+        TypeRole.Display => Scale.DisplayMedium,
+        TypeRole.Heading => Scale.HeadlineMedium,
+        TypeRole.Title => Scale.TitleLarge,
+        TypeRole.BodyL => Scale.BodyLarge,
+        TypeRole.BodyM => Scale.BodyMedium,
+        TypeRole.Label => Scale.LabelLarge,
+        TypeRole.Caption => Scale.BodySmall,
+        TypeRole.TitleSmall => Scale.TitleSmall,
+        TypeRole.LabelSmall => Scale.LabelSmall,
+        TypeRole.Overline => Role(10, 14, FontWeight.Medium, 1.5f),    // M2 overline
+        _ => Scale.BodyMedium,
     };
 
     // ---- Shape — the M3 shape scale (seed-independent) -------------------------------------------
@@ -117,13 +141,21 @@ public sealed class MaterialTheme : IAppTheme
     // common button here (m3.material.io, Buttons, Specs), the form controls with their own slots.
 
     /// <summary>
-    /// M3's common button (Buttons, Specs): a fully rounded container, its label in Label large (14, weight 500,
-    /// tracking 0.1), 24dp of padding and an 8dp gap at the medium size it specifies, a 58dp floor
-    /// (<c>ButtonDefaults.MinWidth</c>) and its five kinds as recipes (<see cref="MaterialButtons"/>, from Compose's token
-    /// files): filled for <see cref="Variant.Primary"/>, filled tonal for <see cref="Variant.Secondary"/>, outlined for
-    /// <see cref="Variant.Outline"/> and text, with its 12dp padding, for <see cref="Variant.Ghost"/> and
-    /// <see cref="Variant.Link"/>; the elevated one is <see cref="MaterialButtons.Elevated"/>, a style a button is handed.
-    /// Its icon is 18dp (<c>ButtonDefaults.IconSize</c>), the common button's beside its 24dp of padding.
+    /// M3's common button at Material's five sizes, from the token files of Compose's Material 3 at version 41.1.19
+    /// (<c>ButtonXSmallTokens</c> to <c>ButtonXLargeTokens</c>): 32, 40, 56, 96 and 136 high, padded by 12, 16, 24, 48 and
+    /// 64 on each side, 4, 8, 8, 12 and 16 between icon and label, an icon of 20, 20, 24, 32 and 40, a label in label-large,
+    /// label-large, title-medium, headline-small and headline-large, an outline of 1, 1, 1, 2 and 3, fully rounded, and
+    /// pressed to the small step, the small, the medium, the large and the large. The small one is its default, as
+    /// Compose's <c>Button</c> is. A 58dp floor (<c>ButtonDefaults.MinWidth</c>) and its five kinds as recipes
+    /// (<see cref="MaterialButtons"/>): filled for <see cref="Variant.Primary"/>, filled tonal for
+    /// <see cref="Variant.Secondary"/>, outlined for <see cref="Variant.Outline"/> and text for
+    /// <see cref="Variant.Ghost"/> and <see cref="Variant.Link"/>; the elevated one is <see cref="MaterialButtons.Elevated"/>,
+    /// a style a button is handed, and the square shape <see cref="MaterialButtons.Square"/>.
+    /// <para>
+    /// Material states the same numbers under a pointer: the ladder's two densities are one, since the 36dp button of
+    /// Compose's code is behind a flag that is off (<c>isPrecisionPointerComponentSizingEnabled</c>). The outlines of 2 and 3
+    /// are the token files', which Compose's <c>outlinedButtonBorder</c> does not draw.
+    /// </para>
     /// </summary>
     public ButtonTheme? Button { get; } = new()
     {
@@ -131,27 +163,32 @@ public sealed class MaterialTheme : IAppTheme
         Icon = new VariantStyles { All = MaterialButtons.Icon },
         Controls = new ControlsTheme
         {
-            PaddingX = new SpaceDensityLadder { Comfortable = new SpaceLadder { Medium = 24 } },
-            LabelSize = new DensityLadder { Comfortable = new SizeLadder { Medium = 14 } },
-            Gap = new SpaceLadder { Medium = 8 },
-            Icon = new SizeLadder { Medium = 18 },
-            Radius = new SizeLadder { Small = 999, Medium = 999, Large = 999, XLarge = 999 },
+            DefaultSize = SizeVariant.Small,
+            Height = Both(Rungs(32, 40, 56, 96, 136)),
+            PaddingX = Both(Distances(12, 16, 24, 48, 64)),
+            Gap = Distances(4, 8, 8, 12, 16),
+            OutlineWidth = Rungs(1, 1, 1, 2, 3),
+            Container = new SizeStyles
+            {
+                All = new PartStyle { Role = TypeRole.Label, Shape = ShapeScale.Full },
+                XSmall = Sized(Scale.LabelLarge, 20, ShapeScale.Small),
+                Small = Sized(Scale.LabelLarge, 20, ShapeScale.Small),
+                Medium = Sized(Scale.TitleMedium, 24, ShapeScale.Medium),
+                Large = Sized(Scale.HeadlineSmall, 32, ShapeScale.Large),
+                XLarge = Sized(Scale.HeadlineLarge, 40, ShapeScale.Large),
+            },
         },
         MinWidth = 58,
         Container = new VariantStyles
         {
-            All = new PartStyle
-            {
-                Role = TypeRole.Label,
-                Type = TypeStyle.OfSize(14, FontWeight.Medium, 0.1f, TypeScaling.Platform),
-                Transition = MaterialButtons.Morph,
-                Pressed = new PartDiff { Shape = MaterialButtons.PressedShape },
-            },
+            All = new PartStyle { Transition = MaterialButtons.Morph },
             Primary = MaterialButtons.Filled,
             Secondary = MaterialButtons.FilledTonal,
             Outline = MaterialButtons.Outlined,
             Ghost = MaterialButtons.Text,
-            Link = MaterialButtons.Text,
+            // Material names no link button, and the SDK's own link states a padding of 6 that a text button's recipe,
+            // padded by its size, would let through: the package states the 12 a text button had.
+            Link = MaterialButtons.Text with { Padding = EdgeInsets.Symmetric(12, 0) },
             // Material names no destructive, success, warning or info button: the filled recipe in each group's colours is
             // the package's choice, which it states once because it names a role and no colour.
             Destructive = MaterialButtons.Filled,
@@ -162,13 +199,29 @@ public sealed class MaterialTheme : IAppTheme
         },
     };
 
+    /// <summary>One size's look: its label's type, its icon's size and the step its container takes while pressed.</summary>
+    private static PartStyle Sized(TypeStyle label, float icon, ShapeScale pressed) =>
+        new() { Type = label, IconSize = icon, Pressed = new PartDiff { Shape = pressed } };
+
+    private static SizeLadder Rungs(float extraSmall, float small, float medium, float large, float extraLarge) =>
+        new() { XSmall = extraSmall, Small = small, Medium = medium, Large = large, XLarge = extraLarge };
+
+    /// <summary>A ladder whose two densities are <paramref name="rungs"/>: Material states no other size for a pointer.</summary>
+    private static DensityLadder Both(SizeLadder rungs) => new() { Comfortable = rungs, Compact = rungs };
+
+    /// <summary><see cref="Rungs"/> for a distance.</summary>
+    private static SpaceLadder Distances(Space extraSmall, Space small, Space medium, Space large, Space extraLarge) =>
+        new() { XSmall = extraSmall, Small = small, Medium = medium, Large = large, XLarge = extraLarge };
+
+    private static SpaceDensityLadder Both(SpaceLadder rungs) => new() { Comfortable = rungs, Compact = rungs };
+
     /// <summary>
     /// M3's icon button: a fully rounded 40dp container holding a 24dp icon (Icon buttons, Specs), 20dp
     /// at the extra-small 32dp container, and a 1dp outline.
     /// </summary>
     public IconButtonTheme? IconButton { get; } = new()
     {
-        IconSize = new SizeLadder { Small = 20, Medium = 24, Large = 24, XLarge = 24 },
+        IconSize = new SizeLadder { XSmall = 20, Small = 20, Medium = 24, Large = 24, XLarge = 24 },
         Radius = 999,
         OutlineWidth = 1,
     };
@@ -236,8 +289,8 @@ public sealed class MaterialTheme : IAppTheme
         {
             Height = OneSize(40),
             PaddingX = OneSpace(12),
-            LabelSize = OneSize(14),
-            Radius = new SizeLadder { Small = 999, Medium = 999, Large = 999, XLarge = 999 },
+            // Label large at every size, fully rounded.
+            Container = new SizeStyles { All = new PartStyle { Type = Scale.LabelLarge, Shape = ShapeScale.Full } },
         },
         Inset = 0,
         ThumbElevation = 0,
@@ -362,15 +415,13 @@ public sealed class MaterialTheme : IAppTheme
     /// dense layout.</summary>
     private static DensityLadder OneSize(float value)
     {
-        var rungs = new SizeLadder { Small = value, Medium = value, Large = value, XLarge = value };
-        return new DensityLadder { Comfortable = rungs, Compact = rungs };
+        return Both(Rungs(value, value, value, value, value));
     }
 
     /// <summary><see cref="OneSize"/> for a distance.</summary>
     private static SpaceDensityLadder OneSpace(Space value)
     {
-        var rungs = new SpaceLadder { Small = value, Medium = value, Large = value, XLarge = value };
-        return new SpaceDensityLadder { Comfortable = rungs, Compact = rungs };
+        return Both(Distances(value, value, value, value, value));
     }
 
     // The slots below hold only what M3 specifies for the component; a member it says nothing about
@@ -468,17 +519,36 @@ public sealed class MaterialTheme : IAppTheme
     };
 
     // ---- Elevation — the M3 levels (seed-independent) --------------------------------------------
-    public ShadowSpec Elevation(int level) => level switch
-    {
-        <= 0 => new ShadowSpec(0, 0, 0, new ColorToken(Color.Transparent)),
-        1 => new ShadowSpec(1, 3, 0, Shadow(0.15f, 0.36f)),
-        2 => new ShadowSpec(2, 6, 0, Shadow(0.16f, 0.40f)),
-        3 => new ShadowSpec(4, 8, 0, Shadow(0.18f, 0.44f)),
-        4 => new ShadowSpec(6, 10, 0, Shadow(0.20f, 0.48f)),
-        _ => new ShadowSpec(8, 12, 0, Shadow(0.22f, 0.52f)),
-    };
+    // Material Web's elevation, the values Google publishes for a target with no light of its own
+    // (material-web, elevation/internal/_elevation.scss, read 2026-12-24): a KEY shadow at 0.3, its
+    // ::before, and an AMBIENT one at 0.15 that also spreads, its ::after, painted after and so on top:
+    //
+    //   level   key (0.3)        ambient (0.15)
+    //     1     0px 1px 2px 0px  0px 1px 3px 1px
+    //     2     0px 1px 2px 0px  0px 2px 6px 2px
+    //     3     0px 1px 3px 0px  0px 4px 8px 3px
+    //     4     0px 2px 3px 0px  0px 6px 10px 4px
+    //     5     0px 4px 4px 0px  0px 8px 12px 6px
+    //
+    // Both in the shadow role (md.sys.color.shadow), which is black in the light scheme and in the dark one.
+    private static readonly ColorToken Ambient = Shadow(0.15f);
+    private static readonly ColorToken Key = Shadow(0.3f);
 
-    private static ColorToken Shadow(float lightAlpha, float darkAlpha) => new(
-        Color.FromRgba(0, 0, 0, (byte)MathF.Round(lightAlpha * 255)),
-        Color.FromRgba(0, 0, 0, (byte)MathF.Round(darkAlpha * 255)));
+    private static readonly IReadOnlyList<ShadowSpec>[] Elevations =
+    [
+        [],
+        [new ShadowSpec(0, 1, 3, 1, Ambient), new ShadowSpec(0, 1, 2, 0, Key)],
+        [new ShadowSpec(0, 2, 6, 2, Ambient), new ShadowSpec(0, 1, 2, 0, Key)],
+        [new ShadowSpec(0, 4, 8, 3, Ambient), new ShadowSpec(0, 1, 3, 0, Key)],
+        [new ShadowSpec(0, 6, 10, 4, Ambient), new ShadowSpec(0, 2, 3, 0, Key)],
+        [new ShadowSpec(0, 8, 12, 6, Ambient), new ShadowSpec(0, 4, 4, 0, Key)],
+    ];
+
+    public IReadOnlyList<ShadowSpec> Elevation(int level) => Elevations[Math.Clamp(level, 0, Elevations.Length - 1)];
+
+    private static ColorToken Shadow(float alpha)
+    {
+        var black = Color.FromRgba(0, 0, 0, (byte)MathF.Round(alpha * 255));
+        return new ColorToken(black, black);
+    }
 }

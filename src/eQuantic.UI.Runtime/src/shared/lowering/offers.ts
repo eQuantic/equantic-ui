@@ -7,7 +7,8 @@
 import type { EventHandler, HtmlNode } from '../../core/types';
 import type { PositionedNode, SurfaceOffers } from '../nodes';
 import type { LoweringContext } from './registry';
-import { element, prependClass, px, spaceValue } from './styles';
+import { spaceValue } from '../css-distances';
+import { element, prependClass, px } from './styles';
 import { lowerNode } from './walk';
 import { numberItemRows } from './containers';
 

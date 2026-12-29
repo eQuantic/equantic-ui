@@ -40,9 +40,9 @@ import type { SheetSurface } from './sheet-surface-node';
 import type { SheetTheme } from './sheet-theme';
 import type { Sortable, SortableItem } from './sortable-nodes';
 import type { TableViewCell, TableViewport } from './table-nodes';
-import type { AppThemeExtensions, BadgeTheme, ButtonTheme, CalendarTheme, CardTheme, ChipTheme, ColorRoleExtensions, ControlsTheme, DensityLadder, DensityPair, IconButtonTheme, InputTheme, ListTheme, MarkdownTheme, MenuTheme, ModalTheme, NavigationTheme, NoticeTheme, PartDiff, PartStyle, ProgressTheme, SegmentedTheme, SelectionControlsTheme, SizeLadder, SortableTheme, SpaceDensityLadder, SpaceLadder, TableTheme, ThemeBrush, ThemeColor, VariantStyles } from './theme-slots';
+import type { AppThemeExtensions, BadgeTheme, ButtonTheme, CalendarTheme, CardTheme, ChipTheme, ColorRoleExtensions, ControlsTheme, DensityLadder, DensityPair, IconButtonTheme, InputTheme, ListTheme, MarkdownTheme, MenuTheme, ModalTheme, NavigationTheme, NoticeTheme, PartDiff, PartStyle, ProgressTheme, SegmentedTheme, SelectionControlsTheme, SizeLadder, SizeStyles, SortableTheme, SpaceDensityLadder, SpaceLadder, TableTheme, ThemeBorder, ThemeBorderSide, ThemeBrush, ThemeColor, ThemeShadow, VariantStyles } from './theme-slots';
 import type { Upload } from './upload';
-import type { BoxConstraints, Color, ColorToken, ContextRequest, CornerRadii, EdgeInsets, FaceName, FluidSize, FontFamily, FontFile, FrameMessage, FramePost, ImageSource, LayoutMetrics, Point, PointerEvent, Rect, ResolvedInsets, ScrollRequest, ShadowSpec, Size, SizeValue, SortAnnouncements, SortDrop, Space, SpaceScale, TableOffset, TableRange, TableScrollRequest, TextEdit, TextEditingValue, TextReading, ThemeValues, Transform2D, TreePlace, TypeScale, TypeScaling, TypeStop, TypeStyle, VariantColors, WebContent, ZoneAnnouncements, ZoneDrop } from './value-types';
+import type { Border, BorderSide, BoxConstraints, Color, ColorToken, ContextRequest, CornerRadii, EdgeInsets, FaceName, FluidSize, FontFamily, FontFile, FrameMessage, FramePost, ImageSource, LayoutMetrics, Point, PointerEvent, Rect, ResolvedInsets, ScrollRequest, ShadowSpec, Size, SizeValue, SortAnnouncements, SortDrop, Space, SpaceScale, TableOffset, TableRange, TableScrollRequest, TextEdit, TextEditingValue, TextReading, ThemeValues, Transform2D, TreePlace, TypeScale, TypeScaling, TypeStop, TypeStyle, VariantColors, WebContent, ZoneAnnouncements, ZoneDrop } from './value-types';
 import type { VisualNodeExtensions } from './visual-node-extensions';
 import type { AdaptiveNode, Adjustable, Anchored, ArtworkPattern, Box, BoxStyle, Brush, Column, ContextTarget, Control, CuratedIcons, DescriptionPart, Directionality, DragDismiss, Draggable, Drawing, DrawingPattern, DropTarget, ExcludeSemantics, Flexible, GlobalKey, Gradient, GradientLine, GradientStop, Grid, GridPattern, GridTrack, Group, Hoverable, Icon, IconGlyph, Image, ImagePattern, InFlow, InView, InheritedComponent, KeyChord, LabelPart, LayeredBrush, LayoutId, LinearGradient, LinearOpacityGradient, Link, LiveRegion, LoopMotion, MergeSemantics, Navigable, OpacityGradient, OpacityMask, OpacityStop, Pattern, Pinned, Positioned, Presence, Pressable, Progress, RadialExtent, RadialGradient, RadialOpacityGradient, RangeValue, Row, SafeArea, ScrollView, Semantics, Shortcut, Simulated, SolidBrush, Spacer, Spinner, Stack, StyleDiff, TableSpans, Text, TextEntry, TextRun, Theme, TileLength, TransitionSpec, Vector, VectorDrawing, VectorGradient, VectorPaint, VectorShape, VectorStop, VisualNode } from './vocabulary';
 import type { WebFrame } from './web-frame-node';
@@ -117,6 +117,16 @@ export type BadgeThemeMembers = [
     Calls<typeof BadgeTheme, 'merge'>,
 ];
 
+export type BorderMembers = [
+    Reads<Border, 'align' | 'bottom' | 'end' | 'isNone' | 'isUniform' | 'overlay' | 'room' | 'start' | 'top'>,
+    Calls<Border, 'withColor'>,
+    Calls<typeof Border, 'only'>,
+];
+
+export type BorderSideMembers = [
+    Reads<BorderSide, 'color' | 'isNone' | 'line' | 'width'>,
+];
+
 export type BoxMembers = [
     Reads<Box, 'gridSpan' | 'nodeKind' | 'style'>,
     MayRead<Box, 'alignSelf' | 'bookmark' | 'child' | 'globalKey' | 'key'>,
@@ -130,8 +140,9 @@ export type BoxConstraintsMembers = [
 ];
 
 export type BoxStyleMembers = [
-    Reads<BoxStyle, 'aspectRatio' | 'backdropBlur' | 'blur' | 'borderColor' | 'borderSides' | 'borderWidth' | 'clip' | 'cornerRadius' | 'cursor' | 'elevation' | 'height' | 'maxHeight' | 'maxWidth' | 'minHeight' | 'minWidth' | 'padding' | 'width'>,
-    MayRead<BoxStyle, 'background' | 'collapsed' | 'content' | 'focus' | 'foreground' | 'hover' | 'insetHighlight' | 'opacity' | 'pressed' | 'scrolled' | 'shadow' | 'shadows' | 'transform' | 'transition'>,
+    Reads<BoxStyle, 'aspectRatio' | 'backdropBlur' | 'blur' | 'border' | 'clip' | 'cornerRadius' | 'cursor' | 'elevation' | 'height' | 'maxHeight' | 'maxWidth' | 'minHeight' | 'minWidth' | 'padding' | 'width'>,
+    MayRead<BoxStyle, 'background' | 'collapsed' | 'content' | 'focus' | 'foreground' | 'hover' | 'opacity' | 'populated' | 'pressed' | 'scrolled' | 'shadows' | 'transform' | 'transition'>,
+    Calls<BoxStyle, 'requireCollapsedBorder'>,
 ];
 
 export type BrushMembers = [
@@ -214,7 +225,7 @@ export type ComponentContextMembers = [
 ];
 
 export type ContentStyleMembers = [
-    MayRead<ContentStyle, 'align' | 'iconSize' | 'maxLines' | 'role' | 'type'>,
+    MayRead<ContentStyle, 'align' | 'caret' | 'iconSize' | 'maxLines' | 'role' | 'type'>,
     Calls<typeof ContentStyle, 'merge'>,
 ];
 
@@ -230,11 +241,11 @@ export type ContextTargetMembers = [
 
 export type ControlMembers = [
     Reads<Control, 'child' | 'disabled' | 'gridSpan' | 'nodeKind'>,
-    MayRead<Control, 'alignSelf' | 'bookmark' | 'globalKey' | 'key'>,
+    MayRead<Control, 'alignSelf' | 'bookmark' | 'globalKey' | 'key' | 'populated'>,
 ];
 
 export type ControlsThemeMembers = [
-    MayRead<ControlsTheme, 'gap' | 'height' | 'icon' | 'labelSize' | 'paddingX' | 'radius'>,
+    MayRead<ControlsTheme, 'compactContainer' | 'container' | 'defaultSize' | 'gap' | 'height' | 'outlineWidth' | 'paddingX'>,
     Calls<typeof ControlsTheme, 'merge'>,
 ];
 
@@ -276,6 +287,7 @@ export type DataPaletteMembers = [
 
 export type DensityLadderMembers = [
     MayRead<DensityLadder, 'comfortable' | 'compact'>,
+    Calls<DensityLadder, 'of'>,
     Calls<typeof DensityLadder, 'merge'>,
 ];
 
@@ -676,14 +688,14 @@ export type OverlayMembers = [
 ];
 
 export type PartDiffMembers = [
-    MayRead<PartDiff, 'background' | 'borderColor' | 'borderWidth' | 'cornerRadius' | 'elevation' | 'foreground' | 'height' | 'opacity' | 'shape' | 'width'>,
+    MayRead<PartDiff, 'background' | 'border' | 'cornerRadius' | 'elevation' | 'foreground' | 'height' | 'opacity' | 'role' | 'shadows' | 'shape' | 'type' | 'width'>,
     Calls<PartDiff, 'resolve'>,
     Calls<typeof PartDiff, 'merge'>,
 ];
 
 export type PartStyleMembers = [
-    MayRead<PartStyle, 'background' | 'borderColor' | 'borderWidth' | 'cornerRadius' | 'disabled' | 'elevation' | 'focus' | 'foreground' | 'height' | 'hover' | 'iconSize' | 'opacity' | 'padding' | 'pressed' | 'role' | 'shape' | 'transition' | 'type' | 'width'>,
-    Calls<PartStyle, 'applyTo' | 'statesNothing'>,
+    MayRead<PartStyle, 'background' | 'border' | 'caret' | 'cornerRadius' | 'disabled' | 'elevation' | 'focus' | 'foreground' | 'height' | 'hover' | 'iconSize' | 'opacity' | 'padding' | 'populated' | 'pressed' | 'role' | 'shadows' | 'shape' | 'transition' | 'type' | 'width'>,
+    Calls<PartStyle, 'applyTo' | 'statesNothing' | 'withOutlineWidth'>,
     Calls<typeof PartStyle, 'merge'>,
 ];
 
@@ -713,7 +725,6 @@ export type PickedFileMembers = [
 export type PinnedMembers = [
     Reads<Pinned, 'child' | 'collapseExtent' | 'float' | 'gridSpan' | 'nodeKind' | 'offset'>,
     MayRead<Pinned, 'alignSelf' | 'bookmark' | 'globalKey' | 'key' | 'scrolledStyle' | 'transition'>,
-    Reads<typeof Pinned, 'scrolledBase'>,
 ];
 
 export type PointMembers = [
@@ -848,7 +859,7 @@ export type ServerTopicRefusalMembers = [
 ];
 
 export type ShadowSpecMembers = [
-    Reads<ShadowSpec, 'blur' | 'color' | 'isNone' | 'offsetY' | 'spread'>,
+    Reads<ShadowSpec, 'blur' | 'color' | 'inner' | 'isNone' | 'offsetX' | 'offsetY' | 'spread'>,
 ];
 
 export type SheetSurfaceMembers = [
@@ -883,8 +894,15 @@ export type SizeMembers = [
 ];
 
 export type SizeLadderMembers = [
-    MayRead<SizeLadder, 'large' | 'medium' | 'small' | 'xLarge'>,
+    MayRead<SizeLadder, 'large' | 'medium' | 'small' | 'xLarge' | 'xSmall'>,
+    Calls<SizeLadder, 'of'>,
     Calls<typeof SizeLadder, 'merge'>,
+];
+
+export type SizeStylesMembers = [
+    MayRead<SizeStyles, 'all' | 'large' | 'medium' | 'small' | 'xLarge' | 'xSmall'>,
+    Calls<SizeStyles, 'of'>,
+    Calls<typeof SizeStyles, 'lookOf' | 'merge'>,
 ];
 
 export type SizeValueMembers = [
@@ -990,8 +1008,8 @@ export type StatusScaleMembers = [
 
 export type StyleDiffMembers = [
     Reads<StyleDiff, 'isEmpty'>,
-    MayRead<StyleDiff, 'backdropBlur' | 'background' | 'borderColor' | 'borderWidth' | 'cornerRadius' | 'elevation' | 'foreground' | 'height' | 'opacity' | 'shadows' | 'transform' | 'width'>,
-    Calls<typeof StyleDiff, 'requireStatedSize'>,
+    MayRead<StyleDiff, 'backdropBlur' | 'background' | 'border' | 'cornerRadius' | 'elevation' | 'foreground' | 'height' | 'opacity' | 'shadows' | 'transform' | 'type' | 'width'>,
+    Calls<typeof StyleDiff, 'changesType' | 'requireStatedSize'>,
 ];
 
 export type TableOffsetMembers = [
@@ -1045,8 +1063,8 @@ export type TextEditingValueMembers = [
 ];
 
 export type TextEntryMembers = [
-    Reads<TextEntry, 'disabled' | 'gridSpan' | 'invalid' | 'kind' | 'lines' | 'nodeKind' | 'obscure' | 'role' | 'selectOnFocus' | 'value'>,
-    MayRead<TextEntry, 'alignSelf' | 'bookmark' | 'description' | 'formatter' | 'globalKey' | 'key' | 'label' | 'placeholder'>,
+    Reads<TextEntry, 'disabled' | 'drawsPlaceholder' | 'gridSpan' | 'invalid' | 'kind' | 'lines' | 'nodeKind' | 'obscure' | 'readOnly' | 'selectOnFocus' | 'value'>,
+    MayRead<TextEntry, 'alignSelf' | 'bookmark' | 'description' | 'formatter' | 'globalKey' | 'key' | 'label' | 'placeholder' | 'role'>,
     MayHold<TextEntry, 'onChanged' | 'onSubmit'>,
 ];
 
@@ -1064,6 +1082,16 @@ export type ThemeMembers = [
     MayRead<Theme, 'alignSelf' | 'bookmark' | 'globalKey' | 'key'>,
 ];
 
+export type ThemeBorderMembers = [
+    Reads<ThemeBorder, 'align' | 'bottom' | 'end' | 'isNone' | 'isUniform' | 'overlay' | 'start' | 'top'>,
+    Calls<ThemeBorder, 'resolve' | 'withWidth'>,
+];
+
+export type ThemeBorderSideMembers = [
+    Reads<ThemeBorderSide, 'color' | 'isNone' | 'line' | 'width'>,
+    Calls<ThemeBorderSide, 'resolve'>,
+];
+
 export type ThemeBrushMembers = [
     Reads<ThemeBrush, 'colors' | 'isNone' | 'opacity'>,
     MayRead<ThemeBrush, 'shape'>,
@@ -1078,6 +1106,11 @@ export type ThemeColorMembers = [
     Calls<ThemeColor, 'over' | 'resolve' | 'withOpacity'>,
     Reads<typeof ThemeColor, 'none'>,
     Calls<typeof ThemeColor, 'of'>,
+];
+
+export type ThemeShadowMembers = [
+    Reads<ThemeShadow, 'blur' | 'color' | 'inner' | 'offsetX' | 'offsetY' | 'spread'>,
+    Calls<ThemeShadow, 'resolve'>,
 ];
 
 export type ThemeValuesMembers = [

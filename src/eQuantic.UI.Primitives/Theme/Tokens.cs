@@ -75,11 +75,13 @@ public static class Sizing
         SizeVariant.Small => density == Density.Compact ? 26 : 32,
         SizeVariant.Medium => density == Density.Compact ? 32 : 40,
         SizeVariant.Large => density == Density.Compact ? 40 : 48,
-        _ => density == Density.Compact ? 48 : 56,
+        SizeVariant.XLarge => density == Density.Compact ? 48 : 56,
+        SizeVariant.XSmall => density == Density.Compact ? 20 : 24,
+        _ => throw Unknown(size),
     };
 
     /// <summary>
-    /// The AVATAR ladder (spec B6) — 24/32/40/56, deliberately NOT the control ladder: a face is
+    /// The AVATAR ladder (spec B6) — 20/24/32/40/56, deliberately NOT the control ladder: a face is
     /// a circle read at a glance, not a control you press. It lives here rather than inside the
     /// component so a caller (a gallery, a layout reserving room) reads the SAME number the
     /// component draws, instead of a copy that drifts.
@@ -89,7 +91,9 @@ public static class Sizing
         SizeVariant.Small => 24,
         SizeVariant.Medium => 32,
         SizeVariant.Large => 40,
-        _ => 56,
+        SizeVariant.XLarge => 56,
+        SizeVariant.XSmall => 20,
+        _ => throw Unknown(size),
     };
 
     /// <summary>The point size of an avatar's INITIALS at each tier — the label inside the circle
@@ -101,7 +105,9 @@ public static class Sizing
         SizeVariant.Small => 10,
         SizeVariant.Medium => 13,
         SizeVariant.Large => 16,
-        _ => 22,
+        SizeVariant.XLarge => 22,
+        SizeVariant.XSmall => 9,
+        _ => throw Unknown(size),
     };
 
     /// <summary>A button hugs its label and never shrinks below this (spec A12). The one control
@@ -146,7 +152,9 @@ public static class Sizing
         SizeVariant.Small => density == Density.Compact ? Space.S2 : Space.S3,
         SizeVariant.Medium => density == Density.Compact ? Space.S3 : Space.S4,
         SizeVariant.Large => density == Density.Compact ? Space.S4 : Space.S5,
-        _ => density == Density.Compact ? Space.S5 : Space.S6,
+        SizeVariant.XLarge => density == Density.Compact ? Space.S5 : Space.S6,
+        SizeVariant.XSmall => density == Density.Compact ? 6 : Space.S2,
+        _ => throw Unknown(size),
     };
 
     /// <summary>Gap between a control's icon and its label.</summary>
@@ -155,7 +163,9 @@ public static class Sizing
         SizeVariant.Small => 6,
         SizeVariant.Medium => Space.S2,
         SizeVariant.Large => Space.S2,
-        _ => 10,
+        SizeVariant.XLarge => 10,
+        SizeVariant.XSmall => Space.S1,
+        _ => throw Unknown(size),
     };
 
     public static float LabelSize(SizeVariant size, Density density = Density.Comfortable) => size switch
@@ -163,7 +173,9 @@ public static class Sizing
         SizeVariant.Small => density == Density.Compact ? 11.5f : 13,
         SizeVariant.Medium => density == Density.Compact ? 13 : 15,
         SizeVariant.Large => density == Density.Compact ? 14.5f : 16,
-        _ => density == Density.Compact ? 15.5f : 17,
+        SizeVariant.XLarge => density == Density.Compact ? 15.5f : 17,
+        SizeVariant.XSmall => density == Density.Compact ? 11 : 12,
+        _ => throw Unknown(size),
     };
 
     public static float Icon(SizeVariant size) => size switch
@@ -171,21 +183,37 @@ public static class Sizing
         SizeVariant.Small => IconSize.Sm,
         SizeVariant.Medium => IconSize.Dense,
         SizeVariant.Large => IconSize.Dense,
-        _ => IconSize.Md,
+        SizeVariant.XLarge => IconSize.Md,
+        SizeVariant.XSmall => IconSize.Sm,
+        _ => throw Unknown(size),
     };
 
-    public static float Radius(SizeVariant size) =>
-        size == SizeVariant.XLarge ? Primitives.Radius.Lg : Primitives.Radius.Md;
-
+    public static float Radius(SizeVariant size) => size switch
+    {
+        SizeVariant.Small => Primitives.Radius.Md,
+        SizeVariant.Medium => Primitives.Radius.Md,
+        SizeVariant.Large => Primitives.Radius.Md,
+        SizeVariant.XLarge => Primitives.Radius.Lg,
+        // A box 24 high takes the scale's small step: 10 on it is nearly a pill.
+        SizeVariant.XSmall => Primitives.Radius.Sm,
+        _ => throw Unknown(size),
+    };
     /// <summary>The hit rect: a finger's §08 minimum, except XLarge whose visual already exceeds it,
     /// and a pointer's visual bounds, never less than <see cref="Touch.MinPointerTarget"/>.</summary>
-    public static float HitTarget(SizeVariant size, Density density = Density.Comfortable) =>
+    public static float HitTarget(SizeVariant size, Density density = Density.Comfortable)
+    {
         // A POINTER lands where it is aimed, so a dense control needs no invisible margin around it
         // (on a toolbar of 26dp buttons those margins would overlap each other), only the floor.
         // A finger gets the §08 minimum, always.
-        density == Density.Compact
-            ? MathF.Max(Height(size, density), Touch.MinPointerTarget)
-            : size == SizeVariant.XLarge ? 56 : Touch.MinTarget;
+        var height = Height(size, density);
+        if (density == Density.Compact) return MathF.Max(height, Touch.MinPointerTarget);
+        return size == SizeVariant.XLarge ? 56 : Touch.MinTarget;
+    }
+
+    /// <summary>The refusal every lookup by size makes of a value outside the enum: a discard arm that answered a rung
+    /// would draw a size nobody named, in silence (#2570).</summary>
+    private static ArgumentOutOfRangeException Unknown(SizeVariant size) =>
+        new(nameof(size), size, "A size the control ladder has no rung for.");
 }
 
 /// <summary>Touch-target rules (spec §08): the engine enforces the stricter 48dp on both platforms.</summary>
@@ -230,15 +258,6 @@ public static class Touch
     [ServerOnly]
     public static float WheelTravel(float delta, bool precise) =>
         precise ? delta : delta * WheelLine;
-}
-
-/// <summary>
-/// One analytic rrect shadow (spec §05): <c>ShadowSpec(OffsetY, Blur, Spread, Color)</c>. Exactly one
-/// shadow per node — stacked shadows are a spec violation. Level 0 is "none + border".
-/// </summary>
-public readonly record struct ShadowSpec(float OffsetY, float Blur, float Spread, ColorToken Color)
-{
-    public bool IsNone => Blur == 0 && OffsetY == 0 && Spread == 0;
 }
 
 /// <summary>Easing curves (spec §06): cubic-bézier control points and nothing else. The spring is a

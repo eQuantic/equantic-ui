@@ -16,7 +16,7 @@ import { SliverPersistentHeader } from './components/SliverPersistentHeader';
 import { Sliver } from './components/Sliver';
 import { photonTheme } from './design-system.generated';
 import { Box, BoxStyle, Column, GridPattern, Pinned, SolidBrush, Spacer, StyleDiff, Text } from './vocabulary';
-import { SizeValue, Space } from './value-types';
+import { Border, SizeValue, Space } from './value-types';
 
 const VIEWPORT = 600;
 /** The view's width, the extent across its axis every sliver is handed. */
@@ -267,9 +267,9 @@ describe('the vocabulary of a collapse, refused where it is written', () => {
 
   it('a collapsed look cannot set a fill that is not one plain colour, or a border width', () => {
     expect(new BoxStyle({ collapsed: new StyleDiff({ opacity: 0 }) }).collapsed?.opacity).toBe(0);
-    expect(() => new BoxStyle({ collapsed: new StyleDiff({ borderWidth: 2 }) })).toThrow(
-      /BorderWidth/,
-    );
+    expect(
+      () => new BoxStyle({ border: new Border(1, photonTheme.border), collapsed: new StyleDiff({ border: new Border(2, photonTheme.border) }) }),
+    ).toThrow(/Border/);
     expect(
       () =>
         new BoxStyle({ collapsed: new StyleDiff({ background: new GridPattern(8, photonTheme.border) }) }),

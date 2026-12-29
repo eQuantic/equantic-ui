@@ -1,16 +1,16 @@
-import { $eq, $SizeVariantValue, $VariantValue, Box, BoxStyle, BuildContext, ButtonTheme, ContentStyle, ControlsTheme, CornerRadii, EdgeInsets, PartStyle, Pressable, Row, SizeValue, Space, Spinner, StatelessComponent, VariantStyles, VisualNode } from "../runtime-exports";
+import { $SizeVariantValue, $VariantValue, Box, BoxStyle, BuildContext, ButtonTheme, ContentStyle, ControlsTheme, EdgeInsets, PartStyle, Pressable, Row, SizeValue, Sizing, Space, Spinner, StatelessComponent, VariantStyles, VisualNode } from "../runtime-exports";
+import { ControlMetrics$defaultSize } from "./ControlMetrics$defaultSize";
 import { ControlMetrics$gap } from "./ControlMetrics$gap";
 import { ControlMetrics$height } from "./ControlMetrics$height";
-import { ControlMetrics$icon } from "./ControlMetrics$icon";
-import { ControlMetrics$labelSize } from "./ControlMetrics$labelSize";
+import { ControlMetrics$laid } from "./ControlMetrics$laid";
+import { ControlMetrics$outlineWidth } from "./ControlMetrics$outlineWidth";
 import { ControlMetrics$paddingX } from "./ControlMetrics$paddingX";
-import { ControlMetrics$radius } from "./ControlMetrics$radius";
 
 export class Button extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.Button';
     declare child: VisualNode;
     declare variant: $VariantValue;
-    declare size: $SizeVariantValue;
+    declare size: any;
     declare onPressed: (() => void) | null;
     declare style: any;
     declare disabled: boolean;
@@ -18,10 +18,9 @@ export class Button extends StatelessComponent {
     declare leading: any;
     declare loading: boolean;
 
-    constructor(child?: any, variant: any = 'primary', size: any = 'medium', onPressed: any = null, style: any = null, leading: any = null, disabled: any = false, expand: any = false, loading: any = false, props?: any) {
+    constructor(child?: any, variant: any = 'primary', size: any = null, onPressed: any = null, style: any = null, leading: any = null, disabled: any = false, expand: any = false, loading: any = false, props?: any) {
         super();
         if (this.variant === undefined) this.variant = 'primary';
-        if (this.size === undefined) this.size = 'small';
         if (this.disabled === undefined) this.disabled = false;
         if (this.expand === undefined) this.expand = false;
         if (this.loading === undefined) this.loading = false;
@@ -41,25 +40,22 @@ export class Button extends StatelessComponent {
         let theme = context.theme;
         let slot = theme.button;
         let own = ButtonTheme.default;
-        let ladder = ControlsTheme.merge(own.controls, ControlsTheme.merge((slot?.controls ?? null), (this.style?.controls ?? null)));
-        let height = ControlMetrics$height(context, this.size, ladder);
-        let padX = ControlMetrics$paddingX(context, this.size, ladder);
-        let gap = ControlMetrics$gap(context, this.size, ladder);
-        let labelSize = ControlMetrics$labelSize(context, this.size, ladder);
-        let iconSize = ControlMetrics$icon(context, this.size, ladder);
-        let radius = ControlMetrics$radius(context, this.size, ladder, theme.shape(this.size === 'xLarge' ? 'large' : 'medium'));
-        let look = VariantStyles.lookOf(own.container, (slot?.container ?? null), this.variant);
-        let mine: any; 
-        if ((mine = (this.style?.container ?? null)) != null) look = PartStyle.merge(look, mine.of(this.variant))!;
-        let labelType = look.type;
-        let role: any; 
-        if (labelType == null && (role = look.role) != null) labelType = theme.type(role);
-        let typed: any; 
-        if ((typed = labelType) != null) {
-            let sized = typed.withSize(labelSize);
-            if (typed.scaling.kind !== 'stops') sized = $eq.withPatch(sized, { lineHeight: Math.fround($eq.math.roundSingle(Math.fround(Math.fround(labelSize * 1.25) * 2)) / 2) });
-            look = new PartStyle({ ...look, type: sized });
-        }
+        let floor = (slot === own) ? null : own;
+        let ladder = ControlsTheme.merge((slot?.controls ?? null), (this.style?.controls ?? null));
+        let size: $SizeVariantValue = this.size ?? ControlMetrics$defaultSize(context, 'medium', ladder, (floor?.controls ?? null));
+        let height = ControlMetrics$height(context, size, ladder, (floor?.controls ?? null));
+        let padX = ControlMetrics$paddingX(context, size, ladder, (floor?.controls ?? null));
+        let gap = ControlMetrics$gap(context, size, ladder, (floor?.controls ?? null));
+        let outline = ControlMetrics$outlineWidth(context, size, ladder, (floor?.controls ?? null));
+        let laid: PartStyle | null = null;
+        if (!(floor == null)) laid = this.laid(context, size, floor.controls, floor.container, laid);
+        laid = ControlMetrics$laid(context, size, theme.controls, laid);
+        laid = this.laid(context, size, (slot?.controls ?? null), (slot?.container ?? null), laid);
+        laid = this.laid(context, size, (this.style?.controls ?? null), (this.style?.container ?? null), laid);
+        let look = laid ?? new PartStyle();
+        let wide: any; 
+        if ((wide = outline) != null) look = look.withOutlineWidth(wide);
+        let iconSize = look.iconSize ?? Sizing.icon(size);
         let lead = VariantStyles.lookOf(own.icon, (slot?.icon ?? null), this.variant);
         let myIcon: any; 
         if ((myIcon = (this.style?.icon ?? null)) != null) lead = PartStyle.merge(lead, myIcon.of(this.variant))!;
@@ -68,8 +64,13 @@ export class Button extends StatelessComponent {
         let leading = this.loading ? new Spinner(lead.iconSize ?? iconSize) : this.leading;
         if (!(leading == null)) content.add(lead.statesNothing() ? leading : new Box(lead.applyTo(new BoxStyle(), theme, this.variant, inert), leading));
         content.add(this.child);
-        let container = new Box(look.applyTo(new BoxStyle({ height: height, width: this.expand ? SizeValue.fill : SizeValue.hug, minWidth: this.style?.minWidth ?? (slot?.minWidth ?? (own.minWidth ?? 64)), padding: EdgeInsets.symmetric(padX, Space.fromFloat(0)), cornerRadius: new CornerRadii(radius), content: new ContentStyle({ maxLines: 1, iconSize: iconSize }) }), theme, this.variant, inert), content);
+        let container = new Box(look.applyTo(new BoxStyle({ height: height, width: this.expand ? SizeValue.fill : SizeValue.hug, minWidth: this.style?.minWidth ?? (slot?.minWidth ?? (own.minWidth ?? 64)), padding: EdgeInsets.symmetric(padX, Space.fromFloat(0)), content: new ContentStyle({ maxLines: 1, iconSize: iconSize }) }), theme, this.variant, inert), content);
         return new Pressable(container, inert ? null : this.onPressed, null, null, inert);
+    }
+
+    laid(context: BuildContext, size: $SizeVariantValue, ladder: any, kinds: any, under: any) {
+        let look = ControlMetrics$laid(context, size, ladder, under);
+        return kinds == null ? look : PartStyle.merge(look, kinds.of(this.variant));
     }
 }
 
