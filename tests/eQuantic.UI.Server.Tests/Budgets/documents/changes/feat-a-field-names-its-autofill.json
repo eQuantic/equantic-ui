@@ -1,8 +1,7 @@
 {
   "deltaBytes": 0,
   "routes": {
-    "/form": 56,
-    "/server-data": -2
+    "/form": 56
   },
   "bought": "a field names the autofill it wants"
 }
