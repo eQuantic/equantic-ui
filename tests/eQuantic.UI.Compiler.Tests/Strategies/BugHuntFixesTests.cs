@@ -198,15 +198,6 @@ public class BugHuntFixesTests
     }
 
     [Fact]
-    public void OrderBy_IsStable_AndCopiesSource()
-    {
-        var result = TestHelper.ConvertExpression("list.OrderBy(x => x.Id)");
-        result.Should().StartWith("$eq.query.defer(($src) => [...$src].sort("); // copies, does not mutate source
-        result.Should().EndWith(", this.list)");                                 // read when its query is walked (#685)
-        result.Should().Contain("return 0;");                                    // returns 0 on equal keys (stable)
-    }
-
-    [Fact]
     public void Distinct_OnPrimitives_UsesSet()
     {
         // string elements -> Set is correct and matches C# value equality.

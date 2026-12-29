@@ -67,9 +67,8 @@ public class MinMaxStrategy : IConversionStrategy
     /// null over and answer null for a sequence with no value; anything else throws for an empty one).
     /// <c>Math.max</c> over the values answered -Infinity for an empty list, let a NaN win a
     /// <c>Max</c>, and made NaN of two strings and a TypeError of two longs. An enum orders by its
-    /// value, its members written out beside the call since its values cross as member NAMES. A Guid
-    /// is refused, which .NET orders by its fields and this side rides as text, and so is every other
-    /// type with no <c>compareTo</c> to call here (<see cref="ValueOrdering"/>). A comparer argument
+    /// value, its members written out beside the call since its values cross as member NAMES. A
+    /// type with no order here is refused (<see cref="ValueOrdering"/>). A comparer argument
     /// has no JavaScript form to call.
     /// </summary>
     private static string Extreme(InvocationExpressionSyntax invocation, MemberAccessExpressionSyntax access,

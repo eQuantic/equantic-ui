@@ -121,7 +121,7 @@ internal sealed partial class EmitVisitor
             sheetSurface.Announcement, ArrivesSilent: true));
         var children = s.Node.Children;
         if (children.Count > 0) Emit(s with { Node = children[0] });
-        EmitCarets(s.Node, sheetSurface.Model.Carets, sheetSurface.CaretColor, s.Theme, s.Mode, s.Contrast, s.Builder, s.Press);
+        EmitCarets(s.Node, sheetSurface.Model.Carets, sheetSurface.CaretColor, s.Section, s.Mode, s.Contrast, s.Builder, s.Press);
         // The list and the notes over the carets and over the page, as a code surface's (#1024): a press there never
         // reaches the grid (#989).
         QueueOffers(s);
