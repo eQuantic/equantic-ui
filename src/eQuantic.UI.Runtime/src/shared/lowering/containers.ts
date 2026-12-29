@@ -52,7 +52,7 @@ const FLOATING_CHROME_LAYER = '110';
  * content, and it grows to the viewport on the scroll axis unless it states a length there, a fixed size or
  * the window's (`px`, `100vh` or `calc`), which stands, as it does on Photon and across under the line's stretch. So does
  * a `Pinned`'s height, its content's (#2590); a WIDTH of the content's is a wrapper's, whose child may fill.
- * In a room of its own (`inRoom`) the room is what grows, and all but a width of the content's own is stretched to it.
+ * In a room of its own (`inRoom`) the room is what grows, and all but a stated width is stretched to it.
  * Through a wrapper that draws no box, the items are the first descendants that draw one (#1158).
  * The shrink is REPLACED, not added: a rigid child already says `flex-shrink: 0`, and two classes for one
  * property would leave the winner to the stylesheet's order and write a class set the C# side does not.
