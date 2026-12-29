@@ -608,9 +608,10 @@ strings, as before.
 
 `Table` SHALL state the look its content takes once, on the box of the row that holds the cells and on the box of
 the header that holds the headings, and SHALL place a text a builder returns as the grid's item itself, with no node
-between the grid and the text, on the server, in the browser and on Photon. Any other content SHALL keep its own size
-at the start of its cell, whatever the width of the column and the height of the row, so a control is pressed where it
-is drawn. A body cell's content that names no
+between the grid and the text, on the server, in the browser and on Photon, unless the text is cut to two or more lines
+or filled with a gradient, whose drawing follows its own box. Those two and any other content SHALL keep their own size
+at the start of their cell, whatever the width of the column and the height of the row, so a control is pressed where it
+is drawn, a text cut to two lines shows two, and a gradient runs over the lines it fills. A body cell's content that names no
 look SHALL be drawn in `BodyM` on one line, and a heading's in `Label` on one line in the heading's colour, as before.
 A builder's single line of text wider than its column SHALL end in an ellipsis inside the column, on the web as on Photon,
 as the table's own strings do, and every row's cells SHALL stand under the headings of their columns.
@@ -648,6 +649,13 @@ as the table's own strings do, and every row's cells SHALL stand under the headi
 - **THEN** the checkbox is pressed over the square it draws and nowhere else in the cell, and it stands where it stood
   before the editor opened, beside the words of its row, and on Photon its bounds are the same in a tall row as in a
   short one
+
+#### Scenario: A text whose drawing follows its box keeps its height
+
+- **WHEN** a `Table`'s `cellBuilder` returns a text with `maxLines: 2` and more words than two lines hold, and one filled
+  with a gradient that runs down, in a row another cell makes 160 tall, and the table is served to a browser
+- **THEN** the first is as tall as two of its lines with nothing drawn under them, and the second as tall as its one line,
+  so the whole gradient shows in it
 
 #### Scenario: The look a builder's content takes
 

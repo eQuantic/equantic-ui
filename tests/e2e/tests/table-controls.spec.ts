@@ -38,6 +38,44 @@ async function mountTable(page: Page): Promise<void> {
   await nextFrames(page);
 }
 
+/**
+ * What two texts draw follows their own element: a browser paints the lines past a cut in whatever height is left under them, and a
+ * gradient runs over the whole height. In a row another cell makes tall, each has to stay as tall as its own lines.
+ */
+test('a text of two lines and one with a gradient keep their own height in a tall row (#2293)', async ({ page }) => {
+  await open(page, '/');
+  await hydration(page);
+  const heights = await page.evaluate(async () => {
+    const { StatefulComponent, Text, SizeValue, Box, BoxStyle, Brush, GradientLine, GradientStop, Color, ColorToken } =
+      (await import('@equantic/runtime')) as Record<string, any>;
+    const { Table } = await import('@equantic/runtime/Table.js' as string);
+    const stop = (red: number, blue: number) => GradientStop.fromColorToken(new ColorToken(Color.fromRgb(red, 0, blue)));
+    const words = 'one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen';
+
+    class Probe extends StatefulComponent {
+      build() {
+        const fill = Brush.linear(GradientLine.fromGradientDirection('toBottom'), stop(255, 0), stop(0, 255));
+        return new Table(['a', 'b', 'c', 'd'], [['', '', '', '']], null, (_: number, column: number) =>
+          column === 0 ? new Text(words, null, null, 2)
+            : column === 1 ? new Text('Total', null, null, null, null, false, false, null, 0, false, false, null, fill)
+              : column === 2 ? new Text('one line')
+                : new Box(new BoxStyle({ width: SizeValue.fixed(20), height: SizeValue.fixed(160) })));
+      }
+    }
+    const host = document.createElement('div');
+    host.style.cssText = 'position: fixed; left: 20px; top: 80px; width: 480px; z-index: 9; background: white;';
+    document.body.appendChild(host);
+    new Probe().mount(host);
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    const spans = [...host.querySelectorAll('span')].slice(-3);
+    return spans.map((span) => ({ height: span.getBoundingClientRect().height, line: parseFloat(getComputedStyle(span).lineHeight) }));
+  });
+  const [twoLines, filled, line] = heights;
+  expect(line.height, 'the row is a tall one, and a line of text is its grid\'s item').toBeGreaterThanOrEqual(160);
+  expect(twoLines.height, 'two lines, and no room under them for a third').toBeCloseTo(2 * twoLines.line, 0);
+  expect(filled.height, 'the gradient runs over the line it fills').toBeCloseTo(filled.line, 0);
+});
+
 test('a control in a cell is pressed where it is drawn, and stays at the top of a row that grows (#2293)', async ({ page }) => {
   await mountTable(page);
   const probe = page.locator('#table-probe');

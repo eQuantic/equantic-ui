@@ -11,8 +11,8 @@ namespace eQuantic.UI.Components;
 /// on Photon. Data changes are the caller's re-render (controlled, like everything).
 /// A heading and a cell take the developer's content through <see cref="HeaderBuilder"/> and
 /// <see cref="CellBuilder"/> (#1614): the look the content inherits is stated once, on the box of the header and on
-/// the box of each row, and a text a builder returns is the grid's item itself, with no box of its own around it
-/// (#2293). v1 fences: column widths/alignment, sorting, row selection, pinned
+/// the box of each row, and a line of text a builder returns is the grid's item itself, with no box of its own around
+/// it (#2293). v1 fences: column widths/alignment, sorting, row selection, pinned
 /// header (compose with Pinned yourself), virtualization (the List recycling fence).
 /// </summary>
 public sealed class Table : StatelessComponent
@@ -110,9 +110,12 @@ public sealed class Table : StatelessComponent
     }
 
     /// <summary>What a builder returns, as an item of a grid. A grid stretches its item across the column and down to
-    /// the tallest cell of the row. A text draws the same stretched, so it is the item. Anything else is held by a box
-    /// that is stretched in its place: a control is pressed where it is drawn, and stays there when its row grows.</summary>
-    private static VisualNode Item(VisualNode content) => content is Text ? content : new Box(new BoxStyle(), content);
+    /// the tallest cell of the row. A line of text draws the same stretched, so it is the item. Anything else is held by a
+    /// box that is stretched in its place: a control is pressed where it is drawn, and stays there when its row grows. Two
+    /// texts are held too, since what they draw follows their own box: one cut to several lines, whose browser paints the
+    /// lines past the cut in the height left under them, and one filled with a gradient, which runs over the whole box.</summary>
+    private static VisualNode Item(VisualNode content) =>
+        content is Text { Gradient: null, MaxLines: not > 1 } ? content : new Box(new BoxStyle(), content);
 
     /// <summary>A row's cells in the middle of the row's least height, which a grid as tall as its tallest cell does not
     /// reach (#3108): one node for the row, and none for a cell.</summary>

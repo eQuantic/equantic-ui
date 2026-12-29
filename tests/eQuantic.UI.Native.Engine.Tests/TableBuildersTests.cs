@@ -172,6 +172,24 @@ public class TableBuildersTests
         html.Should().NotMatchRegex("<div class=\"eq-box[^\"]*\"><span", "a text is still the grid's item");
     }
 
+    /// <summary>What these two draw follows their own box, which a grid makes as tall as the row: a browser paints the lines past
+    /// a cut in the height left under them, and a gradient runs over the whole height. A text with no line limit has neither.</summary>
+    [Fact]
+    public void ATextWhoseDrawingFollowsItsBox_IsHeldByABox_AndEveryOtherTextIsTheGridsItem()
+    {
+        Text[] cells =
+        [
+            new("two lines", maxLines: 2),
+            new("filled", gradient: Brush.Linear(GradientDirection.ToBottom, Theme.Colors(Variant.Primary).Base, Theme.Colors(Variant.Success).Base)),
+            new("no limit", maxLines: 0), new("one line", maxLines: 1), new("the row's"),
+        ];
+        var table = new Table(["a", "b", "c", "d", "e"], [["", "", "", "", ""]], headerBuilder: c => cells[c], cellBuilder: (_, c) => cells[c]);
+        foreach (var grid in Grids(Laid(table)))
+            grid.Children.Select(child => child.Source.GetType()).Should().Equal(typeof(Box), typeof(Box), typeof(Text), typeof(Text), typeof(Text));
+        Regex.Matches(HtmlOf(table), "<div class=\"eq-box\"><span[^>]*>([^<]*)</span>").Select(match => match.Groups[1].Value)
+            .Should().Equal("two lines", "filled", "two lines", "filled");
+    }
+
     [Fact]
     public void AControlInACell_KeepsItsSizeAtTheCellsStart_HoweverTallTheRow_OnPhoton()
     {

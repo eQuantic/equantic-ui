@@ -76,7 +76,8 @@ is the grid's item with no node added.
 
 - The row's `Box` gains `Content = new ContentStyle { Role = BodyM, MaxLines = 1 }`.
 - The header's `Box` gains `Foreground = headerColor` and `Content = new ContentStyle { Role = Label, MaxLines = 1 }`.
-- A text a builder returns is added to the grid as it is. Anything else is added in a box that states nothing.
+- A text a builder returns is added to the grid as it is, unless it is cut to two or more lines or filled with a
+  gradient. Those two and anything else are added in a box that states nothing.
 
 The strings' path is unchanged. Its `Text` names its own role, colour and line limit, and those win over the box's
 (`content-defaults`). The look reaches the content through the `Grid` on all three producers (Context).
@@ -87,6 +88,11 @@ as its risk, and the measurement of task 1.5 met it: on `/grid`, the checkbox's 
 (192.7 where it had been 20), and with the quantity editor open the box it draws sat 8.5 lower, in the middle of a row
 whose words stayed at the top. So the box stays where it is what the grid stretches in the control's place, and it
 carries no look, which the row's box states.
+
+The review met the same stretch in two texts. A browser's `-webkit-line-clamp` hides nothing in an element taller than its
+lines, so a text cut to two lines showed the third in a row another cell made tall (measured in Chromium 145 and Firefox
+146: 120 tall where it had been 40). A gradient is the background of the text's element, so in a tall row the words took
+its first colours only. Both keep the box.
 
 Three alternatives were rejected:
 
@@ -113,7 +119,7 @@ shapes in a browser, and they have to be the same.
 ## Risks / Trade-offs
 
 - **A text is what stretches to the row's height on the web, where the wrapper was.** The block grows with nothing to
-  see. `/grid` has the case, words beside the taller quantity editor, and the parity fixture holds elements and not
+  see, once the two texts whose drawing follows their box keep the wrapper (decision 1). `/grid` has the case, words beside the taller quantity editor, and the parity fixture holds elements and not
   their geometry, so task 1.5 measures the row in a browser with the editor open.
 
 ## Migration Plan

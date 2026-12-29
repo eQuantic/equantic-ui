@@ -9,7 +9,7 @@
   Photon geometry test passes on `main` already, and says so in its summary: it is the reference the web must meet.
 - [x] 1.2 In `src/eQuantic.UI.Components/Table.cs`, state `Content = new ContentStyle { Role = TypeRole.BodyM, MaxLines = 1 }`
   on each row's `Box` and `Foreground = headerColor`, `Content = new ContentStyle { Role = TypeRole.Label, MaxLines = 1 }`
-  on the header's `Box`; add a builder's text to the grid as it is, and anything else in a box that states nothing. Leave the strings' path as it is. Update the XML
+  on the header's `Box`; add a builder's text to the grid as it is, and anything else in a box that states nothing, a text cut to several lines or filled with a gradient included. Leave the strings' path as it is. Update the XML
   documentation of `HeaderBuilder`, `CellBuilder` and the class (the look is the row's and the header's).
 - [x] 1.3 Regenerate the twin `src/eQuantic.UI.Runtime/src/shared/components/Table.ts` with `EQ_UPDATE_TRANSPILED=1` on
   `SharedComponentTranspilationTests`, and the parity fixture with `EQ_UPDATE_PARITY_FIXTURE=1` on
