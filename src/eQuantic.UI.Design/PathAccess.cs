@@ -75,7 +75,7 @@ internal sealed class PathAccess
     /// <summary>The file an origin or a target names, before its first '|': path|line:character|line:character.</summary>
     public static string? FileOf(string? origin) => origin?.Split('|')[0];
 
-    private static bool Inside(string root, string path)
+    internal static bool Inside(string root, string path)
     {
         var relative = Path.GetRelativePath(root, path);
         return relative == "."

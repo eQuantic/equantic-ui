@@ -141,7 +141,7 @@ public class ComponentCompiler
             result.Success = false;
     }
 
-    /// <summary>The resource strings the file in <see cref="CompileRecorded"/> reads, as its compile
+    /// <summary>The resource strings the file in <see cref="CompileRecorded(string)"/> reads, as its compile
     /// hands them over; null outside it.</summary>
     private List<Services.ResourceUse>? _usesSeen;
 
@@ -281,13 +281,21 @@ public class ComponentCompiler
     internal Services.FileCompile CompileRecorded(string filePath) =>
         Recorded(filePath, () => CompileFile(filePath));
 
+    /// <summary>The same of a file that holds <paramref name="text"/>, whatever the disk holds: an editor's.</summary>
+    internal Services.FileCompile CompileRecorded(string filePath, string text) =>
+        Recorded(filePath, () => CompileSource(text, filePath));
+
     /// <summary>
-    /// Compiles ONE type of a referenced project (<see cref="CompileType"/>) with what a later build needs
-    /// to take it as it is, as <see cref="CompileRecorded"/> does for a file: a save that changed the app's
+    /// Compiles ONE type of a referenced project (<see cref="CompileType(ReferencedType, IEnumerable{ComponentDefinition})"/>) with what a later build needs
+    /// to take it as it is, as <see cref="CompileRecorded(string)"/> does for a file: a save that changed the app's
     /// bodies alone leaves the module of a type of a project nobody touched exactly as it was.
     /// </summary>
     internal Services.FileCompile CompileTypeRecorded(ReferencedType type) =>
-        Recorded(type.File, () => CompileType(type));
+        Recorded(type.File, () => CompileType(type, _parser.Parse(type.File)));
+
+    /// <summary>The same of a type whose file holds <paramref name="text"/>.</summary>
+    internal Services.FileCompile CompileTypeRecorded(ReferencedType type, string text) =>
+        Recorded(type.File, () => CompileType(type, _parser.ParseSource(text, type.File)));
 
     private Services.FileCompile Recorded(string filePath, Func<IEnumerable<CompilationResult>> compile)
     {
@@ -317,8 +325,8 @@ public class ComponentCompiler
     /// what it is, its CLR name, since a file may hold another of its simple name in another
     /// namespace, which the page did not reach.
     /// </summary>
-    internal IEnumerable<CompilationResult> CompileType(ReferencedType type) =>
-        CompileAll(_parser.Parse(type.File).Where(component =>
+    private IEnumerable<CompilationResult> CompileType(ReferencedType type, IEnumerable<ComponentDefinition> declared) =>
+        CompileAll(declared.Where(component =>
             component.Name == type.Name
             && DeclarationOf(component) is { } declaration
             && ComponentParser.ClrIdentity(declaration) == type.Identity));

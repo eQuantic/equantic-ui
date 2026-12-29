@@ -199,92 +199,56 @@ public sealed class WhatABuildHandsEqcReachesTheEditorTests
         app.Listed.CountBy(path => path).Where(path => asked.Count(one => one == path.Key) < path.Value).Should().BeEmpty();
     }
 
-    /// <summary>The app is known by the name its project gives its assembly, which is the one a library opens its internals to.</summary>
-    [Fact]
-    public void TheApp_HasTheNameItsBuildGaveIt()
+    /// <summary>The app is known by the name its project gives its assembly, which is the one a library opens its internals to. What
+    /// restore says of a native app's is its name too.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void TheApp_HasTheNameItsProjectGivesIt(bool web)
     {
-        using var app = new BuiltApp();
+        using var app = new BuiltApp(web);
 
         Sessions.AnyPath().Initialize(app.Folder, app.RefsFile, generatedDir: null).AssemblyName.Should().Be("Acme.App");
     }
 
-    /// <summary>A library's file open beside the page is read as it was saved, and declares nothing a second time.</summary>
+    /// <summary>A native app's source packages are found from its restore, wherever the app keeps what it builds.</summary>
     [Fact]
-    public void ALibrarysOpenFile_IsReadAsSaved()
+    public void ANativeAppsPackage_IsReadWhereverItsBuildWrites()
     {
-        using var app = new BuiltApp();
-        var session = Opened(app);
-        session.SyncBuffers([new OpenBuffer(app.LibrarySource, "namespace Common; public sealed class Greeting { }")]);
+        using var app = new BuiltApp(web: false);
+        var built = app.KeepsWhatItBuildsIn("artifacts/obj/App");
+        var session = Sessions.AnyPath();
+        session.Initialize(app.Folder, built, generatedDir: null);
 
-        var compiled = session.Compile(app.File, BuiltApp.PageOf(Greeting));
-
-        compiled.Marks.Should().BeEmpty();
-        compiled.Js.Should().Contain("a greeting");
+        session.Compile(app.File, BuiltApp.PageOf(Crate)).Js.Should().Contain("class Crate ");
     }
 
-    /// <summary>The script holds each module the page reaches in another file, whatever the module is: a static class of functions
-    /// is one a function, a nested type is one of its own, and one may reach the next through any number of files.</summary>
+    /// <summary>A source another program holds for a moment stops nothing but what it says.</summary>
     [Theory]
-    [InlineData("new Text(Money.Of(3))", "function Money$of(")]
-    [InlineData("new Text(Money.Of(3))", "function Money$sign(")]
-    [InlineData("new Text(Shop.Tax.Of(3))", "function Shop$Tax$of(")]
-    [InlineData("new Text(new Cart.Item(2).Says())", "class Cart$Item ")]
-    [InlineData("new Text(new Item().Says())", "class Item ")]
-    [InlineData("new Text(Step0.Of(3))", "function Step11$of(")]
-    [InlineData("new Text(new Till().Says())", "class Memo ")]
-    public void APage_HoldsWhatItReachesInAnotherFile(string node, string held)
+    [InlineData(true, Icon, Greeting, "EQ2004")]
+    [InlineData(false, Greeting, Icon, "EQ2006")]
+    public void ASourceThatCannotBeRead_LeavesTheAppOpen(bool library, string read, string missed, string code)
     {
         using var app = new BuiltApp();
-        app.Write("app/Money.cs", "public static class Money { public static string Of(int n) => Sign(n) + n; private static string Sign(int n) => n < 0 ? \"-\" : \"+\"; }");
-        app.Write("app/Shop.cs", "public static class Shop { public static class Tax { public static string Of(int n) => \"tax\"; } }");
-        app.Write("app/Cart.cs", "public sealed class Cart { public sealed record Item(int N) { public string Says() => \"an item\"; } }");
-        app.Write("app/Item.cs", "public sealed class Item { public string Says() => \"one of the shop\"; }");
-        app.Write("app/Till.cs", "public sealed class Till { public string Says() => new Common.Memo().Says(); }");
-        for (var step = 0; step < 12; step++)
-            app.Write($"app/Step{step}.cs", $"public static class Step{step} {{ public static string Of(int n) => {(step == 11 ? "\"end\"" : $"Step{step + 1}.Of(n)")}; }}");
+        DesignSession session;
+        using (new FileStream(library ? app.LibrarySource : app.PackNames, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) session = Opened(app);
 
-        var compiled = Opened(app).Compile(app.File, BuiltApp.PageOf(node));
-
-        compiled.Marks.Should().BeEmpty();
-        compiled.Js.Should().Contain(held);
+        session.Compile(app.File, BuiltApp.PageOf(read)).Marks.Should().BeEmpty();
+        session.Compile(app.File, BuiltApp.PageOf(missed)).Marks.Should().ContainSingle().Which.Code.Should().Be(code);
     }
 
-    /// <summary>What the build refuses of a type in another file is said, with its file, and no script is answered: the page
-    /// stopped at a name nothing defined. A type beside it that the page does not reach stops nothing.</summary>
+    /// <summary>The app's own type of a name an assembly has too is said, as C# says it. A pack's is read beside its assembly, and
+    /// is not the app's to mend.</summary>
     [Theory]
-    [InlineData("new Text(Notes.Read())", "Notes.cs(1,")]
-    [InlineData("new Text(new Notes.Page().Says())", "Notes.cs(2,")]
-    [InlineData("new Text(new Beside().Says())", null)]
-    [InlineData("new Text(new Drawer().Says())", null)]
-    public void WhatABuildRefusesInAnotherFile_IsSaid(string node, string? said)
+    [InlineData("new Text(new Acme.Crates.Crate().Says())", "CS0436")]
+    [InlineData(Icon, null)]
+    public void ATypeAnAssemblyHasToo_IsSaidOfTheAppsAlone(string node, string? said)
     {
-        using var app = new BuiltApp();
-        app.Write("app/Notes.cs", "public static class Notes { public static string Read() => System.IO.File.ReadAllText(\"notes\");\n"
-            + "public sealed class Page { public string Says() => System.IO.File.ReadAllText(\"page\"); } }\n"
-            + "public sealed class Beside { public string Says() => \"beside\"; }\n"
-            + "public sealed class Drawer { public string Says() => \"a drawer\"; public sealed class Key { public string Says() => System.IO.File.ReadAllText(\"key\"); } }");
+        using var app = new BuiltApp(web: false);
+        app.Write("packages/acme.crates/1.0.0/tools/source/EqSourceLibrary.marker", "");
+        app.Write("app/Crate.cs", "namespace Acme.Crates; public sealed class Crate { public string Says() => \"the app's\"; }");
 
-        var compiled = Opened(app).Compile(app.File, BuiltApp.PageOf(node));
-
-        compiled.Success.Should().Be(said is null);
-        compiled.Js.Contains("class Beside ", StringComparison.Ordinal).Should().Be(said is null);
-        compiled.Js.Should().NotContain("Notes");
-        if (said is null) compiled.Marks.Should().BeEmpty();
-        else compiled.Marks.Should().ContainSingle().Which.Message.Should().StartWith(said);
-    }
-
-    /// <summary>A refusal that names no place in the file is drawn at its start.</summary>
-    [Fact]
-    public void ARefusalWithNoPlace_IsAtTheStart()
-    {
-        using var app = new BuiltApp();
-        app.Write("app/Unions.cs", "namespace System.Runtime.CompilerServices; public interface IUnion { object? Value { get; } } public sealed class UnionAttribute : System.Attribute { }");
-
-        var mark = Opened(app).Compile(app.File, BuiltApp.PageOf("new Text(\"a\")") + "\npublic sealed class Cat { }\npublic union Pet(Cat) { public string Name() => \"Tom\"; }").Marks
-            .Should().ContainSingle().Subject;
-
-        mark.Code.Should().Be("EQ2008");
-        (mark.StartLine, mark.StartColumn, mark.EndLine, mark.EndColumn).Should().Be((0, 0, 0, 1));
+        Opened(app).Diagnose(app.File, BuiltApp.PageOf(node)).Select(mark => mark.Code).Should().Equal(said is null ? [] : [said]);
     }
 
     /// <summary>A name an icon pack and a project share is the project's: a pack is read, and no module is written of it.</summary>
@@ -294,22 +258,6 @@ public sealed class WhatABuildHandsEqcReachesTheEditorTests
         using var app = new BuiltApp();
 
         Opened(app).Compile(app.File, BuiltApp.PageOf(Greeting)).Js.Should().Contain("a greeting").And.NotContain("an icon");
-    }
-
-    /// <summary>A type of another file that names one of the page's gets the page's as it is typed, never as it was saved, and
-    /// one of the page's that names the other first.</summary>
-    [Fact]
-    public void WhatAnotherFileReachesInThePage_IsAsItIsTyped()
-    {
-        using var app = new BuiltApp();
-        const string Beside = "\npublic sealed class Caption { public string Says() => new Sign().Says(); }\npublic sealed class Label { public string Says() => \"SAID\"; }";
-        app.Write("app/Home.cs", BuiltApp.Page + Beside.Replace("SAID", "as saved", StringComparison.Ordinal));
-        app.Write("app/Sign.cs", "public sealed class Sign { public string Says() => new Label().Says(); }");
-
-        var compiled = Opened(app).Compile(app.File, BuiltApp.PageOf("new Text(new Caption().Says())") + Beside.Replace("SAID", "as typed", StringComparison.Ordinal));
-
-        compiled.Marks.Should().BeEmpty();
-        compiled.Js.Should().Contain("as typed").And.NotContain("as saved");
     }
 
     /// <summary>A session that opens another app keeps nothing of what the last one was handed.</summary>

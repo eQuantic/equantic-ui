@@ -86,15 +86,17 @@ internal sealed class OriginRewriter : CSharpSyntaxRewriter
     }
 
     /// <summary>
-    /// Whether a guarded call assigns a variable of the code around it, <c>_card?.Header(out var height)</c>. C# knows one
-    /// assigned where the answer is not null, and reads that off the <c>?.</c> itself: behind a stamp it knows nothing, and the
-    /// code after it no longer compiles. Such a call loses its origin, and the frame is drawn.
+    /// Whether a guarded call assigns a variable the code around it reads, <c>_card?.Header(out var height)</c>, one it declares
+    /// itself among them. C# knows one assigned where the answer is not null, and reads that off the <c>?.</c> itself: behind a stamp
+    /// it knows nothing, and the code after it no longer compiles. Such a call loses its origin, and the frame is drawn. What a
+    /// lambda handed to the call declares is the lambda's.
     /// </summary>
     private bool AssignsWhatItsGuardSays(ConditionalAccessExpressionSyntax node)
     {
-        var around = _model.GetEnclosingSymbol(node.SpanStart);
-        return _model.AnalyzeDataFlow(node) is { Succeeded: true } flow
-            && flow.WrittenInside.Any(written => SymbolEqualityComparer.Default.Equals(written.ContainingSymbol, around));
+        return _model.AnalyzeDataFlow(node) is { Succeeded: true } flow && flow.WrittenInside.Any(written => !IsOfALambda(written));
+
+        bool IsOfALambda(ISymbol written) => written.DeclaringSyntaxReferences.Any(declaration => node.Span.Contains(declaration.Span)
+            && declaration.GetSyntax().Ancestors().TakeWhile(around => around != node).Any(around => around is AnonymousFunctionExpressionSyntax));
     }
 
     /// <summary>Whether a call answers a node, and by value: what one answers by <c>ref</c> is a place to write to, which the

@@ -77,12 +77,10 @@ export class PreviewPanel {
 
     this.disposables.push(
       this.panel.webview.onDidReceiveMessage((message) => this.onWebviewMessage(message)),
-      // ANY C# file in the project, not only the previewed one: a screen is composed of several,
+      // ANY C# file, not only the previewed one: a screen is composed of several, a library's among them,
       // and editing the shell beside it has to repaint just the same.
       vscode.workspace.onDidChangeTextDocument((event) => {
-        if (event.document.languageId === 'csharp' && event.document.uri.fsPath.startsWith(this.layout.dir)) {
-          this.schedule();
-        }
+        if (event.document.languageId === 'csharp' && event.document.uri.scheme === 'file') this.schedule();
       }),
       vscode.workspace.onDidCloseTextDocument((closed) => {
         if (closed.uri.toString() === this.document.uri.toString()) this.panel.dispose();
@@ -212,11 +210,12 @@ export class PreviewPanel {
   }
 
   /**
-   * Every C# file the editor holds UNSAVED inside this project.
+   * Every C# file the editor holds UNSAVED.
    * <para>
    * A screen is rarely one file — a shell, a row, a data helper — so a preview built from the edited
    * buffer and everything else from disk would show the last saved version of all the parts the
-   * author is not currently typing in. Scoped to the project, because the host's compilation is.
+   * author is not currently typing in. A project the app references is among them, wherever its folder
+   * is, and which folders those are is the host's to know: a file of neither changes nothing.
    * </para>
    */
   private buffers(): OpenBuffer[] {
@@ -224,8 +223,7 @@ export class PreviewPanel {
       .filter((document) =>
         document.isDirty
         && document.languageId === 'csharp'
-        && document.uri.scheme === 'file'
-        && document.uri.fsPath.startsWith(this.layout.dir))
+        && document.uri.scheme === 'file')
       .map((document) => ({ path: document.uri.fsPath, text: document.getText() }));
   }
 

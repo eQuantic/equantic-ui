@@ -121,6 +121,8 @@ public sealed class EveryComponentAFrameMakesIsOnItsMapTests : IDisposable
     [InlineData("page.Add(Any<Made>());")]
     [InlineData("page.Add(Slot()); Slot() = new Made();")]
     [InlineData("if (_held?.Header(out var height) is { } header) page.Add(new Box(new BoxStyle { Width = SizeValue.Fixed(height) }, header));")]
+    [InlineData("int height; Func<VisualNode> header = () => _held?.Header(out height) is { } made ? new Box(new BoxStyle { Width = SizeValue.Fixed(height) }, made) : new Made(); page.Add(header());")]
+    [InlineData("int height; VisualNode Header() => _held?.Header(out height) is { } made ? new Box(new BoxStyle { Width = SizeValue.Fixed(height) }, made) : new Made(); page.Add(Header());")]
     [InlineData("int height; if (_held?.Header(out height) is { } header) page.Add(new Box(new BoxStyle { Width = SizeValue.Fixed(height) }, header));")]
     public void AComponentWithNoPlaceToSay_IsDrawn(string body)
     {

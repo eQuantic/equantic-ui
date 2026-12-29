@@ -17,11 +17,16 @@ internal sealed class ProjectGraph
 {
     private readonly IReadOnlyDictionary<string, IReadOnlyList<string>> _references;
 
-    private ProjectGraph(IReadOnlyDictionary<string, IReadOnlyList<string>> references, StringComparer paths)
+    private ProjectGraph(IReadOnlyDictionary<string, IReadOnlyList<string>> references, StringComparer paths, string? appName)
     {
         _references = references;
         Paths = paths;
+        AppName = appName;
     }
+
+    /// <summary>What the app's project calls its assembly, as restore evaluated it, or its package where it states a name for
+    /// one.</summary>
+    public string? AppName { get; }
 
     /// <summary>
     /// How two spellings of a project file's path compare on the file system the app is on. The assets
@@ -33,12 +38,12 @@ internal sealed class ProjectGraph
     public StringComparer Paths { get; }
 
     /// <summary>The comparer of the file system <paramref name="file"/> is on, asked as MSBuild asks:
-    /// one that ignores case answers for the file under another casing.</summary>
-    private static StringComparer PathsWhere(string file)
+    /// one that ignores case answers for the file, or the folder, under another casing.</summary>
+    internal static StringComparer PathsWhere(string file)
     {
         var upper = file.ToUpperInvariant();
         var lower = file.ToLowerInvariant();
-        return upper != lower && File.Exists(upper) && File.Exists(lower)
+        return upper != lower && Path.Exists(upper) && Path.Exists(lower)
             ? StringComparer.OrdinalIgnoreCase
             : StringComparer.Ordinal;
     }
@@ -71,7 +76,8 @@ internal sealed class ProjectGraph
         {
             using var document = JsonDocument.Parse(File.ReadAllText(assetsFile));
             var root = document.RootElement;
-            var appProject = root.GetProperty("project").GetProperty("restore").GetProperty("projectPath").GetString()
+            var restore = root.GetProperty("project").GetProperty("restore");
+            var appProject = restore.GetProperty("projectPath").GetString()
                 ?? throw new InvalidDataException("it names no project");
             if (!Named(appProject)) throw new InvalidDataException("it names a project that may not be read");
             var appDirectory = Path.GetDirectoryName(Path.GetFullPath(appProject))!;
@@ -110,7 +116,8 @@ internal sealed class ProjectGraph
             }
 
             return new ProjectGraph(
-                references.ToDictionary(pair => pair.Key, pair => (IReadOnlyList<string>)pair.Value, paths), paths);
+                references.ToDictionary(pair => pair.Key, pair => (IReadOnlyList<string>)pair.Value, paths), paths,
+                restore.TryGetProperty("projectName", out var named) ? named.GetString() : null);
         }
         catch (Exception exception) when (exception is JsonException or KeyNotFoundException or InvalidOperationException
             or InvalidDataException or ArgumentException)

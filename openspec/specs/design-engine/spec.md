@@ -411,8 +411,11 @@ engine did not find SHALL be refused where the page names it, with the build's o
 roots SHALL hold for each path those lists carry, a package's file being read as its assembly is, and a path SHALL be asked about
 before the disk is asked for it.
 
-A file of a project the app references SHALL be read as it was saved, open or not. A native frame SHALL be drawn from the
-assemblies the app references.
+A file of a project the app references SHALL be read as its author sees it, like one of the app's: its unsaved buffer, or what
+was saved last. An error the language finds of those sources SHALL be said where the assemblies the build referenced have one at the
+same name too, so what a source generator of a library writes, which its assembly alone holds, is no error. A buffer of a file
+that is of neither the app nor such a project SHALL change nothing. A native frame SHALL be drawn from the assemblies the app
+references.
 
 #### Scenario: A screen with an icon of a pack
 
@@ -424,6 +427,11 @@ assemblies the app references.
 
 - **WHEN** a page of a web app writes `new Common.Greeting()`, a type of a project the app references
 - **THEN** the script holds the class
+
+#### Scenario: A library's file that is being typed in
+
+- **WHEN** the text `Greeting` answers is changed in its file, open and not saved
+- **THEN** the script holds the new text, and the saved one again once the file is closed without saving
 
 #### Scenario: A project whose source is not found
 
@@ -445,9 +453,13 @@ assemblies the app references.
 
 The script `compile` answers SHALL hold every module the page reaches in the project's files and in those of what the app
 references: a function of a static class, a nested type, and what one of those reaches in the next file, however many there
-are. What the build refuses of the page's file SHALL be marked there, a refusal with no place at the file's start. What it refuses
-of a type the page reaches in another file SHALL be marked at the start of the page's, with that file, line and column in the
-message, and no script SHALL be answered. A refusal of a type the page does not reach SHALL stop nothing.
+are. It SHALL follow them as the build does: from the components the page's file declares, through each name a module imports, to
+the one type the import means, and from the file's every type where it declares no component. What the build refuses of those in the
+page's file SHALL be marked there, a refusal with no place at the file's start. What it refuses of a type the page reaches in
+another file SHALL be marked at the start of the page's, with that file, line and column in the message, and so SHALL a name no
+file declares, and no script SHALL be answered. What the page does not reach SHALL stop nothing and SHALL NOT be in the script, one
+beside it in the same file too. Two types of one name that the page reaches SHALL be refused as the build refuses them. A refusal
+SHALL be gone as soon as what caused it is, in whichever file that was.
 
 A type of another file that names one of the page's SHALL get it as it is being typed. What a component of a package draws SHALL
 carry no origin, so what a click on it chooses is what the app made. What a component of a referenced project draws SHALL say
@@ -466,7 +478,22 @@ its file.
 #### Scenario: A type beside it
 
 - **WHEN** a page reaches another class of `Notes.cs`, which the build takes
+- **THEN** the page is compiled with nothing marked, and its script holds nothing of `Notes`
+
+#### Scenario: What the server alone runs, in the page's file
+
+- **WHEN** a page's `[ServerAction]` makes a class of the page's own file that reads the disk
 - **THEN** the page is compiled with nothing marked
+
+#### Scenario: Two types of one name in a library
+
+- **WHEN** a page writes `new Common.Billing.Status()`, and the library has a `Common.Orders.Status` too
+- **THEN** the script holds the one of `Common.Billing`, and nothing of the other
+
+#### Scenario: A refusal that is mended
+
+- **WHEN** a page reaches a class that calls `new Label().Says()`, and the author types `Sa` for `Says` in `Label.cs` and writes it back
+- **THEN** the page is refused in between, and compiled again after
 
 ### Requirement: A native frame's map holds a component however the code reached it
 

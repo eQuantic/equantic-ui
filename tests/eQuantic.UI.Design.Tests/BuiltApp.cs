@@ -30,12 +30,16 @@ internal sealed class BuiltApp : IDisposable
 
     /// <param name="web">Whether the app is a web app, whose build runs eqc. A native app's runs none and writes the reference
     /// list alone.</param>
-    public BuiltApp(bool web = true)
+    /// <param name="library">The folder of the class library, from the one that holds the app's.</param>
+    /// <param name="beside">The class library's other files, by name.</param>
+    /// <param name="generated">What a source generator of the class library writes: in its assembly, and in no list.</param>
+    /// <param name="name">What the app's project calls its assembly.</param>
+    public BuiltApp(bool web = true, string library = "lib", IReadOnlyDictionary<string, string>? beside = null, string? generated = null, string name = "Acme.App")
     {
         var platform = System.IO.File.ReadAllLines(AppReferences.WriteTo(_root));
         Write("app/App.csproj", "<Project />");
         Write("app/Home.cs", Page);
-        Write("lib/Common.csproj", "<Project />");
+        var project = Write($"{library}/Common.csproj", "<Project />");
         PackSource = Write("packages/acme.icons/1.0.0/tools/source/AcmeIcons.cs", """
             namespace Acme.Icons;
             public static class AcmeIcons
@@ -44,7 +48,7 @@ internal sealed class BuiltApp : IDisposable
             }
             """);
         // It takes its usings from its own project, as a pack's file may: it is read, and compiles in no app.
-        var names = Write("packages/acme.icons/1.0.0/tools/source/AcmeNames.cs", """
+        PackNames = Write("packages/acme.icons/1.0.0/tools/source/AcmeNames.cs", """
             namespace Acme.Icons;
             public sealed class Greeting { public string Says() => string.Concat("an icon".Take(2)); }
             """);
@@ -58,7 +62,8 @@ internal sealed class BuiltApp : IDisposable
             }
             """);
         Write("packages/acme.crates/1.0.0/tools/source/EqSourceLibrary.marker", "symbols: \nCrate.cs\n");
-        LibrarySource = Write("lib/Greeting.cs", """
+        string[] others = [.. (beside ?? new Dictionary<string, string>()).Select(file => Write($"{library}/{file.Key}", file.Value))];
+        LibrarySource = Write($"{library}/Greeting.cs", """
             namespace Common;
             public sealed class Greeting { public string Says() => "a greeting"; }
             public sealed class Memo { public string Says() => "a memo"; }
@@ -77,19 +82,20 @@ internal sealed class BuiltApp : IDisposable
             return emitted.Success ? file : throw new InvalidOperationException(string.Join('\n', emitted.Diagnostics));
         }
 
-        PackAssembly = AssemblyOf("packages/acme.icons/1.0.0/lib/net10.0/Acme.Icons.dll", PackSource, names);
+        PackAssembly = AssemblyOf("packages/acme.icons/1.0.0/lib/net10.0/Acme.Icons.dll", PackSource, PackNames);
         PackageAssembly = AssemblyOf("packages/acme.crates/1.0.0/lib/net10.0/Acme.Crates.dll", PackageSource);
-        LibraryAssembly = AssemblyOf("lib/obj/Debug/net10.0/ref/Common.dll", LibrarySource);
+        LibraryAssembly = AssemblyOf($"{library}/obj/Debug/net10.0/ref/Common.dll", [LibrarySource, .. others, .. generated is null ? Array.Empty<string>() : [Write("generated.cs", generated)]]);
         _references = [.. platform, PackAssembly, PackageAssembly, LibraryAssembly];
 
+        var inTheGraph = Path.GetRelativePath(Folder, project);
         var graph = new
         {
-            project = new { restore = new { projectPath = Path.Combine(Folder, "App.csproj") } },
+            project = new { restore = new { projectName = name, projectPath = Path.Combine(Folder, "App.csproj") } },
             packageFolders = new Dictionary<string, object> { [Path.Combine(_root, "packages")] = new() },
             libraries = new Dictionary<string, object>
             {
                 ["Acme.Crates/1.0.0"] = new { type = "package", path = "acme.crates/1.0.0" },
-                ["Common/1.0.0"] = new { type = "project", path = "../lib/Common.csproj", msbuildProject = "../lib/Common.csproj" },
+                ["Common/1.0.0"] = new { type = "project", path = inTheGraph, msbuildProject = inTheGraph },
             },
             targets = new Dictionary<string, object>
             {
@@ -98,17 +104,16 @@ internal sealed class BuiltApp : IDisposable
         };
         var assets = Write("app/obj/project.assets.json", System.Text.Json.JsonSerializer.Serialize(graph));
         RefsFile = Write("app/obj/Debug/net10.0/equantic.refs.txt", string.Join('\n', _references));
-        Listed = [assets, Path.Combine(Folder, "App.csproj"), Path.Combine(_root, "packages"), "acme.crates/1.0.0", "../lib/Common.csproj"];
+        Listed = [assets, Path.Combine(Folder, "App.csproj"), Path.Combine(_root, "packages"), "acme.crates/1.0.0", inTheGraph];
         if (!web) return;
 
         var marker = Path.Combine(Path.GetDirectoryName(PackageSource)!, "EqSourceLibrary.marker");
-        var project = Path.Combine(_root, "lib", "Common.csproj");
         var projects = Write("app/obj/Debug/net10.0/equantic.projects.txt", string.Join('\n', PackageAssembly, marker, LibraryAssembly, project));
         var sources = Write("app/obj/Debug/net10.0/equantic.sources.txt",
-            $"app: {Path.Combine(Folder, "App.csproj")}\nsymbols: \n{File}\nproject: {project}\nsymbols: \ncompiled: {PackSource}\n{LibrarySource}\n");
+            $"app: {Path.Combine(Folder, "App.csproj")}\nsymbols: \n{File}\nproject: {project}\nsymbols: \ncompiled: {string.Join('\n', [PackSource, LibrarySource, .. others])}\n");
         var packs = Write("app/obj/Debug/net10.0/equantic.ref-sources.txt", Path.GetDirectoryName(PackSource)!);
         Write("app/obj/Debug/net10.0/equantic.eqc.rsp", string.Join('\n', Folder, Path.Combine(Folder, "wwwroot"), "--refs", RefsFile,
-            "--projects", projects, "--project-assets", assets, "--assembly-name", "Acme.App", "--sources", sources, "--ref-sources", packs));
+            "--projects", projects, "--project-assets", assets, "--assembly-name", name, "--sources", sources, "--ref-sources", packs));
         Listed = [.. Listed, projects, sources, packs, project, Path.Combine(Folder, "App.csproj"), File, project, PackSource, LibrarySource, Path.GetDirectoryName(PackSource)!];
     }
 
@@ -121,6 +126,9 @@ internal sealed class BuiltApp : IDisposable
     public string RefsFile { get; }
 
     public string PackSource { get; }
+
+    /// <summary>Another file of the pack, which no project compiles.</summary>
+    public string PackNames { get; }
 
     public string PackAssembly { get; }
 
@@ -161,6 +169,23 @@ internal sealed class BuiltApp : IDisposable
         System.IO.File.Copy(PackAssembly, built, overwrite: true);
         System.IO.File.WriteAllLines(RefsFile, _references.Select(reference => reference == PackAssembly ? built : reference));
     }
+
+    /// <summary>The app as one that keeps what it builds in <paramref name="at"/>, and the reference list a build writes there.</summary>
+    public string KeepsWhatItBuildsIn(string at)
+    {
+        System.IO.File.Move(Path.Combine(Folder, "obj", "project.assets.json"), Write($"{at}/project.assets.json", ""), overwrite: true);
+        return Write($"{at}/debug/equantic.refs.txt", System.IO.File.ReadAllText(RefsFile));
+    }
+
+    /// <summary>The manifest of a runtime whose core holds everything but <paramref name="entries"/>, each a module of its own.</summary>
+    public string WritesARuntimeOf(params string[] entries) => Write("runtime/runtime.modules.json", System.Text.Json.JsonSerializer.Serialize(new
+    {
+        set = "0",
+        core = Array.Empty<string>(),
+        entries = entries.ToDictionary(entry => entry, entry => entry),
+        imports = new Dictionary<string, string[]>(),
+        capabilities = new Dictionary<string, object>(),
+    }));
 
     /// <summary>Writes a file of the folder the app and what it references are in, and answers its path.</summary>
     public string Write(string at, string text)
