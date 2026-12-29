@@ -6,6 +6,8 @@ import { Border, Color, ColorToken, CornerRadii, EdgeInsets, NO_COLOR, TypeScali
 import {
   AppThemeExtensions,
   ButtonTheme,
+  CheckboxParts,
+  CheckboxTheme,
   ChipStyles,
   ChipTheme,
   IconButtonStyles,
@@ -15,19 +17,33 @@ import {
   DensityLadder,
   PartDiff,
   PartStyle,
+  RadioParts,
+  RadioTheme,
   SizeLadder,
+  SliderTheme,
+  SwitchParts,
+  SwitchTheme,
   ThemeColor,
   ThemeShadow,
   VariantStyles,
   SizeStyles,
   mergeSlot,
+  SelectionControlsTheme,
+  selectionControlsTheme,
   sheetTheme,
   slotBuilders,
+  slotCheckboxParts,
+  slotCheckboxTheme,
   slotChipStyles,
   slotIconButtonStyles,
   slotPartDiff,
   slotPartStyle,
+  slotRadioParts,
+  slotRadioTheme,
   slotSizeStyles,
+  slotSliderTheme,
+  slotSwitchParts,
+  slotSwitchTheme,
   slotThemeColor,
   slotVariantStyles,
   ThemeBorder,
@@ -539,6 +555,34 @@ describe('the icon button and the chip slots', () => {
   });
 });
 
+describe('the selection controls\' slot (#2998)', () => {
+  it('reads each control\'s parts by set, and Photon\'s slot is its default', () => {
+    const read = selectionControlsTheme({
+      checkbox: { selectedError: { box: { width: 18 } }, gap: 5 },
+      slider: { handle: { pressed: { width: 2 } }, handleGap: 6 },
+    });
+
+    expect(read.checkbox!.selectedError!.box).toBeInstanceOf(PartStyle);
+    expect(read.checkbox!.gap).toBe(5);
+    expect(read.slider!.handle!.pressed).toBeInstanceOf(PartDiff);
+    expect(read.slider!.handleGap).toBe(6);
+    expect(photonTheme.selectionControls).toBe(SelectionControlsTheme.default);
+  });
+
+  it('reads an empty disabled diff back as one, not as none: the part is drawn as at rest (2.5)', () => {
+    const read = selectionControlsTheme({ switch: { rest: { handle: { disabled: {} }, track: {} } } });
+    const handle = read.switch!.rest!.handle!;
+
+    expect(handle.disabled).toBeInstanceOf(PartDiff);
+    expect(read.switch!.rest!.track!.disabled).toBeNull();
+    const fill = photonTheme.surface;
+    const drawn = new PartStyle({ background: ThemeBrush.fromColorToken(fill), disabled: handle.disabled })
+      .applyTo(new BoxStyle(), photonTheme, 'primary', true);
+    expect((drawn.background as SolidBrush).color).toEqual(fill);
+    expect(drawn.opacity ?? 1).toBe(1);
+  });
+});
+
 // A member a record declares and its reader leaves out reads as null in the browser, so the look the server drew goes when
 // the page's code takes over, and only under a theme that states that member. The readers
 // of the slots are listed here, and those of the records a slot nests.
@@ -550,6 +594,13 @@ describe('a slot is read whole', () => {
     SizeStyles: [new SizeStyles(), slotSizeStyles],
     IconButtonStyles: [new IconButtonStyles(), slotIconButtonStyles],
     ChipStyles: [new ChipStyles(), slotChipStyles],
+    CheckboxParts: [new CheckboxParts(), slotCheckboxParts],
+    CheckboxTheme: [new CheckboxTheme(), slotCheckboxTheme],
+    RadioParts: [new RadioParts(), slotRadioParts],
+    RadioTheme: [new RadioTheme(), slotRadioTheme],
+    SwitchParts: [new SwitchParts(), slotSwitchParts],
+    SwitchTheme: [new SwitchTheme(), slotSwitchTheme],
+    SliderTheme: [new SliderTheme(), slotSliderTheme],
   };
   const slots = Object.entries(slotBuilders).map(
     ([name, read]) => [name, Object.keys(read({}) as object), read] as const,

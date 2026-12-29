@@ -98,9 +98,4 @@ internal static class ControlMetrics
         ?? (look.Role is { } role
             ? context.Theme.Type(role)
             : context.Theme.Type(TypeRole.Label).WithSize(Sizing.LabelSize(size, context.Density)));
-
-    /// <summary>The side of <paramref name="value"/> for <paramref name="density"/>, or null for none: a
-    /// value a control varies by density alone (a checkbox's box, a switch's track).</summary>
-    public static float? AtDensity(DensityPair? value, Density density) =>
-        density == Density.Compact ? value?.Compact : value?.Comfortable;
 }

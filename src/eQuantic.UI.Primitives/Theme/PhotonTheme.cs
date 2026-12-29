@@ -248,27 +248,9 @@ public sealed class PhotonTheme : IAppTheme
         PanelElevation = 2,
     };
 
-    /// <summary>The selection controls (spec B11-B13, C7): Sizing's selection ladder, a 2dp border, the
-    /// extra-small corner, a 44dp radio row, and the slider's 4dp track under a 24dp thumb.</summary>
-    public SelectionControlsTheme? SelectionControls => field ??= new SelectionControlsTheme
-    {
-        Box = ByDensityAlone(Sizing.SelectionBox),
-        BorderWidth = 2,
-        CheckboxRadius = Radius.Xs,
-        RadioDot = ByDensityAlone(Sizing.RadioDot),
-        RadioRowHeight = 44,
-        LabelGap = Space.S3,
-        SwitchWidth = ByDensityAlone(Sizing.SwitchWidth),
-        SwitchHeight = ByDensityAlone(Sizing.SwitchHeight),
-        SwitchThumb = ByDensityAlone(Sizing.SwitchThumb),
-        SwitchInset = Sizing.SwitchInset,
-        SwitchThumbElevation = 1,
-        SliderTrackHeight = 4,
-        SliderThumbSize = 24,
-        SliderThumbBorder = 1,
-        SliderThumbElevation = 2,
-        SliderMinWidth = 120,
-    };
+    /// <summary>The selection controls (spec B11-B13, C7): the SDK's own recipes (<see cref="SelectionControlsTheme.Default"/>).
+    /// </summary>
+    public SelectionControlsTheme? SelectionControls => SelectionControlsTheme.Default;
 
     /// <summary>The segmented controls: a 3dp lip, the selected segment raised on the surface, and
     /// the stepper's 1dp border around 20dp glyphs.</summary>
@@ -547,12 +529,6 @@ public sealed class PhotonTheme : IAppTheme
         TableCellPaddingX = 14,
         TableHeaderPaddingY = 10,
         TableCellPaddingY = 11,
-    };
-
-    private static DensityPair ByDensityAlone(Func<Density, float> side) => new()
-    {
-        Comfortable = side(Density.Comfortable),
-        Compact = side(Density.Compact),
     };
 
     private static SizeLadder BySize(Func<SizeVariant, float> rung) => new()
