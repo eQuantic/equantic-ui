@@ -25,7 +25,8 @@ import { ambientLoweringContext, faceNames, getPhotonTheme, photonComponentConte
 import { sameColors } from '../theme-colors';
 import { beginParts, controlsLeft, inPartsWalk, leaveAgain, leftOpen, otherLowered } from '../naming-parts';
 import { passInvalidator, setPassInvalidator } from '../pass-invalidator';
-import { adaptiveGateOpen, atomizeEntries, hashDeclaration } from '../style-atomizer';
+import { adaptiveGateOpen, hashDeclaration } from '../style-atomizer';
+import { bookmarkRoom } from '../bookmark-target';
 import type { VisualNodeValue } from '../nodes';
 import { collectBuilds, declarerAmong, doesNotStand, lowerRecorded, lowerWithin, openRecord, patchableAt, recordOf, replay, standing, writeByRule, type LoweredRecord } from '../lowered-records';
 import { strategyOf, type LoweringContext } from './registry';
@@ -740,13 +741,13 @@ export function decorate(node: VisualNodeValue, lowered: HtmlNode | null): HtmlN
     // inline here would put SSR and hydration one attribute apart on every bookmarked element,
     // and the reconciler would patch it on every hydrate. The hash is the same on both sides
     // (that cross-pin is what the atomiser exists for), so the class list stays byte-identical.
-    const room = atomizeEntries({ 'scroll-margin-top': 'var(--eq-anchor-offset, 0px)' });
+    const room = bookmarkRoom();
     // Behind whatever classes the element has, so a rule for a component whose root it is: the difference alone does
     // not say whether the class was appended or sorted among them.
-    if (room.class) {
+    if (room) {
       writeByRule(lowered, (root) => {
         const existing = root.attributes['class'];
-        root.attributes['class'] = existing ? `${existing} ${room.class}` : room.class;
+        root.attributes['class'] = existing ? `${existing} ${room}` : room;
       });
     }
   }

@@ -3290,7 +3290,7 @@ public class TypeScriptEmitter
 
     /// <summary>Whether the per-app scan knows this name became one of the app's OWN modules — the
     /// only kind a <c>./Name</c> import may point at.</summary>
-    private bool IsAppModule(string name) => _dependencyResolver?.IsModule(name) == true || Referenced.IsModule(name);
+    private bool IsAppModule(string name) => _dependencyResolver?.IsModule(name) == true || Referenced.IsModule(name, _converter.WrittenTwins);
 
     /// <summary>
     /// Whether the module being written names a type the build writes a module for, under a name .NET
@@ -3305,7 +3305,7 @@ public class TypeScriptEmitter
     /// </summary>
     private bool NamesAppType(string name, SyntaxNode? scope)
     {
-        if (Referenced.IsModule(name)) return true;
+        if (Referenced.IsModule(name, _converter.WrittenTwins)) return true;
         if (_dependencyResolver?.IsModule(name) != true) return false;
         if (_converter.UsedAppTypes.Contains(name)) return true;
         if (_semanticModel is not { } model || scope is null || scope.SyntaxTree != model.SyntaxTree) return true;
@@ -3342,7 +3342,7 @@ public class TypeScriptEmitter
     /// </summary>
     private bool ReportIfKeptOut(string name, SyntaxNode? at)
     {
-        if (at is null || (_dependencyResolver?.IsKeptOut(name) != true && !Referenced.IsKeptOut(name))) return false;
+        if (at is null || (_dependencyResolver?.IsKeptOut(name) != true && !Referenced.IsKeptOut(name, _converter.WrittenTwins))) return false;
         // A fence that refused it where the code named it said it there already.
         if (!_converter.RefusedTwins.Contains(name))
             _converter.Report(at, ConversionSeverity.Error, "EQ2010",
@@ -3505,9 +3505,9 @@ public class TypeScriptEmitter
             if (NamedIn(emitted, ct)
                 && (_dependencyResolver?.IsModule(ct) == true
                     || _dependencyResolver is null && ModulesFor(semanticModel)?.IsModule(ct) == true
-                    || Referenced.IsModule(ct)))
+                    || Referenced.IsModule(ct, _converter.WrittenTwins)))
                 imports.Add(new JsImport([ct], $"./{ct}"));
-            else if (!Referenced.IsModule(ct)) ReportIfKeptOut(ct, member);
+            else if (!Referenced.IsModule(ct, _converter.WrittenTwins)) ReportIfKeptOut(ct, member);
         }
         var module = Answering(new JsModule(imports, builder.ToString()), name, member);
         builder.ShiftMappings(JsModuleWriter.BodyLine(module));
@@ -3574,7 +3574,7 @@ public class TypeScriptEmitter
                 continue;
             if (_dependencyResolver?.IsModule(ct) == true
                 || _dependencyResolver is null && ModulesFor(semanticModel)?.IsModule(ct) == true
-                || Referenced.IsModule(ct))
+                || Referenced.IsModule(ct, _converter.WrittenTwins))
                 imports.Add(new JsImport([ct], $"./{ct}"));
         }
         return JsModuleWriter.Write(new JsModule(imports, emitted));
@@ -3736,9 +3736,9 @@ public class TypeScriptEmitter
             // typed `IStore` compiled the statics of a contract the class only holds a value of (#2655).
             if (_dependencyResolver?.IsModule(ct) == true && (!_dependencyResolver.HoldsStaticsAlone(ct) || NamedIn(emitted, ct))
                 || _dependencyResolver is null && ModulesFor(semanticModel)?.IsModule(ct) == true && NamedIn(emitted, ct)
-                || Referenced.IsModule(ct) && NamedIn(emitted, ct))
+                || Referenced.IsModule(ct, _converter.WrittenTwins) && NamedIn(emitted, ct))
                 imports.Add(new JsImport([ct], $"./{ct}"));
-            else if (!Referenced.IsModule(ct)) ReportIfKeptOut(ct, cls);
+            else if (!Referenced.IsModule(ct, _converter.WrittenTwins)) ReportIfKeptOut(ct, cls);
         }
         var erased = ErasedTypeParameters(cls, emitted);
         var module = Answering(new JsModule(imports, erased.Length == 0 ? builder.ToString() : builder.ToString().TrimEnd('\n') + "\n\n" + erased), name, cls);
