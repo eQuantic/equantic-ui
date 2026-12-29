@@ -28,12 +28,13 @@ internal static class InterfaceTests
     /// <paramref name="type"/> a test can ask for, its bases' included, and its own and its bases' where another type tells
     /// a value by it (<see cref="TypesAskedByName"/>), or null when it has none. A collection says it is one too,
     /// <c>ICollection&lt;T&gt;</c> by its definition's name, whatever it holds: the runtime asks its <c>Count</c> where .NET does, and
-    /// asked it of any class that had a <c>Size</c> (#3064). And so does an <c>IComparable</c>, which .NET's default comparer asks
+    /// asked it of any class that had a <c>Size</c> (#3064). A dictionary says so too, which the runtime asks by the members the class
+    /// declares (#3288). And so does an <c>IComparable</c>, which .NET's default comparer asks
     /// each object it is handed for (#2991). No test can ask for either.
     /// </summary>
     public static JsExpr? DeclaredBy(INamedTypeSymbol type)
     {
-        var names = type.AllInterfaces.Where(each => Testable(each) || IsComparable(each) || IsCollection(each)).Select(each => each.MetadataFullName())
+        var names = type.AllInterfaces.Where(each => Testable(each) || IsComparable(each) || IsCollection(each) || each.IsDictionary()).Select(each => each.MetadataFullName())
             .Concat(TypesAskedByName.DeclaredBy(type)).Distinct().OrderBy(name => name, StringComparer.Ordinal).ToList();
         return names.Count == 0 ? null : JsExpr.Array(names.Select(name => JsExpr.Literal(JsStringLiteral.Quote(name))).ToList());
     }

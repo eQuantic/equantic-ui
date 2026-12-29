@@ -72,7 +72,7 @@ public class DictionaryStrategyTests
         TestHelper.ConvertCodeBlock("var s = new SortedDictionary<string, int>(); s.TryAdd(\"a\", 1);")
             .Should().Contain("s.tryAdd('a', 1)");
         TestHelper.ConvertCodeBlock("IDictionary<string, string> d = new Dictionary<string, string>(); CollectionExtensions.TryAdd(d, \"a\", \"b\");")
-            .Should().Contain("d.tryAdd('a', 'b')");
+            .Should().Contain("$eq.collections.dictionaryOf(d).tryAdd('a', 'b')");
     }
 
     /// <summary>An extension of the app's own under a lookup's name stays the app's call: a lookup is the

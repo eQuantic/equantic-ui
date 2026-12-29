@@ -27,7 +27,7 @@ internal static class DictionaryEntry
     /// <summary>The entry <paramref name="target"/> names, or null when it is not a dictionary's entry.</summary>
     public static ElementAccessExpressionSyntax? Of(ExpressionSyntax target, ConversionContext context) =>
         target is ElementAccessExpressionSyntax { ArgumentList.Arguments.Count: 1 } access
-        && context.SemanticHelper.GetType(access.Expression).IsDictionary()
+        && context.SemanticHelper.GetType(access.Expression) is var type && (type.IsDictionary() || DictionaryFace.Is(type))
             ? access
             : null;
 
