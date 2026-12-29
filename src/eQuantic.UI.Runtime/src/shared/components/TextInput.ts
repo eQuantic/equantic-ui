@@ -161,7 +161,7 @@ export class TextInput extends StatefulComponent {
 
     static beside(node: VisualNode, several: boolean, cell: number) {
         if (!several) return node;
-        let beside = new Row(0, 'start', 'center', false, null, null, { height: cell, cross: 'center' });
+        let beside = new Row(undefined, 'start', 'center', false, null, null, { height: cell, cross: 'center' });
         beside.add(node);
         return beside;
     }
