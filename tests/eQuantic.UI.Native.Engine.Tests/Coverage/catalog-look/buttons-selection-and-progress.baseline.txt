@@ -256,6 +256,7 @@ IconButtonTheme.Selected.Standard.Role  moves nothing  kept: an icon button hold
 IconButtonTheme.Selected.Standard.Type  moves nothing  kept: an icon button holds a glyph, which takes no label type
 IconButtonTheme.Selected.Tonal  moves nothing  kept: read by IconButton.cs, in no cell the census draws
 IconButtonTheme.Unselected  moves nothing  kept: read by IconButton.cs, in no cell the census draws
+IconButton  Text.Role  LabelSmall  #2576: the mark the code editor's find hands each of its choices
 ProgressBar  Box.Background  Colors(Destructive).Base  #2572
 ProgressBar  Box.Background  Colors(Info).Base  #2572
 ProgressBar  Box.Background  Colors(Primary).Base  #2572
