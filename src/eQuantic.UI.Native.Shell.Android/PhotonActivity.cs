@@ -490,6 +490,27 @@ public class PhotonActivity : Activity, ISurfaceHolderCallback, Choreographer.IF
             insets.StableInsetLeft, insets.StableInsetTop, insets.StableInsetRight, insets.StableInsetBottom, scale);
     }
 
+    /// <summary>
+    /// Tells the system how to draw what its bars hold over this frame. Asked at every frame, since what decides
+    /// it (the mode, which the system or the app changes, and where the bars stand) always brings one, and said
+    /// only when the answer is another. Below Android 11 no view is under a bar, so there is nothing to say.
+    /// </summary>
+    private void ApplyBarContents()
+    {
+        if (_host is null || !OperatingSystem.IsAndroidVersionAtLeast(30)) return;
+        var contents = BarContents.Over(_host.Settings.Mode, _host.SafeAreaInsets);
+        if (contents == _barContents || Window?.InsetsController is not { } bars) return;
+
+        const int status = (int)WindowInsetsControllerAppearance.LightStatusBars;
+        const int navigation = (int)WindowInsetsControllerAppearance.LightNavigationBars;
+        bars.SetSystemBarsAppearance(
+            (contents.Status == true ? status : 0) | (contents.Navigation == true ? navigation : 0),
+            (contents.Status is null ? 0 : status) | (contents.Navigation is null ? 0 : navigation));
+        _barContents = contents;
+    }
+
+    private BarContents _barContents;
+
     /// <summary>Where the view is in its window, in pixels, or null before the window has one.</summary>
     private ViewInWindow? InWindow()
     {
@@ -524,6 +545,7 @@ public class PhotonActivity : Activity, ISurfaceHolderCallback, Choreographer.IF
 
         // Insets can change without a resize — a keyboard, a call banner, a rotation mid-gesture.
         ApplyInsets(Resources!.DisplayMetrics!.Density);
+        ApplyBarContents();
 
         var builder = new DisplayListBuilder();
         _host.RenderFrame(builder, nowMs);

@@ -219,37 +219,44 @@
         to be there when aapt reads it, which is after the target that writes it has run.
         A wildcard is empty on a clean build, and forced everything else that was tried here — files
         committed to the repository, and a generation pass at restore that silently broke the iOS
-        catalog. The set is fixed (five density buckets, one name), so naming them costs nothing.
+        catalog. The set is fixed (five density buckets and the icon that names them), so naming them costs nothing.
         Link is what makes a resource generated outside `Resources/` addressable at all, and it has
-        to carry the bucket — which an item transform cannot do, so the five are written out.
+        to carry the bucket — which an item transform cannot do, so the six are written out.
     -->
     <PropertyGroup>
         <EqGeneratedAssetsDir Condition="'$(EqGeneratedAssetsDir)' == ''">$(EqAssetsDir)/.generated</EqGeneratedAssetsDir>
     </PropertyGroup>
 
     <!-- Only when there is an icon to write them from. Android checks that every declared resource
-         exists; a literal path nothing will ever write is five XA2001s about PNGs, for a cause about a
+         exists; a literal path nothing will ever write is six XA2001s about files, for a cause about a
          missing AppIcon. The SDK's mark is a child element: MSBuild refuses a metadata ATTRIBUTE whose name
          starts with an underscore (MSB4066), and a name the SDK keeps for itself starts with one. -->
     <ItemGroup Condition="'$(_EqPlatform)' == 'android' AND '$(EqAppIconSource)' != ''">
-        <AndroidResource Include="$(EqGeneratedAssetsDir)/android/res/mipmap-mdpi/ic_launcher.png"
-                         Link="Resources/mipmap-mdpi/ic_launcher.png">
+        <AndroidResource Include="$(EqGeneratedAssetsDir)/android/res/mipmap-mdpi/ic_launcher_artwork.png"
+                         Link="Resources/mipmap-mdpi/ic_launcher_artwork.png">
             <_EqAppIcon>true</_EqAppIcon>
         </AndroidResource>
-        <AndroidResource Include="$(EqGeneratedAssetsDir)/android/res/mipmap-hdpi/ic_launcher.png"
-                         Link="Resources/mipmap-hdpi/ic_launcher.png">
+        <AndroidResource Include="$(EqGeneratedAssetsDir)/android/res/mipmap-hdpi/ic_launcher_artwork.png"
+                         Link="Resources/mipmap-hdpi/ic_launcher_artwork.png">
             <_EqAppIcon>true</_EqAppIcon>
         </AndroidResource>
-        <AndroidResource Include="$(EqGeneratedAssetsDir)/android/res/mipmap-xhdpi/ic_launcher.png"
-                         Link="Resources/mipmap-xhdpi/ic_launcher.png">
+        <AndroidResource Include="$(EqGeneratedAssetsDir)/android/res/mipmap-xhdpi/ic_launcher_artwork.png"
+                         Link="Resources/mipmap-xhdpi/ic_launcher_artwork.png">
             <_EqAppIcon>true</_EqAppIcon>
         </AndroidResource>
-        <AndroidResource Include="$(EqGeneratedAssetsDir)/android/res/mipmap-xxhdpi/ic_launcher.png"
-                         Link="Resources/mipmap-xxhdpi/ic_launcher.png">
+        <AndroidResource Include="$(EqGeneratedAssetsDir)/android/res/mipmap-xxhdpi/ic_launcher_artwork.png"
+                         Link="Resources/mipmap-xxhdpi/ic_launcher_artwork.png">
             <_EqAppIcon>true</_EqAppIcon>
         </AndroidResource>
-        <AndroidResource Include="$(EqGeneratedAssetsDir)/android/res/mipmap-xxxhdpi/ic_launcher.png"
-                         Link="Resources/mipmap-xxxhdpi/ic_launcher.png">
+        <AndroidResource Include="$(EqGeneratedAssetsDir)/android/res/mipmap-xxxhdpi/ic_launcher_artwork.png"
+                         Link="Resources/mipmap-xxxhdpi/ic_launcher_artwork.png">
+            <_EqAppIcon>true</_EqAppIcon>
+        </AndroidResource>
+        <!-- The icon the manifest names: the launcher cuts its shape from the artwork above (#3344). An app that wrote
+             one of its own, with layers of its own, keeps it. -->
+        <AndroidResource Condition="!Exists('$(MSBuildProjectDirectory)/Resources/mipmap-anydpi-v26/ic_launcher.xml')"
+                         Include="$(EqGeneratedAssetsDir)/android/res/mipmap-anydpi-v26/ic_launcher.xml"
+                         Link="Resources/mipmap-anydpi-v26/ic_launcher.xml">
             <_EqAppIcon>true</_EqAppIcon>
         </AndroidResource>
     </ItemGroup>

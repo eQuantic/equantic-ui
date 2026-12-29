@@ -640,8 +640,8 @@
     </ItemGroup>
 
     <!--
-        THE ANDROID ICON, written just before Android collects its resources. Android names the five
-        mipmaps at evaluation by literal path (Sdk.props), and the first thing that needs them to EXIST
+        THE ANDROID ICON, written just before Android collects its resources. Android names the six
+        files at evaluation by literal path (Sdk.props), and the first thing that needs them to EXIST
         is AndroidComputeResPaths, in _ComputeAndroidResourcePaths, which raises XA2001 for a declared
         resource that is not there. Every path that reaches it, a build and a deploy alike, walks
         ResolveReferences first, so the eqicon and task edges Sdk.props declares are built by then.
