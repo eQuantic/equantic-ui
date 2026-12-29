@@ -60,7 +60,7 @@ public class SliverToBoxAdapterConformanceTests
             + "((Measured)((Column)scroll.Child).Children[1]).OnChanged(new Size(400, " + grown + ")); "
             + "scroll = (ScrollView)view.Build(context); "
             + "var items = (Column)((Column)scroll.Child).Children[2]; "
-            + "var before = items.Children[0] is Spacer gap ? (double)gap.FixedLength : -1; "
+            + "var before = items.Children[0] is Spacer gap ? (double)gap.FixedLength.Value : -1; "
             + "return after + \"|\" + (double)scroll.OffsetCorrection + \"|\" + before + \"|\" + items.Children.Count;",
             prelude: Prelude);
     }
@@ -85,7 +85,7 @@ public class SliverToBoxAdapterConformanceTests
             + "scroll.OnScrolled!(1500f); "
             + "scroll = (ScrollView)view.Build(context); "
             + "var spacer = (Spacer)((Column)((Column)scroll.Child).Children[0]).Children[0]; "
-            + "return keys + \"|\" + (double)spacer.FixedLength + \"|\" + (double)scroll.OffsetCorrection;",
+            + "return keys + \"|\" + (double)spacer.FixedLength.Value + \"|\" + (double)scroll.OffsetCorrection;",
             prelude: Prelude);
     }
 }
