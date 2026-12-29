@@ -18,8 +18,9 @@ const asking = new Set<BuildOwner>();
 
 /** A node of `owner`'s tree is asked for. */
 export function askReveals(owner: BuildOwner): void {
+  const idle = asking.size === 0;
   asking.add(owner);
-  if (asking.size === 1) import('./reveal').then(answerAfterTheWrite, drop);
+  if (idle) import('./reveal').then(answerAfterTheWrite, drop);
 }
 
 function answerAfterTheWrite(driver: Driver): void {

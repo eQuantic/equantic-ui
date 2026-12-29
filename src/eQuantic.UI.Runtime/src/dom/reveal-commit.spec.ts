@@ -4,6 +4,7 @@
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { StatefulComponent } from '../core/component';
+import * as afterWrites from '../shared/after-write';
 import { GlobalKey } from '../shared/components/GlobalKey';
 import { photonTheme } from '../shared/design-system.generated';
 import { KEY_MARKER } from '../shared/key-marks';
@@ -146,5 +147,25 @@ describe('an ask to bring a node into view', () => {
     set(() => {});
     await settled();
     expect(shown).toHaveLength(1);
+  });
+
+  it('waits for the write once for all the asks of a tree', async () => {
+    // A key of its own: the pages of the cases before still hold theirs, and an ask of it reaches them all.
+    const line = new GlobalKey();
+    set(() => (steps.lines = [[line, 1000]]));
+    await settled();
+    const waits = vi.spyOn(afterWrites, 'afterWrite');
+    const waited = async (asks: number) => {
+      waits.mockClear();
+      for (let ask = 0; ask < asks; ask++) line.ensureVisible('start');
+      // Behind the downloads the asks began, each of which comes in its own time.
+      await import('./reveal');
+      await settled();
+      return waits.mock.calls.length;
+    };
+    const ofOne = await waited(1);
+    expect(ofOne).toBeGreaterThan(0);
+    expect(await waited(3)).toBe(ofOne);
+    waits.mockRestore();
   });
 });

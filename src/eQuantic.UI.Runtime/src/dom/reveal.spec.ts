@@ -14,6 +14,7 @@ import { positionsOf } from '../shared/test-positions';
 import { Text } from '../shared/vocabulary';
 import type { GlidingView } from './glide';
 import { giveScrollsBack, keepScrolls, noteMoved } from './kept-scroll';
+import type { ModelledView } from './modelled-view';
 import { bringIntoView } from './reveal';
 
 interface Laid {
@@ -193,6 +194,24 @@ describe('a node brought into view', () => {
 
     ask(key, 'start');
     expect(went.map(({ to }) => to.top)).toEqual([2000 - 40, 140 - 64]);
+  });
+
+  it('lands over a header in a box that cuts what overflows it, which scrolls away with its box', () => {
+    const key = new GlobalKey();
+    const panel = lay(document.body, {
+      style: SCROLLS_DOWN,
+      box: [0, 100, 1000, 300],
+      content: [1000, 4000],
+    });
+    const card = lay(panel, {
+      style: 'overflow-x: hidden; overflow-y: hidden',
+      box: [0, 100, 1000, 3000],
+    });
+    lay(card, { style: 'position: sticky; top: 0px', box: [0, 100, 1000, 40], pinned: true });
+    lay(card, { box: [0, 2100, 1000, 50], key });
+
+    ask(key, 'start');
+    expect(went.map(({ to }) => to.top)).toEqual([2000, 100]);
   });
 
   it('lands below the bar over the window where a view fills it, as where the page scrolls', () => {
@@ -384,13 +403,39 @@ describe('two nodes asked for in one turn', () => {
   it('move a view once, for where the last leaves it from where the first did', () => {
     const [first, second] = [new GlobalKey(), new GlobalKey()];
     lay(document.body, { box: [0, 900, 1000, 100], key: first });
-    lay(document.body, { box: [0, 1700, 1000, 100], key: second });
+    lay(document.body, { box: [0, 200, 1000, 100], key: second });
     bringIntoView([request(first, 'start'), request(second, 'nearest', 'nearest', false)]);
-    // The page at 900 shows the second from 800 to 900, 300 below its foot.
+    // The second is in view where the page stands, and 700 above it at 900.
     expect(went).toEqual([
-      { view: document.documentElement, to: { left: 0, top: 1200, behavior: 'instant' } },
+      { view: document.documentElement, to: { left: 0, top: 200, behavior: 'instant' } },
     ]);
     expect(stayed).toEqual([]);
+  });
+
+  it('are both shown where the second is in the pinned row of the table the first scrolled', () => {
+    const [cell, head] = [new GlobalKey(), new GlobalKey()];
+    const table = lay(document.body, { box: [0, 900, 1000, 200] }) as ModelledView;
+    const pinned = lay(table, { box: [0, 900, 100, 40], key: head });
+    lay(table, { box: [0, 2000, 100, 40], key: cell });
+    table.__eqSurfaceOf = (element) => ({
+      scrollLeft: 0,
+      scrollTop: 0,
+      scrollWidth: 3000,
+      scrollHeight: 4000,
+      clientWidth: 1000,
+      clientHeight: 200,
+      down: element !== pinned,
+      along: true,
+      pinned: { left: 0, top: 40 },
+      scrollTo: (to) => went.push({ view: table, to }),
+    });
+
+    bringIntoView([request(cell, 'start'), request(head, 'end')]);
+    // The row stays from 900 to 940 however far the table goes, and 940 is at the foot of the window.
+    expect(went).toEqual([
+      { view: table, to: { left: 0, top: 1060, behavior: 'smooth' } },
+      { view: document.documentElement, to: { left: 0, top: 340, behavior: 'smooth' } },
+    ]);
   });
 
   it('glide a scroll view over what changes its size inside it, until one is there at once', () => {

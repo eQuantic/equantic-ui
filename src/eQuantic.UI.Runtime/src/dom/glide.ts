@@ -25,6 +25,9 @@ const TAKEN = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
 
 /** Glides `view` to `to`, in the offsets the browser counts. */
 export function glide(view: GlidingView, to: { left: number; top: number }): void {
+  view.__eqGlide?.end();
+  // A glide to where the view stands moves nothing, and no event says that it ended.
+  if (arrived(view, to)) return view.scrollTo({ ...to, behavior: 'instant' });
   const listening = new AbortController();
   const listen = (name: string, heard: () => void) =>
     view.addEventListener(name, heard, { signal: listening.signal, capture: true, passive: true });
@@ -40,7 +43,6 @@ export function glide(view: GlidingView, to: { left: number; top: number }): voi
     if (arrived(view, to)) end();
     else view.scrollTo({ ...to, behavior: 'smooth' });
   };
-  view.__eqGlide?.end();
   view.__eqGlide = { goOn, end };
   // It is said of the correction's own move too, on the way.
   listen('scrollend', () => {

@@ -371,12 +371,12 @@ public class ANodeBroughtIntoViewTests
     public void TheSecondNodeOfAHandler_IsBroughtFromWhereTheFirstLeavesThePage()
     {
         var (first, second) = (new GlobalKey(), new GlobalKey());
-        var host = Mount(Filling(Lines(Sized(900), Sized(40, first), Sized(500), Sized(40, second), Sized(900))));
+        var host = Mount(Filling(Lines(Sized(500), Sized(40, second), Sized(900), Sized(40, first), Sized(900))));
 
         first.EnsureVisible(ScrollAlignment.Start);
         second.EnsureVisible();
 
-        Landed(host, second).Y.Should().Be(Height - 40, "it stands below the page the first ask leaves");
+        Landed(host, second).Y.Should().Be(0, "it is below the fold where the page stands, and above it where the first ask leaves the page");
     }
 
     [Theory]
@@ -487,12 +487,16 @@ public class ANodeBroughtIntoViewTests
 
     /// <summary>A grid of 100 rows and 20 columns of 40 by 100, one of each pinned, every cell of it built, with a key on
     /// the cell at (<paramref name="row"/>, <paramref name="column"/>).</summary>
-    private static TableViewport Grid(GlobalKey key, int row, int column, TableScroll scroll, float height)
+    private static TableViewport Grid(GlobalKey key, int row, int column, TableScroll scroll, float height) =>
+        Grid(scroll, height, (key, row, column));
+
+    private static TableViewport Grid(TableScroll scroll, float height, params (GlobalKey Key, int Row, int Column)[] keyed)
     {
         var grid = new TableViewport(new UniformTableSpans(100, 40), new UniformTableSpans(20, 100), scroll)
             { PinnedRows = 1, PinnedColumns = 1, Width = SizeValue.Fill, Height = height };
         for (var r = 0; r < 100; r++)
-            for (var c = 0; c < 20; c++) grid.Add(new TableViewCell(r, c, Sized(40, r == row && c == column ? key : null)));
+            for (var c = 0; c < 20; c++)
+                grid.Add(new TableViewCell(r, c, Sized(40, keyed.FirstOrDefault(at => (at.Row, at.Column) == (r, c)).Key)));
         return grid;
     }
 
@@ -541,6 +545,38 @@ public class ANodeBroughtIntoViewTests
         Landed(host, key);
 
         scroll.Offset.Should().Be(new TableOffset(9 * 100, 400));
+    }
+
+    /// <summary>What a table moves is each cell's own: one of a pinned column goes down with its row and never across.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void TwoCellsOfOneTable_EachMoveItAlongTheirOwnAxes(bool pinnedFirst)
+    {
+        var (cell, name) = (new GlobalKey(), new GlobalKey());
+        var scroll = new TableScroll();
+        var host = Mount(Lines(Grid(scroll, 150, (cell, 50, 10), (name, 50, 0))));
+
+        foreach (var key in pinnedFirst ? new[] { name, cell } : [cell, name])
+            key.EnsureVisible(ScrollAlignment.Start, ScrollAlignment.Start);
+        Landed(host, cell);
+
+        scroll.Offset.Should().Be(new TableOffset(9 * 100, 49 * 40));
+    }
+
+    /// <summary>A table that goes down leaves its pinned row where it is, and so does what the page around works out.</summary>
+    [Fact]
+    public void ACellOfAPinnedRow_StandsStill_InATableTheAskBeforeMoved()
+    {
+        var (cell, head) = (new GlobalKey(), new GlobalKey());
+        var scroll = new TableScroll();
+        var host = Mount(Filling(Lines(Sized(900), Grid(scroll, 150, (cell, 50, 10), (head, 0, 10)), Sized(900))));
+
+        cell.EnsureVisible(ScrollAlignment.Start);
+        head.EnsureVisible(ScrollAlignment.End);
+
+        Landed(host, head).Y.Should().Be(Height - 40);
+        scroll.Offset.Down.Should().Be(49 * 40);
     }
 
     [Fact]

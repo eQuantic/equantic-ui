@@ -77,8 +77,9 @@ public sealed partial class PhotonHost
             next = ViewAround(at, view.Element.Depth, above);
             var (own, room) = InScrollSpace(view.Regions, view.Index, view.Bounds, box, toScreen);
             if (view.Table is { } table) room = new Rect(room.X, room.Y, table.Scroll.Viewport.Width, table.Scroll.Viewport.Height);
-            // Where the asks before this one leave the view.
-            if (sent.TryGetValue(view.Element, out var before)) view = before;
+            // Where the asks before this one leave the view. What it moves is this node's: a table leaves its pinned bands.
+            if (sent.TryGetValue(view.Element, out var before))
+                view = view with { Across = before.Across, Down = before.Down, Glides = before.Glides };
             // What stands in a pinned header goes no further than the header does.
             var held = view.GoesDown && view.Table is null ? PinnedHeaders.Holding(node, view.Element) : null;
             var stands = view.Moved(own, held);
@@ -198,11 +199,13 @@ public sealed partial class PhotonHost
             ScrollReveal.HeaderTop(header.Top, header.Line, header.Last, (float)(Down - Drawn.Down));
 
         /// <summary>Where <paramref name="box"/>, as the frame drew it, stands once the view is where it goes, with the pinned
-        /// header it is <paramref name="held"/> by where there is one.</summary>
+        /// header it is <paramref name="held"/> by where there is one. It stays on an axis the view moves only other nodes
+        /// on, as a table does the cells of its pinned bands.</summary>
         public Rect Moved(Rect box, (float Top, float Line, float Last)? held) => box with
         {
-            X = box.X + (float)(Drawn.Across - Across),
-            Y = box.Y + (held is { } header ? TopOf(header) - header.Top : (float)(Drawn.Down - Down)),
+            X = GoesAcross ? box.X + (float)(Drawn.Across - Across) : box.X,
+            Y = !GoesDown ? box.Y
+                : box.Y + (held is { } header ? TopOf(header) - header.Top : (float)(Drawn.Down - Down)),
         };
     }
 }

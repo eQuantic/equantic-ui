@@ -162,10 +162,12 @@ function shiftOf({ surface, scale }: View, place: Place): number {
   return (place.top - surface.scrollTop) * scale.y;
 }
 
-/** Where `box`, which stands in `view` now, is once the view is at `place`: with the pinned header it stands in, if any. */
+/** Where `box`, which stands in `view` now, is once the view is at `place`: with the pinned header it stands in, if any, and
+ * where it was on an axis the view moves only other nodes on, as a table does its pinned bands' cells. */
 function moved(box: Edges, view: View, place: Place, header: Header | null): Edges {
-  const x = (place.left - view.surface.scrollLeft) * view.scale.x;
-  const y = header ? header.top - topOf(header, view, place) : shiftOf(view, place);
+  const x = view.along ? (place.left - view.surface.scrollLeft) * view.scale.x : 0;
+  let y = 0;
+  if (view.down) y = header ? header.top - topOf(header, view, place) : shiftOf(view, place);
   return { left: box.left - x, top: box.top - y, right: box.right - x, bottom: box.bottom - y };
 }
 
@@ -309,7 +311,7 @@ function offsetOf(header: Element): number {
 
 /** Whether `header` pins in `view` as it scrolls, and is not fixed to the window. */
 function sticksIn(header: Element, view: Element): boolean {
-  return getComputedStyle(header).position === 'sticky' && viewAround(header) === view;
+  return getComputedStyle(header).position === 'sticky' && boxOfSticky(header) === view;
 }
 
 /** What `element` stands in that is fixed to the window, itself included, or null in the page. */
@@ -327,12 +329,13 @@ function sectionOf(header: Element): Element | null {
   return section;
 }
 
-/** The view that scrolls `element`: the nearest one around it, or the page. */
-function viewAround(element: Element): Element | null {
-  let view = element.parentElement;
+/** What `header` sticks in: the nearest box around it that scrolls, or that cuts what overflows it, which CSS holds a sticky
+ * box in though nobody can scroll it. Otherwise the page. */
+function boxOfSticky(header: Element): Element | null {
+  let view = header.parentElement;
   while (view !== null && !isPage(view)) {
     const { overflowX, overflowY } = getComputedStyle(view);
-    if (scrolls(overflowX) || scrolls(overflowY)) break;
+    if ([overflowX, overflowY].some((overflow) => scrolls(overflow) || overflow === 'hidden')) break;
     view = view.parentElement;
   }
   return view === null || isPage(view) ? document.scrollingElement : view;

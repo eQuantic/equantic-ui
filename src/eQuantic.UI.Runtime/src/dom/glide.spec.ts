@@ -167,6 +167,21 @@ describe('a glide over content that changes its size', () => {
     },
   );
 
+  it('is none where the view stands there to the pixel, since no event would say it ended', () => {
+    const { view, at, frame, rest } = scroller();
+    view.scrollTop = 500;
+    glide(view, { left: 0, top: 500.4 });
+    expect(view.__eqGlide).toBeUndefined();
+
+    // And one on its way somewhere else stops there.
+    glide(view, { left: 0, top: 1000 });
+    frame();
+    glide(view, { left: 0, top: at.top + 0.4 });
+    expect(view.__eqGlide).toBeUndefined();
+    rest();
+    expect(at.top).toBeCloseTo(750.6, 1);
+  });
+
   it('gives way to a later one, which goes past where it was going', () => {
     const { view, at, frame, grow, rest } = scroller();
     glide(view, { left: 0, top: 580 });
