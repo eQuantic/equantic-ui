@@ -26,7 +26,7 @@ import { LAYOUT_BOX, STATE_SLOT } from '../layout-box';
 import { positionOf } from '../node-states';
 import { reachedInto } from '../lowered-records';
 import type { LoweringContext, LoweringStrategy } from './registry';
-import { SIMULATED_FOCUSED, SIMULATED_HOVERED, SIMULATED_PRESSED, appendAtomic, appendDiff, appendEntries, applyDiff, asSize, atomicAttrs, backgroundEntries, borderSlotEntry, changesType, chordId, comboboxOf, cssCursor, cutoutTransition, diffEntries, drawsBorder, edge, element, isZeroRadii, laidOver, lentControlOf, motionTransition, outlineColorTransition, paddingEntries, prependClass, px, radiusValue, rigid, saysNone, shadowList, shift, sizeTransition, sizeValue, solidColor, stateFills, textControlOf, transformValue, typeEntries, typeTransition, wholeList, type StyleEntries } from './styles';
+import { SIMULATED_FOCUSED, SIMULATED_HOVERED, SIMULATED_PRESSED, appendAtomic, appendEntries, applyDiff, asSize, atomicAttrs, backgroundEntries, borderSlotEntry, changesType, chordId, comboboxOf, cssCursor, cutoutTransition, diffEntries, drawsBorder, edge, element, handsItsInk, isZeroRadii, laidOver, lentControlOf, motionTransition, outlineColorTransition, paddingEntries, prependClass, px, radiusValue, rigid, saysNone, shadowList, shift, sizeTransition, sizeValue, solidColor, stateFills, textControlOf, transformValue, typeEntries, typeTransition, variantsOf, wholeList, type StyleEntries } from './styles';
 import { CUTOUT_BOX, CUTOUT_UNDER, cutLength, cutoutCorners, cutoutDeclarations, cutoutGlide, cutoutPadding, cutoutPieces, holdsALineUnder, requireClaim, statesCutout } from './cutout';
 import type { CutoutClaim } from './registry';
 import { CELL, lowerArm, lowerSlotted, outsideTheSlot, standsInForItsWidth } from './slot';
@@ -456,12 +456,25 @@ const LAYER = 'eq-layer';
 
 export function lowerBox(box: BoxNode, context: LoweringContext, path: string, extra?: StyleEntries): HtmlNode {
   const style = box.style ?? ({} as BoxStyleValue);
-  // The child first, under this box's look laid over the one around it (C# twin, #1577): how the box lays
-  // it out is read off what it lowered to.
+  // A box inside a disabled control shows none of its control's states (C# twin, #508, #2602).
+  const hover = walkState.inDisabledControl ? null : style.hover;
+  const focus = walkState.inDisabledControl ? null : style.focus;
+  const pressed = walkState.inDisabledControl ? null : style.pressed;
+  // A foreground at rest, its own or that of a state a picture shows, is what the box hands down. One only a state says
+  // reaches a section below through the cascade (C# twin, #2310).
+  const says = [
+    style,
+    walkState.simulatedState & SIMULATED_HOVERED ? hover : null,
+    walkState.simulatedState & SIMULATED_FOCUSED ? focus : null,
+    walkState.simulatedState & SIMULATED_PRESSED ? pressed : null,
+  ].some((look) => look?.foreground);
   // A box whose border states a cutout draws its line by the pieces around the child it claims (C# twin, #3011).
   const claim: CutoutClaim | null = statesCutout(style) ? { claimed: false, padding: 0 } : null;
   const claiming = claim ? { ...context, cutout: claim } : context;
-  const inside = style.content ? { ...claiming, content: ContentStyle.merge(context.content, style.content) } : claiming;
+  // The child first, under this box's look laid over the one around it (C# twin, #1577) and its foreground at rest: how
+  // the box lays it out is read off what it lowered to.
+  let inside = style.content ? { ...claiming, content: ContentStyle.merge(context.content, style.content) } : claiming;
+  if (says && !context.underForeground) inside = { ...inside, underForeground: true };
   const child = box.child ? lowerUnderItsType(box.child, style, inside, path + '/0') : null;
   // The C# `LayOutAFillingChild`: a box whose height is only bounded is a cell too, one row that shares it, which is a height
   // to the child that fills it and to what fills that one, where CSS reads neither bound as one (#3108).
@@ -475,13 +488,13 @@ export function lowerBox(box: BoxNode, context: LoweringContext, path: string, e
   // What each channel glides on: the box's own transition, and the states it lowers that state a motion (C# `GlidesOf`).
   const glides = new GlideTimings(
     style.transition,
-    GlideTimings.namedBy(
+    GlideTimings.namedBy([
       walkState.inDisabledControl ? null : style.hover,
       walkState.inDisabledControl ? null : style.focus,
       walkState.inDisabledControl ? null : style.pressed,
       walkState.controlDepth > 0 ? style.populated : null,
       style.scrolled,
-    ),
+    ]),
   );
   // The states written as rules, which the slot of a box a state resizes takes its motion from too.
   const ruled: [pseudo: string, diff: StyleDiffValue][] = [];
@@ -586,10 +599,6 @@ export function lowerBox(box: BoxNode, context: LoweringContext, path: string, e
   // class for the same property instead would leave the winner to stylesheet insertion order —
   // every atomic class has equal specificity — and would emit a class set the C# side does not.
   // Hover, then the control's focus, then its press: the order a real one wins by specificity (C#).
-  // A box inside a disabled control shows none of its control's states (C# twin, #508, #2602).
-  const hover = walkState.inDisabledControl ? null : style.hover;
-  const focus = walkState.inDisabledControl ? null : style.focus;
-  const pressed = walkState.inDisabledControl ? null : style.pressed;
   if (hover && walkState.simulatedState & SIMULATED_HOVERED) applyDiff(entries, hover, style);
   if (focus && walkState.simulatedState & SIMULATED_FOCUSED) applyDiff(entries, focus, style);
   if (pressed && walkState.simulatedState & SIMULATED_PRESSED) applyDiff(entries, pressed, style);
@@ -613,7 +622,7 @@ export function lowerBox(box: BoxNode, context: LoweringContext, path: string, e
   // own for all three (#2602).
   const severalNodes = walkState.inControlNode;
   const rule = (pseudo: string, diff: StyleDiffValue): void => {
-    appendDiff(result, pseudo, diff, style);
+    appendEntries(result, pseudo, diffEntries(diff, style, variantsOf(pseudo)), !says);
     ruled.push([pseudo, diff]);
   };
   if (hover && !(walkState.simulatedState & SIMULATED_HOVERED))
@@ -653,7 +662,7 @@ export function lowerBox(box: BoxNode, context: LoweringContext, path: string, e
     if (hover && walkState.simulatedState & SIMULATED_HOVERED) shown.push(hover);
     if (focus && walkState.simulatedState & SIMULATED_FOCUSED) shown.push(focus);
     if (pressed && walkState.simulatedState & SIMULATED_PRESSED) shown.push(pressed);
-    appendEntries(result, HEADER_COLLAPSED, collapsedDeclarations(style, style.collapsed, shown));
+    appendEntries(result, HEADER_COLLAPSED, collapsedDeclarations(style, style.collapsed, shown), !says);
     installScrolledController();
   }
 
@@ -1538,7 +1547,7 @@ export function lowerPinned(node: PinnedNode, context: LoweringContext, path: st
   // The header's chrome, as a box's: its scrolled state over no resting style, which is where its border finds no
   // room and draws inside the header's edge (C# twin, #712).
   const chrome = { transition: node.transition, scrolled: node.scrolledStyle } as BoxStyleValue;
-  const glides = new GlideTimings(node.transition, GlideTimings.namedBy(node.scrolledStyle));
+  const glides = new GlideTimings(node.transition, GlideTimings.namedBy([node.scrolledStyle]));
   // A scrolled border is drawn in the border's slot, which the header declares and reads as a box does.
   const slot = borderSlotEntry(chrome);
   const wrapper = element('div', {
@@ -1570,7 +1579,7 @@ export function lowerPinned(node: PinnedNode, context: LoweringContext, path: st
     const entries = diffEntries(node.scrolledStyle, chrome);
     // And a header that paints is in the way of what scrolls under it, where the stack it is a layer of is not (#2865).
     if (paints(node.scrolledStyle)) entries['pointer-events'] = 'auto';
-    const classes = atomizeScrolled(entries);
+    const classes = atomizeScrolled(handsItsInk(entries));
     if (classes) mergeScrolledClasses(wrapper, classes);
     installScrolledController();
   }

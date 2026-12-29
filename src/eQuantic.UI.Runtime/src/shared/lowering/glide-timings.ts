@@ -42,7 +42,7 @@ export class GlideTimings {
   ) {}
 
   /** The channels `states` state a motion for. */
-  static namedBy(...states: (StyleDiffValue | null | undefined)[]): number {
+  static namedBy(states: (StyleDiffValue | null | undefined)[]): number {
     let named: number = StyleChannels.none;
     for (const state of states) {
       if (!state?.transition) continue;

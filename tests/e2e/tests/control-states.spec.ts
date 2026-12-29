@@ -26,12 +26,13 @@ const rect = (element: Locator) => element.evaluate((node) => {
 const UNHURRIED = 60_000;
 
 /**
- * What `act` sets gliding on `elements`, stopped half way through and read while it stands there, and then ended where it goes.
+ * What `act` sets gliding on `elements`, stopped half way through, or at another `share` of its time, and read while it stands
+ * there, and then ended where it goes.
  *
  * The glides last a minute from before the change until they are read: the sample's take a tenth of a second, and on a busy machine
  * one ran to its end before the browser answered the next question. An element that declares no glide is given none.
  */
-async function halfWay(elements: Locator, act: () => Promise<unknown>) {
+async function halfWay(elements: Locator, act: () => Promise<unknown>, share = 0.5) {
   await elements.evaluateAll((nodes, long) => {
     for (const node of nodes as HTMLElement[]) {
       const declared = getComputedStyle(node).transitionDuration.split(',').map(Number.parseFloat);
@@ -39,7 +40,7 @@ async function halfWay(elements: Locator, act: () => Promise<unknown>) {
     }
   }, UNHURRIED);
   await act();
-  const read = await elements.evaluateAll(async (nodes) => {
+  const read = await elements.evaluateAll(async (nodes, at) => {
     // The first one's glide is the change's own, and what glides with it has begun by then.
     for (let frame = 0; frame < 60 && nodes[0].getAnimations().length === 0; frame++) {
       await new Promise((next) => requestAnimationFrame(next));
@@ -48,13 +49,13 @@ async function halfWay(elements: Locator, act: () => Promise<unknown>) {
     const lasting = (glide: Animation) => Number(glide.effect!.getComputedTiming().duration);
     for (const glide of glides.flat()) {
       glide.pause();
-      glide.currentTime = lasting(glide) / 2;
+      glide.currentTime = lasting(glide) * at;
     }
-    const drawn = nodes.map((node, at) => {
+    const drawn = nodes.map((node, index) => {
       const box = node.getBoundingClientRect();
       return {
-        moving: glides[at].length,
-        lasts: Math.max(0, ...glides[at].map(lasting)),
+        moving: glides[index].length,
+        lasts: Math.max(0, ...glides[index].map(lasting)),
         width: box.width,
         cx: box.x + box.width / 2,
         cy: box.y + box.height / 2,
@@ -66,7 +67,7 @@ async function halfWay(elements: Locator, act: () => Promise<unknown>) {
     for (const glide of glides.flat()) glide.finish();
     for (const node of nodes as HTMLElement[]) node.style.removeProperty('transition-duration');
     return drawn;
-  });
+  }, share);
   expect(read[0].moving, 'the change glides').toBeGreaterThan(0);
   // A lowering that wrote the element's own style over the minute would hand the case back to the machine's speed.
   for (const each of read) if (each.moving > 0) expect(each.lasts).toBe(UNHURRIED);
@@ -318,10 +319,11 @@ test('a label follows whether its field holds text, gliding, and follows it back
   expect(accent).not.toBe(quiet);
   const top = (await rect(field)).y;
 
-  // The box that hands the type down glides, and the entry under it moves with the text's line.
-  const [half, entry] = await halfWay(label.locator('..').or(field), () => field.pressSequentially('A'));
-  expect(half.fontSize).toBeLessThan(Number.parseFloat(empty.fontSize));
-  expect(half.fontSize).toBeGreaterThan(Number.parseFloat(filled.fontSize));
+  // The box that hands the type down glides, and the entry under it moves with the text's line. Read at a quarter of the time:
+  // at half of it the curve leaves less than a pixel to go, and WebKit draws a line's box in whole pixels.
+  const [shrinking, entry] = await halfWay(label.locator('..').or(field), () => field.pressSequentially('A'), 0.25);
+  expect(shrinking.fontSize).toBeLessThan(Number.parseFloat(empty.fontSize));
+  expect(shrinking.fontSize).toBeGreaterThan(Number.parseFloat(filled.fontSize));
 
   await expect.poll(() => typed(label)).toEqual(filled);
   await expect.poll(() => ink(label)).toBe(accent);

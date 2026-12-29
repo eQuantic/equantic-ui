@@ -3022,7 +3022,7 @@ export class VectorShape implements Settled {
       throw invalidArgument(
         "A shape's hover can change its fill (Background, one colour), its stroke (Border) "
           + 'and its opacity, and nothing else: a path has no elevation, gradient fill, backdrop, '
-          + 'transform, shadow list, corners, size or text.',
+          + 'transform, shadow list, corners, size, text or motion of its own.',
         'Hover');
   }
 
