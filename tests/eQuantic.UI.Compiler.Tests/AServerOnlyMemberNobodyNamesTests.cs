@@ -93,6 +93,18 @@ public class AServerOnlyMemberNobodyNamesTests
         string.Join("\n", told.SelectMany(lines => lines)).Should().BeEmpty();
     }
 
+    /// <summary>A record asks its base's <c>Equals</c> of the base part alone, as <c>base.Equals</c> does, so a sibling that keeps its own
+    /// is asked nothing.</summary>
+    [Fact]
+    public void ARecordBesideOneThatKeepsItsEquality_IsCompared()
+    {
+        var told = Told("public record Note(int N) { public virtual bool Equals(Note? other) => other is not null && N == other.N; public override int GetHashCode() => N; } "
+            + "public record Memo(int N) : Note(N); public record Letter(int N) : Note(N) { [ServerOnly] public virtual bool Equals(Letter? other) => other is not null; public override int GetHashCode() => N; }",
+            [new("==", "return new Memo(1) == new Memo(1);"), new("Equals", "return new Memo(1).Equals(new Memo(1));"), new("Contains", "return new List<Memo> { new(1) }.Contains(new Memo(1));")], inAProject: false);
+
+        string.Join("\n", told.SelectMany(lines => lines)).Should().BeEmpty();
+    }
+
     /// <summary>
     /// What the runtime asks of every value it holds is refused where the type declares it, once, however the page comes by the
     /// value: one it makes, one a Server Action answers and one the server hands it with the page. A value of a type no page comes by
