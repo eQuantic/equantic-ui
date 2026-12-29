@@ -220,6 +220,8 @@ import {
   comparerOrder,
   copyRangeTo,
   copyTo,
+  createdEquality,
+  equalTo,
   find,
   findIndex,
   findLast,
@@ -239,6 +241,7 @@ import {
   removeAll,
   removeAt as listRemoveAt,
   removeRange as listRemoveRange,
+  stringEquality,
   stringOrder,
 } from './utils/list';
 import { boolConvert, boolParse, boolTryParse } from './utils/boolean-text';
@@ -723,6 +726,10 @@ export const $eq = {
     order,
     stringOrder,
     comparerOrder,
+    /** What LINQ's `Contains` asks of each element, by the comparer it is handed (#3282). */
+    equalTo,
+    stringEquality,
+    createdEquality,
     /** `IComparable<T>.CompareTo`, by what the value is (#3290). */
     comparedTo,
     listSort,

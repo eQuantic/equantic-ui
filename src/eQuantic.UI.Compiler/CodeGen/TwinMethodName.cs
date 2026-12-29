@@ -38,6 +38,11 @@ namespace eQuantic.UI.Compiler.CodeGen;
 /// of #947). Every call through an interface finds it by the contract it binds, which the twin's
 /// <c>static $equatable</c> maps to the method, and each holds a name of its own (<see cref="TypedEqualsName"/>).
 /// </para>
+/// <para>
+/// And so do the two members of an <c>IEqualityComparer&lt;T&gt;</c> (<see cref="OfAComparer"/>), which share their names with
+/// what the runtime asks a value for its own equality and hash, and answer for two others. The build refused a comparer
+/// written as C# writes one (EQ1007), and one written as explicit members was asked for its own equality with them (#3282).
+/// </para>
 /// </summary>
 internal static class TwinMethodName
 {
@@ -46,10 +51,35 @@ internal static class TwinMethodName
     {
         var slot = Slot(method);
         if (TypedEquals(slot)) return TypedEqualsName(slot);
+        if (OfAComparer(slot) is { } compares) return compares;
         if (Hidden(slot) is { } hidden) return Next(NameOf(hidden));
         var own = SimpleName(slot).ToCamelCase();
         return ExplicitBeside(slot) is not null ? Next(own) : own;
     }
+
+    /// <summary>
+    /// The name a member of an <c>IEqualityComparer&lt;T&gt;</c> holds, the interface's own and every method that answers it, or
+    /// null for any other: the names a runtime function that is handed a comparer calls it by (<c>utils/list.ts</c>).
+    /// </summary>
+    private static string? OfAComparer(IMethodSymbol slot)
+    {
+        var name = SimpleName(slot);
+        var held = (name, slot.Parameters.Length) switch
+        {
+            (nameof(Equals), 2) => "equals$both",
+            (nameof(GetHashCode), 1) => "getHashCode$of",
+            _ => null,
+        };
+        return held is not null && !slot.IsStatic && slot.ContainingType is { } type
+            && (IsAComparer(type) || type.AllInterfaces.Where(IsAComparer).SelectMany(face => face.GetMembers(name))
+                .Any(member => SymbolEqualityComparer.Default.Equals(type.FindImplementationForInterfaceMember(member), slot)))
+            ? held
+            : null;
+    }
+
+    private static bool IsAComparer(INamedTypeSymbol type) =>
+        type is { TypeKind: TypeKind.Interface, Name: "IEqualityComparer" }
+        && type.ContainingNamespace?.ToDisplayString() is "System.Collections" or "System.Collections.Generic";
 
     /// <summary>
     /// The name a typed <c>Equals</c> holds: <c>equals$</c> and its place along the class chain, counted from
@@ -94,13 +124,13 @@ internal static class TwinMethodName
             : written.ToCamelCase();
 
     /// <summary>Whether <paramref name="method"/> holds a name of its own on its twin, because it hides a
-    /// member, stands beside an explicit implementation of its name (<see cref="ExplicitBeside"/>), or fills
-    /// the slot of one that does: a call bound to it is the app's own method, whatever the name it is
+    /// member, stands beside an explicit implementation of its name (<see cref="ExplicitBeside"/>), is a comparer's
+    /// (<see cref="OfAComparer"/>), or fills the slot of one that does: a call bound to it is the app's own method, whatever the name it is
     /// written with means to the runtime (<c>ToString</c>, <c>GetHashCode</c>).</summary>
     public static bool HoldsANameOfItsOwn(IMethodSymbol method)
     {
         var slot = Slot(method);
-        return Hidden(slot) is not null || ExplicitBeside(slot) is not null || TypedEquals(slot);
+        return Hidden(slot) is not null || ExplicitBeside(slot) is not null || TypedEquals(slot) || OfAComparer(slot) is not null;
     }
 
     /// <summary>

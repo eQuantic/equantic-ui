@@ -29,7 +29,7 @@ import { refuseAResize } from './view';
 import { binarySearchIn, introSort, type SortOrder } from './sort';
 import { collectionCount } from './slots';
 import { comparerOf, type Ordering } from './ordering';
-import { compare as compareStrings, type StringComparison } from './string-statics';
+import { compare as compareStrings, equals as equalStrings, type StringComparison } from './string-statics';
 
 // ---- .NET's words ------------------------------------------------------------------------------
 
@@ -133,6 +133,41 @@ export function comparerOrder<T>(
 ): SortOrder<T> {
   if (comparer == null) return fallback;
   return { compare: (a, b) => comparer.compare(a, b), kind: 'comparer', name };
+}
+
+// ---- the comparers a search is handed ------------------------------------------------------------
+
+/** An `IEqualityComparer<T>`, by the name its twin holds `Equals(T, T)` under (`TwinMethodName`): `equals` is a value's own. */
+interface EqualityComparer<T> {
+  equals$both(a: T, b: T): boolean;
+}
+
+/** `StringComparer.OrdinalIgnoreCase` and its siblings, handed to a search: `string.Equals` by that comparison. */
+export function stringEquality(comparison: StringComparison): EqualityComparer<string | null> {
+  return { equals$both: (a, b) => equalStrings(a, b, comparison) };
+}
+
+/** `EqualityComparer<T>.Create(equals, getHashCode)`: the hash is for what keeps its elements, which a search does not. */
+export function createdEquality<T>(
+  equals: ((a: T, b: T) => boolean) | null,
+  _getHashCode?: ((item: T) => number) | null,
+): EqualityComparer<T> {
+  if (equals == null) throw argumentNull('equals');
+  return { equals$both: equals };
+}
+
+/**
+ * What LINQ's `Contains` asks of each element when it is handed a comparer: whether the comparer finds it equal to `value`,
+ * the element handed first, as .NET hands it. A null comparer is the element type's default.
+ */
+export function equalTo<T>(
+  value: T,
+  comparer: EqualityComparer<T> | null | undefined,
+  otherwise: KeyEquality = false,
+): (item: T) => boolean {
+  if (comparer != null) return (item) => comparer.equals$both(item, value);
+  const same = sameBy(otherwise);
+  return (item) => same(item, value);
 }
 
 // ---- Sort ----------------------------------------------------------------------------------------
