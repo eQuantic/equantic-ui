@@ -114,11 +114,9 @@ internal sealed partial class EmitVisitor
         // the shared component, so web and native cannot drift. This node registers the input region and
         // paints the one mark that blinks, the entry's caret, over everything the child drew, as a code
         // surface paints its own.
-        // What it offers and explains over its grid (#989) is its own, as a code surface's: a press there never reaches
-        // the grid.
-        var (offered, notes) = OffersOf(s.Node, sheetSurface.Options is not null);
+        TellRoom(sheetSurface.OnRoomChanged, s);
         UnderSurface(s, sheetSurface.Model.FocusNode, sheetSurface.OnChanged)
-            .Add(new SheetRegion(s.Node.Bounds, sheetSurface, PositionOf(s.Node), Offered: offered, Notes: notes));
+            .Add(new SheetRegion(s.Node.Bounds, sheetSurface, PositionOf(s.Node)));
         // What the grid says now is announced as a polite live region's text is, recorded here because this
         // walk runs once a frame (#1081, the Visit(LiveRegion) arm says why); the semantics walk makes the
         // surface's field the region a shell marks live. A sheet that arrives says nothing, as on the web: its
@@ -128,8 +126,9 @@ internal sealed partial class EmitVisitor
         var children = s.Node.Children;
         if (children.Count > 0) Emit(s with { Node = children[0] });
         EmitCarets(s.Node, sheetSurface.Model.Carets, sheetSurface.CaretColor, s.Section, s.Mode, s.Contrast, s.Builder, s.Press);
-        // The list and the notes over the carets, and registered last, so a press on a row lands on the row.
-        for (var i = 1; i < children.Count; i++) Emit(s with { Node = children[i] });
+        // The list and the notes over the carets and over the page, as a code surface's (#1024): a press there never
+        // reaches the grid (#989).
+        QueueOffers(s);
     }
 
     // An Overlay queues for the viewport pass — nothing renders in the page flow. Its child is
@@ -324,7 +323,7 @@ internal sealed partial class EmitVisitor
         if (entering) s.Builder.PopLayer();
         if (rise != 0) s.Builder.Pop();
         if (s.Motion.Presences is { } presences && s.Node.Element is { } at)
-            presences.Snapshot(at, presence.Enter, s.Builder.CommandsFrom(start));
+            presences.Snapshot(at, presence.Enter, s.Builder.CommandsFrom(start), start);
     }
 
     /// <summary>Centers a panel on the anchor's X WITHOUT measuring it: a symmetric fixed-width

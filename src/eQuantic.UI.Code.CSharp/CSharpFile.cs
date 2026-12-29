@@ -1,6 +1,5 @@
 using eQuantic.UI.Primitives;
 using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.Completion;
 using Microsoft.CodeAnalysis.Text;
 
 namespace eQuantic.UI.Code.CSharp;
@@ -31,6 +30,10 @@ public sealed class CSharpFile : ICodeCompletionProvider, ICodeHoverProvider, IC
         Path = path;
         Id = id;
     }
+
+    /// <summary>This file in <paramref name="fork"/> of its project, with the text it has. Called with this project's lock
+    /// held.</summary>
+    internal CSharpFile In(CSharpProject fork) => new(fork, Path, Id) { _document = _document, _read = _read, _text = _text };
 
     /// <summary>The name the project knows the file by.</summary>
     public string Path { get; }
@@ -109,14 +112,6 @@ public sealed class CSharpFile : ICodeCompletionProvider, ICodeHoverProvider, IC
     /// <summary>This file as <paramref name="document"/>, in its project.</summary>
     internal Task<Document> ReadAsync(CodeDocument document, CancellationToken cancellation) =>
         _project.ReadAsync(this, document, cancellation);
-
-    /// <summary>Asks what an editor will ask first, for nobody: the project is read, its references are bound, and the services
-    /// that answer have run once.</summary>
-    internal async Task WarmAsync()
-    {
-        var document = await ReadAsync(_document, CancellationToken.None).ConfigureAwait(false);
-        await CompletionService.GetService(document)!.GetCompletionsAsync(document, 0).ConfigureAwait(false);
-    }
 
     /// <summary><paramref name="read"/>, this file as the project holds it, as <paramref name="document"/>. Called with the
     /// project's lock held.</summary>

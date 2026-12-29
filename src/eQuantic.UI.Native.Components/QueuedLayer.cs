@@ -13,7 +13,8 @@ namespace eQuantic.UI.Native.Components;
 /// that is not shown in a frame takes what its slot held out of the tree when the frame ends.
 /// </para>
 /// </summary>
-/// <param name="Layer">What the pass lays out against the viewport and paints above the page.</param>
+/// <param name="Layer">What the pass lays out against the viewport and paints above the page, or null for a surface's
+/// <paramref name="Offers"/>.</param>
 /// <param name="Holder">The position whose deferred slot holds the layer's content. Never null for
 /// a node the layout measured; the pass refuses one that is.</param>
 /// <param name="InScrolledHeader">Whether the layer was found inside a scrolled pinned header: its
@@ -34,6 +35,8 @@ namespace eQuantic.UI.Native.Components;
 /// <param name="FocusChain">The chain of <see cref="Focus"/> and <see cref="FocusScope"/> nodes the node that queued the
 /// layer stands under (<see cref="InputSink.FocusChain"/>, #1897), zero for none: the layer stands in the focus tree where
 /// its node does, as it stands in the element tree, so a menu opened from inside a modal layer is in the layer's walk.</param>
-internal readonly record struct QueuedLayer(Overlay Layer, NodeElement? Holder, bool InScrolledHeader,
+/// <param name="Offers">What a code surface or a sheet offers and explains, in place of a layer: laid out already, with the
+/// surface, and only drawn by the pass (#1024). Null for a layer.</param>
+internal readonly record struct QueuedLayer(Overlay? Layer, NodeElement? Holder, bool InScrolledHeader,
     float? CollapseFraction, ControlScope States, ContentStyle? Content, ComboAnnouncement? Combo = null, AnchoredPanel? Panel = null,
-    int FocusChain = 0);
+    int FocusChain = 0, SurfaceOffers? Offers = null);
