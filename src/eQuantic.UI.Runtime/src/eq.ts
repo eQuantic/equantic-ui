@@ -18,6 +18,7 @@ import {
 import { arrayIndex, arraySet } from './utils/array-element';
 import { listAdd, listClear, listForEach, listSet, listWalk, sequenceWalk } from './utils/list-version';
 import * as query from './utils/query';
+import { heldTypes } from './utils/held-value';
 import { hydrate, nestedSpec } from './utils/hydrate';
 import { readNode } from './utils/json-node';
 import { twinJson } from './utils/twin-json';
@@ -467,6 +468,8 @@ export const $eq = {
   /** The typed boundary: a server value coerced ONCE to its runtime type — see utils/hydrate. */
   hydrate,
   nestedSpec,
+  /** The types a module's code names where it holds an `object`, and how each is built from what the server wrote (#3165). */
+  heldTypes,
   /** Numeric compat: exact decimal and 64-bit integer, every numeric type read from text as .NET
    * reads it, and an integer read or written in a base. */
   num: {

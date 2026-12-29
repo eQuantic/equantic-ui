@@ -919,6 +919,9 @@ public sealed class AppBuild
                 // What each twin of this bundle computes, which the server leaves out of a value the browser rebuilds (#2357).
                 OutputFile.Write(Path.Combine(outputDir, DerivedMembersFile.FileName),
                     DerivedMembersFile.Write(writtenModules.Values.Select(module => module.Twin).OfType<TwinDerivation>()));
+                // The types each page builds where it holds a value as an object, the only names the server writes there (#3165).
+                OutputFile.Write(Path.Combine(outputDir, HeldTypesFile.FileName),
+                    HeldTypesFile.Write(writtenModules.Values.SelectMany(module => module.HeldTypes)));
             }
 
             _output.WriteLine($"✅ Built at {DateTime.Now:HH:mm:ss}");

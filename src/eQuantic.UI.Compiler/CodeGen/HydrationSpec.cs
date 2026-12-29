@@ -47,6 +47,9 @@ public static class HydrationSpec
         return Of(type, referencedIn(table), new HashSet<INamedTypeSymbol>(SymbolEqualityComparer.Default)) is { } spec ? table.Written(spec) : null;
     }
 
+    /// <summary>The spec of a value whose type arrives beside it (<see cref="HeldPositions"/>).</summary>
+    private const string Held = "'held'";
+
     /// <summary>Whether a spec, or a map of them, calls <c>$eq</c>.</summary>
     internal static bool NamesItself(string spec) => spec.Contains(Eq.NestedSpec, StringComparison.Ordinal);
 
@@ -73,6 +76,9 @@ public static class HydrationSpec
     private static string? Of(ITypeSymbol? type, References referenced, HashSet<INamedTypeSymbol> visiting)
     {
         type = type.UnwrapNullable();
+        // What nothing says the type of, the server says beside the value (#3165). A type parameter's is said where a component holds it:
+        // a record's own map is one for every closing, and its values are described where it is closed.
+        if (HeldTypes.IsHeld(type)) return type is ITypeParameterSymbol && referenced.Held is null ? null : Held;
         switch (type?.SpecialType)
         {
             case null:
@@ -138,6 +144,9 @@ public static class HydrationSpec
 
         if (ElementType(named) is { } element)
             return List(element, referenced, visiting);
+
+        // An IEnumerable that says nothing of its items holds each as an object.
+        if (HeldTypes.HoldsAnything(named)) return $"[{Held}]";
 
         // A TUPLE crosses as an ARRAY, positionally — it has no twin to name, and naming it
         // `ValueTuple` (its symbol name) emitted a reference to a class that exists nowhere. A pair crosses as the

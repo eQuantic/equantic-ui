@@ -872,9 +872,11 @@ internal class ServerRenderingService : IServerRenderingService
         try
         {
             var stateDict = new Dictionary<string, object?>();
-            var twins = Json.TwinWire.Of(_serviceProvider.GetService<Microsoft.AspNetCore.Hosting.IWebHostEnvironment>()?.WebRootFileProvider);
+            var files = _serviceProvider.GetService<Microsoft.AspNetCore.Hosting.IWebHostEnvironment>()?.WebRootFileProvider;
+            var twins = Json.TwinWire.Of(files);
 
             var type = state.GetType();
+            var names = Json.HeldTypes.Of(files).In(type);
             var contract = Rendering.HydrationContract.For(type, bundle);
             if (contract is null)
             {
@@ -912,6 +914,7 @@ internal class ServerRenderingService : IServerRenderingService
                     try
                     {
                         stateDict[hydrated.Name] = HydrationProjection.Of(value, projection, hydrated.Declared,
+                            (read, declared) => twins.Read(declared, read, names),
                             (read, foreign) =>
                             {
                                 if (_reportedServices.TryAdd((type, $"{hydrated.Name}.{read}"), 0))
@@ -984,7 +987,7 @@ internal class ServerRenderingService : IServerRenderingService
                 else
                 {
                     // Without what the browser's twin of it computes, where the browser rebuilds it (#2357).
-                    stateDict[hydrated.Name] = hydrated.IsErased ? value : twins.Held(hydrated.Declared, value);
+                    stateDict[hydrated.Name] = twins.Held(hydrated.Declared, value, names, hydrated.Open);
                 }
             }
 

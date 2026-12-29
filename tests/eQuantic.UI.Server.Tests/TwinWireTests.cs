@@ -298,6 +298,6 @@ public sealed class TwinWireTests : IDisposable
     private string Held(Type declared, object value)
     {
         DerivedMembersFile.Write(_webRoot, Twins);
-        return JsonSerializer.Serialize(TwinWire.Of(_files).Held(declared, value), EqJson.Options);
+        return JsonSerializer.Serialize(TwinWire.Of(_files).Held(declared, value, HeldNames.None), EqJson.Options);
     }
 }
