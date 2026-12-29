@@ -189,13 +189,14 @@ internal sealed class TwinConstructor
         {
             statements.AddRange(EvaluatedBeforeTheBase(state));
             var implicitException = ImplicitExceptionBase(type);
+            var toImplicit = BoundArguments.ToImplicitBase(symbol);
             // Every branch calls it, the last one whatever arrived, as JavaScript requires of a derived class's
             // constructor.
             IReadOnlyList<JsStatement> baseCall = single is not null
-                ? SuperCall(single, clause, implicitException)
+                ? SuperCall(single, clause, implicitException, toImplicit)
                 : [Chain(constructors.Roots.Select((root, i) => (
                     i == constructors.Roots.Count - 1 ? null : (JsExpr?)JsExpr.Binary(JsExpr.Identifier("$k"), "===", JsExpr.Literal(i.ToString())),
-                    SuperCall(root, clause, implicitException))).ToList())];
+                    SuperCall(root, clause, implicitException, toImplicit))).ToList())];
             statements.AddRange(hands ? Handing(type.TwinTypeName(), [], state, baseCall) : baseCall);
         }
         if (!hands) statements.AddRange(Started(state, hasBase));
@@ -468,10 +469,10 @@ internal sealed class TwinConstructor
     private bool IsOptional(ParameterSyntax parameter) => DefaultGiven(parameter) is not null;
 
     /// <summary>
-    /// Whether a constructor's <c>params</c> parameter is a rest parameter on the twin: one of the SDK's own,
-    /// which a hand-written twin may spell, or one no model can say whose it is. Any other is the array it is,
-    /// which a call packs the elements it lists into and hands an array whole as it is, so it meets no
-    /// argument cap and the constructor holds the caller's array, as a method's does (#1159, #1192).
+    /// Whether a constructor's <c>params</c> parameter is a rest parameter on the twin: one a compile with no model
+    /// reads. Any other is the array it is, which a call packs the elements it lists into and hands an array whole
+    /// as it is, so it meets no argument cap and the constructor holds the caller's array, as a method's does
+    /// (#1159, #1192, #2852).
     /// </summary>
     private bool IsRest(ParameterSyntax parameter) => BoundArguments.IsRest(parameter, _modelFor(parameter)?.Compilation);
 
@@ -764,7 +765,8 @@ internal sealed class TwinConstructor
     /// `super('square', 'red')`, handing Sides the color, and a base clause took every bare name for a
     /// forwarded parameter, so a constant was a variable nothing declared.
     /// </summary>
-    private IReadOnlyList<JsStatement> SuperCall(Root root, PrimaryConstructorBaseTypeSyntax? clause, IMethodSymbol? implicitException)
+    private IReadOnlyList<JsStatement> SuperCall(Root root, PrimaryConstructorBaseTypeSyntax? clause, IMethodSymbol? implicitException,
+        IReadOnlyList<JsExpr> toImplicit)
     {
         if (root.Explicit?.Initializer is { } chain && chain.ThisOrBaseKeyword.IsKind(SyntaxKind.BaseKeyword))
         {
@@ -779,9 +781,9 @@ internal sealed class TwinConstructor
             var called = _modelFor(clause)?.GetOperation(clause);
             return Super(list, BoundArguments.Of(called, InPrimaryScope), InPrimaryScope, ExceptionBase(called));
         }
-        // The implicit call of the base's parameterless constructor, which over an exception of .NET's
-        // writes that constructor's own text (#611).
-        return implicitException is not null ? ExceptionSuper(implicitException, bound: null) : [CallSuper([])];
+        // The implicit call of the base's constructor that takes nothing, or whose params parameter takes an empty
+        // array (toImplicit), which over an exception of .NET's writes that constructor's own text (#611).
+        return implicitException is not null ? ExceptionSuper(implicitException, bound: null) : [CallSuper(toImplicit)];
     }
 
     /// <summary>

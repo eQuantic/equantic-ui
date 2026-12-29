@@ -171,7 +171,8 @@ internal sealed partial class MeasureVisitor : IVisualNodeVisitor<MeasureState, 
 
     // Spec S7: a Pinned is measured in flow, like the wrapper it is; where it is DRAWN is decided after
     // the scroll view's measure (PinSticky), once the offset is known. A floating one is fixed chrome, out
-    // of the flow (MeasureFloating).
+    // of the flow (MeasureFloating). One in flow is as tall as its content whatever holds it, the web's
+    // `height: fit-content`: it travels inside its parent, and one as tall as its parent has nowhere to go (#2590).
     public LayoutNode Visit(Pinned node, MeasureState s)
     {
         // A header's scrolled look states no size of its own, the base under it being no box, so one in it is refused.
@@ -181,7 +182,8 @@ internal sealed partial class MeasureVisitor : IVisualNodeVisitor<MeasureState, 
         if (states is not null) states.InScrolledHeader = states.SurfaceScrolled;
         var measured = node.Float
             ? MeasureFloating(node, _ctx, s.At)
-            : MeasureWrapper(node, node.Child, s.Constraints, _ctx, s.At);
+            : MeasureWrapper(node, node.Child,
+                s.Constraints with { Height = s.Constraints.Height.Released().DecidedByContent(true) }, _ctx, s.At);
         if (states is not null) states.InScrolledHeader = outer;
         return measured;
     }
@@ -401,6 +403,11 @@ internal sealed partial class MeasureVisitor : IVisualNodeVisitor<MeasureState, 
 
     // Reports presence; it neither takes space nor draws.
     public LayoutNode Visit(InView node, MeasureState s) =>
+        MeasureWrapper(node, node.Child, s.Constraints, _ctx, s.At);
+
+    // Reports its child's size (#2067), from the frame that is drawn and not from here: a node can be measured more
+    // than once in a frame, and only the last measure is the size it has.
+    public LayoutNode Visit(Measured node, MeasureState s) =>
         MeasureWrapper(node, node.Child, s.Constraints, _ctx, s.At);
 
     // The intent has to be armed while the child BUILDS — by layout time the tree already has the
