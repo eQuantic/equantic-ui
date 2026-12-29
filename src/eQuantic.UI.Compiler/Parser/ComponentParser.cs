@@ -199,9 +199,7 @@ public class ComponentParser
         // resolving the full base chain).
         string? BaseName(ClassDeclarationSyntax c) => c.BaseList?.Types.FirstOrDefault()?.Type.TwinTypeName(model);
         bool OwnersAdmit(ClassDeclarationSyntax c) =>
-            c.Parent is not TypeDeclarationSyntax
-            || PlainClassModule.OwnersCross(c) && !PlainClassModule.IsServerOnlyDeclaration(c)
-               && !(model?.GetDeclaredSymbol(c) is INamedTypeSymbol nested && PlainClassModule.OwnerKeptOut(nested));
+            c.Parent is not TypeDeclarationSyntax || PlainClassModule.CrossesWithItsOwner(c, model?.GetDeclaredSymbol(c) as INamedTypeSymbol);
         var componentNames = new HashSet<string>();
         foreach (var c in classes)
         {

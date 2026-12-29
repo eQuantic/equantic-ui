@@ -226,8 +226,7 @@ public class ComponentDependencyResolver
             // #584), where its owner crosses.
             if (classDecl.Modifiers.Any(m => m.IsKind(Microsoft.CodeAnalysis.CSharp.SyntaxKind.StaticKeyword)))
             {
-                if (PlainClassModule.OwnersCross(classDecl) && !PlainClassModule.IsServerOnlyDeclaration(classDecl)
-                    && !(SymbolOf(classDecl) is { } helper && PlainClassModule.OwnerKeptOut(helper)))
+                if (PlainClassModule.CrossesWithItsOwner(classDecl, SymbolOf(classDecl)))
                 {
                     // A class that holds no state is a module for each of its functions, and none for itself.
                     if (SymbolOf(classDecl) is { } stateless && stateless.CrossesAsFunctions())
@@ -249,8 +248,7 @@ public class ComponentDependencyResolver
                 // the parser keeps on the server, over a class the browser has nothing of (#2552).
                 if (classDecl.Parent is not TypeDeclarationSyntax
                         ? !(SymbolOf(classDecl) is { } kept && CodeGen.TwinBase.KeepsOnTheServer(kept))
-                        : PlainClassModule.OwnersCross(classDecl) && !PlainClassModule.IsServerOnlyDeclaration(classDecl)
-                          && !(SymbolOf(classDecl) is { } nested && PlainClassModule.OwnerKeptOut(nested)))
+                        : PlainClassModule.CrossesWithItsOwner(classDecl, SymbolOf(classDecl)))
                     _componentLike.Add(classDecl.TwinTypeName());
             }
 
