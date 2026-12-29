@@ -71,8 +71,7 @@ internal static partial class WordRoom
             $":where({Of("position:absolute", "position:fixed")}){{{Hugs}: ;{InALine}: }}");
     }
 
-    private static string Of(params string[] declarations) =>
-        string.Join(",", declarations.Select(declaration => $".eq-{StyleAtomizer.Hash(declaration)}"));
+    private static string Of(params string[] declarations) => StyleSink.Selecting(declarations);
 
     /// <summary>What the rule of <paramref name="declaration"/> says after it, or nothing.</summary>
     public static string After(string declaration) =>

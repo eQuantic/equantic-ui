@@ -15,9 +15,10 @@ internal static class SelectedDeclarations
 {
     public static readonly string[] All =
     [
-        "align-items:center", "align-items:flex-end", "align-items:flex-start", "align-self:center", "align-self:flex-end",
-        "align-self:flex-start", "align-self:stretch", "display:contents", "display:flex", "display:grid", "display:inline-block",
-        "flex-direction:column", "justify-self:start", "max-width:100%", "min-width:0", "position:absolute", "position:fixed",
-        "width:100%", "width:fit-content",
+        "align-items:center", "align-items:flex-end", "align-items:flex-start", "align-items:stretch", "align-self:center",
+        "align-self:flex-end", "align-self:flex-start", "align-self:stretch", "display:contents", "display:flex",
+        "display:grid", "display:inline-block", "flex-direction:column", "flex-direction:row", "flex-wrap:wrap",
+        "flex:1 0 max-content", "grid-area:1 / 1", "justify-self:start", "max-width:100%", "min-width:0",
+        "position:absolute", "position:fixed", "width:100%", "width:fit-content",
     ];
 }
