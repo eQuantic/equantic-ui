@@ -317,7 +317,8 @@ public class ComponentParser
                 ClassSyntax = classDecl,
                 Namespace = ns ?? "",
                 TypeParameters = classDecl.TwinTypeParameters().ToList(),
-                IsAbstract = classDecl.Modifiers.Any(SyntaxKind.AbstractKeyword),
+                // A partial component's other half may say it.
+                IsAbstract = (model?.GetDeclaredSymbol(classDecl) as INamedTypeSymbol)?.IsAbstract ?? classDecl.Modifiers.Any(SyntaxKind.AbstractKeyword),
                 BaseClassName = baseType,
             };
 
@@ -418,42 +419,24 @@ public class ComponentParser
             if (SymbolOf(method, model) is { } symbol ? symbol.PartialImplementationPart is not null : method.IsLeftToItsImplementation())
                 continue;
 
-            var serverActionAttr = ServerActionMark(method, model);
-
-            if (serverActionAttr != null)
+            if (IsServerAction(method, model))
             {
-                string actionName = method.Identifier.ValueText;
-                AttributeArgumentSyntax? timeout = null;
-
                 // Its Name, and how long the browser waits for it (TimeoutSeconds).
-                if (serverActionAttr.ArgumentList != null)
-                {
-                    foreach (var arg in serverActionAttr.ArgumentList.Arguments)
-                    {
-                        switch (arg.NameEquals?.Name.ValueText())
-                        {
-                            case "Name":
-                                actionName = arg.Expression.ToString().Trim('"');
-                                break;
-                            case "TimeoutSeconds":
-                                timeout = arg;
-                                break;
-                        }
-                    }
-                }
+                var name = StatedOf(method, model, "Name");
+                var timeout = StatedOf(method, model, "TimeoutSeconds");
 
                 var actionInfo = new ServerActionInfo
                 {
                     MethodName = method.Identifier.ValueText,
                     // The component's CLR full name, the one the server registers the action under
                     // (ComponentIdentity.Of): its simple name let two components share one id (#1290).
-                    ActionId = $"{definition.TypeIdentity}/{actionName}",
+                    ActionId = $"{definition.TypeIdentity}/{name.Value as string ?? method.Identifier.ValueText}",
                     ReturnType = method.ReturnType.ValueText(),
                     TypeParameters = method.TypeParameterList?.Parameters.Select(p => p.Identifier.ValueText.ToJsIdentifier()).ToList() ?? new List<string>(),
                     IsAsync = method.Modifiers.Any(m => m.ValueText == "async"),
                     SyntaxNode = method,
-                    TimeoutArgument = timeout,
-                    TimeoutSeconds = timeout is null ? null : SecondsOf(timeout.Expression, model),
+                    TimeoutArgument = timeout.Argument,
+                    TimeoutSeconds = timeout.Value as int?,
                 };
                 
                 // Where no model says which half defines the other, the one with no body does.
@@ -477,21 +460,36 @@ public class ComponentParser
     }
     
     /// <summary>
-    /// The seconds <c>TimeoutSeconds = …</c> states, read as C# reads an attribute's argument: a constant,
-    /// so <c>2 * 60</c> or a <c>const</c> is read as its value where a model answers, and a literal is read
-    /// where none does. Null where neither can say, which the compiler refuses (EQ2017) rather than guess.
+    /// What the mark of <paramref name="method"/> states as <paramref name="name"/>: the argument, where the mark is
+    /// the method's own, and its value, read as C# reads an attribute's argument. It is a constant, so <c>2 * 60</c> or
+    /// a <c>const</c> is read as its value where a model answers, and a literal is read where none does. A value nothing
+    /// can read is null beside its argument: the compiler refuses a wait so (EQ2017), and a name so is the method's, which
+    /// only a source compiled without the file that declares the constant meets. A mark the method
+    /// inherits is its base's to check, so it gives the value alone.
     /// </summary>
-    private static int? SecondsOf(ExpressionSyntax expression, SemanticModel? model)
+    private static (AttributeArgumentSyntax? Argument, object? Value) StatedOf(MethodDeclarationSyntax method, SemanticModel? model, string name)
+    {
+        var symbol = SymbolOf(method, model);
+        var written = symbol is null ? MarkByName(method) : ServerActionMark.Of(symbol)?.ReadApplication()?.GetSyntax() as AttributeSyntax;
+        var argument = written?.ArgumentList?.Arguments.FirstOrDefault(stated => stated.NameEquals?.Name.ValueText() == name);
+        return (symbol is null || ServerActionMark.WrittenOn(symbol) is not null ? argument : null,
+            argument is null ? null : ConstantOf(argument.Expression, model));
+    }
+
+    /// <summary>The value of a constant expression, where a model holds its tree, or a literal's as it is written.</summary>
+    private static object? ConstantOf(ExpressionSyntax expression, SemanticModel? model)
     {
         var own = model is null ? null
             : ReferenceEquals(model.SyntaxTree, expression.SyntaxTree) ? model
             : model.Compilation.ModelOf(expression.SyntaxTree);
-        if (own?.GetConstantValue(expression) is { HasValue: true, Value: int value }) return value;
+        if (own?.GetConstantValue(expression) is { HasValue: true, Value: var value }) return value;
 
-        (ExpressionSyntax Number, int Sign) written = expression is PrefixUnaryExpressionSyntax { RawKind: (int)SyntaxKind.UnaryMinusExpression } negative
-            ? (negative.Operand, -1)
-            : (expression, 1);
-        return written.Number is LiteralExpressionSyntax { Token.Value: int literal } ? literal * written.Sign : null;
+        return expression switch
+        {
+            PrefixUnaryExpressionSyntax { RawKind: (int)SyntaxKind.UnaryMinusExpression, Operand: LiteralExpressionSyntax { Token.Value: int negated } } => -negated,
+            LiteralExpressionSyntax literal => literal.Token.Value,
+            _ => null,
+        };
     }
 
     /// <summary>
@@ -702,18 +700,17 @@ public class ComponentParser
     /// method mark it too: read off the attribute lists by name, a method marked through
     /// <c>using Rpc = eQuantic.UI.Primitives.ServerActionAttribute;</c> crossed with its body and got no
     /// stub (#1148).</summary>
-    internal static bool IsServerAction(MethodDeclarationSyntax method, SemanticModel? model) =>
-        ServerActionMark(method, model) is not null;
-
-    /// <summary>The attribute that makes <paramref name="method"/> a Server Action, as it is written, or null.</summary>
-    private static AttributeSyntax? ServerActionMark(MethodDeclarationSyntax method, SemanticModel? model)
+    internal static bool IsServerAction(MethodDeclarationSyntax method, SemanticModel? model)
     {
-        if (method.AttributeLists.Count == 0 && !method.Modifiers.Any(SyntaxKind.PartialKeyword)) return null;
-        return SymbolOf(method, model) is { } symbol
-            ? PlainClassModule.ServerActionMark(symbol)?.ReadApplication()?.GetSyntax() as AttributeSyntax
-            : PartsOf(method).SelectMany(part => part.AttributeLists).SelectMany(list => list.Attributes)
-                .FirstOrDefault(attribute => attribute.IsNamed("ServerAction"));
+        if (method.AttributeLists.Count == 0 && !method.Modifiers.Any(SyntaxKind.PartialKeyword) && !method.Modifiers.Any(SyntaxKind.OverrideKeyword))
+            return false;
+        return SymbolOf(method, model) is { } symbol ? ServerActionMark.IsOn(symbol) : MarkByName(method) is not null;
     }
+
+    /// <summary>The attribute that makes <paramref name="method"/> a Server Action as it is written, where no model answers.</summary>
+    private static AttributeSyntax? MarkByName(MethodDeclarationSyntax method) =>
+        PartsOf(method).SelectMany(part => part.AttributeLists).SelectMany(list => list.Attributes)
+            .FirstOrDefault(attribute => attribute.IsNamed("ServerAction"));
 
     /// <summary>
     /// The declarations of <paramref name="method"/> as they are written, where no model answers: a partial

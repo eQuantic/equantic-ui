@@ -546,6 +546,15 @@ export function atomicDeclaration(
   return undefined;
 }
 
+/** Take ONE resting declaration off an atomized element, for a parent that decides its child has none. */
+export function removeAtomicDeclaration(node: { attributes: Record<string, string | undefined> }, prop: string): void {
+  const kept = (node.attributes['class'] ?? '').split(' ').filter((cls) => {
+    const rule = ruleTexts.get(cls);
+    return !(rule && !rule.includes('\u0001') && rule.startsWith(`${prop}:`));
+  });
+  node.attributes['class'] = kept.join(' ');
+}
+
 /**
  * Replace ONE resting declaration of an atomized element: the class that carried the old value
  * goes, and the new one is merged in as mergeAtomicDeclaration merges it, so the class attribute is
@@ -559,11 +568,7 @@ export function replaceAtomicDeclaration(
   value: string,
 ): void {
   writeByRule(node as HtmlNode, (root) => {
-    const kept = (root.attributes['class'] ?? '').split(' ').filter((cls) => {
-      const rule = ruleTexts.get(cls);
-      return !(rule && !rule.includes('\u0001') && rule.startsWith(`${prop}:`));
-    });
-    root.attributes['class'] = kept.join(' ');
+    removeAtomicDeclaration(root, prop);
     mergeAtomicDeclaration(root, prop, value);
   });
 }

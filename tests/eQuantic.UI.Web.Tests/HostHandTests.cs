@@ -418,6 +418,17 @@ public class HostHandTests
                 "private void Fill() => _held.Insert(\"loaded\"); [ServerAction] public Task Save() { Fill(); return Task.CompletedTask; }"))
             .Reported.Should().ContainSingle().Which.Id.Should().Be("EQ2117");
 
+    /// <summary>An override of a marked method is an action too, since the mark is inherited (#2817).</summary>
+    [Theory]
+    [InlineData("[ServerAction] ", 1)]
+    [InlineData("", 0)]
+    public void WhatAnOverrideOfAServerActionCalls_IsTheServersToo(string mark, int told) =>
+        Run($"public abstract class Saving : StatefulComponent {{ {mark}public virtual Task Save() => Task.CompletedTask; }}\n"
+                + Page("private CodeEditorController _held = new();", "Fill();",
+                    "private void Fill() => _held.Insert(\"loaded\"); public override Task Save() { Fill(); return Task.CompletedTask; }")
+                .Replace(": StatefulComponent, IServerPrefetch", ": Saving, IServerPrefetch"))
+            .Reported.Select(said => said.Id).Should().Equal(Enumerable.Repeat("EQ2117", told));
+
     /// <summary>One the browser calls too fills its own in there. Whoever calls it: another method, an interface's member, the
     /// constructor, an initializer's lambda, a component inside the component.</summary>
     [Theory]
@@ -568,6 +579,10 @@ public class HostHandTests
         [
             "eQuantic.UI.Primitives.ComponentBoundary.Expansion._entered", "eQuantic.UI.Primitives.ComponentBoundary.Expansion._restore",
         ]),
+        ("a scroll view hands it to its slivers on each build, with what the view remembers of its boxes, and no page keeps one",
+        [
+            "eQuantic.UI.Components.SliverContext.Extents", "eQuantic.UI.Components.SliverContext.Place",
+        ]),
     ];
 
     /// <summary>
@@ -601,7 +616,8 @@ public class HostHandTests
         ("a piece of a tree, which the page draws",
         [
             "eQuantic.UI.Components.FlexibleSpaceBar", "eQuantic.UI.Components.Sliver", "eQuantic.UI.Components.SliverAppBar",
-            "eQuantic.UI.Components.SliverGrid", "eQuantic.UI.Components.SliverPersistentHeader", "eQuantic.UI.Primitives.GlobalKey",
+            "eQuantic.UI.Components.SliverGrid", "eQuantic.UI.Components.SliverPersistentHeader", "eQuantic.UI.Components.SliverToBoxAdapter",
+            "eQuantic.UI.Primitives.GlobalKey",
         ]),
         ("answers what it is asked, so what it is made for is its methods and not what it holds",
         [

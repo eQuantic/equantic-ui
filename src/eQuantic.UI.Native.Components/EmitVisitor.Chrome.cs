@@ -394,8 +394,8 @@ internal sealed partial class EmitVisitor
         if (box.Style.Collapsed is { IsEmpty: false } collapsed)
         {
             if (press.CollapseFraction is { } fraction)
-                style = new CollapsedLook(box.Style, collapsed, fraction, states.Hover, states.Focus, states.Pressed,
-                    s.Ink(null), s.Theme, s.Mode, s.Contrast).Over(style);
+                style = new CollapsedLook(box.Style, collapsed, fraction, states.Populated, states.Hover, states.Focus,
+                    states.Pressed, s.Ink(null), s.Theme, s.Mode, s.Contrast).Over(style);
             if (style.Transition is { } transition)
                 style = style with { Transition = transition with { Channels = transition.Channels & ~CollapsedLook.Follows(collapsed) } };
         }

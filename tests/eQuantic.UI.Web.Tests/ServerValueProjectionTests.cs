@@ -314,6 +314,34 @@ public class ServerValueProjectionTests
         generated.Manifest.Should().Contain("\"_first\"").And.NotContain("\"repository\"");
     }
 
+    /// <summary>What an action reads runs on the server, and an override of a marked method is one, since the mark is
+    /// inherited (#2817): read as the browser's, the value crossed for a body no browser runs.</summary>
+    [Theory]
+    [InlineData("[ServerAction] public virtual", "public override", false)]
+    [InlineData("[ServerAction] public virtual", "[ServerAction] public override", false)]
+    [InlineData("public virtual", "[ServerAction] public override", false)]
+    [InlineData("public virtual", "public override", true)]
+    public void AValueOnlyAnActionReads_DoesNotCross(string declared, string overridden, bool crosses)
+    {
+        var generated = Run($$"""
+            public class Stored : StatefulComponent
+            {
+                {{declared}} string Title() => "";
+                public override VisualNode Build(ComponentContext context) => new Text("s", TypeRole.BodyM);
+            }
+
+            [Page("/about")]
+            public sealed class AboutPage(SiteOptions options) : Stored
+            {
+                {{overridden}} string Title() => options.Title;
+            }
+            """);
+
+        generated.Errors.Should().BeEmpty();
+        generated.Reported.Should().BeEmpty();
+        generated.Manifest.Contains("\"options\"").Should().Be(crosses);
+    }
+
     [Fact]
     public void AReadWhileThePageIsConstructed_FailsTheBuild()
     {
