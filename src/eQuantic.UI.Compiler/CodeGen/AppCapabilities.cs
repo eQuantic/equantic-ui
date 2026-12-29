@@ -63,11 +63,11 @@ internal sealed class AppCapabilities
     /// since one of them may name already what the module never imported.</summary>
     private (string? Registration, IReadOnlyList<JsImport> Imports) Written(string capability, string self, SyntaxNode at)
     {
-        HashSet<string>[] used = [_context.UsedHelpers, _context.UsedRuntimeTypes, _context.UsedAppTypes];
+        HashSet<string>[] used = [_context.UsedRuntimeTypes, _context.UsedAppTypes];
         var before = used.Select(names => names.ToList()).ToList();
         foreach (var names in used) names.Clear();
         var registration = BrowserServices.AppsAnswer(capability, at, _context);
-        var runtime = _context.UsedHelpers.Concat(_context.UsedRuntimeTypes).Order(StringComparer.Ordinal).ToList();
+        var runtime = TypeScriptEmitter.SemanticsIn(registration ?? "").Concat(_context.UsedRuntimeTypes).Order(StringComparer.Ordinal).ToList();
         var siblings = _context.UsedAppTypes.Where(name => name != self).Order(StringComparer.Ordinal)
             .Select(name => new JsImport([name], $"./{name}")).ToList();
         foreach (var (names, kept) in used.Zip(before)) names.UnionWith(kept);
