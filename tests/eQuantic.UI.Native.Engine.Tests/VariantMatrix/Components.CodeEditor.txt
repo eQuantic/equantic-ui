@@ -1556,12 +1556,13 @@ CodeEditor 0 0 480x800
                                 Box 0 0 480x41
                                   Row 0 0 480x41
                                     Column 0 0 45x41
-                                      Box 0 12 45x17
-                                        Row 0 12 45x17
-                                          Box 0 12 13x17
-                                            Row 0 12 13x17
-                                              Text 6.76 13 6.24x15 1 line(s)
-                                          Row 13 12 20x17
+                                      Memo 0 12 45x17
+                                        Box 0 12 45x17
+                                          Row 0 12 45x17
+                                            Box 0 12 13x17
+                                              Row 0 12 13x17
+                                                Text 6.76 13 6.24x15 1 line(s)
+                                            Row 13 12 20x17
                                     Flexible 45 0 435x41
                                       Focus 45 0 435x41
                                         ScrollView 45 0 435x41
@@ -1575,10 +1576,11 @@ CodeEditor 0 0 480x800
                                                         Box 45 12 30.24x17
                                                     Box 45 0 30.24x41
                                                       Column 45 12 30.24x17
-                                                        Row 45 12 30.24x17
-                                                          Box 45 13 27.6x15
-                                                            Row 57 13 3.6x15
-                                                              Text 57 13 3.6x15 1 line(s)
+                                                        Memo 45 12 30.24x17
+                                                          Row 45 12 30.24x17
+                                                            Box 45 13 27.6x15
+                                                              Row 57 13 3.6x15
+                                                                Text 57 13 3.6x15 1 line(s)
 
 ## XSmall · Compact
 ### web
@@ -1730,12 +1732,13 @@ CodeEditor 0 0 480x800
                                 Box 0 0 480x40
                                   Row 0 0 480x40
                                     Column 0 0 44x40
-                                      Box 0 12 44x16
-                                        Row 0 12 44x16
-                                          Box 0 12 12x16
-                                            Row 0 12 12x16
-                                              Text 6.28 13 5.72x14 1 line(s)
-                                          Row 12 12 20x16
+                                      Memo 0 12 44x16
+                                        Box 0 12 44x16
+                                          Row 0 12 44x16
+                                            Box 0 12 12x16
+                                              Row 0 12 12x16
+                                                Text 6.28 13 5.72x14 1 line(s)
+                                            Row 12 12 20x16
                                     Flexible 44 0 436x40
                                       Focus 44 0 436x40
                                         ScrollView 44 0 436x40
@@ -1749,8 +1752,9 @@ CodeEditor 0 0 480x800
                                                         Box 44 12 29.72x16
                                                     Box 44 0 29.72x40
                                                       Column 44 12 29.72x16
-                                                        Row 44 12 29.72x16
-                                                          Box 44 13 27.3x14
-                                                            Row 56 13 3.3x14
-                                                              Text 56 13 3.3x14 1 line(s)
+                                                        Memo 44 12 29.72x16
+                                                          Row 44 12 29.72x16
+                                                            Box 44 13 27.3x14
+                                                              Row 56 13 3.3x14
+                                                                Text 56 13 3.3x14 1 line(s)
 

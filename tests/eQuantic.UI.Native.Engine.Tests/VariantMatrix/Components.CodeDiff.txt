@@ -2745,9 +2745,10 @@ CodeDiff 0 0 480x81
                     Flexible 0 40 239.5x41
                       Row 0 40 239.5x41
                         Column 0 40 25x29
-                          Box 0 52 25x17
-                            Row 0 52 13x17
-                              Text 6.76 53 6.24x15 1 line(s)
+                          Memo 0 52 25x17
+                            Box 0 52 25x17
+                              Row 0 52 13x17
+                                Text 6.76 53 6.24x15 1 line(s)
                         Flexible 25 40 214.5x41
                           ScrollView 25 40 214.5x41
                             CodeSurface 25 40 30.24x41
@@ -2758,17 +2759,19 @@ CodeDiff 0 0 480x81
                                       Stack 25 40 30.24x0
                                       Box 25 40 30.24x41
                                         Column 25 52 30.24x17
-                                          Row 25 52 30.24x17
-                                            Box 25 53 27.6x15
-                                              Row 37 53 3.6x15
-                                                Text 37 53 3.6x15 1 line(s)
+                                          Memo 25 52 30.24x17
+                                            Row 25 52 30.24x17
+                                              Box 25 53 27.6x15
+                                                Row 37 53 3.6x15
+                                                  Text 37 53 3.6x15 1 line(s)
                     Box 239.5 40 1x41
                     Flexible 240.5 40 239.5x41
                       Row 240.5 40 239.5x41
                         Column 240.5 40 25x29
-                          Box 240.5 52 25x17
-                            Row 240.5 52 13x17
-                              Text 247.26 53 6.24x15 1 line(s)
+                          Memo 240.5 52 25x17
+                            Box 240.5 52 25x17
+                              Row 240.5 52 13x17
+                                Text 247.26 53 6.24x15 1 line(s)
                         Flexible 265.5 40 214.5x41
                           ScrollView 265.5 40 214.5x41
                             CodeSurface 265.5 40 30.24x41
@@ -2779,10 +2782,11 @@ CodeDiff 0 0 480x81
                                       Stack 265.5 40 30.24x0
                                       Box 265.5 40 30.24x41
                                         Column 265.5 52 30.24x17
-                                          Row 265.5 52 30.24x17
-                                            Box 265.5 53 27.6x15
-                                              Row 277.5 53 3.6x15
-                                                Text 277.5 53 3.6x15 1 line(s)
+                                          Memo 265.5 52 30.24x17
+                                            Row 265.5 52 30.24x17
+                                              Box 265.5 53 27.6x15
+                                                Row 277.5 53 3.6x15
+                                                  Text 277.5 53 3.6x15 1 line(s)
 
 ## XSmall · Compact
 ### web
@@ -3051,9 +3055,10 @@ CodeDiff 0 0 480x74
                     Flexible 0 34 239.5x40
                       Row 0 34 239.5x40
                         Column 0 34 24x28
-                          Box 0 46 24x16
-                            Row 0 46 12x16
-                              Text 6.28 47 5.72x14 1 line(s)
+                          Memo 0 46 24x16
+                            Box 0 46 24x16
+                              Row 0 46 12x16
+                                Text 6.28 47 5.72x14 1 line(s)
                         Flexible 24 34 215.5x40
                           ScrollView 24 34 215.5x40
                             CodeSurface 24 34 29.72x40
@@ -3064,17 +3069,19 @@ CodeDiff 0 0 480x74
                                       Stack 24 34 29.72x0
                                       Box 24 34 29.72x40
                                         Column 24 46 29.72x16
-                                          Row 24 46 29.72x16
-                                            Box 24 47 27.3x14
-                                              Row 36 47 3.3x14
-                                                Text 36 47 3.3x14 1 line(s)
+                                          Memo 24 46 29.72x16
+                                            Row 24 46 29.72x16
+                                              Box 24 47 27.3x14
+                                                Row 36 47 3.3x14
+                                                  Text 36 47 3.3x14 1 line(s)
                     Box 239.5 34 1x40
                     Flexible 240.5 34 239.5x40
                       Row 240.5 34 239.5x40
                         Column 240.5 34 24x28
-                          Box 240.5 46 24x16
-                            Row 240.5 46 12x16
-                              Text 246.78 47 5.72x14 1 line(s)
+                          Memo 240.5 46 24x16
+                            Box 240.5 46 24x16
+                              Row 240.5 46 12x16
+                                Text 246.78 47 5.72x14 1 line(s)
                         Flexible 264.5 34 215.5x40
                           ScrollView 264.5 34 215.5x40
                             CodeSurface 264.5 34 29.72x40
@@ -3085,8 +3092,9 @@ CodeDiff 0 0 480x74
                                       Stack 264.5 34 29.72x0
                                       Box 264.5 34 29.72x40
                                         Column 264.5 46 29.72x16
-                                          Row 264.5 46 29.72x16
-                                            Box 264.5 47 27.3x14
-                                              Row 276.5 47 3.3x14
-                                                Text 276.5 47 3.3x14 1 line(s)
+                                          Memo 264.5 46 29.72x16
+                                            Row 264.5 46 29.72x16
+                                              Box 264.5 47 27.3x14
+                                                Row 276.5 47 3.3x14
+                                                  Text 276.5 47 3.3x14 1 line(s)
 

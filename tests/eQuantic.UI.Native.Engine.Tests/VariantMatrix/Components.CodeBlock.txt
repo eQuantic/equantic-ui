@@ -910,18 +910,20 @@ CodeBlock 0 0 480x41
     Box 0 0 480x41
       Row 0 0 480x41
         Column 0 0 25x29
-          Box 0 12 25x17
-            Row 0 12 13x17
-              Text 6.76 13 6.24x15 1 line(s)
+          Memo 0 12 25x17
+            Box 0 12 25x17
+              Row 0 12 13x17
+                Text 6.76 13 6.24x15 1 line(s)
         Flexible 25 0 455x41
           ScrollView 25 0 455x41
             Box 25 0 36.48x41
               Box 25 0 36.48x41
                 Column 25 12 36.48x17
-                  Row 25 12 36.48x17
-                    Box 25 13 30.24x15
-                      Row 37 13 6.24x15
-                        Text 37 13 6.24x15 1 line(s)
+                  Memo 25 12 36.48x17
+                    Row 25 12 36.48x17
+                      Box 25 13 30.24x15
+                        Row 37 13 6.24x15
+                          Text 37 13 6.24x15 1 line(s)
 
 ## XSmall · Compact
 ### web
@@ -1011,16 +1013,18 @@ CodeBlock 0 0 480x40
     Box 0 0 480x40
       Row 0 0 480x40
         Column 0 0 24x28
-          Box 0 12 24x16
-            Row 0 12 12x16
-              Text 6.28 13 5.72x14 1 line(s)
+          Memo 0 12 24x16
+            Box 0 12 24x16
+              Row 0 12 12x16
+                Text 6.28 13 5.72x14 1 line(s)
         Flexible 24 0 456x40
           ScrollView 24 0 456x40
             Box 24 0 35.44x40
               Box 24 0 35.44x40
                 Column 24 12 35.44x16
-                  Row 24 12 35.44x16
-                    Box 24 13 29.72x14
-                      Row 36 13 5.72x14
-                        Text 36 13 5.72x14 1 line(s)
+                  Memo 24 12 35.44x16
+                    Row 24 12 35.44x16
+                      Box 24 13 29.72x14
+                        Row 36 13 5.72x14
+                          Text 36 13 5.72x14 1 line(s)
 
