@@ -89,6 +89,22 @@ public class ARingStaysOnItsControlTests
         ring[0].Radii.TopLeft.Should().Be(9);
     }
 
+    /// <summary>A box a state resizes fills its control at rest, and is rung as it is drawn (#2569), inside too.</summary>
+    [Fact]
+    public void ABoxAStateResizes_IsRungInsideAsItIsDrawn()
+    {
+        var box = new Box(new BoxStyle
+        {
+            Width = 100, Height = 40, Background = Fill,
+            Focus = new StyleDiff { Width = 96, Height = 36, CornerRadius = new CornerRadii(6) },
+        });
+
+        var ring = Ring(Clipped(Press(box), 100, 40));
+
+        RingsInside(ring, new Rect(22, 22, 96, 36));
+        ring[0].Radii.TopLeft.Should().Be(5);
+    }
+
     [Fact]
     public void AnAdjustableAndAScrollView_AreRungThemselves()
     {

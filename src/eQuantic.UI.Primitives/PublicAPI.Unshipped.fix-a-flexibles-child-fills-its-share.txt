@@ -1,0 +1,4 @@
+#nullable enable
+eQuantic.UI.Primitives.DeclaredSize
+static eQuantic.UI.Primitives.DeclaredSize.KindOf(eQuantic.UI.Primitives.VisualNode! node, bool horizontal) -> eQuantic.UI.Primitives.SizeKind
+static eQuantic.UI.Primitives.DeclaredSize.IsKept(eQuantic.UI.Primitives.VisualNode! node, bool horizontal) -> bool
