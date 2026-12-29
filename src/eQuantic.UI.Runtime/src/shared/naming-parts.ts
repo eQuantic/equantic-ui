@@ -11,7 +11,7 @@
  * `aria-describedby`, after any it already lists, so the browser computes the name from what the parts say.
  */
 import type { HtmlNode } from '../core/types';
-import { openRecord, ownIn, reachedFrom, type LoweredRecord, type OpenControl } from './lowered-records';
+import { openRecord, ownIn, wroteFrom, type LoweredRecord, type OpenControl } from './lowered-records';
 
 /**
  * A part that reached nothing yet, and the component whose lowering it was lowered in (`within`). A part that has
@@ -184,7 +184,7 @@ export function refusal(describes: boolean, kind: string, count: number): string
  * The parts past the mark reach `target`, in reading order, and leave the list: every one of them for a container or a
  * control they stand inside (`only` null), and, for the one candidate a node holds (`only`), those that may still name
  * a control, the description parts alone for a control that names itself (`describesOnly`). A part, or a candidate, lowered inside a component that is not the one settling this node is written into
- * from above, so that component's lowering is no longer its own (`reachedFrom`): it draws again with its ancestor.
+ * from above, so that component's lowering is no longer its own (`wroteFrom`): it draws again with its ancestor.
  */
 function reach(at: PartsMark, target: HtmlNode, only: Candidate | null, describesOnly = false): void {
   const reacher = openRecord();
@@ -199,13 +199,13 @@ function reach(at: PartsMark, target: HtmlNode, only: Candidate | null, describe
     }
     if (!reached && only) written = only.target = ownIn(only.stoodIn, target);
     part.host.attributes['id'] = part.id;
-    reachedFrom(part.within, reacher);
+    wroteFrom(part.within, reacher);
     const attribute = part.describes ? 'aria-describedby' : 'aria-labelledby';
     const listed = written.attributes[attribute];
     written.attributes[attribute] = listed ? `${listed} ${part.id}` : part.id;
     reached = true;
   }
-  if (only && reached) reachedFrom(only.within, reacher);
+  if (only && reached) wroteFrom(only.within, reacher);
   pending.length = at.parts;
   pending.push(...kept);
 }

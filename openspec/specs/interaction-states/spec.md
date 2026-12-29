@@ -757,6 +757,12 @@ real or pictured, up to an enabled control nested in it, on the web and on Photo
   control is drawn inside `Simulated(SimulatedState.Hovered | SimulatedState.Focused, …)`
 - **THEN** neither target draws the border, and the web writes the box no state rule
 
+#### Scenario: A state pictured inside a disabled control
+
+- **WHEN** a disabled `Control` or `Pressable` holds a `Simulated(SimulatedState.Hovered, …)` around a box with a `Hover`
+  fill, at rest, in a scrolled header with a `Scrolled` fill, or in a collapsing one with a `Collapsed` fill
+- **THEN** neither target draws the hover's fill: the box is drawn at rest, in its scrolled look and in its collapsed one
+
 ### Requirement: A control with no room around it is ringed inside
 
 A focused control that what clips it, a box, a scroll view or the window, cuts on two opposite sides SHALL have its focus
