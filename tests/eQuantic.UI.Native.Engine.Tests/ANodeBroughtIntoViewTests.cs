@@ -138,6 +138,18 @@ public class ANodeBroughtIntoViewTests
     }
 
     [Fact]
+    public void ANodeThatFillsItsPanel_BringsThePageAsFarAsThePanel()
+    {
+        var row = new GlobalKey();
+        var panel = new ScrollView(Lines(Sized(400, row), Sized(600))) { Width = SizeValue.Fill, Height = 100 };
+        var host = Mount(Filling(Lines(Sized(900), panel, Sized(900))));
+
+        row.EnsureVisible();
+
+        Landed(host, row).Y.Should().Be(100, "the page shows the panel whole at its foot, and nothing more of the node can show");
+    }
+
+    [Fact]
     public void AStripCentresItsTab_AndThePageStays()
     {
         var tab = new GlobalKey();
@@ -190,6 +202,35 @@ public class ANodeBroughtIntoViewTests
     }
 
     [Fact]
+    public void AHeaderPinnedInAPanel_CoversNothingOfThePageAround()
+    {
+        var row = new GlobalKey();
+        var panel = new ScrollView(Lines(new Pinned(Sized(30)), Sized(600), Sized(50, row), Sized(600)))
+            { Width = SizeValue.Fill, Height = 120 };
+        var host = Mount(Filling(Lines(Sized(900), panel, Sized(900))));
+
+        row.EnsureVisible(ScrollAlignment.Start);
+
+        Landed(host, row).Y.Should().Be(0);
+    }
+
+    [Fact]
+    public void APanelHalfUnderTheBar_GoesToItsOwnStart_AndThePageBringsItOut()
+    {
+        var (row, shown) = (new GlobalKey(), new GlobalKey());
+        var panel = new ScrollView(Lines(Sized(600), Sized(50, row), Sized(600)))
+            { Width = SizeValue.Fill, Height = 150, GlobalKey = shown };
+        var host = Mount(Filling(Lines(new Pinned(Sized(40)) { Float = true }, Sized(300), panel, Sized(900))));
+        host.ScrollBy(150, 150, 0, 290);
+        host.RenderFrame(new DisplayListBuilder(), 8);
+
+        row.EnsureVisible(ScrollAlignment.Start);
+
+        Landed(host, row).Y.Should().Be(40);
+        Drawn(host.LastFrame!, shown).Y.Should().Be(40, "it stood at 10, and the page brings it out with its row");
+    }
+
+    [Fact]
     public void ABarOverTheWindow_CoversAPageThatStandsBesideOthers()
     {
         var row = new GlobalKey();
@@ -235,6 +276,44 @@ public class ANodeBroughtIntoViewTests
         key.EnsureVisible(ScrollAlignment.Start);
 
         Landed(host, key).Y.Should().BeApproximately(0, 0.01f);
+    }
+
+    [Fact]
+    public void ANodeItsOwnTransformDraws_LandsByWhereItIsDrawn()
+    {
+        var (key, line) = (new GlobalKey(), new GlobalKey());
+        // Drawn from 920 to 960, and the line after it, which nothing transforms, from 980.
+        var half = new Box(new BoxStyle { Width = SizeValue.Fill, Height = 80, Transform = Transform2D.Scale(0.5f) }, Sized(80))
+            { GlobalKey = key };
+        var host = Mount(Filling(Lines(Sized(900), half, Sized(40, line), Sized(900))));
+
+        key.EnsureVisible(ScrollAlignment.Start);
+
+        Landed(host, line).Y.Should().BeApproximately(60, 0.01f);
+    }
+
+    /// <summary>A page that asks for a node as it mounts, and moves the node with the change it makes there.</summary>
+    private sealed class Opening(GlobalKey key) : StatefulComponent
+    {
+        private bool _open;
+
+        protected override void OnMount()
+        {
+            key.EnsureVisible(ScrollAlignment.Start);
+            SetState(() => _open = true);
+        }
+
+        public override VisualNode Build(ComponentContext context) =>
+            Filling(Lines(Sized(_open ? 1500 : 900), Sized(40, key), Sized(900)));
+    }
+
+    [Fact]
+    public void AnAskMadeAsThePageMounts_WaitsForTheChangeMadeThere()
+    {
+        var key = new GlobalKey();
+        var host = Mount(new Opening(key));
+
+        Landed(host, key).Y.Should().Be(0);
     }
 
     [Fact]

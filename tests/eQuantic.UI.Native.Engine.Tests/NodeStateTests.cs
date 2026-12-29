@@ -182,6 +182,41 @@ public class NodeStateTests
         clock.Advance(16).Should().BeFalse();
     }
 
+    /// <summary>A view sent to where it stands stays there: the glide that was taking it elsewhere ends (#676).</summary>
+    [Fact]
+    public void AViewSentToWhereItStands_EndsTheGlideItWasIn()
+    {
+        var view = new ComponentBoundary().StructuralOwner()
+            .Build(new Box(new BoxStyle(), List()), new ComponentContext(PhotonTheme.Instance), 400f, rebuildAll: true)
+            .ChildAt(0)!;
+        var clock = new ScrollClock();
+        clock.GlideTo(view, 600, 600).Should().BeTrue();
+        clock.Advance(0);
+        clock.Advance(16);
+        var stands = ScrollClock.OffsetOf(view)!.Value;
+
+        clock.GlideTo(view, stands, 600).Should().BeFalse("it has nowhere to go");
+
+        stands.Should().BeInRange(1, 599, "the glide had begun and was not over");
+        clock.Advance(32).Should().BeFalse();
+        ScrollClock.OffsetOf(view).Should().Be(stands);
+    }
+
+    /// <summary>Where nothing glides, a view is there when it is sent, and no frame has to land it (#676).</summary>
+    [Fact]
+    public void WhereNothingGlides_AViewIsThereWhenItIsSent()
+    {
+        var view = new ComponentBoundary().StructuralOwner()
+            .Build(new Box(new BoxStyle(), List()), new ComponentContext(PhotonTheme.Instance), 400f, rebuildAll: true)
+            .ChildAt(0)!;
+        var clock = new ScrollClock { Smooth = false };
+
+        clock.GlideTo(view, 600, 600).Should().BeTrue();
+
+        ScrollClock.OffsetOf(view).Should().Be(600);
+        clock.Advance(0).Should().BeFalse();
+    }
+
     // ---- a drag ----------------------------------------------------------------------------------
 
     [Fact]
