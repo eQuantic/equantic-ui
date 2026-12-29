@@ -22,17 +22,17 @@ public class PartStyleTests
     {
         Height = 44,
         Padding = EdgeInsets.Symmetric(12, 0),
-        BorderWidth = 1,
+        Border = new Border(1, default),
         Content = new ContentStyle { MaxLines = 1, IconSize = 20 },
     };
 
     [Fact]
     public void ALookLaidOverABox_SetsWhatItStates_AndKeepsTheRest()
     {
-        var box = new PartStyle { BorderWidth = 2, Elevation = 1 }.ApplyTo(Anatomy, Theme);
+        var box = new PartStyle { Border = new ThemeBorder(2, ColorRole.BorderStrong), Elevation = 1 }.ApplyTo(Anatomy, Theme);
 
         box.Height.Should().Be(Anatomy.Height);
-        box.BorderWidth.Should().Be(2);
+        box.Border.Start.Width.Should().Be(2);
         box.Elevation.Should().Be(1);
         box.Padding.Should().Be(Anatomy.Padding);
         box.Content.Should().Be(Anatomy.Content);
@@ -47,17 +47,17 @@ public class PartStyleTests
             Padding = EdgeInsets.Symmetric(6, 2),
             Background = ColorRole.Surface,
             Foreground = ColorRole.TextSecondary,
-            BorderColor = ColorRole.BorderStrong,
-            BorderWidth = 3,
+            Border = new ThemeBorder(3, ColorRole.BorderStrong),
             CornerRadius = new CornerRadii(5),
             Elevation = 2,
             Opacity = 0.7f,
+            Shadows = [new ThemeShadow(0, 0, 0, 1, ColorRole.BorderStrong) { Inner = true }],
             Role = TypeRole.Caption,
             Type = TypeStyle.OfSize(12, FontWeight.Bold, 0f, TypeScaling.Platform),
             IconSize = 16,
             Transition = TransitionSpec.Colors(),
             Hover = new PartDiff { Background = ColorRole.SurfaceSubtle },
-            Focus = new PartDiff { BorderColor = ColorRole.FocusRing },
+            Focus = new PartDiff { Border = new ThemeBorder(3, ColorRole.FocusRing) },
             Pressed = new PartDiff { Background = ColorRole.SurfaceHighlight, Elevation = 0 },
         };
 
@@ -66,18 +66,18 @@ public class PartStyleTests
         box.Padding.Should().Be(EdgeInsets.Symmetric(6, 2));
         box.Background.Should().Be(Brush.Solid(Theme.Surface));
         box.Foreground.Should().Be(Theme.TextSecondary);
-        box.BorderColor.Should().Be(Theme.BorderStrong);
-        box.BorderWidth.Should().Be(3);
+        box.Border.Should().Be(new Border(3, Theme.BorderStrong));
         box.CornerRadius.Should().Be(new CornerRadii(5));
         box.Elevation.Should().Be(2);
         box.Opacity.Should().Be(0.7f);
+        box.Shadows.Should().Equal(new ShadowSpec(0, 0, 0, 1, Theme.BorderStrong) { Inner = true });
         box.Content.Should().Be(new ContentStyle
         {
             Role = TypeRole.Caption, Type = TypeStyle.OfSize(12, FontWeight.Bold, 0f, TypeScaling.Platform), MaxLines = 1, IconSize = 16,
         }, "the look's role, type and icon size merge into the component's, which keeps its line limit");
         box.Transition.Should().Be(TransitionSpec.Colors());
         box.Hover.Should().Be(new StyleDiff { Background = Theme.SurfaceSubtle });
-        box.Focus.Should().Be(new StyleDiff { BorderColor = Theme.FocusRing });
+        box.Focus.Should().Be(new StyleDiff { Border = new Border(3, Theme.FocusRing) });
         box.Pressed.Should().Be(new StyleDiff { Background = Theme.SurfaceHighlight, Elevation = 0 });
     }
 
@@ -169,7 +169,7 @@ public class PartStyleTests
 
         PartStyle.Merge(cornered, new PartStyle { Shape = ShapeScale.Full })!.ApplyTo(Anatomy, Theme).CornerRadius
             .Should().Be(new CornerRadii(Theme.Shape(ShapeScale.Full)));
-        PartStyle.Merge(cornered, new PartStyle { BorderWidth = 1 })!.CornerRadius
+        PartStyle.Merge(cornered, new PartStyle { Border = new ThemeBorder(1, ColorRole.Border) })!.CornerRadius
             .Should().Be(new CornerRadii(4), "a look that names no step keeps the corners beneath it");
         PartStyle.Merge(cornered, new PartStyle { Shape = ShapeScale.Full, CornerRadius = new CornerRadii(7) })!
             .ApplyTo(Anatomy, Theme).CornerRadius.Should().Be(new CornerRadii(7), "corners stated beside the step win over it");
@@ -201,12 +201,12 @@ public class PartStyleTests
             Padding = EdgeInsets.All(seed),
             Background = seed == 1 ? ColorRole.Surface : ColorRole.SurfaceSubtle,
             Foreground = seed == 1 ? ColorRole.TextPrimary : ColorRole.TextMuted,
-            BorderColor = seed == 1 ? ColorRole.Border : ColorRole.BorderStrong,
-            BorderWidth = seed,
+            Border = new ThemeBorder(seed, seed == 1 ? ColorRole.Border : ColorRole.BorderStrong),
             CornerRadius = new CornerRadii(seed),
             Shape = seed == 1 ? ShapeScale.Small : ShapeScale.Large,
             Elevation = seed,
             Opacity = seed / 10f,
+            Shadows = [new ThemeShadow(0, seed, 0, 0, ColorRole.Surface)],
             Role = seed == 1 ? TypeRole.Label : TypeRole.Caption,
             Type = TypeStyle.OfSize(10 + seed, FontWeight.Bold, 0f, TypeScaling.Platform),
             IconSize = seed == 1 ? 16 : 20,
@@ -221,19 +221,69 @@ public class PartStyleTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void AnOutlineStatedAsNone_HasNoWidth_WhateverWidthIsStatedBesideIt(bool disabled)
+    public void AnOutlineWhoseColourIsNone_DrawsNoSide_AndALookThatStatesNoneKeepsTheBoxs(bool disabled)
     {
-        // A look that names no outline colour over a box with a 1dp border, and one that states a width with none.
-        var none = new PartStyle { BorderColor = ThemeColor.None, BorderWidth = 2 }.ApplyTo(Anatomy, Theme, disabled: disabled);
-        var overTheBox = new PartStyle { BorderColor = ThemeColor.None }.ApplyTo(Anatomy, Theme, disabled: disabled);
+        var none = new PartStyle { Border = new ThemeBorder(2, ThemeColor.None) }.ApplyTo(Anatomy, Theme, disabled: disabled);
 
-        none.BorderWidth.Should().Be(0, "no colour is no line: the server drew a transparent 2dp border where the web drew none");
-        overTheBox.BorderWidth.Should().Be(0, "the box's 1dp border goes with the colour the look takes away");
-        none.BorderColor.Should().Be(default(ColorToken));
+        none.Border.IsNone.Should().BeTrue("no colour is no line: the server drew a transparent 2dp border where the web drew none");
+        new PartStyle { Border = new ThemeBorder(2, ColorRole.BorderStrong) }.ApplyTo(Anatomy, Theme, disabled: disabled)
+            .Border.Start.Width.Should().Be(2);
+        new PartStyle().ApplyTo(Anatomy, Theme, disabled: disabled).Border.Should().Be(Anatomy.Border);
+    }
 
-        // A width alone is the width, and a colour alone leaves the width where it was.
-        new PartStyle { BorderWidth = 2 }.ApplyTo(Anatomy, Theme, disabled: disabled).BorderWidth.Should().Be(2);
-        new PartStyle { BorderColor = ColorRole.BorderStrong }.ApplyTo(Anatomy, Theme, disabled: disabled).BorderWidth.Should().Be(Anatomy.BorderWidth);
+    // ---- shadows (#2482) ----------------------------------------------------------------------------------------------
+
+    /// <summary>A recipe names a role, and a theme that recolours the role recolours the shadow: the list is resolved where
+    /// the component builds, from the theme in hand.</summary>
+    [Fact]
+    public void AShadowThatNamesARole_IsReadFromTheTheme_InEveryState()
+    {
+        var look = new PartStyle
+        {
+            Shadows = [new ThemeShadow(0, 1, 2, 0, ColorRole.Border), new ShadowSpec(0, 2, 4, 0, Theme.TextPrimary)],
+            Hover = new PartDiff { Shadows = [new ThemeShadow(0, 0, 0, 2, ColorRole.FocusRing)] },
+        };
+        // Photon but for the Border, recoloured.
+        var brand = new BorderTokenTheme(Theme, Theme.Surface);
+
+        look.ApplyTo(Anatomy, Theme).Shadows.Should().Equal(
+            new ShadowSpec(0, 1, 2, 0, Theme.Border), new ShadowSpec(0, 2, 4, 0, Theme.TextPrimary));
+        look.ApplyTo(Anatomy, brand).Shadows![0].Color.Should().Be(Theme.Surface);
+        look.ApplyTo(Anatomy, Theme).Hover!.Shadows.Should().Equal(new ShadowSpec(0, 0, 0, 2, Theme.FocusRing));
+    }
+
+    /// <summary>A shadow whose colour is none is left out, a list laid over another replaces it whole, and an empty one is
+    /// no shadow where none keeps the box's.</summary>
+    [Fact]
+    public void AShadowList_ReplacesTheOneBeneathWhole_AndAnEmptyOneIsNoShadow()
+    {
+        var box = Anatomy with { Shadows = [new ShadowSpec(0, 2, 4, 0, Theme.TextPrimary)] };
+
+        new PartStyle().ApplyTo(box, Theme).Shadows.Should().BeSameAs(box.Shadows);
+        new PartStyle { Shadows = [] }.ApplyTo(box, Theme).Shadows.Should().BeEmpty();
+        new PartStyle { Shadows = [new ThemeShadow(0, 1, 2, 0, ThemeColor.None)] }.ApplyTo(box, Theme).Shadows.Should().BeEmpty();
+        var merged = PartStyle.Merge(
+            new PartStyle { Shadows = [new ThemeShadow(0, 1, 2, 0, ColorRole.Border), new ThemeShadow(0, 3, 4, 0, ColorRole.Border)] },
+            new PartStyle { Shadows = [new ThemeShadow(0, 5, 6, 0, ColorRole.Border)] })!;
+        merged.Shadows.Should().ContainSingle().Which.OffsetY.Should().Be(5);
+        new PartStyle
+        {
+            Shadows = [new ThemeShadow(0, 1, 2, 0, ColorRole.Border)],
+            Disabled = new PartDiff { Shadows = [] },
+        }.ApplyTo(Anatomy, Theme, disabled: true).Shadows.Should().BeEmpty();
+    }
+
+    /// <summary><see cref="ThemeShadow"/> states what <see cref="ShadowSpec"/> states: a member added to one and not the
+    /// other fails here, naming it, and the conversion from a literal carries each.</summary>
+    [Fact]
+    public void AThemeShadow_StatesEveryMemberAShadowStates()
+    {
+        var spec = typeof(ShadowSpec).GetProperties().Where(p => p.SetMethod is { IsPublic: true }).Select(p => p.Name);
+        var theme = typeof(ThemeShadow).GetProperties().Where(p => p.SetMethod is { IsPublic: true }).Select(p => p.Name);
+        theme.Should().BeEquivalentTo(spec);
+
+        var literal = new ShadowSpec(1, 2, 3, 4, Theme.TextPrimary) { Inner = true };
+        ((ThemeShadow)literal).Resolve(Theme).Should().Be(literal);
     }
 
     // ---- disabled -----------------------------------------------------------------------------------------------------
@@ -242,9 +292,9 @@ public class PartStyleTests
     {
         Background = ColorRole.Base,
         Foreground = ColorRole.OnBase,
-        BorderColor = ColorRole.BorderStrong,
+        Border = new ThemeBorder(1, ColorRole.BorderStrong),
         Hover = new PartDiff { Background = ColorRole.Hover },
-        Focus = new PartDiff { BorderColor = ColorRole.FocusRing },
+        Focus = new PartDiff { Border = new ThemeBorder(1, ColorRole.FocusRing) },
         Pressed = new PartDiff { Background = ColorRole.Pressed },
     };
 
@@ -256,7 +306,7 @@ public class PartStyleTests
 
         box.Background.Should().Be(Brush.Solid(colours.Base.WithOpacity(Theme.DisabledOpacity)));
         box.Foreground.Should().Be(colours.OnBase.WithOpacity(Theme.DisabledOpacity));
-        box.BorderColor.Should().Be(Theme.BorderStrong.WithOpacity(Theme.DisabledOpacity));
+        box.Border.Start.Color.Should().Be(Theme.BorderStrong.WithOpacity(Theme.DisabledOpacity));
 
         // A theme with its own opacity (falei.pt's 0.45, where the SDK's is 0.38) is dimmed by it.
         var brand = new OpacityTheme(0.45f);
@@ -279,7 +329,7 @@ public class PartStyleTests
         box.Background.Should().Be(Brush.Solid(Theme.TextPrimary.WithOpacity(0.1f)));
         box.Elevation.Should().Be(0);
         box.Foreground.Should().Be(Theme.Colors(Variant.Primary).OnBase, "what the diff leaves is the look at rest, not dimmed");
-        box.BorderColor.Should().Be(Theme.BorderStrong);
+        box.Border.Start.Color.Should().Be(Theme.BorderStrong);
     }
 
     [Fact]
@@ -330,7 +380,7 @@ public class PartStyleTests
         public float DisabledOpacity => opacity;
         public VariantColors Colors(Variant variant) => Inner.Colors(variant);
         public TypeStyle Type(TypeRole role) => Inner.Type(role);
-        public ShadowSpec Elevation(int level) => Inner.Elevation(level);
+        public IReadOnlyList<ShadowSpec> Elevation(int level) => Inner.Elevation(level);
         public float Shape(ShapeScale scale) => Inner.Shape(scale);
     }
 }

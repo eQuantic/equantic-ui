@@ -1,4 +1,4 @@
-import { $eq, $NavigableMoveValue, Anchored, Box, BoxStyle, BuildContext, Color, ColorToken, ContextRequest, ContextTarget, CornerRadii, DateTime, EdgeInsets, Flexible, Icon, IconGlyph, KeyChord, ListTheme, Navigable, Positioned, Pressable, Row, ScrollRequest, ScrollView, Shortcut, SizeValue, SortDrop, Space, Stack, StatefulComponent, StyleDiff, Text, TextEntry, TreePlace, UiComponent, VisualNode } from "../runtime-exports";
+import { $eq, $NavigableMoveValue, Anchored, Border, Box, BoxStyle, BuildContext, Color, ColorToken, ContextRequest, ContextTarget, CornerRadii, DateTime, EdgeInsets, Flexible, Icon, IconGlyph, KeyChord, ListTheme, Navigable, Positioned, Pressable, Row, ScrollRequest, ScrollView, Shortcut, SizeValue, SortDrop, Space, Stack, StatefulComponent, StyleDiff, Text, TextEntry, TreePlace, UiComponent, VisualNode } from "../runtime-exports";
 import { ControlMetrics$height } from "./ControlMetrics$height";
 import { FocusNode } from "./FocusNode";
 import { MenuItem } from "./MenuItem";
@@ -301,7 +301,7 @@ export class TreeView extends StatefulComponent {
         let theme = context.theme;
         let padding = slot?.treePaddingX ?? 8;
         let indent = slot?.treeIndent ?? 16;
-        return new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fixed(this._rowHeight), padding: new EdgeInsets(Math.fround(padding + Math.fround(Math.fround(level - 1 | 0) * indent)), 0, padding, 0), cornerRadius: new CornerRadii(theme.shape(slot?.treeRowShape ?? 'small')), background: fill, borderWidth: 2, borderColor: marked ?? (ringed ? theme.focusRing : new ColorToken(Color.transparent)), opacity: busy ? theme.disabledOpacity : null, hover: quiet, pressed: quiet }), content);
+        return new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fixed(this._rowHeight), padding: new EdgeInsets(Math.fround(padding + Math.fround(Math.fround(level - 1 | 0) * indent)), 0, padding, 0), cornerRadius: new CornerRadii(theme.shape(slot?.treeRowShape ?? 'small')), background: fill, border: new Border(2, marked ?? (ringed ? theme.focusRing : new ColorToken(Color.transparent))), opacity: busy ? theme.disabledOpacity : null, hover: quiet, pressed: quiet }), content);
     }
 
     field(context: BuildContext) {
@@ -310,7 +310,7 @@ export class TreeView extends StatefulComponent {
         let entry = new Focus(new TextEntry(this._editText, (text: string) => this._editText = text, SdkStrings.treeItemName, null, false, false, null, false, () => this.commit(serial, true), 'text', null, 'bodyM', true), null, true, (focused: boolean) => {
             if (!focused) this.commit(serial, false);
         });
-        let field: VisualNode = new Box(new BoxStyle({ width: SizeValue.fill, background: theme.surface, borderWidth: 1, borderColor: theme.colors('primary').base, cornerRadius: new CornerRadii(theme.shape('small')), padding: EdgeInsets.symmetric(Space.fromFloat(4), Space.fromFloat(0)) }), entry);
+        let field: VisualNode = new Box(new BoxStyle({ width: SizeValue.fill, background: theme.surface, foreground: theme.textPrimary, border: new Border(1, theme.colors('primary').base), cornerRadius: new CornerRadii(theme.shape('small')), padding: EdgeInsets.symmetric(Space.fromFloat(4), Space.fromFloat(0)) }), entry);
         return new Shortcut(field, KeyChord.escape, () => this.closeEdit(serial), true);
     }
 

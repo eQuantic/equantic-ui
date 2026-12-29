@@ -29,9 +29,17 @@ internal sealed partial class WebLoweringVisitor
         // A multi-line entry IS a textarea — its value is CONTENT, not an attribute, so SSR carries
         // it the way the parser expects; `rows` is the authored line count.
         var multiline = entry.Lines > 1;
+        // What it names, else what the boxes above it hand down, as a text's is (#3010). Under a box whose states change
+        // the type, it inherits it.
+        var look = entry.Under(_content);
+        var inherits = _typeInherited && entry.Role is null;
+        var type = inherits ? "inherit" : look.Role.ToString().ToLowerInvariant();
+        // Drawn by the field around it (#3010): the words stay where assistive technology reads them, and only the
+        // browser's drawing of them is hidden.
+        var quiet = !entry.DrawsPlaceholder && entry.Placeholder is not null;
         var element = new RealizedElement(multiline ? "textarea" : "input")
         {
-            ClassName = $"eq-entry eq-type-{entry.Role.ToString().ToLowerInvariant()}",
+            ClassName = quiet ? $"eq-entry eq-type-{type} eq-quiet-placeholder" : $"eq-entry eq-type-{type}",
             Style = new HtmlStyle
             {
                 // A field takes the keyboard and the pointer, and says so: `none` inherits, and
@@ -41,7 +49,8 @@ internal sealed partial class WebLoweringVisitor
                 Padding = "0",
                 Background = "none",
                 Border = "none",
-                Color = TokenCss.Value(_section.TextPrimary),
+                // The ink handed down, as a text takes it: the box's foreground, else the section's (#3010, #2311).
+                Color = "inherit",
                 Resize = multiline ? "vertical" : null,
                 // Firefox gives a textarea a margin of its own above and below, which made a field of several
                 // lines 2px taller than its lines (#2836).
@@ -55,9 +64,18 @@ internal sealed partial class WebLoweringVisitor
                     ["value"] = entry.Value,
                 },
         };
+        if (!inherits && look.StyleOverride is { } handed)
+        {
+            foreach (var (property, value) in TypeDeclarations(handed)) Declare(element.Style!, property, value);
+        }
         if (multiline) element.InnerHtml = entry.Value;
         else WriteKind(element.RawAttributes, entry);
-        if (entry.Placeholder is { } placeholder) element.RawAttributes["placeholder"] = placeholder;
+        // Inside a Control every entry writes a placeholder, a space where it has none: the rule of the control's
+        // populated diffs reads :placeholder-shown, which an entry with no placeholder, or an empty one, never matches
+        // (#3010, measured).
+        if (entry.Placeholder is { Length: > 0 } placeholder) element.RawAttributes["placeholder"] = placeholder;
+        else if (_controlDepth > 0) element.RawAttributes["placeholder"] = " ";
+        if (entry.ReadOnly) element.RawAttributes["readonly"] = "";
         // The accessible NAME — a placeholder vanishes under text, so it never substitutes for one.
         if (entry.Label is { Length: > 0 } accessibleName) element.RawAttributes["aria-label"] = accessibleName;
         if (entry.Disabled) element.RawAttributes["disabled"] = "";
@@ -65,7 +83,7 @@ internal sealed partial class WebLoweringVisitor
         // entry that takes text. Declared here with nothing to run, as every event only the browser
         // dispatches is, so the parity fixture, generated from THIS tree, lists it and fails the day the
         // twin stops wiring it (#1985), the hole the grid's keydown had before #12.
-        if (!entry.Disabled && entry.OnChanged is not null) element.CustomEvents["input"] = ClientDispatches;
+        if (!entry.Disabled && !entry.ReadOnly && entry.OnChanged is not null) element.CustomEvents["input"] = ClientDispatches;
         if (entry.Invalid) element.RawAttributes["aria-invalid"] = "true";
 
         // The description twin: HIDDEN, and the field's description through aria-describedby, which
@@ -466,9 +484,11 @@ internal sealed partial class WebLoweringVisitor
         // size are cancelled in the token sheet (`.eq-type-*` owns the size), so choosing a level
         // moves nothing on screen — which is the point, since the level is a semantic decision and
         // a designer must not have to pay for it in layout.
+        // Under a box whose states change the type, a text that states none inherits it, so the state reaches it (#3010).
+        var inherits = _typeInherited && text.Role is null && text.StyleOverride is null;
         var element = new RealizedElement(text.HeadingLevel > 0 ? $"h{text.HeadingLevel}" : "span")
         {
-            ClassName = $"eq-type-{look.Role.ToString().ToLowerInvariant()}",
+            ClassName = inherits ? "eq-type-inherit" : $"eq-type-{look.Role.ToString().ToLowerInvariant()}",
             // No runs is no rich text, as `PlainContent`, an email and Photon read it: the words are its Content's.
             InnerHtml = text.Spans is { Count: > 0 } ? null : text.Content,
             Style = new HtmlStyle
@@ -595,7 +615,7 @@ internal sealed partial class WebLoweringVisitor
         }
 
         // System table override (e.g. Button labels) — inline styles beat the role class.
-        if (look.StyleOverride is { } style)
+        if (!inherits && look.StyleOverride is { } style)
         {
             // A size that follows the window is a `clamp()` and its line box a ratio (#652).
             element.Style!.FontSize = TokenCss.FontSize(style);

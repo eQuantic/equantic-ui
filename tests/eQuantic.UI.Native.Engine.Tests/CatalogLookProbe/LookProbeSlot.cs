@@ -36,4 +36,10 @@ internal sealed record LookProbeSlot
 
     /// <summary>A distance a component clamps to a floor, so some of the values the census moves it to change nothing.</summary>
     public float? Clamped { get; init; }
+
+    /// <summary>A table no component reads: none of its leaves moves anything.</summary>
+    public DensityLadder? Unread { get; init; }
+
+    /// <summary>A table <see cref="ReadsOneRung"/> reads one rung of: one of its sides holds a rung that moves, the other none.</summary>
+    public DensityLadder? Rungs { get; init; }
 }

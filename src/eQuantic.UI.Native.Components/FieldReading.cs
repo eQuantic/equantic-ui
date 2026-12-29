@@ -204,6 +204,11 @@ public static class FieldReading
     public static bool TypedInto(SemanticNode node) =>
         node.Role is SemanticRole.TextField or SemanticRole.EditableComboBox or SemanticRole.CodeField;
 
+    /// <summary>The placeholder <paramref name="node"/> shows now, that of a field that holds nothing (#3010), for the
+    /// platforms that say a placeholder only while the field shows it.</summary>
+    public static string? ShownPlaceholder(SemanticNode node) =>
+        node is { Value: null or "", Placeholder: { Length: > 0 } placeholder } ? placeholder : null;
+
     /// <summary>A selection of the whole text counted in a part of it.</summary>
     private static TextSelection In(FieldPart part, TextSelection selection) => new(
         Math.Clamp(selection.Anchor - part.Start, 0, part.Text.Length),

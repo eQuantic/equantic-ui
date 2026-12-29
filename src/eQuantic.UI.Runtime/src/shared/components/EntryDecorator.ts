@@ -1,4 +1,4 @@
-import { $eq, Anchored, Box, BoxStyle, ContentStyle, CornerRadii, EdgeInsets, LiveRegion, ScrollView, Size, SizeValue, Space, Text, VisualNode } from "../runtime-exports";
+import { $eq, Anchored, Border, Box, BoxStyle, ContentStyle, CornerRadii, EdgeInsets, LiveRegion, ScrollView, Size, SizeValue, Space, Text, VisualNode } from "../runtime-exports";
 import { SheetController } from "./SheetController";
 import { SheetPalette } from "./SheetPalette";
 import { CodeSurface } from "../code-surface-node";
@@ -24,9 +24,9 @@ export class EntryDecorator {
         let content = new Box(new BoxStyle({ width: SizeValue.fixed(Math.max(this._viewportWidth, Math.fround(Math.fround(Math.ceil(textWidth) + padding.resolve(theme.spacing).horizontal) + 2))), height: SizeValue.fixed(height) }), lines);
         let surface = new CodeSurface(content, model, { onChanged: () => controller.refresh(), label: label, caretColor: palette.cellText, invalid: invalid, description: problem });
         let destructive = theme.colors('destructive');
-        let field = new Box(new BoxStyle({ width: width, height: SizeValue.fixed(Math.fround(height + 2)), background: palette.cellBackground, borderColor: invalid ? destructive.base : palette.gridline, borderWidth: invalid ? 2 : 1, clip: true }), new ScrollView(surface, 'horizontal', { width: SizeValue.fill, onViewportChanged: $eq.delegates.bound(this, this.resized).bind(this), onScrolled: $eq.delegates.bound(this, this.scrolled).bind(this) }));
+        let field = new Box(new BoxStyle({ width: width, height: SizeValue.fixed(Math.fround(height + 2)), background: palette.cellBackground, border: new Border(invalid ? 2 : 1, invalid ? destructive.base : palette.gridline), clip: true }), new ScrollView(surface, 'horizontal', { width: SizeValue.fill, onViewportChanged: $eq.delegates.bound(this, this.resized).bind(this), onScrolled: $eq.delegates.bound(this, this.scrolled).bind(this) }));
         let words: any; 
-        let message: VisualNode = (words = problem) != null ? new Box(new BoxStyle({ background: destructive.subtle, borderColor: destructive.base, borderWidth: 1, cornerRadius: new CornerRadii(theme.shape('small')), padding: EdgeInsets.symmetric(Space.fromFloat(8), Space.fromFloat(4)), foreground: destructive.onSubtle, content: new ContentStyle({ role: 'caption', maxLines: 1 }) }), new Text(words)) : new Box();
+        let message: VisualNode = (words = problem) != null ? new Box(new BoxStyle({ background: destructive.subtle, border: new Border(1, destructive.base), cornerRadius: new CornerRadii(theme.shape('small')), padding: EdgeInsets.symmetric(Space.fromFloat(8), Space.fromFloat(4)), foreground: destructive.onSubtle, content: new ContentStyle({ role: 'caption', maxLines: 1 }) }), new Text(words)) : new Box();
         return new Anchored(field, new LiveRegion(message), 'bottomStart', null, null, true);
     }
 

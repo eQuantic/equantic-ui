@@ -169,8 +169,7 @@ public sealed class Spreadsheet : SheetView
         {
             Width = _config.Width,
             Height = _config.Height,
-            BorderColor = palette.Gridline,
-            BorderWidth = 1f,
+            Border = new Border(1f, palette.Gridline),
             Clip = true,
         }, new SheetSurface(
             // The surface fills by what it holds, and a component says nothing until it builds: the box
@@ -313,8 +312,7 @@ public sealed class Spreadsheet : SheetView
             Width = SizeValue.Fill,
             Height = SizeValue.Fill,
             Background = background,
-            BorderColor = palette.Gridline,
-            BorderWidth = 0.5f,
+            Border = new Border(0.5f, palette.Gridline),
         }, label.Length == 0 ? null : new Text(label, TypeRole.Caption, ink, maxLines: 1).Centered());
         return cell;
     }
@@ -516,9 +514,7 @@ public sealed class Spreadsheet : SheetView
             Width = SizeValue.Fill,
             Height = SizeValue.Fill,
             Background = palette.CellBackground,
-            BorderColor = palette.Gridline,
-            BorderWidth = 0.5f,
-            BorderSides = sides,
+            Border = Border.Only(sides, 0.5f, palette.Gridline),
             Padding = CellPadding,
             Clip = true,
         }, content);
@@ -631,8 +627,7 @@ public sealed class Spreadsheet : SheetView
             {
                 Width = SizeValue.Fill,
                 Height = SizeValue.Fill,
-                BorderColor = outline,
-                BorderWidth = 1.5f,
+                Border = new Border(1.5f, outline),
             })));
         }
         if (Controller.FillTarget is { } preview)
@@ -641,8 +636,7 @@ public sealed class Spreadsheet : SheetView
             {
                 Width = SizeValue.Fill,
                 Height = SizeValue.Fill,
-                BorderColor = palette.FillPreview,
-                BorderWidth = 1.5f,
+                Border = new Border(1.5f, palette.FillPreview),
             })));
         }
         if (Controller.FillClear is { } cleared)
@@ -667,8 +661,7 @@ public sealed class Spreadsheet : SheetView
         {
             Width = SizeValue.Fill,
             Height = SizeValue.Fill,
-            BorderColor = focused ? palette.ActiveOutline : palette.DimmedOutline,
-            BorderWidth = 2f,
+            Border = new Border(2f, focused ? palette.ActiveOutline : palette.DimmedOutline),
         }), CursorKey, Motion.State));
         // Excel's little square on the selection's corner. Grabbing it, and the crosshair over it, are
         // the engine's answers; this is only the pixels.
@@ -681,8 +674,7 @@ public sealed class Spreadsheet : SheetView
             Width = SizeValue.Fixed(FillHandle),
             Height = SizeValue.Fixed(FillHandle),
             Background = focused ? palette.FillHandle : palette.DimmedOutline,
-            BorderColor = palette.CellBackground,
-            BorderWidth = 1f,
+            Border = new Border(1f, palette.CellBackground),
         }), bottom: -1, end: -1));
         marks.Add(Mark(new SheetRange(new CellRef(selection.BottomRow, selection.RightCol)), corner));
         return marks;
@@ -715,8 +707,7 @@ public sealed class Spreadsheet : SheetView
             {
                 Width = SizeValue.Fill,
                 Height = SizeValue.Fill,
-                BorderColor = tone,
-                BorderWidth = DashedOutline.Thickness,
+                Border = new Border(DashedOutline.Thickness, tone),
             })));
         }
     }
@@ -774,8 +765,7 @@ public sealed class Spreadsheet : SheetView
             Background = palette.CellBackground,
             // An entry the calculator refused is outlined as the name box outlines a Go To that named nothing; its words
             // are the formula bar's.
-            BorderColor = Controller.EntryProblem == SheetEntryProblem.None ? palette.ActiveOutline : theme.Colors(Variant.Destructive).Base,
-            BorderWidth = 2f,
+            Border = new Border(2f, Controller.EntryProblem == SheetEntryProblem.None ? palette.ActiveOutline : theme.Colors(Variant.Destructive).Base),
             Clip = true,
         }, new EntryLines(Controller.Entry, grid, new Point(bounds.X, bounds.Y), CellType, palette,
             active: Controller.EntryView == SheetEntryView.Cell, references: Controller.EntryReferences));

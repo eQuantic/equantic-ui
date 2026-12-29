@@ -188,7 +188,7 @@ internal sealed partial class MeasureVisitor : IVisualNodeVisitor<MeasureState, 
     public LayoutNode Visit(Pinned node, MeasureState s)
     {
         // A header's scrolled look states no size of its own, the base under it being no box, so one in it is refused.
-        if (node.ScrolledStyle is { } diff) StyleDiff.RequireStatedSize(Pinned.ScrolledBase with { Scrolled = diff });
+        if (node.ScrolledStyle is { } diff) StyleDiff.RequireStatedSize(new BoxStyle { Scrolled = diff });
         var states = _ctx.States;
         var outer = states?.InScrolledHeader ?? false;
         if (states is not null) states.InScrolledHeader = states.SurfaceScrolled;

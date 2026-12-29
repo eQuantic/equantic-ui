@@ -32,7 +32,7 @@ import { CanvasPointer } from './canvas-pointer';
 import { filled, listener, placeAt, under, wheelEvent, type Heard } from '../dom/listener-stage';
 import { stylusOf } from '../dom/stylus';
 import { installWheelListener, resetWheelListener } from '../dom/wheel-listener';
-import { BoxConstraints, Point, Rect, Size } from './value-types';
+import { BorderSide, BoxConstraints, ResolvedInsets, Point, Rect, Size } from './value-types';
 import { SortableTheme } from './theme-slots';
 import { Text } from './vocabulary';
 
@@ -316,6 +316,26 @@ describe('the runtime hands C# a single wherever C# says float', () => {
     expect(box.width).toBe(Math.fround(100 + RAW));
     expect(box.height).toBe(Math.fround(480 + RAW));
     expect(box.x).not.toBe(RAW);
+  });
+
+  // A side the lowering builds again, to widen a state's border to what the padding holds (#712): the twin holds its
+  // width as the C# `BorderSide` does.
+  it('BorderSide', () => {
+    const side = new BorderSide(1 + RAW);
+
+    expect(side.width).toBe(Math.fround(1 + RAW));
+    expect(side.width).not.toBe(1 + RAW);
+  });
+
+  // The padding the lowering leaves under a state's wider border (#712), and the widths CSS's border takes of it: the
+  // twin holds each side as the C# `ResolvedInsets` does.
+  it('ResolvedInsets', () => {
+    const insets = new ResolvedInsets(RAW, 1 + RAW, 2 + RAW, 3 + RAW);
+
+    expect([insets.start, insets.top, insets.end, insets.bottom]).toEqual(
+      [RAW, 1 + RAW, 2 + RAW, 3 + RAW].map(Math.fround),
+    );
+    expect(insets.start).not.toBe(RAW);
   });
 
   // A carried block and the zone it is over (#2117): the controller builds both sizes from what the browser measured,

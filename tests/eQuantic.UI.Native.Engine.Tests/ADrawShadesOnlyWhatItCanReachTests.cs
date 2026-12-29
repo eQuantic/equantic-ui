@@ -163,7 +163,7 @@ public class ADrawShadesOnlyWhatItCanReachTests
     public void AShadow_IsDrawnInAScissorThatHoldsItsBlur()
     {
         var box = new RRect(new Rect(100, 100, 60, 40), new CornerRadii(8));
-        var draws = Drawn(Frame(b => b.ShadowRRect(box, 0, 16, 0, Color.FromRgba(0, 0, 0, 80))), 400, 300);
+        var draws = Drawn(Frame(b => b.ShadowRRect(box, 0, 0, 16, 0, Color.FromRgba(0, 0, 0, 80))), 400, 300);
 
         var scissor = draws.Should().ContainSingle().Which.Scissor;
         scissor.X.Should().BeLessThanOrEqualTo(100 - 16);
@@ -171,6 +171,19 @@ public class ADrawShadesOnlyWhatItCanReachTests
         Right(scissor).Should().BeGreaterThanOrEqualTo(160 + 16);
         Bottom(scissor).Should().BeGreaterThanOrEqualTo(140 + 16);
         scissor.Width.Should().BeLessThan(400, "a shadow of a box is not the surface");
+    }
+
+    /// <summary>A shadow offset on both axes paints away from its box, where the scissor follows it (#2482).</summary>
+    [Fact]
+    public void AnOffsetShadow_IsDrawnInAScissorThatHoldsItWhereItFalls()
+    {
+        var box = new RRect(new Rect(200, 100, 60, 40), new CornerRadii(8));
+        var draws = Drawn(Frame(b => b.ShadowRRect(box, -120, 90, 8, 4, Color.FromRgba(0, 0, 0, 80))), 400, 300);
+
+        var scissor = draws.Should().ContainSingle().Which.Scissor;
+        scissor.X.Should().BeLessThanOrEqualTo(200 - 120 - 4 - 12);
+        Bottom(scissor).Should().BeGreaterThanOrEqualTo(140 + 90 + 4 + 12);
+        scissor.Width.Should().BeLessThan(200, "the shape and its blur alone, not the box beside them");
     }
 
     [Fact]
@@ -192,6 +205,7 @@ public class ADrawShadesOnlyWhatItCanReachTests
     public static TheoryData<string> Commands => new()
     {
         "a rounded fill", "a fill on a half pixel", "a stroke", "a thick stroke", "a shadow", "a shadow offset and spread",
+        "an inner shadow",
         "a rotated fill", "a scaled fill", "a fill stretched along one axis", "a skewed fill", "a clipped fill", "a ring", "a glyph run", "a rotated glyph run",
         "a radial gradient", "a circle",
     };
@@ -206,8 +220,9 @@ public class ADrawShadesOnlyWhatItCanReachTests
             case "a fill on a half pixel": b.FillRRect(new RRect(new Rect(20.5f, 20.5f, 40.25f, 30.75f), new CornerRadii(3)), Ink); break;
             case "a stroke": b.StrokeRRect(new RRect(new Rect(30, 30, 60, 40), new CornerRadii(10)), 2, Ink); break;
             case "a thick stroke": b.StrokeRRect(new RRect(new Rect(30, 30, 60, 40), new CornerRadii(10)), 12, Ink); break;
-            case "a shadow": b.ShadowRRect(new RRect(new Rect(60, 40, 50, 30), new CornerRadii(8)), 0, 16, 0, Color.FromRgba(0, 0, 0, 200)); break;
-            case "a shadow offset and spread": b.ShadowRRect(new RRect(new Rect(60, 40, 50, 30), new CornerRadii(8)), 9, 6, 5, Color.FromRgba(0, 0, 0, 200)); break;
+            case "a shadow": b.ShadowRRect(new RRect(new Rect(60, 40, 50, 30), new CornerRadii(8)), 0, 0, 16, 0, Color.FromRgba(0, 0, 0, 200)); break;
+            case "a shadow offset and spread": b.ShadowRRect(new RRect(new Rect(60, 40, 50, 30), new CornerRadii(8)), -25, 19, 6, 5, Color.FromRgba(0, 0, 0, 200)); break;
+            case "an inner shadow": b.ShadowRRect(new RRect(new Rect(30, 30, 60, 40), new CornerRadii(10)), 6, 8, 6, -3, Color.FromRgba(0, 0, 0, 200), inner: true); break;
             case "a rotated fill":
                 b.PushTransform(Matrix2D.Translation(80, 60)); b.PushTransform(Matrix2D.Rotation(0.6f));
                 b.FillRRect(new RRect(new Rect(-30, -10, 60, 20), new CornerRadii(4)), Ink); b.Pop(); b.Pop(); break;

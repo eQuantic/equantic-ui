@@ -178,13 +178,13 @@ describe("the ink of what names no colour is the nearest theme's, under a foregr
   });
 
   it("draws a field's text in the section's ink", () => {
-    const styled = (root: HtmlNode) => JSON.stringify(root);
     const inside = lower(new Theme(BRAND, column(new TextEntry('a'))));
-    const outside = lower(column(new TextEntry('a')));
-    const own = declarationClassFor('color', `var(--eq-color-text-primary, ${colorsOf(BRAND).textPrimary})`);
+    const itself = lower(new Theme(BRAND, new TextEntry('a')));
 
-    expect(styled(inside)).toContain(own);
-    expect(styled(outside)).not.toContain(own);
+    expect(classes(inside)).toContain(ink(BRAND));
+    expect(restingDeclaration(inside.children[0].children[0], 'color'), 'the field inherits it').toBe('inherit');
+    expect(classes(itself), "a field that is the section's child carries it").toContain(ink(BRAND));
+    expect(restingDeclaration(itself.children[0], 'color')).toBe('inherit');
   });
 });
 

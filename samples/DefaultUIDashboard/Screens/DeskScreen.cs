@@ -50,6 +50,12 @@ public sealed class DeskScreen : StatelessComponent
             // No destination of the sidebar leads there, so this is the way in, by navigation.
             Link("/azulejo", Text("Open the azulejo: a tiled field that fades", TypeRole.Label, theme.TextPrimary),
                 label: "Open the azulejo"),
+            // And the design languages' shadows (#2482), by the same way.
+            Link("/shadows", Text("Open the shadows: each design language's lists", TypeRole.Label, theme.TextPrimary),
+                label: "Open the shadows"),
+            // And the borders (#712).
+            Link("/borders", Text("Open the borders: each side, line and alignment", TypeRole.Label, theme.TextPrimary),
+                label: "Open the borders"),
         ]);
     }
 
@@ -100,8 +106,7 @@ public sealed class DeskScreen : StatelessComponent
             Box(new BoxStyle
             {
                 Width = SizeValue.Fill,
-                BorderWidth = 1,
-                BorderColor = theme.Border,
+                Border = new Border(1, theme.Border),
                 CornerRadius = new CornerRadii(Radius.Md),
                 Clip = true,
             }, ScrollView(Box(new BoxStyle
@@ -136,8 +141,7 @@ public sealed class DeskScreen : StatelessComponent
                     Area = BoxArea.Content,
                     ClipTo = BoxArea.Padding,
                 }),
-            BorderWidth = 6,
-            BorderColor = Ink,
+            Border = new Border(6, Ink),
             CornerRadius = new CornerRadii(28),
         }, Sheet(theme, "Over both layers")));
 
@@ -150,8 +154,7 @@ public sealed class DeskScreen : StatelessComponent
             Height = 200,
             Padding = EdgeInsets.All(Space.S5),
             Background = Brush.Layered(Desk, new GridPattern(24, theme.BorderStrong)),
-            BorderWidth = 6,
-            BorderColor = Ink,
+            Border = new Border(6, Ink),
             CornerRadius = new CornerRadii(28),
         }, Sheet(theme, "On the grid")));
 
@@ -168,8 +171,7 @@ public sealed class DeskScreen : StatelessComponent
         {
             Padding = EdgeInsets.Symmetric(Space.S4, Space.S3),
             Background = theme.Surface,
-            BorderWidth = 1,
-            BorderColor = theme.Border,
+            Border = new Border(1, theme.Border),
             CornerRadius = new CornerRadii(Radius.Sm),
         }, Text(text, TypeRole.BodyM, theme.TextPrimary, maxLines: 1));
 }
