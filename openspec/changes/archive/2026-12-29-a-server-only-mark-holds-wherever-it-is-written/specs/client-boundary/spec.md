@@ -47,7 +47,19 @@ referenced project's and from a compiled package, and the source generator SHALL
 
 - **WHEN** an interface declares `[method: ServerOnly] event Action On;`, in the app, in a referenced project or in a compiled
   package, and a class that crosses writes `public event Action On { add => _ = "kept"; remove => _ = "kept"; }`
-- **THEN** the class's module holds neither accessor, and a client's `s.On += a` fails the build with EQ2010
+- **THEN** the class's module holds neither accessor, and a client's `s.On += a` fails the build with EQ2010, whose message says to
+  take the mark off the interface's `On`
+
+#### Scenario: An event an interface answers by default
+
+- **WHEN** a derived interface writes `event Action IStore.On { add => Help(); remove => Help(); }` for one so marked, with a private
+  `Help`, and a class that crosses takes it
+- **THEN** the build succeeds, and the class's module holds neither the accessors nor `Help`
+
+#### Scenario: A server value only a kept accessor reads
+
+- **WHEN** a page's accessor so kept reads `options.ApiKey`, and nothing else of the page reads `options`
+- **THEN** the page's data does not carry it
 
 #### Scenario: A static member an interface asks for
 
@@ -66,7 +78,8 @@ referenced project's and from a compiled package, and the source generator SHALL
 
 eqc SHALL fail the build with EQ2019 at a `[ServerOnly]` on a local function or a lambda of code that crosses to the browser, once,
 and the message SHALL say to move the code into a `[ServerOnly]` method. One inside code that stays on the server SHALL NOT be
-refused. No place C# takes the attribute SHALL be passed over: the code it stands on is in no module, or the build fails.
+refused, nor one in code no module holds: the default an interface writes for a member the type writes itself, and a destructor. No
+place C# takes the attribute SHALL be passed over: the code it stands on is in no module, or the build fails.
 
 #### Scenario: A local function
 
@@ -82,3 +95,24 @@ refused. No place C# takes the attribute SHALL be passed over: the code it stand
 
 - **WHEN** a `[ServerOnly]` method or a Server Action holds such a local function
 - **THEN** the build succeeds
+
+#### Scenario: One in a default the type writes over
+
+- **WHEN** an interface writes `string N() { [ServerOnly] static string Of() => "kept"; return Of(); }` and a class that crosses writes its own `N`
+- **THEN** the build succeeds, and no module holds the function
+
+### Requirement: What a component draws itself with is refused the server-only mark
+
+eqc SHALL fail the build with EQ2019, at the method's name, for the `Build` of a component and the `Render` of an element that is
+marked `[ServerOnly]`, or that answers an interface's or a base class's method so marked, and the message SHALL say which member
+carries the mark. A base component that marks its own SHALL be told there, and its heirs SHALL NOT be told again.
+
+#### Scenario: A marked Build
+
+- **WHEN** a component writes `[ServerOnly] public override VisualNode Build(ComponentContext context) => Text("kept");`
+- **THEN** the build fails with EQ2019 at `Build`, where the body was in the component's module
+
+#### Scenario: A Build an interface marks
+
+- **WHEN** an interface declares `[ServerOnly] VisualNode Build(ComponentContext context);` and a component implements it with its own `Build`
+- **THEN** the build fails with EQ2019 at the component's `Build`, and the message names the interface's method

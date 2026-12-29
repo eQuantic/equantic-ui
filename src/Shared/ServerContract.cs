@@ -34,21 +34,26 @@ namespace eQuantic.UI;
 /// </summary>
 internal static class ServerContract
 {
-    /// <summary>Whether <paramref name="symbol"/> is marked <c>[ServerOnly]</c> itself: by the attribute's full name, or by
-    /// the name as written where it binds to an error type, a compilation that does not reference it.</summary>
+    /// <summary>Whether <paramref name="symbol"/> is marked <c>[ServerOnly]</c> itself.</summary>
     public static bool IsMarked(ISymbol symbol) => symbol.GetAttributes().Any(IsTheMark);
 
-    /// <summary>Whether <paramref name="attribute"/> is <c>[ServerOnly]</c>, by an alias too.</summary>
+    /// <summary>Whether <paramref name="attribute"/> is <c>[ServerOnly]</c>, by an alias too: any attribute of that name. One a
+    /// project that does not reference the framework declares for itself keeps its code on the server like the framework's, and
+    /// one the compilation does not bind is read by its name as well.</summary>
     public static bool IsTheMark(AttributeData attribute) => attribute.AttributeClass?.Name is "ServerOnly" or "ServerOnlyAttribute";
 
     /// <summary>Whether <paramref name="symbol"/> stays on the server: marked itself, or a method that is handed the mark.
     /// The one answer everything that asks it of a symbol reads, for what a twin holds as for what a call reaches.</summary>
-    public static bool Keeps(ISymbol symbol) => IsMarked(symbol) || symbol is IMethodSymbol method && IsHandedTheMark(method);
+    public static bool Keeps(ISymbol symbol) => MarkedBy(symbol) is not null;
+
+    /// <summary>What marks <paramref name="symbol"/>, for a message that says where to take the mark off: itself, or the method
+    /// that hands it the mark. Null for one that crosses.</summary>
+    public static ISymbol? MarkedBy(ISymbol symbol) => IsMarked(symbol) ? symbol : symbol is IMethodSymbol method ? HandedBy(method) : null;
 
     /// <summary>
-    /// Whether <paramref name="method"/> overrides one marked <c>[ServerOnly]</c>, or it or one it overrides implements
-    /// an interface's that is, for the type that declares it or, in source, for one that inherits it, or has a body that
-    /// one that does overrides.
+    /// The marked method that <paramref name="method"/> overrides, or that it or one it overrides implements of an
+    /// interface, for the type that declares it or, in source, for one that inherits it, or that one that has overridden its
+    /// body does. Null where there is none.
     /// <para>
     /// The walk is not a convenience. A call binds to the method of the RECEIVER's type, so <c>node.Accept(…)</c> on a
     /// <c>Text</c> is <c>Text.Accept</c> and never sees the mark on <c>VisualNode.Accept</c>. One declaration says it, and the
@@ -56,18 +61,20 @@ internal static class ServerContract
     /// (<c>Accept&lt;int, int&gt;</c>), which overrides nothing.
     /// </para>
     /// </summary>
-    private static bool IsHandedTheMark(IMethodSymbol method)
+    private static IMethodSymbol? HandedBy(IMethodSymbol method)
     {
         if (method.MethodKind is not (MethodKind.Ordinary or MethodKind.ExplicitInterfaceImplementation or MethodKind.UserDefinedOperator
                 or MethodKind.Conversion or MethodKind.EventAdd or MethodKind.EventRemove)
-            || ServerActionMark.IsOn(method)) return false;
-        if (method.ExplicitInterfaceImplementations.Any(IsMarked)) return true;
+            || ServerActionMark.IsOn(method)) return null;
+        if (method.ExplicitInterfaceImplementations.FirstOrDefault(IsMarked) is { } contract) return contract;
         for (var at = method.OriginalDefinition; at is not null; at = at.OverriddenMethod?.OriginalDefinition)
-            if (IsMarked(at) || at.ContainingType is { TypeKind: TypeKind.Class or TypeKind.Struct } type
-                && at.GetDocumentationCommentId() is { } id
-                && Implementations.GetValue(ReadWith(type), ImplementationsIn).Contains(id))
-                return true;
-        return false;
+        {
+            if (IsMarked(at)) return at;
+            if (at.ContainingType is { TypeKind: TypeKind.Class or TypeKind.Struct } type && at.GetDocumentationCommentId() is { } id
+                && Implementations.GetValue(ReadWith(type), ImplementationsIn).TryGetValue(id, out var answered))
+                return answered;
+        }
+        return null;
     }
 
     /// <summary>What is read to know who implements a method of <paramref name="type"/>: every type its project declares,
@@ -76,14 +83,14 @@ internal static class ServerContract
     private static object ReadWith(INamedTypeSymbol type) =>
         type.ContainingAssembly is ISourceAssemblySymbol source ? source.Compilation : type;
 
-    /// <summary>The methods that implement a <c>[ServerOnly]</c> one of an interface, by what was read
-    /// (<see cref="ReadWith"/>), once each. By their documentation ids, which are one in every compilation of the same
+    /// <summary>The methods that implement a <c>[ServerOnly]</c> one of an interface, each with the first it does, by what was
+    /// read (<see cref="ReadWith"/>), once each. By their documentation ids, which are one in every compilation of the same
     /// source and for both halves of a partial method, where the symbols are not.</summary>
-    private static readonly ConditionalWeakTable<object, HashSet<string>> Implementations = new();
+    private static readonly ConditionalWeakTable<object, Dictionary<string, IMethodSymbol>> Implementations = new();
 
-    private static HashSet<string> ImplementationsIn(object read)
+    private static Dictionary<string, IMethodSymbol> ImplementationsIn(object read)
     {
-        var implementations = new HashSet<string>(System.StringComparer.Ordinal);
+        var implementations = new Dictionary<string, IMethodSymbol>(System.StringComparer.Ordinal);
         var marked = new Dictionary<INamedTypeSymbol, List<IMethodSymbol>>(SymbolEqualityComparer.Default);
         foreach (var type in read is Compilation build ? TypesOf(build.Assembly.GlobalNamespace) : [(INamedTypeSymbol)read])
         {
@@ -96,7 +103,7 @@ internal static class ServerContract
                         : contract.GetMembers().OfType<IMethodSymbol>().Where(IsMarked).ToList();
                 foreach (var member in members)
                     if (type.FindImplementationForInterfaceMember(member) is IMethodSymbol implementation)
-                        Add(implementation.OriginalDefinition, implementations);
+                        Add(implementation.OriginalDefinition, member, implementations);
             }
         }
         return implementations;
@@ -105,11 +112,12 @@ internal static class ServerContract
     /// <summary>An implementation, and each method it overrides that has a body: a base's <c>virtual</c> one runs there
     /// too, by <c>base.</c> from the override, and nothing else calls it. An <c>abstract</c> one has nothing to keep, and
     /// marking it would take the overrides beside this one, which fulfil no contract.</summary>
-    private static void Add(IMethodSymbol implementation, HashSet<string> implementations)
+    private static void Add(IMethodSymbol implementation, IMethodSymbol contract, Dictionary<string, IMethodSymbol> implementations)
     {
         for (var at = implementation; at is not null; at = at.OverriddenMethod?.OriginalDefinition)
-            if ((!at.IsAbstract || ReferenceEquals(at, implementation)) && at.GetDocumentationCommentId() is { } id)
-                implementations.Add(id);
+            if ((!at.IsAbstract || ReferenceEquals(at, implementation)) && at.GetDocumentationCommentId() is { } id
+                && !implementations.ContainsKey(id))
+                implementations.Add(id, contract);
     }
 
     private static IEnumerable<INamedTypeSymbol> TypesOf(INamespaceOrTypeSymbol container)

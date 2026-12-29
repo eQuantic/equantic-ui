@@ -256,14 +256,14 @@ internal static class HostOnlySymbolExtensions
     {
         if (accessor.AssociatedSymbol is not IEventSymbol handled) return false;
         var written = WhereWritten(node, context);
-        if (ServerContract.Keeps(accessor))
+        if (ServerContract.MarkedBy(accessor) is { } marked)
         {
             var verb = accessor.MethodKind == MethodKind.EventAdd ? "add" : "remove";
             return Refuse(written, "EQ2010",
                 $"'{accessor.ContainingType.ToDisplayString()}.{handled.Name}' is subscribed from client code, and its '{verb}' accessor "
                 + "stays on the server ([ServerOnly]), which no module holds: the subscription would call a member the browser "
                 + "does not have. Subscribe from server code, a [ServerAction] or a [ServerOnly] member, or take the mark off "
-                + "the accessor so it crosses.", context);
+                + (ReferenceEquals(marked, accessor) ? "the accessor" : $"'{ServerOnlyContracts.NameOfTheMarked(marked)}', which it answers,") + " so it crosses.", context);
         }
         // Through a contract: the receiver the subscription is made on, and none through `base`, which runs the
         // base's own accessor.
@@ -314,9 +314,10 @@ internal static class HostOnlySymbolExtensions
                 + " declared in a type that stays on the server, and no module holds it, the one of a type that takes it included: "
                 + "client code would reach a member the browser does not have. Use it from server code, a [ServerAction] or a "
                 + "[ServerOnly] member, or declare it in the type that crosses.";
-        return $"'{contract}' may reach {named}, marked [ServerOnly], which no module holds: a call through "
-            + "the contract would reach a member the browser does not have. Call it from server code, a "
-            + $"[ServerAction] or a [ServerOnly] member, or take [ServerOnly] off {named} so it crosses.";
+        var marks = string.Join(" and ", members.Select(member => $"'{member.MarkedOn ?? member.Name}'").Distinct());
+        return $"'{contract}' may reach {named}, {(members.Any(member => member.MarkedOn is not null) ? $"kept on the server by the [ServerOnly] of {marks}" : "marked [ServerOnly]")}, "
+            + "which no module holds: a call through the contract would reach a member the browser does not have. Call it from server "
+            + $"code, a [ServerAction] or a [ServerOnly] member, or take [ServerOnly] off {marks} so it crosses.";
     }
 
     /// <summary>

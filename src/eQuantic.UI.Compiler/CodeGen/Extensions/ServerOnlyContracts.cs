@@ -50,7 +50,8 @@ internal static class ServerOnlyContracts
     /// <summary>A member a call through a contract may reach, which no twin holds.</summary>
     /// <param name="Name">The member, by its type and its name.</param>
     /// <param name="WithItsType">Whether the type that declares it is what stays on the server, and not the member alone.</param>
-    internal readonly record struct Reached(string Name, bool WithItsType);
+    /// <param name="MarkedOn">The member that is marked, where it is another: the one it answers, or its event.</param>
+    internal readonly record struct Reached(string Name, bool WithItsType, string? MarkedOn = null);
 
     /// <summary>One way a contract is fulfilled on the server only: the member, and every type a receiver may be declared as
     /// and still hold a type that takes it, keyed by the open type's key.</summary>
@@ -98,7 +99,8 @@ internal static class ServerOnlyContracts
             if (Key(contract) is not { } key) return;
             if (!receivers.TryGetValue(type, out var through)) receivers[type] = through = Receivers(type);
             if (!fulfilled.TryGetValue(key, out var fulfilments)) fulfilled[key] = fulfilments = [];
-            fulfilments.Add(new Fulfilment(new Reached(NameOf(member), withItsType), through));
+            var markedOn = !withItsType && ServerContract.MarkedBy(member) is { } marked ? NameOfTheMarked(marked) : null;
+            fulfilments.Add(new Fulfilment(new Reached(NameOf(member), withItsType, markedOn == NameOf(member) ? null : markedOn), through));
         }
 
         // What each overrides, up to the root, for the type that declares it: a receiver of a type below
@@ -305,6 +307,9 @@ internal static class ServerOnlyContracts
         var definition = symbol.OriginalDefinition;
         return definition.GetDocumentationCommentId() is { } id ? $"{definition.ContainingAssembly?.Name}:{id}" : null;
     }
+
+    /// <summary>A marked member as a message names it to say where the mark is: the event, for an accessor of one.</summary>
+    internal static string NameOfTheMarked(ISymbol marked) => NameOf((marked as IMethodSymbol)?.AssociatedSymbol ?? marked);
 
     /// <summary>A member as a message names it: its type, and the name it has on its contract.</summary>
     internal static string NameOf(ISymbol member)

@@ -124,6 +124,13 @@ public sealed class AServerOnlyMarkWhereverItIsWrittenTests
     [InlineData("public interface IStore { [method: ServerOnly] event Action On; }", "public record Store : IStore { event Action IStore.On { add => _ = \"kept\"; remove => _ = \"kept\"; } }", "((IStore)s).On += () => { }")]
     [InlineData("public interface IStore { [method: ServerOnly] event Action On; }", "public class Store : IStore { public event Action? On; public void Go() => On?.Invoke(); }", "s.On += () => { }")]
     [InlineData("public interface IStore { [method: ServerOnly] event Action On; }", "public interface ITwo : IStore { event Action IStore.On { add => _ = \"kept\"; remove => _ = \"kept\"; } } public class Store : ITwo;", "((IStore)s).On += () => { }")]
+    [InlineData("public interface IStore { [method: ServerOnly] event Action On; }", "public interface ITwo : IStore { event Action IStore.On { add => Help(); remove => Help(); } private void Help() => _ = \"kept\"; } public record Store : ITwo;", "((IStore)s).On += () => { }")]
+    [InlineData("public interface IStore { [method: ServerOnly] event Action On; }", "public interface ITwo : IStore { event Action IStore.On { add => Help(); remove => Help(); } private void Help() => System.IO.File.Delete(\"kept\"); } public class Store : ITwo;", "((IStore)s).On += () => { }")]
+    [InlineData("public interface IStore { [method: ServerOnly] event Action On; }", "public interface ITwo<X> : IStore { event Action IStore.On { add => Help(); remove => Help(); } static void Help() => _ = \"kept\"; } public class Store : ITwo<int>;", "((IStore)s).On += () => { }")]
+    [InlineData("public interface IStore { event Action On { [ServerOnly] add { } remove { } } }", "public interface ITwo : IStore { event Action IStore.On { add => Help(); remove { } } private void Help() => _ = \"kept\"; } public class Store : ITwo;", "((IStore)s).On += () => { }")]
+    [InlineData("public interface IStore { event Action On { [ServerOnly] add { } remove { } } }", "public interface ITwo<X> : IStore { event Action IStore.On { add => Help(); remove { } } static void Help() => _ = \"kept\"; } public class Store : ITwo<int>;", "((IStore)s).On += () => { }")]
+    [InlineData("public interface IStore { [method: ServerOnly] event Action On; } public interface ITwo : IStore { event Action IStore.On { add => _ = \"kept\"; remove => _ = \"kept\"; } }", "public class Store : ITwo;", "((IStore)s).On += () => { }")]
+    [InlineData("public interface IStore { event Action On { [ServerOnly] add => _ = \"kept\"; [ServerOnly] remove => _ = \"kept\"; } }", "public class Store : IStore;", "((IStore)s).On += () => { }")]
     [InlineData("public interface IStore { event Action On { [ServerOnly] add { } remove { } } }", "public class Store : IStore { public event Action On { add => _ = \"kept\"; remove { } } }", "s.On += () => { }")]
     [InlineData("public interface IStore { event Action On; }", "public class Store : IStore { [method: ServerOnly] public event Action? On; public void Go() => On?.Invoke(); }", "((IStore)s).On += () => { }")]
     [InlineData("public interface IStore { [method: ServerOnly] event Action On; } public interface IOther { event Action On; }", "public class Store : IStore, IOther { public event Action? On; public void Go() => On?.Invoke(); }", "((IOther)s).On += () => { }")]
@@ -167,6 +174,123 @@ public sealed class AServerOnlyMarkWhereverItIsWrittenTests
             }
         }
         string.Join("\n", said).Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// A component's <c>Build</c> and an element's <c>Render</c> are what the browser draws it with, so neither can stay: a mark on
+    /// one, or handed to it, is refused once, where the method is, and where a base marks its own, there.
+    /// </summary>
+    /// <param name="drawn">The component, whose <c>Build</c> says "kept".</param>
+    /// <param name="line">The line it is told at.</param>
+    /// <param name="says">What tells where the mark is.</param>
+    [Theory]
+    [InlineData("public class Store : StatelessComponent\n{ [ServerOnly] public override VisualNode Build(ComponentContext c) { return Text(\"kept\", TypeRole.BodyM); } }", 3, "'Store.Build(ComponentContext)' is marked")]
+    [InlineData("public class Store : StatefulComponent\n{ [Keep] public override VisualNode Build(ComponentContext c) => Text(\"kept\", TypeRole.BodyM); }", 3, "'Store.Build(ComponentContext)' is marked")]
+    [InlineData("public interface IDraw { [ServerOnly] VisualNode Build(ComponentContext c); } public class Store : StatelessComponent, IDraw\n{ public override VisualNode Build(ComponentContext c) => Text(\"kept\", TypeRole.BodyM); }", 3, "answers 'IDraw.Build(ComponentContext)', which is marked")]
+    [InlineData("public abstract class Shelf : StatelessComponent\n{ [ServerOnly] public abstract override VisualNode Build(ComponentContext c); }\npublic class Store : Shelf { public override VisualNode Build(ComponentContext c) => Text(\"kept\", TypeRole.BodyM); }", 3, "'Shelf.Build(ComponentContext)' is marked")]
+    [InlineData("public class Store : eQuantic.UI.Web.HtmlElement\n{ [ServerOnly] public override eQuantic.UI.Web.HtmlNode Render() { return new() { Tag = \"kept\" }; } }", 3, "'Store.Render()' is marked")]
+    public void WhatAComponentDrawsItselfWith_IsRefusedWhereItIsWritten(string drawn, int line, string says)
+    {
+        using var solution = App(drawn, "public object Go() => new Store();");
+
+        var told = Told(solution.Build()).Should().ContainSingle().Subject;
+
+        told.Should().Contain($"Store.cs({line},").And.Contain("error EQ2019").And.Contain(says);
+    }
+
+    /// <summary>
+    /// A member that C# lets a component override has a road of its own through the compiler, or may come to have one, so each of
+    /// the framework's is overridden with the mark: its code is in no module, or the build fails.
+    /// </summary>
+    [Fact]
+    public void EveryMethodAComponentOverrides_KeepsItsCode_OrIsRefused()
+    {
+        var read = CSharpCompilation.Create("Bases", references: ReferencesOfAnApp());
+        var asWritten = SymbolDisplayFormat.FullyQualifiedFormat.AddMiscellaneousOptions(SymbolDisplayMiscellaneousOptions.IncludeNullableReferenceTypeModifier);
+        var asked = 0;
+        var said = new List<string>();
+        foreach (var name in new[] { "eQuantic.UI.Primitives.StatelessComponent", "eQuantic.UI.Primitives.StatefulComponent", "eQuantic.UI.Web.HtmlElement" })
+        {
+            var methods = new Dictionary<string, IMethodSymbol>();
+            for (var at = read.GetTypeByMetadataName(name)!; at is not null; at = at.BaseType)
+                foreach (var method in at.GetMembers().OfType<IMethodSymbol>())
+                    methods.TryAdd($"{method.Name}/{string.Join(",", method.Parameters.Select(parameter => parameter.Type.ToDisplayString(asWritten)))}", method);
+            foreach (var method in methods.Values.Where(method => method is { MethodKind: MethodKind.Ordinary, IsSealed: false } && (method.IsVirtual || method.IsAbstract || method.IsOverride)
+                && method.DeclaredAccessibility is Accessibility.Public or Accessibility.Protected or Accessibility.ProtectedOrInternal))
+            {
+                var body = "=> throw new InvalidOperationException(\"kept\");";
+                var written = $"[ServerOnly] {(method.DeclaredAccessibility == Accessibility.Public ? "public" : "protected")} override {(method.ReturnsVoid ? "void" : method.ReturnType.ToDisplayString(asWritten))} "
+                    + $"{method.Name}{(method.IsGenericMethod ? $"<{string.Join(", ", method.TypeParameters.Select(parameter => parameter.Name))}>" : "")}"
+                    + $"({string.Join(", ", method.Parameters.Select(parameter => $"{parameter.Type.ToDisplayString(asWritten)} {parameter.Name}"))}) {body}";
+                var draws = name.EndsWith("HtmlElement") ? "public override eQuantic.UI.Web.HtmlNode Render() => new() { Tag = \"p\" };" : Build;
+                var answer = AnswerOf($"public class Store : {name} {{ {written} {(method.Name is "Build" or "Render" ? "" : draws)} }}", "new Store()");
+                asked++;
+                if (answer != (method.Name is "Build" or "Render" ? Refused : method.Name is "ToString" or "Equals" or "GetHashCode" ? "EQ2010" : Stays))
+                    said.Add($"{name}.{method.Name}: {(answer.Length == 0 ? "stays" : answer)}");
+            }
+        }
+        string.Join("\n", said).Should().BeEmpty();
+        asked.Should().BeGreaterThan(12, "each base has its own to override");
+    }
+
+    /// <summary>A mark in code no module holds is what the code is already, so nothing is told: what an interface writes for a type
+    /// that writes its own, or that no type takes, and what no twin has.</summary>
+    [Theory]
+    [InlineData("public interface IStore { string N() { @ } } public class Store : IStore { public string N() => \"crosses\"; }")]
+    [InlineData("public interface IStore { string N() { @ } } public interface ITwo : IStore { string IStore.N() => \"crosses\"; } public class Store : ITwo;")]
+    [InlineData("public interface IStore { static virtual string N() { @ } } public class Store : IStore { public string M() => \"crosses\"; }")]
+    [InlineData("public interface IStore { string N() => \"crosses\"; private string Help() { @ } } public class Store : IStore;")]
+    [InlineData("[ServerOnly] public class Vault { public interface IStore { string N() { @ } } } public class Store : Vault.IStore { public string M() => \"crosses\"; }")]
+    [InlineData("public class Store { public string N() => \"crosses\"; ~Store() { string N() { @ } _ = N(); } }")]
+    [InlineData("public class Store : StatelessComponent { public override VisualNode Build(ComponentContext c) => Text(\"crosses\", TypeRole.BodyM); ~Store() { string N() { @ } _ = N(); } }")]
+    public void AMarkInCodeNoModuleHolds_IsNotRead(string source)
+    {
+        source = source.Replace("@", "[ServerOnly] static string Of() => \"kept\"; return Of();");
+        var split = source.IndexOf("public class Store", StringComparison.Ordinal);
+        foreach (var inAProject in split > 0 ? new[] { false, true } : [false])
+        {
+            using var solution = inAProject
+                ? new Solution().Library("Pack", files: ("Model/Contract.cs", $"{Head}\n{source[..split]}")).App("App", references: ["Pack"], files: Files(source[split..]))
+                : new Solution().App("App", files: Files(source));
+
+            var built = solution.Build();
+
+            built.Failed.Should().BeFalse(built.Errors);
+            string.Join("\n", built.Modules.Select(module => built.Module(module))).Should().Contain("crosses").And.NotContain("kept");
+        }
+
+        (string, string)[] Files(string store) => [("Model/Store.cs", $"{Head}\n{store}"),
+            ("Screens/Home.cs", $"{Head}\nnamespace App.Screens;\npublic sealed class Home : StatelessComponent {{ public object Go() => new Store(); {Build} }}")];
+    }
+
+    /// <summary>A refusal says where the mark to take off is, which for what is handed one is not where the code is.</summary>
+    [Theory]
+    [InlineData("public class Store : IStore { @ }", "s.On += null", "take the mark off 'IStore.On', which it answers, so it crosses")]
+    [InlineData("public class Store : IStore, IOther { @ }", "((IOther)s).On += null", "take [ServerOnly] off 'IStore.On' so it crosses")]
+    [InlineData("public class Store { [method: ServerOnly] @ }", "s.On += null", "take the mark off the accessor so it crosses")]
+    [InlineData("public class Store : IOther { [method: ServerOnly] @ }", "((IOther)s).On += null", "take [ServerOnly] off 'Store.On' so it crosses")]
+    [InlineData("public class Store : IStore, IOther { public void Of() { } @ }", "((IOther)s).Of()", "take [ServerOnly] off 'IStore.Of' so it crosses")]
+    [InlineData("public class Store : IOther { [ServerOnly] public void Of() { } @ }", "((IOther)s).Of()", "take [ServerOnly] off 'Store.Of' so it crosses")]
+    public void ARefusal_SaysWhereTheMarkIs(string store, string use, string says)
+    {
+        using var solution = App("public interface IStore { [method: ServerOnly] event Action? On; [ServerOnly] void Of() { } } public interface IOther { event Action? On; void Of() { } } "
+            + store.Replace("@", "public event Action? On; public void Go() => On?.Invoke();"), $"public void Go(Store s) => {use};");
+
+        Told(solution.Build()).Should().ContainSingle().Which.Should().Contain("EQ2010").And.Contain(says);
+    }
+
+    /// <summary>The mark is any attribute of that name, so a project that references nothing of the framework marks with one of its
+    /// own, on a part of a method as on a type and a method.</summary>
+    [Theory]
+    [InlineData("[ServerOnly] public string Of() => \"kept\";", Stays)]
+    [InlineData("public string Of() { [ServerOnly] static string In() => \"kept\"; return In(); }", Refused)]
+    public void AnAttributeOfItsNameThatAProjectDeclares_IsTheMark(string method, string answer)
+    {
+        using var solution = new Solution()
+            .Library("Pack", files: ("Model/Store.cs", $"namespace Pack; public sealed class ServerOnlyAttribute : System.Attribute; public class Store {{ public int N => 1; {method} }}"))
+            .App("App", references: ["Pack"], files: ("Screens/Home.cs", $"{Head}\nnamespace App.Screens;\npublic sealed class Home : StatelessComponent {{ public object Go() => new Pack.Store().N; {Build} }}"));
+
+        AnswerOf(solution).Should().Be(answer);
     }
 
     /// <summary>The two halves of a partial method are one, so the half that has the body is kept by the mark on the other, whatever
@@ -238,6 +362,11 @@ public sealed class AServerOnlyMarkWhereverItIsWrittenTests
     private static string AnswerOf(string source, string use)
     {
         using var solution = App(source, $"public object Go() => {use};");
+        return AnswerOf(solution);
+    }
+
+    private static string AnswerOf(Solution solution)
+    {
         var built = solution.Build();
         return built.Failed ? string.Join(" ", Told(built).Select(line => line.Split("error ")[1][..6]).Distinct())
             : built.Modules.Any(module => built.Module(module)!.Contains("kept")) ? "crosses" : Stays;
@@ -247,10 +376,14 @@ public sealed class AServerOnlyMarkWhereverItIsWrittenTests
     /// is a warning there, and marks nothing.</summary>
     private static bool IsTakenByCSharp(string source) => CSharpCompilation.Create("Places",
             new[] { $"{Head}\n{source}", Unions }.Select(text => CSharpSyntaxTree.ParseText(text, ParseDefaults.Options)),
-            ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator).Where(path => Path.GetFileName(path).StartsWith("System."))
-                .Append(typeof(ServerOnlyAttribute).Assembly.Location).Append(typeof(eQuantic.UI.Components.UI).Assembly.Location).Distinct().Select(TestReferences.Of),
+            ReferencesOfAnApp(),
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable))
         .GetDiagnostics().All(told => told.Severity != DiagnosticSeverity.Error && told.Id is not ("CS0657" or "CS0658"));
+
+    private static IEnumerable<MetadataReference> ReferencesOfAnApp() =>
+        ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator).Where(path => Path.GetFileName(path).StartsWith("System."))
+            .Append(typeof(ServerOnlyAttribute).Assembly.Location).Append(typeof(eQuantic.UI.Components.UI).Assembly.Location)
+            .Append(typeof(eQuantic.UI.Web.HtmlElement).Assembly.Location).Distinct().Select(TestReferences.Of);
 
     /// <summary>The nodes of C#'s syntax an attribute list is written on, but the statements, on which C# takes none but a local
     /// function's, a parameter of a function pointer's type, whose list the parser never fills, and what did not parse.</summary>

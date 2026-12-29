@@ -14,32 +14,39 @@ namespace eQuantic.UI.Compiler.Services;
 internal static class CrossingMethods
 {
     /// <summary>
-    /// Every method that writes an attribute in the code one module of <paramref name="type"/> is written from, once each. What
+    /// Every method that writes an attribute in the code one module of <paramref name="type"/> is written from, once each, and
+    /// every member of the interfaces it takes that does, whose mark is on what the type answers it with. What
     /// stays on the server is not read, a <c>[ServerOnly]</c> method and the body of an action, since no module holds it. A partial
     /// type's other declaration, and a nested type, are asked as their own, and so is each method of a static class that crosses
     /// as functions, where <paramref name="function"/> is the one the module holds.
     /// </summary>
-    internal static IEnumerable<IMethodSymbol> Of(TypeDeclarationSyntax type, INamedTypeSymbol self, SemanticModel model, SyntaxNode? function)
+    internal static IReadOnlyList<IMethodSymbol> Of(TypeDeclarationSyntax type, SemanticModel? model, SyntaxNode? function)
     {
+        if (model is null || model.SyntaxTree != type.SyntaxTree || model.GetDeclaredSymbol(type) is not INamedTypeSymbol self) return [];
         SemanticModel? ModelOf(SyntaxNode code) => code.SyntaxTree == model.SyntaxTree ? model : model.Compilation.ModelOf(code.SyntaxTree);
-        return Held(type, self, function).SelectMany(code => ModelOf(code) is { } own ? In(code, own) : []);
+        return Held(type, self, model.Compilation, function)
+            .SelectMany(held => ModelOf(held.Code) is { } own ? In(held.Code, own, held.IsWritten) : []).ToList();
     }
 
     /// <summary>The code the module is written from: the type's own, and what the interfaces it takes declare for it. An
-    /// interface's own module holds its statics alone, which no type that takes it does.</summary>
-    private static IEnumerable<SyntaxNode> Held(TypeDeclarationSyntax type, INamedTypeSymbol self, SyntaxNode? function)
+    /// interface's own module holds its statics alone, which no type that takes it does. What an interface declares and the
+    /// type answers itself is there for the mark on the member, and its body, which <c>IsWritten</c> says, is in no module.</summary>
+    private static IEnumerable<(SyntaxNode Code, bool IsWritten)> Held(TypeDeclarationSyntax type, INamedTypeSymbol self, Compilation compilation, SyntaxNode? function)
     {
-        if (function is not null) return [function];
-        if (type is InterfaceDeclarationSyntax) return type.Members.Where(InterfaceStatics.Holds);
-        return TakenMembers.Declared(self).Prepend<SyntaxNode>(type);
+        if (function is not null) return [(function, true)];
+        if (type is InterfaceDeclarationSyntax) return type.Members.Where(InterfaceStatics.Holds).Select(member => ((SyntaxNode)member, true));
+        var declared = TakenMembers.Declared(self).ToList();
+        var taken = declared.Count == 0 ? [] : DefaultInterfaceMembers.Of(self, compilation).Select(member => member.Declaration).OfType<SyntaxNode>().ToHashSet();
+        return declared.Select(member => ((SyntaxNode)member, taken.Contains(member))).Prepend((type, true));
     }
 
-    private static IEnumerable<IMethodSymbol> In(SyntaxNode code, SemanticModel model)
+    private static IEnumerable<IMethodSymbol> In(SyntaxNode code, SemanticModel model, bool isWritten)
     {
         var inAComponent = code.AncestorsAndSelf().OfType<TypeDeclarationSyntax>().FirstOrDefault() is { } owner
             && model.GetDeclaredSymbol(owner) is INamedTypeSymbol type && UnregisteredServerActions.HasActions(type);
         bool Stays(SyntaxNode node) => Parser.ComponentParser.StaysOnTheServer(node, inAComponent, model);
-        foreach (var node in code.DescendantNodesAndSelf(within => !Stays(within)
+        // No twin has a destructor, which the garbage collector alone calls.
+        foreach (var node in code.DescendantNodesAndSelf(within => isWritten && !Stays(within) && within is not DestructorDeclarationSyntax
             && (within == code || within is not BaseTypeDeclarationSyntax or ExtensionBlockDeclarationSyntax)))
         {
             var method = node switch

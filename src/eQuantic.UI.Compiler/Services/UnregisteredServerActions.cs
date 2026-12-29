@@ -23,15 +23,16 @@ internal static class UnregisteredServerActions
     /// <summary>
     /// The refusals of one module of <paramref name="type"/>: of the marks written in the code it holds, of those in the
     /// interfaces the type takes, whose defaults its twin holds and whose contract it answers, and of an override of a
-    /// marked method that is no action of its type. A partial type's other declaration, and a nested type, are asked as their
+    /// marked method that is no action of its type. The first two are among the <paramref name="methods"/> the module is
+    /// written from (<see cref="CrossingMethods.Of"/>). A partial type's other declaration, and a nested type, are asked as their
     /// own, and so is each method of a static class that crosses as functions, where <paramref name="function"/> is the
     /// one the module holds. None where <paramref name="model"/> does not hold its tree, as for
     /// <see cref="ServerMarksOnAccessors.Check"/>.
     /// </summary>
-    public static IEnumerable<CompilationError> Check(TypeDeclarationSyntax type, string sourcePath, SemanticModel? model, SyntaxNode? function = null)
+    public static IEnumerable<CompilationError> Check(TypeDeclarationSyntax type, IReadOnlyList<IMethodSymbol> methods, string sourcePath, SemanticModel? model, SyntaxNode? function)
     {
         if (model is null || model.SyntaxTree != type.SyntaxTree || model.GetDeclaredSymbol(type) is not INamedTypeSymbol self) return [];
-        var marks = from method in CrossingMethods.Of(type, self, model, function)
+        var marks = from method in methods
                     let written = ServerActionMark.WrittenOn(method)?.ReadApplication()?.GetSyntax() as AttributeSyntax
                     where written is not null
                     select (Method: method, Written: written);

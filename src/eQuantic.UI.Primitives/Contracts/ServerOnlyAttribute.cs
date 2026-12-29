@@ -41,7 +41,8 @@ namespace eQuantic.UI.Primitives;
 /// </para>
 /// <para>
 /// On a LOCAL FUNCTION or a LAMBDA, which C# takes it on, the build refuses it (EQ2019): the code around one crosses
-/// and runs it, so there is no method to leave out. Its code goes into a method marked so.
+/// and runs it, so there is no method to leave out. Its code goes into a method marked so. A component's <c>Build</c> is
+/// refused with it (EQ2019), marked or answering a marked one: the browser draws the component with it.
 /// </para>
 /// <para>
 /// On an OPERATOR it fences the operator alone, which is a shape worth stating because the failure

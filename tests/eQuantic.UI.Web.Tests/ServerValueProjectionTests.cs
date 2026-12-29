@@ -345,6 +345,40 @@ public class ServerValueProjectionTests
         generated.Manifest.Contains("\"options\"").Should().Be(crosses);
     }
 
+    /// <summary>An event's accessor stays on the server where it is marked, or answers one an interface or a base marks (#3277),
+    /// and what it reads crossed all the same. One that crosses beside it reads what it says.</summary>
+    [Theory]
+    [InlineData("public interface IStored { [method: ServerOnly] event Action On; } public class Stored : StatelessComponent, IStored", "public virtual event Action On { add { } remove { } }", "public override event Action On", "", "")]
+    [InlineData("public interface IStored { [method: ServerOnly] event Action On; } public class Stored : StatelessComponent", "", "event Action IStored.On", "", "", ", IStored")]
+    [InlineData("public abstract class Stored : StatelessComponent", "[method: ServerOnly] public abstract event Action On;", "public override event Action On", "", "")]
+    [InlineData("public class Stored : StatelessComponent", "", "public event Action On", "[ServerOnly] ", "")]
+    [InlineData("public class Stored : StatelessComponent", "", "public event Action On", " ", "ApiKey,Title")]
+    [InlineData("public interface IStored { event Action On { [ServerOnly] add { } remove { } } } public class Stored : StatelessComponent", "", "public event Action On", "", "ApiKey", ", IStored")]
+    public void AValueOnlyAKeptAccessorReads_DoesNotCross(string stored, string declared, string on, string mark, string projection, string also = "")
+    {
+        var generated = Run($$"""
+            {{stored}}
+            {
+                {{declared}}
+                public override VisualNode Build(ComponentContext context) => new Text("s", TypeRole.BodyM);
+            }
+
+            [ServerOnly]
+            public static class Vault { public static string Keep(object given) => ""; }
+
+            [Page("/about")]
+            public sealed class AboutPage(SiteOptions options) : Stored{{also}}
+            {
+                {{on}} { {{mark}}add => _ = options.Title{{(projection.Length == 0 ? " + Vault.Keep(options)" : "")}}; {{mark}}remove => _ = options.ApiKey; }
+            }
+            """);
+
+        generated.Errors.Should().BeEmpty();
+        generated.Reported.Should().BeEmpty();
+        if (projection.Length == 0) generated.Manifest.Should().NotContain("\"options\"");
+        else generated.Manifest.Should().Contain($"Projection = \"{projection}\"");
+    }
+
     [Fact]
     public void AReadWhileThePageIsConstructed_FailsTheBuild()
     {
