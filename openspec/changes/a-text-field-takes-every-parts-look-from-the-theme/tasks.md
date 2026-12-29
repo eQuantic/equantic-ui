@@ -75,9 +75,9 @@ Delivered by #3011 (`openspec/changes/a-border-leaves-a-gap-for-a-child-that-sit
 
 ## 8. Material's fields (after #2728 and the slice of G6, and #2571 for the icon)
 
-- [ ] 8.1 Read the token files again at the version #1045 pins, and write every value of `design.md` D8's table with
+- [x] 8.1 Read the token files again at the version #1045 pins, and write every value of `design.md` D8's table with
       the file and the constant beside it in a comment.
-- [ ] 8.2 `MaterialTheme.Input`, `MaterialFields.Outlined`, the search bar in `Input.Search`, the motions.
+- [x] 8.2 `MaterialTheme.Input`, `MaterialFields.Outlined`, the search bar in `Input.Search`, the motions.
 - [ ] 8.3 Proof: the golden of `design.md`'s table, filled and outlined in seven states, compared on both targets
       with a pixel asserted on the indicator or the outline, the label and the container in each cell; the same
       screen in Compose's Material 3 photographed beside it, the differences listed and each explained by Open 2 or

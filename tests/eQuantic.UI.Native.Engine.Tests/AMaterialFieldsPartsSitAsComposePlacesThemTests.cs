@@ -26,6 +26,11 @@ public class AMaterialFieldsPartsSitAsComposePlacesThemTests
 
     private static Rect Bounds(DrawCommand command) => command.Transform.TransformBounds(command.Shape.Rect);
 
+    /// <summary>Where a run that starts at <paramref name="run"/> ends in the layout: the headless raster cuts its width at
+    /// whole pixels, so the end is read from the measurer the layout asks.</summary>
+    private static float End(Rect run, string text, TypeRole role) => run.X
+        + ApproximateTextMeasurer.Instance.Measure(text, M.Type(role), TypeScale.None, float.PositiveInfinity, 1).Width;
+
     /// <summary>A glyph drawn headless: its placeholder disc, its ink at 0.3.</summary>
     private static Rect Disc(DrawCommand[] commands, ColorToken ink) =>
         Bounds(commands.First(c => !c.Glyphs && c.Paint.Color == Light(ink).WithOpacity(0.30f)));
@@ -43,8 +48,14 @@ public class AMaterialFieldsPartsSitAsComposePlacesThemTests
         var affixes = MaterialFrame.Words(commands, Light(Roles.OnSurfaceVariant), Whole, below: 20);
 
         affixes.X.Should().BeApproximately(16, 0.5f);
-        value.X.Should().BeApproximately(16 + 8 + 2, 0.5f, "\"$\" is 8 wide, and 2 between it and the text");
-        (affixes.X + affixes.Width).Should().BeApproximately(400 - 16, 0.5f, "the suffix ends the row");
+        // Compose's TextFieldImpl.kt places the text at the prefix's measured width, its 2dp padding in it. The layout's
+        // measurer gives "$" its advance in BodyLarge, tracking included, where the headless raster counts 8 a character.
+        var prefix = ApproximateTextMeasurer.Instance.Measure("$", M.Type(TypeRole.BodyL), TypeScale.None,
+            float.PositiveInfinity, 1).Width;
+        value.X.Should().BeApproximately(16 + prefix + 2, 0.5f, "2 lie between the prefix and the text");
+        var suffix = commands.Where(c => c.Glyphs && c.Paint.Color == Light(Roles.OnSurfaceVariant))
+            .Select(Bounds).Where(r => r.Y >= 20).MaxBy(r => r.X);
+        End(suffix, ".00", TypeRole.BodyL).Should().BeApproximately(400 - 16, 0.5f, "the suffix ends the row");
     }
 
     [Fact]
@@ -93,8 +104,7 @@ public class AMaterialFieldsPartsSitAsComposePlacesThemTests
         runs[0].X.Should().BeApproximately(16, 0.5f);
         (runs[0].Y - under.Y).Should().BeApproximately(4, 0.5f);
         runs[0].Height.Should().BeApproximately(16, 0.5f, "BodySmall");
-        // The headless rasterizer cuts a run at whole pixels, so the end is within one.
-        (runs[1].X + runs[1].Width).Should().BeApproximately(400 - 16, 1f);
+        End(runs[1], "3/10", TypeRole.Caption).Should().BeApproximately(400 - 16, 0.5f);
     }
 
     [Fact]

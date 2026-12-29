@@ -418,6 +418,8 @@ Read on the base this slice is written on, with #2570, #2728, #3010 and #3011 in
   holds two entries gives it to neither, a control nested in it answers for its own, and a press on a button or a link
   stays theirs. Photon takes it before the press is read as one on empty space; the browser on the control's `mousedown`,
   putting the caret at the side of the text the press is on.
+- **The stack over an indicator hugs a floored field.** It asked for `Fill`, which a browser resolves to the row's own
+  height and Photon to the parent's: no theme had stated an indicator under a label inside before Material's.
 - **The upload area keeps the fields' corners.** `Upload` states its surface alone: a shape named there drops the
   radius the slot's container states (`PartStyle`'s merge), which moved the area from Md to Large on Photon and from 4
   to 16 under Material.
