@@ -112,6 +112,41 @@ public class HeldObjectsTests
         page.TypeScript.Should().Contain("_cart: { same: { of: Cart, own: true, with: [], members: {} } }");
     }
 
+    /// <summary>An ordering by a key compares the keys and asks an element nothing, where <c>Distinct</c> asks each its
+    /// <c>Equals</c>, and with it what that reads.</summary>
+    [Theory]
+    [InlineData("_lines.OrderBy(line => line.N).ThenByDescending(line => line.N).ToList()[0].N", false)]
+    [InlineData("_lines.MinBy(line => line.N)!.N", false)]
+    [InlineData("_lines.Distinct().ToList()[0].N", true)]
+    public void AnOrderingByAKey_ReadsNothingOfWhatItsElementKeeps(string asked, bool reads)
+    {
+        var page = Page("List<Line> _lines = new();", "var line = new Line(); line.See(); _lines.Add(line);", $"return new Text($\"{{{asked}}}\");",
+            "public sealed class Line { private int _version; public int N { get; set; } public void See() => _version++; "
+            + "public override bool Equals(object? other) => other is Line line && line._version == _version; public override int GetHashCode() => _version; }");
+
+        page.Errors.Where(error => error.Code == "EQ2021").Should().HaveCount(reads ? 1 : 0);
+    }
+
+    /// <summary>A class the keys are made of compares itself in the browser, so one that arrives is built again there: it is the
+    /// key, an item of one, or what a key held as an <c>object</c> was before. What another key of the row is stays as it came.</summary>
+    [Theory]
+    [InlineData("_rows.OrderBy(row => row.Weight).First().N", true)]
+    [InlineData("_rows.OrderBy(row => (row.N, row.Weight)).First().N", true)]
+    [InlineData("_rows.OrderBy(row => (object)row.Weight).First().N", true)]
+    [InlineData("_rows.OrderBy(row => row.N).ThenBy(row => { return (IComparable)row.Weight; }).First().N", true)]
+    [InlineData("_rows.MinBy(row => row.N > 1 ? (object)row.N : row.Weight)!.N", true)]
+    [InlineData("_rows.OrderBy(row => row.N).First().N", false)]
+    [InlineData("_rows.OrderBy(row => (object)row.N).First().N", false)]
+    public void AClassAnOrderingCompares_IsBuiltAgainInTheBrowser(string asked, bool built)
+    {
+        var page = Page("List<Row> _rows = new();", "_rows.Add(new Row());", $"return new Text($\"{{{asked}}}\");",
+            "public sealed class Row { public int N { get; set; } public Weight Weight { get; set; } = new(); } "
+            + "public sealed class Weight : IComparable { public int Grams { get; set; } public int CompareTo(object? other) => Grams.CompareTo((other as Weight)?.Grams ?? 0); }");
+
+        page.Errors.Should().BeEmpty();
+        page.TypeScript.Contains("of: Weight").Should().Be(built, page.TypeScript);
+    }
+
     /// <summary>A write inside a struct a class keeps is a change of what it keeps, as one of its field is.</summary>
     [Fact]
     public void AStructAClassKeepsAndWritesInto_IsItsOwnState()
