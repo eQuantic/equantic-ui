@@ -209,9 +209,15 @@ describe('chrome beside a bookmark covers nothing of it', () => {
   });
 
   it('a bookmark with no width, at the very start of a header, is under it', () => {
-    pinned(0, 1000, 56);
-    bookmark(0, 0);
+    pinned(231, 1000, 56);
+    bookmark(231, 231);
     expect(room()).toBe('56px');
+  });
+
+  it('and one at the very start of the window is beside a side bar at its end', () => {
+    pinned(800, 1000, 720);
+    bookmark(0, 0);
+    expect(room()).toBe('0px');
   });
 
   it('a bookmark inside the chrome travels with it, and is covered by the rest', () => {

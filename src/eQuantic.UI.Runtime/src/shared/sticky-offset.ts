@@ -61,8 +61,10 @@ function standsBeside(chrome: HTMLElement, box: DOMRect, bookmarks: HTMLElement[
     // Not drawn: an arm of a layout for another width has no box, and answers zero for all of it.
     if (at.width === 0 && at.height === 0 && at.left === 0 && at.top === 0) continue;
     if (!chrome.contains(bookmark)) {
-      // A pager's next page starts at the very edge, which is where a scrollbar that takes room begins.
-      if (at.right <= 0 || at.left >= (document.documentElement.clientWidth || window.innerWidth)) return false;
+      // A pager's next page starts at the very edge, which is where a scrollbar that takes room begins. One with no width
+      // at the start of the window ends there too, and is in it.
+      const past = at.left >= (document.documentElement.clientWidth || window.innerWidth);
+      if (past || (at.left < 0 && at.right <= 0)) return false;
       // Two neighbours share an edge to within the fraction a layout leaves, and a bookmark may have no width at all.
       if (at.left < box.right - 1 && (at.right > box.left + 1 || at.left >= box.left)) return false;
     }
