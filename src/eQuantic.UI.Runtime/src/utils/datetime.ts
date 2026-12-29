@@ -1240,6 +1240,10 @@ export class TimeOnly {
   toTimeSpan(): TimeSpan {
     return new TimeSpan(this.ticks);
   }
+  /** `this - other`: the time from the other one to this, across midnight where this comes first. */
+  diff(other: TimeOnly): TimeSpan {
+    return this.wrap(-other.ticks).toTimeSpan();
+  }
 
   /** Wraps within a 24h day, matching .NET TimeOnly.Add*. */
   private wrap(deltaTicks: bigint): TimeOnly {

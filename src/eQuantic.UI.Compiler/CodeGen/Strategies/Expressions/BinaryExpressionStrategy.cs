@@ -61,6 +61,15 @@ public class BinaryExpressionStrategy : IExpressionIrStrategy
         if (bound is { OperatorMethod: { MethodKind: MethodKind.UserDefinedOperator, IsImplicitlyDeclared: false } operatorMethod }
             && UserDefinedOperators.Binary(operatorMethod, op, leftIr, rightIr, bound.IsLifted, context) is { } userDefined)
             return userDefined;
+        // C# counts the == of two Delegates as its own, so the bound tree names no method, and .NET answers no for two of different
+        // delegate types, which no function here says it is. Two of one type C# compares as that type, by the identity the browser holds
+        // each by (boundDelegate). One of a type beside a Delegate it compares by reference, and so two MulticastDelegates: a method
+        // taken twice is two objects there and one function here, as ReferenceEquals has it (delegates.ts).
+        if (bound is { OperatorMethod: null, OperatorKind: BinaryOperatorKind.Equals or BinaryOperatorKind.NotEquals,
+                LeftOperand.Type: { SpecialType: SpecialType.System_Delegate } anyDelegate }
+            && anyDelegate.GetMembers(op == "==" ? "op_Equality" : "op_Inequality").OfType<IMethodSymbol>().FirstOrDefault() is { } ofDelegates
+            && TranslatedOperators.ReportIfUntranslated(ofDelegates, binary, context))
+            return JsExpr.Callish("undefined");
 
         // `|`, `&` and `^` on two BOOLS are C#'s non-short-circuit logical operators, and JavaScript
         // has no operator that is both: its `|`/`&` answer a number, its `||`/`&&` skip the right
@@ -154,7 +163,8 @@ public class BinaryExpressionStrategy : IExpressionIrStrategy
             var nlt = context.SemanticHelper.GetType(binary.Left);
             var nrt = context.SemanticHelper.GetType(binary.Right);
             var lifted = bound is not null
-                ? bound.IsLifted && bound.OperatorMethod is null
+                // A Guid is its text, whose relation is JavaScript's own over two of them, and false over none.
+                ? bound.IsLifted && (bound.OperatorMethod is null || bound.OperatorMethod.ContainingType.IsNamed("System.Guid"))
                 : nlt.IsNullablePrimitiveNumeric() || nrt.IsNullablePrimitiveNumeric();
             if (lifted)
             {
@@ -486,13 +496,14 @@ public class BinaryExpressionStrategy : IExpressionIrStrategy
             return op switch { "+" => $"{left}.add({right}, 't')", "-" => $"{left}.subtract({right}, 't')", _ => null };
         }
 
-        // DateOnly/TimeOnly: comparisons + equality (no operator arithmetic modelled here).
+        // DateOnly/TimeOnly: comparisons and equality, and the time from one time of day to another, across midnight where it has to.
         bool lDo = lt.IsNamed("System.DateOnly"), rDo = rt.IsNamed("System.DateOnly");
         bool lTo = lt.IsNamed("System.TimeOnly"), rTo = rt.IsNamed("System.TimeOnly");
         if ((lDo && rDo) || (lTo && rTo))
         {
             return op switch
             {
+                "-" when lTo => $"{left}.diff({right})",
                 "==" => $"{left}.equals({right})",
                 "!=" => $"!{left}.equals({right})",
                 "<" => $"({left}.compareTo({right}) < 0)",
