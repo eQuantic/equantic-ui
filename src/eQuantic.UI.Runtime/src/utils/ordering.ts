@@ -10,9 +10,8 @@
  *  - `comparable` — by the value's own `compareTo`: a decimal, a date, and a type of the app's own
  *    that implements `IComparable`;
  *  - `boxed` — a key held as `object` or `IComparable`, by the type the value shows it has: what is
- *    boxed with its type (an enum's member, a float) by that type, a tuple by its items in turn, and
- *    anything else by its kind, a text in the current culture, since a char and a string of one
- *    character are one string here, as is an enum's member inside a tuple;
+ *    boxed with its type (an enum's member, a float, a char) by that type, a tuple by its items in turn, each
+ *    boxed so too, and anything else by its kind, a text in the current culture;
  *  - `reference` — a key held as a type no tuple has, a class or an interface of a collection: the same, but an
  *    array there is a list, which has no order;
  *  - `uncomparable` — a struct .NET cannot compare, which throws for a value beside itself too;
@@ -26,11 +25,11 @@
  */
 import { Boxed, compareTo as compareBoxed } from './box';
 import { exception } from './exceptions';
-import { isReference } from './marks';
 import { typeOf } from './protocols';
 import { implementsInterface } from './runtime-types';
 import { uncomparable } from './sort';
 import { compare as compareStrings } from './string-statics';
+import { isTuple } from './tuples';
 import { heldType } from './unboxing';
 import { isFixedSize } from './view';
 
@@ -175,7 +174,7 @@ function byWhatEachIs(a: unknown, b: unknown, comparable: (value: unknown) => bo
  */
 function isComparable(value: unknown): boolean {
   if (typeof value !== 'object' || value instanceof Boxed) return typeof value !== 'function';
-  if (Array.isArray(value)) return !isReference(value) && !isFixedSize(value);
+  if (Array.isArray(value)) return isTuple(value) && !isFixedSize(value);
   if (typeof (value as Partial<Comparable>).compareTo !== 'function') return false;
   return typeOf(value) !== undefined || implementsInterface(value, 'System.IComparable');
 }
@@ -184,7 +183,7 @@ function isComparable(value: unknown): boolean {
 function byItself(a: unknown, b: unknown): number {
   if (a instanceof Boxed) return compareBoxed(a, b);
   // A tuple compares itself as `ValueTuple` does, each item by its own default comparer.
-  if (Array.isArray(a)) return byBoxedItems(a, b);
+  if (isTuple(a)) return byBoxedItems(a, b);
   if (typeof a === 'object') return (a as Comparable).compareTo(b);
   if (typeof a !== typeof b) {
     throw exception('System.ArgumentException', `Object must be of type ${heldType(a).replace('System.', '')}.`);
@@ -192,13 +191,26 @@ function byItself(a: unknown, b: unknown): number {
   return typeof a === 'string' ? byText(a, b) : typeof a === 'number' ? byReal(a, b) : byValue(a, b);
 }
 
+/**
+ * `ValueTuple`'s own `CompareTo(object)`, which takes a tuple of its own type and refuses any other value. What a tuple holds as an
+ * `object` may be of another type in each, and .NET asks it only where the items before it are equal, so the types of two items
+ * are asked when they are met, and two tuples of different types that differ before that are ordered.
+ */
 function byBoxedItems(a: readonly unknown[], b: unknown): number {
-  if (!Array.isArray(b) || a.length !== b.length) {
-    throw exception('System.ArgumentException', "The parameter should be a ValueTuple type of appropriate arity. (Parameter 'other')");
-  }
+  const refused = (): Error => exception('System.ArgumentException', `Argument must be of type ${heldType(a)}. (Parameter 'other')`);
+  if (!isTuple(b, a.length)) throw refused();
   for (let at = 0; at < a.length; at++) {
+    if (!isOfOneType(a[at], b[at])) throw refused();
     const order = byBox(a[at], b[at]);
     if (order !== 0) return order;
   }
   return 0;
+}
+
+/** Whether two items of one place in two tuples may be of one type, by what each shows of its own: a null is of any. */
+function isOfOneType(a: unknown, b: unknown): boolean {
+  if (a == null || b == null) return true;
+  if (a instanceof Boxed || b instanceof Boxed) return a instanceof Boxed && b instanceof Boxed && a.type === b.type;
+  if (isTuple(a)) return isTuple(b, a.length) && a.every((item, at) => isOfOneType(item, b[at]));
+  return typeof a === typeof b;
 }

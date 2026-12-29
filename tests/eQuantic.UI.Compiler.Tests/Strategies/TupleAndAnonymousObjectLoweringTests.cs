@@ -158,12 +158,12 @@ public class TupleAndAnonymousObjectLoweringTests
         TestHelper.ConvertExpression("object.Equals(1, 1)").Should().Be("$eq.equals(1, 1)");
         TestHelper.ConvertExpression("Object.Equals(\"a\", null)").Should().Be("$eq.equals('a', null)");
         TestHelper.ConvertExpression("System.Object.Equals((new[] { 1 }, 1), (new[] { 1 }, 1))")
-            .Should().Be("$eq.collections.tupleEquality(false, false)([...[[1], 1]], [...[[1], 1]])");
+            .Should().Be("$eq.collections.tupleEquality(false, false)([[1], 1], [[1], 1])");
         TestHelper.ConvertExpression("object.Equals(new { A = (byte)1 }, new { A = 1 })")
             .Should().Be("$eq.logic.and($eq.anonymous({ a: 1 }) == null, $eq.anonymous({ a: 1 }) == null)");
         // A byte and an int, a char and a string: two types the browser holds alike.
         TestHelper.ConvertExpression("object.Equals((byte)1, 1)").Should().Be("$eq.logic.and(1 == null, 1 == null)");
-        TestHelper.ConvertExpression("object.Equals('a', \"a\")").Should().Be("$eq.logic.and('a' == null, 'a' == null)");
+        TestHelper.ConvertExpression("object.Equals('a', \"a\")").Should().Be("$eq.logic.and($eq.box('a', 'System.Char') == null, 'a' == null)");
         // A list, by reference, whichever operand says so.
         TestHelper.ConvertExpression("object.Equals(numbers, numbers)")
             .Should().Be("$eq.collections.sameItem(this.numbers, this.numbers)");

@@ -6,6 +6,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Operations;
 using eQuantic.UI.Compiler.CodeGen.Extensions;
+using eQuantic.UI.Compiler.CodeGen.Strategies;
 using eQuantic.UI.Compiler.Services;
 
 namespace eQuantic.UI.Compiler.CodeGen;
@@ -380,14 +381,15 @@ internal static class ExplicitImplementations
 
     /// <summary>
     /// Whether a conversion of a value of <paramref name="from"/> hands on the very value the browser holds:
-    /// an identity, an implicit reference's, and a box of a number, a bool, a char or an enum, which the
-    /// browser holds as itself. A cast down, or an <c>as</c>, may answer otherwise than the value it is given
-    /// (Copilot's second review of #1139). A box of a struct or a tuple copies it (<c>ValueCopies</c>), and a numeric conversion may
+    /// an identity, an implicit reference's, and a box of a number or a bool, which the browser holds as itself. A
+    /// cast down, or an <c>as</c>, may answer otherwise than the value it is given (Copilot's second review of #1139). A box of an
+    /// enum's member, a float or a char carries its type (<see cref="Boxing.IsBoxed"/>), so a member left out for one that hands
+    /// its value on gave the caller a plain one (#3169). A box of a struct or a tuple copies it (<c>ValueCopies</c>), and a numeric conversion may
     /// change what the browser holds (an <c>int</c> widened to a <c>long</c> is a BigInt).
     /// </summary>
     private static bool Kept(Conversion conversion, ITypeSymbol? from) =>
         conversion.IsIdentity || conversion is { IsReference: true, IsImplicit: true }
-        || conversion.IsBoxing && from is { SpecialType: not SpecialType.None } or { TypeKind: TypeKind.Enum };
+        || conversion.IsBoxing && from is { SpecialType: not SpecialType.None } && !Boxing.IsBoxed(from);
 
     /// <summary>Whether what a member hands back of <paramref name="from"/> reaches its caller as its own
     /// <paramref name="to"/> with the value it had (<see cref="Kept(Conversion, ITypeSymbol)"/>).</summary>

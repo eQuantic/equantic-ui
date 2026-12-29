@@ -6,6 +6,7 @@
 
 import { afterEach, describe, expect, it } from 'vitest';
 import { WebAnalytics } from './analytics';
+import { box, CHAR } from '../../utils/box';
 import { dictionary } from '../../utils/dictionary';
 
 interface AnalyticsWindow {
@@ -52,6 +53,31 @@ describe('WebAnalytics (IAnalytics realization)', () => {
       { event: 'refund', value: 7 },
       { event: 'share', channel: 'mail' },
     ]);
+  });
+
+  it('hands the tag manager a char and a member as the values they are, and in no box', () => {
+    w.__EQ_ANALYTICS__ = {};
+    const tone = { names: ['Cool'], keys: ['cool'], values: [1], flags: false, digits: 8 };
+    const analytics = new WebAnalytics();
+
+    analytics.track('a', dictionary<string, unknown>([['grade', box('A', CHAR)]]));
+    analytics.track('b', { tone: box('cool', 'Tone', tone) });
+
+    const [first, second] = w.dataLayer as Record<string, unknown>[];
+    expect(first.grade).toBe('A');
+    expect(second.tone).toBe('cool');
+  });
+
+  it('hands over what a list and a dictionary of the data hold, each in no box, and a dictionary as an object', () => {
+    w.__EQ_ANALYTICS__ = {};
+    const day = new Date(0);
+    const line = dictionary<string, unknown>([['item_id', 'x'], ['grade', box('A', CHAR)]]);
+
+    new WebAnalytics().track('purchase', { items: [line, box('B', CHAR)], of: { grade: box('C', CHAR) }, day });
+
+    const [sent] = w.dataLayer as Record<string, unknown>[];
+    expect(sent).toEqual({ event: 'purchase', items: [{ item_id: 'x', grade: 'A' }, 'B'], of: { grade: 'C' }, day });
+    expect(sent.day).toBe(day);
   });
 
   it('keeps a field named "__proto__" as a field, whatever shape the data crossed as', () => {
