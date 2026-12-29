@@ -32,7 +32,7 @@ internal static class MembersNobodyNames
 
     internal static readonly Family[] All =
     [
-        new("R.Equals", "public sealed record R(int N) { @public bool Equals(R? other) => other is not null && N % 10 == other.N % 10; public override int GetHashCode() => N % 10; } public sealed record Holder(R One);",
+        new("R.Equals", "public sealed record R(int N) { @public bool Equals(R? other) => other is not null && N % 10 == other.N % 10; public override int GetHashCode() => N % 10; } public sealed record Holder(R One); public record Held(R One); public sealed record Below(R One, int M) : Held(One) { }",
         [
             new("==", "return new R(1) == new R(11);"),
             new("!=", "return new R(1) != new R(11);"),
@@ -40,6 +40,7 @@ internal static class MembersNobodyNames
             new("a tuple's ==", "return (new R(1), 2) == (new R(11), 2);"),
             new("a tuple's !=", "return (new R(1), 1) != (new R(11), 1);"),
             new("a record of it", "return new Holder(new R(1)) == new Holder(new R(11));"),
+            new("a record derived from a record of it", "return new Below(new R(1), 2) == new Below(new R(11), 2);"),
             new("Contains", "return new List<R> { new R(1) }.Contains(new R(11));"),
             new("Equals of a value typed object", "object one = new R(1); return one.Equals(new R(11));"),
             new("Contains of values typed object", "return new List<object> { new R(1) }.Contains(new R(11));"),
@@ -124,6 +125,10 @@ internal static class MembersNobodyNames
         [
             new("Sort by the contract with no type", "var all = new List<C> { new C(2), new C(1) }; all.Sort(); return all[0].N;", Order),
         ]),
+        new("C.CompareTo", "public class P(int start) { public int N = start; } public class C(int start) : P(start), IComparable { @public int CompareTo(object? other) => N.CompareTo(((C)other!).N); }",
+        [
+            new("Sort of a base that takes no order", "var all = new List<P> { new C(2), new C(1) }; all.Sort(); return all[0].N;", Order),
+        ]),
         new("Cmp.Compare", "public class Cmp : IComparer<int> { @public int Compare(int a, int b) => b - a; }",
         [
             new("Sort by a comparer", "var all = new List<int> { 1, 2 }; all.Sort(new Cmp()); return all[0];"),
@@ -163,7 +168,7 @@ internal static class MembersNobodyNames
     /// does.</summary>
     internal static readonly Family Beside = new("beside",
         "public class Bag : IEnumerable<int> { public int N = 2; @public IEnumerator<int> GetEnumerator() { yield return 1; yield return N; } IEnumerator IEnumerable.GetEnumerator() => GetEnumerator(); } "
-        + "public class C(int start) : IComparable<C> { public int N = start; @public int CompareTo(C? other) => 0; } public class ByN : IComparer<C> { public int Compare(C? a, C? b) => a!.N - b!.N; } public record Q(int N); public record B(int N) { @public virtual bool Equals(B? other) => other is not null; public override int GetHashCode() => 1; } "
+        + "public class C(int start) : IComparable<C> { public int N = start; @public int CompareTo(C? other) => 0; } public class ByN : IComparer<C> { public int Compare(C? a, C? b) => a!.N - b!.N; } public record Q(int N); public record Root(int N); public record Kin(int N) : Root(N); public record B(int N) { @public virtual bool Equals(B? other) => other is not null; public override int GetHashCode() => 1; } "
         + "public record J(int N, int M) : B(N) { public virtual bool Equals(J? other) => other is not null && M == other.M; public override int GetHashCode() => M; } public record Parcel(B One, int Size) { public virtual bool Equals(Parcel? other) => other is not null && Size == other.Size; public override int GetHashCode() => Size; } public class Plain { public int N; } "
         + "public class E : IDisposable { public int Ends; public void Dispose() => Ends++; } public static class Say { public static string It<T>(T value) => $\"{value}\"; public static int Kept(IEnumerable<int>? all) => all is null ? 0 : 1; }",
         [
@@ -180,6 +185,7 @@ internal static class MembersNobodyNames
             new("OrderBy a member", "return new[] { new C(2), new C(1) }.OrderBy(c => c.N).First().N;"),
             new("Sort by a comparison", "var all = new List<C> { new C(2), new C(1) }; all.Sort((a, b) => a.N - b.N); return all[0].N;"),
             new("== of another record", "return new Q(1) == new Q(1);"),
+            new("== of a record whose sibling keeps its own", "return new Kin(1) == new Kin(1);"),
             new("== of a record that writes its own over a marked one", "return new J(1, 2) == new J(2, 2);"),
             new("== of a record whose own reads no marked part", "return new Parcel(new B(1), 2) == new Parcel(new B(2), 2);"),
             new("== of two references", "return new Plain() == new Plain();"),
@@ -198,6 +204,7 @@ internal static class MembersNobodyNames
     /// <summary>One of each member marked, which nothing of <see cref="Beside"/> can hold.</summary>
     internal const string OthersMarked =
         "public record R(int N) { [ServerOnly] public virtual bool Equals(R? other) => other is not null; public override int GetHashCode() => 1; } "
+        + "public record Other(int N) : Root(N) { [ServerOnly] public virtual bool Equals(Other? other) => other is not null; public override int GetHashCode() => 1; } "
         + "public class D : IDisposable { [ServerOnly] public void Dispose() { } } public class A { [ServerOnly] public TaskAwaiter<int> GetAwaiter() => Task.FromResult(5).GetAwaiter(); } "
         + "public class F : IFormattable { [ServerOnly] public string ToString(string? format, IFormatProvider? provider) => \"f\"; } ";
 }
