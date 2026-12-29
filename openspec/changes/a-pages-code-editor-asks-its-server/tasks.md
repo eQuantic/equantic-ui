@@ -1,0 +1,35 @@
+# Tasks
+
+## 1. The project for each editor
+
+- [ ] 1.1 `CSharpProject.Fork()`: the references, the settings and the files as they stand, and nothing typed since on either side
+- [ ] 1.2 The check: what a fork costs in memory, held by a test that counts and not by a clock; a file edited in one and asked in the other
+
+## 2. The server
+
+- [ ] 2.1 `UseCodeServer`, `Serve`, the rule and its refusal at startup, `Eq:CodeServer` and its validator
+- [ ] 2.2 The endpoint: the origin, the body's cap, who may ask, the kinds, the cancellation, the time and the count of questions
+- [ ] 2.3 The editors kept: the revisions, the edit applied, the text that was lost, the owner, the bound and the rest
+- [ ] 2.4 The list cut by the word, and an entry resolved by its place
+- [ ] 2.5 The check: each refusal and each limit over a real Kestrel, a question cancelled by its page seen cancelled by the provider
+
+## 3. The page
+
+- [ ] 3.1 `ICodeServer` and `IServedCode` in the engine, their module in the runtime, loaded by a page that asks for them
+- [ ] 3.2 The question: the revision, the lines that differ, the lost text, the refusal said once
+- [ ] 3.3 The answers revived as the engine's types, a range as a `CodeRange` and an entry as a `CodeCompletionItem`
+- [ ] 3.4 The two tables of kinds held to each other
+- [ ] 3.5 The check: a browser over a real server types a word, takes an entry with its documentation, and is told a signature
+
+## 4. The budget
+
+- [ ] 4.1 The bytes of a question and of an answer, held by a test over a file of 1,600 lines
+- [ ] 4.2 The time from a key to its list, in a browser against a server, with no delay and with a network's
+- [ ] 4.3 The served runtime's delta
+
+## 5. Documentation
+
+- [ ] 5.1 The wiki's page of the package in the five languages, and Security, under the release's mark
+- [ ] 5.2 The code page of the dashboard sample asks its server
+- [ ] 5.3 `docs/CODE-EDITOR-PLAN.md`, `docs/PRIOR-ART.md`, the ledger
+- [ ] 5.4 The company site searched
