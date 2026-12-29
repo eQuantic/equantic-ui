@@ -5,13 +5,14 @@ first argument alone and sought the value by the element type's own equality, an
 (#3282). The static form, `Enumerable.Contains(source, value, comparer)`, was refused.
 
 A comparer an app writes the way C# writes one did not build at all: `public bool Equals(string? a, string? b)` lowers to `equals`,
-the name the runtime asks a value for its own equality by, and was refused with EQ1007. Written as explicit members it built, and
-answered for its own equality too.
+the name the runtime asks a value for its own equality by, and was refused with EQ1007.
 
 ## What Changes
 
 - `Contains` asks the comparer it is handed: a `StringComparer`'s six, `EqualityComparer<T>.Create`, a comparer the app writes, and
   the element type's own equality for a null one.
+- The default comparer of a base is refused (EQ2007) where it asks another `IEquatable<T>` than the element type's own does, by every
+  operator and constructor that takes a comparer: it was taken for the element's.
 - The static form of `Contains` builds, with a comparer and without.
 - A comparer no twin carries fails the build with EQ2007, as a sort's does.
 - A class that implements `IEqualityComparer<T>` builds. Its `Equals(T, T)` and its `GetHashCode(T)` hold names of their own on the

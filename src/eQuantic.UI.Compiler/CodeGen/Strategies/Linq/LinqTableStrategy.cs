@@ -148,12 +148,12 @@ public class LinqTableStrategy : IExpressionIrStrategy
 
     /// <summary>A shape whose <c>Map</c> and <c>Set</c> find their keys by <paramref name="equality"/>: the
     /// runtime's dictionary and set, which take the same calls, and a membership asked of the other sequence
-    /// by the same equality.</summary>
+    /// by the same equality, which walks it: .NET reads it into a set, and asks no Contains of its own.</summary>
     private static string ByValue(string template, string equality) => template
         .Replace("new Map()", $"{Eq.Dictionary}(null, {equality})")
         .Replace("new Set()", $"{Eq.HashSet}({equality})")
         .Replace("new Set(", $"{Eq.HashSet}({equality}, ")
-        .Replace("{1}.includes($x)", $"{Eq.Contains}({{1}}, $x, {equality})");
+        .Replace("{1}.includes($x)", $"{Eq.Query}.any({{1}}, {Eq.EqualTo}($x, null, {equality}))");
 
     /// <summary>The operators of the table that take a key COMPARER beside their selectors, whose
     /// overloads with one share their argument counts with the ones with an element selector.</summary>

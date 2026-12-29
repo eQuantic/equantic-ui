@@ -15,7 +15,7 @@ namespace eQuantic.UI.Compiler.Tests;
 /// </summary>
 public class LinqComparerOverloadsTests
 {
-    // A comparer the app writes, which asks for nothing the element type's own does.
+    // A comparer the app writes, whose answer is not the element type's own.
     private const string Comparer = "new Loose()";
 
     public static TheoryData<string> Overloads()
@@ -33,8 +33,12 @@ public class LinqComparerOverloadsTests
         foreach (var call in new[] { Extension(method), Static(method) })
         {
             var (js, diagnostics) = (TestHelper.ConvertCodeBlock(call), TestHelper.DiagnosticsForBlock(call));
-            (diagnostics.Any(diagnostic => diagnostic.Severity == ConversionSeverity.Error) || js.Contains("new Loose()"))
-                .Should().BeTrue($"'{call}' leaves its comparer out: {js}");
+            var refusals = diagnostics.Where(diagnostic => diagnostic.Severity == ConversionSeverity.Error).ToList();
+            // EQ1004 is any construct with no translation, so it answers where it names the comparer or the form alone.
+            refusals.Where(refusal => refusal.Code is not ("EQ2004" or "EQ2007")
+                    && !(refusal.Code == "EQ1004" && (refusal.Message.Contains("in its static form") || refusal.Message.Contains("with a comparer"))))
+                .Should().BeEmpty($"'{call}' is refused for the comparer or for its form, and for nothing else");
+            (refusals.Count > 0 || js.Contains("new Loose()")).Should().BeTrue($"'{call}' leaves its comparer out: {js}");
         }
     }
 

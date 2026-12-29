@@ -16,7 +16,7 @@ public class OpenCollectionShapeTests
     public void Contains_OnACollectionInterface_AsksTheValueWhatItIs()
     {
         var result = TestHelper.ConvertExpression("selection.Contains(\"a\")");
-        result.Should().Be("$eq.collections.contains(this.selection, 'a')");
+        result.Should().Be("$eq.query.contains(this.selection, 'a')");
     }
 
     [Fact]
@@ -29,7 +29,7 @@ public class OpenCollectionShapeTests
         // the receiver is bound by the arrow an initializer takes (#539).
         var result = TestHelper.ConvertExpression("selection?.Contains(\"a\") == true");
         result.Should().Be(
-            "(($n0) => $n0 == null ? null : $eq.collections.contains($n0, 'a'))(this.selection) === true");
+            "(($n0) => $n0 == null ? null : $eq.query.contains($n0, 'a'))(this.selection) === true");
     }
 
     [Fact]
@@ -84,8 +84,32 @@ public class OpenCollectionShapeTests
     public void ASequence_IsAsOpenAsACollection()
     {
         TestHelper.ConvertExpression("sequence.Contains(\"a\")")
-            .Should().Be("$eq.collections.contains(this.sequence, 'a')");
+            .Should().Be("$eq.query.contains(this.sequence, 'a')");
     }
+
+    /// <summary>An array and a list pay nothing for a class of the app's that answers by its own <c>Contains</c> (#3315): a list's
+    /// face may be one. C# hands an array to the <c>Contains</c> of a span, and a null one is a span of nothing.</summary>
+    [Theory]
+    [InlineData("int[] held = [1]; var found = held.Contains(1);", "(held ?? []).includes(1);")]
+    [InlineData("List<int> held = [1]; var found = held.Contains(1);", "held.includes(1);")]
+    [InlineData("IList<int> held = new List<int>(); var found = held.Contains(1);", "$eq.collections.contains(held, 1);")]
+    [InlineData("IReadOnlyList<int> held = new List<int>(); var found = held.Contains(1);", "$eq.query.contains(held, 1);")]
+    [InlineData("var found = new[] { 1 }.Contains(1);", "[1].includes(1);")]
+    [InlineData("List<int> held = [1]; var found = Enumerable.Contains(held, 1);", "$eq.query.contains(held, 1);")]
+    [InlineData("List<string> held = []; object sought = 1; var found = held.Contains(sought);", "$eq.query.contains(held, sought, ")]
+    // A sequence of a type others derive from may be a collection of one of those, which .NET walks.
+    [InlineData("IEnumerable<object> held = []; var found = held.Contains(1);", ", 'System.Object');")]
+    [InlineData("var found = Enumerable.Contains<object>(new List<string>(), \"a\");", "$eq.query.contains([], 'a', 'gen');")]
+    [InlineData("ISet<int> held = new SortedSet<int>(); var found = held.Contains(1);", "$eq.collections.contains(held, 1);")]
+    [InlineData("IReadOnlySet<int> held = new SortedSet<int>(); var found = held.Contains(1);", "$eq.collections.contains(held, 1);")]
+    // Each finds a value by its type's own equality (#3322).
+    [InlineData("var found = new Queue<decimal>().Contains(1m);", ", true);")]
+    [InlineData("var found = new Stack<int[]>().Contains([1]);", ".contains([1]);")]
+    [InlineData("var found = new LinkedList<decimal>().Remove(1m);", ", true);")]
+    [InlineData("var held = new LinkedList<decimal>(); var found = new[] { 1m }.Count(held.Contains);", "(($find) => ($value) => $find($value, true))(held.contains.bind(held))")]
+    [InlineData("var found = new SortedSet<decimal>().Contains(1m);", ".contains($eq.decimal('1'));")]
+    public void WhatMayBeACollectionOfTheApps_IsAskedWhatItIs(string code, string expected) =>
+        TestHelper.ConvertCodeBlock(code).Should().Contain(expected);
 
     [Fact]
     public void ACollectionExpression_TakesItsShapeFromTheTARGET_NotFromTheBrackets()

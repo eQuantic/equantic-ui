@@ -652,10 +652,12 @@ that ordering, and SHALL leave the one held as it was.
 ### Requirement: Contains asks the comparer it is handed
 
 LINQ's `Contains` with an `IEqualityComparer<T>`, and an array's, SHALL walk its source and ask the comparer of each element, the
-element handed first, until one is found, a set's own equality never asked. The comparers that cross are a `StringComparer`'s six,
-`EqualityComparer<T>.Create`, a comparer the app writes, one written as explicit members included, and a null one, which asks for
-the element type's default. Any other SHALL fail the build with EQ2007. `Enumerable.Contains` in its static form SHALL answer as the
-extension does, its arguments evaluated in the order they are written.
+element handed first, until one is found, a set's own equality never asked. The comparers that cross are a `StringComparer`'s six and
+`EqualityComparer<T>.Create`, each written in the call, a class of the app's that implements the interface, by explicit members
+included, the default of the element type, and a null one, which asks for that default. Any other SHALL fail the build with EQ2007,
+the default of a base included where the base's `IEquatable<T>` is another than the element type's. `Enumerable.Contains` in its
+static form SHALL answer as the extension does, its arguments evaluated in the order they are written: a collection by its own
+`Contains` where no comparer is written.
 
 #### Scenario: A text in another case
 
@@ -676,6 +678,11 @@ extension does, its arguments evaluated in the order they are written.
 
 - **WHEN** browser-side code asks `Enumerable.Contains(words, "A", StringComparer.OrdinalIgnoreCase)`
 - **THEN** the answer is the extension's
+
+#### Scenario: The default of a base
+
+- **WHEN** a component hands `EqualityComparer<object>.Default` to a `Contains` over a class that implements `IEquatable<T>` over itself
+- **THEN** the build fails with EQ2007, where the class's own equality was asked
 
 ### Requirement: No LINQ operator leaves its comparer out
 

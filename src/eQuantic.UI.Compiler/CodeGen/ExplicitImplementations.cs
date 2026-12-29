@@ -148,7 +148,7 @@ internal static class ExplicitImplementations
     private static bool CanHold(ISymbol reached, ISymbol member, string name) =>
         !SymbolEqualityComparer.Default.Equals(reached.OriginalDefinition, member.OriginalDefinition)
         && reached.Kind == member.Kind && reached.IsStatic == member.IsStatic
-        && reached.MemberTwinName() == name
+        && reached.NameReached() == name
         && reached.ContainingType.TypeKind is TypeKind.Class or TypeKind.Struct
         && reached.Locations.Any(location => location.IsInSource)
         && !StaysOnTheServer(reached);

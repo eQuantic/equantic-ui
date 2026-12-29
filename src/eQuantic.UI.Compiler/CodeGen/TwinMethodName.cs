@@ -41,7 +41,7 @@ namespace eQuantic.UI.Compiler.CodeGen;
 /// <para>
 /// And so do the two members of an <c>IEqualityComparer&lt;T&gt;</c> (<see cref="OfAComparer"/>), which share their names with
 /// what the runtime asks a value for its own equality and hash, and answer for two others. The build refused a comparer
-/// written as C# writes one (EQ1007), and one written as explicit members was asked for its own equality with them (#3282).
+/// for it (EQ1007, #3282).
 /// </para>
 /// </summary>
 internal static class TwinMethodName
@@ -61,7 +61,7 @@ internal static class TwinMethodName
     /// The name a member of an <c>IEqualityComparer&lt;T&gt;</c> holds, the interface's own and every method that answers it, or
     /// null for any other: the names a runtime function that is handed a comparer calls it by (<c>utils/list.ts</c>).
     /// </summary>
-    private static string? OfAComparer(IMethodSymbol slot)
+    internal static string? OfAComparer(IMethodSymbol slot)
     {
         var name = SimpleName(slot);
         var held = (name, slot.Parameters.Length) switch

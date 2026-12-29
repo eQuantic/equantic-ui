@@ -49,6 +49,43 @@ public class ContainsWithAComparerConformanceTests
             public override int GetHashCode() => _most;
         }
 
+        // The comparer's members written as an interface's defaults, and as a class whose two contracts share an answer.
+        public interface ILoose : IEqualityComparer<string>
+        {
+            bool IEqualityComparer<string>.Equals(string? a, string? b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
+            int IEqualityComparer<string>.GetHashCode(string text) => text.Length;
+        }
+
+        public sealed class Quiet : ILoose { }
+
+        // Hands the older contract to the one it writes.
+        public sealed class Twice : IEqualityComparer<string>, System.Collections.IEqualityComparer
+        {
+            public bool Equals(string? a, string? b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
+            public int GetHashCode(string text) => text.Length;
+            bool System.Collections.IEqualityComparer.Equals(object? a, object? b) => Equals((string?)a, (string?)b);
+            int System.Collections.IEqualityComparer.GetHashCode(object value) => GetHashCode((string)value);
+        }
+
+        public readonly struct Nearly(int by) : IEqualityComparer<int>
+        {
+            public bool Equals(int a, int b) => Math.Abs(a - b) <= by;
+            public int GetHashCode(int value) => 0;
+        }
+
+        public sealed record Within(int By) : IEqualityComparer<int>
+        {
+            public bool Equals(int a, int b) => Math.Abs(a - b) <= By;
+            public int GetHashCode(int value) => 0;
+        }
+
+        // Ordered by its priority alone, and equal by all it holds.
+        public sealed record Job(int Priority, string Name) : IComparable<Job> { public int CompareTo(Job? other) => Priority.CompareTo(other?.Priority); }
+
+        public sealed class Numbered(int id) : IEquatable<Numbered> { public int Id => id; public bool Equals(Numbered? other) => other?.Id == id; }
+
+        public sealed record Moved { public int Id { get; set; } }
+
         public static class Search
         {
             public static bool Has<T>(IEnumerable<T> source, T value, IEqualityComparer<T>? comparer = null) => source.Contains(value, comparer);
@@ -56,6 +93,33 @@ public class ContainsWithAComparerConformanceTests
         """;
 
     private static void SameAsDotNet(params (string Name, string Statements)[] cases) => ModuleGraph.AssertSameAsDotNet(Types, false, cases);
+
+    /// <summary>In a source of their own: beside a <c>Contains</c> of generic code, whose comparer may be null, the elements would be
+    /// asked an <c>Equals</c> the browser has not, which the build refuses (#3188).</summary>
+    private const string EqualOnTheServer = """
+        #nullable enable
+        using System; using System.Collections.Generic; using System.Linq;
+
+        // Equal on the server alone, which a comparer in the browser never asks.
+        public sealed class Kept
+        {
+            public int Id { get; init; }
+            [eQuantic.UI.Primitives.ServerOnly] public override bool Equals(object? other) => other is Kept kept && kept.Id == Id;
+            [eQuantic.UI.Primitives.ServerOnly] public override int GetHashCode() => Id;
+        }
+
+        public sealed class ByKept : IEqualityComparer<Kept>
+        {
+            public bool Equals(Kept? a, Kept? b) => a?.Id == b?.Id;
+            public int GetHashCode(Kept kept) => kept.Id;
+        }
+        """;
+
+    /// <summary>A comparer handed is the one that is asked, so elements equal on the server alone are found by it.</summary>
+    [SkippableFact]
+    public void ElementsEqualOnTheServerAlone_AreFoundByTheComparer() => ModuleGraph.AssertSameAsDotNet(EqualOnTheServer, false,
+        ("over elements equal on the server alone", "return new List<Kept> { new() { Id = 1 } }.Contains(new Kept { Id = 1 }, new ByKept()).ToString();"),
+        ("either of two, over those", "var any = true; ByKept? held = null; return new List<Kept> { new() { Id = 1 } }.Contains(new Kept { Id = 1 }, any ? new ByKept() : held ?? new ByKept()).ToString();"));
 
     /// <summary>A text by each of the six comparisons, over an array, a list, a set and a query.</summary>
     [SkippableTheory]
@@ -81,6 +145,11 @@ public class ContainsWithAComparerConformanceTests
         ("held as the interface", "IEqualityComparer<string> how = new Loose(); return new[] { \"a\" }.Contains(\"A\", how).ToString();"),
         ("null where it may be", "IEqualityComparer<string>? how = null; return new[] { \"a\" }.Contains(\"A\", how) + \"|\" + new[] { \"a\" }.Contains(\"a\", how);"),
         ("one of two", "var loose = true; return new[] { \"a\" }.Contains(\"A\", loose ? new Loose() : null).ToString();"),
+        ("the defaults of an interface", "return new[] { \"a\" }.Contains(\"A\", new Quiet()).ToString();"),
+        ("both contracts of a comparer", "return new[] { \"a\" }.Contains(\"A\", new Twice()).ToString();"),
+        ("a struct and a record", "return new[] { 1, 5 }.Contains(6, new Nearly(1)) + \"|\" + new[] { 1, 5 }.Contains(7, new Nearly(1)) + \"|\" + new[] { 1, 5 }.Contains(3, new Within(2)) + \"|\" + new Within(2).Equals(new Within(2));"),
+        ("its members handed on as functions", "var how = new Loose(); Func<string?, string?, bool> same = how.Equals; Loose? none = null; return same(\"a\", \"A\") + \"|\" + (none?.Equals(\"a\", \"a\") == null);"),
+        ("its arguments named", "return new List<string> { \"a\" }.Contains(comparer: new Loose(), value: \"A\").ToString();"),
         ("handed on", "return Search.Has(new[] { \"a\" }, \"A\", new Loose()) + \"|\" + Search.Has(new[] { \"a\" }, \"A\") + \"|\" + Search.Has(new[] { new Row(1, \"a\") }, new Row(1, \"a\"));"));
 
     /// <summary>What a comparer compares and what it equals are two questions, which one name on its twin answered as one.</summary>
@@ -104,6 +173,9 @@ public class ContainsWithAComparerConformanceTests
     public void TheDefault_IsTheElementTypes() => SameAsDotNet(
         ("a null", "return new[] { \"a\" }.Contains(\"A\", null) + \"|\" + new[] { new Row(1, \"a\") }.Contains(new Row(1, \"a\"), null);"),
         ("named", "return new[] { 1.0m }.Contains(1.00m, EqualityComparer<decimal>.Default) + \"|\" + new List<double> { double.NaN }.Contains(double.NaN, EqualityComparer<double>.Default);"),
+        // C# infers the comparer's type for the element's, whose default asks no IEquatable<T> of a class below it.
+        ("a base's, over a class that answers IEquatable alone", "var kept = new Numbered(1); var all = new List<Numbered> { kept }; return all.Contains(new Numbered(1), EqualityComparer<object>.Default) + \"|\" "
+            + "+ all.Contains(kept, EqualityComparer<object>.Default) + \"|\" + all.Contains(new Numbered(1), null) + \"|\" + all.Append(new Numbered(1)).Distinct(EqualityComparer<object>.Default).Count();"),
         ("an enum", "return new List<Rank> { Rank.High }.Contains(Rank.High, null) + \"|\" + new List<Rank> { Rank.High }.Contains(Rank.Low, null);"),
         ("a tuple", "return new List<(int, string)> { (1, \"a\") }.Contains((1, \"a\"), null).ToString();"));
 
@@ -111,6 +183,9 @@ public class ContainsWithAComparerConformanceTests
     public void TheStaticForm_IsTheExtension() => SameAsDotNet(
         ("with a comparer", "return Enumerable.Contains(new[] { \"a\" }, \"A\", StringComparer.OrdinalIgnoreCase) + \"|\" + Enumerable.Contains(new List<string> { \"a\" }, \"A\", new Loose());"),
         ("with none", "return Enumerable.Contains(new[] { new Row(1, \"a\") }, new Row(1, \"a\")) + \"|\" + Enumerable.Contains(new HashSet<int> { 1 }, 2) + \"|\" + Enumerable.Contains(\"abc\", 'b');"),
+        // A collection is asked its own Contains where no comparer is written, and walked where one is, a null one too.
+        ("over a sorted set, by its order", "var jobs = new SortedSet<Job> { new(1, \"a\") }; return Enumerable.Contains(jobs, new Job(1, \"b\")) + \"|\" + Enumerable.Contains(jobs, new Job(1, \"b\"), null) + \"|\" + Enumerable.Contains(jobs, new Job(2, \"a\"));"),
+        ("over a set whose element moved", "var one = new Moved { Id = 1 }; var kept = new HashSet<Moved> { one }; one.Id = 2; return Enumerable.Contains(kept, one) + \"|\" + Enumerable.Contains(kept, one, null);"),
         ("its arguments named", "var asked = \"\"; T Ask<T>(string name, T value) { asked += name; return value; } "
             + "var found = Enumerable.Contains(comparer: Ask(\"c\", (IEqualityComparer<string>)new Loose()), value: Ask(\"v\", \"A\"), source: Ask(\"s\", new[] { \"a\" })); return found + asked;"));
 
@@ -120,5 +195,6 @@ public class ContainsWithAComparerConformanceTests
         ("a list", "List<string> none = null!; try { return none.Contains(\"a\", new Loose()).ToString(); } catch (ArgumentNullException e) { return e.Message; }"),
         ("a list, in the static form", "List<string> none = null!; try { return Enumerable.Contains(none, \"a\").ToString(); } catch (ArgumentNullException e) { return e.Message; }"),
         ("an array", "string[] none = null!; return none.Contains(\"a\", new Loose()).ToString();"),
+        ("an array behind a ?.", "string[]? none = null; string[]? some = [\"a\"]; return (none?.Contains(\"A\", StringComparer.OrdinalIgnoreCase) == null) + \"|\" + some?.Contains(\"A\", StringComparer.OrdinalIgnoreCase) + \"|\" + some?.Contains(\"b\", EqualityComparer<string>.Create((a, b) => a?.Length == b?.Length));"),
         ("behind a ?.", "List<string>? none = null; List<string>? some = new() { \"a\" }; return (none?.Contains(\"A\", new Loose()) == null) + \"|\" + some?.Contains(\"A\", new Loose());"));
 }
