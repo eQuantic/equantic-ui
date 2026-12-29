@@ -16,7 +16,8 @@
 .eq-kqfmnh{border:2px solid var(--eq-color-border-strong, light-dark(#c9ced6, #4c5664))}
 .eq-m92pvu{display:flex}
 .eq-mc2xdp{justify-content:flex-start}
-.eq-s01o67{width:22px}
+.eq-s01o67{width:22px;&&&{--eq-hugs:initial;--eq-line:initial;--eq-px: }
+}
 .eq-z2pkxm{border-radius:4px}
 ### semantics
 Checkbox "" (checked Off)
@@ -40,7 +41,8 @@ Checkbox 0 0 22x22
 .eq-96qelu{height:20px}
 .eq-bo3n4y{flex-shrink:0}
 .eq-ewlixa{align-items:center}
-.eq-i95eb9{width:20px}
+.eq-i95eb9{width:20px;&&&{--eq-hugs:initial;--eq-line:initial;--eq-px: }
+}
 .eq-kngwsg{pointer-events:none}
 .eq-kqfmnh{border:2px solid var(--eq-color-border-strong, light-dark(#c9ced6, #4c5664))}
 .eq-m92pvu{display:flex}

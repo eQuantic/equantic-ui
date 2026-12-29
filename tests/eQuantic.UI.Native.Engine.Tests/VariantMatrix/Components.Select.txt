@@ -25,7 +25,8 @@
 .eq-168ghzj{flex:1 1 0%}
 .eq-16x7aca{display:block}
 .eq-19dgm5h{gap:8px}
-.eq-19vml7g{width:16px}
+.eq-19vml7g{width:16px;&&&{--eq-hugs:initial;--eq-line:initial;--eq-px: }
+}
 .eq-1avhl7d{display:grid}
 .eq-1e4k1c{grid-template-columns:100%}
 .eq-1gudvpj{min-height:0}
@@ -91,7 +92,8 @@ Select 0 0 480x40
 .eq-168ghzj{flex:1 1 0%}
 .eq-16x7aca{display:block}
 .eq-19dgm5h{gap:8px}
-.eq-19vml7g{width:16px}
+.eq-19vml7g{width:16px;&&&{--eq-hugs:initial;--eq-line:initial;--eq-px: }
+}
 .eq-1avhl7d{display:grid}
 .eq-1e4k1c{grid-template-columns:100%}
 .eq-1gudvpj{min-height:0}

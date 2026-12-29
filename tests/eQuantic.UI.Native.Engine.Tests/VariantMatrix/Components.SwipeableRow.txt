@@ -2,7 +2,7 @@
 ### web
 <div class="eq-box eq-5ew4ww eq-akjizx eq-mbtjfn">
 <div class="eq-1avhl7d eq-1eviv88">
-<div class="eq-layer eq-1pwthtl eq-1xlbso6 eq-4xxlvk eq-lgyrlq eq-mfc69x">
+<div class="eq-layer eq-corner eq-1pwthtl eq-1xlbso6 eq-4xxlvk eq-lgyrlq eq-mfc69x">
 <button class="eq-pressable eq-press eq-1jjc6f6">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1k117pa eq-1yxcnfo eq-bo3n4y">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1gwdd6k eq-1jjc6f6 eq-5ew4ww eq-aexooi eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
@@ -43,7 +43,8 @@
 .eq-1pwthtl{z-index:1}
 .eq-1w1wt6p{align-items:flex-start}
 .eq-1xlbso6{top:0}
-.eq-1yxcnfo{width:96px}
+.eq-1yxcnfo{width:96px;&&&{--eq-hugs:initial;--eq-line:initial;--eq-px: }
+}
 .eq-4xxlvk{bottom:0}
 .eq-5ew4ww{min-width:0}
 .eq-5hocaj{background-color:var(--eq-color-surface, light-dark(#ffffff, #14181e))}
@@ -54,7 +55,8 @@
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-g7fowl{pointer-events:auto}
-.eq-i95eb9{width:20px}
+.eq-i95eb9{width:20px;&&&{--eq-hugs:initial;--eq-line:initial;--eq-px: }
+}
 .eq-kngwsg{pointer-events:none}
 .eq-lgyrlq{inset-inline-end:0}
 .eq-m92pvu{display:flex}
@@ -84,7 +86,7 @@ SwipeableRow 0 0 480x24
 ### web
 <div class="eq-box eq-5ew4ww eq-akjizx eq-mbtjfn">
 <div class="eq-1avhl7d eq-1eviv88">
-<div class="eq-layer eq-1pwthtl eq-1xlbso6 eq-4xxlvk eq-lgyrlq eq-mfc69x">
+<div class="eq-layer eq-corner eq-1pwthtl eq-1xlbso6 eq-4xxlvk eq-lgyrlq eq-mfc69x">
 <button class="eq-pressable eq-press eq-1jjc6f6">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1k117pa eq-1yxcnfo eq-bo3n4y">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1gwdd6k eq-1jjc6f6 eq-5ew4ww eq-aexooi eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
@@ -125,7 +127,8 @@ SwipeableRow 0 0 480x24
 .eq-1pwthtl{z-index:1}
 .eq-1w1wt6p{align-items:flex-start}
 .eq-1xlbso6{top:0}
-.eq-1yxcnfo{width:96px}
+.eq-1yxcnfo{width:96px;&&&{--eq-hugs:initial;--eq-line:initial;--eq-px: }
+}
 .eq-4xxlvk{bottom:0}
 .eq-5ew4ww{min-width:0}
 .eq-5hocaj{background-color:var(--eq-color-surface, light-dark(#ffffff, #14181e))}
@@ -136,7 +139,8 @@ SwipeableRow 0 0 480x24
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-g7fowl{pointer-events:auto}
-.eq-i95eb9{width:20px}
+.eq-i95eb9{width:20px;&&&{--eq-hugs:initial;--eq-line:initial;--eq-px: }
+}
 .eq-kngwsg{pointer-events:none}
 .eq-lgyrlq{inset-inline-end:0}
 .eq-m92pvu{display:flex}
@@ -166,7 +170,7 @@ SwipeableRow 0 0 480x24
 ### web
 <div class="eq-box eq-5ew4ww eq-akjizx eq-mbtjfn">
 <div class="eq-1avhl7d eq-1eviv88">
-<div class="eq-layer eq-1pwthtl eq-1xlbso6 eq-4xxlvk eq-lgyrlq eq-mfc69x">
+<div class="eq-layer eq-corner eq-1pwthtl eq-1xlbso6 eq-4xxlvk eq-lgyrlq eq-mfc69x">
 <button class="eq-pressable eq-press eq-1jjc6f6">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1yxcnfo eq-bo3n4y eq-ymfs57">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1gwdd6k eq-1jjc6f6 eq-5ew4ww eq-aexooi eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
@@ -205,7 +209,8 @@ SwipeableRow 0 0 480x24
 .eq-1pwthtl{z-index:1}
 .eq-1w1wt6p{align-items:flex-start}
 .eq-1xlbso6{top:0}
-.eq-1yxcnfo{width:96px}
+.eq-1yxcnfo{width:96px;&&&{--eq-hugs:initial;--eq-line:initial;--eq-px: }
+}
 .eq-4xxlvk{bottom:0}
 .eq-5ew4ww{min-width:0}
 .eq-5hocaj{background-color:var(--eq-color-surface, light-dark(#ffffff, #14181e))}
@@ -216,7 +221,8 @@ SwipeableRow 0 0 480x24
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-g7fowl{pointer-events:auto}
-.eq-i95eb9{width:20px}
+.eq-i95eb9{width:20px;&&&{--eq-hugs:initial;--eq-line:initial;--eq-px: }
+}
 .eq-kngwsg{pointer-events:none}
 .eq-lgyrlq{inset-inline-end:0}
 .eq-m92pvu{display:flex}
@@ -248,7 +254,7 @@ SwipeableRow 0 0 480x24
 ### web
 <div class="eq-box eq-5ew4ww eq-akjizx eq-mbtjfn">
 <div class="eq-1avhl7d eq-1eviv88">
-<div class="eq-layer eq-1pwthtl eq-1xlbso6 eq-4xxlvk eq-lgyrlq eq-mfc69x">
+<div class="eq-layer eq-corner eq-1pwthtl eq-1xlbso6 eq-4xxlvk eq-lgyrlq eq-mfc69x">
 <button class="eq-pressable eq-press eq-1jjc6f6">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1yxcnfo eq-bo3n4y eq-ymfs57">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1gwdd6k eq-1jjc6f6 eq-5ew4ww eq-aexooi eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
@@ -287,7 +293,8 @@ SwipeableRow 0 0 480x24
 .eq-1pwthtl{z-index:1}
 .eq-1w1wt6p{align-items:flex-start}
 .eq-1xlbso6{top:0}
-.eq-1yxcnfo{width:96px}
+.eq-1yxcnfo{width:96px;&&&{--eq-hugs:initial;--eq-line:initial;--eq-px: }
+}
 .eq-4xxlvk{bottom:0}
 .eq-5ew4ww{min-width:0}
 .eq-5hocaj{background-color:var(--eq-color-surface, light-dark(#ffffff, #14181e))}
@@ -298,7 +305,8 @@ SwipeableRow 0 0 480x24
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-g7fowl{pointer-events:auto}
-.eq-i95eb9{width:20px}
+.eq-i95eb9{width:20px;&&&{--eq-hugs:initial;--eq-line:initial;--eq-px: }
+}
 .eq-kngwsg{pointer-events:none}
 .eq-lgyrlq{inset-inline-end:0}
 .eq-m92pvu{display:flex}
@@ -330,7 +338,7 @@ SwipeableRow 0 0 480x24
 ### web
 <div class="eq-box eq-5ew4ww eq-akjizx eq-mbtjfn">
 <div class="eq-1avhl7d eq-1eviv88">
-<div class="eq-layer eq-1pwthtl eq-1xlbso6 eq-4xxlvk eq-lgyrlq eq-mfc69x">
+<div class="eq-layer eq-corner eq-1pwthtl eq-1xlbso6 eq-4xxlvk eq-lgyrlq eq-mfc69x">
 <button class="eq-pressable eq-press eq-1jjc6f6">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1yxcnfo eq-bo3n4y eq-d0pl63">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1gwdd6k eq-1jjc6f6 eq-5ew4ww eq-aexooi eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
@@ -369,7 +377,8 @@ SwipeableRow 0 0 480x24
 .eq-1pwthtl{z-index:1}
 .eq-1w1wt6p{align-items:flex-start}
 .eq-1xlbso6{top:0}
-.eq-1yxcnfo{width:96px}
+.eq-1yxcnfo{width:96px;&&&{--eq-hugs:initial;--eq-line:initial;--eq-px: }
+}
 .eq-4xxlvk{bottom:0}
 .eq-5ew4ww{min-width:0}
 .eq-5hocaj{background-color:var(--eq-color-surface, light-dark(#ffffff, #14181e))}
@@ -381,7 +390,8 @@ SwipeableRow 0 0 480x24
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-g7fowl{pointer-events:auto}
-.eq-i95eb9{width:20px}
+.eq-i95eb9{width:20px;&&&{--eq-hugs:initial;--eq-line:initial;--eq-px: }
+}
 .eq-kngwsg{pointer-events:none}
 .eq-lgyrlq{inset-inline-end:0}
 .eq-m92pvu{display:flex}
@@ -412,7 +422,7 @@ SwipeableRow 0 0 480x24
 ### web
 <div class="eq-box eq-5ew4ww eq-akjizx eq-mbtjfn">
 <div class="eq-1avhl7d eq-1eviv88">
-<div class="eq-layer eq-1pwthtl eq-1xlbso6 eq-4xxlvk eq-lgyrlq eq-mfc69x">
+<div class="eq-layer eq-corner eq-1pwthtl eq-1xlbso6 eq-4xxlvk eq-lgyrlq eq-mfc69x">
 <button class="eq-pressable eq-press eq-1jjc6f6">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1yxcnfo eq-bo3n4y eq-d0pl63">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1gwdd6k eq-1jjc6f6 eq-5ew4ww eq-aexooi eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
@@ -451,7 +461,8 @@ SwipeableRow 0 0 480x24
 .eq-1pwthtl{z-index:1}
 .eq-1w1wt6p{align-items:flex-start}
 .eq-1xlbso6{top:0}
-.eq-1yxcnfo{width:96px}
+.eq-1yxcnfo{width:96px;&&&{--eq-hugs:initial;--eq-line:initial;--eq-px: }
+}
 .eq-4xxlvk{bottom:0}
 .eq-5ew4ww{min-width:0}
 .eq-5hocaj{background-color:var(--eq-color-surface, light-dark(#ffffff, #14181e))}
@@ -463,7 +474,8 @@ SwipeableRow 0 0 480x24
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-g7fowl{pointer-events:auto}
-.eq-i95eb9{width:20px}
+.eq-i95eb9{width:20px;&&&{--eq-hugs:initial;--eq-line:initial;--eq-px: }
+}
 .eq-kngwsg{pointer-events:none}
 .eq-lgyrlq{inset-inline-end:0}
 .eq-m92pvu{display:flex}
@@ -494,7 +506,7 @@ SwipeableRow 0 0 480x24
 ### web
 <div class="eq-box eq-5ew4ww eq-akjizx eq-mbtjfn">
 <div class="eq-1avhl7d eq-1eviv88">
-<div class="eq-layer eq-1pwthtl eq-1xlbso6 eq-4xxlvk eq-lgyrlq eq-mfc69x">
+<div class="eq-layer eq-corner eq-1pwthtl eq-1xlbso6 eq-4xxlvk eq-lgyrlq eq-mfc69x">
 <button class="eq-pressable eq-press eq-1jjc6f6">
 <div class="eq-box eq-15b7nbg eq-1gudvpj eq-1jjc6f6 eq-1yxcnfo eq-bo3n4y">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1gwdd6k eq-1jjc6f6 eq-5ew4ww eq-aexooi eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
@@ -534,7 +546,8 @@ SwipeableRow 0 0 480x24
 .eq-1pwthtl{z-index:1}
 .eq-1w1wt6p{align-items:flex-start}
 .eq-1xlbso6{top:0}
-.eq-1yxcnfo{width:96px}
+.eq-1yxcnfo{width:96px;&&&{--eq-hugs:initial;--eq-line:initial;--eq-px: }
+}
 .eq-4xxlvk{bottom:0}
 .eq-5ew4ww{min-width:0}
 .eq-5hocaj{background-color:var(--eq-color-surface, light-dark(#ffffff, #14181e))}
@@ -546,7 +559,8 @@ SwipeableRow 0 0 480x24
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-g7fowl{pointer-events:auto}
-.eq-i95eb9{width:20px}
+.eq-i95eb9{width:20px;&&&{--eq-hugs:initial;--eq-line:initial;--eq-px: }
+}
 .eq-kngwsg{pointer-events:none}
 .eq-lgyrlq{inset-inline-end:0}
 .eq-m92pvu{display:flex}
@@ -576,7 +590,7 @@ SwipeableRow 0 0 480x24
 ### web
 <div class="eq-box eq-5ew4ww eq-akjizx eq-mbtjfn">
 <div class="eq-1avhl7d eq-1eviv88">
-<div class="eq-layer eq-1pwthtl eq-1xlbso6 eq-4xxlvk eq-lgyrlq eq-mfc69x">
+<div class="eq-layer eq-corner eq-1pwthtl eq-1xlbso6 eq-4xxlvk eq-lgyrlq eq-mfc69x">
 <button class="eq-pressable eq-press eq-1jjc6f6">
 <div class="eq-box eq-15b7nbg eq-1gudvpj eq-1jjc6f6 eq-1yxcnfo eq-bo3n4y">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1gwdd6k eq-1jjc6f6 eq-5ew4ww eq-aexooi eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
@@ -616,7 +630,8 @@ SwipeableRow 0 0 480x24
 .eq-1pwthtl{z-index:1}
 .eq-1w1wt6p{align-items:flex-start}
 .eq-1xlbso6{top:0}
-.eq-1yxcnfo{width:96px}
+.eq-1yxcnfo{width:96px;&&&{--eq-hugs:initial;--eq-line:initial;--eq-px: }
+}
 .eq-4xxlvk{bottom:0}
 .eq-5ew4ww{min-width:0}
 .eq-5hocaj{background-color:var(--eq-color-surface, light-dark(#ffffff, #14181e))}
@@ -628,7 +643,8 @@ SwipeableRow 0 0 480x24
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-g7fowl{pointer-events:auto}
-.eq-i95eb9{width:20px}
+.eq-i95eb9{width:20px;&&&{--eq-hugs:initial;--eq-line:initial;--eq-px: }
+}
 .eq-kngwsg{pointer-events:none}
 .eq-lgyrlq{inset-inline-end:0}
 .eq-m92pvu{display:flex}
@@ -658,7 +674,7 @@ SwipeableRow 0 0 480x24
 ### web
 <div class="eq-box eq-5ew4ww eq-akjizx eq-mbtjfn">
 <div class="eq-1avhl7d eq-1eviv88">
-<div class="eq-layer eq-1pwthtl eq-1xlbso6 eq-4xxlvk eq-lgyrlq eq-mfc69x">
+<div class="eq-layer eq-corner eq-1pwthtl eq-1xlbso6 eq-4xxlvk eq-lgyrlq eq-mfc69x">
 <button class="eq-pressable eq-press eq-1jjc6f6">
 <div class="eq-box eq-15b7nbg eq-1gudvpj eq-1jjc6f6 eq-1yxcnfo eq-bo3n4y">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1gwdd6k eq-1jjc6f6 eq-5ew4ww eq-aexooi eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
@@ -698,7 +714,8 @@ SwipeableRow 0 0 480x24
 .eq-1pwthtl{z-index:1}
 .eq-1w1wt6p{align-items:flex-start}
 .eq-1xlbso6{top:0}
-.eq-1yxcnfo{width:96px}
+.eq-1yxcnfo{width:96px;&&&{--eq-hugs:initial;--eq-line:initial;--eq-px: }
+}
 .eq-4xxlvk{bottom:0}
 .eq-5ew4ww{min-width:0}
 .eq-5hocaj{background-color:var(--eq-color-surface, light-dark(#ffffff, #14181e))}
@@ -710,7 +727,8 @@ SwipeableRow 0 0 480x24
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-g7fowl{pointer-events:auto}
-.eq-i95eb9{width:20px}
+.eq-i95eb9{width:20px;&&&{--eq-hugs:initial;--eq-line:initial;--eq-px: }
+}
 .eq-kngwsg{pointer-events:none}
 .eq-lgyrlq{inset-inline-end:0}
 .eq-m92pvu{display:flex}
@@ -740,7 +758,7 @@ SwipeableRow 0 0 480x24
 ### web
 <div class="eq-box eq-5ew4ww eq-akjizx eq-mbtjfn">
 <div class="eq-1avhl7d eq-1eviv88">
-<div class="eq-layer eq-1pwthtl eq-1xlbso6 eq-4xxlvk eq-lgyrlq eq-mfc69x">
+<div class="eq-layer eq-corner eq-1pwthtl eq-1xlbso6 eq-4xxlvk eq-lgyrlq eq-mfc69x">
 <button class="eq-pressable eq-press eq-1jjc6f6">
 <div class="eq-box eq-15b7nbg eq-1gudvpj eq-1jjc6f6 eq-1yxcnfo eq-bo3n4y">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1gwdd6k eq-1jjc6f6 eq-5ew4ww eq-aexooi eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
@@ -780,7 +798,8 @@ SwipeableRow 0 0 480x24
 .eq-1pwthtl{z-index:1}
 .eq-1w1wt6p{align-items:flex-start}
 .eq-1xlbso6{top:0}
-.eq-1yxcnfo{width:96px}
+.eq-1yxcnfo{width:96px;&&&{--eq-hugs:initial;--eq-line:initial;--eq-px: }
+}
 .eq-4xxlvk{bottom:0}
 .eq-5ew4ww{min-width:0}
 .eq-5hocaj{background-color:var(--eq-color-surface, light-dark(#ffffff, #14181e))}
@@ -792,7 +811,8 @@ SwipeableRow 0 0 480x24
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-g7fowl{pointer-events:auto}
-.eq-i95eb9{width:20px}
+.eq-i95eb9{width:20px;&&&{--eq-hugs:initial;--eq-line:initial;--eq-px: }
+}
 .eq-kngwsg{pointer-events:none}
 .eq-lgyrlq{inset-inline-end:0}
 .eq-m92pvu{display:flex}
@@ -822,7 +842,7 @@ SwipeableRow 0 0 480x24
 ### web
 <div class="eq-box eq-5ew4ww eq-akjizx eq-mbtjfn">
 <div class="eq-1avhl7d eq-1eviv88">
-<div class="eq-layer eq-1pwthtl eq-1xlbso6 eq-4xxlvk eq-lgyrlq eq-mfc69x">
+<div class="eq-layer eq-corner eq-1pwthtl eq-1xlbso6 eq-4xxlvk eq-lgyrlq eq-mfc69x">
 <button class="eq-pressable eq-press eq-1jjc6f6">
 <div class="eq-box eq-1fh5had eq-1gudvpj eq-1jjc6f6 eq-1yxcnfo eq-bo3n4y">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1gwdd6k eq-1jjc6f6 eq-5ew4ww eq-aexooi eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
@@ -862,7 +882,8 @@ SwipeableRow 0 0 480x24
 .eq-1pwthtl{z-index:1}
 .eq-1w1wt6p{align-items:flex-start}
 .eq-1xlbso6{top:0}
-.eq-1yxcnfo{width:96px}
+.eq-1yxcnfo{width:96px;&&&{--eq-hugs:initial;--eq-line:initial;--eq-px: }
+}
 .eq-4xxlvk{bottom:0}
 .eq-5ew4ww{min-width:0}
 .eq-5hocaj{background-color:var(--eq-color-surface, light-dark(#ffffff, #14181e))}
@@ -874,7 +895,8 @@ SwipeableRow 0 0 480x24
 .eq-ewlixa{align-items:center}
 .eq-g7fowl{pointer-events:auto}
 .eq-i29sta{color:var(--eq-color-focus, light-dark(#0050a0, #81baf3))}
-.eq-i95eb9{width:20px}
+.eq-i95eb9{width:20px;&&&{--eq-hugs:initial;--eq-line:initial;--eq-px: }
+}
 .eq-kngwsg{pointer-events:none}
 .eq-lgyrlq{inset-inline-end:0}
 .eq-m92pvu{display:flex}
@@ -904,7 +926,7 @@ SwipeableRow 0 0 480x24
 ### web
 <div class="eq-box eq-5ew4ww eq-akjizx eq-mbtjfn">
 <div class="eq-1avhl7d eq-1eviv88">
-<div class="eq-layer eq-1pwthtl eq-1xlbso6 eq-4xxlvk eq-lgyrlq eq-mfc69x">
+<div class="eq-layer eq-corner eq-1pwthtl eq-1xlbso6 eq-4xxlvk eq-lgyrlq eq-mfc69x">
 <button class="eq-pressable eq-press eq-1jjc6f6">
 <div class="eq-box eq-1fh5had eq-1gudvpj eq-1jjc6f6 eq-1yxcnfo eq-bo3n4y">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1gwdd6k eq-1jjc6f6 eq-5ew4ww eq-aexooi eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
@@ -944,7 +966,8 @@ SwipeableRow 0 0 480x24
 .eq-1pwthtl{z-index:1}
 .eq-1w1wt6p{align-items:flex-start}
 .eq-1xlbso6{top:0}
-.eq-1yxcnfo{width:96px}
+.eq-1yxcnfo{width:96px;&&&{--eq-hugs:initial;--eq-line:initial;--eq-px: }
+}
 .eq-4xxlvk{bottom:0}
 .eq-5ew4ww{min-width:0}
 .eq-5hocaj{background-color:var(--eq-color-surface, light-dark(#ffffff, #14181e))}
@@ -956,7 +979,8 @@ SwipeableRow 0 0 480x24
 .eq-ewlixa{align-items:center}
 .eq-g7fowl{pointer-events:auto}
 .eq-i29sta{color:var(--eq-color-focus, light-dark(#0050a0, #81baf3))}
-.eq-i95eb9{width:20px}
+.eq-i95eb9{width:20px;&&&{--eq-hugs:initial;--eq-line:initial;--eq-px: }
+}
 .eq-kngwsg{pointer-events:none}
 .eq-lgyrlq{inset-inline-end:0}
 .eq-m92pvu{display:flex}
@@ -986,7 +1010,7 @@ SwipeableRow 0 0 480x24
 ### web
 <div class="eq-box eq-5ew4ww eq-akjizx eq-mbtjfn">
 <div class="eq-1avhl7d eq-1eviv88">
-<div class="eq-layer eq-1pwthtl eq-1xlbso6 eq-4xxlvk eq-lgyrlq eq-mfc69x">
+<div class="eq-layer eq-corner eq-1pwthtl eq-1xlbso6 eq-4xxlvk eq-lgyrlq eq-mfc69x">
 <button class="eq-pressable eq-press eq-1jjc6f6">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1yxcnfo eq-32r373 eq-bo3n4y">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1gwdd6k eq-1jjc6f6 eq-5ew4ww eq-aexooi eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
@@ -1025,7 +1049,8 @@ SwipeableRow 0 0 480x24
 .eq-1pwthtl{z-index:1}
 .eq-1w1wt6p{align-items:flex-start}
 .eq-1xlbso6{top:0}
-.eq-1yxcnfo{width:96px}
+.eq-1yxcnfo{width:96px;&&&{--eq-hugs:initial;--eq-line:initial;--eq-px: }
+}
 .eq-32r373{background-color:var(--eq-color-success-base, light-dark(#3b7a22, #89c562))}
 .eq-4xxlvk{bottom:0}
 .eq-5ew4ww{min-width:0}
@@ -1037,7 +1062,8 @@ SwipeableRow 0 0 480x24
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-g7fowl{pointer-events:auto}
-.eq-i95eb9{width:20px}
+.eq-i95eb9{width:20px;&&&{--eq-hugs:initial;--eq-line:initial;--eq-px: }
+}
 .eq-kngwsg{pointer-events:none}
 .eq-lgyrlq{inset-inline-end:0}
 .eq-m92pvu{display:flex}
@@ -1068,7 +1094,7 @@ SwipeableRow 0 0 480x24
 ### web
 <div class="eq-box eq-5ew4ww eq-akjizx eq-mbtjfn">
 <div class="eq-1avhl7d eq-1eviv88">
-<div class="eq-layer eq-1pwthtl eq-1xlbso6 eq-4xxlvk eq-lgyrlq eq-mfc69x">
+<div class="eq-layer eq-corner eq-1pwthtl eq-1xlbso6 eq-4xxlvk eq-lgyrlq eq-mfc69x">
 <button class="eq-pressable eq-press eq-1jjc6f6">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1yxcnfo eq-32r373 eq-bo3n4y">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1gwdd6k eq-1jjc6f6 eq-5ew4ww eq-aexooi eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
@@ -1107,7 +1133,8 @@ SwipeableRow 0 0 480x24
 .eq-1pwthtl{z-index:1}
 .eq-1w1wt6p{align-items:flex-start}
 .eq-1xlbso6{top:0}
-.eq-1yxcnfo{width:96px}
+.eq-1yxcnfo{width:96px;&&&{--eq-hugs:initial;--eq-line:initial;--eq-px: }
+}
 .eq-32r373{background-color:var(--eq-color-success-base, light-dark(#3b7a22, #89c562))}
 .eq-4xxlvk{bottom:0}
 .eq-5ew4ww{min-width:0}
@@ -1119,7 +1146,8 @@ SwipeableRow 0 0 480x24
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-g7fowl{pointer-events:auto}
-.eq-i95eb9{width:20px}
+.eq-i95eb9{width:20px;&&&{--eq-hugs:initial;--eq-line:initial;--eq-px: }
+}
 .eq-kngwsg{pointer-events:none}
 .eq-lgyrlq{inset-inline-end:0}
 .eq-m92pvu{display:flex}
@@ -1150,7 +1178,7 @@ SwipeableRow 0 0 480x24
 ### web
 <div class="eq-box eq-5ew4ww eq-akjizx eq-mbtjfn">
 <div class="eq-1avhl7d eq-1eviv88">
-<div class="eq-layer eq-1pwthtl eq-1xlbso6 eq-4xxlvk eq-lgyrlq eq-mfc69x">
+<div class="eq-layer eq-corner eq-1pwthtl eq-1xlbso6 eq-4xxlvk eq-lgyrlq eq-mfc69x">
 <button class="eq-pressable eq-press eq-1jjc6f6">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1yxcnfo eq-bo3n4y eq-sws4m">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1gwdd6k eq-1jjc6f6 eq-5ew4ww eq-aexooi eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
@@ -1190,7 +1218,8 @@ SwipeableRow 0 0 480x24
 .eq-1tsjeg9{color:var(--eq-color-warning-on, light-dark(#ffffff, #2e1b02))}
 .eq-1w1wt6p{align-items:flex-start}
 .eq-1xlbso6{top:0}
-.eq-1yxcnfo{width:96px}
+.eq-1yxcnfo{width:96px;&&&{--eq-hugs:initial;--eq-line:initial;--eq-px: }
+}
 .eq-4xxlvk{bottom:0}
 .eq-5ew4ww{min-width:0}
 .eq-5hocaj{background-color:var(--eq-color-surface, light-dark(#ffffff, #14181e))}
@@ -1201,7 +1230,8 @@ SwipeableRow 0 0 480x24
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-g7fowl{pointer-events:auto}
-.eq-i95eb9{width:20px}
+.eq-i95eb9{width:20px;&&&{--eq-hugs:initial;--eq-line:initial;--eq-px: }
+}
 .eq-kngwsg{pointer-events:none}
 .eq-lgyrlq{inset-inline-end:0}
 .eq-m92pvu{display:flex}
@@ -1232,7 +1262,7 @@ SwipeableRow 0 0 480x24
 ### web
 <div class="eq-box eq-5ew4ww eq-akjizx eq-mbtjfn">
 <div class="eq-1avhl7d eq-1eviv88">
-<div class="eq-layer eq-1pwthtl eq-1xlbso6 eq-4xxlvk eq-lgyrlq eq-mfc69x">
+<div class="eq-layer eq-corner eq-1pwthtl eq-1xlbso6 eq-4xxlvk eq-lgyrlq eq-mfc69x">
 <button class="eq-pressable eq-press eq-1jjc6f6">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1yxcnfo eq-bo3n4y eq-sws4m">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1gwdd6k eq-1jjc6f6 eq-5ew4ww eq-aexooi eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
@@ -1272,7 +1302,8 @@ SwipeableRow 0 0 480x24
 .eq-1tsjeg9{color:var(--eq-color-warning-on, light-dark(#ffffff, #2e1b02))}
 .eq-1w1wt6p{align-items:flex-start}
 .eq-1xlbso6{top:0}
-.eq-1yxcnfo{width:96px}
+.eq-1yxcnfo{width:96px;&&&{--eq-hugs:initial;--eq-line:initial;--eq-px: }
+}
 .eq-4xxlvk{bottom:0}
 .eq-5ew4ww{min-width:0}
 .eq-5hocaj{background-color:var(--eq-color-surface, light-dark(#ffffff, #14181e))}
@@ -1283,7 +1314,8 @@ SwipeableRow 0 0 480x24
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-g7fowl{pointer-events:auto}
-.eq-i95eb9{width:20px}
+.eq-i95eb9{width:20px;&&&{--eq-hugs:initial;--eq-line:initial;--eq-px: }
+}
 .eq-kngwsg{pointer-events:none}
 .eq-lgyrlq{inset-inline-end:0}
 .eq-m92pvu{display:flex}
@@ -1314,7 +1346,7 @@ SwipeableRow 0 0 480x24
 ### web
 <div class="eq-box eq-5ew4ww eq-akjizx eq-mbtjfn">
 <div class="eq-1avhl7d eq-1eviv88">
-<div class="eq-layer eq-1pwthtl eq-1xlbso6 eq-4xxlvk eq-lgyrlq eq-mfc69x">
+<div class="eq-layer eq-corner eq-1pwthtl eq-1xlbso6 eq-4xxlvk eq-lgyrlq eq-mfc69x">
 <button class="eq-pressable eq-press eq-1jjc6f6">
 <div class="eq-box eq-17wyma7 eq-1gudvpj eq-1jjc6f6 eq-1yxcnfo eq-bo3n4y">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1gwdd6k eq-1jjc6f6 eq-5ew4ww eq-aexooi eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
@@ -1355,7 +1387,8 @@ SwipeableRow 0 0 480x24
 .eq-1pwthtl{z-index:1}
 .eq-1w1wt6p{align-items:flex-start}
 .eq-1xlbso6{top:0}
-.eq-1yxcnfo{width:96px}
+.eq-1yxcnfo{width:96px;&&&{--eq-hugs:initial;--eq-line:initial;--eq-px: }
+}
 .eq-4xxlvk{bottom:0}
 .eq-5ew4ww{min-width:0}
 .eq-5hocaj{background-color:var(--eq-color-surface, light-dark(#ffffff, #14181e))}
@@ -1366,7 +1399,8 @@ SwipeableRow 0 0 480x24
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-g7fowl{pointer-events:auto}
-.eq-i95eb9{width:20px}
+.eq-i95eb9{width:20px;&&&{--eq-hugs:initial;--eq-line:initial;--eq-px: }
+}
 .eq-kngwsg{pointer-events:none}
 .eq-lgyrlq{inset-inline-end:0}
 .eq-m92pvu{display:flex}
@@ -1396,7 +1430,7 @@ SwipeableRow 0 0 480x24
 ### web
 <div class="eq-box eq-5ew4ww eq-akjizx eq-mbtjfn">
 <div class="eq-1avhl7d eq-1eviv88">
-<div class="eq-layer eq-1pwthtl eq-1xlbso6 eq-4xxlvk eq-lgyrlq eq-mfc69x">
+<div class="eq-layer eq-corner eq-1pwthtl eq-1xlbso6 eq-4xxlvk eq-lgyrlq eq-mfc69x">
 <button class="eq-pressable eq-press eq-1jjc6f6">
 <div class="eq-box eq-17wyma7 eq-1gudvpj eq-1jjc6f6 eq-1yxcnfo eq-bo3n4y">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1gwdd6k eq-1jjc6f6 eq-5ew4ww eq-aexooi eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
@@ -1437,7 +1471,8 @@ SwipeableRow 0 0 480x24
 .eq-1pwthtl{z-index:1}
 .eq-1w1wt6p{align-items:flex-start}
 .eq-1xlbso6{top:0}
-.eq-1yxcnfo{width:96px}
+.eq-1yxcnfo{width:96px;&&&{--eq-hugs:initial;--eq-line:initial;--eq-px: }
+}
 .eq-4xxlvk{bottom:0}
 .eq-5ew4ww{min-width:0}
 .eq-5hocaj{background-color:var(--eq-color-surface, light-dark(#ffffff, #14181e))}
@@ -1448,7 +1483,8 @@ SwipeableRow 0 0 480x24
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-g7fowl{pointer-events:auto}
-.eq-i95eb9{width:20px}
+.eq-i95eb9{width:20px;&&&{--eq-hugs:initial;--eq-line:initial;--eq-px: }
+}
 .eq-kngwsg{pointer-events:none}
 .eq-lgyrlq{inset-inline-end:0}
 .eq-m92pvu{display:flex}
@@ -1478,7 +1514,7 @@ SwipeableRow 0 0 480x24
 ### web
 <div class="eq-box eq-5ew4ww eq-akjizx eq-mbtjfn">
 <div class="eq-1avhl7d eq-1eviv88">
-<div class="eq-layer eq-1pwthtl eq-1xlbso6 eq-4xxlvk eq-lgyrlq eq-mfc69x">
+<div class="eq-layer eq-corner eq-1pwthtl eq-1xlbso6 eq-4xxlvk eq-lgyrlq eq-mfc69x">
 <button class="eq-pressable eq-press eq-1jjc6f6">
 <div class="eq-box eq-17wyma7 eq-1gudvpj eq-1jjc6f6 eq-1yxcnfo eq-bo3n4y">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1gwdd6k eq-1jjc6f6 eq-5ew4ww eq-aexooi eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
@@ -1519,7 +1555,8 @@ SwipeableRow 0 0 480x24
 .eq-1pwthtl{z-index:1}
 .eq-1w1wt6p{align-items:flex-start}
 .eq-1xlbso6{top:0}
-.eq-1yxcnfo{width:96px}
+.eq-1yxcnfo{width:96px;&&&{--eq-hugs:initial;--eq-line:initial;--eq-px: }
+}
 .eq-4xxlvk{bottom:0}
 .eq-5ew4ww{min-width:0}
 .eq-5hocaj{background-color:var(--eq-color-surface, light-dark(#ffffff, #14181e))}
@@ -1530,7 +1567,8 @@ SwipeableRow 0 0 480x24
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-g7fowl{pointer-events:auto}
-.eq-i95eb9{width:20px}
+.eq-i95eb9{width:20px;&&&{--eq-hugs:initial;--eq-line:initial;--eq-px: }
+}
 .eq-kngwsg{pointer-events:none}
 .eq-lgyrlq{inset-inline-end:0}
 .eq-m92pvu{display:flex}
@@ -1560,7 +1598,7 @@ SwipeableRow 0 0 480x24
 ### web
 <div class="eq-box eq-5ew4ww eq-akjizx eq-mbtjfn">
 <div class="eq-1avhl7d eq-1eviv88">
-<div class="eq-layer eq-1pwthtl eq-1xlbso6 eq-4xxlvk eq-lgyrlq eq-mfc69x">
+<div class="eq-layer eq-corner eq-1pwthtl eq-1xlbso6 eq-4xxlvk eq-lgyrlq eq-mfc69x">
 <button class="eq-pressable eq-press eq-1jjc6f6">
 <div class="eq-box eq-17wyma7 eq-1gudvpj eq-1jjc6f6 eq-1yxcnfo eq-bo3n4y">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1gwdd6k eq-1jjc6f6 eq-5ew4ww eq-aexooi eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
@@ -1601,7 +1639,8 @@ SwipeableRow 0 0 480x24
 .eq-1pwthtl{z-index:1}
 .eq-1w1wt6p{align-items:flex-start}
 .eq-1xlbso6{top:0}
-.eq-1yxcnfo{width:96px}
+.eq-1yxcnfo{width:96px;&&&{--eq-hugs:initial;--eq-line:initial;--eq-px: }
+}
 .eq-4xxlvk{bottom:0}
 .eq-5ew4ww{min-width:0}
 .eq-5hocaj{background-color:var(--eq-color-surface, light-dark(#ffffff, #14181e))}
@@ -1612,7 +1651,8 @@ SwipeableRow 0 0 480x24
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-g7fowl{pointer-events:auto}
-.eq-i95eb9{width:20px}
+.eq-i95eb9{width:20px;&&&{--eq-hugs:initial;--eq-line:initial;--eq-px: }
+}
 .eq-kngwsg{pointer-events:none}
 .eq-lgyrlq{inset-inline-end:0}
 .eq-m92pvu{display:flex}

@@ -20,7 +20,8 @@
 </div>
 </div>
 ### css
-.eq-10z2v8p{width:24px}
+.eq-10z2v8p{width:24px;&&&{--eq-hugs:initial;--eq-line:initial;--eq-px: }
+}
 .eq-11yg588{align-items:stretch}
 .eq-12ve49g{background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 .eq-1566de{white-space:pre}
@@ -92,7 +93,8 @@ Mermaid 0 0 480x42
 </div>
 </div>
 ### css
-.eq-10z2v8p{width:24px}
+.eq-10z2v8p{width:24px;&&&{--eq-hugs:initial;--eq-line:initial;--eq-px: }
+}
 .eq-11yg588{align-items:stretch}
 .eq-12ve49g{background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 .eq-1566de{white-space:pre}

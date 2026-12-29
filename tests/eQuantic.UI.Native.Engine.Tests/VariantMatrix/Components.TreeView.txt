@@ -82,7 +82,8 @@
 .eq-bo3n4y{flex-shrink:0}
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
-.eq-i95eb9{width:20px}
+.eq-i95eb9{width:20px;&&&{--eq-hugs:initial;--eq-line:initial;--eq-px: }
+}
 .eq-kngwsg{pointer-events:none}
 .eq-m7pi4h{gap:4px}
 .eq-m92pvu{display:flex}
@@ -220,7 +221,8 @@ TreeView 0 0 480x128
 .eq-bo3n4y{flex-shrink:0}
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
-.eq-i95eb9{width:20px}
+.eq-i95eb9{width:20px;&&&{--eq-hugs:initial;--eq-line:initial;--eq-px: }
+}
 .eq-kngwsg{pointer-events:none}
 .eq-m7pi4h{gap:4px}
 .eq-m92pvu{display:flex}

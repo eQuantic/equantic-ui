@@ -65,7 +65,8 @@
 .eq-mc2xdp{justify-content:flex-start}
 .eq-olitnf{outline:none}
 .eq-pnf3h1{flex:1 0 max-content}
-.eq-r2od8e{width:18px}
+.eq-r2od8e{width:18px;&&&{--eq-hugs:initial;--eq-line:initial;--eq-px: }
+}
 ### semantics
 TextField "Formula bar" (value "")
 Group ""
@@ -155,7 +156,8 @@ Stack 0 0 480x800
 .eq-mc2xdp{justify-content:flex-start}
 .eq-olitnf{outline:none}
 .eq-pnf3h1{flex:1 0 max-content}
-.eq-r2od8e{width:18px}
+.eq-r2od8e{width:18px;&&&{--eq-hugs:initial;--eq-line:initial;--eq-px: }
+}
 ### semantics
 TextField "Formula bar" (value "")
 Group ""

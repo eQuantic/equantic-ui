@@ -2,7 +2,7 @@
 ### web
 <div class="eq-box eq-5ew4ww eq-akjizx eq-mbtjfn">
 <div class="eq-1avhl7d eq-1eviv88">
-<div class="eq-layer eq-1mjhwhb eq-1pwthtl eq-1xlbso6 eq-lgyrlq eq-mfc69x">
+<div class="eq-layer eq-room eq-1mjhwhb eq-1pwthtl eq-1xlbso6 eq-lgyrlq eq-mfc69x">
 <div class="eq-box eq-18mx06j eq-1uhnwvg eq-5ew4ww eq-8y94ea eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu">
 <svg class="eq-ink eq-spinner eq-13zzdqz eq-96qelu eq-i95eb9" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
 <rect class="eq-153eepm" x="7" y="0" width="2" height="5" rx="1" transform="rotate(0 8 8)">
@@ -62,7 +62,8 @@
 .eq-ewlixa{align-items:center}
 .eq-fh9n7{animation-delay:-700ms}
 .eq-g7fowl{pointer-events:auto}
-.eq-i95eb9{width:20px}
+.eq-i95eb9{width:20px;&&&{--eq-hugs:initial;--eq-line:initial;--eq-px: }
+}
 .eq-kngwsg{pointer-events:none}
 .eq-lgyrlq{inset-inline-end:0}
 .eq-m92pvu{display:flex}
@@ -86,7 +87,7 @@ PullToRefresh 0 0 480x24
 ### web
 <div class="eq-box eq-5ew4ww eq-akjizx eq-mbtjfn">
 <div class="eq-1avhl7d eq-1eviv88">
-<div class="eq-layer eq-1mjhwhb eq-1pwthtl eq-1xlbso6 eq-lgyrlq eq-mfc69x">
+<div class="eq-layer eq-room eq-1mjhwhb eq-1pwthtl eq-1xlbso6 eq-lgyrlq eq-mfc69x">
 <div class="eq-box eq-18mx06j eq-1uhnwvg eq-5ew4ww eq-8y94ea eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu">
 <svg class="eq-ink eq-spinner eq-13zzdqz eq-96qelu eq-i95eb9" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
 <rect class="eq-153eepm" x="7" y="0" width="2" height="5" rx="1" transform="rotate(0 8 8)">
@@ -146,7 +147,8 @@ PullToRefresh 0 0 480x24
 .eq-ewlixa{align-items:center}
 .eq-fh9n7{animation-delay:-700ms}
 .eq-g7fowl{pointer-events:auto}
-.eq-i95eb9{width:20px}
+.eq-i95eb9{width:20px;&&&{--eq-hugs:initial;--eq-line:initial;--eq-px: }
+}
 .eq-kngwsg{pointer-events:none}
 .eq-lgyrlq{inset-inline-end:0}
 .eq-m92pvu{display:flex}

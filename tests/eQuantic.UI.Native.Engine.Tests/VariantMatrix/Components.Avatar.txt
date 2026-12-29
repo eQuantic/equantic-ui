@@ -8,7 +8,8 @@
 </div>
 </div>
 ### css
-.eq-10z2v8p{width:24px}
+.eq-10z2v8p{width:24px;&&&{--eq-hugs:initial;--eq-line:initial;--eq-px: }
+}
 .eq-1566de{white-space:pre}
 .eq-16x7aca{display:block}
 .eq-17a2pwz{border-radius:999px}
@@ -51,7 +52,8 @@ Avatar 0 0 24x24
 </div>
 </div>
 ### css
-.eq-10z2v8p{width:24px}
+.eq-10z2v8p{width:24px;&&&{--eq-hugs:initial;--eq-line:initial;--eq-px: }
+}
 .eq-1566de{white-space:pre}
 .eq-16x7aca{display:block}
 .eq-17a2pwz{border-radius:999px}
@@ -105,7 +107,8 @@ Avatar 0 0 24x24
 .eq-1uhnwvg{flex-direction:row}
 .eq-1w5c292{color:var(--eq-color-success-on-subtle, light-dark(#2c5e17, #b5db97))}
 .eq-1xashoc{font-size:clamp(6.5px, calc(0.8125 * var(--eq-rem)), 16.9px)}
-.eq-1xtjgfe{width:32px}
+.eq-1xtjgfe{width:32px;&&&{--eq-hugs:initial;--eq-line:initial;--eq-px: }
+}
 .eq-5ew4ww{min-width:0}
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
@@ -148,7 +151,8 @@ Avatar 0 0 32x32
 .eq-1uhnwvg{flex-direction:row}
 .eq-1w5c292{color:var(--eq-color-success-on-subtle, light-dark(#2c5e17, #b5db97))}
 .eq-1xashoc{font-size:clamp(6.5px, calc(0.8125 * var(--eq-rem)), 16.9px)}
-.eq-1xtjgfe{width:32px}
+.eq-1xtjgfe{width:32px;&&&{--eq-hugs:initial;--eq-line:initial;--eq-px: }
+}
 .eq-5ew4ww{min-width:0}
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
@@ -191,7 +195,8 @@ Avatar 0 0 32x32
 .eq-1jjc6f6{height:100%}
 .eq-1uhnwvg{flex-direction:row}
 .eq-1w5c292{color:var(--eq-color-success-on-subtle, light-dark(#2c5e17, #b5db97))}
-.eq-1xrfuoj{width:40px}
+.eq-1xrfuoj{width:40px;&&&{--eq-hugs:initial;--eq-line:initial;--eq-px: }
+}
 .eq-5ew4ww{min-width:0}
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
@@ -234,7 +239,8 @@ Avatar 0 0 40x40
 .eq-1jjc6f6{height:100%}
 .eq-1uhnwvg{flex-direction:row}
 .eq-1w5c292{color:var(--eq-color-success-on-subtle, light-dark(#2c5e17, #b5db97))}
-.eq-1xrfuoj{width:40px}
+.eq-1xrfuoj{width:40px;&&&{--eq-hugs:initial;--eq-line:initial;--eq-px: }
+}
 .eq-5ew4ww{min-width:0}
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
@@ -288,7 +294,8 @@ Avatar 0 0 40x40
 .eq-mbtjfn{overflow:hidden}
 .eq-nattw{line-height:1}
 .eq-pbx3g3{letter-spacing:0}
-.eq-xil8w0{width:56px}
+.eq-xil8w0{width:56px;&&&{--eq-hugs:initial;--eq-line:initial;--eq-px: }
+}
 .eq-y9mhin{font-weight:600}
 ### semantics
 StaticText "x"
@@ -331,7 +338,8 @@ Avatar 0 0 56x56
 .eq-mbtjfn{overflow:hidden}
 .eq-nattw{line-height:1}
 .eq-pbx3g3{letter-spacing:0}
-.eq-xil8w0{width:56px}
+.eq-xil8w0{width:56px;&&&{--eq-hugs:initial;--eq-line:initial;--eq-px: }
+}
 .eq-y9mhin{font-weight:600}
 ### semantics
 StaticText "x"

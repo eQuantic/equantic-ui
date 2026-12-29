@@ -50,7 +50,8 @@
 </div>
 </div>
 ### css
-.eq-10z2v8p{width:24px}
+.eq-10z2v8p{width:24px;&&&{--eq-hugs:initial;--eq-line:initial;--eq-px: }
+}
 .eq-11kg7e8{height:26px}
 .eq-14287bi{grid-template-rows:minmax(0, 1fr)}
 .eq-1566de{white-space:pre}
@@ -85,7 +86,8 @@
 .eq-mc2xdp{justify-content:flex-start}
 .eq-p7ntc{background-color:var(--eq-color-primary-subtle, light-dark(#e8f1fa, #0f2740))}
 .eq-rwnvja{height:24px}
-.eq-xil8w0{width:56px}
+.eq-xil8w0{width:56px;&&&{--eq-hugs:initial;--eq-line:initial;--eq-px: }
+}
 ### semantics
 Button "Profile"
 Button "Search" (current)
@@ -168,7 +170,8 @@ BottomNavigation 0 0 480x56
 </div>
 </div>
 ### css
-.eq-10z2v8p{width:24px}
+.eq-10z2v8p{width:24px;&&&{--eq-hugs:initial;--eq-line:initial;--eq-px: }
+}
 .eq-11kg7e8{height:26px}
 .eq-14287bi{grid-template-rows:minmax(0, 1fr)}
 .eq-1566de{white-space:pre}
@@ -203,7 +206,8 @@ BottomNavigation 0 0 480x56
 .eq-mc2xdp{justify-content:flex-start}
 .eq-p7ntc{background-color:var(--eq-color-primary-subtle, light-dark(#e8f1fa, #0f2740))}
 .eq-rwnvja{height:24px}
-.eq-xil8w0{width:56px}
+.eq-xil8w0{width:56px;&&&{--eq-hugs:initial;--eq-line:initial;--eq-px: }
+}
 ### semantics
 Button "Profile"
 Button "Search" (current)

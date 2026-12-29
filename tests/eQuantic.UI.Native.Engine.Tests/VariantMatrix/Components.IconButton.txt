@@ -17,13 +17,15 @@
 .eq-16x7aca{display:block}
 .eq-17a2pwz{border-radius:999px}
 .eq-18mx06j{justify-content:safe center}
-.eq-19vml7g{width:16px}
+.eq-19vml7g{width:16px;&&&{--eq-hugs:initial;--eq-line:initial;--eq-px: }
+}
 .eq-1gudvpj{min-height:0}
 .eq-1jjc6f6{height:100%}
 .eq-1or4gpz{height:16px}
 .eq-1su9m49{height:32px}
 .eq-1uhnwvg{flex-direction:row}
-.eq-1xtjgfe{width:32px}
+.eq-1xtjgfe{width:32px;&&&{--eq-hugs:initial;--eq-line:initial;--eq-px: }
+}
 .eq-5ew4ww{min-width:0}
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-a51p1u:not(:where(.eq-pressable:not(:active) .eq-a51p1u)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 .eq-akjizx{width:100%}
@@ -63,8 +65,10 @@ IconButton 0 0 32x32
 .eq-16x7aca{display:block}
 .eq-17a2pwz{border-radius:999px}
 .eq-18mx06j{justify-content:safe center}
-.eq-19vml7g{width:16px}
-.eq-1amv73n{width:26px}
+.eq-19vml7g{width:16px;&&&{--eq-hugs:initial;--eq-line:initial;--eq-px: }
+}
+.eq-1amv73n{width:26px;&&&{--eq-hugs:initial;--eq-line:initial;--eq-px: }
+}
 .eq-1gudvpj{min-height:0}
 .eq-1jjc6f6{height:100%}
 .eq-1or4gpz{height:16px}
@@ -110,7 +114,8 @@ IconButton 0 0 26x26
 .eq-1gudvpj{min-height:0}
 .eq-1jjc6f6{height:100%}
 .eq-1uhnwvg{flex-direction:row}
-.eq-1xrfuoj{width:40px}
+.eq-1xrfuoj{width:40px;&&&{--eq-hugs:initial;--eq-line:initial;--eq-px: }
+}
 .eq-5ew4ww{min-width:0}
 .eq-96qelu{height:20px}
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-a51p1u:not(:where(.eq-pressable:not(:active) .eq-a51p1u)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
@@ -118,7 +123,8 @@ IconButton 0 0 26x26
 .eq-bo3n4y{flex-shrink:0}
 .eq-cl6mtg{height:40px}
 .eq-ewlixa{align-items:center}
-.eq-i95eb9{width:20px}
+.eq-i95eb9{width:20px;&&&{--eq-hugs:initial;--eq-line:initial;--eq-px: }
+}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 @media (hover: hover){:where(.eq-pressable:hover) .eq-teoc5m.eq-teoc5m:not(:where(.eq-pressable:not(:hover) .eq-teoc5m)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
@@ -156,14 +162,16 @@ IconButton 0 0 40x40
 .eq-1jjc6f6{height:100%}
 .eq-1su9m49{height:32px}
 .eq-1uhnwvg{flex-direction:row}
-.eq-1xtjgfe{width:32px}
+.eq-1xtjgfe{width:32px;&&&{--eq-hugs:initial;--eq-line:initial;--eq-px: }
+}
 .eq-5ew4ww{min-width:0}
 .eq-96qelu{height:20px}
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-a51p1u:not(:where(.eq-pressable:not(:active) .eq-a51p1u)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
 .eq-ewlixa{align-items:center}
-.eq-i95eb9{width:20px}
+.eq-i95eb9{width:20px;&&&{--eq-hugs:initial;--eq-line:initial;--eq-px: }
+}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 @media (hover: hover){:where(.eq-pressable:hover) .eq-teoc5m.eq-teoc5m:not(:where(.eq-pressable:not(:hover) .eq-teoc5m)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
@@ -193,7 +201,8 @@ IconButton 0 0 32x32
 </div>
 </button>
 ### css
-.eq-10z2v8p{width:24px}
+.eq-10z2v8p{width:24px;&&&{--eq-hugs:initial;--eq-line:initial;--eq-px: }
+}
 .eq-115fhry{color:var(--eq-color-text-secondary, light-dark(#4b5563, #c7d1dc))}
 .eq-15qobfw{height:48px}
 .eq-16x7aca{display:block}
@@ -209,7 +218,8 @@ IconButton 0 0 32x32
 .eq-ewlixa{align-items:center}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
-.eq-ra6ajf{width:48px}
+.eq-ra6ajf{width:48px;&&&{--eq-hugs:initial;--eq-line:initial;--eq-px: }
+}
 .eq-rwnvja{height:24px}
 @media (hover: hover){:where(.eq-pressable:hover) .eq-teoc5m.eq-teoc5m:not(:where(.eq-pressable:not(:hover) .eq-teoc5m)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 }
@@ -238,7 +248,8 @@ IconButton 0 0 48x48
 </div>
 </button>
 ### css
-.eq-10z2v8p{width:24px}
+.eq-10z2v8p{width:24px;&&&{--eq-hugs:initial;--eq-line:initial;--eq-px: }
+}
 .eq-115fhry{color:var(--eq-color-text-secondary, light-dark(#4b5563, #c7d1dc))}
 .eq-16x7aca{display:block}
 .eq-17a2pwz{border-radius:999px}
@@ -246,7 +257,8 @@ IconButton 0 0 48x48
 .eq-1gudvpj{min-height:0}
 .eq-1jjc6f6{height:100%}
 .eq-1uhnwvg{flex-direction:row}
-.eq-1xrfuoj{width:40px}
+.eq-1xrfuoj{width:40px;&&&{--eq-hugs:initial;--eq-line:initial;--eq-px: }
+}
 .eq-5ew4ww{min-width:0}
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-a51p1u:not(:where(.eq-pressable:not(:active) .eq-a51p1u)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 .eq-akjizx{width:100%}
@@ -283,7 +295,8 @@ IconButton 0 0 40x40
 </div>
 </button>
 ### css
-.eq-10z2v8p{width:24px}
+.eq-10z2v8p{width:24px;&&&{--eq-hugs:initial;--eq-line:initial;--eq-px: }
+}
 .eq-115fhry{color:var(--eq-color-text-secondary, light-dark(#4b5563, #c7d1dc))}
 .eq-16x7aca{display:block}
 .eq-17a2pwz{border-radius:999px}
@@ -302,7 +315,8 @@ IconButton 0 0 40x40
 .eq-rwnvja{height:24px}
 @media (hover: hover){:where(.eq-pressable:hover) .eq-teoc5m.eq-teoc5m:not(:where(.eq-pressable:not(:hover) .eq-teoc5m)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 }
-.eq-xil8w0{width:56px}
+.eq-xil8w0{width:56px;&&&{--eq-hugs:initial;--eq-line:initial;--eq-px: }
+}
 ### semantics
 Button "x"
 ### photon
@@ -328,7 +342,8 @@ IconButton 0 0 56x56
 </div>
 </button>
 ### css
-.eq-10z2v8p{width:24px}
+.eq-10z2v8p{width:24px;&&&{--eq-hugs:initial;--eq-line:initial;--eq-px: }
+}
 .eq-115fhry{color:var(--eq-color-text-secondary, light-dark(#4b5563, #c7d1dc))}
 .eq-15qobfw{height:48px}
 .eq-16x7aca{display:block}
@@ -344,7 +359,8 @@ IconButton 0 0 56x56
 .eq-ewlixa{align-items:center}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
-.eq-ra6ajf{width:48px}
+.eq-ra6ajf{width:48px;&&&{--eq-hugs:initial;--eq-line:initial;--eq-px: }
+}
 .eq-rwnvja{height:24px}
 @media (hover: hover){:where(.eq-pressable:hover) .eq-teoc5m.eq-teoc5m:not(:where(.eq-pressable:not(:hover) .eq-teoc5m)){background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 }

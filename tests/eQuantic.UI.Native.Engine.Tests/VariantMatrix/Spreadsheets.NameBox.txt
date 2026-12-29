@@ -38,7 +38,8 @@
 .eq-1qofvsb{margin-top:4px}
 .eq-1su9m49{height:32px}
 .eq-1yd0ncc{padding:5px 8px 5px 8px}
-.eq-1yxcnfo{width:96px}
+.eq-1yxcnfo{width:96px;&&&{--eq-hugs:initial;--eq-line:initial;--eq-px: }
+}
 .eq-2s6r7n{height:30px}
 .eq-372o7v{overflow-x:auto}
 .eq-5ew4ww{min-width:0}
@@ -57,7 +58,8 @@
 .eq-mbtjfn{overflow:hidden}
 .eq-olitnf{outline:none}
 .eq-pnf3h1{flex:1 0 max-content}
-.eq-r2od8e{width:18px}
+.eq-r2od8e{width:18px;&&&{--eq-hugs:initial;--eq-line:initial;--eq-px: }
+}
 ### semantics
 TextField "Name box" (value "A1")
 Group ""
@@ -117,7 +119,8 @@ Stack 0 0 480x800
 .eq-1qofvsb{margin-top:4px}
 .eq-1su9m49{height:32px}
 .eq-1yd0ncc{padding:5px 8px 5px 8px}
-.eq-1yxcnfo{width:96px}
+.eq-1yxcnfo{width:96px;&&&{--eq-hugs:initial;--eq-line:initial;--eq-px: }
+}
 .eq-2s6r7n{height:30px}
 .eq-372o7v{overflow-x:auto}
 .eq-5ew4ww{min-width:0}
@@ -136,7 +139,8 @@ Stack 0 0 480x800
 .eq-mbtjfn{overflow:hidden}
 .eq-olitnf{outline:none}
 .eq-pnf3h1{flex:1 0 max-content}
-.eq-r2od8e{width:18px}
+.eq-r2od8e{width:18px;&&&{--eq-hugs:initial;--eq-line:initial;--eq-px: }
+}
 ### semantics
 TextField "Name box" (value "A1")
 Group ""
