@@ -150,6 +150,7 @@ public sealed class AServerOnlyMarkWhereverItIsWrittenTests
     [InlineData("public abstract class Line { public abstract event Action On; } public interface IStore { [method: ServerOnly] event Action On; } public abstract class Mid : Line, IStore;", "public class Store : Mid { public override event Action On { add => _ = \"kept\"; remove => _ = \"kept\"; } }", "s.On += () => { }")]
     [InlineData("public abstract class Line { public abstract void Of(); } public interface IStore { [ServerOnly] void Of(); } public interface IOther { void Of(); } public abstract class Mid : Line, IStore, IOther;", "public class Store : Mid { public override void Of() => _ = \"kept\"; }", "((IOther)s).Of()")]
     [InlineData("public abstract class Line { public abstract void Of(); } public interface IStore { [ServerOnly] void Of(); } public abstract class Mid : Line, IStore;", "public class Store : Mid { public override void Of() => _ = \"kept\"; }", "((Line)s).Of()")]
+    [InlineData("public interface IStore { [ServerOnly] void Of(); }", "public class Shelf { public virtual void Of() => _ = \"kept\"; } public class Store : Shelf, IStore { public override void Of() => base.Of(); }", "s.Of()")]
     public void AMarkAContractHandsOn_KeepsWhatAnswersIt(string contract, string store, string? use)
     {
         var said = new List<string>();
@@ -301,6 +302,20 @@ public sealed class AServerOnlyMarkWhereverItIsWrittenTests
         }
         string.Join("\n", said).Should().BeEmpty();
         asked.Should().BeGreaterThan(12, "each base has its own to override");
+    }
+
+    /// <summary>What no body answers is asked too: an abstract method is kept where its own type takes the contract, though no type
+    /// here writes it, and is anyone's where only a type below does (#3277).</summary>
+    [Theory]
+    [InlineData("public abstract class Store : IStore { public abstract void Of(); }", "EQ2010")]
+    [InlineData("public abstract class Store { public abstract void Of(); } public abstract class Mid : Store, IStore;", Stays)]
+    [InlineData("public abstract class Store { public abstract void Of(); } public abstract class Mid : Store, IStore; public class Plain : Store { public override void Of() { } }", Stays)]
+    [InlineData("public abstract class Store { public abstract void Of(); } public abstract class Mid : Store, IStore; public class Kept : Mid { public override void Of() => _ = \"kept\"; }", "EQ2010")]
+    public void ACallOfAnAbstractMethod_IsToldWhereAContractKeepsIt(string store, string answer)
+    {
+        using var solution = App($"public interface IStore {{ [ServerOnly] void Of(); }} {store}", "public void Go(Store s) => s.Of();");
+
+        AnswerOf(solution).Should().Be(answer);
     }
 
     /// <summary>A mark in code no module holds is what the code is already, so nothing is told: what an interface writes for a type
