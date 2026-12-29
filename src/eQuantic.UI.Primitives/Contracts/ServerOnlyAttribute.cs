@@ -37,7 +37,9 @@ namespace eQuantic.UI.Primitives;
 /// On an INTERFACE's method it says the same of every method that implements it: a contract the server
 /// calls (<c>IHandleMetadata.ConfigureMetadata</c>, <c>IServerPrefetch.PrefetchAsync</c>) says it once, and a page
 /// that fulfils it writes no attribute of its own. A class's method says it so to what overrides it, and an
-/// event's accessors (<c>[method: ServerOnly] event Action Saved;</c>) to those that answer them.
+/// event's accessors (<c>[method: ServerOnly] event Action Saved;</c>) to those that answer them. It says so for the types
+/// that take the interface alone, and where the method that answers one is another project's, which knows nothing of it, the
+/// build refuses the type that takes it (EQ2019).
 /// </para>
 /// <para>
 /// On a LOCAL FUNCTION or a LAMBDA, which C# takes it on, the build refuses it (EQ2019): the code around one crosses

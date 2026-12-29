@@ -21,32 +21,22 @@ internal static class ServerMarksOnEntryPoints
         if (model is null || model.SyntaxTree != type.SyntaxTree) yield break;
         foreach (var written in type.Members.OfType<MethodDeclarationSyntax>().Where(member => member.Modifiers.Any(SyntaxKind.OverrideKeyword)))
         {
-            if (model.GetDeclaredSymbol(written) is not { } method || !IsAnEntryPoint(method) || ServerContract.MarkedBy(method) is not { } marked) continue;
+            if (model.GetDeclaredSymbol(written) is not { } method || !ComponentRule.IsTheEntryPoint(method) || ServerContract.MarkedBy(method) is not IMethodSymbol marked) continue;
             // A base that marks its own is told there, and its heirs have nothing to mend.
             var isItsOwn = SymbolEqualityComparer.Default.Equals(marked, method);
-            if (!isItsOwn && marked is IMethodSymbol above && IsAnEntryPoint(above) && marked.Locations.Any(location => location.IsInSource)) continue;
+            if (!isItsOwn && ComponentRule.IsTheEntryPoint(marked) && marked.Locations.Any(location => location.IsInSource)) continue;
             var position = written.Identifier.GetLocation().GetLineSpan().StartLinePosition;
             yield return new CompilationError
             {
                 Code = "EQ2019",
-                Message = Message(CrossingMethods.Quoted(method), method.Name, isItsOwn ? null : CrossingMethods.Quoted(marked)),
+                Message = Message(CrossingMethods.Quoted(method), method.Name, isItsOwn ? null : string.Join(" and ", ServerContract.MarksHandedTo(method).Select(CrossingMethods.Quoted))),
                 SourcePath = sourcePath,
                 Line = position.Line + 1,
                 Column = position.Character + 1,
+                // Both halves of a partial method carry the mark, and so does every component a contract hands it: it is one thing to mend.
+                Mistake = $"EQ2019 {marked.GetAttributes().First(ServerContract.IsTheMark).ReadApplication()?.GetSyntax().GetLocation().GetLineSpan().ToString() ?? marked.ToDisplayString()}",
             };
         }
-    }
-
-    /// <summary>Whether <paramref name="method"/> is the <c>Build</c> of a component or the <c>Render</c> of an element, by the
-    /// one of the framework it overrides, or by its name where a base no compilation here binds hides that.</summary>
-    private static bool IsAnEntryPoint(IMethodSymbol method)
-    {
-        if (method.Name is not ("Build" or "Render") || !method.IsOverride) return false;
-        var root = method;
-        while (root.OverriddenMethod is { } overridden) root = overridden;
-        return root.IsOverride ? !method.ContainingType.BasesBind()
-            : root.ContainingType is { Name: "UiComponent" or "HtmlElement" } of
-                && of.ContainingNamespace.ToDisplayString() is "eQuantic.UI.Primitives" or "eQuantic.UI.Web";
     }
 
     private static string Message(string method, string name, string? contract) =>
