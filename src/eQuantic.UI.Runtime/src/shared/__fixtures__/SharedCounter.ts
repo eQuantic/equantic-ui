@@ -5,6 +5,11 @@ export class SharedCounter extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Web.Tests.Fixtures.SharedCounter';
     _count: number = 0;
 
+    constructor(props?: any) {
+        super();
+        if (props && typeof props === 'object') Object.assign(this, props);
+    }
+
     build(_context: BuildContext) {
         let column = new Column(12);
         column.add(new Text(`Count: ${$eq.text.plain(this._count, 'int32')}`, 'title'));
