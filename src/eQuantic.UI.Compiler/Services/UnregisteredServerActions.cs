@@ -44,11 +44,15 @@ internal static class UnregisteredServerActions
                     let written = ServerActionMark.WrittenOn(method)?.ReadApplication()?.GetSyntax() as AttributeSyntax
                     where written is not null
                     select (Method: method, Written: written);
+        var seconds = SecondsOfAName(self, model).ToList();
         return marks.DistinctBy(mark => mark.Written)
             .Where(mark => !IsAnswered(mark.Method))
             .Select(mark => Refusal(Message(mark.Method), mark.Written, sourcePath))
-            .Concat(Overrides(type, self, model).Concat(SecondsOfAName(self, model)).Select(told => Refusal(told.Message, told.Name, sourcePath)))
-            .Concat(IsTheFirstToClose(self, type) ? LeftToAGeneric(self).Select(action => Refusal(MessageOfAGeneric(action, self), type.Identifier, sourcePath, action)) : [])
+            .Concat(Overrides(type, self, model).Concat(seconds.Select(second => (second.Message, second.Name))).Select(told => Refusal(told.Message, told.Name, sourcePath)))
+            .Concat(IsTheFirstToClose(self, type)
+                ? LeftToAGeneric(self).Where(action => !seconds.Exists(second => SymbolEqualityComparer.Default.Equals(second.Hides, action)))
+                    .Select(action => Refusal(MessageOfAGeneric(action, $"Override it in '{self.Name}'."), type.Identifier, sourcePath, action))
+                : [])
             .Concat(function is null && type is not InterfaceDeclarationSyntax ? OfPackages(self, sourcePath) : []);
     }
 
@@ -89,8 +93,9 @@ internal static class UnregisteredServerActions
 
     /// <summary>The actions <paramref name="type"/> declares under a name an action before it holds, its own or one it inherits:
     /// the server lists what .NET shows of a component, a method hidden by <c>new</c> included, and keeps one method a name.
-    /// Two that are one member of the twin are EQ1007's to tell, as two of one C# name and other parameters are.</summary>
-    private static IEnumerable<(string Message, SyntaxToken Name)> SecondsOfAName(INamedTypeSymbol type, SemanticModel model)
+    /// Two that are one member of the twin are EQ1007's to tell, as two of one C# name and other parameters are. One that hides
+    /// the first is told what mends both, so the first is not told of again.</summary>
+    private static IEnumerable<(string Message, SyntaxToken Name, ISymbol? Hides)> SecondsOfAName(INamedTypeSymbol type, SemanticModel model)
     {
         if (type.IsAbstract || !HasActions(type)) yield break;
         foreach (var named in ActionsOf(type).GroupBy(NameOf))
@@ -98,7 +103,7 @@ internal static class UnregisteredServerActions
             var first = named.First();
             foreach (var second in named.Skip(1).Where(method => SymbolEqualityComparer.Default.Equals(method.ContainingType, type) && TwinMethodName.Of(method) != TwinMethodName.Of(first)))
                 if (second.ReadDeclarations().Select(reference => reference.GetSyntax()).OfType<MethodDeclarationSyntax>().FirstOrDefault() is { } written)
-                    yield return (MessageOfASecond(named.Key, second, first), written.Identifier);
+                    yield return (MessageOfASecond(named.Key, second, first), written.Identifier, Hides(second, first) ? first : null);
         }
 
         string NameOf(IMethodSymbol action) => ComponentParser.Stated(ServerActionMark.Of(action)!, "Name", model) as string ?? action.Name;
@@ -119,7 +124,11 @@ internal static class UnregisteredServerActions
     /// component's, and so is the name the browser calls it by, which the server has nothing under. One no heir can override is refused at
     /// its mark, and so is one of an abstract component (EQ2012).</summary>
     private static IEnumerable<IMethodSymbol> LeftToAGeneric(INamedTypeSymbol type) =>
-        ActionsOf(type).Where(action => !action.IsGenericMethod && !action.ContainingType.IsAbstract && IsGeneric(action.ContainingType) && !IsOfAGeneric(action));
+        ActionsOf(type).Where(IsLeftToItsHeirs);
+
+    /// <summary>Whether <paramref name="action"/> is one of a generic component, whose heirs are what can answer it.</summary>
+    private static bool IsLeftToItsHeirs(IMethodSymbol action) =>
+        !action.IsGenericMethod && !action.ContainingType.IsAbstract && IsGeneric(action.ContainingType) && !IsOfAGeneric(action);
 
     /// <summary>Whether <paramref name="declaration"/> is where <paramref name="type"/> is told of what it inherits: it is a component the
     /// server makes, and no other is between it and the generic one, which was told first.</summary>
@@ -132,7 +141,16 @@ internal static class UnregisteredServerActions
     {
         if (context.SemanticHelper.GetType(creation) is not INamedTypeSymbol { TypeKind: TypeKind.Class } made || !IsGeneric(made) || !HasActions(made)) return;
         foreach (var action in LeftToAGeneric(made))
-            context.Report(creation, ConversionSeverity.Error, "EQ2025", MessageOfAGeneric(action, null));
+            context.Report(creation, ConversionSeverity.Error, "EQ2025", MessageOfAGeneric(action, "Make a component that is not generic, derives from this one and overrides it."));
+    }
+
+    /// <summary>Refuses the code an heir overrides, named by its <c>base</c>, where that is a generic component's action: the one call
+    /// that still goes by that component's name.</summary>
+    internal static void ReportIfNobodyAnswers(MemberAccessExpressionSyntax access, ConversionContext context)
+    {
+        if (access.Expression is BaseExpressionSyntax && context.SemanticHelper.GetSymbol(access) is IMethodSymbol action
+            && ServerActionMark.IsOn(action) && IsRegistered(action) && IsLeftToItsHeirs(action))
+            context.Report(access, ConversionSeverity.Error, "EQ2025", MessageOfAGeneric(action, "Call it from an action of this component, which the server runs."));
     }
 
     /// <summary>Whether the server registers <paramref name="method"/> and can run it, or another rule says why it does not: EQ2012
@@ -213,13 +231,23 @@ internal static class UnregisteredServerActions
 
     private static string MessageOfASecond(string name, IMethodSymbol second, IMethodSymbol first) =>
         $"{CrossingMethods.Quoted(second)} is a second [ServerAction] under the name '{name}', which {CrossingMethods.Quoted(first)} has in '{second.ContainingType.Name}' too: the server keeps one "
-        + "action a name, and stops as it starts. " + (first.Name == second.Name && TwinMethodName.SameSignature(second, first)
-            ? "State a Name for this one, or make the base's virtual and override it."
-            : "State another Name for one of them.");
+        + "action a name, and stops as it starts. " + (Hides(second, first), IsGeneric(first.ContainingType), IsOverridable(first)) switch
+        {
+            (false, _, _) => "State another Name for one of them.",
+            // The generic component's is answered by nobody until an heir overrides it, whatever this one is called.
+            (_, true, true) => "Override that one in place of hiding it.",
+            (_, true, false) => "Make that one virtual, and override it.",
+            (_, false, true) => "State a Name for this one, or override that one in place of hiding it.",
+            _ => "State a Name for this one, or make the base's virtual and override it.",
+        };
 
-    private static string MessageOfAGeneric(IMethodSymbol action, INamedTypeSymbol? heir) =>
-        $"{CrossingMethods.Quoted(action)} is a [ServerAction] of a generic component, and the server answers no call of it: a call from the browser names no type argument. "
-        + (heir is null ? "Make a component that is not generic, derives from this one and overrides it." : $"Override it in '{heir.Name}'.");
+    /// <summary>Whether <paramref name="second"/> takes the place of <paramref name="first"/>, its base's, by <c>new</c>.</summary>
+    private static bool Hides(IMethodSymbol second, IMethodSymbol first) => first.Name == second.Name && TwinMethodName.SameSignature(second, first);
+
+    private static bool IsOverridable(IMethodSymbol method) => method is { IsVirtual: true } or { IsAbstract: true } or { IsOverride: true, IsSealed: false };
+
+    private static string MessageOfAGeneric(IMethodSymbol action, string instead) =>
+        $"{CrossingMethods.Quoted(action)} is a [ServerAction] of a generic component, and the server answers no call of it: a call from the browser names no type argument. {instead}";
 
     private static string MessageOfPackage(IMethodSymbol contract, IMethodSymbol written) =>
         $"{CrossingMethods.Quoted(written)} implements {CrossingMethods.Quoted(contract)}, which its package marks [ServerAction], and the server registers none for an interface's method, "

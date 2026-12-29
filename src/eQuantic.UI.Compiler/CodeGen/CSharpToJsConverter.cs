@@ -669,6 +669,8 @@ public class CSharpToJsConverter
             creation.ReportUntranslatableComparer(_context);
             Services.UnregisteredServerActions.ReportIfNobodyAnswers(creation, _context);
         }
+        if ((expression is InvocationExpressionSyntax call ? call.Expression : expression) is MemberAccessExpressionSyntax named)
+            Services.UnregisteredServerActions.ReportIfNobodyAnswers(named, _context);
 
         // A package type's STATIC has no name in the browser WHICHEVER strategy would claim it, and some claim
         // a node by its spelling: through an alias named like a platform type, `Int32.MaxValue` under

@@ -577,9 +577,9 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
                         : [context.Converter.ConvertIr(element)]))) with { Origin = element })
             .ToList());
         var waits = InPlace.Waits(initializer, context);
-        var made = JsExpr.Call(JsExpr.ArrowBlock("$n", JsStatement.Block([.. adds, JsStatement.Return(node)]),
+        var made = JsExpr.Call(JsExpr.ArrowBlock("$n", JsStatement.Block([.. adds, JsStatement.Return(InPlace.Answer(node, waits))]),
             context.Layout, context.Depth, waits), construction);
-        return waits ? JsExpr.Group(JsExpr.Prefix("await", made)) : made;
+        return InPlace.Read(made, waits);
     }
 
     /// <summary>

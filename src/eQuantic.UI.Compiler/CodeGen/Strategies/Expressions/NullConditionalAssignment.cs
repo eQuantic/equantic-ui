@@ -64,7 +64,6 @@ internal static class NullConditionalAssignment
     private static string Guard(string parameter, string t, string write, string receiver)
     {
         var suspends = JsExprWriter.Suspends(JsExpr.Callish(write));
-        var arrow = $"{parameter} => {(suspends ? "[" : "")}{t} == null ? null : {write}{(suspends ? "]" : "")}";
-        return suspends ? JsExprWriter.Awaited(arrow, receiver) : $"({arrow})({receiver})";
+        return InPlace.Called($"{parameter} => {InPlace.Answer($"{t} == null ? null : {write}", suspends)}", receiver, suspends);
     }
 }

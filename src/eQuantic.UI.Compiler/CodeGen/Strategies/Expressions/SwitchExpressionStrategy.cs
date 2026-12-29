@@ -29,6 +29,10 @@ public class SwitchExpressionStrategy : IConversionStrategy
         var switchExpr = (SwitchExpressionSyntax)node;
         var governingExpr = context.Converter.ConvertExpression(switchExpr.GoverningExpression);
 
+        // The arms run in the function, each where C# runs it, so where one awaits the function is async, and awaited (#3279).
+        var waits = InPlace.Waits(switchExpr, context);
+        string Answer(ExpressionSyntax arm) => InPlace.Answer(context.Converter.ConvertExpression(arm), waits);
+
         // The arms are ONE pattern-matching operation: a Deconstruct the app wrote is called once for the
         // value, however many arms read its parts, a member whose getter may be the app's is read once, and
         // what is held is held where the arrow declares it (MatchParts), fresh each time the switch runs, an
@@ -40,14 +44,14 @@ public class SwitchExpressionStrategy : IConversionStrategy
             {
                 if (arm.Pattern is DiscardPatternSyntax && arm.WhenClause == null)
                 {
-                    built.Append($" return {context.Converter.ConvertExpression(arm.Expression)};");
+                    built.Append($" return {Answer(arm.Expression)};");
                     break; // discard matches everything
                 }
 
                 var condition = PatternConverter.BuildCondition(arm.Pattern, Subject, context);
                 var bindings = new List<(string Name, string Access)>();
                 PatternConverter.CollectBindings(arm.Pattern, Subject, context, bindings);
-                var armResult = context.Converter.ConvertExpression(arm.Expression);
+                var armResult = Answer(arm.Expression);
 
                 if (bindings.Count > 0)
                 {
@@ -68,10 +72,7 @@ public class SwitchExpressionStrategy : IConversionStrategy
             return built.ToString();
         });
 
-        var waits = InPlace.Waits(switchExpr, context);
-        var sb = new StringBuilder();
-        // The arms run in the function, each where C# runs it, so where one awaits the function is async, and awaited (#3279).
-        sb.Append(waits ? "(await (async " : "(").Append("() => {");
+        var sb = new StringBuilder("() => {");
         // Variables declared inside an ARM'S OWN expression or guard (`… => Maybe(v) is { } bound ? …`,
         // `… when int.TryParse(s, out var n) => n`) are ASSIGNED by the converted code and were never
         // declared, so the arm threw ReferenceError the moment it matched — in a module, which is
@@ -88,10 +89,9 @@ public class SwitchExpressionStrategy : IConversionStrategy
         sb.Append(arms);
 
         if (!switchExpr.Arms.Any(a => a.Pattern is DiscardPatternSyntax && a.WhenClause == null))
-            sb.Append(" return null;");
+            sb.Append($" return {InPlace.Answer("null", waits)};");
 
-        sb.Append(waits ? " })())" : " })()");
-        return sb.ToString();
+        return InPlace.Called(sb.Append(" }").ToString(), "", waits);
     }
 
     public int Priority => 0;
