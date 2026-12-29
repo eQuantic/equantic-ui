@@ -11,6 +11,7 @@ SliverMainAxisGroup  style  kept: a section of slivers draws what its slivers bu
 SliverPersistentHeader  style  kept: a header draws the child it is given, whose boxes state its look and its collapse, and has no look of its own (#1558)
 SliverToBoxAdapter  style  kept: a box in a scroll view of slivers draws the child it is given and has no look of its own (#2067)
 Table.Columns  text  kept: a column's name, drawn as its heading when no header builder draws it (#1614)
+Table.RowKey  text  kept: what a row is known by when the rows are sorted, never drawn (#2288)
 Table.Rows  text  kept: a cell's words, drawn when no cell builder draws the cell (#1614)
 TableView  style  kept: a virtualised table draws what its cell builder returns and has no look of its own
 TableView.Label  text  kept: the table's accessible name

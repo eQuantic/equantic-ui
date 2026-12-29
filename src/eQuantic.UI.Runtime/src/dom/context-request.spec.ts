@@ -83,6 +83,19 @@ describe('a ContextTarget, asked for its menu in the browser', () => {
     expect(request.at?.y).toBe(6);
   });
 
+  it('says its point in the size it is laid out at, where a box around it draws it at another', () => {
+    const host = mount(row('src'));
+    const target = host.querySelector('[data-eq-context]')!;
+    placeAt(target);
+    Object.defineProperty(target, 'offsetWidth', { value: 400 });
+
+    contextMenu(target, { button: 2, clientX: 60, clientY: 106 });
+
+    // Drawn at half its size, and the panel that opens at the point is placed by it times that half.
+    const { at } = heard[0] as ContextRequest;
+    expect([at?.x, at?.y]).toEqual([20, 12]);
+  });
+
   it('leaves a field inside a target its own menu', () => {
     const host = mount(row('src'));
     const target = host.querySelector('[data-eq-context]')!;

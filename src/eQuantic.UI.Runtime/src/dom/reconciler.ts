@@ -254,6 +254,10 @@ export class Reconciler {
       return;
     }
 
+    // Case 2c: the very node this render was handed last time, a component that stood (#2288): the element holds what
+    // it says.
+    if (oldNode === newNode) return;
+
     // Case 3: Different node types - replace
     if (this.isDifferentNodeType(oldNode, newNode)) {
       if (oldNode.key === newNode.key && HEADING.test(oldNode.tag) && HEADING.test(newNode.tag)) {
@@ -618,6 +622,8 @@ export class Reconciler {
     oldChildren: HtmlNode[],
     newChildren: HtmlNode[],
   ): void {
+    // What a component that stood holds is the last render's own (#2288).
+    if (oldChildren === newChildren) return;
     const oldCh = oldChildren || [];
     const newCh = newChildren || [];
 

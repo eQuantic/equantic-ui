@@ -17,6 +17,7 @@ export class CodeSignatureHelpSession {
         this._owed = 0;
         this.providers = [];
         this.delay = $eq.time.timeSpan.fromMilliseconds(120n);
+        this.isDrawn = true;
         this.changed = null;
         this.failed = null;
         this._editor = editor;
@@ -34,11 +35,16 @@ export class CodeSignatureHelpSession {
     _owed!: number;
     providers!: any[];
     delay!: TimeSpan;
+    isDrawn!: boolean;
     changed!: (() => void) | null;
     failed!: ((exception: Error) => void) | null;
 
     get isOpen(): boolean {
         return !(this._help == null);
+    }
+
+    get takesKeys(): boolean {
+        return this.isOpen && this.isDrawn;
     }
 
     get help(): CodeSignatureHelp | null {
@@ -72,6 +78,7 @@ export class CodeSignatureHelpSession {
         this._owed = 0;
         if (this._help == null) return false;
         this._help = null;
+        this.isDrawn = true;
         this._signature = 0;
         this._chosen = false;
         this.changed?.();
