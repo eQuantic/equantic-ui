@@ -19,13 +19,13 @@ public enum ButtonLook
 }
 
 /// <summary>
-/// A column of buttons, one per kind, drawn in one state on both targets: what the web lowers (the markup and the rules,
+/// A column of controls, one per kind (buttons, and #2997's icon buttons and chips), drawn in one state on both targets: what the web lowers (the markup and the rules,
 /// as text) and what Photon's reference backend paints (a PNG), the two goldens of #2568's proof, and the reads the
 /// assertions beside them are made from: a button's fill as the web writes it and as Photon composites it.
 /// </summary>
 /// <remarks>A sheet of buttons of one height reads it from <c>Row</c>; a sheet of buttons of several sizes states its
 /// canvas, <paramref name="width"/> by <paramref name="height"/>, and each row hugs its button.</remarks>
-internal sealed class ButtonSheet(IAppTheme theme, IReadOnlyList<(string Name, Func<bool, Button> Make)> kinds, ButtonLook look,
+internal sealed class ButtonSheet(IAppTheme theme, IReadOnlyList<(string Name, Func<bool, VisualNode> Make)> kinds, ButtonLook look,
     float width = 220, float? height = null)
 {
     private const float Row = 44;
@@ -33,7 +33,7 @@ internal sealed class ButtonSheet(IAppTheme theme, IReadOnlyList<(string Name, F
 
     private float Height => height ?? 2 * Gap + kinds.Count * Row;
 
-    /// <summary>One button of the sheet: the component in the state the sheet is drawn in. A state is simulated around a
+    /// <summary>One control of the sheet: the component in the state the sheet is drawn in. A state is simulated around a
     /// component, so the control sees it as a real pointer, focus or press would show it; disabled is the component's.</summary>
     public VisualNode Cell(int index) => look switch
     {

@@ -46,4 +46,8 @@ public static class ColorRoleExtensions
 
     /// <summary>The role laid over <paramref name="under"/>, source-over leg by leg (<see cref="ThemeColor.Over"/>).</summary>
     public static ThemeColor Over(this ColorRole role, ThemeColor under) => ((ThemeColor)role).Over(under);
+
+    /// <summary>The colour half way between <paramref name="role"/> and <paramref name="other"/>
+    /// (<see cref="ThemeColor.MidpointWith"/>).</summary>
+    public static ThemeColor MidpointWith(this ColorRole role, ThemeColor other) => ((ThemeColor)role).MidpointWith(other);
 }

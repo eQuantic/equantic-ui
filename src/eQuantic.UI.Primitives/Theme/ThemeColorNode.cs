@@ -5,7 +5,7 @@ namespace eQuantic.UI.Primitives;
 /// colour. A record, so two colours that were stated the same are equal.
 /// </summary>
 internal sealed record ThemeColorNode(ColorToken? Token, ColorRole? Role, Variant? RoleVariant, ThemeColorNode? Layer,
-    float Opacity, ThemeColorNode? Under)
+    float Opacity, ThemeColorNode? Under, ThemeColorNode? Midpoint = null)
 {
     public static ThemeColorNode OfToken(ColorToken token) => new(token, null, null, null, 1f, null);
 
@@ -28,9 +28,16 @@ internal sealed record ThemeColorNode(ColorToken? Token, ColorRole? Role, Varian
         _ => new ThemeColorNode(null, null, null, this, 1f, under),
     };
 
+    public ThemeColorNode MidpointWith(ThemeColorNode other) => (this, other) switch
+    {
+        ({ Token: { } token, Under: null }, { Token: { } halfway, Under: null }) => OfToken(token.MidpointWith(halfway)),
+        _ => new ThemeColorNode(null, null, null, this, 1f, null, other),
+    };
+
     public ColorToken Resolve(IAppTheme theme, Variant variant)
     {
         var colour = Token ?? (Role is { } role ? role.Resolve(theme, RoleVariant ?? variant) : Layer!.Resolve(theme, variant));
+        if (Midpoint is { } halfway) colour = colour.MidpointWith(halfway.Resolve(theme, variant));
         if (Opacity != 1f) colour = colour.WithOpacity(Opacity);
         return Under is { } under ? colour.Over(under.Resolve(theme, variant)) : colour;
     }

@@ -60,11 +60,11 @@ public sealed record SizeStyles
         under is null ? over : over is null ? under : new SizeStyles
         {
             All = PartStyle.Merge(under.All, over.All),
-            Small = Layered(under.Small, over.All, over.Small),
-            Medium = Layered(under.Medium, over.All, over.Medium),
-            Large = Layered(under.Large, over.All, over.Large),
-            XLarge = Layered(under.XLarge, over.All, over.XLarge),
-            XSmall = Layered(under.XSmall, over.All, over.XSmall),
+            Small = PartStyle.Layered(under.Small, over.All, over.Small),
+            Medium = PartStyle.Layered(under.Medium, over.All, over.Medium),
+            Large = PartStyle.Layered(under.Large, over.All, over.Large),
+            XLarge = PartStyle.Layered(under.XLarge, over.All, over.XLarge),
+            XSmall = PartStyle.Layered(under.XSmall, over.All, over.XSmall),
         };
 
     /// <summary>A table with every size's member stated by <paramref name="look"/>, and no <see cref="All"/>: how the SDK's
@@ -89,9 +89,4 @@ public sealed record SizeStyles
         SizeVariant.XLarge => ShapeScale.Large,
         _ => throw new ArgumentOutOfRangeException(nameof(size), size, "A size the SDK's ladder has no corner for."),
     };
-
-    /// <summary>One size's member after the merge, as <see cref="VariantStyles"/> lays one kind's: read with the merged
-    /// <see cref="All"/> beneath it, the look is the four layers laid in order.</summary>
-    private static PartStyle? Layered(PartStyle? beneath, PartStyle? overAll, PartStyle? overOwn) =>
-        PartStyle.Merge(beneath is null ? null : PartStyle.Merge(beneath, overAll), overOwn);
 }

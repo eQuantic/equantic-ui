@@ -137,6 +137,16 @@ public sealed record PartStyle
         };
 
     /// <summary>
+    /// One member of a table of looks (<see cref="VariantStyles"/>, <see cref="SizeStyles"/> and the tables of kinds) after
+    /// a merge, where the nearest layer wins whole: what the layer beneath states for it, then what the layer over states for
+    /// every member, then what that layer states for it. Read with the merged <c>All</c> beneath it, the look is the same as
+    /// the four layers laid in order. Where the layer beneath states nothing for the member, the layer over's own stands, its
+    /// <c>All</c> reaching it through the merged one.
+    /// </summary>
+    internal static PartStyle? Layered(PartStyle? beneath, PartStyle? overAll, PartStyle? overOwn) =>
+        Merge(beneath is null ? null : Merge(beneath, overAll), overOwn);
+
+    /// <summary>
     /// This look with its outline drawn <paramref name="width"/> wide: its <see cref="Border"/>, and the border of its
     /// <see cref="Hover"/>, <see cref="Focus"/>, <see cref="Pressed"/>, <see cref="Populated"/> and <see cref="Disabled"/>,
     /// each through <see cref="ThemeBorder.WithWidth"/>. A look that states no border is itself.

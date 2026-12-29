@@ -102,7 +102,7 @@ public class PartStyleMirrorTests
         {
             // A removal alone: the lines whose member is gone or is carried now. A line is never added.
             var gone = baseline.Keys.Where(path => !seen.Contains(path) || carried.Contains(path)).ToHashSet();
-            File.WriteAllLines(BaselinePath(), File.ReadLines(BaselinePath())
+            File.WriteAllLines(BaselinePath(), File.ReadAllLines(BaselinePath())
                 .Where(line => line.Length == 0 || line[0] == '#' || !gone.Contains(line[..line.IndexOf("  ", StringComparison.Ordinal)])));
             return;
         }

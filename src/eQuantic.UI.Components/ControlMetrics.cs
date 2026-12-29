@@ -72,15 +72,17 @@ internal static class ControlMetrics
     }
 
     /// <summary>One layer of the ladder laid over <paramref name="under"/>: its look of the size, then on a compact target
-    /// its compact one. A layer that states no table is skipped, and the first one that states a look is that look itself,
+    /// its compact one, then the layer's look of the control's <paramref name="kind"/>, where it has one, so a kind's member
+    /// beats a size's of the same layer and a nearer layer beats both of a farther one. A layer that states no table is skipped, and the first one that states a look is that look itself,
     /// not a copy of it laid over an empty one: a button is built on every press of its screen.</summary>
-    public static PartStyle? Laid(ComponentContext context, SizeVariant size, ControlsTheme? layer, PartStyle? under)
+    public static PartStyle? Laid(ComponentContext context, SizeVariant size, ControlsTheme? layer, PartStyle? under,
+        PartStyle? kind = null)
     {
         var look = under;
         if (layer?.Container is { } table) look = PartStyle.Merge(look, table.Of(size));
         if (context.Density == Density.Compact && layer?.CompactContainer is { } compact)
             look = PartStyle.Merge(look, compact.Of(size));
-        return look;
+        return kind is null ? look : PartStyle.Merge(look, kind);
     }
 
     /// <summary>The corners <paramref name="look"/> states, of its own or as a step of the theme's scale, or where it states

@@ -654,8 +654,8 @@ public static class UI
     /// <summary>Compact tag/filter control.</summary>
     public static Chip Chip(VisualNode child, ChipKind kind = ChipKind.Filter, bool selected = false,
         Action? onPressed = null, Action? onRemove = null, VisualNode? avatar = null, ChipTheme? style = null,
-        Variant variant = Variant.Secondary, string? key = null) =>
-        new Chip(child, kind, selected, onPressed, onRemove, avatar, style, variant) { Key = key };
+        Variant variant = Variant.Secondary, bool disabled = false, string? key = null) =>
+        new Chip(child, kind, selected, onPressed, onRemove, avatar, style, variant, disabled) { Key = key };
 
     /// <summary>Count badge (spec A11).</summary>
     public static Badge Badge(int count = 0, int max = 99, Variant variant = Variant.Destructive,

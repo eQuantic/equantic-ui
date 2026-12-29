@@ -67,7 +67,8 @@ public class FormControlSlotsRealizerTests
         new Case("Chip", () => new Chip("Income", ChipKind.Filter, false, () => { }),
             Photon.With(chip: new ChipTheme
             {
-                Controls = new ControlsTheme { Height = Rung(SizeVariant.Small, 38, 30) },
+                Container = new ChipStyles { All = new PartStyle { Height = 38 } },
+                CompactContainer = new ChipStyles { All = new PartStyle { Height = 30 } },
             }),
             ["height:38px"], ["height:30px"]),
     };
