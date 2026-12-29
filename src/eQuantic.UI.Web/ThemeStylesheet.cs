@@ -639,9 +639,10 @@ public static class ThemeStylesheet
     /// Between what gives a width and what takes it there may be any number of elements that draw no box: an adaptive child is
     /// two, and a control of several nodes, a place watched for and what an animation builds are one each. No selector counts
     /// them, so whether its holder gives an element a width is written on the element and not on the holder
-    /// (<c>--eq-apart</c>, and <c>--eq-apart-control</c> for a control, which a block leaves as wide as what it holds): what
-    /// stands in an element that draws no box inherits what was written on that one. <c>none</c> says it gives none, and
-    /// without it the fallback, <c>inherit</c>, takes the width the holder has.
+    /// (<c>--eq-apart</c>, <c>--eq-apart-control</c> for a control, which a block leaves as wide as what it holds, and
+    /// <c>--eq-apart-own</c> for what stretches itself, which any column gives its width): what stands in an element that draws
+    /// no box inherits what was written on that one. <c>none</c> says it gives none, and without it the fallback,
+    /// <c>inherit</c>, takes the width the holder has.
     /// </para>
     /// </summary>
     private static string APictureInASidewaysRoom { get; } = WriteAPictureInASidewaysRoom();
@@ -670,14 +671,15 @@ public static class ThemeStylesheet
         [
             $":where({room}) {{ --eq-fills: inline-size; }}",
             $":where({room} *) {{ --eq-fills: initial; }}",
-            $":where({room}, {room} :not({boxless})) > * {{ --eq-apart: none; --eq-apart-control: none; }}",
+            $":where({room}, {room} :not({boxless})) > * {{ --eq-apart: none; --eq-apart-own: none; --eq-apart-control: none; }}",
             $"{giving} > * {{ --eq-apart: initial; }}",
+            $":where({room} {down}) > * {{ --eq-apart-own: initial; }}",
             $"{lines} > * {{ --eq-apart-control: initial; }}",
             $":where({room} :not({hugging}, {inline})) {{ --eq-fills: var(--eq-apart, inherit); }}",
             $":where({room} :where({inline}):not({hugging})) {{ --eq-fills: var(--eq-apart-control, inherit); }}",
             $":where({room} :where({boxless})) > :where({aside}) {{ --eq-fills: initial; }}",
-            $":where({room} {down}) > :where({Of("align-self:stretch")}):where(:not({hugging})), "
-                + $":where({room} :where({across}, {room}, {boxless}, {share})) {{ --eq-fills: inherit; }}",
+            $":where({room} :where({Of("align-self:stretch")}):not({hugging})) {{ --eq-fills: var(--eq-apart-own, inherit); }}",
+            $":where({room} :where({across}, {room}, {boxless}, {share})) {{ --eq-fills: inherit; }}",
             $":where({room} {own}) > :where(*), :where({room} {stretching}) > :where({aside}):where(:not({across})) {{ --eq-fills: initial; }}",
             $".{WebLoweringVisitor.FillsWidth} {{ contain: var(--eq-fills, none); }}",
         ];
