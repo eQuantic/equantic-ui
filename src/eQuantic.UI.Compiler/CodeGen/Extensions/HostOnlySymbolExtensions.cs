@@ -264,10 +264,24 @@ internal static class HostOnlySymbolExtensions
             if (declaring.TypeKind == TypeKind.Class && !WireMember.IsWritten(symbol)) overOneThatStays = OverOneThatStays(through);
             if (overOneThatStays is null) return false;
         }
-        if (context.RefusedWithin(ReceiverOf(node) ?? node)) return false;
+        if (IsTold(node, context)) return false;
         if (overOneThatStays is not null) context.RefusedTwins.Add(overOneThatStays.TwinReference());
         return Refuse(node, "EQ2010", KeptOutMessage($"{declaring.ToDisplayString()}.{symbol.Name}"), context);
     }
+
+    /// <summary>
+    /// Reports and returns true when no twin holds <paramref name="symbol"/>, an instance member C# reaches on a value of
+    /// <paramref name="over"/> with no name of it in the code: one a type that crosses takes from an interface that stays on the
+    /// server (#3190), or one of a value whose own type stays there (#3026). A site says it once.
+    /// </summary>
+    internal static bool ReportIfNoTwinHolds(this ISymbol symbol, SyntaxNode node, ConversionContext context, ITypeSymbol? over) =>
+        symbol.ReportIfFulfilledOnTheServer(node, context, over) || symbol.ReportIfReadOffAKeptOutValue(node, context, over);
+
+    /// <summary>Whether what <paramref name="node"/> reads is refused already: the node itself, the member a call names, or
+    /// anything of the receiver.</summary>
+    private static bool IsTold(SyntaxNode node, ConversionContext context) =>
+        context.Refused.Contains(node) || node is InvocationExpressionSyntax call && context.Refused.Contains(call.Expression)
+        || context.RefusedWithin(ReceiverOf(node) ?? node);
 
     /// <summary>Whether a value of <paramref name="type"/> is one the build writes a module for: a type of the source that does
     /// not stay on the server, and a type parameter that such a type, and none that stays, constrains.</summary>

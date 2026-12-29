@@ -407,13 +407,10 @@ internal sealed class Place
         ConversionContext context)
     {
         var operation = context.SemanticHelper.GetOperation(access);
-        if (Indexer.LoweredAt(access, context) is { } read)
-            read.ReportIfReadOffAKeptOutValue(access, context, (operation as IPropertyReferenceOperation)?.Instance?.Type);
         if (operation is IImplicitIndexerReferenceOperation fromTheEnd)
             return FromTheEnd(access, arguments, receiver, fromTheEnd, context);
         if (operation is not IPropertyReferenceOperation { Property: var indexer } reference) return null;
-        // One a type takes from an interface that stays on the server is in no twin (#3190).
-        indexer.ReportIfFulfilledOnTheServer(access, context, reference.Instance?.Type);
+        indexer.ReportIfNoTwinHolds(access, context, reference.Instance?.Type);
         var written = new KeysAsWritten(access, arguments, context);
         var parts = new List<JsExpr> { receiver };
         var keys = new string?[indexer.Parameters.Length];
@@ -464,9 +461,8 @@ internal sealed class Place
             context.Unhandled(access, "index-from-end");
             return null;
         }
-        // Neither is in a twin where the type takes it from an interface that stays on the server (#3190).
-        if (!count.ReportIfFulfilledOnTheServer(access, context, index.Instance.Type))
-            index.IndexerSymbol.ReportIfFulfilledOnTheServer(access, context, index.Instance.Type);
+        if (!count.ReportIfNoTwinHolds(access, context, index.Instance.Type))
+            index.IndexerSymbol.ReportIfNoTwinHolds(access, context, index.Instance.Type);
         // A list face counts whichever list it holds through the runtime, an array's length and a twin's
         // count alike (#586); a twin's own indexer counts by the member the bound tree names.
         var kind = KindOf((IPropertySymbol)index.IndexerSymbol, context);

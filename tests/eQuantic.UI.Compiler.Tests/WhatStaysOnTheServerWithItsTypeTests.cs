@@ -690,6 +690,12 @@ public sealed class WhatStaysOnTheServerWithItsTypeTests
     [InlineData("int U(T t) => t.F;", "F")]
     [InlineData("Func<string> U(T t) => t.Go;", "Go")]
     [InlineData("string U(Under t) => t.Go();", "Go")]
+    [InlineData("string U<TT>(TT t) where TT : T => t.Go();", "Go")]
+    [InlineData("string U(T t) => t[0];", "this[]")]
+    [InlineData("string U(T t) => t[^1];", "this[]")]
+    [InlineData("string U(T t) => t[1..];", "Slice")]
+    [InlineData("string U<TT>(TT t) where TT : Under => t[0];", "this[]")]
+    [InlineData("int U<TT>(TT t) where TT : T => t.N;", null)]
     [InlineData("string U(T t) => t.P;", null)]
     [InlineData("void U(T t) => t.P = \"x\";", null)]
     [InlineData("bool U(T t) => t is { P: \"x\" };", null)]
@@ -698,7 +704,7 @@ public sealed class WhatStaysOnTheServerWithItsTypeTests
     {
         using var solution = new Solution();
 
-        var built = BuildUse(solution, "public class Base { public string Go() => \"way-a-stays\"; public string P { get; set; } = \"\"; public int F; }",
+        var built = BuildUse(solution, "public class Base { public string Go() => \"way-a-stays\"; public string P { get; set; } = \"\"; public int F; public int Count => 1; public string this[int i] => \"way-a-stays\"; public string Slice(int from, int count) => \"way-a-stays\"; }",
             "public class T : Vault.Base { public int N => 1; } public class Under : T { }", use, inAProject: false);
 
         built.Modules.Should().NotContain(module => built.Module(module)!.Contains("way-a-stays"));

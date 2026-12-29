@@ -51,12 +51,12 @@ public class RangeIndexerStrategy : IExpressionIrStrategy
 
         switch (context.SemanticHelper.GetOperation(access))
         {
-            // No twin holds the slice, or the count an endpoint needs, of a type that takes it from an interface that stays on
-            // the server (#3190).
+            // No twin holds the slice, or the count an endpoint needs, of a type that stays on the server, or that takes it from
+            // an interface that does.
             case IImplicitIndexerReferenceOperation { Instance.Type: var over } taken
-                when taken.IndexerSymbol.ReportIfFulfilledOnTheServer(access, context, over)
+                when taken.IndexerSymbol.ReportIfNoTwinHolds(access, context, over)
                     || (range.RightOperand is null || IsFromTheEnd(range.LeftOperand) || IsFromTheEnd(range.RightOperand))
-                    && taken.LengthSymbol.ReportIfFulfilledOnTheServer(access, context, over):
+                    && taken.LengthSymbol.ReportIfNoTwinHolds(access, context, over):
                 return JsExpr.Literal("undefined");
             case IImplicitIndexerReferenceOperation { IndexerSymbol: IMethodSymbol slice, LengthSymbol: IPropertySymbol length }
                 when ObjectCreationStrategy.TwinIsWritten(slice.ContainingType):
