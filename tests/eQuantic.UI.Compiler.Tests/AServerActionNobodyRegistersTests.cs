@@ -210,6 +210,7 @@ public sealed class AServerActionNobodyRegistersTests
     [InlineData("Pack.IStore", "[ServerOnly] public virtual string Of() => \"base\";", "public new string Of() => \"n\";", null)]
     [InlineData("Pack.IStore", "public abstract string Of();", "[ServerOnly] public override string Of() => \"mid\";", "Mark it [ServerOnly]", "public override string Of() => \"served\";")]
     [InlineData("StatelessComponent, Pack.IStore", "public abstract string Of();", "[ServerAction] public override string Of() => \"mid\";", null, "public override string Of() => \"served\";")]
+    [InlineData("Pack.IStore", "[ServerOnly] public virtual string Of() => \"base\";", "public new virtual string Of() => \"n\";", null, "public override string Of() => \"m\";")]
     public void AMarkOfACompiledPackagesInterface_IsAskedOfTheBodyThatRuns(string above, string of, string heir, string? instead, string last = "")
     {
         var drawn = above.Contains("Component") ? Build : "";
