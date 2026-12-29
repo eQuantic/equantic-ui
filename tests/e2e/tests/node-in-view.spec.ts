@@ -37,6 +37,18 @@ const viewOf = (page: Page, text: string) =>
     return { left, right, top, bottom };
   });
 
+/** Where the page stands once it has stood still for ten frames: a glide's last pixel comes after the box is where it goes. */
+const settled = (page: Page) => page.evaluate(() => new Promise<number>((done) => {
+  let [last, still] = [scrollY, 0];
+  const look = () => {
+    still = scrollY === last ? still + 1 : 0;
+    last = scrollY;
+    if (still < 10) requestAnimationFrame(look);
+    else done(Math.round(last));
+  };
+  requestAnimationFrame(look);
+}));
+
 const near = (value: number) => ({ from: value - 1, to: value + 1 });
 async function lands(read: () => Promise<number>, at: number): Promise<void> {
   const { from, to } = near(at);
@@ -101,7 +113,7 @@ test('a tab in the header the page pins moves its strip, and leaves the page to 
   await lands(async () => (await box(page, 'The step')).top, HELD);
   await lands(middle, (strip.left + strip.right) / 2);
 
-  const stood = await pageAt(page);
+  const stood = await settled(page);
   await press(page, 'Tab');
   await page.waitForTimeout(500);
   expect(await pageAt(page), 'the header stands still however the page scrolls').toBe(stood);
