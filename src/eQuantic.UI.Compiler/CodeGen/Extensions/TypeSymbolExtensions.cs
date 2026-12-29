@@ -370,6 +370,15 @@ public static class TypeSymbolExtensions
         type?.OriginalDefinition.ToDisplayString() is "System.Collections.Generic.IList<T>"
             or "System.Collections.Generic.IReadOnlyList<T>" or "System.Collections.IList";
 
+    /// <summary>
+    /// Whether <paramref name="type"/> is a LOOKUP'S FACE, <c>ILookup&lt;TKey, TElement&gt;</c>. What <c>ToLookup</c> makes
+    /// is the array of its groups on this side, but a class of the app's implements the face as readily, and answers through
+    /// its <c>count</c>, its <c>contains</c> and its <c>item</c> (#3306). The class .NET makes, <c>Lookup&lt;TKey, TElement&gt;</c>,
+    /// has no public constructor, so a value held as one is always the array.
+    /// </summary>
+    internal static bool IsLookupFace(this ITypeSymbol? type) =>
+        type?.OriginalDefinition.ToDisplayString() == "System.Linq.ILookup<TKey, TElement>";
+
     /// <summary>The element type of an array or <c>IEnumerable&lt;T&gt;</c>, or <c>null</c>.</summary>
     public static ITypeSymbol? GetEnumerableElementType(this ITypeSymbol? collectionType)
     {
