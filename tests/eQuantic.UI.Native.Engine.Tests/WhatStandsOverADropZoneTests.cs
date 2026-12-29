@@ -336,11 +336,13 @@ public class WhatStandsOverADropZoneTests
     }
 
     /// <summary>A listener hears over the header it holds while the header lies on the rest of it, as in a browser: one that
-    /// lets the pointer through, written after it and lying between the two, ends its reach there.</summary>
+    /// lets the pointer through, written after it and lying between the two, ends its reach there, and a zone that paints nothing
+    /// does not, which takes no part in what a pointer reaches but while an item is carried.</summary>
     [Theory]
-    [InlineData(false, 1)]
-    [InlineData(true, 0)]
-    public void AListener_HearsOverItsFixedHeader_UntilAnotherLiesBetween(bool between, int times)
+    [InlineData("nothing", 1)]
+    [InlineData("an empty zone", 1)]
+    [InlineData("a listener", 0)]
+    public void AListener_HearsOverItsFixedHeader_UntilAnotherLiesBetween(string between, int times)
     {
         var heard = 0;
         var held = new Stack { Width = 400, Height = 400 };
@@ -350,8 +352,9 @@ public class WhatStandsOverADropZoneTests
         page.Add(new Listener(held) { OnPointerHover = _ => heard++ });
         // What only lays out ends nothing: a browser's pointer goes through it.
         page.Add(new Column { new Box(new BoxStyle { Width = 400, Height = 400 }) });
-        if (between)
-            page.Add(new Listener(new Box(new BoxStyle { Width = 400, Height = 400 })) { Behavior = HitTestBehavior.Translucent });
+        var empty = new Box(new BoxStyle { Width = 400, Height = 400 });
+        if (between == "a listener") page.Add(new Listener(empty) { Behavior = HitTestBehavior.Translucent });
+        if (between == "an empty zone") page.Add(new DropZone(empty, "week", _ => { }));
         var host = Settled(page);
 
         host.PointerMove(200, 20);
@@ -738,8 +741,9 @@ public class WhatStandsOverADropZoneTests
             host.PointerMove(250, 190);
             for (var frame = 2; frame < 12; frame++) host.RenderFrame(new DisplayListBuilder(), frame * 16);
 
-            var view = host.LastFrame!.ScrollRegions.Single(region => region.Bounds.Height == 200);
-            host.ScrollOffsetOf(view.Element!).Should().BeGreaterThan(0, "a {0} refuses it", holder);
+            foreach (var view in host.LastFrame!.ScrollRegions)
+                if (view.Bounds.Height == 200) host.ScrollOffsetOf(view.Element!).Should().BeGreaterThan(0, "a {0} refuses it", holder);
+                else host.ScrollOffsetOf(view.Element!).Should().Be(0, "the tray is not what the person holds it over");
         }
     }
 
