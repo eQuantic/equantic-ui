@@ -16,8 +16,8 @@ import type { LinearOpacityGradient, RadialOpacityGradient } from '../vocabulary
 import { declareInView } from '../in-view';
 import { controlLowered, otherLowered } from '../naming-parts';
 import type { ContextRequest } from '../value-types';
-import { atomicDeclaration, mergeAtomicDeclaration, replaceAtomicDeclaration } from '../style-atomizer';
-import type { AdjustableNode, ContextTargetNode, DragDismissNode, DraggableNode, DropTargetNode, GroupNode, HoverableNode, InFlowNode, InViewNode, LinkNode, LiveRegionNode, LoopMotionNode, NavigableMoveValue, NavigableNode, OpacityMaskNode, PresenceNode, PressableNode, ProgressNode, ShortcutNode, SimulatedNode, VisualNodeValue } from '../nodes';
+import { CONTROL_MARKER, DISABLED_CONTROL_MARKER, atomicDeclaration, mergeAtomicDeclaration, replaceAtomicDeclaration } from '../style-atomizer';
+import type { AdjustableNode, ContextTargetNode, ControlNode, DragDismissNode, DraggableNode, DropTargetNode, GroupNode, HoverableNode, InFlowNode, InViewNode, LinkNode, LiveRegionNode, LoopMotionNode, NavigableMoveValue, NavigableNode, OpacityMaskNode, PresenceNode, PressableNode, ProgressNode, ShortcutNode, SimulatedNode, VisualNodeValue } from '../nodes';
 import type { TextDirectionValue } from '../enums.generated';
 import { readsRightToLeft } from '../../dom/reading-direction';
 import { installPressKeys } from '../../dom/press-keys';
@@ -28,7 +28,7 @@ import { writtenDestination } from '../../utils/link-scheme';
 import { positionOf } from '../node-states';
 import { reachedInto, sharesWhatItHolds, writeByRule, writesBelow, writesInto } from '../lowered-records';
 import type { LoweringContext, LoweringStrategy } from './registry';
-import { PRESSABLE_AROUND, PRESSABLE_RESET, SIMULATED_FOCUSED, SIMULATED_HOVERED, SIMULATED_PRESSED, atomicAttrs, bezier, chordId, controlAtRoot, element, gradientExtentName, gradientFraction, pct, prependClass, px, sizeValue, towardEnd } from './styles';
+import { PRESSABLE_AROUND, PRESSABLE_RESET, SIMULATED_FOCUSED, atomicAttrs, bezier, chordId, controlAtRoot, element, gradientExtentName, gradientFraction, pct, prependClass, px, sizeValue, towardEnd } from './styles';
 import { carryKey, liveInEnclosingArms, lowerNode, pathScope, walkState } from './walk';
 import { containerSettle, semanticsHost } from './semantics';
 import { asksForAll, capsAt, drawsNoBox, fills, fixedSize, takesTheWidthItIsGiven } from './containers';
@@ -296,6 +296,46 @@ function liftThroughBoxlessWrappers(child: HtmlNode): void {
   }
 }
 
+/**
+ * C# twin: `EnterControl`. Enters a control, a pressable or a `Control`, and answers what puts the walk back.
+ * A disabled control shows no state, pictured or real (#508, #2602), up to an enabled control nested in it, and
+ * a control nested in another is masked under a picture of the outer one (#616).
+ */
+function enterControl(disabled: boolean, severalNodes: boolean): () => void {
+  const { simulatedState, inDisabledControl, inControl, inEnabledControl, inControlNode } = walkState;
+  if (disabled || inControl) walkState.simulatedState = 0;
+  walkState.inDisabledControl = disabled;
+  walkState.inControl = true;
+  walkState.inEnabledControl = !disabled;
+  walkState.inControlNode = severalNodes;
+  return () => {
+    Object.assign(walkState, { simulatedState, inDisabledControl, inControl, inEnabledControl, inControlNode });
+  };
+}
+
+/**
+ * C# twin: `LowerControl`. One control of several nodes (#2602): a host that draws no box, carrying the class its
+ * boxes' rules select. A disabled one writes the same host with the class that only stops the control around it.
+ */
+export function lowerControl(
+  node: ControlNode,
+  context: LoweringContext,
+  horizontalAxis: boolean | null,
+  path: string,
+): HtmlNode {
+  const disabled = node.disabled === true;
+  const leave = enterControl(disabled, true);
+  let child: HtmlNode | null;
+  try {
+    child = lowerNode(node.child, context, horizontalAxis, path + '/0');
+  } finally {
+    leave();
+  }
+  const host = element('div', { display: 'contents' }, child ? [child] : []);
+  prependClass(host, disabled ? DISABLED_CONTROL_MARKER : CONTROL_MARKER);
+  return host;
+}
+
 /** Whether an element is a control as wide as what it holds, through what draws no box: a button, or a press that already
  * hugs one. A button that asks for the whole width is not one: a press that hugged it would leave it no width to ask for.
  * Each arm of an adaptive node has to be (C# twin: `IsControl`). */
@@ -313,30 +353,14 @@ export function lowerPressable(
   const disabled = pressable.disabled === true;
   const fill = fills(pressable.child);
   const cap = capsAt(pressable.child);
-  // A disabled control shows no press and no focus, pictured or real (C# twin, #508): its subtree is
-  // lowered with the control's simulated states masked and its boxes writing no focus or press rule.
-  // A hover is the box's own and stays. A control nested in another one under a picture is masked
-  // the same way, as a real press or focus stops at it (C# twin, #616).
-  const outerSimulated = walkState.simulatedState;
-  const outerDisabled = walkState.inDisabledControl;
-  const outerInControl = walkState.inControl;
-  const outerInEnabledControl = walkState.inEnabledControl;
-  if (disabled) {
-    walkState.simulatedState &= ~(SIMULATED_PRESSED | SIMULATED_FOCUSED);
-    walkState.inDisabledControl = true;
-  } else if (walkState.inControl) walkState.simulatedState &= ~(SIMULATED_PRESSED | SIMULATED_FOCUSED | SIMULATED_HOVERED);
-  walkState.inControl = true;
-  walkState.inEnabledControl = !disabled;
+  const leave = enterControl(disabled, false);
   // What THIS control is pictured as: its ring below reads it (C# `pictured`).
   const pictured = walkState.simulatedState;
   let child: HtmlNode | null;
   try {
     child = lowerNode(pressable.child, context, null, path + '/0');
   } finally {
-    walkState.simulatedState = outerSimulated;
-    walkState.inDisabledControl = outerDisabled;
-    walkState.inControl = outerInControl;
-    walkState.inEnabledControl = outerInEnabledControl;
+    leave();
   }
 
   // HTML forbids a button inside a button (and an anchor inside an anchor): the parser closes the
@@ -1100,6 +1124,14 @@ export const progressStrategy: LoweringStrategy<'progress'> = { stands: true, lo
 export const liveRegionStrategy: LoweringStrategy<'liveRegion'> = {
   lower: (node, context, _horizontalAxis, path) => lowerLiveRegion(node, context, path),
   settle: containerSettle,
+};
+
+/**
+ * C# twin: `WebLoweringVisitor.Interaction.cs`, `LowerGroup`.
+ */
+export const controlStrategy: LoweringStrategy<'control'> = {
+  stands: true,
+  lower: (node, context, horizontalAxis, path) => lowerControl(node, context, horizontalAxis, path),
 };
 
 /**

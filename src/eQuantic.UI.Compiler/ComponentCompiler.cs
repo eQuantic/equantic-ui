@@ -410,13 +410,17 @@ public class ComponentCompiler
             // emitting a stub that resolves to nothing.
             if (component.IsAbstract && component.ServerActions.Count > 0)
             {
+                var position = component.ServerActions[0].SyntaxNode is MethodDeclarationSyntax first
+                    ? first.Identifier.GetLocation().GetLineSpan().StartLinePosition : default;
                 result.Success = false;
                 result.Errors.Add(new CompilationError
                 {
                     Code = "EQ2012",
                     SourcePath = component.SourcePath,
-                    Message = $"'{component.Name}' is abstract and declares "
-                        + $"{component.ServerActions.Count} [ServerAction] "
+                    Line = position.Line + 1,
+                    Column = position.Character + 1,
+                    Message = $"'{component.Name}' is abstract and carries "
+                        + $"{component.ServerActions.Count} [ServerAction], marked on the method or on the one it overrides "
                         + $"({string.Join(", ", component.ServerActions.Select(a => a.MethodName))}). "
                         + "The server registers an action under the name of the CONCRETE component "
                         + "that carries it and skips abstract types, so a stub emitted here would "
@@ -798,14 +802,21 @@ public class ComponentCompiler
             // A method declared twice under one name reaches the twin as one, and each emitter below
             // lost one of the two in its own way, in silence. So it is refused before any of them
             // runs (EQ1007).
-            // A server mark on an accessor means nothing either side can honour, so it is refused there too (EQ2019).
-            if (DeclarationOf(component) is { } declaration && (!component.IsStaticFunction || component.ChecksItsClass))
+            // A server mark on an accessor means nothing either side can honour, so it is refused there too (EQ2019), and so
+            // is a [ServerAction] on a method the server registers no action for (EQ2025). Of a static class written as
+            // functions the last is asked of the one method each module holds, since a module no page reaches says nothing.
+            if (DeclarationOf(component) is { } declaration)
             {
                 var declarationModel = component.SyntaxTree is { } tree ? _semanticModelProvider.GetSemanticModel(tree) : null;
-                var refused = Services.OverloadedMethods.Check(declaration, component.SourcePath,
-                    isComponent: !component.IsRecordType && !component.IsPlainClass && !component.IsStaticHelper && !component.IsStaticFunction,
-                    declarationModel);
-                refused.AddRange(Services.ServerMarksOnAccessors.Check(declaration, component.SourcePath, declarationModel));
+                var refused = new List<CompilationError>();
+                if (!component.IsStaticFunction || component.ChecksItsClass)
+                {
+                    refused.AddRange(Services.OverloadedMethods.Check(declaration, component.SourcePath,
+                        isComponent: !component.IsRecordType && !component.IsPlainClass && !component.IsStaticHelper && !component.IsStaticFunction,
+                        declarationModel));
+                    refused.AddRange(Services.ServerMarksOnAccessors.Check(declaration, component.SourcePath, declarationModel));
+                }
+                refused.AddRange(Services.UnregisteredServerActions.Check(declaration, component.SourcePath, declarationModel, component.FunctionSyntax));
                 if (refused.Count > 0)
                 {
                     result.Success = false;

@@ -22,6 +22,7 @@ import {
   Box,
   BoxStyle,
   Column,
+  Control,
   GlobalKey,
   Group,
   Image,
@@ -208,6 +209,22 @@ describe('a component nothing built in since it was lowered', () => {
     expect(await page.whole()).toBe(2);
   });
 
+  it('stands with a control of several nodes in it, whose parts keep the rules of its states', async () => {
+    const hover = new StyleDiff({ opacity: 0.5 });
+    const line = new Line(
+      'both',
+      (self) =>
+        new Control(
+          row(new Box(new BoxStyle({ width: 40, hover } as never)), text(self.words)) as never,
+        ),
+    );
+    const { page, container } = mount(() => column(line));
+    const before = container.innerHTML;
+
+    expect(await changed(page, container)).toBe(0);
+    expect(container.innerHTML).toBe(before);
+  });
+
   it('keeps answering a press', async () => {
     const line = new Line(
       'press me',
@@ -385,8 +402,8 @@ describe('a component nothing built in since it was lowered', () => {
     [
       'a control that is not enabled any more',
       styled,
-      (child) => enabled(true, enabled(true, child)),
-      (child) => enabled(false, enabled(true, child)),
+      (child) => enabled(true, child),
+      (child) => enabled(false, child),
     ],
     [
       'a control inside one that is not enabled',
@@ -855,6 +872,7 @@ describe('a page whose rows change by chance', () => {
       const next = chance(seed);
       const pick = <T>(from: readonly T[]): T => from[Math.floor(next() * from.length)];
       const counters: Counter[] = [];
+      const hover = new StyleDiff({ opacity: 0.5 });
       const kinds: ((line: Line) => unknown)[] = [
         (line) => text(line.words),
         (line) =>
@@ -876,6 +894,13 @@ describe('a page whose rows change by chance', () => {
             () => line.presses++,
           ),
         (line) => new Line(`${line.words} alone`),
+        (line) =>
+          new Control(
+            row(
+              new Box(new BoxStyle({ width: 40, hover } as never), text(line.words) as never),
+              unnamed(() => line.presses++),
+            ) as never,
+          ),
       ];
       const arounds: ((child: unknown) => unknown)[] = [
         (child) => child,
@@ -884,6 +909,8 @@ describe('a page whose rows change by chance', () => {
         // A field of its own: a name with no control beside it names the group, and never another row's control.
         (child) => new Group(row(new LabelPart(text('Label') as never), child) as never),
         (child) => new Pressable(child as never, () => {}, 'around'),
+        (child) => new Control(child as never),
+        (child) => new Control(child as never, true),
         (child) =>
           new Theme(
             { ...photonTheme, textFamily: new FontFamily('Fraunces') } as AppTheme,
