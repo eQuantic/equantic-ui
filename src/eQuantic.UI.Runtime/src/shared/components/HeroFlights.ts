@@ -22,7 +22,7 @@ export class HeroFlights {
         let ended = $eq.linq.toArray($eq.query.where(this._live, (flight) => $eq.query.any(departures, (side) => (side.position === flight.to.position))));
         for (const flight of $eq.collections.listWalk(ended)) $eq.collections.remove(this._live, flight, 'item');
         let started: HeroFlight[] = [];
-        for (const to of $eq.query.defer(($src) => [...$src].sort(($a, $b) => { { const $k: ($element: typeof $a) => any = ((side) => $eq.collections.count(side.within)); const $x = $k($a), $y = $k($b); if ($x < $y) return -1; if ($x > $y) return 1; } return 0; }), arrivals)) {
+        for (const to of $eq.query.orderBy(arrivals, (side) => $eq.collections.count(side.within), $eq.collections.order('value', 'comparable'))) {
             let left = HeroFlights.shown(departures, to.node.tag);
             let arrived = HeroFlights.shown(arrivals, to.node.tag);
             if (to.box.isEmpty || left.length === 0) continue;
