@@ -26,6 +26,9 @@ namespace eQuantic.UI.Native.Engine.Tests;
 /// of its other values, alone, and each builder the control MAY go without given (an optional constructor parameter that
 /// answers a node: a header, an item, a crumb) answering a word. A switch is a constructor parameter, or a property no
 /// parameter carries;</item>
+/// <item><b>a choice of the style</b>, in the first cell that draws, from the plain form and from the filled one: each enum the
+/// control's <c>Style</c> record states itself, other than a value a look holds (a role, an elevation), set on the instance's
+/// style to each of its other values;</item>
 /// <item><b>a state flipped</b>, in the first cell that draws, from the plain form and from the filled one: each <c>bool</c> field a component
 /// declares below the base component (focus, hover, open, expanded: a stateful component's state IS its fields) turned
 /// on before the first build, alone. A look written for a state the component holds privately is drawn only then.
@@ -116,6 +119,20 @@ internal sealed record ControlForm(Control Control, string Name, bool FirstCellO
             foreach (var value in ThrowsOnAProperty(basis, PropertyOf(basis.Type, parameter)!))
                 yield return Make(basis, $"{from} {Named(PropertyOf(basis.Type, parameter)!.Name, value)}", IsReadOnce(basis, parameter.Name!), (control, cell) =>
                     Rebuilt(control, ControlMatrix.Build(control, cell), parameter, value));
+        // A choice a style record makes between forms (where a field's label sits), stated by the instance's own style, so
+        // what a member does only in one of them is drawn.
+        if (basis.Type.GetProperty("Style") is { SetMethod.IsPublic: true } styled)
+            foreach (var choice in ThemeSlot.MembersOf(Core(styled.PropertyType)).Where(member => Core(member.PropertyType).IsEnum && IsSwitch(member.PropertyType)
+                         && !LookValues.Contains(Core(member.PropertyType))))
+                foreach (var value in Throws(Core(choice.PropertyType), null))
+                    yield return Make(basis, $"{from} style {choice.Name}={value}", true, (control, cell) =>
+                    {
+                        var node = ControlMatrix.Build(control, cell);
+                        var style = Activator.CreateInstance(Core(styled.PropertyType))!;
+                        choice.SetValue(style, value);
+                        styled.SetValue(node, style);
+                        return node;
+                    });
         foreach (var state in States(basis, from)) yield return state;
         // The code editor's find bar is open when its controller says so, a state no field of the component holds.
         if (basis.Type == typeof(CodeEditor))
@@ -174,6 +191,13 @@ internal sealed record ControlForm(Control Control, string Name, bool FirstCellO
                     return node;
                 });
     }
+
+    /// <summary>The enums a look's members hold, which the census moves as values and so are no choice between forms.</summary>
+    private static readonly HashSet<Type> LookValues =
+    [
+        .. new[] { typeof(PartStyle), typeof(PartDiff), typeof(BoxStyle) }.SelectMany(ThemeSlot.MembersOf)
+            .Select(member => Core(member.PropertyType)).Where(type => type.IsEnum),
+    ];
 
     /// <summary>A bool, or an enum that is neither the variant nor the size the cells already walk.</summary>
     private static bool IsSwitch(Type type)

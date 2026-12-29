@@ -55,7 +55,8 @@ internal sealed class LookWalk(LookReader reader, IReadOnlySet<Type> catalog)
     }
 
     /// <summary>For each of <paramref name="mine"/> aligned with no node, the same node where the other tree draws it in a
-    /// box of its own: a slot that states a part's look wraps the part (#2602), and what it sets on the part has moved.</summary>
+    /// box of its own, or in a stack over another layer: a slot that states a part's look wraps the part (#2602) or lays it
+    /// over one (a field's indicator under its row, #815), and what it sets on the part has moved.</summary>
     private static Element?[] Wrapped(List<Element> mine, List<Element> theirs, int?[] partner)
     {
         var held = new Element?[mine.Count];
@@ -65,16 +66,26 @@ internal sealed class LookWalk(LookReader reader, IReadOnlySet<Type> catalog)
             if (partner[slot] is not null) continue;
             for (var at = 0; at < theirs.Count; at++)
             {
-                if (taken.Contains(at) || theirs[at].Configuration is not Box || Children(theirs[at]) is not [var only]
-                    || only.Configuration.GetType() != mine[slot].Configuration.GetType()
-                    || (only.ChildAt(0) is null) != (mine[slot].ChildAt(0) is null)) continue;
-                held[slot] = only;
+                if (taken.Contains(at)) continue;
+                var same = Wrapping(theirs[at]).FirstOrDefault(found => found.Configuration.GetType() == mine[slot].Configuration.GetType()
+                    && (found.ChildAt(0) is null) == (mine[slot].ChildAt(0) is null));
+                if (same is null) continue;
+                held[slot] = same;
                 taken.Add(at);
                 break;
             }
         }
         return held;
     }
+
+    /// <summary>What a node may stand for: the one node a box holds, or a layer of a stack, the top one first, since a slot
+    /// lays a layer of its own under a node.</summary>
+    private static IEnumerable<Element> Wrapping(Element outer) => outer.Configuration switch
+    {
+        Box when Children(outer) is [var only] => [only],
+        Stack => Enumerable.Reverse(Children(outer)),
+        _ => [],
+    };
 
     private static List<Element> Children(Element at)
     {

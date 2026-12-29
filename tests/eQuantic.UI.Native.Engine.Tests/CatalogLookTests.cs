@@ -284,7 +284,7 @@ public class CatalogLookTests(ITestOutputHelper output)
         typeof(WritesBesideItsSlot), typeof(ReadsItsSlot), typeof(ShowsWhatItIsHanded), typeof(LeavesAMemberUnread),
         typeof(BuildsAnother), typeof(ReadsInOneVariantOnly), typeof(WritesAFoundationColour), typeof(ClampsItsSlot), typeof(RefusesMostSizes),
         typeof(ChangesShapeWithItsSlot), typeof(ReadsFromTheSecondItem), typeof(PlacesByItsData), typeof(RefusesItsFilledForm),
-        typeof(RefusesEverySize), typeof(WritesZeros), typeof(WrapsWithItsSlot), typeof(ReadsAtAnIntegersDefault), typeof(ReadsOneRung), typeof(TakesOneFromAnother),
+        typeof(RefusesEverySize), typeof(WritesZeros), typeof(WrapsWithItsSlot), typeof(LaysALayerWithItsSlot), typeof(ReadsAtAnIntegersDefault), typeof(ReadsOneRung), typeof(TakesOneFromAnother),
     ];
 
     private static readonly LookProbeSlot StatedByTheProbeTheme = new() { Gap = 8, Clamped = 5, IconSize = 24 };
@@ -566,6 +566,15 @@ public class CatalogLookTests(ITestOutputHelper output)
     {
         Probe.Value.Unmoved.Where(entry => entry.StartsWith("WrapsWithItsSlot  ", StringComparison.Ordinal))
             .Should().NotContain(entry => entry.Contains("Box.Height"), "the height is the slot's gap, in a box or not");
+    }
+
+    /// <summary>A slot that lays a node over a layer of its own leaves the node the same node too (a field's row over its
+    /// indicator, #815). (A/B: aligning a node with nothing when the other tree stacks it over another lists the height.)</summary>
+    [Fact]
+    public void ASlotThatLaysALayerUnderANode_StillMovesWhatItSetsOnIt()
+    {
+        Probe.Value.Unmoved.Where(entry => entry.StartsWith("LaysALayerWithItsSlot  ", StringComparison.Ordinal))
+            .Should().NotContain(entry => entry.Contains("Box.Height"), "the height is the slot's gap, over a layer or not");
     }
 
     // ---- the baseline files ----------------------------------------------------------------------
