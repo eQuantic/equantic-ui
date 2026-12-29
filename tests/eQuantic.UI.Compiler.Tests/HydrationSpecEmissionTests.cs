@@ -107,16 +107,17 @@ public class HydrationSpecEmissionTests
         Assert.Contains("return await getServerActionsClient().invoke('Wallet/LoadLabel', [])", result);
     }
 
-    /// <summary>A server action's `in` goes to the server, so it is the value there and at the call (#2960).</summary>
+    /// <summary>A server action's `in` goes to the server as its value (#2960). The browser hands it as it hands any other, by
+    /// what reads the variable, since a call through an interface does not say it runs an action (#3279).</summary>
     [Fact]
-    public void AnActionsInParameter_IsTheValue()
+    public void AnActionsInParameter_IsSentAsItsValue()
     {
         var result = Compile(Page.Replace("private string _label",
             "[ServerAction] public Task<int> LoadOf(in int id) => Task.FromResult(id); private async Task Ask(int id) { await LoadOf(in id); } private string _label"));
 
-        Assert.Contains("async loadOf(id: number)", result);
-        Assert.Contains("invoke('Wallet/LoadOf', [id])", result);
-        Assert.Contains("await this.loadOf(id)", result);
+        Assert.Contains("async loadOf(id: { v: number })", result);
+        Assert.Contains("invoke('Wallet/LoadOf', [id.v])", result);
+        Assert.Contains("await this.loadOf({ get v() { return id; } })", result);
     }
 
     [Fact]

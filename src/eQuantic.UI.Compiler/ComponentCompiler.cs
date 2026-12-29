@@ -804,9 +804,9 @@ public class ComponentCompiler
             // runs (EQ1007).
             // A server mark on an accessor means nothing either side can honour, so it is refused there too (EQ2019), as a
             // [ServerOnly] on what a component draws itself with, on a local function or on a lambda is, and one of a contract that
-            // another project's code answers. So is a [ServerAction] on a method the server registers no action for (EQ2025). Of a
-            // static class written as functions the last two are asked of the one method each module holds, since a module no
-            // page reaches says nothing.
+            // another project's code answers. So is an action that answers a contract with no Task (EQ2026), and a [ServerAction]
+            // on a method the server registers no action for (EQ2025). Of a static class written as functions the marks inside a
+            // method and the last are asked of the one method each module holds, since a module no page reaches says nothing.
             if (DeclarationOf(component) is { } declaration)
             {
                 var declarationModel = component.SyntaxTree is { } tree ? _semanticModelProvider.GetSemanticModel(tree) : null;
@@ -819,6 +819,7 @@ public class ComponentCompiler
                     refused.AddRange(Services.ServerMarksOnAccessors.Check(declaration, component.SourcePath, declarationModel));
                     refused.AddRange(Services.ServerMarksOnEntryPoints.Check(declaration, component.SourcePath, declarationModel));
                     refused.AddRange(Services.ServerContractsAnsweredElsewhere.Check(declaration, component.SourcePath, declarationModel));
+                    refused.AddRange(Services.SynchronousActionContracts.Check(declaration, component.SourcePath, declarationModel));
                 }
                 var methods = Services.CrossingMethods.Of(declaration, declarationModel, component.FunctionSyntax);
                 refused.AddRange(Services.ServerMarksInsideAMethod.Check(methods, component.SourcePath));

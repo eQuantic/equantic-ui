@@ -7,11 +7,17 @@ using eQuantic.UI.Compiler.CodeGen.Extensions;
 namespace eQuantic.UI.Compiler.Services;
 
 /// <summary>
-/// A <c>[ServerAction]</c> the server registers no action for, refused where the mark is written (EQ2025, #2817). C#
-/// takes the attribute on any method, and the server registers one on a public instance method of a component and
+/// A <c>[ServerAction]</c> the server registers no action for, or cannot answer, refused where the mark is written (EQ2025,
+/// #2817). C# takes the attribute on any method, and the server registers one on a public instance method of a component and
 /// nowhere else (<c>ServerActionRegistry.ScanAssembly</c>). On another type's method nothing kept the body on the
 /// server, so it was written into the browser's module and ran there. On a component's private or static one the twin
 /// held a stub that calls an action nobody serves.
+/// <para>
+/// A call names a component and an action, and no type argument, so .NET has no method to run for a generic one, and no
+/// component to make for one of a generic component, which stands only for the heirs that override it. And one name is one
+/// action: two of a component stop the server as it starts, which is one that hides its base's with <c>new</c> as much as two
+/// that state one <c>Name</c> (#3279).
+/// </para>
 /// <para>
 /// The question is asked of every mark in the code a module is written from, whatever C# lets it stand on, and answered by
 /// the one shape the server registers, so a new place for a mark is refused until the server registers it. An accessor's is
@@ -22,9 +28,9 @@ internal static class UnregisteredServerActions
 {
     /// <summary>
     /// The refusals of one module of <paramref name="type"/>: of the marks written in the code it holds, of those in the
-    /// interfaces the type takes, whose defaults its twin holds and whose contract it answers, and of an override of a
-    /// marked method that is no action of its type. The first two are among the <paramref name="methods"/> the module is
-    /// written from (<see cref="CrossingMethods.Of"/>). A partial type's other declaration, and a nested type, are asked as their
+    /// interfaces the type takes, whose defaults its twin holds and whose contract it answers, of an override of a
+    /// marked method that is no action of its type, and of a second action under one name. The first two are among the
+    /// <paramref name="methods"/> the module is written from (<see cref="CrossingMethods.Of"/>). A partial type's other declaration, and a nested type, are asked as their
     /// own, and so is each method of a static class that crosses as functions, where <paramref name="function"/> is the
     /// one the module holds. None where <paramref name="model"/> does not hold its tree, as for
     /// <see cref="ServerMarksOnAccessors.Check"/>.
@@ -39,7 +45,7 @@ internal static class UnregisteredServerActions
         return marks.DistinctBy(mark => mark.Written)
             .Where(mark => !IsAnswered(mark.Method))
             .Select(mark => Refusal(Message(mark.Method), mark.Written, sourcePath))
-            .Concat(Overrides(type, self, model).Select(told => Refusal(told.Message, told.Name, sourcePath)))
+            .Concat(Overrides(type, self, model).Concat(SecondsOfAName(self)).Select(told => Refusal(told.Message, told.Name, sourcePath)))
             .Concat(function is null && type is not InterfaceDeclarationSyntax ? OfPackages(self, sourcePath) : []);
     }
 
@@ -61,29 +67,69 @@ internal static class UnregisteredServerActions
     /// <summary>The overrides of a marked method that are no action the browser can call. One that answers another type than its
     /// base's has a slot of its own in .NET, which inherits no mark, so the server registers the base's method for the component
     /// and answers by what that one declares: nothing at all, where it is a <c>Task</c>. One of a <c>file</c> component inherits
-    /// the mark, under a name the browser does not know. Where the server registers neither, the mark is what is told.</summary>
+    /// the mark, under a name the browser does not know, and one no heir can override of a generic component an action the server
+    /// has no component to run on. Where the server registers neither, the mark is what is told, and so it is of a generic
+    /// method, unless a compiled package holds it.</summary>
     private static IEnumerable<(string Message, SyntaxToken Name)> Overrides(TypeDeclarationSyntax type, INamedTypeSymbol self, SemanticModel model)
     {
         if (!HasActions(self)) yield break;
         foreach (var written in type.Members.OfType<MethodDeclarationSyntax>().Where(member => member.Modifiers.Any(SyntaxKind.OverrideKeyword)))
         {
             if (model.GetDeclaredSymbol(written) is not { OverriddenMethod: { } overridden, ContainingType.IsAbstract: false, DeclaredAccessibility: Accessibility.Public } method
-                || !ServerActionMark.IsOn(overridden)) continue;
-            // The type parameters of a generic one are its own, and the base's another method's.
-            if (!model.Compilation.ClassifyConversion(method.ReturnType,
-                    (overridden.IsGenericMethod ? overridden.Construct([.. method.TypeParameters]) : overridden).ReturnType).IsIdentity)
+                || ServerActionMark.Of(overridden) is not { } mark || method.IsGenericMethod && mark.ReadApplication() is not null) continue;
+            if (!method.IsGenericMethod && !model.Compilation.ClassifyConversion(method.ReturnType, overridden.ReturnType).IsIdentity)
                 yield return (MessageOf(method, overridden), written.Identifier);
-            else if (IsOfAFile(self) && ServerActionMark.WrittenOn(method) is null)
+            else if ((method.IsGenericMethod || IsOfAGeneric(method) || IsOfAFile(self)) && ServerActionMark.WrittenOn(method) is null)
                 yield return (Message(method, $"overrides the [ServerAction] {CrossingMethods.Quoted(overridden)}"), written.Identifier);
         }
     }
 
-    /// <summary>Whether the server registers <paramref name="method"/>, or another rule says why it does not: EQ2012 of all an
-    /// abstract component marks.</summary>
+    /// <summary>The actions <paramref name="type"/> declares under a name an action before it holds, its own or one it inherits:
+    /// the server lists what .NET shows of a component, a method hidden by <c>new</c> included, and keeps one method a name.
+    /// Two of one C# name and other parameters are one member of the twin, which EQ1007 tells.</summary>
+    private static IEnumerable<(string Message, SyntaxToken Name)> SecondsOfAName(INamedTypeSymbol type)
+    {
+        if (type.IsAbstract || !HasActions(type)) yield break;
+        var line = new Stack<INamedTypeSymbol>();
+        for (var at = type; at is not null; at = at.BaseType) line.Push(at);
+        var actions = line.SelectMany(at => at.GetMembers().OfType<IMethodSymbol>()).Where(method => IsRegistered(method) && ServerActionMark.IsOn(method)).ToList();
+        var overridden = new HashSet<ISymbol>(actions.Select(method => method.OverriddenMethod?.OriginalDefinition).OfType<ISymbol>(), SymbolEqualityComparer.Default);
+        foreach (var named in actions.Where(method => !overridden.Contains(method.OriginalDefinition)).GroupBy(NameOf))
+        {
+            var first = named.First();
+            foreach (var second in named.Skip(1).Where(method => SymbolEqualityComparer.Default.Equals(method.ContainingType, type) && (method.Name != first.Name || IsHidden(first, method))))
+                if (second.ReadDeclarations().Select(reference => reference.GetSyntax()).OfType<MethodDeclarationSyntax>().FirstOrDefault() is { } written)
+                    yield return (MessageOfASecond(named.Key, second, first), written.Identifier);
+        }
+
+        static string NameOf(IMethodSymbol action) =>
+            ServerActionMark.Of(action)!.NamedArguments.FirstOrDefault(stated => stated.Key == "Name").Value.Value as string ?? action.Name;
+    }
+
+    /// <summary>Whether <paramref name="method"/> hides <paramref name="above"/>, by what C# hides one by: its name and its
+    /// parameters.</summary>
+    private static bool IsHidden(IMethodSymbol above, IMethodSymbol method) =>
+        above.Name == method.Name && above.Parameters.Length == method.Parameters.Length
+        && above.Parameters.Zip(method.Parameters).All(pair => SymbolEqualityComparer.Default.Equals(pair.First.Type, pair.Second.Type)
+            && (pair.First.RefKind == RefKind.None) == (pair.Second.RefKind == RefKind.None));
+
+    /// <summary>Whether the server registers <paramref name="method"/> and can run it, or another rule says why it does not: EQ2012
+    /// of all an abstract component marks.</summary>
     private static bool IsAnswered(IMethodSymbol method) =>
-        method is { MethodKind: MethodKind.Ordinary or MethodKind.ExplicitInterfaceImplementation, ContainingType: { } type } && HasActions(type)
-        && (type.IsAbstract || method is { MethodKind: MethodKind.Ordinary, DeclaredAccessibility: Accessibility.Public, IsStatic: false }
-            && !IsOfAFile(type) && !IsSpecialName(method));
+        method is { MethodKind: MethodKind.Ordinary or MethodKind.ExplicitInterfaceImplementation, ContainingType: { IsAbstract: true } type } && HasActions(type)
+        || IsRegistered(method) && !method.IsGenericMethod && !IsOfAGeneric(method) && !IsOfAFile(method.ContainingType);
+
+    /// <summary>Whether the server lists <paramref name="method"/> among a component's actions, where it is marked.</summary>
+    internal static bool IsRegistered(IMethodSymbol method) =>
+        method is { MethodKind: MethodKind.Ordinary, DeclaredAccessibility: Accessibility.Public, IsStatic: false } && HasActions(method.ContainingType) && !IsSpecialName(method);
+
+    /// <summary>Whether <paramref name="method"/> is an action of a generic component alone: one no heir can override, and give a
+    /// component the server can make.</summary>
+    private static bool IsOfAGeneric(IMethodSymbol method) => IsGeneric(method.ContainingType)
+        && (method.ContainingType.IsSealed || method is { IsVirtual: false, IsOverride: false } or { IsSealed: true });
+
+    /// <summary>Whether <paramref name="type"/>, or a type around it, has a type parameter.</summary>
+    private static bool IsGeneric(INamedTypeSymbol type) => type.TypeParameters.Length > 0 || type.ContainingType is { } owner && IsGeneric(owner);
 
     /// <summary>Whether the app writes <c>[SpecialName]</c> on <paramref name="method"/>, which the server's registry leaves out
     /// with the accessors.</summary>
@@ -139,6 +185,12 @@ internal static class UnregisteredServerActions
             + $"two apart, so the server would answer the page with what {CrossingMethods.Quoted(overridden)} declares. Return '{declared}', or declare the action under another name.";
     }
 
+    private static string MessageOfASecond(string name, IMethodSymbol second, IMethodSymbol first) =>
+        $"{CrossingMethods.Quoted(second)} is a second [ServerAction] under the name '{name}', which {CrossingMethods.Quoted(first)} has in '{second.ContainingType.Name}' too: the server keeps one "
+        + "action a name, and stops as it starts. " + (IsHidden(first, second)
+            ? "State a Name for this one, or make the base's virtual and override it."
+            : "State another Name for one of them.");
+
     private static string MessageOfPackage(IMethodSymbol contract, IMethodSymbol written) =>
         $"{CrossingMethods.Quoted(written)} implements {CrossingMethods.Quoted(contract)}, which its package marks [ServerAction], and the server registers none for an interface's method, "
         + "so the browser would run this code itself. " + written switch
@@ -168,10 +220,13 @@ internal static class UnregisteredServerActions
             { MethodKind: MethodKind.ExplicitInterfaceImplementation } =>
                 ("one that implements an interface explicitly is not public", "Declare it as a public method."),
             { IsStatic: true } => ("this one is static", "Make it an instance method."),
+            { IsGenericMethod: true } => ("this one is generic, where a call from the browser names no type argument", "Write one for each type the page asks for."),
+            _ when IsOfAGeneric(method) => ($"'{type.Name}' is generic, where a call from the browser names no type argument",
+                "Move it to a component that is not generic, or make it virtual and override it in one."),
             _ when IsSpecialName(method) => ("[SpecialName] leaves this one out", "Take the [SpecialName] off it."),
             _ => ("this one is not public", "Make it public."),
         };
-        return $"{CrossingMethods.NameOf(method)} {says}, and the server registers none for it: a Server Action is a public instance "
+        return $"{CrossingMethods.NameOf(method)} {says}, and the server answers no call of it: a Server Action is a public instance "
             + $"method of a component, and {why}. {instead}";
     }
 }

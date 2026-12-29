@@ -44,14 +44,14 @@ internal static class VariableReference
     /// Whether <paramref name="symbol"/> is a parameter whose body holds a reference: an <c>out</c> or a <c>ref</c> one, and an
     /// <c>in</c> or a <c>ref readonly</c> one of a method, a local function, a lambda, a delegate or an extension block. One
     /// that is only read stays a value where something other than a call the build writes hands it: a constructor's, which the
-    /// runtime builds a value from the page's data with, an operator's, an indexer's and a server action's, whose value goes
-    /// to the server.
+    /// runtime builds a value from the page's data with, an operator's and an indexer's. A server action's holds one as any
+    /// other does, since a call through an interface does not say whose method it runs, and its stub sends the value (#3279).
     /// </summary>
     public static bool Is(ISymbol? symbol) => symbol is IParameterSymbol parameter
         && (parameter.RefKind is RefKind.Ref or RefKind.Out || IsOnlyRead(parameter) && parameter.ContainingSymbol switch
         {
             IMethodSymbol { MethodKind: MethodKind.Ordinary or MethodKind.ExplicitInterfaceImplementation or MethodKind.ReducedExtension
-                or MethodKind.LocalFunction or MethodKind.AnonymousFunction or MethodKind.DelegateInvoke } method => !ServerActionMark.IsOn(method),
+                or MethodKind.LocalFunction or MethodKind.AnonymousFunction or MethodKind.DelegateInvoke } => true,
             INamedTypeSymbol { IsExtension: true } => true,
             _ => false,
         });
@@ -77,7 +77,10 @@ internal static class VariableReference
 
     /// <summary>What an optional parameter left out starts as: a reference to <paramref name="value"/>, its default, where it
     /// is one (<c>in int by = 5</c>).</summary>
-    public static string Default(ParameterSyntax parameter, string value) => Is(parameter) ? $"{{ {Value}: {value} }}" : value;
+    public static string Default(ParameterSyntax? parameter, string value) => parameter is null || !Is(parameter) ? value : $"{{ {Value}: {value} }}";
+
+    /// <summary>The value a body holds in <paramref name="parameter"/>, whose name on the twin is <paramref name="name"/>.</summary>
+    public static string ValueOf(ParameterSyntax? parameter, string name) => parameter is null || !Is(parameter) ? name : $"{name}.{Value}";
 
     /// <summary>What <paramref name="parameter"/> takes for <paramref name="value"/>, in a call no C# spells: a collection
     /// initializer's <c>Add</c>, and the extension a deconstruction calls. Nothing else names the value there.</summary>

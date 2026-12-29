@@ -465,8 +465,9 @@ public class ComponentParser
     
     /// <summary>
     /// What the mark of <paramref name="method"/> states as <paramref name="name"/>: the argument, where the mark is
-    /// the method's own, and its value, read as C# reads an attribute's argument. It is a constant, so <c>2 * 60</c> or
-    /// a <c>const</c> is read as its value where a model answers, and a literal is read where none does. A value nothing
+    /// the method's own, and its value, which is what C# reads: <c>2 * 60</c>, or a <c>const</c>, of any type C# converts to the
+    /// property's (#3279), and what a compiled package's mark states, which has no argument to read. Where C# binds no such
+    /// attribute, a constant is read by the model and a literal as it is written. A value nothing
     /// can read is null beside its argument: the compiler refuses a wait so (EQ2017), and a name so is the method's, which
     /// only a source compiled without the file that declares the constant meets. A mark the method
     /// inherits is its base's to check, so it gives the value alone.
@@ -474,10 +475,11 @@ public class ComponentParser
     private static (AttributeArgumentSyntax? Argument, object? Value) StatedOf(MethodDeclarationSyntax method, SemanticModel? model, string name)
     {
         var symbol = SymbolOf(method, model);
-        var written = symbol is null ? MarkByName(method) : ServerActionMark.Of(symbol)?.ReadApplication()?.GetSyntax() as AttributeSyntax;
+        var mark = symbol is null ? null : ServerActionMark.Of(symbol);
+        var written = symbol is null ? MarkByName(method) : mark?.ReadApplication()?.GetSyntax() as AttributeSyntax;
         var argument = written?.ArgumentList?.Arguments.FirstOrDefault(stated => stated.NameEquals?.Name.ValueText() == name);
         return (symbol is null || ServerActionMark.WrittenOn(symbol) is not null ? argument : null,
-            argument is null ? null : ConstantOf(argument.Expression, model));
+            mark?.NamedArguments.FirstOrDefault(stated => stated.Key == name).Value.Value ?? (argument is null ? null : ConstantOf(argument.Expression, model)));
     }
 
     /// <summary>The value of a constant expression, where a model holds its tree, or a literal's as it is written.</summary>

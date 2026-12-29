@@ -1195,16 +1195,17 @@ public class TypeScriptEmitter
                     // `Run(int @class)` wrote `run(class)` and `[class]`, a module that did not parse. With its C#
                     // default, which a call that leaves it out is sent with: written without one, `Find("tea")` over
                     // `int page = 1` posted null for the page, and the server refused it.
-                    var paramsList = string.Join(", ", action.Parameters.Select(p => Lowering.ParamWithDefault(p.Name.ToJsIdentifier(), Annotate(p.Type),
-                        p.DefaultValueNode is { } value ? _converter.ConvertExpression(value, p.Type) : null,
+                    var paramsList = string.Join(", ", action.Parameters.Select(p => Lowering.ParamWithDefault(p.Name.ToJsIdentifier(), Strategies.VariableReference.Type(p.Node, Annotate(p.Type)),
+                        p.DefaultValueNode is { } value ? Strategies.VariableReference.Default(p.Node, _converter.ConvertExpression(value, p.Type)) : null,
                         p.Node is { } written && Strategies.BoundArguments.IsRest(written, _converter.Compilation))));
                     // The stub annotates each parameter with its type's name, so one the build writes no
                     // module for names a twin nothing declares, where the module writes it (#823).
                     foreach (var parameter in action.SyntaxNode?.ParameterList.Parameters ?? default)
                         if (parameter.Type is { } typed) _converter.RefuseKeptOutIn(BindType(typed), typed);
                     // A cancellation token is the request's, which the server hands the action itself: the caller's
-                    // stays in the browser, where cancelling it ends the request (#3013).
-                    var tokens = action.Parameters.ToLookup(IsCancellationToken, p => p.Name.ToJsIdentifier());
+                    // stays in the browser, where cancelling it ends the request (#3013). What the browser hands by
+                    // reference, for an `in`, is sent as its value (#3279).
+                    var tokens = action.Parameters.ToLookup(IsCancellationToken, p => Strategies.VariableReference.ValueOf(p.Node, p.Name.ToJsIdentifier()));
                     var argsList = string.Join(", ", tokens[false]);
                     var returnType = Annotate(action.ReturnType);
 
@@ -1225,7 +1226,8 @@ public class TypeScriptEmitter
                         : SpecOf(result, held, isHeld: false, action.SyntaxNode?.ReturnType);
                     if (resultSpec is not null) component.UsedHelpers.Add(Eq.Import);
 
-                    c.Member(JsClassMember.Method("async ", action.MethodName.ToCamelCase(), "", paramsList, "", JsStatement.Block(new[]
+                    // Under the name a call of it reads, which is one of its own where the action hides its base's method (#3279).
+                    c.Member(JsClassMember.Method("async ", action.SyntaxNode is { } marked ? TwinMethodName.Of(marked, ModelFor(marked)) : action.MethodName.ToCamelCase(), "", paramsList, "", JsStatement.Block(new[]
                     {
                         JsStatement.Raw(resultSpec is null
                             ? $"return await {invoke}"

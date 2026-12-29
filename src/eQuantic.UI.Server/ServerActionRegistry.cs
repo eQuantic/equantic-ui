@@ -45,9 +45,10 @@ internal class ServerActionRegistry : IServerActionRegistry
     {
         // Every component is a write-once one, so one base answers for all of them. This used to
         // test the Core split shape too, and the first real action on a write-once page answered
-        // "Action not found" because the scan only knew those.
+        // "Action not found" because the scan only knew those. A call names a component and an action and no type
+        // argument, so an open generic one is a component nobody can make: its heirs are the ones that answer (#3279).
         var componentTypes = assembly.GetTypes()
-            .Where(t => t.IsClass && !t.IsAbstract &&
+            .Where(t => t.IsClass && !t.IsAbstract && !t.ContainsGenericParameters &&
                    typeof(Primitives.UiComponent).IsAssignableFrom(t));
         
         foreach (var type in componentTypes)
@@ -62,7 +63,13 @@ internal class ServerActionRegistry : IServerActionRegistry
                 // (ComponentDefinition.TypeIdentity): by its simple name, two components of one name in
                 // two namespaces shared one id, as two pages shared one route before #514 (#1290).
                 var actionId = $"{ComponentIdentity.Of(type)}/{attr.Name ?? method.Name}";
-                
+
+                // Registered, it failed at each call, in the reflection that runs it and with nothing about the action.
+                if (method.IsGenericMethod)
+                    throw new InvalidOperationException(
+                        $"The Server Action '{actionId}' is generic, and a call from the browser names no type argument. " +
+                        $"Write one for each type the page asks for in place of {type.FullName}.{method.Name}.");
+
                 var descriptor = new ServerActionDescriptor
                 {
                     ActionId = actionId,

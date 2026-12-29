@@ -690,6 +690,8 @@ public class CSharpToJsConverter
                 result = strategy is IExpressionIrStrategy ir
                     ? StampIr(expression, ir.ConvertIr(expression, _context))
                     : JsExpr.Opaque(Stamp(expression, strategy.Convert(expression, _context)));
+                // An action that answers with no Task is waited for, or refused where the code cannot wait (#3279).
+                result = SynchronousActions.Awaited(expression, result, _context);
                 // A method C# runs on a copy of a value runs on one here, whichever strategy writes the call (#2672, #2857).
                 result = ValueCopies.OnACopy(expression, result, _context);
                 // A function whose parameter is no reference, made a delegate whose own is one, or the other way round.

@@ -52,10 +52,21 @@ public class ServerActionMarkConformanceTests
             $"public class Shelf : StatefulComponent {{ {above} public override VisualNode Build(ComponentContext context) => new Text(\"s\", TypeRole.BodyM); }} public class Store : Shelf {{ {below} }}";
         Case("an override of a marked method", Over("[ServerAction] public virtual string Of(int n) => \"a\";", "public override string Of(int n) => \"b\";"));
         Case("an override of one named apart", Over("[ServerAction(Name = \"Kept\", TimeoutSeconds = 40)] public virtual string Of(int n) => \"a\";", "public override string Of(int n) => \"b\";"));
-        Case("a marked override of a method that is not", Over("public virtual string Of(int n) => \"a\";", "[ServerAction] public override string Of(int n) => \"b\";"));
+        Case("a marked override of a method that is not", Over("public virtual Task<string> Of(int n) => null!;", "[ServerAction] public override Task<string> Of(int n) => null!;"));
         Case("an override in a file's own component", Over("[ServerAction] public virtual string Of(int n) => \"a\";", "public override string Of(int n) => \"b\";")
             .Replace("public class Store", "file class Store"));
         Case("a method that hides a marked one", Over("[ServerAction] public string Of(int n) => \"a\";", "public new string Of(int n) => \"b\";"));
+
+        Case("a marked method that hides a marked one", Over("[ServerAction] public string Of(int n) => \"a\";", "[ServerAction] public new string Of(int n) => \"b\";"));
+        Case("one that hides a marked one under a name of its own", Over("[ServerAction] public string Of(int n) => \"a\";", "[ServerAction(Name = \"Mine\")] public new string Of(int n) => \"b\";"));
+        Case("one that hides a method that is not marked", Over("public string Of(int n) => \"a\";", "[ServerAction] public new string Of(int n) => \"b\";"));
+        Case("one under a name its base has", Over("[ServerAction] public string Of(int n) => \"a\";", "[ServerAction(Name = \"Of\")] public string By(int n) => \"b\";"));
+        Component("two under one name", "[ServerAction(Name = \"Of\")] public string By(int n) => \"a\"; [ServerAction] public string Of(int n) => \"a\";");
+
+        Component("a generic method", "[ServerAction] public Task<T> Of<T>(T n) => null!;");
+        Case("a generic component's method", $"public class Store<T> : StatelessComponent {{ [ServerAction] public string Of(int n) => \"a\"; {Build} }}");
+        Case("a component's in a generic one", $"public class Shelf<T> : StatelessComponent {{ public class Store : StatelessComponent {{ [ServerAction] public string Of(int n) => \"a\"; {Build} }} {Build} }}");
+        Case("a method no heir of a generic component overrides", Over("[ServerAction] public virtual string Of(int n) => \"a\";", "public sealed override string Of(int n) => \"b\";").Replace("class Store", "class Store<T>"));
 
         Case("a class", "public class T { [ServerAction] public string Of(int n) => \"a\"; }");
         Case("a record", "public record T(int N) { [ServerAction] public string Of(int n) => \"a\"; }");
@@ -73,6 +84,7 @@ public class ServerActionMarkConformanceTests
     {
         var app = $"""
             using System;
+            using System.Threading.Tasks;
             using eQuantic.UI.Primitives;
             using Rpc = eQuantic.UI.Primitives.ServerActionAttribute;
 
@@ -80,13 +92,16 @@ public class ServerActionMarkConformanceTests
 
             {source}
             """;
-        var actions = Registered(app);
+        List<string>? actions;
+        // What the server refuses to start with is an action nobody calls (#3279).
+        try { actions = Registered(app); }
+        catch (InvalidOperationException) { actions = null; }
 
         var built = new ComponentCompiler().CompileSource(app, "Store.cs").ToList();
 
         var refused = built.SelectMany(result => result.Errors).ToList();
         // A file's own type is known there by the name C# writes for it, which no stub can say.
-        if (actions.Count == 0 || actions.Any(id => id.Contains('<')))
+        if (actions is null or [] || actions.Any(id => id.Contains('<')))
         {
             // One mark, told of each type that takes the interface it stands in.
             refused.Select(error => (error.Code, error.Line, error.Column)).Distinct()

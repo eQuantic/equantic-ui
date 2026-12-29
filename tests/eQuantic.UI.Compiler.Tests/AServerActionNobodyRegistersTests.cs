@@ -214,11 +214,14 @@ public sealed class AServerActionNobodyRegistersTests
     public void AMarkOfACompiledPackagesInterface_IsAskedOfTheBodyThatRuns(string above, string of, string heir, string? instead, string last = "")
     {
         var drawn = above.Contains("Component") ? Build : "";
+        // What a call through the abstract one reads is a promise, unless it answers a Task (#3279).
+        string Answered(string code) => !heir.StartsWith("[ServerAction]", StringComparison.Ordinal) ? code
+            : System.Text.RegularExpressions.Regex.Replace(code.Replace("string Of()", "Task<string> Of()"), "=> (\"[a-z]+\")", "=> Task.FromResult($1)");
         using var solution = new Solution()
-            .Package("Pack", ("IStore.cs", $"{Head}\nnamespace Pack;\npublic interface IStore {{ [ServerAction] string Of(); }}"))
+            .Package("Pack", ("IStore.cs", Answered($"{Head}\nnamespace Pack;\npublic interface IStore {{ [ServerAction] string Of(); }}")))
             .WithTheSdk("Pack")
             .App("App", references: ["Pack"], files: ("Screens/Home.cs",
-                $"{Head}\nnamespace App.Screens;\npublic abstract class Shelf : {above} {{ {of} }}\npublic class Mid : Shelf {{ {heir} {drawn} }}\npublic class Store : Mid {{ {last} }}\n"
+                $"{Head}\nnamespace App.Screens;\npublic abstract class Shelf : {above} {{ {Answered(of)} }}\npublic class Mid : Shelf {{ {Answered(heir)} {drawn} }}\npublic class Store : Mid {{ {Answered(last)} }}\n"
                 + Home("public object Go() => new Store();")));
 
         var built = solution.Build();
@@ -307,7 +310,7 @@ public sealed class AServerActionNobodyRegistersTests
         using var solution = new Solution().App("App", files: [
             ("Screens/Base.cs", $"{Head}\nnamespace App.Screens;\n{declared}"),
             ("Screens/Home.cs", $"{Head}\nnamespace App.Screens;\npublic class Store : {above} {{ [ServerAction] public string Of() => \"kept\"; {(above.StartsWith("App") ? "" : Build)} }}\n"
-                + "public class Home : eQuantic.UI.Primitives.StatefulComponent { public override VisualNode Build(ComponentContext context) => Text(\"x\"); public object Go() => new Store().Of(); }")]);
+                + "public class Home : eQuantic.UI.Primitives.StatefulComponent { public override VisualNode Build(ComponentContext context) => Text(\"x\"); public async Task<object> Go() => new Store().Of(); }")]);
 
         var built = solution.Build();
 
@@ -360,19 +363,19 @@ public sealed class AServerActionNobodyRegistersTests
         }
     }
 
-    /// <summary>What asks whether a method is an action asks it of an override too: its parameters are values, its body runs
+    /// <summary>What asks whether a method is an action asks it of an override too: its parameters are sent as values, its body runs
     /// nothing of what the page holds, it answers a contract that stays on the server, a member that calls it goes no further,
     /// and what it returns is what crosses.</summary>
     [Theory]
     [InlineData("[ServerAction] public virtual Task<int> Of(in int n) => Task.FromResult(n);", "", "public override Task<int> Of(in int n) => Task.FromResult(n + 1);",
-        "public async Task Go() { var n = 2; await Of(in n); }", "await this.of(n)")]
+        "public async Task Go() { var n = 2; await Of(in n); }", "[n.v]")]
     [InlineData("[ServerAction] public virtual string Of() => \"n\";", ", IServerPrefetch",
         "Cart? _cart; public Task PrefetchAsync(IServiceProvider services, System.Threading.CancellationToken token) { _cart = new Cart(); return Task.CompletedTask; } public override string Of() => _cart!.Twice().ToString();",
         "public int Go() => _cart!.N;", "{ _cart: { members: {} } }")]
-    [InlineData("[ServerAction] public virtual string Of() => \"n\";", ", IStore", "public override string Of() => \"s\";", "public object Go() => Of();", "return this.of();")]
+    [InlineData("[ServerAction] public virtual string Of() => \"n\";", ", IStore", "public override string Of() => \"s\";", "public async Task<object> Go() => Of();", "return (await this.of());")]
     [InlineData("[ServerAction] public virtual Task<string> Of() => null!;", ", IRun", "Task<string> IRun.Run() => Of(); public override Task<string> Of() => Run(); public Task<string> Run() => Task.FromResult(\"n\");",
         "public Task<string> Go() => ((IRun)this).Run();", "return this.of();")]
-    [InlineData("[ServerAction] public virtual Bill Of() => null!;", "", "public override Bill Of() => new Bill();", "public int Go() { var bill = Of(); return bill.Lines() + bill.Total; }", "of: Rate, own: true")]
+    [InlineData("[ServerAction] public virtual Bill Of() => null!;", "", "public override Bill Of() => new Bill();", "public async Task<int> Go() { var bill = Of(); return bill.Lines() + bill.Total; }", "of: Rate, own: true")]
     public void AnOverrideOfAServerAction_IsAskedAsOne(string mark, string takes, string members, string use, string written)
     {
         using var solution = new Solution().App("App", files: ("Screens/Home.cs",
@@ -429,7 +432,7 @@ public sealed class AServerActionNobodyRegistersTests
     {
         using var solution = new Solution().App("App", files: ("Screens/Home.cs",
             $"{Head}\nnamespace App.Screens;\npublic class Shelf : StatefulComponent {{ [ServerAction(TimeoutSeconds = 900)] public virtual string Of() => \"n\"; {Build} }}\n"
-            + $"public class Store : Shelf {{ public override string Of() => \"n\"; }}\n{Home("public string Go() => new Store().Of();")}"));
+            + $"public class Store : Shelf {{ public override string Of() => \"n\"; }}\n{Home("public async Task<string> Go() => new Store().Of();")}"));
 
         solution.Build().Errors.Split('\n').Where(line => line.Contains("error EQ")).Should().ContainSingle()
             .Which.Should().Contain("Home.cs(3,").And.Contain("EQ2017").And.Contain("'Shelf.Of'");
@@ -445,7 +448,7 @@ public sealed class AServerActionNobodyRegistersTests
     {
         using var solution = new Solution().App("App", files: ("Screens/Home.cs",
             $"{Head}\nnamespace App.Screens;\npublic class Shelf : StatefulComponent {{ {above} Of(int n) => null!; {Build} }}\n"
-            + $"public class Store : Shelf {{ {below} Of(int n) => null!; }}\n{Home("public object Go() => new Store().Of(1);")}"));
+            + $"public class Store : Shelf {{ {below} Of(int n) => null!; }}\n{Home("public async Task Go() { await Task.Yield(); new Store().Of(1); }")}"));
 
         solution.Build().Errors.Split('\n').Where(line => line.Contains("error EQ")).Should().ContainSingle()
             .Which.Should().Contain("Home.cs(4,").And.Contain("EQ2025").And.Contain("'Store.Of(int)' overrides the [ServerAction] 'Shelf.Of(int)'").And.Contain(instead);
@@ -466,23 +469,24 @@ public sealed class AServerActionNobodyRegistersTests
             .Which.Should().Contain("Home.cs(3,").And.Contain("EQ2025").And.Contain(why);
     }
 
-    /// <summary>A generic override's type parameters are its own, by whatever name, and it answers the type its base does.</summary>
+    /// <summary>A generic action is what there is to mend, whatever its override answers, and it is told alone, at the mark
+    /// (#3279). A compiled package's has no source to tell, so the override is.</summary>
     [Theory]
-    [InlineData("Task<T> Of<T>(T n)", "Task<T> Of<T>(T n)", null)]
-    [InlineData("Task<T> Of<T>(T n)", "Task<U> Of<U>(U n)", null)]
-    [InlineData("Task<List<T>> Of<T>(T n)", "Task<List<T>> Of<T>(T n)", null)]
-    [InlineData("IEnumerable<T> Of<T>(T n)", "List<T> Of<T>(T n)", "Return 'IEnumerable<T>'")]
-    public void AGenericOverride_IsComparedByItsOwnTypeParameters(string above, string below, string? instead)
+    [InlineData("Task<T> Of<T>(T n)", "Task<U> Of<U>(U n)")]
+    [InlineData("IEnumerable<T> Of<T>(T n)", "List<T> Of<T>(T n)")]
+    public void AnOverrideOfAGenericAction_IsToldAtTheMark_OrWhereAPackageHoldsIt(string above, string below)
     {
+        var shelf = $"public abstract class Shelf : StatelessComponent {{ [ServerAction] public virtual {above} => null!; }}";
+        var store = $"public class Store : Shelf {{ public override {below} => null!; {Build} }}\n{Home("public object Go() => new Store();")}";
         using var solution = new Solution().App("App", files: ("Screens/Home.cs",
-            $"{Head}\nnamespace App.Screens;\npublic class Shelf : StatelessComponent {{ [ServerAction] public virtual {above} => null!; {Build} }}\n"
-            + $"public class Store : Shelf {{ public override {below} => null!; }}\n{Home("public object Go() => new Store();")}"));
+            $"{Head}\nnamespace App.Screens;\n{shelf.Replace("abstract ", "").Replace("null!; }", $"null!; {Build} }}")}\n{store}"));
+        using var packaged = new Solution().Package("Pack", ("Shelf.cs", $"{Head}\nnamespace Pack;\n{shelf}")).WithTheSdk("Pack")
+            .App("App", references: ["Pack"], files: ("Screens/Home.cs", $"{Head} using Pack;\nnamespace App.Screens;\n\n{store}"));
 
-        var built = solution.Build();
-
-        if (instead is null) built.Errors.Should().NotContain("error EQ");
-        else built.Errors.Split('\n').Where(line => line.Contains("error EQ")).Should().ContainSingle()
-            .Which.Should().Contain("Home.cs(4,").And.Contain("EQ2025").And.Contain(instead);
+        solution.Build().Errors.Split('\n').Where(line => line.Contains("error EQ")).Should().ContainSingle()
+            .Which.Should().Contain("Home.cs(3,").And.Contain("EQ2025").And.Contain("'Shelf.Of<T>(T)' is marked").And.Contain("this one is generic");
+        packaged.Build().Errors.Split('\n').Where(line => line.Contains("EQ2025")).Should().ContainSingle()
+            .Which.Should().Contain("Home.cs(4,").And.Contain("overrides the [ServerAction] 'Shelf.Of<T>(T)'").And.Contain("this one is generic");
     }
 
     /// <summary>The same type written another way is the same type.</summary>
