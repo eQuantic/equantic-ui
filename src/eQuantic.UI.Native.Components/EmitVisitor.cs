@@ -315,7 +315,7 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
             var moved = chrome.State.Input.ReturnToDocument(chrome.Place, since);
             // Every later one stands after this one in the document, so each moves by what this one returned.
             for (var o = i + 1; o < fixedChrome.Count; o++)
-                fixedChrome[o] = fixedChrome[o] with { Place = Plus(fixedChrome[o].Place, moved) };
+                fixedChrome[o] = fixedChrome[o] with { Place = fixedChrome[o].Place + moved };
         }
         (press.Surface, press.Look) = (surface, look);
     }
@@ -346,12 +346,11 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
             {
                 var at = child.FixedBefore + putBack;
                 for (var f = at; f < siblingsFixed + putBack; f++)
-                    kept[f] = kept[f] with { Place = Plus(kept[f].Place, moved) };
+                    kept[f] = kept[f] with { Place = kept[f].Place + moved };
                 // Kept inside the raised child, at a place among what it registered, which went back to its place.
-                var back = new InputSink.DocumentPlace(child.Place.Stops - since.Stops,
-                    child.Place.Shortcuts - since.Shortcuts, child.Place.Lives - since.Lives);
+                var back = child.Place - since;
                 for (var f = keptBefore; f < kept.Count; f++)
-                    kept[f] = kept[f] with { Place = Plus(kept[f].Place, back) };
+                    kept[f] = kept[f] with { Place = kept[f].Place + back };
                 var inside = kept.Count - keptBefore;
                 if (inside > 0 && keptBefore != at)
                 {
@@ -371,17 +370,12 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
                     || (other.Place.Shortcuts == child.Place.Shortcuts && other.Index > child.Index) ? moved.Shortcuts : 0;
                 var lives = other.Place.Lives > child.Place.Lives
                     || (other.Place.Lives == child.Place.Lives && other.Index > child.Index) ? moved.Lives : 0;
-                raised[o] = other with
-                {
-                    Place = new InputSink.DocumentPlace(other.Place.Stops + stops, other.Place.Shortcuts + shortcuts,
-                        other.Place.Lives + lives),
-                };
+                var offers = other.Place.Offers > child.Place.Offers
+                    || (other.Place.Offers == child.Place.Offers && other.Index > child.Index) ? moved.Offers : 0;
+                raised[o] = other with { Place = other.Place + new InputSink.DocumentPlace(stops, shortcuts, lives, offers) };
             }
         }
     }
-
-    private static InputSink.DocumentPlace Plus(InputSink.DocumentPlace place, InputSink.DocumentPlace by) =>
-        new(place.Stops + by.Stops, place.Shortcuts + by.Shortcuts, place.Lives + by.Lives);
 
     /// <summary>A child painted after its siblings: the node, its place among them, where its stops and shortcuts
     /// belong, and how much fixed chrome the layer had kept when it was met.</summary>
@@ -459,26 +453,19 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
 
     public Nothing Visit(Text node, EmitState s) { EmitTextNode(node, s); Descend(s); return Nothing.Value; }
     public Nothing Visit(TextEntry node, EmitState s) { EmitTextEntry(node, s); Descend(s); return Nothing.Value; }
-    /// <summary>The code, then its caret, then what the surface offers at the caret (its second
-    /// child, when it has options) and its notes: over the caret, and registered last, so a press on a row
-    /// of the list lands on the row and not on the code under it. The hit regions its notes hold are
-    /// recorded (<see cref="CodeNoteLayer"/>), so a note covers a control painted before it.</summary>
+    /// <summary>The code, then its caret. What the surface offers at the caret and its notes are kept for the overlay
+    /// pass (<see cref="QueueOffers"/>), which draws them over the page and past the edges that clip the code.</summary>
     public Nothing Visit(CodeSurface node, EmitState s)
     {
-        var code = s.Input.CodeCount;
+        TellRoom(node.OnRoomChanged, s);
         EmitCode(node, s);
-        var registered = s.Input.CodeCount > code;
         var children = s.Node.Children;
         // What the surface draws is consumed with the field (SemanticsVisitor.Visit(CodeSurface)), so a control drawn in
         // it, a fold's placeholder or a line's number, is no Tab stop either (#2434), as on the web: a pointer still
         // presses it, and the keyboard reaches what it reveals through the surface, as the caret opens a fold.
         if (children.Count > 0) Emit(s with { Node = children[0], Input = s.Input.WithoutFocusStops() });
         EmitCodeCaret(node, s);
-        var firstNote = node.Options is not null ? 2 : 1;
-        for (var i = 1; i < Math.Min(firstNote, children.Count); i++) Emit(s with { Node = children[i] });
-        var firstHit = s.Input.HitCount;
-        for (var i = firstNote; i < children.Count; i++) Emit(s with { Node = children[i] });
-        if (registered && children.Count > firstNote) s.Input.Add(new CodeNoteLayer(code, firstHit, s.Input.HitCount));
+        QueueOffers(s);
         return Nothing.Value;
     }
     public Nothing Visit(Image node, EmitState s) { EmitImageNode(node, s); Descend(s); return Nothing.Value; }

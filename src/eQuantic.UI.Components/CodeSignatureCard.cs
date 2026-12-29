@@ -23,15 +23,15 @@ internal static class CodeSignatureCard
 {
     /// <summary>
     /// The panel for what <paramref name="session"/> shows, as wide as its longest line up to
-    /// <see cref="CodeNoteBuilder.MaxColumns"/> and <paramref name="viewWidth"/> (zero while nothing has measured
-    /// the view), with how wide and how tall it is: the editor places it from those.
+    /// <see cref="CodeNoteBuilder.MaxColumns"/> and <paramref name="windowWidth"/> (zero while nothing has measured
+    /// the window), with how wide and how tall it is: the editor places it from those.
     /// </summary>
     internal static (VisualNode Card, float Width, float Height) Build(ComponentContext context,
-        CodeSignatureHelpSession session, CodeBlock.CodeMetrics metrics, float viewWidth)
+        CodeSignatureHelpSession session, CodeBlock.CodeMetrics metrics, float windowWidth)
     {
         var theme = context.Theme;
         var signature = session.Signature!;
-        var note = new CodeNoteBuilder(context, metrics, viewWidth);
+        var note = new CodeNoteBuilder(context, metrics, windowWidth);
 
         var count = session.Help!.Signatures.Count;
         var counter = count > 1 ? $"{session.ActiveSignature + 1}/{count}" : null;

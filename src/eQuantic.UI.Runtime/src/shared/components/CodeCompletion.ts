@@ -41,6 +41,7 @@ export class CodeCompletion {
         this.providers = [];
         this.opensAsYouType = true;
         this.pageSize = 12;
+        this.isDrawn = true;
         this.changed = null;
         this.failed = null;
         this.acceptedLate = null;
@@ -70,12 +71,17 @@ export class CodeCompletion {
     providers!: any[];
     opensAsYouType!: boolean;
     pageSize!: number;
+    isDrawn!: boolean;
     changed!: (() => void) | null;
     failed!: ((exception: Error) => void) | null;
     acceptedLate!: (() => void) | null;
 
     get isOpen(): boolean {
         return this._active && this._items.length > 0;
+    }
+
+    get takesKeys(): boolean {
+        return this.isOpen && this.isDrawn;
     }
 
     get isLoading(): boolean {
@@ -413,7 +419,7 @@ export class CodeCompletion {
     }
 
     acceptsOn(typed: string) {
-        if (!this.isOpen || this._selected < 0) return false;
+        if (!this.takesKeys || this._selected < 0) return false;
         let offer = this._shown[this._selected];
         let characters: any; 
         if (!((characters = offer.item.commitCharacters) != null) || !characters.includes(typed)) return false;
@@ -438,6 +444,7 @@ export class CodeCompletion {
         this._list = null;
         let was = this._active;
         this._active = false;
+        this.isDrawn = true;
         this._choosing = false;
         this._accepted = null;
         $eq.collections.listClear(this._edits);

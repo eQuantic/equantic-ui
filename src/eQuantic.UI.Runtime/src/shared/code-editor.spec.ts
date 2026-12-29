@@ -17,7 +17,7 @@ import { setPhotonTheme } from './photon-context';
 import { effectiveStyle } from './style-atomizer';
 import { Positioned, Text, type VisualNode } from './vocabulary';
 import { CodeSurface } from './code-surface-node';
-import { Point, Size, SizeValue, TypeScale } from './value-types';
+import { ColorToken, Point, Size, SizeValue, TypeScale } from './value-types';
 import { CodeEditorController } from './components/CodeEditorController';
 import { CodeGrid } from './components/CodeGrid';
 import { CodePosition } from './components/CodePosition';
@@ -622,10 +622,12 @@ function pointer(
   type: 'pointerdown' | 'pointermove' | 'pointerup' | 'pointerleave' | 'mousedown',
   x: number,
   y: number,
-  options: { detail?: number; shift?: boolean; buttons?: number; pointerType?: string } = {},
+  options: { detail?: number; shift?: boolean; buttons?: number; pointerType?: string; half?: boolean } = {},
 ) {
   const target = {
-    getBoundingClientRect: () => ({ left: 0, top: 0, width: 4096, height: 4096 }),
+    // Drawn at half the size it is laid out at, when the case says so.
+    getBoundingClientRect: () => ({ left: 0, top: 0, width: options.half ? 2048 : 4096, height: options.half ? 2048 : 4096 }),
+    offsetWidth: 4096,
     // The pointer's look, which a hover sets from the model's answer (#1084).
     style: {} as Record<string, string>,
     setPointerCapture: () => {},
@@ -888,6 +890,14 @@ describe('code surface pointer (the SAME model the native host drives)', () => {
 
     // Found by Copilot reviewing #1008: a move over the button was a hover of the code hidden under it.
     expect(phases).toEqual(['exit']);
+  });
+
+  it('takes a press where it lands in the code, drawn at another size', () => {
+    const { editor, lowered } = surfaceFor('one two three\nfour');
+    const [x, y] = cell(1, 3);
+    pointer(lowered, 'pointerdown', x / 2, y / 2, { half: true });
+    pointer(lowered, 'mousedown', x / 2, y / 2, { half: true });
+    expect([editor.caret.line, editor.caret.column]).toEqual([1, 3]);
   });
 
   it('two presses take the word, three the line — counted by the mousedown', () => {
@@ -1381,7 +1391,7 @@ describe('components centre like nodes', () => {
  * looked correct and the screen said nothing about where you were typing.
  */
 describe('the marks are painted, not merely placed', () => {
-  const surfaceWith = (caretColor?: unknown) => {
+  const surfaceWith = (caretColor?: ColorToken) => {
     const editor = new CodeEditorController('let x = 1;\nlet y = 2;', CodeLanguages.for('csharp'));
     editor.grid = new CodeGrid(new Point(12, 12), new Size(COLUMN, LINE));
     editor.selectAll();
@@ -1416,10 +1426,7 @@ describe('the marks are painted, not merely placed', () => {
   });
 
   it('paints the caret with the NODE ink — an inverse slab writes with its own', () => {
-    const ink = {
-      light: { r: 0xc9, g: 0xd4, b: 0xde, a: 255 },
-      dark: { r: 0xc9, g: 0xd4, b: 0xde, a: 255 },
-    };
+    const ink = new ColorToken({ r: 0xc9, g: 0xd4, b: 0xde, a: 255 });
 
     // A page theme's TextPrimary is nearly black; on the playground's dark slab that caret is the
     // slab. The colour has to ride the node, which is what makes it right on both targets.

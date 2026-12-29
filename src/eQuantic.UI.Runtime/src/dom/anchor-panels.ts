@@ -191,7 +191,7 @@ function hostShows(host: HTMLElement, at: DOMRect): boolean {
 }
 
 /** Whether an element stands still in the window while the page scrolls. */
-function isPinned(element: HTMLElement): boolean {
+export function isPinned(element: HTMLElement): boolean {
   for (let at: HTMLElement | null = element; at && at !== document.body; at = at.parentElement)
     if (/fixed|sticky/.test(getComputedStyle(at).position)) return true;
   return false;
@@ -324,7 +324,7 @@ function isFilled(panel: HTMLElement): void {
 const FADES = `${LAYER}, ${PANEL}, [data-eq-exit]`;
 
 /** How strongly what holds a panel is drawn now, 0 to 1. */
-function strengthOf(host: HTMLElement): number {
+export function strengthOf(host: HTMLElement): number {
   let strength = 1;
   for (let at = host.closest(FADES); at; at = at.parentElement?.closest(FADES) ?? null)
     strength *= Number(getComputedStyle(at).opacity || 1);

@@ -4,8 +4,8 @@ namespace eQuantic.UI.Native.Engine;
 
 /// <summary>
 /// A place in what a <see cref="DisplayListBuilder"/> records: after which commands, under which transform and inside
-/// which clip. <see cref="DisplayListBuilder.Place"/> takes it and <see cref="DisplayListBuilder.DrawAgain"/> comes back
-/// to it, in the frame it was taken in.
+/// which clip. <see cref="DisplayListBuilder.Place"/> takes it, and <see cref="DisplayListBuilder.DrawAgain"/> and
+/// <see cref="DisplayListBuilder.PushPlace"/> come back to it, in the frame it was taken in.
 /// </summary>
 public readonly struct DrawingPlace
 {
