@@ -114,23 +114,23 @@ list of design.md §4) and with the check against the real thing.
 
 ## 3. The component slots and the control ladder take a `Space` [8]
 
-- [ ] 3.1 Every spacing member of a slot record (design.md §4's list: 69 `float?` members become `Space?`;
+- [x] 3.1 Every spacing member of a slot record (design.md §4's list: 69 `float?` members become `Space?`;
       the `EdgeInsets?` ones keep their type) and their `Merge`; `ControlsTheme.PaddingX` becomes a
       `SpaceDensityLadder?` and `ControlsTheme.Gap` a `SpaceLadder?` (the new rung records); `Sizing.PaddingX`
       and `Sizing.Gap` return `Space`; `Divider.LeadingInset` becomes `Space?`. Verify: a new
       `SpacingMembersAreSpacesTests` walks every record under `Theme/` and every component by reflection and
       fails on a member named `…Gap`, `…Padding…`, `…Inset`, `…Indent`, `…Margin`, `…Gutter`, `…Spacing` or
       `…Space` typed `float`/`float?` (its baseline of exceptions may only shrink)
-- [ ] 3.2 `ControlMetrics` and every component that reads a slot's spacing pass the `Space` on to the node,
+- [x] 3.2 `ControlMetrics` and every component that reads a slot's spacing pass the `Space` on to the node,
       or resolve it with `context.Theme.Spacing` where it computes a number. Verify: the catalogue's pins
       unchanged; `CatalogCustomizationTests` green
-- [ ] 3.3 The twins: `theme-slots.ts`, the generated design system's slot defaults and `Merge`s carry `Space`
+- [x] 3.3 The twins: `theme-slots.ts`, the generated design system's slot defaults and `Merge`s carry `Space`
       (a number on the wire stays a number, through `Space.from`). Verify: `component-parity.spec.ts` and the
       theme-slot round trip green
-- [ ] 3.4 `MaterialTheme`, `eQuantic.UI.Spreadsheets` (`FormulaBar`, `NameBox`, `StatusBar`,
+- [x] 3.4 `MaterialTheme`, `eQuantic.UI.Spreadsheets` (`FormulaBar`, `NameBox`, `StatusBar`,
       `Spreadsheet.CellPadding`), `eQuantic.UI.Sheet` (`SheetGrid.CellPadding`) and `eQuantic.UI.Charts`
       compile against the new types. Verify: those projects' suites green
-- [ ] 3.5 Check against the real thing: the dashboard's component gallery in a browser and `PhotonDesktop`,
+- [x] 3.5 Check against the real thing: the dashboard's component gallery in a browser and `PhotonDesktop`,
       pixel-identical to `main`
 
 ## 4. eqc: a read of a `static readonly` field is effect-free in argument order [3]
