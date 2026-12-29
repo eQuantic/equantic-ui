@@ -193,8 +193,8 @@ public class TypeScriptEmitter
         var entries = carried
             .Where(value => value.Projection is not null || held.Crosses(value.Member, value.Type))
             .Select(value => $"{value.Key}: {(value.Projection is { } projection
-                ? ProjectionSpec(value.Type, projection, held)
-                : HeldSpec(value, held) ?? "'declared'")}")
+                ? ProjectionSpec(value.Type, projection, held, WhereDeclared(value, component))
+                : HeldSpec(value, held, WhereDeclared(value, component)) ?? "'declared'")}")
             .ToList();
         if (entries.Any(HydrationSpec.NamesItself)) component.UsedHelpers.Add(Eq.Import);
         // A GETTER, never a field: the map can name a class (`_geometry: BarChartGeometry`), and a
@@ -205,6 +205,16 @@ public class TypeScriptEmitter
         c.Member(JsClassMember.Getter("static ", "$hydration", "",
             JsStatement.Raw(entries.Count == 0 ? "return {};" : $"return {{ {string.Join(", ", entries)} }};")));
     }
+
+    /// <summary>Where a value the server carries is declared, by its type, or the component where no source says.</summary>
+    private static SyntaxNode? WhereDeclared(CarriedValue value, ComponentDefinition component) =>
+        value.Member?.ReadDeclarations().FirstOrDefault()?.GetSyntax() switch
+        {
+            VariableDeclaratorSyntax { Parent: VariableDeclarationSyntax field } => field.Type,
+            PropertyDeclarationSyntax property => property.Type,
+            ParameterSyntax { Type: { } type } => type,
+            var other => other ?? component.ClassSyntax,
+        };
 
     /// <summary>
     /// Which members the parent hands a component the server carries values to:
@@ -232,7 +242,7 @@ public class TypeScriptEmitter
     /// browser reads, so rebuilt on the twin it would answer from members that never crossed. Each leaf
     /// the projection reads is coerced by its C# type, the way a field of that type would be.
     /// </summary>
-    private string ProjectionSpec(ITypeSymbol? type, string projection, HeldObjects held)
+    private string ProjectionSpec(ITypeSymbol? type, string projection, HeldObjects held, SyntaxNode? at)
     {
         var reads = new ProjectionReads();
         foreach (var read in projection.Split(',', StringSplitOptions.RemoveEmptyEntries))
@@ -247,30 +257,37 @@ public class TypeScriptEmitter
             }
             if (!presence) node.Leaf = current;
         }
-        return Members(reads, held) ?? "{ members: {} }";
+        return Members(reads, held, at) ?? "{ members: {} }";
     }
 
     /// <summary>The spec of what a member of the component holds, given to the very object it holds where that one stays
     /// (<see cref="HeldObjects.Stays"/>).</summary>
-    private string? HeldSpec(CarriedValue value, HeldObjects held) => SpecOf(value.Type, held, isHeld: true) is { } spec
+    private string? HeldSpec(CarriedValue value, HeldObjects held, SyntaxNode? at) => SpecOf(value.Type, held, isHeld: true, at) is { } spec
         ? held.Stays(value.Member, value.Type) ? $"{{ same: {spec} }}" : spec
         : null;
 
     /// <summary>What a value of <paramref name="type"/> becomes in the browser, where the component's own code says what it
-    /// runs of the app's classes.</summary>
-    private string? SpecOf(ITypeSymbol? type, HeldObjects held, bool isHeld) =>
-        HydrationSpec.For(type, _hydrationReferences, _hydrationRuntimeReferences, _converter.WrittenTwins.Wrote, held, isHeld,
-            _converter.PairParts);
+    /// runs of the app's classes. Each class it is made again on is kept with <paramref name="at"/>, where the value is
+    /// declared, to be asked once the code that may name it is written (<see cref="CSharpToJsConverter.RefuseOneMadeAgain"/>).</summary>
+    private string? SpecOf(ITypeSymbol? type, HeldObjects held, bool isHeld, SyntaxNode? at) =>
+        HydrationSpec.For(type, _hydrationReferences, _hydrationRuntimeReferences, made =>
+            {
+                _converter.WrittenTwins.Wrote(made);
+                if (at is not null) _madeAgain.Add((made, at));
+            }, held, isHeld, _converter.PairParts);
+
+    /// <summary>The classes this module's specs make a value again on, each with where the value is declared.</summary>
+    private readonly List<(INamedTypeSymbol Type, SyntaxNode At)> _madeAgain = [];
 
     /// <summary>The members of one level that need coercing, or null when every one crosses as it is.</summary>
-    private string? Members(ProjectionReads node, HeldObjects held)
+    private string? Members(ProjectionReads node, HeldObjects held, SyntaxNode? at)
     {
         var entries = new List<string>();
         foreach (var (segment, child) in node.Children)
         {
             var spec = child.Children.Count > 0
-                ? Members(child, held)
-                : SpecOf(child.Leaf, held, isHeld: false);
+                ? Members(child, held, at)
+                : SpecOf(child.Leaf, held, isHeld: false, at);
             if (spec is not null) entries.Add($"{segment.ToCamelCase()}: {spec}");
         }
         return entries.Count == 0 ? null : $"{{ members: {{ {string.Join(", ", entries)} }} }}";
@@ -685,6 +702,7 @@ public class TypeScriptEmitter
         _hydrationReferences.Clear();
         _hydrationRuntimeReferences.Clear();
         _annotationReferences.Clear();
+        _madeAgain.Clear();
     }
 
     /// <summary>
@@ -1204,7 +1222,7 @@ public class TypeScriptEmitter
                     if (action.SyntaxNode is { } declaredAction) held?.RefuseWhatIsLost(declaredAction, result);
                     var resultSpec = held is null
                         ? HydrationSpec.Of(result, _hydrationReferences, _hydrationRuntimeReferences, _converter.WrittenTwins.Wrote, _converter.PairParts)
-                        : SpecOf(result, held, isHeld: false);
+                        : SpecOf(result, held, isHeld: false, action.SyntaxNode?.ReturnType);
                     if (resultSpec is not null) component.UsedHelpers.Add(Eq.Import);
 
                     c.Member(JsClassMember.Method("async ", action.MethodName.ToCamelCase(), "", paramsList, "", JsStatement.Block(new[]
@@ -1235,6 +1253,9 @@ public class TypeScriptEmitter
         // A NESTED class (a section's private `Copy`) is a module of its own, named by its owner
         // (`Section$Copy`, #584): it was written into this module unexported, where a reference from
         // anywhere else named a class nothing wrote.
+
+        // What the server sends is made again on a class no code names, asked where none of the code above did.
+        foreach (var (type, at) in _madeAgain) _converter.RefuseOneMadeAgain(type, at);
 
         // The helpers the converter collected, transferred once ALL code is generated.
         foreach (var helper in _converter.UsedHelpers)
@@ -2811,7 +2832,7 @@ public class TypeScriptEmitter
         var state = InstanceState(cls);
         var hasBase = HasEmittedBase(cls);
         c.Member(twin.Build(cls, state.Select(member => twin.StartOf(member.Slot, member.Declaration, member.TsType, hasBase)).ToList(),
-            hasBase, clause, first: null), cls);
+            hasBase, hasBase ? clause : null, first: null), cls);
         // The same members, each a class field JavaScript defines on the instance before the constructor
         // writes it, so the write never reaches an accessor of its name (ClassBuilder.State). An override's
         // store is declared for TypeScript only: defined, it would be undefined once `super()` returned,
@@ -3206,7 +3227,8 @@ public class TypeScriptEmitter
     /// <summary>The base CLASS of a declaration, or null. An interface in the base list is not one,
     /// and a generic base loses its arguments — TypeScript needs none of them to extend. An exception
     /// class of the app's over one of .NET's, which has no twin, extends the runtime's exception base
-    /// (<see cref="Eq.ExceptionBase"/>, #611).</summary>
+    /// (<see cref="Eq.ExceptionBase"/>, #611), and a class over one of .NET's that gives it nothing, an event's
+    /// <c>EventArgs</c>, extends none (<see cref="TwinBase.GivesNothing"/>, #3099).</summary>
     private string? BaseClassOf(TypeDeclarationSyntax cls)
     {
         if (cls.BaseList is null || cls is InterfaceDeclarationSyntax) return null;
@@ -3217,6 +3239,7 @@ public class TypeScriptEmitter
             var resolved = _semanticModel?.GetSymbolInfo(entry.Type).Symbol as INamedTypeSymbol;
             if (resolved is not null && ExceptionTypes.Is(resolved) && !ExceptionTypes.HasTwin(resolved))
                 return Eq.ExceptionBase;
+            if (resolved is { TypeKind: TypeKind.Class } && TwinBase.GivesNothing(resolved)) return null;
             if (resolved is not null ? resolved.TypeKind == TypeKind.Class : Resolvable(candidate))
                 return candidate;
         }

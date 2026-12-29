@@ -49,6 +49,7 @@ export const Touch = {
   minPointerTarget: 24,
   pressCancelSlop: 12,
   wheelLine: 16,
+  panZoomQuietMs: 150,
 } as const;
 
 export const Curve = {

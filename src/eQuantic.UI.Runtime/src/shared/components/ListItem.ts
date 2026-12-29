@@ -43,7 +43,7 @@ export class ListItem extends StatelessComponent {
         if ((subtitle = this.subtitle) != null) {
             content.add(new Box(new BoxStyle({ foreground: slot?.subtitleColor ?? theme.textSecondary, content: new ContentStyle({ role: 'caption', maxLines: this.subtitleLines >= 2 ? 2 : 1 }) }), subtitle));
         }
-        let row = new Row(slot?.itemGap ?? Space.fromFloat(12), 'start', 'center', false, null, null, { width: SizeValue.fill, cross: 'center', padding: EdgeInsets.symmetric(slot?.itemPaddingX ?? Space.fromFloat(16), slot?.itemPaddingY ?? Space.fromFloat(8)) });
+        let row = new Row(slot?.itemGap ?? Space.fromFloat(12), 'start', 'center', false, null, null, { width: SizeValue.fill, height: SizeValue.fill, cross: 'center', padding: EdgeInsets.symmetric(slot?.itemPaddingX ?? Space.fromFloat(16), slot?.itemPaddingY ?? Space.fromFloat(8)) });
         let leading: any; 
         if ((leading = this.leading) != null) row.add(leading);
         row.add(new Flexible(content));

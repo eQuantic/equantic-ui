@@ -24,6 +24,7 @@ namespace eQuantic.UI.Server.Json;
 /// elements (<see cref="RectangularArrayConverter"/>), and a value tuple or a pair as the array of its items
 /// (<see cref="PositionalConverter"/>). What a value of the SDK's works out from its own members is not
 /// written (<see cref="DerivedMembers"/>), and a member left out by its value is (<see cref="ConditionalMembers"/>).
+/// A stack is read back with the top it was written from (<see cref="StackOrder"/>).
 /// A member is called what its twin calls it (<see cref="MemberNames"/>), in <see cref="Options"/>, the wire's own.
 /// Reads stay lenient (string <i>or</i> number). This keeps Server Action payloads and SSR state precise.
 /// </summary>
@@ -73,6 +74,7 @@ public static partial class EqJson
             .WithAddedModifier(LeaveTheDerivedOut)
             .WithAddedModifier(DerivedMembers.LeaveOut)
             .WithAddedModifier(ConditionalMembers.Write)
+            .WithAddedModifier(StackOrder.Keep)
             .WithAddedModifier(ExtensionData.Write);
     }
 
@@ -373,7 +375,15 @@ public static partial class EqJson
                 if (!reader.Read() || reader.TokenType != JsonTokenType.EndArray) throw NotAPair();
                 dictionary[key] = value;
             }
-            return Build(dictionary);
+            try
+            {
+                return Build(dictionary);
+            }
+            catch (InvalidOperationException unordered)
+            {
+                // A sorted one of keys that have no order, which no page can build.
+                throw new JsonException($"The keys of a {typeof(TDictionary).Name} have no order.", unordered);
+            }
         }
 
         private static void WriteKey(Utf8JsonWriter writer, TKey key, JsonSerializerOptions options)
