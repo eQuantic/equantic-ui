@@ -111,4 +111,40 @@ public class ThemeColorTests
         layered.Under!.Value.Role.Should().Be(ColorRole.Base);
         layered.Under.Value.RoleVariant.Should().Be(Variant.Info);
     }
+
+    /// <summary>Half way between two colours (#2997), Photon's hover on a tinted surface (spec §10), leg by leg at every
+    /// contrast level: the same value <see cref="ColorToken.MidpointWith"/> computes, before the opacity and the layer.</summary>
+    [Fact]
+    public void AMidpoint_IsTheTokensOwnMidpoint_AtEveryContrastLevel()
+    {
+        var one = Brand.WithMore(Color.FromRgb(1, 2, 3), Color.FromRgb(4, 5, 6))
+            .WithMedium(Color.FromRgb(7, 8, 9), Color.FromRgb(10, 11, 12));
+        var other = new ColorToken(Color.FromRgb(0xF0, 0xE0, 0xD0), Color.FromRgb(0x20, 0x30, 0x40))
+            .WithMore(Color.FromRgb(101, 102, 103), Color.FromRgb(104, 105, 106));
+
+        ((ThemeColor)one).MidpointWith(other).Resolve(Photon).Should().Be(one.MidpointWith(other), "two literals");
+        ((ThemeColor)one).MidpointWith(other).Token.Should().Be(one.MidpointWith(other), "are one literal");
+
+        var colors = Photon.Colors(Variant.Primary);
+        ColorRole.Subtle.MidpointWith(ColorRole.Base).Resolve(Photon).Should().Be(colors.Subtle.MidpointWith(colors.Base));
+        ColorRole.Subtle.MidpointWith(ColorRole.Pressed.WithOpacity(0.24f)).Resolve(Photon, Variant.Success).Should().Be(
+            Photon.Colors(Variant.Success).Subtle.MidpointWith(Photon.Colors(Variant.Success).Pressed.WithOpacity(0.24f)),
+            "both sides follow the variant the part is drawn in");
+        ColorRole.Base.MidpointWith(one).WithOpacity(0.5f).Resolve(Photon).Should()
+            .Be(colors.Base.MidpointWith(one).WithOpacity(0.5f), "the opacity is taken of the midpoint");
+        ColorRole.Base.MidpointWith(one).Over(ColorRole.Surface).Resolve(Photon).Should()
+            .Be(colors.Base.MidpointWith(one).Over(Photon.Surface));
+    }
+
+    [Fact]
+    public void AMidpointWithNoColour_IsTheOtherOne()
+    {
+        ThemeColor.None.MidpointWith(ColorRole.Base).Should().Be(Role(ColorRole.Base));
+        Role(ColorRole.Base).MidpointWith(ThemeColor.None).Should().Be(Role(ColorRole.Base));
+        ThemeColor.None.MidpointWith(ThemeColor.None).IsNone.Should().BeTrue();
+        Role(ColorRole.Base).MidpointWith(ColorRole.Pressed).Midpoint.Should().Be(Role(ColorRole.Pressed));
+        Role(ColorRole.Base).MidpointWith(ColorRole.Pressed).Should().NotBe(Role(ColorRole.Base));
+    }
+
+    private static ThemeColor Role(ColorRole role) => role;
 }

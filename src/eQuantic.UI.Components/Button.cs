@@ -95,10 +95,10 @@ public sealed class Button : StatelessComponent
         // press change) is data: within each layer the look of the size and then of the kind, each layer over the one
         // beneath. This decides nothing by the variant or the size.
         PartStyle? laid = null;
-        if (floor is not null) laid = Laid(context, size, floor.Controls, floor.Container, laid);
+        if (floor is not null) laid = ControlMetrics.Laid(context, size, floor.Controls, laid, floor.Container?.Of(Variant));
         laid = ControlMetrics.Laid(context, size, theme.Controls, laid);
-        laid = Laid(context, size, slot?.Controls, slot?.Container, laid);
-        laid = Laid(context, size, Style?.Controls, Style?.Container, laid);
+        laid = ControlMetrics.Laid(context, size, slot?.Controls, laid, slot?.Container?.Of(Variant));
+        laid = ControlMetrics.Laid(context, size, Style?.Controls, laid, Style?.Container?.Of(Variant));
         var look = laid ?? new PartStyle();
         // The one number read after the look: a width has no colour to be drawn in before the kind is known.
         if (outline is { } wide) look = look.WithOutlineWidth(wide);
@@ -139,14 +139,5 @@ public sealed class Button : StatelessComponent
             // No Label: the button is named by the words of its child, as both targets name a control
             // that states none, so a child of the developer's own still names it (#1607).
             disabled: inert);
-    }
-
-    /// <summary>One layer of the look laid over <paramref name="under"/>: its ladder's look of the size, then its look of
-    /// the kind, so a kind's member beats a size's of the same layer and a nearer layer beats both of a farther one.</summary>
-    private PartStyle? Laid(ComponentContext context, SizeVariant size, ControlsTheme? ladder, VariantStyles? kinds,
-        PartStyle? under)
-    {
-        var look = ControlMetrics.Laid(context, size, ladder, under);
-        return kinds is null ? look : PartStyle.Merge(look, kinds.Of(Variant));
     }
 }

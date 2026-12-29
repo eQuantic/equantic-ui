@@ -35,7 +35,7 @@ public class ButtonLooksGoldenTests
     private static string Name(int theme) => theme == 0 ? "photon" : "brand";
 
     private static ButtonSheet SheetOf(int theme, ButtonLook look) => new(Themes[theme],
-        Enum.GetValues<Variant>().Select<Variant, (string, Func<bool, Button>)>(variant =>
+        Enum.GetValues<Variant>().Select<Variant, (string, Func<bool, VisualNode>)>(variant =>
             (variant.ToString(), disabled => new Button(variant.ToString(), variant, disabled: disabled))).ToList(), look);
 
     /// <summary>What each kind of Photon's button is in each state, from the palette alone: the fill the pointer, the

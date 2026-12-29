@@ -25,7 +25,7 @@ An entry is one of three, two spaces apart from its reason:
   `ControlsTheme.Icon.Small`) that changes no tree of a component its record styles, in any form and cell, at any second
   value. It is dead, or read only in a condition no cell draws, and both are worth a line: the reason says which (`no component reads it`, or `read by Avatar.cs, in no cell the census draws`, found by a search of the sources when the line was written). A member every second value of which a component refuses is no verdict, and is no line: it blinds the census instead.
   A table below the slot none of whose members moves anything is ONE line, named by its path
-  (`ChipTheme.Controls.Container`), the highest such table: the census still measures member by member, and as soon as one
+  (`IconButtonTheme.Controls.CompactContainer`), the highest such table: the census still measures member by member, and as soon as one
   of them moves the line is stale and the others are asked for one by one.
 
 What is read, and what is not: every style member the vocabulary's style surface enumerates for a node or its box (colours,

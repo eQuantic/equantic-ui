@@ -3,13 +3,15 @@ namespace eQuantic.UI.Primitives;
 /// <summary>
 /// A colour a part of a component states, resolved where the component builds (#2568): a <see cref="ColorToken"/> of its
 /// own, a role of the theme named by a <see cref="ColorRole"/>, or no colour. Either of the first two may be taken at an
-/// opacity (<see cref="WithOpacity"/>) and laid over another (<see cref="Over"/>).
+/// opacity (<see cref="WithOpacity"/>), laid over another (<see cref="Over"/>) and taken half way to another
+/// (<see cref="MidpointWith"/>).
 /// <code>
 /// Background = ColorRole.Base                                            // the fill of the variant the part is drawn in
 /// Border = new ThemeBorder(1, ColorRole.BorderStrong)                    // a role of the theme
 /// Foreground = ThemeColor.Of(ColorRole.Base, Variant.Primary)            // a role of a variant it names
 /// Background = ColorRole.TextPrimary.WithOpacity(0.1f)                   // Material's disabled container
 /// Background = ColorRole.OnBase.WithOpacity(0.08f).Over(ColorRole.Base)  // Material's hovered state layer
+/// Background = ColorRole.Subtle.MidpointWith(ColorRole.Base)             // Photon's hover on a tinted surface
 /// Background = brand                                                     // a ColorToken converts: a literal
 /// Background = ThemeColor.None                                           // no fill, over a look that states one
 /// </code>
@@ -35,7 +37,7 @@ public readonly record struct ThemeColor
 
     /// <summary>
     /// The colour whose members are these: what <see cref="Token"/>, <see cref="Role"/>, <see cref="RoleVariant"/>,
-    /// <see cref="Layer"/>, <see cref="Opacity"/> and <see cref="Under"/> read back, so a colour crosses a typed boundary (a
+    /// <see cref="Layer"/>, <see cref="Opacity"/>, <see cref="Under"/> and <see cref="Midpoint"/> read back, so a colour crosses a typed boundary (a
     /// part look in a theme's own record, in a page's state, in a Server Action's result or argument) and comes back equal.
     /// Exactly one of the token, the role and the layer is stated, or none for no colour. A colour is written with the
     /// operations that make one (<see cref="WithOpacity"/>, <see cref="Over"/>, the conversions), never with this, which is
@@ -45,14 +47,14 @@ public readonly record struct ThemeColor
     /// opacity or a colour beneath is.</exception>
     [System.Text.Json.Serialization.JsonConstructor]
     public ThemeColor(ColorToken? token, ColorRole? role, Variant? roleVariant, ThemeColor? layer, float opacity = 1f,
-        ThemeColor? under = null)
+        ThemeColor? under = null, ThemeColor? midpoint = null)
     {
         var layered = layer is { IsNone: false };
         var stated = (token is null ? 0 : 1) + (role is null ? 0 : 1) + (layered ? 1 : 0);
         if (stated > 1) throw new ArgumentException("A colour is a token, a role or a layer, not several of them.", nameof(token));
-        if (stated == 0 && (opacity != 1f || under is { IsNone: false } || roleVariant is not null))
+        if (stated == 0 && (opacity != 1f || under is { IsNone: false } || midpoint is { IsNone: false } || roleVariant is not null))
             throw new ArgumentException("A colour with no token, role or layer has no opacity, variant or colour beneath it.", nameof(token));
-        _node = stated == 0 ? null : new ThemeColorNode(token, role, roleVariant, layered ? layer!.Value._node : null, opacity, under is { IsNone: false } ? under.Value._node : null);
+        _node = stated == 0 ? null : new ThemeColorNode(token, role, roleVariant, layered ? layer!.Value._node : null, opacity, under is { IsNone: false } ? under.Value._node : null, midpoint is { IsNone: false } ? midpoint.Value._node : null);
     }
 
     /// <summary>No colour. Stated in a look, it erases what a look under it states (a fill, an outline); left null, a look
@@ -84,6 +86,13 @@ public readonly record struct ThemeColor
         under._node is null ? this : _node is null ? under : new(_node.Over(under._node));
 
     /// <summary>
+    /// The colour half way between this one and <paramref name="other"/>, leg by leg at each contrast level as
+    /// <see cref="ColorToken.MidpointWith"/> computes it (spec §10). A midpoint with no colour is the other colour.
+    /// </summary>
+    public ThemeColor MidpointWith(ThemeColor other) =>
+        other._node is null ? this : _node is null ? other : new(_node.MidpointWith(other._node));
+
+    /// <summary>
     /// The token this colour is under <paramref name="theme"/>: a role read from the theme in hand, from the
     /// <see cref="IAppTheme.Colors"/> of <paramref name="variant"/> for a role of a variant unless the colour names
     /// another, each leg's alpha scaled by the opacity and the result composited over what it is laid over. Null for
@@ -92,7 +101,7 @@ public readonly record struct ThemeColor
     public ColorToken? Resolve(IAppTheme theme, Variant variant = Variant.Primary) => _node?.Resolve(theme, variant);
 
     // What the browser's twin is written from: the value as it is stated, one member at a time. Exactly one of Token, Role
-    // and Layer is set on a colour that is not none, and Opacity and Under are the two operations laid over it.
+    // and Layer is set on a colour that is not none, and Midpoint, Opacity and Under are the operations on it, in that order.
 
     /// <summary>The literal this colour is, when it states one.</summary>
     public ColorToken? Token => _node?.Token;
@@ -112,4 +121,7 @@ public readonly record struct ThemeColor
 
     /// <summary>The colour this one is laid over, when <see cref="Over"/> laid it.</summary>
     public ThemeColor? Under => _node?.Under is { } under ? new(under) : null;
+
+    /// <summary>The colour this one is taken half way to, when <see cref="MidpointWith"/> did.</summary>
+    public ThemeColor? Midpoint => _node?.Midpoint is { } midpoint ? new(midpoint) : null;
 }

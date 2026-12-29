@@ -23,10 +23,11 @@ public sealed class MaterialTheme : IAppTheme
     {
         _colors = colors;
         Values = ThemeValues.Of(colors.Roles, Scale);
+        IconButton = MaterialIconButtons.Slot(colors.Roles);
     }
 
     // Material's type scale (TypeScaleTokens, 41.1.19), seed-independent. Declared ahead of Instance, which reads it.
-    private static readonly MaterialTypeScale Scale = new()
+    internal static readonly MaterialTypeScale Scale = new()
     {
         DisplayLarge = Role(57, 64, FontWeight.Regular, -0.25f),
         DisplayMedium = Role(45, 52, FontWeight.Regular, 0f),
@@ -203,22 +204,17 @@ public sealed class MaterialTheme : IAppTheme
     private static PartStyle Sized(TypeStyle label, float icon, ShapeScale pressed) =>
         new() { Type = label, IconSize = icon, Pressed = new PartDiff { Shape = pressed } };
 
-    private static SizeLadder Rungs(float extraSmall, float small, float medium, float large, float extraLarge) =>
+    internal static SizeLadder Rungs(float extraSmall, float small, float medium, float large, float extraLarge) =>
         new() { XSmall = extraSmall, Small = small, Medium = medium, Large = large, XLarge = extraLarge };
 
     /// <summary>A ladder whose two densities are <paramref name="rungs"/>: Material states no other size for a pointer.</summary>
-    private static DensityLadder Both(SizeLadder rungs) => new() { Comfortable = rungs, Compact = rungs };
+    internal static DensityLadder Both(SizeLadder rungs) => new() { Comfortable = rungs, Compact = rungs };
 
     /// <summary>
-    /// M3's icon button: a fully rounded 40dp container holding a 24dp icon (Icon buttons, Specs), 20dp
-    /// at the extra-small 32dp container, and a 1dp outline.
+    /// M3's icon button, from its token files (<see cref="MaterialIconButtons"/>): the four kinds at five sizes, the small
+    /// one by default, their toggle looks and the selected shape of each size.
     /// </summary>
-    public IconButtonTheme? IconButton { get; } = new()
-    {
-        IconSize = new SizeLadder { XSmall = 20, Small = 20, Medium = 24, Large = 24, XLarge = 24 },
-        Radius = 999,
-        OutlineWidth = 1,
-    };
+    public IconButtonTheme? IconButton { get; }
 
     /// <summary>
     /// M3's text field (Text fields, Specs): a 56dp container with an extra-small (4dp) corner, a 1dp
@@ -293,29 +289,10 @@ public sealed class MaterialTheme : IAppTheme
     };
 
     /// <summary>
-    /// M3's chip (Chips, Specs): 32dp tall with a small (8dp) corner, 16dp of padding and 8dp between
-    /// its icons and its label in Label large; an unselected filter chip has a 1dp outline, and a
-    /// selected one is filled rather than outlined. Its icons are 18dp, the check and the remove glyph alike
-    /// (<c>FilterChipTokens</c>, <c>InputChipTokens</c>). M3 gives a chip one height, at either density.
+    /// M3's chips, from their token files (<see cref="MaterialChips"/>): 32dp with a small corner and a label in Label
+    /// large, the filter and input chips, and the tag as the suggestion chip.
     /// </summary>
-    public ChipTheme? Chip { get; } = new()
-    {
-        Controls = new ControlsTheme
-        {
-            Height = OneSize(32),
-        },
-        PaddingX = 16,
-        Gap = 8,
-        LabelSize = 14,
-        LabelLineHeight = 20,
-        LabelWeight = FontWeight.Medium,
-        LabelTracking = 0.1f,
-        Radius = 8,
-        SelectedBorderWidth = 0,
-        OutlineWidth = 1,
-        IconSize = 18,
-        RemoveIconSize = 18,
-    };
+    public ChipTheme? Chip => MaterialChips.Slot;
 
     // Navigation and collections (E6d). Material 3 specifies tabs, the navigation bar and rail, the
     // top app bar, lists, badges and the date picker, and those slots carry its numbers. It specifies no

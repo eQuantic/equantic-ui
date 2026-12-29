@@ -453,7 +453,8 @@ public class ThemeSlotsTests
                     }
                     // And in a table of kinds or of sizes (#2570) the nearest layer wins whole: a look stated for every variant is laid over what the
                     // layer beneath states for one, so that variant's member is the two of them and not the one beneath (#2568).
-                    if ((record == typeof(VariantStyles) || record == typeof(SizeStyles)) && member.Name == nameof(VariantStyles.All))
+                    if ((record == typeof(VariantStyles) || record == typeof(SizeStyles) || record == typeof(IconButtonStyles) || record == typeof(ChipStyles))
+                        && member.Name == nameof(VariantStyles.All))
                     {
                         if (!Equals(other.GetValue(merged), PartStyle.Merge((PartStyle?)other.GetValue(under), (PartStyle?)named)))
                             wrong.Add($"{record.Name}.{other.Name}: not laid under the All that is nearer");

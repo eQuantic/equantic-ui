@@ -45,6 +45,10 @@ public sealed record MaterialColorRoles
     /// <summary>surface-container-low: a container a step above the surface.</summary>
     public required ColorToken SurfaceContainerLow { get; init; }
 
+    /// <summary>surface-container: a container two steps above the surface, what an unselected filled icon button is
+    /// filled with.</summary>
+    public required ColorToken SurfaceContainer { get; init; }
+
     /// <summary>surface-container-highest: the highest container, a filled card's fill.</summary>
     public required ColorToken SurfaceContainerHighest { get; init; }
 

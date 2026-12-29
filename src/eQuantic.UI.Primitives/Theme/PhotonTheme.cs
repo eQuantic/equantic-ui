@@ -224,15 +224,8 @@ public sealed class PhotonTheme : IAppTheme
     // the role (a decorator, or a spread of this theme in the browser) recolours the control, which a
     // copy of the role taken here would not. Cached on first read.
 
-    /// <summary>The IconButton (spec A13): the four sizes of <see cref="IconSize"/>, a circle, a 1dp outline, and the tonal
-    /// press at 24%.</summary>
-    public IconButtonTheme? IconButton => field ??= new IconButtonTheme
-    {
-        IconSize = new SizeLadder { Small = IconSize.Sm, Medium = IconSize.Dense, Large = IconSize.Md, XLarge = IconSize.Md, XSmall = IconSize.Sm },
-        Radius = Radius.Full,
-        OutlineWidth = 1,
-        TonalPressOpacity = 0.24f,
-    };
+    /// <summary>The IconButton (spec A13): the SDK's own recipes (<see cref="IconButtonTheme.Default"/>).</summary>
+    public IconButtonTheme? IconButton => IconButtonTheme.Default;
 
     /// <summary>The fields (spec B9, B10): 14 and 10 for a text field's padding and gap, 12 and 8 for
     /// a picker's, a 1dp border that grows to 2 while focused, the medium corner, the search pill, and
@@ -287,23 +280,8 @@ public sealed class PhotonTheme : IAppTheme
         IconSize = IconSize.Dense,
     };
 
-    /// <summary>The Chip: a pill padded 12, its label at 13 over 16 semi-bold, and a filter chip's
-    /// 1dp border, the selected one's and the outline of the unselected one.</summary>
-    public ChipTheme? Chip => field ??= new ChipTheme
-    {
-        PaddingX = Space.S3,
-        Gap = 6,
-        LabelSize = 13,
-        LabelLineHeight = 16,
-        LabelWeight = FontWeight.SemiBold,
-        LabelTracking = 0,
-        Radius = Radius.Full,
-        SelectedBorderWidth = 1,
-        OutlineWidth = 1,
-        PressOpacity = 0.24f,
-        IconSize = IconSize.Sm,
-        RemoveIconSize = IconSize.Dense,
-    };
+    /// <summary>The Chip (spec B8): the SDK's own recipes (<see cref="ChipTheme.Default"/>).</summary>
+    public ChipTheme? Chip => ChipTheme.Default;
 
     // The surfaces' slots (E6c) follow the same rule: what each surface drew, a colour it takes from
     // one of the theme's roles left null, so a tooltip, a toast, a track, a skeleton or a filled card

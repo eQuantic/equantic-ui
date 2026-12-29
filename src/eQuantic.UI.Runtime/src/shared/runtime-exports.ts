@@ -139,6 +139,8 @@ export {
   ThemeBorderSide,
   VariantStyles,
   SizeStyles,
+  IconButtonStyles,
+  ChipStyles,
   AppThemeExtensions,
   DensityPair,
   IconButtonTheme,

@@ -21,7 +21,7 @@ public class MaterialButtonLooksGoldenTests
 {
     private static readonly IAppTheme M = MaterialTheme.Instance;
 
-    private static readonly (string Name, Func<bool, Button> Make)[] Kinds =
+    private static readonly (string Name, Func<bool, VisualNode> Make)[] Kinds =
     [
         ("Filled", disabled => new Button("Filled", Variant.Primary, disabled: disabled)),
         ("Tonal", disabled => new Button("Tonal", Variant.Secondary, disabled: disabled)),

@@ -45,6 +45,10 @@ public sealed record ControlsTheme
     /// <summary>What a compact target lays over <see cref="Container"/>: only what a pointer changes.</summary>
     public SizeStyles? CompactContainer { get; init; }
 
+    /// <summary>What a control that toggles lays over its look while it is on, at each size: Material's selected shapes of
+    /// an icon button (#2997).</summary>
+    public SizeStyles? Selected { get; init; }
+
     /// <summary>
     /// <paramref name="over"/>'s members laid over <paramref name="under"/>'s: what <paramref name="over"/>
     /// names wins, what it leaves null is <paramref name="under"/>'s, a nested slot merged the same way. Null
@@ -60,5 +64,6 @@ public sealed record ControlsTheme
             OutlineWidth = SizeLadder.Merge(under.OutlineWidth, over.OutlineWidth),
             Container = SizeStyles.Merge(under.Container, over.Container),
             CompactContainer = SizeStyles.Merge(under.CompactContainer, over.CompactContainer),
+            Selected = SizeStyles.Merge(under.Selected, over.Selected),
         };
 }

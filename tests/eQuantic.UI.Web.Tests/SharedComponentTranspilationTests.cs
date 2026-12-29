@@ -856,7 +856,7 @@ public class SharedComponentTranspilationTests
         // The look is data, laid layer by layer: within a layer the size's and then the kind's (#2568, #2570). The
         // component names no variant and no size of its own.
         button.Should().Contain("laid = ControlMetrics$laid(context, size, theme.controls, laid)");
-        button.Should().Contain("laid = this.laid(context, size, (this.style?.controls ?? null), (this.style?.container ?? null), laid)");
+        button.Should().Contain("laid = ControlMetrics$laid(context, size, (this.style?.controls ?? null), laid, (this.style?.container?.of(this.variant) ?? null))");
         button.Should().Contain("look.applyTo(new BoxStyle({ height: height");
         button.Should().NotContain("'xLarge'", "no size is named: the looks of a size are the theme's");
     }
