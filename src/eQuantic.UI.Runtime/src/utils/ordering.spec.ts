@@ -5,7 +5,7 @@ import { is } from './exceptions';
 import { maxBy, minBy } from './linq';
 import { order as sortOrder } from './list';
 import { asReference } from './marks';
-import { comparerOf, type Ordering } from './ordering';
+import { comparedTo, comparerOf, type Ordering } from './ordering';
 import { count, first, last, order, orderBy, skip, take, thenBy, where } from './query';
 import type { SortOrder } from './sort';
 
@@ -240,5 +240,42 @@ describe('the comparer of an ordering', () => {
       }
       expect(is(thrown, 'System.ArgumentException')).toBe(true);
     }
+  });
+});
+
+describe('CompareTo through IComparable<T> (#3290)', () => {
+  it('compares a value as its own type does, by what it is', () => {
+    expect(comparedTo(2, 10)).toBeLessThan(0);
+    expect(comparedTo('b', 'a')).toBeGreaterThan(0);
+    expect(comparedTo('a', 'B')).toBeLessThan(0);
+    expect(comparedTo(true, false)).toBeGreaterThan(0);
+    expect(comparedTo(Decimal.from('9.0'), Decimal.from('9'))).toBe(0);
+    expect(comparedTo([1, 'b'], [1, 'a'])).toBeGreaterThan(0);
+  });
+
+  it('compares a box by its type with a value that is in none', () => {
+    expect(comparedTo(box('b', 'c'), 'a')).toBeGreaterThan(0);
+    expect(comparedTo(box('b', 'c'), null)).toBe(1);
+  });
+
+  it("orders a Guid's text by its digits, and no other text", () => {
+    expect(comparedTo('a', 'B', 'value')).toBeGreaterThan(0);
+  });
+
+  it("calls an app's CompareTo with what it is handed, a null included", () => {
+    const weight = { grams: 5, compareTo: (other: { grams: number } | null) => (other === null ? 7 : 5 - other.grams) };
+    expect(comparedTo(weight, { grams: 3 })).toBe(2);
+    expect(comparedTo(weight, null)).toBe(7);
+  });
+
+  it('puts a null below every value, and throws where it is the one that compares', () => {
+    expect(comparedTo(0, null)).toBe(1);
+    let thrown: unknown;
+    try {
+      comparedTo(null, 1);
+    } catch (error) {
+      thrown = error;
+    }
+    expect(is(thrown, 'System.NullReferenceException')).toBe(true);
   });
 });

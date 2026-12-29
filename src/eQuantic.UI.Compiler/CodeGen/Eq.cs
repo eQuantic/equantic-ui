@@ -679,6 +679,8 @@ public static class Eq
     public const string SortOrder = "$eq.collections.order";
     /// <summary>A <c>StringComparer</c> handed to a sort or a search, by its <c>StringComparison</c>.</summary>
     public const string StringOrder = "$eq.collections.stringOrder";
+    /// <summary><c>IComparable&lt;T&gt;.CompareTo</c>, of a value whose own type says how it compares.</summary>
+    public const string ComparedTo = "$eq.collections.comparedTo";
     /// <summary>An <c>IComparer&lt;T&gt;</c> value handed to a sort or a search, or the default for a null one.</summary>
     public const string ComparerOrder = "$eq.collections.comparerOrder";
     /// <summary><c>List&lt;T&gt;.Sort()</c>, <c>Sort(IComparer)</c> and <c>Sort(index, count, IComparer)</c>: .NET's introsort.</summary>
