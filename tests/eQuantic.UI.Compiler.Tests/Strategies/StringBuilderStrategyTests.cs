@@ -35,8 +35,9 @@ public class StringBuilderStrategyTests
     /// <summary>AppendFormat and AppendJoin append what string.Format and string.Join write, bound
     /// by the same parameters and under the same culture policy (#679).</summary>
     [Theory]
-    [InlineData("new System.Text.StringBuilder().AppendFormat(\"{0}-{1}\", 1, 2)", "$eq.text.stringBuilder().append($eq.text.stringFormat('{0}-{1}', $eq.text.asNumber(1, 'int32'), $eq.text.asNumber(2, 'int32')))")]
-    [InlineData("new System.Text.StringBuilder().AppendFormat(System.Globalization.CultureInfo.InvariantCulture, \"{0:N2}\", Amount)", "$eq.text.stringBuilder().append($eq.text.stringFormatInvariant('{0:N2}', $eq.text.asNumber(this.amount, 'double')))")]
+    [InlineData("new System.Text.StringBuilder().AppendFormat(\"{0}-{1}\", 1, 2)", "$eq.text.stringBuilder().appendFormat('{0}-{1}', [$eq.text.asNumber(1, 'int32'), $eq.text.asNumber(2, 'int32')])")]
+    [InlineData("new System.Text.StringBuilder().AppendFormat(\"{0}\", new object[] { items })", "$eq.text.stringBuilder().appendFormat('{0}', [this.items])")]
+    [InlineData("new System.Text.StringBuilder().AppendFormat(System.Globalization.CultureInfo.InvariantCulture, \"{0:N2}\", Amount)", "$eq.text.stringBuilder().appendFormat('{0:N2}', [$eq.text.asNumber(this.amount, 'double')], true)")]
     [InlineData("new System.Text.StringBuilder().AppendJoin(\",\", items)", "$eq.text.stringBuilder().append($eq.text.join(',', this.items))")]
     [InlineData("new System.Text.StringBuilder().AppendJoin(';', \"a\", \"b\")", "$eq.text.stringBuilder().append(['a', 'b'].join(';'))")]
     public void AppendFormatAndAppendJoin_AppendWhatFormatAndJoinWrite(string code, string expected)
