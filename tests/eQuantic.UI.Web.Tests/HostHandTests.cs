@@ -398,6 +398,13 @@ public class HostHandTests
         Run(Page("private CodeEditorController _held = new();", rest: "[ServerOnly] public void Load() => _held.Insert(\"loaded\");"))
             .Reported.Should().ContainSingle().Which.Id.Should().Be("EQ2117");
 
+    /// <summary>And so is what answers a method an interface marks, which carries no mark of its own (#3277).</summary>
+    [Fact]
+    public void WhatAnswersAMarkedMethod_IsTheServersToo() =>
+        Run("public interface ILoads { [ServerOnly] void Load(); }\n"
+            + Page("private CodeEditorController _held = new();", rest: "public void Load() => _held.Insert(\"loaded\");").Replace("StatefulComponent, IServerPrefetch", "StatefulComponent, ILoads, IServerPrefetch"))
+            .Reported.Should().ContainSingle().Which.Id.Should().Be("EQ2117");
+
     /// <summary>A private member only the server's code calls is the server's: a method, a setter, one that calls
     /// another.</summary>
     [Theory]

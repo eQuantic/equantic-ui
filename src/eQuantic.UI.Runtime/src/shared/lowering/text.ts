@@ -97,7 +97,7 @@ export function lowerTextEntry(node: TextEntryNode, context: LoweringContext): H
   }
   // Inside a Control every entry writes a placeholder, a space where it has none, which the control's populated rule
   // reads (C# twin, #3010).
-  if (node.placeholder != null) input.attributes['placeholder'] = node.placeholder;
+  if (node.placeholder) input.attributes['placeholder'] = node.placeholder;
   else if (walkState.controlDepth > 0) input.attributes['placeholder'] = ' ';
   if (node.readOnly === true) input.attributes['readonly'] = '';
   // The accessible NAME — a placeholder vanishes under text, so it never substitutes for one.

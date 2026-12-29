@@ -37,6 +37,8 @@ const cases: Record<string, unknown> = {
   overlaid: { padding: all(4), border: withPatch(new Border(2, strong), { overlay: true }) },
   centred: { padding: all(4), border: withPatch(new Border(2, strong), { align: 'center' }) },
   outside: { padding: all(4), border: withPatch(new Border(2, strong), { align: 'outside' }) },
+  'overlaid-centred': { border: withPatch(new Border(2, strong), { overlay: true, align: 'center' }) },
+  'overlaid-outside': { border: withPatch(new Border(2, strong), { overlay: true, align: 'outside' }) },
   'state-takes-padding': { padding: all(4), border: new Border(1, edge), hover: { border: new Border(3, strong) } },
   'state-no-room': { hover: { border: new Border(2, strong) } },
   'state-no-room-one-side': { hover: { border: Border.only(4, 6, strong) } },
