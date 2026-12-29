@@ -39,7 +39,7 @@ import type { SheetSurface } from './sheet-surface-node';
 import type { SheetTheme } from './sheet-theme';
 import type { Sortable, SortableItem } from './sortable-nodes';
 import type { TableViewCell, TableViewport } from './table-nodes';
-import type { AppThemeExtensions, BadgeTheme, ButtonTheme, CalendarTheme, CardTheme, ChipTheme, ColorRoleExtensions, ControlsTheme, DensityLadder, DensityPair, IconButtonTheme, InputTheme, ListTheme, MarkdownTheme, MenuTheme, ModalTheme, NavigationTheme, NoticeTheme, PartDiff, PartStyle, ProgressTheme, SegmentedTheme, SelectionControlsTheme, SizeLadder, SortableTheme, TableTheme, ThemeBrush, ThemeColor, VariantStyles } from './theme-slots';
+import type { AppThemeExtensions, BadgeTheme, ButtonTheme, CalendarTheme, CardTheme, ChipTheme, ColorRoleExtensions, ControlsTheme, DensityLadder, DensityPair, IconButtonTheme, InputTheme, ListTheme, MarkdownTheme, MenuTheme, ModalTheme, NavigationTheme, NoticeTheme, PartDiff, PartStyle, ProgressTheme, SegmentedTheme, SelectionControlsTheme, SizeLadder, SortableTheme, TableTheme, ThemeBrush, ThemeColor, ThemeShadow, VariantStyles } from './theme-slots';
 import type { Upload } from './upload';
 import type { BoxConstraints, Color, ColorToken, ContextRequest, CornerRadii, EdgeInsets, FaceName, FluidSize, FontFamily, FontFile, FrameMessage, FramePost, ImageSource, LayoutMetrics, Point, PointerEvent, Rect, ResolvedInsets, ScrollRequest, ShadowSpec, Size, SizeValue, SortAnnouncements, SortDrop, Space, SpaceScale, TableOffset, TableRange, TableScrollRequest, TextEdit, TextEditingValue, TextReading, ThemeValues, Transform2D, TreePlace, TypeScale, TypeScaling, TypeStop, TypeStyle, VariantColors, WebContent, ZoneAnnouncements, ZoneDrop } from './value-types';
 import type { VisualNodeExtensions } from './visual-node-extensions';
@@ -130,7 +130,7 @@ export type BoxConstraintsMembers = [
 
 export type BoxStyleMembers = [
     Reads<BoxStyle, 'aspectRatio' | 'backdropBlur' | 'blur' | 'borderColor' | 'borderSides' | 'borderWidth' | 'clip' | 'cornerRadius' | 'cursor' | 'elevation' | 'height' | 'maxHeight' | 'maxWidth' | 'minHeight' | 'minWidth' | 'padding' | 'width'>,
-    MayRead<BoxStyle, 'background' | 'collapsed' | 'content' | 'focus' | 'foreground' | 'hover' | 'insetHighlight' | 'opacity' | 'pressed' | 'scrolled' | 'shadow' | 'shadows' | 'transform' | 'transition'>,
+    MayRead<BoxStyle, 'background' | 'collapsed' | 'content' | 'focus' | 'foreground' | 'hover' | 'opacity' | 'pressed' | 'scrolled' | 'shadows' | 'transform' | 'transition'>,
 ];
 
 export type BrushMembers = [
@@ -668,13 +668,13 @@ export type OverlayMembers = [
 ];
 
 export type PartDiffMembers = [
-    MayRead<PartDiff, 'background' | 'borderColor' | 'borderWidth' | 'cornerRadius' | 'elevation' | 'foreground' | 'height' | 'opacity' | 'shape' | 'width'>,
+    MayRead<PartDiff, 'background' | 'borderColor' | 'borderWidth' | 'cornerRadius' | 'elevation' | 'foreground' | 'height' | 'opacity' | 'shadows' | 'shape' | 'width'>,
     Calls<PartDiff, 'resolve'>,
     Calls<typeof PartDiff, 'merge'>,
 ];
 
 export type PartStyleMembers = [
-    MayRead<PartStyle, 'background' | 'borderColor' | 'borderWidth' | 'cornerRadius' | 'disabled' | 'elevation' | 'focus' | 'foreground' | 'height' | 'hover' | 'iconSize' | 'opacity' | 'padding' | 'pressed' | 'role' | 'shape' | 'transition' | 'type' | 'width'>,
+    MayRead<PartStyle, 'background' | 'borderColor' | 'borderWidth' | 'cornerRadius' | 'disabled' | 'elevation' | 'focus' | 'foreground' | 'height' | 'hover' | 'iconSize' | 'opacity' | 'padding' | 'pressed' | 'role' | 'shadows' | 'shape' | 'transition' | 'type' | 'width'>,
     Calls<PartStyle, 'applyTo' | 'statesNothing'>,
     Calls<typeof PartStyle, 'merge'>,
 ];
@@ -840,7 +840,7 @@ export type ServerTopicRefusalMembers = [
 ];
 
 export type ShadowSpecMembers = [
-    Reads<ShadowSpec, 'blur' | 'color' | 'isNone' | 'offsetY' | 'spread'>,
+    Reads<ShadowSpec, 'blur' | 'color' | 'inner' | 'isNone' | 'offsetX' | 'offsetY' | 'spread'>,
 ];
 
 export type SheetSurfaceMembers = [
@@ -1060,6 +1060,11 @@ export type ThemeColorMembers = [
     Calls<ThemeColor, 'over' | 'resolve' | 'withOpacity'>,
     Reads<typeof ThemeColor, 'none'>,
     Calls<typeof ThemeColor, 'of'>,
+];
+
+export type ThemeShadowMembers = [
+    Reads<ThemeShadow, 'blur' | 'color' | 'inner' | 'offsetX' | 'offsetY' | 'spread'>,
+    Calls<ThemeShadow, 'resolve'>,
 ];
 
 export type ThemeValuesMembers = [

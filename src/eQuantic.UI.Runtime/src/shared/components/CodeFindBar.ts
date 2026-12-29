@@ -67,7 +67,7 @@ export class CodeFindBar {
     }
 
     static coat(theme: any, child: VisualNode, width: SizeValue) {
-        return new Box(new BoxStyle({ width: width, background: theme.surface, borderWidth: 1, borderColor: theme.border, cornerRadius: new CornerRadii(theme.shape('medium')), padding: EdgeInsets.symmetric(8, 4), shadow: theme.elevation(2) }), child);
+        return new Box(new BoxStyle({ width: width, background: theme.surface, borderWidth: 1, borderColor: theme.border, cornerRadius: new CornerRadii(theme.shape('medium')), padding: EdgeInsets.symmetric(8, 4), elevation: 2 }), child);
     }
 
     static keyed(child: VisualNode, editor: CodeEditorController, which: (value: $CodeCommandValue) => boolean, act: (action: () => void) => void) {

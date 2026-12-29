@@ -1,0 +1,14 @@
+{
+  "route": "/shadows",
+  "bytes": 80956,
+  "holds": [
+    "feat-a-fill-is-a-brush",
+    "feat-a-shadow-and-a-border-as-their-author-states-them",
+    "feat-a-state-reaches-every-part-of-its-control",
+    "feat-the-code-editor-colours-by-meaning",
+    "feat-the-code-editor-highlights-and-renames",
+    "feat-the-code-editor-offers-actions-and-formats",
+    "fix-a-press-goes-past-what-a-layer-does-not-draw",
+    "fix-a-ring-with-no-room-is-drawn-inside"
+  ]
+}

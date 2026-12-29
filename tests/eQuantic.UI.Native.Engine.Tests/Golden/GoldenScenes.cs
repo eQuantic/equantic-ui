@@ -194,7 +194,7 @@ public static class GoldenScenes
 
             b.PushLayer(0.8f);
             var past = new RRect(new Rect(96, 124, 48, 24), new CornerRadii(8));
-            b.ShadowRRect(past, offsetY: -2, blur: 16, spread: 0, Color.FromRgb(0, 0, 0).WithOpacity(0.6f));
+            b.ShadowRRect(past, offsetX: 0, offsetY: -2, blur: 16, spread: 0, Color.FromRgb(0, 0, 0).WithOpacity(0.6f));
             b.FillRRect(past, Paint.Solid(Mint));
             b.PopLayer();
 
@@ -383,13 +383,27 @@ public static class GoldenScenes
             b.Pop();
         },
 
+        // A box and its outer shadow share its rounded edge (#2482): the command carries what the box covers there, and
+        // each GPU backend divides the cut by it as the Reference does, or the page shows through along the arc.
+        ["shadow-under-its-box"] = b =>
+        {
+            var black = Color.FromRgb(0, 0, 0);
+            b.FillRect(new Rect(0, 0, Width, Height), Paint.Solid(Color.FromRgb(255, 255, 255)));
+            var opaque = new RRect(new Rect(12, 24, 60, 56), new CornerRadii(24));
+            b.ShadowRRect(opaque, 0, 0, 0, 6, black, covered: 1);
+            b.FillRRect(opaque, Paint.Solid(black));
+            var half = new RRect(new Rect(88, 24, 60, 56), new CornerRadii(24));
+            b.ShadowRRect(half, 0, 0, 0, 6, black, covered: 128 / 255f);
+            b.FillRRect(half, Paint.Solid(black.WithOpacity(128 / 255f)));
+        },
+
         ["shadow-rrect"] = b =>
         {
             var card = new RRect(new Rect(30, 20, 100, 70), new CornerRadii(14));
-            b.ShadowRRect(card, offsetY: 4, blur: 12, spread: 0, Color.FromRgb(0, 0, 0).WithOpacity(0.45f));
+            b.ShadowRRect(card, offsetX: 0, offsetY: 4, blur: 12, spread: 0, Color.FromRgb(0, 0, 0).WithOpacity(0.45f));
             b.FillRRect(card, Paint.Solid(Color.FromRgb(38, 41, 51)));
             var chip = new RRect(new Rect(100, 85, 44, 22), new CornerRadii(11));
-            b.ShadowRRect(chip, offsetY: 2, blur: 6, spread: 1, Color.FromRgb(0, 0, 0).WithOpacity(0.5f));
+            b.ShadowRRect(chip, offsetX: 0, offsetY: 2, blur: 6, spread: 1, Color.FromRgb(0, 0, 0).WithOpacity(0.5f));
             b.FillRRect(chip, Paint.Solid(Mint));
         },
 
@@ -397,6 +411,39 @@ public static class GoldenScenes
         // the accumulated backdrop blurs and composites back inside the rrect, and the pill's own
         // translucent fill + stroke sit on the glass. The second, smaller glass chip exercises a
         // SECOND split against content that now contains blurred pixels.
+        // A box's shadows as their author states them (#2482): outer and inner, at a square corner and a rounded one, a
+        // negative spread and a half pixel, over a light ground so a shadow reads.
+        ["box-shadows"] = b =>
+        {
+            var ink = Color.FromRgb(20, 24, 40);
+            b.FillRect(new Rect(0, 0, Width, Height), Paint.Solid(Color.FromRgb(236, 238, 242)));
+
+            // A square card: a drawer's three layers cast sideways, one with a negative spread.
+            var square = new RRect(new Rect(14, 14, 56, 36));
+            b.ShadowRRect(square, -9, 0, 14, 4, ink.WithOpacity(0.2f));
+            b.ShadowRRect(square, -3, 0, 6, -4, ink.WithOpacity(0.5f));
+            b.FillRRect(square, Paint.Solid(Color.FromRgb(255, 255, 255)));
+
+            // A rounded one: a ring 1.5 wide, a lift, and a glow offset on both axes.
+            var round = new RRect(new Rect(92, 14, 56, 36), new CornerRadii(12));
+            b.ShadowRRect(round, 6, 8, 8, -2, Accent.WithOpacity(0.8f));
+            b.ShadowRRect(round, 0, 0, 0, 1.5f, ink.WithOpacity(0.6f));
+            b.FillRRect(round, Paint.Solid(Color.FromRgb(255, 255, 255)));
+
+            // Inner, square: a rim of half a pixel and a stamp's two rings.
+            var stamp = new RRect(new Rect(14, 70, 56, 36));
+            b.FillRRect(stamp, Paint.Solid(Mint));
+            b.ShadowRRect(stamp, 0, 0, 0, 6.5f, ink.WithOpacity(0.7f), inner: true);
+            b.ShadowRRect(stamp, 0, 0, 0, 5, Color.FromRgb(255, 255, 255), inner: true);
+            b.ShadowRRect(stamp, 0, -0.5f, 0, 1.5f, Warm, inner: true);
+
+            // Inner, rounded: a soft well, offset down and to the right, and a 1px highlight.
+            var well = new RRect(new Rect(92, 70, 56, 36), new CornerRadii(12));
+            b.FillRRect(well, Paint.Solid(Accent));
+            b.ShadowRRect(well, 4, 5, 10, -1, ink.WithOpacity(0.7f), inner: true);
+            b.ShadowRRect(well, 0, 1, 0, 0, Color.FromRgb(255, 255, 255), inner: true);
+        },
+
         ["backdrop-blur"] = b =>
         {
             b.FillRRect(new RRect(new Rect(0, 0, 160, 120)),

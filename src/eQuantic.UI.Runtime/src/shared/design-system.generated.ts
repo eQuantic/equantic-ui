@@ -285,13 +285,13 @@ const typeScale: Record<string, TypeStyle> = {
   overline: new TypeStyle(10, 14, 'extraBold', 1, TypeScaling.linear(0.6, 1.4)),
 };
 
-const elevations: ShadowSpec[] = [
-  new ShadowSpec(0, 0, 0, t(c(0, 0, 0, 0), c(0, 0, 0, 0))),
-  new ShadowSpec(1, 3, 0, t(c(15, 23, 32, 26), c(0, 0, 0, 115))),
-  new ShadowSpec(2, 8, 0, t(c(15, 23, 32, 31), c(0, 0, 0, 122))),
-  new ShadowSpec(6, 16, -2, t(c(15, 23, 32, 41), c(0, 0, 0, 133))),
-  new ShadowSpec(12, 28, -4, t(c(15, 23, 32, 51), c(0, 0, 0, 143))),
-  new ShadowSpec(20, 44, -6, t(c(15, 23, 32, 66), c(0, 0, 0, 158))),
+const elevations: ShadowSpec[][] = [
+  [],
+  [new ShadowSpec(0, 1, 3, 0, t(c(15, 23, 32, 26), c(0, 0, 0, 115)))],
+  [new ShadowSpec(0, 2, 8, 0, t(c(15, 23, 32, 31), c(0, 0, 0, 122)))],
+  [new ShadowSpec(0, 6, 16, -2, t(c(15, 23, 32, 41), c(0, 0, 0, 133)))],
+  [new ShadowSpec(0, 12, 28, -4, t(c(15, 23, 32, 51), c(0, 0, 0, 143)))],
+  [new ShadowSpec(0, 20, 44, -6, t(c(15, 23, 32, 66), c(0, 0, 0, 158)))],
 ];
 
 const shapeScale: Record<string, number> = {
@@ -386,7 +386,7 @@ export const photonTheme: AppTheme = {
   type(role: string): TypeStyle {
     return typeScale[role] ?? typeScale.bodyL;
   },
-  elevation(level: number): ShadowSpec {
+  elevation(level: number): ShadowSpec[] {
     return elevations[Math.max(0, Math.min(5, Math.trunc(level)))];
   },
   shape(scale: string): number {
