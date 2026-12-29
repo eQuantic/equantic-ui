@@ -161,6 +161,27 @@ public class EmittedTypeSurfaceTests
         gated.Should().Contain("_gate!: object;").And.Contain("this._gate = {};").And.Contain("_others!: object[];");
     }
 
+    /// <summary>The runtime's class for a match is named by no C#, so a record that keeps one annotated a name its module never
+    /// imported.</summary>
+    [Theory]
+    [InlineData("Match Found", "found: RegexMatch;", "RegexMatch")]
+    [InlineData("IReadOnlyList<Match> Found", "found: RegexMatch[];", "RegexMatch")]
+    [InlineData("Group[] Found", "found: RegexGroup[];", "RegexGroup")]
+    public void ARecordThatKeepsAMatch_ImportsItsClass(string member, string declared, string imported)
+    {
+        var results = ProjectProbe.Compile($$"""
+            using System.Collections.Generic;
+            using System.Text.RegularExpressions;
+
+            namespace eQuantic.UI.Sheet;
+
+            public sealed record Search({{member}});
+            """);
+
+        results.Single(result => result.ComponentName == "Search").TypeScript.Should().Contain(declared)
+            .And.MatchRegex($$"""import \{[^}]*\b{{imported}}\b[^}]*\} from "@equantic/runtime";""");
+    }
+
     [Fact]
     public void AnArrayOfAFlagsEnum_StaysANumberArray()
     {
