@@ -44,6 +44,10 @@ export type CodeActionKindValue =
 
 export type CodeActionTriggerValue = 'invoked' | 'automatic';
 
+export type CodeAskValue =
+  'opening' | 'completion' | 'entry' | 'hover' | 'signature' | 'definitions' | 'references'
+  | 'symbols' | 'folds';
+
 export type CodeCommandValue =
   'none' | 'cursorLeft' | 'cursorLeftSelect' | 'cursorRight' | 'cursorRightSelect' | 'cursorUp'
   | 'cursorUpSelect' | 'cursorDown' | 'cursorDownSelect' | 'cursorWordLeft' | 'cursorWordLeftSelect'
@@ -100,6 +104,8 @@ export type CodeMotionValue =
 export type CodeOccurrenceKindValue = 'text' | 'read' | 'write';
 
 export type CodePatchLineKindValue = 'context' | 'removed' | 'added';
+
+export type CodeReplyKindValue = 'answered' | 'lost' | 'refused' | 'tooLong' | 'busy';
 
 export type CodeRowKindValue = 'line' | 'filler' | 'placeholder';
 
@@ -335,6 +341,7 @@ export type {
     BrushKindValue as $BrushKindValue,
     CodeActionKindValue as $CodeActionKindValue,
     CodeActionTriggerValue as $CodeActionTriggerValue,
+    CodeAskValue as $CodeAskValue,
     CodeCommandValue as $CodeCommandValue,
     CodeCompletionKindValue as $CodeCompletionKindValue,
     CodeCompletionTriggerValue as $CodeCompletionTriggerValue,
@@ -348,6 +355,7 @@ export type {
     CodeMotionValue as $CodeMotionValue,
     CodeOccurrenceKindValue as $CodeOccurrenceKindValue,
     CodePatchLineKindValue as $CodePatchLineKindValue,
+    CodeReplyKindValue as $CodeReplyKindValue,
     CodeRowKindValue as $CodeRowKindValue,
     CodeSignatureTriggerValue as $CodeSignatureTriggerValue,
     CodeSymbolKindValue as $CodeSymbolKindValue,
