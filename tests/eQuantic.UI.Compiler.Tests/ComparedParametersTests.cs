@@ -90,7 +90,7 @@ public class ComparedParametersTests
         // One that compares its values in a tuple alone, reached through a call of itself.
         var paired = $"static int Paired<T>(T a, T b, bool again) => {body.Replace("Deep", "Paired").Replace("a.CompareTo(b)", "((IComparable<(T, int)>)(a, 0)).CompareTo((b, 0))")}; ";
         TestHelper.DiagnosticsForBlock($"{paired} var most = Paired(Status.Active, Status.Pending, true);")
-            .Should().ContainSingle(told => told.Code == "EQ2004").Which.Message.Should().Contain("how a 'Status' orders");
+            .Should().ContainSingle(told => told.Code == "EQ2004").Which.Message.Should().Contain("compares two 'Status'").And.Contain("an enum's member, held as its name");
     }
 
     [Theory]
