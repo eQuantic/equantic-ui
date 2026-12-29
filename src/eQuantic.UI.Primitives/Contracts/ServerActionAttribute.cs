@@ -11,7 +11,7 @@ namespace eQuantic.UI.Primitives;
 /// </para>
 /// </summary>
 [AttributeUsage(AttributeTargets.Method)]
-public class ServerActionAttribute : Attribute
+public sealed class ServerActionAttribute : Attribute
 {
     /// <summary>
     /// Optional custom action name. Defaults to method name.

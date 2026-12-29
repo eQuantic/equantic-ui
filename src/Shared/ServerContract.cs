@@ -37,7 +37,7 @@ internal static class ServerContract
     public static bool IsFulfilledBy(IMethodSymbol method)
     {
         if (method.IsStatic || method.MethodKind is not (MethodKind.Ordinary or MethodKind.ExplicitInterfaceImplementation)) return false;
-        if (method.GetAttributes().Any(attribute => attribute.AttributeClass?.Name is "ServerAction" or "ServerActionAttribute")) return false;
+        if (ServerActionMark.IsOn(method)) return false;
         if (method.ExplicitInterfaceImplementations.Any(IsMarked)) return true;
         for (var at = method.OriginalDefinition; at is not null; at = at.OverriddenMethod?.OriginalDefinition)
             if (at.ContainingType is { TypeKind: TypeKind.Class or TypeKind.Struct } type
