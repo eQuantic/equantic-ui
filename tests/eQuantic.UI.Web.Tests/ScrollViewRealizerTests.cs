@@ -101,8 +101,9 @@ public class ScrollViewRealizerTests
     }
 
     /// <summary>A box that fills and states its least width says so by its class, for whatever draws it stands between it and the
-    /// view: the theme's rule has it ask the room of a filled view for no more than it states, and a line in one is as long as it
-    /// is in a view that does not fill its viewport (#2938). CROSS-PIN with the TS twin.</summary>
+    /// view: the theme's rule has it ask the room of a filled view for no more than it states. A line in one is as long as it is in a
+    /// view that does not fill its viewport, and where the outermost element of the view takes its width from what it holds
+    /// (#2938). CROSS-PIN with the TS twin.</summary>
     [Theory]
     [InlineData(true, 300, "eq-box eq-fill-least")]
     [InlineData(true, 0, "eq-box")]
@@ -113,7 +114,8 @@ public class ScrollViewRealizerTests
 
         Render(box).Attributes["class"].Should().Be(classes);
         ThemeStylesheet.Generate(PhotonTheme.Instance).Should().Contain(":where(.eq-own-room) { --eq-fills: inline-size; --eq-least: none; }")
-            .And.MatchRegex(@":where\(\.eq-own-room\.eq-[a-z0-9]+\) \{ --eq-least: initial; \}")
+            .And.MatchRegex(@":where\(\.eq-own-room\.eq-[a-z0-9]+\) \{ --eq-least: initial; --eq-outermost: none; \}")
+            .And.MatchRegex(@"\.eq-own-room\)\):where\(:not\(\.eq-[a-z0-9]+, \.eq-[a-z0-9]+\)\) \{ --eq-least: var\(--eq-outermost, inherit\); \}")
             .And.Contain(".eq-fill-least { contain: var(--eq-least, var(--eq-fills, none)); }");
     }
 

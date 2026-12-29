@@ -449,8 +449,8 @@ test('and a box that fills a filled view and states its least width is the wider
   await page.setViewportSize({ width: 600, height: 800 });
   await open(page, '/');
   await hydration(page);
-  const seen = await mounted(page, async () => {
-    const { StatelessComponent, SizeValue, Column, Row, Box, BoxStyle, ScrollView, AdaptiveNode, EdgeInsets, MergeSemantics, Pressable, Hoverable, InView, Text } =
+  const { seen, start } = await mounted(page, async () => {
+    const { StatelessComponent, SizeValue, Column, Row, Box, BoxStyle, ScrollView, AdaptiveNode, EdgeInsets, MergeSemantics, Pressable, Hoverable, InView, Text, Flexible } =
       (await import('@equantic/runtime')) as Record<string, any>;
     const part = async (name: string) => (await import(`@equantic/runtime/${name}.js`)) as Record<string, any>;
     const [{ AnimatedBuilder }, { Measured }] = await Promise.all(['animated-builder-node', 'measured-node'].map(part));
@@ -481,7 +481,12 @@ test('and a box that fills a filled view and states its least width is the wider
       'a pressable': () => new Pressable(least(), nothing),
       'a run': () => new AnimatedBuilder(1, least, null, 0),
       'a column that fills': () => into(new Column(0, 'start', 'stretch', false, null, null, { width: SizeValue.fill }), least()),
-      'a card of a row': () => into(new Row(), new Box(new BoxStyle({ padding: EdgeInsets.all(8) }), least())),
+      'a share of a row that fills': () => into(new Row(0, 'start', 'center', false, null, null, { width: SizeValue.fill }), new Flexible(least())),
+      'a sideways view in a box': () => new Box(new BoxStyle({ width: SizeValue.fill }), Object.assign(new ScrollView(new Drawn(least), 'horizontal'), { fillViewport: true })),
+      'hugged: a row': () => into(new Row(), least()),
+      'hugged: a column': () => into(new Column(), least()),
+      'hugged: a box, under a component': () => new Box(new BoxStyle({ padding: EdgeInsets.all(8) }), new Drawn(least)),
+      'hugged: a card of a row': () => into(new Row(), new Box(new BoxStyle({ padding: EdgeInsets.all(8) }), least())),
     };
     const seen: Record<string, number[]> = {};
     for (const [name, scene] of Object.entries(scenes))
@@ -498,12 +503,23 @@ test('and a box that fills a filled view and states its least width is the wider
           seen[`${name}, ${width}${fillViewport ? '' : ', not filled'}`] = [Math.round(box.getBoundingClientRect().width), lines, view.scrollWidth - view.clientWidth];
           host.remove();
         }
-    return seen;
+    // What stands after such a box in a row is after all it holds, as the row takes its width from it.
+    const host = document.createElement('div');
+    host.style.cssText = 'position: absolute; left: 20px; top: 20px; width: 400px;';
+    document.body.appendChild(host);
+    const item = () => new Box(new BoxStyle({ width: SizeValue.fixed(900), height: SizeValue.fixed(20) }));
+    const row = () => into(into(new Row(), new Drawn(() => new Box(new BoxStyle({ width: SizeValue.fill, minWidth: 300 }), item()))), new Text('after', 'bodyM'));
+    new Drawn(() => Object.assign(new ScrollView(row(), 'horizontal'), { fillViewport: true })).mount(host);
+    const after = host.querySelector('[class*="eq-type-"]')!.getBoundingClientRect();
+    const start = Math.round(after.left - host.getBoundingClientRect().left);
+    host.remove();
+    return { seen, start };
   });
 
+  expect(start, 'the text of a row starts where the content before it ends').toBe(900);
   for (const [name, [wide, lines, scrolls]] of Object.entries(seen)) {
     const room = name.includes(', 400') ? 400 : 200;
-    if (name.includes('not filled') || name.startsWith('a card')) {
+    if (name.includes('not filled') || name.startsWith('hugged')) {
       // As wide as it takes on one line, in a view that does not fill its viewport and in what takes its width from the box.
       expect(lines, name).toBe(1);
       expect(wide, name).toBeGreaterThan(2000);
