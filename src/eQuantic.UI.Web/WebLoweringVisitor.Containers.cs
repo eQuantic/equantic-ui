@@ -1277,14 +1277,18 @@ internal sealed partial class WebLoweringVisitor
         || (element.ClassName ?? "").Split(' ').Contains("eq-overlay");
 
     /// <summary>The height a capped box leaves what it holds, as a term of a CSS sum: its cap, less the padding and the border
-    /// it draws inside it. A share of the box around it is the row's own height. TS twin: <c>roomUnderItsCap</c>.</summary>
+    /// it draws inside it. What is a number of dp is one term, and each step of the scale is a term of its own, whose dp only
+    /// the cascade knows. A share of the box around it is the row's own height. TS twin: <c>roomUnderItsCap</c>.</summary>
     private string RoomUnderItsCap(BoxStyle style)
     {
-        var edges = style.Padding.Top + style.Padding.Bottom
+        var cap = Size(style.MaxHeight, vertical: true)!;
+        if (style.MaxHeight.Kind == SizeKind.Fill) return cap;
+        Space[] paddings = [style.Padding.Top, style.Padding.Bottom];
+        var edges = paddings.Where(padding => padding.IsLiteral).Sum(padding => padding.Value)
             + (style.BorderSides.HasFlag(BorderSides.Top) ? style.BorderWidth : 0)
             + (style.BorderSides.HasFlag(BorderSides.Bottom) ? style.BorderWidth : 0);
-        var cap = Size(style.MaxHeight, vertical: true)!;
-        return edges > 0 && style.MaxHeight.Kind != SizeKind.Fill ? $"{cap} - {TokenCss.Px(edges)}" : cap;
+        var steps = paddings.Where(padding => !padding.IsLiteral && padding.Value != 0).Select(step => $" - {TokenCss.Space(step)}");
+        return (edges > 0 ? $"{cap} - {TokenCss.Px(edges)}" : cap) + string.Concat(steps);
     }
 
     /// <summary>Whether this box bounds its child by a cap alone: a height cap, no decided height,

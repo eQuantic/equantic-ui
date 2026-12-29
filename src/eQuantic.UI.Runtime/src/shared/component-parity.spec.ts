@@ -564,6 +564,15 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
         ),
       ),
     ),
+    'capped-arms-within-steps': still(
+      new Box(
+        new BoxStyle({ maxHeight: 120, padding: new EdgeInsets(0, S4, 0, TWICE_S2), borderWidth: 1 }),
+        new AdaptiveNode(
+          new Box(new BoxStyle({ clip: true, maxHeight: 300 }), new Text('one', 'bodyM', photonTheme.textPrimary)),
+          filling(new Text('one', 'bodyM', photonTheme.textPrimary)),
+        ),
+      ),
+    ),
     'capped-arms-of-the-window': still(
       new Box(
         new BoxStyle({ maxHeight: SizeValue.windowMinus(88) }),

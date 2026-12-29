@@ -90,6 +90,9 @@ public class ComponentParityFixtureTests
             new Pressable(new Text("one", TypeRole.BodyM, Theme.TextPrimary), () => { }, "Press"),
             new Box(new BoxStyle { Clip = true, MaxHeight = 300 }, new Text("one", TypeRole.BodyM, Theme.TextPrimary)),
             Filling(new Text("one", TypeRole.BodyM, Theme.TextPrimary)))), NoPresses),
+        ("capped-arms-within-steps", new Box(new BoxStyle { MaxHeight = 120, Padding = new EdgeInsets(0, S4, 0, TwiceS2), BorderWidth = 1 },
+            new AdaptiveNode(new Box(new BoxStyle { Clip = true, MaxHeight = 300 }, new Text("one", TypeRole.BodyM, Theme.TextPrimary)),
+                Filling(new Text("one", TypeRole.BodyM, Theme.TextPrimary)))), NoPresses),
         ("capped-arms-of-the-window", new Box(new BoxStyle { MaxHeight = SizeValue.WindowMinus(88) }, new AdaptiveNode(
             new Box(new BoxStyle { Height = SizeValue.WindowMinus(0) }), new Overlay(new Text("Saved", TypeRole.BodyM, Theme.TextPrimary)),
             Filling(new Text("one", TypeRole.BodyM, Theme.TextPrimary)))), NoPresses),

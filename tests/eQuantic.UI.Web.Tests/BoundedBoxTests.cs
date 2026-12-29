@@ -134,6 +134,12 @@ public class BoundedBoxTests
         BesideOneThatFills(capped, Clipped(300)).MaxHeight.Should().Be("min(300px, 120px - 18px)", "its own cap, and the box's");
         BesideOneThatFills(new BoxStyle { MaxHeight = SizeValue.WindowMinus(88) }, Clipped(300)).MaxHeight.Should()
             .Be("min(300px, calc(100vh - 88px))");
+
+        var stepped = new BoxStyle { MaxHeight = 120, Padding = new EdgeInsets(0, new Space(SpaceStep.S2, 1), 0, 2 * new Space(SpaceStep.S4, 1)), BorderWidth = 1 };
+        BesideOneThatFills(stepped, Clipped(300)).MaxHeight.Should().Be(
+            "min(300px, 120px - 2px - var(--eq-space-s2) - calc(var(--eq-space-s4) * 2))", "only the cascade knows what a step is");
+        BesideOneThatFills(stepped with { Padding = new EdgeInsets(0, 8, 0, new Space(SpaceStep.S4, 1)) }, Clipped(300)).MaxHeight.Should()
+            .Be("min(300px, 120px - 10px - var(--eq-space-s4))", "a number is a term with the border");
     }
 
     /// <summary>A box that states a height, or a least one alone, is a block around an arm that does not fill: a control is as

@@ -644,13 +644,18 @@ function standsOutOfTheFlow(node: HtmlNode): boolean {
   return position === 'fixed' || position === 'absolute' || (node.attributes['class'] ?? '').split(' ').includes('eq-overlay');
 }
 
-/** The C# `RoomUnderItsCap`: the height a capped box leaves what it holds, as a term of a CSS sum. */
+/** The C# `RoomUnderItsCap`: the height a capped box leaves what it holds, as a term of a CSS sum. A step is a term of its own. */
 function roomUnderItsCap(style: BoxStyleValue): string {
-  const sides = style.borderSides ?? BORDER_ALL;
-  const borders = (sides & 1 ? 1 : 0) + (sides & 4 ? 1 : 0);
-  const edges = (style.padding?.top ?? 0) + (style.padding?.bottom ?? 0) + borders * (style.borderWidth ?? 0);
   const cap = sizeValue(asSize(style.maxHeight), true)!;
-  return edges > 0 && cap !== '100%' ? `${cap} - ${px(edges)}` : cap;
+  if (cap === '100%') return cap;
+  const sides = style.borderSides ?? BORDER_ALL;
+  let edges = ((sides & 1 ? 1 : 0) + (sides & 4 ? 1 : 0)) * (style.borderWidth ?? 0);
+  let steps = '';
+  for (const padding of [Space.from(style.padding?.top ?? 0), Space.from(style.padding?.bottom ?? 0)]) {
+    if (padding.isLiteral) edges += padding.value;
+    else if (padding.value !== 0) steps += ` - ${spaceValue(padding)}`;
+  }
+  return (edges > 0 ? `${cap} - ${px(edges)}` : cap) + steps;
 }
 
 /** The elements a node holds, its texts left out. */
