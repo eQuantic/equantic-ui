@@ -1,0 +1,2 @@
+#nullable enable
+[EQX0001]eQuantic.UI.Native.Framework.GlideChannel.Cutout = 26 -> eQuantic.UI.Native.Framework.GlideChannel
