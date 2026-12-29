@@ -926,11 +926,13 @@ end, from the start as the reading direction has it. A width the content states,
 says it may be SHALL stand, and a box that fills a view that fills its viewport and states its least width SHALL be the wider
 of the two, as its own requirement says: on the web whatever draws it, a component, an adaptive child, a run or a wrapper that
 takes its size, and in what fills the view, and on Photon where the view holds it itself. Where the outermost of what the view
-holds takes its width from what is in it, a row, a column or a card that states none, and in a grid with an `Auto` column,
-such a box SHALL be as wide as it takes on one line, and what stands after it SHALL be after all it holds. Content narrower
-than the view fills it on both targets where the view fills its viewport. On the web it does without that too, and there a
-control as wide as its own content SHALL keep that width. Content of a view that does not fill its viewport SHALL keep its own
-height. A line, a column or a `Flexible` that holds the view itself SHALL be no wider for what the view holds.
+holds takes its width from what is in it, a row, a column or a card that states none, such a box SHALL be as wide as it takes
+on one line, and what stands after it SHALL be after all it holds. It SHALL be so in what fills the view too, inside a card of
+a row, or of a column that starts, centres or ends its children, and in a grid with an `Auto` column that states no width.
+Content narrower than the view fills it on both targets where the view fills its viewport. On the web it does without that
+too, and there a control as wide as its own content SHALL keep that width. Content of a view that does not fill its viewport
+SHALL keep its own height. A line, a column or a `Flexible` that holds the view itself SHALL be no wider for what the view
+holds.
 
 What fills has no width of its own to give the content: in a view that fills its viewport a `Canvas`, a `Drawing`, an `Image`
 or a `WebFrame` that fills SHALL be as wide as the view, or as what stands with it where that is wider, and the view SHALL not
