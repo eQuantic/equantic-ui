@@ -442,7 +442,7 @@ public static class ThemeStylesheet
         // A pinned header under others (#2337): the runtime counts them, and each puts it one step lower, never as low as
         // what elevation lifts (1 to 5). What opens inside one (a dialog, a menu, a tooltip) is drawn in the browser's top
         // layer (#2806), which no header is over, however low the one it was written in stands.
-        css.AppendLine($"[{StyleSink.PinnedMarker}][{StyleSink.UnderMarker}] {{ z-index: max(10, calc({WebLoweringVisitor.PinnedLayer} - var({StyleSink.UnderVariable}))); }}");
+        css.Line($"[{StyleSink.PinnedMarker}][{StyleSink.UnderMarker}] {{ z-index: max(10, calc({WebLoweringVisitor.PinnedLayer} - var({StyleSink.UnderVariable}))); }}");
 
         // Link mechanics: the anchor is pure semantics — the child owns every visual (the Pressable
         // contract). display:block keeps flex/stack sizing natural.
