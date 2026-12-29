@@ -1,5 +1,3 @@
-using System.Collections.Concurrent;
-using System.Runtime.CompilerServices;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -732,14 +730,10 @@ internal static class ValueCopies
             _ => false,
         };
 
-    /// <summary>
-    /// What was asked of each symbol of a compilation, with the files whose syntax the answer read: a compile that takes an
-    /// answer another computed notes those files as its own reads (#1281), or a save that changed one of them would leave its
-    /// module stale.
-    /// </summary>
+    /// <summary>What was asked of each symbol of a compilation.</summary>
     private static class Answers<T>
     {
-        public static readonly ConditionalWeakTable<Compilation, ConcurrentDictionary<ISymbol, (T Answer, string[] Read)>> Known = new();
+        public static readonly SourceAnswers<ISymbol, T> Known = new(SymbolEqualityComparer.Default);
     }
 
     /// <summary>
@@ -823,19 +817,8 @@ internal static class ValueCopies
     }
 
     /// <summary>What <paramref name="answer"/> says of <paramref name="asked"/>, read once for each compilation.</summary>
-    private static T Known<T>(ISymbol asked, Compilation? compilation, T nothing, Func<ISymbol, Compilation, T> answer)
-    {
-        if (compilation is null) return nothing;
-        var known = Answers<T>.Known.GetValue(compilation, _ => new ConcurrentDictionary<ISymbol, (T, string[])>(SymbolEqualityComparer.Default));
-        if (!known.TryGetValue(asked, out var told))
-        {
-            using var reads = SourceReads.Begin();
-            var said = answer(asked, compilation);
-            known[asked] = told = (said, reads.Files.ToArray());
-        }
-        SourceReads.Note(told.Read);
-        return told.Answer;
-    }
+    private static T Known<T>(ISymbol asked, Compilation? compilation, T nothing, Func<ISymbol, Compilation, T> answer) =>
+        compilation is null ? nothing : Answers<T>.Known.Of(asked, compilation, answer);
 
     private static bool Writes(IMethodSymbol method, Compilation compilation, HashSet<IMethodSymbol> seen) =>
         seen.Add(method) && Writes(method, storage => !method.IsReadOnly && (storage is IInstanceReferenceOperation || IsAParameterOfTheType(storage))
