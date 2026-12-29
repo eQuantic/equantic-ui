@@ -550,7 +550,8 @@ static IEnumerable<string> Outputs(string? outDir, string? webDir, string? andro
     if (outDir is not null) yield return Path.Combine(outDir, $"{name}.appiconset", $"{name}.png");
     if (outDir is not null) yield return Path.Combine(outDir, $"{name}.appiconset", "Contents.json");
     if (outDir is not null) yield return Path.Combine(outDir, "..", $"{name}.plist");
-    if (androidDir is not null) yield return Path.Combine(androidDir, "mipmap-xxxhdpi", "ic_launcher.png");
+    if (androidDir is not null)
+        foreach (var file in AndroidIcons.Files(androidDir)) yield return file;
     if (macIcns is not null) yield return macIcns;
     if (windowsIco is not null) yield return windowsIco;
     if (webDir is null) yield break;
