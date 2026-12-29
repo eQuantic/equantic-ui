@@ -6,7 +6,7 @@ eqc SHALL fail the build with EQ2010, naming the member, at each expression of c
 without naming it: the `Equals` that `==` and `!=` run over two records, record structs, their nullables and the elements of two
 tuples, that `object.Equals` runs, and that the `Equals` C# writes for a record runs, for a value typed `object` or its base record, and for a
 record derived from the one that marks it. The `GetAwaiter` of an `await`, an extension's included. The `Slice` a range and a list pattern's `..`
-take a part through. The `Append` an interpolation runs on the handler it is written into. And what .NET's own code runs on a value it is handed: the
+take a part through. The `Add` each element of an initializer is given to. The `Append` an interpolation runs on the handler it is written into. And what .NET's own code runs on a value it is handed: the
 `GetEnumerator` of a sequence, the `CompareTo` or the comparer's `Compare` of what is ordered, and the
 `IFormattable.ToString` of what is formatted. It SHALL be told once for each expression. An expression that runs no such member SHALL
 build, whatever else the solution marks. A value typed as a base class or an interface SHALL be asked for each type of the solution it may
