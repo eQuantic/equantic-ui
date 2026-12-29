@@ -397,6 +397,13 @@ public class ComponentParityFixtureTests
                 new Primitives.Theme(BrandColours, new Text("Pricing")))), () => { }, disabled: true), NoPresses),
         ("theme-colours-on-a-collapsing-header", new Pinned(new Primitives.Theme(BrandColours, new Box(
             new BoxStyle { Collapsed = new StyleDiff { Foreground = Theme.LinkColor } }, new Text("Pricing")))) { CollapseExtent = 144 }, NoPresses),
+        // A section around a sideways view is written on the view, and one in it on what it holds, inside the view's room, which
+        // carries neither (#2938).
+        ("theme-colours-around-and-in-a-sideways-view", new Primitives.Theme(BrandColours, new ScrollView(new Primitives.Theme(StatedColours,
+            new Box(new BoxStyle { Width = SizeValue.Fill, MinWidth = 900 }, new Text("Pricing"))), ScrollAxis.Horizontal)
+        {
+            FillViewport = true,
+        }), NoPresses),
         // A child centred by a start at half the stack and a shift of half itself back: the shift moves
         // toward the end through the token sheet's --eq-inline, so it stays centred in both directions.
         ("shifted-centre", ShiftedCentre(), NoPresses),
