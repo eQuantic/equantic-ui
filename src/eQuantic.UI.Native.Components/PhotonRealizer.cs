@@ -248,6 +248,21 @@ public sealed class RealizeResult
     /// in a frame with nothing to sort.</summary>
     internal IReadOnlyList<SortRegion> SortRegions { get; init; } = Array.Empty<SortRegion>();
 
+    /// <summary>The fields and surfaces inside a composite, which are no stops of the frame and take the keyboard all the
+    /// same (#1900).</summary>
+    internal IReadOnlyList<ApartStop> ApartStops { get; init; } = Array.Empty<ApartStop>();
+
+    /// <summary>What holds the keyboard under <paramref name="id"/>: a stop, or a field or a surface a composite keeps out
+    /// of the Tab order. Null when the frame has neither.</summary>
+    internal FocusStop? HolderOf(int id)
+    {
+        for (var i = 0; i < FocusStops.Count; i++)
+            if (FocusStops[i].Id == id) return FocusStops[i];
+        for (var i = 0; i < ApartStops.Count; i++)
+            if (ApartStops[i].Stop.Id == id) return ApartStops[i].Stop;
+        return null;
+    }
+
     /// <summary>The chains of focus nodes the frame's stops stand under, each kept once (#1897): <see cref="ChainOf"/>
     /// reads them. Empty in a frame with no <see cref="Focus"/>, <see cref="FocusScope"/> or modal layer.</summary>
     internal IReadOnlyList<IReadOnlyList<FocusAttachment>> FocusChains { get; init; } = Array.Empty<IReadOnlyList<FocusAttachment>>();
@@ -365,7 +380,6 @@ public static class PhotonRealizer
         SystemSettings settings,
         DisplayListBuilder builder,
         ITextMeasurer? measurer = null,
-        Pressable? pressed = null,
         Pressable? focused = null,
         VisualNode? hovered = null,
         // The tree the host keeps across frames (null builds one for this realize alone, calling no
@@ -393,9 +407,9 @@ public static class PhotonRealizer
         // A press lasts a moment and focus lasts until the user says otherwise — both outlive the
         // frame that started them, and `Build` hands back NEW nodes every time. The node is the
         // thing to draw; its POSITION is the thing that survives, and the focus its id, since a
-        // linked run is focused without a node of its own. (Tests still pass nodes alone: with one
-        // frame and no rebuild, identity by reference is the same answer.)
-        Element? pressedAt = null,
+        // linked run is focused without a node of its own. (Tests still pass the focused node alone:
+        // with one frame and no rebuild, identity by reference is the same answer.)
+        IReadOnlyList<Element>? pressedAt = null,
         int focusedId = 0,
         // The field being edited and where its caret sits. Both live in the HOST, not in the tree:
         // the app owns the text and hands back a new node for every character, so a caret stored in
@@ -434,7 +448,10 @@ public static class PhotonRealizer
         // an invalidation) changed what a build would read.
         bool rebuildAll = true,
         // Where layout says what it decided that the developer did not write (LayoutContext.Log).
-        Action<string>? log = null)
+        Action<string>? log = null,
+        // What hears that the keyboard came to a code surface or a sheet, or left it, handed the surface's OnChanged: the
+        // HOST, which asks for the frame that shows it. Null calls the handler and asks for nothing.
+        Action<Action?>? surfaceChanged = null)
     {
         ArgumentNullException.ThrowIfNull(settings);
         var (mode, contrast, reducedMotion, typeScale) =
@@ -469,6 +486,7 @@ public static class PhotonRealizer
             rootStretch: StretchKind.Block, rootElement: rootElement);
 
         var regions = discarded?.Regions?.Reuse() ?? new FrameRegions(sizedLike);
+        regions.SurfaceChanged = surfaceChanged;
         var motion = new MotionScope(timeMs, reducedMotion)
         {
             Presences = presences,
@@ -494,7 +512,6 @@ public static class PhotonRealizer
         var held = new FrameInput
         {
             Density = density,
-            Pressed = pressed,
             PressedAt = pressedAt,
             Focused = focused,
             FocusedId = focusedId,
@@ -624,6 +641,7 @@ public static class PhotonRealizer
             PanelLayers = regions.PanelsOrEmpty,
             ContextRegions = regions.ContextsOrEmpty,
             DropRegions = regions.DropsOrEmpty,
+            ApartStops = regions.ApartOrEmpty,
             PointerTargets = regions.PointerOrEmpty,
             SortRegions = regions.SortsOrEmpty,
             OverlayLooks = layerLooks,

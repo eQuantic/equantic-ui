@@ -1,0 +1,6 @@
+#nullable enable
+*REMOVED*[EQX0001]eQuantic.UI.Native.Components.PhotonHost.ScrollBy(float x, float y, float across, float down, bool stepped = true, eQuantic.UI.Primitives.KeyModifiers modifiers = eQuantic.UI.Primitives.KeyModifiers.None, double? timeMs = null) -> bool
+[EQX0001]eQuantic.UI.Native.Components.PhotonHost.PanZoomEnd(eQuantic.UI.Primitives.KeyModifiers modifiers = eQuantic.UI.Primitives.KeyModifiers.None, double? timeMs = null) -> void
+[EQX0001]eQuantic.UI.Native.Components.PhotonHost.PanZoomStart(float x, float y, eQuantic.UI.Primitives.KeyModifiers modifiers = eQuantic.UI.Primitives.KeyModifiers.None, double? timeMs = null) -> void
+[EQX0001]eQuantic.UI.Native.Components.PhotonHost.PanZoomUpdate(float scale, float rotation, eQuantic.UI.Primitives.KeyModifiers modifiers = eQuantic.UI.Primitives.KeyModifiers.None, double? timeMs = null) -> void
+[EQX0001]eQuantic.UI.Native.Components.PhotonHost.ScrollBy(float x, float y, float across, float down, bool stepped = true, eQuantic.UI.Primitives.KeyModifiers modifiers = eQuantic.UI.Primitives.KeyModifiers.None, double? timeMs = null, eQuantic.UI.Primitives.PointerKind kind = eQuantic.UI.Primitives.PointerKind.Mouse) -> bool

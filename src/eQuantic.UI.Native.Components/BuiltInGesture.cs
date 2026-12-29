@@ -9,14 +9,17 @@ namespace eQuantic.UI.Native.Components;
 /// </summary>
 /// <param name="kind">Which gesture it is.</param>
 /// <param name="at">The position of the node it belongs to, which orders it among the recognizers by containment.</param>
+/// <param name="press">The pointer that armed it.</param>
 /// <param name="kindOfPointer">The device that pressed, which a table's pan is cancelled with.</param>
 /// <param name="lost">What the host drops when the gesture loses the pointer.</param>
-internal sealed class BuiltInGesture(BuiltInGestureKind kind, Element? at, PointerKind kindOfPointer,
+internal sealed class BuiltInGesture(BuiltInGestureKind kind, Element? at, PointerPress press, PointerKind kindOfPointer,
     Action<BuiltInGesture> lost) : IGestureArenaMember
 {
     public BuiltInGestureKind Kind { get; } = kind;
 
     public Element? At { get; } = at;
+
+    public PointerPress Press { get; } = press;
 
     public PointerKind Pointer { get; } = kindOfPointer;
 

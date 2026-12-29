@@ -108,8 +108,7 @@ internal sealed partial class WebLoweringVisitor
     /// </summary>
     private HtmlElement LowerAnimated(AnimatedBuilder node, bool? horizontalAxis)
     {
-        var built = node.Builder(node.ArrivalValue);
-        var shown = _frame?.Show(node, built) ?? built;
+        var shown = _frame?.ShowBuilt(node) ?? node.Builder(node.ArrivalValue);
         var wrapper = new RealizedElement("div") { Style = new HtmlStyle { Display = Display.Contents } };
         if (Lower(shown, horizontalAxis, LoweringPath.Child) is { } child) wrapper.Children.Add(child);
         return wrapper;
@@ -393,6 +392,8 @@ internal sealed partial class WebLoweringVisitor
             if (Lower(navigable.Rows[index], null, LoweringPath.Item(index)) is { } lowered)
             {
                 row.Children.Add(lowered);
+                // The wrapper is the sibling the browser's reconciler matches, so it carries the row's key (#2566).
+                CarryKey(navigable.Rows[index], row);
                 if (navigable.HasHeaderRow && index == 0) MarkColumnHeaders(lowered);
             }
             // The cells are IDENTIFIED — an aria-activedescendant pointing at an id nothing
@@ -406,7 +407,8 @@ internal sealed partial class WebLoweringVisitor
 
     /// <summary>Walks one lowered row and ids every cell of the composite's kind (a grid's gridcells, a
     /// tree's treeitems) in tree order — the id the host's aria-activedescendant points at, built the
-    /// same way by the TS twin.</summary>
+    /// same way by the TS twin. A grid or a tree inside it numbered its own cells, which its own active
+    /// descendant names: the walk stops there (a date field's calendar, open in a cell).</summary>
     private void NumberCells(HtmlElement element, string role, string scope, int row, ref int item)
     {
         if (element.Role == role)
@@ -414,10 +416,16 @@ internal sealed partial class WebLoweringVisitor
             element.Id = NavigableCellId(scope, row, item);
             item++;
         }
+        if (IsComposite(element)) return;
         foreach (var child in element.Children)
             if (child is HtmlElement childElement)
                 NumberCells(childElement, role, scope, row, ref item);
     }
+
+    /// <summary>Whether <paramref name="element"/> is the host of a grid or a tree, a <c>Navigable</c>'s or a
+    /// table view's (TS twin: <c>isComposite</c>).</summary>
+    private static bool IsComposite(HtmlElement element) =>
+        (element.Role ?? (element as RealizedElement)?.RawAttributes?.GetValueOrDefault("role")) is "grid" or "tree";
 
     /// <summary>Whether a key press is a character a composite searches with (TS twin:
     /// <c>isTextSearch</c>): one printable character, no modifier but Shift, and never Space, which is a
@@ -1178,6 +1186,10 @@ internal sealed partial class WebLoweringVisitor
         return element;
     }
 
+    /// <summary>What a browser says of two fingers that pinch a trackpad: a wheel with the Control key, and Safari's own
+    /// events.</summary>
+    private static readonly string[] PinchEvents = ["wheel", "gesturestart", "gesturechange"];
+
     /// <summary>
     /// What hears the raw pointer over a subtree (<see cref="Listener"/>, #1562): the same layout-transparent div
     /// as a context target, marked with its behaviour for the runtime's pointer controller
@@ -1207,6 +1219,13 @@ internal sealed partial class WebLoweringVisitor
         // A drag that went down on it holds the pointer (#1664): the runtime's pointer controller asks the browser's
         // lock on it.
         if (listener.HoldsPointer) element.RawAttributes["data-eq-holds-pointer"] = "true";
+        // It hears a trackpad's gesture (#1662): the runtime tells it a swipe as that and not as a scroll, and on these
+        // events of the browser's it keeps a pinch over the listener from zooming the page.
+        if (listener.HearsPanZoom)
+        {
+            element.RawAttributes["data-eq-pan-zoom"] = "true";
+            foreach (var pinched in PinchEvents) element.CustomEvents[pinched] = ClientDispatches;
+        }
         element.CustomEvents["eq-pointer"] = ClientDispatches;
         if (Lower(listener.Child, horizontalAxis: null, LoweringPath.Child) is { } child)
             element.Children.Add(child);

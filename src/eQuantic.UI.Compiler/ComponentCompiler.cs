@@ -5,6 +5,7 @@ using eQuantic.UI.Compiler.Models;
 using eQuantic.UI.Compiler.Services;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace eQuantic.UI.Compiler;
 
@@ -448,6 +449,60 @@ public class ComponentCompiler
                 });
             }
 
+            // An answer carries the action's result alone, a value, so what an action leaves in a ref or an out parameter has
+            // no way back to the page, nor has the place a result returned by reference is kept in, and the server refuses such
+            // a call (#3027). An in or a ref readonly parameter is only read, so its value is sent as any other.
+            foreach (var action in component.ServerActions)
+            {
+                foreach (var parameter in action.Parameters.Select(p => p.Node).OfType<ParameterSyntax>().Where(GivesBack))
+                    RefuseAReference(parameter, $"'{Named(action)}' is a [ServerAction] that takes '{Written(parameter)}'. "
+                        + "An answer carries the action's result alone, so what the action leaves in that parameter never reaches "
+                        + "the page, and the server refuses the call. Answer a value that holds both, a record or a tuple, or take "
+                        + "the parameter by value where the action only reads it.");
+                foreach (var parameter in action.Parameters.Select(p => p.Node).OfType<ParameterSyntax>().Where(p => !GivesBack(p)))
+                    if (TypeOf(parameter) is { } type && ActionParameters.Refused(type) is { } refused)
+                        Refuse("EQ2023", parameter, $"'{Named(action)}' is a [ServerAction] that takes '{Written(parameter)}', and "
+                            + (SymbolEqualityComparer.Default.Equals(refused, type)
+                                ? "the server refuses an argument of that type, so no page could call it. "
+                                : $"the server refuses an argument that holds a '{Shown(refused)}', so no page could call it. ")
+                            + (ActionParameters.IsAnUpload(refused)
+                                ? "An uploaded file is bound to its owner where it is a parameter of its own: take an 'UploadedFile'."
+                                : ActionParameters.SaysNoClass(refused)
+                                    ? $"'{Shown(refused)}' says no class to build, and a page sends the name of none: take a class that is not "
+                                        + "abstract, a record or a struct."
+                                    : "Take the app's own class, record, struct or enum, or a type of .NET's that crosses whole: a bool, a char, "
+                                        + "an integer from sbyte to ulong, a float, a double, a decimal, text, a date, a time, a Guid, a Uri, or an "
+                                        + "array, a list, a set, a queue, a dictionary or a tuple of them."));
+                if (action.SyntaxNode?.ReturnType is RefTypeSyntax reference)
+                    RefuseAReference(reference, $"'{Named(action)}' is a [ServerAction] that answers '{OnOneLine(reference)}'. "
+                        + "An answer carries a value, never the place it is kept in. Answer the value itself.");
+            }
+
+            // By the model of the file the parameter is written in: a partial action's halves may be in two.
+            ITypeSymbol? TypeOf(ParameterSyntax parameter) =>
+                parameter.Type is { } written ? _semanticModelProvider.GetSemanticModel(written.SyntaxTree).GetTypeInfo(written).Type : null;
+
+            static string Shown(ITypeSymbol type) => type.ToDisplayString(SymbolDisplayFormat.CSharpShortErrorMessageFormat);
+
+            // The component by its C# name: a nested one's twin is named `Outer$Inner`.
+            string Named(ServerActionInfo action) => $"{component.Name.Replace('$', '.')}.{action.MethodName}";
+
+            void RefuseAReference(SyntaxNode at, string message) => Refuse("EQ2022", at, message);
+
+            void Refuse(string code, SyntaxNode at, string message)
+            {
+                var span = at.GetLocation().GetLineSpan();
+                result.Success = false;
+                result.Errors.Add(new CompilationError
+                {
+                    Code = code,
+                    SourcePath = string.IsNullOrEmpty(span.Path) ? component.SourcePath : span.Path,
+                    Line = span.StartLinePosition.Line + 1,
+                    Column = span.StartLinePosition.Character + 1,
+                    Message = message,
+                });
+            }
+
             yield return result;
         }
     }
@@ -458,6 +513,21 @@ public class ComponentCompiler
 
     /// <summary>Whether <paramref name="seconds"/> is a wait the stub can hand the browser: 0 (the default) up to <see cref="LongestServerActionTimeout"/>.</summary>
     private static bool Honoured(int? seconds) => seconds is >= 0 and <= LongestServerActionTimeout;
+
+    /// <summary>Whether <paramref name="parameter"/> gives a value back to its caller: an <c>out</c> or a <c>ref</c> one, and
+    /// no <c>ref readonly</c>, which is only read.</summary>
+    private static bool GivesBack(ParameterSyntax parameter) =>
+        parameter.Modifiers.Any(SyntaxKind.OutKeyword)
+        || parameter.Modifiers.Any(SyntaxKind.RefKeyword) && !parameter.Modifiers.Any(SyntaxKind.ReadOnlyKeyword);
+
+    /// <summary>A parameter as a message names it: how it is passed, its type and its name, on one line, with none of its
+    /// attributes and no default.</summary>
+    private static string Written(ParameterSyntax parameter) =>
+        OnOneLine(parameter.WithAttributeLists(default).WithDefault(null));
+
+    /// <summary>A piece of the app's C# on one line, with none of the comments written in it.</summary>
+    private static string OnOneLine(SyntaxNode node) =>
+        node.ReplaceTrivia(node.DescendantTrivia(), (_, _) => SyntaxFactory.Space).NormalizeWhitespace(eol: " ").ToString().Trim();
     
     /// <summary>
     /// Compile from source code
@@ -578,6 +648,7 @@ public class ComponentCompiler
         result.Written = null;
         if (result.Success)
         {
+            result.Base = written.Base;
             result.ReferencedTypes = referenced.ImportedBy(result.TypeScript, written);
             if (_referencedModules is { } projects && projects.ProjectOf(component.SourcePath) is not null)
                 result.TypesOfTheApp = written.DeclaredOutside(file => projects.ProjectOf(file) is not null);
@@ -1045,6 +1116,14 @@ public class CompilationResult
     /// writers registered what they wrote.
     /// </summary>
     public IReadOnlyList<string> WrittenUnimported { get; set; } = [];
+
+    /// <summary>
+    /// The module of the class this one's class extends, when a build writes one: null for a class with no base in the
+    /// browser and for one over a class of the runtime's. An <c>extends</c> reads its base as the module is evaluated, where
+    /// every other name a module writes is read when its code runs, so this is what the order of evaluation has to answer for
+    /// (<see cref="Services.ModuleFiles"/>, #2915).
+    /// </summary>
+    public string? Base { get; set; }
 
     /// <summary>Each twin a record's writers wrote, by its symbol (#830), handed from the record's own converter to the
     /// compile that reads it, which clears it: a module read after it holds none.</summary>

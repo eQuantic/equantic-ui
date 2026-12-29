@@ -105,10 +105,14 @@ internal static class ElementEquality
     /// holds on the twin, its own <c>IEquatable&lt;T&gt;</c> under <c>|@</c> too, which generic code asks. Empty
     /// for a type that answers none.
     /// </summary>
-    internal static IReadOnlyList<(string Contract, string Method)> Contracts(INamedTypeSymbol type)
+    internal static IReadOnlyList<(string Contract, string Method)> Contracts(INamedTypeSymbol type) =>
+        Answered(type).Select(entry => (entry.Contract, TwinMethodName.Of(entry.By))).ToList();
+
+    /// <summary>Each of those contracts with the type it is over and the method that answers it. A method's name on the twin is not
+    /// read here: it numbers the typed <c>Equals</c> of its class by where each is written.</summary>
+    private static IEnumerable<(string Contract, ITypeSymbol Over, IMethodSymbol By)> Answered(INamedTypeSymbol type)
     {
-        var answered = new List<(string Contract, string Method)>();
-        if (type.TypeKind is not (TypeKind.Class or TypeKind.Struct)) return answered;
+        if (type.TypeKind is not (TypeKind.Class or TypeKind.Struct)) yield break;
         foreach (var face in type.AllInterfaces)
         {
             foreach (var contract in face.GetMembers("Equals").OfType<IMethodSymbol>())
@@ -117,13 +121,103 @@ internal static class ElementEquality
                     || type.FindImplementationForInterfaceMember(contract) is not IMethodSymbol implementation
                     || !TwinMethodName.TypedEquals(implementation))
                     continue;
-                var name = TwinMethodName.Of(implementation);
-                answered.Add((key, name));
+                yield return (key, contract.Parameters[0].Type, implementation);
                 if (IsEquatableEquals(contract) && SymbolEqualityComparer.Default.Equals(face.TypeArguments[0], type))
-                    answered.Add(($"{face.OriginalDefinition.ToDisplayString()}|@", name));
+                    yield return ($"{face.OriginalDefinition.ToDisplayString()}{Self}", type, implementation);
             }
         }
-        return answered;
+    }
+
+    /// <summary>What ends the key of a type's contract over itself, which generic code asks for.</summary>
+    private const string Self = "|@";
+
+    /// <summary>
+    /// The object literal a twin's <c>static $equatableBy</c> holds, or null for a type no value has to be read for: the test
+    /// that a value is of the type each contract is over, where the type answers one interface for several types, its own among
+    /// them. Generic code asks such a contract with its type argument erased (<c>|*</c>), so the value settles which one it
+    /// means. The test is written here, by the type the C# names: the runtime found it by the name of the value's class, which
+    /// the served set does not keep, and a <c>decimal</c> was never found (#3065).
+    /// <para>
+    /// The narrower test goes first, a whole number's before a real's and a class's before its base's. One type nothing in the
+    /// browser tells is the one left when no other matched, and two such are left out. Two forms of one generic type are such, since
+    /// JavaScript erases what tells them apart. A class or a struct of this assembly is asked by the name its twin declares, with no
+    /// import of its module (<see cref="TypesAskedByName"/>).
+    /// </para>
+    /// </summary>
+    internal static string? ContractTests(INamedTypeSymbol type, ConversionContext context)
+    {
+        var tests = ToldApart(type)
+            .SelectMany(face => TestsOf(face, type, context))
+            .Select(entry => $"{JsStringLiteral.Quote(entry.Contract)}: ({TestedValue}{(context.TypeAnnotations ? ": any" : "")}) => {entry.Test}")
+            .ToList();
+        return tests.Count == 0 ? null : "{ " + string.Join(", ", tests) + " }";
+    }
+
+    /// <summary>The contracts of each interface a type answers for several types, its own among them: those a value is read to
+    /// choose between.</summary>
+    internal static IEnumerable<IGrouping<string, (string Contract, ITypeSymbol Over)>> ToldApart(INamedTypeSymbol type) =>
+        Answered(type)
+            .Where(entry => IsSelf(entry.Contract) || !SymbolEqualityComparer.Default.Equals(entry.Over, type))
+            .Select(entry => (entry.Contract, entry.Over))
+            .Concat(SynthesizedSelf(type))
+            .GroupBy(entry => entry.Contract, StringComparer.Ordinal)
+            .SelectMany(contract => contract.DistinctBy(entry => entry.Over, SymbolEqualityComparer.Default))
+            .GroupBy(entry => entry.Contract[..entry.Contract.IndexOf('|')], StringComparer.Ordinal)
+            .Where(face => face.Count() > 1);
+
+    private const string TestedValue = "$value";
+
+    private static bool IsSelf(string contract) => contract.EndsWith(Self, StringComparison.Ordinal);
+
+    /// <summary>The contract over itself that C# writes for a record. No method of the twin's answers it, and a test does, so a
+    /// record handed to one that is <c>IEquatable&lt;string&gt;</c> too is compared by its members.</summary>
+    private static IEnumerable<(string Contract, ITypeSymbol Over)> SynthesizedSelf(INamedTypeSymbol type) =>
+        type.IsRecord
+            ? type.AllInterfaces
+                .Where(face => face.TypeArguments is [var argument] && SymbolEqualityComparer.Default.Equals(argument, type)
+                    && face.GetMembers().OfType<IMethodSymbol>().Any(IsEquatableEquals))
+                .Select(face => ($"{face.OriginalDefinition.ToDisplayString()}{Self}", (ITypeSymbol)type))
+            : [];
+
+    private static IEnumerable<(string Contract, string Test)> TestsOf(
+        IEnumerable<(string Contract, ITypeSymbol Over)> face, INamedTypeSymbol type, ConversionContext context)
+    {
+        var asked = face
+            .Select(entry => (entry.Contract, entry.Over,
+                Test: PatternConverter.TypeTest(entry.Over, TestedValue, context, byName: TypesAskedByName.Asks(type, entry.Over))))
+            .GroupBy(entry => HeldAlike(entry.Over, entry.Test))
+            .SelectMany(alike => alike.Key is null || alike.Count() == 1 ? alike : alike.Select(entry => (entry.Contract, entry.Over, Test: (string?)null)))
+            .ToList();
+        foreach (var (contract, _, test) in asked.Where(entry => entry.Test is not null).OrderBy(entry => Breadth(entry.Over)))
+            yield return (contract, test!);
+        var untold = asked.Where(entry => entry.Test is null).ToList();
+        if (untold is [var left]) yield return (left.Contract, "true");
+        // Two forms of one generic type share a key, so the map names one of their methods for both: no value is taken to it.
+        foreach (var shared in untold.GroupBy(entry => entry.Contract, StringComparer.Ordinal).Where(shared => shared.Count() > 1))
+            yield return (shared.Key, "false");
+    }
+
+    /// <summary>What two types share where their values are held alike and only their type arguments or elements differ, which the
+    /// browser does not hold: an array and a list, or two forms of one generic type. Null for a type whose test is its own.</summary>
+    private static string? HeldAlike(ITypeSymbol type, string? test) => type switch
+    {
+        IArrayTypeSymbol => "array",
+        INamedTypeSymbol { IsGenericType: true } named when named.OriginalDefinition.ToDisplayString() == "System.Collections.Generic.List<T>" => "array",
+        INamedTypeSymbol { IsGenericType: true } named when named.OriginalDefinition.SpecialType != SpecialType.System_Nullable_T => test,
+        _ => null,
+    };
+
+    /// <summary>How much a test of <paramref name="type"/> takes, to ask the narrower one first: what tells a whole number or a
+    /// char, then any number or text, then a class before each of its bases, then an interface.</summary>
+    private static int Breadth(ITypeSymbol type)
+    {
+        const int anyClass = 1000;
+        if (type.TypeKind == TypeKind.Interface) return anyClass + 1;
+        if (type.SpecialType is SpecialType.System_String or SpecialType.System_Double or SpecialType.System_Single) return 1;
+        if (type.IsValueType) return 0;
+        var depth = 0;
+        for (var at = type.BaseType; at is not null; at = at.BaseType) depth++;
+        return anyClass - depth;
     }
 
     /// <summary>The object literal a twin's <c>static $equatable</c> holds (<see cref="Contracts"/>), or null for a
@@ -157,7 +251,7 @@ internal static class ElementEquality
     /// </summary>
     internal static string? SelfContract(ITypeSymbol? type) =>
         type is INamedTypeSymbol named
-        && Contracts(named).FirstOrDefault(entry => entry.Contract.EndsWith("|@", StringComparison.Ordinal)) is { Method: not null } self
+        && Contracts(named).FirstOrDefault(entry => IsSelf(entry.Contract)) is { Method: not null } self
             ? self.Contract[..^1] + KeyOf(named)
             : null;
 
@@ -242,8 +336,7 @@ internal static class ElementEquality
         {
             INamedTypeSymbol { IsTupleType: true } tuple => tuple.TupleElements.Select(element => element.Type),
             INamedTypeSymbol { IsAnonymousType: true } anonymous => MembersOf(anonymous).Select(member => member.Type),
-            INamedTypeSymbol { Name: "KeyValuePair", TypeArguments: [var key, var held] } pair
-                when pair.ContainingNamespace?.ToDisplayString() == "System.Collections.Generic" => [key, held],
+            INamedTypeSymbol pair when BoundaryShape.IsPair(pair) => pair.TypeArguments,
             _ => null,
         };
         if (parts is not null) return parts.Select(part => Refuses(part, true, at, context, visited)).ToList().Contains(true);
@@ -315,8 +408,7 @@ internal static class ElementEquality
                     parts => $"{Eq.TupleEquality}({string.Join(", ", parts)})");
             case INamedTypeSymbol { IsAnonymousType: true } anonymous:
                 return Composite(MembersOf(anonymous).Select(member => member.Type), parts => MemberEquality(anonymous, parts));
-            case INamedTypeSymbol { Name: "KeyValuePair", TypeArguments.Length: 2 } pair
-                when pair.ContainingNamespace?.ToDisplayString() == "System.Collections.Generic":
+            case INamedTypeSymbol pair when BoundaryShape.IsPair(pair):
                 return Composite(pair.TypeArguments, parts => $"{Eq.PairComparer}({string.Join(", ", parts)})");
         }
 

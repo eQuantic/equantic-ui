@@ -51,6 +51,13 @@ public class RangeIndexerStrategy : IExpressionIrStrategy
 
         switch (context.SemanticHelper.GetOperation(access))
         {
+            // No twin holds the slice, or the count an endpoint needs, of a type that takes it from an interface that stays on
+            // the server (#3190).
+            case IImplicitIndexerReferenceOperation { Instance.Type: var over } taken
+                when taken.IndexerSymbol.ReportIfFulfilledOnTheServer(access, context, over)
+                    || (range.RightOperand is null || IsFromTheEnd(range.LeftOperand) || IsFromTheEnd(range.RightOperand))
+                    && taken.LengthSymbol.ReportIfFulfilledOnTheServer(access, context, over):
+                return JsExpr.Literal("undefined");
             case IImplicitIndexerReferenceOperation { IndexerSymbol: IMethodSymbol slice, LengthSymbol: IPropertySymbol length }
                 when ObjectCreationStrategy.TwinIsWritten(slice.ContainingType):
                 return Sliced(access, range, slice, length, context);
@@ -124,6 +131,8 @@ public class RangeIndexerStrategy : IExpressionIrStrategy
         ]);
         return JsExpr.Call(JsExpr.ArrowBlock(string.Join(", ", parameters), body, context.Layout, context.Depth), arguments);
     }
+
+    private static bool IsFromTheEnd(ExpressionSyntax? endpoint) => endpoint is PrefixUnaryExpressionSyntax { RawKind: (int)SyntaxKind.IndexExpression };
 
     /// <summary>An endpoint of a range as C# evaluates it: its value, without the <c>^</c>, and whether it
     /// counts from the end; null for one left out.</summary>

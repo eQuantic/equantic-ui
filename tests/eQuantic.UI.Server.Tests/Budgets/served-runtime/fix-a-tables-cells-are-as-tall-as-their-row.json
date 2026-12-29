@@ -1,0 +1,4 @@
+{
+  "deltaBytes": -10,
+  "bought": "a DataTable\u0027s cells take the least height of their row, so what they draw stands in its middle (#2824)"
+}
