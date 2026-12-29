@@ -1176,7 +1176,7 @@ internal sealed partial class WebLoweringVisitor
             // A SIMULATED state was written into the resting declarations above, which the scrolled
             // rule outweighs, so the state it pictures is laid over the scroll here, in the order a
             // real one wins, as Photon lays it.
-            if (simulated.HasFlag(SimulatedState.Hovered) && box.Style.Hover is { IsEmpty: false } shownHover)
+            if (!_inDisabledControl && simulated.HasFlag(SimulatedState.Hovered) && box.Style.Hover is { IsEmpty: false } shownHover)
                 headerScrolled = LaidOver(headerScrolled, shownHover);
             if (!_inDisabledControl && simulated.HasFlag(SimulatedState.Focused) && box.Style.Focus is { IsEmpty: false } shownFocus)
                 headerScrolled = LaidOver(headerScrolled, shownFocus);
