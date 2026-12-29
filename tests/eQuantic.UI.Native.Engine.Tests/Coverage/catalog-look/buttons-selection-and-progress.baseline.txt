@@ -227,12 +227,12 @@ IconButtonTheme.Controls.Container.XSmall.Hover.Background  moves nothing  kept:
 IconButtonTheme.Controls.Container.XSmall.Pressed.Background  moves nothing  kept: a kind states it, and a kind's look is laid over its size's
 IconButtonTheme.Controls.Container.XSmall.Role  moves nothing  kept: an icon button holds a glyph, which takes no label type
 IconButtonTheme.Controls.Container.XSmall.Type  moves nothing  kept: an icon button holds a glyph, which takes no label type
-IconButtonTheme.Controls.Gap  moves nothing  #2997: no component reads it
+IconButtonTheme.Controls.Gap  moves nothing  kept: an icon button holds one glyph, so it has nothing to space and its side is its height
 IconButtonTheme.Controls.OutlineWidth.Large  moves nothing  kept: read by IconButton.cs, in no cell the census draws
 IconButtonTheme.Controls.OutlineWidth.Medium  moves nothing  kept: read by IconButton.cs, in no cell the census draws
 IconButtonTheme.Controls.OutlineWidth.XLarge  moves nothing  kept: read by IconButton.cs, in no cell the census draws
 IconButtonTheme.Controls.OutlineWidth.XSmall  moves nothing  kept: read by IconButton.cs, in no cell the census draws
-IconButtonTheme.Controls.PaddingX  moves nothing  #2997: no component reads it
+IconButtonTheme.Controls.PaddingX  moves nothing  kept: an icon button holds one glyph, so it has nothing to space and its side is its height
 IconButtonTheme.Controls.Selected.All.Disabled  moves nothing  kept: a kind states it, and a kind's look is laid over the ladder's
 IconButtonTheme.Controls.Selected.All.Foreground  moves nothing  kept: a kind states it, and a kind's look is laid over the ladder's
 IconButtonTheme.Controls.Selected.All.Role  moves nothing  kept: an icon button holds a glyph, which takes no label type
