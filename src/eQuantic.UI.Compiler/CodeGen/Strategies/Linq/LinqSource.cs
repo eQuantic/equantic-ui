@@ -88,6 +88,16 @@ internal static class LinqSource
         && (definition.ToDisplayString() is "System.Collections.Generic.IEnumerable<T>" or "System.Linq.IOrderedEnumerable<TElement>");
 
     /// <summary>
+    /// Whether <c>Count()</c> of <paramref name="source"/> is the runtime's to answer: a query's, and that of anything held as
+    /// an interface, as a type parameter or as a class of the build's, which may be a collection of the app's. .NET asks an
+    /// <c>ICollection&lt;T&gt;</c> its <c>Count</c>, once, and walks any other sequence (#3064).
+    /// </summary>
+    internal static bool IsCounted(ExpressionSyntax source, ConversionContext context) =>
+        IsQuery(source, context)
+        || context.SemanticHelper.GetType(source) is { } type
+        && (type.TypeKind is TypeKind.Interface or TypeKind.TypeParameter || type.Locations.Any(location => location.IsInSource));
+
+    /// <summary>
     /// The deferred operators the runtime has no walk of its own for: run when their query is walked
     /// (<see cref="Defer"/>), the source read then, as .NET runs them, rather than when they are called
     /// (#685). Their other arguments are evaluated when they are called, as C# evaluates them. <c>OfType</c> and
@@ -129,8 +139,8 @@ internal static class LinqSource
     /// A NEW array of the source's elements, as <c>ToList</c> and <c>ToArray</c> make: the source was
     /// handed back as it was, so the copy and the original were one array, and sorting or adding to the
     /// copy changed the original. An array or a list is sliced, and anything else is read into a new
-    /// array by <c>$eq.linq.toArray</c>, which copies an array too: an <c>IEnumerable</c> or an
-    /// <c>IReadOnlyCollection</c> may hold a list, and <c>seq</c> hands an array back as it is. Always,
+    /// array by <c>$eq.linq.toArray</c>, which copies an array too: an <c>IEnumerable</c>, an <c>IReadOnlyCollection</c> or an
+    /// <c>IList</c> may hold a list or a class of the app's, and <c>seq</c> hands an array back as it is. Always,
     /// even after an operator that builds its result anew: <c>Cast</c>, <c>AsEnumerable</c> and
     /// <c>DefaultIfEmpty</c> hand their source back, and a list of the ones that do not is a list.
     /// </summary>
@@ -142,7 +152,8 @@ internal static class LinqSource
         // array already cannot be told, and copying every operator's result would be the price.
         if (context.SemanticHelper.GetType(source) is { } sequenceType)
         {
-            if (IsArray(source, context)) return JsExpr.Call(JsExpr.Member(converted, "slice"));
+            if (IsArray(source, context) && sequenceType is not INamedTypeSymbol { TypeKind: TypeKind.Interface, Name: "IList" or "IReadOnlyList" })
+                return JsExpr.Call(JsExpr.Member(converted, "slice"));
             if (context.Diagnostics.Count == before)
                 IterableTwin.FenceEnumeration(sequenceType, source, context);
             context.UsedHelpers.Add(Eq.Import);

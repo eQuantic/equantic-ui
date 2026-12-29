@@ -30,6 +30,7 @@ import { identityHash } from './hash';
 import { exception } from './exceptions';
 import { throwIfNegativeCount } from './guards';
 import { ADD, RESTORE } from './protocols';
+import { BARE_COLLECTION, bareCollectionCount, COLLECTION, collectionCount } from './slots';
 import { compareFailed, introSort } from './sort';
 import {
   addIfNotPresent,
@@ -99,6 +100,8 @@ function outOfRange(parameter: string): Error {
  * it never merges, and its `ExceptWith` asks the count it last counted ({@link counted}).
  */
 export class SortedSet<T> implements Iterable<T> {
+  static readonly $interfaces = [COLLECTION, BARE_COLLECTION];
+
   private readonly tree: Tree<T>;
   private readonly compare: (a: T, b: T) => number;
   /** A view's range; a set has none, and holds every element of its tree. */
@@ -107,7 +110,7 @@ export class SortedSet<T> implements Iterable<T> {
    * The count a view last counted, and the version it counted at: .NET's `count` field, which a view
    * counts again only when `Count` is read after a change, and which its `ExceptWith` asks. So a view
    * whose count was never read, or was read while it held nothing, removes nothing there (measured).
-   * LINQ and a list's copy read it too ({@link readAsACollection}).
+   * LINQ reads it too ({@link readAsACollection}), and so does whatever copies the view ({@link collectionCount}).
    */
   private counted = 0;
   private countedAt = Number.NaN;
@@ -433,7 +436,7 @@ export class SortedSet<T> implements Iterable<T> {
       for (const value of other) if (!this.remove(value)) this.add(value);
       return;
     }
-    readAsACollection(other);
+    void collectionCount(other);
     const sorted = Array.from(elements(other));
     introSort(sorted, 0, sorted.length, { compare: this.compare, kind: 'comparer', name: '' });
     sorted.forEach((value, at) => {
@@ -488,8 +491,11 @@ export class SortedSet<T> implements Iterable<T> {
   /** `IsProperSubsetOf`. */
   isProperSubsetOf(other: Iterable<T> | string): boolean {
     if (other == null) throw argumentNull('other');
-    // An empty set asks a collection its count before anything else.
-    if (this.count === 0) readAsACollection(other);
+    // An empty set answers by the count of an ICollection, before anything else.
+    if (this.count === 0) {
+      const held = bareCollectionCount(other);
+      if (held !== null) return held > 0;
+    }
     if (this.sharesOrder(other)) return this.count < other.count && (this.count === 0 || other.holdsAllOf(this));
     const [unique, unfound] = this.uniqueAndUnfound(other, false);
     return unique === this.count && unfound > 0;
@@ -498,7 +504,7 @@ export class SortedSet<T> implements Iterable<T> {
   /** `IsSupersetOf`. */
   isSupersetOf(other: Iterable<T> | string): boolean {
     if (other == null) throw argumentNull('other');
-    readAsACollection(other);
+    if (bareCollectionCount(other) === 0) return true;
     if (this.sharesOrder(other)) return other.count === 0 || (this.count >= other.count && this.holdsAllOf(other));
     for (const value of elements(other)) if (!this.contains(value)) return false;
     return true;
@@ -508,7 +514,7 @@ export class SortedSet<T> implements Iterable<T> {
   isProperSupersetOf(other: Iterable<T> | string): boolean {
     if (other == null) throw argumentNull('other');
     if (this.count === 0) return false;
-    readAsACollection(other);
+    if (bareCollectionCount(other) === 0) return true;
     if (this.sharesOrder(other)) return other.count === 0 || (other.count < this.count && this.holdsAllOf(other));
     const [unique, unfound] = this.uniqueAndUnfound(other, true);
     return unique < this.count && unfound === 0;
@@ -518,7 +524,7 @@ export class SortedSet<T> implements Iterable<T> {
   overlaps(other: Iterable<T> | string): boolean {
     if (other == null) throw argumentNull('other');
     if (this.count === 0) return false;
-    readAsACollection(other);
+    if (collectionCount(other) === 0) return false;
     for (const value of elements(other)) if (this.contains(value)) return true;
     return false;
   }
@@ -556,10 +562,11 @@ export class SortedSet<T> implements Iterable<T> {
 
 /**
  * What .NET reads of a collection before it copies or counts it: its `Count`, as an `ICollection<T>`,
- * which is where a view counts again (#865). LINQ, `new List<T>(…)`, `new SortedSet<T>(…)` and a sorted
- * set's own operations ask it where .NET's do. Every LINQ operator reads its source through here, where
- * .NET's `First` or `Where` only walk it, and `AddRange` does not, where .NET's counts: a view's
- * `ExceptWith` after one of those may remove what .NET's would not, or keep what it would remove.
+ * which is where a view counts again (#865). LINQ asks it where .NET's does, and a sorted set's own operations and a
+ * copy, a list's or a sorted set's, ask it by `collectionCount` and `bareCollectionCount`. Every LINQ operator reads its source through here, where
+ * .NET's `First` or `Where` only walk it: a view's `ExceptWith` after one of those may remove what .NET's
+ * would not, or keep what it would remove. A class of the app's is asked only where .NET asks it, by
+ * `collectionCount` (#3064), since its `Count` may do anything.
  */
 export function readAsACollection(source: unknown): void {
   if (source instanceof SortedSet) void source.count;
@@ -577,7 +584,7 @@ export function sortedSet<T>(
   collection?: string,
 ): SortedSet<T> {
   if (collection !== undefined && initial == null) throw argumentNull(collection);
-  readAsACollection(initial);
+  void collectionCount(initial);
   const order = orderOf(compare);
   return initial == null ? new SortedSet<T>(undefined, order) : SortedSet.copying(elements(initial), order);
 }
@@ -595,6 +602,8 @@ function orderOf<T>(compare: ((a: T, b: T) => number) | Ordering | undefined): (
  * `clear`/`keys`/`values`/`size`, the same pairs, the same JSON) so the compiler routes both alike.
  */
 export class SortedMap<K, V> implements Iterable<Pair<K, V>> {
+  static readonly $interfaces = [COLLECTION, BARE_COLLECTION];
+
   private readonly entries: { key: K; value: V }[] = [];
   private readonly compare: (a: K, b: K) => number;
   /**

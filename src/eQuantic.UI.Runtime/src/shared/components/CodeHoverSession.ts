@@ -75,7 +75,7 @@ export class CodeHoverSession {
     diagnosticsChanged() {
         let position: any; 
         if (!((position = this._cardAt) != null)) return;
-        let problems = this._byKeyboard ? this._editor.diagnostics.at(position).slice() : this.problemsUnder(position);
+        let problems = this._byKeyboard ? $eq.linq.toArray(this._editor.diagnostics.at(position)) : this.problemsUnder(position);
         if (CodeDiagnostics.same(problems, this._problems)) return;
         if (problems.length === 0 && this._shown.length === 0) {
             this.dismiss();
@@ -162,10 +162,10 @@ export class CodeHoverSession {
 
     show(number: number, explained: CodeRange, position: CodePosition, keyboard: boolean, ask: boolean) {
         let document = this._editor.document;
-        let providers = ask ? this.providers.slice() : [];
+        let providers = ask ? $eq.linq.toArray(this.providers) : [];
         this._range = explained;
         this._cardAt = position;
-        this._problems = keyboard ? this._editor.diagnostics.at(position).slice() : this.problemsUnder(position);
+        this._problems = keyboard ? $eq.linq.toArray(this._editor.diagnostics.at(position)) : this.problemsUnder(position);
         this._answers = [];
         this._shown = [];
         for (const _ of $eq.collections.listWalk(providers)) $eq.collections.listAdd(this._answers, null);

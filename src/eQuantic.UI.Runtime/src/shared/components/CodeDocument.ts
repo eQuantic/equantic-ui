@@ -59,7 +59,7 @@ export class CodeDocument {
     }
 
     static fromLines(lines: string[]) {
-        return new CodeDocument($eq.collections.count(lines) === 0 ? [''] : lines.slice());
+        return new CodeDocument($eq.collections.count(lines) === 0 ? [''] : $eq.linq.toArray(lines));
     }
 
     static fromText(text: string) {

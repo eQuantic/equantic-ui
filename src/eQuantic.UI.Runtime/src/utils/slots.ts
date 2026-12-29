@@ -22,6 +22,7 @@
  */
 import { hash } from './hash';
 import { answersEquatable, hasEquals, hasOwnEquality, sameBy, sameKey, type Equality, type KeyEquality } from './key-equality';
+import { implementsInterface } from './runtime-types';
 
 /** An entry: the key it is found by. A dictionary's carries its value beside it. */
 export interface Slot<K> {
@@ -47,33 +48,44 @@ function isPrime(candidate: number): boolean {
   return true;
 }
 
+/** The name an `ICollection<T>` says it is one by, whatever it holds, among the interfaces its class declares (`runtime-types.ts`):
+ *  eqc writes it on a class of the app's, and the runtime's own collections carry it, but for a regular expression's matches and
+ *  groups, which are walked. */
+export const COLLECTION = 'System.Collections.Generic.ICollection`1';
+
+/** The name of .NET's `ICollection` with no type argument, a queue's and a stack's. */
+export const BARE_COLLECTION = 'System.Collections.ICollection';
+
+/** Whether .NET holds a value as an `ICollection<T>`: an array (a list, an array, a dictionary's keys or values), a JavaScript
+ *  `Set` or `Map`, and a class that says it. */
+export function isCollection(source: unknown): boolean {
+  return Array.isArray(source) || source instanceof Set || source instanceof Map || implementsInterface(source, COLLECTION);
+}
+
 /**
- * How many a collection holds, where .NET reads an `ICollection<T>`'s `Count` to size what it copies
- * into: an array (a list, an array, a dictionary's keys or values), a set or a dictionary by its
- * size, and by its count anything with the `CopyTo` every `ICollection<T>` has, a linked list, a sorted
- * set and a type of the app's own among them. Null for any other sequence, which .NET reads only by
- * walking it: a queue and a stack, which are no `ICollection<T>` although each has a `CopyTo`, and a
- * type that counts its elements without being one, an `IReadOnlyList<T>` alone. A count was enough
- * here, so such a type sized a queue, a stack or a set to its count, where .NET grows each one as it
- * walks the type (#866). A count may be a getter of the app's, so it is read once, and only off an
- * `ICollection<T>`: `in` finds it without running it (#3058). A dictionary and a set both copy by it,
- * so it lives where both find it.
+ * How many a collection holds, where .NET reads an `ICollection<T>`'s `Count` to size what it copies into. Null for any other
+ * sequence, which .NET reads only by walking it: a queue and a stack, which are no `ICollection<T>`, and a type that counts its
+ * elements without being one, an `IReadOnlyList<T>` alone. A count was enough here, so such a type sized a queue, a stack or a
+ * set to its count, where .NET grows each one as it walks the type (#866); then a `CopyTo` beside it was, and a class of the
+ * app's that is no collection and has a `Size` was counted by it. Its class says what it is now (#3064). A count may be a getter
+ * of the app's, so it is read once, and only off an `ICollection<T>` (#3058).
  */
 export function collectionCount(source: unknown): number | null {
-  if (Array.isArray(source)) return source.length;
-  if (source == null || typeof source !== 'object') return null;
-  const counted = source as {
-    size?: unknown;
-    count?: unknown;
-    copyTo?: unknown;
-    dequeue?: unknown;
-    pop?: unknown;
-  };
-  if (!('count' in counted)) return typeof counted.size === 'number' ? counted.size : null;
-  if (typeof counted.copyTo !== 'function' || typeof counted.dequeue === 'function' || typeof counted.pop === 'function')
-    return null;
-  const { count } = counted;
-  return typeof count === 'number' ? count : null;
+  if (!isCollection(source)) return null;
+  return heldBy(source as object);
+}
+
+/** How many a collection holds where .NET asks it as an `ICollection` with no type argument, a queue and a stack among them and a
+ *  set not: null for any other sequence, an `ICollection<T>` of the app's that is none included. */
+export function bareCollectionCount(source: unknown): number | null {
+  return Array.isArray(source) || implementsInterface(source, BARE_COLLECTION) ? heldBy(source as object) : null;
+}
+
+/** A collection's own count, read once. */
+function heldBy(collection: object): number | null {
+  if (Array.isArray(collection)) return collection.length;
+  const held = collection as { readonly count?: number; readonly size?: number };
+  return ('count' in held ? held.count : held.size) ?? null;
 }
 
 /** .NET's `HashHelpers.GetPrime`: the size a table asked to hold `min` entries allocates. */
