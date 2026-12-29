@@ -15,8 +15,8 @@ or a `WebFrame` that fills SHALL be as wide as the view, or as what stands with 
 scroll for it. On the web it SHALL be so in a view that does not fill its viewport too, alone in the view and in whatever
 takes its own width from what holds it: a box, a control the picture fills, a child that a column stretches, a layer of a
 stack placed by its two edges, a cell of a grid whose columns all share or state their width, and a column itself, whichever
-way it places its children. A control around a card that holds the picture takes its width so where a column that stretches,
-a `Flexible` or such a cell gives it one. In a row the picture takes, on its own as in a `Flexible`, what stands beside it leaves of the view, which is
+way it places its children. A control around a card that holds the picture takes its width so where a view that fills its
+viewport, a column that stretches, a `Flexible` or such a cell gives it one. In a row the picture takes, on its own as in a `Flexible`, what stands beside it leaves of the view, which is
 nothing where that fills it. Anywhere else such a picture SHALL keep on the web the width the browser gives one, an image the
 width of its file, so it is seen, and the view SHALL scroll to its end: in a card of a row, whether the row stretches it or
 not, in a card a column starts, centres or ends, in a card in a control that nothing gives a width, in a layer that hugs, in a

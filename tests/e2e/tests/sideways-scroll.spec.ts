@@ -318,6 +318,8 @@ test('and a picture is seen in every container there: as wide as the view in wha
         'a pressable in a column': () => column('stretch', new Pressable(canvas(), nothing)),
         'a control around a card, in a column that stretches': () => column('stretch', card()),
         'one watched for there': () => column('stretch', new InView(card(), nothing)),
+        'one that opens a panel': () => column('stretch', new Anchored(card(), new Text('Panel', 'bodyM'))),
+        'one around another control': () => column('stretch', new Pressable(new Pressable(canvas(), nothing), nothing)),
         'one in the share of a row': () => into(new Row(), new Flexible(card())),
         'one in a grid column that shares': () => grid([GridTrack.flex(1)], card()),
         'a hoverable': () => new Hoverable(canvas(), nothing),
@@ -360,6 +362,7 @@ test('and a picture is seen in every container there: as wide as the view in wha
         'a stack at the end of a column that stretches': () => column('stretch', Object.assign(into(new Stack(), canvas()), { alignSelf: 'end' })),
         'a run over the two': () => grid([GridTrack.auto, GridTrack.flex(1)], Object.assign(new AnimatedBuilder(1, canvas, null, 0), { gridSpan: 2 })),
       },
+      control: { 'a control around a card': card },
       shares: {
         'two grid columns': () => grid([GridTrack.flex(1), GridTrack.flex(1)], canvas(), new Pressable(canvas(), nothing)),
         'columns as many as fit': () => grid([GridTrack.autoFill(80)], canvas(), canvas()),
@@ -395,6 +398,8 @@ test('and a picture is seen in every container there: as wide as the view in wha
   });
 
   for (const [name, of] of Object.entries(seen['fills']!)) expect(of, name).toEqual([0, 200]);
+  // A view that fills its viewport stretches a control over it, and one that does not leaves it as wide as what it holds.
+  expect(seen['control']).toEqual({ 'a control around a card': [100, 300], 'a control around a card, filled': [0, 200] });
   for (const [name, [scrolls, ...widths]] of Object.entries(seen['shares']!)) {
     expect(scrolls, name).toBe(0);
     expect(widths.length, name).toBeGreaterThan(0);

@@ -631,8 +631,9 @@ public static class ThemeStylesheet
         var boxless = $"{Of("display:contents")}, [class*=eq-vc], [class*=eq-vm], [class*=eq-vx]";
         var down = Of("flex-direction:column");
         var stretching = $"{down}:not({Of("align-items:flex-start", "align-items:center", "align-items:flex-end")})";
-        // What stretches a control over the width it gives: such a column, and a grid, a filled view's room and a share's cell with it.
-        var lines = $":where({room}{Of("display:grid")}, {room} :where({stretching}, {Of("display:grid")}))";
+        // What stretches a control over the width it gives: such a column, an anchor's host with it, and a grid, a filled view's
+        // room and a share's cell with it.
+        var lines = $":where({room}{Of("display:grid")}, {room} :where({stretching}, .eq-anchorhost, {Of("display:grid")}))";
         // What gives each child its own width: a column that stretches its children, a block and a grid.
         var giving = $":where({room}, {room} :where({stretching}, :not({Of("display:flex")}, {boxless}, .eq-field, .eq-loading)))";
         // What is as wide as what it holds wherever it stands, what is so in a block alone, and what an item of a column says
