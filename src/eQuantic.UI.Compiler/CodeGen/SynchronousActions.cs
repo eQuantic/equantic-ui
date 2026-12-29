@@ -36,7 +36,7 @@ internal static class SynchronousActions
             case IInvocationOperation call when expression is InvocationExpressionSyntax && Is(call.TargetMethod):
                 var isDropped = IsDropped(call);
                 if (IsInAnAsyncFunction(call)) return isDropped ? JsExpr.Prefix("await", written) : JsExpr.Group(JsExpr.Prefix("await", written));
-                if (!isDropped && !call.TargetMethod.ReturnsVoid) Refuse(call.TargetMethod, "read here, in code that is not async, it would be a promise. Read it in an async method or lambda, which waits for it, or answer", call.Syntax, context);
+                if (!isDropped) Refuse(call.TargetMethod, "read here, in code that is not async, it would be a promise. Read it in an async method or lambda, which waits for it, or answer", call.Syntax, context);
                 break;
             case IMethodReferenceOperation { Method: { ReturnsVoid: false } method } handed when Is(method):
                 Refuse(method, "handed on as a delegate, it would be a promise to the code that calls it. Hand on an async lambda that calls it, or answer", handed.Syntax, context);
@@ -66,14 +66,6 @@ internal static class SynchronousActions
 
     /// <summary>Whether the innermost function around <paramref name="call"/> is async. A clause of a query is a lambda C# writes,
     /// which never is.</summary>
-    private static bool IsInAnAsyncFunction(IOperation call)
-    {
-        for (var at = call.Parent; at is not null; at = at.Parent)
-            switch (at)
-            {
-                case IAnonymousFunctionOperation lambda: return lambda.Symbol.IsAsync;
-                case ILocalFunctionOperation local: return local.Symbol.IsAsync;
-            }
-        return call.SemanticModel?.GetEnclosingSymbol(call.Syntax.SpanStart) is IMethodSymbol { IsAsync: true };
-    }
+    private static bool IsInAnAsyncFunction(IOperation call) =>
+        call.SemanticModel?.GetEnclosingSymbol(call.Syntax.SpanStart) is IMethodSymbol { IsAsync: true };
 }

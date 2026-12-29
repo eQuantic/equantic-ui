@@ -20,7 +20,7 @@ internal static class SynchronousActionContracts
     public static IEnumerable<CompilationError> Check(TypeDeclarationSyntax type, string sourcePath, SemanticModel? model)
     {
         if (model is null || model.SyntaxTree != type.SyntaxTree || model.GetDeclaredSymbol(type) is not INamedTypeSymbol { TypeKind: TypeKind.Class } self) yield break;
-        foreach (var (action, contract) in Overridden(self).Concat(Implemented(self)).DistinctBy(answered => answered.Action, SymbolEqualityComparer.Default))
+        foreach (var (action, contract) in Overridden(self).Concat(Implemented(self)))
         {
             var written = SymbolEqualityComparer.Default.Equals(action.ContainingType, self)
                 ? action.ReadDeclarations().Select(reference => reference.GetSyntax()).OfType<MethodDeclarationSyntax>().FirstOrDefault()?.Identifier
@@ -38,8 +38,8 @@ internal static class SynchronousActionContracts
                 SourcePath = string.IsNullOrEmpty(place.Path) ? sourcePath : place.Path,
                 Line = place.StartLinePosition.Line + 1,
                 Column = place.StartLinePosition.Character + 1,
-                // Each half of a partial type is asked, and the action is one thing to mend.
-                Mistake = $"EQ2026 {place}",
+                // Each half of a partial type is asked, and each contract the action answers, and the action is one thing to mend.
+                Mistake = $"EQ2026 {place} {action.Name}",
             };
         }
     }

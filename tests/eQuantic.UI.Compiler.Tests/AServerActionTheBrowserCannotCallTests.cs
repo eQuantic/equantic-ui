@@ -46,6 +46,7 @@ public sealed class AServerActionTheBrowserCannotCallTests
     [InlineData("a method", "public string Go() => ¦Of() + \"!\";")]
     [InlineData("a getter", "public string Go => ¦Of();")]
     [InlineData("a field", "private static readonly Home Other = new(); private readonly string _go = ¦Other.Of();")]
+    [InlineData("a field written", "private string _go = \"\"; public void Go() { _go = ¦Of(); }")]
     [InlineData("a lambda of an async method", "public async Task Go() { await Task.Yield(); Func<string> go = () => ¦Of(); }")]
     [InlineData("a local function of an async method", "public async Task Go() { await Task.Yield(); string Now() => ¦Of(); Now(); }")]
     [InlineData("behind a guard", "public string? Go(Home? other) => other?¦.Of();")]
@@ -69,11 +70,33 @@ public sealed class AServerActionTheBrowserCannotCallTests
     [InlineData("an interface", "public interface IStore { string Of(); } public class Shelf : StatelessComponent, IStore { [ServerAction] public string ¦Of() => \"a\"; @ }", "'Shelf.Of()'*a call through 'IStore.Of()', which it implements, would read a promise. Have both answer 'Task<string>'*")]
     [InlineData("an interface an heir takes", "public interface IStore { string Of(); } public class Low : StatelessComponent { [ServerAction] public string Of() => \"a\"; @ } public class ¦Shelf : Low, IStore { } public class Last : Shelf, IStore { }", "'Low.Of()'*'IStore.Of()'*")]
     [InlineData("a method it overrides", "public class Low : StatelessComponent { public virtual string Of() => \"n\"; @ } public class Shelf : Low { [ServerAction] public override string ¦Of() => \"a\"; } public class Last : Shelf { public override string Of() => \"b\"; }", "'Shelf.Of()'*'Low.Of()', which it overrides*")]
+    [InlineData("a method two above", "public class Low : StatelessComponent { public virtual string Of() => \"n\"; @ } public class Mid : Low { public override string Of() => \"m\"; } public class Shelf : Mid { [ServerAction] public override string ¦Of() => \"a\"; }", "'Shelf.Of()'*'Low.Of()', which it overrides*")]
     [InlineData("an abstract one", "public abstract class Low : StatelessComponent { public abstract string Of(); } public class Shelf : Low { [ServerAction] public override string ¦Of() => \"a\"; @ }", "'Shelf.Of()'*'Low.Of()', which it overrides*")]
     [InlineData("one of .NET's", "public class Shelf : StatelessComponent { [ServerAction] public override string ¦ToString() => \"a\"; @ }", "'Shelf.ToString()'*'object.ToString()', which it overrides, would read a promise. Give the action a name of its own.")]
     [InlineData("one of .NET's interfaces", "public class Shelf : StatelessComponent, IComparable<Shelf> { [ServerAction] public int ¦CompareTo(Shelf? other) => 1; @ }", "'Shelf.CompareTo(Shelf?)'*'IComparable<Shelf>.CompareTo(Shelf?)'*")]
     [InlineData("a partial type's two halves", "public interface IStore { string Of(); } public partial class Shelf : StatelessComponent { @ }", "'Shelf.Of()'*'IStore.Of()'*", "public partial class Shelf : IStore { [ServerAction] public string ¦Of() => \"a\"; }")]
     public void AnActionThatAnswersAContractWithNoTask_IsRefusedAtIt(string name, string types, string says, string other = "") => Refused($"{types} {Page("")}", "EQ2026", says, name, other);
+
+    /// <summary>An heir that takes the interface is where each action it inherits is told, by its own name.</summary>
+    [Fact]
+    public void EachActionAnHeirAnswersAnInterfaceWith_IsTold()
+    {
+        using var solution = new Solution().App("App", files: ("Screens/Home.cs", ($"{Head}\nnamespace App.Screens;\npublic interface IStore {{ string Of(); string By(); }}\n"
+            + $"public class Low : StatelessComponent {{ {Of} [ServerAction] public string By() => \"b\"; @ }}\npublic class Shelf : Low, IStore {{ }}\n{Page("")}").Replace("@", Build)));
+
+        Told(solution).Should().HaveCount(2).And.Contain(line => line.Contains("(5,14): error EQ2026: 'Low.Of()'")).And.Contain(line => line.Contains("(5,14): error EQ2026: 'Low.By()'"));
+    }
+
+    /// <summary>Two actions of one name that another rule tells are told by it alone.</summary>
+    [Theory]
+    [InlineData("overloads", "public class Shelf : StatelessComponent { [ServerAction] public Task<int> Of(int n) => null!; [ServerAction] public Task<int> Of(string s) => null!; @ }", "EQ1007")]
+    [InlineData("an abstract component's", "public abstract class Low : StatelessComponent { [ServerAction(Name = \"X\")] public Task<int> Of() => null!; [ServerAction(Name = \"X\")] public Task<int> By() => null!; } public class Shelf : Low { @ }", "EQ2012")]
+    public void TwoOfAName_AnotherRuleTells_AreToldByItAlone(string name, string types, string code)
+    {
+        using var solution = new Solution().App("App", files: ("Screens/Home.cs", $"{Head}\nnamespace App.Screens;\n{types}\n{Page("public object Go() => new Shelf();")}".Replace("@", Build)));
+
+        Told(solution).Should().NotBeEmpty(name).And.OnlyContain(line => line.Contains($"error {code}: "), name);
+    }
 
     /// <summary>What none of this is a question of.</summary>
     [Theory]
@@ -177,6 +200,8 @@ public sealed class AServerActionTheBrowserCannotCallTests
         built.Module("Shelf").Should().Contain(".invoke('App.Screens.Shelf/Kept', [], { timeoutMs: 90000 })");
     }
 
+    private static IEnumerable<string> Told(Solution solution) => solution.Build().Errors.Split('\n').Where(written => written.Contains("error EQ"));
+
     private static string Page(string members) => $"public class Home : StatefulComponent {{ {members} @ }}";
 
     /// <summary>One refusal, at the <c>¦</c> of the code.</summary>
@@ -192,7 +217,7 @@ public sealed class AServerActionTheBrowserCannotCallTests
         if (lines[line][column + 1] == '[') column++;
         using var solution = new Solution().App("App", files: [.. files.Select(file => (file.Path, file.Code.Replace("¦", "")))]);
 
-        solution.Build().Errors.Split('\n').Where(written => written.Contains("error EQ")).Should().ContainSingle(name)
+        Told(solution).Should().ContainSingle(name)
             .Which.Should().Contain($"{marked.Path}({line + 1},{column + 1}): error {id}: ").And.Match($"*{says}");
     }
 }
