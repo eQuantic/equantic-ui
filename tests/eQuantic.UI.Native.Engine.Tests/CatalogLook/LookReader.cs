@@ -111,6 +111,7 @@ internal sealed class LookReader(ProbeColors colors, ReadScope scope = ReadScope
         if (value is ColorToken token) { into.Add(new Look(path, colors.Name(token))); return; }
         if (value is Color color) { into.Add(new Look(path, colors.Name(new ColorToken(color)))); return; }
         if (value is SizeValue size) { DescribeSize(path, size, into); return; }
+        if (value is TransitionSpec motion) value = Drawn(motion);
         // A colour laid where every colour is reads as that colour: what a fill of one colour looks like (#2528).
         if (value is SolidBrush { Area: BoxArea.Border, ClipTo: BoxArea.Border } solid) { into.Add(new Look(path, colors.Name(solid.Color))); return; }
         // Another brush is read as the kind it is, and a line or a radius as the form it takes, which no member of theirs says.
@@ -189,6 +190,26 @@ internal sealed class LookReader(ProbeColors colors, ReadScope scope = ReadScope
             if (Looks && fresh is not null && Equals(held, member.GetValue(fresh))) continue;
             Describe($"{path}.{member.Name}", held, core, member.Name, into, Says(member.PropertyType));
         }
+    }
+
+    /// <summary>
+    /// The entries of a motion that a channel glides on (<see cref="TransitionSpec.MotionOf"/>): a theme's motion is laid over
+    /// the default's by channel and both stay in the list, so an entry every channel of which a later one covers is no look.
+    /// </summary>
+    private static TransitionSpec Drawn(TransitionSpec motion)
+    {
+        var first = new TransitionSpec(motion.Channels, motion.DurationMs, motion.DelayMs) { Easing = motion.Easing };
+        TransitionSpec? drawn = null;
+        var covered = default(StyleChannels);
+        foreach (var entry in (motion.Others ?? []).Reverse().Append(first))
+        {
+            if ((entry.Channels & ~covered) == 0) continue;
+            covered |= entry.Channels;
+            // An entry over the size glides the corners too, which are a part of it.
+            if (entry.Channels.HasFlag(StyleChannels.Size)) covered |= StyleChannels.Corners;
+            drawn = drawn is { } nearer ? entry.And(nearer) : entry;
+        }
+        return drawn ?? motion;
     }
 
     private void DescribeSize(string path, SizeValue size, List<Look> into)

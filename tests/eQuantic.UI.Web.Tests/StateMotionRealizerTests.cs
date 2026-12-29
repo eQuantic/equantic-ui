@@ -125,8 +125,10 @@ public class StateMotionRealizerTests
 
         CssOf(new Anchored(new Primitives.Box(default), new Primitives.Box(default), motion: delayed))
             .Should().Contain($"{{transition:opacity {waiting}, transform {waiting}, visibility {waiting}}}");
-        CssOf(new Overlay(new Primitives.Box(default), motion: delayed))
+        CssOf(new Overlay(new Primitives.Box(default), open: false, motion: delayed))
             .Should().Contain($"{{transition:opacity {waiting}, visibility {waiting}}}");
+        CssOf(new Overlay(new Primitives.Box(default), motion: delayed))
+            .Should().Contain($"{{transition:opacity {waiting}}}", "an open layer is visible from its first frame");
     }
 
     [Fact]

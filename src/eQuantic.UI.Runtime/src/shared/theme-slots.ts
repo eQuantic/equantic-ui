@@ -925,6 +925,10 @@ export class PartStyle implements Settled {
     if (populated === null) return null;
     const stated = this.disabled;
     if (stated !== null) {
+      const cornersOf = (diff: PartDiff) => diff.cornerRadius !== null || diff.shape !== null;
+      const typeOf = (diff: PartDiff) => diff.role !== null || diff.type !== null;
+      const { cornerRadius, shape } = cornersOf(populated) && cornersOf(stated) ? stated : populated;
+      const { role, type } = typeOf(populated) && typeOf(stated) ? stated : populated;
       return new PartDiff({
         ...populated,
         background: populated.background === null ? null : (stated.background ?? populated.background),
@@ -933,6 +937,13 @@ export class PartStyle implements Settled {
         elevation: populated.elevation === null ? null : (stated.elevation ?? populated.elevation),
         opacity: populated.opacity === null ? null : (stated.opacity ?? populated.opacity),
         shadows: populated.shadows === null ? null : (stated.shadows ?? populated.shadows),
+        cornerRadius,
+        shape,
+        width: populated.width === null ? null : (stated.width ?? populated.width),
+        height: populated.height === null ? null : (stated.height ?? populated.height),
+        role,
+        type,
+        transition: populated.transition === null ? null : mergedMotion(populated.transition, stated.transition),
       });
     }
     const dim = theme.disabledOpacity;
@@ -958,7 +969,7 @@ export class PartStyle implements Settled {
 
   /** C# `ApplyTo`: the box with the look laid over it; a member the look leaves null keeps the box's. */
   applyTo(box: Partial<BoxStyle>, theme: AppTheme, variant: VariantValue = 'primary', disabled = false): BoxStyle {
-    let { background, foreground, border, elevation, opacity, shadows, cornerRadius, shape, width, height } = this;
+    let { background, foreground, border, elevation, opacity, shadows, cornerRadius, shape, width, height, role, type } = this;
     let transition = this.transition as TransitionSpec | null;
     if (disabled) {
       const dimmed = this.disabled;
@@ -973,6 +984,8 @@ export class PartStyle implements Settled {
         if (dimmed.cornerRadius !== null || dimmed.shape !== null) ({ cornerRadius, shape } = dimmed);
         if (dimmed.width !== null) width = SizeValue.fixed(dimmed.width);
         if (dimmed.height !== null) height = SizeValue.fixed(dimmed.height);
+        // A style rides the role it was written for, as `merge` has it.
+        if (dimmed.role !== null || dimmed.type !== null) [role, type] = [dimmed.role ?? role, dimmed.type];
         transition = mergedMotion(transition, dimmed.transition);
       } else {
         const dim = theme.disabledOpacity;
@@ -984,11 +997,11 @@ export class PartStyle implements Settled {
 
     const corners = cornerRadius ?? (shape !== null ? new CornerRadii(theme.shape(shape)) : (box.cornerRadius as CornerRadii));
     const content =
-      this.role === null && this.type === null && this.iconSize === null && this.caret === null
+      role === null && type === null && this.iconSize === null && this.caret === null
         ? (box.content as ContentStyleValue | null | undefined)
         : ContentStyle.merge(box.content as ContentStyleValue | null | undefined, new ContentStyle({
-            role: this.role,
-            type: this.type,
+            role,
+            type,
             iconSize: this.iconSize,
             caret: this.caret?.resolve(theme, variant),
           }));
