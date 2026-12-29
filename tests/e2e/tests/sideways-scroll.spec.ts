@@ -288,7 +288,7 @@ test('and a picture is seen in every container there: as wide as the view in wha
   await hydration(page);
   const seen = await mounted(page, async () => {
     const { StatelessComponent, SizeValue, Column, Row, Box, BoxStyle, ScrollView, Flexible, AdaptiveNode, EdgeInsets, MergeSemantics, Pressable, LoopMotion,
-      Grid, GridTrack, Hoverable, InView, Stack, Positioned, Anchored, Text } = (await import('@equantic/runtime')) as Record<string, any>;
+      Grid, GridTrack, Hoverable, InView, Stack, Positioned, Anchored, Text, Control } = (await import('@equantic/runtime')) as Record<string, any>;
     const part = async (name: string) => (await import(`@equantic/runtime/${name}.js`)) as Record<string, any>;
     const [{ Canvas }, { AnimatedBuilder }] = await Promise.all(['canvas-node', 'animated-builder-node'].map(part));
     const canvas = () => new Canvas(() => {}, undefined, SizeValue.fixed(40));
@@ -302,6 +302,9 @@ test('and a picture is seen in every container there: as wide as the view in wha
     const nothing = () => {};
     const card = () => new Pressable(box(), nothing);
     const grid = (tracks: any[], ...cells: any[]) => into(new Grid(tracks, 0, null, { width: SizeValue.fill }), ...cells);
+    // An adaptive child stands behind two elements that draw no box, and a watched control of several nodes in one behind four.
+    const arm = (child: () => any) => new AdaptiveNode(child(), null, child());
+    const deep = (child: () => any) => arm(() => new InView(new Control(child()), nothing));
     const containers: Record<string, Record<string, () => any>> = {
       fills: {
         'a box': () => box(),
@@ -329,6 +332,13 @@ test('and a picture is seen in every container there: as wide as the view in wha
         'an arm': () => new AdaptiveNode(canvas(), null, canvas()),
         'a run': () => new AnimatedBuilder(1, canvas, null, 0),
         'a grid column that shares': () => grid([GridTrack.flex(1)], canvas()),
+        'a card in an arm': () => arm(box),
+        'a card in an arm, in a column': () => column('stretch', arm(box)),
+        'a card in an arm, in the share of a row': () => into(new Row(), new Flexible(arm(box))),
+        'a card in a watched control of several nodes': () => new InView(new Control(box()), nothing),
+        'a card behind four elements that draw no box': () => deep(box),
+        'a control behind four, in a column that stretches': () => column('stretch', deep(card)),
+        'a control behind four, in the share of a row': () => into(new Row(), new Flexible(deep(card))),
         'a box in a column that is stretched there': () => column('center', Object.assign(box(), { alignSelf: 'stretch' })),
       },
       hugs: {
@@ -340,6 +350,10 @@ test('and a picture is seen in every container there: as wide as the view in wha
         'a control in a row': () => into(new Row(), card()),
         'a control in a box': () => new Box(new BoxStyle({}), card()),
         'a control in a column that starts': () => column('start', card()),
+        'a card behind four elements that draw no box, in a row': () => into(new Row(), deep(box)),
+        'a card behind four, in a column that starts': () => column('start', deep(box)),
+        'a control behind four, in a box': () => new Box(new BoxStyle({}), deep(card)),
+        'a card in an arm, at the end of a column that stretches': () => column('stretch', arm(() => Object.assign(box(), { alignSelf: 'end' }))),
         'a control in a share of no weight': () => into(new Row(), new Flexible(card(), 0)),
         'a control over a column as tall as a box lets it be': () =>
           new Box(new BoxStyle({ maxHeight: SizeValue.fixed(100) }),
