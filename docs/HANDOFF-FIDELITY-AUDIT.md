@@ -388,9 +388,9 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Chip.cs  ? new Pressable(box, OnPressed,
+  Chip.cs  ? new Pressable(box, Disabled ? null : OnPressed,
   Chip.cs                // No Label: the chip is named by the words of its child, as both targets name a control that
-  Chip.cs  Pressed = pressedFill is null ? null : new StyleDiff { Background = pressedFill },   // the pressed fill is the box's own Pressed diff since #616
+  Chip.cs  if (!pressable) drawn = drawn with { Hover = null, Focus = null, Pressed = null };
   WebLoweringVisitor.Interaction.cs  AriaPressed = lent is null && pressable.Selected is { } selected ? (selected ? "true" : "false") : null,
   ```
 
@@ -402,8 +402,8 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Chip.cs  content.Add(new Pressable(new Icon(Icons.Close, IconSize.Dense, theme.TextMuted), OnRemove)
-  Chip.cs  return Kind == ChipKind.Filter && OnPressed != null
+  Chip.cs  return new Pressable(glyph, Disabled ? null : OnRemove)
+  Chip.cs  var pressable = toggles && OnPressed != null;
   WebLoweringVisitor.Interaction.cs  var element = new RealizedElement(treeItem ? "div" : wrapping ? "span" : "button")
   ```
 
@@ -415,8 +415,8 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Chip.cs  var box = new Box(new BoxStyle
-  Chip.cs      Background = fill,
+  Chip.cs  var drawn = (laid ?? new PartStyle()).ApplyTo(new BoxStyle
+  Chip.cs      if (!pressable) drawn = drawn with { Hover = null, Focus = null, Pressed = null };
   ButtonTheme.cs  Hover = new PartDiff { Background = ColorRole.Hover },
   ```
 
@@ -1724,7 +1724,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Chip.cs  label: SdkStrings.Remove));
+  Chip.cs  return new Pressable(glyph, Disabled ? null : OnRemove, label: SdkStrings.Remove, disabled: Disabled);
   SdkResources.resx:16  <value>Remove</value>
   ```
 
@@ -1736,7 +1736,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Chip.cs  content.Add(new Pressable(new Icon(Icons.Close, IconSize.Dense, theme.TextMuted), OnRemove)
+  Chip.cs  return new Pressable(glyph, Disabled ? null : OnRemove)
   WebLoweringVisitor.Interaction.cs  ClassName = PressableReset,
   EmitVisitor.Interaction.cs  var minimum = density == Density.Compact ? Touch.MinPointerTarget : Touch.MinTarget;
   ```
@@ -3142,8 +3142,8 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Chip.cs  if (Kind == ChipKind.Filter && Selected)
-  Chip.cs      content.Add(new Icon(Icons.Check, iconSize, textColor));
+  Chip.cs  var leading = checks
+  Chip.cs      ? new Icon(Icons.Check, drawn.Content?.IconSize, looked.StatesNothing() ? drawn.Foreground : null)
   ```
 
 ### B8 Chip · missing-feature · **CONFIRMED**
@@ -3154,7 +3154,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Chip.cs  content.Add(new Pressable(new Icon(Icons.Close, IconSize.Dense, theme.TextMuted), OnRemove)
+  Chip.cs  return new Pressable(glyph, Disabled ? null : OnRemove)
   ```
 
 ### B8 Chip · metric · **REFUTED**

@@ -1,5 +1,9 @@
 ## ADDED Requirements
 
+The icon button's and the chip's requirements (their tables by kind, the toggle's two looks, the colour between two,
+their defaults and Material's recipes of the two) are delivered by the change
+`an-icon-button-and-a-chip-take-their-look-from-the-theme` (#2997) and stated there.
+
 ### Requirement: A control's parts are part looks, and a condition lays a set of them over the set at rest
 
 A slot of a control of several parts SHALL name each part in a record whose members are `PartStyle`s, and SHALL
@@ -40,49 +44,6 @@ SHALL be the part's own diffs. A component of the family SHALL write no look of 
 - **WHEN** a switch's handle states an empty `Disabled` diff and its track states none
 - **THEN** a disabled switch's track is drawn at the theme's disabled opacity and its handle as at rest, in the
   browser as on the server
-
-### Requirement: An icon button's and a chip's kinds are recipes of their slots
-
-`IconButtonTheme.Container` and `ChipTheme.Container` SHALL state the look of each kind as a table, `IconButtonStyles`
-and `ChipStyles`: one `PartStyle` per value of `IconButtonKind` and of `ChipKind`, and `All`, laid under each, merged
-as `VariantStyles` is, the nearest layer whole. `IconButton` and `Chip` SHALL draw the look their slot states for
-their kind and SHALL decide no part of it by their kind, their size or whether they are selected. A member a theme
-leaves null SHALL be the record's `Default`'s, stated in roles of the theme. `IconButtonKind` and `ChipKind` SHALL
-be types of the vocabulary.
-
-#### Scenario: A kind drawn another way
-
-- **WHEN** a theme states `IconButton = new IconButtonTheme { Container = new() { Standard = new() { Background =
-  ColorRole.SurfaceSubtle } } }`
-- **THEN** a standard icon button is filled at rest, and every other kind is drawn as before
-
-#### Scenario: A tag in its variant's tint
-
-- **WHEN** a tag chip of `Variant.Success` and one of `Variant.Warning` are drawn under `PhotonTheme`
-- **THEN** each is filled with its variant's subtle colour, from one recipe that names the role
-
-#### Scenario: A chip has one height, its container's
-
-- **WHEN** a theme states `Chip = new ChipTheme { Container = new() { All = new() { Height = 28 } } }`
-- **THEN** a chip of every kind is 28 high
-
-### Requirement: An icon button that toggles has a look while it is off and one while it is on
-
-`IconButtonTheme.Unselected` SHALL be laid over the kind's look of an icon button that toggles and is off, and
-`IconButtonTheme.Selected`, with the selected look of the button's size (`ControlsTheme.Selected`), over one that is
-on. An icon button that does not toggle SHALL take neither.
-
-#### Scenario: Material's filled icon button, three ways
-
-- **WHEN** a filled icon button is drawn under `MaterialTheme` plain, as a toggle that is off and as a toggle that
-  is on
-- **THEN** the first and the third are filled with primary, and the second with `SurfaceContainer` under an icon
-  in `OnSurfaceVariant`
-
-#### Scenario: The selected shape of a size
-
-- **WHEN** a small icon button that toggles is turned on under `MaterialTheme`
-- **THEN** its corners are the medium step, 12, where they were full
 
 ### Requirement: A state layer is a part that takes no room
 
@@ -151,40 +112,27 @@ does.
 - **WHEN** a theme states `Progress = new ProgressTheme { Sweep = new MotionSpec(2000, Curve.Standard) }`
 - **THEN** an indeterminate bar's loop lasts 2000 ms on the web and on Photon, and in the browser after hydration
 
-### Requirement: A slot's colour may be the midpoint of two
-
-`ThemeColor.MidpointWith(ThemeColor)` SHALL name the colour half way between two, resolved where a part look is
-applied, each leg at each contrast level as `ColorToken.MidpointWith` computes it, and SHALL cross to the browser.
-
-#### Scenario: A tonal hover
-
-- **WHEN** a recipe states `Hover = new PartDiff { Background = ColorRole.Subtle.MidpointWith(pressed) }` under a
-  theme whose primary subtle colour is recoloured
-- **THEN** the hover fill is the midpoint of the new colour and `pressed`, in light, in dark and at More
-
 ### Requirement: The family's slots have defaults that state the SDK's own looks in roles
 
-`IconButtonTheme.Default`, `ChipTheme.Default`, `SelectionControlsTheme.Default` and `ProgressTheme.Default` SHALL
-state what the nine components of the family drew before this change, each colour a role of the theme in hand, and
-`PhotonTheme` SHALL answer each. A theme that answers none of the four slots SHALL be drawn by them.
+`SelectionControlsTheme.Default` and `ProgressTheme.Default` SHALL state what the seven components of the two records
+drew before this change, each colour a role of the theme in hand, and `PhotonTheme` SHALL answer each. A theme that answers neither slot SHALL be drawn by them.
 
 #### Scenario: Photon draws what it drew
 
-- **WHEN** the variant matrix, the component parity fixture and the transpiled pins of the nine components are
+- **WHEN** the variant matrix, the component parity fixture and the transpiled pins of the seven components are
   produced under `PhotonTheme`
 - **THEN** every cell that existed is byte for byte what it was
 
 #### Scenario: A theme of its own that answers no slot
 
-- **WHEN** a theme answers its own `Colors(Variant.Primary)` and a `DisabledOpacity` of 0.45 and none of the four
-  slots, and a checked checkbox, a selected filter chip and a disabled slider are drawn under it
-- **THEN** the box and the chip take that theme's primary colours, and the slider is dimmed to 0.45 as one group
+- **WHEN** a theme answers its own `Colors(Variant.Primary)` and a `DisabledOpacity` of 0.45 and neither slot, and a
+  checked checkbox and a disabled slider are drawn under it
+- **THEN** the box takes that theme's primary colour, and the slider is dimmed to 0.45 as one group
 
-### Requirement: Material's icon buttons, selection controls, chips and progress are drawn from Material's tokens
+### Requirement: Material's selection controls and progress are drawn from Material's tokens
 
 `MaterialTheme` SHALL state, from the token files of Compose's Material 3 at the version its package names, the
-icon button's four kinds at five sizes with its small one as the default, the checkbox, the radio button, the
-switch, the slider, the filter and input chips and the linear progress indicator, each part in each condition and
+checkbox, the radio button, the switch, the slider and the linear progress indicator, each part in each condition and
 state the files state. Where Compose's code departs from a token, the package SHALL state the token and say so.
 
 #### Scenario: A checkbox, unselected and selected
@@ -203,17 +151,6 @@ state the files state. Where Compose's code departs from a token, the package SH
 - **WHEN** a slider is drawn under `MaterialTheme`
 - **THEN** its tracks are 16 high, its handle a bar 4 wide and 44 high standing 6 from each, and a stop of 4 ends
   its inactive track
-
-#### Scenario: A selected filter chip
-
-- **WHEN** a selected filter chip is drawn under `MaterialTheme`
-- **THEN** it is 32 high with the small corner, filled with `SecondaryContainer`, with no outline, and its label
-  is in `OnSecondaryContainer`
-
-#### Scenario: An icon button that names no size
-
-- **WHEN** a page draws `IconButton(Icon(Icons.Close), "Close")` under `MaterialTheme`
-- **THEN** its container is 40 by 40 around an icon of 24
 
 ## MODIFIED Requirements
 

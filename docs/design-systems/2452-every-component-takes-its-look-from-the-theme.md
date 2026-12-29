@@ -433,6 +433,9 @@ components draw today and `MaterialTheme` from the family's token files, and tak
 census baseline to its `kept:` entries. They run beside each other once slice 2 is on `main`: a
 family's slot record and its baseline are its own files.
 
+- **Slice 6** is #2572, delivered in three parts. The first is #2997: an icon button and a chip take
+  their look from a table per kind of their slot, at rest, off and on, and Material's come from its
+  token files.
 - **Slice 7** is #815. Material's filled and outlined fields from `FilledTextFieldTokens` and
   `OutlinedTextFieldTokens`: the label inside or cut into the border, the indicator, the two round
   corners, every part in rest, hover, focus, error and disabled. Cura's field is the brand's
