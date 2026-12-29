@@ -142,15 +142,20 @@ public sealed record PartStyle
     /// each through <see cref="ThemeBorder.WithWidth"/>. A look that states no border is itself.
     /// </summary>
     /// <exception cref="ArgumentOutOfRangeException">A width below zero or not a number, naming <c>Width</c>.</exception>
-    public PartStyle WithOutlineWidth(float width) => this with
+    public PartStyle WithOutlineWidth(float width)
     {
-        Border = Border?.WithWidth(width),
-        Hover = Widened(Hover, width),
-        Focus = Widened(Focus, width),
-        Pressed = Widened(Pressed, width),
-        Populated = Widened(Populated, width),
-        Disabled = Widened(Disabled, width),
-    };
+        // Refused by a look that states no border too, as a side with no width refuses it.
+        _ = new BorderSide(width, default);
+        return this with
+        {
+            Border = Border?.WithWidth(width),
+            Hover = Widened(Hover, width),
+            Focus = Widened(Focus, width),
+            Pressed = Widened(Pressed, width),
+            Populated = Widened(Populated, width),
+            Disabled = Widened(Disabled, width),
+        };
+    }
 
     private static PartDiff? Widened(PartDiff? diff, float width) =>
         diff?.Border is { } border ? diff with { Border = border.WithWidth(width) } : diff;

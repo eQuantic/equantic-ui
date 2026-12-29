@@ -89,7 +89,7 @@ public class ShadowSceneGoldenTests
         var drawn = Draw(ShadowScenes.Drawer(), 240, 160, "shadow-drawer");
 
         ShouldBeNear(At(drawn, 20, 80), White, "far from the panel, the window");
-        At(drawn, 119, 80).R.Should().BeLessThan((byte)(At(drawn, 100, 80).R - 5), "darkest against the panel");
+        ((int)At(drawn, 119, 80).R).Should().BeLessThan(At(drawn, 100, 80).R - 5, "darkest against the panel");
         At(drawn, 100, 80).R.Should().BeLessThan(255, "and fading toward the window's start");
         ShouldBeNear(At(drawn, 180, 80), White, "the panel itself, with nothing of the shadow in it");
     }
@@ -102,7 +102,7 @@ public class ShadowSceneGoldenTests
         var scene = name == "shadow-fluent" ? ShadowScenes.Fluent() : ShadowScenes.Material();
         var drawn = Draw(scene, 180, 130, name);
 
-        At(drawn, 90, 102).R.Should().BeLessThan((byte)(At(drawn, 90, 18).R - 5), "the key layer is cast down");
+        ((int)At(drawn, 90, 102).R).Should().BeLessThan(At(drawn, 90, 18).R - 5, "the key layer is cast down");
         ShouldBeNear(At(drawn, 90, 60), White, "the card, with nothing of the shadow in it");
         ShouldBeNear(At(drawn, 2, 2), White, "and the page far from it");
     }

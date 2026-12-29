@@ -407,10 +407,6 @@ public static class GoldenScenes
             b.FillRRect(chip, Paint.Solid(Mint));
         },
 
-        // FROSTED GLASS (W3): colorful content, then a pill whose BackdropBlur splits the frame —
-        // the accumulated backdrop blurs and composites back inside the rrect, and the pill's own
-        // translucent fill + stroke sit on the glass. The second, smaller glass chip exercises a
-        // SECOND split against content that now contains blurred pixels.
         // A box's shadows as their author states them (#2482): outer and inner, at a square corner and a rounded one, a
         // negative spread and a half pixel, over a light ground so a shadow reads.
         ["box-shadows"] = b =>
@@ -444,6 +440,10 @@ public static class GoldenScenes
             b.ShadowRRect(well, 0, 1, 0, 0, Color.FromRgb(255, 255, 255), inner: true);
         },
 
+        // FROSTED GLASS (W3): colorful content, then a pill whose BackdropBlur splits the frame —
+        // the accumulated backdrop blurs and composites back inside the rrect, and the pill's own
+        // translucent fill + stroke sit on the glass. The second, smaller glass chip exercises a
+        // SECOND split against content that now contains blurred pixels.
         ["backdrop-blur"] = b =>
         {
             b.FillRRect(new RRect(new Rect(0, 0, 160, 120)),

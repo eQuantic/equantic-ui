@@ -77,6 +77,10 @@ public class VocabularyRefusalConformanceTests
     [InlineData("new BoxStyle { Shadows = [new ShadowSpec(0, 1, 0, -4, default) { Inner = true }] }")]
     [InlineData("new StyleDiff { Shadows = [new ShadowSpec(0, 1, -2, 0, default)] }")]
     [InlineData("new StyleDiff { Shadows = [] }")]
+    // ---- the width of a look's outline, whether or not it states one ----
+    [InlineData("new PartStyle().WithOutlineWidth(-1)")]
+    [InlineData("new PartStyle().WithOutlineWidth(float.NaN)")]
+    [InlineData("new PartStyle().WithOutlineWidth(2)")]
     // ---- drawings ----
     [InlineData("new Drawing(VectorDrawing.Empty, 0)")]
     [InlineData("new Drawing(VectorDrawing.Empty, SizeValue.Hug)")]
