@@ -8,6 +8,7 @@ import type {
   Rect,
   Size,
   Space,
+  SurfaceRoom,
   TextEdit,
   TextEditingValue,
   TypeScaling,
@@ -1120,6 +1121,9 @@ export interface SurfaceOffers {
    * what it draws and its carets. A note takes the pointer: over one, the model hears nothing, and a press on it is
    * its own. */
   notes?: readonly VisualNodeValue[] | null;
+  /** Told how much room there is for the options and the notes, once a pass is written and while something shows
+   * (C# `OnRoomChanged`). */
+  onRoomChanged?: ((room: SurfaceRoom) => void) | null;
 }
 
 export interface SheetSurfaceNode extends VisualNodeValue, SurfaceOffers {

@@ -32,6 +32,8 @@ public class CodeFoldingViewTests : IDisposable
         CodeSurface surface => [surface.Child],
         SingleChildNode single => [single.Child],
         InheritedComponent inherited => [inherited.Child],
+        // A row of code and its number are parts the target asks for.
+        Memo part => [part.Build(new ComponentContext(PhotonTheme.Instance))],
         _ => [],
     };
 

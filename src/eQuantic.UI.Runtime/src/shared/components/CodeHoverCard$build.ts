@@ -6,9 +6,9 @@ import { CodeHoverCard$said } from "./CodeHoverCard$said";
 import { CodeHoverSession } from "./CodeHoverSession";
 import { CodeNoteBuilder } from "./CodeNoteBuilder";
 
-export function CodeHoverCard$build(context: BuildContext, hover: CodeHoverSession, metrics: CodeBlock$CodeMetrics, viewWidth: number): [VisualNode, number, number] {
+export function CodeHoverCard$build(context: BuildContext, hover: CodeHoverSession, metrics: CodeBlock$CodeMetrics, windowWidth: number, tallest: number): [VisualNode, number, number] {
     let theme = context.theme;
-    let note = new CodeNoteBuilder(context, metrics, viewWidth);
+    let note = new CodeNoteBuilder(context, metrics, windowWidth, tallest);
     let marked = Math.fround(CodeHoverCard$mark + 4);
     for (const problem of $eq.collections.sequenceWalk(hover.problems)) note.want(Math.fround(marked + note.widest(CodeHoverCard$said(problem), note.prose)));
     for (const answer of $eq.collections.sequenceWalk(hover.answers)) {

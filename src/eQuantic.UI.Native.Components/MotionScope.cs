@@ -26,6 +26,11 @@ internal sealed class MotionScope
     public float ViewportW { get; init; }
     public float ViewportH { get; init; }
 
+    /// <summary>The part of the layout the window shows: the whole viewport, moved down by how far the host draws the
+    /// screen above where it is laid out, for a field to clear the keyboard. What a surface offers and explains is placed
+    /// inside it (#1024).</summary>
+    public Rect InSight { get; init; }
+
     /// <summary>W4: the platform text service + per-host raster cache (null = placeholder bars).</summary>
     public Framework.ITextRasterizer? TextRasterizer { get; init; }
     public TextRasterCache? TextCache { get; init; }

@@ -70,6 +70,9 @@ for (const height of [720, 200, 140]) {
       await page.keyboard.press('Escape');
       await expect(page.locator('.eq-anchorhost:not(.eq-hoverreveal) > .eq-anchor-panel')).toHaveCount(0);
     }
-    expect(cut > 0, 'only the shortest window has no side that holds a menu').toBe(height === 140);
+    // A page with no fine pointer draws a finger's rows, taller ones, and the middle window has no side for them either: a
+    // headless Firefox has none.
+    const fine = await page.evaluate(() => matchMedia('(pointer: fine)').matches);
+    expect(cut > 0, 'only a window too short for the rows has no side that holds a menu').toBe(height === 140 || (height === 200 && !fine));
   });
 }
