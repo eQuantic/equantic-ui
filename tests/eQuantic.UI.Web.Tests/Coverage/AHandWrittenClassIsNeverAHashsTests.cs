@@ -51,12 +51,16 @@ public class AHandWrittenClassIsNeverAHashsTests
     [Fact]
     public void TheTwinOwnsTheSameNames()
     {
-        var source = File.ReadAllText(Path.Combine(RepoRoot(), "src", "eQuantic.UI.Runtime", "src", "shared", "style-atomizer.ts"));
-        var list = Regex.Match(source, @"HAND_WRITTEN_CLASSES[^=]*=\s*\[(?<names>[^\]]*)\]");
+        TheTwins("HAND_WRITTEN_CLASSES").Should().BeEquivalentTo(HandWrittenClasses.Names);
+        TheTwins("SELECTED_DECLARATIONS").Should().Equal(SelectedDeclarations.All);
+    }
 
+    private static IEnumerable<string> TheTwins(string name)
+    {
+        var source = File.ReadAllText(Path.Combine(RepoRoot(), "src", "eQuantic.UI.Runtime", "src", "shared", "style-atomizer.ts"));
+        var list = Regex.Match(source, name + @"[^=]*=\s*\[(?<names>[^\]]*)\]");
         list.Success.Should().BeTrue("the twin's list is where this test reads it");
-        Regex.Matches(list.Groups["names"].Value, "'([^']+)'").Select(match => match.Groups[1].Value)
-            .Should().BeEquivalentTo(HandWrittenClasses.Names);
+        return Regex.Matches(list.Groups["names"].Value, "'([^']+)'").Select(match => match.Groups[1].Value);
     }
 
     /// <summary>The instrument itself: a word of seven characters or fewer whose value fits the hash is found, and a longer

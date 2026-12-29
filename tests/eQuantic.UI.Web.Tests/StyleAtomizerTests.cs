@@ -352,6 +352,53 @@ public class StyleAtomizerTests
     [MemberData(nameof(HandWritten))]
     public void AClassWrittenByHand_IsNeverADeclarations(string written)
     {
+        var declaration = ASourceNamed(written);
+        var sink = new StyleSink();
+
+        var className = sink.ClassFor("background-image", declaration["background-image:".Length..]);
+
+        className.Should().Be(StyleAtomizer.AtomicClass(StyleAtomizer.HashState(declaration), 1));
+        sink.Css.Should().Be($".{className}{{{declaration}}}");
+    }
+
+    public static TheoryData<string> SelectedByTheStylesheet() => [.. SelectedDeclarations.All];
+
+    /// <summary>
+    /// A class the theme's stylesheet selects by is its declaration's, whatever the page draws first (#2912): a source written
+    /// to hash to it and drawn before takes its next name, or what the rule says of the declaration would be said of the picture
+    /// and not of what it was written for.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(SelectedByTheStylesheet))]
+    public void AClassTheStylesheetSelectsBy_IsItsDeclarations_WhateverIsNamedFirst(string declaration)
+    {
+        var name = StyleSink.ClassOf(declaration);
+        var source = ASourceNamed(name);
+        var said = declaration.Split(':', 2);
+        var sink = new StyleSink();
+
+        var other = sink.ClassFor("background-image", source["background-image:".Length..]);
+        var own = sink.ClassFor(said[0], said[1]);
+
+        own.Should().Be(name);
+        other.Should().Be(StyleAtomizer.AtomicClass(StyleAtomizer.HashState(source), 1));
+        sink.Css.Should().Contain($".{name}{{{declaration}").And.NotContain($".{name}{{{source}");
+        sink.ClassFor(said[0], said[1]).Should().Be(name, "a declaration keeps its name");
+        ThemeStylesheet.Generate(PhotonTheme.Instance).Should().Contain($".{name}", "a declaration nothing selects by leaves the list");
+    }
+
+    /// <summary>Two of them are never one name, and one that is not among them has none to select by.</summary>
+    [Fact]
+    public void TheClassesTheStylesheetSelectsBy_AreOneEach_AndNoOtherIsGiven()
+    {
+        SelectedDeclarations.All.Select(StyleSink.ClassOf).Should().OnlyHaveUniqueItems();
+        ((Action)(() => StyleSink.ClassOf("padding:8px"))).Should().Throw<ArgumentException>().WithMessage("*padding:8px*");
+    }
+
+    /// <summary>A picture's address whose declaration the hash gives <paramref name="written"/>: the last character of the
+    /// address is solved for.</summary>
+    private static string ASourceNamed(string written)
+    {
         const uint inverseOfThePrime = 899433627;
         const string start = "background-image:url(\"https://cdn.example.com/";
         var state = written["eq-".Length..].Aggregate(0u, (value, digit) =>
@@ -362,12 +409,7 @@ public class StyleAtomizerTests
             .Where(found => found.Last is > 127 and < 0xD800)
             .Select(found => $"{found.Text}{(char)found.Last}\")").First();
         StyleAtomizer.AtomicClass(StyleAtomizer.HashState(declaration), 0).Should().Be(written, "the name the hash offers");
-        var sink = new StyleSink();
-
-        var className = sink.ClassFor("background-image", declaration["background-image:".Length..]);
-
-        className.Should().Be(StyleAtomizer.AtomicClass(StyleAtomizer.HashState(declaration), 1));
-        sink.Css.Should().Be($".{className}{{{declaration}}}");
+        return declaration;
     }
 
     /// <summary>
