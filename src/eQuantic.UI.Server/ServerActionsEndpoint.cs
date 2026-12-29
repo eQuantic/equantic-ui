@@ -530,8 +530,9 @@ internal sealed class ServerActionsEndpoint
     /// <summary>
     /// One argument, read as the type its parameter declares. A value whose own type refuses to be built, such as a
     /// gradient with no stop (#2528) or a type scaling whose growth is negative (#343), is what the caller sent and so a
-    /// malformed argument: its constructor throws an <see cref="ArgumentException"/>, and a number written as a word a
-    /// <see cref="FormatException"/>, which would otherwise be answered as the action's failure.
+    /// malformed argument: its constructor throws an <see cref="ArgumentException"/>, a number written as a word a
+    /// <see cref="FormatException"/> and one its type does not hold an <see cref="OverflowException"/>, which would otherwise be
+    /// answered as the action's failure.
     /// </summary>
     internal static object? ReadArgument(JsonElement argument, Type type)
     {
@@ -539,7 +540,7 @@ internal sealed class ServerActionsEndpoint
         {
             return argument.Deserialize(type, ArgumentOptions);
         }
-        catch (Exception refused) when (refused is ArgumentException or FormatException)
+        catch (Exception refused) when (refused is ArgumentException or FormatException or OverflowException)
         {
             throw new JsonException(AllowedRequestOrigins.ForLog(refused.Message), refused);
         }
@@ -548,76 +549,38 @@ internal sealed class ServerActionsEndpoint
     /// <summary>
     /// Whether the validation walk enters a value of <paramref name="type"/> as a model: a class or a struct of
     /// the assemblies an action may receive one from, which are the app's own, and no collection, whose elements
-    /// the walk enters instead.
+    /// the walk enters instead. A type of .NET's base library is none, whatever the app opted in: a tuple taken for one hid the
+    /// models it holds from the walk.
     /// </summary>
-    private bool IsModel(Type type) =>
+    internal bool IsModel(Type type) =>
         (type.IsClass || type.IsValueType) && !type.IsPrimitive && !type.IsEnum
         && !typeof(System.Collections.IEnumerable).IsAssignableFrom(type)
-        && _allowedAssemblies.Contains(type.Assembly);
+        && !ActionTypes.AnswersFor(type.Assembly) && _allowedAssemblies.Contains(type.Assembly);
+
+    /// <summary>The types of .NET's own an argument may be read as, the list eqc refuses an action's parameter by.</summary>
+    private static readonly HashSet<Type> OfThePlatform = [.. ActionTypes.OfThePlatform];
 
     /// <summary>
-    /// Validates that a type is safe for deserialization.
+    /// Whether an argument may be read as <paramref name="type"/>: an enum, an array of what may be, a type of .NET's own the
+    /// list names (<see cref="ActionTypes"/>), with what it holds, or a model declared in an assembly the app scans or opted in
+    /// with <see cref="UIOptions.AllowServerActionTypesFrom"/>. Any other type of the framework or of a third party is refused, and
+    /// one of .NET's base library whatever the app opted in. A generic collection of those assemblies is taken with what it holds, as
+    /// one of the list is, and a dictionary the wire writes and reads none back into is not. What the members of a model are is
+    /// not asked here.
     /// </summary>
-    private bool IsAllowedType(Type type)
+    internal bool IsAllowedType(Type type)
     {
-        // Allow primitives and common types
-        if (type.IsPrimitive || type == typeof(string) || type == typeof(decimal) ||
-            type == typeof(DateTime) || type == typeof(DateTimeOffset) ||
-            type == typeof(Guid) || type == typeof(TimeSpan))
-        {
-            return true;
-        }
-
-        // Allow nullable versions of allowed types
-        var underlyingType = Nullable.GetUnderlyingType(type);
-        if (underlyingType != null)
-        {
-            return IsAllowedType(underlyingType);
-        }
-
-        // Allow arrays and lists of allowed types
-        if (type.IsArray)
-        {
-            return IsAllowedType(type.GetElementType()!);
-        }
-
-        // Allow a value tuple and a pair of allowed types, which are read item by item.
-        if (Json.EqJson.Positions(type) is { } places)
-        {
-            return places.All(place => IsAllowedType(place.Type));
-        }
-
-        if (type.IsGenericType)
-        {
-            var genericDef = type.GetGenericTypeDefinition();
-
-            // Allow common generic collections
-            if (genericDef == typeof(List<>) ||
-                genericDef == typeof(IList<>) ||
-                genericDef == typeof(IEnumerable<>) ||
-                genericDef == typeof(ICollection<>) ||
-                genericDef == typeof(Dictionary<,>) ||
-                genericDef == typeof(IDictionary<,>))
-            {
-                return type.GetGenericArguments().All(IsAllowedType);
-            }
-        }
-
-        // Allow enums
-        if (type.IsEnum)
-        {
-            return true;
-        }
-
-        // Complex types (DTOs/models) are allowed only when declared in the application's own
-        // scanned assemblies, or an assembly explicitly opted in via
-        // UIOptions.AllowServerActionTypesFrom. This is an allow-list (secure by default):
-        // framework, system and third-party types are rejected unless opted in.
-        if (type.IsClass || type.IsValueType)
-        {
-            return _allowedAssemblies.Contains(type.Assembly);
-        }
-
-        return false;
+        if (type.IsEnum) return true;
+        if (type.IsArray) return IsAllowedType(type.GetElementType()!);
+        if (OfThePlatform.Contains(type.IsGenericType ? type.GetGenericTypeDefinition() : type))
+            return type.GetGenericArguments().All(IsAllowedType) && !IsNoTuple(type);
+        if (!type.IsClass && !type.IsValueType || ActionTypes.AnswersFor(type.Assembly) || !_allowedAssemblies.Contains(type.Assembly)) return false;
+        return !typeof(System.Collections.IEnumerable).IsAssignableFrom(type)
+            || Json.EqJson.DictionaryEntries(type) is null && type.GetGenericArguments().All(IsAllowedType);
     }
+
+    /// <summary>Whether a type is a <c>ValueTuple</c> of eight type arguments whose last is no tuple, which C# writes for no
+    /// tuple: read as an object it has no member, and the action ran on zeros.</summary>
+    private static bool IsNoTuple(Type type) =>
+        typeof(System.Runtime.CompilerServices.ITuple).IsAssignableFrom(type) && Json.EqJson.Positions(type) is null;
 }

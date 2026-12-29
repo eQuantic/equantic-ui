@@ -42,6 +42,7 @@ public class WrapperLayoutTransparencyTests
     {
         { "Pressable", new Pressable(CappedCard(), () => { }) },
         { "Hoverable", new Hoverable(CappedCard(), _ => { }) },
+        { "Measured", new Measured(CappedCard(), _ => { }) },
         { "DropTarget", new DropTarget(CappedCard(), _ => { }) },
         { "ContextTarget", new ContextTarget(CappedCard(), _ => { }) },
         { "Listener", new Listener(CappedCard()) },
@@ -116,6 +117,9 @@ public class WrapperLayoutTransparencyTests
     [InlineData("Simulated")]
     [InlineData("InFlow")]
     [InlineData("InView")]
+    [InlineData("Measured")]
+    [InlineData("LabelPart")]
+    [InlineData("DescriptionPart")]
     public void TheWholeWidthContractReachesThroughAWrapperTheSweepDoesNotList(string inner)
     {
         var fill = new Box(new BoxStyle { Width = SizeValue.Fill, MaxWidth = 320 }, new Text("x"));
@@ -123,7 +127,10 @@ public class WrapperLayoutTransparencyTests
         {
             "Simulated" => new Simulated(new SimulatedState(), fill),
             "InFlow" => new InFlow(fill),
-            _ => new InView(fill, _ => { }),
+            "Measured" => new Measured(fill, _ => { }),
+            "InView" => new InView(fill, _ => { }),
+            "LabelPart" => new LabelPart(fill),
+            _ => new DescriptionPart(fill),
         };
 
         var row = new Row(gap: 0) { Width = SizeValue.Fill };
@@ -313,6 +320,20 @@ public class WrapperLayoutTransparencyTests
     }
 
     /// <summary>
+    /// A <see cref="Pinned"/> is as tall as its content whatever it holds, so an anchor does not span the stack for it: one
+    /// anchored at the bottom stood at the stack's top on the web and at its bottom on Photon (#2590; twin: flex-weight.spec.ts).
+    /// </summary>
+    [Fact]
+    public void APinned_FillsNoHeight_SoItStandsAtTheEdgeItIsAnchoredTo()
+    {
+        var stack = new Stack { Height = 90 };
+        stack.Add(new Positioned(new Pinned(new Box(new BoxStyle { Width = 30, Height = SizeValue.Fill })), start: 0, bottom: 10));
+
+        Render(stack).Children.Should().ContainSingle().Which.Attributes.GetValueOrDefault("style", "")
+            .Should().Contain("bottom: 10px").And.NotContain("top:");
+    }
+
+    /// <summary>
     /// The browser's `fills` walks every wrapper the vocabulary calls layout-transparent, the rule the
     /// C# `Fills` reads. It cannot read the rule, so its cases are compared to it here: a kind left
     /// out answers "does not fill", which is what a child that does not fill answers, and the served
@@ -399,6 +420,63 @@ public class WrapperLayoutTransparencyTests
         foreach (var node in tall)
             Render(new Pressable(node, () => { }, label: "x")).Attributes.GetValueOrDefault("style", "")
                 .Should().Contain("width: 100%").And.NotContain("height: 100%", $"the line a control around a {node.NodeKind} stands in stretches it");
+    }
+
+    /// <summary>
+    /// The browser's <c>isLayoutTransparent</c>, through which a <see cref="Flexible"/>'s slot reaches its child (#2590),
+    /// names exactly the wrappers the vocabulary calls layout-transparent: one left out, or one too many, lays its child out
+    /// in two sizes on the two sides of hydration.
+    /// </summary>
+    [Fact]
+    public void TheBrowsersTransparency_IsTheVocabularys()
+    {
+        var transparent = typeof(SingleChildNode).Assembly.GetTypes()
+            .Where(type => type.IsSubclassOf(typeof(SingleChildNode)) && !type.IsAbstract)
+            .Select(type => (SingleChildNode)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(type))
+            .Where(wrapper => wrapper.IsLayoutTransparent())
+            .Select(wrapper => wrapper.NodeKind)
+            .ToHashSet(StringComparer.Ordinal);
+
+        // The second list is the first one's default: the wrappers a cap is read through as well.
+        KindsNamedBy("export function isLayoutTransparent(node: VisualNodeValue)")
+            .Union(KindsNamedBy("export function standsInForItsWidth(nodeKind: string | undefined)"))
+            .Should().BeEquivalentTo(transparent);
+    }
+
+    /// <summary>
+    /// The browser's <c>keptSize</c>, which decides whether a wrapper in a <see cref="Flexible"/>'s slot fills it, asks its
+    /// size of every node type <see cref="DeclaredSize"/> asks, and of no other: the two would lay one pressable out in two
+    /// sizes on the two sides of hydration.
+    /// </summary>
+    [Fact]
+    public void TheBrowsersKeptSize_AsksEveryNodeThatDeclaresOne()
+    {
+        var source = File.ReadAllText(Path.Combine(RepositoryRoot(), "src", "eQuantic.UI.Primitives", "Nodes", "DeclaredSize.cs"));
+        var arms = System.Text.RegularExpressions.Regex.Matches(source, @"^        ((?:[A-Z][A-Za-z]+(?: or )?)+)(?: [a-z]+)? =>", System.Text.RegularExpressions.RegexOptions.Multiline)
+            .SelectMany(match => match.Groups[1].Value.Split(" or "))
+            .ToHashSet(StringComparer.Ordinal);
+        arms.Should().Contain(["Box", "FlexNode", "Drawing"], "the arms were read from the classifier's own source");
+
+        // A builder and a custom layout fill, so they keep nothing and the browser has no case for them.
+        var kept = typeof(VisualNode).Assembly.GetTypes()
+            .Where(type => !type.IsAbstract && typeof(VisualNode).IsAssignableFrom(type))
+            .Where(type => arms.Contains(type.Name) || (arms.Contains(nameof(FlexNode)) && type.IsSubclassOf(typeof(FlexNode))))
+            .Where(type => type != typeof(LayoutBuilder) && type != typeof(CustomMultiChildLayout) && type != typeof(CustomSingleChildLayout))
+            .Select(type => ((VisualNode)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(type)).NodeKind)
+            .ToHashSet(StringComparer.Ordinal);
+
+        KindsNamedBy("function keptSize(node: VisualNodeValue)").Should().BeEquivalentTo(kept);
+    }
+
+    private static HashSet<string> KindsNamedBy(string function)
+    {
+        var slot = File.ReadAllText(Path.Combine(RepositoryRoot(), "src", "eQuantic.UI.Runtime", "src", "shared", "lowering", "slot.ts"));
+        var start = slot.IndexOf(function, StringComparison.Ordinal);
+        start.Should().BeGreaterThan(0, "lowering/slot.ts declares it");
+        var end = slot.IndexOf("default:", start, StringComparison.Ordinal);
+        return System.Text.RegularExpressions.Regex.Matches(slot[start..end], @"case '([A-Za-z]+)':")
+            .Select(match => match.Groups[1].Value)
+            .ToHashSet(StringComparer.Ordinal);
     }
 
     private static string RepositoryRoot()
