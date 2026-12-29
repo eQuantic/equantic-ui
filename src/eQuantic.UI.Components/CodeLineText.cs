@@ -12,6 +12,10 @@ namespace eQuantic.UI.Components;
 /// from the text around them. A text for each token said its size, its face and its whole style again for each word, in
 /// every row of a page of code (#3157).
 /// </para>
+/// <para>
+/// A paragraph is also what the letters of Hebrew and Arabic are ordered in, and the columns of a line are counted from its
+/// left whatever it says, so a stretch that reads right to left is a text of its own.
+/// </para>
 /// </summary>
 internal sealed class CodeLineText
 {
@@ -32,10 +36,17 @@ internal sealed class CodeLineText
     }
 
     /// <summary>Writes <paramref name="text"/> after what is there, in <paramref name="color"/>. A space shows no colour, so
-    /// it goes with what is beside it, and two words of one colour are one run.</summary>
+    /// it goes with what is beside it, and two words of one colour are one run. A stretch that can turn the order of a
+    /// paragraph is a text by itself, whose order stays inside it: two strings of Hebrew in one text are read right to left
+    /// with the comma between them, so the second was drawn before the first, away from its columns.</summary>
     public void Write(string text, ColorToken color)
     {
         if (text.Length == 0) return;
+        if (TurnsTheOrder(text))
+        {
+            Place(TextOf(text, color, _style));
+            return;
+        }
         if (string.IsNullOrWhiteSpace(_run)) _color = color;
         else if (color != _color && !string.IsNullOrWhiteSpace(text))
         {
@@ -82,6 +93,22 @@ internal sealed class CodeLineText
             Mono = true,
             StyleOverride = style,
         };
+
+    /// <summary>Whether <paramref name="text"/> holds a letter that reads right to left, or one of the marks that say which
+    /// way what follows them reads (UAX #9).</summary>
+    private static bool TurnsTheOrder(string text)
+    {
+        foreach (var letter in text)
+        {
+            if (letter < '\u0590') continue;
+            if (letter <= '\u08FF') return true;
+            if (letter == '\u200F' || (letter >= '\u202A' && letter <= '\u202E') || (letter >= '\u2066' && letter <= '\u2069')) return true;
+            // The first halves of the pairs that write the two right-to-left blocks past U+FFFF.
+            if (letter == '\uD802' || letter == '\uD803' || letter == '\uD83A' || letter == '\uD83B') return true;
+            if ((letter >= '\uFB1D' && letter <= '\uFDFF') || (letter >= '\uFE70' && letter <= '\uFEFE')) return true;
+        }
+        return false;
+    }
 
     private void EndRun()
     {

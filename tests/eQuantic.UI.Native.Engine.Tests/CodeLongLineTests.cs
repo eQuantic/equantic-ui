@@ -162,6 +162,17 @@ public class CodeLongLineTests
         View(root).ScrollRange.Should().Be(range, "the code is as wide as it was");
     }
 
+    /// <summary>A line of many characters on few cells is no long line: a slide builds the code again by the cells it is
+    /// wide, so one cut by its characters never showed its end.</summary>
+    [Fact]
+    public void ALineOfCombiningMarks_IsDrawnWhole()
+    {
+        var accented = string.Concat(Enumerable.Repeat("e\u0301", 500));
+        var editor = new CodeEditor(accented, "plaintext") { Height = SizeValue.Fill, ShowLineNumbers = false };
+
+        ((Text)Runs(Settled(editor, new Monospaced())).Should().ContainSingle().Subject.Source).Content.Should().Be(accented);
+    }
+
     /// <summary>A block an app draws by itself keeps its lines whole: the browser's selection and its find read the page.</summary>
     [Fact]
     public void AVeryLongLine_OfABlockByItself_IsDrawnWhole() =>

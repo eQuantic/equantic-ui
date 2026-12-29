@@ -25,6 +25,10 @@ export class CodeLineText {
 
     write(text: string, color: ColorToken) {
         if (text.length === 0) return;
+        if (CodeLineText.turnsTheOrder(text)) {
+            this.place(CodeLineText.textOf(text, color, this._style));
+            return;
+        }
         if ((!$eq.text.hasNonWhiteSpace(this._run))) this._color = color; else if (!$eq.equals(color, this._color) && !(!$eq.text.hasNonWhiteSpace(text))) {
             this.endRun();
             this._color = color;
@@ -52,6 +56,17 @@ export class CodeLineText {
 
     static textOf(content: string, color: ColorToken, style: TypeStyle) {
         return new Text(content, 'labelSmall', color, 1, null, false, false, null, 0, false, false, null, null, null, { mono: true, styleOverride: style });
+    }
+
+    static turnsTheOrder(text: string) {
+        for (const letter of text.split('')) {
+            if (letter < '֐') continue;
+            if (letter <= '\u08FF') return true;
+            if (letter === '\u200F' || letter >= '\u202A' && letter <= '\u202E' || letter >= '\u2066' && letter <= '\u2069') return true;
+            if (letter === '\uD802' || letter === '\uD803' || letter === '\uD83A' || letter === '\uD83B') return true;
+            if (letter >= 'יִ' && letter <= '﷿' || letter >= 'ﹰ' && letter <= '﻾') return true;
+        }
+        return false;
     }
 
     endRun() {

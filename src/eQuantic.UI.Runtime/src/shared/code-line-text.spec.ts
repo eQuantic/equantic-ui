@@ -109,6 +109,20 @@ describe('a line of code', () => {
     expect(runsOf(texts()[2]), 'its own runs alone').toEqual(['b ', '= ', '1', ';']);
   });
 
+  it('gives a stretch that reads right to left a text of its own', () => {
+    const [shalom, olam] = ['\u05E9\u05DC\u05D5\u05DD', '\u05E2\u05D5\u05DC\u05DD'];
+    const drawn = show(`Join("${shalom}", "${olam}");`).map((text) => text.textContent);
+
+    // The comma stands between two texts, and not inside a paragraph that reads from its right.
+    expect(drawn).toEqual(['Join(', `"${shalom}"`, ', ', `"${olam}"`, ');']);
+    // So does a mark that turns what follows it, and a letter past U+FFFF.
+    expect(show('a = "\u202Eb"; c').map((text) => text.textContent)[1]).toBe('"\u202Eb"');
+    container.replaceChildren();
+    expect(show('a = "\u{1E900}"; c').map((text) => text.textContent)[1]).toBe('"\u{1E900}"');
+    container.replaceChildren();
+    expect(show('var \u043F = "\u20AC\u2026";'), 'other letters turn nothing').toHaveLength(1);
+  });
+
   it('puts the marker of a folded header after its text', () => {
     const drawn = show('class A\n{\n}\n', {
       folds: [new CodeFold(0, 2)],

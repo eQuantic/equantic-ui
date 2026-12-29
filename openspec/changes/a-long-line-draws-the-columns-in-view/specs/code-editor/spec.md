@@ -6,8 +6,9 @@
 
 A `CodeEditor`, a `CodeBlock` and each side of a `CodeDiff` SHALL draw every run of a line wider than their view whole,
 never cut with an ellipsis, and SHALL scroll sideways as far as the line's last character, on the web and on Photon. A
-folded header's marker SHALL count as part of its line. Of a line longer than 512 characters an editor and a comparison MAY
-draw only the columns in view and near it, and a block by itself SHALL draw all of it.
+folded header's marker SHALL count as part of its line. Of a line longer than 512 characters on
+more than 512 cells an editor and a comparison MAY draw only the columns in view and near it, and a block by itself SHALL draw
+all of it.
 
 #### Scenario: A line of several runs
 
@@ -28,8 +29,8 @@ draw only the columns in view and near it, and a block by itself SHALL draw all 
 
 ### Requirement: A long line draws the columns a view can show
 
-A `CodeEditor` and each side of a `CodeDiff` SHALL build, of a line longer than 512 characters, a number of runs that does not
-grow with the line, on every frame and in the page a server writes. Every column in view SHALL be drawn, each on the cell the
+A `CodeEditor` and each side of a `CodeDiff` SHALL build, of a line longer than 512 characters on more than 512 cells, a
+number of runs that does not grow with the line, on every frame and in the page a server writes. Every column in view SHALL be drawn, each on the cell the
 grid gives it, wherever the view is slid to, and the caret SHALL stand beside the character it is at. The view SHALL slide as
 far as it would with the whole line drawn. A slide of ordinary code SHALL build nothing.
 

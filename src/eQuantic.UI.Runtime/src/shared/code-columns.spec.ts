@@ -83,6 +83,16 @@ describe('a line longer than the view', () => {
     await nextFrame();
   };
 
+  it('is drawn whole where its characters are many and its cells are few', async () => {
+    // A thousand characters on five hundred cells: a slide builds again only what is wider than a long line.
+    const accented = 'e\u0301'.repeat(500);
+
+    const editor = await open(accented);
+    await slideTo(editor, 400);
+
+    expect(written()).toBe(accented);
+  });
+
   it('is drawn where the view stands, whatever its length', async () => {
     await open(words(200));
     const few = runs().length;

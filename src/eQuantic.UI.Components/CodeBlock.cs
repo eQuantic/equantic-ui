@@ -806,7 +806,8 @@ public sealed class CodeBlock : StatelessComponent
         // What a language service says inside it (#1124), which only whoever keeps the lines' cells hands: none is null.
         var hints = selectable && LineCells is { } kept && kept(index).Hints is { Count: > 0 } said ? said : null;
         var past = hints is null ? null : InkPast(index, text.Length, theme);
-        var seen = SeenOf(text.Length, metrics);
+        // Only a long line is asked for its cells here: the rest are drawn whole, and a row that is kept never needs them.
+        var seen = text.Length <= LongLine ? null : SeenOf(selectable ? CellsOf(index) : FillerCellsOf(index), metrics);
         return new Memo(
             (text, tokens, (inkAt, inkAt is null ? null : inks), (fold, fold is null ? null : OnFoldPressed, FirstLineNumber),
                 (hints, past), (metrics, ink, Inverse, TabSize), seen),
@@ -926,7 +927,7 @@ public sealed class CodeBlock : StatelessComponent
         return (first, Math.Min(lineCount - 1, first + visible));
     }
 
-    /// <summary>The longest line drawn whole in a view that says where it stands across, in characters: more than most
+    /// <summary>The longest line drawn whole in a view that says where it stands across, in characters and in cells: more than most
     /// screens show, so sliding ordinary code across builds nothing.</summary>
     internal const int LongLine = 512;
 
@@ -946,10 +947,12 @@ public sealed class CodeBlock : StatelessComponent
     internal static bool ShowsOtherColumns(int widest, float from, float to, float columnWidth) =>
         widest > LongLine && FirstCellFrom(from, columnWidth) != FirstCellFrom(to, columnWidth);
 
-    /// <summary>The cells this block builds of a line of <paramref name="length"/> characters. Null: all of them.</summary>
-    private (int First, int Last)? SeenOf(int length, CodeMetrics metrics)
+    /// <summary>The cells this block builds of the line <paramref name="cells"/> maps. Null: all of them. A line of many
+    /// characters on few cells, as one of combining marks is, is drawn whole: a slide asks how many cells the code is wide
+    /// (<see cref="ShowsOtherColumns"/>), and would never come back for the rest of it.</summary>
+    private (int First, int Last)? SeenOf(CodeLineCells cells, CodeMetrics metrics)
     {
-        if (length <= LongLine || ViewportLeft is not { } left) return null;
+        if (cells.Text.Length <= LongLine || cells.Width <= LongLine || ViewportLeft is not { } left) return null;
         var first = FirstCellFrom(left, metrics.ColumnWidth);
         // The margin before the view is one to two of them, so three past its width leave one after it.
         return (first, first + (ViewportWidth <= 0 || metrics.ColumnWidth <= 0
@@ -1096,7 +1099,7 @@ public sealed class CodeBlock : StatelessComponent
             var at = point && ended ? cells.CellOf(from) : cells.StartOf(from);
             var until = point ? at + Math.Max(1, ended ? 0 : cells.EndOf(from + 1) - at) : cells.EndOf(to);
             // Nor one across from the view on a line drawn in part: a search in a file of one line marks every match in it.
-            if (SeenOf(cells.Text.Length, metrics) is { } seen && (until < seen.First || at > seen.Last)) continue;
+            if (SeenOf(cells, metrics) is { } seen && (until < seen.First || at > seen.Last)) continue;
             var left = metrics.ContentLeft + at * metrics.ColumnWidth;
             var width = (until - at) * metrics.ColumnWidth;
             // A mark of no width draws nothing: a range of characters that take no cell (a combining mark) has nowhere to

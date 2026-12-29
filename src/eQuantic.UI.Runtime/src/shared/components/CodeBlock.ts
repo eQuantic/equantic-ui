@@ -434,7 +434,7 @@ export class CodeBlock extends StatelessComponent {
         let kept: any; let said: any; 
         let hints = selectable && (kept = this.lineCells) != null && (($0) => (($0 != null && $eq.collections.count($0) > 0) && (said = $0, true)))(kept(index).hints) ? said : null;
         let past = hints == null ? null : this.inkPast(index, text.length, theme);
-        let seen = this.seenOf(text.length, metrics);
+        let seen = text.length <= CodeBlock.longLine ? null : this.seenOf(selectable ? this.cellsOf(index) : this.fillerCellsOf(index), metrics);
         return new Memo([...[text, tokens, [inkAt, inkAt == null ? null : inks], [fold, fold == null ? null : this.onFoldPressed, this.firstLineNumber], [hints, past], [metrics, ink, this.inverse, this.tabSize], seen]], () => this.lineRowAt(text, tokens, selectable ? this.cellsOf(index) : this.fillerCellsOf(index), seen, metrics, ink, theme, inkAt, inks, past, fold), { key: key });
     }
 
@@ -520,9 +520,9 @@ export class CodeBlock extends StatelessComponent {
         return widest > CodeBlock.longLine && CodeBlock.firstCellFrom(from, columnWidth) !== CodeBlock.firstCellFrom(to, columnWidth);
     }
 
-    seenOf(length: number, metrics: CodeBlock$CodeMetrics): [number, number] | null {
+    seenOf(cells: CodeLineCells, metrics: CodeBlock$CodeMetrics): [number, number] | null {
         let left: any; 
-        if (length <= CodeBlock.longLine || !((left = this.viewportLeft) != null)) return null;
+        if (cells.text.length <= CodeBlock.longLine || cells.width <= CodeBlock.longLine || !((left = this.viewportLeft) != null)) return null;
         let first = CodeBlock.firstCellFrom(left, metrics.columnWidth);
         return [first, first + (this.viewportWidth <= 0 || metrics.columnWidth <= 0 ? CodeBlock.cellsOfTheWidestView : $eq.num.saturate(Math.ceil(Math.fround(this.viewportWidth / metrics.columnWidth))) + 3 * CodeBlock.acrossMargin | 0) | 0];
     }
@@ -596,7 +596,7 @@ export class CodeBlock extends StatelessComponent {
             let at = point && ended ? cells.cellOf(from) : cells.startOf(from);
             let until = point ? at + Math.max(1, ended ? 0 : cells.endOf(from + 1 | 0) - at | 0) | 0 : cells.endOf(to);
             let seen: any; 
-            if ((seen = this.seenOf(cells.text.length, metrics)) != null && (until < seen[0] || at > seen[1])) continue;
+            if ((seen = this.seenOf(cells, metrics)) != null && (until < seen[0] || at > seen[1])) continue;
             let left = Math.fround(metrics.contentLeft + Math.fround(Math.fround(at) * metrics.columnWidth));
             let width = Math.fround(Math.fround(until - at | 0) * metrics.columnWidth);
             if (width <= 0 && !(decoration.kind === 'dots')) continue;

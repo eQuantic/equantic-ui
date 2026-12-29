@@ -91,6 +91,20 @@ public class CodeLineTextTests
         ((TextOf(root, "b").Bounds.X - TextOf(root, "a").Bounds.X) / Advance).Should().BeApproximately(3, 0.01f);
     }
 
+    /// <summary>A paragraph is ordered as a whole, and the runs of one are laid out word by word from the left: a string of
+    /// two words in Hebrew is one text, for the shaper to order, and the code around it keeps its columns.</summary>
+    [Fact]
+    public void AStretchThatReadsRightToLeft_IsATextOfItsOwn()
+    {
+        const string said = "\"\u05E9\u05DC\u05D5\u05DD \u05E2\u05D5\u05DC\u05DD\"";
+        var (root, _) = Drawn(Block($"Join({said}, {said});"));
+
+        var texts = Texts(root);
+        texts.Select(node => ((Text)node.Source).Content).Should().Equal("Join(", said, ", ", said, ");");
+        texts.Where(node => ((Text)node.Source).Content == said).Should().OnlyContain(node => ((Text)node.Source).Spans == null);
+        texts.Select(node => (node.Bounds.X - texts[0].Bounds.X) / Advance).Should().Equal(0, 5, 16, 18, 29);
+    }
+
     [Fact]
     public void WhatFollowsAPart_SaysItsOwnWordsAlone()
     {
