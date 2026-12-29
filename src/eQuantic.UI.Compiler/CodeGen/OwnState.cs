@@ -340,13 +340,8 @@ internal sealed class OwnState(Compilation compilation)
         var answering = nearer.SelectMany(at => at.GetMembers(property.Name)).OfType<IPropertySymbol>()
             .FirstOrDefault(own => own.GetMethod is not null && ClassTwin.Overridden(own).Contains(property, SymbolEqualityComparer.Default));
         return answering is not null && !ComponentChain.KeepsAStore(answering.OriginalDefinition)
-            && answering.OriginalDefinition.ReadDeclarations().Any() && !nearer.Any(at => AsksBelow(at, property.Name));
+            && answering.OriginalDefinition.ReadDeclarations().Any() && !nearer.Any(at => BaseCalls.Of(at, property.Name).Any());
     }
-
-    /// <summary>Whether the code of <paramref name="type"/> asks for <paramref name="name"/> as its base has it.</summary>
-    private static bool AsksBelow(INamedTypeSymbol type, string name) => type.OriginalDefinition.ReadDeclarations()
-        .SelectMany(reference => reference.GetSyntax().DescendantNodes()).OfType<MemberAccessExpressionSyntax>()
-        .Any(asked => asked.Expression is BaseExpressionSyntax && asked.Name.Identifier.ValueText == name);
 
     /// <summary>The primary constructor's parameters a member of the type reads, which the object then keeps.</summary>
     private static IEnumerable<ISymbol> CapturedBy(INamedTypeSymbol type) =>

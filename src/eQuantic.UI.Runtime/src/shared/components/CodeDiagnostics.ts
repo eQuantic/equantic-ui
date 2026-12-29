@@ -138,7 +138,7 @@ export class CodeDiagnostics {
 
     askEvery(generation: number, cancellation: CancellationToken) {
         let document = this._editor.document;
-        for (const provider of $eq.collections.listWalk(this.providers.slice())) this.askOne(provider, document, generation, cancellation);
+        for (const provider of $eq.collections.listWalk($eq.linq.toArray(this.providers))) this.askOne(provider, document, generation, cancellation);
     }
 
     async askOne(provider: any, document: CodeDocument, generation: number, cancellation: CancellationToken) {

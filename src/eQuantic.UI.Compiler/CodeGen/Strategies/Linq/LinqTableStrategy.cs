@@ -77,9 +77,10 @@ public class LinqTableStrategy : IExpressionIrStrategy
             return JsExpr.Template(BindNamedArguments(lazy, shaped, invocation, context), parts);
         }
 
-        // A deferred operator's source is read when its query is walked, so it is handed as it is (below).
+        // A deferred operator's source is read when its query is walked, so it is handed as it is (below), and so is a
+        // dictionary's, which .NET asks for its count before it walks it: read into an array first, it was never asked (#3064).
         var deferred = LinqSource.Deferred(name.Identifier.ValueText);
-        var receiver = deferred ? LinqSource.Lazy(receiverSyntax, context) : LinqSource.Ir(receiverSyntax, context);
+        var receiver = deferred || name.Identifier.ValueText == "ToDictionary" ? LinqSource.Lazy(receiverSyntax, context) : LinqSource.Ir(receiverSyntax, context);
         var args = shaped
             .Select(a => LinqSource.Argument(a, invocation, context))
             .ToArray();

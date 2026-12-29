@@ -153,8 +153,17 @@ public class MemberAccessStrategy : IExpressionIrStrategy
                 // `base.M` is the base's method called on THIS object, with no virtual dispatch, and
                 // `super` is not a value JavaScript lets anything be passed: `super.m.bind(super)`
                 // failed the whole module at parse.
+                // What Object and ValueType answer there no `super` has: the delegate asks what the call asks. A base's
+                // member that hides Object's (`new string ToString()`) is one of its own, under the name its twin gives it.
                 if (memberAccess.Expression is BaseExpressionSyntax)
-                    return JsExpr.Call(JsExpr.Member(member, "bind"), JsExpr.This);
+                    return method switch
+                    {
+                        _ when TwinMethodName.HoldsANameOfItsOwn(method) => JsExpr.Call(JsExpr.Member(member, "bind"), JsExpr.This),
+                        { Name: nameof(ToString), Parameters.Length: 0 } => JsExpr.Arrow("", Invocation.ToStringStrategy.OfTheBase(memberAccess, method, context)),
+                        { Name: nameof(Equals), Parameters: [{ Type.SpecialType: SpecialType.System_Object }] } =>
+                            JsExpr.Arrow(context.TypeAnnotations ? "$other: any" : "$other", Types.StructuralEqualsStrategy.OfTheBase(method, JsExpr.Identifier("$other"))),
+                        _ => JsExpr.Call(JsExpr.Member(member, "bind"), JsExpr.This),
+                    };
                 // An extension's method lives on the home its call goes to, so the group binds the
                 // receiver there, read once: `Ext.twice.bind(Ext, s)`. Bound to the receiver itself,
                 // it named a member the receiver never had, and making the delegate threw.

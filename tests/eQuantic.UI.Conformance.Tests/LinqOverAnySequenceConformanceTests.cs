@@ -74,6 +74,8 @@ public class LinqOverAnySequenceConformanceTests
     [InlineData("return new[] { 1, 2, 3 }.Except(new Queue<int>(new[] { 2 })).Sum();")]                                       // 4
     [InlineData("return new[] { 1, 2 }.Zip(new Stack<int>(new[] { 10, 20 }), (a, b) => a + b).Sum();")]                        // 33
     [InlineData("return new[] { 'a', 'b' }.SequenceEqual(\"ab\");")]                                                           // true
+    [InlineData("return \"\\uD83D\\uDE00\".SequenceEqual(new[] { '\\uD83D', '\\uDE00' });")]                                        // true
+    [InlineData("IEnumerable<char> s = \"\\uD83D\\uDE00\"; return s.ToDictionary(c => c).Count;")]                                   // 2
     [InlineData("return new[] { 1 }.Concat(new HashSet<int> { 2, 3 }).Count();")]                                             // 3
     [InlineData("return \"a\\uD83D\\uDE00\".OrderBy(c => c).Count();")]                                                     // 3
     [InlineData("var d = new Dictionary<string, int> { [\"a\"] = 1 }; var p = d.First(); return d.Contains(p);")]             // true
