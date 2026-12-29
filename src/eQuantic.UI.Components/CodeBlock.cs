@@ -285,8 +285,9 @@ public sealed class CodeBlock : StatelessComponent
         // Grows with the person's text size up to 1.3, as every other control's type does. The row grows with it: the
         // gutter, the caret, the selection and the folds all read the one number, the code's own line box times 1.15, at
         // the text size the frame states, which is what the text is drawn at (on the web, the browser's own).
-        var style = TypeStyle.OfSize(ControlMetrics.LabelSize(context, size),
-            FontWeight.Regular, 0f, TypeScaling.Linear(1, 1.3f)) with { Mono = true };
+        // The code's size is the one the ladder's look of this size states, by its type or its role (#2570).
+        var labelSize = ControlMetrics.LabelType(context, ControlMetrics.Container(context, size), size).Size;
+        var style = TypeStyle.OfSize(labelSize, FontWeight.Regular, 0f, TypeScaling.Linear(1, 1.3f)) with { Mono = true };
         // The gutter is as wide as its widest number — measured, not guessed, because a file with
         // 1000 lines needs a column a file with 10 does not — and a marker beside it, whichever line it is on.
         var widest = new string('0', lastLineNumber.ToString().Length);
@@ -1184,7 +1185,7 @@ public sealed class CodeBlock : StatelessComponent
                 CodeDecorationKind.Outline => new Positioned(new Box(new BoxStyle
                 {
                     Width = width, Height = metrics.LineHeight,
-                    BorderWidth = 1, BorderColor = color,
+                    Border = new Border(1, color),
                     CornerRadius = new CornerRadii(2),
                 }), top: top, start: left),
 

@@ -181,13 +181,13 @@ public class TextDirectionTests
     {
         StyleOf(Render(new Primitives.Box(new BoxStyle
         {
-            BorderWidth = 2, BorderColor = Theme.Border, BorderSides = BorderSides.Start,
+            Border = Border.Only(BorderSides.Start, 2, Theme.Border),
         }))).Should().Contain("border-block-width: 0").And.Contain("border-inline-width: 2px 0")
             .And.NotContain("border-width:");
 
         StyleOf(Render(new Primitives.Box(new BoxStyle
         {
-            BorderWidth = 1, BorderColor = Theme.Border, BorderSides = BorderSides.Bottom,
+            Border = Border.Only(BorderSides.Bottom, 1, Theme.Border),
         }))).Should().Contain("border-width: 0 0 1px 0").And.NotContain("border-inline-width");
     }
 

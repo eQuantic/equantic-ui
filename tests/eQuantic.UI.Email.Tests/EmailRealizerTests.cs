@@ -590,8 +590,8 @@ public class EmailSecondWaveTests
     [Fact]
     public void ABorderedBoxCarriesItsOutline()
     {
-        var card = new Box(new BoxStyle { BorderWidth = 1, BorderColor = Theme.Border });
-        var divider = new Box(new BoxStyle { BorderWidth = 1, BorderColor = Theme.Border, BorderSides = BorderSides.Top });
+        var card = new Box(new BoxStyle { Border = new Border(1, Theme.Border), });
+        var divider = new Box(new BoxStyle { Border = Border.Only(BorderSides.Top, 1, Theme.Border), });
 
         Html(card).Should().MatchRegex("border: 1px solid #[0-9a-f]{6}");
         Html(divider).Should().Contain("border-top: 1px").And.NotContain("border: 1px");
@@ -802,7 +802,7 @@ public class EmailRendererThirdWaveTests
         public float DisabledOpacity => inner.DisabledOpacity;
         public VariantColors Colors(Variant variant) => inner.Colors(variant);
         public TypeStyle Type(TypeRole role) => inner.Type(role) with { Family = new(family) };
-        public ShadowSpec Elevation(int level) => inner.Elevation(level);
+        public IReadOnlyList<ShadowSpec> Elevation(int level) => inner.Elevation(level);
         public float Shape(ShapeScale scale) => inner.Shape(scale);
     }
 }

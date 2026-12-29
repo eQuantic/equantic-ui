@@ -135,11 +135,11 @@ public class NavigationTakesItsOwnStyleTests
     private static float TrailingEdge(VisualNode node, IAppTheme theme)
     {
         var result = PhotonRealizer.Realize(node, 400, 800, theme, TestSettings.Light, new DisplayListBuilder());
-        return Find(result.Root)!.Style.BorderWidth;
+        return Find(result.Root)!.Style.Border.End.Width;
 
         static Box? Find(eQuantic.UI.Native.Framework.LayoutNode layout)
         {
-            if (layout.Source is Box { Style.BorderSides: BorderSides.End } box) return box;
+            if (layout.Source is Box box && box.Style.Width == SizeValue.Fixed(88)) return box;
             foreach (var child in layout.Children)
                 if (Find(child) is { } found) return found;
             return null;

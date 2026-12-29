@@ -3,6 +3,7 @@ import { CodeChange } from "./CodeChange";
 import { CodeEditorController } from "./CodeEditorController";
 import { CodePosition } from "./CodePosition";
 import { CodeRange } from "./CodeRange";
+import { CodeShift } from "./CodeShift";
 import { CodeSnippetStop } from "./CodeSnippetStop";
 
 export class CodeSnippetSession {
@@ -156,11 +157,12 @@ export class CodeSnippetSession {
         if ($eq.collections.count(change.edits) === 0) return;
         let growing = this.growing();
         for (const edit of $eq.collections.sequenceWalk(change.edits)) {
+            let shift = new CodeShift(edit);
             for (let s = 0; s < this._stops.length; s = s + 1 | 0) {
                 let ranges = this._stops[s].ranges;
                 for (let i = 0; i < ranges.length; i = i + 1 | 0) {
                     let range = ranges[i];
-                    $eq.collections.listSet(ranges, i, growing[s] ? new CodeRange(edit.carryAnchor(range.start), edit.carryReach(range.end)) : edit.carry(range));
+                    $eq.collections.listSet(ranges, i, growing[s] ? new CodeRange(shift.carryEnd(range.start), shift.carryReach(range.end)) : shift.carry(range));
                 }
             }
         }

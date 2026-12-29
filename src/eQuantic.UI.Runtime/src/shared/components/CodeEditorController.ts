@@ -36,6 +36,7 @@ import { CodeRows } from "./CodeRows";
 import { CodeSearch } from "./CodeSearch";
 import { CodeSearchPattern } from "./CodeSearchPattern";
 import { CodeSemanticTokens } from "./CodeSemanticTokens";
+import { CodeShift } from "./CodeShift";
 import { CodeShifts } from "./CodeShifts";
 import { CodeSignatureHelpSession } from "./CodeSignatureHelpSession";
 import { CodeSnippet } from "./CodeSnippet";
@@ -1219,7 +1220,8 @@ export class CodeEditorController {
     }
 
     carryOthers(edit: CodeEdit) {
-        for (let i = 0; i < this._others.length; i = i + 1 | 0) $eq.collections.listSet(this._others, i, $eq.withPatch(this._others[i], { selection: edit.carry(this._others[i].selection) }));
+        let shift = new CodeShift(edit);
+        for (let i = 0; i < this._others.length; i = i + 1 | 0) $eq.collections.listSet(this._others, i, $eq.withPatch(this._others[i], { selection: shift.carry(this._others[i].selection) }));
         this.merge();
     }
 
@@ -1318,9 +1320,11 @@ export class CodeEditorController {
                     let carets = units[unit];
                     if (reached && CodePosition.opLessThan(earliest, carets[carets.length - 1].selection.end)) {
                         let carried: CodeCaret[] = [];
+                        let shifts: CodeShift[] = [];
+                        for (const edit of $eq.collections.listWalk(step)) $eq.collections.listAdd(shifts, new CodeShift(edit));
                         for (const caret of $eq.collections.listWalk(carets)) {
                             let range = caret.selection;
-                            for (const edit of $eq.collections.listWalk(step)) range = edit.carry(range);
+                            for (const shift of $eq.collections.listWalk(shifts)) range = shift.carry(range);
                             $eq.collections.listAdd(carried, new CodeCaret(range, -1));
                         }
                         $eq.collections.listSet(left, unit, carried);

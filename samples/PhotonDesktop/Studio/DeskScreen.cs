@@ -100,8 +100,7 @@ public sealed class DeskScreen : StatelessComponent
             Box(new BoxStyle
             {
                 Width = SizeValue.Fill,
-                BorderWidth = 1,
-                BorderColor = theme.Border,
+                Border = new Border(1, theme.Border),
                 CornerRadius = new CornerRadii(Radius.Md),
                 Clip = true,
             }, ScrollView(Box(new BoxStyle
@@ -136,8 +135,7 @@ public sealed class DeskScreen : StatelessComponent
                     Area = BoxArea.Content,
                     ClipTo = BoxArea.Padding,
                 }),
-            BorderWidth = 6,
-            BorderColor = Ink,
+            Border = new Border(6, Ink),
             CornerRadius = new CornerRadii(28),
         }, Sheet(theme, "Over both layers")));
 
@@ -150,8 +148,7 @@ public sealed class DeskScreen : StatelessComponent
             Height = 200,
             Padding = EdgeInsets.All(Space.S5),
             Background = Brush.Layered(Desk, new GridPattern(24, theme.BorderStrong)),
-            BorderWidth = 6,
-            BorderColor = Ink,
+            Border = new Border(6, Ink),
             CornerRadius = new CornerRadii(28),
         }, Sheet(theme, "On the grid")));
 
@@ -168,8 +165,7 @@ public sealed class DeskScreen : StatelessComponent
         {
             Padding = EdgeInsets.Symmetric(Space.S4, Space.S3),
             Background = theme.Surface,
-            BorderWidth = 1,
-            BorderColor = theme.Border,
+            Border = new Border(1, theme.Border),
             CornerRadius = new CornerRadii(Radius.Sm),
         }, Text(text, TypeRole.BodyM, theme.TextPrimary, maxLines: 1));
 }

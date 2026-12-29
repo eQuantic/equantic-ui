@@ -1,0 +1,11 @@
+#nullable enable
+eQuantic.UI.Web.HtmlStyle.BorderBlockStyle.get -> string?
+eQuantic.UI.Web.HtmlStyle.BorderBlockStyle.set -> void
+eQuantic.UI.Web.HtmlStyle.BorderInlineStyle.get -> string?
+eQuantic.UI.Web.HtmlStyle.BorderInlineStyle.set -> void
+eQuantic.UI.Web.HtmlStyle.BorderBlockColor.get -> string?
+eQuantic.UI.Web.HtmlStyle.BorderBlockColor.set -> void
+eQuantic.UI.Web.HtmlStyle.BorderInlineColor.get -> string?
+eQuantic.UI.Web.HtmlStyle.BorderInlineColor.set -> void
+eQuantic.UI.Web.HtmlStyle.OutlineOffset.get -> string?
+eQuantic.UI.Web.HtmlStyle.OutlineOffset.set -> void

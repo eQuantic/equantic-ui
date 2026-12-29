@@ -1,0 +1,3 @@
+#nullable enable
+eQuantic.UI.Web.HtmlStyle.CaretColor.get -> string?
+eQuantic.UI.Web.HtmlStyle.CaretColor.set -> void

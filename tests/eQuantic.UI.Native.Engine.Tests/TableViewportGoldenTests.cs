@@ -23,8 +23,7 @@ public class TableViewportGoldenTests
         var columns = new UniformTableSpans(30, 96);
         var outline = new TableViewCell(0, 1, new Box(new BoxStyle
         {
-            BorderWidth = 2,
-            BorderColor = PhotonTheme.Instance.FocusRing,
+            Border = new Border(2, PhotonTheme.Instance.FocusRing),
             Width = SizeValue.Fill,
             Height = SizeValue.Fill,
         }), mark: true, rows: 5, columns: 2);
@@ -37,8 +36,7 @@ public class TableViewportGoldenTests
                 Width = SizeValue.Fill,
                 Height = SizeValue.Fill,
                 Background = pinned ? PhotonTheme.Instance.SurfaceSubtle : PhotonTheme.Instance.Surface,
-                BorderColor = PhotonTheme.Instance.Border,
-                BorderWidth = 0.5f,
+                Border = new Border(0.5f, PhotonTheme.Instance.Border),
                 Padding = new EdgeInsets(0, 6, 0, 6),
             }, new Text(label, TypeRole.Caption, maxLines: 1));
         })

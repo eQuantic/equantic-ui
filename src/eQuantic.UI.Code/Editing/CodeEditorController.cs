@@ -1707,8 +1707,9 @@ public sealed class CodeEditorController : ICodeSurfaceModel
     /// where they meet.</summary>
     private void CarryOthers(CodeEdit edit)
     {
+        var shift = new CodeShift(edit);
         for (var i = 0; i < _others.Count; i++)
-            _others[i] = _others[i] with { Selection = edit.Carry(_others[i].Selection) };
+            _others[i] = _others[i] with { Selection = shift.Carry(_others[i].Selection) };
         Merge();
     }
 
@@ -1875,10 +1876,12 @@ public sealed class CodeEditorController : ICodeSurfaceModel
                     if (reached && earliest < carets[^1].Selection.End)
                     {
                         var carried = new List<CodeCaret>();
+                        var shifts = new List<CodeShift>();
+                        foreach (var edit in step) shifts.Add(new CodeShift(edit));
                         foreach (var caret in carets)
                         {
                             var range = caret.Selection;
-                            foreach (var edit in step) range = edit.Carry(range);
+                            foreach (var shift in shifts) range = shift.Carry(range);
                             carried.Add(new CodeCaret(range, -1));
                         }
                         left[unit] = carried;
