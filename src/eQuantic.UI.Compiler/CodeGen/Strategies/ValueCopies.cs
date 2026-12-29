@@ -103,6 +103,8 @@ internal static class ValueCopies
             // A tuple whose items are boxed one by one is an array of its own by now, which says which of them are in a box:
             // a copy would not (#3169).
             && !(Boxing.IsABox(boxing.Type) && Boxing.ChangesWhenBoxed(value.Type))
+            // One that is given its name is copied under it (#3313).
+            && DefaultText.NameKept(value.Type, boxing.Type) is null
         // A delegate made from a method of a value is made over a copy of it, as C# boxes the receiver when
         // it makes the delegate: `Action<int> f = p.Move; f(4);` moves the delegate's copy and leaves `p` as
         // it was, where the twin bound the delegate to `p` itself (found by Copilot's second review of #697).

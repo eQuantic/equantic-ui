@@ -744,11 +744,10 @@ public class RecordTypeEmitter
         {
             var plainStruct = type is StructDeclarationSyntax
                 && ModelFor(type)?.GetDeclaredSymbol(type) is INamedTypeSymbol declared
-                && DefaultText.Of(declared) is { } fullName
-                    ? fullName
+                    ? DefaultText.Answered(declared, _converter.UsedHelpers)
                     : null;
             sb.Append(plainStruct is not null
-                ? $"toString(){(tsTypeDeclarations ? ": string" : "")} {{ return {JsStringLiteral.Quote(plainStruct)}; }} "
+                ? $"toString(){(tsTypeDeclarations ? ": string" : "")} {{ return {JsExprWriter.Write(plainStruct)}; }} "
                 : $"toString() {{ return {_converter.RecordText("this", printedName, Printed(type))}; }} ");
         }
         // What `base.ToString()` answers of it, where the type or a base of it writes one (#2985).

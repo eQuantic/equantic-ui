@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { equals } from './equals';
 import { hash } from './hash';
 import { sameKey } from './key-equality';
-import { anonymousObject, asReference, isAnonymous, isReference } from './marks';
+import { anonymousObject, asReference, isAnonymous, isReference, named, namedText, nameOf } from './marks';
 
 describe('a value held as plain JavaScript, marked as what it is in .NET (#742, #954)', () => {
   it('compares and hashes a list that went into object by reference, and a tuple by its elements', () => {
@@ -42,5 +42,36 @@ describe('a value held as plain JavaScript, marked as what it is in .NET (#742, 
   it('leaves a primitive alone', () => {
     expect(asReference('text')).toBe('text');
     expect(isReference('text')).toBe(false);
+  });
+});
+
+describe('the name of an object of a generic type', () => {
+  class Box {
+    toString(): string {
+      return nameOf(this);
+    }
+  }
+  class Told extends Box {
+    override toString(): string {
+      return 'told';
+    }
+  }
+
+  it('is the first it is given, which is the type it was made of', () => {
+    const box = named(new Box(), 'Shop.Over`1[System.Int32]');
+    expect(namedText(box, 'Shop.Box`1[System.Int32]')).toBe('Shop.Over`1[System.Int32]');
+    expect(`${box}`).toBe('Shop.Over`1[System.Int32]');
+  });
+
+  it('is given where the object is printed, and read by whoever prints it next', () => {
+    const box = new Box();
+    expect(namedText(box, 'Shop.Box`1[System.Int32]')).toBe('Shop.Box`1[System.Int32]');
+    expect(String(box)).toBe('Shop.Box`1[System.Int32]');
+  });
+
+  it('leaves a text of its own, and nothing for a null', () => {
+    expect(namedText(new Told(), 'Shop.Box`1[System.Int32]')).toBe('told');
+    expect(namedText(null, 'Shop.Box`1[System.Int32]')).toBe('');
+    expect(named(null, 'Shop.Box`1[System.Int32]')).toBeNull();
   });
 });

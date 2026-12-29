@@ -3606,9 +3606,9 @@ public class TypeScriptEmitter
                 // A class that never says what its text is writes its full name, as Object.ToString
                 // does: the twin wrote JavaScript's `[object Object]` (#570).
                 if (!asStatic && semanticModel?.GetDeclaredSymbol(cls) is INamedTypeSymbol declared
-                    && DefaultText.Of(declared) is { } fullName)
+                    && DefaultText.Answered(declared, _converter.UsedHelpers) is { } answered)
                     c.Member(JsClassMember.Method("", "toString", "", "", TypeAnnotations ? ": string" : "",
-                        JsStatement.Block([JsStatement.Return(JsExpr.Literal(JsStringLiteral.Quote(fullName)))])), cls);
+                        JsStatement.Block([JsStatement.Return(answered)])), cls);
                 // What `base.ToString()` answers of it, where the class or a base of it writes one (#2985).
                 if (!asStatic && semanticModel?.GetDeclaredSymbol(cls) is INamedTypeSymbol named
                     && DefaultText.NameAsked(named) is { } asked)
