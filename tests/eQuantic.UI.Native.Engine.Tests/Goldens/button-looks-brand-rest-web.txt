@@ -94,7 +94,7 @@
 ### css
 .eq-110bum{background-color:var(--eq-color-focus, light-dark(#1f7a4d, #4fd08c))}
 .eq-11yg588{align-items:stretch}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-12eyfrx:not(:where(.eq-pressable:not(:active) .eq-12eyfrx)){background-color:var(--eq-color-info-pressed, light-dark(#0f4e96, #a3cbf7))}
+.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,a[href],.eq-shape,input,textarea,select):active))) .eq-12eyfrx:not(:where(.eq-pressable:not(:active) .eq-12eyfrx)){background-color:var(--eq-color-info-pressed, light-dark(#0f4e96, #a3cbf7))}
 .eq-12riqn2{color:var(--eq-color-secondary-on, light-dark(#ffffff, #3a0f23))}
 .eq-14gnzcx{color:var(--eq-color-text-primary, light-dark(#231f16, #f3eedf))}
 .eq-1566de{white-space:pre}
@@ -104,7 +104,7 @@
 .eq-16x7aca{display:block}
 .eq-17y1zcu{background-color:var(--eq-color-tertiary-base, light-dark(#6a4c93, #bca3e0))}
 .eq-18mx06j{justify-content:safe center}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-18nzipc:not(:where(.eq-pressable:not(:active) .eq-18nzipc)){background-color:var(--eq-color-destructive-pressed, light-dark(#8c1d18, #f9a39d))}
+.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,a[href],.eq-shape,input,textarea,select):active))) .eq-18nzipc:not(:where(.eq-pressable:not(:active) .eq-18nzipc)){background-color:var(--eq-color-destructive-pressed, light-dark(#8c1d18, #f9a39d))}
 .eq-19dgm5h{gap:8px}
 .eq-19enql1{color:var(--eq-color-success-on, light-dark(#ffffff, #0b2a0d))}
 .eq-19fn805{height:36px}
@@ -114,7 +114,7 @@
 @media (hover: hover){:where(.eq-pressable:hover) .eq-1hs5ukc.eq-1hs5ukc:not(:where(.eq-pressable:not(:hover) .eq-1hs5ukc)){background-color:var(--eq-color-secondary-hover, light-dark(#7e3554, #dc99b5))}
 }
 .eq-1hwu9wq{letter-spacing:0.1px}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-1j3625e:not(:where(.eq-pressable:not(:active) .eq-1j3625e)){background-color:var(--eq-color-tertiary-pressed, light-dark(#523a75, #d2bfee))}
+.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,a[href],.eq-shape,input,textarea,select):active))) .eq-1j3625e:not(:where(.eq-pressable:not(:active) .eq-1j3625e)){background-color:var(--eq-color-tertiary-pressed, light-dark(#523a75, #d2bfee))}
 .eq-1jjc6f6{height:100%}
 .eq-1kflrsf{color:var(--eq-color-warning-on, light-dark(#ffffff, #2e1b00))}
 .eq-1o1uad7{border-radius:10px}
@@ -125,7 +125,7 @@
 .eq-1uhnwvg{flex-direction:row}
 .eq-1ul0h2v{color:var(--eq-color-destructive-on, light-dark(#ffffff, #410e0b))}
 .eq-1vzw3dm{min-width:64px}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-1w9gk0y:not(:where(.eq-pressable:not(:active) .eq-1w9gk0y)){background-color:var(--eq-color-primary-pressed, light-dark(#185f3c, #6fe0a5))}
+.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,a[href],.eq-shape,input,textarea,select):active))) .eq-1w9gk0y:not(:where(.eq-pressable:not(:active) .eq-1w9gk0y)){background-color:var(--eq-color-primary-pressed, light-dark(#185f3c, #6fe0a5))}
 .eq-1y2h7rf{border:1px solid var(--eq-color-border-strong, light-dark(#8c3b5e, #d58baa))}
 .eq-30o80s{padding:0 6px 0 6px}
 .eq-5ew4ww{min-width:0}
@@ -133,20 +133,20 @@
 .eq-acuwen{background-color:var(--eq-color-destructive-base, light-dark(#b3261e, #f2766e))}
 .eq-aexooi{flex-direction:column}
 .eq-akjizx{width:100%}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-ayhh03:not(:where(.eq-pressable:not(:active) .eq-ayhh03)){background-color:var(--eq-color-success-pressed, light-dark(#225e25, #9be09e))}
+.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,a[href],.eq-shape,input,textarea,select):active))) .eq-ayhh03:not(:where(.eq-pressable:not(:active) .eq-ayhh03)){background-color:var(--eq-color-success-pressed, light-dark(#225e25, #9be09e))}
 .eq-bo3n4y{flex-shrink:0}
 @media (hover: hover){:where(.eq-pressable:hover) .eq-cb3a6g.eq-cb3a6g:not(:where(.eq-pressable:not(:hover) .eq-cb3a6g)){background-color:var(--eq-color-warning-hover, light-dark(#9e5e00, #f3be65))}
 }
 .eq-cl6mtg{height:40px}
 .eq-dn0lev{background-color:var(--eq-color-info-base, light-dark(#1565c0, #7db4f2))}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-e13byt:not(:where(.eq-pressable:not(:active) .eq-e13byt)){background-color:var(--eq-color-warning-pressed, light-dark(#8a5200, #f6c97c))}
+.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,a[href],.eq-shape,input,textarea,select):active))) .eq-e13byt:not(:where(.eq-pressable:not(:active) .eq-e13byt)){background-color:var(--eq-color-warning-pressed, light-dark(#8a5200, #f6c97c))}
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-hk5fua:not(:where(.eq-pressable:not(:active) .eq-hk5fua)){background-color:var(--eq-color-surface-subtle, light-dark(#efe6d2, #332c22))}
+.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,a[href],.eq-shape,input,textarea,select):active))) .eq-hk5fua:not(:where(.eq-pressable:not(:active) .eq-hk5fua)){background-color:var(--eq-color-surface-subtle, light-dark(#efe6d2, #332c22))}
 @media (hover: hover){:where(.eq-pressable:hover) .eq-kfb1a7.eq-kfb1a7:not(:where(.eq-pressable:not(:hover) .eq-kfb1a7)){background-color:var(--eq-color-primary-hover, light-dark(#1c6d45, #5fd899))}
 }
 .eq-kngwsg{pointer-events:none}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-llgv7n:not(:where(.eq-pressable:not(:active) .eq-llgv7n)){background-color:var(--eq-color-secondary-pressed, light-dark(#6f2e4a, #e3a6c0))}
+.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,a[href],.eq-shape,input,textarea,select):active))) .eq-llgv7n:not(:where(.eq-pressable:not(:active) .eq-llgv7n)){background-color:var(--eq-color-secondary-pressed, light-dark(#6f2e4a, #e3a6c0))}
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
 .eq-mc2xdp{justify-content:flex-start}

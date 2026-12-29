@@ -30,12 +30,12 @@
 .eq-1hwu9wq{letter-spacing:0.1px}
 .eq-1jjc6f6{height:100%}
 .eq-1o1uad7{border-radius:10px}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-1u5fcab:not(:where(.eq-pressable:not(:active) .eq-1u5fcab)){background-color:#e0e0e0}
+.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,a[href],.eq-shape,input,textarea,select):active))) .eq-1u5fcab:not(:where(.eq-pressable:not(:active) .eq-1u5fcab)){background-color:#e0e0e0}
 .eq-1uhnwvg{flex-direction:row}
 .eq-1vzw3dm{min-width:64px}
 .eq-5ew4ww{min-width:0}
 .eq-96qelu{height:20px}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-a0chzp:not(:where(.eq-pressable:not(:active) .eq-a0chzp)){color:#115ea3}
+.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,a[href],.eq-shape,input,textarea,select):active))) .eq-a0chzp:not(:where(.eq-pressable:not(:active) .eq-a0chzp)){color:#115ea3}
 .eq-aexooi{flex-direction:column}
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
@@ -50,6 +50,6 @@
 .eq-mbtjfn{overflow:hidden}
 .eq-mc2xdp{justify-content:flex-start}
 .eq-qgp9o0{font-size:clamp(7.5px, calc(0.9375 * var(--eq-rem)), 19.5px)}
-.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-ux2jz3:not(:where(.eq-pressable:not(:active) .eq-ux2jz3)){color:#242424}
+.eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,a[href],.eq-shape,input,textarea,select):active))) .eq-ux2jz3:not(:where(.eq-pressable:not(:active) .eq-ux2jz3)){color:#242424}
 .eq-xhcqoy{padding:0 16px 0 16px}
 .eq-y9mhin{font-weight:600}
