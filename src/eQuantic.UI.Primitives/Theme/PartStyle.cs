@@ -45,6 +45,10 @@ public sealed record PartStyle
     /// </summary>
     public SizeValue? Width { get; init; }
 
+    /// <summary>The narrowest the part's box is drawn (<see cref="BoxStyle.MinWidth"/>), which holds whatever its parent
+    /// offers, as a box's minimum does: Material's text field states 280.</summary>
+    public float? MinWidth { get; init; }
+
     /// <summary>The height of the part's box (<see cref="BoxStyle.Height"/>), as <see cref="Width"/> is its width.
     /// </summary>
     public SizeValue? Height { get; init; }
@@ -119,6 +123,7 @@ public sealed record PartStyle
             // inherit the corners a look beneath it states: the farther layer would draw the shape.
             CornerRadius = PartDiff.NearerCorners(under.CornerRadius, over.CornerRadius, over.Shape),
             Shape = over.Shape ?? under.Shape,
+            MinWidth = over.MinWidth ?? under.MinWidth,
             Width = over.Width ?? under.Width,
             Height = over.Height ?? under.Height,
             Elevation = over.Elevation ?? under.Elevation,
@@ -242,6 +247,7 @@ public sealed record PartStyle
             // The gap for a child that sits on the border is the box's anatomy (#3011), and a look only draws the line.
             Border = border is { } outline ? outline.Resolve(theme, variant) with { Cutout = box.Border.Cutout } : box.Border,
             CornerRadius = corners,
+            MinWidth = MinWidth ?? box.MinWidth,
             Width = width ?? box.Width,
             Height = height ?? box.Height,
             Elevation = elevation ?? box.Elevation,

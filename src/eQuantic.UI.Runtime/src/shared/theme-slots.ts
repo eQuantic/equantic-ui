@@ -868,6 +868,8 @@ export class PartStyle implements Settled {
   border: ThemeBorder | null = null;
   cornerRadius: CornerRadii | null = null;
   shape: ShapeScaleValue | null = null;
+  /** C# `PartStyle.MinWidth`: the narrowest the part's box is drawn. */
+  minWidth: number | null = null;
   width: SizeValue | null = null;
   height: SizeValue | null = null;
   elevation: number | null = null;
@@ -1015,6 +1017,7 @@ export class PartStyle implements Settled {
       // The gap for a child that sits on the border is the box's anatomy (#3011), and a look only draws the line.
       border: border !== null ? withGap(border.resolve(theme, variant), gapOf(box.border)) : (box.border ?? new Border()),
       cornerRadius: corners,
+      minWidth: this.minWidth ?? box.minWidth,
       width: width ?? box.width,
       height: height ?? box.height,
       elevation: elevation ?? box.elevation,
@@ -2253,6 +2256,7 @@ export function slotPartStyle(data: unknown): PartStyle | null {
     border: slotThemeBorder(d.border),
     cornerRadius: slotCorners(d.cornerRadius),
     shape: slotValue<ShapeScaleValue>(d.shape),
+    minWidth: slotValue<number>(d.minWidth),
     width: slotSize(d.width),
     height: slotSize(d.height),
     elevation: slotValue<number>(d.elevation),

@@ -650,3 +650,11 @@ describe('a slot is read whole', () => {
     expect(members.filter((member) => !asked.has(member))).toEqual([]);
   });
 });
+
+describe('a part that states a minimum width', () => {
+  it('writes it on its box, over the box a component built, and keeps it through a merge', () => {
+    const merged = PartStyle.merge(new PartStyle({ minWidth: 280 }), new PartStyle({ height: 40 }))!;
+    expect((merged.applyTo({ minWidth: 64 }, photonTheme) as BoxStyle).minWidth).toBe(280);
+    expect((new PartStyle().applyTo({ minWidth: 64 }, photonTheme) as BoxStyle).minWidth).toBe(64);
+  });
+});

@@ -20,7 +20,6 @@ BoxStyle.Cursor  anatomy: the pointer the control shows
 BoxStyle.MaxHeight  anatomy: the control's size
 BoxStyle.MaxWidth  anatomy: the control's size
 BoxStyle.MinHeight  anatomy: the control's size
-BoxStyle.MinWidth  anatomy: the control's size, from its ladder and its slot
 BoxStyle.Scrolled  anatomy: a pinned header's own look, which its component states
 BoxStyle.Transform  later #2451: the transform vocabulary's reshape
 ContentStyle.Align  anatomy: how a line of text sits, which the component decides
