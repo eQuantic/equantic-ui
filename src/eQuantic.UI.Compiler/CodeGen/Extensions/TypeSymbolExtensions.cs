@@ -161,14 +161,15 @@ public static class TypeSymbolExtensions
     /// <para>
     /// Broader than <see cref="IsUiComponent"/> deliberately. That one asks "is this a component
     /// class", which a <c>Column</c> is not; origin stamping has to cover the vocabulary too, or a
-    /// click on a layout container finds nothing to select.
+    /// click on a layout container finds nothing to select. The vocabulary's own <c>VisualNode</c>, and not a class of the
+    /// app's that has its name: that one is the plain class it is.
     /// </para>
     /// </summary>
     public static bool IsVisualNode(this ITypeSymbol? type)
     {
         for (var t = type; t != null; t = t.BaseType)
         {
-            if (t.Name == "VisualNode") return true;
+            if (t.Name == "VisualNode" && t.ContainingNamespace?.ToDisplayString() == "eQuantic.UI.Primitives") return true;
         }
         return false;
     }

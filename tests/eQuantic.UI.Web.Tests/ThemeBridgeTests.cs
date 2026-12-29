@@ -73,7 +73,8 @@ public class ThemeBridgeTests
         ThemeBridge.SerializeJson(theme).Should()
             .Contain("\"display\":[13.333333,17.333334,\"bold\",-0.33333334,[[1,13.333333,17.333334],[2,24,30]]]");
         DesignSystemTsGenerator.Generate(theme).Should()
-            .Contain("display: new TypeStyle(13.333333, 17.333334, 'bold', -0.33333334, TypeScaling.stops(");
+            .Contain("display: new TypeStyle(13.333333, 17.333334, 'bold', -0.33333334, "
+                + "TypeScaling.stops([new TypeStop(1, 13.333333015441895, 17.33333396911621), new TypeStop(2, 24, 30)])),");
     }
 
     /// <summary>A fluid size's floor, share and ceiling cross whole as well: the browser divides each of them (#343).</summary>
