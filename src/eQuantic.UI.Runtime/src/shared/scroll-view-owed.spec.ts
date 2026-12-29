@@ -11,7 +11,7 @@ import { LayoutBuilder } from './layout-builder-node';
 import { MultiChildLayoutDelegate } from './layout-delegates';
 import type { VisualNodeValue } from './nodes';
 import { BoxConstraints, Point, ScrollRequest, Size } from './value-types';
-import { Column, LayoutId, ScrollView, Text } from './vocabulary';
+import { Column, LayoutId, Pressable, ScrollView, Text } from './vocabulary';
 
 const nextFrame = () =>
   new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
@@ -60,9 +60,18 @@ const column = (...children: unknown[]): VisualNodeValue => {
 };
 const builder = (build: (room: BoxConstraints) => VisualNodeValue) => new LayoutBuilder(build as never) as unknown as VisualNodeValue;
 
+interface Config {
+  offset?: number;
+  request?: ScrollRequest;
+  offsetCorrection?: number;
+  /** What the press around the view is: a tree's item is a `div` and any other a `button`, so a view whose press becomes
+   * one is written in another element. */
+  role?: 'treeItem';
+}
+
 /** A page of one scroll view, over what `content` answers at each build. */
 class Page extends StatefulComponent {
-  constructor(readonly content: () => VisualNodeValue, readonly config: { offset?: number; request?: ScrollRequest }) {
+  constructor(readonly content: () => VisualNodeValue, readonly config: Config) {
     super();
   }
 
@@ -71,11 +80,13 @@ class Page extends StatefulComponent {
   }
 
   build(): VisualNodeValue {
-    return column(new ScrollView(this.content() as never, 'vertical', { height: VIEWPORT, ...this.config }));
+    const { role, ...config } = this.config;
+    const scroller = new ScrollView(this.content() as never, 'vertical', { height: VIEWPORT, ...config });
+    return column(new Pressable(scroller, () => undefined, 'Read', null, false, null, role));
   }
 }
 
-const mount = (content: () => VisualNodeValue, config: { offset?: number; request?: ScrollRequest }): Page => {
+const mount = (content: () => VisualNodeValue, config: Config): Page => {
   const container = document.createElement('div');
   document.body.append(container);
   const page = new Page(content, config);
@@ -187,6 +198,45 @@ describe('a scroll view over what is not all there yet', () => {
     await nextFrame();
     expect(heightOf(view()), 'the builder built').toBe(2700);
     expect(view().scrollTop).toBe(40);
+  });
+
+  it('goes back where it stood in another element, once what is new in it was built', async () => {
+    let content = () => tall(2400);
+    const config: Config = { offset: 500 };
+    const page = mount(() => content(), config);
+    await nextFrame();
+    const before = view();
+    expect(before.scrollTop).toBe(500);
+    page.change(() => {
+      content = () => column(tall(300), builder(() => tall(2400)));
+      config.role = 'treeItem';
+    });
+    for (let turn = 0; view() === before && turn < 20; turn++) await Promise.resolve();
+    expect(view(), 'another element').not.toBe(before);
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(view().scrollTop, 'as far as it goes for now').toBe(100);
+    view().dispatchEvent(new Event('scroll'));
+    await nextFrame();
+    expect(heightOf(view()), 'the builder built').toBe(2700);
+    expect(view().scrollTop).toBe(500);
+  });
+
+  it('is moved by a correction from where it is going, and not from where it waits', async () => {
+    const config: Config = { offset: 500, offsetCorrection: 0 };
+    // The inner builder builds a pass after the outer one: the correction comes in between.
+    const page = mount(() => {
+      const inner = builder(() => tall(2400));
+      return column(tall(300), builder(() => {
+        config.offsetCorrection = 80;
+        return inner;
+      }));
+    }, config);
+    await nextFrame();
+    page.change(() => undefined);
+    await nextFrame();
+    expect(heightOf(view()), 'the builders built').toBe(2700);
+    expect(view().scrollTop).toBe(580);
   });
 
   it('is not taken from where it was asked to stand by the event of its own scroll', async () => {

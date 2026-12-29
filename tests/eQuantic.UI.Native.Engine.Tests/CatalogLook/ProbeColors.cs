@@ -14,7 +14,8 @@ namespace eQuantic.UI.Native.Engine.Tests;
 /// The table is DERIVED from the SDK's own theme: a name for every <see cref="ColorToken"/> <see cref="IAppTheme"/>
 /// answers as a property, and for every member of <see cref="VariantColors"/> of every <see cref="Variant"/> that is not
 /// one of those roles already (an outline's text IS the theme's primary text) and is not transparent (an outline's fill
-/// stays transparent: a component that tests for it would draw another tree). Each name's light leg is a colour of its
+/// stays transparent: a component that tests for it would draw another tree), and for every token of code the theme
+/// colours apart from its palette (<c>Code(Function)</c>). Each name's light leg is a colour of its
 /// own and its dark leg is the same three bytes turned, so a token built from another's dark leg alone is told from the
 /// token itself.
 /// </para>
@@ -23,6 +24,7 @@ internal sealed class ProbeColors
 {
     private readonly Dictionary<string, ColorToken> _roles = new(StringComparer.Ordinal);
     private readonly Dictionary<Variant, VariantColors> _variants = [];
+    private readonly Dictionary<CodeTokenKind, ColorToken> _code = [];
     private readonly Dictionary<(byte R, byte G, byte B), (string Name, string Kind)> _legs = [];
     private int _seed;
 
@@ -58,6 +60,9 @@ internal sealed class ProbeColors
                 _legs[(hover.Dark.R, hover.Dark.G, hover.Dark.B)] = ($"Colors({variant}).Hover", "Dark");
             }
         }
+
+        foreach (var kind in Enum.GetValues<CodeTokenKind>())
+            if (basis.Code(kind) != CodeInk.Of(basis, kind)) _code[kind] = Add($"Code({kind})");
     }
 
     /// <summary>The table, derived from the SDK's own theme and read once.</summary>
@@ -68,6 +73,10 @@ internal sealed class ProbeColors
 
     /// <summary>The probe's colours for a variant.</summary>
     public VariantColors Variant(Variant variant) => _variants[variant];
+
+    /// <summary>The probe's colour for a token of code the SDK's own theme colours itself (#1123), or null for one it takes from
+    /// its palette.</summary>
+    public ColorToken? Code(CodeTokenKind kind) => _code.TryGetValue(kind, out var token) ? token : null;
 
     /// <summary>The name of a colour as a tree holds it.</summary>
     public string Name(ColorToken token)

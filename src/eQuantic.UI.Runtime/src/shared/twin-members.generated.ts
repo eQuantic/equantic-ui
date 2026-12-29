@@ -28,6 +28,7 @@ import type { Focus, FocusScope } from './focus-nodes';
 import type { LayoutBuilder } from './layout-builder-node';
 import type { MultiChildLayoutDelegate, SingleChildLayoutDelegate } from './layout-delegates';
 import type { Listener } from './listener-node';
+import type { Measured } from './measured-node';
 import type { Overlay } from './overlay-nodes';
 import type { ComponentContext } from './photon-context';
 import type { PickedFile } from './picked-file';
@@ -41,9 +42,9 @@ import type { Sortable, SortableItem } from './sortable-nodes';
 import type { TableViewCell, TableViewport } from './table-nodes';
 import type { AppThemeExtensions, BadgeTheme, ButtonTheme, CalendarTheme, CardTheme, ChipTheme, ColorRoleExtensions, ControlsTheme, DensityLadder, DensityPair, IconButtonTheme, InputTheme, ListTheme, MarkdownTheme, MenuTheme, ModalTheme, NavigationTheme, NoticeTheme, PartDiff, PartStyle, ProgressTheme, SegmentedTheme, SelectionControlsTheme, SizeLadder, SortableTheme, TableTheme, ThemeBrush, ThemeColor, VariantStyles } from './theme-slots';
 import type { Upload } from './upload';
-import type { BoxConstraints, Color, ColorToken, ContextRequest, CornerRadii, EdgeInsets, FaceName, FluidSize, FontFamily, FontFile, FrameMessage, FramePost, LayoutMetrics, Point, PointerEvent, Rect, ResolvedInsets, ScrollRequest, ShadowSpec, Size, SizeValue, SortAnnouncements, SortDrop, Space, SpaceScale, TableOffset, TableRange, TableScrollRequest, TextEdit, TextEditingValue, TextReading, ThemeValues, Transform2D, TreePlace, TypeScale, TypeScaling, TypeStop, TypeStyle, VariantColors, WebContent, ZoneAnnouncements, ZoneDrop } from './value-types';
+import type { BoxConstraints, Color, ColorToken, ContextRequest, CornerRadii, EdgeInsets, FaceName, FluidSize, FontFamily, FontFile, FrameMessage, FramePost, ImageSource, LayoutMetrics, Point, PointerEvent, Rect, ResolvedInsets, ScrollRequest, ShadowSpec, Size, SizeValue, SortAnnouncements, SortDrop, Space, SpaceScale, TableOffset, TableRange, TableScrollRequest, TextEdit, TextEditingValue, TextReading, ThemeValues, Transform2D, TreePlace, TypeScale, TypeScaling, TypeStop, TypeStyle, VariantColors, WebContent, ZoneAnnouncements, ZoneDrop } from './value-types';
 import type { VisualNodeExtensions } from './visual-node-extensions';
-import type { AdaptiveNode, Adjustable, Anchored, ArtworkPattern, Box, BoxStyle, Brush, Column, ContextTarget, CuratedIcons, DescriptionPart, Directionality, DragDismiss, Draggable, Drawing, DrawingPattern, DropTarget, ExcludeSemantics, Flexible, GlobalKey, Gradient, GradientLine, GradientStop, Grid, GridPattern, GridTrack, Group, Hoverable, Icon, IconGlyph, Image, ImagePattern, InFlow, InView, InheritedComponent, KeyChord, LabelPart, LayeredBrush, LayoutId, LinearGradient, LinearOpacityGradient, Link, LiveRegion, LoopMotion, MergeSemantics, Navigable, OpacityGradient, OpacityMask, OpacityStop, Pattern, Pinned, Positioned, Presence, Pressable, Progress, RadialExtent, RadialGradient, RadialOpacityGradient, RangeValue, Row, SafeArea, ScrollView, Semantics, Shortcut, Simulated, SolidBrush, Spacer, Spinner, Stack, StyleDiff, TableSpans, Text, TextEntry, TextRun, Theme, TileLength, TransitionSpec, Vector, VectorDrawing, VectorGradient, VectorPaint, VectorShape, VectorStop, VisualNode } from './vocabulary';
+import type { AdaptiveNode, Adjustable, Anchored, ArtworkPattern, Box, BoxStyle, Brush, Column, ContextTarget, Control, CuratedIcons, DescriptionPart, Directionality, DragDismiss, Draggable, Drawing, DrawingPattern, DropTarget, ExcludeSemantics, Flexible, GlobalKey, Gradient, GradientLine, GradientStop, Grid, GridPattern, GridTrack, Group, Hoverable, Icon, IconGlyph, Image, ImagePattern, InFlow, InView, InheritedComponent, KeyChord, LabelPart, LayeredBrush, LayoutId, LinearGradient, LinearOpacityGradient, Link, LiveRegion, LoopMotion, MergeSemantics, Navigable, OpacityGradient, OpacityMask, OpacityStop, Pattern, Pinned, Positioned, Presence, Pressable, Progress, RadialExtent, RadialGradient, RadialOpacityGradient, RangeValue, Row, SafeArea, ScrollView, Semantics, Shortcut, Simulated, SolidBrush, Spacer, Spinner, Stack, StyleDiff, TableSpans, Text, TextEntry, TextRun, Theme, TileLength, TransitionSpec, Vector, VectorDrawing, VectorGradient, VectorPaint, VectorShape, VectorStop, VisualNode } from './vocabulary';
 import type { WebFrame } from './web-frame-node';
 import type { DragItem, DropZone } from './zone-nodes';
 
@@ -140,7 +141,7 @@ export type BrushMembers = [
 ];
 
 export type ButtonThemeMembers = [
-    MayRead<ButtonTheme, 'container' | 'controls' | 'minWidth'>,
+    MayRead<ButtonTheme, 'container' | 'controls' | 'icon' | 'minWidth'>,
     Reads<typeof ButtonTheme, 'default'>,
     Calls<typeof ButtonTheme, 'merge'>,
 ];
@@ -182,7 +183,7 @@ export type ChipThemeMembers = [
 ];
 
 export type CodeSurfaceMembers = [
-    Reads<CodeSurface, 'autofocus' | 'child' | 'gridSpan' | 'highlightedOption' | 'invalid' | 'model' | 'nodeKind' | 'notes' | 'optionsOrigin'>,
+    Reads<CodeSurface, 'child' | 'gridSpan' | 'highlightedOption' | 'invalid' | 'model' | 'nodeKind' | 'notes' | 'optionsOrigin'>,
     MayRead<CodeSurface, 'alignSelf' | 'bookmark' | 'caretColor' | 'description' | 'globalKey' | 'key' | 'label' | 'options'>,
     MayHold<CodeSurface, 'onChanged'>,
 ];
@@ -225,6 +226,11 @@ export type ContextTargetMembers = [
     Reads<ContextTarget, 'child' | 'enabled' | 'gridSpan' | 'nodeKind'>,
     MayRead<ContextTarget, 'alignSelf' | 'bookmark' | 'globalKey' | 'key'>,
     Holds<ContextTarget, 'onRequested'>,
+];
+
+export type ControlMembers = [
+    Reads<Control, 'child' | 'disabled' | 'gridSpan' | 'nodeKind'>,
+    MayRead<Control, 'alignSelf' | 'bookmark' | 'globalKey' | 'key'>,
 ];
 
 export type ControlsThemeMembers = [
@@ -466,8 +472,9 @@ export type IconGlyphMembers = [
 ];
 
 export type ImageMembers = [
-    Reads<Image, 'cornerRadius' | 'fit' | 'focalPoint' | 'gridSpan' | 'height' | 'label' | 'nodeKind' | 'source' | 'width' | 'zoom'>,
+    Reads<Image, 'aspect' | 'aspectRatio' | 'cornerRadius' | 'fit' | 'focalPoint' | 'gridSpan' | 'height' | 'label' | 'nodeKind' | 'source' | 'width' | 'zoom'>,
     MayRead<Image, 'alignSelf' | 'bookmark' | 'darkSource' | 'globalKey' | 'key'>,
+    Calls<Image, 'heightAt' | 'widthAt'>,
 ];
 
 export type ImageDataMembers = [
@@ -481,6 +488,10 @@ export type ImagePatternMembers = [
     MayRead<ImagePattern, 'darkSource' | 'fit'>,
     Calls<ImagePattern, 'withColors' | 'withOpacity'>,
     Calls<typeof ImagePattern, 'layered' | 'linear' | 'radial' | 'solid'>,
+];
+
+export type ImageSourceMembers = [
+    Reads<ImageSource, 'aspect' | 'height' | 'location' | 'width'>,
 ];
 
 export type InFlowMembers = [
@@ -557,9 +568,9 @@ export type ListThemeMembers = [
 ];
 
 export type ListenerMembers = [
-    Reads<Listener, 'behavior' | 'child' | 'gridSpan' | 'holdsPointer' | 'nodeKind'>,
+    Reads<Listener, 'behavior' | 'child' | 'gridSpan' | 'hearsPanZoom' | 'holdsPointer' | 'nodeKind'>,
     MayRead<Listener, 'alignSelf' | 'bookmark' | 'globalKey' | 'key'>,
-    MayHold<Listener, 'onPointerCancel' | 'onPointerDown' | 'onPointerHover' | 'onPointerMove' | 'onPointerScroll' | 'onPointerUp'>,
+    MayHold<Listener, 'onPointerCancel' | 'onPointerDown' | 'onPointerHover' | 'onPointerMove' | 'onPointerPanZoomEnd' | 'onPointerPanZoomStart' | 'onPointerPanZoomUpdate' | 'onPointerScroll' | 'onPointerUp'>,
 ];
 
 export type LiveRegionMembers = [
@@ -575,6 +586,12 @@ export type LoopMotionMembers = [
 export type MarkdownThemeMembers = [
     MayRead<MarkdownTheme, 'blockGap' | 'body' | 'bodyColor' | 'codeInverse' | 'codeLineNumbers' | 'heading1' | 'heading2' | 'heading3' | 'heading4' | 'headingColor' | 'headingSpace' | 'inlineCodeColor' | 'inlineCodeMaxSize' | 'listGap' | 'listIndent' | 'markerColor' | 'markerGap' | 'quoteIndent' | 'quotePaddingY' | 'quoteRuleColor' | 'quoteRuleWidth' | 'subheadingSpace' | 'tableBorderColor' | 'tableBorderWidth' | 'tableCellPaddingX' | 'tableCellPaddingY' | 'tableHeaderFill' | 'tableHeaderPaddingY' | 'tableRadius'>,
     Calls<typeof MarkdownTheme, 'merge'>,
+];
+
+export type MeasuredMembers = [
+    Reads<Measured, 'child' | 'gridSpan' | 'nodeKind'>,
+    MayRead<Measured, 'alignSelf' | 'bookmark' | 'globalKey' | 'key'>,
+    Holds<Measured, 'onChanged'>,
 ];
 
 export type MenuThemeMembers = [
@@ -658,14 +675,14 @@ export type OverlayMembers = [
 ];
 
 export type PartDiffMembers = [
-    MayRead<PartDiff, 'background' | 'borderColor' | 'borderWidth' | 'elevation' | 'foreground' | 'opacity'>,
+    MayRead<PartDiff, 'background' | 'borderColor' | 'borderWidth' | 'cornerRadius' | 'elevation' | 'foreground' | 'height' | 'opacity' | 'shape' | 'width'>,
     Calls<PartDiff, 'resolve'>,
     Calls<typeof PartDiff, 'merge'>,
 ];
 
 export type PartStyleMembers = [
-    MayRead<PartStyle, 'background' | 'borderColor' | 'borderWidth' | 'cornerRadius' | 'disabled' | 'elevation' | 'focus' | 'foreground' | 'hover' | 'iconSize' | 'opacity' | 'padding' | 'pressed' | 'role' | 'shape' | 'transition' | 'type'>,
-    Calls<PartStyle, 'applyTo'>,
+    MayRead<PartStyle, 'background' | 'borderColor' | 'borderWidth' | 'cornerRadius' | 'disabled' | 'elevation' | 'focus' | 'foreground' | 'height' | 'hover' | 'iconSize' | 'opacity' | 'padding' | 'pressed' | 'role' | 'shape' | 'transition' | 'type' | 'width'>,
+    Calls<PartStyle, 'applyTo' | 'statesNothing'>,
     Calls<typeof PartStyle, 'merge'>,
 ];
 
@@ -683,7 +700,7 @@ export type PatternMembers = [
 export type PhotonThemeMembers = [
     Reads<PhotonTheme, 'background' | 'border' | 'borderStrong' | 'disabledOpacity' | 'focusRing' | 'linkColor' | 'scrim' | 'spacing' | 'surface' | 'surfaceHighlight' | 'surfaceSubtle' | 'textInverse' | 'textMuted' | 'textPrimary' | 'textSecondary'>,
     MayRead<PhotonTheme, 'badge' | 'button' | 'calendar' | 'card' | 'chip' | 'controls' | 'iconButton' | 'input' | 'list' | 'markdown' | 'menu' | 'modal' | 'navigation' | 'notice' | 'progress' | 'segmented' | 'selectionControls' | 'table'>,
-    Calls<PhotonTheme, 'colors' | 'elevation' | 'shape' | 'type'>,
+    Calls<PhotonTheme, 'code' | 'colors' | 'elevation' | 'shape' | 'type'>,
     Reads<typeof PhotonTheme, 'instance'>,
 ];
 
@@ -705,7 +722,7 @@ export type PointMembers = [
 ];
 
 export type PointerEventMembers = [
-    Reads<PointerEvent, 'buttons' | 'delta' | 'kind' | 'modifiers' | 'phase' | 'pointer' | 'position' | 'scrollDelta' | 'timeMs'>,
+    Reads<PointerEvent, 'buttons' | 'delta' | 'kind' | 'modifiers' | 'panZoom' | 'phase' | 'pointer' | 'position' | 'scrollDelta' | 'stylus' | 'timeMs'>,
 ];
 
 export type PositionedMembers = [
@@ -796,7 +813,7 @@ export type ScrollRequestMembers = [
 
 export type ScrollViewMembers = [
     Reads<ScrollView, 'axis' | 'child' | 'fillViewport' | 'gridSpan' | 'height' | 'nodeKind' | 'offset' | 'width'>,
-    MayRead<ScrollView, 'alignSelf' | 'bookmark' | 'globalKey' | 'key' | 'request'>,
+    MayRead<ScrollView, 'alignSelf' | 'bookmark' | 'globalKey' | 'key' | 'offsetCorrection' | 'request'>,
     MayHold<ScrollView, 'onScrolled' | 'onViewportChanged'>,
 ];
 
@@ -962,7 +979,8 @@ export type StatusScaleMembers = [
 
 export type StyleDiffMembers = [
     Reads<StyleDiff, 'isEmpty'>,
-    MayRead<StyleDiff, 'backdropBlur' | 'background' | 'borderColor' | 'borderWidth' | 'elevation' | 'foreground' | 'opacity' | 'shadows' | 'transform'>,
+    MayRead<StyleDiff, 'backdropBlur' | 'background' | 'borderColor' | 'borderWidth' | 'cornerRadius' | 'elevation' | 'foreground' | 'height' | 'opacity' | 'shadows' | 'transform' | 'width'>,
+    Calls<typeof StyleDiff, 'requireStatedSize'>,
 ];
 
 export type TableOffsetMembers = [
@@ -1016,9 +1034,9 @@ export type TextEditingValueMembers = [
 ];
 
 export type TextEntryMembers = [
-    Reads<TextEntry, 'autofocus' | 'disabled' | 'gridSpan' | 'invalid' | 'kind' | 'lines' | 'nodeKind' | 'obscure' | 'role' | 'selectOnFocus' | 'value'>,
+    Reads<TextEntry, 'disabled' | 'gridSpan' | 'invalid' | 'kind' | 'lines' | 'nodeKind' | 'obscure' | 'role' | 'selectOnFocus' | 'value'>,
     MayRead<TextEntry, 'alignSelf' | 'bookmark' | 'description' | 'formatter' | 'globalKey' | 'key' | 'label' | 'placeholder'>,
-    MayHold<TextEntry, 'onChanged' | 'onFocusChanged' | 'onSubmit'>,
+    MayHold<TextEntry, 'onChanged' | 'onSubmit'>,
 ];
 
 export type TextReadingMembers = [

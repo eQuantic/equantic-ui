@@ -242,7 +242,8 @@ export class NameProbes {
  * `HandWrittenClasses`): owned before a page names anything, so an atomic declaration offered one takes its next name.
  */
 export const HAND_WRITTEN_CLASSES: readonly string[] = [
-  'eq-box', 'eq-desc', 'eq-entry', 'eq-field', 'eq-lift', 'eq-link', 'eq-loop', 'eq-press', 'eq-shape',
+  'eq-box', 'eq-desc', 'eq-entry', 'eq-field', 'eq-ink', 'eq-layer', 'eq-lift', 'eq-link', 'eq-loop', 'eq-press', 'eq-shape',
+  'eq-slot',
 ];
 
 /** Every name that is taken: the ones written by hand, the served rules' and the ones this registry inserted, gates included. */
@@ -364,7 +365,7 @@ export function atomicRuleText(className: string, family: string | null, declara
   const rule = `${stateSelector(family, className)}{${declaration}}`;
   // §10: hover never fires on touch, and a touch browser's tap leaves a STICKY emulated :hover behind, so the family
   // only exists for devices that can hover. The gate wraps the rule, never the hash: the class string stays identical.
-  return family === ':hover' || family === CONTROL_HOVER ? `@media (hover: hover){${rule}}` : rule;
+  return family === ':hover' || family === CONTROL_HOVER || family === NODE_HOVER ? `@media (hover: hover){${rule}}` : rule;
 }
 
 function insertRule(className: string, family: string | null, declaration: string): void {
@@ -540,6 +541,15 @@ export function atomicDeclaration(
   return undefined;
 }
 
+/** Take ONE resting declaration off an atomized element, for a parent that decides its child has none. */
+export function removeAtomicDeclaration(node: { attributes: Record<string, string | undefined> }, prop: string): void {
+  const kept = (node.attributes['class'] ?? '').split(' ').filter((cls) => {
+    const rule = ruleTexts.get(cls);
+    return !(rule && !rule.includes('\u0001') && rule.startsWith(`${prop}:`));
+  });
+  node.attributes['class'] = kept.join(' ');
+}
+
 /**
  * Replace ONE resting declaration of an atomized element: the class that carried the old value
  * goes, and the new one is merged in as mergeAtomicDeclaration merges it, so the class attribute is
@@ -553,11 +563,7 @@ export function replaceAtomicDeclaration(
   value: string,
 ): void {
   writeByRule(node as HtmlNode, (root) => {
-    const kept = (root.attributes['class'] ?? '').split(' ').filter((cls) => {
-      const rule = ruleTexts.get(cls);
-      return !(rule && !rule.includes('\u0001') && rule.startsWith(`${prop}:`));
-    });
-    root.attributes['class'] = kept.join(' ');
+    removeAtomicDeclaration(root, prop);
     mergeAtomicDeclaration(root, prop, value);
   });
 }
@@ -673,6 +679,11 @@ export function isAdaptiveGate(className: string): boolean {
   return gateCondition(className) !== null;
 }
 
+/** The adaptive gates a `class` attribute names. Most name none, and those are told without taking the list apart. */
+export function adaptiveGatesIn(classes: string): string[] {
+  return classes.includes('eq-v') ? classes.split(/\s+/).filter(isAdaptiveGate) : [];
+}
+
 /** The gate's rules, derived from its NAME (the C# AdaptiveGates.Css twin: joined, the same blob). */
 export function adaptiveGateRules(gate: string): string[] {
   const condition = gateCondition(gate);
@@ -738,6 +749,26 @@ export const CONTROL_FOCUS = 'focus';
 /** The family of a CONTROL's press (C# `StyleSink.ControlPressed`). */
 export const CONTROL_PRESSED = 'pressed';
 
+/** The three families of a box whose control is a `Control` (C# `StyleSink.NodeHover` and its two, #2602). */
+export const NODE_HOVER = 'node-hover';
+export const NODE_FOCUS = 'node-focus';
+export const NODE_PRESSED = 'node-pressed';
+
+/** The class of an enabled `Control`'s host (C# `StyleSink.ControlMarker`). */
+export const CONTROL_MARKER = 'eq-control';
+
+/**
+ * The class of a disabled `Control`'s host, which no family selects: it only stops the control around it, whose focus
+ * and press are not the ones in it (C# `StyleSink.DisabledControlMarker`).
+ */
+export const DISABLED_CONTROL_MARKER = 'eq-control-disabled';
+
+/** A `Control`'s host, enabled or not: where the control around it stops (C# `AnyControl`). */
+const ANY_CONTROL = `:is(.${CONTROL_MARKER}, .${DISABLED_CONTROL_MARKER})`;
+
+const FOCUSED_NODE = `.${CONTROL_MARKER}:has(:focus-visible):not(:has(${ANY_CONTROL} :focus-visible))`;
+const PRESSED_NODE = `.${CONTROL_MARKER}:active:not(:has(${ANY_CONTROL}:active))`;
+
 /**
  * The family of a HEADER's scroll: a box's `scrolled` diff applies while the nearest pinned header
  * around it carries SCROLLED_MARKER (C# `StyleSink.HeaderScrolled`, #1769). Not `scrolled`, the
@@ -773,6 +804,22 @@ export function stateSelector(family: string, className: string): string {
     return (
       `.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .${className}` +
       `:not(:where(.eq-pressable:not(:active) .${className}))`
+    );
+  // The same three of a control of several nodes (C# twin, #2602).
+  if (family === NODE_HOVER)
+    return (
+      `:where(.${CONTROL_MARKER}:hover) .${className}.${className}` +
+      `:not(:where(.${CONTROL_MARKER}:not(:hover) .${className}))`
+    );
+  if (family === NODE_FOCUS)
+    return (
+      `:where(${FOCUSED_NODE}) .${className}.${className}.${className}` +
+      `:not(:where(${FOCUSED_NODE} .${CONTROL_MARKER} .${className}))`
+    );
+  if (family === NODE_PRESSED)
+    return (
+      `:where(${PRESSED_NODE}) .${className}.${className}.${className}.${className}` +
+      `:not(:where(${PRESSED_NODE} .${CONTROL_MARKER} .${className}))`
     );
   if (family === HEADER_SCROLLED)
     return (

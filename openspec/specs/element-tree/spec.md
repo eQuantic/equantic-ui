@@ -654,18 +654,19 @@ what a frame builds and in which order, and what mounts and unmounts.
 
 The server SHALL draw a write-once page through a structural `MarkupHost` it keeps for the request,
 each prefetch round a frame of that one tree, and a client navigation's discovery of it SHALL run
-the same rounds through the same kind of host, keeping each component's wire form as it loads. After a frame, `ServerDataRounds` SHALL name the
-components to ask: each that loads data, that the frame reached and that was not asked, in the order
-the frame named them, save a stateless one below another asked in the same round, which SHALL wait for
-the next. A component that loaded SHALL have its positions marked, and only those subtrees SHALL build
-in the next frame, with the instance that loaded. A bound of five rounds SHALL count a round that
-reached a position, or a component holding none, that no round before it had; past it the page SHALL
-be drawn with what it has, its markup and payload agreeing. The markup SHALL be byte for byte what
-drawing the tree once per round wrote, and the hydration payload SHALL name each component by its
+the same rounds through the same kind of host. A component that loads data SHALL NOT be built before it has
+loaded: a frame that reaches one SHALL name it at its position and draw nothing there. After a frame,
+`ServerDataRounds` SHALL ask each component that loads data, that the frame reached and that was not asked,
+one at a time and in the order the frame named them, and SHALL have their positions, and only those, build in the
+next frame, with the instance that loaded. So a component that loads SHALL be built once, from its data, and one the
+tree leaves out SHALL be neither asked nor built. A round is a frame that reached a component to ask, and a bound of ten
+SHALL stop before the tenth asks: what still waits SHALL then be built with its defaults, in one more frame, its
+markup and payload agreeing. The markup SHALL be byte for byte what drawing the tree with its data from the start
+writes, and the hydration payload SHALL name each component by its
 position (`r{tree}/{type}@{slots}`) and carry every component that loads data or holds a value from the
-container, read off the instances that drew. An escape-hatch page SHALL draw each write-once bridge
+container, read off the instances that drew, or off those of a navigation's last round, which draws nothing. An escape-hatch page SHALL draw each write-once bridge
 through a structural host of its own, drawn once, putting back before a fresh instance builds what an
-earlier round loaded at its position.
+earlier round loaded at its position, and leaving one that loads data unbuilt until there is something to put back.
 
 #### Scenario: A round draws the instance that loaded
 
@@ -682,8 +683,55 @@ earlier round loaded at its position.
 #### Scenario: A chain deeper than the bound
 
 - **WHEN** each component of a chain exists only once the one above it has loaded, twelve deep
-- **THEN** the page is drawn after five rounds, and every link the payload says loaded reads loaded in
-  the markup
+- **THEN** the page is drawn with nine links loaded and the tenth at its defaults, and the payload says the same of each
+
+#### Scenario: A page that keeps a node built from its data
+
+- **WHEN** a page loads a file and keeps the editor it builds from it, `_editor ??= new CodeEditor(_text)`, and a browser asks for the
+  page
+- **THEN** the served HTML shows the file, and the page hydrates with it
+
+#### Scenario: A page that loads is built once
+
+- **WHEN** a page that loads its own data is requested, or a navigation asks for its data
+- **THEN** its prefetch runs first and it is built once
+
+#### Scenario: A layout that loads
+
+- **WHEN** the app's layout loads data too, and keeps a node it builds from it
+- **THEN** the layout is asked and built, then the page is, each built once, and both travel
+
+#### Scenario: A page its layout leaves out
+
+- **WHEN** the app's layout draws a sign-in form in place of a page that loads data and says its title, its description and its status
+  from it
+- **THEN** the page is neither asked nor built, and the title, the description and the status are the ones it says with nothing loaded
+
+#### Scenario: A component the page composes
+
+- **WHEN** a page loads how many cards it composes, and each card loads its title and keeps the text it builds from it
+- **THEN** each card is asked after the frame that reached it, and is built once, from its title
+
+#### Scenario: A component in any holder
+
+- **WHEN** a component that loads stands in any node of the vocabulary that takes a node
+- **THEN** the page the rounds end with is the one drawn with its data from the start
+
+#### Scenario: A component an animated builder answers
+
+- **WHEN** an `AnimatedBuilder` answers a new stateless component that loads, each time it is asked
+- **THEN** the builder is asked once while the rounds run, the component is asked once, and the page draws it with its data
+
+#### Scenario: A stateful section handed what its page loads
+
+- **WHEN** a page whose prefetch loads `675617` builds a stateful section that loads nothing, handing it
+  the loaded value through its constructor, and the server renders the page
+- **THEN** the served HTML shows `Section: 675617`, not the page's default
+
+#### Scenario: A stateful loader under a page that loads
+
+- **WHEN** a page that loads composes a stateful component that loads too
+- **THEN** each is asked once, and the component draws what it loaded
 
 ### Requirement: A render's channels are handed to it
 
@@ -990,31 +1038,6 @@ with the app's report and read its tally beside its frame summary.
 - **WHEN** a write-once bridge inside an escape-hatch page contains a failure while the server renders it
 - **THEN** it is reported through the request's boundary, as a failure in a write-once page is
 
-### Requirement: While the server loads a page's data, only what loads keeps its instance
-
-While `ServerDataRounds` runs, a position SHALL keep the stateful instance it holds when its parent's
-build hands it a fresh one only if that instance loads data (`IServerPrefetch`); any other stateful
-instance SHALL give the position to the fresh one, which leaves the old instance's position and enters
-the new one's as a first build does. `BuildOwner.KeepsInstance` SHALL say which instances a position
-keeps; the rounds SHALL arm it and put back what it held when they end, and a tree drawn for a person
-SHALL leave it null, which keeps every instance.
-
-#### Scenario: A stateful section handed what its page loads
-
-- **WHEN** a page whose prefetch loads `675617` builds a stateful section that loads nothing, handing it
-  the loaded value through its constructor, and the server renders the page
-- **THEN** the served HTML shows `Section: 675617`, not the page's default
-
-#### Scenario: A stateful loader under a page that loads
-
-- **WHEN** a page that loads composes a stateful component that loads too
-- **THEN** each is asked once, and the component draws what it loaded
-
-#### Scenario: Once the page has loaded
-
-- **WHEN** the tester pumps a page through its rounds and then pumps the page again with a fresh instance
-- **THEN** the stateful section keeps its instance, and nothing mounts or unmounts
-
 ### Requirement: A global key carries its position across parents
 
 A node that carries a `GlobalKey` and is placed, in one build, under another parent than the one its
@@ -1091,6 +1114,68 @@ already run eight renders.
 - **WHEN** a component asks for another build in a microtask after each of its renders
 - **THEN** the task runs more than one render and at most eight, and the rest wait for animation frames, each frame
   running at most eight
+
+### Requirement: A key that comes back as another element is replaced once, at its new place
+
+When a rebuild lowers a keyed child of the web to an element of another tag, the browser SHALL replace that child's
+element once, and the parent SHALL hold exactly the new list's children, in the new list's order, whatever else the
+rebuild moved, inserted or removed. Every other keyed child SHALL keep its element.
+
+#### Scenario: The list reorders in the same rebuild
+
+- **WHEN** a parent of spans keyed A, B, C, D and E is rebuilt as A, C, B, D, E, with C now a `section`
+- **THEN** it holds a span, a section, a span, a span and a span, and A, B, D and E are the elements they were
+
+#### Scenario: An item is inserted before the key
+
+- **WHEN** a parent of spans keyed A, C and E is rebuilt as a `b` keyed N, a `section` keyed C and an `i` keyed M
+- **THEN** it holds the `b`, the `section` and the `i`, in that order
+
+### Requirement: Siblings that repeat a key are matched one to one
+
+When siblings of the web share a key, a rebuild SHALL match each old one to one new one at most, SHALL remove each old
+one left without a new one, and SHALL insert each new one left without an old one, so the parent SHALL hold exactly the
+new list's children, in the new list's order. The children the two lists begin with alike, and then those they end with
+alike, SHALL be matched by place. Of the rest, those that share a key SHALL be matched in order: the first old one to the
+first new one, the second to the second, and so on.
+
+#### Scenario: Two siblings of one key move together
+
+- **WHEN** a parent of children keyed T, T and A is rebuilt as A, T, T
+- **THEN** it holds three children, the A it had and then the two T's it had, in the order they had
+
+#### Scenario: One of two siblings of one key goes
+
+- **WHEN** a parent of children keyed T, T and A is rebuilt as B, T, C
+- **THEN** it holds three children, and the T is the first of the two it had
+
+#### Scenario: One of two siblings of one key goes, before what both lists end with
+
+- **WHEN** a parent of children keyed T, T and A is rebuilt as B, T, A
+- **THEN** it holds three children, the A it had and before it the T that stood before it
+
+### Requirement: A keyed child of a container that wraps it keeps its element across a reorder
+
+Where the web lowers each child of a container inside an element of the container's own, a layer of a `Stack` in its cell
+and a `LayoutId` of a custom layout in its wrapper, that element SHALL carry the child's key, on the server and in the
+browser alike, so a rebuild that reorders the keyed children SHALL keep each child's element. A `LayoutId`'s wrapper SHALL
+carry its bookmark too. The key SHALL be the one the child the container was handed carries: a key that a component's
+build gives its own root SHALL stay on that root alone.
+
+#### Scenario: A layer that keys its own root
+
+- **WHEN** a stack's layer is a component of no key whose build returns a node keyed `c`
+- **THEN** the layer's cell carries no key, and the element of that node carries `c`
+
+#### Scenario: The layers of a stack rotate
+
+- **WHEN** a stack of three keyed layers is rebuilt with its layers rotated
+- **THEN** each layer is the element it was, in the layers' new order
+
+#### Scenario: The children of a custom layout rotate
+
+- **WHEN** a `CustomMultiChildLayout` of three keyed `LayoutId`s is rebuilt with its children rotated
+- **THEN** each child is the element it was, in the children's new order
 
 ### Requirement: What leaves its section in the browser keeps what the section says
 

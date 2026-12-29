@@ -19,8 +19,23 @@ internal sealed class ProviderQuestion
     /// <summary>A session's question, whose failures go to <paramref name="failed"/>.</summary>
     internal ProviderQuestion(Action<Exception> failed) => _failed = failed;
 
+    /// <summary>The question of a session about the whole text of <paramref name="editor"/>: <paramref name="edited"/> hears
+    /// of every change to it, and <paramref name="check"/> of another language, since what was said was said in the one
+    /// before.</summary>
+    internal static ProviderQuestion AboutText(CodeEditorController editor, Action<CodeChange> edited, Action check,
+        Action<Exception> failed)
+    {
+        editor.Changed += edited;
+        editor.Highlighter.LanguageChanged += check;
+        return new ProviderQuestion(failed);
+    }
+
     /// <summary>Whether a question is waiting to be asked, or for its answer.</summary>
     internal bool IsOut => _request is not null;
+
+    /// <summary>Whether a provider threw at this question. One that throws at a question dropped since says nothing of
+    /// it.</summary>
+    internal bool Threw { get; private set; }
 
     /// <summary>Drops the question that is out: nothing it asked is handed over any more.</summary>
     internal void Drop()
@@ -45,6 +60,7 @@ internal sealed class ProviderQuestion
         Drop();
         var request = new CancellationTokenSource();
         _request = request;
+        Threw = false;
         var number = _number;
         if (pause > TimeSpan.Zero) _ = Rest(pause, ask, number, request.Token);
         else ask(number);
@@ -121,7 +137,11 @@ internal sealed class ProviderQuestion
     private void One<T>(int number, Func<CancellationToken, Task<T?>> ask, Action<T?> answered) where T : class
     {
         if (number != _number || _request is not { } request) return;
-        _ = ProviderRequest.Answer(ask, request.Token, _failed, answer =>
+        _ = ProviderRequest.Answer(ask, request.Token, error =>
+        {
+            if (number == _number) Threw = true;
+            _failed(error);
+        }, answer =>
         {
             if (number == _number) answered(answer);
         });

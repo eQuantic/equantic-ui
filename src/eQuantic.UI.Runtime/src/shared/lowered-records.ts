@@ -32,6 +32,7 @@
 
 import type { HtmlNode } from '../core/types';
 import type { Element as Position } from './components/Element';
+import { Scoped } from './scoped';
 import { isAtomicClass } from './style-atomizer';
 
 /** A node of a lowering as its own lowering left it, before any parent acted on it. */
@@ -88,7 +89,7 @@ const byRoot = new WeakMap<object, LoweredRecord>();
 /** The rules kept for a node nothing has a record of, one list for each who draws it again (`rulesOn`): an animated
  * builder inside another holds the same nodes as the one around it, and each draws frames of its own. */
 const followed = new WeakMap<object, RootRule[][]>();
-let open: LoweredRecord | null = null;
+const open = new Scoped<LoweredRecord | null>(null);
 
 /** The positions the owner built while `collectBuilds` runs, in the order they built. */
 let built: Position[] | null = null;
@@ -112,7 +113,7 @@ export function collectBuilds<T>(build: () => T): { result: T; positions: Positi
 
 /** The component lowering in flight, innermost first: what declares a shortcut now. */
 export function openRecord(): LoweredRecord | null {
-  return open;
+  return open.value;
 }
 
 /**
@@ -142,7 +143,7 @@ export function lowerRecorded(
   position: Position,
   inputs: unknown,
   lower: () => HtmlNode | null,
-  parent: LoweredRecord | null = open,
+  parent: LoweredRecord | null = open.value,
 ): HtmlNode | null {
   if ((position.configuration as { nodeKind?: string }).nodeKind === 'component') lowerings++;
   const record: LoweredRecord = {
@@ -162,13 +163,7 @@ export function lowerRecorded(
 
 /** Runs `lower` with `record` as the lowering in flight, so what is lowered and declared in it stands below `record`. */
 export function lowerWithin<T>(record: LoweredRecord, lower: () => T): T {
-  const outer = open;
-  open = record;
-  try {
-    return lower();
-  } finally {
-    open = outer;
-  }
+  return open.during(record, lower);
 }
 
 /** Keeps `lowered` as what `record`'s position drew, as its own lowering left it. */
@@ -186,7 +181,7 @@ export function keep(record: LoweredRecord, lowered: HtmlNode | null): void {
 /**
  * An ancestor reads what `node` lowered to, or walks into it: when it is a component's root, that
  * component cannot be lowered alone. Called by every reader of a lowered child, and on every node a
- * walk over a lowered subtree visits.
+ * walk over a lowered subtree visits, but the ones the walk settles by the root alone (a composite's cells).
  */
 export function reachedInto(node: HtmlNode | null | undefined): void {
   if (!node) return;
@@ -251,7 +246,8 @@ export function patchableAt(position: Position): LoweredRecord | null {
 /**
  * What the record's parents did to its root, done again to `next`, the root a lowering alone made.
  * Null when what they did cannot be said exactly: the replay of the snapshot does not give back the
- * root the page drew, so the record must not be patched alone.
+ * root the page drew, so the record must not be patched alone. An id is a composite's, counted over the
+ * roles of its row's cells: a root whose role changed counts another way, and its composite counts again.
  */
 export function replay(
   record: Pick<LoweredRecord, 'root' | 'snapshot' | 'rules'>,
@@ -264,6 +260,7 @@ export function replay(
   // cannot say exactly is refused rather than guessed.
   const check = redo(before, record.rules, drawn, before, drawn.tag);
   if (!check || !same(check.root, snapshotOf(drawn))) return undefined;
+  if (before.attributes['id'] !== drawn.attributes['id'] && before.attributes['role'] !== next.attributes['role']) return undefined;
   const done = redo(before, record.rules, drawn, snapshotOf(next), next.tag);
   if (!done) return undefined;
   if (done.root.key === undefined) delete next.key;

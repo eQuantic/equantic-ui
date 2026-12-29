@@ -330,6 +330,28 @@ describe('lowering — cross-pinned with the C# WebRealizer', () => {
     expect(taking.events['mousedown']).toBeUndefined();
   });
 
+  it('Pressable disabled that may not take the keyboard says so and still cancels its press (#1122)', () => {
+    // A browser sends no mousedown from a disabled button, and takes the keyboard from the code all the same.
+    const node = lowerVisualNode(
+      {
+        nodeKind: 'pressable',
+        child: { nodeKind: 'text', content: 'X', role: 'label', maxLines: 1 },
+        onPressed: () => {},
+        disabled: true,
+        canRequestFocus: false,
+      } as VisualNodeValue,
+      ctx,
+    );
+    expect(node.attributes['aria-disabled']).toBe('true');
+    expect(node.attributes['disabled']).toBeUndefined();
+    expect(node.events['click']).toBeUndefined();
+    let prevented = false;
+    (node.events['mousedown'] as unknown as (event: unknown) => void)({
+      preventDefault: () => (prevented = true),
+    });
+    expect(prevented).toBe(true);
+  });
+
   /** C# twin and Photon: APressableThatLentItselfIsOneStopTests. */
   it('Pressable that may not take the keyboard is the button it holds, and a press on that button is the button\'s (#2646)', () => {
     const words = (content: string) => ({ nodeKind: 'text', content, role: 'label', maxLines: 1 });

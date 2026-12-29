@@ -126,6 +126,9 @@ public sealed class CodeCompletion
     public bool Invoke()
     {
         if (_editor.ReadOnly || Providers.Count == 0) return false;
+        // An app asks from a button of its own too, which no key told the list of actions of (#1122): it would keep the
+        // arrows and Enter under this one.
+        _editor.Actions.Leave();
         Open(WordStart(_editor.Caret), CodeCompletionTrigger.Invoked, null, Providers.ToList());
         return true;
     }
@@ -813,7 +816,7 @@ public sealed class CodeCompletion
     private bool InCommentOrString(CodePosition caret)
     {
         if (caret.Column == 0) return false;
-        foreach (var token in _editor.Highlighter.TokensFor(_editor.Document, caret.Line))
+        foreach (var token in _editor.Highlighter.GrammarFor(_editor.Document, caret.Line))
         {
             if (token.Start <= caret.Column - 1 && caret.Column - 1 < token.End)
                 return token.Kind is CodeTokenKind.Comment or CodeTokenKind.String;

@@ -85,6 +85,9 @@ public sealed class ConsoleLayout(VisualNode body) : StatefulComponent
         // A list and then a wall of plates in one scroll view, the wall building only the rows in view and counting its
         // columns from the width it has: written once for this page and the Studio's gallery (#2066).
         new(Icons.Table, "Specimen wall", "/specimen-wall"),
+        // Two lists with a note between them that opens and closes, in one scroll view: nobody says how tall the note is,
+        // and the list after it is built from what it measured (#2067).
+        new(Icons.Menu, "Trail log", "/trail-log"),
     ];
 
     /// <summary>Whether the compact drawer is up. The layout's, so a navigation keeps it.</summary>
@@ -146,7 +149,7 @@ public sealed class ConsoleLayout(VisualNode body) : StatefulComponent
     /// What the breadcrumb calls the page at <paramref name="location"/>, and the destination it
     /// lights. A destination of the sidebar is its own. The screens the sidebar does not list are
     /// reached from another one, and the passkeys and the recovery codes light the identity they
-    /// belong to, as the desk and the azulejo light the colours that lead to them, an item of the stock lights the server data its bar is, the formula scenes light the spreadsheet they draw, the framed page lights the frames that show it, and the layers light the focus they are about; the scrolled header is the browser suite's page, which no destination leads to. A path no screen declares is the not-found page's, so a screen added to the app is
+    /// belong to, as the desk and the azulejo light the colours that lead to them, an item of the stock lights the server data its bar is, the formula scenes light the spreadsheet they draw, the framed page lights the frames that show it, the fields and the layers light the focus they are about, and the pictures light the layout screen that links to them; the scrolled header is the browser suite's page, which no destination leads to. A path no screen declares is the not-found page's, so a screen added to the app is
     /// added to the sidebar or here.
     /// </summary>
     private static (string Title, string Lit) Destination(string location)
@@ -164,10 +167,13 @@ public sealed class ConsoleLayout(VisualNode body) : StatefulComponent
             "/desk" => ("Desk", "/colors"),
             "/azulejo" => ("Azulejo", "/colors"),
             "/sheet-goldens" => ("Sheet goldens", "/sheet"),
+            "/shares" => ("Shares", "/layout"),
             "/header" => ("Scrolled header", ""),
             "/brushes" => ("Brushes", ""),
+            "/control-states" => ("Control states", ""),
             "/frames/inside" => ("Framed", "/frames"),
-            "/focus/layers" => ("Focus", "/focus"),
+            "/focus/fields" or "/focus/layers" => ("Focus", "/focus"),
+            "/pictures" => ("Pictures", "/layout"),
             _ => ItemAt(location) is null ? ("Not found", "") : ("Stock", "/server-data"),
         };
     }

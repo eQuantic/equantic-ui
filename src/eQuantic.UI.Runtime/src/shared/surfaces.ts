@@ -9,10 +9,11 @@
  */
 
 /**
- * Every surface, in the order a write settles them. A table fits itself to the scroller around it, which has its offset by
+ * Every surface, in the order a write settles them. A measured box is read once the scroll views have their offsets, and
+ * before what is sized from it. A table fits itself to the scroller around it, which has its offset by
  * then, and a custom layout places boxes a table or a canvas inside it was measured in, whose observers draw them again.
  */
-const SURFACES = ['camera', 'frame', 'table', 'canvas', 'layoutBuilder', 'customLayout'] as const;
+const SURFACES = ['camera', 'frame', 'measured', 'table', 'canvas', 'layoutBuilder', 'customLayout'] as const;
 
 /** A surface, by the name its module registers it under. */
 export type SurfaceName = (typeof SURFACES)[number];

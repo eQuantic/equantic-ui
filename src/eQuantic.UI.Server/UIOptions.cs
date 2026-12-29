@@ -66,7 +66,7 @@ public class UIOptions
     /// <summary>
     /// Lets a Server Action take, as a parameter, the types <paramref name="assemblies"/> declare, besides those of the
     /// assemblies the app scans: a DTO of a library its apps share. A type of any other assembly, the framework's own and a
-    /// third party's among them, is refused.
+    /// third party's among them, is refused. .NET's base library is taken by a list of its types, so naming it here adds none.
     /// </summary>
     public UIOptions AllowServerActionTypesFrom(params Assembly[] assemblies)
     {
@@ -656,6 +656,25 @@ public class UIOptions
     }
 
     private bool? _linkedShellStylesheet;
+
+    /// <summary>
+    /// Whether a page, a Server Action, an upload and an event format numbers and dates with the regional settings of the
+    /// account the server runs under, when the request is in that account's culture (#2398). Off by default, and
+    /// <c>Eq:UI:ServerAccountFormats</c> in configuration: every server formats a culture as .NET ships it, whatever
+    /// account and system it runs on, and a page in it links the culture's data instead of carrying it, about 9 KB.
+    /// <para>
+    /// Only Windows has such settings. Turn it on for an app whose formats are set in the regional settings of its server's
+    /// account. An app that wants a format of its own states it on the culture it gives <c>UseRequestLocalization</c>, and
+    /// that is kept whatever this says.
+    /// </para>
+    /// </summary>
+    public bool ServerAccountFormats
+    {
+        get => _serverAccountFormats ?? _configured.ServerAccountFormats ?? false;
+        set => _serverAccountFormats = value;
+    }
+
+    private bool? _serverAccountFormats;
 
     /// <summary>
     /// Whether every response says <c>x-powered-by: eQuantic.UI</c>: the name alone, with no version. On by default, and

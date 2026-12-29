@@ -3,6 +3,7 @@
  * state diffs and the background layers, in the C# `HtmlStyle.ToCssString` property order. It imports no family.
  */
 
+import { StateCorners } from '../state-corners';
 import { assertNever } from '../../utils/assert-never';
 import type { HtmlNode } from '../../core/types';
 import { floatText, hex, motionTime, num, px, tokenValue } from '../css-values';
@@ -188,10 +189,10 @@ export function sizeValue(size: SizeValueValue | undefined, vertical = false): s
 
 export type StyleEntries = Partial<Record<string, string | undefined>>;
 
-export function element(tag: string, style: StyleEntries, children: HtmlNode[] = []): HtmlNode {
+export function element(tag: string, style: StyleEntries, children: HtmlNode[] = [], semanticClass?: string): HtmlNode {
   return {
     tag,
-    attributes: atomicAttrs(style),
+    attributes: atomicAttrs(style, semanticClass),
     events: {},
     children,
   };
@@ -252,13 +253,34 @@ export function transitionValue(spec: TransitionSpecValue, left?: ReadonlySet<st
   if (channels & StyleChannels.transform) properties.push('transform');
   if (channels & StyleChannels.shadow) properties.push('box-shadow');
   if (channels & StyleChannels.filters) properties.push('filter', 'backdrop-filter');
-  if (channels & StyleChannels.size) properties.push('width', 'height', 'max-width', 'max-height');
+  // The corners are geometry too (C# twin, #2569).
+  if (channels & StyleChannels.size) properties.push('width', 'height', 'max-width', 'max-height', 'border-radius');
   // Without `left`'s properties (C# `TransitionExcept`): the members a box's collapsed look writes follow the scroll
   // exactly, so they stay out of its transition or each frame's value would glide behind the finger (#1558).
   return properties
     .filter((property) => !left?.has(property))
     .map((property) => `${property} ${timing}`)
     .join(', ');
+}
+
+/**
+ * The list for the sizes alone, or undefined where the spec does not name Size: what the slot of a box a state resizes
+ * glides (#2569), which draws no corner and no colour (C# `SizeTransition`).
+ */
+export function sizeTransition(spec: TransitionSpecValue): string | undefined {
+  return (spec.channels ?? 0) & StyleChannels.size
+    ? transitionValue({ ...spec, channels: StyleChannels.size }, new Set(['border-radius']))
+    : undefined;
+}
+
+/**
+ * A state's side, written as what it adds to the resting one over the slot the box fills (#2569). The resting size
+ * glides on the slot and the state's on the box, so the two add up, as Photon's two tracks do; a length here glided
+ * toward a 100% that was gliding too, and fell under both ends on the way (C# `OverItsSlot`).
+ */
+function overItsSlot(side: number, resting: number): string {
+  if (side === resting) return '100%';
+  return side > resting ? `calc(100% + ${px(side - resting)})` : `calc(100% - ${px(resting - side)})`;
 }
 
 /** The C# MotionTransition twin: the transition list of a layer kept mounted while closed. `visibility` rides it on the
@@ -458,6 +480,11 @@ export function diffEntries(diff: StyleDiffValue, style: BoxStyleValue, variants
   }
   // An identity transform is "none": it is how a state undoes the base's transform.
   if (diff.transform) entries['transform'] = transformValue(diff.transform) ?? 'none';
+  const corners = new StateCorners(style).of(diff);
+  if (corners) entries['border-radius'] = radiusValue(corners);
+  // The box's own rectangle, centred in its slot (#2569): a state's side needs both of the box's stated (C# twin).
+  if (diff.width != null) entries['width'] = overItsSlot(diff.width, style.width!.value);
+  if (diff.height != null) entries['height'] = overItsSlot(diff.height, style.height!.value);
   return entries;
 }
 
@@ -1012,6 +1039,10 @@ export function textControlOf(node: HtmlNode): HtmlNode | null {
   }
   return null;
 }
+
+/** The class of everything drawn that is no text: an icon, a drawing, a canvas that listens to nothing, a picture, a
+ * spinner, a camera's preview. The theme's stylesheet gives it the pointer (#2871); the C# twin is `WebLoweringVisitor.Ink`. */
+export const INK = 'eq-ink';
 
 /** The class every pressable carries, enabled or not, whose rule in the theme's stylesheet neutralizes the
  * user agent's button (#2283); the C# twin is `WebLoweringVisitor.PressableReset`. */

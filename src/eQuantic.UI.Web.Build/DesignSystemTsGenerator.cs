@@ -230,10 +230,10 @@ public static class DesignSystemTsGenerator
     /// <summary>A family as its twin is built: its name, which the face rule keeps safe inside single
     /// quotes, and each file it ships, whose names no rule vets and so are written as JSON strings.</summary>
     private static string Family(FontFamily family) =>
-        $"new FontFamily('{family.Name}'" + string.Concat(family.Files.Select(file =>
-            $", new FontFile({JsonSerializer.Serialize(file.Assembly)}, {JsonSerializer.Serialize(file.Resource)}, "
+        $"new FontFamily('{family.Name}', [" + string.Join(", ", family.Files.Select(file =>
+            $"new FontFile({JsonSerializer.Serialize(file.Assembly)}, {JsonSerializer.Serialize(file.Resource)}, "
             + $"{file.MinWeight.ToString(CultureInfo.InvariantCulture)}, {file.MaxWeight.ToString(CultureInfo.InvariantCulture)}, "
-            + $"{(file.Italic ? "true" : "false")})")) + ")";
+            + $"{(file.Italic ? "true" : "false")})")) + "])";
 
     private static void AppendTypeScale(CodeWriter ts, IAppTheme theme)
     {
@@ -256,8 +256,8 @@ public static class DesignSystemTsGenerator
         TypeScalingKind.Linear => scaling.Ceiling is { } ceiling
             ? $"TypeScaling.linear({Exact(scaling.Growth)}, {Exact(ceiling)})"
             : $"TypeScaling.linear({Exact(scaling.Growth)})",
-        TypeScalingKind.Stops => "TypeScaling.stops(" + string.Join(", ", scaling.Table!.Select(stop =>
-            $"new TypeStop({Single(stop.Scale)}, {Single(stop.Size)}, {Single(stop.LineHeight)})")) + ")",
+        TypeScalingKind.Stops => "TypeScaling.stops([" + string.Join(", ", scaling.Table!.Select(stop =>
+            $"new TypeStop({Single(stop.Scale)}, {Single(stop.Size)}, {Single(stop.LineHeight)})")) + "])",
         _ => "TypeScaling.platform",
     };
 
@@ -352,6 +352,9 @@ public static class DesignSystemTsGenerator
         ts.AppendLine("    return shapeScale[scale] ?? shapeScale.medium;");
         ts.AppendLine("  },");
         ts.AppendLine("  code(kind: string): ColorToken {");
+        // The kinds the theme colours on its own, and codeTokenColor for the rest, which is the palette's default.
+        foreach (var kind in Enum.GetValues<CodeTokenKind>().Where(kind => theme.Code(kind) != CodeInk.Of(theme, kind)))
+            ts.AppendLine($"    if (kind === '{Camel(kind.ToString())}') return {Token(theme.Code(kind))};");
         ts.AppendLine("    return codeTokenColor(this, kind);");
         ts.AppendLine("  },");
         ts.AppendLine("};");

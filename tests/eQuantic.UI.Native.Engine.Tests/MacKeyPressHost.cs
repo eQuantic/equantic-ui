@@ -68,7 +68,7 @@ internal static partial class MacKeyPressHost
     }
 
     /// <summary>The press as Quartz makes it of a key and its modifiers: this machine's layout decides what it types.</summary>
-    private static IntPtr Typed(ushort keyCode, KeyModifiers modifiers)
+    public static IntPtr Typed(ushort keyCode, KeyModifiers modifiers)
     {
         var quartz = CGEventCreateKeyboardEvent(IntPtr.Zero, keyCode, true);
         CGEventSetFlags(quartz, Flags(modifiers));

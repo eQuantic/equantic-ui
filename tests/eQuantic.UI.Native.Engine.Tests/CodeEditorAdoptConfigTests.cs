@@ -16,6 +16,7 @@ namespace eQuantic.UI.Native.Engine.Tests;
 /// nothing logged — the underlines simply never appeared.
 /// </para>
 /// </summary>
+[Collection(ProcessDispatcherCollection.Name)]
 public class CodeEditorAdoptConfigTests
 {
     private static CodeEditor Editor(IReadOnlyList<CodeDecoration>? marks = null, string? search = null) =>
@@ -58,6 +59,27 @@ public class CodeEditorAdoptConfigTests
         retained.Search.Should().Be(new CodeSearch("needle"));
     }
 
+    /// <summary>What is said inside the lines (#1124), and whether it is, are the page's as it is now.</summary>
+    [Fact]
+    public void WhatIsSaidInsideTheLines_Travels()
+    {
+        var retained = Editor();
+        var fresh = Editor();
+        fresh.ShowInlayHints = false;
+        fresh.InlayHintProviders = [new NoHints()];
+
+        retained.AdoptConfig(fresh);
+
+        retained.ShowInlayHints.Should().BeFalse();
+        retained.InlayHintProviders.Should().BeSameAs(fresh.InlayHintProviders);
+    }
+
+    private sealed class NoHints : ICodeInlayHintProvider
+    {
+        public Task<IReadOnlyList<CodeInlayHint>?> HintsAsync(CodeDocument document, CodeRange range, CancellationToken cancellation) =>
+            Task.FromResult<IReadOnlyList<CodeInlayHint>?>(null);
+    }
+
     /// <summary>What washes and renames a name (#1121), and who hears of the edits elsewhere, are the page's as it is
     /// now.</summary>
     [Fact]
@@ -78,6 +100,30 @@ public class CodeEditorAdoptConfigTests
         retained.RenameProviders.Should().BeSameAs(fresh.RenameProviders);
         retained.OnEditRequested!([]);
         heard.Should().Be(1);
+    }
+
+    /// <summary>What offers actions and what formats (#1122) are the page's as it is now.</summary>
+    [Fact]
+    public void WhatOffersActionsAndFormats_Travels()
+    {
+        var retained = Editor();
+        var fresh = Editor();
+        fresh.ActionProviders = [new Nothing()];
+        fresh.FormattingProviders = [new Nothing()];
+
+        retained.AdoptConfig(fresh);
+
+        retained.ActionProviders.Should().BeSameAs(fresh.ActionProviders);
+        retained.FormattingProviders.Should().BeSameAs(fresh.FormattingProviders);
+    }
+
+    private sealed class Nothing : ICodeActionProvider, ICodeFormattingProvider
+    {
+        public Task<IReadOnlyList<CodeAction>> ActionsAsync(CodeActionRequest request, CancellationToken cancellation) =>
+            Task.FromResult<IReadOnlyList<CodeAction>>([]);
+
+        public Task<IReadOnlyList<CodeTextEdit>?> FormatAsync(CodeFormattingRequest request, CancellationToken cancellation) =>
+            Task.FromResult<IReadOnlyList<CodeTextEdit>?>(null);
     }
 
     private sealed class NoRename : ICodeRenameProvider

@@ -288,6 +288,18 @@ public class FlutterParityPinTests
             && HasMember("SliverGridDelegateWithFixedCrossAxisCount", "MainAxisExtent"),
         ["SliverMainAxisGroup"] = () => Find("SliverMainAxisGroup") is { } group && Find("Sliver")!.IsAssignableFrom(group)
             && HasMember("SliverMainAxisGroup", "Slivers"),
+        // A box measured where it stands (#2067): the adapter, what the view keeps of it, and the node that measures it.
+        ["SliverToBoxAdapter"] = () => Find("SliverToBoxAdapter") is { } adapter && Find("Sliver")!.IsAssignableFrom(adapter)
+            && HasMember("SliverToBoxAdapter", "Child") && HasMember("SliverContext", "MeasuredExtent")
+            && HasMember("SliverContext", "Measure") && HasMember("SliverContext", "At"),
+        // DIFFERENT: the node hands over the size, the first one included, where Flutter's notifier says only that
+        // something changed.
+        ["SizeChangedLayoutNotifier"] = () => typeof(Measured).Assembly == typeof(VisualNode).Assembly
+            && typeof(Measured).GetProperty("OnChanged")?.PropertyType == typeof(Action<Size>)
+            && Nothing("SizeChangedLayoutNotifier"),
+        // DIFFERENT: a running total on the scroll view, where Flutter's sliver answers a step in its geometry.
+        ["scrollOffsetCorrection"] = () => HasMember("ScrollView", "OffsetCorrection")
+            && !HasMember("SliverGeometry", "ScrollOffsetCorrection"),
         // Two axes, one viewport: the pinned bands are its own, and the scroll it carries is written
         // once for both targets.
         ["ReorderableListView"] = () => HasMember("Sortable", "OnDropped") && HasMember("Sortable", "Accepts")
@@ -312,7 +324,7 @@ public class FlutterParityPinTests
             && RuntimeModule("shared/lowering/strategies.ts").Contains("satisfies { [K in NodeKind]: TableEntry<K> }")
             && RuntimeModule("shared/lowering/strategies.ts").Contains("deferredTo('shared/code-surface-node')")
             && RuntimeModule("shared/code-surface-node.ts").Contains("import './lowering/code-surface'"),
-        // The shapes, ONE of three named: SingleChildNode holds the twenty-two wrappers whose child
+        // The shapes, ONE of three named: SingleChildNode holds the forty-four wrappers whose child
         // is required, and FlexNode covers the flex containers only — nothing sits between VisualNode
         // and the four many-child nodes, or between it and the eleven leaves.
         //
@@ -320,12 +332,11 @@ public class FlutterParityPinTests
         // straight under VisualNode, and that wrapper then misses the arms written over the shape.
         // The COUNT was the first answer and is not enough either: swap a wrapper out for any other
         // node under the base and twenty-one is still twenty-one. So the row asks both — every node
-        // that wraps one required child IS one (the rule), and there are twenty-two of them (the
-        // measurement this PR's prose and the audit both quote; twenty-three nodes wrap one child and
-        // Box's is optional). WrapperNode and ProxyNode stay in the negative set they were in while this row
+        // that wraps one required child IS one (the rule), and there are forty-four of them (the
+        // measurement the audit's row quotes; Box wraps one child too, and its is optional). WrapperNode and ProxyNode stay in the negative set they were in while this row
         // was a GAP — a SECOND wrapper base would change the shape surface just as much as a first.
         ["SingleChildRenderObjectWidget"] = () => EveryOneChildNodeIsA("SingleChildNode")
-            && Descendants("SingleChildNode") == 42 && Has("FlexNode")
+            && Descendants("SingleChildNode") == 44 && Has("FlexNode")
             && Nothing("MultiChildNode", "LeafNode", "WrapperNode", "ProxyNode"),
 
         // 2 — layout
@@ -341,6 +352,8 @@ public class FlutterParityPinTests
         // anywhere in the surface, and a second copy is the defect this row exists to have ended.
         ["Rect"] = () => new[] { typeof(Rect), typeof(Point), typeof(Size) }
             .All(t => t.Assembly == typeof(VisualNode).Assembly),
+        // One node, tight on both axes: a second one, or a fit to choose, would be Flutter's answer and not this row's.
+        ["Expanded"] = () => Has("Flexible") && !Has("Expanded") && !HasMember("Flexible", "Fit"),
         // A node of the vocabulary whose child is what its builder answers for the author's value, and the
         // box that applies a value an author holds.
         ["LayoutBuilder"] = () => typeof(LayoutBuilder).Assembly == typeof(VisualNode).Assembly
@@ -373,6 +386,9 @@ public class FlutterParityPinTests
             && HasMember("SliverGridDelegateWithMaxCrossAxisExtent", "MaxCrossAxisExtent")
             && HasMember("SliverGridDelegateWithMaxCrossAxisExtent", "ChildAspectRatio")
             && HasMember("SliverGridDelegateWithMaxCrossAxisExtent", "MainAxisExtent"),
+        ["Image"] = () => HasMember("Image", "HeightAt") && HasMember("Image", "AspectRatio") && HasMember("ImageSource", "Aspect"),
+        ["AspectRatio"] = () => HasMember("Image", "AspectRatio") && HasMember("BoxStyle", "AspectRatio"),
+        ["ResizeImage"] = () => !Has("ResizeImage") && !HasMember("Image", "CacheWidth") && !HasMember("Image", "DecodeWidth"),
         ["SvgPicture"] = () => HasMember("Drawing", "Aspect") && HasMember("Drawing", "HeightAt"),
         ["Gradient"] = () => HasMember("BoxStyle", "Background") && HasMember("Brush", "Linear") && HasMember("Brush", "Radial")
             && HasMember("Brush", "Layered") && HasMember("LinearGradient", "Line") && HasMember("RadialGradient", "Extent")
