@@ -1305,9 +1305,11 @@ export class CodeEditorController {
                     let carets = units[unit];
                     if (reached && CodePosition.opLessThan(earliest, carets[carets.length - 1].selection.end)) {
                         let carried: CodeCaret[] = [];
+                        let shifts: CodeShift[] = [];
+                        for (const edit of $eq.collections.listWalk(step)) $eq.collections.listAdd(shifts, new CodeShift(edit));
                         for (const caret of $eq.collections.listWalk(carets)) {
                             let range = caret.selection;
-                            for (const edit of $eq.collections.listWalk(step)) range = edit.carry(range);
+                            for (const shift of $eq.collections.listWalk(shifts)) range = shift.carry(range);
                             $eq.collections.listAdd(carried, new CodeCaret(range, -1));
                         }
                         $eq.collections.listSet(left, unit, carried);

@@ -77,8 +77,7 @@ public sealed record CodeEdit(
     /// of a word an entry replaces is replaced with it, and inside the replaced text it goes to the end of
     /// the replacement.
     /// </summary>
-    internal CodePosition CarryReach(CodePosition position) =>
-        position == Range.Start && Range.IsEmpty ? InsertedRange.End : CarryAnchor(position);
+    internal CodePosition CarryReach(CodePosition position) => new CodeShift(this).CarryReach(position);
 
     /// <summary>True when this edit only ADDED text at the caret — the case undo coalesces, so a
     /// sentence typed letter by letter comes back in one press rather than forty.</summary>

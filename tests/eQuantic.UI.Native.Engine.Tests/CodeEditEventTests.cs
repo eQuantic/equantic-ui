@@ -107,6 +107,38 @@ public class CodeEditEventTests
         (GC.GetAllocatedBytesForCurrentThread() - before).Should().BeLessThan(text.Length, "the text alone is twice that");
     }
 
+    /// <summary>A key at many carets is a step of as many edits, and joining it to the run before it reads the text of each one
+    /// once: it was read again for every edit made before it, five thousand times for a hundred carets (#3325).</summary>
+    [Fact]
+    public void AKeyAtManyCarets_JoinsItsRunReadingEachTextOnce()
+    {
+        const int carets = 400;
+        // From the last caret to the first, as a key writes at them: each at the column it had before the ones ahead of it.
+        CodeStep Key(int typed)
+        {
+            var edits = new List<CodeEdit>();
+            for (var caret = carets - 1; caret >= 0; caret--)
+            {
+                var at = new CodeRange(P(0, caret * (2 + typed) + typed));
+                edits.Add(new CodeEdit(at, "", "x", at, new CodeRange(P(0, at.Start.Column + 1)), true));
+            }
+            var places = Enumerable.Repeat(new CodeRange(P(0, 0)), carets).ToList();
+            return new CodeStep(edits, places, places);
+        }
+
+        var history = new CodeHistory();
+        history.Record(Key(0));
+        var second = Key(1);
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        history.Record(second);
+
+        (GC.GetAllocatedBytesForCurrentThread() - before).Should().BeLessThan(carets * 1000,
+            "each edit is made anew with its two letters, and nothing is made for a pair of them");
+        history.Undo(CodeDocument.FromText(string.Concat(Enumerable.Repeat("xx..", carets))), out _, out var made)!
+            .Text.Should().Be(string.Concat(Enumerable.Repeat("..", carets)), "the two keys are one step");
+        made.Should().HaveCount(carets);
+    }
+
     /// <summary>Over a thousand matches are replaced as one edit, and undone as one: a place to go back to after them moves by
     /// the lines it wrote, and stands where it stood once it is taken back.</summary>
     [Fact]
