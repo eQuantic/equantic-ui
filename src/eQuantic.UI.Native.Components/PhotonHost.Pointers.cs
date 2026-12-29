@@ -92,12 +92,16 @@ public sealed partial class PhotonHost
         }
     }
 
-    /// <summary>The positions of the controls held pressed, which the frame draws pressed.</summary>
+    /// <summary>The positions of the controls held pressed, which the frame draws pressed: the pressable each pointer went
+    /// down on, and the control of several nodes its press is in (#2602).</summary>
     private List<Element>? PressedPlaces()
     {
         List<Element>? places = null;
         foreach (var press in _presses)
+        {
             if (press.ControlAt is { } at) (places ??= []).Add(at);
+            if (press.InControlAt is { } around) (places ??= []).Add(around);
+        }
         return places;
     }
 

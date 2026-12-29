@@ -20,7 +20,8 @@ namespace eQuantic.UI.Web.Tests.Coverage;
 /// For each probe of <see cref="StyleCoverageTests"/>, the fixture holds the member it changes, the value the probe
 /// gives it in the form the browser receives it (what <see cref="EqJson"/> writes, with the hydration spec eqc writes
 /// for its type), and the server's lowered tree of what the member changes: the staged box at rest, whose classes
-/// carry every state's rule too, or the staged node. <c>style-coverage.spec.ts</c> builds the stage from the twin's own
+/// carry every state's rule too, or the staged node; and the box it is asked of, where the suite asks it of another
+/// than the stage's. <c>style-coverage.spec.ts</c> builds the stage from the twin's own
 /// types, lays each value over it by its member, lowers it and compares. A probe present on one side only fails the
 /// guard on the other. Written with <c>EQ_UPDATE_STYLE_COVERAGE=1</c>.
 /// </para>
@@ -86,6 +87,12 @@ public class StyleCoverageFixtureTests
                 entry["member"] = Camel(first.Member);
                 entry["spec"] = SpecOf($"BoxStyle.{Camel(first.Member)}", ((IPropertySymbol)box.GetMembers(first.Member).Single()).Type, path.Name);
                 entry["value"] = Wire(value, member.PropertyType, path.Name, refusals);
+                // A probe asked of another box than the suite's (a state's size needs one that states both its sides,
+                // #2569) carries that box, which the twin lays the value over.
+                object elsewhere = reference.Box;
+                member.SetValue(elsewhere, member.GetValue(stage.Box));
+                if (!elsewhere.Equals(stage.Box))
+                    entry["box"] = Wire(reference.Box, typeof(BoxStyle), path.Name, refusals);
             }
             else
             {
