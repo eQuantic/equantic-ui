@@ -105,6 +105,8 @@ public class ARequestBodyThatDoesNotArriveTests
         /// <summary>What the Server Action endpoint logged, a line each.</summary>
         public ConcurrentQueue<string> Logged => log.Lines;
 
+        /// <summary>The app, with no least rate for a body unless a case states one: Kestrel's own refuses a body five seconds
+        /// after it stops, so a runner slower than that answered 408 to one the case had cut short (#3188).</summary>
         public static async Task<Served> StartAsync(long? limit = null, MinDataRate? patience = null)
         {
             var arrived = new SemaphoreSlim(0);
@@ -112,8 +114,7 @@ public class ARequestBodyThatDoesNotArriveTests
             var log = new Endpoint();
             var builder = WebApplication.CreateBuilder();
             builder.WebHost.UseUrls("http://127.0.0.1:0");
-            if (patience is not null)
-                builder.WebHost.ConfigureKestrel(kestrel => kestrel.Limits.MinRequestBodyDataRate = patience);
+            builder.WebHost.ConfigureKestrel(kestrel => kestrel.Limits.MinRequestBodyDataRate = patience);
             builder.Logging.AddProvider(log);
             if (limit is not null)
                 builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>

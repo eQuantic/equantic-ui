@@ -16,23 +16,25 @@ public enum GallerySection
     Buttons = 0,
     Inputs = 1,
     Selection = 2,
-    DataDisplay = 3,
-    Containers = 4,
-    Progress = 5,
-    Sheets = 6,
-    Table = 7,
-    Charts = 8,
-    Board = 9,
-    Week = 10,
-    Navigation = 11,
-    Feedback = 12,
-    Overlays = 13,
-    Device = 14,
-    Culture = 15,
-    Layout = 16,
-    FieldGuide = 17,
-    SpecimenWall = 18,
-    SharedElements = 19,
+    ControlStates = 3,
+    DataDisplay = 4,
+    Containers = 5,
+    Progress = 6,
+    Sheets = 7,
+    Table = 8,
+    Charts = 9,
+    Board = 10,
+    Week = 11,
+    Navigation = 12,
+    Feedback = 13,
+    Overlays = 14,
+    Device = 15,
+    Culture = 16,
+    Layout = 17,
+    FieldGuide = 18,
+    SpecimenWall = 19,
+    TrailLog = 20,
+    SharedElements = 21,
 }
 
 /// <summary>
@@ -57,6 +59,7 @@ public static partial class Gallery
         GallerySection.Buttons => "Buttons",
         GallerySection.Inputs => "Inputs",
         GallerySection.Selection => "Selection",
+        GallerySection.ControlStates => "Control states",
         GallerySection.DataDisplay => "Identity & status",
         GallerySection.Containers => "Cards & lists",
         GallerySection.Progress => "Progress",
@@ -72,6 +75,7 @@ public static partial class Gallery
         GallerySection.Layout => "Custom layout",
         GallerySection.FieldGuide => "Field guide",
         GallerySection.SpecimenWall => "Specimen wall",
+        GallerySection.TrailLog => "Trail log",
         GallerySection.SharedElements => "Shared elements",
         _ => "Device",
     };
@@ -80,14 +84,15 @@ public static partial class Gallery
     /// which the 1.0 handoff predates (Track D landed after it was drawn).</summary>
     public static string GroupOf(GallerySection section) => section switch
     {
-        GallerySection.Buttons or GallerySection.Inputs or GallerySection.Selection => "Primitives",
+        GallerySection.Buttons or GallerySection.Inputs or GallerySection.Selection
+            or GallerySection.ControlStates => "Primitives",
         GallerySection.DataDisplay or GallerySection.Containers or GallerySection.Progress
             or GallerySection.Sheets or GallerySection.Table or GallerySection.Charts
             or GallerySection.Board or GallerySection.Week => "Data display",
         GallerySection.Navigation => "Navigation",
         GallerySection.Feedback or GallerySection.Overlays => "Feedback",
         GallerySection.Layout or GallerySection.FieldGuide or GallerySection.SpecimenWall
-            or GallerySection.SharedElements => "Layout",
+            or GallerySection.TrailLog or GallerySection.SharedElements => "Layout",
         _ => "Device",   // Language belongs here too: what the MACHINE says, taken as a service.
     };
 
@@ -107,6 +112,8 @@ public static partial class Gallery
             "Text, choice and range entry — every field states its label, helper and error.",
         GallerySection.Selection =>
             "Binary and exclusive choice, each announcing its state rather than only painting it.",
+        GallerySection.ControlStates =>
+            "A state reaches a control's shape, its size and every part of it: one file, the web's /control-states too.",
         GallerySection.DataDisplay =>
             "Who someone is and how something stands: avatars, badges, chips.",
         GallerySection.Containers =>
@@ -137,6 +144,8 @@ public static partial class Gallery
             "A bar that collapses into a pinned toolbar and sections whose headers pin under it: one file, the web's /field-guide too.",
         GallerySection.SpecimenWall =>
             "A list and then a wall of six hundred plates that builds only the rows in view, its columns counted from a maximum width: one file, the web's /specimen-wall too.",
+        GallerySection.TrailLog =>
+            "A note between two lists, measured where it stands: open it and the list after it makes room, one file, the web's /trail-log too.",
         GallerySection.SharedElements =>
             "Two screens that show the same picture, and the picture flying between them.",
         _ => "What the DEVICE can do, taken through a constructor like any other dependency.",
@@ -147,6 +156,7 @@ public static partial class Gallery
         GallerySection.Buttons => Icons.Check,
         GallerySection.Inputs => Icons.Mail,
         GallerySection.Selection => Icons.CheckCircle,
+        GallerySection.ControlStates => Icons.CheckCircle,
         GallerySection.DataDisplay => Icons.Person,
         GallerySection.Containers => Icons.CheckCircle,
         GallerySection.Progress => Icons.Refresh,
@@ -162,6 +172,7 @@ public static partial class Gallery
         GallerySection.Layout => Icons.Table,
         GallerySection.FieldGuide => Icons.Menu,
         GallerySection.SpecimenWall => Icons.Table,
+        GallerySection.TrailLog => Icons.Menu,
         GallerySection.SharedElements => Icons.Heart,
         _ => Icons.Person,
     };
@@ -172,6 +183,7 @@ public static partial class Gallery
         GallerySection.Buttons => 3,
         GallerySection.Inputs => 6,
         GallerySection.Selection => 5,
+        GallerySection.ControlStates => 2,
         GallerySection.DataDisplay => 3,
         GallerySection.Containers => 3,
         GallerySection.Progress => 4,
@@ -187,6 +199,7 @@ public static partial class Gallery
         GallerySection.Layout => 2,
         GallerySection.FieldGuide => 2,
         GallerySection.SpecimenWall => 2,
+        GallerySection.TrailLog => 2,
         GallerySection.SharedElements => 1,
         _ => 6,
     };
@@ -198,6 +211,7 @@ public static partial class Gallery
         GallerySection.Buttons => Buttons(theme, specimen, specimenCode, density),
         GallerySection.Inputs => Inputs(theme, state, mutate),
         GallerySection.Selection => Selection(theme, state, mutate),
+        GallerySection.ControlStates => ControlStatesSection(theme),
         GallerySection.DataDisplay => DataDisplay(theme, state, mutate),
         GallerySection.Containers => Containers(theme),
         GallerySection.Progress => Progress(theme, state),
@@ -213,6 +227,7 @@ public static partial class Gallery
         GallerySection.Layout => CustomLayouts(theme),
         GallerySection.FieldGuide => FieldGuideSection(theme),
         GallerySection.SpecimenWall => SpecimenWallSection(theme),
+        GallerySection.TrailLog => TrailLogSection(theme),
         GallerySection.SharedElements => TileworkSection(theme),
         _ => Device(theme, state, mutate),
     };
@@ -888,10 +903,8 @@ public static partial class Gallery
         // here because the eyebrow below prints which culture answered.
         column.Add(new CultureSwitcher(
             [new CultureOption("en", "English"), new CultureOption("pt-BR", "Português"),
-             new CultureOption("es", "Español")])
-        {
-            OnChanged = state.OnCulture,
-        });
+             new CultureOption("es", "Español")],
+            onChanged: state.OnCulture));
 
         // The SDK's own chrome strings — the ones a screen reader announces. If these follow the
         // switch, so does every announcement in every app built on the framework.

@@ -67,6 +67,8 @@ internal sealed class FrameRegions
         _lives?.Clear();
         _contexts?.Clear();
         _drops?.Clear();
+        _apart?.Clear();
+        DisabledControls = 0;
         _pointer?.Clear();
         _pointerStarted = false;
         _sorts?.Clear();
@@ -146,20 +148,43 @@ internal sealed class FrameRegions
     private List<DropRegion>? _drops;
 
     /// <summary>
-    /// The nodes the listeners' hit test reads (#1562), from the first listener the walk meets. LAZY like the
-    /// context regions, and more: a frame with no listener never starts it.
+    /// What takes text inside a composite, which is one Tab stop for all it holds (#1900): no stop of the frame, and a
+    /// place the keyboard goes to by a press, by a request or as it appears. LAZY like the context regions: a frame with
+    /// none allocates nothing for it.
+    /// </summary>
+    public List<ApartStop> Apart => _apart ??= [];
+
+    /// <summary>What the frame reads back, without creating the list to find out it is empty.</summary>
+    public IReadOnlyList<ApartStop> ApartOrEmpty =>
+        (IReadOnlyList<ApartStop>?)_apart ?? Array.Empty<ApartStop>();
+
+    private List<ApartStop>? _apart;
+
+    /// <summary>How many controls nobody can use now the frame has drawn so far: a <see cref="Focus"/> whose child drew one
+    /// holds a control, and is no stop in its place (#1900).</summary>
+    public int DisabledControls { get; set; }
+
+    /// <summary>What hears that the keyboard came to a code surface or a sheet of the frame, or left it, handed the
+    /// surface's <c>OnChanged</c>: the host, which asks for the frame that shows it. Null where no host is. Kept once a
+    /// frame, for all of its layers.</summary>
+    public Action<Action?>? SurfaceChanged { get; set; }
+
+    /// <summary>
+    /// The nodes the listeners' hit test reads (#1562), and a press looks for its control in (#2602), from the first
+    /// listener or control the walk meets. LAZY like the context regions, and more: a frame with neither never starts
+    /// it.
     /// </summary>
     public PointerTargets? Pointer => _pointerStarted ? _pointer : null;
 
-    /// <summary>Starts collecting the frame's pointer targets, at its first listener.</summary>
+    /// <summary>Starts collecting the frame's pointer targets, at its first listener or control.</summary>
     public PointerTargets StartPointer()
     {
         _pointerStarted = true;
         return _pointer ??= new PointerTargets();
     }
 
-    /// <summary>The collector, kept across a reuse; and whether THIS frame has met its first listener. A reused
-    /// collector is no started one: the walk records from a frame's first listener, never from its root (#2008).</summary>
+    /// <summary>The collector, kept across a reuse; and whether THIS frame has met its first listener or control. A
+    /// reused collector is no started one: the walk records from there, never from a frame's root (#2008).</summary>
     private PointerTargets? _pointer;
     private bool _pointerStarted;
 

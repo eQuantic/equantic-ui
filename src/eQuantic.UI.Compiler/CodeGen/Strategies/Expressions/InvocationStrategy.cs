@@ -29,6 +29,8 @@ public class InvocationStrategy : IExpressionIrStrategy
     public JsExpr ConvertIr(SyntaxNode node, ConversionContext context)
     {
         var invocation = (InvocationExpressionSyntax)node;
+        // The body of a lambda or of an arrow's member is what is left of a dropped call: nothing (#2969).
+        if (invocation.IsOmitted(context)) return JsExpr.Literal("undefined");
         var symbol = context.SemanticHelper.GetSymbol(invocation) as IMethodSymbol;
         // A record's own Deconstruct has no method on its twin (#2561). In `?.` binding shape it is a transit, which its
         // conditional access rebuilds.
@@ -95,7 +97,7 @@ public class InvocationStrategy : IExpressionIrStrategy
             var read = $"{record}.{part.Name.ToCamelCase()}";
             if (target.Length == 0) return read;
             var copied = copies.Before(part.Type, ValueCopies.WritesACopy(argument.Expression, context) ? holders : []);
-            return copied + ValueCopies.Assigned(argument.Expression, target, read);
+            return copied + ValueCopies.Assigned(argument.Expression, target, read, context);
         }).ToList();
         return JsExpr.Call(JsExpr.Arrow(string.Join(", ", taken.Select(part => part.Name)), JsExpr.Opaque($"({string.Join(", ", assigned)})")),
             taken.Select(part => part.Part).ToList());
@@ -141,10 +143,9 @@ public class InvocationStrategy : IExpressionIrStrategy
 
         // Each written argument by its index in the list written, as IR, so the writer fences each for argument position
         // and the author's redundant parentheses around one go the way they go everywhere else.
-        // A `params` parameter that is a REST parameter on the other side makes the two C# call forms
-        // diverge: `Count("a", "b")` already lines up, and a collection handed whole,
-        // `Count(names)`, would arrive as ONE element, so it spreads (BoundArguments.Convert). One that
-        // is the array it is takes the first form packed, below (BoundArguments.Packed).
+        // The elements a call lists for a `params` parameter are packed into its array, below (BoundArguments.Packed), and a
+        // collection handed whole is passed as it is. One handed to a method of .NET's own is spread, since what answers
+        // for it takes the elements one by one (BoundArguments.Convert).
         var written = invocation.ArgumentList.Arguments.Select(argument => BoundArguments.Convert(argument, context)).ToList();
         var argsList = written;
         // What C# hands for the arguments the call leaves out, where the method that runs may take another default (#3059).

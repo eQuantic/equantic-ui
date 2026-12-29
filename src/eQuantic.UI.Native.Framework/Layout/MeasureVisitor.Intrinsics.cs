@@ -10,7 +10,7 @@ namespace eQuantic.UI.Native.Framework;
 /// They are here rather than spread through the families because MEASURING said so, and the first
 /// measurement was wrong in a way worth recording: taken before the flex pass became its own file,
 /// it reported that none of the fifteen crossed. Re-run against the files as they actually stand,
-/// TWO do — <c>DeclaredSizeKind</c> from Containers and Flex (it was <c>CrossSizeKind</c> then),
+/// TWO do — <see cref="DeclaredSize"/> from Containers and Flex (it was <c>CrossSizeKind</c> then),
 /// <c>ResolveSelf</c> from Containers and the doors. (S4 found exactly two crossing helpers as well,
 /// and kept them on its class file.)
 /// </para>
@@ -37,7 +37,8 @@ internal sealed partial class MeasureVisitor
             : BoxMinContent(box, element, ctx),
         Row row => RowMinContent(row, element, ctx),
         Column column => ColumnMinContent(column, element, ctx),
-        Image image => image.Width,
+        // An image's floor is its width when that is a number, nothing when it fills, and the derived one otherwise.
+        Image image => ImageFloor(image, ctx),
         Icon icon => icon.SizeUnder(_content),
         Vector vector => vector.Size,
         // A drawing's floor is its dp width, or nothing when it fills — a canvas's rule.
@@ -72,6 +73,23 @@ internal sealed partial class MeasureVisitor
             : throw new InvalidOperationException(
                 $"The floor of {component.GetType().Name} was asked with no subtree built for it."),
         _ => 0,
+    };
+
+    /// <summary>An image's min-content width: a width given is it (the window less an inset included), a filling one
+    /// has none, and a width left out is what the height and the aspect give it, or the source's own.</summary>
+    private float ImageFloor(Image image, LayoutContext ctx) => image.Width.Kind switch
+    {
+        SizeKind.Fixed => image.Width.Value,
+        SizeKind.WindowMinus => WindowSize(image.Width, ctx.WindowWidth),
+        SizeKind.Fill => 0,
+        _ => image.Height.Kind switch
+        {
+            SizeKind.Fixed => image.WidthAt(image.Height.Value),
+            SizeKind.WindowMinus => image.WidthAt(WindowSize(image.Height, ctx.WindowHeight)),
+            SizeKind.Hug => image.Source.Width,
+            // A width from a filled height is known only once the room is, and such an image never shrinks.
+            _ => 0,
+        },
     };
 
     /// <summary>A box's floor: its child's under the box's look (#1577), as <see cref="MeasureBox"/>
@@ -129,6 +147,9 @@ internal sealed partial class MeasureVisitor
     {
         Text => false,                       // already asked, above
         Spacer => false,
+        // An image gives room back only where it fills the line's axis, whatever its other side says, as the web
+        // writes its `flex-shrink: 0` on a size along the line that is a number or that the ratio derives (#682).
+        Image image => (horizontal ? image.Width : image.Height).Kind == SizeKind.Fill,
         // A Flexible gives space back from its START by its own Shrink, whatever its weight, as
         // `flex: 1 1 540px` and `flex: 0 1 540px` both do in CSS: a zero weight from its basis or its
         // content (#680), a weighted one from its basis, and a weighted one without a basis starts
@@ -182,6 +203,8 @@ internal sealed partial class MeasureVisitor
                 (flex.Padding.Vertical, flex.Padding.Vertical),
             LayoutBuilder => (0, 0),
             CustomMultiChildLayout or CustomSingleChildLayout => (0, 0),
+            // A filling image writes `min-height: 0` on the web, as a filling box does.
+            Image { Height.Kind: SizeKind.Fill } => (0, 0),
             ScrollView { Height.Kind: not (SizeKind.Fixed or SizeKind.WindowMinus) } => (0, 0),
             TableViewport { Height.Kind: not (SizeKind.Fixed or SizeKind.WindowMinus) } => (0, 0),
             _ => null,
@@ -262,51 +285,6 @@ internal sealed partial class MeasureVisitor
     // ---- helpers ----------------------------------------------------------------------------------
 
     /// <summary>
-    /// The size KIND a node declares along an axis (its width when <paramref name="horizontal"/>,
-    /// its height otherwise), for every node type of the vocabulary that declares one: a
-    /// <see cref="SizeValue"/> it carries (a box's style, a flex container, a grid, a stack, a
-    /// scroller, a canvas, a web frame, a drawing's width), or a size its constructor demands (an
-    /// image, an icon, a vector, a spinner, a camera preview, a drawing's height, which follows from
-    /// its width). Anything else declares nothing of its own, which reads as Hug. It is asked of the
-    /// node a child MEASURED to (<see cref="SizedBy"/>), never of the child as written.
-    /// <para>
-    /// ONE classifier for both axes: a line asks it of its main axis, whether a Flexible's child keeps
-    /// its size in the slot, and of its cross axis, whether a stretch may override the child. The
-    /// cross axis had a hand-kept list of its own, and it missed five of the fourteen node types, so
-    /// a fixed-height Stack, Canvas, CameraPreview, ScrollView or WebFrame was stretched where a Box
-    /// kept its height (#744); the main axis's list had missed a camera preview the same way. A list
-    /// does not stand alone: <c>DeclaredSizeKindCoverageTests</c> enumerates the vocabulary's node
-    /// types by reflection and fails on any that declares a size of its own this does not read.
-    /// </para>
-    /// </summary>
-    internal static SizeKind DeclaredSizeKind(VisualNode node, bool horizontal) => node switch
-    {
-        Box box => (horizontal ? box.Style.Width : box.Style.Height).Kind,
-        FlexNode flex => (horizontal ? flex.Width : flex.Height).Kind,
-        Grid grid => (horizontal ? grid.Width : grid.Height).Kind,
-        Stack stack => (horizontal ? stack.Width : stack.Height).Kind,
-        ScrollView scroll => (horizontal ? scroll.Width : scroll.Height).Kind,
-        // A window onto a grid takes the room it is given unless it says how large it is: its hug IS
-        // a fill, because the grid behind it is no size a window should take.
-        TableViewport table => (horizontal ? table.Width : table.Height).Kind is SizeKind.Fixed or SizeKind.WindowMinus
-            ? (horizontal ? table.Width : table.Height).Kind
-            : SizeKind.Fill,
-        Canvas canvas => (horizontal ? canvas.Width : canvas.Height).Kind,
-        // A builder's box fills on both axes, whatever it built inside it.
-        LayoutBuilder => SizeKind.Fill,
-        // A custom layout takes its room as a builder does.
-        CustomMultiChildLayout or CustomSingleChildLayout => SizeKind.Fill,
-        // A Hero's picture covers the room it is given.
-        HeroPicture => SizeKind.Fill,
-        WebFrame frame => (horizontal ? frame.Width : frame.Height).Kind,
-        Image or Icon or Vector or Spinner or CameraPreview => SizeKind.Fixed,
-        // A drawing's width is dp or a fill of what its parent offers; its height always follows
-        // from that width, so the drawing is sized on that axis whatever its width is.
-        Drawing drawing => horizontal ? drawing.Width.Kind : SizeKind.Fixed,
-        _ => SizeKind.Hug,
-    };
-
-    /// <summary>
     /// The node whose declared size a measured child IS: the child, or, through a node that takes
     /// its child's size (a transparent wrapper, an <see cref="Anchored"/>, a component, which is what
     /// it builds, a value for a subtree, such as a <see cref="Theme"/>, which the web writes on its child's
@@ -358,7 +336,7 @@ internal sealed partial class MeasureVisitor
     /// <summary>
     /// A Flexible's ITEM around its measured child, the one shape the single-line slot and the
     /// wrapping pass both build. The item takes the extent its line gave it. The child keeps a main
-    /// size its node declares (<see cref="DeclaredSizeKind"/> reads it as fixed or window-relative,
+    /// size its node declares (<see cref="DeclaredSize"/> reads it as fixed or window-relative,
     /// of the node the child measured to),
     /// wider than the item or narrower, as the web keeps such a child inside the flex item and lets
     /// it overflow: a 400 box in an item of 300 is still 400, and in an item of 540 still 400. Any
@@ -369,7 +347,7 @@ internal sealed partial class MeasureVisitor
     /// </summary>
     private static LayoutNode FlexItem(Flexible flexible, LayoutNode child, float main, bool horizontal, LayoutContext ctx)
     {
-        if (DeclaredSizeKind(SizedBy(child).Source, horizontal) is not (SizeKind.Fixed or SizeKind.WindowMinus))
+        if (!KeepsItsSize(child, horizontal))
             child.Bounds = horizontal ? child.Bounds with { Width = main } : child.Bounds with { Height = main };
         var item = ctx.Node(flexible, horizontal ? child.Bounds with { Width = main } : child.Bounds with { Height = main });
         item.Adopt(child);
@@ -377,11 +355,27 @@ internal sealed partial class MeasureVisitor
     }
 
     /// <summary>
+    /// Whether a measured child keeps its own size on an axis where what holds it, a Flexible's slot or a line that
+    /// stretches, would fill it: one whose node declares a size there (<see cref="DeclaredSize"/>), and, down the
+    /// page, a <see cref="Pinned"/> in flow, which is as tall as its content because it travels inside what holds it.
+    /// </summary>
+    private static bool KeepsItsSize(LayoutNode measured, bool horizontal)
+    {
+        var node = measured;
+        while (node.Children.Count > 0 && IsSizedByItsChild(node.Source))
+        {
+            if (!horizontal && node.Source is Pinned { Float: false }) return true;
+            node = node.Children[0];
+        }
+        return DeclaredSize.IsKept(node.Source, horizontal);
+    }
+
+    /// <summary>
     /// Whether a node's declared main size is a CEILING inside its container rather than a size it
     /// keeps whatever the container gives it. A <see cref="ScrollView"/>'s width is one: the web
     /// realizer writes it <c>max-width: 100%</c> beside its width, so in a 300 item a 400-wide
     /// scroller is 300 and a 100-wide one stays 100 (measured in Chrome 154). Its height is not
-    /// capped there. Asked, like <see cref="DeclaredSizeKind"/>, of the node a child measured to.
+    /// capped there. Asked, like <see cref="DeclaredSize"/>, of the node a child measured to.
     /// </summary>
     internal static bool MainSizeIsACeiling(VisualNode node, bool horizontal) => node is ScrollView && horizontal;
 

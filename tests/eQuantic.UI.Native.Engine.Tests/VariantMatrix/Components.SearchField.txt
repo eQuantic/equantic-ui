@@ -2,21 +2,23 @@
 ### web
 <div class="eq-box eq-12ve49g eq-17a2pwz eq-5ew4ww eq-akjizx eq-bo3n4y eq-cl6mtg eq-hebsiu">
 <div class="eq-box eq-196dx6e eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
-<svg class="eq-16x7aca eq-96qelu eq-i95eb9 eq-lgp7n6" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-ink eq-16x7aca eq-96qelu eq-i95eb9 eq-lgp7n6" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="M15.5 14h-.79l-.28-.27a6.5 6.5 0 1 0-.7.7l.27.28v.79l5 4.99L20.49 19zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14">
 </path>
 </svg>
-<div class="eq-168ghzj eq-5ew4ww">
+<div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
+<div class="eq-14287bi eq-1avhl7d eq-1e4k1c eq-1jjc6f6" data-eq-focus="node">
 <div class="eq-field">
 <input class="eq-entry eq-type-bodym eq-1etnzxl eq-1uykvw eq-7gvrt4 eq-akjizx eq-byqqyj eq-g7fowl" type="text" value="x" placeholder="Search…" aria-label="Search…" />
 <span class="eq-desc" hidden="">
 </span>
 </div>
 </div>
+</div>
 <button aria-label="Clear search" class="eq-pressable eq-press">
 <div class="eq-box eq-17a2pwz eq-bo3n4y eq-cl6mtg eq-ra6ajf eq-1tjg7qo eq-wcj4t1">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<svg class="eq-16x7aca eq-96qelu eq-i95eb9 eq-lgp7n6" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-ink eq-16x7aca eq-96qelu eq-i95eb9 eq-lgp7n6" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z">
 </path>
 </svg>
@@ -27,11 +29,14 @@
 </div>
 ### css
 .eq-12ve49g{background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
+.eq-14287bi{grid-template-rows:minmax(0, 1fr)}
 .eq-168ghzj{flex:1 1 0%}
 .eq-16x7aca{display:block}
 .eq-17a2pwz{border-radius:999px}
 .eq-18mx06j{justify-content:safe center}
 .eq-196dx6e{gap:10px}
+.eq-1avhl7d{display:grid}
+.eq-1e4k1c{grid-template-columns:100%}
 .eq-1etnzxl{border:none}
 .eq-1gudvpj{min-height:0}
 .eq-1jjc6f6{height:100%}
@@ -65,7 +70,8 @@ SearchField 0 0 480x40
     Row 14 0 452x40
       Icon 14 10 20x20
       Flexible 44 10 364x20
-        TextEntry 44 10 364x20 1 line(s)
+        Focus 44 10 364x20
+          TextEntry 44 10 364x20 1 line(s)
       Pressable 418 0 48x40
         Box 418 0 48x40
           Row 418 0 48x40
@@ -75,21 +81,23 @@ SearchField 0 0 480x40
 ### web
 <div class="eq-box eq-12ve49g eq-17a2pwz eq-1su9m49 eq-5ew4ww eq-akjizx eq-bo3n4y eq-hebsiu">
 <div class="eq-box eq-196dx6e eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
-<svg class="eq-16x7aca eq-96qelu eq-i95eb9 eq-lgp7n6" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-ink eq-16x7aca eq-96qelu eq-i95eb9 eq-lgp7n6" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="M15.5 14h-.79l-.28-.27a6.5 6.5 0 1 0-.7.7l.27.28v.79l5 4.99L20.49 19zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14">
 </path>
 </svg>
-<div class="eq-168ghzj eq-5ew4ww">
+<div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
+<div class="eq-14287bi eq-1avhl7d eq-1e4k1c eq-1jjc6f6" data-eq-focus="node">
 <div class="eq-field">
 <input class="eq-entry eq-type-bodym eq-1etnzxl eq-1uykvw eq-7gvrt4 eq-akjizx eq-byqqyj eq-g7fowl" type="text" value="x" placeholder="Search…" aria-label="Search…" />
 <span class="eq-desc" hidden="">
 </span>
 </div>
 </div>
+</div>
 <button aria-label="Clear search" class="eq-pressable eq-press">
 <div class="eq-box eq-17a2pwz eq-1su9m49 eq-bo3n4y eq-ra6ajf eq-1tjg7qo eq-wcj4t1">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
-<svg class="eq-16x7aca eq-96qelu eq-i95eb9 eq-lgp7n6" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-ink eq-16x7aca eq-96qelu eq-i95eb9 eq-lgp7n6" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z">
 </path>
 </svg>
@@ -100,11 +108,14 @@ SearchField 0 0 480x40
 </div>
 ### css
 .eq-12ve49g{background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
+.eq-14287bi{grid-template-rows:minmax(0, 1fr)}
 .eq-168ghzj{flex:1 1 0%}
 .eq-16x7aca{display:block}
 .eq-17a2pwz{border-radius:999px}
 .eq-18mx06j{justify-content:safe center}
 .eq-196dx6e{gap:10px}
+.eq-1avhl7d{display:grid}
+.eq-1e4k1c{grid-template-columns:100%}
 .eq-1etnzxl{border:none}
 .eq-1gudvpj{min-height:0}
 .eq-1jjc6f6{height:100%}
@@ -138,7 +149,8 @@ SearchField 0 0 480x32
     Row 14 0 452x32
       Icon 14 6 20x20
       Flexible 44 6 364x20
-        TextEntry 44 6 364x20 1 line(s)
+        Focus 44 6 364x20
+          TextEntry 44 6 364x20 1 line(s)
       Pressable 418 0 48x32
         Box 418 0 48x32
           Row 418 0 48x32

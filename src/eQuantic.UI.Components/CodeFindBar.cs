@@ -59,8 +59,7 @@ internal static class CodeFindBar
             description: find.Error,
             invalid: find.Error is not null,
             onSubmit: () => act(() => find.Next()),
-            autofocus: true,
-            selectOnFocus: true)), focusNode: field),
+            selectOnFocus: true)), focusNode: field, autofocus: true),
             new KeyChord("Enter", KeyModifiers.Shift), () => act(() => find.Previous()), focusScoped: true));
 
         var choices = new Row(gap: Space.S1) { Cross = CrossAlign.Center };
@@ -108,7 +107,8 @@ internal static class CodeFindBar
     /// <paramref name="child"/> with the chords <paramref name="editor"/> answers the commands <paramref name="which"/>
     /// takes with, while the keyboard is inside it. One the editor would not run now is bound and turned off, so a
     /// read-only editor leaves Ctrl+H to the browser and nothing moves in the tree. A chord of two keys is left to the
-    /// code, whose keymap waits for its second half.
+    /// code, whose keymap waits for its second half, and a key bound here may be that half: the keymap answers every one,
+    /// so ⌘K ⌘F formats what is selected though ⌘F alone opens the bar (#1122).
     /// </summary>
     internal static VisualNode Keyed(VisualNode child, CodeEditorController editor, Func<CodeCommand, bool> which,
         Action<Action> act)
@@ -119,7 +119,9 @@ internal static class CodeFindBar
             foreach (var binding in CodeKeymap.Bindings(editor, convention))
             {
                 if (binding.First is not null || !which(binding.Command)) continue;
-                keyed = new Shortcut(keyed, binding.Chord, () => act(() => editor.Execute(binding.Command)),
+                var chord = binding.Chord;
+                keyed = new Shortcut(keyed, chord,
+                    () => act(() => CodeKeymap.Handle(editor, chord.Key, chord.Modifiers, convention)),
                     focusScoped: true, enabled: editor.CanExecute(binding.Command), convention: convention);
             }
         }

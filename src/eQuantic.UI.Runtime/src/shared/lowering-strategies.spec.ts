@@ -28,6 +28,7 @@ const OWNERS: Record<string, () => Promise<unknown>> = {
   'shared/hero-node': () => import('./hero-node'),
   'shared/layout-builder-node': () => import('./layout-builder-node'),
   'shared/listener-node': () => import('./listener-node'),
+  'shared/measured-node': () => import('./measured-node'),
   'shared/overlay-nodes': () => import('./overlay-nodes'),
   'shared/raw-gesture-detector-node': () => import('./raw-gesture-detector-node'),
   'shared/sheet-surface-node': () => import('./sheet-surface-node'),

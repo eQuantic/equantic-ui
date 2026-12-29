@@ -17,12 +17,12 @@ namespace eQuantic.UI.Native.Engine.Tests;
 public class AChangedWordReadsInEveryThemeTests
 {
     /// <summary>WCAG 2's floor for text of this size.</summary>
-    private const double TextFloor = 4.5;
+    internal const double TextFloor = 4.5;
 
     public static TheoryData<string> Themes() => ["Photon", "Material", "Material from a red seed",
         "Material from a green seed", "Material from a violet seed"];
 
-    private static IAppTheme ThemeNamed(string name) => name switch
+    internal static IAppTheme ThemeNamed(string name) => name switch
     {
         "Photon" => PhotonTheme.Instance,
         "Material" => MaterialTheme.Instance,
@@ -39,14 +39,14 @@ public class AChangedWordReadsInEveryThemeTests
 
     private static double Luminance(Color c) => 0.2126 * Linear(c.R) + 0.7152 * Linear(c.G) + 0.0722 * Linear(c.B);
 
-    private static double Contrast(Color a, Color b)
+    internal static double Contrast(Color a, Color b)
     {
         var (la, lb) = (Luminance(a), Luminance(b));
         return (Math.Max(la, lb) + 0.05) / (Math.Min(la, lb) + 0.05);
     }
 
     /// <summary><paramref name="top"/> at <paramref name="alpha"/> painted over <paramref name="ground"/>.</summary>
-    private static Color Over(Color top, float alpha, Color ground)
+    internal static Color Over(Color top, float alpha, Color ground)
     {
         static byte Mix(byte t, byte g, float a) => (byte)Math.Round(t * a + g * (1 - a));
         return Color.FromRgb(Mix(top.R, ground.R, alpha), Mix(top.G, ground.G, alpha), Mix(top.B, ground.B, alpha));

@@ -214,6 +214,13 @@ public static class Touch
     public const float WheelLine = 16;
 
     /// <summary>
+    /// How long a trackpad's gesture goes on with nothing coming of it, where the platform does not say when the fingers
+    /// lift (#1662): a browser, and Windows before 11 24H2. Longer than the gap between two events of a slow swipe, and
+    /// short enough that a gesture made after another is one of its own.
+    /// </summary>
+    public const int PanZoomQuietMs = 150;
+
+    /// <summary>
     /// How far a wheel event moves the content, in dp. A trackpad reports PRECISE deltas already in
     /// points and passes straight through; a wheel reports LINES, and each is
     /// <see cref="WheelLine"/>. Taking a line count for points is why a page moved a few pixels per

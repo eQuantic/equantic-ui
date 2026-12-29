@@ -45,6 +45,9 @@ function shadowOf(level: number): string {
 export function lift(item: HTMLElement, look: SortableTheme): HTMLElement {
   const box = item.getBoundingClientRect();
   const copy = pictureOf(item);
+  // Nothing in it is under the pointer, its words included, which say they are (the theme's sheet): what is behind the
+  // copy is what a wheel turns and what the item is let go over.
+  copy.setAttribute('inert', '');
   // Laid over the page outside the app's root, so what the item inherits from its ancestors comes with it.
   keepSectionValues(item, copy);
   Object.assign(copy.style, {
@@ -54,7 +57,6 @@ export function lift(item: HTMLElement, look: SortableTheme): HTMLElement {
     width: `${box.width}px`,
     height: `${box.height}px`,
     margin: '0',
-    pointerEvents: 'none',
     zIndex: '2147483000',
     opacity: num(look.copyOpacity ?? SortPlacement$copyOpacity),
     boxShadow: shadowOf(look.copyElevation ?? SortPlacement$copyElevation),

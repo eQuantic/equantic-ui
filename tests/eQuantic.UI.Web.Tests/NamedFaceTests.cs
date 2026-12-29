@@ -292,7 +292,7 @@ public class NamedFaceTests
     public void TheGeneratedTheme_CarriesTheCodeFaceToo()
     {
         DesignSystemTsGenerator.Generate(new CodeFacedTheme(Theme, "JetBrains Mono"))
-            .Should().Contain("monoFamily: new FontFamily('JetBrains Mono')");
+            .Should().Contain("monoFamily: new FontFamily('JetBrains Mono', [])");
         DesignSystemTsGenerator.Generate(Theme).Should().NotContain("monoFamily");
     }
 

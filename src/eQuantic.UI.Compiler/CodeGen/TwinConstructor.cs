@@ -153,7 +153,7 @@ internal sealed class TwinConstructor
             parameters = string.Join(", ", single.Parameters.Select(parameter =>
             {
                 var byReference = VariableReference.Is(parameter);
-                var defaulted = parameter.Default is { } given
+                var defaulted = DefaultGiven(parameter) is { } given
                     ? _converter.ConvertExpression(given.Value, parameter.Type?.ValueText())
                     : single.Primary && !byReference && parameter.Type is { } typed ? DefaultOf(typed)
                     : optional ? (_annotations ? "undefined!" : "undefined") : null;
@@ -189,13 +189,14 @@ internal sealed class TwinConstructor
         {
             statements.AddRange(EvaluatedBeforeTheBase(state));
             var implicitException = ImplicitExceptionBase(type);
+            var toImplicit = BoundArguments.ToImplicitBase(symbol);
             // Every branch calls it, the last one whatever arrived, as JavaScript requires of a derived class's
             // constructor.
             IReadOnlyList<JsStatement> baseCall = single is not null
-                ? SuperCall(single, clause, implicitException)
+                ? SuperCall(single, clause, implicitException, toImplicit)
                 : [Chain(constructors.Roots.Select((root, i) => (
                     i == constructors.Roots.Count - 1 ? null : (JsExpr?)JsExpr.Binary(JsExpr.Identifier("$k"), "===", JsExpr.Literal(i.ToString())),
-                    SuperCall(root, clause, implicitException))).ToList())];
+                    SuperCall(root, clause, implicitException, toImplicit))).ToList())];
             statements.AddRange(hands ? Handing(type.TwinTypeName(), [], state, baseCall) : baseCall);
         }
         if (!hands) statements.AddRange(Started(state, hasBase));
@@ -304,19 +305,19 @@ internal sealed class TwinConstructor
         // through in C#, and no `new` reaches it: taken for a branch, it met any other constructor of
         // one argument and refused the type (EQ1009), which compiled before. Nor does a `new` reach
         // the constructor only .NET's serialization calls (IsSerializationConstructor).
-        var declared = type.Members.OfType<ConstructorDeclarationSyntax>()
+        var declared = type.TwinMembers().OfType<ConstructorDeclarationSyntax>()
             .Where(constructor => !constructor.Modifiers.Any(SyntaxKind.StaticKeyword) && !IsCopyConstructor(type, constructor)
                 && !IsSerializationConstructor(constructor))
             .ToList();
 
         var roots = new List<Root>();
         if (type.ParameterList is { } primary)
-            roots.Add(new Root(primary.Parameters.ToList(), true, null, Arity.Of(primary.Parameters.ToList(), IsRest)));
+            roots.Add(new Root(primary.Parameters.ToList(), true, null, Arity.Of(primary.Parameters.ToList(), IsRest, IsOptional)));
         else
         {
             foreach (var constructor in declared.Where(constructor => !Chains(constructor)))
             {
-                var arity = Arity.Of(constructor.ParameterList.Parameters.ToList(), IsRest);
+                var arity = Arity.Of(constructor.ParameterList.Parameters.ToList(), IsRest, IsOptional);
                 if (Clash(roots.Select(root => (Signature(type, root), root.Arity)), arity) is { } clash)
                 {
                     Refuse(type, constructor, arity, clash);
@@ -340,7 +341,7 @@ internal sealed class TwinConstructor
                     + "others by how many arguments arrive, so each must chain to one that does its own work.");
                 continue;
             }
-            var arity = Arity.Of(constructor.ParameterList.Parameters.ToList(), IsRest);
+            var arity = Arity.Of(constructor.ParameterList.Parameters.ToList(), IsRest, IsOptional);
             var taken = roots.Select(root => (Signature(type, root), root.Arity))
                 .Concat(alternates.Select(alternate => ($"'{type.Identifier.ValueText}{alternate.Constructor.ParameterList}'", alternate.Arity)));
             if (Clash(taken, arity) is { } clash)
@@ -461,11 +462,17 @@ internal sealed class TwinConstructor
             : target.IsImplicitlyDeclared);
     }
 
+    /// <summary>The default an argument left out for <paramref name="parameter"/> takes, a partial constructor's its
+    /// definition's (<see cref="PartialMemberExtensions.DefaultGiven"/>), or null for one the call must hand.</summary>
+    private EqualsValueClauseSyntax? DefaultGiven(ParameterSyntax parameter) => parameter.DefaultGiven(_modelFor(parameter));
+
+    private bool IsOptional(ParameterSyntax parameter) => DefaultGiven(parameter) is not null;
+
     /// <summary>
-    /// Whether a constructor's <c>params</c> parameter is a rest parameter on the twin: one of the SDK's own,
-    /// which a hand-written twin may spell, or one no model can say whose it is. Any other is the array it is,
-    /// which a call packs the elements it lists into and hands an array whole as it is, so it meets no
-    /// argument cap and the constructor holds the caller's array, as a method's does (#1159, #1192).
+    /// Whether a constructor's <c>params</c> parameter is a rest parameter on the twin: one a compile with no model
+    /// reads. Any other is the array it is, which a call packs the elements it lists into and hands an array whole
+    /// as it is, so it meets no argument cap and the constructor holds the caller's array, as a method's does
+    /// (#1159, #1192, #2852).
     /// </summary>
     private bool IsRest(ParameterSyntax parameter) => BoundArguments.IsRest(parameter, _modelFor(parameter)?.Compilation);
 
@@ -474,8 +481,8 @@ internal sealed class TwinConstructor
     /// is takes one argument, always passed, which a call packs its elements into (#1192).</summary>
     private readonly record struct Arity(int Low, int High)
     {
-        public static Arity Of(IReadOnlyList<ParameterSyntax> parameters, Func<ParameterSyntax, bool> isRest) => new(
-            parameters.Count(parameter => parameter.Default is null && !isRest(parameter)),
+        public static Arity Of(IReadOnlyList<ParameterSyntax> parameters, Func<ParameterSyntax, bool> isRest, Func<ParameterSyntax, bool> isOptional) => new(
+            parameters.Count(parameter => !isOptional(parameter) && !isRest(parameter)),
             parameters.Any(isRest) ? int.MaxValue : parameters.Count);
 
         public bool Overlaps(Arity other) => Low <= other.High && other.Low <= High;
@@ -537,7 +544,7 @@ internal sealed class TwinConstructor
     private (IReadOnlyList<JsExpr> Evaluated, IReadOnlyList<(string Parameter, JsExpr Value)> Landed) Landed(
         ConstructorInitializerSyntax chain, IReadOnlyList<ParameterSyntax> parameters, bool primary, Func<int, string> temporary)
     {
-        JsExpr Default(int i) => JsExpr.Opaque(parameters[i].Default is { } given
+        JsExpr Default(int i) => JsExpr.Opaque(DefaultGiven(parameters[i]) is { } given
             ? _converter.ConvertExpression(given.Value, parameters[i].Type?.ValueText())
             : DefaultOf(parameters[i].Type!));
         string Name(int i) => ParameterName(parameters[i], primary);
@@ -586,7 +593,7 @@ internal sealed class TwinConstructor
                 evaluated.Add(value);
                 bySyntax.Add((Name(i), Temporary(evaluated.Count - 1)));
             }
-            else if (parameters[i].Default is not null)
+            else if (DefaultGiven(parameters[i]) is not null)
                 bySyntax.Add((Name(i), Default(i)));
         }
         return (evaluated, bySyntax);
@@ -652,7 +659,7 @@ internal sealed class TwinConstructor
             if (IsRest(parameter))
                 return (name, JsExpr.Call(JsExpr.Member(JsExpr.Member(JsExpr.Member(JsExpr.Identifier("Array"), "prototype"), "slice"), "call"),
                     JsExpr.Identifier(arrived), JsExpr.Literal(i.ToString())));
-            return parameter.Default is { } given
+            return DefaultGiven(parameter) is { } given
                 ? (name, JsExpr.Conditional(JsExpr.Binary(argument, "===", JsExpr.Identifier("undefined")),
                     JsExpr.Opaque(_converter.ConvertExpression(given.Value, parameter.Type?.ValueText())), argument))
                 : (name, argument);
@@ -758,7 +765,8 @@ internal sealed class TwinConstructor
     /// `super('square', 'red')`, handing Sides the color, and a base clause took every bare name for a
     /// forwarded parameter, so a constant was a variable nothing declared.
     /// </summary>
-    private IReadOnlyList<JsStatement> SuperCall(Root root, PrimaryConstructorBaseTypeSyntax? clause, IMethodSymbol? implicitException)
+    private IReadOnlyList<JsStatement> SuperCall(Root root, PrimaryConstructorBaseTypeSyntax? clause, IMethodSymbol? implicitException,
+        IReadOnlyList<JsExpr> toImplicit)
     {
         if (root.Explicit?.Initializer is { } chain && chain.ThisOrBaseKeyword.IsKind(SyntaxKind.BaseKeyword))
         {
@@ -773,9 +781,9 @@ internal sealed class TwinConstructor
             var called = _modelFor(clause)?.GetOperation(clause);
             return Super(list, BoundArguments.Of(called, InPrimaryScope), InPrimaryScope, ExceptionBase(called));
         }
-        // The implicit call of the base's parameterless constructor, which over an exception of .NET's
-        // writes that constructor's own text (#611).
-        return implicitException is not null ? ExceptionSuper(implicitException, bound: null) : [CallSuper([])];
+        // The implicit call of the base's constructor that takes nothing, or whose params parameter takes an empty
+        // array (toImplicit), which over an exception of .NET's writes that constructor's own text (#611).
+        return implicitException is not null ? ExceptionSuper(implicitException, bound: null) : [CallSuper(toImplicit)];
     }
 
     /// <summary>

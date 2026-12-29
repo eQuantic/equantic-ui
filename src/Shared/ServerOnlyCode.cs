@@ -52,7 +52,7 @@ internal sealed class ServerOnlyCode
     }
 
     private bool RunsOnlyOnTheServer(IMethodSymbol method) =>
-        HostHandRule.IsServerOnly(method)
+        ServerContract.Keeps(method)
         || _component.AllInterfaces.FirstOrDefault(contract => contract.ToDisplayString() == PrefetchInterface) is { } prefetch
             && prefetch.GetMembers().Any(member =>
                 _component.FindImplementationForInterfaceMember(member) is IMethodSymbol implementation && Answering(implementation).Contains(method, SymbolEqualityComparer.Default));
@@ -63,7 +63,7 @@ internal sealed class ServerOnlyCode
     private static bool RunsInTheBrowser(IMethodSymbol method) =>
         (method.DeclaredAccessibility != Accessibility.Private || !method.ExplicitInterfaceImplementations.IsEmpty
             || method.MethodKind is MethodKind.Constructor or MethodKind.StaticConstructor)
-        && !method.GetAttributes().Any(attribute => attribute.AttributeClass?.Name is "ServerActionAttribute" or "ServerAction");
+        && !ServerActionMark.IsOn(method);
 
     /// <summary>What the component is written with outside its methods: an initializer, and all of a type inside it, which
     /// may call its private members.</summary>

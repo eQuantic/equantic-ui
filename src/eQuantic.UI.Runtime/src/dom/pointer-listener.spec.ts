@@ -4,50 +4,22 @@
  * elements a real page would stack under the point (`elementsFromPoint`, topmost first), and each case is one
  * `ListenerHostTests` proves for Photon.
  */
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { StatefulComponent } from '../core/component';
 import { photonTheme } from '../shared/design-system.generated';
 import { setPhotonTheme } from '../shared/photon-context';
 import { Box, BoxStyle } from '../shared/vocabulary';
 import { Listener } from '../shared/listener-node';
 import type { PointerEvent as HeardPointer } from '../shared/value-types';
+import { filled, listener, placeAt, under, wheelEvent, type Heard } from './listener-stage';
 import { installPointerListener, isSolid, resetPointerListener } from './pointer-listener';
+import { resetWheelListener } from './wheel-listener';
 
 setPhotonTheme(photonTheme);
-
-type Heard = { who: string; event: HeardPointer };
-
-/** A listener element, as the lowering marks one, telling `heard` what it hears. */
-function listener(who: string, behavior: string, heard: Heard[], child: Element): HTMLElement {
-  const element = document.createElement('div');
-  element.setAttribute('data-eq-listener', behavior);
-  element.addEventListener('eq-pointer', (ev) =>
-    heard.push({ who, event: (ev as CustomEvent<HeardPointer>).detail }),
-  );
-  element.appendChild(child);
-  return element;
-}
-
-/** A box that paints, as a filled `Box` lowers. */
-function filled(): HTMLElement {
-  const element = document.createElement('div');
-  element.style.backgroundColor = 'rgb(16, 32, 48)';
-  return element;
-}
 
 /** A box that paints nothing: a layout's empty space. */
 function empty(): HTMLElement {
   return document.createElement('div');
-}
-
-function placeAt(element: Element, left: number, top: number, width = 200, height = 100): void {
-  element.getBoundingClientRect = () =>
-    ({ left, top, right: left + width, bottom: top + height, width, height, x: left, y: top }) as DOMRect;
-}
-
-/** What the browser stacks under the point, topmost first, down to the root. */
-function under(...topmostFirst: Element[]): void {
-  document.elementsFromPoint = () => [...topmostFirst, document.body, document.documentElement];
 }
 
 function pointer(
@@ -61,6 +33,10 @@ function pointer(
     timeStamp?: number;
     movementX?: number;
     movementY?: number;
+    pressure?: number;
+    tiltX?: number;
+    tiltY?: number;
+    twist?: number;
   } = {},
 ): MouseEvent {
   const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, buttons: init.buttons ?? 0 });
@@ -69,6 +45,8 @@ function pointer(
   if (init.timeStamp !== undefined) Object.defineProperty(event, 'timeStamp', { value: init.timeStamp });
   Object.defineProperty(event, 'movementX', { value: init.movementX ?? 0 });
   Object.defineProperty(event, 'movementY', { value: init.movementY ?? 0 });
+  for (const read of ['pressure', 'tiltX', 'tiltY', 'twist'] as const)
+    if (init[read] !== undefined) Object.defineProperty(event, read, { value: init[read] });
   document.body.dispatchEvent(event);
   return event;
 }
@@ -106,6 +84,28 @@ describe('a Listener, hearing the pointer in the browser', () => {
     expect(heard.every((h) => h.event.kind === 'mouse' && h.event.pointer === 1)).toBe(true);
   });
 
+  it("holds the browser's own drag of a picture while an opaque listener follows the press, and no other listener (#2871)", () => {
+    const dragged = (behavior: string, holds = false): boolean[] => {
+      const picture = document.createElement('img');
+      const l = listener('L', behavior, heard, picture);
+      if (holds) l.setAttribute('data-eq-holds-pointer', 'true');
+      document.body.replaceChildren(l);
+      placeAt(l, 0, 0);
+      under(picture, l);
+      const starts = (): boolean => picture.dispatchEvent(new Event('dragstart', { bubbles: true, cancelable: true }));
+
+      pointer('pointerdown', 10, 10, { buttons: 1 });
+      const pressed = starts();
+      pointer('pointerup', 10, 10);
+      return [pressed, starts()];
+    };
+
+    expect(dragged('opaque'), 'the press is the listener\'s, and after it the picture is the browser\'s').toEqual([false, true]);
+    expect(dragged('defer', true), 'so is one that a listener holds').toEqual([false, true]);
+    expect(dragged('defer'), 'an app may stand one around its whole page').toEqual([true, true]);
+    expect(dragged('translucent')).toEqual([true, true]);
+  });
+
   it('tells each event the time the browser saw it, so two moves 16 ms apart read 16 apart (#1563)', () => {
     const child = filled();
     const l = listener('L', 'defer', heard, child);
@@ -117,16 +117,12 @@ describe('a Listener, hearing the pointer in the browser', () => {
     pointer('pointermove', 20, 10, { buttons: 1, timeStamp: 1016.5 });
     pointer('pointermove', 30, 10, { buttons: 1, timeStamp: 1032.5 });
     pointer('pointerup', 30, 10, { timeStamp: 1040 });
-    const wheel = new WheelEvent('wheel', { bubbles: true, clientX: 10, clientY: 10, deltaY: 3 });
-    Object.defineProperty(wheel, 'timeStamp', { value: 1100 });
-    document.body.dispatchEvent(wheel);
 
     expect(heard.map((h) => [h.event.phase, h.event.timeMs])).toEqual([
       ['down', 1000.25],
       ['move', 1016.5],
       ['move', 1032.5],
       ['up', 1040],
-      ['scroll', 1100],
     ]);
     expect(heard[2].event.timeMs - heard[1].event.timeMs).toBe(16);
   });
@@ -147,6 +143,37 @@ describe('a Listener, hearing the pointer in the browser', () => {
     expect(times).toHaveLength(4);
     expect(times.every((time) => Number.isFinite(time) && time > 0)).toBe(true);
     for (let i = 1; i < times.length; i++) expect(times[i]).toBeGreaterThanOrEqual(times[i - 1]);
+  });
+
+  it("carries what a pen reads of itself, and nothing of a cancelled one or a mouse's made-up pressure (#1669)", () => {
+    const child = filled();
+    const l = listener('L', 'defer', heard, child);
+    document.body.appendChild(l);
+    placeAt(l, 0, 0);
+    under(child, l);
+    const pen = { pointerType: 'pen', pointerId: 7, tiltX: 0, tiltY: 45, twist: 90 };
+
+    pointer('pointermove', 5, 10, { ...pen, pressure: 0 });
+    pointer('pointerdown', 10, 10, { ...pen, buttons: 1, pressure: 0.25 });
+    pointer('pointermove', 20, 10, { ...pen, buttons: 1, pressure: 0.75 });
+    pointer('pointerup', 20, 10, { ...pen, pressure: 0 });
+    pointer('pointerdown', 10, 10, { ...pen, buttons: 1, pressure: 0.5 });
+    pointer('pointercancel', 10, 10, { ...pen, pressure: 0 });
+    pointer('pointerdown', 10, 10, { buttons: 1, pressure: 0.5, tiltX: 0, tiltY: 0, twist: 0 });
+
+    expect(heard.map((h) => [h.event.phase, h.event.stylus.pressure])).toEqual([
+      ['hover', 0],
+      ['down', 0.25],
+      ['move', 0.75],
+      ['up', 0],
+      ['down', 0.5],
+      ['cancel', null],
+      ['down', null],
+    ]);
+    expect(heard[2].event.stylus.tilt).toBeCloseTo(Math.PI / 4, 5);
+    expect(heard[2].event.stylus.azimuth).toBeCloseTo(Math.PI / 2, 5);
+    expect(heard[2].event.stylus.twist).toBeCloseTo(Math.PI / 2, 5);
+    expect(heard[6].event.stylus.tilt).toBeNull();
   });
 
   it('takes nothing from a button inside it', () => {
@@ -238,22 +265,6 @@ describe('a Listener, hearing the pointer in the browser', () => {
     pointer('pointerup', 110, 5);
 
     expect(heard).toEqual([]);
-  });
-
-  it('hears a wheel with its delta in dp', () => {
-    const child = filled();
-    const l = listener('L', 'defer', heard, child);
-    document.body.appendChild(l);
-    placeAt(l, 0, 0);
-    under(child, l);
-
-    document.body.dispatchEvent(
-      new WheelEvent('wheel', { bubbles: true, clientX: 5, clientY: 5, deltaY: 3, deltaMode: 1 }),
-    );
-
-    expect(heard.map((h) => [h.event.phase, h.event.scrollDelta.x, h.event.scrollDelta.y])).toEqual([
-      ['scroll', 0, 48],
-    ]);
   });
 
   it('hears nothing under an open anchored panel, which answers the pointer over its whole box (#2321)', () => {
@@ -392,7 +403,36 @@ describe('a Listener through the real lowering', () => {
     pointer('pointerup', 15, 30);
 
     expect(element.getAttribute('data-eq-listener')).toBe('opaque');
+    expect(element.hasAttribute('data-eq-pan-zoom')).toBe(false);
     expect(events).toEqual(['down 5,10', 'up 0']);
+  });
+
+  it('is marked where it hears a trackpad, whose gesture reaches the callback of its phase and zooms no page (#1662)', () => {
+    const events: string[] = [];
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const hears = (e: HeardPointer) => events.push(`${e.phase} ${e.panZoom.scale.toFixed(2)}`);
+    const node = new Listener(new Box(new BoxStyle({ width: 100, height: 40 })), {
+      onPointerPanZoomStart: hears,
+      onPointerPanZoomUpdate: hears,
+      onPointerPanZoomEnd: hears,
+      behavior: 'opaque',
+    });
+    new Page(node).mount(host);
+    const element = host.querySelector('[data-eq-listener]') as HTMLElement;
+    placeAt(element, 0, 0);
+    under(element.firstElementChild!, element);
+    vi.useFakeTimers();
+
+    const pinch = wheelEvent({ dy: -100 * Math.log(2), wy: 120, ctrl: true });
+    element.firstElementChild!.dispatchEvent(pinch);
+    vi.advanceTimersByTime(150);
+    vi.useRealTimers();
+    resetWheelListener();
+
+    expect(element.getAttribute('data-eq-pan-zoom')).toBe('true');
+    expect(events).toEqual(['panZoomStart 1.00', 'panZoomUpdate 2.00', 'panZoomEnd 2.00']);
+    expect(pinch.defaultPrevented).toBe(true);
   });
 });
 

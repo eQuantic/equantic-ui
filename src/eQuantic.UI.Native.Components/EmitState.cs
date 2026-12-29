@@ -83,7 +83,8 @@ internal readonly record struct EmitState(
     public EmitState Apart(DisplayListBuilder builder) => this with
     {
         Input = new InputSink(new FrameRegions()),
-        Press = new PressScope(null, null, density: Press.Density) { Surface = Press.Surface, Window = Press.Window },
+        // Drawn apart, it is touched by nobody: no press, no focus, no pointer.
+        Press = new PressScope(new FrameInput { Density = Press.Density, Window = Press.Window }) { Surface = Press.Surface },
         Motion = Motion.Still(),
         Builder = builder,
         Overlays = [],

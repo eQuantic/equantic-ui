@@ -430,6 +430,12 @@ export interface StyleDiffValue {
   transform?: TransformValue | null;
   /** The custom shadows while active, replacing the base's `shadow` and `shadows`. */
   shadows?: ShadowSpecValue[] | null;
+  /** The box's corners while active, replacing the base's (C# `StyleDiff.CornerRadius`, #2569). */
+  cornerRadius?: CornerRadiiValue | null;
+  /** The box's width while active, about its centre (C# `StyleDiff.Width`, #2569). */
+  width?: number | null;
+  /** The box's height while active (C# `StyleDiff.Height`, #2569). */
+  height?: number | null;
 }
 
 /** Wire shape of the C# `ShadowSpec` (offsetY, blur, spread, color). */
@@ -595,6 +601,11 @@ export interface ListenerNode extends VisualNodeValue {
   onPointerCancel?: ((event: PointerEvent) => void) | null;
   onPointerHover?: ((event: PointerEvent) => void) | null;
   onPointerScroll?: ((event: PointerEvent) => void) | null;
+  onPointerPanZoomStart?: ((event: PointerEvent) => void) | null;
+  onPointerPanZoomUpdate?: ((event: PointerEvent) => void) | null;
+  onPointerPanZoomEnd?: ((event: PointerEvent) => void) | null;
+  /** Whether it has any of the three: a trackpad's movement is then told as a gesture, and not as a scroll too (#1662). */
+  hearsPanZoom?: boolean;
   behavior?: HitTestBehaviorValue;
   /** Whether a mouse drag that went down on the listener holds the pointer until its end (#1664). */
   holdsPointer?: boolean;
@@ -778,6 +789,13 @@ export interface InheritedNode extends VisualNodeValue {
   child: VisualNodeValue;
 }
 
+/** Wire shape of the C# `Measured`: reports the size its child was laid out at, the first included. */
+export interface MeasuredNode extends VisualNodeValue {
+  nodeKind: 'measured';
+  child: VisualNodeValue;
+  onChanged?: (size: Size) => void;
+}
+
 /** Wire shape of the C# `InView` — reports when its child comes on screen, and when it leaves. */
 export interface InViewNode extends VisualNodeValue {
   nodeKind: 'inView';
@@ -957,7 +975,6 @@ export interface TextEntryNode extends VisualNodeValue {
   /** The value fails validation — surfaced as aria-invalid, never worded into the name. */
   invalid?: boolean;
   onSubmit?: (() => void) | null;
-  onFocusChanged?: ((focused: boolean) => void) | null;
   disabled?: boolean;
   obscure?: boolean;
   /** What the field takes (C# `TextEntryKind`): its keyboard, its autofill, and that a value is no prose. */
@@ -965,9 +982,6 @@ export interface TextEntryNode extends VisualNodeValue {
   /** The rule every edit passes through before it lands (C# `Formatter`, #1966); null takes edits as made. */
   formatter?: ITextInputFormatter | null;
   role: string;
-  /** Takes focus on MOUNT (the command-palette contract) — the attribute alone only fires on the
-   * initial document parse, so the client lowering focuses it too. */
-  autofocus?: boolean;
   /** Selects all of the text whenever the entry takes the keyboard, by autofocus or Tab; a press
    * inside it still puts the caret where it pressed. */
   selectOnFocus?: boolean;
@@ -993,6 +1007,9 @@ export interface ScrollViewNode extends VisualNodeValue {
   onViewportChanged?: ((viewport: { width: number; height: number }) => void) | null;
   /** The content is never smaller than the viewport (C# `ScrollView.FillViewport`). */
   fillViewport?: boolean;
+  /** What the content before the offset has grown by, as a running total whose changes the view moves by
+   * (C# `ScrollView.OffsetCorrection`), or null for a view that takes none. */
+  offsetCorrection?: number | null;
 }
 
 /** One axis of a table (the C# `TableSpans`): how many, how far each reaches, where each starts. */
@@ -1120,8 +1137,6 @@ export interface SheetSurfaceModelLike extends TextDoorModelLike {
   readonly carets: readonly SurfaceRectLike[];
   /** Where the platform's text input stands: the primary caret while editing, the active cell before. */
   readonly inputBounds: SurfaceRectLike;
-  /** Changes whenever the surface should take the keyboard back; remembered per model, from 0. */
-  readonly focusVersion: number;
   /** A press is about to take the keyboard for the surface: said before the keyboard moves to it and before the press is
    * handed to `handlePointer`, so the engine tells the blur this press causes from any other. */
   pressBegins(): void;
@@ -1183,6 +1198,13 @@ export interface LiveRegionNode extends VisualNodeValue {
 }
 
 export type { LiveRegionUrgencyValue } from './enums.generated';
+
+/** One control of several nodes (C# twin: Control): the boxes inside it follow its states. */
+export interface ControlNode extends VisualNodeValue {
+  nodeKind: 'control';
+  child: VisualNodeValue;
+  disabled?: boolean;
+}
 
 /** A labelled group (C# twin: Group) — a reader names it by its label and then walks into it. */
 export interface GroupNode extends VisualNodeValue {
@@ -1284,7 +1306,6 @@ export interface CodeSurfaceNode extends VisualNodeValue, SurfaceOffers {
   description?: string | null;
   /** What the surface holds fails validation (C# `CodeSurface.Invalid`): the door's `aria-invalid`. */
   invalid?: boolean;
-  autofocus?: boolean;
   /** The caret's ink (C# `CodeSurface.CaretColor`) — an editor on an inverse slab writes with an
    * ink of its own, and the page theme's would vanish into the slab. The selection needs none here:
    * the component draws it, in the code's own layers. */
@@ -1326,7 +1347,8 @@ export interface TextDoorModelLike {
   copyText(): string;
   cut(): string;
   paste(text: string): boolean;
-  focusChanged(focused: boolean): void;
+  /** The node the surface's focus is (#1900): the app asks it for the keyboard, and the model hears it. */
+  readonly focusNode: FocusNode;
   /** Whether Escape pressed now would be the surface's own (an edit to cancel, a list, a card, a snippet or a second
    * caret to close), asked before a binding of Escape around it fires (#1181). */
   claimsEscape(convention: KeyboardConventionValue): boolean;
@@ -1342,8 +1364,6 @@ export interface CodeSurfaceModelLike extends TextDoorModelLike {
   readonly carets: readonly SurfaceRectLike[];
   /** Changes whenever the primary caret should be brought into view. */
   readonly revealVersion: number;
-  /** Changes whenever the surface should take the keyboard; remembered per model, from 0. */
-  readonly focusVersion: number;
   /** What a screen reader hears the surface hold, and where its caret stands in it (#1333). */
   readonly reading: TextReadingLike;
   handlePointer(
@@ -1396,11 +1416,18 @@ export interface FrameMessageValue {
 
 export interface ImageNode extends VisualNodeValue {
   nodeKind: 'image';
-  source: string;
+  source: ImageSourceValue;
   /** The DARK-mode artwork (C# `Image.DarkSource`); null = one image serves both. */
-  darkSource?: string | null;
-  width: number;
-  height: number;
+  darkSource?: ImageSourceValue | null;
+  /** C# `Image.Width` and `Height`: dp, a fill, the window less an inset, or the hug of an axis left out (#682). */
+  width: SizeValueValue;
+  height: SizeValueValue;
+  /** C# `Image.AspectRatio`: width over height, 0 when the source's own decides. */
+  aspectRatio?: number;
+  /** C# `Image.Aspect`, `HeightAt` and `WidthAt`, which the lowering derives a size left out by. */
+  readonly aspect: number;
+  heightAt(width: number): number;
+  widthAt(height: number): number;
   /** ImageFit as camelCase member string ('contain' | 'cover' | 'stretch'). */
   fit: string;
   label: string;
@@ -1410,6 +1437,13 @@ export interface ImageNode extends VisualNodeValue {
   focalPoint?: Point | null;
   /** C# `Image.Zoom`: how much closer than its fit, around the focal point; 1 when absent. */
   zoom?: number;
+}
+
+/** Wire shape of the C# `ImageSource`: where a picture is, and the size its file states (0 when not known). */
+export interface ImageSourceValue {
+  location: string;
+  width: number;
+  height: number;
 }
 
 /** Wire shape of the C# `IconGlyph`: target-neutral path data (any pack or the curated set). */

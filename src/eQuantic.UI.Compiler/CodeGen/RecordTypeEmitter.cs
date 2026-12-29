@@ -370,7 +370,7 @@ public class RecordTypeEmitter
         var staticType = classTypeParameters.Count > 0 ? $"{name}<{string.Join(", ", classTypeParameters.Select(_ => "any"))}>" : name;
         // The base is a write of the type it names (#830).
         if (baseName is not null && ModelFor(type)?.GetDeclaredSymbol(type) is INamedTypeSymbol { BaseType: { } writtenBase })
-            _converter.WrittenTwins.Wrote(writtenBase, baseName);
+            _converter.WrittenTwins.WroteBase(writtenBase, baseName);
         sb.Append($"class {name}{headerGenerics}{(baseName != null ? $" extends {baseName}" : "")} {{ ");
 
         // TYPE-ONLY member declarations: they restore checking on `record.x` without emitting any runtime
@@ -507,7 +507,10 @@ public class RecordTypeEmitter
             // interface, a collection of the type and generic code ask, by the contract.
             if (ModelFor(type)?.GetDeclaredSymbol(type) is INamedTypeSymbol equatable
                 && ElementEquality.ContractMap(equatable) is { } contracts)
+            {
                 sb.Append($"static $equatable = {contracts}; ");
+                if (_converter.ContractTests(equatable) is { } tests) sb.Append($"static $equatableBy = {tests}; ");
+            }
             // The interfaces a type test can ask of its values, which JavaScript cannot (#1464).
             if (ModelFor(type)?.GetDeclaredSymbol(type) is INamedTypeSymbol implementing
                 && InterfaceTests.DeclaredBy(implementing) is { } interfaces)
@@ -1032,8 +1035,9 @@ public class RecordTypeEmitter
     /// <summary>
     /// The base record (if any) from a primary-constructor base clause (<c>record Dog(…) : Animal(Name)</c>):
     /// its name (generics erased) and the clause, whose arguments the twin's constructor passes (<see cref="TwinConstructor"/>). A base record named without
-    /// arguments (<c>record Dog : Animal;</c>) is extended with a bare <c>super()</c>, since it has a
-    /// constructor that takes none: it was dropped, and the derived twin had none of its base's
+    /// arguments (<c>record Dog : Animal;</c>) is extended with a <c>super()</c> of what C# hands it, nothing or the empty
+    /// array of a params parameter (<see cref="Strategies.BoundArguments.ToImplicitBase"/>), since it has a constructor
+    /// that call reaches: it was dropped, and the derived twin had none of its base's
     /// members, the defaults it takes included (found in review, #418). Only a base with a twin is
     /// extended, or <c>extends</c> would name a module nothing writes (#428). Interfaces yield none.
     /// </summary>
