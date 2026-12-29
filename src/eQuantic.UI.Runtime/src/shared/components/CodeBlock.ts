@@ -269,7 +269,7 @@ export class CodeBlock extends StatelessComponent {
     static metricsFor(context: BuildContext, size: $SizeVariantValue, showLineNumbers: boolean, lastLineNumber: number) {
         let labelSize = ControlMetrics$labelType(context, ControlMetrics$container(context, size), size).size;
         let style = $eq.withPatch(TypeStyle.ofSize(labelSize, 'regular', 0, TypeScaling.linear(1, Math.fround(1.3))), { mono: true });
-        let gutter = showLineNumbers ? Math.fround(Math.ceil(context.measureText($eq.text.format(lastLineNumber, null, undefined, undefined, 'int32') + '0', style)) + 12) : 0;
+        let gutter = showLineNumbers ? Math.fround(Math.ceil(context.measureText($eq.text.plain(lastLineNumber, 'int32') + '0', style)) + 12) : 0;
         return new CodeBlock$CodeMetrics(style, $eq.math.roundSingle(Math.fround(style.scaledLineHeight(context.typeScale) * Math.fround(1.15))), context.monoAdvance(style), gutter);
     }
 
@@ -304,7 +304,7 @@ export class CodeBlock extends StatelessComponent {
         let shown = this.rowAt(row);
         let isLine = shown.kind === 'line';
         let number: any; 
-        let label = (number = numberOf) != null ? number(shown) : isLine ? $eq.text.format((this.firstLineNumber + shown.line | 0), null, undefined, undefined, 'int32') : null;
+        let label = (number = numberOf) != null ? number(shown) : isLine ? $eq.text.plain((this.firstLineNumber + shown.line | 0), 'int32') : null;
         let mark = isLine ? this.markerFor(shown.line) : null;
         let active = isLine && this.activeLines.includes(shown.line);
         let slots = $eq.collections.count(this.folds) > 0 || !(this.onFoldPressed == null);
@@ -366,7 +366,7 @@ export class CodeBlock extends StatelessComponent {
     }
 
     static keyOf(row: number) {
-        return $eq.text.format(row, null, undefined, undefined, 'int32');
+        return $eq.text.plain(row, 'int32');
     }
 
     rowView(row: number, highlighter: CodeHighlighter, fillerHighlighter: any, metrics: CodeBlock$CodeMetrics, ink: ColorToken, theme: any) {
@@ -577,7 +577,7 @@ export class CodeBlock extends StatelessComponent {
 
     static wave(width: number, color: ColorToken) {
         let path = $eq.text.stringBuilder('M0 2');
-        for (let x = 0; Math.fround(x) < width; x = x + CodeBlock.wavePeriod | 0) path.append(' L').append($eq.text.format(x + Math.trunc(CodeBlock.wavePeriod / 2) | 0, null, undefined, undefined, 'int32')).append(' 0 L').append($eq.text.format(x + CodeBlock.wavePeriod | 0, null, undefined, undefined, 'int32')).append(' 2');
+        for (let x = 0; Math.fround(x) < width; x = x + CodeBlock.wavePeriod | 0) path.append(' L').append($eq.text.plain(x + Math.trunc(CodeBlock.wavePeriod / 2) | 0, 'int32')).append(' 0 L').append($eq.text.plain(x + CodeBlock.wavePeriod | 0, 'int32')).append(' 2');
         let wave = new VectorDrawing(0, -1, width, CodeBlock.waveHeight, [new VectorShape(path.toString(), VectorPaint.none, VectorPaint.inherit, 1)]);
         return new Drawing(wave, width, CodeBlock.waveHeight, color);
     }
