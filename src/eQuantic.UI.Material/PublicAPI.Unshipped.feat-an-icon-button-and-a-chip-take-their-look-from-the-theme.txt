@@ -1,0 +1,9 @@
+#nullable enable
+eQuantic.UI.Material.MaterialChips
+static eQuantic.UI.Material.MaterialChips.Assist.get -> eQuantic.UI.Primitives.ChipTheme!
+static eQuantic.UI.Material.MaterialChips.Suggestion.get -> eQuantic.UI.Primitives.ChipTheme!
+eQuantic.UI.Material.MaterialColorRoles.SurfaceContainer.get -> eQuantic.UI.Primitives.ColorToken
+eQuantic.UI.Material.MaterialColorRoles.SurfaceContainer.init -> void
+eQuantic.UI.Material.MaterialIconButtons
+static eQuantic.UI.Material.MaterialIconButtons.Narrow.get -> eQuantic.UI.Primitives.IconButtonTheme!
+static eQuantic.UI.Material.MaterialIconButtons.Wide.get -> eQuantic.UI.Primitives.IconButtonTheme!

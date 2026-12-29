@@ -1,12 +1,14 @@
-import { $eq, $SizeVariantValue, Border, Box, BoxStyle, BuildContext, ContentStyle, CornerRadii, IconButtonTheme, Pressable, StatelessComponent, StyleDiff, VisualNode, VisualNodeExtensions } from "../runtime-exports";
+import { $IconButtonKindValue, $SizeVariantValue, Box, BoxStyle, BuildContext, ControlsTheme, IconButtonTheme, PartStyle, Pressable, StatelessComponent, StyleDiff, VisualNode, VisualNodeExtensions } from "../runtime-exports";
 import { ControlMetrics$defaultSize } from "./ControlMetrics$defaultSize";
 import { ControlMetrics$height } from "./ControlMetrics$height";
+import { ControlMetrics$laid } from "./ControlMetrics$laid";
+import { ControlMetrics$outlineWidth } from "./ControlMetrics$outlineWidth";
 
 export class IconButton extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.IconButton';
     declare icon: VisualNode;
     declare label: string;
-    declare kind: string;
+    declare kind: $IconButtonKindValue;
     declare size: any;
     declare onPressed: (() => void) | null;
     declare disabled: boolean;
@@ -33,29 +35,45 @@ export class IconButton extends StatelessComponent {
 
     build(context: BuildContext) {
         let theme = context.theme;
-        let primary = theme.colors('primary');
-        let slot = IconButtonTheme.merge(theme.iconButton, this.style);
-        let size: $SizeVariantValue = this.size ?? ControlMetrics$defaultSize(context, 'medium', (slot?.controls ?? null));
-        let side = ControlMetrics$height(context, size, (slot?.controls ?? null));
-        let iconSize = slot?.iconSize?.of(size) ?? (() => { const $s = size; if ($s === 'xSmall') return 16; if ($s === 'small') return 16; if ($s === 'medium') return 20; if ($s === 'large') return 24; if ($s === 'xLarge') return 24; return $eq.exceptions.raise($eq.exceptions.create(['System.ArgumentOutOfRangeException', 'System.ArgumentException', 'System.SystemException', 'System.Exception'], 'A size an icon button has no glyph for.', { paramName: 'Size', actualValue: $eq.box(size, 'eQuantic.UI.Primitives.SizeVariant', { names: ['Small', 'Medium', 'Large', 'XLarge', 'XSmall'], keys: ['small', 'medium', 'large', 'xLarge', 'xSmall'], values: [0, 1, 2, 3, 4], flags: false, digits: 2, unsigned: true }) })); })();
-        let quietFill = slot?.quietFill ?? theme.surfaceSubtle;
-        let tonalPress = primary.pressed.withOpacity(slot?.tonalPressOpacity ?? Math.fround(0.24));
-        let fill = (() => { const $s = this.kind; if ($s === 'tonal') return primary.subtle; if ($s === 'filled') return primary.base; return null; })();
-        let tint = (() => { const $s = this.kind; if ($s === 'filled') return primary.onBase; if ($s === 'tonal') return primary.onSubtle; return this.selected ? primary.base : slot?.glyphColor ?? theme.textSecondary; })();
-        if (this.disabled) {
-            let opacity = theme.disabledOpacity;
-            let filled: any; 
-            if ((filled = fill) != null) fill = filled.withOpacity(opacity);
-            tint = tint.withOpacity(opacity);
+        let slot = theme.iconButton;
+        let own = IconButtonTheme.default;
+        let floor = (slot === own) ? null : own;
+        let ladder = ControlsTheme.merge((slot?.controls ?? null), (this.style?.controls ?? null));
+        let size: $SizeVariantValue = this.size ?? ControlMetrics$defaultSize(context, 'medium', ladder, (floor?.controls ?? null));
+        let side = ControlMetrics$height(context, size, ladder, (floor?.controls ?? null));
+        let outline = ControlMetrics$outlineWidth(context, size, ladder, (floor?.controls ?? null));
+        let laid: PartStyle | null = null;
+        if (!(floor == null)) laid = ControlMetrics$laid(context, size, floor.controls, laid, (floor.container?.of(this.kind) ?? null));
+        laid = ControlMetrics$laid(context, size, theme.controls, laid);
+        laid = ControlMetrics$laid(context, size, (slot?.controls ?? null), laid, (slot?.container?.of(this.kind) ?? null));
+        laid = ControlMetrics$laid(context, size, (this.style?.controls ?? null), laid, (this.style?.container?.of(this.kind) ?? null));
+        if (this.selected || !(this.selectedIcon == null)) {
+            if (!(floor == null)) laid = this.toggled(size, floor.controls, floor, laid);
+            laid = this.toggled(size, theme.controls, null, laid);
+            laid = this.toggled(size, (slot?.controls ?? null), slot, laid);
+            laid = this.toggled(size, (this.style?.controls ?? null), this.style, laid);
         }
+        let look = new PartStyle({ ...(laid ?? new PartStyle()), role: null, type: null });
+        let wide: any; 
+        if ((wide = outline) != null) look = look.withOutlineWidth(wide);
+        let built = look.applyTo(new BoxStyle({ width: side, height: side }), theme, 'primary', this.disabled);
         let selectedIcon: any; 
         let shown = this.selected && (selectedIcon = this.selectedIcon) != null ? selectedIcon : this.icon;
-        let content = VisualNodeExtensions.centered(new Box(new BoxStyle({ foreground: tint, content: new ContentStyle({ iconSize: iconSize }) }), shown));
-        let pressedFill = (() => { const $s = this.kind; if ($s === 'filled') return primary.pressed; if ($s === 'tonal') return tonalPress; return quietFill; })();
-        let hoverFill = (() => { const $s = this.kind; if ($s === 'filled') return primary.hover; if ($s === 'tonal') return primary.subtle.midpointWith(tonalPress); return quietFill; })();
-        let box = new Box(new BoxStyle({ width: side, height: side, background: fill, cornerRadius: new CornerRadii(slot?.radius ?? theme.shape('full')), border: new Border(this.kind === 'outline' ? slot?.outlineWidth ?? 1 : 0, slot?.outlineColor ?? theme.borderStrong), hover: this.disabled ? null : new StyleDiff({ background: hoverFill }), pressed: this.disabled ? null : new StyleDiff({ background: pressedFill }) }), content);
-        let $n1: any; let $n2: any; let $n3: any; let $n4: any; let $n5: any; 
-        return new Pressable(($n1 = box, $n2 = this.disabled ? null : this.onPressed, $n3 = this.disabled, $n4 = this.label, $n5 = this.selectedIcon == null && !this.selected ? null : this.selected, $n1), $n2, $n4, $n5, $n3);
+        let content = VisualNodeExtensions.centered(new Box(new BoxStyle({ foreground: built.foreground, content: built.content, hover: IconButton.ink(built.hover), focus: IconButton.ink(built.focus), pressed: IconButton.ink(built.pressed) }), shown));
+        let box = new Box(new BoxStyle({ ...built, foreground: null, content: null }), content);
+        let $n7: any; let $n8: any; let $n9: any; let $n10: any; let $n11: any; 
+        return new Pressable(($n7 = box, $n8 = this.disabled ? null : this.onPressed, $n9 = this.disabled, $n10 = this.label, $n11 = this.selectedIcon == null && !this.selected ? null : this.selected, $n7), $n8, $n10, $n11, $n9);
+    }
+
+    toggled(size: $SizeVariantValue, ladder: any, layer: any, under: any) {
+        if (!this.selected) return PartStyle.merge(under, (layer?.unselected?.of(this.kind) ?? null));
+        let sized = PartStyle.merge(under, (ladder?.selected?.of(size) ?? null));
+        return PartStyle.merge(sized, (layer?.selected?.of(this.kind) ?? null));
+    }
+
+    static ink(state: any) {
+        let ink: any; 
+        return (ink = (state?.foreground ?? null)) != null ? new StyleDiff({ foreground: ink }) : null;
     }
 }
 
