@@ -24,10 +24,17 @@ public sealed class AServerActionTheBrowserCannotCallTests
     {
         { "a generic action", "public class Shelf : StatelessComponent { ¦[ServerAction] public Task<T> Of<T>(T n) => null!; @ }", "'Shelf.Of<T>(T)' is marked [ServerAction]*this one is generic*Write one for each type the page asks for." },
         { "a generic action an heir may override", "public class Shelf : StatelessComponent { ¦[ServerAction] public virtual Task<T> Of<T>(T n) => null!; @ }", "'Shelf.Of<T>(T)'*this one is generic*" },
-        { "a generic component's", "public class Shelf<T> : StatelessComponent { ¦[ServerAction] public Task<int> Of() => null!; @ }", "'Shelf<T>.Of()'*'Shelf' is generic*override it in one." },
+        { "a generic component's", "public class Shelf<T> : StatelessComponent { ¦[ServerAction] public Task<int> Of() => null!; @ }", "'Shelf<T>.Of()'*'Shelf' is generic*override it in each one the page makes." },
         { "a sealed generic component's", "public sealed class Shelf<T> : Low { ¦[ServerAction] public override Task<int> Of() => null!; } public class Low : StatelessComponent { public virtual Task<int> Of() => null!; @ }", "'Shelf<T>.Of()'*'Shelf' is generic*" },
         { "a component's in a generic one", "public class Shelf<T> : StatelessComponent { public class In : StatelessComponent { ¦[ServerAction] public Task<int> Of() => null!; @ } @ }", "'Shelf<T>.In.Of()'*'In' is generic*" },
         { "an override nobody below a generic component can override", "public class Low : StatelessComponent { [ServerAction] public virtual Task<int> Of() => null!; @ } public class Shelf<T> : Low { public sealed override Task<int> ¦Of() => null!; }", "'Shelf<T>.Of()' overrides the [ServerAction] 'Low.Of()'*'Shelf' is generic*" },
+
+        { "one an heir leaves to its generic base", "public class Shelf<T> : StatelessComponent { [ServerAction] public virtual Task<int> Of() => null!; @ } public class ¦Books : Shelf<string> { } public class Last : Books { }", "'Shelf<string>.Of()' is a [ServerAction] of a generic component*names no type argument. Override it in 'Books'." },
+        { "one left to it past an abstract one", "public class Shelf<T> : StatelessComponent { [ServerAction] public virtual Task<int> Of() => null!; @ } public abstract class Mid : Shelf<string> { } public class ¦Books : Mid { }", "'Shelf<string>.Of()'*Override it in 'Books'." },
+        { "one overridden by a generic heir alone", "public class Shelf<T> : StatelessComponent { [ServerAction] public virtual Task<int> Of() => null!; @ } public class Over<T> : Shelf<T> { public override Task<int> Of() => null!; } public class ¦Books : Over<string> { }", "'Over<string>.Of()'*Override it in 'Books'." },
+        { "one of a generic component the page makes", "public class Shelf<T> : StatelessComponent { [ServerAction] public virtual Task<int> Of() => null!; @ } public class Maker : StatelessComponent { public object Go() => ¦new Shelf<int>(); @ }", "'Shelf<int>.Of()' is a [ServerAction] of a generic component*Make a component that is not generic, derives from this one and overrides it." },
+        { "one of a generic component made by its type alone", "public class Shelf<T> : StatelessComponent { [ServerAction] public virtual Task<int> Of() => null!; @ } public class Maker : StatelessComponent { public object Go() { Shelf<int> made = ¦new(); return made; } @ }", "'Shelf<int>.Of()'*Make a component that is not generic*" },
+        { "two that are Equals of other types", "public class A { } public class B { } public class Shelf : StatelessComponent { [ServerAction] public Task<bool> Equals(A a) => null!; [ServerAction] public Task<bool> ¦Equals(B b) => null!; @ }", "'Shelf.Equals(B)' is a second [ServerAction] under the name 'Equals', which 'Shelf.Equals(A)' has*State another Name for one of them." },
 
         { "one that hides its base's", "public class Low : StatelessComponent { [ServerAction] public Task<int> Of() => null!; @ } public class Shelf : Low { [ServerAction] public new Task<int> ¦Of() => null!; }", "'Shelf.Of()' is a second [ServerAction] under the name 'Of', which 'Low.Of()' has in 'Shelf' too*State a Name for this one, or make the base's virtual and override it." },
         { "one that hides one two above", "public class Low : StatelessComponent { [ServerAction] public Task<int> Of(int n) => null!; @ } public class Mid : Low { } public class Shelf : Mid { [ServerAction] public new Task<string> ¦Of(int m) => null!; }", "'Shelf.Of(int)' is a second*'Low.Of(int)'*" },
@@ -54,21 +61,44 @@ public sealed class AServerActionTheBrowserCannotCallTests
     [InlineData("an argument of one that is an action", "[ServerAction] public void Save(string s) { } public void Go() => Save(¦Of());")]
     [InlineData("a query", "public async Task Go(int[] all) { await Task.Yield(); var said = (from n in all select ¦Of()).ToList(); }")]
     [InlineData("a lambda that answers", "public IEnumerable<string> Go(int[] all) => all.Select(n => ¦Of());")]
-    [InlineData("a method that answers a Task and is not async", "public Task<string> Go() => Task.FromResult(¦Of());")]
+    [InlineData("part of what a Task is made from", "public Task<int> Go() => Task.FromResult(¦Of().Length);")]
+    [InlineData("part of what a Task answers", "public Task<string> Go() => Task.Run(() => ¦Of() + \"!\");")]
+    [InlineData("the test of a branch nobody reads", "public void Go() { _ = ¦Of() == \"a\" ? 1 : 2; }")]
+    [InlineData("what a fallback nobody reads stands behind", "public void Go() { _ = ¦Of() ?? \"b\"; }")]
+    [InlineData("a member nobody reads", "public void Go() { ¦Of()?.Trim(); }")]
+    [InlineData("the guard of an arm nobody reads", "public void Go(int n) { _ = n switch { 1 when ¦Of() == \"a\" => 1, _ => 2 }; }")]
     public void AnAnswerNoCodeCanWaitFor_IsRefusedWhereItIsRead(string name, string members) =>
         Refused(Page($"{Of} {members}"), "EQ2026", "'Home.Of()' is a [ServerAction] that answers 'string' and no Task*read here, in code that is not async*answer 'Task<string>' and await that.", name);
+
+    /// <summary>C# allows no <c>await</c> in the filter of a <c>catch</c>, in async code or not, so none is written there: a module that
+    /// held one did not load.</summary>
+    [Theory]
+    [InlineData("a filter", "public async Task Go() { try { await Task.Yield(); } catch (Exception) when (¦Of() == \"a\") { } }")]
+    [InlineData("a filter of an async lambda", "public Func<Task> Go() => async () => { try { await Task.Yield(); } catch (Exception e) when (e.Message.Length > 0 && ¦Of() == \"a\") { } };")]
+    public void AnAnswerReadInAFilter_IsRefusedThere(string name, string members) =>
+        Refused(Page($"{Of} {members}"), "EQ2026", "'Home.Of()'*read in the filter of a `catch`*Read it in async code before the `try`, or answer 'Task<string>' and await that.", name);
+
+    /// <summary>The screen is drawn when what <c>SetState</c> runs comes back, and it waits for no lambda.</summary>
+    [Theory]
+    [InlineData("a lambda", "private string _s = \"\"; public Action Go() => () => SetState(() => _s = ¦Of());")]
+    [InlineData("a lambda of an async method", "private string _s = \"\"; public async Task Go() { await Task.Yield(); SetState(delegate { _s = ¦Of(); }); }")]
+    [InlineData("an async lambda", "private string _s = \"\"; public Action Go() => () => SetState(async () => _s = ¦Of());")]
+    public void AnAnswerReadWhileTheStateIsSet_IsRefusedThere(string name, string members) =>
+        Refused(Page($"{Of} {members}"), "EQ2026", "'Home.Of()'*read in what SetState runs*Read it before, in an async method or lambda, and set the state with what it answered, or answer 'Task<string>' and await that.", name);
 
     [Theory]
     [InlineData("a field", "private Func<string>? _go; public async Task Go() { await Task.Yield(); _go = ¦Of; }")]
     [InlineData("through this", "public async Task Go() { await Task.Yield(); Func<string> go = ¦this.Of; }")]
     [InlineData("an argument", "public IEnumerable<string> Go(int[] all) => all.Select(¦By); [ServerAction] public string By(int n) => \"b\";")]
     public void AnActionHandedOnAsADelegateThatAnswers_IsRefused(string name, string members) =>
-        Refused(Page($"{Of} {members}"), "EQ2026", "'Home.*' is a [ServerAction] that answers 'string' and no Task*handed on as a delegate*Hand on an async lambda that calls it, or answer 'Task<string>' and await that.", name);
+        Refused(Page($"{Of} {members}"), "EQ2026", "'Home.*' is a [ServerAction] that answers 'string' and no Task*handed on as a delegate*Call it in an async method or lambda and hand on what it answered, or answer 'Task<string>' and await that.", name);
 
     /// <summary>A call through a contract names no action, so the action is what is told, once.</summary>
     [Theory]
-    [InlineData("an interface", "public interface IStore { string Of(); } public class Shelf : StatelessComponent, IStore { [ServerAction] public string ¦Of() => \"a\"; @ }", "'Shelf.Of()'*a call through 'IStore.Of()', which it implements, would read a promise. Have both answer 'Task<string>'*")]
-    [InlineData("an interface an heir takes", "public interface IStore { string Of(); } public class Low : StatelessComponent { [ServerAction] public string Of() => \"a\"; @ } public class ¦Shelf : Low, IStore { } public class Last : Shelf, IStore { }", "'Low.Of()'*'IStore.Of()'*")]
+    [InlineData("an interface", "public interface IStore { string Of(); } public class Shelf : StatelessComponent, IStore { [ServerAction] public string ¦Of() => \"a\"; @ }", "'Shelf.Of()'*a call through 'IStore.Of()', which it implements, would read a promise. Have both answer 'Task<string>', or give the action a name of its own. Where only code of the server calls 'IStore.Of()', mark that one [ServerOnly].")]
+    [InlineData("an interface an heir takes", "public interface IStore { string Of(); } public class Low : StatelessComponent { [ServerAction] public string ¦Of() => \"a\"; @ } public class Shelf : Low, IStore { } public class Last : Shelf, IStore { }", "'Low.Of()'*'IStore.Of()', which it implements for 'Shelf', would read a promise*")]
+    [InlineData("an interface two heirs take", "public interface IStore { string Of(); } public class Low : StatelessComponent { [ServerAction] public string ¦Of() => \"a\"; @ } public class Shelf : Low, IStore { } public class Books : Low, IStore { }", "'Low.Of()'*'IStore.Of()', which it implements for '*")]
+    [InlineData("an interface taken again by an heir that overrides it", "public interface IStore { string Of(); } public class Low : StatelessComponent, IStore { [ServerAction] public virtual string ¦Of() => \"a\"; @ } public class Shelf : Low, IStore { public override string Of() => \"b\"; }", "'Low.Of()'*'IStore.Of()', which it implements, would*")]
     [InlineData("a method it overrides", "public class Low : StatelessComponent { public virtual string Of() => \"n\"; @ } public class Shelf : Low { [ServerAction] public override string ¦Of() => \"a\"; } public class Last : Shelf { public override string Of() => \"b\"; }", "'Shelf.Of()'*'Low.Of()', which it overrides*")]
     [InlineData("a method two above", "public class Low : StatelessComponent { public virtual string Of() => \"n\"; @ } public class Mid : Low { public override string Of() => \"m\"; } public class Shelf : Mid { [ServerAction] public override string ¦Of() => \"a\"; }", "'Shelf.Of()'*'Low.Of()', which it overrides*")]
     [InlineData("an abstract one", "public abstract class Low : StatelessComponent { public abstract string Of(); } public class Shelf : Low { [ServerAction] public override string ¦Of() => \"a\"; @ }", "'Shelf.Of()'*'Low.Of()', which it overrides*")]
@@ -78,20 +108,21 @@ public sealed class AServerActionTheBrowserCannotCallTests
     [InlineData("a partial type's two halves", "public interface IStore { string Of(); } public partial class Shelf : StatelessComponent { @ }", "'Shelf.Of()'*'IStore.Of()'*", "public partial class Shelf : IStore { [ServerAction] public string ¦Of() => \"a\"; }")]
     public void AnActionThatAnswersAContractWithNoTask_IsRefusedAtIt(string name, string types, string says, string other = "") => Refused($"{types} {Page("")}", "EQ2026", says, name, other);
 
-    /// <summary>An heir that takes the interface is where each action it inherits is told, by its own name.</summary>
+    /// <summary>Each action an heir answers an interface with is told, at the action.</summary>
     [Fact]
     public void EachActionAnHeirAnswersAnInterfaceWith_IsTold()
     {
         using var solution = new Solution().App("App", files: ("Screens/Home.cs", ($"{Head}\nnamespace App.Screens;\npublic interface IStore {{ string Of(); string By(); }}\n"
             + $"public class Low : StatelessComponent {{ {Of} [ServerAction] public string By() => \"b\"; @ }}\npublic class Shelf : Low, IStore {{ }}\n{Page("")}").Replace("@", Build)));
 
-        Told(solution).Should().HaveCount(2).And.Contain(line => line.Contains("(5,14): error EQ2026: 'Low.Of()'")).And.Contain(line => line.Contains("(5,14): error EQ2026: 'Low.By()'"));
+        Told(solution).Should().HaveCount(2).And.Contain(line => line.Contains("(4,70): error EQ2026: 'Low.Of()'")).And.Contain(line => line.Contains("error EQ2026: 'Low.By()'"));
     }
 
     /// <summary>Two actions of one name that another rule tells are told by it alone.</summary>
     [Theory]
     [InlineData("overloads", "public class Shelf : StatelessComponent { [ServerAction] public Task<int> Of(int n) => null!; [ServerAction] public Task<int> Of(string s) => null!; @ }", "EQ1007")]
     [InlineData("an abstract component's", "public abstract class Low : StatelessComponent { [ServerAction(Name = \"X\")] public Task<int> Of() => null!; [ServerAction(Name = \"X\")] public Task<int> By() => null!; } public class Shelf : Low { @ }", "EQ2012")]
+    [InlineData("an abstract component's, through an interface", "public interface IStore { string Of(); } public abstract class Low : StatelessComponent, IStore { [ServerAction] public string Of() => null!; } public class Shelf : Low { @ }", "EQ2012")]
     public void TwoOfAName_AnotherRuleTells_AreToldByItAlone(string name, string types, string code)
     {
         using var solution = new Solution().App("App", files: ("Screens/Home.cs", $"{Head}\nnamespace App.Screens;\n{types}\n{Page("public object Go() => new Shelf();")}".Replace("@", Build)));
@@ -104,6 +135,14 @@ public sealed class AServerActionTheBrowserCannotCallTests
     [InlineData("a Task", "public interface IStore { Task<string> Of(); void Save(); } public class Shelf : StatelessComponent, IStore { [ServerAction] public Task<string> Of() => null!; [ServerAction] public void Save() { } @ }", "public object Go() { IStore s = new Shelf(); s.Save(); return s.Of(); }", "return s.of();")]
     [InlineData("a ValueTask", "", "[ServerAction] public ValueTask<int> By() => new(1); public ValueTask<int> Go() => By();", "return this.by();")]
     [InlineData("a call nobody reads", "", Of + " public void Go() { Of(); _ = Of(); Action then = () => Of(); }", "this.of(); this.of(); let then = () => this.of();")]
+    [InlineData("a branch nobody reads", "", Of + " public void Go(bool b, string? s, int n) { _ = b ? Of() : Of(); _ = s ?? Of(); _ = (object)Of(); }", "b ? this.of() : this.of(); s ?? this.of(); this.of();")]
+    [InlineData("an arm nobody reads", "", Of + " public void Go(int n) { _ = n switch { 1 => Of(), _ => \"\" }; }", "(() => { const $s = n; if ($s === 1) return this.of(); return ''; })();")]
+    [InlineData("the answer of a Task", "", Of + " public Task<string> Go(bool b) => Task.FromResult(b ? Of() : \"x\");", "return Promise.resolve(b ? this.of() : 'x');")]
+    [InlineData("what a Task runs", "", Of + " public async Task<string> Go() => await Task.Run(() => Of()) + await Task.Run(() => { return Of(); }) + await Task.Run(Of);", "await Promise.resolve().then(() => this.of()) + await Promise.resolve().then(() => { return this.of(); }) + await Promise.resolve().then($eq.delegates.bound(this, this.of))")]
+    [InlineData("one nobody reads while the state is set", "", "private int _n; [ServerAction] public void Save() { } public void Go() { SetState(() => Save()); SetState(async () => { Save(); _n++; }); }", "this.setState(() => this.save()); this.setState(async () => { this.save(); this._n = this._n + 1 | 0; });")]
+    [InlineData("a SetState of the app's own", "public class Host { public void SetState(Action run) { } }", "private string _s = \"\"; " + Of + " public void Go() => new Host().SetState(async () => _s = Of());", "setState(async () => this._s = await this.of())")]
+    [InlineData("a generic component that inherits its action", "public class Low : StatelessComponent { [ServerAction] public Task<int> Of() => null!; @ } public class Shelf<T> : Low { }", "public object Go() => new Shelf<int>();", "new Shelf()")]
+    [InlineData("a sequence, beside a type whose own walk stays on the server", "public class Mine : IEnumerable<int> { [ServerOnly] public IEnumerator<int> GetEnumerator() { yield return 1; } System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() { yield return 1; } }", "[ServerAction] public IEnumerable<int> All() => null!; public async Task<int> Go() { await Task.Yield(); var s = 0; foreach (var n in All()) s += n; return s; }", "sequenceWalk(await this.all())")]
     [InlineData("a delegate that answers nothing", "", "[ServerAction] public void Save() { } public Action Go() => Save;", "$eq.delegates.bound(this, this.save)")]
     [InlineData("its name", "", Of + " public string Go() => nameof(Of);", "return 'Of';")]
     [InlineData("a [ServerOnly] contract", "public interface IStore { [ServerOnly] string Of(); } public class Shelf : StatelessComponent, IStore { [ServerAction] public string Of() => \"a\"; @ }", "public object Go() => new Shelf();", "new Shelf()")]
@@ -136,7 +175,6 @@ public sealed class AServerActionTheBrowserCannotCallTests
 
         var built = solution.Build();
 
-        built.Errors.Should().NotContain("error EQ");
         built.Errors.Should().NotContain("error EQ");
         built.Module("Shelf").Should().Contain("async of$1()").And.Contain($".invoke('App.Screens.Shelf/{id}', [])").And.NotContain("async of()");
         built.Module("Low").Should().Contain("async of()");

@@ -29,7 +29,7 @@ internal class ServerActionRegistry : IServerActionRegistry
     }
 
     private static string Describe(ServerActionDescriptor descriptor) =>
-        $"{descriptor.ComponentType.FullName}.{descriptor.Method.Name}({string.Join(", ", descriptor.Method.GetParameters().Select(parameter => parameter.ParameterType.Name))})";
+        $"{(descriptor.Method.DeclaringType ?? descriptor.ComponentType).FullName}.{descriptor.Method.Name}({string.Join(", ", descriptor.Method.GetParameters().Select(parameter => parameter.ParameterType.Name))})";
     
     public ServerActionDescriptor? GetAction(string actionId)
     {

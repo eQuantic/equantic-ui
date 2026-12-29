@@ -31,6 +31,8 @@ public sealed class ServerActionAnswerConformanceTests
             public void Save(int n) { Log.Add($"save {n}"); }
             public List<int> All() => [1, 2];
             public int Twice(int n) => n * 2;
+            public string Name() => "n";
+            public int[] Fetch(string which) { Log.Add(which); return [1, 2, 2]; }
             public int Hidden() => 1;
             public int Mine() => 2;
         }
@@ -53,6 +55,15 @@ public sealed class ServerActionAnswerConformanceTests
         ("In", "var x = 3; return $\"{await Twice(in x)} {await Twice(x)} {await Twice(4)} {await Twice()}\";"),
         ("InThroughAnInterface", "var x = 3; IStore s = this; return $\"{await s.Twice(in x)} {await s.Twice(4)}\";"),
         ("Hidden", "var k = new Kin(); Base b = k; return $\"{await k.Hidden()} {await b.Hidden()}\";"),
+        ("Switch", "return Count() switch { 1 => \"no\", 3 when Of(1) == \"b\" => Of(9), 3 => Of(2) + Said(), _ => Of(3) } + \"!\";"),
+        ("SwitchWithin", "return Count() switch { 3 => Of(1).Length switch { 2 => Of(7), _ => \"no\" }, _ => \"no\" };"),
+        ("SwitchOfTasks", "return (await Twice(2) switch { 4 when await Twice(1) == 2 => await Twice(8), var n when n > 5 => n, _ => await Twice(9) }).ToString();"),
+        ("Added", "var bag = new Bag { Count(), await Twice(4), 1 }; return bag.Sum + Said();"),
+        ("Joined", "var all = (await Fetch(\"outer\")).Join(await Fetch(\"inner\"), a => a, b => b, (a, b) => a + b).ToList(); return string.Join(\",\", all) + Said();"),
+        ("GroupJoined", "var all = All().GroupJoin(All(), a => a, b => b + 1, (a, b) => a * 10 + b.Count()).ToList(); return string.Join(\",\", all);"),
+        ("Chunked", "int[] all = [1, 2, 3, 4]; return string.Join(\"|\", all.Chunk(Count()).Select(part => part.Length));"),
+        ("Run", "return await Task.Run(() => Of(1)) + await Task.Run(Name) + await Task.FromResult(Of(2)) + string.Join(\",\", await Task.WhenAll(new[] { 4, 5 }.Select(n => Task.FromResult(Of(n)))));"),
+        ("Branches", "var is3 = Count() == 3; _ = is3 ? Of(1) : Of(2); _ = is3 switch { true => Of(3), _ => \"\" }; return Said();"),
         ("HiddenUnmarked", "var k = new Low(); Bare b = k; return $\"{await k.Hidden()} {await b.Hidden()}\";"),
     ];
 
@@ -60,6 +71,7 @@ public sealed class ServerActionAnswerConformanceTests
         {{Head}}
         namespace App;
         {{Shelf}}
+        public class Bag : System.Collections.IEnumerable { public int Sum; public void Add(int n) => Sum += n; public System.Collections.IEnumerator GetEnumerator() { yield return Sum; } }
         public interface IStore { Task<int> Twice(in int n = 5); }
         public class Base : StatelessComponent { [ServerAction] public Task<int> Hidden() => Task.FromResult(new Shelf().Hidden()); {{Build}} }
         public class Kin : Base { [ServerAction(Name = "Mine")] public new Task<int> Hidden() => Task.FromResult(new Shelf().Mine()); }
@@ -71,6 +83,8 @@ public sealed class ServerActionAnswerConformanceTests
             [ServerAction] public int Count() => new Shelf().Count();
             [ServerAction] public void Save(int n) => new Shelf().Save(n);
             [ServerAction] public List<int> All() => new Shelf().All();
+            [ServerAction] public string Name() => new Shelf().Name();
+            [ServerAction] public Task<int[]> Fetch(string which) => Task.FromResult(new Shelf().Fetch(which));
             [ServerAction] public Task<int> Twice(in int n = 5) => Task.FromResult(new Shelf().Twice(n));
             private static string Said() { var said = string.Join(",", Shelf.Log); Shelf.Log.Clear(); return said; }
             {{string.Join("\n    ", Cases.Select(one => $"public async Task<string> Run{one.Name}() {{ await Task.Yield(); Shelf.Log.Clear(); {one.Body} }}"))}}

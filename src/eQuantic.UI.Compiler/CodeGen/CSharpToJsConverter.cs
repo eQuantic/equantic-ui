@@ -662,9 +662,13 @@ public class CSharpToJsConverter
         if (cached != null && _context.Temporaries.Serves(expression)) return cached;
 
         // A comparer handed to a collection has no translation WHICHEVER strategy builds the
-        // collection, so the fence stands here, where every creation passes.
+        // collection, so the fence stands here, where every creation passes. So does the one of a generic
+        // component whose actions no call from the browser can name (#3279).
         if (expression is BaseObjectCreationExpressionSyntax creation)
+        {
             creation.ReportUntranslatableComparer(_context);
+            Services.UnregisteredServerActions.ReportIfNobodyAnswers(creation, _context);
+        }
 
         // A package type's STATIC has no name in the browser WHICHEVER strategy would claim it, and some claim
         // a node by its spelling: through an alias named like a platform type, `Int32.MaxValue` under

@@ -15,25 +15,25 @@ namespace eQuantic.UI.Compiler.Services;
 internal static class SynchronousActionContracts
 {
     /// <summary>The refusals of <paramref name="type"/>: of the actions it declares, by each contract they answer, and of one it
-    /// inherits, by an interface it is the first of its line to take. None where <paramref name="model"/> does not hold its
+    /// inherits, by an interface it is the first of its line to take. Each is told at the action, which is the one thing to mend
+    /// however many types take the interface, and at <paramref name="type"/> where the action is in no source here. None where <paramref name="model"/> does not hold its
     /// tree, as for <see cref="ServerMarksOnAccessors.Check"/>.</summary>
     public static IEnumerable<CompilationError> Check(TypeDeclarationSyntax type, string sourcePath, SemanticModel? model)
     {
         if (model is null || model.SyntaxTree != type.SyntaxTree || model.GetDeclaredSymbol(type) is not INamedTypeSymbol { TypeKind: TypeKind.Class } self) yield break;
         foreach (var (action, contract) in Overridden(self).Concat(Implemented(self)))
         {
-            var written = SymbolEqualityComparer.Default.Equals(action.ContainingType, self)
-                ? action.ReadDeclarations().Select(reference => reference.GetSyntax()).OfType<MethodDeclarationSyntax>().FirstOrDefault()?.Identifier
-                : null;
+            var written = action.ReadDeclarations().Select(reference => reference.GetSyntax()).OfType<MethodDeclarationSyntax>().FirstOrDefault()?.Identifier;
             var place = (written ?? type.Identifier).GetLocation().GetLineSpan();
+            var isInherited = !SymbolEqualityComparer.Default.Equals(action.ContainingType, self);
             var answer = SynchronousActions.Answer(action);
             yield return new CompilationError
             {
                 Code = "EQ2026",
                 Message = $"{CrossingMethods.Quoted(action)} is a [ServerAction] that answers '{answer}' and no Task, and the browser has its answer later: a call through "
-                    + $"{CrossingMethods.Quoted(contract)}, which it {(contract.ContainingType.TypeKind == TypeKind.Interface ? "implements" : "overrides")}, would read a promise. "
+                    + $"{CrossingMethods.Quoted(contract)}, which it {(contract.ContainingType.TypeKind == TypeKind.Interface ? "implements" : "overrides")}{(isInherited ? $" for '{self.Name}'" : "")}, would read a promise. "
                     + (contract.Locations.Any(location => location.IsInSource)
-                        ? $"Have both answer 'Task<{answer}>', or give the action a name of its own."
+                        ? $"Have both answer 'Task<{answer}>', or give the action a name of its own. Where only code of the server calls {CrossingMethods.Quoted(contract)}, mark that one [ServerOnly]."
                         : "Give the action a name of its own."),
                 SourcePath = string.IsNullOrEmpty(place.Path) ? sourcePath : place.Path,
                 Line = place.StartLinePosition.Line + 1,
@@ -53,19 +53,25 @@ internal static class SynchronousActionContracts
     /// <summary>The method a line of overrides starts from.</summary>
     private static IMethodSymbol Root(IMethodSymbol method) => method.OverriddenMethod is { } above ? Root(above) : method;
 
-    /// <summary>The actions <paramref name="type"/> answers an interface's methods with, where no type above takes the interface.</summary>
+    /// <summary>The actions <paramref name="type"/> answers an interface's methods with, where the type above answers none of them
+    /// with the same one, or with one it overrides, which is told there.</summary>
     private static IEnumerable<(IMethodSymbol Action, IMethodSymbol Contract)> Implemented(INamedTypeSymbol type) =>
         from face in type.AllInterfaces
         from contract in face.GetMembers().OfType<IMethodSymbol>()
         where !contract.IsStatic && Reads(contract)
         let action = type.FindImplementationForInterfaceMember(contract) as IMethodSymbol
         where action is not null && Answers(action)
-            && (SymbolEqualityComparer.Default.Equals(action.ContainingType, type) || type.BaseType?.AllInterfaces.Contains(face, SymbolEqualityComparer.Default) != true)
+            && !(type.BaseType?.FindImplementationForInterfaceMember(contract) is IMethodSymbol above && Answers(above) && IsOrOverrides(action, above))
         select (action, contract);
+
+    private static bool IsOrOverrides(IMethodSymbol method, IMethodSymbol above) =>
+        SymbolEqualityComparer.Default.Equals(method, above) || method.OverriddenMethod is { } overridden && IsOrOverrides(overridden, above);
 
     /// <summary>Whether a call of <paramref name="contract"/> reads what it answers with nothing else to say of it: one of an action
     /// is asked where it is written, and one of a <c>[ServerOnly]</c> contract is refused there (EQ2010).</summary>
     private static bool Reads(IMethodSymbol contract) => !SynchronousActions.Is(contract) && !ServerContract.Keeps(contract);
 
-    private static bool Answers(IMethodSymbol method) => !method.ReturnsVoid && SynchronousActions.Is(method);
+    /// <summary>Whether <paramref name="method"/> is an action that answers something, and is the build's to refuse here: every mark of
+    /// an abstract component is refused already (EQ2012).</summary>
+    private static bool Answers(IMethodSymbol method) => method is { ReturnsVoid: false, ContainingType.IsAbstract: false } && SynchronousActions.Is(method);
 }

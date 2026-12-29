@@ -54,11 +54,12 @@ internal static class SequenceOfDotNet
     }
 
     /// <summary>A method of .NET's declared to answer a sequence makes one, except those that hand back the one they are given. One that
-    /// answers a <c>T</c> hands on what the app put there. A method of the app's makes one where its body is an iterator's.</summary>
+    /// answers a <c>T</c> hands on what the app put there. A method of the app's makes one where its body is an iterator's, and what an
+    /// action answers with no <c>Task</c> is the array the call is waited for.</summary>
     private static bool IsAnsweredBy(IInvocationOperation call, ConversionContext context)
     {
         var method = call.TargetMethod;
-        if (IsInSource(method)) return method is { IsIterator: true, IsVirtual: false, IsOverride: false };
+        if (IsInSource(method)) return method is { IsIterator: true, IsVirtual: false, IsOverride: false } || SynchronousActions.Is(method);
         return UnnamedCalls.HandsItsSourceOn(method)
             ? (call.Instance ?? call.Arguments.FirstOrDefault()?.Value) is { } source && Is(source, context)
             : IsOfDotNet(method, method.OriginalDefinition.ReturnType, context);

@@ -34,38 +34,89 @@ internal static class SynchronousActions
         switch (context.SemanticHelper.GetOperation(expression))
         {
             case IInvocationOperation call when expression is InvocationExpressionSyntax && Is(call.TargetMethod):
-                var isDropped = IsDropped(call);
-                if (IsInAnAsyncFunction(call)) return isDropped ? JsExpr.Prefix("await", written) : JsExpr.Group(JsExpr.Prefix("await", written));
-                if (!isDropped) Refuse(call.TargetMethod, "read here, in code that is not async, it would be a promise. Read it in an async method or lambda, which waits for it, or answer", call.Syntax, context);
+                var isRead = IsRead(call);
+                switch (AroundOf(call))
+                {
+                    case Around.Async:
+                        return isRead ? JsExpr.Group(JsExpr.Prefix("await", written)) : JsExpr.Prefix("await", written);
+                    case Around.Filter when isRead:
+                        Refuse(call.TargetMethod, "read in the filter of a `catch`, which waits for nothing, it would be a promise. Read it in async code before the `try`,", call.Syntax, context);
+                        break;
+                    case Around.State when isRead:
+                        Refuse(call.TargetMethod, "read in what SetState runs, it would come after the screen is drawn. Read it before, in an async method or lambda, and set the state with what it answered,", call.Syntax, context);
+                        break;
+                    case Around.Other when isRead:
+                        Refuse(call.TargetMethod, "read here, in code that is not async, it would be a promise. Read it in an async method or lambda, which waits for it,", call.Syntax, context);
+                        break;
+                }
                 break;
-            case IMethodReferenceOperation { Method: { ReturnsVoid: false } method } handed when Is(method):
-                Refuse(method, "handed on as a delegate, it would be a promise to the code that calls it. Hand on an async lambda that calls it, or answer", handed.Syntax, context);
+            case IMethodReferenceOperation { Method: { ReturnsVoid: false } method } handed when Is(method) && !IsRunAsATask(handed.Parent):
+                Refuse(method, "handed on as a delegate, it would be a promise to the code that calls it. Call it in an async method or lambda and hand on what it answered,", handed.Syntax, context);
                 break;
         }
         return written;
     }
 
+    /// <summary>Whether <paramref name="call"/> is written with an <c>await</c> of its own.</summary>
+    internal static bool IsAwaited(InvocationExpressionSyntax call, ConversionContext context) =>
+        context.SemanticHelper.GetOperation(call) is IInvocationOperation invocation && Is(invocation.TargetMethod) && AroundOf(invocation) == Around.Async;
+
     private static void Refuse(IMethodSymbol action, string why, SyntaxNode at, ConversionContext context)
     {
         var answer = Answer(action);
         context.Report(at, ConversionSeverity.Error, "EQ2026",
-            $"{CrossingMethods.Quoted(action)} is a [ServerAction] that answers '{answer}' and no Task, and the browser has its answer later: {why} 'Task<{answer}>' and await that.");
+            $"{CrossingMethods.Quoted(action)} is a [ServerAction] that answers '{answer}' and no Task, and the browser has its answer later: {why} or answer 'Task<{answer}>' and await that.");
     }
 
     /// <summary>What <paramref name="action"/> answers, as C# writes it.</summary>
     internal static string Answer(IMethodSymbol action) => action.ReturnType.ToDisplayString(SymbolDisplayFormat.CSharpShortErrorMessageFormat);
 
-    /// <summary>Whether nothing reads what <paramref name="call"/> answers: it is a statement, or is discarded.</summary>
-    private static bool IsDropped(IOperation call) => call.Parent switch
+    /// <summary>Whether something reads what <paramref name="value"/> is: neither a statement does nor a discard, and what becomes a
+    /// <c>Task</c> of its own is waited for by who awaits that one. A branch hands its value on to what the whole of it is, and so
+    /// does a cast that changes nothing of it.</summary>
+    private static bool IsRead(IOperation value) => value.Parent switch
     {
-        IExpressionStatementOperation => true,
-        ISimpleAssignmentOperation { Target: IDiscardOperation } => true,
-        IConditionalAccessOperation or IConversionOperation or IParenthesizedOperation => IsDropped(call.Parent),
-        _ => false,
+        IExpressionStatementOperation => false,
+        ISimpleAssignmentOperation { Target: IDiscardOperation } => false,
+        IConversionOperation { OperatorMethod: null, Conversion.IsNumeric: false } cast => IsRead(cast),
+        IParenthesizedOperation held => IsRead(held),
+        IConditionalAccessOperation access when access.WhenNotNull == value => IsRead(access),
+        IConditionalOperation either when either.Condition != value => IsRead(either),
+        ICoalesceOperation either when either.WhenNull == value => IsRead(either),
+        ISwitchExpressionArmOperation arm when arm.Value == value => IsRead(arm.Parent!),
+        IArgumentOperation argument => !IsOfTask(argument, "FromResult"),
+        IReturnOperation { Parent: IBlockOperation { Parent: IAnonymousFunctionOperation function } } => !IsRunAsATask(function.Parent),
+        _ => true,
     };
 
-    /// <summary>Whether the innermost function around <paramref name="call"/> is async. A clause of a query is a lambda C# writes,
-    /// which never is.</summary>
-    private static bool IsInAnAsyncFunction(IOperation call) =>
-        call.SemanticModel?.GetEnclosingSymbol(call.Syntax.SpanStart) is IMethodSymbol { IsAsync: true };
+    /// <summary>Whether <paramref name="made"/> is the delegate <c>Task.Run</c> is handed, whose answer is the task's.</summary>
+    private static bool IsRunAsATask(IOperation? made) => made is IDelegateCreationOperation { Parent: IArgumentOperation argument } && IsOfTask(argument, "Run");
+
+    private static bool IsOfTask(IArgumentOperation argument, string method) =>
+        argument.Parent is IInvocationOperation { TargetMethod: { IsStatic: true } target } && target.Name == method
+        && target.ContainingType.Name == "Task" && target.ContainingNamespace.ToDisplayString() == "System.Threading.Tasks";
+
+    /// <summary>What <paramref name="call"/> runs in, by the innermost function around it. A clause of a query is a lambda C# writes,
+    /// which is never async, and C# allows no <c>await</c> in the filter of a <c>catch</c> (CS7094), so the function written for one is
+    /// none. What <c>SetState</c> is handed runs before the screen is drawn, and it does not wait for a lambda that is async.</summary>
+    private static Around AroundOf(IInvocationOperation call)
+    {
+        for (IOperation at = call; at.Parent is { } parent; at = parent)
+            switch (parent)
+            {
+                case ICatchClauseOperation handler when handler.Filter == at:
+                    return Around.Filter;
+                case IAnonymousFunctionOperation function:
+                    return function.Parent is IDelegateCreationOperation { Parent: IArgumentOperation { Parent: IInvocationOperation { TargetMethod: var taker } } } && IsSetState(taker) ? Around.State
+                        : function.Symbol.IsAsync ? Around.Async : Around.Other;
+                case ILocalFunctionOperation function:
+                    return function.Symbol.IsAsync ? Around.Async : Around.Other;
+            }
+        return call.SemanticModel?.GetEnclosingSymbol(call.Syntax.SpanStart) is IMethodSymbol { IsAsync: true } ? Around.Async : Around.Other;
+    }
+
+    private static bool IsSetState(IMethodSymbol method) =>
+        method.Name == "SetState" && method.ContainingType.Name == "StatefulComponent" && method.ContainingNamespace.ToDisplayString() == "eQuantic.UI.Primitives";
+
+    private enum Around { Other, Async, Filter, State }
 }

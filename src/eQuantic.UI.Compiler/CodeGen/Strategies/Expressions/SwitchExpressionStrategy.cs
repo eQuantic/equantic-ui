@@ -68,8 +68,10 @@ public class SwitchExpressionStrategy : IConversionStrategy
             return built.ToString();
         });
 
+        var waits = InPlace.Waits(switchExpr, context);
         var sb = new StringBuilder();
-        sb.Append("(() => {");
+        // The arms run in the function, each where C# runs it, so where one awaits the function is async, and awaited (#3279).
+        sb.Append(waits ? "(await (async " : "(").Append("() => {");
         // Variables declared inside an ARM'S OWN expression or guard (`… => Maybe(v) is { } bound ? …`,
         // `… when int.TryParse(s, out var n) => n`) are ASSIGNED by the converted code and were never
         // declared, so the arm threw ReferenceError the moment it matched — in a module, which is
@@ -88,7 +90,7 @@ public class SwitchExpressionStrategy : IConversionStrategy
         if (!switchExpr.Arms.Any(a => a.Pattern is DiscardPatternSyntax && a.WhenClause == null))
             sb.Append(" return null;");
 
-        sb.Append(" })()");
+        sb.Append(waits ? " })())" : " })()");
         return sb.ToString();
     }
 

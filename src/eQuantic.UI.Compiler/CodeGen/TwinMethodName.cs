@@ -220,7 +220,7 @@ internal static class TwinMethodName
     /// parameters, so the other's are read as this one's, by position: <c>F&lt;U&gt;(List&lt;U&gt;)</c> hides
     /// <c>F&lt;T&gt;(List&lt;T&gt;)</c>, where comparing a bare type parameter alone saw two signatures and
     /// left the method that hides one refused (EQ1007).</summary>
-    private static bool SameSignature(IMethodSymbol method, IMethodSymbol other)
+    internal static bool SameSignature(IMethodSymbol method, IMethodSymbol other)
     {
         if (method.Arity != other.Arity || method.Parameters.Length != other.Parameters.Length) return false;
         if (method.Arity > 0) other = other.Construct([.. method.TypeParameters]);

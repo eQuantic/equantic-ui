@@ -6,6 +6,10 @@
   server stops at start over a generic action no build of ours read. The answer read at once is awaited where the code is async and
   EQ2026 elsewhere. Two came out while writing the rows: an action that hides a method of its base had its stub under the base's name,
   so a call of it found nothing even under a `Name` of its own, and an action that answers an interface's method with no `Task` gave a
-  promise to a call that names no action, so it is refused at the action. `ServerActionMarkConformanceTests` holds what the build
+  promise to a call that names no action, so it is refused at the action. A review that had not seen the work found three more: a
+  `virtual` action of a generic component stood for heirs that overrode nothing, an answer read inside `SetState` came after the
+  screen was drawn, and an `await` written in the arm of a `switch` expression, where the compiler's own function was not async, left a
+  module that did not load. The last was there for C#'s own `await` too, and in the initializer that calls `Add`, `Join`, `GroupJoin`
+  and `Chunk`. A call nobody reads is waited for in async code, so a handler that saves and goes on now goes on after the save. `ServerActionMarkConformanceTests` holds what the build
   refuses against what the server registers from the same C#, and `ServerActionAnswerConformanceTests` runs a page's reads in both
   worlds (`openspec/specs/server-actions`).

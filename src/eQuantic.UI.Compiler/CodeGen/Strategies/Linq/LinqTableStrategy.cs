@@ -335,7 +335,7 @@ public class LinqTableStrategy : IExpressionIrStrategy
         ("DistinctBy", 1) =>
             "(($arr) => { const $seen = new Set(); return $arr.filter(($x) => { const $k = ({1})($x); if ($seen.has($k)) return false; $seen.add($k); return true; }); })({0})",
         ("Chunk", 1) =>
-            "(($arr) => { const $n = {1}; const $out = []; for (let $i = 0; $i < $arr.length; $i += $n) $out.push($arr.slice($i, $i + $n)); return $out; })({0})",
+            "(($arr, $n) => { const $out = []; for (let $i = 0; $i < $arr.length; $i += $n) $out.push($arr.slice($i, $i + $n)); return $out; })({0}, {1})",
         // A lookup is an array of arrays, each carrying its key — what a grouping is on this side.
         ("ToLookup", 2) =>
             "{0}.reduce(($groups, $item) => { const $key = ({1})($item); let $g = $groups.find(($x) => $x.key === $key); if (!$g) { $g = []; $g.key = $key; $groups.push($g); } $g.push(({2})($item)); return $groups; }, [])",
@@ -346,9 +346,9 @@ public class LinqTableStrategy : IExpressionIrStrategy
         // lookup skips an inner one and finds no group for an outer one: a Map matched two nulls, and
         // the runtime's dictionary a key compared by value is held in refuses a null key.
         ("Join", 4) =>
-            "(() => { const $m = new Map(); for (const $x of {1}) { const $k = ({3})($x); if ($k == null) continue; let $g = $m.get($k); if (!$g) $m.set($k, $g = []); $g.push($x); } const $r = []; for (const $y of {0}) { const $k = ({2})($y); const $g = $k == null ? undefined : $m.get($k); if ($g) for (const $z of $g) $r.push(({4})($y, $z)); } return $r; })()",
+            "(($outer, $inner) => { const $m = new Map(); for (const $x of $inner) { const $k = ({3})($x); if ($k == null) continue; let $g = $m.get($k); if (!$g) $m.set($k, $g = []); $g.push($x); } const $r = []; for (const $y of $outer) { const $k = ({2})($y); const $g = $k == null ? undefined : $m.get($k); if ($g) for (const $z of $g) $r.push(({4})($y, $z)); } return $r; })({0}, {1})",
         ("GroupJoin", 4) =>
-            "(() => { const $m = new Map(); for (const $x of {1}) { const $k = ({3})($x); if ($k == null) continue; let $g = $m.get($k); if (!$g) $m.set($k, $g = []); $g.push($x); } return {0}.map(($y) => { const $k = ({2})($y); return ({4})($y, ($k == null ? undefined : $m.get($k)) ?? []); }); })()",
+            "(($outer, $inner) => { const $m = new Map(); for (const $x of $inner) { const $k = ({3})($x); if ($k == null) continue; let $g = $m.get($k); if (!$g) $m.set($k, $g = []); $g.push($x); } return $outer.map(($y) => { const $k = ({2})($y); return ({4})($y, ($k == null ? undefined : $m.get($k)) ?? []); }); })({0}, {1})",
         ("Append", 1) => "[...{0}, {1}]",
         ("Prepend", 1) => "[{1}, ...{0}]",
         ("AsEnumerable", 0) => "{0}",

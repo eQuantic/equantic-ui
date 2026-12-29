@@ -34,7 +34,7 @@ public class ServerActionsNoCallNamesTests
         var scan = () => Scanned("public class Shelf : StatelessComponent { [ServerAction] public Task<int> Of() => Task.FromResult(1); @ } "
             + $"public class Store : Shelf {{ {mark} public new Task<int> {name}() => Task.FromResult(2); }}");
 
-        scan.Should().Throw<InvalidOperationException>().WithMessage("Two Server Actions answer to 'App.Store/Of'*");
+        scan.Should().Throw<InvalidOperationException>().WithMessage($"Two Server Actions answer to 'App.Store/Of': *App.Shelf.Of()*").And.Message.Should().Contain($"App.Store.{name}()");
     }
 
     /// <summary>One that hides its base's under a Name of its own is an action beside it.</summary>

@@ -104,7 +104,7 @@ public class TryStatementStrategy : IStatementStrategy
     /// Whether a clause takes the exception: its type, unless it takes every type, and its filter.
     /// The filter runs as .NET runs it, where one that throws has answered false
     /// (<see cref="Eq.ExceptionFilter"/>); it is the one function this lowering writes around C#, and
-    /// C# allows no <c>await</c> in a filter (CS7094). Null for a clause that takes everything.
+    /// C# allows no <c>await</c> in a filter (CS7094), nor is one written there (<see cref="SynchronousActions"/>). Null for a clause that takes everything.
     /// </summary>
     private static JsExpr? Test(CatchClauseSyntax clause, ConversionContext context)
     {

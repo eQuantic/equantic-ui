@@ -670,7 +670,8 @@ SHALL NOT be written into the page for the browser.
 
 A call names an action by its component and its name alone. A `[ServerAction]` that is generic, one of a generic component no heir
 can override, and a second one under a name the component has, by `new` or by a stated `Name`, SHALL fail the build with EQ2025
-where it is declared, saying what to write instead. An action a component inherits SHALL count, and overloads of one name SHALL
+where it is declared, saying what to write instead. A component that derives from a generic one and leaves its action as it is SHALL
+fail it at its name, the first of a line alone, and code that makes the generic one SHALL fail it where it does. An action a component inherits SHALL count, and overloads of one name SHALL
 stay EQ1007's. The server SHALL register nothing for a generic component, and SHALL stop at start over a generic action, naming it.
 
 #### Scenario: A generic action
@@ -682,6 +683,11 @@ stay EQ1007's. The server SHALL register nothing for a generic component, and SH
 
 - **WHEN** `class Shelf<T> : StatelessComponent` declares an action that is not `virtual`
 - **THEN** the build fails with EQ2025 at the mark, and a `virtual` one builds, for the component that overrides it
+
+#### Scenario: A generic component's action nobody overrides
+
+- **WHEN** `class Books : Shelf<string>` overrides no action of `Shelf<T>`, or a page writes `new Shelf<int>()`
+- **THEN** the build fails with EQ2025 at `Books`, saying to override it there, or at the `new`, saying to make a component that does
 
 #### Scenario: One that hides its base's
 
@@ -701,20 +707,39 @@ stay EQ1007's. The server SHALL register nothing for a generic component, and SH
 ### Requirement: The answer of a Server Action with no Task is waited for, or the build refuses its reading
 
 The browser has an action's answer later. Where code reads the answer of a `[ServerAction]` that returns neither a `Task` nor a
-`ValueTask`, the call SHALL be awaited where C#'s own code is async. Anywhere else a call whose answer is read, and such an action
-handed on as a delegate that answers, SHALL fail the build with EQ2026 at the call, and a call nobody reads SHALL build. An
+`ValueTask`, the call SHALL be awaited where C#'s own code is async, and so SHALL one nobody reads there, since what C# writes after
+it runs after the action. Anywhere else a call whose answer is read, and such an action
+handed on as a delegate that answers, SHALL fail the build with EQ2026 at the call, and a call nobody reads SHALL build. What
+`SetState` runs and the filter of a `catch` wait for nothing, so a call read there SHALL fail it in async code too. An
 action like it that implements an interface's method, or overrides a method that is no action, SHALL fail the build with EQ2026
-at the action, since a call through that method names no action. One that answers nothing SHALL be neither.
+at the action, since a call through that method names no action, unless the method is `[ServerOnly]`. One that answers nothing SHALL be neither.
+A function the compiler writes around C# code to run it in place SHALL be async, and awaited, where that code awaits.
 
 #### Scenario: Read in an async method
 
 - **WHEN** an async method computes `Greeting("Ana") + "!"`, and `Greeting` is a `[ServerAction]` that returns `string`
 - **THEN** it answers what .NET answers, where it was the text of a promise
 
+#### Scenario: An answer in an arm
+
+- **WHEN** an async method answers `Count() switch { 3 when IsOpen() => Greeting("Ana"), _ => await Later() }`
+- **THEN** each part is awaited where C# runs it, and an arm C# does not reach calls nothing. The module held an `await` in a
+  function that was not async, and did not load
+
 #### Scenario: Read where nothing can wait
 
 - **WHEN** a getter, a field, `Build`, or a lambda or a local function that is not async reads the answer
 - **THEN** the build fails with EQ2026 at the call, and says to read it in async code or to answer a `Task`
+
+#### Scenario: Read in a filter, or while the state is set
+
+- **WHEN** an async method reads the answer in `catch (Exception) when (IsOpen())`, or in `SetState(async () => _said = Greeting("Ana"))`
+- **THEN** the build fails with EQ2026 at the call, and says to read it before the `try`, or before `SetState`
+
+#### Scenario: An answer a `Task` takes
+
+- **WHEN** code that is not async writes `Task.FromResult(Greeting("Ana"))`, or `Task.Run(() => Greeting("Ana"))`
+- **THEN** it builds, and who awaits the `Task` reads the answer
 
 #### Scenario: Handed on as a delegate
 
@@ -724,4 +749,4 @@ at the action, since a call through that method names no action. One that answer
 #### Scenario: Through a contract
 
 - **WHEN** such an action implements an interface's `string Of()`, or overrides `ToString()`
-- **THEN** the build fails with EQ2026 at the action, once however many types inherit it
+- **THEN** the build fails with EQ2026 at the action, once however many types inherit it or take the interface
