@@ -26,7 +26,7 @@ async function mount(page: Page, around: Around, control: Control): Promise<void
     const { Tooltip } = (await import('@equantic/runtime/Tooltip.js' as string)) as Record<string, any>;
     const heard: string[] = ((window as any).heard = []);
     const row = () => void heard.push('row');
-    const pin = (run: (() => void) | null, rest: object = {}) => new v.Pressable(new v.Text('Pin'), run, { label: 'Pin', ...rest });
+    const pin = (run: (() => void) | null, rest: object = {}) => Object.assign(new v.Pressable(new v.Text('Pin'), run, 'Pin'), rest);
     const save = () => new DialogAction(new v.Text('Save'), () => heard.push('Pin'));
     const controls: Record<string, () => unknown> = {
       'a button': () => pin(() => heard.push('Pin')),
@@ -35,7 +35,7 @@ async function mount(page: Page, around: Around, control: Control): Promise<void
       'a disabled button of the library': () => Object.assign(new Button(new v.Text('Pin'), 'primary', 'medium', () => heard.push('Pin')), { disabled: true }),
       'a button with nothing to run': () => pin(null),
       'a link in a disabled item': () =>
-        new v.Pressable(new v.Row(8).with(new v.Text('Draft')).with(new v.Link('/board', new v.Text('Pin'))), () => heard.push('Pin'), { disabled: true }),
+        Object.assign(new v.Pressable(new v.Row(8).with(new v.Text('Draft')).with(new v.Link('/board', new v.Text('Pin'))), () => heard.push('Pin')), { disabled: true }),
       'an open panel': () => new v.Anchored(new v.Text('Pin'), new v.Text('Choose one'), 'bottomStart', null, 4, true),
       'a field in an open panel': () => new v.Anchored(new v.Text('Pin'), new v.TextEntry('', () => {}, 'City'), 'bottomStart', null, 4, true),
       'a dialog that stays': () => new Dialog(new v.Text('Title'), new v.Text('Words'), [save()]),
@@ -45,7 +45,7 @@ async function mount(page: Page, around: Around, control: Control): Promise<void
       'a link with a tooltip': () => new Tooltip(new v.Link('/board', new v.Text('Pin')), new v.Text('Opens the board')),
       'a link': () => new v.Link('/board', new v.Text('Pin')),
       'a link in a sentence': () =>
-        Object.assign(new v.Text(''), { spans: [new v.TextRun('See the '), new v.TextRun('Pin', null, false, { destination: '/board' })] }),
+        Object.assign(new v.Text(''), { spans: [new v.TextRun('See the '), Object.assign(new v.TextRun('Pin'), { destination: '/board' })] }),
       'a field': () => new v.TextEntry('', () => {}, 'City'),
       'a disabled field': () => new v.TextEntry('Pin', () => {}, 'City', null, true),
     };
@@ -58,7 +58,7 @@ async function mount(page: Page, around: Around, control: Control): Promise<void
       'a column': () => new v.Column(8).with(content),
       'a box': () => new v.Box(new v.BoxStyle({}), controls[inner]()),
       'only it, a pressable': () => new v.Pressable(new v.Box(new v.BoxStyle({}), controls[inner]()), row),
-      'an item that may not take the keyboard': () => new v.Pressable(surface, row, { role: 'menuItem', canRequestFocus: false }),
+      'an item that may not take the keyboard': () => Object.assign(new v.Pressable(surface, row), { role: 'menuItem', canRequestFocus: false }),
       'a link': () => new v.Link('/board', surface),
     };
     class Page extends v.StatefulComponent {
