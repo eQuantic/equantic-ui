@@ -345,6 +345,80 @@ public class ServerValueProjectionTests
         generated.Manifest.Contains("\"options\"").Should().Be(crosses);
     }
 
+    /// <summary>An event's accessor stays on the server where it is marked, or answers one an interface or a base marks (#3277),
+    /// and what it reads crossed all the same. One that crosses beside it reads what it says.</summary>
+    [Theory]
+    [InlineData("public interface IStored { [method: ServerOnly] event Action On; } public class Stored : StatelessComponent, IStored", "public virtual event Action On { add { } remove { } }", "public override event Action On", "", "")]
+    [InlineData("public interface IStored { [method: ServerOnly] event Action On; } public class Stored : StatelessComponent", "", "event Action IStored.On", "", "", ", IStored")]
+    [InlineData("public abstract class Stored : StatelessComponent", "[method: ServerOnly] public abstract event Action On;", "public override event Action On", "", "")]
+    [InlineData("public class Stored : StatelessComponent", "", "public event Action On", "[ServerOnly] ", "")]
+    [InlineData("public class Stored : StatelessComponent", "", "public event Action On", " ", "ApiKey,Title")]
+    [InlineData("public interface IStored { event Action On { [ServerOnly] add { } remove { } } } public class Stored : StatelessComponent", "", "public event Action On", "", "ApiKey", ", IStored")]
+    public void AValueOnlyAKeptAccessorReads_DoesNotCross(string stored, string declared, string on, string mark, string projection, string also = "")
+    {
+        var generated = Run($$"""
+            {{stored}}
+            {
+                {{declared}}
+                public override VisualNode Build(ComponentContext context) => new Text("s", TypeRole.BodyM);
+            }
+
+            [ServerOnly]
+            public static class Vault { public static string Keep(object given) => ""; }
+
+            [Page("/about")]
+            public sealed class AboutPage(SiteOptions options) : Stored{{also}}
+            {
+                {{on}} { {{mark}}add => _ = options.Title{{(projection.Length == 0 ? " + Vault.Keep(options)" : "")}}; {{mark}}remove => _ = options.ApiKey; }
+            }
+            """);
+
+        generated.Errors.Should().BeEmpty();
+        generated.Reported.Should().BeEmpty();
+        if (projection.Length == 0) generated.Manifest.Should().NotContain("\"options\"");
+        else generated.Manifest.Should().Contain($"Projection = \"{projection}\"");
+    }
+
+    /// <summary>What an interface asks is asked of each type that takes it, whatever base they share and wherever that was compiled: the
+    /// page that takes a marked one reads the value on the server, and the one beside it in the browser (#3277). Read from the base's
+    /// method, the first sent the value for nothing, or the second went without it.</summary>
+    [Theory]
+    [InlineData("public abstract class Line : StatelessComponent { public abstract void Of(); }", "public abstract class Mid : Line, IStored;", "Mid", false)]
+    [InlineData("public abstract class Line : StatelessComponent { public virtual void Of() { } }", "public abstract class Mid : Line, IStored;", "Mid", false)]
+    [InlineData("public abstract class Line : StatelessComponent { public abstract void Of(); }", "public abstract class Mid : Line, IStored;", "Line", true)]
+    [InlineData("public abstract class Line : StatelessComponent { public virtual void Of() { } }", "public abstract class Mid : Line, IStored;", "Line", true)]
+    [InlineData("public abstract class Line : StatelessComponent { public abstract event Action On; }", "public abstract class Mid : Line, IStored;", "Mid", false)]
+    [InlineData("public abstract class Line : StatelessComponent { public virtual event Action On { add { } remove { } } }", "public abstract class Mid : Line, IStored;", "Line", true)]
+    public void AValueReadForAContract_IsReadForTheTypesThatTakeIt(string line, string mid, string shell, bool crosses)
+    {
+        var onAnEvent = line.Contains(" event ");
+        var page = $$"""
+            public interface IStored { {{(onAnEvent ? "[method: ServerOnly] event Action On;" : "[ServerOnly] void Of();")}} }
+            {{mid}}
+
+            [Page("/about")]
+            public sealed class AboutPage(SiteOptions options) : {{shell}}
+            {
+                {{(onAnEvent ? "public override event Action On { add => _ = options.Title; remove { } }" : "public override void Of() => _ = options.Title;")}}
+                public override VisualNode Build(ComponentContext context) => new Text("s", TypeRole.BodyM);
+            }
+            """;
+        var library = CSharpCompilation.Create("Lines", [CSharpSyntaxTree.ParseText($"using System; using eQuantic.UI.Primitives; namespace Shop; {line}")],
+            ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator).Where(path => path.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
+                .Append(typeof(eQuantic.UI.Primitives.VisualNode).Assembly.Location).Distinct().Select(path => (MetadataReference)TestReferences.Of(path)),
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+        using var image = new MemoryStream();
+        library.Emit(image).Success.Should().BeTrue();
+
+        // Watched, the other project's symbols are source, of a compilation that is not the app's (as under dotnet watch).
+        foreach (var generated in new[] { Run($"{line}\n{page}"), Run(page, referenced: MetadataReference.CreateFromImage(image.ToArray())), Run(page, referenced: library.ToMetadataReference()) })
+        {
+            generated.Errors.Should().BeEmpty();
+            generated.Reported.Should().BeEmpty();
+            generated.Manifest.Contains("\"options\"").Should().Be(crosses);
+        }
+    }
+
     [Fact]
     public void AReadWhileThePageIsConstructed_FailsTheBuild()
     {

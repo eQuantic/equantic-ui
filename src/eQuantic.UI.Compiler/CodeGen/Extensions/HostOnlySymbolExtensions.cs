@@ -138,7 +138,7 @@ internal static class HostOnlySymbolExtensions
         // A member marked [ServerOnly] is refused where client code names it, this compilation's own included: a twin leaves
         // such a method out, so a call to it from the component's own Build was written as a call to a member the twin does
         // not have, with no diagnostic (found in review of #827).
-        if (symbol.IsHostOnly()) return Report(declaring, symbol.Name, WhereWritten(node, context), context);
+        if (symbol.IsHostOnly()) return Report(declaring, symbol.Name, WhereWritten(node, context), context, ServerOnlyContracts.MarksOf(symbol));
         // A contract such a member fulfils: the call binds to a member that carries no attribute, and may reach, in the
         // browser, the one the twin leaves out (#816).
         return symbol.ReportIfFulfilledOnTheServer(node, context, through);
@@ -273,7 +273,7 @@ internal static class HostOnlySymbolExtensions
                 $"'{accessor.ContainingType.ToDisplayString()}.{handled.Name}' is subscribed from client code, and its '{verb}' accessor "
                 + "stays on the server ([ServerOnly]), which no module holds: the subscription would call a member the browser "
                 + "does not have. Subscribe from server code, a [ServerAction] or a [ServerOnly] member, or take the mark off "
-                + "the accessor so it crosses.", context);
+                + (ServerContract.IsMarked(accessor) ? "the accessor" : $"{ServerOnlyContracts.MarksOf(accessor)}, which it answers,") + " so it crosses.", context);
         }
         // Through a contract: the receiver the subscription is made on, and none through `base`, which runs the
         // base's own accessor.
@@ -324,9 +324,10 @@ internal static class HostOnlySymbolExtensions
                 + " declared in a type that stays on the server, and no module holds it, the one of a type that takes it included: "
                 + "client code would reach a member the browser does not have. Use it from server code, a [ServerAction] or a "
                 + "[ServerOnly] member, or declare it in the type that crosses.";
-        return $"'{contract}' may reach {named}, marked [ServerOnly], which no module holds: a call through "
-            + "the contract would reach a member the browser does not have. Call it from server code, a "
-            + $"[ServerAction] or a [ServerOnly] member, or take [ServerOnly] off {named} so it crosses.";
+        var marks = string.Join(" and ", members.Select(member => member.MarkedOn ?? $"'{member.Name}'").Distinct());
+        return $"'{contract}' may reach {named}, {(members.Any(member => member.MarkedOn is not null) ? $"kept on the server by the [ServerOnly] of {marks}" : "marked [ServerOnly]")}, "
+            + "which no module holds: a call through the contract would reach a member the browser does not have. Call it from server "
+            + $"code, a [ServerAction] or a [ServerOnly] member, or take [ServerOnly] off {marks} so it crosses.";
     }
 
     /// <summary>
@@ -413,7 +414,7 @@ internal static class HostOnlySymbolExtensions
         + "Use it from server code — a [ServerAction], a [ServerOnly] method or class — never from a component's Build.";
 
     private static bool Report(
-        INamedTypeSymbol declaring, string? member, SyntaxNode node, ConversionContext context)
+        INamedTypeSymbol declaring, string? member, SyntaxNode node, ConversionContext context, string? markedOn = null)
     {
         var named = member is null
             ? declaring.ToDisplayString()
@@ -424,7 +425,7 @@ internal static class HostOnlySymbolExtensions
         // this is a DECISION, and a reader who follows EQ2004's remedy here writes code nobody
         // wants. One code meaning two unrelated things is how EQ2101 went wrong, and the
         // diagnostics baseline asked the question directly when this gained a reporting site.
-        return Refuse(node, "EQ2010", Message(named), context);
+        return Refuse(node, "EQ2010", Message(named, markedOn), context);
     }
 
     /// <summary>
@@ -433,8 +434,10 @@ internal static class HostOnlySymbolExtensions
     /// the message is what the three share rather than the function. The alternative was a second
     /// text, which is how two pieces come to answer one question each in its own words.
     /// </summary>
-    internal static string Message(string named) =>
-        $"'{named}' is HOST ONLY ([ServerOnly]) and the "
+    /// <param name="named">The type or the member.</param>
+    /// <param name="markedOn">What carries the mark, quoted, where it is not that itself.</param>
+    internal static string Message(string named, string? markedOn = null) =>
+        $"'{named}' is HOST ONLY ([ServerOnly]{(markedOn is null ? "" : $" on {markedOn}")}) and the "
         + "runtime ships no twin for it, so a client component naming it would fail at hydration "
         + "rather than here. Call it from server code — a [ServerAction], a [ServerOnly] method or class, "
         + "or the realizer — never from a component's Build.";

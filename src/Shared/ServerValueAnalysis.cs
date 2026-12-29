@@ -754,8 +754,9 @@ internal sealed class ServerValueAnalysis
             _ => null,
         };
         if (arrow is not null && model.GetOperation(arrow, _token) is { } expression) yield return expression;
+        // An event's accessor stays on the server where it is marked, or answers one that is (#3277).
         foreach (var accessor in property.AccessorList?.Accessors ?? default)
-            if (model.GetOperation(accessor, _token) is { } body)
+            if (!RunsOnTheServer(model.GetDeclaredSymbol(accessor, _token)) && model.GetOperation(accessor, _token) is { } body)
                 yield return body;
     }
 

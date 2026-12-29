@@ -6,4 +6,6 @@
   of a class's marked method was refused where it was called and written into its module all the same. Four parts of the compiler
   and the source generator each asked the mark their own way, and each had been told of other forms; `ServerContract.Keeps` is
   the one answer now. `AServerOnlyMarkWhereverItIsWrittenTests` takes the places from C#'s own syntax and the attribute's own
-  usage, so a place C# starts to take fails it until it has an answer (`client-boundary`).
+  usage, so a place C# starts to take fails it until it has an answer (`client-boundary`). The review found the road that list
+  did not see: a component's `Build` is a method like the rest to C#, and the parser takes it apart from them, so it crossed whole
+  with its mark. It is refused (EQ2019), and a second test overrides every method the framework's bases let a component override.

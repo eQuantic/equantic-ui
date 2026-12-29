@@ -1,5 +1,4 @@
 using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace eQuantic.UI.Compiler.Services;
 
@@ -11,17 +10,14 @@ namespace eQuantic.UI.Compiler.Services;
 /// </summary>
 internal static class ServerMarksInsideAMethod
 {
-    /// <summary>The refusals of one module of <paramref name="type"/>, at each mark, as <see cref="UnregisteredServerActions.Check"/>
-    /// asks them. None where <paramref name="model"/> does not hold its tree.</summary>
-    public static IEnumerable<CompilationError> Check(TypeDeclarationSyntax type, string sourcePath, SemanticModel? model, SyntaxNode? function = null)
-    {
-        if (model is null || model.SyntaxTree != type.SyntaxTree || model.GetDeclaredSymbol(type) is not INamedTypeSymbol self) return [];
-        return from method in CrossingMethods.Of(type, self, model, function)
-               where method.MethodKind is MethodKind.LocalFunction or MethodKind.AnonymousFunction
-               let mark = method.GetAttributes().FirstOrDefault(ServerContract.IsTheMark)?.ReadApplication()?.GetSyntax()
-               where mark is not null
-               select Refusal(method, mark.GetLocation().GetLineSpan(), sourcePath);
-    }
+    /// <summary>The refusals of the <paramref name="methods"/> one module is written from (<see cref="CrossingMethods.Of"/>), at
+    /// each mark.</summary>
+    public static IEnumerable<CompilationError> Check(IReadOnlyList<IMethodSymbol> methods, string sourcePath) =>
+        from method in methods
+        where method.MethodKind is MethodKind.LocalFunction or MethodKind.AnonymousFunction
+        let mark = method.GetAttributes().FirstOrDefault(ServerContract.IsTheMark)?.ReadApplication()?.GetSyntax()
+        where mark is not null
+        select Refusal(method, mark.GetLocation().GetLineSpan(), sourcePath);
 
     private static CompilationError Refusal(IMethodSymbol method, FileLinePositionSpan at, string sourcePath) => new()
     {
