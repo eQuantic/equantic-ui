@@ -165,7 +165,7 @@ export class CodeInlayHints {
                 if ((label = CodeInlayHints.labelOf(hint)) != null) $eq.collections.listAdd(hints, $eq.withPatch(hint, { label: label }));
             }
         }
-        this.show([...$eq.query.defer(($src) => [...$src].sort(($a, $b) => { { const $k: ($element: typeof $a) => any = ((hint) => hint.position.line); const $x = $k($a), $y = $k($b); if ($x < $y) return -1; if ($x > $y) return 1; } { const $k: ($element: typeof $a) => any = ((hint) => hint.position.column); const $x = $k($a), $y = $k($b); if ($x < $y) return -1; if ($x > $y) return 1; } return 0; }), hints)]);
+        this.show([...$eq.query.thenBy($eq.query.orderBy(hints, (hint) => hint.position.line, $eq.collections.order('value', 'comparable')), (hint) => hint.position.column, $eq.collections.order('value', 'comparable'))]);
     }
 
     static labelOf(hint: CodeInlayHint) {
