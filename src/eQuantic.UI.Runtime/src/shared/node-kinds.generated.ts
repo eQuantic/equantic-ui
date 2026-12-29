@@ -15,12 +15,13 @@ export const NODE_KINDS = [
   'codeSurface', 'column', 'contextTarget', 'control', 'customMultiChildLayout',
   'customSingleChildLayout', 'descriptionPart', 'dragDismiss', 'dragItem', 'draggable', 'drawing',
   'dropTarget', 'dropZone', 'excludeSemantics', 'flexible', 'focus', 'focusScope', 'grid', 'group',
-  'hoverable', 'icon', 'image', 'inFlow', 'inView', 'labelPart', 'layoutBuilder', 'layoutId',
-  'link', 'listener', 'liveRegion', 'loopMotion', 'measured', 'mergeSemantics', 'navigable',
-  'opacityMask', 'overlay', 'pinned', 'positioned', 'presence', 'pressable', 'progress',
-  'rawGestureDetector', 'row', 'safeArea', 'scrollView', 'semantics', 'sheetSurface', 'shortcut',
-  'simulated', 'sortable', 'sortableItem', 'spacer', 'spinner', 'stack', 'tableViewCell',
-  'tableViewport', 'text', 'textEntry', 'vector', 'webFrame', 'component', 'inherited',
+  'hero', 'heroPicture', 'hoverable', 'icon', 'image', 'inFlow', 'inView', 'labelPart',
+  'layoutBuilder', 'layoutId', 'link', 'listener', 'liveRegion', 'loopMotion', 'measured',
+  'mergeSemantics', 'navigable', 'opacityMask', 'overlay', 'pinned', 'positioned', 'presence',
+  'pressable', 'progress', 'rawGestureDetector', 'row', 'safeArea', 'scrollView', 'semantics',
+  'sheetSurface', 'shortcut', 'simulated', 'sortable', 'sortableItem', 'spacer', 'spinner', 'stack',
+  'tableViewCell', 'tableViewport', 'text', 'textEntry', 'vector', 'webFrame', 'component',
+  'inherited',
 ] as const;
 
 export type NodeKind = (typeof NODE_KINDS)[number];

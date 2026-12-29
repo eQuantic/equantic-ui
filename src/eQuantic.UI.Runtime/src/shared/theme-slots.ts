@@ -38,6 +38,8 @@ import { FourSides, sameSide } from './border-sides';
 import type { BorderAlignValue, BorderLineValue } from './enums.generated';
 import type { ColorValue, ContentStyleValue, TransitionSpecValue, TypeStyleValue } from './nodes';
 import { ContentStyle } from './content-style';
+// The TYPE alone: the generated theme builds its slots with this module's builders, so a value import would be a cycle.
+import type { MotionRoles } from './design-system.generated';
 import { SheetTheme } from './sheet-theme';
 import type { BoxStyle, Brush, SolidBrush } from './vocabulary';
 import type {
@@ -2295,6 +2297,7 @@ export class AppThemeExtensions {
     markdown: MarkdownTheme | null = null,
     sortable: SortableTheme | null = null,
     spacing: SpaceScale | null = null,
+    motion: MotionRoles | null = null,
     values: readonly object[] | null = null,
   ): AppTheme {
     // A map, so a slot's name is never confused with a member every object inherits; each merge once.
@@ -2327,6 +2330,8 @@ export class AppThemeExtensions {
       get(target, key) {
         // A scale is one grid and no slot to merge: the one given replaces the theme's whole.
         if (key === 'spacing') return spacing ?? (Reflect.get(target, key, target) as SpaceScale | undefined) ?? SpaceScale.default;
+        // So do the roles given.
+        if (key === 'motionRoles' && motion !== null) return motion;
         if (key === 'values' && values !== null) {
           laid ??= (Reflect.get(target, key, target) as ThemeValues).with([...values]);
           return laid;

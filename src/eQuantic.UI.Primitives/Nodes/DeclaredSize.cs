@@ -44,6 +44,8 @@ public static class DeclaredSize
         LayoutBuilder => SizeKind.Fill,
         // A custom layout takes its room as a builder does.
         CustomMultiChildLayout or CustomSingleChildLayout => SizeKind.Fill,
+        // A Hero's picture covers the room it is given.
+        HeroPicture => SizeKind.Fill,
         WebFrame frame => (horizontal ? frame.Width : frame.Height).Kind,
         Icon or Vector or Spinner or CameraPreview => SizeKind.Fixed,
         // An image fills each axis it was given a fill on, and is sized on every other: a stretching line never
