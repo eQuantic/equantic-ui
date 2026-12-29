@@ -1,7 +1,5 @@
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
-using eQuantic.UI.Native.Components;
-using eQuantic.UI.Native.Shell.Windows;
 using eQuantic.UI.Primitives;
 using FluentAssertions;
 using static eQuantic.UI.Native.Shell.Windows.Win32;
@@ -106,64 +104,26 @@ public unsafe class HeldPointerWindowTests
         SendInput(1, &input, Marshal.SizeOf<Input>()).Should().Be(1u, "the system takes the mouse's input");
     }
 
-    private static POINT Cursor()
-    {
-        POINT at;
-        GetCursorPos(&at);
-        return at;
-    }
-
     /// <summary>What a drive saw: the listener's events, where it pressed on the screen, the window's scale, whether
     /// the cursor was hidden in the middle of the hold, and where the cursor was once it ended.</summary>
     private sealed record Drive(PointerEvent[] Heard, POINT Start, float Scale, bool HiddenWhileHeld, POINT After);
 
-    /// <summary>Opens the window, presses at its centre, runs <paramref name="steps"/> with the button down, releases,
-    /// and closes it, leaving the person's cursor where it was.</summary>
-    private static Drive Run(Action<POINT> steps)
+    /// <summary>Opens the window, presses at its centre, runs <paramref name="steps"/> with the button down, and
+    /// releases.</summary>
+    private static Drive Run(Action<DrivenWindow, POINT> steps)
     {
-        var className = "EQPhoton.Hold." + Guid.NewGuid().ToString("N");
         var page = new Orbit();
-        Exception? failure = null;
-        var window = new Thread(() =>
+        Drive? drive = null;
+        DrivenWindow.Run(page, 480, 360, window =>
         {
-            try
-            {
-                new PhotonWindow(className, "Hold", 480, 360).Run(page, PhotonTheme.Instance, ThemeMode.Light);
-            }
-            catch (Exception error)
-            {
-                failure = error;
-            }
-        });
-        window.SetApartmentState(ApartmentState.STA);
-        window.Start();
-
-        var original = Cursor();
-        var hwnd = IntPtr.Zero;
-        Drive drive;
-        bool closed;
-        try
-        {
-            for (var wait = 0; wait < 200 && hwnd == IntPtr.Zero; wait++)
-            {
-                Thread.Sleep(50);
-                hwnd = FindWindowW(className, null);
-            }
-            hwnd.Should().NotBe(IntPtr.Zero, "the window opens");
-            Thread.Sleep(600);
-            ScreenPoint.PutOnTop(hwnd);
-            var scale = GetDpiForWindow(hwnd) / 96f;
-
-            RECT client;
-            GetClientRect(hwnd, &client);
-            var start = new POINT { X = client.Right / 2, Y = client.Bottom / 2 };
-            ClientToScreen(hwnd, &start);
+            var content = window.Content;
+            var start = window.OnScreen(content.Width / 2, content.Height / 2);
             SetCursorPos(start.X, start.Y);
             Thread.Sleep(150);
             Mouse(MouseLeftDown);
             Thread.Sleep(150);
 
-            steps(start);
+            steps(window, start);
             CursorInfo info;
             info.Size = (uint)sizeof(CursorInfo);
             GetCursorInfo(&info);
@@ -171,19 +131,9 @@ public unsafe class HeldPointerWindowTests
 
             Mouse(MouseLeftUp);
             Thread.Sleep(400);
-            drive = new Drive(page.Heard, start, scale, hidden, Cursor());
-        }
-        finally
-        {
-            if (hwnd != IntPtr.Zero) PostMessageW(hwnd, WM_CLOSE, 0, 0);
-            closed = window.Join(TimeSpan.FromSeconds(30));
-            SetCursorPos(original.X, original.Y);
-        }
-
-        // Asked after the cleanup, of a drive that finished, so a failure of the drive is the one reported.
-        closed.Should().BeTrue("the window closes");
-        failure.Should().BeNull();
-        return drive;
+            drive = new Drive(page.Heard, start, window.Scale, hidden, DrivenWindow.Cursor);
+        });
+        return drive!;
     }
 
     /// <summary>Where on the screen, in physical pixels, a position the listener heard is: its origin is read from the
@@ -198,7 +148,7 @@ public unsafe class HeldPointerWindowTests
     public void AnOrbitDraggedPastTheScreensEdge_KeepsTurning_AndTheCursorComesBackWhereTheHoldBegan()
     {
         var screenLeft = GetSystemMetrics(VirtualScreenLeft);
-        var drive = Run(start =>
+        var drive = Run((_, start) =>
         {
             // Twice the way to the left edge of every screen, in moves a hand would make.
             var steps = Math.Min(600, (start.X - screenLeft) * 2 / 60 + 20);
@@ -232,7 +182,7 @@ public unsafe class HeldPointerWindowTests
     [PointerDrivenWindowsFact]
     public void Escape_EndsAHeldDrag_AsACancel_AndTheCursorShowsAgain()
     {
-        var drive = Run(_ =>
+        var drive = Run((_, _) =>
         {
             for (var step = 0; step < 10; step++)
             {
@@ -259,7 +209,7 @@ public unsafe class HeldPointerWindowTests
     [PointerDrivenWindowsFact]
     public void AHeldDragWhoseModeTheSystemCancels_EndsAsACancel_AndTheCursorShowsAgain()
     {
-        var drive = Run(_ =>
+        var drive = Run((window, _) =>
         {
             for (var step = 0; step < 10; step++)
             {
@@ -267,7 +217,7 @@ public unsafe class HeldPointerWindowTests
                 Thread.Sleep(12);
             }
             // Nothing moves after it: a move syncs the hold on its own, and would show the cursor whoever ended it.
-            PostMessageW(FindWindowW(null, "Hold"), WM_CANCELMODE, 0, 0);
+            window.Post(WM_CANCELMODE);
             Thread.Sleep(300);
         });
 

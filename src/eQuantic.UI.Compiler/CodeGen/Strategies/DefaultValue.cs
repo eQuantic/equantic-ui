@@ -118,8 +118,7 @@ public static class DefaultValue
         }
 
         // A KeyValuePair is the pair a dictionary yields, so its zero is the pair of the two zeros (#433).
-        if (type is INamedTypeSymbol { OriginalDefinition.MetadataName: "KeyValuePair`2", TypeArguments: [var key, var value] } pair
-            && pair.ContainingNamespace?.ToDisplayString() == "System.Collections.Generic")
+        if (type is INamedTypeSymbol { TypeArguments: [var key, var value] } && BoundaryShape.IsPair(type))
             return $"{Eq.Pair}({Of(key, named, typeParameter)}, {Of(value, named, typeParameter)})";
 
         // A span is what it is over, an array or a text, and its default is over nothing: empty, and never null. The factory of

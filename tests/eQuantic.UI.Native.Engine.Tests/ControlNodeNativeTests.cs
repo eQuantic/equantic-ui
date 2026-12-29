@@ -53,6 +53,10 @@ public class ControlNodeNativeTests
         .Single(c => c.Kind == DrawCommandKind.FillRRect && c.Shape.Rect.Y == y && c.Shape.Rect.Height == 20)
         .Paint.Color;
 
+    /// <summary>The fill of the one part the frame draws.</summary>
+    private static Color Only(DrawCommand[] frame) =>
+        frame.Single(c => c.Kind == DrawCommandKind.FillRRect).Paint.Color;
+
     private static Color Of(ColorToken token) => token.Resolve(ThemeMode.Light, ContrastLevel.Standard);
 
     [Fact]
@@ -81,6 +85,43 @@ public class ControlNodeNativeTests
 
         At(held, 0).Should().Be(Of(Pressed));
         At(released, 0).Should().NotBe(Of(Pressed));
+    }
+
+    /// <summary>Each finger presses the control its press is in, and one that lifts leaves the other's held (#3223).</summary>
+    [Fact]
+    public void TwoFingersOnTwoControls_HoldEachItsOwn()
+    {
+        var host = Host(Stacked(new ControlNode(Part()), new ControlNode(Part())));
+        Frame(host);
+
+        host.PressDown(10, 10, kind: PointerKind.Touch, pointer: 11);
+        host.PressDown(10, 30, kind: PointerKind.Touch, pointer: 12);
+        var both = Frame(host);
+        host.PressUp(10, 10, PointerKind.Touch, pointer: 11);
+        var one = Frame(host);
+        host.PointerCancel(PointerKind.Touch, pointer: 12);
+        var none = Frame(host);
+
+        (At(both, 0), At(both, 20)).Should().Be((Of(Pressed), Of(Pressed)));
+        (At(one, 0), At(one, 20)).Should().Be((Of(Rest), Of(Pressed)));
+        (At(none, 0), At(none, 20)).Should().Be((Of(Rest), Of(Rest)));
+    }
+
+    [Fact]
+    public void TwoFingersOnOneControl_HoldIt_UntilTheLastLifts()
+    {
+        var host = Host(new ControlNode(Stacked(Part(), Part())));
+        Frame(host);
+
+        host.PressDown(10, 10, kind: PointerKind.Touch, pointer: 11);
+        host.PressDown(10, 30, kind: PointerKind.Touch, pointer: 12);
+        host.PressUp(10, 10, PointerKind.Touch, pointer: 11);
+        var one = Frame(host);
+        host.PressUp(10, 30, PointerKind.Touch, pointer: 12);
+        var none = Frame(host);
+
+        At(one, 0).Should().Be(Of(Pressed));
+        At(none, 0).Should().Be(Of(Rest));
     }
 
     [Fact]
@@ -293,6 +334,49 @@ public class ControlNodeNativeTests
 
         At(taken, 20).Should().NotBe(Of(Pressed));
         At(taken, 0).Should().NotBe(Of(Pressed));
+    }
+
+    [Fact]
+    public void APressARecognizerTakesFromNoPressable_IsTheControlsUntilTheUp()
+    {
+        // A recognizer alone in its arena wins at the down, so a control that let its press go to it would never be drawn
+        // pressed. The web's :active holds until the up, whoever won.
+        var host = Host(new ControlNode(Stacked(Part(), new RawGestureDetector(Part(),
+            [new GestureRecognizerFactoryWithHandlers<TakesAtOnce>(() => new TakesAtOnce(), _ => { })]))));
+        Frame(host);
+
+        host.PressDown(10, 30);
+        At(Frame(host), 0).Should().Be(Of(Pressed));
+
+        host.PressUp(10, 30);
+        At(Frame(host), 0).Should().NotBe(Of(Pressed));
+    }
+
+    [Fact]
+    public void ATurnedControl_IsHoveredAndPressedOnItsOwnShape_NotInTheCornersOfTheBoxAroundIt()
+    {
+        // 100 by 20 around (50, 10), turned 45 degrees: (75, 35) is on it, and (25, 35) is in the box around it alone.
+        static ControlNode Turned() => new(Stacked(new Box(
+            new BoxStyle { Width = 100, Height = 20, Transform = Transform2D.Rotate(45) }, Part())));
+        static Color HeldAcross(float x)
+        {
+            var host = Host(Turned());
+            Frame(host);
+            host.PressDown(x, 35);
+            return Only(Frame(host));
+        }
+        static Color Over(float x)
+        {
+            var host = Host(Turned());
+            Frame(host);
+            host.PointerMove(x, 35);
+            return Only(Frame(host));
+        }
+
+        Over(75).Should().Be(Of(Hovered));
+        Over(25).Should().Be(Of(Rest));
+        HeldAcross(75).Should().Be(Of(Pressed));
+        HeldAcross(25).Should().Be(Of(Rest));
     }
 
     [Fact]

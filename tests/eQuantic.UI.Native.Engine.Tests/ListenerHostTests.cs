@@ -167,7 +167,8 @@ public class ListenerHostTests
 
         // The finger's move is no previous event of the mouse's: its first hover went nowhere yet (#1664).
         page.Heard.Should().ContainSingle().Which.Event.Should().Be(new PointerEvent(PointerPhase.Hover,
-            new Point(7, 8), Point.Zero, PointerKind.Mouse, PointerButtons.None, KeyModifiers.None, 1, Point.Zero, 40));
+            new Point(7, 8), Point.Zero, PointerKind.Mouse, PointerButtons.None, KeyModifiers.None, 1, Point.Zero, 40,
+            default, PanZoomReading.None));
     }
 
     [Fact]
@@ -199,7 +200,59 @@ public class ListenerHostTests
 
         page.Heard.Should().ContainSingle().Which.Event.Should().Be(new PointerEvent(PointerPhase.Scroll,
             new Point(5, 5), Point.Zero, PointerKind.Mouse, PointerButtons.None, KeyModifiers.None, 1, new Point(0, 48),
-            1234.5));
+            1234.5, default, PanZoomReading.None));
+    }
+
+    /// <summary>What a pen reads of itself reaches the listener as the shell read it (#1669), and one that does not touch
+    /// presses nothing, though its device repeats its last pressure.</summary>
+    [Fact]
+    public void APensReading_ReachesTheListener_AndOnlyWhatTouchesPresses()
+    {
+        var (host, page) = Open(p => p.Hears("L", Filled(200, 100)));
+        var box = Listener(host);
+        static StylusReading Reads(float pressure) => new(pressure, 0.5f, 1f, 2f);
+
+        host.PointerMove(box.X + 5, box.Y + 5, PointerKind.Stylus, stylus: Reads(0.9f));
+        host.PressDown(box.X + 5, box.Y + 5, kind: PointerKind.Stylus, stylus: Reads(0.25f));
+        host.PointerMove(box.X + 9, box.Y + 5, PointerKind.Stylus, stylus: Reads(0.75f));
+        host.PressUp(box.X + 9, box.Y + 5, PointerKind.Stylus, stylus: Reads(0.75f));
+
+        page.Heard.Select(h => (h.Event.Phase, h.Event.Stylus)).Should().Equal(
+            (PointerPhase.Hover, Reads(0)), (PointerPhase.Down, Reads(0.25f)), (PointerPhase.Move, Reads(0.75f)),
+            (PointerPhase.Up, Reads(0)));
+    }
+
+    /// <summary>A pen that says no pressure says none lifted either, and one taken away reads nothing.</summary>
+    [Fact]
+    public void WhatAPenDoesNotSay_IsNull_AndACancelReadsNothing()
+    {
+        var (host, page) = Open(p => p.Hears("L", Filled(200, 100)));
+        var box = Listener(host);
+        var leans = new StylusReading(null, 0.5f, 1f);
+
+        host.PressDown(box.X + 5, box.Y + 5, kind: PointerKind.Stylus, stylus: leans);
+        host.PressUp(box.X + 5, box.Y + 5, PointerKind.Stylus, stylus: leans);
+        host.PressDown(box.X + 5, box.Y + 5, kind: PointerKind.Stylus, stylus: leans);
+        host.PointerCancel(PointerKind.Stylus);
+
+        page.Heard.Select(h => (h.Event.Phase, h.Event.Stylus)).Should().Equal(
+            (PointerPhase.Down, leans), (PointerPhase.Up, leans), (PointerPhase.Down, leans), (PointerPhase.Cancel, default));
+    }
+
+    [Theory]
+    [InlineData(PointerKind.Mouse)]
+    [InlineData(PointerKind.Touch)]
+    public void AMouseAndAFinger_ReadNothingOfAPen(PointerKind kind)
+    {
+        var (host, page) = Open(p => p.Hears("L", Filled(200, 100)));
+        var box = Listener(host);
+        var made = new StylusReading(0.5f, 0, 0, 0);
+
+        host.PressDown(box.X + 5, box.Y + 5, kind: kind, stylus: made);
+        host.PointerMove(box.X + 6, box.Y + 5, kind, stylus: made);
+        host.PressUp(box.X + 6, box.Y + 5, kind, stylus: made);
+
+        page.Heard.Should().HaveCount(3).And.OnlyContain(h => h.Event.Stylus == default);
     }
 
     /// <summary>A pointer event carries the time the shell saw it (#1563): two moves 16 ms apart, as the macOS shell

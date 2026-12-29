@@ -382,7 +382,6 @@ public static class PhotonRealizer
         SystemSettings settings,
         DisplayListBuilder builder,
         ITextMeasurer? measurer = null,
-        Pressable? pressed = null,
         Pressable? focused = null,
         VisualNode? hovered = null,
         // The tree the host keeps across frames (null builds one for this realize alone, calling no
@@ -410,9 +409,9 @@ public static class PhotonRealizer
         // A press lasts a moment and focus lasts until the user says otherwise — both outlive the
         // frame that started them, and `Build` hands back NEW nodes every time. The node is the
         // thing to draw; its POSITION is the thing that survives, and the focus its id, since a
-        // linked run is focused without a node of its own. (Tests still pass nodes alone: with one
-        // frame and no rebuild, identity by reference is the same answer.)
-        Element? pressedAt = null,
+        // linked run is focused without a node of its own. (Tests still pass the focused node alone:
+        // with one frame and no rebuild, identity by reference is the same answer.)
+        IReadOnlyList<Element>? pressedAt = null,
         int focusedId = 0,
         // The field being edited and where its caret sits. Both live in the HOST, not in the tree:
         // the app owns the text and hands back a new node for every character, so a caret stored in
@@ -452,8 +451,6 @@ public static class PhotonRealizer
         bool rebuildAll = true,
         // Where layout says what it decided that the developer did not write (LayoutContext.Log).
         Action<string>? log = null,
-        // The innermost control of several nodes under a held pointer (#2602), which a press on any part of it presses.
-        Element? heldControlAt = null,
         // What hears that the keyboard came to a code surface or a sheet, or left it, handed the surface's OnChanged: the
         // HOST, which asks for the frame that shows it. Null calls the handler and asks for nothing.
         Action<Action?>? surfaceChanged = null)
@@ -492,11 +489,9 @@ public static class PhotonRealizer
         var held = new FrameInput
         {
             Density = density,
-            Pressed = pressed,
             PressedAt = pressedAt,
             Focused = focused,
             FocusedId = focusedId,
-            HeldControlAt = heldControlAt,
             Hovered = hovered,
             HoveredAt = hoveredAt,
             HoveredPart = hoveredPart,

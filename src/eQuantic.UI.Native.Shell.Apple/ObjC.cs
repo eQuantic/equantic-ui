@@ -220,6 +220,9 @@ public static partial class ObjC
     public static partial double SendDouble(IntPtr receiver, IntPtr selector);
 
     [LibraryImport(ObjCLib, EntryPoint = "objc_msgSend")]
+    public static partial float SendFloat(IntPtr receiver, IntPtr selector);
+
+    [LibraryImport(ObjCLib, EntryPoint = "objc_msgSend")]
     public static partial CGPoint SendPoint(IntPtr receiver, IntPtr selector);
 
     // Large-struct return rides x8 on arm64 — the single msgSend entry point handles it.

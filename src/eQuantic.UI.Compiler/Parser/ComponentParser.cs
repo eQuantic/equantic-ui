@@ -199,9 +199,7 @@ public class ComponentParser
         // resolving the full base chain).
         string? BaseName(ClassDeclarationSyntax c) => c.BaseList?.Types.FirstOrDefault()?.Type.TwinTypeName(model);
         bool OwnersAdmit(ClassDeclarationSyntax c) =>
-            c.Parent is not TypeDeclarationSyntax
-            || PlainClassModule.OwnersCross(c) && !PlainClassModule.IsServerOnlyDeclaration(c)
-               && !(model?.GetDeclaredSymbol(c) is INamedTypeSymbol nested && PlainClassModule.OwnerKeptOut(nested));
+            c.Parent is not TypeDeclarationSyntax || PlainClassModule.CrossesWithItsOwner(c, model?.GetDeclaredSymbol(c) as INamedTypeSymbol);
         var componentNames = new HashSet<string>();
         foreach (var c in classes)
         {
@@ -410,7 +408,8 @@ public class ComponentParser
     
     private void ParseServerActions(ClassDeclarationSyntax classDecl, ComponentDefinition definition)
     {
-        var methods = classDecl.DescendantNodes().OfType<MethodDeclarationSyntax>();
+        // Its own alone: a component declared inside it is parsed as itself, and its actions are its own.
+        var methods = classDecl.Members.OfType<MethodDeclarationSyntax>();
         var model = TryGetSemanticModel(classDecl.SyntaxTree);
 
         foreach (var method in methods)
