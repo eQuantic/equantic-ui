@@ -117,9 +117,9 @@ internal static class UnregisteredServerActions
 
     /// <summary>The actions of <paramref name="type"/> a generic component declares and nobody overrides on the way to it. The code is that
     /// component's, and so is the name the browser calls it by, which the server has nothing under. One no heir can override is refused at
-    /// its mark.</summary>
+    /// its mark, and so is one of an abstract component (EQ2012).</summary>
     private static IEnumerable<IMethodSymbol> LeftToAGeneric(INamedTypeSymbol type) =>
-        ActionsOf(type).Where(action => !action.IsGenericMethod && IsGeneric(action.ContainingType) && !IsOfAGeneric(action));
+        ActionsOf(type).Where(action => !action.IsGenericMethod && !action.ContainingType.IsAbstract && IsGeneric(action.ContainingType) && !IsOfAGeneric(action));
 
     /// <summary>Whether <paramref name="declaration"/> is where <paramref name="type"/> is told of what it inherits: it is a component the
     /// server makes, and no other is between it and the generic one, which was told first.</summary>

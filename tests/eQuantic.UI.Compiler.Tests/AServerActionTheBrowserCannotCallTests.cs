@@ -119,12 +119,13 @@ public sealed class AServerActionTheBrowserCannotCallTests
         Told(solution).Should().HaveCount(2).And.Contain(line => line.Contains("(4,70): error EQ2026: 'Low.Of()'")).And.Contain(line => line.Contains("error EQ2026: 'Low.By()'"));
     }
 
-    /// <summary>Two actions of one name that another rule tells are told by it alone.</summary>
+    /// <summary>What another rule tells of an action is told by it alone.</summary>
     [Theory]
     [InlineData("overloads", "public class Shelf : StatelessComponent { [ServerAction] public Task<int> Of(int n) => null!; [ServerAction] public Task<int> Of(string s) => null!; @ }", "EQ1007")]
     [InlineData("an abstract component's", "public abstract class Low : StatelessComponent { [ServerAction(Name = \"X\")] public Task<int> Of() => null!; [ServerAction(Name = \"X\")] public Task<int> By() => null!; } public class Shelf : Low { @ }", "EQ2012")]
+    [InlineData("an abstract generic component's, left by its heir", "public abstract class Low<T> : StatelessComponent { [ServerAction] public virtual Task<int> Of() => null!; } public class Shelf : Low<int> { @ }", "EQ2012")]
     [InlineData("an abstract component's, through an interface", "public interface IStore { string Of(); } public abstract class Low : StatelessComponent, IStore { [ServerAction] public string Of() => null!; } public class Shelf : Low { @ }", "EQ2012")]
-    public void TwoOfAName_AnotherRuleTells_AreToldByItAlone(string name, string types, string code)
+    public void WhatAnotherRuleTells_IsToldByItAlone(string name, string types, string code)
     {
         using var solution = new Solution().App("App", files: ("Screens/Home.cs", $"{Head}\nnamespace App.Screens;\n{types}\n{Page("public object Go() => new Shelf();")}".Replace("@", Build)));
 
