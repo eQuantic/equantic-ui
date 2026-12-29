@@ -3,7 +3,7 @@
 <div class="eq-box eq-11yg588 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-5ew4ww eq-akjizx">
 <div class="eq-18plna0 eq-1gudvpj eq-1jjc6f6 eq-372o7v eq-5ew4ww eq-akjizx eq-g7fowl eq-iwaszp eq-jzi5e5 eq-m92pvu" tabindex="0">
-<div class="eq-box eq-1dw337v eq-akjizx eq-bo3n4y eq-yszkcu">
+<div class="eq-box eq-fill-least eq-1dw337v eq-akjizx eq-bo3n4y eq-yszkcu">
 <div class="eq-box eq-11yg588 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-12ve49g eq-1aoicmy eq-5ew4ww eq-akjizx">
 <div class="eq-own-width eq-1avhl7d eq-1eb13m5 eq-akjizx eq-ax7sge">
@@ -53,7 +53,7 @@ DataTable 0 0 480x2
 <div class="eq-box eq-11yg588 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-5ew4ww eq-akjizx">
 <div class="eq-18plna0 eq-1gudvpj eq-1jjc6f6 eq-372o7v eq-5ew4ww eq-akjizx eq-g7fowl eq-iwaszp eq-jzi5e5 eq-m92pvu" tabindex="0">
-<div class="eq-box eq-1dw337v eq-akjizx eq-bo3n4y eq-yszkcu">
+<div class="eq-box eq-fill-least eq-1dw337v eq-akjizx eq-bo3n4y eq-yszkcu">
 <div class="eq-box eq-11yg588 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-12ve49g eq-1aoicmy eq-5ew4ww eq-akjizx">
 <div class="eq-own-width eq-1avhl7d eq-1eb13m5 eq-akjizx eq-ax7sge">
