@@ -1500,19 +1500,19 @@ export abstract class Brush {
   }
 
   /** C# `Brush.Linear`. */
-  static linear(line: GradientLine, ...stops: GradientStop[]): LinearGradient {
+  static linear(line: GradientLine, stops: readonly GradientStop[]): LinearGradient {
     return new LinearGradient(line, stops);
   }
 
   /** C# `Brush.Radial`, both of them: with a centre and an extent, or the middle out to the farthest corner. */
-  static radial(first?: Point | GradientStop, second?: RadialExtent | GradientStop, ...rest: GradientStop[]): RadialGradient {
-    if (first instanceof Point) return new RadialGradient(first, second as RadialExtent, rest);
-    const stops = [first, second as GradientStop | undefined, ...rest].filter((stop): stop is GradientStop => stop !== undefined);
-    return new RadialGradient(new Point(0.5, 0.5), RadialExtent.farthestCorner, stops);
+  static radial(first: Point | readonly GradientStop[], extent?: RadialExtent, stops?: readonly GradientStop[]): RadialGradient {
+    return first instanceof Point
+      ? new RadialGradient(first, extent!, stops!)
+      : new RadialGradient(new Point(0.5, 0.5), RadialExtent.farthestCorner, first);
   }
 
   /** C# `Brush.Layered`. */
-  static layered(...layers: Brush[]): LayeredBrush {
+  static layered(layers: readonly Brush[]): LayeredBrush {
     return new LayeredBrush(layers);
   }
 
