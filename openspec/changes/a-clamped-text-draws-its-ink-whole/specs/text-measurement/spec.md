@@ -22,3 +22,8 @@ cut stands at the box.
 
 - **WHEN** three lines of a text that states 2 are drawn on a line of 1 to 1.4 of its size, the third of capitals
 - **THEN** no ink stands under the second line's
+
+#### Scenario: A text that inherits its type
+
+- **WHEN** a text of 2 lines at most stands in a box whose states change the type it hands down, and names no type of its own
+- **THEN** on the web it says itself how far past its box it is cut, for the type the box is in at rest, since no role's class is on it

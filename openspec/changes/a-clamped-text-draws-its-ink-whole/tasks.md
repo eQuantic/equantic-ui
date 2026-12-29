@@ -5,4 +5,5 @@
 - [ ] 1.3 Both lowerings write the class, and a style of the text's own writes its margin. Verify: the parity and style-coverage fixtures
 - [ ] 1.4 The ink measured in Chromium and Firefox: whole where the text fits, none of the next line where it is cut. Verify: `clamped-text.spec.ts`, which fails with the old clip and with no clip
 - [ ] 1.5 Photon draws the same heading's tails. Verify: a native case over the platform's rasterizer
-- [ ] 1.6 The ledger entry citing #3139
+- [ ] 1.6 A text that inherits the type of its box (#3010) says the margin itself. Verify: `PopulatedStateRealizerTests` and `populated-state.spec.ts`
+- [ ] 1.7 The ledger entry citing #3139
