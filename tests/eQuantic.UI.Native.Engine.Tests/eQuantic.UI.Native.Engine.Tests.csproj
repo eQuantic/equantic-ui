@@ -43,9 +43,10 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- Where Android's view is in its window. The shell builds for Android alone, and this file of it asks nothing of
-         Android, so its arithmetic is tested on any machine. -->
+    <!-- Where Android's view is in its window, and what a screen reader is told the screen holds. The shell builds for
+         Android alone, and these files of it ask nothing of Android, so they are tested on any machine. -->
     <Compile Include="..\..\src\eQuantic.UI.Native.Shell.Android\ViewInWindow.cs" Link="Shell\ViewInWindow.cs" />
+    <Compile Include="..\..\src\eQuantic.UI.Native.Shell.Android\SemanticsSnapshot.cs" Link="Shell\SemanticsSnapshot.cs" />
   </ItemGroup>
 
   <ItemGroup>
