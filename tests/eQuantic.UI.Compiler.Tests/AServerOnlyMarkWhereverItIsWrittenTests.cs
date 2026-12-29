@@ -200,6 +200,7 @@ public sealed class AServerOnlyMarkWhereverItIsWrittenTests
     [InlineData("public class Shelf { public void Of() => _ = \"theirs\"; }", "public class Store : Shelf, IStore { void IStore.Of() => _ = \"kept\"; }", null)]
     [InlineData("public class Shelf { public virtual void Of() => _ = \"theirs\"; }", "public class Store : Shelf, IStore { public override void Of() => _ = \"kept\"; }", null)]
     [InlineData("public abstract class Shelf { public abstract void Of(); }", "public abstract class Mid : Shelf, IStore; public class Store : Mid { public override void Of() => _ = \"kept\"; }", null)]
+    [InlineData("public class Shelf;", "public interface ISay { [ServerOnly] string ToString(); } public class Store : Shelf, ISay;", null)]
     [InlineData("public class Shelf : StatelessComponent { public override VisualNode Build(ComponentContext c) => Text(\"base\", TypeRole.BodyM); [ServerAction] public async System.Threading.Tasks.Task Load() { await System.Threading.Tasks.Task.Yield(); _ = \"kept\"; } }",
         "public interface ILoad { [ServerOnly] System.Threading.Tasks.Task Load(); } public class Store : Shelf, ILoad;", null)]
     public void AContractAnotherProjectAnswers_IsRefusedWhereItIsTaken(string held, string store, string? says)
