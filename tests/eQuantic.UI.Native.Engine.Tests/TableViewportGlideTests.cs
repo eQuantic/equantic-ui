@@ -25,8 +25,7 @@ public class TableViewportGlideTests
         {
             Width = SizeValue.Fill,
             Height = SizeValue.Fill,
-            BorderColor = new ColorToken(Ink, Ink),
-            BorderWidth = 2,
+            Border = new Border(2, new ColorToken(Ink, Ink)),
         }), mark: true, glide: glide)
         {
             Key = "cursor",
@@ -70,8 +69,7 @@ public class TableViewportGlideTests
         {
             Width = SizeValue.Fill,
             Height = SizeValue.Fill,
-            BorderColor = new ColorToken(Ink, Ink),
-            BorderWidth = 2,
+            Border = new Border(2, new ColorToken(Ink, Ink)),
         }, new Box(new BoxStyle { Width = 6, Height = 6, Background = new ColorToken(Handle, Handle) })), mark: true, columns: columns, glide: glide)
         {
             Key = "cursor",
@@ -87,7 +85,9 @@ public class TableViewportGlideTests
         var shape = command.Shape.Rect;
         var from = command.Transform.Transform(new Point(shape.X, shape.Y));
         var to = command.Transform.Transform(new Point(shape.X + shape.Width, shape.Y + shape.Height));
-        var stroke = command.Transform.Transform(new Point(shape.X + command.StrokeWidth, shape.Y));
+        // A border command carries its widths in the paint's gradient points, start and top first.
+        var width = command.Kind == DrawCommandKind.Border ? command.Paint.GradientStart.X : command.StrokeWidth;
+        var stroke = command.Transform.Transform(new Point(shape.X + width, shape.Y));
         return (new Rect(from.X, from.Y, to.X - from.X, to.Y - from.Y), stroke.X - from.X);
     }
 

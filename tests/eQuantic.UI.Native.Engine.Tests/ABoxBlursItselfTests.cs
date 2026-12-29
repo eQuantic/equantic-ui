@@ -164,7 +164,7 @@ public class ABoxBlursItselfTests(ITestOutputHelper output)
         // A border as thick as half its box is the disc the fill is: on square corners it rounds what the fill does not.
         Same(Draw(target, At(230, 230, new Box(new BoxStyle
         {
-            Width = 100, Height = 100, Blur = 12, BorderWidth = 50, BorderColor = Black, CornerRadius = new CornerRadii(50),
+            Width = 100, Height = 100, Blur = 12, Border = new Border(50, Black), CornerRadius = new CornerRadii(50),
         }))), Draw(target, At(230, 230, Square(12, 50))), 2, "a border is what its box draws");
     }
 

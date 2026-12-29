@@ -57,8 +57,7 @@ public sealed class TableScreen : StatelessComponent
             Width = SizeValue.Fill,
             Height = SizeValue.Fill,
             Background = header ? theme.SurfaceSubtle : theme.Surface,
-            BorderColor = theme.Border,
-            BorderWidth = 0.5f,
+            Border = new Border(0.5f, theme.Border),
             Padding = EdgeInsets.All(6),
         }, new Text(label, TypeRole.Caption, header ? theme.TextMuted : theme.TextPrimary, maxLines: 1));
     }

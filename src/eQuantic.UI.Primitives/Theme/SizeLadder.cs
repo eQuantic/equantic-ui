@@ -12,6 +12,19 @@ public sealed record SizeLadder
     public float? Medium { get; init; }
     public float? Large { get; init; }
     public float? XLarge { get; init; }
+    public float? XSmall { get; init; }
+
+    /// <summary>The rung for <paramref name="size"/>, or null where the ladder states none.</summary>
+    /// <exception cref="ArgumentOutOfRangeException">A value that is no size.</exception>
+    public float? Of(SizeVariant size) => size switch
+    {
+        SizeVariant.Small => Small,
+        SizeVariant.Medium => Medium,
+        SizeVariant.Large => Large,
+        SizeVariant.XLarge => XLarge,
+        SizeVariant.XSmall => XSmall,
+        _ => throw new ArgumentOutOfRangeException(nameof(size), size, "A size this ladder has no rung for."),
+    };
 
     /// <summary>
     /// <paramref name="over"/>'s rungs laid over <paramref name="under"/>'s: what <paramref name="over"/>
@@ -25,5 +38,6 @@ public sealed record SizeLadder
             Medium = over.Medium ?? under.Medium,
             Large = over.Large ?? under.Large,
             XLarge = over.XLarge ?? under.XLarge,
+            XSmall = over.XSmall ?? under.XSmall,
         };
 }

@@ -88,8 +88,7 @@ internal sealed class EntryDecorator
             Width = width,
             Height = SizeValue.Fixed(height + 2),
             Background = palette.CellBackground,
-            BorderColor = invalid ? destructive.Base : palette.Gridline,
-            BorderWidth = invalid ? 2f : 1f,
+            Border = new Border(invalid ? 2f : 1f, invalid ? destructive.Base : palette.Gridline),
             Clip = true,
         }, new ScrollView(surface, ScrollAxis.Horizontal)
         {
@@ -102,8 +101,7 @@ internal sealed class EntryDecorator
             ? new Box(new BoxStyle
             {
                 Background = destructive.Subtle,
-                BorderColor = destructive.Base,
-                BorderWidth = 1f,
+                Border = new Border(1f, destructive.Base),
                 CornerRadius = new CornerRadii(theme.Shape(ShapeScale.Small)),
                 Padding = EdgeInsets.Symmetric(Space.S2, Space.S1),
                 Foreground = destructive.OnSubtle,

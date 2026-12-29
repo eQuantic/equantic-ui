@@ -1,52 +1,43 @@
 using eQuantic.UI.Components;
 using eQuantic.UI.Primitives;
-using eQuantic.UI.Testing;
 using FluentAssertions;
 
 namespace eQuantic.UI.Web.Tests;
 
 /// <summary>
-/// A button's label takes the size its ladder gives it, whatever the recipe states of the label's type (#2568's review): a
-/// recipe that names a role and no type left the label at the role's own size, where one that states a type was set at the
-/// ladder's. The role's type under the theme is the type, set at the ladder's size on the typographic line box, until a rung
-/// of the ladder is a whole type (#2570).
+/// A recipe states a button's label: a type or a role it names is the label's at every size, and one that states neither
+/// takes the type its size states (#2570). Nothing is resized on the way: a type that grows by a table is drawn as the
+/// table says.
 /// <para>
-/// A/B (<c>docs/PROVING.md</c>): the button as it was, which set the size only of a type the recipe stated, draws the role's
-/// 15 at Small and at XLarge and fails both cases.
+/// A/B (<c>docs/PROVING.md</c>): the button as it was, which set every label at <see cref="Sizing.LabelSize"/>, draws the
+/// rung's 13 for a role at Small and resizes the table's type, and fails all three.
 /// </para>
 /// </summary>
 public class ButtonLabelTypeTests
 {
     [Theory]
-    [InlineData(SizeVariant.Small, 13, "0.8125", "1.23077")]
-    [InlineData(SizeVariant.XLarge, 17, "1.0625", "1.235295")]
-    public void ARecipeThatNamesARoleAndNoType_TakesTheLaddersSize(SizeVariant size, int fontSize, string rem, string lineHeight)
+    [InlineData(SizeVariant.Small)]
+    [InlineData(SizeVariant.XLarge)]
+    public void ARecipeThatNamesARoleAndNoType_DrawsTheRolesOwnType(SizeVariant size)
     {
         var role = new ButtonTheme { Container = new VariantStyles { All = new PartStyle { Role = TypeRole.BodyM } } };
-        using var tester = new ComponentTester(PhotonTheme.Instance);
 
-        tester.Pump(new Button("Go", size: size, style: role));
+        var content = Content(new Button("Go", size: size, style: role));
 
-        PhotonTheme.Instance.Type(TypeRole.BodyM).Size.Should().NotBe(fontSize, "the role's own size is not the rung's, or the case proves nothing");
-        tester.Css.Should().Contain($"{rem} * var(--eq-rem)", "the label grows as its role does").And.Contain($"line-height:{lineHeight}}}");
-        tester.Css.Should().Contain($"font-weight:{(int)PhotonTheme.Instance.Type(TypeRole.BodyM).Weight}", "the role's weight is kept: only the size is the ladder's");
+        content.Role.Should().Be(TypeRole.BodyM);
+        content.Type.Should().BeNull("the role states the type, and the size's own went with its role");
     }
 
-    /// <summary>
-    /// A type that grows by a table is set at the ladder's size with the whole table moved to it (#343): resized by its
-    /// size alone, the table would go on saying the old sizes at every other text size, and the label would leave its rung
-    /// as soon as the person changed theirs.
-    /// </summary>
     [Fact]
-    public void ARecipesTypeThatGrowsByATable_TakesItsWholeTableToTheLaddersSize()
+    public void ARecipesTypeThatGrowsByATable_IsTheLabelsAsItIsWritten()
     {
         var table = TypeStyle.OfSize(1, FontWeight.Medium, 0f, TypeScaling.Platform)
             .WithStops(new TypeStop(0.8f, 13, 18), new TypeStop(1, 15, 20), new TypeStop(2, 30, 38));
         var style = new ButtonTheme { Container = new VariantStyles { All = new PartStyle { Role = TypeRole.Label, Type = table } } };
 
-        var pressable = (Pressable)new Button("Go", size: SizeVariant.XLarge, style: style).Build(new ComponentContext(PhotonTheme.Instance));
-
-        ((Box)pressable.Child).Style.Content!.Type.Should().Be(table.WithSize(17));
-        table.WithSize(17).ScaledSize(TypeScale.Proportional(2)).Should().BeApproximately(34, 0.001f, "the rung's 17 at twice the text size, not the table's 30");
+        Content(new Button("Go", size: SizeVariant.XLarge, style: style)).Type.Should().Be(table);
     }
+
+    private static ContentStyle Content(Button button) =>
+        ((Box)((Pressable)button.Build(new ComponentContext(PhotonTheme.Instance))).Child).Style.Content!;
 }
