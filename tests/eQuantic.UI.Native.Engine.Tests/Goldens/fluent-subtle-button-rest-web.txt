@@ -4,7 +4,7 @@
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-1lh2gt5 eq-1o1uad7 eq-1vzw3dm eq-bo3n4y eq-cl6mtg eq-xhcqoy eq-1axncxn eq-1u5fcab eq-rxng53 eq-ux2jz3">
 <div class="eq-box eq-18mx06j eq-19dgm5h eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu">
-<div class="eq-box eq-a0chzp eq-yz3sz2">
+<div class="eq-box eq-1h6siyg eq-a0chzp eq-c1v34g eq-yz3sz2">
 <svg class="eq-ink eq-16x7aca eq-96qelu eq-i95eb9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="M4 4h16v16H4z">
 </path>
@@ -28,6 +28,8 @@
 }
 .eq-1dkbzcc{padding:8px 8px 8px 8px}
 .eq-1gudvpj{min-height:0}
+@media (hover: hover){:where(.eq-pressable:hover) .eq-1h6siyg.eq-1h6siyg:not(:where(.eq-pressable:not(:hover) .eq-1h6siyg)){--eq-ink:currentcolor}
+}
 .eq-1hwu9wq{letter-spacing:0.1px}
 .eq-1jjc6f6{height:100%}
 .eq-1lh2gt5{color:#424242}
@@ -41,6 +43,7 @@
 .eq-aexooi{flex-direction:column}
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
+.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-c1v34g:not(:where(.eq-pressable:not(:active) .eq-c1v34g)){--eq-ink:currentcolor}
 .eq-cl6mtg{height:40px}
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}

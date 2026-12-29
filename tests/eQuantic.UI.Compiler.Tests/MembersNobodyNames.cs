@@ -28,7 +28,7 @@ internal static class MembersNobodyNames
         public override string ToString() => Name;
     }
 
-    private const string Order = "an app's own order is asked by a sort, and not by OrderBy", AsText = "JavaScript asks one member for a text (EQ1007)", Awaiter = "an awaiter of the app's (#3294)";
+    private const string AsText = "JavaScript asks one member for a text (EQ1007)", Awaiter = "an awaiter of the app's (#3294)";
 
     internal static readonly Family[] All =
     [
@@ -190,14 +190,14 @@ internal static class MembersNobodyNames
             new("UnionWith of one", "var all = Kept.Set(); all.UnionWith(new[] { new C(2) }); return all.Count;"),
             new("SetEquals of one", "return Kept.Set().SetEquals(new[] { new C(1) });"),
             new("a type parameter that takes the order", "static int Of<T>(List<T> all) where T : IComparable<T> { all.Sort(); return all.Count; } return Of(new List<C> { new C(2), new C(1) });", "a sort over a type parameter has no order to write (EQ1004)"),
-            new("Order", "return new[] { new C(2), new C(1) }.Order().First().N;", Order),
-            new("OrderBy", "return new[] { new C(2), new C(1) }.OrderBy(c => c).First().N;", Order),
-            new("ThenByDescending", "return new[] { new C(2), new C(1) }.OrderBy(c => 1).ThenByDescending(c => c).First().N;", Order),
-            new("MaxBy", "return new[] { 1, 2 }.MaxBy(n => new C(n));", Order),
-            new("a tuple that is a key", "return new[] { new C(2), new C(1) }.OrderBy(c => (c, 1)).First().N;", Order),
-            new("a tuple's CompareTo", "return (new C(1), 1).CompareTo((new C(2), 1));", Order),
-            new("a query's orderby", "return (from c in new[] { new C(2), new C(1) } orderby c select c.N).First();", Order),
-            new("a query's second key", "return (from c in new[] { new C(2), new C(1) } orderby 1, c descending select c.N).First();", Order),
+            new("Order", "return new[] { new C(2), new C(1) }.Order().First().N;"),
+            new("OrderBy", "return new[] { new C(2), new C(1) }.OrderBy(c => c).First().N;"),
+            new("ThenByDescending", "return new[] { new C(2), new C(1) }.OrderBy(c => 1).ThenByDescending(c => c).First().N;"),
+            new("MaxBy", "return new[] { 1, 2 }.MaxBy(n => new C(n));"),
+            new("a tuple that is a key", "return new[] { new C(2), new C(1) }.OrderBy(c => (c, 1)).First().N;"),
+            new("a tuple's CompareTo", "return (new C(1), 1).CompareTo((new C(2), 1));", "a tuple's CompareTo is not written"),
+            new("a query's orderby", "return (from c in new[] { new C(2), new C(1) } orderby c select c.N).First();"),
+            new("a query's second key", "return (from c in new[] { new C(2), new C(1) } orderby 1, c descending select c.N).First();"),
         ]),
         new("C.CompareTo", "public struct C(int start) : IComparable { public int N = start; @public int CompareTo(object? other) => N.CompareTo(((C)other!).N); }",
         [
@@ -205,13 +205,13 @@ internal static class MembersNobodyNames
         ]),
         new("C.CompareTo", "public class P(int start) { public int N = start; } public class C(int start) : P(start), IComparable { @public int CompareTo(object? other) => N.CompareTo(((C)other!).N); }",
         [
-            new("Sort of a base that takes no order", "var all = new List<P> { new C(2), new C(1) }; all.Sort(); return all[0].N;", "a sort reads the order off the type it is over"),
+            new("Sort of a base that takes no order", "var all = new List<P> { new C(2), new C(1) }; all.Sort(); return all[0].N;"),
         ]),
         new("Cmp.Compare", "public class Cmp : IComparer<int> { @public int Compare(int a, int b) => b - a; }",
         [
             new("Sort by a comparer", "var all = new List<int> { 1, 2 }; all.Sort(new Cmp()); return all[0];"),
             new("Sort by one of a type parameter", "static int Of<T>(T by) where T : IComparer<int> { var all = new List<int> { 1, 2 }; all.Sort(by); return all[0]; } return Of(new Cmp());"),
-            new("OrderBy with a comparer", "return new[] { 1, 2 }.OrderBy(n => n, new Cmp()).First();", Order),
+            new("OrderBy with a comparer", "return new[] { 1, 2 }.OrderBy(n => n, new Cmp()).First();"),
         ]),
         new("S.Slice", "public class S { public int Length => 4; public int this[int at] => at; @public string Slice(int from, int count) => from + \"+\" + count; }",
         [

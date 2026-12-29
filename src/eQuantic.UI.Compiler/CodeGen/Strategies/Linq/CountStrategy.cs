@@ -1,12 +1,14 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using eQuantic.UI.Compiler.CodeGen.Ir;
 using eQuantic.UI.Compiler.Services;
 
 namespace eQuantic.UI.Compiler.CodeGen.Strategies.Linq;
 
 /// <summary>
 /// Converts LINQ .Count() to JavaScript.
-/// - Count() without predicate -> .length
+/// - Count() without predicate -> .length, and over a query what the runtime counts, which for an ordering is its
+///   source's count, no key read
 /// - Count(predicate) -> .filter(predicate).length
 /// </summary>
 public class CountStrategy : IConversionStrategy
@@ -44,9 +46,14 @@ public class CountStrategy : IConversionStrategy
         var invocation = (InvocationExpressionSyntax)node;
         var memberAccess = (MemberAccessExpressionSyntax)invocation.Expression;
         
-        var caller = LinqSource.Text(memberAccess.Expression, context);
         var hasArguments = invocation.ArgumentList.Arguments.Count > 0;
+        if (!hasArguments && LinqSource.IsQuery(memberAccess.Expression, context))
+        {
+            context.UsedHelpers.Add(Eq.Import);
+            return $"{Eq.Query}.count({JsExprWriter.Write(LinqSource.Lazy(memberAccess.Expression, context))})";
+        }
 
+        var caller = LinqSource.Text(memberAccess.Expression, context);
         if (hasArguments)
         {
             // Count(predicate) -> filter(predicate).length
