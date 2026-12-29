@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Text;
@@ -245,6 +246,22 @@ public sealed class StyleSink
 
     private readonly NameProbes _probes = new();
 
+    /// <summary>The declarations the theme's stylesheet selects by to the name each owns (<see cref="SelectedDeclarations"/>).</summary>
+    private static readonly FrozenDictionary<string, string> Selected = SelectedDeclarations.All.ToFrozenDictionary(
+        declaration => declaration, declaration => StyleAtomizer.AtomicClass(StyleAtomizer.HashState(declaration), probe: 0), StringComparer.Ordinal);
+
+    private static readonly FrozenSet<string> SelectedNames = Selected.Values.ToFrozenSet(StringComparer.Ordinal);
+
+    /// <summary>The class every element that says <paramref name="declaration"/> at rest carries, whatever the page named
+    /// before it, for a rule of the stylesheet to select by. Only a declaration of <see cref="SelectedDeclarations"/> has one:
+    /// the name of any other is settled by the page.</summary>
+    internal static string ClassOf(string declaration) => Selected.TryGetValue(declaration, out var name) ? name
+        : throw new ArgumentException($"`{declaration}` is not one of SelectedDeclarations, so its name is the page's to settle.", nameof(declaration));
+
+    /// <summary>The selectors of <paramref name="declarations"/>, one after another.</summary>
+    internal static string Selecting(params string[] declarations) =>
+        string.Join(", ", declarations.Select(declaration => $".{ClassOf(declaration)}"));
+
     /// <summary>
     /// A vendor prefix is not a declaration of its own — it is the SAME declaration written for
     /// another engine, and the two belong in one rule.
@@ -291,13 +308,19 @@ public sealed class StyleSink
     /// <see cref="_rules"/> keeps it, and a rule the sink met before is handed the name it was given. A new one takes the
     /// first free name of its probe sequence (<see cref="StyleAtomizer.AtomicClass"/>), so the first key to reach a name
     /// keeps it and a page that collides nowhere names every key as it always did. A class written by hand is never free
-    /// (<see cref="HandWrittenClasses"/>).
+    /// (<see cref="HandWrittenClasses"/>), and one the stylesheet selects by is its declaration's alone (<see cref="ClassOf"/>).
     /// </summary>
     private string Own(string key, string rule)
     {
         if (_names.TryGetValue(rule, out var owned)) return owned;
+        if (Selected.TryGetValue(rule, out var selected))
+        {
+            _rules.Add(selected, rule);
+            return _names[rule] = selected;
+        }
+
         return _names[rule] = _probes.Take(StyleAtomizer.HashState(key), StyleAtomizer.AtomicClass,
-            name => !HandWrittenClasses.Names.Contains(name) && _rules.TryAdd(name, rule));
+            name => !HandWrittenClasses.Names.Contains(name) && !SelectedNames.Contains(name) && _rules.TryAdd(name, rule));
     }
 
     public bool IsEmpty => _rules.Count == 0;

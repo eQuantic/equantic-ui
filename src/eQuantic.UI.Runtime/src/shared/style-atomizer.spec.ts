@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import {
   CONTROL_HOVER,
   HAND_WRITTEN_CLASSES,
+  SELECTED_DECLARATIONS,
   NameProbes,
   atomicClass,
   atomicDeclaration,
@@ -449,6 +450,20 @@ describe('a class written by hand is never a hash\'s (#1947)', () => {
     expect(className).toBe(atomicClass(hashState(`background-image:${source}`), 1));
     expect(ruleOf(written)).toHaveLength(0);
     expect(ruleOf(className).join()).toContain(source);
+  });
+
+  it.each(SELECTED_DECLARATIONS)('names %s as the stylesheet selects it, whatever is named first (#2912)', (declaration) => {
+    const name = atomicClass(hashState(declaration), 0);
+    const source = sourceNamed(name.slice('eq-'.length));
+    expect(atomicClass(hashState(`background-image:${source}`), 0), 'the name the hash offers').toBe(name);
+
+    const other = atomizeEntries({ 'background-image': source }).class;
+    const colon = declaration.indexOf(':');
+    const own = atomizeEntries({ [declaration.slice(0, colon)]: declaration.slice(colon + 1) }).class;
+
+    expect(own).toBe(name);
+    expect(other).toBe(atomicClass(hashState(`background-image:${source}`), 1));
+    expect(ruleOf(name).join()).not.toContain(source);
   });
 
   it('reads whose a served name is where the name starts another class of its selector', () => {

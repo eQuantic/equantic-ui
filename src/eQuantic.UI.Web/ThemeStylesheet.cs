@@ -686,9 +686,7 @@ public static class ThemeStylesheet
         return string.Join('\n', rules);
     }
 
-    /// <summary>The classes the atomizers name <paramref name="declarations"/> by.</summary>
-    private static string Of(params string[] declarations) =>
-        string.Join(", ", declarations.Select(declaration => $".eq-{StyleAtomizer.Hash(declaration)}"));
+    private static string Of(params string[] declarations) => StyleSink.Selecting(declarations);
 
     /// <summary>
     /// Every place the page decides its mode, in the order the stylesheet writes them, each one later
