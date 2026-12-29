@@ -31,8 +31,7 @@ In a horizontal scroller, Flutter's `SingleChildScrollView` lays its child out w
 
 - **On the web a word wider than its text breaks inside it.** One rule of the theme's stylesheet, `overflow-wrap: break-word`
   and `max-width: 100%`, finds every type role's class. The server and the browser write that class already, so nothing is
-  added to a node, and the theme's stylesheet, one file every page shares, grows by 116 bytes, the room's rule below
-  included.
+  added to a node, and only the theme's stylesheet grows, one file every page shares.
 - **On Photon a text with runs breaks it too**, on a line of its own, a link in it included, which stays one stop and is heard
   whole. The cut falls between two letters as a reader sees them. A line is found from the count of letters that likely fits,
   so a token of 2,000 letters costs 2.5 ms a frame, and not the 24 ms that halving what is left for each line did.
@@ -45,7 +44,8 @@ In a horizontal scroller, Flutter's `SingleChildScrollView` lays its child out w
   taller, so a list that scrolls down inside it still has a height to scroll in. A `Canvas`, a `Drawing` or a `WebFrame` that
   fills gives the room no width: a browser counts 300 pixels for one, and a narrower view scrolled for nothing, so each carries
   a class that the theme's rules find inside a room. They follow the width down from the room, through what is as wide as its
-  place, and a picture anywhere else, in a card of a row say, keeps the 300, since nothing gives it a width to be seen by. The
+  place, a control that a column, a share or a grid stretches included, and a picture anywhere else, in a card of a row say,
+  keeps the 300, since nothing gives it a width to be seen by. The
   first rules listed instead what is as wide as what it holds, and a container left out of that list drew the picture with no
   width at all. One left out of this list draws it wider than its place, where it is seen.
 - **A control or a heading around a `Canvas`, a `WebFrame` or a `Grid` that fills is as wide as the place it stands in**, on

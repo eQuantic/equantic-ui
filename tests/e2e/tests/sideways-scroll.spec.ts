@@ -300,6 +300,7 @@ test('and a picture is seen in every container there: as wide as the view in wha
     const column = (cross: string, child: any) => into(new Column(0, 'start', cross, false, null, null, { width: SizeValue.fill }), child);
     const stack = (...layers: any[]) => into(new Stack('topStart', { width: SizeValue.fill, height: SizeValue.fixed(60) }), ...layers);
     const nothing = () => {};
+    const card = () => new Pressable(box(), nothing);
     const grid = (tracks: any[], ...cells: any[]) => into(new Grid(tracks, 0, null, { width: SizeValue.fill }), ...cells);
     const containers: Record<string, Record<string, () => any>> = {
       fills: {
@@ -315,6 +316,10 @@ test('and a picture is seen in every container there: as wide as the view in wha
         'a layer with both edges': () => stack(new Positioned(canvas(), 0, 0, null, 0)),
         'a pressable': () => new Pressable(canvas(), nothing),
         'a pressable in a column': () => column('stretch', new Pressable(canvas(), nothing)),
+        'a control around a card, in a column that stretches': () => column('stretch', card()),
+        'one watched for there': () => column('stretch', new InView(card(), nothing)),
+        'one in the share of a row': () => into(new Row(), new Flexible(card())),
+        'one in a grid column that shares': () => grid([GridTrack.flex(1)], card()),
         'a hoverable': () => new Hoverable(canvas(), nothing),
         'a heading': () => new MergeSemantics(canvas(), 2),
         'a loop': () => new LoopMotion(canvas(), 'fade', 0, 1, 1000),
@@ -330,8 +335,13 @@ test('and a picture is seen in every container there: as wide as the view in wha
         'a box in a column that centres': () => column('center', box()),
         'a box in a column that ends': () => column('end', box()),
         'a column in one that starts': () => column('start', into(new Column(), canvas())),
-        'a control in a row': () => into(new Row(), new Pressable(box(), nothing)),
-        'a control': () => new Pressable(box(), nothing),
+        'a control in a row': () => into(new Row(), card()),
+        'a control in a box': () => new Box(new BoxStyle({}), card()),
+        'a control in a column that starts': () => column('start', card()),
+        'a control in a share of no weight': () => into(new Row(), new Flexible(card(), 0)),
+        'a control over a column as tall as a box lets it be': () =>
+          new Box(new BoxStyle({ maxHeight: SizeValue.fixed(100) }),
+            new Pressable(into(new Column(0, 'start', 'stretch', false, null, null, { height: SizeValue.fill }), new Pressable(canvas(), nothing)), nothing)),
         'a layer that hugs': () => stack(box()),
         'a layer at one edge': () => stack(new Positioned(box(), 0, null, null, 0)),
         'a grid column as wide as what it holds': () => into(new Grid([GridTrack.auto]), canvas()),
@@ -355,6 +365,8 @@ test('and a picture is seen in every container there: as wide as the view in wha
         'columns as many as fit': () => grid([GridTrack.autoFill(80)], canvas(), canvas()),
         'a fixed grid column and one that shares': () => grid([GridTrack.fixed(100), GridTrack.flex(1)], canvas(), canvas()),
         'two shares of a row': () => into(new Row(), new Flexible(canvas()), new Flexible(box())),
+        'two controls around a card, in shares': () => into(new Row(), new Flexible(card()), new Flexible(card())),
+        'two in grid columns': () => grid([GridTrack.flex(1), GridTrack.flex(1)], card(), card()),
         'two shares watched for': () => into(new Row(), new InView(new Flexible(canvas()), nothing), new InView(new Flexible(canvas()), nothing)),
       },
     };
@@ -372,22 +384,26 @@ test('and a picture is seen in every container there: as wide as the view in wha
           document.body.appendChild(host);
           new Probe().mount(host);
           const view = [...host.querySelectorAll<HTMLElement>('*')].find((element) => getComputedStyle(element).overflowX === 'auto')!;
-          const widths = [...view.querySelectorAll('svg')].map((picture) => picture.getBoundingClientRect().width).filter((width) => width > 0 || kind === 'hugs');
-          (seen[kind] ??= {})[`${name}${fillViewport ? ', filled' : ''}`] = [view.scrollWidth - view.clientWidth, ...widths];
+          // An arm the page does not show has no width to read, and any other picture has to have one.
+          const shown = [...view.querySelectorAll('svg')].filter((picture) => picture.checkVisibility()).map((picture) => picture.getBoundingClientRect());
+          const left = view.getBoundingClientRect().left;
+          const past = Math.max(...shown.map((picture) => picture.right - left)) - view.scrollWidth;
+          (seen[kind] ??= {})[`${name}${fillViewport ? ', filled' : ''}`] = [kind === 'hugs' ? past : view.scrollWidth - view.clientWidth, ...shown.map((picture) => picture.width)];
           host.remove();
         }
     return seen;
   });
 
-  // An arm the page does not show has no width, so what is left is the one it shows.
   for (const [name, of] of Object.entries(seen['fills']!)) expect(of, name).toEqual([0, 200]);
   for (const [name, [scrolls, ...widths]] of Object.entries(seen['shares']!)) {
     expect(scrolls, name).toBe(0);
     expect(widths.length, name).toBeGreaterThan(0);
     for (const width of widths) expect(width, name).toBe(100);
   }
-  // What takes its width from a picture has none to give it, so the picture keeps the browser's own and is seen.
-  for (const [name, [, ...widths]] of Object.entries(seen['hugs']!)) {
+  // What takes its width from a picture has none to give it, so the picture keeps the browser's own, is seen, and the view
+  // scrolls to its end.
+  for (const [name, [past, ...widths]] of Object.entries(seen['hugs']!)) {
+    expect(past, name).toBeLessThanOrEqual(1);
     expect(widths.length, name).toBeGreaterThan(0);
     for (const width of widths) expect(width, name).toBeGreaterThanOrEqual(150);
   }

@@ -615,10 +615,11 @@ public static class ThemeStylesheet
     /// How wide a picture that fills is inside a sideways view's room (#2938). The room is as wide as what it holds and never
     /// narrower than the view, and such a picture has no width to give it: the browser's own answer for one, 300 pixels, made a
     /// narrower view scroll to nothing. So the picture asks for none where its place has a width of its own, which is read down
-    /// from the room: what takes its width from what holds it answers as that does, and everything else says it does not. What
-    /// no rule here names is one of those, so a picture there has the browser's width and is seen: a rule left out can make a
-    /// picture wider than its place, and never one with no width at all. A declaration of one text has always one class, by
-    /// which the rules find it.
+    /// from the room: what takes its width from what holds it answers as that does, and everything else says it does not, so a
+    /// picture there has the browser's width and is seen. What holds its children in a line of its own is one of those until a
+    /// rule says it gives them a width. What a block, a grid or a column that stretches holds takes the width given, unless it
+    /// is one of the few that are as wide as what they hold, all named here: one left out would draw its picture with no width
+    /// at all. A declaration of one text has always one class, by which the rules find it.
     /// </summary>
     private static string APictureInASidewaysRoom { get; } = WriteAPictureInASidewaysRoom();
 
@@ -630,11 +631,14 @@ public static class ThemeStylesheet
         var boxless = $"{Of("display:contents")}, [class*=eq-vc], [class*=eq-vm], [class*=eq-vx]";
         var down = Of("flex-direction:column");
         var stretching = $"{down}:not({Of("align-items:flex-start", "align-items:center", "align-items:flex-end")})";
+        // What stretches a control over the width it gives: such a column, and a grid, a filled view's room and a share's cell with it.
+        var lines = $":where({room}{Of("display:grid")}, {room} :where({stretching}, {Of("display:grid")}))";
         // What gives each child its own width: a column that stretches its children, a block and a grid.
         var giving = $":where({room}, {room} :where({stretching}, :not({Of("display:flex")}, {boxless}, .eq-field, .eq-loading)))";
-        // What is as wide as what it holds wherever it stands, and what an item of a column says to be so there.
-        var hugging = $"{Of("width:fit-content", "position:absolute", "position:fixed", "display:inline-block")}, "
-            + $".{WebLoweringVisitor.PressableAround}, .eq-overlay, .eq-anchor-panel, button";
+        // What is as wide as what it holds wherever it stands, what is so in a block alone, and what an item of a column says
+        // to be so there.
+        var hugging = $"{Of("width:fit-content", "position:absolute", "position:fixed", "justify-self:start")}, .eq-overlay, .eq-anchor-panel";
+        var inline = $"{Of("display:inline-block")}, .{WebLoweringVisitor.PressableAround}, button";
         var aside = Of("align-self:flex-start", "align-self:center", "align-self:flex-end");
         // A share of a row. A scroller may be squeezed too, and states the most it may be.
         var share = $"{Of("min-width:0")}:not({Of("max-width:100%")})";
@@ -642,7 +646,8 @@ public static class ThemeStylesheet
         [
             $":where({room}) {{ --eq-fills: inline-size; }}",
             $":where({room} *) {{ --eq-fills: initial; }}",
-            $"{giving} > :where(:not({hugging})), {giving} > :where({boxless}) > :where(:not({hugging}, {aside})), "
+            $"{giving} > :where(:not({hugging}, {inline})), {giving} > :where({boxless}) > :where(:not({hugging}, {inline}, {aside})), "
+                + $"{lines} > :where({inline}):where(:not({hugging})), {lines} > :where({boxless}) > :where({inline}):where(:not({hugging}, {aside})), "
                 + $":where({room} {down}) > :where({Of("align-self:stretch")}):where(:not({hugging})), "
                 + $":where({room} :where({across}, {room}, {boxless}, {share})) {{ --eq-fills: inherit; }}",
             $":where({room} {own}) > :where(*), :where({room} {stretching}) > :where({aside}):where(:not({across})) {{ --eq-fills: initial; }}",
