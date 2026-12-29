@@ -1,0 +1,5 @@
+#nullable enable
+const eQuantic.UI.Compiler.CodeGen.Eq.DictionaryOf = "$eq.collections.dictionaryOf" -> string!
+const eQuantic.UI.Compiler.CodeGen.Eq.RemoveValue = "$eq.collections.removeValue" -> string!
+const eQuantic.UI.Compiler.CodeGen.Eq.TryGetValue = "$eq.collections.tryGetValue" -> string!
+const eQuantic.UI.Compiler.CodeGen.Eq.ValueOrDefault = "$eq.collections.valueOrDefault" -> string!

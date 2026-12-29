@@ -192,6 +192,7 @@ import {
   zip,
 } from './utils/collections';
 import { dictionary } from './utils/dictionary';
+import { dictionaryOf, removeValue, tryGetValue, valueOrDefault } from './utils/app-dictionary';
 import { rectangular, rectangularOf } from './utils/rectangular-array';
 import { hashSet, hashSetOf } from './utils/hash-set';
 import {
@@ -656,6 +657,11 @@ export const $eq = {
     queue,
     stack,
     dictionary,
+    /** What an `IDictionary` or an `IReadOnlyDictionary` holds, the runtime's or the app's own, and its lookups (#3288). */
+    dictionaryOf,
+    tryGetValue,
+    valueOrDefault,
+    removeValue,
     linkedList,
     linkedListNode,
     /** `new T[a, b]`, and the form with its values: .NET's rectangular array (#2651). */

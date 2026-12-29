@@ -782,6 +782,19 @@ public static class Eq
     /// <summary>How many a collection holds, whichever shape it turned out to be.</summary>
     public const string Count = "$eq.collections.count";
 
+    /// <summary>The dictionary behind an <c>IDictionary</c> or an <c>IReadOnlyDictionary</c>: the runtime's as it is, and one of the
+    /// app's through its own members (#3288).</summary>
+    public const string DictionaryOf = "$eq.collections.dictionaryOf";
+
+    /// <summary><c>TryGetValue(key, out value)</c> of either.</summary>
+    public const string TryGetValue = "$eq.collections.tryGetValue";
+
+    /// <summary><c>CollectionExtensions.GetValueOrDefault</c> of either.</summary>
+    public const string ValueOrDefault = "$eq.collections.valueOrDefault";
+
+    /// <summary><c>CollectionExtensions.Remove(key, out value)</c> of either.</summary>
+    public const string RemoveValue = "$eq.collections.removeValue";
+
     /// <summary>Factory for a dictionary (<c>Dictionary&lt;K, V&gt;</c> and its interfaces), held by slot
     /// as .NET's is, its keys found by value when its second argument says so.</summary>
     public const string Dictionary = "$eq.collections.dictionary";

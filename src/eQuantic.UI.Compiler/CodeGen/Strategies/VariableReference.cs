@@ -112,8 +112,14 @@ internal static class VariableReference
             || context.SemanticHelper.GetArgument(handed)?.Parameter is not { ContainingSymbol: IMethodSymbol taker } parameter
             || !Is(parameter) || !TakenBy(taker))
             return null;
-        if (IsOnlyRead(parameter)) return Read(argument, parameter, context);
+        return IsOnlyRead(parameter) ? Read(argument, parameter, context) : Written(handed, parameter, context);
+    }
 
+    /// <summary>The reference <paramref name="handed"/> gives a body that writes <paramref name="parameter"/>, whoever declares the
+    /// method: a dictionary's <c>TryGetValue</c> through an interface may run the app's own (<see cref="DictionaryFace"/>).</summary>
+    public static JsExpr Written(ArgumentSyntax handed, IParameterSymbol parameter, ConversionContext context)
+    {
+        var argument = handed.Expression;
         var zero = parameter.RefKind == RefKind.Out
             ? ValueCopies.Unassigned(context.SemanticHelper.GetType(argument), context)
             : null;
