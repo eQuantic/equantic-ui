@@ -40,6 +40,8 @@ public class BorderLoweringTests
         ("overlaid", new() { Padding = EdgeInsets.All(4), Border = new Border(2, Strong) { Overlay = true } }),
         ("centred", new() { Padding = EdgeInsets.All(4), Border = new Border(2, Strong) { Align = BorderAlign.Center } }),
         ("outside", new() { Padding = EdgeInsets.All(4), Border = new Border(2, Strong) { Align = BorderAlign.Outside } }),
+        ("overlaid-centred", new() { Border = new Border(2, Strong) { Overlay = true, Align = BorderAlign.Center } }),
+        ("overlaid-outside", new() { Border = new Border(2, Strong) { Overlay = true, Align = BorderAlign.Outside } }),
         ("state-takes-padding", new() { Padding = EdgeInsets.All(4), Border = new Border(1, Edge), Hover = new StyleDiff { Border = new Border(3, Strong) } }),
         ("state-no-room", new() { Hover = new StyleDiff { Border = new Border(2, Strong) } }),
         ("state-no-room-one-side", new() { Hover = new StyleDiff { Border = Border.Only(BorderSides.Bottom, 6, Strong) } }),
@@ -50,6 +52,19 @@ public class BorderLoweringTests
         ("border-over-an-outline", new() { Padding = EdgeInsets.All(4), Border = new Border(1, Edge) { Overlay = true }, Hover = new StyleDiff { Border = new Border(2, Strong) } }),
         ("state-takes-it-away", new() { Border = new Border(1, Edge), Hover = new StyleDiff { Border = default(Border) } }),
         ("state-takes-an-outline-away", new() { Border = new Border(1, Edge) { Overlay = true }, Hover = new StyleDiff { Border = default(Border) } }),
+        ("states-of-both-kinds", new()
+        {
+            Padding = EdgeInsets.All(4), Border = new Border(1, Edge),
+            Populated = new StyleDiff { Border = new Border(2, Strong) { Overlay = true } },
+            Focus = new StyleDiff { Border = new Border(2, Ring) },
+            Pressed = new StyleDiff { Border = default(Border) },
+        }),
+        ("a-state-draws-the-only-border", new()
+        {
+            Padding = EdgeInsets.All(4),
+            Populated = new StyleDiff { Border = new Border(2, Strong) },
+            Hover = new StyleDiff { Border = new Border(2, Strong) { Align = BorderAlign.Outside } },
+        }),
         ("outline-glides", new() { Border = new Border(1, Edge) { Overlay = true }, Transition = new TransitionSpec(StyleChannels.Colors, 200) }),
         // A box whose border states a cutout, which each holds a BorderCutout to make way for (#3011).
         ("cut-out", new() { CornerRadius = new CornerRadii(4), Border = new Border(1, Edge) { Overlay = true, Cutout = true } }),
@@ -83,7 +98,8 @@ public class BorderLoweringTests
             foreach (Match rule in Regex.Matches(sink.Css, $@"([^{{}}]*\.{Regex.Escape(cls)}(?![\w-])[^{{}}]*)\{{([^{{}}]*)\}}"))
             {
                 var selector = rule.Groups[1].Value;
-                var family = selector.Contains("[data-eq-scrolled]") ? "scrolled " : selector.Contains(":active") ? "pressed " : selector.Contains(":focus") ? "focus "
+                var family = selector.Contains("[data-eq-scrolled]") ? "scrolled "
+                    : selector.Contains(".eq-populated") ? "populated " : selector.Contains(":active") ? "pressed " : selector.Contains(":focus") ? "focus "
                     : selector.Contains(":hover") ? "hover " : "";
                 written.Add(family + rule.Groups[2].Value);
             }
@@ -123,6 +139,9 @@ public class BorderLoweringTests
         Writes("centred", $"outline:2px solid {S}", "outline-offset:-1px", "padding:5px 5px 5px 5px");
         Writes("outside", $"outline:2px solid {S}", "outline-offset:0", "padding:4px 4px 4px 4px");
         WritesNo("overlaid", "border");
+        // Where it sits is the alignment's to say, over the box or not, as Photon draws it.
+        Writes("overlaid-centred", $"outline:2px solid {S}", "outline-offset:-1px");
+        Writes("overlaid-outside", $"outline:2px solid {S}", "outline-offset:0");
     }
 
     [Fact]
@@ -165,6 +184,9 @@ public class BorderLoweringTests
         Writes("border-over-an-outline", "hover outline:none", $"hover border:2px solid {S}");
         Writes("state-takes-it-away", "hover border-color:transparent");
         Writes("state-takes-an-outline-away", "hover outline:none");
+        // A state under it may be in force too: the focus puts the populated outline away, and the press the focus's width.
+        Writes("states-of-both-kinds", "focus outline:none", "pressed outline:none", "pressed border-width:1px", "pressed border-color:transparent");
+        Writes("a-state-draws-the-only-border", "hover border-width:0", $"hover outline:2px solid {S}");
     }
 
     /// <summary>A custom property draws nothing by itself: whatever states the slot, the node declares it blank at rest,

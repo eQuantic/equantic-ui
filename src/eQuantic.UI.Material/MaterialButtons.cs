@@ -108,12 +108,13 @@ public static class MaterialButtons
     internal static PartStyle FilledTonal { get; } = Contained(ColorRole.Subtle, ColorRole.OnSubtle, 0, 1, 0, 0);
 
     // ButtonSmallTokens.OutlinedOutlineWidth of OutlineVariant. Compose draws it over the container (Modifier.border),
-    // so it takes no room: the label sits where the other buttons' does (#712).
+    // so it takes no room: the label sits where the other buttons' does (#712). The width is the small button's, and
+    // MaterialTheme's ladder states each size's.
     private static ThemeBorder Outline { get; } = new ThemeBorder(1, ColorRole.Border) { Overlay = true };
 
     /// <summary>
-    /// Outlined: no container, a label of <c>OnSurfaceVariant</c> and a 1dp outline of <c>OutlineVariant</c>
-    /// (<c>ButtonSmallTokens.OutlinedOutlineWidth</c>), with the label's colour at 0.08, 0.1 and 0.1 as the state layer.
+    /// Outlined: no container, a label of <c>OnSurfaceVariant</c> and an outline of <c>OutlineVariant</c>, 1dp wide up to
+    /// the medium button (<c>ButtonSmallTokens.OutlinedOutlineWidth</c>), with the label's colour at 0.08, 0.1 and 0.1 as the state layer.
     /// Disabled keeps the outline and dims the label to 0.38.
     /// </summary>
     internal static PartStyle Outlined { get; } = new()

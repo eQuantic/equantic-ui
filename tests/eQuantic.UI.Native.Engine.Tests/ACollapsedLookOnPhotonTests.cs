@@ -459,6 +459,28 @@ public class ACollapsedLookOnPhotonTests
             .Should().Equal(expected.Select(c => (c.Shadow, c.Paint.Color)));
     }
 
+    /// <summary>The elevation and the shadows are one declaration on the web, so a state that sets either has the box's own
+    /// other one, and not the blend. A control that holds text stays populated under a header as it collapses (#3010).</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AShadowThePopulatedStateSets_IsLaidOverTheBoxsOwn_NotOverTheBlend(bool byElevation)
+    {
+        var own = new[] { new ShadowSpec(0, 2, 4, 0, Shade(100)) };
+        var populated = byElevation ? new StyleDiff { Elevation = 3 } : new StyleDiff { Shadows = [new ShadowSpec(0, 6, 9, 0, Shade(60))] };
+        VisualNode Part(StyleDiff? collapsed) => new eQuantic.UI.Primitives.Control(new Box(new BoxStyle
+        {
+            Width = 80, Height = 32, Elevation = 1, Shadows = own, Collapsed = collapsed, Populated = populated,
+        }), populated: true);
+
+        var drawn = Shadows(Frame(Page(Header(Part(new StyleDiff { Elevation = 2, Shadows = [] })), 72)));
+        var expected = Shadows(Frame(Page(Header(Part(null)), 72)));
+
+        expected.Should().HaveCountGreaterThan(1);
+        drawn.Select(c => (c.Shadow, c.Paint.Color))
+            .Should().Equal(expected.Select(c => (c.Shadow, c.Paint.Color)));
+    }
+
     [Fact]
     public void AShadowThatGoes_FadesToNothing()
     {

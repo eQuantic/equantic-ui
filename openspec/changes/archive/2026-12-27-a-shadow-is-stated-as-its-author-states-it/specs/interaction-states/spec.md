@@ -8,7 +8,8 @@
 ### Requirement: A state's shadow list composes the way the base's does
 
 While a state is active, the box's shadow list SHALL be the state's own shadows (or the base's), then the list of
-the state's elevation (or of the base's), so a state that changes one keeps the other.
+the state's elevation (or of the base's), so a state that changes one keeps the other. The web's `box-shadow` writes that
+list's outer shadows before its inner ones, which CSS paints apart.
 
 #### Scenario: A hover that deepens the elevation of a glowing card
 

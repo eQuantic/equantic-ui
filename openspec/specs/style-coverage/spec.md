@@ -57,8 +57,8 @@ SHALL leave the stage's layout as it was.
 
 #### Scenario: Photon stops drawing a member the web draws
 
-- **WHEN** Photon's emit of `BoxStyle.InsetHighlight` is removed
-- **THEN** the suite fails naming `BoxStyle.InsetHighlight` and Photon, and the web's leg passes
+- **WHEN** Photon's emit of `BoxStyle.BackdropBlur` is removed
+- **THEN** the suite fails naming `BoxStyle.BackdropBlur` and Photon, and the web's leg passes
 
 #### Scenario: A member that shows only beside another
 

@@ -56,6 +56,22 @@ test.describe('A border that makes way for a child', () => {
     expect(at(scene, 150, 50), 'drawn inside the edge, the box holds its child, under what follows it').toBe('255,0,0');
   });
 
+  // The piece across the gap ends where the end window begins, so a length read wrong leaves a hole in a side nothing cuts.
+  for (const [name, bookmark, row, side] of [
+    ['a label on the top', 'border-cutout', 75, 'bottom'],
+    ['the same, right to left', 'border-cutout-rtl', 75, 'bottom'],
+    ['a label on the bottom', 'border-cutout-bottom', 20, 'top'],
+  ] as const) {
+    test(`draws the side across from its gap whole, for ${name}`, async ({ page }) => {
+      await open(page, '/borders');
+      const scene = await photograph(page, bookmark);
+
+      const holes = [];
+      for (let x = 25; x < 215; x++) if (at(scene, x, row) !== '0,0,0') holes.push(x);
+      expect(holes, `the ${side} side from one corner to the other`).toEqual([]);
+    });
+  }
+
   test('a collapsed colour follows the scroll as a plain border’s does, at once', async ({ page }) => {
     await open(page, '/borders');
     const colours = await page.locator('#border-cutout-collapsing').evaluate((section) => {
@@ -123,11 +139,14 @@ for (const [drawn, javaScriptEnabled] of [['as the server wrote it', false], ['h
       const own = 'rgb(255, 0, 0) 0px 0px 6px 0px inset';
       const rest = layers(await face.evaluate((element) => getComputedStyle(element).boxShadow));
 
+      // The glide of 200 ms lasts a minute while it is read, so a busy machine is never past it: a time is written over this factor.
+      await page.evaluate(() => document.documentElement.style.setProperty('--eq-motion', '300'));
       await face.hover();
+      await expect.poll(() => face.evaluate((element) => element.getAnimations().length), 'the hover sets it gliding').toBeGreaterThan(0);
       const halfway = layers(await face.evaluate((element) => {
         for (const animation of element.getAnimations()) {
           animation.pause();
-          animation.currentTime = 100;
+          animation.currentTime = 30_000;
         }
         return getComputedStyle(element).boxShadow;
       }));

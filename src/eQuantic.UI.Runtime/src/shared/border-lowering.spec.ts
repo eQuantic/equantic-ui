@@ -37,6 +37,8 @@ const cases: Record<string, unknown> = {
   overlaid: { padding: all(4), border: withPatch(new Border(2, strong), { overlay: true }) },
   centred: { padding: all(4), border: withPatch(new Border(2, strong), { align: 'center' }) },
   outside: { padding: all(4), border: withPatch(new Border(2, strong), { align: 'outside' }) },
+  'overlaid-centred': { border: withPatch(new Border(2, strong), { overlay: true, align: 'center' }) },
+  'overlaid-outside': { border: withPatch(new Border(2, strong), { overlay: true, align: 'outside' }) },
   'state-takes-padding': { padding: all(4), border: new Border(1, edge), hover: { border: new Border(3, strong) } },
   'state-no-room': { hover: { border: new Border(2, strong) } },
   'state-no-room-one-side': { hover: { border: Border.only(4, 6, strong) } },
@@ -57,6 +59,18 @@ const cases: Record<string, unknown> = {
   'state-takes-an-outline-away': {
     border: withPatch(new Border(1, edge), { overlay: true }),
     hover: { border: new Border(0, edge) },
+  },
+  'states-of-both-kinds': {
+    padding: all(4),
+    border: new Border(1, edge),
+    populated: { border: withPatch(new Border(2, strong), { overlay: true }) },
+    focus: { border: new Border(2, ring) },
+    pressed: { border: new Border(0, edge) },
+  },
+  'a-state-draws-the-only-border': {
+    padding: all(4),
+    populated: { border: new Border(2, strong) },
+    hover: { border: withPatch(new Border(2, strong), { align: 'outside' }) },
   },
   'outline-glides': {
     border: withPatch(new Border(1, edge), { overlay: true }),

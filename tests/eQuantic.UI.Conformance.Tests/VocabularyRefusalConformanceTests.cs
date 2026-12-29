@@ -77,11 +77,20 @@ public class VocabularyRefusalConformanceTests
     [InlineData("new BoxStyle { Shadows = [new ShadowSpec(0, 1, 0, -4, default) { Inner = true }] }")]
     [InlineData("new StyleDiff { Shadows = [new ShadowSpec(0, 1, -2, 0, default)] }")]
     [InlineData("new StyleDiff { Shadows = [] }")]
+    // ---- the width of a look's outline, whether or not it states one ----
+    [InlineData("new PartStyle().WithOutlineWidth(-1)")]
+    [InlineData("new PartStyle().WithOutlineWidth(float.NaN)")]
+    [InlineData("new PartStyle().WithOutlineWidth(2)")]
     // ---- drawings ----
     [InlineData("new Drawing(VectorDrawing.Empty, 0)")]
     [InlineData("new Drawing(VectorDrawing.Empty, SizeValue.Hug)")]
     [InlineData("new Drawing(VectorDrawing.Empty, 10, -1)")]
     [InlineData("new VectorShape(\"M0 0\", VectorPaint.Inherit) { Hover = new StyleDiff { Elevation = 1 } }")]
+    [InlineData("new VectorShape(\"M0 0\", VectorPaint.Inherit) { Hover = new StyleDiff { CornerRadius = new CornerRadii(4) } }")]
+    [InlineData("new VectorShape(\"M0 0\", VectorPaint.Inherit) { Hover = new StyleDiff { Width = 10 } }")]
+    [InlineData("new VectorShape(\"M0 0\", VectorPaint.Inherit) { Hover = new StyleDiff { Height = 10 } }")]
+    [InlineData("new VectorShape(\"M0 0\", VectorPaint.Inherit) { Hover = new StyleDiff { Foreground = PhotonTheme.Instance.TextPrimary } }")]
+    [InlineData("new VectorShape(\"M0 0\", VectorPaint.Inherit) { Hover = new StyleDiff { Type = PhotonTheme.Instance.Type(TypeRole.Caption) } }")]
     // ---- an animated value ----
     [InlineData("new AnimatedBuilder(1, null)")]
     [InlineData("new AnimatedBuilder(1, v => new Text(\"a\"), repeat: AnimationRepeat.Reverse)")]
@@ -209,6 +218,7 @@ public class VocabularyRefusalConformanceTests
     // ---- a control's populated state (#3010): a collapsed look states no type ----
     [InlineData("new BoxStyle { Collapsed = new StyleDiff { Type = PhotonTheme.Instance.Type(TypeRole.Caption) } }")]
     [InlineData("new BoxStyle() with { Collapsed = new StyleDiff { Type = PhotonTheme.Instance.Type(TypeRole.Caption) } }")]
+    [InlineData("new Pinned(new Text(\"a\")) { ScrolledStyle = new StyleDiff { Type = PhotonTheme.Instance.Type(TypeRole.Caption) } }")]
     // ---- layouts and values that need what they are given ----
     [InlineData("new LayoutBuilder(null)")]
     [InlineData("new LayoutId(null, new Text(\"a\"))")]

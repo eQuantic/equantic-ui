@@ -22,25 +22,56 @@ const rect = (element: Locator) => element.evaluate((node) => {
   return { x, y, width, height, cx: x + width / 2, cy: y + height / 2 };
 });
 
-/** The element with its transitions stopped half way through, read while they stand there. */
-const halfWay = (element: Locator) => element.evaluate((node) => {
-  getComputedStyle(node).width;
-  const animations = node.getAnimations();
-  for (const animation of animations) {
-    animation.pause();
-    animation.currentTime = Number(animation.effect!.getComputedTiming().duration) / 2;
-  }
-  const box = node.getBoundingClientRect();
-  const read = {
-    moving: animations.length,
-    width: box.width,
-    cx: box.x + box.width / 2,
-    cy: box.y + box.height / 2,
-    radius: Number.parseFloat(getComputedStyle(node).borderTopLeftRadius),
-  };
-  for (const animation of animations) animation.play();
+/** How long a glide lasts while a case reads it, in milliseconds: many times what a machine takes from a change to the read after it. */
+const UNHURRIED = 60_000;
+
+/**
+ * What `act` sets gliding on `elements`, stopped half way through and read while it stands there, and then ended where it goes.
+ *
+ * The glides last a minute from before the change until they are read: the sample's take a tenth of a second, and on a busy machine
+ * one ran to its end before the browser answered the next question. An element that declares no glide is given none.
+ */
+async function halfWay(elements: Locator, act: () => Promise<unknown>) {
+  await elements.evaluateAll((nodes, long) => {
+    for (const node of nodes as HTMLElement[]) {
+      const declared = getComputedStyle(node).transitionDuration.split(',').map(Number.parseFloat);
+      node.style.setProperty('transition-duration', declared.map((lasts) => (lasts > 0 ? `${long}ms` : '0s')).join(', '), 'important');
+    }
+  }, UNHURRIED);
+  await act();
+  const read = await elements.evaluateAll(async (nodes) => {
+    // The first one's glide is the change's own, and what glides with it has begun by then.
+    for (let frame = 0; frame < 60 && nodes[0].getAnimations().length === 0; frame++) {
+      await new Promise((next) => requestAnimationFrame(next));
+    }
+    const glides = nodes.map((node) => node.getAnimations());
+    const lasting = (glide: Animation) => Number(glide.effect!.getComputedTiming().duration);
+    for (const glide of glides.flat()) {
+      glide.pause();
+      glide.currentTime = lasting(glide) / 2;
+    }
+    const drawn = nodes.map((node, at) => {
+      const box = node.getBoundingClientRect();
+      return {
+        moving: glides[at].length,
+        lasts: Math.max(0, ...glides[at].map(lasting)),
+        width: box.width,
+        cx: box.x + box.width / 2,
+        cy: box.y + box.height / 2,
+        y: box.y,
+        radius: Number.parseFloat(getComputedStyle(node).borderTopLeftRadius),
+        fontSize: Number.parseFloat(getComputedStyle(node).fontSize),
+      };
+    });
+    for (const glide of glides.flat()) glide.finish();
+    for (const node of nodes as HTMLElement[]) node.style.removeProperty('transition-duration');
+    return drawn;
+  });
+  expect(read[0].moving, 'the change glides').toBeGreaterThan(0);
+  // A lowering that wrote the element's own style over the minute would hand the case back to the machine's speed.
+  for (const each of read) if (each.moving > 0) expect(each.lasts).toBe(UNHURRIED);
   return read;
-});
+}
 
 const style = (element: Locator, name: 'color' | 'borderTopColor' | 'borderTopLeftRadius' | 'boxShadow') =>
   element.evaluate((node, property) => getComputedStyle(node)[property], name);
@@ -56,9 +87,7 @@ test('a pressed handle grows about its own centre, gliding, and moves nothing ar
   expect(rest.width).toBe(16);
 
   await page.mouse.move(rest.cx, rest.cy);
-  await page.mouse.down();
-  const half = await halfWay(handle);
-  expect(half.moving).toBeGreaterThan(0);
+  const [half] = await halfWay(handle, () => page.mouse.down());
   expect(half.width).toBeGreaterThan(16);
   expect(half.width).toBeLessThan(28);
   // Within half a pixel: WebKit on Linux reads a gliding centre at 259.77 for 260, and one grown from a corner is 3 off.
@@ -79,36 +108,20 @@ test('a pressed handle grows about its own centre, gliding, and moves nothing ar
   expect((await rect(pictured)).width).toBeCloseTo(28, 1);
 });
 
-/** The handle's slot and the handle after a change of the resting size, their transitions stopped half way. */
-const resizingHalfWay = (control: Locator) => control.evaluate(async (node) => {
-  const slot = node.querySelector('.eq-slot')!;
-  const box = slot.firstElementChild!;
-  for (let frame = 0; frame < 10 && slot.getAnimations().length === 0; frame++) {
-    await new Promise((next) => requestAnimationFrame(next));
-  }
-  const animations = [...slot.getAnimations(), ...box.getAnimations()];
-  for (const animation of animations) {
-    animation.pause();
-    animation.currentTime = Number(animation.effect!.getComputedTiming().duration) / 2;
-  }
-  const read = { slot: slot.getBoundingClientRect().width, box: box.getBoundingClientRect().width };
-  for (const animation of animations) animation.play();
-  return read;
-});
-
 // The resting size glides on the slot (#2569), and the box in it with it: from code, where nothing is pressed, and out of
 // a press, where the box leaves the pressed size over a slot that is still growing, the two adding up as Photon's do.
 test('a switch turned on glides its handle to the new size, from code and out of a press', async ({ page }) => {
   await drawn(page);
   const control = page.getByRole('switch', { name: 'Sync' });
   const handle = control.locator('.eq-slot > .eq-box');
+  // The slot, whose glide is the resting size's, and the handle in it.
+  const sized = control.locator('.eq-slot, .eq-slot > .eq-box');
   const toggle = () => control.evaluate((node) => (node as HTMLElement).click());
 
-  await toggle();
-  const fromCode = await resizingHalfWay(control);
-  expect(fromCode.slot).toBeGreaterThan(16);
-  expect(fromCode.slot).toBeLessThan(24);
-  expect(fromCode.box).toBeCloseTo(fromCode.slot, 1);
+  const [slot, box] = await halfWay(sized, toggle);
+  expect(slot.width).toBeGreaterThan(16);
+  expect(slot.width).toBeLessThan(24);
+  expect(box.width).toBeCloseTo(slot.width, 1);
   await expect.poll(async () => (await rect(handle)).width).toBe(24);
 
   await toggle();
@@ -118,12 +131,11 @@ test('a switch turned on glides its handle to the new size, from code and out of
   await page.mouse.move(at.cx, at.cy);
   await page.mouse.down();
   await expect.poll(async () => (await rect(handle)).width).toBe(28);
-  await page.mouse.up();
-  const released = await resizingHalfWay(control);
-  expect(released.slot).toBeGreaterThan(16);
-  expect(released.slot).toBeLessThan(24);
+  const [released, leaving] = await halfWay(sized, () => page.mouse.up());
+  expect(released.width).toBeGreaterThan(16);
+  expect(released.width).toBeLessThan(24);
   // The resting size the slot is at, and what is left of what the press added: never under the size it ends at.
-  expect(released.box).toBeCloseTo(28 - (released.slot - 16) / 2, 0);
+  expect(leaving.width).toBeCloseTo(28 - (released.width - 16) / 2, 0);
   await expect.poll(async () => (await rect(handle)).width).toBe(24);
 });
 
@@ -163,9 +175,7 @@ test('a full corner glides to a small one as it is drawn', async ({ page }) => {
 
   const at = await rect(box);
   await page.mouse.move(at.cx, at.cy);
-  await page.mouse.down();
-  const half = await halfWay(box);
-  expect(half.moving).toBeGreaterThan(0);
+  const [half] = await halfWay(box, () => page.mouse.down());
   // A corner written 999 would still be past the box's half here: interpolated as drawn, it is between the two.
   expect(half.radius).toBeGreaterThan(8);
   expect(half.radius).toBeLessThan(20);
@@ -308,32 +318,17 @@ test('a label follows whether its field holds text, gliding, and follows it back
   expect(accent).not.toBe(quiet);
   const top = (await rect(field)).y;
 
-  await field.pressSequentially('A');
-  // The box that hands the type down glides; the text inside it and the entry under it are read half way.
-  const half = await label.evaluate((node) => {
-    const box = node.parentElement!;
-    getComputedStyle(box).fontSize;
-    const animations = box.getAnimations();
-    for (const animation of animations) {
-      animation.pause();
-      animation.currentTime = Number(animation.effect!.getComputedTiming().duration) / 2;
-    }
-    const { fontSize, lineHeight, fontWeight } = getComputedStyle(node);
-    const read = {
-      moving: animations.length, fontSize, lineHeight, fontWeight,
-      entry: node.closest('.eq-control')!.querySelector('input')!.getBoundingClientRect().y,
-    };
-    for (const animation of animations) animation.play();
-    return read;
-  });
-  console.log('half way', test.info().project.name, JSON.stringify({ empty, half, filled, top }));
-  expect(half.moving).toBeGreaterThan(0);
-  expect(Number.parseFloat(half.fontSize)).toBeLessThan(Number.parseFloat(empty.fontSize));
-  expect(Number.parseFloat(half.fontSize)).toBeGreaterThan(Number.parseFloat(filled.fontSize));
+  // The box that hands the type down glides, and the entry under it moves with the text's line.
+  const [half, entry] = await halfWay(label.locator('..').or(field), () => field.pressSequentially('A'));
+  expect(half.fontSize).toBeLessThan(Number.parseFloat(empty.fontSize));
+  expect(half.fontSize).toBeGreaterThan(Number.parseFloat(filled.fontSize));
 
   await expect.poll(() => typed(label)).toEqual(filled);
   await expect.poll(() => ink(label)).toBe(accent);
-  expect((await rect(field)).y).toBeLessThan(top);
+  const lifted = (await rect(field)).y;
+  expect(lifted).toBeLessThan(top);
+  expect(entry.y).toBeLessThan(top);
+  expect(entry.y).toBeGreaterThan(lifted);
 
   await field.fill('');
   await expect.poll(() => typed(label)).toEqual(empty);

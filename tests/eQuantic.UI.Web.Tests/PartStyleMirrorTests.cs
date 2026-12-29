@@ -194,13 +194,18 @@ public class PartStyleMirrorTests
             member.SetValue(other, Another(member.GetValue(every)!));
             var shown = new PartStyle { Populated = other, Disabled = stated }.ApplyTo(default, theme, disabled: true).Populated;
             // A motion is laid by channel over the one beneath it, so the condition's is asked of a channel both name.
-            var condition = stated.Transition is { } motion ? shown?.Transition?.MotionOf(StyleChannels.Colors) == motion : Equals(shown, stated.Resolve(theme));
+            var condition = stated.Transition is { } motion ? shown?.Transition?.MotionOf(StyleChannels.Colors) == motion : Same(shown, stated.Resolve(theme));
             if (!condition) populated.Add(member.Name);
         }
 
         atRest.Should().BeEmpty("a member the disabled condition states is laid over the look at rest");
         populated.Should().BeEmpty("a member both the condition and the populated look state is the condition's");
     }
+
+    /// <summary>Whether two resolved diffs state the same, a list of shadows by what it holds: resolving one makes a new list.</summary>
+    private static bool Same(StyleDiff? shown, StyleDiff expected) => shown is not null
+        && (shown.Shadows ?? []).SequenceEqual(expected.Shadows ?? [])
+        && (shown with { Shadows = null }).Equals(expected with { Shadows = null });
 
     /// <summary>A value of a member that is not the one <see cref="Distinct"/> gives it.</summary>
     private static object Another(object value) => value switch

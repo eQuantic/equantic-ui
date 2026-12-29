@@ -89,10 +89,25 @@ public class PopulatedStateRealizerTests
             .Which.Should().Contain(".eq-control-2:is(.eq-populated");
     }
 
-    [Fact]
-    public void EveryEntryInAControl_WritesAPlaceholder_ASpaceWhereItHasNone()
+    /// <summary>A disabled control shows no state, so a hover pictured inside one is laid over nothing (#3296).</summary>
+    [Theory]
+    [InlineData(false, "opacity:0.75")]
+    [InlineData(true, "opacity:0.5")]
+    public void AHoverPicturedInAControl_IsLaidOverThePopulatedLook_UnlessItIsDisabled(bool disabled, string drawn)
     {
-        var (root, _) = Lowered(new Control(new TextEntry("")));
+        var label = new Box(Label() with { Hover = new StyleDiff { Opacity = 0.75f } });
+        var (root, css) = Lowered(new Control(new Simulated(SimulatedState.Hovered, label), disabled: disabled));
+
+        Rules(Child(root), css, drawn).Should().Contain(rule => rule.Contains(":placeholder-shown"));
+    }
+
+    /// <summary>An empty placeholder is none to a browser: an empty entry that wrote one would read as populated.</summary>
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    public void EveryEntryInAControl_WritesAPlaceholder_ASpaceWhereItHasNone(string? none)
+    {
+        var (root, _) = Lowered(new Control(new TextEntry("", placeholder: none)));
 
         Input(root).Render().Attributes["placeholder"].Should().Be(" ");
     }
@@ -164,6 +179,25 @@ public class PopulatedStateRealizerTests
     }
 
     [Fact]
+    public void AStatesTypeThatNamesNoFace_WritesNone_SoTheOneUnderItStays()
+    {
+        var (root, css) = Lowered(new Control(new Box(new BoxStyle
+        {
+            Content = new ContentStyle { Type = new TypeStyle(16f, 24f, FontWeight.Regular, 0f, TypeScaling.Fixed) },
+            Populated = new StyleDiff
+            {
+                Type = new TypeStyle(12f, 16f, FontWeight.Regular, 0f, TypeScaling.Fixed, Italic: true, Family: new FontFamily("Brand")),
+            },
+            Focus = new StyleDiff { Type = new TypeStyle(13f, 16f, FontWeight.Regular, 0f, TypeScaling.Fixed) },
+        }, new Text("Email"))));
+        var box = Child(root);
+
+        foreach (var property in new[] { "font-family:", "font-style:" })
+            css.Split('}').Where(rule => rule.Contains("{" + property) && Classes(box).Any(cls => rule.Contains("." + cls)))
+                .Should().ContainSingle(property).Which.Should().Contain(":placeholder-shown", "the populated state's alone names it");
+    }
+
+    [Fact]
     public void ACollapsedLook_CannotChangeTheType()
     {
         var collapsed = () => new BoxStyle
@@ -172,6 +206,18 @@ public class PopulatedStateRealizerTests
         };
 
         collapsed.Should().Throw<ArgumentException>().WithParameterName("Collapsed");
+    }
+
+    /// <summary>A header hands no type down, so one in its scrolled style would change no text on either target.</summary>
+    [Fact]
+    public void AHeadersScrolledStyle_CannotChangeTheType()
+    {
+        var header = () => new Pinned(new Text("a"))
+        {
+            ScrolledStyle = new StyleDiff { Type = new TypeStyle(12f, 16f, FontWeight.Medium, 0f, TypeScaling.Fixed) },
+        };
+
+        header.Should().Throw<ArgumentException>().WithParameterName("ScrolledStyle");
     }
 
     [Fact]

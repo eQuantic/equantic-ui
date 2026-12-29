@@ -41,8 +41,12 @@ internal readonly record struct CssBorder(Border Border)
         if (IsOutline)
         {
             yield return ("outline", Line(start));
-            yield return ("outline-offset", TokenCss.Px(Border.Overlay ? -start.Width
-                : Border.Align == BorderAlign.Center ? -start.Width / 2 : 0));
+            yield return ("outline-offset", TokenCss.Px(Border.Align switch
+            {
+                BorderAlign.Center => -start.Width / 2,
+                BorderAlign.Outside => 0,
+                _ => -start.Width,
+            }));
             yield break;
         }
         if (Border.IsUniform)
@@ -51,9 +55,7 @@ internal readonly record struct CssBorder(Border Border)
             yield break;
         }
         var (top, end, bottom) = (Border.Top, Border.End, Border.Bottom);
-        foreach (var declaration in BySide("width", TokenCss.Px(start.Width), TokenCss.Px(top.Width),
-                     TokenCss.Px(end.Width), TokenCss.Px(bottom.Width), collapse: false))
-            yield return declaration;
+        foreach (var declaration in Wide(Widths, collapse: false)) yield return declaration;
         // A side of no width draws no line and no colour, so it takes the first drawn side's: where the drawn sides
         // agree, one value says all four.
         var drawn = !start.IsNone ? start : !top.IsNone ? top : !end.IsNone ? end : bottom;
@@ -88,6 +90,11 @@ internal readonly record struct CssBorder(Border Border)
                      Side(bottom, to.Bottom), collapse: true))
             yield return declaration;
     }
+
+    /// <summary>The width declarations of the four sides alone, one value for the four where they agree and
+    /// <paramref name="collapse"/> asks for it.</summary>
+    internal static IEnumerable<(string Property, string Value)> Wide(EdgeInsets widths, bool collapse) => BySide("width",
+        TokenCss.Px(widths.Start), TokenCss.Px(widths.Top), TokenCss.Px(widths.End), TokenCss.Px(widths.Bottom), collapse);
 
     /// <summary>The CSS word of a line.</summary>
     internal static string Style(BorderLine line) =>

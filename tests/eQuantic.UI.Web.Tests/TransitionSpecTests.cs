@@ -167,7 +167,8 @@ public class TransitionSpecTests
 
         var disabled = look.ApplyTo(default, PhotonTheme.Instance, disabled: true);
         disabled.Transition!.Value.MotionOf(StyleChannels.Colors)!.Value.DurationMs.Should().Be(0);
-        disabled.Populated!.Transition.Should().Be(motion);
+        // The populated look's motion keeps the channels the condition leaves unnamed; here it names them all.
+        disabled.Populated!.Transition!.Value.MotionOf(StyleChannels.Colors)!.Value.DurationMs.Should().Be(0);
     }
 
     [Fact]

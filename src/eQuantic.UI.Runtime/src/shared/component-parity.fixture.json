@@ -253,7 +253,7 @@
             {
               "tag": "div",
               "attrs": {
-                "class": "eq-5ew4ww eq-9djncc eq-x8mmv4"
+                "class": "eq-14287bi eq-1avhl7d eq-1e4k1c eq-5ew4ww eq-9djncc eq-x8mmv4"
               },
               "events": [],
               "children": [
@@ -315,7 +315,7 @@
                     {
                       "tag": "div",
                       "attrs": {
-                        "class": "eq-5ew4ww eq-cxods1"
+                        "class": "eq-14287bi eq-1avhl7d eq-1e4k1c eq-5ew4ww eq-cxods1"
                       },
                       "events": [],
                       "children": [
@@ -1388,7 +1388,7 @@
       "tag": "div",
       "attrs": {
         "class": "eq-17zsi8h eq-1ua9za6 eq-1uxs8ty eq-8i1cvr eq-bo3n4y eq-box",
-        "style": "--eq-p2-l: var(--eq-on-light) url(\u0022img/linen.png\u0022); --eq-p2-d: var(--eq-on-dark) url(\u0022img/linen-dark.png\u0022); --eq-p1-ls: var(--eq-on-light) var(--eq-on-std) url(\u0022data:image/svg\u002Bxml,%3Csvg xmlns=\u0027http://www.w3.org/2000/svg\u0027 viewBox=\u00270 0 24 16\u0027 width=\u002724\u0027 height=\u002716\u0027 preserveAspectRatio=\u0027none\u0027 fill=\u0027none\u0027 color=\u0027%235f6b7a\u0027%3E%3Cdefs%3E%3ClinearGradient id=\u0027eq-g-1trais2\u0027 x1=\u00270\u0027 y1=\u00270\u0027 x2=\u00271\u0027 y2=\u00270\u0027%3E%3Cstop offset=\u00270\u0027 stop-color=\u0027%23ff0000\u0027/%3E%3Cstop offset=\u00271\u0027 stop-color=\u0027%230000ff\u0027/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d=\u0027M0 0H12V8H0Z\u0027 fill=\u0027%23c8796b\u0027/%3E%3Cpath d=\u0027M12 0H24V8H12Z\u0027 fill=\u0027currentColor\u0027 fill-opacity=\u00270.549\u0027/%3E%3Cpath d=\u0027M0 8H24V16H0Z\u0027 fill=\u0027url(%23eq-g-1trais2)\u0027/%3E%3C/svg%3E\u0022); --eq-p1-lm: var(--eq-on-light) var(--eq-on-more) url(\u0022data:image/svg\u002Bxml,%3Csvg xmlns=\u0027http://www.w3.org/2000/svg\u0027 viewBox=\u00270 0 24 16\u0027 width=\u002724\u0027 height=\u002716\u0027 preserveAspectRatio=\u0027none\u0027 fill=\u0027none\u0027 color=\u0027%23475261\u0027%3E%3Cdefs%3E%3ClinearGradient id=\u0027eq-g-1trais2\u0027 x1=\u00270\u0027 y1=\u00270\u0027 x2=\u00271\u0027 y2=\u00270\u0027%3E%3Cstop offset=\u00270\u0027 stop-color=\u0027%23ff0000\u0027/%3E%3Cstop offset=\u00271\u0027 stop-color=\u0027%230000ff\u0027/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d=\u0027M0 0H12V8H0Z\u0027 fill=\u0027%23c8796b\u0027/%3E%3Cpath d=\u0027M12 0H24V8H12Z\u0027 fill=\u0027currentColor\u0027 fill-opacity=\u00270.549\u0027/%3E%3Cpath d=\u0027M0 8H24V16H0Z\u0027 fill=\u0027url(%23eq-g-1trais2)\u0027/%3E%3C/svg%3E\u0022); --eq-p1-ds: var(--eq-on-dark) var(--eq-on-std) url(\u0022data:image/svg\u002Bxml,%3Csvg xmlns=\u0027http://www.w3.org/2000/svg\u0027 viewBox=\u00270 0 24 16\u0027 width=\u002724\u0027 height=\u002716\u0027 preserveAspectRatio=\u0027none\u0027 fill=\u0027none\u0027 color=\u0027%23acb7c5\u0027%3E%3Cdefs%3E%3ClinearGradient id=\u0027eq-g-1trais2\u0027 x1=\u00270\u0027 y1=\u00270\u0027 x2=\u00271\u0027 y2=\u00270\u0027%3E%3Cstop offset=\u00270\u0027 stop-color=\u0027%23ff0000\u0027/%3E%3Cstop offset=\u00271\u0027 stop-color=\u0027%230000ff\u0027/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d=\u0027M0 0H12V8H0Z\u0027 fill=\u0027%23c8796b\u0027/%3E%3Cpath d=\u0027M12 0H24V8H12Z\u0027 fill=\u0027currentColor\u0027 fill-opacity=\u00270.549\u0027/%3E%3Cpath d=\u0027M0 8H24V16H0Z\u0027 fill=\u0027url(%23eq-g-1trais2)\u0027/%3E%3C/svg%3E\u0022); --eq-p1-dm: var(--eq-on-dark) var(--eq-on-more) url(\u0022data:image/svg\u002Bxml,%3Csvg xmlns=\u0027http://www.w3.org/2000/svg\u0027 viewBox=\u00270 0 24 16\u0027 width=\u002724\u0027 height=\u002716\u0027 preserveAspectRatio=\u0027none\u0027 fill=\u0027none\u0027 color=\u0027%23c5d1df\u0027%3E%3Cdefs%3E%3ClinearGradient id=\u0027eq-g-1trais2\u0027 x1=\u00270\u0027 y1=\u00270\u0027 x2=\u00271\u0027 y2=\u00270\u0027%3E%3Cstop offset=\u00270\u0027 stop-color=\u0027%23ff0000\u0027/%3E%3Cstop offset=\u00271\u0027 stop-color=\u0027%230000ff\u0027/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d=\u0027M0 0H12V8H0Z\u0027 fill=\u0027%23c8796b\u0027/%3E%3Cpath d=\u0027M12 0H24V8H12Z\u0027 fill=\u0027currentColor\u0027 fill-opacity=\u00270.549\u0027/%3E%3Cpath d=\u0027M0 8H24V16H0Z\u0027 fill=\u0027url(%23eq-g-1trais2)\u0027/%3E%3C/svg%3E\u0022); --eq-p0-l: var(--eq-on-light) url(\u0022data:image/svg\u002Bxml,%3Csvg xmlns=\u0027http://www.w3.org/2000/svg\u0027 viewBox=\u00270 0 24 16\u0027 width=\u002724\u0027 height=\u002716\u0027 preserveAspectRatio=\u0027none\u0027 fill=\u0027none\u0027 color=\u0027%23171b21\u0027%3E%3Cdefs%3E%3ClinearGradient id=\u0027eq-g-1trais2\u0027 x1=\u00270\u0027 y1=\u00270\u0027 x2=\u00271\u0027 y2=\u00270\u0027%3E%3Cstop offset=\u00270\u0027 stop-color=\u0027%23ff0000\u0027/%3E%3Cstop offset=\u00271\u0027 stop-color=\u0027%230000ff\u0027/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d=\u0027M0 0H12V8H0Z\u0027 fill=\u0027%23c8796b\u0027/%3E%3Cpath d=\u0027M12 0H24V8H12Z\u0027 fill=\u0027currentColor\u0027 fill-opacity=\u00270.549\u0027/%3E%3Cpath d=\u0027M0 8H24V16H0Z\u0027 fill=\u0027url(%23eq-g-1trais2)\u0027/%3E%3C/svg%3E\u0022); --eq-p0-d: var(--eq-on-dark) url(\u0022data:image/svg\u002Bxml,%3Csvg xmlns=\u0027http://www.w3.org/2000/svg\u0027 viewBox=\u00270 0 24 16\u0027 width=\u002724\u0027 height=\u002716\u0027 preserveAspectRatio=\u0027none\u0027 fill=\u0027none\u0027 color=\u0027%23f2f4f7\u0027%3E%3Cdefs%3E%3ClinearGradient id=\u0027eq-g-1trais2\u0027 x1=\u00270\u0027 y1=\u00270\u0027 x2=\u00271\u0027 y2=\u00270\u0027%3E%3Cstop offset=\u00270\u0027 stop-color=\u0027%23ff0000\u0027/%3E%3Cstop offset=\u00271\u0027 stop-color=\u0027%230000ff\u0027/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d=\u0027M0 0H12V8H0Z\u0027 fill=\u0027%23c8796b\u0027/%3E%3Cpath d=\u0027M12 0H24V8H12Z\u0027 fill=\u0027currentColor\u0027 fill-opacity=\u00270.549\u0027/%3E%3Cpath d=\u0027M0 8H24V16H0Z\u0027 fill=\u0027url(%23eq-g-1trais2)\u0027/%3E%3C/svg%3E\u0022)"
+        "style": "--eq-p2-l: var(--eq-on-light) url(\"img/linen.png\"); --eq-p2-d: var(--eq-on-dark) url(\"img/linen-dark.png\"); --eq-p1-ls: var(--eq-on-light) var(--eq-on-std) url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 16' width='24' height='16' preserveAspectRatio='none' fill='none' color='%235f6b7a'%3E%3Cdefs%3E%3ClinearGradient id='eq-g-1trais2' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0' stop-color='%23ff0000'/%3E%3Cstop offset='1' stop-color='%230000ff'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 0H12V8H0Z' fill='%23c8796b'/%3E%3Cpath d='M12 0H24V8H12Z' fill='currentColor' fill-opacity='0.549'/%3E%3Cpath d='M0 8H24V16H0Z' fill='url(%23eq-g-1trais2)'/%3E%3C/svg%3E\"); --eq-p1-lm: var(--eq-on-light) var(--eq-on-more) url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 16' width='24' height='16' preserveAspectRatio='none' fill='none' color='%23475261'%3E%3Cdefs%3E%3ClinearGradient id='eq-g-1trais2' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0' stop-color='%23ff0000'/%3E%3Cstop offset='1' stop-color='%230000ff'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 0H12V8H0Z' fill='%23c8796b'/%3E%3Cpath d='M12 0H24V8H12Z' fill='currentColor' fill-opacity='0.549'/%3E%3Cpath d='M0 8H24V16H0Z' fill='url(%23eq-g-1trais2)'/%3E%3C/svg%3E\"); --eq-p1-ds: var(--eq-on-dark) var(--eq-on-std) url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 16' width='24' height='16' preserveAspectRatio='none' fill='none' color='%23acb7c5'%3E%3Cdefs%3E%3ClinearGradient id='eq-g-1trais2' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0' stop-color='%23ff0000'/%3E%3Cstop offset='1' stop-color='%230000ff'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 0H12V8H0Z' fill='%23c8796b'/%3E%3Cpath d='M12 0H24V8H12Z' fill='currentColor' fill-opacity='0.549'/%3E%3Cpath d='M0 8H24V16H0Z' fill='url(%23eq-g-1trais2)'/%3E%3C/svg%3E\"); --eq-p1-dm: var(--eq-on-dark) var(--eq-on-more) url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 16' width='24' height='16' preserveAspectRatio='none' fill='none' color='%23c5d1df'%3E%3Cdefs%3E%3ClinearGradient id='eq-g-1trais2' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0' stop-color='%23ff0000'/%3E%3Cstop offset='1' stop-color='%230000ff'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 0H12V8H0Z' fill='%23c8796b'/%3E%3Cpath d='M12 0H24V8H12Z' fill='currentColor' fill-opacity='0.549'/%3E%3Cpath d='M0 8H24V16H0Z' fill='url(%23eq-g-1trais2)'/%3E%3C/svg%3E\"); --eq-p0-l: var(--eq-on-light) url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 16' width='24' height='16' preserveAspectRatio='none' fill='none' color='%23171b21'%3E%3Cdefs%3E%3ClinearGradient id='eq-g-1trais2' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0' stop-color='%23ff0000'/%3E%3Cstop offset='1' stop-color='%230000ff'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 0H12V8H0Z' fill='%23c8796b'/%3E%3Cpath d='M12 0H24V8H12Z' fill='currentColor' fill-opacity='0.549'/%3E%3Cpath d='M0 8H24V16H0Z' fill='url(%23eq-g-1trais2)'/%3E%3C/svg%3E\"); --eq-p0-d: var(--eq-on-dark) url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 16' width='24' height='16' preserveAspectRatio='none' fill='none' color='%23f2f4f7'%3E%3Cdefs%3E%3ClinearGradient id='eq-g-1trais2' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0' stop-color='%23ff0000'/%3E%3Cstop offset='1' stop-color='%230000ff'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 0H12V8H0Z' fill='%23c8796b'/%3E%3Cpath d='M12 0H24V8H12Z' fill='currentColor' fill-opacity='0.549'/%3E%3Cpath d='M0 8H24V16H0Z' fill='url(%23eq-g-1trais2)'/%3E%3C/svg%3E\")"
       },
       "events": [],
       "children": []
@@ -2429,7 +2429,7 @@
     {
       "tag": "div",
       "attrs": {
-        "class": "eq-1767gpy eq-1esdl1l eq-1mgx7du eq-1qk9k26 eq-1rb2mrr eq-1tz3gpw eq-1xlbso6 eq-1yhij0h eq-26zue0 eq-2jl817 eq-4dc22k eq-582abp eq-9vu14o eq-ao1p0x eq-b4awd2 eq-bc6xeb eq-ez6l5f eq-kzpdhw eq-mi78pl eq-pu00w5 eq-wdx8t3",
+        "class": "eq-1767gpy eq-1esdl1l eq-1mgx7du eq-1qk9k26 eq-1rb2mrr eq-1tz3gpw eq-1xlbso6 eq-1yhij0h eq-26zue0 eq-2jl817 eq-4dc22k eq-582abp eq-9vu14o eq-ao1p0x eq-b4awd2 eq-bc6xeb eq-ez6l5f eq-kzpdhw eq-mi78pl eq-pu00w5 eq-wdx8t3 eq-x79fcf",
         "data-eq-pinned": "1"
       },
       "events": [],
@@ -2449,7 +2449,7 @@
     {
       "tag": "div",
       "attrs": {
-        "class": "eq-1xlbso6 eq-1yhij0h eq-2jl817",
+        "class": "eq-1xlbso6 eq-1yhij0h eq-2jl817 eq-x79fcf",
         "data-eq-pinned": "1"
       },
       "events": [],
@@ -2486,7 +2486,7 @@
     {
       "tag": "div",
       "attrs": {
-        "class": "eq-1yhij0h eq-2jl817 eq-ipveud",
+        "class": "eq-1yhij0h eq-2jl817 eq-ipveud eq-x79fcf",
         "data-eq-collapse": "144",
         "data-eq-pinned": "1"
       },
@@ -2507,7 +2507,7 @@
     {
       "tag": "div",
       "attrs": {
-        "class": "eq-1yhij0h eq-2jl817 eq-ff4ib8",
+        "class": "eq-1yhij0h eq-2jl817 eq-ff4ib8 eq-x79fcf",
         "data-eq-collapse": "144",
         "data-eq-pinned": "1"
       },
@@ -2545,7 +2545,7 @@
     {
       "tag": "div",
       "attrs": {
-        "class": "eq-1yhij0h eq-2jl817 eq-ff4ib8",
+        "class": "eq-1yhij0h eq-2jl817 eq-ff4ib8 eq-x79fcf",
         "data-eq-collapse": "144",
         "data-eq-pinned": "1"
       },
@@ -2753,6 +2753,110 @@
                   },
                   "events": [],
                   "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "measured": [
+    {
+      "tag": "div",
+      "attrs": {
+        "class": "eq-11yg588 eq-19dgm5h eq-aexooi eq-box eq-kngwsg eq-m92pvu eq-mc2xdp"
+      },
+      "events": [],
+      "children": [
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "eq-akjizx eq-iahvxx"
+          },
+          "events": [],
+          "children": [
+            {
+              "tag": "div",
+              "attrs": {
+                "class": "eq-5ew4ww eq-akjizx eq-bo3n4y eq-box eq-cl6mtg eq-iahvxx eq-kngwsg"
+              },
+              "events": [],
+              "children": []
+            }
+          ]
+        },
+        {
+          "tag": "button",
+          "attrs": {
+            "class": "eq-press eq-pressable"
+          },
+          "events": [
+            "click"
+          ],
+          "children": [
+            {
+              "tag": "div",
+              "attrs": {},
+              "events": [],
+              "children": [
+                {
+                  "tag": "div",
+                  "attrs": {
+                    "class": "eq-1xrfuoj eq-5hocaj eq-bo3n4y eq-box eq-cl6mtg"
+                  },
+                  "events": [],
+                  "children": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "eq-1avhl7d eq-1eviv88"
+          },
+          "events": [],
+          "children": [
+            {
+              "tag": "div",
+              "attrs": {
+                "class": "eq-19zfii6 eq-1jjc6f6 eq-1pwthtl eq-1w1wt6p eq-akjizx eq-layer eq-m92pvu eq-mc2xdp"
+              },
+              "events": [],
+              "children": [
+                {
+                  "tag": "div",
+                  "attrs": {
+                    "class": "eq-1xrfuoj eq-5hocaj eq-bo3n4y eq-box eq-cl6mtg"
+                  },
+                  "events": [],
+                  "children": []
+                }
+              ]
+            },
+            {
+              "tag": "div",
+              "attrs": {
+                "class": "eq-19zfii6 eq-1jjc6f6 eq-1p2uoqo eq-1w1wt6p eq-akjizx eq-layer eq-m92pvu eq-mc2xdp"
+              },
+              "events": [],
+              "children": [
+                {
+                  "tag": "div",
+                  "attrs": {},
+                  "events": [],
+                  "children": [
+                    {
+                      "tag": "div",
+                      "attrs": {
+                        "class": "eq-box eq-kngwsg"
+                      },
+                      "events": [],
+                      "children": []
+                    }
+                  ]
                 }
               ]
             }
@@ -3642,7 +3746,7 @@
               "children": [
                 {
                   "tag": "#text",
-                  "text": "99\u002B",
+                  "text": "99+",
                   "attrs": {},
                   "events": [],
                   "children": []
@@ -3967,7 +4071,7 @@
                 {
                   "tag": "div",
                   "attrs": {
-                    "class": "eq-168ghzj eq-5ew4ww"
+                    "class": "eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww"
                   },
                   "events": [],
                   "children": [
@@ -7353,7 +7457,7 @@
                   "children": [
                     {
                       "tag": "#text",
-                      "text": "Save \u0026 close \u003Cnow\u003E",
+                      "text": "Save & close <now>",
                       "attrs": {},
                       "events": [],
                       "children": []
@@ -7694,7 +7798,7 @@
         {
           "tag": "div",
           "attrs": {
-            "class": "eq-168ghzj eq-5ew4ww"
+            "class": "eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww"
           },
           "events": [],
           "children": [
@@ -7703,7 +7807,7 @@
               "attrs": {
                 "aria-label": "One",
                 "aria-selected": "false",
-                "class": "eq-1jjc6f6 eq-akjizx eq-press eq-pressable",
+                "class": "eq-14287bi eq-1avhl7d eq-1e4k1c eq-1jjc6f6 eq-akjizx eq-press eq-pressable",
                 "role": "tab",
                 "tabindex": "-1"
               },
@@ -7726,7 +7830,7 @@
                         {
                           "tag": "div",
                           "attrs": {
-                            "class": "eq-168ghzj eq-1gudvpj"
+                            "class": "eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-1gudvpj"
                           },
                           "events": [],
                           "children": [
@@ -7776,7 +7880,7 @@
         {
           "tag": "div",
           "attrs": {
-            "class": "eq-168ghzj eq-5ew4ww"
+            "class": "eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww"
           },
           "events": [],
           "children": [
@@ -7785,7 +7889,7 @@
               "attrs": {
                 "aria-label": "Two",
                 "aria-selected": "true",
-                "class": "eq-1jjc6f6 eq-akjizx eq-press eq-pressable",
+                "class": "eq-14287bi eq-1avhl7d eq-1e4k1c eq-1jjc6f6 eq-akjizx eq-press eq-pressable",
                 "role": "tab",
                 "tabindex": "-1"
               },
@@ -7808,7 +7912,7 @@
                         {
                           "tag": "div",
                           "attrs": {
-                            "class": "eq-168ghzj eq-1gudvpj"
+                            "class": "eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-1gudvpj"
                           },
                           "events": [],
                           "children": [
@@ -7867,7 +7971,7 @@
         {
           "tag": "div",
           "attrs": {
-            "class": "eq-168ghzj eq-5ew4ww"
+            "class": "eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww"
           },
           "events": [],
           "children": [
@@ -7876,7 +7980,7 @@
               "attrs": {
                 "aria-label": "Three",
                 "aria-selected": "false",
-                "class": "eq-1jjc6f6 eq-akjizx eq-press eq-pressable",
+                "class": "eq-14287bi eq-1avhl7d eq-1e4k1c eq-1jjc6f6 eq-akjizx eq-press eq-pressable",
                 "role": "tab",
                 "tabindex": "-1"
               },
@@ -7899,7 +8003,7 @@
                         {
                           "tag": "div",
                           "attrs": {
-                            "class": "eq-168ghzj eq-1gudvpj"
+                            "class": "eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-1gudvpj"
                           },
                           "events": [],
                           "children": [
@@ -8066,7 +8170,7 @@
                                                   "children": [
                                                     {
                                                       "tag": "#text",
-                                                      "text": "Search\u2026",
+                                                      "text": "Search…",
                                                       "attrs": {},
                                                       "events": [],
                                                       "children": []
@@ -8108,9 +8212,9 @@
                                             {
                                               "tag": "input",
                                               "attrs": {
-                                                "aria-label": "Search\u2026",
+                                                "aria-label": "Search…",
                                                 "class": "eq-14ehxct eq-1etnzxl eq-1uykvw eq-akjizx eq-byqqyj eq-entry eq-g7fowl eq-quiet-placeholder eq-type-bodym",
-                                                "placeholder": "Search\u2026",
+                                                "placeholder": "Search…",
                                                 "type": "text",
                                                 "value": "term"
                                               },
@@ -8879,7 +8983,7 @@
                               "children": [
                                 {
                                   "tag": "#text",
-                                  "text": "\u20AC",
+                                  "text": "€",
                                   "attrs": {},
                                   "events": [],
                                   "children": []
@@ -10496,7 +10600,7 @@
             {
               "tag": "div",
               "attrs": {
-                "class": "eq-168ghzj eq-5ew4ww"
+                "class": "eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww"
               },
               "events": [],
               "children": [
@@ -11094,7 +11198,7 @@
                 {
                   "tag": "div",
                   "attrs": {
-                    "class": "eq-168ghzj eq-5ew4ww"
+                    "class": "eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww"
                   },
                   "events": [],
                   "children": [
@@ -11172,7 +11276,7 @@
                 {
                   "tag": "div",
                   "attrs": {
-                    "class": "eq-168ghzj eq-5ew4ww"
+                    "class": "eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww"
                   },
                   "events": [],
                   "children": [
@@ -48996,7 +49100,7 @@
                 {
                   "tag": "div",
                   "attrs": {
-                    "class": "eq-168ghzj eq-5ew4ww"
+                    "class": "eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww"
                   },
                   "events": [],
                   "children": [
@@ -51195,7 +51299,7 @@
                 {
                   "tag": "div",
                   "attrs": {
-                    "class": "eq-168ghzj eq-5ew4ww"
+                    "class": "eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww"
                   },
                   "events": [],
                   "children": [
@@ -53875,7 +53979,7 @@
                       "children": [
                         {
                           "tag": "#text",
-                          "text": "Reference isn\u0027t valid",
+                          "text": "Reference isn't valid",
                           "attrs": {},
                           "events": [],
                           "children": []
@@ -53923,7 +54027,7 @@
                       "children": [
                         {
                           "tag": "#text",
-                          "text": "Reference isn\u0027t valid",
+                          "text": "Reference isn't valid",
                           "attrs": {},
                           "events": [],
                           "children": []
@@ -54113,7 +54217,7 @@
               "children": [
                 {
                   "tag": "#text",
-                  "text": "Sum: 1.23457E\u002B11",
+                  "text": "Sum: 1.23457E+11",
                   "attrs": {},
                   "events": [],
                   "children": []
@@ -54418,7 +54522,7 @@
                     {
                       "tag": "div",
                       "attrs": {
-                        "class": "eq-168ghzj eq-5ew4ww"
+                        "class": "eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww"
                       },
                       "events": [],
                       "children": [
@@ -54519,7 +54623,7 @@
                     {
                       "tag": "div",
                       "attrs": {
-                        "class": "eq-168ghzj eq-5ew4ww"
+                        "class": "eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww"
                       },
                       "events": [],
                       "children": [
@@ -56476,7 +56580,7 @@
             {
               "tag": "div",
               "attrs": {
-                "class": "eq-168ghzj eq-5ew4ww"
+                "class": "eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww"
               },
               "events": [],
               "children": [
@@ -56666,7 +56770,7 @@
                         {
                           "tag": "div",
                           "attrs": {
-                            "class": "eq-168ghzj eq-5ew4ww"
+                            "class": "eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww"
                           },
                           "events": [],
                           "children": [
@@ -56716,7 +56820,7 @@
                 {
                   "tag": "div",
                   "attrs": {
-                    "class": "eq-168ghzj eq-1gudvpj"
+                    "class": "eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-1gudvpj"
                   },
                   "events": [],
                   "children": [
@@ -56788,7 +56892,7 @@
                                 {
                                   "tag": "div",
                                   "attrs": {
-                                    "class": "eq-168ghzj eq-5ew4ww"
+                                    "class": "eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww"
                                   },
                                   "events": [],
                                   "children": [
@@ -56838,7 +56942,7 @@
                         {
                           "tag": "div",
                           "attrs": {
-                            "class": "eq-168ghzj eq-1gudvpj"
+                            "class": "eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-1gudvpj"
                           },
                           "events": [],
                           "children": [
@@ -56875,7 +56979,7 @@
                 {
                   "tag": "div",
                   "attrs": {
-                    "class": "eq-168ghzj eq-5ew4ww"
+                    "class": "eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww"
                   },
                   "events": [],
                   "children": [
@@ -56903,7 +57007,7 @@
                                 {
                                   "tag": "div",
                                   "attrs": {
-                                    "class": "eq-168ghzj eq-5ew4ww"
+                                    "class": "eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww"
                                   },
                                   "events": [],
                                   "children": [
@@ -56953,7 +57057,7 @@
                         {
                           "tag": "div",
                           "attrs": {
-                            "class": "eq-168ghzj eq-1gudvpj"
+                            "class": "eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-1gudvpj"
                           },
                           "events": [],
                           "children": [
@@ -57004,7 +57108,7 @@
             {
               "tag": "div",
               "attrs": {
-                "class": "eq-168ghzj eq-5ew4ww"
+                "class": "eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww"
               },
               "events": [],
               "children": [
@@ -57013,7 +57117,7 @@
                   "attrs": {
                     "aria-current": "page",
                     "aria-label": "Home",
-                    "class": "eq-1jjc6f6 eq-press eq-pressable"
+                    "class": "eq-14287bi eq-1avhl7d eq-1e4k1c eq-1jjc6f6 eq-press eq-pressable"
                   },
                   "events": [],
                   "children": [
@@ -57148,7 +57252,7 @@
             {
               "tag": "div",
               "attrs": {
-                "class": "eq-168ghzj eq-5ew4ww"
+                "class": "eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww"
               },
               "events": [],
               "children": [
@@ -57156,7 +57260,7 @@
                   "tag": "button",
                   "attrs": {
                     "aria-label": "Pack",
-                    "class": "eq-1jjc6f6 eq-press eq-pressable"
+                    "class": "eq-14287bi eq-1avhl7d eq-1e4k1c eq-1jjc6f6 eq-press eq-pressable"
                   },
                   "events": [],
                   "children": [
@@ -57230,7 +57334,7 @@
             {
               "tag": "div",
               "attrs": {
-                "class": "eq-168ghzj eq-5ew4ww"
+                "class": "eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww"
               },
               "events": [],
               "children": [
@@ -57238,7 +57342,7 @@
                   "tag": "button",
                   "attrs": {
                     "aria-label": "Mail",
-                    "class": "eq-1jjc6f6 eq-press eq-pressable"
+                    "class": "eq-14287bi eq-1avhl7d eq-1e4k1c eq-1jjc6f6 eq-press eq-pressable"
                   },
                   "events": [],
                   "children": [
@@ -58412,11 +58516,11 @@
         "data-eq-sort-id": "todo",
         "data-eq-sort-say-dropped": "Left {0} at {1}.",
         "data-eq-sort-say-dropped-into": "Left {0} in {1}.",
-        "data-eq-sort-say-instructions": "Pressione Espa\u00E7o \u0026 solte \u0022j\u00E1\u0022.",
+        "data-eq-sort-say-instructions": "Pressione Espaço & solte \"já\".",
         "data-eq-sort-say-moved": "{0} now {1}/{2} in {3}.",
         "data-eq-sort-say-moved-into": "{0} in {1}.",
         "data-eq-sort-say-picked-up": "Took {0}.",
-        "data-eq-sort-say-put-back": "Back \u003C{0}\u003E.",
+        "data-eq-sort-say-put-back": "Back <{0}>.",
         "data-eq-sort-say-refused": "Not there."
       },
       "events": [
@@ -58560,7 +58664,7 @@
                     {
                       "tag": "div",
                       "attrs": {
-                        "class": "eq-168ghzj eq-5ew4ww"
+                        "class": "eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww"
                       },
                       "events": [],
                       "children": [
@@ -58686,7 +58790,7 @@
                     {
                       "tag": "div",
                       "attrs": {
-                        "class": "eq-168ghzj eq-5ew4ww"
+                        "class": "eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww"
                       },
                       "events": [],
                       "children": [
@@ -58788,7 +58892,7 @@
                     {
                       "tag": "div",
                       "attrs": {
-                        "class": "eq-168ghzj eq-5ew4ww"
+                        "class": "eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww"
                       },
                       "events": [],
                       "children": [
@@ -58889,7 +58993,7 @@
                     {
                       "tag": "div",
                       "attrs": {
-                        "class": "eq-168ghzj eq-5ew4ww"
+                        "class": "eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww"
                       },
                       "events": [],
                       "children": [
@@ -59052,7 +59156,7 @@
                             {
                               "tag": "div",
                               "attrs": {
-                                "class": "eq-168ghzj eq-5ew4ww"
+                                "class": "eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww"
                               },
                               "events": [],
                               "children": [
@@ -59124,7 +59228,7 @@
                             {
                               "tag": "div",
                               "attrs": {
-                                "class": "eq-168ghzj eq-5ew4ww"
+                                "class": "eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww"
                               },
                               "events": [],
                               "children": [
@@ -59253,7 +59357,7 @@
                             {
                               "tag": "div",
                               "attrs": {
-                                "class": "eq-168ghzj eq-5ew4ww"
+                                "class": "eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww"
                               },
                               "events": [],
                               "children": [
@@ -59325,7 +59429,7 @@
                             {
                               "tag": "div",
                               "attrs": {
-                                "class": "eq-168ghzj eq-5ew4ww"
+                                "class": "eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww"
                               },
                               "events": [],
                               "children": [
@@ -59397,7 +59501,7 @@
                             {
                               "tag": "div",
                               "attrs": {
-                                "class": "eq-168ghzj eq-5ew4ww"
+                                "class": "eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww"
                               },
                               "events": [],
                               "children": [
@@ -59469,7 +59573,7 @@
                             {
                               "tag": "div",
                               "attrs": {
-                                "class": "eq-168ghzj eq-5ew4ww"
+                                "class": "eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww"
                               },
                               "events": [],
                               "children": [
@@ -59598,7 +59702,7 @@
                             {
                               "tag": "div",
                               "attrs": {
-                                "class": "eq-168ghzj eq-5ew4ww"
+                                "class": "eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww"
                               },
                               "events": [],
                               "children": [
@@ -59670,7 +59774,7 @@
                             {
                               "tag": "div",
                               "attrs": {
-                                "class": "eq-168ghzj eq-5ew4ww"
+                                "class": "eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww"
                               },
                               "events": [],
                               "children": [
@@ -59742,7 +59846,7 @@
                             {
                               "tag": "div",
                               "attrs": {
-                                "class": "eq-168ghzj eq-5ew4ww"
+                                "class": "eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww"
                               },
                               "events": [],
                               "children": [
@@ -59814,7 +59918,7 @@
                             {
                               "tag": "div",
                               "attrs": {
-                                "class": "eq-168ghzj eq-5ew4ww"
+                                "class": "eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww"
                               },
                               "events": [],
                               "children": [
@@ -59961,7 +60065,7 @@
                             {
                               "tag": "div",
                               "attrs": {
-                                "class": "eq-168ghzj eq-5ew4ww"
+                                "class": "eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww"
                               },
                               "events": [],
                               "children": [
@@ -60035,7 +60139,7 @@
                             {
                               "tag": "div",
                               "attrs": {
-                                "class": "eq-168ghzj eq-5ew4ww"
+                                "class": "eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww"
                               },
                               "events": [],
                               "children": [
@@ -60108,7 +60212,7 @@
                             {
                               "tag": "div",
                               "attrs": {
-                                "class": "eq-168ghzj eq-5ew4ww"
+                                "class": "eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww"
                               },
                               "events": [],
                               "children": [
@@ -60177,7 +60281,7 @@
             {
               "tag": "div",
               "attrs": {
-                "class": "eq-168ghzj eq-5ew4ww"
+                "class": "eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww"
               },
               "events": [],
               "children": [
@@ -62378,7 +62482,7 @@
             {
               "tag": "div",
               "attrs": {
-                "class": "eq-168ghzj eq-5ew4ww"
+                "class": "eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww"
               },
               "events": [],
               "children": [
@@ -64259,7 +64363,7 @@
             {
               "tag": "div",
               "attrs": {
-                "class": "eq-168ghzj eq-5ew4ww"
+                "class": "eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww"
               },
               "events": [],
               "children": [
@@ -66458,7 +66562,7 @@
             {
               "tag": "div",
               "attrs": {
-                "class": "eq-168ghzj eq-5ew4ww"
+                "class": "eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww"
               },
               "events": [],
               "children": [
@@ -68749,7 +68853,7 @@
               "tag": "a",
               "attrs": {
                 "class": "eq-g7fowl",
-                "href": "tel:\u002B351210000000"
+                "href": "tel:+351210000000"
               },
               "events": [],
               "children": [
@@ -69059,7 +69163,7 @@
         {
           "tag": "div",
           "attrs": {
-            "class": "eq-5ew4ww eq-gitzpc"
+            "class": "eq-14287bi eq-1avhl7d eq-1e4k1c eq-5ew4ww eq-gitzpc"
           },
           "events": [],
           "children": [
@@ -69084,7 +69188,7 @@
         {
           "tag": "div",
           "attrs": {
-            "class": "eq-1atufi1 eq-5ew4ww"
+            "class": "eq-14287bi eq-1atufi1 eq-1avhl7d eq-1e4k1c eq-5ew4ww"
           },
           "events": [],
           "children": [
@@ -69120,7 +69224,7 @@
         {
           "tag": "div",
           "attrs": {
-            "class": "eq-5ew4ww eq-a5mb4a"
+            "class": "eq-14287bi eq-1avhl7d eq-1e4k1c eq-5ew4ww eq-a5mb4a"
           },
           "events": [],
           "children": [
@@ -69145,7 +69249,7 @@
         {
           "tag": "div",
           "attrs": {
-            "class": "eq-168ghzj eq-5ew4ww"
+            "class": "eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww"
           },
           "events": [],
           "children": [
@@ -69181,7 +69285,7 @@
         {
           "tag": "div",
           "attrs": {
-            "class": "eq-17rf7tf eq-5ew4ww"
+            "class": "eq-14287bi eq-17rf7tf eq-1avhl7d eq-1e4k1c eq-5ew4ww"
           },
           "events": [],
           "children": [
@@ -69206,7 +69310,7 @@
         {
           "tag": "div",
           "attrs": {
-            "class": "eq-5ew4ww eq-d2rcrc"
+            "class": "eq-14287bi eq-1avhl7d eq-1e4k1c eq-5ew4ww eq-d2rcrc"
           },
           "events": [],
           "children": [
@@ -69242,7 +69346,7 @@
         {
           "tag": "div",
           "attrs": {
-            "class": "eq-5ew4ww eq-gmho7i"
+            "class": "eq-14287bi eq-1avhl7d eq-1e4k1c eq-5ew4ww eq-gmho7i"
           },
           "events": [],
           "children": [
@@ -69267,7 +69371,7 @@
         {
           "tag": "div",
           "attrs": {
-            "class": "eq-5ew4ww eq-gitzpc"
+            "class": "eq-14287bi eq-1avhl7d eq-1e4k1c eq-5ew4ww eq-gitzpc"
           },
           "events": [],
           "children": [
@@ -69951,7 +70055,7 @@
                 {
                   "tag": "div",
                   "attrs": {
-                    "class": "eq-168ghzj eq-5ew4ww"
+                    "class": "eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww"
                   },
                   "events": [],
                   "children": [

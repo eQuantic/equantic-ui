@@ -208,18 +208,10 @@ internal static class PlainClassModule
         return false;
     }
 
-    /// <summary>Marked <c>[ServerOnly]</c>, a type or a method, or a method that implements an interface's that is
-    /// (<see cref="ServerContract"/>). The one reading of the attribute off a symbol, which every rule that asks one
-    /// reads (#1140).</summary>
-    internal static bool IsServerOnly(ISymbol symbol) =>
-        ServerContract.IsMarked(symbol) || symbol is IMethodSymbol method && ServerContract.IsFulfilledBy(method);
-
-    /// <summary>Marked <c>[ServerAction]</c>, read as <see cref="IsServerOnly"/> reads its attribute (#1148).</summary>
-    internal static bool IsServerAction(ISymbol symbol) => ServerActionMark(symbol) is not null;
-
-    /// <summary>The <c>[ServerAction]</c> on <paramref name="symbol"/>, an alias's included, or null.</summary>
-    internal static AttributeData? ServerActionMark(ISymbol symbol) =>
-        symbol.GetAttributes().FirstOrDefault(attribute => attribute.AttributeClass?.Name is "ServerAction" or "ServerActionAttribute");
+    /// <summary>Marked <c>[ServerOnly]</c>, a type or a method, or a method that is handed the mark by what it implements or
+    /// overrides (<see cref="ServerContract.Keeps"/>). The one reading of the attribute off a symbol, which every rule that
+    /// asks one reads (#1140).</summary>
+    internal static bool IsServerOnly(ISymbol symbol) => ServerContract.Keeps(symbol);
 
     /// <summary>Whether <paramref name="type"/> is <c>System.Attribute</c> itself.</summary>
     private static bool IsAttributeRoot(INamedTypeSymbol type) =>
