@@ -461,6 +461,7 @@ test('and a box that fills a filled view and states its least width is the wider
       made.add(child);
       return made;
     };
+    const inside = (child: any) => new Box(new BoxStyle({ width: SizeValue.fill }), Object.assign(new ScrollView(child, 'horizontal'), { fillViewport: true }));
     class Drawn extends StatelessComponent {
       constructor(readonly draw: () => any) {
         super();
@@ -482,7 +483,9 @@ test('and a box that fills a filled view and states its least width is the wider
       'a run': () => new AnimatedBuilder(1, least, null, 0),
       'a column that fills': () => into(new Column(0, 'start', 'stretch', false, null, null, { width: SizeValue.fill }), least()),
       'a share of a row that fills': () => into(new Row(0, 'start', 'center', false, null, null, { width: SizeValue.fill }), new Flexible(least())),
-      'a sideways view in a box': () => new Box(new BoxStyle({ width: SizeValue.fill }), Object.assign(new ScrollView(new Drawn(least), 'horizontal'), { fillViewport: true })),
+      'a view that scrolls down': () => new ScrollView(least(), 'vertical'),
+      'a filled view in a box': () => inside(new Drawn(least)),
+      'hugged: a row in a filled view in a box': () => inside(into(new Row(), least())),
       'hugged: a row': () => into(new Row(), least()),
       'hugged: a column': () => into(new Column(), least()),
       'hugged: a box, under a component': () => new Box(new BoxStyle({ padding: EdgeInsets.all(8) }), new Drawn(least)),
@@ -519,7 +522,7 @@ test('and a box that fills a filled view and states its least width is the wider
   expect(start, 'the text of a row starts where the content before it ends').toBe(900);
   for (const [name, [wide, lines, scrolls]] of Object.entries(seen)) {
     const room = name.includes(', 400') ? 400 : 200;
-    if (name.includes('not filled') || name.startsWith('hugged')) {
+    if ((name.includes('not filled') && !name.startsWith('a filled view')) || name.startsWith('hugged')) {
       // As wide as it takes on one line, in a view that does not fill its viewport and in what takes its width from the box.
       expect(lines, name).toBe(1);
       expect(wide, name).toBeGreaterThan(2000);
