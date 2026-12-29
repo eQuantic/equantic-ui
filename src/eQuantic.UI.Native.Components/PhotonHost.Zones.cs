@@ -154,8 +154,8 @@ public sealed partial class PhotonHost
             var at = regions[target].Element;
             var (drop, corner) = DropIn(zone, node, regions[target].Bounds, zone.Pointer.X - zone.Grab.X,
                 zone.Pointer.Y - zone.Grab.Y);
-            if (zone.Asked is not { } asked || !ReferenceEquals(asked.Zone, at) || asked.Corner != corner)
-                zone.Asked = (at, corner, node.Accepts?.Invoke(drop) != false);
+            if (zone.Asked is not { } asked || !ReferenceEquals(asked.Zone, at) || asked.Id != node.Id || asked.Corner != corner)
+                zone.Asked = (at, node.Id, corner, node.Accepts?.Invoke(drop) != false);
             // The pointer moves within a place without asking again, and the place carries where it is now.
             if (zone.Asked.Value.Accepted) next = (at, node, drop, corner);
         }
@@ -183,7 +183,8 @@ public sealed partial class PhotonHost
         var was = zone.Landing;
         if (was is { } before && (next is not { } after || !ReferenceEquals(after.Zone, before.Zone)))
             before.Node.OnHovered?.Invoke(null);
-        if (next is { } now && (was is not { } then || !ReferenceEquals(then.Zone, now.Zone) || then.Corner != now.Corner))
+        if (next is { } now && (was is not { } then || !ReferenceEquals(then.Zone, now.Zone)
+            || then.Drop.To != now.Drop.To || then.Corner != now.Corner))
             now.Node.OnHovered?.Invoke(now.Drop);
         zone.Landing = next;
     }

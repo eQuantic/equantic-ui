@@ -478,4 +478,55 @@ public class DropZoneHostTests
         week.Dropped.Should().BeEmpty();
         week.Hovered[^1].Drop.Should().BeNull();
     }
+
+    /// <summary>One day shown at a time in one zone, whose id is the day's: an app that turns the page under a carried event.
+    /// Its guard takes nothing on the second day.</summary>
+    private sealed class Pager : StatefulComponent
+    {
+        private int _day = 1;
+
+        public List<string> Heard { get; } = [];
+
+        public void Turn() => SetState(() => _day++);
+
+        public override VisualNode Build(ComponentContext context)
+        {
+            var held = new Stack { Width = DayWidth, Height = DayHeight };
+            held.Add(new Positioned(new DragItem(new Box(new BoxStyle { Width = DayWidth, Height = 48 }), "dentist"), top: 48, start: 0));
+            return new DropZone(held, $"day{_day}", drop => Heard.Add($"dropped {drop.To}"))
+            {
+                Group = "week",
+                Step = new Size(0, HalfHour),
+                Accepts = drop =>
+                {
+                    Heard.Add($"asked {drop.To}");
+                    return drop.To != "day2";
+                },
+                OnHovered = drop => Heard.Add(drop is null ? "left" : $"hovered {drop.To}"),
+            };
+        }
+    }
+
+    /// <summary>A zone given another id where it stands is another place, though the item is over the same step of it: its
+    /// guard is asked, and a day that refuses the event is not handed it.</summary>
+    [Theory]
+    [InlineData(1, new[] { "asked day2", "left" })]
+    [InlineData(2, new[] { "asked day3", "hovered day3", "left", "dropped day3" })]
+    public void AZoneGivenAnotherId_IsAnotherPlace(int turns, string[] expected)
+    {
+        var pager = new Pager();
+        var host = new PhotonHost(pager, PhotonTheme.Instance, TestSettings.Light, 600, 600);
+        host.RenderFrame(new DisplayListBuilder(), 0);
+        host.PressDown(10, 66);
+        host.PointerMove(10, 200);
+        host.RenderFrame(new DisplayListBuilder(), 16);
+        pager.Heard.Clear();
+        for (var turn = 0; turn < turns; turn++) pager.Turn();
+        host.RenderFrame(new DisplayListBuilder(), 32);
+
+        host.PointerMove(11, 201);
+        host.PressUp(11, 201);
+
+        pager.Heard.Should().Equal(expected);
+    }
 }

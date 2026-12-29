@@ -15,7 +15,7 @@ namespace eQuantic.UI.Native.Components;
 /// <item>A scroll view follows the last finger that began to pan it, and goes back to the one before when that one lifts,
 /// as Flutter's <c>MultitouchDragStrategy.latestPointer</c> does.</item>
 /// <item>The caret is the last press's that took it: what another pointer was selecting ends where it is.</item>
-/// <item>One item is carried at a time, the first one's.</item>
+/// <item>One item of a list is carried at a time and one of a zone, the first pressed of each.</item>
 /// </list>
 /// </summary>
 public sealed partial class PhotonHost

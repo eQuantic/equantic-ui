@@ -85,8 +85,7 @@ public sealed partial class PhotonHost
         {
             if (!targets[index].Holder) continue;
             for (var i = 0; i < regions.Count; i++)
-                if (ReferenceEquals(regions[i].Element, targets[index].Element)
-                    && Covers(regions, i, regions[i].Visible, point)) under.Insert(0, regions[i]);
+                if (ReferenceEquals(regions[i].Element, targets[index].Element)) under.Insert(0, regions[i]);
         }
         return under;
     }

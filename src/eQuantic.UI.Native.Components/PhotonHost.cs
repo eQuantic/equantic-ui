@@ -2231,8 +2231,9 @@ public sealed partial class PhotonHost
         _pointerModifiers = modifiers;
         if (kind == PointerKind.Mouse) _pointerAt = new Point(x, y);
         // A canvas being dragged keeps the pointer even when it leaves the box; otherwise the
-        // topmost canvas under the point gets the move, and the one being left gets its leave.
-        var overCanvas = _press.Canvas ?? CanvasUnder(new Point(x, y));
+        // topmost canvas under the point gets the move, and the one being left gets its leave. One that carries an item is
+        // the carry's (#2834).
+        var overCanvas = _press.Canvas ?? (CarriesItem ? null : CanvasUnder(new Point(x, y)));
         if (!Equals(overCanvas, _press.OverCanvas))
         {
             // The frame is owed HERE, not only below: leaving a canvas for empty space announces
@@ -3730,11 +3731,12 @@ public sealed partial class PhotonHost
     /// <paramref name="regions"/>, whose box on screen is <paramref name="box"/>: inside the box and,
     /// for a region a transform drew, inside its own rect once the point is taken back into its
     /// space, since a tilted region's box holds corners its drawing does not (#513).
-    /// <paramref name="drawn"/> asks about a hit region's drawn box rather than its target.
+    /// <paramref name="drawn"/> asks about a hit region's drawn box rather than its target, and a carry goes
+    /// <paramref name="through"/> what its item holds.
     /// </summary>
-    private bool Covers(object regions, int index, Rect box, Point point, bool drawn = false)
+    private bool Covers(object regions, int index, Rect box, Point point, bool drawn = false, Element? through = null)
     {
-        if (!box.Contains(point) || UnderAPanel(regions, index, point)) return false;
+        if (!box.Contains(point) || UnderAPanel(regions, index, point, through)) return false;
         var local = point;
         if (TransformedAt(regions, index) is { } region)
         {
@@ -3823,14 +3825,18 @@ public sealed partial class PhotonHost
     /// <see cref="CoveredByPanel"/> decides for a hit region. Every lookup of a region under a point asks it through
     /// <see cref="Covers"/>, which is what keeps a canvas, a scroll, a drag surface, a table, a context target, a sortable
     /// item, a drop region and a hover region of the page from arming under a panel. A list the mark does not count, the
-    /// hit regions, is left to <see cref="CoveredByPanel"/>.
+    /// hit regions, is left to <see cref="CoveredByPanel"/>. A carry goes <paramref name="through"/> the panels of its item.
     /// </summary>
-    private bool UnderAPanel(object regions, int index, Point point)
+    private bool UnderAPanel(object regions, int index, Point point, Element? through = null)
     {
         if (_lastFrame is not { PanelLayers.Count: > 0 } frame) return false;
         foreach (var layer in frame.PanelLayers)
-            if (layer.Bounds.Contains(point) && index < Before(layer.From, frame, regions)) return true;
+            if (layer.Bounds.Contains(point) && index < Before(layer.From, frame, regions) && !IsOf(layer, through)) return true;
         return false;
+
+        // The first thing a pointer lands on that the panel drew says whose it is.
+        bool IsOf(AnchoredPanelLayer layer, Element? item) => item is not null && layer.From.Pointers < frame.PointerTargets.Count
+            && frame.PointerTargets[layer.From.Pointers].Element is { } at && Holds(item, at);
     }
 
     /// <summary>How many regions of <paramref name="regions"/>, a list of <paramref name="frame"/>, were registered before

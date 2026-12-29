@@ -160,7 +160,6 @@ function scrolls(element: Element): boolean {
   );
 }
 
-
 /** The mark of the live region a carry speaks through. */
 const ANNOUNCER = 'data-eq-sort-announcer';
 
@@ -317,7 +316,7 @@ export interface Takers {
   readonly group: string;
 }
 
-/** What may take an item picked up from `source`, read once, as it is picked up: an app that moves the item while it is
+/** What may take an item picked up from `source`, read once, as it is pressed: an app that moves the item while it is
  * carried may draw something else where its list stood, and in the same element. */
 export function takersOf(source: HTMLElement, mark: string): Takers {
   return { mark, source, group: source.getAttribute(mark) ?? '' };

@@ -29,12 +29,28 @@ internal sealed class PointerTargets
     /// <summary>The node that closes the anchored panel the walk is in when pressed, or null (<see cref="QueuedLayer.Scrim"/>).</summary>
     public VisualNode? Scrim { get; set; }
 
+    /// <summary>The place in the tree of the fixed chrome the walk is painting, or null (<see cref="KeepPlace"/>).</summary>
+    public int? WrittenAt { get; set; }
+
+    /// <summary>
+    /// Keeps the place of a node that is painted later than where it is written, a header fixed to the window: an entry
+    /// that draws and answers nothing, inside every node open there, so what holds the header is still what it is inside
+    /// of when a pointer lands on it.
+    /// </summary>
+    public int KeepPlace()
+    {
+        _entries.Add(new PointerTarget(default, default, _entries.Count + 1, Solid: false, Hears: null, Element: null,
+            WrittenAt: WrittenAt));
+        return _entries.Count - 1;
+    }
+
     /// <summary>Empties the collector for a frame that reuses it (<see cref="FrameRegions.Reuse"/>).</summary>
     public void Clear()
     {
         _entries.Clear();
         _open.Clear();
         Scrim = null;
+        WrittenAt = null;
     }
 
     /// <summary>A node's visit begins, at <paramref name="commands"/> written. What the node around it wrote since
@@ -44,7 +60,8 @@ internal sealed class PointerTargets
         if (_open.Count > 0 && commands > _open[^1].Mark) MarkSolid(_open[^1].Index);
         _open.Add((_entries.Count, commands));
         _entries.Add(new PointerTarget(bounds, visible, End: -1, Solid: false,
-            PointerTarget.IsFor(source) ? source : null, element, Scrim is { } scrim && ReferenceEquals(scrim, source)));
+            PointerTarget.IsFor(source) ? source : null, element, Scrim is { } scrim && ReferenceEquals(scrim, source),
+            WrittenAt));
     }
 
     /// <summary>The innermost node's visit ends, at <paramref name="commands"/> written: what it wrote since its

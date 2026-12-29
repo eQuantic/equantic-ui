@@ -268,7 +268,7 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
         (s.Press.Fixed ??= []).Add(new FixedChrome(
             s with { Input = s.Input.AtTheWindow(), UnderTransform = false, Ring = null, Room = null },
             s.Press.SurfaceScrolled, s.Press.InScrolledHeader, s.Press.CollapseFraction, s.Input.PlaceInDocument,
-            StatesOfItsControl(s)));
+            StatesOfItsControl(s), s.Input.Targets?.KeepPlace()));
 
     /// <summary>
     /// The states a layer written here is drawn in when it is painted, after the page or at the window: its control's,
@@ -302,7 +302,11 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
             press.CollapseFraction = chrome.CollapseFraction;
             press.Leave(chrome.States);
             var since = chrome.State.Input.PlaceInDocument;
+            var targets = chrome.State.Input.Targets;
+            var place = targets?.WrittenAt;
+            if (targets is not null) targets.WrittenAt = chrome.Target;
             Emit(chrome.State);
+            if (targets is not null) targets.WrittenAt = place;
             var moved = chrome.State.Input.ReturnToDocument(chrome.Place, since);
             // Every later one stands after this one in the document, so each moves by what this one returned.
             for (var o = i + 1; o < fixedChrome.Count; o++)
@@ -316,9 +320,10 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
     /// <summary>Fixed chrome kept for the end of its layer: how it is painted, whether the surface it is written in had
     /// scrolled and whether it stands in a scrolled header, how far the collapsing header it is written in has collapsed
     /// (the fraction the web's <c>--eq-collapse</c> hands it through the document, #1558), its place in the
-    /// document, and the states of the control it is a part of (<see cref="StatesOfItsControl"/>).</summary>
+    /// document, the states of the control it is a part of (<see cref="StatesOfItsControl"/>), and the entry that keeps its
+    /// place among what a pointer lands on (<see cref="PointerTargets.KeepPlace"/>).</summary>
     internal readonly record struct FixedChrome(EmitState State, bool SurfaceScrolled, bool InScrolledHeader,
-        float? CollapseFraction, InputSink.DocumentPlace Place, ControlScope States);
+        float? CollapseFraction, InputSink.DocumentPlace Place, ControlScope States, int? Target);
 
     /// <summary>
     /// Emits the raised children, each returning its stops and shortcuts to its place; a place after it (or at it, for

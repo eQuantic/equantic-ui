@@ -33,6 +33,6 @@ internal sealed class ZoneGesture(Element item, DragItem itemNode, Element sourc
     public (Element Zone, DropZone Node, ZoneDrop Drop, Point Corner)? Landing { get; set; }
 
     /// <summary>The last place a pointer offered a zone's guard, and whether the guard took it: a guard is asked once per
-    /// place.</summary>
-    public (Element Zone, Point Corner, bool Accepted)? Asked { get; set; }
+    /// place, and a zone given another id where it stands, the next week's Monday, is another place.</summary>
+    public (Element Zone, string Id, Point Corner, bool Accepted)? Asked { get; set; }
 }

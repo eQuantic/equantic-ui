@@ -167,28 +167,35 @@ public sealed partial class PhotonHost
     /// <summary>The listeners and the gesture detectors of <paramref name="targets"/> that hear a pointer at
     /// <paramref name="point"/>, as indices, the latest painted first: one hit test for both, as Flutter's is one
     /// for every render object, so an opaque detector hides a listener behind it and the other way round. What takes a
-    /// carried item or files is found by it too (#2834). A carry goes <paramref name="through"/> its item's subtree, and
-    /// through the scrim that hears a press outside an open panel: one that paints is covered by what it paints.</summary>
+    /// carried item or files is found by it too (#2834). Each stands where it is drawn: one a transform turned is asked in
+    /// its own space, so the empty corners of the box around it hide nothing (<see cref="Covers"/>). A carry goes
+    /// <paramref name="through"/> all its item holds, a panel or a header painted elsewhere included, and through the scrim
+    /// that hears a press outside an open panel: one that paints is covered by what it paints.</summary>
     private List<int> HeardAt(IReadOnlyList<PointerTarget> targets, Point point, Element? through = null)
     {
         var under = new List<ListenerHits.Under>();
         var indices = new List<int>();
         for (var i = 0; i < targets.Count; i++)
         {
-            if (through is not null && ReferenceEquals(targets[i].Element, through))
-            {
-                i = targets[i].End - 1;
-                continue;
-            }
             // What an anchored panel stands over hears none of the pointer where the panel is (#2321).
-            if (!targets[i].Visible.Contains(point) || UnderAPanel(targets, i, point)) continue;
+            if (!Covers(targets, i, targets[i].Visible, point, through: through)
+                || (through is not null && targets[i].Element is { } at && Holds(through, at))) continue;
             under.Add(new ListenerHits.Under(i, targets[i].End, targets[i].Solid && !(targets[i].Scrim && through is not null),
-                targets[i].Behavior));
+                targets[i].Behavior, WrittenAt(targets, i)));
             indices.Add(i);
         }
         var heard = ListenerHits.Hear(under);
         for (var i = 0; i < heard.Count; i++) heard[i] = indices[heard[i]];
         return heard;
+    }
+
+    /// <summary>The places the <paramref name="index"/>th entry is written at, where it is painted elsewhere: its own, then
+    /// that of what it is in when that one is painted elsewhere too, as a header a component builds is.</summary>
+    private static List<int>? WrittenAt(IReadOnlyList<PointerTarget> targets, int index)
+    {
+        List<int>? places = null;
+        for (var at = targets[index].WrittenAt; at is { } place; at = targets[place].WrittenAt) (places ??= []).Add(place);
+        return places;
     }
 
     /// <summary>Tells the followed listeners, each found in the current frame by its position, so a rebuilt

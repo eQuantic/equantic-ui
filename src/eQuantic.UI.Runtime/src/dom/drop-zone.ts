@@ -124,8 +124,9 @@ function report(zone: HTMLElement, drop: ZoneDrop | null): void {
   zone.dispatchEvent(new CustomEvent('eq-zone-hovered', { detail: drop }));
 }
 
+/** Whether two places are one. A zone given another id where it stands, the next week's Monday, is another place. */
 function same(a: Carried, b: Carried): boolean {
-  return a.corner.x === b.corner.x && a.corner.y === b.corner.y;
+  return a.drop.to === b.drop.to && a.corner.x === b.corner.x && a.corner.y === b.corner.y;
 }
 
 function onPointerDown(down: PointerEvent): void {

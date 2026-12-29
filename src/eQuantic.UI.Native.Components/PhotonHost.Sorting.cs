@@ -136,6 +136,10 @@ public sealed partial class PhotonHost
         return false;
     }
 
+    /// <summary>Whether the pointer whose event is handled carries an item, of a list or of a zone.</summary>
+    private bool CarriesItem => _sort is { Active: true } sort && ReferenceEquals(sort.Press, _press)
+        || _zone is { Active: true } zone && ReferenceEquals(zone.Press, _press);
+
     /// <summary>Picks a carried item up, a sortable list's or a drop zone's (#2117): dimmed in its place, its copy to be
     /// recorded by the next frame, in the look of the theme with <paramref name="own"/> laid over it; and the press, the
     /// scroll and the drag under it let go of the pointer. Answers false when the item keeps no lift.</summary>
@@ -252,11 +256,7 @@ public sealed partial class PhotonHost
         {
             if (!targets[index].Holder) continue;
             for (var i = regions.Count - 1; i >= 0; i--)
-            {
-                if (!ReferenceEquals(regions[i].Element, targets[index].Element) || !carry.Takes(regions[i])) continue;
-                // The hit test reads the box a holder is drawn in; one a transform turned is asked in its own space.
-                if (Covers(regions, i, regions[i].Visible, carry.Pointer)) return i;
-            }
+                if (ReferenceEquals(regions[i].Element, targets[index].Element) && carry.Takes(regions[i])) return i;
         }
         return -1;
     }

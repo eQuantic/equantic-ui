@@ -183,8 +183,7 @@ public sealed partial class PhotonHost
     private void TickHold((Point At, double? PressedAtMs, Element Target, PointerKind Kind) hold, double timeMs)
     {
         // A hold that lifted a sortable item is the lift's (250 ms, before this one's 500): it asks for nothing.
-        if (_sort is { Active: true } sort && ReferenceEquals(sort.Press, _press)
-            || _zone is { Active: true } zone && ReferenceEquals(zone.Press, _press))
+        if (CarriesItem)
         {
             _press.ContextHold = null;
             return;

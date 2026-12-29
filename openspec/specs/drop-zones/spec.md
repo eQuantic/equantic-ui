@@ -160,10 +160,13 @@ The zone an item carried by a pointer is offered to SHALL be found on the path a
 down from what is painted last, the innermost zone of the item's group around each thing under the pointer, until something
 that draws or answers there is met. What stands over a zone and draws or answers there SHALL keep the item from it: a box
 that paints, a control, an open anchored panel, an opaque listener, and a dialog or another layer over the page though it is
-declared inside the zone. What the zone itself holds SHALL NOT, and neither SHALL a box that paints nothing, the scrim that
-closes an open panel when it paints nothing, the carried item where it stood, a tooltip, nor the copy that follows the
-pointer. The pointer that carries an item SHALL be the carry's until its release, over an embedded page too. A zone that paints
-nothing SHALL be found over the whole of its box while an item is carried, and SHALL take no press from the page behind it.
+declared inside the zone. What the zone itself holds SHALL NOT, a header it holds fixed to the window included, and neither
+SHALL a box that paints nothing, the scrim that closes an open panel when it paints nothing, the carried item where it stood
+with all it holds, a panel it opened included, a tooltip, nor the copy that follows the pointer. A box a transform turned
+stands over what is under its shape, and not under the empty corners around it. The pointer that carries an item SHALL be the
+carry's until its release, over an embedded page and over a drawing too. A zone that paints nothing SHALL be found over the
+whole of its box while an item is carried, and SHALL take no press from the page behind it. A zone given another id where it
+stands SHALL be another place: its guard is asked and its callbacks hear it, though the item is over the same corner of it.
 
 #### Scenario: A card drawn over the day
 
@@ -181,6 +184,17 @@ nothing SHALL be found over the whole of its box while an item is carried, and S
 - **WHEN** Tuesday's zone is a column that paints nothing and holds no block, and the dentist's block is released with the
   pointer over it
 - **THEN** Tuesday's `OnDropped` receives the drop
+
+#### Scenario: A header the day holds
+
+- **WHEN** Monday's zone holds a header fixed to the window, and the dentist's block is released with the pointer over it
+- **THEN** Monday's `OnDropped` receives the drop
+
+#### Scenario: The day turns under the block
+
+- **WHEN** a zone whose id was `day1` is given the id `day2` under a held block, its guard refuses `day2`, and the block is
+  moved and released there
+- **THEN** the guard was asked for `day2`, `OnHovered` received `null`, and no `OnDropped` runs
 
 #### Scenario: A panel that hangs from the day
 

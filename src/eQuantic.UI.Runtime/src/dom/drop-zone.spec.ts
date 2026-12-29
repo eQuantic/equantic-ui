@@ -113,6 +113,40 @@ class Board extends StatefulComponent {
   }
 }
 
+/** One day shown at a time in one zone, whose id is the day's: an app that turns the page under a carried event. Its guard
+ * takes nothing on the second day. */
+class Pager extends StatefulComponent {
+  readonly heard: string[] = [];
+  private day = 1;
+
+  turn(): void {
+    this.setState(() => (this.day += 1));
+  }
+
+  build(): never {
+    const held = new Stack();
+    held.add(
+      new Positioned(new DragItem(new Text('dentist') as never, 'dentist') as never, 48, null, null, 0) as never,
+    );
+    return new DropZone(
+      held as never,
+      `day${this.day}`,
+      (drop: ZoneDrop) => void this.heard.push(`dropped ${drop.to}`),
+      null,
+      {
+        group: 'week',
+        step: new Size(0, 24),
+        accepts: (drop: ZoneDrop) => {
+          this.heard.push(`asked ${drop.to}`);
+          return drop.to !== 'day2';
+        },
+        onHovered: (drop: ZoneDrop | null) =>
+          void this.heard.push(drop === null ? 'left' : `hovered ${drop.to}`),
+      },
+    ) as never;
+  }
+}
+
 const last = <T>(values: T[]): T | undefined => values[values.length - 1];
 
 type Drawn = { left: number; top: number; width: number; height: number };
@@ -418,6 +452,24 @@ describe('items carried over a zone', () => {
     expect(last(hovered)).toBeNull();
     pointer(document, 'pointerup', 250, 110);
     expect(dropped).toHaveLength(0);
+  });
+
+  it.each([
+    [1, ['asked day2', 'left']],
+    [2, ['asked day3', 'hovered day3', 'left', 'dropped day3']],
+  ])('asks the guard of a zone given another id where it stands, after %i turns', async (turns, expected) => {
+    const pager = new Pager();
+    const container = mount(pager);
+    pointer(block(container, 'dentist'), 'pointerdown', 10, 66);
+    pointer(document, 'pointermove', 10, 200);
+    pager.heard.length = 0;
+    for (let turn = 0; turn < turns; turn++) pager.turn();
+    await vi.waitFor(() => expect(container.querySelector(`[data-eq-zone-id="day${turns + 1}"]`)).not.toBeNull());
+
+    pointer(document, 'pointermove', 11, 201);
+    pointer(document, 'pointerup', 11, 201);
+
+    expect(pager.heard).toEqual(expected);
   });
 
   it('dims the item under a copy that follows, which is no zone and no item of its own, and Escape puts it back', () => {

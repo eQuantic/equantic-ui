@@ -19,8 +19,11 @@ namespace eQuantic.UI.Native.Components;
 /// <param name="Element">Its position, by which a pointer followed from its down finds it in a later frame.</param>
 /// <param name="Scrim">Whether it is what an open anchored panel puts under itself to hear a press outside it, which is no
 /// part of a carry: the item was picked up already (<see cref="PointerTargets.Scrim"/>).</param>
+/// <param name="WrittenAt">The entry that keeps its place in the tree, where the node is painted elsewhere
+/// (<see cref="PointerTargets.KeepPlace"/>), or null.</param>
 internal readonly record struct PointerTarget(
-    Rect Bounds, Rect Visible, int End, bool Solid, VisualNode? Hears, Element? Element, bool Scrim = false)
+    Rect Bounds, Rect Visible, int End, bool Solid, VisualNode? Hears, Element? Element, bool Scrim = false,
+    int? WrittenAt = null)
 {
     /// <summary>The listener this entry is, or null.</summary>
     public Listener? Listener => Hears as Listener;

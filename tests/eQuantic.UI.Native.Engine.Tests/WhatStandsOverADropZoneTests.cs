@@ -165,6 +165,133 @@ public class WhatStandsOverADropZoneTests
     public void BesideWhatStandsOverIt_ItStillTakesTheDrop(Holder holder) =>
         Carry(new Page(holder, Over.ABox), 50, 250)[^1].Should().Be("page took dentist");
 
+    /// <summary>What stands in the holder, or over it, in the cases below.</summary>
+    public enum Part { AFixedHeader, AFixedHeaderOfAComponent, AFixedHeaderOverIt, ATurnedCardOverIt, AnOpenPanelOfTheItem }
+
+    /// <summary>A header of the whole width fixed to the window's top, which a component of the app's builds.</summary>
+    private sealed class Header : StatelessComponent
+    {
+        public override VisualNode Build(ComponentContext context) => Fixed();
+
+        public static Pinned Fixed() =>
+            new(new Box(new BoxStyle { Width = 400, Height = 40, Background = PhotonTheme.Instance.Surface })) { Float = true };
+    }
+
+    /// <summary>A holder 400 by 400 with an item 100 by 48 a hundred down, and <paramref name="part"/>.</summary>
+    private sealed class Holds(Holder holder, Part part) : StatefulComponent
+    {
+        public List<string> Heard { get; } = [];
+
+        public override VisualNode Build(ComponentContext context)
+        {
+            VisualNode block = new Box(new BoxStyle { Width = 100, Height = 48, Background = PhotonTheme.Instance.Surface });
+            if (part == Part.AnOpenPanelOfTheItem)
+                block = new Anchored(block, new Box(new BoxStyle { Width = 200, Height = 100, Background = PhotonTheme.Instance.Surface }),
+                    AnchorPlacement.BottomStart, gap: 0, open: true);
+            var held = new Stack { Width = 400, Height = 400 };
+            held.Add(new Positioned(holder == Holder.Zone ? new DragItem(block, "dentist") : new SortableItem(block, "dentist"), top: 100, start: 0));
+            if (part == Part.AFixedHeader) held.Add(Header.Fixed());
+            if (part == Part.AFixedHeaderOfAComponent) held.Add(new Header());
+            var page = new Stack { Width = 400, Height = 400 };
+            page.Add(holder == Holder.Zone
+                ? new DropZone(held, "page", drop => Heard.Add($"page took {drop.Item}"))
+                : new Sortable(held, "page", drop => Heard.Add($"page took {drop.Item}")));
+            if (part == Part.AFixedHeaderOverIt) page.Add(Header.Fixed());
+            if (part == Part.ATurnedCardOverIt)
+                page.Add(new Positioned(new Box(new BoxStyle
+                {
+                    Width = 100, Height = 100, Background = PhotonTheme.Instance.Surface, Transform = Transform2D.Rotate(45),
+                }), top: 200, start: 200));
+            return page;
+        }
+    }
+
+    /// <summary>
+    /// A header fixed to the window is painted over the page and is still what holds it: an item let go on it is the
+    /// holder's it is written in, and not the one's it only stands over. A turned card covers what is under its shape and not
+    /// what is under the empty corners of the box around it, and a panel the item itself opened goes with the item.
+    /// </summary>
+    [Theory]
+    [InlineData(Holder.Zone, Part.AFixedHeader, 200f, 20f, true)]
+    [InlineData(Holder.Zone, Part.AFixedHeaderOfAComponent, 200f, 20f, true)]
+    [InlineData(Holder.Zone, Part.AFixedHeaderOverIt, 200f, 20f, false)]
+    [InlineData(Holder.Zone, Part.ATurnedCardOverIt, 205f, 205f, true)]
+    [InlineData(Holder.Zone, Part.ATurnedCardOverIt, 250f, 190f, false)]
+    [InlineData(Holder.Zone, Part.AnOpenPanelOfTheItem, 60f, 200f, true)]
+    [InlineData(Holder.List, Part.AFixedHeader, 200f, 20f, true)]
+    [InlineData(Holder.List, Part.AFixedHeaderOfAComponent, 200f, 20f, true)]
+    [InlineData(Holder.List, Part.AFixedHeaderOverIt, 200f, 20f, false)]
+    [InlineData(Holder.List, Part.ATurnedCardOverIt, 205f, 205f, true)]
+    [InlineData(Holder.List, Part.ATurnedCardOverIt, 250f, 190f, false)]
+    [InlineData(Holder.List, Part.AnOpenPanelOfTheItem, 60f, 200f, true)]
+    public void WhatIsPaintedElsewhere_IsStillOfWhatItIsWrittenIn_AndATurnedCardCoversItsShape(
+        Holder holder, Part part, float x, float y, bool taken)
+    {
+        var page = new Holds(holder, part);
+        var host = Settled(page);
+        host.PressDown(10, 110);
+        host.PointerMove(20, 120);
+        host.RenderFrame(new DisplayListBuilder(), 32);
+        host.PointerMove(x, y);
+        host.RenderFrame(new DisplayListBuilder(), 48);
+        host.PressUp(x, y);
+
+        page.Heard.Should().Equal(taken ? ["page took dentist"] : Array.Empty<string>());
+    }
+
+    /// <summary>Files are taken over the page's own fixed header too, and a listener around the page hears the pointer there,
+    /// as in a browser, where the header's element is inside the page's.</summary>
+    [Fact]
+    public void AFixedHeader_IsInsideThePageThatHoldsIt_ForFilesAndForAListener()
+    {
+        var heard = new List<float>();
+        var page = new Stack { Width = 400, Height = 400 };
+        page.Add(new Box(new BoxStyle { Width = 400, Height = 400, Background = PhotonTheme.Instance.Surface }));
+        page.Add(Header.Fixed());
+        var host = Settled(new Listener(new DropTarget(page, _ => { })) { OnPointerHover = at => heard.Add(at.Position.Y) });
+
+        host.DragFilesOver(new Point(200, 200)).Should().BeTrue();
+        host.DragFilesOver(new Point(200, 20)).Should().BeTrue();
+        host.PointerMove(200, 200);
+        host.PointerMove(200, 20);
+
+        heard.Should().Equal(200f, 20f);
+    }
+
+    /// <summary>The pointer that carries an item is the carry's: a drawing it passes over hears it before and after, and
+    /// nothing of it between.</summary>
+    [Fact]
+    public void ADrawingUnderACarriedItem_HearsNothingOfThePointer()
+    {
+        var heard = new List<string>();
+        var held = new Stack { Width = 400, Height = 400 };
+        held.Add(new Positioned(new DragItem(new Box(new BoxStyle { Width = 100, Height = 48 }), "dentist"), top: 0, start: 0));
+        held.Add(new Positioned(new Canvas(_ => { })
+        {
+            Width = 200, Height = 100, OnPointerMove = _ => heard.Add("moved"), OnPointerLeave = () => heard.Add("left"),
+        }, top: 200, start: 100));
+        var host = Settled(new DropZone(held, "page", _ => heard.Add("took")));
+
+        host.PressDown(10, 10);
+        host.PointerMove(20, 20);
+        host.RenderFrame(new DisplayListBuilder(), 32);
+        host.PointerMove(200, 250);
+        host.PointerMove(201, 250);
+        host.PressUp(201, 250);
+        host.RenderFrame(new DisplayListBuilder(), 48);
+        host.PointerMove(202, 250);
+
+        heard.Should().Equal("took", "moved");
+    }
+
+    private static PhotonHost Settled(VisualNode page)
+    {
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 800, 800);
+        host.RenderFrame(new DisplayListBuilder(), 0);
+        host.RenderFrame(new DisplayListBuilder(), 16);
+        return host;
+    }
+
     /// <summary>Two holders side by side, 100 wide each, and an item of the first that reaches 60 into the second.</summary>
     private sealed class Neighbours(Holder holder) : StatefulComponent
     {
