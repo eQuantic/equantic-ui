@@ -434,8 +434,8 @@ internal sealed partial class EmitVisitor
         if (states.Scrolled is { } scrolled) style = Lay(style, scrolled, corners);
         // The nearest collapsing header's collapse, over the scroll and under every state (#1558).
         if (box.Style.Collapsed is { IsEmpty: false } collapsed && press.CollapseFraction is { } fraction)
-            style = new CollapsedLook(box.Style, collapsed, fraction, states.Hover, states.Focus, states.Pressed,
-                s.Ink(null), s.Theme, s.Mode, s.Contrast).Over(style);
+            style = new CollapsedLook(box.Style, collapsed, fraction, states.Populated, states.Hover, states.Focus,
+                states.Pressed, s.Ink(null), s.Theme, s.Mode, s.Contrast).Over(style);
         // The control holding text (#3010), over the scroll and the collapse and under every other state.
         if (states.Populated is { } populated) style = Lay(style, populated, corners);
         if (states.Hover is { } hover) style = Lay(style, hover, corners);

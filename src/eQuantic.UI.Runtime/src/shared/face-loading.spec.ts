@@ -47,7 +47,7 @@ describe('a page that measured text in a face still loading', () => {
     vi.restoreAllMocks();
   });
 
-  const brand = { size: 17, lineHeight: 22, weight: 'regular', tracking: 0, family: new FontFamily('Brand Sans') };
+  const brand = { size: 17, lineHeight: 22, weight: 'regular', tracking: 0, family: new FontFamily('Brand Sans', []) };
 
   it('rebuilds once the face has loaded, however many times it measured', async () => {
     const { measurePhotonText } = await import('./photon-context');
@@ -85,7 +85,7 @@ describe('a page that measured text in a face still loading', () => {
     const { measurePhotonText } = await import('./photon-context');
     const { setPassInvalidator } = await import('./pass-invalidator');
     const rebuild = vi.fn();
-    const broken = { ...brand, family: new FontFamily('Broken Sans') };
+    const broken = { ...brand, family: new FontFamily('Broken Sans', []) };
 
     setPassInvalidator(rebuild);
     measurePhotonText('Handgloves', broken);

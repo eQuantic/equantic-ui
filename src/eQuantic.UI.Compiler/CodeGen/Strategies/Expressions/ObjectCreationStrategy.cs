@@ -289,10 +289,9 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
             return BuildClassConstruction(creation, plain, context);
 
         var arguments = new List<JsExpr>();
-        var emittedSlots = 0;
 
         var ordered = OrderedArguments(creation, context);
-        emittedSlots = ordered.Count;
+        var emittedSlots = ordered.Count;
         arguments.AddRange(ordered);
 
         // A COLLECTION initializer (`new Column(gap) { a, b }`) is Add-per-element in C# — it must
@@ -518,10 +517,6 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
         && (context.SemanticHelper.GetOperation(capacity)?.ConstantValue is { HasValue: true, Value: int and >= 0 }
             || capacity is LiteralExpressionSyntax { Token.Value: int and >= 0 });
 
-    /// <summary>A target-typed list's constructor arguments, converted in its parameters' order.</summary>
-    private static IReadOnlyList<JsExpr> ListArguments(BaseObjectCreationExpressionSyntax creation, ConversionContext context) =>
-        creation.ArgumentList is { Arguments.Count: > 0 } ? OrderedArguments(creation, context) : [];
-
     /// <summary>
     /// Values that stand where ONE expression is read, as they always stood: the only one, or all of
     /// them spliced in as text, a comma expression, for a node constructed with arguments.
@@ -680,18 +675,17 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
         || expression is IdentifierNameSyntax && context.SemanticHelper.GetSymbol(expression) is ILocalSymbol or IParameterSymbol or IFieldSymbol;
 
     /// <summary>
-    /// What the construction passes the twin's constructor, in its places: the arguments it writes, and what C# hands a
-    /// component for a service it leaves out (<see cref="ServicePlaces"/>), which a construction with no argument hands too.
+    /// What the construction passes the twin's constructor, in its places: the arguments it writes, the elements it lists for a
+    /// params parameter packed, none of them included, where a component's was handed nothing and read undefined (#2852), and
+    /// what C# hands a component for a service it leaves out (<see cref="ServicePlaces"/>), which a construction with no
+    /// argument hands too.
     /// </summary>
     private static IReadOnlyList<JsExpr> OrderedArguments(BaseObjectCreationExpressionSyntax creation, ConversionContext context)
     {
         var args = creation.ArgumentList?.Arguments ?? default;
         var symbol = context.SemanticHelper.GetConstructor(creation);
         if (symbol is not null && ServicePlaces.Of(symbol) is { } services) return WithServices(creation, args, symbol, services, context);
-        if (args.Count == 0) return [];
 
-        // A collection handed whole to a params parameter is spread into the twin's rest parameter:
-        // `new FontFamily("Brand", [regular, italic])` held one file, an array, where C# holds two.
         var converted = args.Select(a => BoundArguments.Convert(a, context)).ToList();
         // The elements a call lists for a params parameter that is an array go to it packed (#1192).
         if (!args.Any(a => a.NameColon != null)) return BoundArguments.Packed(creation, converted, symbol, context);
@@ -699,10 +693,11 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
         if (symbol is not { } ctor) return converted;
 
         var places = BoundArguments.InPlaces(args, ctor);
-        var lastSet = Array.FindLastIndex(places, place => place is not null);
+        var packed = BoundArguments.PackedPlace(creation, ctor, context);
+        var lastSet = Math.Max(packed, Array.FindLastIndex(places, place => place is not null));
         // Each argument is evaluated in the order it is written, as C# evaluates it (#1071).
         return BoundArguments.PassedInPlaces(args, converted, places, Enumerable.Range(0, lastSet + 1),
-            ordinal => DefaultOf(ctor.Parameters[ordinal], context), BoundArguments.PackedPlace(creation, ctor, context), context);
+            ordinal => DefaultOf(ctor.Parameters[ordinal], context), packed, context);
     }
 
     /// <summary>The arguments of a component's construction whose twin takes a service, each where the twin's constructor
@@ -787,8 +782,7 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
             // construction below names it itself.
             if (type is INamedTypeSymbol vocabulary) vocabulary.RegisterIntroduced(context);
             var parts = new List<JsExpr>();
-            if (creation.ArgumentList != null)
-                parts.AddRange(OrderedArguments(creation, context));
+            parts.AddRange(OrderedArguments(creation, context));
             var specs = HydrationSpecs(creation, type, context);
             // The config object rides the TRAILING slot of a twin that takes one: a call that supplied fewer
             // positional arguments than the constructor's arity must first fill the skipped parameters
@@ -949,23 +943,23 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
     /// align slot of `new DataColumn("Customer", track, Sortable: true)`: the column stopped being
     /// sortable on the client only, and hydration failed on the header it rendered.
     /// <para>
-    /// A <c>params</c> parameter is a rest parameter on the twin, so a collection handed whole, which C#
-    /// also allows, is spread, or it would arrive as one element (an invocation does the same).
+    /// The elements the call lists for a <c>params</c> parameter are packed into its array, and a collection
+    /// handed whole, null among them, is passed as it is (<see cref="BoundArguments.TakesAnArray"/>).
     /// </para>
     /// </summary>
     private static IReadOnlyList<JsExpr> ConstructorArguments(BaseObjectCreationExpressionSyntax creation, IMethodSymbol? ctor,
         ConversionContext context)
     {
-        if (creation.ArgumentList is not { Arguments.Count: > 0 } list) return [];
+        if (creation.ArgumentList is not { Arguments.Count: > 0 } list) return BoundArguments.Packed(creation, [], ctor, context);
         var converted = list.Arguments.Select(argument => BoundArguments.Convert(argument, context)).ToList();
         if (ctor is null || !list.Arguments.Any(argument => argument.NameColon != null))
             return BoundArguments.Packed(creation, converted, ctor, context);
 
         var places = BoundArguments.InPlaces(list.Arguments, ctor);
-        var last = Array.FindLastIndex(places, place => place != null);
+        var packed = BoundArguments.PackedPlace(creation, ctor, context);
+        var last = Math.Max(packed, Array.FindLastIndex(places, place => place != null));
         // Each argument is evaluated in the order it is written, as C# evaluates it (#1071).
-        return BoundArguments.PassedInPlaces(list.Arguments, converted, places, Enumerable.Range(0, last + 1), _ => Undefined,
-            BoundArguments.PackedPlace(creation, ctor, context), context);
+        return BoundArguments.PassedInPlaces(list.Arguments, converted, places, Enumerable.Range(0, last + 1), _ => Undefined, packed, context);
     }
 
     /// <summary>The two types the runtime has the shape of alone (<see cref="TypeSymbolExtensions.IsAShape"/>).</summary>
@@ -1051,10 +1045,10 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
 
             // A list one of whose elements an extension adds, as the explicit form applies it.
             if (ListAddedByAnExtension(creation.Initializer, target, context) is { } listed)
-                return ObjectInitializer.Apply(Listed(creation, ListArguments(creation, context), [], context), listed, context);
+                return ObjectInitializer.Apply(Listed(creation, OrderedArguments(creation, context), [], context), listed, context);
 
             // A list, as the explicit form builds one: what its constructor copies, then its elements.
-            if (IsList(target)) return ListLiteral(creation, ListArguments(creation, context), context);
+            if (IsList(target)) return ListLiteral(creation, OrderedArguments(creation, context), context);
 
             // `new() { … }` on a collection (or with no resolvable named target) → the initializer IS
             // the value. A dictionary target is DictionaryStrategy's.
@@ -1062,7 +1056,7 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
         }
 
         // A list with no initializer: the copy of its source, or an empty one.
-        if (IsList(ms?.ContainingType)) return ListLiteral(creation, ListArguments(creation, context), context);
+        if (IsList(ms?.ContainingType)) return ListLiteral(creation, OrderedArguments(creation, context), context);
 
         // Collection target with no initializer → empty literal.
         if (typeDisplay.Contains("List<") || typeDisplay.Contains("IEnumerable<") ||

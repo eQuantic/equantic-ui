@@ -1,5 +1,6 @@
 {
-  "a-state-that-fits-beside-one-that-does-not": "eq-box eq-15pmgks eq-16r7fqf eq-1wza9vf eq-kngwsg eq-18vrday eq-1gv69p6 eq-1j01jam eq-1olz58q eq-4xo2h9",
+  "a-state-draws-the-only-border": "eq-box eq-kngwsg eq-vbgyzw eq-41memt eq-ggkyu eq-q3ub0z eq-skt7mi",
+  "a-state-that-fits-beside-one-that-does-not": "eq-box eq-15pmgks eq-16r7fqf eq-1wza9vf eq-kngwsg eq-18vrday eq-1gv69p6 eq-1j01jam eq-1olz58q eq-4xo2h9 eq-ggkyu",
   "border-over-an-outline": "eq-box eq-1dy5j3c eq-1k32sqx eq-vbgyzw eq-1gv69p6 eq-lsscb7 eq-muiuht",
   "centred": "eq-box eq-1k32sqx eq-usrcz0 eq-ync4er",
   "cut-out": "eq-box eq-cut eq-113gfw4 eq-1bf5r2u eq-1ec3zt3 eq-1eviv88 eq-1kp60jd eq-1lsmlqx eq-1ri9f8p eq-1v555a6 eq-4no8vd eq-90fhz4 eq-imgi0i eq-ix1xin eq-m1jiw8 eq-p0m1w4 eq-tpj5tm eq-z2pkxm",
@@ -15,7 +16,7 @@
   "outline-over-a-border": "eq-box eq-1aoicmy eq-1kxrqu2 eq-41memt eq-y9kd8z",
   "outside": "eq-box eq-1ntemht eq-vbgyzw eq-ync4er",
   "overlaid": "eq-box eq-vbgyzw eq-ync4er eq-z251y0",
-  "pinned-scrolled": "eq-16r7fqf eq-1xlbso6 eq-1yhij0h eq-26zue0 eq-2jl817 eq-1esdl1l eq-1rb2mrr",
+  "pinned-scrolled": "eq-16r7fqf eq-1xlbso6 eq-1yhij0h eq-26zue0 eq-2jl817 eq-x79fcf eq-1esdl1l eq-1rb2mrr",
   "sides-alike": "eq-box eq-1aoicmy",
   "start-apart-from-end": "eq-box eq-19ajv26 eq-1wwwkk6 eq-1yl2dxn eq-58vsw7 eq-jwgnx8",
   "state-no-room": "eq-box eq-16r7fqf eq-1wza9vf eq-kngwsg eq-1xgyh6w",
@@ -24,5 +25,6 @@
   "state-takes-an-outline-away": "eq-box eq-1dy5j3c eq-1k32sqx eq-muiuht",
   "state-takes-it-away": "eq-box eq-1aoicmy eq-y9kd8z",
   "state-takes-padding": "eq-box eq-1aoicmy eq-vbgyzw eq-1gv69p6 eq-ab0hh4",
+  "states-of-both-kinds": "eq-box eq-1aoicmy eq-vbgyzw eq-1242htf eq-1g3pgyi eq-2lm2s0 eq-6ytuax eq-dp6lw3 eq-dzwujl eq-hdkmec",
   "two-states": "eq-box eq-1wza9vf eq-kngwsg eq-th94jx eq-1ys2wsi eq-uzke4v"
 }

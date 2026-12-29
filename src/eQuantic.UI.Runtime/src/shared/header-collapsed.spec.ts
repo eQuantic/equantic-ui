@@ -7,6 +7,7 @@ import {
   Box,
   BoxStyle,
   Brush,
+  Control,
   GridPattern,
   Pinned,
   Pressable,
@@ -77,7 +78,7 @@ describe('a box blends into its collapsed look as its header collapses', () => {
   // that image, under the layers; the C# `AColourWrittenAsTheBottomImage_BlendsInThatImage` pins the same literal.
   it('blends a colour written as the bottom image in that image', () => {
     const style = new BoxStyle({
-      background: Brush.layered(withPatch(new SolidBrush(solid(0x10)), { clipTo: 'padding' }), new GridPattern(8, solid(0x30))),
+      background: Brush.layered([withPatch(new SolidBrush(solid(0x10)), { clipTo: 'padding' }), new GridPattern(8, solid(0x30))]),
       collapsed: new StyleDiff({ background: solid(0x90) }),
     });
     const line = css(0x30);
@@ -237,6 +238,15 @@ describe('a box blends into its collapsed look as its header collapses', () => {
 
     expect(effectiveStyle(surface)).toContain('opacity: 0.75');
     expect(stateStyle(surface, HEADER_COLLAPSED)).toBe(`background-color: ${mix(2, 'transparent')}`);
+  });
+
+  // A disabled control shows no state, so a hover pictured inside one takes no member from the collapse (C# twin).
+  it('leaves nothing to a hover pictured in a disabled control', () => {
+    const box = new Box(new BoxStyle({ collapsed: new StyleDiff({ opacity: 0 }), hover: new StyleDiff({ opacity: 0.75 }) }));
+    const header = new Pinned(new Control(new Simulated(1, box), true), 0, { collapseExtent: 144 }).render();
+    const control = header.children[0] as HtmlNode;
+
+    expect(stateStyle(control.children[0] as HtmlNode, HEADER_COLLAPSED)).toBe(`opacity: calc(1 + -1 * ${F})`);
   });
 
   it("is a control's own box too: the control's states beat it", () => {

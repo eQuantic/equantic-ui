@@ -18,7 +18,7 @@ describe('text, media and status take every knob through their factory', () => {
   it("a text's five knobs reach the node, each from its own argument", () => {
     const runs = [{ content: 'Read ', color: null, mono: false }];
     const ink = (r: number) => new GradientStop(new ColorToken({ r, g: 0x40, b: 0x60, a: 255 }));
-    const gradient = Brush.linear(new GradientLine(), ink(0x20), ink(0xf0));
+    const gradient = Brush.linear(new GradientLine(), [ink(0x20), ink(0xf0)]);
     const transition = new TransitionSpec(1, 120);
     const text = UI$text('x', null, null, null, null, false, false, null, 0, true, false, runs as never, gradient, transition);
 

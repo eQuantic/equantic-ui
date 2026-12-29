@@ -163,7 +163,7 @@ public class ControlStates
     public ActiveStates Of(in BoxStyle style, VisualNode box, Element? at) => new(
         InScrolledHeader && style.Scrolled is { IsEmpty: false } scrolled ? scrolled : null,
         InPopulatedControl && style.Populated is { IsEmpty: false } populated ? populated : null,
-        style.Hover is { IsEmpty: false } hover
+        style.Hover is { IsEmpty: false } hover && !InDisabledControl
             && ((ControlHovered ?? IsHovered(at, box)) || (Simulated & SimulatedState.Hovered) != 0) ? hover : null,
         style.Focus is { IsEmpty: false } focus && !InDisabledControl
             && (InFocusedControl || (Simulated & SimulatedState.Focused) != 0) ? focus : null,
