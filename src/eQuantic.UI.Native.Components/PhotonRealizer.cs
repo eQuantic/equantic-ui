@@ -590,6 +590,7 @@ public static class PhotonRealizer
             {
                 layerInput = layerInput.WithFocusNodes(layerFocus.LayerWithin(layerInput.FocusNodes));
             }
+            if (layerInput.Targets is { } targets) targets.Scrim = queued.Scrim;
             EmitVisitor.Shared.Emit(new EmitState(overlayLayout, layerInput, layerScope,
                 theme, mode, contrast, builder, motion, overlays) { Content = queued.Content, Faces = layerElement.ThemeAbove() ?? theme });
             // What an editable combobox's list says, ONE mark a frame, read from the layer's layout (#1088).

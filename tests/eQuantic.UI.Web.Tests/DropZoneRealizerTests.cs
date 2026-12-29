@@ -43,6 +43,29 @@ public class DropZoneRealizerTests
     }
 
     [Fact]
+    public void WhatTakesAnItemTakesThePointer_WhileOneIsCarried_ThoughItPaintsNothing()
+    {
+        var column = Render(new DropZone(new Column(), "tuesday", _ => { }));
+
+        column.Attributes["style"].Should().Contain("pointer-events: none", "a press on an empty day is the page's behind it");
+        ThemeStylesheet.Generate(Theme).Should().Contain(
+            "[data-eq-carrying] :is([data-eq-zone], [data-eq-sort]) { pointer-events: auto; }",
+            "and an item carried over it is the day's (#2834)");
+    }
+
+    [Fact]
+    public void ATooltipIsPutAway_WhileAnItemIsCarried_WhateverRevealsIt()
+    {
+        var css = ThemeStylesheet.Generate(Theme);
+        const string away = "[data-eq-carrying] .eq-hoverreveal > .eq-anchor-panel { opacity: 0; visibility: hidden; transition-duration: 0s; }";
+
+        css.Should().Contain(away, "one still fading out stood over what the item is carried to (#2834)");
+        css.IndexOf(away, StringComparison.Ordinal).Should().BeGreaterThan(
+            css.LastIndexOf("> .eq-anchor-panel { opacity: 1; visibility: visible; }", StringComparison.Ordinal),
+            "the rules that reveal one weigh the same, so the last of them wins");
+    }
+
+    [Fact]
     public void AnItemMarksItsChild_TakesThePointer_AndIsATabStopWhenItHasNoFocusOfItsOwn()
     {
         var zone = Render(new DropZone(Blocks("dentist"), "tuesday", _ => { }));

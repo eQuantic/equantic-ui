@@ -146,59 +146,46 @@ public sealed partial class PhotonHost
     private void PlaceZone(ZoneGesture zone)
     {
         var regions = _lastFrame?.SortRegions ?? Array.Empty<SortRegion>();
-        var target = ZoneUnder(regions, zone);
-        (Element Zone, DropZone Node, ZoneDrop Drop)? next = null;
+        var target = HolderUnder(regions, zone);
+        (Element Zone, DropZone Node, ZoneDrop Drop, Point Corner)? next = null;
         if (target >= 0)
         {
             var node = (DropZone)regions[target].Node;
             var at = regions[target].Element;
-            var drop = DropIn(zone, node, regions[target].Bounds, zone.Pointer.X - zone.Grab.X,
+            var (drop, corner) = DropIn(zone, node, regions[target].Bounds, zone.Pointer.X - zone.Grab.X,
                 zone.Pointer.Y - zone.Grab.Y);
-            if (zone.Asked is not { } asked || !ReferenceEquals(asked.Zone, at) || !Same(asked.Drop, drop))
-                zone.Asked = (at, drop, node.Accepts?.Invoke(drop) != false);
+            if (zone.Asked is not { } asked || !ReferenceEquals(asked.Zone, at) || asked.Corner != corner)
+                zone.Asked = (at, corner, node.Accepts?.Invoke(drop) != false);
             // The pointer moves within a place without asking again, and the place carries where it is now.
-            if (zone.Asked.Value.Accepted) next = (at, node, drop);
+            if (zone.Asked.Value.Accepted) next = (at, node, drop, corner);
         }
         Report(zone, next);
     }
 
     /// <summary>The drop the item's corner at (<paramref name="left"/>, <paramref name="top"/>) on screen means in a
     /// zone drawn at <paramref name="box"/>, the pointer where it is: each measured from the zone's top-left, the corner
-    /// snapped to the zone's steps and kept inside it.</summary>
-    private static ZoneDrop DropIn(ZoneGesture zone, DropZone node, Rect box, float left, float top) =>
-        new(zone.ItemNode.Id, zone.SourceNode.Id, node.Id,
-            ZonePlacement.Place(left - box.X, top - box.Y, zone.Size, new Size(box.Width, box.Height), node.Step))
+    /// snapped to the zone's steps and kept inside it. And the corner that tells the place from the next one, which goes
+    /// on past the zone's edge where the drop's is held (#2832).</summary>
+    private static (ZoneDrop Drop, Point Corner) DropIn(ZoneGesture zone, DropZone node, Rect box, float left, float top)
+    {
+        var (x, y, within) = (left - box.X, top - box.Y, new Size(box.Width, box.Height));
+        return (new ZoneDrop(zone.ItemNode.Id, zone.SourceNode.Id, node.Id,
+            ZonePlacement.Place(x, y, zone.Size, within, node.Step))
         {
             Pointer = new Point(zone.Pointer.X - box.X, zone.Pointer.Y - box.Y),
-        };
+        }, ZonePlacement.Carried(x, y, zone.Size, within, node.Step));
+    }
 
     /// <summary>Tells the zones where the item is now: the one it leaves hears null, the one it lands in hears the place
     /// when it changed.</summary>
-    private static void Report(ZoneGesture zone, (Element Zone, DropZone Node, ZoneDrop Drop)? next)
+    private static void Report(ZoneGesture zone, (Element Zone, DropZone Node, ZoneDrop Drop, Point Corner)? next)
     {
         var was = zone.Landing;
         if (was is { } before && (next is not { } after || !ReferenceEquals(after.Zone, before.Zone)))
             before.Node.OnHovered?.Invoke(null);
-        if (next is { } now && (was is not { } then || !ReferenceEquals(then.Zone, now.Zone) || !Same(then.Drop, now.Drop)))
+        if (next is { } now && (was is not { } then || !ReferenceEquals(then.Zone, now.Zone) || then.Corner != now.Corner))
             now.Node.OnHovered?.Invoke(now.Drop);
         zone.Landing = next;
-    }
-
-    /// <summary>The zone under the pointer that takes the item: the deepest one shown there of its group, or with no
-    /// group its own zone alone, as <see cref="DropZone.Group"/> promises; never one inside the carried item. -1 when
-    /// none.</summary>
-    private int ZoneUnder(IReadOnlyList<SortRegion> regions, ZoneGesture zone)
-    {
-        var group = zone.SourceNode.Group;
-        for (var i = regions.Count - 1; i >= 0; i--)
-        {
-            if (regions[i].Node is not DropZone { Enabled: true } node) continue;
-            var at = regions[i].Element;
-            if (ReferenceEquals(at, zone.Item) || IsUnder(at, zone.Item)) continue;
-            if (group.Length == 0 ? !ReferenceEquals(at, zone.Source) : node.Group != group) continue;
-            if (Covers(regions, i, regions[i].Visible, zone.Pointer)) return i;
-        }
-        return -1;
     }
 
     /// <summary>The zone an item belongs to: the nearest one above it, which in tree order is the last zone before it
@@ -211,8 +198,6 @@ public sealed partial class PhotonHost
         }
         return -1;
     }
-
-    private static bool Same(ZoneDrop a, ZoneDrop b) => a.To == b.To && a.Position == b.Position;
 
     // ---- the frame --------------------------------------------------------------------------------------------
 
@@ -230,7 +215,7 @@ public sealed partial class PhotonHost
             PlaceZone(zone);
         }
         var elapsed = EaseLean(zone, timeMs);
-        return ScrollUnder(zone.Landing?.Zone ?? zone.Source, zone.Pointer, elapsed);
+        return ScrollUnder(zone, zone.Landing?.Zone, elapsed);
     }
 
     /// <summary>After a frame is realized: the place again when the scroll moved the zones, the copy over everything
@@ -251,7 +236,8 @@ public sealed partial class PhotonHost
             if (kept.Step != 0) MoveFocus(kept.Step);
         }
         if (_zone is not { Active: true, ByKeyboard: false } zone) return;
-        if (scrolled) PlaceZone(zone);
+        if (scrolled || zone.JustLifted) PlaceZone(zone);
+        zone.JustLifted = false;
         PaintCopy(builder, zone);
     }
 
@@ -333,7 +319,7 @@ public sealed partial class PhotonHost
             // Its own place, which no guard is asked about.
             var bounds = regions[zoneAt].Bounds;
             var picked = DropAt(zone, node, bounds, box.X - bounds.X, box.Y - bounds.Y);
-            Report(zone, (regions[zoneAt].Element, node, picked));
+            Report(zone, (regions[zoneAt].Element, node, picked, picked.Position));
             Speak(zone, Words(zone, words => words.PickedUp, regions[zoneAt].Element, node, picked));
             _zoneKept = (item.Id, 0);
             return true;
@@ -398,13 +384,14 @@ public sealed partial class PhotonHost
     {
         if (zone.Landing is not { } current) return;
         (Element Zone, DropZone Node, ZoneDrop Drop)? refused = null;
-        var at = current;
+        var at = (current.Zone, current.Node, current.Drop);
         for (var tries = 0; tries < MostRefused; tries++)
         {
             if (NextKeyed(zone, at.Zone, at.Node, at.Drop, across, down) is not { } found) break;
             if (found.Node.Accepts?.Invoke(found.Drop) != false)
             {
-                Report(zone, found);
+                // A key moves it inside the zones alone, so its place is told from the next by where it is.
+                Report(zone, (found.Zone, found.Node, found.Drop, found.Drop.Position));
                 Speak(zone, Words(zone, words => words.Moved, found.Zone, found.Node, found.Drop));
                 return;
             }

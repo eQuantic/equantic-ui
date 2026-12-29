@@ -12,7 +12,8 @@ import { Box, BoxStyle } from '../shared/vocabulary';
 import { Listener } from '../shared/listener-node';
 import type { PointerEvent as HeardPointer } from '../shared/value-types';
 import { filled, listener, placeAt, under, wheelEvent, type Heard } from './listener-stage';
-import { installPointerListener, isSolid, resetPointerListener } from './pointer-listener';
+import { installPointerListener, resetPointerListener } from './pointer-listener';
+import { isSolid } from './solid';
 import { resetWheelListener } from './wheel-listener';
 
 setPhotonTheme(photonTheme);

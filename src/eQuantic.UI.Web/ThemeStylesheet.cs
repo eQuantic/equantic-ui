@@ -421,6 +421,10 @@ public static class ThemeStylesheet
         // starts its transitions over, and a hint would show at once instead of fading in.
         css.Line(":where([data-eq-raised]) { display: block; inset: auto; width: auto; height: auto; margin: 0; border: 0; padding: 0; "
             + "overflow: visible; color: inherit; background: none; }");
+        // What takes a carried item is found by the browser's own hit test, and a column or a box that paints nothing
+        // disclaims the pointer, so the page behind it is pressed. While an item is carried (`dom/carry.ts` marks the
+        // document, and holds the pointer) a zone or a list written on one is found wherever nothing stands over it (#2834).
+        css.Line("[data-eq-carrying] :is([data-eq-zone], [data-eq-sort]) { pointer-events: auto; }");
         // `max-content`, and it is not a nicety: an absolutely positioned panel sizes shrink-to-fit
         // against its CONTAINING BLOCK, which here is the anchor — a 24dp icon button. Every menu
         // therefore collapsed onto its own min-width and wrapped any label longer than that ("
@@ -478,6 +482,10 @@ public static class ThemeStylesheet
         // tooltip popping on every mouse click sits in the way; keyboard users are the ones who
         // cannot hover. Still zero JS.
         css.Line(".eq-hoverreveal:has(:focus-visible) > .eq-anchor-panel { opacity: 1; visibility: visible; scale: none; transition-timing-function: ease-out, ease-out, step-start; animation: eq-revealed 1ms; }");
+        // While an item is carried nothing is explained, as in Flutter, where a press puts every tooltip away: one still
+        // fading out stood in the way of what the item was carried to (#2834). At once, with no fade, and after the two
+        // rules that reveal it, which weigh the same.
+        css.Line("[data-eq-carrying] .eq-hoverreveal > .eq-anchor-panel { opacity: 0; visibility: hidden; transition-duration: 0s; }");
         // WCAG 1.4.13: Escape hides a revealed panel WITHOUT moving pointer or focus. The class is
         // set by the runtime's suppression controller and cleared when the trigger condition ends
         // (mouseleave/focusout) — !important because it must beat both reveal rules above.

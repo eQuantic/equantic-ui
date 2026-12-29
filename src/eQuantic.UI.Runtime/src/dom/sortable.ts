@@ -43,10 +43,12 @@ import {
   carryByPointer,
   CarryController,
   followItem,
+  holderUnder,
   Instructions,
   keepDimmed,
   KeyboardCarry,
   resetVoices,
+  takersOf,
   voiceOf,
 } from './carry';
 import { FIELD } from './field';
@@ -163,7 +165,6 @@ function onPointerDown(down: PointerEvent): void {
   const source = listOf(item);
   if (!source || source.hasAttribute('data-eq-sort-off')) return;
 
-  const group = source.getAttribute('data-eq-sort') ?? '';
   const id = item.getAttribute('data-eq-sort-item') ?? '';
   const from = source.getAttribute('data-eq-sort-id') ?? '';
 
@@ -173,11 +174,12 @@ function onPointerDown(down: PointerEvent): void {
   let asked: { list: HTMLElement; key: string; drop: SortDrop | null } | null = null;
   const ownDepth = depthOf(item);
 
+  const takers = takersOf(source, 'data-eq-sort');
   carryByPointer<SortDrop>(
     down,
     item,
     {
-      source,
+      takers,
       itemMark: 'data-eq-sort-item',
       liftedMark: 'data-eq-sort-lifted',
       marks: MARKS,
@@ -185,7 +187,7 @@ function onPointerDown(down: PointerEvent): void {
       look: lookOf(source),
       /** Where the item would land under the pointer, offered to the list's guard. */
       place: (pointer) => {
-        const list = listUnder(pointer.x, pointer.y, group, source, item);
+        const list = holderUnder(pointer, takers, item);
         if (!list) return null;
         const vertical = list.getAttribute('data-eq-sort-axis') !== 'x';
         // The depth the pointer asks for, from its travel across since it picked the item up (#1594).
@@ -231,20 +233,6 @@ function ownLookOf(list: HTMLElement): SortableTheme | null {
  * where neither says, by the arithmetic both targets run. Every member of the answer is set. */
 export function lookOf(list: HTMLElement): SortableTheme {
   return SortPlacement$look(getPhotonTheme().sortable ?? null, ownLookOf(list));
-}
-
-/**
- * The list under a point that takes the item: one of its group, or, with no group, its own list alone, as
- * `Sortable.Group` promises; never a list inside the carried item, which would put it inside itself.
- */
-function listUnder(x: number, y: number, group: string, source: HTMLElement, carried: HTMLElement): HTMLElement | null {
-  if (typeof document.elementsFromPoint !== 'function') return null;
-  for (const element of document.elementsFromPoint(x, y)) {
-    const list = element.closest('[data-eq-sort]') as HTMLElement | null;
-    if (!list || list.hasAttribute('data-eq-sort-off') || carried.contains(list)) continue;
-    if (group === '' ? list === source : list.getAttribute('data-eq-sort') === group) return list;
-  }
-  return null;
 }
 
 /**

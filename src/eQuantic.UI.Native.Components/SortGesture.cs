@@ -17,6 +17,10 @@ internal sealed class SortGesture(Element item, SortableItem itemNode, Element s
     /// <summary>The node of the list it comes from.</summary>
     public Sortable SourceNode { get; } = sourceNode;
 
+    /// <inheritdoc/>
+    public override bool Takes(SortRegion region) => region.Node is Sortable { Enabled: true } list
+        && (SourceNode.Group.Length == 0 ? ReferenceEquals(region.Element, Source) : list.Group == SourceNode.Group);
+
     /// <summary>Where it would land now: the list, its node and the drop that list would report.</summary>
     public (Element List, Sortable Node, SortDrop Drop)? Landing { get; set; }
 

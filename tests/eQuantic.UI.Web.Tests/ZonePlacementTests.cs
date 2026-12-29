@@ -39,6 +39,44 @@ public class ZonePlacementTests
         at.Should().Be(new Point(100, 96));
     }
 
+    /// <summary>What tells one place of a pointer's carry from the next (#2832) goes on past the zone's edge, where the
+    /// place itself is held.</summary>
+    [Theory]
+    [InlineData(100, 24, 470, 100, 480)]  // held at 432, and the next half hour past it is another place
+    [InlineData(100, 24, -40, 100, -48)]  // above the zone's top too
+    [InlineData(100, 24, 98, 100, 96)]    // inside, it is the place
+    [InlineData(0, 24, 470, 0, 480)]      // an item that fills the axis with no step has one place across it
+    [InlineData(0, 0, 470.4f, 140, 470)]  // and goes on by the pixel, on both, in a zone with none
+    public void ACarriedCorner_GoesOnPastTheEdge_WhereThePlaceIsHeld(float across, float down, float top, float x, float y) =>
+        ZonePlacement.Carried(140, top, new Size(300, 48), new Size(300, 480), new Size(across, down))
+            .Should().Be(new Point(x, y));
+
+    /// <summary>A day stepped by the half hour is one column, and an event narrower than it by its gutter is held inside it,
+    /// so that going across it is no place after another. With room for a second event beside it the zone is more than one
+    /// column.</summary>
+    [Theory]
+    [InlineData(96, 140, 4)]    // held at the gutter's end, wherever across the pointer is
+    [InlineData(96, -30, 0)]
+    [InlineData(96, 3, 3)]
+    [InlineData(51, 140, 49)]
+    [InlineData(50, 140, 140)]  // a second event of 50 fits beside it
+    public void ACarriedCorner_IsHeldInAZoneOfOneColumn(float width, float left, float x)
+    {
+        ZonePlacement.Carried(left, 98, new Size(width, 48), new Size(100, 480), new Size(0, 24)).Should().Be(new Point(x, 96));
+        ZonePlacement.Carried(98, left, new Size(48, width), new Size(480, 100), new Size(24, 0)).Should().Be(new Point(96, x));
+    }
+
+    /// <summary>A narrow item in a zone stepped on one axis alone goes on by the pixel along the other, inside the zone and
+    /// past its edge: a zone of several days reads which one the pointer is over.</summary>
+    [Theory]
+    [InlineData(0, 24, 140.4f, 98, 140, 96)]
+    [InlineData(0, 24, 280.4f, 98, 280, 96)]
+    [InlineData(24, 0, 98, 470.4f, 96, 470)]
+    public void ACarriedCorner_GoesOnAlongTheAxisWithNoStep_WhereTheItemHasRoom(
+        float across, float down, float left, float top, float x, float y) =>
+        ZonePlacement.Carried(left, top, new Size(100, 48), new Size(300, 480), new Size(across, down))
+            .Should().Be(new Point(x, y));
+
     [Theory]
     [InlineData(48, 1, 72f)]
     [InlineData(48, -1, 24f)]

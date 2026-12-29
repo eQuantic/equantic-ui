@@ -18,6 +18,11 @@ namespace eQuantic.UI.Primitives;
 /// and a finger after holding it still, a copy of it follows the pointer and the item is dimmed in its place, as the
 /// theme's <see cref="IAppTheme.Sortable"/> look says, and the scroller under the pointer scrolls near its edge.
 /// </para>
+/// <para>
+/// A pointer's item lands on what a press there would reach (#2834), as in Flutter: a bar, a panel or a block that stands
+/// over the zone without being part of it keeps the item from it, and what the zone holds does not. So an app that paints
+/// where the item would land paints it INSIDE the zone.
+/// </para>
 /// </summary>
 public sealed class DropZone : SingleChildNode
 {
@@ -53,14 +58,18 @@ public sealed class DropZone : SingleChildNode
     /// The app's steps, in logical pixels: <see cref="Size.Width"/> across, toward the reading end, and
     /// <see cref="Size.Height"/> down. A place is snapped to them on each axis whose step is above 0, from the zone's
     /// top and reading start, so a report is made each time the snapped place changes and not on every pixel; on an
-    /// axis whose step is 0 a place is a whole pixel. The keyboard's arrows move a carried item one step, and on an
+    /// axis whose step is 0 a place is a whole pixel. A step the pointer carries the item past the zone's edge is a place
+    /// too, with the item held at the edge. The keyboard's arrows move a carried item one step, and on an
     /// axis whose step is 0, or past the zone's edge, to the nearest zone of its group that way: a week of one zone a
     /// day steps its days with the cross arrows and its half hours with the others.
     /// </summary>
     public Size Step { get; init; }
 
     /// <summary>Where a carried item would land while it is over this zone, each time that changes, and <c>null</c>
-    /// once it leaves or the carry ends. Opt-in, because each report builds the component again.</summary>
+    /// once it leaves or the carry ends. An item held at the zone's edge is reported again for each <see cref="Step"/> the
+    /// pointer carries it on, with the same <see cref="ZoneDrop.Position"/> and the pointer's own place in
+    /// <see cref="ZoneDrop.Pointer"/> (#2832), so a zone of several columns reads the last one as it reads the others.
+    /// Opt-in, because each report builds the component again.</summary>
     public Action<ZoneDrop?>? OnHovered { get; init; }
 
     /// <summary>The app's guard, asked before a place is offered: a place it refuses is neither reported nor dropped

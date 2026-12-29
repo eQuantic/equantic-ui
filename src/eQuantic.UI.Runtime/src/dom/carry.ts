@@ -29,6 +29,7 @@ import { FIELD } from './field';
 import { followPointer, pointerDownDelegate } from './pointer-gesture';
 import { holdShortcuts } from './shortcuts';
 import { keepSectionValues } from './section-values';
+import { isSolid } from './solid';
 import { keepOnTop } from './top-layer';
 import { reducedMotion } from '../utils/reduced-motion';
 
@@ -53,8 +54,8 @@ export function lift(item: HTMLElement, look: SortableTheme, marks: readonly str
   }
   hangCopied(item, copy);
   copy.setAttribute('aria-hidden', 'true');
-  // Nothing in it is under the pointer, its words included, which say they are (the theme's sheet): what is behind the
-  // copy is what a wheel turns and what the item is let go over.
+  // Nothing in it is under the pointer, its words and the boxes that paint included, which say they are (the theme's
+  // sheet): what is behind the copy is what a wheel turns and what the item is let go over (#2834).
   copy.setAttribute('inert', '');
   // Laid over the page outside the app's root, so what the item inherits from its ancestors comes with it.
   keepSectionValues(item, copy);
@@ -147,13 +148,16 @@ export function holdSpaceRelease(host: Document): { pressed(): void; end(): void
 
 /** The nearest element at or above a list that scrolls. */
 export function scrollerOf(list: HTMLElement): HTMLElement | null {
-  for (let at: HTMLElement | null = list; at; at = at.parentElement) {
-    const style = getComputedStyle(at);
-    const scrollsDown = /(auto|scroll)/.test(style.overflowY) && at.scrollHeight > at.clientHeight;
-    const scrollsAcross = /(auto|scroll)/.test(style.overflowX) && at.scrollWidth > at.clientWidth;
-    if (scrollsDown || scrollsAcross) return at;
-  }
+  for (let at: HTMLElement | null = list; at; at = at.parentElement) if (scrolls(at)) return at;
   return null;
+}
+
+function scrolls(element: Element): boolean {
+  const style = getComputedStyle(element);
+  return (
+    (/(auto|scroll)/.test(style.overflowY) && element.scrollHeight > element.clientHeight) ||
+    (/(auto|scroll)/.test(style.overflowX) && element.scrollWidth > element.clientWidth)
+  );
 }
 
 
@@ -305,10 +309,122 @@ export interface Landing<Drop> {
   drop: Drop;
 }
 
+/** What may take a carried item: a list's or a zone's element, found by `mark`, whose value is its group. It is one of the
+ * source's group, or with no group the source alone, and never one marked `<mark>-off`. */
+export interface Takers {
+  readonly mark: string;
+  readonly source: HTMLElement;
+  readonly group: string;
+}
+
+/** What may take an item picked up from `source`, read once, as it is picked up: an app that moves the item while it is
+ * carried may draw something else where its list stood, and in the same element. */
+export function takersOf(source: HTMLElement, mark: string): Takers {
+  return { mark, source, group: source.getAttribute(mark) ?? '' };
+}
+
+/**
+ * The holder under the pointer that takes the item `carried`, or null.
+ *
+ * What takes a drop is what a press there would reach (#2834), as Flutter finds a `DragTarget` on the path of its hit
+ * test. Going down from the topmost element, the holders around it are asked, the innermost first; and once an element
+ * that draws or answers is met, nothing behind it is asked. So what stands over a holder keeps the drop from it, what
+ * the holder itself holds does not, and a layout's box that paints nothing lets the drop through. A layer over the page,
+ * an open anchored panel, a dialog or a toast, stands over what it is declared in, though its element lies inside it
+ * (#2321). The scrim that closes a panel is there to hear a press outside it, and the item was picked up already: one that
+ * paints nothing lets the drop through, so what a panel lists is carried out of it onto the page. Photon asks the same of a
+ * frame's paint (`PhotonHost.HolderUnder`).
+ */
+export function holderUnder(
+  pointer: Pointer,
+  takers: Takers,
+  carried: HTMLElement,
+): HTMLElement | null {
+  if (typeof document.elementsFromPoint !== 'function') return null;
+  for (const element of document.elementsFromPoint(pointer.x, pointer.y)) {
+    // Dimmed where it stood, the item stands over nothing; and a holder inside it would put it inside itself.
+    if (carried.contains(element)) continue;
+    const taker = takerAround(element, takers);
+    if (taker) return taker;
+    if (covers(element) || element.getAttribute('data-eq-listener') === 'opaque') return null;
+  }
+  return null;
+}
+
+/** Whether `holder` may take the item. */
+function takes(holder: Element, { mark, source, group }: Takers): boolean {
+  return !holder.hasAttribute(`${mark}-off`) && (group === '' ? holder === source : holder.getAttribute(mark) === group);
+}
+
+/** The innermost holder around `element`, in the layer it is drawn in, that may take the item. */
+function takerAround(element: Element, takers: Takers): HTMLElement | null {
+  const holder = `[${takers.mark}]`;
+  const layer = element.closest(LAYERS);
+  for (let at = element.closest(holder); at; at = at.parentElement?.closest(holder) ?? null) {
+    if (layer && !layer.contains(at)) return null;
+    if (takes(at, takers)) return at as HTMLElement;
+  }
+  return null;
+}
+
+/** On the document while a pointer carries an item. A column or a box that paints nothing disclaims the pointer, so the page
+ * behind it is pressed, and a zone written on one was found nowhere but over what it holds: the theme's stylesheet gives the
+ * holders the pointer while this is there (`ThemeStylesheet`), which the carry has captured, and puts every tooltip away. */
+const CARRYING = 'data-eq-carrying';
+
+/** What stands over the page from inside the element it is declared in: an anchored panel, its scrim, an overlay. */
+const LAYERS = '.eq-anchor-panel, .eq-anchor-scrim, .eq-overlay';
+
+/** What lies under the pointer in the layer the person sees there, from the topmost: behind a header drawn over it included,
+ * and behind a dialog not. What the carried item holds is aside. */
+function seenUnder(pointer: Pointer, carried: HTMLElement): Element[] {
+  const under = (document.elementsFromPoint?.(pointer.x, pointer.y) ?? []).filter((element) => !carried.contains(element));
+  const layer = under.find(covers)?.closest(LAYERS) ?? null;
+  return under.filter((element) => element.closest(LAYERS) === layer);
+}
+
+/** The holder that may take the item where `seen` lies, whatever covers it there: a header drawn over a week, or a button
+ * over a board's column. A drop does not reach it, and its scroller is the one the item is held at the edge of. */
+function takerBehind(seen: Element[], takers: Takers): HTMLElement | null {
+  for (const element of seen) {
+    const taker = takerAround(element, takers);
+    if (taker) return taker;
+  }
+  return null;
+}
+
+/** The topmost scroller of `seen` that is or holds what may take the item, where none lies at the pointer: one of notes beside
+ * a board does not. None where the item's `own` scroller is inside the one found, since the page around a list is near its
+ * edge wherever the list is. */
+function scrollerUnder(
+  seen: Element[],
+  takers: Takers,
+  own: HTMLElement | null,
+): HTMLElement | null {
+  const holds = (element: Element): boolean =>
+    [element, ...Array.from(element.querySelectorAll(`[${takers.mark}]`))].some((at) => takes(at, takers));
+  const found = seen.find((element) => scrolls(element) && holds(element));
+  return found && !(own && own !== found && found.contains(own)) ? (found as HTMLElement) : null;
+}
+
+/** Whether a carried item is stopped by `element` itself: it draws or answers, and is not only there to close a panel. */
+function covers(element: Element): boolean {
+  return !element.matches('.eq-anchor-scrim') && isSolid(element);
+}
+
+/** Captures the pointer on `copy`. One that ended already, whose release is on its way, is not there to be held. */
+function hold(copy: HTMLElement, pointerId: number): void {
+  try {
+    copy.setPointerCapture?.(pointerId);
+  } catch {
+    // The release puts the item down.
+  }
+}
+
 /** What a pointer carry asks of the module that gives it its meaning. */
 export interface PointerCarryRules<Drop> {
-  /** The element the item was picked up from: the first the edge scroll looks at. */
-  source: HTMLElement;
+  /** What may take the item, and the element it was picked up from. */
+  takers: Takers;
   /** The mark every item carries, its id as the value, and the one it carries while it is dimmed. */
   itemMark: string;
   liftedMark: string;
@@ -361,16 +477,31 @@ export function carryByPointer<Drop>(
     frame = requestAnimationFrame(scroll);
     // A pointer that stopped lets the copy stand up again.
     if (copy && leans && performance.now() - movedAt > SortPlacement$tiltRestMs) copy.style.setProperty('rotate', '0deg');
-    const over = landing ? landing.holder : rules.source;
-    if (!scrollers.has(over)) scrollers.set(over, scrollerOf(over));
-    const scroller = scrollers.get(over) ?? null;
-    if (!scroller) return;
+    // It is the one around the list or the zone the pointer is over, under a header drawn at the edge included. Past the edge
+    // of every one, it is one that holds such a list; and past the edge of the one the item came from, that list's own.
+    const seen = landing ? [] : seenUnder(pointer, item);
+    const over = landing?.holder ?? takerBehind(seen, rules.takers);
+    const own = scrollerAround(rules.takers.source);
+    const scrolled = over
+      ? scrollNear(scrollerAround(over))
+      : scrollNear(scrollerUnder(seen, rules.takers, own)) || scrollNear(own);
+    if (scrolled) place();
+  };
+
+  const scrollerAround = (holder: HTMLElement): HTMLElement | null => {
+    if (!scrollers.has(holder)) scrollers.set(holder, scrollerOf(holder));
+    return scrollers.get(holder) ?? null;
+  };
+
+  /** Scrolls `scroller` where the pointer is near its edge, and answers whether it is. */
+  const scrollNear = (scroller: HTMLElement | null): boolean => {
+    if (!scroller) return false;
     const box = scroller.getBoundingClientRect();
     const downward = SortPlacement$edgeScroll(pointer.y, box.top, box.bottom);
     const across = SortPlacement$edgeScroll(pointer.x, box.left, box.right);
-    if (downward === 0 && across === 0) return;
+    if (downward === 0 && across === 0) return false;
     scroller.scrollBy(across, downward);
-    place();
+    return true;
   };
 
   const escape = (ev: KeyboardEvent): void => {
@@ -388,6 +519,7 @@ export function carryByPointer<Drop>(
   const end = (): void => {
     cancelAnimationFrame(frame);
     host.removeEventListener('keydown', escape, true);
+    host.documentElement.removeAttribute(CARRYING);
     releaseShortcuts();
     copy?.remove();
     copy = null;
@@ -407,9 +539,14 @@ export function carryByPointer<Drop>(
       holdMs: down.pointerType === 'touch' ? SortPlacement$holdMs : undefined,
       armed: () => {
         copy = lift(item, rules.look, rules.marks);
+        // The copy holds the pointer while it is carried, though no pointer finds it: over a frame the page heard no move
+        // and no release, and what the pointer passes over would take its hover, and the look of it. A finger's is the
+        // browser's to hold, on what it pressed.
+        if (down.pointerType !== 'touch') hold(copy, down.pointerId);
         undim = keepDimmed(item, rules.itemMark, rules.liftedMark, rules.look);
         releaseShortcuts = holdShortcuts();
         host.addEventListener('keydown', escape, true);
+        host.documentElement.setAttribute(CARRYING, '');
         frame = requestAnimationFrame(scroll);
         place();
       },
