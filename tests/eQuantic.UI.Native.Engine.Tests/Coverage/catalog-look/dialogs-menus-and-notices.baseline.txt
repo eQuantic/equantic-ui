@@ -36,10 +36,7 @@ BadgeTheme.ActionSpacing  moves nothing  #2575: read by EmptyState.cs, in no cel
 BadgeTheme.ActionsGap  moves nothing  #2575: read by EmptyState.cs, in no cell the census draws
 BadgeTheme.AvatarFill  moves nothing  #2575: read by Avatar.cs, in no cell the census draws
 BadgeTheme.AvatarGlyphColor  moves nothing  #2575: read by Avatar.cs, in no cell the census draws
-BadgeTheme.AvatarGlyphSize.Large  moves nothing  #2575: read by Avatar.cs, in no cell the census draws
-BadgeTheme.AvatarGlyphSize.Medium  moves nothing  #2575: read by Avatar.cs, in no cell the census draws
-BadgeTheme.AvatarGlyphSize.Small  moves nothing  #2575: read by Avatar.cs, in no cell the census draws
-BadgeTheme.AvatarGlyphSize.XLarge  moves nothing  #2575: read by Avatar.cs, in no cell the census draws
+BadgeTheme.AvatarGlyphSize  moves nothing  #2575: read by Avatar.cs, in no cell the census draws
 BadgeTheme.BodyGap  moves nothing  #2575: read by EmptyState.cs, in no cell the census draws
 BadgeTheme.EmptyBodyColor  moves nothing  #2575: read by EmptyState.cs, in no cell the census draws
 Banner  Box.Background  Colors(Destructive).Subtle  #2575

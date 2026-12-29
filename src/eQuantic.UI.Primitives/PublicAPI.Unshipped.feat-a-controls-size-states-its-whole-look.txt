@@ -1,0 +1,46 @@
+#nullable enable
+*REMOVED*eQuantic.UI.Primitives.ControlsTheme.Icon.get -> eQuantic.UI.Primitives.SizeLadder?
+*REMOVED*eQuantic.UI.Primitives.ControlsTheme.Icon.init -> void
+*REMOVED*eQuantic.UI.Primitives.ControlsTheme.LabelSize.get -> eQuantic.UI.Primitives.DensityLadder?
+*REMOVED*eQuantic.UI.Primitives.ControlsTheme.LabelSize.init -> void
+*REMOVED*eQuantic.UI.Primitives.ControlsTheme.Radius.get -> eQuantic.UI.Primitives.SizeLadder?
+*REMOVED*eQuantic.UI.Primitives.ControlsTheme.Radius.init -> void
+eQuantic.UI.Primitives.ControlsTheme.DefaultSize.get -> eQuantic.UI.Primitives.SizeVariant?
+eQuantic.UI.Primitives.ControlsTheme.DefaultSize.init -> void
+eQuantic.UI.Primitives.ControlsTheme.OutlineWidth.get -> eQuantic.UI.Primitives.SizeLadder?
+eQuantic.UI.Primitives.ControlsTheme.OutlineWidth.init -> void
+eQuantic.UI.Primitives.ControlsTheme.Container.get -> eQuantic.UI.Primitives.SizeStyles?
+eQuantic.UI.Primitives.ControlsTheme.Container.init -> void
+eQuantic.UI.Primitives.ControlsTheme.CompactContainer.get -> eQuantic.UI.Primitives.SizeStyles?
+eQuantic.UI.Primitives.ControlsTheme.CompactContainer.init -> void
+eQuantic.UI.Primitives.DensityLadder.Of(eQuantic.UI.Primitives.SizeVariant size, eQuantic.UI.Primitives.Density density) -> float?
+eQuantic.UI.Primitives.PartStyle.WithOutlineWidth(float width) -> eQuantic.UI.Primitives.PartStyle!
+eQuantic.UI.Primitives.SizeLadder.XSmall.get -> float?
+eQuantic.UI.Primitives.SizeLadder.XSmall.init -> void
+eQuantic.UI.Primitives.SizeLadder.Of(eQuantic.UI.Primitives.SizeVariant size) -> float?
+eQuantic.UI.Primitives.SizeStyles
+eQuantic.UI.Primitives.SizeStyles.<Clone>$() -> eQuantic.UI.Primitives.SizeStyles!
+eQuantic.UI.Primitives.SizeStyles.Equals(eQuantic.UI.Primitives.SizeStyles? other) -> bool
+eQuantic.UI.Primitives.SizeStyles.SizeStyles() -> void
+override eQuantic.UI.Primitives.SizeStyles.Equals(object? obj) -> bool
+override eQuantic.UI.Primitives.SizeStyles.GetHashCode() -> int
+override eQuantic.UI.Primitives.SizeStyles.ToString() -> string!
+static eQuantic.UI.Primitives.SizeStyles.operator !=(eQuantic.UI.Primitives.SizeStyles? left, eQuantic.UI.Primitives.SizeStyles? right) -> bool
+static eQuantic.UI.Primitives.SizeStyles.operator ==(eQuantic.UI.Primitives.SizeStyles? left, eQuantic.UI.Primitives.SizeStyles? right) -> bool
+eQuantic.UI.Primitives.SizeStyles.All.get -> eQuantic.UI.Primitives.PartStyle?
+eQuantic.UI.Primitives.SizeStyles.All.init -> void
+eQuantic.UI.Primitives.SizeStyles.Small.get -> eQuantic.UI.Primitives.PartStyle?
+eQuantic.UI.Primitives.SizeStyles.Small.init -> void
+eQuantic.UI.Primitives.SizeStyles.Medium.get -> eQuantic.UI.Primitives.PartStyle?
+eQuantic.UI.Primitives.SizeStyles.Medium.init -> void
+eQuantic.UI.Primitives.SizeStyles.Large.get -> eQuantic.UI.Primitives.PartStyle?
+eQuantic.UI.Primitives.SizeStyles.Large.init -> void
+eQuantic.UI.Primitives.SizeStyles.XLarge.get -> eQuantic.UI.Primitives.PartStyle?
+eQuantic.UI.Primitives.SizeStyles.XLarge.init -> void
+eQuantic.UI.Primitives.SizeStyles.XSmall.get -> eQuantic.UI.Primitives.PartStyle?
+eQuantic.UI.Primitives.SizeStyles.XSmall.init -> void
+eQuantic.UI.Primitives.SizeStyles.Of(eQuantic.UI.Primitives.SizeVariant size) -> eQuantic.UI.Primitives.PartStyle!
+static eQuantic.UI.Primitives.SizeStyles.LookOf(eQuantic.UI.Primitives.SizeStyles? under, eQuantic.UI.Primitives.SizeStyles? over, eQuantic.UI.Primitives.SizeVariant size) -> eQuantic.UI.Primitives.PartStyle!
+static eQuantic.UI.Primitives.SizeStyles.Merge(eQuantic.UI.Primitives.SizeStyles? under, eQuantic.UI.Primitives.SizeStyles? over) -> eQuantic.UI.Primitives.SizeStyles?
+eQuantic.UI.Primitives.SizeVariant.XSmall = 4 -> eQuantic.UI.Primitives.SizeVariant
+eQuantic.UI.Primitives.ThemeBorder.WithWidth(float width) -> eQuantic.UI.Primitives.ThemeBorder

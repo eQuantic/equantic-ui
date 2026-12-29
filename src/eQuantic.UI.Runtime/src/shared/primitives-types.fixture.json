@@ -309,6 +309,7 @@
   "SingleChildLayoutDelegate",
   "Size",
   "SizeLadder",
+  "SizeStyles",
   "SizeValue",
   "Sizing",
   "SolidBrush",
