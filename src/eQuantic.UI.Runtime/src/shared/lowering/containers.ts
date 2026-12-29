@@ -488,13 +488,13 @@ export function lowerBox(box: BoxNode, context: LoweringContext, path: string, e
   // What each channel glides on: the box's own transition, and the states it lowers that state a motion (C# `GlidesOf`).
   const glides = new GlideTimings(
     style.transition,
-    GlideTimings.namedBy(
+    GlideTimings.namedBy([
       walkState.inDisabledControl ? null : style.hover,
       walkState.inDisabledControl ? null : style.focus,
       walkState.inDisabledControl ? null : style.pressed,
       walkState.controlDepth > 0 ? style.populated : null,
       style.scrolled,
-    ),
+    ]),
   );
   // The states written as rules, which the slot of a box a state resizes takes its motion from too.
   const ruled: [pseudo: string, diff: StyleDiffValue][] = [];
@@ -1514,7 +1514,7 @@ export function lowerPinned(node: PinnedNode, context: LoweringContext, path: st
   // The header's chrome, as a box's: its scrolled state over no resting style, which is where its border finds no
   // room and draws inside the header's edge (C# twin, #712).
   const chrome = { transition: node.transition, scrolled: node.scrolledStyle } as BoxStyleValue;
-  const glides = new GlideTimings(node.transition, GlideTimings.namedBy(node.scrolledStyle));
+  const glides = new GlideTimings(node.transition, GlideTimings.namedBy([node.scrolledStyle]));
   // A scrolled border is drawn in the border's slot, which the header declares and reads as a box does.
   const slot = borderSlotEntry(chrome);
   const wrapper = element('div', {

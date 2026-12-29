@@ -158,7 +158,7 @@ public readonly record struct VectorShape(
     /// <see cref="StyleDiff.Opacity"/> its opacity. A path's stroke is one solid line, so a border whose sides differ,
     /// whose line is not solid or that states an alignment or an overlay is refused. A diff that sets any other member is
     /// refused here, as is a fill that is not one colour, because a path has no elevation, backdrop,
-    /// transform, shadow list, corners, size or text to apply them to, and a member silently ignored is a hover that looks
+    /// transform, shadow list, corners, size, text or motion of its own to apply them to, and a member silently ignored is a hover that looks
     /// right on nobody's screen.
     /// </summary>
     public StyleDiff? Hover
@@ -176,7 +176,7 @@ public readonly record struct VectorShape(
                 throw new ArgumentException(
                     "A shape's hover can change its fill (Background, one colour), its stroke (Border) "
                     + "and its opacity, and nothing else: a path has no elevation, gradient fill, backdrop, "
-                    + "transform, shadow list, corners, size or text.", nameof(Hover));
+                    + "transform, shadow list, corners, size, text or motion of its own.", nameof(Hover));
             _hover = value;
         }
     }
