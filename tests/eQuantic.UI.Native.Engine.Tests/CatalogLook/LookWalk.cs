@@ -12,7 +12,7 @@ namespace eQuantic.UI.Native.Engine.Tests;
 /// The children of a node are ALIGNED, not matched by index: by the longest common subsequence of their kinds (a node's type,
 /// and whether it holds a child, which tells a wrapper from the node it wraps), so that a node that exists in one tree alone does
 /// not shift every later sibling against another node and mark a look the component writes as moved by comparing it with a
-/// neighbour's.
+/// neighbour's. A node aligned with none is still the same node where the other tree draws it alone in a box of its own.
 /// </para>
 /// <para>
 /// The walk carries the innermost component of the catalog on a stack, so a node is named for the component whose build
@@ -49,8 +49,31 @@ internal sealed class LookWalk(LookReader reader, IReadOnlySet<Type> catalog)
         var mine = Children(before);
         var theirs = same ? Children(after!) : [];
         var partner = Align(mine, theirs);
+        var held = Wrapped(mine, theirs, partner);
         for (var slot = 0; slot < mine.Count; slot++)
-            Visit(mine[slot], partner[slot] is { } at ? theirs[at] : null, beforeTree, component, $"{position}.{slot}", found);
+            Visit(mine[slot], partner[slot] is { } at ? theirs[at] : held[slot], beforeTree, component, $"{position}.{slot}", found);
+    }
+
+    /// <summary>For each of <paramref name="mine"/> aligned with no node, the same node where the other tree draws it in a
+    /// box of its own: a slot that states a part's look wraps the part (#2602), and what it sets on the part has moved.</summary>
+    private static Element?[] Wrapped(List<Element> mine, List<Element> theirs, int?[] partner)
+    {
+        var held = new Element?[mine.Count];
+        var taken = partner.OfType<int>().ToHashSet();
+        for (var slot = 0; slot < mine.Count; slot++)
+        {
+            if (partner[slot] is not null) continue;
+            for (var at = 0; at < theirs.Count; at++)
+            {
+                if (taken.Contains(at) || theirs[at].Configuration is not Box || Children(theirs[at]) is not [var only]
+                    || only.Configuration.GetType() != mine[slot].Configuration.GetType()
+                    || (only.ChildAt(0) is null) != (mine[slot].ChildAt(0) is null)) continue;
+                held[slot] = only;
+                taken.Add(at);
+                break;
+            }
+        }
+        return held;
     }
 
     private static List<Element> Children(Element at)

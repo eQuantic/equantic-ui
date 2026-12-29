@@ -59,4 +59,14 @@ public enum GlideChannel
 
     /// <summary>How far a box blurs what it draws.</summary>
     Blur,
+
+    /// <summary>What a state adds to a box's width, glided in layout (#2569): a track of its own beside
+    /// <see cref="Width"/>'s, which glides the width a rebuild changed.</summary>
+    StateWidth,
+
+    /// <summary>What a state adds to a box's height, as <see cref="StateWidth"/> is its width's.</summary>
+    StateHeight,
+
+    /// <summary>A box's corner radius, at its index: top left, top right, bottom right, bottom left (#2569).</summary>
+    Corner,
 }
