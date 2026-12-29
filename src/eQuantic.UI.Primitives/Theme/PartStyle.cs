@@ -2,7 +2,7 @@ namespace eQuantic.UI.Primitives;
 
 /// <summary>
 /// The whole look of one part of a component, at rest and in each state, as one value (#2568): its padding, fill, ink,
-/// outline, shape, elevation, opacity, the type and the icon size of what it holds, its transition, and what a hover, a
+/// outline, shape, size, elevation, opacity, the type and the icon size of what it holds, its transition, and what a hover, a
 /// focus, a press and the disabled condition change, each of those four a <see cref="PartDiff"/>. Every member is optional:
 /// a member left null is the next step of the slot order, <see cref="Merge"/> lays one look over another member by member,
 /// and <see cref="ApplyTo"/> lays a look over the box a component built.
@@ -43,6 +43,14 @@ public sealed record PartStyle
     /// <summary>The part's corners as a step of the theme's shape scale, read with <see cref="IAppTheme.Shape"/>.</summary>
     public ShapeScale? Shape { get; init; }
 
+    /// <summary>The width of the part's box (<see cref="BoxStyle.Width"/>), which a state's width replaces (#2569).
+    /// </summary>
+    public SizeValue? Width { get; init; }
+
+    /// <summary>The height of the part's box (<see cref="BoxStyle.Height"/>), as <see cref="Width"/> is its width.
+    /// </summary>
+    public SizeValue? Height { get; init; }
+
     /// <summary>The part's elevation level.</summary>
     public int? Elevation { get; init; }
 
@@ -77,6 +85,11 @@ public sealed record PartStyle
     /// </summary>
     public PartDiff? Disabled { get; init; }
 
+    private static readonly PartStyle Nothing = new();
+
+    /// <summary>Whether the look states no member at all, so a component draws the part as it does without one.</summary>
+    public bool StatesNothing() => this == Nothing;
+
     /// <summary>
     /// <paramref name="over"/>'s members laid over <paramref name="under"/>'s: what <paramref name="over"/> names wins, what
     /// it leaves null is <paramref name="under"/>'s, and each of the four diffs merges member by member in turn, so a look
@@ -94,8 +107,10 @@ public sealed record PartStyle
             BorderWidth = over.BorderWidth ?? under.BorderWidth,
             // Corners of its own win over a step of the scale WITHIN a look, so a nearer look that names a step must not
             // inherit the corners a look beneath it states: the farther layer would draw the shape.
-            CornerRadius = over.CornerRadius ?? (over.Shape is null ? under.CornerRadius : null),
+            CornerRadius = PartDiff.NearerCorners(under.CornerRadius, over.CornerRadius, over.Shape),
             Shape = over.Shape ?? under.Shape,
+            Width = over.Width ?? under.Width,
+            Height = over.Height ?? under.Height,
             Elevation = over.Elevation ?? under.Elevation,
             Opacity = over.Opacity ?? under.Opacity,
             Role = over.Role ?? under.Role,
@@ -131,6 +146,10 @@ public sealed record PartStyle
         var borderWidth = BorderWidth;
         var elevation = Elevation;
         var opacity = Opacity;
+        var cornerRadius = CornerRadius;
+        var shape = Shape;
+        var width = Width;
+        var height = Height;
         if (disabled)
         {
             if (Disabled is { } dimmed)
@@ -141,6 +160,11 @@ public sealed record PartStyle
                 borderWidth = dimmed.BorderWidth ?? borderWidth;
                 elevation = dimmed.Elevation ?? elevation;
                 opacity = dimmed.Opacity ?? opacity;
+                // The condition's corners, of its own or a step, replace the look's, whichever way the look states them.
+                if (dimmed.CornerRadius is not null || dimmed.Shape is not null)
+                    (cornerRadius, shape) = (dimmed.CornerRadius, dimmed.Shape);
+                if (dimmed.Width is { } dimmedWidth) width = dimmedWidth;
+                if (dimmed.Height is { } dimmedHeight) height = dimmedHeight;
             }
             else
             {
@@ -154,7 +178,7 @@ public sealed record PartStyle
         // An outline stated as none has no line to draw, whatever width the look or the box holds: a width beside no colour was
         // a transparent line on the server and no line on the web, where a border is written only with its colour.
         var noOutline = borderColor is { } stated && stated.Resolve(theme, variant) is null;
-        var corners = CornerRadius ?? (Shape is { } step ? new CornerRadii(theme.Shape(step)) : box.CornerRadius);
+        var corners = cornerRadius ?? (shape is { } step ? new CornerRadii(theme.Shape(step)) : box.CornerRadius);
         var content = Role is null && Type is null && IconSize is null
             ? box.Content
             : ContentStyle.Merge(box.Content, new ContentStyle { Role = Role, Type = Type, IconSize = IconSize });
@@ -166,6 +190,8 @@ public sealed record PartStyle
             BorderColor = borderColor is { } outline ? outline.Resolve(theme, variant) ?? default : box.BorderColor,
             BorderWidth = noOutline ? 0 : borderWidth ?? box.BorderWidth,
             CornerRadius = corners,
+            Width = width ?? box.Width,
+            Height = height ?? box.Height,
             Elevation = elevation ?? box.Elevation,
             Opacity = opacity ?? box.Opacity,
             Content = content,

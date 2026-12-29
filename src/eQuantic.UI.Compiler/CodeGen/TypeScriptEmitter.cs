@@ -1217,7 +1217,7 @@ public class TypeScriptEmitter
                     if (action.TimeoutSeconds is > 0 and var seconds) stated.Add($"timeoutMs: {seconds * 1000}");
                     if (tokens.Contains(true)) stated.Add($"cancellationTokens: [{string.Join(", ", tokens[true])}]");
                     var options = stated.Count > 0 ? $", {{ {string.Join(", ", stated)} }}" : "";
-                    var invoke = $"getServerActionsClient().invoke('{action.ActionId}', [{argsList}]{options})";
+                    var invoke = $"getServerActionsClient().invoke({JsStringLiteral.Quote(action.ActionId)}, [{argsList}]{options})";
                     var result = ActionValueType(action.SyntaxNode);
                     if (action.SyntaxNode is { } declaredAction) held?.RefuseWhatIsLost(declaredAction, result);
                     var resultSpec = held is null
