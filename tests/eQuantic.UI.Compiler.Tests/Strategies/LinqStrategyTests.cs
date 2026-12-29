@@ -359,7 +359,8 @@ public class LinqStrategyTests
         foreach (var call in new[] { "var r = new[] { new Vaulted() }.Max()", "var r = new[] { new Vaulted() }.Order()" })
         {
             TestHelper.DiagnosticsFor(call)
-                .Should().Contain(d => d.Code == "EQ1004", $"`{call}` would call a compareTo that stays on the server");
+                .Should().ContainSingle(d => d.Severity == ConversionSeverity.Error, $"`{call}` would call a compareTo that stays on the server")
+                .Which.Code.Should().Be("EQ2010", "the refusal names the member that stays, and one line says it (#3278)");
         }
     }
 

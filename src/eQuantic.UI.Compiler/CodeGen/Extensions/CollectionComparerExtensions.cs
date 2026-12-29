@@ -173,6 +173,23 @@ public static class CollectionComparerExtensions
     /// </summary>
     internal static bool AsksForTheDefaultOrder(this IOperation comparer) => Asked(comparer) is Ask.Default;
 
+    /// <summary>
+    /// Whether .NET makes the comparer: <c>Comparer&lt;T&gt;.Create</c>'s and its <c>Default</c>, and each one <c>StringComparer</c> answers.
+    /// None runs a <c>Compare</c> of the app's, whatever class of the app's derives from the type it is declared as (#3278).
+    /// </summary>
+    internal static bool IsDotNetsOwn(this IOperation comparer)
+    {
+        var value = comparer;
+        while (value is IConversionOperation conversion) value = conversion.Operand;
+        ISymbol? answering = value switch
+        {
+            IPropertyReferenceOperation read => read.Property,
+            IInvocationOperation call => call.TargetMethod,
+            _ => null,
+        };
+        return answering is { IsStatic: true, ContainingType: var home } && (IsNamed(home, "Comparer`1") || home.ToDisplayString() == "System.StringComparer");
+    }
+
     private enum Ask { Default, Ordinal, Other }
 
     private static Ask Asked(IOperation value)

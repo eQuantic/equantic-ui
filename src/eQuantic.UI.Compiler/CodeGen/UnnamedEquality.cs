@@ -44,7 +44,8 @@ internal static class UnnamedEquality
     /// <summary>The members the comparison binds, through which the fence finds the one a value behind the type answers with.</summary>
     private static IEnumerable<ISymbol> RunOn(ITypeSymbol value, bool equatable, Compilation? build)
     {
-        var named = value as INamedTypeSymbol;
+        // A type parameter is compared as the record it says it is, whichever of its heirs that is.
+        var named = value as INamedTypeSymbol ?? value.TypesItSays().FirstOrDefault(said => said.IsRecord);
         if (named is not null && (equatable || named.IsRecord) && WrittenFor(named) is { } written) return [written];
         var ofObject = build?.GetSpecialType(SpecialType.System_Object).GetMembers(nameof(Equals)).Where(member => !member.IsStatic) ?? [];
         IMethodSymbol? overriding = null;
@@ -58,27 +59,39 @@ internal static class UnnamedEquality
     }
 
     /// <summary>
-    /// The type whose values a call of .NET's finds by their default equality, or null for a call that finds none so: what a queue, a
-    /// stack and a linked list are searched for, what a set takes and a dictionary's key, and what the two guards over equality compare. A
-    /// sorted collection finds by order (<see cref="ValueOrdering.OrderedBy"/>), and what a list finds, and a set is built with, its own
-    /// strategy asks.
+    /// The type whose values a call of .NET's finds by their default equality, or null for a call that finds none so: what a list, an
+    /// array, a queue, a stack and a linked list are searched for, what a set is made of and takes, a dictionary's key, what an operator of
+    /// LINQ finds alike or keys by, a tuple's own <c>Equals</c>, and what the two guards over equality compare. A sorted collection finds
+    /// by order (<see cref="ValueOrdering.OrderedBy"/>). The strategy of a call may have asked the type's own <c>Equals</c> first (<see
+    /// cref="ElementEquality"/>), and what is refused there is not told again.
     /// </summary>
     internal static ITypeSymbol? ComparedBy(ISymbol called)
     {
-        if (called.ContainingType is not { } home || called is IMethodSymbol { MethodKind: MethodKind.Constructor }
-            || called.Locations.Any(location => location.IsInSource)) return null;
+        if (called.ContainingType is not { } home || called.Locations.Any(location => location.IsInSource)) return null;
         var kind = home.OriginalDefinition;
+        if (home.IsTupleType && called.Name == nameof(Equals)) return home;
         switch ($"{kind.ContainingNamespace?.ToDisplayString()}.{kind.MetadataName}")
         {
             case "System.ArgumentOutOfRangeException" when called is IMethodSymbol { Name: "ThrowIfEqual" or "ThrowIfNotEqual", TypeArguments: [var guarded] }:
                 return guarded;
             case "System.Collections.Generic.CollectionExtensions" when called is IMethodSymbol { Name: "GetValueOrDefault" or "TryAdd" or "Remove", TypeArguments: [var key, _] }:
                 return key;
+            case "System.Linq.Enumerable" when called is IMethodSymbol { Name: "Contains" or "Distinct" or "Union" or "Except" or "Intersect" or "SequenceEqual" or "ToHashSet"
+                or "DistinctBy" or "UnionBy" or "ExceptBy" or "IntersectBy" or "GroupBy" or "ToDictionary" or "ToLookup"
+                or "Join" or "GroupJoin" } finding:
+                return finding.TypeArguments[finding.OriginalDefinition.TypeParameters.FirstOrDefault(parameter => parameter.Name == "TKey")?.Ordinal ?? 0];
+            case "System.Array" or "System.MemoryExtensions" when called is IMethodSymbol { Name: "Contains" or "IndexOf" or "LastIndexOf" or "SequenceEqual", TypeArguments: [var sought] }:
+                return sought;
+            case "System.Collections.Generic.Dictionary`2" when called.Name == "ContainsValue":
+                return home.TypeArguments[1];
+            case "System.Collections.Generic.HashSet`1" or "System.Collections.Generic.Dictionary`2" when called is IMethodSymbol { MethodKind: MethodKind.Constructor }:
+                return home.TypeArguments[0];
             case "System.Collections.Generic.HashSet`1" or "System.Collections.Generic.ISet`1" or "System.Collections.Generic.IReadOnlySet`1"
                 or "System.Collections.Generic.Dictionary`2" or "System.Collections.Generic.IDictionary`2" or "System.Collections.Generic.IReadOnlyDictionary`2"
                 when Takes(called, kind.TypeParameters[0]):
-            case "System.Collections.Generic.Queue`1" or "System.Collections.Generic.Stack`1" or "System.Collections.Generic.LinkedList`1"
-                when called.Name is "Contains" or "Find" or "FindLast" or "IndexOf" or "Remove" && Takes(called, kind.TypeParameters[0]):
+            case "System.Collections.Generic.List`1" or "System.Collections.Generic.IList`1" or "System.Collections.Generic.ICollection`1"
+                or "System.Collections.Generic.Queue`1" or "System.Collections.Generic.Stack`1" or "System.Collections.Generic.LinkedList`1"
+                when called.Name is "Contains" or "Find" or "FindLast" or "IndexOf" or "LastIndexOf" or "Remove" && Takes(called, kind.TypeParameters[0]):
                 return home.TypeArguments[0];
             default:
                 return null;

@@ -28,14 +28,18 @@ internal static class MembersNobodyNames
         public override string ToString() => Name;
     }
 
-    private const string AsText = "JavaScript asks one member for a text (EQ1007)", Awaiter = "an awaiter of the app's (#3294)";
+    private const string AsText = "JavaScript asks one member for a text (EQ1007)", Awaiter = "an awaiter of the app's (#3294)", Twice = "two orders of one type are one member in JavaScript (EQ1007)";
 
     internal static readonly Family[] All =
     [
         new("R.Equals", "public sealed record R(int N) { @public bool Equals(R? other) => other is not null && N % 10 == other.N % 10; public override int GetHashCode() => N % 10; } "
             + "public static class Kept { public static HashSet<R> Set() => [new R(1)]; public static Dictionary<R, int> By() => new() { [new R(1)] = 1 }; public static ICollection<R> Some() => new List<R> { new(1) }; } "
-            + "public static class Generic { public static bool Same<T>(T a, T b) where T : IEquatable<T> => a.Equals(b); }",
+            + "public static class Generic { public static bool Same<T>(T a, T b) where T : IEquatable<T> => a.Equals(b); } public class Shop { public HashSet<R> Sold { get; } = [new R(1)]; public Dictionary<R, int> By { get; } = new() { [new R(1)] = 1 }; }",
         [
+            new("object.Equals by its parameters' names", "return Equals(objB: \"x\", objA: new R(1));"),
+            new("a member's set handed one", "return new Shop { Sold = { new R(11) } }.Sold.Count;"),
+            new("a member's dictionary handed one", "return new Shop { By = { { new R(2), 1 } } }.By.Count;"),
+            new("a member's dictionary written to", "return new Shop { By = { [new R(11)] = 2 } }.By.Count;"),
             new("==", "return new R(1) == new R(11);"),
             new("!=", "return new R(1) != new R(11);"),
             new("object.Equals", "return Equals(new R(1), new R(11));"),
@@ -77,11 +81,48 @@ internal static class MembersNobodyNames
             new("== through the base", "B a = new B(1); B b = new B(11); return a == b;"),
             new("== of a record derived from it", "return new K(1, 1) == new K(11, 1);"),
             new("Equals of a record derived from it", "return new K(1, 1).Equals(new K(11, 1));"),
+            new("Equals of it and its base", "B one = new K(11, 1); return new K(1, 1).Equals(one);"),
             new("== of its heir's heir", "return new L(1) == new L(11);"),
+            new("a set of the heir", "return new HashSet<K> { new K(1, 1), new K(11, 1) }.Count;"),
+            new("a set of the heir from a list", "return new HashSet<K>(new List<K> { new K(1, 1), new K(11, 1) }).Count;"),
+            new("a set of the heir from a collection expression", "HashSet<K> all = [new K(1, 1), new K(11, 1)]; return all.Count;"),
+            new("a set of tuples of the heir", "return new HashSet<(K, int)> { (new K(1, 1), 1), (new K(11, 1), 1) }.Count;"),
+            new("a dictionary keyed by the heir", "return new Dictionary<K, int> { [new K(1, 1)] = 1, [new K(11, 1)] = 2 }.Count;"),
+            new("a dictionary of pairs of the heir", "return new Dictionary<K, int> { { new K(1, 1), 1 } }.Count;"),
+            new("Contains of the heir", "return new List<K> { new K(1, 1) }.Contains(new K(11, 1));"),
+            new("IndexOf the heir", "return new List<K> { new K(1, 1) }.IndexOf(new K(11, 1));"),
+            new("LastIndexOf the heir", "return new List<K> { new K(1, 1) }.LastIndexOf(new K(11, 1));"),
+            new("Remove of the heir", "return new List<K> { new K(1, 1) }.Remove(new K(11, 1));"),
+            new("ICollection.Contains of the heir", "ICollection<K> all = new List<K> { new K(1, 1) }; return all.Contains(new K(11, 1));"),
+            new("IList.IndexOf the heir", "IList<K> all = new List<K> { new K(1, 1) }; return all.IndexOf(new K(11, 1));"),
+            new("Contains in an array of the heir", "return new[] { new K(1, 1) }.Contains(new K(11, 1));"),
+            new("Array.IndexOf the heir", "return Array.IndexOf(new[] { new K(1, 1) }, new K(11, 1));"),
+            new("Array.LastIndexOf the heir", "return Array.LastIndexOf(new[] { new K(1, 1) }, new K(11, 1));"),
+            new("ContainsValue of the heir", "return new Dictionary<string, K> { [\"a\"] = new K(1, 1) }.ContainsValue(new K(11, 1));"),
+            new("the default comparer over the heir", "return EqualityComparer<K>.Default.Equals(new K(1, 1), new K(11, 1));"),
+            new("a tuple's Equals over the heir", "return (new K(1, 1), 1).Equals((new K(11, 1), 1));"),
+            new("Contains over a query over the heir", "return new[] { new K(1, 1), new K(11, 1) }.Select(k => k).Contains(new K(11, 1));"),
+            new("Distinct over the heir", "return new[] { new K(1, 1), new K(11, 1) }.Distinct().Count();"),
+            new("Union over the heir", "return new[] { new K(1, 1), new K(11, 1) }.Union(new[] { new K(1, 1), new K(11, 1) }).Count();"),
+            new("Except over the heir", "return new[] { new K(1, 1), new K(11, 1) }.Except(new[] { new K(1, 1) }).Count();"),
+            new("Intersect over the heir", "return new[] { new K(1, 1), new K(11, 1) }.Intersect(new[] { new K(1, 1) }).Count();"),
+            new("SequenceEqual over the heir", "return new[] { new K(1, 1), new K(11, 1) }.SequenceEqual(new[] { new K(1, 1), new K(11, 1) });"),
+            new("ToHashSet over the heir", "return new[] { new K(1, 1), new K(11, 1) }.ToHashSet().Count;"),
+            new("DistinctBy over the heir", "return new[] { new K(1, 1), new K(11, 1) }.DistinctBy(k => k).Count();"),
+            new("GroupBy over the heir", "return new[] { new K(1, 1), new K(11, 1) }.GroupBy(k => k).Count();"),
+            new("ToDictionary over the heir", "return new[] { new K(1, 1) }.ToDictionary(k => k).Count;"),
+            new("ToLookup over the heir", "return new[] { new K(1, 1), new K(11, 1) }.ToLookup(k => k).Count;"),
+            new("Join over the heir", "return new[] { new K(1, 1), new K(11, 1) }.Join(new[] { new K(1, 1), new K(11, 1) }, a => a, b => b, (a, b) => 1).Count();"),
+            new("GroupJoin over the heir", "return new[] { new K(1, 1), new K(11, 1) }.GroupJoin(new[] { new K(1, 1), new K(11, 1) }, a => a, b => b, (a, b) => 1).Count();"),
+            new("UnionBy over the heir", "return new[] { new K(1, 1), new K(11, 1) }.UnionBy(new[] { new K(1, 1), new K(11, 1) }, k => k).Count();"),
+            new("ExceptBy over the heir", "return new[] { new K(1, 1), new K(11, 1) }.ExceptBy(new[] { new K(1, 1) }, k => k).Count();"),
+            new("IntersectBy over the heir", "return new[] { new K(1, 1), new K(11, 1) }.IntersectBy(new[] { new K(1, 1) }, k => k).Count();"),
             new("Equals through an interface only the heir takes", "IOne a = new K(1, 1); return a.Equals(new K(11, 1));"),
             new("object.Equals of the heir", "return Equals(new K(1, 1), new K(11, 1));"),
             new("Contains in a queue of the heir", "return new Queue<K>([new K(1, 1)]).Contains(new K(11, 1));"),
             new("a method group of a record derived from it", "Func<K?, bool> same = new K(1, 1).Equals; return same(new K(11, 1));"),
+            new("== over a type parameter that is one", "static bool Same<T>(T a, T b) where T : B => a == b; return Same(new B(1), new B(11));", "a type parameter that is a record is compared by reference"),
+            new("Equals over one", "static bool Same<T>(T a, T b) where T : B => a.Equals(b); return Same(new B(1), new B(11));"),
             new("a tuple's == over a type parameter that is one", "static bool Same<T>(T a, T b) where T : B => (a, 1) == (b, 1); return Same(new B(1), new B(11));", "a type parameter that is a record is compared by reference"),
         ]),
         new("K.Equals", "public record B(int N); public sealed record K(int N) : B(N) { @public bool Equals(K? other) => other is not null && N % 10 == other.N % 10; public override int GetHashCode() => N % 10; }",
@@ -211,6 +252,44 @@ internal static class MembersNobodyNames
         [
             new("Sort of a base that takes no order", "var all = new List<P> { new C(2), new C(1) }; all.Sort(); return all[0].N;"),
         ]),
+        new("D.CompareTo", "public class C(int start) : IComparable<C> { public int N = start; public int CompareTo(C? other) => N.CompareTo(other!.N); } public class D(int start) : C(start), IComparable<D> { @public int CompareTo(D? other) => other!.N.CompareTo(N); }",
+        [
+            new("Sort by an order of its own beside its base's", "var all = new List<D> { new D(1), new D(2) }; all.Sort(); return all[0].N;", Twice),
+            new("OrderBy it", "return new[] { new D(1), new D(2) }.OrderBy(d => d).First().N;", Twice),
+            new("Max of it", "return new[] { new D(1), new D(2) }.Max()!.N;", Twice),
+            new("a sorted set of it", "return new SortedSet<D> { new D(1), new D(2) }.First().N;", Twice),
+            new("a guard over it", "try { ArgumentOutOfRangeException.ThrowIfGreaterThan(new D(1), new D(2)); return \"passed\"; } catch (ArgumentOutOfRangeException) { return \"refused\"; }", Twice),
+        ]),
+        new("Cmp.Compare", "public class P(int start) { public int N = start; } public class Q(int start) : P(start); public class Cmp : IComparer<P>, IComparer<Q> { public int Compare(P? a, P? b) => a!.N - b!.N; @public int Compare(Q? a, Q? b) => b!.N - a!.N; }",
+        [
+            new("Sort by a comparer of the type and of its base", "var all = new List<Q> { new Q(1), new Q(2) }; all.Sort(new Cmp()); return all[0].N;", Twice),
+            new("OrderBy with one", "return new[] { new Q(1), new Q(2) }.OrderBy(q => q, new Cmp()).First().N;", Twice),
+        ]),
+        new("Shades.GetEnumerator", "public class Shades : IReadOnlyList<ShadowSpec> { public int Count => 1; public ShadowSpec this[int at] => new(); @public IEnumerator<ShadowSpec> GetEnumerator() { yield return this[0]; } IEnumerator IEnumerable.GetEnumerator() => GetEnumerator(); }",
+        [
+            new("foreach over what a style holds", "var times = 0; foreach (var one in new BoxStyle { Shadows = new Shades() }.Shadows!) times++; return times;"),
+            new("foreach over it or none", "var style = new BoxStyle { Shadows = new Shades() }; var times = 0; foreach (var one in style.Shadows ?? []) times++; return times;"),
+            new("a spread of it", "var style = new BoxStyle { Shadows = new Shades() }; ShadowSpec[] all = [.. style.Shadows!]; return all.Length;"),
+            new("a Select of it", "var style = new BoxStyle { Shadows = new Shades() }; return style.Shadows!.Select(one => 1).Sum();"),
+            new("a List of it", "var style = new BoxStyle { Shadows = new Shades() }; return new List<ShadowSpec>(style.Shadows!).Count;"),
+        ]),
+        new("Bag.GetEnumerator", "public class Bag : IEnumerable<int> { public int N = 2; @public IEnumerator<int> GetEnumerator() { yield return 1; yield return N; } IEnumerator IEnumerable.GetEnumerator() => GetEnumerator(); } public class M : IReadOnlyDictionary<string, int> { public int Count => 2; public int this[string key] => 1; public IEnumerable<string> Keys => [\"a\"]; public IEnumerable<int> Values => new Bag(); public bool ContainsKey(string key) => true; public bool TryGetValue(string key, out int value) { value = 1; return true; } public IEnumerator<KeyValuePair<string, int>> GetEnumerator() { yield break; } IEnumerator IEnumerable.GetEnumerator() => GetEnumerator(); }",
+        [
+            new("foreach over the values of a dictionary of the app's", "IReadOnlyDictionary<string, int> all = new M(); var sum = 0; foreach (var one in all.Values) sum += one; return sum;", "the values of a dictionary of the app's are not lowered (#3288)"),
+        ]),
+        new("Own.Select", "public class Own { public int N = 1; public Own Where(Func<int, bool> of) => this; @public Own Select(Func<int, int> of) { N += of(1); return this; } }",
+        [
+            new("a query's select by the app's own", "return (from one in new Own() select one + 1).N;"),
+            new("one after a where", "return (from one in new Own() where one > 0 select one + 1).N;"),
+        ]),
+        new("Own.Select", "public abstract class Owned { public int N = 1; public abstract Owned Select(Func<int, int> of); } public class Own : Owned { @public override Owned Select(Func<int, int> of) { N += of(1); return this; } }",
+        [
+            new("a query's select through its base", "Owned all = new Own(); return (from one in all select one + 1).N;"),
+        ]),
+        new("Mine.Where", "public class Own { public int N = 1; public Own Select(Func<int, int> of) => this; } public static class Mine { @public static Own Where(this Own all, Func<int, bool> of) { all.N++; return all; } }",
+        [
+            new("a query's where by an extension of the app's", "return (from one in new Own() where one > 0 select one).N;"),
+        ]),
         new("Cmp.Compare", "public class Cmp : IComparer<int> { @public int Compare(int a, int b) => b - a; }",
         [
             new("Sort by a comparer", "var all = new List<int> { 1, 2 }; all.Sort(new Cmp()); return all[0];"),
@@ -281,10 +360,10 @@ internal static class MembersNobodyNames
     /// does.</summary>
     internal static readonly Family Beside = new("beside",
         "public class Bag : IEnumerable<int> { public int N = 2; @public IEnumerator<int> GetEnumerator() { yield return 1; yield return N; } IEnumerator IEnumerable.GetEnumerator() => GetEnumerator(); } "
-        + "public class C(int start) : IComparable<C> { public int N = start; @public int CompareTo(C? other) => 0; } public class ByN : IComparer<C> { public int Compare(C? a, C? b) => a!.N - b!.N; } public record Q(int N); public record Root(int N); public record Kin(int N) : Root(N); public record B(int N) { @public virtual bool Equals(B? other) => other is not null; public override int GetHashCode() => 1; } "
+        + "public class C(int start) : IComparable<C> { public int N = start; @public int CompareTo(C? other) => 0; } public class ByN : IComparer<C> { public int Compare(C? a, C? b) => a!.N - b!.N; } public record Q(int N); public record Root(int N); public record Kin(int N) : Root(N); public interface ICopied; public record Copied(int N) : Root(N), ICopied; public record B(int N) { @public virtual bool Equals(B? other) => other is not null; public override int GetHashCode() => 1; } "
         + "public record J(int N, int M) : B(N) { public virtual bool Equals(J? other) => other is not null && M == other.M; public override int GetHashCode() => M; } public record Parcel(B One, int Size) { public virtual bool Equals(Parcel? other) => other is not null && Size == other.Size; public override int GetHashCode() => Size; } public class Plain { public int N; } "
         + "public class E : IDisposable { public int Ends; public void Dispose() => Ends++; } public static class Say { public static string It<T>(T value) => $\"{value}\"; public static int Kept(IEnumerable<int>? all) => all is null ? 0 : 1; public static IEnumerable<int> Each() { yield return 1; yield return 2; } } "
-        + "public record Tagged(object Tag); public record Crate<T>(T One); public record Tally(int N) { @public virtual bool Equals(Tally? other) => other is not null && N == other.N; public override int GetHashCode() => N; public static bool operator ==(Tally a, int b) => a.N == b; public static bool operator !=(Tally a, int b) => a.N != b; } "
+        + "public record O(int N) { @public virtual bool Equals(O? other) => other is not null && N == other.N; public override int GetHashCode() => N; public bool Equals(string text) => text == \"a\" + N; } public record Tagged(object Tag); public record Crate<T>(T One); public record Tally(int N) { @public virtual bool Equals(Tally? other) => other is not null && N == other.N; public override int GetHashCode() => N; public static bool operator ==(Tally a, int b) => a.N == b; public static bool operator !=(Tally a, int b) => a.N != b; } "
         + "public class P(int start) { public int N = start; } public abstract class Shape; public class Line : Shape, IEnumerable<int> { public IEnumerator<int> GetEnumerator() { yield return 1; yield return 2; } IEnumerator IEnumerable.GetEnumerator() => GetEnumerator(); } "
         + "public readonly record struct Grain(int N) { @public bool Equals(Grain other) => N == other.N; public override int GetHashCode() => N; } "
         + "public class S { public int Length => 4; public int this[int at] => at; @public string Slice(int from, int count) => from + \"+\" + count; }",
@@ -304,6 +383,18 @@ internal static class MembersNobodyNames
             new("== of another record", "return new Q(1) == new Q(1);"),
             new("== of a record whose sibling keeps its own", "return new Kin(1) == new Kin(1);"),
             new("== of a record that writes its own over a marked one", "return new J(1, 2) == new J(2, 2);"),
+            new("== of one and its base", "B one = new J(2, 2); return new J(1, 2) == one;"),
+            new("== of a record and its base, whose other heir keeps its own", "Root one = new Kin(1); return new Kin(1) == one;"),
+            new("Equals of a type parameter no marked one can be", "static bool Same<T>(T a, T b) where T : Root, ICopied => a.Equals(b); return Same(new Copied(1), new Copied(1));"),
+            new("== of tuples of them", "Root one = new Kin(1); return (new Kin(1), 1) == (one, 1);"),
+            new("Equals of a record's own over a text", "return new O(1).Equals(\"a1\");"),
+            new("a method group of it", "Func<string, bool> same = new O(1).Equals; return same(\"a1\");"),
+            new("object.Equals of a text and a record by its parameters' names", "return Equals(objB: new O(1), objA: \"x\");"),
+            new("Sort by a comparer .NET makes", "var all = new List<int> { 1, 2 }; all.Sort(Comparer<int>.Create((a, b) => b - a)); return all[0];"),
+            new("OrderBy with one", "return new[] { 1, 2 }.OrderBy(n => n, Comparer<int>.Create((a, b) => b - a)).First();"),
+            new("Sort of texts by .NET's own", "var all = new List<string> { \"b\", \"a\" }; all.Sort(StringComparer.Ordinal); return all[0];"),
+            new("OrderBy texts with it", "return new[] { \"b\", \"a\" }.OrderBy(text => text, StringComparer.Ordinal).First();"),
+            new("a set of the records of another", "return new HashSet<Q> { new Q(1), new Q(1) }.Count;"),
             new("== of a record whose own reads no marked part", "return new Parcel(new B(1), 2) == new Parcel(new B(2), 2);"),
             new("== of two references", "return new Plain() == new Plain();"),
             new("== of numbers", "return 1 == 2;"),
@@ -373,5 +464,7 @@ internal static class MembersNobodyNames
         "public record R(int N) { [ServerOnly] public virtual bool Equals(R? other) => other is not null; public override int GetHashCode() => 1; } "
         + "public record Other(int N) : Root(N) { [ServerOnly] public virtual bool Equals(Other? other) => other is not null; public override int GetHashCode() => 1; } "
         + "public class D : IDisposable { [ServerOnly] public void Dispose() { } } public class A { [ServerOnly] public TaskAwaiter<int> GetAwaiter() => Task.FromResult(5).GetAwaiter(); } "
-        + "public class F : IFormattable { [ServerOnly] public string ToString(string? format, IFormatProvider? provider) => \"f\"; } ";
+        + "public class F : IFormattable { [ServerOnly] public string ToString(string? format, IFormatProvider? provider) => \"f\"; } "
+        + "public class Numbers : Comparer<int> { [ServerOnly] public override int Compare(int a, int b) => a - b; } "
+        + "public class Texts : StringComparer { [ServerOnly] public override int Compare(string? a, string? b) => 0; public override bool Equals(string? a, string? b) => true; public override int GetHashCode(string text) => 1; } ";
 }

@@ -63,7 +63,7 @@ internal static class ValueOrdering
     internal static bool RefusesKept(ITypeSymbol type, SyntaxNode at, ConversionContext context)
     {
         var asked = PartsOf(type).Where(part => !CarriesCompareTo(part))
-            .Select(part => (Part: part, Kept: ComparesWith(part).FirstOrDefault(method => method.IsHostOnly()))).Where(one => one.Kept is not null).ToList();
+            .Select(part => (Part: part, Kept: ComparesWith(part).FirstOrDefault())).Where(one => one.Kept?.IsHostOnly() == true).ToList();
         if (!QueryExpressionStrategy.IsAClause(at))
             foreach (var (part, kept) in asked) kept!.ReportIfHostOnly(at, context, part);
         return asked.Count > 0;
@@ -213,13 +213,30 @@ internal static class ValueOrdering
             || type.IsNamed("System.TimeSpan") || type.IsNamed("System.DateOnly")
             || type.IsNamed("System.TimeOnly") || type.IsNamed("System.DateTimeOffset"))
             return true;
-        return ComparesWith(type).Any(method => !method.IsHostOnly()
-            && (method.Locations.Any(location => location.IsInSource) || method.ContainingType.HasARuntimeTwin()));
+        return ComparesWith(type).FirstOrDefault() is { } asked && !asked.IsHostOnly()
+            && (asked.Locations.Any(location => location.IsInSource) || asked.ContainingType.HasARuntimeTwin());
     }
 
-    /// <summary>The methods .NET's default comparer asks two values of the type with, in the order of the contracts that name them.</summary>
-    private static IEnumerable<IMethodSymbol> ComparesWith(ITypeSymbol type) => type.AllInterfaces
-        .Where(contract => IsAskedOf(contract, type))
+    /// <summary>
+    /// The contracts <paramref name="type"/> takes, in the order .NET looks for the one to run over two values of
+    /// <paramref name="ordered"/>: an heir's own before its base's, and of one class's the contract over the type itself before those over a
+    /// base or an interface of it, which a contravariant one answers too. <c>D : C, IComparable&lt;D&gt;</c> is sorted by its own
+    /// <c>CompareTo</c>, whatever <c>C</c>'s says of two <c>D</c>s (#3278).
+    /// </summary>
+    internal static IEnumerable<INamedTypeSymbol> AsLookedUp(ITypeSymbol type, ITypeSymbol? ordered)
+    {
+        for (var at = type; at is not null; at = at.BaseType)
+            foreach (var taken in at.Interfaces.SelectMany(face => face.AllInterfaces.Prepend(face)).OrderBy(HowFar)) yield return taken;
+        // A type parameter declares none, and takes what it is constrained to.
+        foreach (var taken in type.AllInterfaces) yield return taken;
+
+        int HowFar(INamedTypeSymbol taken) => taken.TypeArguments is [var over] && SymbolEqualityComparer.Default.Equals(over, ordered) ? 0 : 1;
+    }
+
+    /// <summary>The methods .NET's default comparer asks two values of the type with, the one it runs first: an
+    /// <c>IComparable&lt;T&gt;</c>'s, and an <c>IComparable</c>'s where the type takes none.</summary>
+    private static IEnumerable<IMethodSymbol> ComparesWith(ITypeSymbol type) => AsLookedUp(type, type)
+        .Where(contract => IsAskedOf(contract, type)).OrderBy(contract => contract.IsGenericType ? 0 : 1)
         .SelectMany(contract => contract.GetMembers("CompareTo"))
         .Select(type.FindImplementationForInterfaceMember)
         .OfType<IMethodSymbol>()

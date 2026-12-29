@@ -38,11 +38,10 @@ internal static class UnnamedCalls
                 break;
             case IObjectCreationOperation { Constructor: { } constructor } creation:
                 Hands(constructor, creation.Arguments, expression, context);
-                foreach (var added in creation.Initializer?.Initializers.OfType<IInvocationOperation>() ?? [])
-                    Runs(added.TargetMethod, added.Syntax, creation.Type, context);
+                foreach (var one in creation.Initializer?.Initializers ?? []) Initializes(one, creation.Type, isMade: true, context);
                 break;
             case ICollectionExpressionOperation { ConstructMethod: { } constructed }:
-                if (!Runs(constructed, expression, null, context)) Orders(constructed, [], expression, context);
+                if (!Runs(constructed, expression, null, context)) Finds(constructed, [], expression, context);
                 break;
             case IMethodReferenceOperation { Instance: { } held, Method: { IsStatic: false } equality }:
                 Equals(equality, held, expression, context);
@@ -58,10 +57,10 @@ internal static class UnnamedCalls
                 break;
             case IBinaryOperation { OperatorKind: BinaryOperatorKind.Equals or BinaryOperatorKind.NotEquals, OperatorMethod: { } equality } two
                 when IsOfARecord(equality) && !IsNull(two.LeftOperand) && !IsNull(two.RightOperand):
-                UnnamedEquality.Refuses(two.LeftOperand.Type, equatable: true, expression, context);
+                UnnamedEquality.Refuses(TypeOf(two.LeftOperand), equatable: true, expression, context);
                 break;
             case ITupleBinaryOperation two:
-                Compares(two.LeftOperand, two.LeftOperand.Type, two.RightOperand, two.RightOperand.Type, expression, context);
+                Compares(two.LeftOperand, TypeOf(two.LeftOperand), two.RightOperand, TypeOf(two.RightOperand), expression, context);
                 break;
             case IAwaitOperation awaited when context.SemanticHelper.AwaitInfo(expression) is { GetAwaiterMethod: { } awaiter } info:
                 if (!Runs(awaiter, expression, awaited.Operation.Type, context)
@@ -100,19 +99,55 @@ internal static class UnnamedCalls
         {
             // A null on either side is answered with no Equals run.
             if (!call.Arguments.Any(argument => IsNull(argument.Value)))
-                UnnamedEquality.Refuses(Given(call.Arguments[0].Value).Type, equatable: false, at, context, ofAnyValue: true);
+                UnnamedEquality.Refuses(TypeOf(call.Arguments.First(argument => argument.Parameter?.Ordinal == 0).Value), equatable: false, at, context, ofAnyValue: true);
             return;
         }
-        if (call.Instance is { } held) Equals(called, held, at, context);
+        if (call.Instance is { } held)
+        {
+            // EqualityComparer<T>.Default asks the T.
+            if (called is { Name: nameof(Equals), ContainingType.TypeArguments: [var compared] } && held.AsksForTheDefaultOrder())
+            {
+                if (!Told(at, context)) UnnamedEquality.Refuses(compared, equatable: true, at, context);
+            }
+            else Equals(called, held, at, context);
+        }
         Hands(called, call.Arguments, at, context);
     }
 
+    /// <summary>What an initializer runs for one of its parts: the <c>Add</c> of an element, and what the collection of a member finds an
+    /// element or a key by, <c>new Shop { Sold = { item } }</c>. The one that is made there is asked for that where it is made
+    /// (<paramref name="isMade"/>).</summary>
+    private static void Initializes(IOperation part, ITypeSymbol? into, bool isMade, ConversionContext context)
+    {
+        switch (part)
+        {
+            case IInvocationOperation added:
+                if (!Runs(added.TargetMethod, added.Syntax, into, context) && !isMade) Finds(added.TargetMethod, added.Arguments, added.Syntax, context);
+                break;
+            case ISimpleAssignmentOperation placed when !isMade:
+                Places(placed.Target, context);
+                break;
+            case IMemberInitializerOperation { Initializer.Initializers: var parts } member:
+                foreach (var one in parts) Initializes(one, member.InitializedMember.Type, isMade: false, context);
+                break;
+        }
+    }
+
     /// <summary>Asks the <c>Equals</c> C# writes for a record, called or named by a method group, for the one it runs: the record's own typed
-    /// one, or a base's.</summary>
+    /// one, or a base's. An <c>Equals</c> of the app's over another type is that one alone, asked where it is named.</summary>
     private static void Equals(IMethodSymbol equality, IOperation held, SyntaxNode at, ConversionContext context)
     {
-        if (equality is { Name: nameof(Equals), Parameters.Length: 1 } && held.Type.TypesItSays().Any(said => said.IsRecord) && !Told(at, context))
+        if (equality is { Name: nameof(Equals), Parameters: [{ Type: var other }] } && (other.SpecialType == SpecialType.System_Object || IsARecordOf(other, equality.ContainingType))
+            && held.Type.TypesItSays().Any(said => said.IsRecord) && !Told(at, context))
             UnnamedEquality.Refuses(held is IInstanceReferenceOperation { Syntax: BaseExpressionSyntax } ? equality.ContainingType : held.Type, equatable: true, at, context);
+    }
+
+    /// <summary>Whether <paramref name="other"/> is the record <paramref name="type"/>, or one it derives from.</summary>
+    private static bool IsARecordOf(ITypeSymbol other, INamedTypeSymbol type)
+    {
+        for (var at = type; at is { IsRecord: true }; at = at.BaseType)
+            if (SymbolEqualityComparer.Default.Equals(other.UnwrapNullable(), at)) return true;
+        return false;
     }
 
     /// <summary>What code the build does not write does with what it is handed: it walks a sequence, orders values, finds one by its
@@ -169,7 +204,7 @@ internal static class UnnamedCalls
     /// <c>a.Concat(bag)</c> walks the bag.</summary>
     private static void Walks(IOperation sequence, ConversionContext context)
     {
-        if (!SequenceOfDotNet.Is(sequence) && !context.RefusedWithin(context.SemanticHelper.Original(sequence.Syntax)))
+        if (!SequenceOfDotNet.Is(sequence, context) && !context.RefusedWithin(context.SemanticHelper.Original(sequence.Syntax)))
             IterableTwin.FenceEnumeration(sequence.Type, sequence.Syntax, context);
     }
 
@@ -177,7 +212,9 @@ internal static class UnnamedCalls
     private static void Finds(ISymbol called, IReadOnlyList<IArgumentOperation> arguments, SyntaxNode at, ConversionContext context)
     {
         Orders(called, arguments, at, context);
-        if (UnnamedEquality.ComparedBy(called) is { } found) UnnamedEquality.Refuses(found, equatable: true, at, context);
+        // A comparer that is handed finds in its own way, and is one the build refuses.
+        var finder = arguments.FirstOrDefault(argument => argument.ArgumentKind != ArgumentKind.DefaultValue && argument.Parameter?.Type.IsEqualityComparer() == true);
+        if (finder?.Value.AsksForTheDefaultOrder() != false && UnnamedEquality.ComparedBy(called) is { } found && !Told(at, context)) UnnamedEquality.Refuses(found, equatable: true, at, context);
     }
 
     /// <summary>The indexers a value is written through, which find the place as a read does.</summary>
@@ -202,14 +239,14 @@ internal static class UnnamedCalls
         if (arguments.FirstOrDefault(argument => argument.ArgumentKind != ArgumentKind.DefaultValue && argument.Parameter?.Type.IsCollectionComparer() == true)
                 is { } handed && Given(handed.Value) is { } comparer && !comparer.AsksForTheDefaultOrder())
         {
-            if (called is not IMethodSymbol { MethodKind: MethodKind.Constructor }
+            if (called is not IMethodSymbol { MethodKind: MethodKind.Constructor } && !comparer.IsDotNetsOwn()
                 && ContractOf(comparer.Type, "System.Collections.Generic.IComparer`1", "Compare", context, over: ordered) is { } compare)
                 Runs(compare, comparer.Syntax, comparer.Type, context);
             return;
         }
         foreach (var value in ValueOrdering.PartsOf(ordered))
         {
-            // The default comparer asks a value's IComparable<T> where the T it orders takes it over itself, and its IComparable where not.
+            // The default comparer asks a value's IComparable<T> where the T it orders takes one, and its IComparable where not.
             var asked = value.TypesItSays().Select(said => Answer(said, "System.IComparable`1", nameof(IComparable.CompareTo), context, over: value)).FirstOrDefault(found => found is not null)
                 ?? ContractOf(value, "System.IComparable", nameof(IComparable.CompareTo), context);
             if (asked is not null) Runs(asked, at, value, context);
@@ -227,13 +264,13 @@ internal static class UnnamedCalls
         if (Elements(left, leftType) is { } parts && Elements(right, rightType) is { } others)
             return parts.Zip(others).Any(pair => Compares(pair.First.Value, pair.First.Type, pair.Second.Value, pair.Second.Type, at, context));
         return leftType is not null && rightType is not null && EqualityOf(leftType, rightType, at, context) is { } equality && IsOfARecord(equality)
-            && UnnamedEquality.Refuses(equality.ContainingType, equatable: true, at, context);
+            && UnnamedEquality.Refuses(leftType, equatable: true, at, context);
     }
 
     /// <summary>The elements of a tuple, each by its type and by its value where the code writes the tuple there: one with a null in it has
     /// no type. Null for what is no tuple.</summary>
     private static IReadOnlyList<(IOperation? Value, ITypeSymbol? Type)>? Elements(IOperation? value, ITypeSymbol? type) =>
-        value is not null && Given(value) is ITupleOperation written ? written.Elements.Select(element => ((IOperation?)element, element.Type)).ToList()
+        value is not null && Given(value) is ITupleOperation written ? written.Elements.Select(element => ((IOperation?)element, TypeOf(element))).ToList()
         : type.UnwrapNullable() is INamedTypeSymbol { IsTupleType: true } tuple ? tuple.TupleElements.Select(element => ((IOperation?)null, (ITypeSymbol?)element.Type)).ToList()
         : null;
 
@@ -323,7 +360,7 @@ internal static class UnnamedCalls
     private static ISymbol? Answer(INamedTypeSymbol type, string metadataName, string member, ConversionContext context, ITypeSymbol? over)
     {
         if ((context.SemanticModel?.Compilation ?? context.ProjectCompilation) is not { } build || build.GetTypeByMetadataName(metadataName) is not { } contract) return null;
-        var face = type.AllInterfaces.Prepend(type).FirstOrDefault(taken => SymbolEqualityComparer.Default.Equals(taken.OriginalDefinition, contract)
+        var face = ValueOrdering.AsLookedUp(type, over).Prepend(type).FirstOrDefault(taken => SymbolEqualityComparer.Default.Equals(taken.OriginalDefinition, contract)
             && (over is null || build.ClassifyCommonConversion(over, taken.TypeArguments[0]) is { IsImplicit: true } and ({ IsIdentity: true } or { IsReference: true })));
         return face?.GetMembers(member).FirstOrDefault() is not { } asked ? null
             : type.TypeKind == TypeKind.Interface ? asked : type.FindImplementationForInterfaceMember(asked) ?? asked;
@@ -350,6 +387,10 @@ internal static class UnnamedCalls
             value = value is IConversionOperation conversion ? conversion.Operand : ((IParenthesizedOperation)value).Operand;
         return value;
     }
+
+    /// <summary>The type of the value the code gives: <c>kin == root</c> converts the <c>Kin</c> to the <c>Root</c> whose <c>==</c> it is, and
+    /// runs a <c>Kin</c>'s <c>Equals</c>.</summary>
+    private static ITypeSymbol? TypeOf(IOperation value) => Given(value).Type ?? value.Type;
 
     /// <summary>Whether <paramref name="operand"/> is a null written there: the constant, or the <c>default</c> of a type that holds one.</summary>
     private static bool IsNull(IOperation operand) => Given(operand) switch

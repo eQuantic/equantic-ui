@@ -100,7 +100,7 @@ public class AServerOnlyMemberNobodyNamesTests
     {
         var told = Told("public record Note(int N) { public virtual bool Equals(Note? other) => other is not null && N == other.N; public override int GetHashCode() => N; } "
             + "public record Memo(int N) : Note(N); public record Letter(int N) : Note(N) { [ServerOnly] public virtual bool Equals(Letter? other) => other is not null; public override int GetHashCode() => N; }",
-            [new("==", "return new Memo(1) == new Memo(1);"), new("Equals", "return new Memo(1).Equals(new Memo(1));"), new("Contains", "return new List<Memo> { new(1) }.Contains(new Memo(1));")], inAProject: false);
+            [new("==", "return new Memo(1) == new Memo(1);"), new("== of a type parameter only the other heir's sibling is", "static bool Same<T>(T a, T b) where T : Memo => a == b; return Same(new Memo(1), new Memo(1));"), new("Equals", "return new Memo(1).Equals(new Memo(1));"), new("Contains", "return new List<Memo> { new(1) }.Contains(new Memo(1));")], inAProject: false);
 
         string.Join("\n", told.SelectMany(lines => lines)).Should().BeEmpty();
     }
@@ -128,6 +128,54 @@ public class AServerOnlyMemberNobodyNamesTests
 
         told[0].Should().BeEmpty();
     }
+
+    /// <summary>What orders a type that takes the order several times, or by several of its bases, is the one .NET looks up: an heir's before its
+    /// base's, and the one over the type itself first. A marked one it never runs is asked nothing.</summary>
+    [Theory]
+    [InlineData("public class C(int start) : IComparable<C> { public int N = start; [ServerOnly] public int CompareTo(C? other) => 0; } public class T(int start) : C(start), IComparable<T> { public int CompareTo(T? other) => N.CompareTo(other!.N); }", null)]
+    [InlineData("public interface IHas { int N { get; } } public class T(int start) : IComparable<IHas>, IComparable<T>, IHas { public int N { get; } = start; [ServerOnly] public int CompareTo(IHas? other) => 0; public int CompareTo(T? other) => N.CompareTo(other!.N); }", null)]
+    [InlineData("public class T(int start) : IComparable<object>, IComparable<T> { public int N { get; } = start; [ServerOnly] public int CompareTo(object? other) => 0; public int CompareTo(T? other) => N.CompareTo(other!.N); }", null)]
+    [InlineData("public class C(int start) : IComparable<T> { public int N { get; } = start; [ServerOnly] public int CompareTo(T? other) => 0; } public class T(int start) : C(start), IComparable<object> { public int CompareTo(object? other) => N.CompareTo(((T)other!).N); }", null)]
+    [InlineData("public class C(int start) : IComparable<T> { public int N { get; } = start; public int CompareTo(T? other) => N.CompareTo(other!.N); } public class T(int start) : C(start), IComparable<object> { [ServerOnly] public int CompareTo(object? other) => 0; }", "Held.T.CompareTo'")]
+    [InlineData("public class C(int start) : IComparable<C> { public int N { get; } = start; [ServerOnly] public int CompareTo(C? other) => 0; } public class T(int start) : C(start), IComparable { public int CompareTo(object? other) => N.CompareTo(((T)other!).N); }", "Held.C.CompareTo'")]
+    public void AnOrderIsTheOneDotNetLooksUp(string types, string? refused)
+    {
+        var told = Told(types,
+            [new("Sort", "var all = new List<T> { new T(2), new T(1) }; all.Sort(); return all[0].N;"), new("OrderBy", "return new[] { new T(2), new T(1) }.OrderBy(one => one).First().N;"),
+             new("Max", "return new[] { new T(2), new T(1) }.Max()!.N;"), new("a sorted set", "return new SortedSet<T> { new T(2), new T(1) }.First().N;"),
+             new("a tuple", "return new[] { new T(2), new T(1) }.OrderBy(one => (one, 1)).First().N;"),
+             new("a guard", "try { ArgumentOutOfRangeException.ThrowIfGreaterThan(new T(2), new T(1)); return 1; } catch (ArgumentOutOfRangeException) { return 2; }")], inAProject: false);
+
+        if (refused is null) string.Join("\n", told.SelectMany(lines => lines)).Should().BeEmpty();
+        else told.Should().OnlyContain(lines => lines.Count == 1 && lines[0].Contains("EQ2010") && lines[0].Contains(refused));
+    }
+
+    /// <summary>What finds or orders by a comparer it is handed asks the type nothing, and the comparer the browser can't take is all that is
+    /// told.</summary>
+    [Fact]
+    public void WhatIsHandedAComparer_IsToldOfTheComparerAlone()
+    {
+        var told = Told("public record B(int N) { [ServerOnly] public virtual bool Equals(B? other) => other is not null; public override int GetHashCode() => 1; } public record K(int N) : B(N); "
+            + "public class ByN : IEqualityComparer<K> { public bool Equals(K? a, K? b) => a!.N == b!.N; public int GetHashCode(K one) => one.N; }",
+            [new("a set", "return new HashSet<K>(new ByN()).Count;"), new("a dictionary", "return new Dictionary<K, int>(new ByN()).Count;"),
+             new("Distinct", "return new[] { new K(1) }.Distinct(new ByN()).Count();"), new("ToHashSet", "return new[] { new K(1) }.ToHashSet(new ByN()).Count;")], inAProject: false);
+
+        told.Should().OnlyContain(lines => lines.Count == 1 && lines[0].Contains("EQ2007"));
+    }
+
+    /// <summary>A type parameter that is a record is compared as one, and the refusal names the record's member.</summary>
+    [Fact]
+    public void AnEqualityOverATypeParameter_NamesTheRecords() =>
+        Told("public record R(int N) { [ServerOnly] public virtual bool Equals(R? other) => other is not null; public override int GetHashCode() => 1; }",
+                [new("==", "static bool Same<T>(T a, T b) where T : R => a == b; return Same(new R(1), new R(2));"), new("a tuple's", "static bool Same<T>(T a, T b) where T : R => (a, 1) == (b, 1); return Same(new R(1), new R(2));")], inAProject: false)
+            .Should().OnlyContain(lines => lines.Count == 1 && lines[0].Contains("'Held.R.Equals' is HOST ONLY"));
+
+    /// <summary>And so is a comparer that compares a type and its base.</summary>
+    [Fact]
+    public void AComparerOfATypeAndItsBase_IsAskedTheOneOfTheType() =>
+        string.Join("\n", Told("public class P(int start) { public int N = start; } public class Q(int start) : P(start); public class By : IComparer<P>, IComparer<Q> { [ServerOnly] public int Compare(P? a, P? b) => 0; public int Compare(Q? a, Q? b) => a!.N - b!.N; }",
+                [new("Sort", "var all = new List<Q> { new Q(2), new Q(1) }; all.Sort(new By()); return all[0].N;"), new("OrderBy", "return new[] { new Q(2), new Q(1) }.OrderBy(q => q, new By()).First().N;")], inAProject: false)
+            .SelectMany(lines => lines)).Should().BeEmpty();
 
     /// <summary>One expression that runs two of them is one line to correct, and the second is told once the first is.</summary>
     [Fact]
