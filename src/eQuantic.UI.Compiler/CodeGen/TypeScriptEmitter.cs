@@ -276,6 +276,33 @@ public class TypeScriptEmitter
                 if (at is not null) _madeAgain.Add((made, at));
             }, held, isHeld, _converter.PairParts);
 
+    /// <summary>What this module's component says how to build of what it holds as an <c>object</c>, by the name of the component the server
+    /// asks for: its own, and that of each closing of a generic one its code makes.</summary>
+    internal IReadOnlyList<Services.HeldTypeNames> LastHeldTypes { get; private set; } = [];
+
+    /// <summary>
+    /// <c>static $held = $eq.heldTypes({ 'Shop.Dog': $v =&gt; … })</c>: how to build each type the code names where nothing says what a value
+    /// is (<see cref="HeldTypes"/>, #3165). A field, since what an action answers may arrive before any state does, and each of its
+    /// functions names a class only once a value comes, after every module has loaded.
+    /// </summary>
+    private void EmitHeldTypes(TypeScriptCodeBuilder.ClassBuilder c, ComponentDefinition component, INamedTypeSymbol symbol, HeldObjects held, Compilation compilation)
+    {
+        var closed = HeldTypes.ClosedBy(symbol, compilation)
+            .Select(made => (Component: made, Types: new HeldTypes(made.TypeArguments, compilation))).ToList();
+        var own = HeldTypes.CrossesTo(symbol.Chain(compilation)) ? held.Types() : null;
+        var named = (own?.Named ?? Enumerable.Empty<KeyValuePair<string, ITypeSymbol>>()).Concat(closed.SelectMany(one => one.Types.Named))
+            .DistinctBy(type => type.Key).OrderBy(type => type.Key, StringComparer.Ordinal).ToList();
+        if (named.Count == 0) return;
+        LastHeldTypes =
+        [
+            .. own is null ? [] : new[] { new Services.HeldTypeNames(symbol.ContainingAssembly.Name, symbol.MetadataFullName(), [.. own.Named.Keys]) },
+            .. closed.Select(one => new Services.HeldTypeNames(one.Component.ContainingAssembly.Name, ReflectionName.Of(one.Component), [.. one.Types.Named.Keys])),
+        ];
+        component.UsedHelpers.Add(Eq.Import);
+        var built = named.Select(type => $"{JsStringLiteral.Quote(type.Key)}: {_converter.BuildsHeld(type.Value, SpecOf(type.Value, held, isHeld: false, component.ClassSyntax))}");
+        c.Field("$held", null, $"{Eq.HeldTypes}({{ {string.Join(", ", built)} }})", null, isStatic: true);
+    }
+
     /// <summary>The classes this module's specs make a value again on, each with where the value is declared.</summary>
     private readonly List<(INamedTypeSymbol Type, SyntaxNode At)> _madeAgain = [];
 
@@ -699,6 +726,7 @@ public class TypeScriptEmitter
         _converter.SetSemanticModel(semanticModel);
         _converter.SetCurrentClass(className);
         LastManifest = null;
+        LastHeldTypes = [];
         _hydrationReferences.Clear();
         _hydrationRuntimeReferences.Clear();
         _annotationReferences.Clear();
@@ -851,6 +879,9 @@ public class TypeScriptEmitter
                     held = new HeldObjects(componentSymbol, classModel.Compilation,
                         (at, severity, message) => _converter.Report(at, severity, "EQ2021", message));
                     held.RefuseWhatIsLeftOut();
+                    held.RefuseWhatIsPut((at, type) => _converter.Report(at, ConversionSeverity.Error, "EQ2026",
+                        $"The page holds a '{type}' where nothing says what it is, and the browser has nothing to build one from. "
+                        + "Keep what the page shows of it instead: its text, or a record of the members it reads."));
                     EmitHydrationMap(c, component, LastManifest.Carried, held);
                     if (LastManifest.Carried.Count > 0)
                     {
@@ -1239,6 +1270,9 @@ public class TypeScriptEmitter
                 }
 
                 _converter.SetCurrentClass(component.Name);
+                if (held is not null && component.ClassSyntax is { } holding && ModelFor(holding) is { } holdingModel
+                    && holdingModel.GetDeclaredSymbol(holding) is INamedTypeSymbol holder)
+                    EmitHeldTypes(c, component, holder, held, holdingModel.Compilation);
                 EmitInheritedDefaults(component.ClassSyntax, c);
 
                 // A static constructor runs before the first instance and the first use of any

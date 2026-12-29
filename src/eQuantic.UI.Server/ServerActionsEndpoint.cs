@@ -339,7 +339,7 @@ internal sealed class ServerActionsEndpoint
             // beyond 2^53 survive into the client BigInt-backed `long` runtime. The result is written as
             // the type the action declares: written as its runtime type, an entity returned where a
             // summary was declared sent every field it has (#1291).
-            await WriteResultAsync(context, result, DeclaredResultType(descriptor.Method));
+            await WriteResultAsync(context, result, DeclaredResultType(descriptor.Method), descriptor.Method.DeclaringType);
         }
         catch (UploadNotBoundException ex)
         {
@@ -411,7 +411,11 @@ internal sealed class ServerActionsEndpoint
 
     /// <summary>The answer <c>{ success, result }</c>, the result serialized once, as <paramref name="declared"/>, without
     /// what the browser's twin of it computes (<see cref="Json.TwinWire"/>).</summary>
-    private static async Task WriteResultAsync(HttpContext context, object? result, Type? declared)
+    /// <param name="context">The request.</param>
+    /// <param name="result">What the action answered.</param>
+    /// <param name="declared">The type it says it answers.</param>
+    /// <param name="component">The component that declares it, whose code reads the answer.</param>
+    private static async Task WriteResultAsync(HttpContext context, object? result, Type? declared, Type? component)
     {
         var buffer = new System.Buffers.ArrayBufferWriter<byte>();
         await using (var writer = new Utf8JsonWriter(buffer, new JsonWriterOptions { Encoder = Json.EqJson.Options.Encoder }))
@@ -420,7 +424,8 @@ internal sealed class ServerActionsEndpoint
             writer.WriteBoolean("success", true);
             writer.WritePropertyName("result");
             if (result is null || declared is null) writer.WriteNullValue();
-            else JsonSerializer.Serialize(writer, result, declared, Json.TwinWire.Of(WebRoot(context)).For(declared));
+            else JsonSerializer.Serialize(writer, result, declared,
+                Json.TwinWire.Of(WebRoot(context)).For(declared, Json.HeldTypes.Of(WebRoot(context)).In(component)));
             writer.WriteEndObject();
         }
         context.Response.ContentType = "application/json; charset=utf-8";

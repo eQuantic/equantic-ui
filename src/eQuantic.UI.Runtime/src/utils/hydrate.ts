@@ -13,6 +13,7 @@ import {
   TimeSpan,
 } from './datetime';
 import { adoptMember, keepMember } from './adopt-member';
+import { heldValue } from './held-value';
 import { hydrateValue } from './hydrate-value';
 import { closing } from './closures';
 import { Dictionary, type PairParts } from './dictionary';
@@ -39,6 +40,8 @@ import { RectangularArray } from './rectangular-array';
  *    `'single'` is the one whose wire form is already a number: a C# `float` travels as the
  *    shortest text that names IT, which JavaScript reads as the nearest DOUBLE — so it rounds back
  *    to the single here, before any arithmetic sees the difference;
+ *  - `'held'` — a value whose type says nothing of it, an `object` or an interface: the server wrote its type beside it, and
+ *    `utils/held-value.ts` makes of it what boxing it in the browser would (#3165);
  *  - `[spec]` — a list whose every element hydrates by the inner spec;
  *  - `{ collection, of, order, byValue }` — a collection the browser holds as its own class: the JSON
  *    array becomes the runtime's `HashSet` (its elements found as `byValue` says), `SortedSet` (in its
@@ -157,6 +160,7 @@ export interface HydratableConstructor {
 
 export type HydrationSpec =
   | HydrationTag
+  | 'held'
   | readonly [HydrationSpec]
   | DictionarySpec
   | CollectionSpec
@@ -188,6 +192,7 @@ export type HydrationSpec =
  */
 export function hydrate(incoming: unknown, spec: HydrationSpec, held?: unknown, stays = false): unknown {
   if (incoming == null) return incoming;
+  if (spec === 'held') return heldValue(incoming);
   if (typeof spec === 'string') return scalar(incoming, spec);
   if (typeof spec === 'function') return instance(incoming, spec as HydratableConstructor, held, stays);
   if ('same' in spec) return hydrate(incoming, spec.same, held, true);
