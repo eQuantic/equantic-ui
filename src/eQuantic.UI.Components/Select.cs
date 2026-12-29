@@ -192,7 +192,7 @@ public sealed class Select : StatefulComponent
             // The chosen option's text, or the hint: either takes the look of its part when it names none.
             hasValue ? new Text(choices[SelectedIndex]) : Hint ?? new Text(SdkStrings.SelectHint),
             title: title, trailing: new Icon(Icons.ChevronDown), populated: hasValue, disabled: Disabled,
-            titleHidden: TitleHidden, size: SizeVariant.Medium, style: style, titleNames: !named,
+            titleHidden: TitleHidden, size: SizeVariant.Medium, style: Style, titleNames: !named,
             containerBuilder: surface => new Anchored(
                 // A disabled field is still the combobox, one that says it is disabled: a plain box there was static text
                 // to every reader on Photon, its role and its state gone.
@@ -213,6 +213,7 @@ public sealed class Select : StatefulComponent
                 // No option, no active one: an empty listbox names nothing.
                 activeIndex: _open && _choices.Count > 0 ? _highlight : -1))
         {
+            SlotKind = static fields => fields.Picker,
             ChildIsHint = !hasValue,
         };
 

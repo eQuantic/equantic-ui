@@ -427,6 +427,17 @@ Each answered with the recommendation written beside it (2026-12-26).
 6. **`Stepper`'s 13 census lines** move with #814, retagged in this change's first commit.
 7. **`Select`'s panel**: retagged to #2573; this change takes the closed field alone.
 
+- **The room a part states is drawn.** `Field` wrote the label's padding over with the label gap, and the supporting
+  line's and the count's with the supporting gap; both are added now. The container's `Width` is the field's (Spectrum's
+  field is 240px wide, `--spectrum-textfield-width`) and its `Height` replaces the ladder's, as a button's does.
+- **The fields' ladder reaches the field whole**, layer by layer (the SDK's recipes, the theme's slot, the instance's
+  style, a kind's record of each over its own): the size's container over the field's, its type over what the field
+  writes, its icon size over its glyphs, and `PaddingX`, `Gap` and `OutlineWidth`. A search field and a picker hand
+  `Field` their instance's style and name their kind, so each layer's kind is laid over that layer. The theme's own
+  ladder is a button's and gives a field its height alone, as it did.
+- **A gap: `PartStyle` states no minimum width**, so Material's 280dp (`TextFieldDefaults.MinWidth`) cannot be said; a
+  width can. The Material group needs `PartStyle.MinWidth`, or a minimum in `InputTheme`.
+
 ## Sources, each read on 2026-12-26
 
 - Compose Material 3 at `androidx-main`, tokens version 41.1.19, under

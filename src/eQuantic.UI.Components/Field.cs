@@ -6,7 +6,8 @@ namespace eQuantic.UI.Components;
 /// <summary>
 /// The decoration of a field (#815): a title, a container around any control, what stands at each end of its row, and the
 /// helper or error line under it. Every part is drawn from the theme's <see cref="IAppTheme.Input"/> slot laid over the
-/// SDK's own fields (<see cref="InputTheme.Default"/>), with this instance's <see cref="Style"/> over both.
+/// SDK's own fields (<see cref="InputTheme.Default"/>), with this instance's <see cref="Style"/> over both, and each of the
+/// three with what its ladder states of the field's size.
 /// <see cref="TextInput"/>, <see cref="SearchField"/> and a picker's closed field are built on it, and an app's own control
 /// takes the same decoration: <c>Field(child: tagEditor, title: "Tags", populated: tags.Count > 0)</c>.
 /// <para>
@@ -123,20 +124,30 @@ public sealed class Field : StatelessComponent
     internal bool TrailingDressed { get => _trailingDressed; init => _trailingDressed = value; }
     private bool _trailingDressed;
 
+    /// <summary>The kind of field this one is, as the record of the slot that is laid over its own
+    /// (<see cref="InputTheme.Search"/>, <see cref="InputTheme.Picker"/>).</summary>
+    internal Func<InputTheme, InputTheme?>? SlotKind { get => _slotKind; init => _slotKind = value; }
+    private Func<InputTheme, InputTheme?>? _slotKind;
+
     public override VisualNode Build(ComponentContext context)
     {
         var theme = context.Theme;
-        // The SDK's fields, the theme's over them and the instance's over both (§3.10).
-        var slot = InputTheme.Merge(InputTheme.Merge(InputTheme.Default, theme.Input), Style)!;
+        // The SDK's fields, the theme's over them and the instance's over both (§3.10), a kind's record of each over them.
+        InputTheme?[] layers = SlotKind is { } kind
+            ? [InputTheme.Default, theme.Input, kind(InputTheme.Default), theme.Input is { } themed ? kind(themed) : null,
+                Style, Style is { } own ? kind(own) : null]
+            : [InputTheme.Default, theme.Input, Style];
+        var slot = InputTheme.Default;
+        foreach (var layer in layers) slot = InputTheme.Merge(slot, layer)!;
         var size = Size ?? ControlMetrics.DefaultSize(context, SizeVariant.Large, slot.Controls);
         // A theme's default may be a size a field has no rung for, one stated for every control of a subtree: the field
         // takes its smallest.
         if (size is SizeVariant.Small or SizeVariant.XSmall) size = SizeVariant.Medium;
 
         var error = TextInput.Drawn(Error);
-        var parts = slot.Rest ?? new FieldParts();
-        if (ReadOnly) parts = FieldParts.Merge(parts, slot.ReadOnly)!;
-        if (error is not null) parts = FieldParts.Merge(parts, slot.Error)!;
+        var parts = Layered(context, size, layers, static layer => layer.Rest, sized: true);
+        if (ReadOnly) parts = FieldParts.Merge(parts, Layered(context, size, layers, static layer => layer.ReadOnly, sized: false))!;
+        if (error is not null) parts = FieldParts.Merge(parts, Layered(context, size, layers, static layer => layer.Error, sized: false))!;
 
         var placement = slot.LabelPlacement ?? LabelPlacement.Above;
         var title = TitleHidden ? null : TextInput.Drawn(Title);
@@ -144,13 +155,16 @@ public sealed class Field : StatelessComponent
         var moves = title is not null && placement != LabelPlacement.Above;
         var rests = moves && slot.LabelAlwaysRaised != true;
 
-        // A size lays its look over the container's, from the fields' own ladder only: the theme's states a button's type.
-        var container = ControlMetrics.Laid(context, size, slot.Controls, parts.Container) ?? new PartStyle();
+        var container = parts.Container ?? new PartStyle();
         var padding = container.Padding ?? EdgeInsets.Zero;
         if (!moves && placement != LabelPlacement.Above && slot.UnlabelledPadding is { } unlabelled) padding = unlabelled;
         if (Multiline && slot.MultilinePadding is { } several) padding = several;
-        var gap = slot.Gap ?? 10;
-        var height = ControlMetrics.Height(context, size, slot.Controls);
+        var gap = GapOf(size, layers) ?? 10;
+        // The container's own width and height over the field's, as a button takes its container's. Under a floor only a
+        // fixed height can be one.
+        var box = container.ApplyTo(new BoxStyle { Width = SizeValue.Fill, Height = ControlMetrics.Height(context, size, slot.Controls) },
+            theme, Variant.Primary, Disabled);
+        var height = box.Height.Kind == SizeKind.Fixed ? box.Height.Value : ControlMetrics.Height(context, size, slot.Controls);
         // A label inside or several lines make the field's height its floor, held by a strut in the control's place: a box
         // that only states a minimum would leave a short row at its top.
         var floor = placement != LabelPlacement.Above || Multiline;
@@ -190,22 +204,93 @@ public sealed class Field : StatelessComponent
         }
         if (Trailing is { } trailing) row.Add(TrailingDressed ? trailing : Dressed(theme, parts.Trailing, trailing));
 
-        var column = new Column(gap: 0) { Width = SizeValue.Fill };
+        var column = new Column(gap: 0) { Width = box.Width };
         if (title is not null && placement == LabelPlacement.Above)
         {
             // A label that stays above takes no populated type: there is nowhere for it to travel to.
             var label = parts.Label ?? new PartStyle();
             if (label.Populated is { } populated)
                 label = label with { Populated = populated with { Role = null, Type = null } };
-            var style = Look(theme, label) with { Padding = new EdgeInsets(0, 0, 0, slot.LabelGap ?? 0) };
-            var drawn = new Box(style, title);
+            var drawn = new Box(Spaced(Look(theme, label), bottom: slot.LabelGap ?? 0), title);
             column.Add(TitleNames ? new LabelPart(drawn) : drawn);
         }
 
-        var surface = Surface(theme, parts, container, height, floor, padding, placement, rests, moves, row);
+        var surface = Surface(theme, parts, box, floor, height, padding, placement, rests, moves, row);
         column.Add(ContainerBuilder is { } wrap ? wrap(surface) : surface);
         if (Supporting(theme, slot, parts, error) is { } below) column.Add(below);
         return new Primitives.Control(column, Disabled, Populated);
+    }
+
+    /// <summary>
+    /// One set of the slot's parts, layer by layer: each layer's parts, then what its own ladder states of the size, so a
+    /// nearer layer's part or size beats both of a farther one. The size's looks go over the rest set, and a condition's set,
+    /// laid over the whole, takes the outline width alone, so an error's outline is as wide as the field's. The theme's own
+    /// ladder is a button's, and a field's parts state their type and their icon size without it.
+    /// </summary>
+    private static FieldParts Layered(ComponentContext context, SizeVariant size, InputTheme?[] layers,
+        Func<InputTheme, FieldParts?> set, bool sized)
+    {
+        var parts = new FieldParts();
+        foreach (var layer in layers)
+        {
+            if (layer is null) continue;
+            var beneath = parts.Container?.Padding;
+            parts = FieldParts.Merge(parts, set(layer))!;
+            if (sized) parts = Sized(context, size, parts, layer, beneath);
+            if (layer.Controls?.OutlineWidth?.Of(size) is { } wide && parts.Container is { } outlined)
+                parts = parts with { Container = outlined.WithOutlineWidth(wide) };
+        }
+        return parts;
+    }
+
+    /// <summary>What a layer's ladder states of the size: its container's look over the field's, that look's type over what
+    /// the field writes and its icon size over its glyphs, and its side padding where the layer's own looks state none of
+    /// their own.</summary>
+    private static FieldParts Sized(ComponentContext context, SizeVariant size, FieldParts parts, InputTheme layer,
+        EdgeInsets? beneath)
+    {
+        var look = ControlMetrics.Laid(context, size, layer.Controls, null);
+        var container = PartStyle.Merge(parts.Container, look);
+        if (layer.Controls?.PaddingX?.Of(size, context.Density) is { } side
+            && (container?.Padding is not { } inner || inner == beneath))
+        {
+            var stated = container?.Padding ?? EdgeInsets.Zero;
+            container = PartStyle.Merge(container,
+                new PartStyle { Padding = new EdgeInsets(side, stated.Top, side, stated.Bottom) });
+        }
+        parts = parts with { Container = container };
+        if (look is null) return parts;
+        var words = new PartStyle
+        {
+            Role = look.Role, Type = look.Type, Populated = Lettered(look.Populated), Disabled = Lettered(look.Disabled),
+        };
+        var glyphs = new PartStyle { IconSize = look.IconSize };
+        return parts with
+        {
+            Input = PartStyle.Merge(parts.Input, words),
+            Placeholder = PartStyle.Merge(parts.Placeholder, words),
+            Prefix = PartStyle.Merge(parts.Prefix, words),
+            Suffix = PartStyle.Merge(parts.Suffix, words),
+            Leading = PartStyle.Merge(parts.Leading, glyphs),
+            Trailing = PartStyle.Merge(parts.Trailing, glyphs),
+        };
+    }
+
+    /// <summary>What a state says of the type alone.</summary>
+    private static PartDiff? Lettered(PartDiff? state) =>
+        state is null || (state.Role is null && state.Type is null) ? null : new PartDiff { Role = state.Role, Type = state.Type };
+
+    /// <summary>The gap between the row's parts, layer by layer: a layer's own, or where it states none beyond the one beneath,
+    /// its ladder's for the size.</summary>
+    private static float? GapOf(SizeVariant size, InputTheme?[] layers)
+    {
+        float? gap = null;
+        foreach (var layer in layers)
+        {
+            if (layer is null) continue;
+            gap = layer.Gap is { } own && own != gap ? own : layer.Controls?.Gap?.Of(size) ?? gap;
+        }
+        return gap;
     }
 
     /// <summary>A stack that keeps a floored field's height inside its padding, what it holds in the middle of it, or at its
@@ -298,11 +383,12 @@ public sealed class Field : StatelessComponent
         return new Box(Look(theme, raised), new Text("\u00a0", excludeFromSemantics: true));
     }
 
-    private Box Surface(IAppTheme theme, FieldParts parts, PartStyle container, float height, bool floor,
+    private Box Surface(IAppTheme theme, FieldParts parts, BoxStyle box, bool floor, float height,
         EdgeInsets padding, LabelPlacement placement, bool rests, bool moves, Row row)
     {
-        var style = Look(theme, container) with { Width = SizeValue.Fill, Padding = padding };
-        style = floor ? style with { MinHeight = height } : style with { Height = height };
+        // As wide as the field's column, which takes the container's width.
+        var style = box with { Width = SizeValue.Fill, Padding = padding };
+        if (floor) style = style with { Height = SizeValue.Hug, MinHeight = height };
         if (moves && placement == LabelPlacement.Cutout) style = CutOut(style, rests);
 
         VisualNode content = row;
@@ -324,18 +410,18 @@ public sealed class Field : StatelessComponent
     {
         var text = error ?? Helper;
         if (text is null && Counter is null) return null;
-        var top = new EdgeInsets(0, slot.SupportingGap ?? 0, 0, 0);
+        var top = slot.SupportingGap ?? 0;
         // The line is the field's LIVE REGION on every target (#1332): a message that appears in it is announced once, and
         // it is read once where it stands. Its part describes the control around the region, since a part inside it would
         // describe the region itself.
         VisualNode? described = text is null
             ? null
-            : new DescriptionPart(new LiveRegion(new Box(OneLine(Look(theme, parts.Supporting)) with { Padding = top }, text)));
+            : new DescriptionPart(new LiveRegion(new Box(OneLine(Spaced(Look(theme, parts.Supporting), top: top)), text)));
         if (Counter is not { } counter) return described;
 
         var line = new Row(gap: slot.Gap ?? 10) { Width = SizeValue.Fill, Cross = CrossAlign.Start };
         line.Add(new Flexible(described ?? new Spacer(), 1));
-        line.Add(new Box(OneLine(Look(theme, parts.Counter)) with { Padding = top }, counter));
+        line.Add(new Box(OneLine(Spaced(Look(theme, parts.Counter), top: top)), counter));
         return line;
     }
 
@@ -350,6 +436,13 @@ public sealed class Field : StatelessComponent
     {
         var style = OneLine(Look(theme, part));
         return new Box(rests ? HiddenAtRest(style) : style, content);
+    }
+
+    /// <summary>A part's own padding with a gap the slot states added to it.</summary>
+    private static BoxStyle Spaced(BoxStyle style, float top = 0, float bottom = 0)
+    {
+        var own = style.Padding;
+        return style with { Padding = new EdgeInsets(own.Start, own.Top + top, own.End, own.Bottom + bottom) };
     }
 
     private static BoxStyle OneLine(BoxStyle style) =>

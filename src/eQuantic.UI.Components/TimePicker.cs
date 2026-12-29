@@ -163,7 +163,7 @@ public sealed class TimePicker : StatefulComponent
         // is what opens the panel.
         VisualNode picker = new Field(new Text(Selected is { } value ? Format(value) : SdkStrings.ChooseTime),
             title: title, leading: new Icon(Icons.Clock), trailing: new Icon(Icons.ChevronDown),
-            populated: Selected is not null, disabled: Disabled, size: SizeVariant.Medium, style: style, titleNames: !named,
+            populated: Selected is not null, disabled: Disabled, size: SizeVariant.Medium, style: Style, titleNames: !named,
             containerBuilder: surface => new Anchored(
                 // Disabled, still the combobox, saying so, as the Select's field is.
                 new Pressable(surface, Disabled ? null : Toggle,
@@ -180,6 +180,7 @@ public sealed class TimePicker : StatefulComponent
                 // only until the trigger SAYS which one the keyboard is on.
                 activeIndex: open ? highlight : -1))
         {
+            SlotKind = static fields => fields.Picker,
             ChildIsHint = Selected is null,
         };
 

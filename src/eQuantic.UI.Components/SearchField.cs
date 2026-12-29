@@ -61,8 +61,9 @@ public sealed class SearchField : StatelessComponent
         return new Field(new Focus(entry, FocusNode, Autofocus), leading: new Icon(Icons.Search),
             trailing: Query.Length > 0 ? ClearButton(context, slot) : null,
             placeholder: Placeholder.Length > 0 ? new Text(Placeholder) : null,
-            size: SizeVariant.Medium, style: style)
+            size: SizeVariant.Medium, style: Style)
         {
+            SlotKind = static fields => fields.Search,
             TrailingDressed = true,
         };
     }
@@ -75,11 +76,11 @@ public sealed class SearchField : StatelessComponent
     private Pressable ClearButton(ComponentContext context, InputTheme slot)
     {
         var look = slot.Rest?.Trailing ?? new PartStyle();
-        var box = look.ApplyTo(new BoxStyle
-        {
-            Width = Touch.MinTarget,
-            Height = ControlMetrics.Height(context, SizeVariant.Medium, slot.Controls),
-        }, context.Theme);
+        if (ControlMetrics.Laid(context, SizeVariant.Medium, slot.Controls, null)?.IconSize is { } glyph)
+            look = look with { IconSize = glyph };
+        // The pill's height: its container's own, or the ladder's.
+        SizeValue pill = ControlMetrics.Height(context, SizeVariant.Medium, slot.Controls);
+        var box = look.ApplyTo(new BoxStyle { Width = Touch.MinTarget, Height = slot.Rest?.Container?.Height ?? pill }, context.Theme);
         return new Pressable(new Box(box, new Icon(Icons.Close).Centered()), () => OnChanged?.Invoke(""),
             label: SdkStrings.ClearSearch);
     }

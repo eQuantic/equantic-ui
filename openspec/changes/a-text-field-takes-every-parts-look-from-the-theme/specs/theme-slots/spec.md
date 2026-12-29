@@ -107,6 +107,34 @@ token files do not state from Compose's Material 3.
 - **THEN** its container is `OnSurface` at 0.04 and its label, its input, its indicator and its supporting line are
   `OnSurface` at 0.38
 
+### Requirement: A field's parts keep the room they state, and its size's ladder reaches it whole
+
+The padding of the label over the container, of the supporting line and of the count SHALL be drawn beside the gap the
+slot states, and the container's `Width` and `Height` SHALL be the field's and its height in place of the ladder's.
+`InputTheme.Controls.Container` and `CompactContainer` for the field's size SHALL be laid over its container, their type
+over what the field writes (the input, the placeholder, the prefix and the suffix) and their icon size over its glyphs;
+`Controls.PaddingX` SHALL be the container's side padding, `Controls.Gap` the gap between the row's parts and
+`Controls.OutlineWidth` the width of the outline. Layer by layer, the SDK's recipes, the theme's slot and the instance's
+style, a kind's record of each laid over its own, a layer's part and then its size SHALL beat both of a farther layer,
+and a padding or a gap a layer's look states SHALL come before its ladder's. The theme's own ladder SHALL give a field its
+height alone.
+
+#### Scenario: A size that states a padding, a type and an icon size
+
+- **WHEN** a theme's `Input.Controls.Container.Large` states a padding of 24, a type of 30 and an icon size of 32
+- **THEN** a large field's container is padded 24, its value is written at 30 and its leading glyph is 32, on the web and
+  on Photon
+
+#### Scenario: An instance beside the theme's size
+
+- **WHEN** the theme's large size states a padding of 24 and an instance's `Rest.Container` a padding of 6
+- **THEN** the field is padded 6
+
+#### Scenario: Material's room around the label and the supporting line
+
+- **WHEN** a theme states `Label.Padding` of 4 at each side and `Supporting.Padding` of 16 at each side and 4 above
+- **THEN** the label over the container starts 4 in, and the supporting line 16 in and 4 further below the container
+
 ## MODIFIED Requirements
 
 ### Requirement: The SDK's themes fill the form control slots
