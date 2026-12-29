@@ -1231,6 +1231,12 @@ position.
 - **WHEN** the page's theme, density or language is another one
 - **THEN** every component is lowered
 
+#### Scenario: The theme of a section changes
+
+- **WHEN** a component that reads no theme stands in a section, and the page hands the section a theme of other colours,
+  faces or spacing
+- **THEN** the component is lowered again, and not when the theme is another object that answers the same ones
+
 ### Requirement: A page's own state builds the page
 
 In the browser, a `SetState` of the page SHALL build the page's position and, of what it holds, each component it made anew

@@ -106,7 +106,10 @@ public class DocumentThemeTests
             .And.Contain($"--eq-color-scrollbar-thumb: {TokenCss.ValueAt(Photon.ScrollbarThumb, ContrastLevel.Standard)};")
             .And.Contain($"--eq-color-scrollbar-track: {TokenCss.ValueAt(Photon.ScrollbarTrack, ContrastLevel.Standard)};");
         css.Should().NotContain("--eq-font-family:", "Photon names no text face, so the platform's own is the document's")
-            .And.NotContain("--eq-color-on-selection", "and its selected text keeps its own colour");
+            .And.NotContain("--eq-color-on-selection:", "and its selected text keeps its own colour");
+        // Only a section's scope reads the variable, which falls back to the text's own colour (#2311).
+        css.Split("--eq-color-on-selection").Should().HaveCount(2);
+        css.Should().Contain(":where(.eq-color-scope, .eq-color-scope *)::selection { color: var(--eq-color-on-selection, currentcolor); }");
     }
 
     /// <summary>A theme with an opinion on the scrollbars gets the page's too.</summary>

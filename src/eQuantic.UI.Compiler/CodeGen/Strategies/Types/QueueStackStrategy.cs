@@ -234,20 +234,22 @@ public class QueueStackStrategy : IExpressionIrStrategy
         if (type is not INamedTypeSymbol { TypeArguments: [var element] }
             || context.SemanticHelper.GetOperation(creation) is not IObjectCreationOperation operation)
             return null;
-        var ordering = ValueOrdering.Of(element);
+        string? ordering = null;
+        var asks = false;
         JsExpr? source = null;
         string? parameter = null;
         foreach (var argument in operation.Arguments)
         {
             if (argument.ArgumentKind == ArgumentKind.DefaultValue) continue;
             if ((argument.Parameter?.Type).IsCollectionComparer())
-                ordering = argument.Value.OrderingAskedFor(element);
+                (asks, ordering) = (true, argument.Value.OrderingAskedFor(element, context));
             else
             {
                 source = context.Converter.ConvertIr((ExpressionSyntax)argument.Value.Syntax);
                 parameter = argument.Parameter?.Name;
             }
         }
+        if (!asks) ordering = ValueOrdering.OfACollection(element, creation, context);
         var factory = JsExpr.Identifier($"$eq.collections.sortedSet{TsNamedType.TypeArguments(type, context)}");
         if (source is not null && parameter is not null)
             return JsExpr.Call(factory, source, JsExpr.Literal(ordering ?? "undefined"), JsExpr.Literal($"'{parameter}'"));

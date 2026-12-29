@@ -60,8 +60,7 @@ describe('a state changes a box\'s shape and size', () => {
   it('paints a resized box\'s gradient and layers on the box, not on its slot', () => {
     const gradient = Brush.linear(
       new GradientLine({ direction: 'toRight' }),
-      new GradientStop(photonTheme.surface),
-      new GradientStop(photonTheme.border),
+      [new GradientStop(photonTheme.surface), new GradientStop(photonTheme.border)],
     );
     const slot = press(
       new BoxStyle({
@@ -73,7 +72,7 @@ describe('a state changes a box\'s shape and size', () => {
           width: 28,
           height: 28,
           cornerRadius: new CornerRadii(10),
-          background: Brush.layered(Brush.solid(photonTheme.surface), gradient),
+          background: Brush.layered([Brush.solid(photonTheme.surface), gradient]),
         }),
       }),
     );

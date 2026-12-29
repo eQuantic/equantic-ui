@@ -125,7 +125,7 @@ public static class HydrationSpec
             // A sorted set orders as its element type does (ValueOrdering), and a set finds its
             // elements as its element type's default comparer does (ElementEquality), as one eqc
             // builds does: a set of dates rebuilt from the server answered Contains false (#531).
-            var order = collection == "sortedSet" && ValueOrdering.Of(named.TypeArguments[0]) is { } ordering
+            var order = collection == "sortedSet" && ValueOrdering.OfACollection(named.TypeArguments[0]) is { } ordering
                 ? $", order: {ordering}"
                 : collection == "set" && ElementEquality.Of(named.TypeArguments[0]) is { } equality
                     ? $", byValue: {equality}"
@@ -492,7 +492,7 @@ public static class HydrationSpec
         {
             // Which of the two: a SortedList refuses a key already there in its own words.
             parts.Add(dictionary.DictionaryFactory() == Eq.SortedList ? "sorted: 'list'" : "sorted: 'dictionary'");
-            if (ValueOrdering.Of(key) is { } ordering) parts.Add($"order: {ordering}");
+            if (ValueOrdering.OfACollection(key) is { } ordering) parts.Add($"order: {ordering}");
         }
         else if (ElementEquality.Of(key) is { } equality) parts.Add($"byValue: {equality}");
         if (referenced.PartsOf?.Invoke(dictionary) is { } written) parts.Add($"parts: {written}");
