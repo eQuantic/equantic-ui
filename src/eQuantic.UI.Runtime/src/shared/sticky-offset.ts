@@ -18,26 +18,59 @@
  */
 
 import { inAFrameOrAfter } from '../dom/next-frame';
-import { bookmarkTarget } from './bookmark-target';
+import { bookmarkRoom, bookmarkTarget } from './bookmark-target';
 import { COLLAPSE_MARKER, PINNED_MARKER } from './markers';
 
 const VARIABLE = '--eq-anchor-offset';
 
-/** The sticky chrome that overlaps the top of the viewport, tallest first. */
+/** How far down the chrome over the page's bookmarks reaches, the tallest of it, where it overlaps the top of the viewport. */
 function overlappingChrome(): number {
   if (typeof document === 'undefined') return 0;
   let tallest = 0;
+  let bookmarks: HTMLElement[] | undefined;
   for (const element of document.querySelectorAll<HTMLElement>(`[${PINNED_MARKER}]`)) {
     const box = element.getBoundingClientRect();
     // Only what actually sits AT the top: a sticky that has not pinned yet, or one pinned to the
     // bottom, covers nothing a bookmark would land under.
     if (box.top > 1 || box.height <= 0) continue;
+    bookmarks ??= [...document.querySelectorAll<HTMLElement>(`.${bookmarkRoom()}`)];
+    if (standsBeside(element, box, bookmarks)) continue;
     tallest = Math.max(tallest, collapsedBottom(element, box));
   }
   // CEIL, not round: a bar measured at 55.4 device pixels rounds down to 55 and leaves the target
   // four tenths of a pixel behind it — under-offsetting is visible and over-offsetting by less than
   // one pixel is not, so the error is spent on the harmless side.
   return Math.max(0, Math.ceil(tallest));
+}
+
+/**
+ * Whether the chrome lies over no bookmark of the page: each one starts and ends in columns the chrome is not in, or is
+ * inside the chrome and travels with it. A side bar pinned beside the content is such chrome. It is as tall as the window,
+ * so counted as a header it kept a window of room above every bookmark, and a page opened at one stayed at its start.
+ *
+ * Asked of every bookmark and not of the one in the address, because the room is published before the reader presses a link
+ * to any of them, and the browser makes that move by itself.
+ *
+ * A bookmark that says nothing of its columns leaves the chrome counted: one past the edge of the window, which its own
+ * scroller brings somewhere under it, and a page with no bookmark drawn.
+ */
+function standsBeside(chrome: HTMLElement, box: DOMRect, bookmarks: HTMLElement[]): boolean {
+  let beside = false;
+  for (const bookmark of bookmarks) {
+    const at = bookmark.getBoundingClientRect();
+    // Not drawn: an arm of a layout for another width has no box, and answers zero for all of it.
+    if (at.width === 0 && at.height === 0 && at.left === 0 && at.top === 0) continue;
+    if (!chrome.contains(bookmark)) {
+      // A pager's next page starts at the very edge, which is where a scrollbar that takes room begins. One with no width
+      // at the start of the window ends there too, and is in it.
+      const past = at.left >= (document.documentElement.clientWidth || window.innerWidth);
+      if (past || (at.left < 0 && at.right <= 0)) return false;
+      // Two neighbours share an edge to within the fraction a layout leaves, and a bookmark may have no width at all.
+      if (at.left < box.right - 1 && (at.right > box.left + 1 || at.left >= box.left)) return false;
+    }
+    beside = true;
+  }
+  return beside;
 }
 
 /**

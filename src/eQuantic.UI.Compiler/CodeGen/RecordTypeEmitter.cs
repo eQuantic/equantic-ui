@@ -256,7 +256,7 @@ public class RecordTypeEmitter
             // (#584). Said once: a fence that refused it where the code named it said it there.
             bool ReportIfKeptOut(string name)
             {
-                if (_modules?.IsKeptOut(name) != true && !Referenced.IsKeptOut(name)) return false;
+                if (_modules?.IsKeptOut(name) != true && !Referenced.IsKeptOut(name, _converter.WrittenTwins)) return false;
                 if (!_converter.RefusedTwins.Contains(name))
                     _converter.Report(type, ConversionSeverity.Error, "EQ2010",
                         Extensions.HostOnlySymbolExtensions.KeptOutMessage(name.Replace('$', '.')));
@@ -277,7 +277,7 @@ public class RecordTypeEmitter
             foreach (var appType in appTypes)
             {
                 if (!Names(appType)) continue;
-                if (_modules?.IsModule(appType) == true || Referenced.IsModule(appType)) specReferences.Add(appType);
+                if (_modules?.IsModule(appType) == true || Referenced.IsModule(appType, _converter.WrittenTwins)) specReferences.Add(appType);
                 else ReportIfKeptOut(appType);
             }
             specReferences.Remove(type.TwinTypeName());
