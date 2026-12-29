@@ -166,6 +166,7 @@ public class SimulatedStateTests
         var t when t == typeof(TypeStyle) => new TypeStyle(12, 16, FontWeight.Medium, 0.2f, TypeScaling.Fixed),
         var t when t == typeof(Brush) => Brush.Linear(GradientDirection.ToRight, Theme.Surface, Theme.SurfaceSubtle),
         var t when t == typeof(Transform2D) => Transform2D.Translate(0, -2),
+        var t when t == typeof(TransitionSpec) => TransitionSpec.Colors(80),
         var t when t == typeof(IReadOnlyList<ShadowSpec>) => new[] { new ShadowSpec(0, 4, 8, 0, Theme.Border) },
         var t => throw new InvalidOperationException(
             $"A StyleDiff member of type {t.Name} has no sample here: add one, and a place for what it writes in ApplyDiff."),

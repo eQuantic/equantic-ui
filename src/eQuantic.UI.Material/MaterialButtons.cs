@@ -36,9 +36,33 @@ public static class MaterialButtons
     // OutlineVariant is Border, SurfaceContainerLow is Surface, and a variant's container and the ink on it are its Subtle
     // and OnSubtle.
 
-    // A pressed button's shape (#2569) is its size's, PressedContainerShape of each size's token file, which the theme's
-    // ladder states (MaterialTheme.Button). The corner glides to it beside the state layer's colour.
-    internal static TransitionSpec Morph { get; } = TransitionSpec.Of(StyleChannels.Colors | StyleChannels.Size, Motion.Press);
+    // Ripple.kt, DefaultTweenSpec: a state layer comes and goes over 15 ms, linearly.
+    private static readonly Curve Linear = new(0, 0, 1, 1);
+
+    // internal/Elevation.kt, OutgoingSpecEasing.
+    private static readonly Curve Outgoing = new(0.4f, 0, 0.6f, 1);
+
+    // internal/Elevation.kt, DefaultIncomingSpec: FastOutSlowInEasing.
+    private static readonly Curve Incoming = new(0.4f, 0, 0.2f, 1);
+
+    /// <summary>
+    /// The motion at rest of a control that casts no shadow, an icon button: the state layer's colours over
+    /// <c>DefaultTweenSpec</c> (15 ms), and the shape, which a press changes to its size's (<c>PressedContainerShape</c>, on
+    /// the theme's ladder), over the 100 ms it had: Compose moves it on a spring, which the vocabulary cannot state yet
+    /// (#2465, #341).
+    /// </summary>
+    internal static TransitionSpec Morph { get; } = new TransitionSpec(StyleChannels.Colors, 15) { Easing = Linear }
+        .And(TransitionSpec.Of(StyleChannels.Corners, Motion.Press));
+
+    /// <summary>A button's motion at rest: <see cref="Morph"/>, and the shadow back over <c>HoveredOutgoingSpec</c>
+    /// (120 ms).</summary>
+    internal static TransitionSpec Rest { get; } = Morph.And(new TransitionSpec(StyleChannels.Shadow, 120) { Easing = Outgoing });
+
+    // Ripple.kt, the incoming FocusInteraction.Focus: 45 ms, linearly.
+    internal static TransitionSpec IntoFocus { get; } = new(StyleChannels.Colors, 45) { Easing = Linear };
+
+    // internal/Elevation.kt, DefaultIncomingSpec: 120 ms into a hover.
+    private static TransitionSpec IntoHover { get; } = new(StyleChannels.Shadow, 120) { Easing = Incoming };
 
     /// <summary>
     /// A container's look: the container <paramref name="container"/>, the ink <paramref name="ink"/> on it, and the
@@ -52,14 +76,15 @@ public static class MaterialButtons
         Background = container,
         Foreground = ink,
         Elevation = rest,
-        Hover = Layer(ink, container, Hover, hovered),
-        Focus = Layer(ink, container, Focus, focused),
+        Hover = Layer(ink, container, Hover, hovered) with { Transition = IntoHover },
+        Focus = Layer(ink, container, Focus, focused) with { Transition = IntoFocus },
         Pressed = Layer(ink, container, Pressed, pressed),
         Disabled = new PartDiff
         {
             Background = ColorRole.TextPrimary.WithOpacity(DisabledContainer),
             Foreground = ColorRole.TextSecondary.WithOpacity(DisabledLabel),
             Elevation = 0,
+            Transition = TransitionSpec.Snap(),
         },
     };
 
@@ -96,13 +121,14 @@ public static class MaterialButtons
     {
         Foreground = ColorRole.TextSecondary,
         Border = Outline,
-        Hover = new PartDiff { Background = ColorRole.TextSecondary.WithOpacity(Hover) },
-        Focus = new PartDiff { Background = ColorRole.TextSecondary.WithOpacity(Focus) },
+        Hover = new PartDiff { Background = ColorRole.TextSecondary.WithOpacity(Hover), Transition = IntoHover },
+        Focus = new PartDiff { Background = ColorRole.TextSecondary.WithOpacity(Focus), Transition = IntoFocus },
         Pressed = new PartDiff { Background = ColorRole.TextSecondary.WithOpacity(Pressed) },
         Disabled = new PartDiff
         {
             Foreground = ColorRole.TextSecondary.WithOpacity(DisabledLabel),
             Border = Outline,
+            Transition = TransitionSpec.Snap(),
         },
     };
 
@@ -114,10 +140,14 @@ public static class MaterialButtons
     internal static PartStyle Text { get; } = new()
     {
         Foreground = ThemeColor.Of(ColorRole.Base, Variant.Primary),
-        Hover = new PartDiff { Background = ThemeColor.Of(ColorRole.Base, Variant.Primary).WithOpacity(Hover) },
-        Focus = new PartDiff { Background = ThemeColor.Of(ColorRole.Base, Variant.Primary).WithOpacity(Focus) },
+        Hover = new PartDiff { Background = ThemeColor.Of(ColorRole.Base, Variant.Primary).WithOpacity(Hover), Transition = IntoHover },
+        Focus = new PartDiff { Background = ThemeColor.Of(ColorRole.Base, Variant.Primary).WithOpacity(Focus), Transition = IntoFocus },
         Pressed = new PartDiff { Background = ThemeColor.Of(ColorRole.Base, Variant.Primary).WithOpacity(Pressed) },
-        Disabled = new PartDiff { Foreground = ColorRole.TextSecondary.WithOpacity(DisabledLabel) },
+        Disabled = new PartDiff
+        {
+            Foreground = ColorRole.TextSecondary.WithOpacity(DisabledLabel),
+            Transition = TransitionSpec.Snap(),
+        },
     };
 
     /// <summary>
@@ -136,7 +166,7 @@ public static class MaterialButtons
         {
             Border = new ThemeBorder(0, ThemeColor.None),
             // Its own, so it takes its pressed shape under any theme it is laid over.
-            Transition = Morph,
+            Transition = Rest,
             Pressed = Layer(ThemeColor.Of(ColorRole.Base, Variant.Primary), ColorRole.Surface, Pressed, 1),
             Disabled = new PartDiff
             {
@@ -145,6 +175,7 @@ public static class MaterialButtons
                 // The outlined recipe's disabled state states its outline, so the elevated one states none.
                 Border = new ThemeBorder(0, ThemeColor.None),
                 Elevation = 0,
+                Transition = TransitionSpec.Snap(),
             },
         }),
     };

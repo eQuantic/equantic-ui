@@ -72,6 +72,8 @@ public static class StyleAtomizer
         TokenCss.BorderInsetVariable,
         // A cut-out box's border (#3011), which its state rules write too.
         .. TokenCss.CutoutVariables,
+        // The motion of a channel a state states one for (#3012): declared at rest and written again by the state's rule.
+        .. GlideTimings.Channels.Select(entry => entry.Variable),
     ];
 
     /// <summary>The custom properties of <paramref name="custom"/> that stay inline: all of them but the

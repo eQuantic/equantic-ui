@@ -253,6 +253,10 @@ public readonly record struct BoxStyle
                     $"A collapsed look cannot set {(value.Width is not null ? nameof(StyleDiff.Width) : nameof(StyleDiff.Height))}: "
                     + "a state's size lays the box's content out again, and a collapse moves only paint.",
                     nameof(Collapsed));
+            if (value?.Transition is not null)
+                throw new ArgumentException(
+                    "A collapsed look cannot set Transition: it follows the scroll exactly, and has no motion of its own.",
+                    nameof(Collapsed));
             if (value?.Type is not null)
                 throw new ArgumentException(
                     "A collapsed look cannot set Type: a text set again moves layout, and a collapse moves only paint.",

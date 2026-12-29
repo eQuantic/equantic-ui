@@ -33,7 +33,8 @@ public class PerfHarnessTests
 
     /// <summary>A dashboard-shaped scene: 24 cards of text + buttons over a moving strip — dense
     /// enough that a structural regression moves the numbers, small enough to stay fast.</summary>
-    private static VisualNode DenseScene(IAppTheme theme, bool gliding = false)
+    private static VisualNode DenseScene(IAppTheme theme, bool gliding = false, TransitionSpec? motion = null,
+        StyleDiff? pressed = null)
     {
         var page = new Column(gap: Space.S3) { Width = SizeValue.Fill };
 
@@ -65,7 +66,8 @@ public class PerfHarnessTests
                     CornerRadius = new CornerRadii(8),
                     Padding = EdgeInsets.All(Space.S3),
                     Elevation = gliding ? 1 : 0,
-                    Transition = gliding ? TransitionSpec.All() : null,
+                    Transition = gliding ? motion ?? TransitionSpec.All() : null,
+                    Pressed = pressed,
                 }, card), 1));
             }
             page.Add(row);
@@ -144,8 +146,8 @@ public class PerfHarnessTests
     /// its transform: a screen whose nodes keep state between frames, which <see cref="DenseScene"/>
     /// has none of. Every track resolves on every frame, settled or not (#975).
     /// </summary>
-    private static VisualNode GlidingScene(IAppTheme theme) =>
-        new ScrollView(DenseScene(theme, gliding: true)) { Height = SizeValue.Fill };
+    private static VisualNode GlidingScene(IAppTheme theme, TransitionSpec? motion = null, StyleDiff? pressed = null) =>
+        new ScrollView(DenseScene(theme, gliding: true, motion, pressed)) { Height = SizeValue.Fill };
 
     private const int OverlayLayers = 8;
 
@@ -349,6 +351,40 @@ public class PerfHarnessTests
                           + $"(ceiling {PooledGlidingCeilingBytesPerFrame})");
         perFrame.Should().BeLessThan(PooledGlidingCeilingBytesPerFrame,
             "a settled glide resolves its tracks every frame and should form nothing to find them");
+    }
+
+    /// <summary>Three entries on each of the cards, under the ceiling of one (#2728): which entry a channel takes is
+    /// read off the box's specs each frame, and nothing is formed to read it.</summary>
+    [Fact]
+    public void AGlidingSceneOfThreeEntries_ItsSteadyFrameStaysUnderTheSameCeiling()
+    {
+        var motion = TransitionSpec.All()
+            .And(new TransitionSpec(StyleChannels.Colors, 100))
+            .And(new TransitionSpec(StyleChannels.Shadow, 400));
+        var perFrame = PooledBytesPerFrame(GlidingScene(PhotonTheme.Instance, motion));
+
+        _output.WriteLine($"pooled gliding, three entries: {perFrame} bytes/frame "
+                          + $"(ceiling {PooledGlidingCeilingBytesPerFrame})");
+        perFrame.Should().BeLessThan(PooledGlidingCeilingBytesPerFrame);
+    }
+
+    /// <summary>
+    /// Every card held pressed, its press stating a motion of its own over the box's (#3012): a box in a state reads a
+    /// channel through its layers (<c>BoxMotion</c>) and builds no merged transition, so the frame allocates what it
+    /// allocates where the press states none.
+    /// </summary>
+    [Fact]
+    public void APressedBoxWhosePressStatesAMotion_AllocatesNothingMoreAFrame()
+    {
+        long PerFrame(TransitionSpec? into) => PooledBytesPerFrame(new Simulated(SimulatedState.Pressed,
+            GlidingScene(PhotonTheme.Instance, new TransitionSpec(StyleChannels.Colors, 100),
+                new StyleDiff { Opacity = 0.9f, Transition = into })));
+
+        var without = PerFrame(null);
+        var with = PerFrame(new TransitionSpec(StyleChannels.Opacity, 400));
+
+        _output.WriteLine($"pooled pressed, the press stating a motion: {with} bytes/frame; stating none: {without}");
+        (with - without).Should().BeLessThan(24, "not one object more for any of the 24 cards");
     }
 
     /// <summary>

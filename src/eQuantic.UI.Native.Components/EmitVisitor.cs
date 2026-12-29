@@ -85,10 +85,11 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
         // it here, with the same answer the chrome reads (#504).
         // A pinned header is styled like a box while its surface is scrolled (#506): it fades and
         // moves by its scrolled diff, under its own Transition.
+        BoxMotion motion = default;
         var styled = node.Source switch
         {
-            Box box => EffectiveStyle(box, s),
-            Pinned pinned => PinnedStyle(pinned, s.Press.SurfaceScrolled),
+            Box box => EffectiveStyle(box, s, out motion),
+            Pinned pinned => PinnedStyle(pinned, s.Press.SurfaceScrolled, out motion),
             _ => null,
         };
         var style = styled ?? default;
@@ -96,14 +97,15 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
         var blurNow = style.Blur;
         // A fraction is of the box as laid out: units from here on, the glide included (#614).
         var transformNow = (style.Transform ?? IdentityTransform).Resolved(node.Bounds.Width, node.Bounds.Height);
-        if (styled is not null && style.Transition is { } glide && s.Motion.Transitions is { } store)
+        if (styled is not null && motion.Moves && s.Motion.Transitions is { } store)
         {
-            if ((glide.Channels & StyleChannels.Opacity) != 0)
-                opacityNow = store.Resolve(node.Element, GlideChannel.Opacity, opacityNow, s.Motion.TimeMs, glide, s.Motion.Reduced);
-            if ((glide.Channels & StyleChannels.Filters) != 0)
-                blurNow = store.Resolve(node.Element, GlideChannel.Blur, blurNow, s.Motion.TimeMs, glide, s.Motion.Reduced);
-            if ((glide.Channels & StyleChannels.Transform) != 0)
-                transformNow = GlideTransform(store, node.Element, transformNow, s.Motion.TimeMs, glide, s.Motion.Reduced);
+            var (at, time, reduced) = (node.Element, s.Motion.TimeMs, s.Motion.Reduced);
+            if (motion.Of(GlideChannel.Opacity) is { } fade)
+                opacityNow = store.Resolve(at, GlideChannel.Opacity, opacityNow, time, fade, reduced);
+            if (motion.Of(GlideChannel.Blur) is { } focus)
+                blurNow = store.Resolve(at, GlideChannel.Blur, blurNow, time, focus, reduced);
+            if (motion.Of(GlideChannel.TranslateX) is { } move)
+                transformNow = GlideTransform(store, at, transformNow, time, move, reduced);
         }
         if (styled is not null && (opacityNow < 1f || blurNow > 0f || !transformNow.IsIdentity))
         {
@@ -388,11 +390,11 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
     /// says so. Two halves of one decision that used to sit four hundred lines apart.</summary>
     public Nothing Visit(Box node, EmitState s)
     {
-        var style = EffectiveStyle(node, s);
-        style = style with { CornerRadius = DrawnCorners(style, node, s) };
-        var cut = CutOf(node, style, style.CornerRadius, s);
+        var style = EffectiveStyle(node, s, out var motion);
+        style = style with { CornerRadius = DrawnCorners(style, motion, node, s) };
+        var cut = CutOf(node, style, motion, s);
         var before = s.Builder.CommandCount;
-        var over = EmitStyledChrome(style, node, s);
+        var over = EmitStyledChrome(style, motion, node, s);
         if (cut is { } under) s.Builder.CutBorders(before, under);
         // The foreground descends to the text and icons inside that name none, in the box's state
         // (#614); a box that states none hands down the one it was given. Its look descends beside
@@ -419,13 +421,13 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
     /// to is scrolled the header draws its <c>ScrolledStyle</c> under its content (#506).</summary>
     public Nothing Visit(Pinned node, EmitState s)
     {
-        var chrome = PinnedStyle(node, s.Press.SurfaceScrolled);
+        var chrome = PinnedStyle(node, s.Press.SurfaceScrolled, out var motion);
         Border? over = null;
         var corners = CornerRadii.Zero;
         if (chrome is { } drawn)
         {
-            corners = DrawnCorners(drawn, box: null, s);
-            over = EmitStyledChrome(drawn with { CornerRadius = corners }, box: null, s);
+            corners = DrawnCorners(drawn, motion, box: null, s);
+            over = EmitStyledChrome(drawn with { CornerRadius = corners }, motion, box: null, s);
         }
         // The header's scroll reaches every box under it, which shows its Scrolled diff (#1769), up
         // to a header nested in it, which sets its own.

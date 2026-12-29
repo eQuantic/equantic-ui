@@ -7,7 +7,8 @@ import type { HtmlNode } from '../../core/types';
 import { exception } from '../../utils/exceptions';
 import { pair, px, tokenValue } from '../css-values';
 import type { BoxStyleValue, CornerRadiiValue, EdgeInsetsValue } from '../nodes';
-import { Border, BorderSide, EdgeInsets } from '../value-types';
+import { Border, BorderSide, EdgeInsets, StyleChannels } from '../value-types';
+import { transitionList, type GlideTimings } from './glide-timings';
 import type { BorderLineValue } from '../enums.generated';
 import type { CutoutClaim } from './registry';
 
@@ -22,17 +23,21 @@ export const CUTOUT_MARK = 'eq-cut-mark';
 
 const f = Math.fround;
 
-const GLIDING = ['border-color', 'border-width', 'border-radius'];
+/** What a piece of the line glides, each with the family of the box's channels that times it (C# `CssCutout.Glided`). */
+const GLIDED_LINE: readonly (readonly [channel: number, property: string])[] = [
+  [StyleChannels.colors, 'border-color'],
+  [StyleChannels.size, 'border-width'],
+  [StyleChannels.corners, 'border-radius'],
+];
 
 /**
- * The pieces' list where the box's collapsed look moves one of them (C# `CssCutout.Glide`, #1558), which follows the
- * scroll: they leave it out as the box leaves it out of its own transition. Nothing otherwise, and the sheet's list
- * stands.
+ * The pieces' own `transition` (C# `CssCutout.Glide`), which the box states for them since each channel of it has a motion of
+ * its own (#2728), without what its collapsed look moves (#1558), which follows the scroll. Nothing where nothing of the line
+ * glides, and the sheet's `none` stands.
  */
-export function cutoutGlide(moved: ReadonlySet<string> | undefined): Record<string, string> {
-  return moved && GLIDING.some((property) => moved.has(property))
-    ? { '--eq-cut-glide': GLIDING.filter((property) => !moved.has(property)).join(', ') }
-    : {};
+export function cutoutGlide(glides: GlideTimings, moved: ReadonlySet<string> | undefined): Record<string, string> {
+  const list = transitionList(glides, GLIDED_LINE, moved);
+  return list === undefined ? {} : { '--eq-cut-glide': list };
 }
 
 /** The part of a box's style that states a border, at rest or in a state: the plain shape and the twin's alike. */

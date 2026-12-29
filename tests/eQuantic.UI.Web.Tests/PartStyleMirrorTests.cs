@@ -193,7 +193,9 @@ public class PartStyleMirrorTests
             var other = new PartDiff();
             member.SetValue(other, Another(member.GetValue(every)!));
             var shown = new PartStyle { Populated = other, Disabled = stated }.ApplyTo(default, theme, disabled: true).Populated;
-            if (!Same(shown, stated.Resolve(theme))) populated.Add(member.Name);
+            // A motion is laid by channel over the one beneath it, so the condition's is asked of a channel both name.
+            var condition = stated.Transition is { } motion ? shown?.Transition?.MotionOf(StyleChannels.Colors) == motion : Same(shown, stated.Resolve(theme));
+            if (!condition) populated.Add(member.Name);
         }
 
         atRest.Should().BeEmpty("a member the disabled condition states is laid over the look at rest");
@@ -217,6 +219,7 @@ public class PartStyleMirrorTests
         TypeStyle => TypeStyle.OfSize(27, FontWeight.Medium, 0f, TypeScaling.Linear(1, 1.3f)),
         Enum step => Enum.GetValues(step.GetType()).GetValue(2)!,
         IReadOnlyList<ThemeShadow> => new ThemeShadow[] { new(0, 8, 9, 0, ColorRole.TextPrimary) },
+        TransitionSpec => TransitionSpec.Colors(300),
         _ => throw new NotSupportedException($"{value.GetType().Name} has no other value here"),
     };
 

@@ -29,7 +29,7 @@ import {
 } from './primitive-values';
 import { BoxConstraints, EdgeInsets, Point, Rect, Size } from './value-types';
 import { Curve, Motion } from './design-system.generated';
-import { TransitionSpec } from './vocabulary';
+import { TransitionSpec } from './transition-spec';
 
 /**
  * Types that owe no export, each for a stated reason — a list of names, so the next one cannot slip

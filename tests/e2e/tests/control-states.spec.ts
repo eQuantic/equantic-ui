@@ -26,12 +26,13 @@ const rect = (element: Locator) => element.evaluate((node) => {
 const UNHURRIED = 60_000;
 
 /**
- * What `act` sets gliding on `elements`, stopped half way through and read while it stands there, and then ended where it goes.
+ * What `act` sets gliding on `elements`, stopped half way through, or at another `share` of its time, and read while it stands
+ * there, and then ended where it goes.
  *
  * The glides last a minute from before the change until they are read: the sample's take a tenth of a second, and on a busy machine
  * one ran to its end before the browser answered the next question. An element that declares no glide is given none.
  */
-async function halfWay(elements: Locator, act: () => Promise<unknown>) {
+async function halfWay(elements: Locator, act: () => Promise<unknown>, share = 0.5) {
   await elements.evaluateAll((nodes, long) => {
     for (const node of nodes as HTMLElement[]) {
       const declared = getComputedStyle(node).transitionDuration.split(',').map(Number.parseFloat);
@@ -39,7 +40,7 @@ async function halfWay(elements: Locator, act: () => Promise<unknown>) {
     }
   }, UNHURRIED);
   await act();
-  const read = await elements.evaluateAll(async (nodes) => {
+  const read = await elements.evaluateAll(async (nodes, at) => {
     // The first one's glide is the change's own, and what glides with it has begun by then.
     for (let frame = 0; frame < 60 && nodes[0].getAnimations().length === 0; frame++) {
       await new Promise((next) => requestAnimationFrame(next));
@@ -48,13 +49,13 @@ async function halfWay(elements: Locator, act: () => Promise<unknown>) {
     const lasting = (glide: Animation) => Number(glide.effect!.getComputedTiming().duration);
     for (const glide of glides.flat()) {
       glide.pause();
-      glide.currentTime = lasting(glide) / 2;
+      glide.currentTime = lasting(glide) * at;
     }
-    const drawn = nodes.map((node, at) => {
+    const drawn = nodes.map((node, index) => {
       const box = node.getBoundingClientRect();
       return {
-        moving: glides[at].length,
-        lasts: Math.max(0, ...glides[at].map(lasting)),
+        moving: glides[index].length,
+        lasts: Math.max(0, ...glides[index].map(lasting)),
         width: box.width,
         cx: box.x + box.width / 2,
         cy: box.y + box.height / 2,
@@ -66,7 +67,7 @@ async function halfWay(elements: Locator, act: () => Promise<unknown>) {
     for (const glide of glides.flat()) glide.finish();
     for (const node of nodes as HTMLElement[]) node.style.removeProperty('transition-duration');
     return drawn;
-  });
+  }, share);
   expect(read[0].moving, 'the change glides').toBeGreaterThan(0);
   // A lowering that wrote the element's own style over the minute would hand the case back to the machine's speed.
   for (const each of read) if (each.moving > 0) expect(each.lasts).toBe(UNHURRIED);
@@ -318,10 +319,11 @@ test('a label follows whether its field holds text, gliding, and follows it back
   expect(accent).not.toBe(quiet);
   const top = (await rect(field)).y;
 
-  // The box that hands the type down glides, and the entry under it moves with the text's line.
-  const [half, entry] = await halfWay(label.locator('..').or(field), () => field.pressSequentially('A'));
-  expect(half.fontSize).toBeLessThan(Number.parseFloat(empty.fontSize));
-  expect(half.fontSize).toBeGreaterThan(Number.parseFloat(filled.fontSize));
+  // The box that hands the type down glides, and the entry under it moves with the text's line. Read at a quarter of the time:
+  // at half of it the curve leaves less than a pixel to go, and WebKit draws a line's box in whole pixels.
+  const [shrinking, entry] = await halfWay(label.locator('..').or(field), () => field.pressSequentially('A'), 0.25);
+  expect(shrinking.fontSize).toBeLessThan(Number.parseFloat(empty.fontSize));
+  expect(shrinking.fontSize).toBeGreaterThan(Number.parseFloat(filled.fontSize));
 
   await expect.poll(() => typed(label)).toEqual(filled);
   await expect.poll(() => ink(label)).toBe(accent);
@@ -352,6 +354,274 @@ test('hover and focus lie over the populated look', async ({ page }) => {
   await expect.poll(() => line(city)).not.toBe(hovered);
   await city.blur();
   await expect.poll(() => line(city)).toBe(populated);
+});
+
+/** The box a control of the motion row draws. */
+const motion = (page: Page, name: string) => page.getByRole('button', { name, exact: true }).locator('> .eq-box');
+
+/** How many times slower the page's glides are while a case reads one: 15 ms, the shortest, become fifteen seconds. */
+const SLOWER = 1000;
+
+/**
+ * Makes every glide of the page that many times slower, each in its proportion: a duration is written over the page's motion
+ * factor, the one Reduce Motion sets to zero. Without it a case raced the sample's own glides, and on a busy machine one of
+ * 15 ms was over before the browser answered the next question. The readers below answer in the times the page declares.
+ */
+const unhurried = (page: Page) =>
+  page.evaluate((slower) => document.documentElement.style.setProperty('--eq-motion', String(slower)), SLOWER);
+
+/** Each transition running on an element: the property, the duration it was given and its curve. */
+const running = (element: Locator) => element.evaluate((node) => {
+  const slower = Number(getComputedStyle(document.documentElement).getPropertyValue('--eq-motion') || 1) || 1;
+  getComputedStyle(node).opacity;
+  return (node.getAnimations() as CSSTransition[])
+    .map((animation) => {
+      const timing = animation.effect!.getTiming();
+      const curve = (animation.effect as KeyframeEffect).getKeyframes()[0].easing;
+      return {
+        property: animation.transitionProperty,
+        duration: Math.round((Number(timing.duration) / slower) * 1000) / 1000,
+        curve: curve === 'linear' ? timing.easing! : curve,
+      };
+    })
+    .sort((one, other) => one.property.localeCompare(other.property));
+});
+
+/** The transitions a change set running on an element, once they have begun: a state may reach the page a frame after its event. */
+async function gliding(element: Locator) {
+  await expect.poll(() => running(element)).not.toEqual([]);
+  return running(element);
+}
+
+/** Ends every transition running on an element where it goes, once they have begun. */
+async function finish(element: Locator) {
+  await gliding(element);
+  await element.evaluate((node) => node.getAnimations().forEach((animation) => animation.finish()));
+}
+
+/** Stops an element's transition of a property at a time and reads the value it stands at. */
+async function seek(element: Locator, property: string, time: number) {
+  await expect.poll(async () => (await running(element)).map((found) => found.property)).toContain(property);
+  return element.evaluate((node, at) => {
+    const slower = Number(getComputedStyle(document.documentElement).getPropertyValue('--eq-motion') || 1) || 1;
+    const animation = (node.getAnimations() as CSSTransition[]).find((found) => found.transitionProperty === at.property)!;
+    animation.pause();
+    animation.currentTime = at.time * slower;
+    return getComputedStyle(node).getPropertyValue(at.property);
+  }, { property, time });
+}
+
+/** The channels of a colour as the browser writes it. */
+const channels = (colour: string) => colour.match(/[\d.]+/g)!.map(Number);
+
+const linear = /^(linear|cubic-bezier\(0, 0, 1, 1\))$/;
+
+/** The duration the computed style lists for each property. */
+const durations = (element: Locator) => element.evaluate((node) => {
+  const style = getComputedStyle(node);
+  const times = style.transitionDuration.split(', ');
+  return Object.fromEntries(style.transitionProperty.split(', ').map((property, index) =>
+    [property, times[index % times.length]]));
+});
+
+async function away(page: Page) {
+  await page.mouse.move(0, 0);
+}
+
+// Each channel on its own motion, and into each look on that look's (#2728, #3012): ChannelMotionScreenTests reads the
+// same numbers off Photon's frames.
+test('each channel of a box glides on its own motion', async ({ page }) => {
+  await drawn(page);
+  await unhurried(page);
+  const box = motion(page, 'Two motions');
+  await box.click();
+  const found = await gliding(box);
+  expect(found.map(({ property, duration }) => [property, duration])).toEqual([
+    ['background-color', 100],
+    ['border-bottom-left-radius', 400],
+    ['border-bottom-right-radius', 400],
+    ['border-top-left-radius', 400],
+    ['border-top-right-radius', 400],
+  ]);
+});
+
+test('into a state on the state\'s motion, and out of it on the box\'s', async ({ page }) => {
+  await drawn(page);
+  await unhurried(page);
+  const box = motion(page, 'In and back');
+  const at = await rect(box);
+  const rest = channels(await box.evaluate((node) => getComputedStyle(node).backgroundColor));
+
+  await page.mouse.move(at.cx, at.cy);
+  let found = await gliding(box);
+  expect(found.map(({ property, duration }) => [property, duration]), 'into the hover').toEqual([['opacity', 400]]);
+  expect(found[0].curve).toMatch(linear);
+  await finish(box);
+  expect(await box.evaluate((node) => getComputedStyle(node).opacity)).toBe('1');
+
+  await page.mouse.down();
+  found = await gliding(box);
+  expect(found.map(({ property, duration }) => [property, duration]), 'into the press').toEqual([['background-color', 200]]);
+  const half = channels(await seek(box, 'background-color', 100));
+  await finish(box);
+  const pressed = channels(await box.evaluate((node) => getComputedStyle(node).backgroundColor));
+  for (const channel of [0, 1, 2]) expect(half[channel]).toBeCloseTo((rest[channel] + pressed[channel]) / 2, -0.5);
+
+  await page.mouse.up();
+  found = await gliding(box);
+  expect(found.map(({ property, duration }) => [property, duration]), 'out of the press, still hovered')
+    .toEqual([['background-color', 100]]);
+  await finish(box);
+
+  await away(page);
+  found = await gliding(box);
+  expect(found.map(({ property, duration }) => [property, duration]), 'out of the hover').toEqual([['opacity', 100]]);
+  expect(Number(await seek(box, 'opacity', 50)), 'half way out').toBeCloseTo(0.7, 2);
+});
+
+// A box inside a box in its state keeps its own motion (#3012): a custom property is inherited, and the one inside
+// declares its own at rest.
+test('a box inside a hovered box keeps its own motion', async ({ page }) => {
+  await drawn(page);
+  await unhurried(page);
+  // The box between the two buttons of the motion row, which is no control.
+  const box = motion(page, 'In and back').locator('xpath=ancestor::button[1]/following-sibling::div[1]');
+  const inner = box.locator('> .eq-box');
+  const at = await rect(box);
+  await page.mouse.move(at.x + at.width - 4, at.cy);
+  expect((await gliding(box)).map(({ duration }) => duration), 'the one around').toEqual([400]);
+  expect(await running(inner), 'the one inside is not hovered').toEqual([]);
+
+  await inner.evaluate((node) => { (node as HTMLElement).style.opacity = '0.2'; });
+  expect((await gliding(inner)).map(({ duration }) => duration), 'a change of its own').toEqual([70]);
+
+  await inner.evaluate((node) => { (node as HTMLElement).style.opacity = ''; });
+  const small = await rect(inner);
+  await page.mouse.move(small.cx, small.cy);
+  expect((await gliding(inner)).map(({ duration }) => duration), 'into its own hover').toEqual([300]);
+});
+
+test('a surface whose channels all snap shows a state at once, the theme\'s fade included', async ({ page }) => {
+  await drawn(page);
+  const box = motion(page, 'At once');
+  const rest = await box.evaluate((node) => getComputedStyle(node).backgroundColor);
+  expect(await box.evaluate((node) => getComputedStyle(node).transitionProperty)).toBe('none');
+  const at = await rect(box);
+  await page.mouse.move(at.cx, at.cy);
+  expect(await running(box)).toEqual([]);
+  expect(await box.evaluate((node) => getComputedStyle(node).backgroundColor)).not.toBe(rest);
+});
+
+// A glide of 400 ms turned round at a quarter onto a way back of 100 takes 25 of them, and turned round again 350: the
+// values ChannelMotionNativeTests reads off Photon's frames (#2728).
+test('a glide turned round takes the part of the way back it went', async ({ page }) => {
+  await drawn(page);
+  await unhurried(page);
+  const box = motion(page, 'In and back');
+  const at = await rect(box);
+  await page.mouse.move(at.cx, at.cy);
+  expect(Number(await seek(box, 'opacity', 100))).toBeCloseTo(0.55, 2);
+
+  await away(page);
+  await expect.poll(async () => (await running(box)).map(({ duration }) => duration)).toEqual([25]);
+  const read = [];
+  for (const time of [0, 12.5]) read.push(Number(await seek(box, 'opacity', time)));
+  expect(read[0]).toBeCloseTo(0.55, 2);
+  expect(read[1]).toBeCloseTo(0.475, 2);
+
+  await page.mouse.move(at.cx, at.cy);
+  await expect.poll(async () => (await running(box)).map(({ duration }) => duration), 'turned round again').toEqual([350]);
+  await away(page);
+});
+
+// Material's button, its theme around it alone: ChannelMotionScreenTests reads Photon's frames against these (#1045).
+test('a Material button moves as Material\'s does', async ({ page }) => {
+  await drawn(page);
+  const box = motion(page, 'Material');
+  const listed = () => box.evaluate((node) => {
+    const slower = Number(getComputedStyle(document.documentElement).getPropertyValue('--eq-motion') || 1) || 1;
+    const style = getComputedStyle(node);
+    const properties = style.transitionProperty.split(', ');
+    const times = style.transitionDuration.split(', ').map((time) => `${Number.parseFloat(time) / slower}s`);
+    const curves = style.transitionTimingFunction.match(/cubic-bezier\([^)]*\)|[a-z-]+/g)!;
+    return Object.fromEntries(properties.map((property, index) =>
+      [property, `${times[index % times.length]} ${curves[index % curves.length]}`]));
+  });
+  const rest = await listed();
+  expect(rest['background-color']).toBe('0.015s cubic-bezier(0, 0, 1, 1)');
+  expect(rest['box-shadow']).toBe('0.12s cubic-bezier(0.4, 0, 0.6, 1)');
+  // Read as the page declares them, and slowed for what is read while it glides.
+  await unhurried(page);
+
+  const at = await rect(box);
+  await page.mouse.move(at.cx, at.cy);
+  const hovered = await listed();
+  expect(hovered['box-shadow']).toBe('0.12s cubic-bezier(0.4, 0, 0.2, 1)');
+  expect(hovered['background-color']).toBe('0.015s cubic-bezier(0, 0, 1, 1)');
+
+  await finish(box);
+  await away(page);
+  await finish(box);
+
+  const colour = () => box.evaluate((node) => getComputedStyle(node).backgroundColor);
+  const still = channels(await colour());
+  await page.getByRole('button', { name: 'At once', exact: true }).focus();
+  await page.keyboard.press('Tab');
+  expect((await listed())['background-color']).toBe('0.045s cubic-bezier(0, 0, 1, 1)');
+  const coming = channels(await seek(box, 'background-color', 22.5));
+  await finish(box);
+  const focused = channels(await colour());
+  for (const channel of [0, 1, 2]) expect(Math.abs(coming[channel] - (still[channel] + focused[channel]) / 2),
+    'half of 45 ms into a focus').toBeLessThanOrEqual(1);
+
+  await page.keyboard.press('Shift+Tab');
+  const going = channels(await seek(box, 'background-color', 7.5));
+  for (const channel of [0, 1, 2]) expect(Math.abs(going[channel] - (still[channel] + focused[channel]) / 2),
+    'half of 15 ms out of it').toBeLessThanOrEqual(1);
+});
+
+/** The blur of the elevation, the last shadow of the list, as the browser writes it: its colour, then x, y and blur. */
+const blur = (shadow: string) =>
+  Number.parseFloat(shadow.split(/,(?![^(]*\))/).at(-1)!.trim().replace(/^[a-z]+\([^)]*\)\s*/, '').split(' ')[2]);
+
+test('a Material button\'s elevation comes in on its own curve', async ({ page }) => {
+  await drawn(page);
+  await unhurried(page);
+  const box = motion(page, 'Material');
+  const at = await rect(box);
+  await page.mouse.move(at.cx, at.cy);
+  const half = await seek(box, 'box-shadow', 60);
+  await finish(box);
+  const full = await box.evaluate((node) => getComputedStyle(node).boxShadow);
+  // cubic-bezier(0.4, 0, 0.2, 1) at half its 120 ms is 0.7756.
+  expect(blur(half) / blur(full), `${half} of ${full}`).toBeCloseTo(0.7756, 2);
+});
+
+test.describe('with the page\'s scripts off', () => {
+  test.use({ javaScriptEnabled: false });
+
+  test('a state\'s motion is the style sheet\'s own', async ({ page }) => {
+    await page.goto('/control-states');
+    const box = motion(page, 'In and back');
+    expect((await durations(box)).opacity).toBe('0.1s');
+    await box.hover();
+    await expect.poll(async () => (await durations(box)).opacity).toBe('0.4s');
+    expect((await durations(box))['background-color'], 'the channel the hover does not name').toBe('0.1s');
+  });
+});
+
+test.describe('under Reduce Motion', () => {
+  test.use({ contextOptions: { reducedMotion: 'reduce' } });
+
+  test('a state is shown at once, its own motion included', async ({ page }) => {
+    await drawn(page);
+    const box = motion(page, 'In and back');
+    const at = await rect(box);
+    await page.mouse.move(at.cx, at.cy);
+    expect(await running(box)).toEqual([]);
+    expect(await box.evaluate((node) => getComputedStyle(node).opacity)).toBe('1');
+    expect(new Set(Object.values(await durations(box)))).toEqual(new Set(['0s']));
+  });
 });
 
 test.describe('with scripts off', () => {

@@ -263,14 +263,46 @@ public class ABorderCutoutLoweringTests
         written.Should().NotContain(declaration => declaration.StartsWith("collapsed border-color:")
             || declaration.StartsWith("collapsed outline-color:"));
         // And the pieces leave out of their transition what the box's collapse moves, as the box itself does.
-        Lowered(Marked(style)).Written.Should().Contain("--eq-cut-glide:border-width");
-        Lowered(Marked(style with { Collapsed = new StyleDiff { Border = line.WithColor(Strong) } })).Written
-            .Should().Contain("--eq-cut-glide:border-width, border-radius");
-        Lowered(Marked(style with { Collapsed = null })).Written
-            .Should().NotContain(declaration => declaration.StartsWith("--eq-cut-glide"));
-        ThemeStylesheet.Generate(Theme).Should()
-            .Contain(":where(.eq-cut) { --eq-cut-glide: border-color, border-width, border-radius; }")
-            .And.Contain("transition-property: var(--eq-cut-glide);");
+        var moving = style with { Transition = TransitionSpec.All(100) };
+        Glided(moving).Keys.Should().Equal("border-width");
+        Glided(moving with { Collapsed = new StyleDiff { Border = line.WithColor(Strong) } }).Keys
+            .Should().Equal("border-width", "border-radius");
+        Glided(moving with { Collapsed = null }).Keys.Should().Equal("border-color", "border-width", "border-radius");
+        // A box that states no motion says nothing of it, and the sheet's none stands.
+        Glided(style with { Collapsed = null }).Should().BeEmpty();
+        ThemeStylesheet.Generate(Theme).Should().Contain(":where(.eq-cut) { --eq-cut-glide: none; }")
+            .And.Contain("{ transition: var(--eq-cut-glide); }");
+    }
+
+    /// <summary>
+    /// Each part of the line on the motion of its own channel (#2728): the colour on the variable a hover writes again
+    /// (#3012), the corners on their own time and the width, which nothing names, on none. The pieces took the box's
+    /// durations by position, so the corners of a box of several motions glided on the colours'.
+    /// </summary>
+    [Fact]
+    public void ThePieces_GlideEachPartOnItsOwnChannel()
+    {
+        var glided = Glided(new BoxStyle
+        {
+            Border = new Border(1, Strong) { Cutout = true },
+            Transition = new TransitionSpec(StyleChannels.Colors, 15).And(new TransitionSpec(StyleChannels.Corners, 400)),
+            Hover = new StyleDiff { Transition = new TransitionSpec(StyleChannels.Colors, 45) },
+        });
+
+        glided.Keys.Should().Equal("border-color", "border-radius");
+        glided["border-color"].Should().Be("var(--eq-glide-colors)");
+        glided["border-radius"].Should().StartWith("calc(400ms");
+    }
+
+    /// <summary>What the pieces of a cut border glide: each property with its timing, in the order it is written.</summary>
+    private static OrderedDictionary<string, string> Glided(BoxStyle style)
+    {
+        const string property = "--eq-cut-glide:";
+        var glided = new OrderedDictionary<string, string>();
+        var list = Lowered(Marked(style)).Written.SingleOrDefault(declaration => declaration.StartsWith(property));
+        foreach (var entry in list is null ? [] : Regex.Split(list[property.Length..], ", (?=border-)"))
+            glided.Add(entry[..entry.IndexOf(' ')], entry[(entry.IndexOf(' ') + 1)..]);
+        return glided;
     }
 
     private static BorderCutout Mark(float padding, BoxStyle? size = null) =>
