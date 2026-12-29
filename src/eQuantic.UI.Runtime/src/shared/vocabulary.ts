@@ -62,6 +62,7 @@ import { initialize, type Settled } from '../utils/initializer';
 import { listAdd, listWalk } from '../utils/list-version';
 import { lowerVisualNode } from './lowering';
 import { requireCollapsedShape } from './lowering/borders';
+import { statesCutout } from './lowering/cutout';
 import { ambientLoweringContext, registerDirectionalityNode, registerThemeNode } from './photon-context';
 import {
   artworkAspect,
@@ -344,6 +345,11 @@ export class BoxStyle implements Settled {
 
   constructor(config?: BoxStyleConfig) {
     if (config) initialize(this, config);
+  }
+
+  /** C# `BoxStyle.StatesCutout`: whether the box's border states a cutout, at rest or in any state (#3011). */
+  get statesCutout(): boolean {
+    return statesCutout(this);
   }
 
   /** C# `BoxStyle.RequireCollapsedBorder`: a collapsed border of another shape than the box's own is refused. */
@@ -2702,6 +2708,23 @@ export class LabelPart extends VisualNode {
     super();
     this.child = child;
     this.namesContainer = namesContainer;
+    if (config) Object.assign(this, config);
+  }
+}
+
+/**
+ * Mirror of the C# `BorderCutout` node (#3011): the child a border makes way for. It lays out as its child and draws
+ * nothing of its own.
+ */
+export class BorderCutout extends VisualNode {
+  readonly nodeKind = 'borderCutout';
+  child: VisualNode;
+  padding = 0;
+
+  constructor(child: VisualNode, padding = 0, config?: SingleChildNodeConfig) {
+    super();
+    this.child = child;
+    this.padding = padding;
     if (config) Object.assign(this, config);
   }
 }

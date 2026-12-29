@@ -263,6 +263,11 @@ public readonly record struct BoxStyle
 
     private readonly StyleDiff? _collapsed;
 
+    /// <summary>Whether the box's border states a <see cref="Border.Cutout"/>, at rest or in any state: the box then claims
+    /// the <see cref="BorderCutout"/> under it (#3011).</summary>
+    public bool StatesCutout => Border.Cutout || Hover?.Border?.Cutout == true || Focus?.Border?.Cutout == true
+        || Pressed?.Border?.Cutout == true || Scrolled?.Border?.Cutout == true || Populated?.Border?.Cutout == true;
+
     /// <summary>
     /// Refuses a <see cref="Collapsed"/> look whose border is not of this box's own <see cref="Border"/>'s shape. Where
     /// both are written it is refused as the second is; every realizer asks it where it blends a collapsed look, which is
@@ -280,10 +285,10 @@ public readonly record struct BoxStyle
             side.Width == other.Width && (side.IsNone || side.Line == other.Line);
 
         if (Alike(border.Start, collapsed.Start) && Alike(border.Top, collapsed.Top) && Alike(border.End, collapsed.End)
-            && Alike(border.Bottom, collapsed.Bottom) && border.Align == collapsed.Align && border.Overlay == collapsed.Overlay)
+            && Alike(border.Bottom, collapsed.Bottom) && border.Align == collapsed.Align && border.Overlay == collapsed.Overlay && border.Cutout == collapsed.Cutout)
             return;
         throw new ArgumentException(
-            "A collapsed look's border keeps the box's widths, lines, alignment and overlay: only its colours blend, since "
+            "A collapsed look's border keeps the box's widths, lines, alignment, overlay and cutout: only its colours blend, since "
             + "a border's width moves layout.",
             nameof(Border));
     }

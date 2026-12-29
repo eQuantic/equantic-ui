@@ -153,7 +153,7 @@ public class ClosedHierarchyTests
     {
         EveryNodeType().Count(t => !t.IsAbstract && t.Assembly == typeof(VisualNode).Assembly
                 && !typeof(InheritedComponent).IsAssignableFrom(t))
-            .Should().Be(67, "the vocabulary is 67 concrete nodes, Measured the last (#2067), and IVisualNodeVisitor has a "
+            .Should().Be(68, "the vocabulary is 68 concrete nodes, BorderCutout the last (#3011), and IVisualNodeVisitor has a "
                 + "method for each — if this number moved, the interface moved with it or the "
                 + "compiler would have said so. A Theme is not one of them: the visitor answers it "
                 + "once, as its family, InheritedComponent");

@@ -73,4 +73,7 @@ public enum GlideChannel
     TypeTracking,
 
     TypeWeight,
+
+    /// <summary>How far a box's border has opened the gap its <see cref="Primitives.BorderCutout"/> takes (#3011).</summary>
+    Cutout,
 }

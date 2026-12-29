@@ -8,6 +8,7 @@ import { assertNever } from '../../utils/assert-never';
 import type { HtmlNode } from '../../core/types';
 import { BORDER_INSET_VARIABLE, floatText, hex, motionTime, num, pair, px, tokenValue } from '../css-values';
 import { CssBorder, NO_BORDER, StateBorders, statesABorder } from './borders';
+import { cutoutCorners, cutoutDeclarations, statesCutout } from './cutout';
 import { cssUrl, dataUrlText, drawingInherits, svgDataUrl, tileArtwork } from '../tile-artwork';
 import { getPhotonTheme, sectionInEffect } from '../photon-context';
 import type { Brush, DrawingPattern, GradientLine, GradientStop, GridPattern, ImagePattern, LayeredBrush, LinearGradient, RadialExtent, RadialGradient, SolidBrush } from '../vocabulary';
@@ -395,8 +396,9 @@ export function slotsOf(style: BoxStyleValue): ShadowSlots {
     if (diff && (diff.elevation != null || diff.shadows != null))
       count(shadowLayers(diff.elevation ?? style.elevation ?? 0, diff.shadows ?? style.shadows));
   // A box whose states draw part of their border with an inset shadow holds the slot in every list, inner layers a
-  // custom property carries (C# twin, #712).
-  const borderSlot = new StateBorders(style).slotLayers > 0;
+  // custom property carries (C# twin, #712). A cut-out box draws its states' borders by its pieces and declares no
+  // slot, and a list reading a property nothing declares is dropped whole (#3011).
+  const borderSlot = !statesCutout(style) && new StateBorders(style).slotLayers > 0;
   return { hasInner: hasInner || borderSlot, outer, borderSlot };
 }
 
@@ -521,6 +523,11 @@ export function typeTransition(spec: TransitionSpecValue): string | undefined {
     : undefined;
 }
 
+/** C# `TokenCss.CutoutTransition`: the entry for a gap's progress, under the geometry channel (#3011). */
+export function cutoutTransition(spec: TransitionSpecValue): string | undefined {
+  return (spec.channels ?? 0) & StyleChannels.size ? `--eq-cut-p ${timingOf(spec)}` : undefined;
+}
+
 /**
  * The declarations of a family, as the classes it hashes them to, after the element's own (C# `AppendDiff`, spec S5).
  * `inks` where the element says no colour at rest: a foreground among them is then handed to a section below through the
@@ -548,11 +555,13 @@ export function diffEntries(diff: StyleDiffValue, style: BoxStyleValue, variants
   if (diff.type) Object.assign(entries, typeEntries(diff.type));
   // The state's border in place of the box's, in the room the resting one keeps (C# `StateBorders`, #712).
   const borders = new StateBorders(style);
-  const stateWidths = diff.border != null ? borders.widthsUnder(diff.border) : null;
-  if (diff.border != null) Object.assign(entries, borders.entries(diff.border));
+  const cut = statesCutout(style);
+  const stateWidths = !cut && diff.border != null ? borders.widthsUnder(diff.border) : null;
+  // A cut-out box's border is its custom properties, at rest and in every state that states one (C# twin).
+  if (diff.border != null) Object.assign(entries, cut ? cutoutDeclarations(diff.border) : borders.entries(diff.border));
   // A box whose states draw inset sides: every state that states a border writes the slot, blank where it needs none, so
   // that the later of two states holds it, and a state of shadows alone leaves it as it is (C# twin).
-  if (diff.border != null && borders.slotLayers > 0) entries[BORDER_INSET_VARIABLE] = borderSlotValue(borders, diff.border);
+  if (!cut && diff.border != null && borders.slotLayers > 0) entries[BORDER_INSET_VARIABLE] = borderSlotValue(borders, diff.border);
   const shadows = stateShadowList(style, diff);
   if (shadows !== undefined) entries['box-shadow'] = shadows;
   if (diff.opacity != null) entries['opacity'] = num(diff.opacity);
@@ -574,7 +583,11 @@ export function diffEntries(diff: StyleDiffValue, style: BoxStyleValue, variants
   // An identity transform is "none": it is how a state undoes the base's transform.
   if (diff.transform) entries['transform'] = transformValue(diff.transform) ?? 'none';
   const corners = new StateCorners(style).of(diff);
-  if (corners) entries['border-radius'] = radiusValue(corners);
+  if (corners) {
+    entries['border-radius'] = radiusValue(corners);
+    // A cut-out box's line has the box's corners, which a state changes with no word of the line (C# twin, #3011).
+    if (cut) Object.assign(entries, cutoutCorners(corners));
+  }
   // The box's own rectangle, centred in its slot (#2569): a state's side needs both of the box's stated (C# twin).
   if (diff.width != null) entries['width'] = overItsSlot(diff.width, style.width!.value);
   if (diff.height != null) entries['height'] = overItsSlot(diff.height, style.height!.value);

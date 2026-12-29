@@ -67,6 +67,7 @@ internal static class ChildSlots
         "mergeSemantics" => NodeSlots.One(((MergeSemantics)node).Child),
         "excludeSemantics" => NodeSlots.One(((ExcludeSemantics)node).Child),
         "labelPart" => NodeSlots.One(((LabelPart)node).Child),
+        "borderCutout" => NodeSlots.One(((BorderCutout)node).Child),
         "descriptionPart" => NodeSlots.One(((DescriptionPart)node).Child),
         "semantics" => NodeSlots.One(((Semantics)node).Child),
         "hoverable" => NodeSlots.One(((Hoverable)node).Child),

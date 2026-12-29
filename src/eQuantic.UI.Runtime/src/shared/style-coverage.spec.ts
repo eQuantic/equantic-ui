@@ -23,7 +23,7 @@ import * as runtime from './runtime-exports';
 import { hydrate, type HydrationSpec } from '../utils/hydrate';
 import type { HtmlNode } from '../core/types';
 import { ColorToken, TypeScale } from './value-types';
-import { Box, BoxStyle, Column, Icon, IconGlyph, Row, Text, type VisualNode } from './vocabulary';
+import { Box, BorderCutout, BoxStyle, Column, Icon, IconGlyph, Positioned, Row, Stack, Text, type VisualNode } from './vocabulary';
 
 setPhotonTheme(photonTheme);
 
@@ -101,7 +101,12 @@ function staged(style: BoxStyle): VisualNode {
   const line = new Row(4);
   line.add(new Icon(new IconGlyph('square', 'M4 4h16v16H4z')));
   line.add(new Text('A line'));
+  // A child on the top edge, which a border that states a cutout makes way for (C# twin, #3011).
+  const straddling = new Stack();
+  straddling.height = runtime.SizeValue.fixed(0);
+  straddling.add(new Positioned(new BorderCutout(new Box(new BoxStyle({ width: 40, height: 16 }))), -16, null, null, 8));
   const content = new Column(2);
+  content.add(straddling);
   content.add(line);
   content.add(new Box(new BoxStyle({ width: 220, height: 6, background: STRIPE_B })));
   content.add(new Text('A paragraph that wraps onto lines'));

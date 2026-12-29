@@ -125,12 +125,7 @@ internal sealed partial class EmitVisitor
     private static void PaintBorder(in EmitState s, Rect bounds, CornerRadii radius, in Border border)
     {
         if (bounds.IsEmpty || border.IsNone) return;
-        var outside = border.Align switch
-        {
-            BorderAlign.Center => border.Start.Width / 2,
-            BorderAlign.Outside => border.Start.Width,
-            _ => 0f,
-        };
+        var outside = Outside(border);
         var outer = new RRect(bounds.Inflate(outside), new CornerRadii(
             Grown(radius.TopLeft, outside), Grown(radius.TopRight, outside),
             Grown(radius.BottomRight, outside), Grown(radius.BottomLeft, outside)));
@@ -140,6 +135,14 @@ internal sealed partial class EmitVisitor
 
         static float Grown(float radius, float by) => radius > 0 ? radius + by : 0;
     }
+
+    /// <summary>How far <paramref name="border"/>'s band reaches past the box's edge.</summary>
+    private static float Outside(in Border border) => border.Align switch
+    {
+        BorderAlign.Center => border.Start.Width / 2,
+        BorderAlign.Outside => border.Start.Width,
+        _ => 0f,
+    };
 
     /// <summary>
     /// The style a pinned header draws its chrome with (#506), or null when it draws none: its

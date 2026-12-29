@@ -336,7 +336,7 @@ public class FlutterParityPinTests
         // measurement the audit's row quotes; Box wraps one child too, and its is optional). WrapperNode and ProxyNode stay in the negative set they were in while this row
         // was a GAP — a SECOND wrapper base would change the shape surface just as much as a first.
         ["SingleChildRenderObjectWidget"] = () => EveryOneChildNodeIsA("SingleChildNode")
-            && Descendants("SingleChildNode") == 44 && Has("FlexNode")
+            && Descendants("SingleChildNode") == 45 && Has("FlexNode")
             && Nothing("MultiChildNode", "LeafNode", "WrapperNode", "ProxyNode"),
 
         // 2 — layout

@@ -163,6 +163,7 @@ public static class ThemeStylesheet
         // FIRST of the classes, and at a class's specificity, so every rule below and every atomic class outranks it,
         // as a box that paints nothing does with its `pointer-events: none`.
         css.Line($".{WebLoweringVisitor.LayoutBox} {{ box-sizing: border-box; pointer-events: auto; }}");
+        CutoutRules(css);
         // What draws is under the pointer where it is drawn, as in Flutter: words, whose class names their role, and
         // everything else drawn. A row or a stack's layer that paints nothing gives the pointer up, and that inherits: the
         // words in one let it through to what lies behind them (#2871). A control's are in its element, so a press on them
@@ -607,6 +608,74 @@ public static class ThemeStylesheet
     {
         colors.Add((name, token));
         css.Line($"  --eq-color-{name}: {TokenCss.ValueAt(token, ContrastLevel.Standard)};");
+    }
+
+    /// <summary>
+    /// The pieces that draw a border that states a cutout (#3011), placed by CSS anchor positioning around the child the box
+    /// claims, from the box's <c>--eq-cut-*</c> properties. <c>rest</c> is the whole line, shown while the gap is closed, and
+    /// <c>start</c> and <c>end</c> are windows on copies of it on each side of the gap, so a closed gap is the plain border;
+    /// <c>top</c> and <c>bottom</c> draw that side across the gap, and nothing where the child lies across it. The gap keeps
+    /// clear of the corners and the sides, and <c>--eq-cut-p</c> grows it from the start. A browser without anchor
+    /// positioning draws the border whole.
+    /// </summary>
+    private static void CutoutRules(StringBuilder css)
+    {
+        const string box = "." + WebLoweringVisitor.CutoutBox;
+        const string rest = box + " > " + box + "-rest";
+        const string start = box + " > " + box + "-start";
+        const string end = box + " > " + box + "-end";
+        const string top = box + " > " + box + "-top";
+        const string bottom = box + " > " + box + "-bottom";
+        const string pieces = $"{box} > :is({box}-rest, {box}-start, {box}-end, {box}-top, {box}-bottom)";
+        const string windows = $"{box} > :is({box}-start, {box}-end, {box}-top, {box}-bottom)";
+        const string outside = "calc(-1 * var(--eq-cut-o))";
+        // Where a gap may not start or end: a corner's radius, at most half the box's height, or the side's own width.
+        const string radius = "min(var(--eq-cut-x), anchor-size(--eq-cut-box height) / 2)";
+        const string first = $"calc(max({radius}, var(--eq-cut-s)) - var(--eq-cut-o))";
+        const string last = $"calc(max({radius}, var(--eq-cut-e)) - var(--eq-cut-o))";
+        // A calc of its own: Chromium, subtracting a product that holds anchor-size, negated only the first term of its sum.
+        const string length = "calc(var(--eq-cut-p) * (anchor-size(--eq-cut width) + 2 * var(--eq-cut-pad)))";
+        const string from = "calc(anchor(--eq-cut start) - var(--eq-cut-pad))";
+        const string to = $"calc(anchor(--eq-cut start) - var(--eq-cut-pad) + {length})";
+
+        css.Line("@property --eq-cut-p { syntax: \"<number>\"; inherits: true; initial-value: 0; }");
+        css.Line($"{box} {{ anchor-scope: --eq-cut, --eq-cut-box; }}");
+        // A line under the content (--eq-cut-z) goes no further down than its box; a box with none holds none of its
+        // content, so a raised child of it still stands over what follows the box.
+        css.Line($".{WebLoweringVisitor.CutoutUnder} {{ isolation: isolate; }}");
+        css.Line($".{WebLoweringVisitor.CutoutMark} {{ anchor-name: --eq-cut; }}");
+        css.Line($"{pieces} {{ position: absolute; pointer-events: none; z-index: var(--eq-cut-z); "
+            + $"top: {outside}; bottom: {outside}; }}");
+        // The pieces glide what the box's transition times, less what its collapse moves: a list the box restates, at no
+        // specificity of its own, and each cut box states anew, so none is handed down to one inside it.
+        css.Line($":where({box}) {{ --eq-cut-glide: {CssCutout.Glided}; }}");
+        css.Line($"{pieces}, {pieces} > i {{ transition-property: var(--eq-cut-glide); "
+            + "transition-duration: inherit; transition-delay: inherit; transition-timing-function: inherit; }");
+        css.Line($"{rest}, {start} > i, {end} > i {{ box-sizing: border-box; "
+            + "border-block-width: var(--eq-cut-t) var(--eq-cut-b); border-inline-width: var(--eq-cut-s) var(--eq-cut-e); "
+            + "border-block-style: var(--eq-cut-yb); border-inline-style: var(--eq-cut-yi); "
+            + "border-block-color: var(--eq-cut-cb); border-inline-color: var(--eq-cut-ci); border-radius: var(--eq-cut-r); }");
+        css.Line($"{rest} {{ anchor-name: --eq-cut-box; inset-inline: {outside}; opacity: calc(1 - sign(var(--eq-cut-p))); }}");
+        css.Line($"{windows} {{ overflow: hidden; opacity: sign(var(--eq-cut-p)); }}");
+        css.Line($"{start} {{ inset-inline-start: {outside}; "
+            + $"inset-inline-end: max({last}, min(calc(anchor(--eq-cut start) + var(--eq-cut-pad)), calc(100% - {first}))); }}");
+        css.Line($"{end} {{ inset-inline-end: {outside}; inset-inline-start: min(max({to}, {first}), calc(100% - {last})); }}");
+        // Each window holds the whole line, long enough that only its own end of it shows.
+        css.Line($"{start} > i, {end} > i {{ position: absolute; top: 0; height: 100%; width: 10000px; }}");
+        css.Line($"{start} > i {{ inset-inline-start: 0; }}");
+        css.Line($"{end} > i {{ inset-inline-end: 0; }}");
+        css.Line($"{top}, {bottom} {{ inset-inline-start: min(max({from}, {first}), calc(100% - {last})); "
+            + $"inset-inline-end: max(min(calc(anchor(--eq-cut start) + var(--eq-cut-pad) - {length}), calc(100% - {first})), {last}); }}");
+        // A side's line across the gap, rounded down to nothing where the child lies across that side.
+        css.Line($"{top} {{ bottom: calc(100% - round(down, max(0px, 100% - anchor(--eq-cut top) + var(--eq-cut-o)), "
+            + "var(--eq-cut-t)) + var(--eq-cut-o)); }");
+        css.Line($"{bottom} {{ top: calc(100% - round(down, max(0px, 100% - anchor(--eq-cut bottom) + var(--eq-cut-o)), "
+            + "var(--eq-cut-b)) + var(--eq-cut-o)); }");
+        css.Line($"{top} > i, {bottom} > i {{ position: absolute; left: 0; right: 0; box-sizing: border-box; "
+            + "border-block-style: var(--eq-cut-yb); border-block-color: var(--eq-cut-cb); }");
+        css.Line($"{top} > i {{ top: 0; height: var(--eq-cut-t); border-block-width: var(--eq-cut-t) 0; }}");
+        css.Line($"{bottom} > i {{ bottom: 0; height: var(--eq-cut-b); border-block-width: 0 var(--eq-cut-b); }}");
+        css.Line($"@supports not (anchor-scope: --eq-cut) {{ {rest} {{ opacity: 1; }} {windows} {{ display: none; }} }}");
     }
 
     /// <summary>

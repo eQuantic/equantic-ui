@@ -188,6 +188,7 @@ A box's borders (#712), on the dashboard's `/borders`. The pixels are read from 
 2. **A hover that widens the border leaves the content where it stood**, and the box its size.
 3. **A focus ring stays under a press that raises the box**, and the other states drawn over no room, on the server's markup with
    scripts off and again once the page hydrated.
+4. **A border with a gap draws the side across from it whole** (#3011), read along the side from one corner to the other.
 
 ### `control-states.spec.ts`
 

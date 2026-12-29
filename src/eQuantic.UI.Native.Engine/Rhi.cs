@@ -150,6 +150,12 @@ public struct DrawUniforms
             command.Clip is null ? 0 : 1,
             // How the stops mix (#1956): CSS's gradients premultiply, SVG's paint servers do not.
             paint.Interpolation == GradientInterpolation.Premultiplied ? 1 : 0);
+        // A border's gap (#3011): where it starts and ends, which its paint, solid, leaves these two flags for.
+        if (command.Border?.Cut is { } cut)
+        {
+            uniforms.Flags.Y = cut.From;
+            uniforms.Flags.W = cut.To;
+        }
         if (command.Clip is { } clip)
         {
             uniforms.ClipRect = new Float4(clip.Rect.Center.X, clip.Rect.Center.Y, clip.Rect.Width / 2, clip.Rect.Height / 2);

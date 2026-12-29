@@ -57,11 +57,11 @@ export function requireCollapsedShape(border: Border, collapsed: Border): void {
     side.width === other.width && (side.isNone || side.line === other.line);
   if (
     alike(border.start, collapsed.start) && alike(border.top, collapsed.top) && alike(border.end, collapsed.end)
-    && alike(border.bottom, collapsed.bottom) && border.align === collapsed.align && border.overlay === collapsed.overlay
+    && alike(border.bottom, collapsed.bottom) && border.align === collapsed.align && border.overlay === collapsed.overlay && border.cutout === collapsed.cutout
   )
     return;
   throw invalidArgument(
-    "A collapsed look's border keeps the box's widths, lines, alignment and overlay: only its colours blend, since "
+    "A collapsed look's border keeps the box's widths, lines, alignment, overlay and cutout: only its colours blend, since "
       + "a border's width moves layout.",
     'Border',
   );
