@@ -1,4 +1,4 @@
-import { $eq, $SheetEntryProblemValue, $TypeRoleValue, Anchored, Box, BoxStyle, BuildContext, Column, EdgeInsets, Point, Rect, Size, SizeValue, SurfaceRoom, Text, TypeStyle, VisualNode } from "../runtime-exports";
+import { $eq, $SheetEntryProblemValue, $TypeRoleValue, Anchored, Box, BoxStyle, BuildContext, Column, EdgeInsets, Point, Rect, Size, SizeValue, Space, SurfaceRoom, Text, TypeStyle, VisualNode } from "../runtime-exports";
 import { CodeBlock } from "./CodeBlock";
 import { CodeDocument } from "./CodeDocument";
 import { CodeGrid } from "./CodeGrid";
@@ -17,7 +17,7 @@ export class FormulaBar extends SheetView {
     declare _offers: CodeOffers;
 
     static get padding() {
-        return EdgeInsets.symmetric(8, 5);
+        return EdgeInsets.symmetric(Space.fromFloat(8), Space.fromFloat(5));
     }
 
     declare width: SizeValue;
@@ -42,14 +42,15 @@ export class FormulaBar extends SheetView {
         let palette = SheetPalette.of(theme);
         let type = theme.type(FormulaBar.barType);
         let padding = FormulaBar.padding;
+        let insets = padding.resolve(theme.spacing);
         let measure = (text: string) => context.measureText(text, type);
         let bar = this.controller.formulaBar;
-        bar.grid = new CodeGrid(new Point(padding.start, padding.top), new Size(Math.max(measure(' '), 4), type.lineHeight), undefined, measure);
+        bar.grid = new CodeGrid(new Point(insets.start, insets.top), new Size(Math.max(measure(' '), 4), type.lineHeight), undefined, measure);
         let editing = this.controller.editing;
         let lines = editing ? FormulaBar.lines(this.controller.entry.document) : [...$eq.text.split(this.controller.document.entered(this.controller.activeCell), '\n')];
         let widest = 0;
         for (const line of $eq.collections.listWalk(lines)) widest = Math.max(widest, measure(line));
-        let height = Math.fround(Math.fround(Math.fround(Math.fround(Math.max(1, lines.length)) * type.lineHeight) + padding.top) + padding.bottom);
+        let height = Math.fround(Math.fround(Math.fround(Math.max(1, lines.length)) * type.lineHeight) + insets.vertical);
         let text = editing ? new EntryLines(this.controller.entry, bar.grid, Point.zero, FormulaBar.barType, palette, bar.holdsTheCaret, this.controller.entryReferences) : FormulaBar.atRest(lines, padding, type, palette);
         let field = this._decorator.decorate(theme, this.controller, bar, text, widest, height, padding, this._config.width, SdkStrings.formulaBar, FormulaBar.words(this.controller.entryProblem));
         return this.offered(context, field, Math.fround(height + 2));
@@ -84,7 +85,8 @@ export class FormulaBar extends SheetView {
             if ($eq.collections.count(offers[3]) > 0) {
                 let note = $eq.collections.item(offers[3], $eq.collections.count(offers[3]) - 1 | 0);
                 hint = note.child;
-                hintAt = new Point(Math.max(0, note.start ?? 0), note.top ?? fieldHeight);
+                let scale = context.theme.spacing;
+                hintAt = new Point(Math.max(0, scale.resolve(note.start ?? Space.fromFloat(0))), scale.resolve(note.top ?? Space.fromFloat(fieldHeight)));
             }
         } else this._offers.forget();
         let hinted = new Anchored(field, hint ?? new Box(), 'bottomStart', hintAt, 0, !(hint == null));

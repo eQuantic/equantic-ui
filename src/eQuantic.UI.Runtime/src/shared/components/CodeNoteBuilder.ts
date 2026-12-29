@@ -1,4 +1,4 @@
-import { $eq, Border, Box, BoxStyle, BuildContext, Column, CornerRadii, EdgeInsets, LiveRegion, Point, Rect, SizeValue, SurfaceRoom, TypeStyle, VisualNode } from "../runtime-exports";
+import { $eq, Border, Box, BoxStyle, BuildContext, Column, CornerRadii, EdgeInsets, LiveRegion, Point, Rect, SizeValue, Space, SurfaceRoom, TypeStyle, VisualNode } from "../runtime-exports";
 import { CodeBlock$CodeMetrics } from "./CodeBlock$CodeMetrics";
 
 export class CodeNoteBuilder {
@@ -121,7 +121,7 @@ export class CodeNoteBuilder {
         this.fitted();
         let theme = this._context.theme;
         let cut = this._tallest > 0 && height > this._tallest;
-        let card: VisualNode = new Box(new BoxStyle({ width: this._width, maxHeight: cut ? SizeValue.fixed(this._tallest) : SizeValue.hug, background: theme.surface, cornerRadius: new CornerRadii(theme.shape('medium')), border: new Border(CodeNoteBuilder.border, theme.border), elevation: 2, padding: EdgeInsets.symmetric(CodeNoteBuilder.paddingAcross, CodeNoteBuilder.paddingDown), clip: true }), content);
+        let card: VisualNode = new Box(new BoxStyle({ width: this._width, maxHeight: cut ? SizeValue.fixed(this._tallest) : SizeValue.hug, background: theme.surface, cornerRadius: new CornerRadii(theme.shape('medium')), border: new Border(CodeNoteBuilder.border, theme.border), elevation: 2, padding: EdgeInsets.symmetric(Space.fromFloat(CodeNoteBuilder.paddingAcross), Space.fromFloat(CodeNoteBuilder.paddingDown)), clip: true }), content);
         if (announced) card = new LiveRegion(card);
         return [card, this._width, cut ? this._tallest : height];
     }

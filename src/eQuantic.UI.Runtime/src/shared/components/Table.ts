@@ -1,4 +1,4 @@
-import { $eq, Box, BoxStyle, BuildContext, Column, ContentStyle, EdgeInsets, Grid, GridTrack, Row, SizeValue, StatelessComponent, StyleDiff, TableTheme, Text, VisualNode } from "../runtime-exports";
+import { $eq, Box, BoxStyle, BuildContext, Column, ContentStyle, EdgeInsets, Grid, GridTrack, Row, SizeValue, Space, StatelessComponent, StyleDiff, TableTheme, Text, VisualNode } from "../runtime-exports";
 import { Divider } from "./Divider";
 import { Memo } from "./Memo";
 
@@ -84,7 +84,7 @@ export class Table extends StatelessComponent {
     }
 
     static cellPadding(slot: any) {
-        return EdgeInsets.symmetric(slot?.cellPaddingX ?? 12, slot?.cellPaddingY ?? 8);
+        return EdgeInsets.symmetric(Space.fromFloat(slot?.cellPaddingX ?? 12), Space.fromFloat(slot?.cellPaddingY ?? 8));
     }
 
     static middle(cells: Grid) {
