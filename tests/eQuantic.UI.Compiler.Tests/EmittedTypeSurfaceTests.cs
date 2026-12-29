@@ -246,11 +246,9 @@ public class EmittedTypeSurfaceTests
     }
 
     /// <summary>
-    /// An ordering's key selector is typed by the element it compares. It was written to a bare
-    /// <c>const _k = (filler) => …</c> inside the comparator, where nothing gives the lambda a type,
-    /// and the runtime's own build refused the implicit <c>any</c> (the code engine's row map sorts
-    /// its fillers). Typed through the comparator's own parameter, the key is checked again. Plain
-    /// JavaScript, which the conformance harness and the playground run, carries no annotation.
+    /// An ordering's key selector stands where the runtime's own signature types it, by the element of the
+    /// source: alone in a <c>const</c> nothing gave the lambda a type, and the runtime's build refused the
+    /// implicit <c>any</c> (the code engine's row map sorts its fillers).
     /// </summary>
     [Fact]
     public void AnOrderingsKeySelector_IsTypedByTheElementItCompares()
@@ -259,11 +257,8 @@ public class EmittedTypeSurfaceTests
             public List<string> Sorted(List<string> items) => items.OrderBy(item => item.Length).ThenBy(item => item).ToList();
             """);
 
-        // The lambda's own annotation, when it has one, is the same type: the key is typed either way.
-        System.Text.RegularExpressions.Regex.Matches(ts, @"const \$k: \(\$element: typeof \$a\) => any = \(\(item(: string)?\) => item")
-            .Count.Should().Be(2, "both keys of the ordering are typed through the element they compare");
-        TestHelper.ConvertExpression("new List<string>().OrderBy(item => item.Length)")
-            .Should().Contain("const $k = ((item) => item.length);").And.NotContain("typeof a");
+        ts.Should().MatchRegex(@"\$eq\.query\.thenBy\(\$eq\.query\.orderBy\(items, \(item(: string)?\) => item\.length, ")
+            .And.NotContain("const $k");
     }
 
     /// <summary>

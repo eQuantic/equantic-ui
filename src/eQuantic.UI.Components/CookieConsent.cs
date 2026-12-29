@@ -122,8 +122,7 @@ public sealed class CookieConsent : StatefulComponent
             Width = SizeValue.Fill,
             Padding = slot?.ConsentPadding ?? EdgeInsets.All(Space.S4),
             Background = theme.Surface,
-            BorderWidth = slot?.ConsentBorderWidth ?? 1,
-            BorderColor = theme.Border,
+            Border = new Border(slot?.ConsentBorderWidth ?? 1, theme.Border),
             CornerRadius = new CornerRadii(theme.Shape(slot?.ConsentShape ?? ShapeScale.Large)),
             Elevation = slot?.ConsentElevation ?? 2,
         }, column);

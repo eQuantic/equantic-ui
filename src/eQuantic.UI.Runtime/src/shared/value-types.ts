@@ -11,12 +11,13 @@ import { Boxed } from '../utils/box';
 import { exception } from '../utils/exceptions';
 import { heldType } from '../utils/unboxing';
 import type { Settled } from '../utils/initializer';
+import { FourSides, sameSide } from './border-sides';
 import { invalidArgument, refused, refusedSingle, singleText, throwIfNull } from '../utils/guards';
 import type { StylusReading } from './components/StylusReading';
 import type { PanZoomReading } from './components/PanZoomReading';
 import type { SpaceStepValue } from './enums.generated';
 import type { ColorValue, SizeKindValue, TypeStyleValue } from './nodes';
-import type { TypeScalingKindValue } from './enums.generated';
+import type { BorderLineValue, TypeScalingKindValue } from './enums.generated';
 import type { DataPalette } from './data-palette';
 import type { SheetTheme } from './sheet-theme';
 import type {
@@ -40,6 +41,7 @@ import type {
   SortableTheme,
   TableTheme,
 } from './theme-slots';
+import { equals } from '../utils/equals';
 import { hashCombine, hashesByValue } from '../utils/hash';
 import { hydrate, type HydratableConstructor } from '../utils/hydrate';
 import {
@@ -471,12 +473,14 @@ export class WebContent {
   }
 }
 
-/** The sums of four insets, which C# reads off `EdgeInsets` and `ResolvedInsets` alike. */
+/** Four insets and their sums, which C# reads off `EdgeInsets` and `ResolvedInsets` alike. */
 abstract class InsetSums {
-  abstract readonly start: number;
-  abstract readonly top: number;
-  abstract readonly end: number;
-  abstract readonly bottom: number;
+  constructor(
+    readonly start = 0,
+    readonly top = 0,
+    readonly end = 0,
+    readonly bottom = 0,
+  ) {}
 
   get horizontal(): number {
     return f(this.start + this.end);
@@ -488,13 +492,10 @@ abstract class InsetSums {
 }
 
 export class EdgeInsets extends InsetSums {
-  constructor(
-    readonly start = 0,
-    readonly top = 0,
-    readonly end = 0,
-    readonly bottom = 0,
-  ) {
-    super();
+  // Each held as the C# `float` holds it: the lowering builds insets of its own, to hold the content still under a
+  // state's border.
+  constructor(start = 0, top = 0, end = 0, bottom = 0) {
+    super(Math.fround(start), Math.fround(top), Math.fround(end), Math.fround(bottom));
   }
 
   static all(value: number): EdgeInsets {
@@ -531,20 +532,7 @@ export class LayoutMetrics {
 }
 
 /** Mirror of the C# `ResolvedInsets`: an inset once the theme has said what its steps mean, with the sums a measure reads. */
-export class ResolvedInsets extends InsetSums {
-  readonly start: number;
-  readonly top: number;
-  readonly end: number;
-  readonly bottom: number;
-
-  constructor(start = 0, top = 0, end = 0, bottom = 0) {
-    super();
-    this.start = start;
-    this.top = top;
-    this.end = end;
-    this.bottom = bottom;
-  }
-}
+export class ResolvedInsets extends InsetSums {}
 
 /**
  * Mirror of the C# `Space`: a distance as the theme's spacing scale states it, which is either a STEP of the scale
@@ -1151,16 +1139,22 @@ export class FontFile {
 /**
  * C# `FontFamily` twin: a family by name, and the files that ship it. The browser sets text in it by
  * its NAME, which is all a page needs: a family with files was declared by the server, and one with
- * none is the platform's. `params` in C#, so the files are a rest parameter, as eqc passes them.
+ * none is the platform's.
  */
 export class FontFamily {
-  readonly files: readonly FontFile[];
-
   constructor(
     readonly name: string,
-    ...files: FontFile[]
-  ) {
-    this.files = files;
+    readonly files: readonly FontFile[],
+  ) {}
+
+  /** The same name with the same files, as C# compares them, whichever list holds them: one of a class of the app's own is walked. */
+  equals(other: unknown): boolean {
+    return other instanceof FontFamily && other.name === this.name && equals([...this.files], [...other.files]);
+  }
+
+  /** The name and how many files, as C# hashes them, so families that `equals` finds equal hash alike. */
+  getHashCode(): number {
+    return hashCombine(this.name, [...this.files].length);
   }
 
   toString(): string {
@@ -1227,12 +1221,14 @@ export class TypeScaling {
     return new TypeScaling('linear', f(growth), ceiling === null || ceiling === Number.POSITIVE_INFINITY ? null : f(ceiling), null);
   }
 
-  /** A size and a line box at each of a table's factors (C# `TypeScaling.Stops`, a `params` list). */
-  static stops(...stops: TypeStop[]): TypeScaling {
-    if (!stops || stops.length === 0) throw invalidArgument('A table of stops needs at least one stop.', 'stops');
+  /** A size and a line box at each of a table's factors (C# `TypeScaling.Stops`). */
+  static stops(stops: readonly TypeStop[]): TypeScaling {
+    // The table keeps a copy, as the C# does, made first: a list class of the app's own is walked, and has no length or place here.
+    const table = stops ? [...stops] : [];
+    if (table.length === 0) throw invalidArgument('A table of stops needs at least one stop.', 'stops');
     let stated = false;
-    for (let i = 0; i < stops.length; i++) {
-      const stop = stops[i];
+    for (let i = 0; i < table.length; i++) {
+      const stop = table[i];
       if (!(Number.isFinite(stop.scale) && stop.scale > 0))
         throw invalidArgument(`Stop ${i} states a factor that is not a finite number above 0.`, 'stops');
       if (!(Number.isFinite(stop.size) && stop.size > 0))
@@ -1240,7 +1236,7 @@ export class TypeScaling {
       if (!(Number.isFinite(stop.lineHeight) && stop.lineHeight > 0))
         throw invalidArgument(`Stop ${i} states a line height that is not a finite number above 0.`, 'stops');
       if (i > 0) {
-        const before = stops[i - 1];
+        const before = table[i - 1];
         if (!(stop.scale > before.scale))
           throw invalidArgument(`The factors of the stops must strictly ascend, and stop ${i} does not.`, 'stops');
         if (stop.size < before.size)
@@ -1251,7 +1247,7 @@ export class TypeScaling {
       if (stop.scale === 1) stated = true;
     }
     if (!stated) throw invalidArgument('The table states no size at a factor of 1.', 'stops');
-    return new TypeScaling('stops', 0, null, stops.slice());
+    return new TypeScaling('stops', 0, null, table);
   }
 
   equals(other: unknown): boolean {
@@ -1374,7 +1370,7 @@ export class TypeStyle implements TypeStyleValue, Settled {
         previous = new TypeStop(stop.scale, stopSize, stopLine);
         table.push(previous);
       }
-      scaling = TypeScaling.stops(...table);
+      scaling = TypeScaling.stops(table);
     }
     return new TypeStyle(
       size,
@@ -1395,8 +1391,8 @@ export class TypeStyle implements TypeStyleValue, Settled {
    * The same style with the size and the line box of its table's stop at a factor of 1, whose stops are
    * the ones given — the C# twin of `TypeStyle.WithStops`.
    */
-  withStops(...stops: TypeStop[]): TypeStyle {
-    const scaling = TypeScaling.stops(...stops);
+  withStops(stops: readonly TypeStop[]): TypeStyle {
+    const scaling = TypeScaling.stops(stops);
     const own = scaling.table!.find((stop) => stop.scale === 1)!;
     return new TypeStyle(own.size, own.lineHeight, this.weight, this.tracking, scaling, this.mono, this.italic, this.family);
   }
@@ -1563,17 +1559,94 @@ export class VariantColors {
   }
 }
 
-/** One analytic rrect shadow (spec §05): the C# `ShadowSpec` record struct. */
-export class ShadowSpec {
+/** One side of a border (#712): the C# `BorderSide` record struct. */
+export class BorderSide implements Settled {
   constructor(
+    readonly width = 0,
+    readonly color: ColorToken = NO_COLOR,
+    readonly line: BorderLineValue = 'solid',
+  ) {
+    this.$settle();
+  }
+
+  /** C# `default(BorderSide)`. */
+  static readonly $zero = (): BorderSide => new BorderSide();
+
+  /** C# `BorderSide.Width`'s init accessor: zero or more, held as the C# `float` holds it. */
+  $settle(): void {
+    if (!Number.isFinite(this.width) || this.width < 0) {
+      throw refusedSingle('Width', this.width, "A border's width is zero or more.");
+    }
+    (this as { width: number }).width = f(this.width);
+  }
+
+  /** Whether it has no width, so there is nothing to draw. */
+  get isNone(): boolean {
+    return this.width === 0;
+  }
+
+  /** C#'s record equality. */
+  equals(other: unknown): boolean {
+    return sameSide(this, other);
+  }
+}
+
+/**
+ * A box's border as its author states it (#712): the C# `Border` record struct, four sides, start, top, end and bottom,
+ * where it sits against the box's edge and whether it is drawn over the box.
+ */
+export class Border extends FourSides<BorderSide, ColorToken> {
+  static readonly $side = BorderSide;
+
+  /** C# `default(Border)`. */
+  static readonly $zero = (): Border => new Border();
+
+  /** C# `Border.Only(sides, width, color, line)`: `sides` alone, a number of the `BorderSides` flags. */
+  static only(sides: number, width: number, color: ColorToken, line: BorderLineValue = 'solid'): Border {
+    const side = width === 0 ? new BorderSide() : new BorderSide(width, color, line);
+    const none = new BorderSide();
+    // BorderSides: Top 1, End 2, Bottom 4, Start 8.
+    return new Border(
+      (sides & 8) !== 0 ? side : none,
+      (sides & 1) !== 0 ? side : none,
+      (sides & 2) !== 0 ? side : none,
+      (sides & 4) !== 0 ? side : none,
+    );
+  }
+
+  /** C# `Room`: the part of each side inside the box's edge, which the box keeps out of its content. */
+  get room(): EdgeInsets {
+    const inside = this.overlay ? 0 : this.align === 'center' ? 0.5 : this.align === 'outside' ? 0 : 1;
+    return new EdgeInsets(
+      Math.fround(this.start.width * inside),
+      Math.fround(this.top.width * inside),
+      Math.fround(this.end.width * inside),
+      Math.fround(this.bottom.width * inside),
+    );
+  }
+
+  /** C# `WithColor`: the same border in `color`, a side of no width left none. */
+  withColor(color: ColorToken): Border {
+    return this.mapped(Border, (side) => (side.isNone ? side : new BorderSide(side.width, color, side.line)));
+  }
+}
+
+/** One shadow of a box as its author states it (#2482): the C# `ShadowSpec` record struct. */
+export class ShadowSpec {
+  /** Whether the shadow is inside the box rather than cast outside it (C# `Inner`, set by an initializer or a `with`). */
+  readonly inner: boolean = false;
+
+  constructor(
+    readonly offsetX = 0,
     readonly offsetY = 0,
     readonly blur = 0,
     readonly spread = 0,
     readonly color: ColorToken = NO_COLOR,
   ) {}
 
+  /** Whether it has no offset, no blur and no spread, so there is nothing to draw. */
   get isNone(): boolean {
-    return this.blur === 0 && this.offsetY === 0 && this.spread === 0;
+    return this.offsetX === 0 && this.offsetY === 0 && this.blur === 0 && this.spread === 0;
   }
 }
 
@@ -1601,8 +1674,8 @@ export class ThemeValues {
   /** C# `ThemeValues.None`: the set with no record. */
   static readonly none: ThemeValues = new ThemeValues([]);
 
-  /** C# `ThemeValues.Of`: `params` there, so the records are a rest parameter, as eqc passes them. */
-  static of(...records: object[]): ThemeValues {
+  /** C# `ThemeValues.Of`. */
+  static of(records: readonly object[]): ThemeValues {
     refuse(records);
     return records.length === 0 ? ThemeValues.none : new ThemeValues(records.map((record) => ({ record })));
   }
@@ -1642,7 +1715,7 @@ export class ThemeValues {
    * C# `With`: this set with `records` laid over it, each replacing the record of its class where that one stood, a
    * record of a class it does not hold added after the rest. A set never changes: this answers a new one.
    */
-  with(...records: object[]): ThemeValues {
+  with(records: readonly object[]): ThemeValues {
     refuse(records);
     if (records.length === 0) return this;
     const laid = [...this.entries];
@@ -1682,6 +1755,7 @@ function shortName(name: string): string {
 
 /** C# `ThemeValues`' refusals, in its words: a null, a value that is no record, and two records of one class. */
 function refuse(records: readonly unknown[]): void {
+  if (records == null) throw exception('System.ArgumentNullException', "Value cannot be null. (Parameter 'records')");
   const seen = new Set<unknown>();
   records.forEach((record, i) => {
     if (record == null)
@@ -1739,7 +1813,7 @@ export interface AppTheme {
   /** The spreadsheet's slot (C# `IAppTheme.Sheet`), absent or null for its own colours. */
   sheet?: SheetTheme | null;
   /** The control ladder (C# `IAppTheme.Controls`), absent or null for `Sizing`'s. */
-  controls?: ControlsTheme | null;
+  controls: ControlsTheme | null;
   /** The Button's slot (C# `IAppTheme.Button`), absent or null for its own defaults. */
   button?: ButtonTheme | null;
   /** The IconButton's slot (C# `IAppTheme.IconButton`), absent or null for its own defaults. */
@@ -1794,7 +1868,7 @@ export interface AppTheme {
   textFamily?: FontFamily;
   colors(variant: string): VariantColors;
   type(role: string): TypeStyle;
-  elevation(level: number): ShadowSpec;
+  elevation(level: number): ShadowSpec[];
   shape(scale: string): number;
   /** Syntax ink for one code token kind (C# `IAppTheme.Code`). */
   code(kind: string): ColorToken;
@@ -2202,6 +2276,8 @@ hashesByValue(
   WebContent,
   ImageSource,
   EdgeInsets,
+  Border,
+  BorderSide,
   Point,
   Size,
   Rect,

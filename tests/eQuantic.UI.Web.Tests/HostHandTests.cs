@@ -398,6 +398,13 @@ public class HostHandTests
         Run(Page("private CodeEditorController _held = new();", rest: "[ServerOnly] public void Load() => _held.Insert(\"loaded\");"))
             .Reported.Should().ContainSingle().Which.Id.Should().Be("EQ2117");
 
+    /// <summary>And so is what answers a method an interface marks, which carries no mark of its own (#3277).</summary>
+    [Fact]
+    public void WhatAnswersAMarkedMethod_IsTheServersToo() =>
+        Run("public interface ILoads { [ServerOnly] void Load(); }\n"
+            + Page("private CodeEditorController _held = new();", rest: "public void Load() => _held.Insert(\"loaded\");").Replace("StatefulComponent, IServerPrefetch", "StatefulComponent, ILoads, IServerPrefetch"))
+            .Reported.Should().ContainSingle().Which.Id.Should().Be("EQ2117");
+
     /// <summary>A private member only the server's code calls is the server's: a method, a setter, one that calls
     /// another.</summary>
     [Theory]
@@ -536,8 +543,11 @@ public class HostHandTests
         ("a public property answers it, and its setter fills it with what it was given once it has checked it",
         [
             "eQuantic.UI.Primitives.BoxStyle._background", "eQuantic.UI.Primitives.BoxStyle._collapsed",
-            "eQuantic.UI.Primitives.ContentStyle._iconSize", "eQuantic.UI.Primitives.StyleDiff._background",
-            "eQuantic.UI.Primitives.VectorShape._hover",
+            "eQuantic.UI.Primitives.BoxStyle._border", "eQuantic.UI.Primitives.BoxStyle._shadows",
+            "eQuantic.UI.Primitives.BorderSide._width",
+            "eQuantic.UI.Primitives.ContentStyle._iconSize",
+            "eQuantic.UI.Primitives.StyleDiff._background", "eQuantic.UI.Primitives.StyleDiff._shadows",
+            "eQuantic.UI.Primitives.ThemeBorderSide._width", "eQuantic.UI.Primitives.VectorShape._hover",
         ]),
         ("the wire writes a token by its legs, and each side reads them back (EqJson)",
         [
@@ -549,6 +559,12 @@ public class HostHandTests
             "eQuantic.UI.Primitives.Gradient._resolved", "eQuantic.UI.Primitives.Gradient._stops",
             "eQuantic.UI.Primitives.LayeredBrush._layers",
             "eQuantic.UI.Primitives.OpacityGradient._resolved", "eQuantic.UI.Primitives.OpacityGradient._stops",
+        ]),
+        ("a border's sides are the constructor's, which its four sides answer and the twin holds, and the rest is what a setter of its own took",
+        [
+            "eQuantic.UI.Primitives.Border._align", "eQuantic.UI.Primitives.Border._overlay", "eQuantic.UI.Primitives.Border._rest",
+            "eQuantic.UI.Primitives.Border._start",
+            "eQuantic.UI.Primitives.ThemeBorder._align", "eQuantic.UI.Primitives.ThemeBorder._overlay",
         ]),
         ("the twin holds the members the wire writes, which each of them shows",
         [
@@ -568,6 +584,10 @@ public class HostHandTests
         ("a scope one build opens and closes, which no page keeps",
         [
             "eQuantic.UI.Primitives.ComponentBoundary.Expansion._entered", "eQuantic.UI.Primitives.ComponentBoundary.Expansion._restore",
+        ]),
+        ("a scroll view hands it to its slivers on each build, with what the view remembers of its boxes, and no page keeps one",
+        [
+            "eQuantic.UI.Components.SliverContext.Extents", "eQuantic.UI.Components.SliverContext.Place",
         ]),
     ];
 
@@ -602,7 +622,8 @@ public class HostHandTests
         ("a piece of a tree, which the page draws",
         [
             "eQuantic.UI.Components.FlexibleSpaceBar", "eQuantic.UI.Components.Sliver", "eQuantic.UI.Components.SliverAppBar",
-            "eQuantic.UI.Components.SliverGrid", "eQuantic.UI.Components.SliverPersistentHeader", "eQuantic.UI.Primitives.GlobalKey",
+            "eQuantic.UI.Components.SliverGrid", "eQuantic.UI.Components.SliverPersistentHeader", "eQuantic.UI.Components.SliverToBoxAdapter",
+            "eQuantic.UI.Primitives.GlobalKey",
         ]),
         ("answers what it is asked, so what it is made for is its methods and not what it holds",
         [

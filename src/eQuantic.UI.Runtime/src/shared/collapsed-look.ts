@@ -10,8 +10,8 @@
  * - a number or a length is `calc(from + (to - from) * var(--eq-collapse, 0))`;
  * - a colour is `color-mix(in srgb, to <fraction>%, from)`, which blends premultiplied, as Photon does;
  * - a transform is its components, translate then rotate then scale, as the web already lowers them;
- * - a shadow list is paired by position and padded with transparent shadows of no size, as CSS pads two it
- *   interpolates, the focus ring's slot leading both.
+ * - a shadow list is paired by kind (outer, inner) and position and padded with transparent shadows of no size, as CSS
+ *   pads two it interpolates, the focus ring's slot leading both.
  *
  * It starts at the RESTING value and not at the header's scrolled one, because the lowering cannot know whether the
  * scrolled rule applies: Photon does the same, so the two agree. A member the diff does not name is not written, and a
@@ -23,20 +23,32 @@
  */
 
 import { num, tokenValue } from './css-values';
-import { blendedFill, px, RING_SLOT, solidColor, transformValue } from './lowering/styles';
-import type { BoxStyleValue, CornerRadiiValue, ShadowSpecValue, StyleDiffValue, TransformValue } from './nodes';
-import { getPhotonTheme } from './photon-context';
+import { CssBorder, NO_BORDER } from './lowering/borders';
+import {
+  blankLayer,
+  blendedFill,
+  BORDER_SLOT,
+  px,
+  RING_SLOT,
+  shadowLayers,
+  slotsOf,
+  solidColor,
+  transformValue,
+  WIDE_RING_SLOT,
+  type ShadowLayer,
+} from './lowering/styles';
+import type { BoxStyleValue, CornerRadiiValue, StyleDiffValue, TransformValue } from './nodes';
 import { StateCorners } from './state-corners';
-import { CornerRadii, NO_COLOR } from './value-types';
+import { CornerRadii } from './value-types';
 
 /** The header's published fraction; 0 where no collapsing header publishes one, which is the resting look. */
 const FRACTION = 'var(--eq-collapse, 0)';
 
-/** The members of a diff that interpolate and write a declaration. A gradient does not, and a border width moves layout. */
+/** The members of a diff that interpolate and write a declaration. A gradient does not, and of a border only the colours do. */
 interface Members {
   readonly background?: StyleDiffValue['background'];
   readonly foreground?: StyleDiffValue['foreground'];
-  readonly borderColor?: StyleDiffValue['borderColor'];
+  readonly border?: StyleDiffValue['border'];
   readonly elevation?: StyleDiffValue['elevation'];
   readonly shadows?: StyleDiffValue['shadows'];
   readonly opacity?: StyleDiffValue['opacity'];
@@ -45,27 +57,33 @@ interface Members {
   readonly cornerRadius?: StyleDiffValue['cornerRadius'];
 }
 
-/** One layer of a shadow list, its colour already CSS. The inset one is the highlight's: no spread. */
-interface Layer {
-  readonly inset: boolean;
-  readonly offsetY: number;
-  readonly blur: number;
-  readonly spread: number;
-  readonly color: string;
-}
-
 /** The CSS properties a collapsed look writes, which the box's own transition leaves out. */
 export function collapsedProperties(collapsed: StyleDiffValue): Set<string> {
   const properties = new Set<string>();
   if (collapsed.background) properties.add('background-color');
   if (collapsed.foreground) properties.add('color');
-  if (collapsed.borderColor) properties.add('border-color');
+  if (collapsed.border) {
+    properties.add('border-color');
+    properties.add('outline-color');
+  }
   if (collapsed.elevation != null || collapsed.shadows != null) properties.add('box-shadow');
   if (collapsed.opacity != null) properties.add('opacity');
   if (collapsed.backdropBlur != null) properties.add('backdrop-filter');
   if (collapsed.transform) properties.add('transform');
   if (collapsed.cornerRadius != null) properties.add('border-radius');
   return properties;
+}
+
+/** How a blend that starts from the inherited colour ends. */
+const INHERITED = ', currentcolor)';
+
+/**
+ * `color`, the colour a collapsed look wrote, starting from `ink` where it started from the one the box inherits (C#
+ * `CollapsedLook.From`). A section's own root says its ink at rest (#2310), and there `currentcolor` is the colour from
+ * outside the section, at every fraction of the header.
+ */
+export function collapsedFrom(color: string, ink: string): string {
+  return color.endsWith(INHERITED) ? `${color.slice(0, -INHERITED.length)}, ${ink})` : color;
 }
 
 /**
@@ -83,7 +101,7 @@ export function collapsedDeclarations(
   const named: Members = {
     background: taken('background') ? undefined : collapsed.background,
     foreground: taken('foreground') ? undefined : collapsed.foreground,
-    borderColor: taken('borderColor') ? undefined : collapsed.borderColor,
+    border: taken('border') ? undefined : collapsed.border,
     elevation: shadowTaken ? undefined : collapsed.elevation,
     shadows: shadowTaken ? undefined : collapsed.shadows,
     opacity: taken('opacity') ? undefined : collapsed.opacity,
@@ -102,13 +120,8 @@ export function collapsedDeclarations(
   if (named.foreground) {
     entries['color'] = mix(tokenValue(named.foreground), style.foreground ? tokenValue(style.foreground) : 'currentcolor');
   }
-  if (named.borderColor) {
-    // The border's colour is the one a box that draws a border says; one that draws none has only the text's.
-    const resting = style.borderWidth && style.borderWidth > 0
-      ? tokenValue(style.borderColor ?? NO_COLOR)
-      : 'currentcolor';
-    entries['border-color'] = mix(tokenValue(named.borderColor), resting);
-  }
+  // Only the colours of a border blend: its widths and lines are the box's own, or the box is refused (#712).
+  if (named.border) Object.assign(entries, new CssBorder(style.border ?? NO_BORDER).blending(named.border, mix));
   if (named.elevation != null || named.shadows != null) {
     const list = shadowBlend(style, named);
     if (list !== undefined) entries['box-shadow'] = list;
@@ -222,57 +235,42 @@ function axis(fromUnits: number, toUnits: number, fromFraction: number, toFracti
   return `calc(${units} + ${fraction})`;
 }
 
-/** The layers of a box's shadow, in the order its `box-shadow` is written: the C# `ShadowLayer.Of`. */
-function layersOf(
-  elevation: number,
-  shadow: ShadowSpecValue | null | undefined,
-  shadows: readonly ShadowSpecValue[] | null | undefined,
-  inset: BoxStyleValue['insetHighlight'],
-): Layer[] {
-  const layers: Layer[] = [];
-  const add = (spec: ShadowSpecValue): void => {
-    if (spec.blur === 0 && spec.offsetY === 0 && spec.spread === 0) return;
-    layers.push({ inset: false, offsetY: spec.offsetY, blur: spec.blur, spread: spec.spread, color: tokenValue(spec.color) });
-  };
-  if (elevation > 0) {
-    const depth = getPhotonTheme().elevation(elevation);
-    if (depth) add(depth);
-  }
-  if (shadow) add(shadow);
-  if (shadows) for (const entry of shadows) add(entry);
-  if (inset) layers.push({ inset: true, offsetY: 1, blur: 0, spread: 0, color: tokenValue(inset) });
-  return layers;
-}
-
 /**
- * The box's shadow list on its way to the collapsed one, paired by position and padded as CSS pads two lists it
- * interpolates: the shorter gets transparent shadows of no size, an inset one where the other's is. The collapsed
- * list is what the diff makes of the box's own, as a state's is (the C# `StateShadowList`). Undefined where neither
- * list has a shadow: the ring's slot alone is not a look to blend.
+ * The box's shadow list on its way to the collapsed one, paired by kind and then by position and padded as CSS pads two
+ * lists it interpolates: the shorter gets transparent shadows of no size, the outer layers written before the inner ones
+ * (#2482). The collapsed list is what the diff makes of the box's own, as a state's is (the C# `StateShadowList`).
+ * Undefined where neither list has a shadow: the ring's slot alone is not a look to blend.
  */
 function shadowBlend(style: BoxStyleValue, named: Members): string | undefined {
   const elevation = named.elevation ?? style.elevation ?? 0;
-  const resting = layersOf(style.elevation ?? 0, style.shadow, style.shadows, style.insetHighlight);
-  const collapsed =
-    named.shadows != null
-      ? layersOf(elevation, null, named.shadows, style.insetHighlight)
-      : layersOf(elevation, style.shadow, style.shadows, style.insetHighlight);
-  const count = Math.max(resting.length, collapsed.length);
-  if (count === 0) return undefined;
+  const resting = shadowLayers(style.elevation ?? 0, style.shadows);
+  const collapsed = shadowLayers(elevation, named.shadows ?? style.shadows);
+  if (resting.length === 0 && collapsed.length === 0) return undefined;
 
-  const nothing = (like: Layer): Layer => ({ inset: like.inset, offsetY: 0, blur: 0, spread: 0, color: 'transparent' });
-  const parts: string[] = [RING_SLOT];
-  for (let index = 0; index < count; index++) {
-    const to = collapsed[index] ?? nothing(resting[index]);
-    const from = resting[index] ?? nothing(to);
-    const y = blend(from.offsetY, to.offsetY, 'px', px);
-    const blur = blend(from.blur, to.blur, 'px', px);
-    const color = mix(to.color, from.color);
-    parts.push(
-      to.inset
-        ? `inset 0 ${y} ${blur} ${color}`
-        : `0 ${y} ${blur} ${blend(from.spread, to.spread, 'px', px)} ${color}`,
-    );
+  const slots = slotsOf(style);
+  const nothing = (like: ShadowLayer): ShadowLayer => blankLayer(like.inner);
+  const parts: string[] = [slots.hasInner ? WIDE_RING_SLOT : RING_SLOT];
+  for (const inner of [false, true]) {
+    // The border's slot leads the inner layers, as in every list of the box (C# twin).
+    if (inner && slots.borderSlot) parts.push(BORDER_SLOT);
+    const from = resting.filter((layer) => layer.inner === inner);
+    const to = collapsed.filter((layer) => layer.inner === inner);
+    // The outer layers of a box with an inner one are as many as the most of its lists, so the blend lines up with the
+    // list a state writes over it.
+    const count = !inner && slots.hasInner ? slots.outer : Math.max(from.length, to.length);
+    for (let index = 0; index < count; index++) {
+      const target = to[index] ?? (from[index] ? nothing(from[index]) : blankLayer(inner));
+      const start = from[index] ?? nothing(target);
+      parts.push(
+        [
+          (inner ? 'inset ' : '') + blend(start.offsetX, target.offsetX, 'px', px),
+          blend(start.offsetY, target.offsetY, 'px', px),
+          blend(start.blur, target.blur, 'px', px),
+          blend(start.spread, target.spread, 'px', px),
+          mix(target.color, start.color),
+        ].join(' '),
+      );
+    }
   }
   return parts.join(', ');
 }

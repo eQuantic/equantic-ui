@@ -110,8 +110,10 @@ public readonly record struct ShortcutBinding(KeyChord Chord, Action OnPressed, 
 /// caret against its <paramref name="Element"/> for the same reason the press does: the tree is
 /// rebuilt on every keystroke. <paramref name="Visible"/> is the part of <paramref name="Bounds"/> the clips
 /// around the field leave on screen, which is all a press can land on, as a code surface's. Null where
-/// nothing clips it.</summary>
-public readonly record struct TextRegion(Rect Bounds, TextEntry Entry, Element Element, Rect? Visible = null);
+/// nothing clips it. <paramref name="Around"/> is the look the boxes around the field hand down, which the field is set
+/// in (#3010).</summary>
+public readonly record struct TextRegion(Rect Bounds, TextEntry Entry, Element Element, Rect? Visible = null,
+    ContentStyle? Around = null);
 
 /// <summary>An editable SPREADSHEET surface: a click takes the selection (a cell resolved by
 /// prefix-sum arithmetic over the window), a drag extends it, and the keys that follow speak
@@ -591,7 +593,7 @@ public static class PhotonRealizer
                 layerInput = layerInput.WithFocusNodes(layerFocus.LayerWithin(layerInput.FocusNodes));
             }
             EmitVisitor.Shared.Emit(new EmitState(overlayLayout, layerInput, layerScope,
-                theme, mode, contrast, builder, motion, overlays) { Content = queued.Content, Faces = layerElement.ThemeAbove() ?? theme });
+                theme, mode, contrast, builder, motion, overlays) { Content = queued.Content, Section = layerElement.ThemeAbove() ?? theme });
             // What an editable combobox's list says, ONE mark a frame, read from the layer's layout (#1088).
             if (queued.Combo is { } combo) input.Add(combo.Mark(overlayLayout));
             // The panel is the web's element, which takes a press where no control of it does (#989): its box, where

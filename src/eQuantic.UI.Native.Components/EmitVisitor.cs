@@ -390,15 +390,18 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
     {
         var style = EffectiveStyle(node, s);
         style = style with { CornerRadius = DrawnCorners(style, node, s) };
-        EmitStyledChrome(style, node, s);
+        var over = EmitStyledChrome(style, node, s);
         // The foreground descends to the text and icons inside that name none, in the box's state
         // (#614); a box that states none hands down the one it was given. Its look descends beside
         // it, laid over the look around it (#1577), and is not a state's: a diff changes no look.
         var inner = style.Foreground is { } foreground ? s with { Foreground = foreground } : s;
-        var content = ContentStyle.Merge(s.Content, node.Style.Content);
+        var content = s.Node.Handed ?? ContentStyle.Merge(s.Content, node.Style.Content);
         if (!ReferenceEquals(content, s.Content)) inner = inner with { Content = content };
         // A box cut to the room its panel has (#2696) shows its content through itself, inside its border.
         if (node.Style.Clip || s.Node.ScrollRange > 0) EmitClippedBox(node, style.CornerRadius, inner); else Descend(inner);
+        // A border over the box, or centred on its edge or outside it, is drawn after its content and past its clip, as CSS
+        // paints an outline (#712).
+        if (over is { } border) PaintBorder(s, s.Node.Bounds, style.CornerRadius, border);
         return Nothing.Value;
     }
 
@@ -409,7 +412,13 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
     public Nothing Visit(Pinned node, EmitState s)
     {
         var chrome = PinnedStyle(node, s.Press.SurfaceScrolled);
-        if (chrome is { } drawn) EmitStyledChrome(drawn with { CornerRadius = DrawnCorners(drawn, box: null, s) }, box: null, s);
+        Border? over = null;
+        var corners = CornerRadii.Zero;
+        if (chrome is { } drawn)
+        {
+            corners = DrawnCorners(drawn, box: null, s);
+            over = EmitStyledChrome(drawn with { CornerRadius = corners }, box: null, s);
+        }
         // The header's scroll reaches every box under it, which shows its Scrolled diff (#1769), up
         // to a header nested in it, which sets its own.
         var outerScrolledHeader = s.Press.InScrolledHeader;
@@ -421,6 +430,7 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
         if (s.Node.CollapseFraction is { } collapse) s.Press.CollapseFraction = collapse;
         // The scrolled diff's foreground descends like a box's, as the web writes it as `color` (#614).
         Descend(chrome?.Foreground is { } foreground ? s with { Foreground = foreground } : s);
+        if (over is { } border) PaintBorder(s, s.Node.Bounds, corners, border);
         s.Press.CollapseFraction = outerCollapse;
         s.Press.InScrolledHeader = outerScrolledHeader;
         return Nothing.Value;
@@ -510,6 +520,7 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
     public Nothing Visit(Simulated node, EmitState s) { EmitSimulated(node, s); return Nothing.Value; }
     public Nothing Visit(OpacityMask node, EmitState s) { EmitOpacityMask(node, s); return Nothing.Value; }
     public Nothing Visit(Primitives.InView node, EmitState s) { EmitInView(node, s); return Nothing.Value; }
+    public Nothing Visit(Measured node, EmitState s) { EmitMeasured(node, s); return Nothing.Value; }
     public Nothing Visit(Adjustable node, EmitState s) { EmitAdjustable(node, s); return Nothing.Value; }
     // A Progress paints nothing of its own and takes no focus — it is a name and a number over
     // whatever its child draws, so the emit walk simply carries on through it.
@@ -645,10 +656,11 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
     /// </para>
     /// </summary>
     public Nothing Visit(UiComponent node, EmitState s) { Descend(s); return Nothing.Value; }
-    /// <summary>A value for a subtree paints its child; a <see cref="Theme"/> paints it in its faces (#2300).</summary>
+    /// <summary>A value for a subtree paints its child; a <see cref="Theme"/> paints it in its section, its
+    /// faces (#2300) and the colours no component names (#2310, #2311).</summary>
     public Nothing Visit(InheritedComponent node, EmitState s)
     {
-        Descend(node is Theme theme ? s with { Faces = theme.Value } : s);
+        Descend(node is Theme theme ? s with { Section = theme.Value } : s);
         return Nothing.Value;
     }
 }

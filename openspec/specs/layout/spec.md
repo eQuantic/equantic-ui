@@ -500,7 +500,7 @@ between a top and a bottom anchor, and under a shift the child SHALL keep its ow
 
 #### Scenario: An outline inset from both edges
 
-- **WHEN** the same stack holds `Positioned(Box { Height = 60, BorderWidth = 2 }, top: 80, start: 2, end: 2)`
+- **WHEN** the same stack holds `Positioned(Box { Height = 60, Border = new Border(2, c) }, top: 80, start: 2, end: 2)`
 - **THEN** Photon draws the outline at (2, 80), 124 x 60
 
 #### Scenario: Where the stretch stops

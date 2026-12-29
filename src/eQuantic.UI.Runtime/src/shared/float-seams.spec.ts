@@ -25,12 +25,14 @@ import { WebMotionSensor } from './devices/motion-sensor';
 import type { MotionReading } from './primitive-values';
 import type { DraggableNode, ScrollViewNode } from './nodes';
 import { commitScrollViewports } from './scroll-viewports';
+import { commitMeasured } from './measured';
+import './measured-node';
 import { photonTheme } from './design-system.generated';
 import { CanvasPointer } from './canvas-pointer';
 import { filled, listener, placeAt, under, wheelEvent, type Heard } from '../dom/listener-stage';
 import { stylusOf } from '../dom/stylus';
 import { installWheelListener, resetWheelListener } from '../dom/wheel-listener';
-import { BoxConstraints, Point, Rect, Size } from './value-types';
+import { BorderSide, BoxConstraints, EdgeInsets, Point, Rect, Size } from './value-types';
 import { SortableTheme } from './theme-slots';
 import { Text } from './vocabulary';
 
@@ -316,6 +318,26 @@ describe('the runtime hands C# a single wherever C# says float', () => {
     expect(box.x).not.toBe(RAW);
   });
 
+  // A side the lowering builds again, to widen a state's border to what the padding holds (#712): the twin holds its
+  // width as the C# `BorderSide` does.
+  it('BorderSide', () => {
+    const side = new BorderSide(1 + RAW);
+
+    expect(side.width).toBe(Math.fround(1 + RAW));
+    expect(side.width).not.toBe(1 + RAW);
+  });
+
+  // The padding the lowering leaves under a state's wider border (#712), and the widths CSS's border takes of it: the
+  // twin holds each side as the C# `EdgeInsets` does.
+  it('EdgeInsets', () => {
+    const insets = new EdgeInsets(RAW, 1 + RAW, 2 + RAW, 3 + RAW);
+
+    expect([insets.start, insets.top, insets.end, insets.bottom]).toEqual(
+      [RAW, 1 + RAW, 2 + RAW, 3 + RAW].map(Math.fround),
+    );
+    expect(insets.start).not.toBe(RAW);
+  });
+
   // A carried block and the zone it is over (#2117): the controller builds both sizes from what the browser measured,
   // and the twin rounds them as the C# `Size` holds them before `ZonePlacement.Place` keeps the block inside the zone.
   // And a scroll view's viewport (#2066): `ScrollView.OnViewportChanged` takes a `Size`, which the after-pass sweep
@@ -350,6 +372,24 @@ describe('the runtime hands C# a single wherever C# says float', () => {
       Math.fround(630 + RAW),
       Math.fround(300 + RAW),
     ]);
+
+    // And the size `Measured.OnChanged` takes, which its commit builds from the computed style, fractions and all.
+    const measured: Size[] = [];
+    const box = lowerVisualNode(
+      { nodeKind: 'measured', child: { nodeKind: 'column', children: [] }, onChanged: (s: Size) => measured.push(s) } as never,
+      context(),
+    );
+    const host = document.createElement('div');
+    host.setAttribute('data-eq-measured', box.attributes['data-eq-measured']!);
+    host.style.width = `${200 + RAW}px`;
+    host.style.height = `${40 + RAW}px`;
+    document.body.appendChild(host);
+
+    commitMeasured();
+
+    expect(measured).toHaveLength(1);
+    expect(measured[0]).toBeInstanceOf(Size);
+    expect([measured[0].width, measured[0].height]).toEqual([Math.fround(200 + RAW), Math.fround(40 + RAW)]);
   });
 
   // A list's own look of a carried item (#1602): the controller builds it from the numbers the list's element says,

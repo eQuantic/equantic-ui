@@ -247,15 +247,16 @@
     "ConstrainedBox": "ConstrainedBox",
     "ContextMenu": "ContextMenu",
     "ControlMetrics$atDensity": "ControlMetrics",
-    "ControlMetrics$atSize": "ControlMetrics",
+    "ControlMetrics$container": "ControlMetrics",
+    "ControlMetrics$corners": "ControlMetrics",
+    "ControlMetrics$defaultSize": "ControlMetrics",
     "ControlMetrics$gap": "ControlMetrics",
     "ControlMetrics$height": "ControlMetrics",
-    "ControlMetrics$icon": "ControlMetrics",
-    "ControlMetrics$labelSize": "ControlMetrics",
+    "ControlMetrics$labelType": "ControlMetrics",
+    "ControlMetrics$laid": "ControlMetrics",
+    "ControlMetrics$outlineWidth": "ControlMetrics",
     "ControlMetrics$paddingX": "ControlMetrics",
-    "ControlMetrics$radius": "ControlMetrics",
-    "ControlMetrics$rung": "ControlMetrics",
-    "ControlMetrics$rungAt": "ControlMetrics",
+    "ControlMetrics$segmented": "ControlMetrics",
     "CookieConsent": "CookieConsent",
     "CppLanguage": "eQuantic.UI.Code",
     "Crumb": "Crumb",
@@ -377,6 +378,7 @@
     "MaskFormatter": "eQuantic.UI.Masking",
     "MaskHistory": "eQuantic.UI.Masking",
     "MaskedText": "eQuantic.UI.Masking",
+    "Measured": "measured-node",
     "Menu": "Menu",
     "MenuItem": "MenuItem",
     "MenuPanel$build": "MenuPanel",
@@ -531,6 +533,7 @@
     "SliverAppBar": "SliverAppBar",
     "SliverConstraints": "SliverConstraints",
     "SliverContext": "SliverContext",
+    "SliverExtents": "SliverExtents",
     "SliverGeometry": "SliverGeometry",
     "SliverGrid": "SliverGrid",
     "SliverGridDelegate": "SliverGridDelegate",
@@ -542,6 +545,7 @@
     "SliverMainAxisGroup": "SliverMainAxisGroup",
     "SliverPersistentHeader": "SliverPersistentHeader",
     "SliverSequence": "SliverSequence",
+    "SliverToBoxAdapter": "SliverToBoxAdapter",
     "SliverWindow": "SliverWindow",
     "SortPlacement$copyElevation": "SortPlacement",
     "SortPlacement$copyOpacity": "SortPlacement",
@@ -676,6 +680,7 @@
     "UI$liveRegion": "UI",
     "UI$loopMotion": "UI",
     "UI$markdown": "Markdown",
+    "UI$measured": "measured-node",
     "UI$menu": "Menu",
     "UI$mergeSemantics": "UI",
     "UI$mermaid": "Mermaid",
@@ -825,6 +830,13 @@
       "entry": "listener-node",
       "exports": [
         "Listener"
+      ]
+    },
+    {
+      "module": "shared/measured-node",
+      "entry": "measured-node",
+      "exports": [
+        "Measured"
       ]
     },
     {

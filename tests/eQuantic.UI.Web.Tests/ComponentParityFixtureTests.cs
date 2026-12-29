@@ -86,7 +86,7 @@ public class ComponentParityFixtureTests
         ("least-height-arms-that-hug", new Box(new BoxStyle { MinHeight = 60, MaxHeight = 120 }, new AdaptiveNode(
             new Row(gap: 0), new Box(new BoxStyle { Clip = true }, new Text("one", TypeRole.BodyM, Theme.TextPrimary)),
             Filling(new Text("one", TypeRole.BodyM, Theme.TextPrimary)))), NoPresses),
-        ("capped-arms", new Box(new BoxStyle { MaxHeight = 120, Padding = EdgeInsets.All(8), BorderWidth = 1 }, new AdaptiveNode(
+        ("capped-arms", new Box(new BoxStyle { MaxHeight = 120, Padding = EdgeInsets.All(8), Border = new Border(1, Theme.Border) }, new AdaptiveNode(
             new Pressable(new Text("one", TypeRole.BodyM, Theme.TextPrimary), () => { }, "Press"),
             new Box(new BoxStyle { Clip = true, MaxHeight = 300 }, new Text("one", TypeRole.BodyM, Theme.TextPrimary)),
             Filling(new Text("one", TypeRole.BodyM, Theme.TextPrimary)))), NoPresses),
@@ -249,15 +249,15 @@ public class ComponentParityFixtureTests
         ("anchored-at", new Anchored(new Box(new BoxStyle { Width = 200, Height = 40 }), new Box(new BoxStyle { Width = 120, Height = 80 }),
             at: new Point(120, 30),
             open: true), NoPresses),
-        // A pinned header's scrolled diff with every member (#506), through the builder a box's
-        // states use, over the header's base, whose border is its bottom edge.
+        // A pinned header's scrolled diff with every member (#506), through the builder a box's states use, over the
+        // header's base, which draws no border: its bottom line is drawn with an inset shadow (#712).
         ("pinned-scrolled", new Pinned(new Box(new BoxStyle { Height = 40 }))
         {
             ScrolledStyle = new StyleDiff
             {
                 Background = Brush.Layered(Theme.Surface, Brush.Linear(GradientDirection.ToRight, Theme.Surface, Theme.SurfaceSubtle)),
-                BorderWidth = 1, BorderColor = Theme.Border, Elevation = 2, Opacity = 0.9f, BackdropBlur = 24,
-                Transform = Transform2D.Translate(0, -2), Shadows = [new ShadowSpec(0, 12, 0, Theme.FocusRing)],
+                Border = Border.Only(BorderSides.Bottom, 1, Theme.Border), Elevation = 2, Opacity = 0.9f, BackdropBlur = 24,
+                Transform = Transform2D.Translate(0, -2), Shadows = [new ShadowSpec(0, 0, 12, 0, Theme.FocusRing)],
             },
             Transition = new TransitionSpec(StyleChannels.Colors),
         }, NoPresses),
@@ -284,13 +284,37 @@ public class ComponentParityFixtureTests
         // Simulated, a member the shown state sets is the state's, and the collapse leaves it be.
         ("header-collapsed-boxes", CollapsedBoxes(simulated: false), NoPresses),
         ("header-collapsed-boxes-simulated", CollapsedBoxes(simulated: true), NoPresses),
-        // The same builder writes a hover border along the edges the box draws, and a width alone
-        // in the base's colour, as Photon draws them (#506).
+        // A hover's border is drawn in place of the box's (#506, #712): a side wider than the padding and the resting
+        // border keeps the resting CSS width and draws the rest with an inset shadow, so the content stays.
         ("box-hover-border-edge", new Box(new BoxStyle
         {
-            Width = 40, Height = 40, BorderWidth = 1, BorderColor = Theme.Border, BorderSides = BorderSides.Bottom,
-            Hover = new StyleDiff { BorderWidth = 2 },
+            Width = 40, Height = 40, Border = Border.Only(BorderSides.Bottom, 1, Theme.Border),
+            Hover = new StyleDiff { Border = Border.Only(BorderSides.Bottom, 2, Theme.Border) },
         }), NoPresses),
+        // Where the padding holds the difference, the state writes CSS's border and takes it from the padding.
+        ("box-hover-border-padded", new Box(new BoxStyle
+        {
+            Width = 40, Height = 40, Padding = new EdgeInsets(8, 4, 8, 4), Border = new Border(1, Theme.Border),
+            Hover = new StyleDiff { Border = new Border(3, Theme.TextPrimary) },
+            Focus = new StyleDiff { Border = Border.Only(BorderSides.Start, 4, Theme.FocusRing, BorderLine.Dashed) },
+        }), NoPresses),
+        // A border over the box and one outside it take no room: an outline, which a state replaces or hides.
+        ("box-outline-border", new Column
+        {
+            new Box(new BoxStyle
+            {
+                Width = 40, Height = 40, Border = new Border(1, Theme.Border) { Overlay = true },
+                Transition = new TransitionSpec(StyleChannels.Colors),
+                Hover = new StyleDiff { Border = new Border(3, Theme.TextPrimary) { Overlay = true } },
+                Pressed = new StyleDiff { Border = new Border(2, Theme.FocusRing) },
+            }),
+            new Box(new BoxStyle
+            {
+                Width = 40, Height = 40, Padding = EdgeInsets.All(8),
+                Border = new Border(4, Theme.Border, BorderLine.Dotted) { Align = BorderAlign.Center },
+                Hover = new StyleDiff { Border = default(Border) },
+            }),
+        }, NoPresses),
         // A control around wrappers that draw no box (#622): both producers mark the first
         // descendants that draw one, through an InView, every arm of an Adaptive and both images
         // of a light and dark pair, so the hit slop's lift reaches them.
@@ -298,6 +322,13 @@ public class ComponentParityFixtureTests
             new Pressable(new InView(LiftCard(), _ => { }), () => { }),
             new Pressable(new AdaptiveNode(LiftCard(), medium: LiftCard()), () => { }),
             new Pressable(new Image("/light.png", 40, 40, label: "logo", darkSource: "/dark.png"), () => { })),
+            NoPresses),
+        // A node that reports its child's size (#2067): a div that passes the child's fill and cap through, under a
+        // control too, its marker the client's alone, and a stack reads through it to a layer that paints nothing.
+        ("measured", Stack(Space.S2,
+            new Measured(new Box(new BoxStyle { Width = SizeValue.Fill, MaxWidth = 320, Height = 40 }), _ => { }),
+            new Pressable(new Measured(LiftCard(), _ => { }), () => { }),
+            MeasuredLayer()),
             NoPresses),
         // An image's box, written before its file arrives (#682), row by row of the table, with a dark pair, a zoomed
         // filling picture, and a control around a filling one, which stretches with it.
@@ -367,6 +398,29 @@ public class ComponentParityFixtureTests
             new Text("after", TypeRole.BodyM, Theme.TextPrimary),
             new Primitives.Theme(Theme.With(spacing: SpaceScale.OnGrid(6)), new Text("again", TypeRole.BodyM, Theme.TextPrimary)))),
             NoPresses),
+        // A section of other colours (#2310, #2311): the marker, one class with every colour of its theme, and its ink where no
+        // foreground is in effect. A literal in it is read back through ITS colours, a box's foreground above it wins, a
+        // foreground only a hover says reaches it through the cascade, and of two sections on one element the nearest is
+        // written. The page's theme inside another writes its colours back, and one of the same colours writes nothing.
+        ("theme-colours-differ", new Primitives.Theme(BrandColours, ColouredLines()), NoPresses),
+        ("theme-colours-equal", new Primitives.Theme(Theme.With(list: new ListTheme { ItemHeight = 61 }), ColouredLines()), NoPresses),
+        ("theme-colours-nested", new Primitives.Theme(BrandColours, new Primitives.Theme(StatedColours, new Text("Pricing"))), NoPresses),
+        ("theme-colours-nested-apart", new Primitives.Theme(StatedColours, Stack(Space.S2,
+            new Primitives.Theme(Theme, ColouredLines()), new Text("after"),
+            new Primitives.Theme(StatedColours, new Text("again")))), NoPresses),
+        ("theme-colours-under-a-foreground", new Box(new BoxStyle { Foreground = Theme.LinkColor },
+            new Primitives.Theme(BrandColours, new Text("Pricing"))), NoPresses),
+        ("theme-colours-under-a-hover", new Box(new BoxStyle { Hover = new StyleDiff { Foreground = Theme.LinkColor } },
+            new Primitives.Theme(BrandColours, new Pressable(new Text("Pricing"), () => { }))), NoPresses),
+        // A state a picture shows is the box's foreground at rest, and one a disabled control never enters is no foreground.
+        ("theme-colours-under-a-pictured-hover", new Simulated(SimulatedState.Hovered,
+            new Box(new BoxStyle { Hover = new StyleDiff { Foreground = Theme.LinkColor } },
+                new Primitives.Theme(BrandColours, new Text("Pricing")))), NoPresses),
+        ("theme-colours-in-a-disabled-control-pictured-pressed", new Pressable(new Simulated(SimulatedState.Hovered | SimulatedState.Pressed,
+            new Box(new BoxStyle { Hover = new StyleDiff { Foreground = Theme.LinkColor }, Pressed = new StyleDiff { Foreground = Theme.LinkColor } },
+                new Primitives.Theme(BrandColours, new Text("Pricing")))), () => { }, disabled: true), NoPresses),
+        ("theme-colours-on-a-collapsing-header", new Pinned(new Primitives.Theme(BrandColours, new Box(
+            new BoxStyle { Collapsed = new StyleDiff { Foreground = Theme.LinkColor } }, new Text("Pricing")))) { CollapseExtent = 144 }, NoPresses),
         // A child centred by a start at half the stack and a shift of half itself back: the shift moves
         // toward the end through the token sheet's --eq-inline, so it stays centred in both directions.
         ("shifted-centre", ShiftedCentre(), NoPresses),
@@ -499,6 +553,10 @@ public class ComponentParityFixtureTests
             kind: TextEntryKind.Email, prefix: "to", suffix: "@work"), NoPresses),
         // A field that takes text: its input is declared on the server, so the twin must wire it (#1985).
         ("text-input-typed", new TextInput("value", _ => { }, "Label", helper: "Typed into"), NoPresses),
+        // A field of several lines (#2836), with something on every side of its text: a leading glyph, both affixes and a
+        // trailing node, each in a cell beside the first line.
+        ("text-input-lines", new TextInput("one\ntwo", _ => { }, "Message", helper: "Typed into", leading: new Icon(Icons.Mail),
+            prefix: "to", suffix: "all", trailing: new Icon(Icons.Info), lines: 4), NoPresses),
         ("money-input", new MoneyInput(123450, null, "Price", Currency.Euro, helper: "VAT included"), NoPresses),
         ("number-input", new NumberInput(3, null, "Lead time", "days", 1, 30, helper: "Working days"), NoPresses),
         ("radio-group", new RadioGroup(["a", "b"], 0), NoPresses),
@@ -858,7 +916,7 @@ public class ComponentParityFixtureTests
                 Selected = true,
                 Hover = new StyleDiff
                 {
-                    Background = Theme.SurfaceSubtle, BorderColor = Theme.Border, BorderWidth = 2, Opacity = 0.9f,
+                    Background = Theme.SurfaceSubtle, Border = new Border(2, Theme.Border), Opacity = 0.9f,
                 },
             },
             new VectorShape("M100 0 L100 100 L0 100 Z", VectorPaint.Inherit) { Label = "Matosinhos", OnPressed = () => { } },
@@ -890,14 +948,15 @@ public class ComponentParityFixtureTests
             {
                 Width = 96, Height = 96, Opacity = 0.8f, Background = Theme.Surface,
                 Transition = new TransitionSpec(StyleChannels.Colors | StyleChannels.Opacity | StyleChannels.Transform),
-                Shadows = [new ShadowSpec(2, 4, 0, Theme.Border)],
+                Shadows = [new ShadowSpec(0, 2, 4, 0, Theme.Border)],
+                Border = new Border(1, Theme.Border),
                 Scrolled = new StyleDiff { Opacity = 0.3f },
                 Collapsed = new StyleDiff
                 {
                     Opacity = 0, Background = Theme.SurfaceSubtle, Foreground = Theme.TextPrimary,
-                    BorderColor = Theme.Border, BackdropBlur = 12,
+                    Border = new Border(1, Theme.FocusRing), BackdropBlur = 12,
                     Transform = Transform2D.Translate(0, -8) with { RotationDegrees = 90, ScaleX = 0.5f, ScaleY = 0.5f },
-                    Shadows = [new ShadowSpec(4, 8, 0, Theme.FocusRing), new ShadowSpec(1, 2, 3, Theme.Border)],
+                    Shadows = [new ShadowSpec(0, 4, 8, 0, Theme.FocusRing), new ShadowSpec(0, 1, 2, 3, Theme.Border)],
                 },
             }),
             new Box(new BoxStyle
@@ -915,14 +974,16 @@ public class ComponentParityFixtureTests
         Height = 40,
         Background = Brush.Layered(Theme.Surface, new GridPattern(16, Theme.Border)),
         Elevation = 1,
-        Shadow = new ShadowSpec(0, 24, 0, Theme.FocusRing),
-        Shadows = [new ShadowSpec(2, 4, 0, Theme.Border), new ShadowSpec(0, 0, 0, Theme.Border)],
-        InsetHighlight = Theme.SurfaceSubtle,
+        Shadows =
+        [
+            new ShadowSpec(-6, 0, 24, 0, Theme.FocusRing), new ShadowSpec(0, 2, 4, 0, Theme.Border),
+            new ShadowSpec(0, 0, 0, 0, Theme.Border), new ShadowSpec(0, 1, 0, 0, Theme.SurfaceSubtle) { Inner = true },
+        ],
         Transform = Transform2D.Rotate(2),
         Hover = new StyleDiff
         {
             Elevation = 3,
-            Shadows = [new ShadowSpec(4, 32, 2, Theme.FocusRing)],
+            Shadows = [new ShadowSpec(0, 4, 32, 2, Theme.FocusRing)],
             Transform = Transform2D.Translate(0, -2),
             Background = Brush.Layered(Theme.Surface, new GridPattern(16, Theme.Border),
                 Brush.Linear(GradientDirection.ToRight, Theme.SurfaceSubtle, Theme.Surface)),
@@ -946,8 +1007,7 @@ public class ComponentParityFixtureTests
     {
         Width = 320,
         Height = 200,
-        BorderWidth = 2,
-        BorderColor = Theme.Border,
+        Border = new Border(2, Theme.Border),
         Background = Brush.Layered(
             new GridPattern(24, Theme.Border, 2) { Area = BoxArea.Border, ClipTo = BoxArea.Padding, Attachment = TileAttachment.Window },
             new DrawingPattern(TileArt, TileLength.Fraction(0.25f), 40, new ColorToken(Color.FromRgb(0x33, 0x44, 0x55)))
@@ -991,7 +1051,7 @@ public class ComponentParityFixtureTests
         stack.Add(new Box(new BoxStyle
         {
             Width = 200, Height = 100, Padding = new EdgeInsets(24, 8, 8, 4),
-            BorderWidth = 2, BorderColor = Theme.Border, BorderSides = BorderSides.Start,
+            Border = Border.Only(BorderSides.Start, 2, Theme.Border),
         }, new Box(new BoxStyle { Width = 40, Height = 40, Padding = new EdgeInsets(8, 4, 8, 4) })));
         stack.Add(new Positioned(new Text("start", TypeRole.BodyM, Theme.TextPrimary), top: 8, start: 16));
         return stack;
@@ -1012,6 +1072,14 @@ public class ComponentParityFixtureTests
 
     /// <summary>The card of the pressable-through-wrappers case.</summary>
     private static Box LiftCard() => new(new BoxStyle { Width = 40, Height = 40, Background = Theme.Surface });
+
+    private static Primitives.Stack MeasuredLayer()
+    {
+        var stack = new Primitives.Stack();
+        stack.Add(LiftCard());
+        stack.Add(new Measured(new Box(), _ => { }));
+        return stack;
+    }
 
     /// <summary>The stack of #671: a slab, and an AdaptiveNode whose wide arm is a Positioned in the
     /// slab's top end corner.</summary>
@@ -1047,7 +1115,7 @@ public class ComponentParityFixtureTests
         Background = Theme.Surface,
         Elevation = 2,
         Hover = new StyleDiff { Elevation = 3 },
-        Focus = new StyleDiff { BorderColor = Theme.FocusRing, BorderWidth = 2, Opacity = 0.95f },
+        Focus = new StyleDiff { Border = new Border(2, Theme.FocusRing), Opacity = 0.95f },
         Pressed = new StyleDiff
         {
             Transform = Transform2D.Scale(0.985f), Elevation = 1, Background = Theme.SurfaceSubtle,
@@ -1149,7 +1217,7 @@ public class ComponentParityFixtureTests
         PinnedRows = 1,
         PinnedColumns = 1,
         Label = "grid",
-        Marks = [new TableViewCell(0, 0, new Box(new BoxStyle { BorderWidth = 2, BorderColor = Theme.FocusRing }),
+        Marks = [new TableViewCell(0, 0, new Box(new BoxStyle { Border = new Border(2, Theme.FocusRing) }),
             mark: true, rows: 2, columns: 2)],
     };
 
@@ -1165,6 +1233,8 @@ public class ComponentParityFixtureTests
         // A bridge on another grid than the document's carries the space scope on its root (#2448).
         ("bridge-spacing-differ", FacedLines(), Theme.With(spacing: SpaceScale.OnGrid(6)), null),
         ("bridge-spacing-equal", FacedLines(), Theme.With(spacing: SpaceScale.OnGrid(4)), null),
+        // And one of other colours the colour scope (#2310).
+        ("bridge-colours-differ", ColouredLines(), BrandColours, null),
         ("bridge-styled-list", new List([new ListItem("Inbox")], style: new ListTheme { ItemHeight = 61 }),
             new SubtreeFacesTheme(Theme, text: null, SubtreeFacesTheme.VictorMono), null),
         // A bridge with no theme of its own, in a document whose text face is not Photon's, holding a section with
@@ -1183,6 +1253,20 @@ public class ComponentParityFixtureTests
         using (RenderChannels.BridgeWith(new RenderChannels(document ?? Theme)))
             return new VisualNodeComponent(node, theme).Render();
     }
+
+    /// <summary>The section the colour cases place: Photon's theme with an ink that is the page's background and a background of
+    /// its own (TS twin: <c>brandColours</c>).</summary>
+    private static readonly IAppTheme BrandColours = RecolouredTheme.Of(Theme,
+        (nameof(IAppTheme.TextPrimary), Theme.Background), (nameof(IAppTheme.Background), Theme.LinkColor));
+
+    /// <summary>One that states what Photon's leaves unsaid too, its scrollbars and the text a selection covers.</summary>
+    private static readonly IAppTheme StatedColours = RecolouredTheme.Of(Theme,
+        (nameof(IAppTheme.TextPrimary), Theme.LinkColor), (nameof(IAppTheme.OnSelection), Theme.TextInverse),
+        (nameof(IAppTheme.ScrollbarThumb), Theme.LinkColor));
+
+    /// <summary>What a section's colours reach: a text that names none, a fill that is the page's background, and a field.</summary>
+    private static VisualNode ColouredLines() => Stack(Space.S2, new Text("Pricing"),
+        new Box(new BoxStyle { Background = Theme.Background }, new Text("literal")), new TextEntry("typed", null, "Field"));
 
     /// <summary>The text and the code of the face cases: a column of a paragraph and a line of code.</summary>
     private static VisualNode FacedLines() => Stack(Space.S2, new Text("Pricing", TypeRole.BodyM, Theme.TextPrimary),

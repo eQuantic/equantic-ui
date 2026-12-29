@@ -24,6 +24,7 @@ public class AHandWrittenClassIsNeverAHashsTests
         ["eq-fade"] = "the keyframes of a loop that fades",
         ["eq-fault"] = "an id of the development overlay",
         ["eq-focus"] = "an event",
+        ["eq-none"] = "an element no page has, in a selector's :not() for its weight",
         ["eq-origin"] = "a data attribute",
         ["eq-pinned"] = "a data attribute",
         ["eq-scale"] = "the keyframes of a loop that scales",

@@ -32,7 +32,7 @@ export class Table extends StatelessComponent {
             header.add((heading = this.headerBuilder) != null ? Table.item(heading(c)) : new Text($eq.collections.item(this.columns, c), 'label', headerColor, 1));
         }
         let table = new Column(0, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
-        table.add(new Box(new BoxStyle({ width: SizeValue.fill, padding: padding, borderWidth: 0, foreground: headerColor, content: new ContentStyle({ role: 'label', maxLines: 1 }) }), header));
+        table.add(new Box(new BoxStyle({ width: SizeValue.fill, padding: padding, foreground: headerColor, content: new ContentStyle({ role: 'label', maxLines: 1 }) }), header));
         table.add(new Divider());
         for (let r = 0; r < $eq.collections.count(this.rows); r = r + 1 | 0) {
             let row = new Grid(tracks, gap, null, { width: SizeValue.fill });

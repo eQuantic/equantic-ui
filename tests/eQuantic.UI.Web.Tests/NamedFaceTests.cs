@@ -292,7 +292,7 @@ public class NamedFaceTests
     public void TheGeneratedTheme_CarriesTheCodeFaceToo()
     {
         DesignSystemTsGenerator.Generate(new CodeFacedTheme(Theme, "JetBrains Mono"))
-            .Should().Contain("monoFamily: new FontFamily('JetBrains Mono')");
+            .Should().Contain("monoFamily: new FontFamily('JetBrains Mono', [])");
         DesignSystemTsGenerator.Generate(Theme).Should().NotContain("monoFamily");
     }
 
@@ -379,7 +379,7 @@ public class NamedFaceTests
         public ColorToken Scrim => inner.Scrim;
         public float DisabledOpacity => inner.DisabledOpacity;
         public VariantColors Colors(Variant variant) => inner.Colors(variant);
-        public ShadowSpec Elevation(int level) => inner.Elevation(level);
+        public IReadOnlyList<ShadowSpec> Elevation(int level) => inner.Elevation(level);
         public float Shape(ShapeScale scale) => inner.Shape(scale);
     }
 
@@ -402,7 +402,7 @@ public class NamedFaceTests
         public float DisabledOpacity => inner.DisabledOpacity;
         public VariantColors Colors(Variant variant) => inner.Colors(variant);
         public TypeStyle Type(TypeRole role) => inner.Type(role);
-        public ShadowSpec Elevation(int level) => inner.Elevation(level);
+        public IReadOnlyList<ShadowSpec> Elevation(int level) => inner.Elevation(level);
         public float Shape(ShapeScale scale) => inner.Shape(scale);
     }
 
@@ -456,7 +456,7 @@ public class NamedFaceTests
         public float DisabledOpacity => inner.DisabledOpacity;
         public VariantColors Colors(Variant variant) => inner.Colors(variant);
         public TypeStyle Type(TypeRole asked) => asked == role ? style : inner.Type(asked);
-        public ShadowSpec Elevation(int level) => inner.Elevation(level);
+        public IReadOnlyList<ShadowSpec> Elevation(int level) => inner.Elevation(level);
         public float Shape(ShapeScale scale) => inner.Shape(scale);
     }
 
@@ -479,7 +479,7 @@ public class NamedFaceTests
         public float DisabledOpacity => inner.DisabledOpacity;
         public VariantColors Colors(Variant variant) => inner.Colors(variant);
         public TypeStyle Type(TypeRole role) => inner.Type(role) with { Family = new(family) };
-        public ShadowSpec Elevation(int level) => inner.Elevation(level);
+        public IReadOnlyList<ShadowSpec> Elevation(int level) => inner.Elevation(level);
         public float Shape(ShapeScale scale) => inner.Shape(scale);
     }
 }

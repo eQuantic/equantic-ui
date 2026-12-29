@@ -100,6 +100,29 @@ internal sealed partial class WebLoweringVisitor
         return wrapper;
     }
     /// <summary>
+    /// A child whose size the runtime reports (#2067): a div that passes the child's fill and cap through, as a
+    /// Hoverable's does, and is no target of the pointer. It draws a box, unlike an InView's wrapper, because a child
+    /// may draw none or be inline, and the browser reports no size for either. The marker the runtime finds it by is
+    /// the client's alone: the server has no layout to report, so hydration is an attribute diff.
+    /// </summary>
+    private HtmlElement LowerMeasured(Measured measured)
+    {
+        var fills = Fills(measured.Child);
+        var element = new RealizedElement("div")
+        {
+            Style = new HtmlStyle
+            {
+                Width = fills.Width ? "100%" : null,
+                MaxWidth = Size(CapsAt(measured.Child)),
+                Height = fills.Height ? "100%" : null,
+            },
+        };
+        if (Lower(measured.Child, horizontalAxis: null, LoweringPath.Child) is { } child)
+            element.Children.Add(child);
+        return element;
+    }
+
+    /// <summary>
     /// A value that moves (#1559): a wrapper that draws no box around the child built for the value the node appears
     /// at, which the runtime keeps in step with the value by lowering the builder's answer again on each frame and
     /// reconciling it under this element. The wrapper is always written, even around nothing, so a child that comes
@@ -586,6 +609,7 @@ internal sealed partial class WebLoweringVisitor
         OpacityMask opacityMask => CapsAt(opacityMask.Child),
         InFlow inFlow => CapsAt(inFlow.Child),
         InView inView => CapsAt(inView.Child),
+        Measured measured => CapsAt(measured.Child),
         // A value that moves draws no box of its own: the cap is its child's, as the TypeScript `capsAt` walks it.
         AnimatedBuilder animated => CapsAt(animated.Builder(animated.ArrivalValue)),
         // A value for a subtree draws nothing of its own, as the TypeScript `capsAt` walks it.
@@ -664,19 +688,20 @@ internal sealed partial class WebLoweringVisitor
     /// an enabled control nested in it. A control nested in another is masked under a picture of the outer one,
     /// as a real press or focus of the outer stops at it (#616).
     /// </summary>
-    private (SimulatedState, bool, bool, bool, bool) EnterControl(bool disabled, bool severalNodes)
+    private (SimulatedState, bool, bool, bool, bool, int) EnterControl(bool disabled, bool severalNodes)
     {
-        var outer = (_simulated, _inDisabledControl, _inControl, _inEnabledControl, _inControlNode);
+        var outer = (_simulated, _inDisabledControl, _inControl, _inEnabledControl, _inControlNode, _controlDepth);
         if (disabled || _inControl) _simulated = SimulatedState.None;
         _inDisabledControl = disabled;
         _inControl = true;
         _inEnabledControl = !disabled;
         _inControlNode = severalNodes;
+        if (severalNodes) _controlDepth++;
         return outer;
     }
 
-    private void LeaveControl((SimulatedState, bool, bool, bool, bool) outer) =>
-        (_simulated, _inDisabledControl, _inControl, _inEnabledControl, _inControlNode) = outer;
+    private void LeaveControl((SimulatedState, bool, bool, bool, bool, int) outer) =>
+        (_simulated, _inDisabledControl, _inControl, _inEnabledControl, _inControlNode, _controlDepth) = outer;
 
     /// <summary>
     /// One control of several nodes (#2602): a host that draws no box, carrying the class its boxes' rules select.
@@ -686,6 +711,7 @@ internal sealed partial class WebLoweringVisitor
     private HtmlElement LowerControl(Control control, bool? horizontalAxis)
     {
         var outer = EnterControl(control.Disabled, severalNodes: true);
+        var depth = _controlDepth;
         HtmlElement? child;
         try
         {
@@ -698,7 +724,7 @@ internal sealed partial class WebLoweringVisitor
 
         var host = new RealizedElement("div")
         {
-            ClassName = control.Disabled ? StyleSink.DisabledControlMarker : StyleSink.ControlMarker,
+            ClassName = StyleSink.ControlClasses(control.Disabled, depth, control.Populated),
             Style = new HtmlStyle { Display = Display.Contents },
         };
         if (child is not null) host.Children.Add(child);

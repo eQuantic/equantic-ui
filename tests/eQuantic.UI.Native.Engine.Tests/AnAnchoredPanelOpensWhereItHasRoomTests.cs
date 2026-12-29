@@ -115,7 +115,7 @@ public class AnAnchoredPanelOpensWhereItHasRoomTests
     public void AListLongerThanBothSides_TakesTheLargerOne_AndScrollsToItsLastRow()
     {
         var pressed = new List<int>();
-        var host = Show(Hung(120, new Box(new BoxStyle { Width = 200, BorderWidth = 1, BorderColor = Theme.Border }, Rows(12, pressed))));
+        var host = Show(Hung(120, new Box(new BoxStyle { Width = 200, Border = new Border(1, Theme.Border) }, Rows(12, pressed))));
 
         var shown = Shown(host);
         shown.Y.Should().Be(164, "228 are left under the anchor, and 108 over it");
@@ -129,6 +129,24 @@ public class AnAnchoredPanelOpensWhereItHasRoomTests
         Shown(host).Should().Be(shown, "the panel stays where it is, and its rows move");
         Press(host, 20, shown.Bottom - 10);
         pressed.Should().Equal(11);
+    }
+
+    /// <summary>What scrolls is cut inside the border that takes room, and at the box's edge by one drawn over it, as
+    /// CSS's outline is (#712).</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void RowsThatScroll_AreCutInsideABorder_ThatTakesRoom(bool overlay)
+    {
+        var pressed = new List<int>();
+        var style = new BoxStyle { Width = 200, Border = new Border(6, Theme.Border) { Overlay = overlay } };
+        var host = Show(Hung(120, new Box(style, Rows(12, pressed))));
+        host.ScrollBy(100, 300, 0, 20);
+        Glide(host, 1000);
+
+        Press(host, 20, Shown(host).Y + 3);
+
+        pressed.Should().HaveCount(overlay ? 1 : 0, "the first 6 are the border's where it takes room, and a row's where it takes none");
     }
 
     /// <summary>A panel that draws no box of its own is cut and scrolls whole.</summary>

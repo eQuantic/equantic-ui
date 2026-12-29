@@ -170,6 +170,7 @@ export function standsInForItsWidth(nodeKind: string | undefined): boolean {
     case 'opacityMask':
     case 'inFlow':
     case 'inView':
+    case 'measured':
       return true;
     default:
       return false;

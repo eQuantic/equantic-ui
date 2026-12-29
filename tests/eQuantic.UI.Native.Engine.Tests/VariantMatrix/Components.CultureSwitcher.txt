@@ -86,3 +86,25 @@ CultureSwitcher 0 0 480x0
 CultureSwitcher 0 0 480x0
   Box 0 0 480x0
 
+## XSmall · Comfortable
+### web
+<div class="eq-box eq-kngwsg">
+</div>
+### css
+.eq-kngwsg{pointer-events:none}
+### semantics
+### photon
+CultureSwitcher 0 0 480x0
+  Box 0 0 480x0
+
+## XSmall · Compact
+### web
+<div class="eq-box eq-kngwsg">
+</div>
+### css
+.eq-kngwsg{pointer-events:none}
+### semantics
+### photon
+CultureSwitcher 0 0 480x0
+  Box 0 0 480x0
+

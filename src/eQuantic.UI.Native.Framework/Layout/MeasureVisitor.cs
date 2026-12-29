@@ -176,7 +176,7 @@ internal sealed partial class MeasureVisitor : IVisualNodeVisitor<MeasureState, 
     public LayoutNode Visit(Pinned node, MeasureState s)
     {
         // A header's scrolled look states no size of its own, the base under it being no box, so one in it is refused.
-        if (node.ScrolledStyle is { } diff) StyleDiff.RequireStatedSize(Pinned.ScrolledBase with { Scrolled = diff });
+        if (node.ScrolledStyle is { } diff) StyleDiff.RequireStatedSize(new BoxStyle { Scrolled = diff });
         var states = _ctx.States;
         var outer = states?.InScrolledHeader ?? false;
         if (states is not null) states.InScrolledHeader = states.SurfaceScrolled;
@@ -403,6 +403,11 @@ internal sealed partial class MeasureVisitor : IVisualNodeVisitor<MeasureState, 
 
     // Reports presence; it neither takes space nor draws.
     public LayoutNode Visit(InView node, MeasureState s) =>
+        MeasureWrapper(node, node.Child, s.Constraints, _ctx, s.At);
+
+    // Reports its child's size (#2067), from the frame that is drawn and not from here: a node can be measured more
+    // than once in a frame, and only the last measure is the size it has.
+    public LayoutNode Visit(Measured node, MeasureState s) =>
         MeasureWrapper(node, node.Child, s.Constraints, _ctx, s.At);
 
     // The intent has to be armed while the child BUILDS — by layout time the tree already has the
