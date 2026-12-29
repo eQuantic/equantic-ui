@@ -6,7 +6,12 @@ namespace eQuantic.UI.Code;
 /// a log, a licence or a paste from somewhere unknown.</summary>
 public sealed class PlainTextLanguage : ICodeLanguage
 {
+    private static readonly CodeLanguageRules Prose = new() { ColoredBrackets = [] };
+
     public string Name => "Text";
+
+    /// <summary>A bracket in prose nests nothing, and one alone, as in a list's <c>a)</c>, is no mistake.</summary>
+    public CodeLanguageRules Rules => Prose;
 
     public int Tokenize(string line, int state, List<CodeToken> into)
     {

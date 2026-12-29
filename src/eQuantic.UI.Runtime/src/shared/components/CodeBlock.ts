@@ -5,6 +5,7 @@ import { CodeDocument } from "./CodeDocument";
 import { CodeFold } from "./CodeFold";
 import { CodeGutterMarker } from "./CodeGutterMarker";
 import { CodeHighlighter } from "./CodeHighlighter";
+import { CodeIndentGuides } from "./CodeIndentGuides";
 import { CodeInlayHint } from "./CodeInlayHint";
 import { CodeLanguages } from "./CodeLanguages";
 import { CodeLineCells } from "./CodeLineCells";
@@ -28,6 +29,7 @@ export class CodeBlock extends StatelessComponent {
     static markerRoom: number = 12;
     _cells!: any;
     _fillerCells!: any;
+    static mostGuides: number = 32;
     static longLine: number = 512;
     static cellsOfTheWidestView: number = 1024;
     static acrossMargin: number = 64;
@@ -62,6 +64,10 @@ export class CodeBlock extends StatelessComponent {
     declare selections: CodeRange[];
     declare widestLine: any;
     declare lineCells: ((value: number) => CodeLineCells) | null;
+    declare showIndentGuides: boolean;
+    declare activeGuideLine: any;
+    declare indentGuides: any;
+    declare colorBrackets: boolean;
     declare rows: any;
     declare fillerDocument: any;
     declare fillerHighlighter: any;
@@ -171,6 +177,8 @@ export class CodeBlock extends StatelessComponent {
         if (this.standalone === undefined) this.standalone = true;
         if (this.size === undefined) this.size = 'small';
         if (this.inverse === undefined) this.inverse = false;
+        if (this.showIndentGuides === undefined) this.showIndentGuides = false;
+        if (this.colorBrackets === undefined) this.colorBrackets = false;
         if (this.viewportOffset === undefined) this.viewportOffset = 0;
         if (this.viewportHeight === undefined) this.viewportHeight = 0;
         if (this.viewportWidth === undefined) this.viewportWidth = 0;
@@ -222,6 +230,7 @@ export class CodeBlock extends StatelessComponent {
             if (activeLine < 0 || activeLine >= this.document.lineCount || !this.shows(activeLine)) continue;
             marks.add(new Positioned(new Box(new BoxStyle({ width: width, height: lineHeight, background: this.inverse ? CodeBlock.codeSlabActive : theme.colors('primary').subtle })), Math.fround(metrics.contentTop + Math.fround(Math.fround(this.rowOf(activeLine)) * lineHeight)), null, null, 0));
         }
+        if (this.showIndentGuides) this.addGuides(marks, metrics, theme, first, last, firstLine, lastLine);
         this.addMarks(marks, CodeBlock.highlightPass, metrics, theme, first, last, firstLine, lastLine, width);
         if ($eq.collections.count(this.selectionBands) > 0) {
             let band = CodeBlock.selectionFor(this.inverse, theme);
@@ -428,7 +437,7 @@ export class CodeBlock extends StatelessComponent {
 
     lineRow(document: CodeDocument, highlighter: CodeHighlighter, index: number, metrics: CodeBlock$CodeMetrics, ink: ColorToken, theme: any, selectable: boolean, key: string) {
         let text = document.line(index);
-        let tokens = highlighter.tokensFor(document, index);
+        let tokens = highlighter.tokensFor(document, index, this.colorBrackets);
         let [inkAt, inks] = this.inksOn(selectable ? this.decorations : this.fillerDecorations, selectable, index, text.length, ink, theme);
         let fold = selectable && this.isFolded(index) ? this.foldAt(index) : null;
         let kept: any; let said: any; 
@@ -480,6 +489,38 @@ export class CodeBlock extends StatelessComponent {
         cells = new CodeLineCells((this.fillerDocument!).line(line), this.tabSize);
         $eq.mapSet(this._fillerCells, line, cells);
         return cells;
+    }
+
+    addGuides(marks: Stack, metrics: CodeBlock$CodeMetrics, theme: any, first: number, last: number, firstLine: number, lastLine: number) {
+        let guides = this.indentGuides ?? new CodeIndentGuides(this.document, this.language.rules);
+        let line: any; 
+        let active = (line = this.activeGuideLine) != null ? guides.around(line, firstLine, lastLine) : null;
+        for (let level = 1; level <= CodeBlock.mostGuides; level = level + 1 | 0) {
+            let drawn = false;
+            let from = -1;
+            let stronger = false;
+            for (let row = first; row <= (last + 1 | 0); row = row + 1 | 0) {
+                let shown: any; 
+                let of$ = row <= last && (($0) => (($0 != null && $0.kind === 'line') && (shown = $0, true)))(this.rowAt(row)) ? shown.line : -1;
+                let stands = of$ >= 0 && guides.levelOf(of$) >= level;
+                let around: any; 
+                let isActive = stands && (around = active) != null && around.level === level && of$ >= around.firstLine && of$ <= around.lastLine;
+                if (from >= 0 && (!stands || isActive !== stronger)) {
+                    marks.add(this.guideAt(level, from, row, stronger, metrics, theme));
+                    drawn = true;
+                    from = -1;
+                }
+                if (!stands || from >= 0) continue;
+                from = row;
+                stronger = isActive;
+            }
+            if (!drawn) return;
+        }
+    }
+
+    guideAt(level: number, from: number, to: number, stronger: boolean, metrics: CodeBlock$CodeMetrics, theme: any) {
+        let ink = stronger ? theme.textMuted : theme.borderStrong;
+        return new Positioned(new Box(new BoxStyle({ width: 1, height: Math.fround(Math.fround(to - from | 0) * metrics.lineHeight), background: this.inverse ? new ColorToken(ink.dark, ink.dark) : ink })), Math.fround(metrics.contentTop + Math.fround(Math.fround(from) * metrics.lineHeight)), null, null, $eq.math.roundSingle(Math.fround(metrics.contentLeft + Math.fround(Math.fround(Math.imul((level - 1 | 0), this.tabSize)) * metrics.columnWidth))));
     }
 
     rowAt(row: number) {

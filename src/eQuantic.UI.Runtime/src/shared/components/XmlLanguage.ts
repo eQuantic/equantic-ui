@@ -7,7 +7,7 @@ export class XmlLanguage {
     static $interfaces = ['eQuantic.UI.Code.ICodeLanguage'];
 
     constructor() {
-        this.rules = (() => { let $n0: CodeLanguageRules; return ($n0 = new CodeLanguageRules(), $n0.blockComment = ['<!--', '-->'], $n0.brackets = [['<', '>'], ['(', ')'], ['[', ']']], $n0.indentAfter = ['>'], $n0.outdentOn = ['<'], $n0.indentWidth = 2, $n0); })();
+        this.rules = (() => { let $n0: CodeLanguageRules; return ($n0 = new CodeLanguageRules(), $n0.blockComment = ['<!--', '-->'], $n0.brackets = [['<', '>'], ['(', ')'], ['[', ']']], $n0.coloredBrackets = [], $n0.indentAfter = ['>'], $n0.outdentOn = ['<'], $n0.indentWidth = 2, $n0); })();
     }
 
     rules!: CodeLanguageRules;
