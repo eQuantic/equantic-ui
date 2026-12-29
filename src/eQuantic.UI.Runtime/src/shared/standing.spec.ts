@@ -14,6 +14,7 @@ import { componentLowerings } from './lowered-records';
 import { SheetController } from './components/SheetController';
 import { photonTheme } from './design-system.generated';
 import type { VisualNodeValue } from './nodes';
+import { effectiveStyle } from './style-atomizer';
 import { FontFamily, ImageSource, SizeValue, type AppTheme } from './value-types';
 import { ContentStyle } from './content-style';
 import {
@@ -23,12 +24,14 @@ import {
   BoxStyle,
   Column,
   Control,
+  Flexible,
   GlobalKey,
   Group,
   Image,
   LabelPart,
   MergeSemantics,
   Navigable,
+  Pinned,
   Pressable,
   Row,
   ScrollView,
@@ -121,6 +124,19 @@ class Counter extends StatefulComponent {
       () => this.bump(),
       this.name,
     ) as unknown as VisualNodeValue;
+  }
+}
+
+/** A box that fills what holds it until it is told to keep a size. */
+class Resizing extends StatefulComponent {
+  private size: object = {};
+
+  keepASize(): void {
+    this.setState(() => (this.size = { width: 60 }));
+  }
+
+  build(): VisualNodeValue {
+    return new Box(new BoxStyle(this.size as never)) as unknown as VisualNodeValue;
   }
 }
 
@@ -856,6 +872,81 @@ describe('what an ancestor writes inside a component that stood', () => {
   });
 });
 
+// A `Flexible`'s slot reaches its child through what wraps it, and a wrapper is sized by what the child says there (#2590),
+// so a component that stands says it again.
+describe('a component that stands in the share of a line', () => {
+  const sized = (size: object) =>
+    new Line('one', (line) => new Box(new BoxStyle(size as never), text(line.words) as never));
+  const styleOf = (element: Element | null) =>
+    effectiveStyle({ attributes: { class: element!.className } } as never) ?? '';
+  const share = (child: unknown) => row(new Flexible(child as never));
+
+  it.each<[string, object, boolean]>([
+    ['at the size it keeps', { width: 60, height: 24 }, true],
+    ['over the whole share', {}, false],
+  ])('leaves the group around it %s', async (_, size, keeps) => {
+    const line = sized(size);
+    const { page, container } = mount(() => share(new Group(line as never, { label: 'group' })));
+
+    expect(await changed(page, container)).toBe(0);
+    const style = styleOf(container.querySelector('[role="group"]'));
+    expect(style).toContain('display: grid');
+    expect(style.includes('justify-self: start')).toBe(keeps);
+    expect(style.includes('align-self: start')).toBe(keeps);
+  });
+
+  it('is the element of a wrapper that draws none, which makes no cell of it', async () => {
+    const line = sized({ width: 60, height: 24 });
+    const { page, container } = mount(() =>
+      share(new Shortcut(line as never, { key: 'k', modifiers: 4 } as never, () => {})),
+    );
+
+    expect(await changed(page, container)).toBe(0);
+    expect(styleOf(container.querySelector('span')!.parentElement)).not.toContain('grid');
+  });
+
+  it('is read again by the group around the component it stands in', async () => {
+    const inside = sized({ width: 60 });
+    const line = new Line('outer', () => new Pressable(inside as never, () => {}, 'press'));
+    const { page, container } = mount(() => share(new Group(line as never, { label: 'group' })));
+
+    expect(await changed(page, container)).toBe(0);
+    expect(await changed(page, container)).toBe(0);
+    expect(styleOf(container.querySelector('[role="group"]'))).toContain('justify-self: start');
+  });
+
+  it('is lowered with the group once it builds, whatever renders it stood in before', async () => {
+    const resizing = new Resizing();
+    const { page, container } = mount(() => share(new Group(resizing as never, { label: 'group' })));
+    const group = container.querySelector('[role="group"]');
+    // No render of every position between the two, which would lower it and mark it read.
+    expect(await page.change()).toBe(0);
+    expect(styleOf(group)).not.toContain('justify-self');
+
+    resizing.keepASize();
+    await nextFrame();
+    const drawn = [container.innerHTML, markup(page)];
+    expect(styleOf(group)).toContain('justify-self: start');
+    await page.whole();
+    expect(drawn).toEqual([container.innerHTML, markup(page)]);
+  });
+
+  it('is lowered again where what is around it stops carrying the slot', async () => {
+    let float = false;
+    const line = new Line('one', () => new Pressable(new Box() as never, () => {}, 'press'));
+    const { page, container } = mount(() => {
+      const pinned = new Pinned(line as never);
+      (pinned as unknown as { float: boolean }).float = float;
+      return share(pinned);
+    });
+    expect(styleOf(container.querySelector('button'))).toContain('display: grid');
+
+    float = true;
+    expect(await changed(page, container)).toBe(1);
+    expect(styleOf(container.querySelector('button'))).not.toContain('display: grid');
+  });
+});
+
 describe('a page whose rows change by chance', () => {
   /** A generator of its own, so a page that differs is the same page in the next run. */
   const chance = (seed: number) => () => {
@@ -894,6 +985,7 @@ describe('a page whose rows change by chance', () => {
             () => line.presses++,
           ),
         (line) => new Line(`${line.words} alone`),
+        (line) => new Box(new BoxStyle({ width: 60, height: 24 } as never), text(line.words) as never),
         (line) =>
           new Control(
             row(
@@ -911,6 +1003,8 @@ describe('a page whose rows change by chance', () => {
         (child) => new Pressable(child as never, () => {}, 'around'),
         (child) => new Control(child as never),
         (child) => new Control(child as never, true),
+        (child) => row(new Flexible(new Group(child as never) as never)),
+        (child) => row(new Flexible(new Pressable(child as never, () => {}, 'share') as never)),
         (child) =>
           new Theme(
             { ...photonTheme, textFamily: new FontFamily('Fraunces') } as AppTheme,

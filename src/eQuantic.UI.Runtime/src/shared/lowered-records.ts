@@ -38,6 +38,7 @@
 
 import type { HtmlNode } from '../core/types';
 import type { Element as Position } from './components/Element';
+import { Scoped } from './scoped';
 import { isAtomicClass } from './style-atomizer';
 
 /** A node of a lowering as its own lowering left it, before any parent acted on it. */
@@ -78,6 +79,8 @@ export interface LoweredRecord {
   stands: boolean;
   /** The controls it left to the nodes above it, as it left them. */
   controls: readonly OpenControl[];
+  /** What it left in the `Flexible`'s slot it stands in. Null: it stands in none. */
+  slot: LeftInSlot | null;
   /** What its ancestors write on the root by a rule that reads it, from the nearest one out. */
   rules: readonly RootRule[];
   /**
@@ -97,6 +100,16 @@ export interface OpenControl {
   readonly named: boolean;
 }
 
+/** What a lowering left in the slot it stands in, by what a wrapper around it reads there (slot.ts). */
+export interface LeftInSlot {
+  /** The element nearest the slot is its root, which a render it stands in makes anew. */
+  readonly byItsRoot: boolean;
+  readonly keepsWidth: boolean;
+  readonly keepsHeight: boolean;
+  /** The components those sizes were read from. */
+  readonly within: readonly (LoweredRecord | null)[];
+}
+
 const byPosition = new WeakMap<object, LoweredRecord>();
 /** How many component lowerings ran: the test seam a render's cost is counted by. */
 let lowerings = 0;
@@ -110,7 +123,7 @@ const byRoot = new WeakMap<object, LoweredRecord>();
 /** The rules kept for a node nothing has a record of, one list for each who draws it again (`rulesOn`): an animated
  * builder inside another holds the same nodes as the one around it, and each draws frames of its own. */
 const followed = new WeakMap<object, RootRule[][]>();
-let open: LoweredRecord | null = null;
+const open = new Scoped<LoweredRecord | null>(null);
 
 /** The positions the owner built while `collectBuilds` runs, in the order they built. */
 let built: Position[] | null = null;
@@ -147,7 +160,7 @@ export function collectBuilds<T>(build: () => T): { result: T; positions: Positi
 
 /** The component lowering in flight, innermost first: what declares a shortcut now. */
 export function openRecord(): LoweredRecord | null {
-  return open;
+  return open.value;
 }
 
 /**
@@ -177,7 +190,7 @@ export function lowerRecorded(
   position: Position,
   inputs: unknown,
   lower: () => HtmlNode | null,
-  parent: LoweredRecord | null = open,
+  parent: LoweredRecord | null = open.value,
 ): HtmlNode | null {
   if ((position.configuration as { nodeKind?: string }).nodeKind === 'component') lowerings++;
   const record: LoweredRecord = {
@@ -190,6 +203,7 @@ export function lowerRecorded(
     stale: false,
     stands: true,
     controls: [],
+    slot: null,
     rules: [],
     leaves: '',
     inputs,
@@ -204,7 +218,7 @@ export function lowerRecorded(
 /** What is being lowered says more than its element does (a shortcut, a panel, a part of a name): it is lowered again in
  * every render that reaches it. */
 export function doesNotStand(): void {
-  if (open) open.stands = false;
+  if (open.value) open.value.stands = false;
 }
 
 /** The roots made for components that stood, whose children the last render's tree holds too. */
@@ -233,7 +247,7 @@ export function standing(position: Position, sameInputs: (record: LoweredRecord)
   record.root = root;
   record.reachedInto = false;
   record.rules = [];
-  record.parent = open;
+  record.parent = open.value;
   byRoot.set(root, record);
   return record;
 }
@@ -316,13 +330,7 @@ function deepCopyOf(node: HtmlNode): HtmlNode {
 
 /** Runs `lower` with `record` as the lowering in flight, so what is lowered and declared in it stands below `record`. */
 export function lowerWithin<T>(record: LoweredRecord, lower: () => T): T {
-  const outer = open;
-  open = record;
-  try {
-    return lower();
-  } finally {
-    open = outer;
-  }
+  return open.during(record, lower);
 }
 
 /** Keeps `lowered` as what `record`'s position drew, as its own lowering left it. */
@@ -384,10 +392,18 @@ function keepRule(node: HtmlNode, rule: RootRule): void {
 /**
  * An ancestor wrote into what `record` lowered to, below its root, where `reachedInto` cannot see it: a part's id, or
  * the ids a control is named by (naming-parts.ts, #1916). `record` and every record between it and `reacher`, the
- * component whose lowering did the writing, are marked, so none of them is lowered alone and loses what was written.
+ * component whose lowering did the writing, are marked, so none of them is lowered alone and loses what was written, and
+ * none stands with it in the next render.
  */
+export function wroteFrom(record: LoweredRecord | null, reacher: LoweredRecord | null): void {
+  for (let at = record; at && at !== reacher; at = at.parent) at.writtenInto = true;
+  reachedFrom(record, reacher);
+}
+
+/** An ancestor read what `record` lowered to, below its root, and decided by it, as a wrapper in a slot does (slot.ts):
+ * marked as `wroteFrom` marks them, but nothing was written, so each may stand and be read again. */
 export function reachedFrom(record: LoweredRecord | null, reacher: LoweredRecord | null): void {
-  for (let at = record; at && at !== reacher; at = at.parent) at.reachedInto = at.writtenInto = true;
+  for (let at = record; at && at !== reacher; at = at.parent) at.reachedInto = true;
 }
 
 /**
