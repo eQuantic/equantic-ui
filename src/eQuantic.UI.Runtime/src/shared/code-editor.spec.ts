@@ -22,6 +22,7 @@ import { CodeEditorController } from './components/CodeEditorController';
 import { CodeGrid } from './components/CodeGrid';
 import { CodePosition } from './components/CodePosition';
 import { CodeRange } from './components/CodeRange';
+import { CodeState } from './components/CodeState';
 import { CodeLanguages } from './components/CodeLanguages';
 import { CodeDocument } from './components/CodeDocument';
 import { CodeLocation } from './components/CodeLocation';
@@ -1110,8 +1111,8 @@ describe('the model, as the browser runs it', () => {
 
   it('colours a raw string as one string, across lines', () => {
     const tokens: unknown[] = [];
-    const state = CodeLanguages.cSharp.tokenize('var t = """', 0, tokens as never);
-    expect(state).not.toBe(0);
+    const state = CodeLanguages.cSharp.tokenize('var t = """', CodeState.start, tokens as never);
+    expect(state).not.toBe(CodeState.start);
 
     const next: unknown[] = [];
     CodeLanguages.cSharp.tokenize('    if (x) { }', state, next as never);
@@ -1132,7 +1133,7 @@ describe('the tokenizers, running in the browser', () => {
 
   it('colour C# the same way they colour it natively', () => {
     const tokens: unknown[] = [];
-    CodeLanguages.cSharp.tokenize('public static string Name() => "hi";', 0, tokens as never);
+    CodeLanguages.cSharp.tokenize('public static string Name() => "hi";', CodeState.start, tokens as never);
 
     const kinds = tokens as { start: number; end: number; kind: string }[];
     expect(kinds.find((t) => t.start === 0)!.kind).toBe('keyword');
@@ -1143,8 +1144,8 @@ describe('the tokenizers, running in the browser', () => {
 
   it('carry state across a line the way a block comment needs', () => {
     const tokens: unknown[] = [];
-    const state = CodeLanguages.cSharp.tokenize('/* opened', 0, tokens as never);
-    expect(state).not.toBe(0);
+    const state = CodeLanguages.cSharp.tokenize('/* opened', CodeState.start, tokens as never);
+    expect(state).not.toBe(CodeState.start);
 
     const next: unknown[] = [];
     CodeLanguages.cSharp.tokenize('still a comment', state, next as never);
@@ -1166,7 +1167,7 @@ describe('the tokenizers, running in the browser', () => {
     const skipped: string[] = [];
     for (let unit = 0; unit <= 0xffff; unit++) {
       const tokens: { start: number; end: number }[] = [];
-      language.tokenize('1' + String.fromCharCode(unit) + '2', 0, tokens as never);
+      language.tokenize('1' + String.fromCharCode(unit) + '2', CodeState.start, tokens as never);
       if (!tokens.some((t) => t.start <= 1 && t.end > 1))
         skipped.push(unit.toString(16).toUpperCase().padStart(4, '0'));
     }
@@ -1176,19 +1177,29 @@ describe('the tokenizers, running in the browser', () => {
 
   it.each([
     ['json', '"name"', ':', 'property', 'string'],
-    ['xml', 'name', '=', 'property', 'plain'],
     ['python', 'name', '(', 'function', 'plain'],
     ['csharp', 'name', '(', 'function', 'function'],
   ])('read a name in %s past its own white space alone', (name, word, follower, own, other) => {
     const kindOf = (between: string) => {
       const tokens: { kind: string }[] = [];
-      CodeLanguages.for(name).tokenize(word + between + follower, 0, tokens as never);
+      CodeLanguages.for(name).tokenize(word + between + follower, CodeState.start, tokens as never);
       return tokens[0].kind;
     };
 
     expect(kindOf(' \t')).toBe(own);
     expect(kindOf('\u00A0')).toBe(other);
     expect(kindOf('\u0085')).toBe(other);
+  });
+
+  // An attribute is one inside its tag: in the text of a page, `name = 1` is text.
+  it.each([
+    ['<a name \t=', 'property'],
+    ['<a name\u00A0=', undefined],
+    ['name \t=', undefined],
+  ])('read the name of %j in xml', (line, kind) => {
+    const tokens: { start: number; kind: string }[] = [];
+    CodeLanguages.xml.tokenize(line, CodeState.start, tokens as never);
+    expect(tokens.find((t) => t.start === line.indexOf('name') && t.kind !== 'plain')?.kind).toBe(kind);
   });
 
   it('normalise whatever line endings were pasted', () => {

@@ -1,6 +1,7 @@
 import { $eq } from "../runtime-exports";
 import { CodeDelimiter$keyOf } from "./CodeDelimiter$keyOf";
 import { CodeStringStart } from "./CodeStringStart";
+import { CodeStringStop } from "./CodeStringStop";
 import { CurlyBraceLanguage } from "./CurlyBraceLanguage";
 import { CLanguage } from "./CLanguage";
 
@@ -56,14 +57,14 @@ export class CppLanguage extends CLanguage {
         return open < 0 ? super.stringAt(line, index) : new CodeStringStart(open + 1 | 0, CurlyBraceLanguage.stateRawString + CodeDelimiter$keyOf(line.slice(raw + 2 | 0, open)) | 0);
     }
 
-    stringEnd(line: string, from: number, state: number, depth: number) {
-        if (state < CurlyBraceLanguage.stateRawString) return super.stringEnd(line, from, state, depth);
+    stringStop(line: string, from: number, state: number, expressions: boolean) {
+        if (state < CurlyBraceLanguage.stateRawString) return super.stringStop(line, from, state, expressions);
         for (let i = from; i < line.length; i = i + 1 | 0) {
             if (line[i] !== ')') continue;
             let quote = CppLanguage.delimiterEnd(line, i + 1 | 0, '"');
-            if (quote >= 0 && (CurlyBraceLanguage.stateRawString + CodeDelimiter$keyOf(line.slice(i + 1 | 0, quote)) | 0) === state) return quote + 1 | 0;
+            if (quote >= 0 && (CurlyBraceLanguage.stateRawString + CodeDelimiter$keyOf(line.slice(i + 1 | 0, quote)) | 0) === state) return new CodeStringStop(i, quote + 1 | 0, false);
         }
-        return -1;
+        return null;
     }
 
     static delimiterEnd(line: string, from: number, close: string) {

@@ -4,7 +4,7 @@ namespace eQuantic.UI.Code;
 
 /// <summary>
 /// A LANGUAGE, as far as colouring is concerned: it reads one line at a time and hands back the
-/// spans, carrying an opaque state across the line break.
+/// spans, carrying a state of its own across the line break.
 /// <para>
 /// Line-at-a-time with carry-over state is the shape every real editor uses, and the reason is
 /// incremental re-colouring: when line 40 changes, only line 40 re-tokenizes — and its successors
@@ -20,10 +20,12 @@ public interface ICodeLanguage
 
     /// <summary>
     /// Appends the tokens of <paramref name="line"/> to <paramref name="into"/> and returns the
-    /// state the NEXT line starts in. <paramref name="state"/> is 0 at the top of a document and
-    /// otherwise whatever this method last returned — its meaning belongs to the language.
+    /// state the NEXT line starts in. <paramref name="state"/> is <see cref="CodeState.Start"/> at the top of
+    /// a document and otherwise whatever this method last returned — the meaning of its number belongs to the
+    /// language. A line that ends inside another language says so in it (<see cref="CodeState.Inside"/>), and the
+    /// editor's commands follow that language there.
     /// </summary>
-    int Tokenize(string line, int state, List<CodeToken> into);
+    CodeState Tokenize(string line, CodeState state, List<CodeToken> into);
 
     /// <summary>
     /// How this language COMMENTS, INDENTS and PAIRS — everything the editor's behaviours are
@@ -38,4 +40,25 @@ public interface ICodeLanguage
     /// default.
     /// </summary>
     IReadOnlyList<string> Keywords => [];
+
+    /// <summary>What a document of this language folds by when the app gives the editor no provider, or null, the default, for
+    /// its indentation.</summary>
+    ICodeFoldProvider? Folds => null;
+
+    /// <summary>Whether a new line after <paramref name="before"/>, a line up to the caret, is one step deeper: it ends, white
+    /// space aside, with one of <see cref="CodeLanguageRules.IndentAfter"/> unless the language says otherwise.</summary>
+    bool OpensBlock(string before)
+    {
+        var text = before.TrimEnd();
+        return text.Length > 0 && Rules.IndentAfter.Contains(text[^1]);
+    }
+
+    /// <summary>Whether <paramref name="after"/>, a line from its first character that is no space, starts with what closes a
+    /// block: one of <see cref="CodeLanguageRules.OutdentOn"/> unless the language says otherwise.</summary>
+    bool ClosesBlock(string after) => after.Length > 0 && Rules.OutdentOn.Contains(after[0]);
+
+    /// <summary>What a new line after <paramref name="before"/>, a line up to the caret, starts with past its indentation: the next
+    /// mark of a list. Nothing by default, and null where the line holds a mark and nothing after it, which the new line takes off
+    /// in the place of going on.</summary>
+    string? Continues(string before) => "";
 }

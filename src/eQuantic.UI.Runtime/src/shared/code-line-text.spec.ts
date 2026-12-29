@@ -70,6 +70,26 @@ describe('a line of code', () => {
     expect([...line.parentElement!.children]).toEqual([line]);
   });
 
+  it('says the weight and the slant of what stands out in its own run, in the same text', () => {
+    new CodeBlock('# One\nplain **two** *three*', 'markdown', { showLineNumbers: false }).mount(
+      container,
+    );
+    const [heading, line, ...rest] = texts();
+    const styled = (run: Element) =>
+      rulesOf(run as HTMLElement).flatMap(
+        (rule) => /font-(?:weight|style): [^;]+/.exec(rule) ?? [],
+      );
+
+    expect(rest).toEqual([]);
+    expect(heading.textContent).toBe('# One');
+    expect(styled(heading)).toEqual(['font-weight: 700']);
+    expect([...line.children].map((run) => [run.textContent!.trim(), styled(run)])).toEqual([
+      ['plain', []],
+      ['**two**', ['font-weight: 700']],
+      ['*three*', ['font-style: italic']],
+    ]);
+  });
+
   const colourOf = (element: HTMLElement) =>
     rulesOf(element).filter((rule) => /\{ color: /.test(rule));
 

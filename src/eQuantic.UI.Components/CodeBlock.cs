@@ -262,6 +262,22 @@ public sealed class CodeBlock : StatelessComponent
         /// <summary>Whether a text service measured the grid. A server has none, and there every width counted from a column
         /// is 0: what stands on a column has no place yet, and what is as wide as the code takes the room it is given.</summary>
         internal bool Measured => ColumnWidth > 0;
+
+        /// <summary>What a heading and strong text are drawn in: the code's style, bold where the bold face is as wide, and the
+        /// code's own where it is not, since the caret stands on columns of one width.</summary>
+        public TypeStyle Strong { get; init; } = Style;
+
+        /// <summary>What emphasised text is drawn in: the code's style, slanted where the slanted face is as wide, and the code's
+        /// own where it is not.</summary>
+        public TypeStyle Slanted { get; init; } = Style;
+
+        /// <summary>The style a token of <paramref name="kind"/> is drawn in.</summary>
+        internal TypeStyle StyleOf(CodeTokenKind kind) => kind switch
+        {
+            CodeTokenKind.Heading or CodeTokenKind.Strong => Strong,
+            CodeTokenKind.Emphasis => Slanted,
+            _ => Style,
+        };
     }
 
     /// <summary>
@@ -293,9 +309,20 @@ public sealed class CodeBlock : StatelessComponent
         var gutter = showLineNumbers
             ? MarkerSlot + MathF.Ceiling(context.MeasureText(widest, style)) + Space.S3
             : 0;
-        return new CodeMetrics(style, MathF.Round(style.ScaledLineHeight(context.TypeScale) * 1.15f),
-            context.MonoAdvance(style), gutter) { GutterText = widest };
+        var column = context.MonoAdvance(style);
+        return new CodeMetrics(style, MathF.Round(style.ScaledLineHeight(context.TypeScale) * 1.15f), column, gutter)
+        {
+            GutterText = widest,
+            Strong = OnColumns(context, style with { Weight = FontWeight.Bold }, style, column),
+            Slanted = OnColumns(context, style with { Italic = true }, style, column),
+        };
     }
+
+    /// <summary><paramref name="style"/> when its letters are as wide as <paramref name="column"/>, and
+    /// <paramref name="otherwise"/> when they are not. Two hundred of them have to end within half a column of where they
+    /// should.</summary>
+    private static TypeStyle OnColumns(ComponentContext context, TypeStyle style, TypeStyle otherwise, float column) =>
+        MathF.Abs(context.MonoAdvance(style) - column) * 400 <= column ? style : otherwise;
 
     public override VisualNode Build(ComponentContext context)
     {
@@ -892,7 +919,8 @@ public sealed class CodeBlock : StatelessComponent
         var lineHeight = metrics.LineHeight;
         // No numbers here: the gutter is a sibling of this whole column now (see Gutter), so a row
         // is CODE, and column zero is where the row begins. One box and one text in it: what each stretch of the line is
-        // drawn in is a run of that text, which says its colour and nothing else (#3157).
+        // drawn in is a run of that text, which says its colour, and the weight or the slant of what
+        // stands out in it, and nothing else (#3157, #3085).
         var row = new Row(gap: 0, padding: EdgeInsets.Symmetric(metrics.ContentLeft, 0))
         {
             Height = lineHeight,
@@ -912,18 +940,18 @@ public sealed class CodeBlock : StatelessComponent
             // drawn twice and none past the end of its line.
             var start = Math.Clamp(token.Start, at, last);
             var end = Math.Clamp(token.End, start, last);
-            if (start > at) AddStretch(code, cells, at, start, ink, metrics, theme, inkAt, inks);
+            if (start > at) AddStretch(code, cells, at, start, ink, metrics.Style, metrics, theme, inkAt, inks);
             AddStretch(code, cells, start, end, Inverse ? InverseCode(token.Kind, theme) : theme.Code(token.Kind),
-                metrics, theme, inkAt, inks);
+                metrics.StyleOf(token.Kind), metrics, theme, inkAt, inks);
             at = end;
         }
         if (at < last)
-            AddStretch(code, cells, at, last, ink, metrics, theme, inkAt, inks);
+            AddStretch(code, cells, at, last, ink, metrics.Style, metrics, theme, inkAt, inks);
         if (last == text.Length)
             foreach (var hint in cells.Hints)
                 if (hint.Position.Column >= last) code.Place(HintView(hint, metrics, theme, past));
         // An empty line still needs its height, and a space is the cheapest way to say so.
-        if (text.Length == 0) code.Write(" ", ink);
+        if (text.Length == 0) code.Write(" ", ink, metrics.Style);
         // A folded header says so after its text, as VS Code's inline marker does, and opens on a press (#1119).
         if (fold is { } hidden && last == text.Length) code.Place(FoldMarker(hidden, metrics, theme));
         code.End();
@@ -969,7 +997,7 @@ public sealed class CodeBlock : StatelessComponent
     /// </summary>
     private void AddGuides(Stack marks, CodeMetrics metrics, IAppTheme theme, int first, int last, int firstLine, int lastLine)
     {
-        var guides = IndentGuides ?? new CodeIndentGuides(Document, Language.Rules);
+        var guides = IndentGuides ?? new CodeIndentGuides(Document, Language);
         var active = ActiveGuideLine is { } line ? guides.Around(line, firstLine, lastLine) : null;
         for (var level = 1; level <= MostGuides; level++)
         {
@@ -1337,13 +1365,13 @@ public sealed class CodeBlock : StatelessComponent
             }
             else if (element.Width > 1 && columnWidth > 0)
             {
-                code.Write(run, color);
+                code.Write(run, color, style);
                 run = "";
                 i = AddWide(code, cells, i, to, color, style, columnWidth);
             }
             else run += text;
         }
-        code.Write(run, color);
+        code.Write(run, color, style);
     }
 
     /// <summary>
@@ -1562,23 +1590,24 @@ public sealed class CodeBlock : StatelessComponent
         return before;
     }
 
-    /// <summary>The columns from <paramref name="from"/> up to <paramref name="to"/> in <paramref name="color"/>, and what a
-    /// language service says inside them, each before the character it stands at (#1124).</summary>
-    private void AddStretch(CodeLineText code, CodeLineCells cells, int from, int to, ColorToken color, CodeMetrics metrics,
-        IAppTheme theme, int[]? inkAt, List<ColorToken> inks)
+    /// <summary>The columns from <paramref name="from"/> up to <paramref name="to"/> in <paramref name="color"/> and
+    /// <paramref name="style"/>, and what a language service says inside them, each before the character it stands at
+    /// (#1124).</summary>
+    private void AddStretch(CodeLineText code, CodeLineCells cells, int from, int to, ColorToken color, TypeStyle style,
+        CodeMetrics metrics, IAppTheme theme, int[]? inkAt, List<ColorToken> inks)
     {
         var at = from;
         foreach (var hint in cells.Hints)
         {
             var column = hint.Position.Column;
             if (column < from || column >= to) continue;
-            if (column > at) AddSpans(code, cells, at, column, color, metrics.Style, metrics.ColumnWidth, inkAt, inks);
+            if (column > at) AddSpans(code, cells, at, column, color, style, metrics.ColumnWidth, inkAt, inks);
             // Between two characters the selection covers it is covered too, and written as they are.
             var ink = inkAt is not null && column > 0 && inkAt[column - 1] == inkAt[column] ? inkAt[column] : 0;
             code.Place(HintView(hint, metrics, theme, ink == 0 ? null : inks[ink]));
             at = column;
         }
-        AddSpans(code, cells, at, to, color, metrics.Style, metrics.ColumnWidth, inkAt, inks);
+        AddSpans(code, cells, at, to, color, style, metrics.ColumnWidth, inkAt, inks);
     }
 
     /// <summary>

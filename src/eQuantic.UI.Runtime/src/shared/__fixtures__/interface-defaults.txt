@@ -32,7 +32,11 @@ IAppTheme.values
 ICodeActionProvider.resolveActionAsync
 ICodeCompletionProvider.resolveAsync
 ICodeCompletionProvider.triggerCharacters
+ICodeLanguage.closesBlock
+ICodeLanguage.continues
+ICodeLanguage.folds
 ICodeLanguage.keywords
+ICodeLanguage.opensBlock
 ICodeLanguage.rules
 ICodeSignatureProvider.signatureRetriggerCharacters
 ICodeSignatureProvider.signatureTriggerCharacters
@@ -53,6 +57,9 @@ code|bracketFirst|138,90,0,255|232,176,75,255
 code|bracketSecond|12,108,134,255|77,196,223,255
 code|bracketThird|59,122,34,255|137,197,98,255
 code|bracketUnpaired|180,35,24,255|255,149,140,255
+code|heading|0,80,160,255|118,186,255,255
+code|strong|23,27,33,255|242,244,247,255
+code|emphasis|23,27,33,255|242,244,247,255
 own|plain|23,27,33,255|242,244,247,255
 own|keyword|0,80,160,255|118,186,255,255
 own|type|12,108,134,255|77,196,223,255
@@ -70,3 +77,6 @@ own|bracketFirst|138,90,0,255|232,176,75,255
 own|bracketSecond|12,108,134,255|77,196,223,255
 own|bracketThird|59,122,34,255|137,197,98,255
 own|bracketUnpaired|180,35,24,255|255,149,140,255
+own|heading|0,80,160,255|118,186,255,255
+own|strong|23,27,33,255|242,244,247,255
+own|emphasis|23,27,33,255|242,244,247,255

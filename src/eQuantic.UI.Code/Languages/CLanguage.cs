@@ -21,11 +21,11 @@ public class CLanguage : CurlyBraceLanguage
         return quote < line.Length && line[quote] is '"' or '\'' ? base.StringAt(line, quote) : null;
     }
 
-    protected override int StringEnd(string line, int from, int state, int depth)
+    protected override CodeStringStop? StringStop(string line, int from, int state, bool expressions)
     {
-        if (state != StateHeader) return base.StringEnd(line, from, state, depth);
+        if (state != StateHeader) return base.StringStop(line, from, state, expressions);
         var close = line.IndexOf('>', from);
-        return close < 0 ? -1 : close + 1;
+        return close < 0 ? null : new CodeStringStop(close, close + 1, false);
     }
 
     /// <summary>A directive is a word, its mark included, at the head of its line: <c>#include</c>, <c># define</c>.</summary>

@@ -121,7 +121,7 @@ export class CodePinnedScopes {
         if (this._question.threw && $eq.query.all(answers, (answer) => answer == null)) return;
         let scopes: CodeRange[] = [];
         for (const answer of $eq.collections.sequenceWalk(answers)) this.gather(answer ?? [], scopes);
-        this.show([...$eq.query.defer(($src) => [...$src].sort(($a, $b) => { { const $k: ($element: typeof $a) => any = ((scope) => scope.start.line); const $x = $k($a), $y = $k($b); if ($x < $y) return -1; if ($x > $y) return 1; } { const $k: ($element: typeof $a) => any = ((scope) => scope.end.line); const $x = $k($a), $y = $k($b); if ($x < $y) return 1; if ($x > $y) return -1; } return 0; }), scopes)]);
+        this.show([...$eq.query.thenBy($eq.query.orderBy(scopes, (scope) => scope.start.line, $eq.collections.order('value', 'comparable')), (scope) => scope.end.line, $eq.collections.order('value', 'comparable'), true)]);
     }
 
     gather(symbols: CodeSymbol[], into: CodeRange[]) {

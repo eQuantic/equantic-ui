@@ -9,10 +9,12 @@ export class CodeLineText {
         this._text = '';
         this._run = '';
         this._color = undefined!;
+        this._drawn = undefined!;
         this._row = row;
         this._ink = ink;
         this._style = style;
         this._color = ink;
+        this._drawn = style;
     }
 
     _row!: Row;
@@ -22,16 +24,17 @@ export class CodeLineText {
     _text!: string;
     _run!: string;
     _color!: ColorToken;
+    _drawn!: TypeStyle;
 
-    write(text: string, color: ColorToken) {
+    write(text: string, color: ColorToken, style: TypeStyle) {
         if (text.length === 0) return;
         if (CodeLineText.turnsTheOrder(text)) {
-            this.place(CodeLineText.textOf(text, color, this._style));
+            this.place(CodeLineText.textOf(text, color, style));
             return;
         }
-        if ((!$eq.text.hasNonWhiteSpace(this._run))) this._color = color; else if (!$eq.equals(color, this._color) && !(!$eq.text.hasNonWhiteSpace(text))) {
+        if ((!$eq.text.hasNonWhiteSpace(this._run))) this.take(color, style); else if ((!$eq.equals(color, this._color) || !$eq.equals(style, this._drawn)) && !(!$eq.text.hasNonWhiteSpace(text))) {
             this.endRun();
-            this._color = color;
+            this.take(color, style);
         }
         this._run += text;
     }
@@ -43,7 +46,7 @@ export class CodeLineText {
 
     end() {
         if (this._runs.length === 0) {
-            if (this._run.length > 0) this._row.add(CodeLineText.textOf(this._run, this._color, this._style));
+            if (this._run.length > 0) this._row.add(CodeLineText.textOf(this._run, this._color, this._drawn));
         } else {
             this.endRun();
             this._row.add(new Text(this._text, 'labelSmall', this._ink, 1, null, false, false, null, 0, false, false, this._runs, null, null, { mono: true, styleOverride: this._style }));
@@ -51,7 +54,7 @@ export class CodeLineText {
         }
         this._text = '';
         this._run = '';
-        this._color = this._ink;
+        this.take(this._ink, this._style);
     }
 
     static textOf(content: string, color: ColorToken, style: TypeStyle) {
@@ -69,9 +72,14 @@ export class CodeLineText {
         return false;
     }
 
+    take(color: ColorToken, style: TypeStyle) {
+        this._color = color;
+        this._drawn = style;
+    }
+
     endRun() {
         if (this._run.length === 0) return;
-        $eq.collections.listAdd(this._runs, new TextRun(this._run, $eq.equals(this._color, this._ink) ? null : this._color));
+        $eq.collections.listAdd(this._runs, $eq.withPatch(new TextRun(this._run, $eq.equals(this._color, this._ink) ? null : this._color), { weight: this._drawn.weight === this._style.weight ? null : this._drawn.weight, italic: this._drawn.italic }));
         this._text += this._run;
         this._run = '';
     }

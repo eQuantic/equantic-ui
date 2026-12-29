@@ -285,8 +285,13 @@ export class CodeBlock extends StatelessComponent {
         let style = $eq.withPatch(TypeStyle.ofSize(ControlMetrics$labelSize(context, size), 'regular', 0, TypeScaling.linear(1, Math.fround(1.3))), { mono: true });
         let widest = '0'.repeat($eq.text.format(lastLineNumber, null, undefined, undefined, 'int32').length);
         let gutter = showLineNumbers ? Math.fround(Math.fround(CodeBlock.markerSlot + Math.ceil(context.measureText(widest, style))) + 12) : 0;
+        let column = context.monoAdvance(style);
         let $n1: CodeBlock$CodeMetrics; 
-        return ($n1 = new CodeBlock$CodeMetrics(style, $eq.math.roundSingle(Math.fround(style.scaledLineHeight(context.typeScale) * Math.fround(1.15))), context.monoAdvance(style), gutter), $n1.gutterText = widest, $n1);
+        return ($n1 = new CodeBlock$CodeMetrics(style, $eq.math.roundSingle(Math.fround(style.scaledLineHeight(context.typeScale) * Math.fround(1.15))), column, gutter), $n1.gutterText = widest, $n1.strong = CodeBlock.onColumns(context, $eq.withPatch(style, { weight: 'bold' }), style, column), $n1.slanted = CodeBlock.onColumns(context, $eq.withPatch(style, { italic: true }), style, column), $n1);
+    }
+
+    static onColumns(context: BuildContext, style: TypeStyle, otherwise: TypeStyle, column: number) {
+        return Math.fround(Math.abs(Math.fround(context.monoAdvance(style) - column)) * 400) <= column ? style : otherwise;
     }
 
     static corner(caption: any, onCopy: (() => void) | null, inverse: boolean, theme: any) {
@@ -481,13 +486,13 @@ export class CodeBlock extends StatelessComponent {
             if (token.start >= last) break;
             let start = $eq.num.clamp(token.start, at, last, 'int32');
             let end = $eq.num.clamp(token.end, start, last, 'int32');
-            if (start > at) this.addStretch(code, cells, at, start, ink, metrics, theme, inkAt, inks);
-            this.addStretch(code, cells, start, end, this.inverse ? CodeBlock.inverseCode(token.kind, theme) : theme.code(token.kind), metrics, theme, inkAt, inks);
+            if (start > at) this.addStretch(code, cells, at, start, ink, metrics.style, metrics, theme, inkAt, inks);
+            this.addStretch(code, cells, start, end, this.inverse ? CodeBlock.inverseCode(token.kind, theme) : theme.code(token.kind), metrics.styleOf(token.kind), metrics, theme, inkAt, inks);
             at = end;
         }
-        if (at < last) this.addStretch(code, cells, at, last, ink, metrics, theme, inkAt, inks);
+        if (at < last) this.addStretch(code, cells, at, last, ink, metrics.style, metrics, theme, inkAt, inks);
         if (last === text.length) for (const hint of $eq.collections.sequenceWalk(cells.hints)) if (hint.position.column >= last) code.place(this.hintView(hint, metrics, theme, past));
-        if (text.length === 0) code.write(' ', ink);
+        if (text.length === 0) code.write(' ', ink, metrics.style);
         let hidden: any; 
         if ((hidden = fold) != null && last === text.length) code.place(this.foldMarker(hidden, metrics, theme));
         code.end();
@@ -513,7 +518,7 @@ export class CodeBlock extends StatelessComponent {
     }
 
     addGuides(marks: Stack, metrics: CodeBlock$CodeMetrics, theme: any, first: number, last: number, firstLine: number, lastLine: number) {
-        let guides = this.indentGuides ?? new CodeIndentGuides(this.document, this.language.rules);
+        let guides = this.indentGuides ?? new CodeIndentGuides(this.document, this.language);
         let line: any; 
         let active = (line = this.activeGuideLine) != null ? guides.around(line, firstLine, lastLine) : null;
         for (let level = 1; level <= CodeBlock.mostGuides; level = level + 1 | 0) {
@@ -692,12 +697,12 @@ export class CodeBlock extends StatelessComponent {
             if (text === '\t') {
                 for (let space = 0; space < element.width; space = space + 1 | 0) run += ' ';
             } else if (element.width > 1 && columnWidth > 0) {
-                code.write(run, color);
+                code.write(run, color, style);
                 run = '';
                 i = this.addWide(code, cells, i, to, color, style, columnWidth);
             } else run += text;
         }
-        code.write(run, color);
+        code.write(run, color, style);
     }
 
     addWide(code: CodeLineText, cells: CodeLineCells, index: number, to: number, color: ColorToken, style: TypeStyle, columnWidth: number) {
@@ -827,17 +832,17 @@ export class CodeBlock extends StatelessComponent {
         return before;
     }
 
-    addStretch(code: CodeLineText, cells: CodeLineCells, from: number, to: number, color: ColorToken, metrics: CodeBlock$CodeMetrics, theme: any, inkAt: any, inks: ColorToken[]) {
+    addStretch(code: CodeLineText, cells: CodeLineCells, from: number, to: number, color: ColorToken, style: TypeStyle, metrics: CodeBlock$CodeMetrics, theme: any, inkAt: any, inks: ColorToken[]) {
         let at = from;
         for (const hint of $eq.collections.sequenceWalk(cells.hints)) {
             let column = hint.position.column;
             if (column < from || column >= to) continue;
-            if (column > at) this.addSpans(code, cells, at, column, color, metrics.style, metrics.columnWidth, inkAt, inks);
+            if (column > at) this.addSpans(code, cells, at, column, color, style, metrics.columnWidth, inkAt, inks);
             let ink = !(inkAt == null) && column > 0 && inkAt[column - 1 | 0] === inkAt[column] ? inkAt[column] : 0;
             code.place(this.hintView(hint, metrics, theme, ink === 0 ? null : inks[ink]));
             at = column;
         }
-        this.addSpans(code, cells, at, to, color, metrics.style, metrics.columnWidth, inkAt, inks);
+        this.addSpans(code, cells, at, to, color, style, metrics.columnWidth, inkAt, inks);
     }
 
     hintView(hint: CodeInlayHint, metrics: CodeBlock$CodeMetrics, theme: any, ink: any) {

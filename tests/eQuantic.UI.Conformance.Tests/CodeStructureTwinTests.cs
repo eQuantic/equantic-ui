@@ -35,9 +35,9 @@ public class CodeStructureTwinTests
         int brackets = 0, unpaired = 0;
         void Add(int part) => hash = unchecked(hash * 31 + part);
         var document = editor.Document;
-        var rules = editor.Highlighter.Language.Rules;
+        var language = editor.Highlighter.Language;
         // One read from the caret's line out, and the editor's own, read line by line.
-        var some = new CodeIndentGuides(document, rules);
+        var some = new CodeIndentGuides(document, language);
         var near = Said(some.Around(at, at - 5, at + 5));
         var kept = editor.IndentGuides;
         for (var line = 0; line < document.LineCount; line++)
@@ -47,7 +47,7 @@ public class CodeStructureTwinTests
                 Add(token.Start);
                 Add(token.Length);
                 Add((int)token.Kind);
-                if (token.Kind >= CodeTokenKind.BracketFirst) brackets++;
+                if (token.Kind is >= CodeTokenKind.BracketFirst and <= CodeTokenKind.BracketUnpaired) brackets++;
                 if (token.Kind == CodeTokenKind.BracketUnpaired) unpaired++;
             }
             Add(kept.LevelOf(line));
@@ -121,9 +121,9 @@ public class CodeStructureTwinTests
           let unpaired = 0;
           const add = (part) => (hash = (Math.imul(hash, 31) + part) | 0);
           const document = editor.document;
-          const rules = editor.highlighter.language.rules;
+          const language = editor.highlighter.language;
           const said = (guide) => (guide ? `${guide.level}:${guide.firstLine}-${guide.lastLine}` : 'none');
-          const some = new CodeIndentGuides(document, rules);
+          const some = new CodeIndentGuides(document, language);
           const near = said(some.around(at, at - 5, at + 5));
           const kept = editor.indentGuides;
           for (let line = 0; line < document.lineCount; line++) {

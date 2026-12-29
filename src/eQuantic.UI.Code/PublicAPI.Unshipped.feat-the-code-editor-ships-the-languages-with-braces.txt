@@ -52,13 +52,10 @@ const eQuantic.UI.Code.CurlyBraceLanguage.StateSingleQuoted = 4 -> int
 static eQuantic.UI.Code.CurlyBraceLanguage.Add(System.Collections.Generic.List<eQuantic.UI.Code.CodeToken>! into, int start, int length, eQuantic.UI.Primitives.CodeTokenKind kind) -> void
 static eQuantic.UI.Code.CurlyBraceLanguage.QuotesAt(string! line, int index) -> int
 eQuantic.UI.Code.CurlyBraceLanguage.ScanNumber(string! line, int from) -> int
-static eQuantic.UI.Code.CurlyBraceLanguage.ScanTripleQuoted(string! line, int from) -> int
 static eQuantic.UI.Code.CurlyBraceLanguage.QuotedNameEnd(string! line, int index) -> int
 static eQuantic.UI.Code.CurlyBraceLanguage.IsLineHead(string! line, int index) -> bool
 virtual eQuantic.UI.Code.CurlyBraceLanguage.NestsBlockComments.get -> bool
 virtual eQuantic.UI.Code.CurlyBraceLanguage.DigitSeparator.get -> char
-virtual eQuantic.UI.Code.CurlyBraceLanguage.Tokenize(string! line, int state, System.Collections.Generic.List<eQuantic.UI.Code.CodeToken>! into) -> int
-eQuantic.UI.Code.CurlyBraceLanguage.Scan(string! line, int from, int state, int depth, System.Collections.Generic.List<eQuantic.UI.Code.CodeToken>! into) -> (int At, int State, int Depth)
 override eQuantic.UI.Code.GoLanguage.Rules.get -> eQuantic.UI.Code.CodeLanguageRules!
 eQuantic.UI.Code.GoLanguage
 eQuantic.UI.Code.GoLanguage.GoLanguage() -> void
@@ -72,7 +69,6 @@ override eQuantic.UI.Code.KotlinLanguage.Name.get -> string!
 eQuantic.UI.Code.PhpLanguage
 eQuantic.UI.Code.PhpLanguage.PhpLanguage() -> void
 override eQuantic.UI.Code.PhpLanguage.Name.get -> string!
-override eQuantic.UI.Code.PhpLanguage.Tokenize(string! line, int state, System.Collections.Generic.List<eQuantic.UI.Code.CodeToken>! into) -> int
 eQuantic.UI.Code.RustLanguage
 eQuantic.UI.Code.RustLanguage.RustLanguage() -> void
 override eQuantic.UI.Code.RustLanguage.Rules.get -> eQuantic.UI.Code.CodeLanguageRules!
@@ -92,12 +88,5 @@ const eQuantic.UI.Code.CurlyBraceLanguage.MostMarks = 255 -> int
 static readonly eQuantic.UI.Code.CurlyBraceLanguage.SharedRules -> eQuantic.UI.Code.CodeLanguageRules!
 virtual eQuantic.UI.Code.CurlyBraceLanguage.ConstantWords.get -> System.Collections.Generic.IReadOnlySet<string!>!
 *REMOVED*static eQuantic.UI.Code.CurlyBraceLanguage.ScanQuoted(string! line, int from, char quote) -> int
-override eQuantic.UI.Code.CLanguage.StringEnd(string! line, int from, int state, int depth) -> int
 override eQuantic.UI.Code.CLanguage.SpansLines(string! line, int state) -> bool
-virtual eQuantic.UI.Code.CurlyBraceLanguage.StringEnd(string! line, int from, int state, int depth) -> int
-virtual eQuantic.UI.Code.CurlyBraceLanguage.ExpressionEnd(string! line, int index, char quote, int depth) -> int
 virtual eQuantic.UI.Code.CurlyBraceLanguage.SpansLines(string! line, int state) -> bool
-eQuantic.UI.Code.CurlyBraceLanguage.BalancedEnd(string! line, int from, char open, char close, int depth) -> int
-eQuantic.UI.Code.CurlyBraceLanguage.ScanQuoted(string! line, int from, char quote, int depth) -> int
-const eQuantic.UI.Code.CurlyBraceLanguage.MostNested = 16 -> int
-eQuantic.UI.Code.CurlyBraceLanguage.CloseRaw(string! line, int from, int quotes, int depth) -> int

@@ -13,8 +13,16 @@ public sealed class JavaLanguage : CurlyBraceLanguage
     protected override CodeStringStart? StringAt(string line, int index) =>
         Repeats(line, index, '"', 3) ? new CodeStringStart(index + 3, StateMultilineString) : base.StringAt(line, index);
 
-    protected override int StringEnd(string line, int from, int state, int depth) =>
-        state == StateMultilineString ? ScanTripleQuoted(line, from) : base.StringEnd(line, from, state, depth);
+    protected override CodeStringStop? StringStop(string line, int from, int state, bool expressions)
+    {
+        if (state != StateMultilineString) return base.StringStop(line, from, state, expressions);
+        for (var i = from; i < line.Length; i++)
+        {
+            if (line[i] == '\\') i++;
+            else if (Repeats(line, i, '"', 3)) return new CodeStringStop(i, i + 3, false);
+        }
+        return null;
+    }
 
     /// <summary><c>@interface</c> declares an annotation, and is not one.</summary>
     protected override CodeTokenKind WordKind(string word, string line, int afterIndex) =>

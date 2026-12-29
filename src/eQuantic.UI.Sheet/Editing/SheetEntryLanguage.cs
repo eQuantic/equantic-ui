@@ -24,7 +24,7 @@ public sealed class SheetEntryLanguage : ICodeLanguage
 
     public string Name => "Cell";
 
-    public int Tokenize(string line, int state, List<CodeToken> into)
+    public CodeState Tokenize(string line, CodeState state, List<CodeToken> into)
     {
         if (line.Length > 0) into.Add(new CodeToken(0, line.Length, CodeTokenKind.Plain));
         return 0;

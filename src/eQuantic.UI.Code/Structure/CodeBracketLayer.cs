@@ -11,8 +11,13 @@ internal sealed class CodeBracketLayer
 {
     private readonly List<List<CodeToken>> _brackets = [];
 
-    // The innermost bracket open at the end of each line, or null where none is.
+    // The innermost bracket open at the end of each line in the language it is written in, or null where none is.
     private readonly List<CodeOpenBracket?> _open = [];
+
+    // The language each line is written in, and the innermost bracket open there in the document's own, which goes on after what
+    // it holds: the brace a page of PHP opens before its markup and closes after it.
+    private readonly List<ICodeLanguage> _languages = [];
+    private readonly List<CodeOpenBracket?> _outer = [];
 
     /// <summary>Drops what is known of <paramref name="line"/> and of every one after it.</summary>
     internal void TrimTo(int line)
@@ -20,23 +25,34 @@ internal sealed class CodeBracketLayer
         if (line >= _brackets.Count) return;
         _brackets.RemoveRange(line, _brackets.Count - line);
         _open.RemoveRange(line, _open.Count - line);
+        _languages.RemoveRange(line, _languages.Count - line);
+        _outer.RemoveRange(line, _outer.Count - line);
     }
 
     /// <summary>The brackets of <paramref name="line"/>, each in the colour of its depth, by the lines above it.</summary>
     internal IReadOnlyList<CodeToken> Of(CodeHighlighter highlighter, CodeDocument document, int line)
     {
         if (line < 0 || line >= document.LineCount) return [];
-        var pairs = highlighter.Language.Rules.ColoredBrackets ?? highlighter.Language.Rules.Brackets;
-        if (pairs.Count == 0) return [];
-        // A language that is none of the family says nothing of its strings, and what its attributes hold is read as C#'s.
-        var literals = highlighter.Language as CurlyBraceLanguage ?? (CurlyBraceLanguage)CodeLanguages.CSharp;
         while (_brackets.Count <= line)
         {
             var index = _brackets.Count;
+            var language = highlighter.LanguageOf(document, index);
+            var own = language == highlighter.Language;
+            var outer = index == 0 ? null : _outer[index - 1];
+            // A language that is held starts with nothing open, whatever the last one that was held left so.
+            var open = own ? outer : index > 0 && _languages[index - 1] == language ? _open[index - 1] : null;
+            var pairs = language.Rules.ColoredBrackets ?? language.Rules.Brackets;
             var found = new List<CodeToken>();
-            _open.Add(Read(document.Line(index), highlighter.GrammarFor(document, index), literals, pairs,
-                index == 0 ? null : _open[index - 1], found));
+            if (pairs.Count > 0)
+            {
+                // A language that is none of the family says nothing of its strings, and what its attributes hold is read as C#'s.
+                var literals = language as CurlyBraceLanguage ?? (CurlyBraceLanguage)CodeLanguages.CSharp;
+                open = Read(document.Line(index), highlighter.GrammarFor(document, index), literals, pairs, open, found);
+            }
             _brackets.Add(found);
+            _open.Add(open);
+            _languages.Add(language);
+            _outer.Add(own ? open : outer);
         }
         return _brackets[line];
     }

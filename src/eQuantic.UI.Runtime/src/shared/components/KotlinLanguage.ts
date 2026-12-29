@@ -59,8 +59,12 @@ export class KotlinLanguage extends CurlyBraceLanguage {
         return CurlyBraceLanguage.repeats(line, index, '"', 3) ? new CodeStringStart(index + 3 | 0, CurlyBraceLanguage.stateRawString + 3) : super.stringAt(line, index);
     }
 
-    expressionEnd(line: string, index: number, quote: string, depth: number) {
-        return quote === '"' && line[index] === '$' && (index + 1 | 0) < line.length && line[index + 1 | 0] === '{' ? this.balancedEnd(line, index + 2 | 0, '{', '}', depth) : index;
+    stringStop(line: string, from: number, state: number, expressions: boolean) {
+        return state >= CurlyBraceLanguage.stateRawString ? this.scanRaw(line, from, 3, state, expressions) : super.stringStop(line, from, state, expressions);
+    }
+
+    expressionStart(line: string, index: number, state: number) {
+        return state !== CurlyBraceLanguage.stateSingleQuoted && line[index] === '$' && CurlyBraceLanguage.repeats(line, index + 1 | 0, '{', 1) ? index + 2 | 0 : index;
     }
 
     wordEnd(line: string, index: number) {

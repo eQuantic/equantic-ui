@@ -1,0 +1,104 @@
+#nullable enable
+*REMOVED*eQuantic.UI.Code.ICodeLanguage.Tokenize(string! line, int state, System.Collections.Generic.List<eQuantic.UI.Code.CodeToken>! into) -> int
+*REMOVED*eQuantic.UI.Code.JsonLanguage.Tokenize(string! line, int state, System.Collections.Generic.List<eQuantic.UI.Code.CodeToken>! into) -> int
+*REMOVED*eQuantic.UI.Code.PlainTextLanguage.Tokenize(string! line, int state, System.Collections.Generic.List<eQuantic.UI.Code.CodeToken>! into) -> int
+*REMOVED*eQuantic.UI.Code.PythonLanguage.Tokenize(string! line, int state, System.Collections.Generic.List<eQuantic.UI.Code.CodeToken>! into) -> int
+*REMOVED*eQuantic.UI.Code.XmlLanguage.Name.get -> string!
+*REMOVED*eQuantic.UI.Code.XmlLanguage.Rules.get -> eQuantic.UI.Code.CodeLanguageRules!
+*REMOVED*eQuantic.UI.Code.XmlLanguage.Tokenize(string! line, int state, System.Collections.Generic.List<eQuantic.UI.Code.CodeToken>! into) -> int
+*REMOVED*static eQuantic.UI.Code.CurlyBraceLanguage.ScanVerbatim(string! line, int from) -> int
+*REMOVED*virtual eQuantic.UI.Code.CurlyBraceLanguage.HasRawStrings.get -> bool
+*REMOVED*virtual eQuantic.UI.Code.CurlyBraceLanguage.HasTemplateStrings.get -> bool
+*REMOVED*virtual eQuantic.UI.Code.CurlyBraceLanguage.HasVerbatimStrings.get -> bool
+override eQuantic.UI.Code.CLanguage.StringStop(string! line, int from, int state, bool expressions) -> eQuantic.UI.Code.CodeStringStop?
+eQuantic.UI.Code.CodeHighlighter.LanguageAt(eQuantic.UI.Code.CodeDocument! document, eQuantic.UI.Code.CodePosition position) -> eQuantic.UI.Code.ICodeLanguage!
+static readonly eQuantic.UI.Code.CodeLanguages.Html -> eQuantic.UI.Code.ICodeLanguage!
+static readonly eQuantic.UI.Code.CodeLanguages.Css -> eQuantic.UI.Code.ICodeLanguage!
+static readonly eQuantic.UI.Code.CodeLanguages.Markdown -> eQuantic.UI.Code.ICodeLanguage!
+eQuantic.UI.Code.CodeState
+eQuantic.UI.Code.CodeState.<Clone>$() -> eQuantic.UI.Code.CodeState!
+eQuantic.UI.Code.CodeState.CodeState(int Value) -> void
+eQuantic.UI.Code.CodeState.Deconstruct(out int Value) -> void
+eQuantic.UI.Code.CodeState.Equals(eQuantic.UI.Code.CodeState? other) -> bool
+override eQuantic.UI.Code.CodeState.Equals(object? obj) -> bool
+override eQuantic.UI.Code.CodeState.GetHashCode() -> int
+override eQuantic.UI.Code.CodeState.ToString() -> string!
+static eQuantic.UI.Code.CodeState.operator !=(eQuantic.UI.Code.CodeState? left, eQuantic.UI.Code.CodeState? right) -> bool
+static eQuantic.UI.Code.CodeState.operator ==(eQuantic.UI.Code.CodeState? left, eQuantic.UI.Code.CodeState? right) -> bool
+eQuantic.UI.Code.CodeState.Value.get -> int
+eQuantic.UI.Code.CodeState.Value.init -> void
+static eQuantic.UI.Code.CodeState.Start.get -> eQuantic.UI.Code.CodeState!
+eQuantic.UI.Code.CodeState.Open.get -> string!
+eQuantic.UI.Code.CodeState.Open.init -> void
+eQuantic.UI.Code.CodeState.Around.get -> eQuantic.UI.Code.CodeState?
+eQuantic.UI.Code.CodeState.Around.init -> void
+eQuantic.UI.Code.CodeState.Inside.get -> eQuantic.UI.Code.ICodeLanguage?
+eQuantic.UI.Code.CodeState.Inside.init -> void
+eQuantic.UI.Code.CodeState.Inner.get -> eQuantic.UI.Code.CodeState?
+eQuantic.UI.Code.CodeState.Inner.init -> void
+static eQuantic.UI.Code.CodeState.implicit operator eQuantic.UI.Code.CodeState!(int value) -> eQuantic.UI.Code.CodeState!
+eQuantic.UI.Code.CodeStringStop
+eQuantic.UI.Code.CodeStringStop.CodeStringStop() -> void
+eQuantic.UI.Code.CodeStringStop.CodeStringStop(int At, int Past, bool Opens) -> void
+eQuantic.UI.Code.CodeStringStop.Deconstruct(out int At, out int Past, out bool Opens) -> void
+eQuantic.UI.Code.CodeStringStop.Equals(eQuantic.UI.Code.CodeStringStop other) -> bool
+override eQuantic.UI.Code.CodeStringStop.GetHashCode() -> int
+static eQuantic.UI.Code.CodeStringStop.operator !=(eQuantic.UI.Code.CodeStringStop left, eQuantic.UI.Code.CodeStringStop right) -> bool
+static eQuantic.UI.Code.CodeStringStop.operator ==(eQuantic.UI.Code.CodeStringStop left, eQuantic.UI.Code.CodeStringStop right) -> bool
+~override eQuantic.UI.Code.CodeStringStop.Equals(object obj) -> bool
+~override eQuantic.UI.Code.CodeStringStop.ToString() -> string
+eQuantic.UI.Code.CodeStringStop.At.get -> int
+eQuantic.UI.Code.CodeStringStop.At.init -> void
+eQuantic.UI.Code.CodeStringStop.Past.get -> int
+eQuantic.UI.Code.CodeStringStop.Past.init -> void
+eQuantic.UI.Code.CodeStringStop.Opens.get -> bool
+eQuantic.UI.Code.CodeStringStop.Opens.init -> void
+eQuantic.UI.Code.CssLanguage.Name.get -> string!
+eQuantic.UI.Code.CssLanguage.Rules.get -> eQuantic.UI.Code.CodeLanguageRules!
+eQuantic.UI.Code.CssLanguage.Tokenize(string! line, eQuantic.UI.Code.CodeState! state, System.Collections.Generic.List<eQuantic.UI.Code.CodeToken>! into) -> eQuantic.UI.Code.CodeState!
+eQuantic.UI.Code.CssLanguage
+eQuantic.UI.Code.CssLanguage.CssLanguage() -> void
+eQuantic.UI.Code.CurlyBraceLanguage.Scan(string! line, int from, eQuantic.UI.Code.CodeState! state, bool looks, System.Collections.Generic.List<eQuantic.UI.Code.CodeToken>! into) -> (int At, eQuantic.UI.Code.CodeState! State, bool Looks)
+eQuantic.UI.Code.CurlyBraceLanguage.AfterLine(string! line, eQuantic.UI.Code.CodeState! state) -> eQuantic.UI.Code.CodeState!
+virtual eQuantic.UI.Code.CurlyBraceLanguage.StringStop(string! line, int from, int state, bool expressions) -> eQuantic.UI.Code.CodeStringStop?
+virtual eQuantic.UI.Code.CurlyBraceLanguage.ExpressionStart(string! line, int index, int state) -> int
+virtual eQuantic.UI.Code.CurlyBraceLanguage.ExpressionClose.get -> char
+virtual eQuantic.UI.Code.CurlyBraceLanguage.ExpressionEnd(string! line, int index, int state) -> int
+virtual eQuantic.UI.Code.CurlyBraceLanguage.ExpressionTail(string! line, int index) -> int
+eQuantic.UI.Code.CurlyBraceLanguage.ScanQuoted(string! line, int from, char quote, int state, bool expressions) -> eQuantic.UI.Code.CodeStringStop?
+eQuantic.UI.Code.CurlyBraceLanguage.ScanRaw(string! line, int from, int quotes, int state, bool expressions) -> eQuantic.UI.Code.CodeStringStop?
+virtual eQuantic.UI.Code.CurlyBraceLanguage.Tokenize(string! line, eQuantic.UI.Code.CodeState! state, System.Collections.Generic.List<eQuantic.UI.Code.CodeToken>! into) -> eQuantic.UI.Code.CodeState!
+override eQuantic.UI.Code.HtmlLanguage.Name.get -> string!
+eQuantic.UI.Code.HtmlLanguage
+eQuantic.UI.Code.HtmlLanguage.HtmlLanguage() -> void
+eQuantic.UI.Code.ICodeLanguage.Tokenize(string! line, eQuantic.UI.Code.CodeState! state, System.Collections.Generic.List<eQuantic.UI.Code.CodeToken>! into) -> eQuantic.UI.Code.CodeState!
+eQuantic.UI.Code.ICodeLanguage.Folds.get -> eQuantic.UI.Code.ICodeFoldProvider?
+eQuantic.UI.Code.ICodeLanguage.OpensBlock(string! before) -> bool
+eQuantic.UI.Code.ICodeLanguage.ClosesBlock(string! after) -> bool
+eQuantic.UI.Code.ICodeLanguage.Continues(string! before) -> string?
+eQuantic.UI.Code.JsonLanguage.Tokenize(string! line, eQuantic.UI.Code.CodeState! state, System.Collections.Generic.List<eQuantic.UI.Code.CodeToken>! into) -> eQuantic.UI.Code.CodeState!
+eQuantic.UI.Code.MarkdownLanguage.Continues(string! before) -> string?
+eQuantic.UI.Code.MarkdownLanguage.MarkdownLanguage() -> void
+eQuantic.UI.Code.MarkdownLanguage.Name.get -> string!
+eQuantic.UI.Code.MarkdownLanguage.Rules.get -> eQuantic.UI.Code.CodeLanguageRules!
+eQuantic.UI.Code.MarkdownLanguage.Folds.get -> eQuantic.UI.Code.ICodeFoldProvider?
+eQuantic.UI.Code.MarkdownLanguage.Tokenize(string! line, eQuantic.UI.Code.CodeState! state, System.Collections.Generic.List<eQuantic.UI.Code.CodeToken>! into) -> eQuantic.UI.Code.CodeState!
+eQuantic.UI.Code.MarkdownLanguage
+eQuantic.UI.Code.MarkupLanguage.OpensBlock(string! before) -> bool
+eQuantic.UI.Code.MarkupLanguage.ClosesBlock(string! after) -> bool
+abstract eQuantic.UI.Code.MarkupLanguage.Name.get -> string!
+eQuantic.UI.Code.MarkupLanguage.Rules.get -> eQuantic.UI.Code.CodeLanguageRules!
+virtual eQuantic.UI.Code.MarkupLanguage.HasBareAttributes.get -> bool
+virtual eQuantic.UI.Code.MarkupLanguage.IsVoid(string! name) -> bool
+virtual eQuantic.UI.Code.MarkupLanguage.ElementOf(string! name) -> int
+virtual eQuantic.UI.Code.MarkupLanguage.ElementAfter(int element, string! attribute, string! value) -> int
+virtual eQuantic.UI.Code.MarkupLanguage.LanguageOf(int element) -> eQuantic.UI.Code.ICodeLanguage?
+virtual eQuantic.UI.Code.MarkupLanguage.NameOf(int element) -> string!
+eQuantic.UI.Code.MarkupLanguage.Tokenize(string! line, eQuantic.UI.Code.CodeState! state, System.Collections.Generic.List<eQuantic.UI.Code.CodeToken>! into) -> eQuantic.UI.Code.CodeState!
+eQuantic.UI.Code.MarkupLanguage
+eQuantic.UI.Code.MarkupLanguage.MarkupLanguage() -> void
+override eQuantic.UI.Code.PhpLanguage.Tokenize(string! line, eQuantic.UI.Code.CodeState! state, System.Collections.Generic.List<eQuantic.UI.Code.CodeToken>! into) -> eQuantic.UI.Code.CodeState!
+eQuantic.UI.Code.PlainTextLanguage.Tokenize(string! line, eQuantic.UI.Code.CodeState! state, System.Collections.Generic.List<eQuantic.UI.Code.CodeToken>! into) -> eQuantic.UI.Code.CodeState!
+eQuantic.UI.Code.PythonLanguage.Tokenize(string! line, eQuantic.UI.Code.CodeState! state, System.Collections.Generic.List<eQuantic.UI.Code.CodeToken>! into) -> eQuantic.UI.Code.CodeState!
+override eQuantic.UI.Code.XmlLanguage.Name.get -> string!
+eQuantic.UI.Code.CodeIndentGuides.CodeIndentGuides(eQuantic.UI.Code.CodeDocument! document, eQuantic.UI.Code.ICodeLanguage! language) -> void

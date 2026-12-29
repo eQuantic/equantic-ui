@@ -13,8 +13,13 @@ namespace eQuantic.UI.Code;
 public sealed class CodeHighlighter
 {
     private readonly List<List<CodeToken>> _tokens = [];
-    private readonly List<int> _endStates = [];
+    private readonly List<CodeState> _endStates = [];
     private readonly CodeBracketLayer _brackets = new();
+
+    // The last place a language was asked for and the answer, which every frame asks again while the caret is on a bracket.
+    private CodeDocument? _askedIn;
+    private CodePosition _askedAt;
+    private ICodeLanguage? _answered;
 
     public CodeHighlighter(ICodeLanguage language) => Language = language;
 
@@ -42,6 +47,71 @@ public sealed class CodeHighlighter
         _tokens.Clear();
         _endStates.Clear();
         _brackets.TrimTo(0);
+        _askedIn = null;
+    }
+
+    /// <summary>The language in force at <paramref name="position"/>: <see cref="Language"/>, or the one the document holds there,
+    /// as a page holds the script it runs and a README the code of a fence. Inside a word it is the word's.</summary>
+    public ICodeLanguage LanguageAt(CodeDocument document, CodePosition position)
+    {
+        var at = document.Clamp(position);
+        if (_answered is { } known && _askedIn == document && _askedAt == at) return known;
+        var column = at.Column;
+        foreach (var token in GrammarFor(document, at.Line))
+            if (token.Start < column && column < token.End) column = token.End;
+        var language = HeldAt(document, at.Line, column).Language;
+        _askedIn = document;
+        _askedAt = at;
+        _answered = language;
+        return language;
+    }
+
+    /// <summary>The language <paramref name="line"/> is written in as a whole: the one it starts in, or the one around that when the
+    /// first thing on the line leaves it, as the tag that closes a script does.</summary>
+    internal ICodeLanguage LanguageOf(CodeDocument document, int line)
+    {
+        var before = StateBefore(document, line);
+        if (before.Inside is null)
+        {
+            // A document may start in what it holds, as one of PHP does with the first tag of its page.
+            var words = GrammarFor(document, line);
+            return before != CodeState.Start || words.Count == 0 || _endStates[line] is { Inside: null, Inner: null }
+                ? Language
+                : HeldAt(document, line, words[0].End).Language;
+        }
+        var text = document.Line(line);
+        var end = document.IndentOf(line).Length;
+        while (end < text.Length && !char.IsWhiteSpace(text[end])) end++;
+        var first = HeldAt(document, line, 0);
+        var after = HeldAt(document, line, end);
+        return after.Depth < first.Depth ? after.Language : first.Language;
+    }
+
+    /// <summary>The innermost language held at a column, and how many it is held in.</summary>
+    private (ICodeLanguage Language, int Depth) HeldAt(CodeDocument document, int line, int column)
+    {
+        var state = StateBefore(document, line);
+        // What a whole line ends in is known: a key at the end of a long one reads none of it again.
+        if (column == document.Line(line).Length && column > 0) state = StateBefore(document, line + 1);
+        else if (column > 0) state = Language.Tokenize(document.Line(line)[..column], state, new List<CodeToken>());
+        var language = Language;
+        var depth = 0;
+        // One that starts with the next line, as the code of a fence does, has no state yet and is not in force on this one.
+        while (state.Inside is { } inside && (column == 0 || state.Inner is not null))
+        {
+            language = inside;
+            depth++;
+            state = state.Inner ?? CodeState.Start;
+        }
+        return (language, depth);
+    }
+
+    /// <summary>The state <paramref name="line"/> starts in.</summary>
+    private CodeState StateBefore(CodeDocument document, int line)
+    {
+        if (line == 0) return CodeState.Start;
+        EnsureThrough(document, line - 1);
+        return _endStates[line - 1];
     }
 
     /// <summary>The colours of one line: the grammar's tokens, tokenizing (and caching) whatever is missing above it,
@@ -73,6 +143,7 @@ public sealed class CodeHighlighter
     public int LineChanged(CodeDocument document, int line, int linesInserted = 0, int linesRemoved = 0)
     {
         _brackets.TrimTo(line);
+        _askedIn = null;
         if (linesInserted != linesRemoved)
         {
             // The line COUNT moved: everything below shifted, and a cache indexed by line number
@@ -107,7 +178,7 @@ public sealed class CodeHighlighter
         while (_tokens.Count <= line && _tokens.Count < document.LineCount)
         {
             var index = _tokens.Count;
-            var state = index == 0 ? 0 : _endStates[index - 1];
+            var state = index == 0 ? CodeState.Start : _endStates[index - 1];
             var tokens = new List<CodeToken>();
             var endState = Language.Tokenize(document.Line(index), state, tokens);
             _tokens.Add(tokens);
@@ -119,7 +190,7 @@ public sealed class CodeHighlighter
     /// kept while its tokens are the same list (<c>CodeBlock</c>) would keep the colours it had.</summary>
     private void Retokenize(CodeDocument document, int line)
     {
-        var state = line == 0 ? 0 : _endStates[line - 1];
+        var state = line == 0 ? CodeState.Start : _endStates[line - 1];
         var tokens = new List<CodeToken>();
         _endStates[line] = Language.Tokenize(document.Line(line), state, tokens);
         _tokens[line] = tokens;

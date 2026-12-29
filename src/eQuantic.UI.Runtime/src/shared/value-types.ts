@@ -1820,6 +1820,7 @@ export interface AppTheme {
 export function codeTokenColor(theme: AppTheme, kind: string): ColorToken {
   switch (kind) {
     case 'keyword':
+    case 'heading':
       return theme.colors('primary').base;
     case 'type':
       return theme.colors('info').base;

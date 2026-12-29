@@ -213,8 +213,8 @@ export class TextRun {
   content: string;
   color: ColorTokenValue | null;
   mono: boolean;
-  /** Inline emphasis (C# `TextRun.Weight`) — the camelCased FontWeight name. */
-  weight: string | null = null;
+  /** Inline emphasis (C# `TextRun.Weight`) — the camelCased FontWeight name, or the number a `TypeStyle` may say it by. */
+  weight: string | number | null = null;
   /** The SLANTED cut for this run (C# `TextRun.Italic`) — markdown's `*single asterisk*`. */
   italic = false;
   /** A size of its own, for a run that is not the size of the text around it (C# `TextRun.StyleOverride`). */

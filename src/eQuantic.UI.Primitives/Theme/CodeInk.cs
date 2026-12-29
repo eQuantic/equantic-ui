@@ -24,6 +24,8 @@ internal static class CodeInk
         CodeTokenKind.BracketSecond => theme.Colors(Variant.Info).Base,
         CodeTokenKind.BracketThird => theme.Colors(Variant.Success).Base,
         CodeTokenKind.BracketUnpaired => theme.Colors(Variant.Destructive).Base,
+        // Strong and emphasised text is the text's own colour, and stands out by how it is drawn.
+        CodeTokenKind.Heading => theme.Colors(Variant.Primary).Base,
         CodeTokenKind.Operator => theme.TextSecondary,
         CodeTokenKind.Punctuation => theme.TextSecondary,
         _ => theme.TextPrimary,

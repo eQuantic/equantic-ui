@@ -679,7 +679,7 @@ public sealed class CodeEditorController : ICodeSurfaceModel
         {
             var language = Highlighter.Language;
             if (_guides is { } kept && kept.Document == _document && _guidesLanguage == language) return kept;
-            var guides = new CodeIndentGuides(_document, language.Rules);
+            var guides = new CodeIndentGuides(_document, language);
             _guides = guides;
             _guidesLanguage = language;
             return guides;
@@ -1276,8 +1276,8 @@ public sealed class CodeEditorController : ICodeSurfaceModel
             !ReadOnly && (_others.Count > 0 || !_selection.IsEmpty || Caret != CodePosition.Start),
         CodeCommand.DeleteRight or CodeCommand.DeleteWordRight =>
             !ReadOnly && (_others.Count > 0 || !_selection.IsEmpty || Caret != _document.End),
-        // A language with no line comment (JSON, plain text) has nothing to toggle.
-        CodeCommand.ToggleLineComment => !ReadOnly && Rules.LineComment is not null,
+        // A language with no comment (JSON, plain text) has nothing to toggle.
+        CodeCommand.ToggleLineComment => !ReadOnly && HasComment(Highlighter.LanguageOf(_document, Caret.Line).Rules),
         CodeCommand.Indent or CodeCommand.Outdent => !ReadOnly && !TabMovesFocus,
         CodeCommand.Undo => !ReadOnly && History.CanUndo,
         CodeCommand.Redo => !ReadOnly && History.CanRedo,
@@ -2037,7 +2037,8 @@ public sealed class CodeEditorController : ICodeSurfaceModel
     private bool TypeAtCaret(char c)
     {
         if (ReadOnly) return false;
-        CodeLanguageRules rules = Rules;
+        var language = LanguageAtCaret;
+        var rules = RulesAtCaret;
 
         // Wrapping a selection in a pair keeps the selection — that is the point of doing it.
         if (!_selection.IsEmpty)
@@ -2102,25 +2103,37 @@ public sealed class CodeEditorController : ICodeSurfaceModel
             }
         }
 
-        // A closing bracket typed where only indentation stands before it steps back one level, to
-        // the block it closes: what the language's OutdentOn has always said, and nothing read.
-        if (_selection.IsEmpty && rules.OutdentOn.Contains(c))
+        // What closes a block, typed where only indentation stands before it, steps back one level, to the block it
+        // closes: what the language says closes one, and nothing read. The document's own language is asked too, whose
+        // tag is what closes a script.
+        if (_selection.IsEmpty)
         {
-            var indent = line[..Caret.Column];
-            if (indent.Length > 0 && indent.Trim().Length == 0)
+            var head = line[..Caret.Column];
+            var indent = head.Length - head.TrimStart().Length;
+            if (indent > 0 && (Closes(language, head[indent..], c) || Closes(Highlighter.Language, head[indent..], c)))
             {
-                var off = StepOff(indent);
-                return Edit(new CodeRange(new CodePosition(Caret.Line, 0), Caret), indent[off..] + c, true);
+                var off = StepOff(head, rules);
+                return Edit(new CodeRange(new CodePosition(Caret.Line, 0), Caret), head[off..] + c, true);
             }
         }
 
         return Edit(_selection, c.ToString(), true);
     }
 
+    /// <summary>The language the primary caret is in: the document's, or the one held there (<see cref="CodeHighlighter.LanguageAt"/>).</summary>
+    private ICodeLanguage LanguageAtCaret => Highlighter.LanguageAt(_document, Caret);
+
+    /// <summary>What <see cref="LanguageAtCaret"/> is edited by.</summary>
+    private CodeLanguageRules RulesAtCaret => LanguageAtCaret.Rules;
+
+    /// <summary>Whether <paramref name="c"/> is what makes <paramref name="head"/> close a block.</summary>
+    private static bool Closes(ICodeLanguage language, string head, char c) => !language.ClosesBlock(head) && language.ClosesBlock(head + c);
+
     /// <summary>
     /// Enter, at every caret, with the indentation a reader expects: the new line inherits the current
     /// one's, and gains a level when the line ends on something that opens one. Between a pair — the
-    /// caret sitting inside <c>{}</c> — it opens the block and puts the closing brace on its own line.
+    /// caret sitting inside <c>{}</c> — it opens the block and puts the closing brace on its own line. A line
+    /// of a list goes on with the list, and one with nothing after its mark ends it.
     /// </summary>
     public bool InsertNewLine() => AtEveryCaret(NewLineAtCaret);
 
@@ -2128,36 +2141,36 @@ public sealed class CodeEditorController : ICodeSurfaceModel
     private bool NewLineAtCaret()
     {
         if (ReadOnly) return false;
-        CodeLanguageRules rules = Rules;
+        // The line's language, and not the caret's: after the tag that opens a script the caret is in the script, and the block
+        // that opens there is the page's.
+        var language = Highlighter.LanguageOf(_document, Caret.Line);
         var line = _document.Line(Caret.Line);
         var indent = _document.IndentOf(Caret.Line);
-        var step = IndentStep;
-
+        var step = IndentStep(language.Rules);
+        var before = line[..Math.Min(Caret.Column, line.Length)];
         var afterCaret = Caret.Column < line.Length ? line[Caret.Column..].TrimStart() : string.Empty;
 
-        var opens = OpensBlock(line[..Math.Min(Caret.Column, line.Length)]);
-        var closesNext = afterCaret.Length > 0 && rules.OutdentOn.Contains(afterCaret[0]);
+        var mark = language.Continues(before);
+        if (mark is null)
+        {
+            if (_selection.IsEmpty && afterCaret.Length == 0)
+                return Edit(new CodeRange(new CodePosition(Caret.Line, indent.Length), Caret), string.Empty, false);
+            mark = language.Continues(line) ?? string.Empty;
+        }
 
-        if (opens && closesNext)
+        var opens = language.OpensBlock(before);
+        if (opens && language.ClosesBlock(afterCaret))
         {
             // Between the pair: an empty indented line, and the closer drops below it.
             if (!Edit(_selection, $"\n{indent}{step}\n{indent}", false)) return false;
             Select(new CodeRange(new CodePosition(Caret.Line - 1, indent.Length + step.Length)), keepCell: false);
             return true;
         }
-        return Edit(_selection, "\n" + indent + (opens ? step : string.Empty), false);
+        return Edit(_selection, "\n" + indent + (opens ? step : string.Empty) + mark, false);
     }
 
-    /// <summary>One step of indentation, as Tab writes it: the language's spaces, or a tab.</summary>
-    private string IndentStep => Rules.InsertSpaces ? new string(' ', Rules.IndentWidth) : "\t";
-
-    /// <summary>Whether a new line after <paramref name="text"/> gains a step: the text ends, white space
-    /// aside, on what opens a block.</summary>
-    private bool OpensBlock(string text)
-    {
-        var trimmed = text.TrimEnd();
-        return trimmed.Length > 0 && Rules.IndentAfter.Contains(trimmed[^1]);
-    }
+    /// <summary>One step of indentation, as Tab writes it in a language: its spaces, or a tab.</summary>
+    private static string IndentStep(CodeLanguageRules rules) => rules.InsertSpaces ? new string(' ', rules.IndentWidth) : "\t";
 
     /// <summary>Backspace, at every caret: the selection if there is one, else the character before the
     /// caret — and a whole indent step when the caret sits in leading whitespace, because that is what put
@@ -2182,12 +2195,13 @@ public sealed class CodeEditorController : ICodeSurfaceModel
         if (motion == CodeMotion.LineBoundary && Caret.Column > 0)
             return Edit(new CodeRange(Caret with { Column = 0 }, Caret), string.Empty, false);
 
+        var rules = RulesAtCaret;
         var line = _document.Line(Caret.Line);
         var indent = _document.IndentOf(Caret.Line).Length;
-        if (Caret.Column > 0 && Caret.Column <= indent && Rules.InsertSpaces)
+        if (Caret.Column > 0 && Caret.Column <= indent && rules.InsertSpaces)
         {
             // Back to the previous stop ON SCREEN, over a tab in the indent too.
-            var width = Rules.IndentWidth;
+            var width = rules.IndentWidth;
             var cells = CellsOf(Caret.Line).WithoutHints;
             var cell = cells.CellOf(Caret.Column);
             var stop = cell % width == 0 ? cell - width : cell - cell % width;
@@ -2199,8 +2213,8 @@ public sealed class CodeEditorController : ICodeSurfaceModel
         {
             var before = line[Caret.Column - 1];
             var after = line[Caret.Column];
-            var paired = Rules.Brackets.Any(p => p.Open == before && p.Close == after)
-                || (Rules.Quotes.Contains(before) && before == after);
+            var paired = rules.Brackets.Any(p => p.Open == before && p.Close == after)
+                || (rules.Quotes.Contains(before) && before == after);
             if (paired)
             {
                 return Edit(new CodeRange(Caret with { Column = Caret.Column - 1 },
@@ -2252,10 +2266,11 @@ public sealed class CodeEditorController : ICodeSurfaceModel
     /// <summary>One step of indentation typed at the primary caret alone.</summary>
     private bool IndentAtCaret()
     {
-        if (!Rules.InsertSpaces) return Edit(_selection, "\t", false);
+        var rules = RulesAtCaret;
+        if (!rules.InsertSpaces) return Edit(_selection, "\t", false);
         // The stop is ON SCREEN: counted in columns, a caret after a tab or a wide character
         // stopped short of it or ran past it.
-        var width = Rules.IndentWidth;
+        var width = rules.IndentWidth;
         var cell = CellsOf(Caret.Line).WithoutHints.CellOf(Caret.Column);
         return Edit(_selection, new string(' ', width - cell % width), false);
     }
@@ -2282,13 +2297,14 @@ public sealed class CodeEditorController : ICodeSurfaceModel
     private List<CodeCaret>? ShiftBlock(List<CodeCaret> carets, bool add)
     {
         var (first, last) = BlockLines(carets);
-        var step = IndentStep;
+        var rules = Highlighter.LanguageOf(_document, first).Rules;
+        var step = IndentStep(rules);
         var changes = new List<int>();
         var changed = false;
         for (var line = first; line <= last; line++)
         {
             var text = _document.Line(line);
-            var change = add ? (text.Length == 0 ? 0 : step.Length) : StepOff(text);
+            var change = add ? (text.Length == 0 ? 0 : step.Length) : StepOff(text, rules);
             changes.Add(change);
             changed = changed || change > 0;
         }
@@ -2337,25 +2353,92 @@ public sealed class CodeEditorController : ICodeSurfaceModel
 
     /// <summary>How much of one step of indentation <paramref name="text"/> begins with: a tab is a
     /// whole step, and a line indented by fewer spaces than a step gives up all of them.</summary>
-    private int StepOff(string text)
+    private static int StepOff(string text, CodeLanguageRules rules)
     {
         if (text.Length > 0 && text[0] == '\t') return 1;
         var off = 0;
-        while (off < text.Length && off < Rules.IndentWidth && text[off] == ' ') off++;
+        while (off < text.Length && off < rules.IndentWidth && text[off] == ' ') off++;
         return off;
     }
 
     /// <summary>
     /// ⌘/ — comments every caret's lines, or un-comments them when they are ALL commented already, each
-    /// block of lines deciding for itself, as each of VS Code's cursors does. An edit a line, so a problem
-    /// travels with its text. A language with no line comment does nothing, which is the only correct
-    /// answer for JSON.
+    /// block of lines deciding for itself, as each of VS Code's cursors does, in the language its first line is
+    /// written in. An edit a line, so a problem travels with its text. A language with a block comment alone gets
+    /// one around the lines, and one with neither does nothing, which is the only correct answer for JSON.
     /// </summary>
     public bool ToggleLineComment()
     {
-        if (ReadOnly || Rules.LineComment is not { } marker) return false;
-        AtEveryBlock(SelectedLinesOf, touching: false, carets => CommentBlock(carets, marker));
+        if (!CanExecute(CodeCommand.ToggleLineComment)) return false;
+        AtEveryBlock(SelectedLinesOf, touching: false, CommentLines);
         return true;
+    }
+
+    private static bool HasComment(CodeLanguageRules rules) => rules.LineComment is not null || rules.BlockComment is not null;
+
+    /// <summary>One block's lines commented as their language does it. Null when no line changes.</summary>
+    private List<CodeCaret>? CommentLines(List<CodeCaret> carets)
+    {
+        var (first, last) = BlockLines(carets);
+        var rules = Highlighter.LanguageOf(_document, first).Rules;
+        var page = Rules;
+        // The page's own comment comes off a line it made another language's: the tag that closes a script, commented, is the script's.
+        if (page.LineComment is null && page.BlockComment is { } around && IsWrapped(first, last, around.Open, around.Close)) rules = page;
+        if (rules.LineComment is { } marker) return CommentBlock(carets, marker);
+        return rules.BlockComment is { } marks ? WrapInComment(carets, first, last, marks.Open, marks.Close) : null;
+    }
+
+    /// <summary>Whether the lines from <paramref name="first"/> to <paramref name="last"/> are one comment, from the first character that
+    /// is no space to the last.</summary>
+    private bool IsWrapped(int first, int last, string open, string close)
+    {
+        var head = _document.Line(first).Trim();
+        return head.StartsWith(open, StringComparison.Ordinal) && _document.Line(last).TrimEnd().EndsWith(close, StringComparison.Ordinal)
+            && (first != last || head.Length >= open.Length + close.Length);
+    }
+
+    /// <summary>The lines from <paramref name="first"/> to <paramref name="last"/> in one comment, from the first character of the
+    /// first that is no space to the end of the last, or out of it when they already are.</summary>
+    private List<CodeCaret> WrapInComment(List<CodeCaret> carets, int first, int last, string open, string close)
+    {
+        var start = new CodePosition(first, _document.IndentOf(first).Length);
+        var end = new CodePosition(last, _document.Line(last).TrimEnd().Length);
+        if (end < start) end = start;
+        var head = _document.Line(first)[start.Column..];
+        var tail = _document.Line(last)[..end.Column];
+        var room = first == last ? end.Column - start.Column : int.MaxValue;
+        var wrapped = IsWrapped(first, last, open, close);
+
+        // How many of each line the opening mark and the closing one put in, or take out, at the two places.
+        var opening = open.Length + 1;
+        var closing = close.Length + 1;
+        if (wrapped)
+        {
+            if (head.Length <= open.Length || head[open.Length] != ' ') opening--;
+            if (room < opening + closing || tail.Length <= close.Length || tail[^(close.Length + 1)] != ' ') closing--;
+            Edit(new CodeRange(end with { Column = end.Column - closing }, end), string.Empty, false);
+            Edit(new CodeRange(start, start with { Column = start.Column + opening }), string.Empty, false);
+        }
+        else
+        {
+            Edit(new CodeRange(end), " " + close, false);
+            Edit(new CodeRange(start), open + " ", false);
+        }
+
+        var left = new List<CodeCaret>();
+        foreach (var caret in carets)
+            left.Add(caret with { Selection = new CodeRange(Moved(caret.Selection.Anchor), Moved(caret.Selection.Focus)) });
+        return left;
+
+        CodePosition Moved(CodePosition position)
+        {
+            var column = position.Column;
+            if (position.Line == last && wrapped) column = Shifted(column, end.Column - closing, closing, 0);
+            if (position.Line != first) return position with { Column = column };
+            // What stands where the comment opens goes in it with the text it stands before.
+            if (!wrapped) return position with { Column = column < start.Column ? column : column + opening };
+            return position with { Column = Shifted(column, start.Column, opening, 0) };
+        }
     }
 
     /// <summary>One block's lines commented, or un-commented when every one of them that holds text is.
@@ -2826,7 +2909,8 @@ public sealed class CodeEditorController : ICodeSurfaceModel
             var range = at(selection);
             ranges[selection] = range;
             var copy = CodeSnippetExpansion.Of(snippet, name => SnippetVariable(name, selection),
-                _document.IndentOf(_document.Clamp(range.Start).Line), IndentStep);
+                _document.IndentOf(_document.Clamp(range.Start).Line),
+                IndentStep(Highlighter.LanguageAt(_document, range.Start).Rules));
             // An editor of one line takes no copy that breaks one, and then nothing changes, the session
             // before it included: refused copy by copy, the stops were placed on text never written (Copilot
             // on #1079).
@@ -3500,7 +3584,8 @@ public sealed class CodeEditorController : ICodeSurfaceModel
             return Edit(new CodeRange(new CodePosition(line, 0)), indent + "\n", false,
                 new CodeRange(new CodePosition(line, indent.Length)));
         var text = _document.Line(line);
-        var opened = indent + (OpensBlock(text) ? IndentStep : string.Empty);
+        var language = Highlighter.LanguageOf(_document, line);
+        var opened = indent + (language.OpensBlock(text) ? IndentStep(language.Rules) : string.Empty);
         return Edit(new CodeRange(new CodePosition(line, text.Length)), "\n" + opened, false,
             new CodeRange(new CodePosition(line + 1, opened.Length)));
     }
@@ -3726,7 +3811,7 @@ public sealed class CodeEditorController : ICodeSurfaceModel
         if (here.Column >= line.Length) return null;
         var c = line[here.Column];
 
-        foreach (var (open, close) in Rules.Brackets)
+        foreach (var (open, close) in Highlighter.LanguageAt(_document, here).Rules.Brackets)
         {
             if (c == open) return ScanForBracket(here, open, close, forward: true);
             if (c == close) return ScanForBracket(here, close, open, forward: false);

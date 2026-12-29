@@ -538,7 +538,7 @@ export interface TextRunValue {
   /** The SLANTED cut for this run (C# `TextRun.Italic`) — markdown's `*single asterisk*`. */
   italic?: boolean;
   /** Inline emphasis (C# `TextRun.Weight`) — the camelCased FontWeight name. */
-  weight?: string | null;
+  weight?: string | number | null;
   /**
    * A SIZE of its own (C# `TextRun.StyleOverride`) — inline code at 13.5 inside a 16 paragraph.
    * Only the size is taken: the run keeps the paragraph's line box, which is what makes it a run.

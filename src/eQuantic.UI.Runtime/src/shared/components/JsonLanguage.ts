@@ -1,5 +1,6 @@
 import { $eq } from "../runtime-exports";
 import { CodeLanguageRules } from "./CodeLanguageRules";
+import { CodeState } from "./CodeState";
 import { CodeToken } from "./CodeToken";
 
 export class JsonLanguage {
@@ -17,7 +18,7 @@ export class JsonLanguage {
         return 'JSON';
     }
 
-    tokenize(line: string, _state: number, into: CodeToken[]) {
+    tokenize(line: string, _state: CodeState, into: CodeToken[]) {
         let i = 0;
         while (i < line.length) {
             let c = line[i];
@@ -60,7 +61,7 @@ export class JsonLanguage {
             $eq.collections.listAdd(into, new CodeToken(i, 1, 'punctuation'));
             i = i + 1 | 0;
         }
-        return 0;
+        return CodeState.fromInt(0);
     }
 
     static isJsonWhiteSpace(c: string) {
@@ -70,6 +71,23 @@ export class JsonLanguage {
     static nextNonSpace(line: string, from: number) {
         for (let i = from; i < line.length; i = i + 1 | 0) if (!JsonLanguage.isJsonWhiteSpace(line[i])) return line[i];
         return '\u0000';
+    }
+
+    get folds(): any {
+        return null;
+    }
+
+    opensBlock(before: string) {
+        let text = $eq.text.trimEnd(before);
+        return text.length > 0 && this.rules.indentAfter.includes(text[text.length - 1]);
+    }
+
+    closesBlock(after: string) {
+        return after.length > 0 && this.rules.outdentOn.includes(after[0]);
+    }
+
+    continues(_before: string) {
+        return '';
     }
 
     toString(): string {
