@@ -268,7 +268,12 @@ public sealed class AServerMarkOnAnAccessorTests
 
         var built = solution.Build();
 
-        if (told is null) built.Errors.Should().NotContain("error EQ");
+        if (told is null)
+        {
+            // An event's accessor does stay there, and is handed the mark by the one it answers (#3277).
+            built.Errors.Should().NotContain("error EQ");
+            built.Module("Store").Should().NotContain("served");
+        }
         else built.ErrorsIn("App").Should().ContainSingle(built.Errors).Which.Should().Contain("Store.cs(3,").And.Contain("EQ2019").And.Contain(told)
             .And.Contain("Implement the interface in a [ServerOnly] class").And.NotContain("take the mark off");
     }

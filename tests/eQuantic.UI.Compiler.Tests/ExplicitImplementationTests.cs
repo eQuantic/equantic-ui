@@ -567,9 +567,9 @@ public class ExplicitImplementationTests
     }
 
     /// <summary>A member kept on the server is where a hand-off ends: its body never runs in the browser, so the
-    /// explicit implementation that calls it is written, and an app's build refuses the call there (EQ2010),
+    /// explicit implementation that calls it is written, and the call is refused there (EQ2010),
     /// where following the body left the explicit one out and the refusal with it (Copilot's third review of
-    /// #1139). Here, with no reference for the attribute to bind to, the call is written.</summary>
+    /// #1139). A compilation with no reference for the attribute to bind to refuses it too, by the name (#3277).</summary>
     [Fact]
     public void AMemberKeptOnTheServer_IsWhereAHandOffEnds()
     {
@@ -582,9 +582,9 @@ public class ExplicitImplementationTests
             }
             """, "Hidden");
 
-        result.Errors.Should().BeEmpty();
-        result.TypeScript.Should().Contain("return this.secret();");
-        Declared(result.TypeScript, "run").Should().Be(1);
+        var told = result.Errors.Should().ContainSingle().Which;
+        told.Code.Should().Be("EQ2010");
+        told.Message.Should().Contain("'Hidden.Secret'");
     }
 
     /// <summary>A component's server action is a stub in the browser, whose body runs on the server, so an

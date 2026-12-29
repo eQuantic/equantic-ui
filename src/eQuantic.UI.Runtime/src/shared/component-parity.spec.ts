@@ -90,6 +90,7 @@ import { CustomMultiChildLayout } from './custom-layout-nodes';
 import { Focus, FocusScope } from './focus-nodes';
 import { MultiChildLayoutDelegate } from './layout-delegates';
 import { Listener } from './listener-node';
+import { Measured } from './measured-node';
 import { RawGestureDetector } from './raw-gesture-detector-node';
 import { Sortable, SortableItem } from './sortable-nodes';
 import { TableViewCell } from './table-nodes';
@@ -830,6 +831,19 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
         ),
       ),
     ),
+    // A node that reports its child's size (#2067): a div that passes the child's fill and cap through, under a
+    // control too, its marker the client's alone, and a stack reads through it to a layer that paints nothing.
+    measured: still(
+      column(
+        8,
+        new Measured(
+          new Box(new BoxStyle({ width: SizeValue.fill, maxWidth: SizeValue.from(320), height: 40 })),
+          () => {},
+        ),
+        new Pressable(new Measured(liftCard(), () => {}), () => {}),
+        new Stack().with(liftCard()).with(new Measured(new Box(), () => {})),
+      ),
+    ),
     // A value that moves (#1559): the child built for the value the node appears at, in a wrapper that draws no
     // box; a control around it reads the fill and the cap of what it built, as it does through an InView.
     'animated-builder': still(
@@ -1028,6 +1042,13 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     'text-input': still(new TextInput('value', null, new Text('Label'))),
     'text-input-kind': still(
       new TextInput('a@b', null, new Text('E-mail'), null, new Text('Where the receipt goes'), null, null, 'large', null, 'email', 'to', '@work'),
+    ),
+    // Several lines (#2836): the first stands where the field of one line has its text, with what is beside it on that line.
+    'text-input-lines': still(
+      new TextInput(
+        'one\ntwo', () => {}, new Text('Message'), null, new Text('Typed into'), null, new Icon(IconGlyph.fromIcons('mail')), 'large',
+        new Icon(IconGlyph.fromIcons('info')), 'text', 'to', 'all', null, null, false, false, false, null, null, 4,
+      ),
     ),
     'text-input-typed': still(new TextInput('value', () => {}, new Text('Label'), null, new Text('Typed into'))),
     'money-input': still(new MoneyInput(123450n, null, new Text('Price'), Currency.euro, null, null, null, new Text('VAT included'))),
@@ -1686,6 +1707,64 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
         ),
       ),
     ),
+    // A section of other colours (C# twin, #2310, #2311).
+    'theme-colours-differ': still(new Theme(brandColours(), colouredLines())),
+    'theme-colours-equal': still(new Theme({ ...photonTheme, list: new ListTheme({ itemHeight: 61 }) } as AppTheme, colouredLines())),
+    'theme-colours-nested': still(new Theme(brandColours(), new Theme(statedColours(), new Text('Pricing')))),
+    'theme-colours-nested-apart': still(
+      new Theme(
+        statedColours(),
+        column(8, new Theme(photonTheme, colouredLines()), new Text('after'), new Theme(statedColours(), new Text('again'))),
+      ),
+    ),
+    'theme-colours-under-a-foreground': still(
+      new Box(new BoxStyle({ foreground: photonTheme.linkColor }), new Theme(brandColours(), new Text('Pricing'))),
+    ),
+    'theme-colours-under-a-hover': still(
+      new Box(
+        new BoxStyle({ hover: new StyleDiff({ foreground: photonTheme.linkColor }) }),
+        new Theme(brandColours(), new Pressable(new Text('Pricing'), () => {})),
+      ),
+    ),
+    // SimulatedState.Hovered, then SimulatedState.Pressed
+    'theme-colours-under-a-pictured-hover': still(
+      new Simulated(
+        1,
+        new Box(
+          new BoxStyle({ hover: new StyleDiff({ foreground: photonTheme.linkColor }) }),
+          new Theme(brandColours(), new Text('Pricing')),
+        ),
+      ),
+    ),
+    'theme-colours-in-a-disabled-control-pictured-pressed': still(
+      new Pressable(
+        new Simulated(
+          1 | 2,
+          new Box(
+            new BoxStyle({
+              hover: new StyleDiff({ foreground: photonTheme.linkColor }),
+              pressed: new StyleDiff({ foreground: photonTheme.linkColor }),
+            }),
+            new Theme(brandColours(), new Text('Pricing')),
+          ),
+        ),
+        () => {},
+        null,
+        null,
+        true,
+      ),
+    ),
+    'theme-colours-on-a-collapsing-header': still(
+      new Pinned(
+        new Theme(
+          brandColours(),
+          new Box(new BoxStyle({ collapsed: new StyleDiff({ foreground: photonTheme.linkColor }) }), new Text('Pricing')),
+        ),
+        0,
+        { collapseExtent: 144 },
+      ),
+    ),
+    'bridge-colours-differ': still(new VisualNodeComponent(colouredLines() as never, brandColours())),
     'bridge-spacing-differ': still(new VisualNodeComponent(facedLines() as never, spacingTheme(6))),
     'bridge-spacing-equal': still(new VisualNodeComponent(facedLines() as never, spacingTheme(4))),
     'shifted-centre': still(
@@ -1760,6 +1839,30 @@ function section(): AppTheme {
 /** Photon's theme on a grid of `unit` dp (C# twin: `Theme.With(spacing: SpaceScale.OnGrid(unit))`). */
 function spacingTheme(unit: number): AppTheme {
   return { ...photonTheme, spacing: SpaceScale.onGrid(unit) } as AppTheme;
+}
+
+/** The section the colour cases place (C# twin: `BrandColours`). */
+function brandColours(): AppTheme {
+  return { ...photonTheme, textPrimary: photonTheme.background, background: photonTheme.linkColor } as AppTheme;
+}
+
+/** One that states what Photon's leaves unsaid too (C# twin: `StatedColours`). */
+function statedColours(): AppTheme {
+  return {
+    ...photonTheme,
+    textPrimary: photonTheme.linkColor,
+    onSelection: photonTheme.textInverse,
+    scrollbarThumb: photonTheme.linkColor,
+  } as AppTheme;
+}
+
+/** What a section's colours reach (C# twin: `ColouredLines`). */
+function colouredLines(): Column {
+  const lines = new Column(8);
+  lines.add(new Text('Pricing') as never);
+  lines.add(new Box(new BoxStyle({ background: photonTheme.background }), new Text('literal')) as never);
+  lines.add(new TextEntry('typed', null, 'Field') as never);
+  return lines;
 }
 
 /** A paragraph and a line of code (C# twin: `FacedLines`). */
@@ -1905,7 +2008,7 @@ function canonical(node: HtmlNode): unknown {
     // has no room to measure. An animated builder's wrapper is a ninth (#1559): a frame finds the wrapper by it
     // to draw the child again, and the server draws once. A custom layout's box is a tenth (#1556): the commit finds
     // it by the key to run the app's delegate, which the server never runs.
-    if (key === 'data-eq-scroll' || key === 'data-eq-inview' || key === 'data-eq-table' || key === 'data-eq-cell'
+    if (key === 'data-eq-scroll' || key === 'data-eq-inview' || key === 'data-eq-measured' || key === 'data-eq-table' || key === 'data-eq-cell'
       || key === 'data-eq-sheet' || key === 'data-eq-code' || key === 'data-eq-glide'
       || key === 'data-eq-focus-scope' || key === 'data-eq-layout-builder' || key === 'data-eq-animated-builder'
       || key === 'data-eq-custom-layout')

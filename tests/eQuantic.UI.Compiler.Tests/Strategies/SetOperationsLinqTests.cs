@@ -109,7 +109,7 @@ public class SetOperationsLinqTests
     {
         var result = TestHelper.ConvertExpression("list.Except(otherList).Count()");
         result.Should().Contain("(($0, $1) => $eq.query.defer(($src) => [...$eq.collections.hashSet('item', $src)].filter(($x) => !$eq.collections.contains($1, $x, 'item')), $0, 'first'))(this.list, this.otherList)");
-        result.Should().Contain(".length");
+        result.Should().StartWith("$eq.query.count(");
     }
 
     // ============ Real-World Scenarios ============
