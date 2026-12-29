@@ -21,8 +21,7 @@ internal static class ServerContractsAnsweredElsewhere
     {
         if (model is null || model.SyntaxTree != type.SyntaxTree || model.GetDeclaredSymbol(type) is not INamedTypeSymbol declared) yield break;
         foreach (var answered in ServerContract.AnsweredBy(declared).Where(answered => IsAnsweredElsewhere(answered.Contract, answered.Run, declared))
-                     .Select(answered => (Contract: answered.Contract.AssociatedSymbol ?? answered.Contract, Run: answered.Run.AssociatedSymbol ?? answered.Run, IsOpen: answered.Run is { IsVirtual: true } or { IsOverride: true, IsSealed: false }))
-                     .DistinctBy(answered => (answered.Contract, answered.Run)))
+                     .Select(answered => (Contract: answered.Contract.AssociatedSymbol ?? answered.Contract, Run: answered.Run.AssociatedSymbol ?? answered.Run, IsOpen: answered.Run is { IsVirtual: true } or { IsOverride: true, IsSealed: false })))
         {
             var (asked, answers) = (CrossingMethods.Quoted(answered.Contract), CrossingMethods.Quoted(answered.Run));
             var at = WhereItIsTaken(declared, answered.Contract.ContainingType, model.Compilation) ?? type;
@@ -39,7 +38,7 @@ internal static class ServerContractsAnsweredElsewhere
                 SourcePath = string.IsNullOrEmpty(place.Path) ? sourcePath : place.Path,
                 Line = place.StartLinePosition.Line + 1,
                 Column = place.StartLinePosition.Character + 1,
-                // Each half of a partial type is asked, and the contract is taken once.
+                // Each half of a partial type is asked, and each accessor of an event, and the contract is taken once.
                 Mistake = $"EQ2019 {place}: {asked} {answers}",
             };
         }
