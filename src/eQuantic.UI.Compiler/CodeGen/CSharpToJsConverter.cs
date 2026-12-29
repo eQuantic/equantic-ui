@@ -492,6 +492,7 @@ public class CSharpToJsConverter
         _strategyRegistry.Register<TaskMethodStrategy>();
         _strategyRegistry.Register<NumberMethodStrategy>();
         _strategyRegistry.Register<CompareToStrategy>();
+        _strategyRegistry.Register<ComparableStrategy>();
         _strategyRegistry.Register<CharMethodStrategy>();
         _strategyRegistry.Register<ConvertStrategy>();
         // StringStaticStrategy is registered in primitives block? Checking order logic.
@@ -675,6 +676,9 @@ public class CSharpToJsConverter
         // `using Int32 = Vendor.Status` was 2147483647. So the fence stands here too, asked of the model before
         // any strategy is (#964).
         if (PlatformMemberRead.ReportIfPackageStatic(expression, _context)) return JsExpr.Identifier("undefined");
+
+        // What generic code compares through its type parameter is known here, where it is closed, and nowhere inside it.
+        ComparedParameters.ReportIfUnordered(expression, _context);
 
         var strategy = _strategyRegistry.FindStrategy(expression, _context);
         if (strategy != null)
