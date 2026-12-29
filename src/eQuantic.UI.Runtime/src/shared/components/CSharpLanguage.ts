@@ -78,17 +78,17 @@ export class CSharpLanguage extends CurlyBraceLanguage {
         for (let i = from; i < line.length; i = i + 1 | 0) {
             if (line[i] === '\\' && state === CSharpLanguage.stateInterpolated) i = i + 1 | 0; else if (line[i] === '"') {
                 if (quotes === 0) {
-                    if (state === CSharpLanguage.stateInterpolated || !CurlyBraceLanguage.repeats(line, i, '"', 2)) return new CodeStringStop(i, i + 1 | 0, false);
+                    if (state === CSharpLanguage.stateInterpolated || !CurlyBraceLanguage.repeats(line, i, '"', 2)) return new CodeStringStop(i, i + 1 | 0, 'closes');
                     i = i + 1 | 0;
                     continue;
                 }
                 let run = CurlyBraceLanguage.quotesAt(line, i);
-                if (run >= quotes) return new CodeStringStop(i, i + run | 0, false);
+                if (run >= quotes) return new CodeStringStop(i, i + run | 0, 'closes');
                 i = i + (run - 1 | 0) | 0;
             } else if (line[i] === '{' && dollars > 0) {
                 let run = CurlyBraceLanguage.countOf(line, i, '{');
                 let opens = quotes > 0 ? run >= dollars : run % 2 === 1;
-                if (opens && expressions) return new CodeStringStop((i + run | 0) - dollars | 0, i + run | 0, true);
+                if (opens && expressions) return new CodeStringStop((i + run | 0) - dollars | 0, i + run | 0, 'opens');
                 i = i + (run - 1 | 0) | 0;
             }
         }

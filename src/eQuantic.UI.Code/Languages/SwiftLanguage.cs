@@ -34,12 +34,12 @@ public sealed class SwiftLanguage : CurlyBraceLanguage
             if (line[i] == '\\' && Repeats(line, i + 1, '#', hashes))
             {
                 var escaped = i + hashes + 1;
-                if (expressions && Repeats(line, escaped, '(', 1)) return new CodeStringStop(i, escaped + 1, true);
+                if (expressions && Repeats(line, escaped, '(', 1)) return new CodeStringStop(i, escaped + 1, CodeStringStopKind.Opens);
                 i = escaped;
                 continue;
             }
             if (Repeats(line, i, '"', quotes) && Repeats(line, i + quotes, '#', hashes))
-                return new CodeStringStop(i, i + quotes + hashes, false);
+                return new CodeStringStop(i, i + quotes + hashes, CodeStringStopKind.Closes);
         }
         return null;
     }

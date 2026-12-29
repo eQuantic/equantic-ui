@@ -117,8 +117,9 @@ internal sealed class MethodLowering
     /// A method's return annotation: what <paramref name="said"/> says of its declared return (a tuple's, which
     /// crosses as an array literal TypeScript would read as an array of the union of its elements, #412), else the
     /// return C# declares where the method reaches itself (<see cref="Recursion"/>, #1991), which TypeScript cannot
-    /// infer. Every other return is left to inference, which reads the value it returns right. Nothing where the output
-    /// is JavaScript. One rule for a class's, a component's, a record's and a struct's methods.
+    /// infer, and where another class may write the method again and answer another value
+    /// (<see cref="AnswersForOthers"/>). Every other return is left to inference, which reads the value it returns right.
+    /// Nothing where the output is JavaScript. One rule for a class's, a component's, a record's and a struct's methods.
     /// </summary>
     public string Returns(MethodDeclarationSyntax method, Func<TypeSyntax?, string> declaredType, Func<TypeSyntax, string>? said)
     {
@@ -127,10 +128,19 @@ internal sealed class MethodLowering
         if (_modelFor(method) is not { } model
             || model.GetDeclaredSymbol(method) is not IMethodSymbol symbol
             || _converter.Compilation is not { } compilation
-            || !Recursion.ReachesItself(symbol, compilation))
+            || !(AnswersForOthers(symbol) || Recursion.ReachesItself(symbol, compilation)))
             return "";
         return DeclaredReturn(method, symbol, model, declaredType) is { } declared ? ": " + declared : "";
     }
+
+    /// <summary>
+    /// Whether <paramref name="method"/> can be written again by a class under its own and answers an enum, whose members cross as
+    /// their names. TypeScript infers of such a body the members that body answers, <c>'keyword' | 'plain'</c>, and refuses the
+    /// class that answers another (TS2416).
+    /// </summary>
+    private static bool AnswersForOthers(IMethodSymbol method) =>
+        (method.IsVirtual || method.IsOverride) && !method.IsSealed && !method.ContainingType.IsSealed
+            && method.ReturnType.UnwrapNullable()?.TypeKind == TypeKind.Enum;
 
     /// <summary>
     /// The return C# declares, as the twin returns it: an async method's, or one returning a task, as the promise of

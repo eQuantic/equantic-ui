@@ -64,6 +64,10 @@ export class PlainTextLanguage {
         return after.length > 0 && this.rules.outdentOn.includes(after[0]);
     }
 
+    endsBlock(_before: string) {
+        return false;
+    }
+
     continues(_before: string) {
         return '';
     }

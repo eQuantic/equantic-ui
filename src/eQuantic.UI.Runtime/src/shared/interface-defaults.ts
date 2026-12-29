@@ -127,6 +127,8 @@ export const ICodeLanguage = {
   /** `bool ClosesBlock(string after)`: the line starts with one of the rules' `OutdentOn`. */
   closesBlock: (language: { rules: CodeLanguageRules }, after: string): boolean =>
     after.length > 0 && language.rules.outdentOn.includes(after[0]),
+  /** `bool EndsBlock(string before) => false;` — no line ends the block it is in. */
+  endsBlock: (_language: unknown, _before: string): boolean => false,
   /** `string? Continues(string before) => "";` — a new line starts with its indentation alone. */
   continues: (_language: unknown, _before: string): string | null => '',
 };
