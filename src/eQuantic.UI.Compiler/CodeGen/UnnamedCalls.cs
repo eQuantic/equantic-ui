@@ -18,6 +18,9 @@ namespace eQuantic.UI.Compiler.CodeGen;
 /// A call that is named is asked here as well, since a strategy that knows a method by its name writes it before the fence on
 /// a call is reached: <c>d.Dispose()</c> through an <c>IDisposable</c> was one.
 /// </para>
+/// <para>
+/// A refusal the strategy told already is not told again, here or within what the member is read off.
+/// </para>
 /// </summary>
 internal static class UnnamedCalls
 {
@@ -113,9 +116,11 @@ internal static class UnnamedCalls
     private static bool IsEnumerable(INamedTypeSymbol face) =>
         face.SpecialType == SpecialType.System_Collections_IEnumerable || face.OriginalDefinition.SpecialType == SpecialType.System_Collections_Generic_IEnumerable_T;
 
+    /// <summary>Asks the enumeration of <paramref name="sequence"/>, unless the one of a part of it was refused: walking
+    /// <c>a.Concat(bag)</c> walks the bag.</summary>
     private static void Walks(IOperation sequence, ConversionContext context)
     {
-        IterableTwin.FenceEnumeration(sequence.Type, sequence.Syntax, context);
+        if (!context.RefusedWithin(context.SemanticHelper.Original(sequence.Syntax))) IterableTwin.FenceEnumeration(sequence.Type, sequence.Syntax, context);
     }
 
     /// <summary>The <c>CompareTo</c>, or the comparer's <c>Compare</c>, that <paramref name="called"/> orders by. A sorted
@@ -234,7 +239,16 @@ internal static class UnnamedCalls
     /// <summary>Refuses <paramref name="member"/> at <paramref name="at"/> where it stays on the server, or a value of
     /// <paramref name="through"/> may answer it with one that does, and answers whether that was told.</summary>
     private static bool Runs(ISymbol member, SyntaxNode at, ITypeSymbol? through, ConversionContext context) =>
-        member.ReportIfLeftOnTheServer(at, context, through);
+        Told(at, context) || member.ReportIfLeftOnTheServer(at, context, through);
+
+    /// <summary>Whether a refusal was told at <paramref name="at"/> already, or at what the member is read off.</summary>
+    private static bool Told(SyntaxNode at, ConversionContext context)
+    {
+        var written = context.SemanticHelper.Original(at);
+        return context.Refused.Contains(written)
+            || written is InvocationExpressionSyntax call && context.RefusedWithin(call.Expression)
+            || written is not InvocationExpressionSyntax && context.RefusedWithin(written);
+    }
 
     /// <summary>The value the code gives, before what C# converts it to where it goes.</summary>
     private static IOperation Given(IOperation value)
