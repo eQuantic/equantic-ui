@@ -25,6 +25,8 @@ import { WebMotionSensor } from './devices/motion-sensor';
 import type { MotionReading } from './primitive-values';
 import type { DraggableNode, ScrollViewNode } from './nodes';
 import { commitScrollViewports } from './scroll-viewports';
+import { commitMeasured } from './measured';
+import './measured-node';
 import { photonTheme } from './design-system.generated';
 import { CanvasPointer } from './canvas-pointer';
 import { filled, listener, placeAt, under, wheelEvent, type Heard } from '../dom/listener-stage';
@@ -350,6 +352,24 @@ describe('the runtime hands C# a single wherever C# says float', () => {
       Math.fround(630 + RAW),
       Math.fround(300 + RAW),
     ]);
+
+    // And the size `Measured.OnChanged` takes, which its commit builds from the computed style, fractions and all.
+    const measured: Size[] = [];
+    const box = lowerVisualNode(
+      { nodeKind: 'measured', child: { nodeKind: 'column', children: [] }, onChanged: (s: Size) => measured.push(s) } as never,
+      context(),
+    );
+    const host = document.createElement('div');
+    host.setAttribute('data-eq-measured', box.attributes['data-eq-measured']!);
+    host.style.width = `${200 + RAW}px`;
+    host.style.height = `${40 + RAW}px`;
+    document.body.appendChild(host);
+
+    commitMeasured();
+
+    expect(measured).toHaveLength(1);
+    expect(measured[0]).toBeInstanceOf(Size);
+    expect([measured[0].width, measured[0].height]).toEqual([Math.fround(200 + RAW), Math.fround(40 + RAW)]);
   });
 
   // A list's own look of a carried item (#1602): the controller builds it from the numbers the list's element says,
