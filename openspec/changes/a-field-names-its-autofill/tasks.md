@@ -7,7 +7,7 @@
 ## 2. The web
 
 - [x] 2.1 `autocomplete` from the node's one value, on the server and in the browser, a field of several lines included
-- [ ] 2.2 A browser holds it: the attribute after hydration, on a form of the dashboard
+- [x] 2.2 A browser holds it: the attribute after hydration, on a form of the dashboard
 
 ## 3. The phones
 
@@ -21,6 +21,6 @@
 
 ## 4. Proof and documentation
 
-- [ ] 4.1 Each planted mistake fails a test
+- [x] 4.1 Each planted mistake fails a test
 - [x] 4.2 The wiki's Fields and Styles in five languages, `docs/FLUTTER-PARITY.md`, `docs/PRIOR-ART.md` and the ledger
 - [x] 4.3 The company site searched
