@@ -226,6 +226,7 @@ import {
   findLast,
   findLastIndex,
   indexOf as listIndexOf,
+  charsWritten,
   getRange as listGetRange,
   insert as listInsert,
   insertRange,
@@ -265,6 +266,7 @@ import {
   raise,
   receiver,
   delegateTarget,
+  shown as shownException,
   thrown,
   construct as constructException,
   typeInitialization,
@@ -574,6 +576,8 @@ export const $eq = {
   text: {
     /** A range of chars, refused where it leaves its source, as .NET refuses it. */
     chars,
+    /** A part of an array of chars as the console writes it. */
+    charsWritten,
     format,
     record: recordText,
     recordGroup: recordTextGroup,
@@ -822,6 +826,7 @@ export const $eq = {
     raise,
     thrown,
     filter: exceptionFilter,
+    shown: shownException,
     typeInitialization,
     bases: exceptionBases,
     Exception,

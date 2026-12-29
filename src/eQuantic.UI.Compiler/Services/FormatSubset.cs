@@ -95,18 +95,20 @@ public static class FormatSubset
             }
 
             var token = template[(i + 1)..close];
-            if (token.Contains(','))
+            var colon = token.IndexOf(':');
+            var indexText = colon < 0 ? token : token[..colon];
+            var spec = colon < 0 ? "" : token[(colon + 1)..];
+
+            // The width stands before the colon: a comma after it is the specifier's, the thousands' of `{0:#,##0.00}`.
+            if (indexText.Contains(','))
             {
                 error = $"'{{{token}}}' uses alignment, which pads to a width the browser measures "
                     + "differently — format the value into the string instead";
                 return null;
             }
 
-            var colon = token.IndexOf(':');
-            var indexText = colon < 0 ? token : token[..colon];
-            var spec = colon < 0 ? "" : token[(colon + 1)..];
-
-            if (!int.TryParse(indexText, out var index))
+            // Digits, and the spaces .NET lets stand after them: one before them is no placeholder there either.
+            if (!int.TryParse(indexText.TrimEnd(' '), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var index))
             {
                 error = $"'{{{token}}}' is not a positional placeholder";
                 return null;

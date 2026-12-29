@@ -211,6 +211,10 @@ public static class Eq
     /// <c>new string(char[], int, int)</c> and <c>ToCharArray(int, int)</c>.</summary>
     public const string TextChars = "$eq.text.chars";
 
+    /// <summary>The text of a part of an array of chars, its range refused as a <c>TextWriter</c> refuses it:
+    /// <c>Console.Write(char[], int, int)</c>.</summary>
+    public const string CharsWritten = "$eq.text.charsWritten";
+
     /// <summary>A sequence as a <c>foreach</c> enumerates it where its static type may hide a
     /// string: a string by its code units, anything else as it is.</summary>
     public const string LinqEnumerable = "$eq.linq.enumerable";
@@ -849,6 +853,10 @@ public static class Eq
     /// <summary>An exception filter, <c>when (…)</c>: the filter's answer, or false where it throws, as
     /// .NET answers it. One arg: the filter, as a function.</summary>
     public const string ExceptionFilter = "$eq.exceptions.filter";
+
+    /// <summary>What the console is handed for an exception: itself, whose stack the browser's tools show, or the text it writes of
+    /// its own.</summary>
+    public const string ExceptionShown = "$eq.exceptions.shown";
 
     /// <summary><c>Enumerable.Range(start, count)</c>, its arguments evaluated once.</summary>
     public const string LinqRange = "$eq.linq.range";
