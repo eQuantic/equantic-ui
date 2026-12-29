@@ -20,14 +20,32 @@ type Asked = { url: string; init: RequestInit; question: Record<string, unknown>
 
 const isCancelled = (error: unknown): boolean => is(error, 'System.OperationCanceledException');
 
-const SERVES = { asks: ['completion', 'entry', 'hover'], completes: ['.'], signs: [], signsAgain: [] };
+const SERVES = {
+  asks: ['completion', 'entry', 'hover'],
+  completes: ['.'],
+  signs: [],
+  signsAgain: [],
+};
 
 describe('ICodeServer on the web', () => {
   const asked: Asked[] = [];
-  let answer: (question: Record<string, unknown>, signal: AbortSignal) => Promise<Response> | Response;
+  let answer: (
+    question: Record<string, unknown>,
+    signal: AbortSignal,
+  ) => Promise<Response> | Response;
 
   const reply = (members: Record<string, unknown> = {}): Response =>
-    new Response(JSON.stringify({ kind: 'answered', holds: 0, serves: null, list: null, entry: null, hover: null, ...members }));
+    new Response(
+      JSON.stringify({
+        kind: 'answered',
+        holds: 0,
+        serves: null,
+        list: null,
+        entry: null,
+        hover: null,
+        ...members,
+      }),
+    );
 
   beforeEach(() => {
     asked.length = 0;
@@ -54,7 +72,13 @@ describe('ICodeServer on the web', () => {
     expect(asked[0].url).toBe('/api/_equantic/code');
     expect(asked[0].init.method).toBe('POST');
     expect(asked[0].init.headers).toEqual({ 'Content-Type': 'application/json' });
-    expect(asked[0].question).toMatchObject({ served: 'pad', path: 'Shapes.cs', ask: 'opening', introduce: true, text: null });
+    expect(asked[0].question).toMatchObject({
+      served: 'pad',
+      path: 'Shapes.cs',
+      ask: 'opening',
+      introduce: true,
+      text: null,
+    });
     expect(asked[0].question.editor).toMatch(/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/);
   });
 
@@ -77,11 +101,19 @@ describe('ICodeServer on the web', () => {
     );
 
     expect(hover).toBeInstanceOf(CodeHover);
-    expect(hover!.range.equals(new CodeRange(new CodePosition(1, 0), new CodePosition(1, 3)))).toBe(true);
+    expect(hover!.range.equals(new CodeRange(new CodePosition(1, 0), new CodePosition(1, 3)))).toBe(
+      true,
+    );
     expect(asked[1].question).toMatchObject({
       ask: 'hover',
       position: { line: 1, column: 1 },
-      text: { revision: 1, since: 0, change: { from: 0, removed: 1, lines: ['one', 'two', 'three'] }, lines: 3, length: 13 },
+      text: {
+        revision: 1,
+        since: 0,
+        change: { from: 0, removed: 1, lines: ['one', 'two', 'three'] },
+        lines: 3,
+        length: 13,
+      },
     });
     expect(asked[2].question.text).toEqual({
       revision: 2,
@@ -111,7 +143,15 @@ describe('ICodeServer on the web', () => {
     answer = (question) =>
       question.ask === 'entry'
         ? reply({ entry: { ...shape, label: 'Load', documentation: 'What it does.' } })
-        : reply({ list: { number: 7, labels: ['Save', 'Load'], shape: [0, 0], shapes: [shape], isIncomplete: true } });
+        : reply({
+            list: {
+              number: 7,
+              labels: ['Save', 'Load'],
+              shape: [0, 0],
+              shapes: [shape],
+              isIncomplete: true,
+            },
+          });
 
     const list = await code.completeAsync(
       CodeDocument.fromText('a.'),
@@ -122,12 +162,18 @@ describe('ICodeServer on the web', () => {
     const resolved = await code.resolveAsync(list.items[1], CancellationToken.none);
 
     expect(list.isIncomplete).toBe(true);
-    expect(list.items.map((item: CodeCompletionItem) => [item.label, item.kind, item.commitCharacters])).toEqual([
+    expect(
+      list.items.map((item: CodeCompletionItem) => [item.label, item.kind, item.commitCharacters]),
+    ).toEqual([
       ['Save', 'method', ['(', ' ']],
       ['Load', 'method', ['(', ' ']],
     ]);
     expect(list.items[0]).toBeInstanceOf(CodeCompletionItem);
-    expect(asked[1].question).toMatchObject({ ask: 'completion', trigger: 'character', language: 'C#' });
+    expect(asked[1].question).toMatchObject({
+      ask: 'completion',
+      trigger: 'character',
+      language: 'C#',
+    });
     expect(asked[2].question).toMatchObject({ ask: 'entry', list: 7, entry: 1, text: null });
     expect(resolved.documentation).toBe('What it does.');
   });
@@ -153,7 +199,9 @@ describe('ICodeServer on the web', () => {
     const key = new CancellationTokenSource();
     key.cancel();
 
-    await expect(code.hoverAsync(CodeDocument.fromText('one'), new CodePosition(0, 0), key.token)).rejects.toSatisfy(isCancelled);
+    await expect(
+      code.hoverAsync(CodeDocument.fromText('one'), new CodePosition(0, 0), key.token),
+    ).rejects.toSatisfy(isCancelled);
 
     expect(asked).toHaveLength(1);
   });
@@ -165,7 +213,9 @@ describe('ICodeServer on the web', () => {
     const at = new CodePosition(0, 0);
     await vi.waitFor(() => expect(asked).toHaveLength(1));
 
-    await expect(code.hoverAsync(document, at, CancellationToken.none)).rejects.toThrow(/no code named 'pad'/);
+    await expect(code.hoverAsync(document, at, CancellationToken.none)).rejects.toThrow(
+      /no code named 'pad'/,
+    );
     const before = asked.length;
     expect(await code.hoverAsync(document, at, CancellationToken.none)).toBeNull();
 
@@ -177,9 +227,19 @@ describe('ICodeServer on the web', () => {
     answer = () => new Response('', { status: 500 });
     const document = CodeDocument.fromText('one');
 
-    await expect(code.hoverAsync(document, new CodePosition(0, 0), CancellationToken.none)).rejects.toThrow(/HTTP 500/);
-    answer = () => reply({ hover: { range: { anchor: { line: 0, column: 0 }, focus: { line: 0, column: 3 } }, text: 'it' } });
+    await expect(
+      code.hoverAsync(document, new CodePosition(0, 0), CancellationToken.none),
+    ).rejects.toThrow(/HTTP 500/);
+    answer = () =>
+      reply({
+        hover: {
+          range: { anchor: { line: 0, column: 0 }, focus: { line: 0, column: 3 } },
+          text: 'it',
+        },
+      });
 
-    expect((await code.hoverAsync(document, new CodePosition(0, 0), CancellationToken.none))!.text).toBe('it');
+    expect(
+      (await code.hoverAsync(document, new CodePosition(0, 0), CancellationToken.none))!.text,
+    ).toBe('it');
   });
 });

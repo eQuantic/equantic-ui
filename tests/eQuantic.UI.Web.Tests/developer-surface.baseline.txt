@@ -34,6 +34,7 @@ msbuild eQuantic.UI.Sdk.Native EqSigningIdentity
 msbuild eQuantic.UI.Sdk.Native EqVectorsFile
 msbuild eQuantic.UI.Sdk.Native EqVectorsNamespace
 metadata eQuantic.UI.Sdk.Native EmbeddedResource EqFont
+config Eq:CodeServer
 config Eq:ContentSecurityPolicy
 config Eq:FrameHost
 config Eq:Gtm

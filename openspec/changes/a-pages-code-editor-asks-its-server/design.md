@@ -45,6 +45,27 @@ Over `eQuantic.UI.Code.CSharp` as it stands, .NET 10, a Mac with other builds ru
 The references are what weighs. A project for each person is not affordable, and one for all of them would let each read what the
 others type. A fork is, and its first question took 20 to 30 ms.
 
+What crosses, over a file of 1,600 lines and 58 KB, as the page sends and receives it before compression
+(`CodeServerBudgetTests`):
+
+| | Bytes |
+|---|---|
+| The first question, which tells the server the text | 62,056 |
+| The question of a key after it | 378 |
+| The longest list, 200 entries | 14,626 |
+| A list after a dot, 7 entries | 1,145 |
+
+From the key to the frame that shows its list, in Chromium over the dashboard sample's server, the median of 15 keys:
+
+| The network's delay | After a dot | A word's first letter |
+|---|---|---|
+| None | 16 ms | 21 ms |
+| 40 ms | 55 ms | 57 ms |
+| 100 ms | 116 ms | 116 ms |
+
+So the server's part is small and the rest is the way there and back. The first question a server answers after it starts took
+460 ms: that is the compiler being loaded, and it happens once for the server and not for each editor.
+
 ## Decisions
 
 **A question is a request.** `POST /api/_equantic/code`, JSON, one for each question. It passes wherever the app's server actions

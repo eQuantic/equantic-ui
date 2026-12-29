@@ -49,8 +49,10 @@ the server keeps for each editor and for how long, and who may ask.
 - **`eQuantic.UI.Code`**: `ICodeServer` and `IServedCode`, the contracts a page writes against, and the page's half behind them.
 - **`eQuantic.UI.Code.CSharp`**: `CSharpProject.Fork()`.
 - **The runtime**: the browser's line to the server, and the twins of the page's half, modules a page loads only when it asks for
-  the capability. The core stays as it is.
-- eqc, the web realizer, the Photon shells, the SDKs and the templates do not change. On Photon the capability is absent, and an
+  the capability. The core names that module, 73 bytes compressed, and holds none of it.
+- **eqc**: a list in a record is declared with what its items cross as, as a class's already was. A twin with a list of an enum
+  named the enum, which no module exports.
+- The web realizer, the Photon shells, the SDKs and the templates do not change. On Photon the capability is absent, and an
   app hands its editor the `CSharpFile` itself.
 - Developer surface: the section `Eq:CodeServer`.
 - No break.

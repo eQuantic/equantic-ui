@@ -16,20 +16,20 @@
 ## 3. The page
 
 - [x] 3.1 `ICodeServer` and `IServedCode` in the engine, and the page's half behind them, written once: the revision, the lines that differ, the lost text, the refusal said once
-- [ ] 3.2 The questions and the answers, one declaration for both ends, each written and read back on both
-- [ ] 3.3 The browser's line to the server, a module a page loads when it asks for the capability
+- [x] 3.2 The questions and the answers, one declaration for both ends, each written and read back on both
+- [x] 3.3 The browser's line to the server, a module a page loads when it asks for the capability
 - [x] 3.4 The page's half over the server's in one process, with no browser
-- [ ] 3.5 The check: a browser over a real server types a word, takes an entry with its documentation, and is told a signature
+- [x] 3.5 The check: a browser over a real server types a word, takes an entry with its documentation, and is told a signature
 
 ## 4. The budget
 
-- [ ] 4.1 The bytes of a question and of an answer, held by a test over a file of 1,600 lines
-- [ ] 4.2 The time from a key to its list, in a browser against a server, with no delay and with a network's
-- [ ] 4.3 The served runtime's delta
+- [x] 4.1 The bytes of a question and of an answer, held by a test over a file of 1,600 lines
+- [x] 4.2 The time from a key to its list, in a browser against a server, with no delay and with a network's
+- [x] 4.3 The served runtime's delta
 
 ## 5. Documentation
 
 - [ ] 5.1 The wiki's page of the package in the five languages, and Security, under the release's mark
-- [ ] 5.2 The code page of the dashboard sample asks its server
+- [x] 5.2 The code page of the dashboard sample asks its server
 - [ ] 5.3 `docs/CODE-EDITOR-PLAN.md`, `docs/PRIOR-ART.md`, the ledger
-- [ ] 5.4 The company site searched
+- [x] 5.4 The company site searched

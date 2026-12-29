@@ -27,7 +27,11 @@ export class WebCodeServer {
         body: JSON.stringify(question),
         signal: controller.signal,
       });
-      if (response.ok) return hydrate(await response.json(), CodeReply as unknown as HydratableConstructor) as CodeReply;
+      if (response.ok)
+        return hydrate(
+          await response.json(),
+          CodeReply as unknown as HydratableConstructor,
+        ) as CodeReply;
       const reply = CodeReply.ofStatus(response.status);
       if (reply === null) throw new Error(`The code server answered HTTP ${response.status}.`);
       return reply;

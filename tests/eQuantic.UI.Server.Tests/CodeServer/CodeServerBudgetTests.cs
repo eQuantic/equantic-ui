@@ -43,7 +43,8 @@ public class CodeServerBudgetTests(ITestOutputHelper output)
     {
         var project = new CSharpProject();
         project.Add("Shapes.cs", CSharpScreen.Shapes);
-        await using var app = await CodeServerApp.ServingAsync(_ => project.Fork().File("Program.cs"));
+        // The compiler loads with the first question, and a busy machine takes its time over it: what is held here is bytes.
+        await using var app = await CodeServerApp.ServingAsync(_ => project.Fork().File("Program.cs"), null, ("QuestionTimeout", "00:10:00"));
         var (code, line) = await app.OpenAsync();
 
         var whole = Body("");
