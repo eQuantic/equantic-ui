@@ -9,7 +9,7 @@ export class EmittedWaiting {
         this._sorted = $eq.collections.sortedSet<number>(null, 'value');
         this._set = $eq.collections.hashSet<EmittedPointer>('item');
         this._pending = $eq.collections.queue<EmittedPointer>();
-        this._ranks = $eq.collections.sortedSet<number>([3, 1], 'value');
+        this._ranks = $eq.collections.sortedSet<number>(null, 'value').including([3, 1]);
         this._seen = $eq.collections.hashSetOf<EmittedPointer>([], 'item');
         this._next = null;
     }
@@ -31,7 +31,7 @@ export class EmittedWaiting {
     spread<T>(item: T) {
         let byDay: any = $eq.collections.dictionary<DateTime, Decimal>(null, true);
         let spans: Set<TimeSpan> = $eq.collections.hashSet<TimeSpan>(true);
-        let ids = $eq.collections.sortedSet<string>();
+        let ids = $eq.collections.sortedSet<string>(null, 'value');
         let maybe = $eq.collections.queue<EmittedPointer | null>();
         let kept = $eq.collections.stack<any>();
         let byName: any = $eq.collections.sortedDictionary<string, EmittedPointer>(null, 'text');
@@ -55,7 +55,7 @@ export class EmittedWaiting {
         let map: any = $eq.collections.dictionary<number, EmittedPointer>();
         let node = $eq.collections.linkedListNode<EmittedPointer>(new EmittedPointer());
         let undone = $eq.collections.stack<EmittedPointer>();
-        let ranks = $eq.collections.sortedSet<number>([2, 1], 'value');
+        let ranks = $eq.collections.sortedSet<number>(null, 'value').including([2, 1]);
         let seen = $eq.collections.hashSetOf<EmittedPointer>([node.value], 'item');
         let held = node.value;
         let first: EmittedPointer | null = (list.first?.value ?? null);

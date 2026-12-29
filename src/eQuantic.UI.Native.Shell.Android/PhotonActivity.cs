@@ -199,6 +199,7 @@ public class PhotonActivity : Activity, ISurfaceHolderCallback, Choreographer.IF
         _view = new PhotonSurfaceView(this);
         _view.Holder!.AddCallback(this);
         _view.InsetsChanged = InsetsChanged;
+        _view.Touched = Touched;
         SetContentView(_view);
     }
 
@@ -462,42 +463,40 @@ public class PhotonActivity : Activity, ISurfaceHolderCallback, Choreographer.IF
     /// out against what the DEVICE reserves, which is the same contract the iOS shell honours and
     /// the reason the Wallet's trees need no change to sit correctly on either. And the keyboard,
     /// which is not a margin but a cover: the host lays the tree out above it.
+    /// <para>
+    /// The system measures them all from the WINDOW's edges, and the host is told how much of the
+    /// view each one covers (<see cref="ViewInWindow"/>). Edge to edge, which Android 15 enforces,
+    /// the two are the same. Before that the view already stands clear of the bars, and of the
+    /// keyboard the system shortens the window for, and either would count twice (#3304).
+    /// </para>
     /// </summary>
     private void ApplyInsets(float scale)
     {
         if (_host is null || _view?.RootWindowInsets is not { } insets) return;
+        if (InWindow() is not { } view) return;
         if (OperatingSystem.IsAndroidVersionAtLeast(30))
         {
             var bars = insets.GetInsets(WindowInsets.Type.SystemBars() | WindowInsets.Type.DisplayCutout());
-            _host.SafeAreaInsets = new EdgeInsets(
-                bars.Left / scale, bars.Top / scale, bars.Right / scale, bars.Bottom / scale);
-            _host.ViewInsets = new EdgeInsets(0, 0, 0, KeyboardOverlap(insets) / scale);
+            _host.SafeAreaInsets = view.Covered(bars.Left, bars.Top, bars.Right, bars.Bottom, scale);
+            var keyboard = insets.GetInsets(WindowInsets.Type.Ime()).Bottom;
+            _host.ViewInsets = view.Covered(0, 0, 0, keyboard, scale);
             return;
         }
 
         // API 26-29: the typed accessor does not exist yet. The STABLE insets are the bars alone:
         // the system window's grow by the keyboard, which there shortens the window instead, and
         // read here it would pad the bottom by a keyboard the window already ends above.
-        _host.SafeAreaInsets = new EdgeInsets(
-            insets.StableInsetLeft / scale, insets.StableInsetTop / scale,
-            insets.StableInsetRight / scale, insets.StableInsetBottom / scale);
+        _host.SafeAreaInsets = view.Covered(
+            insets.StableInsetLeft, insets.StableInsetTop, insets.StableInsetRight, insets.StableInsetBottom, scale);
     }
 
-    /// <summary>
-    /// How much of THIS view the keyboard covers, in pixels: from where the view ends to where the
-    /// keyboard begins, rather than the keyboard's height. A window the system still shortens for
-    /// the keyboard (an app not drawn edge to edge) already ends above it, and the keyboard reaches
-    /// the host as that shorter window; read as an inset too, it would count twice.
-    /// </summary>
-    [SupportedOSPlatform("android30.0")]
-    private int KeyboardOverlap(WindowInsets insets)
+    /// <summary>Where the view is in its window, in pixels, or null before the window has one.</summary>
+    private ViewInWindow? InWindow()
     {
-        if (_view is null || Window?.DecorView is not { } decor) return 0;
-        var keyboard = insets.GetInsets(WindowInsets.Type.Ime()).Bottom;
-        if (keyboard <= 0) return 0;
+        if (_view is null || Window?.DecorView is not { } decor) return null;
         var at = new int[2];
         _view.GetLocationInWindow(at);
-        return Math.Max(0, at[1] + _view.Height - (decor.Height - keyboard));
+        return new ViewInWindow(at[0], at[1], _view.Width, _view.Height, decor.Width, decor.Height);
     }
 
     /// <summary>The insets changed without anything in the host changing: the keyboard rose or
@@ -825,12 +824,15 @@ public class PhotonActivity : Activity, ISurfaceHolderCallback, Choreographer.IF
 
     // ---- Touches --------------------------------------------------------------------------------
 
+    // The view hears the touch and hands it here, so it is measured from the view's corner, as everything the host draws
+    // is. The activity's own OnTouchEvent is measured from the window's, which a status bar stands above (#3304).
+    //
     // Every finger is a pointer of its own, by the id Android gives it from its down to its lift (#3223): the host
     // follows them apart. The first down starts the gesture and the last up ends it, and the fingers between come and go
     // by ActionIndex. A move is of all of them at once.
-    public override bool OnTouchEvent(MotionEvent? e)
+    private bool Touched(MotionEvent e)
     {
-        if (_host is null || e is null) return false;
+        if (_host is null) return false;
         var scale = Resources!.DisplayMetrics!.Density;
 
         switch (e.ActionMasked)
@@ -881,11 +883,11 @@ public class PhotonActivity : Activity, ISurfaceHolderCallback, Choreographer.IF
                     _host.PointerCancel(KindOf(e.GetToolType(i)), pointer: PointerOf(e, i));
                 return true;
             default:
-                return base.OnTouchEvent(e);
+                return false;
         }
     }
 
-    /// <summary>The finger at <paramref name="index"/> of the event: where it is, in dp, and what it is.</summary>
+    /// <summary>The finger at <paramref name="index"/> of the event: where it is in the view, in dp, and what it is.</summary>
     private static (int Index, float X, float Y, PointerKind Kind) At(MotionEvent e, int index, float scale) =>
         (index, e.GetX(index) / scale, e.GetY(index) / scale, KindOf(e.GetToolType(index)));
 
@@ -899,7 +901,7 @@ public class PhotonActivity : Activity, ISurfaceHolderCallback, Choreographer.IF
     private bool _secondaryHeld;
 
     /// <summary>
-    /// A finger, a stylus, or a mouse's button: OnTouchEvent receives all three (a mouse's HOVER alone
+    /// A finger, a stylus, or a mouse's button: the view's touches are all three (a mouse's HOVER alone
     /// arrives as generic motion). A finger pans what it lands on and never hovers (spec S5); a mouse's
     /// press is a press, as it is on the desktop.
     /// </summary>
