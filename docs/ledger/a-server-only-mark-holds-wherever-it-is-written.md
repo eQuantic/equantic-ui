@@ -9,3 +9,8 @@
   usage, so a place C# starts to take fails it until it has an answer (`client-boundary`). The review found the road that list
   did not see: a component's `Build` is a method like the rest to C#, and the parser takes it apart from them, so it crossed whole
   with its mark. It is refused (EQ2019), and a second test overrides every method the framework's bases let a component override.
+  The second review found that what an interface asks was read off the base's method an override answers: an heir that takes no
+  such interface was kept for its sibling's, and one whose base is another project's was kept nowhere, since that project knows
+  none of the app's interfaces. It is read off each type that takes the interface, and a method of another project that answers
+  one without saying so is refused where the interface is taken. The third found that refusal told twice of an event's two
+  accessors and of a partial type's two halves, and advising a mark on a `Build`, which the build refuses.

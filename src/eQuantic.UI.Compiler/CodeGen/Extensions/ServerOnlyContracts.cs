@@ -307,11 +307,21 @@ internal static class ServerOnlyContracts
         return definition.GetDocumentationCommentId() is { } id ? $"{definition.ContainingAssembly?.Name}:{id}" : null;
     }
 
-    /// <summary>What keeps <paramref name="member"/> on the server, quoted, as a message says where to take the mark off: each member
-    /// of a contract that hands it one, by its event for an accessor's. Null where the mark is its own, or its event's.</summary>
-    internal static string? MarksOf(ISymbol member) => ServerContract.IsMarked(member) || ServerContract.MarksHandedTo(member) is not { Count: > 0 } marks
-        ? member is IMethodSymbol { AssociatedSymbol: IEventSymbol handled } ? $"'{NameOf(handled)}'" : null
-        : string.Join(" and ", marks.Select(marked => $"'{NameOf(marked.AssociatedSymbol ?? marked)}'").Distinct());
+    /// <summary>What keeps <paramref name="member"/> on the server, quoted, as a message says where to take the marks off: itself, and
+    /// each member that hands it one, by its event for an accessor's. Null where the only mark is its own, which a message
+    /// that names it says already.</summary>
+    internal static string? MarksOf(ISymbol member)
+    {
+        var handed = MarksHandedTo(member);
+        if (!ServerContract.IsMarked(member)) return handed;
+        var itself = $"'{NameOf((member as IMethodSymbol)?.AssociatedSymbol ?? member)}'";
+        return handed is not null ? $"{itself} and {handed}" : member is IMethodSymbol { AssociatedSymbol: IEventSymbol } ? itself : null;
+    }
+
+    /// <summary>The members that hand <paramref name="member"/> a mark, quoted, or null where none does.</summary>
+    internal static string? MarksHandedTo(ISymbol member) => ServerContract.MarksHandedTo(member) is { Count: > 0 } marks
+        ? string.Join(" and ", marks.Select(marked => $"'{NameOf(marked.AssociatedSymbol ?? marked)}'").Distinct())
+        : null;
 
     /// <summary>A member as a message names it: its type, and the name it has on its contract.</summary>
     internal static string NameOf(ISymbol member)

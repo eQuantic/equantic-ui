@@ -803,10 +803,10 @@ public class ComponentCompiler
             // lost one of the two in its own way, in silence. So it is refused before any of them
             // runs (EQ1007).
             // A server mark on an accessor means nothing either side can honour, so it is refused there too (EQ2019), as a
-            // [ServerOnly] on what a component draws itself with, on a local function or on a lambda is, one of a contract that
-            // another project's code answers, and so
-            // is a [ServerAction] on a method the server registers no action for (EQ2025). Of a static class written as
-            // functions the last two are asked of the one method each module holds, since a module no page reaches says nothing.
+            // [ServerOnly] on what a component draws itself with, on a local function or on a lambda is, and one of a contract that
+            // another project's code answers. So is a [ServerAction] on a method the server registers no action for (EQ2025). Of a
+            // static class written as functions the last two are asked of the one method each module holds, since a module no
+            // page reaches says nothing.
             if (DeclarationOf(component) is { } declaration)
             {
                 var declarationModel = component.SyntaxTree is { } tree ? _semanticModelProvider.GetSemanticModel(tree) : null;

@@ -21,26 +21,37 @@ internal static class ServerMarksOnEntryPoints
         if (model is null || model.SyntaxTree != type.SyntaxTree) yield break;
         foreach (var written in type.Members.OfType<MethodDeclarationSyntax>().Where(member => member.Modifiers.Any(SyntaxKind.OverrideKeyword)))
         {
-            if (model.GetDeclaredSymbol(written) is not { } method || !ComponentRule.IsTheEntryPoint(method) || ServerContract.MarkedBy(method) is not IMethodSymbol marked) continue;
-            // A base that marks its own is told there, and its heirs have nothing to mend.
-            var isItsOwn = SymbolEqualityComparer.Default.Equals(marked, method);
-            if (!isItsOwn && ComponentRule.IsTheEntryPoint(marked) && marked.Locations.Any(location => location.IsInSource)) continue;
+            if (model.GetDeclaredSymbol(written) is not { } method || !ComponentRule.IsTheEntryPoint(method)) continue;
+            var isItsOwn = ServerContract.IsMarked(method);
+            // A base that marks its own is told there, and its heirs have nothing to mend for it.
+            var handed = ServerContract.MarksHandedTo(method).Where(marked => !ComponentRule.IsTheEntryPoint(marked) || !marked.Locations.Any(location => location.IsInSource)).ToList();
+            if (!isItsOwn && handed.Count == 0) continue;
             var position = written.Identifier.GetLocation().GetLineSpan().StartLinePosition;
             yield return new CompilationError
             {
                 Code = "EQ2019",
-                Message = Message(CrossingMethods.Quoted(method), method.Name, isItsOwn ? null : string.Join(" and ", ServerContract.MarksHandedTo(method).Select(CrossingMethods.Quoted))),
+                Message = Message(CrossingMethods.Quoted(method), method.Name, isItsOwn, string.Join(" and ", handed.Select(CrossingMethods.Quoted))),
                 SourcePath = sourcePath,
                 Line = position.Line + 1,
                 Column = position.Character + 1,
-                // Both halves of a partial method carry the mark, and so does every component a contract hands it: it is one thing to mend.
-                Mistake = $"EQ2019 {marked.GetAttributes().First(ServerContract.IsTheMark).ReadApplication()?.GetSyntax().GetLocation().GetLineSpan().ToString() ?? marked.ToDisplayString()}",
+                // Both halves of a partial method carry the mark, and so does every component the same contracts hand it: it is one thing to mend.
+                Mistake = $"EQ2019 {string.Join(" ", (isItsOwn ? handed.Prepend(method) : handed).Select(WhereItIsMarked))}",
             };
         }
     }
 
-    private static string Message(string method, string name, string? contract) =>
-        $"{method} {(contract is null ? "is marked [ServerOnly]" : $"answers {contract}, which is marked [ServerOnly]")}, and the browser draws the component with "
-        + $"its {name}: left out, there would be nothing to draw. Move what has to stay on the server into a [ServerOnly] method or a "
-        + $"[ServerAction], and take the mark off{(contract is null ? "" : $" {contract}")}.";
+    private static string WhereItIsMarked(IMethodSymbol marked) =>
+        marked.GetAttributes().First(ServerContract.IsTheMark).ReadApplication()?.GetSyntax().GetLocation().GetLineSpan().ToString() ?? marked.ToDisplayString();
+
+    private static string Message(string method, string name, bool isItsOwn, string contracts)
+    {
+        var (says, off) = (isItsOwn, contracts) switch
+        {
+            (true, "") => ("is marked [ServerOnly]", ""),
+            (true, _) => ($"is marked [ServerOnly] and answers {contracts}, which is marked too", $" it and {contracts}"),
+            _ => ($"answers {contracts}, which is marked [ServerOnly]", $" {contracts}"),
+        };
+        return $"{method} {says}, and the browser draws the component with its {name}: left out, there would be nothing to draw. "
+            + $"Move what has to stay on the server into a [ServerOnly] method or a [ServerAction], and take the mark off{off}.";
+    }
 }

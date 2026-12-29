@@ -222,6 +222,54 @@ public sealed class AServerOnlyMarkWhereverItIsWrittenTests
     }
 
     /// <summary>
+    /// The refusal of a contract another project answers stands where the type takes it, whichever half of a partial one does, is told
+    /// once of an event's two accessors, and says what can be written: a property's accessor and a <c>Build</c> take no mark (#3277).
+    /// </summary>
+    /// <param name="held">What the other project declares.</param>
+    /// <param name="contract">What the app's contract asks.</param>
+    /// <param name="store">The app's type, each half in a file of its own.</param>
+    /// <param name="says">The one refusal.</param>
+    [Theory]
+    [InlineData("class Shelf { public void Of() { } }", "[ServerOnly] void Of();", new[] { "partial class Store : Shelf, IStore;", "partial class Store { public int N => 1; }" }, "Store0.cs(4,22): error EQ2019: 'Store' takes 'IStore.Of()'")]
+    [InlineData("class Shelf { public void Of() { } }", "[ServerOnly] void Of();", new[] { "partial class Store { public int N => 1; }", "partial class Store : Shelf, IStore;" }, "Store1.cs(4,22): error EQ2019: 'Store' takes 'IStore.Of()'")]
+    [InlineData("class Shelf { public void Of() { } }", "[ServerOnly] void Of();", new[] { "partial class Store : Shelf;", "partial class Store : IStore { public int N => 1; }" }, "Store1.cs(4,22): error EQ2019: 'Store' takes 'IStore.Of()'")]
+    [InlineData("class Shelf { public void Of() { } }", "[ServerOnly] void Of();", new[] { "partial class Store : IStore { public int N => 1; }", "partial class Store : Shelf;" }, "Store0.cs(4,22): error EQ2019: 'Store' takes 'IStore.Of()'")]
+    [InlineData("record Shelf { public void Of() { } }", "[ServerOnly] void Of();", new[] { "partial record Store : Shelf, IStore;", "partial record Store { public int N => 1; }" }, "Store0.cs(4,23): error EQ2019: 'Store' takes 'IStore.Of()'")]
+    [InlineData("class Shelf : StatelessComponent { public void Of() { } @Build }", "[ServerOnly] void Of();", new[] { "partial class Store : Shelf, IStore;", "partial class Store { public int N => 1; }" }, "Store0.cs(4,22): error EQ2019: 'Store' takes 'IStore.Of()'")]
+    [InlineData("class Shelf : StatelessComponent { public void Of() { } @Build }", "[ServerOnly] void Of();", new[] { "partial class Store { public int N => 1; }", "partial class Store : Shelf, IStore;" }, "Store1.cs(4,22): error EQ2019: 'Store' takes 'IStore.Of()'")]
+    [InlineData("class Shelf { public event Action? On; public void Go() => On?.Invoke(); }", "[method: ServerOnly] event Action? On;", new[] { "class Store : Shelf, IStore;" }, "'Store' takes 'IStore.On', which is marked [ServerOnly], and 'Shelf.On' answers it from the project Pack")]
+    [InlineData("class Shelf { public string N => \"theirs\"; }", "string N { [ServerOnly] get; }", new[] { "class Store : Shelf, IStore;" }, "IStore.cs(3,51): error EQ2019")]
+    [InlineData("class Shelf : StatelessComponent { @Build }", "[ServerOnly] VisualNode Build(ComponentContext context);", new[] { "class Store : Shelf, IStore;" },
+        "Take the mark off 'IStore.Build(ComponentContext)', or answer it in 'Store' with an explicit implementation.")]
+    [InlineData("class Shelf { public virtual void Of() { } }", "[ServerOnly] void Of();", new[] { "abstract class Store : Shelf, IStore;", "class Kin : Store { public override void Of() { } }" },
+        "or answer 'IStore.Of()' in 'Store' itself, with an abstract override where its heirs hold the code.")]
+    public void AContractAnotherProjectAnswers_IsToldOnceWhereItIsTaken(string held, string contract, string[] store, string says)
+    {
+        using var solution = new Solution().Library("Pack", files: ("Model/Shelf.cs", $"{Head}\nnamespace Held;\npublic {held.Replace("@Build", Build)}"))
+            .App("App", references: ["Pack"], files: [
+                ("Model/IStore.cs", $"{Head}\nnamespace App.Model;\npublic interface IStore {{ {contract} }}"),
+                .. store.Select((half, at) => ($"Model/Store{at}.cs", $"{Head}\nusing Held;\nnamespace App.Model;\npublic {half}")),
+                ("Screens/Home.cs", $"{Head}\nusing App.Model;\nnamespace App.Screens;\npublic sealed class Home : StatelessComponent {{ public object Go() => new {(store[^1].Contains("Kin") ? "Kin" : "Store")}(); {Build} }}")]);
+
+        Told(solution.Build()).Should().ContainSingle().Which.Should().Contain("error EQ2019").And.Contain(says);
+    }
+
+    /// <summary>One mark that several components are handed is one thing to mend, and is told once. A second mark one of them is handed
+    /// is another, and is told in the same build.</summary>
+    [Theory]
+    [InlineData("public class Store : StatelessComponent, IDraw { @ } public class Other : StatelessComponent, IDraw { @ }", 1)]
+    [InlineData("public class Store : StatelessComponent, IDraw { @ } public class Other : StatelessComponent, IDraw, ITwo { @ }", 2)]
+    [InlineData("public class Store : StatelessComponent { [ServerOnly] @ } public class Other : Store { @ }", 1)]
+    [InlineData("public class Store : StatelessComponent { [ServerOnly] @ } public class Other : Store, IDraw { @ }", 2)]
+    public void AMarkOfSeveralComponents_IsToldOnce_AndASecondMarkBesideIt(string components, int marks)
+    {
+        using var solution = App("public interface IDraw { [ServerOnly] VisualNode Build(ComponentContext c); } public interface ITwo { [ServerOnly] VisualNode Build(ComponentContext c); } "
+            + components.Replace("@", "public override VisualNode Build(ComponentContext c) => Text(\"kept\", TypeRole.BodyM);"), "public object Go() => new Store(); public object Again() => new Other();");
+
+        Told(solution.Build()).Should().HaveCount(marks).And.OnlyContain(line => line.Contains("error EQ2019"));
+    }
+
+    /// <summary>
     /// A component's <c>Build</c> and an element's <c>Render</c> are what the browser draws it with, so neither can stay: a mark on
     /// one, or handed to it, is refused once, where the method is, and where a base marks its own, there.
     /// </summary>
@@ -236,6 +284,7 @@ public sealed class AServerOnlyMarkWhereverItIsWrittenTests
     [InlineData("public interface IDraw { [ServerOnly] VisualNode Build(ComponentContext c); } public abstract class Shelf : StatelessComponent, IDraw; public class Store : Shelf\n{ public override VisualNode Build(ComponentContext c) => Text(\"kept\", TypeRole.BodyM); }", 3, "answers 'IDraw.Build(ComponentContext)', which is marked")]
     [InlineData("public interface IDraw { [ServerOnly] VisualNode Build(ComponentContext c); } public class Shelf : StatelessComponent, IDraw\n{ public override VisualNode Build(ComponentContext c) => Text(\"kept\", TypeRole.BodyM); }\npublic class Store : Shelf { public override VisualNode Build(ComponentContext c) => Text(\"kept\", TypeRole.BodyM); }", 3, "answers 'IDraw.Build(ComponentContext)', which is marked")]
     [InlineData("public interface IDraw { [ServerOnly] VisualNode Build(ComponentContext c); } public interface ITwo { [ServerOnly] VisualNode Build(ComponentContext c); } public class Store : StatelessComponent, IDraw, ITwo\n{ public override VisualNode Build(ComponentContext c) => Text(\"kept\", TypeRole.BodyM); }", 3, "answers 'IDraw.Build(ComponentContext)' and 'ITwo.Build(ComponentContext)', which")]
+    [InlineData("public interface IDraw { [ServerOnly] VisualNode Build(ComponentContext c); } public class Store : StatelessComponent, IDraw\n{ [ServerOnly] public override VisualNode Build(ComponentContext c) => Text(\"kept\", TypeRole.BodyM); }", 3, "is marked [ServerOnly] and answers 'IDraw.Build(ComponentContext)', which is marked too")]
     [InlineData("public partial class Store : StatelessComponent\n{ [ServerOnly] public override partial VisualNode Build(ComponentContext c);\npublic override partial VisualNode Build(ComponentContext c) => Text(\"kept\", TypeRole.BodyM); }", 3, "'Store.Build(ComponentContext)' is marked")]
     [InlineData("public class Store : eQuantic.UI.Web.HtmlElement\n{ [ServerOnly] public override eQuantic.UI.Web.HtmlNode Render() { return new() { Tag = \"kept\" }; } }", 3, "'Store.Render()' is marked")]
     public void WhatAComponentDrawsItselfWith_IsRefusedWhereItIsWritten(string drawn, int line, string says)
@@ -267,7 +316,8 @@ public sealed class AServerOnlyMarkWhereverItIsWrittenTests
         var built = solution.Build();
 
         built.Failed.Should().BeFalse(built.Errors);
-        string.Join("\n", built.Modules.Select(module => built.Module(module))).Should().Contain("class Store").And.Contain("'base'").And.NotContain("kept");
+        string.Join("\n", built.Modules.Select(module => built.Module(module))).Should().Contain("class Store").And.Contain("'base'")
+            .And.NotContain("kept").And.NotContain("Build method not implemented", "a component whose module holds no Build of its own draws with the one it inherits");
     }
 
     /// <summary>
@@ -356,6 +406,10 @@ public sealed class AServerOnlyMarkWhereverItIsWrittenTests
     [InlineData("public class Store : IStore, IAgain { @ }", "s.On += null", "take the mark off 'IStore.On' and 'IAgain.On', which it answers, so it crosses")]
     [InlineData("public class Store : IStore { public void Of() { } @ }", "s.Of()", "'Store.Of' is HOST ONLY ([ServerOnly] on 'IStore.Of')")]
     [InlineData("public class Store { [ServerOnly] public void Of() { } @ }", "s.Of()", "'Store.Of' is HOST ONLY ([ServerOnly])")]
+    [InlineData("public class Shelf { [ServerOnly] public virtual void Of() { } } public class Store : Shelf, IStore { public override void Of() { } @ }", "s.Of()", "'Store.Of' is HOST ONLY ([ServerOnly] on 'Shelf.Of' and 'IStore.Of')")]
+    [InlineData("public class Shelf { [ServerOnly] public virtual void Of() { } } public class Mid : Shelf { [ServerOnly] public override void Of() { } } public class Store : Mid { public override void Of() { } @ }", "s.Of()", "'Store.Of' is HOST ONLY ([ServerOnly] on 'Mid.Of' and 'Shelf.Of')")]
+    [InlineData("public class Store : IStore { [ServerOnly] public void Of() { } @ }", "s.Of()", "'Store.Of' is HOST ONLY ([ServerOnly] on 'Store.Of' and 'IStore.Of')")]
+    [InlineData("public class Store : IStore { [method: ServerOnly] @ }", "s.On += null", "take the mark off the accessor and 'IStore.On', which it answers, so it crosses")]
     [InlineData("public class Store { [method: ServerOnly] @ }", "s.On += null", "take the mark off the accessor so it crosses")]
     [InlineData("public class Store : IOther { [method: ServerOnly] @ }", "((IOther)s).On += null", "take [ServerOnly] off 'Store.On' so it crosses")]
     [InlineData("public class Store : IStore, IOther { public void Of() { } @ }", "((IOther)s).Of()", "take [ServerOnly] off 'IStore.Of' so it crosses")]
@@ -410,12 +464,14 @@ public sealed class AServerOnlyMarkWhereverItIsWrittenTests
     [InlineData("public abstract class Shelf { public abstract string Of(); } public abstract class Mid : Shelf, IStore; public class Store : Shelf { public override string Of() => \"crosses\"; }")]
     [InlineData("public abstract class Shelf { public abstract string Of(); } public class Mid : Shelf, IStore { public override string Of() => \"kept\"; } public class Store : Shelf { public override string Of() => \"crosses\"; }")]
     [InlineData("public class Shelf { public virtual string Of() => \"kept\"; } public class Mid : Shelf, IStore; public class Store : Shelf { public override string Of() => \"crosses\"; }")]
+    [InlineData("public interface IG<T> { [ServerOnly] string Of(T t); } public abstract class Line : IG<int> { public abstract string Of(int n); public abstract string Of(string n); } public abstract class Mid : Line, IG<string>; "
+        + "public class Store : Line { public override string Of(int n) => \"kept\"; public override string Of(string n) => \"crosses\"; }")]
     [InlineData("public interface IOn { [method: ServerOnly] event Action On; } public abstract class Shelf { public abstract event Action On; } public abstract class Mid : Shelf, IOn; public class Store : Shelf { public override event Action On { add => _ = \"crosses\"; remove { } } }")]
     [InlineData("public interface IOn { [method: ServerOnly] event Action On; } public class Shelf { public virtual event Action On { add => _ = \"kept\"; remove { } } } public class Mid : Shelf, IOn; public class Store : Shelf { public override event Action On { add => _ = \"crosses\"; remove { } } }")]
     public void WhatIsHandedNoMark_Crosses(string store)
     {
         // What the store is asked by name is its own, whatever a sibling of it answers.
-        var use = store.Contains("override string Of() => \"crosses\"") ? "new Store().Of()" : "new Store()";
+        var use = store.Contains("override string Of() => \"crosses\"") ? "new Store().Of()" : store.Contains("class Line") ? "((Line)new Store()).Of(\"a\")" : "new Store()";
         using var solution = App($"public interface IStore {{ [ServerOnly] string Of(); }} {store}",
             $"public object Go() => {use}; {(store.Contains("override event") ? "public void On(Store s) => s.On += () => { };" : "")}");
 
