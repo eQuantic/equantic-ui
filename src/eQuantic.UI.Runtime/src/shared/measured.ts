@@ -15,9 +15,10 @@
 
 import { afterWrite, reportUncaught } from './after-write';
 import type { Element as Position } from './components/Element';
-import { DISPOSABLE, nodeStateFor, type NodeState } from './node-states';
+import { nodeStateFor, type NodeState } from './node-states';
 import { registerSurface } from './surfaces';
 import { Size } from './value-types';
+import { DISPOSABLE } from '../utils/protocols';
 
 /** The element a measured position watches, and which position that is. */
 interface MeasuredElement extends HTMLElement {
