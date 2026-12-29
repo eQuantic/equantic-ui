@@ -28,7 +28,7 @@ is told of, each with its own bounds, and a sign-in is filled at one touch with 
 offered on Android too.
 
 **Non-Goals:** a name and its password filled at one touch on an iPhone, and saved there: UIKit sees the one view the keyboard
-types into, and offers for that one. It takes a view of its own for each field, a follow-up. The parts of a birthday and of a
+types into, and offers for that one. It takes a view of its own for each field, which is #3302. The parts of a birthday and of a
 card's expiry in fields of their own: a value is added when a form asks for it. `Autofill` on `MoneyInput`, `NumberInput`,
 `MaskedInput` and the pickers: none of what is saved is an amount, and a masked field is the first to ask for one when it does.
 
