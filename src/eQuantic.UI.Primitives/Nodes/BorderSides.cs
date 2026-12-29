@@ -1,7 +1,7 @@
 namespace eQuantic.UI.Primitives;
 
 /// <summary>
-/// Which edges of a box its border draws on.
+/// The sides of a box, for <see cref="Border.Only"/>.
 /// <para>
 /// Start and End rather than Left and Right, matching <c>EdgeInsets</c> and for the same reason:
 /// they mirror in a right-to-left reading, and an accent bar that stays on the left when the text
@@ -17,7 +17,6 @@ public enum BorderSides
     Bottom = 4,
     Start = 8,
 
-    /// <summary>Every edge — the default, and the only value with a corner radius worth trusting
-    /// (see <c>BoxStyle.BorderSides</c>).</summary>
+    /// <summary>Every edge.</summary>
     All = Top | End | Bottom | Start,
 }

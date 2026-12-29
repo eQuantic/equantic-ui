@@ -1,0 +1,4 @@
+#nullable enable
+const eQuantic.UI.Compiler.CodeGen.Eq.ReadNode = "$eq.readNode" -> string!
+eQuantic.UI.Compiler.CodeGen.Strategies.TranslatedOperators
+static eQuantic.UI.Compiler.CodeGen.Strategies.TranslatedOperators.Signatures.get -> System.Collections.Generic.IReadOnlyCollection<string!>!

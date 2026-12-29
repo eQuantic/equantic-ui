@@ -27,11 +27,11 @@ public class MaterialThemeRealizerTests
         box.Attributes["style"].Should().Contain(
             $"background-color: {TokenCss.Value(Material.Colors(Variant.Primary).Base)}");
         box.Attributes["style"].Should().Contain("light-dark(#6750a4, #d0bcff)");
-        // M3's common button is fully rounded, with 24dp of padding: Material's Button slot (#1241),
+        // M3's common button is fully rounded, and the small one, its default, has 16dp of padding (#1241, #2570),
         // where the theme's medium shape (12dp) was all a theme could say before. A press changes its
         // corners (#2569), so the pill is written as half the 40px height, which the glide starts from.
         box.Attributes["style"].Should().Contain("border-radius: 20px");
-        box.Attributes["style"].Should().Contain("padding: 0 24px 0 24px");
+        box.Attributes["style"].Should().Contain("padding: 0 16px 0 16px");
     }
 
     [Fact]

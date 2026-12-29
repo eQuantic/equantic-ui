@@ -449,6 +449,9 @@ public static class Eq
     /// property's store (<c>$name</c>) written under the property's name and read through it (#591).
     /// What a twin that keeps a store answers <c>toJSON</c> with.</summary>
     public const string Json = "$eq.json";
+    /// <summary><c>(int)node</c>: a value read out of a <c>JsonNode</c>, which throws as .NET does for one of another kind and for a
+    /// number the type does not hold. Three args: the node, .NET's name of the type, and whether a null is one of its values.</summary>
+    public const string ReadNode = "$eq.readNode";
 
     /// <summary>Structural (value) equality for records/structs/tuples — backs ==, Contains, Distinct.
     /// <c>new</c> because this table names JS HELPERS, and one of them is called what

@@ -4,7 +4,7 @@ namespace eQuantic.UI.Primitives;
 /// The Button's slot (<c>docs/ELEMENT-TREE-PLAN.md</c> §3.10): what makes a button look like itself, every member
 /// OPTIONAL. A member left null is the next step of the slot order: for a number of the ladder, the button's own
 /// <see cref="Controls"/>, then the theme's <see cref="IAppTheme.Controls"/>, then <see cref="Sizing"/>; for the look of
-/// each kind, <see cref="Default"/>'s recipes. It styles every Button, the ones a Dialog, a Banner, a Pagination and a form
+/// each kind and size, the same order with <see cref="Default"/>'s recipes beneath the theme's ladder (#2570). It styles every Button, the ones a Dialog, a Banner, a Pagination and a form
 /// build included.
 /// <para>
 /// A button's kinds are recipes (#2568): <see cref="Container"/> states the look of its container in each
@@ -60,10 +60,24 @@ public sealed record ButtonTheme
         return new ButtonTheme
         {
             MinWidth = Sizing.ButtonMinWidth,
+            // What each size looks like: the label, semi-bold at 0.1 on a line box of 1.25 and growing to 1.3 (spec A8's
+            // 13, 15, 16 and 17, and 12 at the extra small), with the sizes a pointer changes in the compact table, the
+            // icon, and the corners as steps of the theme in hand.
+            Controls = new ControlsTheme
+            {
+                Container = SizeStyles.Each(size => new PartStyle
+                {
+                    Role = TypeRole.Label,
+                    Type = Label(size, Density.Comfortable),
+                    IconSize = Sizing.Icon(size),
+                    Shape = SizeStyles.CornerStep(size),
+                }),
+                CompactContainer = SizeStyles.Each(size => new PartStyle { Type = Label(size, Density.Compact) }),
+            },
             Container = new VariantStyles
             {
-                // Every kind's label is the ink on its container, in the label's type.
-                All = new PartStyle { Foreground = ColorRole.OnBase, Role = TypeRole.Label, Type = TypeStyle.OfSize(13, FontWeight.SemiBold, 0.1f, TypeScaling.Linear(1, 1.3f)) },
+                // Every kind's label is the ink on its container.
+                All = new PartStyle { Foreground = ColorRole.OnBase },
                 Primary = filled,
                 Secondary = filled,
                 Destructive = filled,
@@ -73,8 +87,7 @@ public sealed record ButtonTheme
                 Tertiary = filled,
                 Outline = new PartStyle
                 {
-                    BorderWidth = 1,
-                    BorderColor = ColorRole.BorderStrong,
+                    Border = new ThemeBorder(1, ColorRole.BorderStrong),
                     Hover = quiet,
                     Pressed = quiet,
                 },
@@ -84,6 +97,9 @@ public sealed record ButtonTheme
             },
         };
     }
+
+    private static TypeStyle Label(SizeVariant size, Density density) =>
+        TypeStyle.OfSize(Sizing.LabelSize(size, density), FontWeight.SemiBold, 0.1f, TypeScaling.Linear(1, 1.3f));
 
     /// <summary>
     /// <paramref name="over"/>'s members laid over <paramref name="under"/>'s: what <paramref name="over"/>

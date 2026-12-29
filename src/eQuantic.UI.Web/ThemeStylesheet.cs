@@ -55,46 +55,9 @@ public static class ThemeStylesheet
             _ => "light dark",
         }};");
 
-        // Surfaces, text tiers, interaction chrome (§01).
-        AppendColor(css, colors, "background", theme.Background);
-        AppendColor(css, colors, "surface", theme.Surface);
-        AppendColor(css, colors, "surface-subtle", theme.SurfaceSubtle);
-        AppendColor(css, colors, "surface-highlight", theme.SurfaceHighlight);
-        AppendColor(css, colors, "border", theme.Border);
-        AppendColor(css, colors, "border-strong", theme.BorderStrong);
-        AppendColor(css, colors, "text-primary", theme.TextPrimary);
-        AppendColor(css, colors, "text-secondary", theme.TextSecondary);
-        AppendColor(css, colors, "text-muted", theme.TextMuted);
-        AppendColor(css, colors, "text-inverse", theme.TextInverse);
-        AppendColor(css, colors, "focus", theme.FocusRing);
-        AppendColor(css, colors, "link", theme.LinkColor);
-        AppendColor(css, colors, "scrim", theme.Scrim);
-
-        // The document's chrome (#1038): what the page draws around the components.
-        AppendColor(css, colors, "selection", theme.Selection);
-        if (theme.OnSelection is { } onSelection) AppendColor(css, colors, "on-selection", onSelection);
-        AppendColor(css, colors, "placeholder", theme.Placeholder);
-        AppendColor(css, colors, "scrollbar-thumb", theme.ScrollbarThumb);
-        AppendColor(css, colors, "scrollbar-track", theme.ScrollbarTrack);
-
-        // Interactive variants — the five sub-tokens each (§01).
-        foreach (var variant in new[]
-                 {
-                     Variant.Primary, Variant.Secondary, Variant.Destructive,
-                     Variant.Success, Variant.Warning, Variant.Info, Variant.Tertiary,
-                 })
-        {
-            var name = variant.ToString().ToLowerInvariant();
-            var slots = theme.Colors(variant);
-            AppendColor(css, colors, $"{name}-base", slots.Base);
-            AppendColor(css, colors, $"{name}-on", slots.OnBase);
-            AppendColor(css, colors, $"{name}-pressed", slots.Pressed);
-            AppendColor(css, colors, $"{name}-subtle", slots.Subtle);
-            AppendColor(css, colors, $"{name}-on-subtle", slots.OnSubtle);
-            // The derived hover (§10) as a variable of its own, so a filled control's hover steps up
-            // with its fill: the midpoint of Base and Pressed at each contrast level.
-            AppendColor(css, colors, $"{name}-hover", slots.Hover);
-        }
+        // Every colour of the theme, from the one list a section's scope and the atomizer read too.
+        foreach (var slot in ThemeColors.Slots)
+            if (slot.Read(theme) is { } token) AppendColor(css, colors, slot.Name, token);
 
         // Shape scale (§04) — theme-sourced (Material overrides the ladder) — and spacing (§03).
         css.Line($"  --eq-radius-xs: {TokenCss.Px(theme.Shape(ShapeScale.ExtraSmall))};");
@@ -187,6 +150,11 @@ public static class ThemeStylesheet
         css.Line(theme.OnSelection is null
             ? "::selection { background: var(--eq-color-selection); }"
             : "::selection { background: var(--eq-color-selection); color: var(--eq-color-on-selection); }");
+        // A SECTION'S selection (#2311): the rule above reads the section's variables, but writes a text colour only where
+        // the PAGE's theme names one. Inside a scope the section's own is read, and where its theme names none the
+        // variable is `initial` there and the text keeps the colour it has.
+        css.Line($":where(.{WebLoweringVisitor.ColorScope}, .{WebLoweringVisitor.ColorScope} *)::selection "
+            + "{ color: var(--eq-color-on-selection, currentcolor); }");
         css.Line("::placeholder { color: var(--eq-color-placeholder); opacity: 1; }");
         // The placeholder a page shows until its module mounts, when the server did not render it
         // (the shell's and boot.ts's): centred in the frame, as the shell's base block styled it.
@@ -215,13 +183,9 @@ public static class ThemeStylesheet
         css.Line($".{WebLoweringVisitor.Layer}:active:not(:has(a[href]:active, img:active)) "
             + "{ pointer-events: auto; }");
         css.Line(".eq-loading { display: flex; justify-content: center; align-items: center; height: 100vh; font-size: 1.5rem; }");
-        // The page's own scrollbars only when the theme has an opinion on them. `scrollbar-color` is
-        // inherited by every element, and Chromium ignores `::-webkit-scrollbar` wherever it is set,
-        // so writing the defaults would switch off an app's own scrollbar CSS for a colour the
-        // platform's scrollbars already follow through `color-scheme`. The SDK's own drawn
-        // scrollbars (a table's) take the slots either way.
-        if (theme.ScrollbarThumb != theme.TextMuted.WithOpacity(0.55f) || theme.ScrollbarTrack != theme.SurfaceSubtle)
-            css.Line(":root { scrollbar-color: var(--eq-color-scrollbar-thumb) var(--eq-color-scrollbar-track); }");
+        // The page's own scrollbars, only when the theme has an opinion on them.
+        if (ThemeColors.Of(theme).StatesScrollbars)
+            css.Line($":root {{ scrollbar-color: {ThemeColors.Scrollbars}; }}");
 
         // Type roles (§02) — one class per role; components reference the class, never raw sizes.
         //
@@ -270,7 +234,7 @@ public static class ThemeStylesheet
         // Elevation (§05) — one class per level.
         for (var level = 0; level <= 5; level++)
         {
-            css.Line($".eq-elevation-{level} {{ box-shadow: {TokenCss.Shadow(theme.Elevation(level))}; }}");
+            css.Line($".eq-elevation-{level} {{ box-shadow: {TokenCss.Shadows(theme.Elevation(level))}; }}");
         }
 
         // Interaction mechanics (spec §01; feedback at Fast motion). A pressed fill is no mechanic of
@@ -563,6 +527,13 @@ public static class ThemeStylesheet
         // and its placeholder is the document's, in the theme's Placeholder (above). Values are
         // tokens; only mechanics live here.
         css.Line(".eq-entry { outline: none; }");
+        // A type handed down by a box whose states change it (#3010): a text inherits it as it is, and a field and a
+        // control, which the user agent gives a font of their own, are told to. At zero specificity on the control, so
+        // the reset's face and a section's scope stay over it.
+        css.Line(".eq-entry.eq-type-inherit { font: inherit; letter-spacing: inherit; }");
+        css.Line($":where(.{WebLoweringVisitor.PressableReset}:has(.eq-type-inherit)) {{ font: inherit; letter-spacing: inherit; }}");
+        // A placeholder the field draws itself: the words stay in the attribute, where assistive technology reads them.
+        css.Line(".eq-entry.eq-quiet-placeholder::placeholder { opacity: 0; }");
         // The .eq-field shell FILLS its container and centres what is in it. Without this it was a
         // plain block of content height, so an entry dropped straight into a fixed-height Box —
         // which is what a hand-built field does, and what the framework's own TextInput avoids

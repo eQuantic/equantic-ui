@@ -37,7 +37,7 @@ export interface ThemeData {
   textFamily?: FontFamilyData;
   /** The selected text's colour, present only when the theme names one. */
   onSelection?: TokenTuple;
-  elevations: ReadonlyArray<readonly [number, number, number, TokenTuple]>;
+  elevations: ReadonlyArray<ReadonlyArray<readonly [number, number, number, number, TokenTuple, boolean]>>;
   shape: Record<string, number>;
   /** The spacing scale, rung by rung, present only when the theme states another grid than the default one. */
   spacing?: Record<(typeof SPACE_STEPS)[number], number>;
@@ -102,7 +102,11 @@ export function materializeTheme(data: ThemeData): AppTheme {
   const typeScale: Record<string, TypeStyle> = {};
   for (const key of Object.keys(data.type)) typeScale[key] = typeStyle(data.type[key]);
 
-  const elevations = data.elevations.map(([offsetY, blur, spread, c]) => new ShadowSpec(offsetY, blur, spread, token(c)));
+  const elevations = data.elevations.map((shadows) =>
+    shadows.map(([offsetX, offsetY, blur, spread, c, inner]) =>
+      Object.assign(new ShadowSpec(offsetX, offsetY, blur, spread, token(c)), { inner }),
+    ),
+  );
 
   const palette = new DataPalette(
     data.data.series.map(token),
@@ -148,7 +152,7 @@ export function materializeTheme(data: ThemeData): AppTheme {
     type(role: string): TypeStyle {
       return typeScale[role] ?? typeScale.bodyL;
     },
-    elevation(level: number): ShadowSpec {
+    elevation(level: number): ShadowSpec[] {
       return elevations[Math.max(0, Math.min(5, Math.trunc(level)))];
     },
     code(kind: string): ColorToken {

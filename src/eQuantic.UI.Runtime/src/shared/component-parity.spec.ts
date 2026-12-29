@@ -70,7 +70,7 @@ import {
   Pressable,
   Row,
   ScrollView,
-  ShadowSpec,
+  ShadowSpec, Border,
   Simulated,
   Spacer,
   Stack,
@@ -330,16 +330,17 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
             opacity: 0.8,
             background: photonTheme.surface,
             transition: new TransitionSpec(StyleChannels.colors | StyleChannels.opacity | StyleChannels.transform),
-            shadows: [new ShadowSpec(2, 4, 0, photonTheme.border)],
+            shadows: [new ShadowSpec(0, 2, 4, 0, photonTheme.border)],
+            border: new Border(1, photonTheme.border),
             scrolled: new StyleDiff({ opacity: 0.3 }),
             collapsed: new StyleDiff({
               opacity: 0,
               background: photonTheme.surfaceSubtle,
               foreground: photonTheme.textPrimary,
-              borderColor: photonTheme.border,
+              border: new Border(1, photonTheme.focusRing),
               backdropBlur: 12,
               transform: new Transform2D(0, -8, 90, 0.5, 0.5),
-              shadows: [new ShadowSpec(4, 8, 0, photonTheme.focusRing), new ShadowSpec(1, 2, 3, photonTheme.border)],
+              shadows: [new ShadowSpec(0, 4, 8, 0, photonTheme.focusRing), new ShadowSpec(0, 1, 2, 3, photonTheme.border)],
             }),
           }),
         ),
@@ -368,7 +369,7 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
           background: photonTheme.surface,
           elevation: 2,
           hover: new StyleDiff({ elevation: 3 }),
-          focus: new StyleDiff({ borderColor: photonTheme.focusRing, borderWidth: 2, opacity: 0.95 }),
+          focus: new StyleDiff({ border: new Border(2, photonTheme.focusRing), opacity: 0.95 }),
           pressed: new StyleDiff({
             transform: Transform2D.scale(0.985),
             elevation: 1,
@@ -405,13 +406,16 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
         height: 40,
         background: Brush.layered([Brush.solid(photonTheme.surface), new GridPattern(16, photonTheme.border)]),
         elevation: 1,
-        shadow: new ShadowSpec(0, 24, 0, photonTheme.focusRing),
-        shadows: [new ShadowSpec(2, 4, 0, photonTheme.border), new ShadowSpec(0, 0, 0, photonTheme.border)],
-        insetHighlight: photonTheme.surfaceSubtle,
+        shadows: [
+          new ShadowSpec(-6, 0, 24, 0, photonTheme.focusRing),
+          new ShadowSpec(0, 2, 4, 0, photonTheme.border),
+          new ShadowSpec(0, 0, 0, 0, photonTheme.border),
+          withPatch(new ShadowSpec(0, 1, 0, 0, photonTheme.surfaceSubtle), { inner: true }),
+        ],
         transform: Transform2D.rotate(2),
         hover: new StyleDiff({
           elevation: 3,
-          shadows: [new ShadowSpec(4, 32, 2, photonTheme.focusRing)],
+          shadows: [new ShadowSpec(0, 4, 32, 2, photonTheme.focusRing)],
           transform: Transform2D.translate(0, -2),
           background: Brush.layered([
             Brush.solid(photonTheme.surface),
@@ -450,8 +454,7 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
       new BoxStyle({
         width: 320,
         height: 200,
-        borderWidth: 2,
-        borderColor: photonTheme.border,
+        border: new Border(2, photonTheme.border),
         background: Brush.layered([
           withPatch(new GridPattern(24, photonTheme.border, 2), { area: 'border', clipTo: 'padding', attachment: 'window' }),
           withPatch(new DrawingPattern(tileArt, TileLength.fraction(0.25), 40, new ColorToken(Color.fromRgb(0x33, 0x44, 0x55))), {
@@ -553,7 +556,7 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     ),
     'capped-arms': still(
       new Box(
-        new BoxStyle({ maxHeight: 120, padding: EdgeInsets.all(8), borderWidth: 1 }),
+        new BoxStyle({ maxHeight: 120, padding: EdgeInsets.all(8), border: new Border(1, photonTheme.border) }),
         new AdaptiveNode(
           new Pressable(new Text('one', 'bodyM', photonTheme.textPrimary), () => {}, 'Press'),
           new Box(new BoxStyle({ clip: true, maxHeight: 300 }), new Text('one', 'bodyM', photonTheme.textPrimary)),
@@ -752,13 +755,12 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
             Brush.solid(photonTheme.surface),
             toRight(photonTheme.surface, photonTheme.surfaceSubtle),
           ]),
-          borderWidth: 1,
-          borderColor: photonTheme.border,
+          border: Border.only(4, 1, photonTheme.border),
           elevation: 2,
           opacity: 0.9,
           backdropBlur: 24,
           transform: Transform2D.translate(0, -2),
-          shadows: [new ShadowSpec(0, 12, 0, photonTheme.focusRing)],
+          shadows: [new ShadowSpec(0, 0, 12, 0, photonTheme.focusRing)],
         }),
         transition: new TransitionSpec(StyleChannels.colors),
       }),
@@ -797,11 +799,45 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
         new BoxStyle({
           width: 40,
           height: 40,
-          borderWidth: 1,
-          borderColor: photonTheme.border,
-          borderSides: 4, // BorderSides.Bottom
-          hover: new StyleDiff({ borderWidth: 2 }),
+          border: Border.only(4, 1, photonTheme.border), // BorderSides.Bottom
+          hover: new StyleDiff({ border: Border.only(4, 2, photonTheme.border) }),
         }),
+      ),
+    ),
+    'box-hover-border-padded': still(
+      new Box(
+        new BoxStyle({
+          width: 40,
+          height: 40,
+          padding: new EdgeInsets(8, 4, 8, 4),
+          border: new Border(1, photonTheme.border),
+          hover: new StyleDiff({ border: new Border(3, photonTheme.textPrimary) }),
+          focus: new StyleDiff({ border: Border.only(8, 4, photonTheme.focusRing, 'dashed') }),
+        }),
+      ),
+    ),
+    'box-outline-border': still(
+      column(
+        0,
+        new Box(
+          new BoxStyle({
+            width: 40,
+            height: 40,
+            border: withPatch(new Border(1, photonTheme.border), { overlay: true }),
+            transition: new TransitionSpec(StyleChannels.colors),
+            hover: new StyleDiff({ border: withPatch(new Border(3, photonTheme.textPrimary), { overlay: true }) }),
+            pressed: new StyleDiff({ border: new Border(2, photonTheme.focusRing) }),
+          }),
+        ),
+        new Box(
+          new BoxStyle({
+            width: 40,
+            height: 40,
+            padding: EdgeInsets.all(8),
+            border: withPatch(new Border(4, photonTheme.border, 'dotted'), { align: 'center' }),
+            hover: new StyleDiff({ border: new Border() }),
+          }),
+        ),
       ),
     ),
     'image-two-numbers': still(new Image('/a.png', 320, 200)),
@@ -1043,6 +1079,13 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     'text-input-kind': still(
       new TextInput('a@b', null, new Text('E-mail'), null, new Text('Where the receipt goes'), null, null, 'large', null, 'email', 'to', '@work'),
     ),
+    // Several lines (#2836): the first stands where the field of one line has its text, with what is beside it on that line.
+    'text-input-lines': still(
+      new TextInput(
+        'one\ntwo', () => {}, new Text('Message'), null, new Text('Typed into'), null, new Icon(IconGlyph.fromIcons('mail')), 'large',
+        new Icon(IconGlyph.fromIcons('info')), 'text', 'to', 'all', null, null, false, false, false, null, null, 4,
+      ),
+    ),
     'text-input-typed': still(new TextInput('value', () => {}, new Text('Label'), null, new Text('Typed into'))),
     'money-input': still(new MoneyInput(123450n, null, new Text('Price'), Currency.euro, null, null, null, new Text('VAT included'))),
     'number-input': still(new NumberInput(3, null, new Text('Lead time'), 'days', 1, 30, null, new Text('Working days'))),
@@ -1177,7 +1220,7 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
           pinnedColumns: 1,
           label: 'grid',
           marks: [
-            new TableViewCell(0, 0, new Box(new BoxStyle({ borderWidth: 2, borderColor: photonTheme.focusRing })), true, 2, 2),
+            new TableViewCell(0, 0, new Box(new BoxStyle({ border: new Border(2, photonTheme.focusRing) })), true, 2, 2),
           ],
         },
       ),
@@ -1624,8 +1667,7 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
               selected: true,
               hover: new StyleDiff({
                 background: photonTheme.surfaceSubtle,
-                borderColor: photonTheme.border,
-                borderWidth: 2,
+                border: new Border(2, photonTheme.border),
                 opacity: 0.9,
               }),
             }),
@@ -1700,6 +1742,64 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
         ),
       ),
     ),
+    // A section of other colours (C# twin, #2310, #2311).
+    'theme-colours-differ': still(new Theme(brandColours(), colouredLines())),
+    'theme-colours-equal': still(new Theme({ ...photonTheme, list: new ListTheme({ itemHeight: 61 }) } as AppTheme, colouredLines())),
+    'theme-colours-nested': still(new Theme(brandColours(), new Theme(statedColours(), new Text('Pricing')))),
+    'theme-colours-nested-apart': still(
+      new Theme(
+        statedColours(),
+        column(8, new Theme(photonTheme, colouredLines()), new Text('after'), new Theme(statedColours(), new Text('again'))),
+      ),
+    ),
+    'theme-colours-under-a-foreground': still(
+      new Box(new BoxStyle({ foreground: photonTheme.linkColor }), new Theme(brandColours(), new Text('Pricing'))),
+    ),
+    'theme-colours-under-a-hover': still(
+      new Box(
+        new BoxStyle({ hover: new StyleDiff({ foreground: photonTheme.linkColor }) }),
+        new Theme(brandColours(), new Pressable(new Text('Pricing'), () => {})),
+      ),
+    ),
+    // SimulatedState.Hovered, then SimulatedState.Pressed
+    'theme-colours-under-a-pictured-hover': still(
+      new Simulated(
+        1,
+        new Box(
+          new BoxStyle({ hover: new StyleDiff({ foreground: photonTheme.linkColor }) }),
+          new Theme(brandColours(), new Text('Pricing')),
+        ),
+      ),
+    ),
+    'theme-colours-in-a-disabled-control-pictured-pressed': still(
+      new Pressable(
+        new Simulated(
+          1 | 2,
+          new Box(
+            new BoxStyle({
+              hover: new StyleDiff({ foreground: photonTheme.linkColor }),
+              pressed: new StyleDiff({ foreground: photonTheme.linkColor }),
+            }),
+            new Theme(brandColours(), new Text('Pricing')),
+          ),
+        ),
+        () => {},
+        null,
+        null,
+        true,
+      ),
+    ),
+    'theme-colours-on-a-collapsing-header': still(
+      new Pinned(
+        new Theme(
+          brandColours(),
+          new Box(new BoxStyle({ collapsed: new StyleDiff({ foreground: photonTheme.linkColor }) }), new Text('Pricing')),
+        ),
+        0,
+        { collapseExtent: 144 },
+      ),
+    ),
+    'bridge-colours-differ': still(new VisualNodeComponent(colouredLines() as never, brandColours())),
     'bridge-spacing-differ': still(new VisualNodeComponent(facedLines() as never, spacingTheme(6))),
     'bridge-spacing-equal': still(new VisualNodeComponent(facedLines() as never, spacingTheme(4))),
     'shifted-centre': still(
@@ -1776,6 +1876,30 @@ function spacingTheme(unit: number): AppTheme {
   return { ...photonTheme, spacing: SpaceScale.onGrid(unit) } as AppTheme;
 }
 
+/** The section the colour cases place (C# twin: `BrandColours`). */
+function brandColours(): AppTheme {
+  return { ...photonTheme, textPrimary: photonTheme.background, background: photonTheme.linkColor } as AppTheme;
+}
+
+/** One that states what Photon's leaves unsaid too (C# twin: `StatedColours`). */
+function statedColours(): AppTheme {
+  return {
+    ...photonTheme,
+    textPrimary: photonTheme.linkColor,
+    onSelection: photonTheme.textInverse,
+    scrollbarThumb: photonTheme.linkColor,
+  } as AppTheme;
+}
+
+/** What a section's colours reach (C# twin: `ColouredLines`). */
+function colouredLines(): Column {
+  const lines = new Column(8);
+  lines.add(new Text('Pricing') as never);
+  lines.add(new Box(new BoxStyle({ background: photonTheme.background }), new Text('literal')) as never);
+  lines.add(new TextEntry('typed', null, 'Field') as never);
+  return lines;
+}
+
 /** A paragraph and a line of code (C# twin: `FacedLines`). */
 function facedLines(): Column {
   const lines = new Column(8);
@@ -1793,9 +1917,7 @@ function startAndEnd(): Stack {
           width: 200,
           height: 100,
           padding: new EdgeInsets(24, 8, 8, 4),
-          borderWidth: 2,
-          borderColor: photonTheme.border,
-          borderSides: 8, // BorderSides.Start
+          border: Border.only(8, 2, photonTheme.border), // BorderSides.Start
         }),
         new Box(new BoxStyle({ width: 40, height: 40, padding: new EdgeInsets(8, 4, 8, 4) })),
       ),

@@ -242,9 +242,7 @@ public class BorderSidesTests
 
     private static Primitives.Box Ruled(BorderSides sides) => new(new BoxStyle
     {
-        BorderWidth = 1,
-        BorderColor = Theme.Border,
-        BorderSides = sides,
+        Border = Border.Only(sides, 1, Theme.Border),
     }, new Text("x", TypeRole.BodyM));
 
     [Fact]
@@ -278,7 +276,7 @@ public class BorderSidesTests
     [Fact]
     public void TheDefault_IsEveryEdge()
     {
-        new BoxStyle().BorderSides.Should().Be(BorderSides.All);
+        new Border(1, default).Should().Be(Border.Only(BorderSides.All, 1, default), "a border stated whole draws every edge");
     }
 
     [Fact]

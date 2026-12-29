@@ -21,7 +21,7 @@ internal sealed class ReadsInOneVariantOnly : StatelessComponent
         var slot = Style ?? theme.Values.Get<LookProbeSlot>();
         return new Box(new BoxStyle
         {
-            BorderWidth = Variant == Variant.Outline ? slot?.OutlineWidth ?? 1f : 0f,
+            Border = new Border(Variant == Variant.Outline ? slot?.OutlineWidth ?? 1f : 0f, default),
             Padding = EdgeInsets.All(slot?.Gap ?? 8),
         });
     }

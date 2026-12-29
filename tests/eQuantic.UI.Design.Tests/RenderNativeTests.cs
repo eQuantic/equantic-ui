@@ -36,8 +36,7 @@ public sealed class RenderNativeTests : IDisposable
                     Height = SizeValue.Fixed(120),
                     Background = context.Theme.Surface,
                     CornerRadius = new CornerRadii(12),
-                    BorderWidth = 1,
-                    BorderColor = context.Theme.Border,
+                    Border = new Border(1, context.Theme.Border),
                 }));
                 return new Box(new BoxStyle
                 {

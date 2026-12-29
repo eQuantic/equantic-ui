@@ -28,7 +28,7 @@ public class PartStyleFixtureTests
             {
                 Background = ColorRole.Base,
                 Foreground = Brand,
-                BorderColor = ColorRole.BorderStrong.WithOpacity(0.5f),
+                Border = new ThemeBorder(1, ColorRole.BorderStrong.WithOpacity(0.5f)),
                 Hover = new PartDiff { Background = ColorRole.OnBase.WithOpacity(0.08f).Over(ColorRole.Base) },
                 // A third is not four decimals: the opacity crosses as the single it is.
                 Pressed = new PartDiff { Background = ColorRole.Pressed.WithOpacity(1f / 3f) },
@@ -71,7 +71,7 @@ public class PartStyleFixtureTests
                 var box = look.Of(variant).ApplyTo(default, theme, variant, disabled);
                 var name = char.ToLowerInvariant(variant.ToString()[0]) + variant.ToString()[1..];
                 cases.Add($"    {{\"variant\":\"{name}\",\"disabled\":{(disabled ? "true" : "false")},"
-                    + $"\"background\":{Legs(Solid(box.Background))},\"foreground\":{Legs(box.Foreground)},\"borderColor\":{Legs(box.BorderColor == default ? (ColorToken?)null : box.BorderColor)},"
+                    + $"\"background\":{Legs(Solid(box.Background))},\"foreground\":{Legs(box.Foreground)},\"borderColor\":{Legs(box.Border.IsNone ? (ColorToken?)null : box.Border.Start.Color)},"
                     + $"\"hoverBackground\":{Legs(Solid(box.Hover?.Background))},\"pressedBackground\":{Legs(Solid(box.Pressed?.Background))}}}");
             }
         text.Append(string.Join(",\n", cases)).Append("\n  ]\n}\n");
