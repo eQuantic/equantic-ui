@@ -44,26 +44,28 @@ async function mount(page: Page, holder: Holder, over: Over): Promise<void> {
       'its own panel': panel,
     };
     const lower = (node: unknown) => new v.Positioned(node, 200, null, null, 100);
+    const headed = on === 'its own fixed header';
     class Page extends v.StatefulComponent {
       build() {
         const held = new v.Stack('topStart', { width: 400, height: 400 });
         // A control, as every card that opens is: what it draws answers a pointer again under an element that does not.
         const card = new v.Pressable(filled(100, 48), () => undefined);
         const item = kind === 'zone' ? new v.DragItem(card, 'dentist') : kind === 'list' ? new v.SortableItem(card, 'dentist') : card;
-        held.add(new v.Positioned(item, 0, null, null, 0));
-        if (on === 'its own fixed header') held.add(Object.assign(new v.Pinned(filled(200, 40)), { float: true }));
+        held.add(new v.Positioned(item, headed ? 80 : 0, null, null, 0));
+        if (headed) held.add(Object.assign(new v.Pinned(filled(1280, 40)), { float: true }));
         else if (on.startsWith('its own')) held.add(lower(overs[on]()));
-        const all = new v.Stack('topStart', { width: 400, height: 400 });
+        // The holder and a card after it in a line, from the window's top, where the header lies over both.
+        const all = headed ? new v.Row() : new v.Stack('topStart', { width: 400, height: 400 });
         all.add(holding(held, 'page', 'week'));
+        if (headed) all.add(filled(200, 100));
         if (overs[on] && !on.startsWith('its own')) all.add(lower(overs[on]()));
-        // A card of the page's own at the window's corner, 80 above the holder, which the header lies over.
-        if (on === 'its own fixed header') all.add(new v.Positioned(filled(200, 100), -80, null, null, -300));
         return all;
       }
     }
     const host = document.createElement('div');
     host.id = 'probe';
     host.style.cssText = 'position: fixed; left: 300px; top: 80px; width: 400px; height: 400px; z-index: 1200; background: white;';
+    if (headed) Object.assign(host.style, { top: '0', width: '700px' });
     document.body.appendChild(host);
     new Page().mount(host);
   }, [holder, over]);
@@ -123,6 +125,16 @@ for (const holder of ['zone', 'list', 'files'] as Holder[]) {
       await carry(page, holder, 200, 250);
 
       expect(await heard(page)).toContain('page took dentist');
+    });
+
+  // The header is fixed to the window's top, and reaches past the holder's box, over a card written after it.
+  for (const [where, y, takes] of [['its own fixed header takes the drop for it', 20, true], ['the card under its own fixed header does not', 70, false]] as const)
+    test(`${where} (${holder})`, async ({ page }) => {
+      await mount(page, holder, 'its own fixed header');
+
+      await carry(page, holder, 450, y - 80);
+
+      expect((await heard(page)).filter((word) => word.startsWith('page took'))).toEqual(takes ? ['page took dentist'] : []);
     });
 }
 
@@ -253,17 +265,7 @@ test('is not kept from it by the tooltip of the item, nor by those it passes ove
   for (let y = Math.round(at.y); y >= 210; y -= 5) {
     await page.mouse.move(350, y);
     await page.waitForTimeout(12);
-  
-  // The header is drawn at the window's top, and lies outside the holder's box, over a card written after it.
-  for (const [where, y, takes] of [['its own fixed header takes the drop for it', 20, true], ['the card under its own fixed header does not', 70, false]] as const)
-    test(`${where} (${holder})`, async ({ page }) => {
-      await mount(page, holder, 'its own fixed header');
-
-      await carry(page, holder, 100 - 300, y - 80);
-
-      expect((await heard(page)).filter((word) => word.startsWith('page took'))).toEqual(takes ? ['page took dentist'] : []);
-    });
-}
+  }
   expect(await said(page, 'week')).not.toContain('week left');
   await page.mouse.up();
 

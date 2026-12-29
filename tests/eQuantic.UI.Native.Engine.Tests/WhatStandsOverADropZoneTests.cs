@@ -178,7 +178,7 @@ public class WhatStandsOverADropZoneTests
         public override VisualNode Build(ComponentContext context) => Fixed();
 
         public static Pinned Fixed() =>
-            new(new Box(new BoxStyle { Width = 400, Height = 40, Background = PhotonTheme.Instance.Surface })) { Float = true };
+            new(new Box(new BoxStyle { Width = 600, Height = 40, Background = PhotonTheme.Instance.Surface })) { Float = true };
     }
 
     /// <summary>A holder 400 by 400 with an item 100 by 48 a hundred down, and <paramref name="part"/>.</summary>
@@ -207,8 +207,7 @@ public class WhatStandsOverADropZoneTests
                 ? new Positioned(new Box(new BoxStyle { Width = 400, Height = 300 }, new ScrollView(takes)), top: 60, start: 0)
                 : takes);
             if (part == Part.AFixedHeaderOverACardBesideIt)
-                page.Add(new Positioned(new Box(new BoxStyle { Width = 200, Height = 80, Background = PhotonTheme.Instance.Surface }),
-                    top: 0, start: 150));
+                return new Row { takes, new Box(new BoxStyle { Width = 200, Height = 80, Background = PhotonTheme.Instance.Surface }) };
             if (part == Part.AFixedHeaderUnderADialog)
                 page.Add(new Overlay(new Box(new BoxStyle { Width = 400, Height = 300, Background = PhotonTheme.Instance.Surface }), modal: false));
             if (part == Part.AFixedHeaderOverIt) page.Add(Header.Fixed());
@@ -231,8 +230,8 @@ public class WhatStandsOverADropZoneTests
     [InlineData(Holder.Zone, Part.AFixedHeader, 200f, 20f, true)]
     [InlineData(Holder.Zone, Part.AFixedHeaderOfAComponent, 200f, 20f, true)]
     [InlineData(Holder.Zone, Part.AFixedHeaderOverIt, 200f, 20f, false)]
-    [InlineData(Holder.Zone, Part.AFixedHeaderOverACardBesideIt, 200f, 20f, true)]
-    [InlineData(Holder.Zone, Part.AFixedHeaderOverACardBesideIt, 200f, 60f, false)]
+    [InlineData(Holder.Zone, Part.AFixedHeaderOverACardBesideIt, 500f, 20f, true)]
+    [InlineData(Holder.Zone, Part.AFixedHeaderOverACardBesideIt, 500f, 60f, false)]
     [InlineData(Holder.Zone, Part.AFixedHeaderAboveItsScrollView, 200f, 20f, true)]
     [InlineData(Holder.Zone, Part.AFixedHeaderAboveItsScrollView, 200f, 50f, false)]
     [InlineData(Holder.Zone, Part.AFixedHeaderUnderADialog, 200f, 200f, false)]
@@ -242,8 +241,8 @@ public class WhatStandsOverADropZoneTests
     [InlineData(Holder.List, Part.AFixedHeader, 200f, 20f, true)]
     [InlineData(Holder.List, Part.AFixedHeaderOfAComponent, 200f, 20f, true)]
     [InlineData(Holder.List, Part.AFixedHeaderOverIt, 200f, 20f, false)]
-    [InlineData(Holder.List, Part.AFixedHeaderOverACardBesideIt, 200f, 20f, true)]
-    [InlineData(Holder.List, Part.AFixedHeaderOverACardBesideIt, 200f, 60f, false)]
+    [InlineData(Holder.List, Part.AFixedHeaderOverACardBesideIt, 500f, 20f, true)]
+    [InlineData(Holder.List, Part.AFixedHeaderOverACardBesideIt, 500f, 60f, false)]
     [InlineData(Holder.List, Part.AFixedHeaderAboveItsScrollView, 200f, 20f, true)]
     [InlineData(Holder.List, Part.AFixedHeaderAboveItsScrollView, 200f, 50f, false)]
     [InlineData(Holder.List, Part.AFixedHeaderUnderADialog, 200f, 200f, false)]
