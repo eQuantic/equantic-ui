@@ -45,12 +45,6 @@ public sealed class SearchField : StatelessComponent
 
     public override VisualNode Build(ComponentContext context)
     {
-        var theme = context.Theme;
-        // The fields' slot with the search field's look over it, and this instance's over both (§3.10).
-        var themed = InputTheme.Merge(InputTheme.Default, theme.Input)!;
-        var style = InputTheme.Merge(InputTheme.Merge(themed.Search, Style), Style?.Search);
-        var slot = InputTheme.Merge(themed, style)!;
-
         var entry = new TextEntry(Query, OnChanged,
             // The pill has no visible label, so the placeholder text is PROMOTED to the real accessible name — a
             // placeholder alone vanishes under text and names nothing.
@@ -58,13 +52,13 @@ public sealed class SearchField : StatelessComponent
             placeholder: Placeholder,
             onSubmit: OnSubmit,
             drawsPlaceholder: false);
+        var theme = context.Theme;
         return new Field(new Focus(entry, FocusNode, Autofocus), leading: new Icon(Icons.Search),
-            trailing: Query.Length > 0 ? ClearButton(context, slot) : null,
             placeholder: Placeholder.Length > 0 ? new Text(Placeholder) : null,
             size: SizeVariant.Medium, style: Style)
         {
             SlotKind = static fields => fields.Search,
-            TrailingDressed = true,
+            TrailingBuilder = Query.Length > 0 ? (look, height) => ClearButton(theme, look, height) : null,
         };
     }
 
@@ -73,14 +67,9 @@ public sealed class SearchField : StatelessComponent
     /// The vertical falls 8dp short of 48 because the pill is 40 tall and nothing can escape it: Touch.MinTarget's own doc
     /// says "the framework expands hit-slop symmetrically" and no realizer does, a gap this component cannot close alone.
     /// </summary>
-    private Pressable ClearButton(ComponentContext context, InputTheme slot)
+    private Pressable ClearButton(IAppTheme theme, PartStyle look, SizeValue pill)
     {
-        var look = slot.Rest?.Trailing ?? new PartStyle();
-        if (ControlMetrics.Laid(context, SizeVariant.Medium, slot.Controls, null)?.IconSize is { } glyph)
-            look = look with { IconSize = glyph };
-        // The pill's height: its container's own, or the ladder's.
-        SizeValue pill = ControlMetrics.Height(context, SizeVariant.Medium, slot.Controls);
-        var box = look.ApplyTo(new BoxStyle { Width = Touch.MinTarget, Height = slot.Rest?.Container?.Height ?? pill }, context.Theme);
+        var box = look.ApplyTo(new BoxStyle { Width = Touch.MinTarget, Height = pill }, theme);
         return new Pressable(new Box(box, new Icon(Icons.Close).Centered()), () => OnChanged?.Invoke(""),
             label: SdkStrings.ClearSearch);
     }

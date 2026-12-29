@@ -435,6 +435,12 @@ Each answered with the recommendation written beside it (2026-12-26).
   writes, its icon size over its glyphs, and `PaddingX`, `Gap` and `OutlineWidth`. A search field and a picker hand
   `Field` their instance's style and name their kind, so each layer's kind is laid over that layer. The theme's own
   ladder is a button's and gives a field its height alone, as it did.
+- **What a layer states, beside what it carries.** A padding or a gap a layer's look states comes before its ladder's. The
+  SDK's and the instance's records are read as they are written, so an instance that restates the theme size's value keeps
+  it over its own ladder. A theme's record carries the SDK's values (`With` lays a slot over them), so in a theme's layer a
+  value equal to the one beneath cannot be told apart from a carried one and is read as unsaid: that layer's ladder is
+  drawn. A search field's clear button is built from the trailing part as `Field` lays it, so its glyph and its height
+  follow the same order as every other part.
 - **A gap: `PartStyle` states no minimum width**, so Material's 280dp (`TextFieldDefaults.MinWidth`) cannot be said; a
   width can. The Material group needs `PartStyle.MinWidth`, or a minimum in `InputTheme`.
 

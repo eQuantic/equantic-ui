@@ -117,4 +117,69 @@ public class AFieldTakesWhatItsSizesStateTests
 
         (drawn.Glyph.X - drawn.Container.X).Should().BeApproximately(1 + 6, 0.5f);
     }
+
+    private static InputTheme RestatedParts(float? gap = null, float? side = null, ControlsTheme? ladder = null) => new()
+    {
+        Controls = ladder,
+        Gap = gap,
+        Rest = side is { } x ? new FieldParts { Container = new PartStyle { Padding = EdgeInsets.Symmetric(x, 0) } } : null,
+    };
+
+    private static ControlsTheme SidePaddingAndGap(float side, float gap) => new()
+    {
+        PaddingX = new DensityLadder { Comfortable = new SizeLadder { Large = side } },
+        Gap = new SizeLadder { Large = gap },
+    };
+
+    [Fact]
+    public void AnInstanceThatRestatesTheThemeSizesGap_KeepsItOverItsOwnLadder()
+    {
+        var drawn = Drawn(Ladder(SidePaddingAndGap(30, 26)), RestatedParts(gap: 26, ladder: SidePaddingAndGap(50, 40)));
+
+        GapBeforeTheValue(drawn).Should().BeApproximately(26, 0.5f);
+    }
+
+    [Fact]
+    public void AnInstanceThatRestatesTheThemeSizesPadding_KeepsItOverItsOwnLadder()
+    {
+        var drawn = Drawn(Ladder(SidePaddingAndGap(30, 26)), RestatedParts(side: 30, ladder: SidePaddingAndGap(50, 40)));
+
+        (drawn.Glyph.X - drawn.Container.X).Should().BeApproximately(1 + 30, 0.5f);
+    }
+
+    /// <summary>A theme carries the SDK's values (<c>With</c> lays a slot over them), so a padding of it equal to the SDK's
+    /// is not told apart from one carried, and its own ladder's side padding is drawn.</summary>
+    [Fact]
+    public void AThemeThatRestatesTheSdksPaddingBesideItsLadder_TakesTheLadders()
+    {
+        var drawn = Drawn(RestatedParts(side: 14, ladder: SidePaddingAndGap(30, 26)));
+
+        (drawn.Glyph.X - drawn.Container.X).Should().BeApproximately(1 + 30, 0.5f);
+        GapBeforeTheValue(drawn).Should().BeApproximately(26, 0.5f);
+    }
+
+    [Fact]
+    public void ASearchFieldsClearButtonTakesTheSizeLayerByLayer()
+    {
+        var theme = PhotonTheme.Instance.With(input: Ladder(new ControlsTheme
+        {
+            Container = new SizeStyles { Medium = new PartStyle { Height = 52, IconSize = 32 } },
+        }));
+        var field = new SearchField("Ada", _ => { }, style: new InputTheme
+        {
+            Rest = new FieldParts { Trailing = new PartStyle { Foreground = GlyphInk, IconSize = 18 } },
+        });
+        var builder = new DisplayListBuilder();
+        var host = new PhotonHost(field, theme, TestSettings.Light, 400, 300)
+        {
+            TextRasterizer = new FixedWidthRasterizer(),
+        };
+        host.RenderFrame(builder);
+
+        var glyph = GlyphInk.Resolve(ThemeMode.Light, ContrastLevel.Standard).WithOpacity(0.30f);
+        var disc = builder.Build().Commands.ToArray().First(c => c.Paint.Color == glyph);
+        disc.Transform.TransformBounds(disc.Shape.Rect).Width.Should().BeApproximately(18, 0.5f, "the instance's part");
+        host.Semantics().Single(stop => stop.Label == SdkStrings.ClearSearch).Bounds.Height
+            .Should().BeApproximately(52, 0.5f, "the button takes the pill's height");
+    }
 }

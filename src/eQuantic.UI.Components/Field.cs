@@ -119,10 +119,11 @@ public sealed class Field : StatelessComponent
     internal bool ChildIsHint { get => _childIsHint; init => _childIsHint = value; }
     private bool _childIsHint;
 
-    /// <summary>The trailing content was dressed by the component that built it, as a search field's clear button is, whose
-    /// states are its own.</summary>
-    internal bool TrailingDressed { get => _trailingDressed; init => _trailingDressed = value; }
-    private bool _trailingDressed;
+    /// <summary>Builds what ends the row from the trailing part as this field lays it, every layer with its size's ladder, and
+    /// the container's height: a search field's clear button, whose box and states are its own. Over
+    /// <see cref="Trailing"/>.</summary>
+    internal Func<PartStyle, SizeValue, VisualNode>? TrailingBuilder { get => _trailingBuilder; init => _trailingBuilder = value; }
+    private Func<PartStyle, SizeValue, VisualNode>? _trailingBuilder;
 
     /// <summary>The kind of field this one is, as the record of the slot that is laid over its own
     /// (<see cref="InputTheme.Search"/>, <see cref="InputTheme.Picker"/>).</summary>
@@ -133,12 +134,13 @@ public sealed class Field : StatelessComponent
     {
         var theme = context.Theme;
         // The SDK's fields, the theme's over them and the instance's over both (§3.10), a kind's record of each over them.
-        InputTheme?[] layers = SlotKind is { } kind
-            ? [InputTheme.Default, theme.Input, kind(InputTheme.Default), theme.Input is { } themed ? kind(themed) : null,
-                Style, Style is { } own ? kind(own) : null]
-            : [InputTheme.Default, theme.Input, Style];
+        // Each layer says whether it is the theme's (Stated).
+        (InputTheme? Slot, bool Themed)[] layers = SlotKind is { } kind
+            ? [(InputTheme.Default, false), (theme.Input, true), (kind(InputTheme.Default), false),
+                (theme.Input is { } themed ? kind(themed) : null, true), (Style, false), (Style is { } own ? kind(own) : null, false)]
+            : [(InputTheme.Default, false), (theme.Input, true), (Style, false)];
         var slot = InputTheme.Default;
-        foreach (var layer in layers) slot = InputTheme.Merge(slot, layer)!;
+        foreach (var (layer, _) in layers) slot = InputTheme.Merge(slot, layer)!;
         var size = Size ?? ControlMetrics.DefaultSize(context, SizeVariant.Large, slot.Controls);
         // A theme's default may be a size a field has no rung for, one stated for every control of a subtree: the field
         // takes its smallest.
@@ -202,7 +204,8 @@ public sealed class Field : StatelessComponent
             row.Add(new Flexible(held, 1));
             if (Suffix is { } after) row.Add(Affix(theme, parts.Suffix, after, rests));
         }
-        if (Trailing is { } trailing) row.Add(TrailingDressed ? trailing : Dressed(theme, parts.Trailing, trailing));
+        if (TrailingBuilder is { } builds) row.Add(builds(parts.Trailing ?? new PartStyle(), box.Height));
+        else if (Trailing is { } trailing) row.Add(Dressed(theme, parts.Trailing, trailing));
 
         var column = new Column(gap: 0) { Width = box.Width };
         if (title is not null && placement == LabelPlacement.Above)
@@ -227,32 +230,39 @@ public sealed class Field : StatelessComponent
     /// laid over the whole, takes the outline width alone, so an error's outline is as wide as the field's. The theme's own
     /// ladder is a button's, and a field's parts state their type and their icon size without it.
     /// </summary>
-    private static FieldParts Layered(ComponentContext context, SizeVariant size, InputTheme?[] layers,
+    private static FieldParts Layered(ComponentContext context, SizeVariant size, (InputTheme? Slot, bool Themed)[] layers,
         Func<InputTheme, FieldParts?> set, bool sized)
     {
         var parts = new FieldParts();
-        foreach (var layer in layers)
+        foreach (var (layer, themed) in layers)
         {
             if (layer is null) continue;
-            var beneath = parts.Container?.Padding;
+            var padding = Stated(set(layer)?.Container?.Padding, parts.Container?.Padding, themed);
             parts = FieldParts.Merge(parts, set(layer))!;
-            if (sized) parts = Sized(context, size, parts, layer, beneath);
+            if (sized) parts = Sized(context, size, parts, layer, padding);
             if (layer.Controls?.OutlineWidth?.Of(size) is { } wide && parts.Container is { } outlined)
                 parts = parts with { Container = outlined.WithOutlineWidth(wide) };
         }
         return parts;
     }
 
+    /// <summary>
+    /// What a layer states of a value its ladder states too. The SDK's and an instance's records are read as they are
+    /// written. A theme's carries the SDK's values (<see cref="AppThemeExtensions.With"/> lays a slot over them), so what it
+    /// says equal to what is beneath is not told apart from carried, and is read as unsaid.
+    /// </summary>
+    private static EdgeInsets? Stated(EdgeInsets? own, EdgeInsets? beneath, bool themed) =>
+        themed && own == beneath ? null : own;
+
     /// <summary>What a layer's ladder states of the size: its container's look over the field's, that look's type over what
-    /// the field writes and its icon size over its glyphs, and its side padding where the layer's own looks state none of
-    /// their own.</summary>
+    /// the field writes and its icon size over its glyphs, and its side padding where neither the layer's parts
+    /// (<paramref name="padding"/>) nor its look of the size state a padding.</summary>
     private static FieldParts Sized(ComponentContext context, SizeVariant size, FieldParts parts, InputTheme layer,
-        EdgeInsets? beneath)
+        EdgeInsets? padding)
     {
         var look = ControlMetrics.Laid(context, size, layer.Controls, null);
         var container = PartStyle.Merge(parts.Container, look);
-        if (layer.Controls?.PaddingX?.Of(size, context.Density) is { } side
-            && (container?.Padding is not { } inner || inner == beneath))
+        if (padding is null && look?.Padding is null && layer.Controls?.PaddingX?.Of(size, context.Density) is { } side)
         {
             var stated = container?.Padding ?? EdgeInsets.Zero;
             container = PartStyle.Merge(container,
@@ -280,15 +290,16 @@ public sealed class Field : StatelessComponent
     private static PartDiff? Lettered(PartDiff? state) =>
         state is null || (state.Role is null && state.Type is null) ? null : new PartDiff { Role = state.Role, Type = state.Type };
 
-    /// <summary>The gap between the row's parts, layer by layer: a layer's own, or where it states none beyond the one beneath,
+    /// <summary>The gap between the row's parts, layer by layer: a layer's own, or where it states none (<see cref="Stated"/>),
     /// its ladder's for the size.</summary>
-    private static float? GapOf(SizeVariant size, InputTheme?[] layers)
+    private static float? GapOf(SizeVariant size, (InputTheme? Slot, bool Themed)[] layers)
     {
         float? gap = null;
-        foreach (var layer in layers)
+        foreach (var (layer, themed) in layers)
         {
             if (layer is null) continue;
-            gap = layer.Gap is { } own && own != gap ? own : layer.Controls?.Gap?.Of(size) ?? gap;
+            var own = themed && layer.Gap == gap ? null : layer.Gap;
+            gap = own ?? layer.Controls?.Gap?.Of(size) ?? gap;
         }
         return gap;
     }

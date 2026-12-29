@@ -130,6 +130,18 @@ height alone.
 - **WHEN** the theme's large size states a padding of 24 and an instance's `Rest.Container` a padding of 6
 - **THEN** the field is padded 6
 
+#### Scenario: An instance that restates what the theme's size says
+
+- **WHEN** the theme's ladder states a side padding and a gap for the large size, and an instance states those same two
+  values in its own `Rest.Container.Padding` and `Gap` beside a ladder of its own that states others
+- **THEN** the field takes the instance's two values and not its ladder's
+
+#### Scenario: A search field's clear button
+
+- **WHEN** a theme's `Input.Controls.Container.Medium` states a height of 52 and an instance's `Rest.Trailing` an icon
+  size of 18
+- **THEN** the clear button is 52 high and its glyph 18
+
 #### Scenario: Material's room around the label and the supporting line
 
 - **WHEN** a theme states `Label.Padding` of 4 at each side and `Supporting.Padding` of 16 at each side and 4 above
