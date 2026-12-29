@@ -281,6 +281,7 @@ public sealed record PartStyle
                 Height = populated.Height is null ? null : stated.Height ?? populated.Height,
                 Role = lettered.Role,
                 Type = lettered.Type,
+                Transition = populated.Transition is null ? null : TransitionSpec.Merge(populated.Transition, stated.Transition),
             };
         }
         var dim = theme.DisabledOpacity;

@@ -273,21 +273,25 @@ SelectionControlsTheme.Checkbox.Error.Mark  moves nothing  kept: read by Checkbo
 SelectionControlsTheme.Checkbox.Error.StateLayer.Disabled  moves nothing  kept: read by Checkbox.cs, in no cell the census draws
 SelectionControlsTheme.Checkbox.Mixed.Box.Disabled  moves nothing  kept: read by Checkbox.cs, in no cell the census draws
 SelectionControlsTheme.Checkbox.Mixed.Label.Disabled  moves nothing  kept: read by Checkbox.cs, in no cell the census draws
+SelectionControlsTheme.Checkbox.Mixed.Mark.Caret  moves nothing  kept: the mark is a glyph, which holds no field and no caret
 SelectionControlsTheme.Checkbox.Mixed.Mark.Disabled  moves nothing  kept: read by Checkbox.cs, in no cell the census draws
 SelectionControlsTheme.Checkbox.Mixed.Mark.Role  moves nothing  kept: the mark is a glyph, which takes no label type
 SelectionControlsTheme.Checkbox.Mixed.Mark.Type  moves nothing  kept: the mark is a glyph, which takes no label type
 SelectionControlsTheme.Checkbox.Mixed.StateLayer.Disabled  moves nothing  kept: read by Checkbox.cs, in no cell the census draws
+SelectionControlsTheme.Checkbox.Rest.Mark.Caret  moves nothing  kept: the mark is a glyph, which holds no field and no caret
 SelectionControlsTheme.Checkbox.Rest.Mark.Disabled  moves nothing  kept: read by Checkbox.cs, in no cell the census draws
 SelectionControlsTheme.Checkbox.Rest.Mark.Role  moves nothing  kept: the mark is a glyph, which takes no label type
 SelectionControlsTheme.Checkbox.Rest.Mark.Type  moves nothing  kept: the mark is a glyph, which takes no label type
 SelectionControlsTheme.Checkbox.Selected.Box.Disabled  moves nothing  kept: read by Checkbox.cs, in no cell the census draws
 SelectionControlsTheme.Checkbox.Selected.Label.Disabled  moves nothing  kept: read by Checkbox.cs, in no cell the census draws
+SelectionControlsTheme.Checkbox.Selected.Mark.Caret  moves nothing  kept: the mark is a glyph, which holds no field and no caret
 SelectionControlsTheme.Checkbox.Selected.Mark.Disabled  moves nothing  kept: read by Checkbox.cs, in no cell the census draws
 SelectionControlsTheme.Checkbox.Selected.Mark.Role  moves nothing  kept: the mark is a glyph, which takes no label type
 SelectionControlsTheme.Checkbox.Selected.Mark.Type  moves nothing  kept: the mark is a glyph, which takes no label type
 SelectionControlsTheme.Checkbox.Selected.StateLayer.Disabled  moves nothing  kept: read by Checkbox.cs, in no cell the census draws
 SelectionControlsTheme.Checkbox.SelectedError  moves nothing  kept: read by Checkbox.cs, in no cell the census draws
 SelectionControlsTheme.Radio.Compact.Dot.Disabled  moves nothing  kept: read by RadioGroup.cs, in no cell the census draws
+SelectionControlsTheme.Radio.Compact.Label.Caret  moves nothing  kept: read by RadioGroup.cs for an option's own content, in no cell the census draws compact
 SelectionControlsTheme.Radio.Compact.Label.Disabled  moves nothing  kept: read by RadioGroup.cs, in no cell the census draws
 SelectionControlsTheme.Radio.Compact.Label.IconSize  moves nothing  kept: read by RadioGroup.cs for an option's own content, in no cell the census draws compact
 SelectionControlsTheme.Radio.Compact.Ring.Disabled  moves nothing  kept: read by RadioGroup.cs, in no cell the census draws

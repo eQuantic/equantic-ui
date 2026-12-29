@@ -49,7 +49,7 @@ public class MaterialButtonSizesTests
             box.Style.Content!.IconSize.Should().Be(icon, $"{size} {density}: IconSize");
             box.Style.CornerRadius.Should().Be(new CornerRadii(M.Shape(ShapeScale.Full)), $"{size}: ContainerShapeRound");
             box.Style.Pressed!.CornerRadius.Should().Be(new CornerRadii(pressed), $"{size}: PressedContainerShape");
-            box.Style.Transition!.Value.Channels.Should().HaveFlag(StyleChannels.Size, "a corner glides with the geometry");
+            box.Style.Transition!.Value.MotionOf(StyleChannels.Corners).Should().NotBeNull($"{size} {density}: a corner glides");
         }
 
         Built(size, variant: Variant.Outline).Style.Border.Start.Width.Should().Be(outline, $"{size}: OutlinedOutlineWidth");

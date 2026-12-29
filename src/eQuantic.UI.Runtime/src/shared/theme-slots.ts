@@ -940,6 +940,7 @@ export class PartStyle implements Settled {
         height: populated.height === null ? null : (stated.height ?? populated.height),
         role,
         type,
+        transition: populated.transition === null ? null : mergedMotion(populated.transition, stated.transition),
       });
     }
     const dim = theme.disabledOpacity;
