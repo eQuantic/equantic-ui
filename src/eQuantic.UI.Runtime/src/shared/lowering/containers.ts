@@ -570,7 +570,7 @@ export function lowerBox(box: BoxNode, context: LoweringContext, path: string, e
   // so the state it pictures is laid over the scroll, in the order a real one wins (C# twin).
   if (style.scrolled) {
     let scrolled: StyleDiffValue = style.scrolled;
-    if (style.hover && walkState.simulatedState & SIMULATED_HOVERED) scrolled = laidOver(scrolled, style.hover);
+    if (hover && walkState.simulatedState & SIMULATED_HOVERED) scrolled = laidOver(scrolled, hover);
     if (focus && walkState.simulatedState & SIMULATED_FOCUSED) scrolled = laidOver(scrolled, focus);
     if (pressed && walkState.simulatedState & SIMULATED_PRESSED) scrolled = laidOver(scrolled, pressed);
     appendDiff(result, HEADER_SCROLLED, scrolled, style);
@@ -581,7 +581,7 @@ export function lowerBox(box: BoxNode, context: LoweringContext, path: string, e
   // is written into the resting declarations, which the collapse outweighs, so a member one of them sets is the state's.
   if (style.collapsed) {
     const shown: StyleDiffValue[] = [];
-    if (style.hover && walkState.simulatedState & SIMULATED_HOVERED) shown.push(style.hover);
+    if (hover && walkState.simulatedState & SIMULATED_HOVERED) shown.push(hover);
     if (focus && walkState.simulatedState & SIMULATED_FOCUSED) shown.push(focus);
     if (pressed && walkState.simulatedState & SIMULATED_PRESSED) shown.push(pressed);
     appendEntries(result, HEADER_COLLAPSED, collapsedDeclarations(style, style.collapsed, shown));
