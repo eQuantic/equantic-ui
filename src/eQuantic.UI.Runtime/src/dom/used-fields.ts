@@ -13,8 +13,9 @@ import { keepTheCaret } from './caret';
  * Empty for a field nobody used, and for what is no field.
  */
 export function usedByThePerson(field: Element): string[] {
+  // A browser answers the lines of a textarea with one character between them, whatever its text has there.
   if (field instanceof HTMLTextAreaElement)
-    return field.value === field.defaultValue ? [] : ['value'];
+    return field.value === field.defaultValue.replace(/\r\n?/g, '\n') ? [] : ['value'];
   if (field instanceof HTMLSelectElement) {
     const { options } = asServed(field);
     return [...field.options].some((option, at) => option.selected !== options[at].selected)

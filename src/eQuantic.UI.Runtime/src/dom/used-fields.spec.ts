@@ -240,6 +240,23 @@ describe('a field used in a part the client draws again', () => {
     expect(document.querySelector<HTMLInputElement>('[aria-labelledby="city"]')!.value).toBe('');
   });
 
+  it('is not one of several lines nobody touched, whose line breaks the browser writes as one character', () => {
+    // As a browser reads the lines, where happy-dom answers them as they were written.
+    const { get } = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!;
+    vi.spyOn(HTMLTextAreaElement.prototype, 'value', 'get').mockImplementation(function (
+      this: HTMLTextAreaElement,
+    ) {
+      return (get!.call(this) as string).replace(/\r\n?/g, '\n');
+    });
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const lines = '<textarea id="note">Ring&#13;\ntwice</textarea>';
+    const result = live(lines.replace('&#13;', ''), () => {}, `${lines}<p>And more</p>`);
+
+    expect(result.success).toBe(false);
+    expect(field<HTMLTextAreaElement>('note').defaultValue).toBe('Ring\r\ntwice');
+    expect(heard).toEqual([]);
+  });
+
   it('takes nothing that may have been written in another', () => {
     const quantity = '<input aria-label="Quantity">';
     live(
