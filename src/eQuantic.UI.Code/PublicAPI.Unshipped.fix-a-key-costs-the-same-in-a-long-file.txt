@@ -1,3 +1,0 @@
-#nullable enable
-eQuantic.UI.Code.CodeFolding.FoldedRegions.get -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Code.CodeFold!>!
-eQuantic.UI.Code.CodeFolding.RegionsIn(int first, int last) -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Code.CodeFold!>!

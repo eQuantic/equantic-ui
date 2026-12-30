@@ -24,11 +24,8 @@ import { hydrate, nestedSpec } from './utils/hydrate';
 import { readNode } from './utils/json-node';
 import { twinJson } from './utils/twin-json';
 import { long } from './utils/long';
+import { round, roundSingle, roundWithMode, roundSingleWithMode } from './utils/rounding';
 import {
-  round,
-  roundSingle,
-  roundWithMode,
-  roundSingleWithMode,
   sinPi,
   cosPi,
   tanPi,
@@ -152,20 +149,18 @@ import {
   replace,
   startsWith,
 } from './utils/string-search';
+import { asNumber, format, stringFormat, stringFormatArray, stringFormatInvariant } from './utils/format';
 import {
-  asNumber,
-  format,
+  aligned,
+  pairText,
+  pairTextGroup,
+  plain,
   recordText,
   recordTextGroup,
-  stringFormat,
-  stringFormatInvariant,
-  stringFormatArray,
   textGroup,
   tupleText,
   tupleTextGroup,
-  pairText,
-  pairTextGroup,
-} from './utils/format';
+} from './utils/plain-text';
 import { dateTimeFormatInfo, numberFormatInfo, textInfo } from './utils/format-culture';
 import { nextTextElementLength, textElementStarts } from './utils/text-elements';
 import { unicodeCategory } from './utils/unicode-category';
@@ -295,7 +290,7 @@ import {
   throwIfNullOrWhiteSpace,
   throwIfZero,
 } from './utils/guards';
-import { implementsInterface, named as namedType, of as typeOfValue, same as sameType } from './utils/runtime-types';
+import { implementsInterface, named as namedType, of as typeOfValue, same as sameType, saysItIs } from './utils/runtime-types';
 import {
   box,
   compareTo as enumCompareTo,
@@ -560,6 +555,9 @@ export const $eq = {
   text: {
     /** A range of chars, refused where it leaves its source, as .NET refuses it. */
     chars,
+    /** A value's own text, which C# gives no format, and a text in a field of `{x,5}`'s width (#3045). */
+    plain,
+    aligned,
     format,
     record: recordText,
     recordGroup: recordTextGroup,
@@ -835,7 +833,7 @@ export const $eq = {
     throwIfLessThanOrEqual,
   },
   /** `a.GetType() == b.GetType()` and against `typeof(X)`, where the browser knows the runtime type. */
-  types: { of: typeOfValue, named: namedType, same: sameType, implements: implementsInterface },
+  types: { of: typeOfValue, named: namedType, same: sameType, implements: implementsInterface, is: saysItIs },
   /** CSS class composition (the styling subsystem). */
   css: { styleBuilder: StyleBuilder, classBuilder: ClassBuilder, joinClasses, whenClass },
 } as const;

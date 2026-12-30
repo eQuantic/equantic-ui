@@ -39,6 +39,13 @@ CSS stretches a grid's automatic rows over the height it was given, so a `Cross`
 and at the top on Photon, whose rows were as tall as their items. The alternative, `align-content: start` on the web, would
 have moved every grid an app has today that is taller than its rows. Photon takes the web's answer, for a stretch too.
 
+### A text is a table's cell, whatever its drawing follows
+
+#2293 made a text a builder returns the grid's item and kept a box around two of them, one cut to several lines and one filled with
+a gradient: a stretched item is as tall as its row, a browser paints the lines past the cut in that height, and the gradient runs
+over it. An item in the middle of its row is as tall as its lines, so neither needs the box. A control keeps its box, which the grid
+stretches across the column in its place, and it stands in the row's middle beside the words.
+
 ### On Photon the item is moved, never measured again
 
 The row's height is known once every item is measured, so the placing pass offsets each item by the room its row leaves over it. No

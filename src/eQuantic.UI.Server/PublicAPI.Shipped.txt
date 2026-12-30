@@ -1,4 +1,5 @@
 #nullable enable
+const eQuantic.UI.Server.CodeServerOptions.SectionName = "Eq:CodeServer" -> string!
 const eQuantic.UI.Server.ConsentCookie.Name = "eq-consent" -> string!
 const eQuantic.UI.Server.ConsentCookie.SecureName = "__Host-eq-consent" -> string!
 const eQuantic.UI.Server.ContentSecurityPolicyOptions.SectionName = "Eq:ContentSecurityPolicy" -> string!
@@ -48,6 +49,41 @@ eQuantic.UI.Server.Authorization.ServerActionAuthorizationResult.Succeeded.get -
 eQuantic.UI.Server.Authorization.ServerActionAuthorizationService
 eQuantic.UI.Server.Authorization.ServerActionAuthorizationService.AuthorizeAsync(Microsoft.AspNetCore.Http.HttpContext! context, eQuantic.UI.Server.ServerActionDescriptor! descriptor) -> System.Threading.Tasks.Task<eQuantic.UI.Server.Authorization.ServerActionAuthorizationResult!>!
 eQuantic.UI.Server.Authorization.ServerActionAuthorizationService.ServerActionAuthorizationService(Microsoft.Extensions.Logging.ILogger<eQuantic.UI.Server.Authorization.ServerActionAuthorizationService!>! logger) -> void
+eQuantic.UI.Server.CodeServerBuilder
+eQuantic.UI.Server.CodeServerBuilder.Configure(System.Action<eQuantic.UI.Server.CodeServerOptions!>! configure) -> eQuantic.UI.Server.CodeServerBuilder!
+eQuantic.UI.Server.CodeServerBuilder.ConfigureEndpoints(System.Action<Microsoft.AspNetCore.Builder.IEndpointConventionBuilder!>! configure) -> eQuantic.UI.Server.CodeServerBuilder!
+eQuantic.UI.Server.CodeServerBuilder.Serve(string! name, System.Func<eQuantic.UI.Server.CodeServerEditor!, System.Threading.Tasks.ValueTask<object!>>! open, System.Action<eQuantic.UI.Server.CodeServerRule!>! rule) -> eQuantic.UI.Server.CodeServerBuilder!
+eQuantic.UI.Server.CodeServerBuilder.Serve(string! name, System.Func<eQuantic.UI.Server.CodeServerEditor!, object!>! open, System.Action<eQuantic.UI.Server.CodeServerRule!>! rule) -> eQuantic.UI.Server.CodeServerBuilder!
+eQuantic.UI.Server.CodeServerEditor
+eQuantic.UI.Server.CodeServerEditor.<Clone>$() -> eQuantic.UI.Server.CodeServerEditor!
+eQuantic.UI.Server.CodeServerEditor.CodeServerEditor(string! Name, string! Path, Microsoft.AspNetCore.Http.HttpContext! HttpContext) -> void
+eQuantic.UI.Server.CodeServerEditor.Deconstruct(out string! Name, out string! Path, out Microsoft.AspNetCore.Http.HttpContext! HttpContext) -> void
+eQuantic.UI.Server.CodeServerEditor.Equals(eQuantic.UI.Server.CodeServerEditor? other) -> bool
+eQuantic.UI.Server.CodeServerEditor.HttpContext.get -> Microsoft.AspNetCore.Http.HttpContext!
+eQuantic.UI.Server.CodeServerEditor.HttpContext.init -> void
+eQuantic.UI.Server.CodeServerEditor.Name.get -> string!
+eQuantic.UI.Server.CodeServerEditor.Name.init -> void
+eQuantic.UI.Server.CodeServerEditor.Path.get -> string!
+eQuantic.UI.Server.CodeServerEditor.Path.init -> void
+eQuantic.UI.Server.CodeServerOptions
+eQuantic.UI.Server.CodeServerOptions.CodeServerOptions() -> void
+eQuantic.UI.Server.CodeServerOptions.IdleTimeout.get -> System.TimeSpan
+eQuantic.UI.Server.CodeServerOptions.IdleTimeout.set -> void
+eQuantic.UI.Server.CodeServerOptions.MaxConcurrentQuestions.get -> int
+eQuantic.UI.Server.CodeServerOptions.MaxConcurrentQuestions.set -> void
+eQuantic.UI.Server.CodeServerOptions.MaxDocumentLength.get -> int
+eQuantic.UI.Server.CodeServerOptions.MaxDocumentLength.set -> void
+eQuantic.UI.Server.CodeServerOptions.MaxEditors.get -> int
+eQuantic.UI.Server.CodeServerOptions.MaxEditors.set -> void
+eQuantic.UI.Server.CodeServerOptions.MaxItems.get -> int
+eQuantic.UI.Server.CodeServerOptions.MaxItems.set -> void
+eQuantic.UI.Server.CodeServerOptions.QuestionTimeout.get -> System.TimeSpan
+eQuantic.UI.Server.CodeServerOptions.QuestionTimeout.set -> void
+eQuantic.UI.Server.CodeServerRule
+eQuantic.UI.Server.CodeServerRule.AllowAnonymous() -> eQuantic.UI.Server.CodeServerRule!
+eQuantic.UI.Server.CodeServerRule.Authorize(System.Func<eQuantic.UI.Server.CodeServerEditor!, System.Threading.Tasks.ValueTask<bool>>! authorize) -> eQuantic.UI.Server.CodeServerRule!
+eQuantic.UI.Server.CodeServerRule.Authorize(System.Func<eQuantic.UI.Server.CodeServerEditor!, bool>! authorize) -> eQuantic.UI.Server.CodeServerRule!
+eQuantic.UI.Server.CodeServerRule.RequireAuthorization(params string![]! policies) -> eQuantic.UI.Server.CodeServerRule!
 eQuantic.UI.Server.CompressionBuilder
 eQuantic.UI.Server.CompressionBuilder.AllowCookies(params string![]! names) -> eQuantic.UI.Server.CompressionBuilder!
 eQuantic.UI.Server.CompressionBuilder.AssetsOnly() -> eQuantic.UI.Server.CompressionBuilder!
@@ -273,10 +309,13 @@ eQuantic.UI.Server.UIOptions.PoweredByHeader.set -> void
 eQuantic.UI.Server.UIOptions.RegisterEndpoints(System.Action<Microsoft.AspNetCore.Routing.IEndpointRouteBuilder!>! configuration) -> eQuantic.UI.Server.UIOptions!
 eQuantic.UI.Server.UIOptions.RegisterServices(System.Action<Microsoft.Extensions.DependencyInjection.IServiceCollection!>! registration) -> eQuantic.UI.Server.UIOptions!
 eQuantic.UI.Server.UIOptions.ScanAssembly(System.Reflection.Assembly! assembly) -> eQuantic.UI.Server.UIOptions!
+eQuantic.UI.Server.UIOptions.ServerAccountFormats.get -> bool
+eQuantic.UI.Server.UIOptions.ServerAccountFormats.set -> void
 eQuantic.UI.Server.UIOptions.ServerRendering.get -> bool
 eQuantic.UI.Server.UIOptions.ServerRendering.set -> void
 eQuantic.UI.Server.UIOptions.UIOptions() -> void
 eQuantic.UI.Server.UIOptions.UseAlternateLinks(System.Func<eQuantic.UI.Server.AlternateRequest, string?>! url, params string![]! cultures) -> eQuantic.UI.Server.UIOptions!
+eQuantic.UI.Server.UIOptions.UseCodeServer(System.Action<eQuantic.UI.Server.CodeServerBuilder!>! configure) -> eQuantic.UI.Server.UIOptions!
 eQuantic.UI.Server.UIOptions.UseContentSecurityPolicy(System.Action<eQuantic.UI.Server.ContentSecurityPolicyBuilder!>? configure = null) -> eQuantic.UI.Server.UIOptions!
 eQuantic.UI.Server.UIOptions.UseCultureRoutes(params string![]! cultures) -> eQuantic.UI.Server.UIOptions!
 eQuantic.UI.Server.UIOptions.UseInitialThemeMode(System.Func<Microsoft.AspNetCore.Http.HttpContext!, eQuantic.UI.Primitives.ThemeMode?>! mode) -> eQuantic.UI.Server.UIOptions!
@@ -306,6 +345,9 @@ eQuantic.UI.Server.UploadsOptions.MaxUploadsPerOwner.get -> int
 eQuantic.UI.Server.UploadsOptions.MaxUploadsPerOwner.set -> void
 eQuantic.UI.Server.UploadsOptions.UploadsOptions() -> void
 override eQuantic.UI.Server.AlternateRequest.GetHashCode() -> int
+override eQuantic.UI.Server.CodeServerEditor.Equals(object? obj) -> bool
+override eQuantic.UI.Server.CodeServerEditor.GetHashCode() -> int
+override eQuantic.UI.Server.CodeServerEditor.ToString() -> string!
 override eQuantic.UI.Server.HtmlTag.ToString() -> string!
 override eQuantic.UI.Server.ServerEventConnectionContext.Equals(object? obj) -> bool
 override eQuantic.UI.Server.ServerEventConnectionContext.GetHashCode() -> int
@@ -330,6 +372,8 @@ static eQuantic.UI.Server.AlternateUrls.QueryString(string! name = "culture") ->
 static eQuantic.UI.Server.Authorization.ServerActionAuthorizationResult.Forbidden(string! reason) -> eQuantic.UI.Server.Authorization.ServerActionAuthorizationResult!
 static eQuantic.UI.Server.Authorization.ServerActionAuthorizationResult.Success() -> eQuantic.UI.Server.Authorization.ServerActionAuthorizationResult!
 static eQuantic.UI.Server.Authorization.ServerActionAuthorizationResult.Unauthenticated() -> eQuantic.UI.Server.Authorization.ServerActionAuthorizationResult!
+static eQuantic.UI.Server.CodeServerEditor.operator !=(eQuantic.UI.Server.CodeServerEditor? left, eQuantic.UI.Server.CodeServerEditor? right) -> bool
+static eQuantic.UI.Server.CodeServerEditor.operator ==(eQuantic.UI.Server.CodeServerEditor? left, eQuantic.UI.Server.CodeServerEditor? right) -> bool
 static eQuantic.UI.Server.ConsentCookie.Resolve(Microsoft.AspNetCore.Http.HttpContext? context) -> eQuantic.UI.Primitives.ConsentState
 static eQuantic.UI.Server.CultureRouteExtensions.UseCultureRoutes(this Microsoft.AspNetCore.Builder.RequestLocalizationOptions! options, params string![]! cultures) -> Microsoft.AspNetCore.Builder.RequestLocalizationOptions!
 static eQuantic.UI.Server.HtmlTag.InlineScript(string! body, bool defer = true) -> eQuantic.UI.Server.HtmlTag!

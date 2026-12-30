@@ -1,4 +1,0 @@
-{
-  "deltaBytes": 289,
-  "bought": "#3353: an InView says nothing until its child is on screen, keeps its last report while the child becomes another element, watches the first box drawn inside it, and refuses a Threshold that is no part"
-}

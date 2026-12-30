@@ -1,3 +1,0 @@
-#nullable enable
-eQuantic.UI.Design.DesignEngineOptions.FrameDeadline.get -> System.TimeSpan
-eQuantic.UI.Design.DesignEngineOptions.FrameDeadline.set -> void
