@@ -9,7 +9,9 @@
  * in the emitter, and these run the emitted code to keep them fixed.
  */
 
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { getServerActionsClient } from '../core/server-actions';
+import { CancellationTokenSource, delay, type CancellationToken } from '../utils/cancellation';
 import { FieldError } from './components/FieldError';
 import { FormController } from './components/FormController';
 import { Rules$custom } from './components/Rules$custom';
@@ -20,6 +22,22 @@ import { Rules$range } from './components/Rules$range';
 import { Rules$required } from './components/Rules$required';
 import { Rules$when } from './components/Rules$when';
 import { ServerValidationException } from './components/ServerValidationException';
+
+afterEach(() => vi.unstubAllGlobals());
+
+/** A server that never answers: the request ends when the page gives it up. */
+const unanswered = (_: unknown, { signal }: { signal: AbortSignal }) =>
+  new Promise((_answer, refuse) =>
+    signal.addEventListener('abort', () => refuse(new DOMException('Aborted', 'AbortError'))),
+  );
+
+const filled = () => {
+  const form = signUp();
+  form.set('email', 'ana@equantic.tech');
+  form.set('password', 'correcthorse');
+  form.set('confirm', 'correcthorse');
+  return form;
+};
 
 const signUp = () => {
   const form = new FormController();
@@ -182,6 +200,42 @@ describe('the form model in the browser (C# cross-pin)', () => {
     expect(ok).toBe(false);
     expect(form.submitError).toBe('Service unavailable');
     expect(form.submitting).toBe(false);
+  });
+
+  // Cross-pinned with FormModelTests.cs (#3025): a Server Action, whose request the token ends, and a wait of the page's own.
+  it.each<[string, (token: CancellationToken) => Promise<unknown>]>([
+    [
+      'a Server Action',
+      (token) => getServerActionsClient().invoke('App.Page/Save', [], { cancellationTokens: [token] }),
+    ],
+    ['a wait', (token) => delay(60_000, token)],
+  ])('says nothing of a submit that was cancelled: %s', async (_, work) => {
+    vi.stubGlobal('fetch', unanswered);
+    const form = filled();
+    const changed = vi.fn();
+    form.changed = changed;
+    const stop = new CancellationTokenSource();
+
+    const submit = form.submitAsync(() => work(stop.token));
+    expect(form.submitting).toBe(true);
+    stop.cancel();
+
+    expect(await submit).toBe(false);
+    expect(form.submitError).toBeNull();
+    expect(form.submitting).toBe(false);
+    expect(changed).toHaveBeenCalledTimes(3);
+  });
+
+  it('says that the wait for a Server Action ran out', async () => {
+    vi.stubGlobal('fetch', unanswered);
+    const form = filled();
+
+    const ok = await form.submitAsync(() =>
+      getServerActionsClient().invoke('App.Page/Save', [], { timeoutMs: 5 }),
+    );
+
+    expect(ok).toBe(false);
+    expect(form.submitError).toContain('timed out');
   });
 
   it("puts a server's refusal on the fields it names, and what names no field on the form", async () => {
