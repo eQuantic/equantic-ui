@@ -216,17 +216,13 @@ internal static class Boxing
         type.IsRecord || type.IsTupleType || type.IsAnonymousType || BoundaryShape.IsPair(type);
 
     /// <summary>Whether <paramref name="answer"/> is what the getter of a record's own public property hands back, which its
-    /// text writes: <c>public IReadOnlyList&lt;int&gt; Ids =&gt; _ids;</c>.</summary>
-    private static bool IsARecordsMember(IReturnOperation answer)
-    {
-        for (var around = answer.Parent; around is not null; around = around.Parent)
-            if (around is IAnonymousFunctionOperation or ILocalFunctionOperation) return false;
-        return answer.SemanticModel?.GetEnclosingSymbol(answer.Syntax.SpanStart) is IMethodSymbol
+    /// text writes: <c>public IReadOnlyList&lt;int&gt; Ids =&gt; _ids;</c>. What a lambda in one answers is the lambda's.</summary>
+    private static bool IsARecordsMember(IReturnOperation answer) =>
+        answer.SemanticModel?.GetEnclosingSymbol(answer.Syntax.SpanStart) is IMethodSymbol
         {
             MethodKind: MethodKind.PropertyGet, IsStatic: false,
             AssociatedSymbol: IPropertySymbol { IsIndexer: false, DeclaredAccessibility: Accessibility.Public, ContainingType.IsRecord: true },
         };
-    }
 
     /// <summary>The method <paramref name="value"/> is an argument of, on its own or as one of the values a call lists.</summary>
     private static IMethodSymbol? TakenBy(IOperation? value)
