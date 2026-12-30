@@ -78,7 +78,7 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
     /// element names and <c>dynamic</c> are erased, so <c>Box&lt;(int A, int B)&gt;</c> and
     /// <c>Box&lt;(int, int)&gt;</c> are one type, as are <c>Box&lt;dynamic&gt;</c> and <c>Box&lt;object&gt;</c>.
     /// </summary>
-    private static string RuntimeName(ITypeSymbol type) => type switch
+    internal static string RuntimeName(ITypeSymbol type) => type switch
     {
         { TypeKind: TypeKind.Dynamic } => "object",
         IArrayTypeSymbol array => $"{RuntimeName(array.ElementType)}[{new string(',', array.Rank - 1)}]",

@@ -136,8 +136,8 @@ public class AHandlerIsOneDelegateConformanceTests
         public static class Generic
         {
             public static bool Clears<T>(List<T> list) { Action a = list.Clear, b = list.Clear; return a == b; }
-            public static bool Empties<T>() { Func<T[]> a = Array.Empty<T>, b = Array.Empty<T>; return a == b; }
-            public static Func<T[]> Empty<T>() => Array.Empty<T>;
+            public static bool Empties<T>() { Func<IEnumerable<T>> a = Enumerable.Empty<T>, b = Enumerable.Empty<T>; return a == b; }
+            public static Func<IEnumerable<T>> Empty<T>() => Enumerable.Empty<T>;
         }
         """;
 
@@ -239,7 +239,7 @@ public class AHandlerIsOneDelegateConformanceTests
             ("a text's", "var text = \" a \"; Func<string> x = text.Trim, y = text.Trim; return $\"{x == y}|{x()}\";"),
             ("two texts'", "Func<string> x = \" a \".Trim, y = \" b \".Trim; return $\"{x == y}|{x()}|{y()}\";"),
             ("an extension's", "var numbers = new List<int> { 1, 2 }; Func<int> x = numbers.Sum, y = numbers.Sum; return $\"{x == y}|{x()}\";"),
-            ("a generic one's", "Func<int[]> x = Array.Empty<int>, y = Array.Empty<int>; Func<string[]> z = Array.Empty<string>; return $\"{x == y}|{object.Equals(x, z)}\";"),
+            ("a generic one's", "Func<IEnumerable<int>> x = Enumerable.Empty<int>, y = Enumerable.Empty<int>; Func<IEnumerable<string>> z = Enumerable.Empty<string>; return $\"{x == y}|{object.Equals(x, z)}\";"),
             ("in generic code", "return $\"{Generic.Clears(new List<int>())}|{Generic.Empties<int>()}|{object.Equals(Generic.Empty<int>(), Generic.Empty<string>())}\";"),
             ("a value's, each over a box of its own", "var span = TimeSpan.FromHours(1); Func<string> x = span.ToString, y = span.ToString; return $\"{x == y}|{x()}\";"),
             ("a queue's", "var queue = new Queue<int>(); queue.Enqueue(4); Func<int> x = queue.Dequeue, y = queue.Dequeue; return $\"{x == y}|{x()}\";"),

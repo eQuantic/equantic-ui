@@ -9,6 +9,11 @@
  * These two are what the emitter calls instead. The composed function keeps C# order (handlers run
  * in the order they were added) and `remove` takes the LAST occurrence, which is what
  * `Delegate.Remove` does when the same handler was added twice.
+ *
+ * .NET compares two delegates by what they run and over what, and this side compares functions by
+ * identity, so whatever .NET finds equal is ONE function here: a method over a target, and handlers
+ * combined in one order. `==`, `Equals`, a set, a dictionary's key and `-=` follow from that. The one
+ * thing it gives away is `object.ReferenceEquals` of two such delegates, true here and false in .NET.
  */
 
 /* eslint-disable @typescript-eslint/no-unsafe-function-type -- a delegate IS any function: these only
@@ -20,37 +25,97 @@ const lists = new WeakMap<Function, Function[]>();
 const listOf = (delegate: Function | null | undefined): Function[] =>
   delegate ? (lists.get(delegate) ?? [delegate]) : [];
 
+/** A delegate of several handlers, reached through them in order. */
+interface Combined {
+  after?: WeakMap<Function, Combined>;
+  made?: Function;
+}
+
+/** Every delegate of several handlers. An entry is reached through all of its handlers, and holds nothing
+ * that they do not, so it goes with the first of them that does. */
+const combined: Combined = {};
+
 const compose = (handlers: Function[]): Function | null => {
-  if (handlers.length === 0) return null;
-  if (handlers.length === 1) return handlers[0];
-  const composed = (...args: unknown[]) => {
-    let result: unknown;
-    // Every handler runs, and the LAST one's value is the delegate's — C#'s own rule for a
-    // multicast delegate with a return type.
-    for (const handler of handlers) result = handler(...args);
-    return result;
-  };
-  lists.set(composed, handlers);
-  return composed;
+  if (handlers.length < 2) return handlers[0] ?? null;
+  let at = combined;
+  for (const handler of handlers) {
+    const after = (at.after ??= new WeakMap());
+    let next = after.get(handler);
+    if (next === undefined) after.set(handler, (next = {}));
+    at = next;
+  }
+  if (at.made === undefined) {
+    at.made = (...args: unknown[]) => {
+      let result: unknown;
+      // Every handler runs, and the LAST one's value is the delegate's — C#'s own rule for a
+      // multicast delegate with a return type.
+      for (const handler of handlers) result = handler(...args);
+      return result;
+    };
+    lists.set(at.made, handlers);
+  }
+  return at.made;
 };
 
-const bounds = new WeakMap<object, Map<Function, Function>>();
+/** The delegates made over an object, each by its method: a twin's own function, or the signature of a method
+ * no twin carries. */
+const madeOver = new WeakMap<object, Map<Function | string, Function>>();
+const madeOfStatics = new Map<string, Function>();
 const overs = new WeakMap<Function, Function>();
 
+/** The delegates made over a text, by the signature and the text. A text is no key a `WeakMap` takes, so each is
+ * held weakly itself, and its entry goes when it does. */
+const madeOverTexts = new Map<string, WeakRef<Function>>();
+const collected = new FinalizationRegistry<string>((key) => {
+  if (madeOverTexts.get(key)?.deref() === undefined) madeOverTexts.delete(key);
+});
+
+function madeOnce<T extends Function>(target: object, method: Function | string, make: () => T): T {
+  let methods = madeOver.get(target);
+  if (methods === undefined) madeOver.set(target, (methods = new Map()));
+  let made = methods.get(method);
+  if (made === undefined) methods.set(method, (made = make()));
+  return made as T;
+}
+
 /**
- * The delegate of `method` over `target`. .NET compares two delegates by their target and their method, and
- * this side compares functions by identity, so there is one function for a target and a method: `==`,
- * `Equals` and `-=` find a handler made from the group again (#959). `object.ReferenceEquals` of two such
- * delegates is true here and false in .NET. The entry lives as long as its target does.
+ * The delegate of `method` over `target`: one for a target and a method, so `==`, `Equals` and `-=` find a
+ * handler made from the group again (#959). The entry lives as long as its target does.
  */
 export function boundDelegate<T extends Function>(target: object, method: T): T {
   // A value the browser holds as a primitive is no key, and carries no identity to compare by.
   if (typeof target !== 'object' && typeof target !== 'function') return method.bind(target) as T;
-  let methods = bounds.get(target);
-  if (methods === undefined) bounds.set(target, (methods = new Map()));
-  let bound = methods.get(method);
-  if (bound === undefined) methods.set(method, (bound = method.bind(target) as Function));
-  return bound as T;
+  return madeOnce(target, method, () => method.bind(target) as T);
+}
+
+/**
+ * The delegate `make` writes over `target` of a method no function of a twin stands for, which `method`, its .NET
+ * signature, names: `list.Clear`, an extension's group. One for a target and a signature, as {@link boundDelegate}
+ * makes one for a target and a function (#3329). A number or a bool is a value, which .NET boxes each time the
+ * delegate is made, so each of those is a delegate of its own.
+ */
+export function delegateOf<T, D extends Function>(target: T, method: string, make: (target: T) => D): D {
+  if (typeof target === 'string') {
+    const key = method + target;
+    let made = madeOverTexts.get(key)?.deref();
+    if (made === undefined) {
+      made = make(target);
+      madeOverTexts.set(key, new WeakRef(made));
+      collected.register(made, key);
+    }
+    return made as D;
+  }
+  return (typeof target === 'object' && target !== null) || typeof target === 'function'
+    ? madeOnce(target, method, () => make(target))
+    : make(target);
+}
+
+/** The delegate of a static method no function of a twin stands for, by its .NET signature: the first one made of
+ * it, for every place that names it (`int.Parse`). */
+export function delegateOfStatic<D extends Function>(method: string, made: D): D {
+  const first = madeOfStatics.get(method);
+  if (first === undefined) madeOfStatics.set(method, made);
+  return (first ?? made) as D;
 }
 
 /** A delegate built from `source`, which `make` writes over it: one for a source, and never the source itself,
@@ -71,20 +136,22 @@ export function combineDelegate<T extends Function>(
   handler: T | null | undefined,
 ): T | null {
   if (!handler) return delegate ?? null;
-  return compose([...listOf(delegate), handler]) as T | null;
+  return compose([...listOf(delegate), ...listOf(handler)]) as T | null;
 }
 
-/** `delegate -= handler` — drops the LAST occurrence, like `Delegate.Remove`. */
+/** `delegate -= handler` — drops the LAST occurrence, like `Delegate.Remove`: of one handler, or of the whole run
+ * a delegate of several is, and nothing where that run is not there (#2984). */
 export function removeDelegate<T extends Function>(
   delegate: T | null | undefined,
   handler: T | null | undefined,
 ): T | null {
   if (!delegate || !handler) return delegate ?? null;
-  const handlers = [...listOf(delegate)];
-  const at = handlers.lastIndexOf(handler);
-  if (at < 0) return delegate;
-  handlers.splice(at, 1);
-  return compose(handlers) as T | null;
+  const handlers = listOf(delegate);
+  const run = listOf(handler);
+  for (let at = handlers.length - run.length; at >= 0; at--)
+    if (run.every((one, i) => one === handlers[at + i]))
+      return compose([...handlers.slice(0, at), ...handlers.slice(at + run.length)]) as T | null;
+  return delegate;
 }
 
 /**

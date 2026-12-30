@@ -100,8 +100,40 @@ public class MethodGroupStrategy : IExpressionIrStrategy
             ? JsExpr.Arrow(parameters, call)
             : JsExpr.ArrowBlock(parameters, context.Converter.ExpressionBodyBlock(invocation, call, bound, returns: true),
                 context.Layout, context.Depth);
-        return captured is null ? arrow : JsExpr.Call(JsExpr.Group(JsExpr.Arrow(Holder(method), arrow)), captured);
+        return Shared(group, method, receiver, captured, arrow, context);
     }
+
+    /// <summary>The delegate <paramref name="arrow"/> is: one for its target and its method, as .NET compares two
+    /// (<see cref="DelegateIdentity"/>), and one of its own over a value, which .NET boxes each time, or of a method no
+    /// text tells.</summary>
+    private static JsExpr Shared(ExpressionSyntax group, IMethodSymbol method, ExpressionSyntax? receiver, JsExpr? captured,
+        JsExpr arrow, ConversionContext context)
+    {
+        if (receiver is not null)
+            return context.SemanticHelper.GetType(receiver) is { IsValueType: false } held
+                && DelegateIdentity.Signature(method, held) is { } over
+                    ? DelegateIdentity.Over(captured!, over, Holder(method), arrow, context)
+                    : JsExpr.Call(JsExpr.Group(JsExpr.Arrow(Holder(method), arrow)), captured!);
+        // `this`, which the arrow keeps, is the target of a group written bare or on it.
+        var self = method.IsStatic ? null : (group as MemberAccessExpressionSyntax)?.Expression is ThisExpressionSyntax written
+            ? context.SemanticHelper.GetType(written)
+            : (context.SemanticHelper.GetOperation(group) as IMethodReferenceOperation)?.Instance is IInstanceReferenceOperation bare
+                ? bare.Type
+                : null;
+        if (self is not null)
+            return !self.IsValueType && DelegateIdentity.Signature(method, self) is { } mine
+                ? DelegateIdentity.Over(JsExpr.This, mine, "", arrow, context)
+                : arrow;
+        // A static method, or one of the shared random source, which is one for the page.
+        return (method.IsStatic || SharedRandom(group, context)) && DelegateIdentity.Signature(method, named: true) is { } alone
+            ? DelegateIdentity.OfStatic(alone, arrow, context)
+            : arrow;
+    }
+
+    /// <summary>Whether the group is written on the shared random source, which the browser holds no value of.</summary>
+    private static bool SharedRandom(ExpressionSyntax group, ConversionContext context) =>
+        group is MemberAccessExpressionSyntax { Expression: var receiver }
+        && context.SemanticHelper.GetSymbol(receiver).IsSharedRandom();
 
     /// <summary>EQ2004 for a group the browser has no delegate of, naming its method, with the reason.</summary>
     private static JsExpr Refused(SyntaxNode node, IMethodSymbol method, string reason, ConversionContext context)
@@ -118,7 +150,7 @@ public class MethodGroupStrategy : IExpressionIrStrategy
     private static ExpressionSyntax? Receiver(ExpressionSyntax group, IMethodSymbol method, ConversionContext context) =>
         group is MemberAccessExpressionSyntax { Expression: var receiver } && !method.IsStatic
             && receiver is not ThisExpressionSyntax
-            && !context.SemanticHelper.GetSymbol(receiver).IsSharedRandom()
+            && !SharedRandom(group, context)
             ? receiver
             : null;
 

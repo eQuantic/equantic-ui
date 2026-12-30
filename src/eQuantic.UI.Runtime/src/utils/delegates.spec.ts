@@ -3,6 +3,8 @@ import {
   addToEvent,
   boundDelegate,
   combineDelegate,
+  delegateOf,
+  delegateOfStatic,
   delegateOver,
   removeDelegate,
   removeFromEvent,
@@ -97,5 +99,74 @@ describe('a multicast delegate', () => {
     composed?.();
 
     expect(calls).toEqual([1, 2]);
+  });
+
+  const a = () => 1;
+  const b = () => 2;
+  const c = () => 3;
+  const of = (...handlers: (() => number)[]) =>
+    handlers.reduce<(() => number) | null>((made, handler) => combineDelegate(made, handler), null);
+
+  it('loses the last run a removed delegate is, whole or not at all (#2984)', () => {
+    expect(removeDelegate(of(a, b, c), of(a, b))).toBe(c);
+    expect(removeDelegate(of(a, b, c), of(b, c))).toBe(a);
+    expect(removeDelegate(of(a, b, c, a, b), of(a, b))).toBe(of(a, b, c));
+    expect(removeDelegate(of(a, a, a), of(a, a))).toBe(a);
+    expect(removeDelegate(of(a, b), of(a, b))).toBeNull();
+    expect(removeDelegate(of(a, b, c), of(a, c))).toBe(of(a, b, c));
+    expect(removeDelegate(of(a, b), of(b, a))).toBe(of(a, b));
+    expect(removeDelegate(a, of(a, b))).toBe(a);
+  });
+
+  it('takes a delegate of several in as the handlers it is', () => {
+    expect(combineDelegate(a, of(b, c))).toBe(of(a, b, c));
+    expect(removeDelegate(combineDelegate(a, of(b, c)), b)).toBe(of(a, c));
+  });
+
+  it('is one function for the handlers it is of, in their order (#3323)', () => {
+    expect(of(a, b)).toBe(of(a, b));
+    expect(of(a, b)).not.toBe(of(b, a));
+    expect(of(a, a)).toBe(of(a, a));
+    expect(of(a, a)).not.toBe(of(a, a, a));
+    expect(new Set([of(a, b, c), of(a, b, c)]).size).toBe(1);
+    expect(of(a, b, c)?.()).toBe(3);
+  });
+});
+
+describe('a delegate of a method no twin carries (#3329)', () => {
+  const clear = (list: unknown[]) => () => void (list.length = 0);
+
+  it('is one function for a target and a signature', () => {
+    const list = [1];
+    const made = delegateOf(list, 'void Clear()', clear);
+    expect(delegateOf(list, 'void Clear()', clear)).toBe(made);
+    expect(delegateOf(list, 'void Reverse()', clear)).not.toBe(made);
+    expect(delegateOf([1], 'void Clear()', clear)).not.toBe(made);
+    made();
+    expect(list).toEqual([]);
+  });
+
+  it('is one function for a text, and a delegate of its own for a value .NET boxes', () => {
+    const write = (value: unknown) => () => String(value);
+    expect(delegateOf('a', 'string Trim()', write)).toBe(delegateOf('a', 'string Trim()', write));
+    expect(delegateOf('a', 'string Trim()', write)).not.toBe(delegateOf('b', 'string Trim()', write));
+    expect(delegateOf('a', 'string Trim()', write)).not.toBe(delegateOf('a', 'string ToUpper()', write));
+    expect(delegateOf(3, 'string ToString()', write)).not.toBe(delegateOf(3, 'string ToString()', write));
+    expect(delegateOf(3, 'string ToString()', write)()).toBe('3');
+  });
+
+  it('leaves the refusal of a null target to what makes it', () => {
+    const refused = () => {
+      throw new Error('refused');
+    };
+    expect(() => delegateOf(null, 'void Clear()', refused)).toThrow('refused');
+    expect(delegateOf(null, 'int Ext.Count(string)', () => () => 0)()).toBe(0);
+  });
+
+  it('is the first one made of a static method', () => {
+    const first = (text: string) => parseInt(text, 10);
+    expect(delegateOfStatic('int int.Parse(string)', first)).toBe(first);
+    expect(delegateOfStatic('int int.Parse(string)', (text: string) => Number(text))).toBe(first);
+    expect(delegateOfStatic('long long.Parse(string)', clear)).toBe(clear);
   });
 });
