@@ -168,6 +168,9 @@ public static class StringConversion
         if (real is INamedTypeSymbol data && data.TwinIsData())
             return RecordText(data, converted, Eq.RecordText, context);
 
+        // An object of a generic type is asked, by the name its static type says: one of a type derived from it writes that one's.
+        if (DefaultText.IsNamedByItsArguments(real)) return DefaultText.Written(real, converted, context);
+
         // A type whose text is its name, which only the static type can say: a null one writes nothing.
         return TypeNameText(real) is { } name
             ? JsExpr.Conditional(JsExpr.Binary(converted, "==", JsExpr.Literal("null")), JsExpr.Literal("''"),
@@ -191,15 +194,15 @@ public static class StringConversion
         switch (type)
         {
             case IArrayTypeSymbol array:
-                return Nameable(array.ElementType) ? ReflectionName.Of(array) : null;
+                return DefaultText.NameWithItsArguments(array);
             case INamedTypeSymbol { TypeKind: TypeKind.Delegate } @delegate:
-                return Nameable(@delegate) ? ReflectionName.Of(@delegate) : null;
+                return DefaultText.NameWithItsArguments(@delegate);
             case INamedTypeSymbol { TypeKind: TypeKind.Class or TypeKind.Struct, SpecialType: SpecialType.None } named
                 when !named.IsTupleType && !named.IsAnonymousType && !named.TwinIsData() && !named.IsNullableValue()
                     && !named.Locations.Any(location => location.IsInSource)
                     && !named.AllInterfaces.Any(face => face is { Name: "IFormattable", ContainingNamespace.Name: "System" })
-                    && IsTheRuntimeType(named) && WritesItsName(named) && Nameable(named):
-                return ReflectionName.Of(named);
+                    && IsTheRuntimeType(named) && WritesItsName(named):
+                return DefaultText.NameWithItsArguments(named);
             default:
                 return null;
         }
@@ -232,16 +235,6 @@ public static class StringConversion
         }
         return true;
     }
-
-    /// <summary>Whether <see cref="ReflectionName"/> writes the runtime type's name for this static type:
-    /// nothing in it is a type parameter, <c>dynamic</c>, an anonymous type or a type that did not bind.</summary>
-    private static bool Nameable(ITypeSymbol type) => type switch
-    {
-        IArrayTypeSymbol array => Nameable(array.ElementType),
-        INamedTypeSymbol { IsAnonymousType: true } or INamedTypeSymbol { TypeKind: TypeKind.Error } => false,
-        INamedTypeSymbol named => named.TypeArguments.All(Nameable),
-        _ => false,
-    };
 
     /// <summary>
     /// The record text of a value the browser holds as data, written by <paramref name="helper"/> over
@@ -373,7 +366,7 @@ public static class StringConversion
     internal static bool ReachesTheFormatterAsText(ITypeSymbol? type) =>
         type.UnwrapNullable() is { } real && real is not INamedTypeSymbol { TypeKind: TypeKind.Enum }
         && (real is INamedTypeSymbol { IsTupleType: true } or INamedTypeSymbol { IsAnonymousType: true }
-            || real.TwinIsData() || TypeNameText(real) is not null);
+            || real.TwinIsData() || DefaultText.IsNamedByItsArguments(real) || TypeNameText(real) is not null);
 
     /// <summary>
     /// The method group <c>value.ToString</c> of a value whose type writes its text (<see cref="OwnText"/>):
