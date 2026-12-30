@@ -266,8 +266,7 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
     private static void DeferFixed(EmitState s) =>
         (s.Press.Fixed ??= []).Add(new FixedChrome(
             s with { Input = s.Input.AtTheWindow(), UnderTransform = false, Ring = null, Room = null },
-            s.Press.SurfaceScrolled, s.Press.InScrolledHeader, s.Press.CollapseFraction, s.Input.PlaceInDocument,
-            StatesOfItsControl(s)));
+            s.Press.Look with { Control = StatesOfItsControl(s) }, s.Input.PlaceInDocument));
 
     /// <summary>
     /// The states a layer written here is drawn in when it is painted, after the page or at the window: its control's,
@@ -289,17 +288,12 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
         var press = layer.Press;
         var fixedChrome = press.Fixed!;
         press.Fixed = null;
-        var (surface, scrolled, inHeader, collapse) =
-            (press.Surface, press.SurfaceScrolled, press.InScrolledHeader, press.CollapseFraction);
-        var states = press.Scope;
+        var (surface, look) = (press.Surface, press.Look);
         press.Surface = press.Window;
         for (var i = 0; i < fixedChrome.Count; i++)
         {
             var chrome = fixedChrome[i];
-            press.SurfaceScrolled = chrome.SurfaceScrolled;
-            press.InScrolledHeader = chrome.InScrolledHeader;
-            press.CollapseFraction = chrome.CollapseFraction;
-            press.Leave(chrome.States);
+            press.Look = chrome.Look;
             var since = chrome.State.Input.PlaceInDocument;
             Emit(chrome.State);
             var moved = chrome.State.Input.ReturnToDocument(chrome.Place, since);
@@ -307,17 +301,12 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
             for (var o = i + 1; o < fixedChrome.Count; o++)
                 fixedChrome[o] = fixedChrome[o] with { Place = Plus(fixedChrome[o].Place, moved) };
         }
-        (press.Surface, press.SurfaceScrolled, press.InScrolledHeader, press.CollapseFraction) =
-            (surface, scrolled, inHeader, collapse);
-        press.Leave(states);
+        (press.Surface, press.Look) = (surface, look);
     }
 
-    /// <summary>Fixed chrome kept for the end of its layer: how it is painted, whether the surface it is written in had
-    /// scrolled and whether it stands in a scrolled header, how far the collapsing header it is written in has collapsed
-    /// (the fraction the web's <c>--eq-collapse</c> hands it through the document, #1558), its place in the
-    /// document, and the states of the control it is a part of (<see cref="StatesOfItsControl"/>).</summary>
-    internal readonly record struct FixedChrome(EmitState State, bool SurfaceScrolled, bool InScrolledHeader,
-        float? CollapseFraction, InputSink.DocumentPlace Place, ControlScope States);
+    /// <summary>Fixed chrome kept for the end of its layer: how it is painted, the states its place lends it, those of the
+    /// control it is a part of among them (<see cref="StatesOfItsControl"/>), and its place in the document.</summary>
+    internal readonly record struct FixedChrome(EmitState State, PlaceLook Look, InputSink.DocumentPlace Place);
 
     /// <summary>
     /// Emits the raised children, each returning its stops and shortcuts to its place; a place after it (or at it, for
@@ -598,6 +587,8 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
     public Nothing Visit(CustomMultiChildLayout node, EmitState s) { Descend(s); return Nothing.Value; }
     public Nothing Visit(CustomSingleChildLayout node, EmitState s) { Descend(s); return Nothing.Value; }
     public Nothing Visit(LayoutId node, EmitState s) { Descend(s); return Nothing.Value; }
+    public Nothing Visit(Hero node, EmitState s) { EmitHero(node, s); return Nothing.Value; }
+    public Nothing Visit(HeroPicture node, EmitState s) { (node.Drawing as HeroDrawing)?.Fill(s.Builder, s.Node.Bounds); return Nothing.Value; }
 
     /// <summary>Resolved into geometry: a weight the flex pass already spent.</summary>
     public Nothing Visit(Flexible node, EmitState s) { Descend(s); return Nothing.Value; }

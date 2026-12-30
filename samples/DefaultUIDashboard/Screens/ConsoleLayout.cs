@@ -88,6 +88,8 @@ public sealed class ConsoleLayout(VisualNode body) : StatefulComponent
         // Two lists with a note between them that opens and closes, in one scroll view: nobody says how tall the note is,
         // and the list after it is built from what it measured (#2067).
         new(Icons.Menu, "Trail log", "/trail-log"),
+        // Panels whose picture flies to the page of the one that is opened, and back (#1561).
+        new(Icons.Heart, "Gallery", "/gallery"),
     ];
 
     /// <summary>Whether the compact drawer is up. The layout's, so a navigation keeps it.</summary>
@@ -158,6 +160,9 @@ public sealed class ConsoleLayout(VisualNode body) : StatefulComponent
             if (entry.Href == location) return (entry.Label, entry.Href);
         foreach (var entry in Explore)
             if (entry.Href == location) return (entry.Label, entry.Href);
+
+        // A panel of the gallery is a page of its own, and lights the gallery.
+        if (location.StartsWith("/gallery/", StringComparison.Ordinal)) return ("Panel", "/gallery");
 
         return location switch
         {
