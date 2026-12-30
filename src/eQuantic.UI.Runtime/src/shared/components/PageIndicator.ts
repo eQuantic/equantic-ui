@@ -25,7 +25,7 @@ export class PageIndicator extends StatelessComponent {
     build(context: BuildContext) {
         let theme = context.theme;
         let active = theme.colors(this.variant).base;
-        let label = `Page ${$eq.text.format(this.currentIndex + 1 | 0, null, undefined, undefined, 'int32')} of ${$eq.text.format(this.count, null, undefined, undefined, 'int32')}`;
+        let label = `Page ${$eq.text.plain(this.currentIndex + 1 | 0, 'int32')} of ${$eq.text.plain(this.count, 'int32')}`;
         let slot = NavigationTheme.merge(theme.navigation, this.style);
         if (this.count > PageIndicator.maxDots) {
             return new Text(label, 'caption', slot?.pageColor ?? theme.textSecondary, 1, null, false, false, null, 0, false, false, null, null, null, { tabular: true });
@@ -36,7 +36,7 @@ export class PageIndicator extends StatelessComponent {
             let index = i;
             let current = index === this.currentIndex;
             let dot = new Box(new BoxStyle({ width: current ? slot?.currentDotWidth ?? 18 : dotSize, height: dotSize, background: current ? active : slot?.dotColor ?? theme.borderStrong, cornerRadius: new CornerRadii(slot?.dotRadius ?? theme.shape('full')), transition: TransitionSpec.of(1 | 32, Motion.state) }));
-            row.add(this.onSelected == null ? dot : new Pressable(PageIndicator.hitPadded(dot), () => this.onSelected!(index), `Page ${$eq.text.format(index + 1 | 0, null, undefined, undefined, 'int32')}`, current));
+            row.add(this.onSelected == null ? dot : new Pressable(PageIndicator.hitPadded(dot), () => this.onSelected!(index), `Page ${$eq.text.plain(index + 1 | 0, 'int32')}`, current));
         }
         return row;
     }

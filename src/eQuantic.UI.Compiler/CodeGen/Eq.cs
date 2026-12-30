@@ -226,7 +226,12 @@ public static class Eq
     /// <summary>A character's general category, as its <c>UnicodeCategory</c> member crosses:
     /// <c>CharUnicodeInfo.GetUnicodeCategory</c> and <c>char.GetUnicodeCategory</c>.</summary>
     public const string UnicodeCategory = "$eq.text.unicodeCategory";
+    /// <summary>A value's text in a format C# names.</summary>
     public const string Format = "$eq.text.format";
+    /// <summary>A value's own text, which C# gives no format (<c>utils/plain-text.ts</c>): it brings no formatter to the page.</summary>
+    public const string PlainText = "$eq.text.plain";
+    /// <summary>A text in a field of an alignment's width, as <c>{x,5}</c> writes it.</summary>
+    public const string Aligned = "$eq.text.aligned";
     /// <summary>The record text .NET writes (<c>Color { R = 1, G = 2, B = 3, A = 4 }</c>) for a value the
     /// browser holds as plain data, and the empty string for a null one.</summary>
     public const string RecordText = "$eq.text.record";
@@ -240,7 +245,7 @@ public static class Eq
     /// <see cref="TupleText"/> of the value it was made with.</summary>
     public const string TupleTextGroup = "$eq.text.tupleGroup";
 
-    /// <summary><c>KeyValuePair.ToString</c> (<c>utils/format.ts</c>): <c>[key, value]</c>, each half as its
+    /// <summary><c>KeyValuePair.ToString</c> (<c>utils/plain-text.ts</c>): <c>[key, value]</c>, each half as its
     /// type writes it.</summary>
     public const string PairText = "$eq.text.pair";
 
@@ -811,6 +816,10 @@ public static class Eq
     /// <summary>Whether a value implements an interface, by the <c>static $interfaces</c> its class's twin declares
     /// (<see cref="Strategies.InterfaceTests"/>, #1464).</summary>
     public const string TypesImplements = "$eq.types.implements";
+
+    /// <summary>Whether a value says it is the .NET type of this name, one the browser holds as an object of the runtime's
+    /// (<see cref="Strategies.TypesTheirValuesSay"/>, #3163).</summary>
+    public const string TypesIs = "$eq.types.is";
 
     /// <summary>A <c>throw</c> expression: throws its one argument, which is evaluated where C#
     /// evaluates the exception, in the caller's own function.</summary>
