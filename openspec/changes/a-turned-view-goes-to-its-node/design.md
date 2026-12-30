@@ -30,6 +30,9 @@ routes, those three are the whole box (`drawn-box.ts`).
 
 Where nothing scales or turns the view or the node, the rectangle on screen is read as it was, and no matrix is made.
 
+An open panel is drawn in the browser's top layer, which no box around its anchor scales or turns, and stays inside those boxes in the
+document. So the shape of what is around an element stops at a panel that is raised (`isInTopLayer`), for a flight between routes too.
+
 ## What the window cuts
 
 The outermost view that moves down shows nothing above the window, nor under what floats over it. Upright, that cuts the start of its room.

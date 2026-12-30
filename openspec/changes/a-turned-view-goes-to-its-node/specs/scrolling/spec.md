@@ -9,9 +9,10 @@ it, the innermost first, and the page. Each axis SHALL follow its own `ScrollAli
 the room, as far as the content can scroll, and `Nearest`, which holds where the call names none, SHALL move the least that shows it and
 nothing when it is in view. A horizontal `Start` is the reading start. A node larger than the room SHALL show its start for `Start` and
 its end for `End`. A view SHALL move only along an axis a person can scroll it on, by its own points and in its own direction,
-whichever way the boxes around it draw it: at another scale, turned or mirrored. A view drawn at no size SHALL stay. A table SHALL scroll its grid to a cell that holds the node, and a cell of a pinned row or column SHALL move it on the other axis
-alone. The page's room SHALL end above the on-screen keyboard, and
-SHALL hold nothing the window cuts, at the end of a page drawn upside down as at the start of an upright one.
+whichever way the boxes around it draw it: at another scale, turned or mirrored. A panel open over the page SHALL be read as it is drawn
+there, and not as the boxes it was opened in are. A view drawn at no size SHALL stay. A table SHALL scroll its grid to a cell that holds
+the node, and a cell of a pinned row or column SHALL move it on the other axis alone. The page's room SHALL end above the on-screen
+keyboard, and SHALL hold nothing the window cuts, at the end of a page drawn upside down as at the start of an upright one.
 
 #### Scenario: The next step of a form
 
@@ -52,6 +53,12 @@ SHALL hold nothing the window cuts, at the end of a page drawn upside down as at
 
 - **WHEN** a node 900 down a scroll view that a box around it turns by 180 degrees is asked for with `vertical: ScrollAlignment.Start`
 - **THEN** the view scrolls by 900 and the node is at its start, which is its foot on screen, and the page shows it there
+
+#### Scenario: A list in a panel opened from a box drawn at half its size
+
+- **WHEN** a menu opened from a card drawn at half its size holds a list, and an option 900 down it is asked for with
+  `vertical: ScrollAlignment.Start`
+- **THEN** the list scrolls by 900, as one opened from an upright card does
 
 #### Scenario: A page drawn upside down under a floating bar
 
