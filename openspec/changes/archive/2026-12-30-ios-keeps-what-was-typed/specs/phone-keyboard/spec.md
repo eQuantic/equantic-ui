@@ -6,8 +6,9 @@ The iOS shell SHALL refuse a correction that would only take back words typed af
 caret, with nothing selected and no composition, whose replacement is what the text it replaces already begins with, followed there
 by a space and more words. Every other edit up to the caret SHALL stay the keyboard's. When a touch moves the caret to a field, the
 shell SHALL move the keyboard to that field without waiting for the next frame, and SHALL leave the closing of the keyboard to the
-frame. The letters the keyboard still held when a finger lifted SHALL reach the field the caret left, before what the touch does.
-What the keyboard types while the shell writes a field's state into its text view SHALL reach that field, at its caret.
+frame. The letters the keyboard still held when the caret left a field SHALL reach that field, before the next frame is drawn and,
+when a finger lifts first, before what the touch does. What the keyboard types while the shell writes a field's state into its
+text view SHALL reach that field, at its caret.
 
 #### Scenario: A sentence typed as the keyboard opens
 
@@ -33,6 +34,11 @@ What the keyboard types while the shell writes a field's state into its text vie
 #### Scenario: Letters typed just before the tap
 
 - **WHEN** "abcdef" is typed in a field while the app is slow to draw, and another field is tapped before iOS handed over "def"
+- **THEN** the first field holds "abcdef", and the second holds none of it
+
+#### Scenario: A finger that stays down while a frame is drawn
+
+- **WHEN** the same is typed, and a frame is drawn after the finger landed on a field of one line and before it lifts
 - **THEN** the first field holds "abcdef", and the second holds none of it
 
 #### Scenario: The app rewrites what is typed
