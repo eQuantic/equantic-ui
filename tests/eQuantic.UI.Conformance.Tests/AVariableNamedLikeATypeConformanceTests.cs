@@ -109,4 +109,69 @@ public class AVariableNamedLikeATypeConformanceTests
             ("a static class that holds state", "var held = 1; global::held.Up(); var n = global::held.N; global::held.N = 3; return n + held;"),
             ("an abstract class", "made made = new kept(); return made.N;"),
             ("an exception", "try { throw new fault(\"no\"); } catch (fault fault) { return fault.Message; }"));
+
+    private const string Parameters = """
+        using System;
+        using System.Collections.Generic;
+        using System.Linq;
+        using System.Threading.Tasks;
+        using eQuantic.UI.Primitives;
+        using eQuantic.UI.Components;
+        public class Item { public static int Made = 7; }
+        public class Size { public static int Made = 9; }
+        public class Card : StatelessComponent
+        {
+            private readonly string _title;
+            private readonly int _size;
+            public Card(string Title, int Size = 2, params int[] Item) { _title = Title + Item.Length; _size = Size + global::Item.Made; }
+            public string Says() => _title + "|" + _size;
+            public override VisualNode Build(ComponentContext context) => new Text(Says(), TypeRole.BodyM);
+        }
+        public class Tag(string Title, int Size = 2) : StatelessComponent
+        {
+            public string Says() => Title + Size + global::Size.Made;
+            public override VisualNode Build(ComponentContext context) => new Text(Says(), TypeRole.BodyM);
+        }
+        public class Plain
+        {
+            public string Text;
+            public Plain(string Title, int Size = 2) { Text = Title + Size + global::Size.Made; }
+            public Plain() : this("s", 4) { }
+        }
+        public interface ISum { int Go(int Item) => Item + global::Item.Made; }
+        public class Sums : ISum { }
+        public class Grid { private readonly int[] _cells = { 1, 2, 3 }; public int this[int Item] { get => _cells[Item] + global::Item.Made; set => _cells[Item] = value; } }
+        public static class Asks
+        {
+            public static int Optional(int Item, int Size = 3) => Item * 10 + Size + global::Item.Made;
+            public static int Listed(params int[] Item) => Item.Sum() + global::Item.Made;
+            public static IEnumerable<int> Up(int Item) { yield return Item; yield return global::Item.Made; }
+            public static int Extended(this int Item) => Item + global::Item.Made;
+            public static bool Try(int n, out int Item, out int Size) { Item = n; Size = n + 1; return n > 0; }
+        }
+        """;
+
+    [SkippableTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AParameterThatStartsWithACapital_ReachesItsBody(bool typeAnnotations) =>
+        ModuleGraph.AssertSameAsDotNet(Parameters, typeAnnotations,
+            ("a component's constructor", "return new Card(\"a\").Says() + new Card(\"b\", Size: 5).Says() + new Card(\"c\", 1, 2, 3).Says();"),
+            ("a component's primary constructor", "return new Tag(\"a\").Says() + new Tag(Size: 4, Title: \"b\").Says();"),
+            ("a constructor another chains to", "return new Plain().Text + new Plain(Size: 3, Title: \"x\").Text;"),
+            ("optional ones, and named ones", "return Asks.Optional(1) + Asks.Optional(Size: 1, Item: 2) * 1000;"),
+            ("a params", "return Asks.Listed(1, 2) + Asks.Listed();"),
+            ("an iterator's", "return string.Join(\",\", Asks.Up(3));"),
+            ("an extension's receiver", "return 3.Extended();"),
+            ("two outs", "return Asks.Try(2, out var Item, out int Size) ? Item * 10 + Size : 0;"),
+            ("a default member's", "return ((ISum)new Sums()).Go(2);"),
+            ("an indexer's", "var g = new Grid(); g[1] = 5; g[0] += 1; return g[1] * 100 + g[0];"),
+            ("a lambda's, with a default", "var f = (int Item, int Size = 4) => Item + Size; return f(1) + f(1, 2);"),
+            ("one a loop's closures hold", "var all = new List<Func<int>>(); for (var Item = 0; Item < 2; Item++) { var Size = Item; all.Add(() => Size * 10 + global::Size.Made); } return all[0]() + all[1]();"),
+            ("locals written by each operator", "var Item = 1; Item += 2; Item++; Item <<= 1; int? Size = null; Size ??= 4; (Item, Size) = (Size.Value, Item); return Item * 100 + Size.Value;"),
+            ("locals a tuple and an object are named after", "var Item = 1; var Size = 2; var t = (Item, Size); var o = new { Item, Size }; return t.Item + t.Size * 10 + o.Item * 100 + o.Size * 1000;"),
+            ("a static local function's", "static int Go(int Item) => Item <= 0 ? global::Item.Made : Go(Item - 1); return Go(3);"),
+            ("constants", "const int Item = 4; const string Size = \"s\"; return Item + Size + global::Item.Made;"),
+            ("one the sections of a switch share", "var Item = 3; switch (Item) { case 1: var Size = 1; return Size; case 3: Size = 8; return Size + Item; } return 0;"),
+            ("one with an accent, and one behind an underscore", "var _Item = 3; var I = 2; var É = 4; return _Item + I + É;"));
 }

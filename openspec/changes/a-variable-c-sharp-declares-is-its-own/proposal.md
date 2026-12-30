@@ -14,7 +14,7 @@ A variable of C#'s holds a value of its own, under a name of its own. In the bro
   and JavaScript finds the nearest (#2919).
 
 `global::Kid.Count`, which is how C# names a type past any variable or namespace of its name, and how a source generator writes every
-type, failed the build with EQ1001 (#2986).
+type, failed the build with EQ1001, and a member typed `global::Kid` wrote the alias into its annotation, which no bundler parses (#2986).
 
 ## What Changes
 
@@ -23,7 +23,7 @@ type, failed the build with EQ1001 (#2986).
 - `var (a, b)` in a pattern is the positional pattern `(var a, var b)`, which is what the C# compiler binds it as: over a tuple, a
   record, a type with a `Deconstruct` and an `object` that holds a tuple, nested and with discards, in an `is`, a `switch` and a `when`.
 - A variable whose name starts with a capital is written with a `$` after it, and so is a type whose name does not. The two never meet.
-- `global::Type` and `alias::Type` are the type they name, wherever an expression reads a member of it.
+- `global::Type` and `alias::Type` are the type they name, wherever an expression or a declaration names it.
 
 ## Capabilities
 

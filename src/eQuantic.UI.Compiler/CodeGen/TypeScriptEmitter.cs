@@ -3916,11 +3916,12 @@ public class TypeScriptEmitter
         if (string.IsNullOrEmpty(typeName)) return typeName ?? "";
         if (!typeName!.Contains('.') && !typeName.Contains("::")) return typeName;
 
-        // Each run of `Namespace.` (optionally behind `global::`) that PRECEDES an identifier is
-        // qualification; the identifier that survives is the type's own name. Applied everywhere in
-        // the string, so generic arguments normalise with the same pass.
+        // Each alias (`global::`, or one of the file's) and each run of `Namespace.` that PRECEDES an identifier is
+        // qualification; the identifier that survives is the type's own name. A type of the global namespace has the
+        // alias alone in front of it (`global::Kid`, #2986). Applied everywhere in the string, so generic arguments
+        // normalise with the same pass.
         return System.Text.RegularExpressions.Regex.Replace(
-            typeName, @"(?:global::)?(?:[A-Za-z_][A-Za-z0-9_]*\.)+", "");
+            typeName, @"[^\W\d]\w*::(?:[^\W\d]\w*\.)*|(?:[^\W\d]\w*\.)+", "");
     }
 
     internal static string CSharpTypeToTypeScript(string? csharpType)

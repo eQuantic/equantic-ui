@@ -51,4 +51,51 @@ public class AliasQualifiedNameConformanceTests
             ("one of a namespace", "return global::App.Model.Teen.Count + $\"{(global::App.Model.Teen.Size.Large)}\" + global::System.Math.Max(1, 2);"),
             ("one behind an alias of the file's", "return Shelf::Teen.Count + $\"{(Shelf::Teen.Size.Large)}\";"),
             ("one of the vocabulary's", "return $\"{(global::eQuantic.UI.Primitives.Variant.Primary)}\" + global::eQuantic.UI.Primitives.Color.White.R;"));
+
+    private const string Typed = """
+        using System;
+        using System.Collections.Generic;
+        using System.Linq;
+        public class Kid { public int N = 3; }
+        public class Son : Kid { }
+        public enum Tone { Warm, Cool }
+        public class Fault(string message) : Exception(message);
+        public record struct Money(int N) { public static Money Zero => new(0); public static Money operator +(Money a, Money b) => new(a.N + b.N); }
+        public static class Kit { public const int K = 4; public static T Same<T>(T value) => value; }
+        public class Holds
+        {
+            public global::Kid? Kid;
+            public List<global::Kid> All = new();
+            public global::Tone Tone = global::Tone.Cool;
+            public static global::Kid Made() => new();
+        }
+        public record Row(global::Kid One, List<global::Tone> Tones, (global::Kid A, int B) Both, global::Kid[]? Rest = null);
+        public static class Signed
+        {
+            public static global::Kid Pick(global::Kid a, global::Kid? b, Func<global::Kid, global::Tone> tone, Dictionary<string, global::Kid> kept)
+            {
+                global::Kid held = b ?? a;
+                Func<global::Kid, global::Kid> same = (global::Kid kid) => kid;
+                kept["a"] = same(held);
+                return tone(held) == global::Tone.Cool ? kept["a"] : a;
+            }
+        }
+        """;
+
+    [SkippableTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ATypeNamedPastAnAlias_IsAskedForWhereverATypeIs(bool typeAnnotations) =>
+        ModuleGraph.AssertSameAsDotNet(Typed, typeAnnotations,
+            ("what a class holds", "var h = new Holds { Kid = new Son() }; h.All.Add(Holds.Made()); return h.Kid.N + h.All.Count + (int)h.Tone;"),
+            ("what a record is made of", "var r = new Row(new Kid(), new() { Tone.Cool }, (new Son(), 2)); return r.One.N + r.Tones.Count + r.Both.A.N + (r.Rest is null ? 1 : 0);"),
+            ("what a method takes, and its locals", "return Signed.Pick(new Kid(), new Son { N = 5 }, kid => Tone.Cool, new()).N;"),
+            ("an array, a list, a cast, an as and a default", "object o = new global::Son(); var a = new global::Kid[2]; var l = new List<global::Kid> { (global::Kid)o }; return a.Length + l[0].N + (o as global::Kid)!.N + (default(global::Kid) is null ? 1 : 0);"),
+            ("the arms of a switch", "object o = new Son(); return o switch { global::Son => 1, _ => 0 } + (Tone.Cool switch { global::Tone.Warm => 10, global::Tone.Cool => 20, _ => 0 });"),
+            ("the sections of a switch", "object o = new Son(); var n = 0; switch (o) { case global::Son s: n = s.N; break; } switch (Tone.Cool) { case global::Tone.Cool: n += 10; break; } return n;"),
+            ("a property pattern", "object o = new Son(); return o is global::Kid { N: 3 } kid ? kid.N : 0;"),
+            ("a catch", "try { throw new global::Fault(\"no\"); } catch (global::Fault e) when (e.Message == \"no\") { return e.Message; }"),
+            ("a struct's operator", "global::Money m = global::Money.Zero + new global::Money(3); m += new global::Money(1); return $\"{m}\";"),
+            ("a type argument", "return global::Kit.Same<global::Kid>(new Kid()).N + global::Kit.Same(global::Kit.K) + new object[] { new Son() }.OfType<global::Kid>().Count() + Enum.GetValues<global::Tone>().Length;"),
+            ("a typeof", "return typeof(global::Kid) == new Kid().GetType();"));
 }

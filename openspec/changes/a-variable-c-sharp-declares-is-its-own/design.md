@@ -46,4 +46,4 @@ whose `Dispose` writes nothing is held as it was.
 ## What stays as it is
 
 A struct held as a type parameter's value (`var g = At; g.Dispose();` over a `T`) is copied by no lowering, a `using` or not: the twin of a
-generic body does not know that the value is one to copy.
+generic body does not know that the value is one to copy (#3363).

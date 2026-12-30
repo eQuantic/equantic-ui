@@ -107,5 +107,7 @@ public class UsingConformanceTests
             ("one of a declaration that throws where it is made", "Log.Said = \"\"; try { Asks.Throwing(); } catch (InvalidOperationException e) { Log.Said += e.Message; } return Log.Said;"),
             ("one that throws where it is disposed", "Log.Said = \"\"; try { using (Lease a = new Lease(1), b = new Lease(7), c = new Lease(8)) { Log.Said += \"in\"; } } catch (InvalidOperationException e) { Log.Said += e.Message; } return Log.Said;"),
             ("what each declares", "Log.Said = \"\"; using (Lease a = Lease.Of(1, out var x), b = Lease.Of(x - 5, out var y)) { Log.Said += x + \"-\" + y; } return Log.Said;"),
+            ("a loop left and gone on with", "Log.Said = \"\"; foreach (var i in new[] { 1, 3, 4 }) { using Lease a = new Lease(i), b = new Lease(i + 2); if (i == 1) continue; if (i == 3) break; } return Log.Said;"),
+            ("a local function declared after it, called before", "Log.Said = \"\"; var n = Go(); using var a = new Lease(1); int Go() => 5; return n + Log.Said;"),
             ("a body that returns", "Log.Said = \"\"; return Asks.Answered() + Log.Said;"));
 }

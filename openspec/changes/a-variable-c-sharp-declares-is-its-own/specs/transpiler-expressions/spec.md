@@ -18,10 +18,15 @@ taken apart the same way, and a discard SHALL bind nothing. It SHALL NOT match a
 
 ### Requirement: A type named past an alias is the type it names
 
-A type an expression names past `global::` or an alias of the file's SHALL be read, called, written and tested as the type is with no alias,
-whichever namespace holds it, the global one included.
+A type named past `global::` or an alias of the file's SHALL be read, called, written, tested and declared of as the type is with no alias,
+whichever namespace holds it, the global one included. No annotation of a module SHALL hold the alias.
 
 #### Scenario: A static of a type in no namespace
 
 - **WHEN** `global::Kid.Count = 8; global::Kid.Count += 2; return global::Kid.Count;` runs
 - **THEN** it answers 10, as in .NET, where the build failed with EQ1001
+
+#### Scenario: A member typed past the alias
+
+- **WHEN** a class declares `public global::Kid? Kid;` and `public List<global::Kid> All = new();`, in a module written with type annotations
+- **THEN** the annotations say `Kid | null` and `Kid[]`, the module bundles, and each answers as in .NET, where `global::Kid` did not parse
