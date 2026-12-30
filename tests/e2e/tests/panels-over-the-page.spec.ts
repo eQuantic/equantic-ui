@@ -242,9 +242,11 @@ test('a hint fades in where it stands, and out (#2806)', async ({ page }) => {
   const panel = page.locator('#scene .eq-anchor-panel');
   const shades = panel.evaluate((panel) => new Promise<number[]>((done) => {
     const seen: number[] = [];
+    // By the clock, not by frames: it looks before the pointer sets off, which a loaded machine may bring here late.
+    const until = performance.now() + 15_000;
     const look = () => {
       seen.push(Number(getComputedStyle(panel).opacity));
-      if (seen.length > 200 || (seen.length > 5 && seen[seen.length - 1] === 1)) done(seen);
+      if (performance.now() > until || (seen.length > 5 && seen[seen.length - 1] === 1)) done(seen);
       else requestAnimationFrame(look);
     };
     look();
