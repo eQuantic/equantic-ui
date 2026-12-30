@@ -14,7 +14,8 @@
 #   go to the same folder by default;
 #   then with what an SDK before this one left in that folder, which an app that takes a newer SDK still has;
 #   then with the Java class gone, and its binding gone with it;
-#   then cleaned, which leaves nothing the SDK wrote.
+#   then cleaned, which leaves nothing the SDK wrote;
+#   then published in Release, and the bundle a store takes is read: a Debug package hides what that one lacks.
 # The app states no id, as the template writes it, so the first build gives it the default and says so, and the third is of
 # the project with one stated (#2798).
 # The app is the template's with tabs, whose profile composes a component of its own by its factory (#2744), so the file that
@@ -173,3 +174,20 @@ dotnet clean > "$work/clean.log" 2>&1 || said "dotnet clean failed" clean
 left="$(find "$obj" \( -name '*.Designer.cs' -o -name Vectors.g.cs \) -print 2>/dev/null || true)"
 [ -z "$left" ] || said "dotnet clean left what the SDK wrote: $left" clean
 echo "cleaned, with nothing the SDK wrote left"
+
+# What an app ships is its Release bundle, and only that one says whether it reaches the network: .NET for Android adds
+# INTERNET to a debuggable package by itself, so an app that declared its connections worked until it shipped (#3342). The
+# code compiled ahead of time changes neither the manifest nor the assets, and takes most of the time a publish does.
+awk '{ print } /var builder = /{ print "        builder.Entitlements.RequireNetworkClient();" }' Program.cs > declared && mv declared Program.cs
+grep -q RequireNetworkClient Program.cs || { echo "::error::the template's Program.cs has no builder to declare the network on"; exit 1; }
+echo "read by nobody but the app" > Assets/notes.txt
+dotnet publish -c Release -p:AndroidPackageFormats=aab -p:RuntimeIdentifier=android-arm64 -p:RunAOTCompilation=false > "$work/publish.log" 2>&1 \
+  || said "the app did not publish for Android" publish
+bundle="$(find bin/Release -name '*-Signed.aab' -print | head -1)"
+[ -n "$bundle" ] || said "no Android bundle after the publish" publish
+permissions="$(unzip -p "$bundle" base/manifest/AndroidManifest.xml | grep -aoE 'android\.permission\.[A-Z_]+' | sort | tr '\n' ' ' || true)"
+[ "$permissions" = "android.permission.INTERNET " ] || said "the bundle asks for '$permissions', where the app declared its connections alone" publish
+# The icon is Assets/AppIcon.cs, whose source is nobody's to read (#3343). The text beside it says the assets were packed.
+assets="$(unzip -Z1 "$bundle" 'base/assets/*' | tr '\n' ' ' || true)"
+[ "$assets" = "base/assets/notes.txt " ] || said "the bundle holds the assets '$assets', where notes.txt alone was expected" publish
+echo "published, asking for the network and holding no source"

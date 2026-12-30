@@ -1161,8 +1161,8 @@ harder than it sounds, and both are now answered rather than worked around:
   deploy started eqicon, and on a source tree `dotnet run` could not list or deploy at all.
 - **A wildcard is empty on a clean build.** Declaring the mipmaps by LITERAL path fixes that on its
   own: an item with a literal path exists whether or not the file does, and the file only has to be
-  there when aapt reads it. The set is fixed — five density buckets, one name — so naming them costs
-  nothing. `Link` carries the bucket, which an item transform cannot.
+  there when aapt reads it. The set is fixed — five density buckets and the adaptive icon that names
+  them (#3344) — so naming them costs nothing. `Link` carries the bucket, which an item transform cannot.
 
 iOS's catalog stays in `obj/` and is handed to Apple's packaging by an ordinary target, which is
 what that packaging takes. The web set lands in `wwwroot/`, because a server serves it.
