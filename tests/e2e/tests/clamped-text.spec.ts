@@ -23,7 +23,7 @@ async function drawn(page: Page, words: string, maxLines: number, line: number):
     const { StatelessComponent, Text, TypeStyle, TypeScaling } = (await import('@equantic/runtime')) as Record<string, any>;
     class Heading extends StatelessComponent {
       build() {
-        return new Text(words, 'display', null, maxLines, 'start', new TypeStyle(56, Math.fround(line), 'regular', 0, TypeScaling.fixed));
+        return new Text(words, 'display', null, maxLines, 'start', false, false, new TypeStyle(56, Math.fround(line), 'regular', 0, TypeScaling.fixed));
       }
     }
     document.getElementById('scene')?.remove();
@@ -46,20 +46,24 @@ async function drawn(page: Page, words: string, maxLines: number, line: number):
   return { height: box.bottom - box.top, above: box.top - first, below: last + 1 - box.bottom };
 }
 
-// The heading the defect was measured on is 56 on 59.4. The theme's own display and heading stand near the third.
-for (const line of [59.4, 62, 66])
+/** How far past its box a text of several lines is drawn, in pixels: half its line less 0.475 of its size, and never less than none. */
+const room = (line: number): number => Math.max(0, line / 2 - 0.475 * 56);
+
+// The heading the defect was measured on is 56 on 59.4. How far the ink passes a line is the font's to say, so a side is asked for
+// what the font draws there or the room it has, whichever is less, and the tightest line says that there is something to ask for.
+for (const line of [58, 59.4, 62, 66])
   test(`a text of 56 on ${line} that fits its lines keeps its tails and its accents`, async ({ page }) => {
     await open(page, '/');
     await hydration(page);
     const several = 'Épj\ngjpq';
     const free = await drawn(page, several, 0, line);
-    expect(free.below, 'the font passes the line, or this proves nothing').toBeGreaterThan(line < 60 ? 1 : -9);
+    if (line === 58) expect(Math.max(free.below, free.above), 'the font passes the line, or this proves nothing').toBeGreaterThan(1);
 
     for (const limit of [2, 8]) {
       const cut = await drawn(page, several, limit, line);
       expect(cut.height, `${limit} lines: as tall as its lines`).toBeCloseTo(free.height, 1);
-      expect(free.below - cut.below, `${limit} lines: the tails of the last one`).toBeLessThanOrEqual(1);
-      expect(free.above - cut.above, `${limit} lines: the accents of the first`).toBeLessThanOrEqual(line < 60 ? 5 : line < 66 ? 2 : 1);
+      expect(cut.below, `${limit} lines: the tails of the last one`).toBeGreaterThanOrEqual(Math.min(free.below, room(line)) - 1);
+      expect(cut.above, `${limit} lines: the accents of the first`).toBeGreaterThanOrEqual(Math.min(free.above, room(line)) - 1);
     }
 
     const alone = await drawn(page, 'Égjpq', 0, line);

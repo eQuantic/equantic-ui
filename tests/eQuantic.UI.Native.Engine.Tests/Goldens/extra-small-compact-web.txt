@@ -3,7 +3,7 @@
 <button class="eq-pressable eq-press">
 <div class="eq-box eq-18tlusk eq-1dakdsg eq-1k117pa eq-1vzw3dm eq-30o80s eq-96qelu eq-bo3n4y eq-1mlc16r eq-r1g8kw">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m7pi4h eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1mo1hrr eq-b3agns eq-epaxs4 eq-mbtjfn eq-y9mhin">Save</span>
+<span class="eq-type-label eq-ellipsis eq-1566de eq-16x7aca eq-1hwu9wq eq-1mo1hrr eq-b3agns eq-y9mhin">Save</span>
 </div>
 </div>
 </button>
@@ -24,14 +24,14 @@
 <button tabindex="-1" role="radio" aria-checked="true" aria-label="Day" class="eq-pressable eq-press eq-1jjc6f6">
 <div class="eq-box eq-1eviv88 eq-1gudvpj eq-1jjc6f6 eq-1pwthtl eq-30o80s eq-5hocaj eq-7gvrt4 eq-d7k4c7 eq-n3z6sz eq-zv0m7d">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1lx5fzt eq-7gvrt4 eq-8lug9q eq-epaxs4 eq-mbtjfn eq-u5au8x eq-y9mhin">Day</span>
+<span class="eq-type-label eq-ellipsis eq-1566de eq-16x7aca eq-1hwu9wq eq-1lx5fzt eq-7gvrt4 eq-8lug9q eq-u5au8x eq-y9mhin">Day</span>
 </div>
 </div>
 </button>
 <button tabindex="-1" role="radio" aria-checked="false" aria-label="Week" class="eq-pressable eq-press eq-1jjc6f6">
 <div class="eq-box eq-115fhry eq-1gudvpj eq-1jjc6f6 eq-30o80s eq-n3z6sz eq-zv0m7d">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-115fhry eq-1566de eq-16x7aca eq-1hwu9wq eq-1lx5fzt eq-8lug9q eq-epaxs4 eq-mbtjfn eq-u5au8x eq-y9mhin">Week</span>
+<span class="eq-type-label eq-ellipsis eq-115fhry eq-1566de eq-16x7aca eq-1hwu9wq eq-1lx5fzt eq-8lug9q eq-u5au8x eq-y9mhin">Week</span>
 </div>
 </div>
 </button>
@@ -51,7 +51,7 @@
 </button>
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1w8ddl6">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1lx5fzt eq-1txto41 eq-5augbd eq-7gvrt4 eq-epaxs4 eq-mbtjfn eq-u5au8x eq-y9mhin">3</span>
+<span class="eq-type-label eq-ellipsis eq-1566de eq-16x7aca eq-1hwu9wq eq-1lx5fzt eq-1txto41 eq-5augbd eq-7gvrt4 eq-u5au8x eq-y9mhin">3</span>
 </div>
 </div>
 <button aria-label="Increase" class="eq-pressable eq-press eq-1jjc6f6">
@@ -119,14 +119,12 @@
 .eq-b3agns{line-height:1.272728}
 .eq-bo3n4y{flex-shrink:0}
 .eq-d7k4c7{box-shadow:var(--eq-ring, 0 0 #0000), 0 1px 3px 0 light-dark(#0f17201a, #00000073)}
-.eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-i95eb9{width:20px}
 .eq-kngwsg{pointer-events:none}
 .eq-lgp7n6{color:var(--eq-color-text-muted, light-dark(#5f6b7a, #acb7c5))}
 .eq-m7pi4h{gap:4px}
 .eq-m92pvu{display:flex}
-.eq-mbtjfn{overflow:hidden}
 .eq-mc2xdp{justify-content:flex-start}
 .eq-n3z6sz{border-radius:3px}
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-r1g8kw:not(:where(.eq-pressable:not(:active) .eq-r1g8kw)){background-color:var(--eq-color-primary-pressed, light-dark(#00427f, #9bcdff))}
