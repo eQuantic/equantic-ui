@@ -35,7 +35,7 @@ internal static class ImpliedCall
             return extension is null ? null : InvocationStrategy.Extension(extension, extension.Name,
                 VariableReference.Given(VariableReference.ReceiverOf(extension), receiver), taken(extension), at, context);
         }
-        method.ReportIfHostOnly(at, context, type);
+        if (method.ReportIfHostOnly(at, context, type)) return JsExpr.Literal("undefined");
         return TwinCarries(method.ContainingType)
             ? JsExpr.Call(JsExpr.Member(receiver, TwinMethodName.Of(method)), taken(method))
             : null;

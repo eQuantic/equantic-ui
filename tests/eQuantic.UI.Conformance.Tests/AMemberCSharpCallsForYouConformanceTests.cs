@@ -336,6 +336,9 @@ public class AMemberCSharpCallsForYouConformanceTests
         public interface ISized { sealed string Size() => "one"; }
         public interface ISized<TOf> { sealed string Size() => "of one"; }
         public class Each : North.ISide, South.ISide, ISized, ISized<int> { }
+        file interface IOfAFile { sealed string Say() => "filed"; sealed int Two => 2; }
+        file class OfAFile : IOfAFile { public string Say() => "mine"; }
+        public static class Reads { public static string Filed() { var own = new OfAFile(); IOfAFile face = own; return own.Say() + face.Say() + face.Two; } }
         namespace East { public interface ITold { sealed string Say() => "east"; sealed int Far => 1; } }
         namespace West.Coast { public interface ITold { sealed string Say() => "west"; sealed int Far => 2; } }
         public class Told : East.ITold, West.Coast.ITold { }
@@ -365,5 +368,6 @@ public class AMemberCSharpCallsForYouConformanceTests
             ("one that holds a delegate", "ITwice t = new Twice(); return t.Do() + \"|\" + t.Twice(5);"),
             ("one an initializer writes through a member", "return new Holding { Face = { Level = 3 } }.Face.Level.ToString();"),
             ("two interfaces of one name", "var e = new Each(); return ((North.ISide)e).Say() + ((South.ISide)e).Say() + ((ISized)e).Size() + ((ISized<int>)e).Size();"),
+            ("one of a file's own", "return Reads.Filed();"),
             ("two of one name in two namespaces", "var t = new Told(); East.ITold e = t; West.Coast.ITold w = t; return e.Say() + e.Far + w.Say() + w.Far;"));
 }

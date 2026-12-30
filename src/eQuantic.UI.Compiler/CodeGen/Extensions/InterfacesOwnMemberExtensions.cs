@@ -25,14 +25,18 @@ internal static class InterfacesOwnMemberExtensions
     /// <summary>The name <paramref name="written"/> has on the twins that carry <paramref name="member"/>: after the interface, where
     /// the interface keeps it for itself, and as it is otherwise.</summary>
     internal static string OnATwin(this ISymbol member, string written) =>
-        member.IsAnInterfacesOwn() ? $"{NameOf(member.ContainingType)}${written}" : written;
+        member.IsAnInterfacesOwn() ? $"{string.Concat(NameOf(member.ContainingType).Select(AsWritten))}${written}" : written;
 
     /// <summary>The interface's name with its namespace's, its owners' and the arity of each generic one, so <c>IT</c> and
     /// <c>IT&lt;T&gt;</c> are two, and so are two of one name in two namespaces, which one class may take.</summary>
     private static string NameOf(INamedTypeSymbol face) => face switch
     {
         { ContainingType: { } owner } => NameOf(owner) + "$",
-        { ContainingNamespace: { IsGlobalNamespace: false } space } => space.ToDisplayString().Replace('.', '$') + "$",
+        { ContainingNamespace: { IsGlobalNamespace: false } space } => space.ToDisplayString() + "$",
         _ => "",
-    } + face.MetadataName.Replace('`', '$');
+    } + face.MetadataName;
+
+    /// <summary>A character of a .NET name as JavaScript writes one: the dots, the arity's mark, and the file's name a
+    /// <c>file</c> interface has in its own (<c>&lt;Screen&gt;F0…__IT</c>).</summary>
+    private static char AsWritten(char one) => char.IsLetterOrDigit(one) || one == '_' ? one : '$';
 }
