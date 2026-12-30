@@ -630,8 +630,18 @@
     </Target>
 
     <!--
-        THE ANDROID ICON, written just before Android collects its resources. Android names the five
-        mipmaps at evaluation by literal path (Sdk.props), and the first thing that needs them to EXIST
+        What the icon is made FROM stays out of the package. Android packs every file under `Assets/`, so an app shipped
+        the source of its icon, readable by whoever opens the package, or its picture a second time beside the five sizes
+        (#3343). So does whatever else the app compiles from there, a part the icon draws among them. A C# file the app
+        took out of its compilation is content it ships, a sample its editor opens, and stays.
+    -->
+    <ItemGroup>
+        <AndroidAsset Remove="@(Compile);$(EqAppIconSource)" />
+    </ItemGroup>
+
+    <!--
+        THE ANDROID ICON, written just before Android collects its resources. Android names the six
+        files at evaluation by literal path (Sdk.props), and the first thing that needs them to EXIST
         is AndroidComputeResPaths, in _ComputeAndroidResourcePaths, which raises XA2001 for a declared
         resource that is not there. Every path that reaches it, a build and a deploy alike, walks
         ResolveReferences first, so the eqicon and task edges Sdk.props declares are built by then.

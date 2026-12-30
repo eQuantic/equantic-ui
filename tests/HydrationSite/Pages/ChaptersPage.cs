@@ -1,4 +1,5 @@
 using eQuantic.UI.Primitives;
+using HydrationSite.Sections;
 
 namespace HydrationSite.Pages;
 
@@ -10,19 +11,5 @@ namespace HydrationSite.Pages;
 [Page("/chapters")]
 public sealed class ChaptersPage : StatelessComponent
 {
-    private static readonly string[] Names = ["one", "two", "three"];
-
-    public override VisualNode Build(ComponentContext context) =>
-        Column(width: SizeValue.Fill, children: [
-            Pinned(Box(new BoxStyle
-            {
-                Width = SizeValue.Fill,
-                Padding = EdgeInsets.All(Space.S4),
-                Background = context.Theme.Surface,
-            }, Row(gap: Space.S4, children: [
-                .. Names.Select(name => Link($"#{name}", Text($"Go to {name}"))),
-            ]))),
-            .. Names.Select(name => new Box(new BoxStyle { Width = SizeValue.Fill, Height = 1200 },
-                Text($"Chapter {name}", TypeRole.Heading)) { Bookmark = name }),
-        ]);
+    public override VisualNode Build(ComponentContext context) => new Chapters();
 }
