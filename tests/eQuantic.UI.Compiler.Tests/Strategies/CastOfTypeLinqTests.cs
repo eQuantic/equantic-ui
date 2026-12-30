@@ -76,11 +76,11 @@ public class CastOfTypeLinqTests
     /// <summary>A type the browser has nothing to tell from another, asked of elements that may be anything, kept every
     /// one of them (#2626).</summary>
     [Theory]
-    [InlineData("new object[] { 1, Guid.NewGuid() }.OfType<Guid>()", "Guid")]
-    [InlineData("new object[] { 1, 2 }.OfType<Enum>()", "Enum")]
-    [InlineData("((System.Collections.IEnumerable)items).OfType<Action>()", "Action")]
+    [InlineData("new object[] { 1, Guid.NewGuid() }.OfType<Guid>()", "System.Guid")]
+    [InlineData("new object[] { 1, 2 }.OfType<Enum>()", "System.Enum")]
+    [InlineData("((System.Collections.IEnumerable)items).OfType<Action>()", "System.Action")]
     public void OfType_OfATypeNothingCanAskFor_IsABuildError(string call, string type) =>
-        TestHelper.DiagnosticsFor(call).Should().Contain(d => d.Code == "EQ1004" && d.Message.Contains($"OfType<{type}>"));
+        TestHelper.DiagnosticsFor(call).Should().Contain(d => d.Code == "EQ2004" && d.Message.Contains($"A type test of '{type}'"));
 
     /// <summary>An <c>IEnumerable&lt;int&gt;</c> may be an array, whose elements .NET reads as uints and as members of an
     /// enum over int, or a list, whose elements it does not, and a list of int arrays holds arrays of uints (#2626).</summary>
