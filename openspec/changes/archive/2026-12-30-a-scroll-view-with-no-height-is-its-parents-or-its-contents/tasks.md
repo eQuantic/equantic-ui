@@ -13,7 +13,8 @@
 
 ## 3. Photon
 
-- [x] 3.1 A view between two edges of a stack takes the room between them, written there or built by a component
+- [x] 3.1 A view between two edges of a stack takes the room between them, written there or built by a component,
+  through a theme and every wrapper that draws no element of its own on the web
 
 ## 4. What the SDK draws
 
@@ -29,4 +30,4 @@
 
 ## 6. Gate
 
-- [ ] 6.1 The whole suites, and the review rounds
+- [x] 6.1 The whole suites, the wrong versions of each rule, and the review of the branch
