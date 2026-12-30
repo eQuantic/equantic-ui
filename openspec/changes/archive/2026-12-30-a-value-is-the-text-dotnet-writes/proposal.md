@@ -35,6 +35,7 @@ None.
 ### Modified Capabilities
 
 - `transpiler-bcl`: the text of a value held as something that does not say its type.
+- `transpiler-exceptions`: a null that is thrown with a `!`.
 - `transpiler-expressions`: a null as a text, and an `object` added to a `dynamic`.
 - `transpiler-records`: a record's own `PrintMembers`.
 - `transpiler-vocabulary-values`: the text of a value held as data, held as an `object`.
