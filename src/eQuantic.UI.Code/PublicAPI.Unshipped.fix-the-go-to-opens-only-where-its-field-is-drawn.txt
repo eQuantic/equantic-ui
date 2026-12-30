@@ -1,3 +1,0 @@
-#nullable enable
-eQuantic.UI.Code.CodeGoTo.HasField.get -> bool
-eQuantic.UI.Code.CodeGoTo.HasField.set -> void
