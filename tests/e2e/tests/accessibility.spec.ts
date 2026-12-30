@@ -47,6 +47,7 @@ const known: Record<string, Record<string, string>> = {
   '/code': layout,
   '/colors': layout,
   '/control-states': { 'landmark-one-main': reason.main, region: reason.region, 'label-content-name-mismatch': reason.railName },
+  '/csharp': layout,
   '/declarative': layout,
   '/desk': layout,
   '/diff': layout,

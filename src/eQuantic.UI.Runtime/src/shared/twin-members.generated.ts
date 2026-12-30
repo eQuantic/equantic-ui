@@ -669,6 +669,8 @@ export type NavigationThemeMembers = [
 ];
 
 export type NavigatorMembers = [
+    Reads<Navigator, 'location'>,
+    Calls<Navigator, 'downloadAsync' | 'go' | 'openAsync'>,
     Calls<typeof Navigator, 'of'>,
 ];
 

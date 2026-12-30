@@ -29,7 +29,7 @@ public class LocalFunctionNameTests
         var ts = TestHelper.ConvertClass(
             $"public int Value {{ get; set; }} public Setup() {{ int {function}() => 5; Value = {function}(); }}", "Setup");
 
-        ts.Should().Contain("const props$ = ").And.Contain("this.value = props$()");
+        ts.Should().Contain("const props$2 = ").And.Contain("this.value = props$2()");
         ts.Should().NotContain("const props = ");
     }
 
@@ -54,17 +54,18 @@ public class LocalFunctionNameTests
         var ts = TestHelper.ConvertClass(
             "private int _v; public int V { get => _v; set { int Value() => value * 2; _v = Value(); } }", "Cell");
 
-        ts.Should().Contain("const value$ = ").And.Contain("return Math.imul(value, 2)").And.Contain("this._v = value$()");
+        ts.Should().Contain("const value$2 = ").And.Contain("return Math.imul(value, 2)").And.Contain("this._v = value$2()");
     }
 
     [Fact]
     public void AnUnusedParametersSpelling_IsNotAFunctionsToo()
     {
         // A parameter the body never reads goes out as `_` + its name, so `@class` unused is
-        // `_class$`, and a function `_class` took the same (Copilot's review of #399).
+        // `_class$`, and a function `_class` took the same (Copilot's review of #399). The parameter
+        // keeps off it too, since `_class$` is what a class `_class` is written as.
         var ts = TestHelper.ConvertClass("public int M(int @class) { int _class() => 1; return _class(); }");
 
-        ts.Should().Contain("m(_class$").And.Contain("const _class$2 = ").And.Contain("return _class$2()");
+        ts.Should().Contain("m(__class$").And.Contain("const _class$2 = ").And.Contain("return _class$2()");
     }
 
     [Fact]
@@ -95,7 +96,18 @@ public class LocalFunctionNameTests
 
         var js = new CSharpToJsConverter().Convert(method.Body!);
 
-        js.Should().Contain("(Component) => Component + 1").And.Contain("return this.component");
+        js.Should().Contain("(Component$) => Component$ + 1").And.Contain("return this.component");
+    }
+
+    [Fact]
+    public void ARenamedFunction_LeavesTheNameOfATypeInLowerCase()
+    {
+        // A type in lower case is written with a `$` (JsNames.OfType), which was the first spelling a renamed
+        // function tried: `Item()` beside a local `item` hid the class `item` from the code beside it.
+        var ts = TestHelper.ConvertClass(
+            "public class item { public static int Made = 8; } public int M() { { var item = 1; } int Item() => 1; return Item(); }");
+
+        ts.Should().Contain("const item$2 = ").And.Contain("return item$2()").And.NotContain("const item$ = ");
     }
 
     [Fact]
@@ -112,17 +124,17 @@ public class LocalFunctionNameTests
     {
         // The lowerings spell their own bindings with an underscore: `list.Remove(x)` assigns `_idx`,
         // and a function `_idx` in scope took that assignment (Copilot's review of #399). Such a
-        // name always takes a `$`, which none of theirs holds.
+        // name always takes a `$` and a number, which none of theirs holds.
         var ts = TestHelper.ConvertClass("public int M() { int _idx() => 1; return _idx(); }");
 
-        ts.Should().Contain("const _idx$ = ").And.Contain("return _idx$()");
+        ts.Should().Contain("const _idx$2 = ").And.Contain("return _idx$2()");
     }
 
     [Fact]
     public void WithNoModel_TheReferencesNameWhatTheDeclarationNamed()
     {
         // The playground converts with no semantic model, so no reference has a symbol to ask. The
-        // declaration still went through the owner (`d$`, `delete$`), and the call camel-cased by
+        // declaration still went through the owner (`d$2`, `delete$`), and the call camel-cased by
         // hand (`d()`, `delete()`), a module that did not parse (Copilot's review of #399).
         var method = CSharpSyntaxTree.ParseText(
                 "class C { int M() { int d = 1; int D() => 2; int Delete() => 3; System.Func<int> f = Delete; return d + D() + Delete() + f(); } }",
@@ -131,8 +143,8 @@ public class LocalFunctionNameTests
 
         var js = new CSharpToJsConverter().Convert(method.Body!);
 
-        js.Should().Contain("const d$ = ").And.Contain("const delete$ = ");
-        js.Should().Contain("d$()").And.Contain("delete$()").And.Contain("f = delete$");
+        js.Should().Contain("const d$2 = ").And.Contain("const delete$ = ");
+        js.Should().Contain("d$2()").And.Contain("delete$()").And.Contain("f = delete$");
         js.Should().NotContain(" d()").And.NotContain("delete()");
     }
 

@@ -13,6 +13,7 @@ const hasOwn = (bag: object, key: string): boolean => Object.prototype.hasOwnPro
 import { keepScrolls, noteMoved } from './kept-scroll';
 import { keepSectionValues } from './section-values';
 import { claimedByShortcut } from './shortcuts';
+import { drawOver, usedByThePerson } from './used-fields';
 
 /** The mark a click handler of the runtime's own carries when it needs the event (#1081): see
  * {@link clickWithEvent}. */
@@ -51,6 +52,8 @@ export interface HydrationResult {
    * hydrated. Empty when the two agree.
    */
   differences: HydrationDifference[];
+  /** The fields a person used before hydration, in the order of the document, which the page is told of once it is mounted. */
+  used: Element[];
 }
 
 /** One place where the client's tree and the server's markup said different things (#1775). */
@@ -976,7 +979,7 @@ export class Reconciler {
   hydrate(
     existingElement: Node,
     virtualNode: HtmlNode,
-    result: HydrationResult = { success: true, attachedListeners: 0, warnings: [], differences: [] },
+    result: HydrationResult = { success: true, attachedListeners: 0, warnings: [], differences: [], used: [] },
   ): HydrationResult {
     // Text node: the client's text, when the server wrote another (#1302).
     if (virtualNode.tag === '#text') {
@@ -1017,8 +1020,12 @@ export class Reconciler {
     // every code block the server sent kept a 12px gutter. Checked before the tag, because what
     // the server wrote in there is a draft the client replaces, not a tree it has to agree with.
     if (existingElement.hasAttribute(UNMEASURED_MARK)) {
-      existingElement.replaceWith(
-        this.createDomElement(virtualNode, existingElement.parentNode ?? undefined),
+      result.used.push(
+        ...drawOver(existingElement, () => {
+          const drawn = this.createDomElement(virtualNode, existingElement.parentNode ?? undefined) as Element;
+          existingElement.replaceWith(drawn);
+          return drawn;
+        }),
       );
       // Its listeners are attached all the same, and the diagnostics count them as the adopted
       // path does.
@@ -1050,14 +1057,17 @@ export class Reconciler {
     // (after-pass sweeps find their elements by them), not content, and one the server wrote that the
     // client's tree does not name stays, while one the client names is written.
     // A field the person already used is the other: a value typed or a box ticked before the runtime
-    // loaded is theirs, and writing the client's value would set the property and throw it away.
+    // loaded is theirs, and writing the client's value would set the property and throw it away. The
+    // page hears of it once it is mounted (`sayWhatWasUsed`), so its next render draws it too (#2874).
     const wanted = { ...plainBag(virtualNode.attributes) };
     const written: Record<string, string | undefined> = {};
     for (const attribute of Array.from(existingElement.attributes)) {
       if (attribute.name.startsWith('data-eq-') && !hasOwn(wanted, attribute.name)) continue;
       written[attribute.name] = attribute.value;
     }
-    for (const name of Reconciler.usedByThePerson(existingElement)) {
+    const used = usedByThePerson(existingElement);
+    if (used.length > 0) result.used.push(existingElement);
+    for (const name of used) {
       delete wanted[name];
       delete written[name];
     }
@@ -1117,21 +1127,6 @@ export class Reconciler {
     return result;
   }
 
-  /**
-   * The field attributes a person changed on a served element before hydration: the live property
-   * stands apart from the default the server's markup gave it.
-   */
-  private static usedByThePerson(element: Element): string[] {
-    if (element instanceof HTMLInputElement) {
-      const used: string[] = [];
-      if (element.value !== element.defaultValue) used.push('value');
-      if (element.checked !== element.defaultChecked) used.push('checked');
-      return used;
-    }
-    if (element instanceof HTMLTextAreaElement && element.value !== element.defaultValue) return ['value'];
-    return [];
-  }
-
   /** How many listeners a virtual subtree carries, counted the way the adopted path counts them. */
   private static listenersIn(node: HtmlNode): number {
     let count = Object.keys(plainBag(node.events)).length;
@@ -1144,7 +1139,7 @@ export class Reconciler {
    * The container should have SSR-rendered HTML as its content.
    */
   hydrateRoot(container: HTMLElement, virtualNode: HtmlNode): HydrationResult {
-    const result: HydrationResult = { success: true, attachedListeners: 0, warnings: [], differences: [] };
+    const result: HydrationResult = { success: true, attachedListeners: 0, warnings: [], differences: [], used: [] };
 
     // Get the first element child of the container (the SSR root)
     const existingRoot = container.firstElementChild;

@@ -155,7 +155,7 @@ export class DataTable extends StatefulComponent {
             }
             grid.add(cell);
         }
-        let row = !this.reorders ? grid : new Sortable(grid, DataTable.headerListId, $eq.delegates.bound(this, this.dropped), SdkStrings.sorting, null, { axis: 'horizontal', label: SdkStrings.tableColumns, onHovered: $eq.delegates.bound(this, this.hovered).bind(this) });
+        let row = !this.reorders ? grid : new Sortable(grid, DataTable.headerListId, $eq.delegates.bound(this, this.dropped), SdkStrings.sorting, null, { axis: 'horizontal', label: SdkStrings.tableColumns, onHovered: $eq.delegates.bound(this, this.hovered) });
         return new Box(new BoxStyle({ width: SizeValue.fill, background: slot?.headerFill ?? theme.surfaceSubtle, border: new Border(slot?.borderWidth ?? 1, slot?.borderColor ?? theme.border) }), row);
     }
 
@@ -199,7 +199,7 @@ export class DataTable extends StatefulComponent {
     }
 
     static columnId(index: number) {
-        return `${$eq.text.format(index, null, undefined, undefined, 'int32')}`;
+        return `${$eq.text.plain(index, 'int32')}`;
     }
 
     columnOf(id: string) {
@@ -279,7 +279,7 @@ export class DataTable extends StatefulComponent {
         for (let i = 0; i < order.length; i = i + 1 | 0) {
             grid.add(DataTable.cell(new Box(new BoxStyle(), new Skeleton('line', i % 2 === 0 ? 96 : 64)), $eq.collections.item(this._config.columns, order[i]).align, slot, true, height));
         }
-        return new Box(new BoxStyle({ width: SizeValue.fill, minHeight: DataTable.rowHeight(slot), border: new Border(slot?.borderWidth ?? 1, slot?.borderColor ?? theme.border) }), grid, { key: `pending-${$eq.text.format(index, null, undefined, undefined, 'int32')}` });
+        return new Box(new BoxStyle({ width: SizeValue.fill, minHeight: DataTable.rowHeight(slot), border: new Border(slot?.borderWidth ?? 1, slot?.borderColor ?? theme.border) }), grid, { key: `pending-${$eq.text.plain(index, 'int32')}` });
     }
 
     static rowHeight(slot: any) {

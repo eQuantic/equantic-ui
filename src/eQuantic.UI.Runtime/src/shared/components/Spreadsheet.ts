@@ -99,7 +99,7 @@ export class Spreadsheet extends SheetView {
         let revealed = this.controller.revealCell;
         let ranges = this.controller.ranges;
         let active = this.controller.activeCell;
-        let table = new TableView(this._rows, this._columns, (row: number, column: number) => this.cell(row, column, document, palette, numbers), { pinnedRows: 1, pinnedColumns: 1, overscan: this._config.overscan, width: SizeValue.fill, height: SizeValue.fill, scroll: this._scroll, marks: this.marks(palette, theme), request: $eq.withPatch(new TableScrollRequest(this.controller.revealVersion), { reveal: new TableRange(revealed.row + 1 | 0, revealed.col + 1 | 0) }), onScrolled: $eq.delegates.bound(this, this.scrolled).bind(this), onViewportChanged: $eq.delegates.bound(this, this.viewportChanged).bind(this), canRequestFocus: false, role: 'grid', label: SdkStrings.spreadsheet, cellRole: (row: number, column: number) => Spreadsheet.cellRoleAt(row, column), selected: (row: number, column: number) => row > 0 && column > 0 && Spreadsheet.inAny(ranges, new CellRef(row - 1 | 0, column - 1 | 0)), current: new TableRange(active.row + 1 | 0, active.col + 1 | 0) });
+        let table = new TableView(this._rows, this._columns, (row: number, column: number) => this.cell(row, column, document, palette, numbers), { pinnedRows: 1, pinnedColumns: 1, overscan: this._config.overscan, width: SizeValue.fill, height: SizeValue.fill, scroll: this._scroll, marks: this.marks(palette, theme), request: $eq.withPatch(new TableScrollRequest(this.controller.revealVersion), { reveal: new TableRange(revealed.row + 1 | 0, revealed.col + 1 | 0) }), onScrolled: $eq.delegates.bound(this, this.scrolled), onViewportChanged: $eq.delegates.bound(this, this.viewportChanged), canRequestFocus: false, role: 'grid', label: SdkStrings.spreadsheet, cellRole: (row: number, column: number) => Spreadsheet.cellRoleAt(row, column), selected: (row: number, column: number) => row > 0 && column > 0 && Spreadsheet.inAny(ranges, new CellRef(row - 1 | 0, column - 1 | 0)), current: new TableRange(active.row + 1 | 0, active.col + 1 | 0) });
         let offers = this.offers(context, numbers);
         return new Box(new BoxStyle({ width: this._config.width, height: this._config.height, border: new Border(1, palette.gridline), clip: true }), new SheetSurface(new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fill }), table), this.controller, { onChanged: () => this.controller.refresh(), label: SdkStrings.spreadsheet, caretColor: palette.cellText, announcement: this.announcement(document), options: offers[0], optionsOrigin: offers[1], highlightedOption: offers[2], notes: offers[3], onRoomChanged: (room) => this._offers.keep(room, this.offering, (change: () => void) => this.setState(change)) }));
     }
@@ -158,7 +158,7 @@ export class Spreadsheet extends SheetView {
     digitsShown(document: SheetDocument) {
         let height = this._scroll.viewport.height > 0 ? this._scroll.viewport.height : Spreadsheet.firstGuess;
         let last = document.rowSpans.indexAt(this._scroll.offset.down + height) + 1 | 0;
-        return $eq.text.format(last, null, undefined, undefined, 'int32').length;
+        return $eq.text.plain(last, 'int32').length;
     }
 
     scrolled(_offset: TableOffset) {
@@ -196,7 +196,7 @@ export class Spreadsheet extends SheetView {
         let row = r;
         let [inBand, whole] = this.rowEmphasis(r);
         let stack = new Stack();
-        stack.add(Spreadsheet.headerCell(`${$eq.text.format(r + 1 | 0, null, undefined, undefined, 'int32')}`, palette, inBand, whole));
+        stack.add(Spreadsheet.headerCell(`${$eq.text.plain(r + 1 | 0, 'int32')}`, palette, inBand, whole));
         stack.add(new Positioned(new Draggable(new Box(new BoxStyle({ width: SizeValue.fixed(width), height: SizeValue.fixed(Spreadsheet.grip), cursor: 'rowResize' })), (delta: number) => this.commitResize('rows', row, delta), 'vertical', -4000, 4000, 0, (delta: number) => this.previewResize('rows', row, delta), false, false), null, null, 0, 0, { layer: 1 }));
         return stack;
     }

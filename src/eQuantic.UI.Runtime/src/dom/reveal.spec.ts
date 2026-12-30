@@ -10,12 +10,14 @@ import { KEY_MARKER, wordOf } from '../shared/key-marks';
 import { forgetReducedMotion, settleReducedMotion } from '../utils/reduced-motion';
 import { commitScrollViewports, declareScrollViewport } from '../shared/scroll-viewports';
 import { registerSurface } from '../shared/surfaces';
+import { TestMatrix } from '../shared/test-matrix';
 import { positionsOf } from '../shared/test-positions';
 import { Text } from '../shared/vocabulary';
 import type { GlidingView } from './glide';
 import { giveScrollsBack, keepScrolls, noteMoved } from './kept-scroll';
 import type { ModelledView } from './modelled-view';
 import { bringIntoView } from './reveal';
+import { RAISED } from './top-layer';
 
 interface Laid {
   style?: string;
@@ -86,6 +88,7 @@ beforeEach(() => {
     (moves ? went : stayed).push({ view: this, to });
   } as typeof Element.prototype.scrollTo;
   document.documentElement.scrollTop = 0;
+  vi.stubGlobal('DOMMatrixReadOnly', TestMatrix);
 });
 
 afterEach(() => {
@@ -317,7 +320,8 @@ describe('a node brought into view', () => {
     const key = new GlobalKey();
     // A list of 300 drawn 150 tall inside a border of 8 drawn 4, with a header of 40 drawn 20 and a row 2000 down, which is
     // 1000 on screen.
-    const list = lay(document.body, {
+    const half = lay(document.body, { style: 'transform: scale(0.5)', box: [0, 100, 500, 150] });
+    const list = lay(half, {
       style: SCROLLS_DOWN,
       box: [0, 100, 500, 150],
       content: [1000, 8000],
@@ -391,6 +395,166 @@ describe('a node brought into view', () => {
     ask(key);
     expect(went).toHaveLength(1);
   });
+});
+
+describe('a view a box around it draws turned or mirrored', () => {
+  /** A box laid out at `at`, around the middle of a view of 400 by 300, where `transform` draws it: the upright box around it
+   * on screen, for a view whose middle is at (500, `middle`). */
+  function drawn(transform: string, at: NonNullable<Laid['box']>, middle: number): Laid['box'] {
+    const shape = new TestMatrix(transform);
+    const corners = [
+      [at[0], at[1]],
+      [at[0] + at[2], at[1]],
+      [at[0], at[1] + at[3]],
+      [at[0] + at[2], at[1] + at[3]],
+    ].map(([x, y]) => shape.transformPoint({ x, y }));
+    const [xs, ys] = [corners.map(({ x }) => 500 + x), corners.map(({ y }) => middle + y)];
+    const [left, top] = [Math.min(...xs), Math.min(...ys)];
+    return [left, top, Math.max(...xs) - left, Math.max(...ys) - top];
+  }
+
+  /** The view, drawn so, with a header of 50 pinned at 10 and a line of 40 at 900 down its content. */
+  function turned(transform: string, middle: number) {
+    const [line, tab] = [new GlobalKey(), new GlobalKey()];
+    const put = (parent: Element, at: NonNullable<Laid['box']>, laid: Laid = {}) => {
+      const element = lay(parent, { ...laid, box: drawn(transform, at, middle) });
+      // What it was laid out at, which no transform changes.
+      for (const [name, value] of Object.entries({ offsetWidth: at[2], offsetHeight: at[3] }))
+        Object.defineProperty(element, name, { configurable: true, value });
+      return element;
+    };
+    const around = put(document.body, [-200, -150, 400, 300], { style: `transform: ${transform}` });
+    const view = put(around, [-200, -150, 400, 300], {
+      style: SCROLLS_DOWN,
+      content: [400, 1840],
+    });
+    for (const [name, value] of Object.entries({ clientWidth: 400, clientHeight: 300 }))
+      Object.defineProperty(view, name, { configurable: true, value });
+    const header = put(view, [-200, -150, 400, 50], {
+      style: 'position: sticky; top: 10px',
+      pinned: true,
+    });
+    put(header, [-190, -140, 100, 20], { key: tab });
+    put(view, [-200, 750, 400, 40], { key: line });
+    return { view, line, tab };
+  }
+
+  const sent = () => went.map(({ view, to }) => [view, Math.round(to.top!)]);
+
+  it.each(['rotate(180deg)', 'scale(1, -1)', 'rotate(90deg)', 'rotate(30deg)', 'scale(-0.5, 2)'])(
+    'moves by its own points and in its own direction: %s',
+    (transform) => {
+      // In the middle of a window of 600, which shows the whole of it.
+      const { view, line } = turned(transform, 300);
+      ask(line, 'start');
+      ask(line, 'center');
+      ask(line, 'end');
+      ask(line);
+      const moves = sent().filter(([of]) => of === view);
+      // Below the header, which ends 60 down: 900 - 60, 900 - 180 + 20 and 940 - 300, which is the least too.
+      expect(moves.map(([, top]) => top)).toEqual([840, 740, 640, 640]);
+    },
+  );
+
+  it('hands the page what it shows where it is drawn', () => {
+    const { view, line } = turned('rotate(180deg)', 900);
+    ask(line, 'start');
+    // The view is drawn from 750 to 1050. Its line is 60 below its own top, which is 60 above its foot on screen: from 950 to
+    // 990. The page puts that at its own start.
+    expect(sent()).toEqual([
+      [view, 840],
+      [document.documentElement, 950],
+    ]);
+  });
+
+  it('leaves what stands in its pinned header where the header is pinned', () => {
+    const { view, line, tab } = turned('rotate(180deg)', 900);
+    bringIntoView([request(line, 'start'), request(tab, 'start')]);
+    // The header is pinned 10 down, so its tab, 10 below its top, is drawn from 1010 to 1030.
+    expect(sent()).toEqual([
+      [view, 840],
+      [document.documentElement, 1010],
+    ]);
+  });
+
+  it('is the page, whose end the top of the window cuts where it is upside down', () => {
+    // The page scrolls nowhere, and the view stands 50 over the window's top, below which a bar of 40 floats.
+    measure(document.documentElement, [0, 0, 1000, 600], [1000, 600]);
+    lay(document.body, { style: 'position: fixed', box: [0, 0, 1000, 40], pinned: true });
+    const { view, line } = turned('rotate(180deg)', 100);
+    ask(line, 'start');
+    ask(line, 'end');
+    // Its foot is 50 above the window, and 40 more are under the bar: 900 - 60, and 940 - 210.
+    expect(sent()).toEqual([
+      [view, 840],
+      [view, 730],
+    ]);
+  });
+
+  it("meets neither the top nor the foot of the window where its down is the window's across", () => {
+    measure(document.documentElement, [0, 0, 1000, 600], [1000, 600]);
+    const { view, line } = turned('rotate(90deg)', 100);
+    ask(line, 'end');
+    expect(sent()).toEqual([[view, 640]]);
+  });
+
+  it('is cut down its own column, which leans past the top of the window', () => {
+    measure(document.documentElement, [0, 0, 1000, 600], [1000, 600]);
+    // Whole in the window, near enough on its side that a height of the window is almost none of its own.
+    const { view, line } = turned('rotate(75deg)', 300);
+    ask(line, 'start');
+    expect(sent()).toEqual([[view, 840]]);
+  });
+
+  it.each(['scale(0.5)', 'rotate(180deg)'])(
+    'is not one that is raised over the page from inside such a box, which draws it no more: %s',
+    (transform) => {
+      const matches = Element.prototype.matches;
+      vi.spyOn(Element.prototype, 'matches').mockImplementation(function (this: Element, selector) {
+        return selector === ':popover-open'
+          ? this.hasAttribute('popover')
+          : matches.call(this, selector);
+      });
+      const key = new GlobalKey();
+      const card = lay(document.body, { style: `transform: ${transform}`, box: [0, 0, 100, 20] });
+      const panel = lay(card, { style: 'position: fixed', box: [100, 100, 400, 300] });
+      panel.setAttribute(RAISED, '');
+      panel.setAttribute('popover', 'manual');
+      const list = lay(panel, {
+        style: SCROLLS_DOWN,
+        box: [100, 100, 400, 300],
+        content: [400, 5000],
+      });
+      lay(list, { box: [100, 1000, 400, 40], key });
+      ask(key, 'start');
+      expect(sent()).toEqual([[list, 900]]);
+    },
+  );
+
+  it('goes to where a node that makes no box of its own is, in one that grows from nothing', () => {
+    const key = new GlobalKey();
+    const card = lay(document.body, { style: 'transform: scale(0)', box: [200, 900, 0, 0] });
+    const node = lay(card, { style: 'display: contents', key });
+    lay(node, { box: [200, 900, 0, 0] });
+    ask(key, 'start');
+    expect(sent()).toEqual([[document.documentElement, 900]]);
+  });
+
+  it('stays while it is drawn at no size, and the page goes to where it is', () => {
+    const { view, line } = turned('scale(0)', 900);
+    ask(line, 'start');
+    expect(sent()).toEqual([[document.documentElement, 900]]);
+    expect(view.scrollTop).toBe(0);
+  });
+
+  it.each(['rotate(30deg) scale(1, 0) rotate(40deg)', 'rotate(20deg) scale(0, 1) rotate(40deg)'])(
+    'stays while it is drawn as a line, which rounding leaves all but none of its size: %s',
+    (transform) => {
+      const { view, line } = turned(transform, 900);
+      ask(line, 'start');
+      expect(sent().map(([of]) => of)).not.toContain(view);
+    },
+  );
 });
 
 describe('two nodes asked for in one turn', () => {

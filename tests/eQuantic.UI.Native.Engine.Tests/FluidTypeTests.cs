@@ -156,7 +156,7 @@ public class FluidTypeTests
 
         public TextMeasurement Measure(string content, TypeStyle style, TypeScale typeScale, float maxWidth, int maxLines) =>
             new(content.Length * style.Size / 2, style.LineHeight, style.LineHeight,
-                [new MeasuredLine(content.Length * style.Size / 2, false)]);
+                [new MeasuredLine(content.Length * style.Size / 2, false, 0, content.Length)]);
 
         public TextRaster? Rasterize(string content, TypeStyle style, TypeScale typeScale, float maxWidth,
             int maxLines, float scale, TextAlignment align)

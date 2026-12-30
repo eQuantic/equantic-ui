@@ -179,7 +179,15 @@ type of its value. A `List<T>` SHALL be tested as a JavaScript array, so it is n
 array or from a value tuple held as `object`, which are JavaScript arrays too. An array SHALL be tested so where the type
 the value is held as says what its elements are (`IEnumerable<int>` asked for `int[]`), and is not told from a list there;
 over any other value (an `object`, an `IEnumerable<object>` asked for `string[]`) the test SHALL be refused with EQ2004,
-since no array in the browser says what it holds. A type test against a type parameter (`x is T`, `x as T`,
+since no array in the browser says what it holds. A class of .NET's the
+browser holds as an object of the runtime's (the dictionaries, the sets, `Queue`, `Stack`, `LinkedList` and its node, a `StringBuilder`, a
+`CancellationToken`, its source and its registration) SHALL be tested by the .NET type the value says it is, its type arguments
+left out, with no import of the class. A `Lookup<TKey, TElement>` SHALL be tested as a JavaScript array where the value is held as the
+`ILookup<TKey, TElement>` it implements, since the browser holds a lookup as the array of its groups. `VisualNode` SHALL be tested as a node of the vocabulary or a component, which the runtime
+holds as classes that share no base, and any other class or struct of the vocabulary (a brush, a size, a style) by its class,
+unless the browser holds it as its data. A value already held as the type SHALL be tested for null alone. Any other type, one no
+value in the browser says it is (`Uri`, `Guid`, `Enum`, `Array`, a delegate, a tuple, a `Task`), SHALL be refused with EQ2004 at
+the line of the C#, and SHALL never be answered as a null check. A type test against a type parameter (`x is T`, `x as T`,
 a type pattern `T t`, a `catch (T e)`) SHALL be refused with EQ2016, which names the parameter, since the browser
 carries no type arguments at run time, and SHALL never be answered as a null check.
 
@@ -222,6 +230,41 @@ carries no type arguments at run time, and SHALL never be answered as a null che
 
 - **WHEN** browser-side code writes `o switch { string[] => "texts", int[] => "numbers", _ => "other" }` over an `object`
 - **THEN** the build fails with EQ2004, naming the array type, since the first arm would take every array
+
+#### Scenario: A class of .NET's
+
+- **WHEN** browser-side code asks `o is StringBuilder` and `o is Dictionary<string, int>` of an `object` holding `"x"`, and `o as StringBuilder` of one holding `1`
+- **THEN** the first two are false and the third null, as in .NET; each took any value that is not null
+
+#### Scenario: A lookup
+
+- **WHEN** browser-side code asks `made is Lookup<string, int>` of an `ILookup<string, int>` holding what `ToLookup` made, and of one holding a class of the app's
+- **THEN** the first is true and the second false, as in .NET; the same test of an `object` fails the build with EQ2004
+
+#### Scenario: Any node
+
+- **WHEN** browser-side code asks `o is VisualNode` of an `object` holding a component of the app's, a `Text` and `"x"`
+- **THEN** the answers are `true`, `true` and `false`, as in .NET; the third was true
+
+#### Scenario: Which brush it is
+
+- **WHEN** browser-side code asks `brush is DrawingPattern` and `brush is Pattern` of a `Brush` holding a `GridPattern`
+- **THEN** the answers are `false` and `true`, as in .NET; the first was true
+
+#### Scenario: The arms of a switch over .NET's classes
+
+- **WHEN** a switch over an `object` holding a `Queue<int>` has an arm for `Stack<int>` and then one for `Queue<int>`
+- **THEN** the second arm runs, as in .NET
+
+#### Scenario: A type no value says it is
+
+- **WHEN** browser-side code asks `o is Uri`, `o is Guid`, `o as Action` or `o is Task` of an `object`
+- **THEN** the build fails with EQ2004, naming the type, at that line
+
+#### Scenario: A value held as the type
+
+- **WHEN** browser-side code asks `id is Guid` of a `Guid?` and `go is Action` of an `Action?`
+- **THEN** it builds, and the answer is whether the value is there, as in .NET
 
 ### Requirement: A named constant in an is test compares with its value
 
@@ -1190,7 +1233,9 @@ A call through `IEquatable<U>` in generic code SHALL reach the `Equals` the cont
 
 ### Requirement: Two delegates compare by target and method
 
-Two delegates SHALL be equal when they have the same target and the same method, however they were made: `==`, `!=`, `Equals`, `object.Equals`, a collection's search and a dictionary's key SHALL find them equal, and `-=` SHALL remove a handler made from the same method group again. `+` and `+=` of a delegate SHALL combine invocation lists as `Delegate.Combine` does.
+Two delegates SHALL be equal when they have the same target and the same method, however they were made and whichever way C# names the method: `==`, `!=`, `Equals`, `object.Equals`, a collection's search and a dictionary's key SHALL find them equal, and `-=` SHALL remove a handler made from the same method group again. That holds for a method a twin carries, for one of .NET's own, an extension's and `base.M`, for a static method named bare or by its class, and for a handler written in an object initializer, which SHALL be the value its expression is, null included. Two overloads SHALL be two methods, and so SHALL one method of a generic interface an object implements for two types, and the `Deconstruct` of a record and of the record it derives from. A delegate over a value SHALL be one of its own each time it is made, as .NET boxes the value each time, a struct generic code knows by a type parameter included. In generic code, a group of a method whose type argument is a type parameter, or of a generic interface's method that names one, MAY be a delegate of its own each time, and a group of a member `object` declares MAY be a delegate of its own for each type its receiver is known by.
+
+Two delegates of several handlers SHALL be equal when their handlers are, one by one and in order. `+` and `+=` of a delegate SHALL combine invocation lists as `Delegate.Combine` does, and `-` and `-=` SHALL take away the last run of handlers that is the whole list on the right, and nothing where that run is not there, as `Delegate.Remove` does. A delegate of several handlers that nothing holds SHALL be let go though its handlers live, and a target SHALL be let go though delegates were made over it.
 
 #### Scenario: A method group made twice
 
@@ -1201,6 +1246,51 @@ Two delegates SHALL be equal when they have the same target and the same method,
 
 - **WHEN** a program adds `c.OnClick` to an event, removes `c.OnClick` again and raises the event
 - **THEN** the handler does not run, as in .NET
+
+#### Scenario: Two handlers removed by one delegate
+
+- **WHEN** a program evaluates `Action all = a + b + c; all -= a + b; all();`
+- **THEN** only `c` runs, as in .NET
+
+#### Scenario: A run of handlers that is not there
+
+- **WHEN** a program evaluates `Action all = a + b + c; all -= a + c; all();`
+- **THEN** `a`, `b` and `c` run, as in .NET
+
+#### Scenario: Two delegates of the same handlers
+
+- **WHEN** a program evaluates `a + b == a + b`, `a + b == b + a` and `new HashSet<Action> { a + b, a + b }.Count`
+- **THEN** the answers are True, False and 1, as in .NET
+
+#### Scenario: A handler that is one of .NET's own methods
+
+- **WHEN** a program evaluates `held += list.Clear; held -= list.Clear;` and runs what is held
+- **THEN** `held` is null and the list keeps its items, as in .NET
+
+#### Scenario: One interface of two types
+
+- **WHEN** a program makes `n.Equals` and `s.Equals` of one object held as `IEquatable<int> n` and as `IEquatable<string> s`
+- **THEN** each calls the method of its own type, and the two are not equal, as in .NET
+
+#### Scenario: The parts of a record and of its base
+
+- **WHEN** a program makes `b.Deconstruct` and `d.Deconstruct` of one object, held as the record `B(int X)` and as the record `D(int Y)` that derives from it
+- **THEN** each hands out the member of its own record, as in .NET
+
+#### Scenario: A struct in generic code
+
+- **WHEN** `static bool Closes<T>(T item) where T : IDisposable` compares two delegates of `item.Dispose`, for a class and for a struct
+- **THEN** the answers are True and False, as in .NET
+
+#### Scenario: A static method by its class's name
+
+- **WHEN** a class subscribes `Hear` to an event by its bare name and removes `Solo.Hear`
+- **THEN** the handler does not run, as in .NET
+
+#### Scenario: A handler in an object initializer
+
+- **WHEN** a component builds `new ScrollView(child) { OnScrolled = Handle }` twice, and `{ OnScrolled = Given() }` where `Given()` answers null
+- **THEN** the two handlers are equal, and the third setting is null, as in .NET
 
 ### Requirement: A ref or out argument's element is taken once
 
@@ -2229,6 +2319,27 @@ it writes.
 - **WHEN** a method that is neither virtual nor an interface's is called with an optional argument left out
 - **THEN** the call is written with the arguments it gives, and the method takes its own default
 
+### Requirement: The formatter is called by a format
+
+The compiler SHALL write a value C# gives no format, in a hole, a concatenation, a `ToString()`, a tuple's or a record's text and an
+argument of `string.Join`, as a call of the plain text, which says the number's type where the value cannot. It SHALL call the formatter
+only where C# names a format. An alignment SHALL pad the text it is given. Each text SHALL be the one .NET writes in the culture in force.
+
+#### Scenario: A count in a hole
+
+- **WHEN** a page interpolates an `int` with no format
+- **THEN** its module calls the plain text with `int32`, and nothing of the formatter
+
+#### Scenario: A negative number in Swedish
+
+- **WHEN** a program evaluates `$"{-5}|{-1.5}|{-2.50m}"` in `sv-SE`
+- **THEN** the text is `−5|−1,5|−2,50`, with the culture's U+2212, as in .NET
+
+#### Scenario: An aligned hole
+
+- **WHEN** a program evaluates `$"[{none,4}][{pair,12}]"` with a null `int?` and a tuple
+- **THEN** each is its own text, nothing included, in the width named, as in .NET
+
 ### Requirement: An operator of a compiled type is translated, or fails the build
 
 An operator or a conversion declared by a type the compilation holds no source of and the runtime has no twin of, one of .NET's or
@@ -2303,3 +2414,34 @@ An operator that the base library declares and that is on neither side SHALL fai
 
 - **WHEN** a version of .NET brings an operator nobody has translated
 - **THEN** a page that applies it fails to build, and no page shows what JavaScript answers for it
+
+### Requirement: A var pattern of several names takes the value apart
+
+A pattern `var (a, b)` SHALL match and bind as `(var a, var b)` does, whatever takes the value apart: a tuple's items, a record's members, a
+type's own `Deconstruct` or an extension's, called once, and an `object`'s items where it holds a tuple. A designation inside one SHALL be
+taken apart the same way, and a discard SHALL bind nothing. It SHALL NOT match a null.
+
+#### Scenario: A tuple that holds a function
+
+- **WHEN** `(Func<int, int> F, int N) t = (n => n + 4, 2); return t is var (f, k) ? f(k) : 0;` runs
+- **THEN** it answers 6, as in .NET, where the browser threw
+
+#### Scenario: A record in a switch
+
+- **WHEN** `p switch { var (a, b) when a > 3 => b + a, var (_, b) => b, null => "null" }` runs over `P(4, "x")`, `P(1, "y")` and a null
+- **THEN** it answers `x4`, `y` and `null`, as in .NET
+
+### Requirement: A type named past an alias is the type it names
+
+A type named past `global::` or an alias of the file's SHALL be read, called, written, tested and declared of as the type is with no alias,
+whichever namespace holds it, the global one included. No annotation of a module SHALL hold the alias.
+
+#### Scenario: A static of a type in no namespace
+
+- **WHEN** `global::Kid.Count = 8; global::Kid.Count += 2; return global::Kid.Count;` runs
+- **THEN** it answers 10, as in .NET, where the build failed with EQ1001
+
+#### Scenario: A member typed past the alias
+
+- **WHEN** a class declares `public global::Kid? Kid;` and `public List<global::Kid> All = new();`, in a module written with type annotations
+- **THEN** the annotations say `Kid | null` and `Kid[]`, the module bundles, and each answers as in .NET, where `global::Kid` did not parse

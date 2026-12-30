@@ -7,7 +7,7 @@ namespace eQuantic.UI.Native.Framework;
 /// a wheel or a fling sent it while it glides there. Moved through the host's
 /// <see cref="ScrollClock"/>; read by the layout and written by the paint walk, off the node the frame keeps.
 /// </summary>
-internal sealed class ScrollState : IDisposable
+internal class ScrollState : IDisposable
 {
     /// <summary>Where the view stands: the node's own <c>Offset</c> from the first frame that drew it
     /// (<see cref="Horizontal"/>), and then where the host scrolled it or the app asked it to go.</summary>

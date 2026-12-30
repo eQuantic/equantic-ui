@@ -32,5 +32,4 @@
 [EQX0001]override eQuantic.UI.Native.Shell.Android.PhotonActivity.OnResume() -> void
 [EQX0001]override eQuantic.UI.Native.Shell.Android.PhotonActivity.OnStart() -> void
 [EQX0001]override eQuantic.UI.Native.Shell.Android.PhotonActivity.OnStop() -> void
-[EQX0001]override eQuantic.UI.Native.Shell.Android.PhotonActivity.OnTouchEvent(Android.Views.MotionEvent? e) -> bool
 [EQX0001]virtual eQuantic.UI.Native.Shell.Android.PhotonActivity.UrlSchemes.get -> System.Collections.Generic.IReadOnlyList<string!>!

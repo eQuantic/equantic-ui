@@ -117,7 +117,7 @@ public static class TypeSymbolExtensions
     internal static string? RenamedTwin(this INamedTypeSymbol type) =>
         type is { TypeKind: TypeKind.Class or TypeKind.Struct }
         // The name first, which answers for nearly every top-level type without reading its symbol.
-        && (type.ContainingType is not null || eQuantic.UI.JsNames.Untaken(type.Name) != type.Name)
+        && (type.ContainingType is not null || eQuantic.UI.JsNames.OfType(type.Name) != type.Name)
         && (type.Locations.Any(location => location.IsInSource)
             || type.IsTranspiledRuntime())
             ? type.TwinTypeName()
@@ -204,6 +204,31 @@ public static class TypeSymbolExtensions
             return named.TypeArguments[0];
         }
         return type;
+    }
+
+    /// <summary>
+    /// The types a declaration says its value is of: its own, through a <c>Nullable&lt;T&gt;</c>, and for a type parameter each one it
+    /// is constrained to. None for <c>object</c>, for <c>ValueType</c> and for a parameter constrained to nothing, any of which may hold
+    /// whatever there is.
+    /// </summary>
+    internal static IReadOnlyList<INamedTypeSymbol> TypesItSays(this ITypeSymbol? type)
+    {
+        var said = new List<INamedTypeSymbol>();
+        var asked = new HashSet<ITypeParameterSymbol>(SymbolEqualityComparer.Default);
+        void Say(ITypeSymbol? one)
+        {
+            switch (one.UnwrapNullable())
+            {
+                case INamedTypeSymbol { TypeKind: not TypeKind.Error, SpecialType: not (SpecialType.System_Object or SpecialType.System_ValueType) } named:
+                    said.Add(named);
+                    break;
+                case ITypeParameterSymbol parameter when asked.Add(parameter):
+                    foreach (var constraint in parameter.ConstraintTypes) Say(constraint);
+                    break;
+            }
+        }
+        Say(type);
+        return said;
     }
 
     /// <summary>Full-name match (e.g. <c>"System.DateTime"</c>), transparently unwrapping <c>Nullable&lt;T&gt;</c>.
@@ -535,7 +560,7 @@ public static class TypeSymbolExtensions
     /// <summary>Whether <paramref name="type"/> is declared in one of <paramref name="roots"/> or a namespace
     /// nested inside one, never merely in a longer name that starts the same way, by an assembly the runtime
     /// can carry.</summary>
-    private static bool IsInARuntimeNamespace(this INamedTypeSymbol type, IReadOnlyList<string> roots)
+    internal static bool IsInARuntimeNamespace(this INamedTypeSymbol type, IReadOnlyList<string> roots)
     {
         // The namespace first, which answers no for nearly every type without reading its assembly.
         var space = type.ContainingNamespace?.ToDisplayString() ?? string.Empty;

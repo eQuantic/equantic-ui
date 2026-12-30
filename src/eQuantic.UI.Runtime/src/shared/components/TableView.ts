@@ -79,7 +79,7 @@ export class TableView extends StatefulComponent {
         let pinnedColumns = $eq.num.clamp(config.pinnedColumns, 0, columns.count, 'int32');
         let scroll = config.scroll ?? this._ownScroll;
         if (!this.covers(scroll.offset) || this._lastRow >= rows.count || this._lastColumn >= columns.count) this.window(scroll.offset);
-        let viewport = new TableViewport(rows, columns, scroll, { pinnedRows: pinnedRows, pinnedColumns: pinnedColumns, width: config.width, height: config.height, request: config.request, onScrolled: $eq.delegates.bound(this, this.scrolled).bind(this), onViewportChanged: $eq.delegates.bound(this, this.viewportChanged).bind(this), label: config.label, canRequestFocus: config.canRequestFocus, role: config.role });
+        let viewport = new TableViewport(rows, columns, scroll, { pinnedRows: pinnedRows, pinnedColumns: pinnedColumns, width: config.width, height: config.height, request: config.request, onScrolled: $eq.delegates.bound(this, this.scrolled), onViewportChanged: $eq.delegates.bound(this, this.viewportChanged), label: config.label, canRequestFocus: config.canRequestFocus, role: config.role });
         for (let row = 0; row < pinnedRows; row = row + 1 | 0) {
             for (let column = 0; column < pinnedColumns; column = column + 1 | 0) this.place(viewport, row, column);
             for (let column = this._firstColumn; column <= this._lastColumn; column = column + 1 | 0) this.place(viewport, row, column);
@@ -118,7 +118,7 @@ export class TableView extends StatefulComponent {
         for (const [rowFrom, rowTo] of $eq.collections.listWalk(TableView.cut(mark.row, lastRow, pinnedRows))) {
             for (const [columnFrom, columnTo] of $eq.collections.listWalk(TableView.cut(mark.column, lastColumn, pinnedColumns))) {
                 let key: any; 
-                viewport.add(new TableViewCell(rowFrom, columnFrom, mark.child, true, rowTo - rowFrom | 0, columnTo - columnFrom | 0, 'cell', false, false, mark.glide, { key: (key = mark.key) != null ? key + '/' + (rowFrom < pinnedRows ? 'p' : 'b') + (columnFrom < pinnedColumns ? 'p' : 'b') : 'mark:' + $eq.text.format(index, null, undefined, undefined, 'int32') + '/' + $eq.text.format(piece, null, undefined, undefined, 'int32') }));
+                viewport.add(new TableViewCell(rowFrom, columnFrom, mark.child, true, rowTo - rowFrom | 0, columnTo - columnFrom | 0, 'cell', false, false, mark.glide, { key: (key = mark.key) != null ? key + '/' + (rowFrom < pinnedRows ? 'p' : 'b') + (columnFrom < pinnedColumns ? 'p' : 'b') : 'mark:' + $eq.text.plain(index, 'int32') + '/' + $eq.text.plain(piece, 'int32') }));
                 piece = piece + 1 | 0;
             }
         }

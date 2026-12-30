@@ -102,8 +102,11 @@ public static class PatternConverter
             case ParenthesizedPatternSyntax paren:
                 return BuildCondition(paren.Pattern, access, context);
 
+            // `o is var (a, b)` takes the value apart as `(var a, var b)` does, and never matches a null.
+            case VarPatternSyntax { Designation: var designation }:
+                return BuildDesignation(designation, access, context);
+
             case DiscardPatternSyntax:
-            case VarPatternSyntax:
                 return "true";
 
             case SlicePatternSyntax:
@@ -161,8 +164,8 @@ public static class PatternConverter
         {
             // Each binding under the name every reference reads it by (ToJsIdentifier): as source
             // text, `is int @class` bound `@class` and `is int package` a reserved word.
-            case VarPatternSyntax { Designation: SingleVariableDesignationSyntax v }:
-                bindings.Add((v.Identifier.ValueText.ToJsIdentifier(), access));
+            case VarPatternSyntax { Designation: var designation }:
+                CollectDesignated(designation, access, context, bindings);
                 break;
 
             case DeclarationPatternSyntax { Designation: SingleVariableDesignationSyntax d } declaration:
@@ -173,13 +176,7 @@ public static class PatternConverter
                 access = Matched(recursive, access, context);
                 if (recursive.Designation is SingleVariableDesignationSyntax r)
                     bindings.Add((r.Identifier.ValueText.ToJsIdentifier(), access));
-                if (recursive.PositionalPatternClause is { } positional)
-                {
-                    // Read after the test, which called the app's Deconstruct, if the pattern has one.
-                    var part = PositionalPart(recursive, access, context, out _);
-                    for (int i = 0; i < positional.Subpatterns.Count; i++)
-                        CollectBindings(positional.Subpatterns[i].Pattern, Reached(part(i), positional.Subpatterns[i].Pattern, context), context, bindings);
-                }
+                CollectParts(recursive, access, context, bindings);
                 if (recursive.PropertyPatternClause != null)
                     foreach (var sp in recursive.PropertyPatternClause.Subpatterns)
                         if (MemberPath(sp) is { } path)
@@ -201,13 +198,51 @@ public static class PatternConverter
         }
     }
 
+    /// <summary>What a <c>var</c> pattern's designation tests: nothing for a name or a discard, and what the positional
+    /// pattern it stands for does for several, <c>var (a, (b, _))</c>. It answered true for any value, and read none of the
+    /// names (#2918).</summary>
+    private static string BuildDesignation(VariableDesignationSyntax designation, string access, ConversionContext context) =>
+        designation is ParenthesizedVariableDesignationSyntax several ? BuildRecursive(several, access, context) : "true";
+
+    /// <summary>The variables a <c>var</c> pattern's designation binds, each to the part it stands for.</summary>
+    private static void CollectDesignated(VariableDesignationSyntax designation, string access, ConversionContext context,
+        List<(string Name, string Access)> bindings)
+    {
+        if (designation is SingleVariableDesignationSyntax single) bindings.Add((single.Identifier.ValueText.ToJsIdentifier(), access));
+        else if (designation is ParenthesizedVariableDesignationSyntax several) CollectParts(several, Matched(several, access, context), context, bindings);
+    }
+
+    /// <summary>The variables bound in the parts a positional pattern takes the value at <paramref name="access"/> into.</summary>
+    private static void CollectParts(SyntaxNode positional, string access, ConversionContext context,
+        List<(string Name, string Access)> bindings)
+    {
+        if (Parts(positional) is not { } parts) return;
+        // Read after the test, which called the app's Deconstruct, if the pattern has one.
+        var part = PositionalPart(positional, access, context, out _);
+        for (var i = 0; i < parts.Count; i++)
+        {
+            var reached = Reached(part(i), parts[i], context);
+            if (parts[i] is PatternSyntax pattern) CollectBindings(pattern, reached, context, bindings);
+            else CollectDesignated((VariableDesignationSyntax)parts[i], reached, context, bindings);
+        }
+    }
+
+    /// <summary>The patterns a positional one asks of each part, or the designations of a <c>var (a, b)</c>, which C# binds as
+    /// one. Null for a pattern that takes nothing apart.</summary>
+    private static IReadOnlyList<SyntaxNode>? Parts(SyntaxNode pattern) => pattern switch
+    {
+        RecursivePatternSyntax { PositionalPatternClause: { } clause } => [.. clause.Subpatterns.Select(part => part.Pattern)],
+        ParenthesizedVariableDesignationSyntax several => [.. several.Variables],
+        _ => null,
+    };
+
     /// <summary>
     /// How the value at <paramref name="access"/> is read once <paramref name="pattern"/> has matched it, which is what a
     /// designation binds, a subpattern reads and the right side of an <c>and</c> is asked: C# types it as the type the
     /// pattern narrowed it to, so a member or a float is out of its box by then (<see cref="Strategies.Boxing.Read"/>).
     /// <c>c is Tone { } t</c> bound the box, and <c>c is Tone and Tone.Cool</c> compared it with a key (#2499).
     /// </summary>
-    private static string Matched(PatternSyntax pattern, string access, ConversionContext context)
+    private static string Matched(SyntaxNode pattern, string access, ConversionContext context)
     {
         while (pattern is ParenthesizedPatternSyntax parenthesized) pattern = parenthesized.Pattern;
         if (context.SemanticHelper.GetOperation(pattern) is not IPatternOperation { InputType: var input, NarrowedType: var narrowed } matched) return access;
@@ -222,7 +257,7 @@ public static class PatternConverter
     /// <summary>The value at <paramref name="access"/> as <paramref name="pattern"/>, which a pattern around it hands it to,
     /// is asked of it (<see cref="Own"/>), a copy too where the pattern keeps it
     /// (<see cref="Strategies.ValueCopies.IsKeptByAPattern"/>).</summary>
-    private static string Reached(string access, PatternSyntax pattern, ConversionContext context) =>
+    private static string Reached(string access, SyntaxNode pattern, ConversionContext context) =>
         context.SemanticHelper.GetOperation(pattern) is not IPatternOperation { InputType: var input } asked ? access
         : Strategies.ValueCopies.IsKeptByAPattern(asked, context) ? Copied(access, input, context)
         : Own(access, input, asked, context);
@@ -244,31 +279,35 @@ public static class PatternConverter
             ? Strategies.ValueCopies.Copy(type, JsExpr.Opaque(access))
             : Strategies.ValueCopies.CopyOrNull(JsExpr.Opaque(access)), JsPrecedence.Call));
 
-    private static string BuildRecursive(RecursivePatternSyntax recursive, string access,
+    private static string BuildRecursive(SyntaxNode pattern, string access,
         ConversionContext context)
     {
         var checks = new List<string>();
+        var recursive = pattern as RecursivePatternSyntax;
+        var parts = Parts(pattern);
         // `OpenGate(var percent)` — the pattern NAMES a type, and the test must be that type's,
         // not a bare null-check: with two positional arms over a hierarchy, `!= null` made the
-        // first arm win every time. TypeCheck degrades to the null-check itself exactly where no
-        // stronger test exists, so this is never weaker than before.
-        if (recursive.Type is { } patternType)
+        // first arm win every time. TypeCheck asks for null alone only where the value is held as the type
+        // already, and reports a type no value in the browser says it is.
+        if (recursive?.Type is { } patternType)
             checks.Add(TypeCheck(patternType, access, context));
-        else if (recursive.PropertyPatternClause != null || recursive.PositionalPatternClause != null)
+        else if (recursive?.PropertyPatternClause != null || parts != null)
             checks.Add($"{access} != null");
-        access = Matched(recursive, access, context);
+        access = Matched(pattern, access, context);
 
-        if (recursive.PositionalPatternClause is { } positional)
+        if (parts != null)
         {
-            var part = PositionalPart(recursive, access, context, out var called);
+            var part = PositionalPart(pattern, access, context, out var called);
             if (called is not null) checks.Add(called);
-            for (int i = 0; i < positional.Subpatterns.Count; i++)
+            for (int i = 0; i < parts.Count; i++)
             {
-                var sub = BuildCondition(positional.Subpatterns[i].Pattern, Reached(part(i), positional.Subpatterns[i].Pattern, context), context);
+                var reached = Reached(part(i), parts[i], context);
+                var sub = parts[i] is PatternSyntax asked ? BuildCondition(asked, reached, context)
+                    : BuildDesignation((VariableDesignationSyntax)parts[i], reached, context);
                 if (sub != "true") checks.Add(sub);
             }
         }
-        if (recursive.PropertyPatternClause != null)
+        if (recursive?.PropertyPatternClause != null)
             foreach (var sp in recursive.PropertyPatternClause.Subpatterns)
             {
                 if (MemberPath(sp) is not { } path) continue;
@@ -282,6 +321,7 @@ public static class PatternConverter
     private static string BuildList(ListPatternSyntax list, string access, ConversionContext context)
     {
         var (before, after, sliceIndex) = SliceShape(list);
+        if (sliceIndex >= 0) UnnamedCalls.Fence((SlicePatternSyntax)list.Patterns[sliceIndex], context);
         var checks = new List<string>
         {
             $"Array.isArray({access})",
@@ -341,11 +381,11 @@ public static class PatternConverter
     /// record's own <c>Deconstruct</c> and a BCL type's read the members their outs name, and a tuple
     /// reads by index.
     /// </summary>
-    private static Func<int, string> PositionalPart(RecursivePatternSyntax recursive, string access,
+    private static Func<int, string> PositionalPart(SyntaxNode pattern, string access,
         ConversionContext context, out string? called)
     {
         called = null;
-        if (context.SemanticHelper.GetOperation(recursive)
+        if (context.SemanticHelper.GetOperation(pattern)
                 is not IRecursivePatternOperation { DeconstructSymbol: IMethodSymbol deconstruct }
             || !Strategies.DeconstructionPattern.IsTheApps(deconstruct))
         {
@@ -353,13 +393,13 @@ public static class PatternConverter
             // expression's static type may be the base (`GateState`), which deconstructs
             // nothing and left positional access as `[i]` on a plain object: undefined. The bound
             // pattern knows it at every depth, nested in another pattern too.
-            var names = PositionalNames(InputType(recursive, context));
+            var names = PositionalNames(InputType(pattern, context));
             return i => PositionalAccess(access, i, names);
         }
         var outs = deconstruct.Parameters.Where(parameter => parameter.RefKind == RefKind.Out).ToList();
         var parts = JsExprWriter.Write(
             Strategies.DeconstructionPattern.Through(
-                deconstruct, InputType(recursive, context), recursive, JsExpr.Opaque(access), context));
+                deconstruct, InputType(pattern, context), pattern, JsExpr.Opaque(access), context));
         var held = context.MatchParts.Held(access, deconstruct);
         called = $"({held} ?? ({held} = {parts}))";
         return i => $"{held}.{outs[i].Name.ToJsIdentifier()}";
@@ -482,8 +522,8 @@ public static class PatternConverter
         // A class that lowers to a REAL JS class supports `instanceof`. That is the whole VOCABULARY
         // — every `VisualNode` is an `export class` in the runtime, components included (UiComponent
         // derives from VisualNode). An exception is an Error carrying its .NET types, which its own
-        // test reads. Everything else keeps the null-check: enums lower to string literals, value
-        // types to plain config objects.
+        // test reads. A class of .NET's says its own name (TypesTheirValuesSay), and a type no value says it is
+        // is refused below: an enum lowers to a string literal, a value type to a plain config object.
         //
         // It used to be components ONLY, and the fallback is where that hurt: `leading switch { Icon
         // icon => …, Avatar avatar => … }` emitted `_s != null` for the Icon arm, so the FIRST arm
@@ -538,7 +578,7 @@ public static class PatternConverter
         }
 
         // An INTERFACE: what the value's class declares it implements, or a refusal where the browser cannot say
-        // (#1464). It fell through to the null-check below, so any value passed. A package's interface is EQ2004's
+        // (#1464). It fell through to a null check, so any value passed. A package's interface is EQ2004's
         // above, which names its assembly.
         if (type is INamedTypeSymbol { TypeKind: TypeKind.Interface } contract)
             return InterfaceTests.Test(contract, access, typeSyntax, context);
@@ -593,8 +633,56 @@ public static class PatternConverter
         if (type?.OriginalDefinition.ToDisplayString() == "System.Collections.Generic.List<T>")
             return $"Array.isArray({access})";
 
-        return $"{access} != null";
+        // A LOOKUP is the array of its groups `ToLookup` makes, and nothing in it says so. A value whose type says it is a lookup of
+        // these types is one where it is an array: .NET has no other class for it, and one of the app's is no array.
+        if (type is INamedTypeSymbol { Name: "Lookup" } lookup && Strategies.Linq.LookupStrategy.IsLookup(lookup)
+            && lookup.AllInterfaces.Any(said => Strategies.Linq.LookupStrategy.IsLookup(said) && SymbolEqualityComparer.Default.Equals(said, input)))
+            return $"Array.isArray({access})";
+
+        // Every value is an object, and one held as the type already is one unless it is null. With no model nothing says
+        // what the type is, so the value is asked for alone.
+        if (type is null or { SpecialType: SpecialType.System_Object } or { TypeKind: TypeKind.Dynamic or TypeKind.Error }
+            || held || IsAlways(input, type, context))
+            return $"{access} != null";
+
+        // Any node, and a class of .NET's whose values say which they are: a dictionary, a set, a queue, a StringBuilder (#3163).
+        if (type is INamedTypeSymbol asked && (NodeTest(asked, access, context) ?? VocabularyTest(asked, access, context)
+                ?? Strategies.TypesTheirValuesSay.Test(asked, access, context)) is { } said)
+            return said;
+
+        // Nothing the browser holds says a value is one: a Guid is a string there, every delegate a function, and it has no
+        // Uri at all. The test was for null, so the first of these arms took every value.
+        context.Report(typeSyntax, ConversionSeverity.Error, "EQ2004",
+            $"A type test of '{type.ToDisplayString()}' over a value held as '{input?.ToDisplayString() ?? "object"}' has no JavaScript "
+            + "translation: nothing the browser holds says a value is one. Test for the other types the value may be, or hold it in a "
+            + "member of its own type.");
+        return "false";
     }
+
+    /// <summary>
+    /// The test that <paramref name="access"/> is a node of the vocabulary, where <paramref name="type"/> is <c>VisualNode</c>, or
+    /// null for any other type. A component is a node in C#, and in the runtime a class of its own beside the nodes', which extends
+    /// what every component of a page does: so the two are asked. The rule for a node's class reads a type's bases, and
+    /// <c>VisualNode</c> has none, so <c>o is VisualNode</c> was whether the value is there.
+    /// </summary>
+    private static string? NodeTest(INamedTypeSymbol type, string access, ConversionContext context) =>
+        type is { Name: "VisualNode", ContainingType: null } && type.ContainingNamespace?.ToDisplayString() == "eQuantic.UI.Primitives"
+        && type.ContainingAssembly.GetTypeByMetadataName("eQuantic.UI.Primitives.UiComponent") is { } component
+            ? $"({access} instanceof {type.IntroduceTwin(context)} || {access} instanceof {component.IntroduceTwin(context)})"
+            : null;
+
+    /// <summary>
+    /// The test that <paramref name="access"/> is a <paramref name="type"/> of the visual vocabulary that is no node, a brush or a
+    /// gradient, or null for any other type. The runtime exports a class of its name for each, unless the type says it is a shape or
+    /// its data alone, or stays on the server. It is asked only of a value held as something wider: one held as the type may still
+    /// be the number its twin takes, which is not an instance yet.
+    /// </summary>
+    private static string? VocabularyTest(INamedTypeSymbol type, string access, ConversionContext context) =>
+        type is { IsStatic: false, IsGenericType: false, ContainingType: null, TypeKind: TypeKind.Class or TypeKind.Struct }
+        && type.IsInARuntimeNamespace(Services.RuntimeProvidedTypeScanner.HandWrittenNamespaces)
+        && !type.IsAShape() && !type.TwinIsData() && !type.IsHostOnly()
+            ? $"{access} instanceof {type.IntroduceTwin(context)}"
+            : null;
 
     /// <summary>
     /// The test that <paramref name="access"/> is a <paramref name="type"/> no syntax names, the type an interface's typed
@@ -613,8 +701,10 @@ public static class PatternConverter
             case INamedTypeSymbol { TypeKind: TypeKind.Interface } contract:
                 return InterfaceTests.TestOf(contract, access, context);
             case INamedTypeSymbol { TypeKind: TypeKind.Class or TypeKind.Struct } named:
-                if (ScalarCheck(named, access, context) is { } scalar) return scalar;
+                if ((ScalarCheck(named, access, context) ?? NodeTest(named, access, context)
+                        ?? Strategies.TypesTheirValuesSay.Test(named, access, context)) is { } answered) return answered;
                 if (ExceptionTypes.Is(named)) return ExceptionTypes.Test(access, named, context);
+                if (VocabularyTest(named, access, context) is { } vocabulary) return vocabulary;
                 return IsAJsClass(named) && !named.IsPackages() && !named.IsKeptOut() && !named.IsHostOnly()
                     && !named.IsAShape() && !named.TwinIsData() && TwinBase.RefusalOf(named) is null
                     ? byName ? InterfaceTests.Declares(access, TypesAskedByName.NameOf(named), context) : $"{access} instanceof {named.IntroduceTwin(context)}"
@@ -720,8 +810,8 @@ public static class PatternConverter
     /// Whether this type exists as a real class on the other side — every vocabulary node does, and
     /// so does every class and record of the code engine, the component library and the charts,
     /// which the compiler transpiles whole. That is what makes <c>instanceof</c> the honest test for
-    /// them; anywhere else the vocabulary's twins may be written by hand, and a type test there stays
-    /// the presence check below. A class that says the runtime provides it (<c>HtmlStyle</c>, <c>DynamicElement</c>) is
+    /// them; anywhere else the vocabulary's twins may be written by hand, and a type test there asks for the
+    /// class the runtime exports (<c>VocabularyTest</c>) or is refused. A class that says the runtime provides it (<c>HtmlStyle</c>, <c>DynamicElement</c>) is
     /// one it exports, unless it says it is a shape alone.
     /// </summary>
     private static bool LowersToAJsClass(INamedTypeSymbol type)
@@ -794,10 +884,10 @@ public static class PatternConverter
     /// knows it as the outermost does: handed down from the subject alone, a nested one knew nothing, and
     /// <c>{ Roles: { Count: 1 } }</c> over a set counted a <c>length</c> it does not have.
     /// </summary>
-    private static ITypeSymbol? InputType(RecursivePatternSyntax recursive, ConversionContext context) =>
-        context.SemanticHelper.GetOperation(recursive) is IRecursivePatternOperation { NarrowedType: { } narrowed }
+    private static ITypeSymbol? InputType(SyntaxNode pattern, ConversionContext context) =>
+        context.SemanticHelper.GetOperation(pattern) is IRecursivePatternOperation { NarrowedType: { } narrowed }
             ? narrowed
-            : PatternType(recursive, context);
+            : pattern is RecursivePatternSyntax recursive ? PatternType(recursive, context) : null;
 
     /// <summary>
     /// A property pattern names a MEMBER, and reads it as a member access of it reads it, because it IS

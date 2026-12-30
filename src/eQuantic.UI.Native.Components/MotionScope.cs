@@ -31,6 +31,10 @@ internal sealed class MotionScope
     /// inside it (#1024).</summary>
     public Rect InSight { get; init; }
 
+    /// <summary>What the layout measured the frame's text with: a field of several lines breaks what it draws with it, a
+    /// composition in flight included, which no layout measured.</summary>
+    public Framework.ITextMeasurer TextMeasurer { get; init; } = Framework.ApproximateTextMeasurer.Instance;
+
     /// <summary>W4: the platform text service + per-host raster cache (null = placeholder bars).</summary>
     public Framework.ITextRasterizer? TextRasterizer { get; init; }
     public TextRasterCache? TextCache { get; init; }
@@ -95,6 +99,7 @@ internal sealed class MotionScope
     {
         ViewportW = ViewportW,
         ViewportH = ViewportH,
+        TextMeasurer = TextMeasurer,
         TextRasterizer = TextRasterizer,
         TextCache = TextCache,
         ImageLoader = ImageLoader,

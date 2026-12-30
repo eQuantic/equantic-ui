@@ -31,6 +31,21 @@ public partial class TheAndroidViewHearsItsOwnTouchesTests
         files.Where(file => HearsAnEvent().IsMatch(file.Code)).Select(file => file.Name).Should().Contain("PhotonSurfaceView.cs");
     }
 
+    /// <summary>
+    /// Android hands a view its touch ahead of the letters its keyboard typed before it, which wait in the main thread's
+    /// queue (#3374). So the activity puts a touch in that queue too, at the moment of the touch: posted without the
+    /// moment, it would go behind the letters typed after it.
+    /// </summary>
+    [Fact]
+    public void ATouchTakesItsTurnAmongTheLetters()
+    {
+        var activity = File.ReadAllText(Path.Combine(Shell(), "PhotonActivity.cs"));
+
+        activity.Should().Contain("_view.Touched = Heard;", "a touch the host is told of at once goes past what was typed before it");
+        activity.Should().Contain("if (!Lingers) SyncKeyboard();", "a keyboard started over in the middle of a word loses a letter");
+        activity.Should().MatchRegex(@"_turn = Math\.Max\(_turn, e\.EventTime\);[\s\S]*?_queue\.PostAtTime\([\s\S]*?\}, _turn\);");
+    }
+
     private static string Shell()
     {
         var here = new DirectoryInfo(AppContext.BaseDirectory);
