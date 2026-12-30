@@ -68,13 +68,14 @@ that passed only when run again is named on the run's page.
 ### `bookmark-landing.spec.ts`
 
 A link to the middle of a page stops with its target under the chrome that stays, never behind it (#100, #115, #237), on the
-hydration site's `/chapters`. The case waits until the page has not scrolled for forty frames, and compares the top of the chapter
-with the bottom of the bar:
+hydration site's `/chapters`, and on `/chapters/beside`, whose side bar is as tall as the window and over no chapter (#3347). The
+case waits until the page has not scrolled for forty frames, and compares the top of the chapter with the bottom of the bar:
 
 1. **A page opened at a chapter**, where the browser jumps before the room above a bookmark is measured.
 2. **A link pressed on the page.**
 
-Each runs twice, on a page that scrolls at once and on one whose root scrolls smoothly, where the jump takes most of a second.
+Each runs twice on each page, on one that scrolls at once and on one whose root scrolls smoothly, where the jump takes most of a
+second.
 
 ### `canvas-pointer.spec.ts`
 

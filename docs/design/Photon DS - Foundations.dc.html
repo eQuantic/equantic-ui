@@ -844,6 +844,7 @@ body[data-theme="dark"]{
         <span><strong style="color:var(--tx1)">Base 200ms</strong> — most state changes</span>
         <span><strong style="color:var(--tx1)">Slow 300ms</strong> — surface enter/exit</span>
         <span><strong style="color:var(--tx1)">Exit = ⅔ of enter</strong>, accelerate cubic(0.3, 0, 1, 1)</span>
+        <span><strong style="color:var(--tx1)">Flight</strong> — Slow 300ms · standard · an element flying between two places. A theme may state its own</span>
         <span><strong style="color:var(--tx1)">Release glide</strong> — Base 200ms · smoothstep · gesture releases only</span>
         <span><strong style="color:var(--tx1)">Reduce Motion</strong> → crossfade 120ms replaces all movement</span>
       </div>
@@ -1000,8 +1001,8 @@ body[data-theme="dark"]{
 </span><span style="color:#6CB2F0">public static class </span><span style="color:#F0C674">Sizing</span>   { <span style="color:#6CB2F0">float</span> Height/PaddingX/Gap/LabelSize/Icon/Radius/HitTarget(<span style="color:#F0C674">SizeVariant</span>); }
 <span style="color:#5C6873">//   every control reads Sizing — never inline the ladder. ButtonStyles.Metrics(size) returns the
 //   named tuple (Height, PadX, Gap, LabelSize, IconSize, Radius, Hit) — there is no ControlMetrics.
-</span></span><span style="color:#6CB2F0">public static class </span><span style="color:#F0C674">Motion</span>   { <span style="color:#F0C674">MotionSpec</span> Press, State, Enter, Exit; <span style="color:#F0C674">MotionSpec</span> ExitFor(<span style="color:#6CB2F0">int</span>); }
-<span style="color:#5C6873">//   100/standard · 200/standard · 300/decelerate · 200/accelerate — spec roles, never raw ms.
+</span></span><span style="color:#6CB2F0">public static class </span><span style="color:#F0C674">Motion</span>   { <span style="color:#F0C674">MotionSpec</span> Press, State, Enter, Exit, Flight; <span style="color:#F0C674">MotionSpec</span> ExitFor(<span style="color:#6CB2F0">int</span>); }
+<span style="color:#5C6873">//   100/standard · 200/standard · 300/decelerate · 200/accelerate · 300/standard — spec roles, never raw ms.
 //   ExitFor(int) = enterMs * 2 / 3 · ReducedCrossfadeMs = 120 · no Settle, no springs.
 
 </span></span><span style="color:#6CB2F0">public interface </span><span style="color:#F0C674">IAppTheme</span>

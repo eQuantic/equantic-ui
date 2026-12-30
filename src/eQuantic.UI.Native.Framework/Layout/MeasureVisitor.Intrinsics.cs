@@ -52,6 +52,8 @@ internal sealed partial class MeasureVisitor
         // A custom layout's floor is nothing, as a builder's: its room is a filling box's, and a floor at what
         // its delegate answered would keep it from ever being told a narrower room.
         CustomMultiChildLayout or CustomSingleChildLayout => 0,
+        // A Hero's picture is no size of its own: it covers whatever room it is given.
+        HeroPicture => 0,
         Spinner spinner => spinner.Size,
         CameraPreview camera => camera.Width,
         Spacer spacer => spacer.FixedLength,
@@ -190,7 +192,7 @@ internal sealed partial class MeasureVisitor
     private static (float Floor, float Insets)? ColumnFloor(LayoutNode item)
     {
         var node = item;
-        while (node.Source is UiComponent or AnimatedBuilder or InView or InFlow or Presence or Shortcut or Simulated
+        while (node.Source is UiComponent or AnimatedBuilder or Hero or InView or InFlow or Presence or Shortcut or Simulated
                && node.Children.Count > 0)
             node = node.Children[0];
         return node.Source switch

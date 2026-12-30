@@ -3817,30 +3817,30 @@ struct pixelOutput_5
 };
 
 
-#line 751
+#line 752
 [[fragment]] pixelOutput_5 textured_rgba_fragment(float4 position_5 [[position]], DrawUniforms_0 constant* u_9 [[buffer(0)]], texture2d<float, access::sample> colorTexture_7 [[texture(1)]], texture2d<float, access::sample> coverageTexture_7 [[texture(0)]], sampler textureSampler_7 [[sampler(0)]])
 {
 
-#line 751
+#line 752
     thread KernelContext_0 kernelContext_10;
 
-#line 751
+#line 752
     (&kernelContext_10)->u_0 = u_9;
 
-#line 751
+#line 752
     (&kernelContext_10)->colorTexture_0 = colorTexture_7;
 
-#line 751
+#line 752
     (&kernelContext_10)->coverageTexture_0 = coverageTexture_7;
 
-#line 751
+#line 752
     (&kernelContext_10)->textureSampler_0 = textureSampler_7;
 
     float2 pixel_3 = position_5.xy;
 
     float _S159 = pixel_3.x;
 
-#line 755
+#line 756
     float _S160 = pixel_3.y;
 
 
@@ -3848,93 +3848,84 @@ struct pixelOutput_5
     float2 uv_4 = (float2(_S159 * u_9->inv0_0.x + _S160 * u_9->inv0_0.y + u_9->inv0_0.z, _S159 * u_9->inv1_0.x + _S160 * u_9->inv1_0.y + u_9->inv1_0.z) - (u_9->rect_0.xy - u_9->rect_0.zw)) / (u_9->rect_0.zw * float2(2.0f) );
     float _S161 = uv_4.x;
 
-#line 760
+#line 761
     bool _S162;
 
-#line 760
+#line 761
     if(_S161 < 0.0f)
     {
 
-#line 760
+#line 761
         _S162 = true;
 
-#line 760
+#line 761
     }
     else
     {
 
-#line 760
+#line 761
         _S162 = _S161 >= 1.0f;
 
-#line 760
+#line 761
     }
 
-#line 760
+#line 761
     if(_S162)
     {
 
-#line 760
+#line 761
         _S162 = true;
 
-#line 760
+#line 761
     }
     else
     {
 
-#line 760
+#line 761
         _S162 = (uv_4.y) < 0.0f;
 
-#line 760
+#line 761
     }
 
-#line 760
+#line 761
     if(_S162)
     {
 
-#line 760
+#line 761
         _S162 = true;
 
-#line 760
+#line 761
     }
     else
     {
 
-#line 760
+#line 761
         _S162 = (uv_4.y) >= 1.0f;
 
-#line 760
+#line 761
     }
 
-#line 760
+#line 761
     if(_S162)
     {
 
-#line 760
+#line 761
         discard_fragment();
 
-#line 760
+#line 761
     }
 
 
 
     int3 _S163 = int3(min(int((&kernelContext_10)->u_0->gradient_0.x) - int(1), int(_S161 * (&kernelContext_10)->u_0->gradient_0.x)), min(int((&kernelContext_10)->u_0->gradient_0.y) - int(1), int(uv_4.y * (&kernelContext_10)->u_0->gradient_0.y)), int(0));
 
-#line 764
+#line 765
     float4 texel_1 = (((&kernelContext_10)->colorTexture_0).read(vec<uint,2>(((_S163)).xy), uint(((_S163)).z)));
 
-#line 764
+#line 765
     float coverage_6;
 
-
-    if(((&kernelContext_10)->u_0->flags_0.z) > 0.5f)
-    {
-
-#line 767
-        coverage_6 = clamp(0.5f - sdRoundedRect_0(pixel_3 - (&kernelContext_10)->u_0->clipRect_0.xy, (&kernelContext_10)->u_0->clipRect_0.zw, (&kernelContext_10)->u_0->clipRadii_0), 0.0f, 1.0f);
-
-#line 767
-    }
-    else
+    if(((&kernelContext_10)->u_0->flags_0.y) > 0.5f)
     {
 
 #line 767
@@ -3942,163 +3933,153 @@ struct pixelOutput_5
 
 #line 767
     }
+    else
+    {
 
-#line 773
+#line 767
+        coverage_6 = (&kernelContext_10)->u_0->colorA_0.w;
+
+#line 767
+    }
+    if(((&kernelContext_10)->u_0->flags_0.z) > 0.5f)
+    {
+
+#line 768
+        coverage_6 = coverage_6 * clamp(0.5f - sdRoundedRect_0(pixel_3 - (&kernelContext_10)->u_0->clipRect_0.xy, (&kernelContext_10)->u_0->clipRect_0.zw, (&kernelContext_10)->u_0->clipRadii_0), 0.0f, 1.0f);
+
+#line 768
+    }
+
+#line 774
     float a_4 = texel_1.w * coverage_6;
     if(a_4 <= 0.0f)
     {
 
-#line 774
+#line 775
         discard_fragment();
 
-#line 774
+#line 775
     }
 
-#line 774
+#line 775
     pixelOutput_5 _S164 = { float4(linearToSrgb3_0(texel_1.xyz) * float3(a_4) , a_4) };
     return _S164;
 }
 
 
-#line 782
+#line 783
 float tileTexel_0(float offset_0, float period_2, float extent_0, float repeats_0, float size_0)
 {
 
-#line 782
+#line 783
     bool _S165;
 
     if(!(period_2 > 0.0f))
     {
 
-#line 784
+#line 785
         _S165 = true;
 
-#line 784
+#line 785
     }
     else
     {
 
-#line 784
+#line 785
         _S165 = !(extent_0 > 0.0f);
 
-#line 784
-    }
-
-#line 784
-    if(_S165)
-    {
-
-#line 784
-        _S165 = true;
-
-#line 784
-    }
-    else
-    {
-
-#line 784
-        _S165 = size_0 <= 0.0f;
-
-#line 784
-    }
-
-#line 784
-    if(_S165)
-    {
-
-#line 784
-        return -1.0f;
+#line 785
     }
 
 #line 785
+    if(_S165)
+    {
+
+#line 785
+        _S165 = true;
+
+#line 785
+    }
+    else
+    {
+
+#line 785
+        _S165 = size_0 <= 0.0f;
+
+#line 785
+    }
+
+#line 785
+    if(_S165)
+    {
+
+#line 785
+        return -1.0f;
+    }
+
+#line 786
     float cell_0 = floor(offset_0 / period_2);
     float within_0 = offset_0 - cell_0 * period_2;
 
-#line 786
+#line 787
     float cell_1;
 
-#line 786
+#line 787
     float within_1;
 
 
     if(within_0 < 0.0f)
     {
 
-#line 789
+#line 790
         float within_2 = within_0 + period_2;
 
-#line 789
+#line 790
         cell_1 = cell_0 - 1.0f;
 
-#line 789
+#line 790
         within_1 = within_2;
 
-#line 789
+#line 790
     }
     else
     {
 
-#line 790
+#line 791
         if(within_0 >= period_2)
         {
 
-#line 790
+#line 791
             float within_3 = within_0 - period_2;
 
-#line 790
+#line 791
             cell_1 = cell_0 + 1.0f;
 
-#line 790
+#line 791
             within_1 = within_3;
 
-#line 790
+#line 791
         }
         else
         {
 
-#line 790
+#line 791
             cell_1 = cell_0;
 
-#line 790
+#line 791
             within_1 = within_0;
 
-#line 790
+#line 791
         }
 
-#line 789
+#line 790
     }
 
     if(repeats_0 < 0.5f)
     {
 
-#line 791
+#line 792
         _S165 = cell_1 != 0.0f;
-
-#line 791
-    }
-    else
-    {
-
-#line 791
-        _S165 = false;
-
-#line 791
-    }
-
-#line 791
-    if(_S165)
-    {
-
-#line 791
-        return -1.0f;
-    }
-
-#line 792
-    if(within_1 >= extent_0)
-    {
-
-#line 792
-        _S165 = extent_0 < period_2;
 
 #line 792
     }
@@ -4120,49 +4101,75 @@ float tileTexel_0(float offset_0, float period_2, float extent_0, float repeats_
     }
 
 #line 793
+    if(within_1 >= extent_0)
+    {
+
+#line 793
+        _S165 = extent_0 < period_2;
+
+#line 793
+    }
+    else
+    {
+
+#line 793
+        _S165 = false;
+
+#line 793
+    }
+
+#line 793
+    if(_S165)
+    {
+
+#line 793
+        return -1.0f;
+    }
+
+#line 794
     return min(within_1 / extent_0, 1.0f) * size_0;
 }
 
 
-#line 802
+#line 803
 int tileIndex_0(int index_3, int size_1, float wraps_0)
 {
     if(wraps_0 < 0.5f)
     {
 
-#line 804
+#line 805
         return clamp(index_3, int(0), size_1 - int(1));
     }
 
-#line 804
+#line 805
     int _S166;
     if(index_3 < int(0))
     {
 
-#line 805
+#line 806
         int _S167 = size_1 - int(1);
 
-#line 805
+#line 806
         int _S168 = (int(-1) - index_3) % size_1;
 
-#line 805
+#line 806
         _S166 = _S167 - _S168;
 
-#line 805
+#line 806
     }
     else
     {
 
-#line 805
+#line 806
         int _S169 = index_3 % size_1;
 
-#line 805
+#line 806
         _S166 = _S169;
 
-#line 805
+#line 806
     }
 
-#line 805
+#line 806
     return _S166;
 }
 
@@ -4171,49 +4178,49 @@ float4 tileTexelPremultiplied_0(int x_2, int y_1, KernelContext_0 thread* kernel
 {
     int3 _S170 = int3(x_2, y_1, int(0));
 
-#line 811
+#line 812
     float4 texel_2 = ((kernelContext_11->colorTexture_0).read(vec<uint,2>(((_S170)).xy), uint(((_S170)).z)));
     float _S171 = texel_2.w;
 
-#line 812
+#line 813
     return float4(texel_2.xyz * float3(_S171) , _S171);
 }
 
 
-#line 812
+#line 813
 struct pixelOutput_6
 {
     float4 output_7 [[color(0)]];
 };
 
 
-#line 824
+#line 825
 [[fragment]] pixelOutput_6 tiled_rgba_fragment(float4 position_6 [[position]], DrawUniforms_0 constant* u_10 [[buffer(0)]], texture2d<float, access::sample> colorTexture_8 [[texture(1)]], texture2d<float, access::sample> coverageTexture_8 [[texture(0)]], sampler textureSampler_8 [[sampler(0)]])
 {
 
-#line 824
+#line 825
     thread KernelContext_0 kernelContext_12;
 
-#line 824
+#line 825
     (&kernelContext_12)->u_0 = u_10;
 
-#line 824
+#line 825
     (&kernelContext_12)->colorTexture_0 = colorTexture_8;
 
-#line 824
+#line 825
     (&kernelContext_12)->coverageTexture_0 = coverageTexture_8;
 
-#line 824
+#line 825
     (&kernelContext_12)->textureSampler_0 = textureSampler_8;
 
     float2 pixel_4 = position_6.xy;
 
     float _S172 = pixel_4.x;
 
-#line 828
+#line 829
     float _S173 = pixel_4.y;
 
-#line 828
+#line 829
     float _S174 = _S172 * u_10->inv0_0.x + _S173 * u_10->inv0_0.y + u_10->inv0_0.z;
     float _S175 = _S172 * u_10->inv1_0.x + _S173 * u_10->inv1_0.y + u_10->inv1_0.z;
 
@@ -4222,90 +4229,90 @@ struct pixelOutput_6
     float2 inside_1 = (float2(_S174, _S175) - (u_10->rect_0.xy - u_10->rect_0.zw)) / (u_10->rect_0.zw * float2(2.0f) );
     float _S176 = inside_1.x;
 
-#line 834
+#line 835
     bool _S177;
 
-#line 834
+#line 835
     if(_S176 < 0.0f)
     {
 
-#line 834
+#line 835
         _S177 = true;
 
-#line 834
+#line 835
     }
     else
     {
 
-#line 834
+#line 835
         _S177 = _S176 >= 1.0f;
 
-#line 834
+#line 835
     }
 
-#line 834
+#line 835
     if(_S177)
     {
 
-#line 834
+#line 835
         _S177 = true;
 
-#line 834
+#line 835
     }
     else
     {
 
-#line 834
+#line 835
         _S177 = (inside_1.y) < 0.0f;
 
-#line 834
+#line 835
     }
 
-#line 834
+#line 835
     if(_S177)
     {
 
-#line 834
+#line 835
         _S177 = true;
 
-#line 834
+#line 835
     }
     else
     {
 
-#line 834
+#line 835
         _S177 = (inside_1.y) >= 1.0f;
 
-#line 834
+#line 835
     }
 
-#line 834
+#line 835
     if(_S177)
     {
 
-#line 834
+#line 835
         discard_fragment();
 
-#line 834
+#line 835
     }
 
     float x_3 = tileTexel_0(_S174 - (&kernelContext_12)->u_0->radii_0.x, (&kernelContext_12)->u_0->radii_0.z, (&kernelContext_12)->u_0->colorA_0.x, (&kernelContext_12)->u_0->colorB_0.x, (&kernelContext_12)->u_0->gradient_0.x);
     if(x_3 < 0.0f)
     {
 
-#line 837
+#line 838
         discard_fragment();
 
-#line 837
+#line 838
     }
     float y_2 = tileTexel_0(_S175 - (&kernelContext_12)->u_0->radii_0.y, (&kernelContext_12)->u_0->radii_0.w, (&kernelContext_12)->u_0->colorA_0.y, (&kernelContext_12)->u_0->colorB_0.y, (&kernelContext_12)->u_0->gradient_0.y);
     if(y_2 < 0.0f)
     {
 
-#line 839
+#line 840
         discard_fragment();
 
-#line 839
+#line 840
     }
 
     int width_7 = int((&kernelContext_12)->u_0->gradient_0.x);
@@ -4318,68 +4325,68 @@ struct pixelOutput_6
     float ay_0 = fy_0 - y0_0;
     int _S178 = int(x0_0);
 
-#line 849
+#line 850
     int left_6 = tileIndex_0(_S178, width_7, (&kernelContext_12)->u_0->colorB_0.z);
     int right_0 = tileIndex_0(_S178 + int(1), width_7, (&kernelContext_12)->u_0->colorB_0.z);
     int _S179 = int(y0_0);
 
-#line 851
+#line 852
     int top_5 = tileIndex_0(_S179, height_0, (&kernelContext_12)->u_0->colorB_0.w);
     int bottom_0 = tileIndex_0(_S179 + int(1), height_0, (&kernelContext_12)->u_0->colorB_0.w);
 
-#line 852
+#line 853
     float4 _S180 = tileTexelPremultiplied_0(left_6, top_5, &kernelContext_12);
 
-#line 852
+#line 853
     float4 _S181 = tileTexelPremultiplied_0(right_0, top_5, &kernelContext_12);
     float4 _S182 = float4(ax_0) ;
 
-#line 853
+#line 854
     float4 above_0 = mix(_S180, _S181, _S182);
 
-#line 853
+#line 854
     float4 _S183 = tileTexelPremultiplied_0(left_6, bottom_0, &kernelContext_12);
 
-#line 853
+#line 854
     float4 _S184 = tileTexelPremultiplied_0(right_0, bottom_0, &kernelContext_12);
 
     float4 filtered_0 = mix(above_0, mix(_S183, _S184, _S182), float4(ay_0) );
 
     float coverage_7 = (&kernelContext_12)->u_0->colorA_0.w;
 
-#line 857
+#line 858
     float coverage_8;
     if(((&kernelContext_12)->u_0->flags_0.z) > 0.5f)
     {
 
-#line 858
+#line 859
         coverage_8 = coverage_7 * clamp(0.5f - sdRoundedRect_0(pixel_4 - (&kernelContext_12)->u_0->clipRect_0.xy, (&kernelContext_12)->u_0->clipRect_0.zw, (&kernelContext_12)->u_0->clipRadii_0), 0.0f, 1.0f);
 
-#line 858
+#line 859
     }
     else
     {
 
-#line 858
+#line 859
         coverage_8 = coverage_7;
 
-#line 858
+#line 859
     }
 
-#line 864
+#line 865
     float _S185 = filtered_0.w;
 
-#line 864
+#line 865
     if(_S185 <= 0.0f)
     {
 
-#line 864
+#line 865
         discard_fragment();
 
-#line 864
+#line 865
     }
 
-#line 864
+#line 865
     float3 _S186 = float3(_S185) ;
 
 
@@ -4387,30 +4394,30 @@ struct pixelOutput_6
     if((result_0.w) <= 0.0f)
     {
 
-#line 868
+#line 869
         discard_fragment();
 
-#line 868
+#line 869
     }
 
-#line 868
+#line 869
     pixelOutput_6 _S187 = { result_0 };
     return _S187;
 }
 
 
-#line 881
+#line 882
 float maskParameter_0(float2 local_2, KernelContext_0 thread* kernelContext_13)
 {
 
-#line 881
+#line 882
     float dx_2;
 
     if((kernelContext_13->u_0->flags_0.y) > 1.5f)
     {
         float2 offset_1 = local_2 - kernelContext_13->u_0->gradient_0.xy;
 
-#line 885
+#line 886
         bool beyond_0;
 
 
@@ -4418,75 +4425,75 @@ float maskParameter_0(float2 local_2, KernelContext_0 thread* kernelContext_13)
         if((kernelContext_13->u_0->gradient_0.z) > 0.0f)
         {
 
-#line 889
+#line 890
             float _S188 = clamp(offset_1.x / kernelContext_13->u_0->gradient_0.z, -9.9999998430674944e+17f, 9.9999998430674944e+17f);
 
-#line 889
+#line 890
             beyond_0 = false;
 
-#line 889
+#line 890
             dx_2 = _S188;
 
-#line 889
+#line 890
         }
         else
         {
 
-#line 889
+#line 890
             beyond_0 = (offset_1.x) != 0.0f;
 
-#line 889
+#line 890
             dx_2 = 0.0f;
 
-#line 889
+#line 890
         }
 
-#line 889
+#line 890
         float dy_3;
         if((kernelContext_13->u_0->gradient_0.w) > 0.0f)
         {
 
-#line 890
+#line 891
             dy_3 = clamp(offset_1.y / kernelContext_13->u_0->gradient_0.w, -9.9999998430674944e+17f, 9.9999998430674944e+17f);
 
-#line 890
+#line 891
         }
         else
         {
 
-#line 890
+#line 891
             if((offset_1.y) != 0.0f)
             {
 
-#line 890
+#line 891
                 beyond_0 = true;
 
-#line 890
+#line 891
             }
 
-#line 890
+#line 891
             dy_3 = 0.0f;
 
-#line 890
+#line 891
         }
         if(beyond_0)
         {
 
-#line 891
+#line 892
             dx_2 = 9.9999998430674944e+17f;
 
-#line 891
+#line 892
         }
         else
         {
 
-#line 891
+#line 892
             dx_2 = min(sqrt(dx_2 * dx_2 + dy_3 * dy_3), 9.9999998430674944e+17f);
 
-#line 891
+#line 892
         }
 
-#line 891
+#line 892
         return dx_2;
     }
     float2 axis_4 = kernelContext_13->u_0->gradient_0.zw - kernelContext_13->u_0->gradient_0.xy;
@@ -4494,158 +4501,158 @@ float maskParameter_0(float2 local_2, KernelContext_0 thread* kernelContext_13)
     if(len2_4 <= 0.0f)
     {
 
-#line 895
+#line 896
         dx_2 = 0.0f;
 
-#line 895
+#line 896
     }
     else
     {
 
-#line 895
+#line 896
         dx_2 = clamp(dot(local_2 - kernelContext_13->u_0->gradient_0.xy, axis_4) / len2_4, -9.9999998430674944e+17f, 9.9999998430674944e+17f);
 
-#line 895
+#line 896
     }
 
-#line 895
+#line 896
     return dx_2;
 }
 
 
-#line 906
+#line 907
 float maskStopOpacity_0(int index_4, KernelContext_0 thread* kernelContext_14)
 {
     int width_8 = int(kernelContext_14->u_0->colorB_0.x);
     int _S189 = index_4 % width_8;
 
-#line 909
+#line 910
     int _S190 = int(kernelContext_14->u_0->colorB_0.y);
 
-#line 909
+#line 910
     int _S191 = index_4 / width_8;
 
-#line 909
+#line 910
     int3 _S192 = int3(_S189, _S190 + _S191, int(0));
 
-#line 909
+#line 910
     return ((kernelContext_14->coverageTexture_0).read(vec<uint,2>(((_S192)).xy), uint(((_S192)).z)).x);
 }
 
 
-#line 900
+#line 901
 float maskStopOffset_0(int index_5, KernelContext_0 thread* kernelContext_15)
 {
     int width_9 = int(kernelContext_15->u_0->colorB_0.x);
     int _S193 = index_5 % width_9;
 
-#line 903
+#line 904
     int _S194 = index_5 / width_9;
 
-#line 903
+#line 904
     int3 _S195 = int3(_S193, _S194, int(0));
 
-#line 903
+#line 904
     return ((kernelContext_15->coverageTexture_0).read(vec<uint,2>(((_S195)).xy), uint(((_S195)).z)).x);
 }
 
 
-#line 917
+#line 918
 float maskOpacity_0(float t_5, KernelContext_0 thread* kernelContext_16)
 {
     int count_1 = int(kernelContext_16->u_0->flags_0.w);
     if(t_5 != t_5)
     {
 
-#line 920
+#line 921
         float _S196 = maskStopOpacity_0(count_1 - int(1), kernelContext_16);
 
-#line 920
+#line 921
         return _S196;
     }
 
-#line 920
+#line 921
     int low_1 = int(0);
 
-#line 920
+#line 921
     int high_1 = count_1;
 
 
     for(;;)
     {
 
-#line 923
+#line 924
         if(low_1 < high_1)
         {
         }
         else
         {
 
-#line 923
+#line 924
             break;
         }
         int middle_1 = (low_1 + high_1) / int(2);
 
-#line 925
+#line 926
         float _S197 = maskStopOffset_0(middle_1, kernelContext_16);
         if(_S197 <= t_5)
         {
 
-#line 926
+#line 927
             low_1 = middle_1 + int(1);
 
-#line 926
+#line 927
         }
         else
         {
 
-#line 926
+#line 927
             high_1 = middle_1;
 
-#line 926
+#line 927
         }
 
-#line 923
+#line 924
     }
 
-#line 928
+#line 929
     int at_2 = low_1 - int(1);
     if(at_2 < int(0))
     {
 
-#line 929
+#line 930
         float _S198 = maskStopOpacity_0(int(0), kernelContext_16);
 
-#line 929
+#line 930
         return _S198;
     }
 
-#line 930
+#line 931
     int _S199 = count_1 - int(1);
 
-#line 930
+#line 931
     if(at_2 == _S199)
     {
 
-#line 930
+#line 931
         float _S200 = maskStopOpacity_0(_S199, kernelContext_16);
 
-#line 930
+#line 931
         return _S200;
     }
 
-#line 930
+#line 931
     float _S201 = maskStopOffset_0(at_2, kernelContext_16);
 
     int _S202 = at_2 + int(1);
 
-#line 932
+#line 933
     float _S203 = maskStopOffset_0(_S202, kernelContext_16);
 
-#line 932
+#line 933
     float _S204 = maskStopOpacity_0(at_2, kernelContext_16);
 
-#line 932
+#line 933
     float _S205 = maskStopOpacity_0(_S202, kernelContext_16);
 
 
@@ -4653,107 +4660,107 @@ float maskOpacity_0(float t_5, KernelContext_0 thread* kernelContext_16)
 }
 
 
-#line 935
+#line 936
 struct pixelOutput_7
 {
     float4 output_8 [[color(0)]];
 };
 
 
-#line 946
+#line 947
 [[fragment]] pixelOutput_7 opacity_mask_composite(float4 position_7 [[position]], DrawUniforms_0 constant* u_11 [[buffer(0)]], texture2d<float, access::sample> colorTexture_9 [[texture(1)]], texture2d<float, access::sample> coverageTexture_9 [[texture(0)]], sampler textureSampler_9 [[sampler(0)]])
 {
 
-#line 946
+#line 947
     thread KernelContext_0 kernelContext_17;
 
-#line 946
+#line 947
     (&kernelContext_17)->u_0 = u_11;
 
-#line 946
+#line 947
     (&kernelContext_17)->colorTexture_0 = colorTexture_9;
 
-#line 946
+#line 947
     (&kernelContext_17)->coverageTexture_0 = coverageTexture_9;
 
-#line 946
+#line 947
     (&kernelContext_17)->textureSampler_0 = textureSampler_9;
 
     float2 pixel_5 = position_7.xy;
 
     float _S206 = pixel_5.x;
 
-#line 950
+#line 951
     float _S207 = pixel_5.y;
 
-#line 949
+#line 950
     float2 local_3 = float2(_S206 * u_11->inv0_0.x + _S207 * u_11->inv0_0.y + u_11->inv0_0.z, _S206 * u_11->inv1_0.x + _S207 * u_11->inv1_0.y + u_11->inv1_0.z);
 
-#line 955
+#line 956
     float edge_0 = clamp(0.5f - sdRoundedRect_0(local_3 - u_11->rect_0.xy, u_11->rect_0.zw, float4(0.0f, 0.0f, 0.0f, 0.0f)) * u_11->inv0_0.w, 0.0f, 1.0f);
     if(edge_0 <= 0.0f)
     {
 
-#line 956
+#line 957
         discard_fragment();
 
-#line 956
+#line 957
     }
 
     int3 _S208 = int3(int2(pixel_5), int(0));
 
-#line 958
+#line 959
     float4 texel_3 = (((&kernelContext_17)->colorTexture_0).read(vec<uint,2>(((_S208)).xy), uint(((_S208)).z)));
     if((texel_3.w) <= 0.0f)
     {
 
-#line 959
+#line 960
         discard_fragment();
 
-#line 959
+#line 960
     }
 
     float _S209 = (&kernelContext_17)->u_0->colorA_0.w * edge_0;
 
-#line 961
+#line 962
     float _S210 = maskParameter_0(local_3, &kernelContext_17);
 
-#line 961
+#line 962
     float _S211 = maskOpacity_0(_S210, &kernelContext_17);
 
-#line 961
+#line 962
     float alpha_2 = _S209 * _S211;
 
-#line 961
+#line 962
     float alpha_3;
     if(((&kernelContext_17)->u_0->flags_0.z) > 0.5f)
     {
 
-#line 962
+#line 963
         alpha_3 = alpha_2 * clamp(0.5f - sdRoundedRect_0(pixel_5 - (&kernelContext_17)->u_0->clipRect_0.xy, (&kernelContext_17)->u_0->clipRect_0.zw, (&kernelContext_17)->u_0->clipRadii_0), 0.0f, 1.0f);
 
-#line 962
+#line 963
     }
     else
     {
 
-#line 962
+#line 963
         alpha_3 = alpha_2;
 
-#line 962
+#line 963
     }
 
-#line 969
+#line 970
     if(!(alpha_3 > 0.0f))
     {
 
-#line 969
+#line 970
         discard_fragment();
 
-#line 969
+#line 970
     }
 
-#line 969
+#line 970
     pixelOutput_7 _S212 = { texel_3 * float4(min(alpha_3, 1.0f))  };
 
     return _S212;

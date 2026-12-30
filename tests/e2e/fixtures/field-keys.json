@@ -1,0 +1,21 @@
+{
+  "about": "What a sequence of keys leaves in the Comment field of the dashboard's /form/lines (samples/DefaultUIDashboard/Screens/FieldLinesScreen.cs, #2925), a field of three lines that starts empty and has an onSubmit, written ONCE. The browser reads it in tests/e2e/tests/field-lines.spec.ts, in chromium and in firefox; Photon reads it in tests/eQuantic.UI.Native.Engine.Tests/TheSameKeysWriteTheSameTextTests.cs. Each entry of keys is text to type, or a key in square brackets, where Command is Ctrl, and ⌘ on a Mac. value is what the field holds after them and sent how many times it was submitted. No line here is long enough to wrap, since where a line wraps is the font's, and a column is walked over the same letter. Up from the first line and down from the last are left out: the browsers do not agree with one another on them.",
+  "cases": {
+    "Enter writes a line": { "keys": ["One", "[Enter]", "two"], "value": "One\ntwo", "sent": 0 },
+    "Enter writes an empty line": { "keys": ["[Enter]", "[Enter]", "a", "[Enter]"], "value": "\n\na\n", "sent": 0 },
+    "Shift+Enter writes a line": { "keys": ["One", "[Shift+Enter]", "two"], "value": "One\ntwo", "sent": 0 },
+    "Enter takes the place of the selection": { "keys": ["One two", "[Shift+ArrowLeft]", "[Shift+ArrowLeft]", "[Shift+ArrowLeft]", "[Enter]"], "value": "One \n", "sent": 0 },
+    "Command+Enter submits and writes nothing": { "keys": ["One", "[Enter]", "[Command+Enter]", "two"], "value": "One\ntwo", "sent": 1 },
+    "Command+Enter keeps the selection": { "keys": ["One", "[Command+a]", "[Command+Enter]", "x"], "value": "x", "sent": 1 },
+    "The up arrow goes to the line above": { "keys": ["aaaa", "[Enter]", "aaaa", "[ArrowLeft]", "[ArrowUp]", "x"], "value": "aaaxa\naaaa", "sent": 0 },
+    "The down arrow goes to the line below": { "keys": ["aaaa", "[Enter]", "aaaa", "[ArrowUp]", "[Home]", "[ArrowRight]", "[ArrowDown]", "x"], "value": "aaaa\naxaaa", "sent": 0 },
+    "A short line does not move the column": { "keys": ["aaaa", "[Enter]", "a", "[Enter]", "aaaa", "[ArrowLeft]", "[ArrowUp]", "[ArrowUp]", "x"], "value": "aaaxa\na\naaaa", "sent": 0 },
+    "An arrow extends the selection over the lines": { "keys": ["aaaa", "[Enter]", "aaaa", "[ArrowLeft]", "[Shift+ArrowUp]", "[Backspace]"], "value": "aaaa", "sent": 0 },
+    "Home goes to the start of the line": { "keys": ["One", "[Enter]", "two", "[Home]", "x"], "value": "One\nxtwo", "sent": 0 },
+    "End goes to the end of the line": { "keys": ["One", "[Enter]", "two", "[ArrowUp]", "[Home]", "[End]", "x"], "value": "Onex\ntwo", "sent": 0 },
+    "Shift+Home selects to the start of the line": { "keys": ["One", "[Enter]", "two", "[Shift+Home]", "[Backspace]"], "value": "One\n", "sent": 0 },
+    "Backspace at the start of a line joins it to the one above": { "keys": ["One", "[Enter]", "two", "[Home]", "[Backspace]"], "value": "Onetwo", "sent": 0 },
+    "Delete at the end of a line joins the one below": { "keys": ["One", "[Enter]", "two", "[ArrowUp]", "[End]", "[Delete]"], "value": "Onetwo", "sent": 0 },
+    "What is copied and pasted keeps its breaks": { "keys": ["One", "[Enter]", "two", "[Command+a]", "[Command+c]", "[ArrowRight]", "[Command+v]"], "value": "One\ntwoOne\ntwo", "sent": 0 }
+  }
+}

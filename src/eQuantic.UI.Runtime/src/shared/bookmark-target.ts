@@ -1,3 +1,13 @@
+import { atomizeEntries } from './style-atomizer';
+
+/**
+ * The class every bookmark carries (`decorate` in `lowering/walk.ts`, and the C# realizer with it): the room it keeps
+ * above itself, which `sticky-offset.ts` measures and publishes.
+ */
+export function bookmarkRoom(): string {
+  return atomizeEntries({ 'scroll-margin-top': 'var(--eq-anchor-offset, 0px)' }).class;
+}
+
 /**
  * The element a URL fragment names, or nothing.
  *

@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using eQuantic.UI.Code;
 using eQuantic.UI.Compiler.Services;
 using eQuantic.UI.Primitives;
 using FluentAssertions;
@@ -20,7 +21,9 @@ public class BrowserCapabilitiesTests
     [Fact]
     public void EachIsAnInterfaceOfTheSdk()
     {
-        var interfaces = typeof(ICamera).Assembly.GetExportedTypes().Where(type => type.IsInterface).Select(type => type.Name).ToHashSet();
+        // The vocabulary's, and the code engine's, whose server is a capability of its own (#2937).
+        var interfaces = new[] { typeof(ICamera).Assembly, typeof(ICodeServer).Assembly }
+            .SelectMany(assembly => assembly.GetExportedTypes()).Where(type => type.IsInterface).Select(type => type.Name).ToHashSet();
 
         Capabilities.Should().NotBeEmpty();
         Capabilities.Select(capability => capability.Interface).Should().OnlyHaveUniqueItems().And.BeSubsetOf(interfaces);

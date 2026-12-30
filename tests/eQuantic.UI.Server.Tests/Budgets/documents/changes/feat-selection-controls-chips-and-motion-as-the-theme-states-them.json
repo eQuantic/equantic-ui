@@ -1,0 +1,28 @@
+{
+  "deltaBytes": 4313,
+  "routes": {
+    "/": 4406,
+    "/404": 4175,
+    "/borders": 19342,
+    "/code": 4175,
+    "/control-states": 17185,
+    "/declarative": 4175,
+    "/diff": 4175,
+    "/focus": 4175,
+    "/focus/layers": 4175,
+    "/frames": 4175,
+    "/frames/inside": 4175,
+    "/gestures": 4175,
+    "/i18n": 4344,
+    "/layout": 4175,
+    "/markdown": 4175,
+    "/passkeys": 4175,
+    "/recovery-codes": 4175,
+    "/server-data": 4175,
+    "/shares": 4175,
+    "/sheet": 4175,
+    "/sheet-goldens": 4175,
+    "/uploads": 4175
+  },
+  "bought": "#2997, #2998, #3103, #3011, #2728 and #3012: an icon button, a chip, a checkbox, a radio, a switch and a slider take every part\u0027s look from the theme, a border leaves a gap for a child on it, and each channel of a transition has a motion of its own, a state\u0027s included"
+}

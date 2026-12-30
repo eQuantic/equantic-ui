@@ -64,24 +64,22 @@ export class CodeDocument {
 
     static fromText(text: string) {
         let lines: string[] = [];
-        let current = $eq.text.stringBuilder();
-        for (let i = 0; i < text.length; i = i + 1 | 0) {
-            let c = text[i];
-            if (c === '\r') {
-                if ((i + 1 | 0) < text.length && text[i + 1 | 0] === '\n') i = i + 1 | 0;
-                $eq.collections.listAdd(lines, current.toString());
-                current.clear();
-                continue;
-            }
-            if (c === '\n') {
-                $eq.collections.listAdd(lines, current.toString());
-                current.clear();
-                continue;
-            }
-            current.append(c);
+        let from = 0;
+        for (let at = CodeDocument.breakIn(text, from); at < text.length; at = CodeDocument.breakIn(text, from)) {
+            $eq.collections.listAdd(lines, text.slice(from, at));
+            from = CodeDocument.pastBreak(text, at);
         }
-        $eq.collections.listAdd(lines, current.toString());
+        $eq.collections.listAdd(lines, text.slice(from));
         return new CodeDocument(lines);
+    }
+
+    static breakIn(text: string, from: number) {
+        while (from < text.length && text[from] !== '\n' && text[from] !== '\r') from = from + 1 | 0;
+        return from;
+    }
+
+    static pastBreak(text: string, at: number) {
+        return text[at] === '\r' && (at + 1 | 0) < text.length && text[at + 1 | 0] === '\n' ? at + 2 | 0 : at + 1 | 0;
     }
 
     line(index: number) {
@@ -154,6 +152,13 @@ export class CodeDocument {
     lineEnd(position: CodePosition) {
         let here = this.clamp(position);
         return $eq.withPatch(here, { column: this._lines[here.line].length });
+    }
+
+    wordStart(position: CodePosition) {
+        let line = this.line(position.line);
+        let column = position.column;
+        while (column > 0 && CodeDocument.isWordChar(line[column - 1 | 0])) column = column - 1 | 0;
+        return new CodePosition(position.line, column);
     }
 
     wordAt(position: CodePosition) {

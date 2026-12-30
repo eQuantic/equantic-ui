@@ -23,6 +23,7 @@ import type { HtmlNode, RenderContext } from './types';
 import type { VisualNodeValue } from '../shared/nodes';
 import { RenderManager } from '../dom/renderer';
 import type { HydrationResult } from '../dom/reconciler';
+import { sayWhatWasUsed } from '../dom/used-fields';
 import { ElementRoots, enterPass, exitPass, lowerRoot } from '../shared/element-roots';
 import { renderComponentFailure } from '../shared/component-boundary';
 import { StatelessComponent, UiComponent } from './component';
@@ -134,13 +135,12 @@ export class LayoutHost {
   hydrate(container: HTMLElement): HydrationResult {
     const result = this.renderManager.hydrate(this.render(), container);
     this.mounted = true;
-    return result;
+    return sayWhatWasUsed(result);
   }
 
   /** Takes over a root another document drew (a page written as DOM, shown without the layout). */
   mountReconcile(container: HTMLElement, previousNode: HtmlNode | null): HtmlNode {
-    const node = this.render();
-    this.renderManager.adopt(node, container, previousNode);
+    const node = this.renderManager.adopt(this.render(), container, previousNode);
     this.mounted = true;
     return node;
   }

@@ -17,9 +17,10 @@ const hugging = () => new Box(new BoxStyle({ width: 120, height: 80 }));
 /** The `mask-image` of the wrapper a mask lowers to. */
 function maskImage(gradient: LinearOpacityGradient | RadialOpacityGradient): string {
   const style = effectiveStyle(new OpacityMask(gradient, hugging()).render());
-  const match = /mask-image: (.*?)(?:; [a-z-]+: |$)/.exec(style);
-  expect(match, `the wrapper carries the gradient: ${style}`).not.toBeNull();
-  return match![1];
+  const property = 'mask-image: ';
+  const declaration = style.split(';').find((part) => part.trimStart().startsWith(property));
+  expect(declaration, `the wrapper carries the gradient: ${style}`).toBeDefined();
+  return declaration!.trim().slice(property.length);
 }
 
 describe('opacityGradientCss writes each row of the C# OpacityMaskRealizerTests', () => {

@@ -19,11 +19,9 @@ ButtonTheme.Controls.Container.Small.Foreground  moves nothing  kept: a button's
 ButtonTheme.Controls.Container.XLarge.Foreground  moves nothing  kept: a button's ink is its kind's, which the slot's `Container` states for every kind, and a kind's look is laid over a size's of the same layer
 ButtonTheme.Controls.Container.XSmall.Foreground  moves nothing  kept: a button's ink is its kind's, which the slot's `Container` states for every kind, and a kind's look is laid over a size's of the same layer
 ButtonTheme.Controls.Selected  moves nothing  kept: the selected look of a control that toggles by its ladder, which is the icon button
-ChipTheme.CompactContainer.All.Disabled  moves nothing  kept: read by Chip.cs, in no cell the census draws
 ChipTheme.CompactContainer.All.Focus  moves nothing  kept: read by Chip.cs, in no cell the census draws
 ChipTheme.CompactContainer.All.Hover  moves nothing  kept: read by Chip.cs, in no cell the census draws
 ChipTheme.CompactContainer.All.Pressed  moves nothing  kept: read by Chip.cs, in no cell the census draws
-ChipTheme.CompactContainer.Filter.Disabled  moves nothing  kept: read by Chip.cs, in no cell the census draws
 ChipTheme.CompactContainer.Filter.Focus  moves nothing  kept: read by Chip.cs, in no cell the census draws
 ChipTheme.CompactContainer.Filter.Hover  moves nothing  kept: read by Chip.cs, in no cell the census draws
 ChipTheme.CompactContainer.Filter.Pressed  moves nothing  kept: read by Chip.cs, in no cell the census draws

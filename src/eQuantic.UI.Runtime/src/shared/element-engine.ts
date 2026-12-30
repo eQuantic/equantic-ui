@@ -18,7 +18,7 @@ import type { BuildOwner } from './components/BuildOwner';
 import type { ComponentElement } from './components/ComponentElement';
 import type { ElementIds } from './components/ElementIds';
 import type { NodeElement } from './components/NodeElement';
-import { noteBuilt } from './lowered-records';
+import { noteBuilding, noteBuilt } from './lowered-records';
 
 export interface ElementEngine {
   readonly BuildOwner: typeof BuildOwner;
@@ -77,8 +77,11 @@ export function liveOwner(build: BuildComponent): BuildOwner {
   const owner: BuildOwner = new (elementEngine().BuildOwner)(
     (component: UiComponent, context: BuildContext, depth: number) => {
       // What a render the page's owners asked for lowers again (lowered-records.ts, #1455).
-      noteBuilt(owner.building);
-      return build(component, context, depth, owner);
+      const position = owner.building;
+      noteBuilding(position);
+      const built = build(component, context, depth, owner);
+      noteBuilt(position, built, owner.rebuildingAll);
+      return built;
     },
     true,
     idsOfTheDocument(),

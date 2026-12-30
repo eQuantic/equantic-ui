@@ -1,0 +1,9 @@
+#nullable enable
+eQuantic.UI.Code.CodeActions.IsDrawn.get -> bool
+eQuantic.UI.Code.CodeActions.IsDrawn.set -> void
+eQuantic.UI.Code.CodeCompletion.IsDrawn.get -> bool
+eQuantic.UI.Code.CodeCompletion.IsDrawn.set -> void
+eQuantic.UI.Code.CodeHoverSession.IsDrawn.get -> bool
+eQuantic.UI.Code.CodeHoverSession.IsDrawn.set -> void
+eQuantic.UI.Code.CodeSignatureHelpSession.IsDrawn.get -> bool
+eQuantic.UI.Code.CodeSignatureHelpSession.IsDrawn.set -> void

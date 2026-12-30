@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { lowerVisualNode, type LoweringContext } from './lowering';
+import { apartLowering } from './lowering/walk';
+import { sectionInEffect } from './photon-context';
 import './overlay-nodes';
 import { photonTheme } from './design-system.generated';
 import type { HtmlNode } from '../core/types';
@@ -218,5 +220,14 @@ describe('the line a cut-out box declares', () => {
 
     expect(having(box, 'eq-cut-mark')).toHaveLength(1);
     expect(written(effectiveStyle(box))).toContain('--eq-cut-pad: 0px');
+  });
+
+  it('is not claimed by what a flying element draws apart from the page', () => {
+    const claim = { claimed: false, padding: 0 };
+
+    const drawn = apartLowering({ context: { ...ctx, cutout: claim }, section: sectionInEffect() }, 'flight').lower(mark as never)!;
+
+    expect(claim.claimed).toBe(false);
+    expect(having(drawn, 'eq-cut-mark')).toHaveLength(0);
   });
 });

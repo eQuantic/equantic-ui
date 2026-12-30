@@ -259,6 +259,9 @@ public class FlutterParityPinTests
             // Flutter's crossAxisExtent, which a grid counts its columns in (#2066).
             && HasMember("SliverConstraints", "CrossAxisExtent"),
         ["CustomScrollView"] = () => HasMember("CustomScrollView", "Slivers") && HasMember("CustomScrollView", "CacheExtent"),
+        // DIFFERENT: an alignment for each axis, the least move being the default (#676).
+        ["Scrollable.ensureVisible"] = () => HasMember("GlobalKey", "EnsureVisible") && HasMember("ScrollAlignment", "Nearest")
+            && HasMember("BuildOwner", "TakeReveals"),
         // PARTIAL: an extent the app states, never one a child measures.
         ["SliverList"] = () => HasMember("SliverList", "ItemExtent") && HasMember("SliverList", "ItemExtentBuilder"),
         // DIFFERENT: the extents are parameters and the look is declared, so there is no delegate and no builder of
@@ -324,7 +327,7 @@ public class FlutterParityPinTests
             && RuntimeModule("shared/lowering/strategies.ts").Contains("satisfies { [K in NodeKind]: TableEntry<K> }")
             && RuntimeModule("shared/lowering/strategies.ts").Contains("deferredTo('shared/code-surface-node')")
             && RuntimeModule("shared/code-surface-node.ts").Contains("import './lowering/code-surface'"),
-        // The shapes, ONE of three named: SingleChildNode holds the forty-four wrappers whose child
+        // The shapes, ONE of three named: SingleChildNode holds the forty-six wrappers whose child
         // is required, and FlexNode covers the flex containers only — nothing sits between VisualNode
         // and the four many-child nodes, or between it and the eleven leaves.
         //
@@ -332,11 +335,11 @@ public class FlutterParityPinTests
         // straight under VisualNode, and that wrapper then misses the arms written over the shape.
         // The COUNT was the first answer and is not enough either: swap a wrapper out for any other
         // node under the base and twenty-one is still twenty-one. So the row asks both — every node
-        // that wraps one required child IS one (the rule), and there are forty-four of them (the
+        // that wraps one required child IS one (the rule), and there are forty-six of them (the
         // measurement the audit's row quotes; Box wraps one child too, and its is optional). WrapperNode and ProxyNode stay in the negative set they were in while this row
         // was a GAP — a SECOND wrapper base would change the shape surface just as much as a first.
         ["SingleChildRenderObjectWidget"] = () => EveryOneChildNodeIsA("SingleChildNode")
-            && Descendants("SingleChildNode") == 45 && Has("FlexNode")
+            && Descendants("SingleChildNode") == 46 && Has("FlexNode")
             && Nothing("MultiChildNode", "LeafNode", "WrapperNode", "ProxyNode"),
 
         // 2 — layout
@@ -431,7 +434,10 @@ public class FlutterParityPinTests
         ["ScaleTransition"] = () => HasMember("LoopEffect", "Scale") && HasMember("LoopEffect", "Fade")
             && HasMember("LoopMotion", "Curve") && HasMember("LoopMotion", "Repeat") && HasMember("LoopMotion", "Phase")
             && Nothing("ScaleTransition", "FadeTransition", "AnimationController"),
-        ["Hero"] = () => Nothing("Hero", "SharedElement"),
+        // Flutter's name and its five knobs, and the rules of a flight written once for both targets (#1561).
+        ["Hero"] = () => HasMember("Hero", "Tag") && HasMember("Hero", "Motion") && HasMember("Hero", "Path")
+            && HasMember("Hero", "Shuttle") && HasMember("Hero", "Placeholder") && HasMember("HeroFlights", "Commit")
+            && HasMember("FlightPath", "Arc") && Nothing("SharedElement", "HeroController"),
         ["SpringSimulation"] = () => Has("SpringSpec") && HasMember("Simulation", "Dx") && Has("CurveSimulation")
             && Nothing("SpringSimulation", "FrictionSimulation", "GravitySimulation"),
 
