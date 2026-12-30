@@ -19,7 +19,7 @@
  */
 
 import { exception } from './exceptions';
-import { inInvariantCulture } from './format-culture';
+import { inInvariantCulture, inTheCultureInForce } from './format-culture';
 import { numberText, type NumberKind } from './number-text';
 import { answers, NUMBER, TEXT, type TypedNumber } from './protocols';
 import { isPair, isTuple } from './tuples';
@@ -85,7 +85,12 @@ function textOf(value: unknown, format: string | null, kind: NumberKind): string
   if (answers(value, NUMBER)) return numberText(value[NUMBER].value, format, value[NUMBER].kind);
   if (answers(value, TEXT)) return value[TEXT](format);
   // What takes no format writes its own text, as a value that is not IFormattable does in .NET.
-  return isPair(value) ? pairText(value) : isTuple(value) ? tupleText(value) : String(value);
+  if (typeof value === 'string') return value;
+  if (isPair(value)) return pairText(value);
+  if (isTuple(value)) return tupleText(value);
+  // Its `ToString()` is handed no culture, so it writes in the one in force, in an invariant conversion too:
+  // `string.Format(CultureInfo.InvariantCulture, "{0}", point)` in Portuguese is `Point { X = 1, Y = 2,5 }`.
+  return inTheCultureInForce(() => String(value));
 }
 
 /**

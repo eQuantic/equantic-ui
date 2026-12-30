@@ -8,7 +8,7 @@ export class TableScroll {
         this._targetDown = null;
         this._sent = false;
         this._lastTime = NaN;
-        this._viewport = new Size();
+        this._viewport = Size.$zero();
         this._gridAcross = 0;
         this._gridDown = 0;
         this._pinnedAcross = 0;
@@ -21,7 +21,7 @@ export class TableScroll {
         this._dragging = null;
         this._grab = 0;
         this._panning = false;
-        this._panAt = new Point();
+        this._panAt = Point.$zero();
         this._panTime = 0;
         this._velocityAcross = 0;
         this._velocityDown = 0;

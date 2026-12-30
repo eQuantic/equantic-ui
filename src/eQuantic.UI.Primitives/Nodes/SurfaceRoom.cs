@@ -9,5 +9,4 @@ namespace eQuantic.UI.Primitives;
 /// (<see cref="Anchored.ViewportInset"/>): a note stands whole inside it, over whatever the page has there.</param>
 /// <param name="Shown">The part of the surface in sight, inside every scroller and every box that clips around it, and
 /// empty when none is: a note is drawn only while its line is in it.</param>
-[ZeroConstructs("value-types.ts: `constructor(window = new Rect(), shown = new Rect())`.")]
 public readonly record struct SurfaceRoom(Rect Window, Rect Shown);
