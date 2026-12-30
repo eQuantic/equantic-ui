@@ -13,8 +13,9 @@ namespace eQuantic.UI.Native.Hosting;
 /// never have to learn that .NET on macOS has a library-validation problem.
 /// </para>
 /// <code>
-/// // The two below are HOLES IN THE SANDBOX, so the sandbox comes with them — on its own,
-/// // RequireNetworkClient() grants nothing, because nothing was blocking the connection.
+/// // The two below are HOLES IN THE SANDBOX, so on a Mac the sandbox comes with them — on its own,
+/// // RequireNetworkClient() grants nothing there, because nothing was blocking the connection.
+/// // On Android it is the permission every connection needs.
 /// builder.Entitlements.RequireAppSandbox();
 /// builder.Entitlements.RequireNetworkClient();
 /// builder.Entitlements.RequireUserSelectedFiles();
@@ -53,9 +54,12 @@ public sealed class PhotonEntitlementsBuilder
     public PhotonEntitlementsBuilder RequireUserSelectedFiles() =>
         Require(PhotonEntitlements.UserSelectedFiles);
 
-    /// <summary>Outgoing network connections from a SANDBOXED app: it is a hole in the sandbox, so
-    /// on its own — with no <see cref="RequireAppSandbox"/> — it changes nothing, because nothing
-    /// was blocking the connection.</summary>
+    /// <summary>Outgoing network connections: an API call, an update check. An app that opens one says so
+    /// here, whatever it ships on.
+    /// <para>On Android it is <c>android.permission.INTERNET</c>, and without it the system refuses every connection. A
+    /// Debug build does not show that: .NET for Android adds the permission there by itself, for its debugger.</para>
+    /// <para>On a Mac it is a hole in the sandbox, so on its own — with no <see cref="RequireAppSandbox"/> — it changes
+    /// nothing, because nothing was blocking the connection. An iPhone asks for nothing.</para></summary>
     public PhotonEntitlementsBuilder RequireNetworkClient() =>
         Require(PhotonEntitlements.NetworkClient);
 
