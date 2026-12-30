@@ -609,9 +609,14 @@ static void WriteCatalog(string outDir, string name, Action writeArtwork)
             .Number("version", 1))));
 
     // Apple reads the icon's LOCATION from the app manifest rather than from a build property, so
-    // the tool that writes the catalog writes that too.
+    // the tool that writes the catalog writes that too. It compares that text with the path the disk
+    // gives, letter by letter, so the folder is named as the disk has it: on a Mac the fonts' own
+    // `obj/equantic` may have made it first, and it is the same folder.
+    var folder = new DirectoryInfo(Path.Combine(outDir, "..")).Name;
+    var spelled = Directory.GetDirectories(Path.Combine(outDir, "..", "..")).Select(found => Path.GetFileName(found)).ToList();
+    if (!spelled.Contains(folder)) folder = spelled.First(name => name.Equals(folder, StringComparison.OrdinalIgnoreCase));
     File.WriteAllText(Path.Combine(outDir, "..", $"{name}.plist"), PropertyListWriter.Document(plist =>
-        plist.String("XSAppIconAssets", $"obj/eQuantic/Assets.xcassets/{name}.appiconset")));
+        plist.String("XSAppIconAssets", $"obj/{folder}/Assets.xcassets/{name}.appiconset")));
 }
 
 // Width and height straight out of the PNG header — no decoder needed to check a size.
