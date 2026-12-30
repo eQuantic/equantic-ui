@@ -5,5 +5,5 @@
   markup, and with the page's modules held back 300 ms the two specs that failed most pass ten times in a row. Six more
   already waited, or only read the page, and now wait the same way. A pull request's own run opens no browser, so a unit test reads
   the specs and names the line that opens a page nobody waits for. `main` brought the same wait to ten of them while this was open,
-  and one more spec, of a field's lines, that waited for the network to go quiet. A page opened with scripts off never hydrates, and
+  and two more specs that did not wait for it, of a field's lines and of a theme's borders. A page opened with scripts off never hydrates, and
   the test asks nothing of one ([#2968](https://github.com/eQuantic/equantic-ui/issues/2968)).
