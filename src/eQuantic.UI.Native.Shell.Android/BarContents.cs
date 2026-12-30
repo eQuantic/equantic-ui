@@ -16,13 +16,13 @@ internal readonly record struct BarContents(bool? Status, bool? Navigation)
     /// the view stands between the bars, on a ground of the system's own, so none does.
     /// </summary>
     /// <param name="mode">The mode the app draws in, its own choice or the system's.</param>
-    /// <param name="covered">How much of the app's view the bars cover, from each side.</param>
+    /// <param name="covered">How much of the app's view the bars cover, from each side: the system's measure, in dp.</param>
     internal static BarContents Over(ThemeMode mode, EdgeInsets covered)
     {
         bool? dark = mode == ThemeMode.Light;
         return new(
-            covered.Top > 0 ? dark : null,
+            covered.Top.Value > 0 ? dark : null,
             // Turned on its side, a phone with three buttons has them at the side.
-            covered.Bottom > 0 || covered.Start > 0 || covered.End > 0 ? dark : null);
+            covered.Bottom.Value > 0 || covered.Start.Value > 0 || covered.End.Value > 0 ? dark : null);
     }
 }
