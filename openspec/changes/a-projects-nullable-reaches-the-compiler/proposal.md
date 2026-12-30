@@ -15,6 +15,10 @@ showed `null` in the browser where .NET shows nothing. No diagnostic said so.
 - In a build where one project leaves annotations or warnings off, or a file turns annotations off itself, a text is
   believed to be there only where nothing can have left it null. C# warned nobody there of the nulls that code hands on, and
   reads them as texts in a project that has annotations on too, so a page wrote `null` for a text its library left null.
+- A file a tool generated and an Entity Framework migration, which turn annotations off in every project, do not make a build
+  such a one. What a generated file or a package compiled with annotations off answers is asked member by member.
+- A service a component takes in a project with annotations off is refused where the browser cannot have it (EQ2116), as in one
+  with them on, unless its default is null.
 - **BREAKING** The marker a package of write-once C# carries (`EqSourceLibrary.marker`, #2207) holds the same line, and an
   app's build stops on one that does not: the package is packed again with this SDK.
 - A host that hands no list (a test, a design tool) reads annotations as on, as every template's project has them.

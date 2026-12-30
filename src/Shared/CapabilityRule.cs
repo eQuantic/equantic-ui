@@ -66,19 +66,19 @@ internal static class CapabilityRule
     /// nullable context is a promise the parameter is never null; `IClock? clock` is the author
     /// saying they handle the target that does not have it.
     /// <para>
-    /// A file with nullable DISABLED gives no signal either way, and a missing capability there
-    /// stays what it always was — null, handled by whoever wrote it. Reading silence as a demand
-    /// would turn a working app into a throwing one on a compiler upgrade.
+    /// Code with annotations OFF gives no signal either way, and what runs throws for nothing there: a missing capability is
+    /// null, handled by whoever wrote it. The build does ask for one (<see cref="IsOptional"/>).
     /// </para>
     /// </summary>
     public static bool IsRequired(IParameterSymbol parameter) =>
         parameter.NullableAnnotation == NullableAnnotation.NotAnnotated;
 
     /// <summary>
-    /// Whether the component says it works without this one, <c>IClock? clock</c>. One written with annotations off says neither
-    /// (<see cref="IsRequired"/>): it throws for nothing when the service is missing, and the build still refuses a service the
-    /// app registers in a way no browser can build, which the server would hand out and the page would find null (EQ2116).
+    /// Whether the component says it works without this one: <c>IClock? clock</c>, and, where annotations are off and no mark can say
+    /// it, <c>IClock clock = null</c>, which .NET's container leaves null too. Any other the build refuses where no browser can have
+    /// it, one the app registers nowhere or in a way only the server can build (EQ2116): the page would find null.
     /// </summary>
     public static bool IsOptional(IParameterSymbol parameter) =>
-        parameter.NullableAnnotation == NullableAnnotation.Annotated;
+        parameter.NullableAnnotation == NullableAnnotation.Annotated
+        || parameter is { NullableAnnotation: NullableAnnotation.None, HasExplicitDefaultValue: true };
 }

@@ -21,7 +21,12 @@ None of that SHALL be believed in a build where the app or a project it referenc
 file turns annotations off itself. C# warned nobody there of the nulls that code hands on, and reads them everywhere else as
 texts that are there. In such a build a text SHALL count as one that may be null unless nothing can have left it so: a constant, a
 text put together, an object made in place, what a member of .NET's says it answers, a choice between those, and a variable given
-nothing else.
+nothing else. What an `as` finds, an element of a tuple, what an operator or a conversion of a type's own answers, and a member the
+source declares in one of .NET's namespaces SHALL be none of those.
+
+Two files that turn annotations off SHALL NOT make such a build: one a tool generated, and one that holds nothing but migrations of
+Entity Framework's, which hand nothing on. A member that says nothing of whether it answers a null, one of a generated file and one
+of a package compiled with annotations off, SHALL count by itself as one that may, in every build.
 
 A type's own conversion to a text SHALL be what is added, a class's and a struct's alike, and a null of a nullable struct
 SHALL be converted to a null, with no call to the operator, which adds nothing. On the left of a `??` it SHALL run over the
@@ -114,3 +119,15 @@ throwing.
 
 - **WHEN** a page of that build writes `var text = "["; text += "a".Trim(); return text + "]";`
 - **THEN** its module holds no guard for `text`
+
+#### Scenario: A member of a package compiled with annotations off
+
+- **WHEN** a page of a build whose projects all set `<Nullable>enable</Nullable>` shows `"[" + order.Name + "]"`, over an `Order`
+  of a package that sets none
+- **THEN** its module guards `order.Name`, and no text of the app's own
+
+#### Scenario: A migration with annotations off
+
+- **WHEN** a project with `<Nullable>enable</Nullable>` holds a migration as `dotnet ef` writes one, `#nullable disable` on its
+  first line
+- **THEN** its pages are written as they are without it

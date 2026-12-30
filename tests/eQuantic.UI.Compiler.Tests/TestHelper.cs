@@ -9,6 +9,11 @@ namespace eQuantic.UI.Compiler.Tests;
 
 public static class TestHelper
 {
+    /// <summary>A project as the templates write one, with nullable annotations on. What one that leaves them off writes is
+    /// <c>WhatCSharpCompiledTests</c>' to say (#3321).</summary>
+    private static readonly CSharpCompilationOptions AnAppsOptions =
+        new(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable);
+
     public static string ConvertExpression(string code, string? expectedType = null)
         => ConvertExpressionCore(code, expectedType).Js;
 
@@ -29,7 +34,7 @@ public static class TestHelper
                 .Where(path => path.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
                 .Select(path => (MetadataReference)TestReferences.Of(path))
                 .Concat(references ?? []),
-            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+            AnAppsOptions);
 
         var declaration = tree.GetRoot().DescendantNodes().OfType<ClassDeclarationSyntax>().First();
         return new TypeScriptEmitter { SymbolsAreAuthoritative = true }
@@ -137,7 +142,8 @@ public static class TestHelper
                 TestReferences.Of(Assembly.Load("System.Collections").Location),
                 // The same for a regular expression, whose refusals are asked of the strategy (#1131).
                 TestReferences.Of(typeof(System.Text.RegularExpressions.Regex).Assembly.Location)
-            });
+            },
+            AnAppsOptions);
             
         var semanticModel = compilation.GetSemanticModel(tree);
         converter.SetSemanticModel(semanticModel);
@@ -259,7 +265,7 @@ public static class TestHelper
                 TestReferences.Of(Assembly.Load("System.Runtime").Location),
                 TestReferences.Of(Assembly.Load("System.Collections").Location)
             },
-            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+            AnAppsOptions);
 
         var semanticModel = compilation.GetSemanticModel(tree);
 

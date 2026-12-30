@@ -65,6 +65,11 @@ internal static class CompilationExtensions
     /// <c>Nullable</c> is not <c>enable</c>, or a file that turns annotations off itself (<c>#nullable disable</c>). Such a null
     /// reads as a text that is there wherever it arrives, in a project that has annotations on too (#3321). A file that turns
     /// the warnings alone off keeps its annotations, as .NET's own generators write theirs, and is none of these.
+    /// <para>
+    /// Two files that turn them off are none either, so that one of them does not have every text of the app asked: one a tool
+    /// generated, as Razor writes a view's, whose members are each asked by themselves (<see cref="Strategies.TextNullness"/>), and a
+    /// migration of Entity Framework's, which hands nothing on.
+    /// </para>
     /// </summary>
     internal static bool LeavesNullsUnwarned(this Compilation compilation) =>
         Unwarned.GetValue(compilation, static whole => new StrongBox<bool>(
@@ -72,11 +77,20 @@ internal static class CompilationExtensions
 
     private static bool LeavesThemUnwarned(Compilation one) =>
         one.Options.NullableContextOptions != NullableContextOptions.Enable
-        || one.SyntaxTrees.Any(tree => tree.GetRoot() is { ContainsDirectives: true } root
-            && root.GetFirstDirective(line => line is NullableDirectiveTriviaSyntax
-            {
-                SettingToken.RawKind: (int)SyntaxKind.DisableKeyword, TargetToken.RawKind: not (int)SyntaxKind.WarningsKeyword,
-            }) is not null);
+        || one.SyntaxTrees.Any(tree => TurnsThemOff(tree) && one.GetSemanticModel(tree) is var model
+            // Where a file starts C# has annotations as the project sets them, and off in one a tool generated.
+            && model.GetNullableContext(0).AnnotationsEnabled() && !HoldsOnlyMigrations(tree, model));
+
+    private static bool TurnsThemOff(SyntaxTree tree) =>
+        tree.GetRoot() is { ContainsDirectives: true } root
+        && root.GetFirstDirective(line => line is NullableDirectiveTriviaSyntax
+        {
+            SettingToken.RawKind: (int)SyntaxKind.DisableKeyword, TargetToken.RawKind: not (int)SyntaxKind.WarningsKeyword,
+        }) is not null;
+
+    private static bool HoldsOnlyMigrations(SyntaxTree tree, SemanticModel model) =>
+        tree.GetRoot().DescendantNodes(node => node is not TypeDeclarationSyntax).OfType<TypeDeclarationSyntax>().ToList() is { Count: > 0 } types
+        && types.All(type => model.GetDeclaredSymbol(type)?.BaseType.IsNamed("Microsoft.EntityFrameworkCore.Migrations.Migration") == true);
 
     /// <summary>The twin names of the classes and structs under <paramref name="space"/>: those of the
     /// runtime's namespaces, or with <paramref name="source"/> those of every other namespace.</summary>

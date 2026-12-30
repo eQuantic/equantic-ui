@@ -642,21 +642,26 @@ public sealed class AnAppsOwnServiceTests : IClassFixture<AnAppsOwnServiceTests.
         built.Errors.Contains("error EQ2116").Should().Be(refused, built.Errors);
     }
 
-    [Fact]
-    public void AServicesImplementation_IsNotToldToMarkWhatItTakes()
+    [Theory]
+    [InlineData("enable")]
+    [InlineData("")]
+    public void AServicesImplementation_IsNotToldToMarkWhatItTakes(string nullable)
     {
         // Ledger is built by the container, so what it needs can only be registered.
-        using var solution = Solution(program: Program.Replace("services.AddTransient<IRates, Rates>();", ""));
+        using var solution = Solution(program: Program.Replace("services.AddTransient<IRates, Rates>();", "")).SetsNullable("Wallet", nullable);
         var built = solution.Build();
 
         built.Errors.Should().Contain("error EQ2116").And.Contain("IRates").And.NotContain("[NotAService]");
     }
 
-    [Fact]
-    public void AServiceTheComponentCanDoWithout_IsHandedOverAsItComes()
+    /// <summary>A project that leaves annotations off has no mark to write, and says it with the null .NET's container leaves there.</summary>
+    [Theory]
+    [InlineData("enable", "ILedger? ledger")]
+    [InlineData("", "ILedger ledger = null")]
+    public void AServiceTheComponentCanDoWithout_IsHandedOverAsItComes(string nullable, string parameter)
     {
-        using var solution = Solution(program: "var nothing = 0;\n", home: Home.Replace("Home(ILedger ledger)", "Home(ILedger? ledger)")
-            .Replace("ledger.Balance > 0", "ledger is not null").Replace("new BalanceCard(ledger),", ""));
+        using var solution = Solution(program: "var nothing = 0;\n", home: Home.Replace("Home(ILedger ledger)", $"Home({parameter})")
+            .Replace("ledger.Balance > 0", "ledger is not null").Replace("new BalanceCard(ledger),", "")).SetsNullable("App", nullable);
         var built = solution.Build();
 
         built.Failed.Should().BeFalse(built.Errors);

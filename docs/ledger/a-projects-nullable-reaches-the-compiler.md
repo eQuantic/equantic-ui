@@ -6,4 +6,7 @@
   member, an inferred type, a pattern or the page's own record. So in a build with one, a text is believed only where nothing can
   have left it null. The first rule followed the ways one arrives, and its review found six it did not. The
   marker of a source library holds it too: one packed before stops the build. The cases of a solution run on both sides through
-  one helper, `CasesOfASolution`, and the hydration site references a class library whose project says nothing of nullable types.
+  one helper, `CasesOfASolution`, and `tests/UnannotatedSite` is a site over a class library whose project says nothing of nullable
+  types. It was a page of the hydration site first, and had every page of it built in the guarded mode, which left the other with no
+  site. The second review found what the rule still believed, a tuple's element by its name, an `as`, a conversion to a text, and
+  what turned it on for nothing: every migration Entity Framework writes begins with `#nullable disable`.

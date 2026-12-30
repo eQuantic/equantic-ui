@@ -1,4 +1,4 @@
-namespace HydrationSite.Library;
+namespace UnannotatedSite.Library;
 
 /// <summary>Who signed a note: a text, or a null one where nobody did, which this project's C# says nothing of.</summary>
 public static class Signature

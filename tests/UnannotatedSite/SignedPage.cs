@@ -1,7 +1,7 @@
 using eQuantic.UI.Primitives;
-using HydrationSite.Library;
+using UnannotatedSite.Library;
 
-namespace HydrationSite.Pages;
+namespace UnannotatedSite;
 
 /// <summary>
 /// What a project that leaves nullable types off answers (#3321): a null text of it shows nothing on the server, and showed

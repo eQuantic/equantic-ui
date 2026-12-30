@@ -9,6 +9,10 @@ none, as the C# compiler did. A list that does not say a project's symbols or it
 stop the build. A host that hands no such list SHALL read the project's directory, with no symbol defined
 and with nullable annotations on.
 
+A service a component's constructor takes SHALL be asked of the app in a project that leaves annotations off
+as in one that has them on: the build refuses one the browser cannot have, unless the parameter says the
+component works without it, with a `?`, or with a null default where no `?` can be written.
+
 #### Scenario: A branch under #if
 
 - **WHEN** a type of the app answers `debug` under `#if DEBUG`, `net10` under `#elif NET10_0_OR_GREATER`
@@ -42,6 +46,11 @@ and with nullable annotations on.
 - **WHEN** a project sets no `Nullable`, or `disable`, and joins, interpolates or appends a `string` or a
   class of its own that is null
 - **THEN** the browser shows nothing for it, as .NET does
+
+#### Scenario: A service nobody registers, in a project that leaves nullable types off
+
+- **WHEN** a component of a project that sets no `Nullable` takes `ILedger ledger`, and the app registers none
+- **THEN** the build stops with EQ2116; it takes `ILedger ledger = null` as one the component works without
 
 #### Scenario: A referenced project's own nullable context
 
