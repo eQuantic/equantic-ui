@@ -96,8 +96,8 @@ public sealed class ALoopWalksItsEnumeratorTests
     /// <summary>What the browser has no form of fails the build at what the loop walks, once.</summary>
     [Theory]
     [InlineData("await foreach (var x in new Odd()) n += x;", "Turn.MoveNextAsync()", "'new Odd()'")]
-    [InlineData("await foreach (var x in Ticks(4).Where(x => x > 1)) n += x;", "Where", "Ticks(4).Where(x => x > 1)")]
-    [InlineData("n = await Ticks(4).CountAsync();", "CountAsync", "Ticks(4).CountAsync()")]
+    [InlineData("await foreach (var x in Ticks(4).Where(x => x > 1)) n += x;", "'System.Linq.AsyncEnumerable.Where'", "Home.cs(15,")]
+    [InlineData("n = await Ticks(4).CountAsync();", "'System.Linq.AsyncEnumerable.CountAsync'", "Home.cs(15,")]
     public void AWalkTheBrowserHasNoFormOf_IsRefused(string walked, string member, string at)
     {
         using var solution = Of(false, "    public async Task<int> Go() { var n = 0; " + walked + " return n; }",

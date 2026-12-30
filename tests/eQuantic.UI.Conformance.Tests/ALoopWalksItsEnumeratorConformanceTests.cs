@@ -1,4 +1,4 @@
-using eQuantic.UI.Conformance.Tests.Harness;
+using eQuantic.UI.Conformance.Tests.Infrastructure;
 using Xunit;
 
 namespace eQuantic.UI.Conformance.Tests;
