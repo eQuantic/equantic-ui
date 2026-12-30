@@ -11,8 +11,8 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies;
 
 /// <summary>
 /// A value C# holds as <c>object</c>, <c>ValueType</c>, <c>Enum</c> or an interface whose .NET type the browser
-/// cannot read from the value itself (#552, #742, #768, #954, #2499, #3169). An enum member is its key (or a flags enum's
-/// number), a float a number and a char a text of one character there, so a boxing conversion of any of them boxes it with
+/// cannot read from the value itself (#552, #742, #768, #954, #2499, #3169, #3382). An enum member is its key (or a flags enum's
+/// number), a float a number, a char a text of one character and a Guid its text there, so a boxing conversion of any of them boxes it with
 /// its type (<c>utils/box.ts</c>), and an unboxing asks the box. A value tuple and a pair are arrays, so boxing one makes an
 /// array of its own whose items are boxed so (<c>utils/tuples.ts</c>). A list and an array are one JavaScript array with a
 /// value tuple, so the conversion of either to <c>object</c> marks it as compared by reference (<c>utils/marks.ts</c>). Read
@@ -33,10 +33,19 @@ internal static class Boxing
         _ => type.ToDisplayString(),
     };
 
-    /// <summary>Whether a value of <paramref name="type"/> is boxed with its type: an enum, a float or a char, or a
+    /// <summary>Whether a value of <paramref name="type"/> is boxed with its type: an enum, a float, a char or a Guid, or a
     /// nullable one, whose value boxes as the underlying type's.</summary>
     internal static bool Carries(ITypeSymbol? type) =>
-        type?.UnwrapNullable() is { SpecialType: SpecialType.System_Single or SpecialType.System_Char } or INamedTypeSymbol { TypeKind: TypeKind.Enum };
+        type?.UnwrapNullable() is { SpecialType: SpecialType.System_Single or SpecialType.System_Char } or INamedTypeSymbol { TypeKind: TypeKind.Enum }
+        || IsAGuid(type);
+
+    /// <summary>Whether a value of <paramref name="type"/> is a Guid, or a nullable one, which the browser holds as its text.</summary>
+    internal static bool IsAGuid(ITypeSymbol? type) => type.UnwrapNullable().IsNamed("System.Guid");
+
+    /// <summary>What the formatter is handed to write a value of <paramref name="type"/> in a format: a Guid in its box, which knows the
+    /// format's letters, and any other value as it is. The text a Guid is there lost the format (#3339).</summary>
+    internal static JsExpr Formattable(ITypeSymbol? type, JsExpr value, ConversionContext context) =>
+        IsAGuid(type) ? Box(type!, value, context) : value;
 
     /// <summary>Whether a value of <paramref name="type"/> leaves a box when it is unboxed: one a box carries, or a tuple
     /// or a pair that holds one, at any depth, whose items are boxed one by one.</summary>
@@ -123,13 +132,13 @@ internal static class Boxing
             && (home.SpecialType == SpecialType.System_Array && name is not ("IndexOf" or "LastIndexOf")
                 || home.ToDisplayString() == "System.Linq.Enumerable"));
 
-    /// <summary>Whether a boxing is of a char or a tuple a call of .NET's is handed to print, whose lowering writes it by its
+    /// <summary>Whether a boxing is of a char, a Guid or a tuple a call of .NET's is handed to print, whose lowering writes it by its
     /// type: <c>string.Format("{0}", c)</c> and its siblings. Nothing else reads the box, so none is made (#3169). The console
     /// prints the text of any one value it is handed (#3280), so none is made for it either.</summary>
     internal static bool IsPrinted(IConversionOperation conversion)
     {
         if (!conversion.IsImplicit || conversion.Operand.Type?.UnwrapNullable() is not { } value) return false;
-        var printed = value is { SpecialType: SpecialType.System_Char } or INamedTypeSymbol { IsTupleType: true };
+        var printed = value is { SpecialType: SpecialType.System_Char } or INamedTypeSymbol { IsTupleType: true } || IsAGuid(value);
         if (!printed && !ChangesWhenBoxed(value)) return false;
         return TakenBy(conversion) is { } method
             && method.ContainingType.ToDisplayString() switch
@@ -142,7 +151,7 @@ internal static class Boxing
             };
     }
 
-    /// <summary><c>$eq.box(value, type[, shape])</c>: the boxing of an enum member, a float or a char, and an array of its own
+    /// <summary><c>$eq.box(value, type[, shape])</c>: the boxing of an enum member, a float, a char or a Guid, and an array of its own
     /// for a tuple or a pair that holds one, or a list, each item held as it is once it is an <c>object</c> alone.</summary>
     internal static JsExpr Box(ITypeSymbol type, JsExpr value, ConversionContext context)
     {
@@ -188,7 +197,7 @@ internal static class Boxing
 
     /// <summary>
     /// The unboxing to <paramref name="type"/>: an enum asks the box for its member, a primitive value type (a
-    /// number, a bool, a char) for what a box of its type holds, a box of any other type and a value that cannot be
+    /// number, a bool, a char) and a Guid for what a box of its type holds, a box of any other type and a value that cannot be
     /// one refused, a struct or a record struct of the app's, whose twin is a class, for an instance of it (#2488), and a
     /// tuple or a pair for one of its items' types, each out of its box (#3169). A type parameter's type is no value the browser
     /// has, so the value leaves the box it is in, whatever its type, and is held as every value of a type parameter is; a sequence
@@ -241,12 +250,12 @@ internal static class Boxing
         if (underlying?.SpecialType is not (SpecialType.System_Boolean or SpecialType.System_Char or SpecialType.System_SByte
             or SpecialType.System_Byte or SpecialType.System_Int16 or SpecialType.System_UInt16 or SpecialType.System_Int32
             or SpecialType.System_UInt32 or SpecialType.System_Int64 or SpecialType.System_UInt64 or SpecialType.System_Single
-            or SpecialType.System_Double or SpecialType.System_Decimal))
+            or SpecialType.System_Double or SpecialType.System_Decimal) && !IsAGuid(underlying))
             return null;
         context.UsedHelpers.Add(Eq.Import);
         return nullable
-            ? JsExpr.Call(JsExpr.Identifier(Eq.Unbox), value, JsExpr.Literal(JsStringLiteral.Quote(NameOf(underlying))), JsExpr.Literal("true"))
-            : JsExpr.Call(JsExpr.Identifier(Eq.Unbox), value, JsExpr.Literal(JsStringLiteral.Quote(NameOf(underlying))));
+            ? JsExpr.Call(JsExpr.Identifier(Eq.Unbox), value, JsExpr.Literal(JsStringLiteral.Quote(NameOf(underlying!))), JsExpr.Literal("true"))
+            : JsExpr.Call(JsExpr.Identifier(Eq.Unbox), value, JsExpr.Literal(JsStringLiteral.Quote(NameOf(underlying!))));
     }
 
     /// <summary>
@@ -488,7 +497,7 @@ internal static class Boxing
 
     /// <summary>
     /// How a value held as <paramref name="input"/> is read once a test has said it is a <paramref name="type"/>: out of
-    /// its box where that is a member, a float or a char, or a tuple that holds one, in one where such a value is read as a
+    /// its box where that is a member, a float, a char or a Guid, or a tuple that holds one, in one where such a value is read as a
     /// type it is boxed into (<c>tone is Enum e</c>), told the text its type writes where it is held as one from then on
     /// (<see cref="AsHeld"/>), and as it is otherwise.
     /// </summary>
@@ -498,7 +507,7 @@ internal static class Boxing
         : access;
 
     /// <summary><paramref name="value"/>, a name, as a <paramref name="type"/> out of the box it may be in, with nothing asked of it: a
-    /// member, a float, a char, a tuple or a pair that holds one, or a type parameter's value. Any other type's is the value itself.</summary>
+    /// member, a float, a char, a Guid, a tuple or a pair that holds one, or a type parameter's value. Any other type's is the value itself.</summary>
     internal static JsExpr Unboxed(ITypeSymbol type, JsExpr value, ConversionContext context)
     {
         if (!IsOpened(type)) return value;
@@ -583,7 +592,7 @@ internal static class Boxing
         };
     }
 
-    /// <summary><c>$eq.isItemOf(value, type[, shape])</c>: the test of an item a tuple's unboxing takes for an enum, a float or a char.</summary>
+    /// <summary><c>$eq.isItemOf(value, type[, shape])</c>: the test of an item a tuple's unboxing takes for an enum, a float, a char or a Guid.</summary>
     private static string IsItemOf(ITypeSymbol item, string access, ConversionContext context)
     {
         context.UsedHelpers.Add(Eq.Import);
@@ -592,7 +601,7 @@ internal static class Boxing
         return $"{Eq.IsItemOf}({access}, {JsStringLiteral.Quote(NameOf(type))}{shape})";
     }
 
-    /// <summary><c>$eq.isBox(value, type)</c>: the test of a boxed value for an enum, a float or a char.</summary>
+    /// <summary><c>$eq.isBox(value, type)</c>: the test of a boxed value for an enum, a float, a char or a Guid.</summary>
     internal static string IsBox(ITypeSymbol type, string access, ConversionContext context)
     {
         context.UsedHelpers.Add(Eq.Import);

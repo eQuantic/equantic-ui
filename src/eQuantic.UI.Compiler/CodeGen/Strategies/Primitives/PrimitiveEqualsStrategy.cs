@@ -13,8 +13,8 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies.Primitives;
 /// bound tree still shows it, before C# boxed it. One of another type answers false with both values
 /// evaluated. A value already held as <c>object</c> has lost its type and compares by what it holds: two
 /// values of one JavaScript kind are found equal there (an int and a double, a long and a ulong), which is
-/// the limit of a value held as <c>object</c> (#552). A float and a char are in a box there, which says
-/// their type, so the receiver is boxed to be compared with it (#954, #3169).
+/// the limit of a value held as <c>object</c> (#552). A float, a char and a Guid are in a box there, which says
+/// their type, so the receiver is boxed to be compared with it (#954, #3169, #3382).
 /// A double and a float go through <c>$eq.equals</c>, where NaN equals NaN as their <c>Equals</c> holds it,
 /// and a decimal, which is an object, through its own <c>equals</c>.
 /// </summary>
@@ -26,11 +26,11 @@ public class PrimitiveEqualsStrategy : IExpressionIrStrategy
         node is InvocationExpressionSyntax invocation
         && invocation.TryGetInstanceCall(out _, out _)
         && context.SemanticHelper.GetSymbol(invocation) is IMethodSymbol { Name: "Equals", IsStatic: false, Parameters.Length: 1 } method
-        && method.ContainingType.SpecialType is SpecialType.System_Boolean or SpecialType.System_Char
+        && (Boxing.IsAGuid(method.ContainingType) || method.ContainingType.SpecialType is SpecialType.System_Boolean or SpecialType.System_Char
             or SpecialType.System_SByte or SpecialType.System_Byte or SpecialType.System_Int16 or SpecialType.System_UInt16
             or SpecialType.System_Int32 or SpecialType.System_UInt32 or SpecialType.System_Int64 or SpecialType.System_UInt64
             or SpecialType.System_IntPtr or SpecialType.System_UIntPtr
-            or SpecialType.System_Single or SpecialType.System_Double or SpecialType.System_Decimal;
+            or SpecialType.System_Single or SpecialType.System_Double or SpecialType.System_Decimal);
 
     public JsExpr ConvertIr(SyntaxNode node, ConversionContext context)
     {
@@ -47,7 +47,7 @@ public class PrimitiveEqualsStrategy : IExpressionIrStrategy
             return JsExpr.Call(JsExpr.Identifier(Eq.EqualsInstance), receiver, other, JsExpr.Literal("null"));
         }
 
-        // A float's and a char's Equals(object) is its box's: the argument was boxed for the call, so the receiver is too.
+        // A float's, a char's and a Guid's Equals(object) is its box's: the argument was boxed for the call, so the receiver is too.
         var boxed = Boxing.Carries(home) && StructuralEqualsStrategy.IsObjectEquals(context.SemanticHelper.GetSymbol(invocation));
         if (boxed || home.SpecialType is SpecialType.System_Single or SpecialType.System_Double or SpecialType.System_Decimal)
         {
