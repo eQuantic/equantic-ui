@@ -111,8 +111,7 @@ function isUntoldCollection(value: unknown): boolean {
  */
 export function collectionText(value: unknown): string {
   if (value === null || value === undefined) return '';
-  const unsaid = isAnArray(value) || (value as object).toString === Object.prototype.toString;
-  return unsaid ? (heldText(value) ?? ANY_COLLECTION) : format(value, null);
+  return isAnArray(value) ? (heldText(value) ?? ANY_COLLECTION) : format(value, null);
 }
 
 /**
