@@ -122,13 +122,14 @@ public sealed class TextInputSession
     /// The keyboard's action key on a single-line field (Done): the field submits, as Enter does on a
     /// desktop, and then the edit ends and the keyboard goes down, which is what that key does on a
     /// phone (Flutter's <c>TextInputAction.done</c> unfocuses the same way). A submit that moved the
-    /// caret to another field keeps it there. Answers false when the keyboard is not editing a field,
-    /// or the caret has left the one it was editing.
+    /// caret to another field keeps it there. A keyboard with an action key beside its Enter submits a field
+    /// of several lines the same way, whose Enter is a line. Answers false when the keyboard is not editing a
+    /// field, or the caret has left the one it was editing.
     /// </summary>
     public bool Submit()
     {
         if (!OnItsField) return false;
-        _host.KeyDown("Enter");
+        _host.KeyDown("Enter", _host.TextTarget is { Lines: > 1 } ? KeyModifiers.Command : KeyModifiers.None);
         if (_host.FocusedId == _focus) _host.EndEditing();
         return true;
     }
