@@ -26,7 +26,7 @@ public class RuntimeSourceMapTests
 
     /// <summary>
     /// End to end, against the bytes the Server serves: a statement of <c>SheetController</c>'s
-    /// constructor, found in the module of the runtime's set that carries it, leads through that module's embedded map
+    /// constructor's body (a field's start is no statement: it is declared with the field, #3249), found in the module of the runtime's set that carries it, leads through that module's embedded map
     /// to the C# line the twin's own map gives that statement. The sheet engine is not in the core (#2196): a
     /// page loads it where it reaches it, and a frame inside it is named by its C# all the same.
     /// </summary>
@@ -36,7 +36,7 @@ public class RuntimeSourceMapTests
         var root = Repository.Root();
         var components = Path.Combine(root, "src", "eQuantic.UI.Runtime", "src", "shared", "components");
         var module = File.ReadAllLines(Path.Combine(components, "SheetController.ts"));
-        var tsLine = Array.FindIndex(module, line => line.Trim() == "this.revealVersion = 0;");
+        var tsLine = Array.FindIndex(module, line => line.Trim() == "this.entry.folding.enabled = false;");
         tsLine.Should().BeGreaterThan(0, "the anchor is a statement SheetController's constructor holds");
         // The module's map is the runtime's project's build output (#2164), written when the Server's build composed
         // the served runtime's map with it.
@@ -45,7 +45,7 @@ public class RuntimeSourceMapTests
         var expected = Mappings(stageOne.RootElement)[tsLine].Should().NotBeEmpty("eqc maps the statement").And.Subject.First();
 
         // The statement is in one module of the set, which splits what its entries share into chunks, and not in the core.
-        const string anchor = "this.revealVersion=0";
+        const string anchor = "this.entry.folding.enabled=";
         var served = new ServedRuntime();
         var file = served.Modules().Where(each => System.Text.Encoding.UTF8.GetString(served.Bytes(each)).Contains(anchor, StringComparison.Ordinal)).ToList();
         file.Should().ContainSingle("the set holds the statement once");
