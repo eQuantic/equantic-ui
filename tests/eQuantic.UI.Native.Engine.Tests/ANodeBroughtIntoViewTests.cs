@@ -468,6 +468,20 @@ public class ANodeBroughtIntoViewTests
     }
 
     [Fact]
+    public void WhatTheWindowCutsOfAPage_ShowsNoNode_WithNothingFloatingOverIt()
+    {
+        var row = new GlobalKey();
+        // 50 of the page stand above the window, which shows none of it there.
+        var raised = new Box(new BoxStyle { Width = SizeValue.Fill, Height = Height, Transform = Transform2D.Translate(0, -50) },
+            Filling(Lines(Sized(900), Sized(40, row), Sized(900))));
+        var host = Mount(raised);
+
+        row.EnsureVisible(ScrollAlignment.Start);
+
+        Landed(host, row).Y.Should().BeApproximately(0, 0.01f);
+    }
+
+    [Fact]
     public void AWheelDuringTheGlide_TakesThePageWhereItStands()
     {
         var key = new GlobalKey();
