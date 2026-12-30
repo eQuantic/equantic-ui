@@ -2,6 +2,7 @@ using System.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Operations;
+using eQuantic.UI.Compiler.CodeGen.Extensions;
 using eQuantic.UI.Compiler.CodeGen.Ir;
 
 namespace eQuantic.UI.Compiler.CodeGen.Strategies;
@@ -27,7 +28,7 @@ public static class StringConversion
         if (operand is LiteralExpressionSyntax { RawKind: (int)Microsoft.CodeAnalysis.CSharp.SyntaxKind.NullLiteralExpression })
             return JsExpr.Literal("''");
 
-        var type = context.SemanticHelper.GetType(operand);
+        var type = TypeOf(operand, context);
         if (type is null) return converted;
 
         // A member written by name folds to the name it is.
@@ -44,6 +45,12 @@ public static class StringConversion
 
         return OfRead(operand, type, converted, context);
     }
+
+    /// <summary>The type a value on its way into text has. A conditional or a switch whose arms share none has none of its own: it is
+    /// the type it is handed as.</summary>
+    private static ITypeSymbol? TypeOf(ExpressionSyntax operand, ConversionContext context) =>
+        context.SemanticHelper.GetType(operand)
+        ?? (operand.Bare() is ConditionalExpressionSyntax or SwitchExpressionSyntax ? context.SemanticHelper.GetConvertedType(operand) : null);
 
     /// <summary>
     /// What a <c>+=</c> of text leaves in its target: what the target held as the text C# would make of it, then
@@ -65,19 +72,20 @@ public static class StringConversion
         compound is { OperatorKind: BinaryOperatorKind.Add, OperatorMethod: null,
             Type.SpecialType: SpecialType.System_String or SpecialType.System_Object };
 
-    /// <summary>A value read from <paramref name="read"/> as text: a text that may be null in spite of what C#'s flow says of
-    /// it (<see cref="TextNullness"/>) reads as itself or as nothing.</summary>
+    /// <summary>A value read from <paramref name="read"/> as text: one that may be null in spite of what C#'s flow says of
+    /// it (<see cref="TextNullness"/>) reads as its text or as nothing.</summary>
     private static JsExpr OfRead(ExpressionSyntax read, ITypeSymbol type, JsExpr converted, ConversionContext context) =>
-        type.SpecialType == SpecialType.System_String && TextNullness.Outlives(read, context)
-            ? OrNothing(converted)
-            : Of(type, converted, context);
+        !type.IsReferenceType || !TextNullness.Outlives(read, context) ? Of(type, converted, context)
+        : type.SpecialType == SpecialType.System_String ? OrNothing(converted)
+        : Of(type.WithNullableAnnotation(NullableAnnotation.Annotated), converted, context);
 
     /// <summary>What a user-defined conversion to a text answers, as the text C# adds: its operator may answer null, and a
     /// nullable value that holds none is converted to one.</summary>
     internal static JsExpr OfConverted(IMethodSymbol conversion, ITypeSymbol? from, JsExpr converted) =>
         conversion.ReturnType.NullableAnnotation == NullableAnnotation.NotAnnotated && !from.IsNullableValue() ? converted : OrNothing(converted);
 
-    private static JsExpr OrNothing(JsExpr text) => JsExpr.Binary(text, "??", JsExpr.Literal("''"));
+    /// <summary>A value written as nothing where it is null.</summary>
+    internal static JsExpr OrNothing(JsExpr text) => JsExpr.Binary(text, "??", JsExpr.Literal("''"));
 
     /// <summary>
     /// A value of <paramref name="type"/> as the string C# would make of it, the type alone deciding:
@@ -451,12 +459,25 @@ public static class StringConversion
     /// </summary>
     internal static JsExpr ToText(ExpressionSyntax operand, JsExpr converted, ConversionContext context)
     {
-        var text = ToDotNetString(operand, converted, context);
-        return ReferenceEquals(text, converted)
-            && context.SemanticHelper.GetType(operand)?.SpecialType != SpecialType.System_String
+        if (operand is LiteralExpressionSyntax { Token.Value: string } or InterpolatedStringExpressionSyntax) return converted;
+        return AsText(TypeOf(operand, context), converted, ToDotNetString(operand, converted, context));
+    }
+
+    /// <summary>As <see cref="ToText"/>, for what a user-defined <paramref name="conversion"/> answered, which is null where the
+    /// nullable value it converts holds none.</summary>
+    internal static JsExpr TextOf(IConversionOperation conversion, JsExpr converted, ConversionContext context)
+    {
+        var type = conversion.Type!;
+        return type.SpecialType == SpecialType.System_String
+            ? OfConverted(conversion.OperatorMethod!, conversion.Operand.Type, converted)
+            : AsText(type, converted, Of(type, converted, context));
+    }
+
+    /// <summary>What a concatenation leaves as it is is text already where it is a string.</summary>
+    private static JsExpr AsText(ITypeSymbol? type, JsExpr converted, JsExpr text) =>
+        ReferenceEquals(text, converted) && type?.SpecialType != SpecialType.System_String
             ? JsExpr.Callish($"String({JsExprWriter.Write(converted)})")
             : text;
-    }
 
     private static bool IsAlwaysNonNull(ExpressionSyntax expression, ConversionContext context) =>
         (expression.Parent is MemberAccessExpressionSyntax access
@@ -483,7 +504,7 @@ public static class StringConversion
     /// </summary>
     internal static JsExpr InvariantText(ExpressionSyntax operand, JsExpr converted, ConversionContext context)
     {
-        var type = context.SemanticHelper.GetType(operand);
+        var type = TypeOf(operand, context);
         var real = type.UnwrapNullable() ?? type;
         // A value held as an object, or as dynamic, may be a number or a date: the formatter reads it, in the
         // invariant culture, where its text was the page's (Copilot's review of #958).
@@ -526,9 +547,10 @@ public static class StringConversion
         && value is sbyte and >= 0 or short and >= 0 or int and >= 0 or long and >= 0;
 
     /// <summary>Whether JavaScript's own string of this type differs from .NET's: booleans, anything
-    /// nullable, and a bare <c>object</c> (which may hold either).</summary>
+    /// that may be null, which code with no nullable context has not said it cannot be, and a bare
+    /// <c>object</c> (which may hold either).</summary>
     private static bool NeedsFormatting(ITypeSymbol type) =>
         type.SpecialType is SpecialType.System_Boolean or SpecialType.System_Object
         || type.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T
-        || (type.IsReferenceType && type.NullableAnnotation == NullableAnnotation.Annotated);
+        || (type.IsReferenceType && type.NullableAnnotation != NullableAnnotation.NotAnnotated);
 }

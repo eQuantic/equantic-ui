@@ -29,7 +29,7 @@ const INVARIANT_LOCALE = 'en-US';
 let invariantDepth = 0;
 
 /** What `write` writes, in the invariant culture whoever reads the page. */
-export function inInvariantCulture(write: () => string): string {
+export function inInvariantCulture<T>(write: () => T): T {
   invariantDepth++;
   try {
     return write();

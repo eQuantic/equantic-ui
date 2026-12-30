@@ -62,8 +62,8 @@ export function isAnonymous(value: unknown): boolean {
 
 /**
  * The tag a box carries (`utils/box.ts`), read where a module the box itself imports meets one: an enum's text
- * handed a member that was boxed for a call whose lowering prints it by its type (`StringBuilder.Append(object)`,
- * a `Console.WriteLine(object)`), which is the member's text either way.
+ * handed a member that was boxed for a call whose lowering prints it by its type (`StringBuilder.Append(object)`),
+ * which is the member's text either way.
  */
 export const BOXED = Symbol('eq.boxed');
 
