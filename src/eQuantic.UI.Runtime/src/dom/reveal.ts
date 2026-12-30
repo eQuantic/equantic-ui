@@ -189,8 +189,15 @@ function headerAround(element: Element, view: View): Header | null {
   }
   if (header === null) return null;
   const { top, height } = header.getBoundingClientRect();
-  const line = view.room.top + offsetOf(header) * view.scale.y;
-  return { top, line, last: (sectionOf(header)?.getBoundingClientRect().bottom ?? top) - height };
+  const { element: box, surface, room, scale } = view;
+  const line = room.top + offsetOf(header) * scale.y;
+  const section = sectionOf(header);
+  // A header that stands in the view itself has all it scrolls for a section, and the view's own box is only what it shows.
+  const end =
+    section === box
+      ? room.top + (surface.scrollHeight - surface.scrollTop) * scale.y
+      : (section?.getBoundingClientRect().bottom ?? top);
+  return { top, line, last: end - height };
 }
 
 /**

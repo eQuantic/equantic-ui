@@ -577,4 +577,27 @@ describe('a node in a pinned header', () => {
     ask(page([0, 900, 1000, 40]).tab, 'start');
     expect(went.map(({ to }) => to.top)).toEqual([900]);
   });
+
+  it('stays pinned to the end of what the view scrolls, where it stands in the view itself', () => {
+    const [row, tab] = [new GlobalKey(), new GlobalKey()];
+    const panel = lay(document.body, {
+      style: SCROLLS_DOWN,
+      box: [0, 700, 1000, 300],
+      content: [1000, 3000],
+    });
+    const header = lay(panel, {
+      style: 'position: sticky; top: 0px',
+      box: [0, 700, 1000, 40],
+      pinned: true,
+    });
+    lay(header, { box: [0, 710, 100, 20], key: tab });
+    lay(panel, { box: [0, 1500, 1000, 50], key: row });
+
+    bringIntoView([request(row, 'start'), request(tab, 'start')]);
+    // The panel scrolled 760, and the tab is still at 710: the page brings it to the top from there.
+    expect(went.map(({ view, to }) => [view, to.top])).toEqual([
+      [panel, 760],
+      [document.documentElement, 710],
+    ]);
+  });
 });
