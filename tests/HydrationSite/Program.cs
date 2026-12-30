@@ -59,6 +59,7 @@ app.MapGet("/cookie/set", (HttpContext context, string word, string to, bool sec
 
 app.UseStaticFiles();
 app.MapUI();
+app.MapPage<HydrationSite.Pages.ExtrasPage>("/extras");
 
 app.Run();
 

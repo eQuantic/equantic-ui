@@ -67,6 +67,7 @@ import {
 } from './focusables';
 import { commitFocus, setFocusCommit, setFocusDriverInstaller, takeEarlyOpener } from './focus-commit';
 import { inTheNextFrame } from './next-frame';
+import { keepTheCaret } from './caret';
 
 /** What marks a stop's chain: a `Focus` or `FocusScope` host, or a modal, open layer. */
 const MARKS = '[data-eq-focus], [data-eq-trap]';
@@ -539,14 +540,6 @@ function placeTheCaret(element: Element, walked: boolean): void {
   if (visited.has(element) || !isUntouched(element)) return;
   const field = element as HTMLInputElement | HTMLTextAreaElement;
   field.setSelectionRange(field.value.length, field.value.length);
-}
-
-/** The field that took the place of the one somebody was typing in has its caret and its selection, which an element out
- * of the page still answers (#2836). */
-function keepTheCaret(from: Element, to: Element): void {
-  const left = from as HTMLInputElement | HTMLTextAreaElement;
-  if (left.selectionStart === null || !('setSelectionRange' in to)) return;
-  (to as HTMLInputElement | HTMLTextAreaElement).setSelectionRange(left.selectionStart, left.selectionEnd, left.selectionDirection ?? undefined);
 }
 
 /** Whether `element` is a field that holds text with its caret before it, where a field nobody has been in has it. An

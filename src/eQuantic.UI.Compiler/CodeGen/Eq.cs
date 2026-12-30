@@ -326,6 +326,13 @@ public static class Eq
     /// and a method, so two delegates made over the same ones are equal, as .NET compares them.</summary>
     public const string DelegateBound = "$eq.delegates.bound";
 
+    /// <summary>The delegate of a method no function of a twin stands for over a target (<c>utils/delegates.ts</c>), by the
+    /// method's .NET signature: one for both, as <see cref="DelegateBound"/>'s is (#3329).</summary>
+    public const string DelegateOf = "$eq.delegates.of";
+
+    /// <summary>The delegate of such a static method (<c>utils/delegates.ts</c>), one for its .NET signature.</summary>
+    public const string DelegateOfStatic = "$eq.delegates.ofStatic";
+
     /// <summary>A delegate built from another (<c>utils/delegates.ts</c>): one function for a source, a new
     /// one beside it, which the source is not equal to.</summary>
     public const string DelegateOver = "$eq.delegates.over";

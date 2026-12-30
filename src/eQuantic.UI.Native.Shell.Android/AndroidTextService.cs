@@ -1,9 +1,10 @@
+using System.Runtime.InteropServices;
 using Android.Graphics;
 using Android.Text;
 using eQuantic.UI.Native.Framework;
 using eQuantic.UI.Primitives;
 // Both the platform and the vocabulary have a Color. Here the platform's is the one being set on a
-// platform Paint; the engine's never reaches this file, because a coverage raster carries no colour.
+// platform Paint; the engine's never reaches this file, because the ink belongs to the draw command.
 using Canvas = Android.Graphics.Canvas;
 using Color = Android.Graphics.Color;
 using InkBounds = Android.Graphics.Rect;
@@ -108,22 +109,60 @@ public sealed class AndroidTextService : ITextMeasurer, ITextRasterizer
 
         using var bitmap = Bitmap.CreateBitmap(width, height, Bitmap.Config.Argb8888!)!;
         using var canvas = new Canvas(bitmap);
-        paint.Color = Color.White;
-        // Placed line by line, so alignment is an x per line — the same arithmetic the Mac and
-        // the headless bars use, rather than StaticLayout's own alignment, which this draw path
-        // never goes through.
-        for (var i = 0; i < lines.Count; i++)
-            canvas.DrawText(lines[i].Text, align.Offset(blockPx, lineWidths[i]),
-                i * lineHeight * scale + baseline, paint);
+        DrawIn(Color.White);
 
         // A8 COVERAGE is what the engine's textured pipeline samples: the tint belongs to the draw
         // command, so one raster serves light and dark alike.
         var argb = new int[width * height];
         bitmap.GetPixels(argb, 0, width, 0, 0, width, height);
         var alpha = new byte[argb.Length];
-        for (var i = 0; i < argb.Length; i++) alpha[i] = (byte)((argb[i] >> 24) & 0xFF);
+        var colored = false;
+        for (var i = 0; i < argb.Length; i++)
+        {
+            alpha[i] = (byte)((argb[i] >> 24) & 0xFF);
+            colored |= alpha[i] != 0 && (argb[i] & 0xFFFFFF) != 0xFFFFFF;
+        }
+        if (!colored && !ColorGlyphs.HasSymbol(content)) return new TextRaster(width, height, alpha, PadRight: padRight);
 
-        return new TextRaster(width, height, alpha, PadRight: padRight);
+        // A glyph with colours of its own, an emoji above all (#1073): the same text drawn again in black says which
+        // pixels are the ink, and the rest are the colours, kept in pages of their own.
+        bitmap.EraseColor(Color.Transparent);
+        DrawIn(Color.Black);
+        var black = new int[argb.Length];
+        bitmap.GetPixels(black, 0, width, 0, 0, width, height);
+        var pages = ColorGlyphs.SeparateLines(Premultiplied(argb), Premultiplied(black), width, height, 0, lineHeight * scale, alpha);
+        return new TextRaster(width, height, alpha, PadRight: padRight, ColorPages: pages);
+
+        // Placed line by line, so alignment is an x per line — the same arithmetic the Mac and
+        // the headless bars use, rather than StaticLayout's own alignment, which this draw path
+        // never goes through.
+        void DrawIn(Color ink)
+        {
+            paint.Color = ink;
+            for (var i = 0; i < lines.Count; i++)
+                canvas.DrawText(lines[i].Text, align.Offset(blockPx, lineWidths[i]),
+                    i * lineHeight * scale + baseline, paint);
+        }
+    }
+
+    /// <summary>
+    /// The pixels <c>getPixels</c> answers, straight ARGB, as the premultiplied RGBA bytes <see cref="ColorGlyphs"/> reads,
+    /// in the array they came in.
+    /// </summary>
+    private static ReadOnlySpan<byte> Premultiplied(int[] argb)
+    {
+        var bytes = MemoryMarshal.AsBytes(argb.AsSpan());
+        for (var i = 0; i < argb.Length; i++)
+        {
+            var pixel = argb[i];
+            var alpha = (pixel >> 24) & 0xFF;
+            var to = bytes.Slice(i * 4, 4);
+            to[0] = (byte)((((pixel >> 16) & 0xFF) * alpha + 127) / 255);
+            to[1] = (byte)((((pixel >> 8) & 0xFF) * alpha + 127) / 255);
+            to[2] = (byte)(((pixel & 0xFF) * alpha + 127) / 255);
+            to[3] = (byte)alpha;
+        }
+        return bytes;
     }
 
     /// <summary>

@@ -436,7 +436,7 @@ public class ComponentParser
                     // (ComponentIdentity.Of): its simple name let two components share one id (#1290).
                     ActionId = $"{definition.TypeIdentity}/{name.Value as string ?? method.Identifier.ValueText}",
                     ReturnType = method.ReturnType.ValueText(),
-                    TypeParameters = method.TypeParameterList?.Parameters.Select(p => p.Identifier.ValueText.ToJsIdentifier()).ToList() ?? new List<string>(),
+                    TypeParameters = method.TypeParameterList?.Parameters.Select(p => p.Identifier.ValueText.ToJsTypeParameter()).ToList() ?? new List<string>(),
                     IsAsync = method.Modifiers.Any(m => m.ValueText == "async"),
                     SyntaxNode = method,
                     TimeoutArgument = timeout.Argument,

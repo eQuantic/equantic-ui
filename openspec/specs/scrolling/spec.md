@@ -1093,15 +1093,72 @@ stand at the end, and stay there when more comes.
 - **WHEN** the view holds a box 300 high over the builder, and the reader scrolls to 40 before the builder built
 - **THEN** it stands at 40
 
+### Requirement: A node reports when its child is on screen
+
+An `InView` SHALL report its child as on screen when the part of the child's area that shows is at least its `Threshold`,
+and SHALL report each transition once. With a `Threshold` of 0 any part that shows SHALL count. The room of a child SHALL
+be the window, and no more than any scroll view around the child, and each of them and the child SHALL be measured at the
+size it is laid out at. A child larger than
+its room SHALL be asked for that part of the most of itself the room can show, on each axis, so one taller than its room
+SHALL count once it fills that part of the room's height, whatever part of the room's width it takes. A child that fits its
+room SHALL be asked for its own part. A box that clips its content and does not scroll it SHALL leave the room as it is.
+The answer SHALL follow the child's size, the size of each scroll view around it, the window's size and the `Threshold` as
+each changes, and a change that leaves the answer as it was SHALL report nothing.
+
+#### Scenario: A child that fits
+
+- **WHEN** a child 200 tall enters a window 600 tall under an `InView` with a `Threshold` of 0.5, on the web and on Photon
+- **THEN** it is not on screen with 90 of its pixels showing, and is with 110
+
+#### Scenario: A child taller than two windows
+
+- **WHEN** a child 1800 tall and 400 wide is scrolled through a window 1000 wide and 600 tall under an `InView` with a
+  `Threshold` of 0.5, on the web and on Photon
+- **THEN** it is not on screen with 290 pixels of it showing and is with 310, and scrolled to its end it is reported gone
+  once, when less than half of the window shows it
+
+#### Scenario: A threshold of one
+
+- **WHEN** the same child is under a `Threshold` of 1
+- **THEN** it is on screen when it fills the window
+
+#### Scenario: A picture that loads
+
+- **WHEN** a child is on screen and a picture in it loads and makes it 1800 tall, with 350 of its pixels in a window of 600
+- **THEN** nothing is reported, and it is reported gone once when it fills less than half of the window
+
+#### Scenario: An entrance around it
+
+- **WHEN** a child 1800 tall is mounted under a `Threshold` of 1 inside an entrance that draws it smaller, at nothing or
+  turned, and the entrance ends
+- **THEN** it is on screen when it fills the window
+
+#### Scenario: A window that is resized
+
+- **WHEN** a child 1800 tall starts at 600 in a window 600 tall, and the window is made 1000 tall
+- **THEN** it is not on screen with the 400 pixels that show, and is once 520 of them do
+
+#### Scenario: A list in the page
+
+- **WHEN** a child 900 tall is scrolled in a scroll view 300 tall
+- **THEN** it is not on screen with 140 of its pixels showing, and is with 160
+
+#### Scenario: A card in a list half out of the window
+
+- **WHEN** a card 60 tall stands first in a scroll view 100 tall of which the window shows 30, under a `Threshold` of 0.8
+- **THEN** it is not on screen, since half of it shows and its list has room for all of it
+
 ### Requirement: A handler brings a node into view
 
 `GlobalKey.EnsureVisible` SHALL bring the node that carries the key into view, on the web and on Photon, moving every scroll view around
 it, the innermost first, and the page. Each axis SHALL follow its own `ScrollAlignment`: `Start`, `Center` and `End` put the node there in
 the room, as far as the content can scroll, and `Nearest`, which holds where the call names none, SHALL move the least that shows it and
 nothing when it is in view. A horizontal `Start` is the reading start. A node larger than the room SHALL show its start for `Start` and
-its end for `End`. A view SHALL move only along an axis a person can scroll it on, by its own points where it is drawn at another
-scale. A table SHALL scroll its grid to a cell that holds the node, and a cell of a pinned row or column SHALL move it on the other axis
-alone. The page's room SHALL end above the on-screen keyboard.
+its end for `End`. A view SHALL move only along an axis a person can scroll it on, by its own points and in its own direction,
+whichever way the boxes around it draw it: at another scale, turned or mirrored. A panel open over the page SHALL be read as it is drawn
+there, and not as the boxes it was opened in are. A view drawn at no size SHALL stay. A table SHALL scroll its grid to a cell that holds
+the node, and a cell of a pinned row or column SHALL move it on the other axis alone. The page's room SHALL end above the on-screen
+keyboard, and SHALL hold nothing the window cuts, at the end of a page drawn upside down as at the start of an upright one.
 
 #### Scenario: The next step of a form
 
@@ -1137,6 +1194,23 @@ alone. The page's room SHALL end above the on-screen keyboard.
 
 - **WHEN** a node 2000 down a list drawn at half its size is asked for with `vertical: ScrollAlignment.Start`
 - **THEN** the list scrolls by 2000 of its own points, and the node is at its start
+
+#### Scenario: A scroll view drawn upside down
+
+- **WHEN** a node 900 down a scroll view that a box around it turns by 180 degrees is asked for with `vertical: ScrollAlignment.Start`
+- **THEN** the view scrolls by 900 and the node is at its start, which is its foot on screen, and the page shows it there
+
+#### Scenario: A list in a panel opened from a box drawn at half its size
+
+- **WHEN** a menu opened from a card drawn at half its size holds a list, and an option 900 down it is asked for with
+  `vertical: ScrollAlignment.Start`
+- **THEN** the list scrolls by 900, as one opened from an upright card does
+
+#### Scenario: A page drawn upside down under a floating bar
+
+- **WHEN** the scroll view that fills the window is turned by 180 degrees under a bar 70 high, and a node is asked for with
+  `vertical: ScrollAlignment.End`
+- **THEN** the node's top is 70 below the top of the window
 
 #### Scenario: The keyboard is up
 
