@@ -187,6 +187,25 @@ public class ANodeBroughtIntoViewTests
         Landed(host, row).Y.Should().Be(0, "that header leaves with its section");
     }
 
+    [Theory]
+    [InlineData(false, 0)]
+    [InlineData(true, 40)]
+    public void ABarPinnedBesideTheNode_CoversNothingOfIt(bool under, float top)
+    {
+        var row = new GlobalKey();
+        // As tall as the window, so what counts it as a header has no room left for the node.
+        var beside = new Row(gap: 0) { Width = SizeValue.Fill, Cross = CrossAlign.Start };
+        beside.Add(new Pinned(Sized(Height, width: 60)));
+        // The header of its own column covers it, whatever stands beside.
+        beside.Add(new Flexible(under ? Lines(new Pinned(Sized(40)), Sized(900), Sized(50, row), Sized(900))
+            : Lines(Sized(900), Sized(50, row), Sized(900))));
+        var host = Mount(Filling(beside));
+
+        row.EnsureVisible(ScrollAlignment.Start);
+
+        Landed(host, row).Y.Should().Be(top);
+    }
+
     [Fact]
     public void ABarOverTheWindow_CoversThePage_AndNotAPanelInIt()
     {

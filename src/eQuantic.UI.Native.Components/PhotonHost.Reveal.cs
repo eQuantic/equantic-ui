@@ -89,7 +89,9 @@ public sealed partial class PhotonHost
                     room.X + room.Width, request.Horizontal);
             if (view.GoesDown)
             {
-                var top = room.Y + (view.Table is null ? PinnedHeaders.Over(node, view.Element) : view.Pinned.Height);
+                var from = own.X - room.X;
+                var top = room.Y + (view.Table is null
+                    ? PinnedHeaders.Over(node, view.Element, from, from + own.Width) : view.Pinned.Height);
                 // The outermost view that moves down is the page, which what floats over the window covers.
                 if (!MovesDownAround(at, view.Element.Depth, above))
                     top = MathF.Max(top, FromTheWindow(view, PinnedHeaders.FloatingOver(node)));

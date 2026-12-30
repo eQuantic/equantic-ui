@@ -45,7 +45,9 @@ question. The method is the key's, as `RequestFocus` is the `FocusNode`'s: a han
   are asked for the part the inner one shows, since a node taller than its own view is not taller there.
 - **What is pinned covers nothing of it.** The room starts after the headers pinned over the node: the ones before it whose section it is
   in, each covering its offset plus what it keeps of its extent once it has collapsed. The bar that floats over the window counts for the
-  outermost view that moves down, which is the page's own scroller or a `ScrollView` that fills the window as an app shell's does.
+  outermost view that moves down, which is the page's own scroller or a `ScrollView` that fills the window as an app shell's does. A side
+  bar pinned in the same row as the node stands before it in its section and over none of its columns, so it covers nothing
+  (`ScrollReveal.StandsOver`, which the room above a bookmark asks too).
 - **A view moves only the way a person can scroll it.** One that cuts its content across keeps it cut, since nobody could scroll it back.
 - **A table is a view like the others.** It scrolls a grid through its own model (`ITableScrollModel`), so the walk asks the model where it
   stands (`Offset`), how far it goes (`Reach`) and to go there (`GoTo`), on both targets. Its pinned rows and columns are what is pinned

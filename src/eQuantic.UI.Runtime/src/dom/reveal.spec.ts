@@ -196,6 +196,29 @@ describe('a node brought into view', () => {
     expect(went.map(({ to }) => to.top)).toEqual([2000 - 40, 140 - 64]);
   });
 
+  it('lands beside a bar pinned as tall as the window, which is over none of it', () => {
+    const [chapter, tab] = [new GlobalKey(), new GlobalKey()];
+    const row = lay(document.body, { box: [0, 0, 1000, 5000] });
+    const bar = { style: 'position: sticky; top: 0px', pinned: true };
+    lay(row, { ...bar, box: [0, 0, 200, 600] });
+    // Two neighbours share an edge to within the fraction a layout leaves.
+    lay(row, { box: [199.5, 2100, 800.5, 50], key: chapter });
+    // A tab its strip has scrolled past, which stands under the bar until the strip brings it back.
+    const tabs = lay(row, { style: SCROLLS_ALONG, box: [200, 3000, 800, 40], content: [4000, 40] });
+    tabs.scrollLeft = 300;
+    lay(tabs, { box: [100, 3000, 90, 40], key: tab });
+
+    ask(chapter, 'start');
+    ask(tab, 'start');
+    expect(went.map(({ to }) => to.top)).toEqual([2100, 0, 3000]);
+
+    // And a header over the column it stands in covers it, whatever stands beside.
+    went = [];
+    row.prepend(lay(row, { ...bar, box: [200, 0, 800, 40] }));
+    ask(chapter, 'start');
+    expect(went.map(({ to }) => to.top)).toEqual([2060]);
+  });
+
   it('lands over a header in a box that cuts what overflows it, which scrolls away with its box', () => {
     const key = new GlobalKey();
     const panel = lay(document.body, {

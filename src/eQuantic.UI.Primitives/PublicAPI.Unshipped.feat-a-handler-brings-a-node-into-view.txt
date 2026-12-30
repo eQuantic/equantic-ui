@@ -30,6 +30,7 @@ eQuantic.UI.Primitives.ScrollReveal
 eQuantic.UI.Primitives.RevealRequest.Order.get -> int
 eQuantic.UI.Primitives.RevealRequest.Order.init -> void
 static eQuantic.UI.Primitives.ScrollReveal.HeaderTop(float top, float line, float last, float shift) -> float
+static eQuantic.UI.Primitives.ScrollReveal.StandsOver(float headerStart, float headerEnd, float start, float end) -> bool
 static eQuantic.UI.Primitives.ScrollReveal.UntilPinned(float distance, float top, float line) -> float
 eQuantic.UI.Primitives.ITableScrollModel.GoTo(eQuantic.UI.Primitives.TableOffset offset, bool animated) -> void
 eQuantic.UI.Primitives.ITableScrollModel.Reach.get -> eQuantic.UI.Primitives.TableOffset

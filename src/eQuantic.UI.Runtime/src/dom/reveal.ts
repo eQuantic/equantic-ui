@@ -13,6 +13,7 @@
 import type { RevealRequest } from '../shared/components/RevealRequest';
 import { ScrollReveal$distance } from '../shared/components/ScrollReveal$distance';
 import { ScrollReveal$headerTop } from '../shared/components/ScrollReveal$headerTop';
+import { ScrollReveal$standsOver } from '../shared/components/ScrollReveal$standsOver';
 import { ScrollReveal$untilPinned } from '../shared/components/ScrollReveal$untilPinned';
 import { KEY_MARKER, wordOf } from '../shared/key-marks';
 import { PINNED_MARKER } from '../shared/markers';
@@ -104,7 +105,7 @@ function reveal(
     const stands = moved(box, view, place, header);
     const { left, top } = place;
     if (view.down) {
-      const covered = pinned.top + pinnedOver(view.element, element, scale.y);
+      const covered = pinned.top + pinnedOver(view.element, element, box, scale.y);
       const [from, to] =
         view === outermost ? inTheWindow(room, covered, layer) : [room.top + covered, room.bottom];
       let distance = ScrollReveal$distance(stands.top, stands.bottom, from, to, request.vertical);
@@ -263,18 +264,22 @@ function viewOf(at: ModelledView, element: Element): View {
 }
 
 /**
- * How much of `view`'s top the headers pinned over `element` cover once they are pinned, on screen. A header that sticks
- * covers what comes after it in its own section and nothing else, at its pinned offset and the extent it keeps there.
+ * How much of `view`'s top the headers pinned over `element`, which it shows at `box`, cover once they are pinned, on screen.
+ * A header that sticks covers what comes after it in its own section, in the columns it stands in, and nothing else, at its
+ * pinned offset and the extent it keeps there.
  */
-function pinnedOver(view: Element, element: Element, scale: number): number {
+function pinnedOver(view: Element, element: Element, box: Edges, scale: number): number {
   let covered = 0;
   for (const header of view.querySelectorAll(`[${PINNED_MARKER}]`)) {
     if (
       sticksIn(header, view) &&
       sectionOf(header)?.contains(element) &&
       header.compareDocumentPosition(element) === Node.DOCUMENT_POSITION_FOLLOWING
-    )
-      covered = Math.max(covered, endOf(header, scale));
+    ) {
+      const { left, right } = header.getBoundingClientRect();
+      if (ScrollReveal$standsOver(left, right, box.left, box.right))
+        covered = Math.max(covered, endOf(header, scale));
+    }
   }
   return covered;
 }

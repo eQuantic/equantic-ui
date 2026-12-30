@@ -53,7 +53,8 @@ alone. The page's room SHALL end above the on-screen keyboard.
 ### Requirement: What is pinned covers nothing of a node brought into view
 
 The room a node is brought into SHALL start after the headers pinned over it: the bar that floats over the window for the outermost view that moves down, the page or a scroll view that fills it, and in each view
-the pinned headers whose section holds the node, at the extent they keep once collapsed. A node that stands in a pinned header SHALL move
+the pinned headers whose section holds the node, at the extent they keep once collapsed. A header pinned beside the node, in no
+column the node is in, SHALL cover none of it. A node that stands in a pinned header SHALL move
 the view until the header is pinned and no further, and one in a header that floats SHALL move only the views inside that header.
 
 #### Scenario: A tab in a floating header
@@ -75,6 +76,12 @@ the view until the header is pinned and no further, and one in a header that flo
 
 - **WHEN** a scroll view with a pinned header 40 high, in a page with that floating header, brings a node to its start
 - **THEN** the node's top is 40 below the top of the scroll view
+
+#### Scenario: Beside a bar as tall as the window
+
+- **WHEN** a row holds a side bar pinned as tall as the window and a column with a pinned header 48 high, and a chapter of the
+  column is brought to its start
+- **THEN** the chapter's top is 48 below the top of the window
 
 ### Requirement: An ask to bring a node into view follows the write
 

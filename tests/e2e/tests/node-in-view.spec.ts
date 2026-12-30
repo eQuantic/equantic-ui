@@ -5,9 +5,10 @@ import { hydration, open } from '../support/pages';
  * A handler brings a node into view (#676): the page, every scroll view around the node, and what is pinned over each one.
  * Only a browser lays the boxes out, scrolls them and glides. The page is the hydration site's `/in-view`, whose bar floats
  * 56 over it and whose panel pins a header of 40, `/in-view/filled`, where a view fills the window, `/in-view/held`,
- * where a header, a table and a scaled list hold the nodes, and `/in-view/grown`, where what is above the node grows.
+ * where a header, a table and a scaled list hold the nodes, `/in-view/grown`, where what is above the node grows, and
+ * `/in-view/beside`, where a bar as tall as the window is pinned beside it.
  */
-// On the hydration site: /in-view, /in-view/filled, /in-view/held and /in-view/grown, whose nodes stand under bars, in strips and in a table.
+// On the hydration site: /in-view, /in-view/filled, /in-view/held, /in-view/grown and /in-view/beside, whose nodes stand under bars, in strips and in a table.
 // Firefox too: each engine rounds where a scroll ends and runs a glide in its own way (#676).
 
 const BAR = 56;
@@ -163,6 +164,12 @@ async function watch(page: Page): Promise<() => Promise<number>> {
     return (window as any).seen.size as number;
   });
 }
+
+test('a bar pinned beside a chapter leaves it the window, below the header of its own column', async ({ page }) => {
+  await visit(page, '/in-view/beside');
+  await press(page, 'Chapter');
+  await lands(async () => (await box(page, 'Chapter 15')).top, HELD);
+});
 
 test('it glides, and goes there at once when the call says so', async ({ page }) => {
   await visit(page);

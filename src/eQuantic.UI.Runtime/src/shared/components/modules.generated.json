@@ -496,6 +496,7 @@
     "ScrollReveal$distance": "ScrollReveal",
     "ScrollReveal$headerTop": "ScrollReveal",
     "ScrollReveal$least": "ScrollReveal",
+    "ScrollReveal$standsOver": "ScrollReveal",
     "ScrollReveal$untilPinned": "ScrollReveal",
     "SdkStrings": "SdkStrings",
     "SearchField": "SearchField",

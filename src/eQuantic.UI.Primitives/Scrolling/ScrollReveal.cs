@@ -40,6 +40,15 @@ public static class ScrollReveal
     }
 
     /// <summary>
+    /// Whether a header pinned from <paramref name="headerStart"/> to <paramref name="headerEnd"/> across the view stands over
+    /// what runs from <paramref name="start"/> to <paramref name="end"/>. One pinned beside it, a side bar as tall as the window
+    /// say, covers none of it. Two neighbours share an edge to within the fraction a layout leaves, and what has no width stands
+    /// in the columns it starts in.
+    /// </summary>
+    public static bool StandsOver(float headerStart, float headerEnd, float start, float end) =>
+        start < headerEnd - 1 && (end > headerStart + 1 || start >= headerStart);
+
+    /// <summary>
     /// Where the top of a pinned header stands once the view it pins in has scrolled <paramref name="shift"/> further down,
     /// from <paramref name="top"/>: where the flow takes it and no higher than <paramref name="line"/>, the place it pins at,
     /// until the end of its section takes it along, past <paramref name="last"/>. What stands in it goes no further than it.
