@@ -85,7 +85,7 @@ public class ASourceLibraryPackTests
 
             // The oracle is MSBuild's own answer to what the C# compiler was handed, not the target that wrote the marker.
             var (_, answer, _) = Run(Path.GetDirectoryName(project), null, "msbuild", project, "-t:Build", "-p:Configuration=Release",
-                "-getItem:Compile", "-getProperty:DefineConstants", "-nologo");
+                "-getItem:Compile", "-getProperty:DefineConstants", "-getProperty:Nullable", "-nologo");
             using var json = JsonDocument.Parse(answer);
             var constants = json.RootElement.GetProperty("Properties").GetProperty("DefineConstants").GetString()!;
             var compiled = json.RootElement.GetProperty("Items").GetProperty("Compile").EnumerateArray()
@@ -99,6 +99,8 @@ public class ASourceLibraryPackTests
 
             lines[0].Should().Be("symbols: " + constants, "the package is compiled with the constants its own compiler used");
             lines[0].Should().Contain("QUARTER").And.Contain("NET10_0_OR_GREATER");
+            lines[1].Should().Be("nullable: " + json.RootElement.GetProperty("Properties").GetProperty("Nullable").GetString(),
+                "and in the nullable context it was compiled in (#3321)");
             // The folder the project sits in, spelled as MSBuild spells the files it generates under obj: where the checkout
             // is reached through a link (/var on macOS) the project's own spelling and that one name a folder two ways.
             var generated = compiled.First(file => file.Full.Contains(Path.DirectorySeparatorChar + "obj" + Path.DirectorySeparatorChar)).Full;
@@ -111,7 +113,7 @@ public class ASourceLibraryPackTests
                 ? Path.GetRelativePath(inside, full).Replace('\\', '/')
                 : link.Replace('\\', '/');
             var expected = compiled.Select(file => Relative(file.Full, file.Link)).ToList();
-            lines.Skip(1).Select(line => line.StartsWith("compiled: ") ? line["compiled: ".Length..] : line)
+            lines.Skip(2).Select(line => line.StartsWith("compiled: ") ? line["compiled: ".Length..] : line)
                 .Should().BeEquivalentTo(expected, "the marker lists every Compile item, and no other file");
 
             // What the build generated is compiled and is no module; what the project holds is its own.

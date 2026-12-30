@@ -291,9 +291,10 @@ public class StringStrategyTests
     [Fact]
     public void Concat_JoinsTheTextOfEachValue()
     {
-        // Text, not a sum: a null string is nothing, as .NET writes it.
-        var result = TestHelper.ConvertExpression("string.Concat(a, b, c)");
-        result.Should().Be("'' + (this.a ?? '') + (this.b ?? '') + (this.c ?? '')");
+        // Text, not a sum.
+        TestHelper.ConvertExpression("string.Concat(a, b, c)").Should().Be("'' + this.a + this.b + this.c");
+        // And a null one is nothing, as .NET writes it.
+        TestHelper.ConvertExpression("string.Concat(a, dict.GetValueOrDefault(\"k\"))").Should().StartWith("'' + this.a + (").And.EndWith(" ?? '')");
     }
 
     [Fact]
