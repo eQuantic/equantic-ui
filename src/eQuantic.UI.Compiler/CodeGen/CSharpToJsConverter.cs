@@ -237,6 +237,17 @@ public class CSharpToJsConverter
     internal string? PairParts(ITypeSymbol dictionary) =>
         StringConversion.PairParts(dictionary, _context) is { } parts ? JsExprWriter.Write(parts) : null;
 
+    /// <summary>What makes a value of <paramref name="type"/> from the JSON the server wrote for it, coerced by <paramref name="spec"/>, as C#
+    /// holds one as an <c>object</c> (<c>Boxing.AsObject</c>): for a component that says how to build what it holds so
+    /// (<see cref="HeldTypes"/>).</summary>
+    internal string BuildsHeld(ITypeSymbol type, string? spec)
+    {
+        const string Sent = "$v";
+        var sent = JsExpr.Identifier(Sent);
+        var value = spec is null ? sent : JsExpr.Call(JsExpr.Identifier(Eq.Hydrate), sent, JsExpr.Opaque(spec));
+        return JsExprWriter.Write(JsExpr.Arrow(_context.TypeAnnotations ? $"{Sent}: any" : Sent, Strategies.Boxing.AsObject(type, value, _context) ?? value));
+    }
+
     /// <summary>The tests of a type's contracts over several other types, as <c>ElementEquality.ContractTests</c> writes them,
     /// for a writer outside the expression tree: a twin's <c>static $equatableBy</c>.</summary>
     internal string? ContractTests(INamedTypeSymbol type) => ElementEquality.ContractTests(type, _context);
