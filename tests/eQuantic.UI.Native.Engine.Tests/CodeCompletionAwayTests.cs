@@ -227,6 +227,19 @@ public class CodeCompletionAwayTests : IDisposable
         editor.Document.Text.Should().Be("Reg");
     }
 
+    /// <summary>The text is refused, and an import with no name is not what was accepted.</summary>
+    [Fact]
+    public void ADocumentOfOneLine_RefusesAnEntryOfTwo_AndItsImport()
+    {
+        var editor = Editor("", new CodePosition(0, 0), Regex(new CodeTextEdit(At(0, 0), Import)) with { InsertText = "Regex\n()" });
+        editor.SingleLine = true;
+        Type(editor, "Reg");
+
+        Press(editor, "Enter");
+
+        editor.Document.Text.Should().Be("Reg");
+    }
+
     /// <summary>What is written above the caret pushes nothing down under the person's eyes.</summary>
     [Fact]
     public void TheCaretsLine_StaysAtItsHeightInTheView()
@@ -294,6 +307,60 @@ public class CodeCompletionAwayTests : IDisposable
 
         editor.Completion.Items.Select(match => (match.Item.Label, match.Item.Detail)).Should().Equal(
             ("Time", null), ("Timer", "System.Threading"), ("Timer", "System.Timers"));
+    }
+
+    /// <summary>The answer for the word as it was is on screen when the next one lands: the entry somebody moved to is the one with its
+    /// own words beside it, and an entry of that name with others is not it.</summary>
+    [Theory]
+    [InlineData(true, "System.Timers", "using System.Timers;\n")]
+    [InlineData(false, "System.Threading", "using System.Threading;\n")]
+    public void OfTwoEntriesOfOneName_TheOneSelectedStaysSo_WhenTheNextAnswerLands(bool moves, string selected, string import)
+    {
+        var provider = new Timers();
+        var editor = Editor("", new CodePosition(0, 0), provider);
+        Type(editor, "T");
+        provider.Answer();
+        Type(editor, "i");
+        if (moves) editor.Completion.Move(1);
+
+        provider.Answer();
+
+        var completion = editor.Completion;
+        completion.Items.Should().HaveCount(2);
+        completion.Items[completion.Selected].Item.Detail.Should().Be(selected);
+        completion.Accept().Should().BeTrue();
+        editor.Document.Text.Should().Be(import + "Timer");
+    }
+
+    [Fact]
+    public void AnEntryNoLongerOffered_IsNotTheOtherOfItsName()
+    {
+        var provider = new Timers();
+        var editor = Editor("", new CodePosition(0, 0), provider);
+        Type(editor, "T");
+        provider.Answer();
+        Type(editor, "i");
+        editor.Completion.Move(1);
+
+        provider.Answer(new CodeCompletionItem("Tide"), Timers.Of("System.Threading"));
+
+        editor.Completion.Items[editor.Completion.Selected].Item.Label.Should().Be("Tide", "the list opens on its first again");
+    }
+
+    /// <summary>Answers when it is told to, and asks to be asked again at each letter, as a server that sends the best of a long
+    /// list does.</summary>
+    private sealed class Timers : ICodeCompletionProvider
+    {
+        private TaskCompletionSource<CodeCompletionList> _asked = new();
+
+        public static CodeCompletionItem Of(string space) =>
+            new("Timer") { Detail = space, AdditionalEdits = [new CodeTextEdit(At(0, 0), $"using {space};\n")] };
+
+        public void Answer(params CodeCompletionItem[] items) =>
+            _asked.SetResult(new CodeCompletionList(items.Length > 0 ? items : [Of("System.Threading"), Of("System.Timers")], IsIncomplete: true));
+
+        public Task<CodeCompletionList> CompleteAsync(CodeDocument document, CodePosition position, CodeCompletionContext context, CancellationToken cancellation) =>
+            (_asked = new TaskCompletionSource<CodeCompletionList>()).Task;
     }
 
     private sealed class Folds(params CodeFold[] folds) : ICodeFoldProvider

@@ -87,13 +87,15 @@ folded away would open at each type accepted. So an edit away from the caret mov
 Edits that overlap, or stand outside the document, are a provider's mistake. The session raises `Failed` and writes nothing of the
 entry, as it does with a formatter's. Writing the name alone would leave code that does not compile and say nothing of it.
 
-A document of one line takes them without their line breaks, as it takes what is pasted.
+A document of one line takes them without their line breaks, as it takes what is pasted. It refuses an entry whose own text breaks a
+line, and then the edits with it.
 
 ### Two entries of one answer are two
 
 The list joins entries of one label and one text, whichever provider they are of, because the document's words and the language's
 offer the same names. A provider that offers a label twice means two things by it. So an entry joins an entry of another
-answer and never one of its own.
+answer and never one of its own. A list asked again at each letter finds the one selected by what is said beside it too, or the
+second `Timer` would become the first as the next answer lands.
 
 ### C#: the part at the caret is the entry's, and the rest goes with it
 

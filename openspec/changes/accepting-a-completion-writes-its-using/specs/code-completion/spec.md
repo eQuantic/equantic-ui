@@ -7,7 +7,8 @@ stood when its provider was asked and carried through what was typed since, what
 the entry SHALL write them and what it writes at the caret as one undo step, once however many carets there are, and SHALL leave the
 caret where the entry leaves it. The caret's line SHALL stay at its height in the view, and what is folded SHALL stay folded. Edits
 that overlap each other or what the entry replaces, or that stand outside the document, SHALL be said to be the provider's failure,
-and nothing of the entry SHALL be written. A document of one line SHALL take them without their line breaks.
+and nothing of the entry SHALL be written. A document of one line SHALL take them without their line breaks, and none of them
+with an entry whose own text breaks a line, which it refuses.
 
 #### Scenario: An import at the top of the file
 
@@ -59,7 +60,8 @@ matches the word, so that a copy that does not match hides none that does. An of
 answered as, whatever its provider resolves it to. An offer that inserts a
 snippet SHALL be another entry than one that inserts text, whatever the text reads. Two offers of one answer
 SHALL be two entries, whatever they are called and insert: a provider that offers a name twice means two things
-by it, and what tells them apart is what it says beside each.
+by it, and what tells them apart is what it says beside each. The one selected SHALL stay selected when its provider
+answers again, and SHALL NOT become the other of its name.
 
 #### Scenario: Two providers offering Column
 
@@ -82,3 +84,8 @@ by it, and what tells them apart is what it says beside each.
 - **WHEN** a provider offers `Timer` twice, with `System.Threading` and with `System.Timers` beside it, and another
   provider offers the word `Timer` of the document
 - **THEN** `Timer` is listed twice, each with its namespace, and the document's word is not listed again
+
+#### Scenario: The second of two, when the next answer lands
+
+- **WHEN** an arrow moves to the `Timer` of `System.Timers` while the answer for the letter just typed is on its way, and it lands
+- **THEN** the `Timer` of `System.Timers` is still selected, and Enter writes its `using`

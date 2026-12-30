@@ -309,23 +309,35 @@ public sealed class CodeCompletion
 
         // The entry, not the offer: an answer that lands may bring its own copy of the entry selected,
         // which is the one listed when its provider comes first.
-        var selected = _selected >= 0 ? EntryOf(_shown[_selected].Answered) : null;
+        var selected = _selected >= 0 ? _shown[_selected] : null;
         Gather();
         Filter();
-        var kept = false;
-        for (var i = 0; i < _shown.Count && selected is not null; i++)
-        {
-            if (EntryOf(_shown[i].Answered) != selected) continue;
-            _selected = i;
-            kept = true;
-            break;
-        }
+        var same = selected is null ? -1 : IndexOf(selected);
+        var kept = same >= 0;
+        if (kept) _selected = same;
         _moved = _moved && kept;
         // The same entry, in the copy listed now.
         if (_accepted is not null) _accepted = kept ? _shown[_selected] : null;
         AskAgainWhereTheWordLeftTheAnswer();
         ResolveSelected();
         Changed?.Invoke();
+    }
+
+    /// <summary>Where the entry of <paramref name="offer"/> is listed now, or -1. A provider that offers one name twice says beside each
+    /// what tells them apart, so its entry is the one with the same words there: the first of the name was the other
+    /// <c>Timer</c>, and another <c>using</c> (#2947). Another provider's copy is the entry whatever it says of it.</summary>
+    private int IndexOf(CodeCompletionOffer offer)
+    {
+        var entry = EntryOf(offer.Answered);
+        var copy = -1;
+        for (var i = 0; i < _shown.Count; i++)
+        {
+            var listed = _shown[i];
+            if (EntryOf(listed.Answered) != entry) continue;
+            if (listed.Answered.Detail == offer.Answered.Detail) return i;
+            if (copy < 0 && !ReferenceEquals(listed.Answer.Provider, offer.Answer.Provider)) copy = i;
+        }
+        return copy;
     }
 
     /// <summary>Where <paramref name="provider"/> stands in <see cref="Providers"/>, or after all of

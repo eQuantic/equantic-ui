@@ -2737,16 +2737,20 @@ public sealed class CodeEditorController : ICodeSurfaceModel
     /// (#1012): before each caret, as many characters as the entry replaces before the primary, and after
     /// it as many as it replaces after, on the caret's own line. A caret that already holds the text only
     /// steps past it. What the entry writes away from the carets, <paramref name="away"/>, goes with it
-    /// (<see cref="WithEditsAway"/>).
+    /// (<see cref="WithEditsAway"/>). An editor of one line refuses text that breaks one, and then nothing is written
+    /// away from the carets either.
     /// </summary>
-    internal bool ReplaceAroundEveryCaret(int before, int after, string text, IReadOnlyList<CodeTextEdit> away) =>
-        WithEditsAway(away, before, () => AtEveryCaret(() =>
+    internal bool ReplaceAroundEveryCaret(int before, int after, string text, IReadOnlyList<CodeTextEdit> away)
+    {
+        if (SingleLine && Breaks(text)) return false;
+        return WithEditsAway(away, before, () => AtEveryCaret(() =>
         {
             var range = AroundCaret(Caret, before, after);
             if (_document.TextIn(range) != text) return Edit(range, text, false);
             Select(new CodeRange(range.End), keepCell: false);
             return true;
         }));
+    }
 
     /// <summary>
     /// Writes <paramref name="edits"/>, which are away from the carets, and then what <paramref name="write"/> writes at them, as
