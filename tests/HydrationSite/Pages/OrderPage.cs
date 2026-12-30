@@ -21,7 +21,7 @@ public sealed class OrderPage : StatefulComponent
         Column(gap: Space.S4, children: [
             TextInput(_name, value => SetState(() => _name = value), "Name"),
             TextInput(_city, value => SetState(() => _city = value), "City"),
-            new NoteToTheCourier(_note, value => SetState(() => _note = value)),
+            NoteToTheCourier(_note, value => SetState(() => _note = value)),
             Text($"The page holds: {_name}, {_city}, {_note}."),
             Button($"Count {_count}", onPressed: () => SetState(() => _count++)),
         ]);
