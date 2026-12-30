@@ -44,7 +44,7 @@ public static class TypeDeclarationExtensions
         // = X; }` has one X, the declared one, which the parameter initializes. Listed twice, the
         // twin's constructor bound `x` twice and the module did not load.
         var declaredInBody = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var member in type.Members)
+        foreach (var member in type.AllMembers(model))
         {
             if (member is PropertyDeclarationSyntax property) declaredInBody.Add(property.Identifier.ValueText);
             if (member is FieldDeclarationSyntax field)
@@ -57,19 +57,19 @@ public static class TypeDeclarationExtensions
         // constructor's, held by nothing.
         if (type.ParameterList != null)
         {
-            var self = model?.GetDeclaredSymbol(type) as INamedTypeSymbol;
+            var self = model.ModelOf(type)?.GetDeclaredSymbol(type) as INamedTypeSymbol;
             foreach (var p in type.ParameterList.Parameters)
             {
                 var name = p.Identifier.ValueText;
                 if (declaredInBody.Contains(name)) continue;
-                if (isRecord && InheritedProperty(type, self, name)) continue;
+                if (isRecord && InheritedProperty(type, self, name, model)) continue;
                 if (!type.HoldsParameter(p, model)) continue;
                 var slot = p.HeldSlot(model);
-                members.Add(new ValueMember(name, slot, slot, TsTypeFor(p.Type, model), p));
+                members.Add(new ValueMember(name, slot, slot, TsTypeFor(p.Type, model.ModelOf(p)), p));
             }
         }
 
-        foreach (var member in type.TwinMembers())
+        foreach (var member in type.TwinMembers(model))
         {
             switch (member)
             {
@@ -84,7 +84,7 @@ public static class TypeDeclarationExtensions
                 // read NaN while it was taken for a computed one (#615).
                 case PropertyDeclarationSyntax prop when PropertyStore.SlotOf(prop) is { } slot:
                     members.Add(new ValueMember(prop.Identifier.ValueText, prop.Identifier.ValueText.ToCamelCase(), slot,
-                        TsTypeFor(prop.Type, model), prop));
+                        TsTypeFor(prop.Type, model.ModelOf(prop)), prop));
                     break;
 
                 // Instance fields, whatever their accessibility: C# compares a record's private field
@@ -103,7 +103,7 @@ public static class TypeDeclarationExtensions
                          && !field.Modifiers.Any(SyntaxKind.ConstKeyword):
                     foreach (var v in field.Declaration.Variables)
                         members.Add(new ValueMember(v.Identifier.ValueText, v.Identifier.ValueText.ToCamelCase(),
-                            v.Identifier.ValueText.ToCamelCase(), TsTypeFor(field.Declaration.Type, model), v));
+                            v.Identifier.ValueText.ToCamelCase(), TsTypeFor(field.Declaration.Type, model.ModelOf(field)), v));
                     break;
             }
         }
@@ -132,7 +132,7 @@ public static class TypeDeclarationExtensions
         var symbol = model is not null && model.SyntaxTree == parameter.SyntaxTree ? model.GetDeclaredSymbol(parameter) : null;
         if (symbol?.ContainingType.ResolveComponentBase() == ComponentBaseKind.HtmlElement)
             return !OnlyInitializesItsNamesake(type, parameter, symbol, model!);
-        foreach (var member in type.Members)
+        foreach (var member in type.AllMembers(model))
         {
             // A field's initializer runs in the constructor, and so does a property's (skipped below). A local's
             // initializer, in a method's body, runs when the method does, and reads the state the instance holds:
@@ -141,12 +141,12 @@ public static class TypeDeclarationExtensions
             if (member is BaseFieldDeclarationSyntax) continue;
             // Nor does `nameof(title)` read it: it is the name, and C# keeps no field for it.
             foreach (var identifier in member.DescendantNodes(node => node is not EqualsValueClauseSyntax { Parent: PropertyDeclarationSyntax }
-                             && !(node is InvocationExpressionSyntax invocation && invocation.IsNameOf(model)))
+                             && !(node is InvocationExpressionSyntax invocation && invocation.IsNameOf(model.ModelOf(invocation))))
                          .OfType<IdentifierNameSyntax>())
             {
                 if (identifier.Identifier.ValueText != name) continue;
                 if (symbol is null) return true;
-                if (SymbolEqualityComparer.Default.Equals(model!.GetSymbolInfo(identifier).Symbol, symbol)) return true;
+                if (SymbolEqualityComparer.Default.Equals(model.ModelOf(identifier)?.GetSymbolInfo(identifier).Symbol, symbol)) return true;
             }
         }
         return false;
@@ -164,9 +164,9 @@ public static class TypeDeclarationExtensions
         SemanticModel model)
     {
         var name = parameter.Identifier.ValueText;
-        var reads = type.Members.SelectMany(member => member.DescendantNodes().OfType<IdentifierNameSyntax>())
+        var reads = type.AllMembers(model).SelectMany(member => member.DescendantNodes().OfType<IdentifierNameSyntax>())
             .Where(identifier => identifier.Identifier.ValueText == name
-                && SymbolEqualityComparer.Default.Equals(model.GetSymbolInfo(identifier).Symbol, symbol))
+                && SymbolEqualityComparer.Default.Equals(model.ModelOf(identifier)?.GetSymbolInfo(identifier).Symbol, symbol))
             .Take(2)
             .ToList();
         if (reads is not [ExpressionSyntax whole]) return false;
@@ -181,7 +181,7 @@ public static class TypeDeclarationExtensions
                 variable.Identifier.ValueText,
             _ => null,
         };
-        return member?.ToCamelCase() == name.ToCamelCase() && model.GetConversion(initializer.Value).IsIdentity;
+        return member?.ToCamelCase() == name.ToCamelCase() && model.ModelOf(initializer)?.GetConversion(initializer.Value).IsIdentity == true;
     }
 
     /// <summary>
@@ -197,16 +197,16 @@ public static class TypeDeclarationExtensions
     {
         var name = parameter.Identifier.ValueText;
         var symbol = model?.SyntaxTree == parameter.SyntaxTree ? model.GetDeclaredSymbol(parameter) : null;
-        var named = type.DescendantNodes().OfType<IdentifierNameSyntax>()
+        var named = type.Halves(model).SelectMany(half => half.DescendantNodes()).OfType<IdentifierNameSyntax>()
             .Where(identifier => identifier.Identifier.ValueText == name
-                && (symbol is null || SymbolEqualityComparer.Default.Equals(model!.GetSymbolInfo(identifier).Symbol, symbol)))
+                && (symbol is null || SymbolEqualityComparer.Default.Equals(model.ModelOf(identifier)?.GetSymbolInfo(identifier).Symbol, symbol)))
             .ToList();
         return named.Any(KeptByAFunctionOfTheConstructors) && type.HoldsParameter(parameter, model);
 
         bool KeptByAFunctionOfTheConstructors(IdentifierNameSyntax identifier)
         {
             var inAFunction = false;
-            for (var node = identifier.Parent; node is not null && node != type; node = node.Parent)
+            for (var node = identifier.Parent; node is not null and not TypeDeclarationSyntax; node = node.Parent)
             {
                 inAFunction |= node is AnonymousFunctionExpressionSyntax;
                 if (node is BaseListSyntax
@@ -223,9 +223,9 @@ public static class TypeDeclarationExtensions
     /// Animal's). Asked of the model, which knows what the record itself declares; without one, a
     /// parameter handed to the base by name is taken as the base's.
     /// </summary>
-    private static bool InheritedProperty(TypeDeclarationSyntax type, INamedTypeSymbol? self, string name)
+    private static bool InheritedProperty(TypeDeclarationSyntax type, INamedTypeSymbol? self, string name, SemanticModel? model)
     {
-        if (type.BaseList?.Types.FirstOrDefault() is not { } first) return false;
+        if (type.AllBases(model).FirstOrDefault() is not { } first) return false;
         if (self is not null)
             return !self.GetMembers(name).Any(member => member is IPropertySymbol or IFieldSymbol);
         return first is PrimaryConstructorBaseTypeSyntax { ArgumentList: { } passed }

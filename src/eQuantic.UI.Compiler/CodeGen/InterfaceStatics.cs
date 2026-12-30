@@ -26,7 +26,7 @@ internal static class InterfaceStatics
 {
     /// <summary>Whether <paramref name="declaration"/>'s statics are written: it declares one, and it crosses. A static
     /// constructor alone is none, but in one half of a <c>partial</c> interface it starts the statics of another half, so
-    /// that half counts, and the build says the two are divided as it does of a class's.</summary>
+    /// that half counts.</summary>
     internal static bool AreWritten(InterfaceDeclarationSyntax declaration) =>
         declaration.Members.Any(member => Holds(member)
             && (member is not ConstructorDeclarationSyntax || declaration.Modifiers.Any(SyntaxKind.PartialKeyword)))
@@ -62,10 +62,10 @@ internal static class InterfaceStatics
             or OperatorDeclarationSyntax { ExplicitInterfaceSpecifier: not null }
             or ConversionOperatorDeclarationSyntax { ExplicitInterfaceSpecifier: not null });
 
-    /// <summary>What a scan of <paramref name="type"/>'s module reads: the declaration, or, of an interface, the
+    /// <summary>What a scan of <paramref name="type"/>'s module reads: its declarations, or, of an interface, the
     /// statics alone, since a type only an instance member names is no part of the module.</summary>
-    internal static IEnumerable<SyntaxNode> Written(TypeDeclarationSyntax type) =>
-        type is InterfaceDeclarationSyntax ? type.TwinMembers() : [type];
+    internal static IEnumerable<SyntaxNode> Written(TypeDeclarationSyntax type, SemanticModel? model) =>
+        type is InterfaceDeclarationSyntax ? type.TwinMembers(model) : type.Halves(model);
 
     private static InterfaceDeclarationSyntax? DeclarationOf(INamedTypeSymbol type) =>
         type.TypeKind == TypeKind.Interface

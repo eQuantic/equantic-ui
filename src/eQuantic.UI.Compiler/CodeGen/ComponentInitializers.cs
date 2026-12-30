@@ -59,19 +59,19 @@ internal static class ComponentInitializers
         TypeDeclarationSyntax type, SemanticModel? model)
     {
         var properties = component.Properties.Where(property => !property.IsStatic).Select(property => property.Node).ToHashSet();
-        foreach (var member in type.TwinMembers())
+        foreach (var member in type.TwinMembers(model))
         {
             if (member.Modifiers.Any(SyntaxKind.StaticKeyword) || member.Modifiers.Any(SyntaxKind.ConstKeyword)) continue;
             switch (member)
             {
                 case FieldDeclarationSyntax field:
                     foreach (var variable in field.Declaration.Variables)
-                        yield return (new(variable.SlotOf(model), field.Declaration.Type, variable, RunsCode(variable.Initializer, model)),
+                        yield return (new(variable.SlotOf(model.ModelOf(variable)), field.Declaration.Type, variable, RunsCode(variable.Initializer, model)),
                             Kind.Field);
                     break;
                 case PropertyDeclarationSyntax property
                     when properties.Contains(property) && PropertyStore.SlotOf(property) is { } slot:
-                    yield return (new(slot, property.Type, property, RunsCode(property.StartValue(), model)),
+                    yield return (new(slot, property.Type, property, RunsCode(property.StartValue(model), model)),
                         PropertyStore.KeepsAStore(property) ? Kind.GuardedStore : Kind.Property);
                     break;
             }
@@ -79,7 +79,7 @@ internal static class ComponentInitializers
     }
 
     private static bool RunsCode(EqualsValueClauseSyntax? initializer, SemanticModel? model) =>
-        initializer is not null && !TypeInitializer.IsConstant(initializer, model);
+        initializer is not null && !TypeInitializer.IsConstant(initializer, model.ModelOf(initializer));
 
     /// <summary>Whether an initializer reads a parameter of the primary constructor, asked of the model, and of the
     /// names where there is none.</summary>
@@ -89,12 +89,12 @@ internal static class ComponentInitializers
         var initializer = declaration switch
         {
             VariableDeclaratorSyntax variable => variable.Initializer,
-            PropertyDeclarationSyntax property => property.StartValue(),
+            PropertyDeclarationSyntax property => property.StartValue(model),
             _ => null,
         };
         var names = parameters.Select(parameter => parameter.Identifier.ValueText).ToHashSet(StringComparer.Ordinal);
         return initializer?.DescendantNodes().OfType<IdentifierNameSyntax>().Any(identifier =>
             names.Contains(identifier.Identifier.ValueText)
-            && (model is null || model.GetSymbolInfo(identifier).Symbol.IsPrimaryConstructorParameter())) == true;
+            && (model.ModelOf(identifier) is not { } own || own.GetSymbolInfo(identifier).Symbol.IsPrimaryConstructorParameter())) == true;
     }
 }

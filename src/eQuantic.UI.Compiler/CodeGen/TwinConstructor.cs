@@ -92,7 +92,7 @@ internal sealed class TwinConstructor
         var (value, runsCode) = declaration switch
         {
             ParameterSyntax parameter => (ParameterName(parameter, primary: true), false),
-            PropertyDeclarationSyntax property when property.StartValue() is { } initializer => (Initialized(initializer.Value, property.Type, phase), true),
+            PropertyDeclarationSyntax property when property.StartValue(_modelFor(property)) is { } initializer => (Initialized(initializer.Value, property.Type, phase), true),
             PropertyDeclarationSyntax property => (DefaultOf(property.Type), false),
             VariableDeclaratorSyntax { Parent: VariableDeclarationSyntax declared } variable => variable.Initializer is { } given
                 ? (Initialized(given.Value, declared.Type, phase), true)
@@ -305,7 +305,7 @@ internal sealed class TwinConstructor
         // through in C#, and no `new` reaches it: taken for a branch, it met any other constructor of
         // one argument and refused the type (EQ1009), which compiled before. Nor does a `new` reach
         // the constructor only .NET's serialization calls (IsSerializationConstructor).
-        var declared = type.TwinMembers().OfType<ConstructorDeclarationSyntax>()
+        var declared = type.TwinMembers(_modelFor(type)).OfType<ConstructorDeclarationSyntax>()
             .Where(constructor => !constructor.Modifiers.Any(SyntaxKind.StaticKeyword) && !IsCopyConstructor(type, constructor)
                 && !IsSerializationConstructor(constructor))
             .ToList();

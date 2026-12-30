@@ -81,23 +81,10 @@ public class RecordTypeEmitter
     /// </summary>
     public static bool CanEmit(TypeDeclarationSyntax type, INamedTypeSymbol? symbol) =>
         type is RecordDeclarationSyntax or StructDeclarationSyntax
-        && !(type.Modifiers.Any(SyntaxKind.PartialKeyword) && type.Members.Count == 0 && type.ParameterList is null
-             && HasAnotherDeclaration(type, symbol))
         && !type.AttributeLists.SelectMany(list => list.Attributes).Any(attribute => attribute.IsNamed("ServerOnly"))
         && !(symbol is not null && Services.PlainClassModule.ServerOnlyAlongChain(symbol))
         && Services.PlainClassModule.OwnersCross(type)
         && !(symbol is not null && Services.PlainClassModule.OwnerKeptOut(symbol));
-
-    /// <summary>Whether the type of <paramref name="declaration"/> has another declaration: by its symbol,
-    /// or, where the host has no compilation, in the declaration's own file.</summary>
-    private static bool HasAnotherDeclaration(TypeDeclarationSyntax declaration, INamedTypeSymbol? symbol) =>
-        symbol is not null
-            ? symbol.DeclaringSyntaxReferences.Length > 1
-            : declaration.SyntaxTree.GetRoot()
-                .DescendantNodes(node => node is CompilationUnitSyntax or BaseNamespaceDeclarationSyntax or TypeDeclarationSyntax)
-                .OfType<TypeDeclarationSyntax>()
-                .Any(other => other != declaration && other.Identifier.ValueText == declaration.Identifier.ValueText
-                    && other.Modifiers.Any(SyntaxKind.PartialKeyword));
 
     /// <summary>
     /// Whether this emitter writes a twin for <paramref name="type"/>: declared in source, by a
@@ -355,7 +342,7 @@ public class RecordTypeEmitter
         // record prints its C# name, as .NET's does.
         var name = type.TwinTypeName();
         var printedName = type.Identifier.ValueText;
-        _startsInitialization = TypeInitializer.HasStaticConstructor(type) ? name : null;
+        _startsInitialization = TypeInitializer.HasStaticConstructor(type, ModelFor(type)) ? name : null;
         TwinOwnMembers.RefuseKeptOnTheServer(type, ModelFor(type), _converter);
         TwinBase.RefuseOneWithNoTwin(type, ModelFor(type), _converter);
         var members = type.ValueMembers(ModelFor(type));
@@ -396,7 +383,7 @@ public class RecordTypeEmitter
         sb.Append(Written(twin.Build(type,
             members.Select(member => twin.StartOf(member.Store, member.Declaration, member.TsType, hasBase: baseName is not null)).ToList(),
             hasBase: baseName is not null, clause,
-            TypeInitializer.HasStaticConstructor(type) ? TypeInitializer.Start(name) : null)));
+            TypeInitializer.HasStaticConstructor(type, ModelFor(type)) ? TypeInitializer.Start(name) : null)));
 
         // VALUE semantics belong to records and structs. A plain class is IDENTITY: giving it a
         // structural `equals` would make two different buckets compare equal, and a `with` would
@@ -609,7 +596,7 @@ public class RecordTypeEmitter
         // User-declared methods — a STATIC one keeps its modifier: a record's factory
         // (`LegalBlock.P(…)`, `Money.Zero()`) is called on the CLASS, and emitting it as an
         // instance method turns every call site into "X.p is not a function" at hydration.
-        foreach (var method in type.Members.OfType<MethodDeclarationSyntax>())
+        foreach (var method in type.AllMembers(ModelFor(type)).OfType<MethodDeclarationSyntax>())
         {
             // A [ServerOnly] method is no member of the twin, as a component's and a class's are not:
             // the server code in it was refused as the record's (#816).
@@ -628,7 +615,7 @@ public class RecordTypeEmitter
 
         // An INSTANCE INDEXER, as the methods every element access bound to it calls (#427). It was
         // written into no twin, and `new Grid()[3]` read a property named "3" that nothing had.
-        foreach (var indexer in type.TwinMembers().OfType<IndexerDeclarationSyntax>())
+        foreach (var indexer in type.TwinMembers(ModelFor(type)).OfType<IndexerDeclarationSyntax>())
         {
             _converter.SetCurrentClass(name);
             foreach (var member in _lowering.Indexer(indexer, TsTypeOf)) sb.Append(Written(member));
@@ -636,13 +623,13 @@ public class RecordTypeEmitter
 
         // An event declared with accessors, as the methods every subscription to it calls (#1445).
         _converter.SetCurrentClass(name);
-        foreach (var e in type.TwinMembers().OfType<EventDeclarationSyntax>())
+        foreach (var e in type.TwinMembers(ModelFor(type)).OfType<EventDeclarationSyntax>())
             foreach (var member in _lowering.EventAccessors(e, TsTypeOf, asStatic: false)) sb.Append(Written(member));
 
         // OPERATOR overloads. JavaScript cannot overload `+`, so the operator becomes a static
         // method and the call site is rewritten to call it — dropping it silently made `a + b` on
         // two objects concatenate their toString()s, which is wrong output with nothing to see.
-        foreach (var op in type.Members.OfType<OperatorDeclarationSyntax>())
+        foreach (var op in type.AllMembers(ModelFor(type)).OfType<OperatorDeclarationSyntax>())
         {
             if (Parser.ComponentParser.StaysOnTheServer(op, inAComponent: false, ModelFor(op))) continue;
             var opName = op.ParameterList.Parameters.Count == 1
@@ -660,7 +647,7 @@ public class RecordTypeEmitter
         // A static method named for the direction: `Money.fromInt(5)`, `Money.toInt(m)`. The call
         // sites reach it through the bound tree (ValueFlow for an implicit one, the cast strategy
         // for an explicit one); without it the value crossed RAW, an int where a Money was expected.
-        foreach (var conversion in type.Members.OfType<ConversionOperatorDeclarationSyntax>())
+        foreach (var conversion in type.AllMembers(ModelFor(type)).OfType<ConversionOperatorDeclarationSyntax>())
         {
             if (Parser.ComponentParser.StaysOnTheServer(conversion, inAComponent: false, ModelFor(conversion))) continue;
             var parameter = conversion.ParameterList.Parameters[0];
@@ -696,7 +683,7 @@ public class RecordTypeEmitter
         // read NaN. A constant is its value wherever it stands, and never initializes.
         var ordered = TypeInitializer.Orders(type, ModelFor);
         _converter.SetCurrentClass(name);
-        foreach (var member in type.TwinMembers())
+        foreach (var member in type.TwinMembers(ModelFor(type)))
         {
             if (member is FieldDeclarationSyntax constant && constant.Modifiers.Any(SyntaxKind.ConstKeyword))
                 foreach (var variable in constant.Declaration.Variables)
@@ -718,7 +705,7 @@ public class RecordTypeEmitter
         // PROPERTIES with a body — computed, on the instance (`Start => Anchor <= Focus ? … : …`)
         // or static (`static Foo Empty => …`, the factory idiom). A record is a value with
         // BEHAVIOUR; emitting only its positional members threw the behaviour away.
-        foreach (var property in type.TwinMembers().OfType<PropertyDeclarationSyntax>())
+        foreach (var property in type.TwinMembers(ModelFor(type)).OfType<PropertyDeclarationSyntax>())
         {
             // An enumerator's explicit IEnumerator.Current beside its generic one holds its name (#612), and
             // so does a member an explicit property hands off to (#1139).
@@ -777,15 +764,18 @@ public class RecordTypeEmitter
             // In the order of their declarations, which puts the properties a record makes of its
             // parameters first, and a positional member the body declares where the body declares it
             // (`record Box(int X, int Y) { public int X … }` prints `Y = …, X = …`, as .NET does).
+            var halves = type.Halves(ModelFor(type));
             foreach (var member in self.PrintedMembers().Where(member => member is not IPropertySymbol { IsOverride: true })
-                         .OrderBy(member => member.ReadDeclarations().FirstOrDefault()?.Span.Start ?? int.MaxValue))
+                         .Select(member => (Symbol: member, At: member.ReadDeclarations().FirstOrDefault()?.GetSyntax()))
+                         .OrderBy(member => member.At is { } at ? halves.PlaceOf(at) : int.MaxValue)
+                         .ThenBy(member => member.At?.SpanStart ?? int.MaxValue).Select(member => member.Symbol))
                 yield return (member.Name,
                     member switch { IFieldSymbol field => field.Type, IPropertySymbol property => property.Type, _ => null });
             yield break;
         }
         foreach (var member in type.ValueMembers(null))
             if (type is RecordDeclarationSyntax && member.Declaration is ParameterSyntax) yield return (member.Display, null);
-        foreach (var member in type.TwinMembers())
+        foreach (var member in type.TwinMembers(ModelFor(type)))
         {
             switch (member)
             {
@@ -1049,10 +1039,10 @@ public class RecordTypeEmitter
     /// </summary>
     private (string? BaseName, PrimaryConstructorBaseTypeSyntax? Clause) BaseInfo(TypeDeclarationSyntax type)
     {
-        var primary = type.BaseList?.Types.OfType<PrimaryConstructorBaseTypeSyntax>().FirstOrDefault();
+        var primary = type.AllBases(ModelFor(type)).OfType<PrimaryConstructorBaseTypeSyntax>().FirstOrDefault();
         if (primary == null)
         {
-            if (type.BaseList?.Types.FirstOrDefault() is SimpleBaseTypeSyntax simple
+            if (type.AllBases(ModelFor(type)).FirstOrDefault() is SimpleBaseTypeSyntax simple
                 && ModelFor(simple)?.GetSymbolInfo(simple.Type).Symbol is INamedTypeSymbol { TypeKind: TypeKind.Class } baseType
                 && EmitsTwin(baseType))
             {

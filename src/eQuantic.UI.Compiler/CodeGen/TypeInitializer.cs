@@ -112,7 +112,7 @@ internal static class TypeInitializer
     /// (<see cref="FieldSlotExtensions.SlotOf"/>, #1175).
     /// </summary>
     public static IEnumerable<Store> Stores(TypeDeclarationSyntax type, Func<SyntaxNode, SemanticModel?> modelFor) =>
-        type.TwinMembers().SelectMany(member => StoresOf(member, modelFor));
+        type.TwinMembers(modelFor(type)).SelectMany(member => StoresOf(member, modelFor));
 
     /// <summary>The stores one member of a type declares (<see cref="Stores"/>): none for a member that
     /// is no static store, one per variable of a field or an event.</summary>
@@ -131,12 +131,12 @@ internal static class TypeInitializer
                 break;
             case PropertyDeclarationSyntax property when Strategies.Expressions.FieldExpressionStrategy.UsesBackingField(property):
                 yield return new(Strategies.Expressions.FieldExpressionStrategy.BackingSlot(property), property.Type,
-                    property.StartValue(), property);
+                    property.StartValue(modelFor(property)), property);
                 break;
             case PropertyDeclarationSyntax { ExpressionBody: null, AccessorList: { } accessors } property
                 when !property.Modifiers.Any(SyntaxKind.AbstractKeyword)
                     && accessors.Accessors.All(accessor => accessor.Body is null && accessor.ExpressionBody is null):
-                yield return new(property.Identifier.ValueText.ToCamelCase(), property.Type, property.StartValue(), property);
+                yield return new(property.Identifier.ValueText.ToCamelCase(), property.Type, property.StartValue(modelFor(property)), property);
                 break;
         }
     }
@@ -153,13 +153,13 @@ internal static class TypeInitializer
             store.Initializer?.Value is AnonymousFunctionExpressionSyntax)).ToList();
 
     /// <summary>The static constructor a type declares, or null.</summary>
-    public static ConstructorDeclarationSyntax? StaticConstructorOf(TypeDeclarationSyntax type) =>
-        type.Members.OfType<ConstructorDeclarationSyntax>()
+    public static ConstructorDeclarationSyntax? StaticConstructorOf(TypeDeclarationSyntax type, SemanticModel? model) =>
+        type.AllMembers(model).OfType<ConstructorDeclarationSyntax>()
             .FirstOrDefault(constructor => constructor.Modifiers.Any(SyntaxKind.StaticKeyword));
 
     /// <summary>Whether a type declares a static constructor, which C# runs before its first instance
     /// and the first use of any of its static members (<see cref="StartedIn"/>).</summary>
-    public static bool HasStaticConstructor(TypeDeclarationSyntax type) => StaticConstructorOf(type) is not null;
+    public static bool HasStaticConstructor(TypeDeclarationSyntax type, SemanticModel? model) => StaticConstructorOf(type, model) is not null;
 
     /// <summary>
     /// Whether the type's statics initialize in order: one of them has an initializer that is not a
@@ -172,7 +172,7 @@ internal static class TypeInitializer
     /// (<see cref="Constant"/>), so a type of constants keeps its fields.
     /// </summary>
     public static bool Orders(TypeDeclarationSyntax type, Func<SyntaxNode, SemanticModel?> modelFor) =>
-        HasStaticConstructor(type)
+        HasStaticConstructor(type, modelFor(type))
         || Stores(type, modelFor).Any(store => IsWrittenThroughADerivedName(type, store, modelFor)
             || (store.Initializer is { } initializer
                 ? !IsConstant(initializer, modelFor(initializer))
@@ -207,7 +207,7 @@ internal static class TypeInitializer
     /// <summary>Whether <paramref name="type"/>'s own code names its <paramref name="member"/> through another class,
     /// <c>Kid._count</c> inside <c>Bag</c>, a nested class's code included.</summary>
     private static bool IsNamedThroughADerivedClass(TypeDeclarationSyntax type, ISymbol member, Func<SyntaxNode, SemanticModel?> modelFor) =>
-        type.DescendantNodes().OfType<MemberAccessExpressionSyntax>().Any(access =>
+        type.Halves(modelFor(type)).SelectMany(half => half.DescendantNodes()).OfType<MemberAccessExpressionSyntax>().Any(access =>
             access.Name.Identifier.ValueText == member.Name
             && modelFor(access) is { } model
             && SymbolEqualityComparer.Default.Equals(model.GetSymbolInfo(access).Symbol, member)

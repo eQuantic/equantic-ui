@@ -830,7 +830,7 @@ public class TypeScriptEmitter
                 }
                 // A static event of its own starts at null on this class: left unwritten, a subscription on a class that
                 // derives from another landed in the base's event of that name (#2885).
-                foreach (var handler in component.ClassSyntax?.TwinMembers().OfType<EventFieldDeclarationSyntax>() ?? [])
+                foreach (var handler in component.ClassSyntax?.TwinMembers(ModelFor(component.ClassSyntax)).OfType<EventFieldDeclarationSyntax>() ?? [])
                     foreach (var store in TypeInitializer.StoresOf(handler, ModelFor))
                         if (!slots.Contains(store.Name))
                             c.Field(store.Name, Recorded(OrNullOf(DeclarationType(component, store.Type.ValueText())), store.Type), "null", handler, isStatic: true);
@@ -874,7 +874,7 @@ public class TypeScriptEmitter
                 if (component.ClassSyntax is { } indexed)
                 {
                     _converter.SetCurrentClass(component.Name);
-                    foreach (var indexer in indexed.TwinMembers().OfType<IndexerDeclarationSyntax>())
+                    foreach (var indexer in indexed.TwinMembers(ModelFor(indexed)).OfType<IndexerDeclarationSyntax>())
                         EmitIndexer(indexer, c);
                     EmitOperators(indexed, c);
                 }
@@ -1028,7 +1028,7 @@ public class TypeScriptEmitter
                     // A type with a static constructor runs it before its first instance, so the twin has
                     // a constructor to start it in (TypeInitializer.StartedIn) whether or not C# wrote one:
                     // without, `new Dial()` ran the static constructor never.
-                    var startsOnConstruction = orderedStatics && TypeInitializer.HasStaticConstructor(component.ClassSyntax!);
+                    var startsOnConstruction = orderedStatics && TypeInitializer.HasStaticConstructor(component.ClassSyntax!, ModelFor(component.ClassSyntax!));
                     // One that can be constructed has a constructor whatever it declares, since its caller can assign it a
                     // key, a bookmark or a field, and this is what assigns them last: left to JavaScript's own, the
                     // runtime's root assigned them first, and every class below it then started its fields over them (#3275).
@@ -1186,7 +1186,7 @@ public class TypeScriptEmitter
                 if (component.ClassSyntax is { } withEvents)
                 {
                     _converter.SetCurrentClass(component.Name);
-                    foreach (var e in withEvents.TwinMembers().OfType<EventDeclarationSyntax>())
+                    foreach (var e in withEvents.TwinMembers(ModelFor(withEvents)).OfType<EventDeclarationSyntax>())
                         foreach (var member in Lowering.EventAccessors(e, DeclaredType, asStatic: false))
                             c.Member(member, member.Origin?.Member);
                 }
@@ -1242,7 +1242,7 @@ public class TypeScriptEmitter
 
                 // A static constructor runs before the first instance and the first use of any
                 // static member, a method included, and not only before the first read of a static.
-                if (orderedStatics && TypeInitializer.HasStaticConstructor(component.ClassSyntax!))
+                if (orderedStatics && TypeInitializer.HasStaticConstructor(component.ClassSyntax!, ModelFor(component.ClassSyntax!)))
                     c.Rewrite(member => TypeInitializer.StartedIn(member, component.Name, slots));
                 if (component.ClassSyntax is { } derived)
                     foreach (var member in StaticsAClassHides.HandedOn(derived, ModelFor(derived), TypeAnnotations)) c.Member(member);
@@ -1670,7 +1670,7 @@ public class TypeScriptEmitter
     /// and `undefined` is the honest twin).</returns>
     private string? ImplicitDefault(PropertyDefinition property)
     {
-        if (property.Node is not { } node || node.StartValue() is not null || BindType(node.Type) is not { } type) return null;
+        if (property.Node is not { } node || node.StartValue(ModelFor(node)) is not null || BindType(node.Type) is not { } type) return null;
 
         // An enum with no zero member: C#'s default is an unnamed value, so leave the slot alone
         // rather than inventing a name for it. DefaultValue answers "0" there, which would be a
@@ -1941,7 +1941,7 @@ public class TypeScriptEmitter
         // inside CodeBlock is `CodeBlock$CodeMetrics`, and the bare name resolves to nothing.
         var nullable = ts.EndsWith(" | null", StringComparison.Ordinal);
         var bare = nullable ? ts[..^" | null".Length] : ts;
-        if (component.ClassSyntax?.Members.OfType<BaseTypeDeclarationSyntax>()
+        if (component.ClassSyntax?.AllMembers(ModelFor(component.ClassSyntax)).OfType<BaseTypeDeclarationSyntax>()
                 .FirstOrDefault(nested => nested is not EnumDeclarationSyntax && nested.Identifier.ValueText == bare) is { } declared)
             return (nullable ? OrNull(declared.TwinTypeName()) : declared.TwinTypeName()) + suffix;
 
@@ -2150,7 +2150,7 @@ public class TypeScriptEmitter
 
     /// <summary>What a class's static property starts at: its initializer, or its type's zero.</summary>
     private string StaticStart(PropertyDeclarationSyntax property) =>
-        property.StartValue() is { } given ? StaticValue(given, property.Type) : DefaultOf(property.Type);
+        property.StartValue(ModelFor(property)) is { } given ? StaticValue(given, property.Type) : DefaultOf(property.Type);
 
     /// <summary>The type of a member that starts at null, which its declared type may already allow.</summary>
     internal static string OrNullOf(string type) =>
@@ -2215,7 +2215,7 @@ public class TypeScriptEmitter
             _converter.SetCurrentClass(name);
             var initialized = ordered ? TypeInitializer.Collect(cls, ModelFor, DeclaredType, DefaultOf, StaticValue) : [];
             var slots = initialized.Select(member => member.Name).ToHashSet(StringComparer.Ordinal);
-            foreach (var f in cls.TwinMembers().OfType<FieldDeclarationSyntax>())
+            foreach (var f in cls.TwinMembers(ModelFor(cls)).OfType<FieldDeclarationSyntax>())
             {
                 foreach (var v in f.Declaration.Variables)
                 {
@@ -2242,7 +2242,7 @@ public class TypeScriptEmitter
                     c.Field(fieldName, DeclaredType(f.Declaration.Type), def ?? DefaultOf(f.Declaration.Type), v, isStatic: true);
                 }
             }
-            foreach (var p in cls.TwinMembers().OfType<PropertyDeclarationSyntax>())
+            foreach (var p in cls.TwinMembers(ModelFor(cls)).OfType<PropertyDeclarationSyntax>())
             {
                 // An enumerator's explicit IEnumerator.Current beside its generic one holds its name, and
                 // answers alike: written, it replaced the generic one and read itself (#612). So does an
@@ -2307,7 +2307,7 @@ public class TypeScriptEmitter
                     // An instance auto-property is state, declared and started with the class's other
                     // state, in declaration order (InstanceState, #582).
                     else if (!isStaticProperty) { }
-                    else if (p.StartValue() is { } initial)
+                    else if (p.StartValue(ModelFor(p)) is { } initial)
                         c.Field(pn, DeclaredType(p.Type), StaticValue(initial, p.Type), p, isStatic: true);
                     // A static AUTO-property — `{ get; set; }`, `{ get; private set; }`, `{ get; }` — is a
                     // field with a name, holding its type's default until something assigns it: `static
@@ -2325,7 +2325,7 @@ public class TypeScriptEmitter
             // subscription is a use of the type, which runs its static constructor first, and the
             // handlers that constructor adds come before the subscriber's, as in .NET. As a plain
             // field, it was subscribed to before the constructor ran.
-            foreach (var e in cls.TwinMembers().OfType<EventFieldDeclarationSyntax>())
+            foreach (var e in cls.TwinMembers(ModelFor(cls)).OfType<EventFieldDeclarationSyntax>())
             {
                 var isStaticEvent = asStatic || e.Modifiers.Any(Microsoft.CodeAnalysis.CSharp.SyntaxKind.StaticKeyword);
                 foreach (var v in e.Declaration.Variables)
@@ -2340,7 +2340,7 @@ public class TypeScriptEmitter
             // accessors, which every subscription calls as C# compiles `+=` into a call of them (#746).
             // Nothing wrote them, so a handler subscribed through an interface landed on a key of the
             // event's name that the accessors never read.
-            foreach (var e in cls.TwinMembers().OfType<EventDeclarationSyntax>())
+            foreach (var e in cls.TwinMembers(ModelFor(cls)).OfType<EventDeclarationSyntax>())
                 foreach (var member in Lowering.EventAccessors(e, DeclaredType, asStatic))
                     c.Member(member, member.Origin?.Member);
             if (ordered)
@@ -2350,9 +2350,9 @@ public class TypeScriptEmitter
                 foreach (var member in TypeInitializer.Members(cls, StaticsHome(cls, name), initialized, _converter, Lowering, TypeAnnotations, _converter.Layout))
                     c.Member(member, member.Origin?.Member);
             }
-            foreach (var m in cls.TwinMembers().OfType<MethodDeclarationSyntax>())
+            foreach (var m in cls.TwinMembers(ModelFor(cls)).OfType<MethodDeclarationSyntax>())
                 EmitClassMethod(m, c, asStatic);
-            foreach (var indexer in cls.TwinMembers().OfType<IndexerDeclarationSyntax>())
+            foreach (var indexer in cls.TwinMembers(ModelFor(cls)).OfType<IndexerDeclarationSyntax>())
                 EmitIndexer(indexer, c);
             // A sequence of the app's is iterable as its own GetEnumerator() says (#612).
             if (!asStatic && ModelFor(cls)?.GetDeclaredSymbol(cls) is INamedTypeSymbol sequence
@@ -2368,12 +2368,12 @@ public class TypeScriptEmitter
             // which no JSON of an instance writes (#1175).
             // And a twin that holds more than the serializer writes writes only what it does (#745).
             var written = !asStatic && ModelFor(cls)?.GetDeclaredSymbol(cls) is INamedTypeSymbol contract ? JsonContract.Members(contract) : null;
-            if (written is not null || (!asStatic && (cls.TwinMembers().OfType<PropertyDeclarationSyntax>().Any(PropertyStore.KeepsAStore)
-                    || cls.Members.OfType<FieldDeclarationSyntax>()
+            if (written is not null || (!asStatic && (cls.TwinMembers(ModelFor(cls)).OfType<PropertyDeclarationSyntax>().Any(PropertyStore.KeepsAStore)
+                    || cls.AllMembers(ModelFor(cls)).OfType<FieldDeclarationSyntax>()
                         .Where(field => !field.Modifiers.Any(Microsoft.CodeAnalysis.CSharp.SyntaxKind.StaticKeyword)
                             && !field.Modifiers.Any(Microsoft.CodeAnalysis.CSharp.SyntaxKind.ConstKeyword))
                         .SelectMany(field => field.Declaration.Variables)
-                        .Any(variable => variable.SlotOf(ModelFor(cls)).EndsWith('$')))))
+                        .Any(variable => variable.SlotOf(ModelFor(variable)).EndsWith('$')))))
             {
                 _converter.UsedHelpers.Add(Eq.Import);
                 c.Member(JsClassMember.Method("", "toJSON", "", "", "",
@@ -2386,7 +2386,7 @@ public class TypeScriptEmitter
 
             // A static constructor runs before the first instance and the first use of any static
             // member, a method included, and not only before the first read of a static.
-            if (ordered && TypeInitializer.HasStaticConstructor(cls))
+            if (ordered && TypeInitializer.HasStaticConstructor(cls, ModelFor(cls)))
                 c.Rewrite(member => TypeInitializer.StartedIn(member, StaticsHome(cls, name), slots));
             foreach (var member in StaticsAClassHides.HandedOn(cls, ModelFor(cls), TypeAnnotations)) c.Member(member);
     }
@@ -2527,7 +2527,7 @@ public class TypeScriptEmitter
     /// </summary>
     private void EmitOperators(TypeDeclarationSyntax type, TypeScriptCodeBuilder.ClassBuilder c)
     {
-        foreach (var op in type.TwinMembers().OfType<OperatorDeclarationSyntax>())
+        foreach (var op in type.TwinMembers(ModelFor(type)).OfType<OperatorDeclarationSyntax>())
         {
             // A [ServerOnly] operator never crosses, as a [ServerOnly] method does not (#816).
             if (Parser.ComponentParser.StaysOnTheServer(op, inAComponent: false, ModelFor(op))) continue;
@@ -2542,7 +2542,7 @@ public class TypeScriptEmitter
             c.Member(JsClassMember.Method("static ", opName, "", parameters, "", body), op);
         }
 
-        foreach (var conversion in type.TwinMembers().OfType<ConversionOperatorDeclarationSyntax>())
+        foreach (var conversion in type.TwinMembers(ModelFor(type)).OfType<ConversionOperatorDeclarationSyntax>())
         {
             if (Parser.ComponentParser.StaysOnTheServer(conversion, inAComponent: false, ModelFor(conversion))) continue;
             if (OperatorBody(conversion) is not { } body) continue;
@@ -2649,7 +2649,7 @@ public class TypeScriptEmitter
     /// </summary>
     private void EmitExtensionBlocks(TypeDeclarationSyntax cls, TypeScriptCodeBuilder.ClassBuilder c)
     {
-        foreach (var block in cls.Members.OfType<ExtensionBlockDeclarationSyntax>())
+        foreach (var block in cls.AllMembers(ModelFor(cls)).OfType<ExtensionBlockDeclarationSyntax>())
         {
             var receiverParameter = block.ParameterList?.Parameters.FirstOrDefault();
             var receiverName = receiverParameter?.Identifier.ValueText is { Length: > 0 } named
@@ -2751,7 +2751,7 @@ public class TypeScriptEmitter
             { Initializer: { } chain }
                 when chain.ThisOrBaseKeyword.IsKind(Microsoft.CodeAnalysis.CSharp.SyntaxKind.BaseKeyword) => (chain.ArgumentList, chain),
             _ when constructor?.IsPrimaryConstructor == true
-                   && component.ClassSyntax?.BaseList?.Types.FirstOrDefault() is PrimaryConstructorBaseTypeSyntax clause
+                   && component.ClassSyntax?.AllBases(ModelFor(component.ClassSyntax)).FirstOrDefault() is PrimaryConstructorBaseTypeSyntax clause
                 => (clause.ArgumentList, clause),
             _ => null,
         };
@@ -2823,7 +2823,7 @@ public class TypeScriptEmitter
     private void EmitInstanceConstructor(TypeDeclarationSyntax cls, TypeScriptCodeBuilder.ClassBuilder c)
     {
         var twin = new TwinConstructor(_converter, Lowering, ModelFor, TypeAnnotations, _converter.Layout, DeclaredType);
-        var clause = cls.BaseList?.Types.OfType<PrimaryConstructorBaseTypeSyntax>().FirstOrDefault();
+        var clause = cls.AllBases(ModelFor(cls)).OfType<PrimaryConstructorBaseTypeSyntax>().FirstOrDefault();
         var state = InstanceState(cls);
         var hasBase = HasEmittedBase(cls);
         c.Member(twin.Build(cls, state.Select(member => twin.StartOf(member.Slot, member.Declaration, member.TsType, hasBase)).ToList(),
@@ -2861,7 +2861,7 @@ public class TypeScriptEmitter
         foreach (var parameter in cls.ParameterList?.Parameters ?? default)
             if (cls.HoldsParameter(parameter, model))
                 state.Add(new(parameter.HeldSlot(model), DeclaredType(parameter.Type), parameter));
-        foreach (var member in cls.TwinMembers())
+        foreach (var member in cls.TwinMembers(ModelFor(cls)))
         {
             if (member.Modifiers.Any(Microsoft.CodeAnalysis.CSharp.SyntaxKind.StaticKeyword)
                 || member.Modifiers.Any(Microsoft.CodeAnalysis.CSharp.SyntaxKind.ConstKeyword)) continue;
@@ -2869,7 +2869,7 @@ public class TypeScriptEmitter
             {
                 case FieldDeclarationSyntax field:
                     foreach (var variable in field.Declaration.Variables)
-                        state.Add(new(variable.SlotOf(model), DeclaredType(field.Declaration.Type), variable));
+                        state.Add(new(variable.SlotOf(ModelFor(variable)), DeclaredType(field.Declaration.Type), variable));
                     break;
                 case EventFieldDeclarationSyntax handler:
                     foreach (var variable in handler.Declaration.Variables)
@@ -3243,12 +3243,12 @@ public class TypeScriptEmitter
     /// <c>EventArgs</c>, extends none (<see cref="TwinBase.GivesNothing"/>, #3099).</summary>
     private string? BaseClassOf(TypeDeclarationSyntax cls)
     {
-        if (cls.BaseList is null || cls is InterfaceDeclarationSyntax) return null;
-        foreach (var entry in cls.BaseList.Types)
+        if (cls is InterfaceDeclarationSyntax) return null;
+        foreach (var entry in cls.AllBases(ModelFor(cls)))
         {
             // Named as its twin: a namespace in the spelling is no name the module has (#479).
-            var candidate = entry.Type.TwinTypeName(_semanticModel);
-            var resolved = _semanticModel?.GetSymbolInfo(entry.Type).Symbol as INamedTypeSymbol;
+            var candidate = entry.Type.TwinTypeName(ModelFor(entry));
+            var resolved = ModelFor(entry)?.GetSymbolInfo(entry.Type).Symbol as INamedTypeSymbol;
             if (resolved is not null && ExceptionTypes.Is(resolved) && !ExceptionTypes.HasTwin(resolved))
                 return Eq.ExceptionBase;
             if (resolved is { TypeKind: TypeKind.Class } && TwinBase.GivesNothing(resolved)) return null;
@@ -3268,10 +3268,10 @@ public class TypeScriptEmitter
     /// </summary>
     private bool BaseComesThroughTheRuntime(TypeDeclarationSyntax cls)
     {
-        if (cls.BaseList is null || _semanticModel is null) return false;
-        foreach (var entry in cls.BaseList.Types)
+        if (_semanticModel is null) return false;
+        foreach (var entry in cls.AllBases(ModelFor(cls)))
         {
-            if (_semanticModel.GetSymbolInfo(entry.Type).Symbol is not INamedTypeSymbol { TypeKind: TypeKind.Class } resolved)
+            if (ModelFor(entry)?.GetSymbolInfo(entry.Type).Symbol is not INamedTypeSymbol { TypeKind: TypeKind.Class } resolved)
                 continue;
             if (!resolved.IsVocabulary()) return false;
             // Hand-written: through the runtime, always. Transpiled, by its namespace (the code editor's engine,
@@ -3279,7 +3279,7 @@ public class TypeScriptEmitter
             if (!resolved.IsTranspiledRuntime()
                 && !resolved.GetAttributes().Any(a => a.AttributeClass?.Name == "TwinIsTranspiledAttribute"))
                 return true;
-            return _semanticModel.GetDeclaredSymbol(cls) is not INamedTypeSymbol { } self || !self.IsRuntimeProvided();
+            return ModelFor(cls)?.GetDeclaredSymbol(cls) is not INamedTypeSymbol { } self || !self.IsRuntimeProvided();
         }
         return false;
     }
@@ -3646,8 +3646,8 @@ public class TypeScriptEmitter
         var inheritedDefaults = asStatic ? [] : InheritedDeclarations(cls).ToList();
         if (semanticModel != null)
         {
-            foreach (var written in InterfaceStatics.Written(cls))
-                Services.RuntimeProvidedTypeScanner.Collect(written, semanticModel, asComponent: false, runtimeProvided,
+            foreach (var written in InterfaceStatics.Written(cls, ModelFor(cls)))
+                Services.RuntimeProvidedTypeScanner.Collect(written, ModelFor(written) ?? semanticModel, asComponent: false, runtimeProvided,
                     referencedEnums, appTypes: null, hostOnly: hostOnlyInSignatures);
             // The defaults the class takes from its interfaces (#414) name types the class never does.
             foreach (var inherited in inheritedDefaults)
@@ -3713,7 +3713,7 @@ public class TypeScriptEmitter
         // The base class is imported whether or not the syntax scanner noticed it: `extends` is the
         // one reference that must resolve before this module's first statement runs.
         if (baseName is not null && !baseThroughTheRuntime) imports.Add(new JsImport([baseName], $"./{baseName}"));
-        foreach (var t in InterfaceStatics.Written(cls)
+        foreach (var t in InterfaceStatics.Written(cls, ModelFor(cls))
                      .SelectMany(written => CollectComponentTypesFromNode(written, asComponent: false, new HashSet<string> { name }))
                      .Concat(inheritedDefaults.SelectMany(inherited => CollectComponentTypesFromNode(inherited, asComponent: false, new HashSet<string> { name })))
                      .Concat(_converter.UsedAppTypes) // conversion-introduced names (reduced extension calls)
