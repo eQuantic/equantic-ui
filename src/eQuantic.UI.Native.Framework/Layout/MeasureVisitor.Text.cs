@@ -147,7 +147,7 @@ internal sealed partial class MeasureVisitor
                 // The spaces a line opens with are something to break after too, as each shell's measurer and
                 // CSS's `pre-wrap` break after them, but for the last line, which has nowhere to send the word.
                 var opensWithSpaces = !lineHasWord && spaces > 0 && !IsLastLine() && Passes(x + spacesWidth + width);
-                if (opensWithSpaces || (lineHasWord && x + spacesWidth + width > limit))
+                if (opensWithSpaces || (lineHasWord && x + spacesWidth + width > limit + Rounding))
                 {
                     // A space that lands at a break is never carried to the next line, which is
                     // what keeps a wrapped paragraph's left edge straight.
