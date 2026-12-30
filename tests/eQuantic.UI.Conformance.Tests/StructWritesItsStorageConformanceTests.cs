@@ -356,4 +356,28 @@ public class StructWritesItsStorageConformanceTests
             ("steps, in front and behind", "var m = new Mark { X = 1 }; var kept = m; m.Step(); return m.X * 10 + kept.X;"),
             ("what a compound assignment answers", "var m = new Mark { X = 1 }; return m.Answered();"),
             ("an assignment, and a swap", "var m = new Mark { X = 1 }; var kept = m; m.Reset(); var other = new Mark { X = 2 }; m.Swap(ref other); return m.X * 100 + other.X * 10 + kept.X;"));
+
+    private const string CalledForTheApp = """
+        public interface IMover { int Move(int by); }
+        public struct Dot : IMover
+        {
+            public int X, Y;
+            public int Move(int by) => X += by;
+            public int Next => ++X;
+        }
+        public class Board { public Dot At; }
+        public class Cell(Board board) { public void Deconstruct(out int a, out int b) { board.At.Y = 7; a = 5; b = 6; } }
+        public static class Asks { public static int Moves<M>(M t) where M : struct, IMover { t.Move(4); return t.Move(1); } }
+        """;
+
+    /// <summary>What C# calls on the app's behalf writes the value it is called on, and what it is written into next is the
+    /// value it left (#2982).</summary>
+    [SkippableTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ACallCSharpMakesForTheApp_WritesNoOtherNameOfTheValue(bool typeAnnotations) =>
+        ModuleGraph.AssertSameAsDotNet(CalledForTheApp, typeAnnotations,
+            ("through a type parameter", "var d = new Dot { X = 1 }; var moved = Asks.Moves(d); return moved * 10 + d.X;"),
+            ("a getter a pattern asks", "var d = new Dot { X = 1 }; var e = d; var found = d is { Next: 2 }; return $\"{found} {d.X} {e.X}\";"),
+            ("a Deconstruct that replaces the value its target is in", "var board = new Board(); var kept = board.At; int z; (board.At.X, z) = new Cell(board); return board.At.X * 100 + board.At.Y * 10 + kept.X + kept.Y + z;"));
 }
