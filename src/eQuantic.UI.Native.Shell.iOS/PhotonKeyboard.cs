@@ -78,12 +78,14 @@ internal sealed class PhotonKeyboard : IDisposable
     internal void Finish()
     {
         if (!_session.HasLeft) return;
-        var left = Held();
-        var other = left.Text.Length == 0 ? " " : "";
         string finished;
         _applying = true;
         try
         {
+            // The caret left, so the composition is over: UIKit would write the whole of it again in the other text.
+            if (_proxy.MarkedTextRange is not null) _proxy.UnmarkText();
+            var left = Held();
+            var other = left.Text.Length == 0 ? " " : "";
             _proxy.Text = other;
             var holds = _proxy.Text ?? "";
             var typed = holds.StartsWith(other, StringComparison.Ordinal) ? holds[other.Length..] : "";
