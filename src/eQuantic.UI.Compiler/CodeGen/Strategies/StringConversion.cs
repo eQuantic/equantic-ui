@@ -114,24 +114,27 @@ public static class StringConversion
     private static bool IsHeldAsAnObject(ITypeSymbol? type) =>
         type is { SpecialType: SpecialType.System_Object or SpecialType.System_ValueType or SpecialType.System_Enum } or { TypeKind: TypeKind.Interface };
 
-    /// <summary>A value read from <paramref name="read"/> as text: a text that may be null in spite of what C#'s flow says of
-    /// it (<see cref="TextNullness"/>) reads as itself or as nothing.</summary>
+    /// <summary>A value read from <paramref name="read"/> as text: a <c>string</c> nothing proves to hold one
+    /// (<see cref="ProvedText"/>) reads as itself or as nothing.</summary>
     private static JsExpr OfRead(ExpressionSyntax read, ITypeSymbol type, JsExpr converted, ConversionContext context) =>
-        type.SpecialType == SpecialType.System_String && TextNullness.Outlives(read, context)
-            ? OrNothing(converted)
-            : Of(type, converted, context);
+        (type.SpecialType == SpecialType.System_String ? ProvedText.Is(read, context) : null) switch
+        {
+            true => converted,
+            false => OrNothing(converted),
+            null => Of(type, converted, context),
+        };
 
     /// <summary>What a user-defined conversion to a text answers, as the text C# adds: its operator may answer null, and a
     /// nullable value that holds none is converted to one.</summary>
-    internal static JsExpr OfConverted(IMethodSymbol conversion, ITypeSymbol? from, JsExpr converted) =>
-        conversion.ReturnType.NullableAnnotation == NullableAnnotation.NotAnnotated && !from.IsNullableValue() ? converted : OrNothing(converted);
+    internal static JsExpr OfConverted(IMethodSymbol conversion, ITypeSymbol? from, JsExpr converted, ConversionContext context) =>
+        !from.IsNullableValue() && ProvedText.IsAnsweredBy(conversion, context) ? converted : OrNothing(converted);
 
     /// <summary>An argument of <c>string.Concat</c> as text: what the type's own conversion answered where it became one on its
     /// way in, and else the value as its type writes it.</summary>
     internal static JsExpr OfArgument(ExpressionSyntax argument, JsExpr converted, ConversionContext context) =>
         context.SemanticHelper.GetOperation(argument)?.Parent is IConversionOperation
             { IsImplicit: true, OperatorMethod: { ReturnType.SpecialType: SpecialType.System_String } toText } conversion
-            ? OfConverted(toText, conversion.Operand.Type, converted)
+            ? OfConverted(toText, conversion.Operand.Type, converted, context)
             : ToDotNetString(argument, converted, context);
 
     private static JsExpr OrNothing(JsExpr text) => JsExpr.Binary(text, "??", JsExpr.Literal("''"));
@@ -629,9 +632,9 @@ public static class StringConversion
     private static bool HoldsAnyValue(ITypeSymbol? type) =>
         type is { SpecialType: SpecialType.System_Object } or { TypeKind: TypeKind.Dynamic or TypeKind.TypeParameter or TypeKind.Interface };
 
-    /// <summary>Whether a <c>ToString</c> of the app's may answer a null, which .NET adds to a text as nothing: one declared to,
-    /// by the type, by what it derives from, or by a class of the app's that derives from it, which a variable of the type may
-    /// hold.</summary>
+    /// <summary>Whether a <c>ToString</c> may answer a null, which .NET adds to a text as nothing: one nothing proves to answer a text,
+    /// the type's, that of what it derives from, or that of a class of the app's that derives from it, which a variable of the type
+    /// may hold.</summary>
     private static bool MayAnswerNoText(ITypeSymbol type, ConversionContext context)
     {
         var real = type.UnwrapNullable();
@@ -639,11 +642,11 @@ public static class StringConversion
             || real is INamedTypeSymbol { TypeKind: TypeKind.Class, IsSealed: false } open && context.SemanticModel is { Compilation: var compilation }
                 && DerivedClasses.Of(open, compilation).Any(SaysNone);
 
-        static bool SaysNone(ITypeSymbol? type)
+        bool SaysNone(ITypeSymbol? type)
         {
             for (var at = type; at is { SpecialType: not (SpecialType.System_Object or SpecialType.System_ValueType) }; at = at.BaseType)
                 if (at.GetMembers(nameof(ToString)).OfType<IMethodSymbol>().FirstOrDefault(method => !method.IsStatic && method.Parameters.Length == 0) is { } declared)
-                    return declared.ReturnNullableAnnotation != NullableAnnotation.NotAnnotated;
+                    return !declared.IsAbstract && !ProvedText.IsAnsweredBy(declared, context);
             return false;
         }
     }

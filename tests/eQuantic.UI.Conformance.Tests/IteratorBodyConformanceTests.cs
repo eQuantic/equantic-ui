@@ -69,7 +69,7 @@ public class IteratorBodyConformanceTests
     private static readonly string[] Statements =
     [
         // The issue's case, whose elements hold a null.
-        "static IEnumerable<string?> Parts() { string? s = null; yield return s; s = \"b\"; yield return s; } var text = \"\"; foreach (var part in Parts()) text += part + \"|\"; return text;",
+        "static IEnumerable<string> Parts() { string s = null; yield return s; s = \"b\"; yield return s; } var text = \"\"; foreach (var part in Parts()) text += part + \"|\"; return text;",
         // A parameter, a captured variable, a yield break, and a loop inside a loop.
         "var most = 3; IEnumerable<int> Upto(int n) { for (var i = 0; ; i++) { if (i > n || i == most) yield break; yield return i; } } var a = string.Join(\",\", Upto(10)); most = 1; return a + \"|\" + string.Join(\",\", Upto(10)) + \"|\" + Upto(-1).Count();",
         "IEnumerable<(int, int)> Cells(int n) { for (var i = 0; i < n; i++) for (var j = 0; j < i; j++) yield return (i, j); } return Cells(4).Count() + \"|\" + Cells(4).Last();",

@@ -1,0 +1,100 @@
+using eQuantic.UI.Conformance.Tests.Infrastructure;
+using Xunit;
+
+namespace eQuantic.UI.Conformance.Tests;
+
+/// <summary>
+/// A <c>string</c> C# says is never null holds none all the same (#2894): an array's element handed on, a <c>null!</c>, a
+/// member nobody wrote, and a state a method replaced after flow analysis asked it. .NET adds nothing for it.
+/// </summary>
+public class ATextThatHoldsNoneConformanceTests
+{
+    private const string Source = """
+        using System;
+        using System.Collections.Generic;
+        using System.Linq;
+        public class Unsaid { public string Name = null!; public override string ToString() => Name; }
+        public class Shown { public override string ToString() => "shown"; }
+        public class Hushed : Shown { public override string ToString() => null!; }
+        public class Named { public virtual string Name => "n"; }
+        public class Nameless : Named { public override string Name => null!; }
+        public class Silent : Exception { public override string Message => null!; }
+        public static class Late { public static readonly string First = "x"; static Late() { First = null!; } }
+        public struct Token { public string V; public static implicit operator string(Token t) => t.V; }
+        public class Tested
+        {
+            private string? _next = "n"; private string Next() { var was = _next; _next = null; return was!; }
+            public string Twice() { string? s = Next(); if (s is null) return "none"; s = Next(); return s + "a"; }
+            public string Emptied() { string? s = "x"; if (s is null) return ""; void Empty() => s = null; Empty(); return s + "a"; }
+            public string Aliased() { var s = "x"; ref var other = ref s; other = null!; return s + "a"; }
+        }
+        public class Parts
+        {
+            private readonly string[] _v = new string[2]; private string _first = "";
+            public string One => _v[0];
+            public string this[int i] => _v[i];
+            public string First() { _first = _v[0]; _first += "a"; return _first; }
+        }
+        public class Forgiven { public string N = null!; public string Add() { N += "a"; return N; } }
+        public record State(string? Error, int Count);
+        public class Screen
+        {
+            private State _state = new("e", 1); private (string? A, int B) _pair = ("x", 1);
+            private void Load() { _state = new(null, 2); _pair = (null, 2); }
+            public string Alias() { if (_state.Error is null) return ""; Load(); var s = _state; return "E:" + s.Error; }
+            public string Copied() { if (_state.Error is null) return ""; Load(); var s = _state with { Count = 3 }; return "E:" + s.Error; }
+            public string Tested() { if (_state.Error is null) return ""; Load(); return _state is State s ? "E:" + s.Error : ""; }
+            public string Taken() { if (_state.Error is null) return ""; Load(); var (a, b) = (_state, 1); return "E:" + a.Error + b; }
+            public string InATuple() { if (_state.Error is null) return ""; Load(); var t = (_state.Error, _state.Count); return t.Error + "a"; }
+            public string Pattern() { if (_pair.A is null) return ""; Load(); return _pair is (var a, _) ? a + "a" : ""; }
+            public string Split() { if (_pair.A is null) return ""; Load(); var (n, i) = _pair; return n + "a" + i; }
+        }
+        """;
+
+    [SkippableTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void WhatATypeSaysIsNeverNull(bool typeAnnotations) =>
+        ModuleGraph.AssertSameAsDotNet(Source, typeAnnotations,
+            ("where nothing says so", "var x = new Unsaid(); object o = x; return x + \"a\" + x.ToString() + $\"{x}\" + o;"),
+            ("a field given an element", "return new Parts().First();"),
+            ("a property and an indexer", "var p = new Parts(); return p.One + \"a\" + p[1];"),
+            ("an array of tuples", "var xs = new (string A, int N)[2]; return xs[0].A + \"a\" + xs[1].N;"),
+            ("a tuple's item", "var parts = new string[1]; return (parts[0], 1).Item1 + \"a\";"),
+            ("a null forgiven", "string s = null!; object o = s; return new Forgiven().Add() + s + o;"),
+            ("a deconstruction in a loop", "var s = \"\"; foreach (var (a, i) in new[] { (\"x\", 1), (null!, 2) }) s += a + i; return s;"),
+            ("a loop over a sequence", "IEnumerable<string> xs = new string[2]; var s = \"\"; foreach (var x in xs) s += x + \"a\"; return s;"),
+            ("a lambda's parameter", "return string.Join(\"|\", new string[2].Select(x => x + \"a\"));"),
+            ("an out a local function writes", "void Take(out string s) { var xs = new string[1]; s = xs[0]; } Take(out var t); return t + \"a\";"),
+            ("a ref to an element", "void Add(ref string t) => t += \"a\"; var xs = new string[1]; Add(ref xs[0]); return xs[0];"));
+
+    /// <summary>What looks like a proof, and hands on a null.</summary>
+    [SkippableTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void WhatIsNoProof(bool typeAnnotations) =>
+        ModuleGraph.AssertSameAsDotNet(Source, typeAnnotations,
+            ("a member another type overrides", "Named x = new Nameless(); return x.Name + \"a\" + new Named().Name;"),
+            ("a ToString another type overrides", "Shown x = new Hushed(); return x + \"a\" + $\"{x}\" + new Shown();"),
+            ("an exception's message", "try { throw new Silent(); } catch (Exception e) { return e.Message + \"a\"; }"),
+            ("a static constructor", "return Late.First + \"a\";"),
+            ("a conversion to a text", "Token t = default; return \"\" + t + \"a\" + (string)t + string.Concat(t, \"b\");"),
+            ("a list's element", "var xs = new List<string>(new string[1]); return xs[0] + \"a\" + xs.First() + xs.Find(x => true);"),
+            ("a delegate", "Func<string> f = () => null!; return f() + \"a\";"),
+            ("a variable tested, then replaced", "return new Tested().Twice();"),
+            ("a variable a local function empties", "return new Tested().Emptied();"),
+            ("a variable under two names", "return new Tested().Aliased();"));
+
+    [SkippableTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void WhatWasReplacedAfterItWasAsked(bool typeAnnotations) =>
+        ModuleGraph.AssertSameAsDotNet(Source, typeAnnotations,
+            ("an alias", "return new Screen().Alias();"),
+            ("a copy", "return new Screen().Copied();"),
+            ("a pattern's variable", "return new Screen().Tested();"),
+            ("a deconstruction", "return new Screen().Taken();"),
+            ("a tuple", "return new Screen().InATuple();"),
+            ("a positional pattern", "return new Screen().Pattern();"),
+            ("a tuple's deconstruction", "return new Screen().Split();"));
+}

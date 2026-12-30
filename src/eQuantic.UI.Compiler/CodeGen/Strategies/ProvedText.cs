@@ -1,0 +1,313 @@
+using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Linq;
+using System.Runtime.CompilerServices;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Microsoft.CodeAnalysis.Operations;
+using eQuantic.UI.Compiler.CodeGen.Extensions;
+using eQuantic.UI.Compiler.Services;
+
+namespace eQuantic.UI.Compiler.CodeGen.Strategies;
+
+/// <summary>
+/// Whether a <c>string</c> the browser reads is a text for certain, so JavaScript may add it to another as it is. C# adds nothing for a
+/// null, JavaScript the word <c>null</c>, and a type declared <c>string</c> does not say which one arrives: an array starts with nulls and
+/// hands them on, <c>null!</c> is written on purpose, a member nobody wrote holds none, and C#'s flow analysis warns of none of it (#2665,
+/// #2894).
+/// <para>
+/// So a declaration is not believed, and a text is PROVED by what makes it: a literal, a concatenation, a hole, what .NET itself answers, a
+/// variable each of whose values is one, a member of the app's whose body answers nothing else. Whatever is not proved is read as itself or
+/// as the empty text. What the proof misses costs that, and never an answer.
+/// </para>
+/// </summary>
+internal static class ProvedText
+{
+    /// <summary>Whether what <paramref name="read"/> answers is a text for certain, or null where no bound tree says what it is.</summary>
+    internal static bool? Is(ExpressionSyntax read, ConversionContext context)
+    {
+        // The bound tree has no node for either, and answers nothing for the syntax.
+        while (read is ParenthesizedExpressionSyntax or PostfixUnaryExpressionSyntax { RawKind: (int)SyntaxKind.SuppressNullableWarningExpression })
+            read = read is ParenthesizedExpressionSyntax grouped ? grouped.Expression : ((PostfixUnaryExpressionSyntax)read).Operand;
+        return context.SemanticHelper.GetOperation(read) is { } operation ? Is(operation, NewlyAsked(), context) : null;
+    }
+
+    /// <summary>Whether a <c>ToString</c> or a conversion to a <c>string</c> answers a text for certain wherever that very one runs: .NET's own word,
+    /// one C# writes, as a record's is, or what the body of the app's answers.</summary>
+    internal static bool IsAnsweredBy(IMethodSymbol method, ConversionContext context) => method.IsImplicitlyDeclared
+        || (BoundaryShape.IsPlatform(method.ContainingType)
+            ? method.ReturnNullableAnnotation == NullableAnnotation.NotAnnotated
+            : SaysOnlyTexts(method.OriginalDefinition, NewlyAsked(), context));
+
+    private static HashSet<ISymbol> NewlyAsked() => new(SymbolEqualityComparer.Default);
+
+    /// <summary>
+    /// The proof of one value. What is asked again while it is being proved, a variable that takes its own value, a method that calls itself,
+    /// adds nothing to be proved: every other value it may take is asked, and one that is no text settles the whole.
+    /// </summary>
+    private static bool Is(IOperation value, HashSet<ISymbol> asked, ConversionContext context) => value.ConstantValue is { HasValue: true, Value: var constant }
+        ? constant is not null
+        : value switch
+        {
+            IInterpolatedStringOperation or IObjectCreationOperation => true,
+            // `name ?? throw …`: what throws hands on nothing.
+            IThrowOperation => true,
+            IBinaryOperation or ICompoundAssignmentOperation when value.Type is { SpecialType: SpecialType.System_String } => IsAConcatenation(value),
+            // A nullable value that holds none is converted to a null, with no call.
+            IConversionOperation { OperatorMethod: { } made } cast => !cast.Operand.Type.IsNullableValue() && Answers(made, asked, context),
+            IConversionOperation cast => Is(cast.Operand, asked, context),
+            IConditionalOperation { WhenFalse: { } otherwise } either => Is(either.WhenTrue, asked, context) && Is(otherwise, asked, context),
+            ISwitchExpressionOperation choice => choice.Arms.All(arm => Is(arm.Value, asked, context)),
+            ICoalesceOperation either => Is(either.WhenNull, asked, context),
+            ICoalesceAssignmentOperation filled => Is(filled.Value, asked, context),
+            ISimpleAssignmentOperation written => Is(written.Value, asked, context),
+            IInvocationOperation call => Answers(call.TargetMethod, asked, context),
+            IPropertyReferenceOperation { Property: var property } => Holds(property, asked, context),
+            IFieldReferenceOperation { Field: var field } =>
+                IsOfDotNet(field, field.OriginalDefinition.Type) || field.IsReadOnly && StartsWithOne(field.OriginalDefinition, asked, context),
+            ILocalReferenceOperation { Local: var local } => TakesOnlyTexts(local, value, asked, context),
+            IParameterReferenceOperation { Parameter: var parameter } => TakesOnlyTexts(parameter, value, asked, context),
+            _ => false,
+        };
+
+    private static bool IsAConcatenation(IOperation sum) => sum is IBinaryOperation { OperatorMethod: null } or ICompoundAssignmentOperation { OperatorMethod: null };
+
+    /// <summary>
+    /// Whether a member is .NET's own and declared to answer a <c>string</c>, whose word is taken: no code of the app's runs. A member a type of
+    /// the app's may override (<c>Exception.Message</c>) says nothing, and nor does one that hands on what the app gave it, a <c>T</c>.
+    /// </summary>
+    private static bool IsOfDotNet(ISymbol member, ITypeSymbol answered) =>
+        BoundaryShape.IsPlatform(member.ContainingType) && IsFixed(member)
+        && answered is { SpecialType: SpecialType.System_String, NullableAnnotation: NullableAnnotation.NotAnnotated };
+
+    /// <summary>Whether a call of the member runs that one, and not another a derived type puts in its place.</summary>
+    private static bool IsFixed(ISymbol member) =>
+        member is { IsVirtual: false, IsAbstract: false } and ({ IsOverride: false } or { IsSealed: true })
+        || member.ContainingType is { IsSealed: true } or { IsValueType: true };
+
+    /// <summary>Whether every value a method answers is a text: .NET's own word, or the body of one of the app's.</summary>
+    private static bool Answers(IMethodSymbol method, HashSet<ISymbol> asked, ConversionContext context) =>
+        IsOfDotNet(method, method.OriginalDefinition.ReturnType)
+        || method is { IsAsync: false, IsIterator: false, MethodKind: not MethodKind.LocalFunction } && IsFixed(method) && SaysOnlyTexts(method.OriginalDefinition, asked, context);
+
+    private static bool Holds(IPropertySymbol property, HashSet<ISymbol> asked, ConversionContext context) =>
+        IsOfDotNet(property, property.OriginalDefinition.Type)
+        || IsFixed(property) && property.OriginalDefinition is { GetMethod: { } getter } own
+            && (own.SetMethod is null && StartsWithOne(own, asked, context) || SaysOnlyTexts(getter, asked, context));
+
+    /// <summary>Whether a <c>static</c> member keeps the text it is declared with: nothing but a static constructor of the type's writes a
+    /// <c>readonly</c> one again. One of an instance is empty until its object is built, and its constructor may read it before.</summary>
+    private static bool StartsWithOne(ISymbol member, HashSet<ISymbol> asked, ConversionContext context) =>
+        member is { IsStatic: true, ContainingType: { } type }
+        && !type.StaticConstructors.Any(constructor => !constructor.IsImplicitlyDeclared)
+        && SaysOnlyTexts(member, asked, context);
+
+    /// <summary>Whether each value the source gives <paramref name="member"/> is a text: what a method or a getter returns, what a field or a
+    /// property is declared with. One that gives none, an auto-property, says nothing.</summary>
+    private static bool SaysOnlyTexts(ISymbol member, HashSet<ISymbol> asked, ConversionContext context) =>
+        !asked.Add(member) || SaidBy(member, context) is { Count: > 0 } said && said.All(each => Is(each, asked, context));
+
+    /// <summary>
+    /// Whether a variable holds a text where it is read: each value written to it is one. Where C#'s flow analysis says it holds none that is
+    /// null, a value the same analysis says may be null has been tested since, or replaced: nothing else changes its answer. A variable a nested
+    /// function shares may have been written by whoever ran since, which flow does not see, unless its first value is the only one.
+    /// </summary>
+    private static bool TakesOnlyTexts(ISymbol variable, IOperation read, HashSet<ISymbol> asked, ConversionContext context)
+    {
+        // What a type's own list hands is a field's to keep, for every member to write.
+        if (variable is IParameterSymbol kept && kept.IsPrimaryConstructorParameter()) return false;
+        if (!asked.Add(variable)) return true;
+        var writes = WritesAround(read);
+        var written = writes.Of.GetValueOrDefault(variable) ?? [];
+        // What a caller hands a parameter is what its type says it may be, and no more is known of it.
+        var handed = variable is IParameterSymbol { Type: var declared } ? new[] { new Write(null, SaysNone: declared.NullableAnnotation == NullableAnnotation.Annotated) } : [];
+        var isTested = FlowSays(read, NullableFlowState.NotNull) && (!writes.Shared.Contains(variable) || written.Count + handed.Length <= 1);
+        return written.Count + handed.Length > 0 && handed.Concat(written).All(each => each switch
+        {
+            { IsAText: true } => true,
+            { SaysNone: true } => isTested,
+            { Value: { } value } => isTested && FlowSays(value, NullableFlowState.MaybeNull) || Is(value, asked, context),
+            _ => false,
+        });
+    }
+
+    /// <summary>What flow says of a value where it is written, which it says nothing of where nullable is off.</summary>
+    private static bool FlowSays(IOperation value, NullableFlowState state) =>
+        value.Syntax is ExpressionSyntax written && value.SemanticModel?.GetTypeInfo(written).Nullability.FlowState == state;
+
+    /// <summary>The values the source gives a member: one for each <c>return</c> of a method or a getter's own, and the one a field or a property
+    /// is declared with. They are bound once for each compilation, and the file is noted as read every time, whoever bound it first
+    /// (<see cref="SourceReads"/>).</summary>
+    private static IReadOnlyList<IOperation> SaidBy(ISymbol member, ConversionContext context)
+    {
+        var declarations = member.ReadDeclarations();
+        return CompilationOf(context) is { } compilation
+            ? Said.GetValue(compilation, _ => new(SymbolEqualityComparer.Default)).GetOrAdd(member, _ => declarations
+                .Select(reference => reference.GetSyntax() switch
+                {
+                    VariableDeclaratorSyntax field => field.Initializer?.Value,
+                    PropertyDeclarationSyntax property => property.Initializer?.Value,
+                    ArrowExpressionClauseSyntax getter => getter.Expression,
+                    var body => body,
+                })
+                .Select(syntax => syntax is null ? null : compilation.ModelOf(syntax.SyntaxTree)?.GetOperation(syntax))
+                .OfType<IOperation>().Select(Whole).SelectMany(whole => whole is ISymbolInitializerOperation given ? [given.Value] : Returns(whole)).ToList())
+            : [];
+
+        static IEnumerable<IOperation> Returns(IOperation body) => body switch
+        {
+            IAnonymousFunctionOperation or ILocalFunctionOperation => [],
+            IReturnOperation { ReturnedValue: { } value } => [value],
+            _ => body.ChildOperations.SelectMany(Returns),
+        };
+    }
+
+    private static readonly ConditionalWeakTable<Compilation, ConcurrentDictionary<ISymbol, IReadOnlyList<IOperation>>> Said = new();
+
+    private static Compilation? CompilationOf(ConversionContext context) => context.ProjectCompilation ?? context.SemanticModel?.Compilation;
+
+    private static Written WritesAround(IOperation read) => Writes.GetValue(Whole(read), Read);
+
+    /// <summary>The body or the initializer a value stands in, whole.</summary>
+    private static IOperation Whole(IOperation operation)
+    {
+        while (operation.Parent is { } parent) operation = parent;
+        return operation;
+    }
+
+    /// <summary>What is written to a variable: a value, a text for certain (<c>o is string s</c>, a loop over what <c>Split</c> answers), a null
+    /// its declaration owns up to, or something nothing is known of.</summary>
+    private readonly record struct Write(IOperation? Value, bool IsAText = false, bool SaysNone = false);
+
+    /// <summary>A member's variables: what is written to each, and which a nested function shares.</summary>
+    private sealed record Written(Dictionary<ISymbol, List<Write>> Of, HashSet<ISymbol> Shared);
+
+    /// <summary>Read once for each member: a text is read many times in one.</summary>
+    private static readonly ConditionalWeakTable<IOperation, Written> Writes = new();
+
+    private static Written Read(IOperation member)
+    {
+        var written = new Written(new(SymbolEqualityComparer.Default), new(SymbolEqualityComparer.Default));
+        foreach (var operation in member.DescendantsAndSelf())
+        {
+            switch (operation)
+            {
+                // `ref var other = ref name`: two names of one variable, whichever is written.
+                case IVariableDeclaratorOperation { Symbol: { IsRef: true } alias, Initializer.Value: var lent }:
+                    Add(alias, default);
+                    if (Variable(lent) is { } shown) Add(shown, default);
+                    break;
+                case IVariableDeclaratorOperation declared when (declared.Initializer ?? (declared.Parent as IVariableDeclarationOperation)?.Initializer) is { Value: var first }:
+                    Add(declared.Symbol, new Write(first));
+                    break;
+                case IForEachLoopOperation { LoopControlVariable: IVariableDeclaratorOperation { Symbol: var each } } loop:
+                    foreach (var element in Elements(loop)) Add(each, element);
+                    break;
+                case ISimpleAssignmentOperation { Target: var target, Value: var value } when Variable(target) is { } assigned:
+                    Add(assigned, new Write(value));
+                    break;
+                case ICoalesceAssignmentOperation { Target: var target, Value: var value } when Variable(target) is { } filled:
+                    Add(filled, new Write(value));
+                    break;
+                case IDeconstructionAssignmentOperation apart:
+                    Take(apart.Target, apart.Value);
+                    break;
+                // `parts[0] is var t`, `[var first, ..]`: a pattern that takes a null takes it as it is.
+                case IDeclarationPatternOperation { MatchesNull: true, DeclaredSymbol: ILocalSymbol caught }:
+                    Add(caught, new Write(Matched(operation)));
+                    break;
+                case IPatternOperation pattern when Named(pattern) is { } matched:
+                    Add(matched, new Write(null, IsAText: true));
+                    break;
+                // `int.TryParse(s, out var n)`, `Clear(ref s)`: whatever the method writes.
+                case IArgumentOperation { Parameter.RefKind: RefKind.Ref or RefKind.Out, Value: var handed } when Variable(handed) is { } lent:
+                    Add(lent, default);
+                    break;
+                case IArgumentOperation { Value: IDeclarationExpressionOperation { Expression: ILocalReferenceOperation { Local: var made } } }:
+                    Add(made, default);
+                    break;
+            }
+            if (Variable(operation) is { } named && IsShared(operation, named)) written.Shared.Add(named);
+        }
+        return written;
+
+        void Add(ISymbol variable, Write value)
+        {
+            if (!written.Of.TryGetValue(variable, out var values)) written.Of[variable] = values = [];
+            values.Add(value);
+        }
+
+        // `(first, n) = (parts[0], 1)`: each variable takes its own part, and one of a value no tuple spells out takes no value to read.
+        void Take(IOperation target, IOperation? value)
+        {
+            while (target is IDeclarationExpressionOperation declares) target = declares.Expression;
+            if (value is not null) value = Unconverted(value);
+            if (target is ITupleOperation places)
+                for (var i = 0; i < places.Elements.Length; i++)
+                    Take(places.Elements[i], value is ITupleOperation { Elements: var parts } && parts.Length == places.Elements.Length ? parts[i] : null);
+            else if (Variable(target) is { } taken) Add(taken, new Write(value));
+        }
+    }
+
+    /// <summary>What a loop hands its variable, one at a time: the elements of an array written in the loop, those of what .NET answers
+    /// (<c>text.Split(' ')</c>), whose word is taken, and of any other collection only that it says a null is among them.</summary>
+    private static IEnumerable<Write> Elements(IForEachLoopOperation loop) => Unconverted(loop.Collection) switch
+    {
+        IArrayCreationOperation { Initializer.ElementValues: { Length: > 0 } values } => values.Select(value => new Write(value)),
+        IInvocationOperation { TargetMethod.OriginalDefinition: { ReturnType: IArrayTypeSymbol { ElementType: var element } } method } when IsOfDotNet(method, element) =>
+            [new Write(null, IsAText: true)],
+        _ => [new Write(null, SaysNone: loop.Syntax is CommonForEachStatementSyntax written
+            && loop.SemanticModel?.GetForEachStatementInfo(written).ElementType is { NullableAnnotation: NullableAnnotation.Annotated })],
+    };
+
+    /// <summary>What a pattern that names a variable is matched with, where the code spells it: the value of the <c>is</c> or the <c>switch</c>
+    /// it stands in, or its own part of a tuple written there. The bound tree keeps nothing else for it.</summary>
+    private static IOperation? Matched(IOperation pattern) => pattern.Parent switch
+    {
+        IIsPatternOperation test => test.Value,
+        ISwitchExpressionArmOperation { Parent: ISwitchExpressionOperation choice } => choice.Value,
+        IPatternCaseClauseOperation { Parent.Parent: ISwitchOperation choice } => choice.Value,
+        IBinaryPatternOperation or INegatedPatternOperation => Matched(pattern.Parent),
+        // `(parts[0], n) is (var first, 1)`: each part of a tuple the source spells out is matched with its own.
+        IRecursivePatternOperation { DeconstructionSubpatterns: var parts } whole when pattern is IPatternOperation part
+            && parts.IndexOf(part) is >= 0 and var at && Matched(whole) is { } taken
+            && Unconverted(taken) is ITupleOperation { Elements: var values } && values.Length == parts.Length => values[at],
+        _ => null,
+    };
+
+    /// <summary>The variable a pattern names: <c>Person p</c>, <c>{ } p</c>, <c>[..] all</c>.</summary>
+    private static ILocalSymbol? Named(IPatternOperation pattern) => pattern switch
+    {
+        IDeclarationPatternOperation typed => typed.DeclaredSymbol as ILocalSymbol,
+        IRecursivePatternOperation members => members.DeclaredSymbol as ILocalSymbol,
+        IListPatternOperation list => list.DeclaredSymbol as ILocalSymbol,
+        _ => null,
+    };
+
+    private static ISymbol? Variable(IOperation operation) => operation switch
+    {
+        ILocalReferenceOperation local => local.Local,
+        IParameterReferenceOperation parameter => parameter.Parameter,
+        _ => null,
+    };
+
+    /// <summary>Whether <paramref name="read"/> stands in a lambda or a local function that does not declare the variable.</summary>
+    private static bool IsShared(IOperation read, ISymbol variable)
+    {
+        for (var at = read.Parent; at is not null; at = at.Parent)
+        {
+            var function = at switch { IAnonymousFunctionOperation lambda => lambda.Symbol, ILocalFunctionOperation local => local.Symbol, _ => null };
+            if (function is null) continue;
+            return !SymbolEqualityComparer.Default.Equals(variable.ContainingSymbol, function);
+        }
+        return false;
+    }
+
+    private static IOperation Unconverted(IOperation operation)
+    {
+        while (operation is IConversionOperation { IsImplicit: true } conversion) operation = conversion.Operand;
+        return operation;
+    }
+}
