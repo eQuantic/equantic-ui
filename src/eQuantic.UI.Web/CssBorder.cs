@@ -16,21 +16,20 @@ internal readonly record struct CssBorder(Border Border)
     internal bool IsOutline => !Border.IsNone && (Border.Overlay || Border.Align != BorderAlign.Inside);
 
     /// <summary>The widths CSS's border takes: each side's where it is one, none where it is an outline.</summary>
-    internal EdgeInsets Widths => IsOutline
-        ? EdgeInsets.Zero
-        : new EdgeInsets(Border.Start.Width, Border.Top.Width, Border.End.Width, Border.Bottom.Width);
+    internal ResolvedInsets Widths => IsOutline
+        ? default
+        : new ResolvedInsets(Border.Start.Width, Border.Top.Width, Border.End.Width, Border.Bottom.Width);
 
-    /// <summary>The padding a box of <paramref name="own"/> padding writes: its own, and the room the border keeps that
-    /// CSS's border does not take.</summary>
-    internal EdgeInsets Padding(EdgeInsets own)
+    /// <summary>The room the border keeps that CSS's border does not take, which the box's padding is written with.</summary>
+    internal ResolvedInsets Kept => KeptBeside(Widths);
+
+    /// <summary>The room the border keeps, less <paramref name="widths"/> that CSS's border takes of it: what goes to the
+    /// padding, and what comes out of it where the widths are a state's wider ones.</summary>
+    internal ResolvedInsets KeptBeside(ResolvedInsets widths)
     {
         var room = Border.Room;
-        var widths = Widths;
-        return new EdgeInsets(
-            own.Start + room.Start - widths.Start,
-            own.Top + room.Top - widths.Top,
-            own.End + room.End - widths.End,
-            own.Bottom + room.Bottom - widths.Bottom);
+        return new ResolvedInsets(
+            room.Start - widths.Start, room.Top - widths.Top, room.End - widths.End, room.Bottom - widths.Bottom);
     }
 
     /// <summary>The declarations that draw it, none where it draws nothing.</summary>
@@ -93,7 +92,7 @@ internal readonly record struct CssBorder(Border Border)
 
     /// <summary>The width declarations of the four sides alone, one value for the four where they agree and
     /// <paramref name="collapse"/> asks for it.</summary>
-    internal static IEnumerable<(string Property, string Value)> Wide(EdgeInsets widths, bool collapse) => BySide("width",
+    internal static IEnumerable<(string Property, string Value)> Wide(ResolvedInsets widths, bool collapse) => BySide("width",
         TokenCss.Px(widths.Start), TokenCss.Px(widths.Top), TokenCss.Px(widths.End), TokenCss.Px(widths.Bottom), collapse);
 
     /// <summary>The CSS word of a line.</summary>

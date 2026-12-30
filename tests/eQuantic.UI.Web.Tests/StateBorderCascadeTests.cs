@@ -27,11 +27,15 @@ public class StateBorderCascadeTests
         ("outside", new Border(2, Edge) { Align = BorderAlign.Outside }),
     ];
 
+    /// <summary>No padding, one of 4dp, and the step the scale makes 4dp, whose declarations keep the step's variable.</summary>
+    private static readonly (string Name, Space Padding)[] Paddings =
+        [("0", 0), ("4dp", 4), ("a step", new Space(SpaceStep.S1, 1))];
+
     [Fact]
     public void AStatesBorder_IsDrawnTheSame_WhicheverStateIsUnderIt()
     {
         var wrong = new List<string>();
-        foreach (var padding in new[] { 0f, 4f })
+        foreach (var (inside, padding) in Paddings)
             foreach (var (atRest, resting) in Borders)
                 foreach (var (under, lower) in Borders)
                     foreach (var (over, higher) in Borders)
@@ -42,8 +46,27 @@ public class StateBorderCascadeTests
                             Populated = new StyleDiff { Border = lower }, Hover = new StyleDiff { Border = higher },
                         };
                         var (alone, both) = (Painted(style, higher), Painted(style, lower, higher));
-                        if (alone != both) wrong.Add($"padding {padding}, {atRest} at rest, {over} over {under}: {both} and alone {alone}");
+                        if (alone != both) wrong.Add($"padding {inside}, {atRest} at rest, {over} over {under}: {both} and alone {alone}");
                     }
+
+        wrong.Should().BeEmpty();
+    }
+
+    /// <summary>A step draws what the dp it is on the scale draws: the same border, slot and distance to the content.</summary>
+    [Fact]
+    public void APaddingOfAStep_IsDrawnAsTheDpItIs()
+    {
+        var wrong = new List<string>();
+        foreach (var (atRest, resting) in Borders)
+            foreach (var (over, higher) in Borders)
+            {
+                string With(Space padding) => Painted(new BoxStyle
+                {
+                    Padding = EdgeInsets.All(padding), Border = resting, Hover = new StyleDiff { Border = higher },
+                }, higher);
+                var (dp, step) = (With(4), With(new Space(SpaceStep.S1, 1)));
+                if (dp != step) wrong.Add($"{atRest} at rest, {over} over it: {step} for a step and {dp} for its dp");
+            }
 
         wrong.Should().BeEmpty();
     }
@@ -52,12 +75,11 @@ public class StateBorderCascadeTests
     /// lowest to the highest.</summary>
     private static string Painted(BoxStyle style, params Border[] states)
     {
-        var borders = new StateBorders(style);
+        var borders = new StateBorders(style, SpaceScale.Default);
         var resting = new CssBorder(style.Border);
         var held = new Dictionary<string, string>();
         foreach (var side in Sides) (held[$"{side} width"], held[$"{side} style"], held[$"{side} color"]) = ("3px", "none", "currentcolor");
-        var padding = resting.Padding(style.Padding);
-        Set(held, "padding", $"{TokenCss.Px(padding.Top)} {TokenCss.Px(padding.End)} {TokenCss.Px(padding.Bottom)} {TokenCss.Px(padding.Start)}");
+        foreach (var (property, value) in CssPadding.Of(style.Padding, resting.Kept).Declarations()) Set(held, property, value);
         held["slot"] = borders.SlotValue(null);
         foreach (var (property, value) in resting.Declarations()) Set(held, property, value);
         foreach (var state in states)
@@ -76,7 +98,16 @@ public class StateBorderCascadeTests
 
     private static readonly string[] Sides = ["top", "right", "bottom", "left"];
 
-    private static float Number(string px) => float.Parse(px.Replace("px", ""), System.Globalization.CultureInfo.InvariantCulture);
+    /// <summary>A length in dp, as the browser computes it: a number, the step the page's scale declares, or the sum of both.</summary>
+    private static float Number(string length)
+    {
+        var terms = length.Replace("var(--eq-space-s1)", "4px").Replace("calc(", "").Replace(")", "").Replace("px", "").Split(' ');
+        var sum = Dp(terms[0]);
+        for (var at = 1; at < terms.Length; at += 2) sum += terms[at] == "-" ? -Dp(terms[at + 1]) : Dp(terms[at + 1]);
+        return sum;
+    }
+
+    private static float Dp(string number) => float.Parse(number, System.Globalization.CultureInfo.InvariantCulture);
 
     /// <summary>One declaration over what is held: a shorthand sets each of its sides, the logical ones as a page read from the
     /// left has them.</summary>

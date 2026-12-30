@@ -4,8 +4,8 @@
 
 `base.ToString()` SHALL answer the text the app's base writes, a record's synthesized one included, and where no base of the app's
 says one, the full name of what the object is, as `Object.ToString` and `ValueType.ToString` answer it: a class derived from the one
-that asks answers its own. The text C# writes for a record SHALL be the base's name over the members of what the object is, since the
-`PrintMembers` it calls is virtual. A record over one whose `ToString` is sealed SHALL have that one's text, since C# writes it none
+that asks answers its own. The text C# writes for a record SHALL be the base's name over the members of what the object is, or over
+what a `PrintMembers` of the app's appends for it, since the one it calls is virtual. A record over one whose `ToString` is sealed SHALL have that one's text, since C# writes it none
 of its own. In a generic type, whose name carries type arguments the browser does not hold, in a component, and over a class of
 .NET's that writes a text of its own, an exception, it SHALL fail the build with EQ1004, which says to write the text, and so SHALL
 a generic type derived from one whose text is its name. An abstract generic type SHALL be written, since no object is ever one, and
@@ -29,6 +29,11 @@ and `ValueType` answer them: a struct's compares its fields, and never asks the 
 - **WHEN** a record `Last(string N) : OverSealed(0.1f)` is written, over `OverSealed(float W) : Rec(1)`, which seals
   `ToString() => base.ToString() + "!"`
 - **THEN** `new Last("n")` writes `Rec { A = 1, W = 0.1, N = n }!`, where it wrote a text of its own
+
+#### Scenario: A base's text over a PrintMembers of the app's
+
+- **WHEN** `record Closed(int A) : Low(A)` seals `ToString() => "of " + base.ToString()`, and `record Under(int A) : Closed(A)` declares a `PrintMembers` that appends `under`
+- **THEN** `new Under(1)` writes `of Low { under }`, as in .NET
 
 #### Scenario: A record that asks its base whether another is equal
 

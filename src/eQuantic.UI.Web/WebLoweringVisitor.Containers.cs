@@ -494,11 +494,11 @@ internal sealed partial class WebLoweringVisitor
             {
                 Top = at is { } point ? TokenCss.Px(point.Y) : null,
                 Left = at is { } corner ? TokenCss.Px(corner.X) : null,
-                MarginLeft = at is not null && !bridge ? TokenCss.Px(anchored.Gap) : null,
-                MarginTop = !top && !bridge ? TokenCss.Px(anchored.Gap) : null,
-                MarginBottom = top && !bridge ? TokenCss.Px(anchored.Gap) : null,
-                PaddingTop = !top && bridge ? TokenCss.Px(anchored.Gap) : null,
-                PaddingBottom = top && bridge ? TokenCss.Px(anchored.Gap) : null,
+                MarginLeft = at is not null && !bridge ? TokenCss.Space(anchored.Gap) : null,
+                MarginTop = !top && !bridge ? TokenCss.Space(anchored.Gap) : null,
+                MarginBottom = top && !bridge ? TokenCss.Space(anchored.Gap) : null,
+                PaddingTop = !top && bridge ? TokenCss.Space(anchored.Gap) : null,
+                PaddingBottom = top && bridge ? TokenCss.Space(anchored.Gap) : null,
                 // A hover panel at rest is HIDDEN, not only transparent: opacity takes it out of
                 // sight and leaves it in the accessibility tree, so a reader met a closed tooltip as a
                 // line of its own (#1329). The theme's reveal rules show it on hover and on keyboard
@@ -573,11 +573,11 @@ internal sealed partial class WebLoweringVisitor
     /// </summary>
     private HtmlElement LowerSafeArea(SafeArea safeArea)
     {
-        string Inset(SafeEdges edge, string name, float extra)
+        string Inset(SafeEdges edge, string name, Space extra)
         {
             var env = $"env(safe-area-inset-{name}, 0px)";
-            if (!safeArea.Edges.HasFlag(edge)) return TokenCss.Px(extra);
-            return extra == 0 ? env : $"calc({env} + {TokenCss.Px(extra)})";
+            if (!safeArea.Edges.HasFlag(edge)) return TokenCss.Space(extra);
+            return extra.Value == 0 ? env : $"calc({env} + {TokenCss.Space(extra)})";
         }
 
         var element = new RealizedElement("div")
@@ -712,7 +712,7 @@ internal sealed partial class WebLoweringVisitor
                 // FLOATING chrome (the fixed header) paints above the page and takes no layout
                 // space; plain pinned stays in flow and pins when scrolling reaches it.
                 Position = pinned.Float ? Position.Fixed : Position.Sticky,
-                Top = TokenCss.Px(collapses ? pinned.Offset - pinned.CollapseExtent : pinned.Offset),
+                Top = collapses ? TokenCss.SpaceShifted(pinned.Offset, -pinned.CollapseExtent) : TokenCss.Space(pinned.Offset),
                 Left = pinned.Float ? "0" : null,
                 Right = pinned.Float ? "0" : null,
                 // As tall as its content, whatever holds it: a sticky box travels inside its parent, and one stretched to
@@ -952,12 +952,12 @@ internal sealed partial class WebLoweringVisitor
     /// state sets the fill, it says so all the same, because the first child of a pressable glides <c>background-color</c>
     /// by the theme's sheet. The twin is <c>boxTransition</c> in lowering/containers.ts.
     /// </summary>
-    private static string? BoxTransition(in BoxStyle style, CollapsedLook? collapsed)
+    private string? BoxTransition(in BoxStyle style, CollapsedLook? collapsed)
     {
         var states = StateFills(style);
         var layered = !IsOneColor(style.Background) || states.Any(fill => !IsOneColor(fill));
         // A border drawn with an outline has its colour glide with the colours too.
-        var outline = style.Transition is { } glide && new StateBorders(style).HasOutline
+        var outline = style.Transition is { } glide && new StateBorders(style, _section.Spacing).HasOutline
             && collapsed?.Properties.Contains("outline-color") != true
             ? TokenCss.OutlineColorTransition(glide)
             : null;
@@ -1054,7 +1054,8 @@ internal sealed partial class WebLoweringVisitor
         var corners = new StateCorners(style).Resting;
         var collapsed = CollapsedLookOf(style);
         var border = new CssBorder(style.Border);
-        var padding = border.Padding(style.Padding);
+        var kept = border.Kept;
+        CssPadding? padding = style.Padding == EdgeInsets.Zero && kept == default ? null : CssPadding.Of(style.Padding, kept);
         var element = new RealizedElement("div")
         {
             // Photon borders draw INSIDE the bounds, so border-box is the CSS-parity contract, and a box
@@ -1090,9 +1091,9 @@ internal sealed partial class WebLoweringVisitor
                 MaxHeight = sized && style.MaxHeight.Kind == SizeKind.Fill ? null : Size(style.MaxHeight, vertical: true),
                 // Physical when the start and the end are equal, logical when they differ, so it mirrors (#1568).
                 // The room a border keeps that CSS's border does not take is padding too (#712).
-                Padding = TokenCss.Padding(padding),
-                PaddingBlock = TokenCss.PaddingBlock(padding),
-                PaddingInline = TokenCss.PaddingInline(padding),
+                Padding = padding?.Shorthand,
+                PaddingBlock = padding?.Block,
+                PaddingInline = padding?.Inline,
                 // The foreground the text and icons inside inherit when they name none (#614): CSS's
                 // own inheritance is DefaultTextStyle's, so it is one declaration here.
                 Color = style.Foreground is { } fg ? TokenCss.Value(fg) : null,
@@ -1362,13 +1363,17 @@ internal sealed partial class WebLoweringVisitor
         || (element.ClassName ?? "").Split(' ').Contains("eq-overlay");
 
     /// <summary>The height a capped box leaves what it holds, as a term of a CSS sum: its cap, less the padding and the room
-    /// its border keeps. A share of the box around it is the row's own height. TS twin: <c>roomUnderItsCap</c>.</summary>
+    /// its border keeps. What is a number of dp is one term, and each step of the scale is a term of its own, whose dp only
+    /// the cascade knows. A share of the box around it is the row's own height. TS twin: <c>roomUnderItsCap</c>.</summary>
     private string RoomUnderItsCap(BoxStyle style)
     {
-        var kept = style.Border.Room;
-        var edges = style.Padding.Top + style.Padding.Bottom + kept.Top + kept.Bottom;
         var cap = Size(style.MaxHeight, vertical: true)!;
-        return edges > 0 && style.MaxHeight.Kind != SizeKind.Fill ? $"{cap} - {TokenCss.Px(edges)}" : cap;
+        if (style.MaxHeight.Kind == SizeKind.Fill) return cap;
+        var kept = style.Border.Room;
+        Space[] paddings = [style.Padding.Top, style.Padding.Bottom];
+        var edges = kept.Top + kept.Bottom + paddings.Where(padding => padding.IsLiteral).Sum(padding => padding.Value);
+        var steps = paddings.Where(padding => !padding.IsLiteral && padding.Value != 0).Select(step => $" - {TokenCss.Space(step)}");
+        return (edges > 0 ? $"{cap} - {TokenCss.Px(edges)}" : cap) + string.Concat(steps);
     }
 
     /// <summary>Whether this box bounds its child by a cap alone: a height cap, no decided height,
@@ -1398,9 +1403,9 @@ internal sealed partial class WebLoweringVisitor
     /// <summary>Declares the slot a state's inset border is drawn in, blank at rest so that a box around this one does not
     /// hand it down (#712), and answers whether the style's states draw in one. The list that reads it is
     /// <see cref="ShadowList"/>'s.</summary>
-    private static bool DeclareBorderSlot(HtmlStyle target, in BoxStyle style)
+    private bool DeclareBorderSlot(HtmlStyle target, in BoxStyle style)
     {
-        if (!StateBorders.StatesABorder(style) || new StateBorders(style) is not { SlotLayers: > 0 } states) return false;
+        if (!StateBorders.StatesABorder(style) || new StateBorders(style, _section.Spacing) is not { SlotLayers: > 0 } states) return false;
         Declare(target, TokenCss.BorderInsetVariable, states.SlotValue(null));
         return true;
     }
@@ -1418,7 +1423,7 @@ internal sealed partial class WebLoweringVisitor
         var layers = ShadowLayer.Of(_context.Theme, style.Elevation, style.Shadows);
         // The focus ring's slot leads the list, so a focused control draws the ring beside its own
         // shadows rather than instead of them (#508).
-        var slots = ShadowSlots.Of(_context.Theme, style);
+        var slots = ShadowSlots.Of(_context.Theme, _section.Spacing, style);
         return layers.Count == 0 && !slots.BorderSlot ? null : slots.Css(layers);
     }
 
@@ -1435,12 +1440,12 @@ internal sealed partial class WebLoweringVisitor
     {
         if (diff.Elevation is null && diff.Shadows is null) return null;
         var layers = ShadowLayer.Of(_context.Theme, diff.Elevation ?? style.Elevation, diff.Shadows ?? style.Shadows);
-        return ShadowSlots.Of(_context.Theme, style).Css(layers);
+        return ShadowSlots.Of(_context.Theme, _section.Spacing, style).Css(layers);
     }
 
     /// <summary>Whether the box draws a CSS border, under which CSS starts a gradient laid in the padding box again. An
     /// outline is no border of CSS's, so the padding box is the box itself under one.</summary>
-    private static bool DrawsBorder(in BoxStyle style) => new CssBorder(style.Border).Widths != EdgeInsets.Zero;
+    private static bool DrawsBorder(in BoxStyle style) => new CssBorder(style.Border).Widths != default(ResolvedInsets);
 
     /// <summary>
     /// The declarations a state's diff carries, over the base it changes — ONE builder for the
@@ -1455,8 +1460,8 @@ internal sealed partial class WebLoweringVisitor
         // The type the box hands down while the state is active (#3010): the texts under it inherit it.
         if (diff.Type is { } type) declarations.AddRange(TypeDeclarations(type));
         // The state's border in place of the box's, in the room the resting one keeps (#712, StateBorders).
-        var borders = new StateBorders(style);
-        var stateWidths = diff.Border is { } stated ? borders.WidthsUnder(stated) : (EdgeInsets?)null;
+        var borders = new StateBorders(style, _section.Spacing);
+        var stateWidths = diff.Border is { } stated ? borders.WidthsUnder(stated) : (ResolvedInsets?)null;
         if (diff.Border is { } border) declarations.AddRange(borders.Declarations(border));
         // A box whose states draw inset sides: every state that states a border writes the slot, blank where it needs
         // none, so that the later of two states holds it, and a state of shadows alone leaves it as it is.
@@ -1468,14 +1473,14 @@ internal sealed partial class WebLoweringVisitor
         // list it writes, the base's included, is written again for the state's layers (#2528).
         if (diff.Background is { } fill)
         {
-            var bordered = DrawsBorder(style) || (stateWidths is { } widths && widths != EdgeInsets.Zero);
+            var bordered = DrawsBorder(style) || (stateWidths is { } widths && widths != default(ResolvedInsets));
             Brush?[] fills = [style.Background, .. StateFills(style)];
             var others = fills.Select(other => new BackgroundLayers(other, _section, bordered)).ToList();
             declarations.AddRange(new BackgroundLayers(fill, _section, bordered, variants).Replacing(others));
         }
         // A border only the state draws: the resting gradient runs under it, as under one the box always has. CSS starts
         // it again inside a border unless its origin says otherwise, which a box with no border at rest does not say.
-        else if (stateWidths is { } only && only != EdgeInsets.Zero && !DrawsBorder(style)
+        else if (stateWidths is { } only && only != default(ResolvedInsets) && !DrawsBorder(style)
             && new BackgroundLayers(style.Background, _section, bordered: true).Origins is { } origins)
             declarations.Add(("background-origin", origins));
         if (diff.BackdropBlur is { } blur)
@@ -1830,8 +1835,8 @@ internal sealed partial class WebLoweringVisitor
                 BoxSizing = "border-box",
                 Display = Display.Grid,
                 GridTemplateColumns = tracks,
-                Gap = rowGap != grid.Gap ? $"{TokenCss.Px(rowGap)} {TokenCss.Px(grid.Gap)}"
-                    : grid.Gap > 0 ? TokenCss.Px(grid.Gap) : null,
+                Gap = rowGap != grid.Gap ? $"{TokenCss.Space(rowGap)} {TokenCss.Space(grid.Gap)}"
+                    : grid.Gap.Value > 0 ? TokenCss.Space(grid.Gap) : null,
                 Width = Size(grid.Width),
                 Height = Size(grid.Height, vertical: true),
                 FlexShrink = Rigid(grid.Width, grid.Height),
@@ -1882,10 +1887,10 @@ internal sealed partial class WebLoweringVisitor
         if (flex.Wrap && run != flex.Gap)
         {
             return horizontal
-                ? $"{TokenCss.Px(run)} {TokenCss.Px(flex.Gap)}"
-                : $"{TokenCss.Px(flex.Gap)} {TokenCss.Px(run)}";
+                ? $"{TokenCss.Space(run)} {TokenCss.Space(flex.Gap)}"
+                : $"{TokenCss.Space(flex.Gap)} {TokenCss.Space(run)}";
         }
-        return flex.Gap > 0 ? TokenCss.Px(flex.Gap) : null;
+        return flex.Gap.Value > 0 ? TokenCss.Space(flex.Gap) : null;
     }
     private HtmlElement LowerFlexible(Flexible flexible, bool? horizontalAxis)
     {
@@ -1946,8 +1951,8 @@ internal sealed partial class WebLoweringVisitor
                 Flex = $"{spacer.Flex} 1 0%",
             }
             : horizontalAxis.Value
-                ? new HtmlStyle { Width = TokenCss.Px(spacer.FixedLength), FlexShrink = "0" }
-                : new HtmlStyle { Height = TokenCss.Px(spacer.FixedLength), FlexShrink = "0" };
+                ? new HtmlStyle { Width = TokenCss.Space(spacer.FixedLength), FlexShrink = "0" }
+                : new HtmlStyle { Height = TokenCss.Space(spacer.FixedLength), FlexShrink = "0" };
         return new RealizedElement("div") { Style = style, AriaHidden = true };
     }
 

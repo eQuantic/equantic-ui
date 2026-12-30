@@ -32,7 +32,7 @@ import { CanvasPointer } from './canvas-pointer';
 import { filled, listener, placeAt, under, wheelEvent, type Heard } from '../dom/listener-stage';
 import { stylusOf } from '../dom/stylus';
 import { installWheelListener, resetWheelListener } from '../dom/wheel-listener';
-import { BorderSide, BoxConstraints, EdgeInsets, Point, Rect, Size } from './value-types';
+import { BorderSide, BoxConstraints, ResolvedInsets, Point, Rect, Size } from './value-types';
 import { SortableTheme } from './theme-slots';
 import { Text } from './vocabulary';
 
@@ -328,9 +328,9 @@ describe('the runtime hands C# a single wherever C# says float', () => {
   });
 
   // The padding the lowering leaves under a state's wider border (#712), and the widths CSS's border takes of it: the
-  // twin holds each side as the C# `EdgeInsets` does.
-  it('EdgeInsets', () => {
-    const insets = new EdgeInsets(RAW, 1 + RAW, 2 + RAW, 3 + RAW);
+  // twin holds each side as the C# `ResolvedInsets` does.
+  it('ResolvedInsets', () => {
+    const insets = new ResolvedInsets(RAW, 1 + RAW, 2 + RAW, 3 + RAW);
 
     expect([insets.start, insets.top, insets.end, insets.bottom]).toEqual(
       [RAW, 1 + RAW, 2 + RAW, 3 + RAW].map(Math.fround),

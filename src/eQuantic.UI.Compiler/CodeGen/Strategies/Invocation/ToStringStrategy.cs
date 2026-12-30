@@ -33,8 +33,8 @@ public class ToStringStrategy : IConversionStrategy
 
     /// <summary>
     /// <c>base.ToString()</c>, called or handed on as a delegate, over the <paramref name="method"/> it binds: the text the app's
-    /// base writes, by its twin's own method; the text C# writes for a base that is a record, over the members of what the object
-    /// is (<see cref="DefaultText.PrintedMember"/>); and where no base of the app's says one, the name of what the object is, as
+    /// base writes, by its twin's own method; the text C# writes for a base that is a record, over what the object prints
+    /// (<see cref="DefaultText.PrintedMember"/>); and where no base of the app's says one, the name of what the object is, as
     /// <c>Object.ToString</c> and <c>ValueType.ToString</c> answer it (<see cref="DefaultText.NameMember"/>). A class of .NET's that
     /// writes a text of its own, an exception's, is refused: its twin writes another. <c>super</c> was handed to the runtime as a
     /// value, which JavaScript does not have, and the bundle failed with no line of C# (#2985).
@@ -44,8 +44,7 @@ public class ToStringStrategy : IConversionStrategy
         if (method?.ContainingType is not { } declaring) return JsExpr.Call(JsExpr.Member(JsExpr.Identifier("super"), "toString"));
         var ofTheApp = declaring.Locations.Any(location => location.IsInSource);
         if (method.IsImplicitlyDeclared && declaring.IsRecord && ofTheApp)
-            return StringConversion.RecordText(Eq.RecordText, JsExpr.This, declaring.Name,
-                JsExpr.Call(JsExpr.Member(JsExpr.This, DefaultText.PrintedMember)), context);
+            return JsExpr.Call(JsExpr.Member(JsExpr.This, DefaultText.PrintedMember), JsExpr.Literal(JsStringLiteral.Quote(declaring.Name)));
         if (!DefaultText.SaysItsName(declaring))
             return ofTheApp || declaring.IsRuntimeProvided()
                 ? JsExpr.Call(JsExpr.Member(JsExpr.Identifier("super"), "toString"))
