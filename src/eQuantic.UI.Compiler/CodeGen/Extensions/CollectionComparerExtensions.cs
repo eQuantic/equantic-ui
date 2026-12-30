@@ -110,9 +110,9 @@ public static class CollectionComparerExtensions
             return ($"{Eq.ComparerOrder}({hole}, {fallback}, '{ReflectionName.Of(type)}')", comparer);
         }
         context.Report(comparer.Syntax, ConversionSeverity.Error, "EQ2007",
-            $"A sort or a search handed '{comparer.Syntax}' has no JavaScript translation: the comparers that cross "
+            $"A sort, a search or an ordering handed '{comparer.Syntax}' has no JavaScript translation: the comparers that cross "
             + "are the element type's default, a StringComparer's six, Comparer<T>.Create, and a comparer the app writes. "
-            + "Pass a Comparison<T>, or one of those.");
+            + "Pass one of those, or a Comparison<T> where the call takes one.");
         return null;
     }
 
@@ -159,10 +159,10 @@ public static class CollectionComparerExtensions
     /// where the element type's would be the current culture's. Null for any other comparer, which
     /// <see cref="ReportUntranslatableComparer"/> reports, and for an element type with no order here.
     /// </summary>
-    internal static string? OrderingAskedFor(this IOperation comparer, ITypeSymbol element) => Asked(comparer) switch
+    internal static string? OrderingAskedFor(this IOperation comparer, ITypeSymbol element, ConversionContext context) => Asked(comparer) switch
     {
         Ask.Ordinal => "'value'",
-        Ask.Default => Strategies.ValueOrdering.Of(element),
+        Ask.Default => Strategies.ValueOrdering.OfACollection(element, comparer.Syntax, context),
         _ => null,
     };
 

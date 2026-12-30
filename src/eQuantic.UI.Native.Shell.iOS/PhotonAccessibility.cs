@@ -172,12 +172,16 @@ internal sealed class PhotonAccessibility
     /// rather than claiming to be on or off.
     /// </para>
     /// <para>
+    /// UIKit has no placeholder property: an empty field's value is its placeholder, as an empty UITextField's reads
+    /// (#3010).
+    /// </para>
+    /// <para>
     /// A radio's check is no value: beside the button trait a "1" is read out as a number, and UIKit
     /// says which choice of a set is chosen with the Selected trait (<see cref="TraitsOf"/>).
     /// </para>
     /// </summary>
     private static string? ValueOf(SemanticNode node) =>
-        node.Value ?? (NativeRole.Of(node.Role).UIKitCheckAsSelected ? null : node.Checked switch
+        FieldReading.ShownPlaceholder(node) ?? node.Value ?? (NativeRole.Of(node.Role).UIKitCheckAsSelected ? null : node.Checked switch
         {
             SemanticCheck.On => "1",
             SemanticCheck.Off => "0",

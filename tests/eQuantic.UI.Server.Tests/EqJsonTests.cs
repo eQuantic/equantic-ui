@@ -328,6 +328,21 @@ public class EqJsonTests
         read.Should().Throw<JsonException>("the endpoint answers 400 for one, and 500 for anything else");
     }
 
+    /// <summary>A number its type does not hold is what the caller sent, alone or in a collection: its parser throws an
+    /// <c>OverflowException</c>, which was answered as the action's failure.</summary>
+    [Theory]
+    [InlineData("\"99999999999999999999\"", typeof(long))]
+    [InlineData("\"-1\"", typeof(ulong))]
+    [InlineData("\"79228162514264337593543950336\"", typeof(decimal))]
+    [InlineData("[\"99999999999999999999\"]", typeof(Queue<long>))]
+    public void ANumberOutOfRange_IsAMalformedArgument(string json, Type type)
+    {
+        using var argument = JsonDocument.Parse(json);
+        var read = () => ServerActionsEndpoint.ReadArgument(argument.RootElement, type);
+
+        read.Should().Throw<JsonException>("the endpoint answers 400 for one, and 500 for anything else");
+    }
+
     /// <summary>
     /// A fill is declared by any base of its closed set, as a text's gradient is (#2528): each one reads the kinds that
     /// are its own and refuses the rest. Only the root was read, so a member declared a <c>Gradient</c> could be sent

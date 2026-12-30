@@ -103,6 +103,27 @@ const string SheetFace = "eQuantic Approximate Face";
 // reads: a scene past its bottom is photographed as the page's ground, so that is a failure of its own.
 const int ViewportWidth = 1600;
 const int ViewportHeight = 4000;
+// The shadow lists of the design languages (#2482), on /shadows, each held as the hero is, with their own edge bounds.
+// Measured in Chrome 159 on an Apple silicon Mac, which draws with Skia's Graphite (a runner's Ganesh was not measured):
+//   the scenes a shadow falls outside its box in: no pixel beyond 2/255 (definition 0, drawer 1, fluent 1, material 2),
+//     the two targets blurring by the same Gaussian and Chrome by its own approximation of it;
+//   the two that draw a hard ring INSIDE a rounded corner: polaris 10/255 to 21/255 (68 to 96 pixels of 69,120: the same
+//     Chrome draws its hovered corners two ways from run to run) and the stamp 31/255 (152 of 57,600), all of them on
+//     those arcs. Both targets draw the CSS radii; exact area coverage of the stamp's two arcs
+//     is within 10/255 of Photon's pixels and within 29/255 of Chrome's, so the difference is Chrome's antialiasing.
+const int ShadowEdge = 8;
+const int RimEdge = 36;
+(string Id, int Edge)[] ShadowScenes = [("shadow-definition", ShadowEdge), ("shadow-polaris", RimEdge),
+    ("shadow-drawer", ShadowEdge), ("shadow-fluent", ShadowEdge), ("shadow-material", ShadowEdge),
+    ("shadow-stamp", RimEdge)];
+// The borders design languages state (#712), on /borders: a browser dashes a line as Photon does in Chrome, whose rule
+// Photon draws, and the two antialias a rounded corner each their own way. The fields and the accents hold every pixel to
+// the ring's bound. The dashes cannot: a dash or a dot a device pixel further along a curve is a whole pixel apart, as
+// Chrome's arcs and Photon's are (worst 255/255, 0.90% of the scene beyond 4/255 on Linux, 2026-12-26), so that scene is
+// held by its share of pixels alone, which caught Photon picking the dash rule by the wrong pixels (2.17%).
+const int DashEdge = 255;
+(string Id, int Edge)[] BorderScenes = [("border-fluent-input", RimEdge), ("border-material-field", RimEdge),
+    ("border-dashes", DashEdge), ("border-accents", RimEdge)];
 // The slabs, each held as the hero is, with its own edge bound.
 string[] Slabs = ["azulejo-quote", "azulejo-pre-registration", "azulejo-get-started"];
 // The run's own limit, which a run slow at every wait reaches before the CI step's 10 minutes (#2402): the step measured
@@ -219,6 +240,8 @@ try
     foreach (var slab in Slabs)
         Compare(slab, await Photograph(page, slab), Golden(slab), alpha: false, edge: SlabEdge);
 
+    await CheckShadowScenes();
+    await CheckBorderScenes();
     await CheckSheetScenes();
 }
 catch (Exception ex) when (ex is TimeoutException or InvalidOperationException or HttpRequestException)
@@ -237,13 +260,43 @@ if (failures.Count == 0) return 0;
 foreach (var failure in failures) Console.WriteLine($"::error::{failure}");
 return 1;
 
+// ---- the shadows ------------------------------------------------------------------------------
+
+async Task CheckShadowScenes()
+{
+    await page!.Send("Page.navigate", new { url = $"{url}/shadows" }, "the navigation to /shadows");
+    var there = string.Join(" && ", ShadowScenes.Select(scene => $"!!document.getElementById('{scene.Id}')"));
+    await Until(async () => await page.Evaluate($"document.readyState === 'complete' && {there}", "whether /shadows has loaded")
+        is JsonValue loaded && loaded.GetValue<bool>(), TimeSpan.FromMinutes(1), "/shadows to load with every scene");
+    await page.Evaluate("new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done(true))))",
+        "two frames after /shadows loaded", awaitPromise: true);
+    Say("/shadows loaded");
+    foreach (var (scene, edge) in ShadowScenes)
+        Compare(scene, await Photograph(page, scene), Golden(scene), alpha: false, edge: edge);
+}
+
+// ---- the borders ------------------------------------------------------------------------------
+
+async Task CheckBorderScenes()
+{
+    await page!.Send("Page.navigate", new { url = $"{url}/borders" }, "the navigation to /borders");
+    var there = string.Join(" && ", BorderScenes.Select(scene => $"!!document.getElementById('{scene.Id}')"));
+    await Until(async () => await page.Evaluate($"document.readyState === 'complete' && {there}", "whether /borders has loaded")
+        is JsonValue loaded && loaded.GetValue<bool>(), TimeSpan.FromMinutes(1), "/borders to load with every scene");
+    await page.Evaluate("new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done(true))))",
+        "two frames after /borders loaded", awaitPromise: true);
+    Say("/borders loaded");
+    foreach (var (scene, edge) in BorderScenes)
+        Compare(scene, await Photograph(page, scene), Golden(scene), alpha: false, edge: edge);
+}
+
 // ---- the comparison --------------------------------------------------------------------------
 
 Image Golden(string scene)
 {
     var path = Path.Combine(goldens, scene + ".png");
     if (!File.Exists(path))
-        throw new InvalidOperationException($"{scene}: no golden at {path}. AzulejoGoldenTests writes it (EQ_UPDATE_GOLDENS=1).");
+        throw new InvalidOperationException($"{scene}: no golden at {path}. The golden tests write it (EQ_UPDATE_GOLDENS=1).");
     return Png.Decode(File.ReadAllBytes(path));
 }
 

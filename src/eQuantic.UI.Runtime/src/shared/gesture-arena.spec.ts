@@ -16,6 +16,8 @@ import { ArenaProbe } from './__fixtures__/ArenaProbe';
 import { ArenaMember } from './__fixtures__/ArenaMember';
 import { HoldThenDrag } from './__fixtures__/HoldThenDrag';
 import { FactoryTypeChange$run } from './__fixtures__/FactoryTypeChange$run';
+import { StylusReading } from './components/StylusReading';
+import { PanZoomReading } from './components/PanZoomReading';
 import { Point, PointerEvent } from './value-types';
 import type { PointerPhaseValue } from './enums.generated';
 
@@ -61,7 +63,7 @@ interface CaseSpec {
 }
 
 function event(phase: PointerPhaseValue, x: number, y: number, buttons: number): PointerEvent {
-  return new PointerEvent(phase, new Point(x, y), new Point(0, 0), 'touch', buttons, 0, 1, new Point(0, 0), 0);
+  return new PointerEvent(phase, new Point(x, y), new Point(0, 0), 'touch', buttons, 0, 1, new Point(0, 0), 0, new StylusReading(), PanZoomReading.none);
 }
 
 /** One case: the members, the router and the detectors it keeps, and what was heard. */

@@ -349,8 +349,7 @@ public sealed class ComponentBoundary
             Width = SizeValue.Fill,
             Padding = new EdgeInsets(14, 12, 14, 12),
             Background = tint.Subtle,
-            BorderWidth = 1,
-            BorderColor = tint.Base,
+            Border = new Border(1, tint.Base),
             CornerRadius = new CornerRadii(context.Theme.Shape(ShapeScale.Large)),
         }, content);
     }

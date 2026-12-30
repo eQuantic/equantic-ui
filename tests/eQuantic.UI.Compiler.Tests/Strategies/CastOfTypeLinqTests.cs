@@ -150,6 +150,6 @@ public class CastOfTypeLinqTests
     {
         var result = TestHelper.ConvertExpression("items.Cast<object>().OfType<bool>().Count()");
         result.Should().Contain("($x) => typeof $x === 'boolean')");
-        result.Should().Contain(".length");
+        result.Should().StartWith("$eq.query.count(");
     }
 }

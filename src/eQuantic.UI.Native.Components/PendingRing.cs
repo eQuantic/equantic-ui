@@ -15,8 +15,8 @@ namespace eQuantic.UI.Native.Components;
 /// draws a picture before anything measures what is around it.</param>
 internal sealed class PendingRing(Rect around, ClipRoom? room)
 {
-    /// <summary>The control, as it was laid out.</summary>
-    public Rect Around { get; } = around;
+    /// <summary>The control, as it was laid out, until the box that fills it says how large a state draws it (#2569).</summary>
+    public Rect Around { get; set; } = around;
 
     /// <summary>The clips around the control the ring is asked about.</summary>
     public ClipRoom? Room { get; } = room;

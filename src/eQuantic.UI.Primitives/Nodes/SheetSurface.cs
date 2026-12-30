@@ -78,6 +78,10 @@ public sealed class SheetSurface : SingleChildNode
     /// </summary>
     public IReadOnlyList<Positioned> Notes { get; init; } = [];
 
+    /// <summary>Told how much room the surface has for its options and its notes: <see cref="CodeSurface.OnRoomChanged"/>'s
+    /// meaning, told by the same code.</summary>
+    public Action<SurfaceRoom>? OnRoomChanged { get; init; }
+
     public sealed override TResult Accept<TState, TResult>(
         IVisualNodeVisitor<TState, TResult> visitor, TState state) => visitor.Visit(this, state);
 }

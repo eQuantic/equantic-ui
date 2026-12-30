@@ -84,6 +84,21 @@ describe('the focus ring of a control', () => {
     expect(focus(el('div', [100, 100, 300, 200], 'overflow: hidden', control), control)).toEqual({ inset: WHOLE, radius: WHOLE });
   });
 
+  it('is around the box a state resizes, as it is drawn, and not around the slot it stands in', () => {
+    const resized = (): HTMLElement => {
+      const slot = el('div', [100, 100, 100, 40], '', el('div', [102, 102, 96, 36], 'border-radius: 6px'));
+      slot.className = 'eq-slot';
+      const control = el('button', [100, 100, 100, 40], '', slot);
+      control.className = 'eq-pressable';
+      return control;
+    };
+    const cut = resized();
+    expect(focus(el('div', [100, 100, 100, 40], 'overflow: hidden', cut), cut)).toEqual({ inset: '2px 2px 2px 2px', radius: '6px 6px 6px 6px' });
+    const free = resized();
+    focus(free, free);
+    expect(free.hasAttribute(RING), 'the sheet draws it on the box').toBe(false);
+  });
+
   it('is inside a link the same way, measured on the link', () => {
     const link = el('a', [100, 100, 300, 200], '', el('div', [120, 120, 10, 10]));
     link.className = 'eq-link';

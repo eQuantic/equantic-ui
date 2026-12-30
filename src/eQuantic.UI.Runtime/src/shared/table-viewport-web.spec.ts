@@ -4,20 +4,25 @@
  * moves each band's layer by transform, and reports what it found. Real DOM events, a real model.
  */
 
+import { wheelEvent } from '../dom/listener-stage';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { lowerVisualNode, type LoweringContext } from './lowering';
 import { effectiveStyle } from './style-atomizer';
 import { photonTheme } from './design-system.generated';
 import { commitTableViewports, releaseDetachedTableViewports, scheduleTableViewportCommit } from './table-viewports';
+import { bringIntoView } from '../dom/reveal';
+import { GlobalKey } from './components/GlobalKey';
+import { RevealRequest } from './components/RevealRequest';
 import { TableScroll } from './components/TableScroll';
 import { UniformTableSpans } from './components/UniformTableSpans';
-import { Point, TableRange, TableScrollRequest } from './value-types';
+import { Border, Point, TableRange, TableScrollRequest } from './value-types';
 import { Size, TableOffset } from './runtime-exports';
 import { Box, BoxStyle, Pressable, Text } from './vocabulary';
 import { TableViewCell, TableViewport } from './table-nodes';
 import { TableView } from './components/TableView';
 import fixture from './component-parity.fixture.json';
 import type { HtmlNode } from '../core/types';
+import { KEY_MARKER, wordOf } from './key-marks';
 import { rendersOfOnePage } from './test-positions';
 import { settledUnder, type StubbedMotionQuery } from '../utils/test-reduced-motion';
 import { withPatch } from '../eq';
@@ -233,6 +238,27 @@ describe('TableViewport on the web', () => {
     }
   });
 
+  it("moves with a trackpad's two fingers as they go, and glides on a wheel's notch (#1662)", () => {
+    settledUnder(false);
+    const { scroll, view } = build({ rows: 200, height: 300 });
+
+    // As fast as two notches and a half, in whole pixels.
+    view.dispatchEvent(wheelEvent({ dy: 251, wy: -251 }));
+    expect(scroll.offset.down).toBe(251);
+    view.dispatchEvent(wheelEvent({ dy: 100, wy: -120, at: 1000 }));
+    expect(scroll.offset.down).toBe(251);
+  });
+
+  it('leaves a pinch, and the Control key with the wheel, to the page they zoom (#1662)', () => {
+    const { scroll, view } = build({ rows: 200, height: 300 });
+
+    const zooms = [wheelEvent({ dy: 7, wy: -120, ctrl: true }), wheelEvent({ dy: 100, wy: -120, ctrl: true })];
+    for (const zoom of zooms) view.dispatchEvent(zoom);
+
+    expect(zooms.map((zoom) => zoom.defaultPrevented)).toEqual([false, false]);
+    expect(scroll.offset.down).toBe(0);
+  });
+
   // #1007: what a finger's pan cannot follow passes to the page around the table.
   const pageAround = (scrollTop: number) => {
     const page = document.createElement('div');
@@ -279,6 +305,41 @@ describe('TableViewport on the web', () => {
     expect(scroll.offset.down).toBe(end);
     expect(page.scrollTop).toBe(544);
     view.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+  });
+
+  // A box around the table draws it at half its size: a pixel of the finger's is two of the grid's.
+  const drawnAtHalf = (view: HTMLElement) => {
+    const { clientWidth: width, clientHeight: height } = view;
+    Object.defineProperty(view, 'offsetWidth', { value: width, configurable: true });
+    view.getBoundingClientRect = () => new DOMRect(0, 0, width / 2, height / 2);
+  };
+
+  it('follows the finger in a table drawn at another size, and passes on what it could not take as the page has it', () => {
+    const page = pageAround(500);
+    const { scroll, view } = build({ rows: 20, height: 300, parent: page });
+    const end = toItsEnd(view, scroll, 56);
+    drawnAtHalf(view);
+
+    pointer(view, 'pointerdown', 150, 140);
+    pointer(view, 'pointermove', 150, 120);
+    expect(scroll.offset.down).toBe(end - 16);
+    pointer(view, 'pointermove', 150, 80);
+    pointer(view, 'pointerup', 150, 80);
+
+    expect(scroll.offset.down).toBe(end);
+    expect(page.scrollTop, 'the 60 the finger moved, less the 28 the grid took of them on screen').toBe(532);
+    view.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+  });
+
+  it('drags the thumb where it is drawn, in a table drawn at another size', () => {
+    const { scroll, view } = build({ rows: 100 });
+    const thumb = scroll.thumbOf('vertical')!;
+    drawnAtHalf(view);
+    const [x, y] = [(thumb.x + 4) / 2, (thumb.y + 4) / 2];
+    pointer(view, 'pointerdown', x, y, 'mouse');
+    pointer(view, 'pointermove', x, y + 10, 'mouse');
+    expect(scroll.thumbOf('vertical')!.y - thumb.y).toBeCloseTo(20, 0);
+    pointer(view, 'pointerup', x, y + 10, 'mouse');
   });
 
   it('leaves a drag surface inside a cell its gesture', () => {
@@ -409,7 +470,7 @@ describe('TableViewport on the web', () => {
         label: 'grid',
         onScrolled: (offset: { down: number }) => scrolled.push(offset.down),
         marks: [
-          new TableViewCell(0, 0, new Box(new BoxStyle({ borderWidth: 2, borderColor: photonTheme.focusRing })), true, 2, 2),
+          new TableViewCell(0, 0, new Box(new BoxStyle({ border: new Border(2, photonTheme.focusRing) })), true, 2, 2),
         ],
       },
     );
@@ -505,6 +566,42 @@ describe('TableViewport on the web', () => {
     body.scrollTop = 40;
     body.dispatchEvent(new Event('scroll'));
     expect(body.scrollTop).toBe(0);
+  });
+
+  /** Asks for the cell's node to the start of its room on both axes, where a browser would draw it at `at`. */
+  const ask = (view: HTMLElement, cell: string, at: DOMRect) => {
+    const key = new GlobalKey();
+    const node = view.querySelector(`[data-eq-cell="${cell}"]`)!.firstElementChild!;
+    node.setAttribute(KEY_MARKER, wordOf(key));
+    node.getBoundingClientRect = () => at;
+    node.getClientRects = () => [at] as unknown as DOMRectList;
+    bringIntoView([new RevealRequest(key, 'start', 'start', true, 0)]);
+  };
+
+  it('brings a cell a component asked for clear of the pinned bands, and tells the owner', () => {
+    const { scroll, view, scrolled } = build({ top: 50, left: 20 });
+    ask(view, '3:3', new DOMRect(20 + 1000, 50 + 900, 96, 28));
+
+    expect([scroll.offset.across, scroll.offset.down]).toEqual([1000 - 96, 900 - 28]);
+    expect(layer(view, 0).style.transform).toBe('translate(-904px, -872px)');
+    expect(scrolled[scrolled.length - 1]).toEqual({ across: 904, down: 872 });
+  });
+
+  it('brings a cell of a pinned row along, and leaves the rows where they are', () => {
+    const { scroll, view } = build();
+    ask(view, '0:3', new DOMRect(1000, 0, 96, 28));
+    expect([scroll.offset.across, scroll.offset.down]).toEqual([1000 - 96, 0]);
+  });
+
+  it('brings a focused control in by the size the table is laid out at, whatever it is drawn at', () => {
+    const { scroll, view } = build();
+    const target = view.children[0].querySelector('span') as HTMLElement;
+    drawnAtHalf(view);
+    target.getBoundingClientRect = () => new DOMRect(100, 350, 48, 14);
+
+    target.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+
+    expect([scroll.offset.across, scroll.offset.down]).toEqual([0, 140]);
   });
 
   it('is a stop of the Tab order, and the keys it takes scroll it', () => {

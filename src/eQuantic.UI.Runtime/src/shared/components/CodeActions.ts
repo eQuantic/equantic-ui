@@ -23,6 +23,7 @@ export class CodeActions {
         this.providers = [];
         this.delay = $eq.time.timeSpan.fromMilliseconds(250n);
         this.isOpen = false;
+        this.isDrawn = true;
         this.selected = -1;
         this.nothingAt = null;
         this.changed = null;
@@ -47,6 +48,7 @@ export class CodeActions {
     providers!: any[];
     delay!: TimeSpan;
     isOpen!: boolean;
+    isDrawn!: boolean;
     selected!: number;
     nothingAt!: CodePosition | null;
     changed!: (() => void) | null;
@@ -68,6 +70,10 @@ export class CodeActions {
 
     get isOffering(): boolean {
         return $eq.query.any(this._items, (action) => action.disabledReason == null);
+    }
+
+    get takesKeys(): boolean {
+        return this.isOpen && this.isDrawn;
     }
 
     get canShow(): boolean {
@@ -149,7 +155,7 @@ export class CodeActions {
 
     key(key: string, modifiers: number) {
         if (CodeKeymap.isModifierKey(key)) return false;
-        if (this.isOpen && modifiers === 0) {
+        if (this.takesKeys && modifiers === 0) {
             switch (key) {
                 case 'ArrowDown':
                     return this.move(1);
@@ -224,7 +230,7 @@ export class CodeActions {
         this._invoked = false;
         let offers: CodeActionOffer[] = [];
         for (let i = 0; i < $eq.collections.count(providers); i = i + 1 | 0) for (const action of $eq.collections.sequenceWalk($eq.collections.item(answers, i) ?? [])) $eq.collections.listAdd(offers, new CodeActionOffer(action, $eq.collections.item(providers, i)));
-        this.offer($eq.linq.toArray($eq.query.defer(($src) => [...$src].sort(($a, $b) => { { const $k: ($element: typeof $a) => any = ((offer) => offer.action.kind === 'quickFix' ? 0 : 1); const $x = $k($a), $y = $k($b); if ($x < $y) return -1; if ($x > $y) return 1; } { const $k: ($element: typeof $a) => any = ((offer) => offer.action.isPreferred ? 0 : 1); const $x = $k($a), $y = $k($b); if ($x < $y) return -1; if ($x > $y) return 1; } { const $k: ($element: typeof $a) => any = ((offer) => (($0) => (({ 'quickFix': 0, 'extract': 1, 'inline': 2, 'rewrite': 3, 'move': 4, 'surround': 5, 'source': 6, 'other': 7 } as Record<string, number>)[$0] ?? $0))(offer.action.kind)); const $x = $k($a), $y = $k($b); if ($x < $y) return -1; if ($x > $y) return 1; } return 0; }), offers)));
+        this.offer($eq.linq.toArray($eq.query.thenBy($eq.query.thenBy($eq.query.orderBy(offers, (offer) => offer.action.kind === 'quickFix' ? 0 : 1, $eq.collections.order('value', 'comparable')), (offer) => offer.action.isPreferred ? 0 : 1, $eq.collections.order('value', 'comparable')), (offer) => (($0) => (({ 'quickFix': 0, 'extract': 1, 'inline': 2, 'rewrite': 3, 'move': 4, 'surround': 5, 'source': 6, 'other': 7 } as Record<string, number>)[$0] ?? $0))(offer.action.kind), $eq.collections.order('value', 'comparable'))));
         if (trigger !== 'invoked') return;
         if (offers.length > 0) this.list(); else {
             this.nothingAt = this._editor.caret;
@@ -246,6 +252,7 @@ export class CodeActions {
         this._editor.completion.dismiss();
         this._editor.hover.dismiss();
         this.isOpen = true;
+        this.isDrawn = true;
         this.selected = -1;
         for (let i = 0; i < $eq.collections.count(this._items) && this.selected < 0; i = i + 1 | 0) if ($eq.collections.item(this._items, i).disabledReason == null) this.selected = i;
         this.changed?.();

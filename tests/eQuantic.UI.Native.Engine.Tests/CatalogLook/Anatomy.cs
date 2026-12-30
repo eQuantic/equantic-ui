@@ -51,6 +51,7 @@ internal sealed class Anatomy
         new(null, "Min", "behaviour: the bound a drag moves to"),
         new(null, "Max", "behaviour: the bound a drag moves to"),
         new(null, "RestOffset", "behaviour: where a drag comes to rest"),
+        new(null, "OffsetCorrection", "behaviour: how far a scroll view moves so what is being read stays in place"),
         new(null, "MediumFrom", "anatomy: the width an adaptive node changes arm at"),
         new(null, "ExpandedFrom", "anatomy: the width an adaptive node changes arm at"),
         new(null, "Lines", "anatomy: how many lines a field shows"),

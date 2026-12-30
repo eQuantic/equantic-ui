@@ -62,6 +62,9 @@ internal abstract partial class EmailWalk : IVisualNodeVisitor<Nothing, Nothing>
     /// heading a reader sees is the child's own.</summary>
     public Nothing Visit(Group node, Nothing state) => node.Child.Accept(this, state);
 
+    /// <summary>A control of several nodes reaches a message as the child it holds: an email draws no state.</summary>
+    public Nothing Visit(Control node, Nothing state) => node.Child.Accept(this, state);
+
     /// <summary>A subtree heard as one, or not at all, reaches a message as the child it holds: what a
     /// screen reader makes of a message is the mail client's, and both draw nothing of their own.</summary>
     public Nothing Visit(MergeSemantics node, Nothing state) => node.Child.Accept(this, state);
@@ -90,6 +93,11 @@ internal abstract partial class EmailWalk : IVisualNodeVisitor<Nothing, Nothing>
     /// <summary>A subtree that fades along a mask reaches a message as the child it holds, whole: a mail client
     /// has no mask to composite it with, and the content is the same without the fade (#1938).</summary>
     public Nothing Visit(OpacityMask node, Nothing state) => node.Child.Accept(this, state);
+
+    /// <summary>A Hero reaches a message as its child: there is no other screen for it to fly to (#1561).</summary>
+    public Nothing Visit(Hero node, Nothing state) => node.Child.Accept(this, state);
+
+    public Nothing Visit(HeroPicture node, Nothing state) => Refuse(node);
     /// <summary>A pointer heard over a subtree is, in a message, the subtree (#1562): nothing in an email has a
     /// pointer to hear.</summary>
     public Nothing Visit(Listener node, Nothing state) => node.Child.Accept(this, state);

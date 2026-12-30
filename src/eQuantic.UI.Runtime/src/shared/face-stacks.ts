@@ -46,3 +46,17 @@ export function faceVariable(name: string | null, mono: boolean): string {
   const fallback = mono ? MONO_FALLBACK : SANS_FALLBACK;
   return name === null ? fallback : `"${name}", ${fallback}`;
 }
+
+/**
+ * A NAMED face in front of the stack the page would have used anyway — byte-for-byte the C# twin
+ * (`TokenCss.Face`), because the atomic class name is a hash of this string and a difference of one
+ * character is SSR and hydration disagreeing on the class.
+ *
+ * Quoted always: the common case has a space in it ("IBM Plex Sans"), and an unquoted family is a
+ * parse error that takes the whole declaration with it.
+ */
+export function faceStack(family: string, mono: boolean): string {
+  // QUOTES, does not sanitise — `isWellFormedFace` is what makes quoting sufficient, and the C#
+  // twin carries the identical note.
+  return `"${family}", ` + (mono ? MONO_STACK : SANS_STACK);
+}

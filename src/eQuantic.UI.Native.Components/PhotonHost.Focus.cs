@@ -187,6 +187,9 @@ public sealed partial class PhotonHost
         return true;
     }
 
+    /// <summary>The caret and the selection's other end of the last field that left the tree while it was edited.</summary>
+    private (int Caret, int? Anchor) _leftCaret;
+
     /// <summary>Puts the focus where the manager's answer says: on its stop, whatever kind it is, or nowhere, which is
     /// what a modal layer with nothing to stop on holds the keyboard by and what an unfocus asks for. The stop is brought
     /// into view when the answer is a walk's (<see cref="FocusMove.Reveals"/>), and a request leaves the scroll where it
@@ -203,6 +206,8 @@ public sealed partial class PhotonHost
             var visible = opener?.Visible ?? _focusVisible;
             var landed = Land(stop, move.Reveals, opener?.Entered ?? (move.Enters || !move.Reveals));
             if (move.Enters || opener is not null) _focusVisible = visible;
+            // The field somebody was typing in was made another control: the caret and the selection stay where they were.
+            if (move.Replaces is not null && _textAt is not null) (Caret, _anchor) = _leftCaret;
             return landed;
         }
         LeaveText();

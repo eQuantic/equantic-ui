@@ -15,8 +15,8 @@ export class CodeRows {
         this.lineCount = 0;
         this.rowCount = 0;
         this.lineCount = Math.max(0, lineCount);
-        let sortedFillers = $eq.linq.toArray($eq.query.defer(($src) => [...$src].sort(($a, $b) => { { const $k: ($element: typeof $a) => any = ((filler) => filler.beforeLine); const $x = $k($a), $y = $k($b); if ($x < $y) return -1; if ($x > $y) return 1; } return 0; }), $eq.query.where(fillers, (filler) => filler.rows > 0)));
-        let sortedCollapses = $eq.linq.toArray($eq.query.defer(($src) => [...$src].sort(($a, $b) => { { const $k: ($element: typeof $a) => any = ((collapse) => collapse.firstLine); const $x = $k($a), $y = $k($b); if ($x < $y) return -1; if ($x > $y) return 1; } return 0; }), $eq.query.where(collapses, (collapse) => collapse.lastLine >= collapse.firstLine)));
+        let sortedFillers = $eq.linq.toArray($eq.query.orderBy($eq.query.where(fillers, (filler) => filler.rows > 0), (filler) => filler.beforeLine, $eq.collections.order('value', 'comparable')));
+        let sortedCollapses = $eq.linq.toArray($eq.query.orderBy($eq.query.where(collapses, (collapse) => collapse.lastLine >= collapse.firstLine), (collapse) => collapse.firstLine, $eq.collections.order('value', 'comparable')));
         let line = 0;
         let row = 0;
         let f = 0;

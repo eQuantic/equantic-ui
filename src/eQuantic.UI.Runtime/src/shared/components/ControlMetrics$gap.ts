@@ -1,7 +1,6 @@
 import { $SizeVariantValue, BuildContext, ControlsTheme, Sizing } from "../runtime-exports";
-import { ControlMetrics$rung } from "./ControlMetrics$rung";
 
-export function ControlMetrics$gap(context: BuildContext, size: $SizeVariantValue, family: ControlsTheme | null = null) {
-    return ControlMetrics$rung((family?.gap ?? null), size) ?? (ControlMetrics$rung((context.theme.controls?.gap ?? null), size) ?? Sizing.gap(size));
+export function ControlMetrics$gap(context: BuildContext, size: $SizeVariantValue, family: ControlsTheme | null = null, floor: ControlsTheme | null = null) {
+    return family?.gap?.of(size) ?? (context.theme.controls?.gap?.of(size) ?? (floor?.gap?.of(size) ?? Sizing.gap(size)));
 }
 

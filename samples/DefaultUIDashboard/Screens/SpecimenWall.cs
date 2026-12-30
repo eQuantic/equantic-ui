@@ -92,8 +92,7 @@ public sealed class SpecimenWall : StatelessComponent
             {
                 Width = SizeValue.Fill,
                 Background = theme.Surface,
-                BorderWidth = 1,
-                BorderColor = theme.Border,
+                Border = new Border(1, theme.Border),
                 CornerRadius = new CornerRadii(Radius.Lg),
                 Clip = true,
             }, CustomScrollView(slivers, width: SizeValue.Fill, height: SizeValue.Fixed(ViewHeight))),

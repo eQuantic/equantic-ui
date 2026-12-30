@@ -34,6 +34,7 @@ import type {
   SelectionControlsTheme,
   TableTheme,
 } from './theme-slots';
+import { MotionRoles } from './design-system.generated';
 import { codeTokenColor, SpaceScale, ThemeValues, type AppTheme, type ColorToken, type FontFamily } from './value-types';
 
 /** `IAppTheme`'s defaults. */
@@ -63,6 +64,8 @@ export const IAppTheme = {
   code: (theme: AppTheme, kind: string): ColorToken => codeTokenColor(theme, kind),
   /** `SpaceScale Spacing => SpaceScale.Default;` — the 4dp grid. */
   spacing: (_theme: AppTheme): SpaceScale => SpaceScale.default,
+  /** `MotionRoles MotionRoles => MotionRoles.Default;` — the design system's own roles. */
+  motionRoles: (_theme: AppTheme): MotionRoles => MotionRoles.default,
   /** `ControlsTheme? Controls => null;` — `Sizing`'s ladder. */
   controls: (_theme: AppTheme): ControlsTheme | null => null,
   /** `ButtonTheme? Button => null;` — the button's own defaults. */

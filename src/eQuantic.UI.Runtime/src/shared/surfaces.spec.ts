@@ -13,10 +13,12 @@ import type { Surface, SurfaceName } from './surfaces';
 const BROUGHT_BY: Record<SurfaceName, () => Promise<unknown>> = {
   camera: () => import('./camera-preview-node'),
   frame: () => import('./web-frame-node'),
+  measured: () => import('./measured-node'),
   table: () => import('./table-nodes'),
   canvas: () => import('./canvas-node'),
   layoutBuilder: () => import('./layout-builder-node'),
   customLayout: () => import('./custom-layout-nodes'),
+  surfaceRoom: () => import('./code-surface-node'),
 };
 
 const names = Object.keys(BROUGHT_BY) as SurfaceName[];

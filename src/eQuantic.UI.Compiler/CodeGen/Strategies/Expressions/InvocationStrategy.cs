@@ -143,10 +143,9 @@ public class InvocationStrategy : IExpressionIrStrategy
 
         // Each written argument by its index in the list written, as IR, so the writer fences each for argument position
         // and the author's redundant parentheses around one go the way they go everywhere else.
-        // A `params` parameter that is a REST parameter on the other side makes the two C# call forms
-        // diverge: `Count("a", "b")` already lines up, and a collection handed whole,
-        // `Count(names)`, would arrive as ONE element, so it spreads (BoundArguments.Convert). One that
-        // is the array it is takes the first form packed, below (BoundArguments.Packed).
+        // The elements a call lists for a `params` parameter are packed into its array, below (BoundArguments.Packed), and a
+        // collection handed whole is passed as it is. One handed to a method of .NET's own is spread, since what answers
+        // for it takes the elements one by one (BoundArguments.Convert).
         var written = invocation.ArgumentList.Arguments.Select(argument => BoundArguments.Convert(argument, context)).ToList();
         var argsList = written;
         // What C# hands for the arguments the call leaves out, where the method that runs may take another default (#3059).

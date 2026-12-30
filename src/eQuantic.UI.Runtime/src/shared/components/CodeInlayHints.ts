@@ -122,7 +122,7 @@ export class CodeInlayHints {
         let line = this._editor.document.line(to.line);
         let before = from.column > 0 ? this._editor.document.line(from.line)[from.column - 1 | 0] : ' ';
         let after = to.column < line.length ? line[to.column] : ' ';
-        return hint.isAboutWhatFollows(before, after) ? $eq.query.all(edit.insertedText, (c: string) => $eq.text.isWhiteSpace(c)) : $eq.query.all(edit.insertedText, $eq.delegates.bound(CodeDocument, CodeDocument.isWordChar));
+        return hint.isAboutWhatFollows(before, after) ? $eq.query.all(edit.insertedText, $eq.delegates.ofStatic('bool char.IsWhiteSpace(char)', (c: string) => $eq.text.isWhiteSpace(c))) : $eq.query.all(edit.insertedText, CodeDocument.isWordChar);
     }
 
     edited(change: CodeChange) {
@@ -165,7 +165,7 @@ export class CodeInlayHints {
                 if ((label = CodeInlayHints.labelOf(hint)) != null) $eq.collections.listAdd(hints, $eq.withPatch(hint, { label: label }));
             }
         }
-        this.show([...$eq.query.defer(($src) => [...$src].sort(($a, $b) => { { const $k: ($element: typeof $a) => any = ((hint) => hint.position.line); const $x = $k($a), $y = $k($b); if ($x < $y) return -1; if ($x > $y) return 1; } { const $k: ($element: typeof $a) => any = ((hint) => hint.position.column); const $x = $k($a), $y = $k($b); if ($x < $y) return -1; if ($x > $y) return 1; } return 0; }), hints)]);
+        this.show([...$eq.query.thenBy($eq.query.orderBy(hints, (hint) => hint.position.line, $eq.collections.order('value', 'comparable')), (hint) => hint.position.column, $eq.collections.order('value', 'comparable'))]);
     }
 
     static labelOf(hint: CodeInlayHint) {

@@ -1,0 +1,41 @@
+#nullable enable
+static eQuantic.UI.Material.MaterialButtons.Square.get -> eQuantic.UI.Primitives.ButtonTheme!
+eQuantic.UI.Material.MaterialTypeScale
+eQuantic.UI.Material.MaterialTypeScale.<Clone>$() -> eQuantic.UI.Material.MaterialTypeScale!
+eQuantic.UI.Material.MaterialTypeScale.Equals(eQuantic.UI.Material.MaterialTypeScale? other) -> bool
+eQuantic.UI.Material.MaterialTypeScale.MaterialTypeScale() -> void
+override eQuantic.UI.Material.MaterialTypeScale.Equals(object? obj) -> bool
+override eQuantic.UI.Material.MaterialTypeScale.GetHashCode() -> int
+override eQuantic.UI.Material.MaterialTypeScale.ToString() -> string!
+static eQuantic.UI.Material.MaterialTypeScale.operator !=(eQuantic.UI.Material.MaterialTypeScale? left, eQuantic.UI.Material.MaterialTypeScale? right) -> bool
+static eQuantic.UI.Material.MaterialTypeScale.operator ==(eQuantic.UI.Material.MaterialTypeScale? left, eQuantic.UI.Material.MaterialTypeScale? right) -> bool
+eQuantic.UI.Material.MaterialTypeScale.DisplayLarge.get -> eQuantic.UI.Primitives.TypeStyle
+eQuantic.UI.Material.MaterialTypeScale.DisplayLarge.init -> void
+eQuantic.UI.Material.MaterialTypeScale.DisplayMedium.get -> eQuantic.UI.Primitives.TypeStyle
+eQuantic.UI.Material.MaterialTypeScale.DisplayMedium.init -> void
+eQuantic.UI.Material.MaterialTypeScale.DisplaySmall.get -> eQuantic.UI.Primitives.TypeStyle
+eQuantic.UI.Material.MaterialTypeScale.DisplaySmall.init -> void
+eQuantic.UI.Material.MaterialTypeScale.HeadlineLarge.get -> eQuantic.UI.Primitives.TypeStyle
+eQuantic.UI.Material.MaterialTypeScale.HeadlineLarge.init -> void
+eQuantic.UI.Material.MaterialTypeScale.HeadlineMedium.get -> eQuantic.UI.Primitives.TypeStyle
+eQuantic.UI.Material.MaterialTypeScale.HeadlineMedium.init -> void
+eQuantic.UI.Material.MaterialTypeScale.HeadlineSmall.get -> eQuantic.UI.Primitives.TypeStyle
+eQuantic.UI.Material.MaterialTypeScale.HeadlineSmall.init -> void
+eQuantic.UI.Material.MaterialTypeScale.TitleLarge.get -> eQuantic.UI.Primitives.TypeStyle
+eQuantic.UI.Material.MaterialTypeScale.TitleLarge.init -> void
+eQuantic.UI.Material.MaterialTypeScale.TitleMedium.get -> eQuantic.UI.Primitives.TypeStyle
+eQuantic.UI.Material.MaterialTypeScale.TitleMedium.init -> void
+eQuantic.UI.Material.MaterialTypeScale.TitleSmall.get -> eQuantic.UI.Primitives.TypeStyle
+eQuantic.UI.Material.MaterialTypeScale.TitleSmall.init -> void
+eQuantic.UI.Material.MaterialTypeScale.BodyLarge.get -> eQuantic.UI.Primitives.TypeStyle
+eQuantic.UI.Material.MaterialTypeScale.BodyLarge.init -> void
+eQuantic.UI.Material.MaterialTypeScale.BodyMedium.get -> eQuantic.UI.Primitives.TypeStyle
+eQuantic.UI.Material.MaterialTypeScale.BodyMedium.init -> void
+eQuantic.UI.Material.MaterialTypeScale.BodySmall.get -> eQuantic.UI.Primitives.TypeStyle
+eQuantic.UI.Material.MaterialTypeScale.BodySmall.init -> void
+eQuantic.UI.Material.MaterialTypeScale.LabelLarge.get -> eQuantic.UI.Primitives.TypeStyle
+eQuantic.UI.Material.MaterialTypeScale.LabelLarge.init -> void
+eQuantic.UI.Material.MaterialTypeScale.LabelMedium.get -> eQuantic.UI.Primitives.TypeStyle
+eQuantic.UI.Material.MaterialTypeScale.LabelMedium.init -> void
+eQuantic.UI.Material.MaterialTypeScale.LabelSmall.get -> eQuantic.UI.Primitives.TypeStyle
+eQuantic.UI.Material.MaterialTypeScale.LabelSmall.init -> void

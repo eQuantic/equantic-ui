@@ -60,12 +60,13 @@ import type { FocusMove } from '../shared/components/FocusMove';
 import { Rect } from '../shared/value-types';
 import { DISPOSABLE, type NodeState } from '../shared/node-states';
 import { afterWrite, cancelAfterWrite } from '../shared/after-write';
-import { renderPending, scheduleRenderFlush } from '../core/render-scheduler';
+import { whenRendersAreDone } from '../core/render-scheduler';
 import {
   Arms, browserFocusablesUnder, focusablesUnder, mayTakeFocusBack, movesAStop, onScreen, READ_FROM, scrollersUnder,
 } from './focusables';
 import { commitFocus, setFocusCommit, setFocusDriverInstaller, takeEarlyOpener } from './focus-commit';
 import { inTheNextFrame } from './next-frame';
+import { keepTheCaret } from './caret';
 
 /** What marks a stop's chain: a `Focus` or `FocusScope` host, or a modal, open layer. */
 const MARKS = '[data-eq-focus], [data-eq-trap]';
@@ -244,12 +245,17 @@ export function commitFocusNodes(): void {
   arriveWhereThePageStarted();
   report(snapshot);
   const move = theManager().takeRequest();
-  if (move !== null && !apply(move) && move.to === move.opener) {
-    // The browser refuses what had the focus when the layer opened (a link that lost its address meanwhile): it is no stop
-    // any more, and the control at its place gets the focus.
-    report(attach(new Set([move.to as Element])));
-    const instead = theManager().takeRequest();
-    if (instead !== null) apply(instead);
+  if (move !== null && !apply(move)) {
+    if (move.replaces !== null) {
+      // The field in the place of the one somebody was typing in takes no keyboard (a stylesheet hides it): nothing has it.
+      report(snapshot);
+    } else if (move.to === move.opener) {
+      // The browser refuses what had the focus when the layer opened (a link that lost its address meanwhile): it is no
+      // stop any more, and the control at its place gets the focus.
+      report(attach(new Set([move.to as Element])));
+      const instead = theManager().takeRequest();
+      if (instead !== null) apply(instead);
+    }
   }
   leaving = [];
 }
@@ -302,17 +308,8 @@ function askedForFocus(): void {
   // focus moved before the write that removed the field holding it (#1897).
   // A reset between the ask and its callbacks ends them: the install they were scheduled for is gone.
   const at = generation;
-  queueMicrotask(() => {
+  whenRendersAreDone(() => {
     if (!installed || at !== generation) return;
-    if (renderPending()) {
-      // A render is coming: the request waits for its write, and asks again once that render has flushed.
-      scheduleRenderFlush(() => {
-        if (!installed || at !== generation) return;
-        waiting = false;
-        askedForFocus();
-      });
-      return;
-    }
     waiting = false;
     afterWrite(commitFocus);
   });
@@ -335,7 +332,8 @@ function readPage(): PageRead {
   noteChanges(observer.takeRecords());
   if (page?.arms.hold()) return page;
   const arms = new Arms();
-  const layers = Array.from(document.querySelectorAll(LAYER));
+  // One in a part of the page that is only drawn, a Hero's answer (#1561), takes nobody in.
+  const layers = Array.from(document.querySelectorAll(LAYER)).filter((layer) => layer.closest('[inert]') === null);
   page = { layers, stops: focusablesUnder(document, arms), marks: new Map(), arms };
   return page;
 }
@@ -665,7 +663,11 @@ function apply(move: FocusMove): boolean {
     return true;
   }
   const to = move.to as HTMLElement | null;
-  if (to !== null) return focusOn(to, move.reveals, move.reveals && move.opener === null);
+  if (to !== null) {
+    const landed = focusOn(to, move.reveals, move.reveals && move.opener === null);
+    if (landed && move.replaces !== null) keepTheCaret(move.replaces as Element, to);
+    return landed;
+  }
   const active = focusedElement() as HTMLElement | null;
   moving = true;
   try {

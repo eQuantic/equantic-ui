@@ -52,4 +52,17 @@ internal static class ComponentRule
         names.Contains(method.Identifier.ValueText)
         && !method.Modifiers.Any(SyntaxKind.StaticKeyword)
         && !method.Modifiers.Any(SyntaxKind.PrivateKeyword);
+
+    /// <summary>Whether <paramref name="method"/> is what the browser draws with, the <c>Build</c> of a component or the
+    /// <c>Render</c> of an element: by the one of the framework it overrides, whatever else a class calls so, or by its name where
+    /// a base no compilation here binds hides that.</summary>
+    internal static bool IsTheEntryPoint(IMethodSymbol method)
+    {
+        if (method.Name is not ("Build" or "Render") || !method.IsOverride) return false;
+        var root = method;
+        while (root.OverriddenMethod is { } overridden) root = overridden;
+        return root.IsOverride ? !method.ContainingType.BasesBind()
+            : root.ContainingType is { Name: "UiComponent" or "HtmlElement" } of
+                && of.ContainingNamespace.ToDisplayString() is "eQuantic.UI.Primitives" or "eQuantic.UI.Web";
+    }
 }

@@ -73,7 +73,7 @@ public static class ExpressionVariableScanner
     /// gives it (<see cref="Declarations(ExpressionSyntax?, ConversionContext)"/>).
     /// </summary>
     internal static string InFrontOf(StatementSyntax statement, ExpressionSyntax? expression, ConversionContext context) =>
-        statement.Parent is SwitchSectionSyntax ? "" : Declarations(expression, context);
+        statement.Parent is SwitchSectionSyntax || context.DeclaredAhead.Contains(statement) ? "" : Declarations(expression, context);
 
     /// <summary>
     /// The declarations of what <paramref name="expression"/> declares, asking the bound tree: in TypeScript
@@ -215,6 +215,12 @@ public static class ExpressionVariableScanner
     public static IReadOnlyList<string> BlockNames(StatementSyntax statement) =>
         BlockExpressions(statement).SelectMany(Names).Distinct(StringComparer.Ordinal).ToList();
 
+    /// <summary>As <see cref="BlockNames"/>, those of a <c>var (a, b) = …</c> that writes its own <c>let</c> among them.</summary>
+    internal static IEnumerable<string> BlockNamesWithTheirOwn(StatementSyntax statement) =>
+        statement is ExpressionStatementSyntax { Expression: AssignmentExpressionSyntax { Left: DeclarationExpressionSyntax declared } }
+            ? Designated(declared.Designation).Concat(BlockNames(statement))
+            : BlockNames(statement);
+
     /// <summary>The expressions whose variables <paramref name="statement"/> declares into the block it stands in, as
     /// <see cref="BlockNames"/> reads them.</summary>
     internal static IEnumerable<ExpressionSyntax?> BlockExpressions(StatementSyntax statement) =>
@@ -311,6 +317,11 @@ public static class ExpressionVariableScanner
     internal static bool DeclaresItself(AssignmentExpressionSyntax assignment) =>
         assignment.Left is DeclarationExpressionSyntax { Designation: ParenthesizedVariableDesignationSyntax }
         && assignment.Parent is not ExpressionStatementSyntax { Parent: SwitchSectionSyntax };
+
+    /// <summary>As <see cref="DeclaresItself(AssignmentExpressionSyntax)"/>, where its block has not declared the variables
+    /// already (<see cref="ConversionContext.DeclaredAhead"/>).</summary>
+    internal static bool DeclaresItself(AssignmentExpressionSyntax assignment, ConversionContext context) =>
+        DeclaresItself(assignment) && !(assignment.Parent is { } statement && context.DeclaredAhead.Contains(statement));
 
     private static void Collect(PatternSyntax pattern, List<string> names)
     {

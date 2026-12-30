@@ -89,11 +89,38 @@ internal static unsafe partial class Win32
     public const uint WM_MOUSEHWHEEL = 0x020E;
     public const uint WM_ENTERSIZEMOVE = 0x0231;
     public const uint WM_EXITSIZEMOVE = 0x0232;
+    /// <summary>A finger or a pen moved, touching the surface or over it: the pointer's id and flags in the wParam,
+    /// where it is ON THE SCREEN in the lParam, as in each message of its kind.</summary>
+    public const uint WM_POINTERUPDATE = 0x0245;
+    public const uint WM_POINTERDOWN = 0x0246;
+    public const uint WM_POINTERUP = 0x0247;
+    /// <summary>The pointer left the window, or the digitizer's range.</summary>
+    public const uint WM_POINTERLEAVE = 0x024A;
+    /// <summary>The window lost a pointer it was following: to another window, or to the system.</summary>
+    public const uint WM_POINTERCAPTURECHANGED = 0x024C;
     public const uint WM_MOUSELEAVE = 0x02A3;
     public const uint WM_DPICHANGED = 0x02E0;
     public const uint WM_THEMECHANGED = 0x031A;
     /// <summary>The first message number Windows leaves to an application's own use.</summary>
     public const uint WM_APP = 0x8000;
+
+    /// <summary>A pointer that is a finger, and one that is a pen (<c>POINTER_INPUT_TYPE</c>).</summary>
+    public const uint PT_TOUCH = 2;
+    public const uint PT_PEN = 3;
+
+    /// <summary>A pointer that is a finger on the machine's touchpad, told only to a window that asked
+    /// (<see cref="AskForTouchpad"/>).</summary>
+    public const uint PT_TOUCHPAD = 5;
+
+    /// <summary>What a <see cref="POINTER_PEN_INFO"/> holds, by its mask: a part whose bit is clear is one the device
+    /// does not say.</summary>
+    public const uint PEN_MASK_PRESSURE = 0x1;
+    public const uint PEN_MASK_ROTATION = 0x2;
+    public const uint PEN_MASK_TILT_X = 0x4;
+    public const uint PEN_MASK_TILT_Y = 0x8;
+
+    /// <summary>The pressure of a pen pressed as hard as it tells, whatever its device counts to.</summary>
+    public const float PenPressureMost = 1024;
 
     public const nuint SC_MINIMIZE = 0xF020;
     public const nuint SC_MAXIMIZE = 0xF030;
@@ -216,6 +243,43 @@ internal static unsafe partial class Win32
     {
         public int X;
         public int Y;
+    }
+
+    /// <summary>What every pointer says, whatever its device.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    public struct POINTER_INFO
+    {
+        public uint Type;
+        public uint Id;
+        public uint Frame;
+        public uint Flags;
+        public IntPtr Device;
+        public IntPtr Target;
+        public POINT At;
+        public POINT AtHimetric;
+        public POINT AtRaw;
+        public POINT AtHimetricRaw;
+        public uint Time;
+        public uint History;
+        public int Data;
+        public uint Keys;
+        public ulong Performance;
+        public int Button;
+    }
+
+    /// <summary>What a pen says of itself: its pressure from 0 to 1024, its turn about itself clockwise from 0 to 359
+    /// degrees, and its lean to the right and toward the person, each from -90 to 90 degrees. <see cref="Mask"/> says
+    /// which of them the device gives.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    public struct POINTER_PEN_INFO
+    {
+        public POINTER_INFO Pointer;
+        public uint Flags;
+        public uint Mask;
+        public uint Pressure;
+        public uint Rotation;
+        public int TiltX;
+        public int TiltY;
     }
 
     [StructLayout(LayoutKind.Sequential)]
@@ -559,6 +623,34 @@ internal static unsafe partial class Win32
     [LibraryImport(User32)]
     [return: MarshalAs(UnmanagedType.Bool)]
     public static partial bool SetCursorPos(int x, int y);
+
+    /// <summary>What device the pointer <paramref name="id"/> is, a <c>PT_</c> value.</summary>
+    [LibraryImport(User32)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool GetPointerType(uint id, out uint type);
+
+    /// <summary>What the pen <paramref name="id"/> reads at the message being handled. False for a pointer that is no
+    /// pen, or one Windows no longer knows.</summary>
+    [LibraryImport(User32)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool GetPointerPenInfo(uint id, out POINTER_PEN_INFO pen);
+
+    /// <summary>What every pointer says of itself, by its <paramref name="id"/>, at the message being handled. A touchpad's
+    /// finger is at the cursor on the screen, and where it is on the touchpad in <see cref="POINTER_INFO.AtHimetric"/>.
+    /// </summary>
+    [LibraryImport(User32)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool GetPointerInfo(uint id, out POINTER_INFO pointer);
+
+    /// <summary>
+    /// Asks Windows to tell the window each finger on the machine's touchpad, where more than one is, beside the wheel it makes
+    /// of them (<c>RegisterTouchpadCapableWindow</c>, Windows 11 24H2). Answers whether it will: an older Windows has no such
+    /// function, so it is looked up by its name rather than imported.
+    /// </summary>
+    public static bool AskForTouchpad(IntPtr hwnd) =>
+        NativeLibrary.TryLoad(User32, out var user32)
+        && NativeLibrary.TryGetExport(user32, "RegisterTouchpadCapableWindow", out var register)
+        && ((delegate* unmanaged<IntPtr, int, int>)register)(hwnd, 1) != 0;
 
     [LibraryImport(User32)]
     [return: MarshalAs(UnmanagedType.Bool)]

@@ -31,7 +31,18 @@ export default defineConfig({
   },
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
-    { name: 'firefox', testMatch: specsSaying('Firefox too'), use: { ...devices['Desktop Firefox'] } },
+    {
+      name: 'firefox',
+      testMatch: specsSaying('Firefox too'),
+      // A headless Firefox on a runner with no mouse reports no pointer that hovers, so no rule under
+      // `@media (hover: hover)` applies in it. A desktop has one: fine and hovering (Gecko's bits 2 and 4).
+      use: {
+        ...devices['Desktop Firefox'],
+        launchOptions: {
+          firefoxUserPrefs: { 'ui.primaryPointerCapabilities': 6, 'ui.allPointerCapabilities': 6 },
+        },
+      },
+    },
   ],
   webServer: {
     command: `dotnet run --project ../../samples/DefaultUIDashboard --no-launch-profile --urls http://localhost:${port}`,

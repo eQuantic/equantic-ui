@@ -74,8 +74,7 @@ public sealed class Mermaid : StatelessComponent
             {
                 Padding = new EdgeInsets(6, 1, 6, 1),
                 Background = theme.Background,
-                BorderColor = theme.Border,
-                BorderWidth = 1,
+                Border = new Border(1, theme.Border),
                 CornerRadius = new CornerRadii(6),
             }, new Text(label.Text, TypeRole.Caption, theme.TextMuted, maxLines: 1)),
                 top: label.Y - 10, start: label.X - width / 2));
@@ -110,8 +109,7 @@ public sealed class Mermaid : StatelessComponent
             Width = placed.W,
             Height = placed.H,
             Background = theme.Surface,
-            BorderColor = theme.BorderStrong,
-            BorderWidth = 1,
+            Border = new Border(1, theme.BorderStrong),
             CornerRadius = new CornerRadii(radius),
             Padding = EdgeInsets.Symmetric(Space.S2, 0),
         }, new Text(node.Label, TypeRole.Label, theme.TextPrimary,

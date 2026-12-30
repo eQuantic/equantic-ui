@@ -1,0 +1,19 @@
+#nullable enable
+eQuantic.UI.Primitives.CodeSurface.OnRoomChanged.get -> System.Action<eQuantic.UI.Primitives.SurfaceRoom>?
+eQuantic.UI.Primitives.CodeSurface.OnRoomChanged.init -> void
+eQuantic.UI.Primitives.SheetSurface.OnRoomChanged.get -> System.Action<eQuantic.UI.Primitives.SurfaceRoom>?
+eQuantic.UI.Primitives.SheetSurface.OnRoomChanged.init -> void
+eQuantic.UI.Primitives.SurfaceRoom
+eQuantic.UI.Primitives.SurfaceRoom.Deconstruct(out eQuantic.UI.Primitives.Rect Window, out eQuantic.UI.Primitives.Rect Shown) -> void
+eQuantic.UI.Primitives.SurfaceRoom.Equals(eQuantic.UI.Primitives.SurfaceRoom other) -> bool
+eQuantic.UI.Primitives.SurfaceRoom.Shown.get -> eQuantic.UI.Primitives.Rect
+eQuantic.UI.Primitives.SurfaceRoom.Shown.init -> void
+eQuantic.UI.Primitives.SurfaceRoom.SurfaceRoom() -> void
+eQuantic.UI.Primitives.SurfaceRoom.SurfaceRoom(eQuantic.UI.Primitives.Rect Window, eQuantic.UI.Primitives.Rect Shown) -> void
+eQuantic.UI.Primitives.SurfaceRoom.Window.get -> eQuantic.UI.Primitives.Rect
+eQuantic.UI.Primitives.SurfaceRoom.Window.init -> void
+override eQuantic.UI.Primitives.SurfaceRoom.GetHashCode() -> int
+static eQuantic.UI.Primitives.SurfaceRoom.operator !=(eQuantic.UI.Primitives.SurfaceRoom left, eQuantic.UI.Primitives.SurfaceRoom right) -> bool
+static eQuantic.UI.Primitives.SurfaceRoom.operator ==(eQuantic.UI.Primitives.SurfaceRoom left, eQuantic.UI.Primitives.SurfaceRoom right) -> bool
+~override eQuantic.UI.Primitives.SurfaceRoom.Equals(object obj) -> bool
+~override eQuantic.UI.Primitives.SurfaceRoom.ToString() -> string

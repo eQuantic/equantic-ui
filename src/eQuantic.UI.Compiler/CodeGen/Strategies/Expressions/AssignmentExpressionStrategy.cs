@@ -44,7 +44,7 @@ public class AssignmentExpressionStrategy : IExpressionIrStrategy
         var value = context.Converter.ConvertIr(assignment.Right);
         if (lowered.Called is { } called) value = DeconstructionPattern.Through(called, lowered.Receiver, assignment.Left, value, context);
         var written = JsExprWriter.Write(value);
-        if (ExpressionVariableScanner.DeclaresItself(assignment))
+        if (ExpressionVariableScanner.DeclaresItself(assignment, context))
             return $"let {lowered.Pattern} = {written}{DeconstructionPattern.StepDeclarators(lowered, context)}";
         if (lowered.Steps.Count == 0 && !ValueIsRead(assignment) && !captures && !lowered.Converts)
             return $"({lowered.Pattern} = {written})";
@@ -115,7 +115,7 @@ public class AssignmentExpressionStrategy : IExpressionIrStrategy
         if (left == "_" || left == "this._") return rightIr;
 
         // If it's a declaration deconstruction, prefix with 'let ' if not already handled
-        if (ExpressionVariableScanner.DeclaresItself(assignment) && !left.StartsWith("let "))
+        if (ExpressionVariableScanner.DeclaresItself(assignment, context) && !left.StartsWith("let "))
         {
             return $"let {left} {op} {right}";
         }
@@ -163,6 +163,11 @@ public class AssignmentExpressionStrategy : IExpressionIrStrategy
             { OperatorMethod: { } compoundMethod } compound
             && UserDefinedOperators.BinaryCall(compoundMethod, op[..^1], compound.IsLifted, context) is { } compoundCall)
             return Converted(compound, compoundMethod, compoundCall, context);
+
+        if (context.SemanticHelper.GetOperation(assignment) is Microsoft.CodeAnalysis.Operations.ICompoundAssignmentOperation
+            { OperatorMethod: null } computed
+            && (computed.GetInConversion().IsUserDefined || computed.GetOutConversion().IsUserDefined))
+            return ThroughANumber(computed, op[..^1], assignment, context);
 
         // `flag |= Next()` on a bool: the logical operator, both sides evaluated, the bool written
         // back — never JavaScript's `|=`, which stores a NUMBER. See BoolLogic.
@@ -261,6 +266,29 @@ public class AssignmentExpressionStrategy : IExpressionIrStrategy
             compound.IsLifted && type.IsValueType && !type.IsNullableValue() && context.SemanticModel is { } model
                 ? model.Compilation.GetSpecialType(SpecialType.System_Nullable_T).Construct(type)
                 : type;
+    }
+
+    /// <summary>
+    /// <c>price += 5</c> over a type with no such operator that converts to a number and back: C# converts what the target holds,
+    /// computes as the number does and converts the answer. No operator names it, so JavaScript's own <c>op=</c> joined the
+    /// object and the number into a text.
+    /// </summary>
+    private static Func<JsExpr, JsExpr, JsExpr> ThroughANumber(Microsoft.CodeAnalysis.Operations.ICompoundAssignmentOperation compound,
+        string binaryOp, AssignmentExpressionSyntax assignment, ConversionContext context)
+    {
+        // The operator takes two of the number, and a shift's count is an int whatever it shifts, an int too for one narrower.
+        var number = binaryOp is "<<" or ">>" or ">>>" ? compound.GetInConversion().MethodSymbol?.ReturnType : compound.Value.Type;
+        if (number?.SpecialType == SpecialType.System_Char || IntegerWidth.Of(number) is { Bits: < 32 }) number = context.SemanticModel?.Compilation.GetSpecialType(SpecialType.System_Int32);
+        if (compound.IsLifted || !NullableLift.IsNumber(number))
+        {
+            var refused = TranslatedOperators.ThroughConversions(assignment, assignment.Left, binaryOp, assignment.Right, context);
+            return (_, _) => refused;
+        }
+        var target = compound.Target.Type;
+        var computes = Rule(binaryOp, number, assignment, context) ?? ((current, operand) => JsExpr.Binary(current, binaryOp, operand));
+        return (current, operand) => ValueFlow.Apply(compound.GetOutConversion(), number, target, null, null,
+            computes(ValueFlow.Apply(compound.GetInConversion(), target, number, null, null, current, context, compound.IsChecked), operand),
+            context, compound.IsChecked);
     }
 
     /// <summary>

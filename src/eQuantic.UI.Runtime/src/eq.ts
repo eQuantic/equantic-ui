@@ -11,6 +11,8 @@ import {
   addToEvent,
   boundDelegate,
   combineDelegate,
+  delegateOf,
+  delegateOfStatic,
   delegateOver,
   removeDelegate,
   removeFromEvent,
@@ -19,6 +21,7 @@ import { arrayIndex, arraySet } from './utils/array-element';
 import { listAdd, listClear, listForEach, listSet, listWalk, sequenceWalk } from './utils/list-version';
 import * as query from './utils/query';
 import { hydrate, nestedSpec } from './utils/hydrate';
+import { readNode } from './utils/json-node';
 import { twinJson } from './utils/twin-json';
 import { long } from './utils/long';
 import {
@@ -117,7 +120,9 @@ import {
   iterate,
   lastOrDefault,
   max,
+  maxBy,
   min,
+  minBy,
   seq,
   sequenceEqual,
   singleOrDefault,
@@ -154,6 +159,7 @@ import {
   recordTextGroup,
   stringFormat,
   stringFormatInvariant,
+  stringFormatArray,
   textGroup,
   tupleText,
   tupleTextGroup,
@@ -411,7 +417,9 @@ export const $eq = {
     iterate,
     lastOrDefault,
     max,
+    maxBy,
     min,
+    minBy,
     seq,
     sequenceEqual,
     singleOrDefault,
@@ -433,6 +441,8 @@ export const $eq = {
   sameClosure,
   /** A twin's JSON, a property's store under the property's name — see utils/twin-json. */
   json: twinJson,
+  /** `(int)node`: a value read out of a `JsonNode`, refused where it is of another kind (#3257). */
+  readNode,
   /** `new object()`, an identity of its own, and a `lock` statement's gate, refused when null. */
   newObject,
   lockGate,
@@ -562,6 +572,7 @@ export const $eq = {
     group: textGroup,
     stringFormat,
     stringFormatInvariant,
+    stringFormatArray,
     /** A number boxed with its .NET type for `string.Format`, whose arguments are objects. */
     asNumber,
     stringBuilder,
@@ -724,12 +735,15 @@ export const $eq = {
   logic: { or, and },
   /**
    * C# multicast delegates: `+=` composes an invocation list and `-=` drops the last occurrence.
-   * JavaScript has neither, and emitting `+=` literally made `null + function` a STRING.
+   * JavaScript has neither, and emitting `+=` literally made `null + function` a STRING. And the delegate
+   * of a method over a target, one for both however many times it is made (`utils/delegates.ts`).
    */
   delegates: {
     combine: combineDelegate,
     remove: removeDelegate,
     bound: boundDelegate,
+    of: delegateOf,
+    ofStatic: delegateOfStatic,
     over: delegateOver,
     addToEvent,
     removeFromEvent,

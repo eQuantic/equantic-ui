@@ -37,6 +37,12 @@
     <!-- Seeds for the reference set the tests write: a compilation is only as good as what it can
          resolve, and these are the assemblies a real app compiles against. -->
     <ProjectReference Include="..\..\src\eQuantic.UI.Components\eQuantic.UI.Components.csproj" />
+    <!-- The dashboard sample, built before this project and in its configuration, so RealScreensTests reads the screens,
+         the references and the generated sources a build of an app leaves, on every machine the suite runs on. A test
+         that looked for them where a Debug build might have left them passed on CI having read none (#3259). Nothing here
+         compiles against it, and none of its files are copied beside the tests. -->
+    <ProjectReference Include="..\..\samples\DefaultUIDashboard\DefaultUIDashboard.csproj"
+                      ReferenceOutputAssembly="false" Private="false" />
   </ItemGroup>
 
 </Project>

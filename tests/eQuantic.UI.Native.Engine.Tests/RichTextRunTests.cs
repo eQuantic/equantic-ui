@@ -30,7 +30,7 @@ public class RichTextRunTests
         {
             var width = content.Length * Advance(style);
             return new TextMeasurement(width, style.LineHeight, style.LineHeight,
-                [new MeasuredLine(width, false)]);
+                [new MeasuredLine(width, false, 0, content.Length)]);
         }
 
         public TextRaster? Rasterize(string content, TypeStyle style, TypeScale typeScale, float maxWidth,

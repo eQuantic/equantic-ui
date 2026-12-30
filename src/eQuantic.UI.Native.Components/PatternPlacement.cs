@@ -21,18 +21,17 @@ namespace eQuantic.UI.Native.Components;
 internal readonly record struct PatternPlacement(RRect Border, RRect Padding, RRect Content)
 {
     /// <summary>The areas of a box at <paramref name="bounds"/>, as the layout insets its child
-    /// (<c>MeasureVisitor.InsetsOf</c>): the border on the sides it is drawn on, then the padding.</summary>
-    public static PatternPlacement Of(Rect bounds, CornerRadii radius, float borderWidth, BorderSides sides, EdgeInsets padding)
+    /// (<c>MeasureVisitor.InsetsOf</c>): the border's room, then the padding. A border drawn over the box, or centred on
+    /// its edge or outside it, is CSS's outline and leaves the padding box the box itself, its room inside the padding.</summary>
+    public static PatternPlacement Of(Rect bounds, CornerRadii radius, Border border, EdgeInsets padding)
     {
-        var width = Math.Max(borderWidth, 0);
-        var border = new EdgeInsets(
-            (sides & BorderSides.Start) != 0 ? width : 0,
-            (sides & BorderSides.Top) != 0 ? width : 0,
-            (sides & BorderSides.End) != 0 ? width : 0,
-            (sides & BorderSides.Bottom) != 0 ? width : 0);
+        var room = border.Room;
+        var laid = border.Overlay || border.Align != BorderAlign.Inside ? default : room;
         var whole = new RRect(bounds, radius);
-        var inside = Inset(whole, border);
-        return new PatternPlacement(whole, inside, Inset(inside, padding));
+        var inside = Inset(whole, laid);
+        var content = new EdgeInsets(padding.Start + room.Start - laid.Start, padding.Top + room.Top - laid.Top,
+            padding.End + room.End - laid.End, padding.Bottom + room.Bottom - laid.Bottom);
+        return new PatternPlacement(whole, inside, Inset(inside, content));
     }
 
     /// <summary>The area <paramref name="area"/> names.</summary>

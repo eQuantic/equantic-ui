@@ -223,24 +223,33 @@
       "container.success",
       "container.warning",
       "container.info",
-      "container.tertiary"
+      "container.tertiary",
+      "icon.all",
+      "icon.primary",
+      "icon.secondary",
+      "icon.destructive",
+      "icon.outline",
+      "icon.ghost",
+      "icon.link",
+      "icon.success",
+      "icon.warning",
+      "icon.info",
+      "icon.tertiary"
     ]
   },
   "lookColours": [
     "background",
     "foreground",
-    "borderColor",
     "hover.background",
     "hover.foreground",
-    "hover.borderColor",
     "focus.background",
     "focus.foreground",
-    "focus.borderColor",
     "pressed.background",
     "pressed.foreground",
-    "pressed.borderColor",
+    "populated.background",
+    "populated.foreground",
+    "caret",
     "disabled.background",
-    "disabled.foreground",
-    "disabled.borderColor"
+    "disabled.foreground"
   ]
 }

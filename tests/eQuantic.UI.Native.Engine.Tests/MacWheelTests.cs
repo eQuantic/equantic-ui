@@ -38,6 +38,10 @@ public partial class MacWheelTests
     private const uint PointDeltaAxis1 = 96;
     private const uint PointDeltaAxis2 = 97;
 
+    // …and where two fingers are in their swipe, or in what its flick left: CGScrollPhase and CGMomentumScrollPhase.
+    private const uint ScrollPhase = 99;
+    private const uint MomentumPhase = 123;
+
     [LibraryImport(CoreGraphics)]
     private static partial IntPtr CGEventCreateScrollWheelEvent2(IntPtr source, uint units, uint wheelCount,
         int wheel1, int wheel2, int wheel3);
@@ -55,7 +59,12 @@ public partial class MacWheelTests
     /// the vertical one, and <paramref name="across"/> on the second, in <paramref name="units"/>. Quartz is asked
     /// for <paramref name="made"/> on the first wheel (the same <paramref name="down"/> unless a case says otherwise),
     /// and the event is then told the deltas the case means, whatever Quartz made of them.</summary>
-    private static (float Across, float Down, bool Stepped) Read(uint units, int down, int across, int? made = null)
+    private static (float Across, float Down, bool Stepped) Read(uint units, int down, int across, int? made = null) =>
+        Ask(units, down, across, MacWheel.Read, made);
+
+    /// <summary>What <paramref name="ask"/> answers of the scroll event AppKit makes of Quartz's, at this
+    /// <paramref name="phase"/> of a swipe or of its <paramref name="momentum"/>.</summary>
+    private static T Ask<T>(uint units, int down, int across, Func<IntPtr, T> ask, int? made = null, long phase = 0, long momentum = 0)
     {
         var quartz = CGEventCreateScrollWheelEvent2(IntPtr.Zero, units, 2, made ?? down, across, 0);
         quartz.Should().NotBe(IntPtr.Zero);
@@ -67,12 +76,14 @@ public partial class MacWheelTests
             CGEventSetIntegerValueField(quartz, first, down);
             CGEventSetIntegerValueField(quartz, second, across);
             CGEventSetIntegerValueField(quartz, IsContinuous, units == UnitLine ? 0 : 1);
+            CGEventSetIntegerValueField(quartz, ScrollPhase, phase);
+            CGEventSetIntegerValueField(quartz, MomentumPhase, momentum);
             (CGEventGetIntegerValueField(quartz, first), CGEventGetIntegerValueField(quartz, second)).Should().Be(
                 ((long)down, (long)across), "the event carries the deltas the case means before AppKit reads it");
 
             var appKit = Send(AppKitClass("NSEvent"), Sel("eventWithCGEvent:"), quartz);
             appKit.Should().NotBe(IntPtr.Zero, "AppKit makes an NSEvent of every Quartz event");
-            return MacWheel.Read(appKit);
+            return ask(appKit);
         }
         finally
         {
@@ -100,6 +111,34 @@ public partial class MacWheelTests
 
         across.Should().Be(-40);
         down.Should().Be(0);
+    }
+
+    /// <summary>Two fingers' swipe, from the event Quartz makes to what a listener hears (#1662): its phases are what tells it
+    /// from a wheel, and the momentum its flick leaves.</summary>
+    [MacFact]
+    public void ASwipesPhases_ReachAListener_AsOneGesture()
+    {
+        var stage = new PanZoomStage();
+        var trackpad = new MacTrackpad();
+        void Swipe(int down, long phase, long momentum = 0) => Ask(UnitPixel, down, 0, gesture =>
+        {
+            trackpad.Read(gesture, stage.Host, 50, 20, KeyModifiers.None, 0);
+            return true;
+        }, phase: phase, momentum: momentum);
+
+        const long may = 128, began = 1, changed = 2, ended = 4;
+        Swipe(0, may);
+        Swipe(-3, began);
+        Swipe(-20, changed);
+        Swipe(0, ended);
+        Swipe(-15, 0, momentum: 1);
+        Swipe(-5, 0, momentum: 2);
+        Swipe(0, 0, momentum: 3);
+
+        stage.Phases.Should().Equal(PointerPhase.PanZoomStart, PointerPhase.PanZoomUpdate, PointerPhase.PanZoomUpdate,
+            PointerPhase.PanZoomEnd);
+        stage.Last.Pan.Should().Be(new Point(0, -23));
+        stage.Scrolled.Should().Be(43);
     }
 
     [MacFact]

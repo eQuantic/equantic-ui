@@ -37,7 +37,7 @@ public class ABoxsLeastHeightReachesWhatFillsItTests
     {
         ["a row that fills"] = (new Box(new BoxStyle { MinHeight = 60 }, Line()), 60, "0 0 240 60", "0 18 60 24"),
         ["inside a padding"] = (new Box(new BoxStyle { MinHeight = 60, Padding = EdgeInsets.All(8) }, Line()), 60, "8 8 224 44", "8 18 60 24"),
-        ["inside a border"] = (new Box(new BoxStyle { MinHeight = 60, BorderWidth = 2 }, Line()), 60, "2 2 236 56", "2 18 60 24"),
+        ["inside a border"] = (new Box(new BoxStyle { MinHeight = 60, Border = new Border(2, PhotonTheme.Instance.Border) }, Line()), 60, "2 2 236 56", "2 18 60 24"),
         ["a box that fills, and a row that fills it"] =
             (new Box(new BoxStyle { MinHeight = 60 }, new Box(new BoxStyle { Height = SizeValue.Fill }, Line())), 60, "0 0 240 60", "0 18 60 24"),
         ["a box that fills what states no height"] =

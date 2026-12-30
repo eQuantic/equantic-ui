@@ -4,6 +4,7 @@
 
 import type { EventHandler, HtmlNode } from '../../core/types';
 import { installPointerListener } from '../../dom/pointer-listener';
+import { installWheelListener, keepPageZoom } from '../../dom/wheel-listener';
 import type { PointerEvent as HeardPointer } from '../value-types';
 import type { ListenerNode } from '../nodes';
 import { type LoweringContext, type LoweringStrategy, registerLowering } from './registry';
@@ -36,12 +37,22 @@ export function lowerListener(node: ListenerNode, context: LoweringContext, path
     cancel: node.onPointerCancel,
     hover: node.onPointerHover,
     scroll: node.onPointerScroll,
+    panZoomStart: node.onPointerPanZoomStart,
+    panZoomUpdate: node.onPointerPanZoomUpdate,
+    panZoomEnd: node.onPointerPanZoomEnd,
   };
+  // It hears a trackpad's gesture (#1662): the controller tells it a swipe as that and not as a scroll, and a pinch over
+  // it is its own and no zoom of the page.
+  if (node.hearsPanZoom) {
+    host.attributes['data-eq-pan-zoom'] = 'true';
+    for (const type of ['wheel', 'gesturestart', 'gesturechange']) host.events[type] = keepPageZoom as unknown as EventHandler;
+  }
   host.events['eq-pointer'] = ((ev: Event) => {
     const heard = (ev as CustomEvent<HeardPointer>).detail;
     callbacks[heard.phase]?.(heard);
   }) as unknown as EventHandler;
   installPointerListener();
+  installWheelListener();
   const child = lowerNode(node.child, context, null, path + '/0');
   if (child) host.children.push(child);
   return host;

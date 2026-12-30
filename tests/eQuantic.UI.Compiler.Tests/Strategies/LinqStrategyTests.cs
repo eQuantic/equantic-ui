@@ -61,14 +61,44 @@ public class LinqStrategyTests
         result.Should().Be("$eq.query.all(this.list, (x) => x.active)");
     }
 
-    /// <summary>OrderBy sorts a COPY of its source (it is non-mutating in C#), when its query is walked (#685).</summary>
-    [Fact]
-    public void OrderBy_SortsACopyWhenWalked()
+    /// <summary>An ordering is the runtime's: it reads each key once and orders by what the key's type says (#2767, #2991).</summary>
+    [Theory]
+    [InlineData("list.OrderBy(x => x.Id)", "$eq.query.orderBy(this.list, (x) => x.id, $eq.collections.order('value', 'comparable'))")]
+    [InlineData("list.OrderByDescending(x => x.Id)", "$eq.query.orderBy(this.list, (x) => x.id, $eq.collections.order('value', 'comparable'), true)")]
+    [InlineData("list.OrderBy(x => x.Name).ThenBy(x => x.Id)",
+        "$eq.query.thenBy($eq.query.orderBy(this.list, (x) => x.name, $eq.collections.order('text', 'comparable')), (x) => x.id, $eq.collections.order('value', 'comparable'))")]
+    [InlineData("numbers.Order()", "$eq.query.order(this.numbers, $eq.collections.order('value', 'comparable'))")]
+    [InlineData("numbers.OrderDescending()", "$eq.query.order(this.numbers, $eq.collections.order('value', 'comparable'), true)")]
+    public void AnOrdering_IsTheRuntimes_WithTheOrderOfItsKey(string code, string written)
+        => TestHelper.ConvertExpression(code).Should().Be(written);
+
+    /// <summary>The least of no element is null where an element is a class and an error where it is a value. Of a type parameter that
+    /// says neither, the browser cannot tell, and the message names the constraint that says it.</summary>
+    [Theory]
+    [InlineData("MinBy")]
+    [InlineData("MaxBy")]
+    public void TheLeastOfATypeParameter_IsRefused_UntilItIsAClassOrAStruct(string name)
     {
-        var result = TestHelper.ConvertExpression("list.OrderBy(x => x.Id)");
-        result.Should().StartWith("$eq.query.defer(($src) => [...$src].sort(");
-        result.Should().Contain("const $k = ((x) => x.id);");
-        result.Should().EndWith(", this.list)");
+        string Least(string constraint) => $"static object? Least<T>(IEnumerable<T> xs, Func<T, int> key) {constraint}=> xs.{name}(key)";
+
+        TestHelper.DiagnosticsFor(Least("")).Should().Contain(d => d.Code == "EQ1004" && d.Message.Contains("'where T : class' or 'where T : struct'"));
+        TestHelper.DiagnosticsFor(Least("where T : class ")).Should().NotContain(d => d.Severity == ConversionSeverity.Error);
+        TestHelper.DiagnosticsFor(Least("where T : struct ")).Should().NotContain(d => d.Severity == ConversionSeverity.Error);
+    }
+
+    /// <summary>A type parameter does not say how what it stands for orders, an enum being its member's name in the browser: the
+    /// key is refused, and a comparer made where the operator is called is the way out the message names.</summary>
+    [Theory]
+    [InlineData("static object Sorted<T, TKey>(IEnumerable<T> xs, Func<T, TKey> key) => xs.OrderBy(key)")]
+    [InlineData("static object Sorted<T, TKey>(IOrderedEnumerable<T> xs, Func<T, TKey> key) => xs.ThenBy(key)")]
+    [InlineData("static object? Sorted<T, TKey>(IEnumerable<T> xs, Func<T, TKey> key) where T : class => xs.MinBy(key)")]
+    public void AnOrderingByATypeParameter_IsRefused_UntilItIsHandedAComparer(string code)
+    {
+        TestHelper.DiagnosticsFor(code).Should().Contain(d => d.Code == "EQ1004" && d.Message.Contains("'Comparer<TKey>.Create(comparison)'"));
+
+        var handed = code.Replace("Func<T, TKey> key)", "Func<T, TKey> key, Comparison<TKey> comparison)", StringComparison.Ordinal)
+            .Replace("By(key)", "By(key, Comparer<TKey>.Create(comparison))", StringComparison.Ordinal);
+        TestHelper.DiagnosticsFor(handed).Should().NotContain(d => d.Severity == ConversionSeverity.Error, handed);
     }
     [Fact]
     public void Chained_Calls_Respect_Order()
@@ -77,10 +107,9 @@ public class LinqStrategyTests
         var result = TestHelper.ConvertExpression("list.Where(x => x.Active).OrderBy(x => x.Name).Select(x => x.Id)");
 
         // Check structural correctness of the chain: each operator wraps the one before it, and
-        // OrderBy sorts a copy of the filtered query when it is walked (#685).
-        result.Should().StartWith("$eq.query.select($eq.query.defer(($src) => [...$src].sort(");
-        result.Should().Contain("const $k = ((x) => x.name);");
-        result.Should().EndWith("}), $eq.query.where(this.list, (x) => x.active)), (x) => x.id)");
+        // OrderBy reads the filtered query when it is walked (#685).
+        result.Should().Be("$eq.query.select($eq.query.orderBy($eq.query.where(this.list, (x) => x.active), (x) => x.name, "
+            + "$eq.collections.order('text', 'comparable')), (x) => x.id)");
     }
 
     [Fact]
@@ -301,8 +330,8 @@ public class LinqStrategyTests
         {
             ("var r = Orders.Max()", "Order"),
             ("var r = new object[] { 1, 2 }.Min()", "object"),
-            ("var r = new[] { (1, 2) }.Max()", "(int, int)"),
-            ("var r = new[] { new Rank() }.Max()", "Rank"),
+            // A tuple orders by its items, so one with an item of no order has none.
+            ("var r = new[] { ((object)1, 2) }.Max()", "(object, int)"),
             // The first statement is the one converted, so the generic function comes alone.
             ("static T Top<T>(IEnumerable<T> xs) where T : IComparable<T> => xs.Max()", "T"),
         })
@@ -313,7 +342,10 @@ public class LinqStrategyTests
         foreach (var call in new[]
         {
             "var r = new[] { new Grade(2), new Grade(1) }.Max()",
+            // An explicit member of the interface is the one .NET asks, and its twin holds it under the interface's name (#3283).
+            "var r = new[] { new Rank() }.Max()",
             "var r = new[] { 1.5m, 2.5m }.Min()",
+            "var r = new[] { (1, 2) }.Max()",
             "var r = new[] { DateTime.Now }.Max()",
             "var r = new DateTimeOffset?[] { null }.Min()",
             "var r = new[] { TimeSpan.Zero }.Max()",
@@ -323,6 +355,11 @@ public class LinqStrategyTests
         {
             TestHelper.DiagnosticsFor(call)
                 .Should().NotContain(d => d.Code == "EQ1004", $"`{call}` orders by a compareTo it carries");
+        }
+        foreach (var call in new[] { "var r = new[] { new Vaulted() }.Max()", "var r = new[] { new Vaulted() }.Order()" })
+        {
+            TestHelper.DiagnosticsFor(call)
+                .Should().Contain(d => d.Code == "EQ1004", $"`{call}` would call a compareTo that stays on the server");
         }
     }
 
