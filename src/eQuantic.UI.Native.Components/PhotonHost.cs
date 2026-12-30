@@ -3268,10 +3268,16 @@ public sealed partial class PhotonHost
         }
 
         // A press on a part of a control that nothing above took is its one entry's (#815): a field's whole container is the
-        // field, as in Compose's decoration box and Material Web's text field.
+        // field, as in Compose's decoration box and Material Web's text field. A finger on the room around several lines
+        // may be there to scroll the page, as one on the lines may.
         if (LinkAt(point, above) < 0 && EntryOfControlAt(point, above.Texts) is { } held)
         {
-            BeginEditing(fields[held], ToLocal(fields, held, fields[held].Bounds, point).X);
+            if (kind == PointerKind.Touch && FieldLines.Takes(fields[held].Entry))
+            {
+                _press.Taps = (fields[held].Element, clickCount, point);
+                return true;
+            }
+            BeginEditing(fields[held], ToLocal(fields, held, fields[held].Bounds, point), clickCount: 1);
             NeedsRender = true;
             return true;
         }
