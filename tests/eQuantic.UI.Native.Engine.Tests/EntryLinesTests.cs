@@ -594,6 +594,53 @@ public class EntryLinesTests
         field.Caret.Should().Be(7);
     }
 
+    /// <summary>Across a text with nothing to scroll, and lifted far away with no move told in between: neither is a tap.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AFingerThatSlides_IsNoTap(bool moves)
+    {
+        var field = new Field("aaaa\nbbbb");
+        var at = field.Bounds;
+
+        field.Host.PressDown(at.X + 5, at.Y + 5, kind: PointerKind.Touch);
+        // There and back again, or away without a word.
+        if (moves) field.Host.PointerMove(at.X + 60, at.Y + 5, PointerKind.Touch);
+        field.Host.PressUp(at.X + (moves ? 5 : 60), at.Y + 5, PointerKind.Touch);
+        field.Settle();
+
+        field.Host.HasTextFocus.Should().BeFalse();
+    }
+
+    /// <summary>
+    /// Gboard ends its composition once a finger lifts, and says again what the field holds. Nothing moved by it: a text the
+    /// finger scrolled stays where it was left, and a caret at the end of a wrapped line stays on that line.
+    /// </summary>
+    [Fact]
+    public void AKeyboardThatRepeatsTheState_MovesNothing()
+    {
+        var field = new Field("a\nb\nc\nd\ne\nf");
+        field.At(11);
+        field.Host.ScrollBy(10, 10, 0, -2 * LineHeight, stepped: false).Should().BeTrue();
+        field.Settle();
+        field.Drawn()[0].Text.Should().Be("a");
+
+        field.Host.UpdateEditingValue(field.Host.EditingValue!.Value);
+        field.Settle();
+        field.Drawn()[0].Text.Should().Be("a", "the keyboard changed nothing");
+
+        field.Host.UpdateEditingValue(new TextEditingValue("a\nb\nc\nd\ne\nfg", 12, 12));
+        field.Settle();
+        field.Drawn()[^1].Text.Should().Be("fg", "and what it writes is shown");
+
+        var wrapped = new Field(Wrapped);
+        wrapped.At(20);
+        wrapped.Key("End");
+        wrapped.Host.UpdateEditingValue(wrapped.Host.EditingValue!.Value);
+        wrapped.Settle();
+        wrapped.DrawnCaret().Y.Should().Be(LineHeight, "End took it to the end of this line");
+    }
+
     /// <summary>A keyboard with an action key beside its Enter: the key submits, whatever Enter means.</summary>
     [Fact]
     public void APhonesActionKey_SubmitsAFieldOfSeveralLines()

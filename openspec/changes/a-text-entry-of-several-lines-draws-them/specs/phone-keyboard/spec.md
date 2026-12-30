@@ -3,13 +3,20 @@
 ### Requirement: A finger on a field of several lines may be there to scroll
 
 On Photon a finger that presses a field of several lines SHALL put the caret under it and open the keyboard when it lifts, and
-only if it did not move far enough to scroll. One that moved SHALL scroll the field, or the scroll view around it where the
-field has nowhere to go that way.
+only if it did not go past the slop in any direction. One that did SHALL scroll the field, or the scroll view around it where
+the field has nowhere to go that way, and SHALL be no tap, whether anything scrolled under it or not. A keyboard that repeats
+the state it was told, as one does to end its composition when a finger lifts, SHALL move neither the field nor its caret.
 
 #### Scenario: A scroll that begins on the text
 
 - **WHEN** a finger goes down on a field that holds more than its lines, moves up and lifts
 - **THEN** the field scrolled, and the keyboard is not open
+
+#### Scenario: The keyboard speaks after the finger
+
+- **WHEN** a finger scrolled the field away from its caret, and the keyboard then ends its composition with the text and the
+  selection the field holds
+- **THEN** the field stays where the finger left it
 
 #### Scenario: A tap
 

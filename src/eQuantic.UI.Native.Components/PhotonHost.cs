@@ -1646,8 +1646,13 @@ public sealed partial class PhotonHost
         var extent = Math.Clamp(value.SelectionExtent, 0, text.Length);
         var anchor = Math.Clamp(value.SelectionBase, 0, text.Length);
 
+        // A keyboard repeats the state it was told, as Gboard does to end its composition once a finger lifts. The caret
+        // did not move by it, so it stays at the end of the line it was sent to, and a field scrolled away from it stays.
+        var stands = text == FieldText.Of(_textAt, entry) && extent == CaretIndex && anchor == (_anchor ?? CaretIndex);
+        var (upstream, moved, across) = (_caretUpstream, _caretMoved, _caretAcross);
         if (text != FieldText.Of(_textAt, entry)) Commit(entry, text, extent);
         Caret = extent;
+        if (stands) (_caretUpstream, _caretMoved, _caretAcross) = (upstream, moved, across);
         _anchor = anchor == extent ? null : anchor;
         // After the caret, whose every move drops it: this is the one move that keeps it.
         _composing = value.HasComposing ? (value.ComposingStart, value.ComposingEnd, text) : null;
@@ -2321,6 +2326,8 @@ public sealed partial class PhotonHost
         // the pointer here has already dropped what those armed.
         if (_press.Held) Route(PointerPhase.Move, new Point(x, y), delta, kind, PointerButtons.Primary, modifiers, time, stylus);
         MoveContext(new Point(x, y));
+        // A finger that slid over a field's lines taps nothing there, whether anything scrolled under it or not.
+        if (_press.Taps is { } tap && PastSlop(tap.At, new Point(x, y))) _press.Taps = null;
         // What the pointer holds is what a code surface hears with its hover (#1084): ⌘ over a name links it. Where it
         // is is kept through a drag, which hovers nothing, so a modifier changed after the release is heard there.
         _pointerModifiers = modifiers;
@@ -3166,7 +3173,7 @@ public sealed partial class PhotonHost
             // when it lifts, and only a tap opens the keyboard.
             if (kind == PointerKind.Touch && FieldLines.Takes(fields[i].Entry))
             {
-                _press.Taps = (fields[i].Element, clickCount);
+                _press.Taps = (fields[i].Element, clickCount, point);
                 return true;
             }
             BeginEditing(fields[i], ToLocal(fields, i, fields[i].Bounds, point), clickCount);
@@ -3633,8 +3640,8 @@ public sealed partial class PhotonHost
         _press.Pan = null;
         _press.PanBeside = null;
 
-        // The finger never moved far enough to scroll: it was a tap on the field's lines.
-        if (_press.Taps is { } tapped && _lastFrame?.TextRegions is { } fields)
+        // The finger never went past the slop, nor lifts beyond it with no move told: it was a tap on the field's lines.
+        if (_press.Taps is { } tapped && !PastSlop(tapped.At, new Point(x, y)) && _lastFrame?.TextRegions is { } fields)
         {
             for (var i = 0; i < fields.Count; i++)
             {
