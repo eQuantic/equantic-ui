@@ -21,15 +21,23 @@ public sealed class Control : SingleChildNode
 {
     public override string NodeKind => "control";
 
-    public Control(VisualNode child, bool disabled = false)
+    public Control(VisualNode child, bool disabled = false, bool? populated = null)
         : base(child)
     {
         Disabled = disabled;
+        Populated = populated;
     }
 
     /// <summary>A disabled control shows none of its states: no box inside it applies a hover, a focus or a press,
     /// up to an enabled control nested in it. What it looks like disabled is stated by whoever builds it.</summary>
     public bool Disabled { get; init; }
+
+    /// <summary>
+    /// Whether the control says it is populated, which its boxes' <see cref="BoxStyle.Populated"/> diffs follow (#3010).
+    /// Null follows its entries: populated while a <see cref="TextEntry"/> it holds, and no control nested in it holds,
+    /// has text. True or false says it whatever it holds: a picker with a value, a control of the app's own.
+    /// </summary>
+    public bool? Populated { get; init; }
 
     public sealed override TResult Accept<TState, TResult>(
         IVisualNodeVisitor<TState, TResult> visitor, TState state) => visitor.Visit(this, state);

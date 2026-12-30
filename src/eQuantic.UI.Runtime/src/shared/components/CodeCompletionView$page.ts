@@ -1,4 +1,4 @@
-import { Box, BoxStyle, Column, CornerRadii, EdgeInsets, Flexible, Row, SizeValue, VisualNode } from "../runtime-exports";
+import { Border, Box, BoxStyle, Column, CornerRadii, EdgeInsets, Flexible, Row, SizeValue, VisualNode } from "../runtime-exports";
 import { CodeBlock$CodeMetrics } from "./CodeBlock$CodeMetrics";
 import { CodeCompletionView$border } from "./CodeCompletionView$border";
 import { CodeCompletionView$pageMark } from "./CodeCompletionView$pageMark";
@@ -13,6 +13,6 @@ export function CodeCompletionView$page(theme: any, metrics: CodeBlock$CodeMetri
     if (above && !(documented == null)) list.add(documented);
     list.add(paged);
     if (!above && !(documented == null)) list.add(documented);
-    return new Box(new BoxStyle({ width: width, background: theme.surface, cornerRadius: new CornerRadii(theme.shape('medium')), borderWidth: CodeCompletionView$border, borderColor: theme.border, elevation: 2, padding: EdgeInsets.symmetric(0, 4), clip: true }), list);
+    return new Box(new BoxStyle({ width: width, background: theme.surface, cornerRadius: new CornerRadii(theme.shape('medium')), border: new Border(CodeCompletionView$border, theme.border), elevation: 2, padding: EdgeInsets.symmetric(0, 4), clip: true }), list);
 }
 

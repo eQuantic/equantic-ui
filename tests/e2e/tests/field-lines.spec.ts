@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import { settled } from '../support/pages';
 
@@ -5,12 +7,28 @@ import { settled } from '../support/pages';
  * A field of several lines (#2836): the dashboard's `/form/lines` screen, which Photon lays out too, compiled from the same
  * file (`FieldLinesHostTests`).
  *
- * What is held here is what only a browser answers: what Enter writes, how tall a `<textarea>` is drawn, and where its first
+ * What is held here is what only a browser answers: what a key writes, how tall a `<textarea>` is drawn, and where its first
  * line stands beside what the field draws around it.
+ *
+ * What a sequence of keys leaves in the field is `fixtures/field-keys.json`, written once (#2925): Photon types the same keys in
+ * the same field (`TheSameKeysWriteTheSameTextTests`).
  */
 // Firefox too: how tall a textarea of so many rows is drawn, and what it does with a line break, are each engine's (#2836).
 
 const ROUTE = '/form/lines';
+
+const keys: { cases: Record<string, { keys: string[]; value: string; sent: number }> } = JSON.parse(
+  readFileSync(join(__dirname, '..', 'fixtures', 'field-keys.json'), 'utf8'),
+);
+
+/** Text to type, or a key in square brackets. On a Mac Home and End scroll the page, and ⌘ with an arrow goes where they go. */
+async function press(page: Page, key: string) {
+  if (!key.startsWith('[')) return page.keyboard.type(key);
+  const mac: Record<string, string> = { Home: 'Meta+ArrowLeft', End: 'Meta+ArrowRight' };
+  const parts = key.slice(1, -1).replace('Command', 'ControlOrMeta').split('+');
+  const last = parts.pop()!;
+  return page.keyboard.press([...parts, (process.platform === 'darwin' && mac[last]) || last].join('+'));
+}
 
 const field = (page: Page, name: string) => page.getByRole('textbox', { name, exact: true });
 
@@ -86,6 +104,16 @@ test('Enter writes a line, and the box and the first line keep their place while
   await expect(message).toHaveValue('');
   await expect(lines).toHaveText('The message has 1 line.');
 });
+
+for (const [name, { keys: typed, value, sent }] of Object.entries(keys.cases))
+  test(`the same keys leave the same text as on Photon: ${name}`, async ({ page }) => {
+    const comment = field(page, 'Comment');
+    await comment.click();
+    for (const key of typed) await press(page, key);
+    await expect(comment).toHaveValue(value);
+    await expect(page.getByRole('group', { name: 'Sent', exact: true }))
+      .toHaveText(sent === 0 ? 'The comment was not sent.' : `The comment was sent ${sent}x.`);
+  });
 
 test('a field of a form keeps the lines typed in it', async ({ page }) => {
   const notes = field(page, 'Notes');

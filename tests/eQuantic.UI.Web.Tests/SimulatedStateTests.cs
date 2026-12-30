@@ -158,13 +158,15 @@ public class SimulatedStateTests
     private static object Sample(Type type) => (Nullable.GetUnderlyingType(type) ?? type) switch
     {
         var t when t == typeof(ColorToken) => Theme.FocusRing,
+        var t when t == typeof(Border) => new Border(2, Theme.FocusRing),
         var t when t == typeof(float) => 0.5f,
         var t when t == typeof(CornerRadii) => new CornerRadii(4, 8, 12, 16),
         var t when t == typeof(SizeValue) => SizeValue.Fixed(24),
         var t when t == typeof(int) => 3,
+        var t when t == typeof(TypeStyle) => new TypeStyle(12, 16, FontWeight.Medium, 0.2f, TypeScaling.Fixed),
         var t when t == typeof(Brush) => Brush.Linear(GradientDirection.ToRight, Theme.Surface, Theme.SurfaceSubtle),
         var t when t == typeof(Transform2D) => Transform2D.Translate(0, -2),
-        var t when t == typeof(IReadOnlyList<ShadowSpec>) => new[] { new ShadowSpec(4, 8, 0, Theme.Border) },
+        var t when t == typeof(IReadOnlyList<ShadowSpec>) => new[] { new ShadowSpec(0, 4, 8, 0, Theme.Border) },
         var t => throw new InvalidOperationException(
             $"A StyleDiff member of type {t.Name} has no sample here: add one, and a place for what it writes in ApplyDiff."),
     };
@@ -176,15 +178,15 @@ public class SimulatedStateTests
     [Fact]
     public void AHoveredSubtree_DrawsEveryMemberOfTheDiff()
     {
-        var glow = new ShadowSpec(0, 24, 0, new ColorToken(Color.FromRgb(0x44, 0x88, 0xFF)));
+        var glow = new ShadowSpec(0, 0, 24, 0, new ColorToken(Color.FromRgb(0x44, 0x88, 0xFF)));
         var (_, css) = Render(new Simulated(SimulatedState.Hovered, new Primitives.Box(new BoxStyle
         {
             Elevation = 1,
-            Shadow = glow,
+            Shadows = [glow],
             Hover = new StyleDiff { Elevation = 3, Transform = Transform2D.Translate(0, -2) },
         }, new Text("x", TypeRole.BodyM))));
 
-        css.Should().Contain($"{{box-shadow:{TokenCss.RingSlot}, {TokenCss.Shadow(Theme.Elevation(3))}, {TokenCss.Shadow(glow)}}}");
+        css.Should().Contain($"{{box-shadow:{TokenCss.RingSlot}, {TokenCss.Shadow(glow)}, {TokenCss.Shadows(Theme.Elevation(3))}}}");
         css.Should().Contain("{transform:translate(0, -2px)}");
         css.Should().NotContain(":hover");
     }

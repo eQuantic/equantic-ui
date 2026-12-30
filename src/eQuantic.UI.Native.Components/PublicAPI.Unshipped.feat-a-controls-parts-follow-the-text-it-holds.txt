@@ -1,0 +1,8 @@
+#nullable enable
+*REMOVED*[EQX0001]eQuantic.UI.Native.Components.TextRegion.Deconstruct(out eQuantic.UI.Primitives.Rect Bounds, out eQuantic.UI.Primitives.TextEntry! Entry, out eQuantic.UI.Primitives.Element! Element, out eQuantic.UI.Primitives.Rect? Visible) -> void
+*REMOVED*[EQX0001]eQuantic.UI.Native.Components.TextRegion.TextRegion(eQuantic.UI.Primitives.Rect Bounds, eQuantic.UI.Primitives.TextEntry! Entry, eQuantic.UI.Primitives.Element! Element, eQuantic.UI.Primitives.Rect? Visible = null) -> void
+[EQX0001]eQuantic.UI.Native.Components.TextRegion.Deconstruct(out eQuantic.UI.Primitives.Rect Bounds, out eQuantic.UI.Primitives.TextEntry! Entry, out eQuantic.UI.Primitives.Element! Element, out eQuantic.UI.Primitives.Rect? Visible, out eQuantic.UI.Primitives.ContentStyle? Around) -> void
+[EQX0001]eQuantic.UI.Native.Components.TextRegion.TextRegion(eQuantic.UI.Primitives.Rect Bounds, eQuantic.UI.Primitives.TextEntry! Entry, eQuantic.UI.Primitives.Element! Element, eQuantic.UI.Primitives.Rect? Visible = null, eQuantic.UI.Primitives.ContentStyle? Around = null) -> void
+[EQX0001]eQuantic.UI.Native.Components.TextRegion.Around.get -> eQuantic.UI.Primitives.ContentStyle?
+[EQX0001]eQuantic.UI.Native.Components.TextRegion.Around.init -> void
+[EQX0001]static eQuantic.UI.Native.Components.FieldReading.ShownPlaceholder(eQuantic.UI.Primitives.SemanticNode node) -> string?

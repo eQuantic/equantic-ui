@@ -1,4 +1,5 @@
-import { $eq, $SizeVariantValue, $TextEntryKindValue, Box, BoxStyle, BuildContext, Column, ContentStyle, CornerRadii, DescriptionPart, EdgeInsets, Flexible, InputTheme, LabelPart, LiveRegion, Row, SizeValue, StatefulComponent, Text, TextEntry, UiComponent, VisualNode } from "../runtime-exports";
+import { $eq, $SizeVariantValue, $TextEntryKindValue, Border, Box, BoxStyle, BuildContext, Column, ContentStyle, CornerRadii, DescriptionPart, EdgeInsets, Flexible, InputTheme, LabelPart, LiveRegion, Row, SizeValue, StatefulComponent, Text, TextEntry, UiComponent, VisualNode } from "../runtime-exports";
+import { ControlMetrics$defaultSize } from "./ControlMetrics$defaultSize";
 import { ControlMetrics$height } from "./ControlMetrics$height";
 import { SdkStrings } from "./SdkStrings";
 import { Focus } from "../focus-nodes";
@@ -25,7 +26,7 @@ export class TextInput extends StatefulComponent {
     declare error: any;
     declare leading: any;
     declare trailing: any;
-    declare size: $SizeVariantValue;
+    declare size: any;
     declare kind: $TextEntryKindValue;
     declare prefix: any;
     declare suffix: any;
@@ -37,9 +38,8 @@ export class TextInput extends StatefulComponent {
     declare focusNode: any;
     declare lines: number;
 
-    constructor(value?: any, onChanged: any = null, title: any = null, placeholder: any = null, helper: any = null, error: any = null, leading: any = null, size: any = 'large', trailing: any = null, kind: any = 'text', prefix: any = null, suffix: any = null, style: any = null, semanticLabel: any = null, disabled: any = false, autofocus: any = false, obscure: any = false, focusNode: any = null, formatter: any = null, lines: any = 1, props?: any) {
+    constructor(value?: any, onChanged: any = null, title: any = null, placeholder: any = null, helper: any = null, error: any = null, leading: any = null, size: any = null, trailing: any = null, kind: any = 'text', prefix: any = null, suffix: any = null, style: any = null, semanticLabel: any = null, disabled: any = false, autofocus: any = false, obscure: any = false, focusNode: any = null, formatter: any = null, lines: any = 1, props?: any) {
         super();
-        if (this.size === undefined) this.size = 'small';
         if (this.kind === undefined) this.kind = 'text';
         if (this.disabled === undefined) this.disabled = false;
         if (this.autofocus === undefined) this.autofocus = false;
@@ -54,7 +54,7 @@ export class TextInput extends StatefulComponent {
         this.error = error;
         this.leading = leading;
         this.trailing = trailing;
-        this.size = TextInput.sizeOf(size);
+        this.size = TextInput.fieldSize(size);
         this.kind = kind;
         this.prefix = prefix;
         this.suffix = suffix;
@@ -73,7 +73,9 @@ export class TextInput extends StatefulComponent {
         if (this.titleHidden && !named) throw $eq.exceptions.create(['System.InvalidOperationException', 'System.SystemException', 'System.Exception'], 'A field whose title is hidden is named by its semanticLabel (a DateTimePicker\'s dateSemanticLabel): ' + 'give it one, with the words the form draws beside it, or show the title (#1609).');
         let theme = context.theme;
         let slot = InputTheme.merge(theme.input, this.style);
-        let height = ControlMetrics$height(context, this.size, (slot?.controls ?? null));
+        let size: $SizeVariantValue = this.size ?? ControlMetrics$defaultSize(context, 'large', (slot?.controls ?? null));
+        if ((size === 'small' || size === 'xSmall')) size = 'medium';
+        let height = ControlMetrics$height(context, size, (slot?.controls ?? null));
         let title = TextInput.drawn(this.title);
         let error = TextInput.drawn(this.error);
         let hasError = !(error == null);
@@ -106,7 +108,7 @@ export class TextInput extends StatefulComponent {
         if ((trailing = this.trailing) != null) {
             row.add(TextInput.beside(trailing, several, cell));
         }
-        let container = new Box(new BoxStyle({ width: SizeValue.fill, height: several ? SizeValue.hug : SizeValue.fromFloat(height), minHeight: several ? height : 0, background: this.disabled ? slot?.disabledFill ?? theme.surfaceSubtle : slot?.fill ?? theme.surface, cornerRadius: new CornerRadii(slot?.radius ?? theme.shape('medium')), borderWidth: borderWidth, borderColor: borderColor, padding: EdgeInsets.symmetric(paddingX, 0) }), row);
+        let container = new Box(new BoxStyle({ width: SizeValue.fill, height: several ? SizeValue.hug : SizeValue.fromFloat(height), minHeight: several ? height : 0, background: this.disabled ? slot?.disabledFill ?? theme.surfaceSubtle : slot?.fill ?? theme.surface, foreground: theme.textPrimary, cornerRadius: new CornerRadii(slot?.radius ?? theme.shape('medium')), border: new Border(borderWidth, borderColor), padding: EdgeInsets.symmetric(paddingX, 0) }), row);
         let column = new Column(0, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
         if (!(title == null) && !this.titleHidden) {
             let drawn = new Box(new BoxStyle({ foreground: theme.textSecondary, content: new ContentStyle({ role: slot?.labelRole ?? 'label' }), padding: new EdgeInsets(0, 0, 0, slot?.labelGap ?? 6) }), title);
@@ -118,8 +120,9 @@ export class TextInput extends StatefulComponent {
         return column;
     }
 
-    static sizeOf(size: $SizeVariantValue) {
-        return size !== 'small' ? size : $eq.exceptions.raise($eq.exceptions.create(['System.ArgumentOutOfRangeException', 'System.ArgumentException', 'System.SystemException', 'System.Exception'], 'A text field has no Small size: text and padding cannot fit 32dp (spec B9).', { paramName: 'size' }));
+    static fieldSize(size: any) {
+        if ((size === 'small' || size === 'xSmall')) throw (($0, $1) => $eq.exceptions.create(['System.ArgumentOutOfRangeException', 'System.ArgumentException', 'System.SystemException', 'System.Exception'], $1, { paramName: $0 }))('size', `A text field has no Small or XSmall size: text and padding cannot fit 32dp or less (spec B9), and ${$eq.enums.text(size, { names: ['Small', 'Medium', 'Large', 'XLarge', 'XSmall'], keys: ['small', 'medium', 'large', 'xLarge', 'xSmall'], values: [0, 1, 2, 3, 4], flags: false, digits: 2, unsigned: true })} was asked for.`);
+        return size;
     }
 
     static linesOf(lines: number, obscure: boolean) {

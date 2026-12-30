@@ -157,7 +157,7 @@ internal static class DefaultInterfaceMembers
     /// (<see cref="InterfaceStatics"/>, #2655), a <c>static abstract</c> one, which a type parameter alone reaches
     /// (<see cref="ClosedStatics.RefusedThrough"/>), or a generic interface's own, which C# keeps per closed type, where
     /// the copy has no closed type in hand: a member its body names, or an operator it applies that its twin calls, and
-    /// not one JavaScript applies itself, a number's through <c>INumber&lt;T&gt;</c>. A constant is one for every closed
+    /// not a compiled type's, a number's through <c>INumber&lt;T&gt;</c> among them, which is refused where it is applied. A constant is one for every closed
     /// type, and is read off the interface's class (<see cref="ClosedStatics"/>), so it needs none.
     /// </summary>
     public static ISymbol? InterfaceStaticIn(MemberDeclarationSyntax declaration, SemanticModel model) =>

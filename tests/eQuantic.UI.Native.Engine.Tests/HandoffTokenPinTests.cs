@@ -423,7 +423,8 @@ public class HandoffTokenPinTests
         foreach (var want in levels.EnumerateArray())
         {
             var level = want.GetProperty("level").GetInt32();
-            var spec = Theme.Elevation(level);
+            // Level 0 casts nothing, which the handoff states as zeros.
+            var spec = Theme.Elevation(level) is { Count: > 0 } list ? list.Single() : default;
             Value($"elevation[{level}].offsetY", spec.OffsetY, want.GetProperty("offsetY"));
             Value($"elevation[{level}].blur", spec.Blur, want.GetProperty("blur"));
             Value($"elevation[{level}].spread", spec.Spread, want.GetProperty("spread"));
@@ -456,7 +457,7 @@ public class HandoffTokenPinTests
 
         foreach (var (name, spec) in new (string, MotionSpec)[] {
             ("press", Primitives.Motion.Press), ("state", Primitives.Motion.State),
-            ("enter", Primitives.Motion.Enter), ("exit", Primitives.Motion.Exit) })
+            ("enter", Primitives.Motion.Enter), ("exit", Primitives.Motion.Exit), ("flight", Primitives.Motion.Flight) })
             if (Published(motion.GetProperty("roles"), name, $"motion.roles.{name}", out var role))
                 Value($"motion.roles.{name}.ms", spec.DurationMs, role.GetProperty("ms"));
 

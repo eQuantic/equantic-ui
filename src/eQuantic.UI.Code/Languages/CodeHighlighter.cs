@@ -110,12 +110,14 @@ public sealed class CodeHighlighter
         }
     }
 
+    /// <summary>Colours <paramref name="line"/> again, in a list of its own: the one before was handed out, and a row that is
+    /// kept while its tokens are the same list (<c>CodeBlock</c>) would keep the colours it had.</summary>
     private void Retokenize(CodeDocument document, int line)
     {
         var state = line == 0 ? 0 : _endStates[line - 1];
-        var tokens = _tokens[line];
-        tokens.Clear();
+        var tokens = new List<CodeToken>();
         _endStates[line] = Language.Tokenize(document.Line(line), state, tokens);
+        _tokens[line] = tokens;
     }
 
     private void TrimTo(int line)

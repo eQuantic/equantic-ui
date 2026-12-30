@@ -51,8 +51,7 @@ public sealed class RowsScreen : StatelessComponent
             Width = SizeValue.Fill,
             Height = SizeValue.Fixed(Extent),
             Padding = new EdgeInsets(0, Space.S4, 0, Space.S4),
-            BorderColor = theme.Border,
-            BorderWidth = 0.5f,
+            Border = new Border(0.5f, theme.Border),
         }, line);
     }
 }

@@ -178,16 +178,49 @@ public class SubtreeThemeColoursTests
         Collapsed(new Box(new BoxStyle { Foreground = Ivory }, new Theme(Brand, Bar()))).Should().EndWith(", currentcolor)");
     }
 
-    /// <summary>A field's text, and the carets of a sheet and of code, name their ink themselves: it is the nearest theme's.</summary>
+    /// <summary>A field inherits its ink as a text does (#3010), the one that is the section's own child included.</summary>
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void AFieldAndTheCarets_AreDrawnInTheSectionsInk(bool framed)
+    public void AField_TakesTheSectionsInk(bool framed)
+    {
+        var (inside, insideCss) = Lower(new Theme(Brand, Column(new TextEntry("a", _ => { }, label: "Field"))), framed);
+        var (itself, itselfCss) = Lower(new Theme(Brand, new TextEntry("a", _ => { }, label: "Field")), framed);
+
+        Classes(inside).Should().Contain(Ink(Brand));
+        Classes(itself).Should().Contain([Marker, Block(Brand), Ink(Brand)]);
+        foreach (var (root, css) in new[] { (inside, insideCss), (itself, itselfCss) })
+        {
+            var field = Descendants(root).Single(node => node.Tag == "input");
+            Classes(field).Should().Contain(Class("color:inherit")).And.NotContain(Ink(Brand));
+            css.Should().Contain($".{Class("color:inherit")}{{color:inherit}}");
+        }
+    }
+
+    /// <summary>What the populated state says of the foreground is a state's too (#3010): the section below reads it.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AForegroundOnlyAPopulatedControlSays_ReachesTheSectionBelow(bool framed)
+    {
+        var (_, css) = Lower(new Control(new Column(gap: 0)
+        {
+            new TextEntry("a", _ => { }, label: "Field"),
+            new Box(new BoxStyle { Populated = new StyleDiff { Foreground = Plum } }, new Theme(Brand, Plain())),
+        }), framed);
+
+        css.Should().Contain("{--eq-ink:currentcolor}").And.Contain($".{Ink(Brand)}{{color:var(--eq-ink, ");
+    }
+
+    /// <summary>The carets of a sheet and of code name their ink themselves: it is the nearest theme's.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TheCarets_AreDrawnInTheSectionsInk(bool framed)
     {
         var ink = TokenCss.ValueAt(Ivory, ContrastLevel.Standard);
         foreach (var node in new Func<VisualNode>[]
                  {
-                     () => new TextEntry("a", _ => { }, label: "Field"),
                      () => new CodeSurface(Plain(), new eQuantic.UI.Code.CodeEditorController("x")),
                      () => new SheetSurface(Plain(), Editing()),
                  })

@@ -398,11 +398,12 @@ public class WrapperLayoutTransparencyTests
             .ToHashSet(StringComparer.Ordinal);
         arms.Should().Contain(["Box", "FlexNode", "Drawing"], "the arms were read from the classifier's own source");
 
-        // A builder and a custom layout fill, so they keep nothing and the browser has no case for them.
+        // A builder, a custom layout and a Hero's picture fill, so they keep nothing and the browser has no case for them.
         var kept = typeof(VisualNode).Assembly.GetTypes()
             .Where(type => !type.IsAbstract && typeof(VisualNode).IsAssignableFrom(type))
             .Where(type => arms.Contains(type.Name) || (arms.Contains(nameof(FlexNode)) && type.IsSubclassOf(typeof(FlexNode))))
-            .Where(type => type != typeof(LayoutBuilder) && type != typeof(CustomMultiChildLayout) && type != typeof(CustomSingleChildLayout))
+            .Where(type => type != typeof(LayoutBuilder) && type != typeof(CustomMultiChildLayout) && type != typeof(CustomSingleChildLayout)
+                && type != typeof(HeroPicture))
             .Select(type => ((VisualNode)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(type)).NodeKind)
             .ToHashSet(StringComparer.Ordinal);
 

@@ -27,6 +27,7 @@ public class ASecondPressEndsWhatTheFirstArmedTests
     {
         private readonly TableScroll _scroll = new();
         public TableOffset Offset => _scroll.Offset;
+        public TableOffset Reach => _scroll.Reach;
         public Size Viewport => _scroll.Viewport;
         public Size Arrange(Size window, double gridAcross, double gridDown, double pinnedAcross, double pinnedDown,
             bool reduceMotion) => _scroll.Arrange(window, gridAcross, gridDown, pinnedAcross, pinnedDown, reduceMotion);
@@ -43,6 +44,7 @@ public class ASecondPressEndsWhatTheFirstArmedTests
         public bool Apply(TableScrollRequest? request, TableSpans rows, TableSpans columns, int pinnedRows,
             int pinnedColumns) => _scroll.Apply(request, rows, columns, pinnedRows, pinnedColumns);
         public bool Reveal(Rect area, bool across, bool down) => _scroll.Reveal(area, across, down);
+        public void GoTo(TableOffset offset, bool animated) => _scroll.GoTo(offset, animated);
         public bool Key(string key, KeyModifiers modifiers) => _scroll.Key(key, modifiers);
         public void AutoScroll(Point? pointer) => _scroll.AutoScroll(pointer);
     }

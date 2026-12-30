@@ -161,8 +161,8 @@ public class MaterialButtonLooksGoldenTests
             // Photon's pixels above, and level 0 has no shadow of its own to find.
             if (token.Elevation > 0)
             {
-                var shadow = TokenCss.Shadow(M.Elevation(token.Elevation));
-                if (!css.Contains(shadow, StringComparison.Ordinal)) failures.Add($"{Kinds[i].Name}: no shadow of level {token.Elevation} ({shadow})");
+                foreach (var shadow in M.Elevation(token.Elevation).Select(TokenCss.Shadow))
+                    if (!css.Contains(shadow, StringComparison.Ordinal)) failures.Add($"{Kinds[i].Name}: no shadow of level {token.Elevation} ({shadow})");
             }
         }
         failures.Should().BeEmpty($"{look}: the web draws each kind as Material states it");
@@ -183,7 +183,8 @@ public class MaterialButtonLooksGoldenTests
     public void TheOutlinedButton_KeepsItsOutline_InEveryState(ButtonLook look)
     {
         var css = Sheet(look).WebCss(2);
-        css.Should().Contain("border:1px solid", "ButtonSmallTokens.OutlinedOutlineWidth is 1dp");
+        // An outline, not a border: Compose draws it over the container and it takes no room (#712).
+        css.Should().Contain("outline:1px solid", "ButtonSmallTokens.OutlinedOutlineWidth is 1dp");
         css.Should().Contain(TokenCss.ValueAt(M.Border, ContrastLevel.Standard), "its colour is OutlineVariant");
     }
 }
