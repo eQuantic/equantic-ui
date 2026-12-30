@@ -359,6 +359,12 @@ public class ParameterDefinition
     /// </summary>
     public bool IsRequiredService { get; set; }
 
+    /// <summary>
+    /// Whether the component declared it works without this capability (`IClock?`). One written with nullable annotations off
+    /// declares neither, and is judged at the build as one it needs.
+    /// </summary>
+    public bool IsOptionalService { get; set; }
+
     /// <summary>The interface's own name — the key both sides agree on, since a C# type does not
     /// exist at run time in the browser but its name does. Null for a parameter whose type is no interface a
     /// container could be keyed by; a value's interface has one too, which a page's construction asks for.</summary>

@@ -29,6 +29,8 @@
     <ProjectReference Include="..\HydrationSite\HydrationSite.csproj" />
     <!-- An app over class libraries (#2958), under a name of its own: each app has a Program. -->
     <ProjectReference Include="..\..\samples\SharedLibrary\SharedLibrary.Web\SharedLibrary.Web.csproj" Aliases="SharedLibrarySite" />
+    <!-- An app over a class library whose project leaves nullable types off (#3321), under a name of its own too. -->
+    <ProjectReference Include="..\UnannotatedSite\UnannotatedSite.csproj" Aliases="UnannotatedSite" />
   </ItemGroup>
 
   <ItemGroup>
