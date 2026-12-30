@@ -136,6 +136,8 @@ Bring the eQuantic.UI authoring model — C# components, `Build(context)`, `SetS
   is 8–40px; atlas pressure is manageable); MSDF is a v2 upgrade if scale-independence pays for
   itself. Color emoji via COLR/bitmap strikes → color atlas page. Both libs statically linked,
   P/Invoked via thin C shims (HarfBuzzSharp exists and is usable; FreeType gets a slim binding).
+  (Where a platform has a text engine of its own the shell uses that one, W4a below. A color emoji comes out of it in
+  pages of its own beside the text's coverage, `openspec/specs/color-glyphs`.)
 - **D6b — SAMPLING is a first-class RHI capability (nearest AND linear), decided 2026-08-01.**
   The engine shipped its first year with no sampler at all — every texture read is a `Load`. That
   was never a principle; it was the state that glyph and icon rasters justified, because those are

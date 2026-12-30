@@ -79,7 +79,8 @@ internal sealed partial class EmitVisitor
     /// <summary>
     /// W4: REAL text when the platform service is present — one A8 raster per block (cached by
     /// content/style/width/scale/alignment; the tint carries the color, so one raster serves both
-    /// modes), drawn as a single Texture command over the node bounds.
+    /// modes), drawn as a single Texture command over the node bounds, and one more for each page of
+    /// glyphs with colours of their own (<see cref="EmitGlyphs"/>).
     /// <para>
     /// With NO service, the deterministic placeholder bars (tests, headless): one soft bar per
     /// measured line, 55% of the line box in the text color at 30% alpha, until the
@@ -121,7 +122,7 @@ internal sealed partial class EmitVisitor
                     raster.Texture.Width / drawn,
                     raster.Texture.Height / drawn);
                 var runInk = fragment.Color is { } runColor ? runColor.Resolve(mode, contrast) : baseColor;
-                builder.Glyphs(rect, runInk, raster.Texture);
+                EmitGlyphs(builder, rect, Paint.Solid(runInk), raster, drawn);
             }
             return;
         }
@@ -147,17 +148,35 @@ internal sealed partial class EmitVisitor
                     // box, as `background-clip: text` lays it on the web: the gradient box is the element. A line that
                     // draws its own tracking has a bitmap wider than its text, and the box is the text's.
                     var box = rect with { Width = raster.TextWidth / drawn };
-                    builder.Glyphs(rect, g.Accept(GradientPaint.Shared, new GradientPlacing(box, mode, contrast)),
-                        raster.Texture);
+                    EmitGlyphs(builder, rect, g.Accept(GradientPaint.Shared, new GradientPlacing(box, mode, contrast)),
+                        raster, drawn);
                     return;
                 }
 
                 var color = ink.Resolve(mode, contrast);
-                builder.Glyphs(rect, color, raster.Texture);
+                EmitGlyphs(builder, rect, Paint.Solid(color), raster, drawn);
                 return;
             }
         }
         EmitTextPlaceholder(node, look.Align, ink, mode, contrast, builder);
+    }
+
+    /// <summary>
+    /// One raster of text at <paramref name="rect"/>: its coverage in <paramref name="ink"/>, then each page of its color
+    /// glyphs over it (#1073), at the ink's opacity and in no colour of its. A gradient is painted through every glyph, an
+    /// emoji's outline too, as `background-clip: text` paints it on the web.
+    /// </summary>
+    private static void EmitGlyphs(DisplayListBuilder builder, in Rect rect, in Paint ink, TextRasterCache.Entry raster, float drawn)
+    {
+        builder.Glyphs(rect, ink, raster.Texture);
+        if (raster.Colors is not { } colors) return;
+        for (var i = 0; i < colors.Count; i++)
+        {
+            var color = colors[i];
+            builder.Glyphs(new Rect(rect.X + color.X / drawn, rect.Y + color.Y / drawn,
+                    color.Texture.Width / drawn, color.Texture.Height / drawn),
+                ink, ink.Kind == PaintKind.Solid ? color.Texture : color.Outline);
+        }
     }
 
     private static void EmitTextPlaceholder(LayoutNode node, TextAlignment align, ColorToken ink, ThemeMode mode, ContrastLevel contrast, DisplayListBuilder builder)
@@ -296,7 +315,7 @@ internal sealed partial class EmitVisitor
                 }
                 else
                 {
-                    builder.Glyphs(rect, glyphInk, glyphs.Texture);
+                    EmitGlyphs(builder, rect, Paint.Solid(glyphInk), glyphs, drawn);
                 }
 
                 // A window along the line, not across it: the ink above and below the line box stays.
@@ -304,7 +323,7 @@ internal sealed partial class EmitVisitor
                 {
                     if (to <= from) return;
                     builder.PushClip(new RRect(new Rect(node.Bounds.X + from, rect.Y, to - from, rect.Height), default));
-                    builder.Glyphs(rect, color, glyphs.Texture);
+                    EmitGlyphs(builder, rect, Paint.Solid(color), glyphs, drawn);
                     builder.PopClip();
                 }
             }
