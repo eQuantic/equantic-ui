@@ -271,7 +271,12 @@ internal sealed class LookCensus
                     if (before.Length == 0) continue;
                     var after = Fingerprint(form, cell, moved, out _);
                     if (after is null) { refused = true; continue; }
-                    if (after != before) return true;
+                    if (after == before) continue;
+                    // A form that draws the day (a calendar rings today's) is drawn otherwise once midnight passes, whatever the
+                    // theme says. The member moved it only while the probe theme still draws it as it did.
+                    var again = Fingerprint(form, cell, _probe, out _) ?? "";
+                    if (again == before || Fingerprint(form, cell, moved, out _) != again) return true;
+                    probes[key] = again;
                 }
             }
             if (!refused) drawn++;

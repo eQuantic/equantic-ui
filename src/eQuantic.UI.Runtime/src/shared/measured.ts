@@ -13,6 +13,7 @@
  * then, or to the percentage it states where the child fills, and neither is a size, so nothing is reported.
  */
 
+import { firstBoxIn } from '../dom/first-box';
 import { afterWrite, reportUncaught } from './after-write';
 import type { Element as Position } from './components/Element';
 import { DISPOSABLE, nodeStateFor, type NodeState } from './node-states';
@@ -107,19 +108,10 @@ function pixels(length: string): number | null {
   return length.endsWith('px') ? Number(length.slice(0, -2)) : null;
 }
 
-/**
- * The first element inside `parent` that is displayed and has a box of its own, read through what draws none (an InView's
- * wrapper, the arm of an adaptive node that is shown), or null when there is none, as for a run of words.
- */
+/** The first box drawn inside `parent`, or null when there is none with a size of its own, as for a run of words. */
 function boxIn(parent: Element): HTMLElement | null {
-  for (const child of parent.children) {
-    const { display, width } = getComputedStyle(child);
-    if (display === 'none') continue;
-    if (display !== 'contents') return pixels(width) === null ? null : (child as HTMLElement);
-    const inner = boxIn(child);
-    if (inner) return inner;
-  }
-  return null;
+  const box = firstBoxIn(parent);
+  return box && pixels(getComputedStyle(box).width) !== null ? box : null;
 }
 
 /** The size an element computes to, its padding and its border counted, or null when it computes to none. As a `Size`,

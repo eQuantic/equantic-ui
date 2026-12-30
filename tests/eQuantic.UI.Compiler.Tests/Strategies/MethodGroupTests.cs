@@ -31,14 +31,14 @@ public class MethodGroupTests
     public void AReceiverThatIsANameOrThis_IsWrittenWhereItIs() =>
         Convert("public class Sample { public object Run() { var c = new Counter(); Func<int> read = c.Value; "
                 + "Func<string> text = this.ToString; return read() + text(); } }")
-            .Js.Should().Contain("let read = $eq.delegates.bound(c, c.value);").And.Contain("let text = () => String(this);");
+            .Js.Should().Contain("let read = $eq.delegates.bound(c, c.value);").And.Contain("let text = $eq.delegates.of(this, 'string Sample.ToString()', () => () => String(this));");
 
     [Fact]
     public void ABaseGroup_BindsTheBaseMethodToThis()
     {
         var (js, diagnostics) = Convert(
             "public class Dog : Animal { public override string Sound() => \"woof\"; public object Run() { Func<string> quiet = base.Sound; return quiet(); } }");
-        js.Should().Contain("let quiet = super.sound.bind(this);").And.NotContain("bind(super)");
+        js.Should().Contain("let quiet = $eq.delegates.bound(this, super.sound);").And.NotContain("bind(super)");
         diagnostics.Should().BeEmpty();
     }
 
@@ -48,8 +48,8 @@ public class MethodGroupTests
         var (js, diagnostics) = Convert(
             "public class Sample { public object Run() { var s = \"ab\"; Func<string> twice = s.Twice; "
             + "Func<string> again = s.Trim().Twice; return twice() + again(); } }");
-        js.Should().Contain("let twice = Ext.twice.bind(Ext, s);");
-        js.Should().Contain("let again = Ext.twice.bind(Ext, $eq.text.trim(s));");
+        js.Should().Contain("let twice = $eq.delegates.of(s, 'string Ext.Twice(string)', ($target) => Ext.twice.bind(Ext, $target));");
+        js.Should().Contain("let again = $eq.delegates.of($eq.text.trim(s), 'string Ext.Twice(string)', ($target) => Ext.twice.bind(Ext, $target));");
         diagnostics.Should().BeEmpty();
     }
 
@@ -87,8 +87,76 @@ public class MethodGroupTests
         diagnostics.Should().BeEmpty();
         js.Should().Contain("let echo = $eq.delegates.bound(b, b.echo);")
             .And.Contain("let inferred = $eq.delegates.bound(b, b.echo);")
-            .And.Contain("let same = Ext.same.bind(Ext, s);");
+            .And.Contain("let same = $eq.delegates.of(s, 'T Ext.Same<string>(T)', ($target) => Ext.same.bind(Ext, $target));");
         js.Should().NotContain("__target", "no group of these is the arrow over its call");
+    }
+
+    /// <summary>A static method is one function however C# names it, so <c>-= Solo.Hear</c> finds what <c>+= Hear</c> added
+    /// (#2920): by its class it was a function bound to the class, and bare the class's own.</summary>
+    [Fact]
+    public void AStaticGroup_IsItsClassesFunction_BareAndByTheClass()
+    {
+        var (js, diagnostics) = Convert("public class Sample { public static int Pick(int value) => value; "
+            + "public object Run() { Func<int, int> bare = Pick; Func<int, int> named = Sample.Pick; return bare == named; } }");
+        diagnostics.Should().BeEmpty();
+        js.Should().Contain("let bare = Sample.pick;").And.Contain("let named = Sample.pick;");
+    }
+
+    /// <summary>A handler of an object initializer is written as it is everywhere else (#3327): bound once more, it was
+    /// another function at every build, and a call that answered null threw.</summary>
+    [Fact]
+    public void AHandlerOfAnObjectInitializer_IsWrittenOnce()
+    {
+        var (js, diagnostics) = Convert("public class Dot { public Action? OnRang { get; set; } } public class Sample { "
+            + "public void Hear() { } public Action? Given() => null; "
+            + "public object Run() { var one = new Dot { OnRang = Hear }; var two = new Dot { OnRang = Given() }; return one == two; } }");
+        diagnostics.Should().BeEmpty();
+        js.Should().Contain(".onRang = $eq.delegates.bound(this, this.hear)").And.Contain(".onRang = this.given()").And.NotContain(".bind(this)");
+    }
+
+    /// <summary>A method no twin carries is told by its .NET signature (#3329): an instance's over its target, a static
+    /// one by itself, and two overloads apart. A value is boxed each time, so its delegate is one of its own.</summary>
+    [Fact]
+    public void AGroupOfDotNets_IsToldByItsSignature()
+    {
+        var (js, diagnostics) = Convert("public class Sample { public object Run(System.Collections.Generic.List<int> list, TimeSpan span) { "
+            + "Action clear = list.Clear; Func<string, int> parse = int.Parse; Func<double, double> one = Math.Round; "
+            + "Func<double, int, double> two = Math.Round; Func<string> text = span.ToString; "
+            + "return clear == null || parse == null || object.Equals(one, two) || text == null; } }");
+        diagnostics.Should().BeEmpty();
+        js.Should().Contain("$eq.delegates.of($eq.delegateTarget(list), 'void Clear()', (__target) => ")
+            .And.Contain("$eq.delegates.ofStatic('int int.Parse(string)', ")
+            .And.Contain("$eq.delegates.ofStatic('double System.Math.Round(double)', ")
+            .And.Contain("$eq.delegates.ofStatic('double System.Math.Round(double, int)', ")
+            .And.Contain("let text = ((__target) => ");
+    }
+
+    /// <summary>A mutable value is copied once where the delegate is made, bare and through a name.</summary>
+    [Fact]
+    public void AStructsGroup_IsBoundToOneCopy()
+    {
+        var (js, diagnostics) = Convert("public struct Cell { public int Value; public int Read() => Value; } public class Sample { "
+            + "public object Run() { var cell = new Cell { Value = 3 }; Func<int> read = cell.Read; return read(); } }");
+        diagnostics.Should().BeEmpty();
+        js.Should().Contain("$0.read.bind($0))(cell.$clone());").And.NotContain("$clone().$clone()");
+
+        var (bare, said) = Convert("public struct Cell { public int Value; public int Read() => Value; "
+            + "public Func<int> Run() { return Read; } }");
+        said.Should().BeEmpty();
+        bare.Should().Contain("$0.read.bind($0))(this.$clone());").And.NotContain("$clone().$clone()");
+    }
+
+    /// <summary>In generic code a method of a type argument no text names has a delegate of its own each time: told by the
+    /// parameter's name, <c>Empty&lt;int&gt;</c> and <c>Empty&lt;string&gt;</c> would be one.</summary>
+    [Fact]
+    public void AGroupOfATypeArgumentNoTextNames_IsADelegateOfItsOwn()
+    {
+        var (js, diagnostics) = Convert("public class Sample { public object Run<T>(System.Collections.Generic.List<T> list) { "
+            + "Func<System.Collections.Generic.IEnumerable<T>> none = System.Linq.Enumerable.Empty<T>; Action clear = list.Clear; "
+            + "return none == null || clear == null; } }");
+        diagnostics.Should().BeEmpty();
+        js.Should().Contain("let none = () => ").And.Contain("$eq.delegates.of($eq.delegateTarget(list), 'void Clear()', ",
+            "a list says its own type, so its method needs no type argument");
     }
 
     /// <summary>The same group written bare inside its own type is its member, bound where it is an instance's: read as
@@ -113,7 +181,7 @@ public class MethodGroupTests
         const string parts = "public record Pair(int A, int B); public delegate void Parts(out int a, out int b); ";
         var (group, none) = Convert(parts + "public class Sample { public object Run() { Parts take = new Pair(1, 2).Deconstruct; take(out var a, out _); return a; } }");
         none.Should().BeEmpty();
-        group.Should().Contain("($p1.v = $o.a, $p2.v = $o.b))(__target, A, B))(new Pair(1, 2));").And.NotContain("deconstruct");
+        group.Should().Contain("$eq.delegates.of(new Pair(1, 2), ").And.Contain("($p1.v = $o.a, $p2.v = $o.b))(__target, A$, B$));").And.NotContain("deconstruct");
         var (js, diagnostics) = Convert(parts + "public class Sample { public object Run() { new Pair(1, 2).Deconstruct(out var a, out _); return a; } }");
         diagnostics.Should().BeEmpty();
         js.Should().Contain("(($o) => (a = $o.a, $o.b))(new Pair(1, 2))").And.NotContain("deconstruct");

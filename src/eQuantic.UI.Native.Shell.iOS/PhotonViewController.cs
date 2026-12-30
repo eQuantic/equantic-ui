@@ -333,12 +333,16 @@ public sealed class PhotonViewController : UIViewController
     public override void TouchesEnded(NSSet touches, UIEvent? evt)
     {
         if (_host is null) return;
+        // What was typed before the touch is in its field before what the touch does (a button that sends it).
+        _keyboard?.Finish();
         foreach (var touch in Each(touches))
         {
             if (!_touches.Remove(touch.Handle, out var followed) || followed.Secondary) continue;
             var point = touch.LocationInView(View);
             _host.PressUp((float)point.X, (float)point.Y, followed.Kind, pointer: followed.Pointer);
         }
+        // The caret may be in another field now, and what is typed before the next frame is for that one.
+        _keyboard?.Follow();
     }
 
     /// <summary>
@@ -373,6 +377,8 @@ public sealed class PhotonViewController : UIViewController
         var drawable = Send(view.MetalLayer.Handle, Sel("nextDrawable"));
         if (drawable == IntPtr.Zero) return;         // the pool is empty this vsync; try the next
 
+        // A finger may still be down on the field the caret went to, and the frame gives the keyboard that one.
+        _keyboard?.Finish();
         var builder = new DisplayListBuilder();
         _host.RenderFrame(builder, nowMs);
         _backend.RenderToDrawable(builder.Build(), Send(drawable, Sel("texture")),

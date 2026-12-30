@@ -1,0 +1,31 @@
+#nullable enable
+*REMOVED*[EQX0001]eQuantic.UI.Native.Framework.TextRaster.Deconstruct(out int Width, out int Height, out byte[]! Alpha, out int PadTop, out int PadRight) -> void
+*REMOVED*[EQX0001]eQuantic.UI.Native.Framework.TextRaster.TextRaster(int Width, int Height, byte[]! Alpha, int PadTop = 0, int PadRight = 0) -> void
+[EQX0001]eQuantic.UI.Native.Framework.ColorGlyphPage
+[EQX0001]eQuantic.UI.Native.Framework.ColorGlyphPage.<Clone>$() -> eQuantic.UI.Native.Framework.ColorGlyphPage!
+[EQX0001]eQuantic.UI.Native.Framework.ColorGlyphPage.ColorGlyphPage(int X, int Y, int Width, int Height, byte[]! Rgba) -> void
+[EQX0001]eQuantic.UI.Native.Framework.ColorGlyphPage.Deconstruct(out int X, out int Y, out int Width, out int Height, out byte[]! Rgba) -> void
+[EQX0001]eQuantic.UI.Native.Framework.ColorGlyphPage.Equals(eQuantic.UI.Native.Framework.ColorGlyphPage? other) -> bool
+[EQX0001]override eQuantic.UI.Native.Framework.ColorGlyphPage.Equals(object? obj) -> bool
+[EQX0001]override eQuantic.UI.Native.Framework.ColorGlyphPage.GetHashCode() -> int
+[EQX0001]override eQuantic.UI.Native.Framework.ColorGlyphPage.ToString() -> string!
+[EQX0001]static eQuantic.UI.Native.Framework.ColorGlyphPage.operator !=(eQuantic.UI.Native.Framework.ColorGlyphPage? left, eQuantic.UI.Native.Framework.ColorGlyphPage? right) -> bool
+[EQX0001]static eQuantic.UI.Native.Framework.ColorGlyphPage.operator ==(eQuantic.UI.Native.Framework.ColorGlyphPage? left, eQuantic.UI.Native.Framework.ColorGlyphPage? right) -> bool
+[EQX0001]eQuantic.UI.Native.Framework.ColorGlyphPage.X.get -> int
+[EQX0001]eQuantic.UI.Native.Framework.ColorGlyphPage.X.init -> void
+[EQX0001]eQuantic.UI.Native.Framework.ColorGlyphPage.Y.get -> int
+[EQX0001]eQuantic.UI.Native.Framework.ColorGlyphPage.Y.init -> void
+[EQX0001]eQuantic.UI.Native.Framework.ColorGlyphPage.Width.get -> int
+[EQX0001]eQuantic.UI.Native.Framework.ColorGlyphPage.Width.init -> void
+[EQX0001]eQuantic.UI.Native.Framework.ColorGlyphPage.Height.get -> int
+[EQX0001]eQuantic.UI.Native.Framework.ColorGlyphPage.Height.init -> void
+[EQX0001]eQuantic.UI.Native.Framework.ColorGlyphPage.Rgba.get -> byte[]!
+[EQX0001]eQuantic.UI.Native.Framework.ColorGlyphPage.Rgba.init -> void
+[EQX0001]static eQuantic.UI.Native.Framework.ColorGlyphs.HasSymbol(string! content) -> bool
+[EQX0001]eQuantic.UI.Native.Framework.ColorGlyphs
+[EQX0001]static eQuantic.UI.Native.Framework.ColorGlyphs.Separate(System.ReadOnlySpan<byte> inWhite, System.ReadOnlySpan<byte> inBlack, int width, int height, int x, int y, System.Span<byte> coverage, int coverageWidth, System.Collections.Generic.List<eQuantic.UI.Native.Framework.ColorGlyphPage!>! pages) -> void
+[EQX0001]static eQuantic.UI.Native.Framework.ColorGlyphs.SeparateLines(System.ReadOnlySpan<byte> inWhite, System.ReadOnlySpan<byte> inBlack, int width, int height, float top, float lineHeight, byte[]! coverage) -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Native.Framework.ColorGlyphPage!>?
+[EQX0001]eQuantic.UI.Native.Framework.TextRaster.Deconstruct(out int Width, out int Height, out byte[]! Alpha, out int PadTop, out int PadRight, out System.Collections.Generic.IReadOnlyList<eQuantic.UI.Native.Framework.ColorGlyphPage!>? ColorPages) -> void
+[EQX0001]eQuantic.UI.Native.Framework.TextRaster.TextRaster(int Width, int Height, byte[]! Alpha, int PadTop = 0, int PadRight = 0, System.Collections.Generic.IReadOnlyList<eQuantic.UI.Native.Framework.ColorGlyphPage!>? ColorPages = null) -> void
+[EQX0001]eQuantic.UI.Native.Framework.TextRaster.ColorPages.get -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Native.Framework.ColorGlyphPage!>?
+[EQX0001]eQuantic.UI.Native.Framework.TextRaster.ColorPages.init -> void
