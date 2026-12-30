@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { bagEntries, bagSize, Dictionary, dictionary, keyText, pair } from './dictionary';
+import { bagEntries, bagSize, Dictionary, dictionary, keyText } from './dictionary';
+import { pair } from './tuples';
 import { dec } from './decimal';
 import { dateTime, TimeSpan } from './datetime';
 import { equals } from './equals';

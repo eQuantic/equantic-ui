@@ -17,7 +17,6 @@ import {
   containsValue,
   keyText,
   mutatingAView,
-  pair,
   pairsOf,
   pairsWritten,
   requireKey,
@@ -25,6 +24,7 @@ import {
   type Pair,
   type PairParts,
 } from './dictionary';
+import { pair } from './tuples';
 import { comparerOf, type Ordering } from './ordering';
 import { identityHash } from './hash';
 import { exception } from './exceptions';

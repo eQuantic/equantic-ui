@@ -424,7 +424,7 @@ export class CodeBlock extends StatelessComponent {
         let kept: any; let said: any; 
         let hints = selectable && (kept = this.lineCells) != null && (($0) => (($0 != null && $eq.collections.count($0) > 0) && (said = $0, true)))(kept(index).hints) ? said : null;
         let past = hints == null ? null : this.inkPast(index, text.length, theme);
-        return new Memo([...[text, tokens, [inkAt, inkAt == null ? null : inks], [fold, fold == null ? null : this.onFoldPressed, this.firstLineNumber], [hints, past], [metrics, ink, this.inverse, this.tabSize]]], () => this.lineRowAt(text, tokens, selectable ? this.cellsOf(index) : this.fillerCellsOf(index), metrics, ink, theme, inkAt, inks, past, fold), { key: key });
+        return new Memo((($t: any) => [$t[0], $eq.reference($t[1]), (($t: any) => [$eq.reference($t[0]), $eq.reference($t[1])])($t[2]), $t[3], (($t: any) => [$eq.reference($t[0]), $t[1]])($t[4]), $t[5]])([text, tokens, [inkAt, inkAt == null ? null : inks], [fold, fold == null ? null : this.onFoldPressed, this.firstLineNumber], [hints, past], [metrics, ink, this.inverse, this.tabSize]]), () => this.lineRowAt(text, tokens, selectable ? this.cellsOf(index) : this.fillerCellsOf(index), metrics, ink, theme, inkAt, inks, past, fold), { key: key });
     }
 
     lineRowAt(text: string, tokens: CodeToken[], cells: CodeLineCells, metrics: CodeBlock$CodeMetrics, ink: ColorToken, theme: any, inkAt: any, inks: ColorToken[], past: any, fold: any) {

@@ -6,19 +6,19 @@
  * `ToInt32(double)` and speak of an Int32, and `ToInt64` and `ToUInt64` of a double are a checked cast
  * and speak of arithmetic.
  *
- * A char or an enum's member held in an `object` cannot be told from a text here, nor an `int` from a
- * `double` of the same value (#552): the first two are read as text, and the last as the integer, whose
- * overflow names the target where a double's narrow width names an Int32.
+ * An enum's member, a float and a char held in an `object` are in a box that says which they are (#954, #3169). An
+ * `int` cannot be told from a `double` of the same value (#552): it is read as the integer, whose overflow names the
+ * target where a double's narrow width names an Int32.
  */
 import { boolConvert } from './boolean-text';
-import { unboxed } from './box';
+import { CHAR, codeOf, isBoxOf, SINGLE, unboxed } from './box';
 import type { Decimal } from './decimal';
 import { round } from './dotnet-math';
 import { exception } from './exceptions';
 import { intConvert, realConvert, type IntegerType, type LongType, type RealType } from './number-parse';
 import { singleFromLong } from './overflow';
 import { typeOf } from './protocols';
-import { heldType } from './unboxing';
+import { noConversion } from './unboxing';
 
 type NarrowType = Exclude<IntegerType, LongType>;
 
@@ -74,14 +74,6 @@ function arithmeticOverflow(): Error {
 /** Whether the value is a decimal, by what it says of itself: naming the class would bring it to every conversion. */
 function isDecimal(value: unknown): value is Decimal {
   return typeOf(value) === 'System.Decimal';
-}
-
-/** What converting a value of no convertible type throws: a date's own conversions all refuse. */
-function refused(value: object, to: keyof typeof NAMED): Error {
-  if (typeOf(value) === 'System.DateTime') {
-    return exception('System.InvalidCastException', `Invalid cast from 'DateTime' to '${NAMED[to]}'.`);
-  }
-  return exception('System.InvalidCastException', `Unable to cast object of type '${heldType(value)}' to type 'System.IConvertible'.`);
 }
 
 /** An integer inside its type's range, held as the type is, or .NET's overflow. */
@@ -151,13 +143,14 @@ export function truncatedFromDecimal(value: Decimal, type: IntegerType | 'char')
 }
 
 /**
- * `Convert.To<type>` of an `object`: a null is 0, a text reads as the type's Parse reads it, a bool is
- * 1 or 0, and a number converts as the type it holds does.
+ * `Convert.To<type>` of an `object`: a null is 0, a text reads as the type's Parse reads it, a char is its code, a
+ * bool is 1 or 0, and a number converts as the type it holds does.
  */
 export function integerFromObject(value: unknown, type: LongType, invariant?: boolean): bigint;
 export function integerFromObject(value: unknown, type: NarrowType, invariant?: boolean): number;
 export function integerFromObject(value: unknown, type: IntegerType, invariant?: boolean): number | bigint;
 export function integerFromObject(value: unknown, type: IntegerType, invariant = false): number | bigint {
+  if (isBoxOf(value, CHAR)) return ranged(BigInt(codeOf(value)), type);
   value = unboxed(value);
   const zero = type === 'long' || type === 'ulong' ? 0n : 0;
   if (value == null) return zero;
@@ -168,11 +161,12 @@ export function integerFromObject(value: unknown, type: IntegerType, invariant =
     return Number.isInteger(value) ? ranged(BigInt(value), type) : integerFromDouble(value, type);
   }
   if (isDecimal(value)) return integerFromDecimal(value, type);
-  throw refused(value as object, type);
+  throw noConversion(value, NAMED[type]);
 }
 
 /** `Convert.ToDouble` and `ToSingle` of an `object`, read as {@link integerFromObject} reads one. */
 export function realFromObject(value: unknown, type: RealType, invariant = false): number {
+  if (isBoxOf(value, CHAR)) throw noConversion(value, NAMED[type]);
   value = unboxed(value);
   if (value == null) return 0;
   if (typeof value === 'string') return realConvert(value, type, invariant);
@@ -182,13 +176,14 @@ export function realFromObject(value: unknown, type: RealType, invariant = false
   else if (typeof value === 'number') number = value;
   else if (typeof value === 'bigint') number = Number(value);
   else if (isDecimal(value)) number = value.toNumber();
-  else throw refused(value as object, type);
+  else throw noConversion(value, NAMED[type]);
   return type === 'single' ? Math.fround(number) : number;
 }
 
 /** `Convert.ToBoolean` of an `object`: a null is false, a text reads as `bool.Parse`, a number is
  * whether it is not zero, a NaN included. */
 export function booleanFromObject(value: unknown): boolean {
+  if (isBoxOf(value, CHAR)) throw noConversion(value, NAMED.bool);
   value = unboxed(value);
   if (value == null) return false;
   if (typeof value === 'string') return boolConvert(value);
@@ -196,7 +191,7 @@ export function booleanFromObject(value: unknown): boolean {
   if (typeof value === 'number') return value !== 0;
   if (typeof value === 'bigint') return value !== 0n;
   if (isDecimal(value)) return value.mantissa !== 0n;
-  throw refused(value as object, 'bool');
+  throw noConversion(value, NAMED.bool);
 }
 
 /** `Convert.ToChar` of an integer: its code unit, in the char's range. */
@@ -219,11 +214,10 @@ export function charFromText(value: string | null): string {
 /** `Convert.ToChar` of an `object`: a null is the zero char, and an integer its code unit. A bool, a
  * real number and a decimal have no conversion to a char. */
 export function charFromObject(value: unknown): string {
+  if (isBoxOf(value, SINGLE)) throw noConversion(value, NAMED.char);
   value = unboxed(value);
   if (value == null) return '\0';
   if (typeof value === 'string') return charFromText(value);
   if (typeof value === 'bigint' || (typeof value === 'number' && Number.isInteger(value))) return charFrom(value);
-  const from = typeof value === 'boolean' ? 'Boolean' : typeof value === 'number' ? 'Double' : isDecimal(value) ? 'Decimal' : null;
-  if (from === null) throw refused(value as object, 'char');
-  throw exception('System.InvalidCastException', `Invalid cast from '${from}' to 'Char'.`);
+  throw noConversion(value, NAMED.char);
 }

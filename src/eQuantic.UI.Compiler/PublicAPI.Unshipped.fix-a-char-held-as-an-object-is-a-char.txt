@@ -1,0 +1,10 @@
+#nullable enable
+const eQuantic.UI.Compiler.CodeGen.Eq.BoxedAt = "$eq.boxedAt" -> string!
+const eQuantic.UI.Compiler.CodeGen.Eq.BoxingItems = "$eq.boxingItems" -> string!
+const eQuantic.UI.Compiler.CodeGen.Eq.IsItemOf = "$eq.isItemOf" -> string!
+const eQuantic.UI.Compiler.CodeGen.Eq.IsPair = "$eq.isPair" -> string!
+const eQuantic.UI.Compiler.CodeGen.Eq.IsTuple = "$eq.isTuple" -> string!
+const eQuantic.UI.Compiler.CodeGen.Eq.ListItemOfAny = "$eq.collections.itemOfAny" -> string!
+const eQuantic.UI.Compiler.CodeGen.Eq.ListSetItemOfAny = "$eq.collections.setItemOfAny" -> string!
+const eQuantic.UI.Compiler.CodeGen.Eq.UnboxAny = "$eq.unboxAny" -> string!
+const eQuantic.UI.Compiler.CodeGen.Eq.UnboxTuple = "$eq.unboxTuple" -> string!
