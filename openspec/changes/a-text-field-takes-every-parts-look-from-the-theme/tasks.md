@@ -92,12 +92,12 @@ Delivered by #3011 (`openspec/changes/a-border-leaves-a-gap-for-a-child-that-sit
 
 ## 10. Documentation
 
-- [ ] 10.1 The wiki, in its five languages, on a branch named as this one: Fields and Styles gains "A field's parts
+- [x] 10.1 The wiki, in its five languages, on a branch named as this one: Fields and Styles gains "A field's parts
       and where its label sits" and `Field`, under the version mark of the release it ships in; Upgrading gains the
       migration lines.
-- [ ] 10.2 `docs/design-systems/2452-every-component-takes-its-look-from-the-theme.md`: slice 7 as delivered, and
+- [x] 10.2 `docs/design-systems/2452-every-component-takes-its-look-from-the-theme.md`: slice 7 as delivered, and
       rows for G1 to G6. `docs/FLUTTER-PARITY.md`: `InputDecorator`'s row. A ledger entry under `docs/ledger/`.
-- [ ] 10.3 The company site (`../equantic-web`, `origin/main`): search `src/` for `InputTheme`, `TextInput` and the
+- [x] 10.3 The company site (`../equantic-web`, `origin/main`): search `src/` for `InputTheme`, `TextInput` and the
       members that go, and say in the pull request's body what was found.
 - [ ] 10.4 Proof: the docs guards (`DocsIndexTests`, `WikiVersionMarkTests`, `DocsSnippetTests`) pass against the
       wiki branch; `./scripts/check-openspec.sh` passes; the change is archived before the merge.
