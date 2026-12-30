@@ -8,8 +8,9 @@ namespace eQuantic.UI.Compiler.CodeGen;
 /// type's SYMBOL: an enum crosses as its members (the vocabulary's named union, a number when it is
 /// [Flags], a string otherwise), an interface as <c>any</c> (no module is emitted for one), an
 /// exception of .NET's as the <c>Error</c> it is in JavaScript (<c>utils/exceptions.ts</c>), a match or
-/// a group of .NET's regular expressions as the runtime's class (<c>utils/regex.ts</c>, #1131), and a
-/// delegate as the function it is. An exception class of the app's is a class, whose twin its own name
+/// a group of .NET's regular expressions as the runtime's class (<c>utils/regex.ts</c>, #1131), a
+/// delegate as the function it is, and a <c>Lock</c> as the object with nothing in it a gate is here, since the
+/// browser's own <c>Lock</c> is something else (#2937). An exception class of the app's is a class, whose twin its own name
 /// is (#611).
 /// <para>
 /// ONE rule for every annotation the emitters write: a class's members and parameters, a record's, a
@@ -48,6 +49,8 @@ internal static class TsStandIn
             case TypeKind.Class when Strategies.Types.RegexStrategy.TwinOf(type) is { } twin:
                 imports?.Add(twin);
                 return twin;
+            case TypeKind.Class when type.IsLock():
+                return "object";
             default:
                 return null;
         }

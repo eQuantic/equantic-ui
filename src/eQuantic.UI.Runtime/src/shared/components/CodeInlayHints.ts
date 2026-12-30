@@ -118,7 +118,7 @@ export class CodeInlayHints {
         let line = this._editor.document.line(to.line);
         let before = from.column > 0 ? this._editor.document.line(from.line)[from.column - 1 | 0] : ' ';
         let after = to.column < line.length ? line[to.column] : ' ';
-        return hint.isAboutWhatFollows(before, after) ? $eq.query.all(edit.insertedText, (c: string) => $eq.text.isWhiteSpace(c)) : $eq.query.all(edit.insertedText, $eq.delegates.bound(CodeDocument, CodeDocument.isWordChar));
+        return hint.isAboutWhatFollows(before, after) ? $eq.query.all(edit.insertedText, $eq.delegates.ofStatic('bool char.IsWhiteSpace(char)', (c: string) => $eq.text.isWhiteSpace(c))) : $eq.query.all(edit.insertedText, CodeDocument.isWordChar);
     }
 
     edited(change: CodeChange) {

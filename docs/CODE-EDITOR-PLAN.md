@@ -169,10 +169,14 @@ which is the hop VS Code cannot remove.
 ### 7. Overlays live in the code's own coordinate space
 
 The completion list, the signature panel, the hover card and the find widget are components,
-positioned from the engine's geometry inside the same scrolling layer as the code — so they move
-with it, frame for frame, and are clamped (flipped above the caret, shifted left) against the visible
-viewport the editor already tracks. The vocabulary's `Anchored` cannot do this on the web (it does
-not escape an `overflow:hidden` scroller); nothing here needs it to.
+positioned from the engine's geometry in the same coordinates as the code, so they move with it, frame
+for frame. The find widget stays inside the editor. What the surface offers and explains (the completion
+list, the list of actions, the hover card, the message, the signature panel) is measured against the WINDOW
+([#1024](https://github.com/eQuantic/equantic-ui/issues/1024)): the realizer tells the surface the room around
+it in its own coordinates (`OnRoomChanged`, a `SurfaceRoom` of the window and of the part of the surface in
+sight), `CodeOffers` flips and shifts against that, and both realizers draw them in the window's layer, over
+whatever the page has there. So an editor one line tall shows each of them whole, and none is drawn, nor
+takes a key, while its line is out of sight.
 
 ### 8. The net
 
@@ -264,6 +268,7 @@ closes the stories named beside it above.
 | 6, pinned scopes | delivered by [#1126](https://github.com/eQuantic/equantic-ui/issues/1126): a session on the controller (§5), `CodePinnedScopes`, that keeps the scopes the symbols name (§5's `ICodeSymbolProvider`), asked for when a document opens and 300 ms after an edit, and moves them through every edit. For the view there is, `Lines` says which are pinned and how far down each stands: from the outermost in, five at most and a quarter of the view, one pushed up by its scope's own end, none for what is folded. `CodeEditor` draws them in a `Pinned` inside its scroll view, with no height, each the line as `CodeBlock` draws it inside a press that goes there. `HeightOver` is the room a line keeps over it when it is brought into view, which every reveal of the controller takes, and the caret's through `CodeSurface.ScrollPadding`, which is `scroll-margin` on the web and Photon's own reveal. Not drawn from the folds or the indentation, whose lines in a brace language are the braces. Held by `CodePinnedScopesTests`, `CodePinnedScopesViewTests`, `code-pinned-scopes.spec.ts` and 200 seeded sessions run on both sides (`CodePinnedScopesTwinTests`). |
 | 7, completion | delivered with [#2933](https://github.com/eQuantic/equantic-ui/issues/2933): `eQuantic.UI.Code.CSharp`, whose `CSharpProject` holds a project's files and whose `CSharpFile` is what an editor is handed, a provider of every contract it can answer and of `ICodeCompletionProvider` first. The document comes with the question, and Roslyn is given only the lines that differ. An entry is resolved when it is selected, for its signature, its documentation and the whole of what it writes, so `override` writes a method as a snippet. The types a file does not import are left out until an entry can carry a second edit ([#2947](https://github.com/eQuantic/equantic-ui/issues/2947)). The rest of the slice is [#2935](https://github.com/eQuantic/equantic-ui/issues/2935) to [#2937](https://github.com/eQuantic/equantic-ui/issues/2937) |
 | 7, reading | delivered with [#2934](https://github.com/eQuantic/equantic-ui/issues/2934): the same `CSharpFile` answers the hover, the signature help, the definitions, the references, the symbols and the folds. The hover and the places come from Roslyn's public services. The signatures, the symbols and the folds have none, so they are written here, the last two over the syntax alone, and a file that does not compile has both. A parameter says where it stands in its signature (`CodeSignatureParameter.Start`), which a method returning a tuple needs. Where a name occurs in its file waits for the editor's occurrences ([#1121](https://github.com/eQuantic/equantic-ui/issues/1121)) and is [#2935](https://github.com/eQuantic/equantic-ui/issues/2935)'s |
+| 7, a page | delivered with [#2937](https://github.com/eQuantic/equantic-ui/issues/2937): `UseCodeServer` serves by name what answers an editor, usually a `CSharpProject.Fork()`'s file, and a page that takes `ICodeServer` hands its editor an `IServedCode`, which has every contract the package answers. The page's half is written once in the engine (`Serving/ServedCode`) and reads nothing of C#: it numbers each text, says the lines that differ from the last text the server has, tells a lost one again and says a refusal once. The server's half keeps an editor for each page and person, bounded in number and in rest, answers a question on the contract it asks, ends it when the page's next key does, and sends the entries the editor shows first, which it ranks with the editor's own `CodeCompletionRank`. No connection is held open, and an app states who may ask or does not start |
 
 ## Fenced, on purpose
 

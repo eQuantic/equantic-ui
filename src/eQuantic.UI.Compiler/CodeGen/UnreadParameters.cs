@@ -60,11 +60,12 @@ internal sealed class UnreadParameters
                 read.Add(parameter);
         }
         // The names the underscore must not meet: those the read parameters keep and every name the body declares
-        // or reads. The unread ones join them as each takes its own.
+        // or reads, as a variable of that name is written and as a type of it is, since `_Bag$` is both what an unread
+        // `Bag` would take and the class `_Bag`. The unread ones join them as each takes its own.
         var taken = read.Select(parameter => parameter.Identifier.ValueText)
             .Concat(body?.DescendantTokens().Where(token => token.IsKind(SyntaxKind.IdentifierToken))
                 .Select(token => token.ValueText) ?? [])
-            .Select(name => name.ToJsIdentifier())
+            .SelectMany(name => new[] { name.ToJsIdentifier(), eQuantic.UI.JsNames.OfType(name) })
             .ToHashSet(StringComparer.Ordinal);
         return new UnreadParameters(read, taken);
     }

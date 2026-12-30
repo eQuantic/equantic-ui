@@ -62,7 +62,9 @@ for each axis, and a browser and Photon each bring the caret of a `CodeSurface` 
   the web, and on Photon what is left over the caret where it is more than the small margin there already is, and never more than the view has. The editor
   gives it the height of the lines that will be pinned over the caret's line, which are known before the scroll
   (`HeightOver`).
-- **Cards, the completion list and the light bulb take the view under the pinned lines** as the view they fit in.
+- **The light bulb takes the view under the pinned lines** as the view it fits in. The completion list, the notes and the cards
+  stand in the window ([#1024](https://github.com/eQuantic/equantic-ui/issues/1024)), over what is pinned as over the code, and
+  what belongs to a line behind the pinned ones leaves with it, as with a line scrolled away.
 - **On by default**, as in VS Code. It shows only where the app already says what its document declares.
 
 ## Risks / Trade-offs

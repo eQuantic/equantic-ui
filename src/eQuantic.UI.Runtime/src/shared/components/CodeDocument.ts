@@ -154,6 +154,13 @@ export class CodeDocument {
         return $eq.withPatch(here, { column: this._lines[here.line].length });
     }
 
+    wordStart(position: CodePosition) {
+        let line = this.line(position.line);
+        let column = position.column;
+        while (column > 0 && CodeDocument.isWordChar(line[column - 1 | 0])) column = column - 1 | 0;
+        return new CodePosition(position.line, column);
+    }
+
     wordAt(position: CodePosition) {
         let here = this.clamp(position);
         let line = this._lines[here.line];

@@ -272,22 +272,30 @@ public class CodePinnedScopesViewTests : IDisposable
         asked.At.Should().NotBeEmpty();
     }
 
+    /// <summary>A list stands in the window (#1024), over what is pinned as over the code. Its line behind the pinned ones is
+    /// out of sight, as one scrolled away is.</summary>
     [Fact]
-    public void ACardOverACodeLine_StandsUnderThePinnedLines()
+    public void AListOfALineBehindThePinnedOnes_LeavesWithIt_AndComesBack()
     {
         var editor = Editor();
-        editor.HoverProviders = [new Explaining { Says = "What it does." }];
-        editor.Editor.Hover.Delay = TimeSpan.Zero;
+        editor.Completions = [new ListCompletionProvider([new CodeCompletionItem("Added")])];
+        editor.Autofocus = true;
         var host = Host(editor);
         ScrollTo(host, editor, 4);
-        var row = editor.Editor.Grid.Cell.Height;
+        // The third line of the view, the first under the class's and the method's.
+        editor.Editor.Selection = new CodeRange(new CodePosition(6, 8));
+        editor.Editor.Completion.Invoke();
+        Drawn(host);
+        editor.Editor.Completion.IsOpen.Should().BeTrue();
+        host.LastFrame!.PanelLayers.Should().NotBeEmpty();
 
-        // The fourth line of the view, two under the pinned ones: over it there would be room for the card without them.
-        host.PointerMove(120, 3.5f * row);
-        var root = Drawn(host);
+        ScrollTo(host, editor, 5);
+        Shown(host.LastFrame!.Root, editor).Should().Be("Ledger@0 Post0@1", "the second covers the caret's line");
+        editor.Editor.Completion.IsOpen.Should().BeTrue("a scroll moves no caret");
+        host.LastFrame!.PanelLayers.Should().BeEmpty();
 
-        var card = All(root).Single(node => node.Source is Text { Content: "What it does." }).Bounds;
-        card.Y.Should().BeGreaterThan(4 * row);
+        ScrollTo(host, editor, 4);
+        host.LastFrame!.PanelLayers.Should().NotBeEmpty();
     }
 
     [Fact]
@@ -322,14 +330,12 @@ public class CodePinnedScopesViewTests : IDisposable
 
     private sealed class Explaining : ICodeHoverProvider
     {
-        public string? Says { get; init; }
-
         public List<CodePosition> At { get; } = [];
 
         public Task<CodeHover?> HoverAsync(CodeDocument document, CodePosition position, CancellationToken cancellation)
         {
             At.Add(position);
-            return Task.FromResult(Says is { } says ? new CodeHover(new CodeRange(position), says) : null);
+            return Task.FromResult<CodeHover?>(null);
         }
     }
 
