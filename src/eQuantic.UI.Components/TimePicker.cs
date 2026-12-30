@@ -106,7 +106,7 @@ public sealed class TimePicker : StatefulComponent
         var paddingX = container.Padding?.Start ?? Space.S3;
         var gap = look.Gap ?? Space.S2;
         // The panel takes the field's top corners: a filled field squares its bottom for the line under it.
-        var corners = new CornerRadii(ControlMetrics.Corners(context, container, SizeVariant.Medium).TopLeft);
+        var corners = new CornerRadii(ControlMetrics.Corners(context, container, SizeVariant.Medium).TopStart);
         var borderWidth = container.Border?.Top.Width ?? 1;
         var rowHeight = look.PanelRowHeight ?? height;
         // A closed panel is never realized — the web target returns before it, and the native one

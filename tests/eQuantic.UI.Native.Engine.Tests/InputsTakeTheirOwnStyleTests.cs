@@ -179,6 +179,6 @@ public class InputsTakeTheirOwnStyleTests
 
         var area = drawn.Commands.ToArray().Where(c => c.Kind == DrawCommandKind.FillRRect && c.Paint.Color == fill)
             .MaxBy(c => c.Shape.Rect.Width * c.Shape.Rect.Height);
-        area.Shape.Radii.TopLeft.Should().Be(material ? 4 : theme.Shape(ShapeScale.Medium));
+        area.Shape.Radii.TopStart.Should().Be(material ? 4 : theme.Shape(ShapeScale.Medium));
     }
 }

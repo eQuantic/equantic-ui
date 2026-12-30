@@ -265,8 +265,8 @@ public readonly record struct DrawCommand
         if (offset is { M11: 1, M12: 0, M21: 0, M22: 1 })
             return clip with { Rect = new Rect(r.X + offset.M31, r.Y + offset.M32, r.Width, r.Height) };
         var radii = clip.Radii;
-        return new RRect(offset.TransformBounds(r), new CornerRadii(radii.TopLeft * scale, radii.TopRight * scale,
-            radii.BottomRight * scale, radii.BottomLeft * scale));
+        return new RRect(offset.TransformBounds(r), new CornerRadii(radii.TopStart * scale, radii.TopEnd * scale,
+            radii.BottomEnd * scale, radii.BottomStart * scale));
     }
 
     /// <summary><see cref="LayerBlur"/> in device pixels along each axis, as large as the pyramid draws.</summary>

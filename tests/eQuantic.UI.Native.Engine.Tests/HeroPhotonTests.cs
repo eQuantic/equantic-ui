@@ -199,7 +199,7 @@ public class HeroPhotonTests
         var first = Frame(host, 1000);
         var clip = first[IndexOf(first, Picture)].Clip!.Value;
         ShouldBe(clip.Rect, Item);
-        clip.Radii.TopLeft.Should().BeApproximately(24 * 48f / 240, 0.01f, "the corner shrinks with the picture");
+        clip.Radii.TopStart.Should().BeApproximately(24 * 48f / 240, 0.01f, "the corner shrinks with the picture");
     }
 
     [Fact]

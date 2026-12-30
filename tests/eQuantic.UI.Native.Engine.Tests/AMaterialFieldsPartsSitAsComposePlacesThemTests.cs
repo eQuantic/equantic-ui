@@ -204,8 +204,8 @@ public class AMaterialFieldsPartsSitAsComposePlacesThemTests
         var container = Bounds(fill);
 
         container.Height.Should().BeApproximately(56, 0.5f);
-        fill.Shape.Radii.TopLeft.Should().BeApproximately(28, 0.5f, "fully rounded");
-        fill.Shape.Radii.BottomRight.Should().BeApproximately(28, 0.5f);
+        fill.Shape.Radii.TopStart.Should().BeApproximately(28, 0.5f, "fully rounded");
+        fill.Shape.Radii.BottomEnd.Should().BeApproximately(28, 0.5f);
         commands.Should().Contain(c => c.Kind == DrawCommandKind.ShadowRRect, "SearchBarTokens' ContainerElevation is Level3");
         commands.Where(c => c.Kind == DrawCommandKind.Border && c.Paint.Color.A > 0).Should().BeEmpty("a search bar draws no line");
 
