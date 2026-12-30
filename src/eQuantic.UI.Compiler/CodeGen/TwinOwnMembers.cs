@@ -21,12 +21,13 @@ internal static class TwinOwnMembers
     /// type that crosses (EQ2010). No twin holds it, and its callers are the runtime as much as the code:
     /// a value going into text or a comparison never asks the type, so the fence on a call does not meet
     /// them, and the browser printed the type's name, or compared by reference, where .NET runs the
-    /// override (#943).
+    /// override (#943). A record's own <c>PrintMembers</c> is one more: its text is written by it (#3176).
     /// </summary>
     internal static void RefuseKeptOnTheServer(TypeDeclarationSyntax type, SemanticModel? model, CSharpToJsConverter converter)
     {
         foreach (var method in type.Members.OfType<MethodDeclarationSyntax>())
-            if (RuntimeCallsItself.Any(name => Overrides(method, name, model))
+            if ((RuntimeCallsItself.Any(name => Overrides(method, name, model))
+                    || model?.SyntaxTree == method.SyntaxTree && model.GetDeclaredSymbol(method) is IMethodSymbol declared && OwnPrintMembers.Is(declared))
                 && Parser.ComponentParser.StaysOnTheServer(method, inAComponent: false, model))
                 converter.Report(method, ConversionSeverity.Error, "EQ2010",
                     $"'{type.Identifier.ValueText}.{method.Identifier.ValueText}' is [ServerOnly], and '{type.Identifier.ValueText}' crosses to the browser, "

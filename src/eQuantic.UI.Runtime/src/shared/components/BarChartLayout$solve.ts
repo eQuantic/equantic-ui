@@ -75,6 +75,6 @@ export function BarChartLayout$solve(series: ChartSeries[], visible: boolean[], 
             }
         }
     }
-    return new BarChartGeometry(width, height, orientation, ticks, vertical ? Math.fround(height - baseline) : baseline, bars);
+    return new BarChartGeometry(width, height, orientation, ticks, vertical ? Math.fround(height - baseline) : baseline, $eq.held(bars, 'System.Collections.Generic.List`1[eQuantic.UI.Charts.BarRect]'));
 }
 
