@@ -176,7 +176,7 @@ internal sealed partial class WebLoweringVisitor
         }
 
         // What the component built is the component's element too, as the funnel decorates it.
-        var content = Decorate(raw, child, Lower(child, horizontalAxis: null));
+        var content = Decorate(raw, child, StandingIn(Standing.Layer, () => Lower(child, horizontalAxis: null)));
         if (content is null) return null;
         if (unmeasured) MarkUnmeasured(content);
         var (capsWidth, capsHeight) = CappedByTheStack(child);
@@ -241,6 +241,7 @@ internal sealed partial class WebLoweringVisitor
         Box box => (box.Style.Width.Kind == SizeKind.Fixed, box.Style.Height.Kind == SizeKind.Fixed),
         FlexNode flex => (flex.Width.Kind == SizeKind.Fixed, flex.Height.Kind == SizeKind.Fixed),
         SingleChildNode wrapper when wrapper.IsLayoutTransparent() => FixedSize(wrapper.Child),
+        InheritedComponent inherited => FixedSize(inherited.Child),
         _ => (false, false),
     };
 
@@ -261,6 +262,7 @@ internal sealed partial class WebLoweringVisitor
         Box { Child: { } child } => HoldsAScroller(child),
         FlexNode flex => flex.Children.Any(HoldsAScroller),
         SingleChildNode wrapper when wrapper.IsLayoutTransparent() => HoldsAScroller(wrapper.Child),
+        InheritedComponent inherited => HoldsAScroller(inherited.Child),
         _ => false,
     };
 
@@ -780,9 +782,9 @@ internal sealed partial class WebLoweringVisitor
                 // scroller that is not a target does not scroll.
                 PointerEvents = "auto",
                 Width = Size(scroll.Width),
-                // A scroll view IS the window its parent gives it — never its content. Native gets
-                // that from layout (bounds in, clip always); an auto-height overflow div grows with
-                // the content instead and scrolls nothing, so the web mirror defaults to 100%.
+                // A view that states no height is all of what holds it: an auto height would grow with
+                // the content and scroll nothing. A line and a stack decide no height for what they hold,
+                // so there it is as tall as its content instead, up to theirs (HugsItsContent, #2697).
                 Height = Size(scroll.Height, vertical: true) ?? "100%",
                 OverflowY = scroll.Axis is ScrollAxis.Vertical or ScrollAxis.Both ? "auto" : "hidden",
                 OverflowX = scroll.Axis is ScrollAxis.Horizontal or ScrollAxis.Both ? "auto" : "hidden",
@@ -1925,8 +1927,11 @@ internal sealed partial class WebLoweringVisitor
             },
         };
         MakeCell(element.Style);
-        if (LowerSlotted(flexible.Child, horizontalAxis) is { } child)
+        if (LowerSlotted(flexible.Child, horizontalAxis, out var hugsAScroller) is { } child)
             element.Children.Add(child);
+        // A row that does not stretch leaves its share as tall as what it holds, and a scroller stops at the row: past it,
+        // it scrolled nothing (#2697). A line that stretches the share gives it that height already.
+        if (hugsAScroller && horizontalAxis is true) element.Style.MaxHeight = "100%";
         return element;
     }
 

@@ -31,7 +31,7 @@ import type { VisualNodeValue } from '../nodes';
 import { collectBuilds, declarerAmong, doesNotStand, lowerRecorded, lowerWithin, openRecord, patchableAt, recordOf, replay, standing, writeByRule, type LoweredRecord } from '../lowered-records';
 import { strategyOf, type LoweringContext } from './registry';
 import { holdsServerData, takeServerData } from './server-data';
-import { inSlot, leaveInSlotAgain, leftInSlot, lowerSlotted, outgrows, standsInSlot, type DrawnInSlot } from './slot';
+import { inPlace, leaveInSlotAgain, leftInSlot, leftToTheSlot, lowerSlotted, outgrows, standsIn, type DrawnInSlot, type Standing } from './slot';
 
 /**
  * The contained failure as DOM — for the seams that own a whole tree rather than a node inside one:
@@ -318,7 +318,7 @@ function lowerAlone<T>(ambients: WalkAmbients, lower: () => T): T {
   const outer = walkAmbients();
   setWalkAmbients(ambients);
   try {
-    return lowerSlotted(lower, ambients.inSlot);
+    return lowerSlotted(lower, ambients.standing);
   } finally {
     setWalkAmbients(outer);
   }
@@ -371,7 +371,7 @@ export function lowerAgain(
     const mark = beginParts();
     return lowerWithin(record, () => {
       const lowered = lowerNode(node, context, stand.horizontalAxis, path);
-      return { node: lowered, leaves: leftOpen(mark), outgrew: outgrows(drawn) };
+      return { node: lowered, leaves: leftOpen(mark) + leftToTheSlot(), outgrew: outgrows(drawn) };
     });
   });
 }
@@ -467,7 +467,7 @@ export function lowerNode(
   const lowered = stood
     ? stood.root
     : !position
-    ? inSlot(node, () => decorate(node, lowerNodeKind(node, context, horizontalAxis, path)))
+    ? inPlace(node, horizontalAxis !== null, () => decorate(node, lowerNodeKind(node, context, horizontalAxis, path)))
     : lowerAtPosition(position, { ...inputsOf(context, horizontalAxis, path), node }, () =>
         decorate(node, lowerNodeKind(node, context, horizontalAxis, path)),
       );
@@ -533,7 +533,7 @@ function loweredWith(record: LoweredRecord, node: VisualNodeValue, context: Lowe
     was.ambients.inDisabledControl === walkState.inDisabledControl &&
     was.ambients.inEnabledControl === walkState.inEnabledControl &&
     was.ambients.typeInherited === walkState.typeInherited &&
-    was.ambients.inSlot === standsInSlot() &&
+    was.ambients.standing === standsIn() &&
     !was.context.underForeground === !context.underForeground &&
     sameSection(was.ambients.section, sectionInEffect())
   );
@@ -580,7 +580,7 @@ function lowerAtPosition(
   const mark = beginParts();
   const lowered = lowerRecorded(position, inputs, lower, parent);
   const record = recordOf(position)!;
-  record.leaves = leftOpen(mark);
+  record.leaves = leftOpen(mark) + leftToTheSlot();
   record.controls = controlsLeft(mark);
   record.slot = leftInSlot(record);
   return lowered;
@@ -614,8 +614,8 @@ interface WalkAmbients {
   readonly typeInherited: boolean;
   readonly enclosingGates: readonly string[];
   readonly section: Section;
-  /** Whether it stands in a `Flexible`'s slot (slot.ts). */
-  readonly inSlot: boolean;
+  /** What it stands in, a `Flexible`'s slot or a `Stack`'s layer (slot.ts). */
+  readonly standing: Standing;
 }
 
 /**
@@ -662,7 +662,7 @@ const ROOT_AMBIENTS: Omit<WalkAmbients, 'section'> = {
   controlDepth: 0,
   typeInherited: false,
   enclosingGates: [],
-  inSlot: false,
+  standing: null,
 };
 
 export const walkState: WalkState = { ...ROOT_AMBIENTS };
@@ -674,10 +674,10 @@ function inputsOf(context: LoweringContext, horizontalAxis: boolean | null, path
 function walkAmbients(): WalkAmbients {
   const { placing, simulatedState, inDisabledControl, inControl, inEnabledControl, inControlNode, controlDepth,
     typeInherited, enclosingGates } = walkState;
-  const inSlot = standsInSlot();
+  const standing = standsIn();
   const section = sectionInEffect();
   return { placing, simulatedState, inDisabledControl, inControl, inEnabledControl, inControlNode, controlDepth,
-    typeInherited, enclosingGates, inSlot, section };
+    typeInherited, enclosingGates, standing, section };
 }
 
 function setWalkAmbients(ambients: WalkAmbients): void {

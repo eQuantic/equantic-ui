@@ -13,7 +13,8 @@ import { RenderManager } from '../dom/renderer';
 import type { HtmlNode } from '../core/types';
 import { effectiveStyle } from './style-atomizer';
 import { Overlay } from './overlay-nodes';
-import { AdaptiveNode, Anchored, Box, Column, Flexible, Group, InView, Navigable, Presence, Pressable, Row, Shortcut, Text } from './vocabulary';
+import { AdaptiveNode, Anchored, Box, Column, Flexible, Group, InView, Navigable, Presence, Pressable, Row, ScrollView, Shortcut, Stack, Text, Theme } from './vocabulary';
+import { photonTheme } from './design-system.generated';
 import { AnimatedBuilder } from './animated-builder-node';
 import { Curve, MotionSpec } from './runtime-exports';
 import type { VisualNodeValue } from './nodes';
@@ -182,6 +183,59 @@ describe('a component in a share, inside a wrapper that takes its size (#2590)',
     expect(patched).toBe(whole);
     const button = container.querySelector('[aria-label="keeps"]') as HTMLElement;
     expect(effectiveStyle({ attributes: { class: button.className } } as never)).toContain('align-self: start');
+  });
+});
+
+/** A component that draws a box and, on every other press, a scroll view that states no height. */
+class Turning extends StatefulComponent {
+  scrolls: boolean;
+
+  constructor(scrolls = false) {
+    super();
+    this.scrolls = scrolls;
+  }
+
+  build(): VisualNodeValue {
+    const press = new Pressable(new Text('turn', 'label'), () => this.setState(() => (this.scrolls = !this.scrolls)), 'turn');
+    return (this.scrolls ? new ScrollView(press as never) : new Box({} as never, press as never)) as unknown as VisualNodeValue;
+  }
+}
+
+// A share stops at its row while it holds such a view, and a stack's layer is that view's height (#2697): what a component
+// draws alone says which, as a whole lowering would.
+describe('a component that turns into a scroll view with no height, and back', () => {
+  const styleOf = (element: Element) => effectiveStyle({ attributes: { class: element.className } } as never);
+  const view = (container: HTMLElement) => container.querySelector('[data-eq-scroll]');
+
+  it.each<[string, (turning: Turning) => unknown]>([
+    ['on its own', (turning) => turning],
+    ['inside a component', (turning) => new Page(() => turning as unknown as VisualNodeValue)],
+    ['inside an AnimatedBuilder', (turning) => new AnimatedBuilder(0, (() => turning) as never, new MotionSpec(200, Curve.standard), null, 'none', null)],
+  ])('has its share of a row stop at the row, %s', async (_, around) => {
+    const turning = new Turning();
+    const page = new Page(() => row(new Flexible(around(turning) as never)));
+    const container = mount(page);
+    for (const scrolls of [true, false]) {
+      const { patched, whole } = await pressAndCompare(page, container, 'turn');
+      expect(patched).toBe(whole);
+      expect(view(container) !== null).toBe(scrolls);
+      const share = Array.from(container.querySelectorAll('div')).find((element) => styleOf(element).includes('flex: 1 1 0%'))!;
+      expect(styleOf(share).includes('max-height: 100%')).toBe(scrolls);
+    }
+  });
+
+  it('hugs its content as a layer of a stack, lowered alone', async () => {
+    const turning = new Turning();
+    const page = new Page(() => {
+      const stack = new Stack();
+      stack.add(new Theme(photonTheme as never, turning as never) as never);
+      return stack as unknown as VisualNodeValue;
+    });
+    const container = mount(page);
+    const { lowered, patched, whole } = await pressAndCompare(page, container, 'turn');
+    expect(lowered).toBe(1);
+    expect(patched).toBe(whole);
+    expect(styleOf(view(container)!)).toContain('max-height: 100%');
   });
 });
 

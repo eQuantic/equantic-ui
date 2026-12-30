@@ -85,7 +85,8 @@ export interface LoweredRecord {
   rules: readonly RootRule[];
   /**
    * The label and description parts, and the controls one could name, that its lowering left to the nodes above it
-   * (`leftOpen`, naming-parts.ts). A lowering alone that leaves others changes what those nodes decided.
+   * (`leftOpen`, naming-parts.ts), and whether the share it stands in stops at its row for it (`leftToTheSlot`,
+   * lowering/slot.ts). A lowering alone that leaves others changes what those nodes decided.
    */
   leaves: string;
   /** What the lowering needs to lower it again exactly as it did: its context and its ambients. */
@@ -106,6 +107,8 @@ export interface LeftInSlot {
   readonly byItsRoot: boolean;
   readonly keepsWidth: boolean;
   readonly keepsHeight: boolean;
+  /** It holds a scroll view that states no height, which the item of a row stops for. */
+  readonly hugsAScroller: boolean;
   /** The components those sizes were read from. */
   readonly within: readonly (LoweredRecord | null)[];
 }

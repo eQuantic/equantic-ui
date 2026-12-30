@@ -204,7 +204,7 @@ public sealed class DataTable : StatefulComponent
     /// <summary>
     /// The headings and the rows in one view that scrolls sideways, so a heading cannot leave its column: as wide as
     /// the room, and never narrower than <paramref name="least"/>. The view stands in a box that hugs it, because a
-    /// view that states no height is as tall as its parent on the web, and a table is as tall as its rows.
+    /// view in a column stops at the room the column has left, and a table is as tall as its rows.
     /// </summary>
     private static VisualNode Scrolled(VisualNode rows, float least) => new Box(
         new BoxStyle { Width = SizeValue.Fill },

@@ -15,14 +15,18 @@ namespace eQuantic.UI.Web;
 /// </summary>
 internal sealed partial class WebLoweringVisitor
 {
-    /// <summary>Whether the node being lowered stands in a slot, there or through what takes its child's size.</summary>
-    private bool _inSlot;
+    /// <summary>What a node stands in, there or through what takes its child's size: a <see cref="Flexible"/>'s slot, a
+    /// <see cref="Stack"/>'s layer, or neither.</summary>
+    private enum Standing { Apart, Slot, Layer }
 
-    /// <summary>What was lowered in the slot so far: the element nearest the slot, and the axes on which it keeps a size of
-    /// its own.</summary>
-    private (HtmlElement? Element, bool KeepsWidth, bool KeepsHeight) _slotted = Empty;
+    /// <summary>What the node being lowered stands in.</summary>
+    private Standing _standing;
 
-    private static readonly (HtmlElement? Element, bool KeepsWidth, bool KeepsHeight) Empty = (null, true, true);
+    /// <summary>What was lowered in the slot so far: the element nearest the slot, the axes on which it keeps a size of
+    /// its own, and whether it is a scroll view that states no height, there or in one of its arms.</summary>
+    private (HtmlElement? Element, bool KeepsWidth, bool KeepsHeight, bool HugsAScroller) _slotted = Empty;
+
+    private static readonly (HtmlElement? Element, bool KeepsWidth, bool KeepsHeight, bool HugsAScroller) Empty = (null, true, true, false);
 
     /// <summary>A slot's own declarations, on the item and on each wrapper's element, and on a box whose height is only bounded
     /// (<see cref="LayOutAFillingChild"/>). The row is <c>minmax(0, 1fr)</c>, so it is
@@ -35,18 +39,21 @@ internal sealed partial class WebLoweringVisitor
         style.GridTemplateRows = "minmax(0, 1fr)";
     }
 
-    /// <summary>What a <see cref="Flexible"/> holds, lowered in its slot.</summary>
-    private HtmlElement? LowerSlotted(VisualNode child, bool? horizontalAxis)
+    /// <summary>What a <see cref="Flexible"/> holds, lowered in its slot, and whether that is a scroll view that states no
+    /// height, there or through what takes its child's size.</summary>
+    private HtmlElement? LowerSlotted(VisualNode child, bool? horizontalAxis, out bool hugsAScroller)
     {
-        var outer = (_inSlot, _slotted);
-        (_inSlot, _slotted) = (true, Empty);
+        var outer = (_standing, _slotted);
+        (_standing, _slotted) = (Standing.Slot, Empty);
         try
         {
-            return Lower(child, horizontalAxis, LoweringPath.Child);
+            var lowered = Lower(child, horizontalAxis, LoweringPath.Child);
+            hugsAScroller = _slotted.HugsAScroller;
+            return lowered;
         }
         finally
         {
-            (_inSlot, _slotted) = outer;
+            (_standing, _slotted) = outer;
         }
     }
 
@@ -57,45 +64,56 @@ internal sealed partial class WebLoweringVisitor
     /// </summary>
     private HtmlElement? LowerArm(Func<HtmlElement?> lower)
     {
-        if (!_inSlot) return lower();
+        if (_standing is not Standing.Slot) return lower();
         var before = _slotted;
         _slotted = Empty;
         var lowered = lower();
         _slotted.KeepsWidth &= before.KeepsWidth;
         _slotted.KeepsHeight &= before.KeepsHeight;
+        _slotted.HugsAScroller |= before.HugsAScroller;
         return lowered;
     }
 
-    /// <summary>Runs <paramref name="lower"/> with the slot carried to what <paramref name="node"/> holds, or ended there.</summary>
-    private HtmlElement? InSlot(VisualNode node, Func<HtmlElement?> lower)
+    /// <summary>Runs <paramref name="lower"/> with the slot or the layer carried to what <paramref name="node"/> holds, or
+    /// ended there, and places what it lowered: <paramref name="inLine"/> says whether an item of a line is.</summary>
+    private HtmlElement? InPlace(VisualNode node, bool inLine, Func<HtmlElement?> lower)
     {
-        if (!_inSlot) return lower();
-        _inSlot = CarriesTheSlot(node);
-        try
-        {
-            var lowered = lower();
-            SettleSlot(node, lowered);
-            return lowered;
-        }
-        finally
-        {
-            _inSlot = true;
-        }
+        var standing = _standing;
+        var lowered = standing is Standing.Apart ? lower()
+            : StandingIn(CarriesTheSlot(node) ? standing : Standing.Apart, lower);
+        if (standing is Standing.Slot) SettleSlot(node, lowered);
+        else if (inLine || standing is Standing.Layer) HugsItsContent(node, lowered);
+        return lowered;
     }
+
+    /// <summary>
+    /// A scroll view that states no height, where nothing decides one for it (#2697): an item of a line and a layer of a
+    /// stack are as tall as their content, never past the line or the stack, and stand where it aligns them, as on Photon.
+    /// A line that stretches the view or has less room for it still sizes it, and a share is a size its slot decided.
+    /// </summary>
+    private static void HugsItsContent(VisualNode node, HtmlElement? lowered)
+    {
+        if (StatesNoHeight(node) && lowered?.Style is { } style) (style.Height, style.MaxHeight) = (null, "100%");
+    }
+
+    private static bool StatesNoHeight(VisualNode node) => node is ScrollView { Height.Kind: SizeKind.Hug };
 
     /// <summary>What <paramref name="lower"/> lowers beside the child a node stands in for, outside the slot: an
     /// <see cref="Anchored"/>'s panel and its scrim, which float over the page.</summary>
-    private T OutsideTheSlot<T>(Func<T> lower)
+    private T OutsideTheSlot<T>(Func<T> lower) => StandingIn(Standing.Apart, lower);
+
+    /// <summary>Runs <paramref name="lower"/> for what stands in <paramref name="standing"/>.</summary>
+    private T StandingIn<T>(Standing standing, Func<T> lower)
     {
-        var slot = _inSlot;
-        _inSlot = false;
+        var outer = _standing;
+        _standing = standing;
         try
         {
             return lower();
         }
         finally
         {
-            _inSlot = slot;
+            _standing = outer;
         }
     }
 
@@ -117,7 +135,8 @@ internal sealed partial class WebLoweringVisitor
     {
         if (!CarriesTheSlot(node))
         {
-            _slotted = (lowered, DeclaredSize.IsKept(node, horizontal: true), DeclaredSize.IsKept(node, horizontal: false));
+            _slotted = (lowered, DeclaredSize.IsKept(node, horizontal: true), DeclaredSize.IsKept(node, horizontal: false),
+                StatesNoHeight(node));
             return;
         }
         // One in flow is as tall as its content, because it travels inside what holds it: so is what wraps it.

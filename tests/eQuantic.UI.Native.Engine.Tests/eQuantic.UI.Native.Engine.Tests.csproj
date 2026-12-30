@@ -129,6 +129,9 @@
     <!-- What a Flexible gives its child (#2590): the cases the browser measures on the dashboard's /shares are the ones
          AFlexiblesChildFillsItsShareTests lays out, against one table. -->
     <Compile Include="..\..\samples\DefaultUIDashboard\Screens\SharesScreen.cs" Link="Samples\SharesScreen.cs" />
+    <!-- How tall a scroll view that states no height is (#2697): the same, for the dashboard's /view-heights and
+         AScrollViewsHeightIsItsParentsOrItsContentsTests. -->
+    <Compile Include="..\..\samples\DefaultUIDashboard\Screens\ViewHeightsScreen.cs" Link="Samples\ViewHeightsScreen.cs" />
   </ItemGroup>
 
   <ItemGroup>

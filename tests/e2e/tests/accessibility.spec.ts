@@ -83,6 +83,7 @@ const known: Record<string, Record<string, string>> = {
   '/ticker': layout,
   '/trail-log': { 'landmark-one-main': reason.main, region: reason.region, 'label-content-name-mismatch': reason.railName },
   '/uploads': layout,
+  '/view-heights': layout,
   '/week': layout,
 };
 

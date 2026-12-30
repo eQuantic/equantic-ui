@@ -26,7 +26,14 @@ import { positionOf } from '../node-states';
 import { reachedInto, writesBelow, writesInto } from '../lowered-records';
 import type { LoweringContext, LoweringStrategy } from './registry';
 import { SIMULATED_FOCUSED, SIMULATED_HOVERED, SIMULATED_PRESSED, appendAtomic, appendEntries, applyDiff, asSize, atomicAttrs, backgroundEntries, borderSlotEntry, changesType, chordId, comboboxOf, cssCursor, diffEntries, drawsBorder, edge, element, handsItsInk, isZeroRadii, laidOver, lentControlOf, motionTransition, outlineColorTransition, paddingEntries, prependClass, px, radiusValue, rigid, shadowList, shift, sizeTransition, sizeValue, solidColor, stateFills, textControlOf, transformValue, transitionValue, typeEntries, typeTransition, variantsOf, type StyleEntries } from './styles';
-import { CELL, lowerArm, lowerSlotted, outsideTheSlot, standsInForItsWidth } from './slot';
+import {
+  CELL,
+  hugsAScroller,
+  lowerArm,
+  lowerSlotted,
+  outsideTheSlot,
+  standsInForItsWidth,
+} from './slot';
 import { buildsItsOwnNode, carryKey, decorate, frameOf, liveInEnclosingArms, lowerNode, pathScope, showLayer, walkState, type PlaceRule } from './walk';
 
 /** The C# `Anchored.MotionLiftDp` twin — the open/close nudge toward the anchor. */
@@ -101,9 +108,9 @@ export function lowerScrollView(
       // scroller that is not a target does not scroll.
       'pointer-events': 'auto',
       width: sizeValue(node.width),
-      // A scroll view IS the window its parent gives it — never its content (native parity: the
-      // realizer hands it layout bounds and clips always). Auto height would grow with content
-      // and scroll nothing.
+      // A view that states no height is all of what holds it: an auto height would grow with the content and scroll
+      // nothing. A line and a stack decide no height for what they hold, so there it is as tall as its content
+      // instead, up to theirs (`hugsItsContent`, slot.ts, #2697).
       height: sizeValue(node.height, true) ?? '100%',
       // …and never PUSHED wider than it either: a flex item's min-width defaults to auto, so one
       // long line grew the scroller and every ancestor instead of scrolling (C# twin).
@@ -296,7 +303,7 @@ function lowerResolvedLayer(
     // element: its key, its bookmark and its origin (C# twin, #940).
     return asComponent(decorate(positioned, anchor));
   }
-  const lowered = asComponent(lowerNode(child, context, null, path));
+  const lowered = asComponent(lowerSlotted(() => lowerNode(child, context, null, path), 'layer'));
   if (!lowered) return null;
   const caps = cappedByTheStack(child);
   // The cell IS the stack's available space (native MeasureStack contract): stretched to the grid
@@ -1088,7 +1095,13 @@ export function lowerFlexible(
     'min-width': horizontalAxis !== false ? '0' : undefined,
     'min-height': horizontalAxis === false ? '0' : undefined,
   });
-  const child = lowerSlotted(() => lowerNode(flexible.child, context, horizontalAxis, path + '/0'));
+  const child = lowerSlotted(() => {
+    const held = lowerNode(flexible.child, context, horizontalAxis, path + '/0');
+    // A row that does not stretch leaves its share as tall as what it holds, and a scroller stops at the row: past it, it
+    // scrolled nothing (#2697, C# twin). A line that stretches the share gives it that height already.
+    if (horizontalAxis === true && hugsAScroller()) mergeAtomicDeclaration(node, 'max-height', '100%');
+    return held;
+  });
   if (child) node.children.push(child);
   return node;
 }

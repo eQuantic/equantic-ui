@@ -137,4 +137,113 @@ public class ScrollViewRealizerTests
         node.Attributes["style"].Should().NotContain("display: flex");
         node.Children[0].Attributes["style"].Should().NotContain("flex-grow");
     }
+
+    private static VisualNode Unsized() => new ScrollView(new Primitives.Box(new BoxStyle { Height = 20 }));
+
+    private static Primitives.Stack Layered(VisualNode layer)
+    {
+        var stack = new Primitives.Stack();
+        stack.Add(layer);
+        return stack;
+    }
+
+    /// <summary>The declarations of the one scroll view under <paramref name="node"/>.</summary>
+    private static string ViewIn(HtmlNode node) =>
+        Descendants(node).Prepend(node).Select(n => n.Attributes.GetValueOrDefault("style") ?? "").Single(style => style.Contains("overflow-y: auto"));
+
+    /// <summary>
+    /// A view that states no height is as tall as its content where nothing decides one for it, in a line and as a layer of
+    /// a stack, there or through what draws no element of its own, and never past the line or the stack (#2697).
+    /// CROSS-PIN with the TS twin (scrollview.spec.ts). Where a browser puts each is <c>view-heights.spec.ts</c>'s.
+    /// </summary>
+    [Theory]
+    [InlineData("a column")]
+    [InlineData("a row")]
+    [InlineData("a stack")]
+    [InlineData("a theme in a stack")]
+    [InlineData("a component in a stack")]
+    [InlineData("a component in a theme in a stack")]
+    public void AViewWithNoHeight_WhereNothingDecidesOne_HugsItsContent(string place)
+    {
+        VisualNode node = place switch
+        {
+            "a column" => new Primitives.Column { Unsized() },
+            "a row" => new Primitives.Row { Unsized() },
+            "a stack" => Layered(Unsized()),
+            "a theme in a stack" => Layered(new Theme(PhotonTheme.Instance, Unsized())),
+            "a component in a stack" => Layered(new Components.ListView(2, 40, _ => new Primitives.Box())),
+            _ => Layered(new Theme(PhotonTheme.Instance, new Components.ListView(2, 40, _ => new Primitives.Box()))),
+        };
+
+        ViewIn(Render(node)).Should().Contain("max-height: 100%").And.NotMatchRegex("(?<!-)height: 100%");
+    }
+
+    /// <summary>
+    /// The cell of a layer that holds a view gives way below the view's content, or the content sizes the stack and the
+    /// view stops at nothing. The server's half did not see the view through a theme, and the browser's did, so a page was
+    /// served 300 tall in a stack of 160 and shrank as its scripts ran. CROSS-PIN with the TS twin.
+    /// </summary>
+    [Fact]
+    public void TheCellOfALayer_GivesWay_ThroughATheme()
+    {
+        string CellOf(VisualNode layer) => Render(Layered(layer)).Children[0].Attributes["style"]!;
+
+        CellOf(new Theme(PhotonTheme.Instance, Unsized())).Should().Be(CellOf(Unsized())).And.Contain("min-height: 0");
+        var sized = new Primitives.Box(new BoxStyle { Height = 80 }, Unsized());
+        CellOf(new Theme(PhotonTheme.Instance, sized)).Should().Be(CellOf(sized)).And.NotContain("min-height");
+    }
+
+    /// <summary>What holds the view decides its height everywhere else, and it takes all of it.</summary>
+    [Theory]
+    [InlineData("nothing")]
+    [InlineData("a box")]
+    [InlineData("a share of a column")]
+    [InlineData("a share of a row")]
+    [InlineData("two edges of a stack")]
+    public void AViewWithNoHeight_WhereItsParentDecidesOne_TakesIt(string place)
+    {
+        VisualNode node = place switch
+        {
+            "a box" => new Primitives.Box(new BoxStyle(), Unsized()),
+            "a share of a column" => new Primitives.Column { new Flexible(Unsized()) },
+            "a share of a row" => new Primitives.Row { new Flexible(Unsized()) },
+            "two edges of a stack" => Layered(new Positioned(Unsized(), top: 12, bottom: 18)),
+            _ => Unsized(),
+        };
+
+        ViewIn(Render(node)).Should().MatchRegex("(?<!-)height: 100%").And.NotContain("max-height");
+    }
+
+    /// <summary>A height the view states stands wherever it is.</summary>
+    [Fact]
+    public void AViewsOwnHeight_Stands()
+    {
+        VisualNode Sized(SizeValue height) => new ScrollView(new Primitives.Box()) { Height = height };
+
+        ViewIn(Render(new Primitives.Column { Sized(80) })).Should().Contain("height: 80px").And.NotContain("max-height");
+        ViewIn(Render(Layered(Sized(SizeValue.Fill)))).Should().MatchRegex("(?<!-)height: 100%").And.NotContain("max-height");
+    }
+
+    /// <summary>
+    /// A row that does not stretch leaves its share as tall as what it holds, so the share of a view that states no height
+    /// stops at the row, or the view was as tall as its content past it and scrolled nothing (#2697). No other share says
+    /// so. CROSS-PIN with the TS twin.
+    /// </summary>
+    [Fact]
+    public void TheShareOfAViewWithNoHeight_StopsAtItsRow()
+    {
+        string ShareIn(FlexNode line, VisualNode child)
+        {
+            line.Add(new Flexible(child));
+            return Render(line).Children[0].Attributes["style"]!;
+        }
+
+        ShareIn(new Primitives.Row(), Unsized()).Should().Contain("max-height: 100%");
+        ShareIn(new Primitives.Row(), new Group(Unsized())).Should().Contain("max-height: 100%", "through a wrapper, which takes its size");
+        ShareIn(new Primitives.Row(), new AdaptiveNode(new Primitives.Box(), expanded: Unsized())).Should().Contain("max-height: 100%", "in the last arm");
+        ShareIn(new Primitives.Row(), new AdaptiveNode(Unsized(), expanded: new Primitives.Box())).Should().Contain("max-height: 100%", "in the first arm");
+        ShareIn(new Primitives.Row(), new Primitives.Box(new BoxStyle(), Unsized())).Should().NotContain("max-height", "the box is sized by itself");
+        ShareIn(new Primitives.Row(), new ScrollView(new Primitives.Box()) { Height = 80 }).Should().NotContain("max-height");
+        ShareIn(new Primitives.Column(), Unsized()).Should().NotContain("max-height");
+    }
 }

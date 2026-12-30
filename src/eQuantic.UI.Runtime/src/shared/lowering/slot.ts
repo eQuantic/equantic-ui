@@ -19,22 +19,33 @@ interface Leaf {
   reads: number;
 }
 
-/** What was lowered in the slot so far (C# `_slotted`): the element nearest the slot, the axes it keeps a size on, and
- * what those were read from, one leaf or one of each arm. */
+/** What was lowered in the slot so far (C# `_slotted`): the element nearest the slot, the axes it keeps a size on, whether
+ * it is a scroll view that states no height, and what those were read from, one leaf or one of each arm. */
 interface Slotted {
   readonly element: HtmlNode | null;
   readonly keepsWidth: boolean;
   readonly keepsHeight: boolean;
+  readonly hugsAScroller: boolean;
   readonly leaves: readonly Leaf[];
 }
 
-const EMPTY: Slotted = { element: null, keepsWidth: true, keepsHeight: true, leaves: [] };
+const EMPTY: Slotted = {
+  element: null,
+  keepsWidth: true,
+  keepsHeight: true,
+  hugsAScroller: false,
+  leaves: [],
+};
 
-const standing = new Scoped(false);
+/** What a node stands in, there or through what takes its child's size (C# `Standing`): a `Flexible`'s slot, a `Stack`'s
+ * layer, or neither. */
+export type Standing = 'slot' | 'layer' | null;
+
+const standing = new Scoped<Standing>(null);
 const slotted = new Scoped(EMPTY);
 
-/** Whether the node being lowered stands in a slot: one of the walk's ambients, so a component lowered alone stands there too. */
-export function standsInSlot(): boolean {
+/** What the node being lowered stands in: one of the walk's ambients, so a component lowered alone stands there too. */
+export function standsIn(): Standing {
   return standing.value;
 }
 
@@ -45,10 +56,27 @@ export const CELL = {
   'grid-template-rows': 'minmax(0, 1fr)',
 } as const;
 
-/** What a `Flexible` holds, lowered in its slot, or what is lowered alone where it `stands`, in a slot or in none: either
- * starts with nothing of what was lowered before it. */
-export function lowerSlotted<T>(lower: () => T, stands = true): T {
+/** What a `Flexible` holds, lowered in its slot, what a `Stack` lays in its cell, or what is lowered alone where it `stands`:
+ * each starts with nothing of what was lowered before it. */
+export function lowerSlotted<T>(lower: () => T, stands: Standing = 'slot'): T {
   return slotted.during(EMPTY, () => standing.during(stands, lower));
+}
+
+/** Whether what a slot holds is a scroll view that states no height (C# `LowerSlotted`), asked inside `lowerSlotted` once
+ * it is lowered. */
+export function hugsAScroller(): boolean {
+  return slotted.value.hugsAScroller;
+}
+
+/** What a component in a slot leaves to it, told with what it leaves to the other nodes above it (`LoweredRecord.leaves`):
+ * the item is sized by whether it holds such a view, so the component is lowered alone until it answers another way. */
+export function leftToTheSlot(): string {
+  return standing.value === 'slot' && hugsAScroller() ? 'v' : '';
+}
+
+function statesNoHeight(node: VisualNodeValue): boolean {
+  const { nodeKind, height } = node as { nodeKind?: string; height?: { kind?: string } | null };
+  return nodeKind === 'scrollView' && (height?.kind ?? 'hug') === 'hug';
 }
 
 /**
@@ -56,7 +84,7 @@ export function lowerSlotted<T>(lower: () => T, stands = true): T {
  * what wraps the node keeps an axis only when every arm keeps it.
  */
 export function lowerArm(lower: () => HtmlNode | null): HtmlNode | null {
-  if (!standing.value) return lower();
+  if (standing.value !== 'slot') return lower();
   const before = slotted.value;
   slotted.value = EMPTY;
   const lowered = lower();
@@ -65,6 +93,7 @@ export function lowerArm(lower: () => HtmlNode | null): HtmlNode | null {
     element: arm.element,
     keepsWidth: before.keepsWidth && arm.keepsWidth,
     keepsHeight: before.keepsHeight && arm.keepsHeight,
+    hugsAScroller: before.hugsAScroller || arm.hugsAScroller,
     leaves: [...before.leaves, ...arm.leaves],
   };
   return lowered;
@@ -79,7 +108,7 @@ export interface DrawnInSlot {
 
 /** What such a node just drew, asked as soon as it has, or null where it stands in no slot (`outgrows`). */
 export function drawnInSlot(): DrawnInSlot | null {
-  if (!standing.value) return null;
+  if (standing.value !== 'slot') return null;
   return { slotted: slotted.value, reads: slotted.value.leaves.map((leaf) => leaf.reads) };
 }
 
@@ -104,12 +133,13 @@ function markRead(leaves: readonly Leaf[]): void {
 
 /** What the component `record` is of just left in the slot it stands in, for a render it stands in to leave again. */
 export function leftInSlot(record: LoweredRecord): LeftInSlot | null {
-  if (!standing.value) return null;
-  const { element, keepsWidth, keepsHeight, leaves } = slotted.value;
+  if (standing.value !== 'slot') return null;
+  const { element, keepsWidth, keepsHeight, hugsAScroller, leaves } = slotted.value;
   return {
     byItsRoot: element !== null && element === record.root,
     keepsWidth,
     keepsHeight,
+    hugsAScroller,
     within: leaves.map((leaf) => leaf.within),
   };
 }
@@ -118,22 +148,42 @@ export function leftInSlot(record: LoweredRecord): LeftInSlot | null {
  * leaves of its own, as a lowering would make them, so no reading of the render before counts in this one. */
 export function leaveInSlotAgain({ slot, root }: LoweredRecord): void {
   if (!slot) return;
-  const { byItsRoot, keepsWidth, keepsHeight, within } = slot;
+  const { byItsRoot, keepsWidth, keepsHeight, hugsAScroller, within } = slot;
   const leaves = within.map((record) => ({ within: record, reads: 0 }));
-  slotted.value = { element: byItsRoot ? root : null, keepsWidth, keepsHeight, leaves };
+  slotted.value = {
+    element: byItsRoot ? root : null,
+    keepsWidth,
+    keepsHeight,
+    hugsAScroller,
+    leaves,
+  };
 }
 
-/** Runs `lower` with the slot carried to what `node` holds, or ended there. */
-export function inSlot(node: VisualNodeValue, lower: () => HtmlNode | null): HtmlNode | null {
-  if (!standing.value) return lower();
-  const lowered = standing.during(carriesTheSlot(node), lower);
-  settleSlot(node, lowered);
+/** Runs `lower` with the slot or the layer carried to what `node` holds, or ended there, and places what it lowered (C#
+ * `InPlace`): `inLine` says whether an item of a line is. */
+export function inPlace(
+  node: VisualNodeValue,
+  inLine: boolean,
+  lower: () => HtmlNode | null,
+): HtmlNode | null {
+  const stands = standing.value;
+  const lowered = stands ? standing.during(carriesTheSlot(node) ? stands : null, lower) : lower();
+  if (stands === 'slot') settleSlot(node, lowered);
+  else if (inLine || stands) hugsItsContent(node, lowered);
   return lowered;
+}
+
+/** A scroll view that states no height, where nothing decides one for it (#2697): an item of a line and a layer of a stack
+ * are as tall as their content, up to the line or the stack (C# `HugsItsContent`). */
+function hugsItsContent(node: VisualNodeValue, lowered: HtmlNode | null): void {
+  if (!lowered || !statesNoHeight(node)) return;
+  removeAtomicDeclaration(lowered, 'height');
+  mergeAtomicDeclaration(lowered, 'max-height', '100%');
 }
 
 /** What a node lowers beside the child it stands in for: an anchor's panel and its scrim. */
 export function outsideTheSlot<T>(lower: () => T): T {
-  return standing.during(false, lower);
+  return standing.during(null, lower);
 }
 
 /**
@@ -263,7 +313,13 @@ function settleSlot(node: VisualNodeValue, lowered: HtmlNode | null): void {
   if (!carriesTheSlot(node)) {
     const { width, height } = keptSize(node);
     const leaves = [{ within: openRecord(), reads: 0 }];
-    slotted.value = { element: lowered, keepsWidth: width, keepsHeight: height, leaves };
+    slotted.value = {
+      element: lowered,
+      keepsWidth: width,
+      keepsHeight: height,
+      hugsAScroller: statesNoHeight(node),
+      leaves,
+    };
     return;
   }
   if (node.nodeKind === 'pinned') slotted.value = { ...slotted.value, keepsHeight: true };

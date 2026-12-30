@@ -177,6 +177,7 @@ public sealed class ConsoleLayout(VisualNode body) : StatefulComponent
             "/borders" => ("Borders", "/colors"),
             "/sheet-goldens" => ("Sheet goldens", "/sheet"),
             "/shares" => ("Shares", "/layout"),
+            "/view-heights" => ("View heights", "/layout"),
             "/header" => ("Scrolled header", ""),
             "/brushes" => ("Brushes", ""),
             "/control-states" => ("Control states", ""),

@@ -49,6 +49,7 @@ import {
   Shortcut,
   Simulated,
   Spacer,
+  Stack,
   StyleDiff,
   Text,
   Theme,
@@ -1069,6 +1070,40 @@ describe('a component that stands in the share of a line', () => {
     expect(await changed(page, container)).toBe(1);
     expect(styleOf(container.querySelector('button'))).not.toContain('display: grid');
   });
+
+  it('has the share stop at the row again when it holds a scroll view that states no height', async () => {
+    const line = new Line('one', (line) => new ScrollView(text(line.words) as never));
+    const { page, container } = mount(() => share(line));
+    const item = () => container.querySelector('[data-eq-scroll]')!.parentElement;
+    expect(styleOf(item())).toContain('max-height: 100%');
+
+    expect(await changed(page, container)).toBe(0);
+    expect(styleOf(item())).toContain('max-height: 100%');
+  });
+});
+
+// A layer of a stack is as tall as the scroll view it holds (#2697), through what carries the layer to it.
+describe('a component that stands in the layer of a stack', () => {
+  const styleOf = (container: Element) =>
+    effectiveStyle({
+      attributes: { class: container.querySelector('[data-eq-scroll]')!.className },
+    } as never) ?? '';
+
+  it('is lowered again where what is around it stops carrying the layer', async () => {
+    let float = false;
+    const line = new Line('one', (line) => new ScrollView(text(line.words) as never));
+    const { page, container } = mount(() => {
+      const pinned = new Pinned(line as never);
+      (pinned as unknown as { float: boolean }).float = float;
+      return filled(new Stack(), [pinned]);
+    });
+    expect(await changed(page, container)).toBe(0);
+    expect(styleOf(container)).toContain('max-height: 100%');
+
+    float = true;
+    expect(await changed(page, container)).toBe(1);
+    expect(styleOf(container)).not.toContain('max-height: 100%');
+  });
 });
 
 describe('a page whose rows change by chance', () => {
@@ -1116,6 +1151,7 @@ describe('a page whose rows change by chance', () => {
           ),
         (line) =>
           new Box(new BoxStyle({ width: 60, height: 24 } as never), text(line.words) as never),
+        (line) => new ScrollView(text(line.words) as never),
         (line) =>
           new Control(
             row(
@@ -1133,6 +1169,8 @@ describe('a page whose rows change by chance', () => {
         (child) => new Pressable(child as never, () => {}, 'around'),
         (child) => new Control(child as never),
         (child) => new Control(child as never, true),
+        (child) => row(new Flexible(child as never)),
+        (child) => filled(new Stack(), [child]),
         (child) => row(new Flexible(new Group(child as never) as never)),
         (child) => row(new Flexible(new Pressable(child as never, () => {}, 'share') as never)),
         (child) =>

@@ -126,15 +126,21 @@ internal sealed partial class MeasureVisitor
             // content's. What hugs is its content's size, as an auto-sized box is in the web's anchor: a
             // hugging column has no height to share with a Flexible, nor does a tight room take one from it.
             // A scroller stops at the far anchor whatever it says of its height, since what it holds is what
-            // runs past it.
+            // runs past it, and one that states no height takes the room a top and a bottom decide for it
+            // (#2697), as the web's `height: 100%` of the anchor does: not through a wrapper, whose element
+            // is as tall as its content there, nor under a shift, as with the width.
             var sized = SizedAs(anchored.Child, anchoredAt?.ChildAt(0), ctx);
+            var takesRoom = sized is ScrollView { Height.Kind: SizeKind.Hug } && room.SpansHeight
+                && anchored is { ShiftX: 0, ShiftY: 0 }
+                && ReferenceEquals(sized, BuiltAt(anchored.Child, anchoredAt?.ChildAt(0), ctx).Node);
             var hugsW = DeclaredSize.KindOf(sized, horizontal: true) != SizeKind.Fill && !room.BlockWidth;
             var hugsH = sized is not ScrollView && DeclaredSize.KindOf(sized, horizontal: false) != SizeKind.Fill;
             measuredChildren[stackIndex] = Measure(
                 stack.Children[stackIndex],
                 constraints.ForChild(room.Width, room.SpansHeight && hugsH ? childMaxH : room.Height)
                     .DecidedByContent(room.SpansWidth ? hugsW : stackIndetW, room.SpansHeight ? hugsH : stackIndetH)
-                    .Stretched(room.BlockWidth ? StretchKind.Block : StretchKind.None, StretchKind.None),
+                    .Stretched(room.BlockWidth ? StretchKind.Block : StretchKind.None,
+                        takesRoom ? StretchKind.Block : StretchKind.None),
                 ctx, at?.ChildAt(stackIndex));
         }
         result.AdoptAll(measuredChildren);
