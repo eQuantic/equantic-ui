@@ -137,6 +137,7 @@
 [EQX0001]static extern eQuantic.UI.Native.Shell.Apple.ObjC.Send(nint receiver, nint selector, nuint arg1) -> nint
 [EQX0001]static extern eQuantic.UI.Native.Shell.Apple.ObjC.Send(nint receiver, nint selector, uint keyword) -> nint
 [EQX0001]static extern eQuantic.UI.Native.Shell.Apple.ObjC.SendDouble(nint receiver, nint selector) -> double
+[EQX0001]static extern eQuantic.UI.Native.Shell.Apple.ObjC.SendFloat(nint receiver, nint selector) -> float
 [EQX0001]static extern eQuantic.UI.Native.Shell.Apple.ObjC.SendLong(nint receiver, nint selector) -> long
 [EQX0001]static extern eQuantic.UI.Native.Shell.Apple.ObjC.SendPoint(nint receiver, nint selector) -> eQuantic.UI.Native.Shell.Apple.CGPoint
 [EQX0001]static extern eQuantic.UI.Native.Shell.Apple.ObjC.SendRect(nint receiver, nint selector) -> eQuantic.UI.Native.Shell.Apple.CGRect

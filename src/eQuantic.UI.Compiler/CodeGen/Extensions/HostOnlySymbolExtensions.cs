@@ -112,14 +112,7 @@ internal static class HostOnlySymbolExtensions
         var declaring = symbol.ContainingType;
         if (declaring is null) return false;
         node = WhereWritten(node, context);
-        // The MEMBER first, whoever declares it. A member marked [ServerOnly] is refused where
-        // client code names it, this compilation's own included: a twin leaves such a method out,
-        // so a call to it from the component's own Build was written as a call to a member the twin
-        // does not have, with no diagnostic (found in review of #827).
-        if (symbol.IsHostOnly()) return Report(declaring, symbol.Name, node, context, ServerOnlyContracts.MarksOf(symbol));
-        // A contract such a member fulfils: the call binds to a member that carries no attribute, and
-        // may reach, in the browser, the one the twin leaves out (#816).
-        if (symbol.ReportIfFulfilledOnTheServer(node, context, through)) return true;
+        if (symbol.ReportIfLeftOnTheServer(node, context, through)) return true;
         // What .NET keeps on the host, whatever the call goes through (#816).
         if (declaring.ReportIfServerPlatform(node, context)) return true;
         if (symbol.ReportIfExceptionWithNoModule(declaring, node, context)) return true;
@@ -132,6 +125,25 @@ internal static class HostOnlySymbolExtensions
         if (!declaring.IsHostOnly()) return false;
         if (ReachedThroughAClientVisibleType(through)) return false;
         return Report(declaring, symbol.Name, node, context);
+    }
+
+    /// <summary>
+    /// Reports and returns true when <paramref name="symbol"/> is a member that stays on the server, or one a call through it
+    /// may reach: what a fence asks of the MEMBER alone, whoever declares it, and all that is asked of a call the code does
+    /// not name (<see cref="UnnamedCalls"/>).
+    /// </summary>
+    internal static bool ReportIfLeftOnTheServer(this ISymbol symbol, SyntaxNode node, ConversionContext context, ITypeSymbol? through)
+    {
+        if (symbol.ContainingType is not { } declaring) return false;
+        // A member marked [ServerOnly] is refused where client code names it, this compilation's own included: a twin leaves
+        // such a method out, so a call to it from the component's own Build was written as a call to a member the twin does
+        // not have, with no diagnostic (found in review of #827).
+        // The call a clause of a query is rewritten to stands in no file, and the clause is asked the same (UnnamedCalls).
+        if (symbol.IsHostOnly())
+            return Strategies.Linq.QueryExpressionStrategy.IsAClause(node) || Report(declaring, symbol.Name, WhereWritten(node, context), context, ServerOnlyContracts.MarksOf(symbol));
+        // A contract such a member fulfils: the call binds to a member that carries no attribute, and may reach, in the
+        // browser, the one the twin leaves out (#816).
+        return symbol.ReportIfFulfilledOnTheServer(node, context, through);
     }
 
     /// <summary>
@@ -191,7 +203,7 @@ internal static class HostOnlySymbolExtensions
         if ((context.ProjectCompilation ?? context.SemanticModel?.Compilation) is not { } build) return false;
         var members = ServerOnlyContracts.FulfilledOnTheServer(symbol, () => through ?? TypeOfThis(node, context), build);
         if (members.Count == 0) return false;
-        return Refuse(WhereWritten(node, context), "EQ2010",
+        return Strategies.Linq.QueryExpressionStrategy.IsAClause(node) || Refuse(WhereWritten(node, context), "EQ2010",
             FulfilledOnTheServerMessage(ServerOnlyContracts.NameOf(symbol), ServerOnlyContracts.NameOf(symbol.OriginalDefinition), members), context);
     }
 
@@ -217,14 +229,14 @@ internal static class HostOnlySymbolExtensions
     {
         if (symbol.IsStatic || symbol.ExtensionBlockHome() is not null || !declaring.IsKeptOut()) return false;
         var isOverOneThatStays = false;
-        if (through is INamedTypeSymbol receiverType && receiverType.Locations.Any(location => location.IsInSource)
-            && !receiverType.IsKeptOut())
+        var receiverType = through.TypesItSays().FirstOrDefault(said => said.Locations.Any(location => location.IsInSource) && !said.IsKeptOut());
+        if (receiverType is not null)
         {
             isOverOneThatStays = declaring.TypeKind == TypeKind.Class && !WireMember.IsWritten(symbol) && TwinBase.RefusalOf(receiverType) is not null;
             if (!isOverOneThatStays) return false;
         }
         if (ReceiverOf(node) is { } receiver && context.RefusedWithin(receiver)) return false;
-        if (isOverOneThatStays) context.RefusedTwins.Add(((INamedTypeSymbol)through!).TwinReference());
+        if (isOverOneThatStays) context.RefusedTwins.Add(receiverType!.TwinReference());
         return Refuse(node, "EQ2010", KeptOutMessage($"{declaring.ToDisplayString()}.{symbol.Name}"), context);
     }
 
@@ -433,7 +445,7 @@ internal static class HostOnlySymbolExtensions
     /// <param name="markedOn">What carries the mark, quoted, where it is not that itself.</param>
     internal static string Message(string named, string? markedOn = null) =>
         $"'{named}' is HOST ONLY ([ServerOnly]{(markedOn is null ? "" : $" on {markedOn}")}) and the "
-        + "runtime ships no twin for it, so a client component naming it would fail at hydration "
-        + "rather than here. Call it from server code — a [ServerAction], a [ServerOnly] method or class, "
+        + "runtime ships no twin for it, so client code that names it, or runs it without a name, would fail at "
+        + "hydration, or where it runs, rather than here. Call it from server code — a [ServerAction], a [ServerOnly] method or class, "
         + "or the realizer — never from a component's Build.";
 }
