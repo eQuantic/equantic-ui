@@ -54,7 +54,7 @@ public static class MaterialFields
     {
         LabelPlacement = LabelPlacement.Cutout,
         CutoutPadding = 4,                                                  // TextFieldImpl.kt, the outline's gap
-        IconInset = 12,                                                     // TextFieldImpl.kt, HorizontalIconPadding
+        IconInset = 12,                                                     // TextFieldImpl.kt, textFieldHorizontalIconPadding
         MultilinePadding = EdgeInsets.All(16),                              // TextFieldDefaults, TextFieldPadding
         UnlabelledPadding = EdgeInsets.All(16),                             // TextFieldDefaults, TextFieldPadding
         Rest = new FieldParts
@@ -145,7 +145,7 @@ public static class MaterialFields
             Controls = new ControlsTheme { Height = MaterialTheme.OneSize(56) },    // TextFieldDefaults.MinHeight
             LabelPlacement = Primitives.LabelPlacement.Inside,
             Gap = 0,                                                               // each part states its own room
-            IconInset = 12,                                                        // TextFieldImpl.kt, HorizontalIconPadding
+            IconInset = 12,                                                        // TextFieldImpl.kt, textFieldHorizontalIconPadding
             SupportingGap = 4,                                                     // TextFieldImpl.kt, SupportingTopPadding
             MultilinePadding = EdgeInsets.Symmetric(16, 8),                        // TextFieldWithLabelVerticalPadding
             UnlabelledPadding = EdgeInsets.All(16),                                // TextFieldDefaults, TextFieldPadding
@@ -260,7 +260,7 @@ public static class MaterialFields
     private static InputTheme Picker() => new()
     {
         Gap = 16,                                                                  // also a row's, of the menu's items
-        IconInset = 12,                                                            // TextFieldImpl.kt, HorizontalIconPadding
+        IconInset = 12,                                                            // TextFieldImpl.kt, textFieldHorizontalIconPadding
         Rest = new FieldParts
         {
             Container = new PartStyle
