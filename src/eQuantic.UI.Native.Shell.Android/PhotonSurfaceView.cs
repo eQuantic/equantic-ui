@@ -44,6 +44,10 @@ internal sealed class PhotonSurfaceView : SurfaceView
     /// Only this one edits: one the keyboard has moved on from goes nowhere.</summary>
     internal PhotonInputConnection? Connection { get; private set; }
 
+    /// <summary>Starts the keyboard over on the field the caret is in, once what it typed for it is there. The connection
+    /// asks for it when the keyboard cannot go on typing through the one it is on.</summary>
+    internal System.Action? Arrive { get; set; }
+
     /// <summary>Called when the system's insets change: the keyboard rising or falling, a bar
     /// shown or hidden. Nothing about the host has to change for that, so nothing else would draw
     /// the frame that lays out around them.</summary>
