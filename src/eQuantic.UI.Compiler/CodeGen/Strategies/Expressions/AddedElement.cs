@@ -57,8 +57,6 @@ internal static class AddedElement
                 ? taken
                 : VariableReference.Given(method, parts.Select(convert));
 
-        if (add is not null && ImpliedCall.IsAnExtensions(add)) return ImpliedCall.Of(receiver, targetType, add, Taken, at, context);
-
         // A collection of .NET's, or its interface, has a lowering of its own below, which asks nothing of what may stand behind it.
         if (add?.ReportIfHostOnly(at, context, targetType) == true) return JsExpr.Literal("undefined");
         var declaring = add?.ContainingType;

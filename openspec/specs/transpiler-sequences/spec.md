@@ -193,7 +193,9 @@ the type walk, and one `Current`. eqc SHALL refuse with EQ1007 a type that imple
 or `IEnumerator<T>`, over two types, and a non-generic `IEnumerable.GetEnumerator()` or a `Current` the
 twin holds as one with the member it keeps, where that member does not hand back what the kept one
 answers. One that returns what the kept member returns, through it, a cast to the interface included,
-SHALL be held as one and SHALL NOT be refused.
+SHALL be held as one and SHALL NOT be refused, declared by the type or by an interface it takes. A type
+whose generic `GetEnumerator()` is an interface's SHALL be walked as that says, and the first class that takes both members from interfaces SHALL be refused
+where they disagree, and no class below it again.
 
 #### Scenario: Two IEnumerable<T>
 
@@ -219,6 +221,21 @@ SHALL be held as one and SHALL NOT be refused.
   `IEnumerator IEnumerable.GetEnumerator() => ((IEnumerable<string>)this).GetEnumerator();` and
   `object IEnumerator.Current => Current;`
 - **THEN** each is held as one with the member it hands back, and the type builds
+
+#### Scenario: An interface that hands back the generic one's answer
+
+- **WHEN** `interface ISeq : IEnumerable<int> { IEnumerator IEnumerable.GetEnumerator() => GetEnumerator(); }` is taken by a class whose `GetEnumerator()` yields 1 and 2
+- **THEN** the class builds, and a `foreach` and `Sum()` over it answer `3`, as in .NET, where the build failed with EQ1007
+
+#### Scenario: An interface whose two enumerators disagree
+
+- **WHEN** an interface over `IEnumerable<int>` yields 1 from `GetEnumerator()` and 9 from its `IEnumerable.GetEnumerator()`, a class takes it, and another derives from that class
+- **THEN** the build fails with one EQ1007, at the first class, where a `foreach` over it as `IEnumerable` answered 1 for .NET's 9
+
+#### Scenario: An interface that answers both
+
+- **WHEN** an interface over `IEnumerable<int>` implements both `GetEnumerator()` and a class takes it with none of its own
+- **THEN** a `foreach`, a spread and LINQ over the class walk the interface's sequence, as in .NET
 
 ### Requirement: A LINQ overload answers as its own .NET overload
 
