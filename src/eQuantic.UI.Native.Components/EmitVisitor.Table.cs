@@ -29,14 +29,15 @@ internal sealed partial class EmitVisitor
     {
         var bounds = s.Node.Bounds;
         var scroll = viewport.Scroll;
-        if (s.Node.Element is { } at) s.Input.Add(new TableRegion(bounds, viewport, at));
-        ReportTable(viewport);
-
         var view = scroll.Viewport;
         var pinnedAcross = (float)Math.Min(
             viewport.Columns.OffsetOf(Math.Clamp(viewport.PinnedColumns, 0, viewport.Columns.Count)), view.Width);
         var pinnedDown = (float)Math.Min(
             viewport.Rows.OffsetOf(Math.Clamp(viewport.PinnedRows, 0, viewport.Rows.Count)), view.Height);
+        if (s.Node.Element is { } at)
+            s.Input.Add(new TableRegion(bounds, viewport, at) { Drawn = scroll.Offset, Pinned = new Size(pinnedAcross, pinnedDown) });
+        ReportTable(viewport);
+
         var scrollingAcross = Math.Max(0, view.Width - pinnedAcross);
         var scrollingDown = Math.Max(0, view.Height - pinnedDown);
 
@@ -81,7 +82,7 @@ internal sealed partial class EmitVisitor
         s.Builder.PushClip(new RRect(band));
         var input = mark ? s.Input.Under(new Rect(band.X, band.Y, 0, 0)).WithoutFocusStops() : s.Input.Under(band);
         var outerSurface = s.Press.Surface;
-        s.Press.Surface = Intersect(outerSurface, band);
+        s.Press.Surface = outerSurface.Inside(band, s.Input);
         // What is held on an axis does not move under the band, and nothing does on an axis the grid fits.
         var inside = s.UnderClip(band, default, across: (which & 1) == 0 && viewport.Scroll.TrackOf(ScrollAxis.Horizontal) is not null,
             down: (which & 2) == 0 && viewport.Scroll.TrackOf(ScrollAxis.Vertical) is not null);

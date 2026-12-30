@@ -31,7 +31,7 @@ internal static class UploadOwner
     /// <summary>The owner the request speaks for, or null when it has neither a sign-in nor the cookie.</summary>
     public static string? Of(HttpContext context)
     {
-        if (UserId(context.User) is { } user) return UserPrefix + user;
+        if (SignedInPerson.IdOf(context.User) is { } user) return UserPrefix + user;
         return VisitorOf(context) is { } visitor ? VisitorPrefix + visitor : null;
     }
 
@@ -58,7 +58,7 @@ internal static class UploadOwner
     /// browser, and the upload they started must not become someone else's.
     /// </summary>
     public static bool Owns(HttpContext context, string owner) =>
-        (UserId(context.User) is { } user && owner == UserPrefix + user)
+        (SignedInPerson.IdOf(context.User) is { } user && owner == UserPrefix + user)
         || (VisitorOf(context) is { } visitor && owner == VisitorPrefix + visitor);
 
     public static bool IsSignedIn(string owner) => owner.StartsWith(UserPrefix, StringComparison.Ordinal);
@@ -94,12 +94,6 @@ internal static class UploadOwner
     private static bool IsDevelopment(HttpContext context) =>
         context.RequestServices.GetService(typeof(Microsoft.Extensions.Hosting.IHostEnvironment)) is Microsoft.Extensions.Hosting.IHostEnvironment environment
         && Microsoft.Extensions.Hosting.HostEnvironmentEnvExtensions.IsDevelopment(environment);
-
-    private static string? UserId(ClaimsPrincipal user) =>
-        user.Identity?.IsAuthenticated == true
-        && (user.FindFirst(ClaimTypes.NameIdentifier) ?? user.FindFirst("sub"))?.Value is { Length: > 0 } id
-            ? id
-            : null;
 
     /// <summary>The cookie's id, when it is one this server could have made: 32 lowercase hex digits.</summary>
     private static string? VisitorId(HttpRequest request) =>

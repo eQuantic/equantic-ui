@@ -17,10 +17,11 @@ public static class StringExtensions
     public static string ToCamelCase(this string name) => eQuantic.UI.TwinName.Of(name);
 
     /// <summary>
-    /// A C# LOCAL/PARAMETER name as a legal JS identifier (<see cref="eQuantic.UI.JsNames.Untaken"/>):
+    /// A C# LOCAL/PARAMETER name as a legal JS identifier (<see cref="eQuantic.UI.JsNames.OfVariable"/>):
     /// the verbatim escape comes off first (`@checked` → `checked` — the `@` is C#'s keyword escape and
     /// a syntax error in JS), then a reserved word, or a global the emitted code reads, takes a
-    /// trailing `$` (`package` → `package$`, `crypto` → `crypto$`). Renaming must be applied
+    /// trailing `$` (`package` → `package$`, `crypto` → `crypto$`), and so does a name that starts with a
+    /// capital, as a type's does (`Bag` → `Bag$`, #2919). Renaming must be applied
     /// at BOTH the declaration and every reference — which is why it lives here, on the one path
     /// both go through. Anything else passes back unchanged, so ordinary names read as authored.
     /// <para>
@@ -29,5 +30,9 @@ public static class StringExtensions
     /// scope were both `package_`, and the module did not parse.
     /// </para>
     /// </summary>
-    public static string ToJsIdentifier(this string name) => eQuantic.UI.JsNames.Untaken(name);
+    public static string ToJsIdentifier(this string name) => eQuantic.UI.JsNames.OfVariable(name);
+
+    /// <summary>The name of a TYPE PARAMETER, which TypeScript alone reads and keeps apart from a variable's by itself:
+    /// a legal identifier (<see cref="eQuantic.UI.JsNames.Untaken"/>), and nothing more.</summary>
+    internal static string ToJsTypeParameter(this string name) => eQuantic.UI.JsNames.Untaken(name);
 }

@@ -1,0 +1,9 @@
+#nullable enable
+*REMOVED*[EQX0001]eQuantic.UI.Native.Engine.DisplayListBuilder.PictureFrom(int start) -> eQuantic.UI.Native.Engine.Picture!
+[EQX0001]eQuantic.UI.Native.Engine.DisplayListBuilder.Place.get -> eQuantic.UI.Native.Engine.DrawingPlace
+[EQX0001]eQuantic.UI.Native.Engine.DisplayListBuilder.DrawAgain(eQuantic.UI.Native.Engine.DrawingPlace place, int end, System.Action<eQuantic.UI.Native.Engine.DisplayListBuilder!>? draw) -> void
+[EQX0001]eQuantic.UI.Native.Engine.DisplayListBuilder.PictureFrom(int start, int? end = null) -> eQuantic.UI.Native.Engine.Picture!
+[EQX0001]eQuantic.UI.Native.Engine.DrawingPlace
+[EQX0001]eQuantic.UI.Native.Engine.DrawingPlace.DrawingPlace() -> void
+[EQX0001]eQuantic.UI.Native.Engine.DrawingPlace.Index.get -> int
+[EQX0001]eQuantic.UI.Native.Engine.DrawingPlace.Transform.get -> eQuantic.UI.Primitives.Matrix2D

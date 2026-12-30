@@ -51,6 +51,8 @@ export const STRATEGIES = {
   canvas: deferredTo('shared/canvas-node'),
   layoutBuilder: deferredTo('shared/layout-builder-node'),
   animatedBuilder: deferredTo('shared/animated-builder-node'),
+  hero: deferredTo('shared/hero-node'),
+  heroPicture: deferredTo('shared/hero-node'),
   customMultiChildLayout: deferredTo('shared/custom-layout-nodes'),
   customSingleChildLayout: deferredTo('shared/custom-layout-nodes'),
   layoutId: layoutIdStrategy,

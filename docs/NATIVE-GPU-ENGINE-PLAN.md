@@ -136,6 +136,8 @@ Bring the eQuantic.UI authoring model — C# components, `Build(context)`, `SetS
   is 8–40px; atlas pressure is manageable); MSDF is a v2 upgrade if scale-independence pays for
   itself. Color emoji via COLR/bitmap strikes → color atlas page. Both libs statically linked,
   P/Invoked via thin C shims (HarfBuzzSharp exists and is usable; FreeType gets a slim binding).
+  (Where a platform has a text engine of its own the shell uses that one, W4a below. A color emoji comes out of it in
+  pages of its own beside the text's coverage, `openspec/specs/color-glyphs`.)
 - **D6b — SAMPLING is a first-class RHI capability (nearest AND linear), decided 2026-08-01.**
   The engine shipped its first year with no sampler at all — every texture read is a `Load`. That
   was never a principle; it was the state that glyph and icon rasters justified, because those are
@@ -1161,8 +1163,8 @@ harder than it sounds, and both are now answered rather than worked around:
   deploy started eqicon, and on a source tree `dotnet run` could not list or deploy at all.
 - **A wildcard is empty on a clean build.** Declaring the mipmaps by LITERAL path fixes that on its
   own: an item with a literal path exists whether or not the file does, and the file only has to be
-  there when aapt reads it. The set is fixed — five density buckets, one name — so naming them costs
-  nothing. `Link` carries the bucket, which an item transform cannot.
+  there when aapt reads it. The set is fixed — five density buckets and the adaptive icon that names
+  them (#3344) — so naming them costs nothing. `Link` carries the bucket, which an item transform cannot.
 
 iOS's catalog stays in `obj/` and is handed to Apple's packaging by an ordinary target, which is
 what that packaging takes. The web set lands in `wwwroot/`, because a server serves it.

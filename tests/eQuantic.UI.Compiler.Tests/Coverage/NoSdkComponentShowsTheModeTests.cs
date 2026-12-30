@@ -18,6 +18,7 @@ public class NoSdkComponentShowsTheModeTests
     private static readonly string[] Carriers =
     [
         "src/eQuantic.UI.Email/EmailVisitor.cs",
+        "src/eQuantic.UI.Native.Framework/Layout/LayoutEngine.cs",
         "src/eQuantic.UI.Primitives/Elements/BuildOwner.cs",
         "src/eQuantic.UI.Primitives/Nodes/UiComponent.cs",
         "src/eQuantic.UI.Web/MarkupHost.cs",

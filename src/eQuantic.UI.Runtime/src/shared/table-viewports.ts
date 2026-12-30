@@ -17,8 +17,10 @@
  */
 
 import { placePanelsIn } from '../dom/anchor-panels';
+import { scaleOf } from '../dom/box-edges';
 import { joinGestureArena, type ArenaMembership } from '../dom/arena-membership';
 import { clickGuards, type ClickGuards } from '../dom/click-guard';
+import type { ModelledSurface, ModelledView } from '../dom/modelled-view';
 import { pointIn } from '../dom/point-in';
 import { wheelSource } from '../dom/wheel-source';
 import { logger } from '../utils/logger';
@@ -79,7 +81,7 @@ const declared = new Map<string, TableViewportState>();
 
 /** Marker properties live on the ELEMENT: the reconciler reuses it, so what was attached survives.
  * Its listeners and its observer act for whichever position drives it now (`__eqTableState`). */
-interface TableElement extends HTMLElement {
+interface TableElement extends ModelledView {
   __eqTableState?: TableViewportState;
   __eqTableObserver?: ResizeObserver;
   __eqTableListening?: boolean;
@@ -398,9 +400,7 @@ function paint(view: TableElement): void {
   const bands = view.children;
   for (let i = 0; i < 8 && i < bands.length; i++) {
     const band = bands[i] as HTMLElement;
-    const which = i % 4;
-    const movesAcross = which === 0 || which === 2;
-    const movesDown = which === 0 || which === 1;
+    const { along: movesAcross, down: movesDown } = movedIn(i);
     if (movesAcross) band.style.right = `${right}px`;
     if (movesDown) band.style.bottom = `${bottom}px`;
     const layer = band.firstElementChild as HTMLElement | null;
@@ -477,10 +477,47 @@ function animate(view: TableElement): void {
   view.__eqTableFrame = requestAnimationFrame(step);
 }
 
+/** The band of `view` that holds `element`, or -1. The cells' four come first and the marks' after them, in the same order:
+ * the one that scrolls both ways, the pinned columns, the pinned rows, and the corner of both. */
+function bandOf(view: TableElement, element: Element): number {
+  return [...view.children].slice(0, 8).findIndex((band) => band.contains(element));
+}
+
+/** Which way the model moves what stands in `band`: a pinned row stays going down, and a pinned column going across. */
+function movedIn(band: number): { along: boolean; down: boolean } {
+  return { along: band % 2 === 0, down: band % 4 < 2 };
+}
+
+/** What brings a node of one of the cells into view (`dom/reveal.ts`), which the browser cannot scroll to. */
+function surfaceOf(view: TableElement, element: Element): ModelledSurface | null {
+  const declaration = view.__eqTableState?.declaration;
+  const band = bandOf(view, element);
+  if (!declaration || band < 0) return null;
+  const { scroll } = declaration.node;
+  const { offset, reach, viewport } = scroll;
+  return {
+    ...movedIn(band),
+    pinned: { left: declaration.pinnedAcross, top: declaration.pinnedDown },
+    scrollLeft: offset.across,
+    scrollTop: offset.down,
+    clientWidth: viewport.width,
+    clientHeight: viewport.height,
+    scrollWidth: viewport.width + reach.across,
+    scrollHeight: viewport.height + reach.down,
+    scrollTo({ left, top, behavior }) {
+      scroll.goTo({ across: left, down: top }, behavior === 'smooth');
+      paint(view);
+      report(view);
+      animate(view);
+    },
+  };
+}
+
 /** The wheel and the pointer, attached once: each reads the latest declaration off the element. */
 function listen(view: TableElement): void {
   if (view.__eqTableListening) return;
   view.__eqTableListening = true;
+  view.__eqSurfaceOf = (element) => surfaceOf(view, element);
 
   view.addEventListener(
     'wheel',
@@ -519,6 +556,8 @@ function listen(view: TableElement): void {
     id: number;
     start: Point;
     client: { x: number; y: number };
+    /** The scale the boxes around the table draw it at: a point and an offset are in its own size, a travel in the screen's. */
+    scale: number;
     kind: string;
     time: number;
     active: boolean;
@@ -545,8 +584,8 @@ function listen(view: TableElement): void {
   };
 
   /** Where a pan stands in the table's own space: where it began, plus the finger's travel since. */
-  const followed = ({ start, client }: NonNullable<typeof press>, event: PointerEvent) =>
-    new Point(start.x + event.clientX - client.x, start.y + event.clientY - client.y);
+  const followed = ({ start, client, scale }: NonNullable<typeof press>, event: PointerEvent) =>
+    new Point(start.x + (event.clientX - client.x) / scale, start.y + (event.clientY - client.y) / scale);
 
   const onScrollbar = (scroll: TableScrollModelLike, at: { x: number; y: number }) =>
     [scroll.trackOf('vertical'), scroll.trackOf('horizontal')].some(
@@ -561,10 +600,11 @@ function listen(view: TableElement): void {
     const at = local(event);
     const kind = kindOf(event);
     const client = { x: event.clientX, y: event.clientY };
+    const scale = scaleOf(view, view.getBoundingClientRect());
     if (onScrollbar(scroll, at)) {
       if (!scroll.pointer('down', at, kind, performance.now())) return;
       const member = joinGestureArena(event, view, lost(event.pointerId));
-      press = { id: event.pointerId, start: at, client, kind, time: performance.now(), active: true, member };
+      press = { id: event.pointerId, start: at, client, scale, kind, time: performance.now(), active: true, member };
       // The bar's scroll is the pointer's from the start; a member that won it already has dropped this press.
       member?.accept();
       if (!press) return;
@@ -580,7 +620,7 @@ function listen(view: TableElement): void {
     if (drag && view.contains(drag)) return;
     if (kind !== 'mouse') {
       const member = joinGestureArena(event, view, lost(event.pointerId));
-      press = { id: event.pointerId, start: at, client, kind, time: performance.now(), active: false, member };
+      press = { id: event.pointerId, start: at, client, scale, kind, time: performance.now(), active: false, member };
     }
   });
 
@@ -590,8 +630,9 @@ function listen(view: TableElement): void {
     if (!declaration) return;
     const scroll = declaration.node.scroll;
     const at = followed(press, event);
+    const [across, down] = [event.clientX - press.client.x, event.clientY - press.client.y];
     if (!press.active) {
-      if (Math.max(Math.abs(at.x - press.start.x), Math.abs(at.y - press.start.y)) <= PRESS_SLOP) return;
+      if (Math.max(Math.abs(across), Math.abs(down)) <= PRESS_SLOP) return;
       if (!scroll.pointer('down', press.start, press.kind, press.time)) {
         press.member?.reject();
         press = null;
@@ -601,12 +642,12 @@ function listen(view: TableElement): void {
       press.member?.accept();
       if (!press) return;
       press.active = true;
-      if (press.kind !== 'mouse') press.around = passedOn(view, scroll);
+      if (press.kind !== 'mouse') press.around = passedOn(view, scroll, press.scale);
       capture(view, event.pointerId, 'take');
       swallowNextClick(view);
     }
     scroll.pointer('move', at, press.kind, performance.now());
-    if (press.around) passOn(press.around, scroll, event.clientX - press.client.x, event.clientY - press.client.y);
+    if (press.around) passOn(press.around, scroll, across, down);
     event.preventDefault();
     paint(view);
     report(view);
@@ -652,13 +693,15 @@ function listen(view: TableElement): void {
         return;
       }
     }
-    let band = -1;
-    for (let i = 0; i < 4 && band < 0; i++) if (view.children[i]?.contains(target)) band = i;
-    if (band < 0) return;
-    const box = view.getBoundingClientRect();
-    const at = target.getBoundingClientRect();
-    const area = new Rect(at.left - box.left, at.top - box.top, at.width, at.height);
-    if (declaration.node.scroll.reveal(area, band === 0 || band === 2, band === 0 || band === 1)) {
+    const band = bandOf(view, target);
+    // A mark is drawn over the cells, and takes the grid nowhere when the focus lands in it.
+    if (band < 0 || band > 3) return;
+    const { along, down } = movedIn(band);
+    const box = target.getBoundingClientRect();
+    const at = pointIn(view, box.left, box.top);
+    const scale = scaleOf(view, view.getBoundingClientRect());
+    const area = new Rect(at.x, at.y, box.width / scale, box.height / scale);
+    if (declaration.node.scroll.reveal(area, along, down)) {
       paint(view);
       report(view);
     }
@@ -766,13 +809,15 @@ interface PassedOn {
   across: PassedOnAxis | null;
   down: PassedOnAxis | null;
   grid: { across: number; down: number };
+  /** What a point of the grid's own size is on screen, which is what the pages move by. */
+  scale: number;
 }
 
 /** How far a flick of what passed on carries, per point a millisecond: Photon's `ScrollClock.FlingReach`. */
 const FLING_REACH = 90;
 
 /** The pages around a table, on each axis that scrolls, as they stand when the table takes a pan. */
-function passedOn(view: HTMLElement, scroll: TableScrollModelLike): PassedOn {
+function passedOn(view: HTMLElement, scroll: TableScrollModelLike, scale: number): PassedOn {
   const axis = (which: 'width' | 'height'): PassedOnAxis | null => {
     const scroller = scrollerAround(view, which);
     const page = document.scrollingElement as HTMLElement | null;
@@ -781,7 +826,8 @@ function passedOn(view: HTMLElement, scroll: TableScrollModelLike): PassedOn {
     const from = which === 'width' ? scrolls.scrollLeft : scrolls.scrollTop;
     return { scroller: scrolls, from, last: 0, lastTime: performance.now(), velocity: 0 };
   };
-  return { across: axis('width'), down: axis('height'), grid: { across: scroll.offset.across, down: scroll.offset.down } };
+  const grid = { across: scroll.offset.across, down: scroll.offset.down };
+  return { across: axis('width'), down: axis('height'), grid, scale };
 }
 
 /**
@@ -804,8 +850,8 @@ function passOn(around: PassedOn, scroll: TableScrollModelLike, travelledAcross:
       if (axis.scroller.scrollLeft !== to) axis.scroller.scrollLeft = to;
     } else if (axis.scroller.scrollTop !== to) axis.scroller.scrollTop = to;
   };
-  move(around.across, travelledAcross, around.grid.across - scroll.offset.across, true);
-  move(around.down, travelledDown, around.grid.down - scroll.offset.down, false);
+  move(around.across, travelledAcross, (around.grid.across - scroll.offset.across) * around.scale, true);
+  move(around.down, travelledDown, (around.grid.down - scroll.offset.down) * around.scale, false);
 }
 
 /** A flick of what passed on carries on, as Photon's `ScrollClock.Fling` does, unless motion is reduced. */

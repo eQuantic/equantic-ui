@@ -37,7 +37,7 @@ internal static class TypeSyntaxExtensions
     /// (#1845).
     /// </summary>
     internal static IReadOnlyList<string> TwinTypeParameters(this TypeDeclarationSyntax declaration) =>
-        declaration.TypeParameterList?.Parameters.Select(parameter => parameter.Identifier.ValueText.ToJsIdentifier()).ToList() ?? [];
+        declaration.TypeParameterList?.Parameters.Select(parameter => parameter.Identifier.ValueText.ToJsTypeParameter()).ToList() ?? [];
 
     /// <summary>
     /// The type parameters as a class header DECLARES them, each with the constraints its <c>where</c> clause names that
@@ -52,7 +52,7 @@ internal static class TypeSyntaxExtensions
     internal static IReadOnlyList<string> TwinTypeParameters(this TypeDeclarationSyntax declaration, Func<TypeSyntax, string?> constraint) =>
         declaration.TypeParameterList?.Parameters.Select(parameter =>
         {
-            var name = parameter.Identifier.ValueText.ToJsIdentifier();
+            var name = parameter.Identifier.ValueText.ToJsTypeParameter();
             var bounds = declaration.ConstraintClauses
                 .Where(clause => clause.Name.Identifier.ValueText == parameter.Identifier.ValueText)
                 .SelectMany(clause => clause.Constraints.OfType<TypeConstraintSyntax>())

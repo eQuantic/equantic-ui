@@ -88,9 +88,12 @@ export class FormController {
             return true;
         } catch ($e: any) {
             let refusal = $e;
+            let cancelled = $e;
             let error = $e;
             if ($eq.exceptions.is($e, 'eQuantic.UI.Primitives.ServerValidationException')) {
                 this.applyServerErrors(refusal.errors, $eq.collections.count(refusal.errors) === 0 ? refusal.message : null);
+                return false;
+            } else if ($eq.exceptions.is($e, 'System.OperationCanceledException') && $eq.exceptions.filter(() => !($eq.exceptions.is(cancelled.innerException, 'System.TimeoutException')))) {
                 return false;
             } else {
                 this.submitError = error.message;

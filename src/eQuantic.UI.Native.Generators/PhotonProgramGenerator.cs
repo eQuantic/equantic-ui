@@ -120,6 +120,18 @@ public sealed class PhotonProgramGenerator : IIncrementalGenerator
     private static string Quote(string value) =>
         "\"" + value.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
 
+    /// <summary>
+    /// Android reads its permissions from the manifest, and .NET for Android merges the manifest from assembly
+    /// attributes, so what the app declared for every platform lands there too, in that platform's own spelling.
+    /// </summary>
+    private static void AskAndroid(System.Text.StringBuilder file, Compilation compilation,
+        System.Collections.Generic.IEnumerable<string> permissions)
+    {
+        if (compilation.GetTypeByMetadataName("Android.App.UsesPermissionAttribute") is null) return;
+        foreach (var permission in permissions)
+            file.AppendLine($"[assembly: global::Android.App.UsesPermission({Quote(permission)})]");
+    }
+
     /// <summary>The shape that counts: public, static, one string[], returning a PhotonApplication.</summary>
     private static INamedTypeSymbol? Program(GeneratorSyntaxContext context)
     {
@@ -192,7 +204,8 @@ public sealed class PhotonProgramGenerator : IIncrementalGenerator
 
         // ---- What the app asked of the SYSTEM ------------------------------------------------
         // The same journey as a capability, one file further along: fluent call → assembly
-        // attribute → the entitlements plist codesign is handed. Nobody writes a plist.
+        // attribute → the entitlements plist codesign is handed, and Android's manifest where the
+        // need is a permission there. Nobody writes either file.
         var entitled = new System.Collections.Generic.SortedSet<string>(System.StringComparer.Ordinal);
         foreach (var asked in entitlements)
         {
@@ -217,6 +230,7 @@ public sealed class PhotonProgramGenerator : IIncrementalGenerator
             file.AppendLine("// and adds what the .NET runtime itself needs, which is never the app author's to know.");
             foreach (var key in entitled)
                 file.AppendLine($"[assembly: global::eQuantic.UI.Native.Hosting.PhotonEntitlement({Quote(key)})]");
+            AskAndroid(file, compilation, entitled.Select(EntitlementDeclarations.AndroidPermission).OfType<string>());
             context.AddSource("PhotonEntitlements.g.cs", file.ToString());
         }
 
@@ -353,19 +367,7 @@ public sealed class PhotonProgramGenerator : IIncrementalGenerator
                     + $"{Quote(declaration.Key)}, {Quote(declaration.Value.Reason!)})]");
             }
 
-            // Android reads its permissions from the manifest, and the manifest is merged from
-            // assembly attributes — so the same declaration lands there too, in that platform's
-            // own spelling.
-            if (compilation.GetTypeByMetadataName("Android.App.UsesPermissionAttribute") is not null)
-            {
-                caps.AppendLine();
-                foreach (var capability in declared.Keys)
-                foreach (var permission in CapabilityDeclarations.AndroidPermissions(capability))
-                {
-                    caps.AppendLine($"[assembly: global::Android.App.UsesPermission({Quote(permission)})]");
-                }
-            }
-
+            AskAndroid(caps, compilation, declared.Keys.SelectMany(CapabilityDeclarations.AndroidPermissions));
             context.AddSource("PhotonCapabilities.g.cs", caps.ToString());
         }
 
