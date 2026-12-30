@@ -125,10 +125,11 @@ public sealed class ApproximateTextMeasurer : ITextMeasurer
 
         for (var from = 0; from <= content.Length;)
         {
-            var next = content.IndexOf('\n', from) is >= 0 and var at ? at + 1 : content.Length + 1;
-            WrapParagraph(content, from, HardBreak.Before(content, from, next), size, tracking, maxWidth, maxLines, lines);
+            var end = HardBreak.Next(content, from);
+            WrapParagraph(content, from, end, size, tracking, maxWidth, maxLines, lines);
             if (maxLines > 0 && lines.Count >= maxLines) break;
-            from = next;
+            // Past the break, of which a CRLF is one, or past the end: a text that ends in a break has a line after it.
+            from = end + (content.AsSpan(end).StartsWith("\r\n") ? 2 : 1);
         }
 
         foreach (var line in lines) maxLineWidth = MathF.Max(maxLineWidth, line.Width);

@@ -38,6 +38,19 @@ public class LineStretchContractTests
         Lines(name, "\none").Should().Equal("", "one");
     }
 
+    /// <summary>An app's own value may hold a break that no key writes. A text is broken at it, and has a line after it,
+    /// as at a line feed.</summary>
+    [Theory]
+    [MemberData(nameof(Available))]
+    public void EveryHardBreakIsOne(string name)
+    {
+        foreach (var mark in new[] { "\r", "\u2028", "\u2029" })
+        {
+            Lines(name, $"one{mark}two").Should().Equal(["one", "two"], "U+{0:X4} ends a line", (int)mark[0]);
+            Lines(name, $"one{mark}").Should().Equal(["one", ""], "U+{0:X4} has a line after it", (int)mark[0]);
+        }
+    }
+
     /// <summary>The caret stands there after Enter, before anything is typed on the new line.</summary>
     [Theory]
     [MemberData(nameof(Available))]

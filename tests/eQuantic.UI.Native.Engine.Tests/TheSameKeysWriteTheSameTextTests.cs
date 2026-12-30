@@ -25,7 +25,8 @@ public class TheSameKeysWriteTheSameTextTests
     private static JsonElement Load([CallerFilePath] string sourcePath = "")
     {
         var path = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(sourcePath)!, "..", "e2e", "fixtures", "field-keys.json"));
-        return JsonDocument.Parse(File.ReadAllText(path)).RootElement.GetProperty("cases").Clone();
+        using var document = JsonDocument.Parse(File.ReadAllText(path));
+        return document.RootElement.GetProperty("cases").Clone();
     }
 
     public static TheoryData<string> Cases() => [.. Table.EnumerateObject().Select(entry => entry.Name)];

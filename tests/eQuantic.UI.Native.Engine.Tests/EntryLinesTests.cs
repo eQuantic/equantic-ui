@@ -675,13 +675,15 @@ public class EntryLinesTests
     }
 
     /// <summary>A keyboard attached to a phone edits a field in the platform's own text view, which has the text and not
-    /// Photon's lines: the keys that walk them are the host's, and only where there are several.</summary>
+    /// Photon's lines: the keys that walk them are the host's, and only where several are drawn. One that hides what is
+    /// typed draws one.</summary>
     [Theory]
-    [InlineData(Lines, true)]
-    [InlineData(1, false)]
-    public void TheKeysThatWalkTheLines_AreTheHosts_WhereTheFieldHasSeveral(int lines, bool walks)
+    [InlineData(Lines, false, true)]
+    [InlineData(1, false, false)]
+    [InlineData(Lines, true, false)]
+    public void TheKeysThatWalkTheLines_AreTheHosts_WhereTheFieldHasSeveral(int lines, bool obscure, bool walks)
     {
-        var field = new Field("One", lines);
+        var field = new Field("One", lines, obscure);
         var session = new TextInputSession(field.Host);
         session.Poll();
         session.WalksLines("ArrowUp").Should().BeFalse("nothing is being edited");

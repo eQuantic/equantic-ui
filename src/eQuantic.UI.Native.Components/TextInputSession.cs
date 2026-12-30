@@ -126,10 +126,11 @@ public sealed class TextInputSession
     /// <summary>
     /// Whether <paramref name="key"/>, from a keyboard attached to the phone, is the host's and not the text view's a
     /// platform edits the field in: that one knows the text and not the lines Photon drew it on, so in a field of several
-    /// the arrows between the lines, Home and End are the host's.
+    /// the arrows between the lines, Home and End are the host's. A field that hides what is typed is drawn on one line,
+    /// whatever its lines, so its keys stay the platform's.
     /// </summary>
     public bool WalksLines(string? key) =>
-        key is "ArrowUp" or "ArrowDown" or "Home" or "End" && Target == TextInputTarget.Text && _several;
+        key is "ArrowUp" or "ArrowDown" or "Home" or "End" && Target == TextInputTarget.Text && _several && !Obscure;
 
     /// <summary>
     /// The keyboard's action key on a single-line field (Done): the field submits, as Enter does on a
