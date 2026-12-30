@@ -18,9 +18,9 @@ const DRAWS = 'img, picture, svg, svg *, canvas, video, iframe';
 
 /**
  * Whether `element` is hit, as Flutter counts a hit: it draws (a fill, a background image, a visible border, a
- * shadow, its own text, an image, a vector, a canvas) or it answers (a control, a field, a scroll container). A
- * layout's box that paints nothing, a column's gap or a padding, is not. A fill that paints nothing draws nothing:
- * an explicit transparent fill cannot be told from none, which is why `opaque` exists.
+ * shadow, a blur of what is behind it, its own text, an image, a vector, a canvas) or it answers (a control, a field, a
+ * scroll container). A layout's box that paints nothing, a column's gap or a padding, is not. A fill that paints nothing
+ * draws nothing: an explicit transparent fill cannot be told from none, which is why `opaque` exists.
  */
 export function isSolid(element: Element): boolean {
   if (element.matches(ANSWERS) || element.matches(DRAWS)) return true;
@@ -31,6 +31,9 @@ export function isSolid(element: Element): boolean {
   if (scrolls(style.overflowX) || scrolls(style.overflowY)) return true;
   if (visible(style.backgroundColor) || (style.backgroundImage && style.backgroundImage !== 'none')) return true;
   if (style.boxShadow && style.boxShadow !== 'none') return true;
+  // A blur of what is behind is drawn, with no fill over it too.
+  const blur = style.getPropertyValue('backdrop-filter') || style.getPropertyValue('-webkit-backdrop-filter');
+  if (blur !== '' && blur !== 'none') return true;
   return borders(style);
 }
 

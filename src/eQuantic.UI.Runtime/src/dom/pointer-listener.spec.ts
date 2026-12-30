@@ -323,6 +323,30 @@ describe('a Listener, hearing the pointer in the browser', () => {
     expect(heard).toEqual([]);
   });
 
+  it('hears over the header it holds past a box that only lays out, and not past another listener between the two', () => {
+    // A header fixed to the window is the listener's, and is painted after what the page writes after the listener.
+    const header = filled();
+    const page = filled();
+    const content = empty();
+    content.append(page, header);
+    const l = listener('page', 'deferToChild', heard, content);
+    const layout = empty();
+    const between = listener('between', 'translucent', heard, empty());
+    document.body.append(l, layout, between);
+    placeAt(l, 0, 0, 400, 300);
+    placeAt(between, 0, 0, 400, 300);
+
+    under(header, layout, page, content, l);
+    pointer('pointerdown', 200, 20, { buttons: 1 });
+    pointer('pointerup', 200, 20);
+    expect(heard.map((h) => `${h.who} ${h.event.phase}`)).toEqual(['page down', 'page up']);
+
+    heard.length = 0;
+    under(header, between, page, content, l);
+    pointer('pointerdown', 200, 20, { buttons: 1 });
+    expect(heard.map((h) => h.who)).toEqual([]);
+  });
+
   it('hears a cancelled press as a cancel, and nothing after it', () => {
     const child = filled();
     const l = listener('L', 'defer', heard, child);
@@ -356,10 +380,24 @@ describe('what the browser counts as hit', () => {
     const scroller = empty();
     scroller.style.overflowY = 'auto';
     const layout = empty();
+    // A blur of what is behind it, which jsdom's sheet does not know: its computed style says it as a browser's does.
+    const blurred = empty();
+    const computed = window.getComputedStyle.bind(window);
+    vi.spyOn(window, 'getComputedStyle').mockImplementation((element) => {
+      const style = computed(element);
+      if (element !== blurred) return style;
+      return new Proxy(style, {
+        get: (at, name) => {
+          if (name === 'getPropertyValue') return (asked: string) => (asked === 'backdrop-filter' ? 'blur(12px)' : at.getPropertyValue(asked));
+          return Reflect.get(at, name, at);
+        },
+      });
+    });
     // In the document, as everything the browser's hit test returns is: a computed style is read from there.
-    document.body.append(text, bordered, black, clear, scroller, layout);
+    document.body.append(text, bordered, black, clear, scroller, layout, blurred);
 
-    expect([text, bordered, black, scroller, document.createElement('button')].map(isSolid)).toEqual([
+    expect([text, bordered, black, blurred, scroller, document.createElement('button')].map(isSolid)).toEqual([
+      true,
       true,
       true,
       true,
@@ -370,6 +408,7 @@ describe('what the browser counts as hit', () => {
     layer.setAttribute('tabindex', '-1');
     document.body.append(layer);
     expect([layout, clear, layer].map(isSolid)).toEqual([false, false, false]);
+    vi.restoreAllMocks();
   });
 });
 

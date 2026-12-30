@@ -328,7 +328,8 @@ export function takersOf(source: HTMLElement, mark: string): Takers {
  * What takes a drop is what a press there would reach (#2834), as Flutter finds a `DragTarget` on the path of its hit
  * test. Going down from the topmost element, the holders around it are asked, the innermost first; and once an element
  * that draws or answers is met, nothing behind it is asked. So what stands over a holder keeps the drop from it, what
- * the holder itself holds does not, and a layout's box that paints nothing lets the drop through. A layer over the page,
+ * the holder itself holds does not, and a layout's box that paints nothing lets the drop through, and is no part of the
+ * holder it lies in either: the empty end of a fixed header is what lies behind it. A layer over the page,
  * an open anchored panel, a dialog or a toast, stands over what it is declared in, though its element lies inside it
  * (#2321). The scrim that closes a panel is there to hear a press outside it, and the item was picked up already: one that
  * paints nothing lets the drop through, so what a panel lists is carried out of it onto the page. Photon asks the same of a
@@ -342,7 +343,7 @@ export function holderUnder(
   if (typeof document.elementsFromPoint !== 'function') return null;
   for (const element of document.elementsFromPoint(pointer.x, pointer.y)) {
     // Dimmed where it stood, the item stands over nothing; and a holder inside it would put it inside itself.
-    if (carried.contains(element)) continue;
+    if (carried.contains(element) || !isThere(element)) continue;
     const taker = takerAround(element, takers);
     if (taker) return taker;
     if (covers(element) || element.getAttribute('data-eq-listener') === 'opaque') return null;
@@ -374,10 +375,21 @@ const CARRYING = 'data-eq-carrying';
 /** What stands over the page from inside the element it is declared in: an anchored panel, its scrim, an overlay. */
 const LAYERS = '.eq-anchor-panel, .eq-anchor-scrim, .eq-overlay';
 
+/** What hears the pointer, and what takes an item or files, whatever it paints. */
+const HEARS = '[data-eq-listener], [data-eq-zone], [data-eq-sort], [data-eq-drop]';
+
+/** Whether `element` is anything where the pointer is. A browser finds a box that paints nothing and holds something too,
+ * wherever it holds nothing (#3004), and Photon has no such box under a point (`PhotonHost.TargetsAt`). */
+function isThere(element: Element): boolean {
+  return element.matches(HEARS) || isSolid(element);
+}
+
 /** What lies under the pointer in the layer the person sees there, from the topmost: behind a header drawn over it included,
  * and behind a dialog not. What the carried item holds is aside. */
 function seenUnder(pointer: Pointer, carried: HTMLElement): Element[] {
-  const under = (document.elementsFromPoint?.(pointer.x, pointer.y) ?? []).filter((element) => !carried.contains(element));
+  const under = (document.elementsFromPoint?.(pointer.x, pointer.y) ?? []).filter(
+    (element) => !carried.contains(element) && isThere(element),
+  );
   const layer = under.find(covers)?.closest(LAYERS) ?? null;
   return under.filter((element) => element.closest(LAYERS) === layer);
 }

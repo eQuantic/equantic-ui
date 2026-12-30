@@ -291,6 +291,9 @@ internal readonly struct InputSink(FrameRegions regions, Rect? clip = null, bool
     /// </summary>
     public void Add(SortRegion region)
     {
+        // An item answers wherever a press would pick it up, whatever it draws, as the Tab stop it is in a browser does. A
+        // list and a zone answer nothing: they take what is carried to them.
+        if (region.Node is SortableItem { Enabled: true } or DragItem { Enabled: true }) regions.Pointer?.Answers();
         var placed = Place(region.Bounds);
         Note(regions.Sorts, regions.Sorts.Count, region.Bounds, region.Bounds);
         regions.Sorts.Add(region with

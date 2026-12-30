@@ -192,9 +192,10 @@ public sealed partial class PhotonHost
     /// holder keeps the drop from it, and what the holder holds does not, wherever that is painted: a header fixed to the window
     /// is its zone's past the zone's own box, and over whatever lies beneath it there. A carry goes
     /// <paramref name="through"/> all its item holds, a panel or a header painted elsewhere included, and through the scrim
-    /// that hears a press outside an open panel: one that paints is covered by what it paints.
+    /// that hears a press outside an open panel: one that paints is covered by what it paints. With <paramref name="behind"/>,
+    /// the ones behind what covers them there are asked too, after those a drop reaches.
     /// </summary>
-    private List<int> HoldersAt(IReadOnlyList<PointerTarget> targets, Point point, Element? through = null)
+    private List<int> HoldersAt(IReadOnlyList<PointerTarget> targets, Point point, Element? through = null, bool behind = false)
     {
         var found = new List<int>();
         var holders = new List<int>();
@@ -206,7 +207,7 @@ public sealed partial class PhotonHost
             var front = targets[at[i]];
             foreach (var holder in holders)
                 if ((holder == at[i] || Contains(targets, holder, at[i])) && !found.Contains(holder)) found.Add(holder);
-            if (front.Behavior == HitTestBehavior.Opaque || (front.Solid && !(front.Scrim && through is not null))) break;
+            if (!behind && (front.Behavior == HitTestBehavior.Opaque || (front.Solid && !(front.Scrim && through is not null)))) break;
         }
         return found;
     }

@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { StatefulComponent } from '../core/component';
 import { photonTheme } from '../shared/design-system.generated';
 import { setPhotonTheme } from '../shared/photon-context';
-import { Anchored, Box, BoxStyle, Pinned, Positioned, Pressable, ScrollView, Stack } from '../shared/vocabulary';
+import { Anchored, Box, BoxStyle, Pinned, Positioned, Pressable, Row, ScrollView, Stack } from '../shared/vocabulary';
 import { Listener } from '../shared/listener-node';
 import { Overlay } from '../shared/overlay-nodes';
 import { Sortable, SortableItem } from '../shared/sortable-nodes';
@@ -132,6 +132,54 @@ class Neighbours extends StatefulComponent {
     page.add(new Positioned(holding(this.holder, held, 'first', 'week') as never, 0, null, null, 0) as never);
     return page as never;
   }
+}
+
+/** Two holders side by side, and a bar the first holds over both, fixed to the window's top: drawn over the first 100, and
+ * empty from there on. `under` draws another bar over that one, and the second holder scrolls. */
+class Barred extends StatefulComponent {
+  constructor(
+    private readonly holder: Holder,
+    private readonly under = false,
+  ) {
+    super();
+  }
+
+  build(): never {
+    const bar = new Row();
+    bar.add(filled(100, 40) as never);
+    bar.add(empty(500, 40) as never);
+    const held = new Stack();
+    held.add(new Positioned(itemIn(this.holder) as never, 80, null, null, 0) as never);
+    held.add(Object.assign(new Pinned(bar as never), { float: true }) as never);
+    const page = new Row();
+    page.add(holding(this.holder, held, 'first', 'week') as never);
+    const second = holding(this.holder, new Stack(), 'second', 'week') as never;
+    page.add((this.under ? new ScrollView(second) : second) as never);
+    if (!this.under) return page as never;
+    const covered = new Stack();
+    covered.add(page as never);
+    covered.add(filled(600, 40) as never);
+    return covered as never;
+  }
+}
+
+/** The bar and the holders drawn: the bar fixed over the page, the second holder included, though it is written before it.
+ * What is drawn over the bar in its turn, `above`, is found first. */
+function drawBarred(container: HTMLElement, holder: Holder, above: Element | null = null): void {
+  const held = (id: string) => container.querySelector(`[${MARK[holder]}-id="${id}"]`)!;
+  give(held('first'), { left: 0, top: 0, width: 200, height: 400 });
+  give(held('second'), { left: 200, top: 0, width: 200, height: 400 });
+  give(container.querySelector(`[${MARK[holder]}-item]`), { left: 0, top: 80, width: 100, height: 48 });
+  const bar = held('first').lastElementChild!;
+  const whole = [bar, ...Array.from(bar.querySelectorAll('*'))];
+  for (const element of whole) give(element, { left: 0, top: 0, width: 600, height: 40 });
+  const [drawn, rest] = Array.from(whole.find((element) => element.childElementCount === 2)!.children);
+  give(drawn, { left: 0, top: 0, width: 100, height: 40 });
+  give(rest, { left: 100, top: 0, width: 500, height: 40 });
+  fill(drawn);
+  const inOrder = document.elementsFromPoint;
+  const layer = (element: Element): number => (above?.contains(element) ? 2 : bar.contains(element) ? 1 : 0);
+  document.elementsFromPoint = (x, y) => inOrder.call(document, x, y).sort((one, other) => layer(other) - layer(one));
 }
 
 /** A holder whose item stands in a panel open over it, which a press outside closes: `veil` draws what is outside it. */
@@ -367,6 +415,23 @@ describe('what stands over a zone or a sortable list, while an item is carried (
       expect(heard.filter((said) => said.includes('took'))).toEqual(['second took dentist']);
     });
 
+    it('takes what is let go over the empty end of a fixed bar another holds, and not over what the bar draws', () => {
+      const container = mount(new Barred(holder));
+      drawBarred(container, holder);
+      const carryTo = (x: number): void => {
+        send(container.querySelector(`[${MARK[holder]}-item]`)!, 'pointerdown', 10, 90);
+        send(document, 'pointermove', 20, 100);
+        send(document, 'pointermove', x, 20);
+        send(document, 'pointerup', x, 20);
+      };
+
+      carryTo(300);
+      expect(heard[heard.length - 1]).toBe('second took dentist');
+      heard = [];
+      carryTo(50);
+      expect(heard[heard.length - 1]).toBe('first took dentist');
+    });
+
     it.each([false, true])('takes what is carried out of an open panel, unless what is outside it is drawn (%s)', (veil) => {
       const container = mount(new Tray(holder, veil));
       give(container.querySelector(`[${MARK[holder]}-id="page"]`), { left: 0, top: 0, width: 400, height: 400 });
@@ -529,6 +594,17 @@ describe('what stands over a zone or a sortable list, while an item is carried (
 
         expect(near(container, 200, 10)).toEqual([-1]);
         expect(tray).not.toHaveBeenCalled();
+      });
+
+      it('scrolls what lies under a bar, behind the empty end of another a list beside it holds', () => {
+        const container = mount(new Barred(holder, true));
+        const above = container.firstElementChild!.lastElementChild!;
+        give(above, { left: 0, top: 0, width: 600, height: 40 });
+        fill(above);
+        drawBarred(container, holder, above);
+        scroller(container.querySelector(`[${MARK[holder]}-id="second"]`)!.parentElement, { left: 200, top: 0, width: 200, height: 200 });
+
+        expect(near(container, 300, 10)).toEqual([-1]);
       });
 
       it('leaves notes beside it where they are, which take nothing', () => {

@@ -164,7 +164,7 @@ the page though it is declared inside the zone. What the zone itself holds SHALL
 paints nothing, the scrim that closes an open panel when it paints nothing, the carried item where it stood with all it
 holds, a panel it opened included, a tooltip, nor the copy that follows the pointer. What the zone holds SHALL take the
 item for it wherever it is drawn: a header it holds fixed to the window does past the zone's box, and over what is
-written after the zone. A box a transform turned stands over what is under its shape, and not under the empty corners
+written after the zone, and the part of that header that draws and answers nothing does not. A box a transform turned stands over what is under its shape, and not under the empty corners
 around it. The pointer that carries an item SHALL be the carry's until its release, over an embedded page and over a
 drawing too. A zone that paints nothing SHALL be found over the whole of its box while an item is carried, and SHALL
 take no press from the page behind it. A zone given another id where it stands SHALL be another place: its guard is
@@ -192,6 +192,12 @@ asked and its callbacks hear it, though the item is over the same corner of it.
 - **WHEN** Monday's zone holds a header fixed to the window's top that reaches past the zone, over a card written after it, and
   the dentist's block is released with the pointer over the header, there or over the zone
 - **THEN** Monday's `OnDropped` receives the drop, and a block released on the card under the header does not reach Monday
+
+#### Scenario: The empty end of a header the day holds
+
+- **WHEN** Monday's zone holds a header fixed to the window's top that is drawn over Monday and empty over Tuesday's zone
+  beside it, and the dentist's block is released with the pointer over that empty end
+- **THEN** Tuesday's `OnDropped` receives the drop
 
 #### Scenario: The day turns under the block
 

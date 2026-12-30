@@ -90,7 +90,7 @@ internal sealed class PointerTargets
 
     private void MarkSolid(int index)
     {
-        // What hears draws nothing of its own and is never a solid: what it holds is.
-        if (_entries[index] is { Solid: false, Hears: null } entry) _entries[index] = entry with { Solid = true };
+        // A listener or a detector draws nothing of its own and is never a solid: what it holds is.
+        if (_entries[index] is { Solid: false, Behavior: null } entry) _entries[index] = entry with { Solid = true };
     }
 }

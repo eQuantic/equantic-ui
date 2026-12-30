@@ -252,8 +252,16 @@ public sealed partial class PhotonHost
     {
         if (_lastFrame is not { PointerTargets: { Count: > 0 } targets }) return -1;
         foreach (var index in HoldersAt(targets, carry.Pointer, through: carry.Item))
-            for (var i = regions.Count - 1; i >= 0; i--)
-                if (ReferenceEquals(regions[i].Element, targets[index].Element) && carry.Takes(regions[i])) return i;
+            if (Taker(regions, targets[index].Element, carry) is >= 0 and var taker) return taker;
+        return -1;
+    }
+
+    /// <summary>The region of the holder at <paramref name="element"/>, as an index into <paramref name="regions"/>, or -1
+    /// where it does not take the item of <paramref name="carry"/>.</summary>
+    private static int Taker(IReadOnlyList<SortRegion> regions, Element? element, CarryGesture carry)
+    {
+        for (var i = regions.Count - 1; i >= 0; i--)
+            if (ReferenceEquals(regions[i].Element, element) && carry.Takes(regions[i])) return i;
         return -1;
     }
 
@@ -479,16 +487,16 @@ public sealed partial class PhotonHost
     }
 
     /// <summary>The list or the zone which may take the item under the pointer of a carry, behind what covers it there in
-    /// <paramref name="layer"/>: a header drawn over a week, or a button over a board's column. A drop does not reach it, and
-    /// its scroll view is the one the item is held at the edge of (web twin: <c>takerBehind</c>).</summary>
+    /// <paramref name="layer"/>: a header drawn over a week, or a button over a board's column. It is found as what takes a
+    /// drop is (<see cref="HoldersAt"/>), but a drop does not reach it, and its scroll view is the one the item is held at the
+    /// edge of (web twin: <c>takerBehind</c>).</summary>
     private Element? TakerBehind(CarryGesture carry, Element? layer)
     {
-        var holders = _lastFrame?.SortRegions ?? [];
-        for (var i = holders.Count - 1; i >= 0; i--)
-            if (carry.Takes(holders[i]) && !IsUnder(holders[i].Element, carry.Item)
-                && Covers(holders, i, holders[i].Visible, carry.Pointer, through: carry.Item)
-                && ReferenceEquals(LayerOf(holders[i].Element), layer))
-                return holders[i].Element;
+        if (_lastFrame is not { PointerTargets: { Count: > 0 } targets } frame) return null;
+        foreach (var index in HoldersAt(targets, carry.Pointer, through: carry.Item, behind: true))
+            if (targets[index].Element is { } holder && ReferenceEquals(LayerOf(holder), layer)
+                && Taker(frame.SortRegions, holder, carry) >= 0)
+                return holder;
         return null;
     }
 

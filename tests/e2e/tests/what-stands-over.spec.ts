@@ -12,7 +12,7 @@ import { hydration } from '../support/pages';
 type Holder = 'zone' | 'list' | 'files';
 type Over =
   | 'nothing' | 'a box' | 'words' | 'a box that draws nothing' | 'a button that draws nothing' | 'an anchored panel' | 'a holder of another group'
-  | 'an opaque listener' | 'its own box' | 'its own panel' | 'its own fixed header';
+  | 'an opaque listener' | 'its own box' | 'its own panel' | 'its own fixed header' | 'its own fixed header, empty at its end';
 
 async function mount(page: Page, holder: Holder, over: Over): Promise<void> {
   await page.goto('/');
@@ -44,7 +44,9 @@ async function mount(page: Page, holder: Holder, over: Over): Promise<void> {
       'its own panel': panel,
     };
     const lower = (node: unknown) => new v.Positioned(node, 200, null, null, 100);
-    const headed = on === 'its own fixed header';
+    const headed = on.startsWith('its own fixed header');
+    // Drawn as far as the holder's own box, and empty from there on, over a second holder.
+    const open = on.endsWith('empty at its end');
     class Page extends v.StatefulComponent {
       build() {
         const held = new v.Stack('topStart', { width: 400, height: 400 });
@@ -52,12 +54,16 @@ async function mount(page: Page, holder: Holder, over: Over): Promise<void> {
         const card = new v.Pressable(filled(100, 48), () => undefined);
         const item = kind === 'zone' ? new v.DragItem(card, 'dentist') : kind === 'list' ? new v.SortableItem(card, 'dentist') : card;
         held.add(new v.Positioned(item, headed ? 80 : 0, null, null, 0));
-        if (headed) held.add(Object.assign(new v.Pinned(filled(1280, 40)), { float: true }));
+        // A box that paints nothing and holds something is found under the pointer in a browser, wherever it holds nothing.
+        const end = new v.Box(new v.BoxStyle({ width: 580, height: 40 }), empty(10, 10));
+        const bar = open ? new v.Row().with(filled(700, 40)).with(end) : filled(1280, 40);
+        if (headed) held.add(Object.assign(new v.Pinned(bar), { float: true }));
         else if (on.startsWith('its own')) held.add(lower(overs[on]()));
         // The holder and a card after it in a line, from the window's top, where the header lies over both.
         const all = headed ? new v.Row() : new v.Stack('topStart', { width: 400, height: 400 });
         all.add(holding(held, 'page', 'week'));
-        if (headed) all.add(filled(200, 100));
+        // As tall as the holder, since a row centres what it holds: what is under the header there is the card.
+        if (headed) all.add(open ? holding(filled(200, 400), 'beside', 'week') : filled(200, 400));
         if (overs[on] && !on.startsWith('its own')) all.add(lower(overs[on]()));
         return all;
       }
@@ -137,6 +143,17 @@ for (const holder of ['zone', 'list', 'files'] as Holder[]) {
       expect((await heard(page)).filter((word) => word.startsWith('page took'))).toEqual(takes ? ['page took dentist'] : []);
     });
 }
+
+// Files are the browser's own event, which goes to whatever box it finds there, painted or not.
+for (const holder of ['zone', 'list'] as Holder[])
+  for (const [part, x, taker] of [['the drawn part', 350, 'page'], ['the empty end', 450, 'beside']] as const)
+    test(`${part} of its own fixed header gives the drop to what a press there would reach (${holder})`, async ({ page }) => {
+      await mount(page, holder, 'its own fixed header, empty at its end');
+
+      await carry(page, holder, x, -60);
+
+      expect((await heard(page)).filter((word) => word.includes('took'))).toEqual([`${taker} took dentist`]);
+    });
 
 type Scene = 'two columns' | 'a tooltip' | 'a frame' | 'a tray' | 'a tray under a veil' | 'a dialog of its own' | 'a header over it'
   | 'a column in a page that scrolls' | 'a header over a page with its tray' | 'notes beside it' | 'a day of one column' | 'a tray that empties';
