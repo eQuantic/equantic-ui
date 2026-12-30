@@ -340,7 +340,7 @@ internal sealed class MethodLowering
     {
         var owner = block?.Parent ?? expressionBody?.Parent?.Parent;
         if (owner is null || _modelFor(owner)?.GetDeclaredSymbol(owner) is not IMethodSymbol method
-            || !ValueCopies.StartsOnACopy(method, _converter.Compilation))
+            || !ValueCopies.StartsOnACopy(method, _converter.ProjectCompilation ?? _converter.Compilation))
             return Lowered(block, expressionBody);
         // The function stands one level into the body, and its block converts at the depth it is laid out at.
         var depth = _converter.Depth + 1;
@@ -349,7 +349,7 @@ internal sealed class MethodLowering
             JsStatement.Return(JsExpr.Call(
                 JsExpr.Member(JsExpr.FunctionBlock(TypeAnnotations ? "this: any" : "", body with { Origin = owner }, _converter.Layout,
                     depth, method.IsAsync), "call"),
-                ValueCopies.CopyOfThis(method.ContainingType))),
+                ValueCopies.CopyOfThis())),
         ]) with { Origin = owner };
     }
 

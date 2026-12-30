@@ -14,13 +14,16 @@ public class StructReadsTests
 
         public interface IRead { int Next { get; } }
 
-        public struct Board : IRead
+        public interface IShown { int Next { get; } int Value { get; } }
+
+        public struct Board : IShown
         {
-            public int Value;
+            public int Value { get; init; }
+            private int _taken;
             public int this[int at] { get => Value + at; }
             public int Next => Value + 1;
             public int By(int at) => Value + at;
-            public int Taken { get { Value++; return Value; } }
+            public int Taken { get { _taken++; return _taken; } }
             public readonly int Peek() => Taken;
         }
 
@@ -34,7 +37,7 @@ public class StructReadsTests
             public int ReadOnly() => _board.Peek() + _board.Peek();
             public Board Whole() => _board;
             public int Generic() => Of(_board) + Of(new Board { Value = 1 });
-            private static int Of<T>(T board) where T : IRead => board.Next;
+            private static int Of<T>(T board) where T : IShown { var one = board; return one.Next + board.Value; }
             public int Each(Board[] all) { var sum = 0; foreach (var one in all) sum += one[1] + one.Next + one.By(2); return sum; }
         }
 
@@ -57,6 +60,7 @@ public class StructReadsTests
             public static int Of<T>(T count) where T : IRead => count.Next;
             public bool Tested() => new Count { Value = 1 } is { Next: 2 };
             public int Handed() => Of(new Count { Value = 1 });
+            public int Listed() => Of(_count);
             public int Walked() { var sum = 0; foreach (var one in _count.Many()) sum += one; return sum; }
             public System.Threading.Tasks.Task Put() => _count.Put();
         }
@@ -131,12 +135,65 @@ public class StructReadsTests
         Assert.Contains("for (const one of", module, StringComparison.Ordinal);
     }
 
-    /// <summary>A value just made is nobody else's, so a pattern that writes it and a generic body that may are handed the value
-    /// itself, and an iterator and an async method start from a copy they take, whichever half of a partial one a call names
-    /// (#2963, #2969).</summary>
-    [Fact]
-    public void AValueJustMade_IsHandedAsItIs() =>
-        Assert.DoesNotContain("$clone", Module("Maker", typeAnnotations: false), StringComparison.Ordinal);
+    /// <summary>A value just made is nobody else's, so a pattern that writes it asks the value itself, and an iterator and an
+    /// async method start from a copy they take, whichever half of a partial one a call names (#2963, #2969). A generic body is
+    /// handed what the caller has, and takes the copy itself, where it writes (#3363): the one of the class.</summary>
+    [Theory]
+    [InlineData(true, "count = (count as any)?.$clone?.() ?? count, count.next")]
+    [InlineData(false, "count = count?.$clone?.() ?? count, count.next")]
+    public void AValueJustMade_IsHandedAsItIs(bool typeAnnotations, string copied)
+    {
+        var module = Module("Maker", typeAnnotations);
+
+        Assert.Contains(copied, module, StringComparison.Ordinal);
+        Assert.Contains("Maker.of(this._count)", module, StringComparison.Ordinal);
+        Assert.Equal(2, module.Split("$clone").Length);
+    }
+
+    /// <summary>A body whose type parameter no struct of the build is written through is written as it is for a class: over an
+    /// interface a struct answers with members that only read, one a class alone answers, a readonly struct, a parameter held to
+    /// be a class, and one held to nothing (#3363).</summary>
+    [Theory]
+    [InlineData("where T : IShown", "var one = held; _ = one.Next; return one.Value;")]
+    [InlineData("where T : IKept", "var one = held; one.Put(2); IKept kept = one; kept.Put(3); return 1;")]
+    [InlineData("where T : class, IRead", "var one = held; return one.Next;")]
+    [InlineData("where T : Head", "var one = held; return one.Next;")]
+    [InlineData("", "var one = held; object kept = one; return Equals(one, kept) ? 1 : 0;")]
+    public void ABodyThatCannotWriteItsValue_IsWrittenWithNoCopy(string constraint, string body)
+    {
+        var module = new ComponentCompiler { TypeAnnotations = false }.CompileSource(Source + $$"""
+
+            public interface IKept { void Put(int value); }
+            public class Kept : IKept { public int Value; public void Put(int value) { Value = value; } }
+            public readonly struct Still : IKept { public void Put(int value) { } }
+            public class Head : IRead { public int Next => 1; }
+            public sealed class Asked { public static int Of<T>(T held) {{constraint}} { {{body}} } }
+            """, "Reads.cs").First(result => result.ComponentName == "Asked").TypeScript;
+
+        Assert.Contains("static of(", module, StringComparison.Ordinal);
+        Assert.DoesNotContain("$clone", module, StringComparison.Ordinal);
+    }
+
+    /// <summary>A setter and an event of the constraint write a struct whose own C# writes the body, and a member that writes it
+    /// through a type parameter of the struct's own does too: <c>Around.Go</c>, over the <c>Inner</c> it holds.</summary>
+    [Theory]
+    [InlineData("public interface ISet { int N { get; set; } } public struct Has : ISet { public int N { get; set; } }",
+        "public static void Of<T>(T held) where T : ISet { held.N = 3; }")]
+    [InlineData("public interface IRing { event System.Action Rang; } public struct Has : IRing { public event System.Action Rang; }",
+        "public static void Of<T>(T held, System.Action by) where T : IRing { held.Rang += by; }")]
+    [InlineData("public struct Around<T> where T : IRead { public T Inner; public int Go() => Inner.Next; }",
+        "public static int Of(Around<Count> held) => held.Go();")]
+    public void AMemberThatWritesTheValueByAnotherWay_IsRunOnACopy(string types, string method)
+    {
+        var module = new ComponentCompiler { TypeAnnotations = false }.CompileSource(Source + $$"""
+
+            {{types}}
+            public sealed class Asked { {{method}} }
+            """, "Reads.cs").First(result => result.ComponentName == "Asked").TypeScript;
+
+        Assert.Contains("held = held", module, StringComparison.Ordinal);
+        Assert.Contains("$clone", module, StringComparison.Ordinal);
+    }
 
     /// <summary><c>this</c> and a parameter by reference leave their member as copies, which a generic body they are handed to
     /// takes no second one of.</summary>

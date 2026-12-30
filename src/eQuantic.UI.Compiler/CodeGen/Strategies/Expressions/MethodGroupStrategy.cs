@@ -165,7 +165,7 @@ public class MethodGroupStrategy : IExpressionIrStrategy
     private static JsExpr Captured(ExpressionSyntax receiver, IMethodSymbol method, ConversionContext context)
     {
         var type = context.SemanticHelper.GetType(receiver);
-        var converted = ValueCopies.Captured(type, context.Converter.ConvertIr(receiver));
+        var converted = ValueCopies.Captured(type, context.Converter.ConvertIr(receiver), context);
         if (method.MethodKind == MethodKind.ReducedExtension || (type is not { IsReferenceType: true } && !type.IsNullableValue())
             || receiver is LiteralExpressionSyntax or InterpolatedStringExpressionSyntax or BaseObjectCreationExpressionSyntax)
             return converted;
