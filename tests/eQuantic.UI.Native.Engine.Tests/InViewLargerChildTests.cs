@@ -77,6 +77,16 @@ public class InViewLargerChildTests
         At(10, 300, threshold: 1).Should().BeEmpty("a tenth of the window shows something else");
     }
 
+    /// <summary>The two areas and the two lengths are divided apart, in singles, and may differ in the last bit: a child of any
+    /// height that fills the window has to reach a threshold of 1.</summary>
+    [Fact]
+    public void AChildOfAnyHeightThatFillsTheWindow_ReachesAThresholdOfOne()
+    {
+        var heights = Enumerable.Range(0, 100).Select(step => 101 + step * 2.9f).ToList();
+
+        heights.Where(height => !At(0, height, threshold: 1).SequenceEqual([true])).Should().BeEmpty();
+    }
+
     [Fact]
     public void WithNoThreshold_AnySliverOfItStillCounts() => At(99, 300, threshold: 0).Should().Equal(true);
 
