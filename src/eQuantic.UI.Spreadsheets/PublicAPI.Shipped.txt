@@ -30,9 +30,8 @@ eQuantic.UI.Spreadsheets.Spreadsheet.Width.get -> eQuantic.UI.Primitives.SizeVal
 eQuantic.UI.Spreadsheets.Spreadsheet.Width.init -> void
 eQuantic.UI.Spreadsheets.SpreadsheetsUI
 eQuantic.UI.Spreadsheets.StatusBar
-eQuantic.UI.Spreadsheets.StatusBar.StatusBar(eQuantic.UI.Sheet.SheetController! controller) -> void
+eQuantic.UI.Spreadsheets.StatusBar.StatusBar(eQuantic.UI.Sheet.SheetController! controller, eQuantic.UI.Primitives.SizeValue? width = null) -> void
 eQuantic.UI.Spreadsheets.StatusBar.Width.get -> eQuantic.UI.Primitives.SizeValue
-eQuantic.UI.Spreadsheets.StatusBar.Width.init -> void
 override eQuantic.UI.Spreadsheets.FormulaBar.Build(eQuantic.UI.Primitives.ComponentContext! context) -> eQuantic.UI.Primitives.VisualNode!
 override eQuantic.UI.Spreadsheets.NameBox.Build(eQuantic.UI.Primitives.ComponentContext! context) -> eQuantic.UI.Primitives.VisualNode!
 override eQuantic.UI.Spreadsheets.SheetView.AdoptConfig(eQuantic.UI.Primitives.UiComponent! next) -> void
@@ -46,5 +45,5 @@ static eQuantic.UI.Spreadsheets.Spreadsheet.CellPadding.get -> eQuantic.UI.Primi
 static eQuantic.UI.Spreadsheets.SpreadsheetsUI.FormulaBar(eQuantic.UI.Sheet.SheetController! controller, string? key = null) -> eQuantic.UI.Spreadsheets.FormulaBar!
 static eQuantic.UI.Spreadsheets.SpreadsheetsUI.NameBox(eQuantic.UI.Sheet.SheetController! controller, string? key = null) -> eQuantic.UI.Spreadsheets.NameBox!
 static eQuantic.UI.Spreadsheets.SpreadsheetsUI.Spreadsheet(eQuantic.UI.Sheet.SheetController! controller, eQuantic.UI.Primitives.SizeValue width = default(eQuantic.UI.Primitives.SizeValue), eQuantic.UI.Primitives.SizeValue height = default(eQuantic.UI.Primitives.SizeValue), int overscan = 3, string? key = null) -> eQuantic.UI.Spreadsheets.Spreadsheet!
-static eQuantic.UI.Spreadsheets.SpreadsheetsUI.StatusBar(eQuantic.UI.Sheet.SheetController! controller, string? key = null) -> eQuantic.UI.Spreadsheets.StatusBar!
+static eQuantic.UI.Spreadsheets.SpreadsheetsUI.StatusBar(eQuantic.UI.Sheet.SheetController! controller, eQuantic.UI.Primitives.SizeValue? width = null, string? key = null) -> eQuantic.UI.Spreadsheets.StatusBar!
 static eQuantic.UI.Spreadsheets.StatusBar.Padding.get -> eQuantic.UI.Primitives.EdgeInsets

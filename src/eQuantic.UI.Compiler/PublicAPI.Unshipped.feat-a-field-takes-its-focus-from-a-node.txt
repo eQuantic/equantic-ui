@@ -1,2 +1,0 @@
-#nullable enable
-eQuantic.UI.Compiler.Services.SemanticHelper.GetConstructor(Microsoft.CodeAnalysis.CSharp.Syntax.BaseObjectCreationExpressionSyntax! creation) -> Microsoft.CodeAnalysis.IMethodSymbol?

@@ -1,3 +1,0 @@
-#nullable enable
-*REMOVED*eQuantic.UI.Primitives.BuildOwner.KeepsInstance.get -> System.Func<eQuantic.UI.Primitives.StatefulComponent!, bool>?
-*REMOVED*eQuantic.UI.Primitives.BuildOwner.KeepsInstance.set -> void

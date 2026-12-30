@@ -18,6 +18,7 @@ eQuantic.UI.Code.CSharp.CSharpProject
 eQuantic.UI.Code.CSharp.CSharpProject.Add(string! path, string! text) -> eQuantic.UI.Code.CSharp.CSharpFile!
 eQuantic.UI.Code.CSharp.CSharpProject.CSharpProject(eQuantic.UI.Code.CSharp.CSharpProjectSettings? settings = null) -> void
 eQuantic.UI.Code.CSharp.CSharpProject.File(string! path) -> eQuantic.UI.Code.CSharp.CSharpFile!
+eQuantic.UI.Code.CSharp.CSharpProject.Fork() -> eQuantic.UI.Code.CSharp.CSharpProject!
 eQuantic.UI.Code.CSharp.CSharpProject.Remove(string! path) -> bool
 eQuantic.UI.Code.CSharp.CSharpProjectSettings
 eQuantic.UI.Code.CSharp.CSharpProjectSettings.<Clone>$() -> eQuantic.UI.Code.CSharp.CSharpProjectSettings!

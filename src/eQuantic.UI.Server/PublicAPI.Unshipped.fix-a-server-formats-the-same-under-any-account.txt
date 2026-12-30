@@ -1,3 +1,0 @@
-#nullable enable
-eQuantic.UI.Server.UIOptions.ServerAccountFormats.get -> bool
-eQuantic.UI.Server.UIOptions.ServerAccountFormats.set -> void
