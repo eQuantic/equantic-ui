@@ -480,7 +480,8 @@ Each answered with the recommendation written beside it (2026-12-26).
 |---|---|---|---|
 | G8 | A motion is a curve and a time, never a spring | Compose moves the field on springs (`StandardMotionTokens.kt`) | Material Web's curves and times (#2465, #341) |
 | G9 | A part could not say an inset from the container's edge smaller than the text's | Material Web's `with-leading-icon-leading-space` 12px; Compose centres a 24dp icon in a 48dp box (`HorizontalIconPadding = 12.dp`) | closed here: `InputTheme.IconInset`, 12 |
-| G10 | A minimum width that yields to a narrower parent cannot be said | Compose's `defaultMinSize` | none: a field takes what its parent offers, and in a parent that hugs it is as wide as its content where Compose's is 280 |
+| G10 | A minimum width that yields to a narrower parent cannot be said (#3379) | Compose's `defaultMinSize` | none: a field takes what its parent offers, and in a parent that hugs it is as wide as its content where Compose's is 280 |
+| G11 | A control's room to press takes no part in the layout (#3380) | Compose's `minimumInteractiveComponentSize`: an icon button's box of 40 is 4 from a field's edge | the button 12 from the edge, its glyph 20, where a plain icon's is 12 |
 
 ## Sources, each read on 2026-12-26, and Material's token files again on 2026-12-29
 
