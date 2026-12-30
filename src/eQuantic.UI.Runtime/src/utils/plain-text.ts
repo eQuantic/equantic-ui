@@ -8,6 +8,7 @@
 import { activeFormatLocale, cultureFormat, inInvariantCulture, symbols } from './format-culture';
 import { answers, NUMBER, TEXT } from './protocols';
 import { double, single } from './real-text';
+import { isPair } from './tuples';
 
 /** Which C# number a JavaScript number stands for, by the name of its .NET type. A number cannot
  * say it is a double, a single or an int, so whoever knows passes it: the compiler, from the static
@@ -177,11 +178,6 @@ export function pairText(value: unknown, parts: readonly (Printed | null)[] = []
 /** The delegate of a `KeyValuePair`'s `ToString` method group: {@link pairText} of the value it was made with. */
 export function pairTextGroup(value: unknown, parts: readonly (Printed | null)[] = []): () => string {
   return () => pairText(value, parts);
-}
-
-/** Whether a value is a `KeyValuePair`, which alone among the arrays here answers `key` and `value`. */
-function isPair(value: unknown): boolean {
-  return Array.isArray(value) && 'key' in value && 'value' in value;
 }
 
 /**
