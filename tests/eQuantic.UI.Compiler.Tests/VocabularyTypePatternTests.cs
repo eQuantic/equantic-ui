@@ -83,15 +83,15 @@ public class VocabularyTypePatternTests
         Assert.Contains("instanceof Icon", js);
     }
 
-    /// <summary>What is NOT a class on the other side keeps the null check, deliberately: a value
-    /// type lowers to a plain config object and an enum to a string literal, and `instanceof` on
-    /// either is a TypeError rather than a wrong answer.</summary>
+    /// <summary>A value type of the vocabulary's is a class on the other side too, so its arm asks for it (#3163): the null check
+    /// it had took every value. An enum's member is a string, or the box that says which enum it is of, and never a class.</summary>
     [Fact]
-    public void AValueTypeAndAnEnumKeepTheNullCheck()
+    public void AValueTypeTestsItsClass_AndAnEnumNamesNone()
     {
         var js = Convert("return any switch { EdgeInsets e => 1f, Variant v => 2f, _ => 0f };");
 
-        Assert.DoesNotContain("instanceof EdgeInsets", js);
+        Assert.Contains("instanceof EdgeInsets", js);
         Assert.DoesNotContain("instanceof Variant", js);
+        Assert.Contains("'eQuantic.UI.Primitives.Variant'", js);
     }
 }
