@@ -166,7 +166,8 @@ public sealed class TextInputSession
     /// <summary>
     /// The field's state once a keyboard was shown <paramref name="shown"/> and its text came to hold
     /// <paramref name="holds"/>: what a person typed while the app was busy goes in as the new text does, after it. The
-    /// letters are the field's, typed at its caret, so a shell hands this state to <see cref="Update"/> and shows it.
+    /// letters are the field's, typed at its caret, so a shell hands this state to <see cref="Update"/> and shows it. With
+    /// nothing typed it is <paramref name="shown"/>, its selection included.
     /// </summary>
     /// <param name="shown">The state the shell put into the keyboard's text.</param>
     /// <param name="holds">What that text holds after it.</param>
@@ -174,6 +175,7 @@ public sealed class TextInputSession
     {
         if (!holds.StartsWith(shown.Text, StringComparison.Ordinal))
             return TextEditingValue.Collapsed(holds, holds.Length);
+        if (holds.Length == shown.Text.Length) return shown;
         var typed = holds[shown.Text.Length..];
         return TextEditingValue.Collapsed(
             string.Concat(shown.Text.AsSpan(0, shown.SelectionStart), typed, shown.Text.AsSpan(shown.SelectionEnd)),

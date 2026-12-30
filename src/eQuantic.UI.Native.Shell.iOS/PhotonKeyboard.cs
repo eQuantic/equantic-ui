@@ -70,27 +70,29 @@ internal sealed class PhotonKeyboard : IDisposable
     /// proxy took since the caret left, and the letters UIKit still holds, the app having been busy. UIKit
     /// types those when the proxy takes another text, and not when it takes its own or its selection
     /// again, so it is given one: the proxy is about to be another field's, or nobody's. A field the caret
-    /// is still in is left alone, and with it the word being typed there.
+    /// is still in is left alone, and with it the word being typed there. The proxy keeps what the field
+    /// was given, so asking twice before the frame gives it the same.
     /// </summary>
     internal void Finish()
     {
         if (!_session.HasLeft) return;
         var left = Held();
         var other = left.Text.Length == 0 ? " " : "";
-        string holds;
+        string finished;
         _applying = true;
         try
         {
             _proxy.Text = other;
-            holds = _proxy.Text ?? "";
-            _proxy.Text = left.Text;
+            var holds = _proxy.Text ?? "";
+            var typed = holds.StartsWith(other, StringComparison.Ordinal) ? holds[other.Length..] : "";
+            finished = TextInputSession.WithTyped(left, left.Text + typed).Text;
+            _proxy.Text = finished;
         }
         finally
         {
             _applying = false;
         }
-        var typed = holds.StartsWith(other, StringComparison.Ordinal) ? holds[other.Length..] : "";
-        _session.Finish(typed.Length == 0 ? left.Text : TextInputSession.WithTyped(left, left.Text + typed).Text);
+        _session.Finish(finished);
     }
 
     /// <summary>Does what the session says after a frame: open, start over, close, or take the

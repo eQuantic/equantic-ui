@@ -466,6 +466,10 @@ public class PhoneKeyboardTests
         TextInputSession.WithTyped(new TextEditingValue(shown, anchor, extent), holds)
             .Should().Be(TextEditingValue.Collapsed(text, caret));
 
+    [Fact]
+    public void AStateShownWithNothingTyped_KeepsItsSelection() =>
+        TextInputSession.WithTyped(new TextEditingValue("ABC", 0, 2), "ABC").Should().Be(new TextEditingValue("ABC", 0, 2));
+
     /// <summary>A phone's Done submits the field and puts the keyboard away with the edit.</summary>
     [Fact]
     public void TheActionKey_SubmitsTheField_AndEndsTheEdit()
