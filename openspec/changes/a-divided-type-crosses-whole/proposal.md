@@ -25,5 +25,5 @@ A partial type is ordinary C#: a page beside its data, a catalogue in one file p
 
 ## Impact
 
-- Specs: `transpiler-classes`, `transpiler-interfaces`, `transpiler-names`, `referenced-projects`, `client-boundary`.
+- Specs: `transpiler-classes`, `transpiler-interfaces`, `transpiler-names`, `referenced-projects`, `client-boundary`, `runtime-regex`.
 - Code: `CodeGen/Extensions/DividedTypeExtensions.cs` and every pass that read one declaration of a type.

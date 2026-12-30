@@ -139,7 +139,6 @@ public sealed class ReferencedProjectRefusalTests
         built.Failed.Should().BeTrue("the library's Stamp reaches the library's Guard, and the page reaches the app's");
         built.Errors.Split('\n').Should().ContainSingle(line => line.Contains("error EQ1005"))
             .Which.Should().StartWith(solution.FileOf("Common", "Guard.cs") + "(");
-        built.Errors.Should().NotContain("EQ1006", "two types of one full name are not one type declared twice");
     }
 
     /// <summary>The Domain's Order: an entity with server code, which no browser can run.</summary>
@@ -556,7 +555,7 @@ public sealed class ReferencedProjectRefusalTests
     public void TwoTypesOfOneNameInOneFile_BothReached_IsTheCollision()
     {
         // And when a page does reach both, they are two types wanting one module: the collision,
-        // each named by its own namespace, never one type declared twice.
+        // each named by its own namespace, never one type divided over its declarations.
         using var solution = new Solution()
             .Library("Common", files: [("Statuses.cs", TwoStatuses.Replace("File.ReadAllText(\"status.txt\")", "\"stored\""))])
             .App("App", references: ["Common"], globalUsings: SharedLibrary.Factories, files:
@@ -566,7 +565,7 @@ public sealed class ReferencedProjectRefusalTests
         var built = solution.Build();
 
         built.Failed.Should().BeTrue();
-        built.Errors.Should().Contain("error EQ1005").And.NotContain("EQ1006").And.NotContain("EQ2009");
+        built.Errors.Split('\n').Where(line => line.Contains("error EQ")).Should().ContainSingle().Which.Should().Contain("EQ1005");
     }
 
     [Fact]

@@ -54,6 +54,34 @@ public class APartialTypeCrossesWholeTests
         built.Module("Home").Should().Contain("extends StatefulComponent").And.Contain("build(").And.Contain("told(").And.MatchRegex(@"_taps\b[^;\n]*= 3");
     }
 
+    /// <summary>A page is one by the half that says its route and an entry of the bundle with it, whichever file that is and wherever it stands.</summary>
+    [Theory]
+    [InlineData("Screens/Home.cs", "Screens/Home.Route.cs")]
+    [InlineData("Shown/Z.cs", "Other/A.cs")]
+    [InlineData("Shown/A.cs", "Other/Z.cs")]
+    public void APageWhoseRouteIsInAnotherFile_IsAnEntryOfTheBundle(string view, string route)
+    {
+        var built = Build((view, Page("1")), (route, Uses + "[Page(\"/there\")]\npublic sealed partial class Home;\n"));
+
+        built.Errors.Split('\n').Where(line => line.Length > 0).Should().ContainSingle()
+            .Which.Should().Contain("Embedded Bun not found", "only a build with an entry asks for the bundler, and this harness hands none");
+        built.Module("Home").Should().Contain("extends StatelessComponent").And.Contain("build(");
+    }
+
+    /// <summary>Two halves that say nothing are a type still, and a page that makes one gets its module.</summary>
+    [Theory]
+    [InlineData("public partial class T;", "public partial class T;")]
+    [InlineData("public partial class T { }", "public partial class T;")]
+    [InlineData("public partial record T;", "public partial record T { }")]
+    public void ATypeWhoseHalvesAreBothEmpty_IsAModule(string first, string second)
+    {
+        var built = Build(("Model/T.cs", Model(first)), ("Model/T.More.cs", Model(second)), ("Screens/Home.cs", Page("(new T() is T)")));
+
+        built.Failed.Should().BeFalse(built.Errors);
+        built.Errors.Should().BeEmpty();
+        built.Module("T").Should().Contain("class T");
+    }
+
     [Theory]
     [InlineData("public partial class T { public string A() => \"a\"; }", "public partial class T { public string B() => \"b\"; }", "new T().A() + new T().B()")]
     [InlineData("public partial record T { public string A() => \"a\"; }", "public partial record T { public string B() => \"b\"; }", "new T().A() + new T().B()")]
@@ -134,6 +162,25 @@ public class APartialTypeCrossesWholeTests
         built.Failed.Should().BeTrue();
         built.Errors.Split('\n').Where(line => line.Contains(": error EQ")).Should().ContainSingle()
             .Which.Should().StartWith(solution.FileOf("App", "Model/T.Files.cs") + "(4,").And.Contain("EQ2112");
+    }
+
+    /// <summary>In a project the app references as in the app.</summary>
+    [Fact]
+    public void ServerCodeInTheSecondHalfOfAReferencedProjectsType_IsRefusedInItsOwnFile()
+    {
+        using var solution = new Solution()
+            .Library("Common", files:
+            [
+                ("T.cs", "namespace Common;\n\npublic partial class T { public int A() => 1; }\n"),
+                ("T.Files.cs", "namespace Common;\n\n\n\npublic partial class T { public bool Has(string path) => System.IO.File.Exists(path); }\n"),
+            ])
+            .App("App", references: ["Common"], globalUsings: SharedLibrary.Factories, files:
+                [("Screens/Home.cs", Page("new Common.T().A()").Replace("using App.Model;\n", ""))]);
+        var built = solution.Build();
+
+        built.Failed.Should().BeTrue();
+        built.Errors.Split('\n').Where(line => line.Contains(": error EQ")).Should().ContainSingle()
+            .Which.Should().StartWith(solution.FileOf("Common", "T.Files.cs") + "(5,").And.Contain("EQ2112");
     }
 
     [Theory]
@@ -217,6 +264,26 @@ public class APartialTypeCrossesWholeTests
         built.Failed.Should().BeTrue();
         built.Errors.Split('\n').Where(line => line.Contains(": error EQ")).Should().ContainSingle()
             .Which.Should().StartWith(solution.FileOf("App", "Screens/Home.cs") + "(10,").And.Contain("EQ2010").And.Contain("[GeneratedRegex]");
+    }
+
+    /// <summary>What each of .NET's generators writes, called by a Server Action and then by what the page shows.</summary>
+    [Theory]
+    [InlineData("[System.Text.RegularExpressions.GeneratedRegex(@\"\\d+\")] private static partial System.Text.RegularExpressions.Regex Digits { get; }",
+        "private static partial System.Text.RegularExpressions.Regex Digits => new System.Text.RegularExpressions.Regex(System.IO.File.ReadAllText(\"x\"));", "Digits.IsMatch(\"7\")", "[GeneratedRegex]")]
+    [InlineData("[System.Runtime.InteropServices.LibraryImport(\"libc\")] private static partial int getpid();",
+        "private static partial int getpid() => System.IO.File.ReadAllText(\"x\").Length;", "getpid()", "[LibraryImport]")]
+    public void WhatDotNetsGeneratorsWrite_StaysOnTheServer(string declared, string generated, string called, string said)
+    {
+        var half = ("obj/Debug/generated/Home.g.cs", $"namespace App.Screens\n{{\n    partial class Home\n    {{\n        {generated}\n    }}\n}}\n");
+
+        var served = Build(("Screens/Home.cs", Page("1", declared + $"\n    [ServerAction] public async Task<string> Read() => \"\" + {called};")), half);
+        served.Failed.Should().BeFalse(served.Errors);
+        served.Errors.Should().BeEmpty();
+        served.Module("Home").Should().NotContain("ReadAllText").And.NotContain("getpid").And.NotContain("digits");
+
+        var shown = Build(("Screens/Home.cs", Page(called, declared)), half);
+        shown.Failed.Should().BeTrue();
+        shown.Errors.Split('\n').Where(line => line.Contains(": error EQ")).Should().ContainSingle().Which.Should().Contain("EQ2010").And.Contain(said);
     }
 
     /// <summary>A save that changes a body in one half writes the module again, as a cold build does.</summary>
