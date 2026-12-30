@@ -36,16 +36,16 @@ export class RenderManager {
    * the shell's DOM (and its focus) and only patches the changed content. What the outgoing page's
    * positions kept leaves with them, a scroll view's place included: the next page's own view starts at its
    * own offset in the element it takes over (#2641), and a shell that keeps its place is a layout's
-   * (`UseLayout`). With no previous tree it falls back to a clean {@link mount}.
+   * (`UseLayout`). With no previous tree it falls back to a clean {@link mount}. Answers `node`, the baseline of the next one.
    */
-  adopt(node: HtmlNode, container: HTMLElement, previousNode: HtmlNode | null): void {
+  adopt(node: HtmlNode, container: HTMLElement, previousNode: HtmlNode | null): HtmlNode {
     if (!previousNode) {
       this.mount(node, container);
-      return;
+      return node;
     }
     this.container = container;
     getReconciler().reconcile(container, previousNode, node, 0);
-    this.previousVirtualDom = node;
+    return (this.previousVirtualDom = node);
   }
 
   /** The virtual tree currently reflected in the DOM (kept in sync by mount/hydrate/update/adopt). */

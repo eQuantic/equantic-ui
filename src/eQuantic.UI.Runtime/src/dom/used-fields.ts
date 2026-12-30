@@ -6,6 +6,7 @@
  */
 
 import { keepTheCaret } from './caret';
+import type { HydrationResult } from './reconciler';
 
 /**
  * The attributes of `field` a person changed, which are theirs: its live state stands apart from what its markup alone shows,
@@ -106,11 +107,12 @@ function handOver(from: Field, to: Field): boolean {
 }
 
 /**
- * Says to the page what was done with `fields`, in the order of the document, as the browser would have: `input`, and `change`
- * for one the person is done with, which a text field that still has the focus is not.
+ * Says to the page what was done with the fields `hydration` found used, in the order of the document, as the browser would
+ * have: `input`, and `change` for one the person is done with, which a text field that still has the focus is not. The page
+ * calls it once it is mounted, and answers what it answers.
  */
-export function sayWhatWasUsed(fields: readonly Element[]): void {
-  for (const field of fields) {
+export function sayWhatWasUsed(hydration: HydrationResult): HydrationResult {
+  for (const field of hydration.used) {
     const typed =
       field instanceof HTMLTextAreaElement ||
       (field instanceof HTMLInputElement && !/^(checkbox|radio|file)$/.test(field.type));
@@ -120,4 +122,5 @@ export function sayWhatWasUsed(fields: readonly Element[]): void {
     if (!typed || field !== document.activeElement)
       field.dispatchEvent(new Event('change', { bubbles: true }));
   }
+  return hydration;
 }

@@ -47,8 +47,7 @@ function live(markup: string, use: () => void = () => {}, client = markup): Hydr
   use();
   const result = new RenderManager().hydrate(tree, container);
   expect(heard).toEqual([]);
-  sayWhatWasUsed(result.used);
-  return result;
+  return sayWhatWasUsed(result);
 }
 
 describe('a field used before the page was live', () => {

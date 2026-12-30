@@ -135,14 +135,12 @@ export class LayoutHost {
   hydrate(container: HTMLElement): HydrationResult {
     const result = this.renderManager.hydrate(this.render(), container);
     this.mounted = true;
-    sayWhatWasUsed(result.used);
-    return result;
+    return sayWhatWasUsed(result);
   }
 
   /** Takes over a root another document drew (a page written as DOM, shown without the layout). */
   mountReconcile(container: HTMLElement, previousNode: HtmlNode | null): HtmlNode {
-    const node = this.render();
-    this.renderManager.adopt(node, container, previousNode);
+    const node = this.renderManager.adopt(this.render(), container, previousNode);
     this.mounted = true;
     return node;
   }
