@@ -87,8 +87,22 @@ const madeOver = new WeakMap<object, Map<Function | string, Function>>();
 const madeOfStatics = new Map<string, Function>();
 const overs = new WeakMap<Function, Function>();
 
+/** The target of an extension's delegate over null, which .NET finds equal to another over null. */
+const nothing = {};
+
 /** The delegates made over a text, by the signature and the text: a text is no key a `WeakMap` takes. */
 const madeOverTexts = new Found<string>();
+
+type Struct = { constructor?: { $zero?: unknown }; $clone?: () => unknown };
+
+/** The box .NET makes of `target`, a struct, for each delegate made over it, or undefined where it is no struct: its twin
+ * carries a zero (`$zero`), and one a method may write carries its copy (`$clone`). Asked where `open` says generic code
+ * knows the target by a type parameter, which is where the build cannot say. */
+function boxOf<T>(target: T, open: boolean): T | undefined {
+  const value = target as Struct | null | undefined;
+  if (!open || value?.constructor?.$zero === undefined) return undefined;
+  return (value.$clone?.() ?? value) as T;
+}
 
 function madeOnce<T extends Function>(target: object, method: Function | string, make: () => T): T {
   let methods = madeOver.get(target);
@@ -100,11 +114,14 @@ function madeOnce<T extends Function>(target: object, method: Function | string,
 
 /**
  * The delegate of `method` over `target`: one for a target and a method, so `==`, `Equals` and `-=` find a
- * handler made from the group again (#959). The entry lives as long as its target does.
+ * handler made from the group again (#959). The entry lives as long as its target does. A struct, which `open` says
+ * the target may be, has a delegate of its own each time.
  */
-export function boundDelegate<T extends Function>(target: object, method: T): T {
+export function boundDelegate<T extends Function>(target: object, method: T, open = false): T {
   // A value the browser holds as a primitive is no key, and carries no identity to compare by.
   if (typeof target !== 'object' && typeof target !== 'function') return method.bind(target) as T;
+  const box = boxOf(target, open);
+  if (box !== undefined) return method.bind(box) as T;
   return madeOnce(target, method, () => method.bind(target) as T);
 }
 
@@ -112,8 +129,8 @@ export function boundDelegate<T extends Function>(target: object, method: T): T 
  * The delegate `make` writes over `target` of a method no function of a twin stands for, which `method`, its .NET
  * signature, names: `list.Clear`, an extension's group. One for a target and a signature, as {@link boundDelegate}
  * makes one for a target and a function (#3329). A number or a bool is a value, which .NET boxes each time the
- * delegate is made, so each of those is a delegate of its own. So is a struct, which `open` says the target may be, where
- * generic code knows it by a type parameter: its twin carries a zero (`$zero`).
+ * delegate is made, so each of those is a delegate of its own, and so is a struct, as in {@link boundDelegate}. An
+ * extension's over null is one too, where `make` refuses no null.
  */
 export function delegateOf<T, D extends Function>(
   target: T,
@@ -121,16 +138,17 @@ export function delegateOf<T, D extends Function>(
   make: (target: T) => D,
   open = false,
 ): D {
-  const type = (target as { constructor?: { $zero?: unknown } } | null | undefined)?.constructor;
-  if (open && type?.$zero !== undefined) return make(target);
+  const box = boxOf(target, open);
+  if (box !== undefined) return make(box);
   if (typeof target === 'string')
     return madeOverTexts.find(
       method + target,
       () => true,
       () => make(target),
     );
-  return (typeof target === 'object' && target !== null) || typeof target === 'function'
-    ? madeOnce(target, method, () => make(target))
+  const key = target ?? nothing;
+  return typeof key === 'object' || typeof key === 'function'
+    ? madeOnce(key, method, () => make(target))
     : make(target);
 }
 

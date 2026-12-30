@@ -187,6 +187,21 @@ describe('a delegate of a method no twin carries (#3329)', () => {
     expect(delegateOf(gate, 'void Dispose()', close, true)).not.toBe(
       delegateOf(gate, 'void Dispose()', close, true),
     );
+    expect(boundDelegate(door, clear, true)).toBe(boundDelegate(door, clear));
+    expect(boundDelegate(gate, clear, true)).not.toBe(boundDelegate(gate, clear, true));
+    // Each is over a copy of its own, where a method of the struct may write it.
+    const wheel = {
+      ran: 0,
+      constructor: { $zero: () => wheel },
+      $clone: () => ({ ...wheel }),
+      run(): number {
+        return ++this.ran;
+      },
+    };
+    const run = boundDelegate(wheel, wheel.run, true);
+    expect([run(), run(), wheel.ran]).toEqual([1, 2, 0]);
+    expect(delegateOf(wheel, 'int Run()', (target) => () => target.run(), true)()).toBe(1);
+    expect(wheel.ran).toBe(0);
     // Known by an interface it is the one box C# made of it.
     expect(delegateOf(gate, 'void Dispose()', close)).toBe(
       delegateOf(gate, 'void Dispose()', close),
@@ -198,8 +213,16 @@ describe('a delegate of a method no twin carries (#3329)', () => {
       throw new Error('refused');
     };
     expect(() => delegateOf(null, 'void Clear()', refused)).toThrow('refused');
-    expect(delegateOf(null, 'int Ext.Count(string)', () => () => 0)()).toBe(0);
+    expect(() => delegateOf(null, 'void Clear()', refused)).toThrow('refused');
     expect(() => delegateOf(null, 'void Dispose()', refused, true)).toThrow('refused');
+  });
+
+  it('is one over null for an extension, which takes one', () => {
+    const count = (text: unknown) => () => (text === null ? 0 : 1);
+    const counted = delegateOf(null, 'int Ext.Count(string)', count);
+    expect(counted()).toBe(0);
+    expect(delegateOf(null, 'int Ext.Count(string)', count)).toBe(counted);
+    expect(delegateOf(null, 'int Ext.Length(string)', count)).not.toBe(counted);
   });
 
   it('is the first one made of a static method', () => {

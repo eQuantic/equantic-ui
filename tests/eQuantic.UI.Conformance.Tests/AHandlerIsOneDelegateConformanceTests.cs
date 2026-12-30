@@ -146,7 +146,19 @@ public class AHandlerIsOneDelegateConformanceTests
 
         public class Door : IDisposable { public int Closed; public void Dispose() => Closed++; }
         public readonly struct Gate(int n) : IDisposable { public int Number { get; } = n; public void Dispose() { } }
-        public struct Hatch : IDisposable { public int Closed; public void Dispose() => Closed++; }
+        public interface IShuts { int Closed { get; } }
+        public struct Hatch : IDisposable, IShuts { public int Closed { get; private set; } public void Dispose() => Closed++; }
+
+        public interface IRuns { void Run(); int Ran { get; } }
+        public class Engine : IRuns { public int Ran { get; private set; } public void Run() => Ran++; }
+        public struct Wheel : IRuns { public int Ran { get; private set; } public void Run() => Ran++; }
+        public readonly record struct Spoke(int Ran) : IRuns { public void Run() { } }
+
+        public static class Marks
+        {
+            public static string Said(this string? text) => text ?? "none";
+            public static string Told(this Base? one) => one is null ? "none" : "one";
+        }
 
         public class Node
         {
@@ -176,8 +188,10 @@ public class AHandlerIsOneDelegateConformanceTests
             public static Func<T, bool> Asks<T>(IEquatable<T> face) => face.Equals;
             public static bool Closes<T>(T item) where T : IDisposable { Action a = item.Dispose, b = item.Dispose; return a == b; }
             public static bool ClosesObject<T>(T item) where T : class, IDisposable { Action a = item.Dispose, b = item.Dispose; return a == b; }
-            public static int Named<T>(this T item) => 1;
-            public static bool Reaches<T>(T item) where T : class { Func<int> a = item.Named, b = item.Named; return a == b; }
+            public static bool Runs<T>(T item) where T : IRuns { Action a = item.Run, b = item.Run; return a == b; }
+            public static int RanAfter<T>(T item) where T : IRuns { Action a = item.Run; a(); a(); return item.Ran; }
+            public static int ClosedAfter<T>(T item) where T : IDisposable, IShuts { Action a = item.Dispose; a(); a(); return item.Closed; }
+            public static bool RunsObject<T>(T item) where T : class, IRuns { Action a = item.Run, b = item.Run; return a == b; }
             public static bool Finds<T>(List<T> list) { Func<T, bool> a = list.Contains, b = list.Contains; return a == b; }
         }
 
@@ -269,6 +283,10 @@ public class AHandlerIsOneDelegateConformanceTests
             ("two extensions' of one name", "var one = new Base(); var x = First.FirstUse.Of(one); var y = Second.SecondUse.Of(one); return $\"{x == First.FirstUse.Of(one)}|{x == y}|{x()}|{y()}\";"),
             ("an extension's of a class with statics", "var one = new Base(); Func<int> x = one.Asked, y = one.Asked; return x == y;"),
             ("an extension's of a text", "var text = \"abc\"; Func<int> x = text.Wide, y = text.Wide, z = \"abcd\".Wide; return $\"{x == y}|{x == z}|{x()}\";"),
+            ("an extension's of nothing", "Base? none = null; string? text = null; Func<string> x = none.Told, y = none.Told, z = text.Said, w = text.Said; return $\"{x == y}|{z == w}|{object.Equals(x, z)}|{x()}|{z()}\";"),
+            ("an extension's of nothing, beside the one by its class's name", "Base? none = null; Func<string> x = none.Told; Func<Base?, string> y = Marks.Told; return $\"{object.Equals(x, y)}|{x()}|{y(new Base())}\";"),
+            ("an app's own interface's, over a type parameter", "return $\"{Generic.Runs(new Engine())}|{Generic.RunsObject(new Engine())}|{Generic.Runs(new Wheel())}|{Generic.Runs(new Spoke(1))}\";"),
+            ("an app's own interface's, over a copy of a struct of a type parameter", "return $\"{Generic.RanAfter(new Engine())}|{Generic.RanAfter(new Wheel())}|{Generic.ClosedAfter(new Hatch())}\";"),
             ("a struct's, each over a box of its own", "var cell = new Cell { Value = 3 }; Func<int> x = cell.Read, y = cell.Read; return $\"{x == y}|{x()}\";"),
             ("a readonly struct's", "var mark = new Mark(3); Func<int> x = mark.Read, y = mark.Read; return $\"{x == y}|{x()}\";"),
             ("a record's", "var one = new Person(\"Ada\"); Func<string> x = one.Says, y = one.Says, z = new Person(\"Ada\").Says; return $\"{x == y}|{x == z}\";"));

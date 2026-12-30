@@ -34,7 +34,7 @@ internal static class DelegateIdentity
         context.UsedHelpers.Add(Eq.Import);
         // The receiver is read ONCE, as C# reads it when the delegate is made: written twice, a receiver that is a call
         // ran twice (`make().value.bind(make())`, #619). The template binds a part used twice and inlines a plain name.
-        return JsExpr.Template($"{Eq.DelegateBound}({{0}}, {{0}}.{name})", receiver);
+        return JsExpr.Template($"{Eq.DelegateBound}({{0}}, {{0}}.{name}{(MayBeAStruct(type) ? ", true" : "")})", receiver);
     }
 
     /// <summary>
@@ -50,16 +50,18 @@ internal static class DelegateIdentity
     }
 
     /// <summary>The delegate <paramref name="made"/> is, over <paramref name="receiver"/>, which it names
-    /// <paramref name="holder"/>: one for the receiver and <paramref name="signature"/>. A receiver known by a type
-    /// parameter no constraint makes a reference (<c>T item</c> where <c>T : IDisposable</c>) may be a struct, which the
-    /// runtime asks its twin.</summary>
+    /// <paramref name="holder"/>: one for the receiver and <paramref name="signature"/>.</summary>
     internal static JsExpr Over(ITypeSymbol? type, JsExpr receiver, string signature, string holder, JsExpr made, ConversionContext context)
     {
         context.UsedHelpers.Add(Eq.Import);
         var arguments = new List<JsExpr> { receiver, JsExpr.Literal(JsStringLiteral.Quote(signature)), JsExpr.Arrow(holder, made) };
-        if (type is ITypeParameterSymbol { IsReferenceType: false }) arguments.Add(JsExpr.Literal("true"));
+        if (MayBeAStruct(type)) arguments.Add(JsExpr.Literal("true"));
         return JsExpr.Call(JsExpr.Identifier(Eq.DelegateOf), arguments);
     }
+
+    /// <summary>Whether the receiver may be a struct though its type does not say so, which the runtime then asks its twin:
+    /// one known by a type parameter no constraint makes a reference (<c>T item</c> where <c>T : IDisposable</c>).</summary>
+    private static bool MayBeAStruct(ITypeSymbol? type) => type is ITypeParameterSymbol { IsReferenceType: false };
 
     /// <summary>The delegate <paramref name="made"/> is of a method with no target: one for <paramref name="signature"/>,
     /// whose code reads nothing of the place that names it.</summary>
