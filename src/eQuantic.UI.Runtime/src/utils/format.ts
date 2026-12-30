@@ -8,9 +8,9 @@
  * culture whose data did not travel. Anything outside what is pinned is refused where the developer can
  * see it, never approximated at runtime.
  *
- * This is the front door. It writes what JavaScript has of its own, a number by `number-text.ts`, and asks
- * any other value for its text ({@link TEXT}): it named the decimal, the four dates, the duration and the
- * enums to recognise them, so a page that wrote an `int` downloaded them all (#3044).
+ * This is the front door of a FORMAT: a number's is written by `number-text.ts`, and any other value is asked for its text
+ * ({@link TEXT}), so it names no type (#3044). A value C# gives no format writes its own text, in `plain-text.ts`, and a page
+ * that gives none never reaches this file (#3045).
  *
  * Every formatter reads the ACTIVE format culture, and a page with none installed is in the
  * invariant culture: it used to pass `undefined` to `Intl`, which is "whatever locale the browser is
@@ -20,7 +20,8 @@
 
 import { exception } from './exceptions';
 import { inInvariantCulture } from './format-culture';
-import { numberText, type NumberKind } from './number-text';
+import { numberText } from './number-text';
+import { aligned, plain, type NumberKind } from './plain-text';
 import { answers, NUMBER, TEXT, type TypedNumber } from './protocols';
 
 /**
@@ -64,148 +65,16 @@ export function format(
   const spec = format || null;
   const of = kind ?? 'unknown';
   // Nothing is still aligned: `$"[{n,4}]"` is "[    ]" for a null n.
-  return pad(invariant ? inInvariantCulture(() => textOf(value, spec, of)) : textOf(value, spec, of), alignment);
+  return aligned(invariant ? inInvariantCulture(() => textOf(value, spec, of)) : textOf(value, spec, of), alignment);
 }
 
-/**
- * A value's text, in a format or, with none, its own: what its `ToString()` writes in the culture in force, which
- * is what .NET writes for `{0}`, `$"{x}"`, `"v=" + x` and `x.ToString()` alike (#454). A number is
- * the shortest text that reads back, in .NET's notation (1E+21, which toLocaleString never writes),
- * in the culture's symbols and with no grouping, a float in its own digits; a negative integer's
- * minus sign is the culture's (sv-SE writes U+2212); a date is its type's own pattern. `String(v)`
- * was the old answer and it is invariant, so the one shape everybody writes was the one that quietly
- * disagreed with the server.
- */
+/** A value's text in a format, or its own ({@link plain}) where it is given none. */
 function textOf(value: unknown, format: string | null, kind: NumberKind): string {
-  if (value === null || value === undefined) return '';
+  if (format === null || value === null || value === undefined) return plain(value, kind);
   if (typeof value === 'number' || typeof value === 'bigint') return numberText(value, format, kind);
-  if (typeof value === 'boolean') return value ? 'True' : 'False';
-  // A number held with its type: one of string.Format's, or a boxed float, which writes its own digits (#768).
   if (answers(value, NUMBER)) return numberText(value[NUMBER].value, format, value[NUMBER].kind);
-  if (answers(value, TEXT)) return value[TEXT](format);
   // What takes no format writes its own text, as a value that is not IFormattable does in .NET.
-  return isPair(value) ? pairText(value) : String(value);
-}
-
-/**
- * What the type says of a value that the value cannot, where the compiler writes it into text: a
- * number's kind (a float's own digits, an integer's unsigned zero), or a function that writes a value
- * the formatter cannot read (an enum's member name, a data twin's own record text, a tuple's and an
- * anonymous object's own text). A `Curve`'s points are floats, `'single'`, and a float writes the
- * single's own digits, `0.2` where the double under it reads `0.20000000298023224` (#518). A value
- * that says nothing (`null`, or no entry at all) is written from what it holds, a number as a double.
- */
-export type Printed = NumberKind | ((value: any) => string);
-
-/**
- * A member a record's text prints: its C# name, read under its twin's name (the name with its first
- * letter lowered, as `TwinName` names it), with what its type says ({@link Printed}).
- */
-export type PrintedMember = string | readonly [string, Printed];
-
-/** A value written as a concatenation writes it (#454), by what its type says ({@link Printed}). */
-export function printed(value: unknown, how: Printed | null | undefined): string {
-  return typeof how === 'function' ? how(value) : format(value, null, undefined, undefined, how ?? undefined);
-}
-
-/**
- * The text .NET writes for a record, `Name { A = 1, B = x }` as `PrintMembers` lists it: the members
- * .NET prints, in its order, each written as a concatenation writes it (#454), a number in the
- * culture in force, a null as nothing, a bool as `True`. A record the browser holds as a class and one
- * it holds as plain data (`[TwinIsData]`, whose own string would be `[object Object]`) both write it
- * here, from the same members the compiler writes for its `ToString` method group
- * ({@link recordTextGroup}). An anonymous object's text is a record's with no name, `{ A = 1, B = x }`
- * and `{ }`, as the `ToString` C# writes for an anonymous type has it: the compiler passes an empty
- * name for one. A null value is the empty string, as `$"{value}"` is.
- */
-export function recordText(value: unknown, name: string, members: readonly PrintedMember[]): string {
-  if (value === null || value === undefined) return '';
-  const data = value as Record<string, unknown>;
-  const written = members.map((member) => {
-    const [label, how] = typeof member === 'string' ? [member, undefined] : member;
-    return `${label} = ${printed(data[label.charAt(0).toLowerCase() + label.slice(1)], how)}`;
-  });
-  const body = written.length === 0 ? '{ }' : `{ ${written.join(', ')} }`;
-  return name === '' ? body : `${name} ${body}`;
-}
-
-/**
- * The text .NET writes for a value tuple, `(1, a)` as `ValueTuple.ToString` writes it (#762): each
- * element as its own `ToString` writes it in the culture in force, a null one as nothing, between
- * parentheses and separated by `, `. A tuple is an array here, whose own string is JavaScript's
- * `1,a`, and one of eight elements or more is ONE array, which .NET nests in `Rest` and writes flat.
- * The compiler hands what each element's type says ({@link Printed}), in order, up to the last that
- * says anything. A null value, an empty `Nullable` tuple, is the empty string.
- */
-export function tupleText(value: unknown, elements: readonly (Printed | null)[] = []): string {
-  if (value === null || value === undefined) return '';
-  return `(${(value as readonly unknown[]).map((item, at) => printed(item, elements[at])).join(', ')})`;
-}
-
-/**
- * The method group `value.ToString` of a value tuple, `Func<string> text = pair.ToString`: a delegate
- * writing the {@link tupleText} of the value as it is when the delegate is made, which the compiler
- * passes here, so it is read once, where C# copies it into the delegate.
- */
-export function tupleTextGroup(value: unknown, elements: readonly (Printed | null)[] = []): () => string {
-  return () => tupleText(value, elements);
-}
-
-/**
- * The text .NET writes for a `KeyValuePair`, `[key, value]`, each half as a concatenation writes it,
- * a null one as nothing, by what its type says ({@link Printed}). An empty `Nullable` one writes nothing.
- */
-export function pairText(value: unknown, parts: readonly (Printed | null)[] = []): string {
-  if (value === null || value === undefined) return '';
-  const pair = value as { readonly key: unknown; readonly value: unknown };
-  return `[${printed(pair.key, parts[0])}, ${printed(pair.value, parts[1])}]`;
-}
-
-/** The delegate of a `KeyValuePair`'s `ToString` method group: {@link pairText} of the value it was made with. */
-export function pairTextGroup(value: unknown, parts: readonly (Printed | null)[] = []): () => string {
-  return () => pairText(value, parts);
-}
-
-/** Whether a value is a `KeyValuePair`, which alone among the arrays here answers `key` and `value`. */
-function isPair(value: unknown): boolean {
-  return Array.isArray(value) && 'key' in value && 'value' in value;
-}
-
-/**
- * The method group `value.ToString` of a value the browser holds as data, `Func<string> text =
- * curve.ToString`: a delegate writing the {@link recordText} of the value as it is when the delegate
- * is made, over the members a call writes. The compiler passes the receiver here, so it is read once,
- * where C# copies it into the delegate.
- */
-export function recordTextGroup(
-  value: unknown,
-  name: string,
-  members: readonly PrintedMember[],
-): () => string {
-  return () => recordText(value, name, members);
-}
-
-/**
- * The method group `value.ToString` of a value whose text the compiler writes from its type, where no
- * group of its own writes it (an enum's member name, an array's or a list's type name): a delegate
- * writing `write` of the value as it is when the delegate is made, which the compiler passes here, so it
- * is read once, where C# copies it into the delegate, and refused there when it is null (#913).
- */
-export function textGroup(value: unknown, write: (value: any) => string): () => string {
-  return () => write(value);
-}
-
-/** Text in a field of `|alignment|` characters: a positive width aligns right, a negative left. */
-function pad(result: string, alignment?: number): string {
-  if (alignment) {
-    const width = Math.abs(alignment);
-    if (result.length < width) {
-      const padding = ' '.repeat(width - result.length);
-      return alignment > 0 ? padding + result : result + padding;
-    }
-  }
-
-  return result;
+  return answers(value, TEXT) ? value[TEXT](format) : plain(value, kind);
 }
 
 const FORMAT_INDEX =

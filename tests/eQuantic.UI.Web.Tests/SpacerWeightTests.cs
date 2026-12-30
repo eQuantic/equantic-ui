@@ -29,7 +29,7 @@ public class SpacerWeightTests
     {
         var rigid = Spacer.Fixed(24);
         rigid.Flex.Should().Be(0, "the rigid form has no weight, only a length");
-        rigid.FixedLength.Should().Be(24);
+        rigid.FixedLength.Should().Be((Space)24);
         Components.UI.Gap(24).Flex.Should().Be(0);
 
         var row = new Row(gap: 0);

@@ -33,7 +33,7 @@ export abstract class Element {
         let slots: number[] = [];
         for (let at: Element | null = this; !(at == null) && at.depth > depth; at = at.parent) $eq.collections.listAdd(slots, at.slot);
         $eq.collections.listReverse(slots);
-        return $eq.text.join('.', slots, ($value) => $eq.text.format($value, null, undefined, undefined, 'int32'));
+        return $eq.text.join('.', slots, ($value) => $eq.text.plain($value, 'int32'));
     }
 
     abstract childAt(slot: number): Element | null;

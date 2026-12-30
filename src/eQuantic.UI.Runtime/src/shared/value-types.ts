@@ -6,7 +6,7 @@
  * float→SizeValue conversion has no JS equivalent — the node classes normalize raw numbers instead.
  */
 
-import { round as dotnetRound } from '../utils/dotnet-math';
+import { round as dotnetRound } from '../utils/rounding';
 import { Boxed } from '../utils/box';
 import { exception } from '../utils/exceptions';
 import { heldType } from '../utils/unboxing';
@@ -474,42 +474,6 @@ export class WebContent {
   }
 }
 
-/** Four insets and their sums, which C# reads off `EdgeInsets` and `ResolvedInsets` alike. */
-abstract class InsetSums {
-  constructor(
-    readonly start = 0,
-    readonly top = 0,
-    readonly end = 0,
-    readonly bottom = 0,
-  ) {}
-
-  get horizontal(): number {
-    return f(this.start + this.end);
-  }
-
-  get vertical(): number {
-    return f(this.top + this.bottom);
-  }
-}
-
-export class EdgeInsets extends InsetSums {
-  // Each held as the C# `float` holds it: the lowering builds insets of its own, to hold the content still under a
-  // state's border.
-  constructor(start = 0, top = 0, end = 0, bottom = 0) {
-    super(Math.fround(start), Math.fround(top), Math.fround(end), Math.fround(bottom));
-  }
-
-  static all(value: number): EdgeInsets {
-    return new EdgeInsets(value, value, value, value);
-  }
-
-  static symmetric(horizontal: number, vertical: number): EdgeInsets {
-    return new EdgeInsets(horizontal, vertical, horizontal, vertical);
-  }
-
-  static readonly zero = new EdgeInsets();
-}
-
 /**
  * SINGLE precision, because the subject is. Every component of this geometry is a C# `float`, so
  * every derived value is a float ADD or a float divide — and eqc emits `Math.fround` for exactly
@@ -533,7 +497,30 @@ export class LayoutMetrics {
 }
 
 /** Mirror of the C# `ResolvedInsets`: an inset once the theme has said what its steps mean, with the sums a measure reads. */
-export class ResolvedInsets extends InsetSums {}
+/** Mirror of the C# `ResolvedInsets`: four insets in dp, each held as the C# `float` holds it, and their sums. */
+export class ResolvedInsets {
+  readonly start: number;
+  readonly top: number;
+  readonly end: number;
+  readonly bottom: number;
+
+  constructor(start = 0, top = 0, end = 0, bottom = 0) {
+    this.start = f(start);
+    this.top = f(top);
+    this.end = f(end);
+    this.bottom = f(bottom);
+  }
+
+  /** C#'s `ResolvedInsets.Horizontal`. */
+  get horizontal(): number {
+    return f(this.start + this.end);
+  }
+
+  /** C#'s `ResolvedInsets.Vertical`. */
+  get vertical(): number {
+    return f(this.top + this.bottom);
+  }
+}
 
 /**
  * Mirror of the C# `Space`: a distance as the theme's spacing scale states it, which is either a STEP of the scale
@@ -575,6 +562,11 @@ export class Space {
    */
   static readonly $fromNumber = (value: number): Space => new Space('none', value);
 
+  /** C#'s record equality: the same rung as many times over, a literal and a step never the same. */
+  equals(other: unknown): boolean {
+    return other instanceof Space && this.step === other.step && this.value === other.value;
+  }
+
   /** C#'s `IsLiteral`: a literal number of dp, no rung of a scale. */
   get isLiteral(): boolean {
     return this.step === 'none';
@@ -606,6 +598,48 @@ export class Space {
   private withValue(value: number): Space {
     return Object.assign(Object.create(Space.prototype) as Space, this, { value: Math.fround(value) });
   }
+}
+
+/**
+ * Mirror of the C# `EdgeInsets`: each side a `Space`, a step of the theme's scale or a literal. An initializer and a
+ * `with` hand a side the number a literal crosses as, and `$settle` makes it the distance it is, since a number left
+ * there would answer no `step`.
+ */
+export class EdgeInsets implements Settled {
+  start: Space;
+  top: Space;
+  end: Space;
+  bottom: Space;
+
+  constructor(start: Space | number = 0, top: Space | number = 0, end: Space | number = 0, bottom: Space | number = 0) {
+    this.start = Space.from(start);
+    this.top = Space.from(top);
+    this.end = Space.from(end);
+    this.bottom = Space.from(bottom);
+  }
+
+  $settle(): void {
+    this.start = Space.from(this.start);
+    this.top = Space.from(this.top);
+    this.end = Space.from(this.end);
+    this.bottom = Space.from(this.bottom);
+  }
+
+  static all(value: Space | number): EdgeInsets {
+    return new EdgeInsets(value, value, value, value);
+  }
+
+  static symmetric(horizontal: Space | number, vertical: Space | number): EdgeInsets {
+    return new EdgeInsets(horizontal, vertical, horizontal, vertical);
+  }
+
+  /** C#'s `EdgeInsets.Resolve`: the insets in dp on `scale`, with the sums a component computes with. */
+  resolve(scale: SpaceScale, at?: LayoutMetrics): ResolvedInsets {
+    const dp = (side: Space): number => scale.resolve(side, at);
+    return new ResolvedInsets(dp(this.start), dp(this.top), dp(this.end), dp(this.bottom));
+  }
+
+  static readonly zero = new EdgeInsets();
 }
 
 /** The rungs a `SpaceScale` states, keyed as the wire and the config bag key them. */
@@ -986,7 +1020,7 @@ export class BoxConstraints {
     return new BoxConstraints(0, this.maxWidth, 0, this.maxHeight);
   }
 
-  deflate(insets: EdgeInsets): BoxConstraints {
+  deflate(insets: ResolvedInsets): BoxConstraints {
     // The C# reads `insets.Horizontal`, a float add, so the sum is rounded before it is taken away.
     const horizontal = f(f(insets.start) + f(insets.end));
     const vertical = f(f(insets.top) + f(insets.bottom));
@@ -1624,9 +1658,9 @@ export class Border extends FourSides<BorderSide, ColorToken> {
   }
 
   /** C# `Room`: the part of each side inside the box's edge, which the box keeps out of its content. */
-  get room(): EdgeInsets {
+  get room(): ResolvedInsets {
     const inside = this.overlay ? 0 : this.align === 'center' ? 0.5 : this.align === 'outside' ? 0 : 1;
-    return new EdgeInsets(
+    return new ResolvedInsets(
       Math.fround(this.start.width * inside),
       Math.fround(this.top.width * inside),
       Math.fround(this.end.width * inside),

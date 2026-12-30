@@ -1,4 +1,4 @@
-import { $CodeCommandValue, $eq, $IconsValue, $KeyboardConventionValue, Border, Box, BoxStyle, BuildContext, Column, CornerRadii, EdgeInsets, Icon, IconGlyph, KeyChord, LiveRegion, Row, Shortcut, SizeValue, Text, TextEntry, VisualNode } from "../runtime-exports";
+import { $CodeCommandValue, $eq, $IconsValue, $KeyboardConventionValue, Border, Box, BoxStyle, BuildContext, Column, CornerRadii, EdgeInsets, Icon, IconGlyph, KeyChord, LiveRegion, Row, Shortcut, SizeValue, Space, Text, TextEntry, VisualNode } from "../runtime-exports";
 import { Button } from "./Button";
 import { CodeEditorController } from "./CodeEditorController";
 import { CodeFind } from "./CodeFind";
@@ -67,7 +67,7 @@ export class CodeFindBar {
     }
 
     static coat(theme: any, child: VisualNode, width: SizeValue) {
-        return new Box(new BoxStyle({ width: width, background: theme.surface, foreground: theme.textPrimary, border: new Border(1, theme.border), cornerRadius: new CornerRadii(theme.shape('medium')), padding: EdgeInsets.symmetric(8, 4), elevation: 2 }), child);
+        return new Box(new BoxStyle({ width: width, background: theme.surface, foreground: theme.textPrimary, border: new Border(1, theme.border), cornerRadius: new CornerRadii(theme.shape('medium')), padding: EdgeInsets.symmetric(Space.fromFloat(8), Space.fromFloat(4)), elevation: 2 }), child);
     }
 
     static keyed(child: VisualNode, editor: CodeEditorController, which: (value: $CodeCommandValue) => boolean, act: (action: () => void) => void) {
@@ -104,7 +104,7 @@ export class CodeFindBar {
         let count = $eq.collections.count(find.matches);
         if (count === 0) return SdkStrings.noMatches;
         let current = find.current;
-        return SdkStrings.matchPosition(current < 0 ? '?' : `${$eq.text.format(current + 1 | 0, null, undefined, undefined, 'int32')}`, `${$eq.text.format(count, null, undefined, undefined, 'int32')}`);
+        return SdkStrings.matchPosition(current < 0 ? '?' : `${$eq.text.plain(current + 1 | 0, 'int32')}`, `${$eq.text.plain(count, 'int32')}`);
     }
 
     static press(icon: $IconsValue, label: string, pressed: () => void) {

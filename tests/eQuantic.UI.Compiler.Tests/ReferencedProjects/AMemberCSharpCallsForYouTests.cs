@@ -125,7 +125,7 @@ public sealed class AMemberCSharpCallsForYouTests
             data.Add(Built, "Trays$make", "Trays$make([1, 2])", inALibrary);
             data.Add(Awaited, "Waits$getAwaiter", "await $eq.task.awaited(Waits$getAwaiter(new Wait()))", inALibrary);
             var space = inALibrary ? "Common" : "App$Model";
-            data.Add(Kept, "Shown", $"shown.{space}$IShown$help() + $eq.text.format(shown.{space}$IShown$seven,", inALibrary);
+            data.Add(Kept, "Shown", $"shown.{space}$IShown$help() + $eq.text.plain(shown.{space}$IShown$seven", inALibrary);
         }
         return data;
     }

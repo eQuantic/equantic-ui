@@ -1,4 +1,4 @@
-import { $eq, $TextAlignmentValue, Adjustable, Border, Box, BoxStyle, Brush, BuildContext, Column, ContentStyle, Draggable, EdgeInsets, Grid, GridTrack, Icon, IconGlyph, Motion, Positioned, Pressable, RangeValue, Row, ScrollView, SizeValue, SortDrop, Stack, StatefulComponent, StyleDiff, TableTheme, Text, TransitionSpec, UiComponent, VisualNode } from "../runtime-exports";
+import { $eq, $TextAlignmentValue, Adjustable, Border, Box, BoxStyle, Brush, BuildContext, Column, ContentStyle, Draggable, EdgeInsets, Grid, GridTrack, Icon, IconGlyph, Motion, Positioned, Pressable, RangeValue, Row, ScrollView, SizeValue, SortDrop, Space, Stack, StatefulComponent, StyleDiff, TableTheme, Text, TransitionSpec, UiComponent, VisualNode } from "../runtime-exports";
 import { Checkbox } from "./Checkbox";
 import { DataColumn } from "./DataColumn";
 import { DataRow } from "./DataRow";
@@ -145,8 +145,14 @@ export class DataTable extends StatefulComponent {
             let cell = new Stack('topStart', { width: SizeValue.fill, height: SizeValue.fill });
             cell.add(heading);
             if (lineAtStart) cell.add(new Positioned(DataTable.dropLine(theme, slot), 0, null, 0, 0));
-            if (lineAtEnd) cell.add(new Positioned(DataTable.dropLine(theme, slot), 0, 0, 0));
-            if (resizes) cell.add(new Positioned(this.resizeHandle(theme, slot, index), 0, 0, 0));
+            if (lineAtEnd) {
+                let $n4: any; let $n5: any; let $n6: any; let $n7: any; 
+                cell.add(new Positioned(($n4 = DataTable.dropLine(theme, slot), $n5 = 0, $n6 = 0, $n7 = 0, $n4), $n5, $n7, $n6));
+            }
+            if (resizes) {
+                let $n8: any; let $n9: any; let $n10: any; let $n11: any; 
+                cell.add(new Positioned(($n8 = this.resizeHandle(theme, slot, index), $n9 = 0, $n10 = 0, $n11 = 0, $n8), $n9, $n11, $n10));
+            }
             grid.add(cell);
         }
         let row = !this.reorders ? grid : new Sortable(grid, DataTable.headerListId, $eq.delegates.bound(this, this.dropped), SdkStrings.sorting, null, { axis: 'horizontal', label: SdkStrings.tableColumns, onHovered: $eq.delegates.bound(this, this.hovered) });
@@ -193,7 +199,7 @@ export class DataTable extends StatefulComponent {
     }
 
     static columnId(index: number) {
-        return `${$eq.text.format(index, null, undefined, undefined, 'int32')}`;
+        return `${$eq.text.plain(index, 'int32')}`;
     }
 
     columnOf(id: string) {
@@ -248,8 +254,8 @@ export class DataTable extends StatefulComponent {
     }
 
     body(theme: any, tracks: GridTrack[], order: number[], row: DataRow, rowIndex: number) {
-        let $n5: any; 
-        let selected = (($n5 = this._config.selection) == null ? null : $eq.collections.contains($n5, row.key)) === true;
+        let $n13: any; 
+        let selected = (($n13 = this._config.selection) == null ? null : $eq.collections.contains($n13, row.key)) === true;
         let slot = this.slot(theme);
         let height = DataTable.cellHeight(slot);
         let grid = new Grid(tracks, 0, null, { width: SizeValue.fill });
@@ -273,7 +279,7 @@ export class DataTable extends StatefulComponent {
         for (let i = 0; i < order.length; i = i + 1 | 0) {
             grid.add(DataTable.cell(new Box(new BoxStyle(), new Skeleton('line', i % 2 === 0 ? 96 : 64)), $eq.collections.item(this._config.columns, order[i]).align, slot, true, height));
         }
-        return new Box(new BoxStyle({ width: SizeValue.fill, minHeight: DataTable.rowHeight(slot), border: new Border(slot?.borderWidth ?? 1, slot?.borderColor ?? theme.border) }), grid, { key: `pending-${$eq.text.format(index, null, undefined, undefined, 'int32')}` });
+        return new Box(new BoxStyle({ width: SizeValue.fill, minHeight: DataTable.rowHeight(slot), border: new Border(slot?.borderWidth ?? 1, slot?.borderColor ?? theme.border) }), grid, { key: `pending-${$eq.text.plain(index, 'int32')}` });
     }
 
     static rowHeight(slot: any) {
@@ -285,7 +291,7 @@ export class DataTable extends StatefulComponent {
     }
 
     static cell(child: VisualNode, align: $TextAlignmentValue, slot: any, cut: boolean = true, height: number = 0) {
-        let row = new Row(0, 'start', 'center', false, null, null, { width: SizeValue.fill, height: SizeValue.fill, padding: EdgeInsets.symmetric(slot?.cellPaddingX ?? 12, slot?.cellPaddingY ?? 8), cross: 'center', main: (() => { const $s = align; if ($s === 'center') return 'center'; if ($s === 'end') return 'end'; return 'start'; })() });
+        let row = new Row(0, 'start', 'center', false, null, null, { width: SizeValue.fill, height: SizeValue.fill, padding: EdgeInsets.symmetric(Space.fromFloat(slot?.cellPaddingX ?? 12), Space.fromFloat(slot?.cellPaddingY ?? 8)), cross: 'center', main: (() => { const $s = align; if ($s === 'center') return 'center'; if ($s === 'end') return 'end'; return 'start'; })() });
         row.add(child);
         return new Box(new BoxStyle({ width: SizeValue.fill, minHeight: height, clip: cut }), row);
     }

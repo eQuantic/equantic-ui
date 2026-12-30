@@ -39,6 +39,7 @@ import {
   DropTarget,
   Flexible,
   DrawingPattern,
+  Grid,
   GridPattern,
   GridTrack,
   ImagePattern,
@@ -69,6 +70,7 @@ import {
   Positioned,
   Pressable,
   Row,
+  SafeArea,
   ScrollView,
   ShadowSpec, Border,
   Simulated,
@@ -95,7 +97,7 @@ import { Measured } from './measured-node';
 import { RawGestureDetector } from './raw-gesture-detector-node';
 import { Sortable, SortableItem } from './sortable-nodes';
 import { TableViewCell } from './table-nodes';
-import { Color, ColorToken, CornerRadii, EdgeInsets, FontFamily, Point, SizeValue, ImageSource, SortAnnouncements, SpaceScale, StyleChannels, TableRange, Transform2D, TreePlace, type AppTheme, TypeScale } from './value-types';
+import { Color, ColorToken, CornerRadii, EdgeInsets, FontFamily, Point, SizeValue, ImageSource, SortAnnouncements, Space, SpaceScale, StyleChannels, TableRange, Transform2D, TreePlace, type AppTheme, TypeScale } from './value-types';
 import { Accordion } from './components/Accordion';
 import { AccordionItem } from './components/AccordionItem';
 import { ContextMenu } from './components/ContextMenu';
@@ -560,6 +562,15 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
         new BoxStyle({ maxHeight: 120, padding: EdgeInsets.all(8), border: new Border(1, photonTheme.border) }),
         new AdaptiveNode(
           new Pressable(new Text('one', 'bodyM', photonTheme.textPrimary), () => {}, 'Press'),
+          new Box(new BoxStyle({ clip: true, maxHeight: 300 }), new Text('one', 'bodyM', photonTheme.textPrimary)),
+          filling(new Text('one', 'bodyM', photonTheme.textPrimary)),
+        ),
+      ),
+    ),
+    'capped-arms-within-steps': still(
+      new Box(
+        new BoxStyle({ maxHeight: 120, padding: new EdgeInsets(0, S4, 0, TWICE_S2), border: new Border(1, photonTheme.border) }),
+        new AdaptiveNode(
           new Box(new BoxStyle({ clip: true, maxHeight: 300 }), new Text('one', 'bodyM', photonTheme.textPrimary)),
           filling(new Text('one', 'bodyM', photonTheme.textPrimary)),
         ),
@@ -1748,6 +1759,69 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
         ),
       ),
     ),
+    // A step in every member of the layout vocabulary that takes a distance (C# twin, #2468).
+    'space-flex': still(
+      onSix(
+        withAll(
+          new Column(S4, 'start', 'stretch', false, null, new EdgeInsets(S4, TWICE_S2, 8, new Space('s3', 1.5))),
+          leaf(),
+          Spacer.fixed(S4),
+          withAll(
+            new Row(TWICE_S2, 'start', 'center', true, S4, EdgeInsets.symmetric(S4, 0)),
+            leaf(),
+            Spacer.fixed(TWICE_S2),
+          ),
+          withAll(new Column(4, 'start', 'stretch', true, S4), leaf()),
+        ),
+      ),
+    ),
+    'space-box': still(
+      onSix(
+        new Box(
+          new BoxStyle({ padding: EdgeInsets.all(S4) }),
+          new Box(new BoxStyle({ padding: new EdgeInsets(S4, 8, S4, TWICE_S2) }), leaf()),
+        ),
+      ),
+    ),
+    'space-grid': still(
+      onSix(
+        withAll(
+          new Grid([GridTrack.flex(1), GridTrack.flex(1)], S4, TWICE_S2, { padding: EdgeInsets.symmetric(0, S4) }),
+          leaf(),
+          withAll(new Grid([GridTrack.flex(1)], TWICE_S2), leaf()),
+        ),
+      ),
+    ),
+    'space-positioned': still(
+      onSix(
+        withAll(
+          new Stack(),
+          new Positioned(leaf(), S4, null, null, S4.negate()),
+          new Positioned(leaf(), null, TWICE_S2, S4.negate(), null, { endFraction: 0.3, bottomFraction: 0.5 }),
+          new Positioned(leaf(), new Space('s4', 0), null, null, null, { topFraction: 0.5 }),
+        ),
+      ),
+    ),
+    'space-pinned': still(
+      onSix(column(0, new Pinned(leaf(), S4), new Pinned(leaf(), TWICE_S2, { collapseExtent: 40 }))),
+    ),
+    'space-anchored': still(
+      onSix(
+        column(
+          0,
+          new Anchored(leaf(), leaf(), 'bottomStart', null, S4, true),
+          new Anchored(leaf(), leaf(), 'topStart', null, TWICE_S2, false, null, false, true),
+          new Anchored(leaf(), leaf(), 'bottomStart', new Point(3, 5), S4, true),
+        ),
+      ),
+    ),
+    'space-safe-area': still(
+      onSix(new SafeArea(leaf(), 1, { extra: new EdgeInsets(S4, TWICE_S2, 0, 8) })),
+    ),
+    'space-divider': still(onSix(new Divider('leading', 'horizontal', null, { leadingInset: S4 }))),
+    'space-sortable': still(
+      onSix(column(0, outline('six'), new Theme(spacingTheme(8), outline('eight')))),
+    ),
     // A section of other colours (C# twin, #2310, #2311).
     'theme-colours-differ': still(new Theme(brandColours(), colouredLines())),
     'theme-colours-equal': still(new Theme({ ...photonTheme, list: new ListTheme({ itemHeight: 61 }) } as AppTheme, colouredLines())),
@@ -1880,6 +1954,36 @@ function section(): AppTheme {
 /** Photon's theme on a grid of `unit` dp (C# twin: `Theme.With(spacing: SpaceScale.OnGrid(unit))`). */
 function spacingTheme(unit: number): AppTheme {
   return { ...photonTheme, spacing: SpaceScale.onGrid(unit) } as AppTheme;
+}
+
+const S4 = new Space('s4', 1);
+const TWICE_S2 = new Space('s2', 1).times(2);
+
+/** A section on a grid of six dp (C# twin: `OnSix`). */
+function onSix(child: unknown): Theme {
+  return new Theme(spacingTheme(6), child as never);
+}
+
+/** A box that has nothing to say but its size (C# twin: `Leaf`). */
+function leaf(): Box {
+  return new Box(new BoxStyle({ width: 40, height: 40 }));
+}
+
+function withAll<T extends { add(child: never): void }>(container: T, ...children: unknown[]): T {
+  for (const child of children) container.add(child as never);
+  return container;
+}
+
+/** A list whose items have depths, each a step in (C# twin: `Outline`). */
+function outline(id: string): Sortable {
+  return new Sortable(
+    withAll(new Column(0), new SortableItem(leaf(), 'a', { depth: 1 })),
+    id,
+    () => undefined,
+    null,
+    null,
+    { indent: S4 },
+  );
 }
 
 /** The section the colour cases place (C# twin: `BrandColours`). */

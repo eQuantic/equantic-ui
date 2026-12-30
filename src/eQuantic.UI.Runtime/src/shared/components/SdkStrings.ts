@@ -583,7 +583,7 @@ export class SdkStrings {
     }
 
     static uploadSize(bytes: bigint) {
-        if (bytes < 1024n) return $eq.text.format(bytes, null) + ' B';
+        if (bytes < 1024n) return $eq.text.plain(bytes) + ' B';
         let value = Number(bytes) / 1024.0;
         let unit = 'KB';
         if (value >= 1024) {

@@ -1,6 +1,6 @@
-import { Spacer } from "../runtime-exports";
+import { Space, Spacer } from "../runtime-exports";
 
-export function UI$gap(dp: number, key: string | null = null) {
-    return Spacer.fixed(dp, key);
+export function UI$gap(space: Space, key: string | null = null) {
+    return Spacer.fixed(space, key);
 }
 
