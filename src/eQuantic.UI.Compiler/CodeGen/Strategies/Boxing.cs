@@ -126,26 +126,36 @@ internal static class Boxing
     }
 
     /// <summary>
-    /// Whether <paramref name="value"/> is handed to code of the app's that is generic over its type, as an argument or as what a
-    /// field or a property of a <c>T</c> is given. What reads it there knows it as a <c>T</c>.
+    /// <paramref name="translated"/> with its text (<see cref="HeldAsAParameter"/>), where <paramref name="value"/> is handed to code
+    /// of the app's that is generic over its type, as an argument (<see cref="ValueCopies.TakenAs"/>) or as what a field or a
+    /// property of a <c>T</c> is given, and as it is anywhere else. A variable lent by <c>ref</c> or <c>out</c> is no value
+    /// handed, and what an <c>in</c> reads is told where the reference is written (<see cref="VariableReference"/>).
     /// </summary>
-    internal static bool IsHeldAsAParameter(IOperation value) => value.Parent switch
-    {
-        IArgumentOperation { Parameter: { } parameter } => IsAParameter(parameter, parameter.OriginalDefinition.Type),
-        ISimpleAssignmentOperation { Target: IFieldReferenceOperation { Field: var field } } given when ReferenceEquals(given.Value, value) =>
-            IsAParameter(field, field.OriginalDefinition.Type),
-        ISimpleAssignmentOperation { Target: IPropertyReferenceOperation { Property: var property } } given when ReferenceEquals(given.Value, value) =>
-            IsAParameter(property, property.OriginalDefinition.Type),
-        _ => false,
-    };
+    internal static JsExpr Handed(IOperation value, JsExpr translated, ConversionContext context) =>
+        ValueCopies.TakenAs(value) is not null || value.Parent switch
+        {
+            ISimpleAssignmentOperation given => ReferenceEquals(given.Value, value) && IsAParameters(given.Target),
+            ICoalesceAssignmentOperation given => ReferenceEquals(given.Value, value) && IsAParameters(given.Target),
+            _ => false,
+        } ? HeldAsAParameter(value.Type, translated, context) : translated;
 
-    private static bool IsAParameter(ISymbol taker, ITypeSymbol type) =>
-        type.UnwrapNullable() is ITypeParameterSymbol && taker.Locations.Any(location => location.IsInSource);
+    /// <summary>Whether <paramref name="target"/> is a field or a property the app declares as a <c>T</c>.</summary>
+    private static bool IsAParameters(IOperation target) =>
+        target is IMemberReferenceOperation { Member: var member }
+        && member.OriginalDefinition switch { IFieldSymbol field => field.Type, IPropertySymbol property => property.Type, _ => null } is { } type
+        && (type.UnwrapNullable() ?? type) is ITypeParameterSymbol
+        && member.Locations.Any(location => location.IsInSource);
+
+    /// <summary>A value of <paramref name="type"/> read by code that knows it as a <c>T</c>, which says no more of it than an
+    /// <c>object</c> does, with what <see cref="Held"/> tells it.</summary>
+    internal static JsExpr HeldAsAParameter(ITypeSymbol? type, JsExpr value, ConversionContext context) =>
+        Held(type, context.SemanticModel?.Compilation.ObjectType, value, context) ?? value;
 
     /// <summary>
     /// Whether a value of <paramref name="from"/> converted to <paramref name="to"/> may be written later by what takes it. One
     /// handed to a comparison of .NET's is not, nor is one <c>string.Format</c> and <c>string.Concat</c> write there and then by
-    /// its type. A collection held as an interface is one where a record or a tuple keeps it, whose text writes its members.
+    /// its type. A collection held as an interface is one where a record or a tuple keeps it, whose text writes its members, and
+    /// where a <c>T</c> takes it.
     /// Anywhere else its text is asked of the interface by name, which nearly nothing does, and most methods that answer a list
     /// answer one of these: it writes one text of its own there, never its items.
     /// </summary>
@@ -157,7 +167,7 @@ internal static class Boxing
                 || method is { Name: nameof(string.Format) or nameof(string.Concat), ContainingType.SpecialType: SpecialType.System_String }
                     && StringConversion.ReachesTheFormatterAsText(from)))
             return false;
-        return to.TypeKind != TypeKind.Interface || !IsHeldByItsName(from) || IsPrintedByItsOwner(conversion);
+        return to.TypeKind != TypeKind.Interface || !IsCollection(to) || !IsHeldByItsName(from) || IsPrintedByItsOwner(conversion);
     }
 
     /// <summary>Whether what <paramref name="value"/> is given to is a member a record's text or a tuple's writes, through the arms
@@ -168,7 +178,7 @@ internal static class Boxing
         while (taker is IConditionalOperation or ICoalesceOperation or ISwitchExpressionArmOperation or ISwitchExpressionOperation
                or IParenthesizedOperation or IConversionOperation { OperatorMethod: null })
             taker = taker.Parent;
-        return taker switch
+        return value is not null && ValueCopies.TakenAs(value) is not null || taker switch
         {
             ITupleOperation => true,
             IArgumentOperation { Parameter.ContainingSymbol: IMethodSymbol { MethodKind: MethodKind.Constructor, ContainingType.IsRecord: true } } => true,

@@ -49,12 +49,9 @@ public static class ValueFlow
                 : StringConversion.ToDotNetString(node, translated, context);
         }
 
-        // A value handed to code of the app's that is generic over its type is held there as a T, which says no more of it than
-        // an object does, and no conversion shows it.
-        if (Boxing.IsHeldAsAParameter(operation))
-            return Boxing.Held(operation.Type, context.SemanticModel?.Compilation.ObjectType, translated, context) ?? translated;
-
-        if (operation.Parent is not IConversionOperation { IsImplicit: true } conversion) return Tested(operation, translated, context);
+        // A value handed to code of the app's that is generic over its type is held there as a T, which no conversion shows.
+        if (operation.Parent is not IConversionOperation { IsImplicit: true } conversion)
+            return Boxing.Handed(operation, Tested(operation, translated, context), context);
         if (!ReferenceEquals(conversion.Operand, operation)) return translated;
 
         // TWO CHARS COMPARED stay characters. C# promotes both to int and compares the code units;
@@ -76,7 +73,7 @@ public static class ValueFlow
         var given = conversion is { OperatorMethod: { ReturnType.SpecialType: SpecialType.System_String } toText } && FlowsIntoText(conversion)
             ? StringConversion.OfConverted(toText, conversion.Operand.Type, settled)
             : settled;
-        return Tested(conversion, given, context);
+        return Boxing.Handed(conversion, Tested(conversion, given, context), context);
     }
 
     /// <summary>

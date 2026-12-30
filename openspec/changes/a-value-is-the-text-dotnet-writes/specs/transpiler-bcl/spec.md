@@ -16,8 +16,8 @@ A collection held as an interface of a collection's SHALL be told where it goes 
 Held so anywhere else, and wherever nothing told it, it SHALL write `System.Collections.IEnumerable`, the same on every page, and never its
 items. A collection class of the app's own SHALL write its own `ToString`.
 
-An enum member and a float held as a type parameter or a `dynamic`, and what a function answers or a sequence holds as a type parameter, are
-outside this (#3365).
+An enum member and a float held as a type parameter or a `dynamic`, and what a function answers, a sequence holds or a variable lent by `ref`
+holds as a type parameter, are outside this (#3365).
 
 #### Scenario: A number behind an interface on a pt-BR page
 
@@ -45,6 +45,12 @@ outside this (#3365).
 
 - **WHEN** `(1, 0.1f).Show()` runs over `static string Show<T>(this T value) => $"<{value}>"`, and `new Boxed<int[]>(new[] { 1 }).ToString()` over `record Boxed<T>(T Value)`
 - **THEN** they answer `<(1, 0.1)>` and `Boxed { Value = System.Int32[] }`, as .NET does
+
+#### Scenario: A variable lent to a generic body
+
+- **WHEN** `Swap(ref a, ref b)` runs over `static void Swap<T>(ref T a, ref T b)` and two arrays, and `Read(in t)` over
+  `static string Read<T>(in T value) => "" + value` and a `(1, 0.1f)`
+- **THEN** the two arrays change places, and the second answers `(1, 0.1)`, as in .NET
 
 #### Scenario: Two values told their text
 

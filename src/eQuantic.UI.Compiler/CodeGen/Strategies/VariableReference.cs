@@ -148,9 +148,11 @@ internal static class VariableReference
         var value = context.SemanticHelper.GetOperation(argument.Bare()) is { ConstantValue.HasValue: false, Parent: not IConversionOperation } handed ? handed : null;
         if (IsAVariable(value)) return Of(argument, parameter, zero: null, context);
         var given = context.Converter.ConvertIr(argument);
-        return Given(parameter, parameter.OriginalDefinition.Type is ITypeParameterSymbol && ValueCopies.IsMutableValue(value?.Type)
+        if (parameter.OriginalDefinition.Type is not ITypeParameterSymbol) return Given(parameter, given);
+        var own = ValueCopies.IsMutableValue(value?.Type)
             && value is not (IObjectCreationOperation or IDefaultValueOperation or ITupleOperation or IWithOperation)
-                ? ValueCopies.Copy(value!.Type!, given) : given);
+                ? ValueCopies.Copy(value!.Type!, given) : given;
+        return Given(parameter, Boxing.HeldAsAParameter(parameter.Type, own, context));
     }
 
     /// <summary>Whether <paramref name="value"/> is a variable a parameter that is only read refers to.</summary>
@@ -245,6 +247,8 @@ internal static class VariableReference
         var read = readsACopy ? JsExprWriter.Write(ValueCopies.Copy(whole!, JsExpr.Identifier(place))) : place;
         if (onlyRead)
         {
+            if (parameter.OriginalDefinition.Type is ITypeParameterSymbol)
+                read = JsExprWriter.Write(Boxing.HeldAsAParameter(whole, JsExpr.Opaque(read), context));
             // TypeScript does not carry into an accessor that the variable was found not to be null before the call.
             var found = context.TypeAnnotations && parameter.Type is { IsReferenceType: true, NullableAnnotation: not NullableAnnotation.Annotated }
                 && MayHoldANull(target, context) ? "!" : "";

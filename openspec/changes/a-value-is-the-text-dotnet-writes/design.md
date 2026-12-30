@@ -28,7 +28,8 @@ what its type says, the one the static route already uses.
 
 A `T` is written once for every type, and an argument has no conversion on its way into it. The argument is told there, and so is what is
 assigned to a field or a property of a `T`, where the generic code is the app's own or a library's compiled from source. .NET's own generic
-types hand a value back typed (`List<(int, float)>`), and need nothing.
+types hand a value back typed (`List<(int, float)>`), and need nothing. A variable lent by `ref` or `out` is no value handed: what an `in` reads is
+told where the reference reads it, and a `ref`'s is not told.
 
 A function's answer and a sequence's items reach a generic body with no such place, and an enum or a float handed to one comes back out
 compared with the enum, so it is not boxed. Those stay as they were, stated in #3365. A generic body that knew its type arguments would settle them all, which

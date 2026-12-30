@@ -37,6 +37,14 @@ public class AValueToldItsTextTests
     }
 
     [Fact]
+    public void AVariableLent_IsLentAsItIs()
+    {
+        var js = Lines("static void Swap<T>(ref T a, ref T b) { } static void Make<T>(out T a) { a = default!; } var a = new[] { 1 }; var b = new[] { 2 }; Swap(ref a, ref b); Make(out a);");
+
+        js.Should().NotContain("$eq.held(").And.NotContain("$eq.reference(");
+    }
+
+    [Fact]
     public void ACollectionHeldAsAnInterface_WritesOneTextOfItsOwn() =>
         Lines("IReadOnlyList<int> xs = new List<int>(); var s = \"a\" + xs; var t = $\"{xs}\"; var u = xs.ToString();")
             .Should().Contain("let s = 'a' + $eq.text.collection(xs);").And.Contain("let t = `${$eq.text.collection(xs)}`;").And.Contain("let u = $eq.text.collection(");

@@ -123,14 +123,14 @@ internal static class ValueCopies
     /// write whatever holds the value: it is handed a copy, as C# hands every one, but of a value just made.
     /// </summary>
     private static bool IsWrittenByAGeneric(IOperation value, ITypeSymbol type, ConversionContext context) =>
-        !IsNew(value) && IsHandedToAGeneric(value) && IsWrittenByAnInterface(type, context);
+        !IsNew(value) && TakenAs(value) is { ConstraintTypes.IsEmpty: false } && IsWrittenByAnInterface(type, context);
 
     /// <summary>
-    /// Whether <paramref name="value"/> is handed by value to a body of the app's that is generic over its type and constrained:
-    /// as a <c>T</c>, a <c>T?</c>, one of the values a call lists for a <c>params</c> of them, or the receiver of an extension
-    /// block's member.
+    /// The type parameter <paramref name="value"/> is taken as where it is handed by value to a body of the app's that is generic
+    /// over its type: as a <c>T</c>, a <c>T?</c>, one of the values a call lists for a <c>params</c> of them, or the receiver of
+    /// an extension block's member.
     /// </summary>
-    private static bool IsHandedToAGeneric(IOperation value)
+    internal static ITypeParameterSymbol? TakenAs(IOperation value)
     {
         var taker = value.Parent;
         while (taker is IConversionOperation { IsImplicit: true, OperatorMethod: null } or IArrayInitializerOperation or IArrayCreationOperation { IsImplicit: true }
@@ -138,7 +138,7 @@ internal static class ValueCopies
             taker = taker.Parent;
         var handed = taker is IArgumentOperation { Parameter: { } listed } ? listed
             : taker is not null && RunBy(taker) is { Member.ContainingType.ExtensionParameter: { } receiver } ? receiver : null;
-        if (handed is not { RefKind: RefKind.None } parameter || !parameter.Locations.Any(location => location.IsInSource)) return false;
+        if (handed is not { RefKind: RefKind.None } parameter || !parameter.Locations.Any(location => location.IsInSource)) return null;
         var taken = parameter.OriginalDefinition.Type;
         if (parameter.IsParams) taken = taken switch
         {
@@ -146,7 +146,7 @@ internal static class ValueCopies
             INamedTypeSymbol { TypeArguments: [var element] } => element,
             _ => taken,
         };
-        return (taken.UnwrapNullable() ?? taken) is ITypeParameterSymbol { ConstraintTypes.IsEmpty: false };
+        return (taken.UnwrapNullable() ?? taken) as ITypeParameterSymbol;
     }
 
     /// <summary>The copies the write <paramref name="node"/> makes needs, outermost first, each once.</summary>

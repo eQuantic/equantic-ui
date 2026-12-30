@@ -22,9 +22,24 @@ public class AValueHeldAsAnObjectIsItsTextConformanceTests
         public record Holds(object What);
         public record Kept { public IEnumerable<int> Items { get; set; } = new Queue<int>(); }
         public class Own : IReadOnlyList<int> { public int Count => 0; public int this[int i] => i; public IEnumerator<int> GetEnumerator() { yield break; } System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator(); public override string ToString() => "own"; }
+        public class Plain : IEnumerable<int> { public IEnumerator<int> GetEnumerator() { yield return 1; } System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator(); }
+        public class Loud : Plain { public override string ToString() => "loud"; }
         public class Bag<T> { public T At = default!; public T Kept { get; set; } = default!; public string Text() => "" + At + "|" + Kept; }
         public record Boxed<T>(T Value);
-        public static class Shows { public static string Show<T>(this T value) => $"<{value}>"; }
+        public static class Shows
+        {
+            public static string Show<T>(this T value) => $"<{value}>";
+            public static string Twice<T>(T value) => Show(value) + value;
+            public static string Constrained<T>(T value) where T : IEnumerable<int> => Show(value);
+            public static string AsAnObject<T>(T value) { object? held = value; return "" + held; }
+            public static string Read<T>(in T value) => "" + value;
+            public static string Lent<T>(T value, out T same) { same = value; return "" + same; }
+            public static void Swap<T>(ref T a, ref T b) { var c = a; a = b; b = c; }
+            public static T Same<T>(T value) => value;
+            public static string Listed<T>(params T[] values) => string.Join(";", values);
+            public static string ListedTwo<T>(params List<T> values) => string.Join(";", values.Select(value => "" + value));
+            extension<T>(T value) { public string Shown => "[" + value + "]"; public string Doubled() => value + "" + value; }
+        }
         """;
 
     [SkippableTheory]
@@ -52,6 +67,10 @@ public class AValueHeldAsAnObjectIsItsTextConformanceTests
             ("a join and a composite format", "object o = (1, 0.1f); return string.Join(\"|\", new object[] { o, new[] { 1 }, new List<int>() }) + string.Format(\"{0}|{1}\", o, new int[1]);"),
             ("a builder's", "var b = new System.Text.StringBuilder(); object o = new int[1]; b.Append((1, 0.1f)).Append(o).Append(new { A = 1 }).AppendFormat(\"{0}{1}\", (2, 0.2f), o); return b.ToString();"),
             ("a Convert.ToString and a Concat", "object o = (1, 0.1f); return Convert.ToString(o) + Convert.ToString((object)new int[1]) + string.Concat(o, new int[1], \"|\") + string.Concat(new object[] { o, 1 });"),
+            ("an interface that is no collection's", "ICloneable a = new int[2]; System.Collections.IStructuralEquatable b = (1, 0.1f); ICloneable c = (Action)(() => { }); return \"\" + a + b + c;"),
+            ("a collection of the app's, whose text a derived one writes", "Plain p = new Loud(); object o = p; object q = new Plain(); return \"\" + o + p + p.Show() + q;"),
+            ("a lambda's answer", "Func<object> f = () => (1, 0.1f); Func<int, object> g = x => new List<int> { x }; return \"\" + f() + g(1);"),
+            ("a dictionary's values", "var d = new Dictionary<string, object> { [\"a\"] = (1, 0.1f), [\"b\"] = new List<int>() }; return \"\" + d[\"a\"] + d[\"b\"] + string.Join(\",\", d);"),
             ("a cast", "return (object)(1, 0.1f) + \"a\" + ((object)new List<int>()).ToString() + ((IComparable)(2, 0.2f));"),
             ("a record's member", "return new Holds(new List<int> { 1 }).ToString() + new Holds((1, 0.1f)) + new Holds(new[] { 1 });"));
 
@@ -87,7 +106,16 @@ public class AValueHeldAsAnObjectIsItsTextConformanceTests
             ("an assignment", "var bag = new Bag<List<int>>(); bag.At = new List<int> { 1 }; bag.Kept = bag.At; return bag.Text();"),
             ("a constructor's parameter", "return new Boxed<int[]>(new[] { 1 }).ToString() + new Boxed<(int, float)>((1, 0.1f));"),
             ("a local function's", "string Show<T>(T v) => \"v=\" + v; return Show((1, 0.1f)) + Show(new List<int>()) + Show(new { A = 1 });"),
-            ("an extension's receiver", "return (1, 0.1f).Show() + new[] { 1 }.Show() + new List<int> { 1 }.Show();"));
+            ("an extension's receiver", "return (1, 0.1f).Show() + new[] { 1 }.Show() + new List<int> { 1 }.Show();"),
+            ("an extension block's", "var t = (1, 0.1f); return t.Shown + new[] { 1 }.Shown + t.Doubled();"),
+            ("handed on, constrained and held as an object", "return Shows.Twice(new List<int> { 1 }) + Shows.Twice((1, 0.1f)) + Shows.Constrained(new[] { 1 }) + Shows.AsAnObject(new { A = 0.1f }) + Shows.AsAnObject(new List<int>());"),
+            ("a variable written after", "var t = (A: 1, B: 0.1f); var s = Shows.Show(t); t.A = 9; return s + t + Shows.Show(t);"),
+            ("a nullable one", "(int, float)? t = (1, 0.1f); (int, float)? none = null; return t.Show() + none.Show();"),
+            ("what an in reads", "var a = new[] { 1 }; var t = (1, 0.1f); var bag = new Bag<(int, float)> { At = (3, 0.3f), Kept = (4, 0.4f) }; return Shows.Read(in a) + Shows.Read(t) + Shows.Read(in t) + Shows.Read((2, 0.2f)) + Shows.Read(in bag.At) + Shows.Read(bag.Kept) + Shows.Read(Shows.Same(t));"),
+            ("variables lent by ref and out", "var a = new[] { 1 }; var b = new[] { 2, 3 }; Shows.Swap(ref a, ref b); var t = (1, 2f); var u = (3, 4f); Shows.Swap(ref t, ref u); var s = Shows.Lent(new[] { 1 }, out var same); return a.Length + \"\" + b.Length + t + u + s + same[0];"),
+            ("the values of a params", "return Shows.Listed((1, 0.1f), (2, 0.2f)) + Shows.Listed(new[] { 1 }, new[] { 2 }) + Shows.ListedTwo((1, 0.1f), (2, 0.2f));"),
+            ("a type C# is told, and a new of it", "return Shows.Show<IReadOnlyList<int>>(new[] { 1 }) + Shows.Show<object>((1, 0.1f)) + Shows.Show<(long, float)>((1, 0.1f)) + Shows.Show<List<int>>(new());"),
+            ("a member given one where it has none", "var bag = new Bag<int[]>(); bag.At ??= new[] { 1 }; bag.Kept ??= new int[2]; return bag.Text();"));
 
     [SkippableTheory]
     [InlineData(true)]
