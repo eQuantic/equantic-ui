@@ -116,6 +116,12 @@ public class AHandlerIsOneDelegateConformanceTests
             public Func<string> Text() => ToString;
         }
 
+        public class Both : IEquatable<int>, IEquatable<string>
+        {
+            public bool Equals(int other) => other == 1;
+            public bool Equals(string? other) => other == "a";
+        }
+
         public static class Reach
         {
             public static int Twice(this Base target) => target.Seen * 2;
@@ -160,6 +166,20 @@ public class AHandlerIsOneDelegateConformanceTests
         {
             public static bool Clears<T>(List<T> list) { Action a = list.Clear, b = list.Clear; return a == b; }
             public static Func<IEnumerable<T>> Empty<T>() => Enumerable.Empty<T>;
+            public static Func<T, bool> Asks<T>(IEquatable<T> face) => face.Equals;
+            public static bool Finds<T>(List<T> list) { Func<T, bool> a = list.Contains, b = list.Contains; return a == b; }
+        }
+
+        namespace First
+        {
+            public static class FirstReach { extension(Base target) { public int Sized() => 1; } }
+            public static class FirstUse { public static Func<int> Of(Base target) => target.Sized; }
+        }
+
+        namespace Second
+        {
+            public static class SecondReach { extension(Base target) { public int Sized() => 2; } }
+            public static class SecondUse { public static Func<int> Of(Base target) => target.Sized; }
         }
         """;
 
@@ -235,6 +255,7 @@ public class AHandlerIsOneDelegateConformanceTests
             ("a base's, taken away", "var one = new Derived(); var bell = new Bell(); bell.Rang += one.OfBase(); bell.Rang += one.Bare(); bell.Rang -= one.OfBase(); bell.Ring(); return one.Seen;"),
             ("an extension's", "var one = new Base(); var two = new Base(); Func<int> x = one.Twice, y = one.Twice, z = two.Twice; return $\"{x == y}|{x == z}\";"),
             ("an extension's by its class's name", "Func<Base, int> x = Reach.Twice, y = Reach.Twice; return x == y;"),
+            ("two extensions' of one name", "var one = new Base(); var x = First.FirstUse.Of(one); var y = Second.SecondUse.Of(one); return $\"{x == First.FirstUse.Of(one)}|{x == y}|{x()}|{y()}\";"),
             ("an extension's of a class with statics", "var one = new Base(); Func<int> x = one.Asked, y = one.Asked; return x == y;"),
             ("an extension's of a text", "var text = \"abc\"; Func<int> x = text.Wide, y = text.Wide, z = \"abcd\".Wide; return $\"{x == y}|{x == z}|{x()}\";"),
             ("a struct's, each over a box of its own", "var cell = new Cell { Value = 3 }; Func<int> x = cell.Read, y = cell.Read; return $\"{x == y}|{x()}\";"),
@@ -255,6 +276,9 @@ public class AHandlerIsOneDelegateConformanceTests
             ("two methods of one list", "var list = new List<int> { 2, 1 }; Action x = list.Clear, y = list.Sort; return x == y;"),
             ("one with an argument", "var list = new List<int>(); Action<int> x = list.Add, y = list.Add; x(1); y(2); return $\"{x == y}|{list.Count}\";"),
             ("through its interface", "var list = new List<int>(); ICollection<int> face = list; Action x = list.Clear, y = face.Clear; return x == y;"),
+            ("one with an argument, through its interface", "var list = new List<int> { 1 }; ICollection<int> face = list; Func<int, bool> x = list.Contains, y = face.Contains; return $\"{x == y}|{y(1)}\";"),
+            ("one interface of two types", "var both = new Both(); IEquatable<int> n = both; IEquatable<string> s = both; Func<int, bool> x = n.Equals, again = n.Equals; Func<string, bool> y = s.Equals; return $\"{x == again}|{object.Equals(x, y)}|{x(1)}|{y(\"a\")}|{y(\"b\")}\";"),
+            ("one interface of two types, in generic code", "var both = new Both(); var x = Generic.Asks<int>(both); var y = Generic.Asks<string>(both); return $\"{object.Equals(x, y)}|{x(1)}|{y(\"a\")}\";"),
             ("a static one", "Func<string, int> x = int.Parse, y = int.Parse; return $\"{x == y}|{x(\"12\")}\";"),
             ("statics of two types", "Func<string, int> x = int.Parse; Func<string, long> y = long.Parse; return object.Equals(x, y);"),
             ("statics of two types with one signature", "Func<int, int, int> x = Math.Max, y = int.Max; return $\"{object.Equals(x, y)}|{x(1, 2)}|{y(3, 2)}\";"),
@@ -264,7 +288,7 @@ public class AHandlerIsOneDelegateConformanceTests
             ("two texts'", "Func<string> x = \" a \".Trim, y = \" b \".Trim; return $\"{x == y}|{x()}|{y()}\";"),
             ("an extension's", "var numbers = new List<int> { 1, 2 }; Func<int> x = numbers.Sum, y = numbers.Sum; return $\"{x == y}|{x()}\";"),
             ("a generic one's", "Func<IEnumerable<int>> x = Enumerable.Empty<int>, y = Enumerable.Empty<int>; Func<IEnumerable<string>> z = Enumerable.Empty<string>; return $\"{x == y}|{object.Equals(x, z)}\";"),
-            ("in generic code", "return $\"{Generic.Clears(new List<int>())}|{object.Equals(Generic.Empty<int>(), Generic.Empty<string>())}\";"),
+            ("in generic code", "return $\"{Generic.Clears(new List<int>())}|{Generic.Finds(new List<int>())}|{object.Equals(Generic.Empty<int>(), Generic.Empty<string>())}\";"),
             ("a value's, each over a box of its own", "var span = TimeSpan.FromHours(1); Func<string> x = span.ToString, y = span.ToString; return $\"{x == y}|{x()}\";"),
             ("a queue's", "var queue = new Queue<int>(); queue.Enqueue(4); Func<int> x = queue.Dequeue, y = queue.Dequeue; return $\"{x == y}|{x()}\";"),
             ("a builder's", "var builder = new StringBuilder(); Func<string, StringBuilder> x = builder.Append, y = builder.Append; x(\"a\"); y(\"b\"); return $\"{x == y}|{builder}\";"),

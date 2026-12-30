@@ -30,7 +30,8 @@ need another. What it gives away stays `object.ReferenceEquals`, true here for t
   of a list at each `+` and `-`: a thousand handlers added one by one and taken away again are 13 ms, where they were 3.
 - **A method no twin carries.** There is no function that stands for `List<T>.Clear`, only the code its call is written as, a new arrow
   wherever the group is. The method's own .NET signature tells it: its answer, its name, its type arguments and its parameters. Two
-  overloads are two signatures, and `ICollection<T>.Clear` over a list is `List<T>.Clear`, which .NET looks up on the instance. A static
+  overloads are two signatures, and `ICollection<int>.Contains` over a list is `List<int>.Contains`, which .NET looks up on the
+  instance. Its types are the closed ones, since one object may be `IEquatable<int>` and `IEquatable<string>`, two methods. A static
   method's and an extension's hold their class. A member of `object`'s holds the type the receiver is known by, because the browser writes
   its code by that type: `ToString` over a list known as `object` is written otherwise than over a `List<int>`, and one delegate for both
   would write the text of whichever was made first.
@@ -42,7 +43,7 @@ need another. What it gives away stays `object.ReferenceEquals`, true here for t
 
 - In generic code, `Enumerable.Empty<T>` names a type argument the browser does not carry. A name for it would make `Empty<int>` and
   `Empty<string>` one delegate, so its group stays a delegate of its own each time. An instance's method over a `List<T>` is reached: the
-  list says its own type.
+  list says its own type. An interface's method that names the type parameter, `IEquatable<T>.Equals`, is not, for the same reason.
 - A text is compared by what it says, as everywhere in the browser, so two equal texts made apart have one delegate where .NET may have two.
 - A local function, and a lambda that captures nothing, are written where they stand, one function each time their method runs. C#
   compiles the first to a method of its class, so .NET finds its delegates equal from one run to the next. That is another writer than a

@@ -68,12 +68,14 @@ internal static class DelegateIdentity
 
     /// <summary>
     /// The text that tells <paramref name="method"/> from every other a delegate over one target can be of, or null where
-    /// the text cannot: a method of a type argument no text names, <c>Enumerable.Empty&lt;T&gt;</c> in generic code, whose
-    /// delegate is one of its own each time.
+    /// the text cannot: a method of a type argument no text names, <c>Enumerable.Empty&lt;T&gt;</c> in generic code, and one
+    /// of an interface's over such a type, <c>IEquatable&lt;T&gt;.Equals</c>, since an object may implement it for two. The
+    /// delegate of either is one of its own each time.
     /// <para>
-    /// A method's answer, name, type arguments and parameters, as its definition declares them: <c>List&lt;T&gt;.Clear</c>
-    /// and <c>ICollection&lt;T&gt;.Clear</c> over one list are one method in .NET, which looks the interface's up on the
-    /// instance, so the type that declares an instance method is no part of it. It is part of a static method's and an
+    /// A method's answer, name, type arguments and parameters, an instance's as its closed type declares them:
+    /// <c>List&lt;int&gt;.Contains</c> and <c>ICollection&lt;int&gt;.Contains</c> over one list are one method in .NET, which
+    /// looks the interface's up on the instance, so the type that declares an instance method is no part of it, and
+    /// <c>IEquatable&lt;int&gt;.Equals</c> and <c>IEquatable&lt;string&gt;.Equals</c> over one object are two. It is part of a static method's and an
     /// extension's, which nothing else tells apart, and of a member of <c>object</c>'s, whose code the browser writes by
     /// the type the receiver is known by.
     /// </para>
@@ -87,13 +89,16 @@ internal static class DelegateIdentity
         var written = method.ReducedFrom ?? method;
         var owner = method.IsObjects() ? receiver ?? method.ContainingType
             : written.IsStatic || named ? written.ContainingType
-            : null;
+            : written.ExtensionBlockHome();
         if (method.TypeArguments.Any(argument => argument.MentionsTypeParameter()) || owner?.MentionsTypeParameter() == true)
             return null;
-        var definition = written.OriginalDefinition;
+        var declared = written.IsStatic ? written.OriginalDefinition : written.ConstructedFrom;
+        if (written is { IsStatic: false, ContainingType: { TypeKind: TypeKind.Interface } face } && face.MentionsTypeParameter()
+            && declared.Parameters.Select(parameter => parameter.Type).Append(declared.ReturnType).Any(type => type.MentionsTypeParameter()))
+            return null;
         var arguments = method.TypeArguments.Length == 0 ? "" : $"<{string.Join(", ", method.TypeArguments.Select(Name))}>";
-        return $"{Name(definition.ReturnType)} {(owner is null ? "" : Name(owner) + ".")}{method.Name}{arguments}"
-            + $"({string.Join(", ", definition.Parameters.Select(Passed))})";
+        return $"{Name(declared.ReturnType)} {(owner is null ? "" : Name(owner) + ".")}{method.Name}{arguments}"
+            + $"({string.Join(", ", declared.Parameters.Select(Passed))})";
     }
 
     /// <summary>Whether the method is one <c>object</c> declares, or overrides it.</summary>

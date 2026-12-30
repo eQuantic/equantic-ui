@@ -81,8 +81,8 @@ public class CollectionSurfaceTranslationTests
 
         Assert.Empty(errors);
         // The delegate its call is, over the receiver it was made with (#839).
-        Assert.Contains("$eq.delegates.of($eq.delegateTarget(q), 'void Enqueue(T)', (__target) => (item) => __target.enqueue(item))", js);
-        Assert.Contains("$eq.delegates.of($eq.delegateTarget(t), 'void Push(T)', (__target) => (item) => __target.push(item))", js);
+        Assert.Contains("$eq.delegates.of($eq.delegateTarget(q), 'void Enqueue(int)', (__target) => (item) => __target.enqueue(item))", js);
+        Assert.Contains("$eq.delegates.of($eq.delegateTarget(t), 'void Push(int)', (__target) => (item) => __target.push(item))", js);
     }
 
     [Fact]
@@ -91,7 +91,7 @@ public class CollectionSurfaceTranslationTests
         var (js, errors) = Convert("TryTake take = q.TryDequeue; } delegate bool TryTake(out int value); void Other() {");
 
         Assert.Empty(errors);
-        Assert.Contains("let take = $eq.delegates.of($eq.delegateTarget(q), 'bool TryDequeue(ref T)', (__target) => (result) => ", js);
+        Assert.Contains("let take = $eq.delegates.of($eq.delegateTarget(q), 'bool TryDequeue(ref int)', (__target) => (result) => ", js);
         Assert.Contains("result.v = ", js);
     }
 
