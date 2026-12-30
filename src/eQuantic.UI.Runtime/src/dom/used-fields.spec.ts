@@ -229,6 +229,17 @@ describe('a field used in a part the client draws again', () => {
     ]);
   });
 
+  it('is known by the words that label it', () => {
+    const labelled = (by: string) => `<input id="" aria-labelledby="${by}">`;
+    live(
+      `<div ${UNMEASURED_MARK}>${labelled('name')}${labelled('city')}</div>`,
+      () => (document.querySelectorAll('input')[0].value = 'Ada'),
+      `<div>${labelled('city')}${labelled('name')}</div>`,
+    );
+    expect(document.querySelector<HTMLInputElement>('[aria-labelledby="name"]')!.value).toBe('Ada');
+    expect(document.querySelector<HTMLInputElement>('[aria-labelledby="city"]')!.value).toBe('');
+  });
+
   it('takes nothing that may have been written in another', () => {
     const quantity = '<input aria-label="Quantity">';
     live(

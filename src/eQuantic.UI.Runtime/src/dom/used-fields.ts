@@ -70,7 +70,7 @@ export function drawOver(served: Element, draw: () => Element): Element[] {
 type Field = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
 
 const FIELD = 'input, textarea, select';
-const NAMES = ['id', 'name', 'type', 'aria-label', 'placeholder'];
+const NAMES = ['id', 'name', 'type', 'aria-label', 'aria-labelledby', 'placeholder'];
 
 function fieldsByName(part: Element): Map<string, Field[]> {
   const fields = new Map<string, Field[]>();
