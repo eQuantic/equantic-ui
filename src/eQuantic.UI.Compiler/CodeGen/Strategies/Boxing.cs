@@ -459,7 +459,12 @@ internal static class Boxing
     /// was made (<see cref="Held"/>), unless nothing asks its text later, <paramref name="isKept"/> false. Then the box the elements
     /// of a sequence go into (<see cref="BoxingItems"/>). Null where the value is held as it was.
     /// </summary>
+    /// <param name="from">The type the code gives the value.</param>
+    /// <param name="to">What holds it.</param>
+    /// <param name="isKept">Whether something may ask its text, or compare it, after this.</param>
     /// <param name="own">What the value is made into before it is told its text, where no box made it: a copy, a sized array.</param>
+    /// <param name="value">The value as it is written.</param>
+    /// <param name="context">The conversion.</param>
     internal static JsExpr? AsHeld(ITypeSymbol? from, ITypeSymbol? to, bool isKept, Func<JsExpr, JsExpr>? own, JsExpr value, ConversionContext context)
     {
         var made = IsRemade(from, to) ? Box(from!, value, context) : null;
