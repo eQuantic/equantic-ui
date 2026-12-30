@@ -1046,6 +1046,7 @@ export interface TableRectValue {
  */
 export interface TableScrollModelLike {
   readonly offset: { across: number; down: number };
+  readonly reach: { across: number; down: number };
   readonly viewport: { width: number; height: number };
   arrange(
     window: Size,
@@ -1062,6 +1063,7 @@ export interface TableScrollModelLike {
   thumbOf(axis: string): TableRectValue | null;
   apply(request: unknown, rows: TableSpansLike, columns: TableSpansLike, pinnedRows: number, pinnedColumns: number): boolean;
   reveal(area: Rect, across: boolean, down: boolean): boolean;
+  goTo(offset: { across: number; down: number }, animated: boolean): void;
   key(key: string, modifiers: number): boolean;
   autoScroll(pointer: Point | null): void;
 }

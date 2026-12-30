@@ -29,14 +29,15 @@ internal sealed partial class EmitVisitor
     {
         var bounds = s.Node.Bounds;
         var scroll = viewport.Scroll;
-        if (s.Node.Element is { } at) s.Input.Add(new TableRegion(bounds, viewport, at));
-        ReportTable(viewport);
-
         var view = scroll.Viewport;
         var pinnedAcross = (float)Math.Min(
             viewport.Columns.OffsetOf(Math.Clamp(viewport.PinnedColumns, 0, viewport.Columns.Count)), view.Width);
         var pinnedDown = (float)Math.Min(
             viewport.Rows.OffsetOf(Math.Clamp(viewport.PinnedRows, 0, viewport.Rows.Count)), view.Height);
+        if (s.Node.Element is { } at)
+            s.Input.Add(new TableRegion(bounds, viewport, at) { Drawn = scroll.Offset, Pinned = new Size(pinnedAcross, pinnedDown) });
+        ReportTable(viewport);
+
         var scrollingAcross = Math.Max(0, view.Width - pinnedAcross);
         var scrollingDown = Math.Max(0, view.Height - pinnedDown);
 

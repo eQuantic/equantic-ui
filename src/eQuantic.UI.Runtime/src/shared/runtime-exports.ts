@@ -198,7 +198,6 @@ export {
   ArtworkPattern,
   Directionality,
   DrawingPattern,
-  GlobalKey,
   GridPattern,
   ImagePattern,
   InFlow,
