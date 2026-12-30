@@ -161,6 +161,7 @@ public class AValueHeldAsAnObjectIsItsTextConformanceTests
             ("a member's first value and a with", "return new Kept { Items = [1] }.ToString() + (new Kept() with { Items = [], Field = [1, 2] }) + new Blank { Items = [] };"),
             ("in a tuple, a conditional, a cast and an anonymous object", "var yes = true; (IReadOnlyList<int> A, IList<string> B) t = ([1], []); return t.ToString() + new Named(yes ? [1, 2] : [], []) + new Named((IReadOnlyList<int>)[1], []) + new { A = (IEnumerable<int>)[1, 2] };"),
             ("handed as a T", "return Shows.Show<IReadOnlyList<int>>([]) + Shows.Show<IReadOnlyList<(int, string)>>([(1, \"a\")]) + new Bag<IReadOnlyList<int>> { At = [1], Kept = [] }.Text();"),
+            ("cast on its way to an object", "object a = (IReadOnlyList<int>)new[] { 1, 2 }; object b = (IReadOnlyList<int>)[1, 2]; dynamic c = (IEnumerable<int>)new List<int>(); return a + \"|\" + b + \"|\" + c + string.Format(\"{0}{1}\", (IReadOnlyList<int>)new[] { 1 }, (IReadOnlyList<int>)[3]);"),
             ("the same collection after", "IReadOnlyList<int> xs = [1, 2]; var a = new Named([1, 2], []); return \"\" + a.Items.Count + a.Items[1] + (new Sized([1]).Xs is [1]) + xs.Count;"));
 
     /// <summary>A choice between two is told each side's type, wherever a T takes what it answers.</summary>

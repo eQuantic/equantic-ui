@@ -189,7 +189,12 @@ internal static class Boxing
         var (given, taker) = (value, value?.Parent);
         while (taker is IConditionalOperation or ICoalesceOperation or ISwitchExpressionArmOperation or ISwitchExpressionOperation
                or IParenthesizedOperation or IConversionOperation { OperatorMethod: null })
+        {
+            // `(IReadOnlyList<int>)[1, 2]` on its way to an object, which is told what the value it is given says, and an
+            // interface says nothing.
+            if (taker is IConversionOperation { Type: { SpecialType: SpecialType.System_Object } or { TypeKind: TypeKind.Dynamic } }) return true;
             (given, taker) = (taker, taker.Parent);
+        }
         return given is not null && ValueCopies.TakenAs(given) is not null || taker switch
         {
             ITupleOperation => true,
