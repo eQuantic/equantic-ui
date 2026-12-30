@@ -164,10 +164,9 @@ public sealed class Select : StatefulComponent
             Padding = EdgeInsets.Symmetric(paddingX, 0),
             Background = slot?.Fill ?? theme.Surface,
             CornerRadius = new CornerRadii(radius),
-            BorderWidth = borderWidth,
-            BorderColor = slot?.BorderColor ?? theme.BorderStrong,
+            Border = new Border(borderWidth, slot?.BorderColor ?? theme.BorderStrong),
             Opacity = Disabled ? theme.DisabledOpacity : null,
-            Hover = Disabled ? null : new StyleDiff { BorderColor = theme.Colors(Variant.Primary).Base },
+            Hover = Disabled ? null : new StyleDiff { Border = new Border(borderWidth, theme.Colors(Variant.Primary).Base) },
             // The look the field hands what it shows: the choice in the primary colour, the hint in the muted
             // one, both in the field's role on one line.
             Foreground = hasValue ? theme.TextPrimary : theme.TextMuted,
@@ -201,8 +200,7 @@ public sealed class Select : StatefulComponent
         {
             Background = theme.Surface,
             CornerRadius = new CornerRadii(radius),
-            BorderWidth = borderWidth,
-            BorderColor = slot?.PanelBorderColor ?? theme.Border,
+            Border = new Border(borderWidth, slot?.PanelBorderColor ?? theme.Border),
             Elevation = slot?.PanelElevation ?? 2,
             Padding = EdgeInsets.Symmetric(0, Space.S1),
             Clip = true,

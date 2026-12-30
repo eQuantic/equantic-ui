@@ -12,6 +12,7 @@ import { photonTheme } from './design-system.generated';
 import { tokenValue } from './lowering';
 import type { LoweringContext } from './lowering';
 import type { VisualNodeValue } from './nodes';
+import { Border, EdgeInsets } from './value-types';
 
 const ctx: LoweringContext = { textPrimary: photonTheme.textPrimary };
 
@@ -46,7 +47,8 @@ describe('S5 state overlays (C# cross-pin)', () => {
     const node = lowerVisualNode(
       {
         nodeKind: 'box',
-        style: { focus: { borderWidth: 2, borderColor: photonTheme.focusRing } },
+        // Padding holds the ring's two pixels, so the state takes them from it and draws a CSS border (#712).
+        style: { padding: EdgeInsets.all(2), focus: { border: new Border(2, photonTheme.focusRing) } },
       } as unknown as VisualNodeValue,
       ctx,
     );

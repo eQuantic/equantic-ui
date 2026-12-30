@@ -774,6 +774,9 @@ public sealed class ServerCodeOfAPageTests
             data.Add("a using declaration over a [ServerOnly] Dispose", "StatelessComponent",
                 "    private static string Use() { using var lease = new Lease(); return lease.Id.ToString(); }",
                 "Use()", "NS.Lease.Dispose", inALibrary);
+            data.Add("a using declaration behind a label over a [ServerOnly] Dispose", "StatelessComponent",
+                "    private static string Use() { open: using var lease = new Lease(); return lease.Id.ToString(); }",
+                "Use()", "NS.Lease.Dispose", inALibrary);
             data.Add("a using statement through IDisposable fulfilled by a [ServerOnly] Dispose", "StatefulComponent",
                 "    private static string Use(IDisposable resource) { using (resource) return \"used\"; }",
                 "Use(new Lease())", "NS.Lease.Dispose", inALibrary);

@@ -31,7 +31,7 @@ public class ActionTypesTests
         [typeof(System.Collections.Hashtable)] = SaysNothingOfWhatItHolds,
         [typeof(Int128)] = "a page has no number of its size",
         [typeof(UInt128)] = "a page has no number of its size",
-        [typeof(Half)] = "a page computes with it as a double, so it is not the number C# holds: take a float",
+        [typeof(Half)] = "a page has no number of its precision: take a float",
         [typeof(Memory<>)] = "a page has none to send: take an array",
         [typeof(ReadOnlyMemory<>)] = "a page has none to send: take an array",
         [typeof(OrderedDictionary<,>)] = "a page has no dictionary that finds an entry by its place: take a List of pairs",

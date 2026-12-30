@@ -69,8 +69,7 @@ public static partial class Gallery
             Width = SizeValue.Fill,
             Padding = EdgeInsets.All(Space.S3),
             Background = theme.Surface,
-            BorderWidth = 1,
-            BorderColor = theme.Border,
+            Border = new Border(1, theme.Border),
             CornerRadius = new CornerRadii(Radius.Sm),
         }, new Text(card.Title, TypeRole.BodyM, theme.TextPrimary, maxLines: 1)),
         () => mutate(() => state.BoardOpened = card.Title));

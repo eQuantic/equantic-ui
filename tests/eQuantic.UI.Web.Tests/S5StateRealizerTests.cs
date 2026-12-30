@@ -53,8 +53,9 @@ public class S5StateRealizerTests
         var sink = new StyleSink();
         WebRealizer.Lower(new Primitives.Box(new BoxStyle
         {
-            Focus = new StyleDiff { BorderWidth = 2, BorderColor = Theme.FocusRing },
-            Width = 10, Height = 10,
+            Focus = new StyleDiff { Border = new Border(2, Theme.FocusRing), },
+            // Padding holds the ring's two pixels, so the state takes them from it and draws a CSS border (#712).
+            Width = 10, Height = 10, Padding = EdgeInsets.All(2),
         }), Theme, TypeScale.None, sink);
 
         sink.Css.Should().MatchRegex(
@@ -169,7 +170,9 @@ public class S5StateRealizerTests
         return sink.Css;
     }
 
-    private static string Inset => $"inset 0 1px 0 {TokenCss.Value(Highlight)}";
+    private static ShadowSpec Gloss => new(0, 1, 0, 0, Highlight) { Inner = true };
+
+    private static string Inset => TokenCss.Shadow(Gloss);
 
     /// <summary>CSS replaces box-shadow whole: a hover that only raised the elevation used to write
     /// the elevation's shadow alone, and the glow and the inset highlight went out under the pointer.</summary>
@@ -179,29 +182,27 @@ public class S5StateRealizerTests
         var css = Css(new BoxStyle
         {
             Elevation = 1,
-            Shadow = new ShadowSpec(0, 24, 0, Glow),
-            InsetHighlight = Highlight,
+            Shadows = [new ShadowSpec(0, 0, 24, 0, Glow), Gloss],
             Hover = new StyleDiff { Elevation = 3 },
         });
 
         css.Should().Contain(
-            $":hover{{box-shadow:{TokenCss.RingSlot}, {TokenCss.Shadow(Theme.Elevation(3))}, {TokenCss.Shadow(new ShadowSpec(0, 24, 0, Glow))}, {Inset}}}");
+            $":hover{{box-shadow:{TokenCss.WideRingSlot}, {TokenCss.Shadow(new ShadowSpec(0, 0, 24, 0, Glow))}, {TokenCss.Shadows(Theme.Elevation(3))}, {Inset}}}");
     }
 
     [Fact]
-    public void AHoversShadows_ReplaceBothOfTheBasesCustomShadows()
+    public void AHoversShadows_ReplaceTheBasesOwnWhole()
     {
         var css = Css(new BoxStyle
         {
             Elevation = 1,
-            Shadow = new ShadowSpec(0, 24, 0, Glow),
-            Shadows = [new ShadowSpec(2, 4, 0, Halo)],
-            InsetHighlight = Highlight,
-            Hover = new StyleDiff { Shadows = [new ShadowSpec(4, 32, 2, Glow)] },
+            Shadows = [new ShadowSpec(0, 0, 24, 0, Glow), new ShadowSpec(0, 2, 4, 0, Halo), Gloss],
+            Hover = new StyleDiff { Shadows = [new ShadowSpec(0, 4, 32, 2, Glow)] },
         });
 
         css.Should().Contain(
-            $":hover{{box-shadow:{TokenCss.RingSlot}, {TokenCss.Shadow(Theme.Elevation(1))}, {TokenCss.Shadow(new ShadowSpec(4, 32, 2, Glow))}, {Inset}}}");
+            $":hover{{box-shadow:{TokenCss.WideRingSlot}, {TokenCss.Shadow(new ShadowSpec(0, 4, 32, 2, Glow))}, {TokenCss.Shadows(Theme.Elevation(1))}, 0 0 0 0 transparent}}",
+            "the hover's list is as long outside as the base's longest, so CSS glides it layer by layer");
     }
 
     [Fact]
@@ -330,10 +331,10 @@ public class S5StateRealizerTests
     {
         var css = Css(new BoxStyle
         {
-            Shadows = [new ShadowSpec(0, 0, 0, Glow), new ShadowSpec(2, 4, 0, Halo)],
+            Shadows = [new ShadowSpec(0, 0, 0, 0, Glow), new ShadowSpec(0, 2, 4, 0, Halo)],
         });
 
-        css.Should().Contain($"{{box-shadow:{TokenCss.RingSlot}, {TokenCss.Shadow(new ShadowSpec(2, 4, 0, Halo))}}}")
+        css.Should().Contain($"{{box-shadow:{TokenCss.RingSlot}, {TokenCss.Shadow(new ShadowSpec(0, 2, 4, 0, Halo))}}}")
             .And.NotContain("none, ").And.NotContain(", none");
     }
 

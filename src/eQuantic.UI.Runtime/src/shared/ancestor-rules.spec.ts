@@ -76,9 +76,9 @@ class Page extends StatefulComponent {
     return column(this.tree(), new Still()) as VisualNodeValue;
   }
 
-  /** The page's own state changes: it builds and lowers whole. */
+  /** Something no build is told of changes (a theme, a language): the page builds and lowers whole. */
   rebuild(): void {
-    this.setState(() => {});
+    this._scheduleRender();
   }
 }
 

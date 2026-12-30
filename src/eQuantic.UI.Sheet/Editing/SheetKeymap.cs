@@ -89,7 +89,7 @@ public static class SheetKeymap
         // The list's keys while it shows: arrows move in it, Tab takes the selected name and Escape closes the list
         // alone. Enter commits the cell, as at any time. They are the list's whether or not they move anything: a list
         // of one name has nowhere to move to, and a key it left unclaimed would reach a textarea that moves its own caret.
-        if (sheet.Entry.Completion.IsOpen && modifiers == KeyModifiers.None && ListCommand(key) is { } listed)
+        if (sheet.Entry.Completion is { IsOpen: true, IsDrawn: true } && modifiers == KeyModifiers.None && ListCommand(key) is { } listed)
         {
             sheet.Entry.Execute(listed);
             return true;

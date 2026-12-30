@@ -13,6 +13,13 @@ import type { ColorTokenValue, ColorValue } from './nodes';
 export const REM_VARIABLE = '--eq-rem';
 
 /**
+ * The custom property a box's states draw their inset sides in (C# `TokenCss.BorderInsetVariable`, #712): a position of
+ * its own in the box's shadow list, which a state's border writes and a state's shadow does not, so a focus ring drawn
+ * there stays under a press that raises the box. A box with the position declares it blank at rest.
+ */
+export const BORDER_INSET_VARIABLE = '--eq-border-inset';
+
+/**
  * A float as C#'s `ToString("0.##")`, with as many `#` as `places`, writes it, which the server's
  * `TokenCss` does and an atomic class is named from: its seven significant digits, a tie among them going
  * to the even digit, those rounded half away from zero to `places` decimals, no trailing zero, and the
@@ -57,6 +64,11 @@ function workedOut(value: number, places: number): string {
   const text = scaled.toString().padStart(places + 1, '0');
   const fraction = text.slice(-places).replace(/0+$/, '');
   return `${negative ? '-' : ''}${text.slice(0, -places)}${fraction === '' ? '' : `.${fraction}`}`;
+}
+
+/** The two sides of one axis as a logical shorthand writes them (C# `TokenCss.Pair`): one length when equal. */
+export function pair(first: string, second: string): string {
+  return first === second ? first : `${first} ${second}`;
 }
 
 /** dp → px, 1:1 on the web, two decimals — mirrors C# `TokenCss.Px`; a zero is written without a unit. */

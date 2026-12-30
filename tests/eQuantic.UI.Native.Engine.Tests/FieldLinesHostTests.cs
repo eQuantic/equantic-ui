@@ -13,7 +13,8 @@ namespace eQuantic.UI.Native.Engine.Tests;
 /// <summary>
 /// The dashboard's <see cref="FieldLinesScreen"/> on Photon (#2836), compiled in from the sample: a field of several lines is
 /// a field of one and the lines below its first. The browser holds the same places on the same screen
-/// (<c>tests/e2e/tests/field-lines.spec.ts</c>). What is typed in one on Photon is #2925's.
+/// (<c>tests/e2e/tests/field-lines.spec.ts</c>). What is typed in one is
+/// <see cref="EntryLinesTests"/>'s.
 /// </summary>
 public class FieldLinesHostTests
 {
@@ -48,8 +49,8 @@ public class FieldLinesHostTests
     private static (Rect Box, Rect Text, float Border, LayoutNode Node) Field(PhotonHost host, string title)
     {
         var field = Walk(host.LastFrame!.Root).Single(n => n.Source is TextInput { Title: Text { Content: var content } } && content == title);
-        var box = Walk(field).First(n => n.Source is Box { Style.BorderWidth: > 0 });
-        return (box.Bounds, Walk(box).Single(n => n.Source is TextEntry).Bounds, ((Box)box.Source).Style.BorderWidth, box);
+        var box = Walk(field).First(n => n.Source is Box { Style.Border.IsNone: false });
+        return (box.Bounds, Walk(box).Single(n => n.Source is TextEntry).Bounds, ((Box)box.Source).Style.Border.Top.Width, box);
     }
 
     /// <summary>How far below the top of <paramref name="box"/> the middle of <paramref name="beside"/> stands.</summary>

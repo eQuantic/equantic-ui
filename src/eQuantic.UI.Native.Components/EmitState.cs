@@ -77,6 +77,24 @@ internal readonly record struct EmitState(
 
     private readonly IAppTheme? _section;
 
+    /// <summary>
+    /// This state for a subtree drawn apart from the frame's, into <paramref name="builder"/>: a picture, or a tree of
+    /// its own. Nothing of the frame hears of it: no input, no press, focus or hover, no clock that remembers, no
+    /// layer queued over the page. It is drawn again wherever it is carried, as a moved picture is (#1937).
+    /// </summary>
+    public EmitState Apart(DisplayListBuilder builder) => this with
+    {
+        Input = new InputSink(new FrameRegions()),
+        // Drawn apart, it is touched by nobody: no press, no focus, no pointer.
+        Press = new PressScope(new FrameInput { Density = Press.Density, Window = Press.Window }) { Surface = Press.Surface },
+        Motion = Motion.Still(),
+        Builder = builder,
+        Overlays = [],
+        UnderTransform = true,
+        Ring = null,
+        Room = null,
+    };
+
     /// <summary>The focus ring of the control whose subtree is being drawn; null while no focused control's is.</summary>
     public PendingRing? Ring { get; init; }
 

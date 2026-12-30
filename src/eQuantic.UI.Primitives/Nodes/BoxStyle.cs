@@ -2,7 +2,7 @@ namespace eQuantic.UI.Primitives;
 
 /// <summary>
 /// Box appearance + sizing (spec A1) — the engine fence surfaced as style: a background brush,
-/// inside border, per-corner radius, Elevation shadow, rrect Clip.
+/// a border of four sides, per-corner radius, Elevation shadow, rrect Clip.
 /// Opacity groups join as the engine grows that primitive (speced, deliberately not stubbed).
 /// </summary>
 public readonly record struct BoxStyle
@@ -70,29 +70,29 @@ public readonly record struct BoxStyle
 
     public CornerRadii CornerRadius { get; init; }
 
-    /// <summary>Uniform border width, drawn INSIDE the bounds (spec fence). 0 = no border.</summary>
-    public float BorderWidth { get; init; }
-    public ColorToken BorderColor { get; init; }
-
     /// <summary>
-    /// WHICH edges the border draws on. All by default, so nothing written before this changes.
-    /// <para>
-    /// A rule above a section, an accent bar down the side of a callout, a table cell that shares
-    /// its neighbour's line — none of those is a Divider (a Divider is a sibling BETWEEN two things,
-    /// and these belong to the box itself), and the only way to draw one was a Row wrapping a
-    /// one-dp Box, which is a layout lie about what the design meant.
-    /// </para>
-    /// <para>
-    /// FENCE: with a corner radius, a partial border differs slightly between targets at the corner
-    /// where a present edge meets an absent one — the web mitres it, Photon squares it. At radius 0,
-    /// which is what a rule or an accent bar has, the two are identical. Use
-    /// <see cref="BorderSides.All"/> for a rounded outline.
-    /// </para>
+    /// The box's border: four sides, each with its width, colour and line, where it sits against the edge and whether it
+    /// is drawn over the box (<see cref="Primitives.Border"/>). Inside the edge by default, the box keeping its content
+    /// out of it (<see cref="Primitives.Border.Room"/>). <c>default</c> = none. A rule above a section, an accent bar down
+    /// a callout's side or a table cell that shares its neighbour's line is <see cref="Primitives.Border.Only"/>.
     /// </summary>
-    public BorderSides BorderSides { get; init; } = BorderSides.All;
+    /// <exception cref="ArgumentException">A border whose widths, lines, alignment or overlay differ from the
+    /// <see cref="Collapsed"/> look's, naming <c>Border</c>.</exception>
+    public Border Border
+    {
+        get => _border;
+        init
+        {
+            if (_collapsed?.Border is { } collapsed) RequireCollapsedShape(value, collapsed);
+            _border = value;
+        }
+    }
 
-    /// <summary>Elevation level 0–5 (spec §05) — the theme resolves it to the analytic ShadowSpec;
-    /// exactly ONE shadow per node. Dark E1–E2 additionally want a 1dp border (component-level).</summary>
+    private readonly Border _border;
+
+    /// <summary>Elevation level 0–5 (spec §05): the theme answers the list of shadows of the level
+    /// (<see cref="IAppTheme.Elevation"/>), painted under the box's own <see cref="Shadows"/>. Dark E1–E2 additionally want
+    /// a 1dp border (component-level).</summary>
     public int Elevation { get; init; }
 
     /// <summary>Clips the child subtree to this Box's rrect (engine PushClip / CSS overflow:hidden) —
@@ -117,27 +117,19 @@ public readonly record struct BoxStyle
     public float BackdropBlur { get; init; }
 
     /// <summary>
-    /// CUSTOM shadow (the design's <c>shadow-glow</c>, colored button glows, halos) — a full
-    /// <see cref="ShadowSpec"/> (offset/blur/spread/color), distinct from <see cref="Elevation"/>'s
-    /// theme-laddered neutral depth (they compose into one shadow list). A centered halo is
-    /// <c>new ShadowSpec(0, blur, 0, color)</c>. Photon draws it with the same analytic rrect
-    /// shadow the elevation system uses. <c>null</c> = none.
+    /// The box's own shadows, the first on top, inner and outer in one list, each as its author states it
+    /// (<see cref="ShadowSpec"/>): the design's ring and projected glow, a glossy button's inner highlight
+    /// (<c>new ShadowSpec(0, 1, 0, 0, white) { Inner = true }</c>), a drawer's shadow cast sideways. They are painted over
+    /// the shadows of <see cref="Elevation"/>, and a focus ring over both. <c>null</c> = none.
     /// </summary>
-    public ShadowSpec? Shadow { get; init; }
+    /// <exception cref="ArgumentOutOfRangeException">A shadow whose blur is below zero, naming <c>Shadows</c>.</exception>
+    public IReadOnlyList<ShadowSpec>? Shadows
+    {
+        get => _shadows;
+        init => _shadows = ShadowSpec.Drawable(value, nameof(Shadows));
+    }
 
-    /// <summary>
-    /// COMPOSED custom shadows, in paint order (the design's ring + projected-glow pairs:
-    /// <c>0 0 0 1px ring, 0 8px 40px -8px glow</c>). Combines with <see cref="Elevation"/>,
-    /// <see cref="Shadow"/> and <see cref="InsetHighlight"/> into one list. <c>null</c> = none.
-    /// </summary>
-    public IReadOnlyList<ShadowSpec>? Shadows { get; init; }
-
-    /// <summary>
-    /// The 1px INNER TOP highlight (the design's glossy <c>inset 0 1px 0 white/25</c> on primary
-    /// buttons). Web = an inset box-shadow entry; Photon = a hairline fill clipped to the top edge
-    /// of the inner rrect, the padding box the inset shadow paints in. <c>null</c> = none.
-    /// </summary>
-    public ColorToken? InsetHighlight { get; init; }
+    private readonly IReadOnlyList<ShadowSpec>? _shadows;
 
     /// <summary>
     /// ELEMENT blur (the design's <c>blur-3xl</c> glow washes): blurs THIS box's own pixels —
@@ -192,6 +184,19 @@ public readonly record struct BoxStyle
     public StyleDiff? Pressed { get; init; }
 
     /// <summary>
+    /// Style DIFF applied while the control this box is inside is POPULATED: a <see cref="Control"/> is while a
+    /// <see cref="TextEntry"/> it holds has text, or as its <see cref="Control.Populated"/> says (#3010). A field's label
+    /// that rises once there is a value, a clear button that shows only while there is something to clear. No handler and
+    /// no rebuild: the realizer tells it, as it tells a focus, so the server's first paint of a field with a value is
+    /// already populated. The control is the nearest <see cref="Control"/>, a <see cref="Pressable"/> inside one being a
+    /// part of it, and one nested in it being a control of its own; outside every <c>Control</c> it never applies. It is
+    /// what the field IS, so it lies under what the pointer and the keyboard do: the box's own style, then
+    /// <see cref="Scrolled"/>, <see cref="Collapsed"/>, this, <see cref="Hover"/>, <see cref="Focus"/> and
+    /// <see cref="Pressed"/>, member by member. A disabled control still shows it. <c>null</c> = none.
+    /// </summary>
+    public StyleDiff? Populated { get; init; }
+
+    /// <summary>
     /// Style DIFF applied while the HEADER this box is inside is scrolled: the nearest
     /// <see cref="Pinned"/> around it, from the moment its own <see cref="Pinned.ScrolledStyle"/>
     /// would apply (its surface past <see cref="Pinned.ScrolledThreshold"/>). A header that swaps
@@ -221,15 +226,16 @@ public readonly record struct BoxStyle
     /// glide behind the finger; a hover on that same member snaps for the same reason.
     /// </para>
     /// <para>
-    /// Only one colour interpolates into another, and a <see cref="StyleDiff.BorderWidth"/> moves layout, so a diff
-    /// whose <see cref="StyleDiff.Background"/> is not one plain colour, or that sets a border width, is refused where
-    /// it is written. A plain colour is a <see cref="SolidBrush"/> laid and clipped at the border box: where a fill is
-    /// laid or clipped does not blend either, and the collapse keeps the resting fill's.
+    /// Only one colour interpolates into another, and of a <see cref="StyleDiff.Border"/> only the colours blend: a
+    /// width moves layout. So a diff whose <see cref="StyleDiff.Background"/> is not one plain colour, or whose border
+    /// differs from the box's own in a width, a line, its alignment or its overlay, is refused where it is written. A
+    /// plain colour is a <see cref="SolidBrush"/> laid and clipped at the border box: where a fill is laid or clipped
+    /// does not blend either, and the collapse keeps the resting fill's.
     /// </para>
     /// </summary>
     /// <exception cref="ArgumentException">A diff whose <see cref="StyleDiff.Background"/> is not a
-    /// <see cref="SolidBrush"/> at the border box, or that sets <see cref="StyleDiff.BorderWidth"/>, naming the
-    /// member.</exception>
+    /// <see cref="SolidBrush"/> at the border box, naming <c>Background</c>, or whose <see cref="StyleDiff.Border"/> is
+    /// not of the box's own <see cref="Border"/>'s shape, naming <c>Border</c>.</exception>
     public StyleDiff? Collapsed
     {
         get => _collapsed;
@@ -239,20 +245,48 @@ public readonly record struct BoxStyle
                 throw new ArgumentException(
                     "A collapsed look's Background is one plain colour: a gradient or artwork does not interpolate between two looks, and neither does where a fill is laid or clipped.",
                     nameof(StyleDiff.Background));
-            if (value?.BorderWidth is not null)
-                throw new ArgumentException(
-                    "A collapsed look cannot set BorderWidth: a border's width moves layout, and a collapse moves only paint.",
-                    nameof(Collapsed));
+            // Written before the box's border, it is checked where that one is written; a box that never writes one is
+            // checked where a realizer blends it (RequireCollapsedBorder).
+            if (value?.Border is { } collapsed && !_border.IsNone) RequireCollapsedShape(_border, collapsed);
             if (value?.Width is not null || value?.Height is not null)
                 throw new ArgumentException(
                     $"A collapsed look cannot set {(value.Width is not null ? nameof(StyleDiff.Width) : nameof(StyleDiff.Height))}: "
                     + "a state's size lays the box's content out again, and a collapse moves only paint.",
+                    nameof(Collapsed));
+            if (value?.Type is not null)
+                throw new ArgumentException(
+                    "A collapsed look cannot set Type: a text set again moves layout, and a collapse moves only paint.",
                     nameof(Collapsed));
             _collapsed = value;
         }
     }
 
     private readonly StyleDiff? _collapsed;
+
+    /// <summary>
+    /// Refuses a <see cref="Collapsed"/> look whose border is not of this box's own <see cref="Border"/>'s shape. Where
+    /// both are written it is refused as the second is; every realizer asks it where it blends a collapsed look, which is
+    /// where a box with no border of its own meets one.
+    /// </summary>
+    /// <exception cref="ArgumentException">A collapsed border of another shape, naming <c>Border</c>.</exception>
+    public void RequireCollapsedBorder()
+    {
+        if (_collapsed?.Border is { } collapsed) RequireCollapsedShape(_border, collapsed);
+    }
+
+    private static void RequireCollapsedShape(Border border, Border collapsed)
+    {
+        static bool Alike(BorderSide side, BorderSide other) =>
+            side.Width == other.Width && (side.IsNone || side.Line == other.Line);
+
+        if (Alike(border.Start, collapsed.Start) && Alike(border.Top, collapsed.Top) && Alike(border.End, collapsed.End)
+            && Alike(border.Bottom, collapsed.Bottom) && border.Align == collapsed.Align && border.Overlay == collapsed.Overlay)
+            return;
+        throw new ArgumentException(
+            "A collapsed look's border keeps the box's widths, lines, alignment and overlay: only its colours blend, since "
+            + "a border's width moves layout.",
+            nameof(Border));
+    }
 
     /// <summary>What the mouse pointer looks like over this box — the CSS <c>cursor</c> mirror.
     /// Web emits the declaration; Photon registers a cursor region the host answers from.

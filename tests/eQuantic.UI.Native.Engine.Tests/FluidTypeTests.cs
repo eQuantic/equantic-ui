@@ -139,7 +139,7 @@ public class FluidTypeTests
         public float DisabledOpacity => inner.DisabledOpacity;
         public VariantColors Colors(Variant variant) => inner.Colors(variant);
         public TypeStyle Type(TypeRole role) => role == TypeRole.BodyL ? bodyL : inner.Type(role);
-        public ShadowSpec Elevation(int level) => inner.Elevation(level);
+        public IReadOnlyList<ShadowSpec> Elevation(int level) => inner.Elevation(level);
         public float Shape(ShapeScale scale) => inner.Shape(scale);
     }
 
@@ -156,7 +156,7 @@ public class FluidTypeTests
 
         public TextMeasurement Measure(string content, TypeStyle style, TypeScale typeScale, float maxWidth, int maxLines) =>
             new(content.Length * style.Size / 2, style.LineHeight, style.LineHeight,
-                [new MeasuredLine(content.Length * style.Size / 2, false)]);
+                [new MeasuredLine(content.Length * style.Size / 2, false, 0, content.Length)]);
 
         public TextRaster? Rasterize(string content, TypeStyle style, TypeScale typeScale, float maxWidth,
             int maxLines, float scale, TextAlignment align)

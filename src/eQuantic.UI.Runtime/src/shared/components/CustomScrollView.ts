@@ -95,7 +95,7 @@ export class CustomScrollView extends StatefulComponent {
         }
         this._extents.endBuild();
         this._delivered = this._correction;
-        return new ScrollView(content, 'vertical', { width: this.width, height: this.height, offsetCorrection: this._correction, onScrolled: $eq.delegates.bound(this, this.onScrolled).bind(this), onViewportChanged: $eq.delegates.bound(this, this.onViewportChanged).bind(this) });
+        return new ScrollView(content, 'vertical', { width: this.width, height: this.height, offsetCorrection: this._correction, onScrolled: $eq.delegates.bound(this, this.onScrolled), onViewportChanged: $eq.delegates.bound(this, this.onViewportChanged) });
     }
 
     adoptConfig(next: UiComponent) {
@@ -125,7 +125,9 @@ export class CustomScrollView extends StatefulComponent {
     }
 
     mainAxisExtent() {
-        return this._viewport.height > 0 ? this._viewport.height : this.viewportGuess;
+        if (this._viewport.height > 0) return this._viewport.height;
+        let height: any; 
+        return (($0) => (($0 != null && $0.kind === 'fixed') && (height = $0.value, true)))(this.height) ? height : this.viewportGuess;
     }
 
     crossAxisExtent() {

@@ -34,6 +34,11 @@ internal static class EntitlementDeclarations
             return null;
         if (invocation.TargetMethod.ContainingType?.ToDisplayString() != BuilderType) return null;
 
+        // On Android a declaration is a permission of the app, so a line under .NET's guard for another system states
+        // nothing here, as in BundleDeclarations: a store would show a permission the app asked for on a Mac alone.
+        if (PlatformGuard.IsAnAndroids(context.SemanticModel.Compilation)
+            && PlatformGuard.KeepsOff(["Android"], context.Node, context.SemanticModel)) return null;
+
         var location = context.Node.GetLocation();
 
         // The NAMED methods carry the key in their own name (RequireJit → the JIT key), so there is
@@ -46,6 +51,18 @@ internal static class EntitlementDeclarations
             ? (key, location)
             : (null, location);
     }
+
+    /// <summary>
+    /// The permission Android reads for the same need, or null where Android blocks nothing. A connection is the one
+    /// there is: Android refuses every one an app opens without <c>INTERNET</c>, which it grants when the app is
+    /// installed and shows to nobody. .NET for Android adds it by itself to a debuggable package alone, for its
+    /// debugger, so an app that shipped without it had worked on every phone of its developer (#3342).
+    /// </summary>
+    internal static string? AndroidPermission(string key) => key switch
+    {
+        "com.apple.security.network.client" => "android.permission.INTERNET",
+        _ => null,
+    };
 
     /// <summary>The key each named method stands for. Spelled here rather than read off the
     /// constant it calls, because a source generator sees the CALL and not the method body.</summary>

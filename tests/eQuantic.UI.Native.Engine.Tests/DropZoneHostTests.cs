@@ -43,7 +43,7 @@ public class DropZoneHostTests
             {
                 var grid = new Stack { Width = DayWidth, Height = DayHeight };
                 if (_landing is { } landing && landing.To == day)
-                    grid.Add(new Positioned(new Box(new BoxStyle { Width = DayWidth, Height = 48, BorderWidth = 2 }),
+                    grid.Add(new Positioned(new Box(new BoxStyle { Width = DayWidth, Height = 48, Border = new Border(2, default) }),
                         top: landing.Position.Y, start: 0));
                 foreach (var (id, (at, top)) in Events)
                 {

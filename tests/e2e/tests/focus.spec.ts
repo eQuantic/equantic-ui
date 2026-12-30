@@ -317,7 +317,7 @@ async function nextCrossingLeaves(page: Page, first: () => Promise<void>): Promi
 
 /** The screens with a control that takes Tab for itself, where a walk ends: a code editor indents with it, and a sheet
  * moves to the next cell. */
-const SCREENS_THAT_KEEP_TAB = ['/code', '/diff', '/sheet'];
+const SCREENS_THAT_KEEP_TAB = ['/code', '/csharp', '/diff', '/sheet'];
 
 /** The dashboard's own routes, read from the navigation the home page draws, as `content-security.spec.ts` reads them. */
 async function routesOf(page: Page): Promise<string[]> {

@@ -1,12 +1,11 @@
 namespace eQuantic.UI.Primitives;
 
 /// <summary>
-/// Single-line text ENTRY (the B9/B10 primitive): value + placeholder + change/submit callbacks.
-/// Its focus is the node of the <see cref="Focus"/> around it, as any other control's is (#1900). The web realizer lowers it to a real chrome-less <c>&lt;input&gt;</c> (the browser
-/// owns caret/selection/IME); the CONTAINER chrome (border, states, label) belongs to the
-/// composing component. Native renders the layout-correct one-line frame through the W4 text
-/// placeholder pattern — caret/selection/IME land at M4, and the spec fixes the visual contract
-/// NOW so forms don't re-layout later (spec B9).
+/// Text ENTRY (the B9/B10 primitive), of one line or of several (<see cref="Lines"/>): value + placeholder +
+/// change/submit callbacks. Its focus is the node of the <see cref="Focus"/> around it, as any other control's is (#1900).
+/// The web realizer lowers it to a real chrome-less <c>&lt;input&gt;</c> or <c>&lt;textarea&gt;</c> (the browser owns
+/// caret/selection/IME), and Photon draws the text, the caret and the selection itself. The CONTAINER chrome (border,
+/// states, label) belongs to the composing component.
 /// </summary>
 public sealed class TextEntry : VisualNode
 {
@@ -19,7 +18,8 @@ public sealed class TextEntry : VisualNode
     public TextEntry(string value, Action<string>? onChanged = null, string? label = null, string? placeholder = null,
         bool disabled = false, bool obscure = false, string? description = null, bool invalid = false,
         Action? onSubmit = null, TextEntryKind kind = TextEntryKind.Text, ITextInputFormatter? formatter = null,
-        TypeRole role = TypeRole.BodyL, bool selectOnFocus = false, int lines = 1)
+        TypeRole? role = null, bool selectOnFocus = false, int lines = 1, bool drawsPlaceholder = true,
+        bool readOnly = false)
     {
         Value = value;
         OnChanged = onChanged;
@@ -35,6 +35,8 @@ public sealed class TextEntry : VisualNode
         Role = role;
         SelectOnFocus = selectOnFocus;
         Lines = lines;
+        DrawsPlaceholder = drawsPlaceholder;
+        ReadOnly = readOnly;
     }
 
     public string Value { get; }
@@ -60,7 +62,10 @@ public sealed class TextEntry : VisualNode
     /// worded into the name or description.</summary>
     public bool Invalid { get; }
 
-    /// <summary>Keyboard submit (Enter / the keyboard's return action).</summary>
+    /// <summary>
+    /// Called when the keyboard submits the field: Enter, or a phone's action key. In a field of several
+    /// <see cref="Lines"/> Enter writes a line, and Ctrl+Enter (⌘Enter on a Mac) submits, writing none.
+    /// </summary>
     public Action? OnSubmit { get; }
 
     public bool Disabled { get; }
@@ -83,8 +88,12 @@ public sealed class TextEntry : VisualNode
     /// </summary>
     public ITextInputFormatter? Formatter { get; }
 
-    /// <summary>Type role of the entry text (spec: TextInput rides BodyL, SearchField BodyM).</summary>
-    public TypeRole Role { get; }
+    /// <summary>
+    /// Type role of the entry text. Null takes the type the box around it hands down (<see cref="BoxStyle.Content"/>),
+    /// as a <see cref="Text"/> does, and <see cref="TypeRole.BodyL"/> where none is handed down. Its ink is the
+    /// foreground handed down the same way (#3010).
+    /// </summary>
+    public TypeRole? Role { get; }
 
     /// <summary>
     /// Selects all of the text whenever the entry takes the keyboard, by Tab or by the <see cref="FocusNode"/> it
@@ -97,10 +106,33 @@ public sealed class TextEntry : VisualNode
     /// How many lines of text the field holds. <c>1</c> (the default) is the single-line entry;
     /// anything greater makes it a MULTI-LINE field of exactly that many lines tall — the message
     /// box of a contact form, a note, a description. The count is the field's HEIGHT, not a limit:
-    /// content beyond it scrolls (web <c>textarea rows</c>). Native measures the same line count,
-    /// so a form's geometry matches before the caret/IME stack lands.
+    /// the text wraps to the field's width, and what goes past its lines scrolls (web <c>textarea rows</c>).
+    /// Enter writes a line in it, and a paste keeps its breaks.
     /// </summary>
     public int Lines { get; }
+
+    /// <summary>
+    /// Whether the entry draws its <see cref="Placeholder"/> itself. False draws none, and the entry still announces it
+    /// as its placeholder: a field that draws its own, as a part a theme styles and a state hides (#3010). The
+    /// <see cref="Text"/> that draws those words is marked <see cref="Text.ExcludeFromSemantics"/>, or a reader hears them
+    /// twice.
+    /// </summary>
+    public bool DrawsPlaceholder { get; }
+
+    /// <summary>
+    /// The text can be read, selected and reached by the keyboard, and not changed, and a screen reader is told it is
+    /// read-only (#3010). A disabled entry is out of reach; a read-only one is not.
+    /// </summary>
+    public bool ReadOnly { get; }
+
+    /// <summary>The look the entry takes from <paramref name="around"/> where it names none of its own: the role, and the
+    /// style cut for it, as a <see cref="Text"/>'s (<see cref="Text.Under"/>).</summary>
+    [ServerOnly]
+    public TextLook Under(ContentStyle? around) => new(
+        Role ?? around?.Role ?? TypeRole.BodyL,
+        Role is null ? around?.Type : null,
+        Lines,
+        TextAlignment.Start);
 
     public sealed override TResult Accept<TState, TResult>(
         IVisualNodeVisitor<TState, TResult> visitor, TState state) => visitor.Visit(this, state);

@@ -13,10 +13,8 @@ namespace eQuantic.UI.Native.Components;
 /// function list the web lowers (translate, rotate, scale) as CSS blends it;</item>
 /// <item>a colour blends in sRGB, premultiplied by its alpha, as <c>color-mix(in srgb)</c> does: white at half toward nothing is
 /// white at half alpha, not the grey a straight blend from transparent black makes;</item>
-/// <item>a shadow list is paired by position and padded with transparent shadows of no size, as CSS pads two it
-/// interpolates; where an inset and an outset one meet, the target's kind wins. Photon draws an inset shadow as the inner
-/// top highlight only (<see cref="BoxStyle.InsetHighlight"/>), so an inset layer blends its COLOUR and keeps the
-/// highlight's hairline geometry;</item>
+/// <item>a shadow list is paired by kind (outer, inner) and then by position and padded with transparent shadows of no
+/// size, as CSS pads two it interpolates;</item>
 /// <item>what the box does not state blends from what the web calls <c>currentcolor</c> and <c>transparent</c>: a foreground
 /// from the one the box inherits, a border from the foreground the box is drawn in, a fill from nothing.</item>
 /// </list>
@@ -29,6 +27,7 @@ internal readonly struct CollapsedLook
     private readonly BoxStyle _resting;
     private readonly StyleDiff _collapsed;
     private readonly float _fraction;
+    private readonly StyleDiff? _populated;
     private readonly StyleDiff? _hover;
     private readonly StyleDiff? _focus;
     private readonly StyleDiff? _pressed;
@@ -40,6 +39,7 @@ internal readonly struct CollapsedLook
     /// <param name="resting">The box's own style, whose values the blend starts from.</param>
     /// <param name="collapsed">The look the box blends into.</param>
     /// <param name="fraction">How far its nearest collapsing header has collapsed, 0 to 1.</param>
+    /// <param name="populated">The box's populated diff while it is in force, else null.</param>
     /// <param name="hover">The box's hover diff while it is in force, else null.</param>
     /// <param name="focus">The box's focus diff while it is in force, else null.</param>
     /// <param name="pressed">The box's press diff while it is in force, else null.</param>
@@ -47,12 +47,15 @@ internal readonly struct CollapsedLook
     /// <param name="theme">The theme whose elevations the box's shadow reads.</param>
     /// <param name="mode">The mode its colours resolve in.</param>
     /// <param name="contrast">The contrast its colours resolve at.</param>
-    internal CollapsedLook(in BoxStyle resting, StyleDiff collapsed, float fraction, StyleDiff? hover, StyleDiff? focus,
-        StyleDiff? pressed, ColorToken inherited, IAppTheme theme, ThemeMode mode, ContrastLevel contrast)
+    internal CollapsedLook(in BoxStyle resting, StyleDiff collapsed, float fraction, StyleDiff? populated, StyleDiff? hover,
+        StyleDiff? focus, StyleDiff? pressed, ColorToken inherited, IAppTheme theme, ThemeMode mode, ContrastLevel contrast)
     {
+        // A collapsed look's border keeps the box's widths, lines, alignment and overlay, refused otherwise (#712).
+        resting.RequireCollapsedBorder();
         _resting = resting;
         _collapsed = collapsed;
         _fraction = fraction;
+        _populated = populated;
         _hover = hover;
         _focus = focus;
         _pressed = pressed;
@@ -87,14 +90,8 @@ internal readonly struct CollapsedLook
             result = result with { Background = Collapse(background.Color, _resting.Background) };
         if (_collapsed.Foreground is { } foreground && !Taken(s => s.Foreground is not null))
             result = result with { Foreground = Mix(foreground, _resting.Foreground ?? _inherited) };
-        if (_collapsed.BorderColor is { } border && !Taken(s => s.BorderColor is not null))
-        {
-            // The border's colour is the one a box that draws a border says; one that draws none has only the colour it
-            // is drawn in, which is the state's, or the blended one, or the box's, or the one it inherits.
-            var ink = _pressed?.Foreground ?? _focus?.Foreground ?? _hover?.Foreground
-                ?? result.Foreground ?? _resting.Foreground ?? _inherited;
-            result = result with { BorderColor = Mix(border, _resting.BorderWidth > 0 ? _resting.BorderColor : ink) };
-        }
+        if (_collapsed.Border is { } border && !Taken(s => s.Border is not null))
+            result = result with { Border = Blend(_resting.Border, border) };
         if ((_collapsed.Elevation is not null || _collapsed.Shadows is not null)
             && !Taken(s => s.Elevation is not null || s.Shadows is not null))
             result = Shadows(result);
@@ -112,8 +109,21 @@ internal readonly struct CollapsedLook
         return result;
     }
 
+    /// <summary>The border on its way to <paramref name="to"/>, side by side, the colours alone: the widths, the lines,
+    /// the alignment and the overlay are the box's, which a collapsed look's border keeps.</summary>
+    private Border Blend(in Border from, in Border to)
+    {
+        var blended = new Border(Blend(from.Start, to.Start), Blend(from.Top, to.Top), Blend(from.End, to.End),
+            Blend(from.Bottom, to.Bottom));
+        return blended with { Align = to.Align, Overlay = to.Overlay };
+    }
+
+    private BorderSide Blend(BorderSide from, BorderSide to) =>
+        to.IsNone ? to : to with { Color = Mix(to.Color, from.Color) };
+
     private bool Taken(Func<StyleDiff, bool> sets) =>
-        _hover is { } hover && sets(hover) || _focus is { } focus && sets(focus) || _pressed is { } pressed && sets(pressed);
+        _populated is { } populated && sets(populated) || _hover is { } hover && sets(hover)
+        || _focus is { } focus && sets(focus) || _pressed is { } pressed && sets(pressed);
 
     private float Blend(float from, float to) => from == to ? to : from + (to - from) * _fraction;
 
@@ -179,56 +189,37 @@ internal readonly struct CollapsedLook
 
     // ---- the shadows ----------------------------------------------------------------------------
 
-    /// <summary>One layer of the box's shadow, in the order the box draws them: the elevation's, the custom one, the list,
-    /// then the inset highlight.</summary>
-    private readonly record struct Layer(bool Inset, float OffsetY, float Blur, float Spread, Color Color)
-    {
-        /// <summary>A layer of no size and no colour, of the same kind as <paramref name="like"/>: what CSS pads a shorter list with.</summary>
-        internal static Layer Nothing(Layer like) => new(like.Inset, 0, 0, 0, Color.Transparent);
-    }
-
-    private List<Layer> Layers(int elevation, ShadowSpec? shadow, IReadOnlyList<ShadowSpec>? shadows, ColorToken? inset)
-    {
-        var layers = new List<Layer>();
-        if (elevation > 0 && _theme.Elevation(elevation) is { IsNone: false } depth) layers.Add(From(depth));
-        if (shadow is { IsNone: false } one) layers.Add(From(one));
-        if (shadows is not null)
-            foreach (var entry in shadows)
-                if (!entry.IsNone) layers.Add(From(entry));
-        if (inset is { } highlight) layers.Add(new Layer(true, 1, 0, 0, highlight.Resolve(_mode, _contrast)));
-        return layers;
-    }
-
-    private Layer From(ShadowSpec spec) =>
-        new(false, spec.OffsetY, spec.Blur, spec.Spread, spec.Color.Resolve(_mode, _contrast));
-
     /// <summary>
-    /// The box's shadow on its way from its own list to the collapsed one, paired by position. The collapsed list is what the
-    /// diff makes of the box's own, as a state's is: the diff's elevation over the box's, its shadows REPLACING the box's
-    /// custom ones, the highlight staying. The result is written as the box's elevation (none), custom shadow (none), custom
-    /// list and highlight. A box with no shadow on either side is left as it is: nothing to blend.
+    /// The box's shadow on its way from its own list to the collapsed one, paired by kind and then by position, the shorter
+    /// padded with transparent shadows of no size. The collapsed list is what the diff makes of the box's own, as a state's
+    /// is: the diff's elevation over the box's, its shadows REPLACING the box's own. The result is written as the box's own
+    /// list, with no elevation. A box with no shadow on either side is left as it is: nothing to blend.
     /// </summary>
     private BoxStyle Shadows(in BoxStyle style)
     {
         var elevation = _collapsed.Elevation ?? _resting.Elevation;
-        var resting = Layers(_resting.Elevation, _resting.Shadow, _resting.Shadows, _resting.InsetHighlight);
-        var collapsed = _collapsed.Shadows is { } replaced
-            ? Layers(elevation, null, replaced, _resting.InsetHighlight)
-            : Layers(elevation, _resting.Shadow, _resting.Shadows, _resting.InsetHighlight);
-        var count = Math.Max(resting.Count, collapsed.Count);
-        if (count == 0) return style;
+        var resting = BoxShadows.Of(_theme, _resting.Elevation, _resting.Shadows, _mode, _contrast).Layers();
+        var collapsed = BoxShadows.Of(_theme, elevation, _collapsed.Shadows ?? _resting.Shadows, _mode, _contrast).Layers();
+        if (resting.Count == 0 && collapsed.Count == 0) return style;
 
-        var shadows = new List<ShadowSpec>(count);
-        ColorToken? highlight = null;
-        for (var index = 0; index < count; index++)
+        var shadows = new List<ShadowSpec>(Math.Max(resting.Count, collapsed.Count));
+        foreach (var inner in (ReadOnlySpan<bool>)[false, true])
         {
-            var to = index < collapsed.Count ? collapsed[index] : Layer.Nothing(resting[index]);
-            var from = index < resting.Count ? resting[index] : Layer.Nothing(to);
-            var color = new ColorToken(Mix(to.Color, from.Color));
-            if (to.Inset) highlight = color;
-            else shadows.Add(new ShadowSpec(Blend(from.OffsetY, to.OffsetY), Blend(from.Blur, to.Blur),
-                Blend(from.Spread, to.Spread), color));
+            var from = resting.Where(layer => layer.Inner == inner).ToList();
+            var to = collapsed.Where(layer => layer.Inner == inner).ToList();
+            for (var index = 0; index < Math.Max(from.Count, to.Count); index++)
+            {
+                var target = index < to.Count ? to[index] : Nothing(from[index]);
+                var start = index < from.Count ? from[index] : Nothing(target);
+                shadows.Add(new ShadowSpec(Blend(start.OffsetX, target.OffsetX), Blend(start.OffsetY, target.OffsetY),
+                    Blend(start.Blur, target.Blur), Blend(start.Spread, target.Spread),
+                    new ColorToken(Mix(target.Color, start.Color))) { Inner = inner });
+            }
         }
-        return style with { Elevation = 0, Shadow = null, Shadows = shadows, InsetHighlight = highlight };
+        return style with { Elevation = 0, Shadows = shadows };
     }
+
+    /// <summary>A layer of no size and no colour, of the same kind as <paramref name="like"/>: what CSS pads a shorter list
+    /// with.</summary>
+    private static ShadowLayer Nothing(ShadowLayer like) => new(like.Inner, 0, 0, 0, 0, Color.Transparent);
 }

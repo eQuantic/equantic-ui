@@ -326,6 +326,13 @@ public static class Eq
     /// and a method, so two delegates made over the same ones are equal, as .NET compares them.</summary>
     public const string DelegateBound = "$eq.delegates.bound";
 
+    /// <summary>The delegate of a method no function of a twin stands for over a target (<c>utils/delegates.ts</c>), by the
+    /// method's .NET signature: one for both, as <see cref="DelegateBound"/>'s is (#3329).</summary>
+    public const string DelegateOf = "$eq.delegates.of";
+
+    /// <summary>The delegate of such a static method (<c>utils/delegates.ts</c>), one for its .NET signature.</summary>
+    public const string DelegateOfStatic = "$eq.delegates.ofStatic";
+
     /// <summary>A delegate built from another (<c>utils/delegates.ts</c>): one function for a source, a new
     /// one beside it, which the source is not equal to.</summary>
     public const string DelegateOver = "$eq.delegates.over";
@@ -449,6 +456,9 @@ public static class Eq
     /// property's store (<c>$name</c>) written under the property's name and read through it (#591).
     /// What a twin that keeps a store answers <c>toJSON</c> with.</summary>
     public const string Json = "$eq.json";
+    /// <summary><c>(int)node</c>: a value read out of a <c>JsonNode</c>, which throws as .NET does for one of another kind and for a
+    /// number the type does not hold. Three args: the node, .NET's name of the type, and whether a null is one of its values.</summary>
+    public const string ReadNode = "$eq.readNode";
 
     /// <summary>Structural (value) equality for records/structs/tuples — backs ==, Contains, Distinct.
     /// <c>new</c> because this table names JS HELPERS, and one of them is called what
