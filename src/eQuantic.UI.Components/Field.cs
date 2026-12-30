@@ -159,11 +159,25 @@ public sealed class Field : StatelessComponent
 
         var container = parts.Container ?? new PartStyle();
         var padding = container.Padding ?? EdgeInsets.Zero;
-        if (Multiline && slot.MultilinePadding is { } several) padding = several;
-        // With no label that travels, a field takes the padding an unlabelled one states: the whole of it over several
-        // lines, and its sides alone on one line, whose height already centres what the container's own padding holds.
+        // Several lines take the top and the bottom their case states, since one line's height says nothing of them, and its
+        // sides where they hold.
+        if (Multiline && slot.MultilinePadding is { } several)
+            padding = Holds(context, size, layers, static layer => layer.MultilinePadding)
+                ? several : new EdgeInsets(padding.Start, several.Top, padding.End, several.Bottom);
+        // With no label that travels, a field takes the padding an unlabelled one states: its sides alone on one line, whose
+        // height already centres what the container's own padding holds.
         if (!moves && placement != LabelPlacement.Above && slot.UnlabelledPadding is { } unlabelled)
-            padding = Multiline ? unlabelled : new EdgeInsets(unlabelled.Start, padding.Top, unlabelled.End, padding.Bottom);
+        {
+            var sides = Holds(context, size, layers, static layer => layer.UnlabelledPadding) ? unlabelled : padding;
+            var ends = Multiline ? unlabelled : padding;
+            padding = new EdgeInsets(sides.Start, ends.Top, sides.End, ends.Bottom);
+        }
+        // Where a cut-out label starts once raised, whatever leads the row.
+        var edge = padding.Start;
+        if (slot.IconInset is { } inset && Holds(context, size, layers,
+                static layer => layer.IconInset is { } stated ? EdgeInsets.All(stated) : null))
+            padding = new EdgeInsets(Leading is null ? edge : inset, padding.Top,
+                Trailing is null && TrailingBuilder is null ? padding.End : inset, padding.Bottom);
         var gap = GapOf(size, layers) ?? 10;
         // The container's own width and height over the field's, as a button takes its container's. Under a floor only a
         // fixed height can be one.
@@ -190,7 +204,7 @@ public sealed class Field : StatelessComponent
             if (placement == LabelPlacement.Inside) content.Add(RaisedLine(theme, label));
             content.Add(line);
             var travel = Held(height, padding);
-            travel.Add(LabelSlot(context, slot, parts, label, title!, placement, padding, rests));
+            travel.Add(LabelSlot(context, slot, parts, label, title!, placement, padding, edge, rests));
             travel.Add(content);
             row.Add(new Flexible(travel, 1));
         }
@@ -256,6 +270,34 @@ public sealed class Field : StatelessComponent
     /// </summary>
     private static EdgeInsets? Stated(EdgeInsets? own, EdgeInsets? beneath, bool themed) =>
         themed && own == beneath ? null : own;
+
+    /// <summary>
+    /// Whether what the slot states of the container's room in one case (no label drawn, several lines, a part at an end)
+    /// holds at its sides: no layer nearer than the one that states it states the container's own padding, in its parts or in
+    /// its size's ladder. So the sides an instance states of its container are its sides in every case.
+    /// </summary>
+    private static bool Holds(ComponentContext context, SizeVariant size, (InputTheme? Slot, bool Themed)[] layers,
+        Func<InputTheme, EdgeInsets?> stated)
+    {
+        EdgeInsets? container = null;
+        EdgeInsets? held = null;
+        var holds = false;
+        foreach (var (layer, themed) in layers)
+        {
+            if (layer is null) continue;
+            var own = Stated(layer.Rest?.Container?.Padding, container, themed);
+            if (own is not null || ControlMetrics.Laid(context, size, layer.Controls, null)?.Padding is not null
+                || layer.Controls?.PaddingX?.Of(size, context.Density) is not null)
+                holds = false;
+            if (Stated(stated(layer), held, themed) is { } value)
+            {
+                held = value;
+                holds = true;
+            }
+            container = own ?? container;
+        }
+        return holds;
+    }
 
     /// <summary>What a layer's ladder states of the size: its container's look over the field's, that look's type over what
     /// the field writes and its icon size over its glyphs, and its side padding where neither the layer's parts
@@ -343,13 +385,14 @@ public sealed class Field : StatelessComponent
     /// holds text. No state moves the layout.
     /// </summary>
     private Positioned LabelSlot(ComponentContext context, InputTheme slot, FieldParts parts, PartStyle label,
-        VisualNode title, LabelPlacement placement, EdgeInsets padding, bool rests)
+        VisualNode title, LabelPlacement placement, EdgeInsets padding, float edge, bool rests)
     {
         var theme = context.Theme;
         var cutout = placement == LabelPlacement.Cutout;
         // Cut out, a label is raised to the start of the container, past what leads the row.
         var past = cutout && Leading is not null
             ? (parts.Leading?.IconSize ?? IconSize.Dense) + (parts.Leading?.Padding?.Horizontal ?? 0) + (slot.Gap ?? 10)
+                + padding.Start - edge
             : 0;
         // A translation's x is physical on both targets, so it takes the reading direction here.
         var back = context.TextDirection == TextDirection.RightToLeft ? -past : past;

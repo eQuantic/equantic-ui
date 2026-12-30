@@ -58,20 +58,66 @@ public class AMaterialFieldsPartsSitAsComposePlacesThemTests
         End(suffix, ".00", TypeRole.BodyL).Should().BeApproximately(400 - 16, 0.5f, "the suffix ends the row");
     }
 
-    [Fact]
-    public void TheIconsAreSixteenFromTheEndsAndTheText()
+    [Theory]
+    [InlineData("filled, labelled")]
+    [InlineData("filled")]
+    [InlineData("outlined, labelled")]
+    [InlineData("outlined")]
+    public void TheIconsAreTwelveFromTheEnds_AndSixteenFromTheText(string field)
     {
-        var commands = MaterialFrame.Of(new TextInput("Ada", _ => { }, title: "Name",
-            leading: new Icon(Icons.Search), trailing: new Icon(Icons.Close)));
+        // TextFieldImpl.kt centres an icon of 24 in a box of 48 at the container's edge, and starts the text 4 past it.
+        var commands = MaterialFrame.Of(new TextInput("Ada", _ => { }, title: field.EndsWith("labelled") ? "Name" : null,
+            leading: new Icon(Icons.Search), trailing: new Icon(Icons.Close),
+            style: field.StartsWith("outlined") ? MaterialFields.Outlined : null));
         var discs = commands.Where(c => !c.Glyphs && c.Paint.Color == Light(Roles.OnSurfaceVariant).WithOpacity(0.30f))
             .Select(Bounds).OrderBy(r => r.X).ToArray();
 
         discs.Should().HaveCount(2);
-        discs[0].X.Should().BeApproximately(16, 0.5f);
+        discs[0].X.Should().BeApproximately(12, 0.5f);
         discs[0].Width.Should().BeApproximately(24, 0.5f);
-        (discs[1].X + discs[1].Width).Should().BeApproximately(400 - 16, 0.5f);
-        var value = MaterialFrame.Words(commands, Light(Roles.OnSurface), Whole, below: 20);
-        value.X.Should().BeApproximately(16 + 24 + 16, 0.5f);
+        (discs[1].X + discs[1].Width).Should().BeApproximately(400 - 12, 0.5f);
+        var value = MaterialFrame.Words(commands, Light(Roles.OnSurface), Whole, below: field == "filled, labelled" ? 20 : 0);
+        value.X.Should().BeApproximately(12 + 24 + 16, 0.5f);
+    }
+
+    [Theory]
+    [InlineData("labelled")]
+    [InlineData("unlabelled")]
+    [InlineData("several lines")]
+    [InlineData("unlabelled, several lines")]
+    [InlineData("with an icon")]
+    public void TheSidesAnInstanceStates_AreItsSidesInEveryCase(string field)
+    {
+        var several = field.EndsWith("several lines");
+        var icon = field == "with an icon";
+        TextInput Drawn(InputTheme style) => new("Ada", _ => { }, title: field.StartsWith("unlabelled") ? null : "Name",
+            lines: several ? 3 : 1, leading: icon ? new Icon(Icons.Search) : null, style: style);
+        InputTheme[] styles =
+        [
+            new() { Rest = new FieldParts { Container = new PartStyle { Padding = EdgeInsets.Symmetric(30, 0) } } },
+            new() { Controls = new ControlsTheme { PaddingX = MaterialTheme.OneSize(30) } },
+        ];
+
+        foreach (var style in styles)
+        {
+            var commands = MaterialFrame.Of(Drawn(style));
+            var value = MaterialFrame.Words(commands, Light(Roles.OnSurface), new Rect(0, 0, 400, 120),
+                below: field.StartsWith("unlabelled") ? 0 : 20);
+
+            value.X.Should().BeApproximately(icon ? 30 + 24 + 16 : 30, 0.5f);
+            // The room over several lines is their case's: an instance's one line says nothing of it.
+            if (several) value.Y.Should().BeApproximately(field.StartsWith("unlabelled") ? 16 : 24, 0.5f);
+        }
+    }
+
+    [Fact]
+    public void AnEndWithNoIconKeepsItsSixteen()
+    {
+        var commands = MaterialFrame.Of(new TextInput("Ada", _ => { }, title: "Name", trailing: new Icon(Icons.Close)));
+
+        MaterialFrame.Words(commands, Light(Roles.OnSurface), Whole, below: 20).X.Should().BeApproximately(16, 0.5f);
+        var disc = Disc(commands, Roles.OnSurfaceVariant);
+        (disc.X + disc.Width).Should().BeApproximately(400 - 12, 0.5f);
     }
 
     [Fact]
@@ -86,7 +132,7 @@ public class AMaterialFieldsPartsSitAsComposePlacesThemTests
 
         VisualNode Field() => new TextInput("", _ => { }, title: "Name", leading: new Icon(Icons.Search), style: outlined);
 
-        Label(Field(), Roles.OnSurfaceVariant).X.Should().BeApproximately(16 + 24 + 16, 0.5f, "at rest it lies where the text does");
+        Label(Field(), Roles.OnSurfaceVariant).X.Should().BeApproximately(12 + 24 + 16, 0.5f, "at rest it lies where the text does");
         Label(new Simulated(SimulatedState.Focused, Field()), Roles.Primary).X.Should().BeApproximately(16, 0.5f);
     }
 
@@ -167,6 +213,15 @@ public class AMaterialFieldsPartsSitAsComposePlacesThemTests
         var text = MaterialFrame.Words(commands, Light(query.Length == 0 ? Roles.OnSurfaceVariant : Roles.OnSurface), container);
         text.X.Should().BeApproximately(16 + 24 + 16, 0.5f);
         text.Height.Should().BeApproximately(24, 0.5f, "BodyLarge");
+    }
+
+    [Fact]
+    public void TheMenusArrowIsTwelveFromTheEnd()
+    {
+        var commands = MaterialFrame.Of(new Select(["Lisbon", "Porto"], 0, title: "City"));
+        var arrow = Disc(commands, Roles.OnSurfaceVariant);
+
+        (arrow.X + arrow.Width).Should().BeApproximately(400 - 12, 0.5f, "ExposedDropdownMenu.kt puts it in the field's trailing icon");
     }
 
     [Theory]

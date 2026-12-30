@@ -46,6 +46,10 @@ public sealed record InputTheme
     /// <summary>The gap between the row's parts.</summary>
     public float? Gap { get; init; }
 
+    /// <summary>How far a leading or a trailing part stands from the container's edge. Null keeps the container's padding
+    /// there, as an end with no part does, and so does a padding a nearer layer states for the container.</summary>
+    public float? IconInset { get; init; }
+
     /// <summary>Above: the gap between the label and the container.</summary>
     public float? LabelGap { get; init; }
 
@@ -55,10 +59,12 @@ public sealed record InputTheme
     /// <summary>Cut out: how far the gap in the border reaches past each end of the label.</summary>
     public float? CutoutPadding { get; init; }
 
-    /// <summary>The container's padding when a label inside or cut out is not drawn. Null keeps the container's.</summary>
+    /// <summary>The container's padding when a label inside or cut out is not drawn. Null keeps the container's, and the sides
+    /// a nearer layer states for the container beat it.</summary>
     public EdgeInsets? UnlabelledPadding { get; init; }
 
-    /// <summary>The container's padding when the field holds several lines. Null keeps the container's.</summary>
+    /// <summary>The container's padding when the field holds several lines. Null keeps the container's, and the sides a nearer
+    /// layer states for the container beat it.</summary>
     public EdgeInsets? MultilinePadding { get; init; }
 
     /// <summary>The elevation of a picker's open panel (2).</summary>
@@ -197,6 +203,7 @@ public sealed record InputTheme
             Picker = Merge(under.Picker, over.Picker),
             Upload = Merge(under.Upload, over.Upload),
             Gap = over.Gap ?? under.Gap,
+            IconInset = over.IconInset ?? under.IconInset,
             LabelGap = over.LabelGap ?? under.LabelGap,
             SupportingGap = over.SupportingGap ?? under.SupportingGap,
             CutoutPadding = over.CutoutPadding ?? under.CutoutPadding,

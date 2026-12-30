@@ -54,6 +54,7 @@ public static class MaterialFields
     {
         LabelPlacement = LabelPlacement.Cutout,
         CutoutPadding = 4,                                                  // TextFieldImpl.kt, the outline's gap
+        IconInset = 12,                                                     // TextFieldImpl.kt, HorizontalIconPadding
         MultilinePadding = EdgeInsets.All(16),                              // TextFieldDefaults, TextFieldPadding
         UnlabelledPadding = EdgeInsets.All(16),                             // TextFieldDefaults, TextFieldPadding
         Rest = new FieldParts
@@ -144,6 +145,7 @@ public static class MaterialFields
             Controls = new ControlsTheme { Height = MaterialTheme.OneSize(56) },    // TextFieldDefaults.MinHeight
             LabelPlacement = Primitives.LabelPlacement.Inside,
             Gap = 0,                                                               // each part states its own room
+            IconInset = 12,                                                        // TextFieldImpl.kt, HorizontalIconPadding
             SupportingGap = 4,                                                     // TextFieldImpl.kt, SupportingTopPadding
             MultilinePadding = EdgeInsets.Symmetric(16, 8),                        // TextFieldWithLabelVerticalPadding
             UnlabelledPadding = EdgeInsets.All(16),                                // TextFieldDefaults, TextFieldPadding
@@ -229,6 +231,7 @@ public static class MaterialFields
     private static InputTheme Search(ThemeColor container) => new()
     {
         Gap = 16,                                                                  // LeadingSpace, TrailingSpace
+        IconInset = 16,                                                            // LeadingSpace, TrailingSpace
         UnlabelledPadding = EdgeInsets.Symmetric(16, 0),
         Rest = new FieldParts
         {
@@ -257,6 +260,7 @@ public static class MaterialFields
     private static InputTheme Picker() => new()
     {
         Gap = 16,                                                                  // also a row's, of the menu's items
+        IconInset = 12,                                                            // TextFieldImpl.kt, HorizontalIconPadding
         Rest = new FieldParts
         {
             Container = new PartStyle

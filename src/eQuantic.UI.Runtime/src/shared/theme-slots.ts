@@ -1270,6 +1270,7 @@ export class InputTheme {
   picker: InputTheme | null = null;
   upload: InputTheme | null = null;
   gap: number | null = null;
+  iconInset: number | null = null;
   labelGap: number | null = null;
   supportingGap: number | null = null;
   cutoutPadding: number | null = null;
@@ -2427,6 +2428,7 @@ export function inputTheme(data: SlotData): InputTheme {
     picker: slotInput(data.picker),
     upload: slotInput(data.upload),
     gap: slotValue<number>(data.gap),
+    iconInset: slotValue<number>(data.iconInset),
     labelGap: slotValue<number>(data.labelGap),
     supportingGap: slotValue<number>(data.supportingGap),
     cutoutPadding: slotValue<number>(data.cutoutPadding),
