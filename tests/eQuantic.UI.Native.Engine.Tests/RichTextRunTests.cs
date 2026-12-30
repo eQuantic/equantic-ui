@@ -306,6 +306,10 @@ public class RichTextRunTests
             .Should().OnlyContain(piece => piece.X >= 0 && piece.X + piece.Width <= 40, "each piece is drawn in the room");
         node.Text!.Lines.Should().HaveCount(lines.Split('/').Length);
         node.Text!.Lines[^1].Ellipsized.Should().Be(lines.EndsWith('…'), "a line says it was cut");
+        var said = runs.Replace("|", "");
+        node.Text!.Lines.SkipLast(1).Select(line => said[line.Start..line.End]).Should().Equal(lines.Split('/').SkipLast(1),
+            "each line says which letters are its own");
+        node.Text!.Lines[^1].End.Should().Be(said.Length, "the last line ends the text, cut or not");
         node.Bounds.Height.Should().Be(node.Text!.Lines.Count * PhotonTheme.Instance.Type(TypeRole.BodyM).LineHeight,
             "the text is as tall as the lines it drew");
     }

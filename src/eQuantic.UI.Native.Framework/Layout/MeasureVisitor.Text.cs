@@ -184,7 +184,7 @@ internal sealed partial class MeasureVisitor
                         if (taken == 0) (taken, pieceWidth) = (1, WidthOf(Letters(word, letters, from, 1), runStyle, ctx));
                         if (from + taken == letters.Length) break;
                         fragments.Add(fragment with { Content = Letters(word, letters, from, taken), Width = pieceWidth });
-                        CommitLine(pieceWidth, ellipsized: false);
+                        CommitLine(pieceWidth, ellipsized: false, offset + letters[from + taken]);
                         line++;
                         from += taken;
                         fragment = fragment with { Y = line * lineHeight, Line = line };

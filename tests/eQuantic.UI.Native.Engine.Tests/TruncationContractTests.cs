@@ -143,6 +143,9 @@ public class TruncationContractTests
             plain.Lines.Should().HaveCountGreaterThan(1, "{0} breaks the word in {1}", name, room);
             rich.Lines.Should().HaveCount(plain.Lines.Count, "{0} breaks both the same in {1}", name, room);
             plain.Lines.Concat(rich.Lines).Should().OnlyContain(line => line.Width <= room + 0.5f && !line.Ellipsized);
+            foreach (var lines in new[] { plain.Lines, rich.Lines })
+                lines.Select(line => line.Start).Append(word.Length).Should().Equal(lines.Select(line => line.End).Prepend(0),
+                    "{0} says where each line begins and ends, one after the other, in {1}", name, room);
         }
 
         measurer.Measure(word, Style, TypeScale.None, maxWidth: 100, maxLines: 2).Lines.Should().HaveCount(2)
