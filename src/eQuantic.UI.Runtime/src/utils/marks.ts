@@ -14,6 +14,7 @@
 const references = new WeakSet<object>();
 const anonymous = new WeakSet<object>();
 const boxes = new WeakMap<object, ItemBox>();
+const items = new WeakMap<object, string>();
 
 /** The box C# puts an element of a sequence in where it hands it over as an `object`. */
 export type ItemBox = (item: unknown) => unknown;
@@ -47,6 +48,20 @@ export function boxingItems<T>(value: T, box: ItemBox): T {
 /** The box the elements of `value` go into where they are handed over as objects; undefined where they are objects already. */
 export function itemBoxOf(value: unknown): ItemBox | undefined {
   return typeof value === 'object' && value !== null ? boxes.get(value) : undefined;
+}
+
+/**
+ * A collection on its way into a sequence of a base of what it holds, a sorted set of cards into an `IEnumerable<object>`, which
+ * keeps the name of the type it is a collection of (#3315). The first name stays: each such conversion goes further from it.
+ */
+export function sequenceOf<T>(value: T, item: string): T {
+  if (typeof value === 'object' && value !== null && !items.has(value)) items.set(value, item);
+  return value;
+}
+
+/** The name of the type a collection is one of, where it went into a sequence of a base of it; undefined for any other value. */
+export function itemNameOf(value: object): string | undefined {
+  return items.get(value);
 }
 
 /** An anonymous object where eqc makes or copies one. */

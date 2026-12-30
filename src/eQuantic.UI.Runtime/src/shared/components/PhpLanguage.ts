@@ -153,7 +153,7 @@ export class PhpLanguage extends CurlyBraceLanguage {
         let start = afterIndex - word.length | 0;
         if (start > 1 && line[start - 1 | 0] === '>' && line[start - 2 | 0] === '-') return CurlyBraceLanguage.nextNonSpace(line, afterIndex) === '(' ? 'function' : 'plain';
         let lower = $eq.text.toLower(word, true);
-        let own = this.reservedWords.has(lower) || this.constantWords.has(lower) || this.softWords.has(lower) || this.typeWords.has(lower);
+        let own = $eq.collections.contains(this.reservedWords, lower) || $eq.collections.contains(this.constantWords, lower) || $eq.collections.contains(this.softWords, lower) || $eq.collections.contains(this.typeWords, lower);
         return super.wordKind(own ? lower : word, line, afterIndex);
     }
 

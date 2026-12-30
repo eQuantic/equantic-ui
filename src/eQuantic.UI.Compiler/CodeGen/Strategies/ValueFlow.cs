@@ -198,6 +198,10 @@ public static class ValueFlow
             return Boxing.ItemNoLongerSaid(from, to) is { } item ? Boxing.BoxingItems(item, sequence, context) : sequence;
         }
 
+        // A collection handed on as a sequence of a base of what it holds is no ICollection<T> of that base, which LINQ asks (#3315).
+        if (kind is { IsReference: true, IsImplicit: true } && Linq.SequenceOfABase.ItemNoLongerSaid(from, to) is { } held)
+            translated = Linq.SequenceOfABase.Kept(held, translated, context);
+
         // A null array, or a null text, is a segment or a span of NOTHING in .NET, and no array at all here, whose length nothing reads.
         // What converts an element of something else says no operation, and may be one.
         if (HoldsNothingForANull(from, to) && !IsMadeHere(at))

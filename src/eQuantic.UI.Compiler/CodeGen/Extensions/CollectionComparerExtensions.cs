@@ -1,6 +1,7 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Operations;
+using eQuantic.UI.Compiler.CodeGen.Ir;
 
 namespace eQuantic.UI.Compiler.CodeGen.Extensions;
 
@@ -116,6 +117,55 @@ public static class CollectionComparerExtensions
         return null;
     }
 
+    /// <summary>
+    /// The equality an <c>IEqualityComparer&lt;T&gt;</c> handed to an operator that keeps nothing asks for, as the comparer the
+    /// runtime calls (<c>utils/list.ts</c>): null for one that asks for the element type's default, which the operator has beside
+    /// it; a <c>StringComparer</c>'s comparison for one of its six; the function an <c>EqualityComparer&lt;T&gt;.Create</c> is given;
+    /// and any other value as the comparer its twin is, a null one at run time being the default, as .NET takes it. Null after
+    /// reporting EQ2007 for a comparer of the platform no twin carries.
+    /// </summary>
+    internal static JsExpr? EqualityAskedFor(this IOperation comparer, string what, ConversionContext context)
+    {
+        if (AsksForTheDefault(comparer)) return JsExpr.Literal("null");
+        var value = comparer;
+        while (value is IConversionOperation conversion) value = conversion.Operand;
+        switch (value)
+        {
+            case IPropertyReferenceOperation { Property: { IsStatic: true, Name: var name, ContainingType: var home } }
+                when home.ToDisplayString() == "System.StringComparer" && StringComparisonOf(name) is { } comparison:
+                context.UsedHelpers.Add(Eq.Import);
+                return JsExpr.Call(JsExpr.Identifier(Eq.StringEquality), JsExpr.Literal(JsStringLiteral.Quote(comparison)));
+            case IInvocationOperation { TargetMethod: { Name: "Create", IsStatic: true, ContainingType: var home }, Syntax: InvocationExpressionSyntax syntax } create
+                when IsNamed(home, "EqualityComparer`1"):
+                context.UsedHelpers.Add(Eq.Import);
+                return Strategies.ParameterTemplate.Call(
+                    create.Arguments.Any(argument => argument is { Parameter.Ordinal: 1, ArgumentKind: not ArgumentKind.DefaultValue })
+                        ? $"{Eq.CreatedEquality}({{0}}, {{1}})"
+                        : $"{Eq.CreatedEquality}({{0}})",
+                    null, syntax, create.TargetMethod, context);
+        }
+        if (value.Type is { } type && (type.Locations.Any(location => location.IsInSource) || type.TypeKind == TypeKind.Interface))
+            return context.Converter.ConvertIr((ExpressionSyntax)comparer.Syntax);
+        context.Report(comparer.Syntax, ConversionSeverity.Error, "EQ2007",
+            $"'{what}' handed '{comparer.Syntax}' has no JavaScript translation: the comparers that cross are the element type's "
+            + "default, a StringComparer's six and EqualityComparer<T>.Create, each written in the call, and a class of the app's "
+            + "that implements IEqualityComparer<T>. Write the test yourself with Any, or hand one of those.");
+        return null;
+    }
+
+    /// <summary>Whether a comparer the call writes is one whatever the page holds: made there, or the platform's. Any other may be null
+    /// when the call runs, which asks for the element type's default.</summary>
+    internal static bool IsNeverNull(this IOperation comparer)
+    {
+        while (comparer is IConversionOperation conversion) comparer = conversion.Operand;
+        return comparer is IObjectCreationOperation
+            || (comparer is IConditionalOperation { WhenFalse: { } otherwise } choice && choice.WhenTrue.IsNeverNull() && otherwise.IsNeverNull())
+            || (comparer is ICoalesceOperation fallback && fallback.WhenNull.IsNeverNull())
+            || (comparer is IPropertyReferenceOperation { Property: { IsStatic: true, ContainingType: var home } }
+                && home.ToDisplayString() == "System.StringComparer")
+            || (comparer is IInvocationOperation { TargetMethod: { Name: "Create", ContainingType: var maker } } && IsNamed(maker, "EqualityComparer`1"));
+    }
+
     /// <summary>The <c>StringComparison</c> member a <c>StringComparer</c> property compares by, as it crosses.</summary>
     private static string? StringComparisonOf(string property) => property switch
     {
@@ -177,17 +227,34 @@ public static class CollectionComparerExtensions
 
     private static Ask Asked(IOperation value)
     {
+        var handed = value;
+        while (handed.Parent is IConversionOperation { IsImplicit: true } around) handed = around;
         while (value is IConversionOperation conversion) value = conversion.Operand;
         return value switch
         {
             ILiteralOperation { ConstantValue: { HasValue: true, Value: null } } => Ask.Default,
             IPropertyReferenceOperation { Property: { Name: "Default", ContainingType: var home } }
-                when IsNamed(home, "EqualityComparer`1") || IsNamed(home, "Comparer`1") => Ask.Default,
+                when IsNamed(home, "Comparer`1") || (IsNamed(home, "EqualityComparer`1") && AsksWhatTheElementAsks(home, handed.Type)) => Ask.Default,
             IPropertyReferenceOperation { Property: { Name: "Ordinal", ContainingType: var home } }
                 when home.ToDisplayString() == "System.StringComparer" => Ask.Ordinal,
             _ => Ask.Other,
         };
     }
+
+    /// <summary>
+    /// Whether the default comparer of a type finds what the default of the type it is handed over finds. An
+    /// <c>IEqualityComparer&lt;in T&gt;</c> takes a base's, whose default asks the <c>IEquatable&lt;T&gt;</c> the base answers over itself,
+    /// or none, and the element type's own asks another (#3282): <c>EqualityComparer&lt;object&gt;.Default</c> never asks one.
+    /// </summary>
+    private static bool AsksWhatTheElementAsks(INamedTypeSymbol comparer, ITypeSymbol? handed) =>
+        handed is not INamedTypeSymbol { TypeArguments: [var element] }
+        || SymbolEqualityComparer.Default.Equals(comparer.TypeArguments[0], element)
+        // Nothing says at build which contract a type parameter's own default asks.
+        || element is not ITypeParameterSymbol && comparer.TypeArguments[0] is not ITypeParameterSymbol
+            && SymbolEqualityComparer.Default.Equals(Typed(comparer.TypeArguments[0]), Typed(element));
+
+    private static IMethodSymbol? Typed(ITypeSymbol type) =>
+        type is INamedTypeSymbol named ? Strategies.ElementEquality.SelfMethod(named) : null;
 
     private static bool IsNamed(INamedTypeSymbol type, string metadataName) =>
         type.OriginalDefinition.MetadataName == metadataName

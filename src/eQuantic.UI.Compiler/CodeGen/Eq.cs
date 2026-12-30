@@ -642,6 +642,10 @@ public static class Eq
     /// (#3169).</summary>
     public const string BoxingItems = "$eq.boxingItems";
 
+    /// <summary>A collection handed on as a sequence of a base of what it holds, which keeps the name of the type it is a collection of:
+    /// LINQ's <c>Contains</c> asks an <c>ICollection&lt;T&gt;</c> of the type asked alone (#3315).</summary>
+    public const string SequenceOf = "$eq.sequenceOf";
+
     /// <summary>A tuple or a pair on its way into an <c>object</c>, with the places of the items that went into a box with it (#3169).</summary>
     public const string BoxedAt = "$eq.boxedAt";
 
@@ -693,6 +697,12 @@ public static class Eq
     public const string ComparedTo = "$eq.collections.comparedTo";
     /// <summary>An <c>IComparer&lt;T&gt;</c> value handed to a sort or a search, or the default for a null one.</summary>
     public const string ComparerOrder = "$eq.collections.comparerOrder";
+    /// <summary>What LINQ's <c>Contains</c> asks of each element: whether an <c>IEqualityComparer&lt;T&gt;</c>, or the type's default for a null one, finds it equal to the value.</summary>
+    public const string EqualTo = "$eq.collections.equalTo";
+    /// <summary>A <c>StringComparer</c> as an equality comparer, by its <c>StringComparison</c>.</summary>
+    public const string StringEquality = "$eq.collections.stringEquality";
+    /// <summary><c>EqualityComparer&lt;T&gt;.Create(equals, getHashCode)</c>.</summary>
+    public const string CreatedEquality = "$eq.collections.createdEquality";
     /// <summary><c>List&lt;T&gt;.Sort()</c>, <c>Sort(IComparer)</c> and <c>Sort(index, count, IComparer)</c>: .NET's introsort.</summary>
     public const string ListSort = "$eq.collections.listSort";
     /// <summary><c>List&lt;T&gt;.Sort(Comparison)</c>.</summary>

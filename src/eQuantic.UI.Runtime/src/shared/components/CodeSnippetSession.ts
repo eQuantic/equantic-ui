@@ -139,7 +139,7 @@ export class CodeSnippetSession {
         if (this.textOf(leaving) === this._reached) return;
         for (const stop of $eq.collections.listWalk(this._stops)) {
             if (stop.final || (stop === leaving)) continue;
-            for (let i = stop.ranges.length - 1 | 0; i >= 0; i = i - 1 | 0) if (stop.enclosing[i].includes(leaving.index)) stop.removeAt(i);
+            for (let i = stop.ranges.length - 1 | 0; i >= 0; i = i - 1 | 0) if ($eq.query.contains(stop.enclosing[i], leaving.index)) stop.removeAt(i);
             if (stop.ranges.length === 0) stop.dropped = true;
         }
     }
