@@ -35,7 +35,8 @@ public sealed class TextInput : StatefulComponent
         VisualNode? leading = null, SizeVariant? size = null, VisualNode? trailing = null,
         TextEntryKind kind = TextEntryKind.Text, string? prefix = null, string? suffix = null,
         InputTheme? style = null, string? semanticLabel = null, bool disabled = false, bool autofocus = false,
-        bool obscure = false, FocusNode? focusNode = null, ITextInputFormatter? formatter = null, int lines = 1)
+        bool obscure = false, FocusNode? focusNode = null, ITextInputFormatter? formatter = null, int lines = 1,
+        Autofill? autofill = null)
     {
         Value = value;
         OnChanged = onChanged;
@@ -57,6 +58,7 @@ public sealed class TextInput : StatefulComponent
         FocusNode = focusNode;
         Formatter = formatter;
         Lines = LinesOf(lines, obscure);
+        Autofill = autofill;
     }
 
     /// <summary>The lines a field is made with, refused where it is made: a field has one at least, and no target hides
@@ -134,6 +136,11 @@ public sealed class TextInput : StatefulComponent
     /// <summary>What the field takes (<see cref="TextEntry.Kind"/>): the keyboard a phone opens, the
     /// autofill offered, and whether the text is prose.</summary>
     public TextEntryKind Kind { get; private set; }
+
+    /// <summary>What the browser or the platform offers to fill the field with, when it is not what the
+    /// <see cref="Kind"/> implies: a name, a postal code, the code a message brought. Null leaves it to the kind
+    /// (<see cref="TextEntry.Autofill"/>).</summary>
+    public Autofill? Autofill { get; private set; }
 
     /// <summary>
     /// Text drawn before the entry, inside the field's box, in the muted colour: a currency's symbol.
@@ -214,6 +221,7 @@ public sealed class TextInput : StatefulComponent
         Obscure = fresh.Obscure;
         FocusNode = fresh.FocusNode;
         Lines = fresh.Lines;
+        Autofill = fresh.Autofill;
     }
 
     public override VisualNode Build(ComponentContext context)
@@ -300,7 +308,8 @@ public sealed class TextInput : StatefulComponent
             kind: Kind,
             formatter: Formatter,
             role: TypeRole.BodyL,
-            lines: Lines);
+            lines: Lines,
+            autofill: Autofill);
         // The entry's focus is the node's (#1900). What the node may do is written at every build, as Flutter's TextField
         // writes it: a disabled entry is no control, and a Focus around no control is a stop of its own. It stands around
         // what places a field of several lines, so its node stays where it is when the app gives the field more of them.

@@ -27,6 +27,13 @@ export type AppIconUseValue = 'launcher' | 'small';
 
 export type AppLifecycleStateValue = 'detached' | 'resumed' | 'inactive' | 'hidden' | 'paused';
 
+export type AutofillValue =
+  'none' | 'name' | 'givenName' | 'familyName' | 'organization' | 'jobTitle' | 'email' | 'phone'
+  | 'url' | 'username' | 'currentPassword' | 'newPassword' | 'oneTimeCode' | 'streetAddress'
+  | 'streetAddressLine1' | 'streetAddressLine2' | 'city' | 'region' | 'postalCode' | 'country'
+  | 'creditCardName' | 'creditCardNumber' | 'creditCardExpiration' | 'creditCardSecurityCode'
+  | 'birthday';
+
 export type BiometricResultValue =
   'succeeded' | 'failed' | 'cancelled' | 'fallbackRequested' | 'notEnrolled' | 'unavailable';
 
@@ -334,6 +341,7 @@ export type {
     AnimationRepeatValue as $AnimationRepeatValue,
     AppIconUseValue as $AppIconUseValue,
     AppLifecycleStateValue as $AppLifecycleStateValue,
+    AutofillValue as $AutofillValue,
     BiometricResultValue as $BiometricResultValue,
     BorderAlignValue as $BorderAlignValue,
     BorderLineValue as $BorderLineValue,

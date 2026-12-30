@@ -198,6 +198,7 @@ internal sealed class PhotonInputConnection : BaseInputConnection
             return true;
         }
         _view.Arrive?.Invoke();
+        _view.Autofilling?.Sync();
         return _session.Submit();
     }
 
@@ -314,6 +315,8 @@ internal sealed class PhotonInputConnection : BaseInputConnection
     {
         if (_trace) PhotonInputTrace.Write($"performEditorAction {actionCode}");
         if (Leaving && _document) return Enter();
+        // What was typed since the last frame is told first: the form may be gone by the next one (#1762).
+        if (Serving) _view.Autofilling?.Sync();
         return Serving && (_document ? _session.Submit() : _host.KeyDown("Enter"));
     }
 
