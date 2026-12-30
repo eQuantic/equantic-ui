@@ -59,6 +59,16 @@ internal static class DelegateIdentity
         return JsExpr.Call(JsExpr.Identifier(Eq.DelegateOf), arguments);
     }
 
+    /// <summary>
+    /// The delegate of <c>base.M</c>, <paramref name="made"/>, whose code runs the base's own method over this object: one for
+    /// the object and the method, told apart from the group of the virtual one, reached through a name of the base's type. A
+    /// struct's base is ValueType, and a struct is boxed each time.
+    /// </summary>
+    internal static JsExpr OfTheBase(ITypeSymbol? type, IMethodSymbol method, JsExpr made, ConversionContext context) =>
+        type is not { SpecialType: SpecialType.System_ValueType } && Signature(method, type) is { } signature
+            ? Over(type, JsExpr.This, "base " + signature, "", made, context)
+            : made;
+
     /// <summary>Whether the receiver may be a struct though its type does not say so, which the runtime then asks its twin:
     /// one known by a type parameter no constraint makes a reference (<c>T item</c> where <c>T : IDisposable</c>).</summary>
     private static bool MayBeAStruct(ITypeSymbol? type) => type is ITypeParameterSymbol { IsReferenceType: false };

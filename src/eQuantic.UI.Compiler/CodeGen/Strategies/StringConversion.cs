@@ -356,15 +356,26 @@ public static class StringConversion
     /// </summary>
     internal static JsExpr RecordText(string helper, JsExpr value, string name,
         IEnumerable<(string Name, ITypeSymbol? Type)> members, ConversionContext context) =>
-        JsExpr.Call(JsExpr.Identifier(helper), value, JsExpr.Literal(JsStringLiteral.Quote(name)), Members(members, context));
+        RecordText(helper, value, JsExpr.Literal(JsStringLiteral.Quote(name)), members, context);
 
     /// <summary>The members alone of a record's text, as its <c>PrintMembers</c> writes them into the builder it is handed.</summary>
-    internal static JsExpr MembersText(JsExpr value, IEnumerable<(string Name, ITypeSymbol? Type)> members, ConversionContext context) =>
-        JsExpr.Call(JsExpr.Identifier(Eq.MembersText), value, Members(members, context));
-
-    private static JsExpr Members(IEnumerable<(string Name, ITypeSymbol? Type)> members, ConversionContext context)
+    internal static JsExpr MembersText(JsExpr value, IEnumerable<(string Name, ITypeSymbol? Type)> members, ConversionContext context)
     {
         context.UsedHelpers.Add(Eq.Import);
+        return JsExpr.Call(JsExpr.Identifier(Eq.MembersText), value, Members(members, context));
+    }
+
+    /// <summary>A record's text under the name <paramref name="name"/> answers.</summary>
+    internal static JsExpr RecordText(string helper, JsExpr value, JsExpr name,
+        IEnumerable<(string Name, ITypeSymbol? Type)> members, ConversionContext context)
+    {
+        context.UsedHelpers.Add(Eq.Import);
+        return JsExpr.Call(JsExpr.Identifier(helper), value, name, Members(members, context));
+    }
+
+    /// <summary>What a record's text prints of each member: its name, and how it is written where its value does not say it.</summary>
+    private static JsExpr Members(IEnumerable<(string Name, ITypeSymbol? Type)> members, ConversionContext context)
+    {
         JsExpr Member((string Name, ITypeSymbol? Type) member)
         {
             var label = JsExpr.Literal(JsStringLiteral.Quote(member.Name));

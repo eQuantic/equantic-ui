@@ -20,9 +20,10 @@
 
 import { exception } from './exceptions';
 import { inInvariantCulture } from './format-culture';
-import { heldText, isAnArray, isReference } from './marks';
+import { heldIn, heldText, isAnArray, isReference } from './marks';
 import { numberText, type NumberKind } from './number-text';
 import { answers, NUMBER, TEXT, type TypedNumber } from './protocols';
+import { isPair } from './tuples';
 
 /**
  * A number on its way into `string.Format`, whose arguments are objects in C#: boxed with its kind,
@@ -132,7 +133,7 @@ export type PrintedMember = string | readonly [string, Printed];
 
 /** A value written as a concatenation writes it (#454), by what its type says ({@link Printed}). */
 export function printed(value: unknown, how: Printed | null | undefined): string {
-  return typeof how === 'function' ? how(value) : format(value, null, undefined, undefined, how ?? undefined);
+  return typeof how === 'function' ? how(heldIn(value)) : format(value, null, undefined, undefined, how ?? undefined);
 }
 
 /**
@@ -197,11 +198,6 @@ export function pairText(value: unknown, parts: readonly (Printed | null)[] = []
 /** The delegate of a `KeyValuePair`'s `ToString` method group: {@link pairText} of the value it was made with. */
 export function pairTextGroup(value: unknown, parts: readonly (Printed | null)[] = []): () => string {
   return () => pairText(value, parts);
-}
-
-/** Whether a value is a `KeyValuePair`, which alone among the arrays here answers `key` and `value`. */
-function isPair(value: unknown): boolean {
-  return Array.isArray(value) && 'key' in value && 'value' in value;
 }
 
 /**

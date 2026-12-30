@@ -13,14 +13,18 @@
  * a null key became the text "null", the key "__proto__" went to the prototype's setter instead of
  * the dictionary, and every record key was the same "[object Object]".
  */
+import { box, CHAR } from './box';
 import { Decimal } from './decimal';
 import { Dictionary, type KeyEquality, type PairParts } from './dictionary';
 import { exception } from './exceptions';
 import { sameBy } from './key-equality';
+import { sequenceWalk } from './list-version';
+import { itemBoxOf, type ItemBox } from './marks';
 import { comparerOf, type Ordering } from './ordering';
 import { checked } from './overflow';
-import { eachOf, Query } from './query';
+import { eachOf, nonEnumeratedCount, Query } from './query';
 import { comparisonOf, type SortOrder } from './sort';
+import { collectionCount, isCollection } from './slots';
 import { readAsACollection } from './sorted';
 
 /**
@@ -330,6 +334,9 @@ export function singleOrDefault<T>(
   return single;
 }
 
+/** A sequence to walk as it is, but for a text, which C# walks by its chars where JavaScript walks its code points. */
+const charsOf = <T>(source: Iterable<T>): Iterable<T> => (typeof source === 'string' ? seq<T>(source) : source);
+
 /**
  * `SequenceEqual(second)` and `SequenceEqual(second, comparer)`, element by element by the element
  * type's default equality (`equality`, {@link KeyEquality}): a record and a decimal by value, a class
@@ -337,8 +344,8 @@ export function singleOrDefault<T>(
  * (#721). The text of each sequence's JSON was compared
  * instead, which threw for a long, told `1.0m` from `1.00m`, took a null for a NaN and two arrays of
  * the same items for one, and the overload with a comparer answered its first sequence. A comparer that
- * reaches here asks for that equality; the compiler refuses any other. Two lists of different lengths
- * are told apart before either is read, as .NET tells two collections. With `spans`, the call is the one
+ * reaches here asks for that equality; the compiler refuses any other. Two collections of different counts
+ * are told apart before either is walked, as .NET tells them. With `spans`, the call is the one
  * an array binds through `MemoryExtensions`, where a null array is an empty span; otherwise a null
  * sequence is refused by name.
  */
@@ -354,9 +361,9 @@ export function sequenceEqual<T>(
   }
   if (first == null) throw nullArgument('first');
   if (second == null) throw nullArgument('second');
-  if (Array.isArray(first) && Array.isArray(second) && first.length !== second.length) return false;
+  if (isCollection(first) && isCollection(second) && collectionCount(first) !== collectionCount(second)) return false;
   const same = sameBy(equality);
-  return walkTogether([first, second], ([left, right]) => {
+  return walkTogether([charsOf(first), charsOf(second)], ([left, right]) => {
     for (;;) {
       const a = left.next();
       const b = right.next();
@@ -443,8 +450,11 @@ export function toDictionary<T, K, V = T>(
 ): Dictionary<K, V> {
   if (source == null) throw nullArgument('source');
   if (keySelector == null) throw nullArgument('keySelector');
+  // Asked before the walk, as .NET sizes the dictionary by it, and does not walk one that says it holds none (#3064).
+  const held = nonEnumeratedCount(source);
   const result = new Dictionary<K, V>(null, byValue, parts);
-  for (const item of source) {
+  if (held === 0) return result;
+  for (const item of charsOf(source)) {
     result.add(
       keySelector(item),
       elementSelector == null ? (item as unknown as V) : elementSelector(item),
@@ -481,10 +491,29 @@ export function seq<T>(source: Iterable<T> | string, parameter = 'source'): T[] 
  * A sequence as a `foreach` enumerates it, when its static type does not say whether it is a string
  * (`object`, `IEnumerable`, `IEnumerable<char>`): a string by its chars, the UTF-16 code units, and
  * anything else as it is, by its own iterator, which a dictionary's keeps watching for changes.
- * JavaScript iterates a string by code point, so a pair behind an interface was one char.
+ * JavaScript iterates a string by code point, so a pair behind an interface was one char. `boxed` says
+ * the loop's element is an `object`, so each char of a string is boxed, as `IEnumerator.Current` boxes it, and so is each
+ * element of a sequence that went into the face holding members, floats, chars or tuples of them (`boxingItems`, #3169).
  */
-export function enumerable<T>(source: Iterable<T> | string): Iterable<T> {
-  return typeof source === 'string' ? (source.split('') as unknown as T[]) : source;
+export function enumerable<T>(source: Iterable<T> | string, boxed = false): Iterable<T> {
+  if (typeof source !== 'string') {
+    const held = boxed ? itemBoxOf(source) : undefined;
+    return held === undefined ? source : (new BoxedItems(source, held) as Iterable<T>);
+  }
+  const chars: unknown[] = source.split('');
+  return (boxed ? chars.map((char) => box(char, CHAR)) : chars) as T[];
+}
+
+/** A sequence walked through a face that hands over each element as an `object`, in its box; walked again from its start each time. */
+class BoxedItems implements Iterable<unknown> {
+  constructor(
+    private readonly source: Iterable<unknown>,
+    private readonly box: ItemBox,
+  ) {}
+
+  *[Symbol.iterator](): IterableIterator<unknown> {
+    for (const item of sequenceWalk(this.source)) yield this.box(item);
+  }
 }
 
 /** An enumerator the app wrote: its twin's `MoveNext`, `Current` and, where it has one, `Dispose`. */
@@ -529,8 +558,11 @@ function* walk<T>(enumerator: Enumerator<T>): Generator<T> {
 
 /**
  * A NEW array of a sequence's elements, as `ToList` and `ToArray` make one: an array is copied too, so
- * the copy and its source are two arrays, as in .NET, whatever the static type hid it behind.
+ * the copy and its source are two arrays, as in .NET, whatever the static type hid it behind. An
+ * `ICollection<T>` is asked its `Count` once before it is copied, a getter of the app's included (#3064).
  */
 export function toArray<T>(source: Iterable<T> | string): T[] {
-  return Array.isArray(source) ? source.slice() : seq(source);
+  if (Array.isArray(source)) return source.slice();
+  void collectionCount(source);
+  return seq(source);
 }
