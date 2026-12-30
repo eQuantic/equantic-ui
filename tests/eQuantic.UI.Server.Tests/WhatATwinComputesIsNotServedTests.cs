@@ -12,7 +12,7 @@ namespace eQuantic.UI.Server.Tests;
 /// <summary>
 /// The three ways a value reaches the browser, over HTTP from an app whose web root holds the list eqc writes: a page's
 /// state, in the document and on a client navigation, a Server Action's result and a topic's payload (#2357). Each
-/// carries the rows without the total their twin computes, and the row held as an object with it.
+/// carries the rows without the total their twin computes, the row held as an object among them, whose type stands beside it (#3165).
 /// </summary>
 public class WhatATwinComputesIsNotServedTests
 {
@@ -44,8 +44,8 @@ public class WhatATwinComputesIsNotServedTests
         public Task<object> LoadAny() => Task.FromResult<object>(new StockRow(2, 3));
     }
 
-    /// <summary>A component of any row. Its browser class is one for every closing, and its map says <c>'declared'</c> of a
-    /// <c>T</c>, so what it holds is read as the JSON it arrived as.</summary>
+    /// <summary>A component of any row. Its browser class is one for every closing, so its map says of a <c>T</c> that the value
+    /// says what it is (#3165).</summary>
     public sealed class StockFeed<T>(T first) : StatefulComponent, IServerPrefetch
     {
         private T? _best;
@@ -86,6 +86,9 @@ public class WhatATwinComputesIsNotServedTests
     private static readonly ServerTopic<StockRow> Stock = new("stock-rows");
     private static readonly ServerTopic<object> Any = new("stock-any");
 
+    /// <summary>The row where its type stands beside it, which the browser rebuilds it by.</summary>
+    private static readonly string Named = $$"""{"$held":"{{typeof(StockRow)}}","value":{"qty":2,"price":3}}""";
+
     [Fact]
     public async Task APagesState_InTheDocumentAndOnANavigation()
     {
@@ -93,7 +96,7 @@ public class WhatATwinComputesIsNotServedTests
 
         var html = await app.Client.GetStringAsync("/stock-rows");
         var document = System.Net.WebUtility.HtmlDecode(html);
-        document.Should().Contain("""_rows":[{"qty":2,"price":3}]""").And.Contain("""_any":{"qty":2,"price":3,"total":6}""");
+        document.Should().Contain("""_rows":[{"qty":2,"price":3}]""").And.Contain($"_any\":{Named}");
 
         using var request = new HttpRequestMessage(HttpMethod.Get, "/stock-rows");
         request.Headers.Add("X-EQ-Navigate", "1");
@@ -101,11 +104,11 @@ public class WhatATwinComputesIsNotServedTests
         using var payload = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         var state = payload.RootElement.GetProperty("state").GetProperty(Web.ComponentIdentity.Key(typeof(StockPage), 0));
         state.GetProperty("_rows").GetRawText().Should().Be("""[{"qty":2,"price":3}]""");
-        state.GetProperty("_any").GetRawText().Should().Be("""{"qty":2,"price":3,"total":6}""");
+        state.GetProperty("_any").GetRawText().Should().Be(Named);
     }
 
     [Fact]
-    public async Task WhatAGenericComponentHoldsOfItsParameter_CrossesWhole()
+    public async Task WhatAGenericComponentHoldsOfItsParameter_SaysWhatItIs()
     {
         await using var app = await App.Start();
 
@@ -116,8 +119,8 @@ public class WhatATwinComputesIsNotServedTests
         var state = payload.RootElement.GetProperty("state");
 
         var feed = PayloadKeys.Get(state, typeof(StockFeed<StockRow>));
-        feed.GetProperty("_best").GetRawText().Should().Be("""{"qty":2,"price":3,"total":6}""");
-        feed.GetProperty("_rows").GetRawText().Should().Be("""[{"qty":2,"price":3,"total":6}]""");
+        feed.GetProperty("_best").GetRawText().Should().Be(Named);
+        feed.GetProperty("_rows").GetRawText().Should().Be($"[{Named}]");
         feed.GetProperty("_own").GetRawText().Should().Be("""{"qty":2,"price":3}""", "its definition says what this one is");
         state.GetProperty(Web.ComponentIdentity.Key(typeof(FeedPage), 0)).GetProperty("_held").GetRawText().Should().Be("""[{"qty":2,"price":3}]""",
             "the page says what its base holds");
@@ -129,7 +132,7 @@ public class WhatATwinComputesIsNotServedTests
         await using var app = await App.Start();
 
         (await app.Invoke(nameof(StockPage.LoadRows))).Should().Be("""{"success":true,"result":[{"qty":2,"price":3}]}""");
-        (await app.Invoke(nameof(StockPage.LoadAny))).Should().Be("""{"success":true,"result":{"qty":2,"price":3,"total":6}}""");
+        (await app.Invoke(nameof(StockPage.LoadAny))).Should().Be($$"""{"success":true,"result":{{Named}}}""");
     }
 
     [Fact]
@@ -142,8 +145,11 @@ public class WhatATwinComputesIsNotServedTests
 
         await app.Publisher.PublishAsync(Stock, new StockRow(2, 3));
         (await stream.NextEventAsync()).Data.Should().Contain("""{"qty":2,"price":3}""").And.NotContain("total");
-        await app.Publisher.PublishAsync(Any, new StockRow(2, 3));
-        (await stream.NextEventAsync()).Data.Should().Contain("""{"qty":2,"price":3,"total":6}""");
+        await app.Publisher.PublishAsync(Any, new DateOnly(2026, 12, 31));
+        (await stream.NextEventAsync()).Data.Should().Contain("""{"$held":"System.DateOnly","value":"2026-12-31"}""");
+        // Any page may listen to a topic, so none says which of the app's types it builds of an object.
+        await ((Func<Task>)(async () => await app.Publisher.PublishAsync(Any, new StockRow(2, 3)))).Should().ThrowAsync<InvalidOperationException>()
+            .WithMessage($"*{nameof(StockRow)} is held as an object*Declare it by its own type*");
     }
 
     private sealed class App : IAsyncDisposable
@@ -166,6 +172,10 @@ public class WhatATwinComputesIsNotServedTests
         {
             var webRoot = Directory.CreateTempSubdirectory("eq-twin-computes-").FullName;
             DerivedMembersFile.Write(webRoot, new Dictionary<Type, string[]> { [typeof(StockRow)] = ["Total"] });
+            HeldTypesFile.Write(webRoot, new Dictionary<Type, Type[]>
+            {
+                [typeof(StockPage)] = [typeof(StockRow)], [typeof(StockFeed<StockRow>)] = [typeof(StockRow)],
+            });
             var builder = WebApplication.CreateBuilder(new WebApplicationOptions { WebRootPath = webRoot });
             builder.WebHost.UseTestServer();
             builder.Services.AddUI(options => options.ScanAssembly(Assembly.GetExecutingAssembly())
