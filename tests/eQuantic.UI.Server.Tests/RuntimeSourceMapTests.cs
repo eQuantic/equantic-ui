@@ -25,9 +25,10 @@ public class RuntimeSourceMapTests
     }
 
     /// <summary>
-    /// End to end, against the bytes the Server serves: a statement of <c>SheetController</c>'s
-    /// constructor's body (a field's start is no statement: it is declared with the field, #3249), found in the module of the runtime's set that carries it, leads through that module's embedded map
-    /// to the C# line the twin's own map gives that statement. The sheet engine is not in the core (#2196): a
+    /// End to end, against the bytes the Server serves: a statement in the body of <c>SheetController</c>'s
+    /// constructor, found in the module of the runtime's set that carries it, leads through that module's embedded map
+    /// to the C# line the twin's own map gives that statement. A field that starts at a constant is declared with it and
+    /// is no statement of the constructor (#3249), so the anchor is not one. The sheet engine is not in the core (#2196): a
     /// page loads it where it reaches it, and a frame inside it is named by its C# all the same.
     /// </summary>
     [Fact]
