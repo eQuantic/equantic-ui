@@ -43,6 +43,11 @@ internal static class DividedTypeExtensions
     /// <summary>Whether <paramref name="type"/> is the declaration its module is written from.</summary>
     internal static bool IsWrittenFrom(this TypeDeclarationSyntax type, SemanticModel? model) => type.WrittenFrom(model) == type;
 
+    /// <summary>Whether one of <paramref name="type"/>'s halves says <paramref name="modifier"/>, which C# then holds of
+    /// the whole type: <c>static</c>, <c>abstract</c>, <c>sealed</c>.</summary>
+    internal static bool Says(this TypeDeclarationSyntax type, SyntaxKind modifier, SemanticModel? model) =>
+        type.Halves(model).Any(half => half.Modifiers.Any(modifier));
+
     /// <summary>Every member <paramref name="type"/> declares, in whichever of its halves.</summary>
     internal static IEnumerable<MemberDeclarationSyntax> AllMembers(this TypeDeclarationSyntax type, SemanticModel? model) =>
         type.Halves(model).SelectMany(half => half.Members);

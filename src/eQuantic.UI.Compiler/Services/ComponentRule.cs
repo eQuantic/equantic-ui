@@ -1,4 +1,5 @@
 using eQuantic.UI.Compiler.CodeGen;
+using eQuantic.UI.Compiler.CodeGen.Extensions;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -24,8 +25,11 @@ internal static class ComponentRule
     /// the class writes by its simple name, an alias read through its directive.</param>
     internal static bool Is(ClassDeclarationSyntax declaration, INamedTypeSymbol? symbol)
     {
-        var writtenBase = symbol is null ? declaration.BaseList?.Types.FirstOrDefault()?.Type.TwinTypeName(null) : null;
-        var hasEntryPoint = declaration.Members.OfType<MethodDeclarationSyntax>()
+        var writtenBase = symbol is null ? declaration.AllBases(model: null).FirstOrDefault()?.Type.TwinTypeName(null) : null;
+        // In whichever of its declarations: a page's Build may stand in its second file (#3287).
+        var halves = symbol is null ? declaration.Halves(model: null)
+            : symbol.ReadDeclarations().Select(reference => reference.GetSyntax()).OfType<TypeDeclarationSyntax>();
+        var hasEntryPoint = halves.SelectMany(half => half.Members).OfType<MethodDeclarationSyntax>()
             .Any(method => IsBuildEntryPoint(method, "Render", "Build"));
         return symbol is not null
             ? symbol.IsUiComponent() || hasEntryPoint && !symbol.BasesBind()

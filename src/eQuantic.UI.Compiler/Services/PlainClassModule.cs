@@ -73,7 +73,7 @@ internal static class PlainClassModule
         internal static Declared Of(ClassDeclarationSyntax declaration) =>
             new(declaration.Identifier.ValueText, IsOnItsOwn(declaration), WrittenBase(declaration),
                 declaration.Modifiers.Any(SyntaxKind.PartialKeyword),
-                declaration.Modifiers.Any(SyntaxKind.PartialKeyword) && declaration.Members.Count == 0,
+                declaration.Modifiers.Any(SyntaxKind.PartialKeyword) && !declaration.AllMembers(model: null).Any(),
                 declaration.TwinTypeName());
     }
 
@@ -91,8 +91,8 @@ internal static class PlainClassModule
     /// A partial declaration that declares nothing is no module of its own only beside another
     /// declaration of its type: <c>partial</c> asks for no second one, and a lone
     /// <c>public partial class Hollow { }</c> is constructed in C#, where the browser got no module for
-    /// <c>new Hollow()</c> (found by Copilot's review of #608). The type's symbol counts its
-    /// declarations; a host with no compilation counts the scan's, by name.
+    /// <c>new Hollow()</c> (found by Copilot's review of #608). Asked only where a host has no compilation, by the
+    /// names its scan saw: with one, a type is one module written from all its declarations (#3287).
     /// <para>
     /// A resx Designer class is no module: every read of it is rewritten to <c>$eq.str</c>, and the
     /// parser writes none, while the scan took it for a plain class, so the module that read a string
@@ -103,13 +103,14 @@ internal static class PlainClassModule
     internal static bool Is(Declared declared, INamedTypeSymbol? symbol, Scan scan) =>
         declared.OnItsOwn
         && !(symbol is not null && ResourceClasses.IsResourceClass(symbol))
-        && !(declared.Empty && (symbol is not null ? symbol.DeclaringSyntaxReferences.Length > 1 : scan.DeclaredMoreThanOnce(declared.Name)))
+        && !(symbol is { IsStatic: true })
+        && !(declared.Empty && symbol is null && scan.DeclaredMoreThanOnce(declared.Name))
         && !(symbol is not null ? KeptOut(symbol, scan) : scan.KeepsOut(declared));
 
     /// <summary>What the declaration says by itself: nested, static, or marked <c>[RuntimeProvided]</c> or
     /// <c>[ServerOnly]</c>.</summary>
     private static bool IsOnItsOwn(ClassDeclarationSyntax declaration) =>
-        !declaration.Modifiers.Any(SyntaxKind.StaticKeyword)
+        !declaration.Says(SyntaxKind.StaticKeyword, model: null)
         && !Marked(declaration)
         && OwnersCross(declaration);
 
@@ -325,5 +326,5 @@ internal static class PlainClassModule
 
     /// <summary>The base a class writes first, by the name its twin has; null for none.</summary>
     private static string? WrittenBase(ClassDeclarationSyntax declaration) =>
-        declaration.BaseList?.Types.FirstOrDefault()?.Type is { } written ? written.TwinTypeName(model: null) : null;
+        declaration.AllBases(model: null).FirstOrDefault()?.Type is { } written ? written.TwinTypeName(model: null) : null;
 }
