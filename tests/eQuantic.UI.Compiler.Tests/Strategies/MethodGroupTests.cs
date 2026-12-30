@@ -139,6 +139,11 @@ public class MethodGroupTests
             + "public object Run() { var cell = new Cell { Value = 3 }; Func<int> read = cell.Read; return read(); } }");
         diagnostics.Should().BeEmpty();
         js.Should().Contain("$0.read.bind($0))(cell.$clone());").And.NotContain("$clone().$clone()");
+
+        var (bare, said) = Convert("public struct Cell { public int Value; public int Read() => Value; "
+            + "public Func<int> Run() { return Read; } }");
+        said.Should().BeEmpty();
+        bare.Should().Contain("$0.read.bind($0))(this.$clone());").And.NotContain("$clone().$clone()");
     }
 
     /// <summary>In generic code a method of a type argument no text names has a delegate of its own each time: told by the

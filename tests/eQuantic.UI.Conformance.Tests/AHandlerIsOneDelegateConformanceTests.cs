@@ -66,6 +66,14 @@ public class AHandlerIsOneDelegateConformanceTests
             public static void Ring(int n) => Rang?.Invoke(n);
         }
 
+        public static class Local
+        {
+            public static Func<int, int> One() { static int Step(int n) => n + 1; return Step; }
+            public static Func<int, int> Two() { static int Step(int n) => n + 2; return Step; }
+            public static Func<int, int> OneOf() { static T Step<T>(T n) => n; return Step<int>; }
+            public static Func<int, int> TwoOf() { static T Step<T>(T n) { Told.Text = "two"; return n; } return Step<int>; }
+        }
+
         public static class Plain
         {
             public static int Next(int n) => n + 1;
@@ -287,6 +295,7 @@ public class AHandlerIsOneDelegateConformanceTests
             ("an extension's of nothing, beside the one by its class's name", "Base? none = null; Func<string> x = none.Told; Func<Base?, string> y = Marks.Told; return $\"{object.Equals(x, y)}|{x()}|{y(new Base())}\";"),
             ("an app's own interface's, over a type parameter", "return $\"{Generic.Runs(new Engine())}|{Generic.RunsObject(new Engine())}|{Generic.Runs(new Wheel())}|{Generic.Runs(new Spoke(1))}\";"),
             ("an app's own interface's, over a copy of a struct of a type parameter", "return $\"{Generic.RanAfter(new Engine())}|{Generic.RanAfter(new Wheel())}|{Generic.ClosedAfter(new Hatch())}\";"),
+            ("static local functions' of one name", "Told.Text = \"one\"; return $\"{object.Equals(Local.One(), Local.Two())}|{object.Equals(Local.OneOf(), Local.TwoOf())}|{Local.One()(1)}|{Local.Two()(1)}|{Local.OneOf()(4)}|{Told.Text}|{Local.TwoOf()(4)}|{Told.Text}\";"),
             ("a struct's, each over a box of its own", "var cell = new Cell { Value = 3 }; Func<int> x = cell.Read, y = cell.Read; return $\"{x == y}|{x()}\";"),
             ("a readonly struct's", "var mark = new Mark(3); Func<int> x = mark.Read, y = mark.Read; return $\"{x == y}|{x()}\";"),
             ("a record's", "var one = new Person(\"Ada\"); Func<string> x = one.Says, y = one.Says, z = new Person(\"Ada\").Says; return $\"{x == y}|{x == z}\";"));
