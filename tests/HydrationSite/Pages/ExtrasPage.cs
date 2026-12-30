@@ -1,13 +1,12 @@
-using eQuantic.UI.Primitives;
 using eQuantic.UI.Web;
 
 namespace HydrationSite.Pages;
 
 /// <summary>
 /// The browser's own controls, written as DOM: each has a type whose value the browser writes when the markup has none
-/// that it takes, and none of that is a person's doing (#2874). <c>tests/e2e/tests/fields-before-live.spec.ts</c> opens it.
+/// that it takes, and none of that is a person's doing (#2874). A page written as DOM is one the server draws when
+/// <c>Program.cs</c> maps it. <c>tests/e2e/tests/fields-before-live.spec.ts</c> opens it at <c>/extras</c>.
 /// </summary>
-[Page("/extras")]
 public sealed class ExtrasPage : HtmlElement
 {
     public override HtmlNode Render()
