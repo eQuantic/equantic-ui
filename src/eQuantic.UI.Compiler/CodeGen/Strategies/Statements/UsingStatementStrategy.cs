@@ -1,6 +1,5 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
-using eQuantic.UI.Compiler.Services;
 using eQuantic.UI.Compiler.CodeGen.Ir;
 
 namespace eQuantic.UI.Compiler.CodeGen.Strategies.Statements;
@@ -20,48 +19,18 @@ public class UsingStatementStrategy : IStatementStrategy
     public JsStatement Convert(StatementSyntax node, ConversionContext context)
     {
         var usingStmt = (UsingStatementSyntax)node;
-        string resourceVar;
-        JsExpr init;
-        var keyword = "const";
-        // What the resource's expression declares (`using (var r = Open(out var size))`) is the
-        // statement's own — Roslyn scopes it there — and the block this lowering opens is exactly
-        // that scope.
-        var declared = ExpressionVariableScanner.Declarations(
-            usingStmt.Declaration?.Variables.First().Initializer?.Value ?? usingStmt.Expression, context);
         var isAsync = usingStmt.AwaitKeyword.Value != null;
-        if (usingStmt.Declaration != null)
-        {
-            // using (var x = new X()) { ... }
-            var variable = usingStmt.Declaration.Variables.First();
-            resourceVar = variable.Identifier.ValueText.ToJsIdentifier();
-            init = variable.Initializer != null
-                ? context.Converter.ConvertIr(variable.Initializer.Value)
-                : JsExpr.Literal("null");
-            keyword = ValueCopies.DeclaredAs([context.SemanticHelper.GetDeclaredSymbol(variable)], usingStmt.Statement, context);
-            foreach (var declaredVariable in usingStmt.Declaration.Variables)
-                UsingLowering.Fence(declaredVariable, usingStmt.Declaration.Type, isAsync, context);
-        }
-        else
-        {
-            // using (expr) ... — the expression is captured under a temporary so it can be disposed. One name for every
-            // one: the block this lowering opens is its scope, so a nested using's shadows it there, and `$` cannot
-            // begin a C# identifier. A name drawn from a fresh Guid wrote another module on every compile, which no pin
-            // could hold (found by #1865's emission shape).
-            resourceVar = "$disposable";
-            init = context.Converter.ConvertIr(usingStmt.Expression!);
-            UsingLowering.Fence(context.SemanticHelper.GetType(usingStmt.Expression!), isAsync, usingStmt.Expression!, context);
-        }
+        // What the resources declare is the statement's own, Roslyn scopes it there, and the block this lowering opens is
+        // exactly that scope. An expression is held under a name of the lowering's, one for every one: a nested using's
+        // shadows it, and `$` cannot begin a C# identifier. A name drawn from a fresh Guid wrote another module on every
+        // compile, which no pin could hold (found by #1865's emission shape).
+        return JsStatement.Block(usingStmt.Declaration is { } declaration
+            ? UsingLowering.Declared(declaration, isAsync, usingStmt, Body, context)
+            : UsingLowering.Held("$disposable", context.SemanticHelper.GetType(usingStmt.Expression!), usingStmt.Expression, usingStmt.Expression!, isAsync,
+                isWritten: false, Body, context));
 
-        var body = context.Converter.ConvertStatementIr(usingStmt.Statement);
-        var dispose = UsingLowering.Dispose(resourceVar, isAsync);
-
-        var statements = new List<JsStatement>();
-        if (declared.Length > 0) statements.Add(JsStatement.Raw(declared.TrimEnd()));
-        statements.Add(keyword == "let" ? JsStatement.Let(resourceVar, "", init) : JsStatement.Const(resourceVar, init));
-        statements.Add(JsStatement.Try(body is JsBlock ? body : JsStatement.Block(new[] { body }),
-            null,
-            JsStatement.Block(new[] { dispose })));
-        return JsStatement.Block(statements);
+        IReadOnlyList<JsStatement> Body() =>
+            context.Converter.ConvertStatementIr(usingStmt.Statement) is var body && body is JsBlock block ? block.Statements : [body];
     }
 
     public int Priority => 0;
