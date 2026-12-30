@@ -252,17 +252,22 @@ test('the link that was pressed is the one followed, though the press around it 
   expect(await page.evaluate(() => (window as any).stays), 'the page was not loaded again').toBe(true);
 });
 
-test('the middle button on a field in a panel open inside a link opens no tab', async ({ page, context }) => {
+test('the middle button on a field in a panel open inside a link opens no tab', async ({ page, context, browserName }) => {
   await mount(page, 'a link', 'a field in an open panel');
+  // A browser opens the tab of a middle click nobody refused, once every listener has heard it.
+  await page.evaluate(() => addEventListener('auxclick', (click) => (((window as any).refused ??= []) as boolean[]).push(click.defaultPrevented)));
+  const refused = () => page.evaluate(() => (window as any).refused);
   const pages = context.pages().length;
 
   await page.locator('#probe input').click({ button: 'middle' });
-  await page.waitForTimeout(500);
+  expect(await refused()).toEqual([true]);
   expect(context.pages().length).toBe(pages);
 
-  const opened = context.waitForEvent('page');
+  // The tab itself is waited for in Chromium alone: Firefox makes a process for it, which took half a minute on a busy machine.
+  const opened = browserName === 'chromium' ? context.waitForEvent('page') : null;
   await page.locator('#probe').getByText('Report.pdf', { exact: true }).click({ button: 'middle' });
-  await expect(await opened, 'the link itself does').toHaveURL(/\/board$/);
+  expect(await refused(), 'the link itself is not refused').toEqual([true, false]);
+  if (opened) await expect(await opened).toHaveURL(/\/board$/);
 });
 
 test('a box a page puts in a link is ticked, a file asked for, and the link is not followed', async ({ page, browserName }) => {
