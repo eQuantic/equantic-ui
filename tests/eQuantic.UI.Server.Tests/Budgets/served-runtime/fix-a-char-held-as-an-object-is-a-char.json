@@ -1,0 +1,4 @@
+{
+  "deltaBytes": 504,
+  "bought": "a char and a tuple held as an object keep their .NET types, so they compare, order and print as in .NET"
+}

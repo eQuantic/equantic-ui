@@ -21,6 +21,11 @@ const texts = new WeakMap<object, HeldText>();
 /** The text .NET writes for a value that cannot say it: the text itself, or what writes it from the value. */
 export type HeldText = string | ((value: any) => string);
 
+const boxes = new WeakMap<object, ItemBox>();
+
+/** The box C# puts an element of a sequence in where it hands it over as an `object`. */
+export type ItemBox = (item: unknown) => unknown;
+
 /**
  * A list or an array on its way into `object` or an interface: compared and hashed by its identity from now on.
  * Only an array is marked: a `List<T>` and a `T[]` are arrays here, while what else an `IEnumerable<T>` holds (a
@@ -43,6 +48,12 @@ export function held<T>(value: T, text: HeldText): T {
   return value;
 }
 
+/** `made`, what `value` was made into, told the text `value` was. */
+export function toldAs<T>(value: unknown, made: T): T {
+  const text = texts.get(value as object);
+  return text === undefined ? made : held(made, text);
+}
+
 /** The text a value was told it writes, or undefined where it was told none. */
 export function heldText(value: unknown): string | undefined {
   const text = texts.get(value as object);
@@ -52,6 +63,21 @@ export function heldText(value: unknown): string | undefined {
 /** Whether `value` is a list or an array that went into `object`, which .NET compares by reference. */
 export function isReference(value: unknown): boolean {
   return typeof value === 'object' && value !== null && references.has(value);
+}
+
+/**
+ * A sequence of members, floats, chars or tuples of them on its way into a face that says nothing of what it holds (`IEnumerable`,
+ * `Array`, `object`). Its elements are held as they are, and a loop over that face is handed each as an `object`, so the sequence
+ * keeps the box C# puts them in (#3169).
+ */
+export function boxingItems<T>(value: T, box: ItemBox): T {
+  if (typeof value === 'object' && value !== null) boxes.set(value, box);
+  return value;
+}
+
+/** The box the elements of `value` go into where they are handed over as objects; undefined where they are objects already. */
+export function itemBoxOf(value: unknown): ItemBox | undefined {
+  return typeof value === 'object' && value !== null ? boxes.get(value) : undefined;
 }
 
 /** An anonymous object where eqc makes or copies one. */

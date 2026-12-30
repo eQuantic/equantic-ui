@@ -1,7 +1,7 @@
 # eqc BCL surface audit — the coverage DENOMINATOR, one verdict per probed member.
 # native = a strategy mapped it to plain JS · eq = routed through a $eq compat helper the runtime has
 # fenced:EQxxxx = refused with that diagnostic · invalid-probe = the probe itself doesn't compile
-# totals: eq=389 · fenced=121 · invalid-probe=6 · native=575
+# totals: eq=390 · fenced=121 · invalid-probe=6 · native=574
 fenced:EQ2004  Array.MaxLength
 native         Boolean.CompareTo(Boolean)
 native         Boolean.CompareTo(Object)
@@ -35,7 +35,7 @@ native         CancellationTokenSource.IsCancellationRequested
 native         CancellationTokenSource.Token
 fenced:EQ2004  CancellationTokenSource.TryReset()
 native         Char.CompareTo(Char)
-native         Char.CompareTo(Object)
+eq             Char.CompareTo(Object)
 native         Char.ConvertFromUtf32(Int32)
 native         Char.ConvertToUtf32(Char,Char)
 native         Char.Equals(Char)

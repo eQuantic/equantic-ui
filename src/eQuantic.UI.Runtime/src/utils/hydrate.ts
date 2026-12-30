@@ -15,7 +15,8 @@ import {
 import { adoptMember, keepMember } from './adopt-member';
 import { hydrateValue } from './hydrate-value';
 import { closing } from './closures';
-import { Dictionary, pair, type PairParts } from './dictionary';
+import { Dictionary, type PairParts } from './dictionary';
+import { pair } from './tuples';
 import { refilled } from './refilled';
 import { SortedMap, SortedSet } from './sorted';
 import { comparerOf, type Ordering } from './ordering';

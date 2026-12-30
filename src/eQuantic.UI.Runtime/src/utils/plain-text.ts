@@ -6,9 +6,10 @@
  * What JavaScript has of its own is written here, and any other value is asked for its text ({@link TEXT}).
  */
 import { activeFormatLocale, cultureFormat, inInvariantCulture, symbols } from './format-culture';
-import { heldText, isAnArray, isReference } from './marks';
+import { heldIn, heldText, isAnArray, isReference } from './marks';
 import { answers, NUMBER, TEXT } from './protocols';
 import { double, single } from './real-text';
+import { isPair } from './tuples';
 
 /** Which C# number a JavaScript number stands for, by the name of its .NET type. A number cannot
  * say it is a double, a single or an int, so whoever knows passes it: the compiler, from the static
@@ -146,7 +147,7 @@ export type PrintedMember = string | readonly [string, Printed];
 
 /** A value written as a concatenation writes it (#454), by what its type says ({@link Printed}). */
 export function printed(value: unknown, how: Printed | null | undefined): string {
-  return typeof how === 'function' ? how(value) : plain(value, how ?? undefined);
+  return typeof how === 'function' ? how(heldIn(value)) : plain(value, how ?? undefined);
 }
 
 /**
@@ -211,11 +212,6 @@ export function pairText(value: unknown, parts: readonly (Printed | null)[] = []
 /** The delegate of a `KeyValuePair`'s `ToString` method group: {@link pairText} of the value it was made with. */
 export function pairTextGroup(value: unknown, parts: readonly (Printed | null)[] = []): () => string {
   return () => pairText(value, parts);
-}
-
-/** Whether a value is a `KeyValuePair`, which alone among the arrays here answers `key` and `value`. */
-function isPair(value: unknown): boolean {
-  return Array.isArray(value) && 'key' in value && 'value' in value;
 }
 
 /**
