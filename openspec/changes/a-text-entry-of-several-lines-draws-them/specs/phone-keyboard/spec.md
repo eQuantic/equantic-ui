@@ -36,3 +36,24 @@ it does a field of one, and SHALL write nothing.
 
 - **WHEN** the action key is pressed in a field of three lines that holds "One"
 - **THEN** `onSubmit` is called once, the field still holds "One", and the session reports `Ended` after the next frame
+
+### Requirement: An attached keyboard walks the lines Photon drew
+
+With a keyboard attached to a phone, the up and the down arrow, Home and End in a field of several lines SHALL be the host's,
+which knows where its lines are, and SHALL NOT be read by the platform's own text view. In a composition, and with ⌥ on an
+iPhone, they SHALL stay the platform's.
+
+#### Scenario: Two lines up on an iPhone
+
+- **WHEN** the caret stands at the end of the twelfth line and the up arrow of an attached keyboard is pressed twice
+- **THEN** the caret stands on the tenth line, at the column it had
+
+### Requirement: The keyboard hears that a field took more lines
+
+A field that grows from one line to several, or back, while it is edited SHALL start the keyboard over, whose key for one line
+submits and for several writes a line.
+
+#### Scenario: A summary that takes three lines once it is long
+
+- **WHEN** a field of one line is given three while its keyboard is open
+- **THEN** the session reports `Retargeted` after the next frame, and nothing after it

@@ -20,6 +20,9 @@ public sealed class TextInputSession
     /// <summary>The id of what the keyboard was opened on, as of the last <see cref="Poll"/>.</summary>
     private int? _focus;
 
+    /// <summary>Whether that field had several lines, whose Enter key writes one where a single line's submits.</summary>
+    private bool _several;
+
     public TextInputSession(PhotonHost host) => _host = host;
 
     /// <summary>What the keyboard is editing, as of the last <see cref="Poll"/>.</summary>
@@ -75,16 +78,18 @@ public sealed class TextInputSession
         var field = target == TextInputTarget.Text ? _host.TextTarget : null;
         var obscure = field?.Obscure == true;
         var kind = field is { Lines: <= 1 } ? field.Kind : TextEntryKind.Text;
+        var several = field is { Lines: > 1 };
         var value = editing ?? TextEditingValue.Collapsed("", 0);
 
         var was = Target;
-        // A keyboard reads what it is describing when it opens, so a field of another kind, or one that
-        // stopped or started hiding its text, starts it over as another field does.
-        var samePlace = target == was && focus == _focus && obscure == Obscure && kind == Kind;
+        // A keyboard reads what it is describing when it opens, so a field of another kind, one that stopped or
+        // started hiding its text, or one that grew from a line to several, starts it over as another field does.
+        var samePlace = target == was && focus == _focus && obscure == Obscure && kind == Kind && several == _several;
         Target = target;
         _focus = focus;
         Obscure = obscure;
         Kind = kind;
+        _several = several;
 
         if (target == TextInputTarget.None)
         {
@@ -117,6 +122,14 @@ public sealed class TextInputSession
         Value = value;
         return _host.UpdateEditingValue(value);
     }
+
+    /// <summary>
+    /// Whether <paramref name="key"/>, from a keyboard attached to the phone, is the host's and not the text view's a
+    /// platform edits the field in: that one knows the text and not the lines Photon drew it on, so in a field of several
+    /// the arrows between the lines, Home and End are the host's.
+    /// </summary>
+    public bool WalksLines(string? key) =>
+        key is "ArrowUp" or "ArrowDown" or "Home" or "End" && Target == TextInputTarget.Text && _several;
 
     /// <summary>
     /// The keyboard's action key on a single-line field (Done): the field submits, as Enter does on a

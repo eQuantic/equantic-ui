@@ -10,7 +10,7 @@
 - [x] 2.3 Enter, the chord, a paste, the arrows, Home and End
 - [x] 2.4 A press and a drag, and a finger's tap when it lifts
 - [x] 2.5 The caret's rectangle, the page around the field and the screen lifted by the keyboard
-- [x] 2.6 A phone's action key
+- [x] 2.6 A phone's action key, an attached keyboard's arrows, and a field that grows while its keyboard is open
 
 ## 3. The field on the web
 

@@ -38,14 +38,14 @@ None.
 
 - `text-entry`: what an entry of several lines draws, and what its keys, a press and a submit do.
 - `text-measurement`: the stretch of the text a measured line holds.
-- `phone-keyboard`: a finger on it, the action key, and the line being typed above the keyboard.
+- `phone-keyboard`: a finger on it, the action key, an attached keyboard's arrows, and the line being typed above the keyboard.
 
 ## Impact
 
 - **Photon** (`eQuantic.UI.Native.Framework`, `eQuantic.UI.Native.Components`): the entry's paint, the host's keys, press, paste
   and caret rectangle, and `PhotonRealizer.Realize`, which takes two facts more of the caret.
 - **Shells**: CoreText, Android's `StaticLayout` and DirectWrite each say the stretch of a line. The keyboards read it through the
-  host, and change nothing.
+  host: an iPhone's hands over the keys that walk the lines, and Android's changes nothing.
 - **Runtime**: the entry's `keydown`.
 - **eqc, the SDKs, the templates**: nothing.
 - **An app that upgrades** and sends a message by Enter from a field of several lines sends it by Ctrl+Enter, or by a button.

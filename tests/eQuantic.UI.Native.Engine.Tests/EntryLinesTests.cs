@@ -29,12 +29,15 @@ public class EntryLinesTests
     {
         public string Value = initial;
         public int Submitted;
+        private int _lines = lines;
+
+        public void GrowTo(int count) => SetState(() => _lines = count);
 
         public override VisualNode Build(ComponentContext context)
         {
             var column = new Column(gap: 0) { Width = SizeValue.Fill };
             column.Add(new TextEntry(Value, value => SetState(() => Value = value), label: "Note", obscure: obscure,
-                placeholder: "Say something", onSubmit: () => Submitted++, lines: lines));
+                placeholder: "Say something", onSubmit: () => Submitted++, lines: _lines));
             column.Add(new TextEntry("", _ => { }, label: "Below"));
             return column;
         }
@@ -55,10 +58,10 @@ public class EntryLinesTests
         private readonly NamedLinesRasterizer _rasterizer = new();
         private double _now;
 
-        public Field(string initial = "", int lines = Lines, bool obscure = false, IAppTheme? theme = null)
+        public Field(string initial = "", int lines = Lines, bool obscure = false)
         {
             Page = new Page(initial, lines, obscure);
-            Host = new PhotonHost(Page, theme ?? Theme, TestSettings.Light, Width, 400)
+            Host = new PhotonHost(Page, Theme, TestSettings.Light, Width, 400)
             {
                 TextRasterizer = _rasterizer,
                 SmoothScroll = false,
@@ -608,6 +611,41 @@ public class EntryLinesTests
         field.Host.HasTextFocus.Should().BeFalse();
     }
 
+    /// <summary>A keyboard attached to a phone edits a field in the platform's own text view, which has the text and not
+    /// Photon's lines: the keys that walk them are the host's, and only where there are several.</summary>
+    [Theory]
+    [InlineData(Lines, true)]
+    [InlineData(1, false)]
+    public void TheKeysThatWalkTheLines_AreTheHosts_WhereTheFieldHasSeveral(int lines, bool walks)
+    {
+        var field = new Field("One", lines);
+        var session = new TextInputSession(field.Host);
+        session.Poll();
+        session.WalksLines("ArrowUp").Should().BeFalse("nothing is being edited");
+        field.Press(1, 1);
+        session.Poll();
+
+        new[] { "ArrowUp", "ArrowDown", "Home", "End" }.Should().OnlyContain(key => session.WalksLines(key) == walks);
+        new[] { "ArrowLeft", "Enter", "Backspace", null }.Should().OnlyContain(key => !session.WalksLines(key));
+    }
+
+    /// <summary>A field given more lines while somebody types in it: the keyboard's Done becomes an Enter, so the keyboard
+    /// is told of the field again.</summary>
+    [Fact]
+    public void AFieldThatGrowsToSeveralLines_StartsTheKeyboardOver()
+    {
+        var field = new Field("One", lines: 1);
+        field.Press(1, 1);
+        var session = new TextInputSession(field.Host);
+        session.Poll();
+
+        field.Page.GrowTo(Lines);
+        field.Settle();
+
+        session.Poll().Should().Be(TextInputChange.Retargeted);
+        session.Poll().Should().Be(TextInputChange.None);
+    }
+
     // ---- the page around it ----------------------------------------------------------------------
 
     /// <summary>A field taller than what the keyboard leaves of the page: the page shows the line being typed.</summary>
@@ -630,5 +668,31 @@ public class EntryLinesTests
         var caret = host.CaretRect()!.Value;
         caret.Bottom.Should().BeLessThanOrEqualTo(4 * LineHeight + 0.5f);
         caret.Y.Should().BeGreaterThanOrEqualTo(0);
+    }
+
+    /// <summary>The same field on a page nothing scrolls: the screen the host lifts above a phone's keyboard is lifted to the
+    /// line being typed, and back to the field's first where the caret goes there.</summary>
+    [Fact]
+    public void AScreenLiftedByTheKeyboard_ShowsTheLineBeingTyped()
+    {
+        var room = 4 * LineHeight;
+        var column = new Column(gap: 0) { Width = SizeValue.Fill };
+        column.Add(new TextEntry("a\nb\nc\nd\ne\nf\ng\nh\ni\nj", _ => { }, lines: 10));
+        var host = new PhotonHost(column, Theme, TestSettings.Light, Width, 12 * LineHeight);
+        var time = 0;
+        host.RenderFrame(new DisplayListBuilder());
+        host.PressDown(5, 5, kind: PointerKind.Touch);
+        host.PressUp(5, 5, PointerKind.Touch);
+        host.ViewInsets = new EdgeInsets(0, 0, 0, 8 * LineHeight);
+
+        CaretAfter("End").Bottom.Should().BeLessThanOrEqualTo(room + 0.5f, "the last line is above the keyboard");
+        CaretAfter("Home").Y.Should().BeGreaterThanOrEqualTo(-0.5f, "the first line is on the screen");
+
+        Rect CaretAfter(string key)
+        {
+            host.KeyDown(key, KeyModifiers.Command);
+            for (var i = 0; i < 3; i++) host.RenderFrame(new DisplayListBuilder(), time += 16);
+            return host.CaretRect()!.Value;
+        }
     }
 }
