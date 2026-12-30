@@ -195,7 +195,12 @@ public class PerfHarnessTests
     /// buffer quietly rewrote retained trees under 155 tests). The ratchet tightens as that
     /// lands; it never loosens casually. LOWERED to 100 KB on 2026-10-17 (#950): a frame the loop
     /// asks for builds nothing now, and the scene measured 90.9 KB, from 114.8 KB on main the same
-    /// day, where every frame rebuilt its 24 buttons.</summary>
+    /// day, where every frame rebuilt its 24 buttons.
+    /// <para>
+    /// NOT raised on 2026-12-29 (#2468): a layout node keeps the padding and the distance the measure resolved from
+    /// the scale, and the scene measured 104.7 KB against 98.8 on main. Most nodes have no distance, no collapse and
+    /// nothing drawn apart, so what only a few of a frame carry moved behind one reference, and it measures 94.9.
+    /// </para></summary>
     private const long AllocationCeilingBytesPerFrame = 100 * 1024;
 
     /// <summary>Draw commands the dense scene emits — the batching ruler (M1 spoke of a static

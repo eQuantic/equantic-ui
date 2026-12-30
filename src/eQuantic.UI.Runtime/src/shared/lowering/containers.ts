@@ -12,7 +12,7 @@ import type { Element as Position } from '../components/Element';
 import { noteThreshold } from '../adaptive-window';
 import { beginParts, boundaryLowered, containerLowered, controlLowered, otherLowered } from '../naming-parts';
 import { CONTROL_FOCUS, CONTROL_HOVER, CONTROL_PRESSED, HEADER_COLLAPSED, HEADER_SCROLLED, NODE_FOCUS, NODE_HOVER, NODE_POPULATED, NODE_PRESSED, atomicDeclaration, atomizeScrolled, ensureAdaptiveGate, gateCompactUntil, gateExpandedFrom, gateMediumFrom, hashDeclaration, isAdaptiveGate, mergeAtomicDeclaration, replaceAtomicDeclaration } from '../style-atomizer';
-import type { AdaptiveNodeValue, AdjustableNode, AnchoredNode, AnimatedBuilderValue, BoxNode, BoxStyleValue, CodeSurfaceNode, ContextTargetNode, ControlNode, DragDismissNode, DragItemNode, DraggableNode, DrawingNode, DropTargetNode, DropZoneNode, ExcludeSemanticsNode, FlexNodeValue, FlexibleNode, FocusWrapperNode, GridNode, GroupNode, HeroNode, HoverableNode, ImageNode, InFlowNode, InViewNode, InheritedNode, LabelPartNode, LayoutIdValue, LinkNode, ListenerNode, LiveRegionNode, LoopMotionNode, MeasuredNode, MergeSemanticsNode, OpacityMaskNode, PinnedNode, PositionedNode, PresenceNode, PressableNode, ProgressNode, RawGestureDetectorNode, SafeAreaNode, ScrollViewNode, SheetSurfaceNode, ShortcutNode, SimulatedNode, SizeValueValue, SortableItemNode, SortableNode, SpacerNode, StackNode, StyleDiffValue, TableViewportNode, VisualNodeValue } from '../nodes';
+import type { AdaptiveNodeValue, AdjustableNode, AnchoredNode, AnimatedBuilderValue, BoxNode, BoxStyleValue, CodeSurfaceNode, ContextTargetNode, ControlNode, DragDismissNode, DragItemNode, DraggableNode, DrawingNode, DropTargetNode, DropZoneNode, ExcludeSemanticsNode, FlexNodeValue, FlexibleNode, FocusWrapperNode, GridNode, GroupNode, HoverableNode, ImageNode, InFlowNode, InViewNode, InheritedNode, LabelPartNode, LayoutIdValue, LinkNode, ListenerNode, LiveRegionNode, LoopMotionNode, MergeSemanticsNode, OpacityMaskNode, PinnedNode, PositionedNode, PresenceNode, PressableNode, ProgressNode, RawGestureDetectorNode, SafeAreaNode, ScrollViewNode, SheetSurfaceNode, ShortcutNode, SimulatedNode, SizeValueValue, SortableItemNode, SortableNode, SpaceLike, SpacerNode, StackNode, StyleDiffValue, TableViewportNode, VisualNodeValue, MeasuredNode, HeroNode } from '../nodes';
 import { declareShortcut } from '../../dom/shortcuts';
 import { requireStatedSize } from '../stated-size';
 import { StateCorners } from '../state-corners';
@@ -21,11 +21,13 @@ import { CssBorder, NO_BORDER, requireCollapsedShape, StateBorders } from './bor
 import { installScrolledController } from '../scrolled-pinned';
 import { declareScrollViewport, scrollOffsetOf } from '../scroll-viewports';
 import { ContentStyle } from '../content-style';
+import { Space } from '../value-types';
+import { paddingEntries, spaceShifted, spaceValue } from '../css-distances';
 import { LAYOUT_BOX, STATE_SLOT } from '../layout-box';
 import { positionOf } from '../node-states';
 import { reachedInto, writesBelow, writesInto } from '../lowered-records';
 import type { LoweringContext, LoweringStrategy } from './registry';
-import { FILLS_LEAST, OWN_WIDTH, SIDEWAYS_ROOM, SIMULATED_FOCUSED, SIMULATED_HOVERED, SIMULATED_PRESSED, appendAtomic, appendEntries, applyDiff, asSize, atomicAttrs, backgroundEntries, borderSlotEntry, changesType, chordId, comboboxOf, cssCursor, diffEntries, drawsBorder, edge, element, handsItsInk, isZeroRadii, laidOver, lentControlOf, motionTransition, outlineColorTransition, paddingEntries, prependClass, px, radiusValue, rigid, shadowList, shift, sizeTransition, sizeValue, solidColor, stateFills, textControlOf, transformValue, transitionValue, typeEntries, typeTransition, variantsOf, type StyleEntries } from './styles';
+import { FILLS_LEAST, OWN_WIDTH, SIDEWAYS_ROOM, SIMULATED_FOCUSED, SIMULATED_HOVERED, SIMULATED_PRESSED, appendAtomic, appendEntries, applyDiff, asSize, atomicAttrs, backgroundEntries, chordId, comboboxOf, cssCursor, diffEntries, drawsBorder, edge, element, gapValue, handsItsInk, isZeroRadii, laidOver, lentControlOf, motionTransition, prependClass, px, radiusValue, rigid, shadowList, shift, sizeTransition, sizeValue, solidColor, stateFills, textControlOf, transformValue, transitionValue, variantsOf, type StyleEntries, borderSlotEntry, changesType, outlineColorTransition, typeEntries, typeTransition } from './styles';
 import { CELL, lowerArm, lowerSlotted, outsideTheSlot, standsInForItsWidth } from './slot';
 import { buildsItsOwnNode, carryKey, decorate, frameOf, liveInEnclosingArms, lowerNode, pathScope, showLayer, walkState, type PlaceRule } from './walk';
 
@@ -283,7 +285,7 @@ function lowerResolvedLayer(
     // the stack's width there and its own content's width here — the same tree, two geometries
     // (C# twin).
     const filling = fills(positioned.child);
-    const has = (point: number | null | undefined, fraction: number | null | undefined) =>
+    const has = (point: SpaceLike | null | undefined, fraction: number | null | undefined) =>
       point != null || fraction != null;
     const spanX = filling.width && has(positioned.start, positioned.startFraction) !== has(positioned.end, positioned.endFraction);
     const spanY = filling.height && has(positioned.top, positioned.topFraction) !== has(positioned.bottom, positioned.bottomFraction);
@@ -534,7 +536,7 @@ export function lowerBox(box: BoxNode, context: LoweringContext, path: string, e
     'max-width': sized && asSize(style.maxWidth)?.kind === 'fill' ? undefined : sizeValue(asSize(style.maxWidth)),
     'max-height': sized && asSize(style.maxHeight)?.kind === 'fill' ? undefined : sizeValue(asSize(style.maxHeight), true),
     // The room a border keeps that CSS's border does not take is padding too (#712).
-    ...paddingEntries(border.padding(style.padding ?? { start: 0, top: 0, end: 0, bottom: 0 })),
+    ...paddingEntries(style.padding, border.kept),
     // The foreground the text and icons inside inherit (C# twin, #614).
     color: style.foreground ? tokenValue(style.foreground) : undefined,
     // The fill (C# twin): its bottom colour, and the layers over it as background images, the first on top.
@@ -742,12 +744,18 @@ function standsOutOfTheFlow(node: HtmlNode): boolean {
   return position === 'fixed' || position === 'absolute' || (node.attributes['class'] ?? '').split(' ').includes('eq-overlay');
 }
 
-/** The C# `RoomUnderItsCap`: the height a capped box leaves what it holds, as a term of a CSS sum. */
+/** The C# `RoomUnderItsCap`: the height a capped box leaves what it holds, as a term of a CSS sum. A step is a term of its own. */
 function roomUnderItsCap(style: BoxStyleValue): string {
-  const kept = (style.border ?? NO_BORDER).room;
-  const edges = (style.padding?.top ?? 0) + (style.padding?.bottom ?? 0) + kept.top + kept.bottom;
   const cap = sizeValue(asSize(style.maxHeight), true)!;
-  return edges > 0 && cap !== '100%' ? `${cap} - ${px(edges)}` : cap;
+  if (cap === '100%') return cap;
+  const kept = (style.border ?? NO_BORDER).room;
+  let edges = kept.top + kept.bottom;
+  let steps = '';
+  for (const padding of [Space.from(style.padding?.top ?? 0), Space.from(style.padding?.bottom ?? 0)]) {
+    if (padding.isLiteral) edges += padding.value;
+    else if (padding.value !== 0) steps += ` - ${spaceValue(padding)}`;
+  }
+  return (edges > 0 ? `${cap} - ${px(edges)}` : cap) + steps;
 }
 
 /** The elements a node holds, its texts left out. */
@@ -783,7 +791,7 @@ export function lowerFlex(flex: FlexNodeValue, context: LoweringContext, path: s
     'flex-direction': horizontal ? 'row' : 'column',
     // Spec S3 wrap mirror: "row-gap column-gap" in the stacking order of the container's axis.
     'flex-wrap': flex.wrap ? 'wrap' : undefined,
-    gap: gapValue(flex, horizontal),
+    gap: flexGap(flex, horizontal),
     'justify-content': mainAlign(flex.main),
     'align-items': crossAlign(flex.cross),
     width: sizeValue(flex.width),
@@ -878,12 +886,9 @@ function mainAlign(value: FlexNodeValue['main']): string {
   }
 }
 
-function gapValue(flex: FlexNodeValue, horizontal: boolean): string | undefined {
-  const run = flex.runGap ?? flex.gap;
-  if (flex.wrap && run !== flex.gap) {
-    return horizontal ? `${px(run)} ${px(flex.gap)}` : `${px(flex.gap)} ${px(run)}`;
-  }
-  return flex.gap > 0 ? px(flex.gap) : undefined;
+function flexGap(flex: FlexNodeValue, horizontal: boolean): string | undefined {
+  const run = flex.wrap ? (flex.runGap ?? flex.gap) : flex.gap;
+  return horizontal ? gapValue(run, flex.gap) : gapValue(flex.gap, run);
 }
 
 function crossAlign(value: FlexNodeValue['cross']): string {
@@ -1345,7 +1350,7 @@ function buildAnchorPanel(node: AnchoredNode, context: LoweringContext, path: st
   const top =
     at === null &&
     (node.placement === 'topStart' || node.placement === 'topEnd' || node.placement === 'topCenter');
-  const gap = node.gap ?? 4;
+  const gap = spaceValue(node.gap ?? 4);
   // HOVER BRIDGE (C# twin): hover-open panels carry the gap as PADDING — part of the hoverable
   // area — so crossing it never drops the host's :hover. Click-open panels keep the margin.
   const gapProp = node.openOnHover === true ? 'padding' : 'margin';
@@ -1356,8 +1361,8 @@ function buildAnchorPanel(node: AnchoredNode, context: LoweringContext, path: st
   const panel = element('div', {
     top: at ? px(at.y) : undefined,
     left: at ? px(at.x) : undefined,
-    'margin-left': at && node.openOnHover !== true ? px(gap) : undefined,
-    ...(top ? { [`${gapProp}-bottom`]: px(gap) } : { [`${gapProp}-top`]: px(gap) }),
+    'margin-left': at && node.openOnHover !== true ? gap : undefined,
+    ...(top ? { [`${gapProp}-bottom`]: gap } : { [`${gapProp}-top`]: gap }),
     transition: motion ? motionTransition(motion, true, node.open === true) : undefined,
     opacity: closed ? '0' : undefined,
     transform: closed
@@ -1415,10 +1420,11 @@ function anchorPlacementClass(placement: AnchoredNode['placement']): string {
  */
 export function lowerSafeArea(node: SafeAreaNode, context: LoweringContext, path: string): HtmlNode {
   const extra = node.extra;
-  const inset = (flag: number, name: string, own: number): string => {
+  const inset = (flag: number, name: string, side: SpaceLike): string => {
+    const own = Space.from(side);
     const env = `env(safe-area-inset-${name}, 0px)`;
-    if ((node.edges & flag) === 0) return px(own);
-    return own === 0 ? env : `calc(${env} + ${px(own)})`;
+    if ((node.edges & flag) === 0) return spaceValue(own);
+    return own.value === 0 ? env : `calc(${env} + ${spaceValue(own)})`;
   };
 
   const wrapper = element('div', {
@@ -1509,7 +1515,7 @@ export function lowerPinned(node: PinnedNode, context: LoweringContext, path: st
   const wrapper = element('div', {
     // Floating chrome (the fixed header) paints above the page; plain pinned stays in flow.
     position: float ? 'fixed' : 'sticky',
-    top: px(collapseExtent > 0 ? Math.fround(node.offset - collapseExtent) : node.offset),
+    top: spaceShifted(node.offset, -collapseExtent),
     left: float ? '0' : undefined,
     right: float ? '0' : undefined,
     // CHROME, above anything the CONTENT can reach (C# twin's PinnedLayer). Plain pinned sat at 1,
@@ -1662,17 +1668,11 @@ export function lowerGrid(grid: GridNode, context: LoweringContext, path: string
             : 'auto',
     )
     .join(' ');
-  const rowGap = grid.rowGap ?? grid.gap;
   const result = element('div', {
     'box-sizing': 'border-box',
     display: 'grid',
     'grid-template-columns': tracks,
-    gap:
-      rowGap !== grid.gap
-        ? `${px(rowGap)} ${px(grid.gap)}`
-        : grid.gap > 0
-          ? px(grid.gap)
-          : undefined,
+    gap: gapValue(grid.rowGap ?? grid.gap, grid.gap),
     width: sizeValue(grid.width),
     height: sizeValue(grid.height, true),
     'flex-shrink': rigid(grid.width, grid.height),
@@ -1713,8 +1713,8 @@ export function lowerSpacer(spacer: SpacerNode, horizontalAxis: boolean | null):
             : undefined,
         }
       : horizontalAxis
-        ? { width: px(spacer.fixedLength), 'flex-shrink': '0' }
-        : { height: px(spacer.fixedLength), 'flex-shrink': '0' };
+        ? { width: spaceValue(spacer.fixedLength), 'flex-shrink': '0' }
+        : { height: spaceValue(spacer.fixedLength), 'flex-shrink': '0' };
 
   const node = element('div', style);
   node.attributes['aria-hidden'] = 'true';
