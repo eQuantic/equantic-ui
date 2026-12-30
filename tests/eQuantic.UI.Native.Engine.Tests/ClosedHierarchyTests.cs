@@ -152,11 +152,11 @@ public class ClosedHierarchyTests
     public void TheScanActuallySeesTheVocabulary()
     {
         EveryNodeType().Count(t => !t.IsAbstract && t.Assembly == typeof(VisualNode).Assembly
-                && !typeof(InheritedComponent).IsAssignableFrom(t))
+                && !typeof(InheritedComponent).IsAssignableFrom(t) && t != typeof(Memo))
             .Should().Be(69, "the vocabulary is 69 concrete nodes, Hero and HeroPicture the last (#1561), and IVisualNodeVisitor has a "
                 + "method for each — if this number moved, the interface moved with it or the "
                 + "compiler would have said so. A Theme is not one of them: the visitor answers it "
-                + "once, as its family, InheritedComponent");
+                + "once, as its family, InheritedComponent. Nor is a Memo, a component the vocabulary holds");
 
         EveryNodeType().Should().Contain(typeof(eQuantic.UI.Components.Button),
             "the component library is in the scan, so a node declared there would be seen");

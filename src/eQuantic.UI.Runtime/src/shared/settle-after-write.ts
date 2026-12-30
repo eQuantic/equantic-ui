@@ -14,11 +14,13 @@
 import { renderPending } from '../core/render-scheduler';
 import { commitAnchoredPanels } from '../dom/anchor-panels';
 import { scheduleCutBoxReturn } from '../dom/cut-boxes';
+import { followScrolls, giveScrollsBack } from '../dom/kept-scroll';
 import { commitFocus } from '../dom/focus-commit';
 import { installFocusRing } from '../dom/focus-ring';
 import { installHoverRevealSuppression } from '../dom/hover-reveal';
 import { afterWrite } from './after-write';
 import { scheduleInViewCommit } from './in-view';
+import { schedulePinnedLayers } from './pinned-layers';
 import { scheduleScrollViewportCommit } from './scroll-viewports';
 import { scheduleScrolledSync } from './scrolled-pinned';
 import { scheduleAnchorOffset } from './sticky-offset';
@@ -39,6 +41,9 @@ const commitFocusOfAFrame = (): void => {
 
 /** Asks for what the tree about to be written owes, in the microtask after the write: a render's, or a frame's own. */
 export function settleAfterWrite(writer: 'render' | 'frame'): void {
+  // What the write moved is scrolled back to where it stood first of all (#2853): the focus may scroll to its control
+  // after, and a scroll view goes where the pass asks it to.
+  afterWrite(giveScrollsBack);
   // Before what moves the focus, whose control is measured as the focus reaches it (#2807), and after the write, which can
   // have taken what was measured of the control that has it.
   afterWrite(installFocusRing);
@@ -48,6 +53,7 @@ export function settleAfterWrite(writer: 'render' | 'frame'): void {
   afterWrite(writer === 'render' ? commitFocus : commitFocusOfAFrame);
   installHoverRevealSuppression();
   scheduleCutBoxReturn();
+  followScrolls();
   // An anchored panel goes where it has room once the pass is written and its box can be measured (#1933, #2696), as
   // Photon's realizer puts it once its layer is laid out.
   afterWrite(placeAnchoredPanels);
@@ -69,4 +75,7 @@ export function settleAfterWrite(writer: 'render' | 'frame'): void {
   // A pinned header mounted this pass is set from its surface once the pass is WRITTEN, so one on a
   // page that is already scrolled is scrolled from its first frame (#506).
   scheduleScrolledSync();
+  // And each pinned header takes its layer among the others: one inside a section is under the one the
+  // section scrolls under (#2337).
+  schedulePinnedLayers();
 }

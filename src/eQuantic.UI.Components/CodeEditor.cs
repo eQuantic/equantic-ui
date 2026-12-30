@@ -37,6 +37,7 @@ public sealed class CodeEditor : StatefulComponent
     // How far the code has scrolled sideways: where the completion list's and the card's right edges
     // have to stop.
     private float _scrollX;
+
     // What the editor offers and explains at its caret, with the list's state across builds.
     private readonly CodeOffers _offers = new CodeOffers();
 
@@ -644,6 +645,10 @@ public sealed class CodeEditor : StatefulComponent
         TellSelection(editor);
     }
 
+    /// <summary>What a chevron of the gutter runs: one handler for the editor's life, since a line's row is drawn again when
+    /// what it answers with changes.</summary>
+    private void ToggleFold(int line) => Editor.Folding.Toggle(line);
+
     /// <summary>The header line of each of <paramref name="folds"/>.</summary>
     private static List<int> HeadersOf(IReadOnlyList<CodeFold> folds)
     {
@@ -872,6 +877,12 @@ public sealed class CodeEditor : StatefulComponent
         return low;
     }
 
+    /// <summary>Whether <paramref name="editor"/> has something open that stands at a place in the code, drawn or not:
+    /// a list, a card, a message or a panel, which move as the room around the code does.</summary>
+    private static bool Offers(CodeEditorController editor) =>
+        editor.Completion.IsOpen || editor.Actions.IsOpen || editor.Hover.IsOpen || editor.SignatureHelp.IsOpen
+        || editor.GoTo.NotFound is not null || editor.Rename.Refusal is not null || editor.Actions.NothingAt is not null;
+
     public override VisualNode Build(ComponentContext context)
     {
         var editor = Editor;
@@ -950,7 +961,7 @@ public sealed class CodeEditor : StatefulComponent
             Folds = [.. editor.Folding.RegionsIn(first, last), .. editor.Folding.FoldedRegions],
             FoldedLines = HeadersOf(editor.Folding.FoldedRegions),
             // Folding.Changed asks for the build.
-            OnFoldPressed = line => editor.Folding.Toggle(line),
+            OnFoldPressed = ToggleFold,
             Highlighter = highlighter,
             // THE grid — the same numbers the surface places the caret and the band on.
             Metrics = metrics,
@@ -969,21 +980,21 @@ public sealed class CodeEditor : StatefulComponent
             LineCells = line => editor.CellsOf(line),
         };
 
-        // The room over the code, in the surface's coordinates: the viewport, inside the surface, since the
-        // scrollers around the surface clip whatever leaves it.
+        // The editor's own view, in the surface's coordinates: what of the code its scrollers show.
         var codeHeight = 2 * metrics.ContentTop + rowCount * metrics.LineHeight;
         var surfaceHeight = bounded ? MathF.Max(codeHeight, _viewport) : codeHeight;
         var viewTop = windowed ? _offset : 0;
         var viewBottom = windowed && _viewport > 0 ? MathF.Min(_offset + _viewport, surfaceHeight) : surfaceHeight;
         ReportView(editor, windowed);
         // The list and the notes, drawn by the surface over the code, in its own coordinates, so they move with the
-        // code (docs/CODE-EDITOR-PLAN.md, §7): a note over the line it explains, under it when the view has no room above.
+        // code (docs/CODE-EDITOR-PLAN.md, §7): a note over the line it explains, under it when the window has no room above.
         // The light bulb's place, while the line has something to offer (#1122), which the list opened from it stands under.
-        var bulb = editor.Actions.IsOffering
-            ? CodeActionView.BulbAt(editor, metrics, new Rect(_scrollX, viewTop, _viewportWidth, viewBottom - viewTop))
-            : null;
+        var view = new Rect(_scrollX, viewTop, _viewportWidth, viewBottom - viewTop);
+        var bulb = editor.Actions.IsOffering ? CodeActionView.BulbAt(editor, metrics, view) : null;
         if (!editor.Actions.IsOpen) _fromBulb = false;
-        var offers = _offers.Build(context, editor, metrics, viewTop, viewBottom, _scrollX, _viewportWidth,
+        // They stand in the window, past the editor's own edges, once the surface has said how much of it there is (#1024):
+        // until then, in a page a server wrote and in the first build, in the editor's view.
+        var offers = _offers.Build(context, editor, metrics, _offers.Room ?? new SurfaceRoom(view, view),
             notesAbove: true, notesUnderList: false, around: null, explained: null, index => Pick(editor, index),
             _fromBulb ? bulb : null);
 
@@ -999,6 +1010,7 @@ public sealed class CodeEditor : StatefulComponent
             OptionsOrigin = offers.OptionsOrigin,
             HighlightedOption = offers.HighlightedOption,
             Notes = offers.Notes,
+            OnRoomChanged = room => _offers.Keep(room, Offers(editor), change => SetState(change)),
         };
 
         // The viewport lives OUT HERE, around the surface, rather than inside the block. One
@@ -1033,8 +1045,7 @@ public sealed class CodeEditor : StatefulComponent
             OnScrolled = offset =>
             {
                 if (MathF.Abs(offset - _scrollX) < 1) return;
-                if (editor.Completion.IsOpen || editor.Hover.IsOpen || editor.SignatureHelp.IsOpen || editor.Rename.IsOpen
-                    || editor.Actions.IsOffering || editor.Actions.IsOpen)
+                if (Offers(editor) || editor.Rename.IsOpen || editor.Actions.IsOffering)
                     SetState(() => _scrollX = offset);
                 else _scrollX = offset;
                 ReportView(editor, windowed);

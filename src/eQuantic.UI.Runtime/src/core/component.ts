@@ -408,11 +408,12 @@ function renderPage(
   build: () => Component | VisualNodeValue,
 ): HtmlNode {
   const reuse = roots.takeReuse();
+  const all = roots.takeRebuildAll();
   // AROUND THE WHOLE RENDER, because what `build()` returns is rendered through this same walk:
   // outside it that child would restart the count and claim `#0` for itself, which for a component
   // that builds another of its own type gave every level of a recursive tree the ROOT's data.
   return runComponentWalk(root, !mounted, () => {
-    enterPass(roots, invalidate, !reuse);
+    enterPass(roots, invalidate, !reuse && all);
     try {
       if (!reuse) roots.beginPageBuild();
       const built = reuse ? (roots.last as Component | VisualNodeValue) : build();
@@ -690,7 +691,8 @@ export abstract class StatefulComponent extends UiComponent {
     fn();
     const at = this.mountedAt;
     if (at === null) {
-      this._scheduleRender();
+      this._instances.requestOwnBuild();
+      this._scheduleRender(true);
       return;
     }
     at.markNeedsBuild();

@@ -178,6 +178,7 @@ export {
   Size,
   SortAnnouncements,
   SortDrop,
+  SurfaceRoom,
   TableOffset,
   TableRange,
   TableScrollRequest,

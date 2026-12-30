@@ -145,6 +145,12 @@ export type NodeKindsAgree = MustBeTrue<{ [K in NodeKind]: K extends NodeOfKind<
 export interface LoweringStrategy<K extends NodeKind> {
   lower: (node: NodeOfKind<K>, context: LoweringContext, horizontalAxis: boolean | null, path: string) => HtmlNode | null;
   settle?: (node: NodeOfKind<K>, lowered: HtmlNode, mark: PartsMark, path: string) => void;
+  /**
+   * Its element is all the node says: lowering it declares nothing to the pass (a shortcut, a layer, an observer, a
+   * part of a name), keeps no state at its position and writes no id read off its path. A component that holds nothing
+   * else is not lowered again while nothing in it built (`standing`, lowered-records.ts). Absent, it always is.
+   */
+  readonly stands?: true;
 }
 
 /**
@@ -182,6 +188,7 @@ export type DeferredKind = { [K in NodeKind]: (typeof STRATEGIES)[K] extends Def
 interface PickedStrategy {
   lower: (node: never, context: LoweringContext, horizontalAxis: boolean | null, path: string) => HtmlNode | null;
   settle?: (node: never, lowered: HtmlNode, mark: PartsMark, path: string) => void;
+  readonly stands?: true;
 }
 
 const strategies = new Map<string, PickedStrategy>();

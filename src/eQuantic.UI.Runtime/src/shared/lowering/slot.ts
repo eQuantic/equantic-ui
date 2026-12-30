@@ -4,7 +4,7 @@
  */
 
 import type { HtmlNode } from '../../core/types';
-import { openRecord, reachedFrom, type LoweredRecord } from '../lowered-records';
+import { openRecord, reachedFrom, type LeftInSlot, type LoweredRecord } from '../lowered-records';
 import type { ImageNode, VisualNodeValue } from '../nodes';
 import { Scoped } from '../scoped';
 import {
@@ -100,6 +100,27 @@ function markRead(leaves: readonly Leaf[]): void {
     leaf.reads++;
     reachedFrom(leaf.within, openRecord());
   }
+}
+
+/** What the component `record` is of just left in the slot it stands in, for a render it stands in to leave again. */
+export function leftInSlot(record: LoweredRecord): LeftInSlot | null {
+  if (!standing.value) return null;
+  const { element, keepsWidth, keepsHeight, leaves } = slotted.value;
+  return {
+    byItsRoot: element !== null && element === record.root,
+    keepsWidth,
+    keepsHeight,
+    within: leaves.map((leaf) => leaf.within),
+  };
+}
+
+/** Leaves in the slot what a component that stands left there when it was lowered, so what wraps it is sized the same: by
+ * leaves of its own, as a lowering would make them, so no reading of the render before counts in this one. */
+export function leaveInSlotAgain({ slot, root }: LoweredRecord): void {
+  if (!slot) return;
+  const { byItsRoot, keepsWidth, keepsHeight, within } = slot;
+  const leaves = within.map((record) => ({ within: record, reads: 0 }));
+  slotted.value = { element: byItsRoot ? root : null, keepsWidth, keepsHeight, leaves };
 }
 
 /** Runs `lower` with the slot carried to what `node` holds, or ended there. */

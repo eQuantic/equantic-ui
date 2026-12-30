@@ -100,8 +100,13 @@ size on both targets.
 
 A pinned header SHALL be painted above its parent's other children, and SHALL take the presses on it over the
 content scrolled under it, on Photon as on the web, where it is sticky on a plane above the content. A floating
-header SHALL be a band above a pinned one. Its focus stops, its shortcuts and its live regions SHALL keep their place
-in the document: Tab SHALL reach the header where it stands among its siblings, of two bindings of one chord the later
+header SHALL be a band above a pinned one. What its parent's other children draw SHALL include the headers pinned
+inside them, at any depth, so a section's header that is pushed off SHALL go under the header it was pinned below. A
+header that components build, or that wrappers that draw no box hold, SHALL be a pinned header to its siblings, as one
+written there is. On the web a pinned header SHALL stay above what elevation lifts, however many it stands
+under, and what opens from inside it (a dialog, a menu, a tooltip) SHALL be over every pinned header, with the header it
+opened from kept in its place among them. Its focus stops, its shortcuts and its live regions SHALL keep
+their place in the document: Tab SHALL reach the header where it stands among its siblings, of two bindings of one chord the later
 in the document SHALL answer, and two live regions that change together SHALL be said in the document's order.
 
 #### Scenario: Rows scrolled under a header
@@ -121,6 +126,30 @@ in the document SHALL answer, and two live regions that change together SHALL be
 - **WHEN** a floating header and a pinned one lie at one place, the floating one first among its siblings
 - **THEN** the floating one is drawn on top and takes the press
 
+#### Scenario: A section's header is pushed off under the bar
+
+- **WHEN** a scroll view holds an app bar whose toolbar is 56 tall and then sections that pin a 40-tall header, and a
+  section's end pushes its header up to 32, in chromium, in firefox and on Photon
+- **THEN** what is drawn at 44, across the whole view, is the bar
+
+#### Scenario: A menu opened from a section's header
+
+- **WHEN** a section's header stands under an app bar and a menu written inside that header is open over the bar, in
+  chromium and in firefox
+- **THEN** the menu is what is drawn at its points and takes the presses there, and beside it the bar is over the header
+
+#### Scenario: A tooltip dismissed in a section's header
+
+- **WHEN** a tooltip opens from a section's header that stands under the bar, and Escape hides it while its control keeps
+  the focus or the pointer, in chromium and in firefox
+- **THEN** the tooltip is over the bar while it shows, and the bar is what is drawn there once it is hidden
+
+#### Scenario: A header a component builds
+
+- **WHEN** the first child of a scrolled column is a component that builds a pinned header, or an `InView` around one, on
+  the web and on Photon
+- **THEN** the header is what is drawn at its point and a press there is the header's
+
 ### Requirement: A scroll view is composed of slivers
 
 `CustomScrollView` SHALL lay its slivers out in order along its axis, each from a `SliverConstraints` stating how far
@@ -130,7 +159,8 @@ ACROSS the axis (`CrossAxisExtent`, Flutter's `crossAxisExtent`) and the oversca
 SHALL place each after the scroll extents the slivers before it answered in their `SliverGeometry`. A
 `SliverMainAxisGroup` SHALL hand each of its slivers the cross-axis extent it was handed. Before the scroll view's
 viewport is reported, the cross-axis extent SHALL be the view's width when the view states a fixed one, and the
-view's cross-axis guess of 800 points otherwise, as its main-axis extent is its viewport guess. Each sliver SHALL build only what its constraints show, and the rest of its extent SHALL be a spacer, so
+view's cross-axis guess of 800 points otherwise, and its main-axis extent SHALL be the view's height when the view states
+a fixed one, and its viewport guess otherwise. Each sliver SHALL build only what its constraints show, and the rest of its extent SHALL be a spacer, so
 the content's extent is the whole of every sliver's. The view SHALL build again only when a sliver's built range
 moves, by a scroll or by a box measured, when the viewport's size changes, or when its offset has to be corrected. When
 the content ends before the offset, as a grid's does when it is made wider at its end, the slivers SHALL be laid out at
@@ -173,6 +203,13 @@ run on every target as the catalog's do.
 - **WHEN** a `SliverGrid` of 600 tiles of a maximum of 150 points, spacings of 10 and an aspect ratio of 4 to 3 stands in a
   view 590 points wide and 400 tall, scrolled to its end, and the view is made 680 points wide, on the web and on Photon
 - **THEN** the build that knows the new width holds the tiles from 565 to 599, before the offset is brought back
+
+#### Scenario: Before the height is reported, a view of a fixed height builds against it
+
+- **WHEN** a `CustomScrollView` of a fixed height of 1400 points, or of 300, builds before its viewport is reported, on
+  the web and on Photon
+- **THEN** its slivers are handed a viewport of that height, and those of a view that states no height are handed the
+  guess of 800
 
 ### Requirement: A list builds only what is visible, of a fixed extent or an extent builder
 
@@ -965,3 +1002,93 @@ In a `ScrollView` that scrolls sideways and whose content fills its viewport (`F
 
 - **WHEN** Photon lays out a table of five rows, each taller than the least height a row states, in a room 314 wide and in one 980 wide
 - **THEN** the text of each cell is measured once
+
+### Requirement: What moves in the page stands where it was scrolled to
+
+When a list reorders its keyed items, every scroller in an item that moves SHALL stand where it stood, on the web as on
+Photon, on both axes and whichever way the page reads. A windowed list that moves SHALL show the rows at its offset, with no
+scroll from the reader. It SHALL hold in a browser that moves an element whole and in one that takes it out and puts it in
+again. A layer that fades out as it leaves SHALL stand where it was scrolled to while it does.
+
+#### Scenario: Lists that change places
+
+- **WHEN** three keyed `ListView`s of 500 rows are scrolled to 1000, 1100 and 1200, and the last becomes the first
+- **THEN** each stands where it stood and shows the rows it showed, in Chromium, Firefox and WebKit
+
+#### Scenario: A view inside the item that moves
+
+- **WHEN** each keyed item is a box that holds a title and a scroll view, and the items change order
+- **THEN** each view stands where it stood
+
+#### Scenario: Sideways, where the page reads right to left
+
+- **WHEN** three keyed views that scroll sideways are scrolled in a page that reads right to left, and change order
+- **THEN** each stands where it stood
+
+#### Scenario: A page around the list
+
+- **WHEN** a page scrolled to 1500 holds a list that, in one build, replaces an item 2400 high and moves another whose own
+  view is scrolled to 300
+- **THEN** the page stands at 1500 and the view at 300
+
+#### Scenario: A scroller shown as the list is reordered
+
+- **WHEN** a scroller at 300 is in an element that is not shown, and one build shows it and reorders a list elsewhere
+- **THEN** the scroller stands at 300
+
+#### Scenario: Lines above what a reader looks at
+
+- **WHEN** a build adds a line above what is in view in a scroller of the app's own, and reorders a list elsewhere
+- **THEN** the scroller stands where the browser puts it when no list is reordered
+
+#### Scenario: A reader who did not wait for the code
+
+- **WHEN** a reader scrolls a view of the server's page before the runtime runs, and the list reorders after
+- **THEN** the view stands where the reader left it
+
+#### Scenario: A dialog scrolled to its foot
+
+- **WHEN** a dialog whose content is scrolled to 320 is closed
+- **THEN** the content stands at 320 while the dialog fades out
+
+### Requirement: A scroll view stands where it is asked to once what it holds is there
+
+A scroll view whose `Offset`, or whose `Request`, is past the end of what it holds SHALL stand there as soon as what it holds
+reaches it, while a `LayoutBuilder` inside it has not built or a custom layout inside it was not laid out, on the web as on
+Photon. A reader who scrolls it before that SHALL be left where they went. Once everything it holds is there it SHALL
+stand at the end, and stay there when more comes.
+
+#### Scenario: A view over what a builder builds
+
+- **WHEN** a scroll view 200 high with an `Offset` of 500 holds a `LayoutBuilder` that builds a box 2400 high
+- **THEN** it opens at 500
+
+#### Scenario: The first request of a view over what a builder builds
+
+- **WHEN** the same view has no `Offset` and a `Request` for 500
+- **THEN** it stands at 500
+
+#### Scenario: A builder inside a builder
+
+- **WHEN** what the builder builds is a box 300 high over a second builder, which builds one 2400 high
+- **THEN** the view opens at 500
+
+#### Scenario: A custom layout
+
+- **WHEN** the view holds a `CustomMultiChildLayout` that takes the height of its one child, 2400
+- **THEN** the view opens at 500
+
+#### Scenario: A request for the end of what grows with it
+
+- **WHEN** a custom layout grows from 300 to 2400 in the build that asks its view for 2200
+- **THEN** the view stands at 2200
+
+#### Scenario: Everything is there and it is not enough
+
+- **WHEN** the builder builds a box 400 high, and one 2400 high at the next build
+- **THEN** the view stands at 200 after both
+
+#### Scenario: A reader who does not wait
+
+- **WHEN** the view holds a box 300 high over the builder, and the reader scrolls to 40 before the builder built
+- **THEN** it stands at 40
