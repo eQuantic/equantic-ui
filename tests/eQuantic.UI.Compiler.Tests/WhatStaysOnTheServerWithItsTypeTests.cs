@@ -498,13 +498,13 @@ public sealed class WhatStaysOnTheServerWithItsTypeTests
         else OneRefusal(built, "Home.cs(8,").Should().Contain("'System.IMine.Go' may reach 'Shared.Model.Vault.IA.Go'");
     }
 
-    /// <summary>A partial record says what it stands on in any of its declarations, one that holds nothing else among them, which
-    /// has no module of its own. The one that has it is asked for them all.</summary>
+    /// <summary>A partial record says what it stands on in any of its declarations, one that holds nothing else among them, and is refused
+    /// at that one.</summary>
     [Theory]
-    [InlineData("public partial record T { public int N; }", "public partial record T : Vault.IA { }", "One.cs(6,", "has 'System.IDisposable.Dispose' only from 'Shared.Model.Vault.IA'")]
-    [InlineData("public partial record T : Vault.IA { }", "public partial record T { public int N; }", "Two.cs(6,", "has 'System.IDisposable.Dispose' only from 'Shared.Model.Vault.IA'")]
-    [InlineData("public partial record T { public int N; }", "public partial record T : Vault.Base { }", "One.cs(6,", "stands on 'Shared.Model.Vault.Base'")]
-    [InlineData("public partial record T : Vault.Base { }", "public partial record T { public int N; }", "Two.cs(6,", "stands on 'Shared.Model.Vault.Base'")]
+    [InlineData("public partial record T { public int N; }", "public partial record T : Vault.IA { }", "Two.cs(6,", "has 'System.IDisposable.Dispose' only from 'Shared.Model.Vault.IA'")]
+    [InlineData("public partial record T : Vault.IA { }", "public partial record T { public int N; }", "One.cs(6,", "has 'System.IDisposable.Dispose' only from 'Shared.Model.Vault.IA'")]
+    [InlineData("public partial record T { public int N; }", "public partial record T : Vault.Base { }", "Two.cs(6,", "stands on 'Shared.Model.Vault.Base'")]
+    [InlineData("public partial record T : Vault.Base { }", "public partial record T { public int N; }", "One.cs(6,", "stands on 'Shared.Model.Vault.Base'")]
     [InlineData("public partial record T { public int N; } public partial record T : Vault.IA { }", "", "One.cs(6,", "has 'System.IDisposable.Dispose' only from 'Shared.Model.Vault.IA'")]
     public void APartialRecord_IsAskedWhicheverOfItsDeclarationsSaysSo(string one, string two, string at, string refused)
     {
