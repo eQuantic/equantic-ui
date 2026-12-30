@@ -36,8 +36,8 @@ each changes, and a change that leaves the answer as it was SHALL report nothing
 
 #### Scenario: An entrance around it
 
-- **WHEN** a child 1800 tall is mounted under a `Threshold` of 1 inside an entrance that draws it at 0.9 of its size, and
-  the entrance ends
+- **WHEN** a child 1800 tall is mounted under a `Threshold` of 1 inside an entrance that draws it smaller, at nothing or
+  turned, and the entrance ends
 - **THEN** it is on screen when it fills the window
 
 #### Scenario: A window that is resized

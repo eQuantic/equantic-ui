@@ -1,0 +1,4 @@
+{
+  "deltaBytes": 494,
+  "bought": "#3351: an InView whose child is larger than what it scrolls in counts once it fills that part of it, and is asked again when a size it is measured by changes"
+}

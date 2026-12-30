@@ -161,7 +161,8 @@ function followWindow(): void {
   if (followsWindow) return;
   followsWindow = true;
   window.addEventListener('resize', () => {
-    for (const element of document.querySelectorAll<ObservedElement>('[data-eq-inview]')) element.__eqInView?.look();
+    for (const element of document.querySelectorAll<ObservedElement>('[data-eq-inview]'))
+      element.__eqInView?.look();
   });
 }
 

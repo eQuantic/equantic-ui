@@ -103,11 +103,17 @@ describe('an InView larger than what it scrolls in', () => {
   afterEach(() => {
     resetInViewForTests();
     vi.unstubAllGlobals();
-    for (const name of ['clientWidth', 'clientHeight', 'offsetWidth', 'offsetHeight', 'getBoundingClientRect'])
+    for (const name of [
+      'clientWidth',
+      'clientHeight',
+      'offsetWidth',
+      'offsetHeight',
+      'getBoundingClientRect',
+    ])
       delete (document.documentElement as unknown as Record<string, unknown>)[name];
   });
 
-  it('is asked for the threshold itself where it fits, at the window\'s own size included', () => {
+  it("is asked for the threshold itself where it fits, at the window's own size included", () => {
     pass();
     expect(view().needed).toBe(0.5);
 

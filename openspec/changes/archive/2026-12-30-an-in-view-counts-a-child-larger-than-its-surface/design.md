@@ -54,7 +54,9 @@ bands and a panel cut to the room its window has do scroll, and count as scroll 
 An `IntersectionObserver` is made with the part it compares with, so the part is worked out before it: from the child's
 rectangle, the document's client size and the client size of each box that scrolls the child. Each is taken at the size it
 is laid out at, as Photon takes it. A child is often mounted inside an entrance that scales it, no size is heard when that
-ends, and a part worked out while it was drawn smaller could be one the child never shows.
+ends, and a part worked out while it was drawn smaller could be one the child never shows. The rectangle has no way back
+from a scale of nothing or a turn, so the element's own `offsetWidth` and `offsetHeight` are read, and the rectangle, which
+keeps the fraction of a pixel, only where the two agree.
 
 Considered:
 
