@@ -84,6 +84,10 @@ internal sealed class PointerPress(int id)
     /// <summary>A press that began inside a field: the pointer is drawing a selection until it lifts.</summary>
     public bool SelectsText { get; set; }
 
+    /// <summary>The field of several lines a finger pressed, with the count of its taps and where it went down: lifted
+    /// without having gone past the slop, the finger puts the caret where it is.</summary>
+    public (Element Field, int Clicks, Point At)? Taps { get; set; }
+
     /// <summary>A press that began in a code surface is drawing a selection until it lifts.</summary>
     public bool SelectsCode { get; set; }
 

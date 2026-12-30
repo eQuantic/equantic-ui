@@ -81,18 +81,17 @@ internal sealed partial class EmitVisitor
     }
 
     // Presence, reported on the TRANSITIONS. The web observes; here the walk already has
-    // the bounds and the surface, so the answer costs a rectangle comparison.
+    // the bounds and the surface, so the answer costs a rectangle comparison: of where the child is drawn,
+    // through its own transform and every one around it, with what shows there, as the browser's observer
+    // compares them (#3353).
     private void EmitInView(Primitives.InView inView, EmitState s)
     {
         var bounds = s.Node.Bounds;
-        var (visible, room) = s.Press.Surface;
-        var overlapW = MathF.Min(bounds.X + bounds.Width, visible.X + visible.Width)
-            - MathF.Max(bounds.X, visible.X);
-        var overlapH = MathF.Min(bounds.Y + bounds.Height, visible.Y + visible.Height)
-            - MathF.Max(bounds.Y, visible.Y);
-        var shown = overlapW > 0 && overlapH > 0
-            ? overlapW * overlapH / MathF.Max(bounds.Width * bounds.Height, 0.0001f)
-            : 0f;
+        var room = s.Press.Surface.Room;
+        var input = s.Node.Children.Count == 1 && DrawnUnder(Watched(s.Node.Children[0]), s) is { } moved
+            ? s.Input.Under(moved)
+            : s.Input;
+        var shown = s.Press.Surface.PartOf(input.Locate(bounds).Bounds);
         // A threshold of 0 means ANY sliver, which is not the same as "zero of it".
         var onScreen = inView.Threshold <= 0
             ? shown > 0
@@ -101,6 +100,14 @@ internal sealed partial class EmitVisitor
             inView.OnChanged(onScreen);
         foreach (var child in s.Node)
             Emit(s with { Node = child });
+    }
+
+    /// <summary>What draws an InView's child: the child, or what is inside one that only wraps, as another InView does. The
+    /// browser half finds it in the same way (<c>drawnOf</c>).</summary>
+    private static LayoutNode Watched(LayoutNode child)
+    {
+        while (child is { Source: Primitives.InView or InFlow, Children.Count: 1 }) child = child.Children[0];
+        return child;
     }
 
     // The size the child was laid out at (#2067), reported from the frame that is drawn, which is the measure the tree

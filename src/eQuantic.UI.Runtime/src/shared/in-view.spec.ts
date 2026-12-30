@@ -83,6 +83,23 @@ describe('in-view observers', () => {
     expect(seen).toEqual([true]);
   });
 
+  /**
+   * An observer answers for every target it is given, on screen or not. Not visible is what a component takes its child for
+   * until it hears otherwise, so that answer is no news, as on Photon: thirty headings announce no absences (#3353).
+   */
+  it('says nothing of a child that mounts off screen', () => {
+    const seen: boolean[] = [];
+    const element = anObservedElement(position.id);
+    declareInView(position, { threshold: 0, onChanged: (v) => seen.push(v) });
+    commitInViewObservers();
+
+    observers[0].deliver(element, false);
+    expect(seen).toEqual([]);
+
+    observers[0].deliver(element, true);
+    expect(seen).toEqual([true]);
+  });
+
   // A callback that fires on every crossing report is one every caller has to debounce.
   it('says nothing when the answer has not changed', () => {
     const seen: boolean[] = [];

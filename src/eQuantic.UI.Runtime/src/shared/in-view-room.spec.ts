@@ -231,7 +231,9 @@ describe('an InView larger than what it scrolls in', () => {
   it('follows no size where any sliver counts', () => {
     sized(child, 600, 1600);
     pass(0);
-    expect(view().needed).toBe(0);
+    // More than none of it: asked for none, a browser counts a child that only touches the window (#3353).
+    expect(view().needed).toBeGreaterThan(0);
+    expect(view().needed).toBeLessThan(1e-9);
     expect(sizes).toEqual([]);
 
     // Nor any longer, where a pass asks for a part no more.
