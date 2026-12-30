@@ -10,9 +10,10 @@
 
 ## 2. C#
 
-- [ ] 2.1 What a file does not import is offered, its namespace beside it, after what the file sees
-- [ ] 2.2 A change is split at the caret: the usings of an override, the `async` of an `await`, what goes before a call over several lines
-- [ ] 2.3 The check: each accepted in a real project, compiled after it, and undone
+- [x] 2.1 What a file does not import is offered, its namespace beside it, after what the file sees
+- [x] 2.2 A change is split at the caret: the usings of an override, the `async` of an `await`, what goes before a call over several lines
+- [x] 2.3 The check: each accepted in a real project, compiled after it, and undone
+- [x] 2.4 An entry of an earlier list written where that list was asked, two editors of one server among them
 
 ## 3. A page
 
@@ -26,6 +27,6 @@
 
 ## 5. Documentation
 
-- [ ] 5.1 The wiki's pages of the package and of the editor in the five languages, under the release's mark
-- [ ] 5.2 `docs/CODE-EDITOR-PLAN.md`, `docs/PRIOR-ART.md`, the ledger
-- [ ] 5.3 The company site searched
+- [x] 5.1 The wiki's pages of the package and of the editor in the five languages, under the release's mark
+- [x] 5.2 `docs/CODE-EDITOR-PLAN.md`, `docs/PRIOR-ART.md`, the ledger
+- [x] 5.3 The company site searched

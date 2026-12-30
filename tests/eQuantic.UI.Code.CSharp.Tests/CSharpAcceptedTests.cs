@@ -1,5 +1,6 @@
 using eQuantic.UI.Primitives;
 using FluentAssertions;
+using Microsoft.CodeAnalysis;
 
 namespace eQuantic.UI.Code.CSharp.Tests;
 
@@ -308,6 +309,29 @@ public sealed class CSharpAcceptedTests : IDisposable
             editor.Undo();
             editor.Document.Text.Should().Be(marked.Replace("|", typed, StringComparison.Ordinal));
         }
+    }
+
+    /// <summary>With what is written away from the caret, the code compiles as soon as the statement is finished: a type and an
+    /// extension method whose namespace nobody imported, a method to override that names some, and an <c>await</c> where nothing
+    /// was <c>async</c>.</summary>
+    [Theory]
+    [InlineData("class P { string M() { return |; } }", "JsonSer", "JsonSerializer", ".Serialize(1)")]
+    [InlineData("class P { object M(int[] a) { return a|; } }", ".ToImm", "ToImmutableArray<>", "()")]
+    [InlineData("abstract class P : System.Text.Json.Serialization.JsonConverter<int>\n{\n    |\n}", "override Rea",
+        "Read(ref System.Text.Json.Utf8JsonReader reader, Type typeToConvert, System.Text.Json.JsonSerializerOptions options)", "")]
+    [InlineData("class P\n{\n    void M(Task t)\n    {\n        |\n    }\n}", "aw", "await", " t;")]
+    public async Task WhatIsAccepted_Compiles(string marked, string typed, string label, string rest)
+    {
+        var editor = Offered(marked, typed, label, item => item.AdditionalEdits is not null);
+
+        editor.HandleKey("Enter", KeyModifiers.None, KeyboardConvention.Standard, null);
+
+        var written = editor.Document.Text.Insert(editor.Document.OffsetOf(editor.Caret), rest);
+        var read = await _file.ReadAsync(CodeDocument.FromText(written), default);
+        var compilation = await read.Project.GetCompilationAsync();
+        compilation!.GetDiagnostics()
+            // The project is a program's, and what is written here is a file of it.
+            .Where(said => said.Severity == DiagnosticSeverity.Error && said.Id != "CS5001").Should().BeEmpty(written);
     }
 
     /// <summary>What is imported is not imported again, and a name typed by hand changes no other line.</summary>
