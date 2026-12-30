@@ -5,6 +5,7 @@ using Android.Database;
 using Android.Graphics;
 using Android.Runtime;
 using Android.Views;
+using Android.Views.Autofill;
 using Android.Views.InputMethods;
 using System.Runtime.Versioning;
 using eQuantic.UI.Native.Components;
@@ -413,6 +414,9 @@ public class PhotonActivity : Activity, ISurfaceHolderCallback, Choreographer.IF
         _keyboard = GetSystemService(InputMethodService)?.JavaCast<InputMethodManager>();
         _input = new TextInputSession(_host);
         if (_keyboard is not null) _view.Editing = (_host, _input, _keyboard);
+        // And the system's autofill the fields: the class is the service's name, which has no constant.
+        if (GetSystemService(Java.Lang.Class.FromType(typeof(AutofillManager))) is AutofillManager autofill)
+            _view.Autofilling = new PhotonAutofill(_view, new AutofillSession(_host), autofill);
 
         Choreographer.Instance!.PostFrameCallback(this);
     }
@@ -574,7 +578,11 @@ public class PhotonActivity : Activity, ISurfaceHolderCallback, Choreographer.IF
         if (_startedAt == 0) _startedAt = frameTimeNanos;
         var nowMs = (frameTimeNanos - _startedAt) / 1_000_000d;
         // Dirty, forced, DUE (the caret's next blink transition), or posted work waiting (see PhotonHost.WantsFrame).
-        if (!_host.WantsFrame(nowMs) && forced != true) return;
+        if (!_host.WantsFrame(nowMs) && forced != true)
+        {
+            _view.Autofilling?.Rest();
+            return;
+        }
 
         // Insets can change without a resize — a keyboard, a call banner, a rotation mid-gesture.
         ApplyInsets(Resources!.DisplayMetrics!.Density);
@@ -631,6 +639,9 @@ public class PhotonActivity : Activity, ISurfaceHolderCallback, Choreographer.IF
 
         // And whether the keyboard has to open, start over, close or hear a new value.
         if (!Lingers) SyncKeyboard();
+
+        // And whether the system has a field to offer something for, or a form to save.
+        _view.Autofilling?.Sync();
 
         if (forced == true && FramesPresented >= Application!.Options.MaxFrames)
         {
@@ -911,6 +922,8 @@ public class PhotonActivity : Activity, ISurfaceHolderCallback, Choreographer.IF
             // Backspace takes the accent back, and nothing before it.
             if (name == "Backspace") return true;
         }
+        // Enter may submit the form, and a scanner types and sends it between two frames: what it typed is told first (#1762).
+        if (name == "Enter") _view?.Autofilling?.Sync();
         if (name.Length > 0 && _host.KeyDown(name, modifiers)) return Took(true);
         return text.Length > 0 && Took(_host.TextInput(text));
     }
@@ -969,6 +982,8 @@ public class PhotonActivity : Activity, ISurfaceHolderCallback, Choreographer.IF
             try
             {
                 _view?.Connection?.Carry();
+                // It may lift from the button that sends the form, whose last letters no frame has told (#1762).
+                if (copy.ActionMasked == MotionEventActions.Up) _view?.Autofilling?.Sync();
                 Touched(copy);
                 if (lands) Follow(copy.EventTime);
             }

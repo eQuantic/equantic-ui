@@ -39,7 +39,7 @@
       "sources": {
         "samples/DefaultUIDashboard/Program.cs": "2a2f50e309d38866c9f13acb2d76569d2ce301f22ace418b3a6bfda5caa98821",
         "samples/DefaultUIDashboard/Screens/ConsoleLayout.cs": "fe6583007d02c9425f29b2041dc0955fd658e76dda8f232804d3617e09a82945",
-        "samples/DefaultUIDashboard/Screens/FormScreen.cs": "e76deb7987f6983136fd84920e850c41b31d2a5343f96b113f07e237e24697e1"
+        "samples/DefaultUIDashboard/Screens/FormScreen.cs": "481d5a89abcc5882316672879e452f86cb08b7353660a7f8e0131b851d018b7a"
       }
     },
     "desktop-gallery.png": {

@@ -28,6 +28,7 @@ import type {
   LoopEffectValue,
   RadialExtentKindValue,
   TextDirectionValue,
+  AutofillValue,
   TextEntryKindValue,
   TileAttachmentValue,
   TileRepeatValue,
@@ -1236,6 +1237,13 @@ export class DragDismiss extends VisualNode {
 // `value`, `onChanged` and the rest of the constructor's parameters are also here: an initializer that sets one reaches
 // the config (#1823).
 
+/** The autofill a kind implies (C# `TextEntry.ImpliedBy`). */
+const IMPLIED_AUTOFILL: Readonly<Partial<Record<TextEntryKindValue, AutofillValue>>> = {
+  email: 'email',
+  phone: 'phone',
+  url: 'url',
+};
+
 /** Mirror of the C# `TextEntry` (spec B9/B10): the browser owns caret/IME; >1 line is a textarea. */
 export class TextEntry extends VisualNode {
   readonly nodeKind = 'textEntry';
@@ -1263,6 +1271,8 @@ export class TextEntry extends VisualNode {
   drawsPlaceholder = true;
   /** Read and not changed (C# `TextEntry.ReadOnly`). */
   readOnly = false;
+  /** What is offered to fill the field with: what it was given, or what its kind implies (#1762). */
+  autofill: AutofillValue | null = null;
 
   /** Every knob is a parameter, as the C# constructor takes it (#2142); the config carries only a node's own. */
   constructor(
@@ -1282,6 +1292,7 @@ export class TextEntry extends VisualNode {
     lines = 1,
     drawsPlaceholder = true,
     readOnly = false,
+    autofill: AutofillValue | null = null,
     config?: VisualNodeConfig,
   ) {
     super();
@@ -1301,6 +1312,7 @@ export class TextEntry extends VisualNode {
     this.lines = lines;
     this.drawsPlaceholder = drawsPlaceholder;
     this.readOnly = readOnly;
+    this.autofill = autofill ?? (obscure || lines > 1 ? null : (IMPLIED_AUTOFILL[kind] ?? null));
     if (config) Object.assign(this, config);
   }
 }

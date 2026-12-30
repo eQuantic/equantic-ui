@@ -52,24 +52,19 @@ public sealed class TextInputSession
     public bool Obscure { get; private set; }
 
     /// <summary>
-    /// What the field takes (<see cref="TextEntry.Kind"/>): the keyboard a shell opens, the autofill it
-    /// offers, and whether it suggests and autocorrects. <see cref="TextEntryKind.Text"/> for a surface that
+    /// What the field takes (<see cref="TextEntry.Kind"/>): the keyboard a shell opens, and whether it
+    /// suggests and autocorrects. <see cref="TextEntryKind.Text"/> for a surface that
     /// takes keys, and for a multi-line field, which is prose whatever its kind.
     /// </summary>
     public TextEntryKind Kind { get; private set; }
 
     /// <summary>
-    /// The autofill the field asks the system for, as of the last <see cref="Poll"/>: the one its
-    /// <see cref="Kind"/> names, and <see cref="TextAutofill.None"/> for a field that hides what is typed
-    /// (a saved address has no place in a password), for a kind with none, and for a surface that takes keys.
+    /// What the field asks the system to offer (<see cref="TextEntry.Autofill"/>), as of the last <see cref="Poll"/>: a
+    /// value of its own for "nothing", so a shell hands its platform an answer to set and never a missing value (iOS's
+    /// binding of <c>textContentType</c> refuses a null, and closed the app that handed it one). It is
+    /// <see cref="Autofill.None"/> for a field that asks for nothing or is read-only, and for a surface that takes keys.
     /// </summary>
-    public TextAutofill Autofill => Obscure ? TextAutofill.None : Kind switch
-    {
-        TextEntryKind.Email => TextAutofill.Email,
-        TextEntryKind.Phone => TextAutofill.Phone,
-        TextEntryKind.Url => TextAutofill.Url,
-        _ => TextAutofill.None,
-    };
+    public Autofill Autofill { get; private set; }
 
     /// <summary>
     /// What the keyboard has to do now. Reads the host after a frame: whether anything holds the
@@ -94,18 +89,22 @@ public sealed class TextInputSession
         var obscure = field?.Obscure == true;
         var kind = field is { Lines: <= 1 } ? field.Kind : TextEntryKind.Text;
         var several = field is { Lines: > 1 };
+        var autofill = field is { ReadOnly: false, Autofill: { } asks } ? asks : Autofill.None;
         var value = editing ?? TextEditingValue.Collapsed("", 0);
 
         var was = Target;
-        // A keyboard reads what it is describing when it opens, so a field of another kind, one that stopped or
-        // started hiding its text, or one that grew from a line to several, starts it over as another field does.
-        var samePlace = target == was && focus == _focus && obscure == Obscure && kind == Kind && several == _several;
+        // A keyboard reads what it is describing when it opens, so a field of another kind, one that asks to be filled
+        // with something else, one that stopped or started hiding its text, or one that grew from a line to several,
+        // starts it over as another field does.
+        var samePlace = target == was && focus == _focus && obscure == Obscure && kind == Kind && autofill == Autofill
+            && several == _several;
         Target = target;
         _focus = focus;
         _at = field is null ? null : _host.TextPosition;
         Obscure = obscure;
         Kind = kind;
         _several = several;
+        Autofill = autofill;
 
         if (target == TextInputTarget.None)
         {
