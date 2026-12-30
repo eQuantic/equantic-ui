@@ -958,6 +958,7 @@ public class ComponentCompiler
             // on the way, which the source generator could not read (#2958).
             result.Described = _tsEmitter.LastManifest?.Described;
             result.Errors.AddRange(_tsEmitter.LastManifest?.Broken ?? []);
+            result.HeldTypes = _tsEmitter.LastHeldTypes;
 
             CollectResourceUses(_tsEmitter.GetLastResourceUses(), result);
 
@@ -1173,6 +1174,9 @@ public class CompilationResult
     /// <summary>What eqc says the component carries to the browser that its assembly does not (#2958), or null where the
     /// assembly says it all.</summary>
     internal CodeGen.DescribedComponent? Described { get; set; }
+
+    /// <summary>What the module says how to build where it holds a value as an <c>object</c>, which the server names there (#3165).</summary>
+    internal IReadOnlyList<HeldTypeNames> HeldTypes { get; set; } = [];
 
     public List<CompilationError> Errors { get; set; } = new();
     public List<CompilationError> Warnings { get; set; } = new();
