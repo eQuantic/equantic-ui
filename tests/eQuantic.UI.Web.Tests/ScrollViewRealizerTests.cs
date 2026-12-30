@@ -273,9 +273,12 @@ public class ScrollViewRealizerTests
         };
 
         var between = new List<string>();
-        for (var node = Render(Layered(new Positioned(child, top: 12, bottom: 18))).Children[0].Children.Single();
-             StyleOf(node) is var style && !style.Contains("overflow-y: auto"); node = node.Children.Single())
-            if (!style.Contains("display: contents")) between.Add(style);
+        var node = Render(Layered(new Positioned(child, top: 12, bottom: 18))).Children[0].Children.Single();
+        while (!StyleOf(node).Contains("overflow-y: auto"))
+        {
+            if (!StyleOf(node).Contains("display: contents")) between.Add($"{node.Tag} {StyleOf(node)}");
+            node = node.Children.Single();
+        }
 
         between.Any().Should().Be(draws, string.Join(" | ", between));
     }

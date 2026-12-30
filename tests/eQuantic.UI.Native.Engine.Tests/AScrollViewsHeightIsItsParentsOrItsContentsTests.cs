@@ -125,7 +125,7 @@ public class AScrollViewsHeightIsItsParentsOrItsContentsTests
             "a hero" => new Hero("view", view),
             "a layout id" => new LayoutId("view", view),
             "a simulated state" => new Simulated(SimulatedState.Hovered, view),
-            "a control" => new Control(view),
+            "a control" => new Primitives.Control(view),
             "a flow" => new InFlow(view),
             "a sortable" => new Sortable(new SortableItem(view, "item"), "list", _ => { }),
             "a drop zone" => new DropZone(view, "zone", _ => { }),
