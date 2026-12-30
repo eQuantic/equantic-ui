@@ -37,6 +37,8 @@ import {
   Column,
   Control,
   Flexible,
+  Grid,
+  GridTrack,
   Group,
   Image,
   LabelPart,
@@ -696,6 +698,28 @@ describe('what an ancestor writes inside a component that stood', () => {
     expect(await page.change()).toBe(0);
     lines.reverse();
     expect(await changed(page, container)).toBe(0);
+  });
+
+  // An item that fills by what it holds is stretched over its row where the grid asks for another place (#3172), which is
+  // written on the arm of an adaptive node, inside the component that built it.
+  it('stretches the arm that fills when the grid around it asks for another place, and lets it go', async () => {
+    const held = () =>
+      new Box(undefined, new Box(new BoxStyle({ height: SizeValue.fill } as never)) as never);
+    const cell = new Line('cell', () => new AdaptiveNode(held(), held()));
+    let cross = 'stretch';
+    const { page, container } = mount(() =>
+      filled(new Grid([GridTrack.flex()], 0, null, cross), [cell]),
+    );
+    const stretched = () =>
+      [...container.querySelectorAll('div')].some((at) =>
+        effectiveStyle({ attributes: { class: at.className } }).includes('align-self: stretch'),
+      );
+    const seen = [stretched()];
+    for (cross of ['center', 'stretch', 'end']) {
+      await changed(page, container);
+      seen.push(stretched());
+    }
+    expect(seen).toEqual([false, true, false, true]);
   });
 
   it('names a control in the render that writes on what it stands in too', async () => {

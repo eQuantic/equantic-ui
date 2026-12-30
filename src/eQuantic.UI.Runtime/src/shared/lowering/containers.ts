@@ -1663,7 +1663,10 @@ export function lowerGrid(grid: GridNode, context: LoweringContext, path: string
  * percentage is of a height in an item stretched over its row, and of none in one as tall as its content.
  */
 function stretchWhereFilled(item: HtmlNode): void {
-  if (drawsNoBox(item)) return elementsIn(item).forEach(stretchWhereFilled);
+  if (drawsNoBox(item)) {
+    writesBelow(item);
+    return elementsIn(item).forEach(stretchWhereFilled);
+  }
   if (!atomicDeclaration(item, 'height') && elementsIn(item).some(fillsItsHolder))
     mergeAtomicDeclaration(item, 'align-self', 'stretch');
 }
