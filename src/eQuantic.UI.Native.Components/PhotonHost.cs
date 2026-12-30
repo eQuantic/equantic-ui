@@ -3015,7 +3015,8 @@ public sealed partial class PhotonHost
         {
             var region = regions[target.Pressable];
             // One control is one press: a second finger on it presses nothing more, as a view of iOS or Android hears it.
-            if (AnotherPointer(press => press.ControlId == region.Id && ReferenceEquals(press.ControlAt, region.Element)))
+            var pair = HeldOn(region);
+            if (AnotherPointer(press => HeldBy(press) == pair))
             {
                 _press.Swallowed = true;
                 return true;
@@ -3046,6 +3047,12 @@ public sealed partial class PhotonHost
         }
 
         var taker = target.Taker;
+        // So is one link: what the second finger follows is the first one's to follow.
+        if (taker?.Link is { } on && AnotherPointer(press => HeldBy(press) == (on.Element, on.Id)))
+        {
+            _press.Swallowed = true;
+            return true;
+        }
         link = taker?.Link;
         var above = target.Above;
 
@@ -3614,6 +3621,26 @@ public sealed partial class PhotonHost
         for (var i = 0; i < links.Count; i++)
             if (ReferenceEquals(links[i].Element, at)) return Follow(links[i]);
         return false;
+    }
+
+    /// <summary>The control a press on <paramref name="region"/> holds, by its position and its id: the link or the control
+    /// that is all a pressable holds, where there is one, since the two are one control (#2747).</summary>
+    private static (Element At, int Id) HeldOn(HitRegion region)
+    {
+        if (region.OnlyLink is { } link) return (link, link.Id);
+        var held = (region.Element, region.Id);
+        for (var lent = region.Lent; lent is not null; lent = lent.Inner) held = (lent.Position, lent.Position.Id);
+        return held;
+    }
+
+    /// <summary>The control or the link <paramref name="press"/> holds (<see cref="HeldOn"/>), or null.</summary>
+    private (Element At, int Id)? HeldBy(PointerPress press)
+    {
+        if (press.Link is { } link) return link;
+        if (press.ControlAt is not { } at) return null;
+        foreach (var region in _lastFrame!.HitRegions)
+            if (ReferenceEquals(region.Element, at) && region.Id == press.ControlId) return HeldOn(region);
+        return (at, press.ControlId);
     }
 
     /// <summary>What a press lands on (<see cref="TargetAt"/>).</summary>
