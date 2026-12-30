@@ -129,9 +129,7 @@ describe('S6 transitions (C# cross-pin)', () => {
         style: {
           background: Brush.linear(
             new GradientLine({ direction: 'toBottomRight' }),
-            new GradientStop(photonTheme.surface),
-            new GradientStop(photonTheme.surfaceSubtle, 0.4),
-            new GradientStop(photonTheme.background),
+            [new GradientStop(photonTheme.surface), new GradientStop(photonTheme.surfaceSubtle, 0.4), new GradientStop(photonTheme.background)],
           ),
         },
       } as unknown as VisualNodeValue,
@@ -154,8 +152,7 @@ describe('S6 transitions (C# cross-pin)', () => {
   // `AFillThatIsNotOneColour_LeavesTheColourOutOfTheTransition` pins the same list.
   const gradient = Brush.linear(
     new GradientLine(),
-    new GradientStop(photonTheme.surface),
-    new GradientStop(photonTheme.background),
+    [new GradientStop(photonTheme.surface), new GradientStop(photonTheme.background)],
   );
   const boxClasses = (style: Record<string, unknown>): string[] =>
     classesOf(lowerVisualNode({ nodeKind: 'box', style } as unknown as VisualNodeValue, ctx));

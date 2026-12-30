@@ -182,6 +182,25 @@ public class HeaderScrolledRealizerTests
             "what the hover does not set is the scroll's");
     }
 
+    /// <summary>
+    /// A disabled control shows no state, so a hover pictured inside one is laid over nothing: the box is in its scrolled look, as
+    /// it is in its resting one at rest.
+    /// </summary>
+    [Fact]
+    public void AHoverPicturedInADisabledControl_IsNotLaidOverTheScroll()
+    {
+        var (_, css) = InAHeader(new Pressable(new Simulated(SimulatedState.Hovered, new Box(new BoxStyle
+        {
+            Width = 80, Height = 32,
+            Background = Solid(0x01),
+            Scrolled = new StyleDiff { Background = Solid(0x02) },
+            Hover = new StyleDiff { Background = Solid(0x03) },
+        })), () => { }, disabled: true));
+
+        css.Should().Contain(TokenCss.Value(Solid(0x02)), "the scrolled fill");
+        css.Should().NotContain(TokenCss.Value(Solid(0x03)), "the hover's");
+    }
+
     private static IEnumerable<HtmlElement> Walk(HtmlElement element) =>
         element.Children.OfType<HtmlElement>().SelectMany(Walk).Prepend(element);
 

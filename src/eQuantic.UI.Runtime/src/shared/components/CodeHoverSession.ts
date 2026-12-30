@@ -9,12 +9,22 @@ import { ProviderQuestion } from "./ProviderQuestion";
 
 export class CodeHoverSession {
     constructor(editor: CodeEditorController) {
+        this._editor = null!;
+        this._question = null!;
+        this._pending = null;
+        this._open = false;
+        this._byKeyboard = false;
+        this._requestByKeyboard = false;
         this._range = CodeRange.$zero();
+        this._cardAt = null;
         this._problems = [];
         this._answers = [];
         this._shown = [];
         this.providers = [];
         this.delay = $eq.time.timeSpan.fromMilliseconds(300n);
+        this.isDrawn = true;
+        this.changed = null;
+        this.failed = null;
         this._editor = editor;
         this._question = new ProviderQuestion((error) => this.failed?.(error));
         editor.selectionChanged = $eq.delegates.combine(editor.selectionChanged, (_) => this.dismiss());
@@ -23,24 +33,29 @@ export class CodeHoverSession {
         editor.diagnostics.changed = $eq.delegates.combine(editor.diagnostics.changed, $eq.delegates.bound(this, this.diagnosticsChanged));
     }
 
-    _editor: CodeEditorController = null!;
-    _question: ProviderQuestion = null!;
-    _pending: CodeRange | null = null;
-    _open: boolean = false;
-    _byKeyboard: boolean = false;
-    _requestByKeyboard: boolean = false;
+    _editor!: CodeEditorController;
+    _question!: ProviderQuestion;
+    _pending!: CodeRange | null;
+    _open!: boolean;
+    _byKeyboard!: boolean;
+    _requestByKeyboard!: boolean;
     _range!: CodeRange;
-    _cardAt: CodePosition | null = null;
+    _cardAt!: CodePosition | null;
     _problems!: CodeDiagnostic[];
     _answers!: (CodeHover | null)[];
     _shown!: CodeHover[];
     providers!: any[];
     delay!: TimeSpan;
-    changed: (() => void) | null = null;
-    failed: ((exception: Error) => void) | null = null;
+    isDrawn!: boolean;
+    changed!: (() => void) | null;
+    failed!: ((exception: Error) => void) | null;
 
     get isOpen(): boolean {
         return this._open;
+    }
+
+    get takesKeys(): boolean {
+        return this.isOpen && this.isDrawn;
     }
 
     get byKeyboard(): boolean {
@@ -101,6 +116,7 @@ export class CodeHoverSession {
         this._cardAt = null;
         if (!this._open) return false;
         this._open = false;
+        this.isDrawn = true;
         this._byKeyboard = false;
         this._problems = [];
         this._answers = [];
@@ -163,6 +179,7 @@ export class CodeHoverSession {
         this._byKeyboard = keyboard;
         let showed = this._open;
         this._open = this._problems.length > 0;
+        this.isDrawn = true;
         if (this._open || showed) this.changed?.();
         this._question.each(number, providers, (provider, cancellation) => provider.hoverAsync(document, position, cancellation), (slot: number, answer) => {
             if (answer == null) return;

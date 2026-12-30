@@ -187,10 +187,10 @@ public class NumberLoopConformanceTests
             public string Fields() { for (var i = 0; i < 50; i++) { _seed ^= _seed << 13; _seed ^= _seed >> 17; _seed ^= _seed << 5; } return _seed.ToString(); }
             public string Spelled() { for (var i = 0; i < 50; i++) { _seed = _seed ^ (_seed << 13); _seed = _seed ^ (_seed >> 17); _seed = (_seed ^ _seed << 5) & ~3u; } return _seed.ToString(); }
             public string Locals(uint p) { uint s = _seed; for (var i = 0; i < 50; i++) { s ^= s << 13; s ^= s >> 17; s ^= s << 5; p ^= p << 7; p ^= p >> 9; } return s + "|" + p; }
-            public string ThenDivided() { _seed ^= _seed << 13; _seed = _seed / 2; _seed ^= _seed << 1; _seed = _seed + 1; return _seed.ToString(); }
-            public string ThenKept() { _seed ^= _seed << 13; _kept = _seed; _seed ^= _seed >> 17; _kept ^= _seed; return _seed + "|" + _kept; }
-            public string ThenRead() { _seed ^= _seed << 13; var read = _seed > 2147483648 ? "high" : "low"; _seed ^= _seed >> 17; return read + _seed; }
-            public string ThenItself() { _seed ^= _seed << 13; _seed = _seed; return _seed.ToString(); }
+            public string ThenDivided() { _seed ^= _seed << 1; _seed = _seed / 2; _seed ^= _seed << 2; _seed = _seed + 1; return _seed.ToString(); }
+            public string ThenKept() { _seed ^= _seed << 1; _kept = _seed; _seed ^= _seed >> 17; _kept ^= _seed; return _seed + "|" + _kept; }
+            public string ThenRead() { _seed ^= _seed << 1; var read = _seed > 2147483648 ? "high" : "low"; _seed ^= _seed >> 17; return read + _seed; }
+            public string ThenItself() { _seed ^= _seed << 1; _seed = _seed; return _seed.ToString(); }
             public string ThenBroken(int by)
             {
                 int Zero() => 0;
@@ -198,13 +198,14 @@ public class NumberLoopConformanceTests
                 catch (DivideByZeroException) { }
                 return _seed.ToString();
             }
-            public string ThroughASetter() { Held ^= Held << 13; Held ^= Held >> 17; Held ^= Held << 5; return _held + "|" + _sets; }
+            public string ThroughASetter() { Held ^= Held << 1; Held ^= Held >> 17; Held ^= Held << 5; return _held + "|" + _sets; }
             public string OfAnother() { var other = new Box(); other.Seed ^= other.Seed << 13; other.Seed ^= other.Seed >> 17; return other.Seed.ToString(); }
             public string OfAnotherEachTime()
             {
                 var made = new List<Box>();
                 Box Next() { made.Add(new Box()); return made[^1]; }
-                Next().Seed = _seed ^ 1u; Next().Seed = _seed & 3u;
+                var s = _seed;
+                Next().Seed = s ^ 1u; Next().Seed = s & 3u;
                 return made[0].Seed + "|" + made[1].Seed;
             }
         }
@@ -223,7 +224,7 @@ public class NumberLoopConformanceTests
         string[] calls =
         [
             "Fields()", "Spelled()", "Locals(4000000000)", "ThenDivided()", "ThenKept()", "ThenRead()", "ThenItself()",
-            "ThenBroken(13)", "ThroughASetter()", "OfAnother()", "OfAnotherEachTime()",
+            "ThenBroken(1)", "ThroughASetter()", "OfAnother()", "OfAnotherEachTime()",
         ];
         ModuleGraph.AssertSameAsDotNet(Noise, typeAnnotations, [.. calls.Select(call => (call, $"return new Noise().{call};"))]);
     }
@@ -246,6 +247,7 @@ public class NumberLoopConformanceTests
     [InlineData("int s = 2000000000; int t = 2000000000; return ((s + t) << 3).ToString();")]
     [InlineData("int s = 1; int t = 33; return (s << t + 2000000000 + 2000000000).ToString();")]
     [InlineData("int s = 2000000000; try { return (checked(s + s) ^ 1).ToString(); } catch (OverflowException) { return \"refused\"; }")]
+    [InlineData("uint s = 2147483648; return checked((s ^ 1) + 5).ToString();")]
     [InlineData("byte b = 200; return ((byte)(b << 1) ^ b).ToString();")]
     [InlineData("uint s = 4294967295; long l = 1; return ((s ^ 1) ^ l).ToString();")]
     [InlineData("uint s = 4294967295; ulong l = 1; return ((s << 4) | l).ToString();")]

@@ -183,7 +183,7 @@ public class ContextTargetHostTests
         host.IsFrameDue(100 + ContextTarget.HoldMs).Should().BeTrue("the hold is due a frame of its own");
         page.Heard.Should().BeEmpty();
         host.RenderFrame(new DisplayListBuilder(), 100 + ContextTarget.HoldMs);
-        host.PressUp(src.X + 20, src.Y + 10, PointerKind.Touch);
+        host.PressUp(src.X + 20, src.Y + 10, PointerKind.Touch).Should().BeTrue("the hold took the press, and its lift is the menu's");
 
         page.Heard.Should().ContainSingle().Which.Should().Be(("src", new ContextRequest(new Point(20, 10))));
         page.Pressed.Should().BeEmpty("the menu was the answer to the hold");

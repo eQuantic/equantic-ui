@@ -3,7 +3,7 @@ import { StatefulComponent, StatelessComponent } from '../core/component';
 import { CustomMultiChildLayout } from './custom-layout-nodes';
 import { MultiChildLayoutDelegate } from './layout-delegates';
 import { BoxConstraints, type Size } from './value-types';
-import { Box, Column, LayoutId, Navigable, Positioned, Pressable, Row, Stack } from './vocabulary';
+import { Box, Column, Flexible, LayoutId, Navigable, Positioned, Pressable, Row, Stack } from './vocabulary';
 
 const nextFrame = () =>
   new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
@@ -128,6 +128,7 @@ const filled = <T extends { add(child: never): void }>(node: T, children: readon
 };
 const grid = (rows: readonly unknown[]) => new Navigable(() => undefined, rows as never, 'Rows');
 const stack = (layers: readonly unknown[]) => filled(new Stack('center'), layers);
+const line = (shares: readonly unknown[]) => filled(new Row(0), shares);
 const laidOut = (children: readonly unknown[]) => filled(new CustomMultiChildLayout(new Placed()), children);
 
 /** Lays each item out where it stands: a delegate that leaves a child out is refused. */
@@ -140,6 +141,7 @@ class Placed extends MultiChildLayoutDelegate {
 const row: Item = (id, key) =>
   filled(new Row(0, undefined, undefined, undefined, undefined, undefined, (key ? { key } : {}) as never), [press(id, null, 'gridCell')]);
 const positioned: Item = (id, key) => Object.assign(new Positioned(press(id, null) as never, 0), key ? { key } : {});
+const share: Item = (id, key) => new Flexible(press(id, null) as never, 1, 0, 1, (key ? { key } : {}) as never);
 const layoutId: Item = (id, key) => new LayoutId(id, press(id, null) as never, (key ? { key } : {}) as never);
 
 /** The items that kept their element through a rotation. */
@@ -175,6 +177,8 @@ describe('keyed children a container wraps', () => {
     ["a stack's layers that are components", stack, (id, key) => new KeyedItem(id, key)],
     ["a stack's positioned layers", stack, positioned],
     ["a custom layout's children", laidOut, layoutId],
+    // A share's element is the Flexible's own, a grid of one cell (#2590), and it is what the line reorders.
+    ["a line's shares", line, share],
   ];
 
   it.each(cases)('%s keep their elements when they reorder', async (_, drawn, item) => {

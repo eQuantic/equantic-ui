@@ -22,7 +22,7 @@ internal sealed partial class ServerWrites
     {
         _writes = new MemberWrites(chain);
         var onTheServer = chain.Types.SelectMany(type => type.GetMembers()).OfType<IMethodSymbol>()
-            .Where(method => IsPrefetch(method) || ServerContract.IsMarked(method) || ServerContract.IsFulfilledBy(method)).ToList();
+            .Where(method => IsPrefetch(method) || ServerContract.Keeps(method)).ToList();
         foreach (var method in onTheServer) _writes.Read(method);
         _writes.MayWriteAny |= !onTheServer.Any(IsPrefetch);
     }

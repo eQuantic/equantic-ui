@@ -120,6 +120,15 @@ public class ExplicitImplementationTests
             """, "run", 1, false
         },
         {
+            "an explicit one handing its array on to a params parameter, the array it is on both (#2852)", """
+            public class Counted : ICount
+            {
+                public int Run(params int[] xs) => xs.Length;
+                int ICount.Run(int[] xs) => Run(xs);
+            }
+            """, "run", 1, false
+        },
+        {
             "an explicit one whose default differs from the method's it hands on to (#3059)", """
             public interface IStep { string Run(int by = 1); }
             public class Step : IStep { public string Run(int by = 2) => "" + by; string IStep.Run(int by) => Run(by); }
@@ -157,8 +166,7 @@ public class ExplicitImplementationTests
     /// <summary>
     /// An array handed between a params parameter and a plain one is a hand-off in an app, whose twins hold a params
     /// parameter as the array it is (#1159): one member answers through both interfaces, where the build failed with
-    /// EQ1007 (#3059). A file compiled alone, as these tests compile, is held to the SDK's own twins, where one is a rest
-    /// parameter (<see cref="Kept"/>).
+    /// EQ1007 (#3059).
     /// </summary>
     [Theory]
     [InlineData("int ICounts.Run(params int[] xs) => ((IPlain)this).Run(xs); int IPlain.Run(int[] xs) => xs.Length;")]
@@ -419,15 +427,6 @@ public class ExplicitImplementationTests
             """, "Split", "return 'client';"
         },
         {
-            "a hand-off of an array to a params parameter of the SDK's own twins, a rest parameter there", """
-            public class Counted : ICount
-            {
-                public int Run(params int[] xs) => xs.Length;
-                int ICount.Run(int[] xs) => Run(xs);
-            }
-            """, "Counted", "run$1("
-        },
-        {
             "an async body, which completes its own task", """
             public class Tasker : ITask
             {
@@ -568,9 +567,9 @@ public class ExplicitImplementationTests
     }
 
     /// <summary>A member kept on the server is where a hand-off ends: its body never runs in the browser, so the
-    /// explicit implementation that calls it is written, and an app's build refuses the call there (EQ2010),
+    /// explicit implementation that calls it is written, and the call is refused there (EQ2010),
     /// where following the body left the explicit one out and the refusal with it (Copilot's third review of
-    /// #1139). Here, with no reference for the attribute to bind to, the call is written.</summary>
+    /// #1139). A compilation with no reference for the attribute to bind to refuses it too, by the name (#3277).</summary>
     [Fact]
     public void AMemberKeptOnTheServer_IsWhereAHandOffEnds()
     {
@@ -583,9 +582,9 @@ public class ExplicitImplementationTests
             }
             """, "Hidden");
 
-        result.Errors.Should().BeEmpty();
-        result.TypeScript.Should().Contain("return this.secret();");
-        Declared(result.TypeScript, "run").Should().Be(1);
+        var told = result.Errors.Should().ContainSingle().Which;
+        told.Code.Should().Be("EQ2010");
+        told.Message.Should().Contain("'Hidden.Secret'");
     }
 
     /// <summary>A component's server action is a stub in the browser, whose body runs on the server, so an

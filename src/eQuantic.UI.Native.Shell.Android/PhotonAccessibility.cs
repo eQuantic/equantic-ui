@@ -31,7 +31,7 @@ internal sealed class PhotonAccessibility : AccessibilityNodeProvider
 
     private readonly View _view;
     private readonly AccessibilityManager? _manager;
-    private readonly Func<IReadOnlyList<SemanticNode>> _semantics;
+    private readonly SemanticsSnapshot _screen;
     private readonly Func<int, bool> _activate;
     private readonly Func<int, int, bool> _adjust;
 
@@ -40,8 +40,6 @@ internal sealed class PhotonAccessibility : AccessibilityNodeProvider
 
     /// <summary>What a live region holds now, by its node's id, which its node reads to TalkBack.</summary>
     private readonly Func<int, string?> _liveText;
-
-    private IReadOnlyList<SemanticNode> _tree = [];
 
     private int _focused = Host;
     private int _hovered = Host;
@@ -56,7 +54,7 @@ internal sealed class PhotonAccessibility : AccessibilityNodeProvider
         _view = view;
         _manager = view.Context?.GetSystemService(global::Android.Content.Context.AccessibilityService)
             as AccessibilityManager;
-        _semantics = semantics;
+        _screen = new SemanticsSnapshot(semantics);
         _activate = activate;
         _adjust = adjust;
         _keyboard = keyboard;
@@ -70,14 +68,13 @@ internal sealed class PhotonAccessibility : AccessibilityNodeProvider
     /// </summary>
     internal void FrameRendered(IReadOnlyList<LiveAnnouncement> said)
     {
-        if (_manager?.IsEnabled != true) return;
-        var tree = _semantics();
-        if (!Same(_tree, tree))
+        var heard = _manager?.IsEnabled == true;
+        var before = _screen.Drawn(heard);
+        if (!heard) return;
+        if (before is not null)
         {
-            var before = _tree;
-            _tree = tree;
             _view.SendAccessibilityEvent(EventTypes.WindowContentChanged);
-            TellFields(before, tree);
+            TellFields(before, _screen.Current);
         }
         for (var i = 0; i < said.Count; i++) Announce(said[i]);
     }
@@ -139,8 +136,9 @@ internal sealed class PhotonAccessibility : AccessibilityNodeProvider
     {
         if (announcement.Text.Length == 0) return;
         var index = -1;
-        for (var i = 0; i < _tree.Count; i++)
-            if (_tree[i].Id == announcement.Id) index = i;
+        var tree = _screen.Current;
+        for (var i = 0; i < tree.Count; i++)
+            if (tree[i].Id == announcement.Id) index = i;
         if (index < 0 || _view.Parent is not { } parent) return;
         if (Event(EventTypes.WindowContentChanged) is not { } changed) return;
         changed.ContentChangeTypes = ContentChangeTypes.Text;
@@ -160,11 +158,11 @@ internal sealed class PhotonAccessibility : AccessibilityNodeProvider
             _view.OnInitializeAccessibilityNodeInfo(host);
             // The children are declared even before a frame filled the snapshot: an empty screen
             // and an unasked one look the same from here, and the render loop fills it either way.
-            for (var index = 0; index < Tree().Count; index++) host.AddChild(_view, index);
+            for (var index = 0; index < _screen.Current.Count; index++) host.AddChild(_view, index);
             return host;
         }
 
-        var tree = Tree();
+        var tree = _screen.Current;
         if (virtualViewId < 0 || virtualViewId >= tree.Count) return null;
         var node = tree[virtualViewId];
         // The constructors arrived in API 30, and 33 obsoleted the Obtain factories older systems still need.
@@ -193,8 +191,12 @@ internal sealed class PhotonAccessibility : AccessibilityNodeProvider
         var described = string.IsNullOrEmpty(node.Description) ? null : node.Description;
         var typedInto = FieldReading.TypedInto(node);
         // A field that holds nothing yet (a sheet's surface before it has anything to say) still says what describes it.
-        var named = !typedInto || described is null ? node.Label
-            : node.Label.Length == 0 ? described : $"{node.Label}, {described}";
+        // An empty field's placeholder rides the hint too, after the label (#3010): the hint is what Android shows while a
+        // field holds nothing (AccessibilityNodeInfo.setHintText).
+        var hinted = FieldReading.ShownPlaceholder(node) is not { } placeholder ? node.Label
+            : node.Label.Length == 0 ? placeholder : $"{node.Label}, {placeholder}";
+        var named = !typedInto || described is null ? hinted
+            : hinted.Length == 0 ? described : $"{hinted}, {described}";
         var (part, stands) = FieldReading.PartOf(node, FieldReading.AndroidLimit);
         if (typedInto && node.Value is not null)
         {
@@ -225,7 +227,7 @@ internal sealed class PhotonAccessibility : AccessibilityNodeProvider
         if (node.Obscured) info.Password = true;
         // A field is edited, and where its caret stands is said (#2180): TalkBack reads the caret from the selection,
         // and moves it by character, word and line only in a field that says it is editable.
-        if (typedInto && !node.Disabled) info.Editable = true;
+        if (typedInto && !node.Disabled && !node.ReadOnly) info.Editable = true;
         if (stands is { } caret) info.SetTextSelection(caret.Anchor, caret.Focus);
         if (!typedInto && OperatingSystem.IsAndroidVersionAtLeast(28)) info.TooltipText = described;
 
@@ -354,7 +356,7 @@ internal sealed class PhotonAccessibility : AccessibilityNodeProvider
     public override bool PerformAction(int virtualViewId, global::Android.Views.Accessibility.Action action,
         Bundle? arguments)
     {
-        var tree = Tree();
+        var tree = _screen.Current;
         if (virtualViewId < 0 || virtualViewId >= tree.Count) return false;
         var id = tree[virtualViewId].Id;
 
@@ -426,7 +428,7 @@ internal sealed class PhotonAccessibility : AccessibilityNodeProvider
     /// one drawn (a dialog over a page) wins, exactly as it does for a finger.</summary>
     private int HitTest(float x, float y)
     {
-        var tree = Tree();
+        var tree = _screen.Current;
         var density = Density();
         for (var index = tree.Count - 1; index >= 0; index--)
         {
@@ -441,7 +443,7 @@ internal sealed class PhotonAccessibility : AccessibilityNodeProvider
     private void SendVirtual(int virtualViewId, EventTypes type, Action<AccessibilityEvent>? fill = null)
     {
         if (_manager?.IsEnabled != true || _view.Parent is not { } parent) return;
-        var tree = Tree();
+        var tree = _screen.Current;
         if (virtualViewId < 0 || virtualViewId >= tree.Count) return;
         var node = tree[virtualViewId];
 
@@ -459,9 +461,6 @@ internal sealed class PhotonAccessibility : AccessibilityNodeProvider
         ? new AccessibilityEvent { EventType = type }
         : AccessibilityEvent.Obtain(type);
 
-    /// <summary>The snapshot the queries answer from, filled on first use when no frame has yet.</summary>
-    private IReadOnlyList<SemanticNode> Tree() => _tree.Count > 0 ? _tree : _tree = _semantics();
-
     private float Density() => _view.Resources?.DisplayMetrics?.Density ?? 1f;
 
     private AndroidRect ScreenBounds(SemanticNode node)
@@ -474,15 +473,5 @@ internal sealed class PhotonAccessibility : AccessibilityNodeProvider
             origin[1] + (int)(node.Bounds.Top * density),
             origin[0] + (int)(node.Bounds.Right * density),
             origin[1] + (int)(node.Bounds.Bottom * density));
-    }
-
-    /// <summary>Two trees are the same when every node is — the record struct's own equality, which
-    /// covers role, id, bounds, label, value and state.</summary>
-    private static bool Same(IReadOnlyList<SemanticNode> a, IReadOnlyList<SemanticNode> b)
-    {
-        if (a.Count != b.Count) return false;
-        for (var index = 0; index < a.Count; index++)
-            if (!a[index].Equals(b[index])) return false;
-        return true;
     }
 }

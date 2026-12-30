@@ -68,6 +68,16 @@ public class MarkerParityTests
             "the realizer writes what scrolled-pinned.ts queries to publish the collapse");
     }
 
+    /// <summary>What a section writes its colours by (#2310): the marker, which the runtime finds a moved copy's section by,
+    /// and the variable a state's foreground hands its ink through, with its value.</summary>
+    [Fact]
+    public void ASectionsColourNames_AreTheOnesTheRuntimeWritesAndReads()
+    {
+        MarkerFromTypeScript("COLOR_SCOPE").Should().Be(WebLoweringVisitor.ColorScope);
+        MarkerFromTypeScript("INK_VARIABLE").Should().Be(WebLoweringVisitor.InkVariable);
+        MarkerFromTypeScript("INHERITED_INK").Should().Be(WebLoweringVisitor.InheritedInk);
+    }
+
     /// <summary>A box's collapsed rule selects on the marker the header carries (#1558), under any collapsing header.</summary>
     [Fact]
     public void ABoxsCollapsedRule_ReadsTheMarkerTheRuntimeReads()
@@ -97,6 +107,13 @@ public class MarkerParityTests
         sink.Css.Should().Contain($"[{MarkerFromTypeScript("SCROLLED_MARKER")}]{{",
             "the realizer's scrolled rules select on what scrolled-pinned.ts sets");
     }
+
+    /// <summary>The count of the headers a pinned one stands under (#2337): the attribute the runtime sets, and the one
+    /// the theme's sheet lowers a header by.</summary>
+    [Fact]
+    public void TheUnderMarker_IsTheOneTheRuntimeSets() =>
+        ThemeStylesheet.Generate(PhotonTheme.Instance).Should().Contain(
+            $"[{MarkerFromTypeScript("PINNED_MARKER")}][{MarkerFromTypeScript("UNDER_MARKER")}] {{");
 
     /// <summary>A box's scrolled rule reads BOTH markers (#1769): the attribute the runtime sets, and
     /// the one every header carries, where the rule stops at a nested header that is not scrolled.</summary>

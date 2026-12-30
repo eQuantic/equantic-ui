@@ -62,6 +62,16 @@ public enum DrawCommandKind : byte
     /// <see cref="DrawCommand.Clip"/>.
     /// </summary>
     TiledTexture = 9,
+
+    /// <summary>
+    /// A border (#712): the band between <see cref="DrawCommand.Shape"/> and the shape inside it by four widths, a
+    /// corner's inner curve an ellipse's arc where the two widths that meet there differ, as CSS shapes it. A command
+    /// paints the sides that share a colour and a line, the pixel on the seam between two commands a mix of the two, and a
+    /// dashed or dotted line runs as <see cref="Sdf.Border"/> says. Slot reuse, the idiom <see cref="FillAnnularSector"/>
+    /// set, so the command costs no byte more: the solid paint's two points carry the widths, its end colour the alphas of
+    /// the sides painted over this one, and <see cref="DrawCommand.StrokeWidth"/> the sides painted and the line.
+    /// </summary>
+    Border = 10,
 }
 
 /// <summary>
@@ -147,7 +157,8 @@ public enum TextureFormat : byte
     /// <summary>Coverage-only; the draw command's paint is the color (text, icons).</summary>
     A8 = 0,
 
-    /// <summary>Straight sRGB color with alpha (images) — the paint tint is ignored.</summary>
+    /// <summary>Straight sRGB color with alpha (images, color glyphs) — a flat tint gives its opacity and
+    /// no colour; a gradient is ignored.</summary>
     Rgba8 = 1,
 
     /// <summary>
@@ -192,6 +203,24 @@ public readonly record struct DrawCommand
             new Size(Shape.Radii.TopLeft, Shape.Radii.TopRight), Shape.Radii.BottomRight > 0, Shape.Radii.BottomLeft > 0)
         : default;
 
+    /// <summary>The shadow a <see cref="DrawCommandKind.ShadowRRect"/> paints (#2482), read from the slots its kind reuses,
+    /// its blurred shape derived from <see cref="Shape"/>, the box it is cut against; null for every other kind.</summary>
+    public ShadowCast? Shadow => Kind == DrawCommandKind.ShadowRRect
+        ? new ShadowCast(Paint.GradientStart, StrokeWidth, Paint.GradientEnd.X, Paint.GradientEnd.Y > 0,
+            Sdf.ShadowShape(Shape, Paint.GradientStart, Paint.GradientEnd.X, Paint.GradientEnd.Y > 0),
+            MathF.Max(0, -Paint.GradientEnd.Y))
+        : null;
+
+    /// <summary>The border a <see cref="DrawCommandKind.Border"/> paints (#712), read from the slots its kind reuses; null
+    /// for every other kind.</summary>
+    public BorderStroke? Border => Kind == DrawCommandKind.Border
+        ? new BorderStroke(
+            new EdgeInsets(Paint.GradientStart.X, Paint.GradientStart.Y, Paint.GradientEnd.X, Paint.GradientEnd.Y),
+            (BorderSides)((int)StrokeWidth & 15),
+            (BorderLine)((int)StrokeWidth >> 4),
+            new EdgeInsets(Paint.EndColor.R / 255f, Paint.EndColor.G / 255f, Paint.EndColor.B / 255f, Paint.EndColor.A / 255f))
+        : null;
+
     /// <summary>The mask of a <see cref="DrawCommandKind.BeginLayer"/> that carries one (#1938), read from the slots
     /// it reuses; null for every other command, and for a plain group layer, whose paint stays solid.</summary>
     public LayerOpacityMask? OpacityMask => Kind == DrawCommandKind.BeginLayer && Paint.Kind != PaintKind.Solid
@@ -204,14 +233,31 @@ public readonly record struct DrawCommand
     public float LayerBlur => Kind == DrawCommandKind.BeginLayer && Paint.Kind == PaintKind.Solid ? Shape.Radii.TopLeft : 0;
 
     /// <summary>This command moved by <paramref name="offset"/>, a matrix in DEVICE space: its transform composed with
-    /// it, and its baked clip moved by its translation.</summary>
-    internal DrawCommand MovedBy(in Matrix2D offset) => this with
+    /// it, and what is baked in device pixels taken where it goes, exactly for a translation and a scale. A clip that is
+    /// turned is the box around it, as the builder's own is (<see cref="DisplayListBuilder.PushClip"/>).</summary>
+    internal DrawCommand MovedBy(in Matrix2D offset)
     {
-        Transform = Transform * offset,
-        Clip = Clip is { } baked
-            ? baked with { Rect = new Rect(baked.Rect.X + offset.M31, baked.Rect.Y + offset.M32, baked.Rect.Width, baked.Rect.Height) }
-            : null,
-    };
+        var scale = offset.AverageScale();
+        return this with
+        {
+            Transform = Transform * offset,
+            Clip = Clip is { } baked ? Moved(baked, offset, scale) : null,
+            // A backdrop's blur is baked in device pixels, unlike a shadow's, which its own transform scales.
+            StrokeWidth = Kind == DrawCommandKind.BackdropBlur ? StrokeWidth * scale : StrokeWidth,
+        };
+    }
+
+    /// <summary>A clip baked in device space, where <paramref name="offset"/> takes it.</summary>
+    private static RRect Moved(in RRect clip, in Matrix2D offset, float scale)
+    {
+        var r = clip.Rect;
+        // A move alone keeps the clip's size to the bit: its edges are on whole pixels already.
+        if (offset is { M11: 1, M12: 0, M21: 0, M22: 1 })
+            return clip with { Rect = new Rect(r.X + offset.M31, r.Y + offset.M32, r.Width, r.Height) };
+        var radii = clip.Radii;
+        return new RRect(offset.TransformBounds(r), new CornerRadii(radii.TopLeft * scale, radii.TopRight * scale,
+            radii.BottomRight * scale, radii.BottomLeft * scale));
+    }
 
     /// <summary><see cref="LayerBlur"/> in device pixels along each axis, as large as the pyramid draws.</summary>
     internal (float X, float Y) DeviceBlur
@@ -445,15 +491,18 @@ public sealed class DisplayList
     /// transform covers.</summary>
     private static Bounds Reach(in DrawCommand command)
     {
-        var beyond = command.Kind switch
+        var painted = command.Shape.Rect;
+        var beyond = command.Kind == DrawCommandKind.StrokeRRect ? MathF.Max(0, command.StrokeWidth) / 2 : 0f;
+        // An outer shadow paints its blurred shape out to three standard deviations, one and a half blurs; an inner one
+        // paints inside its box alone.
+        if (command.Shadow is { Inner: false } cast)
         {
-            DrawCommandKind.StrokeRRect => MathF.Max(0, command.StrokeWidth) / 2,
-            DrawCommandKind.ShadowRRect => MathF.Max(0, command.StrokeWidth),
-            _ => 0f,
-        };
+            painted = cast.Shape.Rect;
+            beyond = MathF.Max(0, cast.Blur) * 1.5f;
+        }
         var scale = command.Transform.AverageScale();
         var ramp = scale > 0 ? 0.5f / scale : 0f;
-        var device = command.Transform.TransformBounds(command.Shape.Rect.Inflate(beyond + ramp));
+        var device = command.Transform.TransformBounds(painted.Inflate(beyond + ramp));
         var reach = new Bounds(device.Left - 1, device.Top - 1, device.Right + 1, device.Bottom + 1);
         if (command.Clip is { } clip)
             reach = reach.Cut(Bounds.Around(clip.Rect));
@@ -581,6 +630,8 @@ public sealed class DisplayListBuilder
     /// Text: <paramref name="texture"/>, the A8 coverage of its glyphs, drawn into <paramref name="rect"/> with
     /// <paramref name="tint"/> as <see cref="Texture(in Rect, in Paint, TextureData)"/> draws, its edges corrected
     /// so text keeps its weight while every other paint blends as the web blends (<see cref="GlyphCoverage"/>, #1953).
+    /// An Rgba8 <paramref name="texture"/> is glyphs with colours of their own, a color emoji's (#1073): they are drawn
+    /// as they are, at the tint's opacity.
     /// </summary>
     public void Glyphs(in Rect rect, in Paint tint, TextureData texture) => _commands.Add(new DrawCommand
     {
@@ -746,27 +797,99 @@ public sealed class DisplayListBuilder
     }
 
     /// <summary>
-    /// Records the §05 analytic shadow for <paramref name="shape"/>: the shadow shape is the rrect
-    /// offset by <paramref name="offsetY"/> and inflated by <paramref name="spread"/> (baked here);
-    /// <paramref name="blur"/> rides the StrokeWidth slot. Draw it BEFORE the shape's fill.
+    /// Records a border (#712) within <paramref name="outer"/>, its outer edge: one side a
+    /// <see cref="BorderEdge"/>, physical, <paramref name="left"/> being the layout's start. The sides that share a colour
+    /// and a line are one command, whatever their widths, painted in the order the four are given; a side of no width or of
+    /// a transparent colour paints nothing and still shapes the band where its width is. A side's line runs as
+    /// <see cref="Sdf.Border"/> says.
     /// </summary>
-    public void ShadowRRect(in RRect shape, float offsetY, float blur, float spread, Color color)
+    public void Border(in RRect outer, in BorderEdge left, in BorderEdge top, in BorderEdge right, in BorderEdge bottom)
     {
-        var rect = new Rect(shape.Rect.X, shape.Rect.Y + offsetY, shape.Rect.Width, shape.Rect.Height)
-            .Inflate(spread);
-        var radii = new CornerRadii(
-            shape.Radii.TopLeft + spread, shape.Radii.TopRight + spread,
-            shape.Radii.BottomRight + spread, shape.Radii.BottomLeft + spread);
+        ReadOnlySpan<BorderEdge> edges = [left, top, right, bottom];
+        var widths = new EdgeInsets(MathF.Max(0, left.Width), MathF.Max(0, top.Width),
+            MathF.Max(0, right.Width), MathF.Max(0, bottom.Width));
+        // The command each side is painted by: the first of the sides that share its colour and line, or none.
+        Span<int> command = [-1, -1, -1, -1];
+        for (var side = 0; side < 4; side++)
+        {
+            if (!(edges[side].Width > 0) || edges[side].Color.A == 0) continue;
+            command[side] = side;
+            for (var earlier = 0; earlier < side; earlier++)
+            {
+                if (command[earlier] != earlier || edges[earlier].Color != edges[side].Color
+                    || edges[earlier].Line != edges[side].Line) continue;
+                command[side] = earlier;
+                break;
+            }
+        }
+
+        var shape = outer.Normalized();
+        for (var first = 0; first < 4; first++)
+        {
+            if (command[first] != first) continue;
+            var painted = BorderSides.None;
+            Span<byte> over = [0, 0, 0, 0];
+            for (var side = 0; side < 4; side++)
+            {
+                if (command[side] == first) painted |= SideAt(side);
+                else if (command[side] > first) over[side] = edges[side].Color.A;
+            }
+
+            _commands.Add(new DrawCommand
+            {
+                Kind = DrawCommandKind.Border,
+                Shape = shape,
+                Paint = Paint.Solid(edges[first].Color) with
+                {
+                    EndColor = new Color(over[0], over[1], over[2], over[3]),
+                    GradientStart = new Point(widths.Start, widths.Top),
+                    GradientEnd = new Point(widths.End, widths.Bottom),
+                },
+                StrokeWidth = (int)painted | (int)edges[first].Line << 4,
+                Transform = _current,
+                Clip = _clip,
+            });
+        }
+
+        // A switch and not a list of the four: reading a list of constants makes an object where the build is not optimized,
+        // one for every border of every frame.
+        static BorderSides SideAt(int side) => side switch
+        {
+            0 => BorderSides.Start,
+            1 => BorderSides.Top,
+            2 => BorderSides.End,
+            _ => BorderSides.Bottom,
+        };
+    }
+
+    /// <summary>
+    /// Records one shadow of <paramref name="box"/> (#2482), painted by <see cref="Sdf.ShadowCoverage"/> over
+    /// <see cref="Sdf.ShadowShape"/>. An outer one is painted outside <paramref name="box"/> alone, which is the box's own
+    /// edge; an <paramref name="inner"/> one inside it alone, which is then the box inside its border (the padding box).
+    /// The offsets are physical, <paramref name="blur"/> below zero draws as zero. Draw an outer one BEFORE the box's fill
+    /// and an inner one over every layer of the fill and under the border, the first of a list last.
+    /// <paramref name="covered"/> is the alpha of what the box then paints over its own edge, which an outer shadow needs
+    /// to meet that edge with no seam (<see cref="Sdf.OuterCut"/>): 1 for an opaque fill or border, 0 for a box that
+    /// paints nothing there, and 0 for an inner shadow, which reads none.
+    /// </summary>
+    public void ShadowRRect(in RRect box, float offsetX, float offsetY, float blur, float spread, Color color,
+        bool inner = false, float covered = 0) =>
         _commands.Add(new DrawCommand
         {
             Kind = DrawCommandKind.ShadowRRect,
-            Shape = new RRect(rect, radii).Normalized(),
-            Paint = Paint.Solid(color),
-            StrokeWidth = blur,
+            Shape = box.Normalized(),
+            // The offset and the spread ride the slots a solid paint leaves free, as a tiled texture's tiling does:
+            // the box is a rounded rectangle of eight floats and the shadow's own shape is derived from it.
+            Paint = Paint.Solid(color) with
+            {
+                GradientStart = new Point(offsetX, offsetY),
+                // Above zero is an inner shadow; an outer one says there how much its box covers its edge.
+                GradientEnd = new Point(spread, inner ? 1 : -Math.Clamp(covered, 0, 1)),
+            },
+            StrokeWidth = MathF.Max(0, blur),
             Transform = _current,
             Clip = _clip,
         });
-    }
 
     /// <summary>
     /// Records a frosted-glass region: everything drawn so far blurs by <paramref name="radius"/>
@@ -784,9 +907,7 @@ public sealed class DisplayListBuilder
             normalized.Radii.TopLeft * scale, normalized.Radii.TopRight * scale,
             normalized.Radii.BottomRight * scale, normalized.Radii.BottomLeft * scale);
         var device = new RRect(deviceRect, radii).Normalized();
-        var region = _clip is { } outer
-            ? new RRect(outer.Rect.Intersect(device.Rect), device.Radii).Normalized()
-            : device;
+        var region = Within(device);
         if (region.Rect.IsEmpty) return;
         _commands.Add(new DrawCommand
         {
@@ -821,7 +942,19 @@ public sealed class DisplayListBuilder
         _current = transform * _current;
     }
 
-    /// <summary>Ends the last <see cref="PushTransform"/> or <see cref="PushPaintTransform"/>.</summary>
+    /// <summary>
+    /// Goes back to <paramref name="place"/>, recorded earlier in the frame, whatever is pushed now: what a subtree
+    /// kept for the end of the frame is drawn where the walk found it, on the very pixels, and not at a transform
+    /// recomposed from its parts. It goes after what is recorded so far, and answers to the clip pushed now and not to
+    /// the place's: <see cref="DrawAgain"/> is what goes back to both.
+    /// </summary>
+    public void PushPlace(in DrawingPlace place)
+    {
+        _stack.Push((_current, _placed));
+        (_current, _placed) = (place.Transform, place.Placed);
+    }
+
+    /// <summary>Ends the last <see cref="PushTransform"/>, <see cref="PushPaintTransform"/> or <see cref="PushPlace"/>.</summary>
     public void Pop() => (_current, _placed) = _stack.Pop();
 
     /// <summary>The clip around each open layer, which is the clip again when the layer ends.</summary>
@@ -829,6 +962,34 @@ public sealed class DisplayListBuilder
 
     /// <summary>Commands recorded so far — marks a subtree's start for presence-exit snapshots.</summary>
     public int CommandCount => _commands.Count;
+
+    /// <summary>Where the next command goes: after which commands, under which transform and inside which clip.
+    /// <see cref="DrawAgain"/> comes back to it, and <see cref="PushPlace"/> to its transform alone.</summary>
+    public DrawingPlace Place => new(_commands.Count, _current, _placed, _clip);
+
+    /// <summary>
+    /// Draws a part of the frame over again, in the part's own place in the paint order: the commands recorded from
+    /// <paramref name="place"/> until the builder held <paramref name="end"/> of them are taken out, and what
+    /// <paramref name="draw"/> records, under the transform and inside the clip that were there, stands in their stead.
+    /// A flight is decided once a frame's tree is drawn, and the Hero it goes to is then drawn as the flight has it
+    /// (#1561). Parts are drawn again from the last to the first, so that each is still where it was recorded.
+    /// </summary>
+    /// <param name="place">Where the part begins.</param>
+    /// <param name="end">How many commands the builder held when the part was drawn.</param>
+    /// <param name="draw">Draws the part, or null to leave nothing there.</param>
+    public void DrawAgain(DrawingPlace place, int end, Action<DisplayListBuilder>? draw)
+    {
+        var after = CommandsFrom(end);
+        _commands.RemoveRange(place.Index, _commands.Count - place.Index);
+        if (draw is not null)
+        {
+            var (current, placed, clip) = (_current, _placed, _clip);
+            (_current, _placed, _clip) = (place.Transform, place.Placed, place.Clip);
+            draw(this);
+            (_current, _placed, _clip) = (current, placed, clip);
+        }
+        _commands.AddRange(after);
+    }
 
     /// <summary>Copies the commands recorded since <paramref name="start"/> — the presence-exit
     /// snapshot (a departed subtree replays these while its exit motion runs).</summary>
@@ -843,9 +1004,12 @@ public sealed class DisplayListBuilder
     /// The commands recorded since <paramref name="start"/>, with the textures they draw, as a
     /// <see cref="Picture"/> any later frame can draw (<see cref="DrawPicture"/>).
     /// </summary>
-    public Picture PictureFrom(int start)
+    /// <param name="start">How many commands the builder held before the first of the picture.</param>
+    /// <param name="end">How many it held after the last, or null for every command so far.</param>
+    public Picture PictureFrom(int start, int? end = null)
     {
-        var commands = CommandsFrom(start);
+        var commands = new DrawCommand[(end ?? _commands.Count) - start];
+        _commands.CopyTo(start, commands, 0, commands.Length);
         var textures = new TextureData?[commands.Length];
         for (var i = 0; i < commands.Length; i++)
         {
@@ -860,8 +1024,7 @@ public sealed class DisplayListBuilder
     /// Draws <paramref name="picture"/> again in this frame, every command moved by <paramref name="offset"/>:
     /// a matrix in DEVICE space, applied after the transform each command was baked with, as
     /// <see cref="Replay"/> applies it. Each texture is registered in this frame's table, so a text recorded
-    /// in another frame draws its own glyphs here. A baked clip moves by the offset's translation: exact for a
-    /// translation, and approximate under a rotation, as the builder's own clip is (<see cref="PushClip"/>).
+    /// in another frame draws its own glyphs here. The picture is drawn inside the clip pushed around it.
     /// </summary>
     public void DrawPicture(Picture picture, in Matrix2D offset)
     {
@@ -879,9 +1042,11 @@ public sealed class DisplayListBuilder
     public Matrix2D CurrentTransform => _current;
 
     /// <summary>
-    /// Re-records an ALREADY-BAKED command (a presence-exit replay), shifted by
-    /// <paramref name="offset"/> — a pure translation in DEVICE space, which also moves the baked
-    /// clip so clipped content travels with its own pixels.
+    /// Re-records an ALREADY-BAKED command (a presence-exit replay), moved by
+    /// <paramref name="offset"/> in DEVICE space, which also moves the baked clip so clipped content
+    /// travels with its own pixels: exact for a translation and a scale, and the box around the clip
+    /// under a rotation, as the builder's own clip is (<see cref="PushClip"/>). A clip pushed around
+    /// the replay cuts what it replays.
     /// <para>
     /// The offset is passed rather than taken from the current transform, and that distinction is
     /// the whole bug this signature exists to prevent. A baked command already carries every
@@ -903,14 +1068,17 @@ public sealed class DisplayListBuilder
                 throw new InvalidOperationException("Replay of an EndLayer with no layer open: the replayed commands are not a whole scope.");
             _clip = _layers.Pop();
         }
-        if (offset.IsIdentity)
-        {
-            _commands.Add(command);
-            return;
-        }
-
-        _commands.Add(command.MovedBy(offset));
+        var moved = offset.IsIdentity ? command : command.MovedBy(offset);
+        if (_clip is not null) moved = moved with { Clip = moved.Clip is { } baked ? Within(baked) : _clip };
+        _commands.Add(moved);
+        // What cuts a blurred layer cuts what the blur made of it, so nothing it holds takes the clip around it, as in PushLayer.
+        if (command.LayerBlur > 0) _clip = null;
     }
+
+    /// <summary><paramref name="device"/>, a rounded rectangle in device space, inside the clip around it.</summary>
+    private RRect Within(in RRect device) => _clip is { } outer
+        ? new RRect(outer.Rect.Intersect(device.Rect), device.Radii).Normalized()
+        : device;
 
     /// <summary>
     /// Begins a GROUP-opacity layer: everything until <see cref="PopLayer"/> composites as one
@@ -1002,9 +1170,7 @@ public sealed class DisplayListBuilder
             normalized.Radii.BottomRight * scale, normalized.Radii.BottomLeft * scale);
         var device = new RRect(deviceRect, radii).Normalized();
 
-        _clip = _clip is { } outer
-            ? new RRect(outer.Rect.Intersect(device.Rect), device.Radii).Normalized()
-            : device;
+        _clip = Within(device);
     }
 
     public void PopClip() => _clip = _clipStack.Pop();

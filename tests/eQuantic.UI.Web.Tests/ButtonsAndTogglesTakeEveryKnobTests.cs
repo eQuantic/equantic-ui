@@ -94,11 +94,11 @@ public class ButtonsAndTogglesTakeEveryKnobTests
     [Fact]
     public void ASegmentedControl_TakesItsThreeKnobs_EachFromItsOwnArgument()
     {
-        Look(Components.UI.SegmentedControl(["a", "b"], 0)).Should().Be((true, SizeVariant.Medium, false),
+        Look(Components.UI.SegmentedControl(["a", "b"], 0)).Should().Be((true, (SizeVariant?)null, false),
             "its segments share the width unless told not to");
-        Look(Components.UI.SegmentedControl(["a", "b"], 0, stretch: false)).Should().Be((false, SizeVariant.Medium, false));
-        Look(Components.UI.SegmentedControl(["a", "b"], 0, size: SizeVariant.Small)).Should().Be((true, SizeVariant.Small, false));
-        Look(Components.UI.SegmentedControl(["a", "b"], 0, disabled: true)).Should().Be((true, SizeVariant.Medium, true));
+        Look(Components.UI.SegmentedControl(["a", "b"], 0, stretch: false)).Should().Be((false, (SizeVariant?)null, false));
+        Look(Components.UI.SegmentedControl(["a", "b"], 0, size: SizeVariant.Small)).Should().Be((true, (SizeVariant?)SizeVariant.Small, false));
+        Look(Components.UI.SegmentedControl(["a", "b"], 0, disabled: true)).Should().Be((true, (SizeVariant?)null, true));
     }
 
     private static (bool Disabled, bool CanRequestFocus, bool Mixed) Flags(Pressable pressable) =>
@@ -115,6 +115,6 @@ public class ButtonsAndTogglesTakeEveryKnobTests
     private static (bool Disabled, bool Error, bool Indeterminate) Flags(Checkbox checkbox) =>
         (checkbox.Disabled, checkbox.Error, checkbox.Indeterminate);
 
-    private static (bool Stretch, SizeVariant Size, bool Disabled) Look(SegmentedControl control) =>
+    private static (bool Stretch, SizeVariant? Size, bool Disabled) Look(SegmentedControl control) =>
         (control.Stretch, control.Size, control.Disabled);
 }

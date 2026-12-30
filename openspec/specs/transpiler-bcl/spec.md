@@ -139,7 +139,14 @@ A `SortedSet`, a `SortedDictionary` and a `SortedList` built in the browser SHAL
 elements or keys as .NET's `Comparer<T>.Default` orders the element type: a number by its value, a
 double with its NaN first and equal to another NaN, a string in the current culture, an enum by its
 value, and a decimal, a date and a type of the app's own that implements `IComparable` by its
-`CompareTo`. A `StringComparer.Ordinal` handed to a sorted set SHALL order by code unit.
+`CompareTo`, one written as an explicit member of the interface included. A type of the SDK's that compares SHALL
+order by its twin's `CompareTo`. One held as `object` or as an interface SHALL order by what each value is, and one
+held as an interface that is `IComparable` of itself by the order the interface asks. A collection made over a type
+whose `CompareTo` is marked `[ServerOnly]` SHALL fail the build with EQ2010 where it is made. One of a class or a struct .NET cannot compare, a type that is
+`IComparable<T>` of another type alone among them, SHALL throw once two of its values are compared, as
+.NET's does, a `SortedList` in the `InvalidOperationException` it wraps the first in. A collection expression
+SHALL add its elements in turn, so of two equal ones the first stays. A `StringComparer.Ordinal` handed to
+a sorted set SHALL order by code unit.
 
 #### Scenario: Strings in the culture
 
@@ -162,6 +169,27 @@ value, and a decimal, a date and a type of the app's own that implements `ICompa
 - **WHEN** browser-side code builds `new SortedSet<string>(StringComparer.Ordinal)` and adds `b`, `B`,
   `a` and `A`
 - **THEN** it enumerates `A`, `B`, `a`, `b`, as in .NET
+
+#### Scenario: A CompareTo written as an explicit member
+
+- **WHEN** browser-side code adds three values, 3, 1 and 2, to a `SortedSet` of a type that writes
+  `int IComparable<T>.CompareTo(T? other)`
+- **THEN** it holds the three and enumerates 1, 2 and 3, as in .NET
+
+#### Scenario: A type that does not compare
+
+- **WHEN** browser-side code adds a second value to a `SortedSet` of a record that is no `IComparable`
+- **THEN** it throws .NET's `ArgumentException`, `At least one object must implement IComparable.`
+
+#### Scenario: A type that compares with another one
+
+- **WHEN** browser-side code adds a second `Celsius` to a `SortedSet<Celsius>`, where `Celsius` is `IComparable<Kelvin>` alone
+- **THEN** it throws the same `ArgumentException`, and its `CompareTo` is not called with a `Celsius`
+
+#### Scenario: Two equal elements of a collection expression
+
+- **WHEN** browser-side code writes `SortedSet<decimal> set = [1.00m, 2m, 1.0m]` and joins it
+- **THEN** the answer is `1.00,2`, as in .NET
 
 ### Requirement: A queue and a stack find a member by its value
 
@@ -1775,7 +1803,7 @@ A `T[]` converted to `ICollection<T>` or `IList<T>` SHALL refuse `Add`, `Remove`
 
 ### Requirement: A params parameter is the array it is
 
-A `params` parameter of a method, a local function, a delegate or a constructor on a twin the build writes SHALL be one array: a call that lists its elements packs them, none being an empty array, and an array handed whole SHALL be passed as it is, the callee holding the caller's array, with no limit on its length. A constructor's overloads SHALL count it as one argument, always passed.
+A `params` parameter of a method, a local function, a delegate or a constructor SHALL be one array on every twin, the ones a build writes and the ones the runtime writes by hand: a call that lists its elements packs them, none being an empty array, and an array handed whole SHALL be passed as it is, the callee holding the caller's array, with no limit on its length. A null handed whole SHALL be null there, a literal or a variable that holds one. A constructor's overloads SHALL count it as one argument, always passed.
 
 #### Scenario: A large array
 
@@ -1796,6 +1824,35 @@ A `params` parameter of a method, a local function, a delegate or a constructor 
 
 - **WHEN** a class declares `Chained(params int[] xs)` and `Chained(string s, int n) : this(1, 2, n)`
 - **THEN** the build completes, `new Chained("s", 7)` holds three elements and `new Chained(5, 6)` two, as in .NET; the build refused it with EQ1009
+
+#### Scenario: A null handed whole
+
+- **WHEN** a page calls `ThemeValues.Of(null)`, and `int Count(params string[] xs) => xs is null ? -1 : xs.Length` with a variable that holds null
+- **THEN** the first throws `ArgumentNullException` naming `records` and the second answers -1, as in .NET; JavaScript refused to spread the null, before the method ran
+
+#### Scenario: A twin the runtime writes by hand
+
+- **WHEN** a page builds `new FileFilter("Images", kept)` over an array it holds, and writes `kept[0]` after it
+- **THEN** the filter's `Extensions` is the page's array, as in .NET; it was a copy
+
+#### Scenario: A list class of the app's own handed whole to a type of the SDK's
+
+- **WHEN** a page hands an instance of its own `class Held<T> : IReadOnlyList<T>` to `TypeScaling.Stops`, `TypeStyle.WithStops`, `FontFamily` or `theme.With(values: …)`
+- **THEN** the table, the family's faces and the theme's records are the ones it holds, as in .NET: the twin walks it, since it has no length and no index in the browser
+
+### Requirement: A null handed to .NET's own params parameter is refused by its name
+
+`string.Concat`, `string.Format`, `string.Join` and `StringBuilder.AppendFormat` SHALL refuse a null array or sequence with `ArgumentNullException`, by the parameter's name and in .NET's words, a null template of `Format` before a null array. `string.Concat` of one argument SHALL follow the overload C# binds: a value handed as `object` is its text, a null one no text, and a sequence's values are each written as `string.Join` writes them.
+
+#### Scenario: A null array
+
+- **WHEN** a page runs `string.Concat(none)` over a null `string[]`, and `string.Format("a{0}", none)` over a null `object[]`
+- **THEN** each throws `ArgumentNullException`, naming `values` and `args`, as in .NET; both threw JavaScript's TypeError
+
+#### Scenario: One value handed to Concat
+
+- **WHEN** `string.Concat(o)` runs over an `object` that holds null, 5 or true, and `string.Concat(new[] { true, false })`
+- **THEN** they answer an empty text, `5`, `True` and `TrueFalse`, as in .NET
 
 ### Requirement: A primitive's Equals answers by its own type
 
@@ -1923,9 +1980,8 @@ byte that starts no well-formed UTF-8 character left as written, and a null text
 ### Requirement: The shared random source crosses
 
 `Random.Shared.NextDouble()` and `Random.Shared.Next()`, `Next(max)` and `Next(min, max)` SHALL answer a number of the
-range .NET documents, from the browser's own source. A `Random` built by its constructor SHALL stay refused (EQ2004):
-its sequence is .NET's. So SHALL a draw written inside the key of an ordering, of a `MinBy` or of a `MaxBy`, which the
-browser reads at every comparison.
+range .NET documents, from the browser's own source, inside the key of an ordering, of a `MinBy` and of a `MaxBy`
+included. A `Random` built by its constructor SHALL stay refused (EQ2004): its sequence is .NET's.
 
 #### Scenario: A number from zero up to one
 
@@ -1934,13 +1990,14 @@ browser reads at every comparison.
 
 #### Scenario: A draw inside an ordering's key
 
-- **WHEN** a component writes `items.OrderBy(_ => Random.Shared.Next())`, or the same under `using static System.Random`
-- **THEN** the build fails with EQ2004
+- **WHEN** a component writes `items.OrderBy(_ => Random.Shared.Next())`, or the same under `using static System.Random`, over three items
+  six thousand times
+- **THEN** it builds, and each of the six orders comes out about a thousand times, as in .NET
 
 #### Scenario: A draw inside the key of the least
 
 - **WHEN** a component writes `items.MinBy(_ => Random.Shared.Next())`
-- **THEN** the build fails with EQ2004
+- **THEN** it builds, and each item has an even chance, as in .NET
 
 ### Requirement: A signed integer's magnitude refuses its MinValue
 
@@ -2075,14 +2132,15 @@ derived from them. A write to it SHALL fail the build with EQ2004.
 ### Requirement: The class builder's functions are the runtime's
 
 `ClassBuilderExtensions.JoinClasses` and `ClassBuilderExtensions.WhenClass` SHALL be written as the runtime's
-functions of the same name, each argument in its parameter's place and an array handed whole to the classes
-spread, with a `!` as without one. A null array handed to `ClassBuilder.When` SHALL add nothing where the condition does not
-hold, as in .NET.
+functions of the same name, each argument in its parameter's place, the classes a call lists packed into one array and an
+array handed whole passed as it is, with a `!` as without one. A null array handed to `JoinClasses` SHALL be refused with
+`ArgumentNullException`, naming `source`, as in .NET. A null array handed to `ClassBuilder.When` SHALL add nothing where
+the condition does not hold, as in .NET.
 
 #### Scenario: Classes joined in a page
 
 - **WHEN** a page writes `ClassBuilderExtensions.JoinClasses("a", "b")` or hands it one array
-- **THEN** the module calls `$eq.css.joinClasses` with each class, where it called a member of
+- **THEN** the module calls `$eq.css.joinClasses` with one array, where it called a member of
   `$eq.css.classBuilderExtensions`, which the runtime does not have
 
 #### Scenario: Classes that may be none

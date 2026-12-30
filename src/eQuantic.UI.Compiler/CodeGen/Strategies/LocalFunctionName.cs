@@ -204,7 +204,7 @@ internal static class LocalFunctionName
             taken.Add(names[function] = function.Identifier.ValueText);
 
         // One the casing changed, or one on an emitted name, takes the first spelling nothing holds.
-        // A `$` is a character no C# name holds, so the suffix cannot land on one.
+        // A `$` is a character no C# name holds, so the suffix cannot land on one as it is written.
         foreach (var function in functions.Where(f => !names.ContainsKey(f)))
             taken.Add(names[function] = Candidates(Cased(function.Identifier.ValueText)).First(name => !taken.Contains(name)));
 
@@ -215,8 +215,8 @@ internal static class LocalFunctionName
     /// Whether the function reaches JavaScript under the name it was written with: not when the casing
     /// changed it, not on a name the emitter reads, and never when it starts with an underscore. A
     /// lowering may spell a binding of its own that way, and casing never produces a leading underscore,
-    /// so only a name WRITTEN with one can meet it. Such a name always takes a `$`, which no such
-    /// binding holds, rather than trusting a list of them to stay complete.
+    /// so only a name WRITTEN with one can meet it. Such a name always takes a `$` and a number, which no
+    /// such binding holds, rather than trusting a list of them to stay complete.
     /// </summary>
     private static bool KeepsItsName(LocalFunctionStatementSyntax function)
     {
@@ -225,12 +225,13 @@ internal static class LocalFunctionName
     }
 
     /// <summary>The spellings a function may take, in order: its cased name, unless it starts with an
-    /// underscore, then the name with a `$`, then numbered ones.</summary>
+    /// underscore, then the name with a `$` and a number. Never the `$` alone: the class `item` is written
+    /// `item$` (<see cref="eQuantic.UI.JsNames.OfType"/>), so a function `Item` renamed to it hid the class
+    /// from the code beside it.</summary>
     private static IEnumerable<string> Candidates(string cased)
     {
         if (!cased.StartsWith('_')) yield return cased;
         var stem = cased.TrimEnd('$');
-        yield return stem + "$";
         for (var n = 2; ; n++) yield return stem + "$" + n.ToString(CultureInfo.InvariantCulture);
     }
 

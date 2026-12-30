@@ -108,10 +108,15 @@ internal sealed partial class MeasureVisitor
         // 54.4 where the plain one said 10. The glyphs overflow on both and the realizer clips them;
         // the NUMBER is what layout reads, and a node claiming more room than it was given makes its
         // parent grow.
-        void CommitLine(float width, bool ellipsized)
+        // Where the piece being laid starts in the paragraph's text, its runs joined, and where the line it is on starts.
+        var offset = 0;
+        var lineStart = 0;
+
+        void CommitLine(float width, bool ellipsized, int end)
         {
             var reported = MathF.Min(width, limit);
-            lines.Add(new MeasuredLine(reported, ellipsized));
+            lines.Add(new MeasuredLine(reported, ellipsized, lineStart, end));
+            lineStart = end;
             if (reported > widest) widest = reported;
         }
 
@@ -130,6 +135,7 @@ internal sealed partial class MeasureVisitor
                     fragments.Add(fragment);
                     spaces++;
                     spacesWidth += width;
+                    offset++;
                     continue;
                 }
                 if (lineHasWord && x + spacesWidth + width > limit)
@@ -148,13 +154,14 @@ internal sealed partial class MeasureVisitor
                         cut = true;
                         break;
                     }
-                    CommitLine(x, ellipsized: false);
+                    CommitLine(x, ellipsized: false, offset);
                     line++;
                     x = 0;
                     fragment = fragment with { X = 0, Y = line * lineHeight, Line = line };
                 }
 
                 fragments.Add(fragment);
+                offset += word.Length;
                 x += spacesWidth + width;
                 spaces = 0;
                 spacesWidth = 0;
@@ -163,7 +170,7 @@ internal sealed partial class MeasureVisitor
         }
 
         // The spaces a paragraph ends with are charged, as the plain path charges them.
-        CommitLine(x + spacesWidth, cut);
+        CommitLine(x + spacesWidth, cut, cut ? text.PlainContent.Length : offset);
 
         result.TextRuns = fragments;
         result.Text = new TextMeasurement(widest, lines.Count * lineHeight, lineHeight, lines);
@@ -327,19 +334,20 @@ internal sealed partial class MeasureVisitor
     /// filling the available width (the field's editable area) — height from the type scale so forms
     /// lay out identically before and after the real caret/IME land (spec B9's fixed contract). A
     /// multi-line field is exactly that many lines TALL whatever it currently holds: its box must not
-    /// grow and shrink as the user types. What it holds is what its position keeps
+    /// grow and shrink as the user types, and what is past it is scrolled to. What it holds is what its position keeps
     /// (<see cref="FieldText"/>), the text the paint draws, so the two never break lines differently.</summary>
     private LayoutNode MeasureTextEntry(TextEntry entry, float maxW, LayoutContext ctx, Element? at)
     {
         var result = ctx.Node(entry);
-        var style = entry.Resolve(ctx.Theme, _faces).AtWindow(ctx.WindowWidth, ctx.TypeScale);
+        var style = entry.Resolve(ctx.Theme, _faces, _content).AtWindow(ctx.WindowWidth, ctx.TypeScale);
         var text = FieldText.Of(at, entry);
         var shown = text.Length > 0 ? text : entry.Placeholder ?? string.Empty;
         var lines = Math.Max(1, entry.Lines);
-        var measurement = ctx.Measurer.Measure(shown, style, ctx.TypeScale, maxW, maxLines: lines);
+        var measurement = ctx.Measurer.Measure(shown, style, ctx.TypeScale, maxW, maxLines: lines == 1 ? 1 : 0);
         result.Text = measurement;
-        var width = float.IsFinite(maxW) ? maxW : measurement.Width;
-        var height = lines == 1 ? measurement.Height : measurement.LineHeight * lines;
+        // Lines are broken again at the width the field takes, which a platform may round down.
+        var width = float.IsFinite(maxW) ? maxW : lines == 1 ? measurement.Width : MathF.Ceiling(measurement.Width);
+        var height = measurement.LineHeight * lines;
         result.Bounds = new Rect(0, 0, width, height);
         return result;
     }

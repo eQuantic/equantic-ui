@@ -30,6 +30,10 @@ export type AppLifecycleStateValue = 'detached' | 'resumed' | 'inactive' | 'hidd
 export type BiometricResultValue =
   'succeeded' | 'failed' | 'cancelled' | 'fallbackRequested' | 'notEnrolled' | 'unavailable';
 
+export type BorderAlignValue = 'inside' | 'center' | 'outside';
+
+export type BorderLineValue = 'solid' | 'dashed' | 'dotted';
+
 export type BoxAreaValue = 'border' | 'padding' | 'content';
 
 export type BrushKindValue =
@@ -39,6 +43,10 @@ export type CodeActionKindValue =
   'quickFix' | 'extract' | 'inline' | 'rewrite' | 'move' | 'surround' | 'source' | 'other';
 
 export type CodeActionTriggerValue = 'invoked' | 'automatic';
+
+export type CodeAskValue =
+  'opening' | 'completion' | 'entry' | 'hover' | 'signature' | 'definitions' | 'references'
+  | 'symbols' | 'folds';
 
 export type CodeCommandValue =
   'none' | 'cursorLeft' | 'cursorLeftSelect' | 'cursorRight' | 'cursorRightSelect' | 'cursorUp'
@@ -96,6 +104,8 @@ export type CodeMotionValue =
 export type CodeOccurrenceKindValue = 'text' | 'read' | 'write';
 
 export type CodePatchLineKindValue = 'context' | 'removed' | 'added';
+
+export type CodeReplyKindValue = 'answered' | 'lost' | 'refused' | 'tooLong' | 'busy';
 
 export type CodeRowKindValue = 'line' | 'filler' | 'placeholder';
 
@@ -202,9 +212,11 @@ export type PermissionStateValue =
 export type PointerCursorValue =
   'default' | 'pointer' | 'text' | 'notAllowed' | 'crosshair' | 'colResize' | 'rowResize';
 
-export type PointerKindValue = 'mouse' | 'touch' | 'stylus';
+export type PointerKindValue = 'mouse' | 'touch' | 'stylus' | 'trackpad';
 
-export type PointerPhaseValue = 'down' | 'move' | 'up' | 'hover' | 'exit' | 'cancel' | 'scroll';
+export type PointerPhaseValue =
+  'down' | 'move' | 'up' | 'hover' | 'exit' | 'cancel' | 'scroll' | 'panZoomStart' | 'panZoomUpdate'
+  | 'panZoomEnd';
 
 export type PresenceMotionValue = 'fade' | 'slideUp';
 
@@ -215,6 +227,8 @@ export type PressableRoleValue =
 export type RadialExtentKindValue =
   'farthestCorner' | 'closestSide' | 'farthestSide' | 'closestCorner' | 'fraction' | 'dp'
   | 'closestSideCircle' | 'farthestSideCircle' | 'closestCornerCircle' | 'farthestCornerCircle';
+
+export type ScrollAlignmentValue = 'nearest' | 'start' | 'center' | 'end';
 
 export type ScrollAxisValue = 'vertical' | 'horizontal' | 'both';
 
@@ -257,7 +271,7 @@ export type SheetValueKindValue = 'empty' | 'number' | 'text' | 'boolean' | 'dat
 
 export type SizeKindValue = 'hug' | 'fill' | 'fixed' | 'windowMinus';
 
-export type SizeVariantValue = 'small' | 'medium' | 'large' | 'xLarge';
+export type SizeVariantValue = 'small' | 'medium' | 'large' | 'xLarge' | 'xSmall';
 
 export type SpaceStepValue =
   'none' | 's1' | 's2' | 's3' | 's4' | 's5' | 's6' | 's8' | 's10' | 's12' | 's16';
@@ -321,10 +335,13 @@ export type {
     AppIconUseValue as $AppIconUseValue,
     AppLifecycleStateValue as $AppLifecycleStateValue,
     BiometricResultValue as $BiometricResultValue,
+    BorderAlignValue as $BorderAlignValue,
+    BorderLineValue as $BorderLineValue,
     BoxAreaValue as $BoxAreaValue,
     BrushKindValue as $BrushKindValue,
     CodeActionKindValue as $CodeActionKindValue,
     CodeActionTriggerValue as $CodeActionTriggerValue,
+    CodeAskValue as $CodeAskValue,
     CodeCommandValue as $CodeCommandValue,
     CodeCompletionKindValue as $CodeCompletionKindValue,
     CodeCompletionTriggerValue as $CodeCompletionTriggerValue,
@@ -338,6 +355,7 @@ export type {
     CodeMotionValue as $CodeMotionValue,
     CodeOccurrenceKindValue as $CodeOccurrenceKindValue,
     CodePatchLineKindValue as $CodePatchLineKindValue,
+    CodeReplyKindValue as $CodeReplyKindValue,
     CodeRowKindValue as $CodeRowKindValue,
     CodeSignatureTriggerValue as $CodeSignatureTriggerValue,
     CodeSymbolKindValue as $CodeSymbolKindValue,
@@ -381,6 +399,7 @@ export type {
     PresenceMotionValue as $PresenceMotionValue,
     PressableRoleValue as $PressableRoleValue,
     RadialExtentKindValue as $RadialExtentKindValue,
+    ScrollAlignmentValue as $ScrollAlignmentValue,
     ScrollAxisValue as $ScrollAxisValue,
     SemanticCheckValue as $SemanticCheckValue,
     SemanticRoleValue as $SemanticRoleValue,

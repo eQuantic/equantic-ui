@@ -1,0 +1,29 @@
+{
+  "deltaBytes": 1250,
+  "routes": {
+    "/": 5794,
+    "/azulejo": 1225,
+    "/board": 1346,
+    "/charts": 1737,
+    "/code": 1289,
+    "/control-states": 1314,
+    "/diff": 1365,
+    "/field-guide": 1327,
+    "/files": 1442,
+    "/focus": 1289,
+    "/focus/fields": 1506,
+    "/focus/layers": 1353,
+    "/form": 1570,
+    "/header": 1275,
+    "/i18n": 1641,
+    "/layout": 1225,
+    "/markdown": 1257,
+    "/rows": 1762,
+    "/sheet": 1475,
+    "/sheet-goldens": 2299,
+    "/specimen-wall": 1225,
+    "/table": 1225,
+    "/week": 1385
+  },
+  "bought": "#2590: a Flexible\u0027s child fills its share on both axes, on the web as on Photon"
+}

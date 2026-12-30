@@ -58,6 +58,6 @@ internal sealed class BrandTheme : IAppTheme
     }
 
     public TypeStyle Type(TypeRole role) => Inner.Type(role);
-    public ShadowSpec Elevation(int level) => Inner.Elevation(level);
+    public IReadOnlyList<ShadowSpec> Elevation(int level) => Inner.Elevation(level);
     public float Shape(ShapeScale scale) => Inner.Shape(scale);
 }

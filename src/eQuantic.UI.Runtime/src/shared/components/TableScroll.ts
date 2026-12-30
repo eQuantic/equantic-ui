@@ -2,33 +2,56 @@ import { $eq, $PointerKindValue, $PointerPhaseValue, $ScrollAxisValue, Point, Re
 
 export class TableScroll {
     constructor() {
+        this._across = 0;
+        this._down = 0;
+        this._targetAcross = null;
+        this._targetDown = null;
+        this._sent = false;
+        this._lastTime = NaN;
         this._viewport = new Size();
+        this._gridAcross = 0;
+        this._gridDown = 0;
+        this._pinnedAcross = 0;
+        this._pinnedDown = 0;
+        this._reduceMotion = false;
+        this._barDown = false;
+        this._barAcross = false;
+        this._held = null;
+        this._honoured = null;
+        this._dragging = null;
+        this._grab = 0;
+        this._panning = false;
         this._panAt = new Point();
+        this._panTime = 0;
+        this._velocityAcross = 0;
+        this._velocityDown = 0;
+        this._autoScroll = null;
     }
 
-    _across: number = 0;
-    _down: number = 0;
-    _targetAcross: number | null = null;
-    _targetDown: number | null = null;
-    _lastTime: number = NaN;
+    _across!: number;
+    _down!: number;
+    _targetAcross!: number | null;
+    _targetDown!: number | null;
+    _sent!: boolean;
+    _lastTime!: number;
     _viewport!: Size;
-    _gridAcross: number = 0;
-    _gridDown: number = 0;
-    _pinnedAcross: number = 0;
-    _pinnedDown: number = 0;
-    _reduceMotion: boolean = false;
-    _barDown: boolean = false;
-    _barAcross: boolean = false;
-    _held: number | null = null;
-    _honoured: number | null = null;
-    _dragging: $ScrollAxisValue | null = null;
-    _grab: number = 0;
-    _panning: boolean = false;
+    _gridAcross!: number;
+    _gridDown!: number;
+    _pinnedAcross!: number;
+    _pinnedDown!: number;
+    _reduceMotion!: boolean;
+    _barDown!: boolean;
+    _barAcross!: boolean;
+    _held!: number | null;
+    _honoured!: number | null;
+    _dragging!: $ScrollAxisValue | null;
+    _grab!: number;
+    _panning!: boolean;
     _panAt!: Point;
-    _panTime: number = 0;
-    _velocityAcross: number = 0;
-    _velocityDown: number = 0;
-    _autoScroll: Point | null = null;
+    _panTime!: number;
+    _velocityAcross!: number;
+    _velocityDown!: number;
+    _autoScroll!: Point | null;
     static thickness: number = 12;
     static minThumb: number = 24;
     static smoothingPerMs: number = 0.022;
@@ -42,6 +65,10 @@ export class TableScroll {
 
     get offset(): TableOffset {
         return new TableOffset(this._across, this._down);
+    }
+
+    get reach(): TableOffset {
+        return new TableOffset(this.maxAcross, this.maxDown);
     }
 
     get viewport(): Size {
@@ -81,6 +108,7 @@ export class TableScroll {
 
     wheel(across: number, down: number, stepped: boolean, modifiers: number) {
         this.letGo();
+        if (this._sent) this.stopGliding();
         let turned = (modifiers & 1) !== 0 && across === 0 && down !== 0;
         if (turned) {
             across = down;
@@ -235,13 +263,36 @@ export class TableScroll {
         return true;
     }
 
+    goTo(offset: TableOffset, animated: boolean) {
+        this.letGo();
+        this.stopGliding();
+        let across = $eq.num.clamp(offset.across, 0, this.maxAcross, 'double');
+        let down = $eq.num.clamp(offset.down, 0, this.maxDown, 'double');
+        if (!animated || this._reduceMotion) {
+            this._across = across;
+            this._down = down;
+            return;
+        }
+        if (across !== this._across) this.glideAcross(across);
+        if (down !== this._down) this.glideDown(down);
+        this._sent = true;
+    }
+
     key(key: string, modifiers: number) {
         let both = (modifiers & (8 | 4)) !== 0;
+        if (key === 'Home') return this.jump(both ? 0 : this._across, 0);
+        if (key === 'End') return this.jump(both ? this.maxAcross : this._across, this.maxDown);
         let pageDown = Math.max(TableScroll.arrowStep, this._viewport.height - this._pinnedDown);
-        let [across, down, stepped] = (() => { const $s = key; if ($s === 'ArrowDown') return [0.0, TableScroll.arrowStep, true]; if ($s === 'ArrowUp') return [0.0, -TableScroll.arrowStep, true]; if ($s === 'ArrowRight') return [TableScroll.arrowStep, 0.0, true]; if ($s === 'ArrowLeft') return [-TableScroll.arrowStep, 0.0, true]; if ($s === 'PageDown') return [0.0, pageDown, true]; if ($s === 'PageUp') return [0.0, -pageDown, true]; if ($s === 'Home') return [both ? -(this._targetAcross ?? this._across) : 0.0, -(this._targetDown ?? this._down), false]; if ($s === 'End') return [both ? this.maxAcross - (this._targetAcross ?? this._across) : 0.0, this.maxDown - (this._targetDown ?? this._down), false]; return [0.0, 0.0, false]; })();
+        let [across, down] = (() => { const $s = key; if ($s === 'ArrowDown') return [0.0, TableScroll.arrowStep]; if ($s === 'ArrowUp') return [0.0, -TableScroll.arrowStep]; if ($s === 'ArrowRight') return [TableScroll.arrowStep, 0.0]; if ($s === 'ArrowLeft') return [-TableScroll.arrowStep, 0.0]; if ($s === 'PageDown') return [0.0, pageDown]; if ($s === 'PageUp') return [0.0, -pageDown]; return [0.0, 0.0]; })();
         if (across === 0 && down === 0) return false;
-        let left = this.wheel(across, down, stepped, 0);
+        let left = this.wheel(across, down, true, 0);
         return left.across !== across || left.down !== down;
+    }
+
+    jump(across: number, down: number) {
+        if (across === this._across && down === this._down && this._targetAcross == null && this._targetDown == null) return false;
+        this.goTo(new TableOffset(across, down), false);
+        return true;
     }
 
     static into(start: number, end: number, from: number, to: number) {
@@ -349,11 +400,19 @@ export class TableScroll {
     glideAcross(target: number) {
         if (this._targetAcross == null && this._targetDown == null) this._lastTime = NaN;
         this._targetAcross = target;
+        this._sent = false;
     }
 
     glideDown(target: number) {
         if (this._targetAcross == null && this._targetDown == null) this._lastTime = NaN;
         this._targetDown = target;
+        this._sent = false;
+    }
+
+    stopGliding() {
+        this._targetAcross = null;
+        this._targetDown = null;
+        this._sent = false;
     }
 
     land() {

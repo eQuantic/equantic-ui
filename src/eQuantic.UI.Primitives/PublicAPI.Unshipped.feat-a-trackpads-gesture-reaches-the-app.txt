@@ -1,0 +1,37 @@
+#nullable enable
+const eQuantic.UI.Primitives.Touch.PanZoomQuietMs = 150 -> int
+eQuantic.UI.Primitives.Listener.HearsPanZoom.get -> bool
+eQuantic.UI.Primitives.Listener.OnPointerPanZoomEnd.get -> System.Action<eQuantic.UI.Primitives.PointerEvent!>?
+eQuantic.UI.Primitives.Listener.OnPointerPanZoomEnd.init -> void
+eQuantic.UI.Primitives.Listener.OnPointerPanZoomStart.get -> System.Action<eQuantic.UI.Primitives.PointerEvent!>?
+eQuantic.UI.Primitives.Listener.OnPointerPanZoomStart.init -> void
+eQuantic.UI.Primitives.Listener.OnPointerPanZoomUpdate.get -> System.Action<eQuantic.UI.Primitives.PointerEvent!>?
+eQuantic.UI.Primitives.Listener.OnPointerPanZoomUpdate.init -> void
+eQuantic.UI.Primitives.PanZoomReading
+eQuantic.UI.Primitives.PanZoomReading.Deconstruct(out eQuantic.UI.Primitives.Point Pan, out eQuantic.UI.Primitives.Point PanDelta, out float Scale, out float Rotation) -> void
+eQuantic.UI.Primitives.PanZoomReading.Equals(eQuantic.UI.Primitives.PanZoomReading other) -> bool
+eQuantic.UI.Primitives.PanZoomReading.Next(float across, float down, float scale, float rotation) -> eQuantic.UI.Primitives.PanZoomReading
+eQuantic.UI.Primitives.PanZoomReading.Pan.get -> eQuantic.UI.Primitives.Point
+eQuantic.UI.Primitives.PanZoomReading.Pan.init -> void
+eQuantic.UI.Primitives.PanZoomReading.PanDelta.get -> eQuantic.UI.Primitives.Point
+eQuantic.UI.Primitives.PanZoomReading.PanDelta.init -> void
+eQuantic.UI.Primitives.PanZoomReading.PanZoomReading() -> void
+eQuantic.UI.Primitives.PanZoomReading.PanZoomReading(eQuantic.UI.Primitives.Point Pan, eQuantic.UI.Primitives.Point PanDelta, float Scale, float Rotation) -> void
+eQuantic.UI.Primitives.PanZoomReading.Rotation.get -> float
+eQuantic.UI.Primitives.PanZoomReading.Rotation.init -> void
+eQuantic.UI.Primitives.PanZoomReading.Scale.get -> float
+eQuantic.UI.Primitives.PanZoomReading.Scale.init -> void
+eQuantic.UI.Primitives.PointerEvent.Deconstruct(out eQuantic.UI.Primitives.PointerPhase Phase, out eQuantic.UI.Primitives.Point Position, out eQuantic.UI.Primitives.Point Delta, out eQuantic.UI.Primitives.PointerKind Kind, out eQuantic.UI.Primitives.PointerButtons Buttons, out eQuantic.UI.Primitives.KeyModifiers Modifiers, out int Pointer, out eQuantic.UI.Primitives.Point ScrollDelta, out double TimeMs, out eQuantic.UI.Primitives.StylusReading Stylus, out eQuantic.UI.Primitives.PanZoomReading PanZoom) -> void
+eQuantic.UI.Primitives.PointerEvent.PanZoom.get -> eQuantic.UI.Primitives.PanZoomReading
+eQuantic.UI.Primitives.PointerEvent.PanZoom.init -> void
+eQuantic.UI.Primitives.PointerEvent.PointerEvent(eQuantic.UI.Primitives.PointerPhase Phase, eQuantic.UI.Primitives.Point Position, eQuantic.UI.Primitives.Point Delta, eQuantic.UI.Primitives.PointerKind Kind, eQuantic.UI.Primitives.PointerButtons Buttons, eQuantic.UI.Primitives.KeyModifiers Modifiers, int Pointer, eQuantic.UI.Primitives.Point ScrollDelta, double TimeMs, eQuantic.UI.Primitives.StylusReading Stylus, eQuantic.UI.Primitives.PanZoomReading PanZoom) -> void
+eQuantic.UI.Primitives.PointerKind.Trackpad = 3 -> eQuantic.UI.Primitives.PointerKind
+eQuantic.UI.Primitives.PointerPhase.PanZoomEnd = 9 -> eQuantic.UI.Primitives.PointerPhase
+eQuantic.UI.Primitives.PointerPhase.PanZoomStart = 7 -> eQuantic.UI.Primitives.PointerPhase
+eQuantic.UI.Primitives.PointerPhase.PanZoomUpdate = 8 -> eQuantic.UI.Primitives.PointerPhase
+override eQuantic.UI.Primitives.PanZoomReading.GetHashCode() -> int
+static eQuantic.UI.Primitives.PanZoomReading.None.get -> eQuantic.UI.Primitives.PanZoomReading
+static eQuantic.UI.Primitives.PanZoomReading.operator !=(eQuantic.UI.Primitives.PanZoomReading left, eQuantic.UI.Primitives.PanZoomReading right) -> bool
+static eQuantic.UI.Primitives.PanZoomReading.operator ==(eQuantic.UI.Primitives.PanZoomReading left, eQuantic.UI.Primitives.PanZoomReading right) -> bool
+~override eQuantic.UI.Primitives.PanZoomReading.Equals(object obj) -> bool
+~override eQuantic.UI.Primitives.PanZoomReading.ToString() -> string

@@ -1,3 +1,5 @@
+using DefaultUIDashboard.Screens;
+using eQuantic.UI.Code.CSharp;
 using eQuantic.UI.Primitives;
 using eQuantic.UI.Server;
 using eQuantic.UI.Gtm;
@@ -11,6 +13,11 @@ builder.Services.AddSingleton(new eQuantic.Console.ConsoleIdentity
     Authority = "https://login.example.test/console-tenant",
     DisplayName = "Ada Lovelace",
 });
+
+// The C# the /csharp screen's editor is answered from: a project of the server's, with the types a page may use. Made once, since
+// making it reads the framework's references.
+var drawing = new CSharpProject();
+drawing.Add("Shapes.cs", CSharpScreen.Shapes);
 
 // Add UI services
 builder.Services.AddUI(options =>
@@ -41,6 +48,10 @@ builder.Services.AddUI(options =>
            // The files the uploads screen takes: 3D models and notes, under the policy the page reads
            // too, sent in parts to the endpoint this maps and received by the page's Server Action.
            .UseUploads(uploads => uploads.Accept(eQuantic.Console.SampleUploads.Models))
+           // The project above, for the editors of a page. Each one opened has a fork of it: what a person types is in no other's
+           // project, and a fork costs its own files and shares the references. Anyone may ask here, so anyone may read what the
+           // project declares.
+           .UseCodeServer(code => code.Serve("pad", _ => drawing.Fork().File("Program.cs"), rule => rule.AllowAnonymous()))
            // The strict Content-Security-Policy: every script and style the SDK writes carries the
            // request's nonce, GTM's hosts are the SDK's to add, and nothing here names a source. The
            // e2e suite loads every page under it and fails on a single violation (#1270).

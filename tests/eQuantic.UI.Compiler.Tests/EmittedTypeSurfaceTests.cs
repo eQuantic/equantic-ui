@@ -99,6 +99,89 @@ public class EmittedTypeSurfaceTests
             .And.MatchRegex(@"import (type )?\{[^}]*\$ProbeErrorValue[^}]*\} from ""@equantic/runtime""");
     }
 
+    /// <summary>
+    /// A record's member reads the same rule a class's does (#2937): a list of an enum was declared with the enum's C# name, which no
+    /// module exports, and a list of an interface with the interface's.
+    /// </summary>
+    [Fact]
+    public void AListInARecord_HoldsWhatItsItemsCrossAs()
+    {
+        var results = ProjectProbe.Compile("""
+            using System;
+            using System.Collections.Generic;
+
+            namespace eQuantic.UI.Sheet;
+
+            public enum ProbeAsk { Hover, List }
+
+            [Flags]
+            public enum ProbeRights { None = 0, Read = 1, Write = 2 }
+
+            public interface IProbe { }
+
+            public sealed record Serves(IReadOnlyList<ProbeAsk> Asks, ProbeAsk[] Known, IReadOnlyDictionary<string, ProbeAsk> ByName,
+                List<ProbeRights> Rights, IReadOnlyList<IProbe> Probes, IReadOnlyList<Func<int, string>> Names);
+            """);
+
+        var serves = results.Single(result => result.ComponentName == "Serves").TypeScript;
+        serves.Should().Contain("declare asks: $ProbeAskValue[];")
+            .And.Contain("declare known: $ProbeAskValue[];")
+            .And.Contain("declare rights: number[];")
+            .And.Contain("declare probes: any[];")
+            .And.Contain("declare names: ((value: number) => string)[];")
+            .And.NotMatchRegex(@"declare byName: [^;]*\bProbeAsk\b")
+            .And.MatchRegex(@"import (type )?\{[^}]*\$ProbeAskValue[^}]*\} from ""@equantic/runtime""");
+    }
+
+    /// <summary>A gate is an object with nothing in it (#2937). Declared by its C# name, the browser's own <c>Lock</c> was named, the one
+    /// the Web Locks API hands out, and the runtime's type check refused the object.</summary>
+    [Fact]
+    public void ALock_IsDeclaredAsTheObjectItIsWrittenAs()
+    {
+        var results = ProjectProbe.Compile("""
+            using System.Collections.Generic;
+            using System.Threading;
+
+            namespace eQuantic.UI.Sheet;
+
+            public sealed class Gated
+            {
+                private readonly Lock _gate = new();
+                private readonly List<Lock> _others = [];
+                private int _count;
+
+                public int Next()
+                {
+                    lock (_gate) return ++_count + _others.Count;
+                }
+            }
+            """);
+
+        var gated = results.Single(result => result.ComponentName == "Gated").TypeScript;
+        gated.Should().Contain("_gate!: object;").And.Contain("this._gate = {};").And.Contain("_others!: object[];");
+    }
+
+    /// <summary>The runtime's class for a match is named by no C#, so a record that keeps one annotated a name its module never
+    /// imported.</summary>
+    [Theory]
+    [InlineData("Match Found", "found: RegexMatch;", "RegexMatch")]
+    [InlineData("IReadOnlyList<Match> Found", "found: RegexMatch[];", "RegexMatch")]
+    [InlineData("Group[] Found", "found: RegexGroup[];", "RegexGroup")]
+    public void ARecordThatKeepsAMatch_ImportsItsClass(string member, string declared, string imported)
+    {
+        var results = ProjectProbe.Compile($$"""
+            using System.Collections.Generic;
+            using System.Text.RegularExpressions;
+
+            namespace eQuantic.UI.Sheet;
+
+            public sealed record Search({{member}});
+            """);
+
+        results.Single(result => result.ComponentName == "Search").TypeScript.Should().Contain(declared)
+            .And.MatchRegex($$"""import \{[^}]*\b{{imported}}\b[^}]*\} from "@equantic/runtime";""");
+    }
+
     [Fact]
     public void AnArrayOfAFlagsEnum_StaysANumberArray()
     {
@@ -246,11 +329,9 @@ public class EmittedTypeSurfaceTests
     }
 
     /// <summary>
-    /// An ordering's key selector is typed by the element it compares. It was written to a bare
-    /// <c>const _k = (filler) => …</c> inside the comparator, where nothing gives the lambda a type,
-    /// and the runtime's own build refused the implicit <c>any</c> (the code engine's row map sorts
-    /// its fillers). Typed through the comparator's own parameter, the key is checked again. Plain
-    /// JavaScript, which the conformance harness and the playground run, carries no annotation.
+    /// An ordering's key selector stands where the runtime's own signature types it, by the element of the
+    /// source: alone in a <c>const</c> nothing gave the lambda a type, and the runtime's build refused the
+    /// implicit <c>any</c> (the code engine's row map sorts its fillers).
     /// </summary>
     [Fact]
     public void AnOrderingsKeySelector_IsTypedByTheElementItCompares()
@@ -259,11 +340,8 @@ public class EmittedTypeSurfaceTests
             public List<string> Sorted(List<string> items) => items.OrderBy(item => item.Length).ThenBy(item => item).ToList();
             """);
 
-        // The lambda's own annotation, when it has one, is the same type: the key is typed either way.
-        System.Text.RegularExpressions.Regex.Matches(ts, @"const \$k: \(\$element: typeof \$a\) => any = \(\(item(: string)?\) => item")
-            .Count.Should().Be(2, "both keys of the ordering are typed through the element they compare");
-        TestHelper.ConvertExpression("new List<string>().OrderBy(item => item.Length)")
-            .Should().Contain("const $k = ((item) => item.length);").And.NotContain("typeof a");
+        ts.Should().MatchRegex(@"\$eq\.query\.thenBy\(\$eq\.query\.orderBy\(items, \(item(: string)?\) => item\.length, ")
+            .And.NotContain("const $k");
     }
 
     /// <summary>

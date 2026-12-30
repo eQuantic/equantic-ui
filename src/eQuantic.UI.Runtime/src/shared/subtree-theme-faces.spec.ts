@@ -32,8 +32,8 @@ const variable = (name: string, value: string) => atomicClass(hashState(declarat
 function faced(text: string, mono = 'Victor Mono'): AppTheme {
   return {
     ...photonTheme,
-    textFamily: new FontFamily(text),
-    monoFamily: new FontFamily(mono),
+    textFamily: new FontFamily(text, []),
+    monoFamily: new FontFamily(mono, []),
   } as AppTheme;
 }
 
@@ -47,9 +47,9 @@ class Page extends StatefulComponent {
     return this.tree();
   }
 
-  /** The page's own state changes: it builds and lowers whole. */
+  /** Something no build is told of changes (a theme, a language): the page builds and lowers whole. */
   rebuild(): void {
-    this.setState(() => {});
+    this._scheduleRender();
   }
 }
 
@@ -183,8 +183,8 @@ describe('a section keeps its faces through the renders the page makes', () => {
 
     expect(
       lowered,
-      'the section read what its child lowered to, so the page lowered whole, its other component too',
-    ).toBe(2);
+      'the section read what its child lowered to, so the page lowered whole, where its other component stood',
+    ).toBe(1);
     expect(patched).toBe(whole);
     const classes = scopeClasses(container);
     expect(classes.filter((name) => name === 'eq-face-scope')).toHaveLength(1);
@@ -202,8 +202,8 @@ describe('a section keeps its faces through the renders the page makes', () => {
 
     expect(
       lowered,
-      'both components that share the root were reached, so the page lowered whole',
-    ).toBe(3);
+      'both components that share the root were reached, so the page lowered whole, where the one beside them stood',
+    ).toBe(2);
     expect(patched).toBe(whole);
     const classes = scopeClasses(container);
     expect(classes.filter((name) => name === 'eq-face-scope')).toHaveLength(1);
@@ -269,14 +269,13 @@ describe('a family a section ships', () => {
     const vocabulary = await import('./vocabulary');
     const values = await import('./value-types');
     const { photonTheme: theme } = await import('./design-system.generated');
-    const shipped = new values.FontFamily(
-      'Fraunces',
+    const shipped = new values.FontFamily('Fraunces', [
       new values.FontFile('Acme.App', 'eQuantic.UI.Fonts/Fraunces.ttf', 400, 400),
-    );
+    ]);
     const section = {
       ...theme,
       textFamily: shipped,
-      monoFamily: new values.FontFamily('Victor Mono'),
+      monoFamily: new values.FontFamily('Victor Mono', []),
     } as AppTheme;
 
     lowerVisualNode(
@@ -326,8 +325,8 @@ describe('a section measures in its faces', () => {
     const { photonTheme: theme } = await import('./design-system.generated');
     const section = {
       ...theme,
-      textFamily: new values.FontFamily('Fraunces'),
-      monoFamily: new values.FontFamily('Victor Mono'),
+      textFamily: new values.FontFamily('Fraunces', []),
+      monoFamily: new values.FontFamily('Victor Mono', []),
     } as AppTheme;
 
     lowerVisualNode(new vocabulary.Theme(section, new CodeBlock('let x = 1;', 'csharp')) as never, {
@@ -349,7 +348,7 @@ describe('a section measures in its faces', () => {
     const { measurePhotonText, setPhotonTheme } = await import('./photon-context');
     const values = await import('./value-types');
     const { photonTheme: theme } = await import('./design-system.generated');
-    setPhotonTheme({ ...theme, monoFamily: new values.FontFamily('Probe Mono') } as AppTheme);
+    setPhotonTheme({ ...theme, monoFamily: new values.FontFamily('Probe Mono', []) } as AppTheme);
     // What the page's theme stylesheet declares for its code face on `:root`.
     document.documentElement.style.setProperty('--eq-font-mono', `"Probe Mono", ${MONO_FALLBACK}`);
     const plain = { ...theme, textFamily: undefined, monoFamily: undefined } as AppTheme;
@@ -396,7 +395,7 @@ describe('a section measures in its faces', () => {
         : new List([new ListItem(code)], true, new slots.ListTheme({ itemHeight: 61 }));
     const drawn = new VisualNodeComponent(
       node as never,
-      theme(base, (name) => new values.FontFamily(name)),
+      theme(base, (name) => new values.FontFamily(name, [])),
     ).render();
     return { drawn, fonts, markup: JSON.stringify(drawn) };
   }
@@ -448,7 +447,7 @@ describe('a section measures in its faces', () => {
     const values = await import('./value-types');
     const { CodeBlock } = await import('./components/CodeBlock');
     const { photonTheme: theme } = await import('./design-system.generated');
-    const section = { ...theme, monoFamily: new values.FontFamily('Victor Mono') } as AppTheme;
+    const section = { ...theme, monoFamily: new values.FontFamily('Victor Mono', []) } as AppTheme;
     const asked: unknown[][] = [];
     const owner = {
       theme,
@@ -509,7 +508,7 @@ describe("a carried item's copy keeps its section's faces", () => {
         : real(element),
     );
 
-    const copy = lift(item, {} as never, []);
+    const copy = lift(item, {} as never);
 
     expect(copy.parentElement, 'the copy stands outside the section').toBe(document.body);
     expect(copy.style.getPropertyValue('--eq-font-family')).toBe(FRAUNCES);

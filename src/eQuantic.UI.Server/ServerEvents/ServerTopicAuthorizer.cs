@@ -1,8 +1,5 @@
 using eQuantic.UI.Primitives;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Authorization.Policy;
 using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace eQuantic.UI.Server;
 
@@ -42,51 +39,8 @@ internal sealed class ServerTopicAuthorizer(IReadOnlyList<ServerTopicTemplate> t
         var context = new ServerTopicContext(connectionId, topic, values, http);
         foreach (var rule in ruling)
         {
-            if (!await AllowsAsync(rule, context, http)) return ServerTopicRefusalReason.Forbidden;
+            if (!await rule.Requirement.AllowsAsync(context, http)) return ServerTopicRefusalReason.Forbidden;
         }
         return context;
-    }
-
-    /// <summary>Whether <paramref name="rule"/> lets the request hear the topic.</summary>
-    private static async ValueTask<bool> AllowsAsync(ServerTopicRule rule, ServerTopicContext context, HttpContext http)
-    {
-        if (rule.IsAnonymous) return true;
-
-        if (rule.RequiresAuthenticatedUser || rule.Policies.Count > 0)
-        {
-            // As ASP.NET Core's authorization middleware evaluates an endpoint's: the policies combined,
-            // their authentication schemes authenticated (the request's principal becomes the one they
-            // answer), then their requirements, with the topic as the resource. Evaluating the
-            // requirements alone against the request's principal let the default scheme's user meet
-            // a policy restricted to another scheme, a bearer token's for one (#647). No authorization
-            // registered means no policy can be met: refused, not waved through.
-            var provider = http.RequestServices.GetService<IAuthorizationPolicyProvider>();
-            var evaluator = http.RequestServices.GetService<IPolicyEvaluator>();
-            if (provider is null || evaluator is null) return false;
-            var policy = await PolicyOf(rule, provider);
-            var authenticated = await evaluator.AuthenticateAsync(policy, http);
-            if (!(await evaluator.AuthorizeAsync(policy, authenticated, http, context)).Succeeded) return false;
-        }
-
-        foreach (var authorize in rule.Delegates)
-        {
-            if (!await authorize(context)) return false;
-        }
-        return true;
-    }
-
-    /// <summary>The rule's policies as one, the app's default policy standing for a rule that asks only
-    /// for a signed-in user, as <c>RequireAuthorization()</c> on an endpoint does.</summary>
-    private static async Task<AuthorizationPolicy> PolicyOf(ServerTopicRule rule, IAuthorizationPolicyProvider provider)
-    {
-        var combined = new AuthorizationPolicyBuilder();
-        if (rule.RequiresAuthenticatedUser) combined.Combine(await provider.GetDefaultPolicyAsync());
-        foreach (var name in rule.Policies)
-        {
-            combined.Combine(await provider.GetPolicyAsync(name)
-                             ?? throw new InvalidOperationException(
-                                 $"The topic template '{rule.Template}' requires the authorization policy '{name}', and the app registers none of that name."));
-        }
-        return combined.Build();
     }
 }

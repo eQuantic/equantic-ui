@@ -19,7 +19,8 @@ import { exception } from './exceptions';
 import { sameBy } from './key-equality';
 import { comparerOf, type Ordering } from './ordering';
 import { checked } from './overflow';
-import { Query } from './query';
+import { eachOf, Query } from './query';
+import { comparisonOf, type SortOrder } from './sort';
 import { readAsACollection } from './sorted';
 
 /**
@@ -124,6 +125,45 @@ export function min<T>(
   nullable: boolean,
 ): unknown {
   return extreme(source, selector, ordering, nullable, -1);
+}
+
+/**
+ * The element with the largest (`direction` 1) or the smallest (-1) key, by .NET's `MaxBy` and `MinBy`: each key
+ * read once, in the source's order, a null one passed over while any other is there, the first of two equal ones
+ * kept, and an empty sequence of a type that takes a null answers one. The keys of both sides were read again at
+ * every comparison and compared by `<`, whatever their type (#2767, #2991).
+ */
+function extremeBy<T, K>(
+  source: Iterable<T> | string,
+  key: ((item: T) => K) | null | undefined,
+  order: SortOrder<K>,
+  nullable: boolean,
+  direction: 1 | -1,
+): T {
+  if (source == null) throw nullArgument('source');
+  if (key == null) throw nullArgument('keySelector');
+  const compare = comparisonOf(order);
+  let best: { value: T; key: K } | undefined;
+  eachOf(source, (value) => {
+    const read = key(value);
+    if (best === undefined || (read != null && (best.key == null || compare(read, best.key) * direction > 0))) {
+      best = { value, key: read };
+    }
+    return true;
+  });
+  if (best !== undefined) return best.value;
+  if (nullable) return null as T;
+  throw exception('System.InvalidOperationException', NO_ELEMENTS);
+}
+
+/** `MaxBy(keySelector)`, a comparer handed to it in `order`. */
+export function maxBy<T, K>(source: Iterable<T> | string, key: (item: T) => K, order: SortOrder<K>, nullable = false): T {
+  return extremeBy(source, key, order, nullable, 1);
+}
+
+/** `MinBy(keySelector)`, a comparer handed to it in `order`. */
+export function minBy<T, K>(source: Iterable<T> | string, key: (item: T) => K, order: SortOrder<K>, nullable = false): T {
+  return extremeBy(source, key, order, nullable, -1);
 }
 
 /**

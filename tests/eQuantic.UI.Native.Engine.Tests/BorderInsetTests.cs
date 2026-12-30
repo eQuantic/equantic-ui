@@ -33,8 +33,7 @@ public class BorderInsetTests
         var box = Layout(new BoxStyle
         {
             Padding = EdgeInsets.All(4),
-            BorderWidth = 2,
-            BorderColor = new ColorToken(Color.FromRgb(0, 0, 0)),
+            Border = new Border(2, new ColorToken(Color.FromRgb(0, 0, 0))),
         });
         var child = box.Children[0];
 
@@ -50,9 +49,7 @@ public class BorderInsetTests
         var box = Layout(new BoxStyle
         {
             Padding = EdgeInsets.All(4),
-            BorderWidth = 3,
-            BorderColor = new ColorToken(Color.FromRgb(0, 0, 0)),
-            BorderSides = BorderSides.Start,
+            Border = Border.Only(BorderSides.Start, 3, new ColorToken(Color.FromRgb(0, 0, 0))),
         });
         var child = box.Children[0];
 
@@ -60,5 +57,26 @@ public class BorderInsetTests
         (child.Bounds.Y - box.Bounds.Y).Should().Be(4, "and no border is drawn on the top");
         box.Bounds.Width.Should().Be(21);
         box.Bounds.Height.Should().Be(18);
+    }
+
+    /// <summary>A border centred on the edge keeps the half of it inside the box, one outside it keeps nothing, and one
+    /// drawn over the box takes no room at all (#712).</summary>
+    [Theory]
+    [InlineData(BorderAlign.Center, false, 6, 22)]
+    [InlineData(BorderAlign.Outside, false, 4, 18)]
+    [InlineData(BorderAlign.Inside, true, 4, 18)]
+    public void ABorderOffTheInside_KeepsOnlyItsPartInsideTheEdge(BorderAlign align, bool overlay, float inset, float size)
+    {
+        var box = Layout(new BoxStyle
+        {
+            Padding = EdgeInsets.All(4),
+            Border = new Border(4, new ColorToken(Color.FromRgb(0, 0, 0))) { Align = align, Overlay = overlay },
+        });
+        var child = box.Children[0];
+
+        (child.Bounds.X - box.Bounds.X).Should().Be(inset);
+        (child.Bounds.Y - box.Bounds.Y).Should().Be(inset);
+        box.Bounds.Width.Should().Be(size);
+        box.Bounds.Height.Should().Be(size);
     }
 }

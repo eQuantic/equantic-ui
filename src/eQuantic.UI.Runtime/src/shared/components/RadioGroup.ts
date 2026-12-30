@@ -1,4 +1,4 @@
-import { $eq, Adjustable, Box, BoxStyle, BuildContext, Column, ContentStyle, CornerRadii, LabelPart, Pressable, Row, SelectionControlsTheme, SizeValue, Sizing, StatelessComponent, Text, VisualNode, VisualNodeExtensions } from "../runtime-exports";
+import { $eq, Adjustable, Border, Box, BoxStyle, BuildContext, Column, ContentStyle, CornerRadii, LabelPart, Pressable, Row, SelectionControlsTheme, SizeValue, Sizing, StatelessComponent, Text, VisualNode, VisualNodeExtensions } from "../runtime-exports";
 import { ControlMetrics$atDensity } from "./ControlMetrics$atDensity";
 
 export class RadioGroup extends StatelessComponent {
@@ -35,7 +35,7 @@ export class RadioGroup extends StatelessComponent {
             let isSelected = i === this.selected;
             let index = i;
             let circleContent = isSelected ? VisualNodeExtensions.centered(new Box(new BoxStyle({ width: dot, height: dot, background: primary.base, cornerRadius: new CornerRadii(theme.shape('full')) }))) : null;
-            let circle = new Box(new BoxStyle({ width: side, height: side, cornerRadius: new CornerRadii(theme.shape('full')), borderWidth: slot?.borderWidth ?? 2, borderColor: isSelected ? primary.base : slot?.borderColor ?? theme.borderStrong }), circleContent);
+            let circle = new Box(new BoxStyle({ width: side, height: side, cornerRadius: new CornerRadii(theme.shape('full')), border: new Border(slot?.borderWidth ?? 2, isSelected ? primary.base : slot?.borderColor ?? theme.borderStrong) }), circleContent);
             let row = new Row(slot?.labelGap ?? 12, 'start', 'center', false, null, null, { cross: 'center', width: SizeValue.fill, height: slot?.radioRowHeight ?? 44 });
             row.add(circle);
             let textColor = this.disabled ? theme.textMuted : theme.textPrimary;

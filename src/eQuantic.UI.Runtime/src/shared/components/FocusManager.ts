@@ -12,14 +12,37 @@ import { TraversalStop } from "./TraversalStop";
 
 export class FocusManager {
     constructor(leavesViewAtRoot: boolean, boundsOf: (value: any) => Rect) {
+        this._leavesViewAtRoot = false;
         this._none = [];
         this._stops = [];
+        this._modal = null;
+        this._modalPosition = null;
         this._layers = [];
         this._closed = [];
+        this._entering = null;
+        this._giving = null;
+        this._watched = null;
         this._nodes = [];
         this._spare = [];
+        this._frame = 0;
+        this._primary = null;
+        this._chain = null!;
+        this._lost = null;
+        this._lostChain = null!;
+        this._lostPlace = -1;
+        this._lostField = false;
+        this._replaced = null;
+        this._primaryNode = null;
+        this._suspended = false;
+        this._told = null!;
+        this._toldOwner = null;
+        this._request = null;
+        this._boundsOf = null!;
         this._boxes = $eq.collections.dictionary<number, Rect>();
         this._noSteps = [];
+        this._steps = null!;
+        this._stepsEnd = null;
+        this.requestAsked = null;
         this._leavesViewAtRoot = leavesViewAtRoot;
         this._boundsOf = boundsOf;
         this._chain = this._none;
@@ -28,35 +51,37 @@ export class FocusManager {
         this._steps = this._noSteps;
     }
 
-    _leavesViewAtRoot: boolean = false;
+    _leavesViewAtRoot!: boolean;
     _none!: FocusAttachment[];
     _stops!: TraversalStop[];
-    _modal: FocusScopeNode | null = null;
-    _modalPosition: any = null;
+    _modal!: FocusScopeNode | null;
+    _modalPosition!: any;
     _layers!: LayerFocus[];
     _closed!: FocusScopeNode[];
-    _entering: LayerFocus | null = null;
-    _giving: LayerFocus | null = null;
-    _watched: LayerFocus | null = null;
+    _entering!: LayerFocus | null;
+    _giving!: LayerFocus | null;
+    _watched!: LayerFocus | null;
     _nodes!: FocusNode[];
     _spare!: FocusNode[];
-    _frame: number = 0;
-    _primary: any = null;
-    _chain: FocusAttachment[] = null!;
-    _lost: any = null;
-    _lostChain: FocusAttachment[] = null!;
-    _lostPlace: number = -1;
-    _primaryNode: FocusNode | null = null;
-    _suspended: boolean = false;
-    _told: FocusAttachment[] = null!;
-    _toldOwner: FocusNode | null = null;
-    _request: FocusRequest | null = null;
-    _boundsOf: (value: any) => Rect = null!;
+    _frame!: number;
+    _primary!: any;
+    _chain!: FocusAttachment[];
+    _lost!: any;
+    _lostChain!: FocusAttachment[];
+    _lostPlace!: number;
+    _lostField!: boolean;
+    _replaced!: FocusMove | null;
+    _primaryNode!: FocusNode | null;
+    _suspended!: boolean;
+    _told!: FocusAttachment[];
+    _toldOwner!: FocusNode | null;
+    _request!: FocusRequest | null;
+    _boundsOf!: (value: any) => Rect;
     _boxes!: any;
     _noSteps!: DirectionalStep[];
-    _steps: DirectionalStep[] = null!;
-    _stepsEnd: any = null;
-    requestAsked: (() => void) | null = null;
+    _steps!: DirectionalStep[];
+    _stepsEnd!: any;
+    requestAsked!: (() => void) | null;
 
     get primaryFocus(): FocusNode | null {
         return this._toldOwner;
@@ -138,7 +163,9 @@ export class FocusManager {
         this._nodes = shown;
         for (const node of $eq.collections.listWalk(shown)) { let scope: any; let child: any; if ((node instanceof FocusScopeNode && (scope = node, true)) && (child = scope.focusedChild) != null && !(child.enclosingScope === scope)) scope.focusedChild = null; }
         if (this._primary != null && this.indexOfStop(this._primary) < 0 && !this.isModalPosition(this._primary)) {
-            this._primary = null;
+            this._replaced = this.inPlaceOfTheField();
+            let moved: any; 
+            this._primary = (moved = this._replaced) != null ? moved.to : null;
             this.forgetSteps();
         }
         this.settle(this.chainOf(this._primary));
@@ -164,6 +191,8 @@ export class FocusManager {
     }
 
     focused(position: any) {
+        let moved: any; 
+        if (position == null && (moved = this._replaced) != null) position = moved.to;
         this._primary = position;
         if (!(position === this._stepsEnd)) this.forgetSteps();
         let chain = this.chainOf(position);
@@ -203,8 +232,10 @@ export class FocusManager {
     takeRequest() {
         let entering = this._entering;
         let giving = this._giving;
+        let replaced = this._replaced;
         this._entering = null;
         this._giving = null;
+        this._replaced = null;
         let owed = giving;
         for (const layer of $eq.collections.listWalk(this._layers)) {
             if (layer.placed) continue;
@@ -222,7 +253,7 @@ export class FocusManager {
         } else if (asked == null && giving != null) move = this.givenBack(giving);
         if (this.isInAClosedLayer(this._lostChain)) this._lostPlace = -1;
         $eq.collections.listClear(this._closed);
-        return move;
+        return move ?? replaced;
     }
 
     enterLayer() {
@@ -326,6 +357,24 @@ export class FocusManager {
         this._lost = this._primary;
         this._lostChain = this._chain;
         this._lostPlace = this.placeOf(this._primary, this._chain, beneath);
+        this._lostField = $eq.collections.item(this._stops, this.indexOfStop(this._primary)).takesText && this.onlyStopOf(this._primaryNode) >= 0;
+    }
+
+    onlyStopOf(node: FocusNode | null) {
+        let only = -1;
+        if (node == null) return only;
+        for (let i = 0; i < $eq.collections.count(this._stops); i = i + 1 | 0) {
+            if (!(FocusManager.ownerOf($eq.collections.item(this._stops, i).chain) === node)) continue;
+            if (only >= 0) return -1;
+            only = i;
+        }
+        return only;
+    }
+
+    inPlaceOfTheField() {
+        let at = this._lostField ? this.onlyStopOf(this._primaryNode) : -1;
+        if (at < 0 || !$eq.collections.item(this._stops, at).takesText || !this.inModal(at) || !this.requestable(at)) return null;
+        return new FocusMove($eq.collections.item(this._stops, at).position, false, false, false, null, this._primary);
     }
 
     placeOf(position: any, chain: FocusAttachment[], beneath: FocusScopeNode | null) {
