@@ -99,8 +99,8 @@ public class AServerOnlyMemberNobodyNamesTests
     public void ARecordBesideOneThatKeepsItsEquality_IsCompared()
     {
         var told = Told("public record Note(int N) { public virtual bool Equals(Note? other) => other is not null && N == other.N; public override int GetHashCode() => N; } "
-            + "public record Memo(int N) : Note(N); public record Letter(int N) : Note(N) { [ServerOnly] public virtual bool Equals(Letter? other) => other is not null; public override int GetHashCode() => N; }",
-            [new("==", "return new Memo(1) == new Memo(1);"), new("== of a type parameter only the other heir's sibling is", "static bool Same<T>(T a, T b) where T : Memo => a == b; return Same(new Memo(1), new Memo(1));"), new("Equals", "return new Memo(1).Equals(new Memo(1));"), new("Contains", "return new List<Memo> { new(1) }.Contains(new Memo(1));")], inAProject: false);
+            + "public record Jotting(int N) : Note(N); public record Letter(int N) : Note(N) { [ServerOnly] public virtual bool Equals(Letter? other) => other is not null; public override int GetHashCode() => N; }",
+            [new("==", "return new Jotting(1) == new Jotting(1);"), new("== of a type parameter only the other heir's sibling is", "static bool Same<T>(T a, T b) where T : Jotting => a == b; return Same(new Jotting(1), new Jotting(1));"), new("Equals", "return new Jotting(1).Equals(new Jotting(1));"), new("Contains", "return new List<Jotting> { new(1) }.Contains(new Jotting(1));")], inAProject: false);
 
         string.Join("\n", told.SelectMany(lines => lines)).Should().BeEmpty();
     }
@@ -138,6 +138,7 @@ public class AServerOnlyMemberNobodyNamesTests
     [InlineData("public class C(int start) : IComparable<T> { public int N { get; } = start; [ServerOnly] public int CompareTo(T? other) => 0; } public class T(int start) : C(start), IComparable<object> { public int CompareTo(object? other) => N.CompareTo(((T)other!).N); }", null)]
     [InlineData("public class C(int start) : IComparable<T> { public int N { get; } = start; public int CompareTo(T? other) => N.CompareTo(other!.N); } public class T(int start) : C(start), IComparable<object> { [ServerOnly] public int CompareTo(object? other) => 0; }", "Held.T.CompareTo'")]
     [InlineData("public class T(int start) : IComparable, IComparable<T> { public int N { get; } = start; [ServerOnly] int IComparable.CompareTo(object? other) => 0; public int CompareTo(T? other) => N.CompareTo(other!.N); }", null)]
+    [InlineData("public class C(int start) : IComparable<C> { public int N { get; } = start; public int CompareTo(C? other) => N.CompareTo(other!.N); } public class T(int start) : C(start), IComparable { [ServerOnly] int IComparable.CompareTo(object? other) => 0; }", null)]
     [InlineData("public interface IRanked<X> : IComparable<X>; public class C(int start) : IComparable<C> { public int N { get; } = start; [ServerOnly] public int CompareTo(C? other) => 0; } public class T(int start) : C(start), IRanked<T> { public int CompareTo(T? other) => N.CompareTo(other!.N); }", null)]
     [InlineData("public class C(int start) : IComparable<C> { public int N { get; } = start; [ServerOnly] public int CompareTo(C? other) => 0; } public class T(int start) : C(start), IComparable { public int CompareTo(object? other) => N.CompareTo(((T)other!).N); }", "Held.C.CompareTo'")]
     public void AnOrderIsTheOneDotNetLooksUp(string types, string? refused)
@@ -214,6 +215,33 @@ public class AServerOnlyMemberNobodyNamesTests
             [new("a tuple of two", "return (new R(1), new B(1)) == (new R(11), new B(2));")], inAProject: false);
 
         told[0].Should().ContainSingle().Which.Should().Contain("EQ2010").And.Contain("R.Equals'");
+    }
+
+    /// <summary>A sequence that is refused where a function of the app's is handed it is not told again where .NET walks what the function
+    /// answers.</summary>
+    [Fact]
+    public void WhatAFunctionIsHanded_IsToldThere()
+    {
+        var told = Told("public class Bag : IEnumerable<int> { [ServerOnly] public IEnumerator<int> GetEnumerator() { yield return 1; } System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator(); } "
+            + "public static class Of { public static IEnumerable<int> It(IEnumerable<int> all) => all; }",
+            [new("a text of it", "return string.Join(\",\", Of.It(new Bag().Take(1)));")], inAProject: false);
+
+        told[0].Should().ContainSingle().Which.Should().Contain("'Held.Bag.GetEnumerator' is HOST ONLY");
+    }
+
+    /// <summary>The member that is named is the one that runs, the record's own, and not the <c>object.Equals</c> it is reached by.</summary>
+    [Fact]
+    public void ARecordsEquality_IsToldByTheOneThatRuns()
+    {
+        var told = Told("public record B(int N) { [ServerOnly] public virtual bool Equals(B? other) => other is not null; public override int GetHashCode() => 1; } public record K(int N) : B(N); "
+            + "public record struct S(int N) { [ServerOnly] public bool Equals(S other) => true; public override int GetHashCode() => 1; }",
+            [new("object.Equals", "return Equals(new B(1), new B(2));"), new("the default comparer over an heir", "return EqualityComparer<K>.Default.Equals(new K(1), new K(2));"),
+             new("== of a nullable", "S? a = new S(1); return a == new S(2);")], inAProject: false);
+
+        told.Should().OnlyContain(lines => lines.Count == 1);
+        told[0][0].Should().Contain("'Held.B.Equals' is HOST ONLY");
+        told[1][0].Should().Contain("'Held.B.Equals' is HOST ONLY");
+        told[2][0].Should().Contain("'Held.S.Equals' is HOST ONLY");
     }
 
     /// <summary>The <c>Equals</c> C# writes for a base calls the one its own base writes, which is told where <c>base.Equals</c> is written. An

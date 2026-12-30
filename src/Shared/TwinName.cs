@@ -64,11 +64,13 @@ internal static class TwinName
     /// a trailing <c>$</c> as a local does (<see cref="JsNames.Untaken"/>): <c>class function</c> went out
     /// as <c>export class function</c>, which no module parses (#934), and a class of the app's named
     /// <c>Math</c> was imported under that name, so <c>System.Math.Max</c> beside it called the class
-    /// (#890). A nested type's name follows its owner's and a <c>$</c>, so it is never one of them.
+    /// (#890). One that starts as a variable does, <c>class item</c>, takes one too, so a variable of its name is not
+    /// found in its place (<see cref="JsNames.OfType"/>, #2919). A nested type's name follows its owner's and a
+    /// <c>$</c>, so it is never one of them.
     /// </para>
     /// </summary>
     public static string OfNested(string? ownerTwin, string name) =>
-        ownerTwin is null ? JsNames.Untaken(name) : ownerTwin + "$" + name;
+        ownerTwin is null ? JsNames.OfType(name) : ownerTwin + "$" + name;
 
     /// <summary>
     /// Whether a type's owners let it cross (#584): one declared inside a type marked <c>[ServerOnly]</c>

@@ -1,5 +1,7 @@
 using System.Buffers.Binary;
 using System.Runtime.CompilerServices;
+using System.Text.Json;
+using eQuantic.UI.Build;
 using FluentAssertions;
 using Xunit;
 
@@ -76,6 +78,41 @@ public sealed class AppIconVectorsSdkTests : IDisposable
     }
 
     /// <summary>
+    /// Android is told of each file of its icon by name, before the file exists, so the names the SDK declares and the
+    /// files the tool writes are the same, each under the name it has in the package (#3344).
+    /// </summary>
+    [Fact]
+    public void OnAndroid_EveryFileTheSdkDeclaresIsWrittenWhereItSays()
+    {
+        var declared = Declared();
+
+        declared.Select(file => file.Link).Should().BeEquivalentTo(
+            AndroidIcons.Files("Resources").Select(file => file.Replace('\\', '/')));
+        declared.Should().OnlyContain(file => File.Exists(Path.Combine(_dir, file.Path)));
+        declared.Should().OnlyContain(file => file.Path.Replace('\\', '/').EndsWith(file.Link.Substring("Resources".Length)));
+    }
+
+    /// <summary>An app with an adaptive icon of its own, whose layers move apart, keeps it: two of one name do not build.</summary>
+    [Fact]
+    public void OnAndroid_AnAdaptiveIconOfTheAppsOwnStands()
+    {
+        Directory.CreateDirectory(Path.Combine(_dir, "Resources", "mipmap-anydpi-v26"));
+        File.WriteAllText(Path.Combine(_dir, "Resources", "mipmap-anydpi-v26", "ic_launcher.xml"), "<adaptive-icon/>");
+
+        Declared().Select(file => file.Link).Should().HaveCount(5).And.OnlyContain(link => link.EndsWith("ic_launcher_artwork.png"));
+    }
+
+    /// <summary>The resources the SDK declares for the icon, once its target has run.</summary>
+    private List<(string Path, string Link)> Declared()
+    {
+        var output = Draw("-t:EqAndroidIcon", "-p:_EqPlatform=android", "-getItem:AndroidResource");
+        using var json = JsonDocument.Parse(output[output.IndexOf('{')..]);
+        return json.RootElement.GetProperty("Items").GetProperty("AndroidResource").EnumerateArray()
+            .Where(item => item.TryGetProperty("_EqAppIcon", out var mark) && mark.GetString() == "true")
+            .Select(item => (item.GetProperty("Identity").GetString()!, item.GetProperty("Link").GetString()!)).ToList();
+    }
+
+    /// <summary>
     /// The icon drawn with no target framework, as restore draws it for every platform an app could ask for:
     /// its Android mipmaps come out of the same catalog.
     /// </summary>
@@ -121,7 +158,7 @@ public sealed class AppIconVectorsSdkTests : IDisposable
     }
 
     private string Mipmap(string bucket) =>
-        Path.Combine(_dir, "Assets", ".generated", "android", "res", $"mipmap-{bucket}", "ic_launcher.png");
+        Path.Combine(_dir, "Assets", ".generated", "android", "res", $"mipmap-{bucket}", "ic_launcher_artwork.png");
 
     /// <summary>The colour at the centre of the PNG at <paramref name="path"/>, as red, green and blue.</summary>
     private static (int R, int G, int B) CentreOf(string path)
@@ -142,7 +179,7 @@ public sealed class AppIconVectorsSdkTests : IDisposable
     /// The native SDK's <paramref name="target"/> on a consumer in the test's folder, with this build's eqicon
     /// and tasks. The catalog is not asked for: the icon's target writes it first, or this fails.
     /// </summary>
-    private void Draw(string target, string platform)
+    private string Draw(string target, string platform, params string[] more)
     {
         var sdkDir = Path.Combine(RepoRoot(), "src", "eQuantic.UI.Sdk.Native", "Sdk");
         var project = Path.Combine(_dir, "Acme.Probe.csproj");
@@ -164,7 +201,9 @@ public sealed class AppIconVectorsSdkTests : IDisposable
         [
             "msbuild", project, "-nologo", target, platform,
             $"-p:_EqIconToolDir={tools}", $"-p:_EqTasksAssembly={Path.Combine(tools, "eQuantic.UI.Sdk.Tasks.dll")}",
+            .. more,
         ], Deadline, RepoRoot());
         exit.Should().Be(0, $"the icon draws Vectors.Launcher, which the catalog beside it defines:\n{output}{error}");
+        return output;
     }
 }

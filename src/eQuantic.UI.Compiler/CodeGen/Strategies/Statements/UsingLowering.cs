@@ -13,43 +13,95 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies.Statements;
 /// </summary>
 public static class UsingLowering
 {
-    public static JsStatement Dispose(string resource, bool isAsync)
+    /// <summary>
+    /// The resources <paramref name="declaration"/> names, and what each is held for, <paramref name="rest"/>. C# reads
+    /// <c>using (A a = One(), B b = Two())</c> as one <c>using</c> inside the other, so each is declared in the <c>try</c> of
+    /// the one before it: a second that throws where it is made leaves the first disposed, and they are disposed from the last
+    /// to the first. The statement declared the first alone, and the body threw on the name of any other (#2983).
+    /// </summary>
+    /// <param name="declaration">The resources.</param>
+    /// <param name="isAsync">Whether each is awaited where it is disposed.</param>
+    /// <param name="scope">All the code that may write one: what they are held for, and the resources themselves, since a
+    /// later one is made after those before it.</param>
+    /// <param name="rest">What they are held for.</param>
+    /// <param name="context">The conversion.</param>
+    /// <param name="leading">What the <c>try</c> of the resource of that number, from one, starts with, if anything.</param>
+    internal static IReadOnlyList<JsStatement> Declared(VariableDeclarationSyntax declaration, bool isAsync, SyntaxNode? scope,
+        Func<IReadOnlyList<JsStatement>> rest, ConversionContext context, Func<int, IReadOnlyList<JsStatement>>? leading = null) =>
+        From(declaration, 0, isAsync, scope, rest, context, leading ?? (_ => []));
+
+    private static IReadOnlyList<JsStatement> From(VariableDeclarationSyntax declaration, int at, bool isAsync, SyntaxNode? scope,
+        Func<IReadOnlyList<JsStatement>> rest, ConversionContext context, Func<int, IReadOnlyList<JsStatement>> leading)
     {
-        var sync = JsStatement.If(
-            JsExpr.Opaque($"{resource} && typeof {resource}.dispose === 'function'"),
-            JsStatement.Block(new[] { JsStatement.Expression(JsExpr.Call(JsExpr.Member(JsExpr.Identifier(resource), "dispose"))) }),
-            null);
-        if (!isAsync) return sync;
-        return JsStatement.If(
-            JsExpr.Opaque($"{resource} && typeof {resource}.disposeAsync === 'function'"),
-            JsStatement.Block(new[] { JsStatement.Expression(JsExpr.Opaque($"await {resource}.disposeAsync()")) }),
-            sync);
+        if (at == declaration.Variables.Count) return rest();
+        var variable = declaration.Variables[at];
+        var symbol = context.SemanticHelper.GetDeclaredSymbol(variable) as ILocalSymbol;
+        var type = symbol?.Type
+            ?? (variable.Initializer is { } start ? context.SemanticHelper.GetType(start.Value) : null)
+            ?? (declaration.Type.IsVar ? null : context.SemanticHelper.GetType(declaration.Type));
+        return Held(variable.Identifier.ValueText.ToJsIdentifier(), type, variable.Initializer?.Value, variable, isAsync,
+            isWritten: ValueCopies.DeclaredAs([symbol], scope, context) == "let",
+            () => [.. leading(at + 1), .. From(declaration, at + 1, isAsync, scope, rest, context, leading)], context);
     }
 
-    internal static void Fence(VariableDeclaratorSyntax variable, TypeSyntax? declaredType, bool isAsync,
-        ConversionContext context)
+    /// <summary>
+    /// One resource of <paramref name="type"/>, held under <paramref name="name"/> for <paramref name="rest"/>. The variable is
+    /// one of its own, so a <c>Dispose</c> that writes the value it is called on writes the variable's, which is given its copy
+    /// first as at any other call of such a method (<see cref="ValueCopies"/>): <c>using (var g = kept) { }</c> disposed
+    /// <c>kept</c> (#2982).
+    /// </summary>
+    internal static IReadOnlyList<JsStatement> Held(string name, ITypeSymbol? type, ExpressionSyntax? value, SyntaxNode at, bool isAsync,
+        bool isWritten, Func<IReadOnlyList<JsStatement>> rest, ConversionContext context)
     {
-        var type = (context.SemanticHelper.GetDeclaredSymbol(variable) as ILocalSymbol)?.Type
-            ?? (variable.Initializer is { } init ? context.SemanticHelper.GetType(init.Value) : null)
-            ?? (declaredType is not null && !declaredType.IsVar ? context.SemanticHelper.GetType(declaredType) : null);
-        Fence(type, isAsync, variable.Initializer?.Value ?? (SyntaxNode)variable, context);
+        // What the value declares (`using (var r = Open(out var size))`) is read by whatever the resource is held for.
+        var origin = at.FirstAncestorOrSelf<StatementSyntax>();
+        var declared = origin is not null && context.DeclaredAhead.Contains(origin) ? "" : ExpressionVariableScanner.Declarations(value, context).TrimEnd();
+        var made = value is null ? JsExpr.Literal("null") : context.Converter.ConvertIr(value);
+        var dispose = DisposeOf(type, isAsync, context);
+        dispose?.ReportIfHostOnly(value ?? at, context, (INamedTypeSymbol)type.UnwrapNullable()!);
+        var copied = dispose is not null && ValueCopies.Mutates(dispose, context)
+            ? JsStatement.Expression(ValueCopies.Owned(type.UnwrapNullable()!, JsExpr.Identifier(name)))
+            : null;
+
+        IReadOnlyList<JsStatement> held;
+        context.Depth++;
+        try { held = rest(); }
+        finally { context.Depth--; }
+
+        var statements = new List<JsStatement>();
+        if (declared.Length > 0) statements.Add(JsStatement.Raw(declared) with { Origin = origin });
+        statements.Add((isWritten || copied is not null ? JsStatement.Let(name, "", made) : JsStatement.Const(name, made)) with { Origin = origin });
+        statements.Add(JsStatement.Try(JsStatement.Block(held), null, JsStatement.Block([Dispose(name, copied, isAsync)])) with { Origin = origin });
+        return statements;
     }
 
-    internal static void Fence(ITypeSymbol? resourceType, bool isAsync, SyntaxNode at, ConversionContext context)
+    private static JsStatement Dispose(string resource, JsStatement? copied, bool isAsync)
     {
-        if (resourceType.UnwrapNullable() is not INamedTypeSymbol type) return;
+        var sync = When("dispose", JsExpr.Call(JsExpr.Member(JsExpr.Identifier(resource), "dispose")), null);
+        return isAsync ? When("disposeAsync", JsExpr.Opaque($"await {resource}.disposeAsync()"), sync) : sync;
+
+        JsStatement When(string method, JsExpr call, JsStatement? otherwise) => JsStatement.If(
+            JsExpr.Opaque($"{resource} && typeof {resource}.{method} === 'function'"),
+            JsStatement.Block(copied is null ? [JsStatement.Expression(call)] : [copied, JsStatement.Expression(call)]),
+            otherwise);
+    }
+
+    /// <summary>The method a <c>using</c> calls on a resource of <paramref name="resourceType"/>: what answers the interface,
+    /// or the type's own by name.</summary>
+    private static IMethodSymbol? DisposeOf(ITypeSymbol? resourceType, bool isAsync, ConversionContext context)
+    {
+        if (resourceType.UnwrapNullable() is not INamedTypeSymbol type) return null;
         var methodName = isAsync ? "DisposeAsync" : "Dispose";
         var interfaceName = isAsync ? "System.IAsyncDisposable" : "System.IDisposable";
         var contract = (context.ProjectCompilation ?? context.SemanticModel?.Compilation)
             ?.GetTypeByMetadataName(interfaceName)
             ?.GetMembers(methodName).OfType<IMethodSymbol>().FirstOrDefault();
-        var method = type.TypeKind == TypeKind.Interface
+        return type.TypeKind == TypeKind.Interface
             ? OwnDispose(type, methodName) ?? contract
             : (contract is not null && type.AllInterfaces.Any(face =>
                 SymbolEqualityComparer.Default.Equals(face.OriginalDefinition, contract.ContainingType.OriginalDefinition))
                 ? type.FindImplementationForInterfaceMember(contract) as IMethodSymbol
                 : null) ?? OwnDispose(type, methodName);
-        method?.ReportIfHostOnly(at, context, type);
     }
 
     private static IMethodSymbol? OwnDispose(INamedTypeSymbol type, string name)

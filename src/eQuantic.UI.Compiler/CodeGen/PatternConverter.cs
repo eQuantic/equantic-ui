@@ -102,8 +102,11 @@ public static class PatternConverter
             case ParenthesizedPatternSyntax paren:
                 return BuildCondition(paren.Pattern, access, context);
 
+            // `o is var (a, b)` takes the value apart as `(var a, var b)` does, and never matches a null.
+            case VarPatternSyntax { Designation: var designation }:
+                return BuildDesignation(designation, access, context);
+
             case DiscardPatternSyntax:
-            case VarPatternSyntax:
                 return "true";
 
             case SlicePatternSyntax:
@@ -161,8 +164,8 @@ public static class PatternConverter
         {
             // Each binding under the name every reference reads it by (ToJsIdentifier): as source
             // text, `is int @class` bound `@class` and `is int package` a reserved word.
-            case VarPatternSyntax { Designation: SingleVariableDesignationSyntax v }:
-                bindings.Add((v.Identifier.ValueText.ToJsIdentifier(), access));
+            case VarPatternSyntax { Designation: var designation }:
+                CollectDesignated(designation, access, context, bindings);
                 break;
 
             case DeclarationPatternSyntax { Designation: SingleVariableDesignationSyntax d } declaration:
@@ -173,13 +176,7 @@ public static class PatternConverter
                 access = Matched(recursive, access, context);
                 if (recursive.Designation is SingleVariableDesignationSyntax r)
                     bindings.Add((r.Identifier.ValueText.ToJsIdentifier(), access));
-                if (recursive.PositionalPatternClause is { } positional)
-                {
-                    // Read after the test, which called the app's Deconstruct, if the pattern has one.
-                    var part = PositionalPart(recursive, access, context, out _);
-                    for (int i = 0; i < positional.Subpatterns.Count; i++)
-                        CollectBindings(positional.Subpatterns[i].Pattern, Reached(part(i), positional.Subpatterns[i].Pattern, context), context, bindings);
-                }
+                CollectParts(recursive, access, context, bindings);
                 if (recursive.PropertyPatternClause != null)
                     foreach (var sp in recursive.PropertyPatternClause.Subpatterns)
                         if (MemberPath(sp) is { } path)
@@ -201,13 +198,51 @@ public static class PatternConverter
         }
     }
 
+    /// <summary>What a <c>var</c> pattern's designation tests: nothing for a name or a discard, and what the positional
+    /// pattern it stands for does for several, <c>var (a, (b, _))</c>. It answered true for any value, and read none of the
+    /// names (#2918).</summary>
+    private static string BuildDesignation(VariableDesignationSyntax designation, string access, ConversionContext context) =>
+        designation is ParenthesizedVariableDesignationSyntax several ? BuildRecursive(several, access, context) : "true";
+
+    /// <summary>The variables a <c>var</c> pattern's designation binds, each to the part it stands for.</summary>
+    private static void CollectDesignated(VariableDesignationSyntax designation, string access, ConversionContext context,
+        List<(string Name, string Access)> bindings)
+    {
+        if (designation is SingleVariableDesignationSyntax single) bindings.Add((single.Identifier.ValueText.ToJsIdentifier(), access));
+        else if (designation is ParenthesizedVariableDesignationSyntax several) CollectParts(several, Matched(several, access, context), context, bindings);
+    }
+
+    /// <summary>The variables bound in the parts a positional pattern takes the value at <paramref name="access"/> into.</summary>
+    private static void CollectParts(SyntaxNode positional, string access, ConversionContext context,
+        List<(string Name, string Access)> bindings)
+    {
+        if (Parts(positional) is not { } parts) return;
+        // Read after the test, which called the app's Deconstruct, if the pattern has one.
+        var part = PositionalPart(positional, access, context, out _);
+        for (var i = 0; i < parts.Count; i++)
+        {
+            var reached = Reached(part(i), parts[i], context);
+            if (parts[i] is PatternSyntax pattern) CollectBindings(pattern, reached, context, bindings);
+            else CollectDesignated((VariableDesignationSyntax)parts[i], reached, context, bindings);
+        }
+    }
+
+    /// <summary>The patterns a positional one asks of each part, or the designations of a <c>var (a, b)</c>, which C# binds as
+    /// one. Null for a pattern that takes nothing apart.</summary>
+    private static IReadOnlyList<SyntaxNode>? Parts(SyntaxNode pattern) => pattern switch
+    {
+        RecursivePatternSyntax { PositionalPatternClause: { } clause } => [.. clause.Subpatterns.Select(part => part.Pattern)],
+        ParenthesizedVariableDesignationSyntax several => [.. several.Variables],
+        _ => null,
+    };
+
     /// <summary>
     /// How the value at <paramref name="access"/> is read once <paramref name="pattern"/> has matched it, which is what a
     /// designation binds, a subpattern reads and the right side of an <c>and</c> is asked: C# types it as the type the
     /// pattern narrowed it to, so a member or a float is out of its box by then (<see cref="Strategies.Boxing.Read"/>).
     /// <c>c is Tone { } t</c> bound the box, and <c>c is Tone and Tone.Cool</c> compared it with a key (#2499).
     /// </summary>
-    private static string Matched(PatternSyntax pattern, string access, ConversionContext context)
+    private static string Matched(SyntaxNode pattern, string access, ConversionContext context)
     {
         while (pattern is ParenthesizedPatternSyntax parenthesized) pattern = parenthesized.Pattern;
         if (context.SemanticHelper.GetOperation(pattern) is not IPatternOperation { InputType: var input, NarrowedType: var narrowed } matched) return access;
@@ -222,7 +257,7 @@ public static class PatternConverter
     /// <summary>The value at <paramref name="access"/> as <paramref name="pattern"/>, which a pattern around it hands it to,
     /// is asked of it (<see cref="Own"/>), a copy too where the pattern keeps it
     /// (<see cref="Strategies.ValueCopies.IsKeptByAPattern"/>).</summary>
-    private static string Reached(string access, PatternSyntax pattern, ConversionContext context) =>
+    private static string Reached(string access, SyntaxNode pattern, ConversionContext context) =>
         context.SemanticHelper.GetOperation(pattern) is not IPatternOperation { InputType: var input } asked ? access
         : Strategies.ValueCopies.IsKeptByAPattern(asked, context) ? Copied(access, input, context)
         : Own(access, input, asked, context);
@@ -244,31 +279,35 @@ public static class PatternConverter
             ? Strategies.ValueCopies.Copy(type, JsExpr.Opaque(access))
             : Strategies.ValueCopies.CopyOrNull(JsExpr.Opaque(access)), JsPrecedence.Call));
 
-    private static string BuildRecursive(RecursivePatternSyntax recursive, string access,
+    private static string BuildRecursive(SyntaxNode pattern, string access,
         ConversionContext context)
     {
         var checks = new List<string>();
+        var recursive = pattern as RecursivePatternSyntax;
+        var parts = Parts(pattern);
         // `OpenGate(var percent)` — the pattern NAMES a type, and the test must be that type's,
         // not a bare null-check: with two positional arms over a hierarchy, `!= null` made the
         // first arm win every time. TypeCheck degrades to the null-check itself exactly where no
         // stronger test exists, so this is never weaker than before.
-        if (recursive.Type is { } patternType)
+        if (recursive?.Type is { } patternType)
             checks.Add(TypeCheck(patternType, access, context));
-        else if (recursive.PropertyPatternClause != null || recursive.PositionalPatternClause != null)
+        else if (recursive?.PropertyPatternClause != null || parts != null)
             checks.Add($"{access} != null");
-        access = Matched(recursive, access, context);
+        access = Matched(pattern, access, context);
 
-        if (recursive.PositionalPatternClause is { } positional)
+        if (parts != null)
         {
-            var part = PositionalPart(recursive, access, context, out var called);
+            var part = PositionalPart(pattern, access, context, out var called);
             if (called is not null) checks.Add(called);
-            for (int i = 0; i < positional.Subpatterns.Count; i++)
+            for (int i = 0; i < parts.Count; i++)
             {
-                var sub = BuildCondition(positional.Subpatterns[i].Pattern, Reached(part(i), positional.Subpatterns[i].Pattern, context), context);
+                var reached = Reached(part(i), parts[i], context);
+                var sub = parts[i] is PatternSyntax asked ? BuildCondition(asked, reached, context)
+                    : BuildDesignation((VariableDesignationSyntax)parts[i], reached, context);
                 if (sub != "true") checks.Add(sub);
             }
         }
-        if (recursive.PropertyPatternClause != null)
+        if (recursive?.PropertyPatternClause != null)
             foreach (var sp in recursive.PropertyPatternClause.Subpatterns)
             {
                 if (MemberPath(sp) is not { } path) continue;
@@ -342,11 +381,11 @@ public static class PatternConverter
     /// record's own <c>Deconstruct</c> and a BCL type's read the members their outs name, and a tuple
     /// reads by index.
     /// </summary>
-    private static Func<int, string> PositionalPart(RecursivePatternSyntax recursive, string access,
+    private static Func<int, string> PositionalPart(SyntaxNode pattern, string access,
         ConversionContext context, out string? called)
     {
         called = null;
-        if (context.SemanticHelper.GetOperation(recursive)
+        if (context.SemanticHelper.GetOperation(pattern)
                 is not IRecursivePatternOperation { DeconstructSymbol: IMethodSymbol deconstruct }
             || !Strategies.DeconstructionPattern.IsTheApps(deconstruct))
         {
@@ -354,13 +393,13 @@ public static class PatternConverter
             // expression's static type may be the base (`GateState`), which deconstructs
             // nothing and left positional access as `[i]` on a plain object: undefined. The bound
             // pattern knows it at every depth, nested in another pattern too.
-            var names = PositionalNames(InputType(recursive, context));
+            var names = PositionalNames(InputType(pattern, context));
             return i => PositionalAccess(access, i, names);
         }
         var outs = deconstruct.Parameters.Where(parameter => parameter.RefKind == RefKind.Out).ToList();
         var parts = JsExprWriter.Write(
             Strategies.DeconstructionPattern.Through(
-                deconstruct, InputType(recursive, context), recursive, JsExpr.Opaque(access), context));
+                deconstruct, InputType(pattern, context), pattern, JsExpr.Opaque(access), context));
         var held = context.MatchParts.Held(access, deconstruct);
         called = $"({held} ?? ({held} = {parts}))";
         return i => $"{held}.{outs[i].Name.ToJsIdentifier()}";
@@ -795,10 +834,10 @@ public static class PatternConverter
     /// knows it as the outermost does: handed down from the subject alone, a nested one knew nothing, and
     /// <c>{ Roles: { Count: 1 } }</c> over a set counted a <c>length</c> it does not have.
     /// </summary>
-    private static ITypeSymbol? InputType(RecursivePatternSyntax recursive, ConversionContext context) =>
-        context.SemanticHelper.GetOperation(recursive) is IRecursivePatternOperation { NarrowedType: { } narrowed }
+    private static ITypeSymbol? InputType(SyntaxNode pattern, ConversionContext context) =>
+        context.SemanticHelper.GetOperation(pattern) is IRecursivePatternOperation { NarrowedType: { } narrowed }
             ? narrowed
-            : PatternType(recursive, context);
+            : pattern is RecursivePatternSyntax recursive ? PatternType(recursive, context) : null;
 
     /// <summary>
     /// A property pattern names a MEMBER, and reads it as a member access of it reads it, because it IS

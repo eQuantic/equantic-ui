@@ -129,8 +129,9 @@ public class TupleAndAnonymousObjectLoweringTests
         js.Should().Contain("$eq.equalsGroup([...t], $eq.collections.tupleEquality(false, false))");
         js.Should().Contain("$eq.text.tupleGroup([...t], ['int32', ($v) => $v == null ? '' : 'System.Int32[]'])");
         // An anonymous object's are refused where they are made when it is null; a tuple, a value, is never null.
-        js.Should().Contain("$eq.equalsGroup($eq.receiver(a), $eq.collections.memberEquality({ r: false }))");
-        js.Should().Contain("$eq.text.recordGroup($eq.receiver(a), '', [['R', 'int32']])");
+        // It is one delegate for the object, which a tuple, boxed each time, is not.
+        js.Should().Contain("$eq.delegates.of(a, 'bool <anonymous type: int R>.Equals(object)', ($target) => $eq.equalsGroup($eq.receiver($target), $eq.collections.memberEquality({ r: false })))");
+        js.Should().Contain("$eq.delegates.of(a, 'string <anonymous type: int R>.ToString()', ($target) => $eq.text.recordGroup($eq.receiver($target), '', [['R', 'int32']]))");
         js.Should().NotContain(".bind(");
     }
 

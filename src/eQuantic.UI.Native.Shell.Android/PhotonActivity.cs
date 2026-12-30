@@ -79,6 +79,24 @@ public class PhotonActivity : Activity, ISurfaceHolderCallback, Choreographer.IF
     private InputMethodManager? _keyboard;
     private int _deadAccent;
 
+    /// <summary>The main thread's queue, where what a keyboard types waits for its turn too.</summary>
+    private readonly global::Android.OS.Handler _queue = new(global::Android.OS.Looper.MainLooper!);
+
+    /// <summary>How many touches wait in it, and the moment the last one waits for.</summary>
+    private int _waiting;
+    private long _turn;
+
+    /// <summary>The keyboard hears of the field that was pressed as soon as what it typed is read.</summary>
+    private bool _following;
+
+    /// <summary>How long a keyboard is quiet before it starts over on a field that takes it as it is, and how late a touch
+    /// is answered by an app that is slow, both in milliseconds.</summary>
+    private const long Quiet = 400, Late = 50;
+
+    /// <summary>When a touch was last answered late, and the wait for the keyboard to be quiet that counts.</summary>
+    private long _answeredLate;
+    private int _arrival;
+
     /// <summary>What lays each fresh read of the person's settings over the host, keeping what the app chose (#499).</summary>
     private SystemSettingsFollower? _follower;
 
@@ -199,7 +217,8 @@ public class PhotonActivity : Activity, ISurfaceHolderCallback, Choreographer.IF
         _view = new PhotonSurfaceView(this);
         _view.Holder!.AddCallback(this);
         _view.InsetsChanged = InsetsChanged;
-        _view.Touched = Touched;
+        _view.Touched = Heard;
+        _view.Arrive = Arrive;
         SetContentView(_view);
     }
 
@@ -490,6 +509,39 @@ public class PhotonActivity : Activity, ISurfaceHolderCallback, Choreographer.IF
             insets.StableInsetLeft, insets.StableInsetTop, insets.StableInsetRight, insets.StableInsetBottom, scale);
     }
 
+    /// <summary>
+    /// Tells the system how to draw what its bars hold over this frame. Asked at every frame, since what decides
+    /// it (the mode, which the system or the app changes, and where the bars stand) always brings one, and said
+    /// only when the answer is another. Below Android 11 no view is under a bar, so there is nothing to say.
+    /// </summary>
+    private void ApplyBarContents()
+    {
+        if (_host is null || !OperatingSystem.IsAndroidVersionAtLeast(30)) return;
+        var contents = BarContents.Over(_host.Settings.Mode, _host.SafeAreaInsets);
+        if (Window?.InsetsController is not { } bars) return;
+
+        // Under the buttons of the navigation Android lays the window's own ground, and over a light one it draws them
+        // dark whatever is said here. The theme's ground is light in both modes, so the app's takes its place.
+        var ground = Application!.Theme.Background.Resolve(_host.Settings.Mode, _host.Settings.Contrast);
+        if (contents.Navigation is not null && ground != _windowGround)
+        {
+            Window.SetBackgroundDrawable(new global::Android.Graphics.Drawables.ColorDrawable(
+                global::Android.Graphics.Color.Rgb(ground.R, ground.G, ground.B)));
+            _windowGround = ground;
+        }
+
+        if (contents == _barContents) return;
+        const int status = (int)WindowInsetsControllerAppearance.LightStatusBars;
+        const int navigation = (int)WindowInsetsControllerAppearance.LightNavigationBars;
+        bars.SetSystemBarsAppearance(
+            (contents.Status == true ? status : 0) | (contents.Navigation == true ? navigation : 0),
+            (contents.Status is null ? 0 : status) | (contents.Navigation is null ? 0 : navigation));
+        _barContents = contents;
+    }
+
+    private BarContents _barContents;
+    private eQuantic.UI.Primitives.Color? _windowGround;
+
     /// <summary>Where the view is in its window, in pixels, or null before the window has one.</summary>
     private ViewInWindow? InWindow()
     {
@@ -515,6 +567,8 @@ public class PhotonActivity : Activity, ISurfaceHolderCallback, Choreographer.IF
     {
         Choreographer.Instance!.PostFrameCallback(this);
         if (_host is null || _view?.Holder is not { } holder) return;
+        // The keyboard is about to follow the caret, and hears of the field pressed before a frame that may be slow.
+        if (_following) return;
 
         var forced = Application?.Options.MaxFrames > 0;
         if (_startedAt == 0) _startedAt = frameTimeNanos;
@@ -524,6 +578,7 @@ public class PhotonActivity : Activity, ISurfaceHolderCallback, Choreographer.IF
 
         // Insets can change without a resize — a keyboard, a call banner, a rotation mid-gesture.
         ApplyInsets(Resources!.DisplayMetrics!.Density);
+        ApplyBarContents();
 
         var builder = new DisplayListBuilder();
         _host.RenderFrame(builder, nowMs);
@@ -575,7 +630,7 @@ public class PhotonActivity : Activity, ISurfaceHolderCallback, Choreographer.IF
         SyncBack();
 
         // And whether the keyboard has to open, start over, close or hear a new value.
-        SyncKeyboard();
+        if (!Lingers) SyncKeyboard();
 
         if (forced == true && FramesPresented >= Application!.Options.MaxFrames)
         {
@@ -750,6 +805,70 @@ public class PhotonActivity : Activity, ISurfaceHolderCallback, Choreographer.IF
         }
     }
 
+    /// <summary>
+    /// The keyboard follows a touch that moved the caret to another field without waiting for the frame. What it typed
+    /// since the touch is in the main thread's queue, sent for the field it was on, so the shell takes its turn behind
+    /// it. One that moved the caret in the same field is told to the keyboard's text, whose next edit goes in there. A
+    /// touch that left nothing being edited is the frame's to follow, since the app may be putting the caret back (a
+    /// send button that keeps the keyboard open).
+    /// </summary>
+    private void Follow(long pressedAt)
+    {
+        if (_host is not { HasTextFocus: true } || _view?.Connection is not { } left) return;
+        if (!left.Leaves())
+        {
+            left.Refresh();
+            return;
+        }
+        // An app that answers late has a person in front of it who may be typing by now.
+        var now = global::Android.OS.SystemClock.UptimeMillis();
+        if (now - pressedAt > Late) _answeredLate = now;
+        if (_following) return;
+        _following = true;
+        _queue.Post(Arriving);
+    }
+
+    /// <summary>
+    /// Everything the keyboard sent is read. Android drops what it sends on a connection that was replaced, until it
+    /// hears of the new one some tens of milliseconds later, so starting it over in the middle of a word costs a letter:
+    /// while a person types, the old connection goes on typing in the field that was pressed, and the keyboard starts
+    /// over when they stop. A field that takes another keyboard, or hides what is typed, does not wait.
+    /// </summary>
+    private void Arriving()
+    {
+        _following = false;
+        if (_view?.Connection is not { Leaving: true } left || _input is null) return;
+        var rest = Math.Max(left.TypedAt, _answeredLate) + Quiet - global::Android.OS.SystemClock.UptimeMillis();
+        if (rest <= 0 || !_input.KeepsKeyboard)
+        {
+            Arrive();
+            return;
+        }
+        var arrival = ++_arrival;
+        _queue.PostDelayed(() =>
+        {
+            if (arrival != _arrival || !Lingers) return;
+            // Behind what was typed while this waited for its turn, and before a frame that may be slow.
+            _following = true;
+            _queue.Post(Arriving);
+        }, rest);
+    }
+
+    /// <summary>The keyboard starts over on the field the caret is in, with what was typed for it already there.</summary>
+    private void Arrive()
+    {
+        _arrival++;
+        var left = _view?.Connection;
+        left?.Carry();
+        SyncKeyboard();
+        // Another touch brought the caret back to the field the keyboard was on: it starts over there too, since it
+        // went on typing into a text that field does not hold.
+        if (_view is not null && left is not null && ReferenceEquals(_view.Connection, left)) _keyboard?.RestartInput(_view);
+    }
+
+    /// <summary>Whether the keyboard is still on the field the caret left, for a person who is typing.</summary>
+    private bool Lingers => _host is { HasTextFocus: true } && _view?.Connection is { Leaving: true };
+
     private void ShowKeyboard()
     {
         if (_view is null) return;
@@ -777,6 +896,7 @@ public class PhotonActivity : Activity, ISurfaceHolderCallback, Choreographer.IF
     private bool Key(KeyEvent e)
     {
         if (_host is null || e.Action != KeyEventActions.Down) return false;
+        _view?.Connection?.Carry();
         var modifiers = AndroidKeys.Modifiers(e);
         if (AndroidKeys.DeadAccent(e, modifiers) is var accent and not 0) return Hold(accent);
         var name = AndroidKeys.NameOf(e);
@@ -823,6 +943,42 @@ public class PhotonActivity : Activity, ISurfaceHolderCallback, Choreographer.IF
     }
 
     // ---- Touches --------------------------------------------------------------------------------
+
+    /// <summary>
+    /// A touch takes its turn among the letters. Android hands a view its touch ahead of everything that waits for the
+    /// main thread, and what a keyboard types waits there, each letter with the moment it came: with the app slow to
+    /// draw, a tap on another field went past the letters typed before it, and no field took them (#3374). So while a
+    /// keyboard is on something being edited, a finger that lands or lifts waits in the same queue from the moment it
+    /// did, and so does every event behind one that waits. With nothing in the queue its turn is at once.
+    /// </summary>
+    private bool Heard(MotionEvent e)
+    {
+        if (_host is null) return false;
+        var lands = e.ActionMasked is MotionEventActions.Down or MotionEventActions.PointerDown
+            or MotionEventActions.Up or MotionEventActions.PointerUp;
+        if (_waiting == 0 && !(lands && _view?.Connection is not null)) return Touched(e);
+        if (!lands && e.ActionMasked is not (MotionEventActions.Move or MotionEventActions.Cancel)) return false;
+
+        var copy = MotionEvent.Obtain(e)!;
+        // Never before the one it follows: Android may date a move a little ahead of the finger.
+        _turn = Math.Max(_turn, e.EventTime);
+        _waiting++;
+        _queue.PostAtTime(() =>
+        {
+            _waiting--;
+            try
+            {
+                _view?.Connection?.Carry();
+                Touched(copy);
+                if (lands) Follow(copy.EventTime);
+            }
+            finally
+            {
+                copy.Recycle();
+            }
+        }, _turn);
+        return true;
+    }
 
     // The view hears the touch and hands it here, so it is measured from the view's corner, as everything the host draws
     // is. The activity's own OnTouchEvent is measured from the window's, which a status bar stands above (#3304).

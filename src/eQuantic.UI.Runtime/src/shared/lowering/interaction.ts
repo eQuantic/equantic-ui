@@ -26,7 +26,7 @@ import { Motion } from '../design-system.generated';
 import { motionTime } from '../css-values';
 import { writtenDestination } from '../../utils/link-scheme';
 import { positionOf } from '../node-states';
-import { reachedInto, writeByRule } from '../lowered-records';
+import { reachedInto, sharesWhatItHolds, writeByRule, writesBelow, writesInto } from '../lowered-records';
 import type { LoweringContext, LoweringStrategy } from './registry';
 import { PRESSABLE_AROUND, PRESSABLE_RESET, SIMULATED_FOCUSED, atomicAttrs, bezier, chordId, controlAtRoot, element, gradientExtentName, gradientFraction, pct, prependClass, px, sizeValue, towardEnd } from './styles';
 import { carryKey, liveInEnclosingArms, lowerNode, pathScope, walkState } from './walk';
@@ -289,6 +289,7 @@ const LOOP_KEYFRAMES: Readonly<Record<string, string>> = { slideX: 'eq-slide-x',
  */
 function liftThroughBoxlessWrappers(child: HtmlNode): void {
   if (!drawsNoBox(child)) return;
+  writesInto(child);
   for (const inner of child.children) {
     if (drawsNoBox(inner)) liftThroughBoxlessWrappers(inner);
     else prependClass(inner, 'eq-lift');
@@ -375,8 +376,12 @@ export function lowerPressable(
   // pressable keeps the press, which the control's own click reaches as it bubbles. A span that is a button holding a
   // button is two controls nested, which axe calls nested-interactive and a reader meets as two stops for one thing. One
   // that may not take the keyboard lends itself too: the control answers for the keyboard (#2646).
-  const lent =
-    wrapping && child && (pressable.role ?? 'button') === 'button' && !disabled ? controlAtRoot(child) : null;
+  const lends = wrapping && (pressable.role ?? 'button') === 'button' && !disabled;
+  let lent = lends && child ? controlAtRoot(child) : null;
+  if (lent && child && lent !== child) {
+    writesInto(child);
+    lent = controlAtRoot(child);
+  }
   // A tree item is a div (#1529): ARIA in HTML refuses role="treeitem" on a button, and its keyboard
   // is the tree's (the C# twin decides the same).
   const treeItem = pressable.role === 'treeItem';
@@ -834,8 +839,8 @@ export function lowerNavigable(node: NavigableNode, context: LoweringContext, pa
  * Ids every cell of the composite's kind (a grid's gridcells, a tree's treeitems) of one row in
  * tree order — the C# twin numbers the same way. Answers whether it wrote one at `node` or below.
  *
- * A component between the row and its cells was reached into: drawn alone, it would lose the ids and
- * number no cell it gained. One that IS a cell has its id put back with the rest of its root, and one
+ * A component between the row and its cells is written into: drawn alone, it would lose the ids and
+ * number no cell it gained, and one that stood is given cells of its own to number. One that IS a cell has its id put back with the rest of its root, and one
  * inside a cell holds nothing the composite wrote, so each still draws by itself.
  *
  * A grid or a tree inside it numbered its own cells, which its own active descendant names: the walk
@@ -855,11 +860,21 @@ function numberCells(
     counter.next++;
   }
   let below = false;
-  const inside = isComposite(node) ? [] : (node.children ?? []);
-  for (const child of inside)
-    below = numberCells(child as HtmlNode, role, scope, row, counter, inCell || cell) || below;
-  if (below || !(inCell || cell)) reachedInto(node);
+  if (!isComposite(node)) {
+    // Before the walk goes in: a cell is numbered on markup the last render does not hold.
+    if (sharesWhatItHolds(node) && node.children.some((child) => holdsCell(child, role))) writesBelow(node);
+    for (const child of node.children ?? [])
+      below = numberCells(child as HtmlNode, role, scope, row, counter, inCell || cell) || below;
+  }
+  if (below) writesBelow(node);
+  else if (!(inCell || cell)) reachedInto(node);
   return below || cell;
+}
+
+/** Whether `node` is a cell of the composite's kind or holds one it numbers. */
+function holdsCell(node: HtmlNode, role: 'gridcell' | 'treeitem'): boolean {
+  if (node.attributes?.role === role) return true;
+  return !isComposite(node) && (node.children ?? []).some((child) => holdsCell(child, role));
 }
 
 /** Whether `node` is the host of a grid or a tree, a `Navigable`'s or a table view's (C# twin: IsComposite). */
@@ -891,8 +906,8 @@ function isTextSearch(event: KeyboardEvent): boolean {
  * is structural rather than a guess about what a header looks like.
  */
 function markColumnHeaders(rowContent: HtmlNode): void {
-  // Its children are written into, so the component whose root it is cannot be drawn without the grid.
-  reachedInto(rowContent);
+  // Its children are written on, so the component whose root it is cannot be drawn without the grid.
+  writesBelow(rowContent);
   for (const child of rowContent.children ?? []) {
     const cell = child as HtmlNode;
     if (cell.attributes) cell.attributes['role'] = 'columnheader';
@@ -1059,6 +1074,7 @@ export function writeGroupWhereUnsaid(child: HtmlNode, label: string): void {
  * C# twin: `WebLoweringVisitor.Interaction.cs`, `LowerPressable`.
  */
 export const pressableStrategy: LoweringStrategy<'pressable'> = {
+  stands: true,
   lower: (node, context, _horizontalAxis, path) => lowerPressable(node, context, path),
   settle: (node, lowered, mark) => {
     const role = node.role;
@@ -1070,7 +1086,7 @@ export const pressableStrategy: LoweringStrategy<'pressable'> = {
 /**
  * C# twin: `WebLoweringVisitor.Interaction.cs`, `LowerLink`.
  */
-export const linkStrategy: LoweringStrategy<'link'> = { lower: (node, context, _horizontalAxis, path) => lowerLink(node, context, path) };
+export const linkStrategy: LoweringStrategy<'link'> = { stands: true, lower: (node, context, _horizontalAxis, path) => lowerLink(node, context, path) };
 
 /**
  * C# twin: `WebLoweringVisitor.Interaction.cs`, `LowerHoverable`.
@@ -1102,7 +1118,7 @@ export const adjustableStrategy: LoweringStrategy<'adjustable'> = {
 /**
  * C# twin: `WebLoweringVisitor.Interaction.cs`, `LowerProgress`.
  */
-export const progressStrategy: LoweringStrategy<'progress'> = { lower: (node, context, _horizontalAxis, path) => lowerProgress(node, context, path) };
+export const progressStrategy: LoweringStrategy<'progress'> = { stands: true, lower: (node, context, _horizontalAxis, path) => lowerProgress(node, context, path) };
 
 /**
  * C# twin: `WebLoweringVisitor.Interaction.cs`, `LowerLiveRegion`.
@@ -1116,6 +1132,7 @@ export const liveRegionStrategy: LoweringStrategy<'liveRegion'> = {
  * C# twin: `WebLoweringVisitor.Interaction.cs`, `LowerGroup`.
  */
 export const controlStrategy: LoweringStrategy<'control'> = {
+  stands: true,
   lower: (node, context, horizontalAxis, path) => lowerControl(node, context, horizontalAxis, path),
 };
 

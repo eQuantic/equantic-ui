@@ -78,7 +78,7 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
     /// element names and <c>dynamic</c> are erased, so <c>Box&lt;(int A, int B)&gt;</c> and
     /// <c>Box&lt;(int, int)&gt;</c> are one type, as are <c>Box&lt;dynamic&gt;</c> and <c>Box&lt;object&gt;</c>.
     /// </summary>
-    private static string RuntimeName(ITypeSymbol type) => type switch
+    internal static string RuntimeName(ITypeSymbol type) => type switch
     {
         { TypeKind: TypeKind.Dynamic } => "object",
         IArrayTypeSymbol array => $"{RuntimeName(array.ElementType)}[{new string(',', array.Rank - 1)}]",
@@ -120,7 +120,7 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
         // C# 13's `System.Threading.Lock` — single-threaded JS drops the lock STATEMENT's
         // semantics already (the body just runs); the gate object itself is inert, and emitting
         // `new Lock()` named a class no browser has.
-        if (context.SemanticHelper.GetType(node)?.ToDisplayString() == "System.Threading.Lock")
+        if (context.SemanticHelper.GetType(node).IsLock())
             return JsExpr.Object([]);
 
         // `new object()` — a value with nothing but its identity, the gate a `lock` takes or a
