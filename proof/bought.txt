@@ -1,0 +1,1 @@
+#2997, #2998, #3103, #3011, #2728 and #3012: an icon button, a chip, a checkbox, a radio, a switch and a slider take every part's look from the theme, a border leaves a gap for a child on it, and each channel of a transition has a motion of its own, a state's included
