@@ -15,7 +15,7 @@ namespace eQuantic.UI.Web.Tests;
 public class HostHandTests
 {
     private static (string Manifest, IReadOnlyList<Diagnostic> Reported) Run(string members, IReadOnlyList<MetadataReference>? against = null,
-        bool compiles = true)
+        bool compiles = true, NullableContextOptions nullable = NullableContextOptions.Enable)
     {
         var tree = CSharpSyntaxTree.ParseText($$"""
             using System;
@@ -34,7 +34,7 @@ public class HostHandTests
         var compilation = CSharpCompilation.Create("App", [tree],
             against ?? [.. ContractAssemblies.Framework([])],
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary,
-                nullableContextOptions: NullableContextOptions.Enable));
+                nullableContextOptions: nullable));
 
         var driver = CSharpGeneratorDriver.Create(new HydrationManifestGenerator())
             .RunGeneratorsAndUpdateCompilation(compilation, out var updated, out var reported);
@@ -110,6 +110,18 @@ public class HostHandTests
     public void AHand_IsNotInThePagesData(string field)
     {
         var (manifest, reported) = Run(Bringing + Page("private " + field));
+
+        manifest.Should().Contain("\"_pressed\"").And.NotContain("\"_held\"");
+        reported.Should().BeEmpty();
+    }
+
+    /// <summary>A project that leaves annotations off does not say the hand may be missing, so what holds one stays with the server
+    /// there too (#3321).</summary>
+    [Fact]
+    public void AHandAProjectWithAnnotationsOffHolds_IsNotInThePagesData()
+    {
+        var (manifest, reported) = Run("public sealed record Entry(string Title, VisualNode Icon);\n" + Page("private Entry _held;"),
+            nullable: NullableContextOptions.Disable);
 
         manifest.Should().Contain("\"_pressed\"").And.NotContain("\"_held\"");
         reported.Should().BeEmpty();

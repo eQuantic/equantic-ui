@@ -130,8 +130,8 @@ public static class StringConversion
 
     /// <summary>What a user-defined conversion to a text answers, as the text C# adds: its operator may answer null, and a
     /// nullable value that holds none is converted to one.</summary>
-    internal static JsExpr OfConverted(IMethodSymbol conversion, ITypeSymbol? from, JsExpr converted) =>
-        conversion.ReturnType.NullableAnnotation == NullableAnnotation.NotAnnotated && !from.IsNullableValue() ? converted : OrNothing(converted);
+    internal static JsExpr OfConverted(IMethodSymbol conversion, ITypeSymbol? from, JsExpr converted, ConversionContext context) =>
+        TextNullness.MayAnswerNone(conversion, context) || from.IsNullableValue() ? OrNothing(converted) : converted;
 
     /// <summary>An argument of <c>string.Concat</c> as text: what the type's own conversion answered where it became one on its
     /// way in, and else the value as its type writes it.</summary>
@@ -607,7 +607,7 @@ public static class StringConversion
     {
         var type = conversion.Type!;
         return type.SpecialType == SpecialType.System_String
-            ? OfConverted(conversion.OperatorMethod!, conversion.Operand.Type, converted)
+            ? OfConverted(conversion.OperatorMethod!, conversion.Operand.Type, converted, context)
             : AsText(type, converted, Of(type, converted, context));
     }
 
