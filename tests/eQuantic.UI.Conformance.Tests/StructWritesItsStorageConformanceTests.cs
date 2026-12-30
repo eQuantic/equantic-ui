@@ -329,4 +329,31 @@ public class StructWritesItsStorageConformanceTests
             ("listed by a method outside it", "Holder.At = new Cell { Value = 1 }; var kept = Holder.At.Listed(new Cell { Value = 50 }); return kept * 100 + Holder.At.Value;"),
             ("stored once one member was written", "Holder.At = new Cell { Value = 1 }; var kept = Holder.At.OfOneMember(); return kept * 100 + Holder.At.Value;"),
             ("answered by a lambda of its own", "Holder.At = new Cell { Value = 1 }; var kept = Holder.At.ByALambda(new Cell { Value = 50 }); return kept * 100 + Holder.At.Value;"));
+
+    private const string WritesThis = """
+        public struct Mark
+        {
+            public int X;
+            public static Mark operator <<(Mark a, int n) => new() { X = a.X * n };
+            public static Mark operator +(Mark a, int n) => new() { X = a.X + n };
+            public static Mark operator ++(Mark a) => new() { X = a.X + 1 };
+            public void Turn() { this <<= 5; this += 2; }
+            public void Step() { ++this; this++; }
+            public int Answered() => (this += 3).X * 10 + X;
+            public void Reset() { this = new Mark { X = 7 }; }
+            public void Swap(ref Mark other) { var kept = this; this = other; other = kept; }
+        }
+        """;
+
+    /// <summary>A struct's method that writes its <c>this</c> by an operator, or steps it, writes the value it is called on
+    /// and no other name of it (#2917).</summary>
+    [SkippableTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AnOperatorThatWritesThis_WritesTheValueItIsCalledOn(bool typeAnnotations) =>
+        ModuleGraph.AssertSameAsDotNet(WritesThis, typeAnnotations,
+            ("compound assignments", "var m = new Mark { X = 1 }; var kept = m; m.Turn(); return m.X * 10 + kept.X;"),
+            ("steps, in front and behind", "var m = new Mark { X = 1 }; var kept = m; m.Step(); return m.X * 10 + kept.X;"),
+            ("what a compound assignment answers", "var m = new Mark { X = 1 }; return m.Answered();"),
+            ("an assignment, and a swap", "var m = new Mark { X = 1 }; var kept = m; m.Reset(); var other = new Mark { X = 2 }; m.Swap(ref other); return m.X * 100 + other.X * 10 + kept.X;"));
 }
