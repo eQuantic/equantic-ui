@@ -1446,8 +1446,9 @@ CodeEditor 0 0 480x800
 </div>
 <div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
 <div class="eq-14287bi eq-18plna0 eq-1avhl7d eq-1e4k1c eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx" data-eq-focus="node">
-<div class="eq-18plna0 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-372o7v eq-5ew4ww eq-akjizx eq-g7fowl eq-iwaszp eq-jzi5e5 eq-m92pvu">
-<div dir="ltr" class="eq-code-surface eq-1566de eq-1dw337v eq-1eviv88 eq-1o3sr2w eq-a486u3 eq-bo3n4y eq-g7fowl eq-gzfd3n eq-olitnf">
+<div class="eq-18plna0 eq-1gudvpj eq-1jjc6f6 eq-372o7v eq-5ew4ww eq-akjizx eq-g7fowl eq-iwaszp eq-jzi5e5 eq-m92pvu">
+<div class="eq-own-room eq-14287bi eq-1avhl7d eq-pnf3h1">
+<div dir="ltr" class="eq-code-surface eq-1566de eq-1eviv88 eq-1o3sr2w eq-a486u3 eq-g7fowl eq-gzfd3n eq-olitnf">
 <div dir="ltr" aria-hidden="true" class="eq-box eq-10z2v8p eq-1ayg6m8 eq-bo3n4y">
 <div class="eq-1avhl7d eq-1eviv88 eq-akjizx">
 <div class="eq-layer eq-19zfii6 eq-1jjc6f6 eq-1pwthtl eq-1w1wt6p eq-5ew4ww eq-akjizx eq-m92pvu eq-mc2xdp">
@@ -1488,6 +1489,7 @@ CodeEditor 0 0 480x800
 </div>
 </div>
 </div>
+</div>
 ### css
 .eq-10z2v8p{width:24px}
 .eq-11yg588{align-items:stretch}
@@ -1501,7 +1503,6 @@ CodeEditor 0 0 480x800
 .eq-1avhl7d{display:grid}
 .eq-1ayg6m8{isolation:isolate}
 .eq-1duowdl{justify-content:safe flex-end}
-.eq-1dw337v{flex-grow:1}
 .eq-1e4k1c{grid-template-columns:100%}
 .eq-1eviv88{position:relative}
 .eq-1gudvpj{min-height:0}
@@ -1546,6 +1547,7 @@ CodeEditor 0 0 480x800
 .eq-p7ntc{background-color:var(--eq-color-primary-subtle, light-dark(#e8f1fa, #0f2740))}
 .eq-pbx3g3{letter-spacing:0}
 .eq-pldgql{font-size:clamp(6px, calc(0.75 * var(--eq-rem)), 15.6px)}
+.eq-pnf3h1{flex:1 0 max-content}
 .eq-q6da9m{padding:12px 0 12px 0}
 .eq-swcwi{font-family:var(--eq-font-mono, ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace)}
 .eq-u2glnw{height:17px}
@@ -1622,8 +1624,9 @@ CodeEditor 0 0 480x800
 </div>
 <div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
 <div class="eq-14287bi eq-18plna0 eq-1avhl7d eq-1e4k1c eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx" data-eq-focus="node">
-<div class="eq-18plna0 eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-372o7v eq-5ew4ww eq-akjizx eq-g7fowl eq-iwaszp eq-jzi5e5 eq-m92pvu">
-<div dir="ltr" class="eq-code-surface eq-1566de eq-1dw337v eq-1eviv88 eq-1o3sr2w eq-a486u3 eq-bo3n4y eq-g7fowl eq-gzfd3n eq-olitnf">
+<div class="eq-18plna0 eq-1gudvpj eq-1jjc6f6 eq-372o7v eq-5ew4ww eq-akjizx eq-g7fowl eq-iwaszp eq-jzi5e5 eq-m92pvu">
+<div class="eq-own-room eq-14287bi eq-1avhl7d eq-pnf3h1">
+<div dir="ltr" class="eq-code-surface eq-1566de eq-1eviv88 eq-1o3sr2w eq-a486u3 eq-g7fowl eq-gzfd3n eq-olitnf">
 <div dir="ltr" aria-hidden="true" class="eq-box eq-10z2v8p eq-1ayg6m8 eq-bo3n4y">
 <div class="eq-1avhl7d eq-1eviv88 eq-akjizx">
 <div class="eq-layer eq-19zfii6 eq-1jjc6f6 eq-1pwthtl eq-1w1wt6p eq-5ew4ww eq-akjizx eq-m92pvu eq-mc2xdp">
@@ -1664,6 +1667,7 @@ CodeEditor 0 0 480x800
 </div>
 </div>
 </div>
+</div>
 ### css
 .eq-10z2v8p{width:24px}
 .eq-11yg588{align-items:stretch}
@@ -1677,7 +1681,6 @@ CodeEditor 0 0 480x800
 .eq-1avhl7d{display:grid}
 .eq-1ayg6m8{isolation:isolate}
 .eq-1duowdl{justify-content:safe flex-end}
-.eq-1dw337v{flex-grow:1}
 .eq-1e4k1c{grid-template-columns:100%}
 .eq-1eviv88{position:relative}
 .eq-1gudvpj{min-height:0}
@@ -1723,6 +1726,7 @@ CodeEditor 0 0 480x800
 .eq-oy7q1x{font-weight:400}
 .eq-p7ntc{background-color:var(--eq-color-primary-subtle, light-dark(#e8f1fa, #0f2740))}
 .eq-pbx3g3{letter-spacing:0}
+.eq-pnf3h1{flex:1 0 max-content}
 .eq-q6da9m{padding:12px 0 12px 0}
 .eq-swcwi{font-family:var(--eq-font-mono, ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace)}
 ### semantics
