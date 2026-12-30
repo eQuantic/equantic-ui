@@ -9,6 +9,7 @@ import {
   filter,
   is,
   raise,
+  shown,
   typeInitialization,
   typesOf,
 } from './exceptions';
@@ -302,6 +303,22 @@ describe('a value thrown without a chain is read as .NET would meet it', () => {
     expect(typesOf('thrown text')).toBeNull();
     expect(is({ message: 'x' }, 'System.Exception')).toBe(false);
     expect(is(null, 'System.Exception')).toBe(false);
+  });
+});
+
+describe('what the console is handed for an exception', () => {
+  it('is the exception, whose stack the tools show, or the text its class writes', () => {
+    class Coded extends Exception {
+      override toString(): string {
+        return 'E7';
+      }
+    }
+    const failed = exception('System.InvalidOperationException', 'no');
+    const native = new TypeError('no');
+    expect(shown(failed)).toBe(failed);
+    expect(shown(native)).toBe(native);
+    expect(shown(new Coded('no'))).toBe('E7');
+    expect(shown(null)).toBe('');
   });
 });
 

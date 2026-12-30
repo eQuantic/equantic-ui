@@ -208,7 +208,7 @@ public class ListStrategyTests
     public void ForEach_ComparesTheListsVersion()
     {
         var result = TestHelper.ConvertExpression("list.ForEach(x => Console.WriteLine(x))");
-        result.Should().Be("$eq.collections.listForEach(this.list, (x) => console.log(x))");
+        result.Should().Be("$eq.collections.listForEach(this.list, (x) => console.log($eq.text.format(x, null)))");
     }
 
     [Fact]

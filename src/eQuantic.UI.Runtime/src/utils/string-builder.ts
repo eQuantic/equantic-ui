@@ -33,6 +33,7 @@
  */
 
 import { exception } from './exceptions';
+import { writeFormat } from './format';
 import { int32Text, refusedInt32, throwIfNegativeCount } from './guards';
 import { INDEX_AND_LENGTH, INDEX_AT_MOST_LENGTH, outOfRange } from './string-statics';
 
@@ -292,6 +293,12 @@ export class StringBuilder {
     return alignment < 0
       ? this.appendText(value, 'valueCount').appendRepeated(' ', padding, 'repeatCount')
       : this.appendRepeated(' ', padding, 'repeatCount').appendText(value, 'valueCount');
+  }
+
+  /** `AppendFormat`: each text and each hole of the format appended as it is read, so one that throws leaves those before it. */
+  appendFormat(format: string, args: readonly unknown[] | null, invariant?: boolean): StringBuilder {
+    writeFormat(format, args, invariant, (text) => this.append(text));
+    return this;
   }
 
   /** `Insert(index, value)`, and `Insert(index, string, count)`, which inserts it `count` times. */

@@ -20,23 +20,39 @@ public class BoxedThroughAnInterfaceTests
     public void AMemberAFloatAndAChar_AreBoxedOnTheirWayIn(string code, string expected) =>
         TestHelper.ConvertCodeBlock(code).Should().Contain(expected);
 
-    /// <summary>The console shows a value as it is, and the text of one held as an <c>object</c>, which may be in a box (#3169).</summary>
+    /// <summary>The console prints the text of a value, so nothing is put in a box on its way there (#3169, #3280).</summary>
     [Theory]
-    [InlineData("object o = 'a'; Console.WriteLine(o);", "console.log(o)", false)]
-    [InlineData("IFormattable f = 0.5f; Console.WriteLine(f);", "console.log(f)", false)]
-    [InlineData("var all = new List<int> { 1 }; Console.WriteLine(all);", "console.log($eq.reference(all))", true)]
-    [InlineData("var c = 'a'; Console.WriteLine(c);", "console.log(c)", true)]
-    [InlineData("var d = DayOfWeek.Monday; Console.WriteLine(d);", "$eq.box(", false)]
-    [InlineData("var d = DayOfWeek.Monday; Console.WriteLine(d);", "console.log(d)", false)]
-    [InlineData("float? f = 0.5f; Console.WriteLine(f);", "console.log(f)", true)]
-    [InlineData("var p = new KeyValuePair<string, char>(\"k\", 'x'); Console.WriteLine(p);", "console.log(p)", true)]
-    [InlineData("Console.WriteLine(DayOfWeek.Monday);", "$eq.box(", false)]
-    public void TheConsole_IsHandedATextAndNoBox(string code, string asItIs, bool written)
+    [InlineData("object o = 'a'; Console.WriteLine(o);", "console.log($eq.text.format(o, null))")]
+    [InlineData("var c = 'a'; Console.WriteLine(c);", "console.log(String(c))")]
+    [InlineData("var s = \"a\"; Console.WriteLine(s);", "console.log(s ?? '')")]
+    [InlineData("var b = true; Console.WriteLine(b);", "console.log($eq.text.format(b, null))")]
+    [InlineData("var u = 5u; Console.WriteLine(u);", "console.log(String(u))")]
+    [InlineData("Console.WriteLine();", "console.log('')")]
+    [InlineData("var c = 'a'; Console.WriteLine(\"{0}\", c);", "console.log($eq.text.stringFormat('{0}', c))")]
+    [InlineData("var d = DayOfWeek.Monday; Console.WriteLine(d);", "console.log($eq.enums.text(d, { names: ['Sunday', 'Monday'")]
+    [InlineData("Console.WriteLine(DayOfWeek.Monday);", "console.log('Monday')")]
+    [InlineData("var p = new KeyValuePair<string, char>(\"k\", 'x'); Console.WriteLine(p);", "console.log($eq.text.pair(p")]
+    public void TheConsole_IsHandedATextAndNoBox(string code, string expected)
     {
         var js = TestHelper.ConvertCodeBlock(code);
-        js.Should().Contain("console.log(");
-        js.Contains(asItIs).Should().Be(written, js);
+        js.Should().Contain(expected);
+        js[js.IndexOf("console.log(", StringComparison.Ordinal)..].Should().NotContain("$eq.box(");
     }
+
+    /// <summary>An exception goes as it is, or as the text its class writes, which the runtime tells (<c>exceptions.shown</c>): the browser's
+    /// tools show its stack, as .NET prints it, and no text of it holds one.</summary>
+    [Fact]
+    public void TheConsole_IsHandedAnExceptionAsItIs()
+    {
+        var js = TestHelper.ConvertCodeBlock("try { } catch (InvalidOperationException e) { Console.WriteLine(e); Console.WriteLine($\"{e}\"); }");
+        js.Should().Contain("console.log($eq.exceptions.shown(e))").And.Contain("console.log(`${$eq.text.format(e, null)}`)");
+    }
+
+    /// <summary>A format reads its values by the types they had, so an enum's member is boxed for it, as it is for <c>string.Format</c>.</summary>
+    [Fact]
+    public void AFormatOfTheConsoles_IsHandedAMemberInItsBox() =>
+        TestHelper.ConvertCodeBlock("var d = DayOfWeek.Monday; Console.WriteLine(\"{0}\", d);")
+            .Should().Contain("console.log($eq.text.stringFormat('{0}', $eq.box(d, 'System.DayOfWeek'");
 
     /// <summary>A <c>dynamic</c> boxes nothing in the browser, so a loop over one hands each element as it is held (#3169).</summary>
     [Fact]
