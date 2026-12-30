@@ -49,7 +49,7 @@ internal sealed partial class EmitVisitor
         // InView measured against the whole window would have said it was — the same mistake
         // in a third channel, after paint and input.
         var outerSurface = s.Press.Surface;
-        s.Press.Surface = Intersect(outerSurface, s.Node.Bounds);
+        s.Press.Surface = outerSurface.Inside(s.Node.Bounds);
         // An edge the content moves under is no edge of the content: a row half scrolled out keeps the ring it had. One that
         // scrolls both ways is as wide as its content here, and moves down alone.
         var moves = s.Node.ScrollRange > 0;
@@ -101,8 +101,8 @@ internal sealed partial class EmitVisitor
         var confined = s.Input.Under(shape.Rect);
         // Clipped out is not on screen either — the same three channels as a ScrollView.
         var outer = s.Press.Surface;
-        s.Press.Surface = Intersect(outer, shape.Rect);
         // A box scrolls when its panel is cut to the room the window has for it, and only down.
+        s.Press.Surface = s.Node.ScrollRange > 0 ? outer.Inside(shape.Rect) : outer.Under(shape.Rect);
         EmitChildren(s.UnderClip(shape.Rect, shape.Radii, down: s.Node.ScrollRange > 0) with { Input = confined });
         s.Press.Surface = outer;
         s.Builder.PopClip();

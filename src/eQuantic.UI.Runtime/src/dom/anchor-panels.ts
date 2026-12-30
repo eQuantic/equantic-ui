@@ -20,6 +20,7 @@ import { PanelPlacement$down } from '../shared/components/PanelPlacement$down';
 import { PanelPlacement$edges } from '../shared/components/PanelPlacement$edges';
 import { cutEdgeOf, scaleOf } from './box-edges';
 import { measureRingIn } from './focus-ring';
+import { scrollersOf } from './scrollers';
 import {
   LAYER,
   RAISED,
@@ -39,9 +40,6 @@ const SCRIM = ':scope > .eq-anchor-scrim';
 
 /** The anchor of a panel whose scrim is painted, which stands over that scrim. */
 const OVER_SCRIM = ':scope > .eq-anchor-above';
-
-/** A table viewport and its bands: they scroll their cells themselves (`table-viewports.ts`), under a hidden overflow. */
-const TABLE_VIEW = '[data-eq-table], [data-eq-table] > *';
 
 /** The class that hangs a panel from an edge of its anchor, over it (`t`) or under it (`b`), and by which of its own ends.
  * One at a point has none. */
@@ -168,22 +166,12 @@ function barOf(box: HTMLElement): number {
   return box.offsetWidth - box.clientWidth - borders;
 }
 
-/** Where the boxes that scroll an element show it, from the nearest out: up to a panel of the top layer, which may scroll it
- * itself, or a box fixed to the window, since nothing around either scrolls it. */
-function* scrollersOf(element: HTMLElement): Generator<DOMRect> {
-  for (let box = element.parentElement; box && box !== document.body; box = box.parentElement) {
-    const look = getComputedStyle(box);
-    if (/auto|scroll/.test(look.overflowX + look.overflowY) || box.matches(TABLE_VIEW))
-      yield cutEdgeOf(box, look);
-    if (look.position === 'fixed' || isInTopLayer(box)) return;
-  }
-}
-
 /** Whether every scroller around a panel's host shows a part of it, or the edge a host of no size stands at. */
 function hostShows(host: HTMLElement, at: DOMRect): boolean {
   const past = (end: number, start: number, size: number) =>
     size > 0 ? end <= start : end < start;
-  for (const edge of scrollersOf(host)) {
+  for (const scroller of scrollersOf(host)) {
+    const edge = cutEdgeOf(scroller, getComputedStyle(scroller));
     if (past(at.right, edge.left, at.width) || past(edge.right, at.left, at.width)) return false;
     if (past(at.bottom, edge.top, at.height) || past(edge.bottom, at.top, at.height)) return false;
   }

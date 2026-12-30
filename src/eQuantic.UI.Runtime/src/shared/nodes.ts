@@ -804,7 +804,7 @@ export interface InViewNode extends VisualNodeValue {
   nodeKind: 'inView';
   child: VisualNodeValue;
   onChanged?: (visible: boolean) => void;
-  /** How much has to show before it counts, 0–1. */
+  /** How much has to show before it counts, 0–1: of the child, or of what it can take of a surface it is larger than. */
   threshold?: number;
 }
 

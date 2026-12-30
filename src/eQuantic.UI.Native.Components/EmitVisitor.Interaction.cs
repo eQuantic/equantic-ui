@@ -85,7 +85,7 @@ internal sealed partial class EmitVisitor
     private void EmitInView(Primitives.InView inView, EmitState s)
     {
         var bounds = s.Node.Bounds;
-        var visible = s.Press.Surface;
+        var (visible, room) = s.Press.Surface;
         var overlapW = MathF.Min(bounds.X + bounds.Width, visible.X + visible.Width)
             - MathF.Max(bounds.X, visible.X);
         var overlapH = MathF.Min(bounds.Y + bounds.Height, visible.Y + visible.Height)
@@ -94,7 +94,9 @@ internal sealed partial class EmitVisitor
             ? overlapW * overlapH / MathF.Max(bounds.Width * bounds.Height, 0.0001f)
             : 0f;
         // A threshold of 0 means ANY sliver, which is not the same as "zero of it".
-        var onScreen = inView.Threshold <= 0 ? shown > 0 : shown >= inView.Threshold;
+        var onScreen = inView.Threshold <= 0
+            ? shown > 0
+            : shown >= InViewThreshold.Needed(inView.Threshold, bounds.Width, bounds.Height, room.Width, room.Height);
         if (s.Press.ReportsInView && InViewState.Changed(s.Node.Element, onScreen))
             inView.OnChanged(onScreen);
         foreach (var child in s.Node)

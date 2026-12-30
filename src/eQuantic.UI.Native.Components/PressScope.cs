@@ -31,7 +31,7 @@ internal sealed class PressScope(FrameInput frame) : ControlStates(frame)
 
     /// <summary>The surface an <see cref="Primitives.InView"/> is measured against: the window, until a scroller
     /// narrows it for what it holds.</summary>
-    public Rect Surface { get; set; } = frame.Window;
+    public InViewSurface Surface { get; set; } = InViewSurface.Of(frame.Window);
 
     /// <summary>How deep the paint walk is in this layer: back at zero, the layer's root is drawn and its
     /// <see cref="Fixed"/> chrome follows it.</summary>

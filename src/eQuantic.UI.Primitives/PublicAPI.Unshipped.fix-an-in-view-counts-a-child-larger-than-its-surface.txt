@@ -1,0 +1,3 @@
+#nullable enable
+eQuantic.UI.Primitives.InViewThreshold
+static eQuantic.UI.Primitives.InViewThreshold.Needed(float threshold, float width, float height, float across, float down) -> float

@@ -305,7 +305,7 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
         var fixedChrome = press.Fixed!;
         press.Fixed = null;
         var (surface, look) = (press.Surface, press.Look);
-        press.Surface = press.Window;
+        press.Surface = InViewSurface.Of(press.Window);
         for (var i = 0; i < fixedChrome.Count; i++)
         {
             var chrome = fixedChrome[i];

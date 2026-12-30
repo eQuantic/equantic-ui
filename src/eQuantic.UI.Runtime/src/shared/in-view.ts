@@ -14,9 +14,16 @@
  * watches, together. They lived on the DOM element, which the reconciler hands to whatever node is
  * lowered at its place, so an InView that took another's place inherited its observer and its last
  * report, and was never told it was on screen if the one before it already had been (#1454).
+ *
+ * The observer compares with a part of the element, and a child larger than what it scrolls in never shows that part. How
+ * much of it counts is the vocabulary's rule (`InViewThreshold`, #3351), asked again whenever the child, a box that scrolls
+ * it or the window has another size.
  */
 
+import { scaleOf } from '../dom/box-edges';
+import { scrollersOf } from '../dom/scrollers';
 import type { Element as Position } from './components/Element';
+import { InViewThreshold$needed } from './components/InViewThreshold$needed';
 import { DISPOSABLE, nodeStateFor, type NodeState } from './node-states';
 
 interface InViewDeclaration {
@@ -42,35 +49,96 @@ export class InViewState implements NodeState {
   view: ObservedElement | null = null;
   observer: IntersectionObserver | undefined = undefined;
   visible: boolean | undefined = undefined;
+  /** The threshold watched, a single as it is in C#, and the part of the view it asks for where it stands. */
+  private threshold = 0;
+  private needed = 0;
+  /** Hears the size of the view, and of every box that scrolls it. */
+  private sizes: ResizeObserver | undefined = undefined;
 
-  /** Watches `view`, letting go of whatever watched it before, this position or another. */
+  /** Watches `view`, letting go of whatever watched it before, this position or another. The view it watches already is
+   * looked at again when the threshold is another, and what was reported of it stands. */
   watch(view: ObservedElement, threshold: number): void {
-    const before = view.__eqInView;
-    if (before && before !== this && before.view === view) before.letGo();
-    this.letGo();
-    this.view = view;
-    view.__eqInView = this;
+    const single = Math.fround(threshold);
+    if (this.view === view && this.observer) {
+      if (this.threshold === single) return;
+    } else {
+      const before = view.__eqInView;
+      if (before && before !== this && before.view === view) before.letGo();
+      this.letGo();
+      this.view = view;
+      view.__eqInView = this;
+    }
+    this.threshold = single;
+    this.observe(view, this.neededOf(view));
+    // Any sliver counts with no threshold, whatever the sizes are.
+    if (single > 0) this.followSizes(view);
+  }
+
+  /** Looks at the view again: something it is measured by may have another size. */
+  look(): void {
+    if (!this.view) return;
+    const needed = this.neededOf(this.view);
+    if (needed !== this.needed) this.observe(this.view, needed);
+  }
+
+  /** Observes `view` at `needed` of itself. A new observer reports at once, so nothing between the two is missed. */
+  private observe(view: ObservedElement, needed: number): void {
+    this.observer?.disconnect();
+    this.needed = needed;
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
-          const visible = entry.isIntersecting;
+          // One let go of may still hand over what it had seen.
+          if (this.observer !== observer) return;
           // TRANSITIONS only — the observer reports on every crossing, and a caller that wanted a
           // stream would have written one.
-          if (this.visible === visible) continue;
-          this.visible = visible;
-          this.declaration?.onChanged(visible);
+          if (this.visible === entry.isIntersecting) continue;
+          this.visible = entry.isIntersecting;
+          this.declaration?.onChanged(this.visible);
         }
       },
-      { threshold },
+      { threshold: needed },
     );
-    observer.observe(view);
     this.observer = observer;
+    observer.observe(view);
+  }
+
+  /** How much of `view` has to show, by the rule Photon runs: of the window, and of every box that scrolls it. Each is taken
+   * at the size it is laid out at, as Photon takes it: an entrance that scales them is over with nothing said of it. */
+  private neededOf(view: ObservedElement): number {
+    if (this.threshold <= 0) return this.threshold;
+    const page = document.documentElement;
+    let [across, down] = [page.clientWidth, page.clientHeight];
+    for (const box of scrollersOf(view)) {
+      across = Math.min(across, box.clientWidth);
+      down = Math.min(down, box.clientHeight);
+    }
+    const drawn = view.getBoundingClientRect();
+    const scale = scaleOf(view, drawn);
+    return InViewThreshold$needed(
+      this.threshold,
+      Math.fround(drawn.width / scale),
+      Math.fround(drawn.height / scale),
+      Math.fround(across),
+      Math.fround(down),
+    );
+  }
+
+  /** Looks again whenever the view or a box that scrolls it has another size: a picture that loaded, a list given less
+   * room. Followed from here and not from the callback, where a box around the view would be observed too late. */
+  private followSizes(view: ObservedElement): void {
+    if (this.sizes || typeof ResizeObserver !== 'function') return;
+    followWindow();
+    this.sizes = new ResizeObserver(() => this.look());
+    for (const box of [view, ...scrollersOf(view)]) this.sizes.observe(box, { box: 'border-box' });
   }
 
   /** Stops watching the element. */
   letGo(): void {
     this.observer?.disconnect();
     this.observer = undefined;
+    this.sizes?.disconnect();
+    this.sizes = undefined;
     this.visible = undefined;
     this.view = null;
   }
@@ -79,6 +147,18 @@ export class InViewState implements NodeState {
     this.letGo();
     this.declaration = null;
   }
+}
+
+let followsWindow = false;
+
+/** Looks at every InView of the document again when the window has another size. One listener, which holds no InView: one
+ * that left the page is found by nobody. */
+function followWindow(): void {
+  if (followsWindow) return;
+  followsWindow = true;
+  window.addEventListener('resize', () => {
+    for (const element of document.querySelectorAll<ObservedElement>('[data-eq-inview]')) element.__eqInView?.look();
+  });
 }
 
 /** The InViews the latest passes declared, by their position's id, until the commit reads them. */
@@ -136,7 +216,7 @@ export function commitInViewObservers(): void {
     // The callback is replaced every pass (the state reads the latest); the OBSERVER is not.
     // Re-observing would fire an initial callback on every render, which for a table of contents
     // means the highlight jumping back to whatever is on screen each time any state changes.
-    if (state.view !== element || !state.observer) state.watch(element, declaration.threshold);
+    state.watch(element, declaration.threshold);
   }
 
   declared.clear();
