@@ -278,6 +278,53 @@ public class EmailMediaTests
         html.Should().Contain("display: block");
     }
 
+    /// <summary>A size left out follows from the other and the aspect, written in pixels (#682): Word's engine asks
+    /// no file for an aspect, so the message states both.</summary>
+    [Fact]
+    public void ALogoAtAWidth_WritesTheHeightItsAspectGives()
+    {
+        var html = Html(new Image(new ImageSource("https://example.com/logo.png", 264, 70), width: 132, label: "Example"));
+
+        html.Should().Contain("width=\"132\" height=\"35\"")
+            .And.Contain("style=\"display: block; border: 0; width: 132px; height: 35px\">");
+    }
+
+    [Theory]
+    [InlineData(100f, "height=\"27\"", "height: 27px")]
+    public void ADerivedSize_IsAWholePixel(float width, string attribute, string style)
+    {
+        var html = Html(new Image(new ImageSource("https://example.com/logo.png", 264, 70), width: width));
+
+        html.Should().Contain(attribute).And.Contain(style);
+    }
+
+    [Fact]
+    public void AHeightAlone_AndNeitherSize_AreDerivedToo()
+    {
+        var logo = new ImageSource("https://example.com/logo.png", 264, 70);
+
+        Html(new Image(logo, height: 35)).Should().Contain("width=\"132\" height=\"35\"");
+        Html(new Image(logo)).Should().Contain("width=\"264\" height=\"70\"");
+    }
+
+    [Fact]
+    public void AFillOrTheWindow_IsRefused_NamingTheSource()
+    {
+        var hero = new ImageSource("https://example.com/hero.jpg", 1200, 600);
+
+        foreach (var image in new[]
+        {
+            new Image(hero, SizeValue.Fill),
+            new Image(hero, 600, SizeValue.Fill),
+            new Image(hero, SizeValue.WindowMinus(10)),
+        })
+        {
+            var act = () => Html(image);
+            act.Should().Throw<NotSupportedException>()
+                .WithMessage("*https://example.com/hero.jpg*").And.Message.Should().Contain("width in dp");
+        }
+    }
+
     [Fact]
     public void ARelativeOrDataImageIsAnErrorNotABrokenPicture()
     {
@@ -543,8 +590,8 @@ public class EmailSecondWaveTests
     [Fact]
     public void ABorderedBoxCarriesItsOutline()
     {
-        var card = new Box(new BoxStyle { BorderWidth = 1, BorderColor = Theme.Border });
-        var divider = new Box(new BoxStyle { BorderWidth = 1, BorderColor = Theme.Border, BorderSides = BorderSides.Top });
+        var card = new Box(new BoxStyle { Border = new Border(1, Theme.Border), });
+        var divider = new Box(new BoxStyle { Border = Border.Only(BorderSides.Top, 1, Theme.Border), });
 
         Html(card).Should().MatchRegex("border: 1px solid #[0-9a-f]{6}");
         Html(divider).Should().Contain("border-top: 1px").And.NotContain("border: 1px");
@@ -755,7 +802,7 @@ public class EmailRendererThirdWaveTests
         public float DisabledOpacity => inner.DisabledOpacity;
         public VariantColors Colors(Variant variant) => inner.Colors(variant);
         public TypeStyle Type(TypeRole role) => inner.Type(role) with { Family = new(family) };
-        public ShadowSpec Elevation(int level) => inner.Elevation(level);
+        public IReadOnlyList<ShadowSpec> Elevation(int level) => inner.Elevation(level);
         public float Shape(ShapeScale scale) => inner.Shape(scale);
     }
 }

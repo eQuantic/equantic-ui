@@ -190,6 +190,11 @@ public static class ValueFlow
         if (kind.IsUnboxing && Boxing.Unbox(to, translated, context) is { } unboxed) return unboxed;
         if (kind.IsReference && Boxing.IsMarked(from, to)) return Boxing.Mark(translated, context);
 
+        // A null array, or a null text, is a segment or a span of NOTHING in .NET, and no array at all here, whose length nothing reads.
+        // What converts an element of something else says no operation, and may be one.
+        if (HoldsNothingForANull(from, to) && !IsMadeHere(at))
+            return JsExpr.Callish($"({JsExprWriter.Write(JsExpr.Binary(translated, "??", JsExpr.Literal(from is IArrayTypeSymbol ? "[]" : "''")))})");
+
         // A cast of a floating constant the COMPILER folded is the compiler's value, which is no run-time
         // conversion's: `unchecked((int)1e12)` is 0 where the same cast of a variable saturates (#1015).
         if (convertedConstant is not null && operandConstant is double or float && IntegerWidth.Of(to) is not null)
@@ -303,6 +308,16 @@ public static class ValueFlow
         && context.SemanticModel?.Compilation is CSharpCompilation compilation
             ? Apply(compilation.ClassifyConversion(from, to), from, to, null, null, value, context, isChecked)
             : value;
+
+    /// <summary>Whether the conversion makes a segment or a span of an array or a text, which .NET makes of a null one too.</summary>
+    private static bool HoldsNothingForANull(ITypeSymbol? from, ITypeSymbol? to) =>
+        from is IArrayTypeSymbol or { SpecialType: SpecialType.System_String }
+        && to?.OriginalDefinition.ToDisplayString() is "System.ArraySegment<T>" or "System.Span<T>" or "System.ReadOnlySpan<T>";
+
+    /// <summary>Whether the value converted is one the C# makes where it stands, an array or a text it writes. What the flow analysis
+    /// says of any other is no proof: a <c>none!</c> is null when it runs.</summary>
+    private static bool IsMadeHere(IOperation? conversion) =>
+        conversion is IConversionOperation { Operand: IArrayCreationOperation or { ConstantValue: { HasValue: true, Value: not null } } };
 
     /// <summary>
     /// Whether a conversion UNWRAPS a nullable value: C#'s explicit nullable conversion from a <c>T?</c> into

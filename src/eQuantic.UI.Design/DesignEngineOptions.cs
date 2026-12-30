@@ -12,6 +12,14 @@ public sealed class DesignEngineOptions
     public string? PhotonRenderer { get; set; }
 
     /// <summary>
+    /// How long the process that draws a native frame has, from its start to its end: ten seconds unless a host says
+    /// otherwise. A page's <c>Build()</c> may never return, so a frame that is not drawn by then is refused with a reason
+    /// and its process is ended. The time is the clock's and covers starting .NET, so a server that shares its machine
+    /// with heavy work gives more. A session given none, or more than a wait can hold, is not built.
+    /// </summary>
+    public TimeSpan FrameDeadline { get; set; } = TimeSpan.FromSeconds(10);
+
+    /// <summary>
     /// The directories a request may name. Every path a request carries (the project's directory, its reference list,
     /// its generated sources, its runtime manifest, the file being edited, each open buffer, and the file each origin
     /// names) must lie inside one of them, or the engine refuses the request before it reads anything. A server that

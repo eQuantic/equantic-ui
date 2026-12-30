@@ -57,12 +57,12 @@ SHALL leave the stage's layout as it was.
 
 #### Scenario: Photon stops drawing a member the web draws
 
-- **WHEN** Photon's emit of `BoxStyle.InsetHighlight` is removed
-- **THEN** the suite fails naming `BoxStyle.InsetHighlight` and Photon, and the web's leg passes
+- **WHEN** Photon's emit of `BoxStyle.BackdropBlur` is removed
+- **THEN** the suite fails naming `BoxStyle.BackdropBlur` and Photon, and the web's leg passes
 
 #### Scenario: A member that shows only beside another
 
-- **WHEN** the suite asks about `BoxStyle.BorderColor`
+- **WHEN** the suite asks about `BorderSide.Color`
 - **THEN** the stage already has a border of a width, the probe changes the colour alone, and every realizer that
   draws a border passes
 

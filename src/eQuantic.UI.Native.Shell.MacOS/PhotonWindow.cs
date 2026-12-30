@@ -42,7 +42,9 @@ public sealed partial class PhotonWindow : MacPointerHold.ISystem
     private const ulong EventTypeLeftMouseDragged = 6;
     private const ulong EventTypeMouseExited = 9;
     private const ulong EventTypeFlagsChanged = 12;
-    private const ulong EventTypeScrollWheel = 22;
+
+    /// <summary>Two fingers on the trackpad, and the wheel (#1662).</summary>
+    private readonly MacTrackpad _trackpad = new();
 
     // NSTrackingArea options — the crossing events, live while the window is key, with AppKit
     // keeping the rect glued to the view's visible rect so resizes need no re-install.
@@ -231,6 +233,9 @@ public sealed partial class PhotonWindow : MacPointerHold.ISystem
             IconRasterizer = new CoreGraphicsIconRasterizer(),
         };
 
+        // Another app in front has the keyboard, and no field here answers that it has the focus until it is back (#1900).
+        using var keyboard = Lifecycle is { } followed ? host.FollowKeyboard(followed) : null;
+
         // What lays each later read of the system over the host (#1382): the members the system changed, and the mode
         // only while the app chose none.
         var follower = new SystemSettingsFollower(host, system, chosen: mode);
@@ -318,7 +323,7 @@ public sealed partial class PhotonWindow : MacPointerHold.ISystem
         // The IME doors: while a field holds the caret the input context interprets keys, and
         // what it decides comes back through these — composed text, the composition in flight,
         // the ranges it asks about, and the caret rect its candidate window anchors to.
-        PhotonContentView.HasTextFocus = () => host.HasTextFocus;
+        PhotonContentView.TakesText = () => host.TakesText;
         PhotonContentView.OnInsertText = text => { if (host.CommitText(text)) Present(); };
         PhotonContentView.OnMarkedText = text => { if (host.SetMarkedText(text)) Present(); };
         PhotonContentView.HasMarked = () => host.HasMarkedText;
@@ -554,7 +559,7 @@ public sealed partial class PhotonWindow : MacPointerHold.ISystem
             case EventTypeMouseMoved:
             case EventTypeLeftMouseDragged:
             case EventTypeMouseExited:
-            case EventTypeScrollWheel:
+            case MacTrackpad.EventTypeScrollWheel or MacTrackpad.EventTypeMagnify or MacTrackpad.EventTypeRotate:
                 break;
             case EventTypeFlagsChanged:
                 // A modifier pressed or released with the pointer at rest: the code under it hears so (#1084).
@@ -635,12 +640,9 @@ public sealed partial class PhotonWindow : MacPointerHold.ISystem
                 _pointerAt = (x, y);
                 Cursors.Apply(_cursorShown = host.CursorAt(x, y));
                 break;
-            case EventTypeScrollWheel:
-            {
-                var (across, down, stepped) = MacWheel.Read(e);
-                host.ScrollBy(x, y, across, down, stepped, timeMs: timeMs);
+            case MacTrackpad.EventTypeScrollWheel or MacTrackpad.EventTypeMagnify or MacTrackpad.EventTypeRotate:
+                _trackpad.Read(e, host, x, y, MacKeys.ModifiersOf(SendULong(e, Sel("modifierFlags"))), timeMs);
                 break;
-            }
         }
     }
 }

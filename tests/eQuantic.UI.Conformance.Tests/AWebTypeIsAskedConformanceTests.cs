@@ -54,7 +54,7 @@ public class AWebTypeIsAskedConformanceTests
     public void ATypeTest_AnswersAsDotNet(string statements) =>
         ModuleGraph.AssertSameAsDotNet(Source, false, ("case", statements));
 
-    /// <summary>The array handed whole to the class builder's rest parameter is spread, with a <c>!</c> and without, and
+    /// <summary>The array handed whole to the class builder is passed as it is, with a <c>!</c> and without, and
     /// one that is null is read where C# reads it: <c>When</c> asks its condition first.</summary>
     [SkippableTheory]
     [InlineData("return Ask.Classes(null) + \"|\" + Ask.Classes([]) + \"|\" + Ask.Classes([\"q\", \"r\"]);")]

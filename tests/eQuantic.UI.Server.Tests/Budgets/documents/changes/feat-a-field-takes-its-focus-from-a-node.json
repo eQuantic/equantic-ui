@@ -1,0 +1,16 @@
+{
+  "deltaBytes": 105,
+  "routes": {
+    "/": 345,
+    "/code": 357,
+    "/diff": 306,
+    "/files": 243,
+    "/focus": 602,
+    "/focus/layers": 483,
+    "/form": 924,
+    "/i18n": 432,
+    "/sheet": 306,
+    "/sheet-goldens": 453
+  },
+  "bought": "the page says which field, editor or sheet takes the focus from a node"
+}

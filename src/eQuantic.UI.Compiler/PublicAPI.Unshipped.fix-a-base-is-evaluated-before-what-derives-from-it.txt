@@ -1,0 +1,23 @@
+#nullable enable
+eQuantic.UI.Compiler.CompilationResult.Base.get -> string?
+eQuantic.UI.Compiler.CompilationResult.Base.set -> void
+eQuantic.UI.Compiler.Services.ModuleBundler.ValueImports(System.Collections.Generic.IReadOnlyDictionary<string!, string!>! modules) -> System.Collections.Generic.IReadOnlyDictionary<string!, System.Collections.Generic.IReadOnlyList<string!>!>!
+eQuantic.UI.Compiler.Services.ModuleFile
+eQuantic.UI.Compiler.Services.ModuleFile.<Clone>$() -> eQuantic.UI.Compiler.Services.ModuleFile!
+eQuantic.UI.Compiler.Services.ModuleFile.Deconstruct(out string! Name, out string! Text, out string? SourceMap) -> void
+eQuantic.UI.Compiler.Services.ModuleFile.Equals(eQuantic.UI.Compiler.Services.ModuleFile? other) -> bool
+eQuantic.UI.Compiler.Services.ModuleFile.ModuleFile(string! Name, string! Text, string? SourceMap) -> void
+eQuantic.UI.Compiler.Services.ModuleFile.Name.get -> string!
+eQuantic.UI.Compiler.Services.ModuleFile.Name.init -> void
+eQuantic.UI.Compiler.Services.ModuleFile.SourceMap.get -> string?
+eQuantic.UI.Compiler.Services.ModuleFile.SourceMap.init -> void
+eQuantic.UI.Compiler.Services.ModuleFile.Text.get -> string!
+eQuantic.UI.Compiler.Services.ModuleFile.Text.init -> void
+eQuantic.UI.Compiler.Services.ModuleFiles
+override eQuantic.UI.Compiler.Services.ModuleFile.Equals(object? obj) -> bool
+override eQuantic.UI.Compiler.Services.ModuleFile.GetHashCode() -> int
+override eQuantic.UI.Compiler.Services.ModuleFile.ToString() -> string!
+static eQuantic.UI.Compiler.Services.ModuleFile.operator !=(eQuantic.UI.Compiler.Services.ModuleFile? left, eQuantic.UI.Compiler.Services.ModuleFile? right) -> bool
+static eQuantic.UI.Compiler.Services.ModuleFile.operator ==(eQuantic.UI.Compiler.Services.ModuleFile? left, eQuantic.UI.Compiler.Services.ModuleFile? right) -> bool
+static eQuantic.UI.Compiler.Services.ModuleFiles.BasesFirst(System.Collections.Generic.IEnumerable<string!>! names, System.Func<string!, string?>! baseOf) -> System.Collections.Generic.IReadOnlyList<string!>!
+static eQuantic.UI.Compiler.Services.ModuleFiles.Of(System.Collections.Generic.IReadOnlyList<eQuantic.UI.Compiler.CompilationResult!>! modules, eQuantic.UI.Compiler.Services.ModuleBundler? bundler = null) -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Compiler.Services.ModuleFile!>!

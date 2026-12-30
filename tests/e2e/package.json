@@ -9,6 +9,8 @@
     "test:debug": "playwright test --debug",
     "test:ui": "playwright test --ui",
     "test:space": "playwright test -c playwright.space.config.ts",
+    "test:hot": "playwright test -c playwright.hot.config.ts",
+    "test:all": "npm test && npm run test:space && npm run test:hot",
     "report": "playwright show-report"
   },
   "keywords": [],

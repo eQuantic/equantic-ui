@@ -1,6 +1,8 @@
 import { test, expect, type Page } from '@playwright/test';
 import { hydration, nextFrames, notAdopted, open } from '../support/pages';
 
+// On the hydration site: /search, /ledger, /snippet, /basket and /sign-in, pages that keep an object of their own.
+
 /**
  * What a page keeps beside what its prefetch loads works in a real browser from the first pass (#2922): a focus node, a sheet,
  * a code editor, a form with a rule and an object of a class of the app's. Each page (`tests/HydrationSite`) uses its own once it is mounted and throws when it is

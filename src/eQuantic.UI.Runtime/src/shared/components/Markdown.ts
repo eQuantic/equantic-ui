@@ -1,4 +1,4 @@
-import { $eq, $TypeRoleValue, Box, BoxStyle, BuildContext, Column, CornerRadii, EdgeInsets, Grid, GridTrack, MarkdownTheme, Row, SizeValue, StatelessComponent, Text, TextRun } from "../runtime-exports";
+import { $eq, $TypeRoleValue, Border, Box, BoxStyle, BuildContext, Column, CornerRadii, EdgeInsets, Grid, GridTrack, MarkdownTheme, Row, SizeValue, StatelessComponent, Text, TextRun } from "../runtime-exports";
 import { CodeBlock } from "./CodeBlock";
 import { Divider } from "./Divider";
 import { MarkdownBlock } from "./MarkdownBlock";
@@ -46,7 +46,7 @@ export class Markdown extends StatelessComponent {
                 if (block.lang === 'mermaid') return new Mermaid(block.raw);
                 return new CodeBlock(block.raw, block.lang, { showLineNumbers: style.codeLineNumbers ?? false, inverse: style.codeInverse ?? false, onCopy: () => context.getService($eq.services.provide('ITextClipboard', () => new $WebTextClipboard(), 'singleton'))?.write(block.raw) });
             case 'quote':
-                return new Box(new BoxStyle({ width: SizeValue.fill, padding: new EdgeInsets(style.quoteIndent ?? 16, style.quotePaddingY ?? 2, 0, style.quotePaddingY ?? 2), borderColor: style.quoteRuleColor ?? theme.borderStrong, borderWidth: style.quoteRuleWidth ?? 3, borderSides: 8 }), Markdown.paragraph(block.runs, theme, style));
+                return new Box(new BoxStyle({ width: SizeValue.fill, padding: new EdgeInsets(style.quoteIndent ?? 16, style.quotePaddingY ?? 2, 0, style.quotePaddingY ?? 2), border: Border.only(8, style.quoteRuleWidth ?? 3, style.quoteRuleColor ?? theme.borderStrong) }), Markdown.paragraph(block.runs, theme, style));
             case 'table':
                 return Markdown.tableView(block, theme, style);
             case 'rule':
@@ -88,16 +88,16 @@ export class Markdown extends StatelessComponent {
         let tracks: GridTrack[] = [];
         for (let i = 0; i < block.head.length; i = i + 1 | 0) $eq.collections.listAdd(tracks, GridTrack.flex(1));
         let rows = new Column(0, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
-        let head = new Grid(tracks, 0, null, { width: SizeValue.fill });
+        let head = new Grid(tracks, 0, null, 'stretch', { width: SizeValue.fill });
         for (const cell of $eq.collections.listWalk(block.head)) head.add(new Box(new BoxStyle({ padding: new EdgeInsets(paddingX, headerY, paddingX, headerY) }), Markdown.paragraph(cell.runs, theme, style)));
         rows.add(new Box(new BoxStyle({ width: SizeValue.fill, background: style.tableHeaderFill ?? theme.surfaceSubtle }), head));
         for (const row of $eq.collections.listWalk(block.rows)) {
             rows.add(new Divider());
-            let grid = new Grid(tracks, 0, null, { width: SizeValue.fill });
+            let grid = new Grid(tracks, 0, null, 'stretch', { width: SizeValue.fill });
             for (const cell of $eq.collections.listWalk(row.cells)) grid.add(new Box(new BoxStyle({ padding: new EdgeInsets(paddingX, cellY, paddingX, cellY) }), Markdown.paragraph(cell.runs, theme, style)));
             rows.add(grid);
         }
-        return new Box(new BoxStyle({ width: SizeValue.fill, cornerRadius: new CornerRadii(style.tableRadius ?? 12), borderColor: style.tableBorderColor ?? theme.border, borderWidth: style.tableBorderWidth ?? 1, clip: true }), rows);
+        return new Box(new BoxStyle({ width: SizeValue.fill, cornerRadius: new CornerRadii(style.tableRadius ?? 12), border: new Border(style.tableBorderWidth ?? 1, style.tableBorderColor ?? theme.border), clip: true }), rows);
     }
 }
 

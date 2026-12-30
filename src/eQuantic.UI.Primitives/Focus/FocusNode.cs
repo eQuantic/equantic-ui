@@ -36,7 +36,8 @@ public class FocusNode
     /// gives it the keyboard.</summary>
     public bool SkipTraversal { get; set; }
 
-    /// <summary>Whether a stop under the node holds the keyboard: Flutter's <c>hasFocus</c>.</summary>
+    /// <summary>Whether a stop under the node holds the keyboard: Flutter's <c>hasFocus</c>. False while the keys go to
+    /// another window or another app (#1900), and true again when they come back to that stop.</summary>
     public bool HasFocus { get; internal set; }
 
     /// <summary>Whether a stop the node owns holds the keyboard: Flutter's <c>hasPrimaryFocus</c>.</summary>
@@ -57,7 +58,7 @@ public class FocusNode
     /// shown node, as Flutter's <c>unfocus</c> clears a node marked for focus; one no frame showed keeps its ask.</summary>
     public void Unfocus()
     {
-        if (HasFocus || (Manager is { } manager && manager.Requests(this))) Ask(FocusRequestKind.Unfocus);
+        if (Manager is { } manager && (manager.Holds(this) || manager.Requests(this))) Ask(FocusRequestKind.Unfocus);
     }
 
     /// <summary>Moves the keyboard to the stop after the one that has it, as Tab does, after the next write:

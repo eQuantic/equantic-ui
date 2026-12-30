@@ -786,8 +786,10 @@ The Roslyn-based compiler READS C# with strategies and WRITES JavaScript from an
    a guessed translation.
 
 The loop that drives all of it for an app is `Services/AppBuild.cs`: the project's compilation (and
-one per referenced project), a module per type, the string catalogs and the bundle. `eqc` reads its
-arguments and runs it, and a test runs the same loop over a solution written to disk
+one per referenced project), a module per type, the string catalogs and the bundle. Which files those
+modules are is `Services/ModuleFiles.cs`'s: where modules import each other and hold a class with its
+base, they are written so that the base is evaluated first whichever one a page names (#2915), and no
+writer of a module decides an order. `eqc` reads its arguments and runs the loop, and a test runs the same loop over a solution written to disk
 (`tests/eQuantic.UI.Compiler.Tests/ReferencedProjects`).
 
 Output contracts: the component pins (`EQ_UPDATE_TRANSPILED=1`) and the conformance suite (both

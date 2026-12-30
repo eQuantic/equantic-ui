@@ -2,7 +2,7 @@ import { effectiveStyle } from './style-atomizer';
 import { describe, expect, it } from 'vitest';
 import type { HtmlNode } from '../core/types';
 import { photonTheme } from './design-system.generated';
-import { Box, BoxStyle, Column, Pressable, Row, Spacer, Text, VisualNode } from './vocabulary';
+import { Border, Box, BoxStyle, Column, Pressable, Row, Spacer, Text, VisualNode } from './vocabulary';
 import { WebFrame } from './web-frame-node';
 import { ColorToken, CornerRadii, EdgeInsets, SizeValue, WebContent } from './value-types';
 import { Avatar } from './components/Avatar';
@@ -67,8 +67,7 @@ describe('vocabulary self-lowering (render)', () => {
         padding: EdgeInsets.symmetric(16, 0),
         background: photonTheme.colors('primary').base,
         cornerRadius: new CornerRadii(10),
-        borderWidth: 1,
-        borderColor: photonTheme.borderStrong,
+        border: new Border(1, photonTheme.borderStrong),
       }),
     );
 

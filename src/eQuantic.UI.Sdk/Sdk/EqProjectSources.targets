@@ -22,6 +22,11 @@
       <_EqProjectOwn Include="@(_EqProjectCompile)"
           Condition="'%(_EqProjectCompile.NuGetPackageId)' == '' And !$([System.String]::Copy('%(_EqProjectCompile.FullPath)').StartsWith('$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(BaseIntermediateOutputPath)'))'))" />
       <_EqProjectCompiledOnly Include="@(_EqProjectCompile)" Exclude="@(_EqProjectOwn)" />
+      <!-- The catalogs a project built with the web SDK has of its drawings and its pictures. They join Compile inside
+           the targets that write them, which this question does not run, and a component of the project that names a
+           member needs the class in the browser: the files its own build left are its source here. -->
+      <_EqProjectOwn Include="$(EqVectorsFile)" Condition="'$(EqVectorsFile)' != '' And Exists('$(EqVectorsFile)')" />
+      <_EqProjectOwn Include="$(_EqImagesFile)" Condition="'$(_EqImagesFile)' != '' And Exists('$(_EqImagesFile)')" />
       <_EqProjectSourcesLine Include="project" Value="project: $(MSBuildProjectFullPath)" />
       <_EqProjectSourcesLine Include="symbols" Value="symbols: $(DefineConstants)" />
       <_EqProjectSourcesLine Include="@(_EqProjectOwn)">

@@ -16,7 +16,8 @@ namespace DefaultUIDashboard.Screens;
 /// (<see cref="CodeSnippetCompletionProvider"/>), what the file declares, for ⇧⌘O to go to
 /// (<see cref="LedgerSymbols"/>), where a name is defined and used, for F12, ⇧F12 and ⌘ over it
 /// (<see cref="LedgerNames"/>), the fixes the light bulb and ⌘. list (<see cref="LedgerFixes"/>), the formatter of
-/// ⇧⌥F (<see cref="LedgerFormat"/>), and the colours of what its names are (<see cref="LedgerMeanings"/>).
+/// ⇧⌥F (<see cref="LedgerFormat"/>), the colours of what its names are (<see cref="LedgerMeanings"/>), and the
+/// parameters and types its lines leave unsaid (<see cref="LedgerHints"/>).
 /// </summary>
 [Page("/code", Title = "Code editor — eQuantic Console")]
 public sealed class CodeScreen : StatefulComponent
@@ -33,6 +34,7 @@ public sealed class CodeScreen : StatefulComponent
     private readonly LedgerFixes _fixes = new();
     private readonly LedgerFormat _format = new();
     private readonly LedgerMeanings _meanings;
+    private readonly LedgerHints _hints = new();
 
     public CodeScreen()
     {
@@ -141,6 +143,7 @@ public sealed class CodeScreen : StatefulComponent
             ActionProviders = [_fixes],
             FormattingProviders = [_format],
             SemanticTokenProviders = [_meanings],
+            InlayHintProviders = [_hints],
             // The framework's names are defined in its own source, which this screen does not have: an IDE opens it.
             OnOpenRequested = place => SetState(() => _status =
                 $"{place.Document}, line {place.Range.Start.Line + 1}: an IDE opens it here."),

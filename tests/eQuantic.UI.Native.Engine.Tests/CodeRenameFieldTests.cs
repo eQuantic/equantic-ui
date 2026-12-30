@@ -269,8 +269,11 @@ public class CodeRenameFieldTests : IDisposable
         screen.Open.Should().BeFalse();
         screen.Draw();
 
+        // The palette has the keyboard as it asks for the rename, and gives it back to the code as it closes.
+        screen.Editor.Editor.FocusNode.Unfocus();
         screen.Editor.Editor.Execute(CodeCommand.Rename).Should().BeTrue();
-        screen.Editor.Editor.FocusChanged(true);
+        screen.Editor.Editor.FocusNode.RequestFocus();
+        screen.Draw();
         screen.Editor.Editor.Rename.IsOpen.Should().BeTrue();
     }
 

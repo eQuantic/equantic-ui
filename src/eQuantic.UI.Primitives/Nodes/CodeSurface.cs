@@ -54,9 +54,6 @@ public sealed class CodeSurface : SingleChildNode
     /// description, as a <see cref="TextEntry"/>'s.</summary>
     public bool Invalid { get; init; }
 
-    /// <summary>Takes the caret when it first appears — a panel that opens ready to type.</summary>
-    public bool Autofocus { get; init; }
-
     /// <summary>
     /// The caret's ink, carried HERE rather than decided by each realizer: an editor on an inverse
     /// slab writes with an ink of its own, and a caret painted from the page's theme is invisible on
@@ -96,6 +93,14 @@ public sealed class CodeSurface : SingleChildNode
     /// caret, which the realizer paints over everything the child drew. None by default.
     /// </summary>
     public IReadOnlyList<Positioned> Notes { get; init; } = [];
+
+    /// <summary>
+    /// Told how much room the surface has for its options and its notes (<see cref="SurfaceRoom"/>), which come back from
+    /// layout as a scroll view's viewport does: at every frame that draws the surface on Photon, and on the web once a pass
+    /// is written and while something shows. A component places what it offers in it, and builds again only while something
+    /// shows. Null asks for nothing.
+    /// </summary>
+    public Action<SurfaceRoom>? OnRoomChanged { get; init; }
 
     public sealed override TResult Accept<TState, TResult>(
         IVisualNodeVisitor<TState, TResult> visitor, TState state) => visitor.Visit(this, state);

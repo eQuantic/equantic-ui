@@ -23,7 +23,7 @@ public sealed class LedgerSignatures : ICodeSignatureProvider
         var notCode = NotCode(document, position.Line, caret);
         var open = OpenParenthesis(line, caret, notCode);
         if (open < 0) return Task.FromResult<CodeSignatureHelp?>(null);
-        var signatures = Known(Callee(line, open));
+        var signatures = Of(Callee(line, open));
         if (signatures.Count == 0) return Task.FromResult<CodeSignatureHelp?>(null);
 
         // The argument the caret is on: the commas at the call's own depth, or the parameter an argument
@@ -111,7 +111,7 @@ public sealed class LedgerSignatures : ICodeSignatureProvider
     }
 
     /// <summary>The name a call's parenthesis follows.</summary>
-    private static string Callee(string line, int open)
+    public static string Callee(string line, int open)
     {
         var end = open;
         while (end > 0 && line[end - 1] == ' ') end--;
@@ -120,7 +120,8 @@ public sealed class LedgerSignatures : ICodeSignatureProvider
         return line.Substring(start, end - start);
     }
 
-    private static List<CodeSignature> Known(string callee)
+    /// <summary>The signatures of the calls the ledger makes, by the name called.</summary>
+    public static List<CodeSignature> Of(string callee)
     {
         if (Array.IndexOf(Kinds, callee) >= 0)
         {

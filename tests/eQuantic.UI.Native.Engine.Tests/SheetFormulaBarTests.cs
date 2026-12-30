@@ -52,7 +52,7 @@ public class SheetFormulaBarTests
     {
         var (sheet, bar) = Barred();
         sheet.Document.SetCell(B2, "10");
-        var focus = sheet.FocusVersion;
+        var keyboard = TestKeyboard.On(sheet.FormulaBar.FocusNode, sheet.FocusNode);
 
         bar.HandlePointer(PointerPhase.Down, AfterCharacter(2), KeyModifiers.None, 1);
         bar.HandlePointer(PointerPhase.Up, AfterCharacter(2), KeyModifiers.None, 1);
@@ -69,7 +69,7 @@ public class SheetFormulaBarTests
 
         sheet.Document.GetCell(B2).Should().Be("100");
         sheet.ActiveCell.Should().Be(new CellRef(2, 1));
-        sheet.FocusVersion.Should().BeGreaterThan(focus, "the grid takes the keyboard back");
+        keyboard.AskedFor().Should().BeSameAs(sheet.FocusNode, "the grid takes the keyboard back");
     }
 
     [Fact]
@@ -77,7 +77,7 @@ public class SheetFormulaBarTests
     {
         var (sheet, bar) = Barred();
         sheet.Document.SetCell(B2, "10");
-        var focus = sheet.FocusVersion;
+        var keyboard = TestKeyboard.On(sheet.FormulaBar.FocusNode, sheet.FocusNode);
 
         bar.HandlePointer(PointerPhase.Down, AfterCharacter(2), KeyModifiers.None, 1);
         bar.HandlePointer(PointerPhase.Up, AfterCharacter(2), KeyModifiers.None, 1);
@@ -86,7 +86,7 @@ public class SheetFormulaBarTests
 
         sheet.Document.GetCell(B2).Should().Be("10");
         sheet.Editing.Should().BeFalse();
-        sheet.FocusVersion.Should().BeGreaterThan(focus);
+        keyboard.AskedFor().Should().BeSameAs(sheet.FocusNode);
     }
 
     [Fact]

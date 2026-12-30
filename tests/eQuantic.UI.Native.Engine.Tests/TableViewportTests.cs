@@ -406,6 +406,80 @@ public class TableViewportTests
         Region(host).Bounds.Y.Should().Be(top - 44, "and the page the 44 points past them");
     }
 
+    /// <summary>Two fingers on one page (#3223), one on the page and one on a table that can go no further: the page follows
+    /// the last that began to move it, from where it stands, and the other goes on when that one lifts.</summary>
+    [Fact]
+    public void WhatATablePassesOn_AndAnotherFingersPan_MoveThePageOneAtATime()
+    {
+        var tally = new Tally();
+        var (host, end) = TableInAPage(tally);
+        host.ScrollBy(300, 150, 0, (float)end, stepped: false);
+        Settle(host);
+        var top = Region(host).Bounds.Y;
+        float Page()
+        {
+            host.RenderFrame(new DisplayListBuilder(), _clock += 16);
+            return top - Region(host).Bounds.Y;
+        }
+        void Move(int finger, float y) => host.PointerMove(300, y, PointerKind.Touch, pointer: finger);
+
+        host.PressDown(300, 200, kind: PointerKind.Touch, pointer: 2);
+        host.PressDown(300, 400, kind: PointerKind.Touch, pointer: 3);
+        Move(3, 370);
+        Page().Should().Be(30, "the page follows the finger on it");
+        Move(2, 180);
+        Page().Should().Be(50, "the table passes its finger's twenty on, from where the page stands");
+        Move(3, 350);
+        Page().Should().Be(50, "the page follows the last finger that began to move it");
+        Move(2, 170);
+        Page().Should().Be(60);
+        host.PressUp(300, 170, PointerKind.Touch, pointer: 2);
+        Move(3, 340);
+
+        Page().Should().Be(70, "the first finger goes on from where the other left the page");
+    }
+
+    /// <summary>A table is the first finger's that may pan it (#3223): another one on its cells moves nothing of it, and
+    /// presses the cell it lands on.</summary>
+    [Fact]
+    public void ATableIsTheFirstFingers_AndASecondOnesTapPressesItsCell()
+    {
+        var tally = new Tally();
+        var host = Host(Table(tally, pressable: true), 900, 600, tally);
+
+        host.PressDown(300, 300, kind: PointerKind.Touch, pointer: 12);
+        host.PressDown(500, 300, kind: PointerKind.Touch, pointer: 13);
+        host.PressUp(500, 300, PointerKind.Touch, pointer: 13);
+        tally.Pressed.Should().Be(1, "the second finger tapped its cell");
+
+        host.PressDown(500, 300, kind: PointerKind.Touch, pointer: 13);
+        host.PointerMove(500, 200, PointerKind.Touch, pointer: 13);
+        Region(host).Viewport.Scroll.Offset.Down.Should().Be(0, "the second finger pans nothing");
+        host.PointerMove(300, 240, PointerKind.Touch, pointer: 12);
+        Region(host).Viewport.Scroll.Offset.Down.Should().Be(60);
+        host.PointerMove(500, 150, PointerKind.Touch, pointer: 13);
+
+        Region(host).Viewport.Scroll.Offset.Down.Should().Be(60, "and leaves the first one's where it is");
+    }
+
+    /// <summary>Two fingers swipe over one table: it follows the first, and the page around it follows neither.</summary>
+    [Fact]
+    public void TwoFingersOnATable_MoveTheTable_AndNotThePageUnderIt()
+    {
+        var tally = new Tally();
+        var (host, _) = TableInAPage(tally);
+        var top = Region(host).Bounds.Y;
+
+        host.PressDown(300, 200, kind: PointerKind.Touch, pointer: 12);
+        host.PressDown(400, 200, kind: PointerKind.Touch, pointer: 13);
+        host.PointerMove(300, 150, PointerKind.Touch, pointer: 12);
+        host.PointerMove(400, 150, PointerKind.Touch, pointer: 13);
+        host.RenderFrame(new DisplayListBuilder(), _clock += 16);
+
+        Region(host).Viewport.Scroll.Offset.Down.Should().Be(50);
+        Region(host).Bounds.Y.Should().Be(top, "the page moves only by what the table passes on");
+    }
+
     [Fact]
     public void AFingersPanTheTableCanFollow_LeavesThePageStill()
     {
@@ -577,7 +651,7 @@ public class TableViewportTests
     public void AMarkAcrossThePinnedRow_IsDrawnInEachBandItReaches()
     {
         var tally = new Tally();
-        var outline = new TableViewCell(0, 1, new Box(new BoxStyle { BorderWidth = 2 }), mark: true, rows: 6);
+        var outline = new TableViewCell(0, 1, new Box(new BoxStyle { Border = new Border(2, default) }), mark: true, rows: 6);
         var host = Host(Table(tally, marks: [outline]), 900, 600, tally);
         host.ScrollBy(450, 300, 0, 84, stepped: false);
         Settle(host);
@@ -597,7 +671,7 @@ public class TableViewportTests
         // A gliding mark keeps the same band's piece from build to build however many bands it crosses, so
         // a piece never glides from another band's rectangle (#984).
         var tally = new Tally();
-        var cursor = new TableViewCell(0, 1, new Box(new BoxStyle { BorderWidth = 2 }), mark: true, rows: 6)
+        var cursor = new TableViewCell(0, 1, new Box(new BoxStyle { Border = new Border(2, default) }), mark: true, rows: 6)
         {
             Key = "cursor",
         };

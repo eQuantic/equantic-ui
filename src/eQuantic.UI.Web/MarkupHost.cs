@@ -147,14 +147,43 @@ public sealed class MarkupHost
     /// (<see cref="LoadedData"/>). Null for a tree that loaded nothing, and on the server.</summary>
     internal LoadedData? Loaded { get; set; }
 
+    /// <summary>
+    /// Which components of the tree wait to be built while a page's data loads (<see cref="ServerDataRounds"/>), null when
+    /// none does. One that waits stands at its position and builds nothing, so the frame names it and nothing of it is made
+    /// without its data (#3117).
+    /// </summary>
+    internal Func<UiComponent, bool>? Waits { get; set; }
+
+    /// <summary>The positions whose component waited when the owner last came to build them.</summary>
+    private readonly HashSet<ComponentElement> _waiting = new(ReferenceEqualityComparer.Instance);
+
+    /// <summary>Marks each position whose component no longer waits, so the next frame builds those, with the instance they
+    /// hold, and nothing else.</summary>
+    internal void BuildWhatNoLongerWaits()
+    {
+        foreach (var position in _waiting.Where(position => Waits?.Invoke(position.Component) != true).ToList())
+        {
+            _waiting.Remove(position);
+            position.MarkNeedsBuild();
+        }
+    }
+
     /// <summary>A component's build, through the measurer, after what was loaded for its position is back
-    /// on it.</summary>
+    /// on it; nothing for one that waits for its data.</summary>
     private VisualNode BuildAt(UiComponent component, ComponentContext context, int depth)
     {
         if (Owner.Building is { } position)
         {
-            PutBackFrom?.PutBack(component, ElementFrame.KeyAt(position, Tree, KeyDepth));
+            var loaded = PutBackFrom?.PutBack(component, ElementFrame.KeyAt(position, Tree, KeyDepth)) == true;
             Loaded?.Building(component, position);
+            if (Waits is { } waits ? waits(component) : PutBackFrom is { LoadsFirst: true } && component is IServerPrefetch && !loaded)
+            {
+                _waiting.Add(position);
+                // What a component that built nothing leaves at its position: no child, and nothing to lower.
+                return null!;
+            }
+
+            _waiting.Remove(position);
         }
 
         return _measurer.Build(component, context, depth);

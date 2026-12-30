@@ -88,6 +88,25 @@ describe('grid semantics (C# GridSemanticsTests cross-pin)', () => {
     }
   });
 
+  it('a grid open in a cell keeps its own ids, and the cells around it keep their count', () => {
+    // A date field in a cell of an app's own grid: the calendar's days are the calendar's (#2706).
+    const holding = { nodeKind: 'pressable', child: month(), role: 'gridCell', selected: false, label: 'Due', onPressed: () => {} };
+    const page = render({
+      nodeKind: 'navigable',
+      rows: [row(cell('first', false), holding as unknown as VisualNodeValue, cell('last', false))],
+      label: 'Tasks',
+      activeCell: [0, 2],
+    } as unknown as VisualNodeValue);
+
+    const grids = walk(page).filter((n) => n.attributes?.role === 'grid');
+    expect(grids).toHaveLength(2);
+    const active = grids.map((grid) => walk(grid).filter((n) => n.attributes?.id === grid.attributes?.['aria-activedescendant']));
+    expect(active.map((found) => found.map((n) => n.attributes?.['aria-label']))).toEqual([['July last'], ['July 2']]);
+    const ids = walk(page).map((n) => n.attributes?.id).filter((id): id is string => id !== undefined);
+    expect(ids).toHaveLength(5);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
   it('the header row names its columns', () => {
     const headers = walk(render(month())).filter((n) => n.attributes?.role === 'columnheader');
     // C15: the day names ARE the column headers, so a cell announces "Friday, July 17".

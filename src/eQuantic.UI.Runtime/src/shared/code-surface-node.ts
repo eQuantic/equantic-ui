@@ -4,7 +4,8 @@
  * does has it registered before the node is built (openspec: the-web-realizer-lowers-each-node-through-its-own-strategy).
  * The classes are moved unchanged from `vocabulary.ts`, which imports none of them.
  */
-import { type EqConfig, type VisualChild } from './vocabulary';
+import { type CodeSurfaceNode } from './nodes';
+import { type ConfigOf, type SingleChildNodeConfig, type VisualChild } from './vocabulary';
 import { OfferingSurface } from './offering-surface';
 import './lowering/code-surface';
 
@@ -19,9 +20,12 @@ export class CodeSurface extends OfferingSurface {
   description: string | null = null;
   /** What the surface holds fails validation (C# `CodeSurface.Invalid`). */
   invalid = false;
-  autofocus = false;
 
-  constructor(child: VisualChild, model: unknown, config?: EqConfig) {
+  constructor(
+    child: VisualChild,
+    model: unknown,
+    config?: SingleChildNodeConfig & ConfigOf<CodeSurfaceNode, 'child'>,
+  ) {
     super(child, model);
     if (config) Object.assign(this, config);
   }

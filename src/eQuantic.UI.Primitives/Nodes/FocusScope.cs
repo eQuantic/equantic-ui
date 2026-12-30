@@ -18,8 +18,8 @@ public sealed class FocusScope : SingleChildNode
 
     /// <param name="child">The group.</param>
     /// <param name="node">The scope the app holds, or null for one the realizer keeps at this position.</param>
-    /// <param name="autofocus">Whether it asks for the keyboard once, when this position first appears, unless the
-    /// keyboard is already inside its nearest scope.</param>
+    /// <param name="autofocus">Whether it asks for the keyboard once, when this position first appears, unless somebody
+    /// is typing inside its nearest scope.</param>
     /// <param name="onFocusChange">Called with <see cref="FocusNode.HasFocus"/> when it changes.</param>
     /// <param name="traversalEdgeBehavior">Written onto the scope at every build when given; null leaves the
     /// scope's own, <see cref="Primitives.TraversalEdgeBehavior.ClosedLoop"/> for a new one.</param>

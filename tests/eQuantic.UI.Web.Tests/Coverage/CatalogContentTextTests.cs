@@ -20,6 +20,9 @@ public class CatalogContentTextTests
     private static readonly Dictionary<string, string> ToldByAnObjectThePageKeeps = new()
     {
         ["Focus"] = "its focus node",
+        ["DatePicker"] = "its field's focus node",
+        ["DateTimePicker"] = "its field's focus node",
+        ["SearchField"] = "its field's focus node",
         ["FocusScope"] = "its scope's node",
         ["FormInput"] = "its form's controller",
         ["FormSubmit"] = "its form's controller",

@@ -8,17 +8,16 @@ import { pointIn } from '../../dom/point-in';
 import { clickWithEvent } from '../../dom/reconciler';
 import { speak } from '../../dom/spoken';
 import { afterWrite } from '../after-write';
-import { getPhotonTheme } from '../photon-context';
 import type { SheetSurfaceNode } from '../nodes';
 import { positionOf } from '../node-states';
 import { Point } from '../value-types';
 import { type LoweringContext, type LoweringStrategy, registerLowering } from './registry';
-import { cssCursor, element, prependClass, px, sizeValue } from './styles';
+import { cssCursor, element, prependClass, sizeValue } from './styles';
 import { lowerNode } from './walk';
-import { textLeaves } from './text';
 import { capsAt, fills } from './containers';
 import { lowerOffers } from './offers';
-import { focusSurface, focusedVersions, mark, openTextDoor, readAfterRender } from './text-door';
+import { declareSurfaceRoom } from '../surface-rooms';
+import { mark, openTextDoor, readAfterRender, textDoor } from './text-door';
 
 /** What the sheet at each position last said. */
 const lastSaid = new WeakMap<object, string>();
@@ -86,7 +85,7 @@ export function lowerSheetSurface(
   view.attributes['dir'] = 'ltr';
   // No role of its own (#1081): the table it holds is the grid a reader walks, and the door is the field
   // that takes the sheet's keys, named as the sheet is.
-  // The surface's identity across rebuilds, which a focus request finds it by after the render: its
+  // The surface's identity across rebuilds, which the door's reading finds it by after the render: its
   // position's id, kept while it lives.
   const position = positionOf(context.frame, node);
   const id = String(position.id);
@@ -96,28 +95,11 @@ export function lowerSheetSurface(
 
   // THE DOOR, at the input bounds: an input method opens its window where the text will land. It comes before the grid,
   // as Photon announces the two (C# twin: LowerSheetSurface): a reader meets the field that says where the sheet is, and
-  // takes its keys, before thousands of cells.
-  const at = model.inputBounds;
-  const input: HtmlNode = {
-    tag: 'textarea',
-    attributes: {
-      class: 'eq-code-input',
-      style: `left:${px(at.x)};top:${px(at.y)};height:${px(at.height)};`,
-      tabindex: '0',
-      autocomplete: 'off',
-      autocorrect: 'off',
-      autocapitalize: 'off',
-      spellcheck: 'false',
-      'aria-multiline': 'true',
-    },
-    events: {},
-    children: [],
-  };
-  if (node.label) input.attributes['aria-label'] = node.label;
-  // The door's value is what the grid says now (#1333, C# twin: LowerSheetSurface), as Photon gives the
+  // takes its keys, before thousands of cells. Its value is what the grid says now (#1333), as Photon gives the
   // field it: a reader arriving on the sheet hears where it is from the field itself.
   const said = node.announcement ?? '';
-  input.children = textLeaves(said);
+  const input = textDoor(model.inputBounds, node.label, said);
+  input.attributes['tabindex'] = '0';
   view.children.push(input);
   if (child) view.children.push(child);
   readAfterRender('data-eq-sheet', id, model, { text: said, anchor: said.length, focus: said.length });
@@ -136,7 +118,7 @@ export function lowerSheetSurface(
   sayAfterWrite(position, id, said);
 
   // The entry's carets, over everything the child drew, in the cell text's ink.
-  const caretInk = tokenValue(node.caretColor ?? getPhotonTheme().textPrimary);
+  const caretInk = tokenValue(node.caretColor ?? context.textPrimary);
   for (const caret of model.carets) {
     view.children.push(mark(caret.x, caret.y, caret.width, caret.height, 'eq-code-caret', caretInk, 0));
   }
@@ -144,17 +126,11 @@ export function lowerSheetSurface(
   // What the surface OFFERS and EXPLAINS while a formula is typed (C# twin: LowerSheetSurface, #989): the completion
   // list as the door's listbox and the hint of the call, over the grid, lowered as the code surface lowers its own.
   // A press on either stops there, so it never reaches the grid, whose press would commit the entry.
-  lowerOffers(node, view, input, context, path, id);
+  const places = lowerOffers(node, view, input, context, path, id);
+  declareSurfaceRoom(`[data-eq-sheet="${id}"]`, node.onRoomChanged, places);
 
   const changed = () => node.onChanged?.();
   openTextDoor(input, model, changed, null, browserReloads);
-
-  // The model ASKED for the keyboard back (C# twin: PhotonHost.AdoptFocusRequests): the formula bar or
-  // the name box is done with it. Remembered per model and counted from 0, as a code surface's.
-  if (typeof document !== 'undefined' && (focusedVersions.get(model) ?? 0) !== model.focusVersion) {
-    focusedVersions.set(model, model.focusVersion);
-    focusSurface(id, 'data-eq-sheet');
-  }
 
   // A press is the sheet's unless something drawn inside the surface takes it, as on Photon, where a
   // press goes to what is drawn on top: a header's pressable, a resize grip (`[data-eq-drag]`), or the

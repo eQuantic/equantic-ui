@@ -7,6 +7,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using eQuantic.UI.Compiler.CodeGen.Extensions;
 using eQuantic.UI.Compiler.CodeGen.Ir;
 using eQuantic.UI.Compiler.CodeGen.Strategies;
+using eQuantic.UI.Compiler.CodeGen.Strategies.Types;
 using eQuantic.UI.Compiler.Services;
 
 namespace eQuantic.UI.Compiler.CodeGen;
@@ -213,6 +214,11 @@ public class RecordTypeEmitter
         // the scan above routes by namespace and never buckets one, and a record's method that takes a
         // culture's NumberFormatInfo annotated a name it never imported (#1765).
         runtimeProvided.UnionWith(TypeScriptEmitter.RuntimeValueTypes);
+        // A match and a group of .NET's regular expressions are annotated with the runtime's class for each, whose name no C# spells
+        // (#2937).
+        if (body.Contains(RegexStrategy.Twin, StringComparison.Ordinal))
+            runtimeProvided.UnionWith(type.DescendantNodes().OfType<TypeSyntax>()
+                .Select(named => RegexStrategy.TwinOf(ModelFor(named)?.GetTypeInfo(named).Type)).OfType<string>());
         // A vocabulary enum member is annotated with its UNION, a name that exists only in the
         // emitted TypeScript — the scanner above walks C# syntax and could never have seen it.
         TypeScriptEmitter.SeedEnumUnions(body, ModelFor(type)?.Compilation, runtimeProvided);
@@ -250,7 +256,7 @@ public class RecordTypeEmitter
             // (#584). Said once: a fence that refused it where the code named it said it there.
             bool ReportIfKeptOut(string name)
             {
-                if (_modules?.IsKeptOut(name) != true && !Referenced.IsKeptOut(name)) return false;
+                if (_modules?.IsKeptOut(name) != true && !Referenced.IsKeptOut(name, _converter.WrittenTwins)) return false;
                 if (!_converter.RefusedTwins.Contains(name))
                     _converter.Report(type, ConversionSeverity.Error, "EQ2010",
                         Extensions.HostOnlySymbolExtensions.KeptOutMessage(name.Replace('$', '.')));
@@ -271,7 +277,7 @@ public class RecordTypeEmitter
             foreach (var appType in appTypes)
             {
                 if (!Names(appType)) continue;
-                if (_modules?.IsModule(appType) == true || Referenced.IsModule(appType)) specReferences.Add(appType);
+                if (_modules?.IsModule(appType) == true || Referenced.IsModule(appType, _converter.WrittenTwins)) specReferences.Add(appType);
                 else ReportIfKeptOut(appType);
             }
             specReferences.Remove(type.TwinTypeName());
@@ -370,7 +376,7 @@ public class RecordTypeEmitter
         var staticType = classTypeParameters.Count > 0 ? $"{name}<{string.Join(", ", classTypeParameters.Select(_ => "any"))}>" : name;
         // The base is a write of the type it names (#830).
         if (baseName is not null && ModelFor(type)?.GetDeclaredSymbol(type) is INamedTypeSymbol { BaseType: { } writtenBase })
-            _converter.WrittenTwins.Wrote(writtenBase, baseName);
+            _converter.WrittenTwins.WroteBase(writtenBase, baseName);
         sb.Append($"class {name}{headerGenerics}{(baseName != null ? $" extends {baseName}" : "")} {{ ");
 
         // TYPE-ONLY member declarations: they restore checking on `record.x` without emitting any runtime
@@ -1035,8 +1041,9 @@ public class RecordTypeEmitter
     /// <summary>
     /// The base record (if any) from a primary-constructor base clause (<c>record Dog(…) : Animal(Name)</c>):
     /// its name (generics erased) and the clause, whose arguments the twin's constructor passes (<see cref="TwinConstructor"/>). A base record named without
-    /// arguments (<c>record Dog : Animal;</c>) is extended with a bare <c>super()</c>, since it has a
-    /// constructor that takes none: it was dropped, and the derived twin had none of its base's
+    /// arguments (<c>record Dog : Animal;</c>) is extended with a <c>super()</c> of what C# hands it, nothing or the empty
+    /// array of a params parameter (<see cref="Strategies.BoundArguments.ToImplicitBase"/>), since it has a constructor
+    /// that call reaches: it was dropped, and the derived twin had none of its base's
     /// members, the defaults it takes included (found in review, #418). Only a base with a twin is
     /// extended, or <c>extends</c> would name a module nothing writes (#428). Interfaces yield none.
     /// </summary>

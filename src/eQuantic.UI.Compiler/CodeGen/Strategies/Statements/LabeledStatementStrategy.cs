@@ -15,6 +15,12 @@ public class LabeledStatementStrategy : IStatementStrategy
         var labeled = (LabeledStatementSyntax)node;
         var label = $"{labeled.Identifier.ValueText.ToJsIdentifier()}:";
         var inner = context.Converter.ConvertStatementIr(labeled.Statement);
+        // A `break` and a `continue` name a loop's label or a switch's. Any other one only a `goto` can name, and none is
+        // translated, so it is left out: under it, what the statement declares into its block (`open: var n = 5;`,
+        // `open: Parse(s, out var n);`) would be the label's alone.
+        if (LocalFunctionScopes.Unlabelled(labeled) is not (CommonForEachStatementSyntax or ForStatementSyntax or WhileStatementSyntax
+            or DoStatementSyntax or SwitchStatementSyntax))
+            return inner;
         // A foreach whose collection declares a variable comes back as a BLOCK that declares it and
         // then runs the loop (ForEachStatementStrategy), since the variable is the loop's own, and so
         // does a for whose variable a closure captures (ForStatementStrategy). The label goes on the

@@ -46,7 +46,7 @@ internal static class MacCodeKeyPressHost
         host.RenderFrame(new DisplayListBuilder());
         System.Console.WriteLine($"focus: {host.HasTextFocus}");
 
-        PhotonContentView.HasTextFocus = () => host.HasTextFocus;
+        PhotonContentView.TakesText = () => host.TakesText;
         // The text input answers nothing in a process with no window, so what the code said of the key is what is written.
         PhotonContentView.OnKeyBeforeText = (name, modifiers, unmodified) =>
         {

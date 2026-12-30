@@ -38,6 +38,9 @@ public class ModuleResolutionTests
             private Point _point;
             private Dictionary<string, Money> _byName = new();
             private (decimal Amount, long Id) _tuple;
+            private KeyValuePair<string, long> _pair;
+            private List<KeyValuePair<string, string>> _words = new();
+            private (int, int, int, int, int, int, int, long) _eight;
 
             [ServerAction]
             public async Task<List<Money>> Load() { await Task.Delay(1); return new(); }
@@ -95,7 +98,19 @@ public class ModuleResolutionTests
         var module = Module();
         module.Should().Contain("_tuple: { tuple: ['decimal', 'long'] }");
         module.Should().Contain("'Wallet/Pair', []), { tuple: ['decimal', 'long'] })");
+        module.Should().Contain("_eight: { tuple: [null, null, null, null, null, null, null, 'long'] }");
         module.Should().NotContain("ValueTuple");
+    }
+
+    /// <summary>A pair crosses as the array of its key and its value, and is made the runtime's own, which answers to
+    /// both names: it says so even where neither half has anything to coerce (#3110).</summary>
+    [Fact]
+    public void APairIsMadeTheRuntimesOwn()
+    {
+        var module = Module();
+        module.Should().Contain("_pair: { pair: [null, 'long'] }");
+        module.Should().Contain("_words: [{ pair: [null, null] }]");
+        module.Should().NotContain("KeyValuePair");
     }
 
     /// <summary>TypeScript's own type-level names. They appear only in annotations

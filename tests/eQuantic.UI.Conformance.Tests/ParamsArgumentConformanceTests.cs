@@ -4,9 +4,9 @@ using Xunit;
 namespace eQuantic.UI.Conformance.Tests;
 
 /// <summary>
-/// A <c>params</c> parameter is a rest parameter on the other side, and C# fills it two ways: with the
+/// A <c>params</c> parameter is the array it is on the other side, and C# fills it two ways: with the
 /// elements a call lists, which it packs itself, or with a collection the call hands over whole, which
-/// the rest parameter receives spread. The bound tree says which form a call took, and only it can: an
+/// is passed as it is. The bound tree says which form a call took, and only it can: an
 /// array of ints handed to <c>params object[]</c> is ONE element, and a list handed to
 /// <c>params IReadOnlyList&lt;int&gt;</c> is the collection itself. Read from the argument's type, a
 /// collection that was not an array arrived as one element, so <c>new FontFamily("Brand", [regular,
@@ -65,7 +65,7 @@ public class ParamsArgumentConformanceTests
         ("a named argument before the elements a call lists", "return Tally.Tagged(tag: \"t\", 1, 2, 3) + \"|\" + new TaggedBag(tag: \"b\", 4, 5).Text;"),
     ];
 
-    /// <summary>A vocabulary type's twin is written by hand, and its constructor's rest parameter is
+    /// <summary>A vocabulary type's twin is written by hand, and its constructor's params parameter is
     /// filled as an app type's is.</summary>
     private static readonly (string Name, string Statements)[] VocabularyCases =
     [

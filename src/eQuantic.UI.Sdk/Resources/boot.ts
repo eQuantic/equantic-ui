@@ -401,10 +401,10 @@ export async function boot(): Promise<void> {
 
       const router = new Router({
         routes: config.routes,
-        onNavigate: (match, url, isCurrent) =>
+        onNavigate: (match, url, isCurrent, drawing) =>
           // The same STRING the hover warmed under, or the click looks in the wrong drawer and
           // fetches a second time — which made a warmed navigation the slower one.
-          navigateToPage(root, match.page, config, isCurrent, url.pathname + url.search, url.hash),
+          navigateToPage(root, match.page, config, isCurrent, drawing, url.pathname + url.search, url.hash),
         // Hover/focus prefetch: warm the page bundle so a click navigates instantly. loadPageModule's
         // dynamic import is cached by the browser, so the later navigation resolves without a round-trip.
         onPrefetch: (match, url) => {
@@ -632,15 +632,19 @@ async function loadAndMountPage(
  *
  * The outgoing page stays on screen until the new bundle has loaded and rendered — no "Loading…" flash —
  * which also means we must not blow the root away up front.
+ *
+ * Answers `false` when an error stands in the page's place, or the server is to say what does.
  */
 async function navigateToPage(
   root: HTMLElement,
   pageName: string,
   config: EqConfig,
   isCurrent?: () => boolean,
+  drawing?: () => void,
   url?: string,
   fragment?: string,
-): Promise<void> {
+): Promise<boolean> {
+  let drawn = false;
   try {
     // The bundle and the page's SERVER DATA at the same time — the fetch is not on the critical
     // path behind the import, and neither is behind the other. The STATE is awaited first: a refusal
@@ -652,16 +656,19 @@ async function navigateToPage(
     layout.catch(() => {});
     const payload = await fetchPageState(url);
     // A newer navigation started while this was loading — don't clobber it.
-    if (isCurrent && !isCurrent()) return;
+    if (isCurrent && !isCurrent()) return true;
     // The page the server resolves for this URL, which the router did not choose, sent its own data
     // (#1778): said in development, where it can still be fixed.
     if (url !== undefined) routerDisagrees(url.split(/[?#]/)[0], payload?.page, pageName, isDev());
     // The server REFUSED this route (#673): the page requires an authorization the visitor does not
     // have, and it is loaded in full instead of rendered (leaveForRefusal says how), fragment and all.
-    if (leaveForRefusal(payload, url === undefined ? undefined : url + (fragment ?? ''))) return;
+    if (leaveForRefusal(payload, url === undefined ? undefined : url + (fragment ?? ''))) return false;
     const ComponentClass = await bundle;
     const Layout = await layout;
-    if (isCurrent && !isCurrent()) return;
+    if (isCurrent && !isCurrent()) return true;
+    // Nothing waits from here on: the page this navigation leads to is the one on screen.
+    drawn = true;
+    drawing?.();
     // A page the layout frames is never shown without it: a layout whose module did not arrive is the
     // missing module, as it is on a first load. A document already in the layout keeps the one it holds.
     const unframed = !!ComponentClass && !Layout && framedByLayout(ComponentClass, config)
@@ -669,7 +676,7 @@ async function navigateToPage(
     if (!ComponentClass || unframed) {
       render404(root, ComponentClass ? config.layout! : pageName);
       currentComponent = null;
-      return;
+      return false;
     }
 
     // Seeded BEFORE the instance is built: adoptServerState reads this on the first render, which
@@ -710,8 +717,12 @@ async function navigateToPage(
     if (isDev()) {
       console.log(`Navigated: ${pageName}`);
     }
+    return true;
   } catch (error) {
+    // A load that was let go, or overtaken, fails for nobody: another page is on screen, and stays.
+    if (!drawn && isCurrent && !isCurrent()) return true;
     renderError(root, error as Error);
+    return false;
   }
 }
 

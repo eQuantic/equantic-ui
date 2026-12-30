@@ -26,12 +26,19 @@
  * An animated builder has a record too: it draws its own frames, with no build of the component above it, so what it
  * lowers there stands in the page as a component lowered alone does (#2751).
  *
+ * A render that lowers the page whole reads the records too: a component whose build, and every build below it, is the
+ * one its record was lowered from comes to the same markup, so it STANDS (`standing`). Its root is made again from the
+ * snapshot, for the nodes above it to write on, and what is inside the root is shared with the last render, which the
+ * reconciler passes over whole (#2288). It is Flutter's rule for a subtree handed the same widget, kept on through the
+ * drawing.
+ *
  * Held weakly, by position and by root: a position that leaves the tree, or a root the page no longer
  * draws, takes its record with it.
  */
 
 import type { HtmlNode } from '../core/types';
 import type { Element as Position } from './components/Element';
+import { Scoped } from './scoped';
 import { isAtomicClass } from './style-atomizer';
 
 /** A node of a lowering as its own lowering left it, before any parent acted on it. */
@@ -57,13 +64,23 @@ export interface LoweredRecord {
   /** The position. */
   readonly position: Position;
   /** The record of the nearest one above, in the same tree: what a patch climbs to. */
-  readonly parent: LoweredRecord | null;
+  parent: LoweredRecord | null;
   /** The root it lowered to, as the page drew it, its parents' changes included. Null: nothing. */
   root: HtmlNode | null;
   /** The same root as the component's own lowering left it. */
   snapshot: RootSnapshot | null;
   /** An ancestor read what this lowered to, or walked into it: it cannot be lowered alone. */
   reachedInto: boolean;
+  /** An ancestor wrote inside what this lowered to, below the root or on it as a part: the markup is not its own any more. */
+  writtenInto: boolean;
+  /** Something at the position or below it built since this was lowered, so it no longer says what the page draws. */
+  stale: boolean;
+  /** Everything in it says all it has to say in its element (`LoweringStrategy.stands`). */
+  stands: boolean;
+  /** The controls it left to the nodes above it, as it left them. */
+  controls: readonly OpenControl[];
+  /** What it left in the `Flexible`'s slot it stands in. Null: it stands in none. */
+  slot: LeftInSlot | null;
   /** What its ancestors write on the root by a rule that reads it, from the nearest one out. */
   rules: readonly RootRule[];
   /**
@@ -72,7 +89,25 @@ export interface LoweredRecord {
    */
   leaves: string;
   /** What the lowering needs to lower it again exactly as it did: its context and its ambients. */
-  readonly inputs: unknown;
+  inputs: unknown;
+}
+
+/** A control a lowering left to the nodes above it, by what those nodes read of it (naming-parts.ts). */
+export interface OpenControl {
+  readonly target: HtmlNode;
+  readonly within: LoweredRecord | null;
+  readonly claimed: boolean;
+  readonly named: boolean;
+}
+
+/** What a lowering left in the slot it stands in, by what a wrapper around it reads there (slot.ts). */
+export interface LeftInSlot {
+  /** The element nearest the slot is its root, which a render it stands in makes anew. */
+  readonly byItsRoot: boolean;
+  readonly keepsWidth: boolean;
+  readonly keepsHeight: boolean;
+  /** The components those sizes were read from. */
+  readonly within: readonly (LoweredRecord | null)[];
 }
 
 const byPosition = new WeakMap<object, LoweredRecord>();
@@ -88,14 +123,27 @@ const byRoot = new WeakMap<object, LoweredRecord>();
 /** The rules kept for a node nothing has a record of, one list for each who draws it again (`rulesOn`): an animated
  * builder inside another holds the same nodes as the one around it, and each draws frames of its own. */
 const followed = new WeakMap<object, RootRule[][]>();
-let open: LoweredRecord | null = null;
+const open = new Scoped<LoweredRecord | null>(null);
 
 /** The positions the owner built while `collectBuilds` runs, in the order they built. */
 let built: Position[] | null = null;
 
-/** Called for every position an owner builds (`element-engine.ts`): kept while a collection runs. */
-export function noteBuilt(position: Position | null): void {
+/** Called for every position an owner is about to build (`element-engine.ts`): kept while a collection runs. */
+export function noteBuilding(position: Position | null): void {
   if (built && position) built.push(position);
+}
+
+/**
+ * `position` built `node`. What was lowered for it, and for each one it stands in, no longer says what the page draws,
+ * unless the node is the very one it built before: what is below that one builds and says so for itself. A frame that
+ * builds every position has something no build is told of changed, so there the same node may draw something else.
+ */
+export function noteBuilt(position: Position | null, node: unknown, everyPosition: boolean): void {
+  if (!everyPosition && position?.childAt(0)?.configuration === node) return;
+  for (let at = position; at; at = at.parent) {
+    const record = byPosition.get(at);
+    if (record) record.stale = true;
+  }
 }
 
 /** Runs `build` and answers what it returned and the positions it built. */
@@ -112,7 +160,7 @@ export function collectBuilds<T>(build: () => T): { result: T; positions: Positi
 
 /** The component lowering in flight, innermost first: what declares a shortcut now. */
 export function openRecord(): LoweredRecord | null {
-  return open;
+  return open.value;
 }
 
 /**
@@ -142,7 +190,7 @@ export function lowerRecorded(
   position: Position,
   inputs: unknown,
   lower: () => HtmlNode | null,
-  parent: LoweredRecord | null = open,
+  parent: LoweredRecord | null = open.value,
 ): HtmlNode | null {
   if ((position.configuration as { nodeKind?: string }).nodeKind === 'component') lowerings++;
   const record: LoweredRecord = {
@@ -151,24 +199,138 @@ export function lowerRecorded(
     root: null,
     snapshot: null,
     reachedInto: false,
+    writtenInto: false,
+    stale: false,
+    stands: true,
+    controls: [],
+    slot: null,
     rules: [],
     leaves: '',
     inputs,
   };
   const lowered = lowerWithin(record, lower);
   keep(record, lowered);
+  // A component stands only if all it holds does.
+  if (parent && !record.stands) parent.stands = false;
   return lowered;
+}
+
+/** What is being lowered says more than its element does (a shortcut, a panel, a part of a name): it is lowered again in
+ * every render that reaches it. */
+export function doesNotStand(): void {
+  if (open.value) open.value.stands = false;
+}
+
+/** The roots made for components that stood, whose children the last render's tree holds too. */
+const stood = new WeakSet<object>();
+
+/** What each node the last render drew was made anew as, for this one to write on. */
+const madeAnew = new WeakMap<HtmlNode, HtmlNode>();
+
+/**
+ * What the component at `position` lowered to, when it would lower to the same again: nothing at the position or below
+ * it built, everything in it stands, no ancestor wrote inside it, and `sameInputs` says it is lowered with what it was.
+ * The root is a new node, as the component's own lowering left it, and its children are the ones it had. Null when it
+ * has to be lowered.
+ */
+export function standing(position: Position, sameInputs: (record: LoweredRecord) => boolean): LoweredRecord | null {
+  const record = byPosition.get(position);
+  if (!record || record.stale || !record.stands || record.writtenInto || !record.root || !record.snapshot) return null;
+  // A component whose build is another one shares its root, which names the one inside: that one stands, below it.
+  if (byRoot.get(record.root)?.position !== position || !sameInputs(record)) return null;
+  const { key, attributes, events } = record.snapshot;
+  const root = { ...record.root, attributes: { ...attributes }, events: { ...events } } as HtmlNode;
+  if (key === undefined) delete root.key;
+  else root.key = key as string;
+  stood.add(root);
+  record.controls = record.controls.map((control) => (control.target === record.root ? { ...control, target: root } : control));
+  record.root = root;
+  record.reachedInto = false;
+  record.rules = [];
+  record.parent = open.value;
+  byRoot.set(root, record);
+  return record;
+}
+
+/**
+ * `node`, which stands inside `root`, for an ancestor to write on. Where the root stood its children are the last
+ * render's too, so each node on the way down to this one is made anew, and the last render keeps what it drew.
+ */
+export function ownIn(root: HtmlNode | null, node: HtmlNode): HtmlNode {
+  // Another ancestor wrote in here first: the node is this render's own already.
+  const already = latest(node);
+  if (already !== node || !root || root === node || !stood.has(root)) return already;
+  const own = (at: HtmlNode): HtmlNode | null => {
+    for (let index = 0; index < at.children.length; index++) {
+      const child = at.children[index];
+      const copy = child === node || child.children.length > 0 ? copyOf(child) : null;
+      const found = copy && (child === node ? copy : own(copy));
+      if (!found) continue;
+      at.children = at.children.slice();
+      at.children[index] = copy!;
+      return found;
+    }
+    return null;
+  };
+  return own(root) ?? node;
+}
+
+/**
+ * An ancestor is about to write on `node` and on what it holds, whatever component drew it: none of those components is
+ * lowered alone, or stands in the next render, and one that stood in this one is given markup of its own first.
+ */
+export function writesInto(node: HtmlNode): void {
+  writesBelow(node);
+  for (const child of node.children) writesInto(child);
+}
+
+/**
+ * An ancestor is about to write on some of what `node` holds, and says so of each node on its way down: the component
+ * whose root it is is lowered with that ancestor from here on, and one that stood in this render is given markup of its
+ * own first. The components inside are left as they are, so one the ancestor writes nothing in still stands.
+ */
+export function writesBelow(node: HtmlNode): void {
+  reachedInto(node);
+  for (let record = byRoot.get(node) ?? null; record && record.root === node; record = record.parent)
+    record.writtenInto = true;
+  // Once: what it holds is its own from then on.
+  if (stood.delete(node)) node.children = node.children.map(deepCopyOf);
+}
+
+/** Whether `node` is the root of a component that stood, so what it holds is the last render's too. */
+export function sharesWhatItHolds(node: HtmlNode): boolean {
+  return stood.has(node);
+}
+
+function copyOf(node: HtmlNode): HtmlNode {
+  return { ...node, attributes: { ...node.attributes }, events: { ...node.events } };
+}
+
+/** `node`, or what it was made anew as. */
+function latest(node: HtmlNode): HtmlNode {
+  let at = node;
+  for (let next = madeAnew.get(at); next; next = madeAnew.get(at)) at = next;
+  return at;
+}
+
+/** `node` and all it holds, made anew. The records of the components inside name the copies, so writing on one marks them,
+ * and so do the controls each leaves. */
+function deepCopyOf(node: HtmlNode): HtmlNode {
+  const copy = copyOf(node);
+  madeAnew.set(node, copy);
+  copy.children = node.children.map(deepCopyOf);
+  const innermost = byRoot.get(node);
+  for (let record = innermost ?? null; record && record.root === node; record = record.parent) {
+    record.root = copy;
+    record.controls = record.controls.map((control) => ({ ...control, target: latest(control.target) }));
+  }
+  if (innermost) byRoot.set(copy, innermost);
+  return copy;
 }
 
 /** Runs `lower` with `record` as the lowering in flight, so what is lowered and declared in it stands below `record`. */
 export function lowerWithin<T>(record: LoweredRecord, lower: () => T): T {
-  const outer = open;
-  open = record;
-  try {
-    return lower();
-  } finally {
-    open = outer;
-  }
+  return open.during(record, lower);
 }
 
 /** Keeps `lowered` as what `record`'s position drew, as its own lowering left it. */
@@ -186,7 +348,7 @@ export function keep(record: LoweredRecord, lowered: HtmlNode | null): void {
 /**
  * An ancestor reads what `node` lowered to, or walks into it: when it is a component's root, that
  * component cannot be lowered alone. Called by every reader of a lowered child, and on every node a
- * walk over a lowered subtree visits.
+ * walk over a lowered subtree visits, but the ones the walk settles by the root alone (a composite's cells).
  */
 export function reachedInto(node: HtmlNode | null | undefined): void {
   if (!node) return;
@@ -230,8 +392,16 @@ function keepRule(node: HtmlNode, rule: RootRule): void {
 /**
  * An ancestor wrote into what `record` lowered to, below its root, where `reachedInto` cannot see it: a part's id, or
  * the ids a control is named by (naming-parts.ts, #1916). `record` and every record between it and `reacher`, the
- * component whose lowering did the writing, are marked, so none of them is lowered alone and loses what was written.
+ * component whose lowering did the writing, are marked, so none of them is lowered alone and loses what was written, and
+ * none stands with it in the next render.
  */
+export function wroteFrom(record: LoweredRecord | null, reacher: LoweredRecord | null): void {
+  for (let at = record; at && at !== reacher; at = at.parent) at.writtenInto = true;
+  reachedFrom(record, reacher);
+}
+
+/** An ancestor read what `record` lowered to, below its root, and decided by it, as a wrapper in a slot does (slot.ts):
+ * marked as `wroteFrom` marks them, but nothing was written, so each may stand and be read again. */
 export function reachedFrom(record: LoweredRecord | null, reacher: LoweredRecord | null): void {
   for (let at = record; at && at !== reacher; at = at.parent) at.reachedInto = true;
 }
@@ -251,7 +421,8 @@ export function patchableAt(position: Position): LoweredRecord | null {
 /**
  * What the record's parents did to its root, done again to `next`, the root a lowering alone made.
  * Null when what they did cannot be said exactly: the replay of the snapshot does not give back the
- * root the page drew, so the record must not be patched alone.
+ * root the page drew, so the record must not be patched alone. An id is a composite's, counted over the
+ * roles of its row's cells: a root whose role changed counts another way, and its composite counts again.
  */
 export function replay(
   record: Pick<LoweredRecord, 'root' | 'snapshot' | 'rules'>,
@@ -264,6 +435,7 @@ export function replay(
   // cannot say exactly is refused rather than guessed.
   const check = redo(before, record.rules, drawn, before, drawn.tag);
   if (!check || !same(check.root, snapshotOf(drawn))) return undefined;
+  if (before.attributes['id'] !== drawn.attributes['id'] && before.attributes['role'] !== next.attributes['role']) return undefined;
   const done = redo(before, record.rules, drawn, snapshotOf(next), next.tag);
   if (!done) return undefined;
   if (done.root.key === undefined) delete next.key;

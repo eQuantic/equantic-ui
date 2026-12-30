@@ -100,11 +100,12 @@ public class CodeCompositionTests
     public void LosingTheKeyboardCancelsTheComposition()
     {
         var editor = At("ab", 1);
+        var keyboard = TestKeyboard.On(editor.FocusNode);
         editor.SetComposition("x");
 
         // The platform has already dropped it; underlined text claiming an input method nobody is
         // using would be a lie in the document.
-        editor.FocusChanged(false);
+        keyboard.Leaves();
 
         editor.Document.Text.Should().Be("ab");
         editor.Composition.Should().BeNull();

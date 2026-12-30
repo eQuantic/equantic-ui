@@ -76,6 +76,7 @@ public class ArgumentGuardConformanceTests
     [InlineData("return Run(() => ArgumentOutOfRangeException.ThrowIfGreaterThan(\"b\", \"a\", \"v\")) + \"/\" + Run(() => ArgumentOutOfRangeException.ThrowIfGreaterThan(\"a\", \"B\", \"v\"));")]
     [InlineData("return Run(() => ArgumentOutOfRangeException.ThrowIfGreaterThan('b', 'a', \"v\")) + \"/\" + Run(() => ArgumentOutOfRangeException.ThrowIfGreaterThan(true, false, \"v\"));")]
     [InlineData("return Run(() => ArgumentOutOfRangeException.ThrowIfGreaterThan(2.5m, 1m, \"v\"));")]
+    [InlineData("var less = new Guid(\"00000001-0000-0000-0000-000000000000\"); var more = new Guid(\"0000000a-0000-0000-0000-000000000000\"); return Run(() => ArgumentOutOfRangeException.ThrowIfGreaterThan(more, less, \"v\")) + \"/\" + Run(() => ArgumentOutOfRangeException.ThrowIfGreaterThan(less, more, \"v\"));")]
     [InlineData("return Run(() => ArgumentOutOfRangeException.ThrowIfGreaterThan(new DateTime(2024, 1, 2), new DateTime(2024, 1, 1), \"v\"));")]
     [InlineData("return Run(() => ArgumentOutOfRangeException.ThrowIfGreaterThan(TimeSpan.FromSeconds(1.5), TimeSpan.Zero, \"v\"));")]
     [InlineData("return Run(() => ArgumentOutOfRangeException.ThrowIfGreaterThan(new Rank(2), new Rank(1), \"v\")) + \"/\" + Run(() => ArgumentOutOfRangeException.ThrowIfLessThan(new Rank(2), new Rank(1), \"v\"));")]
@@ -190,7 +191,7 @@ public class ArgumentGuardConformanceTests
     /// <summary>A guard over a type the browser does not hold as a number whose sign it reads, or whose order
     /// it cannot reproduce, is refused by the build, never translated by a guess.</summary>
     [SkippableTheory]
-    [InlineData("var g = Guid.NewGuid(); ArgumentOutOfRangeException.ThrowIfGreaterThan(g, g, \"v\"); return \"\";")]
+    [InlineData("Half h = (Half)1; ArgumentOutOfRangeException.ThrowIfGreaterThan(h, h, \"v\"); return \"\";")]
     [InlineData("nint n = 1; ArgumentOutOfRangeException.ThrowIfNegative(n, \"v\"); return \"\";")]
     public void AGuardTheBrowserCannotAnswer_IsRefused(string statements)
     {

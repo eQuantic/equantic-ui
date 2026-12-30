@@ -65,14 +65,17 @@ internal sealed class FrameRegions
         Cursors.Clear();
         Canvases.Clear();
         _lives?.Clear();
+        _offers?.Clear();
         _contexts?.Clear();
         _drops?.Clear();
+        _apart?.Clear();
+        DisabledControls = 0;
         _pointer?.Clear();
         _pointerStarted = false;
         _sorts?.Clear();
         _scrollsOffScreen?.Clear();
+        _keyed?.Clear();
         _transformed?.Clear();
-        _notes?.Clear();
         // The chains too (#1897): kept, they grew by every chain of every recycled frame, a table that doubled as it went
         // and that no frame ever let go of; a layer's chain was charged to every frame with that layer open.
         _chains?.Clear();
@@ -91,6 +94,46 @@ internal sealed class FrameRegions
         list.RemoveRange(from, count);
         list.InsertRange(to, tail);
         return count;
+    }
+
+    /// <summary>
+    /// Moves what was registered in the document's order since <paramref name="since"/> back to
+    /// <paramref name="place"/>, and answers how much of each moved (<see cref="InputSink.ReturnToDocument"/>). The surfaces
+    /// that wait for the overlay pass are kept in that order too, each with its place: one registered among what moves goes
+    /// back with it, and one that stands after <paramref name="place"/> moves by what was put before it. After it is asked of
+    /// each list alone: a table orders its stops as its cells are read and leaves the shortcuts and the live regions as they
+    /// were painted, so a surface can stand after a place in one and before it in another.
+    /// </summary>
+    internal InputSink.DocumentPlace ReturnToDocument(InputSink.DocumentPlace place, InputSink.DocumentPlace since)
+    {
+        var offers = OffersOrEmpty;
+        var stops = MoveTail(Stops, since.Stops, place.Stops);
+        if (stops > 0 && since.Stops != place.Stops && _transformed is { Count: > 0 })
+            MoveStopNotes(since.Stops, place.Stops, stops);
+        var moved = new InputSink.DocumentPlace(stops,
+            MoveTail(Shortcuts, since.Shortcuts, place.Shortcuts),
+            LivesOrEmpty.Count > since.Lives ? MoveTail(Lives, since.Lives, place.Lives) : 0,
+            Math.Max(0, offers.Count - since.Offers));
+        if (offers.Count == 0) return moved;
+        for (var i = 0; i < offers.Count; i++)
+            offers[i].Document += i >= since.Offers ? place - since : moved.After(place, offers[i].Document, i);
+        MoveTail(Offers, since.Offers, place.Offers);
+        return moved;
+    }
+
+    /// <summary>The stops from <paramref name="from"/> on went back to <paramref name="to"/>, <paramref name="count"/> of
+    /// them, and the notes that say where a transform drew one go with it.</summary>
+    private void MoveStopNotes(int from, int to, int count) =>
+        RenumberStops(index => index >= from ? index - from + to : index >= to ? index + count : index);
+
+    /// <summary>Points every note of a stop a transform drew at where <paramref name="placedAt"/> says the stop stands
+    /// now.</summary>
+    internal void RenumberStops(Func<int, int> placedAt)
+    {
+        if (_transformed is not { } notes) return;
+        for (var i = 0; i < notes.Count; i++)
+            if (ReferenceEquals(notes[i].Regions, Stops))
+                notes[i] = notes[i] with { Index = placedAt(notes[i].Index) };
     }
 
     public List<HitRegion> Hits { get; }
@@ -123,6 +166,17 @@ internal sealed class FrameRegions
 
     private List<LiveRegionMark>? _lives;
 
+    /// <summary>The surfaces that offer or explain something, in the document's order, each with the place what it shows
+    /// returns to once the overlay pass drew it (#1024). LAZY like the live regions: a frame with none allocates nothing for
+    /// it.</summary>
+    public List<OfferPlace> Offers => _offers ??= [];
+
+    /// <summary>What the walk reads back, without creating the list to find out it is empty.</summary>
+    public IReadOnlyList<OfferPlace> OffersOrEmpty =>
+        (IReadOnlyList<OfferPlace>?)_offers ?? Array.Empty<OfferPlace>();
+
+    private List<OfferPlace>? _offers;
+
     /// <summary>
     /// What a person may ask the menu of (#1531), in tree order, an outer target before what it holds. LAZY like
     /// the live regions, and for the same ceiling: a frame with no target allocates nothing for it.
@@ -146,20 +200,43 @@ internal sealed class FrameRegions
     private List<DropRegion>? _drops;
 
     /// <summary>
-    /// The nodes the listeners' hit test reads (#1562), from the first listener the walk meets. LAZY like the
-    /// context regions, and more: a frame with no listener never starts it.
+    /// What takes text inside a composite, which is one Tab stop for all it holds (#1900): no stop of the frame, and a
+    /// place the keyboard goes to by a press, by a request or as it appears. LAZY like the context regions: a frame with
+    /// none allocates nothing for it.
+    /// </summary>
+    public List<ApartStop> Apart => _apart ??= [];
+
+    /// <summary>What the frame reads back, without creating the list to find out it is empty.</summary>
+    public IReadOnlyList<ApartStop> ApartOrEmpty =>
+        (IReadOnlyList<ApartStop>?)_apart ?? Array.Empty<ApartStop>();
+
+    private List<ApartStop>? _apart;
+
+    /// <summary>How many controls nobody can use now the frame has drawn so far: a <see cref="Focus"/> whose child drew one
+    /// holds a control, and is no stop in its place (#1900).</summary>
+    public int DisabledControls { get; set; }
+
+    /// <summary>What hears that the keyboard came to a code surface or a sheet of the frame, or left it, handed the
+    /// surface's <c>OnChanged</c>: the host, which asks for the frame that shows it. Null where no host is. Kept once a
+    /// frame, for all of its layers.</summary>
+    public Action<Action?>? SurfaceChanged { get; set; }
+
+    /// <summary>
+    /// The nodes the listeners' hit test reads (#1562), and a press looks for its control in (#2602), from the first
+    /// listener or control the walk meets. LAZY like the context regions, and more: a frame with neither never starts
+    /// it.
     /// </summary>
     public PointerTargets? Pointer => _pointerStarted ? _pointer : null;
 
-    /// <summary>Starts collecting the frame's pointer targets, at its first listener.</summary>
+    /// <summary>Starts collecting the frame's pointer targets, at its first listener or control.</summary>
     public PointerTargets StartPointer()
     {
         _pointerStarted = true;
         return _pointer ??= new PointerTargets();
     }
 
-    /// <summary>The collector, kept across a reuse; and whether THIS frame has met its first listener. A reused
-    /// collector is no started one: the walk records from a frame's first listener, never from its root (#2008).</summary>
+    /// <summary>The collector, kept across a reuse; and whether THIS frame has met its first listener or control. A
+    /// reused collector is no started one: the walk records from there, never from a frame's root (#2008).</summary>
     private PointerTargets? _pointer;
     private bool _pointerStarted;
 
@@ -192,6 +269,15 @@ internal sealed class FrameRegions
 
     private List<ScrollRegion>? _scrollsOffScreen;
 
+    /// <summary>The nodes that carry a <see cref="GlobalKey"/> (#676). LAZY like the live regions, and for the same
+    /// ceiling: a frame whose components keep no key allocates nothing for it.</summary>
+    public List<KeyedNode> Keyed => _keyed ??= [];
+
+    /// <summary>What the frame reads back, without creating the list to find out it is empty.</summary>
+    public IReadOnlyList<KeyedNode> KeyedOrEmpty => (IReadOnlyList<KeyedNode>?)_keyed ?? Array.Empty<KeyedNode>();
+
+    private List<KeyedNode>? _keyed;
+
     /// <summary>
     /// The regions registered under a transform, each with what turns a point back into its own
     /// space (#513). LAZY like the live regions, and for the same ceiling: a frame where nothing
@@ -206,21 +292,9 @@ internal sealed class FrameRegions
     private List<TransformedRegion>? _transformed;
 
     /// <summary>
-    /// The notes code surfaces drew over their code, and the hit regions inside and under them. LAZY like
-    /// the transformed regions, and for the same ceiling: nearly every frame has no note.
-    /// </summary>
-    public List<CodeNoteLayer> Notes => _notes ??= [];
-
-    /// <summary>What the frame reads back, without creating the list to find out it is empty.</summary>
-    public IReadOnlyList<CodeNoteLayer> NotesOrEmpty =>
-        (IReadOnlyList<CodeNoteLayer>?)_notes ?? Array.Empty<CodeNoteLayer>();
-
-    private List<CodeNoteLayer>? _notes;
-
-    /// <summary>
     /// The chains of focus nodes the frame's stops stand under (#1897), each kept once and shared by every stop
     /// under the same nodes: the stops and the queued layers name theirs by its place here, from one, and zero is no
-    /// chain. LAZY like the notes, and for the same ceiling: a frame with no <c>Focus</c> allocates nothing for it.
+    /// chain. LAZY like the panels, and for the same ceiling: a frame with no <c>Focus</c> allocates nothing for it.
     /// </summary>
     public int Keep(IReadOnlyList<FocusAttachment> chain)
     {
@@ -241,13 +315,14 @@ internal sealed class FrameRegions
     private readonly int _chainsLike;
 
     /// <summary>
-    /// The anchored panels shown in the frame, as the hit regions see them. LAZY like the notes: most frames show none.
+    /// The panels the overlay pass drew in the frame, as the hit regions see them. LAZY like the transformed regions:
+    /// most frames show none.
     /// </summary>
-    public List<AnchoredPanelLayer> Panels => _panels ??= [];
+    public List<PanelLayer> Panels => _panels ??= [];
 
     /// <summary>What the frame reads back, without creating the list to find out it is empty.</summary>
-    public IReadOnlyList<AnchoredPanelLayer> PanelsOrEmpty =>
-        (IReadOnlyList<AnchoredPanelLayer>?)_panels ?? Array.Empty<AnchoredPanelLayer>();
+    public IReadOnlyList<PanelLayer> PanelsOrEmpty =>
+        (IReadOnlyList<PanelLayer>?)_panels ?? Array.Empty<PanelLayer>();
 
-    private List<AnchoredPanelLayer>? _panels;
+    private List<PanelLayer>? _panels;
 }

@@ -19,9 +19,6 @@ internal static class PageStrings
     /// <summary>The module the factory surface's generator writes (<c>AppUI.g.cs</c>).</summary>
     internal const string FactorySurface = "AppUI";
 
-    private static readonly Regex SiblingImport =
-        new(@"(?:\bfrom|\bimport)\s*[""']\./(?<module>[^""'/]+)[""']", RegexOptions.Compiled);
-
     private static readonly Regex FactoryCall = new($@"\b{FactorySurface}\.(?<factory>\w+)\s*\(", RegexOptions.Compiled);
 
     private static readonly Regex FactoryMember = new(@"\bstatic\s+(?<factory>\w+)\s*\(", RegexOptions.Compiled);
@@ -60,9 +57,8 @@ internal static class PageStrings
         {
             yield return name;
             var text = modules[name].TypeScript;
-            foreach (Match import in SiblingImport.Matches(text))
+            foreach (var imported in SiblingImports.Of(text))
             {
-                var imported = import.Groups["module"].Value;
                 // The surface itself reaches nothing on a page's behalf: the calls say what was built.
                 if (imported == FactorySurface && name != FactorySurface) continue;
                 if (modules.ContainsKey(imported) && seen.Add(imported)) pending.Enqueue(imported);

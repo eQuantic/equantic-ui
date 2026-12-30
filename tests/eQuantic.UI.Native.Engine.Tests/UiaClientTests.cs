@@ -357,9 +357,9 @@ public unsafe class UiaClientTests
     public void AClient_HoldingSpansOfACodeField_KeepsTheirText_WhileTheCaretMovesDownIt()
     {
         var text = string.Join("\n", Enumerable.Range(1, 40).Select(line => $"line {line}"));
-        var page = new CodeSurface(new Text("lines", TypeRole.BodyM),
+        var page = new Focus(new CodeSurface(new Text("lines", TypeRole.BodyM),
             new eQuantic.UI.Code.CodeEditorController(text, eQuantic.UI.Code.CodeLanguages.PlainText))
-            { Label = "Code", Autofocus = true };
+            { Label = "Code" }, autofocus: true);
 
         var read = WithWindow(page, ReadCodeThroughUiAutomation);
 

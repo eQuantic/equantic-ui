@@ -1,0 +1,7 @@
+#nullable enable
+eQuantic.UI.Components.CodeBlock.LineCells.get -> System.Func<int, eQuantic.UI.Code.CodeLineCells!>?
+eQuantic.UI.Components.CodeBlock.LineCells.init -> void
+eQuantic.UI.Components.CodeEditor.InlayHintProviders.get -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Code.ICodeInlayHintProvider!>!
+eQuantic.UI.Components.CodeEditor.InlayHintProviders.set -> void
+eQuantic.UI.Components.CodeEditor.ShowInlayHints.get -> bool
+eQuantic.UI.Components.CodeEditor.ShowInlayHints.set -> void

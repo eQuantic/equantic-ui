@@ -731,11 +731,11 @@ convert as it did, and a lifted conversion, to a nullable type, SHALL still answ
 ### Requirement: A params parameter takes what C# hands it
 
 eqc SHALL pass a params parameter what the bound tree says the call hands it: each element a call lists,
-as it is, after a named argument too, or a collection handed whole, spread where the parameter is a rest
-parameter on the other side (one of the SDK's own) and passed as it is where it is the array it is, named or
-not. An array handed to a params parameter of another element type SHALL be one element where C# makes it
-one. A C# 13 params collection SHALL be read as an array is. This SHALL hold for a call, an app type's
-constructor and a vocabulary type's constructor alike.
+as it is, after a named argument too, or a collection handed whole, passed as it is, named or not. An array handed to a params
+parameter of another element type SHALL be one element where C# makes it one. A C# 13 params collection SHALL be read as
+an array is. A call that lists no element SHALL hand an empty array. This SHALL hold for a call, an app type's constructor, a component's among them, a vocabulary type's
+constructor, and the call a constructor makes to its base's, the one C# writes for a type that says nothing
+included, alike. A type over an `HtmlElement` is outside it: its twin hands its base nothing (#2875).
 
 #### Scenario: A collection handed whole
 
@@ -752,6 +752,17 @@ constructor and a vocabulary type's constructor alike.
 
 - **WHEN** `static int Objects(params object[] xs) => xs.Length` is called with an `int[]` of two
 - **THEN** it answers `1`, as in .NET
+
+#### Scenario: A component given no element
+
+- **WHEN** `class Tags(params string[] names) : StatelessComponent { public int N => names.Length; }` is built as `new Tags()`
+- **THEN** `N` is `0`, as in .NET, where the page read the length of undefined and threw
+
+#### Scenario: A type that says nothing to a base with a params parameter
+
+- **WHEN** `class Over : Tags { public int Width { get; init; } }`, or `record Under : Kept;` over
+  `record Kept(params string[] Names)`, is built as `new Over { Width = 3 }` or `new Under()`
+- **THEN** the base holds an empty array, and `Width` is `3`
 
 #### Scenario: A params collection listed at a constructor
 
@@ -1179,7 +1190,9 @@ A call through `IEquatable<U>` in generic code SHALL reach the `Equals` the cont
 
 ### Requirement: Two delegates compare by target and method
 
-Two delegates SHALL be equal when they have the same target and the same method, however they were made: `==`, `!=`, `Equals`, `object.Equals`, a collection's search and a dictionary's key SHALL find them equal, and `-=` SHALL remove a handler made from the same method group again. `+` and `+=` of a delegate SHALL combine invocation lists as `Delegate.Combine` does.
+Two delegates SHALL be equal when they have the same target and the same method, however they were made and whichever way C# names the method: `==`, `!=`, `Equals`, `object.Equals`, a collection's search and a dictionary's key SHALL find them equal, and `-=` SHALL remove a handler made from the same method group again. That holds for a method a twin carries, for one of .NET's own, an extension's and `base.M`, for a static method named bare or by its class, and for a handler written in an object initializer, which SHALL be the value its expression is, null included. Two overloads SHALL be two methods, and so SHALL one method of a generic interface an object implements for two types, and the `Deconstruct` of a record and of the record it derives from. A delegate over a value SHALL be one of its own each time it is made, as .NET boxes the value each time, a struct generic code knows by a type parameter included. In generic code, a group of a method whose type argument is a type parameter, or of a generic interface's method that names one, MAY be a delegate of its own each time, and a group of a member `object` declares MAY be a delegate of its own for each type its receiver is known by.
+
+Two delegates of several handlers SHALL be equal when their handlers are, one by one and in order. `+` and `+=` of a delegate SHALL combine invocation lists as `Delegate.Combine` does, and `-` and `-=` SHALL take away the last run of handlers that is the whole list on the right, and nothing where that run is not there, as `Delegate.Remove` does. A delegate of several handlers that nothing holds SHALL be let go though its handlers live, and a target SHALL be let go though delegates were made over it.
 
 #### Scenario: A method group made twice
 
@@ -1190,6 +1203,51 @@ Two delegates SHALL be equal when they have the same target and the same method,
 
 - **WHEN** a program adds `c.OnClick` to an event, removes `c.OnClick` again and raises the event
 - **THEN** the handler does not run, as in .NET
+
+#### Scenario: Two handlers removed by one delegate
+
+- **WHEN** a program evaluates `Action all = a + b + c; all -= a + b; all();`
+- **THEN** only `c` runs, as in .NET
+
+#### Scenario: A run of handlers that is not there
+
+- **WHEN** a program evaluates `Action all = a + b + c; all -= a + c; all();`
+- **THEN** `a`, `b` and `c` run, as in .NET
+
+#### Scenario: Two delegates of the same handlers
+
+- **WHEN** a program evaluates `a + b == a + b`, `a + b == b + a` and `new HashSet<Action> { a + b, a + b }.Count`
+- **THEN** the answers are True, False and 1, as in .NET
+
+#### Scenario: A handler that is one of .NET's own methods
+
+- **WHEN** a program evaluates `held += list.Clear; held -= list.Clear;` and runs what is held
+- **THEN** `held` is null and the list keeps its items, as in .NET
+
+#### Scenario: One interface of two types
+
+- **WHEN** a program makes `n.Equals` and `s.Equals` of one object held as `IEquatable<int> n` and as `IEquatable<string> s`
+- **THEN** each calls the method of its own type, and the two are not equal, as in .NET
+
+#### Scenario: The parts of a record and of its base
+
+- **WHEN** a program makes `b.Deconstruct` and `d.Deconstruct` of one object, held as the record `B(int X)` and as the record `D(int Y)` that derives from it
+- **THEN** each hands out the member of its own record, as in .NET
+
+#### Scenario: A struct in generic code
+
+- **WHEN** `static bool Closes<T>(T item) where T : IDisposable` compares two delegates of `item.Dispose`, for a class and for a struct
+- **THEN** the answers are True and False, as in .NET
+
+#### Scenario: A static method by its class's name
+
+- **WHEN** a class subscribes `Hear` to an event by its bare name and removes `Solo.Hear`
+- **THEN** the handler does not run, as in .NET
+
+#### Scenario: A handler in an object initializer
+
+- **WHEN** a component builds `new ScrollView(child) { OnScrolled = Handle }` twice, and `{ OnScrolled = Given() }` where `Given()` answers null
+- **THEN** the two handlers are equal, and the third setting is null, as in .NET
 
 ### Requirement: A ref or out argument's element is taken once
 
@@ -2217,3 +2275,109 @@ it writes.
 
 - **WHEN** a method that is neither virtual nor an interface's is called with an optional argument left out
 - **THEN** the call is written with the arguments it gives, and the method takes its own default
+
+### Requirement: An operator of a compiled type is translated, or fails the build
+
+An operator or a conversion declared by a type the compilation holds no source of and the runtime has no twin of, one of .NET's or
+of a package's, SHALL be written only where the browser answers it as .NET does. Those it does answer SHALL be a list of
+signatures, never of types, and each SHALL have a conformance row that runs on both sides. Any other SHALL fail the build with
+EQ2004 where it is applied, naming the operator and what to write instead, and SHALL never be written as JavaScript's own operator
+or as its operand alone. It SHALL be refused wherever C# applies it: an operator's token, a compound assignment, a step, a cast, an
+implicit conversion, the element of a `foreach` or of a collection expression, and the equality of a tuple's items, whose operator
+is the one C# applies to the two, a `!=` where the page writes one. A compound assignment over a type that only converts to a number and
+back SHALL apply the two conversions around the number's operator, a shift of a number narrower than an int computed as an int. One over
+a nullable of such a type or over one that converts to a text, and a step (`price++`), SHALL fail the build with EQ1004 and say to write
+the assignment out, in a form that builds and computes the same. A tuple's item whose operator answers no bool SHALL be asked for its
+truth as C# asks it. A comparison
+with a null that stands for no value of the type SHALL be written for every type, a null item of a tuple included. The equality the C# compiler writes for a package's record SHALL compare the values.
+An operator that the base library declares and that is on neither side SHALL fail the compiler's own tests.
+
+#### Scenario: A number the browser has no type for
+
+- **WHEN** a page computes `(Half)0.1 + (Half)0.2`, `(Int128)5 / 2` or `new BigInteger(5) / 2`
+- **THEN** the build fails with EQ2004, naming the operator and the type to hold the value as, where the page showed
+  0.30000000000000004, 2.5 and 2.5
+
+#### Scenario: Values the server sent
+
+- **WHEN** a page adds two `Vector2` a prefetch loaded, or asks whether one `Version` it loaded is under another
+- **THEN** the build fails with EQ2004, where the page showed `[object Object][object Object]`, and compared two texts
+
+#### Scenario: An operator the browser answers
+
+- **WHEN** a page subtracts two dates, compares two `Guid` with `<`, or makes an `ArraySegment<int>` of an array
+- **THEN** the build succeeds, and it answers as .NET does
+
+#### Scenario: A value read out of JSON
+
+- **WHEN** a page reads `(int)node["count"]` and `(string?)node["name"]` out of a `JsonNode` the server sent, and `(int)node["name"]`
+- **THEN** it has the number and the text, and the last throws `InvalidOperationException` as in .NET, where the browser answered the
+  text, and `(long)node["count"]` fails the build with EQ2004
+
+#### Scenario: What JSON does not say of a value
+
+- **WHEN** a page reads `(double)node` where it made the node from an `int`, or `(int)node["count"]` over `{"count":3.0}`
+- **THEN** it has the number, where .NET throws: the browser holds the JSON, which says neither the C# type nor how the number was
+  written
+
+#### Scenario: Whether there is a value
+
+- **WHEN** a page asks `uri == null`, `half != null` over a `Half?`, or `value == null` over a value of a type parameter
+- **THEN** the build succeeds, and it answers whether there is a value
+
+#### Scenario: A null item of a tuple
+
+- **WHEN** a page asks `(uri, count) == ((Uri?)null, 1)`
+- **THEN** the build succeeds, and it answers whether there is an address and the count is 1
+
+#### Scenario: A null beside another item
+
+- **WHEN** a page asks `(double.NaN, none) == (double.NaN, null)`, where `none` is an `int?` that holds nothing
+- **THEN** the answer is false, as in .NET, a `NaN` being equal to none, where the browser answered true
+
+#### Scenario: A number a type converts to
+
+- **WHEN** a struct `Cents` converts to an int and back, both implicitly, and a page writes `price += 5`
+- **THEN** `price` is a `Cents` of five more, as in .NET, where the page showed `[object Object]5`, and `price++` fails the build and
+  says to write `price = price + 1`
+
+#### Scenario: The time between two times of day
+
+- **WHEN** a page computes `new TimeOnly(1, 0) - new TimeOnly(23, 0)`
+- **THEN** it is two hours, as in .NET, where the browser answered `NaN`
+
+#### Scenario: The next .NET
+
+- **WHEN** a version of .NET brings an operator nobody has translated
+- **THEN** a page that applies it fails to build, and no page shows what JavaScript answers for it
+
+### Requirement: A var pattern of several names takes the value apart
+
+A pattern `var (a, b)` SHALL match and bind as `(var a, var b)` does, whatever takes the value apart: a tuple's items, a record's members, a
+type's own `Deconstruct` or an extension's, called once, and an `object`'s items where it holds a tuple. A designation inside one SHALL be
+taken apart the same way, and a discard SHALL bind nothing. It SHALL NOT match a null.
+
+#### Scenario: A tuple that holds a function
+
+- **WHEN** `(Func<int, int> F, int N) t = (n => n + 4, 2); return t is var (f, k) ? f(k) : 0;` runs
+- **THEN** it answers 6, as in .NET, where the browser threw
+
+#### Scenario: A record in a switch
+
+- **WHEN** `p switch { var (a, b) when a > 3 => b + a, var (_, b) => b, null => "null" }` runs over `P(4, "x")`, `P(1, "y")` and a null
+- **THEN** it answers `x4`, `y` and `null`, as in .NET
+
+### Requirement: A type named past an alias is the type it names
+
+A type named past `global::` or an alias of the file's SHALL be read, called, written, tested and declared of as the type is with no alias,
+whichever namespace holds it, the global one included. No annotation of a module SHALL hold the alias.
+
+#### Scenario: A static of a type in no namespace
+
+- **WHEN** `global::Kid.Count = 8; global::Kid.Count += 2; return global::Kid.Count;` runs
+- **THEN** it answers 10, as in .NET, where the build failed with EQ1001
+
+#### Scenario: A member typed past the alias
+
+- **WHEN** a class declares `public global::Kid? Kid;` and `public List<global::Kid> All = new();`, in a module written with type annotations
+- **THEN** the annotations say `Kid | null` and `Kid[]`, the module bundles, and each answers as in .NET, where `global::Kid` did not parse

@@ -51,8 +51,10 @@ public sealed class CodeEditorController : ICodeSurfaceModel
         Actions = new CodeActions(this);
         Formatting = new CodeFormatting(this);
         SemanticTokens = new CodeSemanticTokens(this);
+        InlayHints = new CodeInlayHints(this);
         // Every editor folds, by its document's indentation until a language service says otherwise (#1119).
         Folding.Check();
+        FocusNode.Changed += KeyboardMoved;
     }
 
     /// <summary>The text, as lines. Replacing it is a full reset — a file was opened.</summary>
@@ -63,6 +65,8 @@ public sealed class CodeEditorController : ICodeSurfaceModel
         {
             Completion.Dismiss();
             _document = value;
+            // Before any session says it changed: whoever draws from there finds none of the other document's (#1124).
+            InlayHints.Forget();
             _widths = null;
             _selection = new CodeRange(_document.Clamp(_selection.Focus));
             // A file opened has one caret.
@@ -298,6 +302,10 @@ public sealed class CodeEditorController : ICodeSurfaceModel
     /// <summary>The colours a language service gives the names a grammar cannot tell apart (#1123).</summary>
     public CodeSemanticTokens SemanticTokens { get; }
 
+    /// <summary>What language services say inside the lines (#1124): a parameter's name, an inferred type. An IDE adds its
+    /// language service to <see cref="CodeInlayHints.Providers"/>.</summary>
+    public CodeInlayHints InlayHints { get; }
+
     /// <summary>
     /// Raised when the person goes to a place in another document (#1084): a definition or a reference a language
     /// service answered there, gone to by a key, a click or a walk. The editor holds one document and never opens
@@ -347,10 +355,12 @@ public sealed class CodeEditorController : ICodeSurfaceModel
         set
         {
             var scrolled = value.X != _view.X || value.Y != _view.Y;
+            var shows = value.Y != _view.Y || value.Height != _view.Height;
             _view = value;
             // The link stands under a pointer that rests: the code scrolling under it moves the word away, and VS
             // Code takes its link down as the view scrolls (#1084).
             if (scrolled) Definitions.ClearLink();
+            if (shows) InlayHints.Viewed();
         }
     }
 
@@ -546,7 +556,8 @@ public sealed class CodeEditorController : ICodeSurfaceModel
     /// How many cells the widest line of the document takes. A view is as wide as the widest line
     /// of the FILE, so its width does not breathe as the window scrolls, and measuring every line on
     /// every build cost a scroll step 14 ms over 50,000 lines on the web. An edit measures the lines
-    /// it touched, and only an edit to the widest line looks at the others' widths again.
+    /// it touched, and only an edit to the widest line looks at the others' widths again. What stands in
+    /// a line that is no text of it (<see cref="InlayHints"/>) counts.
     /// </summary>
     public int WidestLine
     {
@@ -561,7 +572,7 @@ public sealed class CodeEditorController : ICodeSurfaceModel
                 _widthsTabs = tabSize;
                 _widest = Widest(_widths);
             }
-            return _widest;
+            return Math.Max(_widest, InlayHints.Widest(_widths));
         }
     }
 
@@ -622,16 +633,18 @@ public sealed class CodeEditorController : ICodeSurfaceModel
 
     /// <summary>
     /// Where line <paramref name="line"/>'s columns land on the grid: tabs to their stops, wide
-    /// characters two cells, every text element whole (see <see cref="CodeLineCells"/>). The tab
-    /// stops are the language's indent width.
+    /// characters two cells, every text element whole, and what a language service says inside it on
+    /// cells of its own (see <see cref="CodeLineCells"/>). The tab stops are the language's indent width.
     /// </summary>
     public CodeLineCells CellsOf(int line)
     {
         var text = _document.Line(line);
         var tabSize = Rules.IndentWidth;
-        if (_cells.TryGetValue(line, out var cells) && cells.Text == text && cells.TabSize == tabSize)
+        var hints = InlayHints.On(line);
+        if (_cells.TryGetValue(line, out var cells) && cells.Text == text && cells.TabSize == tabSize
+            && CodeInlayHints.Same(cells.Hints, hints))
             return cells;
-        cells = new CodeLineCells(text, tabSize);
+        cells = new CodeLineCells(text, tabSize, hints);
         _cells[line] = cells;
         return cells;
     }
@@ -751,6 +764,8 @@ public sealed class CodeEditorController : ICodeSurfaceModel
         var before = _grid.Rows;
         _grid = _grid with { Rows = Folding.Rows };
         KeepTheTopLine(before);
+        // Fewer rows show lines further down.
+        InlayHints.Viewed();
     }
 
     /// <summary>
@@ -856,10 +871,13 @@ public sealed class CodeEditorController : ICodeSurfaceModel
             // A line a fold hides has no row of its own to draw a band on: its band would lie over
             // the placeholder that stands for it, once for every line selected under it.
             if (Grid.Rows is { } rows && !rows.IsVisible(line)) continue;
-            var fromAdvance = AdvanceOf(line, from);
+            // From where its first character begins to where its last one ends, so a hint at either end is left out
+            // (#1124). A measured line has none.
+            var fromAdvance = Grid.Measure is null ? CellsOf(line).StartOf(from) : AdvanceOf(line, from);
             // A measured line's break is one cell's width of the grid past its end, as a monospaced
             // line's is one cell.
-            var toAdvance = line == end.Line ? AdvanceOf(line, end.Column)
+            var toAdvance = line == end.Line
+                ? Grid.Measure is null ? CellsOf(line).EndOf(end.Column) : AdvanceOf(line, end.Column)
                 : Grid.Measure is null ? CellsOf(line).Width + 1
                 : AdvanceOf(line, _document.Line(line).Length) + Grid.Cell.Width;
             if (toAdvance <= fromAdvance) continue;
@@ -884,10 +902,10 @@ public sealed class CodeEditorController : ICodeSurfaceModel
     /// <inheritdoc />
     public int RevealVersion => _revealVersion;
 
-    private int _focusVersion;
-
     /// <inheritdoc />
-    public int FocusVersion => _focusVersion;
+    /// <remarks><c>editor.FocusNode.RequestFocus()</c> is what an IDE calls when a file opens or a panel over the code
+    /// closes: the editor takes the keyboard on the next frame that draws it, its first one if none has yet.</remarks>
+    public FocusNode FocusNode { get; } = new();
 
     /// <summary>How many lines on each side of the caret's line a screen reader is handed: a page of them,
     /// as a code editor in a browser hands its reader, so a keystroke in a long file never rewrites all of
@@ -927,13 +945,6 @@ public sealed class CodeEditorController : ICodeSurfaceModel
         var (text, hidden) = CodeEditorWholeText.Of(this);
         return new(text, _document.OffsetOf(_selection.Anchor), _document.OffsetOf(_selection.Focus), hidden);
     }
-
-    /// <summary>
-    /// Asks for the keyboard: whichever host draws this editor gives it to the surface, as a click
-    /// would, on its next frame (or its first, if it has not drawn it yet). What an IDE calls when a
-    /// file opens or a panel over the code closes. A REQUEST, because focus is the host's to grant.
-    /// </summary>
-    public void RequestFocus() => _focusVersion++;
 
     /// <summary>What goes as the keyboard leaves the code for a field of the editor's own, the go-to's, the find's or
     /// the rename's: whatever was over the code (the completion's list, the card, the panel, the rename's field), and a
@@ -1015,7 +1026,7 @@ public sealed class CodeEditorController : ICodeSurfaceModel
     /// <remarks>Read in the order <see cref="HandleKey"/> takes Escape: what was said about nothing found, the list of
     /// what can be done, the go-to field, then the keymap.</remarks>
     public bool ClaimsEscape(KeyboardConvention convention) =>
-        GoTo.NotFound is not null || Rename.Refusal is not null || Actions.NothingAt is not null || Actions.IsOpen || GoTo.IsOpen
+        GoTo.NotFound is not null || Rename.Refusal is not null || Actions.NothingAt is not null || Actions.TakesKeys || GoTo.IsOpen
         || CodeKeymap.Claims(this, KeyChord.Escape, convention);
 
     /// <summary>Takes down what the editor said at the caret: that nothing was found, that nothing was renamed, or that
@@ -1171,23 +1182,24 @@ public sealed class CodeEditorController : ICodeSurfaceModel
                 _ = PasteFromAsync(clipboard);
                 return true;
             case CodeCommand.CompletionShow: return Completion.Invoke();
-            case CodeCommand.CompletionNext: return Completion.IsOpen && Completion.Move(1);
-            case CodeCommand.CompletionPrevious: return Completion.IsOpen && Completion.Move(-1);
-            case CodeCommand.CompletionNextPage: return Completion.IsOpen && Completion.MovePage(1);
-            case CodeCommand.CompletionPreviousPage: return Completion.IsOpen && Completion.MovePage(-1);
-            case CodeCommand.CompletionAccept: return Completion.IsOpen && Completion.Accept();
+            case CodeCommand.CompletionNext: return Completion.TakesKeys && Completion.Move(1);
+            case CodeCommand.CompletionPrevious: return Completion.TakesKeys && Completion.Move(-1);
+            case CodeCommand.CompletionNextPage: return Completion.TakesKeys && Completion.MovePage(1);
+            case CodeCommand.CompletionPreviousPage: return Completion.TakesKeys && Completion.MovePage(-1);
+            case CodeCommand.CompletionAccept: return Completion.TakesKeys && Completion.Accept();
             case CodeCommand.CompletionAcceptChangingText:
-                return Completion.IsOpen && Completion.AcceptChangesText && Completion.Accept();
-            case CodeCommand.CompletionHide: return Completion.IsOpen && Completion.Dismiss();
+                return Completion.TakesKeys && Completion.AcceptChangesText && Completion.Accept();
+            case CodeCommand.CompletionHide: return Completion.TakesKeys && Completion.Dismiss();
             case CodeCommand.SignatureHelpShow: return SignatureHelp.Invoke();
-            // A card showing hides the panel, and keys of a panel nobody can see would walk it unseen.
-            case CodeCommand.SignatureHelpNext: return !Hover.IsOpen && SignatureHelp.Move(1);
-            case CodeCommand.SignatureHelpPrevious: return !Hover.IsOpen && SignatureHelp.Move(-1);
-            case CodeCommand.SignatureHelpHide: return DroppingAnUnshownList(SignatureHelp.Dismiss());
+            // A card showing hides the panel, and so does a window with no room for it: keys of a panel nobody can see
+            // would walk it unseen.
+            case CodeCommand.SignatureHelpNext: return !Hover.IsOpen && SignatureHelp.TakesKeys && SignatureHelp.Move(1);
+            case CodeCommand.SignatureHelpPrevious: return !Hover.IsOpen && SignatureHelp.TakesKeys && SignatureHelp.Move(-1);
+            case CodeCommand.SignatureHelpHide: return DroppingAnUnshownList(SignatureHelp.IsDrawn && SignatureHelp.Dismiss());
             // False when no card could show (a list showing, nothing to explain at the caret), so the next
             // command a chord names runs.
             case CodeCommand.HoverShow: return Hover.ShowAt(Caret);
-            case CodeCommand.HoverHide: return DroppingAnUnshownList(Hover.Dismiss());
+            case CodeCommand.HoverHide: return DroppingAnUnshownList(Hover.IsDrawn && Hover.Dismiss());
             case CodeCommand.ProblemNext: return Diagnostics.Next(backward: false) is not null;
             case CodeCommand.ProblemPrevious: return Diagnostics.Next(backward: true) is not null;
             case CodeCommand.ReleaseKeyboard:
@@ -1237,15 +1249,15 @@ public sealed class CodeEditorController : ICodeSurfaceModel
         // A list of one entry has nowhere to walk: Move and MovePage refuse it, and the arrows are the
         // overloads' or the caret's.
         CodeCommand.CompletionNext or CodeCommand.CompletionPrevious or CodeCommand.CompletionNextPage
-            or CodeCommand.CompletionPreviousPage => Completion.IsOpen && Completion.Items.Count > 1,
-        CodeCommand.CompletionAccept or CodeCommand.CompletionHide => Completion.IsOpen,
-        CodeCommand.CompletionAcceptChangingText => Completion.IsOpen && Completion.AcceptChangesText,
+            or CodeCommand.CompletionPreviousPage => Completion.TakesKeys && Completion.Items.Count > 1,
+        CodeCommand.CompletionAccept or CodeCommand.CompletionHide => Completion.TakesKeys,
+        CodeCommand.CompletionAcceptChangingText => Completion.TakesKeys && Completion.AcceptChangesText,
         CodeCommand.SignatureHelpShow => SignatureHelp.Providers.Count > 0,
         CodeCommand.SignatureHelpNext or CodeCommand.SignatureHelpPrevious =>
-            !Hover.IsOpen && SignatureHelp.Help is { } help && help.Signatures.Count > 1,
-        CodeCommand.SignatureHelpHide => SignatureHelp.IsOpen,
+            !Hover.IsOpen && SignatureHelp.TakesKeys && SignatureHelp.Help is { } help && help.Signatures.Count > 1,
+        CodeCommand.SignatureHelpHide => SignatureHelp.TakesKeys,
         CodeCommand.HoverShow => Hover.CanShowAt(Caret),
-        CodeCommand.HoverHide => Hover.IsOpen,
+        CodeCommand.HoverHide => Hover.TakesKeys,
         CodeCommand.ProblemNext or CodeCommand.ProblemPrevious => Diagnostics.Items.Count > 0,
         // A move needs a line to pass, a delete something to take, a join a line to join, and a sort
         // lines out of order: the primary's, which is all a command with several carets is asked about.
@@ -1454,15 +1466,32 @@ public sealed class CodeEditorController : ICodeSurfaceModel
 
     // ---- focus --------------------------------------------------------------------------------
 
-    /// <inheritdoc />
-    public void FocusChanged(bool focused)
+    /// <summary>The surface's node said the keyboard arrived or left.</summary>
+    private void KeyboardMoved()
     {
-        // Leaving or arriving ends the typing run either way: the next character is a new step.
+        if (!FocusNode.HasFocus)
+        {
+            KeyboardLeft();
+            return;
+        }
+        // Arriving ends the typing run as leaving does: the next character is a new step.
         History.Break();
         TabMovesFocus = false;
-        Rename.CodeFocusChanged(focused);
-        Actions.CodeFocusChanged(focused);
-        if (focused) return;
+        Rename.CodeFocusChanged(true);
+        Actions.CodeFocusChanged(true);
+    }
+
+    /// <summary>
+    /// The keyboard left the text: what the editor does when its own <see cref="FocusNode"/> loses the focus, and what a
+    /// surface that draws this editor inside itself and holds the keyboard for it says when it loses its own, as a sheet
+    /// does for the cell being edited.
+    /// </summary>
+    public void KeyboardLeft()
+    {
+        History.Break();
+        TabMovesFocus = false;
+        Rename.CodeFocusChanged(false);
+        Actions.CodeFocusChanged(false);
         // A list and a card belong to the editor being typed in, and this one no longer is; so does a
         // chord half typed, what was said about nothing found, and a link whose ⌘ may be released elsewhere.
         Completion.Dismiss();
@@ -1661,8 +1690,9 @@ public sealed class CodeEditorController : ICodeSurfaceModel
     /// where they meet.</summary>
     private void CarryOthers(CodeEdit edit)
     {
+        var shift = new CodeShift(edit);
         for (var i = 0; i < _others.Count; i++)
-            _others[i] = _others[i] with { Selection = edit.Carry(_others[i].Selection) };
+            _others[i] = _others[i] with { Selection = shift.Carry(_others[i].Selection) };
         Merge();
     }
 
@@ -1829,10 +1859,12 @@ public sealed class CodeEditorController : ICodeSurfaceModel
                     if (reached && earliest < carets[^1].Selection.End)
                     {
                         var carried = new List<CodeCaret>();
+                        var shifts = new List<CodeShift>();
+                        foreach (var edit in step) shifts.Add(new CodeShift(edit));
                         foreach (var caret in carets)
                         {
                             var range = caret.Selection;
-                            foreach (var edit in step) range = edit.Carry(range);
+                            foreach (var shift in shifts) range = shift.Carry(range);
                             carried.Add(new CodeCaret(range, -1));
                         }
                         left[unit] = carried;
@@ -2123,7 +2155,7 @@ public sealed class CodeEditorController : ICodeSurfaceModel
         {
             // Back to the previous stop ON SCREEN, over a tab in the indent too.
             var width = Rules.IndentWidth;
-            var cells = CellsOf(Caret.Line);
+            var cells = CellsOf(Caret.Line).WithoutHints;
             var cell = cells.CellOf(Caret.Column);
             var stop = cell % width == 0 ? cell - width : cell - cell % width;
             return Edit(new CodeRange(Caret with { Column = cells.ColumnAt(stop) }, Caret), string.Empty, false);
@@ -2191,7 +2223,7 @@ public sealed class CodeEditorController : ICodeSurfaceModel
         // The stop is ON SCREEN: counted in columns, a caret after a tab or a wide character
         // stopped short of it or ran past it.
         var width = Rules.IndentWidth;
-        var cell = CellsOf(Caret.Line).CellOf(Caret.Column);
+        var cell = CellsOf(Caret.Line).WithoutHints.CellOf(Caret.Column);
         return Edit(_selection, new string(' ', width - cell % width), false);
     }
 
@@ -3504,6 +3536,7 @@ public sealed class CodeEditorController : ICodeSurfaceModel
         var linesRemoved = edit.Range.End.Line - line;
         Highlighter.LineChanged(_document, line, linesInserted, linesRemoved);
         SemanticTokens.Carry(edit);
+        InlayHints.Carry(edit);
         WidthsChanged(line, linesInserted, linesRemoved);
         Diagnostics.Carry(edit);
     }

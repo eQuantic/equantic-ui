@@ -17,7 +17,7 @@ import { installCulture } from '../utils/culture';
 const nextFrame = () =>
   new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
 
-const models = new UploadPolicy('models', [new FileFilter('3D models', 'stl', 'obj')], 250n * 1024n * 1024n);
+const models = new UploadPolicy('models', [new FileFilter('3D models', ['stl', 'obj'])], 250n * 1024n * 1024n);
 
 const file = (name: string, size: number) =>
   PickedFile.fromFile(new File([new Uint8Array(size)], name, { type: 'model/stl' }));
@@ -157,7 +157,7 @@ describe('FileUpload', () => {
   });
 
   it('names a size refused in the unit its hint uses', async () => {
-    const small = new UploadPolicy('small', [new FileFilter('3D models', 'stl')], 25n * 1024n * 1024n);
+    const small = new UploadPolicy('small', [new FileFilter('3D models', ['stl'])], 25n * 1024n * 1024n);
     const container = await mount(
       new FileUpload(small, () => {}),
       new Picker([file('bracket.stl', 25 * 1024 * 1024 + 1)]),

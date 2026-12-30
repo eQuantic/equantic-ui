@@ -113,7 +113,7 @@ public sealed class CodeRename
         if (!IsOpen) return false;
         if (_editor.ReadOnly || _text == Name || string.IsNullOrWhiteSpace(_text)) return Close();
         IsOpen = false;
-        _editor.RequestFocus();
+        _editor.FocusNode.RequestFocus();
         var name = _text;
         _question.Start(TimeSpan.Zero, number =>
         {
@@ -129,7 +129,7 @@ public sealed class CodeRename
     {
         if (!IsOpen) return false;
         End();
-        _editor.RequestFocus();
+        _editor.FocusNode.RequestFocus();
         return true;
     }
 

@@ -500,7 +500,7 @@ between a top and a bottom anchor, and under a shift the child SHALL keep its ow
 
 #### Scenario: An outline inset from both edges
 
-- **WHEN** the same stack holds `Positioned(Box { Height = 60, BorderWidth = 2 }, top: 80, start: 2, end: 2)`
+- **WHEN** the same stack holds `Positioned(Box { Height = 60, Border = new Border(2, c) }, top: 80, start: 2, end: 2)`
 - **THEN** Photon draws the outline at (2, 80), 124 x 60
 
 #### Scenario: Where the stretch stops
@@ -550,3 +550,55 @@ them as `1fr`, because CSS gives no column the rest where the weights it shares 
 
 - **WHEN** an app asks for `GridTrack.Flex(1, -1)`
 - **THEN** it is refused where it is written, in C# and in the browser
+
+### Requirement: A focus takes the size its child was drawn at
+
+On the web, the host of a `Focus` and of a `FocusScope` SHALL take `100%` of each axis that what its child lowered to takes `100%` of, with the child's `max-width` and a minimum of 0 on that axis, also when the child is a component, as a `SafeArea` does. On an axis its child does not fill it SHALL state no size. A text field is centred in the height it
+stands in and does not fill it: the host around one SHALL be as tall as what it stands in and never under the field's own
+height, and a `Positioned` around either SHALL be as tall as the field.
+
+#### Scenario: A number field in a row
+
+- **WHEN** a `Row` that fills its width holds a `NumberInput`, which draws its field inside a `Focus` that settles what was typed when the keyboard leaves
+- **THEN** the field is as wide as the row on the web, as on Photon and as it was before it had a `Focus` around it
+
+#### Scenario: A component that states its own width
+
+- **WHEN** a `Row` that fills a window 720 tall holds a `Focus` around a component that builds a box 80 wide filling its height
+- **THEN** the focus's host is 80 wide and 720 tall
+
+#### Scenario: A field in a corner of a stack
+
+- **WHEN** a stack 400 tall holds a `TextEntry` positioned at `top: 8` with no `bottom`, with a `Focus` around it and
+  without
+- **THEN** the field is drawn 8 from the top, at its own height, on the web as on Photon
+
+### Requirement: A grid says where an item shorter than its row stands
+
+A `Grid` SHALL take a `Cross`, with the values a `Row`'s takes. An item shorter than its row SHALL stand at the row's top for
+`Start`, in its middle for `Center` and at its foot for `End`, in each row by that row's own height, on the web and on Photon. The
+default SHALL be `Stretch`, and the web SHALL write no declaration for it. An item that states no height and whose content fills
+its height SHALL be as tall as its row in a browser, whatever the grid's `Cross`. A grid whose height is known before its rows,
+because it states it, fills one that is known or is stretched to one, SHALL share what its rows and their gaps leave of it equally
+among its rows, on the web and on Photon.
+
+#### Scenario: Items in the middle of rows of different heights
+
+- **WHEN** a grid of two columns with `CrossAlign.Center` holds an item 80 tall beside one of 24, and in its next row one of 24
+  beside one of 40
+- **THEN** the items of 24 stand 28 under the top of the first row and 8 under the top of the second
+
+#### Scenario: A grid taller than its rows
+
+- **WHEN** a grid 200 tall with a gap of 10 and `CrossAlign.Center` holds two rows, each an item of 24
+- **THEN** each row is 95 tall, and the items stand 35.5 and 140.5 under the grid's top, on the web and on Photon
+
+#### Scenario: A layer of a stack
+
+- **WHEN** an item of a grid with `CrossAlign.Center` is a `Stack` that holds a box 24 tall, beside an item 80 tall
+- **THEN** the stack is 24 tall in the row's middle, since no layer of it was asked to fill
+
+#### Scenario: Nothing said
+
+- **WHEN** a grid with no `Cross` is lowered for the web
+- **THEN** its markup carries no `align-items`

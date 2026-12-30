@@ -41,8 +41,8 @@ public class QueryExpressionStrategyTests : StrategyTestBase
     {
         var js = Convert("from s in words orderby s.Length descending, s select s");
 
-        js.Should().Contain("].sort(");
-        js.Split("].sort(").Length.Should().Be(2, "one composite sort for the whole orderby run");
+        js.Should().Contain("$eq.query.thenBy($eq.query.orderBy(words, (s) => s.length, $eq.collections.order('value', 'comparable'), true), "
+            + "(s) => s, $eq.collections.order('value', 'comparable'))", "the second key refines the first, each in its own direction");
         js.Should().NotContainAny(new[] { "OrderBy", "ThenBy" });
     }
 }

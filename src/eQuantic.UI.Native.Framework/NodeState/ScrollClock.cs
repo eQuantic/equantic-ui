@@ -45,15 +45,22 @@ public sealed class ScrollClock
     /// drawn yet.</summary>
     public static float? OffsetOf(Element? at) => NodeStates.Find<ScrollState>(at)?.Offset;
 
+    /// <summary>What its content has moved the view at <paramref name="at"/> by so far: its corrections
+    /// (<see cref="ScrollView.OffsetCorrection"/>), without what an end refused, and what an end that came nearer took. The
+    /// host counts a finger's scroll from its press, and moves that start by what this changed by since.</summary>
+    public static float CorrectedOf(Element? at) => NodeStates.Find<ScrollState>(at)?.Corrected ?? 0;
+
     /// <summary>
     /// Writes back where <paramref name="view"/>, a <see cref="ScrollView"/>'s node, stands once its frame is laid out,
     /// which is where the realizer paints it. The frame's measures read where the view stood and write nothing, since any
     /// of them may be provisional: this is the node the frame keeps.
     /// </summary>
-    public static void Settle(LayoutNode view)
+    /// <returns>Whether the end of content that shrank since the last frame pulled the view back.</returns>
+    public static bool Settle(LayoutNode view)
     {
-        if (view.Source is ScrollView scroll)
-            NodeStates.For<ScrollState>(view.Element)?.Settle(scroll, view.ScrollOffset, view.ScrollRange);
+        if (view.Source is not ScrollView scroll || NodeStates.For<ScrollState>(view.Element) is not { } state) return false;
+        state.Settle(scroll, view.ScrollOffset, view.ScrollRange);
+        return state.Cut > 0;
     }
 
     /// <summary>
@@ -65,17 +72,45 @@ public sealed class ScrollClock
         NodeStates.Find<ScrollState>(at)?.Settle(standing, range);
 
     /// <summary>
+    /// Writes back where the field at <paramref name="at"/> stands once its caret took it there: <see cref="Settle(Element?, float, float)"/>,
+    /// and a glide on its way ends, since it was going where the caret is not.
+    /// </summary>
+    internal static void Follow(Element? at, float standing, float range)
+    {
+        if (NodeStates.Find<ScrollState>(at) is not { } view) return;
+        view.Target = null;
+        view.Settle(standing, range);
+    }
+
+    /// <summary>
     /// Puts an offset exactly where the caller says, now. This is what a FINGER does: the content
     /// is under it and follows it, with nothing to smooth — smoothing a direct manipulation is how
-    /// a surface stops feeling attached to the hand.
+    /// a surface stops feeling attached to the hand. A glide on its way ends, though the view stands there already.
     /// </summary>
     public bool ScrollTo(Element at, float offset, float maxOffset)
     {
         if (NodeStates.For<ScrollState>(at) is not { } view) return false;
+        view.Target = null;
         var next = Math.Clamp(offset, 0, MathF.Max(0, maxOffset));
         if (view.Offset == next) return false;
         view.Offset = next;
-        view.Target = null;
+        return true;
+    }
+
+    /// <summary>
+    /// Sends the view at <paramref name="at"/> to <paramref name="offset"/>, clamped to [0, <paramref name="maxOffset"/>]:
+    /// gliding, or there at once where nothing glides (<see cref="Smooth"/>). Sent to where it stands it stays there, and a
+    /// glide that was taking it elsewhere ends. Returns true when it has somewhere to go.
+    /// </summary>
+    public bool GlideTo(Element at, float offset, float maxOffset)
+    {
+        if (!Smooth) return ScrollTo(at, offset, maxOffset);
+        if (NodeStates.For<ScrollState>(at) is not { } view) return false;
+        var current = Within(view.Offset, maxOffset);
+        var target = Within(offset, maxOffset);
+        if (target == current) return ScrollTo(at, offset, maxOffset);
+        Glide(view, current, target);
+        view.Sent = true;
         return true;
     }
 
@@ -96,11 +131,13 @@ public sealed class ScrollClock
     }
 
     /// <summary>Adjusts an offset by <paramref name="delta"/> (positive scrolls toward the content
-    /// end), clamped to [0, <paramref name="maxOffset"/>]. Returns true when the value changed.</summary>
+    /// end), clamped to [0, <paramref name="maxOffset"/>]. Returns true when the value changed. A notch adds to where the
+    /// ones before it are going, and to where the view stands when an ask was taking it somewhere: the person has it now.</summary>
     public bool ScrollBy(Element at, float delta, float maxOffset)
     {
         if (NodeStates.For<ScrollState>(at) is not { } view) return false;
         var current = Within(view.Offset, maxOffset);
+        if (view.Sent) view.Target = null;
         var from = Smooth && view.Target is { } pending ? pending : current;
         var next = Within(from + delta, maxOffset);
 
@@ -126,8 +163,11 @@ public sealed class ScrollClock
     /// </summary>
     private void Glide(ScrollState view, float standing, float target)
     {
+        // A glide that starts here is counted from where the view stands, cut included.
+        if (view.Target is null) view.TargetCut = view.Cut;
         view.Offset = standing;
         view.Target = target;
+        view.Sent = false;
         if (view.Listed) return;
         view.Listed = true;
         _gliding.Add(view);
@@ -198,6 +238,7 @@ public sealed class ScrollClock
     private static void Land(ScrollState view)
     {
         view.Offset = view.Target!.Value;
+        view.Cut = view.TargetCut;
         view.Target = null;
         view.Listed = false;
     }

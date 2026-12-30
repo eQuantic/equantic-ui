@@ -39,7 +39,8 @@ public sealed class Navigator
     /// the href its own links name (<c>UseCultureRoutes</c> adds the segment as a link is drawn). An
     /// app's layout builds around every page, and marks the destination it shows with this (the entry of
     /// a sidebar whose destination equals it). The server answers the path of the request it renders,
-    /// the browser the path in the address, which a navigation updates before anything builds for it.
+    /// the browser the path of the page on screen, which a navigation changes as the next page is drawn:
+    /// what builds while that one loads still reads its own.
     /// </summary>
     public string Location { get; }
 

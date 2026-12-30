@@ -21,7 +21,7 @@ public sealed class CrossingFilledFormPage : StatefulComponent, IServerPrefetch
 
     public override VisualNode Build(ComponentContext context)
     {
-        // The server builds the page once before its data is there.
+        // A page with no data of its own starts empty.
         if (_email is null) return new Column();
         _form ??= FormOf(_email);
         var page = new Column();

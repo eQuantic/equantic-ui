@@ -120,7 +120,7 @@ public class CodeGoToViewTests : IDisposable
         var drawn = editor.Build(context);
         All<Anchored>(drawn).Single().OnDismiss.Should().BeNull();
 
-        All<TextEntry>(drawn).Single().OnFocusChanged!(false);
+        All<Focus>(drawn).Single(focus => ReferenceEquals(focus.FocusNode, editor.Editor.GoTo.FocusNode)).OnFocusChange!(false);
 
         editor.Editor.GoTo.IsOpen.Should().BeFalse();
     }

@@ -291,8 +291,8 @@ export class CodeDiff extends StatefulComponent {
         bar.add(new Text(`+${$eq.text.format(addedLines, null, undefined, undefined, 'int32')}`, 'labelSmall', theme.colors('success').base, 1, null, false, false, null, 0, false, false, null, null, null, { tabular: true }));
         bar.add(new Text(`−${$eq.text.format(removedLines, null, undefined, undefined, 'int32')}`, 'labelSmall', theme.colors('destructive').base, 1, null, false, false, null, 0, false, false, null, null, null, { tabular: true }));
         let none = $eq.collections.count(source.changes) === 0;
-        bar.add(new IconButton(new Icon(IconGlyph.fromIcons('chevronUp')), SdkStrings.previousChange, 'standard', 'medium', null, null, null, none, false, { size: 'small', onPressed: () => this.stepTo(false) }));
-        bar.add(new IconButton(new Icon(IconGlyph.fromIcons('chevronDown')), SdkStrings.nextChange, 'standard', 'medium', null, null, null, none, false, { size: 'small', onPressed: () => this.stepTo(true) }));
+        bar.add(new IconButton(new Icon(IconGlyph.fromIcons('chevronUp')), SdkStrings.previousChange, 'standard', null, null, null, null, none, false, { size: 'small', onPressed: () => this.stepTo(false) }));
+        bar.add(new IconButton(new Icon(IconGlyph.fromIcons('chevronDown')), SdkStrings.nextChange, 'standard', null, null, null, null, none, false, { size: 'small', onPressed: () => this.stepTo(true) }));
         bar.add(new Button(VisualNode.fromString(inline ? SdkStrings.showSideBySide : SdkStrings.showInline), 'ghost', 'small', null, null, null, false, false, false, { onPressed: () => this.setState(() => {
             this._inlineChosen = true;
             this._inlineChoice = !inline;
@@ -333,7 +333,7 @@ export class CodeDiff extends StatefulComponent {
         let fold = modifiedSide ? layout.foldOfModified(line) : layout.foldOfOriginal(line);
         let found: any; 
         if ((found = fold) != null) $eq.collections.setAdd(this._expanded, found.originalLine);
-        (modifiedSide ? this._modified : this._original)?.requestFocus();
+        (modifiedSide ? this._modified : this._original)?.focusNode.requestFocus();
     }
 
     static marksOf(source: CodeDiffSource, modifiedSide: boolean, first: number, last: number, line: ColorToken, word: ColorToken, wordInk: ColorToken, composition: any) {

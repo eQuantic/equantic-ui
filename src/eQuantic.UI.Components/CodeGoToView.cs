@@ -43,13 +43,15 @@ internal static class CodeGoToView
         var theme = context.Theme;
         var places = Lists(goTo.Mode);
         var listed = (goTo.Mode == CodeGoToMode.Symbol || places) && goTo.Entries.Count > 0;
-        var field = new TextEntry(goTo.Query, typed,
+        // Opening the session asked for the keyboard through this node (CodeGoTo.FocusNode).
+        var field = new Focus(new TextEntry(goTo.Query, typed,
             // A list of places is named by what it lists, and its text only filters it.
             label: places ? Title(goTo, goTo.Places.Count) : SdkStrings.GoTo,
             placeholder: places ? SdkStrings.FilterPlaces : SdkStrings.GoToStart,
-            autofocus: true,
-            onSubmit: accept,
-            onFocusChanged: focused =>
+            role: TypeRole.BodyL,
+            onSubmit: accept),
+            focusNode: goTo.FocusNode,
+            onFocusChange: focused =>
             {
                 if (!focused) dismiss();
             });
@@ -150,8 +152,7 @@ internal static class CodeGoToView
         Width = SizeValue.Fill,
         Background = theme.Surface,
         CornerRadius = new CornerRadii(theme.Shape(ShapeScale.Medium)),
-        BorderWidth = 1,
-        BorderColor = theme.Border,
+        Border = new Border(1, theme.Border),
         Elevation = 2,
         Padding = EdgeInsets.Symmetric(0, Space.S1),
         Clip = true,

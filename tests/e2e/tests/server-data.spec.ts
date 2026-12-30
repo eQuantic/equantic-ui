@@ -59,13 +59,13 @@ test('a list that is reversed, extended and marked keeps what was loaded for eac
   expect((await lists(page)).plain.slice(0, 3)).toEqual(['Bolts: 120 in stock', 'Nuts: 80 in stock', 'Washers: 45 in stock']);
 });
 
-test('a bar the layout builds during a navigation waits for its own data (#2770)', async ({ page }) => {
+test('a layout that builds during a navigation keeps the bar of the page on screen, with its data (#2770, #3145)', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 800 });
   await open(page, '/stock/bolts');
   const bar = page.getByText(/, shelf /);
   await expect(bar).toHaveText('bolts, shelf 4');
 
-  // The next page's data stays on its way until the layout has built at the new address.
+  // The next page's data stays on its way until the layout has built, after the address has moved.
   let arrive = () => {};
   const held = new Promise<void>((resolve) => (arrive = resolve));
   await page.route('**/stock/nuts', async (route) => {
@@ -75,7 +75,8 @@ test('a bar the layout builds during a navigation waits for its own data (#2770)
   await page.getByRole('link', { name: 'Nuts', exact: true }).click();
   await expect(page).toHaveURL(/\/stock\/nuts$/);
   await press(page, 'Navigation');
-  await expect(bar, 'the bar of the page before gave it neither its item nor its shelf').toHaveText('nuts, shelf not read yet');
+  await expect(page.getByRole('dialog'), 'the layout has built').toBeVisible();
+  await expect(bar, 'the item is the one of the page on screen').toHaveText('bolts, shelf 4');
 
   arrive();
   await expect(bar).toHaveText('nuts, shelf 7');

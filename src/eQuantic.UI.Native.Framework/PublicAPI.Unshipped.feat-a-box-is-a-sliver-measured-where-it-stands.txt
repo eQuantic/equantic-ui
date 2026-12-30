@@ -1,0 +1,4 @@
+#nullable enable
+*REMOVED*[EQX0001]static eQuantic.UI.Native.Framework.ScrollClock.Settle(eQuantic.UI.Native.Framework.LayoutNode! view) -> void
+[EQX0001]static eQuantic.UI.Native.Framework.ScrollClock.Settle(eQuantic.UI.Native.Framework.LayoutNode! view) -> bool
+[EQX0001]static eQuantic.UI.Native.Framework.ScrollClock.CorrectedOf(eQuantic.UI.Primitives.Element? at) -> float

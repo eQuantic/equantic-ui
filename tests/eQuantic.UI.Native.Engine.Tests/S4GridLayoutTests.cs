@@ -42,6 +42,55 @@ public class S4GridLayoutTests
         node.Children[2].Bounds.Width.Should().Be(100);
     }
 
+    /// <summary>An item shorter than its row stands where <see cref="Grid.Cross"/> says, in each row by that row's own height: 24
+    /// in a row of 80 and in a row of 40, 10 apart (#3172). What is as tall as its row, or a row of one height, does not
+    /// move.</summary>
+    [Theory]
+    [InlineData(CrossAlign.Stretch, 0, 90)]
+    [InlineData(CrossAlign.Start, 0, 90)]
+    [InlineData(CrossAlign.Center, 28, 98)]
+    [InlineData(CrossAlign.End, 56, 106)]
+    public void Cross_PlacesAnItemShorterThanItsRow(CrossAlign cross, float first, float second)
+    {
+        var grid = new Grid([GridTrack.Flex(), GridTrack.Flex()], gap: 0, rowGap: 10, cross: cross) { Width = SizeValue.Fill };
+        grid.Add(Cell(80)); grid.Add(Cell()); grid.Add(Cell()); grid.Add(Cell(40)); grid.Add(Cell()); grid.Add(Cell());
+
+        var node = Layout(grid);
+
+        node.Children.Select(cell => cell.Bounds.Y).Should().Equal(0, first, second, 90, 140, 140);
+        node.Children.Select(cell => cell.Bounds.Height).Should().Equal(80, 24, 24, 40, 24, 24);
+        node.Bounds.Height.Should().Be(164);
+    }
+
+    /// <summary>A grid taller than its rows shares the rest equally among them, as CSS does, so an item stands where the web puts
+    /// it (#3172): stated, filled or a line's, the height is known before its rows. The browser's numbers are
+    /// <c>least-height.spec.ts</c>'s.</summary>
+    [Theory]
+    [InlineData(CrossAlign.Stretch, 0, 105)]
+    [InlineData(CrossAlign.Center, 35.5f, 140.5f)]
+    [InlineData(CrossAlign.End, 71, 176)]
+    public void AGridTallerThanItsRows_SharesTheRestAmongThem(CrossAlign cross, float first, float second)
+    {
+        Grid Tall(SizeValue height)
+        {
+            var grid = new Grid([GridTrack.Flex()], gap: 10, cross: cross) { Width = 100, Height = height };
+            grid.Add(Cell()); grid.Add(Cell());
+            return grid;
+        }
+        var line = new Row(gap: 0) { Width = SizeValue.Fill, Height = 200, Cross = CrossAlign.Stretch };
+        line.Add(Tall(default));
+
+        foreach (var grid in new[]
+                 {
+                     Layout(Tall(200)), Layout(Tall(SizeValue.Fill), h: 200),
+                     LayoutEngine.Layout(line, 320, 400, new LayoutContext(PhotonTheme.Instance, new ApproximateTextMeasurer())).Children[0],
+                 })
+        {
+            grid.Children.Select(cell => cell.Bounds.Y - grid.Bounds.Y).Should().Equal(first, second);
+            grid.Bounds.Height.Should().Be(200);
+        }
+    }
+
     /// <summary>A flexible column whose share is under its minimum is its minimum, and the others share what is then left, until
     /// every share holds: 300 among three is 100 each, 50 each once the first took 200, and 40 for the second once the third
     /// took 60. Minimums that do not fit overflow (#2722).</summary>

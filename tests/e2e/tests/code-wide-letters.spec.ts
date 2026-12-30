@@ -1,5 +1,7 @@
 import { test, expect } from '@playwright/test';
 
+// Firefox too: a run's letters stand on their cells by what each engine's canvas says a letter takes (#2932).
+
 /**
  * A run of ideographs or kana is one text of the page, and each letter of it stands on the cells the engine counts (#2932).
  *

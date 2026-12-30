@@ -24,7 +24,7 @@ public class CodeEditorSurfaceTests
         public Framework.TextMeasurement Measure(string text, TypeStyle style, TypeScale typeScale,
             float maxWidth, int maxLines) =>
             new(text.Length * 8f, style.LineHeight, style.LineHeight,
-                [new Framework.MeasuredLine(text.Length * 8f, false)]);
+                [new Framework.MeasuredLine(text.Length * 8f, false, 0, text.Length)]);
     }
 
     private static (PhotonHost Host, CodeSurface Surface, Rect Bounds) Open(string code)
@@ -733,13 +733,9 @@ public class CodeEditorSurfaceTests
     /// </summary>
     private static IEnumerable<VisualNode> Children(VisualNode node) => node switch
     {
-        CodeSurface surface => [surface.Child],
-        ScrollView view => [view.Child],
         Box box => box.Child is { } child ? [child] : [],
         Stack stack => stack.Children,
-        Positioned positioned => [positioned.Child],
-        Shortcut shortcut => [shortcut.Child],
-        Flexible flexible => [flexible.Child],
+        SingleChildNode wrapper => [wrapper.Child],
         FlexNode flex => flex,
         UiComponent component => [component.Build(new ComponentContext(PhotonTheme.Instance))],
         InheritedComponent inherited => [inherited.Child],

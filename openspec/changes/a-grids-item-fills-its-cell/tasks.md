@@ -3,8 +3,9 @@
 ## 1. The grid on Photon
 
 - [ ] 1.1 An item that states no size is as wide as its columns and as tall as its row, through a `Pressable` and a `Link`
-- [ ] 1.2 A grid of a known size shares its spare room among its automatic columns and among its rows
+- [ ] 1.2 A grid of a known width shares its spare room among its automatic columns
 - [ ] 1.3 An item is measured again only where its row's height changes it
+- [ ] 1.4 In a grid that places its items, only what fills is as tall as its row
 
 ## 2. Proof
 

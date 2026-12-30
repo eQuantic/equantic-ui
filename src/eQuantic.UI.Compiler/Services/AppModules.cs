@@ -1,5 +1,3 @@
-using System.Text.RegularExpressions;
-
 namespace eQuantic.UI.Compiler.Services;
 
 /// <summary>
@@ -23,9 +21,6 @@ namespace eQuantic.UI.Compiler.Services;
 /// </summary>
 internal sealed class AppModules
 {
-    private static readonly Regex SiblingImport =
-        new(@"(?:\bfrom|\bimport)\s*[""']\./(?<module>[^""'/]+)[""']", RegexOptions.Compiled);
-
     private readonly List<AppModule> _modules = [];
     private readonly HashSet<AppModule> _reached = new(ReferenceEqualityComparer.Instance);
 
@@ -74,7 +69,7 @@ internal sealed class AppModules
     /// <summary>By name, as the module imports it: a page that names a referenced project's <c>Status</c> and the app's own
     /// reaches both, and their one file is the collision the bundle refuses (EQ1005).</summary>
     private IEnumerable<AppModule> ImportedBy(CompilationResult module) =>
-        SiblingImport.Matches(module.TypeScript).SelectMany(import => Named(import.Groups["module"].Value));
+        SiblingImports.Of(module.TypeScript).SelectMany(Named);
 
     private IEnumerable<AppModule> Named(string name) =>
         (_byName ??= _modules.ToLookup(candidate => candidate.Result.ComponentName, StringComparer.Ordinal))[name];

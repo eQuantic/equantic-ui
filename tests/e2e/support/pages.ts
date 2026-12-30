@@ -55,20 +55,34 @@ export async function hydration(page: Page): Promise<Hydration> {
 }
 
 /**
- * Runs `draw` in the page with `asked`, a body that imports the runtime's modules and mounts what it builds, and waits until it ends.
+ * Waits until the page has hydrated and what it draws right after that has landed: on a first visit, the density its pointer asks
+ * for. Never `networkidle` in its place: it asks nothing of the page, one that holds a stream open never gets there, and Firefox
+ * waited for it for 30 seconds over pages that were up (#286).
+ */
+export async function settled(page: Page): Promise<void> {
+  await hydration(page);
+  await nextFrames(page);
+}
+
+/**
+ * Runs `draw` in the page with `asked`, a body that imports the runtime's modules and mounts what it builds, waits until it ends, and
+ * answers what it returned.
  *
  * The page keeps how the body ended and this asks for it. An `evaluate` that waits for the body's own promise can fail with the body
  * run to its end: when Chromium collects its young memory while a table is mounted, the protocol answers "Promise was collected",
  * which Playwright words as "Execution context was destroyed, most likely because of a navigation". Which body that befalls moves
  * with the bytes the page loads.
  */
-export async function mounted<T = undefined>(page: Page, draw: (asked: T) => Promise<void>, asked?: T): Promise<void> {
+export async function mounted<T = undefined, Drawn = void>(page: Page, draw: (asked: T) => Promise<Drawn>, asked?: T): Promise<Drawn> {
+  type Ended = { failed?: string; drawn?: Drawn };
   const given = asked === undefined ? '' : JSON.stringify(asked);
   await page.evaluate(`delete window.__EQ_MOUNTED__; void (${draw})(${given}).then(
-    () => (window.__EQ_MOUNTED__ = 'to its end'), (error) => (window.__EQ_MOUNTED__ = String(error?.stack ?? error)))`);
-  const ran = () => page.evaluate(() => (window as unknown as { __EQ_MOUNTED__?: string }).__EQ_MOUNTED__);
-  await expect.poll(ran, { message: 'the body that mounts the scene never ended', timeout: LIMIT }).toBeDefined();
-  expect(await ran(), 'the body that mounts the scene ran').toBe('to its end');
+    (drawn) => (window.__EQ_MOUNTED__ = { drawn }), (error) => (window.__EQ_MOUNTED__ = { failed: String(error?.stack ?? error) }))`);
+  const ended = () => page.evaluate(() => (window as unknown as { __EQ_MOUNTED__?: Ended }).__EQ_MOUNTED__);
+  await expect.poll(ended, { message: 'the body that mounts the scene never ended', timeout: LIMIT }).toBeDefined();
+  const { failed, drawn } = (await ended())!;
+  expect(failed, 'the body that mounts the scene ran to its end').toBeUndefined();
+  return drawn as Drawn;
 }
 
 /** Two frames, so a render the runtime scheduled (it renders on the next animation frame) has landed. */

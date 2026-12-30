@@ -1,0 +1,48 @@
+#nullable enable
+*REMOVED*eQuantic.UI.Code.CodeLineCells.CodeLineCells(string! text, int tabSize) -> void
+const eQuantic.UI.Code.CodeInlayHint.LongestLabel = 43 -> int
+const eQuantic.UI.Code.CodeInlayHint.TextScale = 0.9 -> float
+eQuantic.UI.Code.CodeEditorController.InlayHints.get -> eQuantic.UI.Code.CodeInlayHints!
+eQuantic.UI.Code.CodeInlayHint
+eQuantic.UI.Code.CodeInlayHint.<Clone>$() -> eQuantic.UI.Code.CodeInlayHint!
+eQuantic.UI.Code.CodeInlayHint.Cells.get -> int
+eQuantic.UI.Code.CodeInlayHint.CodeInlayHint(eQuantic.UI.Code.CodePosition Position, string! Label, eQuantic.UI.Code.CodeInlayHintKind Kind = eQuantic.UI.Code.CodeInlayHintKind.Type) -> void
+eQuantic.UI.Code.CodeInlayHint.Deconstruct(out eQuantic.UI.Code.CodePosition Position, out string! Label, out eQuantic.UI.Code.CodeInlayHintKind Kind) -> void
+eQuantic.UI.Code.CodeInlayHint.Equals(eQuantic.UI.Code.CodeInlayHint? other) -> bool
+eQuantic.UI.Code.CodeInlayHint.Kind.get -> eQuantic.UI.Code.CodeInlayHintKind
+eQuantic.UI.Code.CodeInlayHint.Kind.init -> void
+eQuantic.UI.Code.CodeInlayHint.Label.get -> string!
+eQuantic.UI.Code.CodeInlayHint.Label.init -> void
+eQuantic.UI.Code.CodeInlayHint.Position.get -> eQuantic.UI.Code.CodePosition
+eQuantic.UI.Code.CodeInlayHint.Position.init -> void
+eQuantic.UI.Code.CodeInlayHint.SpaceAfter.get -> bool
+eQuantic.UI.Code.CodeInlayHint.SpaceAfter.init -> void
+eQuantic.UI.Code.CodeInlayHint.SpaceBefore.get -> bool
+eQuantic.UI.Code.CodeInlayHint.SpaceBefore.init -> void
+eQuantic.UI.Code.CodeInlayHintKind
+eQuantic.UI.Code.CodeInlayHintKind.Parameter = 1 -> eQuantic.UI.Code.CodeInlayHintKind
+eQuantic.UI.Code.CodeInlayHintKind.Type = 0 -> eQuantic.UI.Code.CodeInlayHintKind
+eQuantic.UI.Code.CodeInlayHints
+eQuantic.UI.Code.CodeInlayHints.Changed -> System.Action?
+eQuantic.UI.Code.CodeInlayHints.Check() -> void
+eQuantic.UI.Code.CodeInlayHints.Delay.get -> System.TimeSpan
+eQuantic.UI.Code.CodeInlayHints.Delay.set -> void
+eQuantic.UI.Code.CodeInlayHints.Enabled.get -> bool
+eQuantic.UI.Code.CodeInlayHints.Enabled.set -> void
+eQuantic.UI.Code.CodeInlayHints.Failed -> System.Action<System.Exception!>?
+eQuantic.UI.Code.CodeInlayHints.Items.get -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Code.CodeInlayHint!>!
+eQuantic.UI.Code.CodeInlayHints.Providers.get -> System.Collections.Generic.IList<eQuantic.UI.Code.ICodeInlayHintProvider!>!
+eQuantic.UI.Code.CodeInlayHints.ViewDelay.get -> System.TimeSpan
+eQuantic.UI.Code.CodeInlayHints.ViewDelay.set -> void
+eQuantic.UI.Code.CodeLineCells.CodeLineCells(string! text, int tabSize, System.Collections.Generic.IReadOnlyList<eQuantic.UI.Code.CodeInlayHint!>? hints = null) -> void
+eQuantic.UI.Code.CodeLineCells.EndOf(int column) -> int
+eQuantic.UI.Code.CodeLineCells.Hints.get -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Code.CodeInlayHint!>!
+eQuantic.UI.Code.CodeLineCells.StartOf(int column) -> int
+eQuantic.UI.Code.CodeLineCells.WithoutHints.get -> eQuantic.UI.Code.CodeLineCells!
+eQuantic.UI.Code.ICodeInlayHintProvider
+eQuantic.UI.Code.ICodeInlayHintProvider.HintsAsync(eQuantic.UI.Code.CodeDocument! document, eQuantic.UI.Code.CodeRange range, System.Threading.CancellationToken cancellation) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<eQuantic.UI.Code.CodeInlayHint!>?>!
+override eQuantic.UI.Code.CodeInlayHint.Equals(object? obj) -> bool
+override eQuantic.UI.Code.CodeInlayHint.GetHashCode() -> int
+override eQuantic.UI.Code.CodeInlayHint.ToString() -> string!
+static eQuantic.UI.Code.CodeInlayHint.operator !=(eQuantic.UI.Code.CodeInlayHint? left, eQuantic.UI.Code.CodeInlayHint? right) -> bool
+static eQuantic.UI.Code.CodeInlayHint.operator ==(eQuantic.UI.Code.CodeInlayHint? left, eQuantic.UI.Code.CodeInlayHint? right) -> bool

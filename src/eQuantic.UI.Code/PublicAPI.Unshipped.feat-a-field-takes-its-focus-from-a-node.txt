@@ -1,0 +1,7 @@
+#nullable enable
+*REMOVED*eQuantic.UI.Code.CodeEditorController.FocusChanged(bool focused) -> void
+*REMOVED*eQuantic.UI.Code.CodeEditorController.FocusVersion.get -> int
+*REMOVED*eQuantic.UI.Code.CodeEditorController.RequestFocus() -> void
+eQuantic.UI.Code.CodeEditorController.KeyboardLeft() -> void
+eQuantic.UI.Code.CodeEditorController.FocusNode.get -> eQuantic.UI.Primitives.FocusNode!
+eQuantic.UI.Code.CodeGoTo.FocusNode.get -> eQuantic.UI.Primitives.FocusNode!

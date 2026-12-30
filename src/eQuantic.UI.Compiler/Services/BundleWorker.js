@@ -12,6 +12,9 @@
 // map written, whose sources are named from the folder it is written to, where the composition reads them.
 // A module's `imports` are the specifiers it imports statically, as written in it: what the document
 // preloads of the page's graph (#2196).
+//
+// A request with `modules`, each one's TypeScript by its name, asks what each imports for a value, and nothing is
+// bundled: { ok: true, imports: { name: [specifier] } } (#2915).
 import { createInterface } from "node:readline";
 import { existsSync, mkdirSync, readFileSync, realpathSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
@@ -32,6 +35,18 @@ function staticImports(text) {
     if (kind === "import-statement" && !imports.includes(path)) imports.push(path);
   }
   return imports;
+}
+
+// The specifiers each module of TypeScript imports for a value: an import only an annotation names goes with the
+// annotations, here as in the bundle.
+const typed = new Bun.Transpiler({ loader: "ts", trimUnusedImports: true });
+function valueImports(text) {
+  try {
+    return [...new Set(typed.scan(text).imports.filter(({ kind }) => kind === "import-statement").map(({ path }) => path))];
+  } catch {
+    // A module bun cannot parse is the bundle's to refuse, which says its file and its line.
+    return [];
+  }
 }
 
 // What each source of a map composes with: the map beside it, as eqc writes a TypeScript's.
@@ -103,7 +118,10 @@ for await (const line of createInterface({ input: process.stdin })) {
   if (line.trim().length === 0) continue;
   let answer;
   try {
-    answer = await bundle(JSON.parse(line));
+    const request = JSON.parse(line);
+    answer = request.modules
+      ? { ok: true, imports: Object.fromEntries(Object.entries(request.modules).map(([name, text]) => [name, valueImports(text)])) }
+      : await bundle(request);
   } catch (error) {
     answer = { ok: false, error: String(error?.stack ?? error) };
   }

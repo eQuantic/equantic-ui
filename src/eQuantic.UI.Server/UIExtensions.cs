@@ -270,6 +270,7 @@ public static class UIExtensions
         services.TryAddSingleton<eQuantic.UI.Primitives.INetworkStatus, AbsentCapabilities.NetworkStatus>();
         services.TryAddSingleton<eQuantic.UI.Primitives.IAppLifecycle, AbsentCapabilities.AppLifecycle>();
         services.TryAddSingleton<eQuantic.UI.Primitives.IServerEvents, AbsentCapabilities.ServerEvents>();
+        services.TryAddSingleton<eQuantic.UI.Code.ICodeServer, AbsentCapabilities.CodeServer>();
         services.TryAddSingleton<eQuantic.UI.Primitives.IAnalytics, AbsentCapabilities.Analytics>();
         services.TryAddSingleton<eQuantic.UI.Primitives.IClock, AbsentCapabilities.Clock>();
         services.TryAddSingleton<eQuantic.UI.Primitives.IFrameHost, AbsentCapabilities.FrameHost>();
@@ -424,7 +425,7 @@ public static class UIExtensions
     /// handler is the GET's, and the server writes no body for a HEAD.
     /// </summary>
     private static IEndpointConventionBuilder MapGetAndHead(this IEndpointRouteBuilder endpoints, string pattern, RequestDelegate handler) =>
-        endpoints.MapMethods(pattern, [HttpMethods.Get, HttpMethods.Head], handler);
+        endpoints.MapMethods(pattern, [HttpMethods.Get, HttpMethods.Head], handler).RunInTheServedCulture();
 
     /// <summary>
     /// The endpoints one page route answers at: itself, and — when the app declared language
@@ -521,7 +522,8 @@ public static class UIExtensions
         endpoints.MapGetAndHead("/_equantic/culture/{name}.json", async context =>
         {
             var name = (string?)context.GetRouteValue("name");
-            var document = string.IsNullOrEmpty(name) ? null : CultureBridge.FormatDocument(name);
+            var account = context.RequestServices.GetRequiredService<UIOptions>().ServerAccountFormats;
+            var document = string.IsNullOrEmpty(name) ? null : CultureBridge.FormatDocument(name, account);
             if (document is null)
             {
                 context.Response.StatusCode = 404;
@@ -784,7 +786,7 @@ public static class UIExtensions
         // its constructor, or holds what only an asynchronous scope can dispose, is built only inside a request. One that
         // cannot be built answers the action a JSON 500, and in Development builder.Build() has already refused it.
         var actions = ActivatorUtilities.CreateInstance<ServerActionsEndpoint>(endpoints.ServiceProvider);
-        endpoints.MapPost(ServerActionsEndpoint.Path, actions.HandleAsync).AllowAnonymous();
+        endpoints.MapPost(ServerActionsEndpoint.Path, actions.HandleAsync).AllowAnonymous().RunInTheServedCulture();
 
         // Apply package endpoint configurations
         foreach (var configuration in options.EndpointConfigurations)
@@ -804,7 +806,7 @@ public static class UIExtensions
             // content; absent one, the shell boots and the runtime paints its styled default.
             context.Response.StatusCode = 404;
             await ServeAppShell(context, null, null);
-        });
+        }).RunInTheServedCulture();
 
         return endpoints;
     }
@@ -932,9 +934,11 @@ public static class UIExtensions
     /// link would cost more than the round trip it saves.
     /// </para>
     /// </summary>
-    /// <summary>The modules a page is drawn from: its own, and the app's layout's (#1782).</summary>
+    /// <summary>The modules a page is drawn from: its own, and the app's layout's (#1782), each by the name eqc writes it
+    /// under. By its class's own name, the index knew no page inside another class and none that takes a <c>$</c>, and its
+    /// document carried the whole catalog.</summary>
     private static IReadOnlyCollection<string>? ModulesOf(Type? page, UIOptions options) =>
-        page is null ? null : options.Layout is { } layout ? [page.Name, layout.Name] : [page.Name];
+        page is null ? null : options.Layout is { } layout ? [TwinName.OfType(page), TwinName.OfType(layout)] : [TwinName.OfType(page)];
 
     private static async Task ServePageState(HttpContext context, Type? page, DeclaredPage? declared)
     {
@@ -973,7 +977,7 @@ public static class UIExtensions
         // The strings the page reads, which the document navigated from was not handed (#1782). The
         // layout's are already in the browser.
         if (page is not null
-            && CultureBridge.PageStrings(context, System.Globalization.CultureInfo.CurrentUICulture, [page.Name]) is { } strings)
+            && CultureBridge.PageStrings(context, System.Globalization.CultureInfo.CurrentUICulture, [TwinName.OfType(page)]) is { } strings)
             payload.Append(",\"strings\":").Append(strings);
         payload.Append('}');
         await context.Response.WriteAsync(payload.ToString());

@@ -1,0 +1,20 @@
+[
+  {
+    "framework": "equantic-ui",
+    "publishedBytes": 14185520,
+    "codeLines": 294,
+    "buildSeconds": 20.8
+  },
+  {
+    "framework": "blazor-server",
+    "publishedBytes": 793156,
+    "codeLines": 254,
+    "buildSeconds": 5.1
+  },
+  {
+    "framework": "blazor-webassembly",
+    "publishedBytes": 24597788,
+    "codeLines": 271,
+    "buildSeconds": 26.3
+  }
+]

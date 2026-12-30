@@ -103,6 +103,13 @@ public interface IVisualNodeVisitor<in TState, out TResult>
 
     TResult Visit(Grid node, TState state);
 
+    /// <summary>A child that flies between two places (#1561): it lays out and draws as its child, and the realizer keeps
+    /// its box for the flight a commit may start from it or to it.</summary>
+    TResult Visit(Hero node, TState state);
+
+    /// <summary>What a Hero in flight looked like (#1561): a leaf that fills its box and covers it with the drawing.</summary>
+    TResult Visit(HeroPicture node, TState state);
+
     TResult Visit(Hoverable node, TState state);
 
     TResult Visit(Icon node, TState state);
@@ -112,6 +119,10 @@ public interface IVisualNodeVisitor<in TState, out TResult>
     TResult Visit(InFlow node, TState state);
 
     TResult Visit(InView node, TState state);
+
+    /// <summary>A child whose laid-out size is reported (#2067): the realizer shows the child where it stands and
+    /// tells the node its size once it is laid out and again whenever it changes.</summary>
+    TResult Visit(Measured node, TState state);
 
     /// <summary>A child built for the room the node has: the realizer runs the builder, in its layout
     /// pass or right after it, and shows what it answers in the node's one slot.</summary>
@@ -144,6 +155,10 @@ public interface IVisualNodeVisitor<in TState, out TResult>
     TResult Visit(LiveRegion node, TState state);
 
     TResult Visit(Group node, TState state);
+
+    /// <summary>One control of several nodes (#2602): the boxes inside it follow its states. It draws nothing and
+    /// adds no geometry.</summary>
+    TResult Visit(Control node, TState state);
 
     TResult Visit(MergeSemantics node, TState state);
 

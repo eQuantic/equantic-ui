@@ -93,8 +93,8 @@ public class RealWorldUITests
         // default(OrderStatus) is its zero member, New (#380). This asserted `!== undefined`, which
         // every status passes, so the filter kept the orders C# drops.
         result.Should().Contain("!== 'new'");
-        result.Should().Contain("sort");
-        result.Should().Contain("$eq.query.take(").And.Contain("'new')), 10)");
+        result.Should().Contain("$eq.query.orderBy(");
+        result.Should().Contain("$eq.query.take(").And.Contain("(o) => o.date, $eq.collections.order('comparable', 'comparable')), 10)");
     }
 
     // ============ Null Safety Scenarios ============
@@ -148,7 +148,7 @@ public class RealWorldUITests
 
         result.Should().Contain("$eq.query.any(this.items, (x) => x.id === this.newItem.id)");
         result.Should().Contain("$eq.collections.listAdd(this.items, this.newItem)");
-        result.Should().Contain("sort");
+        result.Should().Contain("$eq.query.orderBy(");
     }
 
     [Fact]
@@ -364,7 +364,7 @@ public class RealWorldUITests
 
         result.Should().Contain("$eq.query.where(this.items, ($x) => $x instanceof User)");
         result.Should().Contain("$eq.query.where(").And.Contain(", (u) => u.isActive)");
-        result.Should().Contain("sort");
+        result.Should().Contain("$eq.query.orderBy(");
     }
 
     // ============ Error-Prone Edge Cases ============

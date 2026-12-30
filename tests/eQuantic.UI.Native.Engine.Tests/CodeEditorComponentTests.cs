@@ -249,6 +249,16 @@ public class CodeEditorComponentTests
         host.CodeTarget.Should().NotBeNull("the web focuses it on mount, and so does a window");
     }
 
+    [Fact]
+    public void AnEditorWhoseLineNumbersTakeAPress_GetsTheKeyboardInItsCode()
+    {
+        var host = Host(new CodeEditor("x", "csharp") { Autofocus = true, OnGutterPressed = _ => { } });
+
+        Frame(host);
+
+        host.CodeTarget.Should().NotBeNull("a line number is a stop before the code, and a breakpoint is not where one types");
+    }
+
     /// <summary>
     /// An IDE puts the keyboard back in the code after a panel over it closes, or when a file opens.
     /// The request is the model's, so it is honoured by whichever host draws the surface, even when
@@ -258,7 +268,7 @@ public class CodeEditorComponentTests
     public void TheAppCanAskForTheKeyboard_BeforeTheFirstFrameOrAfter()
     {
         var early = new CodeEditor("x", "csharp");
-        early.Editor.RequestFocus();
+        early.Editor.FocusNode.RequestFocus();
         var first = Host(early);
         Frame(first);
         first.CodeTarget.Should().NotBeNull("asked before it was drawn");
@@ -267,7 +277,7 @@ public class CodeEditorComponentTests
         var second = Host(late);
         Settle(second);
         second.CodeTarget.Should().BeNull("nothing asked yet");
-        late.Editor.RequestFocus();
+        late.Editor.FocusNode.RequestFocus();
         Frame(second);
         second.CodeTarget.Should().NotBeNull("asked after");
     }
@@ -276,7 +286,7 @@ public class CodeEditorComponentTests
     public void ASurfaceDrawnAgainDoesNotTakeTheKeyboardAgain()
     {
         var editor = new CodeEditor("x", "csharp");
-        editor.Editor.RequestFocus();
+        editor.Editor.FocusNode.RequestFocus();
         var host = Host(editor);
         Frame(host);
         host.KeyDown("Escape");

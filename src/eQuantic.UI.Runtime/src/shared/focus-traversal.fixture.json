@@ -1,5 +1,5 @@
 {
-  "about": "The focus manager's cases (#1897), run by FocusTraversalFixtureTests against the C# FocusManager, which Photon runs, and by focus-traversal.spec.ts against its transpiled twin, which the browser runs, with FocusProbe (a class written as an app writes around a focus node) as the one that adds and removes handlers on both sides. A case names its nodes (plain, or a scope with its edge and its directional edge, may not take the focus, skips traversal, or carries handlers of its own that replace the plain 'name.changed' one), the frame it attaches (stops as [position, ...the nodes it stands under, outermost first], the modal, open layers bottom to top as [scope, where the layer itself is or null, 'hidden' for one an adaptive arm the window hides], the nodes that ask for autofocus, and the box each stop is drawn in as [x, y, width, height], which only a move by direction measures and which a frame without boxes keeps) and its steps. A step is one of: attach (a new frame), tab or shiftTab (the walk, and the landing a realizer makes: the answer is reported with Focused, and a move that leaves the page reports nothing focused), focused (the target moved the focus, a position or null), request, unfocus, next and previous, and up, right, down and left (a node asks to move by direction, #1898: RequestAsked is heard as 'asked'), apply (TakeRequest, landed the same way), enter (EnterLayer, landed the same way, #1899), add and remove (a handler of a node's Changed), knob (a node's CanRequestFocus or SkipTraversal). A step says what the manager answered (move: 'to X', 'leaves', 'clear' for a move to no stop, 'none' for no move, 'into X' and 'back to X' for a layer's own moves, into it and back from it, 'into none' for a layer with no place of its own; returns: what NextFocus, PreviousFocus or FocusInDirection answered; measured: the stops whose box the manager read during the step, where a step says it), what was heard while it ran, in order (a node's 'name.changed' and 'name.onFocusChange true|false', 'asked'), and the position holding the focus, the nodes that have it and the one that owns it, which carry over from the step before when a step does not say them: every step asserts all of them.",
+  "about": "The focus manager's cases (#1897), run by FocusTraversalFixtureTests against the C# FocusManager, which Photon runs, and by focus-traversal.spec.ts against its transpiled twin, which the browser runs, with FocusProbe (a class written as an app writes around a focus node) as the one that adds and removes handlers on both sides. A case names its nodes (plain, or a scope with its edge and its directional edge, may not take the focus, skips traversal, or carries handlers of its own that replace the plain 'name.changed' one), the frame it attaches (stops as [position, ...the nodes it stands under, outermost first], the modal, open layers bottom to top as [scope, where the layer itself is or null, 'hidden' for one an adaptive arm the window hides], the nodes that ask for autofocus, the stops that take text (takesText) and the ones a walk goes past (skipped, #1900), and the box each stop is drawn in as [x, y, width, height], which only a move by direction measures and which a frame without boxes keeps) and its steps. A step is one of: attach (a new frame), tab or shiftTab (the walk, and the landing a realizer makes: the answer is reported with Focused, and a move that leaves the page reports nothing focused), focused (the target moved the focus, a position or null), request, unfocus, next and previous, and up, right, down and left (a node asks to move by direction, #1898: RequestAsked is heard as 'asked'), apply (TakeRequest, landed the same way), enter (EnterLayer, landed the same way, #1899), add and remove (a handler of a node's Changed), knob (a node's CanRequestFocus or SkipTraversal), suspend and resume (the window loses the keys and gets them back, #1900). A step says what the manager answered (move: 'to X', 'leaves', 'clear' for a move to no stop, 'none' for no move, 'into X' and 'back to X' for a layer's own moves, into it and back from it, 'into none' for a layer with no place of its own; returns: what NextFocus, PreviousFocus or FocusInDirection answered; measured: the stops whose box the manager read during the step, where a step says it), what was heard while it ran, in order (a node's 'name.changed' and 'name.onFocusChange true|false', 'asked'), and the position holding the focus, the nodes that have it and the one that owns it, which carry over from the step before when a step does not say them: every step asserts all of them.",
   "cases": [
     {
       "name": "Tab enters at the first stop, walks the frame's order and, on Photon, wraps at the root",
@@ -323,7 +323,7 @@
         { "attach": { "stops": [["A", "a"], ["B", "b"]], "autofocus": ["b"] } },
         { "apply": true, "move": "none" },
         { "attach": { "stops": [["A", "a"]] } },
-        { "attach": { "stops": [["A", "a"], ["B", "b"]], "autofocus": ["b"] } },
+        { "attach": { "stops": [["A", "a"], ["B", "b"]], "autofocus": ["b"], "takesText": ["A"] } },
         { "apply": true, "move": "none" },
         { "focused": null, "heard": ["a.changed", "a.onFocusChange false"], "focus": null, "hasFocus": [], "primary": null },
         { "attach": { "stops": [["A", "a"]] } },
@@ -356,33 +356,152 @@
       ]
     },
     {
-      "name": "autofocus does not take the focus from where it already is",
+      "name": "autofocus does not take the focus from a stop that takes text",
+      "nodes": { "b": { } },
+      "frame": { "stops": [["A"]], "takesText": ["A"] },
+      "steps": [
+        { "focused": "A", "focus": "A" },
+        { "attach": { "stops": [["A"], ["B", "b"]], "autofocus": ["b"], "takesText": ["A", "B"] } },
+        { "apply": true, "move": "none" }
+      ]
+    },
+    {
+      "name": "autofocus takes the focus from a stop that takes no text, as the field a pressed button shows does",
       "nodes": { "b": { } },
       "frame": { "stops": [["A"]] },
       "steps": [
         { "focused": "A", "focus": "A" },
-        { "attach": { "stops": [["A"], ["B", "b"]], "autofocus": ["b"] } },
+        { "attach": { "stops": [["A"], ["B", "b"]], "autofocus": ["b"], "takesText": ["B"] } },
+        { "apply": true, "move": "to B", "heard": ["b.changed", "b.onFocusChange true"], "focus": "B", "hasFocus": ["b"], "primary": "b" },
+        { "focused": "A", "heard": ["b.changed", "b.onFocusChange false"], "focus": "A", "hasFocus": [], "primary": null },
+        { "attach": { "stops": [["A"], ["B", "b"]], "autofocus": ["b"], "takesText": ["B"] } },
+        { "apply": true, "move": "none" }
+      ]
+    },
+    {
+      "name": "an autofocus asked while a button had the focus leaves it on the field pressed since",
+      "nodes": { "b": { } },
+      "frame": { "stops": [["A"], ["C"]], "takesText": ["C"] },
+      "steps": [
+        { "focused": "A", "focus": "A" },
+        { "attach": { "stops": [["A"], ["B", "b"], ["C"]], "autofocus": ["b"], "takesText": ["B", "C"] } },
+        { "focused": "C", "focus": "C" },
         { "apply": true, "move": "none" }
       ]
     },
     {
       "name": "autofocus inside a scope asks when the focus is outside the scope",
       "nodes": { "s": { "scope": true }, "b": { } },
-      "frame": { "stops": [["A"]] },
+      "frame": { "stops": [["A"]], "takesText": ["A"] },
       "steps": [
         { "focused": "A", "focus": "A" },
-        { "attach": { "stops": [["A"], ["B", "s", "b"]], "autofocus": ["b"] } },
+        { "attach": { "stops": [["A"], ["B", "s", "b"]], "autofocus": ["b"], "takesText": ["A"] } },
         { "apply": true, "move": "to B", "heard": ["s.changed", "s.onFocusChange true", "b.changed", "b.onFocusChange true"], "focus": "B", "hasFocus": ["s", "b"], "primary": "b" }
       ]
     },
     {
-      "name": "autofocus inside a scope does not ask when the focus is already inside it",
+      "name": "autofocus inside a scope does not ask when somebody is typing inside it",
       "nodes": { "s": { "scope": true }, "b": { } },
-      "frame": { "stops": [["A", "s"]] },
+      "frame": { "stops": [["A", "s"]], "takesText": ["A"] },
       "steps": [
         { "focused": "A", "heard": ["s.changed", "s.onFocusChange true"], "focus": "A", "hasFocus": ["s"] },
-        { "attach": { "stops": [["A", "s"], ["B", "s", "b"]], "autofocus": ["b"] } },
+        { "attach": { "stops": [["A", "s"], ["B", "s", "b"]], "autofocus": ["b"], "takesText": ["A"] } },
         { "apply": true, "move": "none" }
+      ]
+    },
+    {
+      "name": "an autofocus that yields to somebody typing leaves the ask to the next one, in a scope where nobody types",
+      "nodes": { "s": { "scope": true }, "t": { "scope": true }, "b": { }, "c": { } },
+      "frame": { "stops": [["A", "s"]], "takesText": ["A"] },
+      "steps": [
+        { "focused": "A", "heard": ["s.changed", "s.onFocusChange true"], "focus": "A", "hasFocus": ["s"] },
+        { "attach": { "stops": [["A", "s"], ["B", "s", "b"], ["C", "t", "c"]], "autofocus": ["b", "c"], "takesText": ["A"] } },
+        { "apply": true, "move": "to C", "heard": ["s.changed", "s.onFocusChange false", "t.changed", "t.onFocusChange true", "c.changed", "c.onFocusChange true"], "focus": "C", "hasFocus": ["t", "c"], "primary": "c" }
+      ]
+    },
+    {
+      "name": "a window that loses the keys takes them from its nodes, and gives them back to the same stop",
+      "nodes": { "s": { "scope": true }, "a": { }, "b": { } },
+      "frame": { "stops": [["A", "s", "a"], ["B", "b"]] },
+      "steps": [
+        { "suspend": true },
+        { "resume": true },
+        { "focused": "A", "heard": ["s.changed", "s.onFocusChange true", "a.changed", "a.onFocusChange true"], "focus": "A", "hasFocus": ["s", "a"], "primary": "a" },
+        { "suspend": true, "heard": ["s.changed", "s.onFocusChange false", "a.changed", "a.onFocusChange false"], "hasFocus": [], "primary": null },
+        { "suspend": true },
+        { "focused": "A" },
+        { "attach": { "stops": [["A", "s", "a"], ["B", "b"]] } },
+        { "apply": true, "move": "none" },
+        { "resume": true, "heard": ["s.changed", "s.onFocusChange true", "a.changed", "a.onFocusChange true"], "hasFocus": ["s", "a"], "primary": "a" },
+        { "resume": true }
+      ]
+    },
+    {
+      "name": "a focus that moves while the window has no keys is told when they come back, and only then",
+      "nodes": { "a": { }, "b": { } },
+      "frame": { "stops": [["A", "a"], ["B", "b"]] },
+      "steps": [
+        { "focused": "A", "heard": ["a.changed", "a.onFocusChange true"], "focus": "A", "hasFocus": ["a"], "primary": "a" },
+        { "suspend": true, "heard": ["a.changed", "a.onFocusChange false"], "hasFocus": [], "primary": null },
+        { "request": "b", "heard": ["asked"] },
+        { "apply": true, "move": "to B", "focus": "B" },
+        { "resume": true, "heard": ["b.changed", "b.onFocusChange true"], "hasFocus": ["b"], "primary": "b" }
+      ]
+    },
+    {
+      "name": "a node gives up the keys its window will get back",
+      "nodes": { "a": { }, "b": { } },
+      "frame": { "stops": [["A", "a"], ["B", "b"]] },
+      "steps": [
+        { "focused": "A", "heard": ["a.changed", "a.onFocusChange true"], "focus": "A", "hasFocus": ["a"], "primary": "a" },
+        { "suspend": true, "heard": ["a.changed", "a.onFocusChange false"], "hasFocus": [], "primary": null },
+        { "unfocus": "b" },
+        { "unfocus": "a", "heard": ["asked"] },
+        { "apply": true, "move": "clear", "focus": null },
+        { "resume": true }
+      ]
+    },
+    {
+      "name": "the stop that had the keys leaves while the window has none",
+      "nodes": { "a": { }, "b": { } },
+      "frame": { "stops": [["A", "a"], ["B", "b"]] },
+      "steps": [
+        { "focused": "A", "heard": ["a.changed", "a.onFocusChange true"], "focus": "A", "hasFocus": ["a"], "primary": "a" },
+        { "suspend": true, "heard": ["a.changed", "a.onFocusChange false"], "hasFocus": [], "primary": null },
+        { "attach": { "stops": [["B", "b"]] }, "focus": null },
+        { "resume": true }
+      ]
+    },
+    {
+      "name": "a dialog that opens and closes while the window has no keys gives them back to its opener",
+      "nodes": { "a": { }, "d": { "scope": true } },
+      "frame": { "stops": [["A", "a"], ["B"]] },
+      "steps": [
+        { "focused": "A", "heard": ["a.changed", "a.onFocusChange true"], "focus": "A", "hasFocus": ["a"], "primary": "a" },
+        { "suspend": true, "heard": ["a.changed", "a.onFocusChange false"], "hasFocus": [], "primary": null },
+        { "attach": { "stops": [["A", "a"], ["B"], ["D1", "d"]], "layers": [["d"]] } },
+        { "focused": "A" },
+        { "apply": true, "move": "into D1", "focus": "D1" },
+        { "attach": { "stops": [["A", "a"], ["B"]] }, "focus": null },
+        { "apply": true, "move": "back to A", "focus": "A" },
+        { "resume": true, "heard": ["a.changed", "a.onFocusChange true"], "hasFocus": ["a"], "primary": "a" }
+      ]
+    },
+    {
+      "name": "Tab goes past a field its composite holds, and on from it, and a request and an autofocus land on it",
+      "nodes": { "f": { }, "g": { } },
+      "frame": { "stops": [["A"], ["Tree"], ["F", "f"], ["B"]], "skipped": ["F"] },
+      "steps": [
+        { "focused": "A", "focus": "A" },
+        { "tab": true, "move": "to Tree", "focus": "Tree" },
+        { "tab": true, "move": "to B", "focus": "B" },
+        { "request": "f", "heard": ["asked"] },
+        { "apply": true, "move": "to F", "heard": ["f.changed", "f.onFocusChange true"], "focus": "F", "hasFocus": ["f"], "primary": "f" },
+        { "tab": true, "move": "to B", "heard": ["f.changed", "f.onFocusChange false"], "focus": "B", "hasFocus": [], "primary": null },
+        { "shiftTab": true, "move": "to Tree", "focus": "Tree" },
+        { "attach": { "stops": [["A"], ["Tree"], ["G", "g"], ["B"]], "skipped": ["G"], "takesText": ["G"], "autofocus": ["g"] } },
+        { "apply": true, "move": "to G", "heard": ["g.changed", "g.onFocusChange true"], "focus": "G", "hasFocus": ["g"], "primary": "g" },
+        { "shiftTab": true, "move": "to Tree", "heard": ["g.changed", "g.onFocusChange false"], "focus": "Tree", "hasFocus": [], "primary": null }
       ]
     },
     {
@@ -1059,7 +1178,7 @@
       "frame": { "stops": [["A"]] },
       "steps": [
         { "focused": "A", "focus": "A" },
-        { "attach": { "stops": [["A"], ["D1", "d"], ["D2", "d", "d2"]], "layers": [["d"]], "autofocus": ["d2"] } },
+        { "attach": { "stops": [["A"], ["D1", "d"], ["D2", "d", "d2"]], "layers": [["d"]], "autofocus": ["d2"], "takesText": ["D1", "D2"] } },
         { "focused": "A" },
         { "focused": "D1", "focus": "D1", "heard": ["d.changed", "d.onFocusChange true"], "hasFocus": ["d"] },
         { "apply": true, "move": "none" }

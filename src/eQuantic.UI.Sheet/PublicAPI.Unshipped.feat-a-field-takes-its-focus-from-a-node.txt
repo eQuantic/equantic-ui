@@ -1,0 +1,14 @@
+#nullable enable
+*REMOVED*eQuantic.UI.Sheet.SheetController.FocusChanged(bool focused) -> void
+*REMOVED*eQuantic.UI.Sheet.SheetController.FocusVersion.get -> int
+*REMOVED*eQuantic.UI.Sheet.SheetController.HasKeyboard.get -> bool
+*REMOVED*eQuantic.UI.Sheet.SheetController.RequestFocus() -> void
+*REMOVED*eQuantic.UI.Sheet.SheetFormulaBar.FocusChanged(bool focused) -> void
+*REMOVED*eQuantic.UI.Sheet.SheetFormulaBar.FocusVersion.get -> int
+*REMOVED*eQuantic.UI.Sheet.SheetFormulaBar.RequestFocus() -> void
+*REMOVED*eQuantic.UI.Sheet.SheetNameBox.FocusChanged(bool focused) -> void
+*REMOVED*eQuantic.UI.Sheet.SheetNameBox.FocusVersion.get -> int
+*REMOVED*eQuantic.UI.Sheet.SheetNameBox.RequestFocus() -> void
+eQuantic.UI.Sheet.SheetController.FocusNode.get -> eQuantic.UI.Primitives.FocusNode!
+eQuantic.UI.Sheet.SheetFormulaBar.FocusNode.get -> eQuantic.UI.Primitives.FocusNode!
+eQuantic.UI.Sheet.SheetNameBox.FocusNode.get -> eQuantic.UI.Primitives.FocusNode!

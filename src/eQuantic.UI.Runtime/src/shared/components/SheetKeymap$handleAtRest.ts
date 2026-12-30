@@ -5,7 +5,7 @@ import { SheetKeymap$isGoTo } from "./SheetKeymap$isGoTo";
 export function SheetKeymap$handleAtRest(sheet: SheetController, key: string, modifiers: number, convention: $KeyboardConventionValue, command: boolean, shift: boolean) {
     if (SheetKeymap$isGoTo(key, modifiers, convention)) {
         if (!sheet.nameBox.isPlaced) return false;
-        sheet.nameBox.requestFocus();
+        sheet.nameBox.focusNode.requestFocus();
         return true;
     }
     let control = convention === 'apple' ? 8 : 4;

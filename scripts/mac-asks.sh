@@ -173,7 +173,7 @@ waits_for() {
 YAML
     ;;
     main-ran-whole) cat <<'YAML'
-    needs: [changes, build-packages, test, test-macos, samples, aot-windows]
+    needs: [changes, build-packages, test, test-macos, samples, aot-windows, browser]
     if: |
       !cancelled()
       && github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -183,6 +183,7 @@ YAML
       && needs.test-macos.result == 'success'
       && needs.samples.result == 'success'
       && needs.aot-windows.result == 'success'
+      && needs.browser.result == 'success'
 YAML
     ;;
     # What names its needs reads no further than them, so the gate names `changes`, which the default rule read for it.

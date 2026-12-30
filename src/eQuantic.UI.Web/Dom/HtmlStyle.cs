@@ -52,6 +52,7 @@ public class HtmlStyle
     public string? GridRow { get; set; }
     public GridFlow? GridAutoFlow { get; set; }
     public JustifyContent? JustifyItems { get; set; }
+    public string? JustifySelf { get; set; }
 
     #endregion
 
@@ -131,7 +132,21 @@ public class HtmlStyle
     public string? BorderInlineWidth { get; set; }
 
     public string? BorderStyle { get; set; }
+
+    /// <summary>`border-block-style`: the top's and the bottom's lines.</summary>
+    public string? BorderBlockStyle { get; set; }
+
+    /// <summary>`border-inline-style`: the start's and the end's lines, which mirror under <c>rtl</c>.</summary>
+    public string? BorderInlineStyle { get; set; }
+
     public string? BorderColor { get; set; }
+
+    /// <summary>`border-block-color`: the top's and the bottom's colours.</summary>
+    public string? BorderBlockColor { get; set; }
+
+    /// <summary>`border-inline-color`: the start's and the end's colours, which mirror under <c>rtl</c>.</summary>
+    public string? BorderInlineColor { get; set; }
+
     public string? BorderRadius { get; set; }
 
     #endregion
@@ -142,6 +157,18 @@ public class HtmlStyle
     /// per-element inputs for generated-stylesheet mechanics (e.g. the pressed-state swap).</summary>
     public Dictionary<string, string>? CustomProperties { get; set; }
     public string? ObjectPosition { get; set; }
+
+    /// <summary>
+    /// The CSS <c>contain</c>: <c>size</c> on an image whose box must take no extent from the picture, so that it does
+    /// not move when the file arrives (#682).
+    /// </summary>
+    public string? Contain { get; set; }
+
+    /// <summary>
+    /// The CSS <c>contain-intrinsic-size</c>: the size a contained image stands in for its picture with, where nothing
+    /// else states one (#682).
+    /// </summary>
+    public string? ContainIntrinsicSize { get; set; }
 
     #region Typography
 
@@ -190,6 +217,9 @@ public class HtmlStyle
     /// its own, which is what an editor and a grid do.</summary>
     public string? Outline { get; set; }
 
+    /// <summary>`outline-offset`: how far outside the edge an outline is drawn, negative inside it.</summary>
+    public string? OutlineOffset { get; set; }
+
     /// <summary>
     /// Whether a drag over this element selects TEXT. A surface with a selection of its own says
     /// <c>none</c>, or the browser's native sweep paints over the one the component is drawing —
@@ -207,6 +237,8 @@ public class HtmlStyle
 
     /// <summary>How the user may resize the box (a multi-line entry: <c>vertical</c>).</summary>
     public string? Resize { get; set; }
+    /// <summary>The text caret's colour, which the box hands down to the fields inside it.</summary>
+    public string? CaretColor { get; set; }
     public string? Cursor { get; set; }
     public string? Overflow { get; set; }
     public string? OverflowX { get; set; }
@@ -303,6 +335,7 @@ public class HtmlStyle
         AddProperty(properties, "grid-row", GridRow);
         AddProperty(properties, "grid-auto-flow", GridAutoFlow);
         AddProperty(properties, "justify-items", JustifyItems);
+        AddProperty(properties, "justify-self", JustifySelf);
 
         AddProperty(properties, "width", Width);
         AddProperty(properties, "height", Height);
@@ -344,11 +377,17 @@ public class HtmlStyle
         AddProperty(properties, "border-block-width", BorderBlockWidth);
         AddProperty(properties, "border-inline-width", BorderInlineWidth);
         AddProperty(properties, "border-style", BorderStyle);
+        AddProperty(properties, "border-block-style", BorderBlockStyle);
+        AddProperty(properties, "border-inline-style", BorderInlineStyle);
         AddProperty(properties, "border-color", BorderColor);
+        AddProperty(properties, "border-block-color", BorderBlockColor);
+        AddProperty(properties, "border-inline-color", BorderInlineColor);
         AddProperty(properties, "border-radius", BorderRadius);
 
         AddProperty(properties, "object-fit", ObjectFit);
         AddProperty(properties, "object-position", ObjectPosition);
+        AddProperty(properties, "contain", Contain);
+        AddProperty(properties, "contain-intrinsic-size", ContainIntrinsicSize);
 
         AddProperty(properties, "color", Color);
         AddProperty(properties, "font-family", FontFamily);
@@ -373,10 +412,12 @@ public class HtmlStyle
         AddProperty(properties, "overflow-anchor", OverflowAnchor);
         AddProperty(properties, "touch-action", TouchAction);
         AddProperty(properties, "outline", Outline);
+        AddProperty(properties, "outline-offset", OutlineOffset);
         AddProperty(properties, "user-select", UserSelect);
         AddProperty(properties, "-webkit-user-select", UserSelect);
         AddProperty(properties, "scroll-margin-top", ScrollMarginTop);
         AddProperty(properties, "resize", Resize);
+        AddProperty(properties, "caret-color", CaretColor);
         AddProperty(properties, "backdrop-filter", BackdropFilter);
         AddProperty(properties, "-webkit-backdrop-filter", BackdropFilter);
         AddProperty(properties, "cursor", Cursor);

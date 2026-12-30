@@ -20,6 +20,15 @@ export function holdsFocusable(node: HtmlNode, disabledAround = false): boolean 
 }
 
 /**
+ * Whether anything inside `node`, or `node` itself, is a control nobody can use now (#1900): one the browser disables, or
+ * one that says it is, where its element cannot be disabled (a tree's row).
+ */
+export function holdsDisabled(node: HtmlNode): boolean {
+  if (node.attributes?.['disabled'] != null || node.attributes?.['aria-disabled'] === 'true') return true;
+  return node.children?.some(holdsDisabled) ?? false;
+}
+
+/**
  * Takes every Tab stop inside `node` out of the Tab order, leaving each a target for a pointer (#2434): what a reader
  * is told is not there is no stop either.
  */
@@ -28,6 +37,30 @@ export function untabbable(node: HtmlNode): void {
     if (takesFocus(child, false)) child.attributes['tabindex'] = '-1';
     untabbable(child);
   }
+}
+
+/** The types a `TextEntry`'s input is written with: text, a phone's, and a value that hides what is typed. */
+const TYPED: ReadonlySet<unknown> = new Set(['text', 'tel', 'password']);
+
+/**
+ * Writes `autofocus` on the first Tab stop inside `node`, or on `node` itself, when it is a field a person types into
+ * (#1900). Any other first stop is left alone, and so is what follows it: the focus is the first stop's, and the focus
+ * manager's driver gives it there.
+ */
+export function autofocusText(node: HtmlNode): void {
+  const field = firstStop(node);
+  if (field?.tag === 'textarea' || (field?.tag === 'input' && TYPED.has(field.attributes['type'])))
+    field.attributes['autofocus'] = '';
+}
+
+/** The first Tab stop inside `node`, or `node` itself, in document order. */
+function firstStop(node: HtmlNode): HtmlNode | null {
+  if (takesFocus(node, false)) return node;
+  for (const child of node.children ?? []) {
+    const stop = firstStop(child);
+    if (stop !== null) return stop;
+  }
+  return null;
 }
 
 /** What the browser gives the keyboard on a press: a field, a button, a link, a stop of the Tab order. */

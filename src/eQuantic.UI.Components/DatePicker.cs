@@ -34,7 +34,8 @@ public sealed class DatePicker : StatefulComponent
     public DatePicker(DateOnly? selected = null, Action<DateOnly>? onChanged = null,
         DateOnly? min = null, DateOnly? max = null, VisualNode? title = null,
         InputTheme? style = null, CalendarTheme? calendarStyle = null, DayOfWeek? firstDayOfWeek = null,
-        string? semanticLabel = null, bool titleHidden = false, bool disabled = false)
+        string? semanticLabel = null, bool titleHidden = false, bool disabled = false, FocusNode? focusNode = null,
+        bool autofocus = false)
     {
         Selected = selected;
         OnChanged = onChanged;
@@ -47,6 +48,8 @@ public sealed class DatePicker : StatefulComponent
         FirstDayOfWeek = firstDayOfWeek;
         TitleHidden = titleHidden;
         Disabled = disabled;
+        FocusNode = focusNode;
+        Autofocus = autofocus;
     }
 
     public DateOnly? Selected { get; private set; }
@@ -73,6 +76,13 @@ public sealed class DatePicker : StatefulComponent
     /// <summary>Whether the picker takes no input, drawn as the theme draws a disabled field
     /// (<see cref="TextInput.Disabled"/>).</summary>
     public bool Disabled { get; private set; }
+
+    /// <summary>The node that holds the field's focus, or null for one kept at the field's place:
+    /// <see cref="TextInput.FocusNode"/>.</summary>
+    public FocusNode? FocusNode { get; private set; }
+
+    /// <summary>Whether the field takes the keyboard when it first appears: <see cref="TextInput.Autofocus"/>.</summary>
+    public bool Autofocus { get; private set; }
 
     /// <summary>Whether the title is left out of the drawing for a form that lays its labels out itself; the
     /// field is then named by <see cref="SemanticLabel"/> (<see cref="TextInput.TitleHidden"/>).</summary>
@@ -119,6 +129,8 @@ public sealed class DatePicker : StatefulComponent
         CalendarStyle = fresh.CalendarStyle;
         FirstDayOfWeek = fresh.FirstDayOfWeek;
         Disabled = fresh.Disabled;
+        FocusNode = fresh.FocusNode;
+        Autofocus = fresh.Autofocus;
         TitleHidden = fresh.TitleHidden;
         _composed = fresh.Composed;
     }
@@ -139,8 +151,7 @@ public sealed class DatePicker : StatefulComponent
         {
             Background = slot?.PanelFill ?? theme.Surface,
             CornerRadius = new CornerRadii(slot?.PanelRadius ?? theme.Shape(ShapeScale.Medium)),
-            BorderWidth = slot?.PanelBorderWidth ?? 1,
-            BorderColor = slot?.PanelBorderColor ?? theme.Border,
+            Border = new Border(slot?.PanelBorderWidth ?? 1, slot?.PanelBorderColor ?? theme.Border),
             Elevation = slot?.PanelElevation ?? 2,
             Padding = EdgeInsets.All(slot?.PanelPadding ?? Space.S3),
         }, new Calendar(Selected, Pick, Min, Max, CalendarStyle, FirstDayOfWeek));
@@ -164,7 +175,7 @@ public sealed class DatePicker : StatefulComponent
             placeholder: SdkStrings.DateFormatHint,
             error: invalid ? SdkStrings.DateFormatHint : null,
             trailing: Disabled ? null : opener, style: Style, semanticLabel: SemanticLabel,
-            disabled: Disabled)
+            disabled: Disabled, autofocus: Autofocus, focusNode: FocusNode)
         {
             TitleHidden = TitleHidden,
         };

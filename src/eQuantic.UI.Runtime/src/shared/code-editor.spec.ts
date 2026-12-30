@@ -17,7 +17,7 @@ import { setPhotonTheme } from './photon-context';
 import { effectiveStyle } from './style-atomizer';
 import { Positioned, Text, type VisualNode } from './vocabulary';
 import { CodeSurface } from './code-surface-node';
-import { Point, Size, SizeValue, TypeScale } from './value-types';
+import { ColorToken, Point, Size, SizeValue, TypeScale } from './value-types';
 import { CodeEditorController } from './components/CodeEditorController';
 import { CodeGrid } from './components/CodeGrid';
 import { CodePosition } from './components/CodePosition';
@@ -449,6 +449,20 @@ describe('code surface composition (an input method, through the same model)', (
     expect(editor.document.text).toBe('a');
   });
 
+  it('is cancelled as the keyboard leaves, and a commit the browser reports after that types nothing', () => {
+    const { editor, lowered } = surfaceFor('a');
+    editor.selection = new CodeRange(new CodePosition(0, 1));
+    fire(lowered, 'compositionupdate', { data: 'ka' });
+
+    // The node the model holds hears it (#1900), and the door closes the composition on its side.
+    editor.keyboardLeft();
+    fire(lowered, 'blur', {});
+    fire(lowered, 'compositionend', { data: 'か' });
+
+    expect(editor.document.text).toBe('a');
+    expect(editor.composition).toBeNull();
+  });
+
   it('leaves the document as it was when the composition is cancelled', () => {
     const { editor, lowered } = surfaceFor('a');
     editor.selection = new CodeRange(new CodePosition(0, 1));
@@ -608,10 +622,12 @@ function pointer(
   type: 'pointerdown' | 'pointermove' | 'pointerup' | 'pointerleave' | 'mousedown',
   x: number,
   y: number,
-  options: { detail?: number; shift?: boolean; buttons?: number; pointerType?: string } = {},
+  options: { detail?: number; shift?: boolean; buttons?: number; pointerType?: string; half?: boolean } = {},
 ) {
   const target = {
-    getBoundingClientRect: () => ({ left: 0, top: 0, width: 4096, height: 4096 }),
+    // Drawn at half the size it is laid out at, when the case says so.
+    getBoundingClientRect: () => ({ left: 0, top: 0, width: options.half ? 2048 : 4096, height: options.half ? 2048 : 4096 }),
+    offsetWidth: 4096,
     // The pointer's look, which a hover sets from the model's answer (#1084).
     style: {} as Record<string, string>,
     setPointerCapture: () => {},
@@ -874,6 +890,14 @@ describe('code surface pointer (the SAME model the native host drives)', () => {
 
     // Found by Copilot reviewing #1008: a move over the button was a hover of the code hidden under it.
     expect(phases).toEqual(['exit']);
+  });
+
+  it('takes a press where it lands in the code, drawn at another size', () => {
+    const { editor, lowered } = surfaceFor('one two three\nfour');
+    const [x, y] = cell(1, 3);
+    pointer(lowered, 'pointerdown', x / 2, y / 2, { half: true });
+    pointer(lowered, 'mousedown', x / 2, y / 2, { half: true });
+    expect([editor.caret.line, editor.caret.column]).toEqual([1, 3]);
   });
 
   it('two presses take the word, three the line — counted by the mousedown', () => {
@@ -1367,7 +1391,7 @@ describe('components centre like nodes', () => {
  * looked correct and the screen said nothing about where you were typing.
  */
 describe('the marks are painted, not merely placed', () => {
-  const surfaceWith = (caretColor?: unknown) => {
+  const surfaceWith = (caretColor?: ColorToken) => {
     const editor = new CodeEditorController('let x = 1;\nlet y = 2;', CodeLanguages.for('csharp'));
     editor.grid = new CodeGrid(new Point(12, 12), new Size(COLUMN, LINE));
     editor.selectAll();
@@ -1402,10 +1426,7 @@ describe('the marks are painted, not merely placed', () => {
   });
 
   it('paints the caret with the NODE ink — an inverse slab writes with its own', () => {
-    const ink = {
-      light: { r: 0xc9, g: 0xd4, b: 0xde, a: 255 },
-      dark: { r: 0xc9, g: 0xd4, b: 0xde, a: 255 },
-    };
+    const ink = new ColorToken({ r: 0xc9, g: 0xd4, b: 0xde, a: 255 });
 
     // A page theme's TextPrimary is nearly black; on the playground's dark slab that caret is the
     // slab. The colour has to ride the node, which is what makes it right on both targets.
@@ -1574,61 +1595,65 @@ describe('a value the engine builds with no arguments is its zeros, as C# builds
 });
 
 /**
- * The app asks for the keyboard through the MODEL (C# twin: PhotonHost.AdoptFocusRequests): an IDE
- * after a file opens, the editor's own find bar as it closes. Remembered per model and counted from
- * 0, so a request made before the surface was first drawn is honoured when it is, and one already
- * honoured is not honoured again when the surface is drawn once more.
+ * The app asks for the keyboard through the MODEL's node (#1900): an IDE after a file opens, the editor's own find bar as it
+ * closes. A request made before the surface was first drawn is honoured when it is, and one already honoured is not
+ * honoured again when the surface is drawn once more.
  */
 describe('the app asks for the keyboard', () => {
-  const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-  const lower = (editor: CodeEditorController) =>
-    lowerVisualNode(new CodeSurface(new Text('', 'labelSmall'), editor) as never, {
+  const lower = (editor: CodeEditorController, onChanged: (() => void) | null = null) =>
+    lowerVisualNode(new CodeSurface(new Text('', 'labelSmall'), editor, { onChanged }) as never, {
       textPrimary: photonTheme.textPrimary,
       componentContext: { theme: photonTheme, typeScale: TypeScale.none },
     });
+  let parent: HTMLElement;
+  let other: HTMLElement;
 
-  it('gives the surface the keyboard after the render, once per request', async () => {
+  beforeEach(() => {
+    resetFocusManager();
+    parent = document.body.appendChild(document.createElement('div'));
+    other = document.body.appendChild(document.createElement('button'));
+  });
+
+  afterEach(() => {
+    parent.remove();
+    other.remove();
+    resetFocusManager();
+  });
+
+  it('gives the surface the keyboard as the pass that draws it ends, once per request', () => {
     const editor = new CodeEditorController('x', CodeLanguages.for('csharp'));
-    editor.requestFocus();
-    const parent = document.createElement('div');
-    document.body.appendChild(parent);
+    editor.focusNode.requestFocus();
     const reconciler = new Reconciler();
     const first = lower(editor);
     reconciler.reconcile(parent, null, first);
+    commitFocus();
+    expect(document.activeElement).toBe(parent.querySelector('textarea'));
 
-    await wait(80);
-    expect(document.activeElement?.tagName).toBe('TEXTAREA');
-
-    (document.activeElement as HTMLElement).blur();
+    // The user, or the page, moves on, and another pass draws the surface again.
+    other.focus();
     reconciler.reconcile(parent, first, lower(editor), 0);
-    await wait(80);
-    expect(document.activeElement?.tagName).not.toBe('TEXTAREA');
-    parent.remove();
+    commitFocus();
+    expect(document.activeElement, 'a request already honoured is not honoured again').toBe(other);
+
+    editor.focusNode.requestFocus();
+    commitFocus();
+    expect(document.activeElement, 'and another one is').toBe(parent.querySelector('textarea'));
   });
 
-  it('gives it once, and never takes it back from a control focused since', () => {
-    vi.useFakeTimers({ toFake: ['setTimeout', 'requestAnimationFrame'] });
-    const parent = document.createElement('div');
-    const other = document.createElement('input');
-    try {
-      const editor = new CodeEditorController('x', CodeLanguages.for('csharp'));
-      editor.requestFocus();
-      document.body.append(parent, other);
-      new Reconciler().reconcile(parent, null, lower(editor));
+  it("tells the model's node when the keyboard comes and goes, whoever moved it, and has the surface drawn again", () => {
+    const editor = new CodeEditorController('x', CodeLanguages.for('csharp'));
+    let drawn = 0;
+    new Reconciler().reconcile(parent, null, lower(editor, () => drawn++));
+    commitFocus();
+    expect(editor.focusNode.hasFocus).toBe(false);
 
-      vi.advanceTimersToNextFrame();
-      vi.advanceTimersToNextFrame();
-      expect(document.activeElement?.tagName).toBe('TEXTAREA');
+    parent.querySelector('textarea')!.focus();
+    expect(editor.focusNode.hasFocus, 'a press or Tab puts it there').toBe(true);
+    expect(drawn, 'the selection is drawn by whether the keyboard is here').toBe(1);
 
-      // The user, or the page, moves on before the timeout that backs the frames up has run.
-      other.focus();
-      vi.advanceTimersByTime(100);
-      expect(document.activeElement).toBe(other);
-    } finally {
-      vi.useRealTimers();
-      parent.remove();
-      other.remove();
-    }
+    other.focus();
+    expect(editor.focusNode.hasFocus).toBe(false);
+    expect(drawn).toBe(2);
   });
 });
 

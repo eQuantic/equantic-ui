@@ -1,0 +1,29 @@
+#nullable enable
+*REMOVED*eQuantic.UI.Primitives.Image.DarkSource.get -> string?
+*REMOVED*eQuantic.UI.Primitives.Image.Height.get -> float
+*REMOVED*eQuantic.UI.Primitives.Image.Image(string! source, float width, float height, eQuantic.UI.Primitives.ImageFit fit = eQuantic.UI.Primitives.ImageFit.Cover, string! label = "", string? darkSource = null, eQuantic.UI.Primitives.CornerRadii cornerRadius = default(eQuantic.UI.Primitives.CornerRadii), eQuantic.UI.Primitives.Point? focalPoint = null, float zoom = 1) -> void
+*REMOVED*eQuantic.UI.Primitives.Image.Source.get -> string!
+*REMOVED*eQuantic.UI.Primitives.Image.Width.get -> float
+eQuantic.UI.Primitives.Image.AspectRatio.get -> float
+eQuantic.UI.Primitives.Image.Aspect.get -> float
+eQuantic.UI.Primitives.Image.HeightAt(float width) -> float
+eQuantic.UI.Primitives.Image.WidthAt(float height) -> float
+eQuantic.UI.Primitives.Image.Image(eQuantic.UI.Primitives.ImageSource! source, eQuantic.UI.Primitives.SizeValue width = default(eQuantic.UI.Primitives.SizeValue), eQuantic.UI.Primitives.SizeValue height = default(eQuantic.UI.Primitives.SizeValue), eQuantic.UI.Primitives.ImageFit fit = eQuantic.UI.Primitives.ImageFit.Cover, string! label = "", eQuantic.UI.Primitives.ImageSource? darkSource = null, eQuantic.UI.Primitives.CornerRadii cornerRadius = default(eQuantic.UI.Primitives.CornerRadii), eQuantic.UI.Primitives.Point? focalPoint = null, float zoom = 1, float aspectRatio = 0) -> void
+eQuantic.UI.Primitives.Image.Source.get -> eQuantic.UI.Primitives.ImageSource!
+eQuantic.UI.Primitives.Image.DarkSource.get -> eQuantic.UI.Primitives.ImageSource?
+eQuantic.UI.Primitives.Image.Width.get -> eQuantic.UI.Primitives.SizeValue
+eQuantic.UI.Primitives.Image.Height.get -> eQuantic.UI.Primitives.SizeValue
+eQuantic.UI.Primitives.ImageSource
+eQuantic.UI.Primitives.ImageSource.<Clone>$() -> eQuantic.UI.Primitives.ImageSource!
+eQuantic.UI.Primitives.ImageSource.Equals(eQuantic.UI.Primitives.ImageSource? other) -> bool
+override eQuantic.UI.Primitives.ImageSource.Equals(object? obj) -> bool
+override eQuantic.UI.Primitives.ImageSource.GetHashCode() -> int
+override eQuantic.UI.Primitives.ImageSource.ToString() -> string!
+static eQuantic.UI.Primitives.ImageSource.operator !=(eQuantic.UI.Primitives.ImageSource? left, eQuantic.UI.Primitives.ImageSource? right) -> bool
+static eQuantic.UI.Primitives.ImageSource.operator ==(eQuantic.UI.Primitives.ImageSource? left, eQuantic.UI.Primitives.ImageSource? right) -> bool
+eQuantic.UI.Primitives.ImageSource.ImageSource(string! location, float width = 0, float height = 0) -> void
+eQuantic.UI.Primitives.ImageSource.Location.get -> string!
+eQuantic.UI.Primitives.ImageSource.Width.get -> float
+eQuantic.UI.Primitives.ImageSource.Height.get -> float
+eQuantic.UI.Primitives.ImageSource.Aspect.get -> float
+static eQuantic.UI.Primitives.ImageSource.implicit operator eQuantic.UI.Primitives.ImageSource?(string? location) -> eQuantic.UI.Primitives.ImageSource?

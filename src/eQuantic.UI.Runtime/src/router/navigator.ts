@@ -9,6 +9,7 @@
  */
 
 import { getCurrentRoute } from './current-route';
+import { RouteValues } from '../shared/route-values';
 import { splitCulturePath } from '../utils/culture-routes';
 import { throwIfNullOrEmpty } from '../utils/guards';
 
@@ -132,6 +133,9 @@ const contextNavigator: ContextNavigator = {
     }
   },
   get location(): string {
-    return typeof window !== 'undefined' ? splitCulturePath(window.location.pathname)[1] : getCurrentRoute().path;
+    // The page's own route, not the bar's address: that one has moved on while the next page loads, and a menu that
+    // builds meanwhile would mark a page nobody sees. The bar answers where no route did, as on a status page.
+    const route = getCurrentRoute();
+    return route !== RouteValues.empty || typeof window === 'undefined' ? route.path : splitCulturePath(window.location.pathname)[1];
   },
 };

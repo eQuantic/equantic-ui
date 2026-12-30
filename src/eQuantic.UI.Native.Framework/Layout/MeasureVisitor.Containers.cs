@@ -128,8 +128,8 @@ internal sealed partial class MeasureVisitor
             // A scroller stops at the far anchor whatever it says of its height, since what it holds is what
             // runs past it.
             var sized = SizedAs(anchored.Child, anchoredAt?.ChildAt(0), ctx);
-            var hugsW = DeclaredSizeKind(sized, horizontal: true) != SizeKind.Fill && !room.BlockWidth;
-            var hugsH = sized is not ScrollView && DeclaredSizeKind(sized, horizontal: false) != SizeKind.Fill;
+            var hugsW = DeclaredSize.KindOf(sized, horizontal: true) != SizeKind.Fill && !room.BlockWidth;
+            var hugsH = sized is not ScrollView && DeclaredSize.KindOf(sized, horizontal: false) != SizeKind.Fill;
             measuredChildren[stackIndex] = Measure(
                 stack.Children[stackIndex],
                 constraints.ForChild(room.Width, room.SpansHeight && hugsH ? childMaxH : room.Height)
@@ -232,6 +232,12 @@ internal sealed partial class MeasureVisitor
         // A table that takes this scroller's extent ends where the scroller's visible part ends, from where
         // it starts in the content: measured again, once, when one started elsewhere than assumed (#1006).
         var taking = OpenTaking(horizontal);
+        // Whether the content stands under a scrolled view (#506), for a box its header's scrolled look sizes (#2569). Taken
+        // from where the view was scrolled to, before the content is measured and its range known.
+        var states = ctx.States;
+        var outerScrolled = states?.SurfaceScrolled ?? false;
+        if (states is not null)
+            states.SurfaceScrolled = !horizontal && (ScrollClock.OffsetOf(at) ?? scroll.Offset) > Pinned.ScrolledThreshold;
         var stated = StatedWidth();
         if (stated is { } known) forChild = forChild with { Width = FilledTo(forChild.Width, known) };
         var child = Measure(scroll.Child, forChild, ctx, at?.ChildAt(0));
@@ -261,7 +267,8 @@ internal sealed partial class MeasureVisitor
         // (#2641). Read here and written by the paint walk (ScrollClock.Settle), off the node the tree KEEPS: a measure of a
         // frame may be a provisional one (a Flexible's ceiling, a line not wrapped yet, the two rooms a LayoutBuilder is
         // measured in), and one that wrote the axis, the offset or the request it stood by left the next one, and the next
-        // frame, a view that had turned, or a request spent on the wrong end.
+        // frame, a view that had turned, or a request spent on the wrong end. What the content before the offset grew by
+        // since the last total (ScrollView.OffsetCorrection, #2067) is read the same way.
         // A tree measured with no elements keeps nothing, so its view stands at its own offset.
         var offset = Math.Clamp(NodeStates.For<ScrollState>(at)?.Standing(scroll) ?? ScrollState.Asked(scroll.Offset), 0, maxOffset);
         result.ScrollRange = maxOffset;
@@ -276,6 +283,7 @@ internal sealed partial class MeasureVisitor
         // CollapseExtent) at rest is drawn there from the first frame, not from the first scroll.
         if (!horizontal)
             PinSticky(child, originY: child.Bounds.Y);
+        if (states is not null) states.SurfaceScrolled = outerScrolled;
 
         return result;
 
@@ -427,7 +435,7 @@ internal sealed partial class MeasureVisitor
     /// a component builds is released at the end of the section that holds the component. A <see cref="Pinned"/> is
     /// one: it is the sticky box, and what it holds is released inside it.
     /// </summary>
-    private static bool DrawsNoBox(LayoutNode node) =>
+    internal static bool DrawsNoBox(LayoutNode node) =>
         node.Source is Anchored or UiComponent
         || node.Source is SingleChildNode wrapper and not Pinned && wrapper.IsLayoutTransparent();
 
@@ -445,22 +453,16 @@ internal sealed partial class MeasureVisitor
     };
 
     /// <summary>
-    /// What a box keeps between its edge and its child: its padding, and its border on every side the
-    /// border is drawn on. The web lowers a box <c>border-box</c>, and Flutter's <c>Container</c> insets
-    /// its child by its decoration's border too. Photon read the padding alone, so it laid the child
-    /// over the border and a hugging box came out two borders smaller than its web twin (#629).
+    /// What a box keeps between its edge and its child: its padding, and the room its resting border takes inside the
+    /// edge (<see cref="Border.Room"/>, #712). The web lowers a box <c>border-box</c>, and Flutter's <c>Container</c>
+    /// insets its child by its decoration's border too. Photon read the padding alone, so it laid the child over the
+    /// border and a hugging box came out two borders smaller than its web twin (#629).
     /// </summary>
     internal static EdgeInsets InsetsOf(BoxStyle style)
     {
         var padding = style.Padding;
-        var border = style.BorderWidth;
-        if (border <= 0) return padding;
-        var sides = style.BorderSides;
-        return new EdgeInsets(
-            padding.Start + ((sides & BorderSides.Start) != 0 ? border : 0),
-            padding.Top + ((sides & BorderSides.Top) != 0 ? border : 0),
-            padding.End + ((sides & BorderSides.End) != 0 ? border : 0),
-            padding.Bottom + ((sides & BorderSides.Bottom) != 0 ? border : 0));
+        var room = style.Border.Room;
+        return new EdgeInsets(padding.Start + room.Start, padding.Top + room.Top, padding.End + room.End, padding.Bottom + room.Bottom);
     }
 
     /// <summary>
@@ -476,14 +478,48 @@ internal sealed partial class MeasureVisitor
     {
         var around = _content;
         _content = ContentStyle.Merge(around, style.Content);
+        var typed = StyleDiff.ChangesType(style);
+        if (typed) _content = WithStateType(_content, style, source, at, ctx);
+        var handed = _content;
         try
         {
-            return MeasureBoxUnderItsLook(source, style, content, constraints, ctx, at);
+            var measured = MeasureBoxUnderItsLook(source, style, content, constraints, ctx, at);
+            // What the paint hands down is what was measured, a type that is gliding included.
+            if (typed) measured.Handed = handed;
+            return measured;
         }
         finally
         {
             _content = around;
         }
+    }
+
+    /// <summary>
+    /// The look a box whose states change the type hands down (#3010): the type of the last state in force, else the one
+    /// it rests in, with the face it rests in, gliding where the box's transition names the geometry. A text that states
+    /// its own role or style is unaffected, as it takes none of the look's.
+    /// </summary>
+    private ContentStyle WithStateType(ContentStyle? handed, in BoxStyle style, VisualNode source, Element? at, LayoutContext ctx)
+    {
+        var rest = handed?.Type ?? ctx.Theme.Type(handed?.Role ?? TypeRole.BodyL);
+        var target = ctx.States?.Of(style, source, at).TypeOver(rest) ?? rest;
+        if (ctx.Transitions is { } clock && TransitionClock.Only(style.Transition, StyleChannels.Size) is { } spec)
+        {
+            float Glided(GlideChannel channel, float value) => clock.Resolve(at, channel, value, ctx.TimeMs, spec, ctx.ReducedMotion);
+            var size = Glided(GlideChannel.TypeSize, target.Size);
+            var line = Glided(GlideChannel.TypeLineHeight, target.LineHeight);
+            var tracking = Glided(GlideChannel.TypeTracking, target.Tracking);
+            var weight = (FontWeight)(int)MathF.Round(Glided(GlideChannel.TypeWeight, (int)target.Weight));
+            // Settled, the style is the target itself; on the way it has a size of its own, which no table of stops states.
+            if (size != target.Size || line != target.LineHeight || tracking != target.Tracking || weight != target.Weight)
+                target = target with
+                {
+                    Scaling = size != target.Size ? TypeScaling.Fixed : target.Scaling,
+                    Fluid = size != target.Size ? null : target.Fluid,
+                    Size = size, LineHeight = line, Tracking = tracking, Weight = weight,
+                };
+        }
+        return (handed ?? new ContentStyle()) with { Type = target };
     }
 
     private LayoutNode MeasureBoxUnderItsLook(VisualNode source, BoxStyle style, VisualNode? content,
@@ -492,6 +528,9 @@ internal sealed partial class MeasureVisitor
         var (maxW, maxH) = (constraints.MaxWidth, constraints.MaxHeight);
         var (stretchW, stretchH) = (constraints.Width.Stretch, constraints.Height.Stretch);
         var result = ctx.Node(source);
+        // A state that changes the size (#2569) needs both of the box's sides stated, and is refused where it is not.
+        var stated = style;
+        var sized = StyleDiff.RequireStatedSize(stated);
 
         // Spec S6, the Size channel: a FIXED width or height that changed glides to its new value
         // under the box's own Transition — measured at the interpolated size, so everything that
@@ -504,6 +543,27 @@ internal sealed partial class MeasureVisitor
                 style = style with { Width = glide.Resolve(at, GlideChannel.Width, style.Width.Value, ctx.TimeMs, sizeSpec, ctx.ReducedMotion) };
             if (style.Height.Kind == SizeKind.Fixed)
                 style = style with { Height = glide.Resolve(at, GlideChannel.Height, style.Height.Value, ctx.TimeMs, sizeSpec, ctx.ReducedMotion) };
+        }
+
+        // A state's size (#2569): the box takes its place in the flow at its resting size, and its content and its rectangle
+        // take the state's. What the state adds glides on a track of its own, beside the resting size's.
+        Size? resting = null;
+        if (sized && ctx.States is { } states)
+        {
+            var active = states.Of(stated, source, at);
+            var grownWidth = (active.Width ?? stated.Width.Value) - stated.Width.Value;
+            var grownHeight = (active.Height ?? stated.Height.Value) - stated.Height.Value;
+            if (ctx.Transitions is { } clock
+                && TransitionClock.Only(stated.Transition, StyleChannels.Size) is { } stateSpec)
+            {
+                grownWidth = clock.Resolve(at, GlideChannel.StateWidth, grownWidth, ctx.TimeMs, stateSpec, ctx.ReducedMotion);
+                grownHeight = clock.Resolve(at, GlideChannel.StateHeight, grownHeight, ctx.TimeMs, stateSpec, ctx.ReducedMotion);
+            }
+            if (grownWidth != 0 || grownHeight != 0)
+            {
+                resting = new Size(style.Width.Value, style.Height.Value);
+                style = style with { Width = style.Width.Value + grownWidth, Height = style.Height.Value + grownHeight };
+            }
         }
 
         // Between the box's edge and its child: the padding, and the border where it is drawn (#629).
@@ -643,6 +703,12 @@ internal sealed partial class MeasureVisitor
             child.Bounds = child.Bounds with { Height = MathF.Max(0, height - insets.Vertical) };
 
         result.Bounds = new Rect(0, 0, width, height);
+        if (resting is { } rest)
+        {
+            result.Drawn = new Size(width, height);
+            result.Bounds = new Rect(0, 0, Clamp(rest.Width, style.MinWidth, maxWidthDp),
+                Clamp(rest.Height, style.MinHeight, maxHeightDp));
+        }
         return result;
     }
 
@@ -736,6 +802,8 @@ internal sealed partial class MeasureVisitor
         LayoutBuilder => (true, true),
         // A custom layout takes its room as a builder does.
         CustomMultiChildLayout or CustomSingleChildLayout => (true, true),
+        // As tall as its content whatever holds it, so it fills no height (#2590).
+        Pinned pinned => (FillsOf(pinned.Child).Width, false),
         SingleChildNode wrapper when wrapper.IsLayoutTransparent() => FillsOf(wrapper.Child),
         _ => (false, false),
     };
@@ -889,6 +957,7 @@ internal sealed partial class MeasureVisitor
         {
             var rowH = rowHeights[placements[i].Row];
             if (children.IsOutOfFlow(i) || !TakesItsRow(laid[i], rowH)) continue;
+            if (grid.Cross != CrossAlign.Stretch && !FillsItsRow(laid[i])) continue;
             if (SizedBy(laid[i]).Source is not (Text or TextEntry))
                 laid[i] = Measure(placements[i].Node,
                     constraints.ForChild(CellWidth(i), rowH)
@@ -910,7 +979,9 @@ internal sealed partial class MeasureVisitor
             for (var i = 0; i < placements.Length; i++)
             {
                 if (placements[i].Row != r) continue;
-                laid[i].Bounds = laid[i].Bounds with { X = xStarts[placements[i].Column], Y = y };
+                var room = rowHeights[r] - laid[i].Bounds.Height;
+                var down = grid.Cross switch { CrossAlign.Center => room / 2, CrossAlign.End => room, _ => 0f };
+                laid[i].Bounds = laid[i].Bounds with { X = xStarts[placements[i].Column], Y = y + down };
                 result.Adopt(laid[i]);
             }
             y += rowHeights[r] + rowGap;
@@ -949,8 +1020,21 @@ internal sealed partial class MeasureVisitor
     /// height of its own, and it is shorter than its row, or something in it fills a height it was not told.
     /// </summary>
     private static bool TakesItsRow(LayoutNode item, float rowHeight) =>
-        DeclaredSizeKind(SizedBy(item).Source, horizontal: false) is not (SizeKind.Fixed or SizeKind.WindowMinus)
+        !DeclaredSize.IsKept(SizedBy(item).Source, horizontal: false)
         && (item.Bounds.Height < rowHeight - 0.01f || LeavesAHeightUnfilled(item));
+
+    /// <summary>
+    /// Whether an item takes its row's height where the grid's <see cref="Grid.Cross"/> puts a shorter one somewhere in it (#3172):
+    /// it fills by itself, or it states no height and something it holds fills one, as the web answers (StretchWhereFilled).
+    /// </summary>
+    private static bool FillsItsRow(LayoutNode item)
+    {
+        var sized = SizedBy(item);
+        return Fills(sized) || (DeclaredSize.KindOf(sized.Source, horizontal: false) == SizeKind.Hug
+            && sized.Children.Any(held => held.Source is not Positioned && Fills(SizedBy(held))));
+
+        static bool Fills(LayoutNode node) => DeclaredSize.KindOf(node.Source, horizontal: false) == SizeKind.Fill;
+    }
 
     /// <summary>Whether something under <paramref name="node"/> fills the height of what holds it and ends before it does.
     /// What a scroller holds is not asked: it is laid out with no end to its room.</summary>
@@ -959,7 +1043,7 @@ internal sealed partial class MeasureVisitor
         if (node.Source is ScrollView) return false;
         var end = node.Bounds.Height - BottomInset(node.Source) - 0.01f;
         foreach (var child in node)
-            if ((DeclaredSizeKind(child.Source, horizontal: false) == SizeKind.Fill && child.Bounds.Y + child.Bounds.Height < end)
+            if ((DeclaredSize.KindOf(child.Source, horizontal: false) == SizeKind.Fill && child.Bounds.Y + child.Bounds.Height < end)
                 || LeavesAHeightUnfilled(child))
                 return true;
         return false;

@@ -17,6 +17,7 @@ import { lowerVisualNode } from './lowering';
 import { standardTokenValue } from './css-values';
 import { setPhotonTheme } from './photon-context';
 import { Column, Text, TextEntry } from './vocabulary';
+import { Focus } from './focus-nodes';
 import { TextInput } from './components/TextInput';
 import { SearchField } from './components/SearchField';
 import { UI$textInput } from './components/UI$textInput';
@@ -69,7 +70,7 @@ describe('text entry primitive (C# cross-pin)', () => {
       // No `font-family` here on purpose: the UA's own font for a form control is overridden by
       // `.eq-entry.eq-type-*` in the sheet, so it never competes with the face a theme cut the
       // ROLE in. It used to be inline, and inline won.
-      `background: none; border: none; color: ${standardTokenValue(photonTheme.textPrimary)}; ` +
+      `background: none; border: none; color: inherit; ` +
         `padding: 0; pointer-events: auto; width: 100%`,
     );
 
@@ -114,11 +115,9 @@ describe('text entry primitive (C# cross-pin)', () => {
         null,
         false,
         null,
-        null,
         'text',
         null,
         'bodyL',
-        false,
         false,
         5,
       ),
@@ -130,6 +129,36 @@ describe('text entry primitive (C# cross-pin)', () => {
     expect(textarea.attributes['value']).toBeUndefined();
     expect(textarea.children[0]?.textContent).toBe('Tell us about the project');
     expect(effectiveStyle(textarea)).toContain('resize: vertical');
+  });
+
+  // C# twin: EntryLinesTests — Enter writes a line on Photon too, and the chord submits (#2925).
+  it.each([
+    ['one line', 1, {}, 1, false],
+    ['several lines', 3, {}, 0, false],
+    ['several lines, with Shift', 3, { shiftKey: true }, 0, false],
+    ['several lines, with Ctrl', 3, { ctrlKey: true }, 1, true],
+    ['several lines, with ⌘', 3, { metaKey: true }, 1, true],
+  ])('Enter in a field of %s', (_, lines, held, submitted, claimed) => {
+    let times = 0;
+    const { input } = entryParts(
+      lower(
+        new TextEntry('a', null, null, null, false, false, null, false, () => times++, 'text', null, null, false, lines),
+      ) as HtmlNode,
+    );
+    const event = new KeyboardEvent('keydown', { key: 'Enter', cancelable: true, ...held });
+    (input.events['keydown'] as unknown as (event: KeyboardEvent) => void)(event);
+    expect(times).toBe(submitted);
+    expect(event.defaultPrevented, 'a line is written unless the field claims the key').toBe(claimed);
+  });
+
+  it('the chord writes nothing in several lines that submit nowhere, and one line hears no key', () => {
+    const { input } = entryParts(
+      lower(new TextEntry('a', null, null, null, false, false, null, false, null, 'text', null, null, false, 3)) as HtmlNode,
+    );
+    const event = new KeyboardEvent('keydown', { key: 'Enter', cancelable: true, ctrlKey: true });
+    (input.events['keydown'] as unknown as (event: KeyboardEvent) => void)(event);
+    expect(event.defaultPrevented).toBe(true);
+    expect(entryParts(lower(new TextEntry('a')) as HtmlNode).input.events['keydown']).toBeUndefined();
   });
 
   it('obscure maps to type=password; disabled drops the handlers', () => {
@@ -156,7 +185,7 @@ describe('text entry primitive (C# cross-pin)', () => {
     ['signedNumber', 'text', 'text', undefined],
     ['signedDecimal', 'text', 'text', undefined],
   ] as const)('a %s entry opens its keyboard and offers its autofill', (kind, type, mode, autofill) => {
-    const { input } = entryParts(lower(new TextEntry('', null, null, null, false, false, null, false, null, null, kind)) as HtmlNode);
+    const { input } = entryParts(lower(new TextEntry('', null, null, null, false, false, null, false, null, kind)) as HtmlNode);
     expect(input.attributes['type']).toBe(type);
     expect(input.attributes['inputmode']).toBe(mode);
     expect(input.attributes['autocomplete']).toBe(autofill);
@@ -172,13 +201,13 @@ describe('text entry primitive (C# cross-pin)', () => {
     expect(Object.keys(text.attributes)).not.toContain('spellcheck');
     expect(Object.keys(text.attributes)).not.toContain('autocorrect');
 
-    const { input: pin } = entryParts(lower(new TextEntry('', null, null, null, false, true, null, false, null, null, 'number')) as HtmlNode);
+    const { input: pin } = entryParts(lower(new TextEntry('', null, null, null, false, true, null, false, null, 'number')) as HtmlNode);
     expect(pin.attributes['type']).toBe('password');
     expect(pin.attributes['inputmode']).toBe('numeric');
-    const { input: phone } = entryParts(lower(new TextEntry('', null, null, null, false, true, null, false, null, null, 'phone')) as HtmlNode);
+    const { input: phone } = entryParts(lower(new TextEntry('', null, null, null, false, true, null, false, null, 'phone')) as HtmlNode);
     expect(phone.attributes['autocomplete']).toBeUndefined();
 
-    const { input: area } = entryParts(lower(new TextEntry('', null, null, null, false, false, null, false, null, null, 'email', null, 'bodyL', false, false, 3)) as HtmlNode);
+    const { input: area } = entryParts(lower(new TextEntry('', null, null, null, false, false, null, false, null, 'email', null, 'bodyL', false, 3)) as HtmlNode);
     expect(area.tag).toBe('textarea');
     expect(Object.keys(area.attributes)).not.toContain('inputmode');
   });
@@ -186,13 +215,13 @@ describe('text entry primitive (C# cross-pin)', () => {
 
 describe('an autofocused entry of a kind (#1761)', () => {
   // The reason the kind is the keyboard's and never the type's: `type="email"` refuses the selection API the
-  // client places an autofocused entry's caret with. Measured here on the element the browser makes.
+  // focus manager's driver places an autofocused entry's caret with. Measured here on the element the browser makes.
   it('puts its caret at the end without throwing', async () => {
     const container = document.createElement('div');
     document.body.appendChild(container);
     class Host extends StatefulComponent {
       override build(): never {
-        return new TextEntry('a@b', () => {}, null, null, false, false, null, false, null, null, 'email', null, 'bodyL', true) as never;
+        return new Focus(new TextEntry('a@b', () => {}, null, null, false, false, null, false, null, 'email'), null, true) as never;
       }
     }
     new Host().mount(container);
@@ -243,11 +272,9 @@ class CodeHost extends StatefulComponent {
       null,
       false,
       () => this.setState(() => (this.code = '')),
-      null,
       'text',
       null,
       'bodyL',
-      false,
       false,
       this.lines,
     ) as never;
@@ -269,7 +296,7 @@ class UncontrolledHost extends StatefulComponent {
 
 describe('an entry that selects on focus (#2219)', () => {
   /** The entry's handlers, run against a real input the way the browser delivers focus, a press and a blur. */
-  const entryOf = (knobs: { selectOnFocus?: boolean; onFocusChanged?: (focused: boolean) => void }) => {
+  const entryOf = (selectOnFocus: boolean) => {
     const entry = new TextEntry(
       'rename me',
       null,
@@ -280,12 +307,10 @@ describe('an entry that selects on focus (#2219)', () => {
       null,
       false,
       null,
-      knobs.onFocusChanged ?? null,
       'text',
       null,
       'bodyL',
-      false,
-      knobs.selectOnFocus ?? false,
+      selectOnFocus,
     );
     const { input: lowered } = entryParts(lower(entry) as HtmlNode);
     const element = document.createElement('input');
@@ -296,7 +321,7 @@ describe('an entry that selects on focus (#2219)', () => {
   };
 
   it('selects all when the keyboard brings the focus back after a press made while it was held', () => {
-    const { element, fire } = entryOf({ selectOnFocus: true });
+    const { element, fire } = entryOf(true);
 
     // A press inside an entry that already holds the focus: no `focus` follows it.
     fire('pointerdown');
@@ -309,7 +334,7 @@ describe('an entry that selects on focus (#2219)', () => {
   });
 
   it('keeps the caret where a press put it when the press is what brought the focus', () => {
-    const { element, fire } = entryOf({ selectOnFocus: true });
+    const { element, fire } = entryOf(true);
 
     fire('pointerdown');
     element.setSelectionRange(3, 3);
@@ -318,16 +343,10 @@ describe('an entry that selects on focus (#2219)', () => {
     expect([element.selectionStart, element.selectionEnd]).toEqual([3, 3]);
   });
 
-  it('hears the focus leave only when the page asked to', () => {
-    const heard: boolean[] = [];
-    const { fire } = entryOf({ selectOnFocus: true, onFocusChanged: (focused: boolean) => heard.push(focused) });
-    fire('focus');
-    fire('blur');
-    expect(heard).toEqual([true, false]);
+  it('hears the focus only when it selects on it: whether the field has it is the Focus around it (#1900)', () => {
+    const { lowered } = entryOf(false);
 
-    const silent = entryOf({ selectOnFocus: true });
-    expect(silent.lowered.events['blur']).toBeDefined();
-    expect(() => silent.fire('blur')).not.toThrow();
+    for (const type of ['pointerdown', 'focus', 'blur']) expect(lowered.events[type], type).toBeUndefined();
   });
 });
 
@@ -336,8 +355,8 @@ describe('A field shows what the page holds (#1026)', () => {
     control.value = text;
     control.dispatchEvent(new Event('input', { bubbles: true }));
   };
-  const enter = (control: Element): void => {
-    control.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+  const enter = (control: Element, ctrlKey = false): void => {
+    control.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', ctrlKey, bubbles: true }));
   };
 
   it('a reset in the same render as the typing clears what was typed', async () => {
@@ -365,7 +384,7 @@ describe('A field shows what the page holds (#1026)', () => {
     await nextFrame();
     expect(container.querySelector('textarea')!.value).toBe('line one');
 
-    enter(area);
+    enter(area, true); // Enter alone is a line of the text (#2925)
     await nextFrame();
     expect(container.querySelector('textarea')!.value).toBe('');
 
@@ -429,12 +448,12 @@ describe('TextInput end to end (transpiled component, controlled loop)', () => {
     expect(liveStyle(containerDiv())).toContain(`border: 1px solid ${strong}`);
     expect(liveStyle(containerDiv())).toContain('padding: 0 14px 0 14px');
 
-    container.querySelector('input')!.dispatchEvent(new Event('focus', { bubbles: true }));
+    container.querySelector('input')!.focus();
     await nextFrame();
     expect(liveStyle(containerDiv())).toContain(`border: 2px solid ${primary}`);
     expect(liveStyle(containerDiv())).toContain('padding: 0 13px 0 13px');
 
-    container.querySelector('input')!.dispatchEvent(new Event('blur', { bubbles: true }));
+    container.querySelector('input')!.blur();
     await nextFrame();
     expect(liveStyle(containerDiv())).toContain(`border: 1px solid ${strong}`);
 

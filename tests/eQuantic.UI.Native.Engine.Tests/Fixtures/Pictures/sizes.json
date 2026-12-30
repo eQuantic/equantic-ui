@@ -1,0 +1,16 @@
+{
+  "animated-41x27.webp": { "width": 41, "height": 27 },
+  "avif-43x29.avif": { "width": 43, "height": 29 },
+  "exif-ignored-37x23.webp": { "width": 37, "height": 23 },
+  "gif-33x19.gif": { "width": 33, "height": 19 },
+  "late-exif-31x17.png": { "width": 31, "height": 17 },
+  "lossless-39x25.webp": { "width": 39, "height": 25 },
+  "lossy-37x23.webp": { "width": 37, "height": 23 },
+  "png-31x17.png": { "width": 31, "height": 17 },
+  "progressive-35x21.jpg": { "width": 35, "height": 21 },
+  "sized-132x35.svg": { "width": 132, "height": 35 },
+  "turned-17x31.png": { "width": 17, "height": 31 },
+  "turned-20x40.jpg": { "width": 20, "height": 40 },
+  "turned-31x45.avif": { "width": 31, "height": 45 },
+  "viewbox-348.82x432.svg": { "width": 348.82, "height": 432, "shapeOnly": true }
+}

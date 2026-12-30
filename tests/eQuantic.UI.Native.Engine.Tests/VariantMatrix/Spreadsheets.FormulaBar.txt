@@ -14,7 +14,7 @@
 </div>
 </div>
 </div>
-<textarea aria-haspopup="listbox" class="eq-code-input" style="left:0;top:0;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" aria-label="Formula bar">
+<textarea aria-haspopup="listbox" class="eq-code-input" style="left:0;top:0;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" data-eq-focus="node" aria-label="Formula bar">
 </textarea>
 <span class="eq-desc" hidden="">
 </span>
@@ -101,7 +101,7 @@ Stack 0 0 480x800
 </div>
 </div>
 </div>
-<textarea aria-haspopup="listbox" class="eq-code-input" style="left:0;top:0;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" aria-label="Formula bar">
+<textarea aria-haspopup="listbox" class="eq-code-input" style="left:0;top:0;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" data-eq-focus="node" aria-label="Formula bar">
 </textarea>
 <span class="eq-desc" hidden="">
 </span>

@@ -186,6 +186,9 @@ part took from them.
   its own [language server](https://github.com/dotnet/roslyn/tree/main/src/LanguageServer/Protocol), and
   [OmniSharp](https://github.com/OmniSharp/omnisharp-roslyn), which asks the public services alone.
 - Dart: [DartPad](https://github.com/dart-lang/dart-pad), over the [analysis server](https://github.com/dart-lang/sdk/tree/main/pkg/analysis_server).
+- A page that asks a server: [MirrorSharp](https://github.com/ashmind/mirrorsharp), the editor of SharpLab, over a socket for each editor, and
+  Blazor's [`CircuitOptions.cs`](https://github.com/dotnet/aspnetcore/blob/main/src/Components/Server/src/CircuitOptions.cs) for what a server
+  keeps of a page, and for how long.
 
 ### Theming and a component's own style
 
@@ -196,6 +199,22 @@ part took from them.
   docs: [themes](https://docs.flutter.dev/cookbook/design/themes).
 - MAUI: [`VisualStateManager.cs`](https://github.com/dotnet/maui/blob/main/src/Controls/src/Core/VisualStateManager.cs),
   [`AppThemeBinding.cs`](https://github.com/dotnet/maui/blob/main/src/Controls/src/Core/AppThemeBinding.cs).
+
+### Images
+
+- Flutter: [`image.dart`](https://github.com/flutter/flutter/blob/master/packages/flutter/lib/src/rendering/image.dart)
+  (`RenderImage._sizeForConstraints`: the smallest size the constraints allow until the picture is decoded);
+  docs: [`Image`](https://api.flutter.dev/flutter/widgets/Image-class.html),
+  [`AspectRatio`](https://api.flutter.dev/flutter/widgets/AspectRatio-class.html),
+  [`FittedBox`](https://api.flutter.dev/flutter/widgets/FittedBox-class.html),
+  [`ResizeImage`](https://api.flutter.dev/flutter/painting/ResizeImage-class.html).
+- MAUI: [`ImageHandler.Android.cs`](https://github.com/dotnet/maui/blob/main/src/Core/src/Handlers/Image/ImageHandler.Android.cs),
+  [`ImageHandler.iOS.cs`](https://github.com/dotnet/maui/blob/main/src/Core/src/Handlers/Image/ImageHandler.iOS.cs)
+  (the measure waits for the file); docs: [`Image`](https://learn.microsoft.com/en-us/dotnet/maui/user-interface/controls/image).
+- Blazor: [`Image.cs`](https://github.com/dotnet/aspnetcore/blob/main/src/Components/Media/src/Image.cs), an `<img>` whose
+  sizes are the app's HTML and CSS.
+- A build that reads a picture's size: [Next.js `Image`](https://nextjs.org/docs/app/api-reference/components/image),
+  [Astro images](https://docs.astro.build/en/guides/images/).
 
 ### Forms and validation
 

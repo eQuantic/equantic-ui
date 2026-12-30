@@ -42,7 +42,7 @@ public class FieldReadingTests
     public void ACodeFieldsNode_SaysTheLinesAroundTheCaret_AndTheWholeTextTheyArePartOf()
     {
         var controller = new CodeEditorController(Numbered(40), CodeLanguages.PlainText);
-        var host = new PhotonHost(new CodeSurface(new Text("lines", TypeRole.BodyM), controller) { Label = "Code", Autofocus = true },
+        var host = new PhotonHost(new Focus(new CodeSurface(new Text("lines", TypeRole.BodyM), controller) { Label = "Code" }, autofocus: true),
             PhotonTheme.Instance, TestSettings.Light, 400, 300);
         SemanticNode Frame()
         {

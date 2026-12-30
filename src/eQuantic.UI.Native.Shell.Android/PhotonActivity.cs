@@ -79,6 +79,24 @@ public class PhotonActivity : Activity, ISurfaceHolderCallback, Choreographer.IF
     private InputMethodManager? _keyboard;
     private int _deadAccent;
 
+    /// <summary>The main thread's queue, where what a keyboard types waits for its turn too.</summary>
+    private readonly global::Android.OS.Handler _queue = new(global::Android.OS.Looper.MainLooper!);
+
+    /// <summary>How many touches wait in it, and the moment the last one waits for.</summary>
+    private int _waiting;
+    private long _turn;
+
+    /// <summary>The keyboard hears of the field that was pressed as soon as what it typed is read.</summary>
+    private bool _following;
+
+    /// <summary>How long a keyboard is quiet before it starts over on a field that takes it as it is, and how late a touch
+    /// is answered by an app that is slow, both in milliseconds.</summary>
+    private const long Quiet = 400, Late = 50;
+
+    /// <summary>When a touch was last answered late, and the wait for the keyboard to be quiet that counts.</summary>
+    private long _answeredLate;
+    private int _arrival;
+
     /// <summary>What lays each fresh read of the person's settings over the host, keeping what the app chose (#499).</summary>
     private SystemSettingsFollower? _follower;
 
@@ -199,6 +217,8 @@ public class PhotonActivity : Activity, ISurfaceHolderCallback, Choreographer.IF
         _view = new PhotonSurfaceView(this);
         _view.Holder!.AddCallback(this);
         _view.InsetsChanged = InsetsChanged;
+        _view.Touched = Heard;
+        _view.Arrive = Arrive;
         SetContentView(_view);
     }
 
@@ -462,42 +482,73 @@ public class PhotonActivity : Activity, ISurfaceHolderCallback, Choreographer.IF
     /// out against what the DEVICE reserves, which is the same contract the iOS shell honours and
     /// the reason the Wallet's trees need no change to sit correctly on either. And the keyboard,
     /// which is not a margin but a cover: the host lays the tree out above it.
+    /// <para>
+    /// The system measures them all from the WINDOW's edges, and the host is told how much of the
+    /// view each one covers (<see cref="ViewInWindow"/>). Edge to edge, which Android 15 enforces,
+    /// the two are the same. Before that the view already stands clear of the bars, and of the
+    /// keyboard the system shortens the window for, and either would count twice (#3304).
+    /// </para>
     /// </summary>
     private void ApplyInsets(float scale)
     {
         if (_host is null || _view?.RootWindowInsets is not { } insets) return;
+        if (InWindow() is not { } view) return;
         if (OperatingSystem.IsAndroidVersionAtLeast(30))
         {
             var bars = insets.GetInsets(WindowInsets.Type.SystemBars() | WindowInsets.Type.DisplayCutout());
-            _host.SafeAreaInsets = new EdgeInsets(
-                bars.Left / scale, bars.Top / scale, bars.Right / scale, bars.Bottom / scale);
-            _host.ViewInsets = new EdgeInsets(0, 0, 0, KeyboardOverlap(insets) / scale);
+            _host.SafeAreaInsets = view.Covered(bars.Left, bars.Top, bars.Right, bars.Bottom, scale);
+            var keyboard = insets.GetInsets(WindowInsets.Type.Ime()).Bottom;
+            _host.ViewInsets = view.Covered(0, 0, 0, keyboard, scale);
             return;
         }
 
         // API 26-29: the typed accessor does not exist yet. The STABLE insets are the bars alone:
         // the system window's grow by the keyboard, which there shortens the window instead, and
         // read here it would pad the bottom by a keyboard the window already ends above.
-        _host.SafeAreaInsets = new EdgeInsets(
-            insets.StableInsetLeft / scale, insets.StableInsetTop / scale,
-            insets.StableInsetRight / scale, insets.StableInsetBottom / scale);
+        _host.SafeAreaInsets = view.Covered(
+            insets.StableInsetLeft, insets.StableInsetTop, insets.StableInsetRight, insets.StableInsetBottom, scale);
     }
 
     /// <summary>
-    /// How much of THIS view the keyboard covers, in pixels: from where the view ends to where the
-    /// keyboard begins, rather than the keyboard's height. A window the system still shortens for
-    /// the keyboard (an app not drawn edge to edge) already ends above it, and the keyboard reaches
-    /// the host as that shorter window; read as an inset too, it would count twice.
+    /// Tells the system how to draw what its bars hold over this frame. Asked at every frame, since what decides
+    /// it (the mode, which the system or the app changes, and where the bars stand) always brings one, and said
+    /// only when the answer is another. Below Android 11 no view is under a bar, so there is nothing to say.
     /// </summary>
-    [SupportedOSPlatform("android30.0")]
-    private int KeyboardOverlap(WindowInsets insets)
+    private void ApplyBarContents()
     {
-        if (_view is null || Window?.DecorView is not { } decor) return 0;
-        var keyboard = insets.GetInsets(WindowInsets.Type.Ime()).Bottom;
-        if (keyboard <= 0) return 0;
+        if (_host is null || !OperatingSystem.IsAndroidVersionAtLeast(30)) return;
+        var contents = BarContents.Over(_host.Settings.Mode, _host.SafeAreaInsets);
+        if (Window?.InsetsController is not { } bars) return;
+
+        // Under the buttons of the navigation Android lays the window's own ground, and over a light one it draws them
+        // dark whatever is said here. The theme's ground is light in both modes, so the app's takes its place.
+        var ground = Application!.Theme.Background.Resolve(_host.Settings.Mode, _host.Settings.Contrast);
+        if (contents.Navigation is not null && ground != _windowGround)
+        {
+            Window.SetBackgroundDrawable(new global::Android.Graphics.Drawables.ColorDrawable(
+                global::Android.Graphics.Color.Rgb(ground.R, ground.G, ground.B)));
+            _windowGround = ground;
+        }
+
+        if (contents == _barContents) return;
+        const int status = (int)WindowInsetsControllerAppearance.LightStatusBars;
+        const int navigation = (int)WindowInsetsControllerAppearance.LightNavigationBars;
+        bars.SetSystemBarsAppearance(
+            (contents.Status == true ? status : 0) | (contents.Navigation == true ? navigation : 0),
+            (contents.Status is null ? 0 : status) | (contents.Navigation is null ? 0 : navigation));
+        _barContents = contents;
+    }
+
+    private BarContents _barContents;
+    private eQuantic.UI.Primitives.Color? _windowGround;
+
+    /// <summary>Where the view is in its window, in pixels, or null before the window has one.</summary>
+    private ViewInWindow? InWindow()
+    {
+        if (_view is null || Window?.DecorView is not { } decor) return null;
         var at = new int[2];
         _view.GetLocationInWindow(at);
-        return Math.Max(0, at[1] + _view.Height - (decor.Height - keyboard));
+        return new ViewInWindow(at[0], at[1], _view.Width, _view.Height, decor.Width, decor.Height);
     }
 
     /// <summary>The insets changed without anything in the host changing: the keyboard rose or
@@ -516,6 +567,8 @@ public class PhotonActivity : Activity, ISurfaceHolderCallback, Choreographer.IF
     {
         Choreographer.Instance!.PostFrameCallback(this);
         if (_host is null || _view?.Holder is not { } holder) return;
+        // The keyboard is about to follow the caret, and hears of the field pressed before a frame that may be slow.
+        if (_following) return;
 
         var forced = Application?.Options.MaxFrames > 0;
         if (_startedAt == 0) _startedAt = frameTimeNanos;
@@ -525,6 +578,7 @@ public class PhotonActivity : Activity, ISurfaceHolderCallback, Choreographer.IF
 
         // Insets can change without a resize — a keyboard, a call banner, a rotation mid-gesture.
         ApplyInsets(Resources!.DisplayMetrics!.Density);
+        ApplyBarContents();
 
         var builder = new DisplayListBuilder();
         _host.RenderFrame(builder, nowMs);
@@ -576,7 +630,7 @@ public class PhotonActivity : Activity, ISurfaceHolderCallback, Choreographer.IF
         SyncBack();
 
         // And whether the keyboard has to open, start over, close or hear a new value.
-        SyncKeyboard();
+        if (!Lingers) SyncKeyboard();
 
         if (forced == true && FramesPresented >= Application!.Options.MaxFrames)
         {
@@ -751,6 +805,70 @@ public class PhotonActivity : Activity, ISurfaceHolderCallback, Choreographer.IF
         }
     }
 
+    /// <summary>
+    /// The keyboard follows a touch that moved the caret to another field without waiting for the frame. What it typed
+    /// since the touch is in the main thread's queue, sent for the field it was on, so the shell takes its turn behind
+    /// it. One that moved the caret in the same field is told to the keyboard's text, whose next edit goes in there. A
+    /// touch that left nothing being edited is the frame's to follow, since the app may be putting the caret back (a
+    /// send button that keeps the keyboard open).
+    /// </summary>
+    private void Follow(long pressedAt)
+    {
+        if (_host is not { HasTextFocus: true } || _view?.Connection is not { } left) return;
+        if (!left.Leaves())
+        {
+            left.Refresh();
+            return;
+        }
+        // An app that answers late has a person in front of it who may be typing by now.
+        var now = global::Android.OS.SystemClock.UptimeMillis();
+        if (now - pressedAt > Late) _answeredLate = now;
+        if (_following) return;
+        _following = true;
+        _queue.Post(Arriving);
+    }
+
+    /// <summary>
+    /// Everything the keyboard sent is read. Android drops what it sends on a connection that was replaced, until it
+    /// hears of the new one some tens of milliseconds later, so starting it over in the middle of a word costs a letter:
+    /// while a person types, the old connection goes on typing in the field that was pressed, and the keyboard starts
+    /// over when they stop. A field that takes another keyboard, or hides what is typed, does not wait.
+    /// </summary>
+    private void Arriving()
+    {
+        _following = false;
+        if (_view?.Connection is not { Leaving: true } left || _input is null) return;
+        var rest = Math.Max(left.TypedAt, _answeredLate) + Quiet - global::Android.OS.SystemClock.UptimeMillis();
+        if (rest <= 0 || !_input.KeepsKeyboard)
+        {
+            Arrive();
+            return;
+        }
+        var arrival = ++_arrival;
+        _queue.PostDelayed(() =>
+        {
+            if (arrival != _arrival || !Lingers) return;
+            // Behind what was typed while this waited for its turn, and before a frame that may be slow.
+            _following = true;
+            _queue.Post(Arriving);
+        }, rest);
+    }
+
+    /// <summary>The keyboard starts over on the field the caret is in, with what was typed for it already there.</summary>
+    private void Arrive()
+    {
+        _arrival++;
+        var left = _view?.Connection;
+        left?.Carry();
+        SyncKeyboard();
+        // Another touch brought the caret back to the field the keyboard was on: it starts over there too, since it
+        // went on typing into a text that field does not hold.
+        if (_view is not null && left is not null && ReferenceEquals(_view.Connection, left)) _keyboard?.RestartInput(_view);
+    }
+
+    /// <summary>Whether the keyboard is still on the field the caret left, for a person who is typing.</summary>
+    private bool Lingers => _host is { HasTextFocus: true } && _view?.Connection is { Leaving: true };
+
     private void ShowKeyboard()
     {
         if (_view is null) return;
@@ -778,6 +896,7 @@ public class PhotonActivity : Activity, ISurfaceHolderCallback, Choreographer.IF
     private bool Key(KeyEvent e)
     {
         if (_host is null || e.Action != KeyEventActions.Down) return false;
+        _view?.Connection?.Carry();
         var modifiers = AndroidKeys.Modifiers(e);
         if (AndroidKeys.DeadAccent(e, modifiers) is var accent and not 0) return Hold(accent);
         var name = AndroidKeys.NameOf(e);
@@ -825,65 +944,120 @@ public class PhotonActivity : Activity, ISurfaceHolderCallback, Choreographer.IF
 
     // ---- Touches --------------------------------------------------------------------------------
 
-    // ONE finger owns the interaction. A second landing mid-gesture would jump the pointer between
-    // two positions the host cannot tell apart, and a drag that teleports is worse than a second
-    // finger that does nothing.
-    public override bool OnTouchEvent(MotionEvent? e)
+    /// <summary>
+    /// A touch takes its turn among the letters. Android hands a view its touch ahead of everything that waits for the
+    /// main thread, and what a keyboard types waits there, each letter with the moment it came: with the app slow to
+    /// draw, a tap on another field went past the letters typed before it, and no field took them (#3374). So while a
+    /// keyboard is on something being edited, a finger that lands or lifts waits in the same queue from the moment it
+    /// did, and so does every event behind one that waits. With nothing in the queue its turn is at once.
+    /// </summary>
+    private bool Heard(MotionEvent e)
     {
-        if (_host is null || e is null) return false;
+        if (_host is null) return false;
+        var lands = e.ActionMasked is MotionEventActions.Down or MotionEventActions.PointerDown
+            or MotionEventActions.Up or MotionEventActions.PointerUp;
+        if (_waiting == 0 && !(lands && _view?.Connection is not null)) return Touched(e);
+        if (!lands && e.ActionMasked is not (MotionEventActions.Move or MotionEventActions.Cancel)) return false;
+
+        var copy = MotionEvent.Obtain(e)!;
+        // Never before the one it follows: Android may date a move a little ahead of the finger.
+        _turn = Math.Max(_turn, e.EventTime);
+        _waiting++;
+        _queue.PostAtTime(() =>
+        {
+            _waiting--;
+            try
+            {
+                _view?.Connection?.Carry();
+                Touched(copy);
+                if (lands) Follow(copy.EventTime);
+            }
+            finally
+            {
+                copy.Recycle();
+            }
+        }, _turn);
+        return true;
+    }
+
+    // The view hears the touch and hands it here, so it is measured from the view's corner, as everything the host draws
+    // is. The activity's own OnTouchEvent is measured from the window's, which a status bar stands above (#3304).
+    //
+    // Every finger is a pointer of its own, by the id Android gives it from its down to its lift (#3223): the host
+    // follows them apart. The first down starts the gesture and the last up ends it, and the fingers between come and go
+    // by ActionIndex. A move is of all of them at once.
+    private bool Touched(MotionEvent e)
+    {
+        if (_host is null) return false;
         var scale = Resources!.DisplayMetrics!.Density;
-        var x = e.GetX() / scale;
-        var y = e.GetY() / scale;
 
         switch (e.ActionMasked)
         {
-            case MotionEventActions.Down:
-                _kind = KindOf(e.GetToolType(0));
+            case MotionEventActions.Down or MotionEventActions.PointerDown:
+            {
+                var (index, x, y, kind) = At(e, e.ActionIndex, scale);
                 // A mouse's secondary button asks for the menu of what it lands on (#1531), and the rest of its
                 // gesture is the menu's, not a press's.
-                if (_kind == PointerKind.Mouse && (e.ButtonState & MotionEventButtonState.Secondary) != 0)
+                if (kind == PointerKind.Mouse && (e.ButtonState & MotionEventButtonState.Secondary) != 0)
                 {
                     _secondaryHeld = true;
-                    _host.ContextRequest(x, y, _kind);
+                    _host.ContextRequest(x, y, kind, pointer: PointerOf(e, index));
                     return true;
                 }
-                _host.PressDown(x, y, kind: _kind);
+                _host.PressDown(x, y, kind: kind, pointer: PointerOf(e, index));
                 return true;
-            case MotionEventActions.Move when _secondaryHeld:
+            }
+            // A finger beside it is a gesture of its own, whose lift the host waits for.
+            case MotionEventActions.Move when _secondaryHeld && KindOf(e.GetToolType(0)) == PointerKind.Mouse:
                 return true;
-            case MotionEventActions.Up or MotionEventActions.Cancel when _secondaryHeld:
+            case MotionEventActions.Up or MotionEventActions.Cancel
+                when _secondaryHeld && KindOf(e.GetToolType(0)) == PointerKind.Mouse:
                 _secondaryHeld = false;
                 return true;
             case MotionEventActions.Move:
-                _host.PointerMove(x, y, _kind);
+                for (var i = 0; i < e.PointerCount; i++)
+                {
+                    var (index, x, y, kind) = At(e, i, scale);
+                    _host.PointerMove(x, y, kind, pointer: PointerOf(e, index));
+                }
                 return true;
-            case MotionEventActions.Up:
-                _host.PressUp(x, y, _kind);
+            case MotionEventActions.Up or MotionEventActions.PointerUp:
+            {
+                var (index, x, y, kind) = At(e, e.ActionIndex, scale);
+                _host.PressUp(x, y, kind, pointer: PointerOf(e, index));
                 // A tap that leaves something being edited brings back a keyboard the person put
                 // away: back hides the keyboard and leaves the field being edited, as Android's own
                 // fields do, and tapping the field again is how they get it back.
                 if (_host.HasTextFocus && _input?.Target is TextInputTarget.Text or TextInputTarget.Keys)
                     ShowKeyboard();
                 return true;
+            }
             // The system took the gesture away — a scroll view claimed it, a call arrived. Nothing
             // was decided, so nothing is reported and every surface returns to the caller's rest.
             case MotionEventActions.Cancel:
-                _host.PointerCancel(_kind);
+                for (var i = 0; i < e.PointerCount; i++)
+                    _host.PointerCancel(KindOf(e.GetToolType(i)), pointer: PointerOf(e, i));
                 return true;
             default:
-                return base.OnTouchEvent(e);
+                return false;
         }
     }
 
-    /// <summary>What the gesture in flight is, read from its tool when it lands and kept until it ends.</summary>
-    private PointerKind _kind = PointerKind.Touch;
+    /// <summary>The finger at <paramref name="index"/> of the event: where it is in the view, in dp, and what it is.</summary>
+    private static (int Index, float X, float Y, PointerKind Kind) At(MotionEvent e, int index, float scale) =>
+        (index, e.GetX(index) / scale, e.GetY(index) / scale, KindOf(e.GetToolType(index)));
+
+    /// <summary>The pointer the host knows a finger by. Android counts them from zero, and 1 is the host's name for a
+    /// mouse.</summary>
+    private static int PointerOf(MotionEvent e, int index) =>
+        KindOf(e.GetToolType(index)) == PointerKind.Mouse ? 1 : e.GetPointerId(index) + 2;
 
     /// <summary>A mouse's secondary button is down: the gesture asked for a menu, and its moves and release are
     /// the menu's (#1531).</summary>
     private bool _secondaryHeld;
 
     /// <summary>
-    /// A finger, a stylus, or a mouse's button: OnTouchEvent receives all three (a mouse's HOVER alone
+    /// A finger, a stylus, or a mouse's button: the view's touches are all three (a mouse's HOVER alone
     /// arrives as generic motion). A finger pans what it lands on and never hovers (spec S5); a mouse's
     /// press is a press, as it is on the desktop.
     /// </summary>

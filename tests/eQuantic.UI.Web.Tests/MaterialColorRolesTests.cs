@@ -151,6 +151,7 @@ public class MaterialColorRolesTests
 
         blue.Value<MaterialColorRoles>().Primary.Should().NotBe(baseline.Primary);
         blue.Value<MaterialColorRoles>().Should().BeSameAs(blue.Value<MaterialColorRoles>());
-        MaterialTheme.Instance.Values.All.Should().Equal([baseline], "Material carries one record, its roles");
+        MaterialTheme.Instance.Values.All.Should().Equal([baseline, MaterialTheme.Instance.Value<MaterialTypeScale>()],
+            "Material carries two records, its roles and its type scale");
     }
 }

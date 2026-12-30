@@ -1,0 +1,7 @@
+#nullable enable
+*REMOVED*eQuantic.UI.Web.ComponentExpansionScope.PutBack(eQuantic.UI.Primitives.UiComponent! component, string! key) -> void
+*REMOVED*eQuantic.UI.Web.ServerDataRounds.Loaded(eQuantic.UI.Primitives.IServerPrefetch! component) -> void
+*REMOVED*eQuantic.UI.Web.ServerDataRounds.Next(eQuantic.UI.Web.ComponentExpansionScope! scope) -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.IServerPrefetch!>!
+*REMOVED*eQuantic.UI.Web.ServerDataRounds.ReachedNew.get -> bool
+eQuantic.UI.Web.ComponentExpansionScope.LoadsFirst.get -> bool
+eQuantic.UI.Web.ComponentExpansionScope.LoadsFirst.init -> void

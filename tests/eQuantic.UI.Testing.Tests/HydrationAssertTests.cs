@@ -187,6 +187,29 @@ public class HydrationAssertTests(HydrationSiteFactory site) : IClassFixture<Hyd
         report.Differences.Should().BeEmpty();
     }
 
+    /// <summary>
+    /// A page with sections of other colours hydrates as the server drew it (#2310, #2311): each section carries its colour
+    /// scope on both sides, the one that goes back to the page's theme included, and what stands outside carries none. What
+    /// a browser paints is <c>tests/e2e/tests/colour-scope.spec.ts</c>'s, which no CI job runs.
+    /// </summary>
+    [Fact]
+    public async Task APageWithSectionsOfOtherColours_Hydrates_WithTheirScopes()
+    {
+        using (var client = site.CreateClient())
+        {
+            var page = await client.GetStringAsync("/colours");
+            System.Text.RegularExpressions.Regex.Matches(page, "class=\"[^\"]*eq-color-scope").Should().HaveCount(5,
+                "the section, the one nested in it, the two under a box and the one in a control each declare their colours on their own element");
+        }
+
+        var report = await HydrationAssert.PageAsync(site, "/colours");
+
+        report.Passed.Should().BeTrue(report.ToString());
+        report.Page.Should().Be("ColoursPage");
+        report.Hydrated.Should().BeTrue();
+        report.Differences.Should().BeEmpty();
+    }
+
     /// <summary>A link escaped in a component with <c>Uri.EscapeDataString</c> is the same on both sides (#1805).</summary>
     [Fact]
     public async Task ALinkEscapedInAComponent_IsTheSameOnBothSides()
@@ -314,6 +337,23 @@ public class HydrationAssertTests(HydrationSiteFactory site) : IClassFixture<Hyd
         served.Should().Contain("value=\"Ada\"");
         report.Passed.Should().BeTrue(report.ToString());
         report.Html.Should().Contain("value=\"Ada\"");
+    }
+
+    /// <summary>
+    /// A page that keeps the editor it builds from the file it loads is served with the file (#3117). The server built the page
+    /// before its data, kept the editor of the empty text, and wrote that one: the file came with the browser's scripts.
+    /// </summary>
+    [Fact]
+    public async Task AnEditorAPageKeeps_IsServedWithTheFileThePageLoaded()
+    {
+        using var client = site.CreateClient();
+        var served = await client.GetStringAsync("/open-file");
+
+        var report = await HydrationAssert.PageAsync(site, "/open-file");
+
+        served.Should().Contain(">harbour<").And.Contain(">lighthouse<");
+        report.Passed.Should().BeTrue(report.ToString());
+        report.Html.Should().Contain(">harbour<").And.Contain(">lighthouse<");
     }
 
     /// <summary>

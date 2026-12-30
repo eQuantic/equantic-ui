@@ -57,6 +57,38 @@ describe('Reconciler Keyed Diffing', () => {
     expect(rootEl.childNodes[1]).toBe(nodeA);
   });
 
+  it('reads nothing of a node, or of children, that are the very ones it had (#2288)', () => {
+    let reads = 0;
+    /** A node that counts how many times its tag is read, which comparing it with another does before anything else. */
+    const counted = (key: string): HtmlNode =>
+      Object.defineProperty(h('span', key), 'tag', { get: () => (reads++, 'span') });
+    const kept = [counted('A'), counted('B')];
+    const oldV = h('div', 'root', kept);
+    reconciler.reconcile(parent, null, oldV);
+
+    reads = 0;
+    reconciler.reconcile(parent, oldV, oldV, 0);
+    reconciler.reconcile(parent, oldV, h('div', 'root', kept), 0);
+    expect(reads).toBe(0);
+
+    // The same markup in a list of its own is read, so it is the sameness that spares it.
+    reconciler.reconcile(parent, oldV, h('div', 'root', kept.slice()), 0);
+    expect(reads).toBeGreaterThan(0);
+  });
+
+  it('writes nothing of a node that is the very one it had (#2288)', () => {
+    const stood = h('span', 'A');
+    const oldV = h('div', 'root', [stood]);
+    reconciler.reconcile(parent, null, oldV);
+    let reads = 0;
+    Object.defineProperty(stood, 'attributes', { get: () => (reads++, {}) });
+
+    reconciler.reconcile(parent, oldV, h('div', 'root', [stood]), 0);
+    expect(reads).toBe(0);
+    reconciler.reconcile(parent, oldV, h('div', 'root', [h('span', 'A')]), 0);
+    expect(reads).toBeGreaterThan(0);
+  });
+
   it('keeps its children before what someone else put after them', () => {
     // #2841: a carry's live region stands last in the modal dialog its list is in, which this tree did not draw.
     const after = (from: string[], to: string[]): string[] => {
@@ -163,6 +195,71 @@ describe('Reconciler Keyed Diffing', () => {
     // Third node should be a different instance (replaced)
     expect(rootEl.childNodes[2]).not.toBe(originalThird);
   });
+
+  /** What the root holds, each child as its tag. */
+  const tagsOf = (root: HTMLElement): string[] =>
+    Array.from(root.childNodes).map((node) => (node as HTMLElement).tagName.toLowerCase());
+
+  // #2565: the element is replaced once, and the move pass places the NEW one. It read the element before the patch
+  // replaced it, so the old one went back beside its replacement: six children for five, in the wrong order.
+  for (const order of ['ACBDE', 'ABDCE', 'ADCBE']) {
+    it(`replaces a key that comes back with another tag, and no more, when the list reorders to ${order}`, () => {
+      const oldV = h('div', 'root', [...'ABCDE'].map((key) => h('span', key)));
+      reconciler.reconcile(parent, null, oldV);
+      const rootEl = parent.childNodes[0] as HTMLElement;
+      const before = new Map([...'ABCDE'].map((key, index) => [key, rootEl.childNodes[index]]));
+
+      const newV = h('div', 'root', [...order].map((key) => h(key === 'C' ? 'section' : 'span', key)));
+      reconciler.reconcile(parent, oldV, newV, 0);
+
+      expect(tagsOf(rootEl)).toEqual([...order].map((key) => (key === 'C' ? 'section' : 'span')));
+      [...order].forEach((key, index) => {
+        if (key === 'C') expect(rootEl.childNodes[index]).not.toBe(before.get('C'));
+        else expect(rootEl.childNodes[index], `${key} keeps its element`).toBe(before.get(key));
+      });
+    });
+  }
+
+  it('inserts before a key that comes back with another tag', () => {
+    // Nothing moves here, so the insertions anchor on the element of the key: the one it replaced is out of the
+    // parent, and inserting before it throws.
+    const oldV = h('div', 'root', [h('span', 'A'), h('span', 'C'), h('span', 'E')]);
+    reconciler.reconcile(parent, null, oldV);
+    const rootEl = parent.childNodes[0] as HTMLElement;
+
+    const newV = h('div', 'root', [h('b', 'N'), h('section', 'C'), h('i', 'M')]);
+    reconciler.reconcile(parent, oldV, newV, 0);
+
+    expect(tagsOf(rootEl)).toEqual(['b', 'section', 'i']);
+  });
+
+  // #2566: siblings that share a key are matched in order, as the element engine matches them. All of them matched one
+  // new child, so the parent kept the others beside a new one: four children for three, one of them drawn by nothing.
+  for (const [from, to, kept] of [
+    ['TTA', 'ATT', { 0: 2, 1: 0, 2: 1 }],
+    ['TTA', 'BTC', { 1: 0 }],
+    ['ATB', 'TCT', { 0: 1 }],
+    ['TUTU', 'UTUT', { 0: 1, 1: 0, 2: 3, 3: 2 }],
+    ['TTTA', 'BTTC', { 1: 0, 2: 1 }],
+    // What both lists end with is matched first, from the end, so the one T left is the T that stood before the A.
+    ['TTA', 'BTA', { 1: 1, 2: 2 }],
+  ] as [string, string, Record<number, number>][]) {
+    it(`matches the children that repeat a key in order, from ${from} to ${to}`, () => {
+      const list = (keys: string) => h('div', 'root', [...keys].map((key) => h(key.toLowerCase(), key)));
+      const oldV = list(from);
+      reconciler.reconcile(parent, null, oldV);
+      const rootEl = parent.childNodes[0] as HTMLElement;
+      const before = Array.from(rootEl.childNodes);
+
+      reconciler.reconcile(parent, oldV, list(to), 0);
+
+      expect(tagsOf(rootEl)).toEqual([...to].map((key) => key.toLowerCase()));
+      const keptFrom = Object.fromEntries(
+        Array.from(rootEl.childNodes).map((node, index) => [index, before.indexOf(node)]).filter(([, old]) => old >= 0),
+      );
+      expect(keptFrom).toEqual(kept);
+    });
+  }
 });
 
 describe('a heading whose level changes (#2675)', () => {

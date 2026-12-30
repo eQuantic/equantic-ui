@@ -128,23 +128,21 @@ public static class ModuleGraph
             string importDir;
             if (typeAnnotations)
             {
-                // TypeScript goes through the build's own bundling, flags included.
-                var entries = modules.Select(module =>
-                {
-                    var path = Path.Combine(written, $"{module.ComponentName}.ts");
-                    File.WriteAllText(path, module.TypeScript);
-                    return path;
-                }).ToList();
+                // TypeScript goes through the build's own files and bundling, flags included.
                 string? bundled;
-                using (var bundler = new ModuleBundler(bun, dir)) bundled = bundler.Bundle(entries, Path.Combine(dir, "out"), written, SourceMapMode.None);
+                using (var bundler = new ModuleBundler(bun, dir))
+                {
+                    foreach (var file in ModuleFiles.Of(modules, bundler)) File.WriteAllText(Path.Combine(written, $"{file.Name}.ts"), file.Text);
+                    var entries = modules.Select(module => Path.Combine(written, $"{module.ComponentName}.ts")).ToList();
+                    bundled = bundler.Bundle(entries, Path.Combine(dir, "out"), written, SourceMapMode.None);
+                }
                 bundled.Should().BeNull($"the emitted modules bundle:\n{bundled}");
                 importDir = "./out";
             }
             else
             {
                 // Plain JavaScript runs as written: nothing strips a type annotation on the way.
-                foreach (var module in modules)
-                    File.WriteAllText(Path.Combine(written, $"{module.ComponentName}.js"), module.TypeScript);
+                foreach (var file in ModuleFiles.Of(modules)) File.WriteAllText(Path.Combine(written, $"{file.Name}.js"), file.Text);
                 importDir = "./emitted";
             }
 

@@ -1,6 +1,5 @@
 using System.Reflection;
 using FluentAssertions;
-using Microsoft.Extensions.Options;
 
 namespace eQuantic.UI.Design.Tests;
 
@@ -38,7 +37,7 @@ public sealed class EveryPathASessionTakesIsCheckedTests : IDisposable
     [MemberData(nameof(Taken))]
     public void APathOutsideTheRoots_IsRefused_NamingItsParameter(string method, string outside)
     {
-        var session = new DesignSession(Options.Create(new DesignEngineOptions { Roots = { _probe.Directory } }));
+        var session = Sessions.Within(_probe.Directory);
         session.Initialize(_probe.Directory, _probe.RefsFile, generatedDir: null);
         var elsewhere = Path.Combine(Path.GetTempPath(), "eq-elsewhere-" + Guid.NewGuid().ToString("N"), "Secret.cs");
         var origin = _probe.OriginOf("new Text(\"Photon\", TypeRole.Heading, context.Theme.TextPrimary)");

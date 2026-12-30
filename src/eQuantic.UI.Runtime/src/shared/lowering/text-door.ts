@@ -10,7 +10,10 @@ import type { TextDoorModelLike, TextReadingLike } from '../nodes';
 import type { KeyboardConventionValue } from '../enums.generated';
 import { keyboardConvention, unmodifiedKey } from '../../dom/keyboard';
 import { TAKES_KEY_FIRST } from '../../dom/shortcuts';
+import { FocusAttachment } from '../components/FocusAttachment';
+import { answerFocus } from './focus-answer';
 import { px } from './styles';
+import { textLeaves } from './text';
 
 /**
  * THE TEXT DOOR, one for every surface that keeps its text to itself: the code surface and the sheet
@@ -178,15 +181,12 @@ export function openTextDoor(
     changed();
   }) as unknown as EventHandler;
 
-  input.events['focus'] = (() => {
-    model.focusChanged(true);
-    changed();
-  }) as unknown as EventHandler;
+  // The door is where the keyboard is, so it stands for the node the model holds (#1900): the focus manager gives it the
+  // focus the app asks for, and the model hears the node, as it does on Photon. The view hears it here.
+  answerFocus(input, new FocusAttachment(model.focusNode, changed, false));
+  // Leaving cancels a composition in the model, which hears its node, and closes it here with it.
   input.events['blur'] = (() => {
-    // Leaving cancels a composition in the model, and closes it here with it.
     ime.open = false;
-    model.focusChanged(false);
-    changed();
   }) as unknown as EventHandler;
 }
 
@@ -252,9 +252,6 @@ function underAFinger(): boolean {
     && window.matchMedia('(pointer: coarse)').matches;
 }
 
-/** The focus request each code surface's MODEL was last given the keyboard for (see lowerCodeSurface). */
-export const focusedVersions = new WeakMap<object, number>();
-
 /**
  * Where a text door's input method stands: whether a composition is open, and the text it
  * committed in this task. Kept by MODEL, because the model outlives every render and a closure
@@ -293,31 +290,35 @@ function wordModifier(convention: 'apple' | 'standard'): number {
 }
 
 /**
- * Gives the surface with `id` the keyboard, after the render that draws it: the same timing and the
- * same two routes as {@link revealCaret}, and found by its id for the same reason (the element the
- * request arrived with is replaced by the render).
- *
- * Unlike a reveal, a focus given twice is not harmless. Where frames arrive, the timeout ran 16 ms
- * after the frame had honoured the request and honoured it again, so a control the user or the page
- * focused in between lost the keyboard to the code. The second route acts only when the first found
- * nothing to focus, or when nothing has the keyboard any more, which is the render taking the
- * focused element away.
+ * The textarea a surface is typed into, standing at `at` (or at the surface's corner when it has no place yet), named by
+ * `label` and holding `text`, which is what a reader hears it hold. It carries the mark of a focus node, since it stands
+ * for its model's (#1900).
  */
-export function focusSurface(id: string, attribute = 'data-eq-code'): void {
-  if (typeof document === 'undefined') return;
-  let given = false;
-  const focus = () => {
-    if (typeof document === 'undefined') return;
-    const input = document.querySelector<HTMLElement>(`[${attribute}="${id}"] textarea.eq-code-input`);
-    if (!input) return;
-    if (given && document.activeElement !== null && document.activeElement !== document.body) return;
-    given = true;
-    input.focus({ preventScroll: true });
+export function textDoor(at: DoorPlace | undefined, label: string | null | undefined, text: string): HtmlNode {
+  const door: HtmlNode = {
+    tag: 'textarea',
+    attributes: {
+      class: 'eq-code-input',
+      style: at ? `left:${px(at.x)};top:${px(at.y)};height:${px(at.height)};` : 'left:0;top:0;',
+      autocomplete: 'off',
+      autocorrect: 'off',
+      autocapitalize: 'off',
+      spellcheck: 'false',
+      'aria-multiline': 'true',
+      'data-eq-focus': 'node',
+    },
+    events: {},
+    children: textLeaves(text),
   };
-  if (typeof requestAnimationFrame === 'function') {
-    requestAnimationFrame(() => requestAnimationFrame(focus));
-  }
-  if (typeof setTimeout === 'function') setTimeout(focus, 48);
+  if (label) door.attributes['aria-label'] = label;
+  return door;
+}
+
+/** Where an input method opens its window: the caret the text lands at. */
+interface DoorPlace {
+  readonly x: number;
+  readonly y: number;
+  readonly height: number;
 }
 
 /**

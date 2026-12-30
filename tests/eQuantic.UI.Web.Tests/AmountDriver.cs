@@ -66,7 +66,11 @@ public sealed class AmountDriver
     {
         if (focused == _focused) return;
         _focused = focused;
-        Under(_culture, () => Entry().OnFocusChanged!(focused));
+        // Every Focus above the entry hears it, outermost first, as the manager tells them (#1900).
+        Under(_culture, () =>
+        {
+            foreach (var around in Nodes(Component).OfType<Focus>().ToList()) around.OnFocusChange?.Invoke(focused);
+        });
     }
 
     private bool _focused;
@@ -162,6 +166,7 @@ public sealed class AmountDriver
             Box box => box.Child is { } only ? [only] : [],
             Flexible flexible => [flexible.Child],
             LiveRegion region => [region.Child],
+            Focus focus => [focus.Child],
             UiComponent component => [component.BuildContainedAlone(new ComponentContext(Theme))],
             _ => Array.Empty<VisualNode>(),
         };

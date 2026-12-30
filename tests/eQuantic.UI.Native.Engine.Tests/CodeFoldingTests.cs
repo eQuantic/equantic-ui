@@ -64,32 +64,6 @@ public class CodeFoldingTests : IDisposable
             Answer.Task;
     }
 
-    /// <summary>A UI thread that is never the caller's, as a Photon host's is to a timer: everything is posted, and
-    /// runs when drained.</summary>
-    private sealed class QueueDispatcher : IUiDispatcher
-    {
-        private readonly Queue<Action> _queue = new();
-        public bool IsOnUiThread => false;
-
-        public void Post(Action work)
-        {
-            lock (_queue) _queue.Enqueue(work);
-        }
-
-        public void Drain()
-        {
-            while (true)
-            {
-                Action? work;
-                lock (_queue)
-                {
-                    if (!_queue.TryDequeue(out work)) return;
-                }
-                work();
-            }
-        }
-    }
-
     private sealed class Throwing : ICodeFoldProvider
     {
         public Task<IReadOnlyList<CodeFold>> FoldsAsync(CodeDocument document, CancellationToken cancellation) =>

@@ -103,6 +103,22 @@ public class ASlotsColourCrossesWithEveryPairTests
         seen.Should().BePositive("the button states its container as a look per variant");
     }
 
+    /// <summary>A look's border holds a colour a side, inside the border's own wire form, and each crosses in the same
+    /// form (#712).</summary>
+    [Theory]
+    [MemberData(nameof(TokenShapes.Rows), MemberType = typeof(TokenShapes))]
+    public void ALooksBorder_WritesEverySidesColourInTheOneForm(TokenShapes.Shape shape)
+    {
+        var look = new PartStyle { Border = new ThemeBorder(1, (ThemeColor)shape.Token) };
+        using var json = JsonDocument.Parse(
+            ThemeBridge.SlotJson(new ButtonTheme { Container = new VariantStyles { All = look } }));
+
+        var sides = json.RootElement.GetProperty("container").GetProperty("all").GetProperty("border").GetProperty("sides");
+        sides.GetArrayLength().Should().Be(4);
+        foreach (var side in sides.EnumerateArray())
+            side[1].GetRawText().Should().Be(Wire(shape.Token), shape.Name);
+    }
+
     private static string FixturePath([CallerFilePath] string sourcePath = "") => Path.Combine(
         Path.GetFullPath(Path.Combine(Path.GetDirectoryName(sourcePath)!, "..", "..")),
         "src", "eQuantic.UI.Runtime", "src", "shared", "slot-colours.fixture.json");

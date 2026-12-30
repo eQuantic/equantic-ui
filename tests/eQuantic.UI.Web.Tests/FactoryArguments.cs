@@ -129,6 +129,8 @@ internal static class FactoryArguments
         // A theme is an interface the vocabulary implements; one laid over its own is a new instance each
         // time, so a varied argument is told apart from the first.
         if (type == typeof(IAppTheme)) { value = PhotonTheme.Instance.With(); return true; }
+        // A picture states its size: an image of one with no size, and no width or height, is refused (#682).
+        if (type == typeof(ImageSource)) { value = new ImageSource("x", 40, 20); return true; }
         // A policy refuses a largest size of zero, which is what a long defaults to.
         if (type == typeof(UploadPolicy)) { value = new UploadPolicy("x", [], 1); return true; }
         // A layout's delegate is a class the app derives (#1556): one that keeps the defaults is a delegate.

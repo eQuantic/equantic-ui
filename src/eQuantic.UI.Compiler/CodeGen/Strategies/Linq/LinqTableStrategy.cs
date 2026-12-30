@@ -61,9 +61,6 @@ public class LinqTableStrategy : IExpressionIrStrategy
         foreach (var comparer in KeyComparers(name.Identifier.ValueText, invocation, context))
             if (comparer.RefusesAsUntranslatable(name.Identifier.ValueText, context)) return JsExpr.Opaque(invocation.ToString());
         var shaped = Shaped(name.Identifier.ValueText, invocation, context);
-        // The two whose shape reads the key of both sides at each comparison.
-        if (name.Identifier.ValueText is "MinBy" or "MaxBy")
-            foreach (var argument in shaped) argument.Expression.RefuseADraw(context);
 
         // A deferred operator reads its source one element at a time, when it is walked (#685): the source
         // is handed over as it is, and the runtime walks it, a list through its version.
@@ -328,9 +325,6 @@ public class LinqTableStrategy : IExpressionIrStrategy
         ("Aggregate", 1) => "{0}.reduce({1})",
         ("SelectMany", 1) => "{0}.flatMap({1})",
         ("SelectMany", 0) => "{0}.flatMap(($x) => $x)",
-        // A key wins by comparing the SELECTED value; reduce keeps the first of equals, as .NET does.
-        ("MaxBy", 1) => "{0}.reduce(($a, $b) => (({1})($b) > ({1})($a) ? $b : $a))",
-        ("MinBy", 1) => "{0}.reduce(($a, $b) => (({1})($b) < ({1})($a) ? $b : $a))",
         ("ToDictionary", 2) => $"{Eq.LinqToDictionary}({{0}}, {{1}}, {{2}})",
         ("ToDictionary", 1) => $"{Eq.LinqToDictionary}({{0}}, {{1}})",
         // Partitioning by predicate: neither has an array method, so each is a loop that stops.
@@ -365,9 +359,6 @@ public class LinqTableStrategy : IExpressionIrStrategy
         // the WHOLE array — computing the start explicitly sidesteps both.
         ("SkipLast", 1) => "{0}.slice(0, Math.max(0, {0}.length - {1}))",
         ("TakeLast", 1) => "({1} > 0 ? {0}.slice(Math.max(0, {0}.length - {1})) : [])",
-        // Ordinal comparator, ascending/descending — the standing culture policy.
-        ("Order", 0) => "[...{0}].sort(($a, $b) => $a < $b ? -1 : $a > $b ? 1 : 0)",
-        ("OrderDescending", 0) => "[...{0}].sort(($a, $b) => $a < $b ? 1 : $a > $b ? -1 : 0)",
         // The *By set operators: distinct-by-key semantics, second operand is the KEY sequence for
         // ExceptBy/IntersectBy and the same-shaped sequence for UnionBy.
         ("ExceptBy", 2) =>

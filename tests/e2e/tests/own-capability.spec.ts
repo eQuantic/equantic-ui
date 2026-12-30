@@ -1,5 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 
+// On the hydration site: /consent/asked and /consent/drawn, since the site registers its own class for the consent.
+
 /**
  * A site that registers its own class for a capability of the SDK's is answered by it in the browser, whichever page the
  * visit opens first (#2967). `tests/HydrationSite` registers `HouseConsent`, which says "Denied" where the browser's own

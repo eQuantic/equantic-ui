@@ -44,6 +44,7 @@ export {
   Progress,
   LiveRegion,
   Group,
+  Control,
   MergeSemantics,
   ExcludeSemantics,
   Semantics,
@@ -66,6 +67,8 @@ export {
   GridTrack,
   StyleDiff,
   ShadowSpec,
+  Border,
+  BorderSide,
   TextRun,
   TransitionSpec,
   StyleChannels,
@@ -131,7 +134,11 @@ export {
   PartStyle,
   ThemeBrush,
   ThemeColor,
+  ThemeShadow,
+  ThemeBorder,
+  ThemeBorderSide,
   VariantStyles,
+  SizeStyles,
   AppThemeExtensions,
   DensityPair,
   IconButtonTheme,
@@ -171,6 +178,7 @@ export {
   Size,
   SortAnnouncements,
   SortDrop,
+  SurfaceRoom,
   TableOffset,
   TableRange,
   TableScrollRequest,
@@ -184,11 +192,12 @@ export {
 } from './value-types';
 // A page placing a WebFrame names this to say WHICH form its content is; same implicit promise.
 export { WebContent } from './value-types';
+// A page naming a picture by its size (C# `ImageSource`), as a generated catalog's members do (#682).
+export { ImageSource } from './value-types';
 export {
   ArtworkPattern,
   Directionality,
   DrawingPattern,
-  GlobalKey,
   GridPattern,
   ImagePattern,
   InFlow,
@@ -237,6 +246,7 @@ export {
   IconSize,
   Touch,
   Motion,
+  MotionRoles,
   Curve,
   Sizing,
   photonTheme,

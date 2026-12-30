@@ -1,6 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { open } from '../support/pages';
 
+// Firefox too: each engine computes its own transitions, and so which layer can take the focus (#2913).
+
 /**
  * A layer that opens with a motion takes the focus as it opens (#2913), in Chromium and in Firefox, by the keyboard.
  *

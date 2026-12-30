@@ -23,9 +23,9 @@ public sealed class FormInput : StatelessComponent
 {
     public FormInput(FormController form, string name, VisualNode? title = null,
         string? placeholder = null, VisualNode? helper = null, VisualNode? leading = null,
-        SizeVariant size = SizeVariant.Large, TextEntryKind kind = TextEntryKind.Text,
+        SizeVariant? size = null, TextEntryKind kind = TextEntryKind.Text,
         string? prefix = null, string? suffix = null, InputTheme? style = null, string? semanticLabel = null,
-        ITextInputFormatter? formatter = null)
+        FocusNode? focusNode = null, bool autofocus = false, ITextInputFormatter? formatter = null, int lines = 1)
     {
         Form = form;
         Name = name;
@@ -39,7 +39,10 @@ public sealed class FormInput : StatelessComponent
         Prefix = prefix;
         Suffix = suffix;
         Style = style;
+        FocusNode = focusNode;
+        Autofocus = autofocus;
         Formatter = formatter;
+        Lines = lines;
     }
 
     public FormController Form { get; init; }
@@ -62,7 +65,8 @@ public sealed class FormInput : StatelessComponent
     /// <summary>What leads the field's row, handed to <see cref="TextInput.Leading"/>: <c>Icon(Icons.Mail)</c>, or a
     /// node of the developer's own (#2091).</summary>
     public VisualNode? Leading { get; }
-    public SizeVariant Size { get; init; }
+    /// <summary>The field's size, or null for the theme's, as <see cref="TextInput.Size"/>.</summary>
+    public SizeVariant? Size { get; init; }
 
     /// <summary>What the field takes, as <see cref="TextInput.Kind"/>: a form's e-mail or phone field
     /// opens that keyboard.</summary>
@@ -81,7 +85,16 @@ public sealed class FormInput : StatelessComponent
     public ITextInputFormatter? Formatter { get; }
 
     public bool Obscure { get; init; }
-    public bool Autofocus { get; init; }
+
+    /// <summary>The node that holds the field's focus, or null for one kept at the field's place:
+    /// <see cref="TextInput.FocusNode"/>.</summary>
+    public FocusNode? FocusNode { get; }
+
+    /// <summary>Whether the field takes the keyboard when it first appears: <see cref="TextInput.Autofocus"/>.</summary>
+    public bool Autofocus { get; }
+
+    /// <summary>How many lines of text the field shows, a message's or a note's: <see cref="TextInput.Lines"/>.</summary>
+    public int Lines { get; }
     public bool Disabled { get; init; }
 
     public override VisualNode Build(ComponentContext context)
@@ -92,19 +105,23 @@ public sealed class FormInput : StatelessComponent
         // correct — a blank field is a visible, survivable answer.
         if (field is null) return new Box();
 
-        return new TextInput(field.Value, value => Form.Set(Name, value), Title,
+        var disabled = Disabled || Form.Submitting;
+        var input = new TextInput(field.Value, value => Form.Set(Name, value), Title,
             Placeholder, Helper, field.VisibleError, Leading, Size, kind: Kind, prefix: Prefix, suffix: Suffix,
             style: Style, semanticLabel: SemanticLabel,
-            disabled: Disabled || Form.Submitting,
+            disabled: disabled,
             autofocus: Autofocus,
             obscure: Obscure,
-            // Leaving the field is what reveals its error. Arriving is not: a form that turned red
-            // as your caret entered the box would be shouting before you had a chance to type.
-            onFocusChanged: focused =>
+            focusNode: FocusNode,
+            formatter: Formatter,
+            lines: Lines);
+        // Leaving the field is what reveals its error. Arriving is not: a form that turned red
+        // as your caret entered the box would be shouting before you had a chance to type.
+        return new Focus(input,
+            onFocusChange: focused =>
             {
                 if (!focused) Form.Touch(Name);
-            },
-            formatter: Formatter);
+            });
     }
 }
 
@@ -122,7 +139,7 @@ public sealed class FormInput : StatelessComponent
 public sealed class FormSubmit : StatelessComponent
 {
     public FormSubmit(FormController form, VisualNode child, Func<Task> onSubmit,
-        Variant variant = Variant.Primary, SizeVariant size = SizeVariant.Medium, ButtonTheme? style = null)
+        Variant variant = Variant.Primary, SizeVariant? size = null, ButtonTheme? style = null)
     {
         Form = form;
         Child = child;
@@ -138,7 +155,8 @@ public sealed class FormSubmit : StatelessComponent
     public VisualNode Child { get; init; }
     public Func<Task> OnSubmit { get; init; }
     public Variant Variant { get; init; }
-    public SizeVariant Size { get; init; }
+    /// <summary>The button's size, or null for the theme's, as <see cref="Button.Size"/>.</summary>
+    public SizeVariant? Size { get; init; }
 
     /// <summary>Fills the row it sits in — what a dialog's confirm button does.</summary>
     public bool Wide { get; init; }

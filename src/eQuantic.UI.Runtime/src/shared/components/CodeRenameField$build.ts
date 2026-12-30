@@ -14,8 +14,8 @@ export function CodeRenameField$build(context: BuildContext, rename: CodeRename,
     let above = Math.fround(below + CodeRenameField$height) > view.height && at.y >= CodeRenameField$height;
     let lowest = view.height >= Math.fround(2 * CodeRenameField$height) ? Math.fround(view.height - CodeRenameField$height) : view.height;
     let top = Math.max(0, Math.min(above ? Math.fround(at.y - CodeRenameField$height) : below, lowest));
-    let entry = new TextEntry(rename.text, (typed: string) => act(() => rename.text = typed), SdkStrings.newName, null, false, false, null, false, () => act(() => rename.accept()), null, 'text', null, 'bodyL', true, true);
-    let field = new Shortcut(new Focus(entry, stop, false, (focused: boolean) => rename.fieldFocusChanged(focused)), KeyChord.escape, () => act(() => rename.close()), true);
+    let entry = new TextEntry(rename.text, (typed: string) => act(() => rename.text = typed), SdkStrings.newName, null, false, false, null, false, () => act(() => rename.accept()), 'text', null, 'bodyL', true);
+    let field = new Shortcut(new Focus(entry, stop, true, (focused: boolean) => rename.fieldFocusChanged(focused)), KeyChord.escape, () => act(() => rename.close()), true);
     return new Positioned(CodeFindBar.coat(context.theme, field, SizeValue.fromFloat(width)), top, null, null, x);
 }
 

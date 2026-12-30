@@ -12,6 +12,9 @@ namespace eQuantic.UI.Web;
 /// </summary>
 internal sealed partial class WebLoweringVisitor
 {
+    /// <summary>The class of a field's shell, which <c>ThemeStylesheet</c> makes as tall as its container.</summary>
+    private const string FieldShell = "eq-field";
+
     /// <summary>
     /// Spec B9/B10 primitive: a REAL chrome-less &lt;input&gt; — the browser owns caret/selection/
     /// IME. The type role rides the generated .eq-type-* class; color/reset styles are inline;
@@ -26,9 +29,17 @@ internal sealed partial class WebLoweringVisitor
         // A multi-line entry IS a textarea — its value is CONTENT, not an attribute, so SSR carries
         // it the way the parser expects; `rows` is the authored line count.
         var multiline = entry.Lines > 1;
+        // What it names, else what the boxes above it hand down, as a text's is (#3010). Under a box whose states change
+        // the type, it inherits it.
+        var look = entry.Under(_content);
+        var inherits = _typeInherited && entry.Role is null;
+        var type = inherits ? "inherit" : look.Role.ToString().ToLowerInvariant();
+        // Drawn by the field around it (#3010): the words stay where assistive technology reads them, and only the
+        // browser's drawing of them is hidden.
+        var quiet = !entry.DrawsPlaceholder && entry.Placeholder is not null;
         var element = new RealizedElement(multiline ? "textarea" : "input")
         {
-            ClassName = $"eq-entry eq-type-{entry.Role.ToString().ToLowerInvariant()}",
+            ClassName = quiet ? $"eq-entry eq-type-{type} eq-quiet-placeholder" : $"eq-entry eq-type-{type}",
             Style = new HtmlStyle
             {
                 // A field takes the keyboard and the pointer, and says so: `none` inherits, and
@@ -38,8 +49,12 @@ internal sealed partial class WebLoweringVisitor
                 Padding = "0",
                 Background = "none",
                 Border = "none",
-                Color = TokenCss.Value(_context.Theme.TextPrimary),
+                // The ink handed down, as a text takes it: the box's foreground, else the section's (#3010, #2311).
+                Color = "inherit",
                 Resize = multiline ? "vertical" : null,
+                // Firefox gives a textarea a margin of its own above and below, which made a field of several
+                // lines 2px taller than its lines (#2836).
+                Margin = multiline ? "0" : null,
             },
             RawAttributes = multiline
                 ? new Dictionary<string, string> { ["rows"] = entry.Lines.ToString(System.Globalization.CultureInfo.InvariantCulture) }
@@ -49,9 +64,18 @@ internal sealed partial class WebLoweringVisitor
                     ["value"] = entry.Value,
                 },
         };
+        if (!inherits && look.StyleOverride is { } handed)
+        {
+            foreach (var (property, value) in TypeDeclarations(handed)) Declare(element.Style!, property, value);
+        }
         if (multiline) element.InnerHtml = entry.Value;
         else WriteKind(element.RawAttributes, entry);
-        if (entry.Placeholder is { } placeholder) element.RawAttributes["placeholder"] = placeholder;
+        // Inside a Control every entry writes a placeholder, a space where it has none: the rule of the control's
+        // populated diffs reads :placeholder-shown, which an entry with no placeholder, or an empty one, never matches
+        // (#3010, measured).
+        if (entry.Placeholder is { Length: > 0 } placeholder) element.RawAttributes["placeholder"] = placeholder;
+        else if (_controlDepth > 0) element.RawAttributes["placeholder"] = " ";
+        if (entry.ReadOnly) element.RawAttributes["readonly"] = "";
         // The accessible NAME — a placeholder vanishes under text, so it never substitutes for one.
         if (entry.Label is { Length: > 0 } accessibleName) element.RawAttributes["aria-label"] = accessibleName;
         if (entry.Disabled) element.RawAttributes["disabled"] = "";
@@ -59,10 +83,7 @@ internal sealed partial class WebLoweringVisitor
         // entry that takes text. Declared here with nothing to run, as every event only the browser
         // dispatches is, so the parity fixture, generated from THIS tree, lists it and fails the day the
         // twin stops wiring it (#1985), the hole the grid's keydown had before #12.
-        if (!entry.Disabled && entry.OnChanged is not null) element.CustomEvents["input"] = ClientDispatches;
-        // The attribute alone only acts on the initial parse; the client lowering also focuses on
-        // mount, which is what a dialog opened later needs.
-        if (entry.Autofocus) element.RawAttributes["autofocus"] = "";
+        if (!entry.Disabled && !entry.ReadOnly && entry.OnChanged is not null) element.CustomEvents["input"] = ClientDispatches;
         if (entry.Invalid) element.RawAttributes["aria-invalid"] = "true";
 
         // The description twin: HIDDEN, and the field's description through aria-describedby, which
@@ -85,7 +106,7 @@ internal sealed partial class WebLoweringVisitor
             element.RawAttributes["aria-describedby"] = descriptionId;
         }
 
-        var host = new RealizedElement("div") { ClassName = "eq-field" };
+        var host = new RealizedElement("div") { ClassName = FieldShell };
         host.Children.Add(element);
         host.Children.Add(description);
         return host;
@@ -196,6 +217,7 @@ internal sealed partial class WebLoweringVisitor
             ["autocapitalize"] = "off",
             ["spellcheck"] = "false",
             ["aria-multiline"] = "true",
+            ["data-eq-focus"] = FocusMark,
         };
         if (sheet.Label is { Length: > 0 } named) door["aria-label"] = named;
         // Its value is what the grid says now (#1333, TS twin: lowerSheetSurface), as Photon gives the field.
@@ -206,8 +228,9 @@ internal sealed partial class WebLoweringVisitor
             InnerHtml = sheet.Announcement,
         };
         // The door's text and composition, declared as the pointer is. Its keydown, its clipboard trio and
-        // its focus are the client-only handlers of every entry the parity net leaves to the browser.
-        foreach (var text in (ReadOnlySpan<string>)["beforeinput", "compositionupdate", "compositionend"])
+        // its blur are the client-only handlers of every entry the parity net leaves to the browser. The door is
+        // where the keyboard is, so it stands for the node the model holds (#1900), as a Focus's host does for its own.
+        foreach (var text in (ReadOnlySpan<string>)["beforeinput", "compositionupdate", "compositionend", "eq-focus"])
             input.CustomEvents[text] = ClientDispatches;
         element.Children.Add(input);
         if (child is not null) element.Children.Add(child);
@@ -229,7 +252,7 @@ internal sealed partial class WebLoweringVisitor
 
         // The entry's carets, in the cell text's ink, hidden by the generated sheet until the surface
         // holds the keyboard; a server never draws a cell being edited, so there are none in practice.
-        var ink = TokenCss.Value(sheet.CaretColor ?? _context.Theme.TextPrimary);
+        var ink = TokenCss.Value(sheet.CaretColor ?? _section.TextPrimary);
         foreach (var caret in sheet.Model.Carets)
             element.Children.Add(CaretMark(caret, ink));
 
@@ -270,7 +293,8 @@ internal sealed partial class WebLoweringVisitor
     /// The pointer and the input's text and composition are DECLARED here, as the sheet's are, though the
     /// server dispatches none of them: the lowered tree is what the parity net compares, and a surface that
     /// said "no handler" could not notice the client losing one. The input's keydown, its clipboard trio and
-    /// its focus are the client-only handlers of every entry the net leaves to the browser.
+    /// its blur are the client-only handlers of every entry the net leaves to the browser. The input stands for the
+    /// node the model holds (#1900), as a <see cref="Focus"/>'s host stands for its own.
     /// </para>
     /// </summary>
     private HtmlElement LowerCodeSurface(CodeSurface surface)
@@ -320,7 +344,7 @@ internal sealed partial class WebLoweringVisitor
             element.Children.Add(child);
         }
 
-        var ink = TokenCss.Value(surface.CaretColor ?? _context.Theme.TextPrimary);
+        var ink = TokenCss.Value(surface.CaretColor ?? _section.TextPrimary);
         var carets = surface.Model.Carets;
         foreach (var caret in carets)
             element.Children.Add(CaretMark(caret, ink));
@@ -336,9 +360,9 @@ internal sealed partial class WebLoweringVisitor
             ["autocapitalize"] = "off",
             ["spellcheck"] = "false",
             ["aria-multiline"] = "true",
+            ["data-eq-focus"] = FocusMark,
         };
         if (surface.Label is { Length: > 0 } label) input["aria-label"] = label;
-        if (surface.Autofocus) input["autofocus"] = "";
 
         // The door holds what a reader hears the surface hold (#1333): the field and its text are one thing.
         // The runtime keeps the value and the selection in step with the model after each render.
@@ -348,7 +372,7 @@ internal sealed partial class WebLoweringVisitor
             RawAttributes = input,
             InnerHtml = surface.Model.Reading.Text,
         };
-        foreach (var text in (ReadOnlySpan<string>)["beforeinput", "compositionupdate", "compositionend"])
+        foreach (var text in (ReadOnlySpan<string>)["beforeinput", "compositionupdate", "compositionend", "eq-focus"])
             door.CustomEvents[text] = ClientDispatches;
         element.Children.Add(door);
         // Invalid, and why (#1078, TS twin: lowerCodeSurface): a state, and the description a text entry's
@@ -460,9 +484,11 @@ internal sealed partial class WebLoweringVisitor
         // size are cancelled in the token sheet (`.eq-type-*` owns the size), so choosing a level
         // moves nothing on screen — which is the point, since the level is a semantic decision and
         // a designer must not have to pay for it in layout.
+        // Under a box whose states change the type, a text that states none inherits it, so the state reaches it (#3010).
+        var inherits = _typeInherited && text.Role is null && text.StyleOverride is null;
         var element = new RealizedElement(text.HeadingLevel > 0 ? $"h{text.HeadingLevel}" : "span")
         {
-            ClassName = $"eq-type-{look.Role.ToString().ToLowerInvariant()}",
+            ClassName = inherits ? "eq-type-inherit" : $"eq-type-{look.Role.ToString().ToLowerInvariant()}",
             // No runs is no rich text, as `PlainContent`, an email and Photon read it: the words are its Content's.
             InnerHtml = text.Spans is { Count: > 0 } ? null : text.Content,
             Style = new HtmlStyle
@@ -554,7 +580,7 @@ internal sealed partial class WebLoweringVisitor
         // an invisible headline), and the fill-color override is what makes the clip visible.
         if (text.Gradient is { } gradient)
         {
-            new BackgroundLayers(gradient, _context.Theme, bordered: false).WriteInto(element.Style!);
+            new BackgroundLayers(gradient, _section, bordered: false).WriteInto(element.Style!);
             element.Style!.BackgroundClip = "text";
             element.Style.WebkitTextFillColor = "transparent";
         }
@@ -589,7 +615,7 @@ internal sealed partial class WebLoweringVisitor
         }
 
         // System table override (e.g. Button labels) — inline styles beat the role class.
-        if (look.StyleOverride is { } style)
+        if (!inherits && look.StyleOverride is { } style)
         {
             // A size that follows the window is a `clamp()` and its line box a ratio (#652).
             element.Style!.FontSize = TokenCss.FontSize(style);

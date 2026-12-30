@@ -28,6 +28,7 @@ public sealed class CellsScreen : StatelessComponent
         "cell: a component", "cell: a box over two columns", "cell: a bar as tall as the tallest item",
         "own row: a pressable", "own row: a link", "own row: a pressable around a fixed box",
         "own row: a pressable around a card", "own row: a link around a card", "own row: a hoverable",
+        "centred: a box", "centred: a box that fills", "centred: a row of a bar that fills", "centred: a stack", "centred: a pressable",
         "rows: each as tall as its tallest", "rows: a height", "rows: a height to fill", "rows: a height and unequal rows",
         "rows: a height they do not fit", "rows: a height from the content", "rows: in a scroller",
         "columns: automatic", "columns: automatic in a grid that hugs", "columns: automatic beside a fixed one",
@@ -72,6 +73,9 @@ public sealed class CellsScreen : StatelessComponent
             },
             // Beside an item 24 tall, so the row is as tall as what is measured.
             "own row" => Cells(2, Head(context, 24), Item(context, what)),
+            // Beside an item 100 tall, in a grid that puts a shorter one in the middle of its row (#3172).
+            "centred" => Grid(GridTrack.Repeat(2, GridTrack.Flex()), cross: CrossAlign.Center, width: SizeValue.Fill,
+                children: [Head(context, 100), Item(context, what)]),
             "rows" => Rows(context, what),
             _ => Columns(context, what),
         };
@@ -91,6 +95,9 @@ public sealed class CellsScreen : StatelessComponent
             [Painted(context, new BoxStyle { Width = SizeValue.Fill, Height = 24 })]),
         "a column of shares" => Column(children: [Flexible(Filling(context), 3), Flexible(Filling(context), 1)]),
         "a row" => Row(children: [Painted(context)]),
+        "a row of a bar that fills" => Row(children:
+            [Box(new BoxStyle { Width = 8, Height = SizeValue.Fill, Background = context.Theme.TextPrimary })]),
+        "a stack" => Stack(children: [Painted(context, new BoxStyle { Width = 60, Height = 24 })]),
         "a stack at the centre" => Stack(Alignment.Center, children: [Painted(context)]),
         "a grid" => Grid([GridTrack.Flex()], children: [Painted(context)]),
         "a scroller" => ScrollView(Painted(context, new BoxStyle { Width = 60, Height = 24 })),

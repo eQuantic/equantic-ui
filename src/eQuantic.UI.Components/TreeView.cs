@@ -581,8 +581,7 @@ public sealed class TreeView : StatefulComponent
             Padding = new EdgeInsets(padding + (level - 1) * indent, 0, padding, 0),
             CornerRadius = new CornerRadii(theme.Shape(slot?.TreeRowShape ?? ShapeScale.Small)),
             Background = fill,
-            BorderWidth = 2,
-            BorderColor = marked ?? (ringed ? theme.FocusRing : new ColorToken(Color.Transparent)),
+            Border = new Border(2, marked ?? (ringed ? theme.FocusRing : new ColorToken(Color.Transparent))),
             Opacity = busy ? theme.DisabledOpacity : null,
             Hover = quiet,
             Pressed = quiet,
@@ -595,13 +594,13 @@ public sealed class TreeView : StatefulComponent
     {
         var theme = context.Theme;
         var serial = _editSerial;
-        var entry = new TextEntry(_editText, text => _editText = text,
+        var entry = new Focus(new TextEntry(_editText, text => _editText = text,
             label: SdkStrings.TreeItemName,
             role: TypeRole.BodyM,
-            autofocus: true,
             selectOnFocus: true,
-            onSubmit: () => Commit(serial, giveBack: true),
-            onFocusChanged: focused =>
+            onSubmit: () => Commit(serial, giveBack: true)),
+            autofocus: true,
+            onFocusChange: focused =>
             {
                 if (!focused) Commit(serial, giveBack: false);
             });
@@ -609,8 +608,8 @@ public sealed class TreeView : StatefulComponent
         {
             Width = SizeValue.Fill,
             Background = theme.Surface,
-            BorderWidth = 1,
-            BorderColor = theme.Colors(Variant.Primary).Base,
+            Foreground = theme.TextPrimary,
+            Border = new Border(1, theme.Colors(Variant.Primary).Base),
             CornerRadius = new CornerRadii(theme.Shape(ShapeScale.Small)),
             Padding = EdgeInsets.Symmetric(Space.S1, 0),
         }, entry);

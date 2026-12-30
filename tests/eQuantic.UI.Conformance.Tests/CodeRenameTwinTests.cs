@@ -193,6 +193,7 @@ public class CodeRenameTwinTests
         editor.Occurrences.Enabled = true;
         editor.Rename.Providers.Add(service);
         editor.Rename.HasField = true;
+        var keyboard = new TestKeyboard(editor.FocusNode);
         var asked = new List<string>();
         editor.EditRequested += documents =>
         {
@@ -210,7 +211,10 @@ public class CodeRenameTwinTests
                 case "name": editor.Rename.Text = step.Text!; return editor.Rename.IsOpen;
                 case "accept": return editor.Rename.Accept();
                 case "close": return editor.Rename.Close();
-                case "focus": editor.FocusChanged(step.A == 1); return true;
+                case "focus":
+                    if (step.A == 1) keyboard.MovesTo(editor.FocusNode);
+                    else keyboard.Leaves();
+                    return true;
                 case "inField": editor.Rename.FieldFocusChanged(step.A == 1); return true;
                 case "field": editor.Rename.HasField = step.A == 1; return true;
                 case "wash": editor.Occurrences.Enabled = step.A == 1; return true;
@@ -282,7 +286,7 @@ public class CodeRenameTwinTests
 
     private static string SessionProgram(string runtime, string text, Bound bound, IReadOnlyList<List<Step>> sessions) => $$"""
         import { $eq, CodeDocumentEdit, CodeEditorController, CodeLanguages, CodeOccurrence, CodePosition, CodeRange, CodeRenameEdits,
-          CodeRenameTarget, CodeTextEdit } from '{{runtime}}';
+          CodeRenameTarget, CodeTextEdit, FocusAttachment, FocusManager, Rect, TraversalStop } from '{{runtime}}';
         const text = {{JsonSerializer.Serialize(text)}};
         const names = {{JsonSerializer.Serialize(bound.Names.Select(name => new[] { name.Line, name.Start, name.End, name.Symbol }))}};
         const symbols = {{JsonSerializer.Serialize(bound.Symbols.Select(places => places.Select(place =>
@@ -346,6 +350,8 @@ public class CodeRenameTwinTests
           editor.occurrences.enabled = true;
           editor.rename.providers.push(service);
           editor.rename.hasField = true;
+          const keyboard = new FocusManager(false, () => new Rect(0, 0, 0, 0));
+          keyboard.attach([new TraversalStop(editor.focusNode, [new FocusAttachment(editor.focusNode, null, false)], true)]);
           const asked = [];
           editor.editRequested = (documents) => {
             for (const one of documents)
@@ -362,7 +368,7 @@ public class CodeRenameTwinTests
               case 'name': editor.rename.text = typed; claimed = editor.rename.isOpen; break;
               case 'accept': claimed = editor.rename.accept(); break;
               case 'close': claimed = editor.rename.close(); break;
-              case 'focus': editor.focusChanged(a === 1); break;
+              case 'focus': keyboard.focused(a === 1 ? editor.focusNode : null); break;
               case 'inField': editor.rename.fieldFocusChanged(a === 1); break;
               case 'field': editor.rename.hasField = a === 1; break;
               case 'wash': editor.occurrences.enabled = a === 1; break;

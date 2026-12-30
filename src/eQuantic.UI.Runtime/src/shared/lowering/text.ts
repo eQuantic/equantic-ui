@@ -13,10 +13,11 @@ import type { ContentStyleValue, TextEntryNode, TextNode } from '../nodes';
 import type { TextEntryKindValue } from '../enums.generated';
 import { writtenDestination } from '../../utils/link-scheme';
 import { declareFamily } from '../face-declarations';
-import { MONO_STACK, SANS_STACK } from '../face-stacks';
+import { MONO_STACK, faceStack } from '../face-stacks';
 import type { LoweringContext, LoweringStrategy } from './registry';
-import { backgroundEntries, element, prependClass, textControlOf, transitionValue, type StyleEntries } from './styles';
+import { backgroundEntries, element, prependClass, textControlOf, transitionValue, typeEntries, type StyleEntries } from './styles';
 import { warmsOnHover } from './interaction';
+import { walkState } from './walk';
 
 /**
  * The paragraph as PLAIN text: its content, or the runs joined — the C# `Text.PlainContent` twin.
@@ -45,7 +46,7 @@ const ENTRY_KINDS: Readonly<Record<TextEntryKindValue, readonly [string | null, 
 
 /** C# twin (`WriteKind`): what a single-line entry's kind says to the browser, in the server's order.
  * `inputmode` and not `type`, but for the telephone: `type="email"` and `type="number"` refuse the
- * selection API `caretAtEnd` and `selectAll` call, and a number input writes only the invariant point.
+ * selection API `selectAll` and the focus manager's driver call, and a number input writes only the invariant point.
  * A value is no prose: no spelling, no capitals and no autocorrection, which Safari applies until it reads
  * `autocorrect="off"`. */
 function writeKind(input: HtmlNode, kind: TextEntryKindValue, obscure: boolean): void {
@@ -59,11 +60,17 @@ function writeKind(input: HtmlNode, kind: TextEntryKindValue, obscure: boolean):
 }
 
 /** Spec B9/B10 mirror: the REAL chrome-less <input> — identical DOM to the C# SSR realizer, plus
- * the client-only handlers (input → onChanged, Enter → onSubmit, focus/blur → onFocusChanged). */
+ * the client-only handlers (input → onChanged, Enter → onSubmit, with Ctrl or ⌘ in a field of several lines). Its focus is the `Focus` around it (#1900). */
 export function lowerTextEntry(node: TextEntryNode, context: LoweringContext): HtmlNode {
   // C# twin: >1 line IS a textarea — its value is CONTENT, not an attribute.
   const lines = node.lines ?? 1;
   const multiline = lines > 1;
+  // What it names, else what the boxes above hand down, as a text's (C# `TextEntry.Under`, #3010). Under a box whose
+  // states change the type, it inherits it.
+  const inherits = walkState.typeInherited && node.role == null;
+  const role = node.role ?? context.content?.role ?? 'bodyL';
+  const handed = !inherits && node.role == null ? context.content?.type : null;
+  const quiet = node.drawsPlaceholder === false && node.placeholder != null;
   const input = element(multiline ? 'textarea' : 'input', {
     // A field takes the keyboard and the pointer, and says so: `none` inherits, and any row above
     // it may now be transparent.
@@ -72,10 +79,14 @@ export function lowerTextEntry(node: TextEntryNode, context: LoweringContext): H
     padding: '0',
     background: 'none',
     border: 'none',
-    color: tokenValue(context.textPrimary),
-    ...(multiline ? { resize: 'vertical' } : {}),
+    // The ink handed down, as a text takes it: the box's foreground, else the section's (C# twin, #3010, #2311).
+    color: 'inherit',
+    // Firefox gives a textarea a margin of its own above and below, which the lines have no use for (#2836).
+    ...(multiline ? { resize: 'vertical', margin: '0' } : {}),
+    ...(handed ? typeEntries(handed) : {}),
   });
-  prependClass(input, `eq-entry eq-type-${node.role.toLowerCase()}`);
+  const type = `eq-entry eq-type-${inherits ? 'inherit' : role.toLowerCase()}`;
+  prependClass(input, quiet ? `${type} eq-quiet-placeholder` : type);
   if (multiline) {
     input.attributes['rows'] = String(lines);
     input.children = textLeaves(node.value);
@@ -85,55 +96,47 @@ export function lowerTextEntry(node: TextEntryNode, context: LoweringContext): H
     input.attributes['value'] = node.value;
     writeKind(input, kind, node.obscure === true);
   }
-  if (node.placeholder != null) input.attributes['placeholder'] = node.placeholder;
+  // Inside a Control every entry writes a placeholder, a space where it has none, which the control's populated rule
+  // reads (C# twin, #3010).
+  if (node.placeholder) input.attributes['placeholder'] = node.placeholder;
+  else if (walkState.controlDepth > 0) input.attributes['placeholder'] = ' ';
+  if (node.readOnly === true) input.attributes['readonly'] = '';
   // The accessible NAME — a placeholder vanishes under text, so it never substitutes for one.
   if (node.label) input.attributes['aria-label'] = node.label;
-  // C# twin: the attribute marks intent; the client also FOCUSES on mount — a dialog opened later
-  // never gets the browser's parse-time autofocus.
-  const selectOnFocus = node.selectOnFocus === true;
-  if (node.autofocus === true) {
-    input.attributes['autofocus'] = '';
-    // …with the caret at the end of what it holds, where Flutter's autofocused TextField and Photon's put
-    // it: the code editor's go-to field opens holding ":" and what is typed goes after it (#1083). An entry
-    // that selects on focus selects it all instead: a rename field opens with the name ready to replace.
-    input.events['eq:mounted'] = ((element: HTMLInputElement) => {
-      element.focus();
-      if (selectOnFocus) selectAll(element);
-      else caretAtEnd(element);
-    }) as unknown as EventHandler;
-  }
   if (node.disabled === true) {
     input.attributes['disabled'] = '';
   } else {
-    const onChanged = node.onChanged;
+    const onChanged = node.readOnly === true ? null : node.onChanged;
     if (onChanged) {
       // The reconciler's input/change convention: the wrapper extracts the element value and calls
       // the handler with it — exactly the C# Action<string> shape.
       input.events['input'] = onChanged as unknown as EventHandler;
     }
     const onSubmit = node.onSubmit;
-    if (onSubmit) {
+    if (onSubmit || multiline) {
       input.events['keydown'] = ((e: KeyboardEvent) => {
-        if (e.key === 'Enter') onSubmit();
+        if (e.key !== 'Enter') return;
+        // Several lines take the Enter as a line, and the chord submits, or does nothing, as on Photon (#2925).
+        if (multiline) {
+          if (!e.ctrlKey && !e.metaKey) return;
+          // No engine agrees with another on what the chord writes in a textarea: here it writes nothing.
+          e.preventDefault();
+        }
+        onSubmit?.();
       }) as unknown as EventHandler;
     }
-    const onFocusChanged = node.onFocusChanged;
-    if (onFocusChanged || selectOnFocus) {
+    if (node.selectOnFocus === true) {
       // A press inside the entry puts the caret where it pressed, as every platform's field does: only the
       // keyboard arriving (Tab, a script's focus) selects it all. A press made while the entry already holds
       // the focus is followed by no `focus`, so the focus LEAVING ends it, or Tab's return would keep the caret
-      // (#2219): the blur is heard whenever the entry selects on focus, and tells the page only if it asked.
+      // (#2219).
       let pressed = false;
-      if (selectOnFocus) input.events['pointerdown'] = (() => (pressed = true)) as EventHandler;
+      input.events['pointerdown'] = (() => (pressed = true)) as EventHandler;
       input.events['focus'] = ((event: FocusEvent) => {
-        if (selectOnFocus && !pressed) selectAll(event.target as HTMLInputElement);
+        if (!pressed) selectAll(event.target as HTMLInputElement);
         pressed = false;
-        onFocusChanged?.(true);
       }) as unknown as EventHandler;
-      input.events['blur'] = (() => {
-        pressed = false;
-        onFocusChanged?.(false);
-      }) as EventHandler;
+      input.events['blur'] = (() => (pressed = false)) as EventHandler;
     }
   }
   if (node.invalid === true) input.attributes['aria-invalid'] = 'true';
@@ -175,19 +178,6 @@ function nodeMono(text: TextNode): boolean {
   return text.mono === true || text.styleOverride?.mono === true;
 }
 
-/**
- * A NAMED face in front of the stack the page would have used anyway — byte-for-byte the C# twin
- * (`TokenCss.Face`), because the atomic class name is a hash of this string and a difference of one
- * character is SSR and hydration disagreeing on the class.
- *
- * Quoted always: the common case has a space in it ("IBM Plex Sans"), and an unquoted family is a
- * parse error that takes the whole declaration with it.
- */
-function faceStack(family: string, mono: boolean): string {
-  // QUOTES, does not sanitise — `isWellFormedFace` is what makes quoting sufficient, and the C#
-  // twin carries the identical note.
-  return `"${family}", ` + (mono ? MONO_STACK : SANS_STACK);
-}
 
 /** A text as drawn under the look in effect: every member resolved (C# `Text.Under`, #1577). */
 interface ResolvedText extends TextNode {
@@ -215,6 +205,8 @@ function underContent(text: TextNode, around: ContentStyleValue | null | undefin
 export function lowerText(held: TextNode, context: LoweringContext): HtmlNode {
   // From here on `text` is the paragraph as drawn, and `held` the one the tree holds.
   const text = underContent(held, context.content);
+  // Under a box whose states change the type, a text that states none inherits it (C# twin, #3010).
+  const inherits = walkState.typeInherited && held.role == null && held.styleOverride == null;
   // A family the node names that ships files is declared in the document the first time text is set
   // in it (#1056), as the server declares it in the head of a page it renders.
   if (isWellFormedFace(text.styleOverride?.family?.name)) declareFamily(text.styleOverride!.family);
@@ -291,7 +283,7 @@ export function lowerText(held: TextNode, context: LoweringContext): HtmlNode {
   }
 
   // System table override (e.g. Button labels) — inline styles beat the role class.
-  if (text.styleOverride) {
+  if (!inherits && text.styleOverride) {
     const override = text.styleOverride;
     // A size that follows the window is a `clamp()` and its line box a ratio (#652, C# twin).
     style['font-size'] = fontSize(override);
@@ -350,7 +342,7 @@ export function lowerText(held: TextNode, context: LoweringContext): HtmlNode {
   const level = text.headingLevel;
   const heading = typeof level === 'number' && Number.isInteger(level) && level >= 1 && level <= 6;
   const node = element(heading ? `h${level}` : 'span', style, children);
-  prependClass(node, `eq-type-${text.role.toLowerCase()}`);
+  prependClass(node, inherits ? 'eq-type-inherit' : `eq-type-${text.role.toLowerCase()}`);
   // Drawn and never read, unless a run of it links somewhere (C# twin).
   if (text.excludeFromSemantics && !text.spans?.some((run) => run.destination))
     node.attributes['aria-hidden'] = 'true';
@@ -366,20 +358,10 @@ function selectAll(element: HTMLInputElement | HTMLTextAreaElement): void {
   }
 }
 
-/** Puts the caret of a text control at the end of its text; a control with no selection keeps none. */
-function caretAtEnd(element: HTMLInputElement | HTMLTextAreaElement): void {
-  const end = element.value.length;
-  try {
-    element.setSelectionRange(end, end);
-  } catch {
-    // An input whose type has no selection (a number, an email) throws, and has no caret to place.
-  }
-}
-
 /**
  * C# twin: `WebLoweringVisitor.Text.cs`, `LowerText`.
  */
-export const textStrategy: LoweringStrategy<'text'> = { lower: (node, context) => lowerText(node, context) };
+export const textStrategy: LoweringStrategy<'text'> = { stands: true, lower: (node, context) => lowerText(node, context) };
 
 /**
  * C# twin: `WebLoweringVisitor.Text.cs`, `LowerTextEntry`.

@@ -13,5 +13,6 @@ public abstract class EmittedStep
     protected abstract int Paint();
     public abstract System.Threading.Tasks.Task<int> LoadAsync(int from, int count = 10);
     public abstract System.Threading.Tasks.Task SaveAsync(params int[] values);
+    public abstract int Go(in int from = 1, Func<int, int> pick = null!, params int[] steps);
     public abstract T Pick<T>(T first, T second);
 }

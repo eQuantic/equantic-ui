@@ -9,7 +9,7 @@
 <span class="eq-type-bodym eq-1566de eq-16x7aca eq-7gvrt4 eq-epaxs4 eq-mbtjfn">A1</span>
 </div>
 </div>
-<textarea class="eq-code-input" style="left:0;top:0;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" aria-label="Name box">A1</textarea>
+<textarea class="eq-code-input" style="left:0;top:0;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" data-eq-focus="node" aria-label="Name box">A1</textarea>
 <span class="eq-desc" hidden="">
 </span>
 </div>
@@ -84,7 +84,7 @@ Stack 0 0 480x800
 <span class="eq-type-bodym eq-1566de eq-16x7aca eq-7gvrt4 eq-epaxs4 eq-mbtjfn">A1</span>
 </div>
 </div>
-<textarea class="eq-code-input" style="left:0;top:0;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" aria-label="Name box">A1</textarea>
+<textarea class="eq-code-input" style="left:0;top:0;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" data-eq-focus="node" aria-label="Name box">A1</textarea>
 <span class="eq-desc" hidden="">
 </span>
 </div>

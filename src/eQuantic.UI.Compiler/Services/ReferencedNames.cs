@@ -17,10 +17,6 @@ internal sealed class ReferencedNames
     /// it names none.</summary>
     public static readonly ReferencedNames None = new(null, null);
 
-    private static readonly Regex SiblingImport = new(
-        """^\s*(?:import|export)\b[^;'"]*?\bfrom\s*["']\./([^"']+)["']""",
-        RegexOptions.Multiline | RegexOptions.CultureInvariant);
-
     private readonly ReferencedModules? _modules;
     private readonly NamedSourceTypes? _named;
 
@@ -30,15 +26,24 @@ internal sealed class ReferencedNames
         _named = named;
     }
 
-    /// <summary>Whether <paramref name="name"/> is a module of a referenced project that a symbol of
-    /// this module names.</summary>
-    public bool IsModule(string name) =>
-        _modules is not null && _named is not null && _modules.IsModule(name, _named.DeclaredIn(name));
+    /// <summary>
+    /// Whether <paramref name="name"/> is a module of a referenced project that this module names: a symbol of its
+    /// syntax does, or <paramref name="written"/> holds a write of it. A name of the second kind is in no syntax of the
+    /// module: a page's hydration map names the record its base keeps in a field, and the base is another file's, of
+    /// another project. Asked of the syntax alone, the page wrote <c>{ _shown: Entry }</c> and imported no
+    /// <c>Entry</c>, and hydrated into "Entry is not defined".
+    /// </summary>
+    public bool IsModule(string name, CodeGen.WrittenTwins written) =>
+        _modules is not null && _named is not null && _modules.IsModule(name, DeclaredIn(name, written));
 
     /// <summary>Whether <paramref name="name"/> is a referenced project's nested type the build
     /// writes no module for, which a module that names it reports where it names it (EQ2010).</summary>
-    public bool IsKeptOut(string name) =>
-        _modules is not null && _named is not null && _modules.IsKeptOut(name, _named.DeclaredIn(name));
+    public bool IsKeptOut(string name, CodeGen.WrittenTwins written) =>
+        _modules is not null && _named is not null && _modules.IsKeptOut(name, DeclaredIn(name, written));
+
+    /// <summary>The files that declare what the module calls <paramref name="name"/>, by its syntax and by its writers.</summary>
+    private IEnumerable<string> DeclaredIn(string name, CodeGen.WrittenTwins written) =>
+        _named!.DeclaredIn(name).Concat(OnRecord(name, written).Select(declaration => declaration.File));
 
     /// <summary>A module's import or re-export statement, which names a sibling and uses none. A re-export is only its
     /// own forms, <c>export * from</c> and <c>export { … } from</c>: an <c>export class</c> or <c>export const</c> is a
@@ -57,7 +62,7 @@ internal sealed class ReferencedNames
     /// those writes were of and nothing else: the app's own <c>Order</c> beside a cast of a null to a
     /// referenced project's <c>Order</c>, which writes nothing, reaches the app's alone. Where a use is not
     /// on record, some writer wrote the name and said nothing, and the import means every type of the
-    /// name a symbol of the module names (<see cref="NamedSourceTypes"/>), as it did before: a writer that
+    /// name a symbol of the module names (<see cref="NamedSourceTypes"/>) and every one on record: a writer that
     /// records nothing costs precision, never a type the module writes.
     /// </para>
     /// </summary>
@@ -66,9 +71,9 @@ internal sealed class ReferencedNames
         if (_modules is null || _named is null || string.IsNullOrEmpty(typeScript)) return [];
         var code = CodeOf(typeScript);
         var imported = new List<ReferencedType>();
-        foreach (Match import in SiblingImport.Matches(typeScript))
+        foreach (var name in SiblingImports.Of(typeScript))
         {
-            foreach (var declaration in Meant(import.Groups[1].Value, code, written))
+            foreach (var declaration in Meant(name, code, written))
                 if (_modules.ProjectOf(declaration.File) is not null)
                     imported.Add(declaration);
         }
@@ -81,7 +86,7 @@ internal sealed class ReferencedNames
     {
         if (string.IsNullOrEmpty(typeScript)) return [];
         var code = CodeOf(typeScript);
-        return SiblingImport.Matches(typeScript).Select(import => import.Groups[1].Value)
+        return SiblingImports.Of(typeScript)
             .Distinct(StringComparer.Ordinal)
             .Where(name => !EveryUseIsOnRecord(name, code, written))
             .ToList();
@@ -95,13 +100,17 @@ internal sealed class ReferencedNames
     internal static bool EveryUseIsOnRecord(string name, string code, CodeGen.WrittenTwins? written) =>
         written?.Under(name) is { Count: > 0 } writes && writes.Count == CodeGen.WrittenTwins.Uses(code, name);
 
-    private IEnumerable<ReferencedType> Meant(string name, string code, CodeGen.WrittenTwins? written)
-    {
-        if (!EveryUseIsOnRecord(name, code, written)) return _named!.Declarations(name);
-        return written!.Under(name).Distinct<Microsoft.CodeAnalysis.INamedTypeSymbol>(Microsoft.CodeAnalysis.SymbolEqualityComparer.Default)
+    /// <summary>The types an import of <paramref name="name"/> means: the ones on record, and beside them the ones the
+    /// syntax names where a use is not.</summary>
+    private IEnumerable<ReferencedType> Meant(string name, string code, CodeGen.WrittenTwins? written) =>
+        EveryUseIsOnRecord(name, code, written) ? OnRecord(name, written) : _named!.Declarations(name).Union(OnRecord(name, written));
+
+    /// <summary>The types <paramref name="written"/> holds a write of under <paramref name="name"/>, each with every file that
+    /// declares it.</summary>
+    private static IEnumerable<ReferencedType> OnRecord(string name, CodeGen.WrittenTwins? written) =>
+        (written?.Under(name) ?? []).Distinct<Microsoft.CodeAnalysis.INamedTypeSymbol>(Microsoft.CodeAnalysis.SymbolEqualityComparer.Default)
             .SelectMany(type => type.ReadDeclarations()
                 .Where(reference => !string.IsNullOrEmpty(reference.SyntaxTree.FilePath))
                 .Select(reference => new ReferencedType(name, NamedSourceTypes.ClrName(type), reference.SyntaxTree.FilePath)))
             .Distinct();
-    }
 }

@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Time.Testing;
 using Xunit;
 
 namespace eQuantic.UI.Server.Tests.ServerEvents;
@@ -19,7 +20,8 @@ public class ServerEventsBoundsTests
     private static readonly TimeSpan Quiet = TimeSpan.FromMilliseconds(200);
 
     private static Task<ServerEventsApp> AnonymousApp(Action<ServerEventsOptions>? options = null,
-        Action<ServerEventsBuilder>? more = null, IReadOnlyDictionary<string, string?>? configuration = null) =>
+        Action<ServerEventsBuilder>? more = null, IReadOnlyDictionary<string, string?>? configuration = null,
+        TimeProvider? clock = null) =>
         ServerEventsApp.StartAsync(events =>
         {
             events.Topic("room:{roomId}", rule => rule.AllowAnonymous())
@@ -29,7 +31,7 @@ public class ServerEventsBoundsTests
                     options?.Invoke(o);
                 });
             more?.Invoke(events);
-        }, configuration: configuration);
+        }, services => services.AddSingleton(clock ?? TimeProvider.System), configuration);
 
     private static async Task<HttpStatusCode> PostFrom(ServerEventsApp app, string path, string? origin)
     {
@@ -90,19 +92,25 @@ public class ServerEventsBoundsTests
         second.Headers.RetryAfter.Should().NotBeNull();
     }
 
+    /// <summary>
+    /// The test moves the clock. On the machine's own, with a lifetime of 300 ms, a busy machine reached the first
+    /// subscription after the stream had ended, and the server's right answer failed the test (#2668).
+    /// </summary>
     [Fact]
     public async Task AStreamPastItsLifetime_Ends_SoItsTopicsAreBoundAndAuthorizedAgain()
     {
-        await using var app = await AnonymousApp(o => o.MaxConnectionLifetime = TimeSpan.FromMilliseconds(300));
+        var clock = new FakeTimeProvider();
+        var lifetime = TimeSpan.FromMinutes(10);
+        await using var app = await AnonymousApp(o => o.MaxConnectionLifetime = lifetime, clock: clock);
         await using var stream = await app.OpenStreamAsync();
         (await app.SubscribeAsync(stream.ConnectionId, "room:a")).Should().BeNull();
 
-        var deadline = DateTime.UtcNow.AddSeconds(5);
-        ServerEventFrame? frame;
-        do frame = await stream.NextOrEndAsync(TimeSpan.FromSeconds(5));
-        while (frame is not null && DateTime.UtcNow < deadline);
+        clock.Advance(lifetime * 0.89);
+        (await app.SubscribeAsync(stream.ConnectionId, "room:b")).Should().BeNull("a stream ends a tenth earlier at most");
 
-        frame.Should().BeNull("the server ended the stream when its lifetime ran out");
+        clock.Advance(lifetime * 0.11);
+        await stream.Awaiting(open => open.ReadToEndAsync()).Should().NotThrowAsync(
+            "the server ends the stream when its lifetime runs out");
         (await app.SubscribeAsync(stream.ConnectionId, "room:a")).Should().Be("HTTP 404",
             "the old connection holds nothing any more");
     }

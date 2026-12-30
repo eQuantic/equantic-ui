@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { hydration, limitFor, nextFrames, open } from '../support/pages';
+import { hydration, limitFor, mounted, nextFrames, open } from '../support/pages';
 
 /**
  * A `DataTable` wider than its room scrolls sideways, its headings and its rows together (#2722), as
@@ -112,7 +112,7 @@ interface Mounted {
 async function mount(page: Page, asked: Mounted): Promise<void> {
   await open(page, '/');
   await hydration(page);
-  await page.evaluate(async (asked) => {
+  await mounted(page, async (asked) => {
     const load = (name: string) => import(`@equantic/runtime/${name}.js`);
     const { StatefulComponent, Text, SizeValue, GridTrack, Column, Row, Box, BoxStyle, ScrollView } =
       (await import('@equantic/runtime')) as Record<string, any>;
@@ -176,7 +176,7 @@ test('a table is as tall as its rows, in a taller room and in a shorter one (#27
       expect(spare, `${where}: the view ends at the last row's border`).toBeLessThanOrEqual(2);
       if ('beside' in room) continue;
       const gap = await page.locator(PROBE).evaluate((host) => {
-        const row = [...host.querySelectorAll<HTMLElement>('div')].filter((box) => getComputedStyle(box).display === 'grid').at(-1)!;
+        const row = [...host.querySelectorAll<HTMLElement>('div')].filter((box) => getComputedStyle(box).display === 'grid' && box.childElementCount > 1).at(-1)!;
         const under = [...host.querySelectorAll('*')].find((box) => !box.childElementCount && box.textContent === 'under the table')!;
         return Math.round(under.getBoundingClientRect().top - row.getBoundingClientRect().bottom);
       });
@@ -188,7 +188,7 @@ test('a table is as tall as its rows, in a taller room and in a shorter one (#27
 test('columns of weights under 1 fill the table beside one held at its least width (#2722)', async ({ page }) => {
   await open(page, '/');
   await hydration(page);
-  await page.evaluate(async () => {
+  await mounted(page, async () => {
     const { StatefulComponent, Text, GridTrack } = (await import('@equantic/runtime')) as Record<string, any>;
     const [{ DataTable }, { DataColumn }, { DataRow }] =
       await Promise.all(['DataTable', 'DataColumn', 'DataRow'].map((name) => import(`@equantic/runtime/${name}.js`)));
@@ -207,7 +207,7 @@ test('columns of weights under 1 fill the table beside one held at its least wid
   await nextFrames(page);
   // A border of 1 on each side leaves 300: the last column's fifth is 60, under its 64, and the others share 236 by 0.5 and 0.3.
   const widths = await page.locator('#weights-probe').evaluate((host) =>
-    [...host.querySelectorAll<HTMLElement>('div')].filter((row) => getComputedStyle(row).display === 'grid')
+    [...host.querySelectorAll<HTMLElement>('div')].filter((row) => getComputedStyle(row).display === 'grid' && row.childElementCount === 3)
       .map((row) => [...row.children].map((cell) => cell.getBoundingClientRect().width)));
   expect(widths, 'the heading and the row').toHaveLength(2);
   for (const row of widths) [147.5, 88.5, 64].forEach((width, column) => expect(row[column]).toBeCloseTo(width, 0));
@@ -219,7 +219,7 @@ test('a box that fills a sideways view is as wide as the view, or as the least w
   // What Photon answers from one measure (InASidewaysView_ABoxThatFills_IsAsWideAsTheView_OrAsItsLeastWidth), drawn here, and
   // with an item 900 wide under the text (InASidewaysView_WhatRunsPastTheBox_IsScrolledTo_AndLeavesTheTextBesideItWrapped).
   for (const [room, wide, item] of [[400, 400, 0], [200, 300, 0], [400, 400, 900]]) {
-    const drawn = await page.evaluate(async ([room, item]) => {
+    const drawn = await mounted(page, async ([room, item]) => {
       const { StatefulComponent, Text, SizeValue, Box, BoxStyle, Column, ScrollView } = (await import('@equantic/runtime')) as Record<string, any>;
       class Probe extends StatefulComponent {
         build() {

@@ -62,8 +62,9 @@ components SHALL unmount before the new page's mount.
 ### Requirement: A layout reads the location it shows
 
 `Navigator.Of(context).Location` SHALL answer the path of the page being shown as the app writes it,
-with no query and no language segment: the request's path on the server, and the address
-bar's in the browser, updated before the layout builds for a navigation.
+with no query and no language segment: the request's path on the server, and in the browser the path of
+the page on screen, which a navigation changes as the next page is drawn, before the layout builds around
+it. A layout that builds while the next page loads SHALL read the path of the page it still shows.
 
 #### Scenario: A page under a language segment
 
@@ -77,3 +78,9 @@ bar's in the browser, updated before the layout builds for a navigation.
   reader navigates from `/charts` to `/table`
 - **THEN** the server's markup for `/charts` and the browser after the navigation each mark the entry
   of the page shown
+
+#### Scenario: A layout that builds while the next page loads
+
+- **WHEN** the reader follows a link from `/charts` to `/table`, whose data has not come, and the layout
+  builds again
+- **THEN** it still marks the entry of `/charts`

@@ -309,7 +309,7 @@ internal sealed class HeldObjects
     private void Refuse(ISymbol member, HeldWork work, string why) => _report(work.At, ConversionSeverity.Error,
         $"'{work.Method.Name}' works on '{member.Name}', and what it does there stays on the server: {why}, so the browser makes its own. "
         + "Keep what was loaded in a field of its own, and make the object from it where both sides run, in 'Build' "
-        + $"with '{member.Name} ??= …' once it is there, in one that starts null: a page is built before its prefetch too.");
+        + $"with '{member.Name} ??= …' once it is there, in one that starts null: a component the server never loaded is built with its defaults.");
 
     private void Warn(ISymbol member, string why)
     {
