@@ -60,7 +60,7 @@ function writeKind(input: HtmlNode, kind: TextEntryKindValue, obscure: boolean):
 }
 
 /** Spec B9/B10 mirror: the REAL chrome-less <input> — identical DOM to the C# SSR realizer, plus
- * the client-only handlers (input → onChanged, Enter → onSubmit). Its focus is the `Focus` around it (#1900). */
+ * the client-only handlers (input → onChanged, Enter → onSubmit, with Ctrl or ⌘ in a field of several lines). Its focus is the `Focus` around it (#1900). */
 export function lowerTextEntry(node: TextEntryNode, context: LoweringContext): HtmlNode {
   // C# twin: >1 line IS a textarea — its value is CONTENT, not an attribute.
   const lines = node.lines ?? 1;
@@ -115,7 +115,14 @@ export function lowerTextEntry(node: TextEntryNode, context: LoweringContext): H
     const onSubmit = node.onSubmit;
     if (onSubmit) {
       input.events['keydown'] = ((e: KeyboardEvent) => {
-        if (e.key === 'Enter') onSubmit();
+        if (e.key !== 'Enter') return;
+        // Several lines take the Enter as a line, and the chord submits, as on Photon (#2925).
+        if (multiline) {
+          if (!e.ctrlKey && !e.metaKey) return;
+          // No engine agrees with another on what the chord writes in a textarea: here it writes nothing.
+          e.preventDefault();
+        }
+        onSubmit();
       }) as unknown as EventHandler;
     }
     if (node.selectOnFocus === true) {

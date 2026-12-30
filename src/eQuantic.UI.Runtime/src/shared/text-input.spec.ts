@@ -131,6 +131,26 @@ describe('text entry primitive (C# cross-pin)', () => {
     expect(effectiveStyle(textarea)).toContain('resize: vertical');
   });
 
+  // C# twin: EntryLinesTests — Enter writes a line on Photon too, and the chord submits (#2925).
+  it.each([
+    ['one line', 1, {}, 1, false],
+    ['several lines', 3, {}, 0, false],
+    ['several lines, with Shift', 3, { shiftKey: true }, 0, false],
+    ['several lines, with Ctrl', 3, { ctrlKey: true }, 1, true],
+    ['several lines, with ⌘', 3, { metaKey: true }, 1, true],
+  ])('Enter in a field of %s', (_, lines, held, submitted, claimed) => {
+    let times = 0;
+    const { input } = entryParts(
+      lower(
+        new TextEntry('a', null, null, null, false, false, null, false, () => times++, 'text', null, null, false, lines),
+      ) as HtmlNode,
+    );
+    const event = new KeyboardEvent('keydown', { key: 'Enter', cancelable: true, ...held });
+    (input.events['keydown'] as unknown as (event: KeyboardEvent) => void)(event);
+    expect(times).toBe(submitted);
+    expect(event.defaultPrevented, 'a line is written unless the field claims the key').toBe(claimed);
+  });
+
   it('obscure maps to type=password; disabled drops the handlers', () => {
     const { input: password } = entryParts(
       lower(new TextEntry('secret', null, null, null, false, true)) as HtmlNode,
@@ -325,8 +345,8 @@ describe('A field shows what the page holds (#1026)', () => {
     control.value = text;
     control.dispatchEvent(new Event('input', { bubbles: true }));
   };
-  const enter = (control: Element): void => {
-    control.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+  const enter = (control: Element, ctrlKey = false): void => {
+    control.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', ctrlKey, bubbles: true }));
   };
 
   it('a reset in the same render as the typing clears what was typed', async () => {
@@ -354,7 +374,7 @@ describe('A field shows what the page holds (#1026)', () => {
     await nextFrame();
     expect(container.querySelector('textarea')!.value).toBe('line one');
 
-    enter(area);
+    enter(area, true); // Enter alone is a line of the text (#2925)
     await nextFrame();
     expect(container.querySelector('textarea')!.value).toBe('');
 
