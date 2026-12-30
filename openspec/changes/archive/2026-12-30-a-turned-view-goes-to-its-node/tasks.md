@@ -5,4 +5,4 @@
 - [x] 1.3 A page of the hydration site, driven in Chromium, Firefox and WebKit
 - [x] 2.1 Photon: the end of the room the window cuts
 - [x] 2.2 Its cases through the host, which fail on the walk as it was
-- [ ] 3.1 The served runtime's delta, and the ledger's entry
+- [x] 3.1 The served runtime's delta, and the ledger's entry
