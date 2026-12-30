@@ -56,6 +56,7 @@ public static class MaterialFields
         CutoutPadding = 4,                                                  // TextFieldImpl.kt, the outline's gap
         IconInset = 12,                                                     // TextFieldImpl.kt, textFieldHorizontalIconPadding
         MultilinePadding = EdgeInsets.All(16),                              // TextFieldDefaults, TextFieldPadding
+        MultilineAlign = CrossAlign.Center,                                 // TextFieldImpl.kt, CenterVertically
         UnlabelledPadding = EdgeInsets.All(16),                             // TextFieldDefaults, TextFieldPadding
         Rest = new FieldParts
         {
@@ -148,6 +149,7 @@ public static class MaterialFields
             IconInset = 12,                                                        // TextFieldImpl.kt, textFieldHorizontalIconPadding
             SupportingGap = 4,                                                     // TextFieldImpl.kt, SupportingTopPadding
             MultilinePadding = EdgeInsets.Symmetric(16, 8),                        // TextFieldWithLabelVerticalPadding
+            MultilineAlign = CrossAlign.Center,                                    // TextFieldImpl.kt, CenterVertically
             UnlabelledPadding = EdgeInsets.All(16),                                // TextFieldDefaults, TextFieldPadding
             PanelElevation = 2,                                                    // the menu's, ElevationTokens.Level2
             PanelRowHeight = 48,                                                   // the menu item's height

@@ -45,13 +45,23 @@ public class FieldLinesHostTests
     }
 
     /// <summary>The field titled <paramref name="title"/>: the box that draws its border, its text's, and how thick the border
-    /// is. The node is the frame's, which the next one writes again.</summary>
+    /// drawn on it is, which a state of the field says and not its box. The node is the frame's, which the next one writes
+    /// again.</summary>
     private static (Rect Box, Rect Text, float Border, LayoutNode Node) Field(PhotonHost host, string title)
     {
+        var drawn = new DisplayListBuilder();
+        host.RenderFrame(drawn);
         var field = Walk(host.LastFrame!.Root).Single(n => n.Source is TextInput { Title: Text { Content: var content } } && content == title);
         var box = Walk(field).First(n => n.Source is Box { Style.Border.IsNone: false });
-        return (box.Bounds, Walk(box).Single(n => n.Source is TextEntry).Bounds, ((Box)box.Source).Style.Border.Top.Width, box);
+        var border = drawn.Build().Commands.ToArray()
+            .Where(c => c.Kind == DrawCommandKind.Border && c.Paint.Color.A > 0 && Near(c.Transform.TransformBounds(c.Shape.Rect), box.Bounds))
+            .Max(c => c.Border!.Value.Widths.Top);
+        return (box.Bounds, Walk(box).Single(n => n.Source is TextEntry).Bounds, border, box);
     }
+
+    private static bool Near(Rect drawn, Rect box) =>
+        Math.Abs(drawn.X - box.X) < 1 && Math.Abs(drawn.Y - box.Y) < 1
+        && Math.Abs(drawn.Width - box.Width) < 2 && Math.Abs(drawn.Height - box.Height) < 2;
 
     /// <summary>How far below the top of <paramref name="box"/> the middle of <paramref name="beside"/> stands.</summary>
     private static float Middle(Rect box, Rect beside) => beside.Center.Y - box.Y;
@@ -129,6 +139,49 @@ public class FieldLinesHostTests
         after.Border.Should().BeGreaterThan(before.Border, "the focus is drawn");
         after.Box.Should().Be(before.Box);
         after.Text.Should().Be(before.Text, "the thicker border takes its extra from the padding");
+    }
+
+    /// <summary>One field on a page of its own, wearing <paramref name="style"/>.</summary>
+    private static (Rect Box, Rect Text, float Border, LayoutNode Node) Styled(InputTheme style, int lines)
+    {
+        var host = new PhotonHost(Column(children: [new TextInput("held", _ => { }, "Note", leading: new Icon(Icons.Person), prefix: "To:",
+            style: style, lines: lines)]), PhotonTheme.Instance, TestSettings.Light, 900, 600);
+        Settle(host);
+        return Field(host, "Note");
+    }
+
+    [Fact]
+    public void AThickerBorder_LeavesTheFirstLineWhereAFieldOfOneHasIt()
+    {
+        var thick = new InputTheme { Rest = new() { Container = new() { Border = new ThemeBorder(4, ColorRole.BorderStrong) } } };
+        var one = Styled(thick, lines: 1);
+        var several = Styled(thick, lines: 3);
+
+        one.Border.Should().Be(4);
+        several.Box.Height.Should().BeApproximately(one.Box.Height + 2 * one.Text.Height, 0.01f);
+        (several.Text.Y - several.Box.Y).Should().BeApproximately(one.Text.Y - one.Box.Y, 0.01f);
+    }
+
+    [Fact]
+    public void AStyleSaysWhereItsLinesStart_AndWhatIsBesideThemFollows()
+    {
+        var field = Styled(new InputTheme { MultilinePadding = EdgeInsets.Symmetric(14, 20) }, lines: 3);
+        var line = field.Text.Height / 3;
+
+        (field.Text.Y - field.Box.Y).Should().BeApproximately(1 + 20, 0.01f, "the border's room and the padding");
+        field.Box.Height.Should().BeApproximately(2 * (1 + 20) + 3 * line, 0.01f);
+        foreach (var node in Walk(field.Node).Where(n => n.Source is Icon or Text { Content: "To:" }))
+            Middle(field.Box, node.Bounds).Should().BeApproximately(1 + 20 + line / 2, 0.51f, "{0} is on the first line", node.Source.GetType().Name);
+    }
+
+    [Fact]
+    public void AStyleStandsItsIconsInTheMiddleOfTheLines_AndItsPrefixStaysOnTheFirst()
+    {
+        var field = Styled(new InputTheme { MultilineAlign = CrossAlign.Center }, lines: 4);
+        var first = field.Text.Y - field.Box.Y + field.Text.Height / 8;
+
+        Middle(field.Box, Walk(field.Node).Single(n => n.Source is Icon).Bounds).Should().BeApproximately(field.Box.Height / 2, 0.51f);
+        Middle(field.Box, Walk(field.Node).Single(n => n.Source is Text { Content: "To:" }).Bounds).Should().BeApproximately(first, 0.51f);
     }
 
     /// <summary>A page that asks for more lines of a field it already shows.</summary>

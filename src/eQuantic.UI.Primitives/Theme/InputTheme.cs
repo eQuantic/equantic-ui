@@ -63,9 +63,15 @@ public sealed record InputTheme
     /// a nearer layer states for the container beat it.</summary>
     public EdgeInsets? UnlabelledPadding { get; init; }
 
-    /// <summary>The container's padding when the field holds several lines. Null keeps the container's, and the sides a nearer
-    /// layer states for the container beat it.</summary>
+    /// <summary>The container's padding when the field holds several lines. Null keeps the container's sides, and the top
+    /// and the bottom a field of one line keeps around its line. The sides a nearer layer states for the container beat
+    /// it.</summary>
     public EdgeInsets? MultilinePadding { get; init; }
+
+    /// <summary>Where a leading and a trailing part stand beside several lines: <see cref="CrossAlign.Start"/> beside the
+    /// first, as a field of one line has them, and <see cref="CrossAlign.Center"/> in the middle of them all. Null is the
+    /// first. A prefix and a suffix are always on the first.</summary>
+    public CrossAlign? MultilineAlign { get; init; }
 
     /// <summary>The elevation of a picker's open panel (2).</summary>
     public int? PanelElevation { get; init; }
@@ -102,7 +108,6 @@ public sealed record InputTheme
             SupportingGap = 5,
             CutoutPadding = 4,
             PanelElevation = 2,
-            MultilinePadding = EdgeInsets.Symmetric(14, 8),
             Rest = new FieldParts
             {
                 Container = new PartStyle
@@ -209,6 +214,7 @@ public sealed record InputTheme
             CutoutPadding = over.CutoutPadding ?? under.CutoutPadding,
             UnlabelledPadding = over.UnlabelledPadding ?? under.UnlabelledPadding,
             MultilinePadding = over.MultilinePadding ?? under.MultilinePadding,
+            MultilineAlign = over.MultilineAlign ?? under.MultilineAlign,
             PanelElevation = over.PanelElevation ?? under.PanelElevation,
             PanelBorderColor = over.PanelBorderColor ?? under.PanelBorderColor,
             PanelRowHeight = over.PanelRowHeight ?? under.PanelRowHeight,

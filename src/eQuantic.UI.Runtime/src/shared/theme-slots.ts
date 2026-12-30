@@ -46,6 +46,7 @@ import { IconGlyph } from './icon-glyph';
 import type {
   ChipKindValue,
   ColorRoleValue,
+  CrossAlignValue,
   DensityValue,
   FontWeightValue,
   IconButtonKindValue,
@@ -1276,6 +1277,7 @@ export class InputTheme {
   cutoutPadding: number | null = null;
   unlabelledPadding: EdgeInsets | null = null;
   multilinePadding: EdgeInsets | null = null;
+  multilineAlign: CrossAlignValue | null = null;
   panelElevation: number | null = null;
   panelBorderColor: ColorToken | null = null;
   panelRowHeight: number | null = null;
@@ -2434,6 +2436,7 @@ export function inputTheme(data: SlotData): InputTheme {
     cutoutPadding: slotValue<number>(data.cutoutPadding),
     unlabelledPadding: slotInsets(data.unlabelledPadding),
     multilinePadding: slotInsets(data.multilinePadding),
+    multilineAlign: slotValue<CrossAlignValue>(data.multilineAlign),
     panelElevation: slotValue<number>(data.panelElevation),
     panelBorderColor: slotToken(data.panelBorderColor),
     panelRowHeight: slotValue<number>(data.panelRowHeight),

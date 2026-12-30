@@ -85,6 +85,8 @@ eQuantic.UI.Primitives.InputTheme.CutoutPadding.get -> float?
 eQuantic.UI.Primitives.InputTheme.CutoutPadding.init -> void
 eQuantic.UI.Primitives.InputTheme.UnlabelledPadding.get -> eQuantic.UI.Primitives.EdgeInsets?
 eQuantic.UI.Primitives.InputTheme.UnlabelledPadding.init -> void
+eQuantic.UI.Primitives.InputTheme.MultilineAlign.get -> eQuantic.UI.Primitives.CrossAlign?
+eQuantic.UI.Primitives.InputTheme.MultilineAlign.init -> void
 eQuantic.UI.Primitives.InputTheme.MultilinePadding.get -> eQuantic.UI.Primitives.EdgeInsets?
 eQuantic.UI.Primitives.InputTheme.MultilinePadding.init -> void
 static eQuantic.UI.Primitives.InputTheme.Default.get -> eQuantic.UI.Primitives.InputTheme!

@@ -294,7 +294,9 @@ public class TextInputRealizerTests
         buttons.Should().Be(1, "the clear button appears when non-empty");
 
         var input = Find(withQuery, n => n.Tag == "input")!;
-        input.Attributes["class"].Should().Be("eq-entry eq-type-bodym", "SearchField rides BodyM (15/400)");
+        input.Attributes["class"].Should().Be("eq-entry eq-type-bodym eq-quiet-placeholder",
+            "SearchField rides BodyM (15/400), and its field draws the placeholder as a part of its own");
+        Find(empty, n => SpanText(n) == "Search…").Should().NotBeNull("the placeholder is drawn, by the field");
         input.Attributes["aria-label"].Should().Be("Search…",
             "the pill has no visible label — the placeholder text is promoted to the real name");
     }
