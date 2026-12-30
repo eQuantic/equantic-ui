@@ -1,0 +1,110 @@
+/**
+ * What a person did with a field of the served page before the page was live (#2874). The browser draws a field as soon as its
+ * markup arrives, and the page's module comes when the network brings it, so what is typed, ticked or picked in between is said to
+ * nobody. Hydration leaves it in the field, or hands it to the one it draws there, and once the page is mounted each such field
+ * says so itself, with the events the browser sent when nothing listened.
+ */
+
+import { keepTheCaret } from './caret';
+
+/**
+ * The attributes of `field` a person changed, which are theirs: its live state stands apart from what its markup alone shows,
+ * which is not always what it says, since a range with no value stands at its middle and a list with none picked shows its first.
+ * Empty for a field nobody used, and for what is no field.
+ */
+export function usedByThePerson(field: Element): string[] {
+  if (field instanceof HTMLTextAreaElement)
+    return field.value === field.defaultValue ? [] : ['value'];
+  if (field instanceof HTMLSelectElement) {
+    const { options } = asServed(field);
+    return [...field.options].some((option, at) => option.selected !== options[at].selected)
+      ? ['value']
+      : [];
+  }
+  if (!(field instanceof HTMLInputElement)) return [];
+  const used: string[] = [];
+  if (field.value !== field.defaultValue && field.value !== asServed(field).value)
+    used.push('value');
+  if (field.checked !== field.defaultChecked) used.push('checked');
+  return used;
+}
+
+/** `field` as its markup alone makes it, whatever a person did with it since. */
+function asServed<T extends Element>(field: T): T {
+  const markup = document.createElement('template');
+  markup.innerHTML = field.outerHTML;
+  return markup.content.firstElementChild as T;
+}
+
+/**
+ * Draws the client's part where the server's `served` stands, with `draw`, and hands each field of it what the person did with
+ * the one it replaces: the value, the ticks, the picks, and the focus with its caret, so who is typing goes on. Answers the
+ * fields that took something. The two parts may differ, so a field is known by what names it, and one that is not told apart
+ * from the others takes nothing: words in a field they were not written in are worse than words written again.
+ */
+export function drawOver(served: Element, draw: () => Element): Element[] {
+  const { activeElement } = document;
+  const before = fieldsByName(served);
+  const after = fieldsByName(draw());
+  const used: Element[] = [];
+  for (const [name, fields] of before) {
+    const drawn = after.get(name);
+    if (drawn?.length !== fields.length) continue;
+    fields.forEach((from, at) => {
+      const to = drawn[at];
+      if (usedByThePerson(from).length > 0) {
+        handOver(from, to);
+        used.push(to);
+      }
+      if (from !== activeElement) return;
+      to.focus({ preventScroll: true });
+      keepTheCaret(from, to);
+    });
+  }
+  return used;
+}
+
+type Field = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
+
+const FIELD = 'input, textarea, select';
+const NAMES = ['id', 'name', 'type', 'aria-label', 'placeholder'];
+
+function fieldsByName(part: Element): Map<string, Field[]> {
+  const fields = new Map<string, Field[]>();
+  const found = part.matches(FIELD) ? [part as Field] : part.querySelectorAll<Field>(FIELD);
+  for (const field of found) {
+    const name = [field.tagName, ...NAMES.map((said) => field.getAttribute(said))].join('\n');
+    fields.set(name, [...(fields.get(name) ?? []), field]);
+  }
+  return fields;
+}
+
+function handOver(from: Field, to: Field): void {
+  if (from instanceof HTMLSelectElement) {
+    [...(to as HTMLSelectElement).options].forEach(
+      (option, at) => (option.selected = !!from.options[at]?.selected),
+    );
+  } else if (from instanceof HTMLInputElement && from.type === 'file') {
+    (to as HTMLInputElement).files = from.files;
+  } else {
+    to.value = from.value;
+    if (from instanceof HTMLInputElement) (to as HTMLInputElement).checked = from.checked;
+  }
+}
+
+/**
+ * Says to the page what was done with `fields`, in the order of the document, as the browser would have: `input`, and `change`
+ * for one the person is done with. A field that still has the focus says `change` by itself, as it loses it.
+ */
+export function sayWhatWasUsed(fields: readonly Element[]): void {
+  for (const field of fields) {
+    const typed =
+      field instanceof HTMLTextAreaElement ||
+      (field instanceof HTMLInputElement && !/^(checkbox|radio|file)$/.test(field.type));
+    // Of a group, the browser tells the one that is picked, and not the one that no longer is.
+    if (field instanceof HTMLInputElement && field.type === 'radio' && !field.checked) continue;
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+    if (!typed || field !== document.activeElement)
+      field.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+}

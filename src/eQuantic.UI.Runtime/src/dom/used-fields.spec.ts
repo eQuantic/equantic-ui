@@ -1,0 +1,215 @@
+/**
+ * What each kind of field says of what a person did with it before the page was live (#2874): the events the browser sent when
+ * nothing listened, and none for a field nobody used, whatever the browser itself shows in it.
+ */
+
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { EventHandler, HtmlNode } from '../core/types';
+import { UNMEASURED_MARK, type HydrationResult } from './reconciler';
+import { RenderManager } from './renderer';
+import { sayWhatWasUsed } from './used-fields';
+
+let heard: string[] = [];
+
+/** The client's tree over `element`, with a handler of its own on each field. */
+function treeOf(element: Element): HtmlNode {
+  const says = (event: string): EventHandler =>
+    ((value: unknown) =>
+      heard.push(`${element.id} ${event} ${String(value)}`)) as unknown as EventHandler;
+  return {
+    tag: element.tagName.toLowerCase(),
+    attributes: Object.fromEntries([...element.attributes].map(({ name, value }) => [name, value])),
+    events: /^(input|textarea|select)$/i.test(element.tagName)
+      ? { input: says('input'), change: says('change') }
+      : {},
+    children: [...element.childNodes].map((child) =>
+      child instanceof Element
+        ? treeOf(child)
+        : {
+            tag: '#text',
+            attributes: {},
+            events: {},
+            children: [],
+            textContent: child.textContent ?? '',
+          },
+    ),
+  };
+}
+
+const field = <T extends Element>(id: string): T => document.getElementById(id) as unknown as T;
+
+/** Serves `markup`, lets a person use it, and hydrates it with the client's tree, which is `client` where it is another. */
+function live(markup: string, use: () => void = () => {}, client = markup): HydrationResult {
+  document.body.innerHTML = `<div><form>${client}</form></div>`;
+  const tree = treeOf(document.body.querySelector('form')!);
+  document.body.innerHTML = `<div><form>${markup}</form></div>`;
+  const container = document.body.firstElementChild as HTMLElement;
+  use();
+  const result = new RenderManager().hydrate(tree, container);
+  expect(heard).toEqual([]);
+  sayWhatWasUsed(result.used);
+  return result;
+}
+
+describe('a field used before the page was live', () => {
+  beforeEach(() => (heard = []));
+  afterEach(() => (document.body.innerHTML = ''));
+
+  it('says it changed as the focus leaves it, and only that it was typed in while it has it', () => {
+    live('<input id="name"><textarea id="note">Dear</textarea>', () => {
+      field<HTMLInputElement>('name').value = 'Ada';
+      field<HTMLTextAreaElement>('note').value = 'Dear Ana';
+      field<HTMLTextAreaElement>('note').focus();
+    });
+    expect(heard).toEqual(['name input Ada', 'name change Ada', 'note input Dear Ana']);
+  });
+
+  it('says a box that was ticked and one that was cleared', () => {
+    live('<input id="news" type="checkbox"><input id="terms" type="checkbox" checked>', () => {
+      field<HTMLInputElement>('news').checked = true;
+      field<HTMLInputElement>('news').focus();
+      field<HTMLInputElement>('terms').checked = false;
+    });
+    expect(heard).toEqual([
+      'news input true',
+      'news change true',
+      'terms input false',
+      'terms change false',
+    ]);
+  });
+
+  it('says the radio that was picked, and nothing of the one that no longer is', () => {
+    live(
+      '<input id="card" type="radio" name="by" value="card" checked>' +
+        '<input id="cash" type="radio" name="by" value="cash">',
+      () => (field<HTMLInputElement>('cash').checked = true),
+    );
+    expect(heard).toEqual(['cash input cash', 'cash change cash']);
+  });
+
+  it('says what was picked in a list', () => {
+    const options =
+      '<option value="pt">Portugal</option><option value="br">Brazil</option><option value="fr">France</option>';
+    live(`<select id="first">${options}</select><select id="other">${options}</select>`, () => {
+      field<HTMLSelectElement>('other').value = 'br';
+    });
+    expect(heard).toEqual(['other input br', 'other change br']);
+    expect(field<HTMLSelectElement>('other').value).toBe('br');
+  });
+
+  it('is not one whose value the browser writes by itself', () => {
+    live(
+      '<input id="level" type="range" min="0" max="10"><input id="ink" type="color">' +
+        '<input id="age" type="number" value="old"><input id="day" type="date" value="soon">' +
+        '<select id="empty"></select><input id="kept" value="as served">',
+    );
+    expect(heard).toEqual([]);
+  });
+
+  it('is a range that was moved', () => {
+    live('<input id="level" type="range" min="0" max="10">', () => {
+      field<HTMLInputElement>('level').value = '8';
+    });
+    expect(heard).toEqual(['level input 8', 'level change 8']);
+  });
+});
+
+/** The server draws a part on widths it could not measure, or another tree than the client's, and the client draws its own. */
+describe('a field used in a part the client draws again', () => {
+  beforeEach(() => {
+    heard = [];
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+  });
+  afterEach(() => {
+    document.body.innerHTML = '';
+    vi.restoreAllMocks();
+  });
+
+  /** Types in the field and stands in the middle of the word. */
+  function typeIn(id: string, words: string): void {
+    const typed = field<HTMLInputElement>(id);
+    typed.value = words;
+    typed.focus();
+    typed.setSelectionRange(1, 3, 'backward');
+  }
+
+  it.each<[string, string, string, boolean]>([
+    [
+      'where the server could not measure',
+      `<div ${UNMEASURED_MARK}><p>Name</p><input id="name"></div><input id="city">`,
+      '<div><p>Name</p><input id="name"></div><input id="city">',
+      true,
+    ],
+    [
+      'where the whole page is drawn again',
+      '<p>Name</p><input id="name"><input id="city">',
+      '<h2>Name</h2><p>Your own</p><input id="city"><input id="name">',
+      false,
+    ],
+  ])('is handed what was typed, with the caret: %s', (_, markup, client, adopted) => {
+    let served: Element | null = null;
+    const result = live(
+      markup,
+      () => {
+        typeIn('name', 'Ada');
+        served = field('name');
+      },
+      client,
+    );
+
+    expect(result.success).toBe(adopted);
+    const drawn = field<HTMLInputElement>('name');
+    expect(drawn).not.toBe(served);
+    expect([drawn.value, field<HTMLInputElement>('city').value]).toEqual(['Ada', '']);
+    expect(document.activeElement).toBe(drawn);
+    expect([drawn.selectionStart, drawn.selectionEnd, drawn.selectionDirection]).toEqual([
+      1,
+      3,
+      'backward',
+    ]);
+    expect(heard).toEqual(['name input Ada']);
+  });
+
+  it('is handed the tick, the pick and the lines', () => {
+    const fields =
+      '<input id="terms" type="checkbox"><input id="card" type="radio" name="by" checked>' +
+      '<input id="cash" type="radio" name="by"><textarea id="note"></textarea>' +
+      '<select id="country"><option value="pt">Portugal</option><option value="br">Brazil</option></select>';
+    live(
+      `<div ${UNMEASURED_MARK}>${fields}</div>`,
+      () => {
+        field<HTMLInputElement>('terms').checked = true;
+        field<HTMLInputElement>('cash').checked = true;
+        field<HTMLTextAreaElement>('note').value = 'Ring twice';
+        field<HTMLSelectElement>('country').value = 'br';
+      },
+      `<div>${fields}</div>`,
+    );
+
+    expect(field<HTMLInputElement>('terms').checked).toBe(true);
+    expect(field<HTMLInputElement>('cash').checked).toBe(true);
+    expect(field<HTMLInputElement>('card').checked).toBe(false);
+    expect(heard.filter((said) => said.includes('input'))).toEqual([
+      'terms input true',
+      'cash input on',
+      'note input Ring twice',
+      'country input br',
+    ]);
+  });
+
+  it('takes nothing that may have been written in another', () => {
+    const quantity = '<input aria-label="Quantity">';
+    live(
+      `<div ${UNMEASURED_MARK}>${quantity}${quantity}</div>`,
+      () => (document.querySelectorAll('input')[1].value = '12'),
+      `<div>${quantity}${quantity}${quantity}</div>`,
+    );
+
+    expect([...document.querySelectorAll('input')].map((input) => input.value)).toEqual([
+      '',
+      '',
+      '',
+    ]);
+    expect(heard).toEqual([]);
+  });
+});

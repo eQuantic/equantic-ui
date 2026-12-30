@@ -23,6 +23,7 @@ import type { HtmlNode, RenderContext } from './types';
 import type { VisualNodeValue } from '../shared/nodes';
 import { RenderManager } from '../dom/renderer';
 import type { HydrationResult } from '../dom/reconciler';
+import { sayWhatWasUsed } from '../dom/used-fields';
 import { ElementRoots, enterPass, exitPass, lowerRoot } from '../shared/element-roots';
 import { renderComponentFailure } from '../shared/component-boundary';
 import { StatelessComponent, UiComponent } from './component';
@@ -134,6 +135,7 @@ export class LayoutHost {
   hydrate(container: HTMLElement): HydrationResult {
     const result = this.renderManager.hydrate(this.render(), container);
     this.mounted = true;
+    sayWhatWasUsed(result.used);
     return result;
   }
 

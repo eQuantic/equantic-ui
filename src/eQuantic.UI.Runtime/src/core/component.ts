@@ -8,6 +8,7 @@ import type { CrossAlignValue } from '../shared/enums.generated';
 import type { ComponentElement } from '../shared/components/ComponentElement';
 import type { GlobalKey } from '../shared/vocabulary';
 import { RenderManager } from '../dom/renderer';
+import { sayWhatWasUsed } from '../dom/used-fields';
 import type { HydrationResult } from '../dom/reconciler';
 import { getRootServiceProvider, ServiceProvider } from './service-provider';
 import { hydrateValue } from '../utils/hydrate-value';
@@ -523,12 +524,10 @@ export abstract class StatelessComponent extends UiComponent {
   mount(container: HTMLElement): void {
     // Check if we should hydrate (SSR content exists)
     if (this._renderManager.canHydrate(container)) {
-      const node = this.render();
-      this._renderManager.hydrate(node, container);
-    } else {
-      const node = this.render();
-      this._renderManager.mount(node, container);
+      this.hydrate(container);
+      return;
     }
+    this._renderManager.mount(this.render(), container);
     this._mounted = true;
   }
 
@@ -542,6 +541,7 @@ export abstract class StatelessComponent extends UiComponent {
     const node = this.render();
     const result = this._renderManager.hydrate(node, container);
     this._mounted = true;
+    sayWhatWasUsed(result.used);
     return result;
   }
 
@@ -754,12 +754,11 @@ export abstract class StatefulComponent extends UiComponent {
   }
 
   mount(container: HTMLElement): void {
-    const node = this.render();
     if (this._renderManager.canHydrate(container)) {
-      this._renderManager.hydrate(node, container);
-    } else {
-      this._renderManager.mount(node, container);
+      this.hydrate(container);
+      return;
     }
+    this._renderManager.mount(this.render(), container);
     this._mounted = true;
     // The root has no parent to mount it — see notifyMounted.
     this.notifyMounted();
@@ -770,6 +769,8 @@ export abstract class StatefulComponent extends UiComponent {
     this._mounted = true;
     // The root has no parent to mount it — see notifyMounted.
     this.notifyMounted();
+    // Last, so what the person did is the later word over what the page wrote as it mounted, as a gesture made now would be.
+    sayWhatWasUsed(result.used);
     return result;
   }
 

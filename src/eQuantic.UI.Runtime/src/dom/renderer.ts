@@ -6,6 +6,7 @@
 
 import { HtmlNode } from '../core/types';
 import { childrenOf, getReconciler, HydrationResult } from './reconciler';
+import { drawOver } from './used-fields';
 import { releaseDetachedScrollViewports } from '../shared/scroll-viewports';
 import { releaseSurfaces } from '../shared/surfaces';
 
@@ -160,12 +161,16 @@ export class RenderManager {
       console.warn('[eQuantic.UI] Hydration warnings:', result.warnings);
       console.warn('[eQuantic.UI] Falling back to full re-render');
       // Fallback: do a full mount if hydration fails
-      this.mount(node, container);
+      const used = drawOver(container, () => {
+        this.mount(node, container);
+        return container;
+      });
       return {
         success: false,
         attachedListeners: 0,
         warnings: [...result.warnings, 'Fell back to full re-render'],
         differences: result.differences,
+        used,
       };
     }
 
