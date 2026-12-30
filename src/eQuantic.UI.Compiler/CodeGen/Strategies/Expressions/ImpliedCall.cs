@@ -8,7 +8,8 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies.Expressions;
 /// The call of a member C# finds by its name and calls where the code writes none: the <c>Add</c> of an element
 /// (<see cref="AddedElement"/>) and the <c>GetAwaiter</c> of what is awaited (<see cref="AwaiterOfAType"/>). It is lowered as the
 /// same call written out is: an extension's, of either kind, through its home with the receiver first, and any other through the
-/// name the method holds on its type's twin.
+/// name the method holds on its type's twin. One that stays on the server is refused by what asks every call the code does not name
+/// (<see cref="UnnamedCalls"/>).
 /// </summary>
 internal static class ImpliedCall
 {
@@ -35,7 +36,6 @@ internal static class ImpliedCall
             return extension is null ? null : InvocationStrategy.Extension(extension, extension.Name,
                 VariableReference.Given(VariableReference.ReceiverOf(extension), receiver), taken(extension), at, context);
         }
-        if (method.ReportIfHostOnly(at, context, type)) return JsExpr.Literal("undefined");
         return TwinCarries(method.ContainingType)
             ? JsExpr.Call(JsExpr.Member(receiver, TwinMethodName.Of(method)), taken(method))
             : null;

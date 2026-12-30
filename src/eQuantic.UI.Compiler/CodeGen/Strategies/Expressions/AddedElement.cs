@@ -57,8 +57,6 @@ internal static class AddedElement
                 ? taken
                 : VariableReference.Given(method, parts.Select(convert));
 
-        // A collection of .NET's, or its interface, has a lowering of its own below, which asks nothing of what may stand behind it.
-        if (add?.ReportIfHostOnly(at, context, targetType) == true) return JsExpr.Literal("undefined");
         var declaring = add?.ContainingType;
         if (add is null ? targetType.IsDictionary() : declaring.IsDictionary())
             return parts.Count == 2 ? Types.DictionaryStrategy.Add(receiver, convert(parts[0]), convert(parts[1])) : null;

@@ -50,7 +50,6 @@ internal static class CollectionOfAType
         JsExpr Argument(ExpressionSyntax argument) => argument == collection
             ? JsExpr.Array(elements.Select(one => element(one, held)).ToList())
             : VariableReference.Argument(argument, context);
-        if (makes.ReportIfHostOnly(collection, context)) return JsExpr.Literal("undefined");
         return BoundArguments.Of(makes, arguments, Argument) is { } bound
             ? InvocationStrategy.OfATwin(makes, bound.InParameterOrder(), collection, context)
             : JsExpr.Opaque(context.Unhandled(collection, "collection expression"));
@@ -87,9 +86,19 @@ internal static class CollectionOfAType
 
     /// <summary>The methods C# calls to make <paramref name="collection"/>: the builder's, or the <c>Add</c> of each element.</summary>
     public static IEnumerable<ISymbol?> Called(CollectionExpressionSyntax collection, SemanticModel model) =>
-        model.GetOperation(collection) is ICollectionExpressionOperation { Type: INamedTypeSymbol type, ConstructMethod: { } makes } && ImpliedCall.TwinCarries(type)
-            ? makes.MethodKind == MethodKind.Constructor ? [makes, .. Bound(type, collection, model)?.Select(bound => bound.Add) ?? []] : [makes]
+        model.GetOperation(collection) is ICollectionExpressionOperation { Type: INamedTypeSymbol type, ConstructMethod: { } makes } made && ImpliedCall.TwinCarries(type)
+            ? [makes, .. Adds(made, model).Select(added => added.Add)]
             : [];
+
+    /// <summary>Each element of <paramref name="made"/> with the <c>Add</c> C# calls for it, where the type is made by its constructor.</summary>
+    public static IEnumerable<(CollectionElementSyntax Element, IMethodSymbol Add)> Adds(ICollectionExpressionOperation made, SemanticModel model)
+    {
+        if (made is not { Type: INamedTypeSymbol type, ConstructMethod.MethodKind: MethodKind.Constructor, Syntax: CollectionExpressionSyntax collection }
+            || !ImpliedCall.TwinCarries(type) || Bound(type, collection, model) is not { } bound)
+            yield break;
+        foreach (var (element, (add, _)) in collection.Elements.Where(one => one is not WithElementSyntax).Zip(bound))
+            if (add is not null) yield return (element, add);
+    }
 
     /// <summary>
     /// The <c>Add</c> C# calls for each element of <paramref name="collection"/>, which the bound tree does not name, with the call it

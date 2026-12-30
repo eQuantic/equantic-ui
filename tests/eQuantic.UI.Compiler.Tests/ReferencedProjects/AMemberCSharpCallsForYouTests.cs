@@ -170,14 +170,16 @@ public sealed class AMemberCSharpCallsForYouTests
             line.StartsWith(solution.FileOf("App", "Screens/Home.cs") + "(") && line.Contains("error EQ2010") && line.Contains(member), built.Errors);
     }
 
-    /// <summary>An array is walked by .NET's own enumerator, which no cursor of the app's can be. A sequence may be anyone's.</summary>
+    /// <summary>An array is walked by .NET's own enumerator, which no cursor of the app's can be, cast to a sequence or not. A sequence held
+    /// as one may be anyone's.</summary>
     [Theory]
     [InlineData("new[] { 1, 2 }", false)]
     [InlineData("(int[])[1, 2]", false)]
-    [InlineData("(IEnumerable<int>)new[] { 1, 2 }", true)]
+    [InlineData("(IEnumerable<int>)new[] { 1, 2 }", false)]
+    [InlineData("_any", true)]
     public void ALoop_AsksWhatCanWalkIt(string over, bool refused)
     {
-        using var solution = Of(false, $"    public async Task<string> Go() {{ await Task.Yield(); var n = 0; foreach (var x in {over}) n += x; return n.ToString(); }}");
+        using var solution = Of(false, $"    private readonly IEnumerable<int> _any = new List<int> {{ 1 }};\n    public async Task<string> Go() {{ await Task.Yield(); var n = 0; foreach (var x in {over}) n += x; return n.ToString(); }}");
         var built = solution.Build();
 
         built.Failed.Should().Be(refused, built.Errors);
@@ -271,19 +273,29 @@ public sealed class AMemberCSharpCallsForYouTests
         built.Module("Home").Should().Contain("await new Work().getAwaiter()");
     }
 
-    /// <summary>What a member holds may be any collection its interface lets it be, one whose <c>Add</c> stays on the server among
-    /// them.</summary>
-    [Fact]
-    public void AMembersOwnCollection_IsAskedWhatStandsBehindIt()
+    /// <summary>What a member holds may be any collection its interface lets it be, one that keeps a method on the server among them. It is asked
+    /// where the code calls the method through the interface (#3369), and where C# does.</summary>
+    [Theory]
+    [InlineData("Add", "return new Crate { Items = { 1 } }.Items.Count.ToString();")]
+    [InlineData("Add", "var crate = new Crate(); crate.Items.Add(1); return \"\" + crate.Items.Count;")]
+    [InlineData("Add", "System.Action<int> add = new Crate().Items.Add; add(1); return \"\";")]
+    [InlineData("Remove", "return \"\" + new Crate().Items.Remove(1);")]
+    [InlineData("Clear", "new Crate().Items.Clear(); return \"\";")]
+    [InlineData("Contains", "return \"\" + new Crate().Items.Contains(1);")]
+    [InlineData("CopyTo", "var to = new int[1]; new Crate().Items.CopyTo(to, 0); return \"\" + to[0];")]
+    public void ACollectionHeldAsItsInterface_IsAskedWhatStandsBehindIt(string marked, string body)
     {
-        using var solution = Of(false, "    public string Go() => new Crate { Items = { 1 } }.Items.Count.ToString();",
-            more: "public sealed class Crate { public ICollection<int> Items { get; } = new Kept(); }\npublic sealed class Kept : ICollection<int> { public List<int> Its = new(); [ServerOnly] public void Add(int x) => Its.Add(x); "
-                + "public int Count => Its.Count; public bool IsReadOnly => false; public void Clear() => Its.Clear(); public bool Contains(int x) => Its.Contains(x); public void CopyTo(int[] to, int at) => Its.CopyTo(to, at); "
-                + "public bool Remove(int x) => Its.Remove(x); public IEnumerator<int> GetEnumerator() { foreach (var x in Its) yield return x; } IEnumerator IEnumerable.GetEnumerator() => GetEnumerator(); }");
+        string On(string method) => method == marked ? "[ServerOnly] " : "";
+        using var solution = Of(false, "    public string Go() { " + body + " }",
+            more: "public sealed class Crate { public ICollection<int> Items { get; } = new Kept(); }\npublic sealed class Kept : ICollection<int> { public List<int> Its = new(); "
+                + On("Add") + "public void Add(int x) => Its.Add(x); public int Count => Its.Count; public bool IsReadOnly => false; "
+                + On("Clear") + "public void Clear() => Its.Clear(); " + On("Contains") + "public bool Contains(int x) => Its.Contains(x); "
+                + On("CopyTo") + "public void CopyTo(int[] to, int at) => Its.CopyTo(to, at); " + On("Remove") + "public bool Remove(int x) => Its.Remove(x); "
+                + "public IEnumerator<int> GetEnumerator() { foreach (var x in Its) yield return x; } IEnumerator IEnumerable.GetEnumerator() => GetEnumerator(); }");
         var built = solution.Build();
 
         built.Errors.Split('\n', StringSplitOptions.RemoveEmptyEntries).Should().ContainSingle(built.Errors)
-            .Which.Should().Contain("error EQ2010").And.Contain("Kept.Add");
+            .Which.Should().Contain("error EQ2010").And.Contain("Kept." + marked);
     }
 
     /// <summary>A type parameter's own type is erased, so nothing says what the expression makes.</summary>

@@ -195,13 +195,19 @@ internal static class IterableTwin
     /// <summary>Whether <paramref name="type"/>'s twin answers <paramref name="contract"/>, the non-generic
     /// <c>IEnumerable.GetEnumerator()</c> or <c>IEnumerator.Current</c>, with what the generic one's answers
     /// (<see cref="HeldOnce"/>), so nothing in the browser asks for it.</summary>
-    public static bool AnswersWithTheGenericOne(INamedTypeSymbol type, ISymbol contract) =>
+    public static bool AnswersWithTheGenericOne(INamedTypeSymbol type, ISymbol contract) => GenericAnswer(type, contract) is not null;
+
+    /// <summary>The member of <paramref name="type"/> that answers the generic interface's member of the name
+    /// <paramref name="contract"/> has on the non-generic one, which is what the browser walks for both, or null.</summary>
+    internal static ISymbol? GenericAnswer(INamedTypeSymbol type, ISymbol contract) =>
         contract.ContainingType.SpecialType switch
         {
             SpecialType.System_Collections_IEnumerable => Over(type, SpecialType.System_Collections_Generic_IEnumerable_T),
             SpecialType.System_Collections_IEnumerator => Over(type, SpecialType.System_Collections_Generic_IEnumerator_T),
             _ => [],
-        } is [var generic, ..] && !generic.GetMembers(contract.Name).IsEmpty;
+        } is [var generic, ..] && generic.GetMembers(contract.Name).FirstOrDefault() is { } asked
+            ? type.FindImplementationForInterfaceMember(asked) ?? asked
+            : null;
 
     /// <summary>The member <paramref name="type"/> implements <paramref name="face"/>'s member of
     /// <paramref name="name"/> with, or null.</summary>
@@ -252,13 +258,14 @@ internal static class IterableTwin
     /// Refuses a <c>foreach</c> or <c>await foreach</c> whose bound enumeration protocol reaches a
     /// <c>[ServerOnly]</c> method or type: <c>GetEnumerator</c>/<c>GetAsyncEnumerator</c> (instance,
     /// interface or extension), <c>MoveNext</c>/<c>MoveNextAsync</c>, <c>Current</c> or
-    /// <c>Dispose</c>/<c>DisposeAsync</c>. A loop over an array walks the array, by no enumerator an app can have written: asked of
-    /// the <c>IEnumerator</c> an array is said to answer, a marked cursor anywhere in the app refused it (#3291).
+    /// <c>Dispose</c>/<c>DisposeAsync</c>. One over a sequence .NET makes, an array's among them, is walked by no enumerator an app can have
+    /// written (<see cref="SequenceOfDotNet"/>): asked of the <c>IEnumerator</c> an array is said to answer, a marked cursor anywhere in the
+    /// app refused it (#3291).
     /// </summary>
     public static void FenceForEach(CommonForEachStatementSyntax statement, ITypeSymbol? collection,
         ConversionContext context)
     {
-        if (collection is IArrayTypeSymbol) return;
+        var isDotNets = SequenceOfDotNet.Is(statement.Expression, context);
         if (context.SemanticHelper.ForEachInfo(statement) is not { GetEnumeratorMethod: { } bound } info)
         {
             FenceEnumeration(collection, statement.Expression, context);
@@ -277,6 +284,7 @@ internal static class IterableTwin
         }
         else
         {
+            if (isDotNets) return;
             bound.ReportIfHostOnly(statement.Expression, context, collection);
         }
         if (context.Diagnostics.Count > before) return;
@@ -289,11 +297,23 @@ internal static class IterableTwin
     /// <summary>
     /// Refuses an implicit iteration (a collection expression spread <c>[.. xs]</c> or a LINQ source) over a
     /// sequence whose <c>GetEnumerator()</c> or enumerator protocol (<c>MoveNext</c>, <c>Current</c>,
-    /// <c>Dispose</c>) is <c>[ServerOnly]</c>.
+    /// <c>Dispose</c>) is <c>[ServerOnly]</c>. A sequence .NET makes is walked by .NET's own (<see cref="SequenceOfDotNet"/>), and one
+    /// of a type parameter by what the parameter is constrained to.
     /// </summary>
     public static void FenceEnumeration(ITypeSymbol? sequence, SyntaxNode at, ConversionContext context)
     {
-        if (sequence.UnwrapNullable() is not INamedTypeSymbol named) return;
+        if (at is ExpressionSyntax written && SequenceOfDotNet.Is(written, context)) return;
+        var before = context.Diagnostics.Count;
+        foreach (var said in sequence.TypesItSays())
+        {
+            // Whatever is walked is all that the parameter is constrained to, and not one of them alone.
+            FenceWalk(said, sequence is ITypeParameterSymbol ? sequence : said, at, context);
+            if (context.Diagnostics.Count > before) return;
+        }
+    }
+
+    private static void FenceWalk(INamedTypeSymbol named, ITypeSymbol through, SyntaxNode at, ConversionContext context)
+    {
         var enumerator = named.TypeKind == TypeKind.Interface
             ? named.GetMembers("GetEnumerator").OfType<IMethodSymbol>().FirstOrDefault()
               ?? named.AllInterfaces.SelectMany(face => face.GetMembers("GetEnumerator")).OfType<IMethodSymbol>().FirstOrDefault()
@@ -301,7 +321,7 @@ internal static class IterableTwin
                 .FirstOrDefault(method => method is { IsStatic: false, Parameters.Length: 0 });
         if (enumerator is null) return;
         var before = context.Diagnostics.Count;
-        enumerator.ReportIfHostOnly(at, context, named);
+        enumerator.ReportIfHostOnly(at, context, through);
         if (context.Diagnostics.Count > before || enumerator.ReturnType.UnwrapNullable() is not INamedTypeSymbol cursor) return;
         ProtocolMethod(cursor, "MoveNext")?.ReportIfHostOnly(at, context, cursor);
         var current = ProtocolProperty(cursor, "Current");

@@ -26,10 +26,7 @@ internal static class AwaiterOfAType
         if (IsAPromise(asked.ReturnType)) return awaiter;
         if (asked.ReturnType is not INamedTypeSymbol own || !ImpliedCall.TwinCarries(own)) return Refused(awaited, asked.ReturnType, context);
 
-        // Each is on the twin, or the wait has no answer: one that stays on the server is refused here.
-        var called = AskedOf(info, own);
-        if (called.Any(member => member?.ReportIfHostOnly(awaited, context, own) == true)) return JsExpr.Literal("undefined");
-        var members = called.Select(member => member switch
+        var members = AskedOf(info, own).Select(member => member switch
         {
             IMethodSymbol method => TwinMethodName.Of(method),
             { } property => property.MemberTwinName(),
