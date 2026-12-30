@@ -91,30 +91,6 @@ public class InitializerExpressionStrategy : IExpressionIrStrategy
                         : context.Converter.ConvertIr(assignment.Right);
                     if (propName == "Children" && IsEmptyObject(value)) value = JsExpr.Array([]);
 
-                    // Event handler binding: Use semantic model to detect delegate/action assignments
-                    var isEventHandler = false;
-                    var leftType = context.SemanticHelper.GetType(assignment.Left);
-                    if (leftType != null)
-                    {
-                        if (leftType.TypeKind == TypeKind.Delegate) isEventHandler = true;
-                        else if ((leftType.Name == "Action" || leftType.Name == "Func") && context.SemanticHelper.IsSystemType(leftType))
-                            isEventHandler = true;
-                    }
-
-                    if (isEventHandler)
-                    {
-                        var rightSymbol = context.SemanticHelper.GetSymbol(assignment.Right);
-                        if (rightSymbol is IMethodSymbol methodSymbol && !methodSymbol.IsStatic)
-                        {
-                            // If it's an instance method reference and not already bound or a lambda
-                            var text = JsExprWriter.Write(value);
-                            if (!text.Contains("=>") && !text.Contains("function") && !text.Contains(".bind("))
-                            {
-                                value = JsExpr.Call(JsExpr.Member(value, "bind"), JsExpr.This);
-                            }
-                        }
-                    }
-
                     props.Add(new JsProperty(propName.ToCamelCase(), value));
                 }
             }
