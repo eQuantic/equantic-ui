@@ -45,11 +45,13 @@ own with its operands as they are: an `int` settled is an integer to an engine, 
 **Between statements, the C# decides.** `s ^= s << 13; s ^= s >> 17; s ^= s << 5;` is one run in three statements. `SettledRun` leaves
 the settling to the next statement where both write the same field, local or parameter and the next one is made of literals, locals and
 that variable under 32-bit operators alone, so nothing between the two can read the number, refuse, or run code. A property is out,
-since its setter is handed the value. A debugger stopped between the two shows the number with its sign.
+since its setter is handed the value. The variable is reached by its name, or as a field of `this` or of a name: `Next().Seed = …` twice
+is written with one text and may be two objects, the first of which would keep a number nothing settles. A debugger stopped between the two shows the number with its sign.
 
 **The position is checked in the write.** `$0[$1 >= 0 && $1 < $0?.length ? $1 : $eq.collections.arrayIndex($0, $1)] = $2` is dart2js's
 answer as an expression: the comparison is the loop's own, and the shared function runs to refuse, with the exception and the message
-it always gave. C# checks a plain write once its value ran, so the value is a constant before it (`JsTemplate.PartsFirst`), and a
+it always gave. A null array has no length to compare with (`?.`), so it goes to that function too and is refused in .NET's words, and
+not in the engine's, which each browser words its own way. C# checks a plain write once its value ran, so the value is a constant before it (`JsTemplate.PartsFirst`), and a
 compound checks where it reads the element, as before. Three limits:
 
 - *A number or a boolean.* Any other element costs more than the call, a value kept in a constant loses the type TypeScript gave it

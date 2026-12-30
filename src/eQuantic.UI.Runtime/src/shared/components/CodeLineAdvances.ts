@@ -6,7 +6,7 @@ export class CodeLineAdvances {
         this._cells = cells;
         this._measure = measure;
         this._advances = new Array(cells.count + 1 | 0).fill(0);
-        for (let i = 1; i < this._advances.length; i = i + 1 | 0) { const $0 = this._advances, $1 = i, $2 = NaN; ($0[$1 >= 0 && $1 < $0.length ? $1 : $eq.collections.arrayIndex($0, $1)] = $2); }
+        for (let i = 1; i < this._advances.length; i = i + 1 | 0) { const $0 = this._advances, $1 = i, $2 = NaN; ($0[$1 >= 0 && $1 < $0?.length ? $1 : $eq.collections.arrayIndex($0, $1)] = $2); }
     }
 
     _cells: CodeLineCells = null!;
@@ -26,7 +26,7 @@ export class CodeLineAdvances {
         if (!Number.isNaN(advance)) return advance;
         let column = index < this._cells.count ? this._cells.elementAt(index).start : this._cells.text.length;
         advance = this._measure($eq.text.substring(this._cells.text, 0, column));
-        { const $0 = this._advances; ($0[index >= 0 && index < $0.length ? index : $eq.collections.arrayIndex($0, index)] = advance); }
+        { const $0 = this._advances; ($0[index >= 0 && index < $0?.length ? index : $eq.collections.arrayIndex($0, index)] = advance); }
         return advance;
     }
 

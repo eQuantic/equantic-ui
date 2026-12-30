@@ -60,7 +60,7 @@ export class SliverList extends Sliver {
     starts() {
         if (!(this._starts == null)) return this._starts;
         let starts = new Array(this.count + 1 | 0).fill(0);
-        for (let i = 0; i < this.count; i = i + 1 | 0) { const $0 = starts, $1 = i + 1 | 0, $2 = Math.fround(starts[i] + Math.max(0, (this.itemExtentBuilder!)(i))); ($0[$1 >= 0 && $1 < $0.length ? $1 : $eq.collections.arrayIndex($0, $1)] = $2); }
+        for (let i = 0; i < this.count; i = i + 1 | 0) { const $0 = starts, $1 = i + 1 | 0, $2 = Math.fround(starts[i] + Math.max(0, (this.itemExtentBuilder!)(i))); ($0[$1 >= 0 && $1 < $0?.length ? $1 : $eq.collections.arrayIndex($0, $1)] = $2); }
         this._starts = starts;
         return starts;
     }

@@ -18,15 +18,15 @@ export class CodeLineCells {
         let next = 0;
         for (let i = 0; i <= starts.length; i = i + 1 | 0) {
             let start = i < starts.length ? starts[i] : text.length;
-            { const $0 = this._columns; ($0[i >= 0 && i < $0.length ? i : $eq.collections.arrayIndex($0, i)] = start); }
-            { const $0 = this._ends, $1 = i, $2 = cell + said | 0; ($0[$1 >= 0 && $1 < $0.length ? $1 : $eq.collections.arrayIndex($0, $1)] = $2); }
-            { const $0 = this._carets, $1 = i, $2 = cell + said | 0; ($0[$1 >= 0 && $1 < $0.length ? $1 : $eq.collections.arrayIndex($0, $1)] = $2); }
+            { const $0 = this._columns; ($0[i >= 0 && i < $0?.length ? i : $eq.collections.arrayIndex($0, i)] = start); }
+            { const $0 = this._ends, $1 = i, $2 = cell + said | 0; ($0[$1 >= 0 && $1 < $0?.length ? $1 : $eq.collections.arrayIndex($0, $1)] = $2); }
+            { const $0 = this._carets, $1 = i, $2 = cell + said | 0; ($0[$1 >= 0 && $1 < $0?.length ? $1 : $eq.collections.arrayIndex($0, $1)] = $2); }
             while (next < $eq.collections.count(this.hints) && $eq.collections.item(this.hints, next).position.column <= start) {
                 said = said + $eq.collections.item(this.hints, next).cells | 0;
-                if ($eq.collections.item(this.hints, next).isAboutWhatFollows(start > 0 ? text[start - 1 | 0] : ' ', start < text.length ? text[start] : ' ')) { const $0 = this._carets, $1 = i, $2 = cell + said | 0; ($0[$1 >= 0 && $1 < $0.length ? $1 : $eq.collections.arrayIndex($0, $1)] = $2); }
+                if ($eq.collections.item(this.hints, next).isAboutWhatFollows(start > 0 ? text[start - 1 | 0] : ' ', start < text.length ? text[start] : ' ')) { const $0 = this._carets, $1 = i, $2 = cell + said | 0; ($0[$1 >= 0 && $1 < $0?.length ? $1 : $eq.collections.arrayIndex($0, $1)] = $2); }
                 next = next + 1 | 0;
             }
-            { const $0 = this._cells, $1 = i, $2 = cell + said | 0; ($0[$1 >= 0 && $1 < $0.length ? $1 : $eq.collections.arrayIndex($0, $1)] = $2); }
+            { const $0 = this._cells, $1 = i, $2 = cell + said | 0; ($0[$1 >= 0 && $1 < $0?.length ? $1 : $eq.collections.arrayIndex($0, $1)] = $2); }
             if (i < starts.length) cell = cell + this.elementWidth(text, start, (i + 1 | 0) < starts.length ? starts[i + 1 | 0] : text.length, cell) | 0;
         }
     }

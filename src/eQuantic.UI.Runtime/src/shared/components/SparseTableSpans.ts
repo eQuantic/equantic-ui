@@ -13,8 +13,8 @@ export class SparseTableSpans extends TableSpans {
         this._extents = new Array(this._indices.length).fill(0);
         this._added = new Array(this._indices.length + 1 | 0).fill(0);
         for (let k = 0; k < this._indices.length; k = k + 1 | 0) {
-            { const $0 = this._extents, $1 = k, $2 = Math.max(0, $eq.mapGet(extents, this._indices[k])); ($0[$1 >= 0 && $1 < $0.length ? $1 : $eq.collections.arrayIndex($0, $1)] = $2); }
-            { const $0 = this._added, $1 = k + 1 | 0, $2 = this._added[k] + (this._extents[k] - this.extent); ($0[$1 >= 0 && $1 < $0.length ? $1 : $eq.collections.arrayIndex($0, $1)] = $2); }
+            { const $0 = this._extents, $1 = k, $2 = Math.max(0, $eq.mapGet(extents, this._indices[k])); ($0[$1 >= 0 && $1 < $0?.length ? $1 : $eq.collections.arrayIndex($0, $1)] = $2); }
+            { const $0 = this._added, $1 = k + 1 | 0, $2 = this._added[k] + (this._extents[k] - this.extent); ($0[$1 >= 0 && $1 < $0?.length ? $1 : $eq.collections.arrayIndex($0, $1)] = $2); }
         }
     }
 

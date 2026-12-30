@@ -3,12 +3,11 @@ import { ArcFlight$at } from "./ArcFlight$at";
 
 export class FlightPath {
     constructor(at: (arg1: Rect, arg2: Rect, arg3: number) => Rect) {
-        this._at = null!;
         $eq.guard.throwIfNull(at, 'at');
         this._at = at;
     }
 
-    _at!: (arg1: Rect, arg2: Rect, arg3: number) => Rect;
+    _at: (arg1: Rect, arg2: Rect, arg3: number) => Rect = null!;
     static $slots: any = null;
     static $failure: any = null;
 

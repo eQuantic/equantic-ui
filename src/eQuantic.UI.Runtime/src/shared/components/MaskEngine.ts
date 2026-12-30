@@ -665,7 +665,7 @@ export class MaskEngine {
                 input = $eq.text.toUpper(input);
             }
         }
-        { const $0 = this._text; ($0[position >= 0 && position < $0.length ? position : $eq.collections.arrayIndex($0, position)] = input); }
+        { const $0 = this._text; ($0[position >= 0 && position < $0?.length ? position : $eq.collections.arrayIndex($0, position)] = input); }
         if (!descriptor.isAssigned) {
             descriptor.isAssigned = true;
             this.assignedEditPositionCount = this.assignedEditPositionCount + 1 | 0;
@@ -677,7 +677,7 @@ export class MaskEngine {
         let descriptor = this._descriptors[position];
         if (!descriptor.isEditPosition || !descriptor.isAssigned) return;
         descriptor.isAssigned = false;
-        { const $0 = this._text, $1 = position, $2 = this.promptChar; ($0[$1 >= 0 && $1 < $0.length ? $1 : $eq.collections.arrayIndex($0, $1)] = $2); }
+        { const $0 = this._text, $1 = position, $2 = this.promptChar; ($0[$1 >= 0 && $1 < $0?.length ? $1 : $eq.collections.arrayIndex($0, $1)] = $2); }
         this.assignedEditPositionCount = this.assignedEditPositionCount - 1 | 0;
         if (descriptor.charType === 2) this._requiredCharCount = this._requiredCharCount - 1 | 0;
     }
