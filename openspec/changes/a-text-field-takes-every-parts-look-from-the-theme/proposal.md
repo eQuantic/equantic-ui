@@ -86,7 +86,7 @@ None.
 
 - **Public surface** (`eQuantic.UI.Primitives`): arrive `LabelPlacement`, `FieldParts`, `InputTheme.LabelPlacement`,
   `.LabelAlwaysRaised`, `.Rest`, `.Error`, `.ReadOnly`, `.Search`, `.Picker`, `.SupportingGap`, `.CutoutPadding`,
-  `.UnlabelledPadding`, `.MultilinePadding`, `.IconInset`, `BoxStyle.Populated`, `PartStyle.Populated`, `PartStyle.Caret`, `ContentStyle.Caret`,
+  `.UnlabelledPadding`, `.MultilinePadding`, `.MultilineAlign`, `.IconInset`, `BoxStyle.Populated`, `PartStyle.Populated`, `PartStyle.Caret`, `ContentStyle.Caret`,
   `StyleDiff.Type`, `PartDiff.Role`, `PartDiff.Type`, `Control.Populated`,
   `TextEntry.DrawsPlaceholder`, `TextEntry.ReadOnly`. `*REMOVED*`:
   `InputTheme.PaddingX`, `.PickerPaddingX`, `.PickerGap`, `.BorderWidth`, `.FocusBorderWidth`, `.BorderColor`,

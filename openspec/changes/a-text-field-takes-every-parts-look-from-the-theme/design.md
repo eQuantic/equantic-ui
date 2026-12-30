@@ -408,6 +408,14 @@ Read on the base this slice is written on, with #2570, #2728, #3010 and #3011 in
 - **Two gaps of the SDK the field met.** A lambda's parameter of a class the runtime provides crossed untyped, so a
   lambda handed to a transpiled component's constructor failed the runtime's `tsc`; eqc annotates it with the twin. The
   twin of `ContentStyle.Merge` answered only the hydrated shape; it answers a `ContentStyle` for two of them.
+- **Several lines are a field of one and the lines below its first** (#2836, #3198, on `main` since this design was
+  written). `MultilinePadding` null, which is the SDK's look, derives the top and the bottom from what a field of one line
+  keeps around its line inside its border. A new member, `MultilineAlign`, says where the leading and the trailing part
+  stand: null beside the first line, `Center` in the middle of them all, which Material states since Compose centres both
+  icons over the height (`Alignment.CenterVertically.align(leadingPlaceable.height, height)`). A prefix and a suffix are
+  always on the first line, as Compose lays them at the text's top padding. The padding is the control's own box's, so a
+  field given more lines while somebody types in it keeps its element. [`TextFieldImpl.kt`](https://github.com/androidx/androidx/blob/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/internal/TextFieldImpl.kt),
+  `androidx-main`, read on 2026-12-30.
 - **Several lines rest the label by Compose's two rules, not one.** Cut out, at the top padding
   (`OutlinedTextFieldMeasurePolicy`, `else -> topPadding`); inside, at the top padding and half a raised line
   (`TextFieldMeasurePolicy`, `topPaddingValue + minimizedLabelHalfHeight`), as D3 writes. [`TextFieldImpl.kt`](https://github.com/androidx/androidx/blob/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/internal/TextFieldImpl.kt),

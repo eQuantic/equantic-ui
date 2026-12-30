@@ -158,12 +158,30 @@ public sealed class Field : StatelessComponent
         var rests = moves && slot.LabelAlwaysRaised != true;
 
         var container = parts.Container ?? new PartStyle();
+        var gap = GapOf(size, layers) ?? 10;
+        // The container's own width and height over the field's, as a button takes its container's. Under a floor only a
+        // fixed height can be one.
+        var box = container.ApplyTo(new BoxStyle { Width = SizeValue.Fill, Height = ControlMetrics.Height(context, size, slot.Controls) },
+            theme, Variant.Primary, Disabled);
+        // The height inside the border, which takes its room out of the box.
+        var height = (box.Height.Kind == SizeKind.Fixed ? box.Height.Value : ControlMetrics.Height(context, size, slot.Controls))
+            - box.Border.Room.Vertical;
+
+        var line = LineOf(context, parts.Input?.Type, parts.Input?.Role);
+        // Inside, the content starts under a raised label's line.
+        var above = moves && placement == LabelPlacement.Inside
+            ? LineOf(context, parts.Label?.Populated?.Type ?? parts.Label?.Type, parts.Label?.Populated?.Role ?? parts.Label?.Role)
+            : 0;
         var padding = container.Padding ?? EdgeInsets.Zero;
-        // Several lines take the top and the bottom their case states, since one line's height says nothing of them, and its
-        // sides where they hold.
-        if (Multiline && slot.MultilinePadding is { } several)
-            padding = Holds(context, size, layers, static layer => layer.MultilinePadding)
-                ? several : new EdgeInsets(padding.Start, several.Top, padding.End, several.Bottom);
+        // A field of several lines is a field of one and the lines below its first (#2836): its top and its bottom are what
+        // a field of one keeps around its line, unless the theme states them, and its sides are where they hold.
+        if (Multiline)
+        {
+            var around = Math.Max(0, (height - above - line) / 2);
+            var several = slot.MultilinePadding;
+            var sides = several is { } stated && Holds(context, size, layers, static layer => layer.MultilinePadding) ? stated : padding;
+            padding = new EdgeInsets(sides.Start, several?.Top ?? around, sides.End, several?.Bottom ?? around);
+        }
         // With no label that travels, a field takes the padding an unlabelled one states: its sides alone on one line, whose
         // height already centres what the container's own padding holds.
         if (!moves && placement != LabelPlacement.Above && slot.UnlabelledPadding is { } unlabelled)
@@ -178,32 +196,37 @@ public sealed class Field : StatelessComponent
                 static layer => layer.IconInset is { } stated ? EdgeInsets.All(stated) : null))
             padding = new EdgeInsets(Leading is null ? edge : inset, padding.Top,
                 Trailing is null && TrailingBuilder is null ? padding.End : inset, padding.Bottom);
-        var gap = GapOf(size, layers) ?? 10;
-        // The container's own width and height over the field's, as a button takes its container's. Under a floor only a
-        // fixed height can be one.
-        var box = container.ApplyTo(new BoxStyle { Width = SizeValue.Fill, Height = ControlMetrics.Height(context, size, slot.Controls) },
-            theme, Variant.Primary, Disabled);
-        var height = box.Height.Kind == SizeKind.Fixed ? box.Height.Value : ControlMetrics.Height(context, size, slot.Controls);
+        // Several lines keep the top and the bottom on what holds them, so what stands beside the first has the height a
+        // field of one line gives it.
+        var outer = Multiline ? new EdgeInsets(padding.Start, 0, padding.End, 0) : padding;
+        var aboveAndBelow = new EdgeInsets(0, padding.Top, 0, padding.Bottom);
+        var first = 2 * (padding.Top + above + line / 2);
         // A label inside or several lines make the field's height its floor, held by a strut in the control's place: a box
         // that only states a minimum would leave a short row at its top.
         var floor = placement != LabelPlacement.Above || Multiline;
 
-        var row = new Row(gap: gap) { Height = floor ? SizeValue.Hug : SizeValue.Fill, Cross = CrossAlign.Center };
-        if (Leading is { } leading) row.Add(Dressed(theme, parts.Leading, leading));
+        var row = new Row(gap: gap)
+        {
+            Height = floor ? SizeValue.Hug : SizeValue.Fill,
+            Cross = Multiline ? CrossAlign.Start : CrossAlign.Center,
+        };
+        if (Leading is { } leading) row.Add(Beside(Dressed(theme, parts.Leading, leading), first, slot.MultilineAlign));
 
-        var control = ControlBox(theme, parts, rests);
+        // On the control's own box, with no box more: a field given more lines keeps its element, and the keyboard with it.
+        var control = ControlBox(theme, parts, rests, Multiline && !moves ? aboveAndBelow : EdgeInsets.Zero);
         if (moves)
         {
-            var line = new Row(gap: gap) { Width = SizeValue.Fill, Cross = CrossAlign.Center };
-            if (Prefix is { } before) line.Add(Affix(theme, parts.Prefix, before, rests));
-            line.Add(new Flexible(control, 1));
-            if (Suffix is { } after) line.Add(Affix(theme, parts.Suffix, after, rests));
-            var content = new Column(gap: 0) { Width = SizeValue.Fill };
+            // An affix stands on the first of several lines.
+            var words = new Row(gap: gap) { Width = SizeValue.Fill, Cross = Multiline ? CrossAlign.Start : CrossAlign.Center };
+            if (Prefix is { } before) words.Add(Affix(theme, parts.Prefix, before, rests));
+            words.Add(new Flexible(control, 1));
+            if (Suffix is { } after) words.Add(Affix(theme, parts.Suffix, after, rests));
+            var content = new Column(gap: 0) { Width = SizeValue.Fill, Padding = Multiline ? aboveAndBelow : EdgeInsets.Zero };
             var label = parts.Label ?? new PartStyle();
             // Inside, the content starts under a raised label's line.
             if (placement == LabelPlacement.Inside) content.Add(RaisedLine(theme, label));
-            content.Add(line);
-            var travel = Held(height, padding);
+            content.Add(words);
+            var travel = Held(height, outer);
             travel.Add(LabelSlot(context, slot, parts, label, title!, placement, padding, edge, rests));
             travel.Add(content);
             row.Add(new Flexible(travel, 1));
@@ -211,18 +234,18 @@ public sealed class Field : StatelessComponent
         else
         {
             VisualNode held = control;
-            if (floor)
+            if (placement != LabelPlacement.Above)
             {
-                var strut = Held(height, padding);
+                var strut = Held(height, outer);
                 strut.Add(control);
                 held = strut;
             }
-            if (Prefix is { } before) row.Add(Affix(theme, parts.Prefix, before, rests));
+            if (Prefix is { } before) row.Add(Beside(Affix(theme, parts.Prefix, before, rests), first, CrossAlign.Start));
             row.Add(new Flexible(held, 1));
-            if (Suffix is { } after) row.Add(Affix(theme, parts.Suffix, after, rests));
+            if (Suffix is { } after) row.Add(Beside(Affix(theme, parts.Suffix, after, rests), first, CrossAlign.Start));
         }
         if (TrailingBuilder is { } builds) row.Add(builds(parts.Trailing ?? new PartStyle(), box.Height));
-        else if (Trailing is { } trailing) row.Add(Dressed(theme, parts.Trailing, trailing));
+        else if (Trailing is { } trailing) row.Add(Beside(Dressed(theme, parts.Trailing, trailing), first, slot.MultilineAlign));
 
         var column = new Column(gap: 0) { Width = box.Width };
         if (title is not null && placement == LabelPlacement.Above)
@@ -235,7 +258,7 @@ public sealed class Field : StatelessComponent
             column.Add(TitleNames ? new LabelPart(drawn) : drawn);
         }
 
-        var surface = Surface(theme, parts, box, floor, height, padding, placement, rests, moves, row);
+        var surface = Surface(theme, parts, box, floor, height + box.Border.Room.Vertical, outer, placement, rests, moves, row);
         column.Add(ContainerBuilder is { } wrap ? wrap(surface) : surface);
         if (Supporting(theme, slot, parts, error) is { } below) column.Add(below);
         return new Primitives.Control(column, Disabled, Populated);
@@ -288,7 +311,11 @@ public sealed class Field : StatelessComponent
             var own = Stated(layer.Rest?.Container?.Padding, container, themed);
             if (own is not null || ControlMetrics.Laid(context, size, layer.Controls, null)?.Padding is not null
                 || layer.Controls?.PaddingX?.Of(size, context.Density) is not null)
+            {
+                // Said again by the layer that does, or by a nearer one, it holds.
+                held = null;
                 holds = false;
+            }
             if (Stated(stated(layer), held, themed) is { } value)
             {
                 held = value;
@@ -349,6 +376,23 @@ public sealed class Field : StatelessComponent
         return gap;
     }
 
+    /// <summary>The height of a line in a part's type: its own over its role's.</summary>
+    private static float LineOf(ComponentContext context, TypeStyle? type, TypeRole? role) =>
+        (type ?? context.Theme.Type(role ?? TypeRole.BodyL)).ScaledLineHeight(context.TypeScale);
+
+    /// <summary>What stands beside the text: as it is in a field of one line, whose row centres it. Beside several,
+    /// centred on the first, in a cell of the height a field of one line has around it, or where <paramref name="align"/>
+    /// puts it beside them all.</summary>
+    private VisualNode Beside(VisualNode part, float first, CrossAlign? align)
+    {
+        if (!Multiline) return part;
+        var beside = align is null or CrossAlign.Start
+            ? new Row { Height = first, Cross = CrossAlign.Center }
+            : new Row { AlignSelf = align };
+        beside.Add(part);
+        return beside;
+    }
+
     /// <summary>A stack that keeps a floored field's height inside its padding, what it holds in the middle of it, or at its
     /// top where the field holds several lines.</summary>
     private Stack Held(float height, EdgeInsets padding)
@@ -359,9 +403,10 @@ public sealed class Field : StatelessComponent
     }
 
     /// <summary>The control in the box of its part, the placeholder drawn under it.</summary>
-    private Box ControlBox(IAppTheme theme, FieldParts parts, bool rests)
+    private Box ControlBox(IAppTheme theme, FieldParts parts, bool rests, EdgeInsets around)
     {
         var style = Look(theme, ChildIsHint ? parts.Placeholder : parts.Input) with { Width = SizeValue.Fill };
+        if (around.Vertical > 0) style = Spaced(style, around.Top, around.Bottom);
         if (!Multiline) style = OneLine(style);
         if (ChildIsHint && rests) style = HiddenAtRest(style);
         if (Placeholder is not { } placeholder) return new Box(style, Child);
@@ -422,7 +467,7 @@ public sealed class Field : StatelessComponent
             var line = new Stack { Width = SizeValue.Fill };
             line.Add(RaisedLine(theme, label));
             line.Add(new Positioned(named, top: 0, start: 0, end: 0));
-            return new Positioned(new Box(travel, line), top: cutout ? -padding.Top : 0, start: -past, end: 0);
+            return new Positioned(new Box(travel, line), top: cutout ? 0 : padding.Top, start: -past, end: 0);
         }
 
         return new Positioned(new Box(travel with { Height = SizeValue.Fill }, named),

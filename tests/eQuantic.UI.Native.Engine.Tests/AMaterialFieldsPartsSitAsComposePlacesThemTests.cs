@@ -183,6 +183,25 @@ public class AMaterialFieldsPartsSitAsComposePlacesThemTests
         value.Y.Should().BeApproximately(top, 0.5f);
     }
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData("Note")]
+    public void AnIconStandsInTheMiddleOfSeveralLines_AndAPrefixOnTheFirst(string? title)
+    {
+        // TextFieldImpl.kt centres the icons over the height, whatever the lines, and lays the prefix where the text starts.
+        var commands = MaterialFrame.Of(new TextInput("12", _ => { }, title: title, leading: new Icon(Icons.Search), prefix: "$", lines: 4));
+        var container = Container(commands);
+        var room = new Rect(0, 0, 400, 200);
+        var value = MaterialFrame.Words(commands, Light(Roles.OnSurface), room, below: title is null ? 0 : 20);
+        var prefix = MaterialFrame.Words(commands, Light(Roles.OnSurfaceVariant), room, below: title is null ? 0 : 20);
+        var icon = Disc(commands, Roles.OnSurfaceVariant);
+
+        container.Height.Should().BeApproximately((title is null ? 16 + 16 : 24 + 8) + 4 * 24, 0.5f);
+        (icon.Y + icon.Height / 2).Should().BeApproximately(container.Height / 2, 0.5f);
+        prefix.Y.Should().BeApproximately(value.Y, 0.5f);
+        value.Y.Should().BeApproximately(title is null ? 16 : 24, 0.5f);
+    }
+
     [Fact]
     public void ALineWithNoLabelAndAButtonAtItsEnd_KeepsItsFiftySix()
     {
