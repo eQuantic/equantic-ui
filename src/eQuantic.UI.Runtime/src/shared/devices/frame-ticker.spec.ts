@@ -44,6 +44,16 @@ describe('WebFrameTicker (IFrameTicker realization)', () => {
     ]);
   });
 
+  it("says the delta as a single, as C#'s float is", () => {
+    const deltas: number[] = [];
+    new WebFrameTicker().onFrame((tick) => deltas.push(tick.deltaMs));
+
+    advance(16.1);
+    advance(32.8);
+
+    expect(deltas).toEqual([0, Math.fround(32.8 - 16.1)]);
+  });
+
   it('runs ONE loop for every subscriber', () => {
     const ticker = new WebFrameTicker();
     let a = 0;

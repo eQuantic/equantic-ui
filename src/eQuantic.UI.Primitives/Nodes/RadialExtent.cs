@@ -9,7 +9,6 @@ namespace eQuantic.UI.Primitives;
 /// closed set of cases with no data of their own would be an enum, and two of them carry a pair.
 /// </para>
 /// </summary>
-[ZeroConstructs("vocabulary.ts: a bare `new RadialExtent()` is the farthest corner, kind and both radii at their defaults.")]
 public readonly record struct RadialExtent
 {
     private RadialExtent(RadialExtentKind kind, float x, float y)

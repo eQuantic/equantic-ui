@@ -216,7 +216,7 @@ the server's payload SHALL NOT write a field the replay decided.
 
 #### Scenario: A list with a hole or an undefined element
 
-- **WHEN** a page holds a list with an undefined element (a vocabulary struct's `default`), a list
+- **WHEN** a page holds a list with an undefined element (the `default` of a struct with no twin), a list
   `Array.Resize` grew, or a tuple holding an undefined, and is reloaded
 - **THEN** each keeps its initializer, where JSON wrote the hole and the undefined as null
 
