@@ -4,7 +4,8 @@
  * does has it registered before the node is built (openspec: the-web-realizer-lowers-each-node-through-its-own-strategy).
  * The classes are moved unchanged from `vocabulary.ts`, which imports none of them.
  */
-import { type EqConfig, type VisualChild } from './vocabulary';
+import { type CodeSurfaceNode } from './nodes';
+import { type ConfigOf, type SingleChildNodeConfig, type VisualChild } from './vocabulary';
 import { OfferingSurface } from './offering-surface';
 import { EdgeInsets } from './value-types';
 import './lowering/code-surface';
@@ -23,7 +24,11 @@ export class CodeSurface extends OfferingSurface {
   /** The room kept around the caret when it is brought into view (C# `CodeSurface.ScrollPadding`). */
   scrollPadding: EdgeInsets = new EdgeInsets();
 
-  constructor(child: VisualChild, model: unknown, config?: EqConfig) {
+  constructor(
+    child: VisualChild,
+    model: unknown,
+    config?: SingleChildNodeConfig & ConfigOf<CodeSurfaceNode, 'child'>,
+  ) {
     super(child, model);
     if (config) Object.assign(this, config);
   }

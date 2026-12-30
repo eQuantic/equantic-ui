@@ -192,6 +192,16 @@ public sealed class CodeDocument
         return here with { Column = _lines[here.Line].Length };
     }
 
+    /// <summary>Where the word that ends at <paramref name="position"/> starts: the position itself when the character before it is of
+    /// no word. It is what is being typed, whatever the caret is followed by.</summary>
+    internal CodePosition WordStart(CodePosition position)
+    {
+        var line = Line(position.Line);
+        var column = position.Column;
+        while (column > 0 && IsWordChar(line[column - 1])) column--;
+        return new CodePosition(position.Line, column);
+    }
+
     /// <summary>
     /// The WORD around a position — what a double click selects and what ⌥← / ⌥→ step over.
     /// A word is a run of letters, digits and underscores; anything else is its own "word", so a

@@ -1,3 +1,5 @@
+using System.Net;
+using System.Net.Sockets;
 using eQuantic.UI.Primitives;
 using FluentAssertions;
 using Xunit;
@@ -216,6 +218,76 @@ public class FormModelTests
         ok.Should().BeFalse();
         form.SubmitError.Should().Be("Service unavailable");
         form.Submitting.Should().BeFalse("the finally runs on the failing path too");
+    }
+
+    /// <summary>
+    /// A cancelled submit is no failure of the form: it showed .NET's own sentence under the fields, "The operation was
+    /// canceled.", in a page the person had just left or stopped (#3025). Each way a wait says it was cancelled, the bare
+    /// exception of a hand included.
+    /// </summary>
+    [Theory]
+    [InlineData("a token that throws")]
+    [InlineData("a wait its token ends")]
+    [InlineData("a request its token ends")]
+    [InlineData("an exception with no token")]
+    public async Task ACancelledSubmitSaysNothing(string way)
+    {
+        var form = Filled();
+        using var stop = new CancellationTokenSource();
+        using var server = new SilentServer();
+        using var http = new HttpClient();
+        var changes = 0;
+        form.Changed += () => changes++;
+
+        var submit = form.SubmitAsync(way switch
+        {
+            "a token that throws" => async () => { await stop.CancelAsync(); stop.Token.ThrowIfCancellationRequested(); },
+            "a wait its token ends" => () => Task.Delay(Timeout.Infinite, stop.Token),
+            "a request its token ends" => () => http.GetAsync(server.Address, stop.Token),
+            _ => () => throw new OperationCanceledException(),
+        });
+        await stop.CancelAsync();
+
+        (await submit).Should().BeFalse();
+        form.SubmitError.Should().BeNull();
+        form.Submitting.Should().BeFalse();
+        changes.Should().Be(3, "the errors revealed, the submit begun and the submit ended");
+    }
+
+    /// <summary>
+    /// A request that gave up on its own left the person waiting, so the form says so. .NET throws a cancellation for it as
+    /// well, and of a token that WAS cancelled, the client's own: the <see cref="TimeoutException"/> inside is what tells it.
+    /// </summary>
+    [Fact]
+    public async Task ASubmitThatGaveUpWaitingSaysSo()
+    {
+        var form = Filled();
+        using var server = new SilentServer();
+        using var http = new HttpClient { Timeout = TimeSpan.FromMilliseconds(100) };
+        Exception? thrown = null;
+
+        var ok = await form.SubmitAsync(async () =>
+        {
+            try { await http.GetAsync(server.Address); }
+            catch (Exception error) { thrown = error; throw; }
+        });
+
+        ok.Should().BeFalse();
+        thrown.Should().BeOfType<TaskCanceledException>().Which.CancellationToken.IsCancellationRequested.Should().BeTrue(
+            "so whether the exception's token was cancelled tells nothing");
+        form.SubmitError.Should().Be(thrown!.Message).And.Contain("Timeout");
+    }
+
+    /// <summary>A server that takes the connection and never answers.</summary>
+    private sealed class SilentServer : IDisposable
+    {
+        private readonly TcpListener _listener = new(IPAddress.Loopback, 0);
+
+        public SilentServer() => _listener.Start();
+
+        public Uri Address => new($"http://{_listener.LocalEndpoint}/");
+
+        public void Dispose() => _listener.Stop();
     }
 
     /// <summary>

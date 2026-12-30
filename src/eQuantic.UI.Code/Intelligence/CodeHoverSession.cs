@@ -100,6 +100,16 @@ public sealed class CodeHoverSession
     /// <summary>Whether a card shows.</summary>
     public bool IsOpen => _open;
 
+    /// <summary>
+    /// Whether the view draws the card, which the view says as it places it: not while the line it belongs to is out of
+    /// sight, nor where it has no room (#1024). A card nobody sees claims no Escape. True for a card that just showed, and where no
+    /// view draws anything.
+    /// </summary>
+    public bool IsDrawn { get; set; } = true;
+
+    /// <summary>Whether the card is there to take a key: open, and drawn.</summary>
+    internal bool TakesKeys => IsOpen && IsDrawn;
+
     /// <summary>Whether the keyboard asked for the card that shows (F8, ⌘K ⌘I): such a card is
     /// announced, and a pointer passing over the code does not close it.</summary>
     public bool ByKeyboard => _byKeyboard;
@@ -159,6 +169,7 @@ public sealed class CodeHoverSession
         _cardAt = null;
         if (!_open) return false;
         _open = false;
+        IsDrawn = true;
         _byKeyboard = false;
         _problems = [];
         _answers = [];
@@ -252,6 +263,7 @@ public sealed class CodeHoverSession
         // or nothing until an answer comes.
         var showed = _open;
         _open = _problems.Count > 0;
+        IsDrawn = true;
         if (_open || showed) Changed?.Invoke();
         _question.Each<ICodeHoverProvider, CodeHover>(number, providers,
             (provider, cancellation) => provider.HoverAsync(document, position, cancellation), (slot, answer) =>

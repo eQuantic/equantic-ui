@@ -13,7 +13,8 @@ public static class AppThemeExtensions
     /// defaults included. A member the given slot names wins, one it leaves null is the theme's, and a
     /// nested slot (a button's own ladder, a ladder's rungs) merges the same way, so overriding one value
     /// keeps every other the design system set. An argument left null keeps the slot the theme answers. A
-    /// <see cref="SpaceScale"/> is one grid and no slot to merge: the one given replaces the theme's.
+    /// <see cref="SpaceScale"/> is one grid and no slot to merge: the one given replaces the theme's. So do the
+    /// <see cref="MotionRoles"/> given, and changing one role is written <c>theme.MotionRoles with { Flight = … }</c>.
     /// A decorator written by hand forwards the members it declares and leaves the defaults to the
     /// interface, so one wrapped around a theme that fills its slots loses them; this one is the SDK's,
     /// and forwards them all (<c>docs/ELEMENT-TREE-PLAN.md</c> §3.10). A record given in <paramref name="values"/>
@@ -27,9 +28,9 @@ public static class AppThemeExtensions
         NoticeTheme? notice = null, ProgressTheme? progress = null, CardTheme? card = null,
         NavigationTheme? navigation = null, ListTheme? list = null, TableTheme? table = null, BadgeTheme? badge = null,
         CalendarTheme? calendar = null, MarkdownTheme? markdown = null, SortableTheme? sortable = null, SpaceScale? spacing = null,
-        IReadOnlyList<object>? values = null) =>
+        MotionRoles? motion = null, IReadOnlyList<object>? values = null) =>
         new OverriddenTheme(theme, controls, button, iconButton, input, selectionControls, segmented, chip, modal, menu,
-            notice, progress, card, navigation, list, table, badge, calendar, markdown, sortable, spacing, values);
+            notice, progress, card, navigation, list, table, badge, calendar, markdown, sortable, spacing, motion, values);
 
     /// <summary>
     /// The record of type <typeparamref name="T"/> the theme carries in its <see cref="IAppTheme.Values"/>: a

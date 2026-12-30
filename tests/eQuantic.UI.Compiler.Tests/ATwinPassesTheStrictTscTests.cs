@@ -194,7 +194,7 @@ public sealed class ATwinPassesTheStrictTscTests
     /// name are not one, and a <c>ref</c> parameter is read where the body names it, as any other (#2653).</summary>
     [Theory]
     [InlineData("static void Rewind(int count) { } public Action<int> Reset() => count => Rewind(count: 0);", "(_count: number) =>")]
-    [InlineData("public Func<int, Node> Make() => Depth => new Node { Depth = 1 };", "(_Depth: number) =>")]
+    [InlineData("public Func<int, Node> Make() => Depth => new Node { Depth = 1 };", "(_Depth$: number) =>")]
     [InlineData("public int Peek(ref int state) => 1;", "peek(_state: { v: number })")]
     [InlineData("public void Fill(out int state) { state = 1; }", "fill(state: { v: number })")]
     // A named argument's label is no read, even in a call the method makes to itself.

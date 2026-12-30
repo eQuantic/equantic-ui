@@ -71,8 +71,10 @@ code. The pointer over one SHALL NOT be over the code behind it.
 ### Requirement: Nothing brought into view is behind the pinned lines
 
 When the editor or the caret's own movement brings a line into view, the line SHALL stand under every line pinned over it
-there, and a line behind a pinned one SHALL count as out of view. A card, the completion list and the light bulb SHALL take
-the view under the pinned lines as the view they stand in.
+there, and a line behind a pinned one SHALL count as out of view. The light bulb SHALL take the
+view under the pinned lines as the view it stands in. The completion list, the notes and the cards stand in the window, over
+the code and what is pinned on it, and one that belongs to a line behind the pinned ones SHALL leave with the line and come
+back with it.
 
 `CodeSurface.ScrollPadding` SHALL be the room the surface keeps around its caret when it brings it into view, on the web and
 on Photon, and none to begin with. On Photon it SHALL be no more than the view has beside the caret, the room over it first,
@@ -88,7 +90,7 @@ so a view shorter than the room still shows the caret.
 - **WHEN** a surface asks for more room than its view is tall, and the caret moves on Photon
 - **THEN** the caret's line shows whole
 
-#### Scenario: A card over a line near the top
+#### Scenario: A list of a line behind the pinned ones
 
-- **WHEN** the pointer rests on a name in the first line under the pinned ones
-- **THEN** its card stands under that line, and not over the pinned ones
+- **WHEN** the completion list is open and the code scrolls until the caret's line is behind the pinned lines
+- **THEN** the list is not shown, and it shows again once the line is under them

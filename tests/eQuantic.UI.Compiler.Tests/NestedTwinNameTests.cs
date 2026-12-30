@@ -30,7 +30,8 @@ public class NestedTwinNameTests
 
     /// <summary>A top-level type named by a word JavaScript reserves, or by a global the emitted code
     /// reads, is its name and a <c>$</c>, its module too, as a local of that name is (#934, #890): the
-    /// module declared <c>export class function</c>, which nothing parses. A nested one is named by its
+    /// module declared <c>export class function</c>, which nothing parses. One in lower case takes another, since
+    /// <c>function$</c> is what a local of that name is (#2919). A nested one is named by its
     /// owner already, and a type of .NET's keeps its name.</summary>
     [Fact]
     public void ATypeNamedByAReservedWordOrAGlobal_IsItsNameAndADollar()
@@ -43,14 +44,14 @@ public class NestedTwinNameTests
             """, "Probe.cs");
 
         results.Select(result => result.ComponentName).Should()
-            .Contain(["function$", "class$", "Math$", "Outer", "Outer$function"])
-            .And.NotContain(["function", "class", "Math", "Outer$function$"]);
-        results.Single(result => result.ComponentName == "function$").TypeScript.Should().Contain("export class function$ ");
+            .Contain(["function$$", "class$$", "Math$", "Outer", "Outer$function"])
+            .And.NotContain(["function", "class", "function$", "class$", "Math", "Outer$function$"]);
+        results.Single(result => result.ComponentName == "function$$").TypeScript.Should().Contain("export class function$$ ");
     }
 
     /// <summary>Compiled alone, as the playground compiles, a component that names a class of its own
     /// file named like a reserved word imports no twin of it from the runtime: the file's own types were
-    /// known by their C# names, and <c>function$</c> was taken for the vocabulary's (found by the review
+    /// known by their C# names, and <c>function$$</c> was taken for the vocabulary's (found by the review
     /// of #934).</summary>
     [Fact]
     public void AloneAComponentNamingARenamedClassOfItsFile_ImportsItFromNoRuntime()
@@ -64,7 +65,7 @@ public class NestedTwinNameTests
             }
             """, "Probe.cs").Single(result => result.ComponentName == "Page");
 
-        page.TypeScript.Should().Contain("function$.s")
+        page.TypeScript.Should().Contain("function$$.s")
             .And.NotMatchRegex(@"import \{[^}]*function\$[^}]*\} from ""@equantic/runtime""");
     }
 

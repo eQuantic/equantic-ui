@@ -60,12 +60,13 @@ import type { FocusMove } from '../shared/components/FocusMove';
 import { Rect } from '../shared/value-types';
 import { DISPOSABLE, type NodeState } from '../shared/node-states';
 import { afterWrite, cancelAfterWrite } from '../shared/after-write';
-import { renderPending, scheduleRenderFlush } from '../core/render-scheduler';
+import { whenRendersAreDone } from '../core/render-scheduler';
 import {
   Arms, browserFocusablesUnder, focusablesUnder, mayTakeFocusBack, movesAStop, onScreen, READ_FROM, scrollersUnder,
 } from './focusables';
 import { commitFocus, setFocusCommit, setFocusDriverInstaller, takeEarlyOpener } from './focus-commit';
 import { inTheNextFrame } from './next-frame';
+import { keepTheCaret } from './caret';
 
 /** What marks a stop's chain: a `Focus` or `FocusScope` host, or a modal, open layer. */
 const MARKS = '[data-eq-focus], [data-eq-trap]';
@@ -307,17 +308,8 @@ function askedForFocus(): void {
   // focus moved before the write that removed the field holding it (#1897).
   // A reset between the ask and its callbacks ends them: the install they were scheduled for is gone.
   const at = generation;
-  queueMicrotask(() => {
+  whenRendersAreDone(() => {
     if (!installed || at !== generation) return;
-    if (renderPending()) {
-      // A render is coming: the request waits for its write, and asks again once that render has flushed.
-      scheduleRenderFlush(() => {
-        if (!installed || at !== generation) return;
-        waiting = false;
-        askedForFocus();
-      });
-      return;
-    }
     waiting = false;
     afterWrite(commitFocus);
   });
@@ -340,7 +332,8 @@ function readPage(): PageRead {
   noteChanges(observer.takeRecords());
   if (page?.arms.hold()) return page;
   const arms = new Arms();
-  const layers = Array.from(document.querySelectorAll(LAYER));
+  // One in a part of the page that is only drawn, a Hero's answer (#1561), takes nobody in.
+  const layers = Array.from(document.querySelectorAll(LAYER)).filter((layer) => layer.closest('[inert]') === null);
   page = { layers, stops: focusablesUnder(document, arms), marks: new Map(), arms };
   return page;
 }
@@ -546,14 +539,6 @@ function placeTheCaret(element: Element, walked: boolean): void {
   if (visited.has(element) || !isUntouched(element)) return;
   const field = element as HTMLInputElement | HTMLTextAreaElement;
   field.setSelectionRange(field.value.length, field.value.length);
-}
-
-/** The field that took the place of the one somebody was typing in has its caret and its selection, which an element out
- * of the page still answers (#2836). */
-function keepTheCaret(from: Element, to: Element): void {
-  const left = from as HTMLInputElement | HTMLTextAreaElement;
-  if (left.selectionStart === null || !('setSelectionRange' in to)) return;
-  (to as HTMLInputElement | HTMLTextAreaElement).setSelectionRange(left.selectionStart, left.selectionEnd, left.selectionDirection ?? undefined);
 }
 
 /** Whether `element` is a field that holds text with its caret before it, where a field nobody has been in has it. An

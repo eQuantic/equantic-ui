@@ -1,0 +1,43 @@
+#nullable enable
+eQuantic.UI.Server.CodeServerBuilder
+eQuantic.UI.Server.CodeServerBuilder.Serve(string! name, System.Func<eQuantic.UI.Server.CodeServerEditor!, object!>! open, System.Action<eQuantic.UI.Server.CodeServerRule!>! rule) -> eQuantic.UI.Server.CodeServerBuilder!
+eQuantic.UI.Server.CodeServerBuilder.Serve(string! name, System.Func<eQuantic.UI.Server.CodeServerEditor!, System.Threading.Tasks.ValueTask<object!>>! open, System.Action<eQuantic.UI.Server.CodeServerRule!>! rule) -> eQuantic.UI.Server.CodeServerBuilder!
+eQuantic.UI.Server.CodeServerBuilder.Configure(System.Action<eQuantic.UI.Server.CodeServerOptions!>! configure) -> eQuantic.UI.Server.CodeServerBuilder!
+eQuantic.UI.Server.CodeServerBuilder.ConfigureEndpoints(System.Action<Microsoft.AspNetCore.Builder.IEndpointConventionBuilder!>! configure) -> eQuantic.UI.Server.CodeServerBuilder!
+eQuantic.UI.Server.CodeServerEditor
+eQuantic.UI.Server.CodeServerEditor.<Clone>$() -> eQuantic.UI.Server.CodeServerEditor!
+eQuantic.UI.Server.CodeServerEditor.CodeServerEditor(string! Name, string! Path, Microsoft.AspNetCore.Http.HttpContext! HttpContext) -> void
+eQuantic.UI.Server.CodeServerEditor.Deconstruct(out string! Name, out string! Path, out Microsoft.AspNetCore.Http.HttpContext! HttpContext) -> void
+eQuantic.UI.Server.CodeServerEditor.Equals(eQuantic.UI.Server.CodeServerEditor? other) -> bool
+override eQuantic.UI.Server.CodeServerEditor.Equals(object? obj) -> bool
+override eQuantic.UI.Server.CodeServerEditor.GetHashCode() -> int
+override eQuantic.UI.Server.CodeServerEditor.ToString() -> string!
+static eQuantic.UI.Server.CodeServerEditor.operator !=(eQuantic.UI.Server.CodeServerEditor? left, eQuantic.UI.Server.CodeServerEditor? right) -> bool
+static eQuantic.UI.Server.CodeServerEditor.operator ==(eQuantic.UI.Server.CodeServerEditor? left, eQuantic.UI.Server.CodeServerEditor? right) -> bool
+eQuantic.UI.Server.CodeServerEditor.Name.get -> string!
+eQuantic.UI.Server.CodeServerEditor.Name.init -> void
+eQuantic.UI.Server.CodeServerEditor.Path.get -> string!
+eQuantic.UI.Server.CodeServerEditor.Path.init -> void
+eQuantic.UI.Server.CodeServerEditor.HttpContext.get -> Microsoft.AspNetCore.Http.HttpContext!
+eQuantic.UI.Server.CodeServerEditor.HttpContext.init -> void
+const eQuantic.UI.Server.CodeServerOptions.SectionName = "Eq:CodeServer" -> string!
+eQuantic.UI.Server.CodeServerOptions.MaxEditors.get -> int
+eQuantic.UI.Server.CodeServerOptions.MaxEditors.set -> void
+eQuantic.UI.Server.CodeServerOptions.IdleTimeout.get -> System.TimeSpan
+eQuantic.UI.Server.CodeServerOptions.IdleTimeout.set -> void
+eQuantic.UI.Server.CodeServerOptions.MaxDocumentLength.get -> int
+eQuantic.UI.Server.CodeServerOptions.MaxDocumentLength.set -> void
+eQuantic.UI.Server.CodeServerOptions.MaxItems.get -> int
+eQuantic.UI.Server.CodeServerOptions.MaxItems.set -> void
+eQuantic.UI.Server.CodeServerOptions.QuestionTimeout.get -> System.TimeSpan
+eQuantic.UI.Server.CodeServerOptions.QuestionTimeout.set -> void
+eQuantic.UI.Server.CodeServerOptions.MaxConcurrentQuestions.get -> int
+eQuantic.UI.Server.CodeServerOptions.MaxConcurrentQuestions.set -> void
+eQuantic.UI.Server.CodeServerOptions
+eQuantic.UI.Server.CodeServerOptions.CodeServerOptions() -> void
+eQuantic.UI.Server.CodeServerRule.AllowAnonymous() -> eQuantic.UI.Server.CodeServerRule!
+eQuantic.UI.Server.CodeServerRule.RequireAuthorization(params string![]! policies) -> eQuantic.UI.Server.CodeServerRule!
+eQuantic.UI.Server.CodeServerRule.Authorize(System.Func<eQuantic.UI.Server.CodeServerEditor!, System.Threading.Tasks.ValueTask<bool>>! authorize) -> eQuantic.UI.Server.CodeServerRule!
+eQuantic.UI.Server.CodeServerRule.Authorize(System.Func<eQuantic.UI.Server.CodeServerEditor!, bool>! authorize) -> eQuantic.UI.Server.CodeServerRule!
+eQuantic.UI.Server.CodeServerRule
+eQuantic.UI.Server.UIOptions.UseCodeServer(System.Action<eQuantic.UI.Server.CodeServerBuilder!>! configure) -> eQuantic.UI.Server.UIOptions!

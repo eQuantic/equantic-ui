@@ -11,9 +11,12 @@ import { assertNever } from '../../utils/assert-never';
 import { Dictionary, plainBag } from '../../utils/dictionary';
 import type { HtmlNode, RenderContext } from '../../core/types';
 import { describeComponentFailure, reportComponentFailure, setFailureRenderer } from '../component-boundary';
+import { forgetShortcutsSince, shortcutMark } from '../../dom/shortcuts';
 import { getActivePass, setRootLowering, setRootRelowering, type ElementRoots, type Relowered, type SubtreePatch } from '../element-roots';
 import { ElementFrame } from '../element-frame';
 import type { BuildOwner } from '../components/BuildOwner';
+import type { GlobalKey } from '../components/GlobalKey';
+import { KEY_MARKER, wordOf } from '../key-marks';
 import type { Element as Position } from '../components/Element';
 import { liveOwner as makeLiveOwner, structuralOwner as makeStructuralOwner } from '../element-engine';
 import { adaptiveWindowWidth, documentHoldsEveryArm } from '../adaptive-window';
@@ -22,7 +25,8 @@ import { ambientLoweringContext, faceNames, getPhotonTheme, photonComponentConte
 import { sameColors } from '../theme-colors';
 import { beginParts, controlsLeft, inPartsWalk, leaveAgain, leftOpen, otherLowered } from '../naming-parts';
 import { passInvalidator, setPassInvalidator } from '../pass-invalidator';
-import { adaptiveGateOpen, atomizeEntries, hashDeclaration } from '../style-atomizer';
+import { adaptiveGateOpen, hashDeclaration } from '../style-atomizer';
+import { bookmarkRoom } from '../bookmark-target';
 import type { VisualNodeValue } from '../nodes';
 import { collectBuilds, declarerAmong, doesNotStand, lowerRecorded, lowerWithin, openRecord, patchableAt, recordOf, replay, standing, writeByRule, type LoweredRecord } from '../lowered-records';
 import { strategyOf, type LoweringContext } from './registry';
@@ -362,24 +366,73 @@ export function lowerAgain(
   node: VisualNodeValue,
   path: string,
 ): LoweredAgain {
+  const context: LoweringContext = { ...stand.context, frame };
+  return walkUnder(context, stand.ambients, stand, () => {
+    const mark = beginParts();
+    return lowerWithin(record, () => {
+      const lowered = lowerNode(node, context, stand.horizontalAxis, path);
+      return { node: lowered, leaves: leftOpen(mark), outgrew: outgrows(drawn) };
+    });
+  });
+}
+
+/**
+ * Runs `lower` as a walk of its own, outside any render, under `ambients`, for `page`. Nobody works a tree that is only
+ * drawn (`context.apart`), so a chord declared in one is no chord of the page's.
+ */
+function walkUnder<T>(
+  context: LoweringContext,
+  ambients: WalkAmbients,
+  page: Pick<LoweringStand, 'renderPage' | 'roots'>,
+  lower: () => T,
+): T {
   const outerPage = passInvalidator();
   const outerRoots = rootsOfStand;
-  setPassInvalidator(stand.renderPage);
-  rootsOfStand = stand.roots;
+  const chords = shortcutMark();
+  setPassInvalidator(page.renderPage);
+  rootsOfStand = page.roots;
   try {
-    const context: LoweringContext = { ...stand.context, frame };
-    const lower = (): LoweredAgain => {
-      const mark = beginParts();
-      return lowerWithin(record, () => {
-        const lowered = lowerNode(node, context, stand.horizontalAxis, path);
-        return { node: lowered, leaves: leftOpen(mark), outgrew: outgrows(drawn) };
-      });
-    };
-    return lowerAlone(stand.ambients, () => runLoweringWalk(() => inPartsWalk(lower)));
+    return lowerAlone(ambients, () => runLoweringWalk(() => inPartsWalk(lower)));
   } finally {
+    if (context.apart) forgetShortcutsSince(chords);
     rootsOfStand = outerRoots;
     setPassInvalidator(outerPage);
   }
+}
+
+/** Where a tree the page does not hold is drawn: what is handed down there, and the section it stands in. */
+export interface LoweringPlace {
+  readonly context: LoweringContext;
+  readonly section: Section;
+}
+
+/** Builds and lowers a tree under one owner, each time it is called. */
+export interface ApartLowering {
+  readonly owner: BuildOwner;
+  lower(node: VisualNodeValue): HtmlNode | null;
+}
+
+/**
+ * The lowering of a tree the page does not hold (`tree-apart.ts`, #1561), under an owner of its own: its components keep
+ * their state from one call to the next, mount and unmount as a page's do, and no render of the page reaches them. It is
+ * lowered as the root of a tree is, in the section and with the look `place` has, and what in it asks its page to build
+ * asks the owner.
+ */
+export function apartLowering({ context, section }: LoweringPlace, path: string): ApartLowering {
+  const owner = liveOwner();
+  const page = { renderPage: () => owner.buildRequested?.(), roots: null };
+  return {
+    owner,
+    lower: (node) => {
+      const apart = { ...context, apart: true };
+      return walkUnder(apart, { ...ROOT_AMBIENTS, section }, page, () => {
+        const frame = new ElementFrame(buildTree(owner, node, context));
+        const lowered = lowerNode(node, { ...apart, frame }, null, path);
+        owner.endFrame();
+        return lowered;
+      });
+    },
+  };
 }
 
 // Registered here rather than imported by the page bases: see `setRootLowering`.
@@ -466,7 +519,7 @@ function pathNow(record: LoweredRecord): string {
  * which never stand, so a component is the same wherever it moved among its siblings. What is not asked cannot differ: the
  * axis, being in a control, in which sort of one and in how many come from the kind of the nodes above, which is the same
  * while the position is (a global key that carries a component to other nodes builds it), and only nodes that never stand
- * read the arms around. Whether a text inherits its type is asked: a box above says it by its style, not by its kind
+ * read the arms around, or whether a layer shows. Whether a text inherits its type is asked: a box above says it by its style, not by its kind
  * (#3010). The section around it is asked: every colour is written by the name it has there (#2310), whether or not a
  * build read the theme. A component that built the node it had built before stands under a new configuration, so what
  * `decorate` writes of that one is asked too.
@@ -598,7 +651,8 @@ interface WalkState {
   enclosingGates: readonly string[];
 }
 
-export const walkState: WalkState = {
+/** What the walk carries at the root of a tree, where nothing above has said anything. */
+const ROOT_AMBIENTS: Omit<WalkAmbients, 'section'> = {
   placing: null,
   simulatedState: 0,
   inDisabledControl: false,
@@ -608,7 +662,10 @@ export const walkState: WalkState = {
   controlDepth: 0,
   typeInherited: false,
   enclosingGates: [],
+  inSlot: false,
 };
+
+export const walkState: WalkState = { ...ROOT_AMBIENTS };
 
 function inputsOf(context: LoweringContext, horizontalAxis: boolean | null, path: string): LoweringInputs {
   return { context: { ...context, frame: undefined }, horizontalAxis, path, under: pathAround(), ambients: walkAmbients() };
@@ -662,6 +719,16 @@ export function decorate(node: VisualNodeValue, lowered: HtmlNode | null): HtmlN
   // the same field; SSR emits no attribute for it.
   if (lowered) carryKey(node, lowered);
 
+  // Where a key's node is, for what is asked of the key (#676). Behind the words the element has, by a rule, as the
+  // bookmark's class below: a component and the node its build returned are one element, and each can carry a key.
+  const { globalKey } = node as { globalKey?: GlobalKey | null };
+  if (lowered && globalKey) {
+    writeByRule(lowered, (root) => {
+      const others = root.attributes[KEY_MARKER];
+      root.attributes[KEY_MARKER] = others ? `${others} ${wordOf(globalKey)}` : wordOf(globalKey);
+    });
+  }
+
   // The C# twin writes exactly this (WebRealizer.LowerNode), because an in-page link may point at
   // ANY node — and because SSR and hydration disagreeing by one attribute is a diverged tree.
   const bookmarked = node as { bookmark?: string };
@@ -674,13 +741,13 @@ export function decorate(node: VisualNodeValue, lowered: HtmlNode | null): HtmlN
     // inline here would put SSR and hydration one attribute apart on every bookmarked element,
     // and the reconciler would patch it on every hydrate. The hash is the same on both sides
     // (that cross-pin is what the atomiser exists for), so the class list stays byte-identical.
-    const room = atomizeEntries({ 'scroll-margin-top': 'var(--eq-anchor-offset, 0px)' });
+    const room = bookmarkRoom();
     // Behind whatever classes the element has, so a rule for a component whose root it is: the difference alone does
     // not say whether the class was appended or sorted among them.
-    if (room.class) {
+    if (room) {
       writeByRule(lowered, (root) => {
         const existing = root.attributes['class'];
-        root.attributes['class'] = existing ? `${existing} ${room.class}` : room.class;
+        root.attributes['class'] = existing ? `${existing} ${room}` : room;
       });
     }
   }

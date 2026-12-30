@@ -110,7 +110,7 @@ internal sealed class MethodLowering
     /// </summary>
     public string TypeParameters(MethodDeclarationSyntax method) =>
         TypeAnnotations && method.TypeParameterList is { Parameters.Count: > 0 } list
-            ? $"<{string.Join(", ", list.Parameters.Select(parameter => parameter.Identifier.ValueText.ToJsIdentifier()))}>"
+            ? $"<{string.Join(", ", list.Parameters.Select(parameter => parameter.Identifier.ValueText.ToJsTypeParameter()))}>"
             : "";
 
     /// <summary>

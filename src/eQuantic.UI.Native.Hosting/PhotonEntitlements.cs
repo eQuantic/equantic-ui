@@ -88,9 +88,10 @@ public static class PhotonEntitlements
     /// key grants it nothing it did not already have.</summary>
     public const string UserSelectedFiles = "com.apple.security.files.user-selected.read-write";
 
-    /// <summary>Outgoing network connections from a sandboxed app (an update check, an API call).
-    /// Gated by <see cref="AppSandbox"/> in the same way: outside the sandbox nothing blocks an
-    /// outgoing connection, so declaring this alone changes nothing.</summary>
+    /// <summary>Outgoing network connections (an update check, an API call). On a Mac it is gated by
+    /// <see cref="AppSandbox"/> in the same way: outside the sandbox nothing blocks an outgoing connection, so
+    /// declaring this alone changes nothing there. On Android the SDK asks for the permission every connection
+    /// needs, <c>android.permission.INTERNET</c>.</summary>
     public const string NetworkClient = "com.apple.security.network.client";
 
     /// <summary>The App Sandbox itself — required by the Mac App Store, optional outside it.

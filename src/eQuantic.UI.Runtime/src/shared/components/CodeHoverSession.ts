@@ -22,6 +22,7 @@ export class CodeHoverSession {
         this._shown = [];
         this.providers = [];
         this.delay = $eq.time.timeSpan.fromMilliseconds(300n);
+        this.isDrawn = true;
         this.changed = null;
         this.failed = null;
         this._editor = editor;
@@ -45,11 +46,16 @@ export class CodeHoverSession {
     _shown!: CodeHover[];
     providers!: any[];
     delay!: TimeSpan;
+    isDrawn!: boolean;
     changed!: (() => void) | null;
     failed!: ((exception: Error) => void) | null;
 
     get isOpen(): boolean {
         return this._open;
+    }
+
+    get takesKeys(): boolean {
+        return this.isOpen && this.isDrawn;
     }
 
     get byKeyboard(): boolean {
@@ -110,6 +116,7 @@ export class CodeHoverSession {
         this._cardAt = null;
         if (!this._open) return false;
         this._open = false;
+        this.isDrawn = true;
         this._byKeyboard = false;
         this._problems = [];
         this._answers = [];
@@ -172,6 +179,7 @@ export class CodeHoverSession {
         this._byKeyboard = keyboard;
         let showed = this._open;
         this._open = this._problems.length > 0;
+        this.isDrawn = true;
         if (this._open || showed) this.changed?.();
         this._question.each(number, providers, (provider, cancellation) => provider.hoverAsync(document, position, cancellation), (slot: number, answer) => {
             if (answer == null) return;
