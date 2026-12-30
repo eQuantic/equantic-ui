@@ -186,7 +186,7 @@ public class BugHuntFixesTests
     public void ToString_WithoutArguments_WritesWhatAConcatenationDoes()
     {
         var result = TestHelper.ConvertExpression("Total.ToString()");
-        result.Should().Be("$eq.text.format(this.total, null)");
+        result.Should().Be("String(this.total)");
     }
 
     [Fact]

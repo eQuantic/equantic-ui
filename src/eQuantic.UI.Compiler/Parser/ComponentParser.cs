@@ -893,6 +893,7 @@ public class ComponentParser
                 // Whether the component can work without it, which decides what an ABSENT capability
                 // does: hand over null as the author allowed, or say which one is missing.
                 described.IsRequiredService = CapabilityRule.IsRequired(parameter);
+                described.IsOptionalService = CapabilityRule.IsOptional(parameter);
             }
 
             return described;
