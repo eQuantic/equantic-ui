@@ -2276,6 +2276,27 @@ it writes.
 - **WHEN** a method that is neither virtual nor an interface's is called with an optional argument left out
 - **THEN** the call is written with the arguments it gives, and the method takes its own default
 
+### Requirement: The formatter is called by a format
+
+The compiler SHALL write a value C# gives no format, in a hole, a concatenation, a `ToString()`, a tuple's or a record's text and an
+argument of `string.Join`, as a call of the plain text, which says the number's type where the value cannot. It SHALL call the formatter
+only where C# names a format. An alignment SHALL pad the text it is given. Each text SHALL be the one .NET writes in the culture in force.
+
+#### Scenario: A count in a hole
+
+- **WHEN** a page interpolates an `int` with no format
+- **THEN** its module calls the plain text with `int32`, and nothing of the formatter
+
+#### Scenario: A negative number in Swedish
+
+- **WHEN** a program evaluates `$"{-5}|{-1.5}|{-2.50m}"` in `sv-SE`
+- **THEN** the text is `−5|−1,5|−2,50`, with the culture's U+2212, as in .NET
+
+#### Scenario: An aligned hole
+
+- **WHEN** a program evaluates `$"[{none,4}][{pair,12}]"` with a null `int?` and a tuple
+- **THEN** each is its own text, nothing included, in the width named, as in .NET
+
 ### Requirement: An operator of a compiled type is translated, or fails the build
 
 An operator or a conversion declared by a type the compilation holds no source of and the runtime has no twin of, one of .NET's or
@@ -2447,3 +2468,47 @@ the build with EQ2004 at the `await`, and an `async` method, local function or l
 
 - **WHEN** a page awaits a type of a compiled package that is no task
 - **THEN** the build fails with one EQ2004 at the `await`, naming the type
+
+### Requirement: A null is no text where C# says one may arrive
+
+A null SHALL add nothing to a text it is added to or written into, where C#'s types say it may be one: a `ToString` declared to answer it, by the
+type, by what the type derives from or by a class of the app's that derives from the type, called or reached through a concatenation, a hole,
+`string.Concat`, `string.Join` or `string.Format`, a `dynamic` that holds none, an interface that holds none, a type's own conversion to a `string`
+and a null constant. A `string` declared to hold a text and given none is outside this (#2894).
+
+#### Scenario: A ToString that answers null
+
+- **WHEN** `x + "a" + $"{x}"` runs over `class Quiet { public override string? ToString() => null; }`, held as itself and as an `object`
+- **THEN** it answers `a`, as .NET does; it answered `nullanull`
+
+#### Scenario: A class held as the one it derives from
+
+- **WHEN** `Plain x = new Mute(); return x + "a";` runs over `class Plain { }` and `class Mute : Plain { public override string? ToString() => null; }`
+- **THEN** it answers `a`, as .NET does; it answered `nulla`
+
+#### Scenario: A null dynamic
+
+- **WHEN** `dynamic? d = null; d += "a"; return d;` runs
+- **THEN** it answers `a`, as .NET does; it answered `nulla`
+
+### Requirement: An object added to a dynamic is refused
+
+A `+` or a `+=` of an `object`, or of a value held as an interface, a `ValueType` or an `Enum`, and a `dynamic`, in either order, SHALL fail the build with EQ1004
+naming the sum: .NET binds it when it runs, a concatenation where the `dynamic` holds a string and a `RuntimeBinderException` where it holds anything else, and nothing at build tells which. A sum of two `dynamic`s, one
+of either beside a `string`, one beside a sum that already adds a `string`, and one whose sides are cast to the types they hold SHALL build. What is added after
+such a sum SHALL be written as text, as C#'s concatenation writes it.
+
+#### Scenario: An object after a text
+
+- **WHEN** `dynamic d = 1; object o = 2; return d + " " + o + true;` runs
+- **THEN** it answers `1 2True`, as .NET does
+
+#### Scenario: A number added to an object
+
+- **WHEN** a page holds `object total = 1; dynamic step = 2; total += step;`
+- **THEN** the build fails with one EQ1004 that names `total += step`; the browser answered `12`, where .NET throws
+
+#### Scenario: A number added to a value held as an interface
+
+- **WHEN** a page holds `IComparable total = 1; dynamic step = 2; total += step;`
+- **THEN** the build fails with one EQ1004 that names `total += step`, where .NET throws

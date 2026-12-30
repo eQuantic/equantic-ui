@@ -87,6 +87,7 @@ public class CatchClauseConformanceTests
     [InlineData("try { return Convert.ToBoolean('a') ? 1 : 0; } catch (FormatException) { return 1; } catch (InvalidCastException) { return 2; }")] // 2
     [InlineData("string s = null; try { return s.Length; } catch (ArgumentException) { return 1; } catch (NullReferenceException) { return 2; }")] // 2
     [InlineData("try { return char.Parse(null!) == 'a' ? 0 : 1; } catch (NullReferenceException) { return 1; } catch (ArgumentNullException) { return 2; }")] // 2: char.Parse refuses null by name
+    [InlineData("try { Exception x = null; throw (x!); } catch (InvalidOperationException) { return 1; } catch (NullReferenceException) { return 2; }")] // and in parentheses
     [InlineData("try { Exception x = null; throw x!; } catch (InvalidOperationException) { return 1; } catch (NullReferenceException) { return 2; }")] // 2: throw null is a NullReferenceException
     [InlineData("try { return DateTime.Parse(null!).Year; } catch (NullReferenceException) { return 1; } catch (ArgumentNullException) { return 2; }")] // 2: a null argument is refused by name
     [InlineData("try { return TimeSpan.Parse(null!).Hours; } catch (NullReferenceException) { return 1; } catch (ArgumentNullException) { return 2; }")] // 2

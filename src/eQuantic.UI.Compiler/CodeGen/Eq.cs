@@ -226,10 +226,20 @@ public static class Eq
     /// <summary>A character's general category, as its <c>UnicodeCategory</c> member crosses:
     /// <c>CharUnicodeInfo.GetUnicodeCategory</c> and <c>char.GetUnicodeCategory</c>.</summary>
     public const string UnicodeCategory = "$eq.text.unicodeCategory";
+    /// <summary>A value's text in a format C# names.</summary>
     public const string Format = "$eq.text.format";
+    /// <summary>A value's own text, which C# gives no format (<c>utils/plain-text.ts</c>): it brings no formatter to the page.</summary>
+    public const string PlainText = "$eq.text.plain";
+    /// <summary>A text in a field of an alignment's width, as <c>{x,5}</c> writes it.</summary>
+    public const string Aligned = "$eq.text.aligned";
     /// <summary>The record text .NET writes (<c>Color { R = 1, G = 2, B = 3, A = 4 }</c>) for a value the
     /// browser holds as plain data, and the empty string for a null one.</summary>
     public const string RecordText = "$eq.text.record";
+    /// <summary>The members alone of a record's text (<c>R = 1, G = 2</c>), which a <c>PrintMembers</c> of the app's own
+    /// is written beside.</summary>
+    public const string MembersText = "$eq.text.members";
+    /// <summary>The text of a value held as an interface of a collection's: what it was told, or one text of its own.</summary>
+    public const string CollectionText = "$eq.text.collection";
     /// <summary>The method group <c>value.ToString</c> of a value the browser holds as plain data: a
     /// delegate writing <see cref="RecordText"/> of the value it was made with.</summary>
     public const string RecordTextGroup = "$eq.text.recordGroup";
@@ -240,7 +250,7 @@ public static class Eq
     /// <see cref="TupleText"/> of the value it was made with.</summary>
     public const string TupleTextGroup = "$eq.text.tupleGroup";
 
-    /// <summary><c>KeyValuePair.ToString</c> (<c>utils/format.ts</c>): <c>[key, value]</c>, each half as its
+    /// <summary><c>KeyValuePair.ToString</c> (<c>utils/plain-text.ts</c>): <c>[key, value]</c>, each half as its
     /// type writes it.</summary>
     public const string PairText = "$eq.text.pair";
 
@@ -635,6 +645,9 @@ public static class Eq
     /// <summary>A list or an array converted to <c>object</c> or an interface, compared and hashed by its
     /// identity from then on (#954).</summary>
     public const string Reference = "$eq.reference";
+
+    /// <summary>A value on its way into <c>object</c> with the text .NET writes for it, which only its static type says.</summary>
+    public const string Held = "$eq.held";
 
     /// <summary>An anonymous object, never equal to a value held as data of the same members (#742).</summary>
     public const string Anonymous = "$eq.anonymous";

@@ -664,7 +664,7 @@ export class CodeGoTo {
 
     static placeEntry(place: CodeLocation, document: CodeDocument) {
         let start = place.range.start;
-        let where = $eq.text.format(start.line + 1 | 0, null, undefined, undefined, 'int32') + ':' + $eq.text.format(start.column + 1 | 0, null, undefined, undefined, 'int32');
+        let where = $eq.text.plain(start.line + 1 | 0, 'int32') + ':' + $eq.text.plain(start.column + 1 | 0, 'int32');
         let other: any; 
         if ((other = place.document) != null) {
             let $n13: CodeGoToEntry; 
@@ -680,7 +680,7 @@ export class CodeGoTo {
         let marked: number[] = [];
         for (let column = Math.max(at.column, lead) - lead | 0; column < to && column < name.length; column = column + 1 | 0) $eq.collections.listAdd(marked, column);
         let $n14: CodeGoToEntry; 
-        return ($n14 = new CodeGoToEntry(name, null, place.range, start), $n14.container = where, $n14.matches = marked, $n14);
+        return ($n14 = new CodeGoToEntry(name, null, place.range, start), $n14.container = where, $n14.matches = $eq.held(marked, 'System.Collections.Generic.List`1[System.Int32]'), $n14);
     }
 
     static nameOf(document: string) {

@@ -24,7 +24,9 @@ public static class StringConversion
     /// <summary>The operand as the string C# would make of it.</summary>
     public static JsExpr ToDotNetString(ExpressionSyntax operand, JsExpr converted, ConversionContext context)
     {
-        if (operand is LiteralExpressionSyntax { RawKind: (int)Microsoft.CodeAnalysis.CSharp.SyntaxKind.NullLiteralExpression })
+        // `null`, and what C# folds to it: `default(Kid)`, a constant that holds none.
+        if (operand is LiteralExpressionSyntax { RawKind: (int)Microsoft.CodeAnalysis.CSharp.SyntaxKind.NullLiteralExpression }
+            || context.SemanticHelper.GetOperation(operand)?.ConstantValue is { HasValue: true, Value: null })
             return JsExpr.Literal("''");
 
         var type = context.SemanticHelper.GetType(operand);
@@ -60,10 +62,57 @@ public static class StringConversion
             : (current, value) => JsExpr.Binary(OfRead(assignment.Left, type, current, context), "+", value);
     }
 
-    /// <summary>Whether a compound assignment is C#'s own concatenation, over a text or over an <c>object</c> a text is added to.</summary>
+    /// <summary>Whether a compound assignment is C#'s own concatenation: over a text, over an <c>object</c> or an interface a
+    /// text is added to, which C# adds nothing else to, and over a <c>dynamic</c> beside a text.</summary>
     internal static bool AddsText(ICompoundAssignmentOperation compound) =>
-        compound is { OperatorKind: BinaryOperatorKind.Add, OperatorMethod: null,
-            Type.SpecialType: SpecialType.System_String or SpecialType.System_Object };
+        compound is { OperatorKind: BinaryOperatorKind.Add, OperatorMethod: null }
+        && (compound.Type is { SpecialType: SpecialType.System_String or SpecialType.System_Object } or { TypeKind: TypeKind.Interface }
+            || IsADynamicSum(compound.Type, compound.Target, compound.Value));
+
+    /// <summary>Whether <paramref name="sum"/> is C#'s own concatenation. One over a <c>dynamic</c> says so where the other
+    /// operand is a text, whatever the first holds when it runs.</summary>
+    internal static bool AddsText(IBinaryOperation sum) =>
+        sum is { OperatorKind: BinaryOperatorKind.Add, OperatorMethod: null }
+        && (sum.Type?.SpecialType == SpecialType.System_String || IsADynamicSum(sum.Type, sum.LeftOperand, sum.RightOperand));
+
+    private static bool IsADynamicSum(ITypeSymbol? answered, IOperation left, IOperation right) =>
+        answered?.TypeKind == TypeKind.Dynamic && (IsText(left) || IsText(right));
+
+    /// <summary>Whether an operand is a text for certain: a <c>string</c>, and a sum over a <c>dynamic</c> a text is already in,
+    /// which C# types <c>dynamic</c> as well.</summary>
+    private static bool IsText(IOperation operand) =>
+        Written(operand)?.SpecialType == SpecialType.System_String
+        || (operand is IConversionOperation { IsImplicit: true } conversion ? conversion.Operand : operand) switch
+        {
+            IBinaryOperation sum => AddsText(sum),
+            ICompoundAssignmentOperation compound => AddsText(compound),
+            _ => false,
+        };
+
+    /// <summary>The type an operand has where it is written, before the conversion C# makes for the operator.</summary>
+    private static ITypeSymbol? Written(IOperation operand) =>
+        operand is IConversionOperation { IsImplicit: true } conversion ? conversion.Operand.Type : operand.Type;
+
+    /// <summary>
+    /// Reports a sum of an <c>object</c>, or of a value held as an interface, a <c>ValueType</c> or an <c>Enum</c>, and a
+    /// <c>dynamic</c>, which .NET binds when it runs: a text where the <c>dynamic</c> holds one, and a
+    /// <c>RuntimeBinderException</c> for anything else, a number the <c>object</c> could be added to included.
+    /// The browser added the two as it could, with nothing said.
+    /// </summary>
+    internal static void ReportUndecided(SyntaxNode sum, IOperation left, IOperation right, ConversionContext context)
+    {
+        if (IsText(left) || IsText(right)) return;
+        var (first, second) = (Written(left), Written(right));
+        if (first is { TypeKind: TypeKind.Dynamic } == second is { TypeKind: TypeKind.Dynamic }
+            || !IsHeldAsAnObject(first) && !IsHeldAsAnObject(second)) return;
+        context.Report(sum, ConversionSeverity.Error, "EQ1004",
+            $"'{sum}' adds an object and a dynamic, which .NET does where the dynamic holds a string and refuses when it runs for any "
+            + "other value. Cast each to the type it holds.");
+    }
+
+    /// <summary>Whether a value of the type is held as an object, whose own operators no sum of it asks.</summary>
+    private static bool IsHeldAsAnObject(ITypeSymbol? type) =>
+        type is { SpecialType: SpecialType.System_Object or SpecialType.System_ValueType or SpecialType.System_Enum } or { TypeKind: TypeKind.Interface };
 
     /// <summary>A value read from <paramref name="read"/> as text: a text that may be null in spite of what C#'s flow says of
     /// it (<see cref="TextNullness"/>) reads as itself or as nothing.</summary>
@@ -76,6 +125,14 @@ public static class StringConversion
     /// nullable value that holds none is converted to one.</summary>
     internal static JsExpr OfConverted(IMethodSymbol conversion, ITypeSymbol? from, JsExpr converted) =>
         conversion.ReturnType.NullableAnnotation == NullableAnnotation.NotAnnotated && !from.IsNullableValue() ? converted : OrNothing(converted);
+
+    /// <summary>An argument of <c>string.Concat</c> as text: what the type's own conversion answered where it became one on its
+    /// way in, and else the value as its type writes it.</summary>
+    internal static JsExpr OfArgument(ExpressionSyntax argument, JsExpr converted, ConversionContext context) =>
+        context.SemanticHelper.GetOperation(argument)?.Parent is IConversionOperation
+            { IsImplicit: true, OperatorMethod: { ReturnType.SpecialType: SpecialType.System_String } toText } conversion
+            ? OfConverted(toText, conversion.Operand.Type, converted)
+            : ToDotNetString(argument, converted, context);
 
     private static JsExpr OrNothing(JsExpr text) => JsExpr.Binary(text, "??", JsExpr.Literal("''"));
 
@@ -102,27 +159,31 @@ public static class StringConversion
         var real = type.UnwrapNullable() ?? type;
 
         // What the static type cannot say is the value's to say, as an object's is (#965).
-        if (HoldsAnyValue(real))
-        {
-            context.UsedHelpers.Add(Eq.Import);
-            return JsExpr.Callish($"{Eq.Format}({text}, null)");
-        }
+        if (HoldsAnyValue(real)) return JsExpr.Callish(Plain(text, null, invariant: false, context));
 
-        // A number or a date is its text in the culture in force, through the formatter that writes
-        // every other number and date (#454): JavaScript's own string of it is invariant, so a
+        // A number or a date is its text in the culture in force (#454): JavaScript's own string of it is invariant, so a
         // pt-BR page read `1.5` where the server had rendered `1,5`, and a float spelled the double
-        // underneath. A null one writes nothing, which the formatter answers too.
-        if (WritesInTheCulture(real))
-        {
-            context.UsedHelpers.Add(Eq.Import);
-            var kind = FormatKind.OfText(real) is { } named ? $", undefined, undefined, '{named}'" : "";
-            return JsExpr.Callish($"{Eq.Format}({text}, null{kind})");
-        }
+        // underneath. A null one writes nothing, which the runtime answers too.
+        if (WritesInTheCulture(real)) return JsExpr.Callish(Plain(text, real, invariant: false, context));
 
-        if (!NeedsFormatting(type)) return converted;
+        return NeedsFormatting(type) || MayAnswerNoText(type, context) ? JsExpr.Callish(Plain(text, null, invariant: false, context)) : converted;
+    }
 
+    /// <summary>
+    /// The call that writes <paramref name="value"/>'s own text, which C# gives no format: <c>$eq.text.plain(count, 'int32')</c>.
+    /// It names the type of a number that cannot say it (<see cref="FormatKind.OfText"/>). One writer, so no text without a
+    /// format brings the formatter to a page (#3045).
+    /// </summary>
+    internal static string Plain(string value, ITypeSymbol? type, bool invariant, ConversionContext context)
+    {
         context.UsedHelpers.Add(Eq.Import);
-        return JsExpr.Callish($"{Eq.Format}({text}, null)");
+        return (FormatKind.OfText(type), invariant) switch
+        {
+            ({ } kind, false) => $"{Eq.PlainText}({value}, '{kind}')",
+            ({ } kind, true) => $"{Eq.PlainText}({value}, '{kind}', true)",
+            (null, true) => $"{Eq.PlainText}({value}, undefined, true)",
+            _ => $"{Eq.PlainText}({value})",
+        };
     }
 
     /// <summary>
@@ -159,6 +220,13 @@ public static class StringConversion
         // are the double's, 0.20000000298023224 (#518).
         if (real is INamedTypeSymbol data && data.TwinIsData())
             return RecordText(data, converted, Eq.RecordText, context);
+
+        // What a collection interface holds is told by the value, or is the one text of a list nobody said the type of.
+        if (IsAnyCollection(real))
+        {
+            context.UsedHelpers.Add(Eq.Import);
+            return JsExpr.Call(JsExpr.Identifier(Eq.CollectionText), converted);
+        }
 
         // A type whose text is its name, which only the static type can say: a null one writes nothing.
         return TypeNameText(real) is { } name
@@ -291,7 +359,14 @@ public static class StringConversion
     /// is written from its value. One call shape for all of them, <c>helper(value, 'Name', [members])</c>.
     /// </summary>
     internal static JsExpr RecordText(string helper, JsExpr value, string name,
-        IEnumerable<(string Name, ITypeSymbol? Type)> members, ConversionContext context)
+        IEnumerable<(string Name, ITypeSymbol? Type)> members, ConversionContext context) =>
+        JsExpr.Call(JsExpr.Identifier(helper), value, JsExpr.Literal(JsStringLiteral.Quote(name)), Members(members, context));
+
+    /// <summary>The members alone of a record's text, as its <c>PrintMembers</c> writes them into the builder it is handed.</summary>
+    internal static JsExpr MembersText(JsExpr value, IEnumerable<(string Name, ITypeSymbol? Type)> members, ConversionContext context) =>
+        JsExpr.Call(JsExpr.Identifier(Eq.MembersText), value, Members(members, context));
+
+    private static JsExpr Members(IEnumerable<(string Name, ITypeSymbol? Type)> members, ConversionContext context)
     {
         context.UsedHelpers.Add(Eq.Import);
         JsExpr Member((string Name, ITypeSymbol? Type) member)
@@ -299,8 +374,7 @@ public static class StringConversion
             var label = JsExpr.Literal(JsStringLiteral.Quote(member.Name));
             return Printed(member.Type, context) is { } how ? JsExpr.Array([label, how]) : label;
         }
-        return JsExpr.Call(JsExpr.Identifier(helper), value, JsExpr.Literal(JsStringLiteral.Quote(name)),
-            JsExpr.Array(members.Select(Member).ToList()));
+        return JsExpr.Array(members.Select(Member).ToList());
     }
 
     /// <summary>
@@ -314,12 +388,60 @@ public static class StringConversion
     {
         var real = type.UnwrapNullable() ?? type;
         if (real is null) return null;
+        if (IsAnyCollection(real))
+        {
+            context.UsedHelpers.Add(Eq.Import);
+            return JsExpr.Identifier(Eq.CollectionText);
+        }
         if (OwnText(type!, JsExpr.Identifier("$v"), context) is { } own)
             return JsExpr.Arrow(context.TypeAnnotations ? "$v: any" : "$v", own);
         return WritesInTheCulture(real) && FormatKind.OfText(real) is { } kind
             ? JsExpr.Literal($"'{kind}'")
             : null;
     }
+
+    /// <summary>
+    /// What the browser is told of the text of a value of <paramref name="type"/> that goes where its static type is forgotten
+    /// (<see cref="Boxing.Held"/>): the name that is its text, or a function of the value that writes it. Null where the value
+    /// says its own, and for one whose type is no more than an interface.
+    /// </summary>
+    internal static JsExpr? HeldText(ITypeSymbol type, ConversionContext context) =>
+        type.UnwrapNullable() is not { TypeKind: not TypeKind.Interface } real ? null
+        : IsHeldInTheBrowser(real) && TypeNameText(real) is { } name ? JsExpr.Literal(JsStringLiteral.Quote(name))
+        : real is INamedTypeSymbol { IsTupleType: true } or INamedTypeSymbol { IsAnonymousType: true } || BoundaryShape.IsPair(real) || real.TwinIsData()
+            ? Printed(real, context)
+            : null;
+
+    /// <summary>
+    /// The text of what C# makes for a collection expression held as an interface: a list where the interface can be added to, an
+    /// empty array for no elements, and a read-only class the compiler writes for the rest, by whether it is one element and
+    /// whether the length of all it spreads is known. Null for any other target, and where the element's type has no name here.
+    /// </summary>
+    internal static JsExpr? MadeText(ICollectionExpressionOperation list, ConversionContext context)
+    {
+        if (list.Type is not INamedTypeSymbol { TypeKind: TypeKind.Interface, TypeArguments: [var element] } face || !Nameable(element)) return null;
+        var name = ReflectionName.Of(element);
+        return JsExpr.Literal(JsStringLiteral.Quote(face.OriginalDefinition.SpecialType switch
+        {
+            SpecialType.System_Collections_Generic_ICollection_T or SpecialType.System_Collections_Generic_IList_T => $"System.Collections.Generic.List`1[{name}]",
+            _ when list.Elements.IsEmpty => $"{name}[]",
+            _ when list.Elements is [not ISpreadOperation] => $"<>z__ReadOnlySingleElementList`1[{name}]",
+            _ when list.Elements.OfType<ISpreadOperation>().All(SaysItsLength) => $"<>z__ReadOnlyArray`1[{name}]",
+            _ => $"<>z__ReadOnlyList`1[{name}]",
+        }));
+    }
+
+    /// <summary>Whether the type of what is spread says how many elements it holds, by a <c>Length</c> or a <c>Count</c>.</summary>
+    private static bool SaysItsLength(ISpreadOperation spread) =>
+        spread is { Operand.Type: { } type, SemanticModel: { } model }
+        && new[] { "Length", "Count" }.Any(name => model.LookupSymbols(spread.Syntax.SpanStart, type, name)
+            .Any(member => member is IPropertySymbol { IsStatic: false, IsIndexer: false, GetMethod: not null, Type.SpecialType: SpecialType.System_Int32 }));
+
+    /// <summary>Whether a type whose text is its name is one the browser has a value of: a delegate, an array and a collection
+    /// of .NET's. What else has such a text is refused where it is made.</summary>
+    private static bool IsHeldInTheBrowser(ITypeSymbol type) =>
+        type.TypeKind is TypeKind.Delegate or TypeKind.Array
+        || type.AllInterfaces.Any(face => face.SpecialType == SpecialType.System_Collections_IEnumerable);
 
     /// <summary>
     /// What a dictionary of <paramref name="type"/> is told of the text of its key (the runtime's
@@ -356,7 +478,10 @@ public static class StringConversion
     internal static bool ReachesTheFormatterAsText(ITypeSymbol? type) =>
         type.UnwrapNullable() is { } real && real is not INamedTypeSymbol { TypeKind: TypeKind.Enum }
         && (real is INamedTypeSymbol { IsTupleType: true } or INamedTypeSymbol { IsAnonymousType: true }
-            || real.TwinIsData() || TypeNameText(real) is not null);
+            || real.TwinIsData() || TypeNameText(real) is not null || IsAnyCollection(real));
+
+    /// <summary>Whether the type is an interface of a collection's, which names no type of the value it holds.</summary>
+    private static bool IsAnyCollection(ITypeSymbol type) => type.TypeKind == TypeKind.Interface && Boxing.IsCollection(type);
 
     /// <summary>
     /// The method group <c>value.ToString</c> of a value whose type writes its text (<see cref="OwnText"/>):
@@ -388,7 +513,7 @@ public static class StringConversion
             context.UsedHelpers.Add(Eq.Import);
             return JsExpr.Call(JsExpr.Identifier(Eq.TextGroup),
                 JsExpr.Call(JsExpr.Identifier(Eq.Receiver), receiver),
-                JsExpr.Arrow(context.TypeAnnotations ? "$v: any" : "$v", JsExpr.Callish($"{Eq.Format}($v, null)")));
+                JsExpr.Arrow(context.TypeAnnotations ? "$v: any" : "$v", JsExpr.Callish(Plain("$v", null, invariant: false, context))));
         }
         return null;
     }
@@ -414,7 +539,7 @@ public static class StringConversion
             var checkedReceiver = IsAlwaysNonNull(receiverSyntax, context)
                 ? receiver
                 : JsExpr.Call(JsExpr.Identifier(Eq.Receiver), receiver);
-            return JsExpr.Callish($"{Eq.Format}({JsExprWriter.Write(checkedReceiver)}, null)");
+            return JsExpr.Callish(Plain(JsExprWriter.Write(checkedReceiver), null, invariant: false, context));
         }
         // A string's ToString is the string itself, and through null the call throws as any instance call
         // does: the null-tolerant text a hole and a concatenation write answered "" (Copilot's review of #947).
@@ -427,6 +552,13 @@ public static class StringConversion
         if (type is { IsReferenceType: true, TypeKind: not TypeKind.Error } && type.SpecialType != SpecialType.System_String
             && !type.IsDate())
         {
+            // What it answers may be a null, which `String()` would write.
+            if (MayAnswerNoText(type, context))
+            {
+                context.UsedHelpers.Add(Eq.Import);
+                return JsExpr.Call(JsExpr.Member(IsAlwaysNonNull(receiverSyntax, context) ? receiver
+                    : JsExpr.Call(JsExpr.Identifier(Eq.Receiver), receiver), "toString"));
+            }
             if (IsAlwaysNonNull(receiverSyntax, context))
                 return JsExpr.Callish($"String({JsExprWriter.Write(receiver)})");
             context.UsedHelpers.Add(Eq.Import);
@@ -469,7 +601,7 @@ public static class StringConversion
 
     /// <summary>
     /// The value's text in the INVARIANT culture, as <c>ToString(CultureInfo.InvariantCulture)</c>
-    /// writes it: a number or a date through the formatter in the invariant culture, and anything else
+    /// writes it: a number's or a date's plain text in the invariant culture, and anything else
     /// as it reads in every culture.
     /// </summary>
     internal static JsExpr InvariantText(ExpressionSyntax operand, JsExpr converted, ConversionContext context)
@@ -477,16 +609,12 @@ public static class StringConversion
         var type = context.SemanticHelper.GetType(operand);
         var real = type.UnwrapNullable() ?? type;
         // A value held as an object, or as dynamic, may be a number or a date: the formatter reads it, in the
-        // invariant culture, where its text was the page's (Copilot's review of #958).
-        if (HoldsAnyValue(real))
-        {
-            context.UsedHelpers.Add(Eq.Import);
-            return JsExpr.Callish($"{Eq.Format}({JsExprWriter.Write(converted)}, null, undefined, true)");
-        }
+        // invariant culture, where its text was the page's (Copilot's review of #958). A collection's interface holds neither,
+        // and its text is asked of its own writer, as everywhere else.
+        if (HoldsAnyValue(real) && !IsAnyCollection(real!))
+            return JsExpr.Callish(Plain(JsExprWriter.Write(converted), null, invariant: true, context));
         if (real is null || !WritesInTheCulture(real)) return ToText(operand, converted, context);
-        context.UsedHelpers.Add(Eq.Import);
-        var kind = FormatKind.OfText(real) is { } named ? $", '{named}'" : "";
-        return JsExpr.Callish($"{Eq.Format}({JsExprWriter.Write(converted)}, null, undefined, true{kind})");
+        return JsExpr.Callish(Plain(JsExprWriter.Write(converted), real, invariant: true, context));
     }
 
     /// <summary>
@@ -499,6 +627,25 @@ public static class StringConversion
     /// </summary>
     private static bool HoldsAnyValue(ITypeSymbol? type) =>
         type is { SpecialType: SpecialType.System_Object } or { TypeKind: TypeKind.Dynamic or TypeKind.TypeParameter or TypeKind.Interface };
+
+    /// <summary>Whether a <c>ToString</c> of the app's may answer a null, which .NET adds to a text as nothing: one declared to,
+    /// by the type, by what it derives from, or by a class of the app's that derives from it, which a variable of the type may
+    /// hold.</summary>
+    private static bool MayAnswerNoText(ITypeSymbol type, ConversionContext context)
+    {
+        var real = type.UnwrapNullable();
+        return SaysNone(real)
+            || real is INamedTypeSymbol { TypeKind: TypeKind.Class, IsSealed: false } open && context.SemanticModel is { Compilation: var compilation }
+                && DerivedClasses.Of(open, compilation).Any(SaysNone);
+
+        static bool SaysNone(ITypeSymbol? type)
+        {
+            for (var at = type; at is { SpecialType: not (SpecialType.System_Object or SpecialType.System_ValueType) }; at = at.BaseType)
+                if (at.GetMembers(nameof(ToString)).OfType<IMethodSymbol>().FirstOrDefault(method => !method.IsStatic && method.Parameters.Length == 0) is { } declared)
+                    return declared.ReturnNullableAnnotation != NullableAnnotation.NotAnnotated;
+            return false;
+        }
+    }
 
     /// <summary>
     /// Whether the culture changes this type's text: a fraction's separator, a signed integer's

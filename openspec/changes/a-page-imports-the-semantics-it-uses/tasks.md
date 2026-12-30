@@ -8,8 +8,8 @@ Feature #2339, one pull request per group, in this order. The last one archives 
 
 ## 2. The plain text (#3045)
 
-- [ ] 2.1 `text.plain`, and eqc writes it where C# gives no format, executed on both sides in a culture whose minus sign is not U+002D
-- [ ] 2.2 `round` and its siblings leave `dotnet-math`
+- [x] 2.1 `text.plain`, and eqc writes it where C# gives no format, executed on both sides in a culture whose minus sign is not U+002D
+- [x] 2.2 `round` and its siblings leave `dotnet-math`
 
 ## 3. Each semantic is a name (#3046)
 
