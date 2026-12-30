@@ -155,13 +155,10 @@ describe('transpiled components carry C#’s implicit value-type defaults', () =
 });
 
 describe('WebFrame content', () => {
-  // C#'s `default(WebContent)` is a real state — a frame that draws neither `src` nor `srcdoc` —
-  // and the compiler lowers a default struct to `undefined` like any other. So a page writing
-  // `new WebFrame(default, "Empty")` emits `new WebFrame(undefined, 'Empty')`, and without this the
-  // field holds `undefined` behind a `WebContent` annotation: reading `.value` throws, and the two
-  // sides disagree about a state C# answers `""`/`false` for.
-  it('normalizes an absent content the way C# answers default(WebContent)', () => {
-    const frame = new WebFrame(undefined as unknown as WebContent, 'Empty');
+  // C#'s `default(WebContent)` is a real state, a frame that draws neither `src` nor `srcdoc`, and a frame
+  // handed no content at all holds it too: `undefined` behind a `WebContent` annotation threw where it was read.
+  it.each([WebContent.$zero(), undefined as unknown as WebContent])('answers as C# does for default(WebContent)', (content) => {
+    const frame = new WebFrame(content, 'Empty');
 
     expect(frame.content.value).toBe('');
     expect(frame.content.isInline).toBe(false);

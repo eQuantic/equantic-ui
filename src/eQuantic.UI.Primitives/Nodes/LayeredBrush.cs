@@ -44,7 +44,7 @@ public sealed record LayeredBrush : Brush
     }
 
     /// <inheritdoc/>
-    public override IReadOnlyList<ColorToken> Colors => [.. _layers.SelectMany(layer => layer.Colors)];
+    public override IReadOnlyList<ColorToken> Colors => _layers.SelectMany(layer => layer.Colors).ToArray();
 
     /// <summary>Each layer faded as it fades itself: a drawing's tile by its opacity, the rest by their colours.</summary>
     public override Brush WithOpacity(float opacity) =>
