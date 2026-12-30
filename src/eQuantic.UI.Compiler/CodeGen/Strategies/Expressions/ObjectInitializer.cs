@@ -65,23 +65,32 @@ internal static class ObjectInitializer
     public static JsExpr Apply(JsExpr construction, InitializerExpressionSyntax initializer, ConversionContext context)
     {
         var type = context.SemanticHelper.GetType(initializer.Parent as ExpressionSyntax ?? initializer);
-        var application = new Application(context);
+        return Over(construction, type, target =>
+        {
+            var application = new Application(context);
+            application.Collect(target, type, initializer);
+            return application.Elements;
+        }, context);
+    }
+
+    /// <summary>The construction with what <paramref name="applied"/> answers for the object run over it, in its order, each
+    /// before the next one's parts are evaluated (<see cref="Apply"/>).</summary>
+    internal static JsExpr Over(JsExpr construction, ITypeSymbol? type, Func<JsExpr, IReadOnlyList<JsExpr>> applied, ConversionContext context)
+    {
         if (context.Temporaries.CanBind)
         {
             var name = context.Temporaries.Fresh();
             context.Temporaries.Bind(name, TsNamedType.For(type, context));
             var bound = JsExpr.Identifier(name);
-            application.Collect(bound, type, initializer);
-            var sequence = application.Elements.Aggregate(JsExpr.Binary(bound, "=", construction),
-                (applied, element) => JsExpr.Binary(applied, ",", element));
+            var sequence = applied(bound).Aggregate(JsExpr.Binary(bound, "=", construction),
+                (before, element) => JsExpr.Binary(before, ",", element));
             return JsExpr.Group(JsExpr.Binary(sequence, ",", bound));
         }
 
         var target = JsExpr.Identifier(Target);
-        application.Collect(target, type, initializer);
         var body = JsStatement.Block([
             JsStatement.Const(Target, construction),
-            .. application.Elements.Select(JsStatement.Expression),
+            .. applied(target).Select(JsStatement.Expression),
             JsStatement.Return(target),
         ]);
         return JsExpr.Call(JsExpr.ArrowBlock("", body, context.Layout, context.Depth));
@@ -146,14 +155,10 @@ internal static class ObjectInitializer
 
                     // An element of a collection initializer: its Add, with one argument or with several.
                     default:
-                        var arguments = element is InitializerExpressionSyntax { RawKind: (int)SyntaxKind.ComplexElementInitializerExpression } several
-                            ? several.Expressions.ToList()
-                            : [element];
-                        var add = context.SemanticHelper.CollectionInitializerMethod(element);
-                        if (Add(target, targetType, add, arguments, element) is { } call)
+                        if (AddedElement.Of(target, targetType, element, context) is { } call)
                             _elements.Add(call);
                         else
-                            Refuse(element, $"'{add?.ContainingType.Name ?? targetType?.Name ?? "this"}.Add'");
+                            Refuse(element, $"'{context.SemanticHelper.CollectionInitializerMethod(element)?.ContainingType.Name ?? targetType?.Name ?? "this"}.Add'");
                         break;
                 }
             }
@@ -162,51 +167,6 @@ internal static class ObjectInitializer
         /// <summary>Refuses a member no twin holds, one the target takes from an interface that stays on the server (#3190).</summary>
         private void Ask(IdentifierNameSyntax name, ITypeSymbol? targetType) =>
             context.SemanticHelper.GetSymbol(name)?.ReportIfFulfilledOnTheServer(name, context, targetType);
-
-        /// <summary>
-        /// One element added to the collection a member holds, as every call to the <c>Add</c> the bound
-        /// tree binds it to lowers: an EXTENSION's through its home's static, with the collection first
-        /// (<see cref="InvocationStrategy.Extension"/>), a dictionary's pair through the lowering every
-        /// call to its <c>Add</c> has, a set's value through its <c>add</c>, a list's through the array's
-        /// <c>push</c> and a collection interface's through the runtime's, as <c>Items.Add(1)</c> lowers
-        /// (<see cref="Primitives.ListMethodStrategy"/>), and the <c>Add</c> of a type whose twin eqc
-        /// writes, or of a vocabulary node, through the method itself. Each collection's own lowering
-        /// applies only to its own <c>Add</c>: an extension <c>Add(this List&lt;string&gt;, int)</c> was
-        /// written as the list's <c>add</c>, which a list does not have, and a set's or a dictionary's
-        /// own ran in its place. Where no model can be asked, the member's type decides. Null for any
-        /// other, before any of its parts is converted.
-        /// </summary>
-        private JsExpr? Add(JsExpr receiver, ITypeSymbol? targetType, IMethodSymbol? add, IReadOnlyList<ExpressionSyntax> arguments,
-            SyntaxNode element)
-        {
-            // The bound tree names a classic extension in its static form: the call's lowering takes
-            // the reduced one, on the collection's type.
-            if (add is { IsExtensionMethod: true } || add.ExtensionBlockHome() is not null)
-            {
-                var extension = add is { IsExtensionMethod: true, ReducedFrom: null }
-                    ? targetType is null ? null : add.ReduceExtensionMethod(targetType)
-                    : add;
-                if (extension is null) return null;
-                return InvocationStrategy.Extension(extension, extension.Name, VariableReference.Given(VariableReference.ReceiverOf(extension), receiver),
-                    VariableReference.Given(extension, arguments.Select(Part)), element, context);
-            }
-
-            add?.ReportIfHostOnly(element, context, targetType);
-            var declaring = add?.ContainingType;
-            if (add is null ? targetType.IsDictionary() : declaring.IsDictionary())
-                return arguments.Count == 2 ? Types.DictionaryStrategy.Add(receiver, Part(arguments[0]), Part(arguments[1])) : null;
-
-            var owner = declaring?.OriginalDefinition.ToDisplayString() ?? "";
-            if (owner is "System.Collections.Generic.HashSet<T>" or "System.Collections.Generic.ISet<T>"
-                or "System.Collections.Generic.SortedSet<T>")
-                return arguments.Count == 1 ? JsExpr.Call(JsExpr.Member(receiver, "add"), Part(arguments[0])) : null;
-            if (Primitives.ListMethodStrategy.Lowers(add))
-                return Primitives.ListMethodStrategy.Add(add, receiver, [.. arguments.Select(Part)], context);
-
-            if (declaring is not null && TwinCarries(declaring))
-                return JsExpr.Call(JsExpr.Member(receiver, TwinMethodName.Of(add!)), VariableReference.Given(add, arguments.Select(Part)));
-            return null;
-        }
 
         /// <summary>An entry written by its key: a Place over the object, a dictionary's through
         /// <c>$eq.mapSet</c>, as every write to an entry goes, and an indexer the type declares through
@@ -231,13 +191,4 @@ internal static class ObjectInitializer
     /// <summary>Whether a type is a list, whose twin is an array, rather than an interface a set satisfies too.</summary>
     private static bool IsList(ITypeSymbol? type) =>
         type?.OriginalDefinition.ToDisplayString() is "System.Collections.Generic.List<T>" or "System.Collections.Generic.IList<T>";
-
-    /// <summary>Whether the twin of <paramref name="type"/> carries the type's own methods: one eqc
-    /// writes (declared in the source, or in a namespace it transpiles whole), or a vocabulary node's.</summary>
-    private static bool TwinCarries(INamedTypeSymbol type)
-    {
-        return type.Locations.Any(location => location.IsInSource)
-            || type.IsTranspiledRuntime()
-            || type.IsVocabulary();
-    }
 }

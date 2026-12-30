@@ -108,13 +108,14 @@ internal sealed class ServicePlaces
         : BoundArguments.TakesAnArray(called) ? JsExpr.Array([])
         : defaultOf(called);
 
-    /// <summary>What a base's call passes: each written argument of <paramref name="laid"/> as <paramref name="read"/> gives
-    /// it, in its place, a params parameter's elements as the array it is.</summary>
-    public List<JsExpr> Passed(IReadOnlyList<IReadOnlyList<BoundArguments.Slot>?> laid, Func<int, JsExpr> read) =>
+    /// <summary>What a call the bound tree lists passes: each written argument of <paramref name="laid"/> as <paramref name="read"/>
+    /// gives it, in its place, a params parameter's elements as the array it is, and for one left out before another what
+    /// <paramref name="defaultOf"/> writes, or <c>undefined</c>, which has the twin take its own default.</summary>
+    public List<JsExpr> Passed(IReadOnlyList<IReadOnlyList<BoundArguments.Slot>?> laid, Func<int, JsExpr> read,
+        Func<IParameterSymbol, JsExpr>? defaultOf = null) =>
         Enumerable.Range(0, PassedCount(laid)).Select(place => laid[place] switch
         {
-            // The twin's own default is what it leaves out: its signature has it.
-            null => Missing(place, _ => JsExpr.Identifier("undefined")),
+            null => Missing(place, defaultOf ?? (_ => JsExpr.Identifier("undefined"))),
             [{ Spread: true } whole] => read(whole.Written),
             var elements when _places[place].Called is { } called && BoundArguments.TakesAnArray(called) =>
                 JsExpr.Array(elements.Select(element => read(element.Written)).ToList()),
@@ -140,6 +141,13 @@ internal sealed class ServicePlaces
         return value is JsNew or JsLiteral or JsIdentifier { Name: "this" } ? value
             : JsExpr.Binary(value, "??", JsExpr.Literal("null"));
     }
+
+    /// <summary>The same of an argument read from <paramref name="arguments"/>, those the bound tree lists for the call, since the
+    /// model answers nothing of <c>mark!</c> by itself. One the call packs with others is what it is.</summary>
+    public JsExpr Handed(IEnumerable<IArgumentOperation> arguments, ExpressionSyntax argument, Func<JsExpr> convert) =>
+        arguments.FirstOrDefault(bound => bound.ArgumentKind == ArgumentKind.Explicit && bound.Value.Syntax == argument) is { Parameter: { } parameter } handed
+            ? Handed(handed.Value, parameter, convert)
+            : convert();
 
     /// <summary>Whether <paramref name="argument"/> is the call the generated factory writes for the service
     /// <paramref name="parameter"/> takes, <c>CapabilityScope.Require</c> for one the component cannot work without and

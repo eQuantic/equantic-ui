@@ -2430,7 +2430,7 @@ public class TypeScriptEmitter
     /// </summary>
     private bool EmitGetter(PropertyDeclarationSyntax p, TypeScriptCodeBuilder.ClassBuilder c, string qualifier)
     {
-        var pn = p.Identifier.ValueText.ToCamelCase();
+        var pn = p.MemberTwinName(ModelFor(p));
         // Recorded where a getter is written, and only there (#2040): an auto-property has none, and its type
         // recorded here as well was a write the module never made.
         var annotation = Annotation(DeclaredTypeOf(p.Type));
@@ -2462,7 +2462,7 @@ public class TypeScriptEmitter
     /// </summary>
     private void EmitSetter(PropertyDeclarationSyntax p, TypeScriptCodeBuilder.ClassBuilder c, string qualifier)
     {
-        var pn = p.Identifier.ValueText.ToCamelCase();
+        var pn = p.MemberTwinName(ModelFor(p));
         var setter = p.AccessorList?.Accessors.FirstOrDefault(a => a.Keyword.Text is "set" or "init");
         if (setter?.ExpressionBody != null)
             c.Member(JsClassMember.Setter(qualifier, pn, $"value{Annotation(DeclaredType(p.Type))}",
@@ -2765,12 +2765,7 @@ public class TypeScriptEmitter
         JsExpr Convert(ExpressionSyntax argument)
         {
             JsExpr Written() => _converter.InConstructor(ConstructorPhase.BeforeTheBase, () => _converter.ConvertConstructorArgument(argument));
-            // Found among what the call binds: the model answers nothing of `mark!` by itself.
-            return services is not null
-                && invoked!.Arguments.FirstOrDefault(bound => bound.ArgumentKind == Microsoft.CodeAnalysis.Operations.ArgumentKind.Explicit
-                    && bound.Value.Syntax == argument) is { Parameter: { } parameter } handed
-                    ? services.Handed(handed.Value, parameter, Written)
-                    : Written();
+            return services?.Handed(invoked!.Arguments, argument, Written) ?? Written();
         }
         var bound = BoundArguments.Of(called, Convert);
         if (bound is null)
@@ -3818,6 +3813,7 @@ public class TypeScriptEmitter
         var isAsync = method.SyntaxNode is { } declaration
             ? Lowering.IsAsync(declaration)
             : method.ReturnType != null && method.ReturnType.StartsWith("Task");
+        if (method.SyntaxNode is { } written) Lowering.RefuseItsBuilder(written);
         var asyncPrefix = isAsync ? "async " : "";
         var promiseReturnType = isAsync && returnType == "void" ? "Promise<void>" : 
                                  isAsync ? $"Promise<{returnType}>" : returnType;

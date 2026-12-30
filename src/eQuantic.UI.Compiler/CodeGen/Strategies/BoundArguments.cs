@@ -93,8 +93,16 @@ internal sealed class BoundArguments
             IInvocationOperation invocation => (invocation.TargetMethod, invocation.Arguments),
             _ => (null, default),
         };
-        if (method is null || arguments.IsDefault) return null;
+        return method is null || arguments.IsDefault ? null : Of(method, arguments, convert);
+    }
 
+    /// <summary>The arguments a member is called with, as the bound tree lists them, each converted by
+    /// <paramref name="convert"/>: those of a call no <c>new</c> and no invocation writes among them, a collection
+    /// expression's (<see cref="Expressions.CollectionOfAType"/>). The parameters before <paramref name="from"/>, an extension's
+    /// receiver, are left to the caller. Null where one is of a form this does not know.</summary>
+    public static BoundArguments? Of(IMethodSymbol method, IEnumerable<IArgumentOperation> arguments, Func<ExpressionSyntax, JsExpr> convert,
+        int from = 0)
+    {
         var sources = new List<ExpressionSyntax>();
         var written = new List<JsExpr>();
         var placed = new List<Slot>?[method.Parameters.Length];
@@ -102,6 +110,7 @@ internal sealed class BoundArguments
         foreach (var argument in arguments)
         {
             if (argument.Parameter is not { } parameter) return null;
+            if (parameter.Ordinal < from) continue;
             switch (argument.ArgumentKind)
             {
                 case ArgumentKind.DefaultValue:
@@ -210,26 +219,63 @@ internal sealed class BoundArguments
     /// </summary>
     internal static JsExpr?[] HandedForOmitted(InvocationExpressionSyntax call, IMethodSymbol? method, ConversionContext context)
     {
-        var handed = new JsExpr?[method?.Parameters.Length ?? 0];
-        if (method is null || handed.Length == 0 || BoundaryShape.IsPlatform(method.ContainingType)
-            || context.SemanticHelper.GetOperation(call) is not IInvocationOperation bound)
-            return handed;
+        if (method is null || context.SemanticHelper.GetOperation(call) is not IInvocationOperation bound)
+            return new JsExpr?[method?.Parameters.Length ?? 0];
+        return HandedForOmitted(bound, method, call.Expression is MemberAccessExpressionSyntax { Expression: BaseExpressionSyntax }, context);
+    }
+
+    /// <summary>The same, of a call the bound tree holds, which may be one no C# spells: <paramref name="method"/> is an
+    /// extension's reduced form, and <paramref name="throughBase"/> says the call runs the base's own.</summary>
+    private static JsExpr?[] HandedForOmitted(IInvocationOperation bound, IMethodSymbol method, bool throughBase, ConversionContext context,
+        (string Name, string Written)? told = null)
+    {
+        var handed = new JsExpr?[method.Parameters.Length];
+        if (handed.Length == 0 || BoundaryShape.IsPlatform(method.ContainingType)) return handed;
         // A reduced extension's receiver is an argument of the method the bound tree calls, and none of the call's.
         var receiver = bound.TargetMethod.Parameters.Length - handed.Length;
         // Asked of the definition: a generic one, one of a generic class, or an extension called on its receiver, is constructed
         // here, and names no other half.
-        var every = (method.ReducedFrom ?? method).OriginalDefinition.PartialImplementationPart is not null || RunsWhatItFinds(call, method);
+        var every = (method.ReducedFrom ?? method).OriginalDefinition.PartialImplementationPart is not null || !throughBase && RunsWhatItFinds(method);
         foreach (var argument in bound.Arguments)
             if (argument is { ArgumentKind: ArgumentKind.DefaultValue, Parameter: { } parameter } && parameter.Ordinal >= receiver
                 && (every || !IsItsParametersOwn(argument)))
                 handed[parameter.Ordinal - receiver] = IsAnOpenZero(argument)
                     ? JsExpr.Identifier("undefined")
-                    : VariableReference.Given(parameter, LeftOut(argument, context));
+                    : VariableReference.Given(parameter, told is { } text && IsTheTextOf(argument, text.Name)
+                        ? JsExpr.Literal(ConstantLiteral.Write(text.Written, parameter.Type, context)!)
+                        : LeftOut(argument, context));
         return handed;
     }
 
+    /// <summary>
+    /// What the <c>Add</c> C# calls for an element takes, after the collection it is called on: the element, or each of the
+    /// values a <c>{ a, b }</c> gives, converted by <paramref name="convert"/>, and what C# hands for the parameters they leave
+    /// out, a caller-info one's among them (#3098). The elements it packs into a <c>params</c> array are in one, as in any
+    /// call. Null where the bound tree writes an argument in a form <see cref="Of(IOperation?, Func{ExpressionSyntax, JsExpr})"/> does not know.
+    /// </summary>
+    /// <param name="added">The call as the bound tree holds it, an extension's in its static form.</param>
+    /// <param name="add">The method it calls, an extension's in its reduced form.</param>
+    /// <param name="convert">What a value the element writes is on this side.</param>
+    /// <param name="context">The conversion.</param>
+    /// <param name="told">The name the call gives what it adds where the code writes another, and what the code writes.</param>
+    internal static IReadOnlyList<JsExpr>? Added(IInvocationOperation added, IMethodSymbol add, Func<ExpressionSyntax, JsExpr> convert,
+        ConversionContext context, (string Name, string Written)? told = null)
+    {
+        var from = added.TargetMethod.Parameters.Length - add.Parameters.Length;
+        if (Of(added.TargetMethod, added.Arguments, convert, from) is not { } bound) return null;
+        var handed = HandedForOmitted(added, add, throughBase: false, context, told);
+        var taken = add.Parameters.Select((parameter, at) => bound.ByParameter[from + at] switch
+        {
+            null => handed[at],
+            [{ Spread: true } whole] => VariableReference.Given(parameter, bound.Written[whole.Written]),
+            var slots when TakesAnArray(parameter) => JsExpr.Array(slots.Select(slot => bound.Written[slot.Written]).ToList()),
+            var slots => VariableReference.Given(parameter, bound.Written[slots[0].Written]),
+        }).ToArray();
+        return Completed([], taken);
+    }
+
     /// <summary>A call's arguments in parameter order, with what C# hands for the ones it leaves out after the last it
-    /// gives (<paramref name="handed"/>, <see cref="HandedForOmitted"/>). One before the last of those that hands nothing
+    /// gives (<paramref name="handed"/>, <see cref="HandedForOmitted(InvocationExpressionSyntax, IMethodSymbol, ConversionContext)"/>). One before the last of those that hands nothing
     /// is <c>undefined</c>, which its method's own default takes, and so is a value the browser has no zero of, which is
     /// left out at the end.</summary>
     internal static List<JsExpr> Completed(List<JsExpr> arguments, JsExpr?[] handed)
@@ -242,17 +288,15 @@ internal sealed class BoundArguments
     }
 
     /// <summary>
-    /// Whether <paramref name="call"/> runs whatever method it finds, rather than the one <paramref name="method"/>
+    /// Whether a call of <paramref name="method"/> runs whatever method it finds, rather than the one it
     /// names: a member of an interface, a virtual, an abstract or an overriding one that a derived type may override,
-    /// and a delegate. The SDK's own interfaces are asked too, since an app may answer one with a service of its own. Not
-    /// a call through <c>base</c>, which runs the base's own.
+    /// and a delegate. The SDK's own interfaces are asked too, since an app may answer one with a service of its own.
     /// </summary>
-    private static bool RunsWhatItFinds(InvocationExpressionSyntax call, IMethodSymbol method) =>
+    private static bool RunsWhatItFinds(IMethodSymbol method) =>
         method.MethodKind == MethodKind.DelegateInvoke
         || method is { IsStatic: false, ContainingType: { } type }
             && (type.TypeKind == TypeKind.Interface
-                || (method.IsVirtual || method.IsAbstract || method is { IsOverride: true, IsSealed: false }) && !type.IsSealed)
-            && call.Expression is not MemberAccessExpressionSyntax { Expression: BaseExpressionSyntax };
+                || (method.IsVirtual || method.IsAbstract || method is { IsOverride: true, IsSealed: false }) && !type.IsSealed);
 
     /// <summary>Whether what C# hands for an omitted argument is the default its parameter declares, which a caller-info
     /// parameter's is not where the caller is known.</summary>
@@ -293,6 +337,12 @@ internal sealed class BoundArguments
     private static bool IsTheSourcesPath(IParameterSymbol parameter) =>
         parameter.GetAttributes().Any(attribute => attribute.AttributeClass is
             { Name: nameof(System.Runtime.CompilerServices.CallerFilePathAttribute) } named && BoundaryShape.IsPlatform(named));
+
+    /// <summary>Whether what C# hands for an omitted argument is the text of another, <paramref name="name"/> here.</summary>
+    private static bool IsTheTextOf(IArgumentOperation omitted, string name) =>
+        Constant(omitted) is { Value: string handed } && handed == name
+        && omitted.Parameter!.GetAttributes().Any(attribute => attribute.AttributeClass is
+            { Name: nameof(System.Runtime.CompilerServices.CallerArgumentExpressionAttribute) } named && BoundaryShape.IsPlatform(named));
 
     /// <summary>
     /// What C# hands for an argument a call leaves out: the constant the bound tree passes for it (its parameter's
@@ -616,8 +666,25 @@ internal sealed class BoundArguments
             : JsExpr.Call(JsExpr.Identifier(Eq.ExceptionConstruct), [JsExpr.Identifier(type), types, .. arguments]),
         types is null ? $"new {type}(" : $"{Eq.ExceptionConstruct}({type}, {JsExprWriter.Write(types)}, ");
 
+    /// <summary><c>new <paramref name="component"/>(…)</c> with these arguments where the twin of a component that takes a
+    /// service has them (<see cref="ServicePlaces"/>), each evaluated in the order it is written.</summary>
+    public JsExpr New(string component, ServicePlaces services, Func<IParameterSymbol, JsExpr> defaultOf)
+    {
+        var laid = services.Laid(ByParameter);
+        return laid.SelectMany(place => place ?? []).Select(slot => slot.Written).SequenceEqual(Enumerable.Range(0, Written.Count))
+            ? Built(written => Written[written])
+            : InTheirOrder(Built);
+
+        JsExpr Built(Func<int, JsExpr> read) => JsExpr.New(JsExpr.Identifier(component), services.Passed(laid, read, defaultOf));
+    }
+
+    /// <summary>What <paramref name="built"/> writes, in a function that takes the arguments as <c>$a0</c>, <c>$a1</c>… in the order
+    /// they are written, so each is evaluated there.</summary>
+    private JsExpr InTheirOrder(Func<Func<int, JsExpr>, JsExpr> built) =>
+        JsExpr.Call(JsExpr.Arrow(string.Join(", ", Written.Select((_, index) => $"$a{index}")), built(index => JsExpr.Identifier($"$a{index}"))), Written);
+
     /// <summary><paramref name="function"/>(…) with these arguments, a runtime helper that takes them in
-    /// its parameters' order, evaluated as <see cref="New"/> evaluates them.</summary>
+    /// its parameters' order, evaluated as <see cref="New(string, JsExpr)"/> evaluates them.</summary>
     public JsExpr Call(string function) =>
         Pass(arguments => JsExpr.Call(JsExpr.Identifier(function), arguments), $"{function}(");
 
@@ -629,12 +696,7 @@ internal sealed class BoundArguments
         // Literals and names alone can be read in any order: nothing among them runs.
         if (InWrittenOrder || Written.All(part => part is JsLiteral or JsIdentifier))
             return built(InParameterOrder());
-        if (Written.Count > 10)
-        {
-            var parameters = string.Join(", ", Written.Select((_, index) => $"$a{index}"));
-            var construction = built(InParameterOrder(index => JsExpr.Identifier($"$a{index}")));
-            return JsExpr.Call(JsExpr.Arrow(parameters, construction), Written);
-        }
+        if (Written.Count > 10) return InTheirOrder(read => built(InParameterOrder(read)));
         var holes = Laid(written => $"{{{written}}}", elements => $"[{string.Join(", ", elements)}]", hole => "..." + hole, "undefined");
         return JsExpr.Template($"({head}{string.Join(", ", holes)}))", Written);
     }
