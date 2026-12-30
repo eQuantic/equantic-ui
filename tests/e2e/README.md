@@ -134,6 +134,14 @@ The sample's `/uploads` page sends files through `FileUpload` to the real upload
    nothing reaches the endpoint.
 3. **The server's own refusal reaches the row in its words**: a creation answered 413 shows its body.
 
+### `progress-motion.spec.ts`
+
+An indeterminate bar and a skeleton under a theme's motions (#2999), on the hydration site's `/waiting`, read as computed
+values on the markup the server drew (scripts off) and once the runtime has drawn the page:
+
+1. **The sweep and the shimmer run as the theme states them**: 2.4s on the standard curve, and 0.9s linear.
+2. **Both stand still where less motion was asked for**: no animation, the glint hidden and the skeleton's box whole.
+
 ### `space-scope.spec.ts`
 
 The spacing scale a theme states (#2448), read on the hydration site's `/spacing` page, which holds a section under
