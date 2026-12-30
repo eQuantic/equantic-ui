@@ -18,7 +18,10 @@ public class LambdaExpressionStrategy : IExpressionIrStrategy
         return node is LambdaExpressionSyntax;
     }
 
-    public JsExpr ConvertIr(SyntaxNode node, ConversionContext context)
+    public JsExpr ConvertIr(SyntaxNode node, ConversionContext context) =>
+        WrittenFunction.Kept((LambdaExpressionSyntax)node, Arrow(node, context), context);
+
+    private static JsExpr Arrow(SyntaxNode node, ConversionContext context)
     {
         if (node is ParenthesizedLambdaExpressionSyntax parenthesized)
         {

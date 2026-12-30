@@ -103,8 +103,9 @@ public class IdentifierStrategy : IExpressionIrStrategy
             // (the server runs the C#), which is the worst place for a difference to live.
             // InvocationStrategy already excludes local functions on three paths; this is the fourth.
             // The name is the one its declaration takes, renamed where the member holds it already.
+            // Handed on, it is one delegate for the place it is written at (WrittenFunction).
             if (symbol is IMethodSymbol { MethodKind: MethodKind.LocalFunction } localFunction)
-                return JsExpr.Identifier(LocalFunctionName.Of(localFunction));
+                return WrittenFunction.Handed(identifier, localFunction, LocalFunctionName.Of(localFunction), context);
 
             // A static event is one of them: `Rang?.Invoke(n)` and `Rang += h` read the class, where an instance member and
             // a default of an interface read `this.rang`, which no subscription by the type's name reaches (#2701).
