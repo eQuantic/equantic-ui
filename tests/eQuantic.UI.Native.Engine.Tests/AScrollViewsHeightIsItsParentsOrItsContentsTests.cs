@@ -139,13 +139,32 @@ public class AScrollViewsHeightIsItsParentsOrItsContentsTests
             "a view of its own height" => new ScrollView(new Box(new BoxStyle { Width = 60, Height = 20 })) { Height = 50 },
             _ => view,
         };
-        var stack = new Stack { Width = SizeValue.Fill, Height = SizeValue.Fill };
-        stack.Add(new Positioned(child, top: 12, bottom: 18, start: 0) { ShiftY = held == "a shift" ? 0.5f : 0 });
+        var placed = new Positioned(child, top: 12, bottom: 18, start: 0) { ShiftY = held == "a shift" ? 0.5f : 0 };
 
+        ViewOf(placed).Height.Should().Be(height, held);
+    }
+
+    /// <summary>One edge places the view and decides no height, so it is as tall as its content: a menu under a bar does not
+    /// reach the foot of the page.</summary>
+    [Theory]
+    [InlineData(12f, null, 12)]
+    [InlineData(null, 18f, 122)]
+    public void OneEdge_LeavesTheViewAsTallAsItsContent(float? top, float? bottom, float y)
+    {
+        var view = ViewOf(new Positioned(new ScrollView(new Box(new BoxStyle { Width = 60, Height = 20 })), top: top, bottom: bottom, start: 0));
+
+        (view.Y, view.Height).Should().Be((y, 20f));
+    }
+
+    /// <summary>Where the one view of a stack of 200 by 160 stands.</summary>
+    private static Rect ViewOf(Positioned placed)
+    {
+        var stack = new Stack { Width = SizeValue.Fill, Height = SizeValue.Fill };
+        stack.Add(placed);
         var root = LayoutEngine.Layout(new Box(new BoxStyle { Width = 200, Height = 160 }, stack), 200, 160,
             new LayoutContext(Theme, ApproximateTextMeasurer.Instance));
 
-        Descendants(root).Single(node => node.Source is ScrollView).Bounds.Height.Should().Be(height, held);
+        return Descendants(root).Single(node => node.Source is ScrollView).Bounds;
     }
 
     private sealed class Built(VisualNode child) : StatelessComponent
