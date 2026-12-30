@@ -767,7 +767,9 @@ internal static class OverloadedMethods
     /// where C# reaches the method that hides it. Refused, as a name the twin cannot hold twice is. A
     /// typed <c>Equals</c> holds a name of its own (<see cref="TwinMethodName.TypedEquals"/>), and a call
     /// through the interface reaches it by the contract it binds, which the twin's <c>static $equatable</c>
-    /// maps to it, never by name, so it is not refused.
+    /// maps to it, never by name, so it is not refused. The <c>Add</c> and the <c>Remove</c> a dictionary takes a pair by
+    /// hold a name of their own too (<see cref="TwinMethodName.OfAPair"/>), which the runtime reaches where the call binds
+    /// <c>ICollection&lt;T&gt;</c>'s, and no other interface's call does: it ran the ones that take a key, with the pair (#3288).
     /// </summary>
     private static void CheckHidingImplementations(TypeDeclarationSyntax type, string sourcePath, SemanticModel model,
         List<CompilationError> errors)
@@ -778,7 +780,8 @@ internal static class OverloadedMethods
             if (declared.FindImplementationForInterfaceMember(contract) is not IMethodSymbol { MethodKind: MethodKind.Ordinary } answer
                 || !TwinMethodName.HoldsANameOfItsOwn(answer)
                 || TwinMethodName.Of(answer) == TwinMethodName.Of(contract)
-                || CodeGen.Strategies.ElementEquality.ContractKey(contract) is not null)
+                || CodeGen.Strategies.ElementEquality.ContractKey(contract) is not null
+                || IsACollections(contract) && TwinMethodName.OfAPair(TwinMethodName.Slot(answer)) is not null)
                 continue;
             var position = type.Identifier.GetLocation().GetLineSpan().StartLinePosition;
             var answers = $"'{answer.ContainingType.Name}.{answer.Name}' answers '{contract.ContainingType.Name}.{contract.Name}' "
@@ -797,6 +800,11 @@ internal static class OverloadedMethods
                             + "name a comparer is asked by. A call through "
                             + $"'{contract.ContainingType.Name}' reaches the member as `{Lowered(contract)}`, which it does not answer. "
                             + $"Answer '{contract.ContainingType.Name}.{contract.Name}' explicitly, or give it a name of its own."
+                    : TwinMethodName.OfAPair(TwinMethodName.Slot(answer)) is not null
+                        ? $"{answers}, and the dictionary's own over a pair too, so its twin holds it as `{TwinMethodName.Of(answer)}()`, beside "
+                            + $"the `{Lowered(contract)}` that takes a key. A call through '{contract.ContainingType.Name}' reaches the member "
+                            + "by its own name, so it would reach the one that takes a key, with the pair. Give the interface's member a "
+                            + "name of its own."
                     : $"{answers}, and it hides an inherited member, so its twin holds it as "
                         + $"`{TwinMethodName.Of(answer)}()` and leaves `{Lowered(contract)}` to the member it hides. A call "
                         + "through the interface reaches the member by its own name, so it would reach the hidden one. "
@@ -809,6 +817,10 @@ internal static class OverloadedMethods
             return;
         }
     }
+
+    /// <summary>Whether <paramref name="contract"/> is <c>ICollection&lt;T&gt;</c>'s own, which the runtime calls (<c>utils/collections.ts</c>).</summary>
+    private static bool IsACollections(IMethodSymbol contract) =>
+        contract.ContainingType.OriginalDefinition.SpecialType == SpecialType.System_Collections_Generic_ICollection_T;
 
     /// <summary>
     /// An explicit interface implementation the twin writes holds the name of the member it implements,
