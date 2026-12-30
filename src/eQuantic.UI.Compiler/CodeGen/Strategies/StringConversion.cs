@@ -240,6 +240,10 @@ public static class StringConversion
             return JsExpr.Call(JsExpr.Identifier(Eq.CollectionText), converted);
         }
 
+        // A record closed over a type its twin is told nothing of prints its members by the type named here (#3365).
+        if (ClosedRecords.MembersOf(real, context.ProjectCompilation ?? context.SemanticModel?.Compilation) is { } printed)
+            return RecordText(Eq.RecordText, converted, real.Name, printed.Select(member => (member.Name, (ITypeSymbol?)member.Type)), context);
+
         // An object of a generic type is asked, by the name its static type says: one of a type derived from it writes that one's.
         if (DefaultText.IsNamedByItsArguments(real)) return DefaultText.Written(real, converted, context);
 
@@ -425,6 +429,7 @@ public static class StringConversion
         type.UnwrapNullable() is not { TypeKind: not TypeKind.Interface } real ? null
         : IsHeldInTheBrowser(real) && TypeNameText(real) is { } name ? JsExpr.Literal(JsStringLiteral.Quote(name))
         : real is INamedTypeSymbol { IsTupleType: true } or INamedTypeSymbol { IsAnonymousType: true } || BoundaryShape.IsPair(real) || real.TwinIsData()
+          || ClosedRecords.PrintWhatTheirTypeSays(real)
             ? Printed(real, context)
             : null;
 
@@ -494,7 +499,7 @@ public static class StringConversion
     internal static bool ReachesTheFormatterAsText(ITypeSymbol? type) =>
         type.UnwrapNullable() is { } real && real is not INamedTypeSymbol { TypeKind: TypeKind.Enum }
         && (real is INamedTypeSymbol { IsTupleType: true } or INamedTypeSymbol { IsAnonymousType: true }
-            || real.TwinIsData() || DefaultText.IsNamedByItsArguments(real) || TypeNameText(real) is not null || IsAnyCollection(real));
+            || real.TwinIsData() || ClosedRecords.PrintWhatTheirTypeSays(real) || DefaultText.IsNamedByItsArguments(real) || TypeNameText(real) is not null || IsAnyCollection(real));
 
     /// <summary>Whether the type is an interface of a collection's, which names no type of the value it holds.</summary>
     private static bool IsAnyCollection(ITypeSymbol type) => type.TypeKind == TypeKind.Interface && Boxing.IsCollection(type);
